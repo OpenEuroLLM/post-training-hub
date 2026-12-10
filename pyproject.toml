@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "oellm-post-training-hub"
+version = "0.1.0"
+description = "OpenEuroLLM Post-Training Hub — canonical target languages, audited dataset registry, reproducible cleaning recipes, and eval tooling."
+requires-python = ">=3.10"
+dependencies = ["pyyaml>=6.0"]
+
+[tool.setuptools.packages.find]
+include = ["oellm_hub*"]

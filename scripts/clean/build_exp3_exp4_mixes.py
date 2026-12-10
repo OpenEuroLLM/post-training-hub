@@ -48,6 +48,16 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from tokenizers import Tokenizer
 
+try:
+    import sys as _sys
+    _HUB_ROOT = Path(__file__).resolve().parent.parent.parent
+    if str(_HUB_ROOT) not in _sys.path:
+        _sys.path.insert(0, str(_HUB_ROOT))
+    from oellm_hub.languages import add_language_validation_args, validate_languages
+except Exception:
+    add_language_validation_args = None  # type: ignore
+    validate_languages = None  # type: ignore
+
 UNIFIED_SCHEMA = pa.schema([
     ("id", pa.large_string()),
     ("source", pa.large_string()),
@@ -309,7 +319,26 @@ def main() -> None:
     )
     parser.add_argument("--target-tokens", type=int, default=500_000_000)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--eu-bridge-langs",
+        default="fr,es,pt,de,it,pl,nl,tr,uk,ro,sv,hu",
+        help="Comma-separated EU bridge language codes for Exp 3C (validated against configs/target-languages.yaml).",
+    )
+    if add_language_validation_args is not None:
+        add_language_validation_args(parser)
+    else:
+        parser.add_argument("--allow-unsupported-language", action="store_true")
+        parser.add_argument("--include-project-extensions", action="store_true")
     args = parser.parse_args()
+
+    # Validate selected EU bridge languages against canonical OpenEuroLLM target-languages.yaml
+    bridge_langs = [x.strip() for x in args.eu_bridge_langs.split(",") if x.strip()]
+    if validate_languages is not None and bridge_langs:
+        validate_languages(
+            bridge_langs,
+            allow_unsupported_language=args.allow_unsupported_language,
+            include_extensions=args.include_project_extensions,
+        )
 
     t0 = time.time()
     tok_json = args.tokenizer / "tokenizer.json" if args.tokenizer.is_dir() else args.tokenizer

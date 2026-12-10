@@ -1,0 +1,482 @@
+# Mechanically imported from OpenEuroLLM/training-data-collection (baby/languages.txt).
+# DO NOT EDIT BY HAND — refresh with: python3 scripts/sync_target_languages.py --update
+# Check staleness with:                python3 scripts/sync_target_languages.py --check
+schema_version: oellm-target-languages-v1
+source:
+  repo: OpenEuroLLM/training-data-collection
+  path: baby/languages.txt
+  url: https://github.com/OpenEuroLLM/training-data-collection/blob/62b1b63aed85ce6d92cf7a83ff6a5d9266f5704e/baby/languages.txt
+  commit_sha: 62b1b63aed85ce6d92cf7a83ff6a5d9266f5704e
+  commit_date: '2026-12-02T13:51:26Z'
+  sha256: fa21c66e691e3e536a60c234bd837ea0ac486fddf9b29d78cae600a60e37e3ea
+  iso_table_repo: OpenEuroLLM/training-data-catalogue
+  iso_table_commit_sha: 8728bff2b6d50fbc8bc15fff9928aa547d729838
+  synced_at_utc: '2026-12-10T21:58:59Z'
+cohorts:
+  eu_official: EU Official Languages
+  co_official_in_member_states: Co-official Languages in Member States
+  candidate_eu_members: Candidate EU Members
+  closely_associated_scandinavian: Closely Associated Scandinavian
+count: 36
+languages:
+- iso_639_3: bul
+  iso_639_1: bg
+  name: Bulgarian
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: bul_Cyrl
+  script_codes:
+  - bul_Cyrl
+  scripts:
+  - Cyrl
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: ces
+  iso_639_1: cs
+  name: Czech
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: ces_Latn
+  script_codes:
+  - ces_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: dan
+  iso_639_1: da
+  name: Danish
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: dan_Latn
+  script_codes:
+  - dan_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: deu
+  iso_639_1: de
+  name: German
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: deu_Latn
+  script_codes:
+  - deu_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: ell
+  iso_639_1: el
+  name: Greek
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: ell_Grek
+  script_codes:
+  - ell_Grek
+  scripts:
+  - Grek
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: eng
+  iso_639_1: en
+  name: English
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: eng_Latn
+  script_codes:
+  - eng_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: est
+  iso_639_1: et
+  name: Estonian
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: est_Latn
+  script_codes:
+  - est_Latn
+  - ekk_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3:
+  - ekk
+  aliases_iso_639_1: []
+- iso_639_3: fin
+  iso_639_1: fi
+  name: Finnish
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: fin_Latn
+  script_codes:
+  - fin_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: fra
+  iso_639_1: fr
+  name: French
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: fra_Latn
+  script_codes:
+  - fra_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: gle
+  iso_639_1: ga
+  name: Irish
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: gle_Latn
+  script_codes:
+  - gle_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: hrv
+  iso_639_1: hr
+  name: Croatian
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: hrv_Latn
+  script_codes:
+  - hrv_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: hun
+  iso_639_1: hu
+  name: Hungarian
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: hun_Latn
+  script_codes:
+  - hun_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: ita
+  iso_639_1: it
+  name: Italian
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: ita_Latn
+  script_codes:
+  - ita_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: lvs
+  iso_639_1: lv
+  name: Latvian
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: lav_Latn
+  script_codes:
+  - lav_Latn
+  - lvs_Latn
+  - ltg_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3:
+  - lav
+  - ltg
+  aliases_iso_639_1: []
+- iso_639_3: lit
+  iso_639_1: lt
+  name: Lithuanian
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: lit_Latn
+  script_codes:
+  - lit_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: mlt
+  iso_639_1: mt
+  name: Maltese
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: mlt_Latn
+  script_codes:
+  - mlt_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: nld
+  iso_639_1: nl
+  name: Dutch
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: nld_Latn
+  script_codes:
+  - nld_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: pol
+  iso_639_1: pl
+  name: Polish
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: pol_Latn
+  script_codes:
+  - pol_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: por
+  iso_639_1: pt
+  name: Portuguese
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: por_Latn
+  script_codes:
+  - por_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: ron
+  iso_639_1: ro
+  name: Romanian
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: ron_Latn
+  script_codes:
+  - ron_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: slk
+  iso_639_1: sk
+  name: Slovak
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: slk_Latn
+  script_codes:
+  - slk_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: slv
+  iso_639_1: sl
+  name: Slovene
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: slv_Latn
+  script_codes:
+  - slv_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: spa
+  iso_639_1: es
+  name: Spanish
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: spa_Latn
+  script_codes:
+  - spa_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: swe
+  iso_639_1: sv
+  name: Swedish
+  cohort: eu_official
+  cohort_label: EU Official Languages
+  primary_flores_code: swe_Latn
+  script_codes:
+  - swe_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: cat
+  iso_639_1: ca
+  name: Catalan
+  cohort: co_official_in_member_states
+  cohort_label: Co-official Languages in Member States
+  primary_flores_code: cat_Latn
+  script_codes:
+  - cat_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: eus
+  iso_639_1: eu
+  name: Basque
+  cohort: co_official_in_member_states
+  cohort_label: Co-official Languages in Member States
+  primary_flores_code: eus_Latn
+  script_codes:
+  - eus_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: glg
+  iso_639_1: gl
+  name: Galician
+  cohort: co_official_in_member_states
+  cohort_label: Co-official Languages in Member States
+  primary_flores_code: glg_Latn
+  script_codes:
+  - glg_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: bos
+  iso_639_1: bs
+  name: Bosnian
+  cohort: candidate_eu_members
+  cohort_label: Candidate EU Members
+  primary_flores_code: bos_Latn
+  script_codes:
+  - bos_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: mkd
+  iso_639_1: mk
+  name: Macedonian
+  cohort: candidate_eu_members
+  cohort_label: Candidate EU Members
+  primary_flores_code: mkd_Cyrl
+  script_codes:
+  - mkd_Cyrl
+  scripts:
+  - Cyrl
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: sqi
+  iso_639_1: sq
+  name: Albanian
+  cohort: candidate_eu_members
+  cohort_label: Candidate EU Members
+  primary_flores_code: sqi_Latn
+  script_codes:
+  - sqi_Latn
+  - als_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3:
+  - als
+  aliases_iso_639_1: []
+- iso_639_3: srp
+  iso_639_1: sr
+  name: Serbian
+  cohort: candidate_eu_members
+  cohort_label: Candidate EU Members
+  primary_flores_code: srp_Cyrl
+  script_codes:
+  - srp_Cyrl
+  - srp_Latn
+  scripts:
+  - Cyrl
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: tur
+  iso_639_1: tr
+  name: Turkish
+  cohort: candidate_eu_members
+  cohort_label: Candidate EU Members
+  primary_flores_code: tur_Latn
+  script_codes:
+  - tur_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: ukr
+  iso_639_1: uk
+  name: Ukrainian
+  cohort: candidate_eu_members
+  cohort_label: Candidate EU Members
+  primary_flores_code: ukr_Cyrl
+  script_codes:
+  - ukr_Cyrl
+  scripts:
+  - Cyrl
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: isl
+  iso_639_1: is
+  name: Icelandic
+  cohort: closely_associated_scandinavian
+  cohort_label: Closely Associated Scandinavian
+  primary_flores_code: isl_Latn
+  script_codes:
+  - isl_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+- iso_639_3: nob
+  iso_639_1: nb
+  name: Norwegian Bokmål
+  cohort: closely_associated_scandinavian
+  cohort_label: Closely Associated Scandinavian
+  primary_flores_code: nor_Latn
+  script_codes:
+  - nor_Latn
+  - nob_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3:
+  - nor
+  aliases_iso_639_1:
+  - 'no'
+- iso_639_3: nno
+  iso_639_1: nn
+  name: Norwegian Nynorsk
+  cohort: closely_associated_scandinavian
+  cohort_label: Closely Associated Scandinavian
+  primary_flores_code: nno_Latn
+  script_codes:
+  - nno_Latn
+  scripts:
+  - Latn
+  aliases_iso_639_3: []
+  aliases_iso_639_1: []
+known_excluded_examples:
+  kat: Georgian (not in Prelude baby/languages.txt; byte-fallback in 256k tokenizer)
+  rus: Russian (not an OpenEuroLLM target language)
+  jpn: Japanese (not an OpenEuroLLM target language)
+  zho: Chinese (not an OpenEuroLLM target language)
+optional_project_extensions:
+- iso_639_3: fao
+  iso_639_1: fo
+  name: Faroese
+  cohort: closely_associated_scandinavian
+  primary_flores_code: fao_Latn
+  script_codes:
+  - fao_Latn
+  scripts:
+  - Latn
+  note: Used in OpenEuroLLM/faroese-collection & Prelude eval FLORES+ 35L; not in baby/languages.txt.

@@ -270,7 +270,18 @@ def validate_configs(errors: list[str]) -> None:
         if not isinstance(parsed, dict) or not parsed.get("run_name"):
             errors.append(f"Invalid pilot config: {pf.relative_to(REPO_ROOT)}")
 
-    print(f"[PASS-SCAN] Configs verified: external-repos.yaml, canary-suite-v1.yaml, {len(pilot_files)} pilot-sft YAMLs")
+    # Verify vendored canonical OpenEuroLLM target-languages snapshot
+    tlang_path = REPO_ROOT / "configs" / "target-languages.yaml"
+    if not tlang_path.is_file():
+        errors.append("Missing configs/target-languages.yaml (run scripts/sync_target_languages.py --update)")
+    else:
+        tlang = load_yaml(tlang_path)
+        if not isinstance(tlang, dict) or len(tlang.get("languages") or []) < 30:
+            errors.append("configs/target-languages.yaml missing expected canonical languages list")
+        elif not (tlang.get("source") or {}).get("commit_sha"):
+            errors.append("configs/target-languages.yaml missing pinned source.commit_sha")
+
+    print(f"[PASS-SCAN] Configs verified: external-repos.yaml, canary-suite-v1.yaml, target-languages.yaml, {len(pilot_files)} pilot-sft YAMLs")
 
 
 def validate_experiments(registry_ids: set[str], errors: list[str]) -> None:

@@ -1,0 +1,25 @@
+name: Check Upstream Target Languages
+
+on:
+  schedule:
+    # Weekly Monday 06:00 UTC check against OpenEuroLLM/training-data-collection (baby/languages.txt)
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  check-languages:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependency
+        run: python -m pip install --upgrade pip pyyaml
+
+      - name: Check whether vendored target-languages.yaml matches upstream
+        run: python3 scripts/sync_target_languages.py --check

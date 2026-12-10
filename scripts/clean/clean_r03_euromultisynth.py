@@ -54,19 +54,47 @@ from typing import Any
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+try:
+    _HUB_ROOT = Path(__file__).resolve().parent.parent.parent
+    if str(_HUB_ROOT) not in sys.path:
+        sys.path.insert(0, str(_HUB_ROOT))
+    from oellm_hub.languages import is_supported_language, load_target_languages, validate_languages
+except Exception:
+    is_supported_language = None  # type: ignore
+    load_target_languages = None  # type: ignore
+    validate_languages = None  # type: ignore
+
 # ---------------------------------------------------------------------------
 # Language sets & deterministic Unicode script whitelist
+# (derived from canonical OpenEuroLLM `configs/target-languages.yaml` when available)
 # ---------------------------------------------------------------------------
 
 EXCLUDED_NON_RELEASE_LANGS = {"ka", "kat_Geor", "ru", "rus_Cyrl"}
 QUARANTINED_LANGS = {"ga", "gle_Latn"}
-CYRILLIC_ALLOWED_LANGS = {
-    "bg", "bul_Cyrl",
-    "mk", "mkd_Cyrl",
-    "sr", "srp_Cyrl", "srp_Latn",
-    "uk", "ukr_Cyrl",
-}
-GREEK_ALLOWED_LANGS = {"el", "ell_Grek"}
+if load_target_languages is not None:
+    _CAT = load_target_languages()
+    CYRILLIC_ALLOWED_LANGS = {
+        code
+        for e in _CAT.entries
+        if "Cyrl" in e.scripts
+        for code in (e.iso_639_1, e.iso_639_3, *e.script_codes)
+        if code
+    }
+    GREEK_ALLOWED_LANGS = {
+        code
+        for e in _CAT.entries
+        if "Grek" in e.scripts
+        for code in (e.iso_639_1, e.iso_639_3, *e.script_codes)
+        if code
+    }
+else:
+    CYRILLIC_ALLOWED_LANGS = {
+        "bg", "bul_Cyrl",
+        "mk", "mkd_Cyrl",
+        "sr", "srp_Cyrl", "srp_Latn",
+        "uk", "ukr_Cyrl",
+    }
+    GREEK_ALLOWED_LANGS = {"el", "ell_Grek"}
 SPOTCHECK_AFFECTED_LANGS = ("el", "sl", "mt", "sk", "hu", "lt", "cs", "lv")
 
 # Allowed isolated math Greek characters outside `el` (non-accented single math symbols).

@@ -106,21 +106,21 @@ ANCHORS: list[dict[str, Any]] = [
 ]
 
 PILOT_META: dict[str, tuple[int, str, str]] = {
-    "exp1a-r03-raw-500m":        (10, "Exp 1A: r03-raw (0.5B)",        "#2563eb"),
-    "exp1b-r03-clean-500m":      (11, "Exp 1B: r03-clean (0.5B)",      "#16a34a"),
-    "exp1c-propella-raw-500m":   (12, "Exp 1C: Propella@2e-5 (0.5B)",  "#9333ea"),
-    "exp2a-silo-en-think-500m":  (20, "Exp 2A: Silo-EN clean (0.5B)",  "#0284c7"),
-    "exp2b-dolci-think-en-500m": (21, "Exp 2B: Dolci-Think EN (0.5B)", "#0891b2"),
-    "exp2c-silo-en-norep24-500m":(22, "Exp 2C: Silo no-Rep24 (0.5B)",  "#ea580c"),
-    "exp2d-silo50-dolcimt50-500m":(23,"Exp 2D: Silo50/DolciMT50",      "#0d9488"),
-    "exp3a-eu40-500m":           (30, "Exp 3A: 40% EU share",          "#15803d"),
-    "exp3b-finepdfs-500m":       (31, "Exp 3B: +5% FinePDFs EU",       "#15803d"),
-    "exp3c-silo-eu-bridge-500m": (32, "Exp 3C: +6% Silo EU Bridge",    "#15803d"),
-    "exp3d-smoltalk2-mtif-500m": (33, "Exp 3D: +7% SmolTalk2 MT-IF",   "#15803d"),
-    "exp4a-lc-clean-500m":       (40, "Exp 4A: LC clean (no RULER)",   "#4f46e5"),
-    "exp4b-lc-ruler-500m":       (41, "Exp 4B: LC +RULER overlap",     "#4f46e5"),
-    "exp4c-lc-echoes-500m":      (42, "Exp 4C: LC +doc echoes",        "#4f46e5"),
-    "exp4d-lc-idk-500m":         (43, "Exp 4D: LC +idk MCQ",           "#4f46e5"),
+    "exp1a-r03-raw-500m":         (10, "Exp 1A: r03-raw (0.5B)\n71% Dolci-EN · 29% raw EuroMS",           "#2563eb"),
+    "exp1b-r03-clean-500m":       (11, "Exp 1B: r03-clean (0.5B)\n75% Dolci-EN · 25% clean EuroMS",       "#16a34a"),
+    "exp1c-propella-raw-500m":    (12, "Exp 1C: Propella@2e-5 (0.5B)\n100% Propella (78% 5L MT)",         "#9333ea"),
+    "exp2a-silo-en-think-500m":   (20, "Exp 2A: Silo-EN clean (0.5B)\n40% Silo · 35% Dolci · 25% EU",     "#0284c7"),
+    "exp2b-dolci-think-en-500m":  (21, "Exp 2B: Dolci-Think EN (0.5B)\n40% Dolci-Thk · 35% Dolci · 25% EU","#0891b2"),
+    "exp2c-silo-en-norep24-500m": (22, "Exp 2C: Silo no-Rep24 (0.5B)\n40% raw Silo · 35% Dolci · 25% EU", "#ea580c"),
+    "exp2d-silo50-dolcimt50-500m":(23, "Exp 2D: Silo50/DolciMT50 (0.5B)\n20% Silo · 20% MT-Dolci · 25% EU","#0d9488"),
+    "exp3a-eu40-500m":            (30, "Exp 3A: 40% EU share (0.5B)\n35% Thk · 25% Dolci · 40% EU",       "#15803d"),
+    "exp3b-finepdfs-500m":        (31, "Exp 3B: +5% FinePDFs EU (0.5B)\nWinner + 5% FinePDFs 34L",        "#15803d"),
+    "exp3c-silo-eu-bridge-500m":  (32, "Exp 3C: +6% Silo EU Bridge\nWinner + 6% 12L EN-think->EU",        "#15803d"),
+    "exp3d-smoltalk2-mtif-500m":  (33, "Exp 3D: +7% SmolTalk2 MT-IF\nWinner + 7% Apache-2.0 MT-IF",       "#15803d"),
+    "exp4a-lc-clean-500m":        (40, "Exp 4A: LC clean (65k pack)\n+5% LC (no RULER, asst<=8k)",        "#4f46e5"),
+    "exp4b-lc-ruler-500m":        (41, "Exp 4B: LC +RULER overlap\n+5% LC (incl. 11.7% RULER)",           "#4f46e5"),
+    "exp4c-lc-echoes-500m":       (42, "Exp 4C: LC +doc echoes\n+5% LC (incl. 23.8% asst>8k)",            "#4f46e5"),
+    "exp4d-lc-idk-500m":          (43, "Exp 4D: LC +idk MCQ\n+5% LC (incl. 18.0% idk MCQ)",               "#4f46e5"),
 }
 
 
@@ -308,7 +308,7 @@ def render_scorecard(
         Line2D([0], [0], marker="*", color="#15803d", lw=2.4, markerfacecolor="#15803d", markeredgecolor="#0f172a", markersize=10, label="Better than Base 256k"),
         Line2D([0], [0], marker="*", color="#dc2626", lw=2.4, markerfacecolor="#dc2626", markeredgecolor="#0f172a", markersize=10, label="Worse than Base 256k"),
         Line2D([0], [0], marker="*", color="none", markerfacecolor="#2563eb", markeredgecolor="#0f172a", markersize=10, label="Chat-only (no Base)"),
-        Line2D([0], [0], color="#0d9488", linestyle="--", lw=1.1, alpha=0.7, label="Target goal (ref)"),
+        Line2D([0], [0], color="#0d9488", linestyle="--", lw=1.1, alpha=0.7, label="Min target (ref)"),
     ]
     fig.legend(
         handles=legend_handles,
@@ -371,7 +371,7 @@ def render_scorecard(
         if lo <= target_v <= hi:
             ax.axvline(target_v, color="#0d9488", linestyle="--", lw=1.0, alpha=0.6, zorder=2)
             ax.text(
-                target_v, -0.46, f"target {pspec['fmt'].format(target_v)}",
+                target_v, -0.46, f"min target {pspec['fmt'].format(target_v)}",
                 ha="center", va="top", fontsize=6.2, color="#0f766e", alpha=0.85,
                 bbox=dict(boxstyle="round,pad=0.12", facecolor="#f0fdfa", edgecolor="none", alpha=0.85),
                 zorder=4,
