@@ -329,10 +329,18 @@ def parse_europa(run_dir: Path) -> tuple[str, str, dict[str, Any]]:
 
 
 def parse_if_multiif(run_dir: Path) -> tuple[str, str, dict[str, Any]]:
-    lane_log = run_dir / "logs" / "lane_5_if_multiif.log"
-    ifb = read_latest_inspect_eval_scores(run_dir / "lighteval_ifbench_test", lane_log, "ifbench_test")
-    mif_en = read_latest_inspect_eval_scores(run_dir / "lighteval_multiif-en", lane_log, "multiif-en")
-    mif_fr = read_latest_inspect_eval_scores(run_dir / "lighteval_multiif-fr", lane_log, "multiif-fr")
+    log5 = run_dir / "logs" / "lane_5_if_multiif.log"
+    log6 = run_dir / "logs" / "lane_6_humaneval_plus.log"
+    log7 = run_dir / "logs" / "lane_7_aime25.log"
+    ifb = read_latest_inspect_eval_scores(run_dir / "lighteval_ifbench_test", log5, "ifbench_test")
+    mif_en = (
+        read_latest_inspect_eval_scores(run_dir / "lighteval_multiif-en", log6, "multiif-en")
+        or read_latest_inspect_eval_scores(run_dir / "lighteval_multiif-en", log5, "multiif-en")
+    )
+    mif_fr = (
+        read_latest_inspect_eval_scores(run_dir / "lighteval_multiif-fr", log7, "multiif-fr")
+        or read_latest_inspect_eval_scores(run_dir / "lighteval_multiif-fr", log5, "multiif-fr")
+    )
     if not ifb and not mif_en and not mif_fr:
         return "PENDING", "MISSING", {}
 

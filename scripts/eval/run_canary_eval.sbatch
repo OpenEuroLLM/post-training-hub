@@ -20,7 +20,7 @@
 # (NEVER uses hissu!).
 #
 # Runs all 7 Canary benchmarks concurrently across the 8 GPUs of a single node
-# (~12-18 min total wall-clock) and prints a unified comparison table against
+# (~15-20 min total wall-clock) and prints a unified comparison table against
 # Base 256k, Marianna SFT v2, Prelude DPO-AD, and Gemma-4-12B:
 #
 #   GPU 0      : #1 OELLM-Hallucination (10 EU langs, default + thinking + Gemma-4-31B judge)
@@ -28,9 +28,9 @@
 #                (GPU 1 candidate /no_think + GPU 2 Qwen3.6-35B-A3B verifier)
 #   GPU 3      : #4 WMT24++ EU 15L (/no_think, 30 pairs)
 #   GPU 4      : #5 EUROPA (/no_think + /think, 36 langs deterministic)
-#   GPU 5      : #6 IFBench (ifbench_test) + Multi-IF (EN, FR) via lighteval
-#   GPU 6      : #7a HumanEval+ (sandboxed) via lighteval
-#   GPU 7      : #7b AIME25 (epochs=8) via lighteval
+#   GPU 5      : #6a IFBench (ifbench_test) via lighteval (~14-18 min)
+#   GPU 6      : #7a HumanEval+ (~4m) -> #6b Multi-IF EN (~10m) via lighteval (~14 min)
+#   GPU 7      : #7b AIME25 (epochs=8, ~7m) -> #6c Multi-IF FR (~10m) via lighteval (~17 min)
 #
 # Usage (either positional args or env vars):
 #   sbatch run_canary_eval.sbatch /path/to/checkpoint exp1b-r03-clean-500m
@@ -462,27 +462,29 @@ lane_europa() {
 }
 
 # -----------------------------------------------------------------------------
-# Lane 5 (GPU 5): #6 IFBench + Multi-IF (EN, FR)
+# Lane 5 (GPU 5): #6a IFBench (balanced across GPUs 5/6/7 for ~18 min total wall-clock)
 # -----------------------------------------------------------------------------
 lane_if_multiif() {
   local gpu="${GPUS[5]}"
-  run_lighteval_lane "${gpu}" "${PORT_IF1}" "${PORT_IF1_INT}" "ifbench_test" 1 32768 40960 "${OUT}/lighteval_ifbench_test" "${WS}/scripts/pypatch"
-  run_lighteval_lane "${gpu}" "${PORT_IF2}" "${PORT_IF2_INT}" "multiif-en" 1 16384 32768 "${OUT}/lighteval_multiif-en"
-  run_lighteval_lane "${gpu}" "${PORT_IF3}" "${PORT_IF3_INT}" "multiif-fr" 1 16384 32768 "${OUT}/lighteval_multiif-fr"
+  run_lighteval_lane "${gpu}" "${PORT_IF1}" "${PORT_IF1_INT}" "ifbench_test" 1 16384 32768 "${OUT}/lighteval_ifbench_test" "${WS}/scripts/pypatch"
 }
 
 # -----------------------------------------------------------------------------
-# Lane 6 (GPU 6): #7a HumanEval+
+# Lane 6 (GPU 6): #7a HumanEval+ (~4m) -> #6b Multi-IF EN (~10m)
 # -----------------------------------------------------------------------------
 lane_humaneval() {
-  run_lighteval_lane "${GPUS[6]}" "${PORT_HE}" "${PORT_HE_INT}" "humaneval_plus" 1 32768 40960 "${OUT}/lighteval_humaneval_plus"
+  local gpu="${GPUS[6]}"
+  run_lighteval_lane "${gpu}" "${PORT_HE}" "${PORT_HE_INT}" "humaneval_plus" 1 16384 32768 "${OUT}/lighteval_humaneval_plus"
+  run_lighteval_lane "${gpu}" "${PORT_IF2}" "${PORT_IF2_INT}" "multiif-en" 1 8192 24576 "${OUT}/lighteval_multiif-en"
 }
 
 # -----------------------------------------------------------------------------
-# Lane 7 (GPU 7): #7b AIME25 (epochs=8)
+# Lane 7 (GPU 7): #7b AIME25 (epochs=8, ~7m) -> #6c Multi-IF FR (~10m)
 # -----------------------------------------------------------------------------
 lane_aime25() {
-  run_lighteval_lane "${GPUS[7]}" "${PORT_AIME}" "${PORT_AIME_INT}" "aime25" 8 32768 40960 "${OUT}/lighteval_aime25"
+  local gpu="${GPUS[7]}"
+  run_lighteval_lane "${gpu}" "${PORT_AIME}" "${PORT_AIME_INT}" "aime25" 8 32768 40960 "${OUT}/lighteval_aime25"
+  run_lighteval_lane "${gpu}" "${PORT_IF3}" "${PORT_IF3_INT}" "multiif-fr" 1 8192 24576 "${OUT}/lighteval_multiif-fr"
 }
 
 # Dispatch all 7 lanes concurrently across GPUs 0-7

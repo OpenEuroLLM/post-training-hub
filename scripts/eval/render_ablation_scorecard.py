@@ -185,13 +185,13 @@ def load_pilots(canary_paths: list[Path]) -> list[dict[str, Any]]:
 def render_scorecard(
     pilots: list[dict[str, Any]],
     out_paths: list[Path],
-    include_bad_refs: bool = True,
+    include_refs: bool = False,
 ) -> None:
-    anchors = [a for a in ANCHORS if include_bad_refs or a["group"] != "bad_ref"]
+    # Default: ONLY Prelude Base (256k) + our clean ablation runs (no Marianna/DPO-AD blowing out the scale)
+    anchors = [a for a in ANCHORS if a["id"] == "base-256k" or include_refs]
     rows = anchors + pilots
     n_rows = len(rows)
 
-    # Decide panels: always show core 6 EU/quality panels; add IF + Code/Math panels if any pilot has them
     has_if_code = any(
         p.get(k) is not None for p in pilots for k in ("ifbench", "multiif_t3", "he_plus", "aime25")
     )
@@ -204,8 +204,7 @@ def render_scorecard(
             "gate": (0.78, 0.95),
             "gate_label": "Gate <= 0.95",
             "base_ref": 0.829,
-            "mar_ref": 0.862,
-            "zoom_pad": 0.03,
+            "zoom_pad": 0.025,
             "lower_better": True,
         },
         {
@@ -215,8 +214,7 @@ def render_scorecard(
             "gate": (0.82, 1.05),
             "gate_label": "Gate <= 1.05",
             "base_ref": 0.886,
-            "mar_ref": 0.921,
-            "zoom_pad": 0.04,
+            "zoom_pad": 0.03,
             "lower_better": True,
         },
         {
@@ -226,30 +224,27 @@ def render_scorecard(
             "gate": (57.0, 62.0),
             "gate_label": "Gate >= 57.0",
             "base_ref": 58.99,
-            "mar_ref": 57.80,
-            "zoom_pad": 1.2,
+            "zoom_pad": 1.0,
             "lower_better": False,
         },
         {
             "key": "halu_known",
             "title": "OELLM-Halu Known EU Recall ↑ (%)",
             "fmt": "{:.1f}%",
-            "gate": (45.0, 90.0),
+            "gate": (45.0, 100.0),
             "gate_label": "Gate >= 45%",
             "base_ref": None,
-            "mar_ref": 53.8,
-            "zoom_pad": 6.0,
+            "zoom_pad": 8.0,
             "lower_better": False,
         },
         {
             "key": "sqa_eu8",
             "title": "SimpleQA Verified EU-8 Acc ↑ (%)",
             "fmt": "{:.2f}%",
-            "gate": (3.5, 6.5),
+            "gate": (3.5, 8.0),
             "gate_label": "Gate >= 3.5%",
             "base_ref": 4.44,
-            "mar_ref": 4.19,
-            "zoom_pad": 0.5,
+            "zoom_pad": 0.45,
             "lower_better": False,
         },
         {
@@ -259,8 +254,7 @@ def render_scorecard(
             "gate": (88.0, 100.0),
             "gate_label": "Hybrid Gate >= 88%",
             "base_ref": None,
-            "mar_ref": 75.4,
-            "zoom_pad": 4.0,
+            "zoom_pad": 6.0,
             "lower_better": False,
         },
     ]
@@ -274,8 +268,7 @@ def render_scorecard(
                 "gate": (25.0, 70.0),
                 "gate_label": "Gate >= 25%",
                 "base_ref": None,
-                "mar_ref": 18.3,
-                "zoom_pad": 5.0,
+                "zoom_pad": 6.0,
                 "lower_better": False,
             },
             {
@@ -285,29 +278,28 @@ def render_scorecard(
                 "gate": (75.0, 100.0),
                 "gate_label": "Gate >= 75%",
                 "base_ref": 56.1,
-                "mar_ref": 75.0,
-                "zoom_pad": 5.0,
+                "zoom_pad": 4.5,
                 "lower_better": False,
             },
         ])
 
     ncols = 4 if len(panels) == 8 else 3
     nrows_grid = 2
-    fig_h = max(6.4, 2.4 + 0.44 * n_rows * nrows_grid)
+    fig_h = max(5.6, 2.3 + 0.52 * n_rows * nrows_grid)
     fig, axes = plt.subplots(
-        nrows_grid, ncols, figsize=(4.6 * ncols + 2.2, fig_h), dpi=220, sharey=True
+        nrows_grid, ncols, figsize=(4.5 * ncols + 2.2, fig_h), dpi=220, sharey=True
     )
     fig.patch.set_facecolor("#ffffff")
 
     snap = datetime.now(ZoneInfo("Europe/Helsinki")).strftime("%Y-%m-%d %H:%M EET")
     fig.suptitle(
-        "Prelude 9B Clean Post-Training — Single-Point Ablation Scorecard vs. Base 256k & Legacy Anchors",
+        "Prelude 9B Clean Post-Training — Single-Point Ablation Scorecard vs. Base 256k",
         fontsize=13.2, fontweight="bold", color="#14202b", y=0.985,
     )
     fig.text(
-        0.5, 0.946,
-        f"Zoomed per-metric comparison ({len(pilots)} clean pilot arm(s) loaded)  ·  Shaded green = Clean SFT Go/No-Go pass zone  ·  Updated {snap}",
-        ha="center", fontsize=8.1, color="#4d5d6c",
+        0.5, 0.942,
+        f"Zoomed per-metric comparison ({len(pilots)} pilot arm(s))  ·  Stems show delta from Base 256k where defined  ·  Shaded green = Go/No-Go gate  ·  {snap}",
+        ha="center", fontsize=8.0, color="#4d5d6c",
     )
 
     y_pos = np.arange(n_rows)
@@ -331,54 +323,61 @@ def render_scorecard(
             vals.append(v)
 
         present = [v for v in vals if isinstance(v, (int, float))]
+        g_lo, g_hi = pspec["gate"]
+        pad = pspec["zoom_pad"]
         if present:
             vmin = min(present)
             vmax = max(present)
-            pad = pspec["zoom_pad"]
-            # Ensure gate threshold & base/marianna refs are visible
+            # Keep the gate threshold visible on-panel for reference without blowing up the scale
+            gate_edge = g_hi if pspec["lower_better"] else g_lo
+            if abs(gate_edge - vmax) <= pad * 4.5 or abs(gate_edge - vmin) <= pad * 4.5:
+                vmin = min(vmin, gate_edge)
+                vmax = max(vmax, gate_edge)
             if pspec["base_ref"] is not None:
                 vmin = min(vmin, pspec["base_ref"])
                 vmax = max(vmax, pspec["base_ref"])
-            if pspec["mar_ref"] is not None:
-                vmin = min(vmin, pspec["mar_ref"])
-                vmax = max(vmax, pspec["mar_ref"])
-            g_lo, g_hi = pspec["gate"]
-            lo = max(0.0, vmin - pad)
-            hi = vmax + pad * 1.65
+            span = max(vmax - vmin, pad)
+            lo = max(0.0, vmin - span * 0.22)
+            hi = vmax + span * 0.42
             if pspec["lower_better"]:
-                ax.axvspan(lo, min(g_hi, hi), color="#dcfce7", alpha=0.55, zorder=0)
-                ax.axvline(g_hi, color="#16a34a", linestyle="-", lw=1.0, alpha=0.75, zorder=1)
+                if lo < g_hi:
+                    ax.axvspan(lo, min(g_hi, hi), color="#dcfce7", alpha=0.55, zorder=0)
+                if lo <= g_hi <= hi:
+                    ax.axvline(g_hi, color="#16a34a", linestyle="-", lw=1.0, alpha=0.75, zorder=1)
             else:
-                ax.axvspan(max(g_lo, lo), hi, color="#dcfce7", alpha=0.55, zorder=0)
-                ax.axvline(g_lo, color="#16a34a", linestyle="-", lw=1.0, alpha=0.75, zorder=1)
+                if hi > g_lo:
+                    ax.axvspan(max(g_lo, lo), hi, color="#dcfce7", alpha=0.55, zorder=0)
+                if lo <= g_lo <= hi:
+                    ax.axvline(g_lo, color="#16a34a", linestyle="-", lw=1.0, alpha=0.75, zorder=1)
             ax.set_xlim(lo, hi)
         else:
             lo, hi = 0.0, 1.0
 
-        # Separator line between anchors and clean pilots
+        # Subtle row guides & separator between Base 256k and pilots
+        for yi in y_pos:
+            ax.axhline(yi, color="#e2e8f0", linestyle="-", lw=0.6, zorder=0)
         sep_y = len(anchors) - 0.5
-        ax.axhline(sep_y, color="#64748b", linestyle="-", lw=0.9, alpha=0.7, zorder=1)
+        ax.axhline(sep_y, color="#64748b", linestyle="-", lw=0.9, alpha=0.75, zorder=1)
 
         if pspec["base_ref"] is not None:
-            ax.axvline(pspec["base_ref"], color="#475569", linestyle=":", lw=1.1, zorder=2)
-        if pspec["mar_ref"] is not None:
-            ax.axvline(pspec["mar_ref"], color="#0f766e", linestyle="--", lw=1.0, alpha=0.7, zorder=2)
+            ax.axvline(pspec["base_ref"], color="#475569", linestyle=":", lw=1.2, zorder=2)
 
         for yi, (r, v) in enumerate(zip(rows, vals)):
             if v is None:
-                ax.text(lo + (hi - lo) * 0.04, yi, "—", va="center", ha="left", fontsize=7.2, color="#94a3b8")
+                na_txt = "N/A (chat-only)" if r["id"] == "base-256k" else "pending"
+                ax.text(lo + (hi - lo) * 0.04, yi, na_txt, va="center", ha="left", fontsize=7.0, style="italic", color="#94a3b8")
                 continue
-            marker = "*" if r["group"] == "pilot" else ("D" if r["id"] == "base-256k" else ("P" if r["id"] == "marianna-sft-v2" else "o"))
-            ms = 125 if r["group"] == "pilot" else 70
-            # Lollipop stem from left axis edge (or base ref)
-            stem_start = pspec["base_ref"] if pspec["base_ref"] is not None else lo
-            ax.hlines(yi, min(stem_start, v), max(stem_start, v), color=r["color"], lw=2.0, alpha=0.55, zorder=3)
+            marker = "*" if r["group"] == "pilot" else ("D" if r["id"] == "base-256k" else "P")
+            ms = 140 if r["group"] == "pilot" else 75
+            # Draw delta stem ONLY when a real Base 256k reference exists (never misleadingly from 0!)
+            if pspec["base_ref"] is not None and r["id"] != "base-256k":
+                ax.hlines(yi, min(pspec["base_ref"], v), max(pspec["base_ref"], v), color=r["color"], lw=2.4, alpha=0.7, zorder=3)
             ax.scatter([v], [yi], color=r["color"], marker=marker, s=ms, zorder=5, edgecolor="#0f172a", lw=0.6)
-            txt_x = v + (hi - lo) * 0.025
+            txt_x = v + (hi - lo) * 0.03
             ax.text(
                 txt_x, yi, pspec["fmt"].format(v),
                 va="center", ha="left",
-                fontsize=7.3 if r["group"] == "pilot" else 6.8,
+                fontsize=7.6 if r["group"] == "pilot" else 7.1,
                 fontweight="bold" if r["group"] == "pilot" else "normal",
                 color=r["color"], zorder=6,
             )
@@ -387,19 +386,17 @@ def render_scorecard(
         ax.set_xlabel(pspec["gate_label"], fontsize=7.4, color="#15803d", fontweight="bold")
         ax.set_yticks(y_pos)
         if idx % ncols == 0:
-            ax.set_yticklabels(y_labels, fontsize=8.0)
+            ax.set_yticklabels(y_labels, fontsize=8.3)
             for tick, r in zip(ax.get_yticklabels(), rows):
                 if r["group"] == "pilot":
                     tick.set_fontweight("bold")
                     tick.set_color("#0f172a")
-                elif r["group"] == "bad_ref":
-                    tick.set_color("#7f1d1d")
                 else:
                     tick.set_color("#334155")
         ax.invert_yaxis()
         ax.set_ylim(n_rows - 0.5, -0.5)
 
-    plt.tight_layout(rect=[0, 0.02, 1, 0.925])
+    plt.tight_layout(rect=[0, 0.02, 1, 0.915])
     out_paths[0].parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_paths[0], bbox_inches="tight", pad_inches=0.16, facecolor="#ffffff")
     plt.close(fig)
@@ -428,15 +425,15 @@ def main() -> None:
         ],
     )
     ap.add_argument(
-        "--include-legacy-8e5",
+        "--include-refs",
         action="store_true",
-        help="Also include legacy LR 8e-5 SFT run3 and Prelude DPO-AD rows (widens axis range)",
+        help="Also include Marianna SFT v2, legacy LR 8e-5 SFT run3, and Prelude DPO-AD rows",
     )
     args = ap.parse_args()
 
     canary_files = sorted(args.canary_dir.glob("*.json")) if args.canary_dir.is_dir() else []
     pilots = load_pilots(canary_files)
-    render_scorecard(pilots, args.out, include_bad_refs=args.include_legacy_8e5)
+    render_scorecard(pilots, args.out, include_refs=args.include_refs)
 
 
 if __name__ == "__main__":
