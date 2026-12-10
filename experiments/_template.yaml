@@ -1,0 +1,70 @@
+# Template for recording a Prelude post-training experiment (pilot, ablation wave, or sweep).
+# Copy to experiments/<run-id>.yaml and keep concise & human-readable.
+
+id: prelude-9b-example-sft-v1
+date: 2026-12-10
+status: planned  # planned | running | complete | superseded
+stage: sft       # sft | dpo | eval_sweep
+purpose: "One-sentence description of what this run or ablation wave tests."
+
+base_model:
+  id: openeurollm/prelude-base
+  revision: main
+  context_length: 262144
+  parameters: 9.09B
+  tokenizer: openeurollm/tokenizer-256k@qwen3-tokens
+
+datasets:
+  - registry_id: dolci-instruct-sft-en
+    share_tokens: 0.75
+    cleaning_script: null
+    notes: "Must use transform: dolci_tool_use"
+  - registry_id: euromultisynth-instruct-v0.1
+    share_tokens: 0.25
+    cleaning_script: scripts/clean/clean_r03_euromultisynth.py
+    notes: "33 clean EU langs balanced at 3.79M tok/lang"
+
+training:
+  external_repo: "OpenEuroLLM/post-training @ 491f3a40 (exps/sft-r03-hyperparameter-sweeps)"
+  framework: "TRL 1.17.1 + FSDP2 + Liger 0.8.6 + flash_attention_2"
+  dtype: bfloat16
+  max_seq_length: 32768
+  packing: true
+  effective_batch_size: 32  # ~1.05M tok/step
+  optimizer: "AdamW (betas=0.9,0.95, eps=1e-8, wd=0.0)"
+  schedule: "cosine_with_min_lr (warmup=3%, peak=2e-5, min_lr=2e-6)"
+  peak_lr: 2.0e-5
+  min_lr: 2.0e-6
+  epochs: 1
+  total_target_tokens: 500000000
+  thinking_conditioning: true
+  transform: dolci_tool_use
+  seed: 42
+  configs: []
+  slurm_partition: "amd-tw-verification"
+
+eval_suite:
+  manifest: configs/canary-suite-v1.yaml
+  suite_id: canary-suite-v1
+  runner: scripts/eval/run_canary_eval.sbatch
+
+results:
+  snapshot_file: null  # e.g., results/<experiment-id>.json
+  summary:
+    flores_35l_bpb: null
+    flores_tier_c_bpb: null
+    wmt24pp_chrfpp: null
+    wmt24pp_avg_tok: null
+    simpleqa_eu8_acc_pct: null
+    simpleqa_abstention_pct: null
+    halu_10l_fab_pct: null
+    halu_10l_known_pct: null
+    europa_no_think_pct: null
+    europa_rep24_pct: null
+    ifbench_strict_pct: null
+    multi_if_t3_pct: null
+    humaneval_plus_pass1_pct: null
+    aime25_pass1_pct: null
+
+notes:
+  - "Key takeaways, caveats, or dataset-promotion eligibility."

@@ -1,0 +1,59 @@
+id: forgetting-onset-sweep
+date: 2026-12-10
+status: complete
+stage: eval_sweep
+purpose: "Measure exact causal decomposition across all 4 leave-one-out SFT parents, 4 after-DPO checkpoints, and 24 intermediate SFT checkpoints (0 -> 2.0 ep) to pinpoint when and why EU forgetting, MT collapse, and SimpleQA abstention occur."
+
+base_model:
+  id: openeurollm/prelude-base
+  revision: 4eafcf90
+  context_length: 262144
+  parameters: 9.09B
+
+tracks_evaluated:
+  sft_leave_one_out:
+    - openeurollm/prelude-sft-ablation-all-data
+    - openeurollm/prelude-sft-ablation-minus-dolci-think
+    - openeurollm/prelude-sft-ablation-minus-dolci-instruct
+    - openeurollm/prelude-sft-ablation-minus-euromultisynth
+  dpo_after:
+    - openeurollm/prelude-dpo-ablation-all-data
+    - openeurollm/prelude-dpo-ablation-minus-dolci-think
+    - openeurollm/prelude-dpo-ablation-minus-dolci-instruct
+    - openeurollm/prelude-dpo-ablation-minus-dolci-instruct-antidegen
+
+training:
+  sft_regime: "TRL + ZeRO-2, linear LR 8e-5, 2 epochs (50B seen tok), 32k pack, 80% Propella-Excellent-SFT + 10% Dolci-Think-trans + 10% EuroMultiSynth"
+  dpo_regime: "TRL DPO + FSDP2, cosine LR 1e-6, beta=0.01, 1 epoch (255,562 pairs), thinking_conditioning=false"
+  eval_runner: scripts/eval/run_forgetting_trajectory.sbatch
+  slurm_partition: "amd-tw-verification"
+
+eval_suite:
+  manifest: configs/canary-suite-v1.yaml
+  benchmarks_run: ["FLORES+ 35L bpb", "WMT24++ EU 15L (/no_think)", "SimpleQA Verified 9L (/no_think)"]
+  total_eval_runs: 75  # 21 before/after causal + 54 intermediate trajectory runs; 0 NaNs, 0.0% API errors
+
+results:
+  snapshot_file: results/forgetting_trajectory.json
+  companion_files:
+    - results/causal_ablation_evals.json
+    - results/anti_degeneration_run3.json
+  figures:
+    - figures/dataset-audit-causal-decomp.png
+    - figures/dataset-audit-forgetting-curve.png
+  highlights:
+    base_256k:                { flores_35l_bpb: 0.829, tier_c_bpb: 0.886, wmt24pp_chrfpp: 58.99, wmt24pp_avg_tok: 71.2, simpleqa_eu8: 4.44, simpleqa_abst: 0.06 }
+    marianna_sft_v2:          { flores_35l_bpb: 0.862, tier_c_bpb: 0.921, wmt24pp_chrfpp: 57.80, wmt24pp_avg_tok: 71.5, simpleqa_eu8: 4.19, simpleqa_abst: 0.11 }
+    sft_all_data_final:       { flores_35l_bpb: 1.286, tier_c_bpb: 1.475, wmt24pp_chrfpp: 55.71, wmt24pp_avg_tok: 82.2, simpleqa_eu8: 2.12, simpleqa_abst: 9.72 }
+    sft_minus_dolci_inst:     { flores_35l_bpb: 1.304, tier_c_bpb: 1.476, wmt24pp_chrfpp: 55.98, wmt24pp_avg_tok: 80.1, simpleqa_eu8: 2.56, simpleqa_abst: 3.28 }
+    sft_minus_euromultisynth: { flores_35l_bpb: 1.647, tier_c_bpb: 2.054, wmt24pp_chrfpp: 51.66, wmt24pp_avg_tok: 107.2, simpleqa_eu8: 1.06, simpleqa_abst: 12.06 }
+    dpo_minus_dolci_inst:     { flores_35l_bpb: 1.396, tier_c_bpb: 1.564, wmt24pp_chrfpp: 49.74, wmt24pp_avg_tok: 140.5, simpleqa_eu8: 0.50, simpleqa_abst: 28.50 }
+    dpo_ad_final:             { flores_35l_bpb: 1.397, tier_c_bpb: 1.563, wmt24pp_chrfpp: 49.40, wmt24pp_avg_tok: 146.9, simpleqa_eu8: 0.56, simpleqa_abst: 35.33 }
+    onset_at_0_25_ep_with_ems:    { pct_of_total_bpb_forgetting: "58-61%", flores_35l_bpb: 1.109 }
+    onset_at_0_25_ep_without_ems: { pct_of_total_bpb_forgetting: "67%", flores_35l_bpb: 1.377, tier_c_bpb: 1.706, wmt24pp_chrfpp: 49.1 }
+
+notes:
+  - "83.6% of FLORES+ 35L bpb forgetting occurs in SFT (LR 8e-5 + Propella); 58-67% already happens by 0.21-0.25 epochs (early high-LR shock, NOT Epoch-2 overfitting) and 91-96% by 1.0 epoch."
+  - "EuroMultiSynth-Instruct is strongly protective: keeping it saved -0.361 FL35L bpb, -0.579 Tier-C bpb, and +4.05 WMT24++ chrF++ — qualifying euromultisynth-instruct-v0.1 for `approved` status (with mandatory CPU cleaning)."
+  - "65.1% of WMT24++ collapse and 71.5% of SimpleQA abstention surge come directly from DPO (no AD); adding anti-degeneration-run3 added another +6.83 pp SimpleQA abstention (28.5% -> 35.3%)."
+  - "WMT24++ exhibits a Peak-LR Trough at 0.25 ep followed by +1.5 to +2.7 chrF++ decay recovery in Epoch 2; early-stopping an LR 8e-5 run is strictly dominated by lowering peak LR to 1e-5..2e-5 from step 1."

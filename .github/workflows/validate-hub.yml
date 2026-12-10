@@ -1,0 +1,25 @@
+name: Validate Post-Training Hub
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install YAML validator dependency
+        run: python -m pip install --upgrade pip pyyaml
+
+      - name: Run registry, audit-card, config, experiment & hygiene validation
+        run: python3 scripts/validate_registry.py

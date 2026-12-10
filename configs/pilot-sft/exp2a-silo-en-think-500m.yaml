@@ -1,0 +1,125 @@
+# Exp 2A: silo-en-think-500m (500M-token hybrid pilot, 1 epoch, 1 node x 8 MI325X)
+# 40% clean Silo-SFT-v1 EN + 35% dolci_en + 25% 33L cleaned EuroMS + cleaned model-identity.
+method: sft
+backend: trl
+llamafactory: null
+run_name: exp2a-silo-en-think-500m
+offline: true
+
+container:
+  image: /shared_silo/scratch/containers/primus_v26.2_moefix.sif
+  bind_mounts:
+    - /shared_silo/scratch
+  env_file: /shared_silo/scratch/jonathan.burdge/oellm-posttrain/env/tw.env
+  path: /opt/venv/bin:/opt/rocm/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+model:
+  name_or_path: "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/models/prelude-base-clean-meta"
+  tokenizer_name_or_path: "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/models/tokenizer-256k-qwen3-tokens"
+  tokenizer_revision: null
+  attn_implementation: "flash_attention_2"
+  dtype: "bfloat16"
+
+training:
+  max_steps: null
+  num_train_epochs: 1
+  num_training_samples: null
+  num_training_tokens: null
+  learning_rate: 2.0e-5
+  lr_scheduler_type: "cosine_with_min_lr"
+  lr_scheduler_kwargs:
+    min_lr: 2.0e-6
+  warmup_steps: 0.03
+  weight_decay: 0.0
+  adam_beta1: 0.9
+  adam_beta2: 0.95
+  adam_epsilon: 1e-8
+  effective_batch_size: 32
+  per_device_train_batch_size: 1
+  gradient_checkpointing: true
+  gradient_checkpointing_kwargs:
+    use_reentrant: false
+    determinism_check: "default"
+    debug: false
+    early_stop: false
+    selective: true
+    selective_save_modules: [down_proj]
+  use_liger_kernel: true
+  bf16: true
+  seed: 42
+
+sft:
+  max_seq_length: 32768
+  packing: true
+  dataset_num_proc: 32
+  truncated_span_action: "drop"
+
+thinking_conditioning:
+  enable: true
+  default_mode_omission_probability: 0.5
+
+data:
+  chat_template: "qwen3"
+  num_proc: 32
+  seed: 42
+  datasets:
+    - name: "exp2a_silo_en_think_500m"
+      path: "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/clean_pilots/exp2a_silo_en_think_500m.parquet"
+      split: "train"
+      weight: 1.0
+      transform: "dolci_tool_use"
+
+deepspeed: null
+
+fsdp:
+  version: 2
+  sharding_strategy: FULL_SHARD
+  auto_wrap_policy: TRANSFORMER_BASED_WRAP
+  transformer_layer_cls_to_wrap: null
+  state_dict_type: SHARDED_STATE_DICT
+  cpu_ram_efficient_loading: false
+  sync_module_states: true
+
+accelerate:
+  mixed_precision: "bf16"
+  use_deepspeed: false
+  deepspeed_multinode_launcher: "standard"
+  same_network: true
+  rdzv_backend: "static"
+  dynamo_backend: "no"
+
+checkpointing:
+  save_strategy: "steps"
+  save_steps: 250
+  save_total_limit: 1
+  inference_checkpoint_steps: 10000
+  inference_checkpoint_path: "inference_checkpoints"
+
+logging:
+  report_to:
+    - "tensorboard"
+  wandb_project: "oellm-clean-pilots"
+  logging_steps: 10
+  include_num_input_tokens_seen: "non_padding"
+
+slurm:
+  account: "amd-tw-verification"
+  partition: "amd-tw-verification"
+  qos: null
+  num_nodes: 1
+  gpus_per_node: 8
+  cpus_per_task: 96
+  wall_time: "04:00:00"
+  job_name: "exp2a-silo-en-think-500m"
+  signal_time_seconds: 300
+  max_failures: 3
+  modules: []
+  module_purge: false
+
+debug:
+  enabled: false
+  override_existing: false
+
+paths:
+  output_base: "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/outputs_sft/exp2"
+  debug_base: "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/outputs_sft/debug"

@@ -1,0 +1,5002 @@
+{
+  "generated_utc": "2026-12-10T15:10:57.244680+00:00",
+  "cluster": "TensorWave (amd-tw-verification, qos=normal)",
+  "harness": {
+    "bpb_eu": "suite/runners/run_bpb_eval.py (window=2048, canonical _corpus_35langs.json, FLORES+ 35L & Bouquet 35L)",
+    "wmt24pp_eu": "suite/runners/run_mt_eval.py (15 EU langs x 2 dirs = 6000 items, max_per_pair=200, max_tokens=1024, temp=0.0, /no_think)",
+    "simpleqa_verified_eu": "suite/runners/run_simpleqa.py (9 langs, max_per_lang=200 -> 1200 items, max_tokens=1024, temp=0.0, /no_think, judge=Qwen3.6-35B-A3B)",
+    "chat_template_nothink": "Patched line 1 thinking_instruction | default('no_think'), byte-identical to prelude-dpo-ad-nothink"
+  },
+  "cohorts": {
+    "big4": [
+      "deu_Latn",
+      "fra_Latn",
+      "spa_Latn",
+      "ita_Latn"
+    ],
+    "tier_c": [
+      "gle_Latn",
+      "mlt_Latn",
+      "isl_Latn",
+      "eus_Latn",
+      "glg_Latn",
+      "cat_Latn",
+      "als_Latn",
+      "mkd_Cyrl",
+      "bos_Latn",
+      "ekk_Latn",
+      "lvs_Latn",
+      "lit_Latn",
+      "slv_Latn"
+    ],
+    "co_official": [
+      "cat_Latn",
+      "eus_Latn",
+      "glg_Latn"
+    ],
+    "scandinavian": [
+      "isl_Latn",
+      "nob_Latn"
+    ],
+    "candidate_eu": [
+      "bos_Latn",
+      "mkd_Cyrl",
+      "als_Latn",
+      "srp_Cyrl",
+      "tur_Latn",
+      "ukr_Cyrl"
+    ]
+  },
+  "models": {
+    "prelude-base-4k": {
+      "label": "Base 4k (prelude-base)",
+      "group": "baseline",
+      "hf_repo": "openeurollm/prelude-base",
+      "hf_revision": "cca9d8d3011da93ac28043d3afe35379b96f4858",
+      "bpb_eu": {
+        "flores_35l_macro": 0.82427,
+        "bouquet_35l_macro": 0.92972,
+        "avg_flores_bouquet_bpb": 0.87699,
+        "flores_eng_Latn": 0.84193,
+        "flores_big4_bpb": 0.78443,
+        "flores_ell_Grek": 0.48915,
+        "flores_ces_Latn": 0.88019,
+        "flores_tier_c_bpb": 0.88153,
+        "flores_co_official_bpb": 0.89028,
+        "flores_eu34_non_en_bpb": 0.82375,
+        "bouquet_eng_Latn": 1.00264,
+        "bouquet_big4_bpb": 0.90733,
+        "bouquet_ell_Grek": 0.51951,
+        "bouquet_ces_Latn": 0.99238,
+        "bouquet_tier_c_bpb": 0.97823,
+        "per_lang_flores_plus": {
+          "eng_Latn": 0.84193,
+          "bul_Cyrl": 0.5045,
+          "ces_Latn": 0.88019,
+          "dan_Latn": 0.88076,
+          "deu_Latn": 0.79336,
+          "ell_Grek": 0.48915,
+          "ekk_Latn": 1.00351,
+          "fin_Latn": 0.87443,
+          "fra_Latn": 0.72945,
+          "gle_Latn": 0.88877,
+          "hrv_Latn": 0.93399,
+          "hun_Latn": 0.85964,
+          "ita_Latn": 0.79416,
+          "lvs_Latn": 0.91673,
+          "lit_Latn": 0.90937,
+          "mlt_Latn": 0.87619,
+          "nld_Latn": 0.83739,
+          "pol_Latn": 0.84335,
+          "por_Latn": 0.8317,
+          "ron_Latn": 0.80184,
+          "slk_Latn": 0.87859,
+          "slv_Latn": 0.94138,
+          "spa_Latn": 0.82074,
+          "swe_Latn": 0.88404,
+          "cat_Latn": 0.84741,
+          "eus_Latn": 0.9658,
+          "glg_Latn": 0.85763,
+          "bos_Latn": 0.93486,
+          "mkd_Cyrl": 0.52602,
+          "als_Latn": 0.86908,
+          "srp_Cyrl": 0.55579,
+          "tur_Latn": 0.90223,
+          "ukr_Cyrl": 0.55089,
+          "isl_Latn": 0.92314,
+          "nob_Latn": 0.90132
+        },
+        "per_lang_bouquet": {
+          "eng_Latn": 1.00264,
+          "bul_Cyrl": 0.56037,
+          "ces_Latn": 0.99238,
+          "dan_Latn": 1.0668,
+          "deu_Latn": 0.93252,
+          "ell_Grek": 0.51951,
+          "ekk_Latn": 1.10377,
+          "fin_Latn": 0.99425,
+          "fra_Latn": 0.84604,
+          "gle_Latn": 0.93064,
+          "hrv_Latn": 1.05255,
+          "hun_Latn": 0.97892,
+          "ita_Latn": 0.92692,
+          "lvs_Latn": 1.0364,
+          "lit_Latn": 0.97565,
+          "mlt_Latn": 1.01944,
+          "nld_Latn": 0.96222,
+          "pol_Latn": 0.95033,
+          "por_Latn": 0.92453,
+          "ron_Latn": 0.90969,
+          "slk_Latn": 1.00506,
+          "slv_Latn": 1.04995,
+          "spa_Latn": 0.92383,
+          "swe_Latn": 0.97185,
+          "cat_Latn": 0.988,
+          "eus_Latn": 1.07246,
+          "glg_Latn": 1.00017,
+          "bos_Latn": 1.04658,
+          "mkd_Cyrl": 0.58154,
+          "als_Latn": 0.93956,
+          "srp_Cyrl": 0.65078,
+          "tur_Latn": 0.97851,
+          "ukr_Cyrl": 0.59367,
+          "isl_Latn": 0.9728,
+          "nob_Latn": 1.07999
+        }
+      },
+      "wmt24pp_eu": {
+        "mode": "base_5shot",
+        "eu_avg_chrfpp": 59.07,
+        "eu_avg_bleu": 32.79,
+        "en2xx_chrfpp": 55.92,
+        "xx2en_chrfpp": 62.21,
+        "en2xx_bleu": 29.09,
+        "xx2en_bleu": 36.49,
+        "avg_completion_tokens": 71.2,
+        "truncated_rate_pct": 0.07,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.0,
+        "nonempty_think_leakage_pct": 0.0,
+        "think_tag_present_pct": 0.0,
+        "per_pair": {
+          "cs_CZ->en": {
+            "n": 200,
+            "chrfpp": 61.7,
+            "bleu": 35.01,
+            "iso2": "cs_CZ",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-cs_CZ",
+            "lang_name": "Czech"
+          },
+          "de_DE->en": {
+            "n": 200,
+            "chrfpp": 58.2,
+            "bleu": 30.73,
+            "iso2": "de_DE",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-de_DE",
+            "lang_name": "German"
+          },
+          "el_GR->en": {
+            "n": 200,
+            "chrfpp": 68.28,
+            "bleu": 46.82,
+            "iso2": "el_GR",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-el_GR",
+            "lang_name": "Greek"
+          },
+          "en->cs_CZ": {
+            "n": 200,
+            "chrfpp": 53.35,
+            "bleu": 26.45,
+            "iso2": "cs_CZ",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-cs_CZ",
+            "lang_name": "Czech"
+          },
+          "en->de_DE": {
+            "n": 200,
+            "chrfpp": 53.56,
+            "bleu": 24.35,
+            "iso2": "de_DE",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-de_DE",
+            "lang_name": "German"
+          },
+          "en->el_GR": {
+            "n": 200,
+            "chrfpp": 59.07,
+            "bleu": 35.23,
+            "iso2": "el_GR",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-el_GR",
+            "lang_name": "Greek"
+          },
+          "en->es_MX": {
+            "n": 200,
+            "chrfpp": 64.3,
+            "bleu": 39.69,
+            "iso2": "es_MX",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-es_MX",
+            "lang_name": "Spanish"
+          },
+          "en->et_EE": {
+            "n": 200,
+            "chrfpp": 52.22,
+            "bleu": 21.48,
+            "iso2": "et_EE",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-et_EE",
+            "lang_name": "Estonian"
+          },
+          "en->fi_FI": {
+            "n": 200,
+            "chrfpp": 58.33,
+            "bleu": 28.44,
+            "iso2": "fi_FI",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-fi_FI",
+            "lang_name": "Finnish"
+          },
+          "en->fr_FR": {
+            "n": 200,
+            "chrfpp": 60.74,
+            "bleu": 35.96,
+            "iso2": "fr_FR",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-fr_FR",
+            "lang_name": "French"
+          },
+          "en->hu_HU": {
+            "n": 200,
+            "chrfpp": 46.5,
+            "bleu": 16.79,
+            "iso2": "hu_HU",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-hu_HU",
+            "lang_name": "Hungarian"
+          },
+          "en->is_IS": {
+            "n": 200,
+            "chrfpp": 44.15,
+            "bleu": 17.53,
+            "iso2": "is_IS",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-is_IS",
+            "lang_name": "Icelandic"
+          },
+          "en->it_IT": {
+            "n": 200,
+            "chrfpp": 64.63,
+            "bleu": 40.5,
+            "iso2": "it_IT",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-it_IT",
+            "lang_name": "Italian"
+          },
+          "en->nl_NL": {
+            "n": 200,
+            "chrfpp": 55.42,
+            "bleu": 26.56,
+            "iso2": "nl_NL",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-nl_NL",
+            "lang_name": "Dutch"
+          },
+          "en->pl_PL": {
+            "n": 200,
+            "chrfpp": 51.35,
+            "bleu": 24.09,
+            "iso2": "pl_PL",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-pl_PL",
+            "lang_name": "Polish"
+          },
+          "en->pt_PT": {
+            "n": 200,
+            "chrfpp": 60.17,
+            "bleu": 35.05,
+            "iso2": "pt_PT",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-pt_PT",
+            "lang_name": "Portuguese"
+          },
+          "en->ro_RO": {
+            "n": 200,
+            "chrfpp": 60.63,
+            "bleu": 36.7,
+            "iso2": "ro_RO",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-ro_RO",
+            "lang_name": "Romanian"
+          },
+          "en->uk_UA": {
+            "n": 200,
+            "chrfpp": 54.38,
+            "bleu": 27.51,
+            "iso2": "uk_UA",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-uk_UA",
+            "lang_name": "Ukrainian"
+          },
+          "es_MX->en": {
+            "n": 200,
+            "chrfpp": 66.08,
+            "bleu": 41.55,
+            "iso2": "es_MX",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-es_MX",
+            "lang_name": "Spanish"
+          },
+          "et_EE->en": {
+            "n": 200,
+            "chrfpp": 61.97,
+            "bleu": 36.7,
+            "iso2": "et_EE",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-et_EE",
+            "lang_name": "Estonian"
+          },
+          "fi_FI->en": {
+            "n": 200,
+            "chrfpp": 61.51,
+            "bleu": 36.52,
+            "iso2": "fi_FI",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-fi_FI",
+            "lang_name": "Finnish"
+          },
+          "fr_FR->en": {
+            "n": 200,
+            "chrfpp": 61.97,
+            "bleu": 37.05,
+            "iso2": "fr_FR",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-fr_FR",
+            "lang_name": "French"
+          },
+          "hu_HU->en": {
+            "n": 200,
+            "chrfpp": 54.88,
+            "bleu": 24.17,
+            "iso2": "hu_HU",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-hu_HU",
+            "lang_name": "Hungarian"
+          },
+          "is_IS->en": {
+            "n": 200,
+            "chrfpp": 54.11,
+            "bleu": 25.23,
+            "iso2": "is_IS",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-is_IS",
+            "lang_name": "Icelandic"
+          },
+          "it_IT->en": {
+            "n": 200,
+            "chrfpp": 68.04,
+            "bleu": 46.29,
+            "iso2": "it_IT",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-it_IT",
+            "lang_name": "Italian"
+          },
+          "nl_NL->en": {
+            "n": 200,
+            "chrfpp": 60.41,
+            "bleu": 33.19,
+            "iso2": "nl_NL",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-nl_NL",
+            "lang_name": "Dutch"
+          },
+          "pl_PL->en": {
+            "n": 200,
+            "chrfpp": 61.12,
+            "bleu": 34.19,
+            "iso2": "pl_PL",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-pl_PL",
+            "lang_name": "Polish"
+          },
+          "pt_PT->en": {
+            "n": 200,
+            "chrfpp": 64.65,
+            "bleu": 39.82,
+            "iso2": "pt_PT",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-pt_PT",
+            "lang_name": "Portuguese"
+          },
+          "ro_RO->en": {
+            "n": 200,
+            "chrfpp": 67.8,
+            "bleu": 43.39,
+            "iso2": "ro_RO",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-ro_RO",
+            "lang_name": "Romanian"
+          },
+          "uk_UA->en": {
+            "n": 200,
+            "chrfpp": 62.43,
+            "bleu": 36.71,
+            "iso2": "uk_UA",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-uk_UA",
+            "lang_name": "Ukrainian"
+          }
+        }
+      },
+      "simpleqa_verified_eu": {
+        "mode": "base_5shot",
+        "en_acc": 5.0,
+        "eu8_acc": 4.56,
+        "all9_acc": 4.61,
+        "abstention_pct": 0.0,
+        "attempted_acc": 4.61,
+        "f_score": 4.61,
+        "avg_completion_tokens": 6.7,
+        "truncated_rate_pct": 0.33,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.0,
+        "nonempty_think_leakage_pct": 0.0,
+        "think_tag_present_pct": 0.0,
+        "judge_error_rate_pct": 0.0,
+        "per_lang": {
+          "en": {
+            "n": 200,
+            "correct": 10,
+            "incorrect": 190,
+            "not_attempted": 0,
+            "accuracy_pct": 5.0,
+            "attempted_accuracy_pct": 5.0,
+            "abstention_pct": 0.0,
+            "f_score": 5.0
+          },
+          "ces": {
+            "n": 100,
+            "correct": 3,
+            "incorrect": 97,
+            "not_attempted": 0,
+            "accuracy_pct": 3.0,
+            "attempted_accuracy_pct": 3.0,
+            "abstention_pct": 0.0,
+            "f_score": 3.0
+          },
+          "dan": {
+            "n": 100,
+            "correct": 5,
+            "incorrect": 95,
+            "not_attempted": 0,
+            "accuracy_pct": 5.0,
+            "attempted_accuracy_pct": 5.0,
+            "abstention_pct": 0.0,
+            "f_score": 5.0
+          },
+          "deu": {
+            "n": 200,
+            "correct": 9,
+            "incorrect": 191,
+            "not_attempted": 0,
+            "accuracy_pct": 4.5,
+            "attempted_accuracy_pct": 4.5,
+            "abstention_pct": 0.0,
+            "f_score": 4.5
+          },
+          "fra": {
+            "n": 200,
+            "correct": 8,
+            "incorrect": 192,
+            "not_attempted": 0,
+            "accuracy_pct": 4.0,
+            "attempted_accuracy_pct": 4.0,
+            "abstention_pct": 0.0,
+            "f_score": 4.0
+          },
+          "ita": {
+            "n": 100,
+            "correct": 6,
+            "incorrect": 94,
+            "not_attempted": 0,
+            "accuracy_pct": 6.0,
+            "attempted_accuracy_pct": 6.0,
+            "abstention_pct": 0.0,
+            "f_score": 6.0
+          },
+          "nld": {
+            "n": 100,
+            "correct": 4,
+            "incorrect": 96,
+            "not_attempted": 0,
+            "accuracy_pct": 4.0,
+            "attempted_accuracy_pct": 4.0,
+            "abstention_pct": 0.0,
+            "f_score": 4.0
+          },
+          "pol": {
+            "n": 100,
+            "correct": 5,
+            "incorrect": 95,
+            "not_attempted": 0,
+            "accuracy_pct": 5.0,
+            "attempted_accuracy_pct": 5.0,
+            "abstention_pct": 0.0,
+            "f_score": 5.0
+          },
+          "spa": {
+            "n": 100,
+            "correct": 5,
+            "incorrect": 95,
+            "not_attempted": 0,
+            "accuracy_pct": 5.0,
+            "attempted_accuracy_pct": 5.0,
+            "abstention_pct": 0.0,
+            "f_score": 5.0
+          }
+        }
+      }
+    },
+    "prelude-base-256k": {
+      "label": "Base 256k (post-anneal)",
+      "group": "baseline",
+      "hf_repo": "openeurollm/prelude-anneal300b-256k-rope20m-cont",
+      "hf_revision": "90cf5a0583fb538d9064a8abbc5ed0769b6ef181",
+      "bpb_eu": {
+        "flores_35l_macro": 0.82871,
+        "bouquet_35l_macro": 0.93417,
+        "avg_flores_bouquet_bpb": 0.88144,
+        "flores_eng_Latn": 0.84635,
+        "flores_big4_bpb": 0.78855,
+        "flores_ell_Grek": 0.49197,
+        "flores_ces_Latn": 0.88555,
+        "flores_tier_c_bpb": 0.88638,
+        "flores_co_official_bpb": 0.89387,
+        "flores_eu34_non_en_bpb": 0.82819,
+        "bouquet_eng_Latn": 1.00703,
+        "bouquet_big4_bpb": 0.91028,
+        "bouquet_ell_Grek": 0.52211,
+        "bouquet_ces_Latn": 0.99644,
+        "bouquet_tier_c_bpb": 0.98295,
+        "per_lang_flores_plus": {
+          "eng_Latn": 0.84635,
+          "bul_Cyrl": 0.5066,
+          "ces_Latn": 0.88555,
+          "dan_Latn": 0.88648,
+          "deu_Latn": 0.79824,
+          "ell_Grek": 0.49197,
+          "ekk_Latn": 1.01103,
+          "fin_Latn": 0.88057,
+          "fra_Latn": 0.73369,
+          "gle_Latn": 0.89411,
+          "hrv_Latn": 0.93863,
+          "hun_Latn": 0.86417,
+          "ita_Latn": 0.79722,
+          "lvs_Latn": 0.92283,
+          "lit_Latn": 0.91759,
+          "mlt_Latn": 0.87979,
+          "nld_Latn": 0.8412,
+          "pol_Latn": 0.84651,
+          "por_Latn": 0.83528,
+          "ron_Latn": 0.80549,
+          "slk_Latn": 0.88362,
+          "slv_Latn": 0.94829,
+          "spa_Latn": 0.82503,
+          "swe_Latn": 0.88861,
+          "cat_Latn": 0.85127,
+          "eus_Latn": 0.96744,
+          "glg_Latn": 0.86291,
+          "bos_Latn": 0.93867,
+          "mkd_Cyrl": 0.52814,
+          "als_Latn": 0.87447,
+          "srp_Cyrl": 0.55906,
+          "tur_Latn": 0.90685,
+          "ukr_Cyrl": 0.55491,
+          "isl_Latn": 0.92646,
+          "nob_Latn": 0.90565
+        },
+        "per_lang_bouquet": {
+          "eng_Latn": 1.00703,
+          "bul_Cyrl": 0.56413,
+          "ces_Latn": 0.99644,
+          "dan_Latn": 1.07247,
+          "deu_Latn": 0.93479,
+          "ell_Grek": 0.52211,
+          "ekk_Latn": 1.11303,
+          "fin_Latn": 0.99976,
+          "fra_Latn": 0.84778,
+          "gle_Latn": 0.93425,
+          "hrv_Latn": 1.05725,
+          "hun_Latn": 0.98244,
+          "ita_Latn": 0.93025,
+          "lvs_Latn": 1.04217,
+          "lit_Latn": 0.98252,
+          "mlt_Latn": 1.02678,
+          "nld_Latn": 0.96841,
+          "pol_Latn": 0.95549,
+          "por_Latn": 0.9279,
+          "ron_Latn": 0.91585,
+          "slk_Latn": 1.00772,
+          "slv_Latn": 1.05556,
+          "spa_Latn": 0.92831,
+          "swe_Latn": 0.97817,
+          "cat_Latn": 0.99376,
+          "eus_Latn": 1.07742,
+          "glg_Latn": 1.00234,
+          "bos_Latn": 1.04782,
+          "mkd_Cyrl": 0.58341,
+          "als_Latn": 0.9453,
+          "srp_Cyrl": 0.65182,
+          "tur_Latn": 0.98539,
+          "ukr_Cyrl": 0.59723,
+          "isl_Latn": 0.97402,
+          "nob_Latn": 1.08694
+        }
+      },
+      "wmt24pp_eu": {
+        "mode": "base_5shot",
+        "eu_avg_chrfpp": 58.99,
+        "eu_avg_bleu": 32.74,
+        "en2xx_chrfpp": 55.74,
+        "xx2en_chrfpp": 62.24,
+        "en2xx_bleu": 28.87,
+        "xx2en_bleu": 36.62,
+        "avg_completion_tokens": 71.2,
+        "truncated_rate_pct": 0.03,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.0,
+        "nonempty_think_leakage_pct": 0.0,
+        "think_tag_present_pct": 0.0,
+        "per_pair": {
+          "cs_CZ->en": {
+            "n": 200,
+            "chrfpp": 61.57,
+            "bleu": 35.18,
+            "iso2": "cs_CZ",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-cs_CZ",
+            "lang_name": "Czech"
+          },
+          "de_DE->en": {
+            "n": 200,
+            "chrfpp": 58.59,
+            "bleu": 30.89,
+            "iso2": "de_DE",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-de_DE",
+            "lang_name": "German"
+          },
+          "el_GR->en": {
+            "n": 200,
+            "chrfpp": 68.47,
+            "bleu": 47.02,
+            "iso2": "el_GR",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-el_GR",
+            "lang_name": "Greek"
+          },
+          "en->cs_CZ": {
+            "n": 200,
+            "chrfpp": 53.15,
+            "bleu": 26.11,
+            "iso2": "cs_CZ",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-cs_CZ",
+            "lang_name": "Czech"
+          },
+          "en->de_DE": {
+            "n": 200,
+            "chrfpp": 53.37,
+            "bleu": 23.91,
+            "iso2": "de_DE",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-de_DE",
+            "lang_name": "German"
+          },
+          "en->el_GR": {
+            "n": 200,
+            "chrfpp": 59.11,
+            "bleu": 34.97,
+            "iso2": "el_GR",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-el_GR",
+            "lang_name": "Greek"
+          },
+          "en->es_MX": {
+            "n": 200,
+            "chrfpp": 64.29,
+            "bleu": 39.37,
+            "iso2": "es_MX",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-es_MX",
+            "lang_name": "Spanish"
+          },
+          "en->et_EE": {
+            "n": 200,
+            "chrfpp": 51.33,
+            "bleu": 20.18,
+            "iso2": "et_EE",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-et_EE",
+            "lang_name": "Estonian"
+          },
+          "en->fi_FI": {
+            "n": 200,
+            "chrfpp": 57.47,
+            "bleu": 27.53,
+            "iso2": "fi_FI",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-fi_FI",
+            "lang_name": "Finnish"
+          },
+          "en->fr_FR": {
+            "n": 200,
+            "chrfpp": 60.68,
+            "bleu": 35.79,
+            "iso2": "fr_FR",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-fr_FR",
+            "lang_name": "French"
+          },
+          "en->hu_HU": {
+            "n": 200,
+            "chrfpp": 46.04,
+            "bleu": 16.35,
+            "iso2": "hu_HU",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-hu_HU",
+            "lang_name": "Hungarian"
+          },
+          "en->is_IS": {
+            "n": 200,
+            "chrfpp": 44.31,
+            "bleu": 17.66,
+            "iso2": "is_IS",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-is_IS",
+            "lang_name": "Icelandic"
+          },
+          "en->it_IT": {
+            "n": 200,
+            "chrfpp": 64.47,
+            "bleu": 40.2,
+            "iso2": "it_IT",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-it_IT",
+            "lang_name": "Italian"
+          },
+          "en->nl_NL": {
+            "n": 200,
+            "chrfpp": 55.61,
+            "bleu": 27.03,
+            "iso2": "nl_NL",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-nl_NL",
+            "lang_name": "Dutch"
+          },
+          "en->pl_PL": {
+            "n": 200,
+            "chrfpp": 51.47,
+            "bleu": 24.45,
+            "iso2": "pl_PL",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-pl_PL",
+            "lang_name": "Polish"
+          },
+          "en->pt_PT": {
+            "n": 200,
+            "chrfpp": 60.29,
+            "bleu": 35.21,
+            "iso2": "pt_PT",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-pt_PT",
+            "lang_name": "Portuguese"
+          },
+          "en->ro_RO": {
+            "n": 200,
+            "chrfpp": 60.98,
+            "bleu": 37.26,
+            "iso2": "ro_RO",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-ro_RO",
+            "lang_name": "Romanian"
+          },
+          "en->uk_UA": {
+            "n": 200,
+            "chrfpp": 53.49,
+            "bleu": 27.01,
+            "iso2": "uk_UA",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-uk_UA",
+            "lang_name": "Ukrainian"
+          },
+          "es_MX->en": {
+            "n": 200,
+            "chrfpp": 66.28,
+            "bleu": 41.63,
+            "iso2": "es_MX",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-es_MX",
+            "lang_name": "Spanish"
+          },
+          "et_EE->en": {
+            "n": 200,
+            "chrfpp": 60.82,
+            "bleu": 35.89,
+            "iso2": "et_EE",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-et_EE",
+            "lang_name": "Estonian"
+          },
+          "fi_FI->en": {
+            "n": 200,
+            "chrfpp": 61.24,
+            "bleu": 36.81,
+            "iso2": "fi_FI",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-fi_FI",
+            "lang_name": "Finnish"
+          },
+          "fr_FR->en": {
+            "n": 200,
+            "chrfpp": 61.91,
+            "bleu": 36.67,
+            "iso2": "fr_FR",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-fr_FR",
+            "lang_name": "French"
+          },
+          "hu_HU->en": {
+            "n": 200,
+            "chrfpp": 55.69,
+            "bleu": 27.12,
+            "iso2": "hu_HU",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-hu_HU",
+            "lang_name": "Hungarian"
+          },
+          "is_IS->en": {
+            "n": 200,
+            "chrfpp": 53.98,
+            "bleu": 25.04,
+            "iso2": "is_IS",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-is_IS",
+            "lang_name": "Icelandic"
+          },
+          "it_IT->en": {
+            "n": 200,
+            "chrfpp": 67.98,
+            "bleu": 46.05,
+            "iso2": "it_IT",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-it_IT",
+            "lang_name": "Italian"
+          },
+          "nl_NL->en": {
+            "n": 200,
+            "chrfpp": 60.78,
+            "bleu": 33.29,
+            "iso2": "nl_NL",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-nl_NL",
+            "lang_name": "Dutch"
+          },
+          "pl_PL->en": {
+            "n": 200,
+            "chrfpp": 61.36,
+            "bleu": 34.53,
+            "iso2": "pl_PL",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-pl_PL",
+            "lang_name": "Polish"
+          },
+          "pt_PT->en": {
+            "n": 200,
+            "chrfpp": 64.68,
+            "bleu": 39.72,
+            "iso2": "pt_PT",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-pt_PT",
+            "lang_name": "Portuguese"
+          },
+          "ro_RO->en": {
+            "n": 200,
+            "chrfpp": 67.77,
+            "bleu": 43.32,
+            "iso2": "ro_RO",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-ro_RO",
+            "lang_name": "Romanian"
+          },
+          "uk_UA->en": {
+            "n": 200,
+            "chrfpp": 62.5,
+            "bleu": 36.08,
+            "iso2": "uk_UA",
+            "cohort": "wmt24pp",
+            "lang_cfg": "en-uk_UA",
+            "lang_name": "Ukrainian"
+          }
+        }
+      },
+      "simpleqa_verified_eu": {
+        "mode": "base_5shot",
+        "en_acc": 4.5,
+        "eu8_acc": 4.44,
+        "all9_acc": 4.44,
+        "abstention_pct": 0.06,
+        "attempted_acc": 4.45,
+        "f_score": 4.45,
+        "avg_completion_tokens": 7.4,
+        "truncated_rate_pct": 1.0,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.0,
+        "nonempty_think_leakage_pct": 0.0,
+        "think_tag_present_pct": 0.0,
+        "judge_error_rate_pct": 0.0,
+        "per_lang": {
+          "en": {
+            "n": 200,
+            "correct": 9,
+            "incorrect": 190,
+            "not_attempted": 1,
+            "accuracy_pct": 4.5,
+            "attempted_accuracy_pct": 4.52,
+            "abstention_pct": 0.5,
+            "f_score": 4.51
+          },
+          "ces": {
+            "n": 100,
+            "correct": 3,
+            "incorrect": 97,
+            "not_attempted": 0,
+            "accuracy_pct": 3.0,
+            "attempted_accuracy_pct": 3.0,
+            "abstention_pct": 0.0,
+            "f_score": 3.0
+          },
+          "dan": {
+            "n": 100,
+            "correct": 4,
+            "incorrect": 96,
+            "not_attempted": 0,
+            "accuracy_pct": 4.0,
+            "attempted_accuracy_pct": 4.0,
+            "abstention_pct": 0.0,
+            "f_score": 4.0
+          },
+          "deu": {
+            "n": 200,
+            "correct": 9,
+            "incorrect": 191,
+            "not_attempted": 0,
+            "accuracy_pct": 4.5,
+            "attempted_accuracy_pct": 4.5,
+            "abstention_pct": 0.0,
+            "f_score": 4.5
+          },
+          "fra": {
+            "n": 200,
+            "correct": 10,
+            "incorrect": 190,
+            "not_attempted": 0,
+            "accuracy_pct": 5.0,
+            "attempted_accuracy_pct": 5.0,
+            "abstention_pct": 0.0,
+            "f_score": 5.0
+          },
+          "ita": {
+            "n": 100,
+            "correct": 4,
+            "incorrect": 96,
+            "not_attempted": 0,
+            "accuracy_pct": 4.0,
+            "attempted_accuracy_pct": 4.0,
+            "abstention_pct": 0.0,
+            "f_score": 4.0
+          },
+          "nld": {
+            "n": 100,
+            "correct": 5,
+            "incorrect": 95,
+            "not_attempted": 0,
+            "accuracy_pct": 5.0,
+            "attempted_accuracy_pct": 5.0,
+            "abstention_pct": 0.0,
+            "f_score": 5.0
+          },
+          "pol": {
+            "n": 100,
+            "correct": 4,
+            "incorrect": 96,
+            "not_attempted": 0,
+            "accuracy_pct": 4.0,
+            "attempted_accuracy_pct": 4.0,
+            "abstention_pct": 0.0,
+            "f_score": 4.0
+          },
+          "spa": {
+            "n": 100,
+            "correct": 6,
+            "incorrect": 94,
+            "not_attempted": 0,
+            "accuracy_pct": 6.0,
+            "attempted_accuracy_pct": 6.0,
+            "abstention_pct": 0.0,
+            "f_score": 6.0
+          }
+        }
+      }
+    },
+    "marianna-sft-v2": {
+      "label": "Marianna SFT v2",
+      "group": "baseline",
+      "hf_repo": "openeurollm/Prelude-Marianna-midtrain-SFT-Propella-Excellent-v0.2",
+      "hf_revision": "60664f28d2980eb34d4c36d139b667f76c0cb3e5",
+      "bpb_eu": {
+        "flores_35l_macro": 0.86222,
+        "bouquet_35l_macro": 0.96795,
+        "avg_flores_bouquet_bpb": 0.91508,
+        "flores_eng_Latn": 0.86318,
+        "flores_big4_bpb": 0.81718,
+        "flores_ell_Grek": 0.50686,
+        "flores_ces_Latn": 0.95521,
+        "flores_tier_c_bpb": 0.921,
+        "flores_co_official_bpb": 0.92801,
+        "flores_eu34_non_en_bpb": 0.8622,
+        "bouquet_eng_Latn": 1.02693,
+        "bouquet_big4_bpb": 0.94607,
+        "bouquet_ell_Grek": 0.53873,
+        "bouquet_ces_Latn": 1.06603,
+        "bouquet_tier_c_bpb": 1.01688,
+        "per_lang_flores_plus": {
+          "eng_Latn": 0.86318,
+          "bul_Cyrl": 0.52474,
+          "ces_Latn": 0.95521,
+          "dan_Latn": 0.92601,
+          "deu_Latn": 0.83564,
+          "ell_Grek": 0.50686,
+          "ekk_Latn": 1.05003,
+          "fin_Latn": 0.92281,
+          "fra_Latn": 0.75095,
+          "gle_Latn": 0.92835,
+          "hrv_Latn": 0.96858,
+          "hun_Latn": 0.9055,
+          "ita_Latn": 0.83783,
+          "lvs_Latn": 0.94797,
+          "lit_Latn": 0.95844,
+          "mlt_Latn": 0.92152,
+          "nld_Latn": 0.87451,
+          "pol_Latn": 0.89572,
+          "por_Latn": 0.85799,
+          "ron_Latn": 0.83356,
+          "slk_Latn": 0.92749,
+          "slv_Latn": 0.98269,
+          "spa_Latn": 0.84429,
+          "swe_Latn": 0.92455,
+          "cat_Latn": 0.87723,
+          "eus_Latn": 1.01314,
+          "glg_Latn": 0.89367,
+          "bos_Latn": 0.96655,
+          "mkd_Cyrl": 0.54849,
+          "als_Latn": 0.9073,
+          "srp_Cyrl": 0.58512,
+          "tur_Latn": 0.94184,
+          "ukr_Cyrl": 0.57583,
+          "isl_Latn": 0.97758,
+          "nob_Latn": 0.94668
+        },
+        "per_lang_bouquet": {
+          "eng_Latn": 1.02693,
+          "bul_Cyrl": 0.58691,
+          "ces_Latn": 1.06603,
+          "dan_Latn": 1.10069,
+          "deu_Latn": 0.98244,
+          "ell_Grek": 0.53873,
+          "ekk_Latn": 1.15578,
+          "fin_Latn": 1.04697,
+          "fra_Latn": 0.86958,
+          "gle_Latn": 0.95291,
+          "hrv_Latn": 1.08472,
+          "hun_Latn": 1.01242,
+          "ita_Latn": 0.98569,
+          "lvs_Latn": 1.06959,
+          "lit_Latn": 1.02232,
+          "mlt_Latn": 1.06835,
+          "nld_Latn": 0.99573,
+          "pol_Latn": 1.01308,
+          "por_Latn": 0.9523,
+          "ron_Latn": 0.9366,
+          "slk_Latn": 1.05423,
+          "slv_Latn": 1.09359,
+          "spa_Latn": 0.94657,
+          "swe_Latn": 1.01326,
+          "cat_Latn": 1.01717,
+          "eus_Latn": 1.1294,
+          "glg_Latn": 1.0409,
+          "bos_Latn": 1.07994,
+          "mkd_Cyrl": 0.60543,
+          "als_Latn": 0.96093,
+          "srp_Cyrl": 0.67331,
+          "tur_Latn": 1.02167,
+          "ukr_Cyrl": 0.6269,
+          "isl_Latn": 1.02319,
+          "nob_Latn": 1.12397
+        }
+      },
+      "wmt24pp_eu": {
+        "mode": "nothink",
+        "eu_avg_chrfpp": 57.8,
+        "eu_avg_bleu": 30.7,
+        "en2xx_chrfpp": 54.73,
+        "xx2en_chrfpp": 60.87,
+        "en2xx_bleu": 27.24,
+        "xx2en_bleu": 34.16,
+        "avg_completion_tokens": 71.5,
+        "truncated_rate_pct": 0.05,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.0,
+        "nonempty_think_leakage_pct": 0.02,
+        "think_tag_present_pct": 0.02,
+        "per_pair": {
+          "cs_CZ->en": {
+            "n": 200,
+            "chrfpp": 60.36,
+            "bleu": 33.57
+          },
+          "de_DE->en": {
+            "n": 200,
+            "chrfpp": 58.03,
+            "bleu": 29.73
+          },
+          "el_GR->en": {
+            "n": 200,
+            "chrfpp": 67.55,
+            "bleu": 44.55
+          },
+          "en->cs_CZ": {
+            "n": 200,
+            "chrfpp": 51.53,
+            "bleu": 23.89
+          },
+          "en->de_DE": {
+            "n": 200,
+            "chrfpp": 52.77,
+            "bleu": 22.84
+          },
+          "en->el_GR": {
+            "n": 200,
+            "chrfpp": 58.75,
+            "bleu": 34.95
+          },
+          "en->es_MX": {
+            "n": 200,
+            "chrfpp": 64.11,
+            "bleu": 39.15
+          },
+          "en->et_EE": {
+            "n": 200,
+            "chrfpp": 50.77,
+            "bleu": 17.65
+          },
+          "en->fi_FI": {
+            "n": 200,
+            "chrfpp": 54.77,
+            "bleu": 23.4
+          },
+          "en->fr_FR": {
+            "n": 200,
+            "chrfpp": 61.08,
+            "bleu": 35.73
+          },
+          "en->hu_HU": {
+            "n": 200,
+            "chrfpp": 45.05,
+            "bleu": 15.25
+          },
+          "en->is_IS": {
+            "n": 200,
+            "chrfpp": 41.99,
+            "bleu": 15.3
+          },
+          "en->it_IT": {
+            "n": 200,
+            "chrfpp": 63.76,
+            "bleu": 39.11
+          },
+          "en->nl_NL": {
+            "n": 200,
+            "chrfpp": 55.81,
+            "bleu": 26.9
+          },
+          "en->pl_PL": {
+            "n": 200,
+            "chrfpp": 50.04,
+            "bleu": 22.5
+          },
+          "en->pt_PT": {
+            "n": 200,
+            "chrfpp": 58.12,
+            "bleu": 31.97
+          },
+          "en->ro_RO": {
+            "n": 200,
+            "chrfpp": 60.54,
+            "bleu": 36.29
+          },
+          "en->uk_UA": {
+            "n": 200,
+            "chrfpp": 51.8,
+            "bleu": 23.61
+          },
+          "es_MX->en": {
+            "n": 200,
+            "chrfpp": 65.74,
+            "bleu": 40.8
+          },
+          "et_EE->en": {
+            "n": 200,
+            "chrfpp": 60.39,
+            "bleu": 33.6
+          },
+          "fi_FI->en": {
+            "n": 200,
+            "chrfpp": 58.65,
+            "bleu": 32.41
+          },
+          "fr_FR->en": {
+            "n": 200,
+            "chrfpp": 60.38,
+            "bleu": 34.38
+          },
+          "hu_HU->en": {
+            "n": 200,
+            "chrfpp": 52.94,
+            "bleu": 23.19
+          },
+          "is_IS->en": {
+            "n": 200,
+            "chrfpp": 53.64,
+            "bleu": 23.41
+          },
+          "it_IT->en": {
+            "n": 200,
+            "chrfpp": 65.85,
+            "bleu": 42.36
+          },
+          "nl_NL->en": {
+            "n": 200,
+            "chrfpp": 59.33,
+            "bleu": 31.55
+          },
+          "pl_PL->en": {
+            "n": 200,
+            "chrfpp": 59.84,
+            "bleu": 31.57
+          },
+          "pt_PT->en": {
+            "n": 200,
+            "chrfpp": 62.92,
+            "bleu": 36.47
+          },
+          "ro_RO->en": {
+            "n": 200,
+            "chrfpp": 66.45,
+            "bleu": 40.78
+          },
+          "uk_UA->en": {
+            "n": 200,
+            "chrfpp": 61.05,
+            "bleu": 34.0
+          }
+        }
+      },
+      "simpleqa_verified_eu": {
+        "mode": "nothink",
+        "en_acc": 3.5,
+        "eu8_acc": 4.19,
+        "all9_acc": 4.11,
+        "abstention_pct": 0.11,
+        "attempted_acc": 4.11,
+        "f_score": 4.11,
+        "avg_completion_tokens": 141.5,
+        "truncated_rate_pct": 0.83,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.0,
+        "nonempty_think_leakage_pct": 0.0,
+        "think_tag_present_pct": 0.0,
+        "judge_error_rate_pct": 0.0,
+        "per_lang": {
+          "en": {
+            "n": 200,
+            "correct": 7,
+            "incorrect": 193,
+            "not_attempted": 0,
+            "accuracy_pct": 3.5,
+            "attempted_accuracy_pct": 3.5,
+            "abstention_pct": 0.0,
+            "f_score": 3.5
+          },
+          "ces": {
+            "n": 100,
+            "correct": 3,
+            "incorrect": 97,
+            "not_attempted": 0,
+            "accuracy_pct": 3.0,
+            "attempted_accuracy_pct": 3.0,
+            "abstention_pct": 0.0,
+            "f_score": 3.0
+          },
+          "dan": {
+            "n": 100,
+            "correct": 3,
+            "incorrect": 96,
+            "not_attempted": 1,
+            "accuracy_pct": 3.0,
+            "attempted_accuracy_pct": 3.03,
+            "abstention_pct": 1.0,
+            "f_score": 3.02
+          },
+          "deu": {
+            "n": 200,
+            "correct": 8,
+            "incorrect": 192,
+            "not_attempted": 0,
+            "accuracy_pct": 4.0,
+            "attempted_accuracy_pct": 4.0,
+            "abstention_pct": 0.0,
+            "f_score": 4.0
+          },
+          "fra": {
+            "n": 200,
+            "correct": 9,
+            "incorrect": 191,
+            "not_attempted": 0,
+            "accuracy_pct": 4.5,
+            "attempted_accuracy_pct": 4.5,
+            "abstention_pct": 0.0,
+            "f_score": 4.5
+          },
+          "ita": {
+            "n": 100,
+            "correct": 6,
+            "incorrect": 94,
+            "not_attempted": 0,
+            "accuracy_pct": 6.0,
+            "attempted_accuracy_pct": 6.0,
+            "abstention_pct": 0.0,
+            "f_score": 6.0
+          },
+          "nld": {
+            "n": 100,
+            "correct": 5,
+            "incorrect": 95,
+            "not_attempted": 0,
+            "accuracy_pct": 5.0,
+            "attempted_accuracy_pct": 5.0,
+            "abstention_pct": 0.0,
+            "f_score": 5.0
+          },
+          "pol": {
+            "n": 100,
+            "correct": 5,
+            "incorrect": 95,
+            "not_attempted": 0,
+            "accuracy_pct": 5.0,
+            "attempted_accuracy_pct": 5.0,
+            "abstention_pct": 0.0,
+            "f_score": 5.0
+          },
+          "spa": {
+            "n": 100,
+            "correct": 3,
+            "incorrect": 97,
+            "not_attempted": 0,
+            "accuracy_pct": 3.0,
+            "attempted_accuracy_pct": 3.0,
+            "abstention_pct": 0.0,
+            "f_score": 3.0
+          }
+        }
+      }
+    },
+    "prelude-v02-sft": {
+      "label": "Prelude v0.2 SFT (Propella-Excellent)",
+      "group": "baseline",
+      "hf_repo": "openeurollm/Prelude-SFT-Propella-Excellent-v0.2",
+      "hf_revision": "5daebfa0c217444383ddb6403cfd80612e3f4ab8",
+      "bpb_eu": {
+        "flores_35l_macro": 1.3477,
+        "bouquet_35l_macro": 1.50526,
+        "avg_flores_bouquet_bpb": 1.42648,
+        "flores_eng_Latn": 1.0759,
+        "flores_big4_bpb": 1.21815,
+        "flores_ell_Grek": 0.88855,
+        "flores_ces_Latn": 1.37871,
+        "flores_tier_c_bpb": 1.50695,
+        "flores_co_official_bpb": 1.46555,
+        "flores_eu34_non_en_bpb": 1.35569,
+        "bouquet_eng_Latn": 1.22423,
+        "bouquet_big4_bpb": 1.4201,
+        "bouquet_ell_Grek": 0.88606,
+        "bouquet_ces_Latn": 1.58725,
+        "bouquet_tier_c_bpb": 1.66026,
+        "per_lang_flores_plus": {
+          "eng_Latn": 1.0759,
+          "bul_Cyrl": 0.84957,
+          "ces_Latn": 1.37871,
+          "dan_Latn": 1.40798,
+          "deu_Latn": 1.28679,
+          "ell_Grek": 0.88855,
+          "ekk_Latn": 1.79058,
+          "fin_Latn": 1.47654,
+          "fra_Latn": 1.08805,
+          "gle_Latn": 1.5275,
+          "hrv_Latn": 1.54314,
+          "hun_Latn": 1.34055,
+          "ita_Latn": 1.27334,
+          "lvs_Latn": 1.63222,
+          "lit_Latn": 1.54536,
+          "mlt_Latn": 1.57794,
+          "nld_Latn": 1.29179,
+          "pol_Latn": 1.32763,
+          "por_Latn": 1.29829,
+          "ron_Latn": 1.27071,
+          "slk_Latn": 1.39299,
+          "slv_Latn": 1.53917,
+          "spa_Latn": 1.22441,
+          "swe_Latn": 1.45031,
+          "cat_Latn": 1.33808,
+          "eus_Latn": 1.65924,
+          "glg_Latn": 1.39934,
+          "bos_Latn": 1.49131,
+          "mkd_Cyrl": 0.96297,
+          "als_Latn": 1.54701,
+          "srp_Cyrl": 0.98127,
+          "tur_Latn": 1.44439,
+          "ukr_Cyrl": 0.84878,
+          "isl_Latn": 1.57961,
+          "nob_Latn": 1.43951
+        },
+        "per_lang_bouquet": {
+          "eng_Latn": 1.22423,
+          "bul_Cyrl": 0.94685,
+          "ces_Latn": 1.58725,
+          "dan_Latn": 1.67451,
+          "deu_Latn": 1.508,
+          "ell_Grek": 0.88606,
+          "ekk_Latn": 1.9913,
+          "fin_Latn": 1.62064,
+          "fra_Latn": 1.25898,
+          "gle_Latn": 1.57685,
+          "hrv_Latn": 1.67458,
+          "hun_Latn": 1.47841,
+          "ita_Latn": 1.51105,
+          "lvs_Latn": 1.74075,
+          "lit_Latn": 1.7012,
+          "mlt_Latn": 1.75494,
+          "nld_Latn": 1.51818,
+          "pol_Latn": 1.52524,
+          "por_Latn": 1.44548,
+          "ron_Latn": 1.44018,
+          "slk_Latn": 1.59292,
+          "slv_Latn": 1.73754,
+          "spa_Latn": 1.40238,
+          "swe_Latn": 1.54868,
+          "cat_Latn": 1.52776,
+          "eus_Latn": 1.86972,
+          "glg_Latn": 1.63175,
+          "bos_Latn": 1.63133,
+          "mkd_Cyrl": 1.07565,
+          "als_Latn": 1.68751,
+          "srp_Cyrl": 1.11144,
+          "tur_Latn": 1.53458,
+          "ukr_Cyrl": 0.9213,
+          "isl_Latn": 1.65709,
+          "nob_Latn": 1.68963
+        }
+      },
+      "wmt24pp_eu": {
+        "mode": "nothink",
+        "eu_avg_chrfpp": 51.04,
+        "eu_avg_bleu": 22.89,
+        "en2xx_chrfpp": 43.4,
+        "xx2en_chrfpp": 58.69,
+        "en2xx_bleu": 16.13,
+        "xx2en_bleu": 29.64,
+        "avg_completion_tokens": 99.2,
+        "truncated_rate_pct": 2.48,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.0,
+        "nonempty_think_leakage_pct": 0.0,
+        "think_tag_present_pct": 0.15,
+        "per_pair": {
+          "cs_CZ->en": {
+            "n": 200,
+            "chrfpp": 57.73,
+            "bleu": 28.6
+          },
+          "de_DE->en": {
+            "n": 200,
+            "chrfpp": 56.71,
+            "bleu": 28.08
+          },
+          "el_GR->en": {
+            "n": 200,
+            "chrfpp": 63.01,
+            "bleu": 31.15
+          },
+          "en->cs_CZ": {
+            "n": 200,
+            "chrfpp": 37.54,
+            "bleu": 9.11
+          },
+          "en->de_DE": {
+            "n": 200,
+            "chrfpp": 48.77,
+            "bleu": 17.92
+          },
+          "en->el_GR": {
+            "n": 200,
+            "chrfpp": 34.09,
+            "bleu": 8.98
+          },
+          "en->es_MX": {
+            "n": 200,
+            "chrfpp": 60.78,
+            "bleu": 31.24
+          },
+          "en->et_EE": {
+            "n": 200,
+            "chrfpp": 20.24,
+            "bleu": 2.02
+          },
+          "en->fi_FI": {
+            "n": 200,
+            "chrfpp": 42.71,
+            "bleu": 10.8
+          },
+          "en->fr_FR": {
+            "n": 200,
+            "chrfpp": 59.34,
+            "bleu": 32.67
+          },
+          "en->hu_HU": {
+            "n": 200,
+            "chrfpp": 36.34,
+            "bleu": 6.59
+          },
+          "en->is_IS": {
+            "n": 200,
+            "chrfpp": 22.52,
+            "bleu": 2.74
+          },
+          "en->it_IT": {
+            "n": 200,
+            "chrfpp": 57.13,
+            "bleu": 27.89
+          },
+          "en->nl_NL": {
+            "n": 200,
+            "chrfpp": 46.46,
+            "bleu": 14.2
+          },
+          "en->pl_PL": {
+            "n": 200,
+            "chrfpp": 39.18,
+            "bleu": 11.77
+          },
+          "en->pt_PT": {
+            "n": 200,
+            "chrfpp": 56.33,
+            "bleu": 30.32
+          },
+          "en->ro_RO": {
+            "n": 200,
+            "chrfpp": 52.25,
+            "bleu": 24.66
+          },
+          "en->uk_UA": {
+            "n": 200,
+            "chrfpp": 37.26,
+            "bleu": 11.1
+          },
+          "es_MX->en": {
+            "n": 200,
+            "chrfpp": 64.0,
+            "bleu": 37.17
+          },
+          "et_EE->en": {
+            "n": 200,
+            "chrfpp": 57.97,
+            "bleu": 29.01
+          },
+          "fi_FI->en": {
+            "n": 200,
+            "chrfpp": 56.68,
+            "bleu": 28.34
+          },
+          "fr_FR->en": {
+            "n": 200,
+            "chrfpp": 59.36,
+            "bleu": 31.53
+          },
+          "hu_HU->en": {
+            "n": 200,
+            "chrfpp": 50.97,
+            "bleu": 20.22
+          },
+          "is_IS->en": {
+            "n": 200,
+            "chrfpp": 51.55,
+            "bleu": 20.59
+          },
+          "it_IT->en": {
+            "n": 200,
+            "chrfpp": 63.98,
+            "bleu": 37.9
+          },
+          "nl_NL->en": {
+            "n": 200,
+            "chrfpp": 58.34,
+            "bleu": 29.82
+          },
+          "pl_PL->en": {
+            "n": 200,
+            "chrfpp": 56.84,
+            "bleu": 25.68
+          },
+          "pt_PT->en": {
+            "n": 200,
+            "chrfpp": 60.58,
+            "bleu": 31.86
+          },
+          "ro_RO->en": {
+            "n": 200,
+            "chrfpp": 64.09,
+            "bleu": 36.32
+          },
+          "uk_UA->en": {
+            "n": 200,
+            "chrfpp": 58.48,
+            "bleu": 28.33
+          }
+        }
+      },
+      "simpleqa_verified_eu": {
+        "mode": "nothink",
+        "en_acc": 2.0,
+        "eu8_acc": 2.12,
+        "all9_acc": 2.11,
+        "abstention_pct": 1.56,
+        "attempted_acc": 2.14,
+        "f_score": 2.13,
+        "avg_completion_tokens": 201.6,
+        "truncated_rate_pct": 6.33,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.0,
+        "nonempty_think_leakage_pct": 0.0,
+        "think_tag_present_pct": 0.17,
+        "judge_error_rate_pct": 0.0,
+        "per_lang": {
+          "en": {
+            "n": 200,
+            "correct": 4,
+            "incorrect": 192,
+            "not_attempted": 4,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.04,
+            "abstention_pct": 2.0,
+            "f_score": 2.02
+          },
+          "ces": {
+            "n": 100,
+            "correct": 2,
+            "incorrect": 94,
+            "not_attempted": 4,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.08,
+            "abstention_pct": 4.0,
+            "f_score": 2.04
+          },
+          "dan": {
+            "n": 100,
+            "correct": 1,
+            "incorrect": 96,
+            "not_attempted": 3,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.03,
+            "abstention_pct": 3.0,
+            "f_score": 1.02
+          },
+          "deu": {
+            "n": 200,
+            "correct": 3,
+            "incorrect": 196,
+            "not_attempted": 1,
+            "accuracy_pct": 1.5,
+            "attempted_accuracy_pct": 1.51,
+            "abstention_pct": 0.5,
+            "f_score": 1.5
+          },
+          "fra": {
+            "n": 200,
+            "correct": 5,
+            "incorrect": 194,
+            "not_attempted": 1,
+            "accuracy_pct": 2.5,
+            "attempted_accuracy_pct": 2.51,
+            "abstention_pct": 0.5,
+            "f_score": 2.51
+          },
+          "ita": {
+            "n": 100,
+            "correct": 2,
+            "incorrect": 97,
+            "not_attempted": 1,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.02,
+            "abstention_pct": 1.0,
+            "f_score": 2.01
+          },
+          "nld": {
+            "n": 100,
+            "correct": 2,
+            "incorrect": 98,
+            "not_attempted": 0,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.0,
+            "abstention_pct": 0.0,
+            "f_score": 2.0
+          },
+          "pol": {
+            "n": 100,
+            "correct": 3,
+            "incorrect": 95,
+            "not_attempted": 2,
+            "accuracy_pct": 3.0,
+            "attempted_accuracy_pct": 3.06,
+            "abstention_pct": 2.0,
+            "f_score": 3.03
+          },
+          "spa": {
+            "n": 100,
+            "correct": 3,
+            "incorrect": 96,
+            "not_attempted": 1,
+            "accuracy_pct": 3.0,
+            "attempted_accuracy_pct": 3.03,
+            "abstention_pct": 1.0,
+            "f_score": 3.02
+          }
+        }
+      }
+    },
+    "prelude-sft-ablation-all-data": {
+      "label": "SFT run1: all-data",
+      "group": "sft_ablation",
+      "hf_repo": "openeurollm/prelude-sft-ablation-all-data",
+      "hf_revision": "31a690693461d3c04046c6834f1965dd32c88cdc",
+      "bpb_eu": {
+        "flores_35l_macro": 1.28577,
+        "bouquet_35l_macro": 1.38232,
+        "avg_flores_bouquet_bpb": 1.33405,
+        "flores_eng_Latn": 1.13247,
+        "flores_big4_bpb": 1.12718,
+        "flores_ell_Grek": 0.67411,
+        "flores_ces_Latn": 1.36649,
+        "flores_tier_c_bpb": 1.4746,
+        "flores_co_official_bpb": 1.43483,
+        "flores_eu34_non_en_bpb": 1.29028,
+        "bouquet_eng_Latn": 1.27813,
+        "bouquet_big4_bpb": 1.27672,
+        "bouquet_ell_Grek": 0.69318,
+        "bouquet_ces_Latn": 1.49604,
+        "bouquet_tier_c_bpb": 1.54935,
+        "per_lang_flores_plus": {
+          "eng_Latn": 1.13247,
+          "bul_Cyrl": 0.79955,
+          "ces_Latn": 1.36649,
+          "dan_Latn": 1.30362,
+          "deu_Latn": 1.17707,
+          "ell_Grek": 0.67411,
+          "ekk_Latn": 1.73205,
+          "fin_Latn": 1.2531,
+          "fra_Latn": 1.00777,
+          "gle_Latn": 1.87378,
+          "hrv_Latn": 1.43997,
+          "hun_Latn": 1.45401,
+          "ita_Latn": 1.16847,
+          "lvs_Latn": 1.43976,
+          "lit_Latn": 1.56599,
+          "mlt_Latn": 1.63527,
+          "nld_Latn": 1.16788,
+          "pol_Latn": 1.24485,
+          "por_Latn": 1.19596,
+          "ron_Latn": 1.14163,
+          "slk_Latn": 1.37194,
+          "slv_Latn": 1.53855,
+          "spa_Latn": 1.1554,
+          "swe_Latn": 1.24321,
+          "cat_Latn": 1.26261,
+          "eus_Latn": 1.7743,
+          "glg_Latn": 1.26759,
+          "bos_Latn": 1.38656,
+          "mkd_Cyrl": 0.81557,
+          "als_Latn": 1.30242,
+          "srp_Cyrl": 1.03519,
+          "tur_Latn": 1.374,
+          "ukr_Cyrl": 0.78053,
+          "isl_Latn": 1.57531,
+          "nob_Latn": 1.34485
+        },
+        "per_lang_bouquet": {
+          "eng_Latn": 1.27813,
+          "bul_Cyrl": 0.81866,
+          "ces_Latn": 1.49604,
+          "dan_Latn": 1.51063,
+          "deu_Latn": 1.36563,
+          "ell_Grek": 0.69318,
+          "ekk_Latn": 1.83213,
+          "fin_Latn": 1.34933,
+          "fra_Latn": 1.11568,
+          "gle_Latn": 1.80711,
+          "hrv_Latn": 1.47111,
+          "hun_Latn": 1.52545,
+          "ita_Latn": 1.34527,
+          "lvs_Latn": 1.51249,
+          "lit_Latn": 1.63217,
+          "mlt_Latn": 1.83269,
+          "nld_Latn": 1.29733,
+          "pol_Latn": 1.33519,
+          "por_Latn": 1.30784,
+          "ron_Latn": 1.22347,
+          "slk_Latn": 1.54896,
+          "slv_Latn": 1.57955,
+          "spa_Latn": 1.28031,
+          "swe_Latn": 1.30522,
+          "cat_Latn": 1.42005,
+          "eus_Latn": 1.88796,
+          "glg_Latn": 1.45503,
+          "bos_Latn": 1.46664,
+          "mkd_Cyrl": 0.84125,
+          "als_Latn": 1.32696,
+          "srp_Cyrl": 1.11069,
+          "tur_Latn": 1.4187,
+          "ukr_Cyrl": 0.82492,
+          "isl_Latn": 1.54752,
+          "nob_Latn": 1.61793
+        }
+      },
+      "wmt24pp_eu": {
+        "mode": "nothink",
+        "eu_avg_chrfpp": 55.71,
+        "eu_avg_bleu": 27.85,
+        "en2xx_chrfpp": 52.98,
+        "xx2en_chrfpp": 58.43,
+        "en2xx_bleu": 25.14,
+        "xx2en_bleu": 30.55,
+        "avg_completion_tokens": 82.2,
+        "truncated_rate_pct": 0.33,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.0,
+        "nonempty_think_leakage_pct": 0.0,
+        "think_tag_present_pct": 100.0,
+        "per_pair": {
+          "cs_CZ->en": {
+            "n": 200,
+            "chrfpp": 58.67,
+            "bleu": 30.22
+          },
+          "de_DE->en": {
+            "n": 200,
+            "chrfpp": 55.69,
+            "bleu": 26.41
+          },
+          "el_GR->en": {
+            "n": 200,
+            "chrfpp": 64.35,
+            "bleu": 40.73
+          },
+          "en->cs_CZ": {
+            "n": 200,
+            "chrfpp": 50.39,
+            "bleu": 22.16
+          },
+          "en->de_DE": {
+            "n": 200,
+            "chrfpp": 52.5,
+            "bleu": 22.86
+          },
+          "en->el_GR": {
+            "n": 200,
+            "chrfpp": 58.59,
+            "bleu": 34.0
+          },
+          "en->es_MX": {
+            "n": 200,
+            "chrfpp": 64.35,
+            "bleu": 38.87
+          },
+          "en->et_EE": {
+            "n": 200,
+            "chrfpp": 42.68,
+            "bleu": 10.97
+          },
+          "en->fi_FI": {
+            "n": 200,
+            "chrfpp": 54.71,
+            "bleu": 22.51
+          },
+          "en->fr_FR": {
+            "n": 200,
+            "chrfpp": 59.94,
+            "bleu": 33.97
+          },
+          "en->hu_HU": {
+            "n": 200,
+            "chrfpp": 38.67,
+            "bleu": 8.9
+          },
+          "en->is_IS": {
+            "n": 200,
+            "chrfpp": 37.54,
+            "bleu": 12.04
+          },
+          "en->it_IT": {
+            "n": 200,
+            "chrfpp": 62.7,
+            "bleu": 35.02
+          },
+          "en->nl_NL": {
+            "n": 200,
+            "chrfpp": 54.86,
+            "bleu": 25.52
+          },
+          "en->pl_PL": {
+            "n": 200,
+            "chrfpp": 50.18,
+            "bleu": 21.79
+          },
+          "en->pt_PT": {
+            "n": 200,
+            "chrfpp": 57.07,
+            "bleu": 30.88
+          },
+          "en->ro_RO": {
+            "n": 200,
+            "chrfpp": 59.35,
+            "bleu": 34.05
+          },
+          "en->uk_UA": {
+            "n": 200,
+            "chrfpp": 51.2,
+            "bleu": 23.62
+          },
+          "es_MX->en": {
+            "n": 200,
+            "chrfpp": 63.69,
+            "bleu": 37.1
+          },
+          "et_EE->en": {
+            "n": 200,
+            "chrfpp": 57.01,
+            "bleu": 28.54
+          },
+          "fi_FI->en": {
+            "n": 200,
+            "chrfpp": 55.28,
+            "bleu": 29.15
+          },
+          "fr_FR->en": {
+            "n": 200,
+            "chrfpp": 59.5,
+            "bleu": 32.14
+          },
+          "hu_HU->en": {
+            "n": 200,
+            "chrfpp": 50.97,
+            "bleu": 20.45
+          },
+          "is_IS->en": {
+            "n": 200,
+            "chrfpp": 47.92,
+            "bleu": 17.45
+          },
+          "it_IT->en": {
+            "n": 200,
+            "chrfpp": 64.19,
+            "bleu": 37.4
+          },
+          "nl_NL->en": {
+            "n": 200,
+            "chrfpp": 56.16,
+            "bleu": 28.31
+          },
+          "pl_PL->en": {
+            "n": 200,
+            "chrfpp": 58.62,
+            "bleu": 29.35
+          },
+          "pt_PT->en": {
+            "n": 200,
+            "chrfpp": 61.09,
+            "bleu": 33.14
+          },
+          "ro_RO->en": {
+            "n": 200,
+            "chrfpp": 64.11,
+            "bleu": 37.23
+          },
+          "uk_UA->en": {
+            "n": 200,
+            "chrfpp": 59.23,
+            "bleu": 30.6
+          }
+        }
+      },
+      "simpleqa_verified_eu": {
+        "mode": "nothink",
+        "en_acc": 2.0,
+        "eu8_acc": 2.12,
+        "all9_acc": 2.11,
+        "abstention_pct": 9.72,
+        "attempted_acc": 2.32,
+        "f_score": 2.21,
+        "avg_completion_tokens": 136.5,
+        "truncated_rate_pct": 2.0,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.0,
+        "nonempty_think_leakage_pct": 0.0,
+        "think_tag_present_pct": 100.0,
+        "judge_error_rate_pct": 0.0,
+        "per_lang": {
+          "en": {
+            "n": 200,
+            "correct": 4,
+            "incorrect": 191,
+            "not_attempted": 5,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.05,
+            "abstention_pct": 2.5,
+            "f_score": 2.03
+          },
+          "ces": {
+            "n": 100,
+            "correct": 2,
+            "incorrect": 91,
+            "not_attempted": 7,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.15,
+            "abstention_pct": 7.0,
+            "f_score": 2.07
+          },
+          "dan": {
+            "n": 100,
+            "correct": 3,
+            "incorrect": 92,
+            "not_attempted": 5,
+            "accuracy_pct": 3.0,
+            "attempted_accuracy_pct": 3.16,
+            "abstention_pct": 5.0,
+            "f_score": 3.08
+          },
+          "deu": {
+            "n": 200,
+            "correct": 1,
+            "incorrect": 184,
+            "not_attempted": 15,
+            "accuracy_pct": 0.5,
+            "attempted_accuracy_pct": 0.54,
+            "abstention_pct": 7.5,
+            "f_score": 0.52
+          },
+          "fra": {
+            "n": 200,
+            "correct": 3,
+            "incorrect": 178,
+            "not_attempted": 19,
+            "accuracy_pct": 1.5,
+            "attempted_accuracy_pct": 1.66,
+            "abstention_pct": 9.5,
+            "f_score": 1.57
+          },
+          "ita": {
+            "n": 100,
+            "correct": 2,
+            "incorrect": 81,
+            "not_attempted": 17,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.41,
+            "abstention_pct": 17.0,
+            "f_score": 2.19
+          },
+          "nld": {
+            "n": 100,
+            "correct": 3,
+            "incorrect": 91,
+            "not_attempted": 6,
+            "accuracy_pct": 3.0,
+            "attempted_accuracy_pct": 3.19,
+            "abstention_pct": 6.0,
+            "f_score": 3.09
+          },
+          "pol": {
+            "n": 100,
+            "correct": 4,
+            "incorrect": 88,
+            "not_attempted": 8,
+            "accuracy_pct": 4.0,
+            "attempted_accuracy_pct": 4.35,
+            "abstention_pct": 8.0,
+            "f_score": 4.17
+          },
+          "spa": {
+            "n": 100,
+            "correct": 1,
+            "incorrect": 74,
+            "not_attempted": 25,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.33,
+            "abstention_pct": 25.0,
+            "f_score": 1.14
+          }
+        }
+      }
+    },
+    "prelude-sft-ablation-minus-dolci-think": {
+      "label": "SFT run2: -dolci-think",
+      "group": "sft_ablation",
+      "hf_repo": "openeurollm/prelude-sft-ablation-minus-dolci-think",
+      "hf_revision": "a940f1caba878268f6b5b26ffc168b73b8e15939",
+      "bpb_eu": {
+        "flores_35l_macro": 1.32384,
+        "bouquet_35l_macro": 1.44536,
+        "avg_flores_bouquet_bpb": 1.3846,
+        "flores_eng_Latn": 1.15847,
+        "flores_big4_bpb": 1.19003,
+        "flores_ell_Grek": 0.71109,
+        "flores_ces_Latn": 1.41607,
+        "flores_tier_c_bpb": 1.49988,
+        "flores_co_official_bpb": 1.45704,
+        "flores_eu34_non_en_bpb": 1.3287,
+        "bouquet_eng_Latn": 1.3,
+        "bouquet_big4_bpb": 1.35604,
+        "bouquet_ell_Grek": 0.73835,
+        "bouquet_ces_Latn": 1.54069,
+        "bouquet_tier_c_bpb": 1.59544,
+        "per_lang_flores_plus": {
+          "eng_Latn": 1.15847,
+          "bul_Cyrl": 0.84197,
+          "ces_Latn": 1.41607,
+          "dan_Latn": 1.33281,
+          "deu_Latn": 1.2593,
+          "ell_Grek": 0.71109,
+          "ekk_Latn": 1.75024,
+          "fin_Latn": 1.30641,
+          "fra_Latn": 1.0617,
+          "gle_Latn": 1.8891,
+          "hrv_Latn": 1.47834,
+          "hun_Latn": 1.46894,
+          "ita_Latn": 1.25811,
+          "lvs_Latn": 1.50302,
+          "lit_Latn": 1.57703,
+          "mlt_Latn": 1.67891,
+          "nld_Latn": 1.25888,
+          "pol_Latn": 1.31355,
+          "por_Latn": 1.25157,
+          "ron_Latn": 1.20262,
+          "slk_Latn": 1.39662,
+          "slv_Latn": 1.5356,
+          "spa_Latn": 1.18102,
+          "swe_Latn": 1.2965,
+          "cat_Latn": 1.27746,
+          "eus_Latn": 1.78092,
+          "glg_Latn": 1.31273,
+          "bos_Latn": 1.39811,
+          "mkd_Cyrl": 0.82454,
+          "als_Latn": 1.37481,
+          "srp_Cyrl": 1.07467,
+          "tur_Latn": 1.36837,
+          "ukr_Cyrl": 0.82984,
+          "isl_Latn": 1.59592,
+          "nob_Latn": 1.36909
+        },
+        "per_lang_bouquet": {
+          "eng_Latn": 1.3,
+          "bul_Cyrl": 0.85047,
+          "ces_Latn": 1.54069,
+          "dan_Latn": 1.59686,
+          "deu_Latn": 1.45125,
+          "ell_Grek": 0.73835,
+          "ekk_Latn": 1.8396,
+          "fin_Latn": 1.45634,
+          "fra_Latn": 1.18708,
+          "gle_Latn": 1.84461,
+          "hrv_Latn": 1.49454,
+          "hun_Latn": 1.54172,
+          "ita_Latn": 1.45371,
+          "lvs_Latn": 1.57537,
+          "lit_Latn": 1.65034,
+          "mlt_Latn": 1.82634,
+          "nld_Latn": 1.41932,
+          "pol_Latn": 1.5119,
+          "por_Latn": 1.41596,
+          "ron_Latn": 1.34567,
+          "slk_Latn": 1.63487,
+          "slv_Latn": 1.64722,
+          "spa_Latn": 1.33212,
+          "swe_Latn": 1.40218,
+          "cat_Latn": 1.41749,
+          "eus_Latn": 1.96909,
+          "glg_Latn": 1.49414,
+          "bos_Latn": 1.49058,
+          "mkd_Cyrl": 0.86166,
+          "als_Latn": 1.51035,
+          "srp_Cyrl": 1.15636,
+          "tur_Latn": 1.46914,
+          "ukr_Cyrl": 0.88164,
+          "isl_Latn": 1.61399,
+          "nob_Latn": 1.66648
+        }
+      },
+      "wmt24pp_eu": {
+        "mode": "nothink",
+        "eu_avg_chrfpp": 56.38,
+        "eu_avg_bleu": 28.61,
+        "en2xx_chrfpp": 53.6,
+        "xx2en_chrfpp": 59.16,
+        "en2xx_bleu": 25.75,
+        "xx2en_bleu": 31.46,
+        "avg_completion_tokens": 80.7,
+        "truncated_rate_pct": 0.17,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.0,
+        "nonempty_think_leakage_pct": 0.0,
+        "think_tag_present_pct": 100.0,
+        "per_pair": {
+          "cs_CZ->en": {
+            "n": 200,
+            "chrfpp": 58.97,
+            "bleu": 31.08
+          },
+          "de_DE->en": {
+            "n": 200,
+            "chrfpp": 56.57,
+            "bleu": 27.07
+          },
+          "el_GR->en": {
+            "n": 200,
+            "chrfpp": 65.28,
+            "bleu": 41.16
+          },
+          "en->cs_CZ": {
+            "n": 200,
+            "chrfpp": 49.19,
+            "bleu": 20.54
+          },
+          "en->de_DE": {
+            "n": 200,
+            "chrfpp": 52.78,
+            "bleu": 23.27
+          },
+          "en->el_GR": {
+            "n": 200,
+            "chrfpp": 58.56,
+            "bleu": 33.7
+          },
+          "en->es_MX": {
+            "n": 200,
+            "chrfpp": 64.1,
+            "bleu": 38.91
+          },
+          "en->et_EE": {
+            "n": 200,
+            "chrfpp": 43.66,
+            "bleu": 11.5
+          },
+          "en->fi_FI": {
+            "n": 200,
+            "chrfpp": 56.21,
+            "bleu": 24.58
+          },
+          "en->fr_FR": {
+            "n": 200,
+            "chrfpp": 59.64,
+            "bleu": 32.7
+          },
+          "en->hu_HU": {
+            "n": 200,
+            "chrfpp": 41.83,
+            "bleu": 11.25
+          },
+          "en->is_IS": {
+            "n": 200,
+            "chrfpp": 38.72,
+            "bleu": 12.73
+          },
+          "en->it_IT": {
+            "n": 200,
+            "chrfpp": 63.59,
+            "bleu": 38.15
+          },
+          "en->nl_NL": {
+            "n": 200,
+            "chrfpp": 55.25,
+            "bleu": 25.58
+          },
+          "en->pl_PL": {
+            "n": 200,
+            "chrfpp": 50.47,
+            "bleu": 22.86
+          },
+          "en->pt_PT": {
+            "n": 200,
+            "chrfpp": 56.93,
+            "bleu": 29.97
+          },
+          "en->ro_RO": {
+            "n": 200,
+            "chrfpp": 60.51,
+            "bleu": 35.83
+          },
+          "en->uk_UA": {
+            "n": 200,
+            "chrfpp": 52.58,
+            "bleu": 24.75
+          },
+          "es_MX->en": {
+            "n": 200,
+            "chrfpp": 64.61,
+            "bleu": 38.63
+          },
+          "et_EE->en": {
+            "n": 200,
+            "chrfpp": 57.17,
+            "bleu": 28.53
+          },
+          "fi_FI->en": {
+            "n": 200,
+            "chrfpp": 57.92,
+            "bleu": 31.66
+          },
+          "fr_FR->en": {
+            "n": 200,
+            "chrfpp": 59.44,
+            "bleu": 32.75
+          },
+          "hu_HU->en": {
+            "n": 200,
+            "chrfpp": 51.13,
+            "bleu": 20.58
+          },
+          "is_IS->en": {
+            "n": 200,
+            "chrfpp": 50.85,
+            "bleu": 20.98
+          },
+          "it_IT->en": {
+            "n": 200,
+            "chrfpp": 65.4,
+            "bleu": 41.0
+          },
+          "nl_NL->en": {
+            "n": 200,
+            "chrfpp": 57.67,
+            "bleu": 29.38
+          },
+          "pl_PL->en": {
+            "n": 200,
+            "chrfpp": 56.97,
+            "bleu": 27.13
+          },
+          "pt_PT->en": {
+            "n": 200,
+            "chrfpp": 61.27,
+            "bleu": 33.19
+          },
+          "ro_RO->en": {
+            "n": 200,
+            "chrfpp": 64.7,
+            "bleu": 37.73
+          },
+          "uk_UA->en": {
+            "n": 200,
+            "chrfpp": 59.43,
+            "bleu": 31.02
+          }
+        }
+      },
+      "simpleqa_verified_eu": {
+        "mode": "nothink",
+        "en_acc": 1.0,
+        "eu8_acc": 0.81,
+        "all9_acc": 0.83,
+        "abstention_pct": 24.06,
+        "attempted_acc": 1.1,
+        "f_score": 0.95,
+        "avg_completion_tokens": 119.4,
+        "truncated_rate_pct": 1.33,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.0,
+        "nonempty_think_leakage_pct": 0.0,
+        "think_tag_present_pct": 100.0,
+        "judge_error_rate_pct": 0.0,
+        "per_lang": {
+          "en": {
+            "n": 200,
+            "correct": 2,
+            "incorrect": 191,
+            "not_attempted": 7,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.04,
+            "abstention_pct": 3.5,
+            "f_score": 1.02
+          },
+          "ces": {
+            "n": 100,
+            "correct": 2,
+            "incorrect": 78,
+            "not_attempted": 20,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.5,
+            "abstention_pct": 20.0,
+            "f_score": 2.22
+          },
+          "dan": {
+            "n": 100,
+            "correct": 1,
+            "incorrect": 66,
+            "not_attempted": 33,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.49,
+            "abstention_pct": 33.0,
+            "f_score": 1.2
+          },
+          "deu": {
+            "n": 200,
+            "correct": 1,
+            "incorrect": 146,
+            "not_attempted": 53,
+            "accuracy_pct": 0.5,
+            "attempted_accuracy_pct": 0.68,
+            "abstention_pct": 26.5,
+            "f_score": 0.58
+          },
+          "fra": {
+            "n": 200,
+            "correct": 2,
+            "incorrect": 157,
+            "not_attempted": 41,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.26,
+            "abstention_pct": 20.5,
+            "f_score": 1.11
+          },
+          "ita": {
+            "n": 100,
+            "correct": 1,
+            "incorrect": 68,
+            "not_attempted": 31,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.45,
+            "abstention_pct": 31.0,
+            "f_score": 1.18
+          },
+          "nld": {
+            "n": 100,
+            "correct": 0,
+            "incorrect": 75,
+            "not_attempted": 25,
+            "accuracy_pct": 0.0,
+            "attempted_accuracy_pct": 0.0,
+            "abstention_pct": 25.0,
+            "f_score": 0.0
+          },
+          "pol": {
+            "n": 100,
+            "correct": 0,
+            "incorrect": 77,
+            "not_attempted": 23,
+            "accuracy_pct": 0.0,
+            "attempted_accuracy_pct": 0.0,
+            "abstention_pct": 23.0,
+            "f_score": 0.0
+          },
+          "spa": {
+            "n": 100,
+            "correct": 1,
+            "incorrect": 65,
+            "not_attempted": 34,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.52,
+            "abstention_pct": 34.0,
+            "f_score": 1.2
+          }
+        }
+      }
+    },
+    "prelude-sft-ablation-minus-dolci-instruct": {
+      "label": "SFT run3: -dolci-instruct",
+      "group": "sft_ablation",
+      "hf_repo": "openeurollm/prelude-sft-ablation-minus-dolci-instruct",
+      "hf_revision": "8eaa817f59f720b17b2d76d0610bdc898bf2bc2e",
+      "bpb_eu": {
+        "flores_35l_macro": 1.30389,
+        "bouquet_35l_macro": 1.41559,
+        "avg_flores_bouquet_bpb": 1.35974,
+        "flores_eng_Latn": 1.13821,
+        "flores_big4_bpb": 1.15874,
+        "flores_ell_Grek": 0.71881,
+        "flores_ces_Latn": 1.4169,
+        "flores_tier_c_bpb": 1.47559,
+        "flores_co_official_bpb": 1.43918,
+        "flores_eu34_non_en_bpb": 1.30876,
+        "bouquet_eng_Latn": 1.28487,
+        "bouquet_big4_bpb": 1.32681,
+        "bouquet_ell_Grek": 0.72662,
+        "bouquet_ces_Latn": 1.56121,
+        "bouquet_tier_c_bpb": 1.57324,
+        "per_lang_flores_plus": {
+          "eng_Latn": 1.13821,
+          "bul_Cyrl": 0.80223,
+          "ces_Latn": 1.4169,
+          "dan_Latn": 1.40429,
+          "deu_Latn": 1.22694,
+          "ell_Grek": 0.71881,
+          "ekk_Latn": 1.72239,
+          "fin_Latn": 1.28737,
+          "fra_Latn": 1.03429,
+          "gle_Latn": 1.88068,
+          "hrv_Latn": 1.43354,
+          "hun_Latn": 1.43011,
+          "ita_Latn": 1.20771,
+          "lvs_Latn": 1.4659,
+          "lit_Latn": 1.54753,
+          "mlt_Latn": 1.63979,
+          "nld_Latn": 1.18481,
+          "pol_Latn": 1.28017,
+          "por_Latn": 1.22612,
+          "ron_Latn": 1.1801,
+          "slk_Latn": 1.3825,
+          "slv_Latn": 1.51833,
+          "spa_Latn": 1.166,
+          "swe_Latn": 1.26267,
+          "cat_Latn": 1.26021,
+          "eus_Latn": 1.76419,
+          "glg_Latn": 1.29314,
+          "bos_Latn": 1.37906,
+          "mkd_Cyrl": 0.81504,
+          "als_Latn": 1.33484,
+          "srp_Cyrl": 1.08242,
+          "tur_Latn": 1.35348,
+          "ukr_Cyrl": 0.8075,
+          "isl_Latn": 1.56162,
+          "nob_Latn": 1.42727
+        },
+        "per_lang_bouquet": {
+          "eng_Latn": 1.28487,
+          "bul_Cyrl": 0.83991,
+          "ces_Latn": 1.56121,
+          "dan_Latn": 1.56838,
+          "deu_Latn": 1.41065,
+          "ell_Grek": 0.72662,
+          "ekk_Latn": 1.81028,
+          "fin_Latn": 1.38382,
+          "fra_Latn": 1.19921,
+          "gle_Latn": 1.8342,
+          "hrv_Latn": 1.47503,
+          "hun_Latn": 1.50371,
+          "ita_Latn": 1.37746,
+          "lvs_Latn": 1.55044,
+          "lit_Latn": 1.59684,
+          "mlt_Latn": 1.86379,
+          "nld_Latn": 1.34684,
+          "pol_Latn": 1.42197,
+          "por_Latn": 1.37621,
+          "ron_Latn": 1.30265,
+          "slk_Latn": 1.57627,
+          "slv_Latn": 1.58994,
+          "spa_Latn": 1.31992,
+          "swe_Latn": 1.34556,
+          "cat_Latn": 1.43297,
+          "eus_Latn": 1.95995,
+          "glg_Latn": 1.50972,
+          "bos_Latn": 1.49113,
+          "mkd_Cyrl": 0.85495,
+          "als_Latn": 1.40687,
+          "srp_Cyrl": 1.13166,
+          "tur_Latn": 1.40776,
+          "ukr_Cyrl": 0.86544,
+          "isl_Latn": 1.55108,
+          "nob_Latn": 1.66818
+        }
+      },
+      "wmt24pp_eu": {
+        "mode": "nothink",
+        "eu_avg_chrfpp": 55.98,
+        "eu_avg_bleu": 28.24,
+        "en2xx_chrfpp": 52.99,
+        "xx2en_chrfpp": 58.97,
+        "en2xx_bleu": 25.48,
+        "xx2en_bleu": 31.01,
+        "avg_completion_tokens": 80.1,
+        "truncated_rate_pct": 0.18,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.0,
+        "nonempty_think_leakage_pct": 0.0,
+        "think_tag_present_pct": 100.0,
+        "per_pair": {
+          "cs_CZ->en": {
+            "n": 200,
+            "chrfpp": 58.62,
+            "bleu": 30.4
+          },
+          "de_DE->en": {
+            "n": 200,
+            "chrfpp": 55.98,
+            "bleu": 26.91
+          },
+          "el_GR->en": {
+            "n": 200,
+            "chrfpp": 64.84,
+            "bleu": 40.52
+          },
+          "en->cs_CZ": {
+            "n": 200,
+            "chrfpp": 48.82,
+            "bleu": 20.89
+          },
+          "en->de_DE": {
+            "n": 200,
+            "chrfpp": 52.11,
+            "bleu": 22.68
+          },
+          "en->el_GR": {
+            "n": 200,
+            "chrfpp": 56.86,
+            "bleu": 32.28
+          },
+          "en->es_MX": {
+            "n": 200,
+            "chrfpp": 63.15,
+            "bleu": 37.99
+          },
+          "en->et_EE": {
+            "n": 200,
+            "chrfpp": 43.21,
+            "bleu": 10.91
+          },
+          "en->fi_FI": {
+            "n": 200,
+            "chrfpp": 54.33,
+            "bleu": 22.96
+          },
+          "en->fr_FR": {
+            "n": 200,
+            "chrfpp": 59.82,
+            "bleu": 33.72
+          },
+          "en->hu_HU": {
+            "n": 200,
+            "chrfpp": 42.57,
+            "bleu": 13.21
+          },
+          "en->is_IS": {
+            "n": 200,
+            "chrfpp": 38.31,
+            "bleu": 12.52
+          },
+          "en->it_IT": {
+            "n": 200,
+            "chrfpp": 63.38,
+            "bleu": 37.96
+          },
+          "en->nl_NL": {
+            "n": 200,
+            "chrfpp": 55.22,
+            "bleu": 26.21
+          },
+          "en->pl_PL": {
+            "n": 200,
+            "chrfpp": 48.35,
+            "bleu": 21.16
+          },
+          "en->pt_PT": {
+            "n": 200,
+            "chrfpp": 57.95,
+            "bleu": 31.12
+          },
+          "en->ro_RO": {
+            "n": 200,
+            "chrfpp": 59.58,
+            "bleu": 34.27
+          },
+          "en->uk_UA": {
+            "n": 200,
+            "chrfpp": 51.24,
+            "bleu": 24.25
+          },
+          "es_MX->en": {
+            "n": 200,
+            "chrfpp": 64.31,
+            "bleu": 37.99
+          },
+          "et_EE->en": {
+            "n": 200,
+            "chrfpp": 56.8,
+            "bleu": 28.44
+          },
+          "fi_FI->en": {
+            "n": 200,
+            "chrfpp": 57.32,
+            "bleu": 30.52
+          },
+          "fr_FR->en": {
+            "n": 200,
+            "chrfpp": 58.89,
+            "bleu": 31.3
+          },
+          "hu_HU->en": {
+            "n": 200,
+            "chrfpp": 51.46,
+            "bleu": 20.42
+          },
+          "is_IS->en": {
+            "n": 200,
+            "chrfpp": 50.56,
+            "bleu": 20.29
+          },
+          "it_IT->en": {
+            "n": 200,
+            "chrfpp": 64.94,
+            "bleu": 40.45
+          },
+          "nl_NL->en": {
+            "n": 200,
+            "chrfpp": 58.67,
+            "bleu": 30.21
+          },
+          "pl_PL->en": {
+            "n": 200,
+            "chrfpp": 58.36,
+            "bleu": 28.8
+          },
+          "pt_PT->en": {
+            "n": 200,
+            "chrfpp": 61.05,
+            "bleu": 33.03
+          },
+          "ro_RO->en": {
+            "n": 200,
+            "chrfpp": 64.15,
+            "bleu": 36.41
+          },
+          "uk_UA->en": {
+            "n": 200,
+            "chrfpp": 58.65,
+            "bleu": 29.45
+          }
+        }
+      },
+      "simpleqa_verified_eu": {
+        "mode": "nothink",
+        "en_acc": 0.5,
+        "eu8_acc": 2.56,
+        "all9_acc": 2.33,
+        "abstention_pct": 3.28,
+        "attempted_acc": 2.41,
+        "f_score": 2.37,
+        "avg_completion_tokens": 134.6,
+        "truncated_rate_pct": 1.92,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.0,
+        "nonempty_think_leakage_pct": 0.0,
+        "think_tag_present_pct": 100.0,
+        "judge_error_rate_pct": 0.0,
+        "per_lang": {
+          "en": {
+            "n": 200,
+            "correct": 1,
+            "incorrect": 192,
+            "not_attempted": 7,
+            "accuracy_pct": 0.5,
+            "attempted_accuracy_pct": 0.52,
+            "abstention_pct": 3.5,
+            "f_score": 0.51
+          },
+          "ces": {
+            "n": 100,
+            "correct": 2,
+            "incorrect": 97,
+            "not_attempted": 1,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.02,
+            "abstention_pct": 1.0,
+            "f_score": 2.01
+          },
+          "dan": {
+            "n": 100,
+            "correct": 3,
+            "incorrect": 89,
+            "not_attempted": 8,
+            "accuracy_pct": 3.0,
+            "attempted_accuracy_pct": 3.26,
+            "abstention_pct": 8.0,
+            "f_score": 3.13
+          },
+          "deu": {
+            "n": 200,
+            "correct": 4,
+            "incorrect": 192,
+            "not_attempted": 4,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.04,
+            "abstention_pct": 2.0,
+            "f_score": 2.02
+          },
+          "fra": {
+            "n": 200,
+            "correct": 5,
+            "incorrect": 191,
+            "not_attempted": 4,
+            "accuracy_pct": 2.5,
+            "attempted_accuracy_pct": 2.55,
+            "abstention_pct": 2.0,
+            "f_score": 2.53
+          },
+          "ita": {
+            "n": 100,
+            "correct": 3,
+            "incorrect": 95,
+            "not_attempted": 2,
+            "accuracy_pct": 3.0,
+            "attempted_accuracy_pct": 3.06,
+            "abstention_pct": 2.0,
+            "f_score": 3.03
+          },
+          "nld": {
+            "n": 100,
+            "correct": 1,
+            "incorrect": 94,
+            "not_attempted": 5,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.05,
+            "abstention_pct": 5.0,
+            "f_score": 1.03
+          },
+          "pol": {
+            "n": 100,
+            "correct": 4,
+            "incorrect": 92,
+            "not_attempted": 4,
+            "accuracy_pct": 4.0,
+            "attempted_accuracy_pct": 4.17,
+            "abstention_pct": 4.0,
+            "f_score": 4.08
+          },
+          "spa": {
+            "n": 100,
+            "correct": 3,
+            "incorrect": 95,
+            "not_attempted": 2,
+            "accuracy_pct": 3.0,
+            "attempted_accuracy_pct": 3.06,
+            "abstention_pct": 2.0,
+            "f_score": 3.03
+          }
+        }
+      }
+    },
+    "prelude-sft-ablation-minus-euromultisynth": {
+      "label": "SFT run4: -euromultisynth",
+      "group": "sft_ablation",
+      "hf_repo": "openeurollm/prelude-sft-ablation-minus-euromultisynth",
+      "hf_revision": "9998a86fb65c04d5cc5470318ba5c39c3418171f",
+      "bpb_eu": {
+        "flores_35l_macro": 1.64664,
+        "bouquet_35l_macro": 1.79043,
+        "avg_flores_bouquet_bpb": 1.71854,
+        "flores_eng_Latn": 1.17552,
+        "flores_big4_bpb": 1.19399,
+        "flores_ell_Grek": 0.70005,
+        "flores_ces_Latn": 1.42738,
+        "flores_tier_c_bpb": 2.05358,
+        "flores_co_official_bpb": 1.84546,
+        "flores_eu34_non_en_bpb": 1.6605,
+        "bouquet_eng_Latn": 1.29573,
+        "bouquet_big4_bpb": 1.3444,
+        "bouquet_ell_Grek": 0.72887,
+        "bouquet_ces_Latn": 1.58046,
+        "bouquet_tier_c_bpb": 2.2258,
+        "per_lang_flores_plus": {
+          "eng_Latn": 1.17552,
+          "bul_Cyrl": 1.19186,
+          "ces_Latn": 1.42738,
+          "dan_Latn": 1.89272,
+          "deu_Latn": 1.27575,
+          "ell_Grek": 0.70005,
+          "ekk_Latn": 2.41172,
+          "fin_Latn": 1.34064,
+          "fra_Latn": 1.06416,
+          "gle_Latn": 2.33681,
+          "hrv_Latn": 2.11814,
+          "hun_Latn": 2.0505,
+          "ita_Latn": 1.22372,
+          "lvs_Latn": 1.99217,
+          "lit_Latn": 2.21098,
+          "mlt_Latn": 2.38213,
+          "nld_Latn": 1.2284,
+          "pol_Latn": 1.30988,
+          "por_Latn": 1.34839,
+          "ron_Latn": 1.22341,
+          "slk_Latn": 1.89359,
+          "slv_Latn": 2.09658,
+          "spa_Latn": 1.21233,
+          "swe_Latn": 1.32512,
+          "cat_Latn": 1.61368,
+          "eus_Latn": 2.33238,
+          "glg_Latn": 1.59031,
+          "bos_Latn": 2.03941,
+          "mkd_Cyrl": 1.22279,
+          "als_Latn": 1.93013,
+          "srp_Cyrl": 1.27602,
+          "tur_Latn": 1.91486,
+          "ukr_Cyrl": 0.83114,
+          "isl_Latn": 2.53749,
+          "nob_Latn": 1.91229
+        },
+        "per_lang_bouquet": {
+          "eng_Latn": 1.29573,
+          "bul_Cyrl": 1.23879,
+          "ces_Latn": 1.58046,
+          "dan_Latn": 2.14962,
+          "deu_Latn": 1.44666,
+          "ell_Grek": 0.72887,
+          "ekk_Latn": 2.5407,
+          "fin_Latn": 1.45886,
+          "fra_Latn": 1.18326,
+          "gle_Latn": 2.40566,
+          "hrv_Latn": 2.26467,
+          "hun_Latn": 2.17541,
+          "ita_Latn": 1.38779,
+          "lvs_Latn": 2.12373,
+          "lit_Latn": 2.32084,
+          "mlt_Latn": 2.62871,
+          "nld_Latn": 1.35062,
+          "pol_Latn": 1.44298,
+          "por_Latn": 1.53548,
+          "ron_Latn": 1.28739,
+          "slk_Latn": 2.08175,
+          "slv_Latn": 2.21241,
+          "spa_Latn": 1.35988,
+          "swe_Latn": 1.37683,
+          "cat_Latn": 1.81383,
+          "eus_Latn": 2.59663,
+          "glg_Latn": 1.82623,
+          "bos_Latn": 2.2083,
+          "mkd_Cyrl": 1.30147,
+          "als_Latn": 2.29194,
+          "srp_Cyrl": 1.37684,
+          "tur_Latn": 2.07723,
+          "ukr_Cyrl": 0.87019,
+          "isl_Latn": 2.66501,
+          "nob_Latn": 2.06021
+        }
+      },
+      "wmt24pp_eu": {
+        "mode": "nothink",
+        "eu_avg_chrfpp": 51.66,
+        "eu_avg_bleu": 25.59,
+        "en2xx_chrfpp": 46.56,
+        "xx2en_chrfpp": 56.76,
+        "en2xx_bleu": 22.09,
+        "xx2en_bleu": 29.08,
+        "avg_completion_tokens": 107.2,
+        "truncated_rate_pct": 3.07,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.0,
+        "nonempty_think_leakage_pct": 0.0,
+        "think_tag_present_pct": 100.0,
+        "per_pair": {
+          "cs_CZ->en": {
+            "n": 200,
+            "chrfpp": 55.93,
+            "bleu": 27.96
+          },
+          "de_DE->en": {
+            "n": 200,
+            "chrfpp": 54.87,
+            "bleu": 26.41
+          },
+          "el_GR->en": {
+            "n": 200,
+            "chrfpp": 63.33,
+            "bleu": 39.5
+          },
+          "en->cs_CZ": {
+            "n": 200,
+            "chrfpp": 46.42,
+            "bleu": 16.42
+          },
+          "en->de_DE": {
+            "n": 200,
+            "chrfpp": 51.14,
+            "bleu": 21.39
+          },
+          "en->el_GR": {
+            "n": 200,
+            "chrfpp": 57.59,
+            "bleu": 31.82
+          },
+          "en->es_MX": {
+            "n": 200,
+            "chrfpp": 62.66,
+            "bleu": 37.08
+          },
+          "en->et_EE": {
+            "n": 200,
+            "chrfpp": 16.13,
+            "bleu": 1.39
+          },
+          "en->fi_FI": {
+            "n": 200,
+            "chrfpp": 53.39,
+            "bleu": 22.2
+          },
+          "en->fr_FR": {
+            "n": 200,
+            "chrfpp": 59.94,
+            "bleu": 33.93
+          },
+          "en->hu_HU": {
+            "n": 200,
+            "chrfpp": 13.51,
+            "bleu": 0.9
+          },
+          "en->is_IS": {
+            "n": 200,
+            "chrfpp": 9.59,
+            "bleu": 0.49
+          },
+          "en->it_IT": {
+            "n": 200,
+            "chrfpp": 61.98,
+            "bleu": 34.43
+          },
+          "en->nl_NL": {
+            "n": 200,
+            "chrfpp": 54.24,
+            "bleu": 25.29
+          },
+          "en->pl_PL": {
+            "n": 200,
+            "chrfpp": 47.24,
+            "bleu": 19.24
+          },
+          "en->pt_PT": {
+            "n": 200,
+            "chrfpp": 55.5,
+            "bleu": 29.1
+          },
+          "en->ro_RO": {
+            "n": 200,
+            "chrfpp": 59.0,
+            "bleu": 34.66
+          },
+          "en->uk_UA": {
+            "n": 200,
+            "chrfpp": 50.03,
+            "bleu": 23.05
+          },
+          "es_MX->en": {
+            "n": 200,
+            "chrfpp": 62.86,
+            "bleu": 35.68
+          },
+          "et_EE->en": {
+            "n": 200,
+            "chrfpp": 53.14,
+            "bleu": 23.69
+          },
+          "fi_FI->en": {
+            "n": 200,
+            "chrfpp": 54.24,
+            "bleu": 28.99
+          },
+          "fr_FR->en": {
+            "n": 200,
+            "chrfpp": 57.66,
+            "bleu": 30.4
+          },
+          "hu_HU->en": {
+            "n": 200,
+            "chrfpp": 49.08,
+            "bleu": 18.13
+          },
+          "is_IS->en": {
+            "n": 200,
+            "chrfpp": 47.64,
+            "bleu": 17.12
+          },
+          "it_IT->en": {
+            "n": 200,
+            "chrfpp": 63.19,
+            "bleu": 37.89
+          },
+          "nl_NL->en": {
+            "n": 200,
+            "chrfpp": 55.56,
+            "bleu": 27.53
+          },
+          "pl_PL->en": {
+            "n": 200,
+            "chrfpp": 55.19,
+            "bleu": 27.16
+          },
+          "pt_PT->en": {
+            "n": 200,
+            "chrfpp": 60.21,
+            "bleu": 31.64
+          },
+          "ro_RO->en": {
+            "n": 200,
+            "chrfpp": 61.65,
+            "bleu": 35.12
+          },
+          "uk_UA->en": {
+            "n": 200,
+            "chrfpp": 56.79,
+            "bleu": 28.99
+          }
+        }
+      },
+      "simpleqa_verified_eu": {
+        "mode": "nothink",
+        "en_acc": 1.5,
+        "eu8_acc": 1.06,
+        "all9_acc": 1.11,
+        "abstention_pct": 12.06,
+        "attempted_acc": 1.25,
+        "f_score": 1.18,
+        "avg_completion_tokens": 181.7,
+        "truncated_rate_pct": 3.83,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.0,
+        "nonempty_think_leakage_pct": 0.17,
+        "think_tag_present_pct": 100.0,
+        "judge_error_rate_pct": 0.0,
+        "per_lang": {
+          "en": {
+            "n": 200,
+            "correct": 3,
+            "incorrect": 189,
+            "not_attempted": 8,
+            "accuracy_pct": 1.5,
+            "attempted_accuracy_pct": 1.56,
+            "abstention_pct": 4.0,
+            "f_score": 1.53
+          },
+          "ces": {
+            "n": 100,
+            "correct": 2,
+            "incorrect": 81,
+            "not_attempted": 17,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.41,
+            "abstention_pct": 17.0,
+            "f_score": 2.19
+          },
+          "dan": {
+            "n": 100,
+            "correct": 1,
+            "incorrect": 94,
+            "not_attempted": 5,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.05,
+            "abstention_pct": 5.0,
+            "f_score": 1.03
+          },
+          "deu": {
+            "n": 200,
+            "correct": 4,
+            "incorrect": 174,
+            "not_attempted": 22,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.25,
+            "abstention_pct": 11.0,
+            "f_score": 2.12
+          },
+          "fra": {
+            "n": 200,
+            "correct": 3,
+            "incorrect": 174,
+            "not_attempted": 23,
+            "accuracy_pct": 1.5,
+            "attempted_accuracy_pct": 1.69,
+            "abstention_pct": 11.5,
+            "f_score": 1.59
+          },
+          "ita": {
+            "n": 100,
+            "correct": 0,
+            "incorrect": 89,
+            "not_attempted": 11,
+            "accuracy_pct": 0.0,
+            "attempted_accuracy_pct": 0.0,
+            "abstention_pct": 11.0,
+            "f_score": 0.0
+          },
+          "nld": {
+            "n": 100,
+            "correct": 0,
+            "incorrect": 91,
+            "not_attempted": 9,
+            "accuracy_pct": 0.0,
+            "attempted_accuracy_pct": 0.0,
+            "abstention_pct": 9.0,
+            "f_score": 0.0
+          },
+          "pol": {
+            "n": 100,
+            "correct": 2,
+            "incorrect": 85,
+            "not_attempted": 13,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.3,
+            "abstention_pct": 13.0,
+            "f_score": 2.14
+          },
+          "spa": {
+            "n": 100,
+            "correct": 0,
+            "incorrect": 73,
+            "not_attempted": 27,
+            "accuracy_pct": 0.0,
+            "attempted_accuracy_pct": 0.0,
+            "abstention_pct": 27.0,
+            "f_score": 0.0
+          }
+        }
+      }
+    },
+    "prelude-dpo-all-data": {
+      "label": "DPO (no AD): all-data",
+      "group": "dpo_ablation",
+      "hf_repo": "openeurollm/prelude-dpo-ablation-all-data",
+      "hf_revision": "0c7ced60390a3c8b01f491c1d7ddc1a2c9742849",
+      "bpb_eu": {
+        "flores_35l_macro": 1.34945,
+        "bouquet_35l_macro": 1.45776,
+        "avg_flores_bouquet_bpb": 1.4036,
+        "flores_eng_Latn": 1.2212,
+        "flores_big4_bpb": 1.20969,
+        "flores_ell_Grek": 0.70526,
+        "flores_ces_Latn": 1.42427,
+        "flores_tier_c_bpb": 1.53405,
+        "flores_co_official_bpb": 1.50702,
+        "flores_eu34_non_en_bpb": 1.35322,
+        "bouquet_eng_Latn": 1.42674,
+        "bouquet_big4_bpb": 1.37953,
+        "bouquet_ell_Grek": 0.73364,
+        "bouquet_ces_Latn": 1.56951,
+        "bouquet_tier_c_bpb": 1.61971,
+        "per_lang_flores_plus": {
+          "eng_Latn": 1.2212,
+          "bul_Cyrl": 0.84192,
+          "ces_Latn": 1.42427,
+          "dan_Latn": 1.37725,
+          "deu_Latn": 1.25569,
+          "ell_Grek": 0.70526,
+          "ekk_Latn": 1.78175,
+          "fin_Latn": 1.30684,
+          "fra_Latn": 1.08688,
+          "gle_Latn": 1.9081,
+          "hrv_Latn": 1.50935,
+          "hun_Latn": 1.52248,
+          "ita_Latn": 1.24889,
+          "lvs_Latn": 1.50414,
+          "lit_Latn": 1.62271,
+          "mlt_Latn": 1.68222,
+          "nld_Latn": 1.24965,
+          "pol_Latn": 1.30936,
+          "por_Latn": 1.28028,
+          "ron_Latn": 1.22101,
+          "slk_Latn": 1.42732,
+          "slv_Latn": 1.61256,
+          "spa_Latn": 1.2473,
+          "swe_Latn": 1.32158,
+          "cat_Latn": 1.33894,
+          "eus_Latn": 1.822,
+          "glg_Latn": 1.36012,
+          "bos_Latn": 1.45583,
+          "mkd_Cyrl": 0.84753,
+          "als_Latn": 1.38054,
+          "srp_Cyrl": 1.06239,
+          "tur_Latn": 1.44275,
+          "ukr_Cyrl": 0.81398,
+          "isl_Latn": 1.6262,
+          "nob_Latn": 1.41251
+        },
+        "per_lang_bouquet": {
+          "eng_Latn": 1.42674,
+          "bul_Cyrl": 0.86373,
+          "ces_Latn": 1.56951,
+          "dan_Latn": 1.60091,
+          "deu_Latn": 1.47184,
+          "ell_Grek": 0.73364,
+          "ekk_Latn": 1.90151,
+          "fin_Latn": 1.41433,
+          "fra_Latn": 1.21457,
+          "gle_Latn": 1.84042,
+          "hrv_Latn": 1.54484,
+          "hun_Latn": 1.58992,
+          "ita_Latn": 1.44941,
+          "lvs_Latn": 1.58326,
+          "lit_Latn": 1.70886,
+          "mlt_Latn": 1.88159,
+          "nld_Latn": 1.3932,
+          "pol_Latn": 1.40289,
+          "por_Latn": 1.39489,
+          "ron_Latn": 1.29939,
+          "slk_Latn": 1.60962,
+          "slv_Latn": 1.66286,
+          "spa_Latn": 1.3823,
+          "swe_Latn": 1.39428,
+          "cat_Latn": 1.52481,
+          "eus_Latn": 1.95654,
+          "glg_Latn": 1.55521,
+          "bos_Latn": 1.54543,
+          "mkd_Cyrl": 0.87823,
+          "als_Latn": 1.41787,
+          "srp_Cyrl": 1.13839,
+          "tur_Latn": 1.50607,
+          "ukr_Cyrl": 0.86773,
+          "isl_Latn": 1.59966,
+          "nob_Latn": 1.69728
+        }
+      },
+      "wmt24pp_eu": {
+        "mode": "nothink",
+        "eu_avg_chrfpp": 50.16,
+        "eu_avg_bleu": 17.68,
+        "en2xx_chrfpp": 46.79,
+        "xx2en_chrfpp": 53.53,
+        "en2xx_bleu": 15.04,
+        "xx2en_bleu": 20.31,
+        "avg_completion_tokens": 139.7,
+        "truncated_rate_pct": 4.87,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.02,
+        "nonempty_think_leakage_pct": 0.02,
+        "think_tag_present_pct": 100.0,
+        "per_pair": {
+          "cs_CZ->en": {
+            "n": 200,
+            "chrfpp": 52.5,
+            "bleu": 18.03
+          },
+          "de_DE->en": {
+            "n": 200,
+            "chrfpp": 52.03,
+            "bleu": 18.61
+          },
+          "el_GR->en": {
+            "n": 200,
+            "chrfpp": 59.9,
+            "bleu": 27.84
+          },
+          "en->cs_CZ": {
+            "n": 200,
+            "chrfpp": 37.15,
+            "bleu": 7.19
+          },
+          "en->de_DE": {
+            "n": 200,
+            "chrfpp": 39.38,
+            "bleu": 7.35
+          },
+          "en->el_GR": {
+            "n": 200,
+            "chrfpp": 52.32,
+            "bleu": 19.66
+          },
+          "en->es_MX": {
+            "n": 200,
+            "chrfpp": 60.2,
+            "bleu": 27.37
+          },
+          "en->et_EE": {
+            "n": 200,
+            "chrfpp": 31.66,
+            "bleu": 3.65
+          },
+          "en->fi_FI": {
+            "n": 200,
+            "chrfpp": 47.77,
+            "bleu": 11.46
+          },
+          "en->fr_FR": {
+            "n": 200,
+            "chrfpp": 56.27,
+            "bleu": 24.38
+          },
+          "en->hu_HU": {
+            "n": 200,
+            "chrfpp": 37.05,
+            "bleu": 6.02
+          },
+          "en->is_IS": {
+            "n": 200,
+            "chrfpp": 27.98,
+            "bleu": 3.6
+          },
+          "en->it_IT": {
+            "n": 200,
+            "chrfpp": 56.33,
+            "bleu": 21.27
+          },
+          "en->nl_NL": {
+            "n": 200,
+            "chrfpp": 52.12,
+            "bleu": 18.49
+          },
+          "en->pl_PL": {
+            "n": 200,
+            "chrfpp": 45.32,
+            "bleu": 12.75
+          },
+          "en->pt_PT": {
+            "n": 200,
+            "chrfpp": 55.23,
+            "bleu": 24.06
+          },
+          "en->ro_RO": {
+            "n": 200,
+            "chrfpp": 53.22,
+            "bleu": 20.14
+          },
+          "en->uk_UA": {
+            "n": 200,
+            "chrfpp": 49.91,
+            "bleu": 18.25
+          },
+          "es_MX->en": {
+            "n": 200,
+            "chrfpp": 60.01,
+            "bleu": 27.75
+          },
+          "et_EE->en": {
+            "n": 200,
+            "chrfpp": 47.89,
+            "bleu": 13.75
+          },
+          "fi_FI->en": {
+            "n": 200,
+            "chrfpp": 50.05,
+            "bleu": 16.2
+          },
+          "fr_FR->en": {
+            "n": 200,
+            "chrfpp": 54.61,
+            "bleu": 21.79
+          },
+          "hu_HU->en": {
+            "n": 200,
+            "chrfpp": 47.27,
+            "bleu": 13.28
+          },
+          "is_IS->en": {
+            "n": 200,
+            "chrfpp": 42.92,
+            "bleu": 10.34
+          },
+          "it_IT->en": {
+            "n": 200,
+            "chrfpp": 61.05,
+            "bleu": 29.88
+          },
+          "nl_NL->en": {
+            "n": 200,
+            "chrfpp": 51.74,
+            "bleu": 17.32
+          },
+          "pl_PL->en": {
+            "n": 200,
+            "chrfpp": 52.31,
+            "bleu": 18.38
+          },
+          "pt_PT->en": {
+            "n": 200,
+            "chrfpp": 57.33,
+            "bleu": 24.29
+          },
+          "ro_RO->en": {
+            "n": 200,
+            "chrfpp": 61.33,
+            "bleu": 29.56
+          },
+          "uk_UA->en": {
+            "n": 200,
+            "chrfpp": 51.94,
+            "bleu": 17.68
+          }
+        }
+      },
+      "simpleqa_verified_eu": {
+        "mode": "nothink",
+        "en_acc": 2.0,
+        "eu8_acc": 1.81,
+        "all9_acc": 1.83,
+        "abstention_pct": 17.67,
+        "attempted_acc": 2.22,
+        "f_score": 2.01,
+        "avg_completion_tokens": 304.3,
+        "truncated_rate_pct": 3.08,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.17,
+        "nonempty_think_leakage_pct": 0.17,
+        "think_tag_present_pct": 100.0,
+        "judge_error_rate_pct": 0.0,
+        "per_lang": {
+          "en": {
+            "n": 200,
+            "correct": 4,
+            "incorrect": 158,
+            "not_attempted": 38,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.47,
+            "abstention_pct": 19.0,
+            "f_score": 2.21
+          },
+          "ces": {
+            "n": 100,
+            "correct": 1,
+            "incorrect": 81,
+            "not_attempted": 18,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.22,
+            "abstention_pct": 18.0,
+            "f_score": 1.1
+          },
+          "dan": {
+            "n": 100,
+            "correct": 2,
+            "incorrect": 75,
+            "not_attempted": 23,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.6,
+            "abstention_pct": 23.0,
+            "f_score": 2.26
+          },
+          "deu": {
+            "n": 200,
+            "correct": 2,
+            "incorrect": 157,
+            "not_attempted": 41,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.26,
+            "abstention_pct": 20.5,
+            "f_score": 1.11
+          },
+          "fra": {
+            "n": 200,
+            "correct": 3,
+            "incorrect": 154,
+            "not_attempted": 43,
+            "accuracy_pct": 1.5,
+            "attempted_accuracy_pct": 1.91,
+            "abstention_pct": 21.5,
+            "f_score": 1.68
+          },
+          "ita": {
+            "n": 100,
+            "correct": 3,
+            "incorrect": 80,
+            "not_attempted": 17,
+            "accuracy_pct": 3.0,
+            "attempted_accuracy_pct": 3.61,
+            "abstention_pct": 17.0,
+            "f_score": 3.28
+          },
+          "nld": {
+            "n": 100,
+            "correct": 2,
+            "incorrect": 81,
+            "not_attempted": 17,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.41,
+            "abstention_pct": 17.0,
+            "f_score": 2.19
+          },
+          "pol": {
+            "n": 100,
+            "correct": 2,
+            "incorrect": 86,
+            "not_attempted": 12,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.27,
+            "abstention_pct": 12.0,
+            "f_score": 2.13
+          },
+          "spa": {
+            "n": 100,
+            "correct": 2,
+            "incorrect": 87,
+            "not_attempted": 11,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.25,
+            "abstention_pct": 11.0,
+            "f_score": 2.12
+          }
+        }
+      }
+    },
+    "prelude-dpo-minus-dolci-think": {
+      "label": "DPO (no AD): -dolci-think",
+      "group": "dpo_ablation",
+      "hf_repo": "openeurollm/prelude-dpo-ablation-minus-dolci-think",
+      "hf_revision": "2163147b57c500c11ed7fdae1bfb8d9173babdb7",
+      "bpb_eu": {
+        "flores_35l_macro": 1.41813,
+        "bouquet_35l_macro": 1.56181,
+        "avg_flores_bouquet_bpb": 1.48997,
+        "flores_eng_Latn": 1.31043,
+        "flores_big4_bpb": 1.32129,
+        "flores_ell_Grek": 0.75351,
+        "flores_ces_Latn": 1.49924,
+        "flores_tier_c_bpb": 1.58578,
+        "flores_co_official_bpb": 1.56658,
+        "flores_eu34_non_en_bpb": 1.4213,
+        "bouquet_eng_Latn": 1.55732,
+        "bouquet_big4_bpb": 1.50274,
+        "bouquet_ell_Grek": 0.78341,
+        "bouquet_ces_Latn": 1.65001,
+        "bouquet_tier_c_bpb": 1.70587,
+        "per_lang_flores_plus": {
+          "eng_Latn": 1.31043,
+          "bul_Cyrl": 0.89641,
+          "ces_Latn": 1.49924,
+          "dan_Latn": 1.4484,
+          "deu_Latn": 1.4058,
+          "ell_Grek": 0.75351,
+          "ekk_Latn": 1.82865,
+          "fin_Latn": 1.37926,
+          "fra_Latn": 1.17362,
+          "gle_Latn": 1.9694,
+          "hrv_Latn": 1.58185,
+          "hun_Latn": 1.56067,
+          "ita_Latn": 1.38523,
+          "lvs_Latn": 1.57376,
+          "lit_Latn": 1.65103,
+          "mlt_Latn": 1.74916,
+          "nld_Latn": 1.38243,
+          "pol_Latn": 1.40516,
+          "por_Latn": 1.38572,
+          "ron_Latn": 1.31207,
+          "slk_Latn": 1.47544,
+          "slv_Latn": 1.63278,
+          "spa_Latn": 1.3205,
+          "swe_Latn": 1.40314,
+          "cat_Latn": 1.3915,
+          "eus_Latn": 1.85648,
+          "glg_Latn": 1.45177,
+          "bos_Latn": 1.49713,
+          "mkd_Cyrl": 0.8718,
+          "als_Latn": 1.46422,
+          "srp_Cyrl": 1.1093,
+          "tur_Latn": 1.46965,
+          "ukr_Cyrl": 0.87629,
+          "isl_Latn": 1.67748,
+          "nob_Latn": 1.48528
+        },
+        "per_lang_bouquet": {
+          "eng_Latn": 1.55732,
+          "bul_Cyrl": 0.9017,
+          "ces_Latn": 1.65001,
+          "dan_Latn": 1.74241,
+          "deu_Latn": 1.62276,
+          "ell_Grek": 0.78341,
+          "ekk_Latn": 1.93991,
+          "fin_Latn": 1.5586,
+          "fra_Latn": 1.32894,
+          "gle_Latn": 1.92906,
+          "hrv_Latn": 1.61176,
+          "hun_Latn": 1.64125,
+          "ita_Latn": 1.58725,
+          "lvs_Latn": 1.65859,
+          "lit_Latn": 1.73364,
+          "mlt_Latn": 1.91101,
+          "nld_Latn": 1.58674,
+          "pol_Latn": 1.65881,
+          "por_Latn": 1.55433,
+          "ron_Latn": 1.46554,
+          "slk_Latn": 1.72315,
+          "slv_Latn": 1.77163,
+          "spa_Latn": 1.47202,
+          "swe_Latn": 1.54183,
+          "cat_Latn": 1.55817,
+          "eus_Latn": 2.05556,
+          "glg_Latn": 1.65296,
+          "bos_Latn": 1.60264,
+          "mkd_Cyrl": 0.91478,
+          "als_Latn": 1.74921,
+          "srp_Cyrl": 1.19242,
+          "tur_Latn": 1.59672,
+          "ukr_Cyrl": 0.94203,
+          "isl_Latn": 1.69911,
+          "nob_Latn": 1.76817
+        }
+      },
+      "wmt24pp_eu": {
+        "mode": "nothink",
+        "eu_avg_chrfpp": 43.05,
+        "eu_avg_bleu": 11.45,
+        "en2xx_chrfpp": 35.74,
+        "xx2en_chrfpp": 50.37,
+        "en2xx_bleu": 6.86,
+        "xx2en_bleu": 16.04,
+        "avg_completion_tokens": 239.7,
+        "truncated_rate_pct": 16.25,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 15.22,
+        "nonempty_think_leakage_pct": 15.37,
+        "think_tag_present_pct": 100.0,
+        "per_pair": {
+          "cs_CZ->en": {
+            "n": 200,
+            "chrfpp": 50.68,
+            "bleu": 15.4
+          },
+          "de_DE->en": {
+            "n": 200,
+            "chrfpp": 49.74,
+            "bleu": 15.25
+          },
+          "el_GR->en": {
+            "n": 200,
+            "chrfpp": 52.98,
+            "bleu": 17.78
+          },
+          "en->cs_CZ": {
+            "n": 200,
+            "chrfpp": 30.93,
+            "bleu": 4.71
+          },
+          "en->de_DE": {
+            "n": 200,
+            "chrfpp": 36.32,
+            "bleu": 5.98
+          },
+          "en->el_GR": {
+            "n": 200,
+            "chrfpp": 45.29,
+            "bleu": 12.22
+          },
+          "en->es_MX": {
+            "n": 200,
+            "chrfpp": 28.3,
+            "bleu": 4.83
+          },
+          "en->et_EE": {
+            "n": 200,
+            "chrfpp": 33.24,
+            "bleu": 4.21
+          },
+          "en->fi_FI": {
+            "n": 200,
+            "chrfpp": 35.53,
+            "bleu": 5.23
+          },
+          "en->fr_FR": {
+            "n": 200,
+            "chrfpp": 36.63,
+            "bleu": 7.44
+          },
+          "en->hu_HU": {
+            "n": 200,
+            "chrfpp": 33.25,
+            "bleu": 4.28
+          },
+          "en->is_IS": {
+            "n": 200,
+            "chrfpp": 29.9,
+            "bleu": 4.39
+          },
+          "en->it_IT": {
+            "n": 200,
+            "chrfpp": 32.99,
+            "bleu": 6.03
+          },
+          "en->nl_NL": {
+            "n": 200,
+            "chrfpp": 45.23,
+            "bleu": 11.27
+          },
+          "en->pl_PL": {
+            "n": 200,
+            "chrfpp": 29.06,
+            "bleu": 4.12
+          },
+          "en->pt_PT": {
+            "n": 200,
+            "chrfpp": 30.68,
+            "bleu": 5.23
+          },
+          "en->ro_RO": {
+            "n": 200,
+            "chrfpp": 46.7,
+            "bleu": 13.36
+          },
+          "en->uk_UA": {
+            "n": 200,
+            "chrfpp": 42.07,
+            "bleu": 9.64
+          },
+          "es_MX->en": {
+            "n": 200,
+            "chrfpp": 54.62,
+            "bleu": 19.1
+          },
+          "et_EE->en": {
+            "n": 200,
+            "chrfpp": 43.99,
+            "bleu": 10.71
+          },
+          "fi_FI->en": {
+            "n": 200,
+            "chrfpp": 47.13,
+            "bleu": 13.58
+          },
+          "fr_FR->en": {
+            "n": 200,
+            "chrfpp": 50.22,
+            "bleu": 16.2
+          },
+          "hu_HU->en": {
+            "n": 200,
+            "chrfpp": 43.77,
+            "bleu": 10.2
+          },
+          "is_IS->en": {
+            "n": 200,
+            "chrfpp": 44.65,
+            "bleu": 11.7
+          },
+          "it_IT->en": {
+            "n": 200,
+            "chrfpp": 55.16,
+            "bleu": 20.5
+          },
+          "nl_NL->en": {
+            "n": 200,
+            "chrfpp": 53.61,
+            "bleu": 19.55
+          },
+          "pl_PL->en": {
+            "n": 200,
+            "chrfpp": 45.0,
+            "bleu": 11.38
+          },
+          "pt_PT->en": {
+            "n": 200,
+            "chrfpp": 54.2,
+            "bleu": 18.91
+          },
+          "ro_RO->en": {
+            "n": 200,
+            "chrfpp": 57.51,
+            "bleu": 22.81
+          },
+          "uk_UA->en": {
+            "n": 200,
+            "chrfpp": 52.23,
+            "bleu": 17.54
+          }
+        }
+      },
+      "simpleqa_verified_eu": {
+        "mode": "nothink",
+        "en_acc": 0.5,
+        "eu8_acc": 0.75,
+        "all9_acc": 0.72,
+        "abstention_pct": 28.44,
+        "attempted_acc": 1.02,
+        "f_score": 0.85,
+        "avg_completion_tokens": 397.4,
+        "truncated_rate_pct": 7.42,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 4.92,
+        "nonempty_think_leakage_pct": 6.08,
+        "think_tag_present_pct": 100.0,
+        "judge_error_rate_pct": 0.0,
+        "per_lang": {
+          "en": {
+            "n": 200,
+            "correct": 1,
+            "incorrect": 145,
+            "not_attempted": 54,
+            "accuracy_pct": 0.5,
+            "attempted_accuracy_pct": 0.68,
+            "abstention_pct": 27.0,
+            "f_score": 0.58
+          },
+          "ces": {
+            "n": 100,
+            "correct": 0,
+            "incorrect": 71,
+            "not_attempted": 29,
+            "accuracy_pct": 0.0,
+            "attempted_accuracy_pct": 0.0,
+            "abstention_pct": 29.0,
+            "f_score": 0.0
+          },
+          "dan": {
+            "n": 100,
+            "correct": 1,
+            "incorrect": 70,
+            "not_attempted": 29,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.41,
+            "abstention_pct": 29.0,
+            "f_score": 1.17
+          },
+          "deu": {
+            "n": 200,
+            "correct": 2,
+            "incorrect": 139,
+            "not_attempted": 59,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.42,
+            "abstention_pct": 29.5,
+            "f_score": 1.17
+          },
+          "fra": {
+            "n": 200,
+            "correct": 2,
+            "incorrect": 143,
+            "not_attempted": 55,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.38,
+            "abstention_pct": 27.5,
+            "f_score": 1.16
+          },
+          "ita": {
+            "n": 100,
+            "correct": 2,
+            "incorrect": 67,
+            "not_attempted": 31,
+            "accuracy_pct": 2.0,
+            "attempted_accuracy_pct": 2.9,
+            "abstention_pct": 31.0,
+            "f_score": 2.37
+          },
+          "nld": {
+            "n": 100,
+            "correct": 0,
+            "incorrect": 68,
+            "not_attempted": 32,
+            "accuracy_pct": 0.0,
+            "attempted_accuracy_pct": 0.0,
+            "abstention_pct": 32.0,
+            "f_score": 0.0
+          },
+          "pol": {
+            "n": 100,
+            "correct": 1,
+            "incorrect": 70,
+            "not_attempted": 29,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.41,
+            "abstention_pct": 29.0,
+            "f_score": 1.17
+          },
+          "spa": {
+            "n": 100,
+            "correct": 0,
+            "incorrect": 78,
+            "not_attempted": 22,
+            "accuracy_pct": 0.0,
+            "attempted_accuracy_pct": 0.0,
+            "abstention_pct": 22.0,
+            "f_score": 0.0
+          }
+        }
+      }
+    },
+    "prelude-dpo-minus-dolci-instruct": {
+      "label": "DPO (no AD): -dolci-instruct",
+      "group": "dpo_ablation",
+      "hf_repo": "openeurollm/prelude-dpo-ablation-minus-dolci-instruct",
+      "hf_revision": "b5ec6c2d2329082b527edb8fe1a0f8f162229212",
+      "bpb_eu": {
+        "flores_35l_macro": 1.39608,
+        "bouquet_35l_macro": 1.52365,
+        "avg_flores_bouquet_bpb": 1.45986,
+        "flores_eng_Latn": 1.27409,
+        "flores_big4_bpb": 1.27159,
+        "flores_ell_Grek": 0.76545,
+        "flores_ces_Latn": 1.49437,
+        "flores_tier_c_bpb": 1.56389,
+        "flores_co_official_bpb": 1.54686,
+        "flores_eu34_non_en_bpb": 1.39967,
+        "bouquet_eng_Latn": 1.52022,
+        "bouquet_big4_bpb": 1.46477,
+        "bouquet_ell_Grek": 0.77378,
+        "bouquet_ces_Latn": 1.64721,
+        "bouquet_tier_c_bpb": 1.6738,
+        "per_lang_flores_plus": {
+          "eng_Latn": 1.27409,
+          "bul_Cyrl": 0.86329,
+          "ces_Latn": 1.49437,
+          "dan_Latn": 1.55088,
+          "deu_Latn": 1.34125,
+          "ell_Grek": 0.76545,
+          "ekk_Latn": 1.79718,
+          "fin_Latn": 1.36057,
+          "fra_Latn": 1.13623,
+          "gle_Latn": 1.9417,
+          "hrv_Latn": 1.53766,
+          "hun_Latn": 1.51745,
+          "ita_Latn": 1.31867,
+          "lvs_Latn": 1.56289,
+          "lit_Latn": 1.62912,
+          "mlt_Latn": 1.71353,
+          "nld_Latn": 1.29213,
+          "pol_Latn": 1.36859,
+          "por_Latn": 1.35855,
+          "ron_Latn": 1.30132,
+          "slk_Latn": 1.45743,
+          "slv_Latn": 1.61234,
+          "spa_Latn": 1.29021,
+          "swe_Latn": 1.37154,
+          "cat_Latn": 1.37338,
+          "eus_Latn": 1.84341,
+          "glg_Latn": 1.42378,
+          "bos_Latn": 1.47811,
+          "mkd_Cyrl": 0.86404,
+          "als_Latn": 1.45741,
+          "srp_Cyrl": 1.13924,
+          "tur_Latn": 1.45757,
+          "ukr_Cyrl": 0.8609,
+          "isl_Latn": 1.63363,
+          "nob_Latn": 1.47497
+        },
+        "per_lang_bouquet": {
+          "eng_Latn": 1.52022,
+          "bul_Cyrl": 0.90597,
+          "ces_Latn": 1.64721,
+          "dan_Latn": 1.72586,
+          "deu_Latn": 1.5493,
+          "ell_Grek": 0.77378,
+          "ekk_Latn": 1.90985,
+          "fin_Latn": 1.47501,
+          "fra_Latn": 1.33098,
+          "gle_Latn": 1.91139,
+          "hrv_Latn": 1.59044,
+          "hun_Latn": 1.58725,
+          "ita_Latn": 1.52008,
+          "lvs_Latn": 1.65458,
+          "lit_Latn": 1.68839,
+          "mlt_Latn": 1.94087,
+          "nld_Latn": 1.49353,
+          "pol_Latn": 1.52884,
+          "por_Latn": 1.49795,
+          "ron_Latn": 1.4241,
+          "slk_Latn": 1.6631,
+          "slv_Latn": 1.69116,
+          "spa_Latn": 1.45874,
+          "swe_Latn": 1.46802,
+          "cat_Latn": 1.56846,
+          "eus_Latn": 2.05423,
+          "glg_Latn": 1.64558,
+          "bos_Latn": 1.60188,
+          "mkd_Cyrl": 0.91296,
+          "als_Latn": 1.54337,
+          "srp_Cyrl": 1.18394,
+          "tur_Latn": 1.51391,
+          "ukr_Cyrl": 0.93884,
+          "isl_Latn": 1.63667,
+          "nob_Latn": 1.77143
+        }
+      },
+      "wmt24pp_eu": {
+        "mode": "nothink",
+        "eu_avg_chrfpp": 49.74,
+        "eu_avg_bleu": 16.64,
+        "en2xx_chrfpp": 46.38,
+        "xx2en_chrfpp": 53.09,
+        "en2xx_bleu": 13.77,
+        "xx2en_bleu": 19.51,
+        "avg_completion_tokens": 140.5,
+        "truncated_rate_pct": 4.57,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.0,
+        "nonempty_think_leakage_pct": 0.0,
+        "think_tag_present_pct": 100.0,
+        "per_pair": {
+          "cs_CZ->en": {
+            "n": 200,
+            "chrfpp": 54.24,
+            "bleu": 20.77
+          },
+          "de_DE->en": {
+            "n": 200,
+            "chrfpp": 52.26,
+            "bleu": 18.78
+          },
+          "el_GR->en": {
+            "n": 200,
+            "chrfpp": 53.76,
+            "bleu": 18.74
+          },
+          "en->cs_CZ": {
+            "n": 200,
+            "chrfpp": 36.98,
+            "bleu": 6.98
+          },
+          "en->de_DE": {
+            "n": 200,
+            "chrfpp": 43.16,
+            "bleu": 9.37
+          },
+          "en->el_GR": {
+            "n": 200,
+            "chrfpp": 48.9,
+            "bleu": 16.02
+          },
+          "en->es_MX": {
+            "n": 200,
+            "chrfpp": 59.28,
+            "bleu": 26.15
+          },
+          "en->et_EE": {
+            "n": 200,
+            "chrfpp": 37.16,
+            "bleu": 5.48
+          },
+          "en->fi_FI": {
+            "n": 200,
+            "chrfpp": 47.66,
+            "bleu": 11.47
+          },
+          "en->fr_FR": {
+            "n": 200,
+            "chrfpp": 53.07,
+            "bleu": 18.96
+          },
+          "en->hu_HU": {
+            "n": 200,
+            "chrfpp": 37.3,
+            "bleu": 6.29
+          },
+          "en->is_IS": {
+            "n": 200,
+            "chrfpp": 30.52,
+            "bleu": 4.51
+          },
+          "en->it_IT": {
+            "n": 200,
+            "chrfpp": 56.89,
+            "bleu": 22.49
+          },
+          "en->nl_NL": {
+            "n": 200,
+            "chrfpp": 47.78,
+            "bleu": 13.38
+          },
+          "en->pl_PL": {
+            "n": 200,
+            "chrfpp": 44.64,
+            "bleu": 11.94
+          },
+          "en->pt_PT": {
+            "n": 200,
+            "chrfpp": 52.74,
+            "bleu": 19.82
+          },
+          "en->ro_RO": {
+            "n": 200,
+            "chrfpp": 53.27,
+            "bleu": 19.83
+          },
+          "en->uk_UA": {
+            "n": 200,
+            "chrfpp": 46.42,
+            "bleu": 13.84
+          },
+          "es_MX->en": {
+            "n": 200,
+            "chrfpp": 61.87,
+            "bleu": 31.27
+          },
+          "et_EE->en": {
+            "n": 200,
+            "chrfpp": 49.77,
+            "bleu": 15.63
+          },
+          "fi_FI->en": {
+            "n": 200,
+            "chrfpp": 52.28,
+            "bleu": 19.17
+          },
+          "fr_FR->en": {
+            "n": 200,
+            "chrfpp": 55.02,
+            "bleu": 22.63
+          },
+          "hu_HU->en": {
+            "n": 200,
+            "chrfpp": 47.62,
+            "bleu": 13.57
+          },
+          "is_IS->en": {
+            "n": 200,
+            "chrfpp": 41.78,
+            "bleu": 9.76
+          },
+          "it_IT->en": {
+            "n": 200,
+            "chrfpp": 58.03,
+            "bleu": 24.52
+          },
+          "nl_NL->en": {
+            "n": 200,
+            "chrfpp": 52.13,
+            "bleu": 17.72
+          },
+          "pl_PL->en": {
+            "n": 200,
+            "chrfpp": 53.14,
+            "bleu": 19.35
+          },
+          "pt_PT->en": {
+            "n": 200,
+            "chrfpp": 57.22,
+            "bleu": 23.89
+          },
+          "ro_RO->en": {
+            "n": 200,
+            "chrfpp": 54.91,
+            "bleu": 19.16
+          },
+          "uk_UA->en": {
+            "n": 200,
+            "chrfpp": 52.32,
+            "bleu": 17.64
+          }
+        }
+      },
+      "simpleqa_verified_eu": {
+        "mode": "nothink",
+        "en_acc": 0.5,
+        "eu8_acc": 0.5,
+        "all9_acc": 0.5,
+        "abstention_pct": 28.5,
+        "attempted_acc": 0.71,
+        "f_score": 0.59,
+        "avg_completion_tokens": 261.1,
+        "truncated_rate_pct": 1.33,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 2.83,
+        "nonempty_think_leakage_pct": 3.0,
+        "think_tag_present_pct": 100.0,
+        "judge_error_rate_pct": 0.0,
+        "per_lang": {
+          "en": {
+            "n": 200,
+            "correct": 1,
+            "incorrect": 163,
+            "not_attempted": 36,
+            "accuracy_pct": 0.5,
+            "attempted_accuracy_pct": 0.61,
+            "abstention_pct": 18.0,
+            "f_score": 0.55
+          },
+          "ces": {
+            "n": 100,
+            "correct": 0,
+            "incorrect": 75,
+            "not_attempted": 25,
+            "accuracy_pct": 0.0,
+            "attempted_accuracy_pct": 0.0,
+            "abstention_pct": 25.0,
+            "f_score": 0.0
+          },
+          "dan": {
+            "n": 100,
+            "correct": 1,
+            "incorrect": 66,
+            "not_attempted": 33,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.49,
+            "abstention_pct": 33.0,
+            "f_score": 1.2
+          },
+          "deu": {
+            "n": 200,
+            "correct": 2,
+            "incorrect": 137,
+            "not_attempted": 61,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.44,
+            "abstention_pct": 30.5,
+            "f_score": 1.18
+          },
+          "fra": {
+            "n": 200,
+            "correct": 0,
+            "incorrect": 134,
+            "not_attempted": 66,
+            "accuracy_pct": 0.0,
+            "attempted_accuracy_pct": 0.0,
+            "abstention_pct": 33.0,
+            "f_score": 0.0
+          },
+          "ita": {
+            "n": 100,
+            "correct": 1,
+            "incorrect": 65,
+            "not_attempted": 34,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.52,
+            "abstention_pct": 34.0,
+            "f_score": 1.2
+          },
+          "nld": {
+            "n": 100,
+            "correct": 1,
+            "incorrect": 74,
+            "not_attempted": 25,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.33,
+            "abstention_pct": 25.0,
+            "f_score": 1.14
+          },
+          "pol": {
+            "n": 100,
+            "correct": 0,
+            "incorrect": 69,
+            "not_attempted": 31,
+            "accuracy_pct": 0.0,
+            "attempted_accuracy_pct": 0.0,
+            "abstention_pct": 31.0,
+            "f_score": 0.0
+          },
+          "spa": {
+            "n": 100,
+            "correct": 0,
+            "incorrect": 73,
+            "not_attempted": 27,
+            "accuracy_pct": 0.0,
+            "attempted_accuracy_pct": 0.0,
+            "abstention_pct": 27.0,
+            "f_score": 0.0
+          }
+        }
+      }
+    },
+    "prelude-dpo-ad": {
+      "label": "DPO-AD (-dolci-instruct +AD)",
+      "group": "dpo_ad",
+      "hf_repo": "openeurollm/prelude-dpo-ablation-minus-dolci-instruct-antidegen",
+      "hf_revision": "a1f82e1356eb10487770150a86edb05711b07385",
+      "bpb_eu": {
+        "flores_35l_macro": 1.39686,
+        "bouquet_35l_macro": 1.52251,
+        "avg_flores_bouquet_bpb": 1.45968,
+        "flores_eng_Latn": 1.27523,
+        "flores_big4_bpb": 1.27533,
+        "flores_ell_Grek": 0.76574,
+        "flores_ces_Latn": 1.50649,
+        "flores_tier_c_bpb": 1.56293,
+        "flores_co_official_bpb": 1.55037,
+        "flores_eu34_non_en_bpb": 1.40044,
+        "bouquet_eng_Latn": 1.5154,
+        "bouquet_big4_bpb": 1.47228,
+        "bouquet_ell_Grek": 0.77275,
+        "bouquet_ces_Latn": 1.65363,
+        "bouquet_tier_c_bpb": 1.66958,
+        "per_lang_flores_plus": {
+          "eng_Latn": 1.27523,
+          "bul_Cyrl": 0.86276,
+          "ces_Latn": 1.50649,
+          "dan_Latn": 1.54099,
+          "deu_Latn": 1.3471,
+          "ell_Grek": 0.76574,
+          "ekk_Latn": 1.78689,
+          "fin_Latn": 1.35879,
+          "fra_Latn": 1.13895,
+          "gle_Latn": 1.9375,
+          "hrv_Latn": 1.53674,
+          "hun_Latn": 1.52018,
+          "ita_Latn": 1.31975,
+          "lvs_Latn": 1.5558,
+          "lit_Latn": 1.62921,
+          "mlt_Latn": 1.71459,
+          "nld_Latn": 1.29694,
+          "pol_Latn": 1.36861,
+          "por_Latn": 1.35999,
+          "ron_Latn": 1.30148,
+          "slk_Latn": 1.45809,
+          "slv_Latn": 1.6161,
+          "spa_Latn": 1.29551,
+          "swe_Latn": 1.37767,
+          "cat_Latn": 1.37842,
+          "eus_Latn": 1.84653,
+          "glg_Latn": 1.42617,
+          "bos_Latn": 1.47852,
+          "mkd_Cyrl": 0.86362,
+          "als_Latn": 1.45295,
+          "srp_Cyrl": 1.14772,
+          "tur_Latn": 1.4549,
+          "ukr_Cyrl": 0.86149,
+          "isl_Latn": 1.63179,
+          "nob_Latn": 1.47702
+        },
+        "per_lang_bouquet": {
+          "eng_Latn": 1.5154,
+          "bul_Cyrl": 0.90581,
+          "ces_Latn": 1.65363,
+          "dan_Latn": 1.73159,
+          "deu_Latn": 1.55962,
+          "ell_Grek": 0.77275,
+          "ekk_Latn": 1.89035,
+          "fin_Latn": 1.47122,
+          "fra_Latn": 1.34121,
+          "gle_Latn": 1.90555,
+          "hrv_Latn": 1.59175,
+          "hun_Latn": 1.5853,
+          "ita_Latn": 1.52391,
+          "lvs_Latn": 1.64266,
+          "lit_Latn": 1.68469,
+          "mlt_Latn": 1.93807,
+          "nld_Latn": 1.4939,
+          "pol_Latn": 1.52334,
+          "por_Latn": 1.49626,
+          "ron_Latn": 1.42108,
+          "slk_Latn": 1.66308,
+          "slv_Latn": 1.69178,
+          "spa_Latn": 1.46436,
+          "swe_Latn": 1.47746,
+          "cat_Latn": 1.56821,
+          "eus_Latn": 2.05908,
+          "glg_Latn": 1.64477,
+          "bos_Latn": 1.60041,
+          "mkd_Cyrl": 0.91134,
+          "als_Latn": 1.53583,
+          "srp_Cyrl": 1.17878,
+          "tur_Latn": 1.50913,
+          "ukr_Cyrl": 0.9383,
+          "isl_Latn": 1.63178,
+          "nob_Latn": 1.76561
+        }
+      },
+      "wmt24pp_eu": {
+        "mode": "nothink",
+        "eu_avg_chrfpp": 49.4,
+        "eu_avg_bleu": 16.15,
+        "en2xx_chrfpp": 45.76,
+        "xx2en_chrfpp": 53.04,
+        "en2xx_bleu": 13.11,
+        "xx2en_bleu": 19.2,
+        "avg_completion_tokens": 146.9,
+        "truncated_rate_pct": 4.23,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 0.0,
+        "nonempty_think_leakage_pct": 0.0,
+        "think_tag_present_pct": 100.0,
+        "per_pair": {
+          "cs_CZ->en": {
+            "n": 200,
+            "chrfpp": 52.44,
+            "bleu": 18.13
+          },
+          "de_DE->en": {
+            "n": 200,
+            "chrfpp": 51.81,
+            "bleu": 18.13
+          },
+          "el_GR->en": {
+            "n": 200,
+            "chrfpp": 55.48,
+            "bleu": 21.11
+          },
+          "en->cs_CZ": {
+            "n": 200,
+            "chrfpp": 39.26,
+            "bleu": 8.03
+          },
+          "en->de_DE": {
+            "n": 200,
+            "chrfpp": 40.81,
+            "bleu": 7.97
+          },
+          "en->el_GR": {
+            "n": 200,
+            "chrfpp": 50.57,
+            "bleu": 17.95
+          },
+          "en->es_MX": {
+            "n": 200,
+            "chrfpp": 59.88,
+            "bleu": 27.02
+          },
+          "en->et_EE": {
+            "n": 200,
+            "chrfpp": 36.21,
+            "bleu": 4.99
+          },
+          "en->fi_FI": {
+            "n": 200,
+            "chrfpp": 45.53,
+            "bleu": 9.34
+          },
+          "en->fr_FR": {
+            "n": 200,
+            "chrfpp": 52.5,
+            "bleu": 18.07
+          },
+          "en->hu_HU": {
+            "n": 200,
+            "chrfpp": 37.23,
+            "bleu": 6.01
+          },
+          "en->is_IS": {
+            "n": 200,
+            "chrfpp": 28.24,
+            "bleu": 3.54
+          },
+          "en->it_IT": {
+            "n": 200,
+            "chrfpp": 53.18,
+            "bleu": 17.58
+          },
+          "en->nl_NL": {
+            "n": 200,
+            "chrfpp": 50.31,
+            "bleu": 15.97
+          },
+          "en->pl_PL": {
+            "n": 200,
+            "chrfpp": 43.16,
+            "bleu": 10.39
+          },
+          "en->pt_PT": {
+            "n": 200,
+            "chrfpp": 52.01,
+            "bleu": 18.45
+          },
+          "en->ro_RO": {
+            "n": 200,
+            "chrfpp": 52.84,
+            "bleu": 19.31
+          },
+          "en->uk_UA": {
+            "n": 200,
+            "chrfpp": 44.69,
+            "bleu": 11.97
+          },
+          "es_MX->en": {
+            "n": 200,
+            "chrfpp": 58.42,
+            "bleu": 25.18
+          },
+          "et_EE->en": {
+            "n": 200,
+            "chrfpp": 48.5,
+            "bleu": 14.18
+          },
+          "fi_FI->en": {
+            "n": 200,
+            "chrfpp": 52.63,
+            "bleu": 19.43
+          },
+          "fr_FR->en": {
+            "n": 200,
+            "chrfpp": 55.7,
+            "bleu": 23.62
+          },
+          "hu_HU->en": {
+            "n": 200,
+            "chrfpp": 46.92,
+            "bleu": 12.63
+          },
+          "is_IS->en": {
+            "n": 200,
+            "chrfpp": 44.49,
+            "bleu": 11.71
+          },
+          "it_IT->en": {
+            "n": 200,
+            "chrfpp": 58.18,
+            "bleu": 24.49
+          },
+          "nl_NL->en": {
+            "n": 200,
+            "chrfpp": 52.1,
+            "bleu": 17.71
+          },
+          "pl_PL->en": {
+            "n": 200,
+            "chrfpp": 55.05,
+            "bleu": 22.17
+          },
+          "pt_PT->en": {
+            "n": 200,
+            "chrfpp": 56.22,
+            "bleu": 22.21
+          },
+          "ro_RO->en": {
+            "n": 200,
+            "chrfpp": 56.39,
+            "bleu": 20.82
+          },
+          "uk_UA->en": {
+            "n": 200,
+            "chrfpp": 51.26,
+            "bleu": 16.54
+          }
+        }
+      },
+      "simpleqa_verified_eu": {
+        "mode": "nothink",
+        "en_acc": 0.5,
+        "eu8_acc": 0.56,
+        "all9_acc": 0.56,
+        "abstention_pct": 35.33,
+        "attempted_acc": 0.88,
+        "f_score": 0.68,
+        "avg_completion_tokens": 259.7,
+        "truncated_rate_pct": 4.58,
+        "error_rate_pct": 0.0,
+        "unclosed_think_rate_pct": 1.92,
+        "nonempty_think_leakage_pct": 2.08,
+        "think_tag_present_pct": 100.0,
+        "judge_error_rate_pct": 0.0,
+        "per_lang": {
+          "en": {
+            "n": 200,
+            "correct": 1,
+            "incorrect": 159,
+            "not_attempted": 40,
+            "accuracy_pct": 0.5,
+            "attempted_accuracy_pct": 0.62,
+            "abstention_pct": 20.0,
+            "f_score": 0.56
+          },
+          "ces": {
+            "n": 100,
+            "correct": 1,
+            "incorrect": 66,
+            "not_attempted": 33,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.49,
+            "abstention_pct": 33.0,
+            "f_score": 1.2
+          },
+          "dan": {
+            "n": 100,
+            "correct": 1,
+            "incorrect": 52,
+            "not_attempted": 47,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.89,
+            "abstention_pct": 47.0,
+            "f_score": 1.31
+          },
+          "deu": {
+            "n": 200,
+            "correct": 3,
+            "incorrect": 117,
+            "not_attempted": 80,
+            "accuracy_pct": 1.5,
+            "attempted_accuracy_pct": 2.5,
+            "abstention_pct": 40.0,
+            "f_score": 1.88
+          },
+          "fra": {
+            "n": 200,
+            "correct": 0,
+            "incorrect": 132,
+            "not_attempted": 68,
+            "accuracy_pct": 0.0,
+            "attempted_accuracy_pct": 0.0,
+            "abstention_pct": 34.0,
+            "f_score": 0.0
+          },
+          "ita": {
+            "n": 100,
+            "correct": 0,
+            "incorrect": 60,
+            "not_attempted": 40,
+            "accuracy_pct": 0.0,
+            "attempted_accuracy_pct": 0.0,
+            "abstention_pct": 40.0,
+            "f_score": 0.0
+          },
+          "nld": {
+            "n": 100,
+            "correct": 1,
+            "incorrect": 70,
+            "not_attempted": 29,
+            "accuracy_pct": 1.0,
+            "attempted_accuracy_pct": 1.41,
+            "abstention_pct": 29.0,
+            "f_score": 1.17
+          },
+          "pol": {
+            "n": 100,
+            "correct": 0,
+            "incorrect": 59,
+            "not_attempted": 41,
+            "accuracy_pct": 0.0,
+            "attempted_accuracy_pct": 0.0,
+            "abstention_pct": 41.0,
+            "f_score": 0.0
+          },
+          "spa": {
+            "n": 100,
+            "correct": 0,
+            "incorrect": 66,
+            "not_attempted": 34,
+            "accuracy_pct": 0.0,
+            "attempted_accuracy_pct": 0.0,
+            "abstention_pct": 34.0,
+            "f_score": 0.0
+          }
+        }
+      }
+    }
+  },
+  "causal_deltas": {
+    "base256k_to_sft": {
+      "all_data": {
+        "from": "prelude-base-256k",
+        "to": "prelude-sft-ablation-all-data",
+        "flores_35l_bpb_delta": 0.45706,
+        "bouquet_35l_bpb_delta": 0.44815,
+        "flores_eng_bpb_delta": 0.28612,
+        "flores_big4_bpb_delta": 0.33863,
+        "flores_ell_bpb_delta": 0.18214,
+        "flores_ces_bpb_delta": 0.48094,
+        "flores_tier_c_bpb_delta": 0.58822,
+        "wmt24pp_chrfpp_delta": -3.28,
+        "wmt24pp_bleu_delta": -4.89,
+        "wmt24pp_en2xx_chrfpp_delta": -2.76,
+        "wmt24pp_xx2en_chrfpp_delta": -3.81,
+        "wmt24pp_trunc_pct_delta": 0.3,
+        "wmt24pp_avg_toks_delta": 11.0,
+        "sqa_en_acc_delta": -2.5,
+        "sqa_eu8_acc_delta": -2.32,
+        "sqa_abstention_pct_delta": 9.66,
+        "sqa_attempted_acc_delta": -2.13
+      },
+      "minus_dolci_think": {
+        "from": "prelude-base-256k",
+        "to": "prelude-sft-ablation-minus-dolci-think",
+        "flores_35l_bpb_delta": 0.49513,
+        "bouquet_35l_bpb_delta": 0.51119,
+        "flores_eng_bpb_delta": 0.31212,
+        "flores_big4_bpb_delta": 0.40148,
+        "flores_ell_bpb_delta": 0.21912,
+        "flores_ces_bpb_delta": 0.53052,
+        "flores_tier_c_bpb_delta": 0.6135,
+        "wmt24pp_chrfpp_delta": -2.61,
+        "wmt24pp_bleu_delta": -4.13,
+        "wmt24pp_en2xx_chrfpp_delta": -2.14,
+        "wmt24pp_xx2en_chrfpp_delta": -3.08,
+        "wmt24pp_trunc_pct_delta": 0.14,
+        "wmt24pp_avg_toks_delta": 9.5,
+        "sqa_en_acc_delta": -3.5,
+        "sqa_eu8_acc_delta": -3.63,
+        "sqa_abstention_pct_delta": 24.0,
+        "sqa_attempted_acc_delta": -3.35
+      },
+      "minus_dolci_instruct": {
+        "from": "prelude-base-256k",
+        "to": "prelude-sft-ablation-minus-dolci-instruct",
+        "flores_35l_bpb_delta": 0.47518,
+        "bouquet_35l_bpb_delta": 0.48142,
+        "flores_eng_bpb_delta": 0.29186,
+        "flores_big4_bpb_delta": 0.37019,
+        "flores_ell_bpb_delta": 0.22684,
+        "flores_ces_bpb_delta": 0.53135,
+        "flores_tier_c_bpb_delta": 0.58921,
+        "wmt24pp_chrfpp_delta": -3.01,
+        "wmt24pp_bleu_delta": -4.5,
+        "wmt24pp_en2xx_chrfpp_delta": -2.75,
+        "wmt24pp_xx2en_chrfpp_delta": -3.27,
+        "wmt24pp_trunc_pct_delta": 0.15,
+        "wmt24pp_avg_toks_delta": 8.9,
+        "sqa_en_acc_delta": -4.0,
+        "sqa_eu8_acc_delta": -1.88,
+        "sqa_abstention_pct_delta": 3.22,
+        "sqa_attempted_acc_delta": -2.04
+      },
+      "minus_euromultisynth": {
+        "from": "prelude-base-256k",
+        "to": "prelude-sft-ablation-minus-euromultisynth",
+        "flores_35l_bpb_delta": 0.81793,
+        "bouquet_35l_bpb_delta": 0.85626,
+        "flores_eng_bpb_delta": 0.32917,
+        "flores_big4_bpb_delta": 0.40544,
+        "flores_ell_bpb_delta": 0.20808,
+        "flores_ces_bpb_delta": 0.54183,
+        "flores_tier_c_bpb_delta": 1.1672,
+        "wmt24pp_chrfpp_delta": -7.33,
+        "wmt24pp_bleu_delta": -7.15,
+        "wmt24pp_en2xx_chrfpp_delta": -9.18,
+        "wmt24pp_xx2en_chrfpp_delta": -5.48,
+        "wmt24pp_trunc_pct_delta": 3.04,
+        "wmt24pp_avg_toks_delta": 36.0,
+        "sqa_en_acc_delta": -3.0,
+        "sqa_eu8_acc_delta": -3.38,
+        "sqa_abstention_pct_delta": 12.0,
+        "sqa_attempted_acc_delta": -3.2
+      }
+    },
+    "sft_leave_one_out_effect_of_adding_dataset": {
+      "adding_dolci_think_trans": {
+        "from": "prelude-sft-ablation-minus-dolci-think",
+        "to": "prelude-sft-ablation-all-data",
+        "flores_35l_bpb_delta": -0.03807,
+        "bouquet_35l_bpb_delta": -0.06304,
+        "flores_eng_bpb_delta": -0.026,
+        "flores_big4_bpb_delta": -0.06285,
+        "flores_ell_bpb_delta": -0.03698,
+        "flores_ces_bpb_delta": -0.04958,
+        "flores_tier_c_bpb_delta": -0.02528,
+        "wmt24pp_chrfpp_delta": -0.67,
+        "wmt24pp_bleu_delta": -0.76,
+        "wmt24pp_en2xx_chrfpp_delta": -0.62,
+        "wmt24pp_xx2en_chrfpp_delta": -0.73,
+        "wmt24pp_trunc_pct_delta": 0.16,
+        "wmt24pp_avg_toks_delta": 1.5,
+        "sqa_en_acc_delta": 1.0,
+        "sqa_eu8_acc_delta": 1.31,
+        "sqa_abstention_pct_delta": -14.34,
+        "sqa_attempted_acc_delta": 1.22
+      },
+      "adding_dolci_instruct_trans": {
+        "from": "prelude-sft-ablation-minus-dolci-instruct",
+        "to": "prelude-sft-ablation-all-data",
+        "flores_35l_bpb_delta": -0.01812,
+        "bouquet_35l_bpb_delta": -0.03327,
+        "flores_eng_bpb_delta": -0.00574,
+        "flores_big4_bpb_delta": -0.03156,
+        "flores_ell_bpb_delta": -0.0447,
+        "flores_ces_bpb_delta": -0.05041,
+        "flores_tier_c_bpb_delta": -0.00099,
+        "wmt24pp_chrfpp_delta": -0.27,
+        "wmt24pp_bleu_delta": -0.39,
+        "wmt24pp_en2xx_chrfpp_delta": -0.01,
+        "wmt24pp_xx2en_chrfpp_delta": -0.54,
+        "wmt24pp_trunc_pct_delta": 0.15,
+        "wmt24pp_avg_toks_delta": 2.1,
+        "sqa_en_acc_delta": 1.5,
+        "sqa_eu8_acc_delta": -0.44,
+        "sqa_abstention_pct_delta": 6.44,
+        "sqa_attempted_acc_delta": -0.09
+      },
+      "adding_euromultisynth": {
+        "from": "prelude-sft-ablation-minus-euromultisynth",
+        "to": "prelude-sft-ablation-all-data",
+        "flores_35l_bpb_delta": -0.36087,
+        "bouquet_35l_bpb_delta": -0.40811,
+        "flores_eng_bpb_delta": -0.04305,
+        "flores_big4_bpb_delta": -0.06681,
+        "flores_ell_bpb_delta": -0.02594,
+        "flores_ces_bpb_delta": -0.06089,
+        "flores_tier_c_bpb_delta": -0.57898,
+        "wmt24pp_chrfpp_delta": 4.05,
+        "wmt24pp_bleu_delta": 2.26,
+        "wmt24pp_en2xx_chrfpp_delta": 6.42,
+        "wmt24pp_xx2en_chrfpp_delta": 1.67,
+        "wmt24pp_trunc_pct_delta": -2.74,
+        "wmt24pp_avg_toks_delta": -25.0,
+        "sqa_en_acc_delta": 0.5,
+        "sqa_eu8_acc_delta": 1.06,
+        "sqa_abstention_pct_delta": -2.34,
+        "sqa_attempted_acc_delta": 1.07
+      }
+    },
+    "sft_to_dpo_no_ad": {
+      "all_data": {
+        "from": "prelude-sft-ablation-all-data",
+        "to": "prelude-dpo-all-data",
+        "flores_35l_bpb_delta": 0.06368,
+        "bouquet_35l_bpb_delta": 0.07544,
+        "flores_eng_bpb_delta": 0.08873,
+        "flores_big4_bpb_delta": 0.08251,
+        "flores_ell_bpb_delta": 0.03115,
+        "flores_ces_bpb_delta": 0.05778,
+        "flores_tier_c_bpb_delta": 0.05945,
+        "wmt24pp_chrfpp_delta": -5.55,
+        "wmt24pp_bleu_delta": -10.17,
+        "wmt24pp_en2xx_chrfpp_delta": -6.19,
+        "wmt24pp_xx2en_chrfpp_delta": -4.9,
+        "wmt24pp_trunc_pct_delta": 4.54,
+        "wmt24pp_avg_toks_delta": 57.5,
+        "sqa_en_acc_delta": 0.0,
+        "sqa_eu8_acc_delta": -0.31,
+        "sqa_abstention_pct_delta": 7.95,
+        "sqa_attempted_acc_delta": -0.1
+      },
+      "minus_dolci_think": {
+        "from": "prelude-sft-ablation-minus-dolci-think",
+        "to": "prelude-dpo-minus-dolci-think",
+        "flores_35l_bpb_delta": 0.09429,
+        "bouquet_35l_bpb_delta": 0.11645,
+        "flores_eng_bpb_delta": 0.15196,
+        "flores_big4_bpb_delta": 0.13126,
+        "flores_ell_bpb_delta": 0.04242,
+        "flores_ces_bpb_delta": 0.08317,
+        "flores_tier_c_bpb_delta": 0.0859,
+        "wmt24pp_chrfpp_delta": -13.33,
+        "wmt24pp_bleu_delta": -17.16,
+        "wmt24pp_en2xx_chrfpp_delta": -17.86,
+        "wmt24pp_xx2en_chrfpp_delta": -8.79,
+        "wmt24pp_trunc_pct_delta": 16.08,
+        "wmt24pp_avg_toks_delta": 159.0,
+        "sqa_en_acc_delta": -0.5,
+        "sqa_eu8_acc_delta": -0.06,
+        "sqa_abstention_pct_delta": 4.38,
+        "sqa_attempted_acc_delta": -0.08
+      },
+      "minus_dolci_instruct": {
+        "from": "prelude-sft-ablation-minus-dolci-instruct",
+        "to": "prelude-dpo-minus-dolci-instruct",
+        "flores_35l_bpb_delta": 0.09219,
+        "bouquet_35l_bpb_delta": 0.10806,
+        "flores_eng_bpb_delta": 0.13588,
+        "flores_big4_bpb_delta": 0.11285,
+        "flores_ell_bpb_delta": 0.04664,
+        "flores_ces_bpb_delta": 0.07747,
+        "flores_tier_c_bpb_delta": 0.0883,
+        "wmt24pp_chrfpp_delta": -6.24,
+        "wmt24pp_bleu_delta": -11.6,
+        "wmt24pp_en2xx_chrfpp_delta": -6.61,
+        "wmt24pp_xx2en_chrfpp_delta": -5.88,
+        "wmt24pp_trunc_pct_delta": 4.39,
+        "wmt24pp_avg_toks_delta": 60.4,
+        "sqa_en_acc_delta": 0.0,
+        "sqa_eu8_acc_delta": -2.06,
+        "sqa_abstention_pct_delta": 25.22,
+        "sqa_attempted_acc_delta": -1.7
+      }
+    },
+    "dpo_no_ad_to_dpo_ad": {
+      "minus_dolci_instruct_plus_ad": {
+        "from": "prelude-dpo-minus-dolci-instruct",
+        "to": "prelude-dpo-ad",
+        "flores_35l_bpb_delta": 0.00078,
+        "bouquet_35l_bpb_delta": -0.00114,
+        "flores_eng_bpb_delta": 0.00114,
+        "flores_big4_bpb_delta": 0.00374,
+        "flores_ell_bpb_delta": 0.00029,
+        "flores_ces_bpb_delta": 0.01212,
+        "flores_tier_c_bpb_delta": -0.00096,
+        "wmt24pp_chrfpp_delta": -0.34,
+        "wmt24pp_bleu_delta": -0.49,
+        "wmt24pp_en2xx_chrfpp_delta": -0.62,
+        "wmt24pp_xx2en_chrfpp_delta": -0.05,
+        "wmt24pp_trunc_pct_delta": -0.34,
+        "wmt24pp_avg_toks_delta": 6.4,
+        "sqa_en_acc_delta": 0.0,
+        "sqa_eu8_acc_delta": 0.06,
+        "sqa_abstention_pct_delta": 6.83,
+        "sqa_attempted_acc_delta": 0.17
+      }
+    }
+  },
+  "audit_summary": {
+    "total_nans": 0,
+    "total_api_errors": 0,
+    "issues": []
+  }
+}

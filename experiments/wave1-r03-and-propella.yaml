@@ -1,0 +1,70 @@
+id: wave1-r03-and-propella
+date: 2026-12-10
+status: running
+stage: sft
+purpose: "Wave 1 (Exp 1A, 1B, 1C): Isolate (1) before/after CPU cleaning of EuroMultiSynth in Arjun's r03 mix (1A vs 1B) and (2) Propella-Excellent-SFT vs LR 8e-5 confounder at LR 2e-5 (1C vs 1A/1B)."
+
+base_model:
+  id: openeurollm/prelude-base
+  revision: main
+  context_length: 262144
+  parameters: 9.09B
+  tokenizer: openeurollm/tokenizer-256k@qwen3-tokens
+
+arms:
+  - arm_id: exp1a-r03-raw-500m
+    config: configs/pilot-sft/exp1a-r03-raw-500m.yaml
+    mix: "71.4% dolci-instruct-sft-en + 28.6% raw EuroMultiSynth 35L (incl. kat_Geor, gle_Latn, script glitches)"
+    datasets: [dolci-instruct-sft-en, euromultisynth-instruct-v0.1]
+    canary_mode: nothink
+    slurm_jobs: { train: 66042, canary: 66045 }
+    status: running
+
+  - arm_id: exp1b-r03-clean-500m
+    config: configs/pilot-sft/exp1b-r03-clean-500m.yaml
+    mix: "75.0% dolci-instruct-sft-en + 25.0% CPU-cleaned EuroMultiSynth (33 clean EU langs @ 3.79M tok/lang)"
+    datasets: [dolci-instruct-sft-en, euromultisynth-instruct-v0.1]
+    canary_mode: nothink
+    slurm_jobs: { train: 66043, canary: 66046 }
+    status: running
+
+  - arm_id: exp1c-propella-raw-500m
+    config: configs/pilot-sft/exp1c-propella-raw-500m.yaml
+    mix: "100% stratified unmodified propella-excellent-sft diagnostic control (57.1% <think>, 77.7% 5L MT)"
+    datasets: [propella-excellent-sft]
+    canary_mode: hybrid
+    slurm_jobs: { train: 66044, canary: 66047 }
+    status: planned
+
+training:
+  external_repo: "OpenEuroLLM/post-training @ 491f3a40 (exps/sft-r03-hyperparameter-sweeps)"
+  framework: "TRL 1.17.1 + FSDP2 + Liger 0.8.6 + flash_attention_2"
+  hardware: "1 node x 8 MI325X (~70-71k tok/s/node, ~2.1h per 500M arm)"
+  dtype: bfloat16
+  max_seq_length: 32768
+  packing: true
+  effective_batch_size: 32
+  peak_lr: 2.0e-5
+  min_lr: 2.0e-6
+  schedule: "cosine_with_min_lr (warmup=3%)"
+  epochs: 1
+  total_target_tokens: 500000000
+  transform: dolci_tool_use
+  seed: 42
+  launcher: scripts/validation/train_pilot_1node.sbatch
+  post_export: scripts/validation/finalize_inference_ckpt.py
+  slurm_partition: "amd-tw-verification"
+
+eval_suite:
+  manifest: configs/canary-suite-v1.yaml
+  suite_id: canary-suite-v1
+  runner: scripts/eval/run_canary_eval.sbatch
+
+results:
+  snapshot_file: null  # Will be populated once Wave 1 Canary jobs (66045-66047) complete
+  live_log: docs/prelude-clean-ablation-results.md
+
+notes:
+  - "All 3 arms use identical LR 2e-5, 500M packed tokens, and dolci_tool_use transform."
+  - "Exp 1B validates the before/after lift of scripts/clean/clean_r03_euromultisynth.py and provides Canary promotion evidence for dolci-instruct-sft-en."
+  - "Exp 1C is strictly diagnostic_only; even if competitive on EN STEM, propella-excellent-sft remains disqualified from production mixes due to 29.95% license-tainted rows."

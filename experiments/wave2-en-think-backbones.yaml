@@ -1,0 +1,72 @@
+id: wave2-en-think-backbones
+date: 2026-12-10
+status: planned
+stage: sft
+purpose: "Wave 2 (Exp 2A, 2B, 2C): Head-to-head A/B of cleanly licensed EN <think> backbones (Silo-SFT-v1 EN clean vs Dolci-Think-SFT EN clean) plus before/after Rep24+script cleaning control (2A vs 2C)."
+
+base_model:
+  id: openeurollm/prelude-base
+  revision: main
+  context_length: 262144
+  parameters: 9.09B
+  tokenizer: openeurollm/tokenizer-256k@qwen3-tokens
+
+arms:
+  - arm_id: exp2a-silo-en-think-500m
+    config: configs/pilot-sft/exp2a-silo-en-think-500m.yaml
+    mix: "40% cleaned silo-sft-v1-en (<think>) + 35% dolci-instruct-sft-en + 25% cleaned EuroMultiSynth 33L + cleaned openeurollm-model-identity"
+    datasets: [silo-sft-v1-en, dolci-instruct-sft-en, euromultisynth-instruct-v0.1, openeurollm-model-identity]
+    canary_mode: hybrid
+    slurm_jobs: { train: 66055, canary: 66058 }
+    status: planned
+
+  - arm_id: exp2b-dolci-think-en-500m
+    config: configs/pilot-sft/exp2b-dolci-think-en-500m.yaml
+    mix: "40% cleaned dolci-think-sft-en (<think>, pure ODC-BY) + 35% dolci-instruct-sft-en + 25% cleaned EuroMultiSynth 33L + cleaned openeurollm-model-identity"
+    datasets: [dolci-think-sft-en, dolci-instruct-sft-en, euromultisynth-instruct-v0.1, openeurollm-model-identity]
+    canary_mode: hybrid
+    slurm_jobs: { train: 66056, canary: 66059 }
+    status: planned
+
+  - arm_id: exp2c-silo-en-norep24-500m
+    config: configs/pilot-sft/exp2c-silo-en-norep24-500m.yaml
+    mix: "Same as Exp 2A, keeping Rep24 >= 3 loops & CJK/Cyrillic leaks in Silo-EN (SYNTHETIC-2 still 100% dropped)"
+    datasets: [silo-sft-v1-en, dolci-instruct-sft-en, euromultisynth-instruct-v0.1, openeurollm-model-identity]
+    canary_mode: hybrid
+    slurm_jobs: { train: 66057, canary: 66060 }
+    status: planned
+
+training:
+  external_repo: "OpenEuroLLM/post-training @ 491f3a40 (exps/sft-r03-hyperparameter-sweeps)"
+  framework: "TRL 1.17.1 + FSDP2 + Liger 0.8.6 + flash_attention_2"
+  hardware: "1 node x 8 MI325X (~2.1h per 500M arm)"
+  dtype: bfloat16
+  max_seq_length: 32768
+  packing: true
+  effective_batch_size: 32
+  peak_lr: 2.0e-5
+  min_lr: 2.0e-6
+  schedule: "cosine_with_min_lr (warmup=3%)"
+  epochs: 1
+  total_target_tokens: 500000000
+  thinking_conditioning: true
+  transform: dolci_tool_use
+  seed: 42
+  mix_builder: scripts/clean/build_exp2_mixes.py
+  launcher: scripts/validation/train_pilot_1node.sbatch
+  post_export: scripts/validation/finalize_inference_ckpt.py
+  slurm_partition: "amd-tw-verification"
+
+eval_suite:
+  manifest: configs/canary-suite-v1.yaml
+  suite_id: canary-suite-v1
+  runner: scripts/eval/run_canary_eval.sbatch
+
+results:
+  snapshot_file: null  # Will be populated once Wave 2 Canary jobs (66058-66060) complete
+  live_log: docs/prelude-clean-ablation-results.md
+
+notes:
+  - "All 3 Wave 2 parquets passed 200/200 stratified row validation through dolci_tool_use + qwen3.jinja."
+  - "Wave 2 winner feeds directly into Wave 3 (Exp 3A/3B/3C + Exp 4A-4D) via scripts/clean/build_exp3_exp4_mixes.py."
+  - "Canary results from 2A/2B/2C determine promotion of silo-sft-v1-en, dolci-think-sft-en, and openeurollm-model-identity from `candidate` to `approved`."

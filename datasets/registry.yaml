@@ -1,0 +1,399 @@
+# OpenEuroLLM Post-Training Dataset Registry (Single Source of Truth)
+#
+# 4-State Governance Lifecycle (`status`):
+#   - approved        : Passed license + quality audit AND has a checked-in ablation result
+#                       (`ablation_ref` required & verified by scripts/validate_registry.py;
+#                       `license_status` must be `approved`).
+#   - candidate       : Passed quality audit (and has a reproducible `cleaning_recipe` when
+#                       cleaning is needed), awaiting Wave 1-3 Canary ablation result before
+#                       promotion to `approved`.
+#   - diagnostic_only : Kept strictly for controlled diagnostic ablations (never production mixes).
+#   - do_not_use      : Rejected on license, quality, policy, or causal ablation grounds.
+#
+# Valid `license_status`: approved | pending_confirmation | rejected_unspecified | rejected_tainted
+# Valid `stage`         : sft | dpo | replay | identity
+
+schema_version: 1
+updated: 2026-12-10
+
+datasets:
+  - id: euromultisynth-instruct-v0.1
+    hf_repo: openeurollm/EuroMultiSynth-Instruct-decontaminated-v0.1
+    revision: 8c91af8518f6
+    stage: sft
+    languages: "33 clean EU release langs after cleaning (35 raw: drops non-release ka & quarantined ga; sr is 100% Latin)"
+    think_mode: no_think
+    license: Apache-2.0
+    teacher_models:
+      - google/gemma-4-31B-it
+      - Qwen/Qwen3.6-27B (judge >= 7)
+    license_status: approved
+    status: approved
+    quality_grade: "3.0/5 raw -> clean 33L after CPU hygiene"
+    summary: "Causal leave-one-out ablation proved EuroMultiSynth is strongly protective (saved -0.361 FLORES+ 35L bpb, -0.579 Tier-C bpb, and +4.05 WMT24++ chrF++); must be CPU-cleaned to drop kat_Geor (12.14% r03 token burn), gle_Latn (1/5 gibberish), 20.1k alien-script rows, and <unused> tokens."
+    cleaning_recipe:
+      script: scripts/clean/clean_r03_euromultisynth.py
+      args: "--workers 32 --seed 42"
+      seed: 42
+      expected_sha256:
+        r03_clean_full: "6ad547af"
+        r03_clean_500m: "84b01b68"
+    ablation_ref:
+      - results/causal_ablation_evals.json
+      - results/forgetting_trajectory.json
+      - experiments/forgetting-onset-sweep.yaml
+    scheduled_ablation: "exp1b (cleaned vs raw 500M before/after in experiments/wave1-r03-and-propella.yaml)"
+    audit_card: datasets/audits/euromultisynth-instruct-v0.1.md
+    audit_date: 2026-12-10
+
+  - id: dolci-instruct-sft-en
+    hf_repo: allenai/Dolci-Instruct-SFT
+    revision: "9b5266a0f318f5e61df62aa1ac4cb930c5bd42c4 (strict-EN pool via openeurollm/Prelude-SFT-ratio-study-mixes)"
+    stage: sft
+    languages: "en (strict-EN filtered; Aya dropped)"
+    think_mode: no_think
+    license: ODC-BY-1.0
+    teacher_models:
+      - Ai2 Dolci / Tulu-3 open instruction mix (strict-EN slice)
+    license_status: approved
+    status: candidate
+    quality_grade: "3.8/5"
+    summary: "Clean English /no_think instruct, IF, and multi-turn tool-use backbone (1.45M rows / 1.01B tok in r03). Usable without text cleaning, but MUST set `transform: dolci_tool_use` in OpenEuroLLM/post-training configs or 6.55% tool rows silently collapse into 7-token empty targets."
+    cleaning_recipe: null
+    ablation_ref: null
+    scheduled_ablation: "exp1a, exp1b, exp2a, exp2b (experiments/wave1-r03-and-propella.yaml & experiments/wave2-en-think-backbones.yaml)"
+    audit_card: datasets/audits/dolci-instruct-sft-en.md
+    audit_date: 2026-12-10
+
+  - id: silo-sft-v1-en
+    hf_repo: LumiOpen/Silo-SFT-v1
+    revision: "local-tw-snapshot (train_sft.jsonl EN slice)"
+    stage: sft
+    languages: "en (4.18M raw -> 3.89M clean rows, 11.96B Prelude 256k tok)"
+    think_mode: think_en
+    license: "CC-BY-4.0 / CC-BY-SA-4.0 (approved)"
+    teacher_models:
+      - google/gemma-4-31B-it
+    license_status: approved
+    status: candidate
+    quality_grade: "4.1/5 after cleaning"
+    summary: "Compact EN <think> reasoning backbone (2.5k med / 17.9k p90 chars, balanced STEM/code/IF, 100% </think> closure). CPU cleaner scrubs 100% of unspecified-license SYNTHETIC-2 (22,211 rows), 192.5k Rep24>=3 loops, 62.1k CJK/Cyrillic leaks, and 4.1k prompt wrappers while keeping approved CC-BY-SA-4.0 Nemotron-Math-Proofs. 100% single-turn — must pair with multi-turn data."
+    cleaning_recipe:
+      script: scripts/clean/clean_silo_sft_en.py
+      args: "--workers 32 --seed 42"
+      seed: 42
+      expected_sha256:
+        silo_en_clean_full: "262b6335"
+        silo_en_clean_500m: "89fe9f6a"
+    ablation_ref: null
+    scheduled_ablation: "exp2a & exp2c (experiments/wave2-en-think-backbones.yaml)"
+    audit_card: datasets/audits/silo-sft-v1-en.md
+    audit_date: 2026-12-10
+
+  - id: silo-sft-v1-eu-bridge
+    hf_repo: LumiOpen/Silo-SFT-v1
+    revision: "local-tw-snapshot (non-EN EU slice)"
+    stage: sft
+    languages: "34/34 non-EN EU release langs (recommended balanced 12-lang bridge: fr, es, pt, de, it, pl, nl, tr, uk, ro, sv, hu)"
+    think_mode: think_en_to_eu
+    license: "CC-BY-4.0 / CC-BY-SA-4.0 (approved)"
+    teacher_models:
+      - google/gemma-4-31B-it
+    license_status: approved
+    status: candidate
+    quality_grade: "4.2/5 after cleaning"
+    summary: "Native cross-lingual bridge where 93.2% of raw EU rows already use English <think> -> native EU answer. CPU cleaner emits 230k clean rows (499.4M tok, 100% EN <think>), scrubbing 66.7k defective rows (non-EN <think>, answers slipped to EN, alien scripts, SYNTHETIC-2). Cap Big-5 skew (87.2%) to a balanced 12-lang bridge (~30M tok) to avoid bg/sr -> mk bleed."
+    cleaning_recipe:
+      script: scripts/clean/audit_and_clean_silo_sft_eu.py
+      args: "--workers 32 --seed 42"
+      seed: 42
+      expected_sha256:
+        silo_eu_bridge_clean: "deefd1e7"
+    ablation_ref: null
+    scheduled_ablation: "exp3c (Wave 3 balanced 12-lang cross-lingual bridge)"
+    audit_card: datasets/audits/silo-sft-v1-eu-bridge.md
+    audit_date: 2026-12-10
+
+  - id: dolci-think-sft-en
+    hf_repo: allenai/Dolci-Think-SFT
+    revision: "main (20 evenly spaced shards audited & cleaned)"
+    stage: sft
+    languages: "en (strict-EN filtered)"
+    think_mode: think_en
+    license: ODC-BY-1.0
+    teacher_models:
+      - DeepSeek-R1 / QwQ-32B (ODC-BY Dolci Think mix)
+    license_status: approved
+    status: candidate
+    quality_grade: "3.9/5 after cleaning (47.1% raw rows dropped)"
+    summary: "Pure ODC-BY-1.0 EN <think> reasoning candidate (500.0M clean tok / 99.2k rows). CPU cleaner drops 47.1% of raw rows: 100% of unspecified-license SYNTHETIC-2 (13,328 rows), 100% of Olmo Identity (58 rows), 52,119 CJK <think> leaks, 42,133 >48k runaway traces, 12,167 Aya rows, and 8,712 Rep24>=3 loops."
+    cleaning_recipe:
+      script: scripts/clean/clean_dolci_think_en.py
+      args: "--num-shards 20 --seed 42"
+      seed: 42
+      expected_sha256:
+        dolci_think_en_clean_500m: "dd4edeab"
+    ablation_ref: null
+    scheduled_ablation: "exp2b (experiments/wave2-en-think-backbones.yaml)"
+    audit_card: datasets/audits/dolci-think-sft-en.md
+    audit_date: 2026-12-10
+
+  - id: openeurollm-model-identity
+    hf_repo: openeurollm/openeurollm-model-identity
+    revision: "2d47c6c9736a (v3.1.0-prelude)"
+    stage: identity
+    languages: "36 langs (35 EU release langs + en; 5,329 clean train / 913 val)"
+    think_mode: no_think
+    license: CC-BY-4.0
+    teacher_models:
+      - google/gemma-4-31B-it
+    license_status: approved
+    status: candidate
+    quality_grade: "3.6/5 raw -> clean after CPU hygiene"
+    summary: "Small multilingual Prelude identity slice (5.5k raw train rows). CPU cleaner drops 179 defective rows: 87 alien-script rows across 16 non-EN langs, 73 unprompted ChatGPT-denial pairing mismatches, 13 factual inversions (hu 'weakest' in EN/DE/FR/ES; mt cutoff 'end of 2026'), and 15 garbled low-resource mistranslations."
+    cleaning_recipe:
+      script: scripts/clean/clean_model_identity.py
+      args: "--seed 42"
+      seed: 42
+      expected_sha256: null
+    ablation_ref: null
+    scheduled_ablation: "exp2a, exp2b, exp2c (experiments/wave2-en-think-backbones.yaml)"
+    audit_card: datasets/audits/openeurollm-model-identity.md
+    audit_date: 2026-12-10
+
+  - id: synth-long-context-sft
+    hf_repo: LumiOpen/synth-long-context-SFT
+    revision: "main (10/112 shards audited; 12 shards sliced for Exp 4A-4D)"
+    stage: sft
+    languages: "en (1.04M rows; 47% > 64k, 25.5% 128k-256k)"
+    think_mode: no_think
+    license: "Unspecified on HF card (confirm with LumiOpen before release promotion)"
+    teacher_models:
+      - LumiOpen synthetic long-context pipeline
+    license_status: pending_confirmation
+    status: candidate
+    quality_grade: "3.3/5 raw -> clean after excluding RULER overlap & asst>8k echoes"
+    summary: "Long-context 4k->256k SFT candidate (100% 2-turn /no_think). Audit caught 8.64% verbatim NVIDIA RULER template overlap (vt/cwe), 17.45% asst>8k full-document echoes (up to 480k chars), and 14.56% 1-letter MCQ `idk` rows. Blocked from `approved` until license tag is confirmed and Exp 4A-4D orthogonal ablations finish."
+    cleaning_recipe:
+      script: scripts/clean/prepare_synth_long_context_clean.py
+      args: "--num-shards 12 --seed 42"
+      seed: 42
+      expected_sha256:
+        exp4a_clean_no_idk: "c5c6472d"
+        exp4b_plus_flag1_ruler: "9a15a3b8"
+        exp4c_plus_flag2_echoes: "02d6a805"
+        exp4d_with_idk: "41c4d40b"
+    ablation_ref: null
+    scheduled_ablation: "exp4a, exp4b, exp4c, exp4d (Wave 3 4-arm orthogonal long-context ablation @ 65k pack + RULER)"
+    audit_card: datasets/audits/synth-long-context-sft.md
+    audit_date: 2026-12-10
+
+  - id: finepdfs-eu35-replay
+    hf_repo: HuggingFaceFW/finepdfs
+    revision: c4ff960f
+    stage: replay
+    languages: "34/35 EU release langs (incl. native gle_Latn & 50/50 srp_Cyrl+srp_Latn; et logged missing; 0 ka/ru)"
+    think_mode: no_think
+    license: ODC-BY-1.0
+    teacher_models:
+      - Human-authored native European PDFs (no synthetic teacher)
+    license_status: approved
+    status: candidate
+    quality_grade: "4.3/5"
+    summary: "Authentic native European prose continuations (96.7-100% LID match, 0% CJK) formatted for assistant_only_loss=True SFT replay (23,928 rows / 29.17M tok). Extends Marianna midtrain-v1's 23-lang replay across 34/35 Prelude release languages."
+    cleaning_recipe:
+      script: scripts/clean/prepare_finepdfs_eu35_replay.py
+      args: "--workers 8 --seed 42"
+      seed: 42
+      expected_sha256:
+        finepdfs_eu35_replay_30m: "026a1f5b"
+    ablation_ref: null
+    scheduled_ablation: "exp3b (Wave 3 +5% native EU replay ablation)"
+    audit_card: datasets/audits/finepdfs-eu35-replay.md
+    audit_date: 2026-12-10
+
+  - id: wildguardmix
+    hf_repo: allenai/wildguardmix
+    revision: d29c47f41c8b
+    stage: dpo
+    languages: "en (5,000 MN5-filtered pairs: 2.5k harmful refusal / 2.5k benign compliance)"
+    think_mode: no_think
+    license: ODC-BY-1.0
+    teacher_models:
+      - Ai2 WildGuardMix curated safety preference pairs
+    license_status: approved
+    status: candidate
+    quality_grade: "4.0/5"
+    summary: "Clean English safety preference reserve (0 role artifacts in chosen; balanced 0.42x length ratio on harmful refusals vs 2.24x on benign compliance, actively pushing against benign over-refusal). Kept strictly in reserve for conditional Stage-2 DPO (Exp 5) if SFT exhibits safety gaps."
+    cleaning_recipe: null
+    ablation_ref: null
+    scheduled_ablation: "exp5 (conditional Stage-2 DPO reserve only if SFT shows safety gaps)"
+    audit_card: datasets/audits/wildguardmix.md
+    audit_date: 2026-12-10
+
+  - id: smoltalk2-multiturn-if
+    hf_repo: HuggingFaceTB/smoltalk2
+    revision: "main (subset: multi_turn_reasoning_if_think)"
+    stage: sft
+    languages: "en (28.2k rows, 6 avg turns, 97.6M tok)"
+    think_mode: think_en
+    license: Apache-2.0
+    teacher_models:
+      - Qwen/Qwen3-32B (on ODC-BY Tulu-3 prompts; zero Llama)
+    license_status: approved
+    status: candidate
+    quality_grade: "4.0/5 (upstream un-pruned; requires prefix-split for qwen3.jinja)"
+    summary: "Clean Apache-2.0 multi-turn instruction-following & reasoning subset (zero Llama — `smol_magpie_ultra` strictly excluded). Because `qwen3.jinja` supervises only the final assistant turn (`loop.index0 > ns.last_query_index`), dialogues must be prefix-split into [T1], [T1,T2], [T1,T2,T3] before SFT."
+    cleaning_recipe: null
+    ablation_ref: null
+    scheduled_ablation: "exp3d (conditional Wave 3 multi-turn IF boost if Wave 1/2 Multi-IF T3 < 40%)"
+    audit_card: datasets/audits/smoltalk2-multiturn-if.md
+    audit_date: 2026-12-10
+
+  - id: propella-excellent-sft
+    hf_repo: openeurollm/Propella-Excellent-SFT
+    revision: "5c507a8543ef (c4ee55804f25 / OpenEuroLLM-Excellent-SFT-langid @ 24a65eca6e01)"
+    stage: sft
+    languages: "64 langs (90.8% EN tokens; 16.2% non-EU ja; 29/35 EU langs starved to 0.0033%)"
+    think_mode: think_en
+    license: "Mixed/Tainted (31/48 sub-sources fail clean hygiene: Llama-3.1, GPT-4/4.1, Claude-2.1, unspecified)"
+    teacher_models:
+      - DeepSeek-R1-0528 / Qwen3 (nemotron, per-row license stripped)
+      - QwQ-32B (OpenThoughts3)
+      - Llama-3.1-405B/70B (smol_magpie_ultra, multilingual8, everyday_convs)
+      - GPT-4 / GPT-4.1 / GPT-4o / Claude-2.1 (orca, dolci WildChat, opb, LongAlign)
+    license_status: rejected_tainted
+    status: diagnostic_only
+    quality_grade: "1.8/5 (EU); only 11.66% net usable tokens"
+    summary: "DO NOT USE in production mixes. 29.95% of rows (1.85M) & 98.30% of multi-turn dialogues fail clean-licensing hygiene; 77.69% of tokens are degraded 5-lang MT monoculture (incl. 16.2% non-EU Japanese with 23.4% CJK/Cyrillic corruption); only 11.66% net usable. Kept strictly as Exp 1C diagnostic control at LR 2e-5."
+    cleaning_recipe:
+      script: scripts/clean/prepare_propella_500m.py
+      args: "--seed 42 (stratified unmodified diagnostic control sampler only)"
+      seed: 42
+      expected_sha256:
+        propella_raw_500m: "1c71331d"
+    ablation_ref:
+      - results/causal_ablation_evals.json
+    scheduled_ablation: "exp1c (LR 2e-5 diagnostic control in experiments/wave1-r03-and-propella.yaml)"
+    audit_card: datasets/audits/propella-excellent-sft.md
+    audit_date: 2026-12-10
+
+  - id: dolci-think-sft-translated
+    hf_repo: openeurollm/Dolci-Think-SFT-translated-decontaminated-v0.1
+    revision: 7f95b0b1c0eb
+    stage: sft
+    languages: "12 EU langs (cs, de, el, es, fi, fr, it, nl, pl, ro, sv, uk)"
+    think_mode: think_native_eu
+    license: "ODC-BY-1.0 / Gemma-4-31B-it translation"
+    teacher_models:
+      - google/gemma-4-31B-it (2-call translation of Dolci-Think-SFT-32B)
+    license_status: approved
+    status: do_not_use
+    quality_grade: "2.0/5 (2 Grade-1, 8 Grade-2 langs)"
+    summary: "Dropped on both policy (non-EN <think> violates locked EN-<think> standard) and severe quality defects: 35.2% of tokens (56-64% in cs/de/el/es/fi/fr) are filter_pass=False looping/truncated rows shipped in parquet; even in pass=True, 1.9-7.5% leak Gemma-4 translator disclaimers and 30.5% Greek / 15.9% Czech mix foreign scripts mid-word."
+    cleaning_recipe: null
+    ablation_ref:
+      - results/causal_ablation_evals.json
+      - results/forgetting_trajectory.json
+    scheduled_ablation: null
+    audit_card: datasets/audits/dolci-think-sft-translated.md
+    audit_date: 2026-12-10
+
+  - id: dolci-instruct-sft-translated
+    hf_repo: openeurollm/Dolci-Instruct-SFT-translated-decontaminated-v0.1
+    revision: 0e47ddfa5421
+    stage: sft
+    languages: "12 EU langs (cs, de, el, es, fi, fr, it, nl, pl, ro, sv, uk)"
+    think_mode: no_think
+    license: Apache-2.0
+    teacher_models:
+      - google/gemma-4-31B-it (translated Dolci-Instruct-SFT)
+    license_status: approved
+    status: do_not_use
+    quality_grade: "2.6/5"
+    summary: "Dropped due to structural corruption: 5.6-13.0% mid-word truncated answers (~500k rows), 1-step role inversion across all tool-calling dialogues in 11/12 languages (system labeled user, user labeled assistant), 1.8-5.2% silently dropped turns, and invalid decimal-comma JSON."
+    cleaning_recipe: null
+    ablation_ref:
+      - results/causal_ablation_evals.json
+    scheduled_ablation: null
+    audit_card: datasets/audits/dolci-instruct-sft-translated.md
+    audit_date: 2026-12-10
+
+  - id: prelude-reward-modeling
+    hf_repo: openeurollm/prelude-reward-modeling
+    revision: 2c43cdcceda7
+    stage: dpo
+    languages: "38 EU langs (31% en, 69% non-en; incl. ka, nn, ltg)"
+    think_mode: no_think_stripped_cot
+    license: "Mixed (17 generator models including proprietary/restricted weights)"
+    teacher_models:
+      - 17-model pool (Gemma-4-12B-it, Qwen3.5-9B, OLMo-7B, Mistral-7B, Zephyr-7B, Prelude ckpts; T=1.0)
+    license_status: rejected_tainted
+    status: do_not_use
+    quality_grade: "2.0/5 raw (0 Grade-5, 8 Grade-1 langs)"
+    summary: "Primary driver of DPO translation collapse (-6.24 chrF++, +75% output bloat, 25x truncation) and SimpleQA abstention surge (+25.22 pp). 25% of chosen winners relied on 5.9k-char hidden CoT stripped before DPO, ~20% are forced-choice both-bad gibberish, 6.2% CJK + 5.6% Cyrillic leaks in non-EN winners, 2.68x verbose MT essays, and +43.8% epistemic denials."
+    cleaning_recipe: null
+    ablation_ref:
+      - results/causal_ablation_evals.json
+    scheduled_ablation: null
+    audit_card: datasets/audits/prelude-reward-modeling.md
+    audit_date: 2026-12-10
+
+  - id: anti-degeneration-run3
+    hf_repo: "local-artifact:anti-degeneration/preferences_dpo_decontam.parquet"
+    revision: "on-policy run3@step-42000 (2,944 pairs x 1.5)"
+    stage: dpo
+    languages: "37 langs (38.8% en, 35 EU + 15 non-release ka)"
+    think_mode: no_think
+    license: "OpenEuroLLM internal on-policy rollouts"
+    teacher_models:
+      - openeurollm/prelude-sft-ablation-minus-dolci-instruct@step-42000 (on-policy)
+    license_status: approved
+    status: do_not_use
+    quality_grade: "2.6/5"
+    summary: "Causal ablation + 100% forensic audit showed +AD pushed SimpleQA abstention up another +6.83 pp (28.5% -> 35.3%) with near-zero bpb (+0.001) or MT (-0.34 chrF++) benefit. 19.4% of chosen answers still loop (rep12>=3), chosen has 2.05x refusal bias vs rejected, and en split is polluted with mislabeled RU/KY/KO/ZH/AR gibberish."
+    cleaning_recipe: null
+    ablation_ref:
+      - results/causal_ablation_evals.json
+      - results/anti_degeneration_run3.json
+    scheduled_ablation: null
+    audit_card: datasets/audits/anti-degeneration-run3.md
+    audit_date: 2026-12-10
+
+  - id: intellect-3-sft
+    hf_repo: PrimeIntellect/INTELLECT-3-SFT
+    revision: ff48f664af32
+    stage: sft
+    languages: "en + code (8 configs, 3.32M rows / 28.5B tok in Marianna SFT v2)"
+    think_mode: think_en
+    license: "Unspecified (empty HF license card)"
+    teacher_models:
+      - Mixed open & proprietary reasoning teachers (OpenCodeReasoning-2, etc.)
+    license_status: rejected_unspecified
+    status: do_not_use
+    quality_grade: "3.7/5 (EN); rejected on license"
+    summary: "Rejected under OpenEuroLLM strict licensing hygiene due to empty/unspecified HF license card. Also exhibits ultra-long repetitive <think> traces in OpenCodeReasoning-2 (8.7k med / 17.6k p90 tok, 63.2% Rep24) and 0% multi-turn IF."
+    cleaning_recipe: null
+    ablation_ref: null
+    scheduled_ablation: null
+    audit_card: datasets/audits/intellect-3-sft.md
+    audit_date: 2026-12-10
+
+  - id: stack-v3
+    hf_repo: HuggingFaceCode/stack-v3
+    revision: "midtrain-v1 snapshot"
+    stage: replay
+    languages: "code (11+ programming languages)"
+    think_mode: no_think
+    license: "Unspecified (~95% no_license long code documents)"
+    teacher_models:
+      - Human-authored source code repositories
+    license_status: rejected_unspecified
+    status: do_not_use
+    quality_grade: "N/A (rejected on license)"
+    summary: "Rejected under OpenEuroLLM strict licensing hygiene: ~95% of long documents carry `no_license` status."
+    cleaning_recipe: null
+    ablation_ref: null
+    scheduled_ablation: null
+    audit_card: datasets/audits/stack-v3.md
+    audit_date: 2026-12-10

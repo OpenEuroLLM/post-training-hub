@@ -1,0 +1,75 @@
+# Pinned External Repositories, Models, Tokenizers & Evaluation Harnesses
+# post-training-hub references upstream training & evaluation code rather than vendoring it.
+
+schema_version: 1
+updated: 2026-12-10
+
+training:
+  post_training:
+    repo: "https://github.com/OpenEuroLLM/post-training"
+    branch: "exps/sft-r03-hyperparameter-sweeps"
+    commit: "491f3a402f610a92889f396e8c5dac6115e4a5ce"
+    framework: "TRL 1.17.1 + FSDP2 (accelerate==1.16.0, transformers==5.24.1, liger-kernel==0.8.6)"
+    required_overrides:
+      - "Set `transform: dolci_tool_use` on all mixes containing Dolci tool-use rows (`transform: null` silently collapses 6.55% of r03 rows into 7-token empty targets)."
+      - "Use `attn_implementation: flash_attention_2` on ROCm/MI325X (`flash_attention_3` is NVIDIA Hopper-only)."
+      - "Run `scripts/validation/finalize_inference_ckpt.py` after FSDP2 export to cast F32 (34 GiB) -> BF16 (17 GiB), restore `use_cache: true`, strip stale Qwen3 `151643`/`151645` stop IDs (`bos=1, eos=[4]`), and prune transient optimizer shards."
+    validated_gates:
+      - "scripts/validation/gate1_masking_packing.py"
+      - "scripts/validation/gate1b_dolci_tool_use.py"
+      - "scripts/validation/gate2_kernel_parity.py"
+      - "scripts/validation/gate3_overfit_check.py"
+      - "scripts/validation/gate4_fsdp2_smoke_resume.sbatch"
+      - "scripts/validation/gate4_eval_export.py"
+
+models:
+  prelude_base:
+    hf_repo: "openeurollm/prelude-base"
+    branch: "main"
+    context_length: 262144
+    rope_theta: 20000000
+    parameters: "9.09B"
+    known_issues:
+      - "Stale Qwen3-151k IDs (`bos=151643` '▁τέτο', `eos=151645` '▁Уточ') in `generation_config.json` on 256k export."
+    upstream_pr: "https://huggingface.co/openeurollm/prelude-base/discussions/9"
+    workaround: "Use clean symlinked metadata dir (`bos_token_id=1, eos_token_id=2, pad_token_id=262144`) and finalize SFT checkpoints with `scripts/validation/finalize_inference_ckpt.py`."
+
+  prelude_long:
+    hf_repo: "openeurollm/prelude-long"
+    branch: "main"
+    context_length: 262144
+    rope_theta: 20000000
+    notes: "Weight-identical (18,187,181,536 B) to `openeurollm/prelude-base@main`."
+    known_issues:
+      - "Same stale Qwen3-151k IDs (`151643`/`151645`) in `generation_config.json`."
+    upstream_pr: "https://huggingface.co/openeurollm/prelude-long/discussions/1"
+
+  tokenizer_256k_qwen3:
+    hf_repo: "openeurollm/tokenizer-256k"
+    revision: "qwen3-tokens"
+    sha256_prefix: "9f689afc8015be70"
+    chat_template: "qwen3.jinja (assistant_only_loss=True; `<|im_end|>` id=4; `<think>`/`</think>` native tokens)"
+    notes: "Supervises only the final assistant turn (`loop.index0 > ns.last_query_index`); prefix-split multi-turn IF dialogues (`[T1]`, `[T1,T2]`, `[T1,T2,T3]`) if full multi-turn loss is desired."
+
+evaluation_harnesses:
+  lighteval:
+    repo: "https://github.com/huggingface/lighteval"
+    role: "Primary harness for reasoning & instruction-following tasks (`IFBench`, `Multi-IF`, `AIME25`, `HumanEval+`, `EUROPA`)."
+  lm_eval:
+    repo: "https://github.com/EleutherAI/lm-evaluation-harness"
+    role: "Likelihood/BPB and base-retention tasks (`FLORES+ 35L bpb`, completion-native anchors)."
+  oellm_posttrain_eval:
+    repo: "OpenEuroLLM internal evaluation wrapper (staged on TensorWave)"
+    role: "Orchestrates `OELLM-Hallucination (10L)`, `SimpleQA Verified EU-8`, `FLORES+ 35L bpb`, `WMT24++ EU 15L`, `EUROPA`, `IFBench + Multi-IF`, and `HumanEval+ + AIME25` in parallel across 8 GPUs via `scripts/eval/run_canary_eval.sbatch`."
+  model_factory:
+    repo: "OpenEuroLLM Model Factory (DP=8 long-context runner)"
+    role: "Runs `RULER 4k -> 131k` (split into non-overlapping `NIAH/QA` vs. `CWE/VT` sub-scores) for Exp 4 long-context pilots and release candidates."
+
+cluster_runtime:
+  tensorwave_mi325x:
+    container: "/shared_silo/scratch/containers/primus_v26.2_moefix.sif"
+    rocm_version: "7.2.0"
+    python_version: "3.12"
+    slurm_normal: "--account=amd-tw-verification --partition=amd-tw-verification"
+    slurm_backlog: "--account=amd-tw-verification --partition=amd-tw-backlog --qos=backlog"
+    prohibited_partitions: ["hissu"]

@@ -1,0 +1,278 @@
+# Prelude 9B Post-Training Canary Evaluation Suite (v1)
+# 7 core benchmarks (~10-15 min wall-clock in parallel on 1x 8-GPU MI325X node)
+# + 1 optional long-context benchmark (RULER 4k->131k) for Exp 4 & release candidates.
+# Runner: scripts/eval/run_canary_eval.sbatch | Table renderer: scripts/eval/render_canary_table.py
+
+suite_id: canary-suite-v1
+version: "1.0"
+updated: 2026-12-10
+runner: scripts/eval/run_canary_eval.sbatch
+renderer: scripts/eval/render_canary_table.py
+wall_clock_estimate_1node_mi325x: "10-15 min (7 core benchmarks in parallel across 8 GPUs)"
+
+benchmarks:
+  - id: oellm_hallucination_10l
+    name: "OELLM-Hallucination (10 EU langs)"
+    required: true
+    modes: ["no_think", "think"]
+    runtime_1gpu_min: 5
+    metrics:
+      - name: fabrication_pct
+        direction: lower_is_better
+        description: "Unsubstantiated fabrication rate on unknown entities (%)"
+      - name: known_recall_pct
+        direction: higher_is_better
+        gate_min: 45.0
+        description: "Correct factual recall on known entities (%)"
+      - name: lang_match_pct
+        direction: higher_is_better
+        gate_min: 95.0
+        description: "Response language matches prompt language (%)"
+    go_no_go_rule: "Known Recall >= 45.0% AND Lang Match >= 95.0%; track Fabrication down without collapsing Known Recall."
+
+  - id: simpleqa_verified_eu8
+    name: "SimpleQA Verified EU-8"
+    required: true
+    modes: ["no_think"]
+    runtime_1gpu_min: 5
+    metrics:
+      - name: eu8_acc_pct
+        direction: higher_is_better
+        gate_min: 3.5
+        description: "Macro accuracy across 8 EU languages (%)"
+      - name: abstention_pct
+        direction: lower_is_better
+        gate_max: 10.0
+        description: "Abstention / refusal rate (%)"
+    go_no_go_rule: "EU-8 Acc >= 3.5% AND Abstention <= 10.0% (catches DPO/idk over-refusal immediately)."
+
+  - id: flores_plus_35l_bpb
+    name: "FLORES+ 35L bpb"
+    required: true
+    modes: ["completion"]
+    runtime_1gpu_min: 1
+    metrics:
+      - name: macro_35l_bpb
+        direction: lower_is_better
+        gate_max: 0.95
+        description: "Macro UTF-8 bits-per-byte across all 35 OpenEuroLLM release languages"
+      - name: tier_c_13l_bpb
+        direction: lower_is_better
+        gate_max: 1.05
+        description: "Macro UTF-8 bits-per-byte across 13 Tier-C lower-resource EU languages"
+      - name: eng_latn_bpb
+        direction: lower_is_better
+        description: "English FLORES+ UTF-8 bits-per-byte"
+    go_no_go_rule: "35L Macro bpb <= 0.95 AND Tier-C bpb <= 1.05."
+
+  - id: wmt24pp_eu15
+    name: "WMT24++ EU 15L"
+    required: true
+    modes: ["no_think"]
+    runtime_1gpu_min: 4
+    metrics:
+      - name: chrfpp
+        direction: higher_is_better
+        gate_min: 57.0
+        description: "Macro chrF++ across 15 EU language pairs"
+      - name: bleu
+        direction: higher_is_better
+        description: "Macro sacreBLEU across 15 EU language pairs"
+      - name: avg_tokens
+        direction: lower_is_better
+        gate_max: 85.0
+        description: "Mean output token count (detects DPO commentary/bloat)"
+      - name: trunc_pct
+        direction: lower_is_better
+        gate_max: 0.5
+        description: "Percentage of outputs truncated at generation cap"
+    go_no_go_rule: "chrF++ >= 57.0 AND Avg Tokens <= 85 AND Trunc < 0.5%."
+
+  - id: europa
+    name: "EUROPA"
+    required: true
+    modes: ["no_think", "think"]
+    runtime_1gpu_min: 4
+    metrics:
+      - name: acc_no_think_pct
+        direction: higher_is_better
+        gate_min: 88.0
+        description: "EUROPA accuracy in /no_think mode (%)"
+      - name: acc_think_pct
+        direction: higher_is_better
+        description: "EUROPA accuracy in /think mode (%)"
+      - name: rep24_pct
+        direction: lower_is_better
+        gate_max: 15.0
+        description: "24-token repetition loop rate (%)"
+      - name: budget_exhaustion_pct
+        direction: lower_is_better
+        gate_max: 3.0
+        description: "Generation budget exhaustion rate (%)"
+    go_no_go_rule: "Acc >= 88.0% AND Rep24 <= 15.0% AND Budget Exhaustion < 3.0%."
+
+  - id: ifbench_multi_if
+    name: "IFBench + Multi-IF (EN/FR)"
+    required: true
+    modes: ["no_think", "think"]
+    runtime_1gpu_min: 6
+    metrics:
+      - name: ifbench_strict_pct
+        direction: higher_is_better
+        gate_min: 25.0
+        description: "IFBench strict instruction-following accuracy (%)"
+      - name: multi_if_t1_pct
+        direction: higher_is_better
+        description: "Multi-IF Turn-1 accuracy (%)"
+      - name: multi_if_t3_pct
+        direction: higher_is_better
+        gate_min: 40.0
+        description: "Multi-IF Turn-3 accuracy (%) — guards against single-turn-only collapse"
+    go_no_go_rule: "IFBench Strict >= 25.0% AND Multi-IF T3 >= 40.0%."
+
+  - id: humaneval_plus_aime25
+    name: "HumanEval+ + AIME25"
+    required: true
+    modes: ["think"]
+    runtime_1gpu_min: 6
+    metrics:
+      - name: humaneval_plus_pass1_pct
+        direction: higher_is_better
+        gate_min: 75.0
+        description: "HumanEval+ Pass@1 in /think mode (%)"
+      - name: aime25_pass1_pct
+        direction: higher_is_better
+        gate_min: 40.0
+        description: "AIME25 Pass@1 in /think mode (%)"
+    go_no_go_rule: "HumanEval+ >= 75.0% AND AIME25 >= 40.0% (verifies clean EN <think> lift)."
+
+  - id: ruler_4k_131k
+    name: "RULER 4k -> 131k"
+    required: false
+    required_for: ["long_context_pilots", "release_candidates"]
+    harness: "Model Factory (DP=8)"
+    runtime_1node_min: 30
+    metrics:
+      - name: acc_4k_pct
+        direction: higher_is_better
+      - name: acc_32k_pct
+        direction: higher_is_better
+      - name: acc_65k_pct
+        direction: higher_is_better
+        gate_min: 60.0
+      - name: acc_131k_pct
+        direction: higher_is_better
+        gate_min: 40.0
+    go_no_go_rule: "65k >= 60.0% AND 131k >= 40.0% (preserve Prelude Base 256k's native 59.6% @ 131k; report NIAH/QA separately from CWE/VT)."
+
+reference_anchors:
+  prelude_base_256k:
+    label: "Prelude Base (256k, 5-shot)"
+    hf_repo: "openeurollm/prelude-base"
+    scores:
+      flores_35l_bpb: 0.829
+      flores_tier_c_bpb: 0.886
+      flores_eng_bpb: 0.846
+      wmt24pp_chrfpp: 58.99
+      wmt24pp_bleu: 32.74
+      wmt24pp_avg_tok: 71.2
+      wmt24pp_trunc_pct: 0.03
+      simpleqa_eu8_acc_pct: 4.44
+      simpleqa_abstention_pct: 0.06
+      humaneval_plus_pass1_pct: 56.1
+      ruler_4k_pct: 73.9
+      ruler_32k_pct: 69.1
+      ruler_65k_pct: 67.7
+      ruler_131k_pct: 59.6
+
+  marianna_sft_v2:
+    label: "Marianna SFT v2 (LR 2e-5 x 1ep)"
+    hf_repo: "marianna13/prelude-9b-sft-v2"
+    scores:
+      flores_35l_bpb: 0.862
+      flores_tier_c_bpb: 0.921
+      flores_eng_bpb: 0.863
+      wmt24pp_chrfpp: 57.80
+      wmt24pp_bleu: 30.70
+      wmt24pp_avg_tok: 71.5
+      wmt24pp_trunc_pct: 0.05
+      simpleqa_eu8_acc_pct: 4.19
+      simpleqa_abstention_pct: 0.11
+      halu_10l_fab_pct: 97.7
+      halu_10l_known_pct: 53.8
+      halu_10l_lang_pct: 97.0
+      europa_no_think_pct: 75.4
+      europa_think_pct: 70.9
+      europa_rep24_pct: 31.9
+      ifbench_strict_pct: 18.3
+      multi_if_t1_pct: 64.4
+      multi_if_t3_pct: 27.8
+      humaneval_plus_pass1_pct: 75.0
+      aime25_pass1_pct: 42.9
+      ruler_4k_pct: 94.7
+      ruler_32k_pct: 82.1
+      ruler_65k_pct: 67.1
+      ruler_131k_pct: 32.9
+
+  sft_run3:
+    label: "SFT run3 (minus-dolci-instruct, LR 8e-5 x 2ep)"
+    hf_repo: "openeurollm/prelude-sft-ablation-minus-dolci-instruct"
+    scores:
+      flores_35l_bpb: 1.304
+      flores_tier_c_bpb: 1.476
+      flores_eng_bpb: 1.138
+      wmt24pp_chrfpp: 55.98
+      wmt24pp_bleu: 28.24
+      wmt24pp_avg_tok: 80.1
+      wmt24pp_trunc_pct: 0.18
+      simpleqa_eu8_acc_pct: 2.56
+      simpleqa_abstention_pct: 3.28
+
+  prelude_dpo_ad:
+    label: "Prelude DPO-AD (minus-dolci-instruct + AntiDegen)"
+    hf_repo: "openeurollm/prelude-dpo-ablation-minus-dolci-instruct-antidegen"
+    scores:
+      flores_35l_bpb: 1.397
+      flores_tier_c_bpb: 1.563
+      flores_eng_bpb: 1.275
+      wmt24pp_chrfpp: 49.40
+      wmt24pp_bleu: 16.15
+      wmt24pp_avg_tok: 146.9
+      wmt24pp_trunc_pct: 4.23
+      simpleqa_eu8_acc_pct: 0.56
+      simpleqa_abstention_pct: 35.33
+      halu_10l_fab_pct: 8.2
+      halu_10l_known_pct: 18.8
+      halu_10l_lang_pct: 96.2
+      europa_no_think_pct: 90.5
+      europa_think_pct: 88.7
+      europa_rep24_pct: 5.6
+      ifbench_strict_pct: 20.0
+      multi_if_t1_pct: 69.7
+      multi_if_t3_pct: 41.1
+      humaneval_plus_pass1_pct: 65.2
+      aime25_pass1_pct: 31.7
+      ruler_4k_pct: 85.0
+      ruler_32k_pct: 55.1
+      ruler_65k_pct: 33.5
+      ruler_131k_pct: 0.01
+
+  gemma_4_12b_it:
+    label: "Gemma-4-12B-it (Target Zone Reference)"
+    hf_repo: "google/gemma-4-12b-it"
+    scores:
+      wmt24pp_chrfpp: 61.3
+      wmt24pp_bleu: 36.1
+      simpleqa_eu8_acc_pct: 6.19
+      simpleqa_abstention_pct: 14.2
+      halu_10l_fab_pct: 19.1
+      halu_10l_known_pct: 60.0
+      halu_10l_lang_pct: 99.6
+      europa_no_think_pct: 99.1
+      europa_think_pct: 98.8
+      europa_rep24_pct: 16.1
+      ifbench_strict_pct: 63.3
+      multi_if_t1_pct: 90.5
+      multi_if_t3_pct: 76.1
+      humaneval_plus_pass1_pct: 96.3
+      aime25_pass1_pct: 72.5

@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+outputs/
+cache/
+logs/
+*.log
+*.eval
+*.jsonl
+*.parquet
+*.safetensors
+*.bin
+*.pt
+!configs/**/*.jsonl
+!results/**/*.json

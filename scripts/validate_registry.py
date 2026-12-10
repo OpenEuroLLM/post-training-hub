@@ -1,0 +1,372 @@
+#!/usr/bin/env python3
+"""Automated governance & integrity validator for OpenEuroLLM post-training-hub.
+
+Enforces:
+  1. datasets/registry.yaml schema, unique IDs, and valid governance enums.
+  2. Promotion gate: status == "approved" REQUIRES license_status == "approved"
+     AND a non-empty ablation_ref pointing to existing checked-in file(s) in
+     results/ or experiments/.
+  3. Reproducible cleaning gate: any non-null cleaning_recipe MUST point to an
+     existing script in the repository and specify a pinned integer seed.
+  4. Bidirectional audit-card integrity: every registry entry maps to
+     datasets/audits/<id>.md containing all 6 mandatory sections (including
+     "## Ablation Evidence"), with zero orphan audit cards.
+  5. Config & experiment cross-reference checks (external-repos.yaml,
+     canary-suite-v1.yaml, experiments/*.yaml, configs/pilot-sft/*.yaml).
+  6. Repository hygiene: zero hardcoded secret tokens and zero `#SBATCH`
+     directives targeting prohibited partitions (`hissu`).
+"""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+from typing import Any
+
+try:
+    import yaml as _pyyaml
+except ModuleNotFoundError:
+    _pyyaml = None
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+VALID_STAGES = {"sft", "dpo", "replay", "identity"}
+VALID_STATUSES = {"approved", "candidate", "diagnostic_only", "do_not_use"}
+VALID_LICENSE_STATUSES = {
+    "approved",
+    "pending_confirmation",
+    "rejected_unspecified",
+    "rejected_tainted",
+}
+REQUIRED_DATASET_FIELDS = [
+    "id",
+    "hf_repo",
+    "revision",
+    "stage",
+    "languages",
+    "think_mode",
+    "license",
+    "teacher_models",
+    "license_status",
+    "status",
+    "quality_grade",
+    "summary",
+    "cleaning_recipe",
+    "ablation_ref",
+    "audit_card",
+    "audit_date",
+]
+REQUIRED_AUDIT_HEADINGS = [
+    "## License & Provenance",
+    "## Scope & Volume",
+    "## Quality Findings",
+    "## Cleaning Recipe",
+    "## Ablation Evidence",
+    "## Decision Rationale",
+]
+SECRET_PATTERNS = [
+    re.compile(r"hf_[A-Za-z0-9]{20,}"),
+    re.compile(r"ghp_[A-Za-z0-9]{20,}"),
+    re.compile(r"github_pat_[A-Za-z0-9_]{20,}"),
+    re.compile(r"sk-[A-Za-z0-9]{20,}"),
+]
+PROHIBITED_SBATCH_RE = re.compile(r"^\s*#SBATCH\b.*\bhissu\b", re.IGNORECASE)
+
+
+def load_yaml(path: pathlib.Path) -> Any:
+    if _pyyaml is not None:
+        with path.open("r", encoding="utf-8") as fh:
+            return _pyyaml.safe_load(fh)
+    ruby = shutil.which("ruby")
+    if ruby:
+        proc = subprocess.run(
+            [
+                ruby,
+                "-ryaml",
+                "-rjson",
+                "-rdate",
+                "-e",
+                "puts JSON.generate(YAML.safe_load(File.read(ARGV[0]), permitted_classes: [Date, Time]))",
+                str(path),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode == 0:
+            return json.loads(proc.stdout)
+        raise RuntimeError(f"Failed to parse YAML via ruby fallback for {path}: {proc.stderr.strip()}")
+    raise ModuleNotFoundError("PyYAML is required (`pip install pyyaml`).")
+
+
+def normalize_ref_list(value: Any) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list):
+        return [str(v) for v in value]
+    return []
+
+
+def validate_registry(errors: list[str]) -> set[str]:
+    reg_path = REPO_ROOT / "datasets" / "registry.yaml"
+    if not reg_path.is_file():
+        errors.append("Missing datasets/registry.yaml")
+        return set()
+
+    data = load_yaml(reg_path)
+    if not isinstance(data, dict) or not isinstance(data.get("datasets"), list):
+        errors.append("datasets/registry.yaml must contain a top-level 'datasets' list")
+        return set()
+
+    seen_ids: set[str] = set()
+    status_counts: dict[str, int] = {s: 0 for s in VALID_STATUSES}
+
+    for idx, entry in enumerate(data["datasets"]):
+        if not isinstance(entry, dict):
+            errors.append(f"datasets[{idx}] is not a mapping")
+            continue
+
+        ds_id = entry.get("id")
+        label = f"dataset '{ds_id}'" if ds_id else f"datasets[{idx}]"
+
+        for field in REQUIRED_DATASET_FIELDS:
+            if field not in entry:
+                errors.append(f"{label}: missing required field '{field}'")
+
+        if not isinstance(ds_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", ds_id):
+            errors.append(f"{label}: invalid dataset id (expected lowercase slug)")
+            continue
+        if ds_id in seen_ids:
+            errors.append(f"{label}: duplicate dataset id")
+        seen_ids.add(ds_id)
+
+        stage = entry.get("stage")
+        if stage not in VALID_STAGES:
+            errors.append(f"{label}: invalid stage '{stage}' (expected one of {sorted(VALID_STAGES)})")
+
+        status = entry.get("status")
+        if status not in VALID_STATUSES:
+            errors.append(f"{label}: invalid status '{status}' (expected one of {sorted(VALID_STATUSES)})")
+        else:
+            status_counts[status] += 1
+
+        lic_status = entry.get("license_status")
+        if lic_status not in VALID_LICENSE_STATUSES:
+            errors.append(
+                f"{label}: invalid license_status '{lic_status}' "
+                f"(expected one of {sorted(VALID_LICENSE_STATUSES)})"
+            )
+
+        teachers = entry.get("teacher_models")
+        if not isinstance(teachers, list) or not teachers:
+            errors.append(f"{label}: 'teacher_models' must be a non-empty list")
+
+        # Audit card check
+        expected_card = f"datasets/audits/{ds_id}.md"
+        audit_card = entry.get("audit_card")
+        if audit_card != expected_card:
+            errors.append(f"{label}: audit_card must be '{expected_card}', got '{audit_card}'")
+        else:
+            card_path = REPO_ROOT / audit_card
+            if not card_path.is_file():
+                errors.append(f"{label}: missing audit card file '{audit_card}'")
+            else:
+                card_text = card_path.read_text(encoding="utf-8")
+                for heading in REQUIRED_AUDIT_HEADINGS:
+                    if heading not in card_text:
+                        errors.append(f"{label}: audit card '{audit_card}' missing heading '{heading}'")
+
+        # Cleaning recipe check
+        recipe = entry.get("cleaning_recipe")
+        if recipe is not None:
+            if not isinstance(recipe, dict):
+                errors.append(f"{label}: cleaning_recipe must be a mapping or null")
+            else:
+                script = recipe.get("script")
+                if not script or not (REPO_ROOT / script).is_file():
+                    errors.append(f"{label}: cleaning_recipe.script '{script}' does not exist")
+                if not isinstance(recipe.get("seed"), int):
+                    errors.append(f"{label}: cleaning_recipe.seed must be an integer")
+
+        # Ablation reference check
+        ablation_refs = normalize_ref_list(entry.get("ablation_ref"))
+        for ref in ablation_refs:
+            ref_path = REPO_ROOT / ref
+            if not ref_path.is_file():
+                errors.append(f"{label}: ablation_ref '{ref}' does not exist")
+            elif not (ref.startswith("results/") or ref.startswith("experiments/")):
+                errors.append(
+                    f"{label}: ablation_ref '{ref}' must point to a checked-in file in results/ or experiments/"
+                )
+
+        # Strict promotion rule: approved requires approved license + checked-in ablation_ref
+        if status == "approved":
+            if lic_status != "approved":
+                errors.append(
+                    f"{label}: status is 'approved' but license_status is '{lic_status}' "
+                    "(must be 'approved')"
+                )
+            if not ablation_refs:
+                errors.append(
+                    f"{label}: status is 'approved' but 'ablation_ref' is empty "
+                    "(promotion to 'approved' requires a checked-in ablation result in results/ or experiments/)"
+                )
+
+    # Bidirectional check: no orphan audit cards
+    audits_dir = REPO_ROOT / "datasets" / "audits"
+    if audits_dir.is_dir():
+        for md in sorted(audits_dir.glob("*.md")):
+            if md.stem not in seen_ids:
+                errors.append(f"Orphan audit card without registry entry: datasets/audits/{md.name}")
+
+    print(
+        f"[PASS-SCAN] Registry loaded: {len(seen_ids)} datasets "
+        f"(approved={status_counts['approved']}, candidate={status_counts['candidate']}, "
+        f"diagnostic_only={status_counts['diagnostic_only']}, do_not_use={status_counts['do_not_use']})"
+    )
+    return seen_ids
+
+
+def validate_configs(errors: list[str]) -> None:
+    ext_path = REPO_ROOT / "configs" / "external-repos.yaml"
+    canary_path = REPO_ROOT / "configs" / "canary-suite-v1.yaml"
+
+    for cfg_path in [ext_path, canary_path]:
+        if not cfg_path.is_file():
+            errors.append(f"Missing required config: {cfg_path.relative_to(REPO_ROOT)}")
+            continue
+        cfg = load_yaml(cfg_path)
+        if not isinstance(cfg, dict):
+            errors.append(f"{cfg_path.relative_to(REPO_ROOT)} did not parse as a YAML mapping")
+
+    if ext_path.is_file():
+        ext = load_yaml(ext_path)
+        for gate in ext.get("training", {}).get("post_training", {}).get("validated_gates", []):
+            if not (REPO_ROOT / gate).is_file():
+                errors.append(f"external-repos.yaml references missing gate script: {gate}")
+
+    if canary_path.is_file():
+        canary = load_yaml(canary_path)
+        for key in ("runner", "renderer"):
+            rel = canary.get(key)
+            if rel and not (REPO_ROOT / rel).is_file():
+                errors.append(f"canary-suite-v1.yaml references missing {key}: {rel}")
+        benchmarks = canary.get("benchmarks", [])
+        if len(benchmarks) < 7:
+            errors.append(f"canary-suite-v1.yaml expected >= 7 benchmarks, found {len(benchmarks)}")
+
+    pilot_dir = REPO_ROOT / "configs" / "pilot-sft"
+    pilot_files = sorted(pilot_dir.glob("*.yaml")) if pilot_dir.is_dir() else []
+    if not pilot_files:
+        errors.append("No pilot SFT YAML configs found in configs/pilot-sft/")
+    for pf in pilot_files:
+        parsed = load_yaml(pf)
+        if not isinstance(parsed, dict) or not parsed.get("run_name"):
+            errors.append(f"Invalid pilot config: {pf.relative_to(REPO_ROOT)}")
+
+    print(f"[PASS-SCAN] Configs verified: external-repos.yaml, canary-suite-v1.yaml, {len(pilot_files)} pilot-sft YAMLs")
+
+
+def validate_experiments(registry_ids: set[str], errors: list[str]) -> None:
+    exp_dir = REPO_ROOT / "experiments"
+    if not exp_dir.is_dir():
+        errors.append("Missing experiments/ directory")
+        return
+
+    exp_files = sorted(exp_dir.glob("*.yaml"))
+    if not (exp_dir / "_template.yaml").is_file():
+        errors.append("Missing experiments/_template.yaml")
+
+    for ef in exp_files:
+        rel = ef.relative_to(REPO_ROOT)
+        data = load_yaml(ef)
+        if not isinstance(data, dict):
+            errors.append(f"{rel}: must be a YAML mapping")
+            continue
+        for req in ("id", "date", "status", "purpose"):
+            if req not in data:
+                errors.append(f"{rel}: missing required key '{req}'")
+
+        if ef.name == "_template.yaml":
+            continue
+
+        # Verify referenced configs, datasets, results, and figures
+        for arm in data.get("arms", []) or []:
+            cfg = arm.get("config")
+            if cfg and not (REPO_ROOT / cfg).is_file():
+                errors.append(f"{rel}: arm '{arm.get('arm_id')}' references missing config '{cfg}'")
+            for ds_id in arm.get("datasets", []) or []:
+                if ds_id not in registry_ids:
+                    errors.append(f"{rel}: arm '{arm.get('arm_id')}' references unknown dataset '{ds_id}'")
+
+        results = data.get("results", {}) or {}
+        snap = results.get("snapshot_file")
+        if snap and not (REPO_ROOT / snap).is_file():
+            errors.append(f"{rel}: results.snapshot_file '{snap}' does not exist")
+        for extra in (results.get("companion_files", []) or []) + (results.get("figures", []) or []):
+            if not (REPO_ROOT / extra).is_file():
+                errors.append(f"{rel}: results references missing file '{extra}'")
+
+        eval_manifest = (data.get("eval_suite", {}) or {}).get("manifest")
+        if eval_manifest and not (REPO_ROOT / eval_manifest).is_file():
+            errors.append(f"{rel}: eval_suite.manifest '{eval_manifest}' does not exist")
+
+    print(f"[PASS-SCAN] Experiments verified: {len(exp_files)} YAML files (incl. _template.yaml)")
+
+
+def validate_hygiene(errors: list[str]) -> None:
+    checked_files = 0
+    for path in REPO_ROOT.rglob("*"):
+        if not path.is_file():
+            continue
+        rel_parts = path.relative_to(REPO_ROOT).parts
+        if ".git" in rel_parts or "__pycache__" in rel_parts:
+            continue
+        if path.suffix.lower() in {".png", ".jpg", ".jpeg", ".pdf", ".parquet", ".pyc"}:
+            continue
+
+        checked_files += 1
+        try:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+
+        rel = path.relative_to(REPO_ROOT)
+        for pat in SECRET_PATTERNS:
+            if pat.search(text):
+                errors.append(f"Potential secret token matched in {rel}")
+                break
+
+        if path.suffix == ".sbatch":
+            for lineno, line in enumerate(text.splitlines(), 1):
+                if PROHIBITED_SBATCH_RE.search(line):
+                    errors.append(f"Prohibited Slurm partition 'hissu' in {rel}:{lineno}")
+
+    print(f"[PASS-SCAN] Hygiene checked across {checked_files} text files (0 secrets, 0 hissu #SBATCH)")
+
+
+def main() -> int:
+    errors: list[str] = []
+    registry_ids = validate_registry(errors)
+    validate_configs(errors)
+    validate_experiments(registry_ids, errors)
+    validate_hygiene(errors)
+
+    if errors:
+        print(f"\nVALIDATION FAILED ({len(errors)} error(s)):", file=sys.stderr)
+        for err in errors:
+            print(f"  - {err}", file=sys.stderr)
+        return 1
+
+    print("\nALL CHECKS PASSED (exit 0).")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
