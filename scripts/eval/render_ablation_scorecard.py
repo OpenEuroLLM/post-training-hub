@@ -297,9 +297,22 @@ def render_scorecard(
         fontsize=13.2, fontweight="bold", color="#14202b", y=0.985,
     )
     fig.text(
-        0.5, 0.942,
-        f"Zoomed per-metric comparison ({len(pilots)} pilot arm(s))  ·  Stems show delta from Base 256k where defined  ·  Shaded green = Go/No-Go gate  ·  {snap}",
+        0.5, 0.946,
+        f"Zoomed per-metric comparison ({len(pilots)} pilot arm(s))  ·  Shaded green = Go/No-Go pass zone  ·  Updated {snap}",
         ha="center", fontsize=8.0, color="#4d5d6c",
+    )
+
+    from matplotlib.lines import Line2D
+    legend_handles = [
+        Line2D([0], [0], marker="D", color="none", markerfacecolor="#475569", markeredgecolor="#0f172a", markersize=6.5, label="Base 256k Anchor"),
+        Line2D([0], [0], marker="*", color="#15803d", lw=2.4, markerfacecolor="#15803d", markeredgecolor="#0f172a", markersize=10, label="Improved vs Base (or Passes Gate)"),
+        Line2D([0], [0], marker="*", color="#d97706", lw=2.4, markerfacecolor="#d97706", markeredgecolor="#0f172a", markersize=10, label="Slight Drift vs Base (Within Gate)"),
+        Line2D([0], [0], marker="*", color="#dc2626", lw=2.4, markerfacecolor="#dc2626", markeredgecolor="#0f172a", markersize=10, label="Degraded / Below Gate"),
+    ]
+    fig.legend(
+        handles=legend_handles,
+        loc="upper center", bbox_to_anchor=(0.5, 0.922), ncol=4,
+        frameon=True, facecolor="#f8fafc", edgecolor="#dce3ea", fontsize=7.4,
     )
 
     y_pos = np.arange(n_rows)
@@ -328,7 +341,6 @@ def render_scorecard(
         if present:
             vmin = min(present)
             vmax = max(present)
-            # Keep the gate threshold visible on-panel for reference without blowing up the scale
             gate_edge = g_hi if pspec["lower_better"] else g_lo
             if abs(gate_edge - vmax) <= pad * 4.5 or abs(gate_edge - vmin) <= pad * 4.5:
                 vmin = min(vmin, gate_edge)
@@ -337,23 +349,22 @@ def render_scorecard(
                 vmin = min(vmin, pspec["base_ref"])
                 vmax = max(vmax, pspec["base_ref"])
             span = max(vmax - vmin, pad)
-            lo = max(0.0, vmin - span * 0.22)
-            hi = vmax + span * 0.42
+            lo = max(0.0, vmin - span * 0.20)
+            hi = vmax + span * 0.58
             if pspec["lower_better"]:
                 if lo < g_hi:
-                    ax.axvspan(lo, min(g_hi, hi), color="#dcfce7", alpha=0.55, zorder=0)
+                    ax.axvspan(lo, min(g_hi, hi), color="#dcfce7", alpha=0.45, zorder=0)
                 if lo <= g_hi <= hi:
                     ax.axvline(g_hi, color="#16a34a", linestyle="-", lw=1.0, alpha=0.75, zorder=1)
             else:
                 if hi > g_lo:
-                    ax.axvspan(max(g_lo, lo), hi, color="#dcfce7", alpha=0.55, zorder=0)
+                    ax.axvspan(max(g_lo, lo), hi, color="#dcfce7", alpha=0.45, zorder=0)
                 if lo <= g_lo <= hi:
                     ax.axvline(g_lo, color="#16a34a", linestyle="-", lw=1.0, alpha=0.75, zorder=1)
             ax.set_xlim(lo, hi)
         else:
             lo, hi = 0.0, 1.0
 
-        # Subtle row guides & separator between Base 256k and pilots
         for yi in y_pos:
             ax.axhline(yi, color="#e2e8f0", linestyle="-", lw=0.6, zorder=0)
         sep_y = len(anchors) - 0.5
@@ -367,23 +378,46 @@ def render_scorecard(
                 na_txt = "N/A (chat-only)" if r["id"] == "base-256k" else "pending"
                 ax.text(lo + (hi - lo) * 0.04, yi, na_txt, va="center", ha="left", fontsize=7.0, style="italic", color="#94a3b8")
                 continue
-            marker = "*" if r["group"] == "pilot" else ("D" if r["id"] == "base-256k" else "P")
-            ms = 140 if r["group"] == "pilot" else 75
-            # Draw delta stem ONLY when a real Base 256k reference exists (never misleadingly from 0!)
+
+            if r["id"] == "base-256k":
+                pt_col = "#475569"
+                marker, ms = "D", 75
+                lbl = pspec["fmt"].format(v)
+            else:
+                # Color-code by direction of change vs Base & Go/No-Go gate
+                passes_gate = (v <= g_hi) if pspec["lower_better"] else (v >= g_lo)
+                if pspec["base_ref"] is not None:
+                    delta = v - pspec["base_ref"]
+                    improved = (delta <= 0.0) if pspec["lower_better"] else (delta >= 0.0)
+                    if improved:
+                        pt_col = "#15803d"  # green: better than Base
+                    elif passes_gate:
+                        pt_col = "#d97706"  # amber: slight drift vs Base, still within gate
+                    else:
+                        pt_col = "#dc2626"  # red: degraded & fails gate
+                    d_fmt = "{:+.3f}" if ".3f" in pspec["fmt"] else ("{:+.2f}" if ".2f" in pspec["fmt"] else "{:+.1f}")
+                    lbl = f"{pspec['fmt'].format(v)} ({d_fmt.format(delta)})"
+                else:
+                    pt_col = "#15803d" if passes_gate else "#dc2626"
+                    lbl = pspec["fmt"].format(v)
+                marker = "*" if r["group"] == "pilot" else "P"
+                ms = 145 if r["group"] == "pilot" else 80
+
             if pspec["base_ref"] is not None and r["id"] != "base-256k":
-                ax.hlines(yi, min(pspec["base_ref"], v), max(pspec["base_ref"], v), color=r["color"], lw=2.4, alpha=0.7, zorder=3)
-            ax.scatter([v], [yi], color=r["color"], marker=marker, s=ms, zorder=5, edgecolor="#0f172a", lw=0.6)
+                ax.hlines(yi, min(pspec["base_ref"], v), max(pspec["base_ref"], v), color=pt_col, lw=2.8, alpha=0.85, zorder=3)
+            ax.scatter([v], [yi], color=pt_col, marker=marker, s=ms, zorder=5, edgecolor="#0f172a", lw=0.6)
             txt_x = v + (hi - lo) * 0.03
             ax.text(
-                txt_x, yi, pspec["fmt"].format(v),
+                txt_x, yi, lbl,
                 va="center", ha="left",
-                fontsize=7.6 if r["group"] == "pilot" else 7.1,
+                fontsize=7.3 if r["group"] == "pilot" else 7.0,
                 fontweight="bold" if r["group"] == "pilot" else "normal",
-                color=r["color"], zorder=6,
+                color=pt_col, zorder=6,
             )
 
+        dir_hint = "← lower is better" if pspec["lower_better"] else "higher is better →"
         ax.set_title(pspec["title"], fontsize=9.0, fontweight="bold", color="#14202b", loc="left", pad=6)
-        ax.set_xlabel(pspec["gate_label"], fontsize=7.4, color="#15803d", fontweight="bold")
+        ax.set_xlabel(f"{dir_hint}  ·  {pspec['gate_label']}", fontsize=7.2, color="#334155", fontweight="bold")
         ax.set_yticks(y_pos)
         if idx % ncols == 0:
             ax.set_yticklabels(y_labels, fontsize=8.3)
@@ -396,7 +430,7 @@ def render_scorecard(
         ax.invert_yaxis()
         ax.set_ylim(n_rows - 0.5, -0.5)
 
-    plt.tight_layout(rect=[0, 0.02, 1, 0.915])
+    plt.tight_layout(rect=[0, 0.02, 1, 0.875])
     out_paths[0].parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_paths[0], bbox_inches="tight", pad_inches=0.16, facecolor="#ffffff")
     plt.close(fig)
