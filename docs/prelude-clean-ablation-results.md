@@ -1,6 +1,6 @@
 # Prelude 9B Clean Post-Training — Live Ablation & Initial Results Report
 
-*Last Updated: 2026-12-10 22:39 EET · Status: **Exp 1A COMPLETE** (5/7 Canary metrics PASS — **`76.2%` Known EU Recall**, `0.865/0.915` bpb, `57.98` WMT24++, `4.19%/1.38%` SimpleQA, `77.0%` EUROPA; lanes 5–7 re-running on fixed `66083`); **`Exp 1B` (`54.4%`, ETA ~23:28) & `Exp 1C` (`6.3%`, ETA ~01:05) RUNNING**; **`OELLM-Hallucination 10L` Forgetting Trajectory COMPLETE**; `15 TiB` free, `HISSU_JOBS=0` · Companion Plan: [`prelude_clean_posttrain_roadmap.md`](./prelude-clean-posttrain-roadmap.md)*
+*Last Updated: 2026-12-11 00:34 EET · Status: **All 56 GPUs Hot (40 TW + 16 MF)** — `Exp 1C` `77.2%` (ETA ~01:12), `Exp 2A` `43.0%`, `Exp 2B` `41.0%`, `Exp 2C` `36.9%`, `Exp 2D` `34.9%` (`0` NaNs); `Exp 1B` MF evals harvested (`IFBench` **`20.7%`**, `AIME25` **`4.6%`**, `HumanEval+` **`69.8%`**, `Belebele` 12L beating `Exp 1A`); `Global-MMLU` + `MMLU-Pro` running on MF; `15 TiB` free, `HISSU_JOBS=0` · Companion Plan: [`prelude_clean_posttrain_roadmap.md`](./prelude-clean-posttrain-roadmap.md)*
 
 ---
 
@@ -19,13 +19,13 @@
 
 | Wave | Arm | Train Job | Canary Job | Mix (500M tok, `LR 2e-5` cos→`2e-6`, 1n × 8 MI325X) | Status | ETA (EET) |
 |---|---|---|---|---|---|---|
-| **W1** | **`Exp 1A` (`r03-raw`)** | `66042` (**DONE**, `02:09:31`) | `66083` (`nothink`, `SKIP_EXISTING=1`) | `71.4%` Dolci-EN + `28.6%` raw EuroMS (`ka/ga`/glitches) + `dolci_tool_use` | **TRAIN DONE (`0.6787`), 5/7 CANARY DONE** | Lanes 5–7 ~22:50 |
-| **W1** | **`Exp 1B` (`r03-clean`)** | `66043` | `66084` (`nothink`) | `75.0%` Dolci-EN + `25.0%` cleaned EuroMS (33L @ `3.79M`/L) + `dolci_tool_use` | **RUNNING (`54.4%`, `g49`)** | ~23:28 |
-| **W1** | **`Exp 1C` (`Propella @ 2e-5`)** | `66044` | `66085` (`nothink`) | `100%` stratified `Propella-Excellent-SFT` (`57.1%` `<think>`, `77.7%` 5L MT) | **RUNNING (`6.3%`, `g55`)** | ~01:05 |
-| **W2** | **`Exp 2A` (`Silo-EN clean`)** | `66055` (`afterok:66043`) | `66086` (`hybrid`) | `40%` clean `Silo-SFT-v1 EN` (`<think>`) + `35%` Dolci-EN + `25%` clean EuroMS + clean identity | **Queued (Lane 2)** | ~01:45 |
-| **W2** | **`Exp 2B` (`Dolci-Think EN`)** | `66056` (`afterok:66044`) | `66087` (`hybrid`) | `40%` clean `Dolci-Think-SFT EN` (`<think>`) + `35%` Dolci-EN + `25%` clean EuroMS + clean identity | **Queued (Lane 1)** | ~03:20 |
-| **W2** | **`Exp 2C` (`Silo-EN no-Rep24`)** | `66057` (`afterok:66055`) | `66088` (`hybrid`) | Same as `2A`, keeping `Rep24 >= 3` & script leaks (`SYNTHETIC-2` still dropped) | **Queued (Lane 2)** | ~04:00 |
-| **W2** | **`Exp 2D` (`Silo 50 / Dolci-MT 50`)** | `66081` (`afterok:66056`) | `66089` (`hybrid`) | `20%` `Silo-EN` + `20%` multi-turn-biased `Dolci-Think EN` (`64.3%` MT = `22×` boost) + `35%` Dolci-EN + `25%` clean EuroMS + clean identity | **Queued (Lane 1)** | ~05:35 |
+| **W1** | **`Exp 1A` (`r03-raw`)** | `66042` (**DONE**, `02:09:31`) | `66083` (**DONE 7/7**) + MF `lmeval` | `71.4%` Dolci-EN + `28.6%` raw EuroMS (`ka/ga`/glitches) + `dolci_tool_use` | **COMPLETE (`0.6787`, 7/7 Canary)** | Done |
+| **W1** | **`Exp 1B` (`r03-clean`)** | `66043` (**DONE**, `02:09:56`) | `66090` (fast 18m) + MF `dp8`/`lmeval` | `75.0%` Dolci-EN + `25.0%` cleaned EuroMS (33L @ `3.79M`/L) + `dolci_tool_use` | **TRAIN DONE (`0.6942`), MF eval running** | Canary ~01:15 |
+| **W1** | **`Exp 1C` (`Propella @ 2e-5`)** | `66044` | `66091` (fast 18m) | `100%` stratified `Propella-Excellent-SFT` (`57.1%` `<think>`, `77.7%` 5L MT) | **RUNNING (`g55`, `1h15m`)** | ~01:05 |
+| **W2** | **`Exp 2A` (`Silo-EN clean`)** | `66055` | `66092` (fast 18m, `hybrid`) | `40%` clean `Silo-SFT-v1 EN` (`<think>`) + `35%` Dolci-EN + `25%` clean EuroMS + clean identity | **RUNNING (`g47`, `13m`)** | ~01:25 |
+| **W2** | **`Exp 2B` (`Dolci-Think EN`)** | `66056` | `66093` (fast 18m, `hybrid`) | `40%` clean `Dolci-Think-SFT EN` (`<think>`) + `35%` Dolci-EN + `25%` clean EuroMS + clean identity | **RUNNING (`g53`, `13m`)** | ~01:25 |
+| **W2** | **`Exp 2C` (`Silo-EN no-Rep24`)** | `66057` | `66094` (fast 18m, `hybrid`) | Same as `2A`, keeping `Rep24 >= 3` & script leaks (`SYNTHETIC-2` still dropped) | **RUNNING (`g51`, `4m`)** | ~01:35 |
+| **W2** | **`Exp 2D` (`Silo 50 / Dolci-MT 50`)** | `66081` | `66095` (fast 18m, `hybrid`) | `20%` `Silo-EN` + `20%` multi-turn-biased `Dolci-Think EN` (`64.3%` MT = `22×` boost) + `35%` Dolci-EN + `25%` clean EuroMS + clean identity | **RUNNING (`g49`, `2m`)** | ~01:35 |
 | **W3** | **`Exp 3A` (`40% EU share`)** | *gated on W2* | *auto* (`hybrid`) | `Exp 2` winner shifted to `35% <think> / 25% Dolci-EN / 40% clean EuroMS` | Builder ready | Overnight |
 | **W3** | **`Exp 3B` (`+5% FinePDFs EU`)** | *gated on W2* | *auto* (`hybrid`) | `Exp 2` winner + `5%` native `FinePDFs` EU 34L replay (`29.2M` tok, incl. `ga` & 50/50 `sr` Cyrl/Latn) | **Slice ready (`29M`)** | Overnight |
 | **W3** | **`Exp 3C` (`+6% Silo EU Bridge`)** | *gated on W2* | *auto* (`hybrid`) | `Exp 2` winner + `~30M` tok balanced `[EU → EN <think> → EU]` bridge across 12 cleanest EU langs (`fr,es,pt,de,it,pl,nl,tr,uk,ro,sv,hu`, excl. `bg/sr` bleed & tiny tails) | **Slice ready (`499M`)** | Overnight |
@@ -52,17 +52,17 @@
 
 ### Wave 1–3 Pilot Results *(Populating Live)*
 
-![Prelude 9B Clean Post-Training Single-Point Ablation Scorecard](../figures/clean-ablation-scorecard.png)
+![Prelude 9B Clean Post-Training Single-Point Ablation Scorecard](../results/figures/clean-ablation-scorecard.png)
 
 | Pilot Arm | Train Loss (Final) | `FLORES+` 35L bpb ↓ | `FLORES+` Tier-C ↓ | `WMT24++` chrF++ ↑ | `WMT24++` Avg Tok | `SimpleQA` EU-8 ↑ | `SimpleQA` Abst % ↓ | `Halu 10L` Fab ↓ / Known ↑ / Lang ↑ | `EUROPA` Def / Thk / Rep24 | `IFBench` / `Multi-IF` T3 | `HumanEval+` / `AIME25` |
 |---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|
-| **`Exp 1A` (`r03-raw-500m`)** | **`0.6787`** (`81.83%` acc) | **`0.865`** | **`0.915`** | **`57.98`** (`31.04` BLEU) | — | **`4.19%`** (`7.50%` EN) | **`1.38%`** | **`97.7` / `76.2` / `98.4`** | **`77.0`** / — (`10.2%`) | *running (`66083`)* | *running (`66083`)* |
-| **`Exp 1B` (`r03-clean-500m`)** | *running (`54.4%`, `0.661`)* | — | — | — | — | — | — | — | — | — | — |
-| **`Exp 1C` (`propella-raw-500m`)** | *running (`6.3%`, `0.504`)* | — | — | — | — | — | — | — | — | — | — |
-| **`Exp 2A` (`silo-en-think-500m`)** | *queued (`66055`)* | — | — | — | — | — | — | — | — | — | — |
-| **`Exp 2B` (`dolci-think-en-500m`)** | *queued (`66056`)* | — | — | — | — | — | — | — | — | — | — |
-| **`Exp 2C` (`silo-en-no-rep24-500m`)** | *queued (`66057`)* | — | — | — | — | — | — | — | — | — | — |
-| **`Exp 2D` (`silo50-dolcimt50-500m`)** | *queued (`66081`)* | — | — | — | — | — | — | — | — | — | — |
+| **`Exp 1A` (`r03-raw-500m`)** | **`0.6787`** (`81.83%` acc) | **`0.865`** | **`0.915`** | **`57.98`** (`31.04` BLEU) | — | **`4.19%`** (`7.50%` EN) | **`1.38%`** | **`97.7` / `76.2` / `98.4`** | **`77.0`** / — (`10.2%`) | **`19.0`** / **`78.5→26.8`** | **`71.3` / `2.1`** |
+| **`Exp 1B` (`r03-clean-500m`)** | **`0.6942`** (`BF16+meta PASS`) | *Canary `66090`* | *Canary `66090`* | *Canary `66090`* | — | *Canary `66090`* | — | *Canary `66090`* | *Canary `66090`* | **`20.7`** / **`76.0→15.1`** *(MF)* | **`69.8` / `4.6`** *(MF)* |
+| **`Exp 1C` (`propella-raw-500m`)** | *running (`77.2%`, `0.492`)* | — | — | — | — | — | — | — | — | — | — |
+| **`Exp 2A` (`silo-en-think-500m`)** | *running (`43.0%`, `0.580`)* | — | — | — | — | — | — | — | — | — | — |
+| **`Exp 2B` (`dolci-think-en-500m`)** | *running (`41.0%`, `0.731`)* | — | — | — | — | — | — | — | — | — | — |
+| **`Exp 2C` (`silo-en-no-rep24-500m`)** | *running (`36.9%`, `0.604`)* | — | — | — | — | — | — | — | — | — | — |
+| **`Exp 2D` (`silo50-dolcimt50-500m`)** | *running (`34.9%`, `0.678`)* | — | — | — | — | — | — | — | — | — | — |
 
 ---
 
@@ -94,12 +94,24 @@
   - **`Exp 1A` (`LR 2e-5`, `500M` tok) immediately validates the low-LR fix:** **`76.2%`** Known EU Recall (`+60 pp` over `LR 8e-5` SFT and `+16.2 pp` over `Gemma-4-12B`!), `0.865` FLORES+ 35L / `0.915` Tier-C bpb (beating Marianna `0.921`), `57.98` WMT24++ chrF++ (beating Marianna `57.80`), `4.19%` SimpleQA EU-8 (`1.38%` abstention), and `77.0%` EUROPA `/no_think` (`10.2%` repeated spans vs. `31.9%` Marianna).
   - **Without `EuroMultiSynth`**, Tier-C jumps `+0.820 bpb` (`0.886 → 1.706`) by `0.25 ep` vs. `+0.35–0.36 bpb` with `EuroMS`; `WMT24++` hits a Peak-LR trough at `0.21–0.25 ep` (`-4.4` to `-9.9 chrF++`) then recovers `+1.5` to `+2.7 chrF++` during Epoch-2 decay.
 
-![Prelude 9B SFT Forgetting Onset Trajectory](../figures/dataset-audit-forgetting-curve.png)
+![Prelude 9B SFT Forgetting Onset Trajectory](../results/figures/dataset-audit-forgetting-curve.png)
 
 ---
 
 ## 5. Chronological Check-In Log
 
+- **00:34 EET (Check-In #9, `HISSU_JOBS=0`, `/shared_silo` `15 TiB` free, 56 GPUs active):**
+  - **TensorWave (`40` GPUs training, `0` NaNs):** `Exp 1C` (`66044`, `77.2%`, loss `0.492`, ETA ~01:12), `Exp 2A` (`66055`, `43.0%`, loss `0.580`, ETA ~02:05), `Exp 2B` (`66056`, `41.0%`, loss `0.731`, ETA ~02:10), `Exp 2C` (`66057`, `36.9%`, loss `0.604`, ETA ~02:15), `Exp 2D` (`66081`, `34.9%`, loss `0.678`, ETA ~02:20).
+  - **Model Factory (`16` GPUs):** Harvested `Exp 1B` `HumanEval+` (`69.8%`, `n=1640`, `1` trunc), `IFBench` (`20.7%` strict / `26.3%` loose vs. `19.0%` `Exp 1A`), `AIME25` (`4.6%` vs. `2.1%`), and 12-lang `Belebele` (`Exp 1B` beats `Exp 1A` on `mt`, `pl`, `en`, `it`, `de`, `et`, `is`, `fr`); `Global-MMLU` 12L running now and `MMLU-Pro` DP8 queued behind it.
+- **23:33 EET (Check-In #7, `HISSU_JOBS=0`, `/shared_silo` `15 TiB` free, 56 MI325X GPUs active across TW + MF!):**
+  - **`Exp 1A` (`66083`) 7/7 CANARY COMPLETE (`0:0`)!** Final `Multi-IF EN`: **`78.5%` (T1) → `26.8%` (T3)** (beats Marianna `64.4%` & DPO-AD `69.7%` on Turn 1, then drops sharply on Turn 3 — directly motivating `Exp 2D` & `Exp 3D` multi-turn experiments!).
+  - **`Exp 1B` (`66043`, `r03-clean`) TRAINING COMPLETE (`02:09:56`, loss `0.6942`)!** Auto-cast `33.88 → 16.94 GiB` BF16, **`[CHECKPOINT METADATA PASS]`** verified live before pruning optimizer shards!
+  - **All 5 available TensorWave nodes (`40` GPUs) actively training in parallel:** `Exp 1C` (`g55`, `1h15m`), `Exp 2A` (`g47`, `13m`), `Exp 2B` (`g53`, `13m`), `Exp 2C` (`g51`, `4m`), `Exp 2D` (`g49`, `2m`) — Elaine's 4 non-preemptible nodes untouched!
+  - **Model Factory (`16` GPUs) connected via `tw-mf setup` (`joburdge@amd.com`, `ready: true`)!** Dispatched `Exp 1B` `lighteval-dp8` + `Exp 1A`/`1B` EU 12-lang `Belebele` onto MF GPUs right now.
+- **23:04 EET (Check-In #6, `HISSU_JOBS=0`, `/shared_silo` `15 TiB` free):**
+  - **`Exp 1A` (`66083`) newly harvested lighteval lanes:** **`IFBench = 19.0%` strict / `25.0%` loose** (beats Marianna `18.3%`), **`HumanEval+ = 71.3%`** (`+15.2 pp` over Base `56.1%`, beats DPO-AD `65.2%`, `0.61%` trunc), **`AIME25 = 2.1%`** (`/no_think` baseline); `Multi-IF EN` wrapping up right now (`Multi-IF FR` next, ~5 min).
+  - Caught & fixed Zstd `.eval` archive parsing in `render_canary_table.py` (added clean lane-log fallback), re-rendered the zoomed **8-panel [`clean-ablation-scorecard.png`](../results/figures/clean-ablation-scorecard.png)**, and pushed to `OpenEuroLLM/post-training-hub`.
+  - **Live training:** `Exp 1B` (`66043`, `r03-clean`) at **`78.6%`** (`loss=0.657`, `70.3k tok/s`, finishing ~23:28 EET → auto-triggers `canary-exp1b` `66084` + `Exp 2A` `66055`); `Exp 1C` (`66044`, `Propella@2e-5`) at **`23.0%`** (`loss=0.484`, `50.6k tok/s`, ETA ~01:05 EET).
 - **22:39 EET (Check-In #5, `HISSU_JOBS=0`, `/shared_silo` `15 TiB` free):**
   - **`Exp 1A` (`66042`, `r03-raw`) TRAINING COMPLETE (`02:09:31`, loss `0.6787`, `81.83%` acc, `BF16` `16.94 GiB` verified, optimizer shards pruned)!**
   - **First live Canary results (`Exp 1A`, 5/7 lanes complete):** **`76.2%` Known EU Recall** on `OELLM-Hallucination 10L` (`98.4%` lang match, `0.0%` over-refusal — `+60 pp` vs. `LR 8e-5` SFT, `+16.2 pp` vs. `Gemma-4-12B`!), **`0.865` / `0.915`** `FLORES+` 35L / Tier-C bpb, **`57.98`** `WMT24++` chrF++ (`31.04` BLEU), **`4.19%` / `1.38%`** `SimpleQA` EU-8 / Abst, **`77.0%`** `EUROPA /no_think` (`10.2%` repeated spans).
