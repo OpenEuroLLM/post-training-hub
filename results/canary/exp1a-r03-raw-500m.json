@@ -1,7 +1,7 @@
 {
   "run_tag": "exp1a-r03-raw-500m",
   "model_path": "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/outputs_sft/exp1/exp1a-r03-raw-500m/inference_checkpoints/final",
-  "generated_utc": "2026-12-10T20:32:51.716140+00:00",
+  "generated_utc": "2026-12-10T21:04:04.718585+00:00",
   "benchmarks": {
     "hallucination": {
       "name": "OELLM-Hallucination (10L)",
@@ -68,17 +68,31 @@
     },
     "if_multiif": {
       "name": "IFBench + Multi-IF",
-      "formatted": "PENDING",
-      "status": "MISSING",
+      "formatted": "19.0 / —",
+      "status": "WARN",
       "gate": "IFB>=25%, MIF-T3>=40%",
-      "details": {}
+      "details": {
+        "ifbench": {
+          "prompt_level_strict_acc/accuracy": 0.19,
+          "prompt_level_loose_acc/accuracy": 0.25
+        },
+        "multiif_en": {},
+        "multiif_fr": {}
+      }
     },
     "code_math": {
       "name": "HumanEval+ / AIME25",
-      "formatted": "PENDING",
-      "status": "MISSING",
+      "formatted": "71.3 / 2.1",
+      "status": "WARN",
       "gate": "HE+>=75%, AIME>=40%",
-      "details": {}
+      "details": {
+        "humaneval_plus": {
+          "humaneval_plus/accuracy": 0.713
+        },
+        "aime25": {
+          "aime25/accuracy": 0.021
+        }
+      }
     }
   }
 }

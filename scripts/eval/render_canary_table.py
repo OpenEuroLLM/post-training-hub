@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import glob
 import json
+import re
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -80,25 +81,69 @@ def load_json_safe(path: Path) -> dict[str, Any] | None:
         return None
 
 
-def read_latest_inspect_eval_scores(log_dir: Path) -> dict[str, float]:
-    """Extract primary metric dict from the newest inspect-ai `.eval` archive in `log_dir`."""
+def _parse_lighteval_from_log(log_path: Path, task_name: str) -> dict[str, float]:
+    """Fallback parser for inspect-ai Zstd .eval logs using the lighteval summary printed to lane logs."""
+    if not log_path.is_file():
+        return {}
+    txt = log_path.read_text(encoding="utf-8", errors="replace")
+    # Isolate the section corresponding to `task_name` when multiple tasks share one lane log
+    marker = f"Task {task_name} done"
+    pos = txt.rfind(marker)
+    if pos != -1:
+        section = txt[pos : pos + 4000]
+    else:
+        marker2 = f"lighteval_task_config: {task_name}"
+        pos2 = txt.rfind(marker2)
+        section = txt[pos2 : pos2 + 3000] if pos2 != -1 else txt
+
+    out: dict[str, float] = {}
+    if task_name == "ifbench_test":
+        m = re.search(r"prompt_level_strict_acc.*?accuracy\s+([0-9.]+).*?accuracy\s+([0-9.]+)", section, re.S)
+        if m:
+            out["prompt_level_strict_acc/accuracy"] = float(m.group(1))
+            out["prompt_level_loose_acc/accuracy"] = float(m.group(2))
+    elif task_name.startswith("multiif-"):
+        for t in (1, 2, 3):
+            m = re.search(rf"turn_{t}_prompt_level_strict_acc\s+([0-9.]+)", section)
+            if m:
+                out[f"turn_{t}_prompt_level_strict_acc/accuracy"] = float(m.group(1))
+        if not out:
+            m_tbl = re.search(rf"\|\s*{re.escape(task_name)}\s*\|\s*([0-9.]+)\s*\|", section)
+            if m_tbl:
+                out["multiif/mean"] = float(m_tbl.group(1))
+    else:
+        m_acc = re.search(r"(?:^|\n)\s*(?:accuracy|pass@1|mean|exact_match|math_verify)\s+([0-9.]+)", section)
+        if m_acc:
+            out[f"{task_name}/accuracy"] = float(m_acc.group(1))
+        else:
+            m_tbl = re.search(r"\|\s*vllm/[^|]+\|\s*([0-9.]+)\s*\|", section)
+            if m_tbl:
+                out[f"{task_name}/accuracy"] = float(m_tbl.group(1))
+    return out
+
+
+def read_latest_inspect_eval_scores(log_dir: Path, lane_log: Path | None = None, task_name: str = "") -> dict[str, float]:
+    """Extract primary metric dict from the newest inspect-ai `.eval` archive or lane log fallback."""
     eval_files = sorted(log_dir.glob("*.eval"), key=lambda p: p.stat().st_mtime, reverse=True)
-    if not eval_files:
-        return {}
-    try:
-        with zipfile.ZipFile(eval_files[0], "r") as zf:
-            header = json.loads(zf.read("header.json").decode("utf-8"))
-        out: dict[str, float] = {}
-        results = header.get("results") or {}
-        for score_obj in results.get("scores", []):
-            sname = score_obj.get("name", "score")
-            for mname, mval in (score_obj.get("metrics") or {}).items():
-                val = mval.get("value") if isinstance(mval, dict) else mval
-                if isinstance(val, (int, float)):
-                    out[f"{sname}/{mname}"] = float(val)
-        return out
-    except Exception:
-        return {}
+    if eval_files:
+        try:
+            with zipfile.ZipFile(eval_files[0], "r") as zf:
+                header = json.loads(zf.read("header.json").decode("utf-8"))
+            out: dict[str, float] = {}
+            results = header.get("results") or {}
+            for score_obj in results.get("scores", []):
+                sname = score_obj.get("name", "score")
+                for mname, mval in (score_obj.get("metrics") or {}).items():
+                    val = mval.get("value") if isinstance(mval, dict) else mval
+                    if isinstance(val, (int, float)):
+                        out[f"{sname}/{mname}"] = float(val)
+            if out:
+                return out
+        except Exception:
+            pass
+    if lane_log is not None and task_name:
+        return _parse_lighteval_from_log(lane_log, task_name)
+    return {}
 
 
 TIER_C_LANGS = {
@@ -284,9 +329,10 @@ def parse_europa(run_dir: Path) -> tuple[str, str, dict[str, Any]]:
 
 
 def parse_if_multiif(run_dir: Path) -> tuple[str, str, dict[str, Any]]:
-    ifb = read_latest_inspect_eval_scores(run_dir / "lighteval_ifbench_test")
-    mif_en = read_latest_inspect_eval_scores(run_dir / "lighteval_multiif-en")
-    mif_fr = read_latest_inspect_eval_scores(run_dir / "lighteval_multiif-fr")
+    lane_log = run_dir / "logs" / "lane_5_if_multiif.log"
+    ifb = read_latest_inspect_eval_scores(run_dir / "lighteval_ifbench_test", lane_log, "ifbench_test")
+    mif_en = read_latest_inspect_eval_scores(run_dir / "lighteval_multiif-en", lane_log, "multiif-en")
+    mif_fr = read_latest_inspect_eval_scores(run_dir / "lighteval_multiif-fr", lane_log, "multiif-fr")
     if not ifb and not mif_en and not mif_fr:
         return "PENDING", "MISSING", {}
 
@@ -312,8 +358,8 @@ def parse_if_multiif(run_dir: Path) -> tuple[str, str, dict[str, Any]]:
 
 
 def parse_code_math(run_dir: Path) -> tuple[str, str, dict[str, Any]]:
-    he = read_latest_inspect_eval_scores(run_dir / "lighteval_humaneval_plus")
-    aime = read_latest_inspect_eval_scores(run_dir / "lighteval_aime25")
+    he = read_latest_inspect_eval_scores(run_dir / "lighteval_humaneval_plus", run_dir / "logs" / "lane_6_humaneval_plus.log", "humaneval_plus")
+    aime = read_latest_inspect_eval_scores(run_dir / "lighteval_aime25", run_dir / "logs" / "lane_7_aime25.log", "aime25")
     if not he and not aime:
         return "PENDING", "MISSING", {}
 
