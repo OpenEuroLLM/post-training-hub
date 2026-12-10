@@ -57,6 +57,11 @@ if [[ ! -d "${MODEL_PATH}" ]]; then
 fi
 
 REASONING_MODE="${REASONING_MODE:-hybrid}"
+VALIDATOR="${VALIDATOR:-/shared_silo/scratch/jonathan.burdge/oellm-posttrain/scripts/validate_checkpoint_metadata.py}"
+if [[ -f "${VALIDATOR}" ]]; then
+  echo "=== Pre-eval checkpoint metadata safety check (${MODEL_PATH}) ==="
+  python3 "${VALIDATOR}" --stage chat --reasoning-mode "${REASONING_MODE}" "${MODEL_PATH}"
+fi
 WS="${EVAL_WS:-/shared_silo/scratch/jonathan.burdge/oellm-posttrain-eval}"
 SUITE="${WS}/suite"
 SUITE_PY="${SUITE}/.venv/bin/python"

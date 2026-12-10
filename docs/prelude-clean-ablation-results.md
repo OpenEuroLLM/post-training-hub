@@ -52,6 +52,8 @@
 
 ### Wave 1–3 Pilot Results *(Populating Live)*
 
+![Prelude 9B Clean Post-Training Single-Point Ablation Scorecard](../figures/clean-ablation-scorecard.png)
+
 | Pilot Arm | Train Loss (Final) | `FLORES+` 35L bpb ↓ | `FLORES+` Tier-C ↓ | `WMT24++` chrF++ ↑ | `WMT24++` Avg Tok | `SimpleQA` EU-8 ↑ | `SimpleQA` Abst % ↓ | `Halu 10L` Fab ↓ / Known ↑ / Lang ↑ | `EUROPA` Def / Thk / Rep24 | `IFBench` / `Multi-IF` T3 | `HumanEval+` / `AIME25` |
 |---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|
 | **`Exp 1A` (`r03-raw-500m`)** | **`0.6787`** (`81.83%` acc) | **`0.865`** | **`0.915`** | **`57.98`** (`31.04` BLEU) | — | **`4.19%`** (`7.50%` EN) | **`1.38%`** | **`97.7` / `76.2` / `98.4`** | **`77.0`** / — (`10.2%`) | *running (`66083`)* | *running (`66083`)* |

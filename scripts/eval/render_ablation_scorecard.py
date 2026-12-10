@@ -1,0 +1,443 @@
+#!/usr/bin/env python3
+"""Render a dedicated single-point zoomed comparison visualization for Prelude 9B Clean Ablations.
+
+Designed to stay legible even with 8-15 tightly clustered Wave 1-3 ablation arms by using
+horizontal lollipop / dot-range small multiples with zoomed per-metric axes, shaded Go/No-Go
+pass zones, and Base 256k / Marianna SFT v2 vertical reference lines.
+
+Reads all Canary JSON files from `--canary-dir` (default: `results/canary/` or
+`figures/dataset_audit/canary_*.json`) and outputs `clean-ablation-scorecard.png`.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+
+# Ordered reference anchors + known Wave 1-3 pilot display labels
+ANCHORS: list[dict[str, Any]] = [
+    {
+        "id": "base-256k",
+        "label": "Prelude Base (256k)",
+        "group": "anchor",
+        "color": "#475569",
+        "bpb_35l": 0.829,
+        "bpb_tier_c": 0.886,
+        "wmt_chrf": 58.99,
+        "sqa_eu8": 4.44,
+        "sqa_abst": 0.06,
+        "halu_known": None,
+        "halu_fab": None,
+        "europa_def": None,
+        "europa_thk": None,
+        "ifbench": None,
+        "multiif_t3": None,
+        "he_plus": 56.1,
+        "aime25": None,
+    },
+    {
+        "id": "marianna-sft-v2",
+        "label": "Marianna SFT v2 (37.7B)",
+        "group": "anchor",
+        "color": "#0f766e",
+        "bpb_35l": 0.862,
+        "bpb_tier_c": 0.921,
+        "wmt_chrf": 57.80,
+        "sqa_eu8": 4.19,
+        "sqa_abst": 0.11,
+        "halu_known": 53.8,
+        "halu_fab": 97.7,
+        "europa_def": 75.4,
+        "europa_thk": 70.9,
+        "ifbench": 18.3,
+        "multiif_t3": 27.8,
+        "he_plus": 75.0,
+        "aime25": 42.9,
+    },
+    {
+        "id": "sft-run3-8e5",
+        "label": "SFT run3 (50B, LR 8e-5)",
+        "group": "bad_ref",
+        "color": "#d97706",
+        "bpb_35l": 1.304,
+        "bpb_tier_c": 1.476,
+        "wmt_chrf": 55.98,
+        "sqa_eu8": 2.56,
+        "sqa_abst": 3.28,
+        "halu_known": 16.2,
+        "halu_fab": 72.3,
+        "europa_def": None,
+        "europa_thk": None,
+        "ifbench": None,
+        "multiif_t3": None,
+        "he_plus": None,
+        "aime25": None,
+    },
+    {
+        "id": "prelude-dpo-ad",
+        "label": "Prelude DPO-AD (legacy)",
+        "group": "bad_ref",
+        "color": "#c0392b",
+        "bpb_35l": 1.397,
+        "bpb_tier_c": 1.563,
+        "wmt_chrf": 49.40,
+        "sqa_eu8": 0.56,
+        "sqa_abst": 35.33,
+        "halu_known": 18.8,
+        "halu_fab": 8.2,
+        "europa_def": 90.5,
+        "europa_thk": 88.7,
+        "ifbench": 20.0,
+        "multiif_t3": 41.1,
+        "he_plus": 65.2,
+        "aime25": 31.7,
+    },
+]
+
+PILOT_META: dict[str, tuple[int, str, str]] = {
+    "exp1a-r03-raw-500m":        (10, "Exp 1A: r03-raw (0.5B)",        "#2563eb"),
+    "exp1b-r03-clean-500m":      (11, "Exp 1B: r03-clean (0.5B)",      "#16a34a"),
+    "exp1c-propella-raw-500m":   (12, "Exp 1C: Propella@2e-5 (0.5B)",  "#9333ea"),
+    "exp2a-silo-en-think-500m":  (20, "Exp 2A: Silo-EN clean (0.5B)",  "#0284c7"),
+    "exp2b-dolci-think-en-500m": (21, "Exp 2B: Dolci-Think EN (0.5B)", "#0891b2"),
+    "exp2c-silo-en-norep24-500m":(22, "Exp 2C: Silo no-Rep24 (0.5B)",  "#ea580c"),
+    "exp2d-silo50-dolcimt50-500m":(23,"Exp 2D: Silo50/DolciMT50",      "#0d9488"),
+    "exp3a-eu40-500m":           (30, "Exp 3A: 40% EU share",          "#15803d"),
+    "exp3b-finepdfs-500m":       (31, "Exp 3B: +5% FinePDFs EU",       "#15803d"),
+    "exp3c-silo-eu-bridge-500m": (32, "Exp 3C: +6% Silo EU Bridge",    "#15803d"),
+    "exp3d-smoltalk2-mtif-500m": (33, "Exp 3D: +7% SmolTalk2 MT-IF",   "#15803d"),
+    "exp4a-lc-clean-500m":       (40, "Exp 4A: LC clean (no RULER)",   "#4f46e5"),
+    "exp4b-lc-ruler-500m":       (41, "Exp 4B: LC +RULER overlap",     "#4f46e5"),
+    "exp4c-lc-echoes-500m":      (42, "Exp 4C: LC +doc echoes",        "#4f46e5"),
+    "exp4d-lc-idk-500m":         (43, "Exp 4D: LC +idk MCQ",           "#4f46e5"),
+}
+
+
+def _pick_metric(d: dict[str, Any], substrs: tuple[str, ...]) -> float | None:
+    if not isinstance(d, dict):
+        return None
+    for sub in substrs:
+        for k, v in d.items():
+            if sub in k.lower() and isinstance(v, (int, float)):
+                return float(v) * 100.0 if float(v) <= 1.0 else float(v)
+    return None
+
+
+def _parse_canary_json(path: Path) -> dict[str, Any] | None:
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    tag = raw.get("run_tag") or path.stem.replace("canary_", "").replace("_", "-")
+    bm = raw.get("benchmarks") or {}
+
+    bpb_d = (bm.get("bpb") or {}).get("details") or {}
+    wmt_d = (bm.get("wmt24pp") or {}).get("details") or {}
+    sqa_d = (bm.get("simpleqa") or {}).get("details") or {}
+    halu_d = (bm.get("hallucination") or {}).get("details") or {}
+    eur_d = (bm.get("europa") or {}).get("details") or {}
+    if_d = (bm.get("if_multiif") or {}).get("details") or {}
+    cm_d = (bm.get("code_math") or {}).get("details") or {}
+
+    order, label, color = PILOT_META.get(tag, (50, tag, "#2563eb"))
+    return {
+        "id": tag,
+        "order": order,
+        "label": label,
+        "group": "pilot",
+        "color": color,
+        "bpb_35l": bpb_d.get("macro_bpb"),
+        "bpb_tier_c": bpb_d.get("tier_c_bpb"),
+        "wmt_chrf": wmt_d.get("chrf2"),
+        "sqa_eu8": sqa_d.get("eu8_acc_pct"),
+        "sqa_abst": sqa_d.get("eu8_abst_pct"),
+        "halu_known": halu_d.get("known_pct"),
+        "halu_fab": halu_d.get("fab_pct"),
+        "europa_def": eur_d.get("def_acc"),
+        "europa_thk": eur_d.get("think_acc"),
+        "ifbench": _pick_metric(if_d.get("ifbench") or {}, ("prompt_level_strict", "strict", "accuracy", "mean")),
+        "multiif_t3": _pick_metric(if_d.get("multiif_en") or {}, ("turn_3_prompt_level_strict", "turn_3", "mean")),
+        "he_plus": _pick_metric(cm_d.get("humaneval_plus") or {}, ("pass@1", "pass", "accuracy", "mean")),
+        "aime25": _pick_metric(cm_d.get("aime25") or {}, ("math_verify", "accuracy", "mean", "pass")),
+    }
+
+
+def load_pilots(canary_paths: list[Path]) -> list[dict[str, Any]]:
+    seen: dict[str, dict[str, Any]] = {}
+    for p in canary_paths:
+        rec = _parse_canary_json(p)
+        if rec:
+            seen[rec["id"]] = rec
+    return sorted(seen.values(), key=lambda r: (r["order"], r["id"]))
+
+
+def render_scorecard(
+    pilots: list[dict[str, Any]],
+    out_paths: list[Path],
+    include_bad_refs: bool = True,
+) -> None:
+    anchors = [a for a in ANCHORS if include_bad_refs or a["group"] != "bad_ref"]
+    rows = anchors + pilots
+    n_rows = len(rows)
+
+    # Decide panels: always show core 6 EU/quality panels; add IF + Code/Math panels if any pilot has them
+    has_if_code = any(
+        p.get(k) is not None for p in pilots for k in ("ifbench", "multiif_t3", "he_plus", "aime25")
+    )
+
+    panels = [
+        {
+            "key": "bpb_35l",
+            "title": "FLORES+ 35L Macro bpb ↓",
+            "fmt": "{:.3f}",
+            "gate": (0.78, 0.95),
+            "gate_label": "Gate <= 0.95",
+            "base_ref": 0.829,
+            "mar_ref": 0.862,
+            "zoom_pad": 0.03,
+            "lower_better": True,
+        },
+        {
+            "key": "bpb_tier_c",
+            "title": "FLORES+ Tier-C (13L) bpb ↓",
+            "fmt": "{:.3f}",
+            "gate": (0.82, 1.05),
+            "gate_label": "Gate <= 1.05",
+            "base_ref": 0.886,
+            "mar_ref": 0.921,
+            "zoom_pad": 0.04,
+            "lower_better": True,
+        },
+        {
+            "key": "wmt_chrf",
+            "title": "WMT24++ EU 15L chrF++ ↑",
+            "fmt": "{:.2f}",
+            "gate": (57.0, 62.0),
+            "gate_label": "Gate >= 57.0",
+            "base_ref": 58.99,
+            "mar_ref": 57.80,
+            "zoom_pad": 1.2,
+            "lower_better": False,
+        },
+        {
+            "key": "halu_known",
+            "title": "OELLM-Halu Known EU Recall ↑ (%)",
+            "fmt": "{:.1f}%",
+            "gate": (45.0, 90.0),
+            "gate_label": "Gate >= 45%",
+            "base_ref": None,
+            "mar_ref": 53.8,
+            "zoom_pad": 6.0,
+            "lower_better": False,
+        },
+        {
+            "key": "sqa_eu8",
+            "title": "SimpleQA Verified EU-8 Acc ↑ (%)",
+            "fmt": "{:.2f}%",
+            "gate": (3.5, 6.5),
+            "gate_label": "Gate >= 3.5%",
+            "base_ref": 4.44,
+            "mar_ref": 4.19,
+            "zoom_pad": 0.5,
+            "lower_better": False,
+        },
+        {
+            "key": "europa_best",
+            "title": "EUROPA 36L Acc ↑ (%) [Def / Thk]",
+            "fmt": "{:.1f}%",
+            "gate": (88.0, 100.0),
+            "gate_label": "Hybrid Gate >= 88%",
+            "base_ref": None,
+            "mar_ref": 75.4,
+            "zoom_pad": 4.0,
+            "lower_better": False,
+        },
+    ]
+
+    if has_if_code:
+        panels.extend([
+            {
+                "key": "ifbench",
+                "title": "IFBench Strict ↑ (%)",
+                "fmt": "{:.1f}%",
+                "gate": (25.0, 70.0),
+                "gate_label": "Gate >= 25%",
+                "base_ref": None,
+                "mar_ref": 18.3,
+                "zoom_pad": 5.0,
+                "lower_better": False,
+            },
+            {
+                "key": "he_plus",
+                "title": "HumanEval+ Pass@1 ↑ (%)",
+                "fmt": "{:.1f}%",
+                "gate": (75.0, 100.0),
+                "gate_label": "Gate >= 75%",
+                "base_ref": 56.1,
+                "mar_ref": 75.0,
+                "zoom_pad": 5.0,
+                "lower_better": False,
+            },
+        ])
+
+    ncols = 4 if len(panels) == 8 else 3
+    nrows_grid = 2
+    fig_h = max(6.4, 2.4 + 0.44 * n_rows * nrows_grid)
+    fig, axes = plt.subplots(
+        nrows_grid, ncols, figsize=(4.6 * ncols + 2.2, fig_h), dpi=220, sharey=True
+    )
+    fig.patch.set_facecolor("#ffffff")
+
+    snap = datetime.now(ZoneInfo("Europe/Helsinki")).strftime("%Y-%m-%d %H:%M EET")
+    fig.suptitle(
+        "Prelude 9B Clean Post-Training — Single-Point Ablation Scorecard vs. Base 256k & Legacy Anchors",
+        fontsize=13.2, fontweight="bold", color="#14202b", y=0.985,
+    )
+    fig.text(
+        0.5, 0.946,
+        f"Zoomed per-metric comparison ({len(pilots)} clean pilot arm(s) loaded)  ·  Shaded green = Clean SFT Go/No-Go pass zone  ·  Updated {snap}",
+        ha="center", fontsize=8.1, color="#4d5d6c",
+    )
+
+    y_pos = np.arange(n_rows)
+    y_labels = [r["label"] for r in rows]
+
+    for idx, pspec in enumerate(panels):
+        ax = axes[idx // ncols, idx % ncols]
+        ax.set_facecolor("#fbfcfd")
+        ax.grid(axis="x", linestyle="--", linewidth=0.55, color="#cbd5e1", alpha=0.8, zorder=0)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.spines["left"].set_color("#94a3b8")
+        ax.spines["bottom"].set_color("#94a3b8")
+
+        vals: list[float | None] = []
+        for r in rows:
+            if pspec["key"] == "europa_best":
+                v = r.get("europa_thk") if r.get("europa_thk") is not None else r.get("europa_def")
+            else:
+                v = r.get(pspec["key"])
+            vals.append(v)
+
+        present = [v for v in vals if isinstance(v, (int, float))]
+        if present:
+            vmin = min(present)
+            vmax = max(present)
+            pad = pspec["zoom_pad"]
+            # Ensure gate threshold & base/marianna refs are visible
+            if pspec["base_ref"] is not None:
+                vmin = min(vmin, pspec["base_ref"])
+                vmax = max(vmax, pspec["base_ref"])
+            if pspec["mar_ref"] is not None:
+                vmin = min(vmin, pspec["mar_ref"])
+                vmax = max(vmax, pspec["mar_ref"])
+            g_lo, g_hi = pspec["gate"]
+            lo = max(0.0, vmin - pad)
+            hi = vmax + pad * 1.65
+            if pspec["lower_better"]:
+                ax.axvspan(lo, min(g_hi, hi), color="#dcfce7", alpha=0.55, zorder=0)
+                ax.axvline(g_hi, color="#16a34a", linestyle="-", lw=1.0, alpha=0.75, zorder=1)
+            else:
+                ax.axvspan(max(g_lo, lo), hi, color="#dcfce7", alpha=0.55, zorder=0)
+                ax.axvline(g_lo, color="#16a34a", linestyle="-", lw=1.0, alpha=0.75, zorder=1)
+            ax.set_xlim(lo, hi)
+        else:
+            lo, hi = 0.0, 1.0
+
+        # Separator line between anchors and clean pilots
+        sep_y = len(anchors) - 0.5
+        ax.axhline(sep_y, color="#64748b", linestyle="-", lw=0.9, alpha=0.7, zorder=1)
+
+        if pspec["base_ref"] is not None:
+            ax.axvline(pspec["base_ref"], color="#475569", linestyle=":", lw=1.1, zorder=2)
+        if pspec["mar_ref"] is not None:
+            ax.axvline(pspec["mar_ref"], color="#0f766e", linestyle="--", lw=1.0, alpha=0.7, zorder=2)
+
+        for yi, (r, v) in enumerate(zip(rows, vals)):
+            if v is None:
+                ax.text(lo + (hi - lo) * 0.04, yi, "—", va="center", ha="left", fontsize=7.2, color="#94a3b8")
+                continue
+            marker = "*" if r["group"] == "pilot" else ("D" if r["id"] == "base-256k" else ("P" if r["id"] == "marianna-sft-v2" else "o"))
+            ms = 125 if r["group"] == "pilot" else 70
+            # Lollipop stem from left axis edge (or base ref)
+            stem_start = pspec["base_ref"] if pspec["base_ref"] is not None else lo
+            ax.hlines(yi, min(stem_start, v), max(stem_start, v), color=r["color"], lw=2.0, alpha=0.55, zorder=3)
+            ax.scatter([v], [yi], color=r["color"], marker=marker, s=ms, zorder=5, edgecolor="#0f172a", lw=0.6)
+            txt_x = v + (hi - lo) * 0.025
+            ax.text(
+                txt_x, yi, pspec["fmt"].format(v),
+                va="center", ha="left",
+                fontsize=7.3 if r["group"] == "pilot" else 6.8,
+                fontweight="bold" if r["group"] == "pilot" else "normal",
+                color=r["color"], zorder=6,
+            )
+
+        ax.set_title(pspec["title"], fontsize=9.0, fontweight="bold", color="#14202b", loc="left", pad=6)
+        ax.set_xlabel(pspec["gate_label"], fontsize=7.4, color="#15803d", fontweight="bold")
+        ax.set_yticks(y_pos)
+        if idx % ncols == 0:
+            ax.set_yticklabels(y_labels, fontsize=8.0)
+            for tick, r in zip(ax.get_yticklabels(), rows):
+                if r["group"] == "pilot":
+                    tick.set_fontweight("bold")
+                    tick.set_color("#0f172a")
+                elif r["group"] == "bad_ref":
+                    tick.set_color("#7f1d1d")
+                else:
+                    tick.set_color("#334155")
+        ax.invert_yaxis()
+        ax.set_ylim(n_rows - 0.5, -0.5)
+
+    plt.tight_layout(rect=[0, 0.02, 1, 0.925])
+    out_paths[0].parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_paths[0], bbox_inches="tight", pad_inches=0.16, facecolor="#ffffff")
+    plt.close(fig)
+    for extra in out_paths[1:]:
+        extra.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(out_paths[0], extra)
+    print(f"Rendered ablation scorecard ({len(pilots)} pilots, {len(panels)} panels) -> {[str(p) for p in out_paths]}")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Render Prelude 9B single-point Clean Ablation Scorecard.")
+    ap.add_argument(
+        "--canary-dir",
+        type=Path,
+        default=Path("/Users/jonathanburdge/git/post-training-hub/results/canary"),
+        help="Directory containing Canary JSON summaries (*.json)",
+    )
+    ap.add_argument(
+        "--out",
+        type=Path,
+        nargs="+",
+        default=[
+            Path("/Users/jonathanburdge/git/OpenEuroLLM/figures/clean-ablation-scorecard.png"),
+            Path("/Users/jonathanburdge/.gemini/antigravity/brain/63fd7ac8-cd57-4aa7-b7a3-239ef6cc2fae/clean-ablation-scorecard.png"),
+            Path("/Users/jonathanburdge/git/post-training-hub/figures/clean-ablation-scorecard.png"),
+        ],
+    )
+    ap.add_argument(
+        "--include-legacy-8e5",
+        action="store_true",
+        help="Also include legacy LR 8e-5 SFT run3 and Prelude DPO-AD rows (widens axis range)",
+    )
+    args = ap.parse_args()
+
+    canary_files = sorted(args.canary_dir.glob("*.json")) if args.canary_dir.is_dir() else []
+    pilots = load_pilots(canary_files)
+    render_scorecard(pilots, args.out, include_bad_refs=args.include_legacy_8e5)
+
+
+if __name__ == "__main__":
+    main()

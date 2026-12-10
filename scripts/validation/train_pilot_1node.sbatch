@@ -34,14 +34,23 @@ MASTER_ADDR=$(getent hosts "$MASTER_ADDR" | awk '{print $1}')
 MASTER_PORT=$((29500 + SLURM_JOB_ID % 2000))
 export MASTER_ADDR MASTER_PORT GPUS_PER_NODE WORLD_SIZE
 
-# Read run_name & output_base from config YAML inside the container (no host PyYAML dependency)
-RUN_DIR=$(apptainer exec -B /shared_silo/scratch "${CONTAINER_IMAGE}" \
+# Read run_name, output_base, and base model_name_or_path from config YAML inside the container
+read -r RUN_DIR BASE_MODEL_PATH <<< "$(apptainer exec -B /shared_silo/scratch "${CONTAINER_IMAGE}" \
   env PYTHONNOUSERSITE=1 PYTHONPATH="${OVERLAY_SITE_PACKAGES}:${POST_TRAINING_REPO}/src" \
   /opt/venv/bin/python3 -c '
 import sys, yaml
 cfg = yaml.safe_load(open(sys.argv[1]))
-print(cfg["paths"]["output_base"].rstrip("/") + "/" + cfg["run_name"])
-' "${CONFIG_PATH}")
+run_dir = cfg["paths"]["output_base"].rstrip("/") + "/" + cfg["run_name"]
+model_path = (cfg.get("model") or {}).get("model_name_or_path") or (cfg.get("model") or {}).get("name") or ""
+print(run_dir, model_path)
+' "${CONFIG_PATH}")"
+
+# Pre-train safety gate: verify base checkpoint metadata (BOS/EOS/PAD, zero stale Qwen3 151645, BF16)
+VALIDATOR="${OELLM_POSTTRAIN_ROOT}/scripts/validate_checkpoint_metadata.py"
+if [[ -n "${BASE_MODEL_PATH}" && -d "${BASE_MODEL_PATH}" && -f "${VALIDATOR}" ]]; then
+  echo "=== Pre-train checkpoint metadata check: ${BASE_MODEL_PATH} ==="
+  python3 "${VALIDATOR}" --stage base "${BASE_MODEL_PATH}"
+fi
 
 mkdir -p "${HF_HOME}" "${HF_DATASETS_CACHE}" "$(dirname "${RUN_DIR}")"
 

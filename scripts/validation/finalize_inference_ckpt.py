@@ -163,6 +163,20 @@ def main() -> int:
     os.replace(tmp_link, final_link)
     print(f"  Symlinked: {final_link} -> {step_dir.name}")
 
+    # Post-export safety gate: validate finalized chat checkpoint metadata & chat_template
+    validator = Path(__file__).resolve().parent / "validate_checkpoint_metadata.py"
+    if not validator.is_file():
+        validator = Path(__file__).resolve().parent / "validation" / "validate_checkpoint_metadata.py"
+    if validator.is_file():
+        import subprocess
+        cmd = [sys.executable, str(validator), "--stage", "chat", "--reasoning-mode", "hybrid", str(final_link)]
+        cp = subprocess.run(cmd, capture_output=True, text=True)
+        print(cp.stdout.strip())
+        if cp.returncode != 0:
+            if cp.stderr.strip():
+                print(cp.stderr.strip(), file=sys.stderr)
+            raise RuntimeError(f"Post-export checkpoint metadata validation FAILED for {final_link}!")
+
     if args.prune_optimizer_checkpoints:
         ckpt_dir = run_dir / "checkpoints"
         if ckpt_dir.exists():
