@@ -344,10 +344,13 @@ def render_scorecard(
                 vmin = min(vmin, pspec["base_ref"])
                 vmax = max(vmax, pspec["base_ref"])
             span = max(vmax - vmin, pad)
-            # Generous left & right margin so labels on either side of the Base line never clip
             lo = max(0.0, vmin - span * 0.65)
             hi = vmax + span * 0.72
-            ax.set_xlim(lo, hi)
+            # Reverse x-axis on lower-is-better metrics so RIGHT is ALWAYS better across all panels!
+            if pspec["lower_better"]:
+                ax.set_xlim(hi, lo)
+            else:
+                ax.set_xlim(lo, hi)
         else:
             lo, hi = 0.0, 1.0
 
@@ -362,16 +365,24 @@ def render_scorecard(
         for yi, (r, v) in enumerate(zip(rows, vals)):
             if v is None:
                 na_txt = "N/A (chat-only)" if r["id"] == "base-256k" else "pending"
-                ax.text(lo + (hi - lo) * 0.05, yi, na_txt, va="center", ha="left", fontsize=7.0, style="italic", color="#64748b")
+                x_left_edge = hi if pspec["lower_better"] else lo
+                x_dir = -1.0 if pspec["lower_better"] else 1.0
+                ax.text(x_left_edge + x_dir * (hi - lo) * 0.05, yi, na_txt, va="center", ha="left", fontsize=7.0, style="italic", color="#64748b")
                 continue
 
             if r["id"] == "base-256k":
                 pt_col = "#475569"
                 marker, ms = "D", 75
                 lbl = pspec["fmt"].format(v)
-                # Place Base label on the opposite side of most pilots so it stays clear
                 pilot_vals = [x for rr, x in zip(rows, vals) if rr["id"] != "base-256k" and isinstance(x, (int, float))]
-                place_left = bool(pilot_vals and sum(pilot_vals) / len(pilot_vals) > v)
+                # Place Base label on the visual opposite side of the pilots
+                pilots_visually_right = bool(
+                    pilot_vals and (
+                        (sum(pilot_vals) / len(pilot_vals) < v) if pspec["lower_better"]
+                        else (sum(pilot_vals) / len(pilot_vals) > v)
+                    )
+                )
+                visually_left = pilots_visually_right
             else:
                 if pspec["base_ref"] is not None:
                     delta = v - pspec["base_ref"]
@@ -379,12 +390,12 @@ def render_scorecard(
                     pt_col = "#15803d" if improved else "#dc2626"
                     d_fmt = "{:+.3f}" if ".3f" in pspec["fmt"] else ("{:+.2f}" if ".2f" in pspec["fmt"] else "{:+.1f}")
                     lbl = f"{pspec['fmt'].format(v)} ({d_fmt.format(delta)})"
-                    # Place label AWAY from the Base 256k line so it NEVER crosses over the line!
-                    place_left = v < pspec["base_ref"]
+                    # Worse points sit visually LEFT of Base -> label goes LEFT; better sit RIGHT -> label goes RIGHT
+                    visually_left = not improved
                 else:
                     pt_col = "#2563eb"
                     lbl = pspec["fmt"].format(v)
-                    place_left = False
+                    visually_left = False
                 marker = "*" if r["group"] == "pilot" else "P"
                 ms = 145 if r["group"] == "pilot" else 80
 
@@ -393,8 +404,12 @@ def render_scorecard(
             ax.scatter([v], [yi], color=pt_col, marker=marker, s=ms, zorder=5, edgecolor="#0f172a", lw=0.6)
 
             offset = (hi - lo) * 0.035
-            txt_x = (v - offset) if place_left else (v + offset)
-            ha = "right" if place_left else "left"
+            if pspec["lower_better"]:
+                # On reversed axis: visually left = larger x (+offset), visually right = smaller x (-offset)
+                txt_x = (v + offset) if visually_left else (v - offset)
+            else:
+                txt_x = (v - offset) if visually_left else (v + offset)
+            ha = "right" if visually_left else "left"
             ax.text(
                 txt_x, yi, lbl,
                 va="center", ha=ha,
@@ -403,10 +418,10 @@ def render_scorecard(
                 color=pt_col, zorder=6,
             )
 
-        dir_hint = "← lower is better" if pspec["lower_better"] else "higher is better →"
+        dir_hint = "better (lower bpb) →  [reversed axis]" if pspec["lower_better"] else "better →"
         no_base_hint = "  ·  no Base score" if pspec["base_ref"] is None else "  ·  vs Base 256k"
         ax.set_title(pspec["title"], fontsize=9.0, fontweight="bold", color="#14202b", loc="left", pad=6)
-        ax.set_xlabel(f"{dir_hint}{no_base_hint}", fontsize=7.2, color="#475569", fontweight="bold")
+        ax.set_xlabel(f"{dir_hint}{no_base_hint}", fontsize=7.1, color="#475569", fontweight="bold")
         ax.set_yticks(y_pos)
         if idx % ncols == 0:
             ax.set_yticklabels(y_labels, fontsize=8.3)
