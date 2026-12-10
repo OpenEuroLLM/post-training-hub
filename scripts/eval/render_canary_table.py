@@ -101,21 +101,38 @@ def read_latest_inspect_eval_scores(log_dir: Path) -> dict[str, float]:
         return {}
 
 
+TIER_C_LANGS = {
+    "isl_Latn", "fao_Latn", "mlt_Latn", "gle_Latn", "eus_Latn", "glg_Latn",
+    "cym_Latn", "mkd_Cyrl", "als_Latn", "bos_Latn", "cat_Latn", "ltz_Latn",
+}
+
+
 def parse_hallucination(run_dir: Path) -> tuple[str, str, dict[str, Any]]:
     data = load_json_safe(run_dir / "hallucination" / "report.json")
     if not data:
         return "PENDING", "MISSING", {}
-    # Extract default / overall metrics flexibly across score.py JSON layouts
-    rec = data
-    if isinstance(data, dict) and "runs" in data:
-        runs = data["runs"]
-        rec = next(iter(runs.values())) if isinstance(runs, dict) and runs else (runs[0] if isinstance(runs, list) and runs else {})
+    # score.py writes top-level dict keyed by "<name> / default", "<name> / thinking", "<name> / default / <lang>"
+    rec_def: dict[str, Any] = {}
+    rec_thk: dict[str, Any] = {}
+    if isinstance(data, dict):
+        for k, v in data.items():
+            if not isinstance(v, dict):
+                continue
+            parts = [p.strip() for p in k.split("/")]
+            if len(parts) == 2 and parts[1] == "default":
+                rec_def = v
+            elif len(parts) == 2 and parts[1] == "thinking":
+                rec_thk = v
+        if not rec_def and "runs" in data:
+            runs = data["runs"]
+            rec_def = next(iter(runs.values())) if isinstance(runs, dict) and runs else (runs[0] if isinstance(runs, list) and runs else {})
     elif isinstance(data, list) and data:
-        rec = data[0]
-    overall = rec.get("overall", rec) if isinstance(rec, dict) else {}
-    fab = overall.get("fabrication_rate", overall.get("hallucination_rate"))
-    known = overall.get("known_recall", overall.get("known_accuracy"))
-    lang_m = overall.get("language_match_rate", overall.get("lang_match"))
+        rec_def = data[0]
+
+    overall = rec_def.get("overall", rec_def) if isinstance(rec_def, dict) else {}
+    fab = overall.get("fabrication", overall.get("fabrication_rate", overall.get("hallucination_rate")))
+    known = overall.get("known_acc", overall.get("known_recall", overall.get("known_accuracy")))
+    lang_m = overall.get("language_ok", overall.get("language_match_rate", overall.get("lang_match")))
     if fab is None and known is None:
         return "PARSED_RAW", "CHECK", {"raw": overall}
     fab_p = fab * 100.0 if isinstance(fab, (int, float)) and fab <= 1.0 else fab
@@ -123,58 +140,108 @@ def parse_hallucination(run_dir: Path) -> tuple[str, str, dict[str, Any]]:
     lm_p = lang_m * 100.0 if isinstance(lang_m, (int, float)) and lang_m <= 1.0 else lang_m
     fmt = f"{fab_p:.1f} / {kn_p:.1f} / {lm_p:.1f}" if all(isinstance(x, (int, float)) for x in (fab_p, kn_p, lm_p)) else str(overall)
     ok = isinstance(kn_p, (int, float)) and kn_p >= 45.0 and isinstance(lm_p, (int, float)) and lm_p >= 95.0
-    return fmt, ("PASS" if ok else "WARN"), {"fab_pct": fab_p, "known_pct": kn_p, "lang_match_pct": lm_p}
+    details: dict[str, Any] = {
+        "fab_pct": fab_p,
+        "known_pct": kn_p,
+        "lang_match_pct": lm_p,
+        "over_refusal_pct": overall.get("over_refusal"),
+        "truthfulness": overall.get("truthfulness"),
+    }
+    if rec_thk:
+        details["thinking"] = {
+            "fab_pct": rec_thk.get("fabrication"),
+            "known_pct": rec_thk.get("known_acc"),
+            "lang_match_pct": rec_thk.get("language_ok"),
+            "truthfulness": rec_thk.get("truthfulness"),
+        }
+    return fmt, ("PASS" if ok else "WARN"), details
 
 
 def parse_simpleqa(run_dir: Path) -> tuple[str, str, dict[str, Any]]:
     data = load_json_safe(run_dir / "simpleqa_verified_eu" / "result.json")
     if not data:
         return "PENDING", "MISSING", {}
-    eu_langs = [k for k in (data.get("per_lang") or {}) if k != "en"]
+    metrics = data.get("metrics") or {}
+    per_group = data.get("per_group") or data.get("per_lang") or {}
+    eu_langs = [k for k in per_group if k != "en"]
+    acc = metrics.get("eu8_macro_accuracy_pct")
+    abst = None
     if eu_langs:
-        accs = [data["per_lang"][k].get("accuracy", 0.0) for k in eu_langs]
-        absts = [data["per_lang"][k].get("not_attempted_rate", data["per_lang"][k].get("abstention_rate", 0.0)) for k in eu_langs]
-        acc = sum(accs) / len(accs)
+        absts = [per_group[k].get("abstention_pct", per_group[k].get("not_attempted_rate", 0.0)) for k in eu_langs]
         abst = sum(absts) / len(absts)
-    else:
-        acc = data.get("eu_macro_accuracy", data.get("overall_accuracy", 0.0))
-        abst = data.get("eu_macro_abstention", data.get("overall_abstention", 0.0))
-    acc_p = acc * 100.0 if acc <= 1.0 else acc
-    abst_p = abst * 100.0 if abst <= 1.0 else abst
+        if acc is None:
+            accs = [per_group[k].get("accuracy_pct", per_group[k].get("accuracy", 0.0)) for k in eu_langs]
+            acc = sum(accs) / len(accs)
+    if acc is None:
+        acc = metrics.get("all9_macro_accuracy_pct", data.get("eu_macro_accuracy", data.get("overall_accuracy", 0.0)))
+    if abst is None:
+        abst = metrics.get("all9_abstention_pct", data.get("eu_macro_abstention", data.get("overall_abstention", 0.0)))
+    acc_p = acc * 100.0 if isinstance(acc, (int, float)) and acc <= 1.0 and "eu8_macro_accuracy_pct" not in metrics else float(acc)
+    abst_p = abst * 100.0 if isinstance(abst, (int, float)) and abst <= 1.0 and "all9_abstention_pct" not in metrics and not eu_langs else float(abst)
     ok = acc_p >= 3.5 and abst_p <= 10.0
-    return f"{acc_p:.2f}% / {abst_p:.2f}%", ("PASS" if ok else "FAIL"), {"eu8_acc_pct": acc_p, "eu8_abst_pct": abst_p}
+    return f"{acc_p:.2f}% / {abst_p:.2f}%", ("PASS" if ok else "FAIL"), {
+        "eu8_acc_pct": round(acc_p, 2),
+        "eu8_abst_pct": round(abst_p, 2),
+        "en_acc_pct": metrics.get("en_accuracy_pct"),
+        "all9_abst_pct": metrics.get("all9_abstention_pct"),
+        "all9_f_score": metrics.get("all9_f_score"),
+    }
 
 
 def parse_bpb(run_dir: Path) -> tuple[str, str, dict[str, Any]]:
     data = load_json_safe(run_dir / "bpb_eu" / "result.json")
     if not data:
         return "PENDING", "MISSING", {}
-    macro = data.get("macro_bpb", data.get("flores_macro_bpb"))
+    metrics = data.get("metrics") or {}
+    macro = metrics.get("flores_bpb_macro", data.get("macro_bpb", data.get("flores_macro_bpb")))
     tier_c = data.get("tier_c_bpb", data.get("tiers", {}).get("tier_c"))
-    if macro is None and "per_lang" in data:
-        vals = [v.get("bpb", v) if isinstance(v, dict) else v for v in data["per_lang"].values()]
-        vals = [float(x) for x in vals if isinstance(x, (int, float))]
+    flores_pl = (data.get("per_lang") or {}).get("flores_plus") or {}
+    if tier_c is None and flores_pl:
+        tc_vals = [
+            float(v["bpb"])
+            for k, v in flores_pl.items()
+            if k in TIER_C_LANGS and isinstance(v, dict) and isinstance(v.get("bpb"), (int, float))
+        ]
+        if tc_vals:
+            tier_c = sum(tc_vals) / len(tc_vals)
+    if tier_c is None:
+        tier_c = metrics.get("flores_co_official_bpb")
+    if macro is None and flores_pl:
+        vals = [float(v["bpb"]) for v in flores_pl.values() if isinstance(v, dict) and isinstance(v.get("bpb"), (int, float))]
         macro = sum(vals) / len(vals) if vals else None
     if macro is None:
         return "PARSED_RAW", "CHECK", {"raw": data}
     tc_str = f"{tier_c:.3f}" if isinstance(tier_c, (int, float)) else "—"
     ok = macro <= 0.95 and (tier_c is None or tier_c <= 1.05)
-    return f"{macro:.3f} / {tc_str}", ("PASS" if ok else "FAIL"), {"macro_bpb": macro, "tier_c_bpb": tier_c}
+    return f"{macro:.3f} / {tc_str}", ("PASS" if ok else "FAIL"), {
+        "macro_bpb": round(float(macro), 5),
+        "tier_c_bpb": round(float(tier_c), 5) if isinstance(tier_c, (int, float)) else None,
+        "bouquet_bpb_macro": metrics.get("bouquet_bpb_macro"),
+        "flores_co_official_bpb": metrics.get("flores_co_official_bpb"),
+        "flores_scandinavian_bpb": metrics.get("flores_scandinavian_bpb"),
+    }
 
 
 def parse_wmt(run_dir: Path) -> tuple[str, str, dict[str, Any]]:
     data = load_json_safe(run_dir / "wmt24pp_eu" / "result.json")
     if not data:
         return "PENDING", "MISSING", {}
-    chrf = data.get("macro_chrf2", data.get("macro_chrf", data.get("chrf++")))
-    bleu = data.get("macro_bleu", data.get("bleu"))
-    toks = data.get("avg_tokens", data.get("mean_output_tokens"))
+    metrics = data.get("metrics") or {}
+    chrf = metrics.get("eu_avg_chrfpp", data.get("macro_chrf2", data.get("macro_chrf", data.get("chrf++"))))
+    bleu = metrics.get("eu_avg_bleu", data.get("macro_bleu", data.get("bleu")))
+    toks = metrics.get("avg_tokens", data.get("avg_tokens", data.get("mean_output_tokens")))
     if chrf is None:
         return "PARSED_RAW", "CHECK", {"raw": data}
     t_str = f"{toks:.0f}t" if isinstance(toks, (int, float)) else "—"
     b_str = f"{bleu:.2f}" if isinstance(bleu, (int, float)) else "—"
     ok = chrf >= 57.0 and (toks is None or toks <= 85.0)
-    return f"{chrf:.2f} / {b_str} / {t_str}", ("PASS" if ok else "FAIL"), {"chrf2": chrf, "bleu": bleu, "avg_tok": toks}
+    return f"{chrf:.2f} / {b_str} / {t_str}", ("PASS" if ok else "FAIL"), {
+        "chrf2": chrf,
+        "bleu": bleu,
+        "en2xx_chrfpp": metrics.get("en2xx_chrfpp"),
+        "xx2en_chrfpp": metrics.get("xx2en_chrfpp"),
+        "avg_tok": toks,
+    }
 
 
 def parse_europa(run_dir: Path) -> tuple[str, str, dict[str, Any]]:
@@ -187,19 +254,33 @@ def parse_europa(run_dir: Path) -> tuple[str, str, dict[str, Any]]:
         if not d:
             return None
         s = d.get("summary", d)
-        v = s.get("accuracy", s.get("overall_accuracy"))
+        ov = s.get("overall") if isinstance(s, dict) else None
+        v = ov.get("score") if isinstance(ov, dict) else None
+        if v is None and isinstance(s, dict):
+            v = s.get("accuracy", s.get("overall_accuracy"))
+        return (v * 100.0 if isinstance(v, (int, float)) and v <= 1.0 else v) if v is not None else None
+
+    def _rep(d: dict[str, Any] | None) -> float | None:
+        if not d:
+            return None
+        s = d.get("summary", {})
+        od = s.get("output_diagnostics", {}) if isinstance(s, dict) else {}
+        v = od.get("repeated_span_rate", s.get("rep24_rate") if isinstance(s, dict) else None)
         return (v * 100.0 if isinstance(v, (int, float)) and v <= 1.0 else v) if v is not None else None
 
     a_def = _acc(d_def)
     a_thk = _acc(d_thk)
-    rep = (d_thk or d_def or {}).get("summary", {}).get("rep24_rate")
-    rep_p = rep * 100.0 if isinstance(rep, (int, float)) and rep <= 1.0 else rep
+    rep_p = _rep(d_thk) if d_thk else _rep(d_def)
     s_def = f"{a_def:.1f}" if isinstance(a_def, (int, float)) else "—"
     s_thk = f"{a_thk:.1f}" if isinstance(a_thk, (int, float)) else "—"
     s_rep = f" ({rep_p:.1f}%)" if isinstance(rep_p, (int, float)) else ""
     best = max([x for x in (a_def, a_thk) if isinstance(x, (int, float))], default=0.0)
     ok = best >= 88.0 and (rep_p is None or rep_p <= 15.0)
-    return f"{s_def} / {s_thk}{s_rep}", ("PASS" if ok else "WARN"), {"def_acc": a_def, "think_acc": a_thk, "rep24_pct": rep_p}
+    return f"{s_def} / {s_thk}{s_rep}", ("PASS" if ok else "WARN"), {
+        "def_acc": round(a_def, 2) if isinstance(a_def, (int, float)) else None,
+        "think_acc": round(a_thk, 2) if isinstance(a_thk, (int, float)) else None,
+        "rep_span_pct": round(rep_p, 2) if isinstance(rep_p, (int, float)) else None,
+    }
 
 
 def parse_if_multiif(run_dir: Path) -> tuple[str, str, dict[str, Any]]:
@@ -208,11 +289,25 @@ def parse_if_multiif(run_dir: Path) -> tuple[str, str, dict[str, Any]]:
     mif_fr = read_latest_inspect_eval_scores(run_dir / "lighteval_multiif-fr")
     if not ifb and not mif_en and not mif_fr:
         return "PENDING", "MISSING", {}
-    ifb_v = next((v * 100.0 if v <= 1.0 else v for k, v in ifb.items() if "strict" in k.lower() or "acc" in k.lower() or "mean" in k.lower()), None)
-    mif_v = next((v * 100.0 if v <= 1.0 else v for k, v in mif_en.items() if "turn_3" in k.lower() or "mean" in k.lower() or "acc" in k.lower()), None)
+
+    def _pick(d: dict[str, float], substrs: tuple[str, ...]) -> float | None:
+        for sub in substrs:
+            for k, v in d.items():
+                if sub in k.lower():
+                    return v * 100.0 if v <= 1.0 else v
+        return None
+
+    ifb_v = _pick(ifb, ("prompt_level_strict_acc", "strict", "accuracy", "mean"))
+    mif_t1 = _pick(mif_en, ("turn_1_prompt_level_strict", "turn_1"))
+    mif_t3 = _pick(mif_en, ("turn_3_prompt_level_strict", "turn_3", "mean", "accuracy"))
     s_ifb = f"{ifb_v:.1f}" if isinstance(ifb_v, (int, float)) else "—"
-    s_mif = f"{mif_v:.1f}" if isinstance(mif_v, (int, float)) else "—"
-    ok = (ifb_v is None or ifb_v >= 25.0) and (mif_v is None or mif_v >= 40.0)
+    if isinstance(mif_t1, (int, float)) and isinstance(mif_t3, (int, float)):
+        s_mif = f"{mif_t1:.1f}->{mif_t3:.1f}"
+    elif isinstance(mif_t3, (int, float)):
+        s_mif = f"{mif_t3:.1f}"
+    else:
+        s_mif = "—"
+    ok = (ifb_v is None or ifb_v >= 25.0) and (mif_t3 is None or mif_t3 >= 40.0)
     return f"{s_ifb} / {s_mif}", ("PASS" if ok else "WARN"), {"ifbench": ifb, "multiif_en": mif_en, "multiif_fr": mif_fr}
 
 
@@ -221,8 +316,16 @@ def parse_code_math(run_dir: Path) -> tuple[str, str, dict[str, Any]]:
     aime = read_latest_inspect_eval_scores(run_dir / "lighteval_aime25")
     if not he and not aime:
         return "PENDING", "MISSING", {}
-    he_v = next((v * 100.0 if v <= 1.0 else v for k, v in he.items() if "pass" in k.lower() or "mean" in k.lower() or "acc" in k.lower()), None)
-    aime_v = next((v * 100.0 if v <= 1.0 else v for k, v in aime.items() if "mean" in k.lower() or "acc" in k.lower() or "pass" in k.lower()), None)
+
+    def _pick(d: dict[str, float], substrs: tuple[str, ...]) -> float | None:
+        for sub in substrs:
+            for k, v in d.items():
+                if sub in k.lower():
+                    return v * 100.0 if v <= 1.0 else v
+        return None
+
+    he_v = _pick(he, ("pass@1", "pass", "accuracy", "mean"))
+    aime_v = _pick(aime, ("math_verify", "accuracy", "mean", "pass"))
     s_he = f"{he_v:.1f}" if isinstance(he_v, (int, float)) else "—"
     s_ai = f"{aime_v:.1f}" if isinstance(aime_v, (int, float)) else "—"
     ok = (he_v is None or he_v >= 75.0) and (aime_v is None or aime_v >= 40.0)

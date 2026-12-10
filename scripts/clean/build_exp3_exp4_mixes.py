@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-r"""Fast (~25s) Wave 3 mix builder for `Exp 3A`, `Exp 3B`, and 4-arm `Exp 4A/4B/4C/4D`.
+r"""Fast (~30s) Wave 3 mix builder for `Exp 3A/3B/3C/3D` and 4-arm `Exp 4A/4B/4C/4D`.
 
 Parameterized CLI script taking `--winner-think-parquet` (either
 `silo_sft_v1_en_clean_500m.parquet` or `dolci_think_en_clean_500m.parquet` once Wave 2
-Canary selects the winner!) and assembling six exact `500M`-token mixes in `UNIFIED_SCHEMA`
+Canary selects the winner!) and assembling all eight exact `500M`-token mixes in `UNIFIED_SCHEMA`
 (`id`, `source`, `lang`, `n_tokens`, `tools`, `messages: list<struct<role, content, function_calls, functions>>`),
 100% compatible with `dolci_tool_use` + `qwen3.jinja` + `thinking_conditioning=true`:
 
@@ -13,14 +13,22 @@ Canary selects the winner!) and assembling six exact `500M`-token mixes in `UNIF
   2. `exp3b_finepdfs_500m.parquet`:
        38% winner EN `<think>` + 32% `dolci_en` + 25% 33L cleaned `EuroMultiSynth`
        + 5% (~25M tok) `finepdfs_eu35_replay_30m.parquet` + all `5,329` `model-identity` rows
-  3. `exp4a_lc_clean_500m.parquet` (4A: no RULER, no echoes, no idk):
+  3. `exp3c_eu_think_bridge_500m.parquet`:
+       34% winner EN `<think>` + 6% (~30M tok) 12-lang balanced `Silo-SFT-v1` EU `<think>` bridge
+       (`fr,es,pt,de,it,pl,nl,tr,uk,ro,sv,hu`, ~2.5M tok/lang, excluding `bg/sr` bleed & tiny tails)
+       + 35% `dolci_en` + 25% 33L cleaned `EuroMultiSynth` + all `5,329` `model-identity` rows
+  4. `exp3d_smoltalk2_mt_if_500m.parquet`:
+       33% winner EN `<think>` + 7% (~35M tok) `smoltalk2_mt_if_clean_40m.parquet` (Apache-2.0,
+       prefix-split `[T1],[T1,T2],[T1,T2,T3]` multi-turn IF `<think>`)
+       + 35% `dolci_en` + 25% 33L cleaned `EuroMultiSynth` + all `5,329` `model-identity` rows
+  5. `exp4a_lc_clean_500m.parquet` (4A: no RULER, no echoes, no idk):
        95% shared base (38% winner EN `<think>` + 33% `dolci_en` + 24% 33L cleaned `EuroMultiSynth`)
        + 5% (~25M tok) `synth_lc_clean_no_idk_50m.parquet` + all `5,329` `model-identity` rows
-  4. `exp4b_lc_plus_flag1_ruler_500m.parquet` (4B: adds back Flag #1 RULER-overlap tasks):
+  6. `exp4b_lc_plus_flag1_ruler_500m.parquet` (4B: adds back Flag #1 RULER-overlap tasks):
        Same 95% base + 5% (~25M tok) `synth_lc_plus_flag1_ruler_50m.parquet` + identity
-  5. `exp4c_lc_plus_flag2_echoes_500m.parquet` (4C: adds back Flag #2 `asst_chars > 8k` echoes):
+  7. `exp4c_lc_plus_flag2_echoes_500m.parquet` (4C: adds back Flag #2 `asst_chars > 8k` echoes):
        Same 95% base + 5% (~25M tok) `synth_lc_plus_flag2_echoes_50m.parquet` + identity
-  6. `exp4d_lc_plus_idk_500m.parquet` (4D: adds back `idk` MCQ rows):
+  8. `exp4d_lc_plus_idk_500m.parquet` (4D: adds back `idk` MCQ rows):
        Same 95% base + 5% (~25M tok) `synth_lc_clean_with_idk_50m.parquet` + identity
 """
 
@@ -205,6 +213,57 @@ def load_identity(identity_parquet: Path, tok_json: Path) -> tuple[pa.Table, int
     return pa.Table.from_pylist(out, schema=UNIFIED_SCHEMA), tot
 
 
+EU_BRIDGE_12_LANGS = ("fr", "es", "pt", "de", "it", "pl", "nl", "tr", "uk", "ro", "sv", "hu")
+
+
+def slice_balanced_eu_bridge(
+    bridge_parquet: Path,
+    target_tokens: int,
+    seed: int,
+    langs: tuple[str, ...] = EU_BRIDGE_12_LANGS,
+) -> tuple[pa.Table, int, dict[str, int]]:
+    """Water-fill exact balanced slice (~2.5M tok/lang across 12 clean EU langs, zero duplication)."""
+    tbl = ensure_unified_table(pq.read_table(bridge_parquet))
+    lang_col = tbl["lang"].to_pylist()
+    ntok_col = tbl["n_tokens"].to_pylist()
+    by_lang: dict[str, list[tuple[int, int]]] = defaultdict(list)
+    for idx, (lg, nt) in enumerate(zip(lang_col, ntok_col)):
+        if lg in langs:
+            by_lang[lg].append((idx, int(nt or 0)))
+
+    avail_toks = {lg: sum(nt for _, nt in by_lang[lg]) for lg in langs}
+    remaining = set(langs)
+    budgets: dict[str, int] = {}
+    rem_budget = target_tokens
+    while remaining:
+        even = rem_budget / len(remaining)
+        capped = [lg for lg in sorted(remaining) if avail_toks[lg] < even]
+        if not capped:
+            for lg in sorted(remaining):
+                budgets[lg] = round(even)
+            break
+        for lg in capped:
+            budgets[lg] = avail_toks[lg]
+            rem_budget -= avail_toks[lg]
+            remaining.remove(lg)
+
+    chosen: list[int] = []
+    per_lang_actual: dict[str, int] = {}
+    for lg in sorted(langs):
+        pool = list(by_lang[lg])
+        random.Random(stable_seed(seed, f"exp3c_bridge:{lg}")).shuffle(pool)
+        acc = 0
+        for idx, nt in pool:
+            if acc >= budgets[lg]:
+                break
+            chosen.append(idx)
+            acc += nt
+        per_lang_actual[lg] = acc
+
+    sub = tbl.take(pa.array(chosen, type=pa.int64()))
+    return sub, sum(per_lang_actual.values()), per_lang_actual
+
+
 def write_mix(tables: list[pa.Table], out_path: Path, seed: int, tag: str) -> tuple[int, int, str]:
     combined = pa.concat_tables(tables)
     n = len(combined)
@@ -300,6 +359,48 @@ def main() -> None:
         print(f"[wave3] Wrote {p_3b}: {r_3b:,} rows, {tok_3b:,} tok", flush=True)
     else:
         print(f"[wave3] SKIP exp3b: {finepdfs_path} not found.", flush=True)
+
+    # 3. Exp 3C: 34% winner think + 6% (~30M tok) 12-lang balanced Silo EU <think> bridge + 35% dolci_en + 25% EU33 + identity
+    bridge_path = args.pilots_dir / "silo_sft_v1_eu_bridge_clean.parquet"
+    if bridge_path.exists():
+        t_br = round(rem * 0.06)
+        t_thk = round(rem * 0.34)
+        t_dol = round(rem * 0.35)
+        t_eu = rem - t_br - t_thk - t_dol
+        thk_sub, thk_act = slice_tokens(winner_tbl, t_thk, args.seed, "exp3c:think")
+        br_sub, br_act, br_per_lang = slice_balanced_eu_bridge(bridge_path, t_br, args.seed)
+        base_sub, dol_act, eu_act = slice_r03_eu_balanced(pf_r03, r03_langs, r03_ntoks, t_dol, t_eu, args.seed, "exp3c")
+        p_3c = args.pilots_dir / "exp3c_eu_think_bridge_500m.parquet"
+        r_3c, tok_3c, sha_3c = write_mix([thk_sub, br_sub, base_sub, id_tbl], p_3c, args.seed, "exp3c")
+        mixes_report["exp3c_eu_think_bridge_500m"] = {
+            "path": str(p_3c), "sha256": sha_3c, "rows": r_3c, "tokens": tok_3c,
+            "components_tokens": {"think": thk_act, "eu_think_bridge_12lang": br_act, "dolci_en": dol_act, "eu33": eu_act, "identity": id_toks},
+            "eu_bridge_per_lang_tokens": br_per_lang,
+        }
+        print(f"[wave3] Wrote {p_3c}: {r_3c:,} rows, {tok_3c:,} tok (bridge={br_act/1e6:.2f}M across 12 langs)", flush=True)
+    else:
+        print(f"[wave3] SKIP exp3c: {bridge_path} not found.", flush=True)
+
+    # 4. Exp 3D: 33% winner think + 7% (~35M tok) smoltalk2_mt_if_clean_40m (Apache-2.0 MT-IF) + 35% dolci_en + 25% EU33 + identity
+    mtif_path = args.pilots_dir / "smoltalk2_mt_if_clean_40m.parquet"
+    if mtif_path.exists():
+        t_mtif = round(rem * 0.07)
+        t_thk = round(rem * 0.33)
+        t_dol = round(rem * 0.35)
+        t_eu = rem - t_mtif - t_thk - t_dol
+        thk_sub, thk_act = slice_tokens(winner_tbl, t_thk, args.seed, "exp3d:think")
+        mtif_tbl = ensure_unified_table(pq.read_table(mtif_path))
+        mtif_sub, mtif_act = slice_tokens(mtif_tbl, t_mtif, args.seed, "exp3d:mtif")
+        base_sub, dol_act, eu_act = slice_r03_eu_balanced(pf_r03, r03_langs, r03_ntoks, t_dol, t_eu, args.seed, "exp3d")
+        p_3d = args.pilots_dir / "exp3d_smoltalk2_mt_if_500m.parquet"
+        r_3d, tok_3d, sha_3d = write_mix([thk_sub, mtif_sub, base_sub, id_tbl], p_3d, args.seed, "exp3d")
+        mixes_report["exp3d_smoltalk2_mt_if_500m"] = {
+            "path": str(p_3d), "sha256": sha_3d, "rows": r_3d, "tokens": tok_3d,
+            "components_tokens": {"think": thk_act, "smoltalk2_mt_if": mtif_act, "dolci_en": dol_act, "eu33": eu_act, "identity": id_toks},
+        }
+        print(f"[wave3] Wrote {p_3d}: {r_3d:,} rows, {tok_3d:,} tok (smoltalk2_mt_if={mtif_act/1e6:.2f}M)", flush=True)
+    else:
+        print(f"[wave3] SKIP exp3d: {mtif_path} not found.", flush=True)
 
     # 3-6. 4-Arm Exp 4 Ablation (4A clean, 4B +Flag#1 RULER, 4C +Flag#2 echoes, 4D +idk MCQ)
     # All 4 share the IDENTICAL 95% base (38% winner EN <think> / 33% dolci_en / 24% EU33 + identity)!

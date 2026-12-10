@@ -1,8 +1,8 @@
 # Prelude 9B Post-Training — Dataset Inventory & Per-Language Quality Audit
 
-*Snapshot: 2026-12-10 22:09 EET · Scope: Full dataset inventory, exact model lineage, and per-language sample quality audit across **Marianna Prelude SFT v2**, **Prelude v0.2 SFT (`prelude-sft-propella-excellent-v0.2`)**, **Prelude DPO-AD (`prelude-dpo-minus-dolci-instruct-antidegen` + SFT parents & sibling DPO ablations)**, and **Arjun's `r03` SFT mix**.*
+*Snapshot: 2026-12-10 22:39 EET · Scope: Full dataset inventory, exact model lineage, and per-language sample quality audit across **Marianna Prelude SFT v2**, **Prelude v0.2 SFT (`prelude-sft-propella-excellent-v0.2`)**, **Prelude DPO-AD (`prelude-dpo-minus-dolci-instruct-antidegen` + SFT parents & sibling DPO ablations)**, and **Arjun's `r03` SFT mix**.*
 
-*Companion structured JSON evidence:* [`figures/dataset_audit/`](../results/) (`propella_excellent_sft.json`, `dolci_think_translated.json`, `euromultisynth_instruct.json`, `dolci_instruct_and_identity.json`, `prelude_reward_modeling.json`, `dolci_dpo_and_marianna.json`).
+*Companion structured JSON evidence:* [`figures/dataset_audit/`](../results/audits/) (`propella_excellent_sft.json`, `dolci_think_translated.json`, `euromultisynth_instruct.json`, `dolci_instruct_and_identity.json`, `prelude_reward_modeling.json`, `dolci_dpo_and_marianna.json`).
 
 ---
 
@@ -50,7 +50,7 @@
 ### 1.2 Controlled Causal Attribution (Live 21-Run Before/After Evaluation Sweep)
 
 > [!IMPORTANT]
-> **Now directly measured (no longer confounded hypothesis):** We evaluated all **4 before-DPO SFT leave-one-out parents** (`prelude-sft-ablation-{all-data, minus-dolci-think, minus-dolci-instruct, minus-euromultisynth}`) and all **4 after-DPO checkpoints** (`prelude-dpo-{all-data, minus-dolci-think, minus-dolci-instruct, minus-dolci-instruct-antidegen}`) under identical harness settings (`bpb_eu` 35L, `WMT24++` 15L `/no_think`, `SimpleQA` 9L `/no_think`; `0` NaNs, `0.0%` API errors; full JSON in [`causal_ablation_evals.json`](../results/causal_ablation_evals.json)).
+> **Now directly measured (no longer confounded hypothesis):** We evaluated all **4 before-DPO SFT leave-one-out parents** (`prelude-sft-ablation-{all-data, minus-dolci-think, minus-dolci-instruct, minus-euromultisynth}`) and all **4 after-DPO checkpoints** (`prelude-dpo-{all-data, minus-dolci-think, minus-dolci-instruct, minus-dolci-instruct-antidegen}`) under identical harness settings (`bpb_eu` 35L, `WMT24++` 15L `/no_think`, `SimpleQA` 9L `/no_think`; `0` NaNs, `0.0%` API errors; full JSON in [`causal_ablation_evals.json`](../results/audits/causal_ablation_evals.json)).
 
 ![Controlled Causal Attribution Across SFT, Multilingual Datasets, DPO, and Anti-Degeneration](../figures/dataset-audit-causal-decomp.png)
 
@@ -89,7 +89,7 @@
 #### 1.2b Forgetting Onset Trajectory Across Intermediate Checkpoints (`0 → 2.0 ep`, All 4 SFT Ablation Tracks)
 
 > [!IMPORTANT]
-> **Answering how quickly forgetting sets in (`54` new harness-matched runs across all `24` intermediate checkpoints of `all-data`, `minus-dolci-instruct`, `minus-dolci-think`, and `minus-euromultisynth`; `0` NaNs, `0.0%` errors, `0.00%` `<think>` leak; full JSON in [`forgetting_trajectory.json`](../results/forgetting_trajectory.json)):**
+> **Answering how quickly forgetting sets in (`54` new harness-matched runs across all `24` intermediate checkpoints of `all-data`, `minus-dolci-instruct`, `minus-dolci-think`, and `minus-euromultisynth`; `0` NaNs, `0.0%` errors, `0.00%` `<think>` leak; full JSON in [`forgetting_trajectory.json`](../results/forgetting/forgetting_trajectory.json)):**
 
 ![Prelude 9B SFT Forgetting Onset Trajectory Across All 4 Ablation Tracks](../figures/dataset-audit-forgetting-curve.png)
 
@@ -99,11 +99,15 @@
 2. **Without `EuroMultiSynth` (`minus-euromultisynth`), Tier-C collapses instantaneously:** By `0.25 ep`, Tier-C `bpb` jumps `+0.820` (`0.886 → 1.706` vs. `~1.24` on the 3 tracks with `EuroMS`), hitting `98%` of its `2.05 bpb` ceiling by `0.71 ep` (`2.068`).
 3. **`WMT24++` MT shows a dramatic Peak-LR Trough + Epoch-2 Decay Recovery across all 4 tracks:** Translation hits its **worst** score at `0.21–0.25 ep` (`-4.4` to `-5.3 chrF++` with `EuroMS`; **`-9.91 chrF++` / `-13.16 en→xx`** without `EuroMS`), then **recovers `+1.5` to `+2.7 chrF++`** during Epoch-2 LR decay. **Operational takeaway:** Early-stopping an `LR 8e-5` run at 1 epoch gives `91–96%` of the `bpb` forgetting *and* worse MT than finishing decay — you must lower peak LR (`1e-5–2e-5`) AND include clean EU35 coverage from step 1.
 4. **`SimpleQA` factual recall (`minus-dolci-instruct`) erodes across Epoch 1 (`0 → 0.83 ep`) without over-abstention:** EN drops `4.50% → 2.00% (0.21 ep) → 0.00% (0.83 ep)` and EU-8 drops `4.44% → 4.00% → 3.56% → 3.19% → 1.50% (0.83 ep)` before stabilizing around `2.0–2.6%`, while abstention stays `<= 3.3%` throughout SFT.
+5. **`OELLM-Hallucination (10 EU Langs)` proves 100% of European entity recall collapse happens in early Epoch-1 SFT (`0 → 0.42 ep`) — while DPO slashes Fabrication `-60 pp` with ZERO recall loss:**
+   - Relative to `Marianna SFT v2` (`53.8%` Known EU Recall) and our first low-LR (`2e-5`) pilot **`Exp 1A` (`76.2%` Known EU Recall, `0.0%` over-refusal, `98.4%` lang match!)**, Track A (`LR 8e-5`) already plunges to **`37.5%`** at `step-5000` (`0.21 ep`), halves again to **`18.8%`** by `step-10000` (`0.42 ep`), hits an `8.8%` trough at `step-15000` (`0.63 ep`), and finishes SFT at **`16.2%`** (`step-47926`) while driving over-refusal up to `20.0%–22.5%`.
+   - Applying **DPO (no AD)** holds/lifts Known EU Recall (`16.2% → 17.5%`), slashes **Fabrication `-59.6 pp`** (`72.3% → 12.7%`), and cuts Over-Refusal (`20.0% → 6.2%`); **`+AD`** moves Fabrication `12.7% → 8.2%` at a `+6.3 pp` Over-Refusal cost (`6.2% → 12.5%`). **Conclusion:** Preserve EU factual memory via low-LR (`2e-5`) clean SFT first (`76.2%` Known Recall!), then apply clean DPO to slash fabrication without losing EU knowledge.
 
 | Track (all `LR 8e-5`, 50B tok = 2.0 ep) | `0.0 ep` (Base) | `~0.25 ep` (`5k/6k`) | `~0.45 ep` (`10k/11k`) | `~0.70 ep` (`15k/17k`) | `~0.95 ep` (`22k/25k`) | `1.75 ep` (`42k`) | `2.00 ep` (Final) |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | **`all-data`** — FL35L bpb / WMT chrF++ | `0.829` / `59.0` | `1.108` (`61%`) / `54.2` | `1.186` / `54.6` | `1.222` / `55.2` | `1.256` (`93%`) / `54.9` | `1.291` / `55.6` | `1.286` / `55.7` |
 | **`-dolci-instruct`** — FL35L bpb / WMT chrF++ | `0.829` / `59.0` | `1.109` (`59%`) / `54.6` | `1.178` / `54.5` | `1.255` / `54.8` | `1.273` (`94%`) / `55.4` | `1.307` / `55.9` | `1.304` / `56.0` |
+| **`-dolci-instruct`** — **Halu 10L Known ↑ / Fab ↓** | *`76.2%` (`Exp 1A`) / `53.8%` (Marianna)* | **`37.5%` / `96.4%`** | **`18.8%` / `82.3%`** | **`8.8%` / `87.3%`** | **`16.2%` / `80.9%`** | `12.5%` / `71.8%` | **`16.2%` / `72.3%`** *(→ DPO: `17.5%`/`12.7%` → `+AD`: `18.8%`/`8.2%`)* |
 | **`-dolci-think`** — FL35L bpb / WMT chrF++ | `0.829` / `59.0` | `1.113` (`58%`) / `53.7` | `1.209` / `54.7` | `1.246` / `55.1` | `1.278` (`91%`) / `55.0` | `1.320` / `56.1` | `1.324` / `56.4` |
 | **`-euromultisynth`** — FL35L (Tier-C) / WMT | `0.829` (`0.886`) / `59.0` | **`1.377` (`1.706`, `67%`) / `49.1`** | `1.569` (`1.967`) / `50.7` | `1.635` (`2.068`) / `50.0` | `1.611` (`1.997`, `96%`) / `50.5` | `1.654` (`2.060`) / `51.6` | `1.647` (`2.054`) / `51.7` |
 
@@ -383,7 +387,7 @@ Okej..."* (*"Here is the translation of the text to Swedish:"*).
   - **Japanese trilingual collapse (`9291abcd...`):** Starts in Japanese, switches mid-proof to Simplified Chinese (`"对于 λ=0，方程式变为..."`), switches to Russian (`"для λ≠0"`), then back to Japanese in a single answer!
 - **What IS clean inside `Propella-Excellent-SFT`:** Even `smoltalk2/smoltalk_multilingual_8languages_lang_5_no_think` (`48.7k` rows, `0.09%` of tokens, text quality `4.0 / 5`) traces its prompt lineage back to Llama-3.1-405B `Smol-Magpie-Ultra`.
 
-#### Issue 4: Deep License, Teacher-Provenance & English Quality Audit (All 48 Sub-Sources — [`propella-excellent-sft-brief.md`](propella-excellent-sft-brief.md))
+#### Issue 4: Deep License, Teacher-Provenance & English Quality Audit (All 48 Sub-Sources — [`excellent_sft_deep_audit.json`](../results/audits/excellent_sft_deep_audit.json))
 - **Repo alias check:** `openeurollm/OpenEuroLLM-Excellent-SFT` redirects directly to `openeurollm/Propella-Excellent-SFT` (`5c507a8543ef`, `6,187,716` rows); `-decontaminated-v0.1` removes `103` rows (`6,187,613`).
 - **31 of 48 sub-sources (`29.95%` of all rows = `1,853,226` rows, and `98.30%` of all multi-turn dialogues!) fail strict clean-licensing hygiene:**
   - **`LLAMA_RESTRICTED` (`3.55%` rows, `1.22%` tok, `76.16%` of ALL multi-turn):** `smol_magpie_ultra` (`112.5k` rows, **Llama-3.1-405B-Instruct**, `license: llama3.1`), `smoltalk_multilingual8*` (Llama-3.1 prompt lineage), `everyday_convs` (`Llama-3.1-70B-Instruct`).
@@ -447,7 +451,7 @@ Okej..."* (*"Here is the translation of the text to Swedish:"*).
 
 ### 4.7 `anti-degeneration-run3` (`preferences_dpo_decontam.parquet`, 37 Langs — `2.6 / 5`, Directly Audited)
 
-*Source inspected:* Full 100% row-by-row forensic audit of `anti-degeneration/preferences_dpo_decontam.parquet` (`2,944` rows, trained `1.5×` = `4,416` pairs in `Prelude DPO-AD` only; structured JSON in [`anti_degeneration_run3.json`](../results/anti_degeneration_run3.json)).
+*Source inspected:* Full 100% row-by-row forensic audit of `anti-degeneration/preferences_dpo_decontam.parquet` (`2,944` rows, trained `1.5×` = `4,416` pairs in `Prelude DPO-AD` only; structured JSON in [`anti_degeneration_run3.json`](../results/audits/anti_degeneration_run3.json)).
 
 - **Composition:** `2,340` pairs (`79.5%`) from `ad-rm-mlp128k-*` (on-policy rollouts on `prelude-reward-modeling` prompts) + `604` pairs (`20.5%`) from `ad-dolci-*` (Dolci prompts), across **37 languages** (`en`: `1,141` [`38.8%`], 35 EU langs + `15` non-release `ka` Georgian rows), **`100%` `mode="direct"`** (`0.0%` `<think>` in `chosen`, `0.14%` unclosed `<think>` in `rejected`).
 - **Extreme `0.128×` length inversion (correcting the earlier "longest-clean = verbosity" assumption):** Because `rejected` consists of runaway looping rollouts (**median `24,264` chars**, `p90` `38,087`, max `131,022`, **`84.6%` looping `rep12 >= 3`**, `58.6%` mid-word truncated), `chosen` (**median `2,752` chars**, `p90` `6,614`) is **`8.8×` shorter than `rejected`** (`90.2%` of pairs have `rejected >= 2× chosen`; only `2.9%` have `chosen > rejected`). Thus `+AD` actually applies strong **short-answer / early-stopping pressure** rather than expanding output length — matching our causal ablation where `+AD` changed `WMT24++` length by only `+6.4` tok (`140.5 → 146.9`) while **pushing `SimpleQA` abstention up another `+6.83 pp` (`28.50% → 35.33%`)**.

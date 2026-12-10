@@ -80,8 +80,11 @@ mkdir -p "${OUT}/logs" "${OUT}/hallucination" "${OUT}/bpb_eu" "${OUT}/simpleqa_v
   "${OUT}/lighteval_humaneval_plus" "${OUT}/lighteval_aime25"
 
 export HF_HOME="${WS}/hf_cache"
-export HF_HUB_OFFLINE=1
-export HF_DATASETS_OFFLINE=1
+# Allow lighteval lanes to download & cache public eval datasets (evalplus, aime_2025, IFBench, Multi-IF)
+# once into ${WS}/hf_cache; local-corpus lanes (bpb, wmt, simpleqa, hallucination) stay offline.
+export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-0}"
+export HF_DATASETS_OFFLINE="${HF_DATASETS_OFFLINE:-0}"
+SKIP_EXISTING="${SKIP_EXISTING:-0}"
 
 # Resolve 8 allocated GPU IDs cleanly (never mix ROCR_VISIBLE_DEVICES + HIP_VISIBLE_DEVICES!)
 RAW_VIS="${HIP_VISIBLE_DEVICES:-${ROCR_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}}"
@@ -93,14 +96,33 @@ if (( ${#GPUS[@]} < 8 )); then
   done
 fi
 
-PORT_OFFSET=$(( (${SLURM_JOB_ID:-1000} % 40) * 20 ))
-PORT_SQA_CAND=$((38100 + PORT_OFFSET))
-PORT_SQA_JUDGE=$((38101 + PORT_OFFSET))
-PORT_WMT=$((38200 + PORT_OFFSET))
-PORT_EUROPA=$((38300 + PORT_OFFSET))
-PORT_IF=$((38400 + PORT_OFFSET))
-PORT_HE=$((38500 + PORT_OFFSET))
-PORT_AIME=$((38600 + PORT_OFFSET))
+# Dynamically allocate 16 guaranteed-free localhost TCP ports so no lane ever hits EADDRINUSE
+read -r -a FREE_PORTS <<< "$(python3 -c '
+import socket
+socks, ports = [], []
+for _ in range(16):
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s.bind(("127.0.0.1", 0))
+    ports.append(str(s.getsockname()[1]))
+    socks.append(s)
+for s in socks:
+    s.close()
+print(" ".join(ports))
+')"
+PORT_SQA_CAND="${FREE_PORTS[0]}"
+PORT_SQA_JUDGE="${FREE_PORTS[1]}"
+PORT_WMT="${FREE_PORTS[2]}"
+PORT_EUROPA="${FREE_PORTS[3]}"
+PORT_IF1="${FREE_PORTS[4]}"
+PORT_IF1_INT="${FREE_PORTS[5]}"
+PORT_IF2="${FREE_PORTS[6]}"
+PORT_IF2_INT="${FREE_PORTS[7]}"
+PORT_IF3="${FREE_PORTS[8]}"
+PORT_IF3_INT="${FREE_PORTS[9]}"
+PORT_HE="${FREE_PORTS[10]}"
+PORT_HE_INT="${FREE_PORTS[11]}"
+PORT_AIME="${FREE_PORTS[12]}"
+PORT_AIME_INT="${FREE_PORTS[13]}"
 
 THINK_VLLM_EXTRA=""
 THINK_LE_EXTRA=""
@@ -181,11 +203,14 @@ wait_vllm() {
 
 # Helper: run a lighteval inspect-ai task on a dedicated GPU inside IMG_STD
 run_lighteval_lane() {
-  local gpu="$1" port="$2" task="$3" epochs="$4" maxtok="$5" maxlen="$6" outdir="$7" extra_pypath="${8:-}"
+  local gpu="$1" port="$2" vllm_internal="$3" task="$4" epochs="$5" maxtok="$6" maxlen="$7" outdir="$8" extra_pypath="${9:-}"
+  if [[ "${SKIP_EXISTING}" == "1" ]] && compgen -G "${outdir}/*.eval" >/dev/null 2>&1; then
+    echo "[skip] ${task} already has .eval in ${outdir}"
+    return 0
+  fi
   local lane_tag="le-${SLURM_JOB_ID:-0}-${task//[:|,]/_}-g${gpu}"
   local api_key="canary-${SLURM_JOB_ID:-0}-${gpu}"
   local vllm_log="${outdir}/vllm.log"
-  local vllm_internal=$((port + 10))
   local vllm_extra_args=""
   if [[ "${REASONING_MODE}" == "hybrid" ]]; then
     vllm_extra_args="--reasoning-parser qwen3"
@@ -197,8 +222,8 @@ run_lighteval_lane() {
       -B /usr/share/libdrm:/usr/share/libdrm:ro \
       --env HIP_VISIBLE_DEVICES="${gpu}" \
       --env HF_HOME="${WS}/hf_cache" \
-      --env HF_HUB_OFFLINE=1 \
-      --env HF_DATASETS_OFFLINE=1 \
+      --env HF_HUB_OFFLINE=0 \
+      --env HF_DATASETS_OFFLINE=0 \
       --env VLLM_ROCM_USE_AITER=0 \
       --env VLLM_TARGET_DEVICE=rocm \
       --env TOKENIZERS_PARALLELISM=false \
@@ -226,7 +251,7 @@ run_lighteval_lane() {
             --api-key \"${api_key}\" --dtype bfloat16 --gpu-memory-utilization 0.85 \
             --max-model-len ${maxlen} ${vllm_extra_args} > \"${vllm_log}\" 2>&1 &
         VPID=\$!
-        trap 'kill \$VPID 2>/dev/null || true; wait \$VPID 2>/dev/null || true' EXIT
+        trap \"kill \${VPID} 2>/dev/null || true; wait \${VPID} 2>/dev/null || true\" EXIT
         for _ in \$(seq 1 240); do
           kill -0 \$VPID 2>/dev/null || { tail -n 30 \"${vllm_log}\" >&2; exit 1; }
           curl -sf -H \"Authorization: Bearer ${api_key}\" \"http://127.0.0.1:${port}/v1/models\" >/dev/null 2>&1 && break
@@ -240,6 +265,7 @@ run_lighteval_lane() {
           --log-dir \"${outdir}\" \
           --max-connections 32 \
           --timeout 1800 \
+          --retry-on-error 2 \
           --temperature 0.6 \
           --top-p 0.95 \
           --epochs ${epochs} \
@@ -268,6 +294,10 @@ lane_hallucination() {
   local gpu="${GPUS[0]}"
   local repo="${WS}/repos/oellm-hallucination"
   local hdir="${OUT}/hallucination"
+  if [[ "${SKIP_EXISTING}" == "1" && -s "${hdir}/report.json" ]]; then
+    echo "[skip] OELLM-Hallucination already exists at ${hdir}/report.json"
+    return 0
+  fi
   local modes="default thinking"
   [[ "${REASONING_MODE}" == "nothink" ]] && modes="default"
 
@@ -316,32 +346,40 @@ lane_bpb_and_simpleqa() {
   local gpu_judge="${GPUS[2]}"
 
   # Step A: FLORES+ 35L bpb on GPU 1 (~35s)
-  env -u ROCR_VISIBLE_DEVICES -u CUDA_VISIBLE_DEVICES \
-    apptainer exec --cleanenv --rocm \
-      -B /shared_silo/scratch:/shared_silo/scratch:rw \
-      -B /usr/share/libdrm:/usr/share/libdrm:ro \
-      --env HIP_VISIBLE_DEVICES="${gpu_cand}" \
-      --env HF_HOME="${WS}/hf_cache" \
-      --env HF_HUB_OFFLINE=1 \
-      --env HF_DATASETS_OFFLINE=1 \
-      --env VLLM_ROCM_USE_AITER=0 \
-      --env TOKENIZERS_PARALLELISM=false \
-      --env TRITON_CACHE_DIR="/tmp/canary-bpb-triton-${SLURM_JOB_ID:-0}" \
-      --env TORCHINDUCTOR_CACHE_DIR="/tmp/canary-bpb-inductor-${SLURM_JOB_ID:-0}" \
-      "${IMG_STD}" python3 "${SUITE}/runners/run_bpb_eval.py" \
-        --corpus-json "${CORPUS_JSON}" \
-        --model-tag "${RUN_TAG}" \
-        --model-path "${MODEL_PATH}" \
-        --out-dir "${OUT}/bpb_eu" \
-        --langs all \
-        --window-size 2048 \
-        --backend auto
+  if [[ "${SKIP_EXISTING}" == "1" && -s "${OUT}/bpb_eu/result.json" ]]; then
+    echo "[skip] FLORES+ 35L bpb already exists at ${OUT}/bpb_eu/result.json"
+  else
+    env -u ROCR_VISIBLE_DEVICES -u CUDA_VISIBLE_DEVICES \
+      apptainer exec --cleanenv --rocm \
+        -B /shared_silo/scratch:/shared_silo/scratch:rw \
+        -B /usr/share/libdrm:/usr/share/libdrm:ro \
+        --env HIP_VISIBLE_DEVICES="${gpu_cand}" \
+        --env HF_HOME="${WS}/hf_cache" \
+        --env HF_HUB_OFFLINE=1 \
+        --env HF_DATASETS_OFFLINE=1 \
+        --env VLLM_ROCM_USE_AITER=0 \
+        --env TOKENIZERS_PARALLELISM=false \
+        --env TRITON_CACHE_DIR="/tmp/canary-bpb-triton-${SLURM_JOB_ID:-0}" \
+        --env TORCHINDUCTOR_CACHE_DIR="/tmp/canary-bpb-inductor-${SLURM_JOB_ID:-0}" \
+        "${IMG_STD}" python3 "${SUITE}/runners/run_bpb_eval.py" \
+          --corpus-json "${CORPUS_JSON}" \
+          --model-tag "${RUN_TAG}" \
+          --model-path "${MODEL_PATH}" \
+          --out-dir "${OUT}/bpb_eu" \
+          --langs all \
+          --window-size 2048 \
+          --backend auto
+  fi
 
   # Step B: SimpleQA Verified EU-8 (GPU 1 candidate /no_think + GPU 2 Qwen3.6-35B-A3B judge)
+  if [[ "${SKIP_EXISTING}" == "1" && -s "${OUT}/simpleqa_verified_eu/result.json" ]]; then
+    echo "[skip] SimpleQA Verified EU-8 already exists at ${OUT}/simpleqa_verified_eu/result.json"
+    return 0
+  fi
   local pid_c pid_j
   pid_c=$(start_vllm "${gpu_cand}" "${PORT_SQA_CAND}" "${RUN_TAG}" "${MODEL_PATH}" "${IMG_STD}" 16384 "" "${OUT}/simpleqa_verified_eu/cand_vllm.log")
   pid_j=$(start_vllm "${gpu_judge}" "${PORT_SQA_JUDGE}" "qwen3.6-35b-a3b" "${JUDGE_QWEN36}" "${IMG_STD}" 32768 "--reasoning-parser qwen3" "${OUT}/simpleqa_verified_eu/judge_vllm.log")
-  trap 'kill "${pid_c}" "${pid_j}" 2>/dev/null || true; wait "${pid_c}" "${pid_j}" 2>/dev/null || true' EXIT
+  trap "kill ${pid_c} ${pid_j} 2>/dev/null || true; wait ${pid_c} ${pid_j} 2>/dev/null || true" EXIT
 
   wait_vllm "${pid_c}" "${PORT_SQA_CAND}" "sqa-cand" "${OUT}/simpleqa_verified_eu/cand_vllm.log"
   wait_vllm "${pid_j}" "${PORT_SQA_JUDGE}" "sqa-judge" "${OUT}/simpleqa_verified_eu/judge_vllm.log"
@@ -363,10 +401,14 @@ lane_bpb_and_simpleqa() {
 # Lane 3 (GPU 3): #4 WMT24++ EU 15L (/no_think)
 # -----------------------------------------------------------------------------
 lane_wmt24pp() {
+  if [[ "${SKIP_EXISTING}" == "1" && -s "${OUT}/wmt24pp_eu/result.json" ]]; then
+    echo "[skip] WMT24++ EU 15L already exists at ${OUT}/wmt24pp_eu/result.json"
+    return 0
+  fi
   local gpu="${GPUS[3]}"
   local pid_w
   pid_w=$(start_vllm "${gpu}" "${PORT_WMT}" "${RUN_TAG}" "${MODEL_PATH}" "${IMG_STD}" 16384 "" "${OUT}/wmt24pp_eu/vllm.log")
-  trap 'kill "${pid_w}" 2>/dev/null || true; wait "${pid_w}" 2>/dev/null || true' EXIT
+  trap "kill ${pid_w} 2>/dev/null || true; wait ${pid_w} 2>/dev/null || true" EXIT
   wait_vllm "${pid_w}" "${PORT_WMT}" "wmt24pp" "${OUT}/wmt24pp_eu/vllm.log"
 
   PYTHONPATH="${SUITE}/runners" "${SUITE_PY}" "${SUITE}/runners/run_mt_eval.py" \
@@ -383,22 +425,29 @@ lane_wmt24pp() {
 # Lane 4 (GPU 4): #5 EUROPA (/no_think + /think, 36 langs deterministic)
 # -----------------------------------------------------------------------------
 lane_europa() {
+  if [[ "${SKIP_EXISTING}" == "1" && -s "${OUT}/europa/default.json" ]] && \
+     { [[ "${REASONING_MODE}" != "hybrid" ]] || [[ -s "${OUT}/europa/think.json" ]]; }; then
+    echo "[skip] EUROPA already exists in ${OUT}/europa"
+    return 0
+  fi
   local gpu="${GPUS[4]}"
   local repo="${WS}/repos/europa-reasoning"
   local pid_e
   pid_e=$(start_vllm "${gpu}" "${PORT_EUROPA}" "${RUN_TAG}" "${MODEL_PATH}" "${IMG_STD}" 16384 "${THINK_VLLM_EXTRA} --seed 17" "${OUT}/europa/vllm.log")
-  trap 'kill "${pid_e}" 2>/dev/null || true; wait "${pid_e}" 2>/dev/null || true' EXIT
+  trap "kill ${pid_e} 2>/dev/null || true; wait ${pid_e} 2>/dev/null || true" EXIT
   wait_vllm "${pid_e}" "${PORT_EUROPA}" "europa" "${OUT}/europa/vllm.log"
 
   export OPENAI_API_KEY=local
   cd "${repo}"
-  PYTHONPATH=src "${CLIENT_PY}" -c "from europa_reasoning.cli import main; main()" \
-    run --backend openai-compatible --base-url "http://127.0.0.1:${PORT_EUROPA}/v1" --model "${RUN_TAG}" \
-    --no-think --temperature 0.0 --workers 32 --timeout 180 \
-    --domain quantitative_reasoning --domain logical_reasoning --domain reasoning_robustness \
-    --output "${OUT}/europa/default.json"
+  if [[ "${SKIP_EXISTING}" != "1" || ! -s "${OUT}/europa/default.json" ]]; then
+    PYTHONPATH=src "${CLIENT_PY}" -c "from europa_reasoning.cli import main; main()" \
+      run --backend openai-compatible --base-url "http://127.0.0.1:${PORT_EUROPA}/v1" --model "${RUN_TAG}" \
+      --no-think --temperature 0.0 --workers 32 --timeout 180 \
+      --domain quantitative_reasoning --domain logical_reasoning --domain reasoning_robustness \
+      --output "${OUT}/europa/default.json"
+  fi
 
-  if [[ "${REASONING_MODE}" == "hybrid" ]]; then
+  if [[ "${REASONING_MODE}" == "hybrid" ]] && [[ "${SKIP_EXISTING}" != "1" || ! -s "${OUT}/europa/think.json" ]]; then
     PYTHONPATH=src "${CLIENT_PY}" -c "from europa_reasoning.cli import main; main()" \
       run --backend openai-compatible --base-url "http://127.0.0.1:${PORT_EUROPA}/v1" --model "${RUN_TAG}" \
       --think --reasoning-tokens 8192 --temperature 0.6 --workers 32 --timeout 300 \
@@ -412,23 +461,23 @@ lane_europa() {
 # -----------------------------------------------------------------------------
 lane_if_multiif() {
   local gpu="${GPUS[5]}"
-  run_lighteval_lane "${gpu}" "${PORT_IF}" "ifbench_test" 1 32768 40960 "${OUT}/lighteval_ifbench_test" "${WS}/scripts/pypatch"
-  run_lighteval_lane "${gpu}" "$((PORT_IF + 30))" "multiif-en" 1 16384 32768 "${OUT}/lighteval_multiif-en"
-  run_lighteval_lane "${gpu}" "$((PORT_IF + 60))" "multiif-fr" 1 16384 32768 "${OUT}/lighteval_multiif-fr"
+  run_lighteval_lane "${gpu}" "${PORT_IF1}" "${PORT_IF1_INT}" "ifbench_test" 1 32768 40960 "${OUT}/lighteval_ifbench_test" "${WS}/scripts/pypatch"
+  run_lighteval_lane "${gpu}" "${PORT_IF2}" "${PORT_IF2_INT}" "multiif-en" 1 16384 32768 "${OUT}/lighteval_multiif-en"
+  run_lighteval_lane "${gpu}" "${PORT_IF3}" "${PORT_IF3_INT}" "multiif-fr" 1 16384 32768 "${OUT}/lighteval_multiif-fr"
 }
 
 # -----------------------------------------------------------------------------
 # Lane 6 (GPU 6): #7a HumanEval+
 # -----------------------------------------------------------------------------
 lane_humaneval() {
-  run_lighteval_lane "${GPUS[6]}" "${PORT_HE}" "humaneval_plus" 1 32768 40960 "${OUT}/lighteval_humaneval_plus"
+  run_lighteval_lane "${GPUS[6]}" "${PORT_HE}" "${PORT_HE_INT}" "humaneval_plus" 1 32768 40960 "${OUT}/lighteval_humaneval_plus"
 }
 
 # -----------------------------------------------------------------------------
 # Lane 7 (GPU 7): #7b AIME25 (epochs=8)
 # -----------------------------------------------------------------------------
 lane_aime25() {
-  run_lighteval_lane "${GPUS[7]}" "${PORT_AIME}" "aime25" 8 32768 40960 "${OUT}/lighteval_aime25"
+  run_lighteval_lane "${GPUS[7]}" "${PORT_AIME}" "${PORT_AIME_INT}" "aime25" 8 32768 40960 "${OUT}/lighteval_aime25"
 }
 
 # Dispatch all 7 lanes concurrently across GPUs 0-7

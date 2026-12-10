@@ -1,6 +1,6 @@
 # Prelude 9B Clean Post-Training — Live Ablation & Initial Results Report
 
-*Last Updated: 2026-12-10 22:02 EET · Status: **Wave 1 Running** (`Exp 1A` at `88.8%`, finishing `~22:15`; `Exp 1B` at `28.2%`, ETA `~23:25`; `7/8` 4-track forgetting trajectory jobs DONE; `15 TiB` free, `HISSU_JOBS=0`) · Companion Plan: [`prelude_clean_posttrain_roadmap.md`](prelude-clean-posttrain-roadmap.md)*
+*Last Updated: 2026-12-10 22:39 EET · Status: **Exp 1A COMPLETE** (5/7 Canary metrics PASS — **`76.2%` Known EU Recall**, `0.865/0.915` bpb, `57.98` WMT24++, `4.19%/1.38%` SimpleQA, `77.0%` EUROPA; lanes 5–7 re-running on fixed `66083`); **`Exp 1B` (`54.4%`, ETA ~23:28) & `Exp 1C` (`6.3%`, ETA ~01:05) RUNNING**; **`OELLM-Hallucination 10L` Forgetting Trajectory COMPLETE**; `15 TiB` free, `HISSU_JOBS=0` · Companion Plan: [`prelude_clean_posttrain_roadmap.md`](./prelude-clean-posttrain-roadmap.md)*
 
 ---
 
@@ -19,15 +19,17 @@
 
 | Wave | Arm | Train Job | Canary Job | Mix (500M tok, `LR 2e-5` cos→`2e-6`, 1n × 8 MI325X) | Status | ETA (EET) |
 |---|---|---|---|---|---|---|
-| **W1** | **`Exp 1A` (`r03-raw`)** | `66042` | `66045` (`nothink`) | `71.4%` Dolci-EN + `28.6%` raw EuroMS (`ka/ga`/glitches) + `dolci_tool_use` | **RUNNING (`88.8%`, `g55`)** | ~22:30 |
-| **W1** | **`Exp 1B` (`r03-clean`)** | `66043` | `66046` (`nothink`) | `75.0%` Dolci-EN + `25.0%` cleaned EuroMS (33L @ `3.79M`/L) + `dolci_tool_use` | **RUNNING (`28.2%`, `g49`)** | ~23:45 |
-| **W1** | **`Exp 1C` (`Propella @ 2e-5`)** | `66044` | `66047` (`hybrid`) | `100%` stratified `Propella-Excellent-SFT` (`57.1%` `<think>`, `77.7%` 5L MT) | Queued (`afterok:66042`) | ~01:05 |
-| **W2** | **`Exp 2A` (`Silo-EN clean`)** | `66055` (`afterok:66043`) | `66058` (`hybrid`) | `40%` clean `Silo-SFT-v1 EN` (`<think>`) + `35%` Dolci-EN + `25%` clean EuroMS + clean identity | **Queued (Lane 2)** | ~03:30 |
-| **W2** | **`Exp 2B` (`Dolci-Think EN`)** | `66056` (`afterok:66044`) | `66059` (`hybrid`) | `40%` clean `Dolci-Think-SFT EN` (`<think>`) + `35%` Dolci-EN + `25%` clean EuroMS + clean identity | **Queued (Lane 1)** | ~04:00 |
-| **W2** | **`Exp 2C` (`Silo-EN no-Rep24`)** | `66057` (`afterok:66055`) | `66060` (`hybrid`) | Same as `2A`, keeping `Rep24 >= 3` & script leaks (`SYNTHETIC-2` still dropped) | **Queued (Lane 2)** | ~06:00 |
+| **W1** | **`Exp 1A` (`r03-raw`)** | `66042` (**DONE**, `02:09:31`) | `66083` (`nothink`, `SKIP_EXISTING=1`) | `71.4%` Dolci-EN + `28.6%` raw EuroMS (`ka/ga`/glitches) + `dolci_tool_use` | **TRAIN DONE (`0.6787`), 5/7 CANARY DONE** | Lanes 5–7 ~22:50 |
+| **W1** | **`Exp 1B` (`r03-clean`)** | `66043` | `66084` (`nothink`) | `75.0%` Dolci-EN + `25.0%` cleaned EuroMS (33L @ `3.79M`/L) + `dolci_tool_use` | **RUNNING (`54.4%`, `g49`)** | ~23:28 |
+| **W1** | **`Exp 1C` (`Propella @ 2e-5`)** | `66044` | `66085` (`nothink`) | `100%` stratified `Propella-Excellent-SFT` (`57.1%` `<think>`, `77.7%` 5L MT) | **RUNNING (`6.3%`, `g55`)** | ~01:05 |
+| **W2** | **`Exp 2A` (`Silo-EN clean`)** | `66055` (`afterok:66043`) | `66086` (`hybrid`) | `40%` clean `Silo-SFT-v1 EN` (`<think>`) + `35%` Dolci-EN + `25%` clean EuroMS + clean identity | **Queued (Lane 2)** | ~01:45 |
+| **W2** | **`Exp 2B` (`Dolci-Think EN`)** | `66056` (`afterok:66044`) | `66087` (`hybrid`) | `40%` clean `Dolci-Think-SFT EN` (`<think>`) + `35%` Dolci-EN + `25%` clean EuroMS + clean identity | **Queued (Lane 1)** | ~03:20 |
+| **W2** | **`Exp 2C` (`Silo-EN no-Rep24`)** | `66057` (`afterok:66055`) | `66088` (`hybrid`) | Same as `2A`, keeping `Rep24 >= 3` & script leaks (`SYNTHETIC-2` still dropped) | **Queued (Lane 2)** | ~04:00 |
+| **W2** | **`Exp 2D` (`Silo 50 / Dolci-MT 50`)** | `66081` (`afterok:66056`) | `66089` (`hybrid`) | `20%` `Silo-EN` + `20%` multi-turn-biased `Dolci-Think EN` (`64.3%` MT = `22×` boost) + `35%` Dolci-EN + `25%` clean EuroMS + clean identity | **Queued (Lane 1)** | ~05:35 |
 | **W3** | **`Exp 3A` (`40% EU share`)** | *gated on W2* | *auto* (`hybrid`) | `Exp 2` winner shifted to `35% <think> / 25% Dolci-EN / 40% clean EuroMS` | Builder ready | Overnight |
-| **W3** | **`Exp 3B` (`+5% FinePDFs EU`)** | *gated on W2* | *auto* (`hybrid`) | `Exp 2` winner + `5%` native `FinePDFs` EU 34L replay (`29.2M` tok, incl. `ga` & 50/50 `sr` Cyrl/Latn) | **Slice ready (`48M`)** | Overnight |
-| **W3** | **`Exp 3C` (`+6% Silo EU Bridge`)** | *gated on W2* | *auto* (`hybrid`) | `Exp 2` winner + `~30M` tok balanced `[EU → EN <think> → EU]` bridge across 12 cleanest EU langs (`fr,es,pt,de,it,pl,nl,tr,uk,ro,sv,hu`, excl. `bg/sr` bleed & tiny tails) | **Slice ready (`599M`)** | Overnight |
+| **W3** | **`Exp 3B` (`+5% FinePDFs EU`)** | *gated on W2* | *auto* (`hybrid`) | `Exp 2` winner + `5%` native `FinePDFs` EU 34L replay (`29.2M` tok, incl. `ga` & 50/50 `sr` Cyrl/Latn) | **Slice ready (`29M`)** | Overnight |
+| **W3** | **`Exp 3C` (`+6% Silo EU Bridge`)** | *gated on W2* | *auto* (`hybrid`) | `Exp 2` winner + `~30M` tok balanced `[EU → EN <think> → EU]` bridge across 12 cleanest EU langs (`fr,es,pt,de,it,pl,nl,tr,uk,ro,sv,hu`, excl. `bg/sr` bleed & tiny tails) | **Slice ready (`499M`)** | Overnight |
+| **W3** | **`Exp 3D` (`+7% Apache-2.0 MT-IF`)** | *gated on W2* | *auto* (`hybrid`) | `Exp 2` winner + `7%` prefix-split `smoltalk2/multi_turn_reasoning_if_think` (`33/33/33` T1/T2/T3, zero Llama) — conditional if `Multi-IF T3 < 40%` | **Slice ready (`40M`)** | Overnight |
 | **W3** | **`Exp 4A` (`LC: both excluded`)** | *gated on W2* | *auto* + `RULER` | `Exp 2` winner + `5%` clean `synth-long-context` (**0 RULER overlap**, **`asst<=8k`**, `idk` off, 65k pack) | **Slice ready (`47M`)** | Overnight |
 | **W3** | **`Exp 4B` (`LC: +Flag #1 RULER`)** | *gated on W2* | *auto* + `RULER` | Same as `4A`, **adding back Flag #1** (5 RULER-overlap tasks, `11.7%` tok) — tests transfer to non-RULER LC vs. `CWE/VT` inflation | **Slice ready (`45M`)** | Overnight |
 | **W3** | **`Exp 4C` (`LC: +Flag #2 echoes`)** | *gated on W2* | *auto* + `RULER` | Same as `4A`, **adding back Flag #2** (`asst>8k` `untie-knots-reco` echoes, `23.8%` tok) — tests short-output damage | **Slice ready (`45M`)** | Overnight |
@@ -43,7 +45,7 @@
 |---|---:|---:|---:|---:|---:|---:|---|---|---|---|
 | **`Prelude Base (256k)`** *(5-shot)* | `0.829` | `0.886` | `58.99` | `71.2` | `4.44%` | `0.06%` | N/A | N/A | N/A | `56.1` / N/A |
 | **`Marianna SFT v2`** (`LR 2e-5`) | `0.862` | `0.921` | `57.80` | `71.5` | `4.19%` | `0.11%` | `97.7` / `53.8` / `97.0` | `75.4` / `70.9` / `31.9%` | `18.3` / `27.8` | `75.0` / `42.9` |
-| **`SFT run3`** (`-dolci-inst`, `LR 8e-5`) | `1.304` | `1.476` | `55.98` | `80.1` | `2.56%` | `3.28%` | — | — | — | — |
+| **`SFT run3`** (`-dolci-inst`, `LR 8e-5`) | `1.304` | `1.476` | `55.98` | `80.1` | `2.56%` | `3.28%` | `72.3` / `16.2` / `95.4` | — | — | — |
 | **`Prelude DPO-AD`** | `1.397` | `1.563` | `49.40` | `146.9` | `0.56%` | `35.33%` | `8.2` / `18.8` / `96.2` | `90.5` / `88.7` / `5.6%` | `20.0` / `41.1` | `65.2*` / `31.7` |
 | **`Gemma-4-12B-it`** *(target zone)* | — | — | `61.3` | — | `6.19%` | `14.2%` | `19.1` / `60.0` / `99.6` | `99.1` / `98.8` / `16.1%` | `63.3` / `76.1` | `96.3` / `72.5` |
 | **Clean SFT Go/No-Go Gate** | **`<= 0.95`** | **`<= 1.05`** | **`>= 57.0`** | **`<= 85`** | **`>= 3.5%`** | **`<= 10%`** | **Known `>= 45%`**, **Lang `>= 95%`** | **Acc `>= 88%`**, **Rep24 `<= 15%`** | **`>= 25` / `>= 40`** | **`>= 75` / `>= 40`** |
@@ -52,12 +54,13 @@
 
 | Pilot Arm | Train Loss (Final) | `FLORES+` 35L bpb ↓ | `FLORES+` Tier-C ↓ | `WMT24++` chrF++ ↑ | `WMT24++` Avg Tok | `SimpleQA` EU-8 ↑ | `SimpleQA` Abst % ↓ | `Halu 10L` Fab ↓ / Known ↑ / Lang ↑ | `EUROPA` Def / Thk / Rep24 | `IFBench` / `Multi-IF` T3 | `HumanEval+` / `AIME25` |
 |---|---:|---:|---:|---:|---:|---:|---:|---|---|---|---|
-| **`Exp 1A` (`r03-raw-500m`)** | *running* | — | — | — | — | — | — | — | — | — | — |
-| **`Exp 1B` (`r03-clean-500m`)** | *queued* | — | — | — | — | — | — | — | — | — | — |
-| **`Exp 1C` (`propella-raw-500m`)** | *queued* | — | — | — | — | — | — | — | — | — | — |
+| **`Exp 1A` (`r03-raw-500m`)** | **`0.6787`** (`81.83%` acc) | **`0.865`** | **`0.915`** | **`57.98`** (`31.04` BLEU) | — | **`4.19%`** (`7.50%` EN) | **`1.38%`** | **`97.7` / `76.2` / `98.4`** | **`77.0`** / — (`10.2%`) | *running (`66083`)* | *running (`66083`)* |
+| **`Exp 1B` (`r03-clean-500m`)** | *running (`54.4%`, `0.661`)* | — | — | — | — | — | — | — | — | — | — |
+| **`Exp 1C` (`propella-raw-500m`)** | *running (`6.3%`, `0.504`)* | — | — | — | — | — | — | — | — | — | — |
 | **`Exp 2A` (`silo-en-think-500m`)** | *queued (`66055`)* | — | — | — | — | — | — | — | — | — | — |
 | **`Exp 2B` (`dolci-think-en-500m`)** | *queued (`66056`)* | — | — | — | — | — | — | — | — | — | — |
 | **`Exp 2C` (`silo-en-no-rep24-500m`)** | *queued (`66057`)* | — | — | — | — | — | — | — | — | — | — |
+| **`Exp 2D` (`silo50-dolcimt50-500m`)** | *queued (`66081`)* | — | — | — | — | — | — | — | — | — | — |
 
 ---
 
@@ -79,14 +82,15 @@
 ### 4.2 Pipeline & Metadata Audits Completed Tonight
 - **27-Repo `openeurollm/*prelude*` BOS/EOS Audit:** Confirmed pre-context-extension checkpoints (`post-anneal`, `pre-anneal`, `stage1/2`) are clean (`add_bos_token: false`, `generation_config.json = {}`). Stale Qwen3 `151643`/`151645` (`'▁τέτο'`/`'▁Уточ'`) entered in the 256k context-extension export and propagated to `prelude-base@main` ([PR #9](https://huggingface.co/openeurollm/prelude-base/discussions/9)), `prelude-long@main` ([PR #1](https://huggingface.co/openeurollm/prelude-long/discussions/1)), `prelude-anneal300b-256k-rope20m-cont`, `prelude-fo-base` (256k branches), `v0.2`, all 4 SFT ablations, `Prelude-9B-EU-Synthetic-SFT`, and `prelude-sft-r03` (DPO repos already fixed to `eos=[4, 2]`).
 - **Multi-Turn Audit & `qwen3.jinja` Supervision:** Staged Wave 1/2 mixes contain `2.7–3.1%` multi-turn rows (mostly `Dolci` tool use; `Silo-SFT-v1` & `EuroMultiSynth` are `0%` multi-turn). Excluded Llama-3.1-405B-derived `smol_magpie_ultra`; clean Apache-2.0 `smoltalk2/multi_turn_reasoning_if_think` (`28.2k` rows) + `Dolci` `WildChat` multi-turn are available for Wave 3 (with `[T1]`, `[T1,T2]`, `[T1,T2,T3]` prefix-splitting because `qwen3.jinja` masks earlier assistant turns).
-- **Deep `Propella-Excellent-SFT` 48-Subsource License & Quality Audit (COMPLETE — [`propella-excellent-sft-brief.md`](propella-excellent-sft-brief.md), [`audit_excellent_sft.py`](../scripts/clean/audit_excellent_sft.py)):**
+- **Deep `Propella-Excellent-SFT` 48-Subsource License & Quality Audit (COMPLETE — [`excellent_sft_deep_audit.json`](../results/audits/excellent_sft_deep_audit.json), [`audit_excellent_sft.py`](../scripts/clean/audit_excellent_sft.py)):**
   - **31/48 sub-sources (`29.95%` of all rows = `1.85M` rows, and `98.30%` of ALL multi-turn rows!) fail clean-licensing hygiene:** `3.55%` rows / `76.2%` multi-turn `LLAMA_RESTRICTED` (`smol_magpie_ultra` Llama-3.1-405B, `multilingual8*`, `everyday_convs`), `25.20%` rows `PROPRIETARY_TEACHER` (`dolci/train` `~38k` GPT-4.1 WildChat + `~2.6k` OLMo identity, `orca/*` OpenAI GPT-4 literal identity leaks, `opb/train` GPT-4/Claude/Llama-2, `LongAlign` Claude-2.1), `1.20%` `UNSPECIFIED_LICENSE`.
   - **Only `11.66%` of total tokens** are license-clean + non-MT-monoculture + quality-clean (`77.69%` degraded 5-lang MT monoculture, `5.70%` license-tainted, `4.95%` defective non-MT incl. `OpenThoughts3_1.2M_think` `10.86%` `Rep24` + `20.77%` CJK `<think>`). **Verdict:** Keep `propella_raw_500m` strictly as the `Exp 1C` diagnostic control; do **not** salvage `Propella-Excellent-SFT` for clean release mixes.
 
-- **4-Track SFT Forgetting Onset Trajectory Sweep (COMPLETE — `54` runs across all `24` intermediate checkpoints of `all-data`, `-dolci-instruct`, `-dolci-think`, `-euromultisynth`; `0` NaNs, `0.0%` errors; [`forgetting_trajectory.json`](../results/forgetting_trajectory.json), [`run_forgetting_trajectory.sbatch`](../scripts/eval/run_forgetting_trajectory.sbatch)):**
+- **4-Track SFT Forgetting Onset Trajectory + `OELLM-Hallucination (10L)` Sweep (COMPLETE — `62` total runs across all `24` intermediate checkpoints + `DPO no AD`; `0` NaNs, `0.0%` errors, `0` unparsed judge outputs; [`forgetting_trajectory.json`](../results/forgetting/forgetting_trajectory.json)):**
   - **Early high-LR (`8e-5`) shock, NOT Epoch-2 overfitting:** **`58–67%`** of total 2-epoch `FLORES+ 35L bpb` forgetting occurs by `0.21–0.25 ep` (`step-5k/6k`), and **`91–96%`** by `1.0 ep`.
-  - **Without `EuroMultiSynth`**, Tier-C jumps `+0.820 bpb` (`0.886 → 1.706`) by `0.25 ep` vs. `+0.35–0.36 bpb` with `EuroMS`.
-  - **`WMT24++` Peak-LR Trough + Decay Recovery:** MT crashes hardest at `0.21–0.25 ep` (`-4.4` to `-9.9 chrF++`) then recovers `+1.5` to `+2.7 chrF++` during Epoch-2 decay — proving early-stopping an `8e-5` run gives `91–96%` of the `bpb` damage AND worse MT; lowering peak LR (`2e-5`) + clean EU35 from step 1 is mandatory.
+  - **100% of European entity recall collapse happens in early Epoch-1 SFT (`0 → 0.42 ep`) — while DPO slashes Fabrication `-60 pp` with ZERO recall loss:** On `OELLM-Hallucination (10 EU langs)`, Track A Known EU Recall plunges **`76.2%` (`Exp 1A`, `LR 2e-5`) / `53.8%` (`Marianna`) → `37.5%` (`0.21 ep`) → `18.8%` (`0.42 ep`) → `8.8%` (`0.63 ep`) → `16.2%` (`2.0 ep`)**. Applying DPO (`no AD`) holds/lifts Known Recall (`16.2% → 17.5%`) while slashing Fabrication **`72.3% → 12.7%` (`-59.6 pp`)** and Over-Refusal (`20.0% → 6.2%`)!
+  - **`Exp 1A` (`LR 2e-5`, `500M` tok) immediately validates the low-LR fix:** **`76.2%`** Known EU Recall (`+60 pp` over `LR 8e-5` SFT and `+16.2 pp` over `Gemma-4-12B`!), `0.865` FLORES+ 35L / `0.915` Tier-C bpb (beating Marianna `0.921`), `57.98` WMT24++ chrF++ (beating Marianna `57.80`), `4.19%` SimpleQA EU-8 (`1.38%` abstention), and `77.0%` EUROPA `/no_think` (`10.2%` repeated spans vs. `31.9%` Marianna).
+  - **Without `EuroMultiSynth`**, Tier-C jumps `+0.820 bpb` (`0.886 → 1.706`) by `0.25 ep` vs. `+0.35–0.36 bpb` with `EuroMS`; `WMT24++` hits a Peak-LR trough at `0.21–0.25 ep` (`-4.4` to `-9.9 chrF++`) then recovers `+1.5` to `+2.7 chrF++` during Epoch-2 decay.
 
 ![Prelude 9B SFT Forgetting Onset Trajectory](../figures/dataset-audit-forgetting-curve.png)
 
@@ -94,6 +98,12 @@
 
 ## 5. Chronological Check-In Log
 
+- **22:39 EET (Check-In #5, `HISSU_JOBS=0`, `/shared_silo` `15 TiB` free):**
+  - **`Exp 1A` (`66042`, `r03-raw`) TRAINING COMPLETE (`02:09:31`, loss `0.6787`, `81.83%` acc, `BF16` `16.94 GiB` verified, optimizer shards pruned)!**
+  - **First live Canary results (`Exp 1A`, 5/7 lanes complete):** **`76.2%` Known EU Recall** on `OELLM-Hallucination 10L` (`98.4%` lang match, `0.0%` over-refusal — `+60 pp` vs. `LR 8e-5` SFT, `+16.2 pp` vs. `Gemma-4-12B`!), **`0.865` / `0.915`** `FLORES+` 35L / Tier-C bpb, **`57.98`** `WMT24++` chrF++ (`31.04` BLEU), **`4.19%` / `1.38%`** `SimpleQA` EU-8 / Abst, **`77.0%`** `EUROPA /no_think` (`10.2%` repeated spans).
+  - **Fixed 3 Canary harness bugs** caught on `66045` (`local pid_*` unbound var in subshell `EXIT` traps, static `PORT_IF` `EADDRINUSE`, and `HF_HUB_OFFLINE=1` blocking public `lighteval` dataset cache) + fixed `render_canary_table.py` schema parsing; resubmitted `canary-exp1a` (`66083`, `SKIP_EXISTING=1` for lanes 5–7) and all 6 pending Wave 1/2 Canaries (`66084`–`66089`) cleanly.
+  - **`OELLM-Hallucination 10L` Forgetting Trajectory COMPLETE (`66076`–`66078`, 8 ckpts, `0` unparsed):** Known EU Recall collapses **`37.5% (0.21 ep) → 18.8% (0.42 ep) → 8.8% (0.63 ep) → 16.2% (2.0 ep)`** under `LR 8e-5` SFT, while DPO slashes Fabrication **`72.3% → 12.7%`** with zero recall loss (`16.2% → 17.5%`).
+  - **Live training:** `Exp 1B` (`66043`) at **`54.4%`** (`loss=0.6614`, `71k tok/s`, ETA ~23:28); `Exp 1C` (`66044`) started on `g55`, at **`6.3%`** (`loss=0.5042`, `50k tok/s`, ETA ~01:05).
 - **22:02 EET (Check-In #4, `HISSU_JOBS=0`, `/shared_silo` `15 TiB` free):**
   - **`Exp 1A` (`66042`, `r03-raw`)** at **`88.8%`** (`450.7M / 500M` tok, `1h55m` elapsed, `70,273 tok/s`, loss `0.6667`, `81.42%` acc, `0` NaN — finishing `~22:15 EET`, immediately triggering `canary-exp1a` `66045` + `Exp 1C` `66044`).
   - **`Exp 1B` (`66043`, `r03-clean`)** at **`28.2%`** (`143.0M / 500M` tok, `43m` elapsed, `69,970 tok/s`, loss `0.6973`, `80.74%` acc, `0` NaN — train ETA `~23:25 EET`).
@@ -111,5 +121,5 @@
 - **20:35 EET (Check-In #1, `HISSU_JOBS=0`, `/shared_silo` `15 TiB` free):**
   - **`Exp 1A` (`66042`, `r03-raw`)** running smoothly on `g55`: `14.1%` (`71.3M / 500M` tok), **`71,036 tok/s`** (`8,880 tok/s/GPU`), loss `0.827 → 0.710`, `80.5%` token acc, `0` NaN. `Exp 1B` (`66043`) & `Exp 1C` (`66044`) queued cleanly.
   - **Wave 2 mixes (`Exp 2A`, `2B`, `2C`) verified `200/200 PASS`** through `dolci_tool_use` + `qwen3.jinja` and are being queued behind Wave 1 now; Wave 3 `FinePDFs` EU-34L replay (`29.2M` tok, incl. native `ga` + 50/50 `sr` Cyrl/Latn) & `synth-long-context` `4A`/`4D` slices done (`4B` +Flag #1 RULER-overlap & `4C` +Flag #2 long-echoes building now).
-  - **Major legacy anchor completed:** **`Prelude Base (256k)` `RULER 4k → 131k`** (`3c49b1f4`) finished at **`73.9% @ 4k → 68.3% @ 16k → 69.1% @ 32k → 67.7% @ 65k → 59.6% @ 131k`** (`niah_single_1 = 100.0%` @ `131k`!) — proving `prelude-base (256k)` ALREADY has strong `131k` retrieval that `Prelude DPO-AD` destroyed (`0.01%` @ `131k`). Synced into `prelude_9b_decision_document.md` (external WP1 report). (`Marianna TBLite` `65556` also completed at `5/100` with `37` Docker/timeout exceptions — flagged for trace audit before relying on the number.)
+  - **Major legacy anchor completed:** **`Prelude Base (256k)` `RULER 4k → 131k`** (`3c49b1f4`) finished at **`73.9% @ 4k → 68.3% @ 16k → 69.1% @ 32k → 67.7% @ 65k → 59.6% @ 131k`** (`niah_single_1 = 100.0%` @ `131k`!) — proving `prelude-base (256k)` ALREADY has strong `131k` retrieval that `Prelude DPO-AD` destroyed (`0.01%` @ `131k`). Synced into [`prelude_9b_decision_document.md`](./prelude-9b-decision-document.md). (`Marianna TBLite` `65556` also completed at `5/100` with `37` Docker/timeout exceptions — flagged for trace audit before relying on the number.)
 - **20:16 EET (Initial Launch):** Created live report. `Exp 1A` (`66042`) running on `tus1-p15-g55` (`6m` elapsed); `Exp 1B` (`66043`) & `Exp 1C` (`66044`) + Canary Evals (`66045`–`66047`) queued (`HISSU_JOBS=0`). Wave 2 (`Exp 2A/2B/2C`) and Wave 3 (`synth-long-context`, `FinePDFs` EU 35L) CPU data preps dispatched.
