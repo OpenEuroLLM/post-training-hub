@@ -307,12 +307,13 @@ def render_scorecard(
         Line2D([0], [0], marker="D", color="none", markerfacecolor="#475569", markeredgecolor="#0f172a", markersize=6.5, label="Base 256k"),
         Line2D([0], [0], marker="*", color="#15803d", lw=2.4, markerfacecolor="#15803d", markeredgecolor="#0f172a", markersize=10, label="Better than Base 256k"),
         Line2D([0], [0], marker="*", color="#dc2626", lw=2.4, markerfacecolor="#dc2626", markeredgecolor="#0f172a", markersize=10, label="Worse than Base 256k"),
-        Line2D([0], [0], marker="*", color="none", markerfacecolor="#2563eb", markeredgecolor="#0f172a", markersize=10, label="Chat-only metric (no Base 256k)"),
+        Line2D([0], [0], marker="*", color="none", markerfacecolor="#2563eb", markeredgecolor="#0f172a", markersize=10, label="Chat-only (no Base)"),
+        Line2D([0], [0], color="#0d9488", linestyle="--", lw=1.1, alpha=0.7, label="Target goal (ref)"),
     ]
     fig.legend(
         handles=legend_handles,
-        loc="upper center", bbox_to_anchor=(0.5, 0.922), ncol=4,
-        frameon=True, facecolor="#f8fafc", edgecolor="#dce3ea", fontsize=7.5,
+        loc="upper center", bbox_to_anchor=(0.5, 0.922), ncol=5,
+        frameon=True, facecolor="#f8fafc", edgecolor="#dce3ea", fontsize=7.3,
     )
 
     y_pos = np.arange(n_rows)
@@ -337,15 +338,21 @@ def render_scorecard(
 
         present = [v for v in vals if isinstance(v, (int, float))]
         pad = pspec["zoom_pad"]
+        g_lo, g_hi = pspec["gate"]
+        target_v = g_hi if pspec["lower_better"] else g_lo
         if present:
             vmin = min(present)
             vmax = max(present)
             if pspec["base_ref"] is not None:
                 vmin = min(vmin, pspec["base_ref"])
                 vmax = max(vmax, pspec["base_ref"])
+            # Include the soft target line if it sits within a reasonable zoom neighborhood
+            if abs(target_v - vmax) <= pad * 5.0 or abs(target_v - vmin) <= pad * 5.0:
+                vmin = min(vmin, target_v)
+                vmax = max(vmax, target_v)
             span = max(vmax - vmin, pad)
-            lo = max(0.0, vmin - span * 0.65)
-            hi = vmax + span * 0.72
+            lo = max(0.0, vmin - span * 0.45)
+            hi = vmax + span * 0.55
             # Reverse x-axis on lower-is-better metrics so RIGHT is ALWAYS better across all panels!
             if pspec["lower_better"]:
                 ax.set_xlim(hi, lo)
@@ -361,6 +368,14 @@ def render_scorecard(
 
         if pspec["base_ref"] is not None:
             ax.axvline(pspec["base_ref"], color="#475569", linestyle=":", lw=1.2, zorder=2)
+        if lo <= target_v <= hi:
+            ax.axvline(target_v, color="#0d9488", linestyle="--", lw=1.0, alpha=0.6, zorder=2)
+            ax.text(
+                target_v, -0.46, f"target {pspec['fmt'].format(target_v)}",
+                ha="center", va="top", fontsize=6.2, color="#0f766e", alpha=0.85,
+                bbox=dict(boxstyle="round,pad=0.12", facecolor="#f0fdfa", edgecolor="none", alpha=0.85),
+                zorder=4,
+            )
 
         for yi, (r, v) in enumerate(zip(rows, vals)):
             if v is None:
