@@ -89,10 +89,16 @@
 
 ### 4.3 Full-Mix Breakout: Earlier Reference Mixes vs. Clean Full-Mix Candidates (`0.5B` Apples-to-Apples)
 
-*Side-by-side comparison isolating only the **complete multi-source mixes** — earlier consortium reference recipes recreated at `0.5B` tokens (`Exp 1A/1B/1D/1E`) directly against our new clean full-mix candidates (`Exp 6B, 6D–6H` and live `Exp 6I` matching the running `23.07B` Stage-1 trunk).*
+*Side-by-side comparison isolating `Prelude Base (256k)` and only the **complete multi-source mixes** — earlier consortium reference recipes recreated at `0.5B` tokens (`Exp 1A/1B/1D/1E`) directly against our new clean full-mix candidates (`Exp 6B, 6D–6H` and live `Exp 6I` matching the running `23.07B` Stage-1 trunk).*
+
+![Full-Mix Apples-to-Apples Breakout: Core Retention, Translation, IF & STEM](../figures/clean-ablation-fullmix-core.png)
+
+![Full-Mix Apples-to-Apples Breakout: EU Chat, Repetition, Language Compliance & Calibration](../figures/clean-ablation-fullmix-hygiene.png)
 
 | Group / Mix Arm (`0.5B` @ `LR 2e-5`) | `FLORES+` 35L / Tier-C ↓ | `WMT24++` chrF++ ↑ (`en→xx`) | `SimpleQA` EU-8 ↑ (Abst ↓) | `Halu 10L` (`/no_think`) Fab↓ / Kwn↑ / Lng↑ | `Halu 10L` **`/think` LngOK ↑** | `EUROPA` Def / Thk (`Rep24`) | `IFBench` / `MIF-T3` ↑ | `HE+` / `AIME25` ↑ |
 |---|---:|---:|---:|---|---:|---|---|---|
+| *— Pretraining Anchor —* | | | | | | | | |
+| **`Prelude Base (256k)`** *(5-shot)* | `0.829 / 0.886` | `58.99` (`55.66`) | `4.44% (0.1%)` | N/A | N/A | N/A | N/A | `56.1` / N/A |
 | *— Earlier Reference Mixes (`0.5B` controls) —* | | | | | | | | |
 | **`Exp 1A` (`Legacy r03 raw`)** | `0.865 / 0.915` | `57.98` (`54.73`) | **`4.19%`** `(1.4%)` | `97.7 / 76.2 / 98.4` | N/A | `77.0 / — (10.2%)` | `19.0 / 26.8` | `71.3 / 2.1` |
 | **`Exp 1B` (`Clean r03`)** | `0.863 / 0.907` | **`58.09`** (`54.77`) | `3.94% (0.9%)` | `95.9 / 73.8 / 98.4` | N/A | `76.9 / — (`**`7.0%`**`)` | **`21.3`** `/ 29.4` | `68.9 / 4.2` |
