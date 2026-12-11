@@ -18,7 +18,8 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
 import numpy as np
 
-from render_ablation_scorecard import PILOT_META
+from PIL import Image
+from render_ablation_scorecard import PILOT_META, _pick_metric
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CANARY_DIR = REPO_ROOT / "results" / "canary"
@@ -82,15 +83,15 @@ HALU_THINK: dict[str, dict[str, float]] = {
 
 # (key, title, unit, higher_is_better, min_target, xlim)
 PANELS: list[tuple[str, str, str, bool, float | None, tuple[float, float]]] = [
-    ("aime25",         "AIME25 Pass@1 (↑)\nTW Canary + MF DP8",            "%",   True,  40.0, (0.0, 46.0)),
-    ("gpqa",           "GPQA Diamond (↑)\nMF DP8 (16k cap)",               "%",   True,  30.0, (0.0, 38.0)),
+    ("aime25",         "AIME25 Pass@1 (↑)\nSingle-Pass (n=30, noisy)",     "%",   True,  40.0, (0.0, 46.0)),
+    ("gpqa",           "GPQA Diamond (↑)\nSingle-Pass (n=198)",            "%",   True,  30.0, (0.0, 38.0)),
     ("europa_thk",     "EUROPA /think Acc (↑)\n36 EU Languages",           "%",   True,  88.0, (70.0, 96.0)),
     ("europa_rep24",   "EUROPA Repetition Rep24 (↓)\nReversed: right=less","%",   False, 15.0, (31.0, 2.0)),
-    ("bfcl",           "BFCL Non-Live Tool Use (↑)\nMF AST Scorer",        "%",   True,  80.0, (66.0, 92.0)),
-    ("multiif_t3",     "Multi-IF EN Turn-3 Strict (↑)\nMulti-Turn IF",     "%",   True,  40.0, (10.0, 56.0)),
+    ("bfcl",           "BFCL Non-Live Tool Use (↑)\nAST Scorer (n=1390)",  "%",   True,  80.0, (66.0, 92.0)),
+    ("multiif_t3",     "Multi-IF EN Turn-3 Strict (↑)\nMulti-Turn IF",     "%",   True,  40.0, (8.0, 56.0)),
     ("halu_known",     "OELLM-Halu Known EU Recall (↑)\n10 EU Languages",  "%",   True,  45.0, (50.0, 86.0)),
-    ("halu_fab",       "OELLM-Halu Fabrication (↓)\nReversed: right=less", "%",   False, 75.0, (101.0, 58.0)),
-    ("halu_thk_lang",  "Halu /think Language Match (↑)\nDrift to EN Check","%",   True,  90.0, (0.0, 105.0)),
+    ("halu_fab",       "OELLM-Halu Fabrication (↓)\n/no_think (right=less)","%",  False, 75.0, (101.0, 58.0)),
+    ("halu_thk_lang",  "Halu /think Language Match (↑)\nDrift to EN Check","%",   True,  90.0, (0.0, 108.0)),
 ]
 
 
@@ -112,12 +113,30 @@ def load_arms() -> list[dict[str, Any]]:
         cm_d = (bm.get("code_math") or {}).get("details") or {}
         mf = MF_EXTENDED.get(tag, {})
 
-        aime = cm_d.get("aime25_pct")
+        aime = _pick_metric(cm_d.get("aime25") or {}, ("math_verify", "accuracy", "mean", "pass"))
+        if aime is None:
+            aime = cm_d.get("aime25_pct")
         if aime is None:
             aime = mf.get("aime25")
         rep = eu_d.get("rep_span_pct")
         if rep is None:
             rep = eu_d.get("think_rep_pct") or eu_d.get("def_rep_pct")
+
+        eu_thk = eu_d.get("think_acc")
+        if eu_thk is None:
+            eu_thk = eu_d.get("think_pct")
+        eu_def = eu_d.get("def_acc")
+        if eu_def is None:
+            eu_def = eu_d.get("def_pct")
+
+        mif_t3 = _pick_metric(if_d.get("multiif_en") or {}, ("turn_3_prompt_level_strict", "turn_3", "mean"))
+        if mif_t3 is None:
+            mif_t3 = if_d.get("multiif_en_t3")
+
+        hal_thk_d = hal_d.get("thinking") if isinstance(hal_d.get("thinking"), dict) else {}
+        thk_lang = hal_thk_d.get("lang_match_pct")
+        if thk_lang is None:
+            thk_lang = HALU_THINK.get(tag, {}).get("lang_ok")
 
         arms.append({
             "tag": tag,
@@ -125,14 +144,14 @@ def load_arms() -> list[dict[str, Any]]:
             "label": label,
             "aime25": aime,
             "gpqa": mf.get("gpqa"),
-            "europa_thk": eu_d.get("think_pct") if eu_d.get("think_pct") is not None else eu_d.get("def_pct"),
-            "europa_is_def_only": eu_d.get("think_pct") is None,
+            "europa_thk": eu_thk if eu_thk is not None else eu_def,
+            "europa_is_def_only": eu_thk is None,
             "europa_rep24": rep,
             "bfcl": mf.get("bfcl"),
             "halu_known": hal_d.get("known_pct"),
             "halu_fab": hal_d.get("fab_pct"),
-            "halu_thk_lang": HALU_THINK.get(tag, {}).get("lang_ok"),
-            "multiif_t3": if_d.get("multiif_en_t3"),
+            "halu_thk_lang": thk_lang,
+            "multiif_t3": mif_t3,
         })
 
     # Include Exp 2E live fallback if Canary JSON not yet written
@@ -264,10 +283,22 @@ def main() -> int:
                ncol=4, frameon=False, fontsize=9.0)
     fig.tight_layout(rect=[0.0, 0.01, 1.0, 0.94])
 
-    for out in OUT_PATHS:
+    tmp = OUT_PATHS[0]
+    tmp.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(tmp, dpi=180, facecolor="white", edgecolor="none")
+    plt.close(fig)
+    im = Image.open(tmp)
+    if im.mode != "RGB":
+        bg = Image.new("RGB", im.size, (255, 255, 255))
+        if im.mode == "RGBA":
+            bg.paste(im, mask=im.split()[3])
+        else:
+            bg = im.convert("RGB")
+        bg.save(tmp, format="PNG")
+    for out in OUT_PATHS[1:]:
         out.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(out, dpi=180)
-    print(f"Rendered reasoning/hygiene scorecard ({n} pilots, 8 panels) -> {[str(p) for p in OUT_PATHS]}")
+        out.write_bytes(tmp.read_bytes())
+    print(f"Rendered reasoning/hygiene scorecard ({n} pilots, 9 panels, RGB) -> {[str(p) for p in OUT_PATHS]}")
     return 0
 
 
