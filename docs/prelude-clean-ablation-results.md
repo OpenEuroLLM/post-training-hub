@@ -169,7 +169,9 @@
 | **`7D` (`15% FR FP`)** | `0.844 / 0.880` | `0.952` | `57.62` | `2.75% (9.7%)` | `66.4 / 71.2 / 98.2` | `25.5 / 68.8 / 88.4` | `86.3 / 97.9 (11.8%)` | `17.0 / 35.5` | `81.7 / 30.4` | `1,805 / 365 ch (6.7%)` *(FR 2,163)* | `3,458 ch` |
 | **`7E` (`15% MT FP`)** | `0.845 / 0.877` | `0.950` | `57.82` | `2.94% (7.7%)` | `65.5 / 75.0 / 96.4` | `31.8 / 76.2 / 91.2` | `77.1 / 93.1 (15.2%)` | `17.0 / 36.0` | `72.6 / 35.8` | `1,411 / 297 ch (4.7%)` | `2,291 ch` |
 
-### 4.6 `RULER 4k → 131k` Long-Context Generalization (`Exp 2C`, `4A`, `4B` Complete; `4C–4D` Running)
+### 4.6 `RULER 4k → 131k` Long-Context Generalization (`Exp 2C`, `4A–4C` Complete; `4D` Running)
+
+![RULER 4k to 131k Long-Context Generalization Breakout](../figures/clean-ablation-ruler-breakout.png)
 
 | Checkpoint (`apply_chat_template=false`, `n=100`/len) | `4k` | `8k` | `16k` | `32k` | `65k` | **`131k`** | `HotpotQA 65k/131k` | `SQuAD 65k/131k` | Notes |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
