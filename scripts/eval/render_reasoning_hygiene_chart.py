@@ -86,11 +86,11 @@ PANELS: list[tuple[str, str, str, bool, float | None, tuple[float, float]]] = [
     ("aime25",         "AIME25 Pass@1 (↑)\nSingle-Pass (n=30, noisy)",     "%",   True,  40.0, (0.0, 46.0)),
     ("gpqa",           "GPQA Diamond (↑)\nSingle-Pass (n=198)",            "%",   True,  30.0, (0.0, 38.0)),
     ("europa_thk",     "EUROPA /think Acc (↑)\n35 Prelude Languages",       "%",   True,  90.0, (72.0, 100.5)),
-    ("europa_rep24",   "EUROPA Repetition Rep24 (↓)\nReversed: right=less","%",   False, 15.0, (31.0, 2.0)),
+    ("europa_rep24",   "EUROPA Repetition Rep24 (↓)\nRight-anchored: shorter = less","%", False, 15.0, (32.0, 0.0)),
     ("bfcl",           "BFCL Non-Live Tool Use (↑)\nAST Scorer (n=1390)",  "%",   True,  80.0, (66.0, 92.0)),
     ("multiif_t3",     "Multi-IF EN Turn-3 Strict (↑)\nMulti-Turn IF",     "%",   True,  40.0, (8.0, 56.0)),
     ("halu_known",     "OELLM-Halu Known EU Recall (↑)\n10 EU Languages",  "%",   True,  45.0, (50.0, 86.0)),
-    ("halu_fab",       "OELLM-Halu Fabrication (↓)\n/no_think (right=less)","%",  False, 75.0, (101.0, 44.0)),
+    ("halu_fab",       "OELLM-Halu Fabrication (↓)\nRight-anchored: shorter = less","%", False, 75.0, (118.0, 0.0)),
     ("halu_thk_lang",  "Halu /think Language Match (↑)\nDrift to EN Check","%",   True,  90.0, (0.0, 108.0)),
 ]
 
@@ -255,19 +255,27 @@ def main() -> int:
             is_best = (best_val is not None and abs(v - best_val) < 1e-6)
             edge = "#111827" if is_best else "white"
             lw = 1.6 if is_best else 0.7
-            # Draw lollipop/bar from left edge of axis to value
-            ax.hlines(y, xlim[0], v, color=color, alpha=0.35, linewidth=6.5, zorder=2)
+            # For higher-is-better panels, extend bar from left edge (low -> v).
+            # For lower-is-better reversed panels (right=0/less), extend bar from the RIGHT edge (0 -> v)
+            # so shorter bar = literally less repetition/fabrication AND further-right dot = better!
+            bar_origin = xlim[0] if hib else xlim[1]
+            ax.hlines(y, bar_origin, v, color=color, alpha=0.35, linewidth=6.5, zorder=2)
             ax.scatter([v], [y], color=color, edgecolor=edge, linewidth=lw, s=78 if is_best else 58, zorder=4)
 
-            # Label value cleanly to the right of dot (toward better direction)
+            # Place label cleanly outside the bar tip (to the right for hib=True, to the left for hib=False)
             span = xlim[1] - xlim[0]  # negative when reversed!
-            offset = span * 0.025
             txt = f"{v:.3f}" if unit == "bpb" else f"{v:.1f}%"
             if key == "europa_thk" and arm.get("europa_is_def_only"):
                 txt += "†"
-            ax.text(v + offset, y, txt, va="center", ha="left",
-                    fontsize=8.2, fontweight="bold" if is_best else "normal",
-                    color="#111827" if is_best else "#374151", zorder=5)
+            if hib:
+                ax.text(v + span * 0.025, y, txt, va="center", ha="left",
+                        fontsize=8.2, fontweight="bold" if is_best else "normal",
+                        color="#111827" if is_best else "#374151", zorder=5)
+            else:
+                # span is negative; v - span * 0.025 moves LEFT (toward larger values, outside the right-anchored bar!)
+                ax.text(v - span * 0.025, y, txt, va="center", ha="right",
+                        fontsize=8.2, fontweight="bold" if is_best else "normal",
+                        color="#111827" if is_best else "#374151", zorder=5)
 
         ax.set_ylim(-0.75, n - 0.15)
         ax.spines["top"].set_visible(False)

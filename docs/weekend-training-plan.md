@@ -87,15 +87,17 @@ python3 scripts/mixes/materialize_mix.py \
 
 ## 3. Option 1 Weekend Execution Schedule & Narrowing Gates
 
-### Live Status (Fri Dec 11, 18:52 EET)
+### Live Status (Fri Dec 11, 21:48 EET)
 - **Phase A (`29/29` `0.5B` pilots + full clean pools + 8-node smoke): COMPLETE.**
-  - *Gate 1 (`FinePDFs` `5.2%` in Stage-1 → `0%` in Stage-2):* **CLEARED.** `Exp 6D` (`10B · 5% FP`) matched `6H` (`0% FP`) on `Multi-IF T3` (`40.0%` vs `40.1%`) while beating it on `FLORES+`, `WMT`, `SimpleQA`, and `IFBench`; `Exp 6G` (`47B · 7% FP`) beat `6F` (`0% FP`, `EUROPA /think 96.5%`, `Rep24 9.8%`, `IFB 19.7%`); `15%` stress tests (`7D` FR, `7E` MT) showed zero collapse.
-  - *Gate 2 (`65k` LC `Exp 4A`):* **CLEARED.** `Exp 4A` (`5%` clean `65k` LC) beat `Exp 2C` (`0%` LC) at all 6 RULER lengths (`65k: 76.2% vs 72.9%`, `131k: 67.1% vs 65.4%`, `+7.5 pp` above Base `59.6%`). `Exp 4B–4D` RULER finishing on Model Factory (`4B` at `7/10`).
+  - *Gate 1 (`FinePDFs` `5.2%` in Stage-1 → `0%` in Stage-2):* **CLEARED.** `Exp 6D` (`10B · 5% FP`) matched `6H` (`0% FP`) on `Multi-IF T3` (`40.0%` vs `40.1%`) while beating it on `FLORES+`, `WMT`, `SimpleQA`, and `IFBench`; `Exp 6G` (`47B · 7% FP`) beat `6F` (`0% FP`, `EUROPA 35L /think 98.6%`, `Rep24 9.8%`, `IFB 19.7%`); `15%` stress tests (`7D` FR, `7E` MT) showed zero collapse.
+  - *Gate 2 (`65k` LC `Exp 4A`):* **CLEARED.** `Exp 4A` (`5%` clean `65k` LC) beat `Exp 2C` (`0%` LC) at all 6 RULER lengths (`65k: 76.2% vs 72.9%`, `131k: 67.1% vs 65.4%`, `+7.5 pp` above Base `59.6%`). `Exp 4B` (`+Flag #1`) completed `10/10` confirming template inflation with `-3.0 pp` HotpotQA / `-2.7 pp` SQuAD `65k` loss; `Exp 4C` (`7/10`) and `Exp 4D` (`0/10`) running on Model Factory.
   - *All 5 full-scale clean pools & mixes materialized (`0:0`):* Stage-1 (`8.47M` rows, `23.07B` tok, `34/34` EU langs incl. Estonian `ekk_Latn` at `36.8M` tok), Stage-2A (`1.10B` tok, `0%` FP / `0%` LC), Stage-2B (`1.30B` tok, `0%` FP / `+15.4%` LC).
-  - *8-node FSDP2 smoke check (`66283`, `64 × MI325X`, `primus_v26.1.sif` + ROCm 7.1 signal-pool fix, `65k` pack, `effective_batch_size=64`):* **PASSED (`0:0`)** at **`301k–318k tok/s`** (`4,716–4,964 tok/s/GPU`, `13.0–14.2 s/step`), smooth loss (`0.729 → 0.639`) and grad norm (`6.11 → 0.57`), piecewise cosine `2.0e-5 → 4.0e-6` verified, and `inference_checkpoints/step-10` exported cleanly in `16s`. Projected full `23.07B` Stage-1 runtime: **`~21.5 h`**.
-- **Phase B (Stage-1 `23.07B` Trunk): QUEUED & AUTO-TRIGGERING.**
-  - `66284` (`tok-s1-py310`, 1 node): finishing Python 3.10 `HF_DATASETS_CACHE` tokenization/packing for Stage-1 (~18 min).
-  - `66286` (`prelude-s1-23b-fp5`, **8 nodes = `64 × MI325X`**, `--dependency=afterok:66284`, `amd-tw-verification`): launches automatically on completion of `66284` (~19:10 EET → ETA ~Sat Dec 12 16:45 EET), saving inference checkpoints every `1,000` steps (`~4.2B` tok) for live Canary + Model Factory evals.
+  - *8-node FSDP2 smoke check (`66283`, `64 × MI325X`, `primus_v26.1.sif` + ROCm 7.1 signal-pool fix, `65k` pack, `effective_batch_size=64`):* **PASSED (`0:0`)** at `301k–318k tok/s` (`13.0–14.2 s/step`), `inference_checkpoints/step-10` exported cleanly in `16s`.
+  - *Pre-tokenization (`66284`, `tok-s1-py310`):* **PASSED (`0:0`)** in `17m10s` (all `8,467,651` Stage-1 rows packed in shared Python 3.10 `HF_DATASETS_CACHE`).
+- **Phase B (Stage-1 `23.07B` Trunk + `Exp 6I` Exact-Mix Pilot): RUNNING LIVE.**
+  - **`66286` (`prelude-s1-23b-fp5`, 8 nodes = `64 × MI325X`):** Started `19:07 EET`. At **step `530 / 5,572` (`2.19B / 23.07B` tok, `9.5%`)**: `loss = 0.551`, `grad_norm = 0.180`, `mean_token_accuracy = 83.2%`, `lr = 1.984e-5`, **`261.2k tok/s`** mean throughput. `checkpoint-500` saved cleanly (`21:34 EET`). First permanent BF16 eval checkpoint **`step-1000` (`4.14B` tok)** lands **~`23:50 EET`**; full Stage-1 ETA **~`19:45 EET` Sat Dec 12**.
+  - **Live Telemetry (Tensorbase FastTrackML):** `http://tus1-vm-amd-k8s-001:5000/#/experiments/12` (experiment `prelude-9b-clean-sft`: `66286` synced every 30 min; `Exp 6I` and Stage-2A/2B stream natively via `wandb_shim`).
+  - **`66294` → `66295` (`Exp 6I`, `0.5B` exact Stage-1 Final Mix pilot on free 9th node `g47`):** `60%` trained (`loss = 0.5625`, `48.8k tok/s`); Canary finishes **~`23:10 EET`**, right before `66286`'s `step-1000` eval takes `g47`.
 
 ### Phase A — Close Remaining `0.5B` Gates & Prepare Full Clean Pools (Fri 15:30–18:50 EET — DONE)
 1. **Harvest final `Exp 6D–6H`, `Exp 7D/7E` (`15%` FR/MT `FinePDFs`), `Exp 1C-strip`, and `RULER 4k→131k` (`Exp 2C`, `4A–4D`):**
@@ -121,3 +123,41 @@ Branch **`3` fast `4e-6 → 1e-6` (`0%` `FinePDFs`) arms** from the winning Stag
 
 ### Phase D — Broad Eval & Monday Team Package (Sun Afternoon → Mon 08:30 EET)
 - Run **`posttrain-broad-v1+ruler+bfcl`** on the winning finalist(s) and publish updated results, charts, and PDFs to `OpenEuroLLM/post-training-hub`.
+
+---
+
+## 4. Live Full-Scale Stage-1 Training & Checkpoint Evaluation Trajectory
+
+Both charts below are refreshed automatically throughout the weekend (`scripts/eval/render_stage1_trajectory.py`) as Stage-1 (`66286`) trains and each intermediate checkpoint (`step-1000` → `final` + `Stage-2A/2B/Merge`) completes Canary (`sft-ablation-v1`, standardized to **EUROPA 35L** excluding OOV Georgian `kat`) and Model Factory (`BFCL`, `RULER 4k→131k`, `GPQA Diamond`, `Global-MMLU`, `Belebele`) evaluation.
+
+### 4.1 Live Stage-1 Training Curves (`66286`, `64 × MI325X`)
+
+![Live Stage-1 Training Curves](../figures/stage1-live-training-curves.png)
+
+### 4.2 Checkpoint Evaluation Trajectory vs. Base & Prior Full-Scale Baselines
+
+Horizontal reference bands anchor our live trajectory directly against **Prelude Base (`256k`)** and the three prior full-scale consortium baselines (**Marianna SFT v2 `37.7B`**, **Prelude SFT run3 `50B @ LR 8e-5`**, and **Prelude DPO-AD `50B`**). Checkpoints populate progressively from `Exp 6I (0.5B)` through `step-1000 (4.1B)` → `final (23.1B)` and `Stage-2A/2B/Merge`.
+
+![Stage-1 & Stage-2 Checkpoint Eval Trajectory vs. Full-Scale Baselines](../figures/stage1-checkpoint-trajectory.png)
+
+### 4.3 Baseline-vs-Checkpoint Tracking Table (EUROPA 35L Standard)
+
+| Model / Checkpoint | Tokens | FLORES+ 35L bpb (↓) | Tier-C bpb (↓) | WMT24++ chrF2 (↑) | SimpleQA EU-8 (↑) | SimpleQA Abst (↓) | Halu Known (↑) | Halu Fab (↓) | EUROPA 35L `/no_think` (↑) | EUROPA 35L `/think` (↑) | Rep24 (↓) | Multi-IF T3 (↑) | IFBench (↑) | HE+ (↑) | AIME25 (↑) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Prelude Base (`256k`, 5-shot anchor)** | `0B` | **`0.829`** | **`0.886`** | **`58.99`** | **`4.44%`** | **`0.1%`** | — | — | — | — | — | — | — | `56.1%` | — |
+| **Marianna SFT v2** *(full baseline)* | `37.7B` | `0.862` | `0.921` | `57.80` | `4.19%` | `0.1%` | `53.8%` | `97.7%` | `75.4%` | `70.9%` | `31.9%` | `27.8%` | `18.3%` | `75.0%` | `42.9%` |
+| **Prelude SFT run3** *(LR `8e-5` baseline)* | `50.0B` | `1.304` | `1.476` | `55.98` | `2.56%` | `3.3%` | `16.2%` | `72.3%` | — | — | — | — | — | — | — |
+| **Prelude DPO-AD** *(legacy baseline)* | `50.0B` | `1.397` | `1.563` | `49.40` | `0.56%` | `35.3%` | `18.8%` | `8.2%` | `90.5%` | `88.7%` | `5.6%` | `41.1%` | `20.0%` | `65.2%` | `31.7%` |
+| *Early-Regroup Safety Gate* | — | `<= 0.889` | — | `>= 56.5` | — | `<= 15.0%` | — | — | — | — | `<= 15.0%` | — | — | — | — |
+| **Option 1 (`Exp 6I`, exact Stage-1 mix)** | `0.50B` | *ETA ~23:10* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
+| **Stage-1 `step-1000`** *(BF16 ckpt)* | `4.14B` | *ETA ~00:25* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
+| **Stage-1 `step-2000`** *(+ MF deep evals)* | `8.28B` | *ETA ~04:50* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
+| **Stage-1 `step-3000`** | `12.42B` | *ETA ~09:15* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
+| **Stage-1 `step-4000`** *(+ MF deep evals)* | `16.56B` | *ETA ~13:40* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
+| **Stage-1 `step-5000`** | `20.70B` | *ETA ~18:05* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
+| **Stage-1 `final`** *(+ MF deep evals)* | `23.07B` | *Sat evening* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
+| **Stage-2A (`0%` FP / `0%` LC)** | `+1.10B` | *Sat night* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
+| **Stage-2B (`0%` FP / `+15.4%` LC)** | `+1.30B` | *Sun morning* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
+| **Stage-2 Merge (`S2-A` + `S2-LC`)** | `+1.10B` | *Sun midday* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
+
+*Note on checkpoint cadence:* `66286` saves resumable FSDP checkpoints every `500` steps (`checkpoint-500`, `1000`, ..., `save_total_limit=3`) and permanent BF16 inference checkpoints every `1,000` steps (`~4.14B` tok). `checkpoint-500` (`~2.07B` tok, saved cleanly at `21:34 EET`) can also be snapshotted before `step-1500` rotates it if we want an extra post-warmup anchor.

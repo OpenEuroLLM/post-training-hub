@@ -1,0 +1,402 @@
+#!/usr/bin/env python3
+"""Render live Stage-1 8-node training curves and full-scale checkpoint eval trajectory.
+
+Outputs (opaque RGB PNGs, Preview-safe):
+  1. figures/stage1-live-training-curves.png
+     Live 66286 training telemetry (Loss, Grad Norm, LR, Mean Token Acc, Throughput)
+     vs. tokens seen (0 -> 23.07B) with vertical checkpoint markers.
+  2. figures/stage1-checkpoint-trajectory.png
+     Full-scale checkpoint eval trajectory (step-1000..final + Stage-2) compared
+     directly against Prelude Base (256k), Marianna SFT v2 (37.7B), Prelude SFT run3 (50B),
+     and Prelude DPO-AD (50B).
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import shutil
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+from PIL import Image
+
+
+# Full-scale baseline anchors (Prelude Base + prior full-scale consortium runs)
+FULL_BASELINES: dict[str, dict[str, Any]] = {
+    "base": {
+        "label": "Prelude Base (256k)",
+        "color": "#334155",
+        "ls": ":",
+        "bpb_35l": 0.829,
+        "bpb_tier_c": 0.886,
+        "wmt_chrf": 58.99,
+        "sqa_eu8": 4.44,
+        "sqa_abst": 0.1,
+        "halu_known": None,
+        "halu_fab": None,
+        "halu_thk_lang": None,
+        "europa_35l_def": None,
+        "europa_35l_thk": None,
+        "europa_rep24": None,
+        "multiif_t3": None,
+        "ifbench": None,
+        "he_plus": 56.1,
+        "aime25": None,
+    },
+    "marianna": {
+        "label": "Marianna SFT v2 (37.7B)",
+        "color": "#b45309",
+        "ls": "--",
+        "bpb_35l": 0.862,
+        "bpb_tier_c": 0.921,
+        "wmt_chrf": 57.80,
+        "sqa_eu8": 4.19,
+        "sqa_abst": 0.1,
+        "halu_known": 53.8,
+        "halu_fab": 97.7,
+        "halu_thk_lang": None,
+        "europa_35l_def": 75.4,
+        "europa_35l_thk": 70.9,
+        "europa_rep24": 31.9,
+        "multiif_t3": 27.8,
+        "ifbench": 18.3,
+        "he_plus": 75.0,
+        "aime25": 42.9,
+    },
+    "run3": {
+        "label": "Prelude SFT run3 (50B, 8e-5)",
+        "color": "#7c3aed",
+        "ls": "-.",
+        "bpb_35l": 1.304,
+        "bpb_tier_c": 1.476,
+        "wmt_chrf": 55.98,
+        "sqa_eu8": 2.56,
+        "sqa_abst": 3.3,
+        "halu_known": 16.2,
+        "halu_fab": 72.3,
+        "halu_thk_lang": None,
+        "europa_35l_def": None,
+        "europa_35l_thk": None,
+        "europa_rep24": None,
+        "multiif_t3": None,
+        "ifbench": None,
+        "he_plus": None,
+        "aime25": None,
+    },
+    "dpo_ad": {
+        "label": "Prelude DPO-AD (50B)",
+        "color": "#dc2626",
+        "ls": (0, (3, 2)),
+        "bpb_35l": 1.397,
+        "bpb_tier_c": 1.563,
+        "wmt_chrf": 49.40,
+        "sqa_eu8": 0.56,
+        "sqa_abst": 35.3,
+        "halu_known": 18.8,
+        "halu_fab": 8.2,
+        "halu_thk_lang": None,
+        "europa_35l_def": 90.5,
+        "europa_35l_thk": 88.7,
+        "europa_rep24": 5.6,
+        "multiif_t3": 41.1,
+        "ifbench": 20.0,
+        "he_plus": 65.2,
+        "aime25": 31.7,
+    },
+}
+
+STAGE1_CKPT_ORDER: list[tuple[str, float, str]] = [
+    ("exp6i-mix-stage1-23b-fp5-500m", 0.50, "0.5B\n(6I)"),
+    ("prelude-s1-23b-fp5-step1000",   4.14, "4.1B\n(s1000)"),
+    ("prelude-s1-23b-fp5-step2000",   8.28, "8.3B\n(s2000)"),
+    ("prelude-s1-23b-fp5-step3000",  12.42, "12.4B\n(s3000)"),
+    ("prelude-s1-23b-fp5-step4000",  16.56, "16.6B\n(s4000)"),
+    ("prelude-s1-23b-fp5-step5000",  20.70, "20.7B\n(s5000)"),
+    ("prelude-s1-23b-fp5-final",     23.07, "23.1B\n(S1)"),
+    ("prelude-s2a-1p1b-nolc",        24.17, "S2-A\n(noLC)"),
+    ("prelude-s2b-1p3b-lc",          24.37, "S2-B\n(+LC)"),
+    ("prelude-s2-merge",             24.60, "S2-Mrg"),
+]
+
+
+def _save_opaque_rgb(fig: plt.Figure, paths: list[Path], dpi: int = 220) -> None:
+    tmp = paths[0].with_suffix(".tmp.png")
+    fig.savefig(tmp, dpi=dpi, facecolor="white", bbox_inches="tight", pad_inches=0.22)
+    plt.close(fig)
+    im = Image.open(tmp)
+    if im.mode != "RGB":
+        bg = Image.new("RGB", im.size, (255, 255, 255))
+        if im.mode == "RGBA":
+            bg.paste(im, mask=im.split()[3])
+        else:
+            bg.paste(im)
+        im = bg
+    im.save(paths[0], format="PNG", optimize=True)
+    tmp.unlink(missing_ok=True)
+    for extra in paths[1:]:
+        extra.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(paths[0], extra)
+
+
+def _pick(d: dict[str, Any], substrings: tuple[str, ...]) -> float | None:
+    if not isinstance(d, dict):
+        return None
+    for sub in substrings:
+        for k, v in d.items():
+            if sub in k and isinstance(v, (int, float)):
+                val = float(v)
+                return val * 100.0 if val <= 1.0 else val
+    return None
+
+
+def parse_step_log(log_path: Path, log_interval: int = 10) -> list[dict[str, float]]:
+    rows: list[dict[str, float]] = []
+    if not log_path.exists():
+        return rows
+    for line in log_path.read_text(errors="replace").splitlines():
+        line = line.strip()
+        if not (line.startswith("{'loss':") or line.startswith('{"loss":')):
+            continue
+        try:
+            d = ast.literal_eval(line)
+            if "loss" in d and "num_input_tokens_seen" in d:
+                step = (len(rows) + 1) * log_interval
+                rows.append({
+                    "step": float(step),
+                    "tokens_B": float(d["num_input_tokens_seen"]) / 1e9,
+                    "loss": float(d["loss"]),
+                    "grad_norm": float(d.get("grad_norm", "nan")),
+                    "lr": float(d.get("learning_rate", "nan")),
+                    "acc": float(d.get("mean_token_accuracy", "nan")) * 100.0,
+                    "tok_s": float(d.get("throughput/tokens_per_sec", "nan")) / 1e3,
+                })
+        except Exception:
+            pass
+    return rows
+
+
+def render_live_curves(rows: list[dict[str, float]], out_paths: list[Path]) -> None:
+    if not rows:
+        return
+    toks = np.array([r["tokens_B"] for r in rows])
+    loss = np.array([r["loss"] for r in rows])
+    gn = np.array([r["grad_norm"] for r in rows])
+    lr = np.array([r["lr"] * 1e5 for r in rows])
+    acc = np.array([r["acc"] for r in rows])
+    tps = np.array([r["tok_s"] for r in rows])
+    latest = rows[-1]
+
+    fig, axes = plt.subplots(2, 2, figsize=(15.5, 8.2), sharex=True)
+    fig.patch.set_facecolor("white")
+
+    ckpt_B = [2.07, 4.14, 8.28, 12.42, 16.56, 20.70]
+    x_max = max(2.5, toks[-1] * 1.12)
+
+    def _finish_ax(ax: plt.Axes, title: str, ylabel: str) -> None:
+        ax.set_title(title, fontsize=10.8, fontweight="bold", color="#0f172a", pad=8)
+        ax.set_ylabel(ylabel, fontsize=9.2, color="#334155")
+        ax.set_xlim(0, x_max)
+        ax.grid(True, color="#e2e8f0", linewidth=0.7)
+        ax.set_axisbelow(True)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+        for cb in ckpt_B:
+            if cb <= x_max:
+                ax.axvline(cb, color="#94a3b8", linestyle="--", linewidth=0.9, zorder=1)
+
+    # Panel 1: Training Loss
+    ax = axes[0, 0]
+    ax.plot(toks, loss, color="#1d4ed8", linewidth=2.0, marker="o", markersize=2.8, label="Train Loss (10-step avg)")
+    if len(loss) >= 5:
+        win = min(7, len(loss))
+        sm = np.convolve(loss, np.ones(win) / win, mode="valid")
+        ax.plot(toks[win - 1:], sm, color="#0f172a", linewidth=1.6, linestyle="-", label=f"Rolling avg ({win*10} steps)")
+    ax.legend(loc="upper right", fontsize=8.3, frameon=True, facecolor="white", edgecolor="#cbd5e1")
+    _finish_ax(ax, f"Training Loss (latest: {latest['loss']:.4f} @ step {int(latest['step'])})", "Cross-Entropy Loss")
+
+    # Panel 2: Mean Token Accuracy
+    ax = axes[0, 1]
+    ax.plot(toks, acc, color="#15803d", linewidth=2.0, marker="o", markersize=2.8)
+    _finish_ax(ax, f"Assistant Token Accuracy (latest: {latest['acc']:.2f}%)", "Accuracy (%)")
+
+    # Panel 3: Grad Norm & Learning Rate
+    ax = axes[1, 0]
+    ax.plot(toks, gn, color="#ea580c", linewidth=1.8, marker="o", markersize=2.5, label="Grad Norm (left)")
+    ax.set_ylim(0, max(0.6, float(np.nanpercentile(gn, 98)) * 1.15))
+    ax2 = ax.twinx()
+    ax2.plot(toks, lr, color="#7c3aed", linewidth=1.8, linestyle="--", label="LR × 1e-5 (right)")
+    ax2.set_ylabel("Learning Rate (× 1e-5)", fontsize=9.0, color="#7c3aed")
+    ax2.set_ylim(0, 2.3)
+    ax2.spines["top"].set_visible(False)
+    lines1, labels1 = ax.get_legend_handles_labels()
+    lines2, labels2 = ax2.get_legend_handles_labels()
+    ax.legend(lines1 + lines2, labels1 + labels2, loc="upper right", fontsize=8.2, frameon=True, facecolor="white", edgecolor="#cbd5e1")
+    _finish_ax(ax, f"Gradient Norm ({latest['grad_norm']:.3f}) & Piecewise Cosine LR ({latest['lr']:.2e})", "Grad Norm")
+    ax.set_xlabel("Non-Padding Tokens Seen (Billions, target = 23.07B)", fontsize=9.2, color="#334155")
+
+    # Panel 4: Aggregate Throughput (k tok/s across 64 MI325X GPUs)
+    ax = axes[1, 1]
+    ax.plot(toks, tps, color="#0284c7", linewidth=1.9, marker="o", markersize=2.6)
+    avg_tps = float(np.nanmean(tps[1:])) if len(tps) > 1 else float(tps[0])
+    ax.axhline(avg_tps, color="#0f172a", linestyle=":", linewidth=1.2)
+    ax.text(x_max * 0.98, avg_tps + 4, f"Mean: {avg_tps:.1f}k tok/s ({avg_tps/64:.2f}k/GPU)", ha="right", va="bottom", fontsize=8.2, fontweight="bold", color="#0f172a")
+    _finish_ax(ax, f"Cluster Throughput (64 × MI325X, 65k pack)", "k tokens / sec")
+    ax.set_xlabel("Non-Padding Tokens Seen (Billions, target = 23.07B)", fontsize=9.2, color="#334155")
+
+    ts = datetime.now(ZoneInfo("Europe/Helsinki")).strftime("%Y-%m-%d %H:%M EET")
+    pct = latest["tokens_B"] / 23.07 * 100.0
+    fig.suptitle(
+        f"Stage-1 Full-Scale Trunk (Job 66286 · 8 Nodes / 64 MI325X) — {latest['tokens_B']:.2f}B / 23.07B Tokens ({pct:.1f}%)",
+        fontsize=13.2, fontweight="bold", y=1.01, color="#0f172a",
+    )
+    fig.text(
+        0.5, -0.02,
+        f"Mix: <=0.96x EN, 1.8x EU/IF, 5.2% FinePDFs EU34 (34/34L), 4.3% clean 65k LC · Dashed vertical lines mark 500/1000-step checkpoints · Updated {ts}.",
+        ha="center", fontsize=8.5, color="#475569",
+    )
+    plt.tight_layout()
+    _save_opaque_rgb(fig, out_paths)
+
+
+def load_stage1_ckpts(canary_dir: Path) -> list[dict[str, Any]]:
+    pts: list[dict[str, Any]] = []
+    for tag, tok_b, short_lbl in STAGE1_CKPT_ORDER:
+        p = canary_dir / f"{tag}.json"
+        if not p.exists():
+            continue
+        raw = json.loads(p.read_text())
+        bm = raw.get("benchmarks") or {}
+        bpb_d = (bm.get("bpb") or {}).get("details") or {}
+        wmt_d = (bm.get("wmt24pp") or {}).get("details") or {}
+        sqa_d = (bm.get("simpleqa") or {}).get("details") or {}
+        hal_d = (bm.get("hallucination") or {}).get("details") or {}
+        hal_thk = hal_d.get("thinking") or {}
+        eur_d = (bm.get("europa") or {}).get("details") or {}
+        if_d = (bm.get("if_multiif") or {}).get("details") or {}
+        cm_d = (bm.get("code_math") or {}).get("details") or {}
+
+        eur_def = eur_d.get("def_acc")
+        eur_thk = eur_d.get("think_acc")
+        pl_path = canary_dir / "per_lang" / f"{tag}.json"
+        if pl_path.exists():
+            pl = json.loads(pl_path.read_text())
+            ed35 = [v for k, v in (pl.get("europa_36l_def") or {}).items() if k != "kat"]
+            et35 = [v for k, v in (pl.get("europa_36l_think") or {}).items() if k != "kat"]
+            if ed35:
+                eur_def = sum(ed35) / len(ed35)
+            if et35:
+                eur_thk = sum(et35) / len(et35)
+
+        pts.append({
+            "tag": tag,
+            "tok_b": tok_b,
+            "short": short_lbl,
+            "bpb_35l": bpb_d.get("macro_bpb"),
+            "bpb_tier_c": bpb_d.get("tier_c_bpb"),
+            "wmt_chrf": wmt_d.get("chrf2"),
+            "sqa_eu8": sqa_d.get("eu8_acc_pct"),
+            "sqa_abst": sqa_d.get("eu8_abst_pct"),
+            "halu_known": hal_d.get("known_pct"),
+            "halu_fab": hal_d.get("fab_pct"),
+            "halu_thk_lang": hal_thk.get("lang_match_pct"),
+            "europa_35l_def": eur_def,
+            "europa_35l_thk": eur_thk,
+            "europa_rep24": eur_d.get("rep_span_pct"),
+            "multiif_t3": _pick(if_d.get("multiif_en") or {}, ("turn_3_prompt_level_strict", "turn_3")),
+            "ifbench": _pick(if_d.get("ifbench") or {}, ("prompt_level_strict", "strict")),
+            "he_plus": _pick(cm_d.get("humaneval_plus") or {}, ("pass@1", "accuracy")),
+            "aime25": _pick(cm_d.get("aime25") or {}, ("math_verify", "accuracy")),
+        })
+    return pts
+
+
+def render_ckpt_trajectory(pts: list[dict[str, Any]], out_paths: list[Path]) -> None:
+    panels = [
+        ("bpb_35l",        "FLORES+ 35L Macro bpb ↓",        "{:.3f}", (0.80, 1.05), ["base", "marianna"]),
+        ("wmt_chrf",       "WMT24++ EU 15L chrF++ ↑",        "{:.2f}", (55.0, 59.6), ["base", "marianna", "run3"]),
+        ("sqa_eu8",        "SimpleQA EU-8 Acc ↑ (%)",        "{:.2f}", (0.0, 5.2),   ["base", "marianna", "run3", "dpo_ad"]),
+        ("halu_known",     "OELLM-Halu Known Recall ↑ (%)",  "{:.1f}", (10.0, 86.0), ["marianna", "run3", "dpo_ad"]),
+        ("europa_35l_thk", "EUROPA 35L /think Acc ↑ (%)",    "{:.1f}", (65.0, 102.0),["marianna", "dpo_ad"]),
+        ("europa_rep24",   "EUROPA Rep24 Loop Rate ↓ (%)",   "{:.1f}", (0.0, 35.0),  ["marianna", "dpo_ad"]),
+        ("multiif_t3",     "Multi-IF Turn-3 Strict ↑ (%)",   "{:.1f}", (10.0, 55.0), ["marianna", "dpo_ad"]),
+        ("he_plus",        "HumanEval+ Pass@1 ↑ (%)",        "{:.1f}", (52.0, 90.0), ["base", "marianna", "dpo_ad"]),
+    ]
+    fig, axes = plt.subplots(2, 4, figsize=(19.0, 8.6))
+    fig.patch.set_facecolor("white")
+
+    for ax, (key, title, fmt, ylim, refs) in zip(axes.flat, panels):
+        ax.set_title(title, fontsize=10.2, fontweight="bold", color="#0f172a", pad=7)
+        ax.set_ylim(*ylim)
+        ax.set_xlim(-0.5, 25.5)
+        ax.grid(True, color="#e2e8f0", linewidth=0.7)
+        ax.set_axisbelow(True)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+
+        for rk in refs:
+            rb = FULL_BASELINES[rk]
+            rv = rb.get(key)
+            if rv is not None and ylim[0] <= rv <= ylim[1]:
+                ax.axhline(rv, color=rb["color"], linestyle=rb["ls"], linewidth=1.35, label=f"{rb['label']}: {fmt.format(rv)}")
+
+        xs = [pt["tok_b"] for pt in pts if pt.get(key) is not None]
+        ys = [pt[key] for pt in pts if pt.get(key) is not None]
+        if xs:
+            ax.plot(xs, ys, color="#15803d", linewidth=2.2, marker="o", markersize=6.5, zorder=5, label="Option 1 Clean SFT")
+            for x, y in zip(xs, ys):
+                ax.annotate(fmt.format(y), (x, y), xytext=(0, 7), textcoords="offset points", ha="center", fontsize=7.8, fontweight="bold", color="#14532d")
+        else:
+            ax.text(12.5, (ylim[0] + ylim[1]) / 2.0, "Awaiting Exp 6I (~23:10 EET)\n& step-1000 (~00:25 EET)",
+                    ha="center", va="center", fontsize=8.5, style="italic", color="#64748b",
+                    bbox=dict(boxstyle="round,pad=0.35", facecolor="#f8fafc", edgecolor="#cbd5e1"))
+
+        ax.set_xlabel("Tokens Trained (B)", fontsize=8.5, color="#334155")
+        ax.legend(loc="best", fontsize=7.0, frameon=True, facecolor="white", edgecolor="#e2e8f0")
+
+    ts = datetime.now(ZoneInfo("Europe/Helsinki")).strftime("%Y-%m-%d %H:%M EET")
+    fig.suptitle(
+        "Full-Scale Stage-1 -> Stage-2 Checkpoint Trajectory vs. Prelude Base & Prior Full-Scale Baselines",
+        fontsize=13.2, fontweight="bold", y=1.01, color="#0f172a",
+    )
+    fig.text(
+        0.5, -0.02,
+        f"Benchmarks evaluated live on every 1,000-step checkpoint (~4.1B tok) vs. Base (256k), Marianna SFT v2 (37.7B), SFT run3 (50B), and DPO-AD (50B) · Updated {ts}.",
+        ha="center", fontsize=8.5, color="#475569",
+    )
+    plt.tight_layout()
+    _save_opaque_rgb(fig, out_paths)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--step-log", type=Path, default=Path("results/stage1_66286_steps.log"))
+    ap.add_argument("--canary-dir", type=Path, default=Path("results/canary"))
+    ap.add_argument("--out-dir", type=Path, default=Path("figures"))
+    ap.add_argument("--extra-out-dir", type=Path, default=None)
+    args = ap.parse_args()
+
+    rows = parse_step_log(args.step_log)
+    c_outs = [args.out_dir / "stage1-live-training-curves.png"]
+    t_outs = [args.out_dir / "stage1-checkpoint-trajectory.png"]
+    if args.extra_out_dir:
+        c_outs.append(args.extra_out_dir / "stage1-live-training-curves.png")
+        t_outs.append(args.extra_out_dir / "stage1-checkpoint-trajectory.png")
+
+    if rows:
+        render_live_curves(rows, c_outs)
+        print(f"Rendered {c_outs[0]} ({len(rows)} step logs, up to {rows[-1]['tokens_B']:.2f}B tok)")
+    pts = load_stage1_ckpts(args.canary_dir)
+    render_ckpt_trajectory(pts, t_outs)
+    print(f"Rendered {t_outs[0]} ({len(pts)} evaluated checkpoints)")
+
+
+if __name__ == "__main__":
+    main()
