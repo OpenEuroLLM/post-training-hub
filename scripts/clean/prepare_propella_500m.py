@@ -47,6 +47,24 @@ RE_UNUSED = re.compile(r"<unused\d+>")
 RE_CJK = re.compile(r"[\u3400-\u4DBF\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]")
 RE_CYRILLIC = re.compile(r"[\u0400-\u04FF]")
 RE_MULTILINGUAL_SRC = re.compile(r"multilingual[_-]([a-z]{2,3})\b", re.I)
+RE_THINK_BLOCK = re.compile(r"<think>.*?</think>\s*", re.DOTALL)
+
+
+def strip_think_from_messages(messages: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], bool]:
+    """Strip <think>...</think> from all assistant turns. Returns (cleaned_msgs, valid)."""
+    cleaned: list[dict[str, Any]] = []
+    last_asst_nonempty = False
+    for m in messages:
+        role = m["role"]
+        content = m["content"]
+        if role == "assistant":
+            if "<think>" in content and "</think>" not in content:
+                content = ""
+            else:
+                content = RE_THINK_BLOCK.sub("", content).strip()
+            last_asst_nonempty = bool(content)
+        cleaned.append({"role": role, "content": content})
+    return cleaned, last_asst_nonempty
 
 OUT_SCHEMA = pa.schema([
     ("id", pa.large_string()),
@@ -127,6 +145,7 @@ def _process_one_shard(
     seed: int,
     tok_json: str,
     out_mini_dir: Path,
+    strip_think: bool = False,
 ) -> dict[str, Any]:
     """Download one parquet shard to node-local /tmp, stratified-sample, tokenize, unlink immediately."""
     os.environ["TOKENIZERS_PARALLELISM"] = "false"
@@ -217,6 +236,11 @@ def _process_one_shard(
                 for m in (msgs or [])
                 if isinstance(m, dict)
             ]
+            if strip_think:
+                norm_msgs, valid_ans = strip_think_from_messages(norm_msgs)
+                if not valid_ans:
+                    empty_answer_rows += 1
+                    continue
             has_thk, clean_close, t_chars, a_chars = analyze_think(norm_msgs)
             if has_thk:
                 think_rows += 1
@@ -309,6 +333,8 @@ def main() -> None:
     parser.add_argument("--sample-frac", type=float, default=0.04, help="Stratified buffer fraction sampled per (shard, source).")
     parser.add_argument("--download-workers", type=int, default=6, help="Concurrent shard download+process workers.")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--strip-think", action="store_true", help="Strip <think>...</think> blocks from assistant turns to isolate surface/answer language quality.")
+    parser.add_argument("--output-name", default="propella_raw_500m", help="Output stem (writes <name>.parquet and <name>_manifest.json).")
     args = parser.parse_args()
 
     t0 = time.time()
@@ -344,6 +370,7 @@ def main() -> None:
                     args.seed,
                     str(tok_json),
                     mini_dir,
+                    args.strip_think,
                 )
                 for idx, relp in enumerate(shard_files)
             ]
@@ -431,7 +458,7 @@ def main() -> None:
         random.Random(stable_seed(args.seed, "propella_global_shuffle")).shuffle(selected_idxs)
 
         args.output_dir.mkdir(parents=True, exist_ok=True)
-        out_parquet = args.output_dir / "propella_raw_500m.parquet"
+        out_parquet = args.output_dir / f"{args.output_name}.parquet"
         tmp_out = out_parquet.with_suffix(".parquet.tmp")
 
         final_table = buf_table.take(pa.array(selected_idxs, type=pa.int64()))
@@ -473,10 +500,15 @@ def main() -> None:
 
         out_sha = sha256_file(out_parquet)
         manifest = {
-            "dataset": "propella-excellent-sft-raw-500m-control",
+            "dataset": args.output_name,
+            "strip_think": args.strip_think,
             "created_utc": datetime.now(timezone.utc).isoformat(),
             "seed": args.seed,
-            "purpose": "Exp 1C unmodified 500M-token control arm at LR 2e-5 to decouple LR 8e-5 vs Propella mix confounder.",
+            "purpose": (
+                "Exp 1C-strip <think>-stripped 500M-token Propella diagnostic arm at LR 2e-5 to isolate visible answer language quality from reasoning-token dilution."
+                if args.strip_think
+                else "Exp 1C unmodified 500M-token control arm at LR 2e-5 to decouple LR 8e-5 vs Propella mix confounder."
+            ),
             "source": {
                 "repo_id": args.repo_id,
                 "repo_sha": repo_sha,
@@ -517,7 +549,7 @@ def main() -> None:
             "elapsed_seconds": round(time.time() - t0, 2),
         }
 
-        out_manifest = args.output_dir / "propella_raw_500m_manifest.json"
+        out_manifest = args.output_dir / f"{args.output_name}_manifest.json"
         out_manifest.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
         print(
             f"[propella] COMPLETE in {time.time() - t0:.1f}s! "
