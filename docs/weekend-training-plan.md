@@ -61,22 +61,24 @@ For any partner running **Option 2** (`mix-10b-fp0.yaml`) or **Option 3** (`mix-
 > sbatch --dependency=afterok:${TOK_ID} scripts/train_sft_multinode.sbatch configs/my-full-scale-run.yaml
 > ```
 
-### Materializing Any Mix (`scripts/mix/materialize_mix.py`)
+### Materializing Any Mix (`scripts/mixes/materialize_mix.py`)
 
 ```bash
 # Dry-run & validate epoch caps first (zero GPU cost)
-python3 scripts/mix/materialize_mix.py \
-  --mix configs/mixes/mix-10b-fp0.yaml \
-  --pools /path/to/your/pools.yaml \
-  --target-tokens 10000000000 \
-  --dry-run
+python3 scripts/mixes/materialize_mix.py \
+  --spec configs/mixes/mix-10b-fp0.yaml \
+  --pools-config /path/to/your/pools.yaml \
+  --registry datasets/registry.yaml \
+  --scale 10B \
+  --plan-only
 
 # Materialize Option 2 (10B) or Option 3 (47B)
-python3 scripts/mix/materialize_mix.py \
-  --mix configs/mixes/mix-47b-max2x-fp7.yaml \
-  --pools /path/to/your/pools.yaml \
-  --target-tokens 47000000000 \
-  --out /path/to/output/mix-47b-max2x-fp7.parquet
+python3 scripts/mixes/materialize_mix.py \
+  --spec configs/mixes/mix-47b-max2x-fp7.yaml \
+  --pools-config /path/to/your/pools.yaml \
+  --registry datasets/registry.yaml \
+  --scale 47B \
+  --output /path/to/output/mix-47b-max2x-fp7.parquet
 ```
 
 *(See [`configs/mixes/pools.example.yaml`](../configs/mixes/pools.example.yaml) for the clean pool manifest keys and [`datasets/registry.yaml`](../datasets/registry.yaml) for source provenance & cleaning scripts.)*
