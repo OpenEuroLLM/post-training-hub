@@ -175,9 +175,9 @@
 
 | Checkpoint (`apply_chat_template=false`, `n=100`/len) | `4k` | `8k` | `16k` | `32k` | `65k` | **`131k`** | `HotpotQA 65k/131k` | `SQuAD 65k/131k` | Notes |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| `Prelude Base (256k)` *(reference)* | — | — | — | — | — | `59.6%` | — | — | Pretraining baseline |
-| `Marianna SFT v2` *(`37.7B`, reference)* | — | — | — | — | — | `32.9%` | — | — | Legacy SFT degradation |
-| `Prelude DPO-AD` *(`50B`, reference)* | — | — | — | — | — | `0.0%` | — | — | Total `131k` collapse |
+| **`Prelude Base (256k)`** *(anchor)* | `73.9%` | — | `68.3%` | `69.1%` | `67.7%` | `59.6%` | `25.0% / 24.0%` | `8.0% / 18.0%` | Pretraining anchor (`100%` `NIAH-S1` @ `131k`; low zero-shot QA) |
+| **`Marianna SFT v2`** *(`37.7B`, `64k+2×YaRN`)* | `86.4%` | — | `75.9%` | `71.1%` | `50.1%` | `32.9%` | `15.0% / 9.0%` | `18.0% / 12.3%` | Legacy SFT degrades `−26.7 pp` vs. Base at `131k` (`MK-3 1%`) |
+| **`Prelude DPO-AD`** *(`50B`, legacy)* | `85.0%` | — | `74.0%` | `55.1%` | `33.5%` | `0.0%` | `32.0% / 0.0%` | `29.8% / 0.0%` | Strong at `4k–16k`, total `131k` collapse (`−59.6 pp` vs. Base) |
 | `Exp 2C` (`0%` LC, `32k` pack, `0.5B`) | `89.7%` | `85.7%` | `80.8%` | `78.0%` | `72.9%` | `65.4%` | `31.0% / 29.0%` | `25.3% / 32.7%` | Low-LR clean SFT alone already beats Base `+5.8 pp` |
 | **`Exp 4A` (`5%` clean `65k` LC, `0.5B`)** | **`90.7%`** | **`88.0%`** | **`83.4%`** | **`79.8%`** | **`76.2%`** | **`67.1%`** | **`39.0%`** `/ 35.0%` | **`36.5%`** `/ 38.0%` | **Clean uncontaminated winner:** beats `2C` at all 6 lengths & leads real `65k` QA (`+8/+11 pp`) |
 | `Exp 4B` (`+Flag #1` RULER overlap, `0.5B`) | `91.4%` | `88.3%` | `88.2%` | `84.6%` | `80.7%` | `71.6%*` | `36.0% / 36.0%` | `33.8% / 43.7%` | *\*Template-overlap inflation on synthetic NIAH/CWE; **hurts real `65k` HotpotQA (`−3.0 pp`), `65k` SQuAD (`−2.7 pp`), `IFBench` (`−6.0 pp`), & `BFCL` (`−2.1 pp`)*** |
