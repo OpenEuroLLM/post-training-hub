@@ -1,6 +1,6 @@
 # Prelude 9B Clean Post-Training — Ablation Results & Experiment Ledger
 
-*Last Updated: 2026-12-11 · Scope: `0.5B`-token controlled SFT ablations on `prelude-base (256k)` (**all `29/29` pilots complete!**), dataset cleaning & pipeline verification, `RULER 4k→131k` long-context generalization, and visual per-language evaluation heatmaps · Companion Reports: **Comprehensive Evaluation Report** (`prelude-9b-eval-report.pdf`), **Clean SFT Mix Decision Proposal** (`prelude-clean-sft-mix-decision.pdf`), & **Weekend Training Plan** (`docs/weekend-training-plan.md`).*
+*Last Updated: 2026-12-11 · Scope: `0.5B`-token controlled SFT ablations on `prelude-base (256k)` (**`29/29` initial pilots complete + `Exp 6I` final Stage-1 mix running now on `g47`**), dataset cleaning & pipeline verification, `RULER 4k→131k` long-context generalization, and visual per-language evaluation heatmaps · Companion Reports: **Comprehensive Evaluation Report** (`prelude-9b-eval-report.pdf`), **Clean SFT Mix Decision Proposal** (`prelude-clean-sft-mix-decision.pdf`), & **Weekend Training Plan** (`docs/weekend-training-plan.md`).*
 
 ---
 
@@ -8,7 +8,7 @@
 
 > [!IMPORTANT]
 > **How to Read These Results (Scale & Eval Noise Caveats):**
-> 1. **Small-scale diagnostic pilots (`0.5B` tokens @ `LR 2e-5`):** These pilots train on `75×–100×` fewer tokens than earlier full-scale consortium runs (`Marianna SFT v2` at `37.7B`, `Prelude SFT run3 / DPO-AD` at `50.0B`). Comparisons against full-scale checkpoints are shown for orientation only; matched `0.5B` recreations of `Prelude SFT run3` (`Exp 1D`) and `Marianna SFT v2` (`Exp 1E`) are running now for apples-to-apples controls.
+> 1. **Small-scale diagnostic pilots (`0.5B` tokens @ `LR 2e-5`):** These pilots train on `75×–100×` fewer tokens than earlier full-scale consortium runs (`Marianna SFT v2` at `37.7B`, `Prelude SFT run3 / DPO-AD` at `50.0B`). Comparisons against full-scale checkpoints are shown for orientation only; matched `0.5B` recreations of `Prelude SFT run3` (`Exp 1D`) and `Marianna SFT v2` (`Exp 1E`) provide apples-to-apples controls (see **§4.3 Full-Mix Breakout**).
 > 2. **Single-seed runs & generative eval variance:** Each pilot is a single run (`1` seed). Minor `1–4 pp` differences on hard or small-N generative benchmarks — especially **`AIME25` (`n=30`)**, **`GPQA Diamond` (`n=198`, single pass rather than `avg@8`)**, `HumanEval+` (`n=164`), `OELLM-Hallucination` Known Recall (`n=80`), and `SimpleQA` EU-8 — should be treated as indicative only. We focus on large, systematic shifts and reproducible dataset/pipeline findings.
 
 ### Key Pipeline & Cleaning Fixes Validated Before Pilot Training
@@ -62,7 +62,8 @@
 | **W4** | **`Exp 5A / 5B` (`LR` Sweep)** | `Exp 2C` mix at `LR 1e-5` (`5A`) and `LR 4e-5` (`5B`) vs. `2e-5` baseline | **Complete** | **`LR 2e-5` best in this `0.5B` setting:** `1e-5` collapses `MIF-T3` (`13.2%`), `4e-5` degrades EU bpb (`+0.023` Tier-C) & `EUROPA` (`−4.5 pp`) |
 | **W6** | **`Exp 6B` (`25B-ratio +10% FP`)** | Pre-scale `0.5B` test (`65k`, `<=2×`): `25B` max-1× mix w/ `10%` `FinePDFs` EU34 | **Complete** | **`#1 FLORES+` (`0.834/0.864`)**, **`#1 /think LangOK` (`92.6%`)**, `MIF-T3 36.2%`, `Rep24 14.0%`, **but** `SQA 2.25% (13.2%)`, `EUROPA 81.9%`, `<think>` `2.4×` |
 | **W6** | **`Exp 6D–6G` (`10B FP5`, `23B FP0`, `43.5B FP0`, `47B FP7`)** | Pre-scale `0.5B` tests (`65k`, `<=2×` cap) | **Complete** | `6D` hits `MIF-T3 40.0%`, `WMT 58.09`, `SQA 3.19%/5.4%`; `6G` hits `EUROPA /think 96.5%`, `Rep24 9.8%`, `IFB 19.7%`; `6E` hits `AIME25 34.2%`, `MIF-T3 39.6%` |
-| **W6** | **`Exp 6H` (`10B · 0% FP`)** | Paired `0%`-`FinePDFs` control for `6D` (`10B` ratio) | **Complete** | `FLORES+ 0.854`, `EUROPA 84.1/96.3 (14.5%)`, `MIF-T3 40.1%`, `HE+ 79.3%`, `AIME25 33.8%` |
+| **W6** | **`Exp 6H` (`10B · 0% FP`)** | Paired `0%`-`FinePDFs` control for `6D` (`10B` ratio — Option 2 partner mix) | **Complete** | `FLORES+ 0.854`, `EUROPA 84.1/96.3 (14.5%)`, `MIF-T3 40.1%`, `HE+ 79.3%`, `AIME25 33.8%` |
+| **W6** | **`Exp 6I` (`Stage-1 Final Mix`)** | **Exact `0.5B` pilot of live `23.1B` Stage-1 mix** (`<= 0.96×` EN, `1.8×` EU/IF, `5.2%` `FinePDFs` EU34 incl. `ekk_Latn`, `4.34%` `4A` `65k` LC) | **Running (`g47`, `66291`)** | Apples-to-apples `0.5B` check of the exact Option 1 full-scale Stage-1 mix (ETA ~22:30 EET) |
 | **W7** | **`Exp 7D` (`15%` French `FinePDFs`)** | High-resource single-lang `FinePDFs` stress test | **Complete** | `FLORES+ 0.844`, `EUROPA 84.1/95.5 (11.8%)`, `MIF-T3 35.5%`, `HE+ 81.7%`; FR `Halu` mean `2,163 ch` (`6.7%` trunc) |
 | **W7** | **`Exp 7E` (`15%` Maltese `FinePDFs`)** | Low-resource Tier-C single-lang `FinePDFs` stress test | **Complete** | `FLORES+ 0.845/0.877`, `WMT 57.82`, `EUROPA 75.3/90.9 (15.2%)`, `MIF-T3 36.0%`, `AIME25 35.8%`, `trunc 4.7%` |
 
@@ -86,7 +87,29 @@
 | **`Prelude DPO-AD`** *(`50B` SFT + DPO)* | `1.397 / 1.563` | `49.40` | `0.56% (35.3%)` | `8.2 / 18.8 / 96.2` | `90.5 / 88.7 (5.6%)` | `20.0 / 41.1` | `65.2* / 31.7` |
 | **`Gemma-4-12B-it`** *(external peer)* | — | `61.30` | `6.19% (14.2%)` | `19.1 / 60.0 / 99.6` | `99.1 / 98.8 (16.1%)` | `63.3 / 76.1` | `96.3 / 72.5` |
 
-### 4.3 Complete 29-Pilot Summary Table (`0.5B` Tokens, `LR 2e-5` Unless Noted, Single-Seed Runs)
+### 4.3 Full-Mix Breakout: Earlier Reference Mixes vs. Clean Full-Mix Candidates (`0.5B` Apples-to-Apples)
+
+*Side-by-side comparison isolating only the **complete multi-source mixes** — earlier consortium reference recipes recreated at `0.5B` tokens (`Exp 1A/1B/1D/1E`) directly against our new clean full-mix candidates (`Exp 6B, 6D–6H` and live `Exp 6I` matching the running `23.07B` Stage-1 trunk).*
+
+| Group / Mix Arm (`0.5B` @ `LR 2e-5`) | `FLORES+` 35L / Tier-C ↓ | `WMT24++` chrF++ ↑ (`en→xx`) | `SimpleQA` EU-8 ↑ (Abst ↓) | `Halu 10L` (`/no_think`) Fab↓ / Kwn↑ / Lng↑ | `Halu 10L` **`/think` LngOK ↑** | `EUROPA` Def / Thk (`Rep24`) | `IFBench` / `MIF-T3` ↑ | `HE+` / `AIME25` ↑ |
+|---|---:|---:|---:|---|---:|---|---|---|
+| *— Earlier Reference Mixes (`0.5B` controls) —* | | | | | | | | |
+| **`Exp 1A` (`Legacy r03 raw`)** | `0.865 / 0.915` | `57.98` (`54.73`) | **`4.19%`** `(1.4%)` | `97.7 / 76.2 / 98.4` | N/A | `77.0 / — (10.2%)` | `19.0 / 26.8` | `71.3 / 2.1` |
+| **`Exp 1B` (`Clean r03`)** | `0.863 / 0.907` | **`58.09`** (`54.77`) | `3.94% (0.9%)` | `95.9 / 73.8 / 98.4` | N/A | `76.9 / — (`**`7.0%`**`)` | **`21.3`** `/ 29.4` | `68.9 / 4.2` |
+| **`Exp 1D` (`Prelude SFT run3 ref`)** | `0.853 / 0.897` | `57.78` (`54.66`) | `3.06% (13.8%)` | `53.6 / 70.0 / 97.6` | `92.8%` | `80.4 / 89.2 (17.6%)` | `11.3 / 15.6` | `77.4 / —` |
+| **`Exp 1E` (`Marianna SFT v2 ref`)** | **`0.834 / 0.864`** | `56.52` (`53.39`) | `2.12% (28.9%)` | `55.9 / 71.2 /` **`99.4`** | `96.2%` | `56.7 / 86.3 (24.7%)` | `16.0 / 30.2` | `67.1 / —` |
+| *— New Clean Full-Mix Candidates (`0.5B` @ `65k` pack, `<= 2×` cap) —* | | | | | | | | |
+| **`Exp 6D` (`10B · 5% FP`)** | `0.838 / 0.869` | **`58.09`** (**`54.99`**) | `3.19% (5.4%)` | `77.3 / 73.8 / 97.8` | `90.8%` | `82.2 / 92.3 (14.5%)` | `18.3 / 40.0` | `78.0 / 30.8` |
+| **`Exp 6H` (`10B · 0% FP` · *Option 2*)** | `0.854 / 0.894` | `57.83` (`54.68`) | `2.38% (7.7%)` | `79.5 / 73.8 / 97.6` | `94.2%` | **`84.1`** `/ 96.3 (14.5%)` | `17.7 /` **`40.1`** | `79.3 / 33.8` |
+| **`Exp 6E` (`23B · 0% FP`)** | `0.852 / 0.889` | `57.58` (`54.34`) | `2.75% (11.5%)` | **`46.4`** `/ 70.0 / 97.2` | `95.8%` | `82.0 / 81.1 (14.3%)` | `18.7 / 39.6` | `78.0 /` **`34.2`** |
+| **`Exp 6B` (`25B · 10% FP`)** | **`0.834 / 0.864`** | `57.87` (`54.69`) | `2.25% (13.2%)` | `67.3 / 73.8 / 98.0` | `92.6%` | `81.9 / 81.3 (14.0%)` | `12.7 / 36.2` | `77.4 / —` |
+| **`Exp 6F` (`43.5B · 0% FP`)** | `0.850 / 0.887` | `57.80` (`54.56`) | `2.19% (12.3%)` | `61.8 /` **`77.5`** `/ 97.2` | **`97.0%`** | `67.3 / 75.0 (16.2%)` | `16.0 / 35.9` | **`82.3 / 34.2`** |
+| **`Exp 6G` (`47B · 7% FP` · *Option 3*)** | `0.835 / 0.865` | `57.92` (`54.61`) | `3.06% (11.8%)` | `55.0 / 73.8 / 97.8` | `95.0%` | `75.3 /` **`96.5`** `(9.8%)` | `19.7 / 37.2` | `78.0 / 32.9` |
+| **`Exp 6I` (`Stage-1 Final · 23.1B · 5.2% FP · 4.3% LC` · *Option 1*)** | *Running (`66291`)* | *ETA ~22:30 EET* | *—* | *—* | *—* | *—* | *—* | *—* |
+
+**Key Takeaway from the Full-Mix Breakout (in this `0.5B` setting):** Every clean full-mix candidate (`Exp 6D–6H`) simultaneously beats `Exp 1D` (`Prelude run3 ref`) by **`+20 to +24.5 pp` on `Multi-IF T3`** (`35.9–40.1%` vs. `15.6%`) and `+4.7 to +8.4 pp` on `IFBench`, while beating `Exp 1E` (`Marianna v2 ref`) by **`+1.1 to +1.6 chrF++` on `WMT24++`**, **`+10.6 to +27.4 pp` on `EUROPA /no_think`** (`67.3–84.1%` vs. `56.7%`), **`+10.9 to +15.2 pp` on `HumanEval+`**, **`2.2×–5.4×` lower `SimpleQA` abstention**, and **`1.5×–2.5×` lower `EUROPA Rep24`**. `Exp 6I` fills in the exact `0.5B` row for our live `23.07B` Stage-1 mix (`66286`).
+
+### 4.4 Complete 29-Pilot Summary Table (`0.5B` Tokens, `LR 2e-5` Unless Noted, Single-Seed Runs)
 
 | Pilot Arm | `FLORES+` 35L / Tier-C ↓ | `WMT24++` chrF++ ↑ (`en→xx`) | `SimpleQA` EU-8 ↑ (Abst ↓) | `Halu 10L` (`/no_think`) Fab↓ / Kwn↑ / Lng↑ | `Halu 10L` **`/think` LngOK ↑** | `EUROPA` Def / Thk (`Rep24`) | `IFBench` / `MIF-T3` ↑ | `HE+` / `AIME25` ↑ | `BFCL` ↑ | `GPQA` ↑ |
 |---|---:|---:|---:|---|---:|---|---|---|---:|---:|
@@ -130,7 +153,7 @@
 - **`Belebele` (12 EU langs):** `Exp 2C` leads at `82.0%` (ahead of `2A` `81.8%`, `1C`/`2B` `81.3%`, `2D` `81.2%`); `Exp 1B` outperformed raw `Exp 1A` across `8/12` EU languages.
 - **Exact Contamination Audit (`FLORES+` 7,000 + `Bouquet` 4,864 sentences across 35 languages):** `FinePDFs` replay showed **`0` exact, `0` 13-gram, and `0` 8-gram hits** on both benchmarks, and `Exp 3B` improved zero-shot `Bouquet 35L` (`0.9714 → 0.9476`) including held-out Estonian (`0` rows in the pilot slice).
 
-### 4.4 Paired `FinePDFs` Replay Results & Length Audit (`Exp 6B, 6D–6H` + `Exp 7D`)
+### 4.5 Paired `FinePDFs` Replay Results & Length Audit (`Exp 6B, 6D–6H` + `Exp 7D/7E`)
 
 | Pilot Arm (`0.5B` @ `65k`) | `FLORES+` 35L / TC ↓ | `Bouquet` 35L ↓ | `WMT24++` ↑ | `SimpleQA` EU-8 ↑ (Abst ↓) | `Halu /no_think` F/K/L | `Halu /think` F/K/L | `EUROPA` Def / Thk (`Rep24`) | `IFB` / `MIF-T3` ↑ | `HE+` / `AIME25` ↑ | `Halu` Mean / `p50` (`Trunc`) | `EUROPA` `<think>` Mean |
 |---|---:|---:|---:|---|---|---|---|---|---|---|---:|
@@ -143,7 +166,7 @@
 | **`7D` (`15% FR FP`)** | `0.844 / 0.880` | `0.952` | `57.62` | `2.75% (9.7%)` | `66.4 / 71.2 / 98.2` | `25.5 / 68.8 / 88.4` | `84.1 / 95.5 (11.8%)` | `17.0 / 35.5` | `81.7 / 30.4` | `1,805 / 365 ch (6.7%)` *(FR 2,163)* | `3,458 ch` |
 | **`7E` (`15% MT FP`)** | `0.845 / 0.877` | `0.950` | `57.82` | `2.94% (7.7%)` | `65.5 / 75.0 / 96.4` | `31.8 / 76.2 / 91.2` | `75.3 / 90.9 (15.2%)` | `17.0 / 36.0` | `72.6 / 35.8` | `1,411 / 297 ch (4.7%)` | `2,291 ch` |
 
-### 4.5 `RULER 4k → 131k` Long-Context Generalization (`Exp 2C` vs. `Exp 4A` Complete; `4B–4D` Running)
+### 4.6 `RULER 4k → 131k` Long-Context Generalization (`Exp 2C` vs. `Exp 4A` Complete; `4B–4D` Running)
 
 | Checkpoint (`apply_chat_template=false`, `n=100`/len) | `4k` | `8k` | `16k` | `32k` | `65k` | **`131k`** | `HotpotQA 65k/131k` | `SQuAD 65k/131k` | Notes |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
