@@ -152,10 +152,11 @@ def main() -> int:
     # Panel 1: RULER 9-Task Macro Average (4k -> 131k)
     ax = axes[0, 0]
     dy_macro = {
-        "exp4b-lc-flag1-ruler-500m":  2.8,
-        "exp4c-lc-flag2-echoes-500m": 1.6,
-        "exp4a-lc-clean-500m":       -0.6,
-        "exp2c-silo-en-norep24-500m": -3.2,
+        "exp4b-lc-flag1-ruler-500m":  3.2,
+        "exp4c-lc-flag2-echoes-500m": 2.2,
+        "exp4d-lc-plus-idk-500m":     0.4,
+        "exp4a-lc-clean-500m":       -1.8,
+        "exp2c-silo-en-norep24-500m": -3.8,
         "baseline-prelude-base-256k": -1.5,
         "baseline-marianna-sft-v2":    0.0,
         "baseline-prelude-dpo-ad":     1.2,
@@ -198,9 +199,10 @@ def main() -> int:
     # Panel 3: Real QA — SQuAD (4k -> 131k)
     ax = axes[1, 0]
     dy_sq = {
-        "exp4b-lc-flag1-ruler-500m":  1.8,
-        "exp4c-lc-flag2-echoes-500m": 0.4,
-        "exp4a-lc-clean-500m":       -2.0,
+        "exp4b-lc-flag1-ruler-500m":  2.2,
+        "exp4d-lc-plus-idk-500m":     0.6,
+        "exp4c-lc-flag2-echoes-500m": -0.9,
+        "exp4a-lc-clean-500m":       -2.8,
         "exp2c-silo-en-norep24-500m": -1.0,
         "baseline-prelude-base-256k": 0.5,
         "baseline-marianna-sft-v2":  -0.5,
