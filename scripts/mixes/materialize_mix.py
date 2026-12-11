@@ -312,7 +312,7 @@ def normalize_table(tbl: pa.Table, dataset_id: str, tok: Any = None) -> pa.Table
 
 
 def filter_table(tbl: pa.Table, comp: dict[str, Any], max_seq_length: int) -> pa.Table:
-    """Apply per-component language and sequence-length filters."""
+    """Apply per-component language, sequence-length, and non-empty assistant target filters."""
     mask = pc.and_(
         pc.greater(tbl["n_tokens"], pa.scalar(0, type=pa.int32())),
         pc.less_equal(tbl["n_tokens"], pa.scalar(max_seq_length, type=pa.int32())),
@@ -323,7 +323,21 @@ def filter_table(tbl: pa.Table, comp: dict[str, Any], max_seq_length: int) -> pa
     exc = comp.get("exclude_langs")
     if exc:
         mask = pc.and_(mask, pc.invert(pc.is_in(tbl["lang"], value_set=pa.array(exc, type=pa.large_string()))))
-    return tbl.filter(mask)
+    tbl = tbl.filter(mask)
+    if len(tbl) == 0:
+        return tbl
+    # Drop rows with zero non-empty assistant target (neither text content nor function_calls)
+    valid_idx = []
+    for i, convo in enumerate(tbl["messages"].to_pylist()):
+        if any(
+            m.get("role") == "assistant"
+            and ((m.get("content") or "").strip() or (m.get("function_calls") or "").strip())
+            for m in (convo or [])
+        ):
+            valid_idx.append(i)
+    if len(valid_idx) == len(tbl):
+        return tbl
+    return tbl.take(valid_idx)
 
 
 def inspect_pool_tokens(files: list[Path], comp: dict[str, Any], max_seq_length: int, tok: Any = None) -> tuple[int, int]:
@@ -405,11 +419,11 @@ def sample_component(
                 t = filter_table(normalize_table(pf.read_row_group(rg), did, tok=tok), comp, max_seq_length)
                 if len(t) == 0:
                     continue
-                if len(files) > 1:
-                    ids = t["id"].to_pylist()
-                    keep = [i for i, rid in enumerate(ids) if rid not in seen_ids and not seen_ids.add(rid)]
-                    if not keep:
-                        continue
+                ids = t["id"].to_pylist()
+                keep = [i for i, rid in enumerate(ids) if rid not in seen_ids and not seen_ids.add(rid)]
+                if not keep:
+                    continue
+                if len(keep) < len(ids):
                     t = t.take(keep)
                 collected_tables.append(t)
         base_tbl = pa.concat_tables(collected_tables) if collected_tables else UNIFIED_SCHEMA.empty_table()
@@ -432,11 +446,11 @@ def sample_component(
                 t = filter_table(normalize_table(pf.read_row_group(rg), did, tok=tok), comp, max_seq_length)
                 if len(t) == 0:
                     continue
-                if len(files) > 1:
-                    ids = t["id"].to_pylist()
-                    keep = [i for i, rid in enumerate(ids) if rid not in seen_ids and not seen_ids.add(rid)]
-                    if not keep:
-                        continue
+                ids = t["id"].to_pylist()
+                keep = [i for i, rid in enumerate(ids) if rid not in seen_ids and not seen_ids.add(rid)]
+                if not keep:
+                    continue
+                if len(keep) < len(ids):
                     t = t.take(keep)
                 acc_tok += int(pc.sum(t["n_tokens"]).as_py())
                 collected_tables.append(t)

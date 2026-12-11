@@ -41,7 +41,7 @@ from materialize_mix import (  # noqa: E402
 )
 
 RE_UNUSED = re.compile(r"<unused\d+>")
-VALID_ROLES = {"system", "user", "assistant", "tool"}
+VALID_ROLES = {"system", "user", "assistant", "tool", "environment"}
 
 
 def resolve_mix_parquets(mix_path: Path) -> list[Path]:
@@ -144,7 +144,7 @@ def validate_materialized_mix(
                     if RE_UNUSED.search(content):
                         defects["unused_special_token"] += 1
                     if role == "assistant":
-                        if content.strip():
+                        if content.strip() or str(m.get("function_calls") or "").strip():
                             has_asst = True
                         n_open = content.count("<think>")
                         n_close = content.count("</think>")
