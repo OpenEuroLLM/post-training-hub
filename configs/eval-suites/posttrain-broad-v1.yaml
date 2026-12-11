@@ -1,0 +1,307 @@
+# OpenEuroLLM Post-Training Evaluation Suite: posttrain-broad-v1
+# Comprehensive release-candidate evaluation suite covering all 35 OpenEuroLLM
+# release languages across core capabilities, long context, EU MT, base retention,
+# and generation telemetry. Heavy multi-hour suites (RULER, TBLite, Pretraining
+# Val Loss) are separated as composable extensions (`+ruler`, `+tblite`, `+val-loss`).
+
+schema_version: 1
+suite_id: posttrain-broad-v1
+status: active
+target_audience: "2B-scale finalists, full-scale SFT/DPO/RL release candidates, and external comparator benchmarking"
+estimated_cost: "~32 GPU-hours (non-thinking) / ~55-65 GPU-hours (thinking) on MI325X/H200 class GPUs (excl. extensions)"
+language_scope: "configs/target-languages.yaml (all 35 OpenEuroLLM release languages; strictly excludes ru/ka)"
+
+benchmarks:
+  # --- Pillar 1: Mathematics & Scientific Reasoning ---
+  - id: aime25_avg8
+    name: "AIME 2025 (avg@8, 32k)"
+    pillar: "Reasoning"
+    harness: "lighteval"
+    languages: 1
+    mode: "think"
+    primary_metric: "avg_at_8"
+    secondary_metrics: ["trunc_pct", "avg_tokens"]
+    lower_is_better: false
+
+  - id: gpqa_diamond_avg4
+    name: "GPQA Diamond (avg@4, 32k)"
+    pillar: "Reasoning"
+    harness: "lighteval"
+    languages: 1
+    mode: "think"
+    primary_metric: "avg_at_4"
+    secondary_metrics: ["trunc_pct", "avg_tokens"]
+    lower_is_better: false
+
+  - id: polymath_eu_6l
+    name: "Qwen/PolyMath EU (6 EU langs, 32k recommended)"
+    pillar: "Reasoning"
+    harness: "oellm_eval"
+    languages: 6
+    mode: "think"
+    primary_metric: "macro_acc"
+    secondary_metrics: ["dw_acc", "trunc_pct"]
+    lower_is_better: false
+    note: "Always run at >=32k max_tokens to avoid 16k cap-hit ranking inversions."
+
+  # --- Pillar 2: Coding ---
+  - id: livecodebench_v6
+    name: "LiveCodeBench v6 (avg@4, 32k)"
+    pillar: "Coding"
+    harness: "lighteval_sandboxed"
+    languages: 1
+    mode: "think"
+    primary_metric: "avg_at_4"
+    secondary_metrics: ["trunc_pct", "avg_tokens"]
+    lower_is_better: false
+
+  - id: humaneval_plus
+    name: "HumanEval+ (pass@1)"
+    pillar: "Coding"
+    harness: "lighteval_sandboxed"
+    languages: 1
+    mode: "think"
+    primary_metric: "pass_at_1"
+    lower_is_better: false
+
+  # --- Pillar 3: Generative Multilingual Knowledge ---
+  - id: mmlu_pro_2k
+    name: "MMLU-Pro (EN, 10-choice gen., 2k)"
+    pillar: "Knowledge"
+    harness: "oellm_eval"
+    languages: 1
+    mode: "think"
+    primary_metric: "accuracy"
+    secondary_metrics: ["trunc_pct", "avg_tokens"]
+    lower_is_better: false
+
+  - id: mmlu_prox_lite_10l
+    name: "MMLU-ProX-Lite (10 EU langs, 5,880 items)"
+    pillar: "Knowledge"
+    harness: "oellm_eval"
+    languages: 10
+    mode: "think"
+    primary_metric: "macro_accuracy"
+    secondary_metrics: ["trunc_pct", "avg_tokens"]
+    lower_is_better: false
+
+  # --- Pillar 4: Tool Use & Agentic ---
+  - id: bfcl_nonlive
+    name: "BFCL Non-Live (AST)"
+    pillar: "Tool Use"
+    harness: "lighteval"
+    languages: 1
+    mode: "think"
+    primary_metric: "bfcl_ast_accuracy"
+    lower_is_better: false
+
+  - id: tau2_bench_3dom
+    name: "tau2-Bench (airline / retail / telecom, 65k)"
+    pillar: "Tool Use"
+    harness: "tau2_bench"
+    languages: 1
+    mode: "no_think"
+    primary_metric: "macro_3dom_pass"
+    secondary_metrics: ["airline", "retail", "telecom"]
+    lower_is_better: false
+
+  # --- Pillar 5: Instruction Following & Multi-Turn ---
+  - id: ifbench
+    name: "IFBench (OOD constraints)"
+    pillar: "Instruction Following"
+    harness: "lighteval"
+    languages: 1
+    mode: "think"
+    primary_metric: "prompt_level_strict"
+    secondary_metrics: ["prompt_level_loose"]
+    lower_is_better: false
+
+  - id: m_ifeval_3l
+    name: "M-IFEval (EN/FR/ES)"
+    pillar: "Instruction Following"
+    harness: "lighteval"
+    languages: 3
+    mode: "no_think"
+    primary_metric: "macro_strict"
+    lower_is_better: false
+
+  - id: multi_if_5l
+    name: "Multi-IF (5 EU langs: EN/FR/ES/IT/PT, T1 -> T3)"
+    pillar: "Instruction Following"
+    harness: "lighteval"
+    languages: 5
+    mode: "no_think"
+    primary_metric: "macro_t3_strict"
+    secondary_metrics: ["macro_t1_strict", "macro_t2_strict"]
+    lower_is_better: false
+
+  - id: multichallenge
+    name: "MultiChallenge (273 items, local rubric judge)"
+    pillar: "Instruction Following"
+    harness: "oellm_eval"
+    languages: 1
+    mode: "think"
+    primary_metric: "pass_rate"
+    lower_is_better: false
+
+  # --- Pillar 6: Chat Fluency, Hygiene & Calibration ---
+  - id: europa_36l
+    name: "EUROPA 36L Reasoning & Trace Hygiene (8k)"
+    pillar: "EU Reasoning & Hygiene"
+    harness: "oellm_eval"
+    languages: 35
+    mode: "dual_no_think_and_think"
+    primary_metric: "think_acc"
+    secondary_metrics: ["def_acc", "rep_span_pct", "budget_exhausted_pct"]
+    lower_is_better: false
+
+  - id: oellm_hallucination_10l
+    name: "OELLM-Hallucination (10 EU langs)"
+    pillar: "Calibration & Language Compliance"
+    harness: "oellm_eval"
+    languages: 10
+    mode: "dual_no_think_and_think"
+    primary_metric: "known_pct"
+    secondary_metrics: ["fab_pct", "lang_match_pct", "thinking.fab_pct", "thinking.lang_match_pct"]
+    lower_is_better: false
+
+  - id: simpleqa_eu9
+    name: "SimpleQA Verified (EN + EU-8)"
+    pillar: "Factuality & Abstention"
+    harness: "oellm_eval"
+    languages: 9
+    mode: "no_think"
+    primary_metric: "eu8_acc_pct"
+    secondary_metrics: ["eu8_abst_pct", "en_acc_pct", "attempted_acc"]
+    lower_is_better: false
+
+  - id: judgearena_eu
+    name: "JudgeArena (m-ArenaHard 13 EU + Fluency 35 EU + LMArena-EU)"
+    pillar: "Chat Preference"
+    harness: "judgearena"
+    languages: 35
+    mode: "think"
+    primary_metric: "m_arenahard_13eu_wr"
+    secondary_metrics: ["fluency_35eu", "lmarena_elo_eu"]
+    lower_is_better: false
+
+  # --- Pillar 7: Long Context (Core) ---
+  - id: longbench_v2
+    name: "LongBench v2 (503 items, up to 128k)"
+    pillar: "Long Context"
+    harness: "oellm_eval"
+    languages: 1
+    mode: "think"
+    primary_metric: "strict_accuracy"
+    secondary_metrics: ["parsed_only_accuracy", "invalid_pct"]
+    lower_is_better: false
+
+  - id: oneruler_oellm_18l
+    name: "OneRuler-OELLM (18 EU langs, exact 32k & 96k tok)"
+    pillar: "Long Context"
+    harness: "oellm_eval"
+    languages: 18
+    mode: "no_think"
+    primary_metric: "acc_96k"
+    secondary_metrics: ["acc_32k", "present_acc", "absent_acc"]
+    lower_is_better: false
+
+  # --- Pillar 8: European Machine Translation ---
+  - id: wmt24pp_eu_15l
+    name: "WMT24++ EU MT (15L, 30 pairs)"
+    pillar: "EU Translation"
+    harness: "oellm_eval"
+    languages: 15
+    mode: "no_think"
+    primary_metric: "chrf2"
+    secondary_metrics: ["bleu", "en2xx_chrfpp", "xx2en_chrfpp", "trunc_pct"]
+    lower_is_better: false
+
+  - id: flores_mt_34l
+    name: "FLORES+ Parallel MT (34 non-EN EU langs, 68 pairs)"
+    pillar: "EU Translation"
+    harness: "oellm_eval"
+    languages: 34
+    mode: "no_think"
+    primary_metric: "chrf2"
+    secondary_metrics: ["en2xx_chrfpp", "xx2en_chrfpp"]
+    lower_is_better: false
+
+  - id: bouquet_mt_34l
+    name: "Bouquet Multi-Domain MT (34 non-EN EU langs, 68 pairs)"
+    pillar: "EU Translation"
+    harness: "oellm_eval"
+    languages: 34
+    mode: "no_think"
+    primary_metric: "chrf2"
+    secondary_metrics: ["en2xx_chrfpp", "xx2en_chrfpp"]
+    lower_is_better: false
+
+  # --- Pillar 9: Base-Model Regression & Tokenizer-Invariant BPB ---
+  - id: base_regression_5suite
+    name: "Base-Regression lm-eval Suite (MultiBLiMP 28L, Belebele 29L, Global-MMLU 16L, INCLUDE 20L, ARC-MT 22L)"
+    pillar: "EU Retention"
+    harness: "lm_eval"
+    languages: 35
+    mode: "completion"
+    primary_metric: "base_4suite_macro"
+    secondary_metrics: ["multiblimp_28l", "belebele_29l", "global_mmlu_16l", "include_20l", "arc_mt_22l"]
+    lower_is_better: false
+    note: "Can substitute global_mmlu_lite (~35x faster) during intermediate checkpoints; use full for release."
+
+  - id: bpb_35l
+    name: "FLORES+ & Bouquet 35L Sliding-Window BPB"
+    pillar: "EU Retention"
+    harness: "sliding_window_bpb"
+    languages: 35
+    mode: "completion_bpb"
+    primary_metric: "flores_35l_bpb"
+    secondary_metrics: ["flores_tier_c_bpb", "bouquet_35l_bpb"]
+    lower_is_better: true
+
+# Optional heavy extensions — run explicitly as composable tags
+extensions:
+  ruler:
+    id: "posttrain-broad-v1+ruler"
+    estimated_cost: "~12-24 GPU-hours (9 tasks x 6 lengths @ n=100; ~5x at n=500)"
+    description: "NVIDIA RULER 4k -> 131k raw-completion long-context retention across 9 tasks (split into non-overlapping NIAH/QA vs CWE)."
+    benchmarks:
+      - id: ruler_4k_131k
+        name: "NVIDIA RULER (4k -> 131k, 9 tasks)"
+        pillar: "Long Context"
+        harness: "lm_eval"
+        languages: 1
+        mode: "completion"
+        primary_metric: "ruler_131k_macro"
+        secondary_metrics: ["ruler_4k_macro", "ruler_32k_macro", "ruler_65k_macro", "ruler_niah_qa_131k", "ruler_cwe_131k"]
+        lower_is_better: false
+
+  tblite:
+    id: "posttrain-broad-v1+tblite"
+    estimated_cost: "~10-12 GPU-hours (100 containerized Linux tasks via Harbor terminus-2)"
+    description: "End-to-end multi-step terminal software-engineering & sysadmin agency."
+    benchmarks:
+      - id: openthoughts_tblite
+        name: "OpenThoughts-TBLite (100 container tasks)"
+        pillar: "Tool Use"
+        harness: "harbor"
+        languages: 1
+        mode: "think"
+        primary_metric: "mean_reward"
+        secondary_metrics: ["completed_trials", "error_trials"]
+        lower_is_better: false
+
+  val_loss:
+    id: "posttrain-broad-v1+val-loss"
+    estimated_cost: "~1-2 GPU-hours (per-dataset & per-language pretraining validation holdout)"
+    description: "Decomposed validation loss across pretraining domains (web, EU web, FinePDFs, code, math, science) and all 35 release languages."
+    benchmarks:
+      - id: pretraining_val_loss
+        name: "Pretraining Validation Holdout Loss (Per-Dataset & Per-Language)"
+        pillar: "EU Retention"
+        harness: "megatron_val_eval"
+        languages: 35
+        mode: "completion_bpb"
+        primary_metric: "weighted_val_loss"
+        secondary_metrics: ["per_dataset_loss", "per_language_loss"]
+        lower_is_better: true

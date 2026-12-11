@@ -1,0 +1,203 @@
+# OpenEuroLLM Post-Training Evaluation Suite: sft-ablation-v1
+# Fast, single-node (~45-55 min on 8x MI325X/H200) screening suite for 0.5B-2.0B SFT
+# data, mix, and hyperparameter ablations. Every benchmark defines one canonical
+# primary metric and code-enforced direction/gate.
+
+schema_version: 1
+suite_id: sft-ablation-v1
+status: active
+target_audience: "SFT mix, cleaning, and hyperparameter ablations (0.5B-2.0B tokens)"
+estimated_cost: "~6-8 GPU-hours (~45-55 min wall on 1x 8-GPU node)"
+language_scope: "configs/target-languages.yaml (35 OpenEuroLLM release languages; excludes ru/ka)"
+supersedes: "configs/canary-suite-v1.yaml"
+
+protocols:
+  default_chat_mode:
+    enable_thinking: false
+    temperature: 0.0
+    note: "Used for MT, SimpleQA, /no_think Hallucination, and /no_think EUROPA."
+  thinking_mode:
+    enable_thinking: true
+    temperature: 0.6
+    top_p: 0.95
+    reasoning_parser: "model-native (e.g. qwen3)"
+    note: "Used for /think Hallucination (drift check), /think EUROPA, IFBench, Multi-IF, HumanEval+."
+  base_completion_mode:
+    note: "Pretraining base anchors use completion-native 5-shot / sliding-window BPB; never chat-prompted."
+
+benchmarks:
+  - id: flores_bpb_35l
+    name: "FLORES+ 35L Language-Modeling BPB"
+    pillar: "EU Retention"
+    harness: "lm_eval / sliding_window_bpb"
+    languages: 35
+    mode: "completion_bpb"
+    primary_metric: "macro_bpb"
+    secondary_metrics: ["tier_c_bpb", "flores_co_official_bpb", "flores_scandinavian_bpb"]
+    lower_is_better: true
+    gate:
+      pass_max: 0.95
+      tier_c_pass_max: 1.05
+    note: "Tokenizer-invariant UTF-8 bits-per-byte across all 35 release languages; primary catastrophic-forgetting guard."
+
+  - id: bouquet_bpb_35l
+    name: "Bouquet 35L Multi-Domain BPB"
+    pillar: "EU Retention"
+    harness: "sliding_window_bpb"
+    languages: 35
+    mode: "completion_bpb"
+    primary_metric: "bouquet_bpb_macro"
+    secondary_metrics: []
+    lower_is_better: true
+    gate:
+      pass_max: 1.05
+    note: "Multi-domain European register/style BPB; orthogonal check against Wikipedia-only FLORES+."
+
+  - id: wmt24pp_eu_15l
+    name: "WMT24++ EU Machine Translation (15L, 30 pairs)"
+    pillar: "EU Translation"
+    harness: "oellm_eval"
+    languages: 15
+    mode: "no_think"
+    primary_metric: "chrf2"
+    secondary_metrics: ["bleu", "en2xx_chrfpp", "xx2en_chrfpp"]
+    lower_is_better: false
+    gate:
+      pass_min: 57.0
+    note: "Bidirectional en<->xx translation across 15 supported EU languages (6,000 segments)."
+
+  - id: simpleqa_eu9
+    name: "SimpleQA Verified (EN + EU-8)"
+    pillar: "Factuality & Abstention"
+    harness: "oellm_eval"
+    languages: 9
+    mode: "no_think"
+    primary_metric: "eu8_acc_pct"
+    secondary_metrics: ["eu8_abst_pct", "en_acc_pct", "all9_abst_pct", "all9_f_score"]
+    lower_is_better: false
+    gate:
+      pass_min: 3.5
+      abstention_max: 10.0
+    note: "Short-form factuality across EN + 8 EU langs; always pair accuracy with abstention rate to catch over-refusal."
+
+  - id: oellm_hallucination_10l
+    name: "OELLM-Hallucination (10 EU Languages)"
+    pillar: "Calibration & Language Compliance"
+    harness: "oellm_eval"
+    languages: 10
+    mode: "dual_no_think_and_think"
+    primary_metric: "known_pct"
+    secondary_metrics: ["fab_pct", "lang_match_pct", "thinking.fab_pct", "thinking.known_pct", "thinking.lang_match_pct"]
+    lower_is_better: false
+    gate:
+      known_min: 45.0
+      no_think_lang_min: 95.0
+      think_lang_min: 75.0
+    note: "Separates real-entity recall from fictional fabrication and catches /think-mode English drift across 10 EU languages."
+
+  - id: europa_36l
+    name: "EUROPA Multilingual Reasoning & Hygiene"
+    pillar: "EU Reasoning & Hygiene"
+    harness: "oellm_eval"
+    languages: 35
+    mode: "dual_no_think_and_think"
+    primary_metric: "think_acc"
+    secondary_metrics: ["def_acc", "rep_span_pct"]
+    lower_is_better: false
+    gate:
+      acc_min: 85.0
+      rep24_max: 15.0
+    note: "Tracks EU reasoning accuracy plus 24-token trace repeat rate (Rep24) and thinking-trace closure."
+
+  - id: ifbench_multiif
+    name: "IFBench + Multi-IF EN (T1 -> T3)"
+    pillar: "Instruction Following"
+    harness: "lighteval"
+    languages: 1
+    mode: "think"
+    primary_metric: "multiif_t3_strict"
+    secondary_metrics: ["ifbench_strict", "ifbench_loose", "multiif_t1_strict", "multiif_t2_strict"]
+    lower_is_better: false
+    gate:
+      ifbench_min: 18.0
+      multiif_t3_min: 30.0
+    note: "OOD verifiable single-turn constraints (IFBench) plus 3-turn sequential constraint retention (Multi-IF)."
+
+  - id: humaneval_plus
+    name: "HumanEval+ (pass@1)"
+    pillar: "Coding"
+    harness: "lighteval_sandboxed"
+    languages: 1
+    mode: "think"
+    primary_metric: "pass_at_1"
+    secondary_metrics: []
+    lower_is_better: false
+    gate:
+      pass_min: 72.0
+    note: "Fast sandboxed Python synthesis sanity check (164 tasks)."
+
+mandatory_diagnostics:
+  - id: response_length_audit
+    script: "scripts/eval/audit_response_lengths.py"
+    metrics: ["answer_chars.mean", "answer_chars.p90", "think_chars.mean", "think_chars.p90", "trunc_pct", "focus_langs_answer_mean"]
+    note: "Catches verbosity / rambling / EOS drift (e.g., from prose replay or long-context slices)."
+
+extensions:
+  bfcl:
+    id: "sft-ablation-v1+bfcl"
+    description: "Fast single-GPU tool-calling check (~5 min on 1 GPU)."
+    benchmarks:
+      - id: bfcl_nonlive
+        name: "BFCL Non-Live (AST)"
+        pillar: "Tool Use"
+        harness: "lighteval"
+        languages: 1
+        mode: "think"
+        primary_metric: "bfcl_ast_accuracy"
+        lower_is_better: false
+        gate:
+          pass_min: 78.0
+  aime25_gpqa:
+    id: "sft-ablation-v1+reasoning"
+    description: "Hard EN STEM spot-check for reasoning-backbone pilots (~15-25 min on 8 GPUs; interpret single-pass deltas cautiously due to small N)."
+    benchmarks:
+      - id: aime25
+        name: "AIME 2025 (32k)"
+        pillar: "Reasoning"
+        harness: "lighteval"
+        languages: 1
+        mode: "think"
+        primary_metric: "math_verify_acc"
+        lower_is_better: false
+      - id: gpqa_diamond
+        name: "GPQA Diamond (32k)"
+        pillar: "Reasoning"
+        harness: "lighteval"
+        languages: 1
+        mode: "think"
+        primary_metric: "gpqa_acc"
+        lower_is_better: false
+  ruler:
+    id: "sft-ablation-v1+ruler"
+    description: "Long-context 4k -> 131k retention check (9 tasks, n=100/len) — run on long-context ablations (e.g., Exp 4) and finalists."
+    benchmarks:
+      - id: ruler_4k_131k
+        name: "NVIDIA RULER (4k -> 131k, 9 tasks)"
+        pillar: "Long Context"
+        harness: "lm_eval"
+        languages: 1
+        mode: "completion"
+        primary_metric: "ruler_131k_macro"
+        secondary_metrics: ["ruler_65k_macro", "ruler_32k_macro", "ruler_niah_qa_131k", "ruler_cwe_131k"]
+        lower_is_better: false
+
+reference_anchors:
+  prelude_base_256k:
+    flores_bpb_35l: 0.829
+    flores_tier_c_bpb: 0.886
+    bouquet_bpb_35l: 0.934
+    wmt24pp_chrf2: 58.99
+    simpleqa_eu8_acc: 4.44
+    simpleqa_eu8_abst: 0.06
+    humaneval_plus: 56.1
+    ruler_131k_macro: 59.6

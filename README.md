@@ -1,131 +1,70 @@
 # OpenEuroLLM Post-Training Hub
 
-Central, reproducible registry of **audited post-training datasets, deterministic CPU cleaning recipes, SFT pipeline validation gates, Canary & full evaluation protocols, and Prelude 9B post-training experiment results** (snapshot: **December 2026**).
+**The consortium coordination home and glue for OpenEuroLLM post-training** — housing shared standards, vetted dataset governance, declarative mix specs, versioned evaluation suites, experiment logs, and standardized result comparisons for both **human contributors and AI agents**.
 
-> **Architecture principle:** This repository is a lightweight metadata, audit, recipe, and results hub (modeled on `faroese-collection`). It **references pinned revisions of upstream training and evaluation repos** (`OpenEuroLLM/post-training`, `lighteval`, `lm-eval`, `Model Factory`) in [`configs/external-repos.yaml`](configs/external-repos.yaml) rather than vendoring training code or storing multi-GB raw parquets.
-
----
-
-## Current Highlights
-
-- **Controlled Causal Attribution (`75` harness-matched eval runs, `0` NaNs):**
-  - **`FLORES+ 35L` forgetting (`+0.568 bpb`):** `83.6%` is caused by SFT (`LR 8e-5` + `Propella-Excellent-SFT`), with `58%–67%` occurring by `0.21–0.25 epochs` (early high-LR shock, **not** Epoch-2 overfitting). Keeping **`EuroMultiSynth-Instruct`** was strongly protective (**saved `-0.361 bpb` overall, `-0.579 Tier-C bpb`, and `+4.05 chrF++`**) ([causal chart](figures/dataset-audit-causal-decomp.png) · [forgetting curve](figures/dataset-audit-forgetting-curve.png) · [`experiments/forgetting-onset-sweep.yaml`](experiments/forgetting-onset-sweep.yaml)).
-  - **DPO collapse:** `65.1%` of `WMT24++` collapse (`-6.24 chrF++`, `+75%` output bloat) and `71.5%` of `SimpleQA` over-abstention (`3.3% → 28.5%`) came directly from DPO (`prelude-reward-modeling` + `Dolci-DPO EN` + `thinking_conditioning=false`), plus another `+6.83 pp` abstention from `anti-degeneration-run3`.
-- **Pipeline Code Validation (Gates 1–4): 100% PASS on MI325X (`69–71k tok/s/node`),** catching 3 upstream bugs before pilot launch (`transform: dolci_tool_use` rescue of `6.55%` tool rows, stale Qwen3 `151643`/`151645` stop IDs fixed via HF PRs [#9](https://huggingface.co/openeurollm/prelude-base/discussions/9) & [#1](https://huggingface.co/openeurollm/prelude-long/discussions/1), and `F32 → BF16` export via [`scripts/validation/finalize_inference_ckpt.py`](scripts/validation/finalize_inference_ckpt.py)).
-- **Audited Dataset Registry (`17` datasets governed by CI):** Every dataset carries a structured 1-page audit card in `datasets/audits/<id>.md` and is enforced by [`scripts/validate_registry.py`](scripts/validate_registry.py).
+> **Scope & Philosophy:** This repository is the **coordination layer**, not the place that owns every training or evaluation engine. Training runs in [`OpenEuroLLM/post-training`](https://github.com/OpenEuroLLM/post-training) and evaluations run in upstream harnesses (`lighteval`, `lm-eval`, `Harbor`, `JudgeArena`), all pinned in [`configs/external-repos.yaml`](configs/external-repos.yaml). Standards are **enforced by code** via [`scripts/validate_registry.py`](scripts/validate_registry.py) and `pytest`.
 
 ---
 
-## Dataset Governance Lifecycle
+## Start Here (Humans & Agents)
 
-All datasets live in a single source of truth ([`datasets/registry.yaml`](datasets/registry.yaml)) governed by a strict **4-state lifecycle** verified automatically in [GitHub Actions](.github/workflows/validate-hub.yml):
+- **New contributor?** Read **[How We Work (`docs/how-we-work.md`)](docs/how-we-work.md)** for the end-to-end dataset → mix → training → eval → PR workflow.
+- **AI coding agent?** Read **[`AGENTS.md`](AGENTS.md)** first for code-enforced rules and validation commands.
+- **Running on a cluster?** See **[`clusters/README.md`](clusters/README.md)** (active: [`clusters/tensorwave/`](clusters/tensorwave/README.md); template for LUMI / MareNostrum / Leonardo / Jupiter: [`clusters/_template/`](clusters/_template/README.md)).
 
-| Status | Meaning | CI Requirements (`scripts/validate_registry.py`) |
-|---|---|---|
-| **`approved`** | Production-ready for OpenEuroLLM post-training mixes | `license_status == approved` **AND** checked-in `ablation_ref` in `results/` or `experiments/` **AND** complete 6-section audit card (`datasets/audits/<id>.md`) **AND** existing cleaning script if `cleaning_recipe != null` |
-| **`candidate`** | Passed quality audit (and has deterministic CPU cleaner if needed); **awaiting Wave 1–3 Canary ablation result** before promotion | Complete 6-section audit card + existing cleaning script (if applicable); lists scheduled ablation arm |
-| **`diagnostic_only`** | Retained strictly for controlled ablation baselines (never production mixes) | Complete audit card; explicitly blocked from production promotion |
-| **`do_not_use`** | Rejected on licensing, quality, policy, or causal ablation grounds | Complete audit card documenting rejection evidence so defects are never reintroduced |
-
-### Current Registry Snapshot (`datasets/registry.yaml`)
-
-| Dataset ID | Stage | Status | License Status | Quality Grade | Audit Card & Recipe |
-|---|---|---|---|---|---|
-| `euromultisynth-instruct-v0.1` | `sft` | **`approved`** | `approved` | `3.0/5` raw → clean 33L | [card](datasets/audits/euromultisynth-instruct-v0.1.md) · [`clean_r03_euromultisynth.py`](scripts/clean/clean_r03_euromultisynth.py) |
-| `dolci-instruct-sft-en` | `sft` | `candidate` | `approved` | `3.8/5` | [card](datasets/audits/dolci-instruct-sft-en.md) *(req. `transform: dolci_tool_use`)* |
-| `silo-sft-v1-en` | `sft` | `candidate` | `approved` | `4.1/5` cleaned | [card](datasets/audits/silo-sft-v1-en.md) · [`clean_silo_sft_en.py`](scripts/clean/clean_silo_sft_en.py) |
-| `silo-sft-v1-eu-bridge` | `sft` | `candidate` | `approved` | `4.2/5` cleaned | [card](datasets/audits/silo-sft-v1-eu-bridge.md) · [`audit_and_clean_silo_sft_eu.py`](scripts/clean/audit_and_clean_silo_sft_eu.py) |
-| `dolci-think-sft-en` | `sft` | `candidate` | `approved` | `3.9/5` cleaned | [card](datasets/audits/dolci-think-sft-en.md) · [`clean_dolci_think_en.py`](scripts/clean/clean_dolci_think_en.py) |
-| `openeurollm-model-identity` | `identity` | `candidate` | `approved` | `3.6/5` raw → clean | [card](datasets/audits/openeurollm-model-identity.md) · [`clean_model_identity.py`](scripts/clean/clean_model_identity.py) |
-| `synth-long-context-sft` | `sft` | `candidate` | `pending_confirmation` | `3.3/5` raw → clean | [card](datasets/audits/synth-long-context-sft.md) · [`prepare_synth_long_context_clean.py`](scripts/clean/prepare_synth_long_context_clean.py) |
-| `finepdfs-eu35-replay` | `replay` | `candidate` | `approved` | `4.3/5` | [card](datasets/audits/finepdfs-eu35-replay.md) · [`prepare_finepdfs_eu35_replay.py`](scripts/clean/prepare_finepdfs_eu35_replay.py) |
-| `wildguardmix` | `dpo` | `candidate` | `approved` | `4.0/5` | [card](datasets/audits/wildguardmix.md) *(conditional DPO reserve)* |
-| `smoltalk2-multiturn-if` | `sft` | `candidate` | `approved` | `4.0/5` | [card](datasets/audits/smoltalk2-multiturn-if.md) *(prefix-split for `qwen3.jinja`)* |
-| `propella-excellent-sft` | `sft` | `diagnostic_only` | `rejected_tainted` | `1.8/5` EU (`11.7%` usable) | [card](datasets/audits/propella-excellent-sft.md) · [`prepare_propella_500m.py`](scripts/clean/prepare_propella_500m.py) |
-| `dolci-think-sft-translated` | `sft` | `do_not_use` | `approved` | `2.0/5` | [card](datasets/audits/dolci-think-sft-translated.md) |
-| `dolci-instruct-sft-translated` | `sft` | `do_not_use` | `approved` | `2.6/5` | [card](datasets/audits/dolci-instruct-sft-translated.md) |
-| `prelude-reward-modeling` | `dpo` | `do_not_use` | `rejected_tainted` | `2.0/5` | [card](datasets/audits/prelude-reward-modeling.md) |
-| `anti-degeneration-run3` | `dpo` | `do_not_use` | `approved` | `2.6/5` | [card](datasets/audits/anti-degeneration-run3.md) |
-| `intellect-3-sft` | `sft` | `do_not_use` | `rejected_unspecified` | `3.7/5` EN (license drop) | [card](datasets/audits/intellect-3-sft.md) |
-| `stack-v3` | `replay` | `do_not_use` | `rejected_unspecified` | N/A (`~95%` `no_license`) | [card](datasets/audits/stack-v3.md) |
-
-To add a dataset or promote a `candidate` to `approved`, open a PR using [`.github/PULL_REQUEST_TEMPLATE/add_dataset.md`](.github/PULL_REQUEST_TEMPLATE/add_dataset.md).
+### Five Ways to Contribute
+1. **Audit & register a dataset:** Add an entry to [`datasets/registry.yaml`](datasets/registry.yaml) + 6-section card in `datasets/audits/<id>.md` + reproducible cleaning script in `scripts/clean/` ([PR template](.github/PULL_REQUEST_TEMPLATE/add_dataset.md)).
+2. **Propose or test a data mix:** Add a declarative YAML spec in [`configs/mixes/`](configs/mixes/README.md) (`<= 2.0×` max-epoch cap enforced by code) and materialize/validate it with [`materialize_mix.py`](scripts/mixes/materialize_mix.py) & [`validate_mix.py`](scripts/mixes/validate_mix.py).
+3. **Run an ablation or training experiment:** Log a run card in `experiments/` (from [`experiments/_template.yaml`](experiments/_template.yaml)) and train using [`OpenEuroLLM/post-training`](https://github.com/OpenEuroLLM/post-training).
+4. **Submit standardized evaluation results:** Run a versioned suite from [`configs/eval-suites/`](configs/eval-suites/README.md), commit the summary + per-language JSONs under `results/`, and refresh the view figures in [`configs/views/`](configs/views/ablation-view-v1.yaml).
+5. **Add a cluster adapter or track an open question:** Add scheduler glue under `clusters/<site>/` or log follow-up research items in [`docs/open-questions.md`](docs/open-questions.md).
 
 ---
 
-## Documentation & Results Map
+## Standardized Evaluation Suites
 
-| Page | What's inside |
+All model comparisons anchor to versioned, code-validated manifests in **[`configs/eval-suites/`](configs/eval-suites/README.md)** (strictly scoped to all **35 OpenEuroLLM release languages** in [`configs/target-languages.yaml`](configs/target-languages.yaml)):
+
+| Suite / Extension | Manifest | Cost (8× GPU Node) | Purpose |
+|---|---|---|---|
+| **`sft-ablation-v1`** | [`sft-ablation-v1.yaml`](configs/eval-suites/sft-ablation-v1.yaml) | `~45–55 min` | Fast screening suite for `0.5B–2.0B` SFT data, cleaning, mix, and LR ablations (`8` core tasks + response-length audit; optional `+bfcl`, `+reasoning`, `+ruler`). |
+| **`posttrain-broad-v1`** | [`posttrain-broad-v1.yaml`](configs/eval-suites/posttrain-broad-v1.yaml) | `~4h` (`/no_think`) / `~8h` (`/think`) | Full 9-pillar release-candidate suite across all 35 EU release languages (Reasoning, Coding, Multilingual Knowledge, Tools, IF/Multi-Turn, Fluency/Hygiene, Factuality, Long Context, EU MT, Base Retention & 35L BPB). |
+| **`+ruler`** *(extension)* | `posttrain-broad-v1.yaml` | `+2–4h` *(n=100)* | `RULER 4k → 131k` (9 raw-completion tasks, NIAH/QA vs. CWE split) — separated for runtime. |
+| **`+tblite`** *(extension)* | `posttrain-broad-v1.yaml` | `+10–12h` | `OpenThoughts-TBLite` (100 containerized Linux terminal tasks via Harbor). |
+| **`+val-loss`** *(extension)* | `posttrain-broad-v1.yaml` | `+15–30 min` | Per-dataset & per-language pretraining validation-set loss decomposition. |
+
+---
+
+## Active Campaign #1: Prelude 9B Post-Training
+
+Our current consortium post-training campaign (`prelude-base` 9B @ 256k) is documented across three companion reports plus a live backlog:
+
+| Document | Focus |
 |---|---|
-| **[Clean Post-Training Roadmap](docs/prelude-clean-posttrain-roadmap.md)** | Locked design principles (EN `<think>` → 35L EU answers, strict licensing), CPU cleaning plan, 7-benchmark Canary Eval gates, and `Exp 0 → Exp 5` experimental ladder. |
-| **[Master Dataset Inventory & Quality Audit](docs/prelude-posttrain-dataset-audit.md)** | Full cross-track lineage, controlled before/after causal attribution, 4-track forgetting onset curve, and per-language quality audit with verbatim defect examples. |
-| **[Propella-Excellent-SFT Deep Audit Brief](docs/propella-excellent-sft-brief.md)** | 48-subsource license, teacher-provenance, and quality breakdown showing why only `11.66%` of tokens are net usable. |
-| **[Clean Ablation Results & Heatmaps](docs/prelude-clean-ablation-results.md)** | Wave 1–3 campaign scorecard, visual per-language heatmaps (`FLORES+`, `WMT24++`, `OELLM-Hallucination`, `EUROPA`), and SHA-256 registry of cleaned dataset releases. |
-| **[Clean SFT Mix Decision Memo](docs/prelude-clean-sft-mix-decision.md)** | Vetted dataset strengths/weaknesses, 34-language `FinePDFs` audit, `max_seq_len` & hold-out analysis, and `10B` / `23–25B` / `43.5–47B` candidate mixes (`<= 2.0×`). |
-| **[Declarative Candidate Mix Specs](configs/mixes/README.md)** | Shareable YAML mix specs (`configs/mixes/mix-*.yaml`) + deterministic materializer ([`materialize_mix.py`](scripts/mixes/materialize_mix.py)) and validator ([`validate_mix.py`](scripts/mixes/validate_mix.py)). |
-| **[TensorWave MI325X Setup & Staging Guide](docs/prelude-posttrain-tw-prep.md)** | Pinned `OpenEuroLLM/post-training @ 491f3a40` container, ROCm 7.2 / `trl==1.17.1` overlay, and Slurm launch sequence. |
+| **[Comprehensive Evaluation Report](docs/prelude-9b-eval-report.md)** | Full 9-model `posttrain-broad-v1` baseline & comparator evaluation (Prelude tracks, base anchors, open EU peers, frontier open-weights). |
+| **[Clean Ablation Results & Heatmaps](docs/prelude-clean-ablation-results.md)** | Controlled `0.5B`-token `sft-ablation-v1` campaign (`18` completed pilots: LR sweep, dataset cleaning, thinking backbones, `/think` EU drift, multi-turn IF, `FinePDFs`, `65k` LC). |
+| **[Clean SFT Mix Decision Proposal](docs/prelude-clean-sft-mix-decision.md)** | Vetted dataset inventory, 34-language `FinePDFs` audit, `max_seq_len` & Stage-1 (`<=1.80×`) / Stage-2 (`0.20×` reserve) policy, and `10B` / `23–25B` / `43.5–47B` candidate mixes. |
+| **[Open Research & Policy Questions](docs/open-questions.md)** | Living backlog (`Q1–Q8`) of follow-up empirical & policy questions. |
+| **[Dataset Audits & Registry](datasets/registry.yaml)** | 17 audited datasets with per-dataset cards ([`datasets/audits/`](datasets/audits/)) and master audit ([`docs/prelude-posttrain-dataset-audit.md`](docs/prelude-posttrain-dataset-audit.md)). |
 
 ---
 
-## Quickstart
+## Quickstart & Code-Enforced Validation
 
-### 1. Validate the registry, audit cards, configs, and hygiene
 ```bash
+# 1. Verify all standards (registry, eval suites, mix <= 2.0x caps, results, hygiene)
 python3 scripts/validate_registry.py
-```
+PYTHONPATH=. pytest -q
 
-### 2. Reconstruct any cleaned dataset deterministically on CPU (0 GPU, pinned `--seed 42`)
-```bash
-# Local execution (or wrap via scripts/clean/run_cpu_job.sbatch on Slurm)
-python3 scripts/clean/clean_r03_euromultisynth.py --workers 32 --seed 42
-python3 scripts/clean/clean_silo_sft_en.py --workers 32 --seed 42
-python3 scripts/clean/audit_and_clean_silo_sft_eu.py --workers 32 --seed 42
-python3 scripts/clean/clean_dolci_think_en.py --num-shards 20 --seed 42
-python3 scripts/clean/clean_model_identity.py --seed 42
-python3 scripts/clean/prepare_synth_long_context_clean.py --num-shards 12 --seed 42
-python3 scripts/clean/prepare_finepdfs_eu35_replay.py --workers 8 --seed 42
-```
-*(Every cleaner emits a JSON manifest with input/output SHA-256 checksums matching `datasets/registry.yaml`, a row-level `changelog.jsonl`, and a 50-row human spot-check sample.)*
+# 2. Preview any declarative mix plan (no local dataset paths needed)
+python3 scripts/mixes/materialize_mix.py --mix configs/mixes/mix-23b-max1x-fp0.yaml --plan-only
 
-### 2b. Materialize and validate any approved candidate mix (`10B`, `23–25B`, or `43.5–47B`, subsampled to `500m`/`2b` or `full`)
-```bash
-# Dry-run governance, pool availability, and <= 2.0x epoch checks
+# 3. Materialize & validate a mix on your cluster (see clusters/README.md)
 python3 scripts/mixes/materialize_mix.py \
-  --spec configs/mixes/mix-23b-max1x-fp0.yaml \
-  --pools-config configs/mixes/pools.example.yaml \
-  --scale 500m --plan-only
-
-# Materialize deterministically and validate schema, weights, and hygiene
-python3 scripts/mixes/materialize_mix.py \
-  --spec configs/mixes/mix-23b-max1x-fp0.yaml \
-  --pools-config /path/to/local_pools.yaml \
-  --scale 500m --output /path/to/out/mix_23b_500m.parquet
-python3 scripts/mixes/validate_mix.py \
-  --spec configs/mixes/mix-23b-max1x-fp0.yaml \
-  --mix-path /path/to/out/mix_23b_500m.parquet
-```
-
-### 3. Run SFT pipeline validation Gates 1–4 (TensorWave MI325X)
-```bash
-SB=(--account=amd-tw-verification --partition=amd-tw-verification)
-sbatch "${SB[@]}" scripts/validation/gate1_masking_packing.sbatch
-sbatch "${SB[@]}" scripts/validation/gate1b_dolci_tool_use.sbatch
-sbatch "${SB[@]}" scripts/validation/gate2_kernel_parity.sbatch
-sbatch "${SB[@]}" scripts/validation/gate3_overfit_check.sbatch
-sbatch "${SB[@]}" scripts/validation/gate4_fsdp2_smoke_resume.sbatch
-sbatch "${SB[@]}" scripts/validation/gate4_eval_export.sbatch
-```
-
-### 4. Run the 1-node 7-Benchmark Canary Eval (~10–15 min wall-clock)
-```bash
-# Hybrid (/no_think + /think) pilot checkpoint:
-sbatch --account=amd-tw-verification --partition=amd-tw-verification \
-  scripts/eval/run_canary_eval.sbatch /path/to/checkpoint <run_tag>
-
-# Pure /no_think pilot (e.g., Exp 1A/1B r03):
-REASONING_MODE=nothink sbatch --export=ALL \
-  --account=amd-tw-verification --partition=amd-tw-verification \
-  scripts/eval/run_canary_eval.sbatch /path/to/checkpoint exp1b-r03-clean-500m
+  --mix configs/mixes/mix-23b-max1x-fp0.yaml \
+  --pools clusters/<your-cluster>/pools.yaml \
+  --scale 500m --output ./out/mix_500m.parquet
+python3 scripts/mixes/validate_mix.py --manifest ./out/mix_500m_manifest.json
 ```
 
 ---
@@ -133,23 +72,32 @@ REASONING_MODE=nothink sbatch --export=ALL \
 ## Repository Layout
 
 ```text
-├── .github/
-│   ├── PULL_REQUEST_TEMPLATE/add_dataset.md   # Dataset addition & promotion checklist
-│   └── workflows/validate-hub.yml             # CI running scripts/validate_registry.py
+├── AGENTS.md                   # Operating rules & workflows for AI coding agents
+├── clusters/                   # Cluster-specific adapters & Slurm wrappers (tensorwave/, _template/)
 ├── configs/
-│   ├── external-repos.yaml                    # Pinned training, model, tokenizer & harness refs
-│   ├── canary-suite-v1.yaml                   # 7+1 benchmark Canary Eval manifest & Go/No-Go gates
-│   └── pilot-sft/                             # Reproducible Wave 1 & Wave 2 SFT YAML configs
-├── datasets/
-│   ├── registry.yaml                          # Single source of truth (17 audited datasets)
-│   └── audits/<id>.md                         # 1-page structured audit + ablation cards
-├── docs/                                      # Roadmap, master audit, Propella brief & TW setup
-├── experiments/                               # YAML experiment run cards (see _template.yaml)
-├── figures/                                   # Dataset audit, causal decomp & forgetting charts
-├── results/                                   # Compact aggregate JSON snapshots (no raw corpora)
-└── scripts/
-    ├── validate_registry.py                   # Registry, audit-card, config & hygiene validator
-    ├── clean/                                 # Deterministic CPU cleaners, auditors & mix builders
-    ├── validation/                            # Gates 1–4 scripts, 1-node launcher & ckpt finalizer
-    └── eval/                                  # Canary Eval runner, table renderer & trajectory sbatch
+│   ├── eval-suites/            # Versioned eval suite manifests (sft-ablation-v1, posttrain-broad-v1 + extensions)
+│   ├── mixes/                  # Declarative SFT mix YAMLs (hard <= 2.0x epoch cap) + pools.example.yaml
+│   ├── views/                  # Standardized comparison view configs (charts + docs)
+│   ├── external-repos.yaml     # Pinned upstream training & eval repositories
+│   └── target-languages.yaml   # Canonical 35 OpenEuroLLM release languages
+├── datasets/                   # Governed dataset registry.yaml + 6-section audit cards (audits/*.md)
+├── docs/                       # How-we-work guide, open questions, and campaign reports
+├── experiments/                # Structured YAML run cards (_template.yaml + active waves)
+├── figures/                    # Auto-rendered scorecards, heatmaps, and mix/coverage charts (opaque RGB)
+├── results/                    # Compact aggregate summary & per-language JSON records
+├── scripts/
+│   ├── clean/                  # Portable, seeded dataset cleaning & auditing scripts
+│   ├── mixes/                  # Portable deterministic mix materializer & validator
+│   ├── eval/                   # Portable chart renderers, response-length auditor, result pullers
+│   ├── validation/             # Pipeline sanity gates & checkpoint finalizer
+│   └── validate_registry.py    # Code-enforced governance, suite, mix, result, and hygiene checker
+└── tests/                      # Automated pytest suite enforcing hub standards
 ```
+
+## Core Principles (Enforced by Code)
+
+1. **Glue, not monolith:** Pin upstream training (`OpenEuroLLM/post-training`) and eval engines in `configs/external-repos.yaml` instead of forking them here.
+2. **Cluster-agnostic core:** Portable YAML + Python at the top level; cluster paths & Slurm scripts isolated under `clusters/<site>/`.
+3. **Versioned eval suites & single canonical primary metrics:** Every comparison cites a manifest in `configs/eval-suites/` and separates base-completion from post-trained chat protocols.
+4. **Reproducible, bounded data mixes:** Every mix is declarative, deterministic, registry-checked, and hard-capped at `<= 2.0×` epochs (`<= 1.80×` Stage 1 + `0.20×` Stage-2 reserve for scaled runs).
+5. **Zero raw text or secrets in git:** Track only metadata, configs, scripts, compact JSONs, and figures; strictly enforce the 35-language scope (zero `ru`/`ka` leakage in EU roll-ups).

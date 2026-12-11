@@ -1,0 +1,27 @@
+# Standardized Comparison View: sft-ablation-v1 (Prelude 9B Clean SFT Campaign)
+# Mirrors the declarative view pattern: one config controls which runs, anchors,
+# suite manifest, and output figures/docs belong together.
+
+schema_version: 1
+view_id: ablation-view-v1
+suite: "configs/eval-suites/sft-ablation-v1.yaml"
+title: "Prelude 9B Clean SFT Ablation Campaign — sft-ablation-v1 Scorecard"
+sources:
+  canary_summaries: "results/canary/*.json"
+  per_lang_breakouts: "results/canary/per_lang/*.json"
+
+anchors:
+  - id: "prelude-base-256k"
+    per_lang_file: "results/canary/per_lang/prelude-base-256k.json"
+
+outputs:
+  scorecard_figure: "figures/clean-ablation-scorecard.png"
+  reasoning_hygiene_figure: "figures/clean-ablation-reasoning-hygiene.png"
+  per_lang_flores_wmt_figure: "figures/clean-ablation-per-lang-flores-wmt.png"
+  per_lang_halu_europa_figure: "figures/clean-ablation-per-lang-halu-europa.png"
+  report_markdown: "docs/prelude-clean-ablation-results.md"
+
+renderers:
+  - "scripts/eval/render_ablation_scorecard.py"
+  - "scripts/eval/render_reasoning_hygiene_chart.py"
+  - "scripts/eval/render_per_lang_heatmaps.py"

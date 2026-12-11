@@ -362,10 +362,173 @@ def validate_hygiene(errors: list[str]) -> None:
     print(f"[PASS-SCAN] Hygiene checked across {checked_files} text files (0 secrets, 0 hissu #SBATCH)")
 
 
+VALID_EVAL_MODES = {"completion", "completion_bpb", "no_think", "think", "dual_no_think_and_think"}
+REQUIRED_BENCH_FIELDS = ("id", "name", "pillar", "harness", "languages", "mode", "primary_metric", "lower_is_better")
+CORE_ABLATION_BENCH_KEYS = {"bpb", "wmt24pp", "simpleqa", "hallucination", "europa", "if_multiif", "code_math"}
+CLUSTER_PATH_RE = re.compile(r"(/shared_silo/|/Users/|/home/[A-Za-z0-9._@-]+/)")
+
+
+def validate_eval_suites_and_views(errors: list[str]) -> None:
+    suite_dir = REPO_ROOT / "configs" / "eval-suites"
+    suite_files = sorted(suite_dir.glob("*.yaml")) if suite_dir.is_dir() else []
+    if not suite_files:
+        errors.append("No eval suite manifests found in configs/eval-suites/")
+        return
+
+    seen_suites: set[str] = set()
+    total_benchmarks = 0
+    total_extensions = 0
+    for sf in suite_files:
+        rel = sf.relative_to(REPO_ROOT)
+        txt = sf.read_text(encoding="utf-8")
+        if CLUSTER_PATH_RE.search(txt):
+            errors.append(f"{rel}: cluster-specific filesystem path found in cluster-agnostic eval suite")
+        data = load_yaml(sf)
+        if not isinstance(data, dict):
+            errors.append(f"{rel}: must be a YAML mapping")
+            continue
+        sid = data.get("suite_id")
+        if not sid or not isinstance(sid, str):
+            errors.append(f"{rel}: missing string 'suite_id'")
+            continue
+        if sid in seen_suites:
+            errors.append(f"{rel}: duplicate suite_id '{sid}'")
+        seen_suites.add(sid)
+
+        bms = data.get("benchmarks") or []
+        if not isinstance(bms, list) or not bms:
+            errors.append(f"{rel}: 'benchmarks' must be a non-empty list")
+            continue
+        seen_bms: set[str] = set()
+        for bm in bms:
+            total_benchmarks += 1
+            for req in REQUIRED_BENCH_FIELDS:
+                if req not in bm:
+                    errors.append(f"{rel}: benchmark '{bm.get('id')}' missing required field '{req}'")
+            bid = bm.get("id")
+            if bid in seen_bms:
+                errors.append(f"{rel}: duplicate benchmark id '{bid}'")
+            seen_bms.add(bid)
+            if bm.get("mode") not in VALID_EVAL_MODES:
+                errors.append(f"{rel}: benchmark '{bid}' has invalid mode '{bm.get('mode')}'")
+
+        exts = data.get("extensions") or {}
+        for ext_key, ext_val in exts.items():
+            total_extensions += 1
+            eid = (ext_val or {}).get("id", "")
+            if not eid.startswith(f"{sid}+"):
+                errors.append(f"{rel}: extension '{ext_key}' id '{eid}' must start with '{sid}+'")
+            for bm in (ext_val or {}).get("benchmarks") or []:
+                for req in REQUIRED_BENCH_FIELDS:
+                    if req not in bm:
+                        errors.append(f"{rel}: extension '{ext_key}' benchmark '{bm.get('id')}' missing '{req}'")
+                if bm.get("mode") not in VALID_EVAL_MODES:
+                    errors.append(f"{rel}: extension '{ext_key}' benchmark '{bm.get('id')}' invalid mode '{bm.get('mode')}'")
+
+    view_dir = REPO_ROOT / "configs" / "views"
+    view_files = sorted(view_dir.glob("*.yaml")) if view_dir.is_dir() else []
+    for vf in view_files:
+        rel = vf.relative_to(REPO_ROOT)
+        if CLUSTER_PATH_RE.search(vf.read_text(encoding="utf-8")):
+            errors.append(f"{rel}: cluster-specific filesystem path found in view config")
+        v = load_yaml(vf) or {}
+        sp = v.get("suite")
+        if not sp or not (REPO_ROOT / sp).is_file():
+            errors.append(f"{rel}: suite '{sp}' does not exist")
+        for r in v.get("renderers") or []:
+            if not (REPO_ROOT / r).is_file():
+                errors.append(f"{rel}: renderer '{r}' does not exist")
+        for a in v.get("anchors") or []:
+            pf = (a or {}).get("per_lang_file")
+            if pf and not (REPO_ROOT / pf).is_file():
+                errors.append(f"{rel}: anchor per_lang_file '{pf}' does not exist")
+        for ok, ov in (v.get("outputs") or {}).items():
+            if not (REPO_ROOT / ov).is_file():
+                errors.append(f"{rel}: output '{ok}' path '{ov}' does not exist")
+
+    print(
+        f"[PASS-SCAN] Eval suites & views verified: {len(suite_files)} suites "
+        f"({total_benchmarks} core benchmarks, {total_extensions} extensions), {len(view_files)} view(s)"
+    )
+
+
+def validate_mixes_and_results(registry_ids: set[str], errors: list[str]) -> None:
+    mix_dir = REPO_ROOT / "configs" / "mixes"
+    mix_files = [p for p in sorted(mix_dir.glob("*.yaml")) if p.name != "pools.example.yaml"] if mix_dir.is_dir() else []
+    seen_mixes: set[str] = set()
+
+    # Load registry statuses so do_not_use datasets cannot enter declarative mixes
+    reg_data = load_yaml(REPO_ROOT / "datasets" / "registry.yaml") or {}
+    status_by_id = {d["id"]: d.get("status") for d in reg_data.get("datasets", []) if isinstance(d, dict) and "id" in d}
+
+    for mf in mix_files:
+        rel = mf.relative_to(REPO_ROOT)
+        if CLUSTER_PATH_RE.search(mf.read_text(encoding="utf-8")):
+            errors.append(f"{rel}: cluster-specific filesystem path found in cluster-agnostic mix spec")
+        m = load_yaml(mf) or {}
+        name = m.get("name")
+        if not name or name in seen_mixes:
+            errors.append(f"{rel}: missing or duplicate mix name '{name}'")
+        seen_mixes.add(str(name))
+        max_ep = float(m.get("max_epochs", 99.0))
+        if max_ep > 2.0 + 1e-9:
+            errors.append(f"{rel}: max_epochs={max_ep} exceeds hard consortium ceiling 2.0")
+        full_tok = float(m.get("full_scale_tokens", 0))
+        comps = m.get("components") or []
+        share_sum = sum(float(c.get("share", 0.0)) for c in comps)
+        if abs(share_sum - 1.0) > 0.005:
+            errors.append(f"{rel}: component shares sum to {share_sum:.4f} (expected 1.000 ± 0.005)")
+        for c in comps:
+            did = c.get("dataset_id")
+            if did not in registry_ids:
+                errors.append(f"{rel}: unknown dataset_id '{did}'")
+            elif status_by_id.get(did) == "do_not_use":
+                errors.append(f"{rel}: component '{did}' has governance status 'do_not_use'")
+            uniq = float(c.get("unique_pool_tokens") or 0)
+            sh = float(c.get("share") or 0)
+            if uniq > 0 and full_tok > 0:
+                ep = (full_tok * sh) / uniq
+                if ep > max_ep + 0.015:
+                    errors.append(f"{rel}: component '{did}' implies {ep:.2f}x epochs (> max_epochs={max_ep})")
+
+    # Validate canary result JSONs
+    canary_dir = REPO_ROOT / "results" / "canary"
+    canary_files = sorted(canary_dir.glob("*.json")) if canary_dir.is_dir() else []
+    for cf in canary_files:
+        rel = cf.relative_to(REPO_ROOT)
+        try:
+            d = json.loads(cf.read_text(encoding="utf-8"))
+        except Exception as exc:
+            errors.append(f"{rel}: invalid JSON ({exc})")
+            continue
+        bms = d.get("benchmarks") or {}
+        missing = CORE_ABLATION_BENCH_KEYS - set(bms.keys())
+        if missing:
+            errors.append(f"{rel}: missing sft-ablation-v1 benchmark keys {sorted(missing)}")
+
+    pl_dir = canary_dir / "per_lang"
+    pl_files = sorted(pl_dir.glob("*.json")) if pl_dir.is_dir() else []
+    for pf in pl_files:
+        rel = pf.relative_to(REPO_ROOT)
+        d = json.loads(pf.read_text(encoding="utf-8"))
+        for k in ("flores_35l", "wmt24pp_15l", "hallucination_10l"):
+            langs = set((d.get(k) or {}).keys())
+            bad = langs & {"rus_Cyrl", "ru", "ru_RU"}
+            if bad:
+                errors.append(f"{rel}: forbidden non-release language(s) {sorted(bad)} in '{k}'")
+
+    print(
+        f"[PASS-SCAN] Mixes & results verified: {len(mix_files)} mix specs (all <= 2.0x), "
+        f"{len(canary_files)} canary summaries, {len(pl_files)} per-lang JSONs"
+    )
+
+
 def main() -> int:
     errors: list[str] = []
     registry_ids = validate_registry(errors)
     validate_configs(errors)
+    validate_eval_suites_and_views(errors)
+    validate_mixes_and_results(registry_ids, errors)
     validate_experiments(registry_ids, errors)
     validate_hygiene(errors)
 
