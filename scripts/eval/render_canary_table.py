@@ -299,6 +299,22 @@ def parse_europa(run_dir: Path) -> tuple[str, str, dict[str, Any]]:
         if not d:
             return None
         s = d.get("summary", d)
+        # Standardize Prelude EUROPA reporting to 35 official target languages (exclude OOV Georgian 'kat')
+        if isinstance(s, dict):
+            by_l = s.get("languages") or s.get("by_language") or s.get("per_language") or {}
+            if isinstance(by_l, list):
+                by_l = {item["id"]: item for item in by_l if isinstance(item, dict) and "id" in item}
+            if isinstance(by_l, dict) and by_l:
+                vals: list[float] = []
+                for lang, v in by_l.items():
+                    if str(lang).lower() in ("kat", "ka", "kat_geor"):
+                        continue
+                    sc = v.get("score", v.get("pass_rate")) if isinstance(v, dict) else v
+                    if isinstance(sc, (int, float)):
+                        fv = float(sc)
+                        vals.append(fv * 100.0 if fv <= 1.0 else fv)
+                if vals:
+                    return sum(vals) / len(vals)
         ov = s.get("overall") if isinstance(s, dict) else None
         v = ov.get("score") if isinstance(ov, dict) else None
         if v is None and isinstance(s, dict):
