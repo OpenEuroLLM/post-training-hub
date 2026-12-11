@@ -165,6 +165,18 @@ def _parse_canary_json(path: Path) -> dict[str, Any] | None:
     if_d = (bm.get("if_multiif") or {}).get("details") or {}
     cm_d = (bm.get("code_math") or {}).get("details") or {}
 
+    eur_def = eur_d.get("def_acc")
+    eur_thk = eur_d.get("think_acc")
+    pl_path = path.parent / "per_lang" / path.name
+    if pl_path.exists():
+        pl = json.loads(pl_path.read_text())
+        ed35 = [v for k, v in (pl.get("europa_36l_def") or {}).items() if k != "kat"]
+        et35 = [v for k, v in (pl.get("europa_36l_think") or {}).items() if k != "kat"]
+        if ed35:
+            eur_def = sum(ed35) / len(ed35)
+        if et35:
+            eur_thk = sum(et35) / len(et35)
+
     order, label, color = PILOT_META.get(tag, (50, tag, "#2563eb"))
     return {
         "id": tag,
@@ -179,8 +191,8 @@ def _parse_canary_json(path: Path) -> dict[str, Any] | None:
         "sqa_abst": sqa_d.get("eu8_abst_pct"),
         "halu_known": halu_d.get("known_pct"),
         "halu_fab": halu_d.get("fab_pct"),
-        "europa_def": eur_d.get("def_acc"),
-        "europa_thk": eur_d.get("think_acc"),
+        "europa_def": eur_def,
+        "europa_thk": eur_thk,
         "ifbench": _pick_metric(if_d.get("ifbench") or {}, ("prompt_level_strict", "strict", "accuracy", "mean")),
         "multiif_t3": _pick_metric(if_d.get("multiif_en") or {}, ("turn_3_prompt_level_strict", "turn_3", "mean")),
         "he_plus": _pick_metric(cm_d.get("humaneval_plus") or {}, ("pass@1", "pass", "accuracy", "mean")),
@@ -264,7 +276,7 @@ def render_scorecard(
         },
         {
             "key": "europa_best",
-            "title": "EUROPA 36L Acc ↑ (%) [Def / Thk]",
+            "title": "EUROPA 35L Acc ↑ (%) [Def / Thk]",
             "fmt": "{:.1f}%",
             "gate": (88.0, 100.0),
             "gate_label": "Hybrid Gate >= 88%",

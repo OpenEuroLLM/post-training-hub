@@ -173,7 +173,7 @@ def render_flores_wmt(base: dict[str, Any], runs: list[tuple[str, str, dict[str,
 
 def render_halu_europa(runs: list[tuple[str, str, dict[str, Any]]]) -> None:
     halu_langs = ["en", "de", "fr", "es", "it", "nl", "pl", "pt", "fi", "sv"]
-    eu_langs = sorted(runs[-1][2].get("europa_36l_think", {}).keys())
+    eu_langs = sorted(l for l in runs[-1][2].get("europa_36l_think", {}).keys() if l != "kat")
 
     n_runs = len(runs)
     fig_h = max(9.0, 0.34 * n_runs + 3.4)
@@ -235,7 +235,7 @@ def render_halu_europa(runs: list[tuple[str, str, dict[str, Any]]]) -> None:
     ax_e.set_yticklabels([lbl for _, lbl, _ in runs], fontsize=8.2, fontweight="bold")
     ax_e.set_xticks(range(len(eu_langs)))
     ax_e.set_xticklabels(eu_langs, rotation=45, ha="right", fontsize=8.0)
-    ax_e.set_title("C. EUROPA 36-Language Reasoning Accuracy (/think, % ↑) — Note Georgian (`kat`) OOD outlier", fontsize=11.0, fontweight="bold", pad=8)
+    ax_e.set_title("C. EUROPA 35-Language Reasoning Accuracy (/think, % ↑ — Prelude 35 target languages)", fontsize=11.0, fontweight="bold", pad=8)
     for i in range(n_runs):
         for j in range(len(eu_langs)):
             v = mat_e[i, j]

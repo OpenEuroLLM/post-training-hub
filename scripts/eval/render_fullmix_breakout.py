@@ -99,6 +99,18 @@ def load_fullmix_rows(canary_dir: Path) -> list[dict[str, Any]]:
         eur_d = (bm.get("europa") or {}).get("details") or {}
         if_d = (bm.get("if_multiif") or {}).get("details") or {}
         cm_d = (bm.get("code_math") or {}).get("details") or {}
+        # Standardize EUROPA to Prelude's 35 official target languages (exclude Georgian 'kat')
+        eur_def = eur_d.get("def_acc")
+        eur_thk = eur_d.get("think_acc")
+        pl_path = canary_dir / "per_lang" / f"{tag}.json"
+        if pl_path.exists():
+            pl = json.loads(pl_path.read_text())
+            ed35 = [v for k, v in (pl.get("europa_36l_def") or {}).items() if k != "kat"]
+            et35 = [v for k, v in (pl.get("europa_36l_think") or {}).items() if k != "kat"]
+            if ed35:
+                eur_def = sum(ed35) / len(ed35)
+            if et35:
+                eur_thk = sum(et35) / len(et35)
         rows.append({
             "id": tag,
             "label": label,
@@ -115,8 +127,8 @@ def load_fullmix_rows(canary_dir: Path) -> list[dict[str, Any]]:
             "halu_lang": halu_d.get("lang_match_pct"),
             "halu_thk_lang": halu_thk.get("lang_match_pct"),
             "halu_thk_fab": halu_thk.get("fab_pct"),
-            "europa_def": eur_d.get("def_acc"),
-            "europa_thk": eur_d.get("think_acc"),
+            "europa_def": eur_def,
+            "europa_thk": eur_thk,
             "europa_rep24": eur_d.get("rep_span_pct"),
             "ifbench": _pick(if_d.get("ifbench") or {}, ("prompt_level_strict", "strict", "accuracy", "mean")),
             "multiif_t3": _pick(if_d.get("multiif_en") or {}, ("turn_3_prompt_level_strict", "turn_3", "mean")),
@@ -304,7 +316,7 @@ def render_hygiene_chart(rows: list[dict[str, Any]], out_paths: list[Path]) -> N
         if et is not None:
             ax.barh(i + 0.16, et - 45, left=45, height=0.24, color="#0f766e", edgecolor="none", zorder=3)
             ax.text(et + 0.8, i + 0.16, f"{et:.1f}%", va="center", ha="left", fontsize=7.5, fontweight="bold", color="#0f766e")
-    ax.set_title("EUROPA 36L Quality ↑\n(Top: /no_think · Bottom teal: /think)", fontsize=10.5, fontweight="bold", pad=16, color="#0f172a")
+    ax.set_title("EUROPA 35L Quality ↑\n(Top: /no_think · Bottom teal: /think)", fontsize=10.5, fontweight="bold", pad=16, color="#0f172a")
     ax.set_xlabel("Accuracy % (higher = better)", fontsize=8.8, color="#334155")
 
     # Panel 2: EUROPA Rep24 Repetition Loop Rate ↓

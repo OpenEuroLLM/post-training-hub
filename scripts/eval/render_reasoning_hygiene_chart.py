@@ -85,7 +85,7 @@ HALU_THINK: dict[str, dict[str, float]] = {
 PANELS: list[tuple[str, str, str, bool, float | None, tuple[float, float]]] = [
     ("aime25",         "AIME25 Pass@1 (↑)\nSingle-Pass (n=30, noisy)",     "%",   True,  40.0, (0.0, 46.0)),
     ("gpqa",           "GPQA Diamond (↑)\nSingle-Pass (n=198)",            "%",   True,  30.0, (0.0, 38.0)),
-    ("europa_thk",     "EUROPA /think Acc (↑)\n36 EU Languages",           "%",   True,  88.0, (70.0, 96.0)),
+    ("europa_thk",     "EUROPA /think Acc (↑)\n35 Prelude Languages",       "%",   True,  90.0, (72.0, 100.5)),
     ("europa_rep24",   "EUROPA Repetition Rep24 (↓)\nReversed: right=less","%",   False, 15.0, (31.0, 2.0)),
     ("bfcl",           "BFCL Non-Live Tool Use (↑)\nAST Scorer (n=1390)",  "%",   True,  80.0, (66.0, 92.0)),
     ("multiif_t3",     "Multi-IF EN Turn-3 Strict (↑)\nMulti-Turn IF",     "%",   True,  40.0, (8.0, 56.0)),
@@ -128,6 +128,15 @@ def load_arms() -> list[dict[str, Any]]:
         eu_def = eu_d.get("def_acc")
         if eu_def is None:
             eu_def = eu_d.get("def_pct")
+        pl_path = p.parent / "per_lang" / p.name
+        if pl_path.exists():
+            pl = json.loads(pl_path.read_text())
+            ed35 = [v for k, v in (pl.get("europa_36l_def") or {}).items() if k != "kat"]
+            et35 = [v for k, v in (pl.get("europa_36l_think") or {}).items() if k != "kat"]
+            if ed35:
+                eu_def = sum(ed35) / len(ed35)
+            if et35:
+                eu_thk = sum(et35) / len(et35)
 
         mif_t3 = _pick_metric(if_d.get("multiif_en") or {}, ("turn_3_prompt_level_strict", "turn_3", "mean"))
         if mif_t3 is None:
