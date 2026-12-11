@@ -1,0 +1,22 @@
+# Example pool-path configuration for scripts/mixes/materialize_mix.py
+# Copy this file to a local path (outside git) and point each canonical
+# dataset_id from datasets/registry.yaml to your locally cleaned Parquet file(s)
+# or glob pattern(s) produced by scripts/clean/*.py.
+#
+# A single dataset_id may map to either:
+#   - a string path / glob, e.g. "/data/clean/silo_en_clean/*.parquet"
+#   - a list of paths (concatenated in order, deduplicated by `id` if present),
+#     e.g. putting multi-turn-enriched Dolci-Think first followed by the full pool.
+
+pools:
+  silo-sft-v1-en: "/path/to/clean_releases/silo-sft-v1-en-norep24-clean/*.parquet"
+  dolci-think-sft-en:
+    - "/path/to/clean_releases/dolci-think-en-mt-clean/train.parquet"
+    - "/path/to/clean_releases/dolci-think-en-clean-v0.1/*.parquet"
+  dolci-instruct-sft-en: "/path/to/clean_releases/r03-euromultisynth-clean-v0.1/train.parquet"
+  silo-sft-v1-eu-bridge: "/path/to/clean_releases/silo-sft-v1-eu-bridge-clean-v0.1/train.parquet"
+  euromultisynth-instruct-v0.1: "/path/to/clean_releases/r03-euromultisynth-clean-v0.1/train.parquet"
+  smoltalk2-multiturn-if: "/path/to/clean_releases/smoltalk2-mt-if-clean-v0.1/train.parquet"
+  synth-long-context-sft: "/path/to/clean_releases/synth-long-context-clean-v0.1/*.parquet"
+  finepdfs-eu35-replay: "/path/to/clean_releases/finepdfs-eu34-longdoc/*.parquet"
+  openeurollm-model-identity: "/path/to/clean_releases/openeurollm-model-identity-clean-v0.1/train.parquet"

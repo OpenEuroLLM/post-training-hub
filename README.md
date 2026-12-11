@@ -60,7 +60,9 @@ To add a dataset or promote a `candidate` to `approved`, open a PR using [`.gith
 | **[Clean Post-Training Roadmap](docs/prelude-clean-posttrain-roadmap.md)** | Locked design principles (EN `<think>` → 35L EU answers, strict licensing), CPU cleaning plan, 7-benchmark Canary Eval gates, and `Exp 0 → Exp 5` experimental ladder. |
 | **[Master Dataset Inventory & Quality Audit](docs/prelude-posttrain-dataset-audit.md)** | Full cross-track lineage, controlled before/after causal attribution, 4-track forgetting onset curve, and per-language quality audit with verbatim defect examples. |
 | **[Propella-Excellent-SFT Deep Audit Brief](docs/propella-excellent-sft-brief.md)** | 48-subsource license, teacher-provenance, and quality breakdown showing why only `11.66%` of tokens are net usable. |
-| **[Clean Ablation Results Log](docs/prelude-clean-ablation-results.md)** | Live Wave 1–3 campaign board, Canary Eval scorecard, and SHA-256 registry of cleaned dataset releases. |
+| **[Clean Ablation Results & Heatmaps](docs/prelude-clean-ablation-results.md)** | Wave 1–3 campaign scorecard, visual per-language heatmaps (`FLORES+`, `WMT24++`, `OELLM-Hallucination`, `EUROPA`), and SHA-256 registry of cleaned dataset releases. |
+| **[Clean SFT Mix Decision Memo](docs/prelude-clean-sft-mix-decision.md)** | Vetted dataset strengths/weaknesses, 34-language `FinePDFs` audit, `max_seq_len` & hold-out analysis, and `10B` / `23–25B` / `43.5–47B` candidate mixes (`<= 2.0×`). |
+| **[Declarative Candidate Mix Specs](configs/mixes/README.md)** | Shareable YAML mix specs (`configs/mixes/mix-*.yaml`) + deterministic materializer ([`materialize_mix.py`](scripts/mixes/materialize_mix.py)) and validator ([`validate_mix.py`](scripts/mixes/validate_mix.py)). |
 | **[TensorWave MI325X Setup & Staging Guide](docs/prelude-posttrain-tw-prep.md)** | Pinned `OpenEuroLLM/post-training @ 491f3a40` container, ROCm 7.2 / `trl==1.17.1` overlay, and Slurm launch sequence. |
 
 ---
@@ -84,6 +86,24 @@ python3 scripts/clean/prepare_synth_long_context_clean.py --num-shards 12 --seed
 python3 scripts/clean/prepare_finepdfs_eu35_replay.py --workers 8 --seed 42
 ```
 *(Every cleaner emits a JSON manifest with input/output SHA-256 checksums matching `datasets/registry.yaml`, a row-level `changelog.jsonl`, and a 50-row human spot-check sample.)*
+
+### 2b. Materialize and validate any approved candidate mix (`10B`, `23–25B`, or `43.5–47B`, subsampled to `500m`/`2b` or `full`)
+```bash
+# Dry-run governance, pool availability, and <= 2.0x epoch checks
+python3 scripts/mixes/materialize_mix.py \
+  --spec configs/mixes/mix-23b-max1x-fp0.yaml \
+  --pools-config configs/mixes/pools.example.yaml \
+  --scale 500m --plan-only
+
+# Materialize deterministically and validate schema, weights, and hygiene
+python3 scripts/mixes/materialize_mix.py \
+  --spec configs/mixes/mix-23b-max1x-fp0.yaml \
+  --pools-config /path/to/local_pools.yaml \
+  --scale 500m --output /path/to/out/mix_23b_500m.parquet
+python3 scripts/mixes/validate_mix.py \
+  --spec configs/mixes/mix-23b-max1x-fp0.yaml \
+  --mix-path /path/to/out/mix_23b_500m.parquet
+```
 
 ### 3. Run SFT pipeline validation Gates 1–4 (TensorWave MI325X)
 ```bash

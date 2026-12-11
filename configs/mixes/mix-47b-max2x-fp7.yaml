@@ -1,0 +1,63 @@
+schema_version: 1
+name: mix-47b-max2x-fp7
+description: >-
+  Option 3B — 47.0B All-In 2x Full-Scale Mix with 7.45% (3.5B) long-document
+  FinePDFs EU34 supplement (2.00x over the entire 18.6B clean EN reasoning pool
+  = 37.2B EN <think>, 11.0% total EU, max 2.00x epochs).
+full_scale_tokens: 47000000000
+max_epochs: 2.0
+max_seq_length: 65536
+default_seed: 42
+recommended_lr: 2.0e-5
+
+components:
+  - dataset_id: silo-sft-v1-en
+    share: 0.5362
+    unique_pool_tokens: 12600000000
+    mode: think_en
+    role: "Clean Silo-SFT-v1 EN (no-Rep24) at 2.00x (25.2B)"
+  - dataset_id: dolci-think-sft-en
+    share: 0.2553
+    unique_pool_tokens: 6000000000
+    mode: think_en
+    role: "Clean Dolci-Think-SFT EN (MT-enriched) at 2.00x (12.0B)"
+  - dataset_id: finepdfs-eu35-replay
+    share: 0.0745
+    unique_pool_tokens: 880000000000
+    mode: prose_eu
+    exclude_langs: ["en"]
+    role: "3.5B uniform 34L native EU long-doc prose (103M/lang = 0.40x Irish)"
+  - dataset_id: dolci-instruct-sft-en
+    share: 0.0511
+    unique_pool_tokens: 1500000000
+    mode: no_think_en
+    include_langs: ["en"]
+    role: "Clean Dolci-Instruct EN + dolci_tool_use at 1.60x (2.4B)"
+  - dataset_id: synth-long-context-sft
+    share: 0.0425
+    unique_pool_tokens: 2000000000
+    mode: no_think_lc
+    role: "2.0B clean 4k-65k long-context retrieval/QA at 1.00x"
+  - dataset_id: silo-sft-v1-eu-bridge
+    share: 0.0212
+    unique_pool_tokens: 499400000
+    mode: think_en_to_eu
+    role: "Full 34L EU -> EN <think> -> EU bridge at 2.00x (~1.00B)"
+  - dataset_id: euromultisynth-instruct-v0.1
+    share: 0.0139
+    unique_pool_tokens: 328100000
+    mode: no_think_eu
+    exclude_langs: ["en", "ka", "ga"]
+    role: "Uniform 33L clean EU /no_think at 1.99x (0.65B)"
+  - dataset_id: smoltalk2-multiturn-if
+    share: 0.0053
+    unique_pool_tokens: 125000000
+    mode: think_en_mt_if
+    role: "Apache-2.0 multi-turn IF at 1.99x (0.25B)"
+  - dataset_id: openeurollm-model-identity
+    share: 0.0
+    fixed_tokens: 1560000
+    fixed_pilot_tokens: 780000
+    unique_pool_tokens: 780000
+    mode: identity_36l
+    role: "Clean 36-language OpenEuroLLM model identity (~0.003%)"

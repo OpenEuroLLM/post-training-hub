@@ -1,0 +1,57 @@
+schema_version: 1
+name: mix-10b-fp0
+description: >-
+  Option 1B — 10.0B Mid-Scale Balanced Mix with 0% FinePDFs (pure assistant SFT:
+  69.0% EN STEM <think>, 14.5% curated EU dialogue, 5.0% LC, 9.0% Dolci-EN,
+  2.5% SmolTalk2 MT-IF; max 2.00x epochs).
+full_scale_tokens: 10000000000
+max_epochs: 2.0
+max_seq_length: 65536
+default_seed: 42
+recommended_lr: 2.0e-5
+
+components:
+  - dataset_id: silo-sft-v1-en
+    share: 0.390
+    unique_pool_tokens: 12600000000
+    mode: think_en
+    role: "EN STEM/code/IF reasoning backbone (no-Rep24, SYNTHETIC-2 dropped)"
+  - dataset_id: dolci-think-sft-en
+    share: 0.300
+    unique_pool_tokens: 6000000000
+    mode: think_en
+    role: "EN competition math/science & multi-turn reasoning (MT-enriched)"
+  - dataset_id: dolci-instruct-sft-en
+    share: 0.090
+    unique_pool_tokens: 1500000000
+    mode: no_think_en
+    include_langs: ["en"]
+    role: "EN /no_think general instruct & function calling (transform: dolci_tool_use)"
+  - dataset_id: silo-sft-v1-eu-bridge
+    share: 0.080
+    unique_pool_tokens: 499400000
+    mode: think_en_to_eu
+    role: "Full 34L EU -> EN <think> -> EU cross-lingual reasoning bridge"
+  - dataset_id: euromultisynth-instruct-v0.1
+    share: 0.065
+    unique_pool_tokens: 328100000
+    mode: no_think_eu
+    exclude_langs: ["en", "ka", "ga"]
+    role: "Uniform 33-language clean EU /no_think instruct (binding <= 2.0x)"
+  - dataset_id: synth-long-context-sft
+    share: 0.050
+    unique_pool_tokens: 2000000000
+    mode: no_think_lc
+    role: "EN 4k-65k long-context retrieval/QA (clean filter pending Exp 4A-4D)"
+  - dataset_id: smoltalk2-multiturn-if
+    share: 0.025
+    unique_pool_tokens: 125000000
+    mode: think_en_mt_if
+    role: "Apache-2.0 prefix-split multi-turn verifiable IF (binding <= 2.0x)"
+  - dataset_id: openeurollm-model-identity
+    share: 0.0
+    fixed_tokens: 1560000
+    fixed_pilot_tokens: 780000
+    unique_pool_tokens: 780000
+    mode: identity_36l
+    role: "Clean 36-language OpenEuroLLM model identity (~0.016%)"

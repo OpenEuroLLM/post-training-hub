@@ -51,7 +51,7 @@ EU35_SPEC: list[tuple[str, list[str], str]] = [
     ("de", ["deu_Latn"], "Setzen Sie das folgende Dokument natürlich im gleichen Stil fort:\n\n"),
     ("el", ["ell_Grek"], "Συνεχίστε το παρακάτω κείμενο φυσικά στο ίδιο ύφος:\n\n"),
     ("es", ["spa_Latn"], "Continúa el siguiente documento de forma natural y con el mismo estilo:\n\n"),
-    ("et", ["est_Latn"], "Jätka järgmist dokumenti loomulikult samas stiilis:\n\n"),
+    ("et", ["ekk_Latn", "est_Latn"], "Jätka järgmist dokumenti loomulikult samas stiilis:\n\n"),
     ("eu", ["eus_Latn"], "Jarraitu honako dokumentu hau modu naturalean eta estilo berean:\n\n"),
     ("fi", ["fin_Latn"], "Jatka seuraavaa asiakirjaa luonnollisesti samalla tyylillä:\n\n"),
     ("fr", ["fra_Latn"], "Poursuivez naturellement le document suivant dans le même style :\n\n"),

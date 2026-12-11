@@ -1,0 +1,57 @@
+schema_version: 1
+name: mix-23b-max1x-fp0
+description: >-
+  Option 2A — 23.0B All-In 1x Reasoning Mix with 0% FinePDFs (100% of clean EN
+  reasoning & instruct pools at 1.00x = 18.6B EN <think>, EU dialogue & MT-IF
+  upsampled to 2.00x; pure assistant SFT; max 2.00x epochs).
+full_scale_tokens: 23000000000
+max_epochs: 2.0
+max_seq_length: 65536
+default_seed: 42
+recommended_lr: 2.0e-5
+
+components:
+  - dataset_id: silo-sft-v1-en
+    share: 0.5478
+    unique_pool_tokens: 12600000000
+    mode: think_en
+    role: "100% of clean Silo-SFT-v1 EN (no-Rep24) at 1.00x"
+  - dataset_id: dolci-think-sft-en
+    share: 0.2609
+    unique_pool_tokens: 6000000000
+    mode: think_en
+    role: "100% of clean Dolci-Think-SFT EN (MT-enriched) at 1.00x"
+  - dataset_id: dolci-instruct-sft-en
+    share: 0.0652
+    unique_pool_tokens: 1500000000
+    mode: no_think_en
+    include_langs: ["en"]
+    role: "100% of clean Dolci-Instruct EN + dolci_tool_use at 1.00x"
+  - dataset_id: synth-long-context-sft
+    share: 0.0436
+    unique_pool_tokens: 2000000000
+    mode: no_think_lc
+    role: "1.0B clean 4k-65k long-context retrieval/QA (0.50x)"
+  - dataset_id: silo-sft-v1-eu-bridge
+    share: 0.0434
+    unique_pool_tokens: 499400000
+    mode: think_en_to_eu
+    role: "Full 34L EU -> EN <think> -> EU bridge upsampled to 2.00x (~1.00B)"
+  - dataset_id: euromultisynth-instruct-v0.1
+    share: 0.0283
+    unique_pool_tokens: 328100000
+    mode: no_think_eu
+    exclude_langs: ["en", "ka", "ga"]
+    role: "Uniform 33L clean EU /no_think upsampled to 1.98x (0.65B)"
+  - dataset_id: smoltalk2-multiturn-if
+    share: 0.0108
+    unique_pool_tokens: 125000000
+    mode: think_en_mt_if
+    role: "Apache-2.0 multi-turn IF upsampled to 1.99x (0.25B)"
+  - dataset_id: openeurollm-model-identity
+    share: 0.0
+    fixed_tokens: 1560000
+    fixed_pilot_tokens: 780000
+    unique_pool_tokens: 780000
+    mode: identity_36l
+    role: "Clean 36-language OpenEuroLLM model identity (~0.007%)"
