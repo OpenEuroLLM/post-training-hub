@@ -63,7 +63,17 @@ python3 scripts/mix/materialize_mix.py \
 
 ## 3. Option 1 Weekend Execution Schedule & Narrowing Gates
 
-### Phase A — Close Remaining `0.5B` Gates & Prepare Full Clean Pools (Fri 15:30–20:30 EET)
+### Live Status (Fri Dec 11, 18:52 EET)
+- **Phase A (`29/29` `0.5B` pilots + full clean pools + 8-node smoke): COMPLETE.**
+  - *Gate 1 (`FinePDFs` `5.2%` in Stage-1 → `0%` in Stage-2):* **CLEARED.** `Exp 6D` (`10B · 5% FP`) matched `6H` (`0% FP`) on `Multi-IF T3` (`40.0%` vs `40.1%`) while beating it on `FLORES+`, `WMT`, `SimpleQA`, and `IFBench`; `Exp 6G` (`47B · 7% FP`) beat `6F` (`0% FP`, `EUROPA /think 96.5%`, `Rep24 9.8%`, `IFB 19.7%`); `15%` stress tests (`7D` FR, `7E` MT) showed zero collapse.
+  - *Gate 2 (`65k` LC `Exp 4A`):* **CLEARED.** `Exp 4A` (`5%` clean `65k` LC) beat `Exp 2C` (`0%` LC) at all 6 RULER lengths (`65k: 76.2% vs 72.9%`, `131k: 67.1% vs 65.4%`, `+7.5 pp` above Base `59.6%`). `Exp 4B–4D` RULER finishing on Model Factory (`4B` at `7/10`).
+  - *All 5 full-scale clean pools & mixes materialized (`0:0`):* Stage-1 (`8.47M` rows, `23.07B` tok, `34/34` EU langs incl. Estonian `ekk_Latn` at `36.8M` tok), Stage-2A (`1.10B` tok, `0%` FP / `0%` LC), Stage-2B (`1.30B` tok, `0%` FP / `+15.4%` LC).
+  - *8-node FSDP2 smoke check (`66283`, `64 × MI325X`, `primus_v26.1.sif` + ROCm 7.1 signal-pool fix, `65k` pack, `effective_batch_size=64`):* **PASSED (`0:0`)** at **`301k–318k tok/s`** (`4,716–4,964 tok/s/GPU`, `13.0–14.2 s/step`), smooth loss (`0.729 → 0.639`) and grad norm (`6.11 → 0.57`), piecewise cosine `2.0e-5 → 4.0e-6` verified, and `inference_checkpoints/step-10` exported cleanly in `16s`. Projected full `23.07B` Stage-1 runtime: **`~21.5 h`**.
+- **Phase B (Stage-1 `23.07B` Trunk): QUEUED & AUTO-TRIGGERING.**
+  - `66284` (`tok-s1-py310`, 1 node): finishing Python 3.10 `HF_DATASETS_CACHE` tokenization/packing for Stage-1 (~18 min).
+  - `66286` (`prelude-s1-23b-fp5`, **8 nodes = `64 × MI325X`**, `--dependency=afterok:66284`, `amd-tw-verification`): launches automatically on completion of `66284` (~19:10 EET → ETA ~Sat Dec 12 16:45 EET), saving inference checkpoints every `1,000` steps (`~4.2B` tok) for live Canary + Model Factory evals.
+
+### Phase A — Close Remaining `0.5B` Gates & Prepare Full Clean Pools (Fri 15:30–18:50 EET — DONE)
 1. **Harvest final `Exp 6D–6H`, `Exp 7D/7E` (`15%` FR/MT `FinePDFs`), `Exp 1C-strip`, and `RULER 4k→131k` (`Exp 2C`, `4A–4D`):**
    - *Gate 1 (`FinePDFs` share):* Keep `5.2%` `FinePDFs` in Stage-1 unless `6D`/`6G` regress `Multi-IF` or `7E` shows Maltese collapse (fallback: `0%` or `2.5%`).
    - *Gate 2 (`65k` LC slice):* Lock `synth-long-context` to whichever of `4A` (clean) vs. `4D` (`+idk`) wins `RULER 4k→131k` without hurting Canary/BFCL (never `4B` RULER overlap or `4C` echoes).
