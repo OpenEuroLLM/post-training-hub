@@ -107,32 +107,38 @@ Because `Exp 3B` (`+5% FinePDFs`: `0.842 / 0.876` bpb) and `Exp 1C` (`Propella`:
 
 ### 4.1 Exact Clean Unique Token Ceilings (Prelude 256k Tokenizer)
 
-| Component | Clean Unique Pool (`1.0×` Epoch) | Notes / Scaling Characteristic |
-|---|---:|---|
-| **`Silo-SFT-v1 EN` (no-Rep24, `SYNTHETIC-2` dropped)** | **`~12.60B` tok** | Single-turn STEM/code/IF `<think>`; strong `EUROPA`/`BFCL`/`HumanEval+`. |
-| **`Dolci-Think-SFT EN` (all 156 shards, clean ODC-BY)** | **`~6.00B` tok** *(incl. **`~128M`** clean MT)* | Strong `AIME25`/`GPQA`/`Multi-IF`/`Known EU Recall`. |
-| **`Dolci-Instruct-SFT EN` (`/no_think` + `dolci_tool_use`)** | **`1.01B` tok** *(r03)* / **`~1.5B`** *(full HF)* | Drives `81–84%` `BFCL` and crisp `/no_think` responses. |
-| **`EuroMultiSynth-Instruct` (33 clean EU langs)** | **`328.1M` tok** (`8.5M–10.8M`/lang) | **Binding bottleneck #1** for fixed-ratio zero-repeat scaling. |
-| **`SmolTalk2 MT-IF` (Apache-2.0, prefix-split)** | **`~125M` tok** (`40M` staged so far) | **Binding bottleneck #2** (`28.2k` dialogues → `~80k` prefix rows). |
-| **`Silo-SFT-v1 EU Bridge` (clean EN `<think>` → EU)** | **`499.4M` tok** (`~250M` balanced 12L) | Big-5 heavy raw; balanced 12L scales cleanly to `~250M`. |
-| **`synth-long-context` (clean `<=65k`)** | **`~2.00B+` tok** (`112` shards) | Scales easily to `1–2B` clean tokens. |
-| **`FinePDFs EU34` Native EU Replay** | **Unlimited (`10B+` tok)** | Scales linearly to any mix size with zero repetition. |
-| **`openeurollm-model-identity` (clean 36L)** | **`0.78M` tok** (`5,329` rows) | Tiny identity anchor (`1–3×`). |
+| Component | Language Scope | Clean Unique Pool (`1.0×` Epoch) | Notes / Scaling Characteristic |
+|---|---|---:|---|
+| **`Silo-SFT-v1 EN` (no-Rep24, `SYNTHETIC-2` dropped)** | English (`en`) | **`12.60B` tok** | Single-turn STEM/code/IF `<think>`; strong `EUROPA`/`BFCL`/`HumanEval+`. |
+| **`Dolci-Think-SFT EN` (all 156 shards, clean ODC-BY)** | English (`en`) | **`6.00B` tok** *(incl. `128M` MT)* | Strong `AIME25`/`GPQA`/`Multi-IF`/`Known EU Recall`. |
+| **`synth-long-context` (clean `<=65k`)** | English (`en`) | **`~2.00B` tok** (`112` shards) | Scales easily to `1–2B` clean tokens. |
+| **`Dolci-Instruct-SFT EN` (`/no_think` + `dolci_tool_use`)** | English (`en`) | **`1.01B` tok** *(r03)* / `~1.5B` *(HF)* | Drives `81–84%` `BFCL` and crisp `/no_think` responses. |
+| **`SmolTalk2 MT-IF` (Apache-2.0, prefix-split)** | English (`en`) | **`0.125B` tok** (`125M`) | **Binding bottleneck #2** (`28.2k` dialogues → `~80k` prefix rows). |
+| **`Silo-SFT-v1 EU Bridge` (clean EN `<think>` → EU)** | 12–34 Non-EN EU | **`0.25B`** *(bal. 12L)* / `0.50B` *(all)* | Big-5 heavy raw; balanced 12L scales cleanly to `~250M`. |
+| **`EuroMultiSynth-Instruct` (33 clean EU langs)** | 33 Non-EN EU | **`0.328B` tok** (`328.1M`) | **Binding bottleneck #1** (`8.5M–10.8M`/lang). |
+| **`openeurollm-model-identity` (clean 36L)** | 35 EU + EN | **`0.0008B` tok** (`0.78M`) | Tiny identity anchor (`5,329` rows). |
+| **`FinePDFs EU34` Native EU Replay** | 34 Non-EN EU | **Unbounded (`10B+` tok)** | Scales linearly to any mix size with zero repetition. |
+| **Subtotal — Finite Curated Clean Pool (`1.0×`, excl. `FinePDFs`)** | **`97.4%` EN / `2.6%` EU** | **`~22.31B` tok** (`21.74B` EN + `0.58B` EU) | *(Plus `10B+` unbounded native EU tokens from `FinePDFs EU34`.)* |
 
 ### 4.2 Largest Mix Maintainable at Our Exact Proposed Balanced Ratios (`Option A`)
 
 Holding the exact `Option A` ratios fixed (`21%` `Silo-2C` + `21%` `Dolci-Think` + `20%` `Dolci-EN` + `16.5%` `EuroMS 33L` + `7.5%` `FinePDFs EU34` + `3%` `Silo EU Bridge` + `6%` `SmolTalk2 MT-IF` + `5%` `LC`), each component imposes an exact `1.0×`-epoch ceiling (`unique_tokens / share`):
 
-| Component | Proposed Share | Unique Pool (`1.0×`) | **Max Mix at `1.0×` (Zero Repeat)** | Upsampling at `4.0B` | Upsampling at `5.0B` | Upsampling at `28.6B` *(1× `Dolci-Think`)* |
-|---|---:|---:|---:|---:|---:|---:|
-| **`EuroMultiSynth 33L`** *(binding #1)* | `16.5%` | `328.1M` | **`1.99B`** | `2.01×` | `2.51×` | `14.4×` *(over-repeats)* |
-| **`SmolTalk2 MT-IF`** *(binding #2)* | `6.0%` | `~125M` | **`2.08B`** | `1.92×` | `2.40×` | `13.7×` *(over-repeats)* |
-| **`Dolci-Instruct EN`** *(binding #3)* | `20.0%` | `1,005M` *(r03)* / `~1.5B` | **`5.03B`** / `~7.5B` | `0.80×` | `1.00×` | `5.7×` |
-| **`Silo EU Bridge` (12L balanced)** | `3.0%` | `~250M` | **`8.33B`** | `0.48×` | `0.60×` | `3.4×` |
-| **`Dolci-Think-SFT EN` (156 shards)** | `21.0%` | `~6.00B` | **`28.6B`** | `0.14×` | `0.18×` | `1.00×` |
-| **`synth-long-context` (clean)** | `5.0%` | `~2.00B+` | **`40.0B`** | `0.10×` | `0.13×` | `0.72×` |
-| **`Silo-SFT-v1 EN` (no-Rep24)** | `21.0%` | `~12.60B` | **`60.0B`** | `0.07×` | `0.08×` | `0.48×` |
-| **`FinePDFs EU34` Native Replay** | `7.5%` | Unlimited | **Unlimited** | `<0.01×` | `<0.01×` | `<0.1×` |
+| Component | Lang / Mode | Share | Unique Pool (`1.0×`) | Max Mix @ `1.0×` | Tokens @ `1.99B` (`1.0×`) | Tokens @ `4.00B` (`<=2.0×`) | Tokens @ `5.00B` (`<=2.5×`) | Tokens @ `28.6B` (`1× Dolci-Thk`) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| **`EuroMultiSynth 33L`** *(bind #1)* | 33 EU · `/no_think` | `16.5%` | `328.1M` | **`1.99B`** | `328M` (`1.00×`) | `660M` (`2.01×`) | `825M` (`2.51×`) | `4.72B` (`14.4×`) |
+| **`SmolTalk2 MT-IF`** *(bind #2)* | EN · `<think>` | `6.0%` | `125.0M` | **`2.08B`** | `119M` (`0.96×`) | `240M` (`1.92×`) | `300M` (`2.40×`) | `1.72B` (`13.7×`) |
+| **`Dolci-Instruct EN`** *(bind #3)* | EN · `/no_think` | `20.0%` | `1,005M` | **`5.03B`** | `398M` (`0.40×`) | `800M` (`0.80×`) | `1,000M` (`1.00×`) | `5.72B` (`5.7×`) |
+| **`Silo EU Bridge` (12L bal.)** | 12 EU · `<think>`→EU | `3.0%` | `250.0M` | **`8.33B`** | `60M` (`0.24×`) | `120M` (`0.48×`) | `150M` (`0.60×`) | `0.86B` (`3.4×`) |
+| **`Dolci-Think-SFT EN` (156 sh.)** | EN · `<think>` | `21.0%` | `6,000M` | **`28.6B`** | `418M` (`0.07×`) | `840M` (`0.14×`) | `1,050M` (`0.18×`) | `6.00B` (`1.00×`) |
+| **`synth-long-context` (clean)** | EN · `/no_think` | `5.0%` | `2,000M+` | **`40.0B`** | `100M` (`0.05×`) | `200M` (`0.10×`) | `250M` (`0.13×`) | `1.43B` (`0.72×`) |
+| **`Silo-SFT-v1 EN` (no-Rep24)** | EN · `<think>` | `21.0%` | `12,600M` | **`60.0B`** | `418M` (`0.03×`) | `840M` (`0.07×`) | `1,050M` (`0.08×`) | `6.00B` (`0.48×`) |
+| **`FinePDFs EU34` Native Replay** | 34 EU · Prose | `7.5%` | Unbounded | **Unbounded** | `149M` (`1.0×`) | `300M` (`1.0×`) | `375M` (`1.0×`) | `2.15B` (`1.0×`) |
+| **`model-identity` (36L clean)** | 36L · `/no_think` | `~0.04%` | `0.78M` | — | `0.8M` (`1×`) | `1.6M` (`2×`) | `2.3M` (`3×`) | `4.7M` (`6×`) |
+| **TOTAL MIX** | **All 35 Langs** | **`100.0%`** | **`~22.3B + FinePDFs`** | **`1.99B` (`1×`)** | **`1.99B`** | **`4.00B`** | **`5.00B`** | **`28.6B`** |
+| **Language Mix: English (`en`)** | `Silo+DolciThk+DolciEN+MTIF+LC` | **`73.0%`** | `21.74B` | — | **`1.45B`** | **`2.92B`** | **`3.65B`** | **`20.88B`** |
+| **Language Mix: Non-EN EU (34L)** | `EuroMS + FinePDFs + EU Bridge` | **`27.0%`** | `0.58B + FinePDFs` | — | **`0.54B`** (`~15.8M`/L) | **`1.08B`** (`~31.8M`/L) | **`1.35B`** (`~39.7M`/L) | **`7.72B`** (`~227M`/L) |
+| **Supervision Mix (`<think>` / `/no_think` / Prose)** | — | **`51.0% / 41.5% / 7.5%`** | — | — | `1.01B / 0.83B / 0.15B` | `2.04B / 1.66B / 0.30B` | `2.55B / 2.08B / 0.38B` | `14.59B / 11.87B / 2.15B` |
 
 **Exact Fixed-Ratio Ceilings:**
 - **Strict `1.0×` (zero repetition anywhere):** **`1.99B` tokens** (bound by `EuroMS` & `SmolTalk2`).
@@ -175,7 +181,10 @@ Notice **Option C-2B (`2.0B` Full-Corpus-Proportional)** right alongside **Optio
 | **Apache-2.0 `SmolTalk2 MT-IF`** | **`6.0%`** (`120M`, `1.0×`) | `2.0%` (`40M`, `0.32×`) | `5.0%` (`300M`, `2.40×`) | `2.0%` (`480M`, `3.84×`) | S2: **`6.0%`** (`120M`, `1.0×`) |
 | **Winning `synth-long-context` (`65k`)** | `5.0%` (`100M`, `1×`) | `4.0%` (`80M`, `1×`) | `7.0%` (`420M`, `1×`) | `4.0%` (`960M`, `1×`) | S1: `7%` (`1.26B`) · S2: `5.0%` (`100M`) |
 | **`model-identity` (36L clean)** | `1×` (`0.8M`) | `1×` (`0.8M`) | `3×` (`2.3M`) | `6×` (`4.7M`) | S2: `1×` (`0.8M`) |
-| **Total `<think>` Share / EU Share** | `42%` / `27.0%` | **`72%`** / `16.0%` | `48%` / `23.0%` | **`72%`** / `16.0%` | S1: `78%`/`15%` → S2: `42%`/`27%` |
+| **TOTAL MIX TOKENS (`100.0%`)** | **`2.00B`** | **`2.00B`** | **`6.00B`** | **`24.00B`** | **`20.00B`** (`18B` + `2B`) |
+| **Language Mix: English (`en`)** | **`73.0%`** (`1.46B`) | **`84.0%`** (`1.68B`) | **`77.0%`** (`4.62B`) | **`84.0%`** (`20.16B`) | **`83.8%`** (`16.76B`) *(S1 `85%`, S2 `73%`)* |
+| **Language Mix: Non-EN EU (34L)** | **`27.0%`** (`0.54B`, `~15.9M`/L) | **`16.0%`** (`0.32B`, `~9.4M`/L) | **`23.0%`** (`1.38B`, `~40.6M`/L) | **`16.0%`** (`3.84B`, `~113M`/L) | **`16.2%`** (`3.24B`) *(S1 `15%`, S2 `27%`)* |
+| **Supervision: `<think>` / `/no_think` / Prose** | **`51.0% / 41.5% / 7.5%`** | **`76.0% / 14.0% / 10.0%`** | **`56.0% / 35.0% / 9.0%`** | **`76.0% / 14.0% / 10.0%`** | **`75.3% / 10.5% / 14.3%`** *(S2 `51/41.5/7.5%`)* |
 | **LR Schedule (`65,536` pack)** | `2e-5 → 2e-6` *(pending `5B`)* | `2e-5 → 2e-6` *(pending `5B`)* | `2e-5 → 2e-6` | `1.5e-5 → 1.5e-6` *(forgetting guard)* | S1: `2e-5 → 5e-6`, S2: `5e-6 → 5e-7` |
 | **Primary Hypothesis / Strengths** | Zero repetition anywhere; preserves full EU/IF/BFCL balance while scaling `<think>` 4× (`840M` tok). | **Direct `2B` stress-test of full-corpus ratios (`72% <think>`, `67/33` `Silo:Dolci` natural ratio)** — tests whether high `<think>` lifts `AIME25`/`GPQA` or dilutes `BFCL`/`Multi-IF`/`WMT24++`. | **Best single-stage balance at scale:** uses `100%` of `Dolci-EN`, `2.88B` `<think>` (`3.4×` Option A), keeps upsampling `<= 2.4×`. | Maximizes raw STEM/code/math reasoning exposure (`17.3B` `<think>`) using virtually all clean `Silo-2C` + `Dolci-Think`. | Absorbs `14B` reasoning tokens in S1 without diluting `EuroMS`/`Dolci-EN`/`SmolTalk2`, then re-centers on balanced Option A in S2. |
 | **Main Risk** | `840M` `<think>` may leave peak `AIME25`/`GPQA` upside on the table vs. `3B+` `<think>`. | Low `Dolci-EN` (`6%`), `EuroMS` (`4%`), and `SmolTalk2` (`2%`) may pull down `BFCL`, `Multi-IF T3`, and EU instruction tone. | Mild `2–2.4×` upsampling of `EuroMS` & `SmolTalk2` (well within safe range). | Low EU/IF/tool share across `24B` tok; must checkpoint & eval at `6B / 12B / 18B / 24B` to guard against base recall drift. | Extra S1→S2 LR handoff hyperparameter (`5e-6`). |
