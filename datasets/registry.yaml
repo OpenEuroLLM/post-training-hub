@@ -42,6 +42,7 @@ datasets:
       - results/causal_ablation_evals.json
       - results/forgetting_trajectory.json
       - experiments/forgetting-onset-sweep.yaml
+      - results/canary/exp1b-r03-clean-500m.json
     scheduled_ablation: "exp1b (cleaned vs raw 500M before/after in experiments/wave1-r03-and-propella.yaml)"
     audit_card: datasets/audits/euromultisynth-instruct-v0.1.md
     audit_date: 2026-12-10
@@ -56,11 +57,13 @@ datasets:
     teacher_models:
       - Ai2 Dolci / Tulu-3 open instruction mix (strict-EN slice)
     license_status: approved
-    status: candidate
+    status: approved
     quality_grade: "3.8/5"
-    summary: "Clean English /no_think instruct, IF, and multi-turn tool-use backbone (1.45M rows / 1.01B tok in r03). Usable without text cleaning, but MUST set `transform: dolci_tool_use` in OpenEuroLLM/post-training configs or 6.55% tool rows silently collapse into 7-token empty targets."
+    summary: "Clean English /no_think instruct, IF, and multi-turn tool-use backbone (1.45M rows / 1.01B tok in r03). Usable without text cleaning, but MUST set `transform: dolci_tool_use` in OpenEuroLLM/post-training configs or 6.55% tool rows silently collapse into 7-token empty targets. Verified in Exp 1A/1B: 81.4–82.4% BFCL nonlive, 21.3% IFBench, 73.8–76.2% Known EU Recall."
     cleaning_recipe: null
-    ablation_ref: null
+    ablation_ref:
+      - results/canary/exp1a-r03-raw-500m.json
+      - results/canary/exp1b-r03-clean-500m.json
     scheduled_ablation: "exp1a, exp1b, exp2a, exp2b (experiments/wave1-r03-and-propella.yaml & experiments/wave2-en-think-backbones.yaml)"
     audit_card: datasets/audits/dolci-instruct-sft-en.md
     audit_date: 2026-12-10
