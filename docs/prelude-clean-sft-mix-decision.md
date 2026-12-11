@@ -166,124 +166,124 @@ All three candidate mixes below draw solely from the 9 vetted datasets in Sectio
 - **Non-EN EU (34 Languages):** `EuroMultiSynth 33L` [`328M`, `/no_think`, binding #1] · `Silo-SFT-v1 EU Bridge` [`250M` bal. / `499M` all, `EU → EN <think> → EU`] · `FinePDFs EU34` [`10B+`, `4k–32k+` long native EU prose] · `model-identity 36L` [`0.78M`]
 
 > [!NOTE]
-> **Provisional Long-Context Note:** The `4–5%` `synth-long-context` slices and `0–8%` long-doc `FinePDFs EU34` slices below may be adjusted once **`Exp 4A–4D` (`65k` packing + `RULER 4k→131k`)** finish and show how strongly synthetic EN long-context transfers and whether long native EU prose helps or adds repetition.
+> **Hard Repetition Cap (`<= 2.0×` Max Epochs) & Design Principle:**
+> - **No dataset exceeds `2.0×` epochs at full scale:** Repeating post-training data more than `2×` risks overfitting and repetition. Rather than rebalancing mid-way, **each candidate mix below is defined directly by its full-scale proportions under a strict `<= 2.0×` ceiling** (`4.0B` for `Mix A`, `24.0B` for `Mix B`, `4.0B` for `Mix C`), showing the real corpus-size tradeoffs transparently — and then **scaled down proportionally to `2.0B`** (and `0.5B` for rapid pre-scale ablations) using those exact same ratios.
+> - **Provisional Long-Context Note:** The `4.5–5.0%` `synth-long-context` slices and `0–10%` long-doc `FinePDFs EU34` slices below may shift once **`Exp 4A–4D` (`65k` packing + `RULER 4k→131k`)** finish.
 
 ---
 
-### 5.2 Mix A — Balanced Anchor Mix (Option A Ratios, `2.0B` → Max Maintainable Volume)
+### 5.2 Mix A — Balanced Anchor (`4.0B` Full Scale @ `<= 2.0×` → Scaled Down to `2.0B`)
 
-**Design philosophy:** Balanced allocation across English reasoning (`42%`), English `/no_think` instruct & tool-use (`20%`), 33L European instruction (`16.5%`), cross-lingual `EU → EN <think> → EU` steering (`7.5%`), multi-turn IF (`6%`), long-context (`5%`), and light long-doc native EU prose (`3%`).
+**Design philosophy:** Prioritizes balanced multilingual, multi-turn IF, tool-use, and reasoning quality. Holding these balanced proportions under the `<= 2.0×` cap sets the natural full-scale volume at **`4.0B` tokens** (leaving most of `Silo-2C` and `Dolci-Think` unused, which is the core tradeoff vs. `Mix B`).
 
-| Dataset | Language / Domain | Supervision Mode | Share | Unique Pool (`1.0×`) | Max Mix @ `1.0×` | **`2.0B`** *(strict `1.0×`)* | **`4.0B`** *(`<=2.0×`)* | **`5.0B`** *(`<=2.5×`)* | **`6.0B` Rebalanced** *(`<=2.4×`)* |
-|---|---|---|---:|---:|---:|---:|---:|---:|---:|
-| **`Silo-SFT-v1 EN` (no-Rep24)** | EN · STEM/Code/IF | EN `<think>` | `21.0%` | `12.60B` | `60.0B` | `420M` (`0.03×`) | `840M` (`0.07×`) | `1.05B` (`0.08×`) | `24.0%` (`1.44B`, `0.11×`) |
-| **`Dolci-Think-SFT EN` (MT-enr.)** | EN · Math/Sci/MT | EN `<think>` | `21.0%` | `6.00B` | `28.6B` | `420M` (`0.07×`) | `840M` (`0.14×`) | `1.05B` (`0.18×`) | `24.0%` (`1.44B`, `0.24×`) |
-| **`Dolci-Instruct EN` (`tool_use`)** | EN · Instruct/Tools | EN `/no_think` | `20.0%` | `1.01B` | `5.03B` | `400M` (`0.40×`) | `800M` (`0.80×`) | `1.00B` (`1.00×`) | `17.0%` (`1.02B`, `1.01×`) |
-| **`EuroMultiSynth 33L`** *(bind #1)* | 33 EU · Instruct | EU `/no_think` | `16.5%` | `328.1M` | **`1.99B`** | `330M` (`1.00×`) | `660M` (`2.01×`) | `825M` (`2.51×`) | `11.0%` (`660M`, `2.01×`) |
-| **`Silo EU Bridge`** *(bind #3)* | 12–34 EU · Reasoning | **`EU→EN <think>→EU`** | **`7.5%`** | `250M` bal. / `499M` all | **`3.33B` / `6.66B`** | `150M` (`0.60×` bal.) | `300M` (`0.60×` all) | `375M` (`0.75×` all) | `7.0%` (`420M`, `0.84×` all) |
-| **`SmolTalk2 MT-IF`** *(bind #2)* | EN · Multi-Turn IF | EN `<think>` (MT-IF) | `6.0%` | `125.0M` | **`2.08B`** | `120M` (`0.96×`) | `240M` (`1.92×`) | `300M` (`2.40×`) | `5.0%` (`300M`, `2.40×`) |
-| **`synth-long-context` (`<=65k`)** | EN · Long Context | EN `/no_think` (LC) | `5.0%` | `2.00B+` | `40.0B` | `100M` (`0.05×`) | `200M` (`0.10×`) | `250M` (`0.13×`) | `7.0%` (`420M`, `0.21×`) |
-| **`FinePDFs EU34` (`4k–32k+`)** | 34 EU · Long Prose | Native EU Prose | **`3.0%`** | Unbounded | Unbounded | `60M` (`1.0×`) | `120M` (`1.0×`) | `150M` (`1.0×`) | `5.0%` (`300M`, `1.0×`) |
-| **`model-identity` (36L)** | 36L · Identity | 36L `/no_think` | `~0.04%` | `0.78M` | — | `0.8M` (`1×`) | `1.6M` (`2×`) | `2.3M` (`3×`) | `2.3M` (`3×`) |
-| **TOTAL MIX** | **All 35 Languages** | **All Modes** | **`100.0%`** | **`~22.3B + FinePDFs`** | **`1.99B` (`1×`)** | **`2.00B`** | **`4.00B`** | **`5.00B`** | **`6.00B`** |
-
-**Mix A Summary Rollup:**
-- **Maximum maintainable token volume:** **`1.99B` at strict `1.0×` zero-repeat**; **`4.0B` at `<= 2.0×`**; **`5.0B` at `<= 2.5×`** (reaching `1.0×` on `r03` `Dolci-EN`); and **`6.0B`** via a mild rebalance keeping every source **`<= 2.4×`** while supplying `2.88B` `<think>` tokens.
-- **Language representation:** **`73.0%` EN / `27.0%` Non-EN EU (34L)** (`1.46B` EN / `0.54B` EU at `2.0B`, averaging `~15.9M` tok per EU language; `19.5%` uniform 33–34L + `7.5%` 12–34L Bridge). At `6.0B` rebalanced: **`77.0%` EN / `23.0%` Non-EN EU** (`1.38B` EU, `~40.6M`/EU lang).
-- **Supervision & reasoning breakdown:**
-  - **Total `<think>`: `55.5%`** = `42.0%` EN STEM/Code/Math `<think>` + `6.0%` EN MT-IF `<think>` + **`7.5%` `EU → EN <think> → EU` Bridge** *(at `6.0B`: `60.0%` total `<think>` = `48%` EN STEM/Code/Math + `5%` MT-IF + `7%` EU Bridge)*.
-  - **Total `/no_think`: `41.5%`** = `20.0%` EN Instruct/Tool-Use + `5.0%` EN Long-Context + `16.5%` EU 33L Instruct *(at `6.0B`: `35.0%` = `17%` + `7%` + `11%`)*.
-  - **Native EU Long-Doc Prose: `3.0%`** *(at `6.0B`: `5.0%`)*.
-
----
-
-### 5.3 Mix B — Full Corpus-Proportional Mix (`2.0B` 1/12th Sample & `24.0B` Full Scale)
-
-**Design philosophy:** Reflects the natural proportions of our full vetted corpus (`2:1` `Silo-2C : Dolci-Think` reasoning share, `72%` EN `<think>`), allowing a **`2.0B`** 1/12th-scale test before deciding whether to scale all the way to **`24.0B`** tokens.
-
-| Dataset | Language / Domain | Supervision Mode | Share | Unique Pool (`1.0×`) | Max Mix @ `1.0×` | **`2.0B` Sample** *(1/12th scale)* | **`6.25B`** *(strict `1.0×`)* | **`24.0B` Full-Corpus** *(`<=3.84×` max)* |
-|---|---|---|---:|---:|---:|---:|---:|---:|
-| **`Silo-SFT-v1 EN` (no-Rep24)** | EN · STEM/Code/IF | EN `<think>` | **`48.0%`** | `12.60B` | `26.25B` | `960M` (`0.08×`) | `3.00B` (`0.24×`) | `11.52B` (`0.91×`) |
-| **`Dolci-Think-SFT EN` (MT-enr.)** | EN · Math/Sci/MT | EN `<think>` | **`24.0%`** | `6.00B` | `25.00B` | `480M` (`0.08×`) | `1.50B` (`0.25×`) | `5.76B` (`0.96×`) |
-| **`FinePDFs EU34` (`4k–32k+`)** | 34 EU · Long Prose | Native EU Prose | **`8.0%`** | Unbounded | Unbounded | `160M` (`1.0×`) | `500M` (`1.0×`) | `1.92B` (`1.0×`) |
-| **`Dolci-Instruct EN` (`tool_use`)** | EN · Instruct/Tools | EN `/no_think` | `6.0%` | `1.01B` *(r03)* / `1.5B` | `16.8B` | `120M` (`0.12×`) | `375M` (`0.37×`) | `1.44B` (`1.43×` r03 / `0.96×` HF) |
-| **`EuroMultiSynth 33L`** *(bind #2)* | 33 EU · Instruct | EU `/no_think` | `4.0%` | `328.1M` | `8.20B` | `80M` (`0.24×`) | `250M` (`0.76×`) | `960M` (`2.93×`) |
-| **`Silo EU Bridge`** | 12–34 EU · Reasoning | **`EU→EN <think>→EU`** | `4.0%` | `499M` all | `12.48B` | `80M` (`0.32×` bal.) | `250M` (`0.50×` all) | `960M` (`1.92×` all) |
-| **`synth-long-context` (`<=65k`)** | EN · Long Context | EN `/no_think` (LC) | `4.0%` | `2.00B+` | `50.0B` | `80M` (`0.04×`) | `250M` (`0.13×`) | `960M` (`0.48×`) |
-| **`SmolTalk2 MT-IF`** *(bind #1)* | EN · Multi-Turn IF | EN `<think>` (MT-IF) | `2.0%` | `125.0M` | **`6.25B`** | `40M` (`0.32×`) | `125M` (`1.00×`) | `480M` (`3.84×`) |
-| **`model-identity` (36L)** | 36L · Identity | 36L `/no_think` | `~0.02%` | `0.78M` | — | `0.8M` (`1×`) | `1.6M` (`2×`) | `4.7M` (`6×`) |
-| **TOTAL MIX** | **All 35 Languages** | **All Modes** | **`100.0%`** | **`~22.3B + FinePDFs`** | **`6.25B` (`1×`)** | **`2.00B`** | **`6.25B`** | **`24.00B`** |
-
-**Mix B Summary Rollup:**
-- **Maximum maintainable token volume:** **`6.25B` at strict `1.0×` zero-repeat**; scales to **`24.0B` full-corpus** (`91%` of `Silo-2C` + `96%` of `Dolci-Think` @ `<= 1.0×`, `2.93×` `EuroMS`, `3.84×` `SmolTalk2`).
-- **Language representation:** **`84.0%` EN / `16.0%` Non-EN EU (34L)** (`1.68B` EN / `0.32B` EU at `2.0B`, `~9.4M`/EU lang; `20.16B` EN / `3.84B` EU at `24.0B`, `~113M`/EU lang). Half of the EU share (`8.0%`) is native long-doc prose rather than assistant dialogue.
-- **Supervision & reasoning breakdown:**
-  - **Total `<think>`: `78.0%`** = `72.0%` EN STEM/Code/Math `<think>` + `2.0%` EN MT-IF `<think>` + **`4.0%` `EU → EN <think> → EU` Bridge**.
-  - **Total `/no_think`: `14.0%`** = `6.0%` EN Instruct/Tool-Use + `4.0%` EN Long-Context + `4.0%` EU 33L Instruct.
-  - **Native EU Long-Doc Prose: `8.0%`**.
-- **What `2.0B` tests:** Whether heavy EN `<think>` (`72%`) translates into materially stronger `AIME25`/`GPQA`/`LiveCodeBench` — or whether reducing `Dolci-EN` (`6%`), `EuroMS` (`4%`), `Silo EU Bridge` (`4%`), and `SmolTalk2` (`2%`) hurts `BFCL`, `Multi-IF T3`, `/think` `LangOK`, or `EUROPA` repetition.
-
----
-
-### 5.4 Mix C — Third `2.0B` Candidate to Consider: Zero-`FinePDFs` High-Reasoning Anti-Drift Mix
-
-**Why consider a 3rd mix at `2.0B`?** Mix A (`3%` `FinePDFs`, `42%` EN `<think>`, `7.5%` EU Bridge) and Mix B (`8%` `FinePDFs`, `72%` EN `<think>`, `4%` EU Bridge) both include native prose replay. **Mix C** directly tests two open questions in one clean point:
-1. Does **`0%` `FinePDFs`** (pure assistant-distribution SFT) avoid repetition/BFCL trade-offs without hurting generative European quality (`WMT24++`, `EUROPA`, `Global-MMLU`)?
-2. Does raising **`Silo EU Bridge` to `10%`** (`200M` tok) while tilting EN `<think>` slightly toward **`Dolci-Think` (`28%` vs. `22%` `Silo-2C`)** lift `AIME25`/`GPQA` while pushing `/think` `LangOK` above `90%` directly in SFT?
-
-| Dataset | Language / Domain | Supervision Mode | Share | Unique Pool (`1.0×`) | Max Mix @ `1.0×` | **`2.0B`** *(strict `1.0×`)* | **`4.17B`** *(`<=2.0×`)* |
+| Dataset | Language / Domain | Supervision Mode | Share *(Fixed)* | Unique Pool (`1.0×`) | **`4.0B` Full Scale** *(hard `<=2.0×`)* | **`2.0B` Scaled Down** *(strict `<=1.0×`)* | **`0.5B` Pre-Scale Pilot** |
 |---|---|---|---:|---:|---:|---:|---:|
-| **`Dolci-Think-SFT EN` (MT-enr.)** | EN · Math/Sci/MT | EN `<think>` | **`28.0%`** | `6.00B` | `21.4B` | `560M` (`0.09×`) | `1.17B` (`0.19×`) |
-| **`Silo-SFT-v1 EN` (no-Rep24)** | EN · STEM/Code/IF | EN `<think>` | **`22.0%`** | `12.60B` | `57.3B` | `440M` (`0.03×`) | `917M` (`0.07×`) |
-| **`EuroMultiSynth 33L`** *(bind #2)* | 33 EU · Instruct | EU `/no_think` | `15.0%` | `328.1M` | `2.19B` | `300M` (`0.91×`) | `625M` (`1.91×`) |
-| **`Dolci-Instruct EN` (`tool_use`)** | EN · Instruct/Tools | EN `/no_think` | `14.0%` | `1.01B` | `7.18B` | `280M` (`0.28×`) | `583M` (`0.58×`) |
-| **`Silo EU Bridge`** *(bind #3)* | 12–34 EU · Reasoning | **`EU→EN <think>→EU`** | **`10.0%`** | `250M` bal. / `499M` all | **`2.50B` / `4.99B`** | `200M` (`0.80×` bal.) | `417M` (`0.84×` all) |
-| **`SmolTalk2 MT-IF`** *(bind #1)* | EN · Multi-Turn IF | EN `<think>` (MT-IF) | `6.0%` | `125.0M` | **`2.08B`** | `120M` (`0.96×`) | `250M` (`2.00×`) |
-| **`synth-long-context` (`<=65k`)** | EN · Long Context | EN `/no_think` (LC) | `5.0%` | `2.00B+` | `40.0B` | `100M` (`0.05×`) | `208M` (`0.10×`) |
-| **`FinePDFs EU34`** | — | **Excluded (`0%`)** | **`0.0%`** | — | — | `0M` | `0M` |
-| **`model-identity` (36L)** | 36L · Identity | 36L `/no_think` | `~0.04%` | `0.78M` | — | `0.8M` (`1×`) | `1.6M` (`2×`) |
-| **TOTAL MIX** | **All 35 Languages** | **All Modes** | **`100.0%`** | **`~22.3B`** | **`2.08B` (`1×`)** | **`2.00B`** | **`4.17B`** |
+| **`Silo-SFT-v1 EN` (no-Rep24)** | EN · STEM/Code/IF | EN `<think>` | `21.0%` | `12.60B` | `840M` (`0.07×`) | `420M` (`0.03×`) | `105M` |
+| **`Dolci-Think-SFT EN` (MT-enr.)** | EN · Math/Sci/MT | EN `<think>` | `21.0%` | `6.00B` | `840M` (`0.14×`) | `420M` (`0.07×`) | `105M` |
+| **`Dolci-Instruct EN` (`tool_use`)** | EN · Instruct/Tools | EN `/no_think` | `20.0%` | `1.01B` | `800M` (`0.79×`) | `400M` (`0.40×`) | `100M` |
+| **`EuroMultiSynth 33L`** *(binding #1)* | 33 EU · Instruct | EU `/no_think` | `16.5%` | `328.1M` | `660M` (**`2.00×`**) | `330M` (`1.00×`) | `82.5M` |
+| **`Silo EU Bridge`** | 12–34 EU · Reasoning | **`EU→EN <think>→EU`** | `7.5%` | `250M` bal. / `499M` all | `300M` (`0.60×` all) | `150M` (`0.60×` bal.) | `37.5M` |
+| **`SmolTalk2 MT-IF`** *(binding #2)* | EN · Multi-Turn IF | EN `<think>` (MT-IF) | `6.0%` | `125.0M` | `240M` (**`1.92×`**) | `120M` (`0.96×`) | `30M` |
+| **`synth-long-context` (`<=65k`)** | EN · Long Context | EN `/no_think` (LC) | `5.0%` | `2.00B+` | `200M` (`0.10×`) | `100M` (`0.05×`) | `25M` |
+| **`FinePDFs EU34` (`4k–32k+`)** | 34 EU · Long Prose | Native EU Prose | `3.0%` | Unbounded | `120M` (`1.00×`) | `60M` (`1.00×`) | `15M` |
+| **`model-identity` (36L)** | 36L · Identity | 36L `/no_think` | `~0.04%` | `0.78M` | `1.6M` (`2.00×`) | `0.8M` (`1.00×`) | `0.8M` |
+| **TOTAL MIX** | **All 35 Languages** | **All Modes** | **`100.0%`** | **`~22.3B + FinePDFs`** | **`4.00B`** *(max `2.00×`)* | **`2.00B`** *(max `1.00×`)* | **`0.50B`** |
 
-**Mix C Summary Rollup:**
-- **Maximum maintainable token volume:** **`2.08B` at strict `1.0×` zero-repeat**; **`4.17B` at `<= 2.0×`** (`<= 0.84×` on full `Silo EU Bridge` and `0.58×` on `Dolci-EN`).
-- **Language representation:** **`75.0%` EN / `25.0%` Non-EN EU (34L)** (`1.50B` EN / `0.50B` EU at `2.0B`, `100%` assistant dialogues, `0%` raw prose).
+**Mix A Summary Rollup (Identical Ratios at `4.0B`, `2.0B`, and `0.5B`):**
+- **Language representation:** **`73.0%` EN / `27.0%` Non-EN EU (34L)** (`1.08B` EU at `4.0B`, `0.54B` EU at `2.0B` = `~15.9M` tok/EU lang; `19.5%` uniform 33–34L + `7.5%` 12–34L Bridge).
+- **Supervision & reasoning breakdown:**
+  - **Total `<think>`: `55.5%`** = `42.0%` EN STEM/Code/Math `<think>` (`21%` Silo + `21%` Dolci-Think) + `6.0%` EN MT-IF `<think>` + **`7.5%` `EU → EN <think> → EU` Bridge**.
+  - **Total `/no_think`: `41.5%`** = `20.0%` EN Instruct/Tool-Use + `5.0%` EN Long-Context + `16.5%` EU 33L Instruct.
+  - **Native EU Long-Doc Prose: `3.0%`**.
+- **Core full-scale tradeoff:** Strongest EU/IF/tool balance with zero source above `2.0×`, but total training volume is capped at **`4.0B`** (consuming only `7%` of `Silo-2C` and `14%` of `Dolci-Think`).
+
+---
+
+### 5.3 Mix B — Full-Corpus Max Scale (`24.0B` Full Scale @ `<= 2.0×` → Scaled Down to `2.0B`)
+
+**Design philosophy:** Uses virtually our entire clean reasoning corpus (`92%` of `Silo-2C`, `98%` of `Dolci-Think`, `1.08B` LC) in a single **`24.0B`** stage without exceeding **`2.0×` epochs** on any dataset. Because our curated non-EN EU pool is only `~0.58B` balanced (`0.83B` raw) and `SmolTalk2 MT-IF` is `125M`, respecting `<= 2.0×` at `24.0B` forces their shares down (`2.5%` `EuroMS`, `3.0%` `Silo EU Bridge`, `1.0%` `SmolTalk2`) and leans on `10%` `FinePDFs` for EU volume. Scaling these exact proportions down to **`2.0B`** (and **`0.5B`**) lets us test that full-scale tradeoff directly before committing to `24.0B`.
+
+| Dataset | Language / Domain | Supervision Mode | Share *(Fixed)* | Unique Pool (`1.0×`) | **`24.0B` Full Scale** *(hard `<=1.92×`)* | **`2.0B` Scaled Down** *(1/12th sample)* | **`0.5B` Pre-Scale Pilot** |
+|---|---|---|---:|---:|---:|---:|---:|
+| **`Silo-SFT-v1 EN` (no-Rep24)** | EN · STEM/Code/IF | EN `<think>` | **`48.5%`** | `12.60B` | `11.64B` (`0.92×`) | `970M` (`0.08×`) | `242.5M` |
+| **`Dolci-Think-SFT EN` (MT-enr.)** | EN · Math/Sci/MT | EN `<think>` | **`24.5%`** | `6.00B` | `5.88B` (`0.98×`) | `490M` (`0.08×`) | `122.5M` |
+| **`FinePDFs EU34` (`4k–32k+`)** | 34 EU · Long Prose | Native EU Prose | **`10.0%`** | Unbounded | `2.40B` (`1.00×`) | `200M` (`1.00×`) | `50M` |
+| **`Dolci-Instruct EN` (`tool_use`)** | EN · Instruct/Tools | EN `/no_think` | `6.0%` | `1.01B` *(r03)* / `1.5B` | `1.44B` (`1.43×` r03 / `0.96×` HF) | `120M` (`0.12×`) | `30M` |
+| **`synth-long-context` (`<=65k`)** | EN · Long Context | EN `/no_think` (LC) | `4.5%` | `2.00B+` | `1.08B` (`0.54×`) | `90M` (`0.05×`) | `22.5M` |
+| **`Silo EU Bridge`** | 12–34 EU · Reasoning | **`EU→EN <think>→EU`** | `3.0%` | `499M` all | `720M` (`1.44×` all) | `60M` (`0.24×` bal.) | `15M` |
+| **`EuroMultiSynth 33L`** *(binding #2)* | 33 EU · Instruct | EU `/no_think` | `2.5%` | `328.1M` | `600M` (**`1.83×`**) | `50M` (`0.15×`) | `12.5M` |
+| **`SmolTalk2 MT-IF`** *(binding #1)* | EN · Multi-Turn IF | EN `<think>` (MT-IF) | `1.0%` | `125.0M` | `240M` (**`1.92×`**) | `20M` (`0.16×`) | `5M` |
+| **`model-identity` (36L)** | 36L · Identity | 36L `/no_think` | `~0.01%` | `0.78M` | `1.6M` (`2.00×`) | `0.8M` (`1.00×`) | `0.8M` |
+| **TOTAL MIX** | **All 35 Languages** | **All Modes** | **`100.0%`** | **`~22.3B + FinePDFs`** | **`24.00B`** *(max `1.92×`)* | **`2.00B`** *(max `0.16×`)* | **`0.50B`** |
+
+**Mix B Summary Rollup (Identical Ratios at `24.0B`, `2.0B`, and `0.5B`):**
+- **Language representation:** **`84.5%` EN / `15.5%` Non-EN EU (34L)** (`3.72B` EU at `24.0B`, `0.31B` EU at `2.0B` = `~9.1M` tok/EU lang). Nearly two-thirds of the EU volume (`10.0%` of `15.5%`) is native long-doc prose rather than assistant dialogue (`5.5%` dialogue).
+- **Supervision & reasoning breakdown:**
+  - **Total `<think>`: `77.0%`** = `73.0%` EN STEM/Code/Math `<think>` (`48.5%` Silo + `24.5%` Dolci-Think) + `1.0%` EN MT-IF `<think>` + **`3.0%` `EU → EN <think> → EU` Bridge**.
+  - **Total `/no_think`: `13.0%`** = `6.0%` EN Instruct/Tool-Use + `4.5%` EN Long-Context + `2.5%` EU 33L Instruct.
+  - **Native EU Long-Doc Prose: `10.0%`**.
+- **Core full-scale tradeoff:** Unlocks `17.5B` clean EN reasoning tokens with nothing above `1.92×`, **but** exposes the bottleneck of our `0.58B` curated EU pool — low `EuroMS` (`2.5%`), `Silo EU Bridge` (`3.0%`), `Dolci-EN` (`6.0%`), and `SmolTalk2` (`1.0%`) may dilute `BFCL`, `Multi-IF`, and `/think` `LangOK`, while `10%` `FinePDFs` may raise repetition.
+
+---
+
+### 5.4 Mix C — Zero-`FinePDFs` High-Reasoning Anti-Drift (`4.0B` Full Scale @ `<= 2.0×` → Scaled Down to `2.0B`)
+
+**Why consider a 3rd mix?** Both `Mix A` (`3%`) and `Mix B` (`10%`) include native prose replay (`FinePDFs`). **Mix C** tests a pure assistant-only SFT (`0%` `FinePDFs`) at the same `4.0B` (`<= 2.0×`) full-scale ceiling as `Mix A`, raising **`Silo EU Bridge` to `10%`** (targeting `90%+` `/think` `LangOK`) and tilting EN `<think>` heavier toward **`Dolci-Think` (`28%` vs. `22%` `Silo-2C`)**.
+
+| Dataset | Language / Domain | Supervision Mode | Share *(Fixed)* | Unique Pool (`1.0×`) | **`4.0B` Full Scale** *(hard `<=1.92×`)* | **`2.0B` Scaled Down** *(strict `<=0.96×`)* | **`0.5B` Pre-Scale Pilot** |
+|---|---|---|---:|---:|---:|---:|---:|
+| **`Dolci-Think-SFT EN` (MT-enr.)** | EN · Math/Sci/MT | EN `<think>` | **`28.0%`** | `6.00B` | `1.12B` (`0.19×`) | `560M` (`0.09×`) | `140M` |
+| **`Silo-SFT-v1 EN` (no-Rep24)** | EN · STEM/Code/IF | EN `<think>` | **`22.0%`** | `12.60B` | `880M` (`0.07×`) | `440M` (`0.03×`) | `110M` |
+| **`EuroMultiSynth 33L`** *(binding #2)* | 33 EU · Instruct | EU `/no_think` | `15.0%` | `328.1M` | `600M` (**`1.83×`**) | `300M` (`0.91×`) | `75M` |
+| **`Dolci-Instruct EN` (`tool_use`)** | EN · Instruct/Tools | EN `/no_think` | `14.0%` | `1.01B` | `560M` (`0.56×`) | `280M` (`0.28×`) | `70M` |
+| **`Silo EU Bridge`** | 12–34 EU · Reasoning | **`EU→EN <think>→EU`** | **`10.0%`** | `250M` bal. / `499M` all | `400M` (`0.80×` all) | `200M` (`0.80×` bal.) | `50M` |
+| **`SmolTalk2 MT-IF`** *(binding #1)* | EN · Multi-Turn IF | EN `<think>` (MT-IF) | `6.0%` | `125.0M` | `240M` (**`1.92×`**) | `120M` (`0.96×`) | `30M` |
+| **`synth-long-context` (`<=65k`)** | EN · Long Context | EN `/no_think` (LC) | `5.0%` | `2.00B+` | `200M` (`0.10×`) | `100M` (`0.05×`) | `25M` |
+| **`FinePDFs EU34`** | — | **Excluded (`0%`)** | **`0.0%`** | — | `0M` | `0M` | `0M` |
+| **`model-identity` (36L)** | 36L · Identity | 36L `/no_think` | `~0.04%` | `0.78M` | `1.6M` (`2.00×`) | `0.8M` (`1.00×`) | `0.8M` |
+| **TOTAL MIX** | **All 35 Languages** | **All Modes** | **`100.0%`** | **`~22.3B`** | **`4.00B`** *(max `1.92×`)* | **`2.00B`** *(max `0.96×`)* | **`0.50B`** |
+
+**Mix C Summary Rollup (Identical Ratios at `4.0B`, `2.0B`, and `0.5B`):**
+- **Language representation:** **`75.0%` EN / `25.0%` Non-EN EU (34L)** (`1.00B` EU at `4.0B`, `0.50B` EU at `2.0B`; `100%` assistant dialogues, `0%` raw prose).
 - **Supervision & reasoning breakdown:**
   - **Total `<think>`: `66.0%`** = `50.0%` EN STEM/Code/Math `<think>` (`28%` `Dolci-Think` + `22%` `Silo-2C`) + `6.0%` EN MT-IF `<think>` + **`10.0%` `EU → EN <think> → EU` Bridge**.
   - **Total `/no_think`: `34.0%`** = `14.0%` EN Instruct/Tool-Use + `5.0%` EN Long-Context + `15.0%` EU 33L Instruct.
   - **Native EU Prose: `0.0%`**.
+- **Core full-scale tradeoff:** Eliminates `FinePDFs` repetition/BFCL drag and leans harder into `Dolci-Think` + `/think` EU compliance, **but** shares `Mix A`'s `4.0B` ceiling and provides `0%` non-EN long-document prose.
 
 ---
 
-### 5.5 Side-by-Side Comparison of Candidate Mixes
+### 5.5 Side-by-Side Summary: Full-Scale Tradeoffs (All Strictly `<= 2.0×`) Scaled Down to `2.0B`
 
-| Dimension | **Mix A: Balanced Anchor** | **Mix B: Full Corpus-Proportional** | **Mix C: Zero-`FinePDFs` High-Reasoning Anti-Drift** |
+| Dimension | **Mix A: Balanced Anchor** | **Mix B: Full-Corpus Max Scale** | **Mix C: Zero-`FinePDFs` High-Reasoning Anti-Drift** |
 |---|---|---|---|
-| **Strict `1.0×` Max Volume** | **`1.99B`** (`4.0B` @ `<=2.0×`, `5.0B` @ `<=2.5×`, `6.0B` rebalanced `<=2.4×`) | **`6.25B`** (`24.0B` full-corpus @ `<=3.84×` max) | **`2.08B`** (`4.17B` @ `<=2.0×`) |
-| **Language Split (`EN / Non-EN EU`)** | **`73.0% / 27.0%`** *(at `6B`: `77% / 23%`)* | **`84.0% / 16.0%`** | **`75.0% / 25.0%`** |
-| **Total `<think>` Share** | **`55.5%`** | **`78.0%`** | **`66.0%`** |
-| ↳ EN STEM/Code/Math `<think>` (`Silo / Dolci`) | `42.0%` (`21% / 21%`) | **`72.0%`** (`48% / 24%`) | `50.0%` (`22% / 28%`) |
-| ↳ EN Multi-Turn IF `<think>` (`SmolTalk2`) | **`6.0%`** | `2.0%` | **`6.0%`** |
-| ↳ **`EU → EN <think> → EU` Bridge (`Silo EU`)** | `7.5%` | `4.0%` | **`10.0%`** |
-| **Total `/no_think` Share** | **`41.5%`** | `14.0%` | `34.0%` |
+| **Full-Scale Volume (`<= 2.0×` Cap)** | **`4.0B`** *(max `2.00×` on `EuroMS`)* | **`24.0B`** *(max `1.92×` on `SmolTalk2`)* | **`4.0B`** *(max `1.92×` on `SmolTalk2`)* |
+| **Scaled-Down Evaluation Size** | **`2.0B`** *(max `1.00×`)* · `0.5B` pilot | **`2.0B`** *(1/12th sample)* · `0.5B` pilot | **`2.0B`** *(max `0.96×`)* · `0.5B` pilot |
+| **Language Split (`EN / Non-EN EU`)** | **`73.0% / 27.0%`** | **`84.5% / 15.5%`** | **`75.0% / 25.0%`** |
+| **Total `<think>` Share** | **`55.5%`** | **`77.0%`** | **`66.0%`** |
+| ↳ EN STEM/Code/Math `<think>` (`Silo / Dolci`) | `42.0%` (`21.0% / 21.0%`) | **`73.0%`** (`48.5% / 24.5%`) | `50.0%` (`22.0% / 28.0%`) |
+| ↳ EN Multi-Turn IF `<think>` (`SmolTalk2`) | **`6.0%`** | `1.0%` | **`6.0%`** |
+| ↳ **`EU → EN <think> → EU` Bridge (`Silo EU`)** | `7.5%` | `3.0%` | **`10.0%`** |
+| **Total `/no_think` Share** | **`41.5%`** | `13.0%` | `34.0%` |
 | ↳ EN Instruct/Tool-Use (`Dolci-EN`) | **`20.0%`** | `6.0%` | `14.0%` |
-| ↳ Non-EN EU 33L Instruct (`EuroMS`) | **`16.5%`** | `4.0%` | `15.0%` |
-| ↳ EN Long-Context (`synth-long-context`) | `5.0%` | `4.0%` | `5.0%` |
-| **Native EU Long-Doc Prose (`FinePDFs 4k–32k+`)** | **`3.0%`** *(light LC+EU prose)* | **`8.0%`** *(heavier prose anchor)* | **`0.0%`** *(pure assistant SFT)* |
-| **Primary Hypothesis** | Balanced all-round profile (`BFCL`, `Multi-IF`, EU 33L, `/think` compliance, light long-doc EU prose) | Maximum STEM/code/math reasoning scale; tests full-corpus ratios at 1/12th cost | Avoids `FinePDFs` repetition/BFCL risk while leaning into `Dolci-Think` reasoning + `10%` EU Bridge |
-| **Main Risk / Trade-Off** | `42%` EN `<think>` may leave some `AIME25`/`GPQA` upside on the table vs. `Mix B`/`C` | Low `Dolci-EN`/`EuroMS`/`SmolTalk2` may dilute `BFCL`, `Multi-IF`, EU tone, `/think` `LangOK`; `8%` `FinePDFs` may raise `Rep24` | `0%` native EU prose may keep `FLORES+` bpb `~0.02` higher than `Mix A`/`B` and adds no non-EN long documents |
+| ↳ Non-EN EU 33L Instruct (`EuroMS`) | **`16.5%`** | `2.5%` | `15.0%` |
+| ↳ EN Long-Context (`synth-long-context`) | `5.0%` | `4.5%` | `5.0%` |
+| **Native EU Long-Doc Prose (`FinePDFs 4k–32k+`)** | **`3.0%`** *(light LC+EU prose)* | **`10.0%`** *(heavy prose anchor)* | **`0.0%`** *(pure assistant SFT)* |
+| **Primary Advantage** | Strongest EU/IF/tool balance at `<=2×` | Consumes `92–98%` of full clean reasoning corpus (`17.5B` EN `<think>`) | Pure assistant SFT (`0%` prose); strongest `Dolci-Think` + `10%` EU Bridge |
+| **Core Tradeoff / Risk** | Caps at `4.0B` (`7–14%` of EN `<think>` pool used) | Curated EU dialogue drops to `5.5%` and `SmolTalk2` to `1.0%`; `10%` `FinePDFs` may raise `Rep24` | Caps at `4.0B`; no native EU long-doc prose |
 
-### 5.6 Scaling Architecture & Optional Matched-Scale Controls
+### 5.6 Scaling Architecture & Pre-Scale `0.5B` Pilots / Matched-Scale Controls
 
-- **Two-Stage SFT Scaling Path (`18B` Stage-1 → `2.0B` Stage-2):** If the team wants to utilize the full `18B+` clean reasoning corpus without diluting `EuroMS`, `Dolci-EN`, `Silo EU Bridge`, or `SmolTalk2`, Stage-1 can train on the large reasoning/LC/prose pool (`52% Silo-2C + 26% Dolci-Think + 15% FinePDFs + 7% LC`, `LR 2e-5 → 5e-6`), followed by a `2.0B` Stage-2 anneal (`LR 5e-6 → 5e-7`) on whichever `2.0B` balanced mix (`Mix A` or `Mix C`) performs best.
-- **Optional Matched-Scale Controls (to sharpen team comparisons):**
-  1. **Matched `0.5B` Legacy SFT Mix Recreations (`LR 2e-5`):** Recreating `Prelude SFT run3` (`80% Propella + 10% Dolci-Think-trans + 10% EuroMS`) and `Marianna SFT v2` (`75.6% INTELLECT-3 + 19.3% AgentTrove + 2.8% SWE-rebench + 2.4% Nemotron-IF`) at exact `0.5B` tokens would give a genuinely scale-matched comparison against prior consortium mixes.
-  2. **Near-All-English SFT + RL Steering Control (`0%` EU SFT @ `LR 2e-5`):** Optional experiment testing whether keeping SFT almost purely English and relying on downstream RL/DPO for European language steering is competitive with including EU instruct/bridge data during SFT.
+- **Pre-Scale `0.5B` Pilots of Final Mixes (`Exp 6A / 6B / 6C`) Before `2.0B`:** Running `Mix A`, `Mix B`, and `Mix C` at `0.5B` tokens (`LR 2e-5`) first gives a fast sanity check on how all ingredients interact together (especially `EUROPA /think` repetition, `/think` `LangOK`, `Multi-IF T3`, and `BFCL`) before investing full `2.0B` + full-suite eval budgets.
+- **Matched `0.5B` Legacy Reference Mix Recreations (`Exp 1D / 1E`, `LR 2e-5`):** Recreating `Prelude SFT run3` (`80% Propella + 10% Dolci-Think-trans + 10% EuroMS`) and `Marianna SFT v2` (`75.6% INTELLECT-3 + 19.3% AgentTrove + 2.8% SWE-rebench + 2.4% Nemotron-IF`) at exact `0.5B` tokens provides a genuinely scale-matched baseline alongside our clean pilots.
+- **Two-Stage SFT Scaling Path (`18B` Stage-1 → `2.0B` Stage-2, Strictly `<= 1.0×`):** If the team wants to utilize the full `18B+` clean reasoning corpus without repeating small EU/IF datasets at all, Stage-1 can train on the large reasoning/LC/prose pool (`52% Silo-2C + 26% Dolci-Think + 15% FinePDFs + 7% LC`, `<= 1.0×` everywhere, `LR 2e-5 → 5e-6`), followed by a `2.0B` Stage-2 anneal (`LR 5e-6 → 5e-7`) on whichever `2.0B` balanced mix (`Mix A` or `Mix C`, `1.0×`) performs best.
+- **Near-All-English SFT + RL Steering Control (`0%` EU SFT @ `LR 2e-5`):** Optional experiment testing whether keeping SFT almost purely English and relying on downstream RL/DPO for European language steering is competitive with including EU instruct/bridge data during SFT.
 
 ---
 
 ## 6. Suggested Next Steps for Team Discussion
 
-1. **Harvest Pending Wave 3/4 Ablations:** Finish `Exp 4A–4D` (`65k` Long-Context + `RULER 4k→131k`) and `Exp 5B`/`5A` (`LR 4e-5` / `1e-5`), then revisit the LC slice and long-doc `FinePDFs` balance if needed.
-2. **Decide on Optional Matched `0.5B` Controls:** Decide whether to run `0.5B` matched-scale recreations of the prior `SFT run3` and/or `Marianna v2` mixes at `LR 2e-5` so we have apples-to-apples baselines alongside our clean pilots.
-3. **Run `2.0B` Mix Comparison (`Mix A` vs. `Mix B` vs. `Mix C`) on the Full Prelude Eval Suite:** Evaluate the `2.0B` candidates across the complete suite (`FLORES+`/`Bouquet` 35L, `WMT24++` 15L, `OELLM-Hallucination` 10L def+think, `SimpleQA` 9L, `EUROPA` 36L def+think, `Belebele` 29L, `MultiBLiMP` 28L, `Global-MMLU` 16L, `MMLU-ProX-Lite`, `PolyMath`, `IFBench`, `Multi-IF` 5L, `BFCL` nonlive+live, `HumanEval+`, `LiveCodeBench v6`, `AIME25`, `GPQA Diamond`, `MMLU-Pro`, `RULER 4k→131k`, `HELMET`) to reduce reliance on small Canary-only signals.
-4. **Scale the Chosen Mix with Intermediate Checkpoints & Clean Stage-2 DPO:** Scale to `4B–6B` (single-stage) or `18B → 2B` (two-stage), saving intermediate checkpoints (`2B / 4B / 6B / ...`) to monitor retention directly as token count grows, followed by clean low-beta Stage-2 DPO.
+1. **Harvest Pending Wave 3/4 Ablations (`Exp 4A–4D` LC + `Exp 5A/5B` LR):** Finalize LC filter rules, long-doc `FinePDFs` role, and peak LR.
+2. **Run `0.5B` Pre-Scale Final Mix Pilots (`Mix A / B / C`) + Matched `0.5B` Reference Controls (`Prelude SFT run3`, `Marianna SFT v2`):** Validate combined-mix interactions and establish apples-to-apples reference baselines before `2.0B` runs.
+3. **Run `2.0B` Mix Comparison on the Full Prelude Eval Suite:** Evaluate the leading `2.0B` candidates across the entire evaluation suite (`FLORES+`/`Bouquet` 35L, `WMT24++` 15L, `OELLM-Hallucination` 10L def+think, `SimpleQA` 9L, `EUROPA` 36L def+think, `Belebele` 29L, `MultiBLiMP` 28L, `Global-MMLU` 16L, `MMLU-ProX-Lite`, `PolyMath`, `IFBench`, `Multi-IF` 5L, `BFCL` nonlive+live, `HumanEval+`, `LiveCodeBench v6`, `AIME25`, `GPQA Diamond`, `MMLU-Pro`, `RULER 4k→131k`, `HELMET`).
+4. **Scale the Chosen Mix (`<= 2.0×` Cap) with Intermediate Checkpoints & Clean Stage-2 DPO:** Scale to `4B–6B` (single-stage) or `18B → 2B` (two-stage), saving intermediate checkpoints (`2B / 4B / 6B / ...`) to track retention directly as token count grows, followed by clean low-beta Stage-2 DPO.
