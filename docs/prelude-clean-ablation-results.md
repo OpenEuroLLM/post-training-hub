@@ -40,7 +40,7 @@
 | **W3** | **`Exp 3D` (`+7% SmolTalk2 MT-IF`)** | `Exp 2C` + `7%` prefix-split Apache-2.0 `SmolTalk2` multi-turn IF (`<think>`) | **Complete** | **#1 `Multi-IF T3` (`46.5%`, `+15.7 pp`!)**, `88.6%` `EUROPA /think`, `83.6%` `BFCL`; watch `Rep24` (`27.3%`) |
 | **W3** | **`Exp 4A–4D` (`65k` Long-Context)** | `95% Exp 2C + 5% synth-long-context` (`65k` pack): Clean (`4A`), +RULER overlap (`4B`), +`asst>8k` echoes (`4C`), +`idk` MCQ (`4D`) | **Training** | Pending Canary + `RULER 4k→131k` |
 | **W4** | **`Exp 5A / 5B` (`LR` Sweep)** | `Exp 2C` mix at `LR 1e-5` (`5A`) and `LR 4e-5` (`5B`) vs. `2e-5` baseline | **Training** | Pending Canary (reasoning closure vs. forgetting) |
-| **W6** | **`Exp 6A / 6B / 6C` (Mix Pilots)** | Pre-scale `0.5B` tests (`65k` pack, `<=2×` ratios): `4B` high-EU (`6A`), `24B` max-scale (`6B`), `4B` zero-`FinePDFs` (`6C`) | **Training / Queued** | `6A` & `6B` training; `6C` queued next (followed by proposed `10B`/`20B` & `FinePDFs` pilots in Mix Decision §6) |
+| **W6** | **`Exp 6B` (`~24B` Max-Scale @ `500M`)** | Pre-scale `0.5B` test (`65k` pack, `<=2×` ratios): `24B` max-scale w/ `10%` long-doc `FinePDFs` (`4B` runs `6A/6C` dropped in favor of `10B` / `23–25B` / `43.5–47B` ladder in Mix Decision §4–5) | **Training** | Pending Canary; followed by `10B` / `Max 1× (23B)` / `Max 2× (43.5–47B)` pilots |
 
 ---
 
