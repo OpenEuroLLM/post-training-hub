@@ -87,17 +87,17 @@ python3 scripts/mixes/materialize_mix.py \
 
 ## 3. Option 1 Weekend Execution Schedule & Narrowing Gates
 
-### Live Status (Fri Dec 11, 21:48 EET)
+### Live Status (Fri Dec 11, 22:43 EET)
 - **Phase A (`29/29` `0.5B` pilots + full clean pools + 8-node smoke): COMPLETE.**
   - *Gate 1 (`FinePDFs` `5.2%` in Stage-1 → `0%` in Stage-2):* **CLEARED.** `Exp 6D` (`10B · 5% FP`) matched `6H` (`0% FP`) on `Multi-IF T3` (`40.0%` vs `40.1%`) while beating it on `FLORES+`, `WMT`, `SimpleQA`, and `IFBench`; `Exp 6G` (`47B · 7% FP`) beat `6F` (`0% FP`, `EUROPA 35L /think 98.6%`, `Rep24 9.8%`, `IFB 19.7%`); `15%` stress tests (`7D` FR, `7E` MT) showed zero collapse.
-  - *Gate 2 (`65k` LC `Exp 4A`):* **CLEARED.** `Exp 4A` (`5%` clean `65k` LC) beat `Exp 2C` (`0%` LC) at all 6 RULER lengths (`65k: 76.2% vs 72.9%`, `131k: 67.1% vs 65.4%`, `+7.5 pp` above Base `59.6%`). `Exp 4B` (`+Flag #1`) completed `10/10` confirming template inflation with `-3.0 pp` HotpotQA / `-2.7 pp` SQuAD `65k` loss; `Exp 4C` (`7/10`) and `Exp 4D` (`0/10`) running on Model Factory.
+  - *Gate 2 (`65k` LC `Exp 4A`):* **CLEARED.** `Exp 4A` (`5%` clean `65k` LC) beat `Exp 2C` (`0%` LC) at all 6 RULER lengths (`65k: 76.2% vs 72.9%`, `131k: 67.1% vs 65.4%`, `+7.5 pp` above Base `59.6%`). Both `Exp 4B` (`+Flag #1`) and `Exp 4C` (`+Flag #2`, `65k 75.7%`, `131k 68.6%`, `BFCL −3.1 pp`) are now `10/10` complete, confirming our cleaning choices; `Exp 4D` (`+idk`, `1/10`) is running on Model Factory.
   - *All 5 full-scale clean pools & mixes materialized (`0:0`):* Stage-1 (`8.47M` rows, `23.07B` tok, `34/34` EU langs incl. Estonian `ekk_Latn` at `36.8M` tok), Stage-2A (`1.10B` tok, `0%` FP / `0%` LC), Stage-2B (`1.30B` tok, `0%` FP / `+15.4%` LC).
   - *8-node FSDP2 smoke check (`66283`, `64 × MI325X`, `primus_v26.1.sif` + ROCm 7.1 signal-pool fix, `65k` pack, `effective_batch_size=64`):* **PASSED (`0:0`)** at `301k–318k tok/s` (`13.0–14.2 s/step`), `inference_checkpoints/step-10` exported cleanly in `16s`.
   - *Pre-tokenization (`66284`, `tok-s1-py310`):* **PASSED (`0:0`)** in `17m10s` (all `8,467,651` Stage-1 rows packed in shared Python 3.10 `HF_DATASETS_CACHE`).
 - **Phase B (Stage-1 `23.07B` Trunk + `Exp 6I` Exact-Mix Pilot): RUNNING LIVE.**
-  - **`66286` (`prelude-s1-23b-fp5`, 8 nodes = `64 × MI325X`):** Started `19:07 EET`. At **step `530 / 5,572` (`2.19B / 23.07B` tok, `9.5%`)**: `loss = 0.551`, `grad_norm = 0.180`, `mean_token_accuracy = 83.2%`, `lr = 1.984e-5`, **`261.2k tok/s`** mean throughput. `checkpoint-500` saved cleanly (`21:34 EET`). First permanent BF16 eval checkpoint **`step-1000` (`4.14B` tok)** lands **~`23:50 EET`**; full Stage-1 ETA **~`19:45 EET` Sat Dec 12**.
-  - **Live Telemetry (Tensorbase FastTrackML):** `http://tus1-vm-amd-k8s-001:5000/#/experiments/12` (experiment `prelude-9b-clean-sft`: `66286` synced every 30 min; `Exp 6I` and Stage-2A/2B stream natively via `wandb_shim`).
-  - **`66294` → `66295` (`Exp 6I`, `0.5B` exact Stage-1 Final Mix pilot on free 9th node `g47`):** `60%` trained (`loss = 0.5625`, `48.8k tok/s`); Canary finishes **~`23:10 EET`**, right before `66286`'s `step-1000` eval takes `g47`.
+  - **`66286` (`prelude-s1-23b-fp5`, 8 nodes = `64 × MI325X`):** Started `19:07 EET`. At **step `750 / 5,572` (`3.11B / 23.07B` tok, `13.5%`)**: `loss = 0.5385`, `grad_norm = 0.174`, `mean_token_accuracy = 83.44%`, `lr = 1.955e-5`, **`261.1k tok/s`** mean throughput. `checkpoint-500` saved cleanly (`21:34 EET`). First permanent BF16 eval checkpoint **`step-1000` (`4.14B` tok)** lands **~`23:48 EET`**; full Stage-1 ETA **~`19:45 EET` Sat Dec 12**.
+  - **Live Telemetry (Tensorbase FastTrackML):** `http://tus1-vm-amd-k8s-001:5000/#/experiments/12` (experiment `prelude-9b-clean-sft`: `66286` synced every 30 min up to step `750`; `Exp 6I` and Stage-2A/2B stream natively via `wandb_shim`).
+  - **`66294` → `66295` (`Exp 6I`, `0.5B` exact Stage-1 Final Mix pilot on free 9th node `g47`):** **`97.2%` trained** (`486.6M / 500M` tok, `loss = 0.5653`, `47.9k tok/s`); hands off to Canary `66295` in **~5 min**, results ~`23:12 EET`.
 
 ### Phase A — Close Remaining `0.5B` Gates & Prepare Full Clean Pools (Fri 15:30–18:50 EET — DONE)
 1. **Harvest final `Exp 6D–6H`, `Exp 7D/7E` (`15%` FR/MT `FinePDFs`), `Exp 1C-strip`, and `RULER 4k→131k` (`Exp 2C`, `4A–4D`):**
@@ -114,11 +114,11 @@ python3 scripts/mixes/materialize_mix.py \
   - **Model Factory broader checks** on `8B`, `16B`, and `23.1B`: `BFCL`, `RULER 4k→131k`, `Global-MMLU`, `Belebele`, `GPQA`.
 - **Early-regroup safety gate:** If any intermediate checkpoint breaches `FLORES+` drift `> +0.06`, `WMT24++ < 56.5`, or `SimpleQA` abstention `> 15%`, halt and regroup from the last healthy checkpoint while time remains.
 
-### Phase C — Stage-2 Cooldown A/B & LC Merge at Scale (Sat Evening → Sun Midday EET)
-Branch **`3` fast `4e-6 → 1e-6` (`0%` `FinePDFs`) arms** from the winning Stage-1 checkpoint (`~1–1.5h` each on 8 nodes):
-1. **`S2-A` (`mix-stage2-1p1b-cooldown-nolc.yaml`):** `0%` `FinePDFs`, `0%` extra LC — pure `0.2×` EU/IF/chat + remaining EN balance.
-2. **`S2-B` (`mix-stage2-1p3b-cooldown-lc.yaml`):** Identical `S2-A` + `200M` (`15.4%`) winning `65k` LC mixed directly into cooldown.
-3. **`S2-LC` + `S2-Merge`:** Short dedicated `65k` LC-only cooldown (`~0.5–0.8B` tok, `<1h`) from the exact same Stage-1 checkpoint, then CPU-merged (`80/20` and `70/30` linear/SLERP) with `S2-A` to compare `S2-A` vs. `S2-B` vs. `S2-Merge` head-to-head on Canary + `RULER 4k→131k`!
+### Phase C — Stage-2 Cooldown A/B & High-LC Specialist Merge at Scale (Sat Evening → Sun Midday EET)
+Branch **fast `4e-6 → 1e-6` (`0%` `FinePDFs`) arms** from the winning Stage-1 checkpoint (`~1–1.5h` each on 8 nodes), guided directly by our live `RULER 4k → 131k` measurements on Stage-1 `step-2000`, `step-4000`, and `final` (noting Stage-1 already includes `1.0B` / `4.3%` clean `65k` LC):
+1. **`S2-A` (`mix-stage2-1p1b-cooldown-nolc.yaml`):** `0%` `FinePDFs`, `0%` extra LC — pure `0.2×` EU/IF/chat + remaining EN balance (`~55 min` on 8 nodes).
+2. **`S2-B` (`mix-stage2-1p3b-cooldown-lc.yaml`):** Identical `S2-A` + `200M` (`15.4%`) winning `65k` LC mixed directly into cooldown (`~65 min` on 8 nodes).
+3. **`S2-LC` (High-LC Specialist) + Multi-Alpha CPU Weight Merge (`S2-Merge`):** Train a dedicated high-LC branch from the exact same Stage-1 checkpoint (`~0.8–1.2B` tok of pure clean `synth-long-context` `4A/4D` at `65k` — or if `step-4000`/`final` shows `131k` drift, a longer `~2.0B` `50/50` LC+EU/chat branch at `65k–131k` so it stays in the same EU/chat basin for cleaner merging), then CPU-merge with `S2-A` across a sweep of weights (`85/15`, `75/25`, `60/40` linear / SLERP — `~2 min` CPU per merge, zero extra GPU training!) and benchmark the `RULER 65k/131k` vs. `FLORES+/WMT/BFCL/Multi-IF` Pareto frontier head-to-head!
 4. *Conditional (`S2-C`):* Only if `S2-A/B/Merge` leave a specific fixable gap (e.g. `/no_think` fabrication or `/think` language drift), run a short targeted clean RLVR (`LumiOpen/prime-rl` rubric/LID) or `rpo_alpha` clean DPO pilot.
 
 ### Phase D — Broad Eval & Monday Team Package (Sun Afternoon → Mon 08:30 EET)

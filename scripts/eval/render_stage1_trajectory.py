@@ -197,10 +197,17 @@ def render_live_curves(rows: list[dict[str, float]], out_paths: list[Path]) -> N
     fig, axes = plt.subplots(2, 2, figsize=(15.5, 8.2), sharex=True)
     fig.patch.set_facecolor("white")
 
-    ckpt_B = [2.07, 4.14, 8.28, 12.42, 16.56, 20.70]
+    ckpt_markers = [
+        (2.07, "s500"),
+        (4.14, "s1000"),
+        (8.28, "s2000"),
+        (12.42, "s3000"),
+        (16.56, "s4000"),
+        (20.70, "s5000"),
+    ]
     x_max = max(2.5, toks[-1] * 1.12)
 
-    def _finish_ax(ax: plt.Axes, title: str, ylabel: str) -> None:
+    def _finish_ax(ax: plt.Axes, title: str, ylabel: str, label_ckpts: bool = False) -> None:
         ax.set_title(title, fontsize=10.8, fontweight="bold", color="#0f172a", pad=8)
         ax.set_ylabel(ylabel, fontsize=9.2, color="#334155")
         ax.set_xlim(0, x_max)
@@ -208,9 +215,17 @@ def render_live_curves(rows: list[dict[str, float]], out_paths: list[Path]) -> N
         ax.set_axisbelow(True)
         for sp in ("top", "right"):
             ax.spines[sp].set_visible(False)
-        for cb in ckpt_B:
+        ymin, ymax = ax.get_ylim()
+        for cb, lbl in ckpt_markers:
             if cb <= x_max:
                 ax.axvline(cb, color="#94a3b8", linestyle="--", linewidth=0.9, zorder=1)
+                if label_ckpts:
+                    ax.text(
+                        cb + x_max * 0.008, ymax - (ymax - ymin) * 0.03, lbl,
+                        fontsize=7.6, fontweight="bold", color="#475569",
+                        va="top", ha="left",
+                        bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="#cbd5e1", alpha=0.9),
+                    )
 
     # Panel 1: Training Loss
     ax = axes[0, 0]
@@ -220,12 +235,12 @@ def render_live_curves(rows: list[dict[str, float]], out_paths: list[Path]) -> N
         sm = np.convolve(loss, np.ones(win) / win, mode="valid")
         ax.plot(toks[win - 1:], sm, color="#0f172a", linewidth=1.6, linestyle="-", label=f"Rolling avg ({win*10} steps)")
     ax.legend(loc="upper right", fontsize=8.3, frameon=True, facecolor="white", edgecolor="#cbd5e1")
-    _finish_ax(ax, f"Training Loss (latest: {latest['loss']:.4f} @ step {int(latest['step'])})", "Cross-Entropy Loss")
+    _finish_ax(ax, f"Training Loss (latest: {latest['loss']:.4f} @ step {int(latest['step'])})", "Cross-Entropy Loss", label_ckpts=True)
 
     # Panel 2: Mean Token Accuracy
     ax = axes[0, 1]
     ax.plot(toks, acc, color="#15803d", linewidth=2.0, marker="o", markersize=2.8)
-    _finish_ax(ax, f"Assistant Token Accuracy (latest: {latest['acc']:.2f}%)", "Accuracy (%)")
+    _finish_ax(ax, f"Assistant Token Accuracy (latest: {latest['acc']:.2f}%)", "Accuracy (%)", label_ckpts=True)
 
     # Panel 3: Grad Norm & Learning Rate
     ax = axes[1, 0]
