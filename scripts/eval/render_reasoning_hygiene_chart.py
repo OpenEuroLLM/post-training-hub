@@ -63,16 +63,30 @@ BASE_ANCHOR: dict[str, float | None] = {
     "tier_c": 0.886,
 }
 
+# /think-mode OELLM-Hallucination language compliance (language_ok %) & fabrication (fab_pct %)
+HALU_THINK: dict[str, dict[str, float]] = {
+    "exp2a-silo-en-think-500m":      {"lang_ok": 81.4, "fab": 35.5},
+    "exp2b-dolci-think-en-500m":     {"lang_ok": 10.2, "fab": 60.9},
+    "exp2c-silo-en-norep24-500m":    {"lang_ok": 79.8, "fab": 36.8},
+    "exp2d-silo50-dolcimt50-500m":   {"lang_ok": 81.0, "fab": 46.4},
+    "exp2e-silo2c50-dolcimt50-500m": {"lang_ok": 80.8, "fab": 36.4},
+    "exp3a-eu40-500m":               {"lang_ok": 70.6, "fab": 20.0},
+    "exp3b-finepdfs-500m":           {"lang_ok": 78.0, "fab": 26.8},
+    "exp3c-eu-think-bridge-500m":    {"lang_ok": 89.0, "fab": 11.8},
+    "exp3d-smoltalk2-mt-if-500m":    {"lang_ok": 76.2, "fab": 33.2},
+}
+
 # (key, title, unit, higher_is_better, min_target, xlim)
 PANELS: list[tuple[str, str, str, bool, float | None, tuple[float, float]]] = [
-    ("aime25",       "AIME25 Pass@1 (↑)\nTW Canary + MF DP8",           "%",   True,  40.0, (0.0, 46.0)),
-    ("gpqa",         "GPQA Diamond (↑)\nMF DP8 (16k cap)",              "%",   True,  30.0, (0.0, 38.0)),
-    ("europa_thk",   "EUROPA /think Acc (↑)\n36 EU Languages",          "%",   True,  88.0, (70.0, 96.0)),
-    ("europa_rep24", "EUROPA Repetition Rep24 (↓)\nReversed: right=less","%",  False, 15.0, (31.0, 2.0)),
-    ("bfcl",         "BFCL Non-Live Tool Use (↑)\nMF AST Scorer",       "%",   True,  80.0, (66.0, 92.0)),
-    ("halu_known",   "OELLM-Halu Known EU Recall (↑)\n10 EU Languages", "%",   True,  45.0, (50.0, 86.0)),
-    ("halu_fab",     "OELLM-Halu Fabrication (↓)\nReversed: right=less","%",   False, 75.0, (101.0, 58.0)),
-    ("multiif_t3",   "Multi-IF EN Turn-3 Strict (↑)\nMulti-Turn IF",    "%",   True,  40.0, (10.0, 56.0)),
+    ("aime25",         "AIME25 Pass@1 (↑)\nTW Canary + MF DP8",            "%",   True,  40.0, (0.0, 46.0)),
+    ("gpqa",           "GPQA Diamond (↑)\nMF DP8 (16k cap)",               "%",   True,  30.0, (0.0, 38.0)),
+    ("europa_thk",     "EUROPA /think Acc (↑)\n36 EU Languages",           "%",   True,  88.0, (70.0, 96.0)),
+    ("europa_rep24",   "EUROPA Repetition Rep24 (↓)\nReversed: right=less","%",   False, 15.0, (31.0, 2.0)),
+    ("bfcl",           "BFCL Non-Live Tool Use (↑)\nMF AST Scorer",        "%",   True,  80.0, (66.0, 92.0)),
+    ("multiif_t3",     "Multi-IF EN Turn-3 Strict (↑)\nMulti-Turn IF",     "%",   True,  40.0, (10.0, 56.0)),
+    ("halu_known",     "OELLM-Halu Known EU Recall (↑)\n10 EU Languages",  "%",   True,  45.0, (50.0, 86.0)),
+    ("halu_fab",       "OELLM-Halu Fabrication (↓)\nReversed: right=less", "%",   False, 75.0, (101.0, 58.0)),
+    ("halu_thk_lang",  "Halu /think Language Match (↑)\nDrift to EN Check","%",   True,  90.0, (0.0, 105.0)),
 ]
 
 
@@ -113,6 +127,7 @@ def load_arms() -> list[dict[str, Any]]:
             "bfcl": mf.get("bfcl"),
             "halu_known": hal_d.get("known_pct"),
             "halu_fab": hal_d.get("fab_pct"),
+            "halu_thk_lang": HALU_THINK.get(tag, {}).get("lang_ok"),
             "multiif_t3": if_d.get("multiif_en_t3"),
         })
 
@@ -133,6 +148,7 @@ def load_arms() -> list[dict[str, Any]]:
                 "bfcl": mf.get("bfcl"),
                 "halu_known": fb.get("halu_known"),
                 "halu_fab": fb.get("halu_fab"),
+                "halu_thk_lang": HALU_THINK.get(tag, {}).get("lang_ok"),
                 "multiif_t3": fb.get("multiif_t3"),
             })
 
@@ -143,7 +159,7 @@ def load_arms() -> list[dict[str, Any]]:
 def main() -> int:
     arms = load_arms()
     n = len(arms)
-    fig, axes = plt.subplots(2, 4, figsize=(22.5, max(8.6, 0.72 * n + 2.8)), sharey=True)
+    fig, axes = plt.subplots(3, 3, figsize=(20.5, max(12.2, 0.96 * n + 3.2)), sharey=True)
     axes_flat = axes.flatten()
     y_pos = np.arange(n)[::-1]
 
@@ -193,6 +209,8 @@ def main() -> int:
                 color = "#16a34a" if v >= 82.0 else ("#2563eb" if v >= 78.0 else "#dc2626")
             elif key == "halu_known":
                 color = "#16a34a" if v >= 75.0 else ("#2563eb" if v >= 60.0 else "#dc2626")
+            elif key == "halu_thk_lang":
+                color = "#16a34a" if v >= 85.0 else ("#2563eb" if v >= 75.0 else "#dc2626")
             elif key == "halu_fab":
                 color = "#16a34a" if v <= 75.0 else ("#2563eb" if v <= 88.0 else "#dc2626")
             elif min_target is not None:
@@ -224,23 +242,23 @@ def main() -> int:
         ax.spines["right"].set_visible(False)
 
     # Set y-tick labels on left column only
-    for r in (0, 4):
+    for r in (0, 3, 6):
         axes_flat[r].set_yticks(y_pos)
         axes_flat[r].set_yticklabels([a["label"] for a in arms], fontsize=8.3)
 
     fig.suptitle(
-        "Prelude 9B Clean Post-Training — Reasoning, Repetition, Tool-Use & Hallucination Deep-Dive (Right = Better Everywhere)",
-        fontsize=13.5, fontweight="bold", y=0.985,
+        "Prelude 9B Clean Post-Training — Reasoning, Repetition, Tool-Use, Recall & /think Language Drift (Right = Better Everywhere)",
+        fontsize=13.5, fontweight="bold", y=0.988,
     )
     legend_handles = [
-        Patch(facecolor="#16a34a", label="Strong / meets min target (or beats Base)"),
+        Patch(facecolor="#16a34a", label="Strong / meets min target"),
         Patch(facecolor="#2563eb", label="Mid-pack / active trade-off"),
-        Patch(facecolor="#dc2626", label="Regression / pathology (high Rep24, low BFCL, high Fab)"),
-        Patch(facecolor="white", edgecolor="#111827", linewidth=1.5, label="Bold ring = best pilot (* = Exp 2E live, † = /no_think only)"),
+        Patch(facecolor="#dc2626", label="Regression / pathology (high Rep24, low BFCL, /think language drift)"),
+        Patch(facecolor="white", edgecolor="#111827", linewidth=1.5, label="Bold ring = best pilot († = /no_think only)"),
     ]
-    fig.legend(handles=legend_handles, loc="upper center", bbox_to_anchor=(0.5, 0.948),
+    fig.legend(handles=legend_handles, loc="upper center", bbox_to_anchor=(0.5, 0.958),
                ncol=4, frameon=False, fontsize=9.0)
-    fig.tight_layout(rect=[0.0, 0.01, 1.0, 0.925])
+    fig.tight_layout(rect=[0.0, 0.01, 1.0, 0.94])
 
     for out in OUT_PATHS:
         out.parent.mkdir(parents=True, exist_ok=True)
