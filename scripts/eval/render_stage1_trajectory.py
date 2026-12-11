@@ -391,10 +391,11 @@ def render_ckpt_trajectory(pts: list[dict[str, Any]], out_paths: list[Path]) -> 
 
 
 def main() -> None:
+    repo_root = Path(__file__).resolve().parents[2]
     ap = argparse.ArgumentParser()
-    ap.add_argument("--step-log", type=Path, default=Path("results/stage1_66286_steps.log"))
-    ap.add_argument("--canary-dir", type=Path, default=Path("results/canary"))
-    ap.add_argument("--out-dir", type=Path, default=Path("figures"))
+    ap.add_argument("--step-log", type=Path, default=repo_root / "results/stage1_66286_steps.log")
+    ap.add_argument("--canary-dir", type=Path, default=repo_root / "results/canary")
+    ap.add_argument("--out-dir", type=Path, default=repo_root / "figures")
     ap.add_argument("--extra-out-dir", type=Path, default=None)
     args = ap.parse_args()
 
