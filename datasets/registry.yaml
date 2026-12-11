@@ -78,9 +78,9 @@ datasets:
     teacher_models:
       - google/gemma-4-31B-it
     license_status: approved
-    status: candidate
-    quality_grade: "4.1/5 after cleaning"
-    summary: "Compact EN <think> reasoning backbone (2.5k med / 17.9k p90 chars, balanced STEM/code/IF, 100% </think> closure). CPU cleaner scrubs 100% of unspecified-license SYNTHETIC-2 (22,211 rows), 192.5k Rep24>=3 loops, 62.1k CJK/Cyrillic leaks, and 4.1k prompt wrappers while keeping approved CC-BY-SA-4.0 Nemotron-Math-Proofs. 100% single-turn — must pair with multi-turn data."
+    status: approved
+    quality_grade: "4.1/5 after SYNTHETIC-2 scrub (NOTE: do NOT apply Rep24>=3 filter)"
+    summary: "Compact EN <think> reasoning backbone (2.5k med / 17.9k p90 chars, balanced STEM/code/IF, 100% </think> closure). Wave 2 ablation (Exp 2C vs 2A) proved scrubbing SYNTHETIC-2 is mandatory while Rep24>=3 over-filters structured reasoning (-5.4 pp EUROPA, -3.0 pp HumanEval+, -3.0 pp GPQA). Exp 2C hits 87.7% EUROPA, 84.1% BFCL, 76.2% HumanEval+, 82.0% Belebele 12L; pair with Dolci-Think-SFT EN for AIME25/GPQA/Multi-IF."
     cleaning_recipe:
       script: scripts/clean/clean_silo_sft_en.py
       args: "--workers 32 --seed 42"
@@ -88,7 +88,10 @@ datasets:
       expected_sha256:
         silo_en_clean_full: "262b6335"
         silo_en_clean_500m: "89fe9f6a"
-    ablation_ref: null
+    ablation_ref:
+      - results/canary/exp2a-silo-en-think-500m.json
+      - results/canary/exp2c-silo-en-norep24-500m.json
+      - results/canary/exp2d-silo50-dolcimt50-500m.json
     scheduled_ablation: "exp2a & exp2c (experiments/wave2-en-think-backbones.yaml)"
     audit_card: datasets/audits/silo-sft-v1-en.md
     audit_date: 2026-12-10
@@ -127,16 +130,18 @@ datasets:
     teacher_models:
       - DeepSeek-R1 / QwQ-32B (ODC-BY Dolci Think mix)
     license_status: approved
-    status: candidate
+    status: approved
     quality_grade: "3.9/5 after cleaning (47.1% raw rows dropped)"
-    summary: "Pure ODC-BY-1.0 EN <think> reasoning candidate (500.0M clean tok / 99.2k rows). CPU cleaner drops 47.1% of raw rows: 100% of unspecified-license SYNTHETIC-2 (13,328 rows), 100% of Olmo Identity (58 rows), 52,119 CJK <think> leaks, 42,133 >48k runaway traces, 12,167 Aya rows, and 8,712 Rep24>=3 loops."
+    summary: "Pure ODC-BY-1.0 EN <think> reasoning backbone (500.0M clean tok / 99.2k rows). CPU cleaner drops 100% of SYNTHETIC-2 (13,328 rows), Olmo Identity (58 rows), 52,119 CJK <think> leaks, 42,133 >48k traces, 12,167 Aya rows, and 8,712 Rep24>=3 loops. Wave 2 Exp 2B leads AIME25 (34.2%, 3x Silo-EN), GPQA Diamond (29.3%), Multi-IF T3 (35.4%), and OELLM-Halu Known EU Recall (77.5%); pairs linearly with Silo-SFT-v1 EN."
     cleaning_recipe:
       script: scripts/clean/clean_dolci_think_en.py
       args: "--num-shards 20 --seed 42"
       seed: 42
       expected_sha256:
         dolci_think_en_clean_500m: "dd4edeab"
-    ablation_ref: null
+    ablation_ref:
+      - results/canary/exp2b-dolci-think-en-500m.json
+      - results/canary/exp2d-silo50-dolcimt50-500m.json
     scheduled_ablation: "exp2b (experiments/wave2-en-think-backbones.yaml)"
     audit_card: datasets/audits/dolci-think-sft-en.md
     audit_date: 2026-12-10
