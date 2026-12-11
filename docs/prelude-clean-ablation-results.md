@@ -1,6 +1,6 @@
 # Prelude 9B Clean Post-Training — Ablation Results & Experiment Ledger
 
-*Last Updated: 2026-12-11 · Scope: `0.5B`-token controlled SFT ablations on `prelude-base (256k)` (**`29/29` initial pilots complete + `Exp 6I` final Stage-1 mix finishing now on `g47`**), dataset cleaning & pipeline verification, `RULER 4k→131k` long-context generalization, and visual per-language evaluation heatmaps · Companion Reports: **Live Stage-1 Training Curves & Checkpoint Trajectory** ([`docs/weekend-training-plan.md#4-live-full-scale-stage-1-training--checkpoint-evaluation-trajectory`](weekend-training-plan.md#4-live-full-scale-stage-1-training--checkpoint-evaluation-trajectory)), **Comprehensive Evaluation Report** (`prelude-9b-eval-report.pdf`), & **Clean SFT Mix Decision Proposal** (`prelude-clean-sft-mix-decision.pdf`).*
+*Last Updated: 2026-12-12 · Scope: `0.5B`-token controlled SFT ablations on `prelude-base (256k)` (**`30/30` pilots complete, incl. `Exp 6I` exact Stage-1 Final Mix**), dataset cleaning & pipeline verification, `RULER 4k→131k` long-context generalization, and visual per-language evaluation heatmaps · Companion Reports: **Live Stage-1 Training Curves & Checkpoint Trajectory** ([`docs/weekend-training-plan.md#4-live-full-scale-stage-1-training--checkpoint-evaluation-trajectory`](weekend-training-plan.md#4-live-full-scale-stage-1-training--checkpoint-evaluation-trajectory)), **Comprehensive Evaluation Report** (`prelude-9b-eval-report.pdf`), & **Clean SFT Mix Decision Proposal** (`prelude-clean-sft-mix-decision.pdf`).*
 
 ---
 
@@ -89,7 +89,7 @@
 
 ### 4.3 Full-Mix Breakout: Base, Prior Consortium Mixes & Our Three Proposed Weekend Options (`0.5B` Apples-to-Apples)
 
-*Focused side-by-side comparison isolating `Prelude Base (256k)`, the **three prior consortium full mixes** recreated at `0.5B` tokens (`Exp 1A` Legacy `r03`, `Exp 1D` `Prelude SFT run3`, `Exp 1E` `Marianna SFT v2`), and our **three proposed full-scale weekend options** (`Option 1 / Exp 6I` live on `g47`, `Option 2 / Exp 6H` exact `mix-10b-fp0.yaml`, and `Option 3 / Exp 6G` exact `mix-47b-max2x-fp7.yaml`). Exploratory intermediate mix ablations (`Exp 1B`, `6B`, `6D`, `6E`, `6F`) remain in §4.4 and §4.5.*
+*Focused side-by-side comparison isolating `Prelude Base (256k)`, the **three prior consortium full mixes** recreated at `0.5B` tokens (`Exp 1A` Legacy `r03`, `Exp 1D` `Prelude SFT run3`, `Exp 1E` `Marianna SFT v2`), and our **three proposed full-scale weekend options** (`Option 1 / Exp 6I` exact Stage-1 Final Mix, `Option 2 / Exp 6H` exact `mix-10b-fp0.yaml`, and `Option 3 / Exp 6G` exact `mix-47b-max2x-fp7.yaml`). Exploratory intermediate mix ablations (`Exp 1B`, `6B`, `6D`, `6E`, `6F`) remain in §4.4 and §4.5.*
 
 ![Full-Mix Apples-to-Apples Breakout: Core Retention, Translation, IF & STEM](../figures/clean-ablation-fullmix-core.png)
 
@@ -104,15 +104,15 @@
 | **`Exp 1D` (`Prelude SFT run3 ref` · prior `50B`)** | `0.853 / 0.897` | `57.78` (`54.66`) | `3.06% (13.8%)` | **`53.6`** `/ 70.0 / 97.6` | `92.8%` | `82.4 / 91.0 (17.6%)` | `11.3 / 15.6` | `77.4 / —*` |
 | **`Exp 1E` (`Marianna SFT v2 ref` · prior `37.7B`)** | **`0.834 / 0.864`** | `56.52` (`53.39`) | `2.12% (28.9%)` | `55.9 / 71.2 /` **`99.4`** | **`96.2%`** | `58.3 / 88.7 (24.7%)` | `16.0 / 30.2` | `67.1 / —*` |
 | *— Our Three Proposed Weekend Full-Mix Options (`0.5B` @ `65k` pack, `<= 2×` cap) —* | | | | | | | | |
-| **`Option 1 (Exp 6I)`: Stage-1 Final (`23.1B · 5.2% FP EU34 · 4.3% LC`)** | *Running (`66294`)* | *ETA ~22:30 EET* | *—* | *—* | *—* | *—* | *—* | *—* |
+| **`Option 1 (Exp 6I)`: Stage-1 Final (`23.1B · 5.2% FP EU34 · 4.3% LC`)** | `0.836 / 0.867` | `57.86` (**`54.94`**) | **`3.62% (4.4%)`** | `79.5 / 73.8 / 97.0` | `89.4%` | `83.9 / 85.0 (12.5%)` | `14.3 / 36.5` | `78.0 / 32.5` |
 | **`Option 2 (Exp 6H)`: EU-Dense `10B` (`0% FP · 14.5% EU · 5.0% LC`)** | `0.854 / 0.894` | `57.83` (`54.68`) | `2.38% (7.7%)` | `79.5 / 73.8 / 97.6` | `94.2%` | **`86.5`** `/ 98.2 (14.5%)` | `17.7 /` **`40.1`** | **`79.3 / 33.8`** |
 | **`Option 3 (Exp 6G)`: Max-`2×` `47B` (`7.5% FP · 2× EN · 4.3% LC`)** | `0.835 / 0.865` | `57.92` (`54.61`) | `3.06% (11.8%)` | `55.0 / 73.8 / 97.8` | `95.0%` | `77.3 /` **`98.6`** `(`**`9.8%`**`)` | **`19.7`** `/ 37.2` | `78.0 / 32.9` |
 
 *\*Note: `EUROPA 35L` reports the macro mean over Prelude's 35 official target languages (excluding out-of-vocabulary Georgian `kat`). `AIME25: —*` on `Exp 1D`/`1E` means the `code_math` `AIME25` sub-step hit the Canary walltime cap (not `0%`); we can backfill standalone `AIME25` on free compute.*
 
-**Key Takeaway (in this `0.5B` setting):** Both completed proposed options (`Option 2 / Exp 6H` and `Option 3 / Exp 6G`) beat `Prelude run3` (`Exp 1D`) by **`+21.6 to +24.5 pp` on `Multi-IF T3`** and **`+6.4 to +8.4 pp` on `IFBench`** while hitting **`98.2–98.6%` on `EUROPA 35L /think`**, and beat `Marianna v2` (`Exp 1E`) by **`+1.3 to +1.4 chrF++` on `WMT24++`**, **`+19.0 to +28.2 pp` on `EUROPA 35L /no_think`**, **`+10.9 to +12.2 pp` on `HumanEval+`**, **`2.4×–3.8×` lower `SimpleQA` abstention**, and **`1.7×–2.5×` lower `EUROPA Rep24`**. `Option 1 (Exp 6I)` is running now on `g47` (ETA ~22:30 EET), and we will also re-run a full-pool (`34/34L` incl. Estonian) `0.5B` refresh of Option 3 when `g47` has free capacity overnight.
+**Key Takeaway (in this `0.5B` setting):** All three proposed options (`Option 1 / Exp 6I`, `Option 2 / Exp 6H`, and `Option 3 / Exp 6G`) decisively beat `Prelude run3` (`Exp 1D`) by **`+20.9 to +24.5 pp` on `Multi-IF T3`** and **`+3.0 to +8.4 pp` on `IFBench`** with lower `Rep24` (`9.8–14.5%` vs. `17.6%`), and beat `Marianna v2` (`Exp 1E`) by **`+1.3 to +1.4 chrF++` on `WMT24++`**, **`+19.0 to +28.2 pp` on `EUROPA 35L /no_think`**, **`+10.9 to +12.2 pp` on `HumanEval+`**, **`2.4×–6.6×` lower `SimpleQA` abstention**, and **`1.7×–2.5×` lower `EUROPA Rep24`**. **`Option 1 (Exp 6I)`** — our exact Stage-1 Final Mix running at `23.1B` right now — delivers the **strongest `SimpleQA` accuracy (`3.62%`, lowest `4.4%` abstention) and highest `WMT24++ en→xx` (`54.94`)** of all three proposed options, while beating Base `256k` on Tier-C bpb (`0.867` vs. `0.886`) and hitting `78.0%` `HE+` / `32.5%` `AIME25` / `36.5%` `Multi-IF EN` / `34.6%` `Multi-IF FR` (`12.5%` `Rep24`).
 
-### 4.4 Complete 29-Pilot Summary Table (`0.5B` Tokens, `LR 2e-5` Unless Noted, `EUROPA 35L` Excl. `kat`)
+### 4.4 Complete 30-Pilot Summary Table (`0.5B` Tokens, `LR 2e-5` Unless Noted, `EUROPA 35L` Excl. `kat`)
 
 | Pilot Arm | `FLORES+` 35L / Tier-C ↓ | `WMT24++` chrF++ ↑ (`en→xx`) | `SimpleQA` EU-8 ↑ (Abst ↓) | `Halu 10L` (`/no_think`) Fab↓ / Kwn↑ / Lng↑ | `Halu 10L` **`/think` LngOK ↑** | `EUROPA 35L` Def / Thk (`Rep24`) | `IFBench` / `MIF-T3` ↑ | `HE+` / `AIME25` ↑ | `BFCL` ↑ | `GPQA` ↑ |
 |---|---:|---:|---:|---|---:|---|---|---|---:|---:|
@@ -143,6 +143,7 @@
 | **`Exp 6F` (`43.5B FP0`)** | `0.850 / 0.887` | `57.80` (`54.56`) | `2.19% (12.3%)` | `61.8 / 77.5 / 97.2` | **`97.0%`** | `69.0 / 77.0 (16.2%)` | `16.0 / 35.9` | **`82.3`** `/ 34.2` | — | — |
 | **`Exp 6G` (`47B FP7`)** | `0.835 / 0.865` | `57.92` (`54.61`) | `3.06% (11.8%)` | `55.0 / 73.8 / 97.8` | `95.0%` | `77.3 /` **`98.6`** `(9.8%)` | `19.7 / 37.2` | `78.0 / 32.9` | — | — |
 | **`Exp 6H` (`10B FP0`)** | `0.854 / 0.894` | `57.83` (`54.68`) | `2.38% (7.7%)` | `79.5 / 73.8 / 97.6` | `94.2%` | `86.5 / 98.2 (14.5%)` | `17.7 / 40.1` | `79.3 / 33.8` | — | — |
+| **`Exp 6I` (`Stage-1 Final`)** | `0.836 / 0.867` | `57.86` (**`54.94`**) | **`3.62% (4.4%)`** | `79.5 / 73.8 / 97.0` | `89.4%` | `83.9 / 85.0 (12.5%)` | `14.3 / 36.5` | `78.0 / 32.5` | — | — |
 | **`Exp 7D` (`15% FR FP`)** | `0.844 / 0.880` | `57.62` (`54.48`) | `2.75% (9.7%)` | `66.4 / 71.2 / 98.2` | `88.4%` | `86.3 / 97.9 (11.8%)` | `17.0 / 35.5` | `81.7 / 30.4` | — | — |
 | **`Exp 7E` (`15% MT FP`)** | `0.845 / 0.877` | `57.82` (`54.73`) | `2.94% (7.7%)` | `65.5 / 75.0 / 96.4` | `91.2%` | `77.1 / 93.1 (15.2%)` | `17.0 / 36.0` | `72.6 / 35.8` | — | — |
 

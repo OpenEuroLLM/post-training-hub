@@ -56,7 +56,7 @@ FULLMIX_SPECS: list[tuple[str, str, str, str]] = [
     ("exp1a-r03-raw-500m",              "Exp 1A: Legacy r03 raw\nPrior ratio-study mix (71% Dolci · 29% EU)", "ref",   "#64748b"),
     ("exp1d-ref-prelude-sft-run3-500m", "Exp 1D: Prelude SFT run3 ref\nPrior 50B mix (80% Prop · 10% D-Thk · 10% EU)", "ref",   "#7c3aed"),
     ("exp1e-ref-marianna-sft-v2-500m",  "Exp 1E: Marianna SFT v2 ref\nPrior 37.7B mix (76% INT3 · 19% AgTrv · 5% SWE)", "ref",   "#b45309"),
-    ("exp6i-mix-stage1-23b-fp5-500m",   "Option 1 (Exp 6I): Stage-1 Final [LIVE]\n23.1B · <=1x EN · 5.2% FP EU34 · 4.3% LC", "live",  "#15803d"),
+    ("exp6i-mix-stage1-23b-fp5-500m",   "Option 1 (Exp 6I): Stage-1 Final\n23.1B · <=1x EN · 5.2% FP EU34 · 4.3% LC", "clean", "#15803d"),
     ("exp6h-mix-10b-fp0-500m",          "Option 2 (Exp 6H): EU-Dense 10B\n10.0B · 0% FP · 14.5% EU chat · 5.0% LC", "clean", "#0284c7"),
     ("exp6g-mix-47b-max2x-fp7-500m",    "Option 3 (Exp 6G): Max-2x 47B\n47.0B · 2x EN · 7.5% FP · 4.3% LC", "clean", "#1d4ed8"),
 ]
@@ -400,9 +400,10 @@ def render_hygiene_chart(rows: list[dict[str, Any]], out_paths: list[Path]) -> N
 
 
 def main() -> None:
+    repo_root = Path(__file__).resolve().parents[2]
     ap = argparse.ArgumentParser()
-    ap.add_argument("--canary-dir", type=Path, default=Path("results/canary"))
-    ap.add_argument("--out-dir", type=Path, default=Path("figures"))
+    ap.add_argument("--canary-dir", type=Path, default=repo_root / "results/canary")
+    ap.add_argument("--out-dir", type=Path, default=repo_root / "figures")
     ap.add_argument("--extra-out-dir", type=Path, default=None)
     args = ap.parse_args()
 

@@ -87,17 +87,15 @@ python3 scripts/mixes/materialize_mix.py \
 
 ## 3. Option 1 Weekend Execution Schedule & Narrowing Gates
 
-### Live Status (Fri Dec 11, 22:43 EET)
-- **Phase A (`29/29` `0.5B` pilots + full clean pools + 8-node smoke): COMPLETE.**
-  - *Gate 1 (`FinePDFs` `5.2%` in Stage-1 → `0%` in Stage-2):* **CLEARED.** `Exp 6D` (`10B · 5% FP`) matched `6H` (`0% FP`) on `Multi-IF T3` (`40.0%` vs `40.1%`) while beating it on `FLORES+`, `WMT`, `SimpleQA`, and `IFBench`; `Exp 6G` (`47B · 7% FP`) beat `6F` (`0% FP`, `EUROPA 35L /think 98.6%`, `Rep24 9.8%`, `IFB 19.7%`); `15%` stress tests (`7D` FR, `7E` MT) showed zero collapse.
-  - *Gate 2 (`65k` LC `Exp 4A`):* **CLEARED.** `Exp 4A` (`5%` clean `65k` LC) beat `Exp 2C` (`0%` LC) at all 6 RULER lengths (`65k: 76.2% vs 72.9%`, `131k: 67.1% vs 65.4%`, `+7.5 pp` above Base `59.6%`). Both `Exp 4B` (`+Flag #1`) and `Exp 4C` (`+Flag #2`, `65k 75.7%`, `131k 68.6%`, `BFCL −3.1 pp`) are now `10/10` complete, confirming our cleaning choices; `Exp 4D` (`+idk`, `1/10`) is running on Model Factory.
-  - *All 5 full-scale clean pools & mixes materialized (`0:0`):* Stage-1 (`8.47M` rows, `23.07B` tok, `34/34` EU langs incl. Estonian `ekk_Latn` at `36.8M` tok), Stage-2A (`1.10B` tok, `0%` FP / `0%` LC), Stage-2B (`1.30B` tok, `0%` FP / `+15.4%` LC).
-  - *8-node FSDP2 smoke check (`66283`, `64 × MI325X`, `primus_v26.1.sif` + ROCm 7.1 signal-pool fix, `65k` pack, `effective_batch_size=64`):* **PASSED (`0:0`)** at `301k–318k tok/s` (`13.0–14.2 s/step`), `inference_checkpoints/step-10` exported cleanly in `16s`.
-  - *Pre-tokenization (`66284`, `tok-s1-py310`):* **PASSED (`0:0`)** in `17m10s` (all `8,467,651` Stage-1 rows packed in shared Python 3.10 `HF_DATASETS_CACHE`).
-- **Phase B (Stage-1 `23.07B` Trunk + `Exp 6I` Exact-Mix Pilot): RUNNING LIVE.**
-  - **`66286` (`prelude-s1-23b-fp5`, 8 nodes = `64 × MI325X`):** Started `19:07 EET`. At **step `750 / 5,572` (`3.11B / 23.07B` tok, `13.5%`)**: `loss = 0.5385`, `grad_norm = 0.174`, `mean_token_accuracy = 83.44%`, `lr = 1.955e-5`, **`261.1k tok/s`** mean throughput. `checkpoint-500` saved cleanly (`21:34 EET`). First permanent BF16 eval checkpoint **`step-1000` (`4.14B` tok)** lands **~`23:48 EET`**; full Stage-1 ETA **~`19:45 EET` Sat Dec 12**.
-  - **Live Telemetry (Tensorbase FastTrackML):** `http://tus1-vm-amd-k8s-001:5000/#/experiments/12` (experiment `prelude-9b-clean-sft`: `66286` synced every 30 min up to step `750`; `Exp 6I` and Stage-2A/2B stream natively via `wandb_shim`).
-  - **`66294` → `66295` (`Exp 6I`, `0.5B` exact Stage-1 Final Mix pilot on free 9th node `g47`):** **`97.2%` trained** (`486.6M / 500M` tok, `loss = 0.5653`, `47.9k tok/s`); hands off to Canary `66295` in **~5 min**, results ~`23:12 EET`.
+### Live Status (Sat Dec 12, 00:42 EET)
+- **Phase A (`30/30` `0.5B` pilots incl. exact Stage-1 Final Mix `Exp 6I` + full clean pools + 8-node smoke): COMPLETE.**
+  - *`Exp 6I` (`0.5B` exact Stage-1 Final Mix pilot):* **COMPLETE (`7/7` Canary)** — `FLORES+ 0.836 / Tier-C 0.867` (`−0.019` vs Base!), `WMT24++ 57.86` (`en→xx 54.94`), **`SimpleQA 3.62% / 4.44% Abst` (#1 of all `Exp 6*` full mixes!)**, `Halu 73.8% Known / 97.0% LangOK` (`89.4%` `/think`), `EUROPA 35L 83.9 / 85.0 (Rep24 12.5%)`, `Multi-IF EN 36.5% / FR 34.6%`, `HE+ 78.0%`, `AIME25 32.5%`.
+  - *Gate 1 (`FinePDFs` `5.2%` in Stage-1 → `0%` in Stage-2):* **CLEARED.**
+  - *Gate 2 (`65k` LC `Exp 4A`):* **CLEARED.** `Exp 4A`, `4B`, `4C` RULER `4k→131k` all `10/10` complete (see `figures/clean-ablation-ruler-breakout.png`); `Exp 4D` (`+idk`) is `8/10` done on Model Factory.
+- **Phase B (Stage-1 `23.07B` Trunk + Live Checkpoint Evals): RUNNING LIVE.**
+  - **`66286` (`prelude-s1-23b-fp5`, 8 nodes = `64 × MI325X`):** Started `19:07 EET`. At **step `1,190 / 5,572` (`4.93B / 23.07B` tok, `21.4%`)**: `loss = 0.5393`, `grad_norm = 0.150`, `mean_token_accuracy = 83.48%`, `lr = 1.863e-5`, **`260.1k tok/s`** mean throughput.
+  - **`step-1000` (`4.14B` tok) LANDED (`23:47 EET`) & EVALUATING NOW (`66297` on `g47`):** Atomically cast FP32 → BF16 (`18.19 GB`, `bos=1, eos=[4], use_cache=true`), passed metadata gate, all 7 Canary lanes dispatched (`00:40 EET` → results **~`01:30–01:55 EET`**). Next checkpoint **`step-2000` (`8.28B` tok)** ETA **~`04:15 EET`**.
+  - **Live Telemetry (Tensorbase FastTrackML):** `http://tus1-vm-amd-k8s-001:5000/#/experiments/12` (`66286` synced every 30 min up to step `1,190`; `Exp 6I` and Stage-2A/2B stream natively via `wandb_shim`).
 
 ### Phase A — Close Remaining `0.5B` Gates & Prepare Full Clean Pools (Fri 15:30–18:50 EET — DONE)
 1. **Harvest final `Exp 6D–6H`, `Exp 7D/7E` (`15%` FR/MT `FinePDFs`), `Exp 1C-strip`, and `RULER 4k→131k` (`Exp 2C`, `4A–4D`):**
@@ -149,8 +147,8 @@ Horizontal reference bands anchor our live trajectory directly against **Prelude
 | **Prelude SFT run3** *(LR `8e-5` baseline)* | `50.0B` | `1.304` | `1.476` | `55.98` | `2.56%` | `3.3%` | `16.2%` | `72.3%` | — | — | — | — | — | — | — |
 | **Prelude DPO-AD** *(legacy baseline)* | `50.0B` | `1.397` | `1.563` | `49.40` | `0.56%` | `35.3%` | `18.8%` | `8.2%` | `90.5%` | `88.7%` | `5.6%` | `41.1%` | `20.0%` | `65.2%` | `31.7%` |
 | *Early-Regroup Safety Gate* | — | `<= 0.889` | — | `>= 56.5` | — | `<= 15.0%` | — | — | — | — | `<= 15.0%` | — | — | — | — |
-| **Option 1 (`Exp 6I`, exact Stage-1 mix)** | `0.50B` | *ETA ~23:10* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
-| **Stage-1 `step-1000`** *(BF16 ckpt)* | `4.14B` | *ETA ~00:25* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
+| **Option 1 (`Exp 6I`, exact Stage-1 mix)** | `0.50B` | **`0.836`** | **`0.867`** | **`57.86`** | **`3.62%`** | **`4.4%`** | **`73.8%`** | `79.5%` | `83.9%` | `85.0%` | **`12.5%`** | `36.5%` | `14.3%` | **`78.0%`** | `32.5%` |
+| **Stage-1 `step-1000`** *(BF16 ckpt)* | `4.14B` | *Running (`66297`)* | *ETA ~01:40* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* |
 | **Stage-1 `step-2000`** *(+ MF deep evals)* | `8.28B` | *ETA ~04:50* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
 | **Stage-1 `step-3000`** | `12.42B` | *ETA ~09:15* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
 | **Stage-1 `step-4000`** *(+ MF deep evals)* | `16.56B` | *ETA ~13:40* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
