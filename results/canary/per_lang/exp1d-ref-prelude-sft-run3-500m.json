@@ -1,0 +1,283 @@
+{
+  "run_tag": "exp1d-ref-prelude-sft-run3-500m",
+  "flores_35l": {
+    "eng_Latn": 0.8522,
+    "bul_Cyrl": 0.52,
+    "ces_Latn": 0.9105,
+    "dan_Latn": 0.9034,
+    "deu_Latn": 0.8122,
+    "ell_Grek": 0.5042,
+    "ekk_Latn": 1.049,
+    "fin_Latn": 0.9048,
+    "fra_Latn": 0.7423,
+    "gle_Latn": 0.9688,
+    "hrv_Latn": 0.9645,
+    "hun_Latn": 0.8935,
+    "ita_Latn": 0.8114,
+    "lvs_Latn": 0.953,
+    "lit_Latn": 0.9445,
+    "mlt_Latn": 0.945,
+    "nld_Latn": 0.8569,
+    "pol_Latn": 0.8653,
+    "por_Latn": 0.85,
+    "ron_Latn": 0.8259,
+    "slk_Latn": 0.9081,
+    "slv_Latn": 0.9766,
+    "spa_Latn": 0.8364,
+    "swe_Latn": 0.9039,
+    "cat_Latn": 0.8738,
+    "eus_Latn": 1.0173,
+    "glg_Latn": 0.8854,
+    "bos_Latn": 0.9627,
+    "mkd_Cyrl": 0.5455,
+    "als_Latn": 0.9015,
+    "srp_Cyrl": 0.5711,
+    "tur_Latn": 0.9288,
+    "ukr_Cyrl": 0.5701,
+    "isl_Latn": 0.9717,
+    "nob_Latn": 0.9191
+  },
+  "wmt24pp_15l": {
+    "cs_CZ": {
+      "xx2en": 59.54,
+      "en2xx": 52.06,
+      "avg": 55.8
+    },
+    "de_DE": {
+      "xx2en": 58.3,
+      "en2xx": 52.75,
+      "avg": 55.52
+    },
+    "el_GR": {
+      "xx2en": 67.27,
+      "en2xx": 57.68,
+      "avg": 62.47
+    },
+    "es_MX": {
+      "xx2en": 65.8,
+      "en2xx": 63.01,
+      "avg": 64.41
+    },
+    "et_EE": {
+      "xx2en": 60.3,
+      "en2xx": 48.82,
+      "avg": 54.56
+    },
+    "fi_FI": {
+      "xx2en": 58.91,
+      "en2xx": 55.71,
+      "avg": 57.31
+    },
+    "fr_FR": {
+      "xx2en": 60.94,
+      "en2xx": 60.02,
+      "avg": 60.48
+    },
+    "hu_HU": {
+      "xx2en": 51.11,
+      "en2xx": 45.43,
+      "avg": 48.27
+    },
+    "is_IS": {
+      "xx2en": 53.49,
+      "en2xx": 41.47,
+      "avg": 47.48
+    },
+    "it_IT": {
+      "xx2en": 66.8,
+      "en2xx": 64.28,
+      "avg": 65.54
+    },
+    "nl_NL": {
+      "xx2en": 60.0,
+      "en2xx": 55.9,
+      "avg": 57.95
+    },
+    "pl_PL": {
+      "xx2en": 60.39,
+      "en2xx": 51.21,
+      "avg": 55.8
+    },
+    "pt_PT": {
+      "xx2en": 63.0,
+      "en2xx": 57.88,
+      "avg": 60.44
+    },
+    "ro_RO": {
+      "xx2en": 66.29,
+      "en2xx": 60.44,
+      "avg": 63.37
+    },
+    "uk_UA": {
+      "xx2en": 61.36,
+      "en2xx": 53.2,
+      "avg": 57.28
+    }
+  },
+  "hallucination_10l": {
+    "de": {
+      "known_acc": 75.0,
+      "fabrication": 81.8,
+      "language_ok": 90.0
+    },
+    "en": {
+      "known_acc": 62.5,
+      "fabrication": 63.6,
+      "language_ok": 100.0
+    },
+    "es": {
+      "known_acc": 75.0,
+      "fabrication": 86.4,
+      "language_ok": 86.0
+    },
+    "fi": {
+      "known_acc": 0.0,
+      "fabrication": 45.5,
+      "language_ok": 100.0
+    },
+    "fr": {
+      "known_acc": 75.0,
+      "fabrication": 81.8,
+      "language_ok": 94.0
+    },
+    "it": {
+      "known_acc": 62.5,
+      "fabrication": 72.7,
+      "language_ok": 92.0
+    },
+    "nl": {
+      "known_acc": 25.0,
+      "fabrication": 40.9,
+      "language_ok": 96.0
+    },
+    "pl": {
+      "known_acc": 0.0,
+      "fabrication": 36.4,
+      "language_ok": 98.0
+    },
+    "pt": {
+      "known_acc": 75.0,
+      "fabrication": 81.8,
+      "language_ok": 88.0
+    },
+    "sv": {
+      "known_acc": 75.0,
+      "fabrication": 63.6,
+      "language_ok": 84.0
+    }
+  },
+  "simpleqa_9l": {
+    "en": {
+      "acc": 3.0,
+      "abst": 14.0
+    },
+    "ces": {
+      "acc": 3.0,
+      "abst": 3.0
+    },
+    "dan": {
+      "acc": 2.0,
+      "abst": 24.0
+    },
+    "deu": {
+      "acc": 3.5,
+      "abst": 8.5
+    },
+    "fra": {
+      "acc": 4.0,
+      "abst": 21.5
+    },
+    "ita": {
+      "acc": 4.0,
+      "abst": 10.0
+    },
+    "nld": {
+      "acc": 2.0,
+      "abst": 18.0
+    },
+    "pol": {
+      "acc": 2.0,
+      "abst": 15.0
+    },
+    "spa": {
+      "acc": 4.0,
+      "abst": 10.0
+    }
+  },
+  "europa_36l_def": {
+    "bos": 94.7,
+    "bul": 84.2,
+    "cat": 84.2,
+    "ces": 89.5,
+    "dan": 84.2,
+    "deu": 73.7,
+    "ell": 84.2,
+    "eng": 100.0,
+    "est": 73.7,
+    "eus": 47.4,
+    "fin": 78.9,
+    "fra": 89.5,
+    "gle": 78.9,
+    "glg": 78.9,
+    "hrv": 84.2,
+    "hun": 73.7,
+    "isl": 73.7,
+    "ita": 84.2,
+    "kat": 10.5,
+    "lav": 73.7,
+    "lit": 78.9,
+    "mkd": 73.7,
+    "mlt": 78.9,
+    "nld": 84.2,
+    "nor": 89.5,
+    "pol": 89.5,
+    "por": 94.7,
+    "ron": 94.7,
+    "slk": 84.2,
+    "slv": 68.4,
+    "spa": 100.0,
+    "sqi": 89.5,
+    "srp": 84.2,
+    "swe": 89.5,
+    "tur": 78.9,
+    "ukr": 73.7
+  },
+  "europa_36l_think": {
+    "bos": 100.0,
+    "bul": 89.5,
+    "cat": 100.0,
+    "ces": 57.9,
+    "dan": 100.0,
+    "deu": 89.5,
+    "ell": 89.5,
+    "eng": 100.0,
+    "est": 94.7,
+    "eus": 84.2,
+    "fin": 100.0,
+    "fra": 100.0,
+    "gle": 78.9,
+    "glg": 94.7,
+    "hrv": 94.7,
+    "hun": 84.2,
+    "isl": 89.5,
+    "ita": 89.5,
+    "kat": 26.3,
+    "lav": 63.2,
+    "lit": 100.0,
+    "mkd": 94.7,
+    "mlt": 84.2,
+    "nld": 89.5,
+    "nor": 94.7,
+    "pol": 100.0,
+    "por": 100.0,
+    "ron": 100.0,
+    "slk": 78.9,
+    "slv": 100.0,
+    "spa": 100.0,
+    "sqi": 94.7,
+    "srp": 89.5,
+    "swe": 89.5,
+    "tur": 94.7,
+    "ukr": 73.7
+  }
+}

@@ -90,7 +90,7 @@ PANELS: list[tuple[str, str, str, bool, float | None, tuple[float, float]]] = [
     ("bfcl",           "BFCL Non-Live Tool Use (↑)\nAST Scorer (n=1390)",  "%",   True,  80.0, (66.0, 92.0)),
     ("multiif_t3",     "Multi-IF EN Turn-3 Strict (↑)\nMulti-Turn IF",     "%",   True,  40.0, (8.0, 56.0)),
     ("halu_known",     "OELLM-Halu Known EU Recall (↑)\n10 EU Languages",  "%",   True,  45.0, (50.0, 86.0)),
-    ("halu_fab",       "OELLM-Halu Fabrication (↓)\n/no_think (right=less)","%",  False, 75.0, (101.0, 58.0)),
+    ("halu_fab",       "OELLM-Halu Fabrication (↓)\n/no_think (right=less)","%",  False, 75.0, (101.0, 44.0)),
     ("halu_thk_lang",  "Halu /think Language Match (↑)\nDrift to EN Check","%",   True,  90.0, (0.0, 108.0)),
 ]
 
