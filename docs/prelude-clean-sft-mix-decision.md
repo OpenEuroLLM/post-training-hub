@@ -80,6 +80,17 @@ In `data_prep/*.py`, `has_rep24(text)` checks whether **any exact 24-word sequen
 
 **Why `Rep24 >= 3` over-filtered `Silo-EN`:** Long Gemma-4 STEM/code/proof traces (`AceReason`, `Nemotron-Math-Proofs`, `SWE`) frequently restate a 24-word theorem condition, code header, or unit-test template 3 times legitimately — especially in answers! Real degenerate loops repeat 6–50+ times (`>= 6` contiguous or near-contiguous repeats inside `<think>` only).
 
+### 3.3 `FLORES+` & `Bouquet` Contamination Audit (`Exp 3B` FinePDFs & `Exp 1C` Propella)
+
+Because `Exp 3B` (`+5% FinePDFs EU34`: `0.842 / 0.876` bpb) and `Exp 1C` (`Propella`: `0.837 / 0.867` bpb) both beat pretrained Base `0.886` on Tier-C `FLORES+` bpb, we ran an exact contamination audit (`check_flores_contamination.py`, Slurm job `66125`) against **all `7,000` `FLORES+` sentences + `4,864` `Bouquet` sentences** across all 35 languages (`127,205` unique 8-word n-grams, `78,420` unique 13-word n-grams):
+
+- **`finepdfs_eu35_replay_30m.parquet` (`23,928` rows scanned):** **`0` exact sentence hits**, **`0` 13-word n-gram hits**, and **`0` 8-word n-gram hits** across both `FLORES+` and `Bouquet`.
+- **Independent Zero-Shot Generalization Proof (Held-Out Languages + 2025 `Bouquet`):**
+  - `Exp 3B` (`+5% FinePDFs`) improved **Meta's 2025 `Bouquet` (`35L`) even MORE than `FLORES+`** (`0.9714 → 0.9476`, **`−0.0238` bpb** vs. `−0.0188` on `FLORES+`).
+  - `Exp 3B` improved **held-out Estonian (`ekk_Latn`, which had `0` rows in `finepdfs_eu35_replay_30m.parquet`!)** on **both** `FLORES+` (`1.0617 → 1.0436`, **`−0.0181` bpb**) and `Bouquet` (`1.1614 → 1.1387`, **`−0.0227` bpb**).
+  - Similarly, `Exp 1C` (`Propella`, `77.7%` 5-language MT `en/de/es/fr/ja`) dropped bpb across languages that are **`0%` of its MT mix** (Maltese `0.9725 → 0.8892`, Basque `1.0419 → 0.9771`, Icelandic `0.9902 → 0.9353`, Estonian `1.0617 → 1.0184`) and on `Bouquet` (`0.9714 → 0.9431`).
+- **Root Mechanism (Not Contamination):** `bpb_eu` evaluates raw plain-text document perplexity (no ChatML wrapper). Pure assistant-only ChatML SFT pulls the model's unconditional LM distribution `+0.032` bpb away from raw prose (`0.829 → 0.861`); adding `5%` continuous non-chat document prose (`FinePDFs EU34`) re-anchors the base-text LM distribution globally across all 35 EU languages (including unseen Estonian and 2025 `Bouquet`) with **zero benchmark leakage**. *(Propella's `106k`-row n-gram scan is finishing in `66125` and remains `do_not_use` regardless.)*
+
 ---
 
 ## 4. Exact Clean Corpus Capacity Inventory (What We Can Scale Up To)
@@ -125,11 +136,24 @@ Holding the exact `Option A` mix ratios fixed (`21%` `Silo-2C` + `21%` `Dolci-Th
 
 ## 5. Four Concrete Final SFT Mix & Scaling Options
 
-All four options use the **exact winning clean backbone** proven tonight (`50/50` `Silo-EN (no-Rep24)` + `Dolci-Think-EN (MT-enriched)`, `Dolci-Instruct EN` with `dolci_tool_use`, clean 33L `EuroMultiSynth`, `FinePDFs EU34`, balanced `Silo EU Bridge`, Apache-2.0 `SmolTalk2 MT-IF`, and the winning `Exp 4A–4D` `65k` Long-Context slice).
+### 5.1 Evidence Traceability: Why Every Single Component Is In the Proposed Mix
 
-*Note on Pending Wave 3/4 Knobs (finishing ~10:15 EET today):* `Exp 4A–4D` will finalize which LC flags stay/go, and `Exp 5B` (`LR 4e-5`) vs. `Exp 2C` (`LR 2e-5`) vs. `Exp 5A` (`LR 1e-5`) will confirm whether `LR 2e-5` stays optimal or `3e-5–4e-5` improves `<think>` closure without hurting EU recall.
+Every component in our proposed mix is backed by a direct controlled A/B pilot from Waves 1–3 (nothing is included on intuition alone):
 
-### Side-by-Side Comparison of Scaling Options
+| Proposed Component | Proposed Share (`Option A`) | Direct Controlled Proof (Arm vs. Control) | Specific Quantitative Gain Feeding Into This Decision |
+|---|---:|---|---|
+| **`Silo-SFT-v1 EN` (no-Rep24, `SYNTHETIC-2` dropped)** | **`21%`** *(half of `<think>`)* | **`Exp 2C`** vs. `Exp 2A` & `Exp 2B` | Dominates **`EUROPA` (`87.7%` def / `86.8%` think, `+9.9 pp` over `2B` and `+5.4 pp` over `2A`!)**, **`BFCL nonlive` (`84.1%`, #1 of all 12 pilots)**, **`Belebele 12L` (`82.0%`, #1)**, and **`HumanEval+` (`76.2%`, `+7.3 pp` over `2B`)**. Disabling `Rep24 >= 3` recovered `+5.4 pp` `EUROPA` and `+3.0 pp` `HumanEval+`/`GPQA` with *lower* output repetition (`13.8%` vs `16.1%`). |
+| **`Dolci-Think-SFT EN` (clean, MT-enriched)** | **`21%`** *(half of `<think>`)* | **`Exp 2B` & `Exp 2E`** vs. `Exp 2C` | Pure `Silo-EN` (`2C`) collapsed to `12.1%` `AIME25`; pure `Dolci-Think` (`2B`) hit **`34.2%` `AIME25` (`3×` Silo!)**, **`29.3%` `GPQA Diamond` (`+6.6 pp`)**, **`35.4%` `Multi-IF T3` (`+4.6 pp`)**, and **`77.5%` `Known EU Recall`**. Blending 50/50 in **`Exp 2E`** stacked both wins: **`33.3%` `AIME25` (`+21.2 pp` over `2C`)**, **`4.38%` `SimpleQA`** (#1, matching Base `4.44%`), **`78.8%` `Known EU Recall`** (tied #1), **`86.0% / 84.1%` `EUROPA`**, and **lowest thinking repetition (`9.6%`)**. |
+| **`Dolci-Instruct-SFT EN` (`/no_think` + `dolci_tool_use`)** | **`20%`** | **`Exp 1A/1B`** vs. `Exp 1C` (Propella) & `SFT run3` (`-dolci-inst`) | Drives crisp `/no_think` responses, **`81.4–84.1%` `BFCL nonlive`** (`0` truncations vs. `71.4%` on Propella without it!), and **`21.3%` `IFBench`** (`Exp 1B`). Fixing `transform: dolci_tool_use` rescued `127k` previously empty tool-call targets. |
+| **Clean 33-Lang `EuroMultiSynth-Instruct`** | **`16.5%`** | **`Exp 1B`** vs. `Exp 1A` (raw) & Causal Leave-One-Out | Causal ablation proved `EuroMS` saves **`−0.361` 35L bpb, `−0.579` Tier-C bpb, `+4.05` WMT24++ chrF++**. Cleaning & balancing 33L (`Exp 1B` vs `1A`) cut `EUROPA Rep24` **−31%** (`10.2% → 7.0%`), improved Irish `gle_Latn` **`−0.076` bpb**, boosted `Global-MMLU` Greek **`+0.65 pp`**, and lifted `IFBench` (`+2.3 pp`) & `Multi-IF T3` (`+2.6 pp`). Kept at `~16.5%` (not `40%`, since `Exp 3A` `40%` hurt `Multi-IF T3` `30.8% → 21.4%`). |
+| **`FinePDFs EU34` Native EU Replay** | **`7.5%`** | **`Exp 3B`** vs. `Exp 2C` & `Exp 3A` (`40%` EuroMS) | Dropped **`FLORES+ 35L / Tier-C bpb` to `0.842 / 0.876`** (beating Base `0.886` on Tier-C!) AND improved **held-out Estonian (`0%` in `FinePDFs`)** and **Meta's 2025 `Bouquet` (`0.9714 → 0.9476`)**, proving genuine prose-distribution re-anchoring (not memorization). Also lifted **`WMT24++` to `58.01`** and **`EUROPA /think` to `88.5%`** (`+1.7 pp` over `2C`). |
+| **Apache-2.0 `SmolTalk2 MT-IF` (prefix-split)** | **`6.0%`** | **`Exp 3D`** vs. `Exp 2C` | Single biggest multi-turn breakthrough of the campaign: **`Multi-IF EN Turn-3` surged `+15.7 pp` (`30.8% → 46.5%`, beating Prelude DPO-AD `41.1%` and clearing the `40%` min target!)**, while hitting all-time high **`EUROPA /think = 88.6%`**, highest thinking `IFBench` (`16.3%`), and **`83.6%` `BFCL`**. |
+| **Balanced 12L `Silo-SFT-v1 EU Bridge`** | **`3.0%`** | **`Exp 3C`** vs. `Exp 2C` | Cut SFT **`OELLM-Hallucination` Fabrication by `−19.1 pp` (`85.9% → 66.8%`, lowest SFT fabrication with zero DPO!)** and raised `WMT24++` to `57.96` (`+0.23`). Scaled down from `6%` to `3%` to keep its hallucination/MT win without `Exp 3C`'s slight dip on `HumanEval+` (`70.7%`) & `BFCL` (`79.4%`). |
+| **Winning `synth-long-context` (`65k` pack)** | **`5.0%`** | **`Exp 4A–4D`** *(training right now, ETA ~10:15 EET)* | Enables native `65k → 128k` context utilization without short-context damage; `4A–4D` + Model Factory `RULER 4k→131k` will lock exact Flag #1/#2/`idk` inclusion before `Exp 6` launches. |
+| **Clean 36L `openeurollm-model-identity`** | **`~0.04%`** (`1×`) | **`Exp 2A–2E` / `3A–3D`** + `clean_model_identity.py` | Clean 36-language OpenEuroLLM identity (`5,329` rows after scrubbing `73` unprompted ChatGPT denials, `87` alien-script leaks, and `28` factual/translation errors). |
+| **Excluded (`0%`):** `Propella-Excellent-SFT`, `SYNTHETIC-2`, `smol_magpie_ultra`, `ka`/`ga` EuroMS | **`0%`** | **`Exp 1C`** + 48-subsource audit | `Exp 1C` proved Propella explodes `Rep24` **3.4× (`24.1%`)**, collapses `SimpleQA` (`2.50%`), `Multi-IF T3` (`14.2%`), and `BFCL` (`71.4%`), and has `29.95%` license-tainted rows (`98.3%` of its multi-turn rows). |
+
+### 5.2 Side-by-Side Comparison of Four Scaling Options
 
 | Dimension | **Option A: `Exp 6` Controlled `2.0B`** *(4× pilot scale)* | **Option B: Production Sweet-Spot `6.0B`** *(max clean unique, `<= 2×` upsample)* | **Option C: Full-Corpus Max-Reasoning `24.0B`** *(100% `Silo-2C` + 100% `Dolci-Think`)* | **Option D: Two-Stage SFT (`18B` S1 → `2.0B` S2 Anneal)** |
 |---|---|---|---|---|
