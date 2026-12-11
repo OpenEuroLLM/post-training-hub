@@ -1,6 +1,6 @@
 # Prelude 9B Clean Post-Training — Ablation Results & Experiment Ledger
 
-*Last Updated: 2026-12-11 · Scope: `0.5B`-token controlled SFT ablations on `prelude-base (256k)` (`12` completed pilots + `9` active/queued follow-on runs), dataset cleaning & pipeline verification, and visual per-language evaluation heatmaps · Companion Reports: [`prelude_clean_sft_mix_decision.md`](prelude-clean-sft-mix-decision.md)*
+*Last Updated: 2026-12-11 (11:45 EET) · Scope: `0.5B`-token controlled SFT ablations on `prelude-base (256k)` (`18` completed pilots + `10` active/queued follow-on runs), dataset cleaning & pipeline verification, and visual per-language evaluation heatmaps · Companion Reports: [`prelude_clean_sft_mix_decision.md`](./prelude-clean-sft-mix-decision.md)*
 
 ---
 
@@ -27,8 +27,8 @@
 | **W1** | **`Exp 1A` (`r03-raw`)** | `71.4%` Dolci-EN + `28.6%` raw EuroMS (`ka/ga`/script glitches) + `dolci_tool_use` | **Complete** | Validates `LR 2e-5` retention (`76.2%` Known EU Recall, `57.98` WMT, `82.4%` BFCL) |
 | **W1** | **`Exp 1B` (`r03-clean`)** | `75.0%` Dolci-EN + `25.0%` cleaned 33L EuroMS (`3.79M`/lang) + `dolci_tool_use` | **Complete** | Beats `1A`: `EUROPA Rep24` `10.2% → 7.0%`, Irish `gle_Latn` bpb `−0.076`, `IFBench` `21.3%` |
 | **W1** | **`Exp 1C` (`Propella @ 2e-5`)** | `100%` stratified `Propella-Excellent-SFT` *(legacy diagnostic control)* | **Complete** | Strong `AIME25` (`36.7%`) & `HE+` (`78.0%`), but `Rep24 24.1%`, `SQA 2.50%`, `MIF-T3 14.2%`, `BFCL 71.4%` |
-| **W1** | **`Exp 1D` (`ref-prelude-run3`)** | **Matched `0.5B` control:** `80%` Propella + `10%` raw Dolci-Think-trans + `10%` raw EuroMS | **Training** | Apples-to-apples `0.5B` baseline of `Prelude SFT run3` |
-| **W1** | **`Exp 1E` (`ref-marianna-v2`)** | **Matched `0.5B` control:** `75.6%` INTELLECT-3 + `19.3%` AgentTrove + `2.8%` SWE + `2.4%` Nemotron-IF | **Queued** | Apples-to-apples `0.5B` baseline of `Marianna SFT v2` |
+| **W1** | **`Exp 1D` (`ref-prelude-run3`)** | **Matched `0.5B` control:** `80%` Propella + `10%` raw Dolci-Think-trans + `10%` raw EuroMS | **Canary** | Training complete (`2h54m`); Canary evaluating now |
+| **W1** | **`Exp 1E` (`ref-marianna-v2`)** | **Matched `0.5B` control:** `75.6%` INTELLECT-3 + `19.3%` AgentTrove + `2.8%` SWE + `2.4%` Nemotron-IF | **Training** | Apples-to-apples `0.5B` baseline of `Marianna SFT v2` |
 | **W2** | **`Exp 2A` (`Silo-EN clean`)** | `40%` clean `Silo-EN` (`Rep24<3`) + `35%` Dolci-EN + `25%` clean EuroMS | **Complete** | Strong `BFCL` (`83.2%`) & lower `Fab` (`71.4%`), but `Rep24<3` clipped STEM traces |
 | **W2** | **`Exp 2B` (`Dolci-Think EN`)** | `40%` clean `Dolci-Think EN` + `35%` Dolci-EN + `25%` clean EuroMS | **Complete** | High `AIME25` (`34.2%`), `GPQA` (`29.3%`), `MIF-T3` (`35.4%`), but **`10.2%` `/think` `LangOK`** (drift) |
 | **W2** | **`Exp 2C` (`Silo-EN no-Rep24`)** | Same as `2A`, relaxing `Rep24 >= 3` (`SYNTHETIC-2` still removed) | **Complete** | Beats `2A`: `+5.4 pp` `EUROPA` (`87.7%`), `+3.0 pp` `HE+` & `GPQA`, `#1` `BFCL` (`84.1%`) & `Belebele` (`82.0%`) |
@@ -38,13 +38,14 @@
 | **W3** | **`Exp 3B` (`+5% FinePDFs EU34`)** | `Exp 2C` + `5%` short/med native `FinePDFs` EU34 prose (`29.2M` tok) | **Complete** | Best `FLORES+` (`0.842/0.876`) & `WMT` (`58.01`), `0` contamination; `+10 pp` `Rep24` (`23.8%`), `BFCL −4.3 pp` |
 | **W3** | **`Exp 3C` (`+6% Silo EU Bridge`)** | `Exp 2C` + `6%` `[EU → EN <think> → EU]` bridge across 12 EU languages | **Complete** | **#1 `/think` `LangOK` (`89.0%`, `84–94%` all 10L)**, lowest `/think` `Fab` (`11.8%`), `#1` `WMT en→xx` (`54.99`) |
 | **W3** | **`Exp 3D` (`+7% SmolTalk2 MT-IF`)** | `Exp 2C` + `7%` prefix-split Apache-2.0 `SmolTalk2` multi-turn IF (`<think>`) | **Complete** | **#1 `Multi-IF T3` (`46.5%`, `+15.7 pp`!)**, `88.6%` `EUROPA /think`, `83.6%` `BFCL`; watch `Rep24` (`27.3%`) |
-| **W3** | **`Exp 4A–4D` (`65k` Long-Context)** | `95% Exp 2C + 5% synth-long-context` (`65k` pack): Clean (`4A`), +RULER overlap (`4B`), +`asst>8k` echoes (`4C`), +`idk` MCQ (`4D`) | **Training** | Pending Canary + `RULER 4k→131k` |
-| **W4** | **`Exp 5A / 5B` (`LR` Sweep)** | `Exp 2C` mix at `LR 1e-5` (`5A`) and `LR 4e-5` (`5B`) vs. `2e-5` baseline | **Training** | Pending Canary (reasoning closure vs. forgetting) |
-| **W6** | **`Exp 6B` (`~24B` Max-Scale @ `500M`)** | Pre-scale `0.5B` test (`65k` pack, `<=2×` ratios): `24B` max-scale w/ `10%` long-doc `FinePDFs` (`4B` runs `6A/6C` dropped in favor of `10B` / `23–25B` / `43.5–47B` ladder in Mix Decision §4–5) | **Training** | Pending Canary; followed by `10B` / `Max 1× (23B)` / `Max 2× (43.5–47B)` pilots |
+| **W3** | **`Exp 4A–4D` (`65k` Long-Context)** | `95% Exp 2C + 5% synth-long-context` (`65k` pack): Clean (`4A`), +RULER overlap (`4B`), +`asst>8k` echoes (`4C`), +`idk` MCQ (`4D`) | **Canary + BFCL Done** | All preserve `FLORES+`/`WMT`; `4D` leads `BFCL` (`83.9%`) & `LangOK` (`99.6%`); `4B` bloats length; `4C` suppresses EUROPA `<think>`; **`RULER 4k→131k` running** |
+| **W4** | **`Exp 5A / 5B` (`LR` Sweep)** | `Exp 2C` mix at `LR 1e-5` (`5A`) and `LR 4e-5` (`5B`) vs. `2e-5` baseline | **Complete** | **`LR 2e-5` decisively optimal:** `1e-5` collapses `MIF-T3` (`13.2%`), `4e-5` degrades EU bpb (`+0.023` Tier-C) & `EUROPA` (`−4.5 pp`) |
+| **W6** | **`Exp 6B, 6D–6H` (`10B` / `23B` / `43.5–47B` `FinePDFs` Pairs)** | Pre-scale `0.5B` tests (`65k`, `<=2×` cap) via `materialize_mix.py`: `10B` (`FP5`/`FP0`), `23–25B` (`FP0`/`FP10`), `43.5–47B` (`FP0`/`FP7`) | **Training** | All 6 active; paired `FinePDFs` vs. `0% FinePDFs` across 3 scale regimes |
+| **W7** | **`Exp 7D / 7E` (`15%` Single-Lang `FinePDFs` Stress)** | Branched high-resource (`7D`: `15%` French) vs. bottom-5 low-resource (`7E`: `15%` Maltese) verbosity & quality stress test | **Running / Queued** | `7D` training, `7E` next in queue; tracks answer & `<think>` length drift |
 
 ---
 
-## 3. Core Scorecard Across 12 Completed `0.5B` Pilots
+## 3. Core Scorecard Across 18 Completed `0.5B` Pilots
 
 ### 3.1 Visual Overview: Multilingual Retention, Knowledge, IF, Code, Reasoning, Repetition & Language Drift
 
@@ -62,7 +63,7 @@
 | **`Prelude DPO-AD`** *(`50B` SFT + DPO)* | `1.397 / 1.563` | `49.40` | `0.56% (35.3%)` | `8.2 / 18.8 / 96.2` | `90.5 / 88.7 (5.6%)` | `20.0 / 41.1` | `65.2* / 31.7` |
 | **`Gemma-4-12B-it`** *(external peer)* | — | `61.30` | `6.19% (14.2%)` | `19.1 / 60.0 / 99.6` | `99.1 / 98.8 (16.1%)` | `63.3 / 76.1` | `96.3 / 72.5` |
 
-### 3.3 Complete 12-Pilot Summary Table (`0.5B` Tokens, `LR 2e-5`, Single-Seed Runs)
+### 3.3 Complete 18-Pilot Summary Table (`0.5B` Tokens, `LR 2e-5` Unless Noted, Single-Seed Runs)
 
 | Pilot Arm | `FLORES+` 35L / Tier-C ↓ | `WMT24++` chrF++ ↑ (`en→xx`) | `SimpleQA` EU-8 ↑ (Abst ↓) | `Halu 10L` (`/no_think`) Fab↓ / Kwn↑ / Lng↑ | `Halu 10L` **`/think` LngOK ↑** | `EUROPA` Def / Thk (`Rep24`) | `IFBench` / `MIF-T3` ↑ | `HE+` / `AIME25` ↑ | `BFCL` ↑ | `GPQA` ↑ |
 |---|---:|---:|---:|---|---:|---|---|---|---:|---:|
@@ -78,6 +79,16 @@
 | **`Exp 3B` (`+5% FinePDFs`)** | **`0.842 / 0.876`** | `58.01` (`54.95`) | `3.19% (8.6%)` | `80.5 / 75.0 / 98.6` | `78.0%` | `85.1 / 88.5 (23.8%)` | `13.7 / 29.2` | `77.4 / 16.7` | `79.8%` | — |
 | **`Exp 3C` (`+6% EU Bridge`)** | `0.861 / 0.907` | `57.96` (**`54.99`**) | `3.88% (9.3%)` | **`66.8`** `/ 72.5 / 97.8` | **`89.0%`** | `86.7 / 86.3 (19.4%)` | `14.3 / 27.3` | `70.7 / 6.7` | `79.4%` | — |
 | **`Exp 3D` (`+7% SmolTalk2`)** | `0.860 / 0.905` | `57.63` (`54.35`) | `3.44% (3.8%)` | `84.5 / 76.2 / 98.0` | `76.2%` | `86.3 /` **`88.6`** `(27.3%)` | `16.3 /` **`46.5`** | `76.2 / 13.3` | `83.6%` | — |
+| **`Exp 4A` (`65k` LC clean)** | `0.861 / 0.906` | `57.88` (`54.83`) | `2.50% (9.3%)` | `70.9 / 76.2 / 97.0` | `66.8%` | `85.1 / 83.0 (19.2%)` | `18.7 / 27.6` | **`78.7`** `/ —` | `82.5%` | — |
+| **`Exp 4B` (`+Flag #1` RULER)** | `0.861 / 0.906` | `57.66` (`54.53`) | `3.06% (12.3%)` | `67.7 / 75.0 / 98.6` | `72.8%` | `83.3 / 82.8 (`**`9.4%`**`)` | `12.7 / 30.0` | `76.8 / —` | `80.4%` | — |
+| **`Exp 4C` (`+Flag #2` echoes)** | `0.862 / 0.907` | `58.07` (**`55.05`**) | `3.25% (5.8%)` | `83.6 / 76.2 / 98.0` | `71.6%` | `84.1 / 82.6 (10.7%)` | `14.7 / 32.6` | `75.6 / —` | `79.4%` | — |
+| **`Exp 4D` (`+idk` MCQ)** | `0.863 / 0.908` | `57.86` (`54.83`) | `3.06% (8.6%)` | `69.5 / 72.5 /` **`99.6`** | `74.0%` | `85.1 / 83.9 (10.9%)` | `12.7 / 27.9` | `75.0 / —` | `83.9%` | — |
+| **`Exp 5A` (`LR 1e-5`)** | `0.850 / 0.890` | `57.72` (`54.73`) | `3.25% (11.5%)` | `67.3 / 76.2 / 98.2` | `70.2%` | `84.5 / 83.3 (9.9%)` | `12.3 / 13.2` | `76.2 / —` | — | — |
+| **`Exp 5B` (`LR 4e-5`)** | `0.878 / 0.928` | `57.70` (`54.64`) | `4.31% (3.5%)` | `80.0 / 72.5 / 97.0` | `85.6%` | `83.9 / 82.3 (9.9%)` | `15.0 / 30.2` | `75.6 / —` | — | — |
+
+**Additional Extended Findings (`Exp 4A–4D` Length Audit & `Exp 5A/5B` LR Curve):**
+- **3-Point LR Sweep (`1e-5` / `2e-5` / `4e-5` on identical `Exp 2C` mix):** **`LR 2e-5` is the clear optimum.** Lowering to `1e-5` (`Exp 5A`) saves `−0.011` `FLORES+` bpb (`0.850/0.890`) but severely under-trains multi-turn instruction following (`Multi-IF T3` collapses `30.8% → 13.2%`, `SimpleQA` abstention rises `3.1% → 11.5%`). Raising to `4e-5` (`Exp 5B`) sharpens `/think` hallucination (`Fab 36.8% → 20.0%`, `LangOK 79.8% → 85.6%`) and `SimpleQA` (`4.31%`), but visibly erodes EU priors across every tier (`FLORES+ +0.017`, `Tier C +0.023`, `Bouquet +0.016`, `EUROPA −3.8/−4.5 pp`).
+- **`Exp 4A–4D` (`65k` Long-Context) Telemetry:** Adding `5%` `synth-long-context` preserves `FLORES+` (`0.861–0.863`) and `WMT24++` (`57.66–58.07`), with `Exp 4D` (`+idk`) leading `BFCL` (`83.9%`), `/no_think` `LangOK` (`99.6%`), and `/think` `EUROPA` (`83.9%`, `Rep24 10.9%`) while keeping `Hallucination` answers shortest (`1,284 ch`). Conversely, `Exp 4B` (`+Flag #1` RULER) bloats `Hallucination` answers (`1,101 → 1,774 ch`, `5.7%` truncation) and `EUROPA <think>` (`1,202 → 2,297 ch`), while `Exp 4C` (`+Flag #2` echoes) suppresses `EUROPA /think` reasoning emission completely (`0.0%` vs. `44.0%` on `4A`) and drops `BFCL` to `79.4%`. `RULER 4k → 131k` (all 9 tasks, `Exp 2C` + `4A–4D`) is actively running to settle `131k` generalization.
 
 **Additional Extended Evaluations:**
 - **`Global-MMLU` (12 EU langs):** `Exp 1B` (`61.79%`) vs. `Exp 1A` (`61.73%`), with Greek (`el`) improving `+0.65 pp` (`59.51% → 60.16%`) after removing alien-script rows.
@@ -86,7 +97,7 @@
 
 ---
 
-## 4. Per-Language Evaluation Heatmaps (All 12 Completed Pilots)
+## 4. Per-Language Evaluation Heatmaps (All 18 Completed Pilots)
 
 *Compact visual replacements for the raw per-language tables across `FLORES+` (35L), `WMT24++` (15L), `OELLM-Hallucination` (10L), and `EUROPA` (36L). Full per-language numeric JSON archives are preserved in `results/canary/per_lang/`.*
 
@@ -126,4 +137,4 @@ Across all 24 intermediate checkpoints of the earlier `LR 8e-5` SFT ablation tra
 
 ![Prelude 9B SFT Forgetting Onset Trajectory](../figures/dataset-audit-forgetting-curve.png)
 
-*(For detailed `10B`/`20B` mix options, the 35-language `FinePDFs` inventory, and proposed follow-on experiments, see [`prelude_clean_sft_mix_decision.md`](prelude-clean-sft-mix-decision.md).)*
+*(For detailed `10B`/`20B` mix options, the 35-language `FinePDFs` inventory, and proposed follow-on experiments, see [`prelude_clean_sft_mix_decision.md`](./prelude-clean-sft-mix-decision.md).)*

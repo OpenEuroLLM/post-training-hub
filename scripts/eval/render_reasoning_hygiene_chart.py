@@ -42,6 +42,10 @@ MF_EXTENDED: dict[str, dict[str, float]] = {
     "exp3b-finepdfs-500m":           {"bfcl": 79.78, "aime25": 16.67},
     "exp3c-eu-think-bridge-500m":    {"bfcl": 79.35, "aime25": 6.67},
     "exp3d-smoltalk2-mt-if-500m":    {"bfcl": 83.60, "aime25": 13.33},
+    "exp4a-lc-clean-500m":           {"bfcl": 82.45},
+    "exp4b-lc-flag1-ruler-500m":     {"bfcl": 80.36},
+    "exp4c-lc-flag2-echoes-500m":    {"bfcl": 79.35},
+    "exp4d-lc-plus-idk-500m":        {"bfcl": 83.88},
 }
 
 # Partial live fallback for Exp 2E if its Canary JSON is still wrapping up
