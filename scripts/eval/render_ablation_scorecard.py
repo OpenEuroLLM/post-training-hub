@@ -108,7 +108,10 @@ ANCHORS: list[dict[str, Any]] = [
 PILOT_META: dict[str, tuple[int, str, str]] = {
     "exp1a-r03-raw-500m":         (10, "Exp 1A: r03-raw (0.5B)\n71% Dolci-EN · 29% raw EuroMS",           "#2563eb"),
     "exp1b-r03-clean-500m":       (11, "Exp 1B: r03-clean (0.5B)\n75% Dolci-EN · 25% clean EuroMS",       "#16a34a"),
-    "exp1c-propella-raw-500m":    (12, "Exp 1C: Propella@2e-5 (0.5B)\n100% Propella (78% 5L MT)",         "#9333ea"),
+    "exp1c-propella-raw-500m":       (12, "Exp 1C: Propella@2e-5 (0.5B)\n100% Propella (78% 5L MT)",         "#9333ea"),
+    "exp1c-propella-stripped-500m":  (13, "Exp 1C-strip: Propella no-think\n100% Propella (<think> stripped)",  "#a855f7"),
+    "exp1d-ref-prelude-sft-run3-500m": (14, "Exp 1D: SFT run3 ref (0.5B)\n80% Prop · 10% D-Thk · 10% EuroMS",  "#7c3aed"),
+    "exp1e-ref-marianna-sft-v2-500m":  (15, "Exp 1E: Marianna v2 ref (0.5B)\n76% INT3 · 19% AgTrv · 5% SWE/IF", "#0f766e"),
     "exp2a-silo-en-think-500m":   (20, "Exp 2A: Silo-EN clean (0.5B)\n40% Silo · 35% Dolci · 25% EU",     "#0284c7"),
     "exp2b-dolci-think-en-500m":  (21, "Exp 2B: Dolci-Think EN (0.5B)\n40% Dolci-Thk · 35% Dolci · 25% EU","#0891b2"),
     "exp2c-silo-en-norep24-500m": (22, "Exp 2C: Silo no-Rep24 (0.5B)\n40% raw Silo · 35% Dolci · 25% EU", "#ea580c"),
@@ -124,7 +127,15 @@ PILOT_META: dict[str, tuple[int, str, str]] = {
     "exp4d-lc-plus-idk-500m":        (43, "Exp 4D: LC +idk MCQ (65k)\n+5% LC (incl. 18.0% idk MCQ)",         "#4f46e5"),
     "exp5a-lr1e5-500m":              (50, "Exp 5A: LR 1e-5 (0.5B)\nExp 2C mix @ LR 1e-5 -> 1e-6",            "#b45309"),
     "exp5b-lr4e5-500m":              (51, "Exp 5B: LR 4e-5 (0.5B)\nExp 2C mix @ LR 4e-5 -> 4e-6",            "#b45309"),
-    "exp6-clean-2b":                 (60, "Exp 6: Winning Clean Mix (2.0B)\nScaled 4x · Full Prelude Suite", "#1d4ed8"),
+    "exp6b-mix-b-500m":              (60, "Exp 6B: 24B-ratio +10% FP (65k)\n~24B max-scale w/ 10% FinePDFs",  "#be123c"),
+    "exp6d-mix-10b-fp5-500m":        (61, "Exp 6D: 10B-FP5 (65k)\n14.5% EU dial · 5% FinePDFs",             "#1d4ed8"),
+    "exp6h-mix-10b-fp0-500m":        (62, "Exp 6H: 10B-FP0 (65k)\n14.5% EU dial · 0% FinePDFs",             "#2563eb"),
+    "exp6e-mix-23b-max1x-fp0-500m":  (63, "Exp 6E: 23B-FP0 (65k)\n100% 1x EN thk · 0% FinePDFs",            "#0369a1"),
+    "exp6f-mix-43p5b-max2x-fp0-500m":(64, "Exp 6F: 43.5B-FP0 (65k)\n2x EN thk · 0% FinePDFs",               "#0284c7"),
+    "exp6g-mix-47b-max2x-fp7-500m":  (65, "Exp 6G: 47B-FP7 (65k)\n2x EN thk · 7.4% FinePDFs",               "#be123c"),
+    "exp7d-finepdfs-fr15-500m":      (70, "Exp 7D: 15% French FP (65k)\nHigh-res single-lang verbosity test","#dc2626"),
+    "exp7e-finepdfs-mt15-500m":      (71, "Exp 7E: 15% Maltese FP (65k)\nLow-res single-lang verbosity test","#e11d48"),
+    "exp6-clean-2b":                 (80, "Exp 6: Winning Clean Mix (2.0B)\nScaled 4x · Full Prelude Suite", "#1d4ed8"),
 }
 
 
