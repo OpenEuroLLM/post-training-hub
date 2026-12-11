@@ -247,6 +247,8 @@ def main() -> None:
     parser.add_argument("--max-docs-scan", type=int, default=4000)
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--langs", default="", help="Optional comma-separated ISO subset (e.g. 'fr' or 'ga,mt,et')")
+    parser.add_argument("--output-name", default="finepdfs_eu35_replay_30m.parquet", help="Output Parquet filename")
     args = parser.parse_args()
 
     t0 = time.time()
@@ -254,12 +256,16 @@ def main() -> None:
     tok_json = args.tokenizer / "tokenizer.json" if args.tokenizer.is_dir() else args.tokenizer
 
     available_cfgs = set(get_dataset_config_names(args.repo_id))
-    per_lang_budget = round(args.target_tokens / len(EU35_SPEC))
+    lang_filter = {x.strip().lower() for x in args.langs.split(",") if x.strip()}
+    active_spec = [row for row in EU35_SPEC if not lang_filter or row[0].lower() in lang_filter]
+    if not active_spec:
+        raise SystemExit(f"No matching languages in EU35_SPEC for --langs={args.langs!r}")
+    per_lang_budget = round(args.target_tokens / len(active_spec))
 
     # Resolve configs per language (for Serbian `sr`, split 50/50 across srp_Cyrl + srp_Latn if both exist!)
     tasks: list[tuple[str, str, str, int]] = []
     missing_langs: list[str] = []
-    for iso, cands, cue in EU35_SPEC:
+    for iso, cands, cue in active_spec:
         if iso == "sr":
             found = [c for c in cands if c in available_cfgs]
             if not found:
@@ -319,7 +325,7 @@ def main() -> None:
 
     random.Random(stable_seed(args.seed, "finepdfs_shuffle")).shuffle(all_rows)
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    out_parquet = args.output_dir / "finepdfs_eu35_replay_30m.parquet"
+    out_parquet = args.output_dir / args.output_name
     tmp_out = out_parquet.with_suffix(".parquet.tmp")
     pq.write_table(pa.Table.from_pylist(all_rows, schema=UNIFIED_SCHEMA), tmp_out, compression="zstd")
     tmp_out.replace(out_parquet)
@@ -358,7 +364,7 @@ def main() -> None:
         "elapsed_seconds": round(time.time() - t0, 2),
     }
 
-    p_manifest = args.output_dir / "finepdfs_eu35_replay_30m_manifest.json"
+    p_manifest = out_parquet.with_name(f"{out_parquet.stem}_manifest.json")
     p_manifest.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
     print(
         f"[finepdfs] COMPLETE in {time.time() - t0:.1f}s! "

@@ -1,0 +1,70 @@
+# Diagnostic Stress Test — Exp 7D: Single-Language Heavy FinePDFs Amplifier (15% French)
+# Replaces broad 34-language FinePDFs with a ~100x amplified single-language dose
+# (15% = 75M tokens of French long-doc FinePDFs 2k-16k tok on top of 23B-FP0 ratios)
+# to cleanly test Arjun's rambling/response-length hypothesis and generative EU lift
+# using untouched sister languages (es, it, de, nl) inside the same checkpoint as controls.
+
+schema_version: 1
+name: exp7d-finepdfs-fr15-stress
+description: >-
+  Diagnostic Stress Test (Exp 7D) — 85% mix-23b-max1x-fp0 + 15.0% pure French
+  (fra_Latn) long-doc FinePDFs (2k-16k tok) to amplify style/rambling/length
+  and generative translation effects by ~100x with within-model sister-language
+  controls (es, it, de, nl).
+full_scale_tokens: 500000000
+max_epochs: 2.0
+max_seq_length: 65536
+default_seed: 42
+recommended_lr: 2.0e-5
+
+components:
+  - dataset_id: silo-sft-v1-en
+    share: 0.4656
+    unique_pool_tokens: 12600000000
+    mode: think_en
+    role: "Clean Silo-SFT-v1 EN (no-Rep24, 0.85x of 23B-FP0 share)"
+  - dataset_id: dolci-think-sft-en
+    share: 0.2218
+    unique_pool_tokens: 6000000000
+    mode: think_en
+    role: "Clean Dolci-Think-SFT EN (0.85x of 23B-FP0 share)"
+  - dataset_id: finepdfs-eu35-replay
+    share: 0.1500
+    unique_pool_tokens: 144000000000
+    mode: prose_eu
+    include_langs: ["fr"]
+    role: "AMPLIFIER: 15% (75M tok) pure French (fra_Latn) long-doc FinePDFs (2k-16k tok)"
+  - dataset_id: dolci-instruct-sft-en
+    share: 0.0554
+    unique_pool_tokens: 1500000000
+    mode: no_think_en
+    include_langs: ["en"]
+    role: "Clean Dolci-Instruct EN + dolci_tool_use"
+  - dataset_id: synth-long-context-sft
+    share: 0.0371
+    unique_pool_tokens: 2000000000
+    mode: no_think_lc
+    role: "Clean 4k-65k long-context retrieval/QA"
+  - dataset_id: silo-sft-v1-eu-bridge
+    share: 0.0369
+    unique_pool_tokens: 499400000
+    mode: think_en_to_eu
+    role: "Full 34L EU -> EN <think> -> EU cross-lingual bridge"
+  - dataset_id: euromultisynth-instruct-v0.1
+    share: 0.0240
+    unique_pool_tokens: 328100000
+    mode: no_think_eu
+    exclude_langs: ["en", "ka", "ga"]
+    role: "Uniform 33L clean EU /no_think instruct"
+  - dataset_id: smoltalk2-multiturn-if
+    share: 0.0092
+    unique_pool_tokens: 125000000
+    mode: think_en_mt_if
+    role: "Apache-2.0 multi-turn verifiable IF"
+  - dataset_id: openeurollm-model-identity
+    share: 0.0
+    fixed_tokens: 780000
+    fixed_pilot_tokens: 780000
+    unique_pool_tokens: 780000
+    mode: identity_36l
+    role: "Clean 36-language OpenEuroLLM model identity"

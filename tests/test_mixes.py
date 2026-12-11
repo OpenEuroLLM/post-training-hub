@@ -28,7 +28,7 @@ from materialize_mix import (  # noqa: E402
 from validate_mix import validate_materialized_mix  # noqa: E402
 
 
-MIX_SPECS = sorted(p for p in MIXES_DIR.glob("mix-*.yaml"))
+MIX_SPECS = sorted(p for p in MIXES_DIR.glob("*.yaml") if p.name != "pools.example.yaml")
 
 
 def _make_pool(path: Path, dataset_tag: str, n_rows: int, tok_per_row: int, lang: str = "en", think: bool = False) -> None:
