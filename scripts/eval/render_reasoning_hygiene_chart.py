@@ -49,6 +49,7 @@ LIVE_FALLBACK: dict[str, dict[str, float | None]] = {
     "exp2e-silo2c50-dolcimt50-500m": {
         "flores_35l": 0.863,
         "tier_c": None,
+        "halu_known": 78.8,
         "halu_fab": 89.5,
         "europa_def": 86.0,
         "europa_thk": 84.1,
@@ -69,9 +70,9 @@ PANELS: list[tuple[str, str, str, bool, float | None, tuple[float, float]]] = [
     ("europa_thk",   "EUROPA /think Acc (↑)\n36 EU Languages",          "%",   True,  88.0, (70.0, 96.0)),
     ("europa_rep24", "EUROPA Repetition Rep24 (↓)\nReversed: right=less","%",  False, 15.0, (31.0, 2.0)),
     ("bfcl",         "BFCL Non-Live Tool Use (↑)\nMF AST Scorer",       "%",   True,  80.0, (66.0, 92.0)),
+    ("halu_known",   "OELLM-Halu Known EU Recall (↑)\n10 EU Languages", "%",   True,  45.0, (50.0, 86.0)),
     ("halu_fab",     "OELLM-Halu Fabrication (↓)\nReversed: right=less","%",   False, 75.0, (101.0, 58.0)),
     ("multiif_t3",   "Multi-IF EN Turn-3 Strict (↑)\nMulti-Turn IF",    "%",   True,  40.0, (10.0, 56.0)),
-    ("tier_c",       "FLORES+ Tier-C bpb (↓)\nReversed: right=better",  "bpb", False, 1.05, (0.94, 0.84)),
 ]
 
 
@@ -110,9 +111,9 @@ def load_arms() -> list[dict[str, Any]]:
             "europa_is_def_only": eu_d.get("think_pct") is None,
             "europa_rep24": rep,
             "bfcl": mf.get("bfcl"),
+            "halu_known": hal_d.get("known_pct"),
             "halu_fab": hal_d.get("fab_pct"),
             "multiif_t3": if_d.get("multiif_en_t3"),
-            "tier_c": bpb_d.get("tier_c_bpb"),
         })
 
     # Include Exp 2E live fallback if Canary JSON not yet written
@@ -130,9 +131,9 @@ def load_arms() -> list[dict[str, Any]]:
                 "europa_is_def_only": False,
                 "europa_rep24": fb.get("europa_rep24"),
                 "bfcl": mf.get("bfcl"),
+                "halu_known": fb.get("halu_known"),
                 "halu_fab": fb.get("halu_fab"),
                 "multiif_t3": fb.get("multiif_t3"),
-                "tier_c": fb.get("tier_c"),
             })
 
     arms.sort(key=lambda r: r["order"])
@@ -190,6 +191,8 @@ def main() -> int:
                 color = "#16a34a" if v <= 12.0 else ("#2563eb" if v <= 16.5 else "#dc2626")
             elif key == "bfcl":
                 color = "#16a34a" if v >= 82.0 else ("#2563eb" if v >= 78.0 else "#dc2626")
+            elif key == "halu_known":
+                color = "#16a34a" if v >= 75.0 else ("#2563eb" if v >= 60.0 else "#dc2626")
             elif key == "halu_fab":
                 color = "#16a34a" if v <= 75.0 else ("#2563eb" if v <= 88.0 else "#dc2626")
             elif min_target is not None:
