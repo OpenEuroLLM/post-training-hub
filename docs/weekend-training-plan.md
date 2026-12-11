@@ -39,6 +39,28 @@ For any partner running **Option 2** (`mix-10b-fp0.yaml`) or **Option 3** (`mix-
     - Stage 2 (`1.1–1.3B`): initialize from Stage-1 final weights, `learning_rate: 4.0e-6` → `min_lr: 1.0e-6` (`warmup_steps: 0.02`)
 - **Intermediate BF16 checkpoints:** Save every `~4B` tokens (`~1,000` steps at `4.19M` tok/step) so parallel evals can catch regressions early.
 
+### Mandatory Pre-Tokenization Step (`--tokenize-only`) for Runs `>= 10B` Tokens
+
+> [!IMPORTANT]
+> **Always pre-tokenize & pack large mixes (`>= 10B` tokens) with `--tokenize-only` on a single node/GPU before submitting the multi-node training job.**
+>
+> In `TRL` (`SFTTrainer`), dataset preprocessing/tokenization/packing runs on rank 0 while all other ranks wait at a distributed barrier. On `0.5B` pilots this finishes quickly, but on `10B–47B` mixes it takes `15–60 min` and risks timing out non-rank-0 workers or wasting multi-node GPU allocation.
+>
+> **Cache-hit invariance rules (critical):** Hugging Face `datasets` fingerprints the cached arrow artifacts from the exact preprocessing pipeline. **Changing any of the following between `--tokenize-only` and the multi-node run causes a full cache miss** (forcing rank 0 to re-tokenize from scratch):
+> - `data.num_proc` or `sft.dataset_num_proc`
+> - Dataset path, mix shards, `seed`, `sft.max_seq_length`, `sft.packing`, or `data.chat_template`
+> - Container Python version or `datasets` / `transformers` / `trl` package versions
+> - `HF_DATASETS_CACHE` path (must be shared across both jobs)
+>
+> **Recommended 2-step launch pattern (identical config YAML + container):**
+> ```bash
+> # Step 1: Single-node / 1-GPU pre-tokenization into shared HF_DATASETS_CACHE
+> TOK_ID=$(sbatch --parsable scripts/tokenize_sft.sbatch configs/my-full-scale-run.yaml)
+>
+> # Step 2: Multi-node training using the EXACT same config YAML & container (without --tokenize-only)
+> sbatch --dependency=afterok:${TOK_ID} scripts/train_sft_multinode.sbatch configs/my-full-scale-run.yaml
+> ```
+
 ### Materializing Any Mix (`scripts/mix/materialize_mix.py`)
 
 ```bash

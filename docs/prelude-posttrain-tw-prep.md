@@ -108,7 +108,10 @@ sbatch "$ROOT/scripts/check_container.sbatch"
 # Step 2: 1-node (8 MI325X) 15-step smoke test (FSDP2 + selective ckpt + Liger + FA2 + ckpt save)
 sbatch "$ROOT/scripts/smoke_sft_r03_1node.sbatch"
 
-# Step 3: 1-GPU tokenize/pack full 1.936M-row r03 dataset into shared HF_DATASETS_CACHE (~20-40 min)
+# Step 3: 1-GPU tokenize/pack full dataset into shared HF_DATASETS_CACHE (~15-40 min)
+# IMPORTANT: Use the EXACT same config YAML, data.num_proc, sft.dataset_num_proc, container,
+# and HF_DATASETS_CACHE as Step 4 — changing data.num_proc or Python/datasets version causes
+# a full HF datasets cache miss and risks multi-node rank timeouts while rank 0 re-tokenizes.
 sbatch "$ROOT/scripts/tokenize_sft_r03.sbatch" \
   "$ROOT/configs/sft-r03-hp1-linear-to-0-tw.yaml"
 
