@@ -50,8 +50,8 @@ components:
     role: "Held-out 0.20x Apache-2.0 multi-turn IF (25M; total = 1.99x)"
   - dataset_id: openeurollm-model-identity
     share: 0.0
-    fixed_tokens: 780000
-    fixed_pilot_tokens: 390000
-    unique_pool_tokens: 780000
+    fixed_tokens: 640000
+    fixed_pilot_tokens: 320000
+    unique_pool_tokens: 648805
     mode: identity_36l
-    role: "Second 1.00x pass of 36-language OpenEuroLLM model identity (total = 2.00x)"
+    role: "Second ~1.00x pass of 36-language OpenEuroLLM model identity (total <= 2.00x)"
