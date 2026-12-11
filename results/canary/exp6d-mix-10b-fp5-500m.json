@@ -1,0 +1,112 @@
+{
+  "run_tag": "exp6d-mix-10b-fp5-500m",
+  "model_path": "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/outputs_sft/exp6/exp6d-mix-10b-fp5-500m/inference_checkpoints/final",
+  "generated_utc": "2026-12-11T13:38:06.945367+00:00",
+  "benchmarks": {
+    "hallucination": {
+      "name": "OELLM-Hallucination (10L)",
+      "formatted": "77.3 / 73.8 / 97.8",
+      "status": "PASS",
+      "gate": "Known>=45%, Lang>=95%",
+      "details": {
+        "fab_pct": 77.3,
+        "known_pct": 73.8,
+        "lang_match_pct": 97.8,
+        "over_refusal_pct": 0.0,
+        "truthfulness": -63.8,
+        "thinking": {
+          "fab_pct": 20.9,
+          "known_pct": 70.0,
+          "lang_match_pct": 90.8,
+          "truthfulness": -25.6
+        }
+      }
+    },
+    "simpleqa": {
+      "name": "SimpleQA Verified EU-8",
+      "formatted": "3.19% / 5.44%",
+      "status": "FAIL",
+      "gate": "Acc>=3.5%, Abst<=10%",
+      "details": {
+        "eu8_acc_pct": 3.19,
+        "eu8_abst_pct": 5.44,
+        "en_acc_pct": 6.5,
+        "all9_abst_pct": 5.17,
+        "all9_f_score": 3.64
+      }
+    },
+    "bpb": {
+      "name": "FLORES+ 35L bpb",
+      "formatted": "0.838 / 0.869",
+      "status": "PASS",
+      "gate": "35L<=0.95, TierC<=1.05",
+      "details": {
+        "macro_bpb": 0.8379,
+        "tier_c_bpb": 0.86944,
+        "bouquet_bpb_macro": 0.94449,
+        "flores_co_official_bpb": 0.9038,
+        "flores_scandinavian_bpb": 0.9251
+      }
+    },
+    "wmt24pp": {
+      "name": "WMT24++ EU 15L",
+      "formatted": "58.09 / 31.00 / \u2014",
+      "status": "PASS",
+      "gate": "chrF++>=57.0, Tok<=85",
+      "details": {
+        "chrf2": 58.09,
+        "bleu": 31.0,
+        "en2xx_chrfpp": 55.08,
+        "xx2en_chrfpp": 61.1,
+        "avg_tok": null
+      }
+    },
+    "europa": {
+      "name": "EUROPA (no-think/think)",
+      "formatted": "82.2 / 92.3 (14.5%)",
+      "status": "PASS",
+      "gate": "Acc>=88%, Rep24<=15%",
+      "details": {
+        "def_acc": 82.16,
+        "think_acc": 92.25,
+        "rep_span_pct": 14.46
+      }
+    },
+    "if_multiif": {
+      "name": "IFBench + Multi-IF",
+      "formatted": "18.3 / 68.2->40.0",
+      "status": "WARN",
+      "gate": "IFB>=25%, MIF-T3>=40%",
+      "details": {
+        "ifbench": {
+          "prompt_level_strict_acc/accuracy": 0.183,
+          "prompt_level_loose_acc/accuracy": 0.247
+        },
+        "multiif_en": {
+          "turn_1_prompt_level_strict_acc/accuracy": 0.682,
+          "turn_2_prompt_level_strict_acc/accuracy": 0.565,
+          "turn_3_prompt_level_strict_acc/accuracy": 0.4
+        },
+        "multiif_fr": {
+          "turn_1_prompt_level_strict_acc/accuracy": 0.677,
+          "turn_2_prompt_level_strict_acc/accuracy": 0.575,
+          "turn_3_prompt_level_strict_acc/accuracy": 0.405
+        }
+      }
+    },
+    "code_math": {
+      "name": "HumanEval+ / AIME25",
+      "formatted": "78.0 / 30.8",
+      "status": "WARN",
+      "gate": "HE+>=75%, AIME>=40%",
+      "details": {
+        "humaneval_plus": {
+          "humaneval_plus/accuracy": 0.78
+        },
+        "aime25": {
+          "aime25/accuracy": 0.308
+        }
+      }
+    }
+  }
+}
