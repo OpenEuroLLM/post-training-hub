@@ -67,11 +67,14 @@ FULLMIX_SPECS: list[tuple[str, str, str, str]] = [
 ]
 
 
-def _pick(d: dict[str, Any], keys: tuple[str, ...]) -> float | None:
-    for k in keys:
-        v = d.get(k)
-        if isinstance(v, (int, float)):
-            return float(v)
+def _pick(d: dict[str, Any], substrings: tuple[str, ...]) -> float | None:
+    if not isinstance(d, dict):
+        return None
+    for sub in substrings:
+        for k, v in d.items():
+            if sub in k and isinstance(v, (int, float)):
+                val = float(v)
+                return val * 100.0 if val <= 1.0 else val
     return None
 
 
