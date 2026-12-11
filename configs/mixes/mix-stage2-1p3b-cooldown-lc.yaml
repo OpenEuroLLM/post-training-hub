@@ -1,0 +1,57 @@
+schema_version: 1
+name: mix-stage2-1p3b-cooldown-lc
+description: >-
+  Option 1 Stage-2B Cooldown (+15.4% 65k Long-Context, 0% FinePDFs) — 1.30B
+  tokens identical to Stage-2A plus 200M clean 4k-65k synth-long-context to test
+  final-cooldown LC refresh vs. Stage-2A and Stage-2A+LC weight merge. LR 4e-6 -> 1e-6.
+full_scale_tokens: 1300000000
+max_epochs: 1.0
+max_seq_length: 65536
+default_seed: 102
+recommended_lr: 4.0e-6
+
+components:
+  - dataset_id: silo-sft-v1-en
+    share: 0.3638
+    unique_pool_tokens: 12600000000
+    mode: think_en
+    role: "Remaining 0.038x Silo-SFT-v1 EN (473M; Stage-1+2 total <= 1.00x)"
+  - dataset_id: dolci-think-sft-en
+    share: 0.2217
+    unique_pool_tokens: 6000000000
+    mode: think_en
+    role: "Remaining 0.048x Dolci-Think-SFT EN (288M; Stage-1+2 total <= 1.00x)"
+  - dataset_id: synth-long-context-sft
+    share: 0.1538
+    unique_pool_tokens: 2000000000
+    mode: no_think_lc
+    role: "Extra 200M clean 4k-65k long-context refresh (0.10x; Stage-1+2 total = 0.60x)"
+  - dataset_id: dolci-instruct-sft-en
+    share: 0.1151
+    unique_pool_tokens: 1500000000
+    mode: no_think_en
+    include_langs: ["en"]
+    role: "Remaining 0.100x Dolci-Instruct EN + dolci_tool_use (150M; total = 1.00x)"
+  - dataset_id: silo-sft-v1-eu-bridge
+    share: 0.0766
+    unique_pool_tokens: 499400000
+    mode: think_en_to_eu
+    role: "Held-out 0.20x 34L EU -> EN <think> -> EU bridge (100M; total = 2.00x)"
+  - dataset_id: euromultisynth-instruct-v0.1
+    share: 0.0500
+    unique_pool_tokens: 328100000
+    mode: no_think_eu
+    exclude_langs: ["en", "ka", "ga"]
+    role: "Held-out 0.20x 33L clean EU /no_think (65M; total = 1.99x)"
+  - dataset_id: smoltalk2-multiturn-if
+    share: 0.0190
+    unique_pool_tokens: 125000000
+    mode: think_en_mt_if
+    role: "Held-out 0.20x Apache-2.0 multi-turn IF (25M; total = 1.99x)"
+  - dataset_id: openeurollm-model-identity
+    share: 0.0
+    fixed_tokens: 780000
+    fixed_pilot_tokens: 390000
+    unique_pool_tokens: 780000
+    mode: identity_36l
+    role: "Second 1.00x pass of 36-language OpenEuroLLM model identity (total = 2.00x)"
