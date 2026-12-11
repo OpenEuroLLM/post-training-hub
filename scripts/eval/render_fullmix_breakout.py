@@ -53,17 +53,12 @@ BASE_ROW: dict[str, Any] = {
 
 FULLMIX_SPECS: list[tuple[str, str, str, str]] = [
     # (tag, display_label, group, color)
-    ("exp1a-r03-raw-500m",              "Exp 1A: Legacy r03 raw\n71% Dolci · 29% raw EuroMS",               "ref",   "#64748b"),
-    ("exp1b-r03-clean-500m",            "Exp 1B: Clean r03\n75% Dolci · 25% clean EuroMS",                  "ref",   "#475569"),
-    ("exp1d-ref-prelude-sft-run3-500m", "Exp 1D: Prelude run3 ref\n80% Prop · 10% D-Thk · 10% EuroMS",      "ref",   "#7c3aed"),
-    ("exp1e-ref-marianna-sft-v2-500m",  "Exp 1E: Marianna v2 ref\n76% INT3 · 19% AgTrv · 5% SWE/IF",        "ref",   "#b45309"),
-    ("exp6d-mix-10b-fp5-500m",          "Exp 6D: Clean 10B · 5% FP\nEU-dense + 5% FinePDFs EU34",           "clean", "#0284c7"),
-    ("exp6h-mix-10b-fp0-500m",          "Exp 6H: Clean 10B · 0% FP\nOption 2 partner mix (pure chat)",      "clean", "#0ea5e9"),
-    ("exp6e-mix-23b-max1x-fp0-500m",    "Exp 6E: Clean 23B · 0% FP\n<=1x EN, 0% FinePDFs",                  "clean", "#0d9488"),
-    ("exp6b-mix-b-500m",                "Exp 6B: Clean 25B · 10% FP\n<=1x EN + 10% FinePDFs EU34",          "clean", "#14b8a6"),
-    ("exp6f-mix-43p5b-max2x-fp0-500m",  "Exp 6F: Clean 43.5B · 0% FP\n2x EN, 0% FinePDFs",                  "clean", "#2563eb"),
-    ("exp6g-mix-47b-max2x-fp7-500m",    "Exp 6G: Clean 47B · 7% FP\nOption 3 partner mix (2x EN + 7% FP)",  "clean", "#1d4ed8"),
-    ("exp6i-mix-stage1-23b-fp5-500m",   "Exp 6I: Stage-1 Final Mix [LIVE]\nOption 1 (23.1B · 5.2% FP · 4.3% LC)", "live", "#15803d"),
+    ("exp1a-r03-raw-500m",              "Exp 1A: Legacy r03 raw\nPrior ratio-study mix (71% Dolci · 29% EU)", "ref",   "#64748b"),
+    ("exp1d-ref-prelude-sft-run3-500m", "Exp 1D: Prelude SFT run3 ref\nPrior 50B mix (80% Prop · 10% D-Thk · 10% EU)", "ref",   "#7c3aed"),
+    ("exp1e-ref-marianna-sft-v2-500m",  "Exp 1E: Marianna SFT v2 ref\nPrior 37.7B mix (76% INT3 · 19% AgTrv · 5% SWE)", "ref",   "#b45309"),
+    ("exp6i-mix-stage1-23b-fp5-500m",   "Option 1 (Exp 6I): Stage-1 Final [LIVE]\n23.1B · <=1x EN · 5.2% FP EU34 · 4.3% LC", "live",  "#15803d"),
+    ("exp6h-mix-10b-fp0-500m",          "Option 2 (Exp 6H): EU-Dense 10B\n10.0B · 0% FP · 14.5% EU chat · 5.0% LC", "clean", "#0284c7"),
+    ("exp6g-mix-47b-max2x-fp7-500m",    "Option 3 (Exp 6G): Max-2x 47B\n47.0B · 2x EN · 7.5% FP · 4.3% LC", "clean", "#1d4ed8"),
 ]
 
 
@@ -185,7 +180,7 @@ def render_core_chart(rows: list[dict[str, Any]], out_paths: list[Path]) -> None
     n = len(rows)
     y_pos = np.arange(n)
 
-    fig, axes = plt.subplots(1, 4, figsize=(19.5, 0.72 * n + 2.3), sharey=True)
+    fig, axes = plt.subplots(1, 4, figsize=(19.5, 0.88 * n + 2.4), sharey=True)
     fig.patch.set_facecolor("white")
 
     # Panel 1: FLORES+ 35L (solid bar) & Tier-C (bottom bar)
@@ -291,7 +286,7 @@ def render_hygiene_chart(rows: list[dict[str, Any]], out_paths: list[Path]) -> N
     n = len(rows)
     y_pos = np.arange(n)
 
-    fig, axes = plt.subplots(1, 4, figsize=(19.5, 0.72 * n + 2.3), sharey=True)
+    fig, axes = plt.subplots(1, 4, figsize=(19.5, 0.88 * n + 2.4), sharey=True)
     fig.patch.set_facecolor("white")
 
     # Panel 1: EUROPA 36L (/no_think solid vs /think darker/teal)
