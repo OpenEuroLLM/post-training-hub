@@ -13,7 +13,11 @@
     "mmlu_prox": 60.18,
     "polymath": 45.53,
     "ruler_32k": 92.86,
-    "ruler_96k": 84.92
+    "ruler_96k": 84.92,
+    "mif_it_t1": 83.37,
+    "mif_it_t3": 48.28,
+    "mif_pt_t1": 83.02,
+    "mif_pt_t3": 50.38
   },
   "notes": {
     "bfcl": "joburdge-tb-422c3a-lighteval-bfcl-nonlive (n=1390, acc=83.09%)",
@@ -24,7 +28,9 @@
     "mmlu_pro": "TW 66351 (n=2000, /think, max_tokens=16384, acc=50.75%, trunc=16.95%, avg_tok=4713.2, 61.2% on completed)",
     "mmlu_prox_lite": "TW 66356 (10 EU langs, n=5880, /think, acc=60.18%, trunc=15.39%, avg_tok=4942.8, 71.2% on completed)",
     "polymath_eu": "TW 66357 (6 EU langs x 4 tiers, n=3000, /think, macro=45.53%, dw=26.17%, low=89.6/med=51.2/high=32.5/top=8.8, trunc=40.00%, avg_tok=10519.0)",
-    "oneruler_oellm_eu": "TW 66355 (18 EU langs, /no_think, 32k=92.86% [95.6% present/86.1% absent], 96k=84.92% [84.4% present/86.1% absent], overall=88.89%, trunc=3.17%, avg_tok=24.1)"
+    "oneruler_oellm_eu": "TW 66355 (18 EU langs, /no_think, 32k=92.86% [95.6% present/86.1% absent], 96k=84.92% [84.4% present/86.1% absent], overall=88.89%, trunc=3.17%, avg_tok=24.1)",
+    "multiif_it": "MF cdd2246f (T1=83.37, T2=68.15, T3=48.28)",
+    "multiif_pt": "MF a4fee25c (T1=83.02, T2=66.60, T3=50.38)"
   },
   "belebele_29l": {
     "bul_Cyrl": 88.33,

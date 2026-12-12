@@ -1,0 +1,14 @@
+{
+  "run_tag": "prelude-s1-23b-fp5-step5000",
+  "tokens_b": 20.7,
+  "label": "Stage-1 step-5000 (20.7B)",
+  "short": "S1 s5000 (20.7B)",
+  "values": {
+    "flores_chrf": 59.59,
+    "bouquet_chrf": 62.3
+  },
+  "notes": {
+    "flores_plus_eu": "TW 66391 (34 non-EN langs x 2 dirs = 6800 items, chrF++=59.59, BLEU=34.75, trunc=0.04%, avg_tok=33.4)",
+    "bouquet_eu": "TW 66394 (34 non-EN langs x 2 dirs = 10200 items, chrF++=62.30, BLEU=40.81, trunc=0.01%, avg_tok=19.2)"
+  }
+}

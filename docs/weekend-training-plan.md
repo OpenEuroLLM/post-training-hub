@@ -233,8 +233,8 @@ sbatch --dependency=afterok:${TOK_ID} scripts/train_sft_multinode.sbatch configs
 | **`Stage-1 step-5000` / `final`** | `20.7–23.1B` | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* |
 | **`Stage-2 Winner` (`S2-0..3 / Merge`)** | `~24.4B` | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* |
 | **`Apertus v1.5 8B`** *(EU peer)* | — | `65.0%` | `24.1%` | `20.1%` | *Pending* | `86.7 → 52.5 → 32.0%` | `81.8%` | `60.5%` | `42.8% / 48.9%` | `94.4% / 76.2%` |
-| **`EuroLLM1.5-9B-SFT`** *(EU peer, `40k`)* | — | — | — | — | N/A | *Running (MF 5L)* | `71.1%` | — | `46.5%` / *live* | `53.2%` *(30k)* / N/A |
-| **`Qwen3.5-9B`** *(frontier peer)* | — | `75.8%` | `77.5%` | `38.9%` | `46.3%` | `EN/FR T3: 65.8/68.3%` *(ES/IT/PT MF)* | `89.8%` | `72.0%` | `71.7% / 78.4%` | `98.4% / 97.6%` |
+| **`EuroLLM1.5-9B-SFT`** *(EU peer, `40k`)* | — | — | — | — | N/A | `75.9 → 58.6 → 38.8%` | `71.1%` | — | `46.5%` / *live* | `53.2%` *(30k)* / N/A |
+| **`Qwen3.5-9B`** *(frontier peer)* | — | `75.8%` | `77.5%` | `38.9%` | `46.3%` | `76.0 → 68.6 → 63.4%` | `89.8%` | `72.0%` | `71.7% / 78.4%` | `98.4% / 97.6%` |
 | **`Gemma-4-12B-it`** *(frontier peer)* | — | `86.8%` | `64.8%` | `70.0%` | `49.1%` | **`90.7 → 78.6 → 68.8%`** | **`91.8%†`** *(chat-tmpl)* | `N/A*` *(66386 live)* | `69.2% / 75.2%` | `99.2% / 98.4%` |
 
 *†`Gemma-4-12B-it` 5-shot `Belebele 29L` (`91.8%`, `eng 95.6%` / worst `mlt 82.6%`) evaluated as a special case with `--apply_chat_template --fewshot_as_multiturn` (`TW 66380`, HF backend) because raw `lm-eval` omits `<bos>` (`add_bos_token=False` in `tokenizer.json`) and IT chat template (scoring `37.8%` raw); chat-templated `Global-MMLU 16L` (`*`) is running in `TW 66386`.*
