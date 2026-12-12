@@ -134,6 +134,7 @@ MF_CKPT_METRICS: dict[str, dict[str, float]] = {
     "exp6i-mix-stage1-23b-fp5-500m": {"bfcl": 81.60},
     "prelude-s1-23b-fp5-step1000":   {"bfcl": 82.59, "gpqa": 28.28},
     "prelude-s1-23b-fp5-step2000":   {"bfcl": 83.09, "gpqa": 32.32},
+    "prelude-s1-23b-fp5-step4000":   {"bfcl": 83.09, "gpqa": 38.89},
 }
 
 STAGE1_CKPT_ORDER: list[tuple[str, float, str]] = [
@@ -385,7 +386,7 @@ def render_ckpt_trajectory(pts: list[dict[str, Any]], out_paths: list[Path]) -> 
         ("europa_35l_thk", "EUROPA 35L /think Acc ↑ (%)",    "{:.1f}", (65.0, 102.5),["marianna", "dpo_ad"]),
         ("europa_rep24",   "EUROPA Rep24 Loop Rate ↓ (%)",   "{:.1f}", (0.0, 35.0),  ["marianna", "dpo_ad"]),
         ("multiif_t3",     "Multi-IF Turn-3 Strict ↑ (%)",   "{:.1f}", (10.0, 60.0), ["marianna", "dpo_ad"]),
-        ("he_plus",        "HumanEval+ Pass@1 ↑ (%)",        "{:.1f}", (52.0, 92.0), ["base", "marianna", "dpo_ad"]),
+        ("he_plus",        "HumanEval+ (avg@8) ↑ (%)",       "{:.1f}", (52.0, 92.0), ["base", "marianna", "dpo_ad"]),
         ("bfcl",           "BFCL Non-Live Tool Use ↑ (%)",   "{:.1f}", (52.0, 90.0), ["marianna", "dpo_ad"]),
         ("gpqa",           "GPQA Diamond ↑ (%)",             "{:.1f}", (15.0, 54.0), ["marianna", "dpo_ad"]),
         ("ruler_131k",     "RULER 131k Macro (9 Tasks) ↑ (%)","{:.1f}", (-4.0, 78.0), ["base", "marianna", "dpo_ad"]),

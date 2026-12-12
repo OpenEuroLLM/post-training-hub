@@ -128,9 +128,9 @@
         "judge": "gemma-4-31b-it"
       },
       "epistemic": {
-        "simpleqa_abst_pct": 3.0,
-        "halu_fab_nothink_pct": 71.8,
-        "halu_known_pct": 43.2
+        "simpleqa_abst_pct": 3.4,
+        "halu_fab_nothink_pct": 67.3,
+        "halu_known_pct": 78.8
       }
     },
     {
@@ -150,9 +150,9 @@
       },
       "europa_alignment": null,
       "epistemic": {
-        "simpleqa_abst_pct": 4.9,
-        "halu_fab_nothink_pct": 91.6,
-        "halu_known_pct": 42.8
+        "simpleqa_abst_pct": 19.8,
+        "halu_fab_nothink_pct": null,
+        "halu_known_pct": null
       }
     },
     {
@@ -172,9 +172,9 @@
       },
       "europa_alignment": null,
       "epistemic": {
-        "simpleqa_abst_pct": 0.9,
-        "halu_fab_nothink_pct": 85.4,
-        "halu_known_pct": 47.4
+        "simpleqa_abst_pct": 0.0,
+        "halu_fab_nothink_pct": 58.2,
+        "halu_known_pct": 70.0
       }
     },
     {
@@ -199,9 +199,9 @@
         "judge": "gemma-4-31b-it"
       },
       "epistemic": {
-        "simpleqa_abst_pct": 6.4,
-        "halu_fab_nothink_pct": 51.4,
-        "halu_known_pct": 57.4
+        "simpleqa_abst_pct": 23.5,
+        "halu_fab_nothink_pct": 19.1,
+        "halu_known_pct": 60.0
       }
     }
   ]

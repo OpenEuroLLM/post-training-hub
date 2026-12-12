@@ -466,9 +466,9 @@ def main() -> int:
     panel_h = 1.12 + n_display_rows * row_h
 
     notes = [
-        "Per-column color scaling across displayed models: greener / bluer = stronger within column; bold = best value in column (lowest for ↓ metrics: Rep24, Halu Fab., FLORES+ bpb).",
-        "Multi-IF T1–T3 Avg = mean prompt-level strict accuracy across Turns 1–3 (EN+FR), with Turn 3 emphasized separately; Multi-IF 5-EU Turn 1 = 5-language mean (EN/FR/ES/IT/PT; step-2000 5-EU Turn 3 = 50.0%).",
-        "Dark grey (N/A) = not applicable to base models or exceeds EuroLLM1.5-9B's 40k window. N/A* on Gemma-4-12B-it Belebele/Global-MMLU = original raw lm-eval omitted <bos> & chat template (chat-templated rerun queued; 50-sample check = 90–98% Belebele).",
+        "Per-column color scaling across displayed models: green = single-split metrics, blue = multi-turn/multi-language composite summaries (Multi-IF T1–3 Avg, 5-EU T1/T3); bold = best value in column (lowest for ↓ metrics).",
+        "HumanEval+ reports avg@8 (epochs=8, temp=0.6, 1,312 rollouts) across SFT v3 & peers (Prelude Base = 0-shot lm-eval; Prelude DPO-AD = /no_think ep=1, avg@8 pending). Multi-IF 5-EU averages EN/FR/ES/IT/PT.",
+        "Dark grey (N/A) = not applicable to base models or exceeds EuroLLM1.5-9B's 40k window. N/A* on Gemma-4-12B-it Belebele/Global-MMLU = raw lm-eval omitted <bos> & chat template (chat-templated reruns pending; 50-sample check = 90–98% Belebele).",
     ]
     header_h = 0.92
     gap_between = 0.44

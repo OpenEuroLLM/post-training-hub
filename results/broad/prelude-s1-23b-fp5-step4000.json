@@ -5,21 +5,25 @@
   "short": "S1 s4000 (16.6B)",
   "values": {
     "bfcl": 83.09,
+    "gpqa": 38.89,
     "belebele": 87.05,
     "flores_chrf": 59.65,
     "bouquet_chrf": 63.38,
     "mmlu_pro": 50.75,
     "mmlu_prox": 60.18,
+    "polymath": 45.53,
     "ruler_32k": 92.86,
     "ruler_96k": 84.92
   },
   "notes": {
     "bfcl": "joburdge-tb-422c3a-lighteval-bfcl-nonlive (n=1390, acc=83.09%)",
+    "gpqa": "joburdge-tb-9601e4-lighteval-dp8-gpqa-diamond (n=198, acc=38.89%, 56/198 hit MAX_TOKENS = 28.28%, 54.2% on completed)",
     "belebele": "joburdge-tb-817f64-lmeval-belebele-bul-cyrl (29 EU langs, 5-shot, mean=87.05%)",
     "flores_plus_eu": "TW 66348 (34 non-EN langs x 2 dirs = 6800 items, chrF++=59.65, BLEU=34.71, trunc=0.03%, avg_tok=33.3)",
     "bouquet_eu": "TW 66349 (34 non-EN langs x 2 dirs = 10200 items, chrF++=63.38, BLEU=42.78, trunc=0.01%, avg_tok=18.9)",
     "mmlu_pro": "TW 66351 (n=2000, /think, max_tokens=16384, acc=50.75%, trunc=16.95%, avg_tok=4713.2, 61.2% on completed)",
     "mmlu_prox_lite": "TW 66356 (10 EU langs, n=5880, /think, acc=60.18%, trunc=15.39%, avg_tok=4942.8, 71.2% on completed)",
+    "polymath_eu": "TW 66357 (6 EU langs x 4 tiers, n=3000, /think, macro=45.53%, dw=26.17%, low=89.6/med=51.2/high=32.5/top=8.8, trunc=40.00%, avg_tok=10519.0)",
     "oneruler_oellm_eu": "TW 66355 (18 EU langs, /no_think, 32k=92.86% [95.6% present/86.1% absent], 96k=84.92% [84.4% present/86.1% absent], overall=88.89%, trunc=3.17%, avg_tok=24.1)"
   },
   "belebele_29l": {

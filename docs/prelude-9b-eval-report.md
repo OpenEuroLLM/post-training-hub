@@ -276,8 +276,8 @@ Taken together, the 9-model evaluation suite establishes four concrete findings 
    - **`Prelude DPO-AD`** achieves clean `EUROPA` reasoning (`88.7%` `/think`, `5.6%` `Rep24`), strong multi-turn IF (`41.1%` `Multi-IF EN T3`), and low fictional-entity fabrication (`8.2%`), but incurs severe EU distribution shift (`1.397` `FLORES+` bpb), translation loss (`49.40` `WMT24++`), over-refusal on real facts (`35.3%` `SimpleQA` abstention, `0.6%` EU-8 acc, `18.8%` Known EU Recall), and `131k` long-context collapse (`0.0%` `RULER @ 131k`, `1.1%` `OneRuler 96k` present retrieval).
 3. **Clear gaps vs. frontier 9B–12B open-weights peers (`Qwen3.5-9B`, `Gemma-4-12B-it`):** Across `AIME 2025`, `GPQA Diamond`, `LiveCodeBench v6`, `IFBench`, `Multi-IF`, `MultiChallenge`, `LongBench v2`, and `OpenThoughts-TBLite`, substantial headroom remains in verifiable instruction following, token-efficient reasoning (avoiding `16k/32k` cap hits), `131k` long-context retention, and multi-step tool/terminal agency.
 4. **Next steps (documented in the two companion reports):**
-   - **Clean Post-Training Ablation Results (`prelude-clean-ablation-results.pdf`):** Controlled `0.5B`-token ablations (`18` completed pilots) isolating LR (`1e-5 / 2e-5 / 4e-5`), dataset hygiene, thinking backbones, `/think` EU language drift, multi-turn IF, `FinePDFs` EU prose, and `65k` long-context filtering.
-   - **Clean SFT Mix Decision Proposal (`prelude-clean-sft-mix-decision.pdf`):** Vetted dataset inventory, hard `<= 2.0×` repetition and `max_seq_len` constraints, Stage-1 / Stage-2 hold-out policy, and concrete `10B`, `23–25B`, and `43.5–47B` candidate mixes.
+   - **`Prelude 9B SFT v3` Ablation Results (`prelude-clean-ablation-results.pdf`):** Controlled `0.5B`-token ablations (`18` completed pilots) isolating LR (`1e-5 / 2e-5 / 4e-5`), dataset hygiene, thinking backbones, `/think` EU language drift, multi-turn IF, `FinePDFs` EU prose, and `65k` long-context filtering.
+   - **`Prelude 9B SFT v3` Mix Decision Proposal (`prelude-clean-sft-mix-decision.pdf`):** Vetted dataset inventory, hard `<= 2.0×` repetition and `max_seq_len` constraints, Stage-1 / Stage-2 hold-out policy, and concrete `10B`, `23–25B`, and `43.5–47B` candidate mixes.
 
 ---
 
@@ -462,15 +462,15 @@ Taken together, the 9-model evaluation suite establishes four concrete findings 
 
 #### D.1 Summary Base-Regression Table (including Both `Prelude Base` Anchors)
 
-| Metric | Marianna SFT v2 | Prelude DPO-AD | Prelude v0.2 | Base (pre-ext) | Base (256k) | Apertus v1.5 8B | EuroLLM1.5-9B | Qwen3.5-9B | Gemma-4-12B |
+| Metric | Marianna SFT v2 | Prelude DPO-AD | Prelude v0.2 | Base (pre-ext) | Base (256k) | Apertus v1.5 8B | EuroLLM1.5-9B | Qwen3.5-9B | Gemma-4-12B-it |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **MultiBLiMP EU** *(28L, 0-shot, `acc_norm`, `lm-eval`)* | 94.4% | 79.8% | 82.0% | 94.2% | 93.7% | 90.7% | — | 92.0% | 65.0% |
-| **Belebele EU** *(29L, 5-shot, `lm-eval`)* | 85.2% | 82.6% | 79.0% | 86.6% | 85.6% | 81.8% | — | 89.8% | 37.8% |
-| **Global-MMLU EU** *(16L, 5-shot, `lm-eval`)* | 62.8% | 56.8% | 55.5% | 65.8% | 64.7% | 60.5% | — | 72.0% | 34.6% |
-| **Section Avg — Core 3 Base Retention** *(MultiBLiMP + Belebele + G-MMLU)* | **80.8%** | **73.1%** | **72.2%** | **82.2%** | **81.3%** | **77.7%** | — | **84.6%** | **45.8%** |
-| **INCLUDE EU** *(20L, 0-shot, `lm-eval`)* | 62.1% | 54.3% | 54.2% | 64.1% | 63.5% | 60.9% | — | 69.2% | 24.5% |
-| **ARC-Challenge MT** *(22L, 0-shot, `acc_norm`, `lm-eval`)* | 43.4% | 34.9% | 32.3% | 48.4% | 47.4% | 50.4% | — | 46.2% | 25.1% |
-| **Section Avg — 4-Suite Base Decomposition** *(harness-matched live `lm-eval`)* | 71.3% | 62.9% | 61.9% | 73.3% | 72.5% | 71.0% | — | 74.3% | 38.1% |
+| **MultiBLiMP EU** *(28L, 0-shot, `acc_norm`, `lm-eval`)* | 94.4% | 79.8% | 82.0% | 94.2% | 93.7% | 90.7% | — | 92.0% | N/A* *(raw 65.0%)* |
+| **Belebele EU** *(29L, 5-shot, `lm-eval`)* | 85.2% | 82.6% | 79.0% | 86.6% | 85.6% | 81.8% | — | 89.8% | N/A* *(raw 37.8%)* |
+| **Global-MMLU EU** *(16L, 5-shot, `lm-eval`)* | 62.8% | 56.8% | 55.5% | 65.8% | 64.7% | 60.5% | — | 72.0% | N/A* *(raw 34.6%)* |
+| **Section Avg — Core 3 Base Retention** *(MultiBLiMP + Belebele + G-MMLU)* | **80.8%** | **73.1%** | **72.2%** | **82.2%** | **81.3%** | **77.7%** | — | **84.6%** | **N/A*** |
+| **INCLUDE EU** *(20L, 0-shot, `lm-eval`)* | 62.1% | 54.3% | 54.2% | 64.1% | 63.5% | 60.9% | — | 69.2% | N/A* *(raw 24.5%)* |
+| **ARC-Challenge MT** *(22L, 0-shot, `acc_norm`, `lm-eval`)* | 43.4% | 34.9% | 32.3% | 48.4% | 47.4% | 50.4% | — | 46.2% | N/A* *(raw 25.1%)* |
+| **Section Avg — 4-Suite Base Decomposition** *(harness-matched live `lm-eval`)* | 71.3% | 62.9% | 61.9% | 73.3% | 72.5% | 71.0% | — | 74.3% | N/A* |
 | **Global-PIQA EU** *(31 tasks / 30L, 0-shot, pretraining reference log ref)* | — | — | — | 72.8% *(Ref)* | 76.3% *(Ref)* | 74.7% *(Ref)* | — | — | — |
 
 #### D.2 Per-Language Breakdown — `MultiBLiMP` (28 Supported EU Languages, 0-shot)
@@ -650,8 +650,8 @@ Taken together, the 9-model evaluation suite establishes four concrete findings 
 | **`Marianna SFT v2`** *(37.7B)* | `79.5%` | `95.6%` | `4.4%` | `87.6%` | **`0.1%`** | `97.7%` | *Re-running (`/no_think`)* |
 | **`Prelude DPO-AD`** *(legacy DPO)* | `67.5%` | **`98.0%`** | **`2.0%`** | `82.8%` | `35.3%` | **`8.2%`** | *Re-running (`/no_think`)* |
 | **`SFT v3 step-2000`** *(8.3B, SFT only)* | **`99.5%`** | `70.8%` | `29.2%` | `85.2%` | `5.4%` | `58.6%` | *Re-running (`/no_think`)* |
-| **`SFT v3 step-4000`** *(16.6B, SFT only)* | **`99.5%`** | `71.6%` | `28.4%` | `85.6%` | `6.8%` | `62.3%` | *Re-running (`/no_think`)* |
-| **`Apertus v1.5 8B`** *(EU peer)* | `91.5%` | `92.8%` | `7.2%` | `92.2%` | `3.0%` | `71.8%` | **`82.2%`** (`78.8%` pass) |
-| **`EuroLLM1.5-9B-SFT`** *(EU peer)* | `96.0%` | `94.4%` | `5.6%` | **`95.2%`** | `4.9%` | `91.6%` | *Re-running (`/no_think`)* |
-| **`Qwen3.5-9B`** *(frontier peer)* | `72.5%` | `94.8%` | `5.2%` | `83.7%` | `0.9%` | `85.4%` | *Re-running (`/no_think`)* |
-| **`Gemma-4-12B-it`** *(frontier peer)* | `87.5%` | `95.2%` | `4.8%` | `91.4%` | `6.4%` | `51.4%` | `78.7%` (`69.4%` RefCal) |
+| **`SFT v3 step-4000`** *(16.6B, SFT only)* | **`99.5%`** | `71.6%` | `28.4%` | `85.6%` | `6.8%` | `62.3%` | **`77.9%`** (**`81.7%`** RefCal) |
+| **`Apertus v1.5 8B`** *(EU peer)* | `91.5%` | `92.8%` | `7.2%` | `92.2%` | `3.4%` | `67.3%` | **`82.2%`** (`78.8%` pass) |
+| **`EuroLLM1.5-9B-SFT`** *(EU peer)* | `96.0%` | `94.4%` | `5.6%` | **`95.2%`** | `19.8%` | — | *Ignores `/no_think` (`16.1%` cap)* |
+| **`Qwen3.5-9B`** *(frontier peer)* | `72.5%` | `94.8%` | `5.2%` | `83.7%` | **`0.0%`** | `58.2%` | *Running (`TW 66372`)* |
+| **`Gemma-4-12B-it`** *(frontier peer)* | `87.5%` | `95.2%` | `4.8%` | `91.4%` | `23.5%` | `19.1%` | `78.7%` (`69.4%` RefCal) |

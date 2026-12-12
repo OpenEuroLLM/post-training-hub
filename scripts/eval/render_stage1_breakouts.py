@@ -491,11 +491,11 @@ def render_token_usage_caps(snap: str) -> None:
 
     base_allowed = {"wmt", "sqa"}
     eu15_na = {"lb2"}
-    # Compute column-best (lowest) for bolding
-    col_best: dict[str, float | None] = {}
+    # Compute column-best (lowest) for bolding using 1-decimal displayed precision
+    col_best: dict[str, str | None] = {}
     for ckey, _, _, fn in hm_cols:
         vals = [fn(r) for r in rows if fn(r) is not None]
-        col_best[ckey] = min(vals) if vals else None
+        col_best[ckey] = f"{min(vals):.1f}" if vals else None
 
     for i, (kind, payload) in enumerate(display_items):
         y_bot = grid_top - (i + 1) * row_h
@@ -513,7 +513,7 @@ def render_token_usage_caps(snap: str) -> None:
         for j, (ckey, _, _, fn) in enumerate(hm_cols):
             val = fn(r)
             x0 = label_w + j * col_w
-            is_best = val is not None and col_best[ckey] is not None and abs(val - col_best[ckey]) < 1e-6
+            is_best = val is not None and col_best[ckey] is not None and f"{val:.1f}" == col_best[ckey]
             if val is None:
                 if (r["key"] == "pbase" and ckey not in base_allowed) or (r["key"] == "eu15_9b" and ckey in eu15_na):
                     bg, fg_c, txt = "#cfd7df", "#4d5d6c", "N/A"

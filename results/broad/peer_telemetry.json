@@ -115,6 +115,11 @@
       },
       "longbench2": {
         "invalid_rate_pct": 11.13
+      },
+      "humaneval_plus": {
+        "n": 1312,
+        "truncated_rate_pct": 14.3,
+        "avg_completion_tokens": 5533.0
       }
     },
     "dpo-ad": {
@@ -202,6 +207,11 @@
       },
       "longbench2": {
         "invalid_rate_pct": 71.17
+      },
+      "humaneval_plus": {
+        "n": 1312,
+        "truncated_rate_pct": 10.8,
+        "avg_completion_tokens": 3440.0
       }
     },
     "apertus15": {
@@ -286,6 +296,11 @@
         "trace_loop_rate_pct": 3.95,
         "budget_exhausted_rate_pct": 1.61,
         "avg_completion_tokens": 696.5
+      },
+      "humaneval_plus": {
+        "n": 1312,
+        "truncated_rate_pct": 0.1,
+        "avg_completion_tokens": 159.0
       }
     },
     "eu15_9b": {
@@ -417,6 +432,11 @@
       },
       "longbench2": {
         "invalid_rate_pct": 14.51
+      },
+      "humaneval_plus": {
+        "n": 1312,
+        "truncated_rate_pct": 0.5,
+        "avg_completion_tokens": 1315.0
       }
     },
     "gemma4": {
@@ -504,6 +524,11 @@
       },
       "longbench2": {
         "invalid_rate_pct": 3.6
+      },
+      "humaneval_plus": {
+        "n": 1312,
+        "truncated_rate_pct": 0.1,
+        "avg_completion_tokens": 287.0
       }
     }
   }

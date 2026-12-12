@@ -30,9 +30,9 @@
       "truncated_rate_pct": 35.42
     },
     "humaneval_plus": {
-      "n": 164,
-      "avg_completion_tokens": 3789.1,
-      "truncated_rate_pct": 10.37
+      "n": 1312,
+      "avg_completion_tokens": 3551.0,
+      "truncated_rate_pct": 8.8
     },
     "ifbench": {
       "n": 300,
@@ -76,9 +76,9 @@
       "truncated_rate_pct": 27.5
     },
     "humaneval_plus": {
-      "n": 164,
-      "avg_completion_tokens": 3633.2,
-      "truncated_rate_pct": 8.54
+      "n": 1312,
+      "avg_completion_tokens": 3450.0,
+      "truncated_rate_pct": 6.9
     },
     "ifbench": {
       "n": 300,
@@ -124,6 +124,13 @@
       "unclosed_think_rate_pct": 0.0,
       "empty_answer_rate_pct": 39.97,
       "avg_completion_tokens": 10836.4
+    },
+    "oneruler_oellm_eu": {
+      "n": 252,
+      "truncated_rate_pct": 4.37,
+      "unclosed_think_rate_pct": 0.0,
+      "empty_answer_rate_pct": 0.0,
+      "avg_completion_tokens": 26.6
     }
   },
   "prelude-s1-23b-fp5-step3000": {
@@ -157,9 +164,9 @@
       "truncated_rate_pct": 33.0
     },
     "humaneval_plus": {
-      "n": 164,
-      "avg_completion_tokens": 4026.9,
-      "truncated_rate_pct": 9.15
+      "n": 1312,
+      "avg_completion_tokens": 4475.0,
+      "truncated_rate_pct": 11.0
     },
     "multiif_en": {
       "n": 909,
@@ -203,9 +210,9 @@
       "truncated_rate_pct": 31.33
     },
     "humaneval_plus": {
-      "n": 164,
-      "avg_completion_tokens": 5107.4,
-      "truncated_rate_pct": 15.85
+      "n": 1312,
+      "avg_completion_tokens": 4871.0,
+      "truncated_rate_pct": 12.7
     },
     "multiif_en": {
       "n": 909,
@@ -245,12 +252,23 @@
       "empty_answer_rate_pct": 15.15,
       "avg_completion_tokens": 4942.8
     },
+    "polymath_eu": {
+      "n": 3000,
+      "truncated_rate_pct": 40.0,
+      "unclosed_think_rate_pct": 0.0,
+      "empty_answer_rate_pct": 38.37,
+      "avg_completion_tokens": 10519.0
+    },
     "oneruler_oellm_eu": {
       "n": 252,
       "truncated_rate_pct": 3.17,
       "unclosed_think_rate_pct": 0.0,
       "empty_answer_rate_pct": 0.0,
       "avg_completion_tokens": 24.1
+    },
+    "gpqa": {
+      "n": 198,
+      "truncated_rate_pct": 28.28
     }
   }
 }

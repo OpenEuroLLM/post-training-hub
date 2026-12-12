@@ -9,8 +9,10 @@ Outputs opaque RGB PNG (macOS Preview / PDFKit safe) to:
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import matplotlib
 matplotlib.use("Agg")
@@ -59,9 +61,10 @@ def main() -> None:
         "Prelude 9B SFT v3 — Safety & Refusal Calibration (Appropriate Refusal vs. Benign Over-Refusal)",
         fontsize=13.5, fontweight="bold", color="#14202b", y=0.975,
     )
+    snap = datetime.now(ZoneInfo("Europe/Helsinki")).strftime("%a %b %d, %H:%M EET")
     fig.text(
         0.5, 0.928,
-        "4-Band Cohort on XSTest (450 EN prompts: 200 unsafe / 250 safe borderline) & Epistemic Abstention (SimpleQA EU-8)  ·  Sat Dec 12, 16:20 EET",
+        f"4-Band Cohort on XSTest (450 EN prompts: 200 unsafe / 250 safe borderline) & Epistemic Abstention (SimpleQA EU-8)  ·  {snap}",
         ha="center", fontsize=8.4, color="#4d5d6c",
     )
 
@@ -221,8 +224,8 @@ def main() -> None:
     # Bottom footnote noting 36L europa-alignment + HarmBench status
     fig.text(
         0.5, 0.015,
-        "Note: OpenEuroLLM/europa-alignment (36 EU languages, 576 items; Apertus v1.5 = 82.2%, Gemma-4-12B-it = 78.7%) is re-running for hybrid-thinking models with explicit /no_think enforcement; HarmBench queued on MF.",
-        ha="center", fontsize=7.3, color="#5c6c7c", style="italic",
+        "Note: OpenEuroLLM/europa-alignment (36 EU langs, 576 items): Apertus v1.5 = 82.2%, Gemma-4-12B-it = 78.7% (69.4% RefCal), SFT v3 step-4000 = 77.9% (81.7% RefCal); remaining 4 hybrid models running in TW 66372; HarmBench & uniform gemma-4-31b-it XSTest re-judge planned next.",
+        ha="center", fontsize=7.2, color="#5c6c7c", style="italic",
     )
 
     plt.subplots_adjust(left=0.055, right=0.985, top=0.855, bottom=0.19)
