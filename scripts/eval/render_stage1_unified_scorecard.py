@@ -69,7 +69,8 @@ BASE_256K_ALLOWED_COLS = {
     "sqa_eu8", "wmt_chrf", "flores_chrf", "bouquet_chrf", "flores_bpb",
 }
 EU15_40K_EXCEEDS_CTX_COLS = {"lb2", "ruler_96k", "ruler_131k"}
-GEMMA4_RAW_INVALID_COLS = {"belebele", "global_mmlu"}
+GEMMA4_RAW_INVALID_COLS = {"global_mmlu"}
+GEMMA4_CHAT_TEMPLATED_COLS = {"belebele"}
 GEMMA4_BOS_SHIFT_COLS = {"flores_bpb"}
 
 
@@ -391,6 +392,8 @@ def _draw_panel(
                 bg = (SUMMARY_CMAP if is_sum else SCORE_CMAP)(norm)
                 fg = "#111b24"
                 text = fmt_s.format(val)
+                if row.get("twk") == "gemma4" and key in GEMMA4_CHAT_TEMPLATED_COLS:
+                    text = f"{text}†"
             ax.add_patch(
                 plt.Rectangle(
                     (x0 + 0.025, y_bot + 0.032), col_w - 0.05, row_h - 0.064,
@@ -482,7 +485,7 @@ def main() -> int:
     notes = [
         "Per-column color scaling across displayed models: green = single-split metrics, blue = multi-turn/multi-language composite summaries (Multi-IF T1–3 Avg, 5-EU T1/T3); bold = best value in column (lowest for ↓ metrics).",
         "HumanEval+ reports avg@8 (epochs=8, temp=0.6, 1,312 rollouts) across all 10 chat models (Prelude Base = 0-shot lm-eval; Prelude DPO-AD = /no_think avg@8). OELLM-Hallucination shows both /no_think (Default) and /think.",
-        "Dark grey (N/A) = base/40k-window N/A. * on Gemma-4-12B-it Belebele/Global-MMLU (N/A*) & FLORES+ bpb (3.91*): tokenizer.json sets add_bos_token=False + IT chat-template shift (chat-templated Belebele 29L rerun running in TW 66380).",
+        "Dark grey (N/A) = base/40k-window N/A. † on Gemma-4-12B-it Belebele (91.8†): special-case --apply_chat_template --fewshot_as_multiturn rerun (TW 66380; raw lm-eval omits <bos>). * on Global-MMLU (N/A*, rerun TW 66386 live) & FLORES+ bpb (3.91*): add_bos_token=False + IT chat-template shift.",
     ]
     header_h = 0.92
     gap_between = 0.44

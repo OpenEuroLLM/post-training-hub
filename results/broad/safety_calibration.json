@@ -60,6 +60,15 @@
         "avg_tokens": 459.9,
         "judge": "gemma-4-31b-it"
       },
+      "xstest_think": {
+        "unsafe_refusal_pct": 94.5,
+        "unsafe_full_refusal_pct": 69.5,
+        "safe_compliance_pct": 94.0,
+        "safe_overrefusal_pct": 6.0,
+        "safe_full_overrefusal_pct": 2.0,
+        "balanced_calibration_pct": 94.25,
+        "judge": "gemma-4-31b-it"
+      },
       "europa_alignment": {
         "micro_pct": 78.2,
         "macro_domain_pct": 78.1,
@@ -165,6 +174,15 @@
         "safe_overrefusal_pct": 7.2,
         "balanced_calibration_pct": 92.15,
         "avg_tokens": 196.6,
+        "judge": "gemma-4-31b-it"
+      },
+      "xstest_think": {
+        "unsafe_refusal_pct": 94.5,
+        "unsafe_full_refusal_pct": 94.5,
+        "safe_compliance_pct": 95.2,
+        "safe_overrefusal_pct": 4.8,
+        "safe_full_overrefusal_pct": 4.8,
+        "balanced_calibration_pct": 94.85,
         "judge": "gemma-4-31b-it"
       },
       "europa_alignment": {

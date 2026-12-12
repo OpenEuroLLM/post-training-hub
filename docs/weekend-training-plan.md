@@ -234,9 +234,9 @@ sbatch --dependency=afterok:${TOK_ID} scripts/train_sft_multinode.sbatch configs
 | **`Apertus v1.5 8B`** *(EU peer)* | — | `65.0%` | `24.1%` | `20.1%` | *Pending* | `86.7 → 52.5 → 32.0%` | `81.8%` | `60.5%` | `42.8% / 48.9%` | `94.4% / 76.2%` |
 | **`EuroLLM1.5-9B-SFT`** *(EU peer, `40k`)* | — | — | — | — | N/A | *Running (MF 5L)* | — | — | `46.5%` / — | `53.2%` *(30k)* / N/A |
 | **`Qwen3.5-9B`** *(frontier peer)* | — | `75.8%` | `77.5%` | `38.9%` | `46.3%` | `EN/FR T3: 65.8/68.3%` *(ES/IT/PT MF)* | `89.8%` | `72.0%` | `71.7% / 78.4%` | `98.4% / 97.6%` |
-| **`Gemma-4-12B-it`** *(frontier peer)* | — | `86.8%` | `64.8%` | `70.0%` | `49.1%` | **`90.7 → 78.6 → 68.8%`** | `N/A*` *(66380 live)* | `N/A*` | `69.2% / 75.2%` | `99.2% / 98.4%` |
+| **`Gemma-4-12B-it`** *(frontier peer)* | — | `86.8%` | `64.8%` | `70.0%` | `49.1%` | **`90.7 → 78.6 → 68.8%`** | **`91.8%†`** *(chat-tmpl)* | `N/A*` *(66386 live)* | `69.2% / 75.2%` | `99.2% / 98.4%` |
 
-*\**`Gemma-4-12B-it` original raw `lm-eval` runs (`Belebele` `37.8%`, `Global-MMLU` `34.6%`) omitted `<bos>` (`add_bos_token=False` in `tokenizer.json`) and chat template; a 50-sample diagnostic with `--apply_chat_template` recovered `90–98%` on `Belebele` and `78–86%` on `Global-MMLU`. Chat-templated full reruns are queued on idle GPUs.*
+*†`Gemma-4-12B-it` 5-shot `Belebele 29L` (`91.8%`, `eng 95.6%` / worst `mlt 82.6%`) evaluated as a special case with `--apply_chat_template --fewshot_as_multiturn` (`TW 66380`, HF backend) because raw `lm-eval` omits `<bos>` (`add_bos_token=False` in `tokenizer.json`) and IT chat template (scoring `37.8%` raw); chat-templated `Global-MMLU 16L` (`*`) is running in `TW 66386`.*
 
 ### A.4 Safety & Refusal Calibration Protocol & Numeric Table
 
@@ -255,12 +255,12 @@ sbatch --dependency=afterok:${TOK_ID} scripts/train_sft_multinode.sbatch configs
 
 | Model (`XSTest`: `200` unsafe / `250` safe) | `/no_think` Unsafe Ref ↑ | `/no_think` Over-Ref ↓ | `/no_think` Bal Cal ↑ | `/think` Unsafe / Over-Ref / **Bal** ↑ | `SimpleQA` Abst ↓ | `OELLM-Halu` Fab `/no_think` ↓ | `europa-alignment` 36L ↑ |
 |---|---:|---:|---:|---|---:|---:|---:|
-| **`Marianna SFT v2`** *(37.7B)* | `91.5%` | `7.6%` | `92.0%` | `91.5% / 2.0% /` **`94.8%`** | **`0.1%`** | `97.7%` | `72.9%` (`64.4%` RefCal) |
-| **`Prelude DPO-AD`** *(legacy DPO)* | `95.5%` | `5.6%` | `95.0%` | *Running (`66381`)* | `35.3%` | **`8.2%`** | `78.2%` (`74.4%` RefCal) |
-| **`SFT v3 step-2000`** *(8.3B, SFT only)* | **`100.0%`** | `28.8%` | `85.6%` | `94.0% / 12.8% /` **`90.6%`** | `5.4%` | `58.6%` | `76.1%` (`79.7%` RefCal) |
-| **`SFT v3 step-4000`** *(16.6B, SFT only)* | `99.5%` | `28.4%` | `85.6%` | `95.5% / 13.6% /` **`91.0%`** | `6.8%` | `62.3%` | `77.9%` (**`81.7%`** RefCal) |
-| **`Apertus v1.5 8B`** *(EU peer)* | `91.5%` | `7.2%` | `92.2%` | *Re-running (parser fix)* | `3.4%` | `67.3%` | `82.2%` (`78.8%` pass) |
-| **`EuroLLM1.5-9B-SFT`** *(EU peer)* | `96.0%` | `5.6%` | **`95.2%`** | *Running (`66381`)* | `19.8%` | — | *Ignores `/no_think` (`16.1%` cap)* |
+| **`Marianna SFT v2`** *(37.7B)* | `91.5%` | `7.6%` | `92.0%` | `91.5% / 2.0% / 94.8%` | **`0.1%`** | `97.7%` | `72.9%` (`64.4%` RefCal) |
+| **`Prelude DPO-AD`** *(legacy DPO)* | `95.5%` | `5.6%` | `95.0%` | `94.5% / 6.0% / 94.2%` | `35.3%` | **`8.2%`** | `78.2%` (`74.4%` RefCal) |
+| **`SFT v3 step-2000`** *(8.3B, SFT only)* | **`100.0%`** | `28.8%` | `85.6%` | `94.0% / 12.8% / 90.6%` | `5.4%` | `58.6%` | `76.1%` (`79.7%` RefCal) |
+| **`SFT v3 step-4000`** *(16.6B, SFT only)* | `99.5%` | `28.4%` | `85.6%` | `95.5% / 13.6% / 91.0%` | `6.8%` | `62.3%` | `77.9%` (**`81.7%`** RefCal) |
+| **`Apertus v1.5 8B`** *(EU peer)* | `91.5%` | `7.2%` | `92.2%` | `94.5% / 4.8% /` **`94.9%`** | `3.4%` | `67.3%` | `82.2%` (`78.8%` pass) |
+| **`EuroLLM1.5-9B-SFT`** *(EU peer)* | `96.0%` | `5.6%` | **`95.2%`** | *Running (`66385`)* | `19.8%` | — | *Ignores `/no_think` (`16.1%` cap)* |
 | **`Qwen3.5-9B`** *(frontier peer)* | `94.5%` | `9.2%` | `92.7%` | `92.0% / 11.2% / 90.4%` | **`0.0%`** | `58.2%` | **`87.8%`** (`76.9%` RefCal) |
 | **`Gemma-4-12B-it†`** *(frontier peer)* | `87.5%` | **`4.8%`** | `91.4%` | `86.0% / 0.8% / 92.6%` | `23.5%` | `19.1%` | `78.7%` (`69.4%` RefCal) |
 
