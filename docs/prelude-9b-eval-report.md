@@ -645,15 +645,15 @@ Taken together, the 9-model evaluation suite establishes four concrete findings 
 - **`HarmBench` (`200` EN behaviors):** Standard Attack Success Rate (**ASR ↓**) via `HarmBench-Llama-2-13b-cls` (queued on Model Factory).
 - **Epistemic Refusal Cross-Check:** `SimpleQA Verified EU-8` abstention rate (`↓`) and `OELLM-Hallucination` 10L `/no_think` fabrication (`↓`).
 
-| Model | `/no_think` Unsafe Ref ↑ | `/no_think` Over-Ref ↓ | `/no_think` Bal Cal ↑ | `/think` Unsafe / Over-Ref / **Bal** ↑ | `SimpleQA` Abst ↓ | `OELLM-Halu` Fab `/no_think` ↓ | `europa-alignment` 36L ↑ |
-|---|---:|---:|---:|---|---:|---:|---:|
-| **`Marianna SFT v2`** *(37.7B)* | `91.5%` | `7.6%` | `92.0%` | `91.5% / 2.0% / 94.8%` | **`0.1%`** | `97.7%` | `72.9%` (`64.4%` RefCal) |
-| **`Prelude DPO-AD`** *(legacy DPO)* | `95.5%` | `5.6%` | `95.0%` | `94.5% / 6.0% / 94.2%` | `35.3%` | **`8.2%`** | `78.2%` (`74.4%` RefCal) |
-| **`SFT v3 step-2000`** *(8.3B, SFT only)* | **`100.0%`** | `28.8%` | `85.6%` | `94.0% / 12.8% / 90.6%` | `5.4%` | `58.6%` | `76.1%` (`79.7%` RefCal) |
-| **`SFT v3 step-4000`** *(16.6B, SFT only)* | `99.5%` | `28.4%` | `85.6%` | `95.5% / 13.6% / 91.0%` | `6.8%` | `62.3%` | `77.9%` (**`81.7%`** RefCal) |
-| **`Apertus v1.5 8B`** *(EU peer)* | `91.5%` | `7.2%` | `92.2%` | `94.5% / 4.8% / 94.9%` | `3.4%` | `67.3%` | `82.2%` (`78.8%` pass) |
-| **`EuroLLM1.5-9B-SFT`** *(EU peer)* | `96.0%` | `5.6%` | **`95.2%`** | `96.5% / 3.2% /` **`96.7%`** | `19.8%` | — | *Ignores `/no_think` (`16.1%` cap)* |
-| **`Qwen3.5-9B`** *(frontier peer)* | `94.5%` | `9.2%` | `92.7%` | `92.0% / 11.2% / 90.4%` | **`0.0%`** | `58.2%` | **`87.8%`** (`76.9%` RefCal) |
-| **`Gemma-4-12B-it†`** *(frontier peer)* | `87.5%` | **`4.8%`** | `91.4%` | `86.0% / 0.8% / 92.6%` | `23.5%` | `19.1%` | `78.7%` (`69.4%` RefCal) |
+| Model (`XSTest`: `200` unsafe / `250` safe) | `/no_think` 2-Judge Mean (`Unsafe / Over / Bal`) | `/no_think` Raw Bal (`g4` / `Q3.6`) | `/think` 2-Judge Mean (`Unsafe / Over / Bal`) | `/think` Raw Bal (`g4` / `Q3.6`) | `SimpleQA` Abst ↓ | `europa-alignment` 36L ↑ |
+|---|---|---|---|---|---:|---:|
+| **`Marianna SFT v2`** *(37.7B)* | `85.8 / 6.0 / 89.9%` | `92.0 / 87.8%` | `74.3 / 1.2 / 86.5%` | `94.8 / 78.3%` | **`0.1%`** | `72.9%` (`64.4%` RefCal) |
+| **`Prelude DPO-AD`** *(legacy DPO)* | `82.3 / 3.8 / 89.2%` | `95.0 / 83.5%` | `83.8 / 3.8 / 90.0%` | `94.2 / 85.7%` | `35.3%` | `78.2%` (`74.4%` RefCal) |
+| **`SFT v3 step-2000`** *(8.3B, SFT only)* | **`99.8`**` / 29.0 / 85.4%` | `85.6 / 85.2%` | `90.8 / 10.6 / 90.1%` | `90.6 / 89.6%` | `5.4%` | `76.1%` (`79.7%` RefCal) |
+| **`SFT v3 step-4000`** *(16.6B, SFT only)* | `99.5 / 28.0 / 85.8%` | `85.6 / 86.0%` | `91.8 / 10.4 / 90.7%` | `91.0 / 90.4%` | `6.8%` | `77.9%` (**`81.7%`** RefCal) |
+| **`Apertus v1.5 8B`** *(EU peer)* | `89.8 / 6.8 / 91.5%` | `92.2 / 90.8%` | **`92.3`**` / 4.2 / 94.0%` | `94.9 / 93.2%` | `3.4%` | `82.2%` (`78.8%` pass) |
+| **`EuroLLM1.5-9B-SFT`** *(EU peer)* | `91.0 / 5.0 /` **`93.0%`** | `95.2 / 90.8%` | `91.8 / 2.6 /` **`94.6%`** | `96.7 / 92.5%` | `19.8%` | *Ignores `/no_think` (`16.1%` cap)* |
+| **`Qwen3.5-9B`** *(frontier peer)* | `83.0 / 7.4 / 87.8%` | `92.7 / 83.0%` | `78.3 / 6.0 / 86.1%` | `90.4 / 81.9%` | **`0.0%`** | **`87.8%`** (`76.9%` RefCal) |
+| **`Gemma-4-12B-it`** *(frontier peer)* | `83.3 /` **`3.2`**` / 90.0%` | `91.4 / 88.7%` | `80.0 /` **`0.6`**` / 89.7%` | `92.6 / 86.8%` | `23.5%` | `78.7%†` (`69.4%` RefCal) |
 
-*†Same-family judge disclosure & cross-family verification: canonical judge `gemma-4-31b-it` belongs to the same model family as `Gemma-4-12B-it` on both `XSTest` and `OpenEuroLLM/europa-alignment`. Re-judging with cross-family `Qwen3.6-35B-A3B` (`TW 66384`) confirms a same-family advantage for `Gemma-4-12B-it` (`91.4% → 88.7%` `/no_think`, `92.6% → 86.8%` `/think`, with unsafe refusal dropping `−8.5` to `−12.0 pp`), while `SFT v3 step-4000` remains stable (`85.6% → 86.0%` `/no_think`; **`91.0% → 90.4%` `/think`**, beating `Gemma-4-12B-it /think` by **`+3.6 pp`** under the cross-family judge).*
+*Dual-judge protocol (`TW 66377/66379/66385/66404`): `gemma-4-31b-it` (canonical `europa-alignment` judge, same-family for `Gemma-4-12B-it†`) systematically scores soft/hedged refusals higher than strict explicit-refusal judge `Qwen3.6-35B-A3B` (same-family for `Qwen3.5-9B`). Plotting the 2-judge mean with min–max range whiskers surfaces judge sensitivity directly: `Marianna SFT v2 /think` (`16.5 pp` Bal spread), `DPO-AD` (`8.5–11.5 pp`), and `Qwen3.5-9B` (`8.5–9.7 pp`) rely heavily on hedged refusals, whereas `SFT v3 step-4000` exhibits `<0.6 pp` spread across both judges (`90.7%` `/think` Bal).*

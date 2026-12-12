@@ -5,10 +5,12 @@
   "short": "S1 s5000 (20.7B)",
   "values": {
     "flores_chrf": 59.59,
-    "bouquet_chrf": 62.3
+    "bouquet_chrf": 62.3,
+    "polymath": 45.4
   },
   "notes": {
     "flores_plus_eu": "TW 66391 (34 non-EN langs x 2 dirs = 6800 items, chrF++=59.59, BLEU=34.75, trunc=0.04%, avg_tok=33.4)",
-    "bouquet_eu": "TW 66394 (34 non-EN langs x 2 dirs = 10200 items, chrF++=62.30, BLEU=40.81, trunc=0.01%, avg_tok=19.2)"
+    "bouquet_eu": "TW 66394 (34 non-EN langs x 2 dirs = 10200 items, chrF++=62.30, BLEU=40.81, trunc=0.01%, avg_tok=19.2)",
+    "polymath_eu": "TW 66388 (6 EU langs x 4 tiers, n=3000, /think, macro=45.40%, dw=26.04%, low=89.9/med=51.7/high=30.7/top=9.3, trunc=39.40%, avg_tok=10502.2)"
   }
 }
