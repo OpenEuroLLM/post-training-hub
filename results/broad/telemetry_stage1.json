@@ -230,6 +230,13 @@
       "unclosed_think_rate_pct": 0.0,
       "empty_answer_rate_pct": 0.0,
       "avg_completion_tokens": 18.9
+    },
+    "mmlu_pro": {
+      "n": 2000,
+      "truncated_rate_pct": 16.95,
+      "unclosed_think_rate_pct": 0.0,
+      "empty_answer_rate_pct": 16.8,
+      "avg_completion_tokens": 4713.2
     }
   }
 }

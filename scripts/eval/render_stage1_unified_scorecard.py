@@ -408,7 +408,7 @@ def main() -> int:
         ("aime25",      "AIME\n2025",      "avg@8 %",  False, "{:.1f}", False),
         ("gpqa",        "GPQA\nDiamond",   "acc %",    False, "{:.1f}", False),
         ("lcbv6",       "LCB v6\nCode",    "avg@4 %",  False, "{:.1f}", False),
-        ("heplus",      "HE+\nCode",       "pass@1 %", False, "{:.1f}", False),
+        ("heplus",      "HE+\nCode",       "avg@8 %",  False, "{:.1f}", False),
         ("polymath",    "PolyMath\n6 EU*", "16k %",    False, "{:.1f}", False),
         ("mmlu_pro",    "MMLU-Pro\nEN 2k", "gen. %",   False, "{:.1f}", False),
         ("mmlu_prox",   "ProX-Lite\n10 EU","gen. %",   False, "{:.1f}", False),

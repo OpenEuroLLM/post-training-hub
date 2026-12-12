@@ -139,7 +139,7 @@ benchmarks:
       - name: humaneval_plus_pass1_pct
         direction: higher_is_better
         gate_min: 75.0
-        description: "HumanEval+ Pass@1 in /think mode (%)"
+        description: "HumanEval+ avg@8 (epochs=8, temp=0.6, 1,312 rollouts) in /think mode (%)"
       - name: aime25_pass1_pct
         direction: higher_is_better
         gate_min: 40.0

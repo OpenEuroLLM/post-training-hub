@@ -474,7 +474,7 @@ lane_if_multiif() {
 # -----------------------------------------------------------------------------
 lane_humaneval() {
   local gpu="${GPUS[6]}"
-  run_lighteval_lane "${gpu}" "${PORT_HE}" "${PORT_HE_INT}" "humaneval_plus" 1 16384 32768 "${OUT}/lighteval_humaneval_plus"
+  run_lighteval_lane "${gpu}" "${PORT_HE}" "${PORT_HE_INT}" "humaneval_plus" 8 16384 32768 "${OUT}/lighteval_humaneval_plus"
   run_lighteval_lane "${gpu}" "${PORT_IF2}" "${PORT_IF2_INT}" "multiif-en" 1 8192 24576 "${OUT}/lighteval_multiif-en"
 }
 
