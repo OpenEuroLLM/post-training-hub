@@ -5,7 +5,7 @@
 
 ### Quick Navigation
 
-- **Part I — Live Visual Results (Updated Sat Dec 12, 23:14 EET)**
+- **Part I — Live Visual Results (Updated Sun Dec 13, 00:50 EET)**
   - [1. Executive Summary: Key Results, Points of Concern & Open Questions](#1-executive-summary-key-results-points-of-concern--open-questions)
   - [2. Unified Capability & European Support Scorecard (4-Band Peer View)](#2-unified-capability--european-support-scorecard-4-band-peer-view)
   - [3. Phase 2 Cooldown Status & Checkpoint Evaluation Trajectory](#3-phase-2-cooldown-status--checkpoint-evaluation-trajectory)
@@ -24,7 +24,7 @@
 
 ## 1. Executive Summary: Key Results, Points of Concern & Open Questions
 
-*Status (**Sat Dec 12, 23:14 EET**): **Stage-1 trunk (`66286`, `23.08B` tok, `step-5572`) COMPLETED `0:0`, published to public [`openeurollm/prelude-9b-sft-v3-stage1`](https://huggingface.co/openeurollm/prelude-9b-sft-v3-stage1), and plotted across all figures below!** **Phase 2 is rolling:** `S2-0` (`66397`) and `S2-1` (`66398`) both completed `0:0` and uploaded to public [`openeurollm/prelude-9b-sft-v3`](https://huggingface.co/openeurollm/prelude-9b-sft-v3) (`@s2-0-orig`, `@s2-1-nofp` + midpoints); **`S2-2` (`66399`) is running now on `64 × MI325X`** with `S2-2s..S2-LC` chained behind it, and `S2-4` Short-Think is built & pre-tokenized (`66418`). Detailed checkpoint notes in [Appendix A.0](#a0-detailed-stage-1-checkpoint-notes--active-eval-queue).*
+*Status (**Sun Dec 13, 00:50 EET**): **Stage-1 trunk (`66286`, `23.08B` tok, `step-5572`) COMPLETED `0:0` and live on public [`openeurollm/prelude-9b-sft-v3-stage1`](https://huggingface.co/openeurollm/prelude-9b-sft-v3-stage1).** **Phase 2 is rolling cleanly (`HISSU_JOBS=0`, `80/80` TW GPUs active):** `S2-0`, `S2-1`, and `S2-2` all completed `0:0` and published to [`openeurollm/prelude-9b-sft-v3`](https://huggingface.co/openeurollm/prelude-9b-sft-v3) (`@s2-0-orig`, `@s2-1-nofp`, `@s2-2-eudense`); **`S2-2s` (`66400`) is at `59%`** (`S2-3` → `S2-LC` → `S2-4` Short-Think chained behind it). **First Phase 2 evals landed:** `S2-0` jumped to **`48.7%` `AIME25`** (`+2.9 pp` vs. S1 final) & **`83.67%` `BFCL`**, and **`S2-1` (`0%` FP)** climbed further to **`84.60%` `BFCL`** (`+1.87 pp` vs. S1 final)! Detailed checkpoint notes in [Appendix A.0](#a0-detailed-stage-1-checkpoint-notes--active-eval-queue).*
 
 ### Key Results
 - **Strong monotonic close to Stage-1 (`step-5572`, `23.08B`), broadly beating `Marianna SFT v2` (`37.7B`):** At **`Stage-1 final (step-5572)`**, **`WMT24++ 15L`** hit a new Stage-1 high of **`58.92` chrF++** (within `0.07` of `Base 256k` `58.99`), **`AIME 2025`** hit a new high of **`45.8%`** (`SFT v2` `42.9%`), **`FLORES+ 35L bpb`** held its best floor at **`0.842`** (`Tier-C 0.872`, vs. `SFT v2` `0.862`), **`OELLM-Halu /no_think`** hit new highs on Known recall (**`75.0%`**) & `LangOK` (**`86.8%`**) while `/think` hit **`4.5%` Fab / `97.8%` `LangOK`**, **`HumanEval+ avg@8`** held **`81.2%`** (`step-5000` `82.9%`, vs. `SFT v2` `75.7%`), **`IFBench`** reached `26.7%` (`step-5000` `29.7%`, vs. `SFT v2` `18.3%`), **`SimpleQA EU-8`** held `4.88%` (`step-5000` `5.25%`, above `Base` `4.44%`), and **`EUROPA 35L`** reached `82.0%` `/no_think` / `98.3%` `/think` (`Rep24 6.3%`). On broad evals (`step-4000`/`step-5000`), `SFT v3` leads `SFT v2` on `RULER 131k` (`66.3%` vs `32.9%`, beating Base `59.6%`), `OneRuler 18-EU` (`89.3%` at `step-5000`, `32k = 94.4% / 96k = 84.1%` vs `66.7%`), `BFCL` (`83.1%` vs `78.6%`), `PolyMath EU` (`45.4–45.5%` vs `31.4%`), `MMLU-ProX 10L` (**`61.2%`** at `step-5000` vs `57.6%`), `Belebele 29L` (`87.1%` vs `85.2%`), and `FLORES+/Bouquet 34L` (`59.65 / 63.38`).
@@ -59,16 +59,16 @@ All Phase 2 arms branch directly from **Stage-1 Final (`step-5572`, `23.08B` tok
 
 | Arm / Test | Brief Description | Run Status | Eval Status |
 |---|---|---|---|
-| **`S2-0` (`s2-0-orig`)** | `1.10B` tok · `65k` · Exact Stage-1 proportions control (fresh unused remainder + `5%` FinePDFs) | **DONE `0:0`** (`66397`, `1h 12m`, loss `0.498`, live on HF `@s2-0-orig` + `@s2-0-orig-step-150`) | Canary queued (`66410`, next on `g47`); MF `BFCL` & `RULER 4k→131k` live |
-| **`S2-1` (`s2-1-nofp`)** | `1.10B` tok · `65k` · `0%` FinePDFs ablation (same ratios as `S2-0`, isolates dropping raw prose in cooldown) | **DONE `0:0`** (`66398`, `1h 12m`, live on HF `@s2-1-nofp` + `@s2-1-nofp-step-150`) | Canary queued (`66427`) behind `eval-s2-0` |
-| **`S2-2` (`s2-2-eudense`)** | `1.10B` tok · `32k` · `0%` FP, `0%` LC, EU-dense dialogue + IF + reasoning (EU half for weight merge) | **RUNNING** (`66399`, `64 × MI325X`, ETA `~00:05 EET`) | Queued on completion |
-| **`S2-2s` (`s2-2s-strip`)** | `1.10B` tok · `32k` · Exact `S2-2` + `40M` `<think>`-stripped EU `/no_think` A/B (targets `EUROPA /no_think` & `LangOK`) | **Queued** (`66400`, `afterok:66399`, `~1h`) | Pending |
-| **`S2-3` (`s2-3-eu-lc`)** | `1.30B` tok · `65k` · Exact `S2-2` + `200M` learnable `<=65k` LC in-mix (joint EU + LC control) | **Queued** (`66401`, `afterok:66400`, `~1h 15m`) | Pending |
-| **`S2-LC` (`s2-lc-spec`)** | `1.00B` tok · `65k` · `50%` learnable `<=65k` LC specialist (LC half for CPU weight merge) | **Queued** (`66402`, `afterok:66401`, `~1h`) | Pending |
-| **`S2-Merge` (`85/15`, `75/25`, `60/40`)** | CPU linear / SLERP weight merge of best EU arm (`S2-2`/`S2-2s`) × `S2-LC` | Planned (~`03:00 EET`, CPU-only) | Canary + MF `RULER 4k→131k` |
-| **`S2-4` (`s2-short-think`)** | `1.10B` tok · `32k` · Short-think STEM ablation (`<=6k` tok STEM/reasoning apples-to-apples vs. `S2-2` to cut `GPQA`/`PolyMath` cap-hits) | **Built & pre-tokenized (`66417`/`66418` `0:0`)**, ready to launch | Planned (Canary + `GPQA`/`PolyMath`) |
-| **`S2-LC-131k` / Megatron `256k` CP** | `luomajouni/NVIDIA-Megatron-LM` (`CP=8` THD packed SFT) + `<=131k`/`<=256k` LC data | **Staged (`megatron_lc/`)**; HF↔Megatron roundtrip **bit-exact (`MaxAbsDiff=0.0`, 399/399 tensors)**; 1-node smoke ready | Planned (`RULER 4k→256k`) |
-| **Safety Contrast Data Prep** | Reconstruct benign-compliance contrast pool + official `gemma-4-31b-it` agreement filter to drop teacher over-refusals | **Extracting (`66432`)** | Diagnostic (`XSTest` `/no_think` & `/think`) |
+| **`S2-0` (`s2-0-orig`)** | `1.10B` tok · `65k` · Exact Stage-1 proportions control (fresh unused remainder + `5%` FinePDFs) | **DONE `0:0`** (`66397`, `1h 12m`, live on HF `@s2-0-orig` + `@s2-0-orig-step-150`) | **Canary DONE** (`AIME 48.7%` ↑, `WMT 58.91`, `EUROPA /think 99.2%`, `MIF-EN T3 55.8%`, `HE+ 81.2%`); **MF `BFCL` = `83.67%`** ↑ (`RULER 131k` live) |
+| **`S2-1` (`s2-1-nofp`)** | `1.10B` tok · `65k` · `0%` FinePDFs ablation (same ratios as `S2-0`, isolates dropping raw prose in cooldown) | **DONE `0:0`** (`66398`, `1h 12m`, live on HF `@s2-1-nofp` + `@s2-1-nofp-step-150`) | **Canary RUNNING** (`66427` on `g47`); **MF `BFCL` = `84.60%`** ↑ (`RULER 131k` live) |
+| **`S2-2` (`s2-2-eudense`)** | `1.10B` tok · `32k` · `0%` FP, `0%` LC, EU-dense dialogue + IF + reasoning (EU half for weight merge) | **DONE `0:0`** (`66399`, `1h 08m`, uploading to HF `@s2-2-eudense` `66441`) | Canary queued (`66442`); MF `BFCL` & `RULER 131k` queued |
+| **`S2-2s` (`s2-2s-strip`)** | `1.10B` tok · `32k` · Exact `S2-2` + `40M` `<think>`-stripped EU `/no_think` A/B (targets `EUROPA /no_think` & `LangOK`) | **RUNNING (`59%`)** (`66400`, `64 × MI325X`, ETA `~01:15 EET`) | Auto-chained (`66443→66444`) |
+| **`S2-3` (`s2-3-eu-lc`)** | `1.30B` tok · `65k` · Exact `S2-2` + `200M` learnable `<=65k` LC in-mix (joint EU + LC control) | **Queued** (`66401`, `afterok:66400`, `~1h 15m`) | Auto-chained (`66445→66446`) |
+| **`S2-LC` (`s2-lc-spec`)** | `1.00B` tok · `65k` · `50%` learnable `<=65k` LC specialist (LC half for CPU weight merge) | **Queued** (`66402`, `afterok:66401`, `~1h`) | Auto-chained (`66447→66448`) |
+| **`S2-4` (`s2-short-think`)** | `1.10B` tok · `32k` · Short-think STEM ablation (`<=6k` tok STEM/reasoning apples-to-apples vs. `S2-2` to cut `GPQA`/`PolyMath` cap-hits) | **Queued** (`66440`, `afterok:66402`, `~1h 10m`) | Auto-chained (`66449→66450`) |
+| **`S2-Merge` (`85/15`, `75/25`, `60/40`)** | CPU linear / SLERP weight merge of best EU arm (`S2-2`/`S2-2s`) × `S2-LC` | Planned (~`04:45 EET`, CPU-only → 8-node eval fan-out) | Parallel Canary + MF `RULER 4k→131k` |
+| **`S2-LC-131k` / Megatron `256k` CP** | `luomajouni/NVIDIA-Megatron-LM` (`CP=8` THD packed SFT) + `3.83B` clean `>65k` LC tokens (`1.37B` `65k–131k` + `2.46B` `131k–256k`) | **Staged (`megatron_lc/`)**; HF↔Megatron **bit-exact (`MaxAbsDiff=0.0`)**; `131k` pack done (`66438`), `256k` packing (`66439`) | 1-node smoke after `S2-4` |
+| **Safety Contrast Data Prep** | Reconstruct benign-compliance contrast pool + official `gemma-4-31b-it` agreement filter to drop teacher over-refusals | **Extracted (`66432` `0:0`)**: `203,961` safety rows (`120,815` compliant candidates) | Ready for `gemma-4-31b-it` filter |
 
 ### 3.2 Checkpoint Evaluation Trajectory vs. Base & Prior Full-Scale Baselines
 
@@ -216,7 +216,8 @@ sbatch --dependency=afterok:${TOK_ID} scripts/train_sft_multinode.sbatch configs
 | **Stage-1 `step-3000`** | `12.42B` | **`0.844`** | **`0.874`** | **`58.74`** | **`4.81%`** | `8.9%` | `70.0%` | `64.5%` (**`2.7%`**) | `84.8%` | **`98.6%`** | **`4.6%`** | **`53.9%`** | **`26.7%`** | **`80.6%`** *(avg@8)* | **`41.2%`** |
 | **Stage-1 `step-4000`** | `16.56B` | `0.843` | `0.873` | `58.83` | `5.06%` | `6.8%` | `68.8%` | `62.3%` (`8.2%`) | `78.5%` | **`99.25%`** | **`3.6%`** | **`54.8%`** | `28.7%` | `80.6%` *(avg@8)* | **`44.2%`** |
 | **Stage-1 `step-5000`** | `20.70B` | **`0.842`** | **`0.872`** | **`58.86`** | **`5.25%`** | `8.8%` | `71.2%` | **`55.5%`** (`6.4%`) | `84.2%` | `99.1%` | `5.5%` | `54.7%` | **`29.7%`** | `82.9%` *(avg@8)* | `43.8%` |
-| **Stage-1 `final` (`step-5572`)** | `23.08B` | **`0.842`** | **`0.872`** | **`58.92`** | `4.88%` | `6.9%` | **`75.0%`** | `64.1%` (`4.5%`) | `82.0%` | `98.3%` | `6.3%` | **`56.2%`** | `26.7%` | `81.2%` *(avg@8)* | **`45.8%`** |
+| **Stage-1 `final` (`step-5572`)** | `23.08B` | **`0.842`** | **`0.872`** | **`58.92`** | `4.88%` | `6.9%` | **`75.0%`** | `64.1%` (`4.5%`) | `82.0%` | `98.3%` | `6.3%` | **`56.2%`** | `26.7%` | `81.2%` *(avg@8)* | `45.8%` |
+| **`S2-0` (`s2-0-orig`, control)** | `24.18B` | `0.843` | `0.873` | `58.91` | `4.06%` | `8.2%` | **`75.0%`** | `61.4%` (`—`) | `79.2%` | `99.2%` | `6.7%` | `55.8%` | *retry* | `81.2%` *(avg@8)* | **`48.7%`** |
 | **Stage-2 Ladder (`S2-0..3 / Merge`)** | `+1.1–2.0B` | *Sat night–Sun* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* |
 
 *Checkpoint cadence:* `66286` saves resumable FSDP checkpoints every `500` steps (`save_total_limit=3`) and permanent BF16 inference checkpoints every `1,000` steps (`~4.14B` tok).

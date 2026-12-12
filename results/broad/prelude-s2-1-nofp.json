@@ -1,0 +1,12 @@
+{
+  "run_tag": "prelude-s2-1-nofp",
+  "tokens_b": 24.18,
+  "label": "S2-1 No-FP (+1.1B)",
+  "short": "S2-1 No-FP",
+  "values": {
+    "bfcl": 84.6
+  },
+  "notes": {
+    "bfcl": "MF b174e754 (bfcl_nonlive, n=1390, acc=84.6%)"
+  }
+}

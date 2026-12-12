@@ -4,11 +4,49 @@
   "label": "Stage-1 final (23.1B)",
   "short": "S1 final (23.1B)",
   "values": {
+    "bfcl": 82.73,
+    "belebele": 87.24,
     "flores_chrf": 59.71,
-    "bouquet_chrf": 62.15
+    "bouquet_chrf": 62.15,
+    "ruler_32k": 96.03,
+    "ruler_96k": 85.71
   },
   "notes": {
+    "bfcl": "MF 390cd822 (bfcl_nonlive, n=1390, acc=82.73%, stderr=1.01%)",
+    "belebele": "MF 80dccc86 (29 EU langs, 5-shot, mean=87.24%)",
     "flores_plus_eu": "TW 66433 (34 non-EN langs x 2 dirs = 6800 items, chrF++=59.71, BLEU=34.83, en2xx=57.01, xx2en=62.41)",
-    "bouquet_eu": "TW 66434 (34 non-EN langs x 2 dirs = 10200 items, chrF++=62.15, BLEU=40.49, en2xx=60.52, xx2en=63.79)"
+    "bouquet_eu": "TW 66434 (34 non-EN langs x 2 dirs = 10200 items, chrF++=62.15, BLEU=40.49, en2xx=60.52, xx2en=63.79)",
+    "oneruler_oellm_eu": "TW 66428 (18 EU langs, /no_think, 32k=96.03% [98.9% present/88.9% absent], 96k=85.71% [85.6% present/86.1% absent], overall=90.87%)"
+  },
+  "belebele_29l": {
+    "bul_Cyrl": 89.33,
+    "cat_Latn": 88.0,
+    "ces_Latn": 86.0,
+    "dan_Latn": 87.56,
+    "deu_Latn": 89.33,
+    "ell_Grek": 89.11,
+    "eng_Latn": 91.78,
+    "est_Latn": 84.89,
+    "eus_Latn": 85.22,
+    "fin_Latn": 87.44,
+    "fra_Latn": 88.78,
+    "hrv_Latn": 87.11,
+    "hun_Latn": 87.22,
+    "isl_Latn": 85.33,
+    "ita_Latn": 86.67,
+    "lit_Latn": 86.67,
+    "mlt_Latn": 85.56,
+    "nld_Latn": 87.67,
+    "nob_Latn": 86.67,
+    "pol_Latn": 86.67,
+    "por_Latn": 88.78,
+    "ron_Latn": 88.56,
+    "slk_Latn": 86.44,
+    "slv_Latn": 87.22,
+    "spa_Latn": 87.0,
+    "srp_Cyrl": 88.44,
+    "swe_Latn": 88.44,
+    "tur_Latn": 81.67,
+    "ukr_Cyrl": 86.33
   }
 }
