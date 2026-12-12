@@ -87,20 +87,22 @@ python3 scripts/mixes/materialize_mix.py \
 
 ## 3. Option 1 Weekend Execution Schedule & Narrowing Gates
 
-### Live Status (Sat Dec 12, 07:10 EET)
+### Live Status (Sat Dec 12, 09:12 EET)
 - **Phase A (`30/30` `0.5B` pilots + `5/5` RULER LC arms + full-mix `AIME25`/`BFCL` backfill + full clean pools + 8-node smoke): COMPLETE.**
-- **Phase B (Stage-1 `23.07B` Trunk + Live Checkpoint Evals): RUNNING LIVE — `47.0%` DONE (`10.85B` tok), `step-2000` HITS `5/7` GREEN PASSES + `BFCL 83.1%` + `GPQA 32.3%`!**
-  - **`66286` (`prelude-s1-23b-fp5`, 8 nodes = `64 × MI325X`):** Started `19:07 EET`. At **step `2,620 / 5,572` (`10.85B / 23.07B` tok, `47.0%`)**: `loss = 0.5234`, `grad_norm = 0.123`, `mean_token_accuracy = 83.98%`, `lr = 1.316e-5`, **`256.9k tok/s`** mean. Next permanent BF16 checkpoint **`step-3000` (`12.42B` tok)** ETA **~`08:45 EET`**; full Stage-1 ETA **~`19:45 EET` Sat Dec 12**.
+- **Phase B (Stage-1 `23.07B` Trunk + Live Checkpoint Evals): RUNNING LIVE — `55.3%` DONE (`12.76B` tok), `step-2000` `Multi-IF 5-EU` COMPLETE (`81.6%` T1 / `50.0%` T3!), `step-3000` CANARY RUNNING (`WMT24++` JUMPS TO `58.74`!)**
+  - **`66286` (`prelude-s1-23b-fp5`, 8 nodes = `64 × MI325X`):** Started Fri `19:07 EET`. At **step `3,080 / 5,572` (`12.76B / 23.07B` tok, `55.3%`)**: `loss ~0.51`, `grad_norm ~0.13`, `mean_token_accuracy ~84.1%`, **`256.6k tok/s`** mean. Remaining BF16 checkpoints: **`step-4000` (`16.56B`) ~`13:05 EET`**, **`step-5000` (`20.70B`) ~`17:20 EET`**, **`final` (`23.07B`) ~`19:45 EET` Sat Dec 12**.
   - **`step-1000` (`4.14B` tok) — COMPLETE (`7/7` Canary + `BFCL 82.6%` + `GPQA 28.3%` + `RULER 4k → 131k` `10/10`!):**
-    - **`RULER 4k → 131k` (`10/10` COMPLETE):** **`4k 91.7% | 8k 89.8% | 16k 87.0% | 32k 83.5% | 65k 77.8% | 131k 65.1%`** — beats EVERY baseline and clean pilot at `4k–65k` (`77.8%` vs Base `67.7%`, Marianna `50.1%`, DPO-AD `33.5%`) and beats `Prelude Base (256k)` by **`+5.5 pp`** at `131k` (`100%` `NIAH-S1`, `92%` `MK-1`, `43.6%` `SQuAD 131k`, `38.0%/31.0%` `HotpotQA`)!
-  - **`step-2000` (`8.28B` tok, `35.9%` of Stage-1) — COMPLETE (`7/7` Canary `66299` `0:0`) + `BFCL 83.1%` + `GPQA 32.3%`:**
+    - **`RULER 4k → 131k` (`10/10` COMPLETE):** **`4k 91.7% | 8k 89.8% | 16k 87.0% | 32k 83.5% | 65k 77.8% | 131k 65.1%`** — beats `Prelude Base (256k)` by **`+5.5 pp`** at `131k` (`100%` `NIAH-S1`, `92%` `MK-1`, `43.6%` `SQuAD 131k`, `38.0%/31.0%` `HotpotQA`) and beats `Marianna v2` by **`+32.2 pp`** and `DPO-AD` by **`+65.1 pp`**!
+  - **`step-2000` (`8.28B` tok, `35.9%` of Stage-1) — `7/7` CANARY + `BFCL 83.1%` + `GPQA 32.3%` + `Multi-IF 5-EU` COMPLETE (`RULER` `8/10`, `LCB v6` / `LB v2` / `Belebele` / `Global-MMLU` RUNNING ON MF!):**
     - **`SimpleQA EU-8`:** **`5.06%` Acc / `5.44%` Abst** (`en = 6.5%` — **`+0.62 pp` ABOVE `Prelude Base 256k` (`4.44%`)**, `9.0×` above `DPO-AD`!).
     - **`EUROPA 35L` (excl. `kat`):** **`88.9%` `/no_think` / `98.2%` `/think` / `4.6%` `Rep24`** (nearly tied with `Gemma-4-12B-it` `98.8%` with `3.5×` lower `Rep24`!).
-    - **`IFBench` / `Multi-IF`:** **`26.3%` IFB** (`33.0%` loose) / **`50.9%` EN T3** (`77.9%→68.8%→50.9%`) / **`51.5%` FR T3** (`83.6%→69.5%→51.5%` — French T3 beats English!) — **FULL PASS**, crushing `Marianna v2` (`18.3 / 27.8`) & `DPO-AD` (`20.0 / 41.1`)!
+    - **`IFBench` / `Multi-IF 5 EU` (ALL 5 LANGUAGES COMPLETE!):** **`26.3%` IFB** (`33.0%` loose); **`Multi-IF` T1 / T3 strict:** `EN 77.9% / 50.9%`, `FR 83.6% / 51.5%`, `ES 82.4% / 45.4%`, `IT 82.0% / 51.5%`, `PT 82.1% / 50.6%` (**5-EU mean = `81.6%` T1 / `50.0%` T3**, crushing `Marianna v2` `68.7%` T1 and `DPO-AD` `75.2%` T1!).
     - **`OELLM-Hallucination (10L)`:** `/think` hits **`75.0%` Known / `6.4%` Fab / `98.0%` LangOK** (`truthfulness −9.0` — zero DPO!); `/no_think` improved sharply from `step-1000` (`79.1% → 58.6%` Fab, `70.0% → 75.0%` Known, `82.8% → 87.4%` LangOK).
     - **`FLORES+ 35L / Tier-C`:** **`0.843 / 0.873`** (`−0.013` BETTER than Base on Tier-C!) · **`WMT24++`:** **`58.28`** (`BLEU 31.07`) · **`HumanEval+` / `AIME25`:** **`84.8%` / `36.7%`**.
-    - **Model Factory (`step-2000`):** **`BFCL non-live = 83.09%`** (`n=1,390`, `+0.5 pp` over `step-1000`!), **`GPQA Diamond = 32.32%`** (`n=198`, `+4.0 pp` over `step-1000`!), **`RULER 4k → 131k`** at `3/10` done (`niah-multikey-1/3` running).
-  - **Live Telemetry (Tensorbase FastTrackML):** `http://tus1-vm-amd-k8s-001:5000/#/experiments/12` (`66286` synced every 30 min up to step `2,620`).
+    - **Model Factory (`step-2000`):** **`BFCL = 83.09%`** (`n=1,390`, beats `Marianna 78.6%` & `Qwen3.5-9B 75.8%`), **`GPQA = 32.32%`** (1-pass), **`RULER 4k → 131k`** at `8/10` done (`ruler-cwe` final task running), plus `LCB v6`, `LongBench v2`, `Belebele 29L`, `Global-MMLU 16L` actively running on MF!
+  - **`step-3000` (`12.42B` tok, `53.8%` of Stage-1) — CANARY RUNNING (`66305` on `g47`, `4/7` LANES COMPLETE!):**
+    - Early preview: **`FLORES+ 35L bpb = 0.844`** (`+0.001` vs. `step-2000` — zero drift across `+4.14B` tokens!), **`WMT24++ EU 15L = 58.74` chrF++** (`+0.46` jump — within `0.25` of `Prelude Base 58.99`!), **`SimpleQA EU-8 = 4.81%`** (`EN = 7.0%`, `All-9 = 5.06%`). Full `7/7` Canary ETA ~`10:15 EET`.
+  - **Live Telemetry (Tensorbase FastTrackML):** `http://tus1-vm-amd-k8s-001:5000/#/experiments/12` (`66286` synced every 30 min up to step `3,070`).
 
 ### Phase A — Close Remaining `0.5B` Gates & Prepare Full Clean Pools (Fri 15:30–18:50 EET — DONE)
 1. **Harvest final `Exp 6D–6H`, `Exp 7D/7E` (`15%` FR/MT `FinePDFs`), `Exp 1C-strip`, and `RULER 4k→131k` (`Exp 2C`, `4A–4D`):**
@@ -117,12 +119,17 @@ python3 scripts/mixes/materialize_mix.py \
   - **Model Factory broader checks** on `8B`, `16B`, and `23.1B`: `BFCL`, `RULER 4k→131k`, `Global-MMLU`, `Belebele`, `GPQA`.
 - **Early-regroup safety gate:** If any intermediate checkpoint breaches `FLORES+` drift `> +0.06`, `WMT24++ < 56.5`, or `SimpleQA` abstention `> 15%`, halt and regroup from the last healthy checkpoint while time remains.
 
-### Phase C — Stage-2 Cooldown A/B & High-LC Specialist Merge at Scale (Sat Evening → Sun Midday EET)
-Branch **fast `4e-6 → 1e-6` (`0%` `FinePDFs`) arms** from the winning Stage-1 checkpoint (`~1–1.5h` each on 8 nodes), guided directly by our live `RULER 4k → 131k` measurements on Stage-1 `step-2000`, `step-4000`, and `final` (noting Stage-1 already includes `1.0B` / `4.3%` clean `65k` LC):
-1. **`S2-A` (`mix-stage2-1p1b-cooldown-nolc.yaml`):** `0%` `FinePDFs`, `0%` extra LC — pure `0.2×` EU/IF/chat + remaining EN balance (`~55 min` on 8 nodes).
-2. **`S2-B` (`mix-stage2-1p3b-cooldown-lc.yaml`):** Identical `S2-A` + `200M` (`15.4%`) winning `65k` LC mixed directly into cooldown (`~65 min` on 8 nodes).
-3. **`S2-LC` (High-LC Specialist) + Multi-Alpha CPU Weight Merge (`S2-Merge`):** Train a dedicated high-LC branch from the exact same Stage-1 checkpoint (`~0.8–1.2B` tok of pure clean `synth-long-context` `4A/4D` at `65k` — or if `step-4000`/`final` shows `131k` drift, a longer `~2.0B` `50/50` LC+EU/chat branch at `65k–131k` so it stays in the same EU/chat basin for cleaner merging), then CPU-merge with `S2-A` across a sweep of weights (`85/15`, `75/25`, `60/40` linear / SLERP — `~2 min` CPU per merge, zero extra GPU training!) and benchmark the `RULER 65k/131k` vs. `FLORES+/WMT/BFCL/Multi-IF` Pareto frontier head-to-head!
-4. *Conditional (`S2-C`):* Only if `S2-A/B/Merge` leave a specific fixable gap (e.g. `/no_think` fabrication or `/think` language drift), run a short targeted clean RLVR (`LumiOpen/prime-rl` rubric/LID) or `rpo_alpha` clean DPO pilot.
+### Phase C — Stage-2 Cooldown Experiment Ladder & High-LC Merge (Sat Evening → Sun Midday EET)
+Because each `~1.1–1.3B` Stage-2 cooldown (`LR 4e-6 → 1e-6`) takes only **`~55–65 min`** on 8 nodes (`64 × MI325X`), we will run a clean, progressive **5-arm ablation ladder** branching from Stage-1 `final` (`23.07B`) so our final Monday selection is fully evidence-driven:
+
+1. **`S2-0` (Baseline Control — Finish Original Mix):** Continue the **exact Stage-1 mix distribution** (`~1.1B` fresh/unused tokens, including `5.2%` `FinePDFs` + `4.3%` LC, `32k` pack, `LR 4e-6 → 1e-6`) — isolates pure LR-cooldown annealing with zero distribution shift.
+2. **`S2-1` (Baseline Control − `FinePDFs`):** Same exact Stage-1 mix distribution with **`FinePDFs` dropped (`0%` FP)** and remaining buckets renormalized (`~1.1B` tokens, `~4.5%` LC, `32k` pack, `LR 4e-6 → 1e-6`) — cleanly isolates the effect of removing `FinePDFs` during cooldown.
+3. **`S2-2` (EU-Dense Upsample, `0%` FP / `0%` LC — `mix-stage2-1p1b-cooldown-nolc.yaml`):** Upsample clean European data alone (`28.4%` EU + IF/chat/EN balance, `0%` `FinePDFs`, `0%` extra LC, `~1.1B`, `32k` pack, `LR 4e-6 → 1e-6`).
+4. **`S2-3` (EU-Dense + `65k` Packed LC Upsample — `mix-stage2-1p3b-cooldown-lc.yaml`):** Extend packing to `65k` and upsample clean `synth-long-context` (`+200M` / `15.4%` LC) alongside the `S2-2` EU-dense cooldown (`~1.3B`, `0%` FP, `LR 4e-6 → 1e-6`).
+5. **`S2-LC` (High-LC Specialist) + Multi-Alpha CPU Weight Merge (`S2-Merge`):** Train a dedicated high-LC branch from Stage-1 `final` (`~1.0–2.0B` tok of pure `65k` LC or `50/50` LC + EU/chat for smoother basin alignment), then CPU-merge with the winning EU cooldown (`S2-1` or `S2-2`) across a sweep of weights (`85/15`, `75/25`, `60/40` linear/SLERP — `~2 min` CPU per merge) and compare the full `RULER 4k→131k` vs. `FLORES+/WMT/BFCL/Multi-IF` Pareto frontier head-to-head.
+6. *Conditional (`S2-C`):* Only if `S2-0..3/Merge` leave a specific fixable gap (e.g., `/no_think` fabrication or `/think` language drift), run a short targeted clean RLVR (`LumiOpen/prime-rl`) or `rpo_alpha` clean DPO pilot.
+
+> **Reproducible Stage-1 Unused Data Split:** All rows **not** consumed during Stage-1 (`23.07B` tok) from every cleaned source pool (`silo-sft-v1-en`, `dolci-think-sft-en`, clean EU pools, `finepdfs_eu34`, `synth-long-context`) will be deterministically split and saved as a documented **Stage-1 unused remainder manifest + pool script** so consortium partners can reproducibly experiment with alternative Stage-2 cooldowns, longer LC extensions, or DPO/RLVR recipes after the weekend without overlap or data-prep guesswork.
 
 ### Phase D — Broad Eval & Monday Team Package (Sun Afternoon → Mon 08:30 EET)
 - Run **`posttrain-broad-v1+ruler+bfcl`** on the winning finalist(s) and publish updated results, charts, and PDFs to `OpenEuroLLM/post-training-hub`.
@@ -131,19 +138,25 @@ Branch **fast `4e-6 → 1e-6` (`0%` `FinePDFs`) arms** from the winning Stage-1 
 
 ## 4. Live Full-Scale Stage-1 Training & Checkpoint Evaluation Trajectory
 
-Both charts below are refreshed automatically throughout the weekend (`scripts/eval/render_stage1_trajectory.py`) as Stage-1 (`66286`) trains and each intermediate checkpoint (`step-1000` → `final` + `Stage-2A/2B/Merge`) completes Canary (`sft-ablation-v1`, standardized to **EUROPA 35L** excluding OOV Georgian `kat`) and Model Factory (`BFCL`, `RULER 4k→131k`, `GPQA Diamond`, `Global-MMLU`, `Belebele`) evaluation.
+All figures below are refreshed automatically throughout the weekend (`render_stage1_unified_scorecard.py`, `render_stage1_trajectory.py`, `render_ruler_breakout.py`) as Stage-1 (`66286`) trains and each intermediate checkpoint (`step-1000` → `final` + `Stage-2`) completes Canary (`sft-ablation-v1`, **EUROPA 35L** excluding OOV `kat`) and full `posttrain-broad-v1` + `RULER 4k→131k` evaluation.
 
-### 4.1 Live Stage-1 Training Curves (`66286`, `64 × MI325X`)
+### 4.1 Live Unified Capability & European Support Scorecard (4-Band Peer View)
+
+Modeled on §1.2 of the [Prelude 9B Eval Report](prelude-9b-eval-report.md), grouping **Prelude Baselines** (`Base 256k`, `Marianna SFT v2`, `Prelude DPO-AD`), our **Live Stage-1 / Stage-2 Checkpoints**, **Open European Comparators** (`Apertus v1.5 8B`, `EuroLLM1.5-9B-SFT`), and **Frontier Open-Weights Peers** (`Qwen3.5-9B`, `Gemma-4-12B-it`).
+
+![Prelude 9B Weekend Clean SFT Unified Capability Scorecard](../figures/stage1-unified-scorecard.png)
+
+### 4.2 Live Stage-1 Training Curves (`66286`, `64 × MI325X`)
 
 ![Live Stage-1 Training Curves](../figures/stage1-live-training-curves.png)
 
-### 4.2 Checkpoint Evaluation Trajectory vs. Base & Prior Full-Scale Baselines
+### 4.3 Checkpoint Evaluation Trajectory vs. Base & Prior Full-Scale Baselines
 
-Horizontal reference bands anchor our live trajectory directly against **Prelude Base (`256k`)** and the three prior full-scale consortium baselines (**Marianna SFT v2 `37.7B`**, **Prelude SFT run3 `50B @ LR 8e-5`**, and **Prelude DPO-AD `50B`**). Checkpoints populate progressively from `Exp 6I (0.5B)` through `step-1000 (4.1B)` → `final (23.1B)` and `Stage-2A/2B/Merge`.
+Horizontal reference bands anchor our live trajectory directly against **Prelude Base (`256k`)** and the three prior full-scale consortium baselines (**Marianna SFT v2 `37.7B`**, **Prelude SFT run3 `50B @ LR 8e-5`**, and **Prelude DPO-AD `50B`**). Checkpoints populate progressively from `Exp 6I (0.5B)` through `step-1000 (4.1B)` → `final (23.1B)` and Stage-2 cooldowns.
 
 ![Stage-1 & Stage-2 Checkpoint Eval Trajectory vs. Full-Scale Baselines](../figures/stage1-checkpoint-trajectory.png)
 
-### 4.3 Baseline-vs-Checkpoint Tracking Table (EUROPA 35L Standard)
+### 4.4 Baseline-vs-Checkpoint Tracking Table (EUROPA 35L Standard)
 
 | Model / Checkpoint | Tokens | FLORES+ 35L bpb (↓) | Tier-C bpb (↓) | WMT24++ chrF2 (↑) | SimpleQA EU-8 (↑) | SimpleQA Abst (↓) | Halu Known (↑) | Halu Fab (↓) | EUROPA 35L `/no_think` (↑) | EUROPA 35L `/think` (↑) | Rep24 (↓) | Multi-IF T3 (↑) | IFBench (↑) | HE+ (↑) | AIME25 (↑) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -154,45 +167,47 @@ Horizontal reference bands anchor our live trajectory directly against **Prelude
 | *Early-Regroup Safety Gate* | — | `<= 0.889` | — | `>= 56.5` | — | `<= 15.0%` | — | — | — | — | `<= 15.0%` | — | — | — | — |
 | **Option 1 (`Exp 6I`, exact Stage-1 mix)** | `0.50B` | **`0.836`** | **`0.867`** | **`57.86`** | **`3.62%`** | **`4.4%`** | **`73.8%`** | `79.5%` | `83.9%` | `85.0%` | **`12.5%`** | `36.5%` | `14.3%` | **`78.0%`** | `32.5%` |
 | **Stage-1 `step-1000`** *(`BFCL 82.6%`, `RULER 131k 65.1%`)* | `4.14B` | **`0.839`** | **`0.871`** | **`58.47`** | **`4.12%`** | **`5.4%`** | **`70.0%`** *(73.8% thk)* | `79.1%` *(`5.9%` thk)* | **`89.8%`** | **`97.1%`** | **`5.8%`** | **`44.8%`** | **`22.3%`** | **`82.9%`** | **`35.4%`** |
-| **Stage-1 `step-2000`** *(`BFCL 83.1%`, `GPQA 32.3%`, RULER running)* | `8.28B` | **`0.843`** | **`0.873`** | **`58.28`** | **`5.06%`** | **`5.4%`** | **`75.0%`** *(75.0% thk)* | **`58.6%`** *(`6.4%` thk!)* | **`88.9%`** | **`98.2%`** | **`4.6%`** | **`50.9%`** *(`51.5%` FR!)* | **`26.3%`** | **`84.8%`** | **`36.7%`** |
-| **Stage-1 `step-3000`** | `12.42B` | *ETA ~09:15* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
+| **Stage-1 `step-2000`** *(`BFCL 83.1%`, `GPQA 32.3%`, `MIF-5EU 50.0%`)* | `8.28B` | **`0.843`** | **`0.873`** | **`58.28`** | **`5.06%`** | **`5.4%`** | **`75.0%`** *(75.0% thk)* | **`58.6%`** *(`6.4%` thk!)* | **`88.9%`** | **`98.2%`** | **`4.6%`** | **`50.9%`** *(`51.5%` FR!)* | **`26.3%`** | **`84.8%`** | **`36.7%`** |
+| **Stage-1 `step-3000`** *(preview; `4/7` lanes done)* | `12.42B` | **`0.844`** | *pending* | **`58.74`** | **`4.81%`** | *`9.0%` all9* | *running* | *running* | *running* | *running* | *running* | *running* | *running* | *running* | *running* |
 | **Stage-1 `step-4000`** *(+ MF deep evals)* | `16.56B` | *ETA ~13:40* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
 | **Stage-1 `step-5000`** | `20.70B` | *ETA ~18:05* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
 | **Stage-1 `final`** *(+ MF deep evals)* | `23.07B` | *Sat evening* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
-| **Stage-2A (`0%` FP / `0%` LC)** | `+1.10B` | *Sat night* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
-| **Stage-2B (`0%` FP / `+15.4%` LC)** | `+1.30B` | *Sun morning* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
-| **Stage-2 Merge (`S2-A` + `S2-LC`)** | `+1.10B` | *Sun midday* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
+| **Stage-2 Ladder (`S2-0` / `S2-1` / `S2-2` / `S2-3` / `Merge`)** | `+1.1–2.0B` | *Sat night–Sun* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
 
 *Note on checkpoint cadence:* `66286` saves resumable FSDP checkpoints every `500` steps (`checkpoint-500`, `1000`, ..., `save_total_limit=3`) and permanent BF16 inference checkpoints every `1,000` steps (`~4.14B` tok).
 
-### 4.4 `RULER 4k → 131k` Long-Context Trajectory (Full Baselines vs. Live Stage-1/2 Checkpoints)
+### 4.5 `RULER 4k → 131k` Full-Scale Long-Context Trajectory (Base, Full Post-Trains, External Peers & Live Checkpoints)
 
-![RULER 4k to 131k Long-Context Trajectory](../figures/clean-ablation-ruler-breakout.png)
+Focused exclusively on **Prelude Base (`256k`)**, **full-scale prior post-trains** (`Marianna SFT v2`, `Prelude DPO-AD`), **external frontier referents** (`Qwen3.5-9B` queued on Model Factory — automatically added once complete), and our **live Stage-1 / Stage-2 checkpoints** (for the `0.5B` orthogonal LC pilot ablations `Exp 2C / 4A–4D`, see [`docs/prelude-clean-ablation-results.md` §4.6](prelude-clean-ablation-results.md)).
+
+![RULER 4k to 131k Full-Scale Trajectory](../figures/stage1-ruler-breakout.png)
 
 | Model / Checkpoint (`apply_chat_template=false`, `n=100`/len) | Tokens | `4k` | `8k` | `16k` | `32k` | `65k` | **`131k`** | `HotpotQA 65k/131k` | `SQuAD 65k/131k` | Notes |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | **`Prelude Base (256k)`** *(pretraining anchor)* | `0B` | `73.9%` | — | `68.3%` | `69.1%` | `67.7%` | `59.6%` | `25.0% / 24.0%` | `8.0% / 18.0%` | `100%` `NIAH-S1` @ `131k`; low zero-shot QA |
 | **`Marianna SFT v2`** *(full baseline, `64k+2×YaRN`)* | `37.7B` | `86.4%` | — | `75.9%` | `71.1%` | `50.1%` | `32.9%` | `15.0% / 9.0%` | `18.0% / 12.3%` | `−26.7 pp` vs. Base at `131k` |
 | **`Prelude DPO-AD`** *(full baseline, legacy)* | `50.0B` | `85.0%` | — | `74.0%` | `55.1%` | `33.5%` | `0.0%` | `32.0% / 0.0%` | `29.8% / 0.0%` | Total `131k` collapse (`−59.6 pp`) |
-| **`Exp 4A`** *(`5%` clean `65k` LC pilot)* | `0.50B` | `90.7%` | `88.0%` | `83.4%` | `79.8%` | `76.2%` | **`67.1%`** | **`39.0%` / `35.0%`** | `36.5% / 38.0%` | Clean pilot baseline (`+7.5 pp` vs. Base) |
-| **`Stage-1 step-1000`** *(BF16 ckpt, `4.3%` `4A` LC)* | `4.14B` | **`91.7%`** | **`89.8%`** | **`87.0%`** | **`83.5%`** | **`77.8%`** | **`65.1%`** | `38.0% / 31.0%` | `31.6%` / **`43.6%`** | **#1 across `4k–65k`**, `+5.5 pp` vs. Base @ `131k`, `100%` `NIAH-S1` |
-| **`Stage-1 step-2000`** *(MF RULER `8/10` done)* | `8.28B` | *~10m* | *running* | *running* | *running* | *running* | *running* | *running* | *running* | Final `ruler-cwe` task active now |
-| **`Stage-1 step-4000` / `final` / `Stage-2A/2B/Merge`** | `16.6–24.6B` | *scheduled* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | Direct decision gate for Stage-2 LC merge |
+| **`Stage-1 step-1000`** *(BF16 ckpt, `4.3%` `4A` LC)* | `4.14B` | **`91.7%`** | **`89.8%`** | **`87.0%`** | **`83.5%`** | **`77.8%`** | **`65.1%`** | **`38.0% / 31.0%`** | **`31.6% / 43.6%`** | **#1 across `4k–131k`**, `+5.5 pp` vs. Base @ `131k`, `100%` `NIAH-S1` |
+| **`Stage-1 step-2000`** *(MF RULER `8/10` done)* | `8.28B` | *running* | *running* | *running* | *running* | *running* | *running* | *running* | *running* | Final `ruler-cwe` task active now |
+| **`Stage-1 step-4000` / `final` / `Stage-2`** | `16.6–24.6B` | *scheduled* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | Direct decision gate for `S2-3` / `S2-Merge` |
+| **`Qwen3.5-9B`** *(external frontier referent)* | — | *queued (MF)* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | External peer anchor on identical MF RULER harness |
 
-### 4.5 Full `posttrain-broad-v1` Deep Evaluation Trajectory (Model Factory + TW)
+### 4.6 Full `posttrain-broad-v1` Deep Evaluation Trajectory (Model Factory + TW)
 
-*Early checkpoints (`step-2000` running now on idle Model Factory GPUs!) and full-scale finalists benchmarked on our full `posttrain-broad-v1` release suite against prior full-scale Prelude checkpoints and frontier peers (`Qwen3.5-9B`, `Gemma-4-12B-it`).*
+*Early checkpoints (`step-2000` active now on Model Factory + queued on `g47` right after `step-3000` Canary) and full-scale finalists benchmarked on our full `posttrain-broad-v1` release suite against prior full-scale Prelude checkpoints, EU peers (`Apertus v1.5 8B`, `EuroLLM1.5-9B-SFT`), and frontier peers (`Qwen3.5-9B`, `Gemma-4-12B-it`).*
 
-| Model / Checkpoint | Tokens | `BFCL` Non-Live ↑ | `GPQA` Diamond ↑ | `LCB v6` (`avg@4`) ↑ | `LongBench v2` (`128k`) ↑ | `Multi-IF` `ES/IT/PT` T3 ↑ | `Belebele` (`29L`, 5-sh) ↑ | `Global-MMLU` (`16L`, 5-sh) ↑ | `MMLU-Pro` / `ProX 10L` ↑ | `OneRuler` `32k/96k` ↑ |
+| Model / Checkpoint | Tokens | `BFCL` Non-Live ↑ | `GPQA` Diamond ↑ | `LCB v6` (`avg@4`) ↑ | `LongBench v2` (`128k`) ↑ | `Multi-IF` `ES/IT/PT` T3 (T1) ↑ | `Belebele` (`29L`, 5-sh) ↑ | `Global-MMLU` (`16L`, 5-sh) ↑ | `MMLU-Pro` / `ProX 10L` ↑ | `OneRuler` `32k/96k` ↑ |
 |---|---:|---:|---:|---:|---:|---|---:|---:|---|---|
 | **`Prelude Base (256k)`** *(anchor)* | `0B` | N/A | N/A | N/A | N/A | N/A | **`85.6%`** | **`64.7%`** | `41.6%` / — | N/A |
-| **`Marianna SFT v2`** *(full baseline)* | `37.7B` | `78.6%` | `46.1%` | `31.3%` | `29.8%` | — | `85.2%` | `62.8%` | `55.0% / 57.6%` | `77.0% / 66.7%` |
-| **`Prelude DPO-AD`** *(legacy baseline)* | `50.0B` | `58.2%` | `42.6%` | `26.9%` | `10.3%` | — | `82.6%` | — | `41.7% / 44.7%` | `54.0% / 29.4%` |
-| **`Qwen3.5-9B`** *(frontier peer)* | — | `75.8%` | `77.5%` | `38.9%` | `46.3%` | — | `89.8%` | — | `71.7% / 78.4%` | `98.4% / 97.6%` |
-| **`Gemma-4-12B-it`** *(frontier peer)* | — | `86.8%` | `64.8%` | `70.0%` | `49.1%` | — | `37.8%*` | `34.6%*` | `69.2% / 75.2%` | `99.2% / 98.4%` |
+| **`Marianna SFT v2`** *(full baseline)* | `37.7B` | `78.6%` | `46.1%` | `31.3%` | `29.8%` | — (`72.4/68.2/69.6`) | `85.2%` | `62.8%` | `55.0% / 57.6%` | `77.0% / 66.7%` |
+| **`Prelude DPO-AD`** *(legacy baseline)* | `50.0B` | `58.2%` | `42.6%` | `26.9%` | `10.3%` | — (`77.7/74.0/76.7`) | `82.6%` | — | `41.7% / 44.7%` | `54.0% / 29.4%` |
 | **`Stage-1 step-1000`** | `4.14B` | **`82.6%`** | `28.3%` *(1-pass)* | — | — | — | — | — | — | — |
-| **`Stage-1 step-2000`** *(broad suite LIVE on MF)* | `8.28B` | **`83.1%`** | `32.3%` *(1-pass)* | *Running (MF)* | *Running (MF)* | *Running (MF)* | *Running (MF)* | *Running (MF)* | *Queued (`g47`)* | *Queued (`g47`)* |
+| **`Stage-1 step-2000`** *(broad suite LIVE on MF)* | `8.28B` | **`83.1%`** | `32.3%` *(1-pass)* | *Running (MF)* | *Running (MF)* | **`45.4 / 51.5 / 50.6%`** (`82.4/82.0/82.1`) | *Running (MF)* | *Running (MF)* | *Queued (`g47`)* | *Queued (`g47`)* |
 | **`Stage-1 step-3000` / `4000` / `final`** | `12.4–23.1B` | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* |
-| **`Stage-2 Winner` (`S2-A/B/Merge`)** | `~24.4B` | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* |
+| **`Stage-2 Winner` (`S2-0..3 / Merge`)** | `~24.4B` | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* |
+| **`Apertus v1.5 8B`** *(EU peer)* | — | `65.0%` | `24.1%` | `20.1%` | — | — (`88.6/85.8/85.1`) | `79.9%` | `54.7%` | `43.2% / 51.7%` | `94.4% / 76.2%` |
+| **`EuroLLM1.5-9B-SFT`** *(EU peer, `40k`)* | — | — | — | — | N/A | — | `83.9%` | `61.3%` | `49.9% / 55.6%` | `32.1%` / N/A |
+| **`Qwen3.5-9B`** *(frontier peer)* | — | `75.8%` | `77.5%` | `38.9%` | `46.3%` | — (`80.4/84.8/82.8`) | `89.8%` | — | `71.7% / 78.4%` | `98.4% / 97.6%` |
+| **`Gemma-4-12B-it`** *(frontier peer)* | — | `86.8%` | `64.8%` | `70.0%` | `49.1%` | — (`92.2/92.9/91.6`) | `37.8%*` | `34.6%*` | `69.2% / 75.2%` | `99.2% / 98.4%` |
 
 *\*`Gemma-4-12B-it` raw log-likelihood `lm-eval` scores reflect RL logit-sharpening outside its chat template (generative `MMLU-ProX-Lite = 75.2%`).*

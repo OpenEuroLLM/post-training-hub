@@ -29,10 +29,15 @@ from PIL import Image
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RULER_DIR = REPO_ROOT / "results" / "ruler"
-OUT_PATHS = [
+ABLATION_OUT_PATHS = [
     REPO_ROOT / "figures" / "clean-ablation-ruler-breakout.png",
     Path("/Users/jonathanburdge/git/OpenEuroLLM/figures/clean-ablation-ruler-breakout.png"),
     Path("/Users/jonathanburdge/.gemini/antigravity/brain/63fd7ac8-cd57-4aa7-b7a3-239ef6cc2fae/clean-ablation-ruler-breakout.png"),
+]
+WEEKEND_OUT_PATHS = [
+    REPO_ROOT / "figures" / "stage1-ruler-breakout.png",
+    Path("/Users/jonathanburdge/git/OpenEuroLLM/figures/stage1-ruler-breakout.png"),
+    Path("/Users/jonathanburdge/.gemini/antigravity/brain/63fd7ac8-cd57-4aa7-b7a3-239ef6cc2fae/stage1-ruler-breakout.png"),
 ]
 
 LENGTHS = ["4096", "8192", "16384", "32768", "65536", "131072"]
@@ -51,22 +56,31 @@ TASKS = [
 ]
 
 # Display metadata: (order, label, short_label, color, linestyle, marker, lw, group)
+# groups:
+#   "base"  -> Prelude Base & full-scale Prelude post-train baselines
+#   "ext"   -> External frontier / EU peers (Qwen3.5-9B, Gemma-4-12B-it, Apertus-v1.5-8B)
+#   "pilot" -> 0.5B clean SFT long-context ablation pilots (Exp 2C, 4A-4D)
+#   "full"  -> Full-scale Stage-1 & Stage-2 live checkpoints
 MODEL_META: dict[str, tuple[int, str, str, str, str, str, float, str]] = {
-    "baseline-prelude-base-256k": (0,  "Prelude Base (256k anchor)",          "Base (256k)",        "#1e293b", "--", "X", 2.4, "base"),
-    "baseline-marianna-sft-v2":   (1,  "Marianna SFT v2 (37.7B, 64k+2xYaRN)", "Marianna v2 (38B)",  "#92400e", "--", "P", 2.0, "base"),
-    "baseline-prelude-dpo-ad":    (2,  "Prelude DPO-AD (50B legacy)",         "DPO-AD (50B)",       "#991b1b", "--", "x", 2.0, "base"),
+    "baseline-prelude-base-256k": (0,  "Prelude Base (256k anchor)",          "Base (256k)",        "#1e293b", "--", "X", 2.5, "base"),
+    "baseline-marianna-sft-v2":   (1,  "Marianna SFT v2 (37.7B, 64k+2xYaRN)", "Marianna v2 (38B)",  "#b45309", "--", "P", 2.2, "base"),
+    "baseline-prelude-dpo-ad":    (2,  "Prelude DPO-AD (50B legacy)",         "DPO-AD (50B)",       "#dc2626", "--", "x", 2.2, "base"),
+    "baseline-prelude-v02-sft":   (3,  "Prelude v0.2 SFT (legacy)",           "Prelude v0.2",       "#9f1239", "--", "d", 2.1, "base"),
+    "ext-qwen35-9b":              (5,  "Qwen3.5-9B (frontier peer)",          "Qwen3.5-9B",         "#0ea5e9", "-.", "s", 2.4, "ext"),
+    "ext-gemma4-12b-it":          (6,  "Gemma-4-12B-it (frontier peer)",      "Gemma-4-12B",        "#14b8a6", "-.", "D", 2.4, "ext"),
+    "ext-apertus-v15-8b":         (7,  "Apertus-v1.5-8B (EU peer)",           "Apertus-v1.5-8B",    "#8b5cf6", "-.", "^", 2.2, "ext"),
     "exp2c-silo-en-norep24-500m": (10, "Exp 2C: 0% LC (0.5B, 32k pack)",      "Exp 2C (0% LC)",     "#64748b", "-.", "s", 2.0, "pilot"),
     "exp4a-lc-clean-500m":        (11, "Exp 4A: 5% clean LC (Stage-1 locked)","Exp 4A (clean LC)",  "#15803d", "-",  "o", 2.9, "pilot"),
     "exp4b-lc-flag1-ruler-500m":  (12, "Exp 4B: +Flag #1 RULER overlap*",     "Exp 4B (+RULER*)",   "#ef4444", ":",  "^", 2.1, "pilot"),
     "exp4c-lc-flag2-echoes-500m": (13, "Exp 4C: +Flag #2 >8k doc echoes",     "Exp 4C (+echoes)",   "#f59e0b", "-.", "D", 2.1, "pilot"),
     "exp4d-lc-plus-idk-500m":     (14, "Exp 4D: +idk MCQ rows",               "Exp 4D (+idk)",      "#0284c7", "-",  "v", 2.2, "pilot"),
-    "prelude-s1-23b-fp5-step1000":(19, "Stage-1 step-1000 (4.1B LIVE)",       "S1 s1000 (4.1B)",    "#2563eb", "-",  "*", 2.9, "full"),
-    "prelude-s1-23b-fp5-step2000":(20, "Stage-1 step-2000 (8.3B)",            "S1 s2000 (8.3B)",    "#1d4ed8", "-",  "o", 2.5, "full"),
-    "prelude-s1-23b-fp5-step4000":(21, "Stage-1 step-4000 (16.6B)",           "S1 s4000 (16.6B)",   "#4f46e5", "-",  "o", 2.5, "full"),
-    "prelude-s1-23b-fp5-final":   (22, "Stage-1 final (23.1B)",               "S1 final (23.1B)",   "#0f766e", "-",  "*", 2.9, "full"),
-    "prelude-s2a-1p1b-nolc":      (30, "Stage-2A (0% LC cooldown)",           "S2-A (0% LC)",       "#0369a1", "--", "s", 2.5, "full"),
-    "prelude-s2b-1p3b-lc":        (31, "Stage-2B (+15.4% LC cooldown)",       "S2-B (+LC)",         "#7c3aed", "-",  "P", 2.7, "full"),
-    "prelude-s2-merge":           (32, "Stage-2 Merge (S2-A + S2-LC)",        "S2-Merge",           "#059669", "-",  "*", 2.9, "full"),
+    "prelude-s1-23b-fp5-step1000":(19, "Stage-1 step-1000 (4.1B LIVE)",       "S1 s1000 (4.1B)",    "#2563eb", "-",  "*", 3.0, "full"),
+    "prelude-s1-23b-fp5-step2000":(20, "Stage-1 step-2000 (8.3B LIVE)",       "S1 s2000 (8.3B)",    "#1d4ed8", "-",  "o", 2.9, "full"),
+    "prelude-s1-23b-fp5-step4000":(21, "Stage-1 step-4000 (16.6B LIVE)",      "S1 s4000 (16.6B)",   "#4f46e5", "-",  "o", 2.8, "full"),
+    "prelude-s1-23b-fp5-final":   (22, "Stage-1 final (23.1B)",               "S1 final (23.1B)",   "#0f766e", "-",  "*", 3.1, "full"),
+    "prelude-s2a-1p1b-nolc":      (30, "Stage-2A (0% LC cooldown)",           "S2-A (0% LC)",       "#0369a1", "--", "s", 2.6, "full"),
+    "prelude-s2b-1p3b-lc":        (31, "Stage-2B (+15.4% LC cooldown)",       "S2-B (+LC)",         "#7c3aed", "-",  "P", 2.8, "full"),
+    "prelude-s2-merge":           (32, "Stage-2 Merge (S2-A + S2-LC)",        "S2-Merge",           "#059669", "-",  "*", 3.1, "full"),
 }
 
 
@@ -128,18 +142,61 @@ def _plot_valid(ax: plt.Axes, x: np.ndarray, ys: list[float], m: dict[str, Any],
     )
 
 
-def main() -> int:
-    models = load_models()
+def _place_endpoint_labels(
+    ax: plt.Axes,
+    x_pos: float,
+    entries: list[tuple[float, str, str]],
+    min_sep: float,
+    ymin: float,
+    ymax: float,
+) -> None:
+    """Place right-side endpoint labels without vertical overlap."""
+    if not entries:
+        return
+    # Sort descending by y value
+    ordered = sorted(entries, key=lambda e: e[0], reverse=True)
+    ys = [e[0] for e in ordered]
+    # Push down any label too close to the one above it
+    for i in range(1, len(ys)):
+        if ys[i - 1] - ys[i] < min_sep:
+            ys[i] = ys[i - 1] - min_sep
+    # If bottom went below ymin, shift up gently
+    if ys[-1] < ymin:
+        shift = ymin - ys[-1]
+        ys = [y + shift for y in ys]
+        for i in range(len(ys) - 2, -1, -1):
+            if ys[i] - ys[i + 1] < min_sep:
+                ys[i] = ys[i + 1] + min_sep
+    # Clamp top gently
+    if ys[0] > ymax:
+        ys[0] = ymax
+        for i in range(1, len(ys)):
+            if ys[i - 1] - ys[i] < min_sep:
+                ys[i] = ys[i - 1] - min_sep
+    for (orig_y, text, color), placed_y in zip(ordered, ys):
+        ax.text(
+            x_pos, placed_y, text,
+            fontsize=8.0, fontweight="bold", color=color, va="center",
+        )
+
+
+def render_chart(
+    models: list[dict[str, Any]],
+    out_paths: list[Path],
+    title: str,
+    heatmap_subtitle: str,
+    footer_note: str,
+) -> None:
     if not models:
-        print("No RULER JSON files found in", RULER_DIR)
-        return 1
+        print(f"Skipping {out_paths[0].name}: no matching models")
+        return
 
     x = np.arange(len(LENGTHS))
     fig, axes = plt.subplots(2, 2, figsize=(17.5, 11.4))
     fig.patch.set_facecolor("white")
 
-    def _style_line_ax(ax: plt.Axes, title: str, ylabel: str, ylim: tuple[float, float]) -> None:
-        ax.set_title(title, fontsize=11.0, fontweight="bold", color="#0f172a", pad=10)
+    def _style_line_ax(ax: plt.Axes, ax_title: str, ylabel: str, ylim: tuple[float, float]) -> None:
+        ax.set_title(ax_title, fontsize=11.0, fontweight="bold", color="#0f172a", pad=10)
         ax.set_ylabel(ylabel, fontsize=9.2, color="#334155")
         ax.set_xticks(x)
         ax.set_xticklabels(LEN_LABELS, fontsize=9.0)
@@ -152,98 +209,65 @@ def main() -> int:
 
     # Panel 1: RULER 9-Task Macro Average (4k -> 131k)
     ax = axes[0, 0]
-    dy_macro = {
-        "exp4b-lc-flag1-ruler-500m":  3.2,
-        "exp4c-lc-flag2-echoes-500m": 2.2,
-        "exp4d-lc-plus-idk-500m":     0.4,
-        "exp4a-lc-clean-500m":       -1.8,
-        "exp2c-silo-en-norep24-500m": -3.2,
-        "prelude-s1-23b-fp5-step1000": -5.6,
-        "baseline-prelude-base-256k": -1.5,
-        "baseline-marianna-sft-v2":    0.0,
-        "baseline-prelude-dpo-ad":     1.2,
-    }
+    ep_macro: list[tuple[float, str, str]] = []
     for m in models:
         ys = [m["average"].get(L, np.nan) * 100.0 for L in LENGTHS]
         _plot_valid(ax, x, ys, m, use_full_label=True)
         if not np.isnan(ys[-1]):
-            ax.text(
-                x[-1] + 0.10, ys[-1] + dy_macro.get(m["tag"], 0.0),
-                f"{ys[-1]:.1f}%", fontsize=7.8, fontweight="bold", color=m["color"], va="center",
-            )
+            ep_macro.append((ys[-1], f"{ys[-1]:.1f}%", m["color"]))
+    _place_endpoint_labels(ax, x[-1] + 0.11, ep_macro, min_sep=4.2, ymin=-1.5, ymax=99.0)
     ax.set_xlim(-0.25, len(LENGTHS) - 0.10)
     _style_line_ax(ax, "RULER 9-Task Macro Average ↑ (4k → 131k)", "Macro Accuracy (%)", (-4.0, 102.0))
-    ax.legend(loc="lower left", fontsize=7.8, frameon=True, facecolor="white", edgecolor="#cbd5e1")
+    ax.legend(loc="lower left", fontsize=8.0, frameon=True, facecolor="white", edgecolor="#cbd5e1")
 
     # Panel 2: Real QA — HotpotQA (4k -> 131k)
     ax = axes[0, 1]
-    dy_hp = {
-        "exp4b-lc-flag1-ruler-500m":  2.0,
-        "exp4a-lc-clean-500m":       -0.2,
-        "exp4c-lc-flag2-echoes-500m": -2.4,
-        "exp2c-silo-en-norep24-500m": -1.0,
-        "baseline-prelude-base-256k": -1.0,
-        "baseline-marianna-sft-v2":    0.5,
-        "baseline-prelude-dpo-ad":     1.2,
-    }
+    ep_hp: list[tuple[float, str, str]] = []
     for m in models:
         ys = [(m["scores"].get("ruler_qa_hotpot") or {}).get(L, np.nan) * 100.0 for L in LENGTHS]
         _plot_valid(ax, x, ys, m, use_full_label=False)
         if not np.isnan(ys[-1]):
-            ax.text(
-                x[-1] + 0.10, ys[-1] + dy_hp.get(m["tag"], 0.0),
-                f"{ys[-1]:.0f}%", fontsize=7.6, fontweight="bold", color=m["color"], va="center",
-            )
-    ax.set_xlim(-0.25, len(LENGTHS) - 0.25)
-    _style_line_ax(ax, "Real Long-Context Multi-Hop QA: HotpotQA ↑", "Accuracy (%)", (-3.0, 65.0))
-    ax.legend(loc="upper right", ncol=2, fontsize=7.6, frameon=True, facecolor="white", edgecolor="#cbd5e1")
+            ep_hp.append((ys[-1], f"{ys[-1]:.0f}%", m["color"]))
+    _place_endpoint_labels(ax, x[-1] + 0.11, ep_hp, min_sep=2.8, ymin=-1.0, ymax=63.0)
+    ax.set_xlim(-0.25, len(LENGTHS) - 0.18)
+    _style_line_ax(ax, "Real Long-Context Multi-Hop QA: HotpotQA ↑", "Accuracy (%)", (-3.0, 66.0))
+    ax.legend(loc="upper right", ncol=2, fontsize=7.8, frameon=True, facecolor="white", edgecolor="#cbd5e1")
 
     # Panel 3: Real QA — SQuAD (4k -> 131k)
     ax = axes[1, 0]
-    dy_sq = {
-        "exp4b-lc-flag1-ruler-500m":  2.2,
-        "prelude-s1-23b-fp5-step1000": 3.8,
-        "exp4d-lc-plus-idk-500m":     0.6,
-        "exp4c-lc-flag2-echoes-500m": -0.9,
-        "exp4a-lc-clean-500m":       -2.8,
-        "exp2c-silo-en-norep24-500m": -1.0,
-        "baseline-prelude-base-256k": 0.5,
-        "baseline-marianna-sft-v2":  -0.5,
-        "baseline-prelude-dpo-ad":    1.2,
-    }
+    ep_sq: list[tuple[float, str, str]] = []
     for m in models:
         ys = [(m["scores"].get("ruler_qa_squad") or {}).get(L, np.nan) * 100.0 for L in LENGTHS]
         _plot_valid(ax, x, ys, m, use_full_label=False)
         if not np.isnan(ys[-1]):
-            ax.text(
-                x[-1] + 0.10, ys[-1] + dy_sq.get(m["tag"], 0.0),
-                f"{ys[-1]:.1f}%", fontsize=7.6, fontweight="bold", color=m["color"], va="center",
-            )
-    ax.set_xlim(-0.25, len(LENGTHS) - 0.18)
+            ep_sq.append((ys[-1], f"{ys[-1]:.1f}%", m["color"]))
+    _place_endpoint_labels(ax, x[-1] + 0.11, ep_sq, min_sep=3.8, ymin=-1.5, ymax=85.0)
+    ax.set_xlim(-0.25, len(LENGTHS) - 0.12)
     _style_line_ax(ax, "Real Long-Context Reading QA: SQuAD ↑", "Accuracy (%)", (-4.0, 88.0))
-    ax.legend(loc="upper right", ncol=2, fontsize=7.6, frameon=True, facecolor="white", edgecolor="#cbd5e1")
+    ax.legend(loc="upper right", ncol=2, fontsize=7.8, frameon=True, facecolor="white", edgecolor="#cbd5e1")
 
-    # Panel 4: Per-Task Heatmap at 65k & 131k across ALL models (baselines + pilots + full-scale)
+    # Panel 4: Per-Task Heatmap at 65k & 131k
     ax = axes[1, 1]
     row_labels: list[str] = []
+    row_groups: list[str] = []
     mat: list[list[float]] = []
     for m in models:
         for L_key, L_lbl in [("65536", "65k"), ("131072", "131k")]:
             row_labels.append(f"{m['short']} · {L_lbl}")
+            row_groups.append(m["group"])
             row_vals = [((m["scores"].get(tk) or {}).get(L_key, np.nan)) * 100.0 for tk, _ in TASKS]
             mat.append(row_vals)
     arr = np.array(mat, dtype=float)
     im = ax.imshow(arr, cmap="RdYlGn", vmin=0.0, vmax=100.0, aspect="auto")
     ax.set_xticks(np.arange(len(TASKS)))
-    ax.set_xticklabels([lbl for _, lbl in TASKS], fontsize=8.3, rotation=28, ha="right")
+    ax.set_xticklabels([lbl for _, lbl in TASKS], fontsize=8.5, rotation=28, ha="right")
     ax.set_yticks(np.arange(len(row_labels)))
-    ax.set_yticklabels(row_labels, fontsize=7.9)
+    ax.set_yticklabels(row_labels, fontsize=8.3)
     # Separator between synthetic NIAH/CWE (0..6) and real QA (7..8)
     ax.axvline(6.5, color="#0f172a", linewidth=2.0)
-    # Separators between models (thicker dark separator between full-scale baselines and clean SFT)
-    n_base = sum(1 for m in models if m["group"] == "base")
+    # Separators between models (thicker dark separator at group boundaries)
     for idx in range(2, len(row_labels), 2):
-        if idx == n_base * 2:
+        if row_groups[idx] != row_groups[idx - 1]:
             ax.axhline(idx - 0.5, color="#0f172a", linewidth=2.4)
         else:
             ax.axhline(idx - 0.5, color="#ffffff", linewidth=1.8)
@@ -252,26 +276,54 @@ def main() -> int:
             v = arr[r, c]
             if not np.isnan(v):
                 txt_c = "#ffffff" if (v < 26.0 or v > 86.0) else "#0f172a"
-                ax.text(c, r, f"{v:.0f}", ha="center", va="center", fontsize=7.3, fontweight="bold", color=txt_c)
-    ax.set_title("Per-Task RULER Heatmap at 65k & 131k (%)\n(Top: Full Baselines · Bottom: Clean SFT | Left: NIAH/CWE · Right: Real QA)",
-                 fontsize=10.2, fontweight="bold", color="#0f172a", pad=10)
+                ax.text(c, r, f"{v:.0f}", ha="center", va="center", fontsize=7.6, fontweight="bold", color=txt_c)
+    ax.set_title(
+        f"Per-Task RULER Heatmap at 65k & 131k (%)\n{heatmap_subtitle}",
+        fontsize=10.2, fontweight="bold", color="#0f172a", pad=10,
+    )
     cbar = fig.colorbar(im, ax=ax, fraction=0.036, pad=0.02)
     cbar.ax.tick_params(labelsize=8.0)
     cbar.set_label("Accuracy (%)", fontsize=8.5, color="#334155")
 
     ts = datetime.now(ZoneInfo("Europe/Helsinki")).strftime("%Y-%m-%d %H:%M EET")
-    fig.suptitle(
-        "RULER 4k → 131k Long-Context Breakout: Full-Scale Baselines vs. Clean SFT Ablations (9 Tasks · n=100/len)",
-        fontsize=13.5, fontweight="bold", y=1.01, color="#0f172a",
-    )
-    fig.text(
-        0.5, -0.015,
-        f"Baselines (dashed) evaluated on 5 lengths (4k,16k,32k,65k,131k); clean pilots & Stage-1/2 on 6 lengths (+8k). *Exp 4B includes verbatim RULER template overlap. Generated {ts}.",
-        ha="center", fontsize=8.3, color="#475569",
-    )
+    fig.suptitle(title, fontsize=13.5, fontweight="bold", y=1.01, color="#0f172a")
+    fig.text(0.5, -0.015, f"{footer_note} Generated {ts}.", ha="center", fontsize=8.3, color="#475569")
     plt.tight_layout()
-    _save_opaque_rgb(fig, OUT_PATHS)
-    print(f"Rendered clean-ablation-ruler-breakout.png ({len(models)} models) -> {OUT_PATHS[0]}")
+    _save_opaque_rgb(fig, out_paths)
+    print(f"Rendered {out_paths[0].name} ({len(models)} models) -> {out_paths[0]}")
+
+
+def main() -> int:
+    models = load_models()
+    if not models:
+        print("No RULER JSON files found in", RULER_DIR)
+        return 1
+
+    # 1) Clean Ablation chart: Full baselines + 0.5B orthogonal LC pilots (Exp 2C, 4A-4D)
+    ablation_models = [m for m in models if m["group"] in ("base", "pilot")]
+    render_chart(
+        models=ablation_models,
+        out_paths=ABLATION_OUT_PATHS,
+        title="RULER 4k → 131k Long-Context Breakout: Full-Scale Baselines vs. 0.5B Clean SFT LC Pilots (9 Tasks · n=100/len)",
+        heatmap_subtitle="(Top: Full Baselines · Bottom: 0.5B LC Pilots | Left: NIAH/CWE · Right: Real QA)",
+        footer_note="Baselines (dashed) evaluated on 5 lengths (4k,16k,32k,65k,131k); clean pilots on 6 lengths (+8k). *Exp 4B includes verbatim RULER template overlap.",
+    )
+
+    # 2) Weekend Training Plan chart: Prelude Base + Full Post-Trains + External Referents + Stage-1/2 Checkpoints
+    weekend_models = [m for m in models if m["group"] in ("base", "ext", "full")]
+    has_ext = any(m["group"] == "ext" for m in weekend_models)
+    hm_sub = (
+        "(Top: Prelude Base & Full Post-Trains · Mid: External Referents · Bottom: Stage-1/2 Live | Left: NIAH/CWE · Right: Real QA)"
+        if has_ext
+        else "(Top: Prelude Base & Full Post-Trains · Bottom: Stage-1/2 Live | Left: NIAH/CWE · Right: Real QA)"
+    )
+    render_chart(
+        models=weekend_models,
+        out_paths=WEEKEND_OUT_PATHS,
+        title="RULER 4k → 131k Full-Scale Trajectory: Prelude Base, Prior Post-Trains & Live Stage-1/2 Checkpoints (9 Tasks · n=100/len)",
+        heatmap_subtitle=hm_sub,
+        footer_note="Prior baselines (dashed) evaluated on 5 lengths (4k,16k,32k,65k,131k); Stage-1/2 & external referents on 6 lengths (+8k), apply_chat_template=false.",
+    )
     return 0
 
 

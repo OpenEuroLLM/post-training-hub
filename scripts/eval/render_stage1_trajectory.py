@@ -356,6 +356,7 @@ def load_stage1_ckpts(canary_dir: Path) -> list[dict[str, Any]]:
             "sqa_abst": sqa_d.get("eu8_abst_pct"),
             "halu_known": hal_d.get("known_pct"),
             "halu_fab": hal_d.get("fab_pct"),
+            "halu_thk_fab": hal_thk.get("fab_pct"),
             "halu_thk_lang": hal_thk.get("lang_match_pct"),
             "europa_35l_def": eur_def,
             "europa_35l_thk": eur_thk,
@@ -377,6 +378,7 @@ def render_ckpt_trajectory(pts: list[dict[str, Any]], out_paths: list[Path]) -> 
         ("bpb_35l",        "FLORES+ 35L Macro bpb ↓",        "{:.3f}", (0.80, 1.05), ["base", "marianna"]),
         ("wmt_chrf",       "WMT24++ EU 15L chrF++ ↑",        "{:.2f}", (55.0, 59.6), ["base", "marianna", "run3"]),
         ("sqa_eu8",        "SimpleQA EU-8 Acc ↑ (%)",        "{:.2f}", (0.0, 6.0),   ["base", "marianna", "run3", "dpo_ad"]),
+        ("halu_fab",       "OELLM-Halu Fabrication ↓ (%)",   "{:.1f}", (-3.0, 106.0),["marianna", "run3", "dpo_ad"]),
         ("halu_known",     "OELLM-Halu Known Recall ↑ (%)",  "{:.1f}", (10.0, 86.0), ["marianna", "run3", "dpo_ad"]),
         ("europa_35l_thk", "EUROPA 35L /think Acc ↑ (%)",    "{:.1f}", (65.0, 102.5),["marianna", "dpo_ad"]),
         ("europa_rep24",   "EUROPA Rep24 Loop Rate ↓ (%)",   "{:.1f}", (0.0, 35.0),  ["marianna", "dpo_ad"]),
@@ -384,7 +386,6 @@ def render_ckpt_trajectory(pts: list[dict[str, Any]], out_paths: list[Path]) -> 
         ("he_plus",        "HumanEval+ Pass@1 ↑ (%)",        "{:.1f}", (52.0, 92.0), ["base", "marianna", "dpo_ad"]),
         ("bfcl",           "BFCL Non-Live Tool Use ↑ (%)",   "{:.1f}", (52.0, 90.0), ["marianna", "dpo_ad"]),
         ("gpqa",           "GPQA Diamond ↑ (%)",             "{:.1f}", (15.0, 54.0), ["marianna", "dpo_ad"]),
-        ("ruler_65k",      "RULER 65k Macro (9 Tasks) ↑ (%)", "{:.1f}", (25.0, 88.0), ["base", "marianna", "dpo_ad"]),
         ("ruler_131k",     "RULER 131k Macro (9 Tasks) ↑ (%)","{:.1f}", (-4.0, 78.0), ["base", "marianna", "dpo_ad"]),
     ]
     fig, axes = plt.subplots(3, 4, figsize=(19.5, 12.6))
@@ -408,9 +409,18 @@ def render_ckpt_trajectory(pts: list[dict[str, Any]], out_paths: list[Path]) -> 
         xs = [pt["tok_b"] for pt in pts if pt.get(key) is not None]
         ys = [pt[key] for pt in pts if pt.get(key) is not None]
         if xs:
-            ax.plot(xs, ys, color="#15803d", linewidth=2.2, marker="o", markersize=6.5, zorder=5, label="Option 1 Clean SFT")
+            lbl_main = "Option 1 (/no_think)" if key == "halu_fab" else "Option 1 Clean SFT"
+            ax.plot(xs, ys, color="#15803d", linewidth=2.2, marker="o", markersize=6.5, zorder=5, label=lbl_main)
             for x, y in zip(xs, ys):
                 ax.annotate(fmt.format(y), (x, y), xytext=(0, 7), textcoords="offset points", ha="center", fontsize=7.8, fontweight="bold", color="#14532d")
+            if key == "halu_fab":
+                xs_t = [pt["tok_b"] for pt in pts if pt.get("halu_thk_fab") is not None]
+                ys_t = [pt["halu_thk_fab"] for pt in pts if pt.get("halu_thk_fab") is not None]
+                if xs_t:
+                    ax.plot(xs_t, ys_t, color="#2563eb", linewidth=2.1, linestyle="--", marker="D", markersize=5.8, zorder=5, label="Option 1 (/think)")
+                    for x, y in zip(xs_t, ys_t):
+                        dy_pt = -13 if y < 12.0 else 7
+                        ax.annotate(fmt.format(y), (x, y), xytext=(0, dy_pt), textcoords="offset points", ha="center", fontsize=7.6, fontweight="bold", color="#1d4ed8")
         else:
             ax.text(12.5, (ylim[0] + ylim[1]) / 2.0, "Awaiting Exp 6I (~23:10 EET)\n& step-1000 (~00:25 EET)",
                     ha="center", va="center", fontsize=8.5, style="italic", color="#64748b",

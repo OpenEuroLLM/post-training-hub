@@ -1,0 +1,14 @@
+{
+  "run_tag": "prelude-s1-23b-fp5-step1000",
+  "tokens_b": 4.14,
+  "label": "Stage-1 step-1000 (4.1B)",
+  "short": "S1 s1000 (4.1B)",
+  "values": {
+    "bfcl": 82.59,
+    "gpqa": 28.28
+  },
+  "notes": {
+    "gpqa": "1-pass lighteval-dp8 (73/198 hit MAX_TOKENS)",
+    "bfcl": "joburdge-tb-d1cd8c-lighteval-bfcl-nonlive"
+  }
+}

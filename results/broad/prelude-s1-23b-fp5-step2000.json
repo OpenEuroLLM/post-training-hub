@@ -1,0 +1,23 @@
+{
+  "run_tag": "prelude-s1-23b-fp5-step2000",
+  "tokens_b": 8.28,
+  "label": "Stage-1 step-2000 (8.3B)",
+  "short": "S1 s2000 (8.3B)",
+  "values": {
+    "bfcl": 83.09,
+    "gpqa": 32.32,
+    "mif_es_t1": 82.36,
+    "mif_es_t3": 45.35,
+    "mif_it_t1": 81.95,
+    "mif_it_t3": 51.52,
+    "mif_pt_t1": 82.06,
+    "mif_pt_t3": 50.57
+  },
+  "notes": {
+    "gpqa": "1-pass lighteval-dp8 (71/198 hit MAX_TOKENS)",
+    "bfcl": "joburdge-tb-1b3f41-lighteval-bfcl-nonlive",
+    "multiif_es": "joburdge-tb-29332a-lighteval-multiif-es (overall=75.86, T1=82.36, T3=45.35)",
+    "multiif_it": "joburdge-tb-9edd85-lighteval-multiif-it (overall=76.03, T1=81.95, T3=51.52)",
+    "multiif_pt": "joburdge-tb-c7123f-lighteval-multiif-pt (overall=76.02, T1=82.06, T3=50.57)"
+  }
+}
