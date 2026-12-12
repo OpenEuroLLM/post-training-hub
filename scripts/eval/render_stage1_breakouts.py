@@ -31,11 +31,17 @@ PER_LANG_DIR = REPO_ROOT / "results" / "canary" / "per_lang"
 PEER_PL_JSON = BROAD_DIR / "peer_per_lang.json"
 PEER_TEL_JSON = BROAD_DIR / "peer_telemetry.json"
 S1_TEL_JSON = BROAD_DIR / "telemetry_stage1.json"
+LANGOK_JSON = BROAD_DIR / "langok_10l.json"
 
 PER_LANG_OUTS = [
     REPO_ROOT / "figures" / "stage1-per-lang-breakout.png",
     Path("/Users/jonathanburdge/git/OpenEuroLLM/figures/stage1-per-lang-breakout.png"),
     Path("/Users/jonathanburdge/.gemini/antigravity/brain/63fd7ac8-cd57-4aa7-b7a3-239ef6cc2fae/stage1-per-lang-breakout.png"),
+]
+LANGOK_OUTS = [
+    REPO_ROOT / "figures" / "stage1-langok-breakout.png",
+    Path("/Users/jonathanburdge/git/OpenEuroLLM/figures/stage1-langok-breakout.png"),
+    Path("/Users/jonathanburdge/.gemini/antigravity/brain/63fd7ac8-cd57-4aa7-b7a3-239ef6cc2fae/stage1-langok-breakout.png"),
 ]
 TELEM_OUTS = [
     REPO_ROOT / "figures" / "stage1-token-usage-caps.png",
@@ -173,11 +179,11 @@ def render_per_lang_breakout(snap: str) -> None:
     row_h = 0.36
     label_w = 3.10
 
-    # Panel A uses 35 language cols + 1 macro col = 36 cols
+    # Panel A uses 35 language cols + Avg + Worst = 37 cols
     col_w_a = 0.45
     gap_a = {24, 27, 35}
     gap_w_a = 0.16
-    total_w = label_w + 36 * col_w_a + len(gap_a) * gap_w_a + 0.25
+    total_w = label_w + 37 * col_w_a + len(gap_a) * gap_w_a + 0.25
 
     panel_a_h = 1.05 + n_disp * row_h
     panel_b_h = 1.05 + n_disp * row_h
@@ -192,16 +198,16 @@ def render_per_lang_breakout(snap: str) -> None:
 
     y = fig_h - 0.12
     ax.text(0.08, y, "Prelude 9B Weekend Clean SFT — Per-Language European Retention & Translation Breakouts", fontsize=14.2, fontweight="bold", color="#14202b", va="top", ha="left")
-    ax.text(0.08, y - 0.35, f"All 35 OpenEuroLLM Release Languages (FLORES+ Δ bpb vs. Base 256k ↓) & 15-Language WMT24++ Bidirectional MT (chrF++ ↑)  ·  Snapshot: {snap}", fontsize=8.4, color="#4d5d6c", va="top", ha="left")
+    ax.text(0.08, y - 0.35, f"All 35 OpenEuroLLM Release Languages (FLORES+ Δ bpb vs. Base 256k ↓) & 15-Language WMT24++ Bidirectional MT (chrF++ ↑) with Avg & Worst-Lang  ·  {snap}", fontsize=8.4, color="#4d5d6c", va="top", ha="left")
 
     # ---- PANEL A: FLORES+ 35L Δ bpb vs Base 256k ----
     y_top_a = y - 0.78
-    ax.text(0.08, y_top_a, "Panel A — FLORES+ 35 European Languages: Base LM Retention (Base 256k absolute bpb; all other rows Δ bpb vs. Base ↓ — green = zero forgetting / improved)", fontsize=10.2, fontweight="bold", color="#14202b", va="top", ha="left")
+    ax.text(0.08, y_top_a, "Panel A — FLORES+ 35 European Languages: Base LM Retention (Base 256k absolute bpb; all other rows Δ bpb vs. Base ↓ — green = minimal drift / improved)", fontsize=10.2, fontweight="bold", color="#14202b", va="top", ha="left")
     grid_top_a = y_top_a - 0.96
 
     col_x_a = []
     cx_cur = label_w
-    for j in range(36):
+    for j in range(37):
         if j in gap_a:
             cx_cur += gap_w_a
         col_x_a.append(cx_cur)
@@ -213,7 +219,7 @@ def render_per_lang_breakout(snap: str) -> None:
         (0, 23, "EU Official Languages (24L)", "#1f4e79"),
         (24, 26, "Co-Off.", "#234f3d"),
         (27, 34, "EEA / Candidate (8L)", "#5b4372"),
-        (35, 35, "35L", "#7a5118"),
+        (35, 36, "35L Roll-Up", "#7a5118"),
     ]
     for c0, c1, stitle, sc in tiers_a:
         mid = (col_x_a[c0] + col_x_a[c1] + col_w_a) / 2
@@ -222,7 +228,8 @@ def render_per_lang_breakout(snap: str) -> None:
 
     for j, (_, short_l) in enumerate(FLORES_35_ORDERED):
         ax.text(col_x_a[j] + col_w_a / 2, grid_top_a + 0.18, short_l, fontsize=6.8, fontweight="bold", color="#1b2631", ha="center", va="center")
-    ax.text(col_x_a[35] + col_w_a / 2, grid_top_a + 0.18, "Avg", fontsize=7.2, fontweight="bold", color="#7a5118", ha="center", va="center")
+    ax.text(col_x_a[35] + col_w_a / 2, grid_top_a + 0.18, "Avg", fontsize=7.0, fontweight="bold", color="#7a5118", ha="center", va="center")
+    ax.text(col_x_a[36] + col_w_a / 2, grid_top_a + 0.18, "Worst", fontsize=6.6, fontweight="bold", color="#991b1b", ha="center", va="center")
     ax.plot([0.08, panel_right_a], [grid_top_a - 0.01, grid_top_a - 0.01], color="#cfd8e3", lw=0.9)
 
     base_avg = float(np.mean([base_flores[k] for k, _ in FLORES_35_ORDERED if k in base_flores]))
@@ -241,6 +248,7 @@ def render_per_lang_breakout(snap: str) -> None:
         ax.text(0.14, y_mid, r["label"], fontsize=7.7, fontweight="bold" if r["bold"] else "normal", color="#1e3a8a" if is_live else "#14202b", va="center", ha="left")
 
         vals_35 = []
+        deltas_35 = []
         for j, (lk, _) in enumerate(FLORES_35_ORDERED):
             v = r["flores"].get(lk)
             bv = base_flores.get(lk)
@@ -253,7 +261,7 @@ def render_per_lang_breakout(snap: str) -> None:
             else:
                 dv = v - bv
                 vals_35.append(v)
-                # DELTA_CMAP: 1.0 = green (improved <= -0.05), 0.5 = neutral (0.0), 0.0 = red (>= +0.45)
+                deltas_35.append(dv)
                 if dv <= 0.0:
                     norm = 0.5 + min(0.5, (-dv / 0.06) * 0.5)
                 else:
@@ -263,7 +271,7 @@ def render_per_lang_breakout(snap: str) -> None:
             ax.add_patch(plt.Rectangle((x0 + 0.015, y_bot + 0.025), col_w_a - 0.03, row_h - 0.05, facecolor=bg, edgecolor="#ffffff", lw=0.5))
             ax.text(x0 + col_w_a / 2, y_mid, txt, fontsize=5.8, fontweight="bold" if is_live else "normal", color="#111b24", ha="center", va="center")
 
-        # Macro column (j=35)
+        # Macro Avg column (j=35)
         x0 = col_x_a[35]
         if vals_35:
             mval = float(np.mean(vals_35))
@@ -277,15 +285,30 @@ def render_per_lang_breakout(snap: str) -> None:
         else:
             bg, txt = "#f7f8fa", "—"
         ax.add_patch(plt.Rectangle((x0 + 0.015, y_bot + 0.025), col_w_a - 0.03, row_h - 0.05, facecolor=bg, edgecolor="#0f172a", lw=0.6))
-        ax.text(x0 + col_w_a / 2, y_mid, txt, fontsize=6.1, fontweight="bold", color="#111b24", ha="center", va="center")
+        ax.text(x0 + col_w_a / 2, y_mid, txt, fontsize=6.0, fontweight="bold", color="#111b24", ha="center", va="center")
 
-    # ---- PANEL B: WMT24++ 15 EU Languages (avg chrF++ ↑) ----
+        # Worst-language column (j=36: max Δ bpb vs Base, or max bpb for Base row)
+        x0 = col_x_a[36]
+        if r["is_base"] and vals_35:
+            wval = max(vals_35)
+            bg, txt = "#cbd5e1", f"{wval:.2f}"
+        elif deltas_35:
+            wd = max(deltas_35)
+            norm = 0.5 + min(0.5, (-wd / 0.06) * 0.5) if wd <= 0.0 else max(0.0, 0.5 - (wd / 0.35) * 0.5)
+            bg = DELTA_CMAP(norm)
+            txt = f"{wd:+.2f}" if abs(wd) < 1.0 else f"+{wd:.1f}"
+        else:
+            bg, txt = "#f7f8fa", "—"
+        ax.add_patch(plt.Rectangle((x0 + 0.015, y_bot + 0.025), col_w_a - 0.03, row_h - 0.05, facecolor=bg, edgecolor="#991b1b", lw=0.6))
+        ax.text(x0 + col_w_a / 2, y_mid, txt, fontsize=6.0, fontweight="bold", color="#111b24", ha="center", va="center")
+
+    # ---- PANEL B: WMT24++ 15 EU Languages (avg chrF++ ↑) + Avg + Worst ----
     y_top_b = grid_top_a - n_disp * row_h - 0.44
-    ax.text(0.08, y_top_b, "Panel B — WMT24++ 15 European Languages: Bidirectional Machine Translation (mean en→xx & xx→en chrF++ ↑ — per-column green = stronger)", fontsize=10.2, fontweight="bold", color="#14202b", va="top", ha="left")
+    ax.text(0.08, y_top_b, "Panel B — WMT24++ 15 European Languages: Bidirectional Machine Translation (mean en→xx & xx→en chrF++ ↑ — includes 15L Avg & Worst-Lang)", fontsize=10.2, fontweight="bold", color="#14202b", va="top", ha="left")
     grid_top_b = y_top_b - 0.72
 
-    col_w_b = (panel_right_a - label_w - 0.22) / 16.0
-    col_x_b = [label_w + j * col_w_b + (0.22 if j == 15 else 0.0) for j in range(16)]
+    col_w_b = (panel_right_a - label_w - 0.22) / 17.0
+    col_x_b = [label_w + j * col_w_b + (0.22 if j >= 15 else 0.0) for j in range(17)]
 
     # Per-column bounds across rows
     wmt_bounds: dict[str, tuple[float, float]] = {}
@@ -293,11 +316,14 @@ def render_per_lang_breakout(snap: str) -> None:
         vs = [r["wmt"][code] for r in rows if code in r["wmt"]]
         wmt_bounds[code] = (min(vs), max(vs)) if vs else (40.0, 70.0)
     avg_vs = [float(np.mean(list(r["wmt"].values()))) for r in rows if r["wmt"]]
+    min_vs = [float(min(r["wmt"].values())) for r in rows if r["wmt"]]
     wmt_bounds["avg"] = (min(avg_vs), max(avg_vs)) if avg_vs else (45.0, 62.0)
+    wmt_bounds["worst"] = (min(min_vs), max(min_vs)) if min_vs else (35.0, 55.0)
 
     for j, (_, l3) in enumerate(WMT_15_ORDERED):
-        ax.text(col_x_b[j] + col_w_b / 2, grid_top_b + 0.18, l3, fontsize=7.6, fontweight="bold", color="#1b2631", ha="center", va="center")
-    ax.text(col_x_b[15] + col_w_b / 2, grid_top_b + 0.18, "15L Avg", fontsize=7.6, fontweight="bold", color="#7a5118", ha="center", va="center")
+        ax.text(col_x_b[j] + col_w_b / 2, grid_top_b + 0.18, l3, fontsize=7.5, fontweight="bold", color="#1b2631", ha="center", va="center")
+    ax.text(col_x_b[15] + col_w_b / 2, grid_top_b + 0.18, "15L Avg", fontsize=7.3, fontweight="bold", color="#7a5118", ha="center", va="center")
+    ax.text(col_x_b[16] + col_w_b / 2, grid_top_b + 0.18, "Worst", fontsize=7.3, fontweight="bold", color="#991b1b", ha="center", va="center")
     ax.plot([0.08, panel_right_a], [grid_top_b - 0.01, grid_top_b - 0.01], color="#cfd8e3", lw=0.9)
 
     for i, (kind, payload) in enumerate(display_items):
@@ -326,7 +352,7 @@ def render_per_lang_breakout(snap: str) -> None:
                 norm = 0.5 if hi <= lo else max(0.0, min(1.0, (v - lo) / (hi - lo)))
                 bg, txt = SCORE_CMAP(norm), f"{v:.1f}"
             ax.add_patch(plt.Rectangle((x0 + 0.02, y_bot + 0.025), col_w_b - 0.04, row_h - 0.05, facecolor=bg, edgecolor="#ffffff", lw=0.6))
-            ax.text(x0 + col_w_b / 2, y_mid, txt, fontsize=7.3, fontweight="bold" if is_live else "normal", color="#111b24", ha="center", va="center")
+            ax.text(x0 + col_w_b / 2, y_mid, txt, fontsize=7.2, fontweight="bold" if is_live else "normal", color="#111b24", ha="center", va="center")
 
         x0 = col_x_b[15]
         if vals_15:
@@ -337,7 +363,18 @@ def render_per_lang_breakout(snap: str) -> None:
         else:
             bg, txt = "#f7f8fa", "—"
         ax.add_patch(plt.Rectangle((x0 + 0.02, y_bot + 0.025), col_w_b - 0.04, row_h - 0.05, facecolor=bg, edgecolor="#0f172a", lw=0.6))
-        ax.text(x0 + col_w_b / 2, y_mid, txt, fontsize=7.5, fontweight="bold", color="#111b24", ha="center", va="center")
+        ax.text(x0 + col_w_b / 2, y_mid, txt, fontsize=7.4, fontweight="bold", color="#111b24", ha="center", va="center")
+
+        x0 = col_x_b[16]
+        if vals_15:
+            wv = float(min(vals_15))
+            lo, hi = wmt_bounds["worst"]
+            norm = 0.5 if hi <= lo else max(0.0, min(1.0, (wv - lo) / (hi - lo)))
+            bg, txt = SCORE_CMAP(norm), f"{wv:.1f}"
+        else:
+            bg, txt = "#f7f8fa", "—"
+        ax.add_patch(plt.Rectangle((x0 + 0.02, y_bot + 0.025), col_w_b - 0.04, row_h - 0.05, facecolor=bg, edgecolor="#991b1b", lw=0.6))
+        ax.text(x0 + col_w_b / 2, y_mid, txt, fontsize=7.4, fontweight="bold", color="#111b24", ha="center", va="center")
 
     y_foot = grid_top_b - n_disp * row_h - 0.14
     ax.text(0.08, y_foot, "Note: Stage-1 checkpoints evaluated on the exact 35-language FLORES+ bpb & 15-language WMT24++ (/no_think) harness as peer models (Prelude Base uses 5-shot completion). Stage-1 step-3000+ auto-populate as Canary completes.", fontsize=7.0, color="#566573", va="top", ha="left")
@@ -538,9 +575,141 @@ def render_token_usage_caps(snap: str) -> None:
     print(f"Rendered stage1-token-usage-caps.png ({len(rows)} rows) -> {TELEM_OUTS[0]}")
 
 
+def render_langok_breakout(snap: str) -> None:
+    """Render 10-language Prompt-Language Match (LangOK ↑) across /no_think (Default) & /think,
+    showing both 10L Avg and Worst-Language performance across the 4-band cohort."""
+    if not LANGOK_JSON.exists():
+        print("Skipping stage1-langok-breakout.png: missing", LANGOK_JSON)
+        return
+    data = json.loads(LANGOK_JSON.read_text())["models"]
+    langs = [
+        ("de", "deu"), ("en", "eng"), ("es", "spa"), ("fi", "fin"), ("fr", "fra"),
+        ("it", "ita"), ("nl", "nld"), ("pl", "pol"), ("pt", "por"), ("sv", "swe"),
+    ]
+    rows: list[dict[str, Any]] = [
+        {"group": "prelude_base", "key": "sftv2",  "label": "Marianna SFT v2 (37.7B)",    "bold": True,  "d": data.get("sftv2", {})},
+        {"group": "prelude_base", "key": "dpo-ad", "label": "Prelude DPO-AD (50B legacy)","bold": False, "d": data.get("dpo-ad", {})},
+    ]
+    for tag, lbl, _, _ in CHECKPOINT_ORDER:
+        if tag in data:
+            rows.append({"group": "stage1_live", "key": tag, "label": lbl, "bold": True, "d": data[tag]})
+    rows.extend([
+        {"group": "eu",       "key": "apertus15", "label": "Apertus v1.5 8B",   "bold": False, "d": data.get("apertus15", {})},
+        {"group": "frontier", "key": "qwen35",    "label": "Qwen3.5-9B",        "bold": False, "d": data.get("qwen35", {})},
+        {"group": "frontier", "key": "gemma4",    "label": "Gemma-4-12B-it",    "bold": False, "d": data.get("gemma4", {})},
+    ])
+
+    display_items: list[tuple[str, dict[str, Any]]] = []
+    prev_g = None
+    for r in rows:
+        if r["group"] != prev_g:
+            display_items.append(("header", {"title": GROUP_TITLES[r["group"]], "group": r["group"]}))
+            prev_g = r["group"]
+        display_items.append(("row", r))
+
+    n_disp = len(display_items)
+    row_h = 0.38
+    label_w = 3.15
+    col_w = 0.84
+    gap_w = 0.28
+    col_x = [label_w + j * col_w + (gap_w if j >= 10 else 0.0) for j in range(12)]
+    panel_right = col_x[-1] + col_w
+    total_w = panel_right + 0.22
+    panel_h = 0.85 + n_disp * row_h
+    fig_h = 0.90 + 2 * panel_h + 0.50 + 0.55
+
+    fig, ax = plt.subplots(figsize=(total_w, fig_h), dpi=220)
+    fig.patch.set_facecolor("#ffffff")
+    ax.set_facecolor("#ffffff")
+    ax.axis("off")
+    ax.set_xlim(0, total_w)
+    ax.set_ylim(0, fig_h)
+
+    y = fig_h - 0.12
+    ax.text(0.08, y, "Prelude 9B Weekend Clean SFT — Prompt-Language Compliance (LangOK ↑) by Language", fontsize=13.4, fontweight="bold", color="#14202b", va="top", ha="left")
+    ax.text(0.08, y - 0.35, f"OELLM-Hallucination (10 EU Languages, n=50/lang/mode): Answering in the Prompt's Language — Avg & Worst-Case Language  ·  {snap}", fontsize=8.3, color="#4d5d6c", va="top", ha="left")
+
+    def _color_langok(val: float) -> Any:
+        # Nonlinear scale emphasizing high compliance: 100% -> bright green, 90% -> soft green, 75% -> neutral, <=45% -> red
+        if val >= 90.0:
+            norm = 0.65 + ((val - 90.0) / 10.0) * 0.35
+        elif val >= 70.0:
+            norm = 0.30 + ((val - 70.0) / 20.0) * 0.35
+        else:
+            norm = max(0.0, (val - 35.0) / 35.0 * 0.30)
+        return SCORE_CMAP(max(0.0, min(1.0, norm)))
+
+    def _draw_mode_panel(y_top: float, title: str, mode_key: str) -> float:
+        ax.text(0.08, y_top, title, fontsize=10.2, fontweight="bold", color="#14202b", va="top", ha="left")
+        grid_top = y_top - 0.62
+        for j, (_, l3) in enumerate(langs):
+            ax.text(col_x[j] + col_w / 2, grid_top + 0.18, l3, fontsize=7.8, fontweight="bold", color="#1b2631", ha="center", va="center")
+        ax.text(col_x[10] + col_w / 2, grid_top + 0.18, "10L Avg", fontsize=7.6, fontweight="bold", color="#1f4e79", ha="center", va="center")
+        ax.text(col_x[11] + col_w / 2, grid_top + 0.18, "Worst", fontsize=7.6, fontweight="bold", color="#991b1b", ha="center", va="center")
+        ax.plot([0.08, panel_right], [grid_top - 0.01, grid_top - 0.01], color="#cfd8e3", lw=0.9)
+
+        for i, (kind, payload) in enumerate(display_items):
+            y_bot = grid_top - (i + 1) * row_h
+            y_mid = y_bot + row_h / 2
+            if kind == "header":
+                is_live = payload["group"] == "stage1_live"
+                ax.add_patch(plt.Rectangle((0.08, y_bot + 0.04), panel_right - 0.08, row_h - 0.08, facecolor="#dbeafe" if is_live else "#eef3f7", edgecolor="none"))
+                ax.text(0.14, y_mid, payload["title"], fontsize=7.4, fontweight="bold", color="#1e3a8a" if is_live else "#2c3e50", va="center", ha="left")
+                continue
+            r = payload
+            is_live = r["group"] == "stage1_live"
+            if is_live:
+                ax.add_patch(plt.Rectangle((0.08, y_bot + 0.02), label_w - 0.10, row_h - 0.04, facecolor="#eff6ff", edgecolor="none"))
+            ax.text(0.14, y_mid, r["label"], fontsize=7.9, fontweight="bold" if r["bold"] else "normal", color="#1e3a8a" if is_live else "#14202b", va="center", ha="left")
+
+            md = r["d"].get(mode_key) or {}
+            vals = []
+            for j, (code, _) in enumerate(langs):
+                v = md.get(code)
+                x0 = col_x[j]
+                if v is None:
+                    bg, txt = "#f7f8fa", "—"
+                else:
+                    vals.append((v, code))
+                    bg, txt = _color_langok(v), f"{v:.0f}%"
+                ax.add_patch(plt.Rectangle((x0 + 0.025, y_bot + 0.028), col_w - 0.05, row_h - 0.056, facecolor=bg, edgecolor="#ffffff", lw=0.7))
+                ax.text(x0 + col_w / 2, y_mid, txt, fontsize=7.5, fontweight="bold" if (is_live or (v is not None and v < 75.0)) else "normal", color="#111b24", ha="center", va="center")
+
+            # Avg (col 10)
+            x0 = col_x[10]
+            if vals:
+                avg_v = sum(v for v, _ in vals) / len(vals)
+                bg, txt = _color_langok(avg_v), f"{avg_v:.1f}%"
+            else:
+                bg, txt = "#f7f8fa", "—"
+            ax.add_patch(plt.Rectangle((x0 + 0.025, y_bot + 0.028), col_w - 0.05, row_h - 0.056, facecolor=bg, edgecolor="#0f172a", lw=0.7))
+            ax.text(x0 + col_w / 2, y_mid, txt, fontsize=7.6, fontweight="bold", color="#111b24", ha="center", va="center")
+
+            # Worst-case language (col 11)
+            x0 = col_x[11]
+            if vals:
+                wv = min(v for v, _ in vals)
+                wls = [c for v, c in vals if v == wv]
+                wl_str = "/".join(wls[:2]) + ("+" if len(wls) > 2 else "")
+                bg, txt = _color_langok(wv), f"{wv:.0f}% ({wl_str})"
+            else:
+                bg, txt = "#f7f8fa", "—"
+            ax.add_patch(plt.Rectangle((x0 + 0.025, y_bot + 0.028), col_w - 0.05, row_h - 0.056, facecolor=bg, edgecolor="#991b1b", lw=0.7))
+            ax.text(x0 + col_w / 2, y_mid, txt, fontsize=6.4 if "/" in txt else 6.9, fontweight="bold", color="#111b24", ha="center", va="center")
+        return grid_top - n_disp * row_h
+
+    y_after_a = _draw_mode_panel(y - 0.80, "Panel A — /no_think (Default) Mode: Prompt-Language Compliance by Language (↑ Higher = Better)", "default")
+    y_after_b = _draw_mode_panel(y_after_a - 0.44, "Panel B — /think Mode: Prompt-Language Compliance by Language (↑ Higher = Better)", "thinking")
+
+    ax.text(0.08, y_after_b - 0.14, "Note: Measures whether the model's final answer matches the user's prompt language across 10 EU languages (50 queries/lang/mode). Stage-1's /no_think dip (notably es/nl) reflects 4:1 EN:EU /no_think dialogue imbalance in Stage-1 and is targeted in Stage-2.", fontsize=7.0, color="#566573", va="top", ha="left")
+    _save_opaque_rgb(fig, LANGOK_OUTS)
+    print(f"Rendered stage1-langok-breakout.png ({len(rows)} rows) -> {LANGOK_OUTS[0]}")
+
+
 def main() -> int:
     snap = datetime.now(ZoneInfo("Europe/Helsinki")).strftime("%Y-%m-%d %H:%M EET")
     render_per_lang_breakout(snap)
+    render_langok_breakout(snap)
     render_token_usage_caps(snap)
     return 0
 

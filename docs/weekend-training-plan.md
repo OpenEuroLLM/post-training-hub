@@ -76,11 +76,17 @@ Focused exclusively on **Prelude Base (`256k`)**, **full-scale prior post-trains
 
 ### 5.1 Per-Language European Breakouts (35L `FLORES+` Retention & 15L `WMT24++` MT)
 
-All **35 OpenEuroLLM release languages** (`FLORES+ Δ bpb` vs. `Base 256k` ↓, grouped by EU Official 24L · Co-Official 3L · EEA/Candidate 8L) and all **15 bidirectional `WMT24++` languages** (`avg chrF++` ↑) across the 4-band cohort.
+All **35 OpenEuroLLM release languages** (`FLORES+ Δ bpb` vs. `Base 256k` ↓, grouped by EU Official 24L · Co-Official 3L · EEA/Candidate 8L) and all **15 bidirectional `WMT24++` languages** (`avg chrF++` ↑) across the 4-band cohort, reporting both **macro average** and **worst-case language** side by side.
 
 ![Per-Language European Retention and Translation Breakouts](../figures/stage1-per-lang-breakout.png)
 
-### 5.2 Token Usage, Repetition Loops & Cap-Hit / Truncation Breakout
+### 5.2 Prompt-Language Compliance (`LangOK` ↑) by Language (`/no_think` vs. `/think`)
+
+Per-language breakdown across 10 European languages (`OELLM-Hallucination`, `n=50`/lang/mode) with both **10-language average** and **worst-case language** highlighted — surfacing worst-case regressions that macro averages can mask (e.g., Stage-1's `/no_think` English drift on `es`/`nl` vs. its strong worst-case `/think` compliance `90%–96%`).
+
+![Prompt-Language Compliance by Language](../figures/stage1-langok-breakout.png)
+
+### 5.3 Token Usage, Repetition Loops & Cap-Hit / Truncation Breakout
 
 Mirrors §6 of the Prelude 9B Decision Document across the 4-band cohort: `EUROPA Rep24` loops, `8k` cap exhaustion, benchmark truncations, and average completion tokens per prompt (our Stage-1 checkpoints step cleanly from light → deep blue in chronological order).
 
@@ -110,8 +116,8 @@ Because each `~1.1–1.3B` Stage-2 cooldown (`LR 4e-6 → 1e-6`) takes only **`~
 
 1. **`S2-0` (Baseline Control — Finish Original Mix):** Continue the **exact Stage-1 mix distribution** (`~1.1B` fresh/unused tokens, including `5.2%` `FinePDFs` + `4.3%` LC, `32k` pack, `LR 4e-6 → 1e-6`) — isolates pure LR-cooldown annealing with zero distribution shift.
 2. **`S2-1` (Baseline Control − `FinePDFs`):** Same exact Stage-1 mix distribution with **`FinePDFs` dropped (`0%` FP)** and remaining buckets renormalized (`~1.1B` tokens, `~4.5%` LC, `32k` pack, `LR 4e-6 → 1e-6`) — cleanly isolates removing `FinePDFs` during cooldown.
-3. **`S2-2` (EU-Dense Upsample, `0%` FP / `0%` LC — `mix-stage2-1p1b-cooldown-nolc.yaml`):** Upsample clean European data alone (`28.4%` EU + IF/chat/EN balance, `0%` `FinePDFs`, `0%` extra LC, `~1.1B`, `32k` pack, `LR 4e-6 → 1e-6`).
-4. **`S2-3` (EU-Dense + `65k` Packed LC Upsample — `mix-stage2-1p3b-cooldown-lc.yaml`):** Extend packing to `65k` and upsample clean `synth-long-context` (`+200M` / `15.4%` LC) alongside the `S2-2` EU-dense cooldown (`~1.3B`, `0%` FP, `LR 4e-6 → 1e-6`).
+3. **`S2-2` (EU-Dense Upsample, `0%` FP / `0%` LC — `mix-stage2-1p1b-cooldown-nolc.yaml`):** Upsample clean European data alone (`28.4%` EU + IF/chat/EN balance, `0%` `FinePDFs`, `0%` extra LC, `~1.1B`, `32k` pack, `LR 4e-6 → 1e-6`). We will also evaluate presenting **simple, short-trace, non-STEM European rows** from `silo-sft-v1-eu-bridge` with `<think>` stripped as `/no_think` dialogue to directly address the `/no_think` `LangOK` gap without forcing hard reasoning into `/no_think`.
+4. **`S2-3` (EU-Dense + `65k` Packed LC Upsample — `mix-stage2-1p3b-cooldown-lc.yaml`):** Extend packing to `65k` and upsample clean `synth-long-context` (`+200M` / `15.4%` LC, **with `/no_think` `synth_lc:numeric-agg` multi-thousand-integer sum/mean/median rows filtered out**) alongside the `S2-2` EU-dense cooldown (`~1.3B`, `0%` FP, `LR 4e-6 → 1e-6`).
 5. **`S2-LC` (High-LC Specialist) + Multi-Alpha CPU Weight Merge (`S2-Merge`):** Train a dedicated high-LC branch from Stage-1 `final` (`~1.0–2.0B` tok of pure `65k` LC or `50/50` LC + EU/chat for smoother basin alignment), then CPU-merge with the winning EU cooldown (`S2-1` or `S2-2`) across a sweep of weights (`85/15`, `75/25`, `60/40` linear/SLERP — `~2 min` CPU per merge) and compare the full `RULER 4k→131k` vs. `FLORES+/WMT/BFCL/Multi-IF` Pareto frontier head-to-head.
 6. *Conditional (`S2-C`):* Only if `S2-0..3/Merge` leave a specific fixable gap (e.g., `/no_think` fabrication, `/think` language drift, or `GPQA` cap-hits), run a short targeted clean RLVR (`LumiOpen/prime-rl`) or `rpo_alpha` clean DPO pilot.
 
