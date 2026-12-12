@@ -69,6 +69,7 @@ BASE_256K_ALLOWED_COLS = {
     "sqa_eu8", "wmt_chrf", "flores_chrf", "bouquet_chrf", "flores_bpb",
 }
 EU15_40K_EXCEEDS_CTX_COLS = {"lb2", "ruler_96k", "ruler_131k"}
+GEMMA4_RAW_INVALID_COLS = {"belebele", "global_mmlu"}
 
 
 def _is_not_applicable(row: dict[str, Any], key: str) -> bool:
@@ -78,6 +79,10 @@ def _is_not_applicable(row: dict[str, Any], key: str) -> bool:
     if twk == "eu15_9b":
         return key in EU15_40K_EXCEEDS_CTX_COLS
     return False
+
+
+def _is_harness_invalid(row: dict[str, Any], key: str) -> bool:
+    return row.get("twk") == "gemma4" and key in GEMMA4_RAW_INVALID_COLS
 
 
 def _save_opaque_rgb(fig: plt.Figure, paths: list[Path], dpi: int = 220) -> None:
@@ -255,7 +260,11 @@ def _draw_panel(
     bounds: dict[str, tuple[float, float, bool]] = {}
     best_val: dict[str, float | None] = {}
     for key, _, _, lib, _, _ in cols:
-        vals = [r["values"].get(key) for r in rows if r["values"].get(key) is not None]
+        vals = [
+            r["values"].get(key)
+            for r in rows
+            if r["values"].get(key) is not None and not _is_harness_invalid(r, key)
+        ]
         if vals:
             best_val[key] = min(vals) if lib else max(vals)
             lo_v, hi_v = min(vals), max(vals)
@@ -350,7 +359,10 @@ def _draw_panel(
         for j, (key, _, _, lib, fmt_s, is_sum) in enumerate(cols):
             val = row["values"].get(key)
             x0 = col_x[j]
-            if val is None:
+            if _is_harness_invalid(row, key):
+                bg, fg, text = "#e2e8f0", "#475569", "N/A*"
+                val = None
+            elif val is None:
                 if _is_not_applicable(row, key):
                     bg, fg, text = "#cfd7df", "#4d5d6c", "N/A"
                 else:
@@ -456,7 +468,7 @@ def main() -> int:
     notes = [
         "Per-column color scaling across displayed models: greener / bluer = stronger within column; bold = best value in column (lowest for ↓ metrics: Rep24, Halu Fab., FLORES+ bpb).",
         "Multi-IF T1–T3 Avg = mean prompt-level strict accuracy across Turns 1–3 (EN+FR), with Turn 3 emphasized separately; Multi-IF 5-EU Turn 1 = 5-language mean (EN/FR/ES/IT/PT; step-2000 5-EU Turn 3 = 50.0%).",
-        "Dark grey (N/A) = not applicable to base models or exceeds EuroLLM1.5-9B's 40k context window. Gemma-4-12B raw log-likelihood Belebele/Global-MMLU reflect RL logit sharpening (generative ProX-Lite = 75.2%).",
+        "Dark grey (N/A) = not applicable to base models or exceeds EuroLLM1.5-9B's 40k window. N/A* on Gemma-4-12B-it Belebele/Global-MMLU = original raw lm-eval omitted <bos> & chat template (chat-templated rerun queued; 50-sample check = 90–98% Belebele).",
     ]
     header_h = 0.92
     gap_between = 0.44

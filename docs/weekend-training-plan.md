@@ -214,6 +214,6 @@ sbatch --dependency=afterok:${TOK_ID} scripts/train_sft_multinode.sbatch configs
 | **`Apertus v1.5 8B`** *(EU peer)* | — | `65.0%` | `24.1%` | `20.1%` | — | `EN/FR T3: 41.4/35.5%` | `79.9%` | `54.7%` | `43.2% / 51.7%` | `94.4% / 76.2%` |
 | **`EuroLLM1.5-9B-SFT`** *(EU peer, `40k`)* | — | — | — | — | N/A | — | `83.9%` | `61.3%` | `49.9% / 55.6%` | `32.1%` / N/A |
 | **`Qwen3.5-9B`** *(frontier peer)* | — | `75.8%` | `77.5%` | `38.9%` | `46.3%` | `EN/FR T3: 65.8/68.3%` | `89.8%` | — | `71.7% / 78.4%` | `98.4% / 97.6%` |
-| **`Gemma-4-12B-it`** *(frontier peer)* | — | `86.8%` | `64.8%` | `70.0%` | `49.1%` | `EN/FR T3: 76.1/74.7%` | `37.8%*` | `34.6%*` | `69.2% / 75.2%` | `99.2% / 98.4%` |
+| **`Gemma-4-12B-it`** *(frontier peer)* | — | `86.8%` | `64.8%` | `70.0%` | `49.1%` | `EN/FR T3: 76.1/74.7%` | `N/A*` | `N/A*` | `69.2% / 75.2%` | `99.2% / 98.4%` |
 
-*\*`Gemma-4-12B-it` raw log-likelihood `lm-eval` scores reflect RL logit-sharpening outside its chat template (generative `MMLU-ProX-Lite = 75.2%`).*
+*\*`Gemma-4-12B-it` original raw `lm-eval` runs (`Belebele` `37.8%`, `Global-MMLU` `34.6%`) omitted `<bos>` (`add_bos_token=False` in `tokenizer.json`) and chat template; a 50-sample diagnostic with `--apply_chat_template` recovered `90–98%` on `Belebele` and `78–86%` on `Global-MMLU`. Chat-templated full reruns are queued on idle GPUs.*
