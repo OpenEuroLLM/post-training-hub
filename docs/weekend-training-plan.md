@@ -211,3 +211,26 @@ Focused exclusively on **Prelude Base (`256k`)**, **full-scale prior post-trains
 | **`Gemma-4-12B-it`** *(frontier peer)* | — | `86.8%` | `64.8%` | `70.0%` | `49.1%` | — (`92.2/92.9/91.6`) | `37.8%*` | `34.6%*` | `69.2% / 75.2%` | `99.2% / 98.4%` |
 
 *\*`Gemma-4-12B-it` raw log-likelihood `lm-eval` scores reflect RL logit-sharpening outside its chat template (generative `MMLU-ProX-Lite = 75.2%`).*
+
+### 4.7 Per-Language European Breakouts (35L `FLORES+` Retention & 15L `WMT24++` MT)
+
+Directly mirrors the Prelude 9B Decision Document's per-language views across all 35 OpenEuroLLM release languages (grouped by **EU Official 24L · Co-Official 3L · EEA/Candidate 8L**) and all 15 bidirectional `WMT24++` translation languages in the exact same 4-band cohort.
+
+![Per-Language European Retention and Translation Breakouts](../figures/stage1-per-lang-breakout.png)
+
+### 4.8 Token Usage, Repetition Loops & Cap-Hit / Truncation Breakout
+
+Mirrors §6 of the Prelude 9B Decision Document across the 4-band cohort: tracks `EUROPA Rep24` 24-token loop rates, `8k` budget exhaustion, benchmark cap-hits/truncations, and average completion tokens per prompt on both `/think` and `/no_think` tasks.
+
+![Token Usage, Repetition Loops and Cap-Hit Breakout](../figures/stage1-token-usage-caps.png)
+
+### 4.9 Checkpoint vs. Finalist Eval Tiering (What Runs Live vs. Held Off for Finalists)
+
+To keep fast checkpoint turnaround without blocking GPUs on multi-hour tail suites:
+
+| Eval Tier | Benchmarks | Cadence / Timing | Why |
+|---|---|---|---|
+| **Tier 1 — Fast Checkpoint Canary** *(`g47`, ~`75 min`)* | `FLORES+/Bouquet 35L bpb`, `WMT24++ 15L MT`, `SimpleQA EU-8`, `OELLM-Halu 10L (/think + /no_think)`, `EUROPA 35L (/think + /no_think + Rep24)`, `IFBench`, `Multi-IF EN/FR`, `HumanEval+`, `AIME25` | Every `1,000` steps (`step-1000..final`) + every Stage-2 arm | Full safety, hygiene, EU retention & reasoning signal in ~1.25h |
+| **Tier 2 — Broad Deep Suite** *(MF + idle `g47`)* | `BFCL`, `GPQA Diamond`, `RULER 4k→131k`, `Multi-IF ES/IT/PT`, `Belebele 29L`, `Global-MMLU 16L`, `LongBench v2`, `LiveCodeBench v6`, `MMLU-Pro`, `MMLU-ProX 10L`, `OneRuler 18L`, `FLORES+/Bouquet 34L MT`, `PolyMath EU 6L` | Key checkpoints (`step-2000` live now, `step-4000`, `final`) & Stage-2 finalists | Deep long-context, knowledge, code & multilingual validation |
+| **Tier 3 — Held Off Until Final Candidate(s)** | **`τ²-Bench`** (`airline/retail/telecom`, dual-vLLM user simulator, `~4–6h`), **`OpenThoughts-TBLite`** (100 Apptainer SWE tasks, `~4–8h`), **`JudgeArena`** (`m-Arena 13L`, `Elo-EU`, `Fluency 35L`), **`MultiChallenge`**, **`M-IFEval`**, plus **`INCLUDE 20L` / `ARC-MT 22L` / `MultiBLiMP 28L`** | Final winning Stage-2 Monday candidate(s) only | Exceedingly slow or external pipelines; won't gate intermediate decisions |
+| **Low-Priority Idle-GPU Peer Backfills** | **`Qwen3.5-9B` RULER `4k→131k`** (external LC anchor), **`EuroLLM1.5-9B-SFT`** missing scorecard cells | Strictly on otherwise idle MF / TW GPUs behind our checkpoints | Completes external reference bars without ever delaying Stage-1/2 |
