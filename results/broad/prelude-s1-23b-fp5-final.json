@@ -1,0 +1,14 @@
+{
+  "run_tag": "prelude-s1-23b-fp5-final",
+  "tokens_b": 23.08,
+  "label": "Stage-1 final (23.1B)",
+  "short": "S1 final (23.1B)",
+  "values": {
+    "flores_chrf": 59.71,
+    "bouquet_chrf": 62.15
+  },
+  "notes": {
+    "flores_plus_eu": "TW 66433 (34 non-EN langs x 2 dirs = 6800 items, chrF++=59.71, BLEU=34.83, en2xx=57.01, xx2en=62.41)",
+    "bouquet_eu": "TW 66434 (34 non-EN langs x 2 dirs = 10200 items, chrF++=62.15, BLEU=40.49, en2xx=60.52, xx2en=63.79)"
+  }
+}

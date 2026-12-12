@@ -1,7 +1,7 @@
 {
   "run_tag": "prelude-s1-23b-fp5-final",
   "model_path": "",
-  "generated_utc": "2026-12-12T21:12:00.485733+00:00",
+  "generated_utc": "2026-12-12T21:35:20.472999+00:00",
   "benchmarks": {
     "hallucination": {
       "name": "OELLM-Hallucination (10L)",
@@ -74,7 +74,7 @@
     },
     "if_multiif": {
       "name": "IFBench + Multi-IF",
-      "formatted": "26.7 / \u2014",
+      "formatted": "26.7 / 81.8->56.2",
       "status": "PASS",
       "gate": "IFB>=25%, MIF-T3>=40%",
       "details": {
@@ -82,7 +82,11 @@
           "prompt_level_strict_acc/accuracy": 0.267,
           "prompt_level_loose_acc/accuracy": 0.35
         },
-        "multiif_en": {},
+        "multiif_en": {
+          "turn_1_prompt_level_strict_acc/accuracy": 0.818,
+          "turn_2_prompt_level_strict_acc/accuracy": 0.703,
+          "turn_3_prompt_level_strict_acc/accuracy": 0.562
+        },
         "multiif_fr": {
           "turn_1_prompt_level_strict_acc/accuracy": 0.845,
           "turn_2_prompt_level_strict_acc/accuracy": 0.695,

@@ -1,0 +1,12 @@
+{
+  "run_tag": "prelude-s2-0-orig",
+  "tokens_b": 24.18,
+  "label": "S2-0 Orig Control (+1.1B)",
+  "short": "S2-0 Orig",
+  "values": {
+    "bfcl": 83.67
+  },
+  "notes": {
+    "bfcl": "MF 2adf7a0d (bfcl_nonlive, n=1390, acc=83.67%, stderr=0.99%)"
+  }
+}
