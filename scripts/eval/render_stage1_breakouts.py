@@ -480,8 +480,23 @@ def render_token_usage_caps(snap: str) -> None:
         ("simpleqa_verified_eu", "SimpleQA EU\n(/no_think ×10)", 100.0,  "{:.0f}"),
         ("wmt24pp_eu",           "WMT24++ MT\n(/no_think ×10)",  100.0,  "{:.0f}"),
     ]
-    xs = np.arange(len(tok_benches))
-    w = 0.82 / max(len(bar_rows), 1)
+    xs = np.arange(len(tok_benches), dtype=float)
+    # Insert a small visual spacer before and after our Stage-1/2 live checkpoint block
+    # so the monotone blue checkpoint bars stand out as a distinct visual group.
+    slots: list[float] = []
+    cur = 0.0
+    prev_live: bool | None = None
+    for r in bar_rows:
+        is_live = r["group"] == "stage1_live"
+        if prev_live is not None and is_live != prev_live:
+            cur += 0.42
+        slots.append(cur)
+        cur += 1.0
+        prev_live = is_live
+    span = cur - 1.0 if len(slots) > 1 else 1.0
+    center = span / 2.0
+    unit_w = 0.80 / (span + 1.0)
+    bar_w = unit_w * 0.88
     for i, r in enumerate(bar_rows):
         vals_plot = []
         raw_vals = []
@@ -489,8 +504,8 @@ def render_token_usage_caps(snap: str) -> None:
             v = _get(r, bkey, "avg_completion_tokens")
             raw_vals.append(v)
             vals_plot.append((v / div) if v is not None else 0.0)
-        x_bars = xs - 0.41 + (i + 0.5) * w
-        bars = ax_b.bar(x_bars, vals_plot, width=w * 0.90, color=r["color"], label=r["short"], edgecolor="#ffffff", lw=0.5)
+        x_bars = xs + (slots[i] - center) * unit_w
+        bars = ax_b.bar(x_bars, vals_plot, width=bar_w, color=r["color"], label=r["short"], edgecolor="#ffffff", lw=0.5)
         for bar, rv, (_, _, div, fstr) in zip(bars, raw_vals, tok_benches):
             if rv is not None:
                 lbl_t = fstr.format(rv / 1000.0 if div == 1000.0 else rv)

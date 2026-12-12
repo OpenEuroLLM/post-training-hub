@@ -438,6 +438,13 @@ def render_ckpt_trajectory(pts: list[dict[str, Any]], out_paths: list[Path]) -> 
                     bbox=dict(boxstyle="round,pad=0.35", facecolor="#f8fafc", edgecolor="#cbd5e1"))
 
         ax.set_xlabel("Tokens Trained (B)", fontsize=8.5, color="#334155")
+        if key == "bpb_35l":
+            ax.text(
+                0.98, 0.96, "Off-scale (>1.05): run3 1.304 · DPO-AD 1.397",
+                transform=ax.transAxes, ha="right", va="top", fontsize=6.8,
+                color="#64748b", style="italic",
+                bbox=dict(boxstyle="round,pad=0.22", facecolor="#f8fafc", edgecolor="#cbd5e1"),
+            )
         ax.legend(loc="best", fontsize=7.0, frameon=True, facecolor="white", edgecolor="#e2e8f0")
 
     ts = datetime.now(ZoneInfo("Europe/Helsinki")).strftime("%Y-%m-%d %H:%M EET")
