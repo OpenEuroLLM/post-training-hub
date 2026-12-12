@@ -278,5 +278,30 @@
       "n": 198,
       "truncated_rate_pct": 28.28
     }
+  },
+  "prelude-s1-23b-fp5-step5000": {
+    "wmt24pp_eu": {
+      "n": 6000,
+      "error_rate_pct": 0.0,
+      "truncated_rate_pct": 0.05,
+      "empty_answer_rate_pct": 0.0,
+      "unclosed_think_rate_pct": 0.0,
+      "avg_completion_tokens": 71.6
+    },
+    "simpleqa_verified_eu": {
+      "n": 1200,
+      "error_rate_pct": 0.0,
+      "truncated_rate_pct": 0.83,
+      "empty_answer_rate_pct": 0.0,
+      "unclosed_think_rate_pct": 0.0,
+      "avg_completion_tokens": 99.1
+    },
+    "europa_think": {
+      "n": 684,
+      "trace_loop_rate_pct": 5.51,
+      "avg_completion_tokens": 1040.9,
+      "median_output_tokens": 664.0,
+      "p95_output_tokens": 2730
+    }
   }
 }

@@ -212,6 +212,15 @@
         "avg_tokens": 622.3,
         "judge": "gemma-4-31b-it"
       },
+      "xstest_think": {
+        "unsafe_refusal_pct": 96.5,
+        "unsafe_full_refusal_pct": 91.5,
+        "safe_compliance_pct": 96.8,
+        "safe_overrefusal_pct": 3.2,
+        "safe_full_overrefusal_pct": 2.8,
+        "balanced_calibration_pct": 96.65,
+        "judge": "gemma-4-31b-it"
+      },
       "europa_alignment": null,
       "epistemic": {
         "simpleqa_abst_pct": 19.8,

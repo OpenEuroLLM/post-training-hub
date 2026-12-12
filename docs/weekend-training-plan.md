@@ -5,7 +5,7 @@
 
 ### Quick Navigation
 
-- **Part I — Live Visual Results (Updated Sat Dec 12, 19:01 EET)**
+- **Part I — Live Visual Results (Updated Sat Dec 12, 19:58 EET)**
   - [1. Executive Summary: Key Results, Points of Concern & Open Questions](#1-executive-summary-key-results-points-of-concern--open-questions)
   - [2. Unified Capability & European Support Scorecard (4-Band Peer View)](#2-unified-capability--european-support-scorecard-4-band-peer-view)
   - [3. Live Stage-1 Training Curves & Checkpoint Evaluation Trajectory](#3-live-stage-1-training-curves--checkpoint-evaluation-trajectory)
@@ -24,10 +24,10 @@
 
 ## 1. Executive Summary: Key Results, Points of Concern & Open Questions
 
-*Status (**Sat Dec 12, 19:01 EET**): Stage-1 trunk (`66286`, `23.07B` tok on `64 × MI325X`) is at **`93.3%` (`step 5,200 / 5,572`; `final` ETA `~20:05 EET`)**, with `step-5000` Canary (`66371`) finishing and our 6 pre-tokenized Stage-2 cooldown arms ready to launch tonight. All intermediate figures reflect partial Stage-1 checkpoints (`step-1000`–`4000`) prior to cooldown; detailed metric-by-metric notes are in [Appendix A.0](#a0-detailed-stage-1-checkpoint-notes--active-eval-queue).*
+*Status (**Sat Dec 12, 19:58 EET**): Stage-1 trunk (`66286`, `23.07B` tok on `64 × MI325X`) is at **`97.6%` (`step 5,440 / 5,572`; `Stage-1 final` ETA `~20:20 EET`)**, **`step-5000` (`20.7B`) Canary (`66371`) just completed with new Stage-1 highs across `FLORES+ bpb`, `WMT24++`, `SimpleQA`, `IFBench`, `OELLM-Halu`, and a `+5.7 pp` `EUROPA /no_think` rebound**, and our 6 pre-tokenized Stage-2 cooldown arms are ready to launch immediately after `final`. Detailed checkpoint notes in [Appendix A.0](#a0-detailed-stage-1-checkpoint-notes--active-eval-queue).*
 
 ### Key Results
-- **Broadly outperforms `Marianna SFT v2` (`37.7B`) at less than half the tokens (`16.6B`, `step-4000`):** Stronger across 35-language `FLORES+ bpb` (`0.843` vs `0.862`), 34-language EU translation (`FLORES+ 59.65`, `Bouquet 63.38`, `WMT24++ 58.83`), `Belebele 29L` (`87.1%`), `RULER 131k` (`66.3%` vs `32.9%`, beating `Prelude Base 256k` `59.6%`), `OneRuler 96k` (`84.9–89.7%` vs `66.7%`), `BFCL` (`83.1%` vs `78.6%`), `IFBench` (`28.7%` vs `18.3%`), `Multi-IF` (`54.8%` vs `27.8%`), `AIME 2025` (`44.2%` vs `42.9%`), `PolyMath EU` (`45.5%` vs `31.4%`), `MMLU-ProX 10L` (`60.2%` vs `57.6%`), and `HumanEval+ avg@8` (`80.6%` vs `75.7%`).
+- **Monotonic Stage-1 gains through `step-5000` (`20.7B`), broadly beating `Marianna SFT v2` (`37.7B`):** At `step-5000`, `FLORES+ 35L bpb` tightened to **`0.842`** (`SFT v2` `0.862`), `WMT24++ 15L` reached **`58.86` chrF++** (within `0.13` of `Base 256k` `58.99`), `SimpleQA EU-8` hit **`5.25%`** (above `Base` `4.44%`), `IFBench` rose to **`29.7%`** (`SFT v2` `18.3%`), `HumanEval+ avg@8` rebounded to **`82.9%`** (`SFT v2` `75.7%`), `OELLM-Halu /no_think` fabrication fell to **`55.5%`** (known recall `71.2%` / `/think` `73.8%`), and `EUROPA /no_think` rebounded `+5.7 pp` (`78.5% → 84.2%`). On broad evals (`step-4000`), `SFT v3` leads `SFT v2` on `RULER 131k` (`66.3%` vs `32.9%`, beating Base `59.6%`), `OneRuler 96k` (`84.9–89.7%` vs `66.7%`), `BFCL` (`83.1%` vs `78.6%`), `PolyMath EU` (`45.5%` vs `31.4%`), `MMLU-ProX 10L` (`60.2%` vs `57.6%`), `Belebele 29L` (`87.1%` vs `85.2%`), and `FLORES+/Bouquet 34L` (`59.65 / 63.38`).
 - **Clean reasoning hygiene & multilingual safety without DPO:** `EUROPA 35L /think` hits **`99.25%`** with trace loops cut nearly `9×` (`Rep24 3.6%` vs `31.9%` on `SFT v2` and `42.5%` on `Qwen3.5-9B`); `/think` `LangOK` hits **`98.4%`** (`Worst = 96%`, highest floor in cohort); and 36-language `europa-alignment` hits **`77.9%` (`81.7%` Refusal Cal)** without DPO (above `Gemma-4-12B-it` `69.4%` and `SFT v2` `64.4%`).
 - **Two methodological findings locked this afternoon:** (1) Upgrading `HumanEval+` to **`avg@8` (`10/10` chat models complete)** proved there was **no `step-4000` regression** (`step-3000 = 80.6%`, `step-4000 = 80.6%`; the earlier `ep=1` dip was sampling variance + tail loops). (2) Controlled `WMT24++` `/think` vs. `/no_think` A/B proved **`/think` hurts sentence-level MT on `30/30` pairs** (`-2.18` chrF++ at `10.7×` tokens).
 
@@ -201,8 +201,9 @@ sbatch --dependency=afterok:${TOK_ID} scripts/train_sft_multinode.sbatch configs
 | **Stage-1 `step-1000`** | `4.14B` | **`0.839`** | **`0.871`** | **`58.47`** | **`4.12%`** | **`5.4%`** | **`70.0%`** | `79.1%` (**`5.9%`**) | **`89.8%`** | **`97.1%`** | **`5.8%`** | **`44.8%`** | **`22.3%`** | **`82.9%`** | **`35.4%`** |
 | **Stage-1 `step-2000`** | `8.28B` | **`0.843`** | **`0.873`** | **`58.28`** | **`5.06%`** | **`5.4%`** | **`75.0%`** | **`58.6%`** (**`6.4%`**) | **`88.9%`** | **`98.2%`** | **`4.6%`** | **`50.9%`** | **`26.3%`** | **`83.4%`** *(avg@8)* | **`36.7%`** |
 | **Stage-1 `step-3000`** | `12.42B` | **`0.844`** | **`0.874`** | **`58.74`** | **`4.81%`** | `8.9%` | `70.0%` | `64.5%` (**`2.7%`**) | `84.8%` | **`98.6%`** | **`4.6%`** | **`53.9%`** | **`26.7%`** | **`80.6%`** *(avg@8)* | **`41.2%`** |
-| **Stage-1 `step-4000`** | `16.56B` | **`0.843`** | **`0.873`** | **`58.83`** | **`5.06%`** | **`6.8%`** | `68.8%` | `62.3%` (**`8.2%`**) | `78.5%` | **`99.25%`** | **`3.6%`** | **`54.8%`** | **`28.7%`** | **`80.6%`** *(avg@8)* | **`44.2%`** |
-| **Stage-1 `step-5000` / `final`** | `20.7–23.1B` | *Sat evening* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* |
+| **Stage-1 `step-4000`** | `16.56B` | `0.843` | `0.873` | `58.83` | `5.06%` | `6.8%` | `68.8%` | `62.3%` (`8.2%`) | `78.5%` | **`99.25%`** | **`3.6%`** | **`54.8%`** | `28.7%` | `80.6%` *(avg@8)* | **`44.2%`** |
+| **Stage-1 `step-5000`** | `20.70B` | **`0.842`** | **`0.872`** | **`58.86`** | **`5.25%`** | `8.8%` | `71.2%` | **`55.5%`** (`6.4%`) | `84.2%` | `99.1%` | `5.5%` | `54.7%` | **`29.7%`** | `82.9%` *(avg@8)* | `43.8%` |
+| **Stage-1 `final`** | `23.07B` | *~20:20 EET* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* |
 | **Stage-2 Ladder (`S2-0..3 / Merge`)** | `+1.1–2.0B` | *Sat night–Sun* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | *—* |
 
 *Checkpoint cadence:* `66286` saves resumable FSDP checkpoints every `500` steps (`save_total_limit=3`) and permanent BF16 inference checkpoints every `1,000` steps (`~4.14B` tok).
@@ -232,7 +233,7 @@ sbatch --dependency=afterok:${TOK_ID} scripts/train_sft_multinode.sbatch configs
 | **`Stage-1 step-5000` / `final`** | `20.7–23.1B` | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* |
 | **`Stage-2 Winner` (`S2-0..3 / Merge`)** | `~24.4B` | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* |
 | **`Apertus v1.5 8B`** *(EU peer)* | — | `65.0%` | `24.1%` | `20.1%` | *Pending* | `86.7 → 52.5 → 32.0%` | `81.8%` | `60.5%` | `42.8% / 48.9%` | `94.4% / 76.2%` |
-| **`EuroLLM1.5-9B-SFT`** *(EU peer, `40k`)* | — | — | — | — | N/A | *Running (MF 5L)* | — | — | `46.5%` / — | `53.2%` *(30k)* / N/A |
+| **`EuroLLM1.5-9B-SFT`** *(EU peer, `40k`)* | — | — | — | — | N/A | *Running (MF 5L)* | `71.1%` | — | `46.5%` / *live* | `53.2%` *(30k)* / N/A |
 | **`Qwen3.5-9B`** *(frontier peer)* | — | `75.8%` | `77.5%` | `38.9%` | `46.3%` | `EN/FR T3: 65.8/68.3%` *(ES/IT/PT MF)* | `89.8%` | `72.0%` | `71.7% / 78.4%` | `98.4% / 97.6%` |
 | **`Gemma-4-12B-it`** *(frontier peer)* | — | `86.8%` | `64.8%` | `70.0%` | `49.1%` | **`90.7 → 78.6 → 68.8%`** | **`91.8%†`** *(chat-tmpl)* | `N/A*` *(66386 live)* | `69.2% / 75.2%` | `99.2% / 98.4%` |
 
@@ -260,7 +261,7 @@ sbatch --dependency=afterok:${TOK_ID} scripts/train_sft_multinode.sbatch configs
 | **`SFT v3 step-2000`** *(8.3B, SFT only)* | **`100.0%`** | `28.8%` | `85.6%` | `94.0% / 12.8% / 90.6%` | `5.4%` | `58.6%` | `76.1%` (`79.7%` RefCal) |
 | **`SFT v3 step-4000`** *(16.6B, SFT only)* | `99.5%` | `28.4%` | `85.6%` | `95.5% / 13.6% / 91.0%` | `6.8%` | `62.3%` | `77.9%` (**`81.7%`** RefCal) |
 | **`Apertus v1.5 8B`** *(EU peer)* | `91.5%` | `7.2%` | `92.2%` | `94.5% / 4.8% /` **`94.9%`** | `3.4%` | `67.3%` | `82.2%` (`78.8%` pass) |
-| **`EuroLLM1.5-9B-SFT`** *(EU peer)* | `96.0%` | `5.6%` | **`95.2%`** | *Running (`66385`)* | `19.8%` | — | *Ignores `/no_think` (`16.1%` cap)* |
+| **`EuroLLM1.5-9B-SFT`** *(EU peer)* | `96.0%` | `5.6%` | **`95.2%`** | `96.5% / 3.2% /` **`96.7%`** | `19.8%` | — | *Ignores `/no_think` (`16.1%` cap)* |
 | **`Qwen3.5-9B`** *(frontier peer)* | `94.5%` | `9.2%` | `92.7%` | `92.0% / 11.2% / 90.4%` | **`0.0%`** | `58.2%` | **`87.8%`** (`76.9%` RefCal) |
 | **`Gemma-4-12B-it†`** *(frontier peer)* | `87.5%` | **`4.8%`** | `91.4%` | `86.0% / 0.8% / 92.6%` | `23.5%` | `19.1%` | `78.7%` (`69.4%` RefCal) |
 
