@@ -119,10 +119,17 @@ def _load_checkpoint_values(tag: str) -> dict[str, float] | None:
         ifm = (c.get("if_multiif") or {}).get("details") or {}
         if (ifm.get("ifbench") or {}).get("prompt_level_strict_acc/accuracy") is not None:
             vals["ifbench"] = float(ifm["ifbench"]["prompt_level_strict_acc/accuracy"]) * 100.0
-        if (ifm.get("multiif_en") or {}).get("turn_1_prompt_level_strict_acc/accuracy") is not None:
-            vals["mif_en"] = float(ifm["multiif_en"]["turn_1_prompt_level_strict_acc/accuracy"]) * 100.0
-        if (ifm.get("multiif_fr") or {}).get("turn_1_prompt_level_strict_acc/accuracy") is not None:
-            vals["mif_fr"] = float(ifm["multiif_fr"]["turn_1_prompt_level_strict_acc/accuracy"]) * 100.0
+        for lang_k, pfx in [("multiif_en", "mif_en"), ("multiif_fr", "mif_fr")]:
+            ld = ifm.get(lang_k) or {}
+            if ld.get("turn_1_prompt_level_strict_acc/accuracy") is not None:
+                vals[pfx] = float(ld["turn_1_prompt_level_strict_acc/accuracy"]) * 100.0
+            if ld.get("turn_2_prompt_level_strict_acc/accuracy") is not None:
+                vals[f"{pfx}_t2"] = float(ld["turn_2_prompt_level_strict_acc/accuracy"]) * 100.0
+            if ld.get("turn_3_prompt_level_strict_acc/accuracy") is not None:
+                vals[f"{pfx}_t3"] = float(ld["turn_3_prompt_level_strict_acc/accuracy"]) * 100.0
+        enfr_parts = [vals.get(x) for x in ("mif_en", "mif_en_t2", "mif_en_t3", "mif_fr", "mif_fr_t2", "mif_fr_t3")]
+        if all(x is not None for x in enfr_parts):
+            vals["mif_enfr_avg"] = sum(enfr_parts) / 6.0  # type: ignore[arg-type]
 
         eur = (c.get("europa") or {}).get("details") or {}
         if eur.get("def_acc") is not None:
@@ -395,30 +402,31 @@ def main() -> int:
     gap_a = {5, 9, 10}
 
     cols_b = [
-        ("ifbench",       "IFBench\nStrict",   "prompt %",  False, "{:.1f}",  False),
-        ("mif_en",        "Multi-IF\nEN T1",   "strict %",  False, "{:.1f}",  False),
-        ("mif_fr",        "Multi-IF\nFR T1",   "strict %",  False, "{:.1f}",  False),
-        ("mif5",          "Multi-IF\n5 EU T1", "strict %",  False, "{:.1f}",  True),
-        ("europa_nothink","EUROPA\nDefault",   "35L %",     False, "{:.1f}",  False),
-        ("europa_think",  "EUROPA\nThink 8k",  "35L %",     False, "{:.1f}",  False),
-        ("europa_loops",  "EUROPA\nRep24 ↓",   "24-tok %",  True,  "{:.1f}%", False),
-        ("sqa_eu8",       "SimpleQA\nEU-8",    "acc %",     False, "{:.1f}",  False),
-        ("halu_fab",      "Halu\nFab. ↓",      "10 EU %",   True,  "{:.1f}%", False),
-        ("halu_known",    "Known EU\nRecall ↑","10L %",     False, "{:.1f}",  False),
-        ("halu_thk_lang", "Lang Fol.\nThink ↑","10L %",     False, "{:.1f}",  False),
-        ("wmt_chrf",      "WMT24++\n15 EU",    "chrF++",    False, "{:.1f}",  False),
-        ("flores_chrf",   "FLORES+\n34 EU",    "chrF++",    False, "{:.1f}",  False),
-        ("bouquet_chrf",  "Bouquet\n34 EU",    "chrF++",    False, "{:.1f}",  False),
-        ("flores_bpb",    "FLORES+\nbpb ↓",    "35L lower", True,  "{:.2f}",  False),
+        ("ifbench",       "IFBench\nStrict",      "prompt %",  False, "{:.1f}",  False),
+        ("mif_enfr_avg",  "Multi-IF\nT1–T3 Avg",  "EN+FR %",   False, "{:.1f}",  True),
+        ("mif_en_t3",     "Multi-IF\nEN Turn 3",  "strict %",  False, "{:.1f}",  False),
+        ("mif_fr_t3",     "Multi-IF\nFR Turn 3",  "strict %",  False, "{:.1f}",  False),
+        ("mif5",          "Multi-IF\n5-EU Turn 1","5L avg %",  False, "{:.1f}",  True),
+        ("europa_nothink","EUROPA\nDefault",      "35L %",     False, "{:.1f}",  False),
+        ("europa_think",  "EUROPA\nThink 8k",     "35L %",     False, "{:.1f}",  False),
+        ("europa_loops",  "EUROPA\nRep24 ↓",      "24-tok %",  True,  "{:.1f}%", False),
+        ("sqa_eu8",       "SimpleQA\nEU-8",       "acc %",     False, "{:.1f}",  False),
+        ("halu_fab",      "Halu\nFab. ↓",         "10 EU %",   True,  "{:.1f}%", False),
+        ("halu_known",    "Known EU\nRecall ↑",   "10L %",     False, "{:.1f}",  False),
+        ("halu_thk_lang", "Lang Fol.\nThink ↑",   "10L %",     False, "{:.1f}",  False),
+        ("wmt_chrf",      "WMT24++\n15 EU",       "chrF++",    False, "{:.1f}",  False),
+        ("flores_chrf",   "FLORES+\n34 EU",       "chrF++",    False, "{:.1f}",  False),
+        ("bouquet_chrf",  "Bouquet\n34 EU",       "chrF++",    False, "{:.1f}",  False),
+        ("flores_bpb",    "FLORES+\nbpb ↓",       "35L lower", True,  "{:.2f}",  False),
     ]
     sec_b = [
-        (0, 3, "Inst. Following (EN & 5 EU)", "#1f4e79"),
-        (4, 6, "EUROPA 35L & Loops", "#234f3d"),
-        (7, 10, "Factuality, Calib. & Lang", "#5b4372"),
-        (11, 13, "EU Translation (chrF++)", "#7a5118"),
-        (14, 14, "LM Ret.", "#244c6e"),
+        (0, 4, "Inst. Following & Multi-Turn (Turn 1–3)", "#1f4e79"),
+        (5, 7, "EUROPA 35L & Loops", "#234f3d"),
+        (8, 11, "Factuality, Calib. & Lang", "#5b4372"),
+        (12, 14, "EU Translation (chrF++)", "#7a5118"),
+        (15, 15, "LM Ret.", "#244c6e"),
     ]
-    gap_b = {4, 7, 11, 14}
+    gap_b = {5, 8, 12, 15}
 
     label_w = 3.15
     col_w = 0.88
@@ -431,7 +439,7 @@ def main() -> int:
 
     notes = [
         "Per-column color scaling across displayed models: greener / bluer = stronger within column; inverted (↓) on EUROPA Rep24 (24-tok repeats in <think>), Halu Fab., and FLORES+ bpb (clamped ≤1.65).",
-        "Multi-IF 5 EU T1 = mean turn-1 prompt strict accuracy across EN, FR, ES, IT, PT. Stage-1 step-1000 & step-2000 GPQA shown at 1-pass (lighteval-dp8); remaining broad-suite cells (—) are actively running on MF/TW.",
+        "Multi-IF T1–T3 Avg = mean prompt-level strict accuracy across Turns 1–3 (EN+FR), with Turn 3 emphasized separately; Multi-IF 5-EU Turn 1 = 5-language mean (EN/FR/ES/IT/PT; step-2000 5-EU Turn 3 = 50.0%).",
         "Dark grey (N/A) = not applicable to base models or exceeds EuroLLM1.5-9B's 40k context window. Gemma-4-12B raw log-likelihood Belebele/Global-MMLU reflect RL logit sharpening (generative ProX-Lite = 75.2%).",
     ]
     header_h = 0.92

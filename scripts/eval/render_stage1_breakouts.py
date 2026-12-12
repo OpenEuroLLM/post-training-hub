@@ -60,15 +60,15 @@ GROUP_TITLES = {
 }
 
 CHECKPOINT_ORDER = [
-    ("prelude-s1-23b-fp5-step1000", "Stage-1 step-1000 (4.1B)",  "S1 s1000", "#2563eb"),
-    ("prelude-s1-23b-fp5-step2000", "Stage-1 step-2000 (8.3B)",  "S1 s2000", "#1d4ed8"),
-    ("prelude-s1-23b-fp5-step3000", "Stage-1 step-3000 (12.4B)", "S1 s3000", "#059669"),
-    ("prelude-s1-23b-fp5-step4000", "Stage-1 step-4000 (16.6B)", "S1 s4000", "#4f46e5"),
-    ("prelude-s1-23b-fp5-step5000", "Stage-1 step-5000 (20.7B)", "S1 s5000", "#7c3aed"),
-    ("prelude-s1-23b-fp5-final",    "Stage-1 final (23.1B)",     "S1 final", "#0f766e"),
-    ("prelude-s2a-1p1b-nolc",       "Stage-2A (0% LC)",          "S2-A",     "#0369a1"),
-    ("prelude-s2b-1p3b-lc",         "Stage-2B (+15.4% LC)",      "S2-B",     "#6d28d9"),
-    ("prelude-s2-merge",            "Stage-2 Merge (A + LC)",    "S2-Merge", "#047857"),
+    ("prelude-s1-23b-fp5-step1000", "Stage-1 step-1000 (4.1B)",  "S1 s1000", "#93c5fd"),
+    ("prelude-s1-23b-fp5-step2000", "Stage-1 step-2000 (8.3B)",  "S1 s2000", "#3b82f6"),
+    ("prelude-s1-23b-fp5-step3000", "Stage-1 step-3000 (12.4B)", "S1 s3000", "#1d4ed8"),
+    ("prelude-s1-23b-fp5-step4000", "Stage-1 step-4000 (16.6B)", "S1 s4000", "#1e40af"),
+    ("prelude-s1-23b-fp5-step5000", "Stage-1 step-5000 (20.7B)", "S1 s5000", "#1e3a8a"),
+    ("prelude-s1-23b-fp5-final",    "Stage-1 final (23.1B)",     "S1 final", "#172554"),
+    ("prelude-s2a-1p1b-nolc",       "Stage-2A (0% LC)",          "S2-A",     "#0ea5e9"),
+    ("prelude-s2b-1p3b-lc",         "Stage-2B (+15.4% LC)",      "S2-B",     "#0284c7"),
+    ("prelude-s2-merge",            "Stage-2 Merge (A + LC)",    "S2-Merge", "#0369a1"),
 ]
 
 # 35 OpenEuroLLM release languages grouped by tier (24 EU Official | 3 Co-Official | 8 Candidate/EEA)
@@ -90,7 +90,7 @@ FLORES_35_ORDERED = [
 WMT_15_ORDERED = [
     ("de", "deu"), ("fr", "fra"), ("es", "spa"), ("it", "ita"), ("pt", "por"),
     ("nl", "nld"), ("pl", "pol"), ("cs", "ces"), ("ro", "ron"), ("hu", "hun"),
-    ("sv", "swe"), ("et", "ekk"), ("el", "ell"), ("uk", "ukr"), ("is", "isl"),
+    ("fi", "fin"), ("et", "ekk"), ("el", "ell"), ("uk", "ukr"), ("is", "isl"),
 ]
 
 # MF GPQA cap-hits for Stage-1 checkpoints (from tw-mf results)

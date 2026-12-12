@@ -62,7 +62,10 @@
         "mif_fr_t3": 26.3,
         "mif_es_t1": 53.5,
         "mif_it_t1": 65.1,
-        "mif_pt_t1": 57.1
+        "mif_pt_t1": 57.1,
+        "mif_en_t2": 48.0,
+        "mif_fr_t2": 44.0,
+        "mif_enfr_avg": 44.42
       }
     },
     "dpo-ad": {
@@ -127,7 +130,10 @@
         "mif_fr_t3": 38.2,
         "mif_es_t1": 76.9,
         "mif_it_t1": 72.6,
-        "mif_pt_t1": 72.7
+        "mif_pt_t1": 72.7,
+        "mif_en_t2": 53.6,
+        "mif_fr_t2": 53.8,
+        "mif_enfr_avg": 53.9
       }
     },
     "pbase": {
@@ -257,7 +263,10 @@
         "mif_fr_t3": 35.5,
         "mif_es_t1": null,
         "mif_it_t1": null,
-        "mif_pt_t1": null
+        "mif_pt_t1": null,
+        "mif_en_t2": 60.4,
+        "mif_fr_t2": 55.7,
+        "mif_enfr_avg": 60.87
       }
     },
     "eu15_9b": {
@@ -387,7 +396,10 @@
         "mif_fr_t3": 68.3,
         "mif_es_t1": null,
         "mif_it_t1": null,
-        "mif_pt_t1": null
+        "mif_pt_t1": null,
+        "mif_en_t2": 70.8,
+        "mif_fr_t2": 76.6,
+        "mif_enfr_avg": 72.95
       }
     },
     "gemma4": {
@@ -452,7 +464,10 @@
         "mif_fr_t3": 74.7,
         "mif_es_t1": null,
         "mif_it_t1": null,
-        "mif_pt_t1": null
+        "mif_pt_t1": null,
+        "mif_en_t2": 82.9,
+        "mif_fr_t2": 83.0,
+        "mif_enfr_avg": 83.28
       }
     }
   }
