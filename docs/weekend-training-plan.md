@@ -2,8 +2,6 @@
 
 > [!NOTE]
 > **New here? Quick orientation:** We are training a clean, broadly evaluated full-scale **Prelude 9B SFT** candidate from `openeurollm/prelude-base (256k)` using the mix locked by our 30-run `0.5B` causal ablation campaign ([`docs/prelude-clean-ablation-results.md`](prelude-clean-ablation-results.md)) — strictly obeying `<= 2.0×` max source epochs, zero `do_not_use`/Llama data, `LR 2e-5`, and `65k` packed context. Live checkpoints are benchmarked directly against prior full-scale Prelude runs (`Marianna SFT v2`, `Prelude DPO-AD`) and open EU / frontier peers from the [Prelude 9B Baseline Eval Report](prelude-9b-eval-report.md).
->
-> **Live training telemetry (FastTrackML):** `http://tus1-vm-amd-k8s-001:5000/#/experiments/12` *(synced every 30 min)*
 
 ### Quick Navigation
 
