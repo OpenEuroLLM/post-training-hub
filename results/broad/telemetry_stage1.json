@@ -73,6 +73,20 @@
     "multiif_en": {
       "n": 909,
       "avg_completion_tokens": 5372.7
+    },
+    "flores_plus_eu": {
+      "n": 6800,
+      "truncated_rate_pct": 0.0,
+      "unclosed_think_rate_pct": 0.0,
+      "empty_answer_rate_pct": 0.0,
+      "avg_completion_tokens": 32.9
+    },
+    "bouquet_eu": {
+      "n": 10200,
+      "truncated_rate_pct": 0.06,
+      "unclosed_think_rate_pct": 0.0,
+      "empty_answer_rate_pct": 0.0,
+      "avg_completion_tokens": 19.6
     }
   },
   "prelude-s1-23b-fp5-step3000": {
@@ -103,6 +117,10 @@
     "ifbench": {
       "n": 300,
       "avg_completion_tokens": 7571.4
+    },
+    "aime25": {
+      "n": 240,
+      "avg_completion_tokens": 17446.4
     }
   }
 }

@@ -11,13 +11,50 @@
     "mif_it_t1": 81.95,
     "mif_it_t3": 51.52,
     "mif_pt_t1": 82.06,
-    "mif_pt_t3": 50.57
+    "mif_pt_t3": 50.57,
+    "belebele": 86.99,
+    "flores_chrf": 59.36,
+    "bouquet_chrf": 62.64
   },
   "notes": {
     "gpqa": "1-pass lighteval-dp8 (71/198 hit MAX_TOKENS)",
     "bfcl": "joburdge-tb-1b3f41-lighteval-bfcl-nonlive",
     "multiif_es": "joburdge-tb-29332a-lighteval-multiif-es (overall=75.86, T1=82.36, T3=45.35)",
     "multiif_it": "joburdge-tb-9edd85-lighteval-multiif-it (overall=76.03, T1=81.95, T3=51.52)",
-    "multiif_pt": "joburdge-tb-c7123f-lighteval-multiif-pt (overall=76.02, T1=82.06, T3=50.57)"
+    "multiif_pt": "joburdge-tb-c7123f-lighteval-multiif-pt (overall=76.02, T1=82.06, T3=50.57)",
+    "belebele": "joburdge-tb-f65541-lmeval-belebele-bul-cyrl (29 EU langs, 5-shot, mean=86.99%)",
+    "flores_plus_eu": "TW 66310 (34 non-EN langs x 2 dirs = 6800 items, chrF++=59.36, BLEU=34.50)",
+    "bouquet_eu": "TW 66311 (34 non-EN langs x 2 dirs = 10200 items, chrF++=62.64, BLEU=41.63)"
+  },
+  "belebele_29l": {
+    "bul_Cyrl": 88.0,
+    "cat_Latn": 87.78,
+    "ces_Latn": 86.0,
+    "dan_Latn": 88.22,
+    "deu_Latn": 88.44,
+    "ell_Grek": 88.33,
+    "eng_Latn": 91.78,
+    "est_Latn": 84.67,
+    "eus_Latn": 84.89,
+    "fin_Latn": 88.0,
+    "fra_Latn": 89.0,
+    "hrv_Latn": 86.33,
+    "hun_Latn": 86.67,
+    "isl_Latn": 85.22,
+    "ita_Latn": 85.89,
+    "lit_Latn": 86.11,
+    "mlt_Latn": 85.22,
+    "nld_Latn": 87.67,
+    "nob_Latn": 87.44,
+    "pol_Latn": 86.0,
+    "por_Latn": 88.22,
+    "ron_Latn": 88.33,
+    "slk_Latn": 86.44,
+    "slv_Latn": 86.67,
+    "spa_Latn": 87.22,
+    "srp_Cyrl": 88.78,
+    "swe_Latn": 87.89,
+    "tur_Latn": 81.0,
+    "ukr_Cyrl": 86.56
   }
 }
