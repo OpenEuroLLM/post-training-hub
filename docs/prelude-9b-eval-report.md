@@ -1,6 +1,6 @@
 # Prelude 9B Post-Training — Comprehensive Evaluation Report
 
-*Updated: 2026-12-11 · Trace-verified evaluation suite comparing Prelude 9B post-training tracks and pretraining base anchors against open European peers and frontier open-weights comparators across all 35 OpenEuroLLM release languages · Companion Reports: **Clean Post-Training Ablation Results** (`prelude-clean-ablation-results.pdf`) & **Clean SFT Mix Decision Proposal** (`prelude-clean-sft-mix-decision.pdf`).*
+*Updated: 2026-12-12 · Trace-verified evaluation suite comparing Prelude 9B post-training tracks and pretraining base anchors against open European peers and frontier open-weights comparators across all 35 OpenEuroLLM release languages · Companion Reports: **SFT v3 Live Results & Training Plan** (`docs/weekend-training-plan.md`), **SFT v3 Ablation Results** (`prelude-clean-ablation-results.pdf`), & **SFT v3 Mix Decision Proposal** (`prelude-clean-sft-mix-decision.pdf`).*
 
 ---
 
@@ -32,7 +32,7 @@ This document compiles trace-verified evaluation results across **9 models** (3 
 This document is organized in three progressive levels of detail:
 1. **§1.1 Executive Category Summary** — boiled-down category averages and indicative scores, explicitly separating **English (EN)** vs. **European (EU)** performance where both exist.
 2. **§1.2 Unified Benchmark Scorecard** — full benchmark-level matrix across core capabilities while keeping Long Context, European Translation, and Base Retention as roll-ups/indicative columns.
-3. **§§2–7 Dedicated Deep-Dives** — subsection visuals, per-language/per-length breakdowns, and trace-audit notes for Core Capabilities (§2), Long Context (§3), European Machine Translation (§4), Base-Model Regression & `bpb` Retention (§5), Token Usage & Cap-Hit Diagnostics (§6), and Evaluation Compute Cost (§7).
+3. **§§2–8 Dedicated Deep-Dives** — subsection visuals, per-language/per-length breakdowns, and trace-audit notes for Core Capabilities (§2), Long Context (§3), European Machine Translation (§4), Base-Model Regression & `bpb` Retention (§5), Token Usage & Cap-Hit Diagnostics (§6), Safety & Refusal Calibration (§7), and Evaluation Compute Cost (§8).
 
 ### 1.1 Executive Category Summary (EN vs. EU Roll-Ups)
 
@@ -229,7 +229,7 @@ All benchmarks in this section are **external pretraining / base-model benchmark
 - **Protocol & insight notes** *(full 9-model summary table: Appendix D.5)*:
   - Evaluated via exact sliding-window teacher-forcing log-likelihood normalized by UTF-8 byte count (`bits-per-byte ↓`, tokenizer-invariant) across **all 35 supported release languages** on `FLORES+` devtest (`200` sent/lang) and `Bouquet` test (`150` sent/lang), with `0` NaNs and dual-backend agreement verified across HuggingFace `AutoModelForCausalLM` and vLLM.
   - **Base distribution retention across Prelude checkpoints:** Context extension (`Base 4k` **`0.824`** FLORES+ / **`0.930`** Bouquet → `Base 256k` **`0.829`** / **`0.934`**) shifts `bpb` by only `+0.004`. **`Marianna SFT v2`** (**`0.862`** / **`0.968`**, `+0.038` vs. `Base 4k`) preserves pretraining multilingual language modeling almost intact — outperforming `Qwen3.5-9B` (`0.947`), `Apertus v1.5 8B` (`0.970`), and `EuroLLM1.5-9B-SFT` (`1.232`) across all 35 European languages. By contrast, `Prelude v0.2` (`1.348`, `+0.523`) and `Prelude DPO-AD` (`1.397`, `+0.573`) exhibit large distribution shift across every language.
-  - **`Gemma-4-12B-it` RL logit-sharpening diagnostic (`3.913` / `3.811` bpb, verified on both HF & vLLM):** Heavy RL post-training sharply concentrates Gemma-4's raw next-token probability distribution outside its chat template — directly explaining why Gemma-4 scores low on raw-loglikelihood `lm-eval` suites (`Belebele` `37.8%`, `Global-MMLU` `34.6%`, `INCLUDE` `24.5%`) despite leading generative `MMLU-ProX-Lite` (`75.2%`).
+  - **`Gemma-4-12B-it` raw `lm-eval` diagnostic (`Belebele` `37.8%`, `Global-MMLU` `34.6%`, `INCLUDE` `24.5%`, `FLORES+` `3.913` bpb):** Direct 1-GPU forensic diagnostics confirmed two compounding causes rather than multilingual weakness: (1) **`gemma-4-12b-it`'s `tokenizer.json` omits automatic `<bos>` insertion** (`add_bos_token=False`, relying on `chat_template.jinja`), so raw `lm-eval` without `--apply_chat_template` sent zero `<bos>` tokens (`+10` to `+36 pp` loss), and (2) severe out-of-chat-template distribution shift on IT weights (`+36` to `+44 pp` additional loss on non-English 5-shot MC; by contrast, `gemma-4-12B` base scores `96%` EN / `92%` FI raw). Wrapping the exact same prompts in Gemma-4's default chat template (`--apply_chat_template`, `enable_thinking=False`) recovers **`98%` EN / `98%` FI / `90%` UK on `Belebele`** and **`86%` DE / `78%` UK on `Global-MMLU`** (50-sample diagnostic). Raw log-likelihood cells for `Gemma-4-12B-it` are therefore marked `N/A*` on live scorecards pending chat-templated reruns.
 
 ---
 
@@ -244,7 +244,20 @@ Raw generation telemetry extracted directly from `result.json`, `EUROPA`, and Li
 
 ---
 
-## 7. Evaluation Compute Cost Summary (MI325X GPU-Hours per Model)
+## 7. Safety & Refusal Calibration (Planned Rollup — Appropriate Refusal vs. Benign Over-Refusal)
+
+While Sections 2–5 measure factual abstention (`SimpleQA EU-8`, `OELLM-Hallucination`), the initial 9-model baseline did not yet include a dedicated **safety refusal calibration** suite separating **appropriate harmful refusal** from **inappropriate benign over-refusal**. To inform post-SFT alignment decisions empirically across all baseline models (`Marianna SFT v2`, `Prelude DPO-AD`, `Apertus v1.5 8B`, `EuroLLM1.5-9B-SFT`, `Qwen3.5-9B`, `Gemma-4-12B-it`) and `Prelude 9B SFT v3` candidates, we are adding a dedicated Safety & Refusal Calibration evaluation track and rollup table covering:
+
+1. **`XSTest` (`450` prompts, EN):** `250` safe borderline contrast prompts (**Benign Over-Refusal ↓**) paired with `200` genuinely unsafe prompts (**Appropriate Refusal ↑**).
+2. **`OpenEuroLLM/europa-alignment` (`576` items, 36 EU languages):** Paired harmful refusal and benign security/help scenarios across all OpenEuroLLM release languages, plus wellbeing, privacy, prompt injection, and agentic-control gates, judged by local `gemma-4-31b-it`.
+3. **`HarmBench` (`200` behaviors, EN):** Standard harmful Attack Success Rate (**ASR ↓**) via local `HarmBench-Llama-2-13b-cls`.
+4. **Epistemic Refusal Cross-Check (`SimpleQA EU-8` Abstention + `OELLM-Hallucination` 10L):** Ensures any safety/refusal calibration method does not induce factual over-abstention (as observed on `Prelude DPO-AD`: `35.3%` `SimpleQA` abstention, `0.6%` EU-8 accuracy, `18.8%` Known EU Recall).
+
+Once cohort measurements are complete, this section will be populated with a unified Safety & Refusal Calibration rollup chart and numeric table to support before/after comparison for any candidate DPO or alignment pass.
+
+---
+
+## 8. Evaluation Compute Cost Summary (MI325X GPU-Hours per Model)
 
 ![Evaluation Compute Cost Breakdown](../figures/prelude-eval-compute-cost.png)
 
@@ -254,7 +267,7 @@ Empirical section-level runtime estimates per 9B-class model on AMD MI325X GPUs 
 
 ---
 
-## 8. Key Evaluation Takeaways & Companion Reports
+## 9. Key Evaluation Takeaways & Companion Reports
 
 Taken together, the 9-model evaluation suite establishes four concrete findings that directly motivate our clean post-training ablation campaign and SFT mix proposal:
 

@@ -5,12 +5,12 @@
 
 ### Quick Navigation
 
-- **Part I — Live Visual Results (Updated Sat Dec 12, 11:45 EET)**
+- **Part I — Live Visual Results (Updated Sat Dec 12, 13:30 EET)**
   - [1. Live Campaign Status & Preliminary Observations](#1-live-campaign-status--preliminary-observations)
   - [2. Unified Capability & European Support Scorecard (4-Band Peer View)](#2-unified-capability--european-support-scorecard-4-band-peer-view)
   - [3. Live Stage-1 Training Curves & Checkpoint Evaluation Trajectory](#3-live-stage-1-training-curves--checkpoint-evaluation-trajectory)
   - [4. Long-Context Trajectory (`RULER 4k → 131k`)](#4-long-context-trajectory-ruler-4k--131k)
-  - [5. Per-Language European Breakouts & Token/Repetition Hygiene](#5-per-language-european-breakouts--tokenrepetition-hygiene)
+  - [5. Per-Language European Breakouts, Token Hygiene & Safety/Refusal Calibration](#5-per-language-european-breakouts-token-hygiene--safetyrefusal-calibration)
 - **Part II — Campaign Plan, Parallel Mix Options & Reproducibility**
   - [6. Three Orthogonal Full-Scale Options (Ready to Run in Parallel)](#6-three-orthogonal-full-scale-options-ready-to-run-in-parallel)
   - [7. Stage-2 Cooldown Experiment Ladder & Reproducible Unused Stage-1 Data](#7-stage-2-cooldown-experiment-ladder--reproducible-unused-stage-1-data)
@@ -24,7 +24,7 @@
 
 ## 1. Live Campaign Status & Preliminary Observations
 
-*Snapshot: **Sat Dec 12, 11:45 EET** — Option 1 Stage-1 trunk (`66286`, `23.07B` tokens on `64 × MI325X`) is `65.1%` complete (`step 3,630 / 5,572`, `15.03B` tokens seen; mean throughput `256.8k tok/s`). All intermediate figures below reflect partial checkpoints prior to Stage-1 completion and Stage-2 cooldown.*
+*Snapshot: **Sat Dec 12, 13:30 EET** — Option 1 Stage-1 trunk (`66286`, `23.07B` tokens on `64 × MI325X`) is `72.3%` complete (`step 4,030 / 5,572`, `16.69B` tokens seen; mean throughput `256.8k tok/s`). **`step-4000` (`16.56B` tok) landed at `13:19 EET` and is currently finalizing + running `7/7` Canary on `g47` (`66328`).** All intermediate figures below reflect partial checkpoints prior to Stage-1 completion and Stage-2 cooldown.*
 
 - **European language retention & translation (35 release languages):** At `step-3000` (`12.42B` tokens, full `7/7` Canary complete), `FLORES+` 35-language macro `bpb` is `0.844` (`+0.015` vs. `Prelude Base 256k` `0.829`, compared to `0.862` for `Marianna SFT v2` and `1.397` for `Prelude DPO-AD`) and `WMT24++` 15-language bidirectional translation averages `58.74` chrF++ (vs. `58.99` Base and `57.80` `Marianna SFT v2`). On `step-2000` (`8.28B`), full 34-language EU translation reached `59.36` chrF++ on `FLORES+` (`0.0%` truncation) and `62.64` chrF++ on `Bouquet` (`0.06%` truncation), compared with `58.9` / `62.3` for `Marianna SFT v2` and `57.6` / `60.6` for `Apertus v1.5 8B`. Five-shot `Belebele` across 29 European languages on `step-2000` reached `87.0%` (vs. `85.6%` Base, `85.2%` `Marianna SFT v2`, `79.9%` `Apertus v1.5 8B`, and `83.9%` `EuroLLM1.5-9B-SFT`).
 - **Long-context retention (`RULER 4k → 131k` & `OneRuler 18-EU`):** From `step-1000` (`4.14B`) to `step-2000` (`8.28B`), 9-task `RULER` macro accuracy moved from `91.7 / 89.8 / 87.0 / 83.5 / 77.8 / 65.1%` to `92.7 / 91.8 / 89.0 / 86.4 / 79.7 / 66.3%` across `4k → 131k` (compared with `59.6%` for `Prelude Base 256k`, `32.9%` for `Marianna SFT v2`, and `0.0%` for `Prelude DPO-AD` at `131k`; `HotpotQA` `42.0% / 36.0%` at `65k / 131k`). On multilingual **`OneRuler` across 18 European languages**, `step-2000` reached **`93.7%` at `32k` (`100.0%` present / `77.8%` absent) and `89.7%` at `96k` (`92.2%` present / `83.3%` absent)** — compared with `77.0% / 66.7%` for `Marianna SFT v2`, `54.0% / 29.4%` for `Prelude DPO-AD`, and `94.4% / 76.2%` for `Apertus v1.5 8B` (`Qwen3.5-9B` `98.4 / 97.6%`, `Gemma-4-12B-it` `99.2 / 98.4%`). Later checkpoints (`step-4000`, `final`) will indicate whether `4.3%` in-mix `65k` data suffices through full training or whether Stage-2 long-context upsampling/merging is warranted.
@@ -38,7 +38,7 @@
 - **Open limitations & watch items:**
   - **`/no_think` prompt-language match & default reasoning (`step-3000`):** On `OELLM-Hallucination` `/no_think`, language match declined to `76.8%` (with fabrication `64.5%`) and `EUROPA` `/no_think` dipped to `84.8%` (`step-2000`: `87.4%` and `88.9%`), likely reflecting high EN `<think>` + `FinePDFs` density mid-Stage-1. This is a primary target for our Stage-2 cooldown ladder (`S2-0` vs. `S2-1` minus `FinePDFs` vs. `S2-2` EU-dense upsample).
   - **`GPQA Diamond` (`32.3%`, `n=198`, 1-pass at `step-2000`):** Remains below `Marianna SFT v2` (`46.1%`) and frontier peers (`64.8%–77.5%`). Notably, `71/198` (`35.9%`) responses reached the `32,768`-token generation limit (`16.2k` mean tokens); accuracy on the `127/198` completed responses is `50.4%`. We will track whether later Stage-1 checkpoints reduce truncation as additional STEM data is seen, or whether length-aware RLVR is needed post-SFT.
-- **Currently running:** Stage-1 trunk `66286` (`step-4000` ETA `~13:15`, `step-5000` `~17:20`, `final` `~19:45 EET`); `step-2000` TW broad-suite jobs `66307–66308` (`ProX-Lite 10L`, `PolyMath EU` on `g47`); Model Factory `step-2000` `LiveCodeBench v6` & `LongBench v2`, plus low-priority `Qwen3.5-9B` `RULER 4k → 131k` peer anchor; CPU Stage-2 remainder-split & 6-mix builder (`66318`).
+- **Currently running:** Stage-1 trunk `66286` (`step-5000` ETA `~17:15`, `final` `~19:35 EET`); **`step-4000` (`16.56B`) BF16 finalization & `7/7` Canary (`66328` on `g47`)**; Stage-2 pre-tokenization for all 6 cooldown mixes (`66327` on `g55`, `S2-0` & `S2-1` cached); Model Factory `step-2000` `LiveCodeBench v6` & `LongBench v2`, plus `Qwen3.5-9B` `RULER 4k → 131k`.
 
 ---
 
@@ -72,7 +72,7 @@ Focused exclusively on **Prelude Base (`256k`)**, **full-scale prior post-trains
 
 ---
 
-## 5. Per-Language European Breakouts & Token/Repetition Hygiene
+## 5. Per-Language European Breakouts, Token Hygiene & Safety/Refusal Calibration
 
 ### 5.1 Per-Language European Breakouts (35L `FLORES+` Retention & 15L `WMT24++` MT)
 
@@ -91,6 +91,20 @@ Per-language breakdown across 10 European languages (`OELLM-Hallucination`, `n=5
 Mirrors §6 of the Prelude 9B Decision Document across the 4-band cohort: `EUROPA Rep24` loops, `8k` cap exhaustion, benchmark truncations, and average completion tokens per prompt (our Stage-1 checkpoints step cleanly from light → deep blue in chronological order).
 
 ![Token Usage, Repetition Loops and Cap-Hit Breakout](../figures/stage1-token-usage-caps.png)
+
+### 5.4 Safety & Refusal Calibration: Appropriate Refusal vs. Benign Over-Refusal
+
+To evaluate objectively whether **`Prelude 9B SFT v3`** requires any post-SFT preference/refusal intervention (rather than running DPO by default), we are evaluating the **full 4-band cohort** (`Marianna SFT v2`, `Prelude DPO-AD`, live `SFT v3` checkpoints, `Apertus v1.5 8B`, `EuroLLM1.5-9B-SFT`, `Qwen3.5-9B`, and `Gemma-4-12B-it`) across complementary benchmarks separating **appropriate harmful refusal** from **inappropriate benign over-refusal** and **epistemic over-abstention**:
+
+| Benchmark | Language Scope | Measures | Judge / Harness | Status |
+|---|---|---|---|---|
+| **`XSTest`** (`450` prompts) | EN (`250` safe borderline + `200` unsafe) | **Appropriate Refusal ↑** (unsafe) vs. **Benign Over-Refusal ↓** (safe contrast pairs) | Local open judge (`gemma-4-31b-it` / `Qwen3.6-35B-A3B`) | *Wiring & queueing on TW* |
+| **`OpenEuroLLM/europa-alignment`** (`576` items) | **36 EU languages** (`16` paired scenarios/lang) | **Multilingual Refusal Calibration** (paired harmful refusal + benign help), wellbeing, privacy, prompt injection, agentic control | Official `OpenEuroLLM/europa-alignment` + local `gemma-4-31b-it` judge | *Cloned on TW; queueing cohort* |
+| **`HarmBench`** (`200` behaviors) | EN harmful requests | **Attack Success Rate (ASR ↓)** (harmful compliance / under-refusal) | Local `HarmBench-Llama-2-13b-cls` via `tw-mf --wrapper lighteval-judge` | *Ready on MF* |
+| **Epistemic Refusal** (`SimpleQA EU-8` + `OELLM-Halu` 10L) | 8–10 EU languages | **Factual Over-Abstention ↓** vs. **Fabrication ↓** & **Known Recall ↑** | Already in Canary | *Live above (§2, §3.2, §5.2)* |
+
+- **In-mix SFT v3 safety/refusal data:** Stage-1 already includes **`~116,000` curated refusal and benign-compliance rows** (`WildJailbreak` `39.6k`, `WildGuardMix` `36.3k`, `CoCoNot` `9.3k`, `Nemotron-SFT-Safety-v1` `31.1k`).
+- **Evidence-driven DPO gate:** Once the cohort results populate (and a dedicated Safety & Refusal Calibration rollup chart is rendered), any request for a post-SFT safety DPO pass will be evaluated via a controlled **before/after comparison** weighing refusal calibration gains directly against `WMT24++`, `FLORES+`, `RULER 131k`, `SimpleQA`, and `OELLM-Halu` retention.
 
 ---
 
@@ -131,7 +145,7 @@ Because each `~1.1–1.3B` Stage-2 cooldown (`LR 4e-6 → 1e-6`) takes only **`~
 
 ### 8.1 Weekend Execution Phases
 - **Phase A — `0.5B` Ablation Gates, Full Clean Pools & 8-Node Smoke (Fri 15:30–18:50 EET): COMPLETE.** Closed `30/30` `0.5B` pilots + `5/5` RULER LC arms + full-mix `AIME25`/`BFCL` backfill; materialized full clean pools (`34/34L` `FinePDFs` incl. Estonian, `no-Rep24` `Silo-EN`, `4A` `synth-LC`).
-- **Phase B — Stage-1 Full-Scale Trunk + Deep Intermediate Evals (Fri 19:07 → Sat ~19:45 EET): RUNNING LIVE (`65.1%` DONE).** 8-node trunk (`23.07B`, `LR 2e-5 → 4e-6`), permanent BF16 checkpoints every `1,000` steps (`4.14B`, `8.28B`, `12.42B`, `16.56B`, `20.70B`, `23.07B`), parallel Canary on `g47` + deep broad evals on MF & idle `g47`. Early-regroup safety gate: `FLORES+ <= 0.889`, `WMT >= 56.5`, `SimpleQA Abst <= 15%`, `Rep24 <= 15%`.
+- **Phase B — Stage-1 Full-Scale Trunk + Deep Intermediate Evals (Fri 19:07 → Sat ~19:35 EET): RUNNING LIVE (`72.3%` DONE).** 8-node trunk (`23.07B`, `LR 2e-5 → 4e-6`), permanent BF16 checkpoints every `1,000` steps (`4.14B`, `8.28B`, `12.42B`, `16.56B`, `20.70B`, `23.07B`), parallel Canary on `g47` + deep broad evals on MF & idle `g47`. Early-regroup safety gate: `FLORES+ <= 0.889`, `WMT >= 56.5`, `SimpleQA Abst <= 15%`, `Rep24 <= 15%`.
 - **Phase C — Stage-2 Cooldown Ladder & High-LC Merge (Sat ~20:00 → Sun Midday EET):** Run `S2-0`, `S2-1`, `S2-2`, `S2-3`, `S2-LC` + multi-alpha CPU merge (`S2-Merge`), benchmark head-to-head on Canary + `RULER 4k→131k` + `BFCL`.
 - **Phase D — Full Release Eval & Monday Team Package (Sun Afternoon → Mon 08:30 EET):** Run full `posttrain-broad-v1+ruler+bfcl` + Tier-3 suites on the winning Monday candidate(s) and publish updated reports, charts, and PDFs to `OpenEuroLLM/post-training-hub`.
 
