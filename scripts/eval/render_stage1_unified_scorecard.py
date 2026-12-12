@@ -253,14 +253,17 @@ def _draw_panel(
     n_rows = len(display_items)
     n_cols = len(cols)
     bounds: dict[str, tuple[float, float, bool]] = {}
+    best_val: dict[str, float | None] = {}
     for key, _, _, lib, _, _ in cols:
         vals = [r["values"].get(key) for r in rows if r["values"].get(key) is not None]
         if vals:
+            best_val[key] = min(vals) if lib else max(vals)
             lo_v, hi_v = min(vals), max(vals)
             if key == "flores_bpb":
                 hi_v = min(hi_v, 1.65)
             bounds[key] = (lo_v, hi_v, lib)
         else:
+            best_val[key] = None
             bounds[key] = (0.0, 0.0, lib)
 
     col_x, x = [], label_w
@@ -370,10 +373,16 @@ def _draw_panel(
                     facecolor=bg, edgecolor="#ffffff", linewidth=0.7,
                 )
             )
+            bv = best_val.get(key)
+            is_best = (
+                val is not None
+                and bv is not None
+                and abs(float(fmt_s.format(val).rstrip("%")) - float(fmt_s.format(bv).rstrip("%"))) < 1e-9
+            )
             ax.text(
                 x0 + col_w / 2, y_mid, text,
                 fontsize=7.7,
-                fontweight="bold" if is_live_row and val is not None else "normal",
+                fontweight="bold" if is_best else "normal",
                 color=fg, va="center", ha="center",
             )
     return grid_top - n_rows * row_h
@@ -445,7 +454,7 @@ def main() -> int:
     panel_h = 1.12 + n_display_rows * row_h
 
     notes = [
-        "Per-column color scaling across displayed models: greener / bluer = stronger within column; inverted (↓) on EUROPA Rep24 (24-tok repeats in <think>), Halu Fab., and FLORES+ bpb (clamped ≤1.65).",
+        "Per-column color scaling across displayed models: greener / bluer = stronger within column; bold = best value in column (lowest for ↓ metrics: Rep24, Halu Fab., FLORES+ bpb).",
         "Multi-IF T1–T3 Avg = mean prompt-level strict accuracy across Turns 1–3 (EN+FR), with Turn 3 emphasized separately; Multi-IF 5-EU Turn 1 = 5-language mean (EN/FR/ES/IT/PT; step-2000 5-EU Turn 3 = 50.0%).",
         "Dark grey (N/A) = not applicable to base models or exceeds EuroLLM1.5-9B's 40k context window. Gemma-4-12B raw log-likelihood Belebele/Global-MMLU reflect RL logit sharpening (generative ProX-Lite = 75.2%).",
     ]

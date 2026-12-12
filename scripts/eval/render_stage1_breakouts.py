@@ -233,6 +233,14 @@ def render_per_lang_breakout(snap: str) -> None:
     ax.plot([0.08, panel_right_a], [grid_top_a - 0.01, grid_top_a - 0.01], color="#cfd8e3", lw=0.9)
 
     base_avg = float(np.mean([base_flores[k] for k, _ in FLORES_35_ORDERED if k in base_flores]))
+    best_delta_a: dict[str, float] = {}
+    for lk, _ in FLORES_35_ORDERED:
+        bv = base_flores.get(lk)
+        if bv is None:
+            continue
+        ds = [r["flores"][lk] - bv for r in rows if not r["is_base"] and lk in r["flores"]]
+        if ds:
+            best_delta_a[lk] = min(ds)
     for i, (kind, payload) in enumerate(display_items):
         y_bot = grid_top_a - (i + 1) * row_h
         y_mid = y_bot + row_h / 2
@@ -268,8 +276,15 @@ def render_per_lang_breakout(snap: str) -> None:
                     norm = max(0.0, 0.5 - (dv / 0.35) * 0.5)
                 bg = DELTA_CMAP(norm)
                 txt = f"{dv:+.2f}" if abs(dv) < 1.0 else f"+{dv:.1f}"
+            is_col_best_a = (
+                not r["is_base"]
+                and v is not None
+                and bv is not None
+                and lk in best_delta_a
+                and abs(round(v - bv, 2) - round(best_delta_a[lk], 2)) < 1e-9
+            )
             ax.add_patch(plt.Rectangle((x0 + 0.015, y_bot + 0.025), col_w_a - 0.03, row_h - 0.05, facecolor=bg, edgecolor="#ffffff", lw=0.5))
-            ax.text(x0 + col_w_a / 2, y_mid, txt, fontsize=5.8, fontweight="bold" if is_live else "normal", color="#111b24", ha="center", va="center")
+            ax.text(x0 + col_w_a / 2, y_mid, txt, fontsize=5.8, fontweight="bold" if is_col_best_a else "normal", color="#111b24", ha="center", va="center")
 
         # Macro Avg column (j=35)
         x0 = col_x_a[35]
@@ -351,8 +366,9 @@ def render_per_lang_breakout(snap: str) -> None:
                 lo, hi = wmt_bounds[code]
                 norm = 0.5 if hi <= lo else max(0.0, min(1.0, (v - lo) / (hi - lo)))
                 bg, txt = SCORE_CMAP(norm), f"{v:.1f}"
+            is_col_best = (v is not None and abs(round(v, 1) - round(wmt_bounds[code][1], 1)) < 1e-9)
             ax.add_patch(plt.Rectangle((x0 + 0.02, y_bot + 0.025), col_w_b - 0.04, row_h - 0.05, facecolor=bg, edgecolor="#ffffff", lw=0.6))
-            ax.text(x0 + col_w_b / 2, y_mid, txt, fontsize=7.2, fontweight="bold" if is_live else "normal", color="#111b24", ha="center", va="center")
+            ax.text(x0 + col_w_b / 2, y_mid, txt, fontsize=7.2, fontweight="bold" if is_col_best else "normal", color="#111b24", ha="center", va="center")
 
         x0 = col_x_b[15]
         if vals_15:
@@ -664,6 +680,14 @@ def render_langok_breakout(snap: str) -> None:
 
             md = r["d"].get(mode_key) or {}
             vals = []
+            col_best = {
+                code: max(
+                    (rr["d"].get(mode_key) or {}).get(code)
+                    for rr in rows
+                    if (rr["d"].get(mode_key) or {}).get(code) is not None
+                )
+                for code, _ in langs
+            }
             for j, (code, _) in enumerate(langs):
                 v = md.get(code)
                 x0 = col_x[j]
@@ -672,8 +696,9 @@ def render_langok_breakout(snap: str) -> None:
                 else:
                     vals.append((v, code))
                     bg, txt = _color_langok(v), f"{v:.0f}%"
+                is_col_best = v is not None and abs(round(v) - round(col_best[code])) < 1e-9
                 ax.add_patch(plt.Rectangle((x0 + 0.025, y_bot + 0.028), col_w - 0.05, row_h - 0.056, facecolor=bg, edgecolor="#ffffff", lw=0.7))
-                ax.text(x0 + col_w / 2, y_mid, txt, fontsize=7.5, fontweight="bold" if (is_live or (v is not None and v < 75.0)) else "normal", color="#111b24", ha="center", va="center")
+                ax.text(x0 + col_w / 2, y_mid, txt, fontsize=7.5, fontweight="bold" if is_col_best else "normal", color="#111b24", ha="center", va="center")
 
             # Avg (col 10)
             x0 = col_x[10]
