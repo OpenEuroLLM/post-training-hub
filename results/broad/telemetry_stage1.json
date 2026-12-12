@@ -129,5 +129,43 @@
       "n": 240,
       "avg_completion_tokens": 17446.4
     }
+  },
+  "prelude-s1-23b-fp5-step4000": {
+    "wmt24pp_eu": {
+      "n": 6000,
+      "error_rate_pct": 0.0,
+      "truncated_rate_pct": 0.05,
+      "empty_answer_rate_pct": 0.0,
+      "unclosed_think_rate_pct": 0.0,
+      "avg_completion_tokens": 71.9
+    },
+    "simpleqa_verified_eu": {
+      "n": 1200,
+      "error_rate_pct": 0.0,
+      "truncated_rate_pct": 1.08,
+      "empty_answer_rate_pct": 0.0,
+      "unclosed_think_rate_pct": 0.0,
+      "avg_completion_tokens": 110.1
+    },
+    "europa_think": {
+      "n": 684,
+      "trace_loop_rate_pct": 3.57,
+      "budget_exhausted_rate_pct": 1.75,
+      "avg_completion_tokens": 945.4,
+      "median_output_tokens": 627.0,
+      "p95_output_tokens": 2447
+    },
+    "ifbench": {
+      "n": 300,
+      "avg_completion_tokens": 6937.7
+    },
+    "multiif_en": {
+      "n": 909,
+      "avg_completion_tokens": 4701.3
+    },
+    "aime25": {
+      "n": 240,
+      "avg_completion_tokens": 17917.9
+    }
   }
 }

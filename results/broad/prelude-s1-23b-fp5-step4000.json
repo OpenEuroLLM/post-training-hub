@@ -1,0 +1,12 @@
+{
+  "run_tag": "prelude-s1-23b-fp5-step4000",
+  "tokens_b": 16.56,
+  "label": "Stage-1 step-4000 (16.6B)",
+  "short": "S1 s4000 (16.6B)",
+  "values": {
+    "bfcl": 83.09
+  },
+  "notes": {
+    "bfcl": "joburdge-tb-422c3a-lighteval-bfcl-nonlive (n=1390, acc=83.09%)"
+  }
+}
