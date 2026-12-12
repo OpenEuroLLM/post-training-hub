@@ -237,6 +237,20 @@
       "unclosed_think_rate_pct": 0.0,
       "empty_answer_rate_pct": 16.8,
       "avg_completion_tokens": 4713.2
+    },
+    "mmlu_prox_lite": {
+      "n": 5880,
+      "truncated_rate_pct": 15.39,
+      "unclosed_think_rate_pct": 0.0,
+      "empty_answer_rate_pct": 15.15,
+      "avg_completion_tokens": 4942.8
+    },
+    "oneruler_oellm_eu": {
+      "n": 252,
+      "truncated_rate_pct": 3.17,
+      "unclosed_think_rate_pct": 0.0,
+      "empty_answer_rate_pct": 0.0,
+      "avg_completion_tokens": 24.1
     }
   }
 }

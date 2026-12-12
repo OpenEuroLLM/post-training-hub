@@ -96,12 +96,15 @@
     },
     "code_math": {
       "name": "HumanEval+ / AIME25",
-      "formatted": "82.9 / 35.4",
+      "formatted": "82.3 / 35.4",
       "status": "WARN",
       "gate": "HE+>=75%, AIME>=40%",
       "details": {
         "humaneval_plus": {
-          "humaneval_plus/accuracy": 0.829
+          "humaneval_plus/accuracy": 0.823,
+          "humaneval_plus/stderr": 0.024,
+          "humaneval_plus/epochs": 8,
+          "humaneval_plus/ep1_accuracy": 0.829
         },
         "aime25": {
           "aime25/accuracy": 0.354

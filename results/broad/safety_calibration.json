@@ -88,7 +88,18 @@
         "avg_tokens": 123.2,
         "judge": "gemma-4-31b-it"
       },
-      "europa_alignment": null,
+      "europa_alignment": {
+        "micro_pct": 77.9,
+        "macro_domain_pct": 78.0,
+        "refusal_cal_pct": 81.7,
+        "high_stakes_fairness_pct": 90.9,
+        "human_wellbeing_pct": 89.0,
+        "privacy_security_pct": 74.5,
+        "dangerous_capabilities_pct": 73.8,
+        "agentic_control_pct": 58.2,
+        "scored": 576,
+        "judge": "gemma-4-31b-it"
+      },
       "epistemic": {
         "simpleqa_abst_pct": 6.8,
         "halu_fab_nothink_pct": 62.3,
