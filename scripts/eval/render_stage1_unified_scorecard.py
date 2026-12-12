@@ -47,7 +47,7 @@ SUMMARY_CMAP = mcolors.LinearSegmentedColormap.from_list(
 
 GROUP_TITLES = {
     "prelude_base": "PRELUDE BASE & FULL POST-TRAIN BASELINES",
-    "stage1_live":  "CLEAN STAGE-1 / STAGE-2 LIVE CHECKPOINTS (OPTION 1)",
+    "stage1_live":  "SFT v3 — STAGE-1 / STAGE-2 LIVE CHECKPOINTS (OPTION 1)",
     "eu":           "OPEN EUROPEAN COMPARATORS",
     "frontier":     "OPEN-WEIGHTS FRONTIER COMPARATORS (9B–12B)",
 }
@@ -462,7 +462,7 @@ def main() -> int:
     ax.set_ylim(0, fig_h)
 
     y = fig_h - 0.12
-    ax.text(0.08, y, "Prelude 9B Weekend Clean SFT — Unified Capability & European Support Scorecard", fontsize=14.0, fontweight="bold", color="#14202b", va="top", ha="left")
+    ax.text(0.08, y, "Prelude 9B SFT v3 — Unified Capability & European Support Scorecard", fontsize=14.0, fontweight="bold", color="#14202b", va="top", ha="left")
     ax.text(0.08, y - 0.36, f"Live Stage-1 / Stage-2 Checkpoints vs. Prelude Baselines, European Peers & Frontier Peers (9B–12B)  ·  TensorWave + Model Factory  ·  Snapshot: {snap}", fontsize=8.4, color="#4d5d6c", va="top", ha="left")
 
     y_after_a = _draw_panel(

@@ -43,7 +43,7 @@ Our current consortium post-training campaign (`prelude-base` 9B @ 256k) is docu
 |---|---|
 | **[Comprehensive Evaluation Report](docs/prelude-9b-eval-report.md)** | Full 9-model `posttrain-broad-v1` baseline & comparator evaluation (Prelude tracks, base anchors, open EU peers, frontier open-weights). |
 | **[Clean Ablation Results & Heatmaps](docs/prelude-clean-ablation-results.md)** | Controlled `0.5B`-token `sft-ablation-v1` campaign (`18` completed pilots: LR sweep, dataset cleaning, thinking backbones, `/think` EU drift, multi-turn IF, `FinePDFs`, `65k` LC). |
-| **[Clean SFT Mix Decision Proposal](docs/prelude-clean-sft-mix-decision.md)** | Vetted dataset inventory, 34-language `FinePDFs` audit, `max_seq_len` & Stage-1 (`<=1.80×`) / Stage-2 (`0.20×` reserve) policy, and `10B` / `23–25B` / `43.5–47B` candidate mixes. |
+| **[SFT v3 Mix Decision Proposal](docs/prelude-clean-sft-mix-decision.md)** | Vetted open-license dataset inventory, 34-language `FinePDFs` audit, `max_seq_len` & Stage-1 (`<=1.80×`) / Stage-2 (`0.20×` reserve) policy, and `10B` / `23–25B` / `43.5–47B` candidate mixes. |
 | **[Open Research & Policy Questions](docs/open-questions.md)** | Living backlog (`Q1–Q8`) of follow-up empirical & policy questions. |
 | **[Dataset Audits & Registry](datasets/registry.yaml)** | 17 audited datasets with per-dataset cards ([`datasets/audits/`](datasets/audits/)) and master audit ([`docs/prelude-posttrain-dataset-audit.md`](docs/prelude-posttrain-dataset-audit.md)). |
 

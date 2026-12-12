@@ -1,7 +1,7 @@
-# Prelude 9B Clean SFT — Weekend Full-Scale Results & Training Plan (Dec 11–14, 2026)
+# Prelude 9B SFT v3 — Weekend Full-Scale Results & Training Plan (Dec 11–14, 2026)
 
 > [!NOTE]
-> **New here? Quick orientation:** We are training a clean, broadly evaluated full-scale **Prelude 9B SFT** candidate from `openeurollm/prelude-base (256k)` using the mix locked by our 30-run `0.5B` causal ablation campaign ([`docs/prelude-clean-ablation-results.md`](prelude-clean-ablation-results.md)) — strictly obeying `<= 2.0×` max source epochs, zero `do_not_use`/Llama data, `LR 2e-5`, and `65k` packed context. Live checkpoints are benchmarked directly against prior full-scale Prelude runs (`Marianna SFT v2`, `Prelude DPO-AD`) and open EU / frontier peers from the [Prelude 9B Baseline Eval Report](prelude-9b-eval-report.md).
+> **New here? Quick orientation:** We are training a broadly evaluated full-scale **Prelude 9B SFT v3** candidate from `openeurollm/prelude-base (256k)` using the open-license mix locked by our 30-run `0.5B` causal ablation campaign ([`docs/prelude-clean-ablation-results.md`](prelude-clean-ablation-results.md)) — strictly obeying `<= 2.0×` max source epochs, zero `do_not_use`/Llama data, `LR 2e-5`, and `65k` packed context. Live checkpoints are benchmarked directly against prior full-scale Prelude runs (`Marianna SFT v2`, `Prelude DPO-AD`) and open EU / frontier peers from the [Prelude 9B Baseline Eval Report](prelude-9b-eval-report.md).
 
 ### Quick Navigation
 
@@ -46,7 +46,7 @@
 
 Modeled on §1.2 of the [Prelude 9B Baseline Eval Report](prelude-9b-eval-report.md), grouping **Prelude Baselines** (`Base 256k`, `Marianna SFT v2`, `Prelude DPO-AD`), our **Live Stage-1 / Stage-2 Checkpoints**, **Open European Comparators** (`Apertus v1.5 8B`, `EuroLLM1.5-9B-SFT`), and **Frontier Open-Weights Peers** (`Qwen3.5-9B`, `Gemma-4-12B-it`). Includes both `/no_think` and `/think` `OELLM-Hallucination` Fabrication and `Multi-IF` Turn-3 / 5-EU breakdowns. *(Exact numeric rows in [Appendix A](#appendix-a--exact-numeric-tracking-tables-canary-ruler--broad-suite).)*
 
-![Prelude 9B Weekend Clean SFT Unified Capability Scorecard](../figures/stage1-unified-scorecard.png)
+![Prelude 9B SFT v3 Unified Capability Scorecard](../figures/stage1-unified-scorecard.png)
 
 ---
 

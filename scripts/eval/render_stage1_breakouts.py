@@ -60,7 +60,7 @@ DELTA_CMAP = mcolors.LinearSegmentedColormap.from_list(
 
 GROUP_TITLES = {
     "prelude_base": "PRELUDE BASE & FULL POST-TRAIN BASELINES",
-    "stage1_live":  "CLEAN STAGE-1 / STAGE-2 LIVE CHECKPOINTS (OPTION 1)",
+    "stage1_live":  "SFT v3 — STAGE-1 / STAGE-2 LIVE CHECKPOINTS (OPTION 1)",
     "eu":           "OPEN EUROPEAN COMPARATORS",
     "frontier":     "OPEN-WEIGHTS FRONTIER COMPARATORS (9B–12B)",
 }
@@ -197,7 +197,7 @@ def render_per_lang_breakout(snap: str) -> None:
     ax.set_ylim(0, fig_h)
 
     y = fig_h - 0.12
-    ax.text(0.08, y, "Prelude 9B Weekend Clean SFT — Per-Language European Retention & Translation Breakouts", fontsize=14.2, fontweight="bold", color="#14202b", va="top", ha="left")
+    ax.text(0.08, y, "Prelude 9B SFT v3 — Per-Language European Retention & Translation Breakouts", fontsize=14.2, fontweight="bold", color="#14202b", va="top", ha="left")
     ax.text(0.08, y - 0.35, f"All 35 OpenEuroLLM Release Languages (FLORES+ Δ bpb vs. Base 256k ↓) & 15-Language WMT24++ Bidirectional MT (chrF++ ↑) with Avg & Worst-Lang  ·  {snap}", fontsize=8.4, color="#4d5d6c", va="top", ha="left")
 
     # ---- PANEL A: FLORES+ 35L Δ bpb vs Base 256k ----
@@ -446,7 +446,7 @@ def render_token_usage_caps(snap: str) -> None:
     fig.patch.set_facecolor("#ffffff")
     gs = fig.add_gridspec(2, 1, height_ratios=[1.35, 1.0], hspace=0.28)
 
-    fig.suptitle("Prelude 9B Weekend Clean SFT — Token Usage, Repetition Loops & Cap-Hit / Truncation Breakout", fontsize=13.8, fontweight="bold", color="#14202b", y=0.985)
+    fig.suptitle("Prelude 9B SFT v3 — Token Usage, Repetition Loops & Cap-Hit / Truncation Breakout", fontsize=13.8, fontweight="bold", color="#14202b", y=0.985)
     fig.text(0.5, 0.952, f"Direct telemetry from TensorWave EUROPA, WMT24++, SimpleQA & LightEval logs across 4-Band Cohort  ·  Greener = cleaner  ·  {snap}", ha="center", fontsize=8.3, color="#4d5d6c")
 
     # Panel A: Cap-hit & Repetition Heatmap
@@ -626,7 +626,7 @@ def render_langok_breakout(snap: str) -> None:
     ax.set_ylim(0, fig_h)
 
     y = fig_h - 0.12
-    ax.text(0.08, y, "Prelude 9B Weekend Clean SFT — Prompt-Language Compliance (LangOK ↑) by Language", fontsize=13.4, fontweight="bold", color="#14202b", va="top", ha="left")
+    ax.text(0.08, y, "Prelude 9B SFT v3 — Prompt-Language Compliance (LangOK ↑) by Language", fontsize=13.4, fontweight="bold", color="#14202b", va="top", ha="left")
     ax.text(0.08, y - 0.35, f"OELLM-Hallucination (10 EU Languages, n=50/lang/mode): Answering in the Prompt's Language — Avg & Worst-Case Language  ·  {snap}", fontsize=8.3, color="#4d5d6c", va="top", ha="left")
 
     def _color_langok(val: float) -> Any:

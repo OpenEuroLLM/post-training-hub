@@ -422,7 +422,7 @@ def render_ckpt_trajectory(pts: list[dict[str, Any]], out_paths: list[Path]) -> 
         xs = [pt["tok_b"] for pt in pts if pt.get(key) is not None]
         ys = [pt[key] for pt in pts if pt.get(key) is not None]
         if xs:
-            lbl_main = "Option 1 (/no_think)" if key == "halu_fab" else "Option 1 Clean SFT"
+            lbl_main = "SFT v3 (/no_think)" if key == "halu_fab" else "SFT v3 (Option 1)"
             ax.plot(xs, ys, color="#15803d", linewidth=2.2, marker="o", markersize=6.5, zorder=5, label=lbl_main)
             for x, y in zip(xs, ys):
                 ax.annotate(fmt.format(y), (x, y), xytext=(0, 7), textcoords="offset points", ha="center", fontsize=7.8, fontweight="bold", color="#14532d")

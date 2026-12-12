@@ -1,4 +1,4 @@
-# Prelude 9B Clean SFT — Highest-Quality Datasets, Mix Constraints & Candidate Mixes
+# Prelude 9B SFT v3 — Dataset Inventory, Mix Constraints & Candidate Mixes
 
 *Date: 2026-12-11 · Companion to **Clean Post-Training Ablation Results** (`prelude-clean-ablation-results.pdf`, covering all 18 completed `0.5B` pilots, per-language heatmaps, and dataset hygiene registry) and **Comprehensive Evaluation Report** (`prelude-9b-eval-report.pdf`).*
 
@@ -96,7 +96,7 @@ Across `LumiOpen/synth-long-context-SFT`, user prompts have `median = 30k tok`, 
 
 ## 4. Candidate Mix Ladder (`10B` → `23–25B Max 1×` → `43.5–47B Max 2×`, All `<= 2.0×`)
 
-![Prelude 9B Clean SFT Candidate Ladder: 10B to 47B](../figures/clean-sft-mix-options.png)
+![Prelude 9B SFT v3 Candidate Ladder: 10B to 47B](../figures/clean-sft-mix-options.png)
 
 ### 4.1 Option 1: `10.0B` Mid-Scale Balanced Mix (`<= 2.0×`, With `5%` `FinePDFs` vs. `0%` `FinePDFs`)
 

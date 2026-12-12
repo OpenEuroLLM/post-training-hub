@@ -304,7 +304,7 @@ def main() -> int:
     render_chart(
         models=ablation_models,
         out_paths=ABLATION_OUT_PATHS,
-        title="RULER 4k → 131k Long-Context Breakout: Full-Scale Baselines vs. 0.5B Clean SFT LC Pilots (9 Tasks · n=100/len)",
+        title="RULER 4k → 131k Long-Context Breakout: Full-Scale Baselines vs. 0.5B SFT v3 LC Pilots (9 Tasks · n=100/len)",
         heatmap_subtitle="(Top: Full Baselines · Bottom: 0.5B LC Pilots | Left: NIAH/CWE · Right: Real QA)",
         footer_note="Baselines (dashed) evaluated on 5 lengths (4k,16k,32k,65k,131k); clean pilots on 6 lengths (+8k). *Exp 4B includes verbatim RULER template overlap.",
     )
@@ -320,7 +320,7 @@ def main() -> int:
     render_chart(
         models=weekend_models,
         out_paths=WEEKEND_OUT_PATHS,
-        title="RULER 4k → 131k Full-Scale Trajectory: Prelude Base, Prior Post-Trains & Live Stage-1/2 Checkpoints (9 Tasks · n=100/len)",
+        title="RULER 4k → 131k Full-Scale Trajectory: Prelude Base, Prior Post-Trains & Live SFT v3 Checkpoints (9 Tasks · n=100/len)",
         heatmap_subtitle=hm_sub,
         footer_note="Prior baselines (dashed) evaluated on 5 lengths (4k,16k,32k,65k,131k); Stage-1/2 & external referents on 6 lengths (+8k), apply_chat_template=false.",
     )
