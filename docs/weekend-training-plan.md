@@ -6,7 +6,7 @@
 ### Quick Navigation
 
 - **Part I — Live Visual Results (Updated Sat Dec 12, 09:50 EET)**
-  - [1. Live Campaign Status & Headline Takeaways](#1-live-campaign-status--headline-takeaways)
+  - [1. Live Campaign Status & Preliminary Observations](#1-live-campaign-status--preliminary-observations)
   - [2. Unified Capability & European Support Scorecard (4-Band Peer View)](#2-unified-capability--european-support-scorecard-4-band-peer-view)
   - [3. Live Stage-1 Training Curves & Checkpoint Evaluation Trajectory](#3-live-stage-1-training-curves--checkpoint-evaluation-trajectory)
   - [4. Long-Context Trajectory (`RULER 4k → 131k`)](#4-long-context-trajectory-ruler-4k--131k)
@@ -22,20 +22,22 @@
 
 # Part I — Live Visual Results
 
-## 1. Live Campaign Status & Headline Takeaways
+## 1. Live Campaign Status & Preliminary Observations
 
-*Snapshot: **Sat Dec 12, 09:50 EET** — Option 1 Stage-1 trunk (`66286`, `23.07B` tok on `64 × MI325X`) is **`57.1%` complete (`step 3,180 / 5,572`, `13.17B` tok)**, zero crashes, zero OOMs, `256.6k tok/s` mean.*
+*Snapshot: **Sat Dec 12, 09:55 EET** — Option 1 Stage-1 trunk (`66286`, `23.07B` tokens on `64 × MI325X`) is `57.1%` complete (`step 3,180 / 5,572`, `13.17B` tokens seen; mean throughput `256.6k tok/s`). All intermediate figures below reflect partial checkpoints prior to Stage-1 completion and Stage-2 cooldown.*
 
-- **Zero European language forgetting across all 35 release languages:** At `step-3000` (`12.42B` tok), `FLORES+ 35L bpb = 0.844` (`+0.015` vs. `Base 0.829`, vs. `Marianna 0.862` and `DPO-AD 1.397`) and `WMT24++ EU 15L` climbed to **`58.74` chrF++** (within `0.25` of `Prelude Base 58.99` and `+0.94` above `Marianna SFT v2`). Minor/Tier-C EU languages (`gle`, `mlt`, `eus`, `isl`, `als`) actually *improve* over Base (`-0.04` to `-0.06` bpb).
-- **Long-context (`4k → 131k`) is actively scaling *up* during Stage-1:** **`step-2000` (`8.28B`) `RULER 4k → 131k` hit `92.7 / 91.8 / 89.0 / 86.4 / 79.7 / 66.3%`** — up `+1.0` to `+2.9 pp` at *every* length over `step-1000`, **`+6.7 pp` above `Prelude Base (256k)` at `131k`**, **`+33.4 pp` above `Marianna v2`**, and **`+66.3 pp` above `DPO-AD`**, with `100%` `NIAH-S1` and `HotpotQA 42% / 36%` at `65k / 131k`.
-- **Strong tool use, multi-turn IF, reasoning hygiene & low `/think` fabrication with zero DPO (`step-2000`, `8.28B`):**
-  - **`BFCL Non-Live`:** **`83.1%`** (beats `Marianna v2 78.6%`, `DPO-AD 58.2%`, `Apertus v1.5 65.0%`, and `Qwen3.5-9B 75.8%`).
-  - **`Multi-IF` 5 EU (`EN/FR/ES/IT/PT`):** **`81.6%` Turn 1 → `67.3%` Turn 2 → `50.0%` Turn 3** (beating `Marianna v2` `26.9%` Turn 3 by `+23.1 pp`, `DPO-AD` `40.6%` by `+9.4 pp`, and `Apertus v1.5` by `+9.5–16.0 pp` on EN/FR Turn 3).
-  - **`EUROPA 35L`:** **`98.2%` `/think`** with **`4.6%` `Rep24`** loops (vs. `Marianna 31.9%`, `Qwen3.5 42.5%`, `Gemma-4 16.1%`) and `8k` cap-hits dropping `2.5% → 1.8% → 1.3%` (`step-1000 → 2000 → 3000`).
-  - **`OELLM-Hallucination (10L)`:** `/think` hits **`6.4%` Fabrication / `75.0%` Known Recall / `98.0%` LangOK** (vs. `Marianna` `/think` `93.6%` Fab, `Apertus` `38.6%`, `Gemma-4` `16.8%`, `Qwen3.5` `4.5%` at `37.6%` LangOK); `/no_think` Fab dropped `79.1% → 58.6%` and `LangOK` recovered `82.8% → 87.4%` (watch item for Stage-2 EU cooldown).
-  - **`SimpleQA EU-8`:** **`5.06%`** (`step-2000`) / **`4.81%`** (`step-3000`, `EN 7.0%`) — **above `Prelude Base 4.44%`**.
-- **Watch item (`GPQA Diamond`):** `step-2000` scored `32.3%` (`n=198`, 1-pass), driven by `71/198 (35.9%)` hitting the `32,768` cap (`16.2k` avg tok); on the `127/198` completed answers, accuracy is **`50.4%`** (above `Marianna v2`'s `46.1%` overall). Watching whether cap-hits drop naturally by `step-4000` / `final` or should be targeted via length-aware STEM RLVR.
-- **Active right now:** `66286` (`step-4000` ETA `~13:05`, `step-5000` `~17:20`, `final` `~19:45 EET`); `66305` `step-3000` Canary (`6/7` lanes done, `7_aime25` finishing `~10:05`, immediately followed by `66306–66311` `step-2000` TW broad suite); Model Factory (`step-2000` `LCB v6`, `LongBench v2`, `Belebele 29L`, `Global-MMLU 16L` running).
+- **European language retention (35 release languages):** At `step-3000` (`12.42B` tokens), `FLORES+` 35-language macro `bpb` stands at `0.844` (`+0.015` relative to `Prelude Base 256k` `0.829`, compared to `0.862` for `Marianna SFT v2` and `1.397` for `Prelude DPO-AD`). `WMT24++` 15-language bidirectional translation averages `58.74` chrF++ (vs. `58.99` Base and `57.80` `Marianna SFT v2`). Several lower-resource Tier-C languages (`gle`, `mlt`, `eus`, `isl`, `als`) currently show slight `bpb` reductions (`-0.04` to `-0.06`) relative to Base.
+- **Long-context retention (`RULER 4k → 131k`):** From `step-1000` (`4.14B`) to `step-2000` (`8.28B`), 9-task `RULER` macro accuracy moved from `91.7 / 89.8 / 87.0 / 83.5 / 77.8 / 65.1%` to `92.7 / 91.8 / 89.0 / 86.4 / 79.7 / 66.3%` across `4k → 131k` (compared with `59.6%` for `Prelude Base 256k`, `32.9%` for `Marianna SFT v2`, and `0.0%` for `Prelude DPO-AD` at `131k`; `HotpotQA` `42.0% / 36.0%` at `65k / 131k`). Later checkpoints (`step-4000`, `final`) will indicate whether `4.3%` in-mix `65k` data suffices through full training or whether Stage-2 long-context upsampling/merging is warranted.
+- **Instruction following, tool use, reasoning hygiene & calibration (`step-2000`, `8.28B`, SFT only):**
+  - **`BFCL Non-Live`:** `83.1%` (`n=1,390`, compared with `78.6%` `Marianna SFT v2`, `65.0%` `Apertus v1.5 8B`, and `75.8%` `Qwen3.5-9B`).
+  - **`Multi-IF` (5 EU languages: `EN/FR/ES/IT/PT`):** `81.6%` Turn 1 → `67.3%` Turn 2 → `50.0%` Turn 3 strict prompt accuracy (vs. `59.2 / 45.9 / 26.9%` on `Marianna SFT v2` and `71.8 / 54.4 / 40.6%` on `Prelude DPO-AD`; frontier peers remain substantially higher at Turn 3: `Qwen3.5-9B` `65.8% EN / 68.3% FR`, `Gemma-4-12B-it` `76.1% EN / 74.7% FR`).
+  - **`EUROPA 35L`:** `88.9%` `/no_think` and `98.2%` `/think`, with 24-token trace repetition (`Rep24`) at `4.6%` (vs. `31.9%` `Marianna SFT v2`, `42.5%` `Qwen3.5-9B`, `16.1%` `Gemma-4-12B-it`) and `8k` budget exhaustion declining `2.5% → 1.8% → 1.3%` across `step-1000 → 2000 → 3000`.
+  - **`OELLM-Hallucination (10L)`:** In `/think` mode, fabrication on fictional entities is `6.4%` with `75.0%` known-entity recall and `98.0%` prompt-language match (vs. `93.6%` `/think` fabrication on `Marianna SFT v2`, `38.6%` on `Apertus v1.5`, `16.8%` on `Gemma-4-12B-it`, and `4.5%` at `37.6%` language match on `Qwen3.5-9B`). In `/no_think` mode, fabrication declined from `79.1%` (`step-1000`) to `58.6%` (`step-2000`) and language match rose from `82.8%` to `87.4%`, though `/no_think` language match remains below our `95%` target and is a primary focus for Stage-2 cooldown.
+  - **`SimpleQA EU-8`:** `5.06%` accuracy (`5.4%` abstention) at `step-2000` and `4.81%` at `step-3000` (`EN 7.0%`), broadly in line with `Prelude Base 256k` (`4.44%`).
+- **Open limitations & watch items:**
+  - **`GPQA Diamond` (`32.3%`, `n=198`, 1-pass at `step-2000`):** Currently below `Marianna SFT v2` (`46.1%` at `37.7B` tokens) and frontier peers (`64.8%–77.5%`). Notably, `71/198` (`35.9%`) responses reached the `32,768`-token generation limit (`16.2k` mean tokens); accuracy on the `127/198` completed responses is `50.4%`. We will track whether later Stage-1 checkpoints reduce truncation as additional STEM data is seen, or whether length-aware RLVR is needed post-SFT.
+  - **`AIME 2025` (`36.7%` at `step-2000`) and `IFBench` (`26.3%`):** Improving steadily from `step-1000` (`35.4%`, `22.3%`), while remaining below `Marianna SFT v2` on `AIME 2025` (`42.9%`) and below frontier peers (`60.4%–72.5%` `AIME`, `39.3%–63.3%` `IFBench`).
+- **Currently running:** Stage-1 trunk `66286` (`step-4000` ETA `~13:05`, `step-5000` `~17:20`, `final` `~19:45 EET`); `step-3000` Canary (`66305`, `6/7` lanes complete, `7_aime25` remaining, followed automatically by `step-2000` TW broad-suite jobs `66306–66311`); Model Factory `step-2000` `LiveCodeBench v6`, `LongBench v2`, `Belebele 29L`, and `Global-MMLU 16L`.
 
 ---
 
@@ -186,7 +188,7 @@ sbatch --dependency=afterok:${TOK_ID} scripts/train_sft_multinode.sbatch configs
 | **`Marianna SFT v2`** *(full baseline, `64k+2×YaRN`)* | `37.7B` | `86.4%` | — | `75.9%` | `71.1%` | `50.1%` | `32.9%` | `15.0% / 9.0%` | `18.0% / 12.3%` | `−26.7 pp` vs. Base at `131k` |
 | **`Prelude DPO-AD`** *(full baseline, legacy)* | `50.0B` | `85.0%` | — | `74.0%` | `55.1%` | `33.5%` | `0.0%` | `32.0% / 0.0%` | `29.8% / 0.0%` | Total `131k` collapse (`−59.6 pp`) |
 | **`Stage-1 step-1000`** *(BF16 ckpt, `4.3%` `4A` LC)* | `4.14B` | `91.7%` | `89.8%` | `87.0%` | `83.5%` | `77.8%` | `65.1%` | `38.0% / 31.0%` | `31.6% / 43.6%` | `+5.5 pp` vs. Base @ `131k`, `100%` `NIAH-S1` |
-| **`Stage-1 step-2000`** *(BF16 ckpt, `10/10` COMPLETE!)* | `8.28B` | **`92.7%`** | **`91.8%`** | **`89.0%`** | **`86.4%`** | **`79.7%`** | **`66.3%`** | **`42.0% / 36.0%`** | `25.8% / 36.4%` | **#1 across EVERY length `4k–131k`! `+1.2 pp` UP vs. `step-1000`, `+6.7 pp` vs. Base @ `131k`** |
+| **`Stage-1 step-2000`** *(BF16 ckpt, `10/10` complete)* | `8.28B` | **`92.7%`** | **`91.8%`** | **`89.0%`** | **`86.4%`** | **`79.7%`** | **`66.3%`** | **`42.0% / 36.0%`** | `25.8% / 36.4%` | `+1.2 pp` vs. `step-1000`, `+6.7 pp` vs. Base at `131k`, `100%` `NIAH-S1` |
 | **`Stage-1 step-4000` / `final` / `Stage-2`** | `16.6–24.6B` | *scheduled* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | Direct decision gate for `S2-3` / `S2-Merge` |
 | **`Qwen3.5-9B`** *(external frontier referent)* | — | *queued (MF)* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | Low-priority external peer anchor on MF RULER |
 
