@@ -60,6 +60,7 @@ MODEL_META: dict[str, tuple[int, str, str, str, str, str, float, str]] = {
     "exp4b-lc-flag1-ruler-500m":  (12, "Exp 4B: +Flag #1 RULER overlap*",     "Exp 4B (+RULER*)",   "#ef4444", ":",  "^", 2.1, "pilot"),
     "exp4c-lc-flag2-echoes-500m": (13, "Exp 4C: +Flag #2 >8k doc echoes",     "Exp 4C (+echoes)",   "#f59e0b", "-.", "D", 2.1, "pilot"),
     "exp4d-lc-plus-idk-500m":     (14, "Exp 4D: +idk MCQ rows",               "Exp 4D (+idk)",      "#0284c7", "-",  "v", 2.2, "pilot"),
+    "prelude-s1-23b-fp5-step1000":(19, "Stage-1 step-1000 (4.1B LIVE)",       "S1 s1000 (4.1B)",    "#2563eb", "-",  "*", 2.9, "full"),
     "prelude-s1-23b-fp5-step2000":(20, "Stage-1 step-2000 (8.3B)",            "S1 s2000 (8.3B)",    "#1d4ed8", "-",  "o", 2.5, "full"),
     "prelude-s1-23b-fp5-step4000":(21, "Stage-1 step-4000 (16.6B)",           "S1 s4000 (16.6B)",   "#4f46e5", "-",  "o", 2.5, "full"),
     "prelude-s1-23b-fp5-final":   (22, "Stage-1 final (23.1B)",               "S1 final (23.1B)",   "#0f766e", "-",  "*", 2.9, "full"),
@@ -156,7 +157,8 @@ def main() -> int:
         "exp4c-lc-flag2-echoes-500m": 2.2,
         "exp4d-lc-plus-idk-500m":     0.4,
         "exp4a-lc-clean-500m":       -1.8,
-        "exp2c-silo-en-norep24-500m": -3.8,
+        "exp2c-silo-en-norep24-500m": -3.2,
+        "prelude-s1-23b-fp5-step1000": -5.6,
         "baseline-prelude-base-256k": -1.5,
         "baseline-marianna-sft-v2":    0.0,
         "baseline-prelude-dpo-ad":     1.2,
@@ -200,6 +202,7 @@ def main() -> int:
     ax = axes[1, 0]
     dy_sq = {
         "exp4b-lc-flag1-ruler-500m":  2.2,
+        "prelude-s1-23b-fp5-step1000": 3.8,
         "exp4d-lc-plus-idk-500m":     0.6,
         "exp4c-lc-flag2-echoes-500m": -0.9,
         "exp4a-lc-clean-500m":       -2.8,

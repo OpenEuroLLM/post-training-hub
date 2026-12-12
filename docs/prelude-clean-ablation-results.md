@@ -183,9 +183,10 @@
 | **`Exp 4A` (`5%` clean `65k` LC, `0.5B`)** | **`90.7%`** | **`88.0%`** | **`83.4%`** | **`79.8%`** | **`76.2%`** | **`67.1%`** | **`39.0%`** `/ 35.0%` | **`36.5%`** `/ 38.0%` | **Clean uncontaminated winner:** beats `2C` at all 6 lengths & leads real `65k` QA (`+8/+11 pp`) |
 | `Exp 4B` (`+Flag #1` RULER overlap, `0.5B`) | `91.4%` | `88.3%` | `88.2%` | `84.6%` | `80.7%` | `71.6%*` | `36.0% / 36.0%` | `33.8% / 43.7%` | *\*Template-overlap inflation on synthetic NIAH/CWE; **hurts real `65k` HotpotQA (`−3.0 pp`), `65k` SQuAD (`−2.7 pp`), `IFBench` (`−6.0 pp`), & `BFCL` (`−2.1 pp`)*** |
 | `Exp 4C` (`+Flag #2` `>8k` doc echoes, `0.5B`) | `91.2%` | `87.5%` | `85.1%` | `82.5%` | `75.7%` | `68.6%` | `42.0% / 35.0%` | `41.9% / 39.7%` | Trails clean `4A` at `65k` (`−0.5 pp`), `+1.5 pp` at `131k`, **but drops `BFCL −3.1 pp` (`79.4%`) & kills `EUROPA /think` emission (`0.0%`)** |
-| `Exp 4D` (`+idk` MCQ rows, `0.5B`) | `90.6%` | **`88.5%`** | `85.2%` | `82.6%` | `75.6%` | `67.3%` | `36.0% / 32.0%` | **`41.2% / 41.0%`** | Ties `4A` at `131k` (`+0.2 pp`) & boosts `SQuAD` + `BFCL` (`83.9%`), but `-3.0 pp` `HotpotQA` & `-6.0 pp` `IFBench` vs. `4A` |
+| `Exp 4D` (`+idk` MCQ rows, `0.5B`) | `90.6%` | **`88.5%`** | `85.2%` | `82.6%` | `75.6%` | `67.3%` | `36.0% / 32.0%` | `41.2% / 41.0%` | Ties `4A` at `131k` (`+0.2 pp`) & boosts `SQuAD` + `BFCL` (`83.9%`), but `-3.0 pp` `HotpotQA` & `-6.0 pp` `IFBench` vs. `4A` |
+| **`Stage-1 step-1000`** *(`4.14B` LIVE, `4.3%` `4A` LC)* | **`91.7%`** | **`89.8%`** | **`87.0%`** | **`83.5%`** | **`77.8%`** | **`65.1%`** | `38.0% / 31.0%` | `31.6%` / **`43.6%`** | **Full-scale Stage-1 checkpoint:** #1 across `4k–65k`, `+5.5 pp` over Base at `131k`, `100%` `NIAH-S1`, `#1` clean `131k SQuAD` (`43.6%`) |
 
-*(All 5 orthogonal `RULER 4k → 131k` ablation arms are now `10/10` complete. Next Model Factory RULER evaluations target full-scale Stage-1 `step-2000`, `step-4000`, `final`, and Stage-2 cooldown/merge candidates.)*
+*(All 5 orthogonal `RULER 4k → 131k` ablation arms + full-scale Stage-1 `step-1000` are complete. Stage-1 `step-2000` RULER is queued on Model Factory now.)*
 
 - **Key mechanistic finding on `FinePDFs` replay (in this `0.5B` setting):**
   1. **`FinePDFs` did NOT cause `EUROPA <think>` bloat:** Paired `0%`-FP controls (`6H` `2,758 ch`, `6E` `4,195 ch`) actually produced longer `<think>` traces than their `5–10%` `FinePDFs` siblings (`6D` `2,513 ch`, `6B` `2,906 ch`).
