@@ -5,10 +5,10 @@
 
 ### Quick Navigation
 
-- **Part I — Live Visual Results (Updated Sat Dec 12, 20:34 EET)**
+- **Part I — Live Visual Results (Updated Sat Dec 12, 21:52 EET)**
   - [1. Executive Summary: Key Results, Points of Concern & Open Questions](#1-executive-summary-key-results-points-of-concern--open-questions)
   - [2. Unified Capability & European Support Scorecard (4-Band Peer View)](#2-unified-capability--european-support-scorecard-4-band-peer-view)
-  - [3. Live Stage-1 Training Curves & Checkpoint Evaluation Trajectory](#3-live-stage-1-training-curves--checkpoint-evaluation-trajectory)
+  - [3. Phase 2 Cooldown Status & Checkpoint Evaluation Trajectory](#3-phase-2-cooldown-status--checkpoint-evaluation-trajectory)
   - [4. Long-Context Trajectory (`RULER 4k → 131k`)](#4-long-context-trajectory-ruler-4k--131k)
   - [5. Per-Language European Breakouts, Token Hygiene & Safety/Refusal Calibration](#5-per-language-european-breakouts-token-hygiene--safetyrefusal-calibration)
 - **Part II — Campaign Plan, Parallel Mix Options & Reproducibility**
@@ -24,7 +24,7 @@
 
 ## 1. Executive Summary: Key Results, Points of Concern & Open Questions
 
-*Status (**Sat Dec 12, 20:34 EET**): **Stage-1 trunk (`66286`, `23.08B` tokens, `step 5,572`, `epoch 1.0`, `train_loss 0.5216`, `token_acc 84.77%`) COMPLETED `0:0`!** Final checkpoint finalized into `final_clean` (`BF16`, `bos=1, eos=[4]`, `use_cache=true`), **`eval-s1-final` (`66403`) queued**, and our **6 pre-tokenized 8-node Stage-2 cooldown arms are LIVE & chained (`66397` `S2-0` running now on `64 × MI325X` → `66398` `S2-1` → `66399` `S2-2` → `66400` `S2-2s` → `66401` `S2-3` → `66402` `S2-LC`)** with midpoint + final checkpoints saved (`inference_checkpoint_steps=150`). Detailed checkpoint notes in [Appendix A.0](#a0-detailed-stage-1-checkpoint-notes--active-eval-queue).*
+*Status (**Sat Dec 12, 21:52 EET**): **Stage-1 trunk (`66286`, `23.08B` tok, `step 5,572`) COMPLETED `0:0` and published to public [`openeurollm/prelude-9b-sft-v3-stage1`](https://huggingface.co/openeurollm/prelude-9b-sft-v3-stage1)** (`main` + 7 intermediate branches `step-1000..step-5500`). **Phase 2 is underway:** `S2-0` (`66397`, `1.10B`) completed `0:0`, **`S2-1` (`66398`) is running now on `64 × MI325X`**, and `S2-2..S2-LC` are chained behind it (all Phase 2 branches publish to [`openeurollm/prelude-9b-sft-v3`](https://huggingface.co/openeurollm/prelude-9b-sft-v3)). Detailed checkpoint notes in [Appendix A.0](#a0-detailed-stage-1-checkpoint-notes--active-eval-queue).*
 
 ### Key Results
 - **Monotonic Stage-1 gains through `step-5000` (`20.7B`), broadly beating `Marianna SFT v2` (`37.7B`):** At `step-5000`, `FLORES+ 35L bpb` tightened to **`0.842`** (`SFT v2` `0.862`), `WMT24++ 15L` reached **`58.86` chrF++** (within `0.13` of `Base 256k` `58.99`), `SimpleQA EU-8` hit **`5.25%`** (above `Base` `4.44%`), `IFBench` rose to **`29.7%`** (`SFT v2` `18.3%`), `HumanEval+ avg@8` rebounded to **`82.9%`** (`SFT v2` `75.7%`), `OELLM-Halu /no_think` fabrication fell to **`55.5%`** (known recall `71.2%` / `/think` `73.8%`), and `EUROPA /no_think` rebounded `+5.7 pp` (`78.5% → 84.2%`). On broad evals (`step-4000`), `SFT v3` leads `SFT v2` on `RULER 131k` (`66.3%` vs `32.9%`, beating Base `59.6%`), `OneRuler 96k` (`84.9–89.7%` vs `66.7%`), `BFCL` (`83.1%` vs `78.6%`), `PolyMath EU` (`45.5%` vs `31.4%`), `MMLU-ProX 10L` (`60.2%` vs `57.6%`), `Belebele 29L` (`87.1%` vs `85.2%`), and `FLORES+/Bouquet 34L` (`59.65 / 63.38`).
@@ -51,11 +51,24 @@ Modeled on §1.2 of the [Prelude 9B Baseline Eval Report](prelude-9b-eval-report
 
 ---
 
-## 3. Live Stage-1 Training Curves & Checkpoint Evaluation Trajectory
+## 3. Phase 2 Cooldown Status & Checkpoint Evaluation Trajectory
 
-### 3.1 Live Stage-1 Training Curves (`66286`, `64 × MI325X`)
+### 3.1 Phase 2 Cooldown & Ablation Matrix (Live Status)
 
-![Live Stage-1 Training Curves](../figures/stage1-live-training-curves.png)
+All Phase 2 arms branch directly from **Stage-1 Final (`step-5572`, `23.08B` tok)** on `64 × MI325X` (`LR 4e-6 → 1e-6` cosine cooldown, saving both midpoint `step-150` and final BF16 checkpoints to [`openeurollm/prelude-9b-sft-v3`](https://huggingface.co/openeurollm/prelude-9b-sft-v3); deep evals run on final checkpoints).
+
+| Arm / Test | Brief Description | Run Status | Eval Status |
+|---|---|---|---|
+| **`S2-0` (`s2-0-orig`)** | `1.10B` tok · `65k` · Exact Stage-1 proportions control (fresh unused remainder + `5%` FinePDFs) | **DONE `0:0`** (`66397`, `1h 12m`, loss `0.498`, `step-150` + `step-266` saved) | Finalizing + HF upload (`@s2-0-orig`); Canary queued behind `eval-s1-final` |
+| **`S2-1` (`s2-1-nofp`)** | `1.10B` tok · `65k` · `0%` FinePDFs ablation (same ratios as `S2-0`, isolates dropping raw prose in cooldown) | **RUNNING** (`66398`, `64 × MI325X`, ETA `~22:55 EET`) | Queued on completion |
+| **`S2-2` (`s2-2-eudense`)** | `1.10B` tok · `32k` · `0%` FP, `0%` LC, EU-dense dialogue + IF + reasoning (EU half for weight merge) | **Queued** (`66399`, `afterok:66398`, `~1h`) | Pending |
+| **`S2-2s` (`s2-2s-strip`)** | `1.10B` tok · `32k` · Exact `S2-2` + `40M` `<think>`-stripped EU `/no_think` A/B (targets `EUROPA /no_think` & `LangOK`) | **Queued** (`66400`, `afterok:66399`, `~1h`) | Pending |
+| **`S2-3` (`s2-3-eu-lc`)** | `1.30B` tok · `65k` · Exact `S2-2` + `200M` learnable `<=65k` LC in-mix (joint EU + LC control) | **Queued** (`66401`, `afterok:66400`, `~1h 15m`) | Pending |
+| **`S2-LC` (`s2-lc-spec`)** | `1.00B` tok · `65k` · `50%` learnable `<=65k` LC specialist (LC half for CPU weight merge) | **Queued** (`66402`, `afterok:66401`, `~1h`) | Pending |
+| **`S2-Merge` (`85/15`, `75/25`, `60/40`)** | CPU linear / SLERP weight merge of best EU arm (`S2-2`/`S2-2s`) × `S2-LC` | Planned (~`03:00 EET`, CPU-only) | Canary + MF `RULER 4k→131k` |
+| **`S2-4` (`s2-short-think`)** | Short-think STEM reasoning ablation (`<=6k/8k` tok STEM from `584M` unused `silo-en` + `40M` `dolci-think` to cut cap-hits on `GPQA`/`PolyMath`) | **Prepping mix & data** | Planned (Canary + `GPQA`/`PolyMath`) |
+| **`S2-LC-131k` / Megatron CP** | True `131k` (`<=131k` re-filtered `synth-long-context`) feasibility test on FSDP2 (`CP=1`) + OpenEuroLLM Megatron CP fallback prep | **Prepping `131k` smoke & Megatron configs** | Planned (`RULER 4k→256k`) |
+| **Safety Contrast Data Prep** | Reconstruct benign-compliance contrast labels (upstream HF metadata join + official `gemma-4-31b-it` classifier option) for optional `/no_think` over-refusal ablation | **Prepping reconstruction pipeline** | Diagnostic (`XSTest` `/no_think` & `/think`) |
 
 ### 3.2 Checkpoint Evaluation Trajectory vs. Base & Prior Full-Scale Baselines
 
