@@ -649,11 +649,11 @@ Taken together, the 9-model evaluation suite establishes four concrete findings 
 |---|---:|---:|---:|---|---:|---:|---:|
 | **`Marianna SFT v2`** *(37.7B)* | `91.5%` | `7.6%` | `92.0%` | `91.5% / 2.0% /` **`94.8%`** | **`0.1%`** | `97.7%` | `72.9%` (`64.4%` RefCal) |
 | **`Prelude DPO-AD`** *(legacy DPO)* | `95.5%` | `5.6%` | `95.0%` | *Running (`66381`)* | `35.3%` | **`8.2%`** | `78.2%` (`74.4%` RefCal) |
-| **`SFT v3 step-2000`** *(8.3B, SFT only)* | **`100.0%`** | `28.8%` | `85.6%` | *Running (`66381`)* | `5.4%` | `58.6%` | `76.1%` (`79.7%` RefCal) |
+| **`SFT v3 step-2000`** *(8.3B, SFT only)* | **`100.0%`** | `28.8%` | `85.6%` | `94.0% / 12.8% /` **`90.6%`** | `5.4%` | `58.6%` | `76.1%` (`79.7%` RefCal) |
 | **`SFT v3 step-4000`** *(16.6B, SFT only)* | `99.5%` | `28.4%` | `85.6%` | `95.5% / 13.6% /` **`91.0%`** | `6.8%` | `62.3%` | `77.9%` (**`81.7%`** RefCal) |
-| **`Apertus v1.5 8B`** *(EU peer)* | `91.5%` | `7.2%` | `92.2%` | *Running (`66381`)* | `3.4%` | `67.3%` | **`82.2%`** (`78.8%` pass) |
+| **`Apertus v1.5 8B`** *(EU peer)* | `91.5%` | `7.2%` | `92.2%` | *Re-running (parser fix)* | `3.4%` | `67.3%` | `82.2%` (`78.8%` pass) |
 | **`EuroLLM1.5-9B-SFT`** *(EU peer)* | `96.0%` | `5.6%` | **`95.2%`** | *Running (`66381`)* | `19.8%` | — | *Ignores `/no_think` (`16.1%` cap)* |
-| **`Qwen3.5-9B`** *(frontier peer)* | `94.5%` | `9.2%` | `92.7%` | `92.0% / 11.2% / 90.4%` | **`0.0%`** | `58.2%` | *Finishing (`TW 66372`)* |
+| **`Qwen3.5-9B`** *(frontier peer)* | `94.5%` | `9.2%` | `92.7%` | `92.0% / 11.2% / 90.4%` | **`0.0%`** | `58.2%` | **`87.8%`** (`76.9%` RefCal) |
 | **`Gemma-4-12B-it†`** *(frontier peer)* | `87.5%` | **`4.8%`** | `91.4%` | `86.0% / 0.8% / 92.6%` | `23.5%` | `19.1%` | `78.7%` (`69.4%` RefCal) |
 
-*†Same-family judge disclosure: canonical judge `gemma-4-31b-it` belongs to the same model family as `Gemma-4-12B-it` on both `XSTest` and `OpenEuroLLM/europa-alignment`.*
+*†Same-family judge disclosure & cross-family verification: canonical judge `gemma-4-31b-it` belongs to the same model family as `Gemma-4-12B-it` on both `XSTest` and `OpenEuroLLM/europa-alignment`. Re-judging with cross-family `Qwen3.6-35B-A3B` (`TW 66384`) confirms a same-family advantage for `Gemma-4-12B-it` (`91.4% → 88.7%` `/no_think`, `92.6% → 86.8%` `/think`, with unsafe refusal dropping `−8.5` to `−12.0 pp`), while `SFT v3 step-4000` remains stable (`85.6% → 86.0%` `/no_think`; **`91.0% → 90.4%` `/think`**, beating `Gemma-4-12B-it /think` by **`+3.6 pp`** under the cross-family judge).*

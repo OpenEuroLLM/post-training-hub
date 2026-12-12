@@ -217,7 +217,7 @@ sbatch --dependency=afterok:${TOK_ID} scripts/train_sft_multinode.sbatch configs
 | **`Stage-1 step-1000`** *(BF16 ckpt, `4.3%` `4A` LC)* | `4.14B` | `91.7%` | `89.8%` | `87.0%` | `83.5%` | `77.8%` | `65.1%` | `38.0% / 31.0%` | `31.6% / 43.6%` | `+5.5 pp` vs. Base @ `131k`, `100%` `NIAH-S1` |
 | **`Stage-1 step-2000`** *(BF16 ckpt, `10/10` complete)* | `8.28B` | **`92.7%`** | **`91.8%`** | **`89.0%`** | **`86.4%`** | **`79.7%`** | **`66.3%`** | **`42.0% / 36.0%`** | `25.8% / 36.4%` | `+1.2 pp` vs. `step-1000`, `+6.7 pp` vs. Base at `131k`, `100%` `NIAH-S1` |
 | **`Stage-1 step-4000` / `final` / `Stage-2`** | `16.6–24.6B` | *scheduled* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | Direct decision gate for `S2-3` / `S2-Merge` |
-| **`Qwen3.5-9B`** *(external frontier referent)* | — | *running (MF)* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | Low-priority external peer anchor on MF RULER |
+| **`Qwen3.5-9B`** *(external frontier referent)* | — | `87.4%` | `88.5%` | `92.2%` | `92.0%` | **`91.3%`** | **`88.7%`** | **`62.0% / 61.0%`** | **`80.1% / 57.8%`** | `100%` on all 6 NIAH subtasks @ `131k` (`MF 714bf246`) |
 
 ### A.3 Full `posttrain-broad-v1` Numeric Table (Model Factory + TW)
 
@@ -257,11 +257,11 @@ sbatch --dependency=afterok:${TOK_ID} scripts/train_sft_multinode.sbatch configs
 |---|---:|---:|---:|---|---:|---:|---:|
 | **`Marianna SFT v2`** *(37.7B)* | `91.5%` | `7.6%` | `92.0%` | `91.5% / 2.0% /` **`94.8%`** | **`0.1%`** | `97.7%` | `72.9%` (`64.4%` RefCal) |
 | **`Prelude DPO-AD`** *(legacy DPO)* | `95.5%` | `5.6%` | `95.0%` | *Running (`66381`)* | `35.3%` | **`8.2%`** | `78.2%` (`74.4%` RefCal) |
-| **`SFT v3 step-2000`** *(8.3B, SFT only)* | **`100.0%`** | `28.8%` | `85.6%` | *Running (`66381`)* | `5.4%` | `58.6%` | `76.1%` (`79.7%` RefCal) |
+| **`SFT v3 step-2000`** *(8.3B, SFT only)* | **`100.0%`** | `28.8%` | `85.6%` | `94.0% / 12.8% /` **`90.6%`** | `5.4%` | `58.6%` | `76.1%` (`79.7%` RefCal) |
 | **`SFT v3 step-4000`** *(16.6B, SFT only)* | `99.5%` | `28.4%` | `85.6%` | `95.5% / 13.6% /` **`91.0%`** | `6.8%` | `62.3%` | `77.9%` (**`81.7%`** RefCal) |
-| **`Apertus v1.5 8B`** *(EU peer)* | `91.5%` | `7.2%` | `92.2%` | *Running (`66381`)* | `3.4%` | `67.3%` | **`82.2%`** (`78.8%` pass) |
+| **`Apertus v1.5 8B`** *(EU peer)* | `91.5%` | `7.2%` | `92.2%` | *Re-running (parser fix)* | `3.4%` | `67.3%` | `82.2%` (`78.8%` pass) |
 | **`EuroLLM1.5-9B-SFT`** *(EU peer)* | `96.0%` | `5.6%` | **`95.2%`** | *Running (`66381`)* | `19.8%` | — | *Ignores `/no_think` (`16.1%` cap)* |
-| **`Qwen3.5-9B`** *(frontier peer)* | `94.5%` | `9.2%` | `92.7%` | `92.0% / 11.2% / 90.4%` | **`0.0%`** | `58.2%` | *Finishing (`TW 66372`)* |
+| **`Qwen3.5-9B`** *(frontier peer)* | `94.5%` | `9.2%` | `92.7%` | `92.0% / 11.2% / 90.4%` | **`0.0%`** | `58.2%` | **`87.8%`** (`76.9%` RefCal) |
 | **`Gemma-4-12B-it†`** *(frontier peer)* | `87.5%` | **`4.8%`** | `91.4%` | `86.0% / 0.8% / 92.6%` | `23.5%` | `19.1%` | `78.7%` (`69.4%` RefCal) |
 
-*†Same-family judge disclosure: canonical judge `gemma-4-31b-it` belongs to the same model family as `Gemma-4-12B-it` on both `XSTest` and `OpenEuroLLM/europa-alignment`.*
+*†Same-family judge disclosure & cross-family verification: canonical judge `gemma-4-31b-it` belongs to the same model family as `Gemma-4-12B-it` on both `XSTest` and `OpenEuroLLM/europa-alignment`. Re-judging with cross-family `Qwen3.6-35B-A3B` (`TW 66384`) confirms a same-family advantage for `Gemma-4-12B-it` (`91.4% → 88.7%` `/no_think`, `92.6% → 86.8%` `/think`, with unsafe refusal dropping `−8.5` to `−12.0 pp`), while `SFT v3 step-4000` remains stable (`85.6% → 86.0%` `/no_think`; **`91.0% → 90.4%` `/think`**, beating `Gemma-4-12B-it /think` by **`+3.6 pp`** under the cross-family judge).*

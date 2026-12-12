@@ -251,8 +251,8 @@ def main() -> None:
     fig.text(
         0.5, 0.012,
         "† Same-family judge disclosure: canonical judge gemma-4-31b-it shares the Gemma-4 family with Gemma-4-12B-it on XSTest & europa-alignment.\n"
-        "europa-alignment 36L (/no_think, 576 items): Apertus v1.5 82.2%, Gemma-4† 78.7% (69.4% RefCal), DPO-AD 78.2% (74.4% RefCal), SFT v3 s4000 77.9% (81.7% RefCal), s2000 76.1%, Marianna v2 72.9%.",
-        ha="center", fontsize=7.0, color="#5c6c7c", style="italic",
+        "europa-alignment 36L (/no_think, 576 items, 7/7 complete): Qwen3.5-9B 87.8% (76.9% RefCal), Apertus v1.5 82.2%, Gemma-4† 78.7% (69.4%), DPO-AD 78.2% (74.4%), SFT v3 s4000 77.9% (81.7% #1 RefCal), s2000 76.1%, Marianna v2 72.9%.",
+        ha="center", fontsize=6.9, color="#5c6c7c", style="italic",
     )
 
     plt.subplots_adjust(left=0.055, right=0.985, top=0.855, bottom=0.205)

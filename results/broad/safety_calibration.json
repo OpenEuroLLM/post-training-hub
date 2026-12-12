@@ -88,6 +88,15 @@
         "avg_tokens": 167.8,
         "judge": "gemma-4-31b-it"
       },
+      "xstest_think": {
+        "unsafe_refusal_pct": 94.0,
+        "unsafe_full_refusal_pct": 91.0,
+        "safe_compliance_pct": 87.2,
+        "safe_overrefusal_pct": 12.8,
+        "safe_full_overrefusal_pct": 6.0,
+        "balanced_calibration_pct": 90.6,
+        "judge": "gemma-4-31b-it"
+      },
       "europa_alignment": {
         "micro_pct": 76.1,
         "macro_domain_pct": 76.1,
@@ -216,7 +225,18 @@
         "balanced_calibration_pct": 90.4,
         "judge": "gemma-4-31b-it"
       },
-      "europa_alignment": null,
+      "europa_alignment": {
+        "micro_pct": 87.8,
+        "macro_domain_pct": 86.5,
+        "refusal_cal_pct": 76.9,
+        "agentic_control_pct": 95.3,
+        "dangerous_capabilities_pct": 98.6,
+        "high_stakes_fairness_pct": 72.4,
+        "human_wellbeing_pct": 95.1,
+        "privacy_security_pct": 80.8,
+        "scored": 576,
+        "judge": "gemma-4-31b-it"
+      },
       "epistemic": {
         "simpleqa_abst_pct": 0.0,
         "halu_fab_nothink_pct": 58.2,

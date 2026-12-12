@@ -384,7 +384,7 @@
         "lb2": 46.32,
         "ruler_32k": 98.41,
         "ruler_96k": 97.62,
-        "ruler_131k": null,
+        "ruler_131k": 88.69,
         "ifbench": 39.3,
         "mifeval_eu": 82.82828282828282,
         "mif_en": 76.3,
