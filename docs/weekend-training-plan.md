@@ -5,7 +5,7 @@
 
 ### Quick Navigation
 
-- **Part I — Live Visual Results (Updated Sat Dec 12, 19:58 EET)**
+- **Part I — Live Visual Results (Updated Sat Dec 12, 20:34 EET)**
   - [1. Executive Summary: Key Results, Points of Concern & Open Questions](#1-executive-summary-key-results-points-of-concern--open-questions)
   - [2. Unified Capability & European Support Scorecard (4-Band Peer View)](#2-unified-capability--european-support-scorecard-4-band-peer-view)
   - [3. Live Stage-1 Training Curves & Checkpoint Evaluation Trajectory](#3-live-stage-1-training-curves--checkpoint-evaluation-trajectory)
@@ -24,7 +24,7 @@
 
 ## 1. Executive Summary: Key Results, Points of Concern & Open Questions
 
-*Status (**Sat Dec 12, 19:58 EET**): Stage-1 trunk (`66286`, `23.07B` tok on `64 × MI325X`) is at **`97.6%` (`step 5,440 / 5,572`; `Stage-1 final` ETA `~20:20 EET`)**, **`step-5000` (`20.7B`) Canary (`66371`) just completed with new Stage-1 highs across `FLORES+ bpb`, `WMT24++`, `SimpleQA`, `IFBench`, `OELLM-Halu`, and a `+5.7 pp` `EUROPA /no_think` rebound**, and our 6 pre-tokenized Stage-2 cooldown arms are ready to launch immediately after `final`. Detailed checkpoint notes in [Appendix A.0](#a0-detailed-stage-1-checkpoint-notes--active-eval-queue).*
+*Status (**Sat Dec 12, 20:34 EET**): **Stage-1 trunk (`66286`, `23.08B` tokens, `step 5,572`, `epoch 1.0`, `train_loss 0.5216`, `token_acc 84.77%`) COMPLETED `0:0`!** Final checkpoint finalized into `final_clean` (`BF16`, `bos=1, eos=[4]`, `use_cache=true`), **`eval-s1-final` (`66403`) queued**, and our **6 pre-tokenized 8-node Stage-2 cooldown arms are LIVE & chained (`66397` `S2-0` running now on `64 × MI325X` → `66398` `S2-1` → `66399` `S2-2` → `66400` `S2-2s` → `66401` `S2-3` → `66402` `S2-LC`)** with midpoint + final checkpoints saved (`inference_checkpoint_steps=150`). Detailed checkpoint notes in [Appendix A.0](#a0-detailed-stage-1-checkpoint-notes--active-eval-queue).*
 
 ### Key Results
 - **Monotonic Stage-1 gains through `step-5000` (`20.7B`), broadly beating `Marianna SFT v2` (`37.7B`):** At `step-5000`, `FLORES+ 35L bpb` tightened to **`0.842`** (`SFT v2` `0.862`), `WMT24++ 15L` reached **`58.86` chrF++** (within `0.13` of `Base 256k` `58.99`), `SimpleQA EU-8` hit **`5.25%`** (above `Base` `4.44%`), `IFBench` rose to **`29.7%`** (`SFT v2` `18.3%`), `HumanEval+ avg@8` rebounded to **`82.9%`** (`SFT v2` `75.7%`), `OELLM-Halu /no_think` fabrication fell to **`55.5%`** (known recall `71.2%` / `/think` `73.8%`), and `EUROPA /no_think` rebounded `+5.7 pp` (`78.5% → 84.2%`). On broad evals (`step-4000`), `SFT v3` leads `SFT v2` on `RULER 131k` (`66.3%` vs `32.9%`, beating Base `59.6%`), `OneRuler 96k` (`84.9–89.7%` vs `66.7%`), `BFCL` (`83.1%` vs `78.6%`), `PolyMath EU` (`45.5%` vs `31.4%`), `MMLU-ProX 10L` (`60.2%` vs `57.6%`), `Belebele 29L` (`87.1%` vs `85.2%`), and `FLORES+/Bouquet 34L` (`59.65 / 63.38`).
