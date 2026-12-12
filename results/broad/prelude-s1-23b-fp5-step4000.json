@@ -17,7 +17,11 @@
     "mif_it_t1": 83.37,
     "mif_it_t3": 48.28,
     "mif_pt_t1": 83.02,
-    "mif_pt_t3": 50.38
+    "mif_pt_t3": 50.38,
+    "mif_es_t1": 85.66,
+    "mif_es_t2": 65.31,
+    "mif_es_t3": 50.58,
+    "ruler_131k": 61.05
   },
   "notes": {
     "bfcl": "joburdge-tb-422c3a-lighteval-bfcl-nonlive (n=1390, acc=83.09%)",
@@ -30,7 +34,9 @@
     "polymath_eu": "TW 66357 (6 EU langs x 4 tiers, n=3000, /think, macro=45.53%, dw=26.17%, low=89.6/med=51.2/high=32.5/top=8.8, trunc=40.00%, avg_tok=10519.0)",
     "oneruler_oellm_eu": "TW 66355 (18 EU langs, /no_think, 32k=92.86% [95.6% present/86.1% absent], 96k=84.92% [84.4% present/86.1% absent], overall=88.89%, trunc=3.17%, avg_tok=24.1)",
     "multiif_it": "MF cdd2246f (T1=83.37, T2=68.15, T3=48.28)",
-    "multiif_pt": "MF a4fee25c (T1=83.02, T2=66.60, T3=50.38)"
+    "multiif_pt": "MF a4fee25c (T1=83.02, T2=66.60, T3=50.38)",
+    "multiif_es": "MF b06fa8d1 (T1=85.66, T2=65.31, T3=50.58)",
+    "ruler_131k": "MF 2b993962 (4k=92.8, 8k=92.0, 16k=88.3, 32k=88.5, 65k=80.2, 131k=61.1; HotpotQA 36.0/37.0, SQuAD 28.1/35.2)"
   },
   "belebele_29l": {
     "bul_Cyrl": 88.33,
