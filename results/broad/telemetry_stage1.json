@@ -94,6 +94,20 @@
       "unclosed_think_rate_pct": 0.0,
       "empty_answer_rate_pct": 15.85,
       "avg_completion_tokens": 4759.5
+    },
+    "mmlu_prox_lite": {
+      "n": 5880,
+      "truncated_rate_pct": 15.36,
+      "unclosed_think_rate_pct": 0.0,
+      "empty_answer_rate_pct": 15.27,
+      "avg_completion_tokens": 5158.7
+    },
+    "polymath_eu": {
+      "n": 3000,
+      "truncated_rate_pct": 42.63,
+      "unclosed_think_rate_pct": 0.0,
+      "empty_answer_rate_pct": 39.97,
+      "avg_completion_tokens": 10836.4
     }
   },
   "prelude-s1-23b-fp5-step3000": {

@@ -16,6 +16,8 @@
     "flores_chrf": 59.36,
     "bouquet_chrf": 62.64,
     "mmlu_pro": 49.8,
+    "mmlu_prox": 59.32,
+    "polymath": 40.13,
     "ruler_32k": 93.65,
     "ruler_96k": 89.68
   },
@@ -29,6 +31,8 @@
     "flores_plus_eu": "TW 66310 (34 non-EN langs x 2 dirs = 6800 items, chrF++=59.36, BLEU=34.50)",
     "bouquet_eu": "TW 66311 (34 non-EN langs x 2 dirs = 10200 items, chrF++=62.64, BLEU=41.63)",
     "mmlu_pro": "TW 66306 (n=2000, /think, max_tokens=16384, acc=49.8%, trunc=15.85%, avg_tok=4759.5, 59.2% on completed)",
+    "mmlu_prox_lite": "TW 66307+66335 (10 EU langs, n=5880, /think, acc=59.32%, trunc=15.36%, avg_tok=5158.7, 70.0% on completed)",
+    "polymath_eu": "TW 66308+66336 (6 EU langs x 4 tiers, n=3000, /think, macro=40.13%, dw=21.40%, low=87.2/med=42.5/high=24.4/top=6.4, trunc=42.63%, avg_tok=10836.4)",
     "oneruler_oellm_eu": "TW 66309 (18 EU langs, /no_think, 32k=93.65% [100% present/77.8% absent], 96k=89.68% [92.2% present/83.3% absent], overall=91.67%)"
   },
   "belebele_29l": {
