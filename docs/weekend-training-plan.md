@@ -87,22 +87,20 @@ python3 scripts/mixes/materialize_mix.py \
 
 ## 3. Option 1 Weekend Execution Schedule & Narrowing Gates
 
-### Live Status (Sat Dec 12, 02:11 EET)
-- **Phase A (`30/30` `0.5B` pilots + `5/5` RULER LC arms + full clean pools + 8-node smoke): COMPLETE.**
-  - *`Exp 6I` (`0.5B` exact Stage-1 Final Mix pilot):* **COMPLETE (`7/7` Canary)** — `FLORES+ 0.836 / 0.867`, `WMT24++ 57.86`, `SimpleQA 3.62% / 4.4%`, `Halu 73.8% Known / 97.0% LangOK`, `EUROPA 35L 83.9 / 85.0 (12.5% Rep24)`, `Multi-IF EN 36.5% / FR 34.6%`, `HE+ 78.0%`, `AIME25 32.5%`.
-  - *Gate 1 (`FinePDFs` `5.2%` in Stage-1 → `0%` in Stage-2) & Gate 2 (`65k` LC `Exp 4A` — all `5/5` RULER arms `10/10` complete):* **CLEARED.**
-- **Phase B (Stage-1 `23.07B` Trunk + Live Checkpoint Evals): RUNNING LIVE — `step-1000` EXCEEDS ALL EARLY GATES!**
-  - **`66286` (`prelude-s1-23b-fp5`, 8 nodes = `64 × MI325X`):** Started `19:07 EET`. At **step `1,520 / 5,572` (`6.30B / 23.07B` tok, `27.3%`)**: `loss = 0.5231`, `grad_norm = 0.149`, `mean_token_accuracy = 83.87%`, `lr = 1.766e-5`, **`259.0k tok/s`** mean. Next permanent BF16 checkpoint **`step-2000` (`8.28B` tok)** ETA **~`04:15 EET`**; full Stage-1 ETA **~`19:45 EET` Sat Dec 12**.
-  - **`step-1000` (`4.14B` tok, `18%` of Stage-1) — COMPLETE (`7/7` Canary `66297` `0:0`) & SCALES UP SHARPLY ACROSS EVERY BENCHMARK:**
-    - **`FLORES+ 35L / Tier-C`:** **`0.839 / 0.871`** (`−0.015` BETTER than Base `256k` on Tier-C; early-regroup safety gate `<= 0.889` **PASSED** with huge margin).
+### Live Status (Sat Dec 12, 03:40 EET)
+- **Phase A (`30/30` `0.5B` pilots + `5/5` RULER LC arms + full-mix `AIME25`/`BFCL` backfill + full clean pools + 8-node smoke): COMPLETE.**
+  - *`Exp 6I` (`0.5B` exact Stage-1 Final Mix pilot):* **COMPLETE** — `FLORES+ 0.836 / 0.867`, `WMT24++ 57.86`, `SimpleQA 3.62% / 4.4%`, `Halu 73.8% Known / 97.0% LangOK`, `EUROPA 35L 83.9 / 85.0 (12.5% Rep24)`, `Multi-IF EN 36.5% / FR 34.6%`, `HE+ 78.0%`, `AIME25 32.5%`, **`BFCL 81.6%`**.
+  - *Full-Mix `AIME25` + `BFCL` backfill (`66298`, `8/8` lanes `0:0`):* `Exp 1D` (`AIME25 26.3%`, `BFCL 63.7%`), `Exp 1E` (`33.3%`, `71.2%`), `Exp 6B` (`AIME25 33.3%`), `Exp 6H` (`BFCL 75.9%`), `Exp 6G` (`BFCL 82.5%`), `Exp 6I` (`BFCL 81.6%`).
+- **Phase B (Stage-1 `23.07B` Trunk + Live Checkpoint Evals): RUNNING LIVE — `33.2%` DONE!**
+  - **`66286` (`prelude-s1-23b-fp5`, 8 nodes = `64 × MI325X`):** Started `19:07 EET`. At **step `1,850 / 5,572` (`7.66B / 23.07B` tok, `33.2%`)**: `loss = 0.5181`, `grad_norm = 0.190`, `mean_token_accuracy = 83.95%`, `lr = 1.647e-5`, **`258.2k tok/s`** mean. Next permanent BF16 checkpoint **`step-2000` (`8.28B` tok)** lands **~`04:15 EET` (~35 min)**; `tus1-p15-g47` is now FREE and ready to evaluate `step-2000` immediately.
+  - **`step-1000` (`4.14B` tok, `18%` of Stage-1) — COMPLETE (`7/7` Canary `66297` `0:0`) + Model Factory Deep Evals:**
+    - **`FLORES+ 35L / Tier-C`:** **`0.839 / 0.871`** (`−0.015` BETTER than Base `256k` on Tier-C; early-regroup safety gate `<= 0.889` **PASSED**).
     - **`WMT24++ EU 15L`:** **`58.47`** (`en→xx 55.61`, `xx→en 61.34`, `BLEU 31.35` — beats `Marianna SFT v2` `+0.67` and `Prelude DPO-AD` `+9.07`!).
-    - **`SimpleQA EU-8`:** **`4.12%` Acc / `5.44%` Abst** (up `+0.50 pp` vs `0.5B`, matches `Marianna v2` `4.19%`).
-    - **`EUROPA 35L` (excl. `kat`):** **`89.8%` `/no_think` / `97.1%` `/think` / `5.8%` `Rep24`** (up `+5.9 / +12.1 pp` vs `0.5B`, `5.5×` lower `Rep24` than `Marianna v2`!).
-    - **`IFBench` / `Multi-IF`:** **`22.3%` IFB** / **`44.8%` EN T3** (`72.8%→61.7%→44.8%`) / **`41.3%` FR T3** — already beating BOTH `Marianna SFT v2` (`18.3 / 27.8`) AND `Prelude DPO-AD` (`20.0 / 41.1`)!
-    - **`HumanEval+` / `AIME25`:** **`82.9%` / `35.4%`** (`8`-epoch avg, `n=240`).
-    - **`OELLM-Hallucination (10L)`:** `/think` hits **`73.8%` Known / `5.9%` Fabrication / `88.8%` LangOK** (`0.0%` Fab on DE/PT/SV — lower Fab than `DPO-AD` `8.2%` with `4×` higher Known Recall and zero DPO!). *Watch item:* `/no_think` `LangOK` dipped to `82.8%` at EN-heavy Stage-1 peak LR, directly motivating our `28.4%`-EU Stage-2 cooldown (`4e-6 → 1e-6`, `0%` FP).
-    - **Model Factory deep evals running now on `step-1000`:** `BFCL non-live`, `GPQA Diamond`, and `RULER 4k → 131k` (`workstream-joburdge-ruler-s1-step1000-2a66563489704d429b89638f796004a3`).
-  - **Live Telemetry (Tensorbase FastTrackML):** `http://tus1-vm-amd-k8s-001:5000/#/experiments/12` (`66286` synced every 30 min up to step `1,520`).
+    - **`SimpleQA EU-8`:** **`4.12%` Acc / `5.44%` Abst** · **`EUROPA 35L` (excl. `kat`):** **`89.8%` `/no_think` / `97.1%` `/think` / `5.8%` `Rep24`**.
+    - **`IFBench` / `Multi-IF`:** **`22.3%` IFB** / **`44.8%` EN T3** / **`41.3%` FR T3** · **`HumanEval+` / `AIME25`:** **`82.9%` / `35.4%`**.
+    - **`OELLM-Hallucination (10L)`:** `/think` **`73.8%` Known / `5.9%` Fabrication / `88.8%` LangOK** (`0%` Fab on DE/PT/SV); `/no_think` `70.0%` Known / `79.1%` Fab / `82.8%` LangOK.
+    - **Model Factory (`step-1000`):** **`BFCL non-live = 82.59%`** (`n=1,390`, `+1.0 pp` over `Exp 6I`), **`GPQA Diamond = 28.28%`** (`n=198`), **`RULER 4k → 131k`** at `4/10` done (`niah-multikey-1/3` running).
+  - **Live Telemetry (Tensorbase FastTrackML):** `http://tus1-vm-amd-k8s-001:5000/#/experiments/12` (`66286` synced every 30 min up to step `1,850`).
 
 ### Phase A — Close Remaining `0.5B` Gates & Prepare Full Clean Pools (Fri 15:30–18:50 EET — DONE)
 1. **Harvest final `Exp 6D–6H`, `Exp 7D/7E` (`15%` FR/MT `FinePDFs`), `Exp 1C-strip`, and `RULER 4k→131k` (`Exp 2C`, `4A–4D`):**
