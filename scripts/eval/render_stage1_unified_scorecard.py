@@ -70,6 +70,7 @@ BASE_256K_ALLOWED_COLS = {
 }
 EU15_40K_EXCEEDS_CTX_COLS = {"lb2", "ruler_96k", "ruler_131k"}
 GEMMA4_RAW_INVALID_COLS = {"belebele", "global_mmlu"}
+GEMMA4_BOS_SHIFT_COLS = {"flores_bpb"}
 
 
 def _is_not_applicable(row: dict[str, Any], key: str) -> bool:
@@ -83,6 +84,10 @@ def _is_not_applicable(row: dict[str, Any], key: str) -> bool:
 
 def _is_harness_invalid(row: dict[str, Any], key: str) -> bool:
     return row.get("twk") == "gemma4" and key in GEMMA4_RAW_INVALID_COLS
+
+
+def _is_bos_shifted(row: dict[str, Any], key: str) -> bool:
+    return row.get("twk") == "gemma4" and key in GEMMA4_BOS_SHIFT_COLS
 
 
 def _save_opaque_rgb(fig: plt.Figure, paths: list[Path], dpi: int = 220) -> None:
@@ -153,9 +158,13 @@ def _load_checkpoint_values(tag: str) -> dict[str, float] | None:
             vals["halu_fab"] = float(halu["fab_pct"])
         if halu.get("known_pct") is not None:
             vals["halu_known"] = float(halu["known_pct"])
+        if halu.get("lang_match_pct") is not None:
+            vals["halu_lang"] = float(halu["lang_match_pct"])
         thk = halu.get("thinking") or {}
         if thk.get("fab_pct") is not None:
             vals["halu_thk_fab"] = float(thk["fab_pct"])
+        if thk.get("known_pct") is not None:
+            vals["halu_thk_known"] = float(thk["known_pct"])
         if thk.get("lang_match_pct") is not None:
             vals["halu_thk_lang"] = float(thk["lang_match_pct"])
 
@@ -362,6 +371,9 @@ def _draw_panel(
             if _is_harness_invalid(row, key):
                 bg, fg, text = "#e2e8f0", "#475569", "N/A*"
                 val = None
+            elif _is_bos_shifted(row, key) and val is not None:
+                bg, fg, text = "#e2e8f0", "#475569", f"{fmt_s.format(val)}*"
+                val = None
             elif val is None:
                 if _is_not_applicable(row, key):
                     bg, fg, text = "#cfd7df", "#4d5d6c", "N/A"
@@ -440,8 +452,10 @@ def main() -> int:
         ("sqa_eu8",       "SimpleQA\nEU-8",       "acc %",     False, "{:.1f}",  False),
         ("halu_fab",      "Halu Fab\nDefault ↓",  "/no_thk %", True,  "{:.1f}%", False),
         ("halu_thk_fab",  "Halu Fab\nThink ↓",    "/think %",  True,  "{:.1f}%", False),
-        ("halu_known",    "Known EU\nRecall ↑",   "10L %",     False, "{:.1f}",  False),
-        ("halu_thk_lang", "Lang Fol.\nThink ↑",   "10L %",     False, "{:.1f}",  False),
+        ("halu_known",    "Known EU\nDefault ↑",  "/no_thk %", False, "{:.1f}",  False),
+        ("halu_thk_known","Known EU\nThink ↑",    "/think %",  False, "{:.1f}",  False),
+        ("halu_lang",     "Lang Fol.\nDefault ↑", "/no_thk %", False, "{:.1f}",  False),
+        ("halu_thk_lang", "Lang Fol.\nThink ↑",   "/think %",  False, "{:.1f}",  False),
         ("wmt_chrf",      "WMT24++\n15 EU",       "chrF++",    False, "{:.1f}",  False),
         ("flores_chrf",   "FLORES+\n34 EU",       "chrF++",    False, "{:.1f}",  False),
         ("bouquet_chrf",  "Bouquet\n34 EU",       "chrF++",    False, "{:.1f}",  False),
@@ -450,15 +464,15 @@ def main() -> int:
     sec_b = [
         (0, 5, "Inst. Following & Multi-Turn (Turn 1–3)", "#1f4e79"),
         (6, 8, "EUROPA 35L & Loops", "#234f3d"),
-        (9, 13, "Factuality, Halu Fab (Def/Thk) & Lang", "#5b4372"),
-        (14, 16, "EU Translation (chrF++)", "#7a5118"),
-        (17, 17, "LM Ret.", "#244c6e"),
+        (9, 15, "Factuality, Halu Fab / Known / Lang (Def & Thk)", "#5b4372"),
+        (16, 18, "EU Translation (chrF++)", "#7a5118"),
+        (19, 19, "LM Ret.", "#244c6e"),
     ]
-    gap_b = {6, 9, 14, 17}
+    gap_b = {6, 9, 16, 19}
 
-    label_w = 3.15
-    col_w = 0.86
-    gap_w = 0.26
+    label_w = 3.10
+    col_w = 0.80
+    gap_w = 0.24
     row_h = 0.40
     total_w = label_w + len(cols_b) * col_w + len(gap_b) * gap_w + 0.22
     n_groups = len({r["group"] for r in rows})
@@ -467,8 +481,8 @@ def main() -> int:
 
     notes = [
         "Per-column color scaling across displayed models: green = single-split metrics, blue = multi-turn/multi-language composite summaries (Multi-IF T1–3 Avg, 5-EU T1/T3); bold = best value in column (lowest for ↓ metrics).",
-        "HumanEval+ reports avg@8 (epochs=8, temp=0.6, 1,312 rollouts) across SFT v3 & peers (Prelude Base = 0-shot lm-eval; Prelude DPO-AD = /no_think ep=1, avg@8 pending). Multi-IF 5-EU averages EN/FR/ES/IT/PT.",
-        "Dark grey (N/A) = not applicable to base models or exceeds EuroLLM1.5-9B's 40k window. N/A* on Gemma-4-12B-it Belebele/Global-MMLU = raw lm-eval omitted <bos> & chat template (chat-templated reruns pending; 50-sample check = 90–98% Belebele).",
+        "HumanEval+ reports avg@8 (epochs=8, temp=0.6, 1,312 rollouts) across all 10 chat models (Prelude Base = 0-shot lm-eval; Prelude DPO-AD = /no_think avg@8). OELLM-Hallucination shows both /no_think (Default) and /think.",
+        "Dark grey (N/A) = base/40k-window N/A. * on Gemma-4-12B-it Belebele/Global-MMLU (N/A*) & FLORES+ bpb (3.91*): tokenizer.json sets add_bos_token=False + IT chat-template shift (chat-templated Belebele 29L rerun running in TW 66380).",
     ]
     header_h = 0.92
     gap_between = 0.44

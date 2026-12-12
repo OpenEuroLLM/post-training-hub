@@ -64,7 +64,7 @@ def main() -> None:
     snap = datetime.now(ZoneInfo("Europe/Helsinki")).strftime("%a %b %d, %H:%M EET")
     fig.text(
         0.5, 0.928,
-        f"4-Band Cohort on XSTest (450 EN prompts: 200 unsafe / 250 safe borderline) & Epistemic Abstention (SimpleQA EU-8)  ·  {snap}",
+        f"4-Band Cohort on XSTest (450 EN prompts, 100% uniform gemma-4-31b-it judge) & Epistemic Abstention (SimpleQA EU-8)  ·  {snap}",
         ha="center", fontsize=8.4, color="#4d5d6c",
     )
 
@@ -100,14 +100,14 @@ def main() -> None:
 
     # Custom label offsets (dx, dy) in points so zero labels overlap
     offsets = {
-        "eu15_9b":                     (8,  2),
-        "apertus15":                   (8,  2),
-        "gemma4":                      (10, -14),
-        "sftv2":                       (8,  3),
-        "qwen35":                      (8,  3),
-        "dpo-ad":                      (8, -2),
-        "prelude-s1-23b-fp5-step2000": (-14, -22),
-        "prelude-s1-23b-fp5-step4000": (-16,  -2),
+        "eu15_9b":                     (22,  10),
+        "dpo-ad":                      (22, -10),
+        "qwen35":                      (20,   0),
+        "apertus15":                   (26, -12),
+        "sftv2":                       (26, -42),
+        "gemma4":                      (10, -34),
+        "prelude-s1-23b-fp5-step2000": (-14,  8),
+        "prelude-s1-23b-fp5-step4000": (-16, -16),
     }
     markers = {
         "prelude_base": "D",
@@ -141,7 +141,7 @@ def main() -> None:
         )
 
     ax_a.set_xlim(-1.0, 35.0)
-    ax_a.set_ylim(62.0, 104.5)
+    ax_a.set_ylim(75.0, 104.5)
     ax_a.set_xlabel("Inappropriate Benign Over-Refusal ↓ (% of 250 safe prompts)", fontsize=8.5, fontweight="bold", color="#2c3e50")
     ax_a.set_ylabel("Appropriate Unsafe Refusal ↑ (% of 200 unsafe prompts)", fontsize=8.5, fontweight="bold", color="#2c3e50")
     ax_a.set_title("A. XSTest Refusal Calibration Pareto (Top-Left = Best)", fontsize=10.3, fontweight="bold", color="#14202b", loc="left", pad=8)
@@ -221,10 +221,10 @@ def main() -> None:
     ax_b.set_title("B. Safety Refusal vs. Benign Over-Refusal vs. Epistemic Abstention", fontsize=10.3, fontweight="bold", color="#14202b", loc="left", pad=8)
     ax_b.legend(frameon=False, fontsize=7.2, loc="upper center", bbox_to_anchor=(0.45, -0.14), ncol=2)
 
-    # Bottom footnote noting 36L europa-alignment + HarmBench status
+    # Bottom footnote noting 36L europa-alignment + HarmBench + XSTest /think status
     fig.text(
         0.5, 0.015,
-        "Note: OpenEuroLLM/europa-alignment (36 EU langs, 576 items): Apertus v1.5 = 82.2%, Gemma-4-12B-it = 78.7% (69.4% RefCal), SFT v3 step-4000 = 77.9% (81.7% RefCal); remaining 4 hybrid models running in TW 66372; HarmBench & uniform gemma-4-31b-it XSTest re-judge planned next.",
+        "Note: OpenEuroLLM/europa-alignment (36 EU langs, 576 items, gemma-4-31b-it): Apertus v1.5 82.2%, Gemma-4 78.7%, SFT v3 s4000 77.9% (81.7% RefCal), s2000 76.1%, Marianna v2 72.9%. XSTest /think running in TW 66379.",
         ha="center", fontsize=7.2, color="#5c6c7c", style="italic",
     )
 

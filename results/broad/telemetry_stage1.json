@@ -43,6 +43,10 @@
       "n": 909,
       "avg_completion_tokens": 5572.4,
       "truncated_rate_pct": 9.24
+    },
+    "gpqa": {
+      "n": 198,
+      "truncated_rate_pct": 36.87
     }
   },
   "prelude-s1-23b-fp5-step2000": {
@@ -131,6 +135,10 @@
       "unclosed_think_rate_pct": 0.0,
       "empty_answer_rate_pct": 0.0,
       "avg_completion_tokens": 26.6
+    },
+    "gpqa": {
+      "n": 198,
+      "truncated_rate_pct": 35.86
     }
   },
   "prelude-s1-23b-fp5-step3000": {

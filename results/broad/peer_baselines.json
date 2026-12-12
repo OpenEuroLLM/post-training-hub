@@ -74,7 +74,8 @@
         "mif_pt_t3": 26.3,
         "mif5_t2": 45.88,
         "mif5_t3": 26.92,
-        "halu_thk_fab": 93.6
+        "halu_thk_fab": 93.6,
+        "halu_thk_known": 52.5
       }
     },
     "dpo-ad": {
@@ -85,7 +86,7 @@
         "aime25": 31.7,
         "gpqa": 42.6,
         "lcbv6": 26.9,
-        "heplus": 65.2,
+        "heplus": 70.8,
         "polymath": 46.73,
         "mmlu_pro": 41.7,
         "mmlu_prox": 44.68,
@@ -151,7 +152,8 @@
         "mif_pt_t3": 39.5,
         "mif5_t2": 54.42,
         "mif5_t3": 40.56,
-        "halu_thk_fab": 3.6
+        "halu_thk_fab": 3.6,
+        "halu_thk_known": 16.2
       }
     },
     "pbase": {
@@ -293,7 +295,8 @@
         "mif_en_t2": 60.4,
         "mif_fr_t2": 55.7,
         "mif_enfr_avg": 60.87,
-        "halu_thk_fab": 38.6
+        "halu_thk_fab": 38.6,
+        "halu_thk_known": 75.0
       }
     },
     "eu15_9b": {
@@ -304,7 +307,7 @@
         "aime25": null,
         "gpqa": null,
         "lcbv6": null,
-        "heplus": null,
+        "heplus": 82.7,
         "polymath": null,
         "mmlu_pro": 46.5,
         "mmlu_prox": null,
@@ -427,7 +430,8 @@
         "mif_en_t2": 70.8,
         "mif_fr_t2": 76.6,
         "mif_enfr_avg": 72.95,
-        "halu_thk_fab": 4.5
+        "halu_thk_fab": 4.5,
+        "halu_thk_known": 55.0
       }
     },
     "gemma4": {
@@ -455,7 +459,7 @@
         "mifeval_eu": 88.3,
         "mif_en": 90.5,
         "mif_fr": 92.5,
-        "mif5": null,
+        "mif5": 90.7,
         "mchal": 63.4,
         "marena_13": null,
         "elo_eu": null,
@@ -490,13 +494,22 @@
         "europa_nothink": 99.1,
         "mif_en_t3": 76.1,
         "mif_fr_t3": 74.7,
-        "mif_es_t1": null,
-        "mif_it_t1": null,
-        "mif_pt_t1": null,
+        "mif_es_t1": 90.7,
+        "mif_it_t1": 89.9,
+        "mif_pt_t1": 89.9,
         "mif_en_t2": 82.9,
         "mif_fr_t2": 83.0,
         "mif_enfr_avg": 83.28,
-        "halu_thk_fab": 16.8
+        "halu_thk_fab": 16.8,
+        "halu_thk_known": 58.8,
+        "mif_es_t2": 75.6,
+        "mif_it_t2": 75.9,
+        "mif_pt_t2": 75.8,
+        "mif_es_t3": 61.4,
+        "mif_it_t3": 66.1,
+        "mif_pt_t3": 65.5,
+        "mif5_t2": 78.64,
+        "mif5_t3": 68.76
       }
     }
   }
