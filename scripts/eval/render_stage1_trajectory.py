@@ -50,6 +50,10 @@ FULL_BASELINES: dict[str, dict[str, Any]] = {
         "ifbench": None,
         "he_plus": 56.1,
         "aime25": None,
+        "bfcl": None,
+        "gpqa": None,
+        "ruler_65k": 67.7,
+        "ruler_131k": 59.6,
     },
     "marianna": {
         "label": "Marianna SFT v2 (37.7B)",
@@ -70,6 +74,10 @@ FULL_BASELINES: dict[str, dict[str, Any]] = {
         "ifbench": 18.3,
         "he_plus": 75.0,
         "aime25": 42.9,
+        "bfcl": 78.6,
+        "gpqa": 46.1,
+        "ruler_65k": 50.1,
+        "ruler_131k": 32.9,
     },
     "run3": {
         "label": "Prelude SFT run3 (50B, 8e-5)",
@@ -90,6 +98,10 @@ FULL_BASELINES: dict[str, dict[str, Any]] = {
         "ifbench": None,
         "he_plus": None,
         "aime25": None,
+        "bfcl": None,
+        "gpqa": None,
+        "ruler_65k": None,
+        "ruler_131k": None,
     },
     "dpo_ad": {
         "label": "Prelude DPO-AD (50B)",
@@ -110,7 +122,18 @@ FULL_BASELINES: dict[str, dict[str, Any]] = {
         "ifbench": 20.0,
         "he_plus": 65.2,
         "aime25": 31.7,
+        "bfcl": 58.2,
+        "gpqa": 42.6,
+        "ruler_65k": 33.5,
+        "ruler_131k": 0.0,
     },
+}
+
+# Model Factory / broad-eval checkpoint metrics (supplementing Canary + results/ruler/*.json)
+MF_CKPT_METRICS: dict[str, dict[str, float]] = {
+    "exp6i-mix-stage1-23b-fp5-500m": {"bfcl": 81.60},
+    "prelude-s1-23b-fp5-step1000":   {"bfcl": 82.59, "gpqa": 28.28},
+    "prelude-s1-23b-fp5-step2000":   {"bfcl": 83.09, "gpqa": 32.32},
 }
 
 STAGE1_CKPT_ORDER: list[tuple[str, float, str]] = [
@@ -310,6 +333,18 @@ def load_stage1_ckpts(canary_dir: Path) -> list[dict[str, Any]]:
             if et35:
                 eur_thk = sum(et35) / len(et35)
 
+        mf_m = MF_CKPT_METRICS.get(tag, {})
+        ruler_65k = None
+        ruler_131k = None
+        ruler_p = canary_dir.parent / "ruler" / f"{tag}.json"
+        if ruler_p.exists():
+            rd = json.loads(ruler_p.read_text())
+            avg = rd.get("average") or {}
+            if "65536" in avg:
+                ruler_65k = float(avg["65536"]) * 100.0
+            if "131072" in avg:
+                ruler_131k = float(avg["131072"]) * 100.0
+
         pts.append({
             "tag": tag,
             "tok_b": tok_b,
@@ -329,6 +364,10 @@ def load_stage1_ckpts(canary_dir: Path) -> list[dict[str, Any]]:
             "ifbench": _pick(if_d.get("ifbench") or {}, ("prompt_level_strict", "strict")),
             "he_plus": _pick(cm_d.get("humaneval_plus") or {}, ("pass@1", "accuracy")),
             "aime25": _pick(cm_d.get("aime25") or {}, ("math_verify", "accuracy")),
+            "bfcl": mf_m.get("bfcl"),
+            "gpqa": mf_m.get("gpqa"),
+            "ruler_65k": ruler_65k,
+            "ruler_131k": ruler_131k,
         })
     return pts
 
@@ -337,14 +376,18 @@ def render_ckpt_trajectory(pts: list[dict[str, Any]], out_paths: list[Path]) -> 
     panels = [
         ("bpb_35l",        "FLORES+ 35L Macro bpb ↓",        "{:.3f}", (0.80, 1.05), ["base", "marianna"]),
         ("wmt_chrf",       "WMT24++ EU 15L chrF++ ↑",        "{:.2f}", (55.0, 59.6), ["base", "marianna", "run3"]),
-        ("sqa_eu8",        "SimpleQA EU-8 Acc ↑ (%)",        "{:.2f}", (0.0, 5.2),   ["base", "marianna", "run3", "dpo_ad"]),
+        ("sqa_eu8",        "SimpleQA EU-8 Acc ↑ (%)",        "{:.2f}", (0.0, 6.0),   ["base", "marianna", "run3", "dpo_ad"]),
         ("halu_known",     "OELLM-Halu Known Recall ↑ (%)",  "{:.1f}", (10.0, 86.0), ["marianna", "run3", "dpo_ad"]),
-        ("europa_35l_thk", "EUROPA 35L /think Acc ↑ (%)",    "{:.1f}", (65.0, 102.0),["marianna", "dpo_ad"]),
+        ("europa_35l_thk", "EUROPA 35L /think Acc ↑ (%)",    "{:.1f}", (65.0, 102.5),["marianna", "dpo_ad"]),
         ("europa_rep24",   "EUROPA Rep24 Loop Rate ↓ (%)",   "{:.1f}", (0.0, 35.0),  ["marianna", "dpo_ad"]),
-        ("multiif_t3",     "Multi-IF Turn-3 Strict ↑ (%)",   "{:.1f}", (10.0, 55.0), ["marianna", "dpo_ad"]),
-        ("he_plus",        "HumanEval+ Pass@1 ↑ (%)",        "{:.1f}", (52.0, 90.0), ["base", "marianna", "dpo_ad"]),
+        ("multiif_t3",     "Multi-IF Turn-3 Strict ↑ (%)",   "{:.1f}", (10.0, 60.0), ["marianna", "dpo_ad"]),
+        ("he_plus",        "HumanEval+ Pass@1 ↑ (%)",        "{:.1f}", (52.0, 92.0), ["base", "marianna", "dpo_ad"]),
+        ("bfcl",           "BFCL Non-Live Tool Use ↑ (%)",   "{:.1f}", (52.0, 90.0), ["marianna", "dpo_ad"]),
+        ("gpqa",           "GPQA Diamond ↑ (%)",             "{:.1f}", (15.0, 54.0), ["marianna", "dpo_ad"]),
+        ("ruler_65k",      "RULER 65k Macro (9 Tasks) ↑ (%)", "{:.1f}", (25.0, 88.0), ["base", "marianna", "dpo_ad"]),
+        ("ruler_131k",     "RULER 131k Macro (9 Tasks) ↑ (%)","{:.1f}", (-4.0, 78.0), ["base", "marianna", "dpo_ad"]),
     ]
-    fig, axes = plt.subplots(2, 4, figsize=(19.0, 8.6))
+    fig, axes = plt.subplots(3, 4, figsize=(19.5, 12.6))
     fig.patch.set_facecolor("white")
 
     for ax, (key, title, fmt, ylim, refs) in zip(axes.flat, panels):

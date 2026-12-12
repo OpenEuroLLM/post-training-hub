@@ -163,4 +163,36 @@ Horizontal reference bands anchor our live trajectory directly against **Prelude
 | **Stage-2B (`0%` FP / `+15.4%` LC)** | `+1.30B` | *Sun morning* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
 | **Stage-2 Merge (`S2-A` + `S2-LC`)** | `+1.10B` | *Sun midday* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* | *pending* |
 
-*Note on checkpoint cadence:* `66286` saves resumable FSDP checkpoints every `500` steps (`checkpoint-500`, `1000`, ..., `save_total_limit=3`) and permanent BF16 inference checkpoints every `1,000` steps (`~4.14B` tok). `checkpoint-500` (`~2.07B` tok, saved cleanly at `21:34 EET`) can also be snapshotted before `step-1500` rotates it if we want an extra post-warmup anchor.
+*Note on checkpoint cadence:* `66286` saves resumable FSDP checkpoints every `500` steps (`checkpoint-500`, `1000`, ..., `save_total_limit=3`) and permanent BF16 inference checkpoints every `1,000` steps (`~4.14B` tok).
+
+### 4.4 `RULER 4k → 131k` Long-Context Trajectory (Full Baselines vs. Live Stage-1/2 Checkpoints)
+
+![RULER 4k to 131k Long-Context Trajectory](../figures/clean-ablation-ruler-breakout.png)
+
+| Model / Checkpoint (`apply_chat_template=false`, `n=100`/len) | Tokens | `4k` | `8k` | `16k` | `32k` | `65k` | **`131k`** | `HotpotQA 65k/131k` | `SQuAD 65k/131k` | Notes |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| **`Prelude Base (256k)`** *(pretraining anchor)* | `0B` | `73.9%` | — | `68.3%` | `69.1%` | `67.7%` | `59.6%` | `25.0% / 24.0%` | `8.0% / 18.0%` | `100%` `NIAH-S1` @ `131k`; low zero-shot QA |
+| **`Marianna SFT v2`** *(full baseline, `64k+2×YaRN`)* | `37.7B` | `86.4%` | — | `75.9%` | `71.1%` | `50.1%` | `32.9%` | `15.0% / 9.0%` | `18.0% / 12.3%` | `−26.7 pp` vs. Base at `131k` |
+| **`Prelude DPO-AD`** *(full baseline, legacy)* | `50.0B` | `85.0%` | — | `74.0%` | `55.1%` | `33.5%` | `0.0%` | `32.0% / 0.0%` | `29.8% / 0.0%` | Total `131k` collapse (`−59.6 pp`) |
+| **`Exp 4A`** *(`5%` clean `65k` LC pilot)* | `0.50B` | `90.7%` | `88.0%` | `83.4%` | `79.8%` | `76.2%` | **`67.1%`** | **`39.0%` / `35.0%`** | `36.5% / 38.0%` | Clean pilot baseline (`+7.5 pp` vs. Base) |
+| **`Stage-1 step-1000`** *(BF16 ckpt, `4.3%` `4A` LC)* | `4.14B` | **`91.7%`** | **`89.8%`** | **`87.0%`** | **`83.5%`** | **`77.8%`** | **`65.1%`** | `38.0% / 31.0%` | `31.6%` / **`43.6%`** | **#1 across `4k–65k`**, `+5.5 pp` vs. Base @ `131k`, `100%` `NIAH-S1` |
+| **`Stage-1 step-2000`** *(MF RULER `8/10` done)* | `8.28B` | *~10m* | *running* | *running* | *running* | *running* | *running* | *running* | *running* | Final `ruler-cwe` task active now |
+| **`Stage-1 step-4000` / `final` / `Stage-2A/2B/Merge`** | `16.6–24.6B` | *scheduled* | *—* | *—* | *—* | *—* | *—* | *—* | *—* | Direct decision gate for Stage-2 LC merge |
+
+### 4.5 Full `posttrain-broad-v1` Deep Evaluation Trajectory (Model Factory + TW)
+
+*Early checkpoints (`step-2000` running now on idle Model Factory GPUs!) and full-scale finalists benchmarked on our full `posttrain-broad-v1` release suite against prior full-scale Prelude checkpoints and frontier peers (`Qwen3.5-9B`, `Gemma-4-12B-it`).*
+
+| Model / Checkpoint | Tokens | `BFCL` Non-Live ↑ | `GPQA` Diamond ↑ | `LCB v6` (`avg@4`) ↑ | `LongBench v2` (`128k`) ↑ | `Multi-IF` `ES/IT/PT` T3 ↑ | `Belebele` (`29L`, 5-sh) ↑ | `Global-MMLU` (`16L`, 5-sh) ↑ | `MMLU-Pro` / `ProX 10L` ↑ | `OneRuler` `32k/96k` ↑ |
+|---|---:|---:|---:|---:|---:|---|---:|---:|---|---|
+| **`Prelude Base (256k)`** *(anchor)* | `0B` | N/A | N/A | N/A | N/A | N/A | **`85.6%`** | **`64.7%`** | `41.6%` / — | N/A |
+| **`Marianna SFT v2`** *(full baseline)* | `37.7B` | `78.6%` | `46.1%` | `31.3%` | `29.8%` | — | `85.2%` | `62.8%` | `55.0% / 57.6%` | `77.0% / 66.7%` |
+| **`Prelude DPO-AD`** *(legacy baseline)* | `50.0B` | `58.2%` | `42.6%` | `26.9%` | `10.3%` | — | `82.6%` | — | `41.7% / 44.7%` | `54.0% / 29.4%` |
+| **`Qwen3.5-9B`** *(frontier peer)* | — | `75.8%` | `77.5%` | `38.9%` | `46.3%` | — | `89.8%` | — | `71.7% / 78.4%` | `98.4% / 97.6%` |
+| **`Gemma-4-12B-it`** *(frontier peer)* | — | `86.8%` | `64.8%` | `70.0%` | `49.1%` | — | `37.8%*` | `34.6%*` | `69.2% / 75.2%` | `99.2% / 98.4%` |
+| **`Stage-1 step-1000`** | `4.14B` | **`82.6%`** | `28.3%` *(1-pass)* | — | — | — | — | — | — | — |
+| **`Stage-1 step-2000`** *(broad suite LIVE on MF)* | `8.28B` | **`83.1%`** | `32.3%` *(1-pass)* | *Running (MF)* | *Running (MF)* | *Running (MF)* | *Running (MF)* | *Running (MF)* | *Queued (`g47`)* | *Queued (`g47`)* |
+| **`Stage-1 step-3000` / `4000` / `final`** | `12.4–23.1B` | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* | *scheduled* |
+| **`Stage-2 Winner` (`S2-A/B/Merge`)** | `~24.4B` | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* | *Sun full suite* |
+
+*\*`Gemma-4-12B-it` raw log-likelihood `lm-eval` scores reflect RL logit-sharpening outside its chat template (generative `MMLU-ProX-Lite = 75.2%`).*
