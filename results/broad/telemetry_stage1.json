@@ -26,15 +26,23 @@
     },
     "aime25": {
       "n": 240,
-      "avg_completion_tokens": 19368.4
+      "avg_completion_tokens": 19368.4,
+      "truncated_rate_pct": 35.42
+    },
+    "humaneval_plus": {
+      "n": 164,
+      "avg_completion_tokens": 3789.1,
+      "truncated_rate_pct": 10.37
     },
     "ifbench": {
       "n": 300,
-      "avg_completion_tokens": 7895.6
+      "avg_completion_tokens": 7895.6,
+      "truncated_rate_pct": 37.0
     },
     "multiif_en": {
       "n": 909,
-      "avg_completion_tokens": 5572.4
+      "avg_completion_tokens": 5572.4,
+      "truncated_rate_pct": 9.24
     }
   },
   "prelude-s1-23b-fp5-step2000": {
@@ -64,15 +72,23 @@
     },
     "aime25": {
       "n": 240,
-      "avg_completion_tokens": 19362.9
+      "avg_completion_tokens": 19362.9,
+      "truncated_rate_pct": 27.5
+    },
+    "humaneval_plus": {
+      "n": 164,
+      "avg_completion_tokens": 3633.2,
+      "truncated_rate_pct": 8.54
     },
     "ifbench": {
       "n": 300,
-      "avg_completion_tokens": 8051.9
+      "avg_completion_tokens": 8051.9,
+      "truncated_rate_pct": 37.0
     },
     "multiif_en": {
       "n": 909,
-      "avg_completion_tokens": 5372.7
+      "avg_completion_tokens": 5372.7,
+      "truncated_rate_pct": 9.13
     },
     "flores_plus_eu": {
       "n": 6800,
@@ -137,11 +153,23 @@
     },
     "ifbench": {
       "n": 300,
-      "avg_completion_tokens": 7571.4
+      "avg_completion_tokens": 7571.4,
+      "truncated_rate_pct": 33.0
+    },
+    "humaneval_plus": {
+      "n": 164,
+      "avg_completion_tokens": 4026.9,
+      "truncated_rate_pct": 9.15
+    },
+    "multiif_en": {
+      "n": 909,
+      "avg_completion_tokens": 4850.0,
+      "truncated_rate_pct": 7.7
     },
     "aime25": {
       "n": 240,
-      "avg_completion_tokens": 17446.4
+      "avg_completion_tokens": 17446.4,
+      "truncated_rate_pct": 17.92
     }
   },
   "prelude-s1-23b-fp5-step4000": {
@@ -171,15 +199,37 @@
     },
     "ifbench": {
       "n": 300,
-      "avg_completion_tokens": 6937.7
+      "avg_completion_tokens": 6937.7,
+      "truncated_rate_pct": 31.33
+    },
+    "humaneval_plus": {
+      "n": 164,
+      "avg_completion_tokens": 5107.4,
+      "truncated_rate_pct": 15.85
     },
     "multiif_en": {
       "n": 909,
-      "avg_completion_tokens": 4701.3
+      "avg_completion_tokens": 4701.3,
+      "truncated_rate_pct": 5.94
     },
     "aime25": {
       "n": 240,
-      "avg_completion_tokens": 17917.9
+      "avg_completion_tokens": 17917.9,
+      "truncated_rate_pct": 24.17
+    },
+    "flores_plus_eu": {
+      "n": 6800,
+      "truncated_rate_pct": 0.03,
+      "unclosed_think_rate_pct": 0.0,
+      "empty_answer_rate_pct": 0.0,
+      "avg_completion_tokens": 33.3
+    },
+    "bouquet_eu": {
+      "n": 10200,
+      "truncated_rate_pct": 0.01,
+      "unclosed_think_rate_pct": 0.0,
+      "empty_answer_rate_pct": 0.0,
+      "avg_completion_tokens": 18.9
     }
   }
 }

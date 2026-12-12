@@ -439,12 +439,15 @@ def render_token_usage_caps(snap: str) -> None:
         ("er_loop", "EUROPA\nRep24 ↓",  "24-tok %", lambda r: _get(r, "europa_think", "trace_loop_rate_pct")),
         ("er_cap",  "EUROPA\nCap ↓",    "8k exh %", lambda r: _get(r, "europa_think", "budget_exhausted_rate_pct")),
         ("aime",    "AIME 25\n32k ↓",   "trunc %",  lambda r: _get(r, "aime25", "truncated_rate_pct")),
-        ("ifb",     "IFBench\nCap ↓",   "trunc %",  lambda r: _get(r, "ifbench", "truncated_rate_pct")),
+        ("heplus",  "HumanEval+\n16k ↓","trunc %",  lambda r: _get(r, "humaneval_plus", "truncated_rate_pct")),
+        ("ifb",     "IFBench\n16k ↓",   "trunc %",  lambda r: _get(r, "ifbench", "truncated_rate_pct")),
+        ("mifen",   "Multi-IF\n8k ↓",   "trunc %",  lambda r: _get(r, "multiif_en", "truncated_rate_pct")),
         ("gpqa",    "GPQA\n32k ↓",      "trunc %",  lambda r: _get(r, "gpqa", "truncated_rate_pct")),
         ("lcb",     "LCB v6\n32k ↓",    "trunc %",  lambda r: _get(r, "lcbv6", "truncated_rate_pct")),
         ("lb2",     "LB v2\nInv ↓",     "128k %",   lambda r: _get(r, "longbench2", "invalid_rate_pct")),
         ("pmath",   "PolyMath\n16k ↓",  "trunc %",  lambda r: _get(r, "polymath_eu", "truncated_rate_pct")),
         ("mpro",    "MMLU-Pro\n16k ↓",  "trunc %",  lambda r: _get(r, "mmlu_pro", "truncated_rate_pct")),
+        ("mprox",   "ProX-Lite\n16k ↓", "trunc %",  lambda r: _get(r, "mmlu_prox_lite", "truncated_rate_pct")),
         ("or18",    "1Ruler\n18L ↓",    "trunc %",  lambda r: _get(r, "oneruler_oellm_eu", "truncated_rate_pct")),
         ("wmt",     "WMT24++\nMT ↓",    "trunc %",  lambda r: _get(r, "wmt24pp_eu", "truncated_rate_pct")),
         ("sqa",     "SimpleQA\nEU ↓",   "trunc %",  lambda r: _get(r, "simpleqa_verified_eu", "truncated_rate_pct")),
@@ -468,8 +471,8 @@ def render_token_usage_caps(snap: str) -> None:
     # Panel A: Cap-hit & Repetition Heatmap
     ax = fig.add_subplot(gs[0])
     ax.axis("off")
-    label_w = 3.15
-    col_w = 0.98
+    label_w = 3.05
+    col_w = 0.86
     row_h = 0.37
     n_disp = len(display_items)
     total_w = label_w + len(hm_cols) * col_w + 0.20
@@ -488,6 +491,12 @@ def render_token_usage_caps(snap: str) -> None:
 
     base_allowed = {"wmt", "sqa"}
     eu15_na = {"lb2"}
+    # Compute column-best (lowest) for bolding
+    col_best: dict[str, float | None] = {}
+    for ckey, _, _, fn in hm_cols:
+        vals = [fn(r) for r in rows if fn(r) is not None]
+        col_best[ckey] = min(vals) if vals else None
+
     for i, (kind, payload) in enumerate(display_items):
         y_bot = grid_top - (i + 1) * row_h
         y_mid = y_bot + row_h / 2
@@ -504,6 +513,7 @@ def render_token_usage_caps(snap: str) -> None:
         for j, (ckey, _, _, fn) in enumerate(hm_cols):
             val = fn(r)
             x0 = label_w + j * col_w
+            is_best = val is not None and col_best[ckey] is not None and abs(val - col_best[ckey]) < 1e-6
             if val is None:
                 if (r["key"] == "pbase" and ckey not in base_allowed) or (r["key"] == "eu15_9b" and ckey in eu15_na):
                     bg, fg_c, txt = "#cfd7df", "#4d5d6c", "N/A"
@@ -516,7 +526,7 @@ def render_token_usage_caps(snap: str) -> None:
                     norm = max(0.0, 0.5 - ((val - 15.0) / 45.0) * 0.5)
                 bg, fg_c, txt = SCORE_CMAP(norm), "#111b24", f"{val:.1f}%"
             ax.add_patch(plt.Rectangle((x0 + 0.025, y_bot + 0.028), col_w - 0.05, row_h - 0.056, facecolor=bg, edgecolor="#ffffff", lw=0.7))
-            ax.text(x0 + col_w / 2, y_mid, txt, fontsize=7.3, fontweight="bold" if (is_live or (val is not None and val >= 25.0)) else "normal", color=fg_c, ha="center", va="center")
+            ax.text(x0 + col_w / 2, y_mid, txt, fontsize=7.1, fontweight="bold" if is_best else "normal", color=fg_c, ha="center", va="center")
 
     # Panel B: Average Completion Tokens across Canary Thinking & Non-Thinking Benchmarks
     ax_b = fig.add_subplot(gs[1])
@@ -528,7 +538,8 @@ def render_token_usage_caps(snap: str) -> None:
     bar_rows = [r for r in rows if r["key"] not in ("pbase", "eu15_9b")]
     tok_benches = [
         ("aime25",               "AIME 2025\n(32k /think)",      1000.0, "{:.1f}k"),
-        ("ifbench",              "IFBench\n(/think)",            1000.0, "{:.1f}k"),
+        ("ifbench",              "IFBench\n(16k /think)",        1000.0, "{:.1f}k"),
+        ("humaneval_plus",       "HumanEval+\n(16k /think)",     1000.0, "{:.1f}k"),
         ("europa_think",         "EUROPA 35L\n(8k /think)",      1000.0, "{:.2f}k"),
         ("simpleqa_verified_eu", "SimpleQA EU\n(/no_think ×10)", 100.0,  "{:.0f}"),
         ("wmt24pp_eu",           "WMT24++ MT\n(/no_think ×10)",  100.0,  "{:.0f}"),

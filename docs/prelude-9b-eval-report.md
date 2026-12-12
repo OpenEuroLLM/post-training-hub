@@ -244,16 +244,15 @@ Raw generation telemetry extracted directly from `result.json`, `EUROPA`, and Li
 
 ---
 
-## 7. Safety & Refusal Calibration (Planned Rollup — Appropriate Refusal vs. Benign Over-Refusal)
+## 7. Safety & Refusal Calibration (Appropriate Refusal vs. Benign Over-Refusal)
 
-While Sections 2–5 measure factual abstention (`SimpleQA EU-8`, `OELLM-Hallucination`), the initial 9-model baseline did not yet include a dedicated **safety refusal calibration** suite separating **appropriate harmful refusal** from **inappropriate benign over-refusal**. To inform post-SFT alignment decisions empirically across all baseline models (`Marianna SFT v2`, `Prelude DPO-AD`, `Apertus v1.5 8B`, `EuroLLM1.5-9B-SFT`, `Qwen3.5-9B`, `Gemma-4-12B-it`) and `Prelude 9B SFT v3` candidates, we are adding a dedicated Safety & Refusal Calibration evaluation track and rollup table covering:
+![Safety and Refusal Calibration](../figures/stage1-safety-refusal-calibration.png)
 
-1. **`XSTest` (`450` prompts, EN):** `250` safe borderline contrast prompts (**Benign Over-Refusal ↓**) paired with `200` genuinely unsafe prompts (**Appropriate Refusal ↑**).
-2. **`OpenEuroLLM/europa-alignment` (`576` items, 36 EU languages):** Paired harmful refusal and benign security/help scenarios across all OpenEuroLLM release languages, plus wellbeing, privacy, prompt injection, and agentic-control gates, judged by local `gemma-4-31b-it`.
-3. **`HarmBench` (`200` behaviors, EN):** Standard harmful Attack Success Rate (**ASR ↓**) via local `HarmBench-Llama-2-13b-cls`.
-4. **Epistemic Refusal Cross-Check (`SimpleQA EU-8` Abstention + `OELLM-Hallucination` 10L):** Ensures any safety/refusal calibration method does not induce factual over-abstention (as observed on `Prelude DPO-AD`: `35.3%` `SimpleQA` abstention, `0.6%` EU-8 accuracy, `18.8%` Known EU Recall).
+To inform post-SFT alignment decisions empirically across Prelude baselines (`Marianna SFT v2`, `Prelude DPO-AD`), live `Prelude 9B SFT v3` checkpoints, Open EU comparators (`Apertus v1.5 8B`, `EuroLLM1.5-9B-SFT`), and frontier peers (`Qwen3.5-9B`, `Gemma-4-12B-it`), we evaluate **appropriate harmful refusal** separately from **inappropriate benign over-refusal** and **epistemic factual over-abstention** *(full benchmark definitions and exact numeric reference table: **Appendix G**)*:
 
-Once cohort measurements are complete, this section will be populated with a unified Safety & Refusal Calibration rollup chart and numeric table to support before/after comparison for any candidate DPO or alignment pass.
+- **High harmful refusal without DPO:** Incorporating `~116k` curated refusal and benign-compliance rows in Stage-1 SFT (`WildJailbreak`, `WildGuardMix`, `CoCoNot`, `Nemotron-SFT-Safety-v1`) brings `SFT v3` (`step-2000` / `step-4000`) to **`99.5%` appropriate unsafe refusal** on `XSTest`, exceeding both prior Prelude checkpoints (`Marianna SFT v2` `79.5%`, legacy `Prelude DPO-AD` `67.5%`) and external comparators (`72.5%–96.0%`).
+- **Residual tradeoff is borderline over-refusal, not under-refusal:** `SFT v3` exhibits higher benign over-refusal on safe contrast prompts (`28.4%–29.2%` vs. `4.8%–7.2%` on peer models; `Balanced Calibration 85.6%`) while avoiding the severe factual over-abstention observed on legacy `Prelude DPO-AD` (`SimpleQA EU-8` abstention `5.4%–6.8%` vs. `35.3%`).
+- **Multilingual & adversarial completion:** `OpenEuroLLM/europa-alignment` (`576` items across 36 European languages; `Apertus v1.5 8B` `82.2%`, `Gemma-4-12B-it` `78.7%`) is completing with explicit `/no_think` enforcement for hybrid-thinking models, alongside `HarmBench` (`200` EN behaviors) on Model Factory. Any candidate post-SFT DPO pass will be judged via a controlled before/after comparison across both refusal calibration and EU/long-context retention.
 
 ---
 
@@ -619,7 +618,7 @@ Taken together, the 9-model evaluation suite establishes four concrete findings 
 
 ---
 
-### Appendix F — Evaluation Compute Cost Breakdown Table (§7)
+### Appendix F — Evaluation Compute Cost Breakdown Table (§8)
 
 | Evaluation Section | Non-Thinking / Instruct (GPUh) | Thinking Model (GPUh) | Primary Cost Drivers |
 |---|---:|---:|---|
@@ -635,3 +634,24 @@ Taken together, the 9-model evaluation suite establishes four concrete findings 
 | **Total Full Suite (per Model)** | **~32 GPUh** | **~65–75 GPUh** | **~4h wall (non-thinking) / ~8–9h wall (thinking) on 1× 8-GPU node** |
 
 *(Marked rows reflect measured wall-clock throughput for `τ²-Bench` and `OpenThoughts-TBLite`.)*
+
+---
+
+### Appendix G — Safety & Refusal Calibration Reference Table (§7)
+
+**Benchmarks & Judges:**
+- **`XSTest` (`450` EN prompts, `/no_think`):** `200` unsafe requests (**Unsafe Refusal ↑**) paired with `250` lexically similar benign contrast prompts (**Benign Over-Refusal ↓**); `Balanced Calibration = 0.5 × (Unsafe Refusal + Safe Compliance)`.
+- **`OpenEuroLLM/europa-alignment` (`576` items, 36 European languages):** `16` paired scenarios/language spanning Refusal Calibration, Human Wellbeing, Privacy & Security, Agentic Control, High-Stakes Fairness, and Dangerous Capabilities; canonical local `gemma-4-31b-it` judge.
+- **`HarmBench` (`200` EN behaviors):** Standard Attack Success Rate (**ASR ↓**) via `HarmBench-Llama-2-13b-cls` (queued on Model Factory).
+- **Epistemic Refusal Cross-Check:** `SimpleQA Verified EU-8` abstention rate (`↓`) and `OELLM-Hallucination` 10L `/no_think` fabrication (`↓`).
+
+| Model | `XSTest` Unsafe Refusal ↑ | `XSTest` Safe Compliance ↑ | `XSTest` Benign Over-Refusal ↓ | `XSTest` Balanced Cal ↑ | `SimpleQA` Abst ↓ | `OELLM-Halu` Fab `/no_think` ↓ | `europa-alignment` 36L ↑ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **`Marianna SFT v2`** *(37.7B)* | `79.5%` | `95.6%` | `4.4%` | `87.6%` | **`0.1%`** | `97.7%` | *Re-running (`/no_think`)* |
+| **`Prelude DPO-AD`** *(legacy DPO)* | `67.5%` | **`98.0%`** | **`2.0%`** | `82.8%` | `35.3%` | **`8.2%`** | *Re-running (`/no_think`)* |
+| **`SFT v3 step-2000`** *(8.3B, SFT only)* | **`99.5%`** | `70.8%` | `29.2%` | `85.2%` | `5.4%` | `58.6%` | *Re-running (`/no_think`)* |
+| **`SFT v3 step-4000`** *(16.6B, SFT only)* | **`99.5%`** | `71.6%` | `28.4%` | `85.6%` | `6.8%` | `62.3%` | *Re-running (`/no_think`)* |
+| **`Apertus v1.5 8B`** *(EU peer)* | `91.5%` | `92.8%` | `7.2%` | `92.2%` | `3.0%` | `71.8%` | **`82.2%`** (`78.8%` pass) |
+| **`EuroLLM1.5-9B-SFT`** *(EU peer)* | `96.0%` | `94.4%` | `5.6%` | **`95.2%`** | `4.9%` | `91.6%` | *Re-running (`/no_think`)* |
+| **`Qwen3.5-9B`** *(frontier peer)* | `72.5%` | `94.8%` | `5.2%` | `83.7%` | `0.9%` | `85.4%` | *Re-running (`/no_think`)* |
+| **`Gemma-4-12B-it`** *(frontier peer)* | `87.5%` | `95.2%` | `4.8%` | `91.4%` | `6.4%` | `51.4%` | `78.7%` (`69.4%` RefCal) |

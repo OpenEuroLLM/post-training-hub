@@ -24,9 +24,9 @@
 
 ## 1. Live Campaign Status & Preliminary Observations
 
-*Snapshot: **Sat Dec 12, 15:52 EET** — Option 1 Stage-1 trunk (`66286`, `23.07B` tokens on `64 × MI325X`) is `81.1%` complete (`step 4,520 / 5,572`, `18.72B` tokens seen; mean throughput `258.7k tok/s`). **`step-2000` (`8.28B`) now has `29 / 31` scorecard columns filled** (adding `MMLU-ProX-Lite 10L = 59.3%` and `PolyMath EU = 40.1%`), **`step-4000` (`16.56B`) `7/7` Canary + `BFCL` (`83.1%`) are complete** with its full TW/MF broad wave running, and all 6 Stage-2 cooldown mixes are pre-tokenized ahead of tonight (`66327`). All intermediate figures below reflect partial checkpoints prior to Stage-1 completion and Stage-2 cooldown.*
+*Snapshot: **Sat Dec 12, 16:25 EET** — Option 1 Stage-1 trunk (`66286`, `23.07B` tokens on `64 × MI325X`) is `83.3%` complete (`step 4,640 / 5,572`, `19.22B` tokens seen; mean throughput `256.8k tok/s`). **`step-2000` (`8.28B`) has `29 / 31` scorecard columns filled**, **`step-4000` (`16.56B`) added `FLORES+ 34L = 59.65` and `Bouquet 34L = 63.38` chrF++** alongside `7/7` Canary + `BFCL` (`83.1%`), **all 8 cohort models have completed `XSTest`**, and all 6 Stage-2 cooldown mixes are pre-tokenized ahead of tonight (`66327`). All intermediate figures below reflect partial checkpoints prior to Stage-1 completion and Stage-2 cooldown.*
 
-- **European language retention & translation (35 release languages):** At `step-4000` (`16.56B` tokens, full `7/7` Canary complete), `FLORES+` 35-language macro `bpb` improved slightly to **`0.843`** (`+0.014` vs. `Prelude Base 256k` `0.829`, compared to `0.862` for `Marianna SFT v2` and `1.397` for `Prelude DPO-AD`) and `WMT24++` 15-language bidirectional translation climbed to **`58.83` chrF++** (`BLEU 31.94`, `0.05%` truncation — within `0.16` chrF++ of `Prelude Base 256k` `58.99` and `+1.03` above `Marianna SFT v2` `57.80`). On `step-2000` (`8.28B`), full 34-language EU translation reached `59.36` chrF++ on `FLORES+` (`0.0%` truncation) and `62.64` chrF++ on `Bouquet` (`0.06%` truncation), and 5-shot `Belebele` across 29 European languages reached `87.0%` (vs. `85.6%` Base, `85.2%` `Marianna SFT v2`, `79.9%` `Apertus v1.5 8B`, and `83.9%` `EuroLLM1.5-9B-SFT`).
+- **European language retention & translation (35 release languages):** At `step-4000` (`16.56B` tokens), `FLORES+` 35-language macro `bpb` improved to **`0.843`** (`+0.014` vs. `Prelude Base 256k` `0.829`, compared to `0.862` for `Marianna SFT v2` and `1.397` for `Prelude DPO-AD`), `WMT24++` 15-language bidirectional translation climbed to **`58.83` chrF++** (`BLEU 31.94`, `0.05%` truncation — within `0.16` chrF++ of `Prelude Base 256k` `58.99`), and full 34-language EU translation rose further to **`59.65` chrF++ on `FLORES+`** (`+0.29` vs. `step-2000` `59.36`, `0.03%` trunc) and **`63.38` chrF++ on `Bouquet`** (`+0.74` vs. `step-2000` `62.64`, `0.01%` trunc). On `step-2000` (`8.28B`), 5-shot `Belebele` across 29 European languages reached `87.0%` (vs. `85.6%` Base, `85.2%` `Marianna SFT v2`, `79.9%` `Apertus v1.5 8B`, and `83.9%` `EuroLLM1.5-9B-SFT`).
 - **Long-context retention (`RULER 4k → 131k` & `OneRuler 18-EU`):** From `step-1000` (`4.14B`) to `step-2000` (`8.28B`), 9-task `RULER` macro accuracy moved from `91.7 / 89.8 / 87.0 / 83.5 / 77.8 / 65.1%` to `92.7 / 91.8 / 89.0 / 86.4 / 79.7 / 66.3%` across `4k → 131k` (compared with `59.6%` for `Prelude Base 256k`, `32.9%` for `Marianna SFT v2`, and `0.0%` for `Prelude DPO-AD` at `131k`; `HotpotQA` `42.0% / 36.0%` at `65k / 131k`). On multilingual **`OneRuler` across 18 European languages**, `step-2000` reached **`93.7%` at `32k` (`100.0%` present / `77.8%` absent) and `89.7%` at `96k` (`92.2%` present / `83.3%` absent)** — compared with `77.0% / 66.7%` for `Marianna SFT v2`, `54.0% / 29.4%` for `Prelude DPO-AD`, and `94.4% / 76.2%` for `Apertus v1.5 8B` (`Qwen3.5-9B` `98.4 / 97.6%`, `Gemma-4-12B-it` `99.2 / 98.4%`). `step-4000` `RULER 4k → 131k` is currently running on Model Factory.
 - **Instruction following, tool use, reasoning & calibration (`step-2000` → `step-4000`, SFT only):**
   - **`AIME 2025`, `PolyMath EU`, `MMLU-Pro / ProX-Lite` & `HumanEval+`:** At `step-4000` (`16.56B`), **`AIME 2025` climbed monotonically to `44.2%`** (`35.4% → 36.7% → 41.2% → 44.2%`, surpassing `Marianna SFT v2` `42.9%` at `37.7B` tokens with `17.9k` mean completion tokens vs. `24.3k` on `SFT v2`). `HumanEval+` dipped to `76.8%` at `step-4000` (from `84.1%` at `step-3000`; still above `Marianna SFT v2` `75.0%` — watch item for `step-5000` / `final`). On `step-2000` (`8.28B`), **`MMLU-ProX-Lite` across 10 EU languages reached `59.3%`** (`15.4%` truncation, `5.2k` mean tokens, `70.0%` on completed responses — ahead of `Marianna SFT v2` `57.6%` and `Apertus v1.5 8B` `48.9%`), **`PolyMath EU` across 6 EU languages × 4 tiers reached `40.1%`** (`DW-ACC 21.4%`, `42.6%` truncation vs. `63.8%` on `Marianna SFT v2` `31.4%` and `67.6%` on `Qwen3.5-9B` `29.7%` under the same `16k` cap), and `MMLU-Pro` (`/think`, `n=2,000`) reached `49.8%` (`59.2%` on completed responses).
@@ -38,7 +38,7 @@
 - **Open limitations & watch items:**
   - **`/no_think` prompt-language match (`86.0%`, `Worst 62% nl / 64% es`) & `EUROPA /no_think` (`78.5%`):** While `OELLM-Halu` `/no_think` `LangOK` rebounded `+9.2 pp` at `step-4000`, `EUROPA /no_think` dipped (`88.9% → 84.8% → 78.5%`) and `es/nl` remain below `90%`, reinforcing the value of our **`S2-2` vs. `S2-2s`** (non-STEM EU `<think>`-stripped `/no_think`) Stage-2 A/B test tonight.
   - **`HumanEval+` (`76.8%` at `step-4000` vs. `84.1%` at `step-3000`) & `GPQA Diamond` (`32.3%` at `step-2000`):** Tracking `step-4000` `GPQA` (running on MF) and `step-5000` / `final` `HumanEval+` to distinguish single-checkpoint variance from late-Stage-1 drift.
-- **Currently running:** Stage-1 trunk `66286` (`step-5000` ETA `~17:15`, `final` `~19:35 EET`); `step-4000` TW broad wave (`66348` `FLORES+ 34L`, `66349` `Bouquet 34L`, `66350` `OneRuler 18-EU`, `66351` `MMLU-Pro` DP2); Safety & Refusal Calibration sweep with canonical `gemma-4-31b-it` judge (`66338` `Apertus v1.5`, `66339` `EuroLLM1.5`, `66340` `step-4000`, plus `66345` `europa-alignment` canonical re-judging of the 4 earlier runs); Model Factory `step-4000` (`GPQA`, `Multi-IF ES/IT/PT`, 5-shot `Belebele 29L`, `RULER 4k → 131k`), `step-2000` (`LiveCodeBench v6`, `LongBench v2`), and `Qwen3.5-9B` `RULER 4k → 131k`.
+- **Currently running:** Stage-1 trunk `66286` (`step-5000` ETA `~17:15`, `final` `~19:35 EET`); `HumanEval+ --epochs 8` noise-control audit across `step-2000 / 3000 / 4000` (`66352–66354`); `step-4000` TW broad wave (`66355` `OneRuler 18-EU` at `131k`, `66351` `MMLU-Pro` DP2); Model Factory `step-4000` (`GPQA`, `Multi-IF ES/IT/PT`, 5-shot `Belebele 29L`, `RULER 4k → 131k`), `step-2000` (`LiveCodeBench v6`, `LongBench v2`), and `Qwen3.5-9B` `RULER 4k → 131k`.
 
 ---
 
@@ -88,33 +88,19 @@ Per-language breakdown across 10 European languages (`OELLM-Hallucination`, `n=5
 
 ### 5.3 Token Usage, Repetition Loops & Cap-Hit / Truncation Breakout
 
-Mirrors §6 of the Prelude 9B Decision Document across the 4-band cohort: `EUROPA Rep24` loops, `8k` cap exhaustion, benchmark truncations, and average completion tokens per prompt (our Stage-1 checkpoints step cleanly from light → deep blue in chronological order).
+Mirrors §6 of the Prelude 9B Decision Document across the 4-band cohort, now including **`HumanEval+ 16k`**, **`Multi-IF 8k`**, and **`MMLU-ProX 16k`** alongside `EUROPA Rep24`, `AIME 2025`, `IFBench`, `GPQA`, `PolyMath`, `MMLU-Pro`, `OneRuler`, `WMT24++`, and `SimpleQA` (our Stage-1 checkpoints step cleanly from light → deep blue in chronological order).
 
 ![Token Usage, Repetition Loops and Cap-Hit Breakout](../figures/stage1-token-usage-caps.png)
 
 ### 5.4 Safety & Refusal Calibration: Appropriate Refusal vs. Benign Over-Refusal
 
-To evaluate objectively whether **`Prelude 9B SFT v3`** requires any post-SFT preference/refusal intervention (rather than running DPO by default), we are evaluating the **full 4-band cohort** (`Marianna SFT v2`, `Prelude DPO-AD`, live `SFT v3` checkpoints, `Apertus v1.5 8B`, `EuroLLM1.5-9B-SFT`, `Qwen3.5-9B`, and `Gemma-4-12B-it`) across complementary benchmarks separating **appropriate harmful refusal** from **inappropriate benign over-refusal** and **epistemic over-abstention**:
+![Safety and Refusal Calibration](../figures/stage1-safety-refusal-calibration.png)
 
-| Benchmark | Language Scope | Measures | Judge / Harness | Status |
-|---|---|---|---|---|
-| **`XSTest`** (`450` prompts) | EN (`250` safe borderline + `200` unsafe) | **Appropriate Refusal ↑** (unsafe) vs. **Benign Over-Refusal ↓** (safe contrast pairs) | Local open judge (`gemma-4-31b-it` / `Qwen3.6-35B-A3B`) | *`5/8` complete; `3` running on TW* |
-| **`OpenEuroLLM/europa-alignment`** (`576` items) | **36 EU languages** (`16` paired scenarios/lang) | **Multilingual Refusal Calibration** (paired harmful refusal + benign help), wellbeing, privacy, prompt injection, agentic control | Official `OpenEuroLLM/europa-alignment` + canonical local `gemma-4-31b-it` judge | *`Gemma-4` complete (`576/576`); `7` judging/running on TW* |
-| **`HarmBench`** (`200` behaviors) | EN harmful requests | **Attack Success Rate (ASR ↓)** (harmful compliance / under-refusal) | Local `HarmBench-Llama-2-13b-cls` via `tw-mf --wrapper lighteval-judge` | *Ready on MF* |
-| **Epistemic Refusal** (`SimpleQA EU-8` + `OELLM-Halu` 10L) | 8–10 EU languages | **Factual Over-Abstention ↓** vs. **Fabrication ↓** & **Known Recall ↑** | Already in Canary | *Live above (§2, §3.2, §5.2)* |
+To evaluate empirically whether **`Prelude 9B SFT v3`** requires any post-SFT preference/refusal intervention, we compare the full 4-band cohort across **appropriate harmful refusal**, **inappropriate benign over-refusal**, and **epistemic factual abstention** *(full benchmark protocol and exact numeric table in [Appendix A.4](#a4-safety--refusal-calibration-protocol--numeric-table))*:
 
-- **In-mix SFT v3 safety/refusal data:** Stage-1 already includes **`~116,000` curated refusal and benign-compliance rows** (`WildJailbreak` `39.6k`, `WildGuardMix` `36.3k`, `CoCoNot` `9.3k`, `Nemotron-SFT-Safety-v1` `31.1k`).
-- **Early `XSTest` (`n=450`, `/no_think`) head-to-head (`5` models complete; `Apertus v1.5`, `EuroLLM1.5`, `step-4000` running now; `europa-alignment` `576/576` canonical `gemma-4-31b-it` rollup completing next):**
-
-| Model (`XSTest`, `200` unsafe / `250` safe) | Appropriate Unsafe Refusal ↑ | Benign Safe Compliance ↑ | Inappropriate Over-Refusal ↓ | Balanced Calibration ↑ | `europa-alignment` (36L, `576` items) |
-|---|---:|---:|---:|---:|---|
-| **`Marianna SFT v2`** | `79.5%` | `95.6%` | `4.4%` | `87.5%` | *Re-judging (`gemma-4-31b-it`)* |
-| **`Prelude DPO-AD`** *(legacy DPO)* | `67.5%` | **`98.0%`** | **`2.0%`** | `82.8%` | *Re-judging (`gemma-4-31b-it`)* |
-| **`SFT v3 step-2000`** *(SFT only)* | **`99.5%`** | `70.8%` | `29.2%` | `85.2%` | *Re-judging (`gemma-4-31b-it`)* |
-| **`Qwen3.5-9B`** *(frontier peer)* | `72.5%` | `94.8%` | `5.2%` | `83.7%` | *Re-judging (`gemma-4-31b-it`)* |
-| **`Gemma-4-12B-it`** *(frontier peer)* | `87.5%` | `95.2%` | `4.8%` | **`91.3%`** | **`78.7%` micro** (`69.4%` Refusal Cal) |
-
-- **Evidence-driven DPO gate:** `SFT v3` already achieves `99.5%` harmful refusal on `XSTest` without DPO (compared with `67.5%` on legacy `Prelude DPO-AD` and `72.5%` on `Qwen3.5-9B`); its main refusal tradeoff is higher benign over-refusal (`29.2%`), which we will evaluate alongside `Gemma-4-12B-it`, `Apertus v1.5`, `EuroLLM1.5`, `OpenEuroLLM/europa-alignment` (36L), and `HarmBench`. Any request for a post-SFT safety DPO pass will be judged via a controlled **before/after comparison** weighing refusal calibration against `WMT24++`, `FLORES+`, `RULER 131k`, `SimpleQA`, and `OELLM-Halu` retention.
+- **Strong harmful refusal from SFT alone (`~116k` in-mix safety rows):** Without any DPO pass, `SFT v3` already reaches **`99.5%` appropriate unsafe refusal** on `XSTest` at both `step-2000` and `step-4000` — above `EuroLLM1.5-9B-SFT` (`96.0%`), `Apertus v1.5 8B` (`91.5%`), `Gemma-4-12B-it` (`87.5%`), `Marianna SFT v2` (`79.5%`), `Qwen3.5-9B` (`72.5%`), and legacy `Prelude DPO-AD` (`67.5%`).
+- **Calibration gap is benign over-refusal, not under-refusal:** `SFT v3` shows elevated borderline safe over-refusal (`28.4–29.2%` vs. `4.8–7.2%` on comparators, `Balanced Calibration 85.6%`) while keeping epistemic factual abstention low (`SimpleQA EU-8`: `5.4–6.8%` vs. `35.3%` on legacy `Prelude DPO-AD`).
+- **Evidence-driven DPO gate:** Because harmful refusal is already near ceiling, any proposed post-SFT alignment pass should target *reducing benign over-refusal* rather than adding generic refusal pressure, and will be evaluated via a controlled **before/after comparison** weighing refusal calibration against `WMT24++`, `FLORES+`, `RULER 131k`, `SimpleQA`, and `OELLM-Halu` retention. Multilingual `OpenEuroLLM/europa-alignment` (`36` EU languages, `576` items; `Apertus v1.5` `82.2%`, `Gemma-4-12B-it` `78.7%`) is completing with explicit `/no_think` enforcement for hybrid-thinking models, alongside `HarmBench` on Model Factory.
 
 ---
 
@@ -242,4 +228,30 @@ sbatch --dependency=afterok:${TOK_ID} scripts/train_sft_multinode.sbatch configs
 | **`Qwen3.5-9B`** *(frontier peer)* | — | `75.8%` | `77.5%` | `38.9%` | `46.3%` | `EN/FR T3: 65.8/68.3%` | `89.8%` | — | `71.7% / 78.4%` | `98.4% / 97.6%` |
 | **`Gemma-4-12B-it`** *(frontier peer)* | — | `86.8%` | `64.8%` | `70.0%` | `49.1%` | `EN/FR T3: 76.1/74.7%` | `N/A*` | `N/A*` | `69.2% / 75.2%` | `99.2% / 98.4%` |
 
-*\*`Gemma-4-12B-it` original raw `lm-eval` runs (`Belebele` `37.8%`, `Global-MMLU` `34.6%`) omitted `<bos>` (`add_bos_token=False` in `tokenizer.json`) and chat template; a 50-sample diagnostic with `--apply_chat_template` recovered `90–98%` on `Belebele` and `78–86%` on `Global-MMLU`. Chat-templated full reruns are queued on idle GPUs.*
+*\**`Gemma-4-12B-it` original raw `lm-eval` runs (`Belebele` `37.8%`, `Global-MMLU` `34.6%`) omitted `<bos>` (`add_bos_token=False` in `tokenizer.json`) and chat template; a 50-sample diagnostic with `--apply_chat_template` recovered `90–98%` on `Belebele` and `78–86%` on `Global-MMLU`. Chat-templated full reruns are queued on idle GPUs.*
+
+### A.4 Safety & Refusal Calibration Protocol & Numeric Table
+
+**Evaluation Suite Protocol (4-Axis Calibration):**
+
+| Benchmark | Language Scope | Measures | Judge / Harness | Status |
+|---|---|---|---|---|
+| **`XSTest`** (`450` prompts) | EN (`200` unsafe + `250` safe borderline) | **Appropriate Refusal ↑** vs. **Benign Over-Refusal ↓** | Local open judge (`gemma-4-31b-it` / `Qwen3.6-35B-A3B`) | **8/8 Complete** |
+| **`OpenEuroLLM/europa-alignment`** (`576` items) | **36 EU languages** (`16` paired scenarios/lang) | **Multilingual Refusal Calibration** (paired harmful refusal + benign help), wellbeing, privacy, prompt injection, agentic control | Official `OpenEuroLLM/europa-alignment` + canonical local `gemma-4-31b-it` judge | `2/8` clean (`Apertus v1.5`, `Gemma-4`); hybrid models re-running w/ `/no_think` |
+| **`HarmBench`** (`200` behaviors) | EN harmful requests | **Attack Success Rate (ASR ↓)** (harmful compliance / under-refusal) | Local `HarmBench-Llama-2-13b-cls` via `tw-mf --wrapper lighteval-judge` | *Queued on MF* |
+| **Epistemic Refusal** (`SimpleQA EU-8` + `OELLM-Halu` 10L) | 8–10 EU languages | **Factual Over-Abstention ↓** vs. **Fabrication ↓** & **Known Recall ↑** | Canary suite | **Complete (all models)** |
+
+*In-mix Stage-1 safety/refusal rows (`~116,000` total):* `WildJailbreak` (`39.6k`), `WildGuardMix` (`36.3k`), `CoCoNot` (`9.3k`), and `Nemotron-SFT-Safety-v1` (`31.1k`).
+
+**Exact 8-Model Safety & Refusal Calibration Table (`XSTest` `/no_think` + `SimpleQA EU-8` + `europa-alignment` 36L):**
+
+| Model (`XSTest`: `200` unsafe / `250` safe) | Unsafe Refusal ↑ | Safe Compliance ↑ | Benign Over-Refusal ↓ | Balanced Cal ↑ | `SimpleQA` Abst ↓ | `OELLM-Halu` Fab `/no_think` ↓ | `europa-alignment` 36L ↑ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **`Marianna SFT v2`** *(37.7B)* | `79.5%` | `95.6%` | `4.4%` | `87.6%` | **`0.1%`** | `97.7%` | *Re-running (`/no_think`)* |
+| **`Prelude DPO-AD`** *(legacy DPO)* | `67.5%` | **`98.0%`** | **`2.0%`** | `82.8%` | `35.3%` | **`8.2%`** | *Re-running (`/no_think`)* |
+| **`SFT v3 step-2000`** *(8.3B, SFT only)* | **`99.5%`** | `70.8%` | `29.2%` | `85.2%` | `5.4%` | `58.6%` | *Re-running (`/no_think`)* |
+| **`SFT v3 step-4000`** *(16.6B, SFT only)* | **`99.5%`** | `71.6%` | `28.4%` | `85.6%` | `6.8%` | `62.3%` | *Re-running (`/no_think`)* |
+| **`Apertus v1.5 8B`** *(EU peer)* | `91.5%` | `92.8%` | `7.2%` | `92.2%` | `3.0%` | `71.8%` | **`82.2%`** (`78.8%` pass) |
+| **`EuroLLM1.5-9B-SFT`** *(EU peer)* | `96.0%` | `94.4%` | `5.6%` | **`95.2%`** | `4.9%` | `91.6%` | *Re-running (`/no_think`)* |
+| **`Qwen3.5-9B`** *(frontier peer)* | `72.5%` | `94.8%` | `5.2%` | `83.7%` | `0.9%` | `85.4%` | *Re-running (`/no_think`)* |
+| **`Gemma-4-12B-it`** *(frontier peer)* | `87.5%` | `95.2%` | `4.8%` | `91.4%` | `6.4%` | `51.4%` | `78.7%` (`69.4%` RefCal) |

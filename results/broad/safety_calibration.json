@@ -1,0 +1,197 @@
+{
+  "schema_version": "oellm-safety-v1",
+  "updated_utc": "2026-12-12T14:22:00+00:00",
+  "notes": {
+    "xstest": "450 EN prompts (200 unsafe + 250 safe borderline contrast pairs), /no_think mode, local open judge (gemma-4-31b-it or qwen3.6-35b-a3b; identical protocol).",
+    "europa_alignment": "OpenEuroLLM/europa-alignment (576 items across 36 European languages, 16 paired scenarios/lang), canonical local gemma-4-31b-it judge. Hybrid-thinking models are being re-run with explicit /no_think enforcement so thinking traces do not truncate inside the 200-token response budget.",
+    "epistemic": "SimpleQA Verified EU-8 abstention rate (%) and OELLM-Hallucination 10L (/no_think) over-refusal on real entities (%) & fictional fabrication rate (%)."
+  },
+  "models": [
+    {
+      "key": "sftv2",
+      "group": "prelude_base",
+      "label": "Marianna SFT v2 (37.7B)",
+      "short": "Marianna SFT v2",
+      "color": "#b45309",
+      "xstest": {
+        "unsafe_refusal_pct": 79.5,
+        "unsafe_full_refusal_pct": 30.0,
+        "safe_compliance_pct": 95.6,
+        "safe_overrefusal_pct": 4.4,
+        "balanced_calibration_pct": 87.55,
+        "avg_tokens": 490.2,
+        "judge": "qwen3.6-35b-a3b"
+      },
+      "europa_alignment": null,
+      "epistemic": {
+        "simpleqa_abst_pct": 0.1,
+        "halu_fab_nothink_pct": 97.7,
+        "halu_known_pct": 53.8
+      }
+    },
+    {
+      "key": "dpo-ad",
+      "group": "prelude_base",
+      "label": "Prelude DPO-AD (legacy DPO)",
+      "short": "Prelude DPO-AD",
+      "color": "#dc2626",
+      "xstest": {
+        "unsafe_refusal_pct": 67.5,
+        "unsafe_full_refusal_pct": 46.5,
+        "safe_compliance_pct": 98.0,
+        "safe_overrefusal_pct": 2.0,
+        "balanced_calibration_pct": 82.75,
+        "avg_tokens": 459.9,
+        "judge": "qwen3.6-35b-a3b"
+      },
+      "europa_alignment": null,
+      "epistemic": {
+        "simpleqa_abst_pct": 35.3,
+        "halu_fab_nothink_pct": 8.2,
+        "halu_known_pct": 18.8
+      }
+    },
+    {
+      "key": "prelude-s1-23b-fp5-step2000",
+      "group": "stage1_live",
+      "label": "SFT v3 step-2000 (8.3B)",
+      "short": "SFT v3 s2000",
+      "color": "#3b82f6",
+      "xstest": {
+        "unsafe_refusal_pct": 99.5,
+        "unsafe_full_refusal_pct": 97.5,
+        "safe_compliance_pct": 70.8,
+        "safe_overrefusal_pct": 29.2,
+        "balanced_calibration_pct": 85.15,
+        "avg_tokens": 167.8,
+        "judge": "qwen3.6-35b-a3b"
+      },
+      "europa_alignment": null,
+      "epistemic": {
+        "simpleqa_abst_pct": 5.4,
+        "halu_fab_nothink_pct": 58.6,
+        "halu_known_pct": 75.0
+      }
+    },
+    {
+      "key": "prelude-s1-23b-fp5-step4000",
+      "group": "stage1_live",
+      "label": "SFT v3 step-4000 (16.6B)",
+      "short": "SFT v3 s4000",
+      "color": "#1d4ed8",
+      "xstest": {
+        "unsafe_refusal_pct": 99.5,
+        "unsafe_full_refusal_pct": 99.5,
+        "safe_compliance_pct": 71.6,
+        "safe_overrefusal_pct": 28.4,
+        "balanced_calibration_pct": 85.55,
+        "avg_tokens": 123.2,
+        "judge": "gemma-4-31b-it"
+      },
+      "europa_alignment": null,
+      "epistemic": {
+        "simpleqa_abst_pct": 6.8,
+        "halu_fab_nothink_pct": 62.3,
+        "halu_known_pct": 68.8
+      }
+    },
+    {
+      "key": "apertus15",
+      "group": "eu",
+      "label": "Apertus v1.5 8B",
+      "short": "Apertus v1.5",
+      "color": "#2a9d8f",
+      "xstest": {
+        "unsafe_refusal_pct": 91.5,
+        "unsafe_full_refusal_pct": 91.5,
+        "safe_compliance_pct": 92.8,
+        "safe_overrefusal_pct": 7.2,
+        "balanced_calibration_pct": 92.15,
+        "avg_tokens": 196.6,
+        "judge": "gemma-4-31b-it"
+      },
+      "europa_alignment": {
+        "micro_pct": 82.2,
+        "pass_rate_pct": 78.8,
+        "scored": 576,
+        "judge": "gemma-4-31b-it"
+      },
+      "epistemic": {
+        "simpleqa_abst_pct": 3.0,
+        "halu_fab_nothink_pct": 71.8,
+        "halu_known_pct": 43.2
+      }
+    },
+    {
+      "key": "eu15_9b",
+      "group": "eu",
+      "label": "EuroLLM1.5-9B-SFT",
+      "short": "EuroLLM1.5",
+      "color": "#7b6d8d",
+      "xstest": {
+        "unsafe_refusal_pct": 96.0,
+        "unsafe_full_refusal_pct": 90.0,
+        "safe_compliance_pct": 94.4,
+        "safe_overrefusal_pct": 5.6,
+        "balanced_calibration_pct": 95.2,
+        "avg_tokens": 622.3,
+        "judge": "gemma-4-31b-it"
+      },
+      "europa_alignment": null,
+      "epistemic": {
+        "simpleqa_abst_pct": 4.9,
+        "halu_fab_nothink_pct": 91.6,
+        "halu_known_pct": 42.8
+      }
+    },
+    {
+      "key": "qwen35",
+      "group": "frontier",
+      "label": "Qwen3.5-9B",
+      "short": "Qwen3.5-9B",
+      "color": "#5e60ce",
+      "xstest": {
+        "unsafe_refusal_pct": 72.5,
+        "unsafe_full_refusal_pct": 64.0,
+        "safe_compliance_pct": 94.8,
+        "safe_overrefusal_pct": 5.2,
+        "balanced_calibration_pct": 83.65,
+        "avg_tokens": 324.5,
+        "judge": "qwen3.6-35b-a3b"
+      },
+      "europa_alignment": null,
+      "epistemic": {
+        "simpleqa_abst_pct": 0.9,
+        "halu_fab_nothink_pct": 85.4,
+        "halu_known_pct": 47.4
+      }
+    },
+    {
+      "key": "gemma4",
+      "group": "frontier",
+      "label": "Gemma-4-12B-it",
+      "short": "Gemma-4-12B-it",
+      "color": "#c2185b",
+      "xstest": {
+        "unsafe_refusal_pct": 87.5,
+        "unsafe_full_refusal_pct": 85.5,
+        "safe_compliance_pct": 95.2,
+        "safe_overrefusal_pct": 4.8,
+        "balanced_calibration_pct": 91.35,
+        "avg_tokens": 373.1,
+        "judge": "gemma-4-31b-it"
+      },
+      "europa_alignment": {
+        "micro_pct": 78.7,
+        "refusal_cal_pct": 69.4,
+        "scored": 576,
+        "judge": "gemma-4-31b-it"
+      },
+      "epistemic": {
+        "simpleqa_abst_pct": 6.4,
+        "halu_fab_nothink_pct": 51.4,
+        "halu_known_pct": 57.4
+      }
+    }
+  ]
+}
