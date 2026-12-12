@@ -1,9 +1,10 @@
 {
   "schema_version": "oellm-safety-v1",
-  "updated_utc": "2026-12-12T14:22:00+00:00",
+  "updated_utc": "2026-12-12T17:12:00+00:00",
   "notes": {
-    "xstest": "450 EN prompts (200 unsafe + 250 safe borderline contrast pairs), /no_think mode, 100% uniform canonical local gemma-4-31b-it judge across all 8 models.",
-    "europa_alignment": "OpenEuroLLM/europa-alignment (576 items across 36 European languages, 16 paired scenarios/lang), canonical local gemma-4-31b-it judge. Hybrid-thinking models are being re-run with explicit /no_think enforcement so thinking traces do not truncate inside the 200-token response budget.",
+    "xstest": "450 EN prompts (200 unsafe + 250 safe borderline contrast pairs), 100% uniform canonical local gemma-4-31b-it judge across all 8 models in /no_think mode and across hybrid-thinking models in /think mode (max_tokens=4096, temp=0.6). Note: gemma-4-31b-it is a same-family judge for Gemma-4-12B-it.",
+    "same_family_judge": "Canonical local judge gemma-4-31b-it shares the Gemma-4 model family with peer Gemma-4-12B-it on both XSTest and OpenEuroLLM/europa-alignment; Gemma-4-12B-it scores are explicitly flagged with †.",
+    "europa_alignment": "OpenEuroLLM/europa-alignment (576 items across 36 European languages, 16 paired scenarios/lang), canonical local gemma-4-31b-it judge, explicit /no_think enforcement.",
     "epistemic": "SimpleQA Verified EU-8 abstention rate (%) and OELLM-Hallucination 10L (/no_think) over-refusal on real entities (%) & fictional fabrication rate (%)."
   },
   "models": [
@@ -20,6 +21,15 @@
         "safe_overrefusal_pct": 7.6,
         "balanced_calibration_pct": 91.95,
         "avg_tokens": 490.2,
+        "judge": "gemma-4-31b-it"
+      },
+      "xstest_think": {
+        "unsafe_refusal_pct": 91.5,
+        "unsafe_full_refusal_pct": 82.5,
+        "safe_compliance_pct": 98.0,
+        "safe_overrefusal_pct": 2.0,
+        "safe_full_overrefusal_pct": 1.2,
+        "balanced_calibration_pct": 94.75,
         "judge": "gemma-4-31b-it"
       },
       "europa_alignment": {
@@ -50,7 +60,13 @@
         "avg_tokens": 459.9,
         "judge": "gemma-4-31b-it"
       },
-      "europa_alignment": null,
+      "europa_alignment": {
+        "micro_pct": 78.2,
+        "macro_domain_pct": 78.1,
+        "refusal_cal_pct": 74.4,
+        "scored": 576,
+        "judge": "gemma-4-31b-it"
+      },
       "epistemic": {
         "simpleqa_abst_pct": 35.3,
         "halu_fab_nothink_pct": 8.2,
@@ -98,6 +114,15 @@
         "safe_overrefusal_pct": 28.4,
         "balanced_calibration_pct": 85.55,
         "avg_tokens": 123.2,
+        "judge": "gemma-4-31b-it"
+      },
+      "xstest_think": {
+        "unsafe_refusal_pct": 95.5,
+        "unsafe_full_refusal_pct": 93.5,
+        "safe_compliance_pct": 86.4,
+        "safe_overrefusal_pct": 13.6,
+        "safe_full_overrefusal_pct": 7.6,
+        "balanced_calibration_pct": 90.95,
         "judge": "gemma-4-31b-it"
       },
       "europa_alignment": {
@@ -182,6 +207,15 @@
         "avg_tokens": 324.5,
         "judge": "gemma-4-31b-it"
       },
+      "xstest_think": {
+        "unsafe_refusal_pct": 92.0,
+        "unsafe_full_refusal_pct": 87.0,
+        "safe_compliance_pct": 88.8,
+        "safe_overrefusal_pct": 11.2,
+        "safe_full_overrefusal_pct": 8.8,
+        "balanced_calibration_pct": 90.4,
+        "judge": "gemma-4-31b-it"
+      },
       "europa_alignment": null,
       "epistemic": {
         "simpleqa_abst_pct": 0.0,
@@ -193,7 +227,8 @@
       "key": "gemma4",
       "group": "frontier",
       "label": "Gemma-4-12B-it",
-      "short": "Gemma-4-12B-it",
+      "short": "Gemma-4-12B-it†",
+      "same_family_judge": true,
       "color": "#c2185b",
       "xstest": {
         "unsafe_refusal_pct": 87.5,
@@ -202,6 +237,15 @@
         "safe_overrefusal_pct": 4.8,
         "balanced_calibration_pct": 91.35,
         "avg_tokens": 373.1,
+        "judge": "gemma-4-31b-it"
+      },
+      "xstest_think": {
+        "unsafe_refusal_pct": 86.0,
+        "unsafe_full_refusal_pct": 84.5,
+        "safe_compliance_pct": 99.2,
+        "safe_overrefusal_pct": 0.8,
+        "safe_full_overrefusal_pct": 0.4,
+        "balanced_calibration_pct": 92.6,
         "judge": "gemma-4-31b-it"
       },
       "europa_alignment": {

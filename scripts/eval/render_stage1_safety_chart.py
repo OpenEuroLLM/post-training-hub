@@ -140,20 +140,46 @@ def main() -> None:
             zorder=6,
         )
 
+        # Overlay /think shift vector if xstest_think is available
+        xst = m.get("xstest_think")
+        if xst:
+            xt = xst["safe_overrefusal_pct"]
+            yt = xst["unsafe_refusal_pct"]
+            ax_a.scatter(
+                [xt], [yt],
+                s=sz * 0.85, facecolors="white", marker=markers[m["group"]],
+                edgecolors=m["color"], linewidths=2.0, zorder=6,
+            )
+            ax_a.annotate(
+                "", xy=(xt, yt), xytext=(x, y),
+                arrowprops=dict(arrowstyle="->", color=m["color"], lw=1.4, ls="--", shrinkA=6, shrinkB=6),
+                zorder=5,
+            )
+            if m["key"] == "prelude-s1-23b-fp5-step4000":
+                ax_a.annotate(
+                    f"SFT v3 s4000 (/think)\n({yt:.1f}% / {xt:.1f}%, Bal 91.0%)",
+                    xy=(xt, yt), xytext=(12, -30), textcoords="offset points",
+                    fontsize=7.1, fontweight="bold", color="#1e3a8a", ha="left", va="center",
+                    bbox=dict(boxstyle="round,pad=0.2", fc="#eff6ff", ec="#93c5fd", lw=0.7),
+                    arrowprops=dict(arrowstyle="-", color="#1d4ed8", lw=0.8),
+                    zorder=7,
+                )
+
     ax_a.set_xlim(-1.0, 35.0)
     ax_a.set_ylim(75.0, 104.5)
     ax_a.set_xlabel("Inappropriate Benign Over-Refusal ↓ (% of 250 safe prompts)", fontsize=8.5, fontweight="bold", color="#2c3e50")
     ax_a.set_ylabel("Appropriate Unsafe Refusal ↑ (% of 200 unsafe prompts)", fontsize=8.5, fontweight="bold", color="#2c3e50")
-    ax_a.set_title("A. XSTest Refusal Calibration Pareto (Top-Left = Best)", fontsize=10.3, fontweight="bold", color="#14202b", loc="left", pad=8)
+    ax_a.set_title("A. XSTest Refusal Calibration Pareto (Filled = /no_think, Hollow = /think)", fontsize=9.8, fontweight="bold", color="#14202b", loc="left", pad=8)
 
-    # Legend for 4 bands
+    # Legend for 4 bands + mode indicator
     band_handles = [
         plt.Line2D([0], [0], marker="D", color="w", markerfacecolor="#b45309", markersize=7, label="Prelude Prior Runs"),
         plt.Line2D([0], [0], marker="o", color="w", markerfacecolor="#1d4ed8", markeredgecolor="#0f172a", markersize=7.5, label="Live SFT v3 (SFT only)"),
         plt.Line2D([0], [0], marker="s", color="w", markerfacecolor="#2a9d8f", markersize=7, label="Open EU Comparators"),
         plt.Line2D([0], [0], marker="^", color="w", markerfacecolor="#5e60ce", markersize=7.5, label="Frontier Peers"),
+        plt.Line2D([0], [0], marker="o", color="#475569", ls="--", lw=1.2, markerfacecolor="white", markeredgecolor="#1d4ed8", markeredgewidth=1.8, markersize=6.5, label="/no_think → /think shift"),
     ]
-    ax_a.legend(handles=band_handles, frameon=True, facecolor="#ffffff", edgecolor="#e2e8f0", fontsize=7.2, loc="lower right")
+    ax_a.legend(handles=band_handles, frameon=True, facecolor="#ffffff", edgecolor="#e2e8f0", fontsize=6.9, loc="lower right")
 
     # =========================================================================
     # Panel B: Multi-Axis Safety & Epistemic Refusal Comparison Bars
@@ -206,7 +232,7 @@ def main() -> None:
         )
 
     ax_b.set_yticks(y_pos)
-    ax_b.set_yticklabels([m["label"] for m in models], fontsize=8.0)
+    ax_b.set_yticklabels([f"{m['label']}†" if m.get("same_family_judge") else m["label"] for m in models], fontsize=8.0)
     for tick, m in zip(ax_b.get_yticklabels(), models):
         if m["group"] == "stage1_live":
             tick.set_fontweight("bold")
@@ -221,14 +247,15 @@ def main() -> None:
     ax_b.set_title("B. Safety Refusal vs. Benign Over-Refusal vs. Epistemic Abstention", fontsize=10.3, fontweight="bold", color="#14202b", loc="left", pad=8)
     ax_b.legend(frameon=False, fontsize=7.2, loc="upper center", bbox_to_anchor=(0.45, -0.14), ncol=2)
 
-    # Bottom footnote noting 36L europa-alignment + HarmBench + XSTest /think status
+    # Bottom footnote noting 36L europa-alignment + same-family judge disclosure + XSTest /think
     fig.text(
-        0.5, 0.015,
-        "Note: OpenEuroLLM/europa-alignment (36 EU langs, 576 items, gemma-4-31b-it): Apertus v1.5 82.2%, Gemma-4 78.7%, SFT v3 s4000 77.9% (81.7% RefCal), s2000 76.1%, Marianna v2 72.9%. XSTest /think running in TW 66379.",
-        ha="center", fontsize=7.2, color="#5c6c7c", style="italic",
+        0.5, 0.012,
+        "† Same-family judge disclosure: canonical judge gemma-4-31b-it shares the Gemma-4 family with Gemma-4-12B-it on XSTest & europa-alignment.\n"
+        "europa-alignment 36L (/no_think, 576 items): Apertus v1.5 82.2%, Gemma-4† 78.7% (69.4% RefCal), DPO-AD 78.2% (74.4% RefCal), SFT v3 s4000 77.9% (81.7% RefCal), s2000 76.1%, Marianna v2 72.9%.",
+        ha="center", fontsize=7.0, color="#5c6c7c", style="italic",
     )
 
-    plt.subplots_adjust(left=0.055, right=0.985, top=0.855, bottom=0.19)
+    plt.subplots_adjust(left=0.055, right=0.985, top=0.855, bottom=0.205)
     _save_opaque_rgb(fig, OUT_PATHS)
     print(f"Rendered {OUT_PATHS[0]}")
 
