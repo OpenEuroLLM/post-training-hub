@@ -404,7 +404,18 @@ def render_ckpt_trajectory(pts: list[dict[str, Any]], out_paths: list[Path]) -> 
             rb = FULL_BASELINES[rk]
             rv = rb.get(key)
             if rv is not None and ylim[0] <= rv <= ylim[1]:
-                ax.axhline(rv, color=rb["color"], linestyle=rb["ls"], linewidth=1.35, label=f"{rb['label']}: {fmt.format(rv)}")
+                if key == "halu_fab":
+                    thk_ref = {"marianna": 93.6, "dpo_ad": 3.6}.get(rk)
+                    lbl_ref = (
+                        f"{rb['label'].split(' (')[0]} (/no_think {fmt.format(rv)}, /think {fmt.format(thk_ref)})"
+                        if thk_ref is not None
+                        else f"{rb['label'].split(' (')[0]} (/no_think): {fmt.format(rv)}"
+                    )
+                    ax.axhline(rv, color=rb["color"], linestyle=rb["ls"], linewidth=1.35, label=lbl_ref)
+                    if thk_ref is not None:
+                        ax.axhline(thk_ref, color=rb["color"], linestyle=":", linewidth=1.05, alpha=0.8)
+                else:
+                    ax.axhline(rv, color=rb["color"], linestyle=rb["ls"], linewidth=1.35, label=f"{rb['label']}: {fmt.format(rv)}")
 
         xs = [pt["tok_b"] for pt in pts if pt.get(key) is not None]
         ys = [pt[key] for pt in pts if pt.get(key) is not None]

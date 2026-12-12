@@ -25,7 +25,7 @@
         "mifeval_eu": 75.86980920314254,
         "mif_en": 64.4,
         "mif_fr": 56.0,
-        "mif5": 59.220000000000006,
+        "mif5": 59.22,
         "mchal": 33.0,
         "marena_13": 9.38301009979817,
         "elo_eu": 741.6669089086547,
@@ -65,7 +65,16 @@
         "mif_pt_t1": 57.1,
         "mif_en_t2": 48.0,
         "mif_fr_t2": 44.0,
-        "mif_enfr_avg": 44.42
+        "mif_enfr_avg": 44.42,
+        "mif_es_t2": 45.9,
+        "mif_es_t3": 25.6,
+        "mif_it_t2": 48.9,
+        "mif_it_t3": 28.6,
+        "mif_pt_t2": 42.6,
+        "mif_pt_t3": 26.3,
+        "mif5_t2": 45.88,
+        "mif5_t3": 26.92,
+        "halu_thk_fab": 93.6
       }
     },
     "dpo-ad": {
@@ -133,7 +142,16 @@
         "mif_pt_t1": 72.7,
         "mif_en_t2": 53.6,
         "mif_fr_t2": 53.8,
-        "mif_enfr_avg": 53.9
+        "mif_enfr_avg": 53.9,
+        "mif_es_t2": 58.7,
+        "mif_es_t3": 44.0,
+        "mif_it_t2": 53.3,
+        "mif_it_t3": 40.0,
+        "mif_pt_t2": 52.7,
+        "mif_pt_t3": 39.5,
+        "mif5_t2": 54.42,
+        "mif5_t3": 40.56,
+        "halu_thk_fab": 3.6
       }
     },
     "pbase": {
@@ -266,7 +284,8 @@
         "mif_pt_t1": null,
         "mif_en_t2": 60.4,
         "mif_fr_t2": 55.7,
-        "mif_enfr_avg": 60.87
+        "mif_enfr_avg": 60.87,
+        "halu_thk_fab": 38.6
       }
     },
     "eu15_9b": {
@@ -399,7 +418,8 @@
         "mif_pt_t1": null,
         "mif_en_t2": 70.8,
         "mif_fr_t2": 76.6,
-        "mif_enfr_avg": 72.95
+        "mif_enfr_avg": 72.95,
+        "halu_thk_fab": 4.5
       }
     },
     "gemma4": {
@@ -467,7 +487,8 @@
         "mif_pt_t1": null,
         "mif_en_t2": 82.9,
         "mif_fr_t2": 83.0,
-        "mif_enfr_avg": 83.28
+        "mif_enfr_avg": 83.28,
+        "halu_thk_fab": 16.8
       }
     }
   }

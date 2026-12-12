@@ -149,6 +149,8 @@ def _load_checkpoint_values(tag: str) -> dict[str, float] | None:
         if halu.get("known_pct") is not None:
             vals["halu_known"] = float(halu["known_pct"])
         thk = halu.get("thinking") or {}
+        if thk.get("fab_pct") is not None:
+            vals["halu_thk_fab"] = float(thk["fab_pct"])
         if thk.get("lang_match_pct") is not None:
             vals["halu_thk_lang"] = float(thk["lang_match_pct"])
 
@@ -172,10 +174,13 @@ def _load_checkpoint_values(tag: str) -> dict[str, float] | None:
             if v is not None:
                 vals[k] = float(v)
 
-    # Compute 5-language Multi-IF T1 average if EN/FR/ES/IT/PT all present
-    mif5_parts = [vals.get("mif_en"), vals.get("mif_fr"), vals.get("mif_es_t1"), vals.get("mif_it_t1"), vals.get("mif_pt_t1")]
-    if all(v is not None for v in mif5_parts):
-        vals["mif5"] = sum(mif5_parts) / 5.0  # type: ignore[arg-type]
+    # Compute 5-language Multi-IF T1/T3 averages if EN/FR/ES/IT/PT all present
+    mif5_t1 = [vals.get("mif_en"), vals.get("mif_fr"), vals.get("mif_es_t1"), vals.get("mif_it_t1"), vals.get("mif_pt_t1")]
+    if all(v is not None for v in mif5_t1):
+        vals["mif5"] = sum(mif5_t1) / 5.0  # type: ignore[arg-type]
+    mif5_t3 = [vals.get("mif_en_t3"), vals.get("mif_fr_t3"), vals.get("mif_es_t3"), vals.get("mif_it_t3"), vals.get("mif_pt_t3")]
+    if all(v is not None for v in mif5_t3):
+        vals["mif5_t3"] = sum(mif5_t3) / 5.0  # type: ignore[arg-type]
 
     return vals
 
@@ -403,15 +408,17 @@ def main() -> int:
 
     cols_b = [
         ("ifbench",       "IFBench\nStrict",      "prompt %",  False, "{:.1f}",  False),
-        ("mif_enfr_avg",  "Multi-IF\nT1–T3 Avg",  "EN+FR %",   False, "{:.1f}",  True),
-        ("mif_en_t3",     "Multi-IF\nEN Turn 3",  "strict %",  False, "{:.1f}",  False),
-        ("mif_fr_t3",     "Multi-IF\nFR Turn 3",  "strict %",  False, "{:.1f}",  False),
-        ("mif5",          "Multi-IF\n5-EU Turn 1","5L avg %",  False, "{:.1f}",  True),
+        ("mif_enfr_avg",  "Multi-IF\nT1–3 Avg",   "EN+FR %",   False, "{:.1f}",  True),
+        ("mif_en_t3",     "Multi-IF\nEN T3",      "Turn 3 %",  False, "{:.1f}",  False),
+        ("mif_fr_t3",     "Multi-IF\nFR T3",      "Turn 3 %",  False, "{:.1f}",  False),
+        ("mif5",          "Multi-IF\n5-EU T1",    "Turn 1 %",  False, "{:.1f}",  True),
+        ("mif5_t3",       "Multi-IF\n5-EU T3",    "Turn 3 %",  False, "{:.1f}",  True),
         ("europa_nothink","EUROPA\nDefault",      "35L %",     False, "{:.1f}",  False),
         ("europa_think",  "EUROPA\nThink 8k",     "35L %",     False, "{:.1f}",  False),
         ("europa_loops",  "EUROPA\nRep24 ↓",      "24-tok %",  True,  "{:.1f}%", False),
         ("sqa_eu8",       "SimpleQA\nEU-8",       "acc %",     False, "{:.1f}",  False),
-        ("halu_fab",      "Halu\nFab. ↓",         "10 EU %",   True,  "{:.1f}%", False),
+        ("halu_fab",      "Halu Fab\nDefault ↓",  "/no_thk %", True,  "{:.1f}%", False),
+        ("halu_thk_fab",  "Halu Fab\nThink ↓",    "/think %",  True,  "{:.1f}%", False),
         ("halu_known",    "Known EU\nRecall ↑",   "10L %",     False, "{:.1f}",  False),
         ("halu_thk_lang", "Lang Fol.\nThink ↑",   "10L %",     False, "{:.1f}",  False),
         ("wmt_chrf",      "WMT24++\n15 EU",       "chrF++",    False, "{:.1f}",  False),
@@ -420,17 +427,17 @@ def main() -> int:
         ("flores_bpb",    "FLORES+\nbpb ↓",       "35L lower", True,  "{:.2f}",  False),
     ]
     sec_b = [
-        (0, 4, "Inst. Following & Multi-Turn (Turn 1–3)", "#1f4e79"),
-        (5, 7, "EUROPA 35L & Loops", "#234f3d"),
-        (8, 11, "Factuality, Calib. & Lang", "#5b4372"),
-        (12, 14, "EU Translation (chrF++)", "#7a5118"),
-        (15, 15, "LM Ret.", "#244c6e"),
+        (0, 5, "Inst. Following & Multi-Turn (Turn 1–3)", "#1f4e79"),
+        (6, 8, "EUROPA 35L & Loops", "#234f3d"),
+        (9, 13, "Factuality, Halu Fab (Def/Thk) & Lang", "#5b4372"),
+        (14, 16, "EU Translation (chrF++)", "#7a5118"),
+        (17, 17, "LM Ret.", "#244c6e"),
     ]
-    gap_b = {5, 8, 12, 15}
+    gap_b = {6, 9, 14, 17}
 
     label_w = 3.15
-    col_w = 0.88
-    gap_w = 0.28
+    col_w = 0.86
+    gap_w = 0.26
     row_h = 0.40
     total_w = label_w + len(cols_b) * col_w + len(gap_b) * gap_w + 0.22
     n_groups = len({r["group"] for r in rows})
