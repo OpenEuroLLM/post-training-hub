@@ -87,6 +87,13 @@
       "unclosed_think_rate_pct": 0.0,
       "empty_answer_rate_pct": 0.0,
       "avg_completion_tokens": 19.6
+    },
+    "mmlu_pro": {
+      "n": 2000,
+      "truncated_rate_pct": 15.85,
+      "unclosed_think_rate_pct": 0.0,
+      "empty_answer_rate_pct": 15.85,
+      "avg_completion_tokens": 4759.5
     }
   },
   "prelude-s1-23b-fp5-step3000": {

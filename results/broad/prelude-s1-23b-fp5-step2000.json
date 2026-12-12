@@ -14,7 +14,10 @@
     "mif_pt_t3": 50.57,
     "belebele": 86.99,
     "flores_chrf": 59.36,
-    "bouquet_chrf": 62.64
+    "bouquet_chrf": 62.64,
+    "mmlu_pro": 49.8,
+    "ruler_32k": 93.65,
+    "ruler_96k": 89.68
   },
   "notes": {
     "gpqa": "1-pass lighteval-dp8 (71/198 hit MAX_TOKENS)",
@@ -24,7 +27,9 @@
     "multiif_pt": "joburdge-tb-c7123f-lighteval-multiif-pt (overall=76.02, T1=82.06, T3=50.57)",
     "belebele": "joburdge-tb-f65541-lmeval-belebele-bul-cyrl (29 EU langs, 5-shot, mean=86.99%)",
     "flores_plus_eu": "TW 66310 (34 non-EN langs x 2 dirs = 6800 items, chrF++=59.36, BLEU=34.50)",
-    "bouquet_eu": "TW 66311 (34 non-EN langs x 2 dirs = 10200 items, chrF++=62.64, BLEU=41.63)"
+    "bouquet_eu": "TW 66311 (34 non-EN langs x 2 dirs = 10200 items, chrF++=62.64, BLEU=41.63)",
+    "mmlu_pro": "TW 66306 (n=2000, /think, max_tokens=16384, acc=49.8%, trunc=15.85%, avg_tok=4759.5, 59.2% on completed)",
+    "oneruler_oellm_eu": "TW 66309 (18 EU langs, /no_think, 32k=93.65% [100% present/77.8% absent], 96k=89.68% [92.2% present/83.3% absent], overall=91.67%)"
   },
   "belebele_29l": {
     "bul_Cyrl": 88.0,
