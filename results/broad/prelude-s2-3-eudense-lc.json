@@ -1,0 +1,15 @@
+{
+  "run_tag": "prelude-s2-3-eudense-lc",
+  "tokens_b": 24.38,
+  "label": "S2-3 EU-Dense+LC 65k (+1.3B)",
+  "short": "S2-3 EU+LC",
+  "values": {
+    "bfcl": 84.1,
+    "ruler_32k": 95.24,
+    "ruler_96k": 87.3
+  },
+  "notes": {
+    "bfcl": "MF 09d4f41d (bfcl_nonlive, n=1390, acc=84.10%, stderr=0.98%)",
+    "oneruler_oellm_eu": "TW 66467 (18 EU langs, /no_think, 32k=95.24% [97.8% present/88.9% absent], 96k=87.30% [86.7% present/88.9% absent], overall=91.27%)"
+  }
+}
