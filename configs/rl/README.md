@@ -58,7 +58,13 @@ RL_MODE=mixed MAX_STEPS=20 BATCH_SIZE=256 \
 RL_MODE=mixed MAX_STEPS=20 BATCH_SIZE=256 \
   sbatch --account=<acct> --partition=<part> -N 8 --export=ALL scripts/rl/launch_prelude_9b_rlvr.sbatch
 
-# Step 3: Profile rollout vs judge vs trainer vs weight-sync breakdown
+# Step 3: Live monitoring via FastTrackML wandb_shim (TensorWave) or native W&B
+#   On TensorWave, set WANDB_SHIM_DIR=/shared_silo/scratch/shared/tw-dashboard/wandb_shim
+#   and FASTTRACKML_URL=http://tus1-vm-amd-k8s-001:5000 (no W&B API key required).
+#   Every prime-rl `wandb.log(...)` call (per-env rewards, language_score, num_think_tokens,
+#   pre_filters/all/zero_advantage/rate, time/step) streams straight into Tensorbase FastTrackML.
+
+# Step 4: Offline step-timing & bottleneck breakdown
 python3 scripts/rl/profile_rl_step_timing.py /path/to/prime-rl/outputs/<run_dir>
 ```
 

@@ -27,6 +27,8 @@
 # Optional env vars:
 #   RL_MODE          : mixed (default) | nothink_fast
 #   BATCH_SIZE       : default 256  | GROUP_SIZE: default 8 | MAX_STEPS: default 30
+#   WANDB_SHIM_DIR   : optional path to FastTrackML wandb_shim (prepended to PYTHONPATH)
+#   FASTTRACKML_URL  : optional FastTrackML server URL when using WANDB_SHIM_DIR
 #   NET_IFACE        : NCCL/GLOO interface (default eno0; e.g. hsn0 on LUMI)
 #   HUB_ROOT         : path to post-training-hub (auto-detected from script location)
 # =============================================================================
@@ -89,7 +91,14 @@ MAX_STEPS="${MAX_STEPS:-30}"
 CKPT_INTERVAL="${CKPT_INTERVAL:-15}"
 CKPT_KEEP_LAST="${CKPT_KEEP_LAST:-5}"
 WANDB_PROJECT="${WANDB_PROJECT:-prelude-9b-rl}"
-WANDB_OFFLINE="${WANDB_OFFLINE:-true}"
+WANDB_SHIM_DIR="${WANDB_SHIM_DIR:-}"
+FASTTRACKML_URL="${FASTTRACKML_URL:-}"
+FASTTRACKML_EXPERIMENT="${FASTTRACKML_EXPERIMENT:-$WANDB_PROJECT}"
+if [[ -n "$WANDB_SHIM_DIR" ]]; then
+    WANDB_OFFLINE="${WANDB_OFFLINE:-false}"
+else
+    WANDB_OFFLINE="${WANDB_OFFLINE:-true}"
+fi
 
 INF_PORT_BASE=8000
 JUDGE_PORT=8100
@@ -231,6 +240,13 @@ export GLOO_SOCKET_IFNAME=$NET_IFACE
 export PYTHONUNBUFFERED=1
 export FASTTEXT_LID_PATH=$LID_MODEL
 ENVEOF
+if [[ -n "$WANDB_SHIM_DIR" ]]; then
+cat >> "$ENV_SETUP" << ENVEOF
+export PYTHONPATH="${WANDB_SHIM_DIR}:\${PYTHONPATH:-}"
+export FASTTRACKML_URL="${FASTTRACKML_URL}"
+export FASTTRACKML_EXPERIMENT="${FASTTRACKML_EXPERIMENT}"
+ENVEOF
+fi
 
 SING="$SING_BIN exec $GPU_FLAG --cleanenv --containall"
 SING="$SING -B ${SCRATCH_BIND:-/shared_silo/scratch:/shared_silo/scratch:rw}"
