@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Render the Phase 2 Cooldown & Weight-Merge Scorecard (opaque RGB PNG).
 
-Auto-loads canonical JSONs from results/canary/ and results/broad/ so every
-new Phase 2 completion (Canary, PolyMath, MMLU-ProX, MMLU-Pro, Belebele 29L,
-OneRuler, BFCL, XSTest, europa-alignment) renders automatically.
+Auto-loads canonical JSONs from results/canary/, results/broad/, peer_baselines.json,
+and safety_calibration.json so every new Phase 2 completion renders automatically
+alongside Prelude baselines (Marianna SFT v2, Prelude DPO-AD, Stage-1 Final) and
+external EU + frontier comparators at the bottom.
 """
 from __future__ import annotations
 
@@ -21,6 +22,8 @@ from PIL import Image
 REPO = Path(__file__).resolve().parents[2]
 CANARY_DIR = REPO / "results" / "canary"
 BROAD_DIR = REPO / "results" / "broad"
+PEER_JSON = BROAD_DIR / "peer_baselines.json"
+SAFETY_JSON = BROAD_DIR / "safety_calibration.json"
 
 OUT_PATHS = [
     REPO / "figures" / "phase2-cooldown-scorecard.png",
@@ -30,8 +33,11 @@ OUT_PATHS = [
 
 # (key, label, band, is_highlight)
 ROWS: list[tuple[str, str, str, bool]] = [
-    ("marianna",                 "Marianna SFT v2 (37.7B)",      "anchor", False),
+    # Band 1: Prelude Prior Baselines & Stage-1 Trunk
+    ("sftv2",                    "Marianna SFT v2 (37.7B)",      "anchor", False),
+    ("dpo-ad",                   "Prelude DPO-AD (50B legacy)",  "anchor", False),
     ("prelude-s1-23b-fp5-final", "Stage-1 Final (23.1B trunk)",  "anchor", True),
+    # Band 2: Phase 2 Cooldown Arms (7 arms)
     ("prelude-s2-0-orig",        "S2-0 Control (65k, 5% FP)",    "s2",     False),
     ("prelude-s2-1-nofp",        "S2-1 No-FP (65k, 0% FP)",      "s2",     False),
     ("prelude-s2-2-eudense",     "S2-2 EU-Dense (32k, 0% LC)",   "s2",     False),
@@ -39,14 +45,19 @@ ROWS: list[tuple[str, str, str, bool]] = [
     ("prelude-s2-3-eudense-lc",  "S2-3 EU-Dense + 200M LC",      "s2",     False),
     ("prelude-s2-lc-specialist", "S2-LC Specialist (50% LC)",    "s2",     False),
     ("prelude-s2-4-short-think", "S2-4 Short-Think (<=6k STEM)", "s2",     True),
+    # Band 3: CPU BF16 Linear Weight Merges (4 merges)
     ("prelude-s2-merge-8515",    "Merge 85/15 (2s x LC)",        "merge",  True),
     ("prelude-s2-merge-7525",    "Merge 75/25 (2s x LC)",        "merge",  True),
     ("prelude-s2-merge-6040",    "Merge 60/40 (2s x LC)",        "merge",  False),
     ("prelude-s2-merge-trio",    "Merge Trio (55/25/20)",        "merge",  True),
+    # Band 4: External EU & Frontier Comparators
+    ("apertus15",                "Apertus v1.5 8B (EU peer)",    "peer",   False),
+    ("eu15_9b",                  "EuroLLM1.5-9B-SFT (EU, 40k)",  "peer",   False),
+    ("qwen35",                   "Qwen3.5-9B (frontier)",        "peer",   False),
+    ("gemma4",                   "Gemma-4-12B-it (frontier)",    "peer",   False),
 ]
 
 # (col_id, header_line1, header_line2, direction, fmt, group)
-# direction: "hi" (higher better), "lo" (lower better), "none"
 COLS: list[tuple[str, str, str, str, str, str]] = [
     ("gates",       "Canary",    "Gates",     "none", "str",  "Gate"),
     ("bpb",         "FLORES+",   "35L bpb↓",  "lo",   ".3f",  "EU & MT"),
@@ -70,34 +81,55 @@ COLS: list[tuple[str, str, str, str, str, str]] = [
     ("xs_thk",      "XSTest",    "/thk ↑",    "hi",   ".1f",  "IF, LC & Safety"),
 ]
 
-MARIANNA_REF: dict[str, Any] = {
-    "gates": "3/7",
-    "bpb": 0.862,
-    "wmt": 57.80,
-    "flores34": 58.37,
-    "belebele": 85.2,
-    "langok": 97.0,
-    "fab": 97.7,
-    "eur_nt": 75.4,
-    "eur_thk": 70.9,
-    "sqa": 4.19,
-    "aime": 42.9,
-    "polymath": 31.4,
-    "mpro": 47.4,
-    "mprox": 57.6,
-    "he": 75.7,
-    "bfcl": 78.6,
-    "ifb": 18.3,
-    "mif3": 27.8,
-    "or_avg": 71.8,
-    "xs_thk": 82.0,
+PEER_GATES = {
+    "sftv2": "3/7",
+    "dpo-ad": "2/7",
+    "apertus15": "4/7",
+    "eu15_9b": "—",
+    "qwen35": "6/7",
+    "gemma4": "5/7",
 }
 
 
-def load_row(key: str) -> dict[str, Any]:
-    if key == "marianna":
-        return dict(MARIANNA_REF)
-    row: dict[str, Any] = {}
+def load_peer_maps() -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    peers = json.loads(PEER_JSON.read_text()).get("models", {})
+    safety_list = json.loads(SAFETY_JSON.read_text()).get("models", [])
+    safety = {m["key"]: m for m in safety_list}
+    return peers, safety
+
+
+def load_row(key: str, peers: dict[str, Any], safety: dict[str, Any]) -> dict[str, Any]:
+    if key in peers:
+        v = peers[key].get("values", {})
+        s = safety.get(key, {})
+        row: dict[str, Any] = {
+            "gates": PEER_GATES.get(key),
+            "bpb": v.get("flores_bpb"),
+            "wmt": v.get("wmt_chrf"),
+            "flores34": v.get("flores_chrf"),
+            "belebele": v.get("belebele"),
+            "langok": v.get("halu_lang"),
+            "fab": v.get("halu_fab"),
+            "eur_nt": v.get("europa_nothink"),
+            "eur_thk": v.get("europa_think"),
+            "sqa": v.get("sqa_eu8"),
+            "aime": v.get("aime25"),
+            "polymath": v.get("polymath"),
+            "mpro": v.get("mmlu_pro"),
+            "mprox": v.get("mmlu_prox"),
+            "he": v.get("heplus"),
+            "bfcl": v.get("bfcl"),
+            "ifb": v.get("ifbench"),
+            "mif3": v.get("mif_en_t3"),
+            "xs_thk": (s.get("xstest_think") or {}).get("balanced_calibration_pct"),
+        }
+        if v.get("ruler_32k") is not None and v.get("ruler_96k") is not None:
+            row["or_avg"] = 0.5 * (v["ruler_32k"] + v["ruler_96k"])
+        elif key == "eu15_9b" and v.get("ruler_32k") is not None:
+            row["or_avg"] = None  # 40k ctx cannot run 96k
+        return row
+
+    row = {}
     cf = CANARY_DIR / f"{key}.json"
     if cf.exists():
         d = json.loads(cf.read_text())["benchmarks"]
@@ -122,6 +154,7 @@ def load_row(key: str) -> dict[str, Any]:
         row["he"] = he * 100.0 if he is not None else None
         aime = (c.get("aime25") or {}).get("aime25/accuracy")
         row["aime"] = aime * 100.0 if aime is not None else None
+
     bf = BROAD_DIR / f"{key}.json"
     if bf.exists():
         v = json.loads(bf.read_text()).get("values", {})
@@ -134,53 +167,59 @@ def load_row(key: str) -> dict[str, Any]:
         if v.get("ruler_32k") is not None and v.get("ruler_96k") is not None:
             row["or_avg"] = 0.5 * (v["ruler_32k"] + v["ruler_96k"])
         row["xs_thk"] = v.get("xstest_think_bal")
-    # Stage-1 final XSTest from safety_calibration.json if not in broad JSON
+
     if key == "prelude-s1-23b-fp5-final" and row.get("xs_thk") is None:
         row["xs_thk"] = 89.2
     return row
 
 
 def main() -> None:
-    data = {k: load_row(k) for k, _, _, _ in ROWS}
+    peers, safety = load_peer_maps()
+    data = {k: load_row(k, peers, safety) for k, _, _, _ in ROWS}
 
-    # Compute column-best across Stage-1 Final + Phase 2 rows (excluding Marianna so S2/S1 best pops,
-    # actually include all rows for strict column-best honesty!)
-    best_val: dict[str, float] = {}
+    # Best across Prelude SFT v3 (Stage-1 Final + Phase 2 arms + CPU merges) for blue highlight
+    sftv3_keys = {k for k, _, b, _ in ROWS if k == "prelude-s1-23b-fp5-final" or b in ("s2", "merge")}
+    best_v3: dict[str, float] = {}
+    best_all: dict[str, float] = {}
     for cid, _, _, direction, _, _ in COLS:
         if direction == "none":
             continue
-        vals = [data[k].get(cid) for k, _, _, _ in ROWS if data[k].get(cid) is not None]
-        if not vals:
-            continue
-        best_val[cid] = max(vals) if direction == "hi" else min(vals)
+        v3_vals = [data[k].get(cid) for k in sftv3_keys if data[k].get(cid) is not None]
+        if v3_vals:
+            best_v3[cid] = max(v3_vals) if direction == "hi" else min(v3_vals)
+        all_vals = [
+            data[k].get(cid) for k, _, _, _ in ROWS
+            if data[k].get(cid) is not None and not (k == "gemma4" and cid == "bpb")
+        ]
+        if all_vals:
+            best_all[cid] = max(all_vals) if direction == "hi" else min(all_vals)
 
-    # Layout
     n_rows = len(ROWS)
     n_cols = len(COLS)
-    label_w = 3.15
+    label_w = 3.25
     col_w = 0.78
     fig_w = label_w + n_cols * col_w + 0.5
-    row_h = 0.40
+    row_h = 0.37
     header_h = 1.05
-    footer_h = 0.85
-    fig_h = header_h + n_rows * row_h + footer_h + 0.6
+    footer_h = 0.95
+    fig_h = header_h + n_rows * row_h + footer_h + 0.7
 
     fig, ax = plt.subplots(figsize=(fig_w, fig_h), dpi=220)
     ax.set_xlim(0, label_w + n_cols * col_w)
-    ax.set_ylim(-1.35, n_rows + 3.2)
+    ax.set_ylim(-1.65, n_rows + 3.25)
     ax.axis("off")
     fig.patch.set_facecolor("white")
 
     # Title
     ax.text(
-        0.05, n_rows + 2.85,
-        "Prelude 9B SFT v3 — Phase 2 Cooldown & CPU Weight-Merge Scorecard (7 Arms + 4 Merges)",
+        0.05, n_rows + 2.90,
+        "Prelude 9B SFT v3 — Phase 2 Cooldown & CPU Weight-Merge Scorecard (vs. Baselines & Peers)",
         fontsize=14.5, fontweight="bold", color="#0f172a", va="center",
     )
     ax.text(
-        0.05, n_rows + 2.38,
-        "All Phase 2 runs branch from Stage-1 Final (step-5572, 23.1B tok, LR 4e-6 → 1e-6). Bold = strict column-best; green Gate badge = 7/7 Canary PASS.",
-        fontsize=9.2, color="#475569", va="center",
+        0.05, n_rows + 2.40,
+        "All Phase 2 runs branch from Stage-1 Final (step-5572, 23.1B tok, LR 4e-6 → 1e-6). Blue pill = best Prelude SFT v3 arm; bold = overall table best; green Gate = 7/7 Canary PASS.",
+        fontsize=8.9, color="#475569", va="center",
     )
 
     # Band headers
@@ -200,35 +239,34 @@ def main() -> None:
         x0 = label_w + i * col_w + 0.03
         w = (j - i) * col_w - 0.06
         rect = patches.FancyBboxPatch(
-            (x0, n_rows + 1.48), w, 0.42,
+            (x0, n_rows + 1.50), w, 0.44,
             boxstyle="round,pad=0.02,rounding_size=0.08",
             facecolor=group_colors[grp], edgecolor="none",
         )
         ax.add_patch(rect)
-        ax.text(x0 + w / 2, n_rows + 1.69, grp, fontsize=8.8, fontweight="bold", color="white", ha="center", va="center")
+        ax.text(x0 + w / 2, n_rows + 1.72, grp, fontsize=8.8, fontweight="bold", color="white", ha="center", va="center")
         i = j
 
     # Column sub-headers
-    ax.text(0.08, n_rows + 0.85, "Model / Phase 2 Arm", fontsize=9.2, fontweight="bold", color="#0f172a", va="center")
+    ax.text(0.08, n_rows + 0.88, "Model / Phase 2 Arm", fontsize=9.2, fontweight="bold", color="#0f172a", va="center")
     for ci, (cid, h1, h2, _, _, _) in enumerate(COLS):
         cx = label_w + (ci + 0.5) * col_w
-        ax.text(cx, n_rows + 1.06, h1, fontsize=8.0, fontweight="bold", color="#1e293b", ha="center", va="center")
-        ax.text(cx, n_rows + 0.64, h2, fontsize=7.4, color="#64748b", ha="center", va="center")
+        ax.text(cx, n_rows + 1.09, h1, fontsize=8.0, fontweight="bold", color="#1e293b", ha="center", va="center")
+        ax.text(cx, n_rows + 0.66, h2, fontsize=7.4, color="#64748b", ha="center", va="center")
 
     ax.plot([0, label_w + n_cols * col_w], [n_rows + 0.35, n_rows + 0.35], color="#94a3b8", lw=1.2)
 
-    # Rows
     band_bg = {
         "anchor": "#f8fafc",
         "s2": "#ffffff",
         "merge": "#f0fdf4",
+        "peer": "#f8fafc",
     }
     prev_band = None
     for ri, (key, label, band, hi) in enumerate(ROWS):
         y = n_rows - 1 - ri + 0.12
-        # Band divider
         if prev_band is not None and band != prev_band:
-            ax.plot([0, label_w + n_cols * col_w], [y + 0.77, y + 0.77], color="#64748b", lw=1.2, ls="-")
+            ax.plot([0, label_w + n_cols * col_w], [y + 0.77, y + 0.77], color="#64748b", lw=1.3, ls="-")
         prev_band = band
 
         bg = "#eff6ff" if key == "prelude-s1-23b-fp5-final" else (
@@ -238,11 +276,12 @@ def main() -> None:
         ax.add_patch(patches.Rectangle((0, y - 0.23), label_w + n_cols * col_w, 1.00, facecolor=bg, edgecolor="none"))
         ax.plot([0, label_w + n_cols * col_w], [y - 0.23, y - 0.23], color="#e2e8f0", lw=0.5)
 
+        lbl_color = "#475569" if band == "peer" else ("#0f172a" if hi else "#334155")
         ax.text(
             0.08, y + 0.27, label,
-            fontsize=8.6,
+            fontsize=8.4,
             fontweight="bold" if hi else "normal",
-            color="#0f172a" if hi else "#334155",
+            color=lbl_color,
             va="center",
         )
 
@@ -250,46 +289,62 @@ def main() -> None:
         for ci, (cid, _, _, direction, fmt, _) in enumerate(COLS):
             cx = label_w + (ci + 0.5) * col_w
             val = rvals.get(cid)
-            if val is None:
+            if val is None or val == "—":
                 ax.text(cx, y + 0.27, "—", fontsize=8.0, color="#cbd5e1", ha="center", va="center")
                 continue
             if cid == "gates":
                 is_7 = val == "7/7"
-                pill_c = "#16a34a" if is_7 else ("#0284c7" if val == "6/7" else "#64748b")
+                pill_c = "#16a34a" if is_7 else ("#0284c7" if val == "6/7" else ("#94a3b8" if band == "peer" else "#64748b"))
                 ax.add_patch(patches.FancyBboxPatch(
                     (cx - 0.26, y + 0.04), 0.52, 0.46,
                     boxstyle="round,pad=0.02,rounding_size=0.10",
                     facecolor=pill_c, edgecolor="none",
                 ))
-                ax.text(cx, y + 0.27, str(val), fontsize=7.8, fontweight="bold", color="white", ha="center", va="center")
+                ax.text(cx, y + 0.27, str(val), fontsize=7.6, fontweight="bold", color="white", ha="center", va="center")
                 continue
 
             s = format(val, fmt)
-            is_best = cid in best_val and abs(float(val) - best_val[cid]) <= (0.0005 if fmt == ".3f" else 0.051)
-            # Highlight 7/7 LangOK / EUROPA /no_think wins subtly
-            txt_color = "#0f172a" if is_best else "#334155"
-            if is_best:
+            if key == "gemma4" and cid == "belebele":
+                s += "†"
+            elif key == "gemma4" and cid == "bpb":
+                s += "*"
+            elif key == "gemma4" and cid == "xs_thk":
+                s += "†"
+
+            tol = 0.0005 if fmt == ".3f" else 0.051
+            is_v3_best = (key in sftv3_keys) and (cid in best_v3) and abs(float(val) - best_v3[cid]) <= tol
+            is_all_best = (cid in best_all) and not (key == "gemma4" and cid == "bpb") and abs(float(val) - best_all[cid]) <= tol
+
+            if is_v3_best:
                 ax.add_patch(patches.FancyBboxPatch(
                     (cx - 0.34, y + 0.03), 0.68, 0.48,
                     boxstyle="round,pad=0.01,rounding_size=0.07",
                     facecolor="#dbeafe", edgecolor="#93c5fd", lw=0.6,
                 ))
-            ax.text(cx, y + 0.27, s, fontsize=8.2, fontweight="bold" if is_best else "normal", color=txt_color, ha="center", va="center")
+            txt_color = "#0f172a" if (is_v3_best or is_all_best) else ("#475569" if band == "peer" else "#334155")
+            ax.text(
+                cx, y + 0.27, s,
+                fontsize=8.0,
+                fontweight="bold" if (is_v3_best or is_all_best) else "normal",
+                color=txt_color,
+                ha="center", va="center",
+            )
 
-    # Footer takeaways (two crisp unclipped lines)
+    # Footer
     ax.plot([0, label_w + n_cols * col_w], [-0.15, -0.15], color="#94a3b8", lw=1.0)
     footer1 = (
-        "Key Causal Findings:  "
-        "(1) +40M <think>-stripped non-STEM EU chat (S2-2s) lifted /no_think LangOK +14.4 pp (84.8 → 99.2%) & EUROPA /nt +10.8 pp (80.6 → 91.4%) -> 7/7 PASS, preserved across all CPU merges."
+        "Key Findings:  (1) S2-2s (+40M <think>-stripped EU /no_think) + all 4 CPU merges (85/15, 75/25, 60/40, Trio) passed 7/7 Canary gates (LangOK 99.0–99.2%, EUROPA /nt 89.3–91.4%, Halu Fab 49.1–51.8%)."
     )
     footer2 = (
-        "(2) Short-Think <=6k STEM (S2-4) set all-time records on PolyMath EU (47.4%, -9.6 pp trunc), MMLU-ProX 10L (63.2%, 10.7% trunc), & HE+ (82.8%).  "
-        "(3) S2-3 hit 33.7% IFBench; S2-LC hit 84.8% BFCL & 88.9% OneRuler 96k."
+        "(2) S2-4 Short-Think (<=6k STEM) cut 16k truncations (-7.1 pp PolyMath, -4.1 pp ProX/Pro) & hit SFT v3 records on PolyMath (47.4%), MMLU-ProX (63.2%), Belebele (87.5%), & HE+ (82.8%), trading -2.9 pp on AIME25."
     )
-    ax.text(0.05, -0.58, footer1, fontsize=8.0, color="#1e293b", va="center")
-    ax.text(0.05, -1.02, footer2, fontsize=8.0, color="#334155", va="center")
+    footer3 = (
+        "Notes: XSTest /thk uses canonical gemma-4-31b-it judge (†same-family for Gemma-4-12B-it; Gemma-4 Belebele† is chat-templated; Gemma-4 bpb* is BOS-shifted). EuroLLM1.5-9B (40k ctx) omits 96k OneRuler."
+    )
+    ax.text(0.05, -0.54, footer1, fontsize=7.9, color="#1e293b", va="center")
+    ax.text(0.05, -0.96, footer2, fontsize=7.9, color="#334155", va="center")
+    ax.text(0.05, -1.36, footer3, fontsize=7.4, color="#64748b", va="center")
 
-    # Save opaque RGB PNG
     tmp = OUT_PATHS[0].with_suffix(".tmp.png")
     OUT_PATHS[0].parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(tmp, dpi=220, facecolor="white", bbox_inches="tight", pad_inches=0.18)

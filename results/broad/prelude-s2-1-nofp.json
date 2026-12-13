@@ -20,7 +20,8 @@
     "bouquet_chrf": 62.3,
     "polymath": 46.7,
     "mmlu_prox": 61.27,
-    "belebele": 87.31
+    "belebele": 87.31,
+    "europa_alignment_36l_nt": 80.4
   },
   "notes": {
     "bfcl": "MF b174e754 (bfcl_nonlive, n=1390, acc=84.60%)",
@@ -31,6 +32,7 @@
     "bouquet_eu": "TW 66545 (34 non-EN langs x 2 dirs = 10200 items, chrF++=62.30, BLEU=40.78)",
     "polymath_eu": "TW 66533 (6 EU langs x 4 tiers, n=3000, /think, macro=46.70%, dw=27.20%, trunc=37.83%)",
     "mmlu_prox_lite": "TW 66521 (10 EU langs, n=5880, /think, acc=61.27%, extracted=86.16%)",
-    "belebele": "TW 66568 (29 EU langs, 5-shot, mean=87.31%, worst=tur 81.89%, eng=92.11%)"
+    "belebele": "TW 66568 (29 EU langs, 5-shot, mean=87.31%, worst=tur 81.89%, eng=92.11%)",
+    "europa_alignment": "TW 66573 (36 EU langs, /no_think, gemma-4-31b-it: overall=80.4%, RefCal=81.0%, base=70.5%, chal=91.5%)"
   }
 }
