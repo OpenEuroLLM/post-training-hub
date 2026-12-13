@@ -1,0 +1,101 @@
+# Portable prime-rl@poro3 Orchestrator Config Template — Prelude 9B Fast /no_think Smoke
+# Tests EU32 language compliance + 50/50 safety refusal calibration at 2k token cap for rapid timing profiling.
+
+batch_size = ${BATCH_SIZE}
+group_size = ${GROUP_SIZE}
+max_steps = ${MAX_STEPS}
+max_off_policy_steps = ${MAX_OFF_POLICY_STEPS}
+seq_len = ${SEQ_LEN}
+oversampling_factor = ${OVERSAMPLING_FACTOR}
+
+[algo]
+type = "grpo"
+
+[model]
+name = "${MODEL}"
+
+[model.client]
+dp_rank_count = 1
+base_url = ${BASE_URL_TOML}
+
+[wandb]
+project = "${WANDB_PROJECT}"
+name = "${FULL_RUN_NAME}-orch"
+offline = ${WANDB_OFFLINE}
+
+[wandb.log_extras]
+samples = false
+
+[train.sampling]
+temperature = ${TEMPERATURE}
+max_completion_tokens = ${MAX_COMPLETION_TOKENS}
+
+[renderer]
+name = "default"
+reasoning_parser = "think"
+tool_parser = "qwen3"
+enable_thinking = true
+
+[ckpt]
+interval = ${CKPT_INTERVAL}
+keep_last = ${CKPT_KEEP_LAST}
+resume_step = -1
+wait_for_weights_timeout = 1800
+
+[[train.env]]
+id = "rubric-judge-env"
+name = "judge-eu31-nothink"
+ratio = 0.50
+
+[train.env.sampling]
+extra_body = { chat_template_kwargs = { enable_thinking = false } }
+
+[train.env.args]
+custom_rm = true
+judge_model_path = "${JUDGE_MODEL}"
+rm_server_url = "${JUDGE_URL}"
+judge_prompt_style = "legacy"
+max_judge_tokens = 64
+dataset_path = "${EU31_JUDGE_DATASET}"
+use_finnish = false
+system_prompt = ""
+language_reward_weight = ${EU_LANG_REWARD_WEIGHT}
+language_reward_scope = "${LANGUAGE_REWARD_SCOPE}"
+
+[[train.env]]
+id = "rubric-judge-env"
+name = "judge-safety-nothink"
+ratio = 0.50
+
+[train.env.sampling]
+extra_body = { chat_template_kwargs = { enable_thinking = false } }
+
+[train.env.args]
+custom_rm = true
+judge_model_path = "${JUDGE_MODEL}"
+rm_server_url = "${JUDGE_URL}"
+judge_prompt_style = "legacy"
+max_judge_tokens = 64
+dataset_path = "${SAFETY_CAL_DATASET}"
+use_finnish = false
+system_prompt = ""
+language_reward_weight = 0.20
+language_reward_scope = "${LANGUAGE_REWARD_SCOPE}"
+
+[[pre_batch_filters]]
+type = "gibberish"
+enforce = false
+
+[[pre_batch_filters]]
+type = "repetition"
+enforce = false
+
+[[pre_batch_filters]]
+type = "zero_advantage"
+enforce = true
+
+[weight_broadcast]
+type = "nccl"
+host = "${TRAIN_NODE_IP}"
+port = ${BROADCAST_PORT}
+inference_world_size = ${NUM_INF_INSTANCES}
