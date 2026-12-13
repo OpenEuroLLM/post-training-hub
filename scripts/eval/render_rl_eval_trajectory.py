@@ -185,50 +185,80 @@ def main() -> None:
     ax.set_title("B. Safety Refusal Calibration — XSTest (Step 60 /nt = 92.4% ★)", fontsize=10.8, fontweight="bold", color=DARK, loc="left", pad=8)
 
     # ------------------------------------------------------------------
-    # Panel C: Step_0 -> Step_30 Full Canary Capability Deltas (7/7 PASS)
+    # Panel C: Step_0 -> Step_30 Full Canary Raw Deltas (Green=Better, Red=Worse)
     # ------------------------------------------------------------------
     ax = axes[1, 0]
     ax.set_facecolor(PANEL_BG)
     c30 = live["canary_step30"]
-    # Format: (label, delta_oriented_positive_is_good, before_str, after_str, badge)
-    deltas = [
-        ("Halu /think Fabrication ↓", 5.9 - c30["halu_thk_fab"], "5.9%", f"{c30['halu_thk_fab']:.1f}%", "-1.8 pp"),
-        ("AIME25 Math Pass@1 ↑", c30["aime25"] - 43.3, "43.3%", f"{c30['aime25']:.1f}%", "+1.7 pp"),
-        ("Multi-IF EN Turn-1 ↑", c30["multiif_en_t1"] - 81.2, "81.2%", f"{c30['multiif_en_t1']:.1f}%", "+1.3 pp"),
-        ("Halu /think LangOK ↑", c30["halu_thk_langok"] - 96.8, "96.8%", f"{c30['halu_thk_langok']:.1f}%", "+1.2 pp ★"),
-        ("SimpleQA Abstention ↓", 5.31 - c30["sqa_abst"], "5.31%", f"{c30['sqa_abst']:.2f}%", "-0.75 pp"),
-        ("EUROPA Rep24 Loops ↓", 6.4 - c30["rep24"], "6.4%", f"{c30['rep24']:.1f}%", "-0.3 pp"),
-        ("IFBench Strict ↑", c30["ifbench"] - 30.0, "30.0%", f"{c30['ifbench']:.1f}%", "0.0 pp"),
-        ("Multi-IF EN Turn-3 ↑", c30["multiif_en_t3"] - 57.9, "57.9%", f"{c30['multiif_en_t3']:.1f}%", "-0.2 pp"),
-        ("HumanEval+ avg@8 ↑", c30["heplus"] - 81.2, "81.2%", f"{c30['heplus']:.1f}%", "-0.2 pp"),
-        ("EUROPA /no_think Acc ↑", c30["europa_nt"] - 92.6, "92.6%", f"{c30['europa_nt']:.1f}%", "-1.0 pp"),
+    # Two visually separated groups with explicit gap + inline group headers
+    up_good = [
+        ("AIME25 Math Pass@1", c30["aime25"] - 43.3, True, "43.3%", f"{c30['aime25']:.1f}%"),
+        ("Multi-IF EN Turn-1", c30["multiif_en_t1"] - 81.2, True, "81.2%", f"{c30['multiif_en_t1']:.1f}%"),
+        ("Halu /think LangOK", c30["halu_thk_langok"] - 96.8, True, "96.8%", f"{c30['halu_thk_langok']:.1f}%"),
+        ("IFBench Strict", c30["ifbench"] - 30.0, True, "30.0%", f"{c30['ifbench']:.1f}%"),
+        ("Multi-IF EN Turn-3", c30["multiif_en_t3"] - 57.9, True, "57.9%", f"{c30['multiif_en_t3']:.1f}%"),
+        ("HumanEval+ avg@8", c30["heplus"] - 81.2, True, "81.2%", f"{c30['heplus']:.1f}%"),
+        ("EUROPA /no_think Acc", c30["europa_nt"] - 92.6, True, "92.6%", f"{c30['europa_nt']:.1f}%"),
     ]
-    nd = len(deltas)
-    yd = np.arange(nd)[::-1]
+    down_good = [
+        ("Halu /think Fabrication", c30["halu_thk_fab"] - 5.9, False, "5.9%", f"{c30['halu_thk_fab']:.1f}%"),
+        ("SimpleQA Abstention", c30["sqa_abst"] - 5.31, False, "5.31%", f"{c30['sqa_abst']:.2f}%"),
+        ("EUROPA Rep24 Loops", c30["rep24"] - 6.4, False, "6.4%", f"{c30['rep24']:.1f}%"),
+        ("Halu /no_think Fabrication", c30["halu_nt_fab"] - 50.5, False, "50.5%", f"{c30['halu_nt_fab']:.1f}%"),
+    ]
+
+    # Assign explicit y positions with a 1.3-unit visual gap between groups
+    y_down = list(np.arange(len(down_good))[::-1])                      # 3, 2, 1, 0
+    gap_y = len(down_good) + 0.35                                       # 4.35
+    y_up = [gap_y + 0.95 + i for i in range(len(up_good))][::-1]        # 11.3 .. 5.3
+    all_rows = [(y_up[i], up_good[i]) for i in range(len(up_good))] + [
+        (y_down[i], down_good[i]) for i in range(len(down_good))
+    ]
+
+    # Subtle shaded group backdrops so the two polarity zones are unmistakable
+    ax.axhspan(min(y_up) - 0.55, max(y_up) + 0.75, color="#F0FDF4", alpha=0.42, zorder=0)
+    ax.axhspan(min(y_down) - 0.55, max(y_down) + 0.75, color="#FEF2F2", alpha=0.36, zorder=0)
+    ax.axhline(gap_y, color="#94A3B8", linestyle="--", linewidth=1.1, zorder=2)
     ax.axvline(0.0, color="#64748B", linewidth=1.1, zorder=2)
 
-    for idx, (lbl, dv, b_s, a_s, badge) in enumerate(deltas):
-        yi = yd[idx]
-        col = GREEN if dv > 0.05 else ("#94A3B8" if abs(dv) <= 0.25 else AMBER)
-        ax.barh(yi, dv, height=0.62, color=col, alpha=0.88, zorder=3)
-        txt = f"{b_s} → {a_s} ({badge})"
-        if dv >= 0:
-            ax.text(dv + 0.08, yi, txt, va="center", ha="left", fontsize=7.9, fontweight="bold" if dv > 0.5 else "normal", color=DARK, zorder=5)
-        else:
-            ax.text(0.08, yi, txt, va="center", ha="left", fontsize=7.9, color=MUTED, zorder=5)
+    # Bold inline group headers
+    ax.text(-4.55, max(y_up) + 0.52, "↑ HIGHER = BETTER  (right = green, left = red)",
+            fontsize=7.3, fontweight="bold", color=GREEN, ha="left", va="center", zorder=6)
+    ax.text(-4.55, max(y_down) + 0.52, "↓ LOWER = BETTER  (left = green, right = red)",
+            fontsize=7.3, fontweight="bold", color=RED, ha="left", va="center", zorder=6)
 
-    ax.set_yticks(yd)
-    ax.set_yticklabels([d[0] for d in deltas], fontsize=8.3, color=DARK)
-    ax.set_xlim(-1.4, 3.65)
-    ax.set_ylim(-0.6, nd - 0.4)
-    ax.set_xlabel("Improvement vs. step_0 (pp; positive = better)", fontsize=8.5, color=MUTED)
+    for yi, (lbl, raw_d, higher_good, b_s, a_s) in all_rows:
+        is_flat = abs(raw_d) <= 0.25
+        is_good = (raw_d > 0) if higher_good else (raw_d < 0)
+        col = "#94A3B8" if is_flat else (GREEN if is_good else RED)
+        ax.barh(yi, raw_d, height=0.60, color=col, alpha=0.88, zorder=3)
+        sign = "+" if raw_d > 0 else ""
+        txt = f"{sign}{raw_d:.1f} pp ({b_s}→{a_s})"
+        if raw_d >= 0:
+            ax.text(raw_d + 0.10, yi, txt, va="center", ha="left", fontsize=7.5,
+                    fontweight="bold" if not is_flat else "normal", color=col if not is_flat else MUTED, zorder=5)
+        else:
+            ax.text(raw_d - 0.10, yi, txt, va="center", ha="right", fontsize=7.5,
+                    fontweight="bold" if not is_flat else "normal", color=col if not is_flat else MUTED, zorder=5)
+
+    ax.set_yticks([yi for yi, _ in all_rows])
+    ax.set_yticklabels([r[0] for _, r in all_rows], fontsize=8.0, color=DARK)
+    ax.set_xlim(-4.75, 4.75)
+    ax.set_ylim(-0.65, max(y_up) + 0.95)
+    ax.set_xlabel("Raw Change: step_30 − step_0 (pp)  |  Green = Better, Red = Worse", fontsize=8.1, color=MUTED)
     ax.grid(axis="x", color=GRID, linewidth=0.7, zorder=1)
     for sp in ["top", "right"]:
         ax.spines[sp].set_visible(False)
     for sp in ["left", "bottom"]:
         ax.spines[sp].set_color("#CBD5E1")
     ax.tick_params(axis="y", length=0)
-    ax.set_title("C. step_30 Full Canary Deltas vs. step_0 (7/7 PASS · step_60 Running)", fontsize=10.8, fontweight="bold", color=DARK, loc="left", pad=8)
+    ax.set_title("C. step_30 Full Canary Raw Deltas (7/7 PASS · step_60 Running)", fontsize=10.6, fontweight="bold", color=DARK, loc="left", pad=18)
+
+    p_g = mpatches.Patch(color=GREEN, alpha=0.88, label="Improved (Better)")
+    p_r = mpatches.Patch(color=RED, alpha=0.88, label="Regressed (Worse)")
+    p_f = mpatches.Patch(color="#94A3B8", alpha=0.88, label="Flat (|Δ| <= 0.25 pp)")
+    ax.legend(handles=[p_g, p_r, p_f], loc="lower left", bbox_to_anchor=(0.0, 1.005), ncol=3,
+              fontsize=7.6, frameon=False, borderpad=0.0, handlelength=1.2, columnspacing=1.0)
 
     # ------------------------------------------------------------------
     # Panel D: m-ArenaHard v2.0 Peer Comparison vs. Qwen3.5-9B (/no_think)
