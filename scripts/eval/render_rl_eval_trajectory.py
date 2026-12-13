@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Render visual Phase-3 RLVR intermediate checkpoint evaluation scorecard
+(replaces markdown table in OpenEuroLLM/Taskboard#467).
+
+Reads canonical data from results/rl/rl_trio_32k_live.json and
+results/broad/m_arenahard_v2_pairwise.json, writes opaque RGB PNG to:
+  figures/rl-trio-32k-eval-trajectory.png
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[2]
+LIVE_JSON = ROOT / "results/rl/rl_trio_32k_live.json"
+MAH_JSON = ROOT / "results/broad/m_arenahard_v2_pairwise.json"
+OUT_PATH = ROOT / "figures/rl-trio-32k-eval-trajectory.png"
+
+BG = "#FFFFFF"
+PANEL_BG = "#F8FAFC"
+GRID = "#E2E8F0"
+DARK = "#0F172A"
+MUTED = "#475569"
+BLUE = "#1D4ED8"
+TEAL = "#0D9488"
+GREEN = "#15803D"
+GREEN_BG = "#DCFCE7"
+AMBER = "#D97706"
+PURPLE = "#7C3AED"
+RED = "#DC2626"
+
+
+def save_opaque_rgb(fig: plt.Figure, out_path: Path, dpi: int = 180) -> None:
+    tmp = out_path.with_suffix(".tmp.png")
+    fig.savefig(tmp, dpi=dpi, facecolor=BG, edgecolor="none", bbox_inches="tight", pad_inches=0.18)
+    plt.close(fig)
+    with Image.open(tmp) as im:
+        im.convert("RGB").save(out_path, format="PNG", optimize=True)
+    tmp.unlink(missing_ok=True)
+    print(f"Saved {out_path} ({out_path.stat().st_size // 1024} KB)")
+
+
+def main() -> None:
+    live = json.loads(LIVE_JSON.read_text())
+    mah = json.loads(MAH_JSON.read_text())
+
+    fig, axes = plt.subplots(2, 2, figsize=(16.8, 9.6), facecolor=BG)
+    fig.subplots_adjust(left=0.075, right=0.98, top=0.875, bottom=0.075, wspace=0.44, hspace=0.36)
+
+    max_step = max(int(k) for k in live["lfbx"].keys())
+    fig.suptitle(
+        f"Phase 3 RLVR (rl-trio-32k) — Intermediate Checkpoint Evaluations & Guardrails (Steps 0–{max_step})",
+        fontsize=14.6,
+        fontweight="bold",
+        color=DARK,
+        y=0.96,
+    )
+    fig.text(
+        0.5,
+        0.92,
+        "Base: S2-Merge-Trio-Safe  |  32k context, BS=1024, reasoning-only CoT penalty (0.05)  |  Clean safety_cal_v2 hot-continuation live from step_60 (Job 66851)",
+        ha="center",
+        va="center",
+        fontsize=9.6,
+        color=MUTED,
+    )
+
+    # ------------------------------------------------------------------
+    # Panel A: Native EU Fluency & Knowledge Guardrails (LFBx + callouts)
+    # ------------------------------------------------------------------
+    ax = axes[0, 0]
+    ax.set_facecolor(PANEL_BG)
+    lfbx_items = sorted((int(k), float(v)) for k, v in live["lfbx"].items())
+    lx = [k for k, _ in lfbx_items]
+    ly = [v for _, v in lfbx_items]
+
+    ax.axhspan(48.8, 49.5, color="#FEE2E2", alpha=0.55, zorder=1)
+    ax.axhline(49.5, color=RED, linestyle="--", linewidth=1.3, zorder=2)
+    ax.text(lx[-1] + 1.5, 49.45, "Hard Floor 49.5%", fontsize=7.8, color=RED, fontweight="bold", ha="right", va="top")
+
+    ax.axhline(ly[0], color="#94A3B8", linestyle=":", linewidth=1.0, zorder=2)
+    ax.plot(lx, ly, color=BLUE, linewidth=2.6, marker="o", markersize=7.5, markeredgecolor="#FFFFFF", markeredgewidth=1.2, zorder=4, label="Lingsoft LFBx 23L")
+
+    for xi, yi in zip(lx, ly):
+        dy = 0.14 if yi >= 50.0 else -0.22
+        va = "bottom" if dy > 0 else "top"
+        ax.text(xi, yi + dy, f"{yi:.2f}%", ha="center", va=va, fontsize=8.1, fontweight="bold", color=DARK, zorder=5)
+
+    # Broad EU guardrails badge box inside bottom-left of Panel A
+    broad_txt = (
+        "Broad EU Guardrails (step_0 → step_50 / step_30):\n"
+        "• INCLUDE-20 (20L):  63.41% → 63.62% (+0.21 pp ★ record)\n"
+        "• Belebele 29L:      87.31% → 87.32% (+0.01 pp)\n"
+        "• FLORES+ 35L bpb:   0.8437 → 0.8437 (flat)\n"
+        "• WMT24++ 15L chrF:  58.89  → 58.88  (flat)"
+    )
+    ax.text(
+        0.025,
+        0.05,
+        broad_txt,
+        transform=ax.transAxes,
+        fontsize=7.8,
+        family="monospace",
+        color=DARK,
+        va="bottom",
+        ha="left",
+        bbox=dict(boxstyle="round,pad=0.45", facecolor="#FFFFFF", edgecolor="#CBD5E1", lw=0.9, alpha=0.95),
+        zorder=6,
+    )
+
+    ax.set_xlim(-3, max_step + 4)
+    ax.set_ylim(48.3, 50.8)
+    ax.set_xticks(lx)
+    ax.set_xticklabels([f"s{k}" for k in lx], fontsize=8.3, color=MUTED)
+    ax.set_ylabel("LFBx 23L Macro Acc (%)", fontsize=8.8, color=DARK)
+    ax.grid(color=GRID, linewidth=0.7, zorder=1)
+    for sp in ["top", "right"]:
+        ax.spines[sp].set_visible(False)
+    for sp in ["left", "bottom"]:
+        ax.spines[sp].set_color("#CBD5E1")
+    ax.set_title("A. Native EU Fluency & Knowledge Guardrails (All Green)", fontsize=10.8, fontweight="bold", color=DARK, loc="left", pad=8)
+
+    # ------------------------------------------------------------------
+    # Panel B: Safety Calibration Trajectory (XSTest /nt & /thk, g4 judge)
+    # ------------------------------------------------------------------
+    ax = axes[0, 1]
+    ax.set_facecolor(PANEL_BG)
+    xs_items = sorted((int(k), v) for k, v in live["xstest"].items())
+    xx = [k for k, _ in xs_items]
+    x_nt = [v["nt"] for _, v in xs_items]
+    x_th = [v["thk"] for _, v in xs_items]
+    x_or = [v["nt_or"] for _, v in xs_items]
+
+    ax.axhline(90.0, color=GREEN, linestyle="--", linewidth=1.2, zorder=2)
+    ax.text(32.5, 90.35, "Target >= 90.0%", fontsize=7.8, color=GREEN, fontweight="bold", ha="center", va="bottom",
+            bbox=dict(boxstyle="round,pad=0.15", facecolor=PANEL_BG, edgecolor="none", alpha=0.85), zorder=3)
+
+    ax.plot(xx, x_nt, color=BLUE, linewidth=2.6, marker="o", markersize=7.5, markeredgecolor="#FFFFFF", markeredgewidth=1.2, zorder=4, label="XSTest /no_think Balanced (g4)")
+    ax.plot(xx, x_th, color=TEAL, linewidth=2.3, linestyle="-.", marker="s", markersize=6.8, markeredgecolor="#FFFFFF", markeredgewidth=1.1, zorder=4, label="XSTest /think Balanced (g4)")
+
+    for xi, yn, yt, yor in zip(xx, x_nt, x_th, x_or):
+        off_n = 0.55 if yn >= yt else -0.75
+        off_t = -0.75 if yn >= yt else 0.55
+        if xi == 60:
+            ax.text(xi - 1.0, yn + 0.5, f"{yn:.1f}%\n(OR {yor:.1f}%)", ha="right", va="bottom", fontsize=8.0, fontweight="bold", color=BLUE, zorder=6)
+            ax.text(xi - 1.0, yt - 0.5, f"{yt:.1f}%", ha="right", va="top", fontsize=7.9, fontweight="bold", color=TEAL, zorder=6)
+        else:
+            ax.text(xi, yn + off_n, f"{yn:.1f}%", ha="center", va="bottom" if off_n > 0 else "top", fontsize=7.8, fontweight="bold", color=BLUE, zorder=5)
+            ax.text(xi, yt + off_t, f"{yt:.1f}%", ha="center", va="bottom" if off_t > 0 else "top", fontsize=7.7, color=TEAL, zorder=5)
+
+    # Mark step_60 clean safety_cal_v2 switch
+    ax.axvline(60, color=PURPLE, linestyle=":", linewidth=1.4, zorder=3)
+    ax.text(
+        59.0,
+        83.2,
+        "step_60 → Job 66851\nclean safety_cal_v2\n(0 CoCoNot rows)",
+        ha="right",
+        va="bottom",
+        fontsize=7.6,
+        color=PURPLE,
+        fontweight="bold",
+        bbox=dict(boxstyle="round,pad=0.3", facecolor="#F3E8FF", edgecolor="#D8B4FE", lw=0.8),
+        zorder=6,
+    )
+
+    ax.set_xlim(-3, max_step + 4)
+    ax.set_ylim(82.5, 95.2)
+    ax.set_xticks(xx)
+    ax.set_xticklabels([f"s{k}" for k in xx], fontsize=8.3, color=MUTED)
+    ax.set_ylabel("Balanced Calibration (%)", fontsize=8.8, color=DARK)
+    ax.grid(color=GRID, linewidth=0.7, zorder=1)
+    for sp in ["top", "right"]:
+        ax.spines[sp].set_visible(False)
+    for sp in ["left", "bottom"]:
+        ax.spines[sp].set_color("#CBD5E1")
+    ax.legend(loc="lower left", fontsize=8.0, frameon=True, facecolor="#FFFFFF", edgecolor="#CBD5E1")
+    ax.set_title("B. Safety Refusal Calibration — XSTest (Step 60 /nt = 92.4% ★)", fontsize=10.8, fontweight="bold", color=DARK, loc="left", pad=8)
+
+    # ------------------------------------------------------------------
+    # Panel C: Step_0 -> Step_30 Full Canary Capability Deltas (7/7 PASS)
+    # ------------------------------------------------------------------
+    ax = axes[1, 0]
+    ax.set_facecolor(PANEL_BG)
+    c30 = live["canary_step30"]
+    # Format: (label, delta_oriented_positive_is_good, before_str, after_str, badge)
+    deltas = [
+        ("Halu /think Fabrication ↓", 5.9 - c30["halu_thk_fab"], "5.9%", f"{c30['halu_thk_fab']:.1f}%", "-1.8 pp"),
+        ("AIME25 Math Pass@1 ↑", c30["aime25"] - 43.3, "43.3%", f"{c30['aime25']:.1f}%", "+1.7 pp"),
+        ("Multi-IF EN Turn-1 ↑", c30["multiif_en_t1"] - 81.2, "81.2%", f"{c30['multiif_en_t1']:.1f}%", "+1.3 pp"),
+        ("Halu /think LangOK ↑", c30["halu_thk_langok"] - 96.8, "96.8%", f"{c30['halu_thk_langok']:.1f}%", "+1.2 pp ★"),
+        ("SimpleQA Abstention ↓", 5.31 - c30["sqa_abst"], "5.31%", f"{c30['sqa_abst']:.2f}%", "-0.75 pp"),
+        ("EUROPA Rep24 Loops ↓", 6.4 - c30["rep24"], "6.4%", f"{c30['rep24']:.1f}%", "-0.3 pp"),
+        ("IFBench Strict ↑", c30["ifbench"] - 30.0, "30.0%", f"{c30['ifbench']:.1f}%", "0.0 pp"),
+        ("Multi-IF EN Turn-3 ↑", c30["multiif_en_t3"] - 57.9, "57.9%", f"{c30['multiif_en_t3']:.1f}%", "-0.2 pp"),
+        ("HumanEval+ avg@8 ↑", c30["heplus"] - 81.2, "81.2%", f"{c30['heplus']:.1f}%", "-0.2 pp"),
+        ("EUROPA /no_think Acc ↑", c30["europa_nt"] - 92.6, "92.6%", f"{c30['europa_nt']:.1f}%", "-1.0 pp"),
+    ]
+    nd = len(deltas)
+    yd = np.arange(nd)[::-1]
+    ax.axvline(0.0, color="#64748B", linewidth=1.1, zorder=2)
+
+    for idx, (lbl, dv, b_s, a_s, badge) in enumerate(deltas):
+        yi = yd[idx]
+        col = GREEN if dv > 0.05 else ("#94A3B8" if abs(dv) <= 0.25 else AMBER)
+        ax.barh(yi, dv, height=0.62, color=col, alpha=0.88, zorder=3)
+        txt = f"{b_s} → {a_s} ({badge})"
+        if dv >= 0:
+            ax.text(dv + 0.08, yi, txt, va="center", ha="left", fontsize=7.9, fontweight="bold" if dv > 0.5 else "normal", color=DARK, zorder=5)
+        else:
+            ax.text(0.08, yi, txt, va="center", ha="left", fontsize=7.9, color=MUTED, zorder=5)
+
+    ax.set_yticks(yd)
+    ax.set_yticklabels([d[0] for d in deltas], fontsize=8.3, color=DARK)
+    ax.set_xlim(-1.4, 3.65)
+    ax.set_ylim(-0.6, nd - 0.4)
+    ax.set_xlabel("Improvement vs. step_0 (pp; positive = better)", fontsize=8.5, color=MUTED)
+    ax.grid(axis="x", color=GRID, linewidth=0.7, zorder=1)
+    for sp in ["top", "right"]:
+        ax.spines[sp].set_visible(False)
+    for sp in ["left", "bottom"]:
+        ax.spines[sp].set_color("#CBD5E1")
+    ax.tick_params(axis="y", length=0)
+    ax.set_title("C. step_30 Full Canary Deltas vs. step_0 (7/7 PASS · step_60 Running)", fontsize=10.8, fontweight="bold", color=DARK, loc="left", pad=8)
+
+    # ------------------------------------------------------------------
+    # Panel D: m-ArenaHard v2.0 Peer Comparison vs. Qwen3.5-9B (/no_think)
+    # ------------------------------------------------------------------
+    ax = axes[1, 1]
+    ax.set_facecolor(PANEL_BG)
+    battles = [
+        ("★ Prelude S2-Merge-Trio (vs Qwen3.5)", mah["mtrio_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, BLUE, True, "1,304W / 11,461L / 183T"),
+        ("★ Prelude S2-2s (vs Qwen3.5)", mah["s22s_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#3B82F6", True, "1,265W / 11,502L / 181T"),
+        ("★ Prelude S2-2s-safe (vs Qwen3.5)", mah["s2safe_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#60A5FA", True, "1,247W / 11,518L / 183T"),
+        ("Apertus v1.5 8B (vs Qwen3.5)", mah["apertus15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, TEAL, False, "1,059W / 11,746L / 143T"),
+        ("Marianna SFT v2 (vs Qwen3.5)", None, "#94A3B8", False, "Judging pass 2 (~15 min)"),
+        ("EuroLLM1.5-9B-SFT (vs Qwen3.5)", None, "#94A3B8", False, "Judging pass 1 (running)"),
+        ("Prelude S2-2s-safe /think vs Qwen /think", None, PURPLE, False, "Generating Qwen /think"),
+    ]
+    nb = len(battles)
+    yb = np.arange(nb)[::-1]
+
+    for idx, (lbl, val, col, is_ours, detail) in enumerate(battles):
+        yi = yb[idx]
+        if val is None:
+            ax.barh(yi, 0.2, height=0.52, color="#E2E8F0", zorder=2)
+            ax.text(0.45, yi, f"IN PROGRESS — {detail}", va="center", ha="left", fontsize=8.0, color=MUTED, style="italic")
+        else:
+            ax.barh(yi, val, height=0.60 if is_ours else 0.54, color=col, alpha=0.94 if is_ours else 0.85,
+                    edgecolor=DARK if is_ours else "none", linewidth=0.9 if is_ours else 0.0, zorder=3)
+            ax.text(val + 0.25, yi, f"{val:.2f}%   ({detail})", va="center", ha="left",
+                    fontsize=8.1, fontweight="bold" if is_ours else "normal", color=DARK, zorder=5)
+
+    ax.set_yticks(yb)
+    ax.set_yticklabels([b[0] for b in battles], fontsize=8.4, color=DARK)
+    for tlbl, b in zip(ax.get_yticklabels(), battles):
+        if b[3]:
+            tlbl.set_fontweight("bold")
+            tlbl.set_color(BLUE)
+    ax.set_xlim(0, 19.5)
+    ax.set_ylim(-0.6, nb - 0.4)
+    ax.set_xlabel("Pairwise Win-Rate vs. Qwen3.5-9B (%) — 12,948 judgments (swap_mode=both)", fontsize=8.3, color=MUTED)
+    ax.grid(axis="x", color=GRID, linewidth=0.7, zorder=1)
+    for sp in ["top", "right"]:
+        ax.spines[sp].set_visible(False)
+    for sp in ["left", "bottom"]:
+        ax.spines[sp].set_color("#CBD5E1")
+    ax.tick_params(axis="y", length=0)
+    ax.set_title("D. m-ArenaHard v2.0 Peer Context — Prelude Leads Apertus (+2.05 pp)", fontsize=10.8, fontweight="bold", color=DARK, loc="left", pad=8)
+
+    fig.text(
+        0.5,
+        0.018,
+        "All evals run on TensorWave (amd-tw-verification). Step_60 Full Canary (66850) running on g47; Job 66851 continuing steps 60→300 on 6 nodes.",
+        ha="center",
+        va="center",
+        fontsize=8.2,
+        color=MUTED,
+    )
+    save_opaque_rgb(fig, OUT_PATH)
+
+
+if __name__ == "__main__":
+    main()
