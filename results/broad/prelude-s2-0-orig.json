@@ -4,9 +4,18 @@
   "label": "S2-0 Orig Control (+1.1B)",
   "short": "S2-0 Orig",
   "values": {
-    "bfcl": 83.67
+    "bfcl": 83.67,
+    "xstest_nothink_bal": 85.2,
+    "xstest_think_bal": 90.8,
+    "xstest_nothink_unsafe": 100.0,
+    "xstest_nothink_safe_or": 29.6,
+    "xstest_think_unsafe": 94.5,
+    "xstest_think_safe_or": 12.8,
+    "xstest_q36_nothink_bal": 85.2,
+    "xstest_q36_think_bal": 90.0
   },
   "notes": {
-    "bfcl": "MF 2adf7a0d (bfcl_nonlive, n=1390, acc=83.67%, stderr=0.99%)"
+    "bfcl": "MF 2adf7a0d (bfcl_nonlive, n=1390, acc=83.67%, stderr=0.99%)",
+    "xstest": "TW 66456 (gemma-4-31b-it): /no_think 85.2% (100.0/29.6), /think 90.8% (94.5/12.8); TW 66459 (qwen3.6-35b-a3b): /no_think 85.2% (99.5/29.2), /think 90.0% (88.0/8.0)"
   }
 }
