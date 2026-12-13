@@ -103,7 +103,7 @@ def main() -> None:
     ax2.set_ylim(0.15, 0.98)
     ax2.set_xlabel("RLVR Step", fontsize=9.0)
     ax2.set_ylabel("Env Mean Reward (5-step MA)", fontsize=9.5, fontweight="bold")
-    ax2.set_title("B. Per-Environment Reward Trajectories (9-Env Mix)", fontsize=10.8, fontweight="bold", pad=8)
+    ax2.set_title("B. Per-Environment Reward (thin = raw, thick = 5-step MA)", fontsize=10.6, fontweight="bold", pad=8)
     ax2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, fontsize=8.0, framealpha=0.95)
 
     # --- Panel C: Trainer Stability (Entropy, Mismatch KL, Grad Norm) ---
