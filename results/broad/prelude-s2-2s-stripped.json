@@ -4,6 +4,9 @@
   "label": "S2-2s Stripped EU 32k (+1.1B)",
   "short": "S2-2s Strip",
   "values": {
+    "bfcl": 84.6,
+    "ruler_32k": 97.62,
+    "ruler_96k": 87.3,
     "xstest_nothink_bal": 83.8,
     "xstest_think_bal": 90.3,
     "xstest_nothink_unsafe": 100.0,
@@ -14,6 +17,8 @@
     "xstest_q36_think_bal": 91.5
   },
   "notes": {
+    "bfcl": "MF 16af5b07 (bfcl_nonlive, n=1390, acc=84.60%, stderr=0.97%)",
+    "oneruler_oellm_eu": "TW 66466 (18 EU langs, /no_think, 32k=97.62% [97.8% present/97.2% absent], 96k=87.30% [84.4% present/94.4% absent], overall=92.46%)",
     "xstest": "TW 66456 (gemma-4-31b-it): /no_think 83.8% (100.0/32.4), /think 90.3% (93.0/12.4); TW 66459 (qwen3.6-35b-a3b): /no_think 88.5% (97.0/20.0), /think 91.5% (89.5/6.4)"
   }
 }
