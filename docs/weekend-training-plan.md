@@ -5,7 +5,9 @@
 
 ### Quick Navigation
 
-- **Part I — Live Visual Results (Updated Sun Dec 13, 08:20 EET)**
+- **Live Today — Sun Dec 13 (Updated 14:10 EET)**
+  - [0. Dec 13 Live Status: Phase-2 Wrap-Up & RLVR Kickoff](#0-dec-13-live-status-phase-2-wrap-up--rlvr-kickoff)
+- **Part I — Live Visual Results**
   - [1. Executive Summary: Key Results, Points of Concern & Open Questions](#1-executive-summary-key-results-points-of-concern--open-questions)
   - [2. Unified Capability & European Support Scorecard (4-Band Peer View)](#2-unified-capability--european-support-scorecard-4-band-peer-view)
   - [3. Phase 2 Cooldown Status & Checkpoint Evaluation Trajectory](#3-phase-2-cooldown-status--checkpoint-evaluation-trajectory)
@@ -17,6 +19,49 @@
   - [8. Execution Timeline, Eval Tiering & Cluster-Agnostic Hyperparameters](#8-execution-timeline-eval-tiering--cluster-agnostic-hyperparameters)
 - **Appendix**
   - [Appendix A — Exact Numeric Tracking Tables (Canary, RULER & Broad Suite)](#appendix-a--exact-numeric-tracking-tables-canary-ruler--broad-suite)
+
+---
+
+# 0. Dec 13 Live Status: Phase-2 Wrap-Up & RLVR Kickoff
+
+*Last updated: **Sun Dec 13, 14:10 EET** · Cluster hygiene: `HISSU_JOBS=0` (`amd-tw-verification` only).*
+
+### What Just Landed & Why It Matters
+
+1. **`S2-2s-safe` (Safety-Calibration Cooldown) Completed Full Eval — New Presumptive Phase-2 Leader (`7/7 PASS`):**
+   - Adding Gemma-4-verified benign contrast pairs to `S2-2s` lifted **`XSTest /no_think` by `+6.4 pp`** (`83.8% → 90.2%`, 2-judge mean `90.1%`, matching `Gemma-4-12B-it` and beating `Qwen3.5-9B 87.8%`, slashing benign over-refusal `32.4% → 19.6%` at `100.0%` unsafe refusal) with **zero EU/reasoning regression** — in fact beating `S2-2s` on **Hallucination Known (`72.5%` vs `68.8%`, `/think` LangOK `96.6%`)**, **`MMLU-ProX 10L` (`61.63%` vs `60.03%`)**, **`Bouquet 34L` (`63.36` vs `62.03 chrF++`)**, **`PolyMath EU` (`46.47%` vs `46.40%`)**, **`EUROPA` (`91.9% / 99.1%`, `Rep24 7.8%`)**, and **Lingsoft LFBx 23L (`49.91%` vs `49.84%`)**, while tying `OneRuler 96k` (`87.30%`), `FLORES+ 34L` (`59.77`), `Belebele 29L` (`87.31%`), `AIME25` (`45.8%`), `HE+` (`82.2%`), and `IFBench` (`32.0%`).
+   - **Decision rule still active:** Final Phase-2 winner (`S2-2s-safe` vs `S2-2s` vs `Merge 85/15` / `Merge-Trio` — or a 2-min `S2-2s-safe × S2-LC` merge) locks once `RULER 65k/131k` and `m-ArenaHard v2.0` complete (~45 min).
+
+![Phase 2 Cooldown & CPU Weight-Merge Scorecard](../figures/phase2-cooldown-scorecard.png)
+
+2. **Native EU Fluency Guard Verified via Lingsoft LFBx 23L (`scripts/eval/run_lingsoft_lfbx.py`):**
+   - Because native language quality degradation cannot be repaired in RLVR, we added **`openeurollm/multilingual-lingsoft-fluency-benchmark`** (4,595 shared 7-way cloze items across 23 EU languages; `2.3 min/model` on 1 GPU) across Base, Stage-1, Phase-2 finalists, legacy runs, and peers.
+   - **Clean SFT v3 holds `97.5%` of Base fluency** (`Base 51.17% → S1 50.41% → Merge-Trio 50.04% / Merge 85/15 50.00% / S2-2s-safe 49.91% / S2-2s 49.84%`), outperforming `Marianna SFT v2` (`49.54%`), `EuroLLM1.5-9B-SFT` (`45.85%`), **`Qwen3.5-9B` (`44.85%`, `+5.2 pp` Prelude lead!)**, and `Apertus v1.5 8B` (`42.22%`).
+   - **Smoking gun for RL gating:** Legacy `Prelude DPO-AD` collapsed **`-24.9 pp` to `26.28%`**! LFBx 23L is now a mandatory **2-minute hard guard on every 10-step RLVR checkpoint**.
+
+![Lingsoft LFBx 23-Language Native EU Fluency Retention](../figures/phase2-lingsoft-lfbx-23l.png)
+
+3. **GlotLID v3 Refiltering (All 34 Prelude EU Languages) & `n=8` Difficulty/Variance Probe Complete:**
+   - Refiltered our entire unseen Stage-1 remainder with **GlotLID v3** (`model_v3.bin`, exact script-aware labels including `ekk_Latn`, `lvs_Latn`, `als_Latn`, `mlt_Latn`, `gle_Latn`, `bos_Latn`, `hrv_Latn`, `nob_Latn`/`nno_Latn`, `srp_Cyrl`/`srp_Latn`) via [`scripts/rl/build_prelude_rl_prompts.py`](../scripts/rl/build_prelude_rl_prompts.py): **`479,385` dual-LID-verified prompts across 34/34 formal non-EN Prelude languages** (`102,000` balanced at `3,000/lang`; thin spots confirmed: `gle_Latn 111`, `srp_Cyrl 26`, `srp_Latn 18`, `nno_Latn 2`).
+   - Ran an **`n=8` GlotLID v3 difficulty & variance probe** ([`scripts/rl/probe_lang_difficulty.py`](../scripts/rl/probe_lang_difficulty.py), `9,757 prompts × 8 × 2 modes = 156,112 rollouts` on `S2-2s-safe`):
+     - **`/no_think`:** `99.15%` pass — **`96.9%` of prompts pass `8/8` (`0` language gradient!)**, with `76.4%` of failures concentrated in `≥ 2`-fail prompts.
+     - **`/think`:** `86.45%` pass — **`30.7%` (`3,000` prompts) carry active `1–7/8` language gradient**, and **`90.2%` of all failures come from `≥ 2`-fail prompts**! Failure causes are cleanly bimodal: **`50.4%` `eng_Latn` answer drift** (worst: `nld_Latn 72.8%`, `ukr_Cyrl 75.5%`, `ron_Latn 76.6%`, `ell_Grek 79.7%`) + **`43.9%` unclosed `<think>` exceeding 2048 tokens** (worst: `ekk_Latn 15.0%`, `ron_Latn 9.2%`, `cat_Latn 9.1%`).
+   - **Action taken:** Patched `prime-rl`'s `language_reward` to share one GlotLID v3 model per process (saving `50+ GB` RAM) with NumPy 2.0-safe `f.predict()`. For mixed RLVR, filtering out `8/8`-pass prompts triples `/think` language-gradient density and directly targets both English drift and verbose unclosed reasoning traces.
+
+![GlotLID v3 n=8 Difficulty and Variance Probe](../figures/rl-glotlid-n8-difficulty-probe.png)
+
+### Running Right Now (`14:10 EET`, All on `amd-tw-verification`, `HISSU_JOBS=0`)
+
+- **RLVR Smoke 1 (`66790`, 3 nodes `g53, g54, g64` — LIVE!):** `LumiOpen/prime-rl@poro3` (`nothink_fast`, `20` steps, `bs=256`, `g=8`, `S2-2s-safe` init, `Qwen3.6-35B-A3B` DP=8 judge, GlotLID v3 `language_reward`, **10-step HF weight checkpoints**, streaming live to Tensorbase FastTrackML via `wandb_shim`). Profiling step timing (`rollout / judge / trainer / weight-sync`) before Smoke 2 (`mixed` at 4n vs 8n) and full-scale RLVR.
+- **TW `RULER 65k + 131k` (`66773–66788`, 16 jobs across 8 finalist arms — LIVE at `7.2×` speed!):** Solved offline HotpotQA/SQuAD caching AND unlocked **`ROCM_AITER_FA` (`GPU_ARCHS=gfx942` + `AttentionConfig`, `17,349 tok/s` vs `2,400 tok/s` default)**; `65k` ETA ~45 min, `131k` ETA ~95 min.
+- **`m-ArenaHard v2.0` (`66746, 66789, 66629, 66631, 66696, 66697` — 6 pairwise battles judging now):** `S2-2s vs Qwen3.5`, `S2-2s-safe vs S2-2s`, `S2-2s-safe vs Qwen3.5`, `Merge-Trio vs S2-2s`, `Merge-Trio vs Qwen3.5`, `Merge 85/15 vs S2-2s` (`32k` judge maxlen + deterministic `BASE_PORT` cache resume).
+
+### Reproducibility Index (All Scripts & Configs in This Repo)
+- RL data builder (GlotLID v3, 34 EU langs): [`scripts/rl/build_prelude_rl_prompts.py`](../scripts/rl/build_prelude_rl_prompts.py) · Manifest: [`results/rl/glotlid_v3_dataset_manifest.json`](../results/rl/glotlid_v3_dataset_manifest.json)
+- `n=8` difficulty & variance probe: [`scripts/rl/probe_lang_difficulty.py`](../scripts/rl/probe_lang_difficulty.py) · Summaries: [`results/rl/probe_s2_2s_safe_nothink_summary.json`](../results/rl/probe_s2_2s_safe_nothink_summary.json), [`results/rl/probe_s2_2s_safe_think_summary.json`](../results/rl/probe_s2_2s_safe_think_summary.json)
+- Portable RLVR launcher & templates (10-step HF checkpoints): [`scripts/rl/launch_prelude_9b_rlvr.sbatch`](../scripts/rl/launch_prelude_9b_rlvr.sbatch), [`configs/rl/prelude-9b-rlvr-mixed.toml.tmpl`](../configs/rl/prelude-9b-rlvr-mixed.toml.tmpl), [`configs/rl/prelude-9b-rlvr-nothink-smoke.toml.tmpl`](../configs/rl/prelude-9b-rlvr-nothink-smoke.toml.tmpl), [`scripts/rl/profile_rl_step_timing.py`](../scripts/rl/profile_rl_step_timing.py)
+- Lingsoft LFBx 23L runner & results: [`scripts/eval/run_lingsoft_lfbx.py`](../scripts/eval/run_lingsoft_lfbx.py) · [`results/broad/lingsoft_lfbx_23l.json`](../results/broad/lingsoft_lfbx_23l.json)
+- Visual figure generators: [`scripts/eval/render_phase2_scorecard.py`](../scripts/eval/render_phase2_scorecard.py), [`scripts/eval/render_dec13_visuals.py`](../scripts/eval/render_dec13_visuals.py)
 
 ---
 

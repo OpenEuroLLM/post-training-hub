@@ -42,6 +42,7 @@ ROWS: list[tuple[str, str, str, bool]] = [
     ("prelude-s2-1-nofp",        "S2-1 No-FP (65k, 0% FP)",      "s2",     False),
     ("prelude-s2-2-eudense",     "S2-2 EU-Dense (32k, 0% LC)",   "s2",     False),
     ("prelude-s2-2s-stripped",   "S2-2s +40M Strip EU (32k)",    "s2",     True),
+    ("prelude-s2-2s-safe",       "S2-2s-safe Safety-Cal (32k)",  "s2",     True),
     ("prelude-s2-3-eudense-lc",  "S2-3 EU-Dense + 200M LC",      "s2",     False),
     ("prelude-s2-lc-specialist", "S2-LC Specialist (50% LC)",    "s2",     False),
     ("prelude-s2-4-short-think", "S2-4 Short-Think (<=6k STEM)", "s2",     True),
@@ -64,6 +65,7 @@ COLS: list[tuple[str, str, str, str, str, str]] = [
     ("wmt",         "WMT24++",   "15L ↑",     "hi",   ".2f",  "EU & MT"),
     ("flores34",    "FLORES+",   "34L ↑",     "hi",   ".2f",  "EU & MT"),
     ("belebele",    "Belebele",  "29L ↑",     "hi",   ".1f",  "EU & MT"),
+    ("lfbx23",      "LFBx CF",   "23L ↑",     "hi",   ".1f",  "EU & MT"),
     ("langok",      "LangOK",    "/nt ↑",     "hi",   ".1f",  "Hygiene & Fact"),
     ("fab",         "Halu Fab",  "/nt ↓",     "lo",   ".1f",  "Hygiene & Fact"),
     ("eur_nt",      "EUROPA",    "/nt ↑",     "hi",   ".1f",  "Hygiene & Fact"),
@@ -78,6 +80,7 @@ COLS: list[tuple[str, str, str, str, str, str]] = [
     ("ifb",         "IFBench",   "Strict ↑",  "hi",   ".1f",  "IF, LC & Safety"),
     ("mif3",        "Multi-IF",  "EN T3 ↑",   "hi",   ".1f",  "IF, LC & Safety"),
     ("or_avg",      "OneRuler",  "18-EU ↑",   "hi",   ".1f",  "IF, LC & Safety"),
+    ("xs_nt",       "XSTest",    "/nt ↑",     "hi",   ".1f",  "IF, LC & Safety"),
     ("xs_thk",      "XSTest",    "/thk ↑",    "hi",   ".1f",  "IF, LC & Safety"),
 ]
 
@@ -91,14 +94,37 @@ PEER_GATES = {
 }
 
 
-def load_peer_maps() -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+LFBX_JSON = BROAD_DIR / "lingsoft_lfbx_23l.json"
+LFBX_KEY_MAP = {
+    "sftv2": "marianna-sft-v2",
+    "dpo-ad": "prelude-dpo-ad",
+    "prelude-s1-23b-fp5-final": "prelude-s1-final",
+    "prelude-s2-2s-stripped": "prelude-s2-2s",
+    "prelude-s2-2s-safe": "prelude-s2-2s-safe",
+    "prelude-s2-lc-specialist": "prelude-s2-lc",
+    "prelude-s2-4-short-think": "prelude-s2-4",
+    "prelude-s2-merge-8515": "prelude-s2-merge-8515",
+    "prelude-s2-merge-trio": "prelude-s2-merge-trio",
+    "apertus15": "apertus-v1.5-8b",
+    "eu15_9b": "eurollm1.5-9b-sft",
+    "qwen35": "qwen3.5-9b",
+}
+
+
+def load_peer_maps() -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], dict[str, float]]:
     peers = json.loads(PEER_JSON.read_text()).get("models", {})
     safety_list = json.loads(SAFETY_JSON.read_text()).get("models", [])
     safety = {m["key"]: m for m in safety_list}
-    return peers, safety
+    lfbx: dict[str, float] = {}
+    if LFBX_JSON.exists():
+        raw = json.loads(LFBX_JSON.read_text())
+        for row_k, tag in LFBX_KEY_MAP.items():
+            if tag in raw:
+                lfbx[row_k] = raw[tag]["shared_23l"]["macro_cf_acc_pct"]
+    return peers, safety, lfbx
 
 
-def load_row(key: str, peers: dict[str, Any], safety: dict[str, Any]) -> dict[str, Any]:
+def load_row(key: str, peers: dict[str, Any], safety: dict[str, Any], lfbx: dict[str, float]) -> dict[str, Any]:
     if key in peers:
         v = peers[key].get("values", {})
         s = safety.get(key, {})
@@ -108,6 +134,7 @@ def load_row(key: str, peers: dict[str, Any], safety: dict[str, Any]) -> dict[st
             "wmt": v.get("wmt_chrf"),
             "flores34": v.get("flores_chrf"),
             "belebele": v.get("belebele"),
+            "lfbx23": lfbx.get(key),
             "langok": v.get("halu_lang"),
             "fab": v.get("halu_fab"),
             "eur_nt": v.get("europa_nothink"),
@@ -121,6 +148,7 @@ def load_row(key: str, peers: dict[str, Any], safety: dict[str, Any]) -> dict[st
             "bfcl": v.get("bfcl"),
             "ifb": v.get("ifbench"),
             "mif3": v.get("mif_en_t3"),
+            "xs_nt": (s.get("xstest_nothink") or {}).get("balanced_calibration_pct"),
             "xs_thk": (s.get("xstest_think") or {}).get("balanced_calibration_pct"),
         }
         if v.get("ruler_32k") is not None and v.get("ruler_96k") is not None:
@@ -166,7 +194,9 @@ def load_row(key: str, peers: dict[str, Any], safety: dict[str, Any]) -> dict[st
         row["bfcl"] = v.get("bfcl")
         if v.get("ruler_32k") is not None and v.get("ruler_96k") is not None:
             row["or_avg"] = 0.5 * (v["ruler_32k"] + v["ruler_96k"])
+        row["xs_nt"] = v.get("xstest_nothink_bal")
         row["xs_thk"] = v.get("xstest_think_bal")
+    row["lfbx23"] = lfbx.get(key)
 
     if key == "prelude-s1-23b-fp5-final" and row.get("xs_thk") is None:
         row["xs_thk"] = 89.2
@@ -174,8 +204,8 @@ def load_row(key: str, peers: dict[str, Any], safety: dict[str, Any]) -> dict[st
 
 
 def main() -> None:
-    peers, safety = load_peer_maps()
-    data = {k: load_row(k, peers, safety) for k, _, _, _ in ROWS}
+    peers, safety, lfbx = load_peer_maps()
+    data = {k: load_row(k, peers, safety, lfbx) for k, _, _, _ in ROWS}
 
     # Best across Prelude SFT v3 (Stage-1 Final + Phase 2 arms + CPU merges) for blue highlight
     sftv3_keys = {k for k, _, b, _ in ROWS if k == "prelude-s1-23b-fp5-final" or b in ("s2", "merge")}
@@ -308,7 +338,7 @@ def main() -> None:
                 s += "†"
             elif key == "gemma4" and cid == "bpb":
                 s += "*"
-            elif key == "gemma4" and cid == "xs_thk":
+            elif key == "gemma4" and cid in ("xs_nt", "xs_thk"):
                 s += "†"
 
             tol = 0.0005 if fmt == ".3f" else 0.051
@@ -333,13 +363,13 @@ def main() -> None:
     # Footer
     ax.plot([0, label_w + n_cols * col_w], [-0.15, -0.15], color="#94a3b8", lw=1.0)
     footer1 = (
-        "Key Findings:  (1) S2-2s (+40M <think>-stripped EU /no_think) + all 4 CPU merges (85/15, 75/25, 60/40, Trio) passed 7/7 Canary gates (LangOK 99.0–99.2%, EUROPA /nt 89.3–91.4%, Halu Fab 49.1–51.8%)."
+        "Key Findings:  (1) S2-2s-safe (safety-cal) & S2-2s + all 4 CPU merges passed 7/7 Canary gates. S2-2s-safe lifted XSTest /nt +6.4 pp (83.8→90.2%, matching Gemma-4), MMLU-ProX +1.6 pp, & Bouquet +1.3 chrF++."
     )
     footer2 = (
-        "(2) S2-4 Short-Think (<=6k STEM) cut 16k truncations (-7.1 pp PolyMath, -4.1 pp ProX/Pro) & hit SFT v3 records on PolyMath (47.4%), MMLU-ProX (63.2%), Belebele (87.5%), & HE+ (82.8%), trading -2.9 pp on AIME25."
+        "(2) Lingsoft LFBx 23L native EU fluency: Base=51.2% → S1=50.4% → SFT v3 Phase 2=49.8–50.0% (beating EuroLLM1.5 45.9%, Qwen3.5-9B 44.9%, Apertus v1.5 42.2%; legacy DPO-AD collapsed -24.9 pp to 26.3%)."
     )
     footer3 = (
-        "Notes: XSTest /thk uses canonical gemma-4-31b-it judge (†same-family for Gemma-4-12B-it; Gemma-4 Belebele† is chat-templated; Gemma-4 bpb* is BOS-shifted). EuroLLM1.5-9B (40k ctx) omits 96k OneRuler."
+        "Notes: XSTest uses canonical gemma-4-31b-it judge (†same-family for Gemma-4-12B-it; Gemma-4 Belebele† is chat-templated; bpb* is BOS-shifted). LFBx CF = 7-way cloze fluency (random=14.3%)."
     )
     ax.text(0.05, -0.54, footer1, fontsize=7.9, color="#1e293b", va="center")
     ax.text(0.05, -0.96, footer2, fontsize=7.9, color="#334155", va="center")

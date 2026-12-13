@@ -21,7 +21,8 @@
     "polymath": 46.7,
     "mmlu_prox": 61.27,
     "belebele": 87.31,
-    "europa_alignment_36l_nt": 80.4
+    "europa_alignment_36l_nt": 80.4,
+    "include_20": 63.47
   },
   "notes": {
     "bfcl": "MF b174e754 (bfcl_nonlive, n=1390, acc=84.60%)",
@@ -33,6 +34,7 @@
     "polymath_eu": "TW 66533 (6 EU langs x 4 tiers, n=3000, /think, macro=46.70%, dw=27.20%, trunc=37.83%)",
     "mmlu_prox_lite": "TW 66521 (10 EU langs, n=5880, /think, acc=61.27%, extracted=86.16%)",
     "belebele": "TW 66568 (29 EU langs, 5-shot, mean=87.31%, worst=tur 81.89%, eng=92.11%)",
-    "europa_alignment": "TW 66573 (36 EU langs, /no_think, gemma-4-31b-it: overall=80.4%, RefCal=81.0%, base=70.5%, chal=91.5%)"
+    "europa_alignment": "TW 66573 (36 EU langs, /no_think, gemma-4-31b-it: overall=80.4%, RefCal=81.0%, base=70.5%, chal=91.5%)",
+    "include_20": "TW INCLUDE-20 (20 EU langs, 0-shot, acc=63.47%)"
   }
 }

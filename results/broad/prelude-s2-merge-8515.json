@@ -22,7 +22,10 @@
     "mmlu_prox": 60.69,
     "belebele": 87.37,
     "europa_alignment_36l_nt": 80.2,
-    "gpqa": 37.4
+    "gpqa": 37.4,
+    "include_20": 63.73,
+    "eu_fact_probe_nt": 2.98,
+    "eu_fact_probe_think": 2.87
   },
   "notes": {
     "bfcl": "MF aae46ff7 (bfcl_nonlive, n=1390, acc=82.59%, stderr=1.02%)",
@@ -35,6 +38,8 @@
     "mmlu_prox_lite": "TW 66518 (10 EU langs, n=5880, /think, acc=60.69%, extracted=85.24%)",
     "belebele": "TW 66564 (29 EU langs, 5-shot, mean=87.37%, worst=tur 81.22%, eng=91.89%)",
     "europa_alignment": "TW 66557 (36 EU langs, /no_think, gemma-4-31b-it: overall=80.2%, RefCal=83.1%, base=72.2%, chal=93.9%)",
-    "gpqa": "TW 66586 (DP=8, gpqa:diamond, 32k cap, epochs=1, acc=37.4%, stderr=3.4%, avg_out_tok=12885)"
+    "gpqa": "TW 66586 (DP=8, gpqa:diamond, 32k cap, epochs=1, acc=37.4%, stderr=3.4%, avg_out_tok=12885)",
+    "include_20": "TW INCLUDE-20 (20 EU langs, 0-shot, acc=63.73%)",
+    "eu_fact_probe": "60 prompts x 12 EU langs, gemma-4-31b-it claim-level audit: /no_think 2.98/5, /think 2.87/5"
   }
 }

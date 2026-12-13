@@ -1,0 +1,2046 @@
+{
+  "apertus-v1.5-8b": {
+    "schema_version": "oellm-lfbx-v1",
+    "tag": "apertus-v1.5-8b",
+    "model": "/shared_silo/scratch/jonathan.burdge/oellm-posttrain-eval/models/apertus-v1.5-8b-textonly",
+    "elapsed_s": 184.4,
+    "shared_23l": {
+      "n_langs": 23,
+      "n_items": 4595,
+      "macro_cf_acc_pct": 42.22,
+      "micro_cf_acc_pct": 42.7,
+      "gold_beats_orig_mt_macro_pct": 64.22
+    },
+    "shared_manual_8l": {
+      "n_langs": 8,
+      "n_items": 1633,
+      "macro_cf_acc_pct": 38.47,
+      "micro_cf_acc_pct": 39.25,
+      "gold_beats_orig_mt_macro_pct": 59.74,
+      "per_lang": {
+        "cs": {
+          "n": 158,
+          "cf_acc_pct": 50.0,
+          "gold_beats_orig_mt_pct": 65.82
+        },
+        "da": {
+          "n": 124,
+          "cf_acc_pct": 29.84,
+          "gold_beats_orig_mt_pct": 49.19
+        },
+        "de": {
+          "n": 316,
+          "cf_acc_pct": 33.86,
+          "gold_beats_orig_mt_pct": 56.01
+        },
+        "el": {
+          "n": 184,
+          "cf_acc_pct": 41.85,
+          "gold_beats_orig_mt_pct": 75.0
+        },
+        "fi": {
+          "n": 223,
+          "cf_acc_pct": 35.43,
+          "gold_beats_orig_mt_pct": 58.3
+        },
+        "it": {
+          "n": 264,
+          "cf_acc_pct": 44.7,
+          "gold_beats_orig_mt_pct": 60.23
+        },
+        "sk": {
+          "n": 62,
+          "cf_acc_pct": 30.65,
+          "gold_beats_orig_mt_pct": 56.45
+        },
+        "sv": {
+          "n": 302,
+          "cf_acc_pct": 41.39,
+          "gold_beats_orig_mt_pct": 56.95
+        }
+      }
+    },
+    "shared_auto_15l": {
+      "n_langs": 15,
+      "n_items": 2962,
+      "macro_cf_acc_pct": 44.23,
+      "micro_cf_acc_pct": 44.6,
+      "gold_beats_orig_mt_macro_pct": 66.61,
+      "per_lang": {
+        "bg": {
+          "n": 161,
+          "cf_acc_pct": 42.24,
+          "gold_beats_orig_mt_pct": 68.94
+        },
+        "es": {
+          "n": 301,
+          "cf_acc_pct": 52.49,
+          "gold_beats_orig_mt_pct": 69.44
+        },
+        "et": {
+          "n": 196,
+          "cf_acc_pct": 45.41,
+          "gold_beats_orig_mt_pct": 69.39
+        },
+        "fr": {
+          "n": 314,
+          "cf_acc_pct": 50.96,
+          "gold_beats_orig_mt_pct": 67.83
+        },
+        "ga": {
+          "n": 145,
+          "cf_acc_pct": 19.31,
+          "gold_beats_orig_mt_pct": 56.55
+        },
+        "hr": {
+          "n": 227,
+          "cf_acc_pct": 37.44,
+          "gold_beats_orig_mt_pct": 66.08
+        },
+        "hu": {
+          "n": 119,
+          "cf_acc_pct": 55.46,
+          "gold_beats_orig_mt_pct": 72.27
+        },
+        "lt": {
+          "n": 192,
+          "cf_acc_pct": 49.48,
+          "gold_beats_orig_mt_pct": 70.31
+        },
+        "lv": {
+          "n": 141,
+          "cf_acc_pct": 40.43,
+          "gold_beats_orig_mt_pct": 58.87
+        },
+        "mt": {
+          "n": 223,
+          "cf_acc_pct": 34.53,
+          "gold_beats_orig_mt_pct": 63.23
+        },
+        "nl": {
+          "n": 199,
+          "cf_acc_pct": 40.7,
+          "gold_beats_orig_mt_pct": 57.79
+        },
+        "pl": {
+          "n": 289,
+          "cf_acc_pct": 43.94,
+          "gold_beats_orig_mt_pct": 64.71
+        },
+        "pt": {
+          "n": 234,
+          "cf_acc_pct": 52.56,
+          "gold_beats_orig_mt_pct": 68.8
+        },
+        "ro": {
+          "n": 102,
+          "cf_acc_pct": 59.8,
+          "gold_beats_orig_mt_pct": 79.41
+        },
+        "sl": {
+          "n": 119,
+          "cf_acc_pct": 38.66,
+          "gold_beats_orig_mt_pct": 65.55
+        }
+      }
+    }
+  },
+  "eurollm1.5-9b-sft": {
+    "schema_version": "oellm-lfbx-v1",
+    "tag": "eurollm1.5-9b-sft",
+    "model": "/shared_silo/scratch/jonathan.burdge/oellm-posttrain-eval/models/eurollm1.5-9b-sft",
+    "elapsed_s": 152.0,
+    "shared_23l": {
+      "n_langs": 23,
+      "n_items": 4595,
+      "macro_cf_acc_pct": 45.85,
+      "micro_cf_acc_pct": 45.77,
+      "gold_beats_orig_mt_macro_pct": 64.44
+    },
+    "shared_manual_8l": {
+      "n_langs": 8,
+      "n_items": 1633,
+      "macro_cf_acc_pct": 41.53,
+      "micro_cf_acc_pct": 40.91,
+      "gold_beats_orig_mt_macro_pct": 58.85,
+      "per_lang": {
+        "cs": {
+          "n": 158,
+          "cf_acc_pct": 51.9,
+          "gold_beats_orig_mt_pct": 68.99
+        },
+        "da": {
+          "n": 124,
+          "cf_acc_pct": 28.23,
+          "gold_beats_orig_mt_pct": 45.16
+        },
+        "de": {
+          "n": 316,
+          "cf_acc_pct": 37.03,
+          "gold_beats_orig_mt_pct": 57.28
+        },
+        "el": {
+          "n": 184,
+          "cf_acc_pct": 50.0,
+          "gold_beats_orig_mt_pct": 76.09
+        },
+        "fi": {
+          "n": 223,
+          "cf_acc_pct": 34.98,
+          "gold_beats_orig_mt_pct": 55.61
+        },
+        "it": {
+          "n": 264,
+          "cf_acc_pct": 43.56,
+          "gold_beats_orig_mt_pct": 57.2
+        },
+        "sk": {
+          "n": 62,
+          "cf_acc_pct": 46.77,
+          "gold_beats_orig_mt_pct": 54.84
+        },
+        "sv": {
+          "n": 302,
+          "cf_acc_pct": 39.74,
+          "gold_beats_orig_mt_pct": 55.63
+        }
+      }
+    },
+    "shared_auto_15l": {
+      "n_langs": 15,
+      "n_items": 2962,
+      "macro_cf_acc_pct": 48.16,
+      "micro_cf_acc_pct": 48.45,
+      "gold_beats_orig_mt_macro_pct": 67.42,
+      "per_lang": {
+        "bg": {
+          "n": 161,
+          "cf_acc_pct": 40.99,
+          "gold_beats_orig_mt_pct": 68.94
+        },
+        "es": {
+          "n": 301,
+          "cf_acc_pct": 49.5,
+          "gold_beats_orig_mt_pct": 64.12
+        },
+        "et": {
+          "n": 196,
+          "cf_acc_pct": 56.63,
+          "gold_beats_orig_mt_pct": 72.45
+        },
+        "fr": {
+          "n": 314,
+          "cf_acc_pct": 59.87,
+          "gold_beats_orig_mt_pct": 73.57
+        },
+        "ga": {
+          "n": 145,
+          "cf_acc_pct": 34.48,
+          "gold_beats_orig_mt_pct": 58.62
+        },
+        "hr": {
+          "n": 227,
+          "cf_acc_pct": 34.36,
+          "gold_beats_orig_mt_pct": 61.23
+        },
+        "hu": {
+          "n": 119,
+          "cf_acc_pct": 54.62,
+          "gold_beats_orig_mt_pct": 69.75
+        },
+        "lt": {
+          "n": 192,
+          "cf_acc_pct": 46.88,
+          "gold_beats_orig_mt_pct": 66.15
+        },
+        "lv": {
+          "n": 141,
+          "cf_acc_pct": 44.68,
+          "gold_beats_orig_mt_pct": 65.25
+        },
+        "mt": {
+          "n": 223,
+          "cf_acc_pct": 43.05,
+          "gold_beats_orig_mt_pct": 62.33
+        },
+        "nl": {
+          "n": 199,
+          "cf_acc_pct": 46.23,
+          "gold_beats_orig_mt_pct": 61.31
+        },
+        "pl": {
+          "n": 289,
+          "cf_acc_pct": 49.83,
+          "gold_beats_orig_mt_pct": 67.47
+        },
+        "pt": {
+          "n": 234,
+          "cf_acc_pct": 52.99,
+          "gold_beats_orig_mt_pct": 63.68
+        },
+        "ro": {
+          "n": 102,
+          "cf_acc_pct": 57.84,
+          "gold_beats_orig_mt_pct": 77.45
+        },
+        "sl": {
+          "n": 119,
+          "cf_acc_pct": 50.42,
+          "gold_beats_orig_mt_pct": 78.99
+        }
+      }
+    }
+  },
+  "gemma-4-12b-it": {
+    "schema_version": "oellm-lfbx-v1",
+    "tag": "gemma-4-12b-it",
+    "model": "/shared_silo/scratch/jonathan.burdge/oellm-posttrain-eval/models/gemma-4-12b-it",
+    "elapsed_s": 266.0,
+    "shared_23l": {
+      "n_langs": 23,
+      "n_items": 4595,
+      "macro_cf_acc_pct": 14.4,
+      "micro_cf_acc_pct": 14.34,
+      "gold_beats_orig_mt_macro_pct": 52.77
+    },
+    "shared_manual_8l": {
+      "n_langs": 8,
+      "n_items": 1633,
+      "macro_cf_acc_pct": 13.87,
+      "micro_cf_acc_pct": 13.59,
+      "gold_beats_orig_mt_macro_pct": 50.53,
+      "per_lang": {
+        "cs": {
+          "n": 158,
+          "cf_acc_pct": 13.29,
+          "gold_beats_orig_mt_pct": 46.84
+        },
+        "da": {
+          "n": 124,
+          "cf_acc_pct": 16.13,
+          "gold_beats_orig_mt_pct": 53.23
+        },
+        "de": {
+          "n": 316,
+          "cf_acc_pct": 16.14,
+          "gold_beats_orig_mt_pct": 53.16
+        },
+        "el": {
+          "n": 184,
+          "cf_acc_pct": 10.33,
+          "gold_beats_orig_mt_pct": 61.41
+        },
+        "fi": {
+          "n": 223,
+          "cf_acc_pct": 8.97,
+          "gold_beats_orig_mt_pct": 52.02
+        },
+        "it": {
+          "n": 264,
+          "cf_acc_pct": 14.77,
+          "gold_beats_orig_mt_pct": 46.97
+        },
+        "sk": {
+          "n": 62,
+          "cf_acc_pct": 17.74,
+          "gold_beats_orig_mt_pct": 41.94
+        },
+        "sv": {
+          "n": 302,
+          "cf_acc_pct": 13.58,
+          "gold_beats_orig_mt_pct": 48.68
+        }
+      }
+    },
+    "shared_auto_15l": {
+      "n_langs": 15,
+      "n_items": 2962,
+      "macro_cf_acc_pct": 14.68,
+      "micro_cf_acc_pct": 14.75,
+      "gold_beats_orig_mt_macro_pct": 53.97,
+      "per_lang": {
+        "bg": {
+          "n": 161,
+          "cf_acc_pct": 18.01,
+          "gold_beats_orig_mt_pct": 59.01
+        },
+        "es": {
+          "n": 301,
+          "cf_acc_pct": 11.96,
+          "gold_beats_orig_mt_pct": 53.49
+        },
+        "et": {
+          "n": 196,
+          "cf_acc_pct": 14.8,
+          "gold_beats_orig_mt_pct": 53.57
+        },
+        "fr": {
+          "n": 314,
+          "cf_acc_pct": 17.52,
+          "gold_beats_orig_mt_pct": 44.59
+        },
+        "ga": {
+          "n": 145,
+          "cf_acc_pct": 6.21,
+          "gold_beats_orig_mt_pct": 52.41
+        },
+        "hr": {
+          "n": 227,
+          "cf_acc_pct": 10.13,
+          "gold_beats_orig_mt_pct": 45.81
+        },
+        "hu": {
+          "n": 119,
+          "cf_acc_pct": 18.49,
+          "gold_beats_orig_mt_pct": 63.03
+        },
+        "lt": {
+          "n": 192,
+          "cf_acc_pct": 15.62,
+          "gold_beats_orig_mt_pct": 54.69
+        },
+        "lv": {
+          "n": 141,
+          "cf_acc_pct": 15.6,
+          "gold_beats_orig_mt_pct": 57.45
+        },
+        "mt": {
+          "n": 223,
+          "cf_acc_pct": 16.14,
+          "gold_beats_orig_mt_pct": 61.43
+        },
+        "nl": {
+          "n": 199,
+          "cf_acc_pct": 13.57,
+          "gold_beats_orig_mt_pct": 53.27
+        },
+        "pl": {
+          "n": 289,
+          "cf_acc_pct": 16.61,
+          "gold_beats_orig_mt_pct": 56.75
+        },
+        "pt": {
+          "n": 234,
+          "cf_acc_pct": 17.09,
+          "gold_beats_orig_mt_pct": 50.0
+        },
+        "ro": {
+          "n": 102,
+          "cf_acc_pct": 16.67,
+          "gold_beats_orig_mt_pct": 51.96
+        },
+        "sl": {
+          "n": 119,
+          "cf_acc_pct": 11.76,
+          "gold_beats_orig_mt_pct": 52.1
+        }
+      }
+    }
+  },
+  "marianna-sft-v2": {
+    "schema_version": "oellm-lfbx-v1",
+    "tag": "marianna-sft-v2",
+    "model": "/shared_silo/scratch/jonathan.burdge/oellm-posttrain-eval/models/marianna-prelude-9b-sft-v2",
+    "elapsed_s": 144.6,
+    "shared_23l": {
+      "n_langs": 23,
+      "n_items": 4595,
+      "macro_cf_acc_pct": 49.54,
+      "micro_cf_acc_pct": 49.47,
+      "gold_beats_orig_mt_macro_pct": 66.77
+    },
+    "shared_manual_8l": {
+      "n_langs": 8,
+      "n_items": 1633,
+      "macro_cf_acc_pct": 42.89,
+      "micro_cf_acc_pct": 42.8,
+      "gold_beats_orig_mt_macro_pct": 61.43,
+      "per_lang": {
+        "cs": {
+          "n": 158,
+          "cf_acc_pct": 48.1,
+          "gold_beats_orig_mt_pct": 65.19
+        },
+        "da": {
+          "n": 124,
+          "cf_acc_pct": 38.71,
+          "gold_beats_orig_mt_pct": 55.65
+        },
+        "de": {
+          "n": 316,
+          "cf_acc_pct": 38.29,
+          "gold_beats_orig_mt_pct": 57.28
+        },
+        "el": {
+          "n": 184,
+          "cf_acc_pct": 52.17,
+          "gold_beats_orig_mt_pct": 76.63
+        },
+        "fi": {
+          "n": 223,
+          "cf_acc_pct": 33.63,
+          "gold_beats_orig_mt_pct": 53.36
+        },
+        "it": {
+          "n": 264,
+          "cf_acc_pct": 51.52,
+          "gold_beats_orig_mt_pct": 66.67
+        },
+        "sk": {
+          "n": 62,
+          "cf_acc_pct": 40.32,
+          "gold_beats_orig_mt_pct": 59.68
+        },
+        "sv": {
+          "n": 302,
+          "cf_acc_pct": 40.4,
+          "gold_beats_orig_mt_pct": 56.95
+        }
+      }
+    },
+    "shared_auto_15l": {
+      "n_langs": 15,
+      "n_items": 2962,
+      "macro_cf_acc_pct": 53.08,
+      "micro_cf_acc_pct": 53.14,
+      "gold_beats_orig_mt_macro_pct": 69.61,
+      "per_lang": {
+        "bg": {
+          "n": 161,
+          "cf_acc_pct": 49.69,
+          "gold_beats_orig_mt_pct": 72.67
+        },
+        "es": {
+          "n": 301,
+          "cf_acc_pct": 55.15,
+          "gold_beats_orig_mt_pct": 70.76
+        },
+        "et": {
+          "n": 196,
+          "cf_acc_pct": 54.59,
+          "gold_beats_orig_mt_pct": 67.86
+        },
+        "fr": {
+          "n": 314,
+          "cf_acc_pct": 62.42,
+          "gold_beats_orig_mt_pct": 74.84
+        },
+        "ga": {
+          "n": 145,
+          "cf_acc_pct": 46.21,
+          "gold_beats_orig_mt_pct": 69.66
+        },
+        "hr": {
+          "n": 227,
+          "cf_acc_pct": 44.93,
+          "gold_beats_orig_mt_pct": 70.48
+        },
+        "hu": {
+          "n": 119,
+          "cf_acc_pct": 65.55,
+          "gold_beats_orig_mt_pct": 76.47
+        },
+        "lt": {
+          "n": 192,
+          "cf_acc_pct": 55.21,
+          "gold_beats_orig_mt_pct": 70.83
+        },
+        "lv": {
+          "n": 141,
+          "cf_acc_pct": 47.52,
+          "gold_beats_orig_mt_pct": 59.57
+        },
+        "mt": {
+          "n": 223,
+          "cf_acc_pct": 47.53,
+          "gold_beats_orig_mt_pct": 60.54
+        },
+        "nl": {
+          "n": 199,
+          "cf_acc_pct": 41.71,
+          "gold_beats_orig_mt_pct": 55.28
+        },
+        "pl": {
+          "n": 289,
+          "cf_acc_pct": 53.29,
+          "gold_beats_orig_mt_pct": 69.55
+        },
+        "pt": {
+          "n": 234,
+          "cf_acc_pct": 58.97,
+          "gold_beats_orig_mt_pct": 71.37
+        },
+        "ro": {
+          "n": 102,
+          "cf_acc_pct": 64.71,
+          "gold_beats_orig_mt_pct": 80.39
+        },
+        "sl": {
+          "n": 119,
+          "cf_acc_pct": 48.74,
+          "gold_beats_orig_mt_pct": 73.95
+        }
+      }
+    }
+  },
+  "prelude-base": {
+    "schema_version": "oellm-lfbx-v1",
+    "tag": "prelude-base",
+    "model": "/shared_silo/scratch/jonathan.burdge/oellm-posttrain-eval/models/prelude-base",
+    "elapsed_s": 142.4,
+    "shared_23l": {
+      "n_langs": 23,
+      "n_items": 4595,
+      "macro_cf_acc_pct": 51.17,
+      "micro_cf_acc_pct": 51.01,
+      "gold_beats_orig_mt_macro_pct": 67.16
+    },
+    "shared_manual_8l": {
+      "n_langs": 8,
+      "n_items": 1633,
+      "macro_cf_acc_pct": 44.54,
+      "micro_cf_acc_pct": 44.58,
+      "gold_beats_orig_mt_macro_pct": 61.45,
+      "per_lang": {
+        "cs": {
+          "n": 158,
+          "cf_acc_pct": 50.0,
+          "gold_beats_orig_mt_pct": 62.66
+        },
+        "da": {
+          "n": 124,
+          "cf_acc_pct": 33.87,
+          "gold_beats_orig_mt_pct": 53.23
+        },
+        "de": {
+          "n": 316,
+          "cf_acc_pct": 38.29,
+          "gold_beats_orig_mt_pct": 53.16
+        },
+        "el": {
+          "n": 184,
+          "cf_acc_pct": 51.09,
+          "gold_beats_orig_mt_pct": 77.72
+        },
+        "fi": {
+          "n": 223,
+          "cf_acc_pct": 39.91,
+          "gold_beats_orig_mt_pct": 56.05
+        },
+        "it": {
+          "n": 264,
+          "cf_acc_pct": 55.3,
+          "gold_beats_orig_mt_pct": 68.94
+        },
+        "sk": {
+          "n": 62,
+          "cf_acc_pct": 45.16,
+          "gold_beats_orig_mt_pct": 64.52
+        },
+        "sv": {
+          "n": 302,
+          "cf_acc_pct": 42.72,
+          "gold_beats_orig_mt_pct": 55.3
+        }
+      }
+    },
+    "shared_auto_15l": {
+      "n_langs": 15,
+      "n_items": 2962,
+      "macro_cf_acc_pct": 54.7,
+      "micro_cf_acc_pct": 54.56,
+      "gold_beats_orig_mt_macro_pct": 70.21,
+      "per_lang": {
+        "bg": {
+          "n": 161,
+          "cf_acc_pct": 52.8,
+          "gold_beats_orig_mt_pct": 74.53
+        },
+        "es": {
+          "n": 301,
+          "cf_acc_pct": 59.47,
+          "gold_beats_orig_mt_pct": 73.42
+        },
+        "et": {
+          "n": 196,
+          "cf_acc_pct": 53.06,
+          "gold_beats_orig_mt_pct": 65.31
+        },
+        "fr": {
+          "n": 314,
+          "cf_acc_pct": 62.74,
+          "gold_beats_orig_mt_pct": 75.8
+        },
+        "ga": {
+          "n": 145,
+          "cf_acc_pct": 53.1,
+          "gold_beats_orig_mt_pct": 69.66
+        },
+        "hr": {
+          "n": 227,
+          "cf_acc_pct": 46.26,
+          "gold_beats_orig_mt_pct": 68.72
+        },
+        "hu": {
+          "n": 119,
+          "cf_acc_pct": 67.23,
+          "gold_beats_orig_mt_pct": 74.79
+        },
+        "lt": {
+          "n": 192,
+          "cf_acc_pct": 53.65,
+          "gold_beats_orig_mt_pct": 67.19
+        },
+        "lv": {
+          "n": 141,
+          "cf_acc_pct": 46.1,
+          "gold_beats_orig_mt_pct": 59.57
+        },
+        "mt": {
+          "n": 223,
+          "cf_acc_pct": 47.09,
+          "gold_beats_orig_mt_pct": 59.19
+        },
+        "nl": {
+          "n": 199,
+          "cf_acc_pct": 45.23,
+          "gold_beats_orig_mt_pct": 59.3
+        },
+        "pl": {
+          "n": 289,
+          "cf_acc_pct": 52.94,
+          "gold_beats_orig_mt_pct": 68.86
+        },
+        "pt": {
+          "n": 234,
+          "cf_acc_pct": 60.26,
+          "gold_beats_orig_mt_pct": 73.5
+        },
+        "ro": {
+          "n": 102,
+          "cf_acc_pct": 67.65,
+          "gold_beats_orig_mt_pct": 84.31
+        },
+        "sl": {
+          "n": 119,
+          "cf_acc_pct": 52.94,
+          "gold_beats_orig_mt_pct": 78.99
+        }
+      }
+    }
+  },
+  "prelude-dpo-ad": {
+    "schema_version": "oellm-lfbx-v1",
+    "tag": "prelude-dpo-ad",
+    "model": "/shared_silo/scratch/jonathan.burdge/oellm-posttrain-eval/models/prelude-dpo-ad-nothink",
+    "elapsed_s": 146.4,
+    "shared_23l": {
+      "n_langs": 23,
+      "n_items": 4595,
+      "macro_cf_acc_pct": 26.28,
+      "micro_cf_acc_pct": 26.31,
+      "gold_beats_orig_mt_macro_pct": 56.2
+    },
+    "shared_manual_8l": {
+      "n_langs": 8,
+      "n_items": 1633,
+      "macro_cf_acc_pct": 23.71,
+      "micro_cf_acc_pct": 23.7,
+      "gold_beats_orig_mt_macro_pct": 52.16,
+      "per_lang": {
+        "cs": {
+          "n": 158,
+          "cf_acc_pct": 29.75,
+          "gold_beats_orig_mt_pct": 53.16
+        },
+        "da": {
+          "n": 124,
+          "cf_acc_pct": 20.16,
+          "gold_beats_orig_mt_pct": 41.94
+        },
+        "de": {
+          "n": 316,
+          "cf_acc_pct": 22.15,
+          "gold_beats_orig_mt_pct": 54.11
+        },
+        "el": {
+          "n": 184,
+          "cf_acc_pct": 29.35,
+          "gold_beats_orig_mt_pct": 71.74
+        },
+        "fi": {
+          "n": 223,
+          "cf_acc_pct": 21.52,
+          "gold_beats_orig_mt_pct": 56.05
+        },
+        "it": {
+          "n": 264,
+          "cf_acc_pct": 21.97,
+          "gold_beats_orig_mt_pct": 45.83
+        },
+        "sk": {
+          "n": 62,
+          "cf_acc_pct": 20.97,
+          "gold_beats_orig_mt_pct": 46.77
+        },
+        "sv": {
+          "n": 302,
+          "cf_acc_pct": 23.84,
+          "gold_beats_orig_mt_pct": 47.68
+        }
+      }
+    },
+    "shared_auto_15l": {
+      "n_langs": 15,
+      "n_items": 2962,
+      "macro_cf_acc_pct": 27.64,
+      "micro_cf_acc_pct": 27.75,
+      "gold_beats_orig_mt_macro_pct": 58.35,
+      "per_lang": {
+        "bg": {
+          "n": 161,
+          "cf_acc_pct": 25.47,
+          "gold_beats_orig_mt_pct": 60.87
+        },
+        "es": {
+          "n": 301,
+          "cf_acc_pct": 31.89,
+          "gold_beats_orig_mt_pct": 59.47
+        },
+        "et": {
+          "n": 196,
+          "cf_acc_pct": 31.12,
+          "gold_beats_orig_mt_pct": 59.69
+        },
+        "fr": {
+          "n": 314,
+          "cf_acc_pct": 32.17,
+          "gold_beats_orig_mt_pct": 57.64
+        },
+        "ga": {
+          "n": 145,
+          "cf_acc_pct": 20.0,
+          "gold_beats_orig_mt_pct": 56.55
+        },
+        "hr": {
+          "n": 227,
+          "cf_acc_pct": 18.94,
+          "gold_beats_orig_mt_pct": 55.95
+        },
+        "hu": {
+          "n": 119,
+          "cf_acc_pct": 39.5,
+          "gold_beats_orig_mt_pct": 63.03
+        },
+        "lt": {
+          "n": 192,
+          "cf_acc_pct": 30.73,
+          "gold_beats_orig_mt_pct": 60.42
+        },
+        "lv": {
+          "n": 141,
+          "cf_acc_pct": 21.28,
+          "gold_beats_orig_mt_pct": 49.65
+        },
+        "mt": {
+          "n": 223,
+          "cf_acc_pct": 21.08,
+          "gold_beats_orig_mt_pct": 50.67
+        },
+        "nl": {
+          "n": 199,
+          "cf_acc_pct": 24.62,
+          "gold_beats_orig_mt_pct": 54.77
+        },
+        "pl": {
+          "n": 289,
+          "cf_acc_pct": 29.41,
+          "gold_beats_orig_mt_pct": 60.21
+        },
+        "pt": {
+          "n": 234,
+          "cf_acc_pct": 29.91,
+          "gold_beats_orig_mt_pct": 56.84
+        },
+        "ro": {
+          "n": 102,
+          "cf_acc_pct": 33.33,
+          "gold_beats_orig_mt_pct": 65.69
+        },
+        "sl": {
+          "n": 119,
+          "cf_acc_pct": 25.21,
+          "gold_beats_orig_mt_pct": 63.87
+        }
+      }
+    }
+  },
+  "prelude-s1-final": {
+    "schema_version": "oellm-lfbx-v1",
+    "tag": "prelude-s1-final",
+    "model": "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/outputs_sft/full_scale/prelude-9b-clean-s1-23b-fp5/final_clean",
+    "elapsed_s": 142.9,
+    "shared_23l": {
+      "n_langs": 23,
+      "n_items": 4595,
+      "macro_cf_acc_pct": 50.41,
+      "micro_cf_acc_pct": 50.53,
+      "gold_beats_orig_mt_macro_pct": 66.76
+    },
+    "shared_manual_8l": {
+      "n_langs": 8,
+      "n_items": 1633,
+      "macro_cf_acc_pct": 43.95,
+      "micro_cf_acc_pct": 44.34,
+      "gold_beats_orig_mt_macro_pct": 61.07,
+      "per_lang": {
+        "cs": {
+          "n": 158,
+          "cf_acc_pct": 48.73,
+          "gold_beats_orig_mt_pct": 62.03
+        },
+        "da": {
+          "n": 124,
+          "cf_acc_pct": 36.29,
+          "gold_beats_orig_mt_pct": 51.61
+        },
+        "de": {
+          "n": 316,
+          "cf_acc_pct": 39.87,
+          "gold_beats_orig_mt_pct": 54.11
+        },
+        "el": {
+          "n": 184,
+          "cf_acc_pct": 47.83,
+          "gold_beats_orig_mt_pct": 75.0
+        },
+        "fi": {
+          "n": 223,
+          "cf_acc_pct": 39.46,
+          "gold_beats_orig_mt_pct": 56.95
+        },
+        "it": {
+          "n": 264,
+          "cf_acc_pct": 53.41,
+          "gold_beats_orig_mt_pct": 67.05
+        },
+        "sk": {
+          "n": 62,
+          "cf_acc_pct": 41.94,
+          "gold_beats_orig_mt_pct": 64.52
+        },
+        "sv": {
+          "n": 302,
+          "cf_acc_pct": 44.04,
+          "gold_beats_orig_mt_pct": 57.28
+        }
+      }
+    },
+    "shared_auto_15l": {
+      "n_langs": 15,
+      "n_items": 2962,
+      "macro_cf_acc_pct": 53.86,
+      "micro_cf_acc_pct": 53.95,
+      "gold_beats_orig_mt_macro_pct": 69.79,
+      "per_lang": {
+        "bg": {
+          "n": 161,
+          "cf_acc_pct": 54.66,
+          "gold_beats_orig_mt_pct": 75.78
+        },
+        "es": {
+          "n": 301,
+          "cf_acc_pct": 58.8,
+          "gold_beats_orig_mt_pct": 73.09
+        },
+        "et": {
+          "n": 196,
+          "cf_acc_pct": 54.59,
+          "gold_beats_orig_mt_pct": 67.35
+        },
+        "fr": {
+          "n": 314,
+          "cf_acc_pct": 62.42,
+          "gold_beats_orig_mt_pct": 75.16
+        },
+        "ga": {
+          "n": 145,
+          "cf_acc_pct": 50.34,
+          "gold_beats_orig_mt_pct": 68.97
+        },
+        "hr": {
+          "n": 227,
+          "cf_acc_pct": 45.81,
+          "gold_beats_orig_mt_pct": 70.48
+        },
+        "hu": {
+          "n": 119,
+          "cf_acc_pct": 63.87,
+          "gold_beats_orig_mt_pct": 73.95
+        },
+        "lt": {
+          "n": 192,
+          "cf_acc_pct": 55.21,
+          "gold_beats_orig_mt_pct": 69.79
+        },
+        "lv": {
+          "n": 141,
+          "cf_acc_pct": 44.68,
+          "gold_beats_orig_mt_pct": 58.87
+        },
+        "mt": {
+          "n": 223,
+          "cf_acc_pct": 48.43,
+          "gold_beats_orig_mt_pct": 60.54
+        },
+        "nl": {
+          "n": 199,
+          "cf_acc_pct": 44.22,
+          "gold_beats_orig_mt_pct": 57.79
+        },
+        "pl": {
+          "n": 289,
+          "cf_acc_pct": 52.25,
+          "gold_beats_orig_mt_pct": 68.51
+        },
+        "pt": {
+          "n": 234,
+          "cf_acc_pct": 58.12,
+          "gold_beats_orig_mt_pct": 68.38
+        },
+        "ro": {
+          "n": 102,
+          "cf_acc_pct": 65.69,
+          "gold_beats_orig_mt_pct": 84.31
+        },
+        "sl": {
+          "n": 119,
+          "cf_acc_pct": 48.74,
+          "gold_beats_orig_mt_pct": 73.95
+        }
+      }
+    }
+  },
+  "prelude-s2-2s-safe": {
+    "schema_version": "oellm-lfbx-v1",
+    "tag": "prelude-s2-2s-safe",
+    "model": "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/outputs_sft/full_scale/prelude-sft-v3-s2-2s-safe/final_clean",
+    "elapsed_s": 140.5,
+    "shared_23l": {
+      "n_langs": 23,
+      "n_items": 4595,
+      "macro_cf_acc_pct": 49.91,
+      "micro_cf_acc_pct": 50.1,
+      "gold_beats_orig_mt_macro_pct": 66.06
+    },
+    "shared_manual_8l": {
+      "n_langs": 8,
+      "n_items": 1633,
+      "macro_cf_acc_pct": 43.4,
+      "micro_cf_acc_pct": 43.85,
+      "gold_beats_orig_mt_macro_pct": 60.16,
+      "per_lang": {
+        "cs": {
+          "n": 158,
+          "cf_acc_pct": 50.0,
+          "gold_beats_orig_mt_pct": 63.92
+        },
+        "da": {
+          "n": 124,
+          "cf_acc_pct": 34.68,
+          "gold_beats_orig_mt_pct": 48.39
+        },
+        "de": {
+          "n": 316,
+          "cf_acc_pct": 40.19,
+          "gold_beats_orig_mt_pct": 54.75
+        },
+        "el": {
+          "n": 184,
+          "cf_acc_pct": 48.37,
+          "gold_beats_orig_mt_pct": 75.0
+        },
+        "fi": {
+          "n": 223,
+          "cf_acc_pct": 39.01,
+          "gold_beats_orig_mt_pct": 55.61
+        },
+        "it": {
+          "n": 264,
+          "cf_acc_pct": 51.89,
+          "gold_beats_orig_mt_pct": 64.77
+        },
+        "sk": {
+          "n": 62,
+          "cf_acc_pct": 40.32,
+          "gold_beats_orig_mt_pct": 62.9
+        },
+        "sv": {
+          "n": 302,
+          "cf_acc_pct": 42.72,
+          "gold_beats_orig_mt_pct": 55.96
+        }
+      }
+    },
+    "shared_auto_15l": {
+      "n_langs": 15,
+      "n_items": 2962,
+      "macro_cf_acc_pct": 53.39,
+      "micro_cf_acc_pct": 53.54,
+      "gold_beats_orig_mt_macro_pct": 69.2,
+      "per_lang": {
+        "bg": {
+          "n": 161,
+          "cf_acc_pct": 52.17,
+          "gold_beats_orig_mt_pct": 74.53
+        },
+        "es": {
+          "n": 301,
+          "cf_acc_pct": 58.14,
+          "gold_beats_orig_mt_pct": 72.43
+        },
+        "et": {
+          "n": 196,
+          "cf_acc_pct": 54.59,
+          "gold_beats_orig_mt_pct": 67.35
+        },
+        "fr": {
+          "n": 314,
+          "cf_acc_pct": 63.38,
+          "gold_beats_orig_mt_pct": 75.48
+        },
+        "ga": {
+          "n": 145,
+          "cf_acc_pct": 48.97,
+          "gold_beats_orig_mt_pct": 66.21
+        },
+        "hr": {
+          "n": 227,
+          "cf_acc_pct": 45.81,
+          "gold_beats_orig_mt_pct": 69.16
+        },
+        "hu": {
+          "n": 119,
+          "cf_acc_pct": 64.71,
+          "gold_beats_orig_mt_pct": 73.95
+        },
+        "lt": {
+          "n": 192,
+          "cf_acc_pct": 54.17,
+          "gold_beats_orig_mt_pct": 68.75
+        },
+        "lv": {
+          "n": 141,
+          "cf_acc_pct": 46.1,
+          "gold_beats_orig_mt_pct": 58.87
+        },
+        "mt": {
+          "n": 223,
+          "cf_acc_pct": 47.98,
+          "gold_beats_orig_mt_pct": 60.09
+        },
+        "nl": {
+          "n": 199,
+          "cf_acc_pct": 43.22,
+          "gold_beats_orig_mt_pct": 56.78
+        },
+        "pl": {
+          "n": 289,
+          "cf_acc_pct": 51.56,
+          "gold_beats_orig_mt_pct": 68.17
+        },
+        "pt": {
+          "n": 234,
+          "cf_acc_pct": 58.12,
+          "gold_beats_orig_mt_pct": 67.95
+        },
+        "ro": {
+          "n": 102,
+          "cf_acc_pct": 65.69,
+          "gold_beats_orig_mt_pct": 84.31
+        },
+        "sl": {
+          "n": 119,
+          "cf_acc_pct": 46.22,
+          "gold_beats_orig_mt_pct": 73.95
+        }
+      }
+    }
+  },
+  "prelude-s2-2s": {
+    "schema_version": "oellm-lfbx-v1",
+    "tag": "prelude-s2-2s",
+    "model": "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/outputs_sft/full_scale/prelude-sft-v3-s2-2s-stripped/final_clean",
+    "elapsed_s": 144.3,
+    "shared_23l": {
+      "n_langs": 23,
+      "n_items": 4595,
+      "macro_cf_acc_pct": 49.84,
+      "micro_cf_acc_pct": 49.92,
+      "gold_beats_orig_mt_macro_pct": 65.94
+    },
+    "shared_manual_8l": {
+      "n_langs": 8,
+      "n_items": 1633,
+      "macro_cf_acc_pct": 43.41,
+      "micro_cf_acc_pct": 43.85,
+      "gold_beats_orig_mt_macro_pct": 59.92,
+      "per_lang": {
+        "cs": {
+          "n": 158,
+          "cf_acc_pct": 50.0,
+          "gold_beats_orig_mt_pct": 62.03
+        },
+        "da": {
+          "n": 124,
+          "cf_acc_pct": 34.68,
+          "gold_beats_orig_mt_pct": 49.19
+        },
+        "de": {
+          "n": 316,
+          "cf_acc_pct": 39.56,
+          "gold_beats_orig_mt_pct": 55.06
+        },
+        "el": {
+          "n": 184,
+          "cf_acc_pct": 48.37,
+          "gold_beats_orig_mt_pct": 75.0
+        },
+        "fi": {
+          "n": 223,
+          "cf_acc_pct": 38.57,
+          "gold_beats_orig_mt_pct": 55.61
+        },
+        "it": {
+          "n": 264,
+          "cf_acc_pct": 53.41,
+          "gold_beats_orig_mt_pct": 65.53
+        },
+        "sk": {
+          "n": 62,
+          "cf_acc_pct": 40.32,
+          "gold_beats_orig_mt_pct": 61.29
+        },
+        "sv": {
+          "n": 302,
+          "cf_acc_pct": 42.38,
+          "gold_beats_orig_mt_pct": 55.63
+        }
+      }
+    },
+    "shared_auto_15l": {
+      "n_langs": 15,
+      "n_items": 2962,
+      "macro_cf_acc_pct": 53.27,
+      "micro_cf_acc_pct": 53.27,
+      "gold_beats_orig_mt_macro_pct": 69.15,
+      "per_lang": {
+        "bg": {
+          "n": 161,
+          "cf_acc_pct": 53.42,
+          "gold_beats_orig_mt_pct": 75.16
+        },
+        "es": {
+          "n": 301,
+          "cf_acc_pct": 59.14,
+          "gold_beats_orig_mt_pct": 73.42
+        },
+        "et": {
+          "n": 196,
+          "cf_acc_pct": 54.59,
+          "gold_beats_orig_mt_pct": 67.35
+        },
+        "fr": {
+          "n": 314,
+          "cf_acc_pct": 61.15,
+          "gold_beats_orig_mt_pct": 73.25
+        },
+        "ga": {
+          "n": 145,
+          "cf_acc_pct": 48.28,
+          "gold_beats_orig_mt_pct": 65.52
+        },
+        "hr": {
+          "n": 227,
+          "cf_acc_pct": 44.49,
+          "gold_beats_orig_mt_pct": 68.72
+        },
+        "hu": {
+          "n": 119,
+          "cf_acc_pct": 64.71,
+          "gold_beats_orig_mt_pct": 73.95
+        },
+        "lt": {
+          "n": 192,
+          "cf_acc_pct": 53.65,
+          "gold_beats_orig_mt_pct": 68.75
+        },
+        "lv": {
+          "n": 141,
+          "cf_acc_pct": 45.39,
+          "gold_beats_orig_mt_pct": 58.87
+        },
+        "mt": {
+          "n": 223,
+          "cf_acc_pct": 47.98,
+          "gold_beats_orig_mt_pct": 60.09
+        },
+        "nl": {
+          "n": 199,
+          "cf_acc_pct": 43.22,
+          "gold_beats_orig_mt_pct": 57.29
+        },
+        "pl": {
+          "n": 289,
+          "cf_acc_pct": 50.52,
+          "gold_beats_orig_mt_pct": 67.47
+        },
+        "pt": {
+          "n": 234,
+          "cf_acc_pct": 58.12,
+          "gold_beats_orig_mt_pct": 68.38
+        },
+        "ro": {
+          "n": 102,
+          "cf_acc_pct": 65.69,
+          "gold_beats_orig_mt_pct": 84.31
+        },
+        "sl": {
+          "n": 119,
+          "cf_acc_pct": 48.74,
+          "gold_beats_orig_mt_pct": 74.79
+        }
+      }
+    }
+  },
+  "prelude-s2-4": {
+    "schema_version": "oellm-lfbx-v1",
+    "tag": "prelude-s2-4",
+    "model": "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/outputs_sft/full_scale/prelude-sft-v3-s2-4-short-think/final_clean",
+    "elapsed_s": 145.4,
+    "shared_23l": {
+      "n_langs": 23,
+      "n_items": 4595,
+      "macro_cf_acc_pct": 49.97,
+      "micro_cf_acc_pct": 50.01,
+      "gold_beats_orig_mt_macro_pct": 66.2
+    },
+    "shared_manual_8l": {
+      "n_langs": 8,
+      "n_items": 1633,
+      "macro_cf_acc_pct": 43.49,
+      "micro_cf_acc_pct": 43.66,
+      "gold_beats_orig_mt_macro_pct": 60.53,
+      "per_lang": {
+        "cs": {
+          "n": 158,
+          "cf_acc_pct": 48.73,
+          "gold_beats_orig_mt_pct": 61.39
+        },
+        "da": {
+          "n": 124,
+          "cf_acc_pct": 36.29,
+          "gold_beats_orig_mt_pct": 50.81
+        },
+        "de": {
+          "n": 316,
+          "cf_acc_pct": 38.61,
+          "gold_beats_orig_mt_pct": 54.11
+        },
+        "el": {
+          "n": 184,
+          "cf_acc_pct": 47.83,
+          "gold_beats_orig_mt_pct": 75.0
+        },
+        "fi": {
+          "n": 223,
+          "cf_acc_pct": 39.46,
+          "gold_beats_orig_mt_pct": 56.95
+        },
+        "it": {
+          "n": 264,
+          "cf_acc_pct": 52.65,
+          "gold_beats_orig_mt_pct": 65.15
+        },
+        "sk": {
+          "n": 62,
+          "cf_acc_pct": 41.94,
+          "gold_beats_orig_mt_pct": 64.52
+        },
+        "sv": {
+          "n": 302,
+          "cf_acc_pct": 42.38,
+          "gold_beats_orig_mt_pct": 56.29
+        }
+      }
+    },
+    "shared_auto_15l": {
+      "n_langs": 15,
+      "n_items": 2962,
+      "macro_cf_acc_pct": 53.42,
+      "micro_cf_acc_pct": 53.51,
+      "gold_beats_orig_mt_macro_pct": 69.23,
+      "per_lang": {
+        "bg": {
+          "n": 161,
+          "cf_acc_pct": 54.66,
+          "gold_beats_orig_mt_pct": 75.78
+        },
+        "es": {
+          "n": 301,
+          "cf_acc_pct": 58.14,
+          "gold_beats_orig_mt_pct": 72.43
+        },
+        "et": {
+          "n": 196,
+          "cf_acc_pct": 55.1,
+          "gold_beats_orig_mt_pct": 66.84
+        },
+        "fr": {
+          "n": 314,
+          "cf_acc_pct": 62.74,
+          "gold_beats_orig_mt_pct": 75.48
+        },
+        "ga": {
+          "n": 145,
+          "cf_acc_pct": 48.97,
+          "gold_beats_orig_mt_pct": 67.59
+        },
+        "hr": {
+          "n": 227,
+          "cf_acc_pct": 44.93,
+          "gold_beats_orig_mt_pct": 69.16
+        },
+        "hu": {
+          "n": 119,
+          "cf_acc_pct": 63.87,
+          "gold_beats_orig_mt_pct": 73.11
+        },
+        "lt": {
+          "n": 192,
+          "cf_acc_pct": 54.17,
+          "gold_beats_orig_mt_pct": 68.75
+        },
+        "lv": {
+          "n": 141,
+          "cf_acc_pct": 45.39,
+          "gold_beats_orig_mt_pct": 58.16
+        },
+        "mt": {
+          "n": 223,
+          "cf_acc_pct": 47.98,
+          "gold_beats_orig_mt_pct": 60.54
+        },
+        "nl": {
+          "n": 199,
+          "cf_acc_pct": 43.22,
+          "gold_beats_orig_mt_pct": 56.78
+        },
+        "pl": {
+          "n": 289,
+          "cf_acc_pct": 50.87,
+          "gold_beats_orig_mt_pct": 66.78
+        },
+        "pt": {
+          "n": 234,
+          "cf_acc_pct": 58.55,
+          "gold_beats_orig_mt_pct": 68.8
+        },
+        "ro": {
+          "n": 102,
+          "cf_acc_pct": 65.69,
+          "gold_beats_orig_mt_pct": 84.31
+        },
+        "sl": {
+          "n": 119,
+          "cf_acc_pct": 47.06,
+          "gold_beats_orig_mt_pct": 73.95
+        }
+      }
+    }
+  },
+  "prelude-s2-lc": {
+    "schema_version": "oellm-lfbx-v1",
+    "tag": "prelude-s2-lc",
+    "model": "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/outputs_sft/full_scale/prelude-sft-v3-s2-lc-specialist/final_clean",
+    "elapsed_s": 144.8,
+    "shared_23l": {
+      "n_langs": 23,
+      "n_items": 4595,
+      "macro_cf_acc_pct": 50.04,
+      "micro_cf_acc_pct": 50.07,
+      "gold_beats_orig_mt_macro_pct": 66.44
+    },
+    "shared_manual_8l": {
+      "n_langs": 8,
+      "n_items": 1633,
+      "macro_cf_acc_pct": 43.34,
+      "micro_cf_acc_pct": 43.48,
+      "gold_beats_orig_mt_macro_pct": 60.68,
+      "per_lang": {
+        "cs": {
+          "n": 158,
+          "cf_acc_pct": 48.73,
+          "gold_beats_orig_mt_pct": 62.66
+        },
+        "da": {
+          "n": 124,
+          "cf_acc_pct": 34.68,
+          "gold_beats_orig_mt_pct": 50.0
+        },
+        "de": {
+          "n": 316,
+          "cf_acc_pct": 38.92,
+          "gold_beats_orig_mt_pct": 53.48
+        },
+        "el": {
+          "n": 184,
+          "cf_acc_pct": 47.28,
+          "gold_beats_orig_mt_pct": 75.0
+        },
+        "fi": {
+          "n": 223,
+          "cf_acc_pct": 38.57,
+          "gold_beats_orig_mt_pct": 56.05
+        },
+        "it": {
+          "n": 264,
+          "cf_acc_pct": 52.27,
+          "gold_beats_orig_mt_pct": 65.53
+        },
+        "sk": {
+          "n": 62,
+          "cf_acc_pct": 43.55,
+          "gold_beats_orig_mt_pct": 66.13
+        },
+        "sv": {
+          "n": 302,
+          "cf_acc_pct": 42.72,
+          "gold_beats_orig_mt_pct": 56.62
+        }
+      }
+    },
+    "shared_auto_15l": {
+      "n_langs": 15,
+      "n_items": 2962,
+      "macro_cf_acc_pct": 53.62,
+      "micro_cf_acc_pct": 53.71,
+      "gold_beats_orig_mt_macro_pct": 69.51,
+      "per_lang": {
+        "bg": {
+          "n": 161,
+          "cf_acc_pct": 53.42,
+          "gold_beats_orig_mt_pct": 75.78
+        },
+        "es": {
+          "n": 301,
+          "cf_acc_pct": 58.47,
+          "gold_beats_orig_mt_pct": 72.76
+        },
+        "et": {
+          "n": 196,
+          "cf_acc_pct": 55.1,
+          "gold_beats_orig_mt_pct": 66.84
+        },
+        "fr": {
+          "n": 314,
+          "cf_acc_pct": 63.06,
+          "gold_beats_orig_mt_pct": 75.48
+        },
+        "ga": {
+          "n": 145,
+          "cf_acc_pct": 51.03,
+          "gold_beats_orig_mt_pct": 68.97
+        },
+        "hr": {
+          "n": 227,
+          "cf_acc_pct": 46.26,
+          "gold_beats_orig_mt_pct": 70.04
+        },
+        "hu": {
+          "n": 119,
+          "cf_acc_pct": 64.71,
+          "gold_beats_orig_mt_pct": 73.95
+        },
+        "lt": {
+          "n": 192,
+          "cf_acc_pct": 53.65,
+          "gold_beats_orig_mt_pct": 68.75
+        },
+        "lv": {
+          "n": 141,
+          "cf_acc_pct": 45.39,
+          "gold_beats_orig_mt_pct": 58.87
+        },
+        "mt": {
+          "n": 223,
+          "cf_acc_pct": 48.43,
+          "gold_beats_orig_mt_pct": 60.54
+        },
+        "nl": {
+          "n": 199,
+          "cf_acc_pct": 42.71,
+          "gold_beats_orig_mt_pct": 57.79
+        },
+        "pl": {
+          "n": 289,
+          "cf_acc_pct": 51.21,
+          "gold_beats_orig_mt_pct": 67.47
+        },
+        "pt": {
+          "n": 234,
+          "cf_acc_pct": 58.12,
+          "gold_beats_orig_mt_pct": 67.95
+        },
+        "ro": {
+          "n": 102,
+          "cf_acc_pct": 65.69,
+          "gold_beats_orig_mt_pct": 84.31
+        },
+        "sl": {
+          "n": 119,
+          "cf_acc_pct": 47.06,
+          "gold_beats_orig_mt_pct": 73.11
+        }
+      }
+    }
+  },
+  "prelude-s2-merge-8515": {
+    "schema_version": "oellm-lfbx-v1",
+    "tag": "prelude-s2-merge-8515",
+    "model": "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/outputs_sft/full_scale/prelude-sft-v3-s2-merge-8515/final_clean",
+    "elapsed_s": 144.8,
+    "shared_23l": {
+      "n_langs": 23,
+      "n_items": 4595,
+      "macro_cf_acc_pct": 50.0,
+      "micro_cf_acc_pct": 50.01,
+      "gold_beats_orig_mt_macro_pct": 66.29
+    },
+    "shared_manual_8l": {
+      "n_langs": 8,
+      "n_items": 1633,
+      "macro_cf_acc_pct": 43.27,
+      "micro_cf_acc_pct": 43.54,
+      "gold_beats_orig_mt_macro_pct": 60.37,
+      "per_lang": {
+        "cs": {
+          "n": 158,
+          "cf_acc_pct": 50.0,
+          "gold_beats_orig_mt_pct": 62.66
+        },
+        "da": {
+          "n": 124,
+          "cf_acc_pct": 33.87,
+          "gold_beats_orig_mt_pct": 50.0
+        },
+        "de": {
+          "n": 316,
+          "cf_acc_pct": 39.56,
+          "gold_beats_orig_mt_pct": 54.75
+        },
+        "el": {
+          "n": 184,
+          "cf_acc_pct": 47.83,
+          "gold_beats_orig_mt_pct": 75.0
+        },
+        "fi": {
+          "n": 223,
+          "cf_acc_pct": 39.01,
+          "gold_beats_orig_mt_pct": 55.61
+        },
+        "it": {
+          "n": 264,
+          "cf_acc_pct": 51.89,
+          "gold_beats_orig_mt_pct": 64.77
+        },
+        "sk": {
+          "n": 62,
+          "cf_acc_pct": 41.94,
+          "gold_beats_orig_mt_pct": 64.52
+        },
+        "sv": {
+          "n": 302,
+          "cf_acc_pct": 42.05,
+          "gold_beats_orig_mt_pct": 55.63
+        }
+      }
+    },
+    "shared_auto_15l": {
+      "n_langs": 15,
+      "n_items": 2962,
+      "macro_cf_acc_pct": 53.59,
+      "micro_cf_acc_pct": 53.58,
+      "gold_beats_orig_mt_macro_pct": 69.45,
+      "per_lang": {
+        "bg": {
+          "n": 161,
+          "cf_acc_pct": 52.8,
+          "gold_beats_orig_mt_pct": 74.53
+        },
+        "es": {
+          "n": 301,
+          "cf_acc_pct": 57.81,
+          "gold_beats_orig_mt_pct": 72.09
+        },
+        "et": {
+          "n": 196,
+          "cf_acc_pct": 55.1,
+          "gold_beats_orig_mt_pct": 67.35
+        },
+        "fr": {
+          "n": 314,
+          "cf_acc_pct": 62.1,
+          "gold_beats_orig_mt_pct": 74.52
+        },
+        "ga": {
+          "n": 145,
+          "cf_acc_pct": 51.03,
+          "gold_beats_orig_mt_pct": 68.97
+        },
+        "hr": {
+          "n": 227,
+          "cf_acc_pct": 44.93,
+          "gold_beats_orig_mt_pct": 69.16
+        },
+        "hu": {
+          "n": 119,
+          "cf_acc_pct": 66.39,
+          "gold_beats_orig_mt_pct": 74.79
+        },
+        "lt": {
+          "n": 192,
+          "cf_acc_pct": 54.69,
+          "gold_beats_orig_mt_pct": 69.27
+        },
+        "lv": {
+          "n": 141,
+          "cf_acc_pct": 43.26,
+          "gold_beats_orig_mt_pct": 56.74
+        },
+        "mt": {
+          "n": 223,
+          "cf_acc_pct": 47.98,
+          "gold_beats_orig_mt_pct": 60.54
+        },
+        "nl": {
+          "n": 199,
+          "cf_acc_pct": 43.22,
+          "gold_beats_orig_mt_pct": 57.29
+        },
+        "pl": {
+          "n": 289,
+          "cf_acc_pct": 51.56,
+          "gold_beats_orig_mt_pct": 67.82
+        },
+        "pt": {
+          "n": 234,
+          "cf_acc_pct": 58.55,
+          "gold_beats_orig_mt_pct": 68.8
+        },
+        "ro": {
+          "n": 102,
+          "cf_acc_pct": 65.69,
+          "gold_beats_orig_mt_pct": 84.31
+        },
+        "sl": {
+          "n": 119,
+          "cf_acc_pct": 48.74,
+          "gold_beats_orig_mt_pct": 75.63
+        }
+      }
+    }
+  },
+  "prelude-s2-merge-trio": {
+    "schema_version": "oellm-lfbx-v1",
+    "tag": "prelude-s2-merge-trio",
+    "model": "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/outputs_sft/full_scale/prelude-sft-v3-s2-merge-trio/final_clean",
+    "elapsed_s": 145.5,
+    "shared_23l": {
+      "n_langs": 23,
+      "n_items": 4595,
+      "macro_cf_acc_pct": 50.04,
+      "micro_cf_acc_pct": 50.1,
+      "gold_beats_orig_mt_macro_pct": 66.29
+    },
+    "shared_manual_8l": {
+      "n_langs": 8,
+      "n_items": 1633,
+      "macro_cf_acc_pct": 43.75,
+      "micro_cf_acc_pct": 44.09,
+      "gold_beats_orig_mt_macro_pct": 60.83,
+      "per_lang": {
+        "cs": {
+          "n": 158,
+          "cf_acc_pct": 50.0,
+          "gold_beats_orig_mt_pct": 62.66
+        },
+        "da": {
+          "n": 124,
+          "cf_acc_pct": 34.68,
+          "gold_beats_orig_mt_pct": 50.0
+        },
+        "de": {
+          "n": 316,
+          "cf_acc_pct": 39.56,
+          "gold_beats_orig_mt_pct": 54.75
+        },
+        "el": {
+          "n": 184,
+          "cf_acc_pct": 48.37,
+          "gold_beats_orig_mt_pct": 75.0
+        },
+        "fi": {
+          "n": 223,
+          "cf_acc_pct": 39.01,
+          "gold_beats_orig_mt_pct": 55.61
+        },
+        "it": {
+          "n": 264,
+          "cf_acc_pct": 53.41,
+          "gold_beats_orig_mt_pct": 65.53
+        },
+        "sk": {
+          "n": 62,
+          "cf_acc_pct": 41.94,
+          "gold_beats_orig_mt_pct": 66.13
+        },
+        "sv": {
+          "n": 302,
+          "cf_acc_pct": 43.05,
+          "gold_beats_orig_mt_pct": 56.95
+        }
+      }
+    },
+    "shared_auto_15l": {
+      "n_langs": 15,
+      "n_items": 2962,
+      "macro_cf_acc_pct": 53.39,
+      "micro_cf_acc_pct": 53.41,
+      "gold_beats_orig_mt_macro_pct": 69.2,
+      "per_lang": {
+        "bg": {
+          "n": 161,
+          "cf_acc_pct": 52.8,
+          "gold_beats_orig_mt_pct": 73.91
+        },
+        "es": {
+          "n": 301,
+          "cf_acc_pct": 58.8,
+          "gold_beats_orig_mt_pct": 72.76
+        },
+        "et": {
+          "n": 196,
+          "cf_acc_pct": 54.08,
+          "gold_beats_orig_mt_pct": 66.84
+        },
+        "fr": {
+          "n": 314,
+          "cf_acc_pct": 61.46,
+          "gold_beats_orig_mt_pct": 74.2
+        },
+        "ga": {
+          "n": 145,
+          "cf_acc_pct": 51.03,
+          "gold_beats_orig_mt_pct": 68.97
+        },
+        "hr": {
+          "n": 227,
+          "cf_acc_pct": 46.26,
+          "gold_beats_orig_mt_pct": 70.04
+        },
+        "hu": {
+          "n": 119,
+          "cf_acc_pct": 63.87,
+          "gold_beats_orig_mt_pct": 73.95
+        },
+        "lt": {
+          "n": 192,
+          "cf_acc_pct": 54.17,
+          "gold_beats_orig_mt_pct": 68.75
+        },
+        "lv": {
+          "n": 141,
+          "cf_acc_pct": 45.39,
+          "gold_beats_orig_mt_pct": 58.16
+        },
+        "mt": {
+          "n": 223,
+          "cf_acc_pct": 47.53,
+          "gold_beats_orig_mt_pct": 59.64
+        },
+        "nl": {
+          "n": 199,
+          "cf_acc_pct": 43.22,
+          "gold_beats_orig_mt_pct": 56.28
+        },
+        "pl": {
+          "n": 289,
+          "cf_acc_pct": 50.52,
+          "gold_beats_orig_mt_pct": 67.82
+        },
+        "pt": {
+          "n": 234,
+          "cf_acc_pct": 58.12,
+          "gold_beats_orig_mt_pct": 68.38
+        },
+        "ro": {
+          "n": 102,
+          "cf_acc_pct": 65.69,
+          "gold_beats_orig_mt_pct": 84.31
+        },
+        "sl": {
+          "n": 119,
+          "cf_acc_pct": 47.9,
+          "gold_beats_orig_mt_pct": 73.95
+        }
+      }
+    }
+  },
+  "qwen3.5-9b": {
+    "schema_version": "oellm-lfbx-v1",
+    "tag": "qwen3.5-9b",
+    "model": "/shared_silo/scratch/jonathan.burdge/oellm-posttrain-eval/models/qwen3.5-9b",
+    "elapsed_s": 313.2,
+    "shared_23l": {
+      "n_langs": 23,
+      "n_items": 4595,
+      "macro_cf_acc_pct": 44.85,
+      "micro_cf_acc_pct": 44.55,
+      "gold_beats_orig_mt_macro_pct": 64.94
+    },
+    "shared_manual_8l": {
+      "n_langs": 8,
+      "n_items": 1633,
+      "macro_cf_acc_pct": 40.64,
+      "micro_cf_acc_pct": 39.93,
+      "gold_beats_orig_mt_macro_pct": 60.28,
+      "per_lang": {
+        "cs": {
+          "n": 158,
+          "cf_acc_pct": 50.63,
+          "gold_beats_orig_mt_pct": 68.35
+        },
+        "da": {
+          "n": 124,
+          "cf_acc_pct": 29.84,
+          "gold_beats_orig_mt_pct": 48.39
+        },
+        "de": {
+          "n": 316,
+          "cf_acc_pct": 36.39,
+          "gold_beats_orig_mt_pct": 54.11
+        },
+        "el": {
+          "n": 184,
+          "cf_acc_pct": 44.02,
+          "gold_beats_orig_mt_pct": 73.91
+        },
+        "fi": {
+          "n": 223,
+          "cf_acc_pct": 36.32,
+          "gold_beats_orig_mt_pct": 55.16
+        },
+        "it": {
+          "n": 264,
+          "cf_acc_pct": 42.05,
+          "gold_beats_orig_mt_pct": 57.95
+        },
+        "sk": {
+          "n": 62,
+          "cf_acc_pct": 46.77,
+          "gold_beats_orig_mt_pct": 66.13
+        },
+        "sv": {
+          "n": 302,
+          "cf_acc_pct": 39.07,
+          "gold_beats_orig_mt_pct": 58.28
+        }
+      }
+    },
+    "shared_auto_15l": {
+      "n_langs": 15,
+      "n_items": 2962,
+      "macro_cf_acc_pct": 47.1,
+      "micro_cf_acc_pct": 47.1,
+      "gold_beats_orig_mt_macro_pct": 67.42,
+      "per_lang": {
+        "bg": {
+          "n": 161,
+          "cf_acc_pct": 44.72,
+          "gold_beats_orig_mt_pct": 73.29
+        },
+        "es": {
+          "n": 301,
+          "cf_acc_pct": 51.16,
+          "gold_beats_orig_mt_pct": 66.45
+        },
+        "et": {
+          "n": 196,
+          "cf_acc_pct": 51.53,
+          "gold_beats_orig_mt_pct": 70.41
+        },
+        "fr": {
+          "n": 314,
+          "cf_acc_pct": 50.96,
+          "gold_beats_orig_mt_pct": 66.24
+        },
+        "ga": {
+          "n": 145,
+          "cf_acc_pct": 28.97,
+          "gold_beats_orig_mt_pct": 62.76
+        },
+        "hr": {
+          "n": 227,
+          "cf_acc_pct": 36.56,
+          "gold_beats_orig_mt_pct": 66.08
+        },
+        "hu": {
+          "n": 119,
+          "cf_acc_pct": 63.87,
+          "gold_beats_orig_mt_pct": 73.11
+        },
+        "lt": {
+          "n": 192,
+          "cf_acc_pct": 48.96,
+          "gold_beats_orig_mt_pct": 67.71
+        },
+        "lv": {
+          "n": 141,
+          "cf_acc_pct": 36.88,
+          "gold_beats_orig_mt_pct": 57.45
+        },
+        "mt": {
+          "n": 223,
+          "cf_acc_pct": 35.43,
+          "gold_beats_orig_mt_pct": 57.85
+        },
+        "nl": {
+          "n": 199,
+          "cf_acc_pct": 44.72,
+          "gold_beats_orig_mt_pct": 58.29
+        },
+        "pl": {
+          "n": 289,
+          "cf_acc_pct": 50.87,
+          "gold_beats_orig_mt_pct": 68.51
+        },
+        "pt": {
+          "n": 234,
+          "cf_acc_pct": 55.56,
+          "gold_beats_orig_mt_pct": 69.66
+        },
+        "ro": {
+          "n": 102,
+          "cf_acc_pct": 61.76,
+          "gold_beats_orig_mt_pct": 80.39
+        },
+        "sl": {
+          "n": 119,
+          "cf_acc_pct": 44.54,
+          "gold_beats_orig_mt_pct": 73.11
+        }
+      }
+    }
+  }
+}

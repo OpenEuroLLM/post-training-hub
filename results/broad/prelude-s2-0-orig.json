@@ -22,7 +22,8 @@
     "polymath": 46.53,
     "mmlu_prox": 61.97,
     "europa_alignment_36l_nt": 79.3,
-    "ruler_131k": 61.22
+    "ruler_131k": 61.22,
+    "include_20": 63.34
   },
   "notes": {
     "bfcl": "MF 2adf7a0d (bfcl_nonlive, n=1390, acc=83.67%, stderr=0.99%)",
@@ -35,6 +36,7 @@
     "polymath_eu": "TW 66554 (6 EU langs x 4 tiers, n=3000, /think, macro=46.53%, dw=27.72%, low=90.8/med=51.3/high=32.4/top=11.6)",
     "mmlu_prox_lite": "TW 66555 (10 EU langs, n=5880, /think, acc=61.97%, extracted=86.87%)",
     "europa_alignment": "TW 66573 (36 EU langs, /no_think, gemma-4-31b-it: overall=79.3%, RefCal=81.9%, base=70.0%, chal=93.9%)",
-    "ruler_4k_131k": "MF b12c52ab (apply_chat_template=false, n=100/len, 4k=93.25%, 8k=92.27%, 16k=87.88%, 32k=88.18%, 65k=78.53%, 131k=61.22%, NIAH-S1 131k=100%)"
+    "ruler_4k_131k": "MF b12c52ab (apply_chat_template=false, n=100/len, 4k=93.25%, 8k=92.27%, 16k=87.88%, 32k=88.18%, 65k=78.53%, 131k=61.22%, NIAH-S1 131k=100%)",
+    "include_20": "TW INCLUDE-20 (20 EU langs, 0-shot, acc=63.34%)"
   }
 }

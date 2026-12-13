@@ -56,9 +56,9 @@ EN_IFEVAL_DATASET="$RL_DATASETS_DIR/Dolci-Think-RL-7B"
 FI_IFEVAL_DATASET="$RL_DATASETS_DIR/ifeval-fi/fi_dataset.jsonl"
 EN_MTIFEVAL_DATASET="$RL_DATASETS_DIR/mtifeval-en"
 FI_MTIFEVAL_DATASET="$RL_DATASETS_DIR/mtifeval-fi"
-EU31_JUDGE_DATASET="${EU31_JUDGE_DATASET:-$RL_DATA_DIR/prelude_rl_eu31_judge.jsonl}"
+EU31_JUDGE_DATASET="${EU31_JUDGE_DATASET:-$RL_DATA_DIR/prelude_rl_eu34_balanced.jsonl}"
 SAFETY_CAL_DATASET="${SAFETY_CAL_DATASET:-$RL_DATA_DIR/prelude_rl_safety_cal.jsonl}"
-LID_MODEL="${LID_MODEL:-$PRIME_RL_DIR/lid.176.bin}"
+LID_MODEL="${LID_MODEL:-/shared_silo/scratch/models/glotlid/model_v3.bin}"
 
 BATCH_SIZE="${BATCH_SIZE:-256}"
 GROUP_SIZE="${GROUP_SIZE:-8}"
@@ -88,8 +88,9 @@ LANGUAGE_REWARD_WEIGHT="${LANGUAGE_REWARD_WEIGHT:-0.25}"
 EU_LANG_REWARD_WEIGHT="${EU_LANG_REWARD_WEIGHT:-0.30}"
 COT_LENGTH_PENALTY_WEIGHT="${COT_LENGTH_PENALTY_WEIGHT:-0.05}"
 MAX_STEPS="${MAX_STEPS:-30}"
-CKPT_INTERVAL="${CKPT_INTERVAL:-15}"
-CKPT_KEEP_LAST="${CKPT_KEEP_LAST:-5}"
+CKPT_INTERVAL="${CKPT_INTERVAL:-10}"
+CKPT_KEEP_LAST="${CKPT_KEEP_LAST:-3}"
+CKPT_KEEP_INTERVAL="${CKPT_KEEP_INTERVAL:-10}"
 WANDB_PROJECT="${WANDB_PROJECT:-prelude-9b-rl}"
 WANDB_SHIM_DIR="${WANDB_SHIM_DIR:-}"
 FASTTRACKML_URL="${FASTTRACKML_URL:-}"
@@ -203,6 +204,7 @@ offline = $WANDB_OFFLINE
 [ckpt]
 interval = $CKPT_INTERVAL
 keep_last = $CKPT_KEEP_LAST
+keep_interval = $CKPT_KEEP_INTERVAL
 weights_only = false
 resume_step = -1
 [loss]
@@ -227,11 +229,12 @@ ENV_SETUP="$OUTPUT_DIR/env_setup.sh"
 cat > "$ENV_SETUP" << ENVEOF
 cd $PRIME_RL_DIR
 export PATH="$(dirname "$UV"):\$PATH"
-export TRITON_CACHE_DIR=/tmp/triton_\$(hostname)_\${SLURM_JOB_ID}
-export TORCHINDUCTOR_CACHE_DIR=/tmp/inductor_\$(hostname)_\${SLURM_JOB_ID}
-export XDG_CACHE_HOME=/tmp/xdg_\$(hostname)_\${SLURM_JOB_ID}
-export HOME=/tmp/home_\$(hostname)_\${SLURM_JOB_ID}
-mkdir -p \$TRITON_CACHE_DIR \$TORCHINDUCTOR_CACHE_DIR \$XDG_CACHE_HOME \$HOME
+export TRITON_CACHE_DIR=/tmp/triton_\$(hostname)_${SLURM_JOB_ID}
+export TORCHINDUCTOR_CACHE_DIR=/tmp/inductor_\$(hostname)_${SLURM_JOB_ID}
+export XDG_CACHE_HOME=/tmp/xdg_\$(hostname)_${SLURM_JOB_ID}
+export HOME=/tmp/home_\$(hostname)_${SLURM_JOB_ID}
+export UV_CACHE_DIR=/tmp/uvcache_\$(hostname)_${SLURM_JOB_ID}
+mkdir -p \$TRITON_CACHE_DIR \$TORCHINDUCTOR_CACHE_DIR \$XDG_CACHE_HOME \$HOME \$UV_CACHE_DIR
 export UV_PYTHON=$PRIME_RL_DIR/.venv/bin/python3
 export PYTORCH_CUDA_ALLOC_CONF=garbage_collection_threshold:0.5
 export RCCL_NET_GDR_LEVEL=2
@@ -265,7 +268,7 @@ for n in "${!INF_NODES[@]}"; do
         $SING bash -c "
             source $ENV_SETUP
             for i in \$(seq 0 7); do
-                HIP_VISIBLE_DEVICES=\$i uv run inference @ $OUTPUT_DIR/infer_node_${n}_\${i}.toml --parallel.dp 1 --gpu-memory-utilization 0.85 > $OUTPUT_DIR/inference_node_${n}_\${i}.log 2>&1 &
+                HIP_VISIBLE_DEVICES=\$i uv run --no-sync inference @ $OUTPUT_DIR/infer_node_${n}_\${i}.toml --parallel.dp 1 --gpu-memory-utilization 0.85 > $OUTPUT_DIR/inference_node_${n}_\${i}.log 2>&1 &
             done
             wait
         " &
@@ -276,7 +279,7 @@ srun --nodes=1 --ntasks=1 --nodelist="$JUDGE_NODE" --job-name=judge --exclusive 
     $SING bash -c "
         source $ENV_SETUP
         export HIP_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
-        uv run inference @ $OUTPUT_DIR/judge_infer.toml --parallel.dp 8 --gpu-memory-utilization 0.85
+        uv run --no-sync inference @ $OUTPUT_DIR/judge_infer.toml --parallel.dp 8 --gpu-memory-utilization 0.85
     " > "$OUTPUT_DIR/judge_inference.log" 2>&1 &
 PIDS+=($!)
 
@@ -290,12 +293,12 @@ $SING bash -c "
     source $ENV_SETUP
     export HIP_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
     mkdir -p wandb
-    uv run orchestrator @ $OUTPUT_DIR/orch_config.toml --output-dir $OUTPUT_DIR/run_default > $OUTPUT_DIR/orchestrator.log 2>&1 &
+    uv run --no-sync orchestrator @ $OUTPUT_DIR/orch_config.toml --output-dir $OUTPUT_DIR/run_default > $OUTPUT_DIR/orchestrator.log 2>&1 &
     ORCH_PID=\$!
     for i in \$(seq 1 120); do [ -f $OUTPUT_DIR/run_default/control/orch.toml ] && break; sleep 1; done
     [ -f $OUTPUT_DIR/run_default/control/orch.toml ] || { kill \$ORCH_PID 2>/dev/null; exit 1; }
     sleep 5
-    uv run torchrun --standalone --nproc-per-node 8 --log-dir $OUTPUT_DIR/logs/trainer/torchrun -m prime_rl.trainer.rl.train @ $OUTPUT_DIR/train_config.toml --output-dir $OUTPUT_DIR > $OUTPUT_DIR/trainer.log 2>&1
+    uv run --no-sync torchrun --standalone --nproc-per-node 8 --log-dir $OUTPUT_DIR/logs/trainer/torchrun -m prime_rl.trainer.rl.train @ $OUTPUT_DIR/train_config.toml --output-dir $OUTPUT_DIR > $OUTPUT_DIR/trainer.log 2>&1
 "
 
 python3 "$HUB_ROOT/scripts/rl/profile_rl_step_timing.py" "$OUTPUT_DIR" || true

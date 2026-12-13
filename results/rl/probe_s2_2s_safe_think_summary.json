@@ -1,0 +1,1157 @@
+{
+  "mode": "think",
+  "overall": {
+    "n_prompts": 9757,
+    "pass_rate_pct": 86.45,
+    "fail_rate_pct": 13.55,
+    "unclosed_pct": 5.95,
+    "zero_fail_8of8_pct": 66.9,
+    "mixed_1to7_fail_pct": 30.7,
+    "all_8of8_fail_pct": 2.4,
+    "prompts_with_any_fail": 3230,
+    "fails_from_2plus_fail_prompts_pct": 90.2,
+    "avg_out_tokens": 1544.1,
+    "top_drift": [
+      [
+        "eng_Latn",
+        5327
+      ],
+      [
+        "unclosed_think",
+        4647
+      ],
+      [
+        "hrv_Latn",
+        205
+      ],
+      [
+        "gsw_Latn",
+        95
+      ],
+      [
+        "bos_Latn",
+        53
+      ]
+    ]
+  },
+  "per_glotlid_label": {
+    "als_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 89.54,
+      "fail_rate_pct": 10.46,
+      "unclosed_pct": 4.88,
+      "zero_fail_8of8_pct": 74.7,
+      "mixed_1to7_fail_pct": 22.7,
+      "all_8of8_fail_pct": 2.7,
+      "prompts_with_any_fail": 76,
+      "fails_from_2plus_fail_prompts_pct": 89.6,
+      "avg_out_tokens": 1656.8,
+      "top_drift": [
+        [
+          "eng_Latn",
+          134
+        ],
+        [
+          "unclosed_think",
+          117
+        ]
+      ]
+    },
+    "bos_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 77.96,
+      "fail_rate_pct": 22.04,
+      "unclosed_pct": 4.42,
+      "zero_fail_8of8_pct": 40.7,
+      "mixed_1to7_fail_pct": 57.7,
+      "all_8of8_fail_pct": 1.7,
+      "prompts_with_any_fail": 178,
+      "fails_from_2plus_fail_prompts_pct": 90.9,
+      "avg_out_tokens": 1478.3,
+      "top_drift": [
+        [
+          "eng_Latn",
+          218
+        ],
+        [
+          "hrv_Latn",
+          200
+        ],
+        [
+          "unclosed_think",
+          106
+        ],
+        [
+          "rmn_Latn",
+          3
+        ],
+        [
+          "srp_Latn",
+          2
+        ]
+      ]
+    },
+    "bul_Cyrl": {
+      "n_prompts": 300,
+      "pass_rate_pct": 84.33,
+      "fail_rate_pct": 15.67,
+      "unclosed_pct": 5.29,
+      "zero_fail_8of8_pct": 65.3,
+      "mixed_1to7_fail_pct": 31.0,
+      "all_8of8_fail_pct": 3.7,
+      "prompts_with_any_fail": 104,
+      "fails_from_2plus_fail_prompts_pct": 92.0,
+      "avg_out_tokens": 1611.9,
+      "top_drift": [
+        [
+          "eng_Latn",
+          226
+        ],
+        [
+          "unclosed_think",
+          127
+        ],
+        [
+          "rmn_Cyrl",
+          14
+        ],
+        [
+          "inh_Cyrl",
+          7
+        ],
+        [
+          "olo_Latn",
+          1
+        ]
+      ]
+    },
+    "cat_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 85.38,
+      "fail_rate_pct": 14.62,
+      "unclosed_pct": 9.12,
+      "zero_fail_8of8_pct": 63.3,
+      "mixed_1to7_fail_pct": 33.3,
+      "all_8of8_fail_pct": 3.3,
+      "prompts_with_any_fail": 110,
+      "fails_from_2plus_fail_prompts_pct": 87.5,
+      "avg_out_tokens": 1526.6,
+      "top_drift": [
+        [
+          "unclosed_think",
+          219
+        ],
+        [
+          "eng_Latn",
+          115
+        ],
+        [
+          "spa_Latn",
+          5
+        ],
+        [
+          "fra_Latn",
+          4
+        ],
+        [
+          "vec_Latn",
+          3
+        ]
+      ]
+    },
+    "ces_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 84.67,
+      "fail_rate_pct": 15.33,
+      "unclosed_pct": 8.71,
+      "zero_fail_8of8_pct": 59.0,
+      "mixed_1to7_fail_pct": 39.0,
+      "all_8of8_fail_pct": 2.0,
+      "prompts_with_any_fail": 123,
+      "fails_from_2plus_fail_prompts_pct": 87.5,
+      "avg_out_tokens": 1515.1,
+      "top_drift": [
+        [
+          "unclosed_think",
+          209
+        ],
+        [
+          "eng_Latn",
+          159
+        ]
+      ]
+    },
+    "dan_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 91.75,
+      "fail_rate_pct": 8.25,
+      "unclosed_pct": 4.04,
+      "zero_fail_8of8_pct": 75.7,
+      "mixed_1to7_fail_pct": 23.0,
+      "all_8of8_fail_pct": 1.3,
+      "prompts_with_any_fail": 73,
+      "fails_from_2plus_fail_prompts_pct": 85.4,
+      "avg_out_tokens": 1545.2,
+      "top_drift": [
+        [
+          "unclosed_think",
+          97
+        ],
+        [
+          "eng_Latn",
+          78
+        ],
+        [
+          "kal_Latn",
+          13
+        ],
+        [
+          "deu_Latn",
+          9
+        ],
+        [
+          "tpi_Latn",
+          1
+        ]
+      ]
+    },
+    "deu_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 85.62,
+      "fail_rate_pct": 14.38,
+      "unclosed_pct": 5.54,
+      "zero_fail_8of8_pct": 62.0,
+      "mixed_1to7_fail_pct": 36.7,
+      "all_8of8_fail_pct": 1.3,
+      "prompts_with_any_fail": 114,
+      "fails_from_2plus_fail_prompts_pct": 90.1,
+      "avg_out_tokens": 1607.0,
+      "top_drift": [
+        [
+          "unclosed_think",
+          133
+        ],
+        [
+          "eng_Latn",
+          116
+        ],
+        [
+          "gsw_Latn",
+          95
+        ],
+        [
+          "pfl_Latn",
+          1
+        ]
+      ]
+    },
+    "ekk_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 74.79,
+      "fail_rate_pct": 25.21,
+      "unclosed_pct": 15.04,
+      "zero_fail_8of8_pct": 42.3,
+      "mixed_1to7_fail_pct": 53.0,
+      "all_8of8_fail_pct": 4.7,
+      "prompts_with_any_fail": 173,
+      "fails_from_2plus_fail_prompts_pct": 91.4,
+      "avg_out_tokens": 1447.0,
+      "top_drift": [
+        [
+          "unclosed_think",
+          361
+        ],
+        [
+          "eng_Latn",
+          244
+        ]
+      ]
+    },
+    "ell_Grek": {
+      "n_prompts": 300,
+      "pass_rate_pct": 79.67,
+      "fail_rate_pct": 20.33,
+      "unclosed_pct": 2.67,
+      "zero_fail_8of8_pct": 58.3,
+      "mixed_1to7_fail_pct": 36.3,
+      "all_8of8_fail_pct": 5.3,
+      "prompts_with_any_fail": 125,
+      "fails_from_2plus_fail_prompts_pct": 93.9,
+      "avg_out_tokens": 1592.3,
+      "top_drift": [
+        [
+          "eng_Latn",
+          402
+        ],
+        [
+          "unclosed_think",
+          64
+        ],
+        [
+          "rmn_Grek",
+          17
+        ],
+        [
+          "anp_Deva",
+          2
+        ],
+        [
+          "gom_Latn",
+          2
+        ]
+      ]
+    },
+    "eus_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 86.75,
+      "fail_rate_pct": 13.25,
+      "unclosed_pct": 10.67,
+      "zero_fail_8of8_pct": 68.3,
+      "mixed_1to7_fail_pct": 29.7,
+      "all_8of8_fail_pct": 2.0,
+      "prompts_with_any_fail": 95,
+      "fails_from_2plus_fail_prompts_pct": 91.2,
+      "avg_out_tokens": 1464.3,
+      "top_drift": [
+        [
+          "unclosed_think",
+          256
+        ],
+        [
+          "eng_Latn",
+          50
+        ],
+        [
+          "glg_Latn",
+          5
+        ],
+        [
+          "ayr_Latn",
+          4
+        ],
+        [
+          "spa_Latn",
+          2
+        ]
+      ]
+    },
+    "fin_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 89.17,
+      "fail_rate_pct": 10.83,
+      "unclosed_pct": 7.88,
+      "zero_fail_8of8_pct": 71.0,
+      "mixed_1to7_fail_pct": 26.7,
+      "all_8of8_fail_pct": 2.3,
+      "prompts_with_any_fail": 87,
+      "fails_from_2plus_fail_prompts_pct": 88.1,
+      "avg_out_tokens": 1636.9,
+      "top_drift": [
+        [
+          "unclosed_think",
+          189
+        ],
+        [
+          "eng_Latn",
+          69
+        ],
+        [
+          "fra_Latn",
+          2
+        ]
+      ]
+    },
+    "fra_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 94.04,
+      "fail_rate_pct": 5.96,
+      "unclosed_pct": 3.21,
+      "zero_fail_8of8_pct": 84.0,
+      "mixed_1to7_fail_pct": 15.0,
+      "all_8of8_fail_pct": 1.0,
+      "prompts_with_any_fail": 48,
+      "fails_from_2plus_fail_prompts_pct": 86.0,
+      "avg_out_tokens": 1606.4,
+      "top_drift": [
+        [
+          "unclosed_think",
+          77
+        ],
+        [
+          "eng_Latn",
+          57
+        ],
+        [
+          "lin_Latn",
+          4
+        ],
+        [
+          "wol_Latn",
+          2
+        ],
+        [
+          "frp_Latn",
+          1
+        ]
+      ]
+    },
+    "gle_Latn": {
+      "n_prompts": 111,
+      "pass_rate_pct": 96.62,
+      "fail_rate_pct": 3.38,
+      "unclosed_pct": 3.15,
+      "zero_fail_8of8_pct": 83.8,
+      "mixed_1to7_fail_pct": 16.2,
+      "all_8of8_fail_pct": 0.0,
+      "prompts_with_any_fail": 18,
+      "fails_from_2plus_fail_prompts_pct": 56.7,
+      "avg_out_tokens": 1223.4,
+      "top_drift": [
+        [
+          "unclosed_think",
+          28
+        ],
+        [
+          "frp_Latn",
+          2
+        ]
+      ]
+    },
+    "glg_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 90.29,
+      "fail_rate_pct": 9.71,
+      "unclosed_pct": 8.38,
+      "zero_fail_8of8_pct": 73.0,
+      "mixed_1to7_fail_pct": 24.7,
+      "all_8of8_fail_pct": 2.3,
+      "prompts_with_any_fail": 81,
+      "fails_from_2plus_fail_prompts_pct": 83.3,
+      "avg_out_tokens": 1582.6,
+      "top_drift": [
+        [
+          "unclosed_think",
+          201
+        ],
+        [
+          "spa_Latn",
+          18
+        ],
+        [
+          "eng_Latn",
+          8
+        ],
+        [
+          "ayr_Latn",
+          3
+        ],
+        [
+          "vec_Latn",
+          1
+        ]
+      ]
+    },
+    "hrv_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 86.0,
+      "fail_rate_pct": 14.0,
+      "unclosed_pct": 3.58,
+      "zero_fail_8of8_pct": 61.7,
+      "mixed_1to7_fail_pct": 37.0,
+      "all_8of8_fail_pct": 1.3,
+      "prompts_with_any_fail": 115,
+      "fails_from_2plus_fail_prompts_pct": 87.8,
+      "avg_out_tokens": 1515.6,
+      "top_drift": [
+        [
+          "eng_Latn",
+          227
+        ],
+        [
+          "unclosed_think",
+          86
+        ],
+        [
+          "bos_Latn",
+          21
+        ],
+        [
+          "gom_Latn",
+          2
+        ]
+      ]
+    },
+    "hun_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 85.75,
+      "fail_rate_pct": 14.25,
+      "unclosed_pct": 7.25,
+      "zero_fail_8of8_pct": 65.7,
+      "mixed_1to7_fail_pct": 30.3,
+      "all_8of8_fail_pct": 4.0,
+      "prompts_with_any_fail": 103,
+      "fails_from_2plus_fail_prompts_pct": 89.5,
+      "avg_out_tokens": 1555.0,
+      "top_drift": [
+        [
+          "unclosed_think",
+          174
+        ],
+        [
+          "eng_Latn",
+          168
+        ]
+      ]
+    },
+    "isl_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 87.42,
+      "fail_rate_pct": 12.58,
+      "unclosed_pct": 8.46,
+      "zero_fail_8of8_pct": 69.7,
+      "mixed_1to7_fail_pct": 28.3,
+      "all_8of8_fail_pct": 2.0,
+      "prompts_with_any_fail": 91,
+      "fails_from_2plus_fail_prompts_pct": 91.1,
+      "avg_out_tokens": 1592.1,
+      "top_drift": [
+        [
+          "unclosed_think",
+          203
+        ],
+        [
+          "eng_Latn",
+          96
+        ],
+        [
+          "non_Latn",
+          2
+        ],
+        [
+          "pcm_Latn",
+          1
+        ]
+      ]
+    },
+    "ita_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 91.0,
+      "fail_rate_pct": 9.0,
+      "unclosed_pct": 6.83,
+      "zero_fail_8of8_pct": 77.3,
+      "mixed_1to7_fail_pct": 20.7,
+      "all_8of8_fail_pct": 2.0,
+      "prompts_with_any_fail": 68,
+      "fails_from_2plus_fail_prompts_pct": 88.0,
+      "avg_out_tokens": 1563.7,
+      "top_drift": [
+        [
+          "unclosed_think",
+          164
+        ],
+        [
+          "eng_Latn",
+          37
+        ],
+        [
+          "vec_Latn",
+          14
+        ],
+        [
+          "pcm_Latn",
+          1
+        ]
+      ]
+    },
+    "lit_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 82.04,
+      "fail_rate_pct": 17.96,
+      "unclosed_pct": 7.67,
+      "zero_fail_8of8_pct": 61.7,
+      "mixed_1to7_fail_pct": 32.7,
+      "all_8of8_fail_pct": 5.7,
+      "prompts_with_any_fail": 115,
+      "fails_from_2plus_fail_prompts_pct": 92.3,
+      "avg_out_tokens": 1470.0,
+      "top_drift": [
+        [
+          "eng_Latn",
+          245
+        ],
+        [
+          "unclosed_think",
+          184
+        ],
+        [
+          "gom_Latn",
+          2
+        ]
+      ]
+    },
+    "lvs_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 82.62,
+      "fail_rate_pct": 17.38,
+      "unclosed_pct": 6.71,
+      "zero_fail_8of8_pct": 58.3,
+      "mixed_1to7_fail_pct": 38.0,
+      "all_8of8_fail_pct": 3.7,
+      "prompts_with_any_fail": 125,
+      "fails_from_2plus_fail_prompts_pct": 90.2,
+      "avg_out_tokens": 1669.7,
+      "top_drift": [
+        [
+          "eng_Latn",
+          245
+        ],
+        [
+          "unclosed_think",
+          161
+        ],
+        [
+          "ltg_Latn",
+          10
+        ],
+        [
+          "ckm_Latn",
+          1
+        ]
+      ]
+    },
+    "mkd_Cyrl": {
+      "n_prompts": 300,
+      "pass_rate_pct": 90.38,
+      "fail_rate_pct": 9.62,
+      "unclosed_pct": 2.42,
+      "zero_fail_8of8_pct": 72.3,
+      "mixed_1to7_fail_pct": 27.0,
+      "all_8of8_fail_pct": 0.7,
+      "prompts_with_any_fail": 83,
+      "fails_from_2plus_fail_prompts_pct": 84.8,
+      "avg_out_tokens": 1561.9,
+      "top_drift": [
+        [
+          "eng_Latn",
+          162
+        ],
+        [
+          "unclosed_think",
+          58
+        ],
+        [
+          "rmn_Cyrl",
+          7
+        ],
+        [
+          "deu_Latn",
+          4
+        ]
+      ]
+    },
+    "mlt_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 91.08,
+      "fail_rate_pct": 8.92,
+      "unclosed_pct": 3.67,
+      "zero_fail_8of8_pct": 77.3,
+      "mixed_1to7_fail_pct": 21.7,
+      "all_8of8_fail_pct": 1.0,
+      "prompts_with_any_fail": 68,
+      "fails_from_2plus_fail_prompts_pct": 90.2,
+      "avg_out_tokens": 1479.8,
+      "top_drift": [
+        [
+          "eng_Latn",
+          122
+        ],
+        [
+          "unclosed_think",
+          88
+        ],
+        [
+          "ayr_Latn",
+          2
+        ],
+        [
+          "kal_Latn",
+          1
+        ],
+        [
+          "pcd_Latn",
+          1
+        ]
+      ]
+    },
+    "nld_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 72.75,
+      "fail_rate_pct": 27.25,
+      "unclosed_pct": 6.79,
+      "zero_fail_8of8_pct": 49.0,
+      "mixed_1to7_fail_pct": 46.3,
+      "all_8of8_fail_pct": 4.7,
+      "prompts_with_any_fail": 153,
+      "fails_from_2plus_fail_prompts_pct": 96.6,
+      "avg_out_tokens": 1546.6,
+      "top_drift": [
+        [
+          "eng_Latn",
+          491
+        ],
+        [
+          "unclosed_think",
+          163
+        ]
+      ]
+    },
+    "nno_Latn": {
+      "n_prompts": 2,
+      "pass_rate_pct": 62.5,
+      "fail_rate_pct": 37.5,
+      "unclosed_pct": 0.0,
+      "zero_fail_8of8_pct": 50.0,
+      "mixed_1to7_fail_pct": 50.0,
+      "all_8of8_fail_pct": 0.0,
+      "prompts_with_any_fail": 1,
+      "fails_from_2plus_fail_prompts_pct": 100.0,
+      "avg_out_tokens": 1497.1,
+      "top_drift": [
+        [
+          "nob_Latn",
+          6
+        ]
+      ]
+    },
+    "nob_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 97.67,
+      "fail_rate_pct": 2.33,
+      "unclosed_pct": 1.46,
+      "zero_fail_8of8_pct": 90.7,
+      "mixed_1to7_fail_pct": 9.3,
+      "all_8of8_fail_pct": 0.0,
+      "prompts_with_any_fail": 28,
+      "fails_from_2plus_fail_prompts_pct": 69.6,
+      "avg_out_tokens": 1507.3,
+      "top_drift": [
+        [
+          "unclosed_think",
+          35
+        ],
+        [
+          "eng_Latn",
+          20
+        ],
+        [
+          "nno_Latn",
+          1
+        ]
+      ]
+    },
+    "pol_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 87.04,
+      "fail_rate_pct": 12.96,
+      "unclosed_pct": 5.62,
+      "zero_fail_8of8_pct": 70.0,
+      "mixed_1to7_fail_pct": 27.3,
+      "all_8of8_fail_pct": 2.7,
+      "prompts_with_any_fail": 90,
+      "fails_from_2plus_fail_prompts_pct": 92.6,
+      "avg_out_tokens": 1553.8,
+      "top_drift": [
+        [
+          "eng_Latn",
+          175
+        ],
+        [
+          "unclosed_think",
+          135
+        ],
+        [
+          "jam_Latn",
+          1
+        ]
+      ]
+    },
+    "por_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 95.04,
+      "fail_rate_pct": 4.96,
+      "unclosed_pct": 3.88,
+      "zero_fail_8of8_pct": 84.0,
+      "mixed_1to7_fail_pct": 15.7,
+      "all_8of8_fail_pct": 0.3,
+      "prompts_with_any_fail": 48,
+      "fails_from_2plus_fail_prompts_pct": 83.2,
+      "avg_out_tokens": 1390.7,
+      "top_drift": [
+        [
+          "unclosed_think",
+          93
+        ],
+        [
+          "eng_Latn",
+          25
+        ],
+        [
+          "kea_Latn",
+          1
+        ]
+      ]
+    },
+    "ron_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 76.58,
+      "fail_rate_pct": 23.42,
+      "unclosed_pct": 9.21,
+      "zero_fail_8of8_pct": 49.0,
+      "mixed_1to7_fail_pct": 46.3,
+      "all_8of8_fail_pct": 4.7,
+      "prompts_with_any_fail": 153,
+      "fails_from_2plus_fail_prompts_pct": 92.7,
+      "avg_out_tokens": 1594.7,
+      "top_drift": [
+        [
+          "eng_Latn",
+          326
+        ],
+        [
+          "unclosed_think",
+          221
+        ],
+        [
+          "rmy_Latn",
+          15
+        ]
+      ]
+    },
+    "slk_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 84.54,
+      "fail_rate_pct": 15.46,
+      "unclosed_pct": 6.0,
+      "zero_fail_8of8_pct": 60.3,
+      "mixed_1to7_fail_pct": 37.0,
+      "all_8of8_fail_pct": 2.7,
+      "prompts_with_any_fail": 119,
+      "fails_from_2plus_fail_prompts_pct": 90.3,
+      "avg_out_tokens": 1552.1,
+      "top_drift": [
+        [
+          "eng_Latn",
+          226
+        ],
+        [
+          "unclosed_think",
+          144
+        ],
+        [
+          "jam_Latn",
+          1
+        ]
+      ]
+    },
+    "slv_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 91.75,
+      "fail_rate_pct": 8.25,
+      "unclosed_pct": 5.62,
+      "zero_fail_8of8_pct": 75.3,
+      "mixed_1to7_fail_pct": 24.0,
+      "all_8of8_fail_pct": 0.7,
+      "prompts_with_any_fail": 74,
+      "fails_from_2plus_fail_prompts_pct": 84.8,
+      "avg_out_tokens": 1543.1,
+      "top_drift": [
+        [
+          "unclosed_think",
+          135
+        ],
+        [
+          "eng_Latn",
+          60
+        ],
+        [
+          "hrv_Latn",
+          1
+        ],
+        [
+          "mal_Latn",
+          1
+        ],
+        [
+          "vec_Latn",
+          1
+        ]
+      ]
+    },
+    "spa_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 93.62,
+      "fail_rate_pct": 6.38,
+      "unclosed_pct": 3.08,
+      "zero_fail_8of8_pct": 79.7,
+      "mixed_1to7_fail_pct": 19.7,
+      "all_8of8_fail_pct": 0.7,
+      "prompts_with_any_fail": 61,
+      "fails_from_2plus_fail_prompts_pct": 81.7,
+      "avg_out_tokens": 1485.2,
+      "top_drift": [
+        [
+          "unclosed_think",
+          74
+        ],
+        [
+          "eng_Latn",
+          68
+        ],
+        [
+          "cbk_Latn",
+          6
+        ],
+        [
+          "gug_Latn",
+          3
+        ],
+        [
+          "pcm_Latn",
+          1
+        ]
+      ]
+    },
+    "srp_Cyrl": {
+      "n_prompts": 26,
+      "pass_rate_pct": 88.94,
+      "fail_rate_pct": 11.06,
+      "unclosed_pct": 6.25,
+      "zero_fail_8of8_pct": 69.2,
+      "mixed_1to7_fail_pct": 26.9,
+      "all_8of8_fail_pct": 3.8,
+      "prompts_with_any_fail": 8,
+      "fails_from_2plus_fail_prompts_pct": 87.0,
+      "avg_out_tokens": 1461.0,
+      "top_drift": [
+        [
+          "unclosed_think",
+          13
+        ],
+        [
+          "bos_Latn",
+          7
+        ],
+        [
+          "hrv_Latn",
+          3
+        ]
+      ]
+    },
+    "srp_Latn": {
+      "n_prompts": 18,
+      "pass_rate_pct": 59.03,
+      "fail_rate_pct": 40.97,
+      "unclosed_pct": 4.86,
+      "zero_fail_8of8_pct": 33.3,
+      "mixed_1to7_fail_pct": 50.0,
+      "all_8of8_fail_pct": 16.7,
+      "prompts_with_any_fail": 12,
+      "fails_from_2plus_fail_prompts_pct": 98.3,
+      "avg_out_tokens": 1112.8,
+      "top_drift": [
+        [
+          "eng_Latn",
+          26
+        ],
+        [
+          "bos_Latn",
+          25
+        ],
+        [
+          "unclosed_think",
+          7
+        ],
+        [
+          "hrv_Latn",
+          1
+        ]
+      ]
+    },
+    "swe_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 91.33,
+      "fail_rate_pct": 8.67,
+      "unclosed_pct": 5.83,
+      "zero_fail_8of8_pct": 74.3,
+      "mixed_1to7_fail_pct": 24.7,
+      "all_8of8_fail_pct": 1.0,
+      "prompts_with_any_fail": 77,
+      "fails_from_2plus_fail_prompts_pct": 84.1,
+      "avg_out_tokens": 1573.7,
+      "top_drift": [
+        [
+          "unclosed_think",
+          140
+        ],
+        [
+          "eng_Latn",
+          68
+        ]
+      ]
+    },
+    "tur_Latn": {
+      "n_prompts": 300,
+      "pass_rate_pct": 88.33,
+      "fail_rate_pct": 11.67,
+      "unclosed_pct": 3.04,
+      "zero_fail_8of8_pct": 72.7,
+      "mixed_1to7_fail_pct": 25.7,
+      "all_8of8_fail_pct": 1.7,
+      "prompts_with_any_fail": 82,
+      "fails_from_2plus_fail_prompts_pct": 91.8,
+      "avg_out_tokens": 1581.6,
+      "top_drift": [
+        [
+          "eng_Latn",
+          190
+        ],
+        [
+          "unclosed_think",
+          73
+        ],
+        [
+          "crh_Latn",
+          9
+        ],
+        [
+          "tuk_Latn",
+          3
+        ],
+        [
+          "gag_Latn",
+          1
+        ]
+      ]
+    },
+    "ukr_Cyrl": {
+      "n_prompts": 300,
+      "pass_rate_pct": 75.46,
+      "fail_rate_pct": 24.54,
+      "unclosed_pct": 4.67,
+      "zero_fail_8of8_pct": 49.7,
+      "mixed_1to7_fail_pct": 45.0,
+      "all_8of8_fail_pct": 5.3,
+      "prompts_with_any_fail": 151,
+      "fails_from_2plus_fail_prompts_pct": 95.1,
+      "avg_out_tokens": 1554.5,
+      "top_drift": [
+        [
+          "eng_Latn",
+          474
+        ],
+        [
+          "unclosed_think",
+          112
+        ],
+        [
+          "anp_Deva",
+          1
+        ],
+        [
+          "ayr_Latn",
+          1
+        ],
+        [
+          "inh_Cyrl",
+          1
+        ]
+      ]
+    }
+  },
+  "worst_12_labels": [
+    [
+      "srp_Latn",
+      59.03,
+      50.0,
+      16.7,
+      18
+    ],
+    [
+      "nno_Latn",
+      62.5,
+      50.0,
+      0.0,
+      2
+    ],
+    [
+      "nld_Latn",
+      72.75,
+      46.3,
+      4.7,
+      300
+    ],
+    [
+      "ekk_Latn",
+      74.79,
+      53.0,
+      4.7,
+      300
+    ],
+    [
+      "ukr_Cyrl",
+      75.46,
+      45.0,
+      5.3,
+      300
+    ],
+    [
+      "ron_Latn",
+      76.58,
+      46.3,
+      4.7,
+      300
+    ],
+    [
+      "bos_Latn",
+      77.96,
+      57.7,
+      1.7,
+      300
+    ],
+    [
+      "ell_Grek",
+      79.67,
+      36.3,
+      5.3,
+      300
+    ],
+    [
+      "lit_Latn",
+      82.04,
+      32.7,
+      5.7,
+      300
+    ],
+    [
+      "lvs_Latn",
+      82.62,
+      38.0,
+      3.7,
+      300
+    ],
+    [
+      "bul_Cyrl",
+      84.33,
+      31.0,
+      3.7,
+      300
+    ],
+    [
+      "slk_Latn",
+      84.54,
+      37.0,
+      2.7,
+      300
+    ]
+  ]
+}

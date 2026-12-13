@@ -22,7 +22,10 @@
     "ruler_96k": 85.71,
     "belebele": 87.48,
     "europa_alignment_36l_nt": 81.0,
-    "gpqa": 44.9
+    "gpqa": 44.9,
+    "include_20": 63.5,
+    "eu_fact_probe_nt": 2.9,
+    "eu_fact_probe_think": 2.83
   },
   "notes": {
     "bfcl": "MF 1ac477a4 (bfcl_nonlive, n=1390, acc=83.96%, stderr=0.98%)",
@@ -35,6 +38,8 @@
     "oneruler_oellm_eu": "TW 66511 (18 EU langs, /no_think, 32k=95.24% [96.7% present/91.7% absent], 96k=85.71% [85.6% present/86.1% absent], overall=90.48%)",
     "belebele": "TW 66563 (29 EU langs, 5-shot, mean=87.48% NEW RECORD, worst=tur 82.22%, eng=92.00%)",
     "europa_alignment": "TW 66557 (36 EU langs, /no_think, gemma-4-31b-it judge: micro=81.0%, RefCal=82.4%, base=71.0%, challenge=93.8%)",
-    "gpqa": "TW 66585 (DP=8, gpqa:diamond, 32k cap, epochs=1, acc=44.9%, stderr=3.5%, avg_out_tok=10069)"
+    "gpqa": "TW 66585 (DP=8, gpqa:diamond, 32k cap, epochs=1, acc=44.9%, stderr=3.5%, avg_out_tok=10069)",
+    "include_20": "TW INCLUDE-20 (20 EU langs, 0-shot, acc=63.50%)",
+    "eu_fact_probe": "60 prompts x 12 EU langs, gemma-4-31b-it claim-level audit: /no_think 2.90/5, /think 2.83/5"
   }
 }

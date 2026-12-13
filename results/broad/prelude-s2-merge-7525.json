@@ -22,7 +22,8 @@
     "polymath": 46.5,
     "belebele": 87.38,
     "europa_alignment_36l_nt": 80.2,
-    "gpqa": 37.4
+    "gpqa": 37.4,
+    "include_20": 63.7
   },
   "notes": {
     "bfcl": "MF be6c05ce (bfcl_nonlive, n=1390, acc=84.03%, stderr=0.98%)",
@@ -35,6 +36,7 @@
     "polymath_eu": "TW 66507 (6 EU langs x 4 tiers, n=3000, /think, macro=46.50%, dw=27.26%, trunc=37.43%)",
     "belebele": "TW 66565 (29 EU langs, 5-shot, mean=87.38%, worst=tur 81.33%, eng=92.22%)",
     "europa_alignment": "TW 66557 (36 EU langs, /no_think, gemma-4-31b-it: overall=80.2%, RefCal=83.0%, base=71.7%, chal=94.3%)",
-    "gpqa": "TW 66587 (DP=8, gpqa:diamond, 32k cap, epochs=1, acc=37.4%, stderr=3.4%, avg_out_tok=12789)"
+    "gpqa": "TW 66587 (DP=8, gpqa:diamond, 32k cap, epochs=1, acc=37.4%, stderr=3.4%, avg_out_tok=12789)",
+    "include_20": "TW INCLUDE-20 (20 EU langs, 0-shot, acc=63.70%)"
   }
 }

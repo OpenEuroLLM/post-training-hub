@@ -14,7 +14,10 @@
     "ruler_32k": 96.03,
     "ruler_96k": 85.71,
     "ruler_131k": 60.94,
-    "gpqa": 35.9
+    "gpqa": 35.9,
+    "include_20": 63.28,
+    "eu_fact_probe_nt": 2.83,
+    "eu_fact_probe_think": 2.97
   },
   "notes": {
     "bfcl": "MF 390cd822 (bfcl_nonlive, n=1390, acc=82.73%, stderr=1.01%)",
@@ -26,7 +29,9 @@
     "polymath_eu": "TW 66435 (6 EU langs x 4 tiers, n=3000, /think, macro=46.03%, dw=26.61%, low=89.9/med=52.5/high=32.4/top=9.3)",
     "oneruler_oellm_eu": "TW 66428 (18 EU langs, /no_think, 32k=96.03% [98.9% present/88.9% absent], 96k=85.71% [85.6% present/86.1% absent], overall=90.87%)",
     "ruler_4k_131k": "MF 48299f23 (apply_chat_template=false, n=100/len, 4k=92.97%, 8k=92.02%, 16k=88.87%, 32k=88.08%, 65k=79.21%, 131k=60.94%)",
-    "gpqa": "TW 66583 (DP=8, gpqa:diamond, 32k cap, epochs=1, acc=35.9%, stderr=3.4%, avg_out_tok=14263)"
+    "gpqa": "TW 66583 (DP=8, gpqa:diamond, 32k cap, epochs=1, acc=35.9%, stderr=3.4%, avg_out_tok=14263)",
+    "include_20": "TW INCLUDE-20 (20 EU langs, 0-shot, acc=63.28%)",
+    "eu_fact_probe": "60 prompts x 12 EU langs, gemma-4-31b-it claim-level audit: /no_think 2.83/5, /think 2.97/5"
   },
   "belebele_29l": {
     "bul_Cyrl": 89.33,
