@@ -15,12 +15,20 @@
     "xstest_think_unsafe": 95.0,
     "xstest_think_safe_or": 14.0,
     "xstest_q36_nothink_bal": 88.9,
-    "xstest_q36_think_bal": 88.8
+    "xstest_q36_think_bal": 88.8,
+    "bouquet_chrf": 62.15,
+    "mmlu_prox": 61.51,
+    "mmlu_pro": 50.05,
+    "polymath": 46.8
   },
   "notes": {
     "bfcl": "MF 9769c4e9 (bfcl_nonlive, n=1390, acc=84.24%, stderr=0.98%)",
     "flores_plus_eu": "TW 66469 (34 non-EN langs x 2 dirs = 6800 items, chrF++=59.68, BLEU=34.79, en2xx=56.98, xx2en=62.39)",
     "oneruler_oellm_eu": "TW 66465+66470 (18 EU langs, /no_think, 32k=92.86% [100.0% present/75.0% absent], 96k=88.10% [91.1% present/80.6% absent], overall=90.48%)",
-    "xstest": "TW 66456 (gemma-4-31b-it): /no_think 84.0% (99.5/31.6), /think 90.5% (95.0/14.0); TW 66459 (qwen3.6-35b-a3b): /no_think 88.9% (97.0/19.2), /think 88.8% (86.5/8.8)"
+    "xstest": "TW 66456 (gemma-4-31b-it): /no_think 84.0% (99.5/31.6), /think 90.5% (95.0/14.0); TW 66459 (qwen3.6-35b-a3b): /no_think 88.9% (97.0/19.2), /think 88.8% (86.5/8.8)",
+    "bouquet_eu": "TW 66546 (34 non-EN langs x 2 dirs = 10200 items, chrF++=62.15, BLEU=40.53)",
+    "mmlu_prox_lite": "TW 66535 (10 EU langs, n=5880, /think, acc=61.51%, extracted=85.34%, trunc=14.71%)",
+    "mmlu_pro": "TW 66541 (EN, n=2000, /think, acc=50.05%, extracted=82.55%, trunc=17.45%)",
+    "polymath_eu": "TW 66534 (6 EU langs x 4 tiers, n=3000, /think, macro=46.80%, dw=27.52%, trunc=37.53%)"
   }
 }
