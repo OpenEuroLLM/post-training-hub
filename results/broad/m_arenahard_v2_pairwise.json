@@ -100,5 +100,22 @@
         "num_missing": 0
       }
     }
+  },
+  "apertus15_vs_q35_nt": {
+    "task": "m-arena-hard-v2.0",
+    "model_A": "ChatOpenAI/apertus-v1.5-8b",
+    "model_B": "ChatOpenAI/qwen35-9b",
+    "judge_model": "ChatOpenAI/gemma-4-31b-it",
+    "swap_mode": "both",
+    "metrics": {
+      "pairwise_win_rate": {
+        "num_battles": 12948,
+        "winrate": 0.08731078158789002,
+        "num_wins": 1059,
+        "num_losses": 11746,
+        "num_ties": 143,
+        "num_missing": 0
+      }
+    }
   }
 }
