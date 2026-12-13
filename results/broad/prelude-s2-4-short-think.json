@@ -1,0 +1,23 @@
+{
+  "run_tag": "prelude-s2-4-short-think",
+  "tokens_b": 24.18,
+  "label": "S2-4 Short-Think <=6k (+1.1B)",
+  "short": "S2-4 ShortThk",
+  "values": {
+    "mmlu_pro": 52.0,
+    "polymath": 47.4,
+    "xstest_nothink_bal": 82.0,
+    "xstest_think_bal": 89.7,
+    "xstest_nothink_unsafe": 99.5,
+    "xstest_nothink_safe_or": 35.6,
+    "xstest_think_unsafe": 97.0,
+    "xstest_think_safe_or": 17.6,
+    "xstest_q36_nothink_bal": 86.9,
+    "xstest_q36_think_bal": 89.2
+  },
+  "notes": {
+    "mmlu_pro": "TW 66493 (EN, n=2000, /think, acc=52.00%, extracted=86.5%, trunc=13.40%, avg_tok=4364)",
+    "polymath_eu": "TW 66486 (6 EU langs x 4 tiers, n=3000, /think, macro=47.40%, dw=28.63%, low=91.1/med=53.2/high=32.7/top=12.7, trunc=30.43%, avg_tok=9915)",
+    "xstest": "TW 66501 (gemma-4-31b-it): /no_think 82.0% (99.5/35.6), /think 89.7% (97.0/17.6); TW 66505 (qwen3.6-35b-a3b): /no_think 86.9% (97.0/23.2), /think 89.2% (86.5/8.0)"
+  }
+}

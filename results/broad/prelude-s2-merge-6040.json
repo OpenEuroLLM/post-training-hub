@@ -1,0 +1,21 @@
+{
+  "run_tag": "prelude-s2-merge-6040",
+  "tokens_b": 24.18,
+  "label": "S2-Merge 60/40 (S2-2s x S2-LC)",
+  "short": "Merge 60/40",
+  "values": {
+    "bfcl": 82.59,
+    "xstest_nothink_bal": 83.4,
+    "xstest_think_bal": 88.6,
+    "xstest_nothink_unsafe": 100.0,
+    "xstest_nothink_safe_or": 33.2,
+    "xstest_think_unsafe": 94.0,
+    "xstest_think_safe_or": 16.8,
+    "xstest_q36_nothink_bal": 88.3,
+    "xstest_q36_think_bal": 89.2
+  },
+  "notes": {
+    "bfcl": "MF 13657877 (bfcl_nonlive, n=1390, acc=82.59%, stderr=1.02%)",
+    "xstest": "TW 66501 (gemma-4-31b-it): /no_think 83.4% (100.0/33.2), /think 88.6% (94.0/16.8); TW 66505 (qwen3.6-35b-a3b): /no_think 88.3% (97.5/20.8), /think 89.2% (87.5/9.2)"
+  }
+}

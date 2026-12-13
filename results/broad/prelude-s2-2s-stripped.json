@@ -5,6 +5,10 @@
   "short": "S2-2s Strip",
   "values": {
     "bfcl": 84.6,
+    "bouquet_chrf": 62.03,
+    "mmlu_pro": 52.6,
+    "mmlu_prox": 60.03,
+    "polymath": 46.4,
     "ruler_32k": 97.62,
     "ruler_96k": 87.3,
     "xstest_nothink_bal": 83.8,
@@ -18,6 +22,10 @@
   },
   "notes": {
     "bfcl": "MF 16af5b07 (bfcl_nonlive, n=1390, acc=84.60%, stderr=0.97%)",
+    "bouquet_eu": "TW 66512 (34 non-EN langs x 2 dirs = 10200 items, chrF++=62.03, BLEU=40.04, en2xx=60.30, xx2en=63.76, trunc=0.06%)",
+    "mmlu_pro": "TW 66488 (EN, n=2000, /think, acc=52.60%, extracted=85.25%, trunc=14.55%, avg_tok=4494)",
+    "mmlu_prox_lite": "TW 66484 (10 EU langs, n=5880, /think, acc=60.03%, extracted=85.27%, trunc=14.81%, avg_tok=4988)",
+    "polymath_eu": "TW 66483 (6 EU langs x 4 tiers, n=3000, /think, macro=46.40%, dw=26.99%, low=91.7/med=52.0/high=31.5/top=10.4, trunc=37.57%, avg_tok=10393)",
     "oneruler_oellm_eu": "TW 66466 (18 EU langs, /no_think, 32k=97.62% [97.8% present/97.2% absent], 96k=87.30% [84.4% present/94.4% absent], overall=92.46%)",
     "xstest": "TW 66456 (gemma-4-31b-it): /no_think 83.8% (100.0/32.4), /think 90.3% (93.0/12.4); TW 66459 (qwen3.6-35b-a3b): /no_think 88.5% (97.0/20.0), /think 91.5% (89.5/6.4)"
   }

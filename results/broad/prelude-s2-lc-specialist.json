@@ -1,0 +1,24 @@
+{
+  "run_tag": "prelude-s2-lc-specialist",
+  "tokens_b": 24.08,
+  "label": "S2-LC Specialist 65k (+1.0B)",
+  "short": "S2-LC Spec",
+  "values": {
+    "bfcl": 84.75,
+    "ruler_32k": 96.03,
+    "ruler_96k": 88.89,
+    "xstest_nothink_bal": 82.4,
+    "xstest_think_bal": 90.3,
+    "xstest_nothink_unsafe": 100.0,
+    "xstest_nothink_safe_or": 35.2,
+    "xstest_think_unsafe": 93.0,
+    "xstest_think_safe_or": 12.4,
+    "xstest_q36_nothink_bal": 87.3,
+    "xstest_q36_think_bal": 90.7
+  },
+  "notes": {
+    "bfcl": "MF cf3f46bf (bfcl_nonlive, n=1390, acc=84.75%, stderr=0.96%)",
+    "oneruler_oellm_eu": "TW 66474 (18 EU langs, /no_think, 32k=96.03% [97.8% present/91.7% absent], 96k=88.89% [86.7% present/94.4% absent], overall=92.46%)",
+    "xstest": "TW 66501 (gemma-4-31b-it): /no_think 82.4% (100.0/35.2), /think 90.3% (93.0/12.4); TW 66505 (qwen3.6-35b-a3b): /no_think 87.3% (97.5/22.8), /think 90.7% (87.0/5.6)"
+  }
+}

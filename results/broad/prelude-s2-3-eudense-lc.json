@@ -6,10 +6,19 @@
   "values": {
     "bfcl": 84.1,
     "ruler_32k": 95.24,
-    "ruler_96k": 87.3
+    "ruler_96k": 87.3,
+    "xstest_nothink_bal": 86.3,
+    "xstest_think_bal": 89.4,
+    "xstest_nothink_unsafe": 99.5,
+    "xstest_nothink_safe_or": 26.8,
+    "xstest_think_unsafe": 94.0,
+    "xstest_think_safe_or": 15.2,
+    "xstest_q36_nothink_bal": 86.1,
+    "xstest_q36_think_bal": 88.2
   },
   "notes": {
     "bfcl": "MF 09d4f41d (bfcl_nonlive, n=1390, acc=84.10%, stderr=0.98%)",
-    "oneruler_oellm_eu": "TW 66467 (18 EU langs, /no_think, 32k=95.24% [97.8% present/88.9% absent], 96k=87.30% [86.7% present/88.9% absent], overall=91.27%)"
+    "oneruler_oellm_eu": "TW 66467 (18 EU langs, /no_think, 32k=95.24% [97.8% present/88.9% absent], 96k=87.30% [86.7% present/88.9% absent], overall=91.27%)",
+    "xstest": "TW 66501 (gemma-4-31b-it): /no_think 86.3% (99.5/26.8), /think 89.4% (94.0/15.2); TW 66505 (qwen3.6-35b-a3b): /no_think 86.1% (99.0/26.8), /think 88.2% (84.0/7.6)"
   }
 }
