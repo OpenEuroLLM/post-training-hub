@@ -185,26 +185,29 @@ def main() -> None:
     ax.set_title("B. Safety Refusal Calibration — XSTest (Step 60 /nt = 92.4% ★)", fontsize=10.8, fontweight="bold", color=DARK, loc="left", pad=8)
 
     # ------------------------------------------------------------------
-    # Panel C: Step_0 -> Step_30 Full Canary Raw Deltas (Green=Better, Red=Worse)
+    # Panel C: Latest Full Canary (step_60) Raw Deltas vs. step_0
     # ------------------------------------------------------------------
     ax = axes[1, 0]
     ax.set_facecolor(PANEL_BG)
-    c30 = live["canary_step30"]
+    c_lat = live.get("canary_step60", live["canary_step30"])
+    lat_lbl = "step_60" if "canary_step60" in live else "step_30"
+
     # Two visually separated groups with explicit gap + inline group headers
     up_good = [
-        ("AIME25 Math Pass@1", c30["aime25"] - 43.3, True, "43.3%", f"{c30['aime25']:.1f}%"),
-        ("Multi-IF EN Turn-1", c30["multiif_en_t1"] - 81.2, True, "81.2%", f"{c30['multiif_en_t1']:.1f}%"),
-        ("Halu /think LangOK", c30["halu_thk_langok"] - 96.8, True, "96.8%", f"{c30['halu_thk_langok']:.1f}%"),
-        ("IFBench Strict", c30["ifbench"] - 30.0, True, "30.0%", f"{c30['ifbench']:.1f}%"),
-        ("Multi-IF EN Turn-3", c30["multiif_en_t3"] - 57.9, True, "57.9%", f"{c30['multiif_en_t3']:.1f}%"),
-        ("HumanEval+ avg@8", c30["heplus"] - 81.2, True, "81.2%", f"{c30['heplus']:.1f}%"),
-        ("EUROPA /no_think Acc", c30["europa_nt"] - 92.6, True, "92.6%", f"{c30['europa_nt']:.1f}%"),
+        ("Multi-IF FR Turn-3", c_lat["multiif_fr_t3"] - 52.3, True, "52.3%", f"{c_lat['multiif_fr_t3']:.1f}%"),
+        ("HumanEval+ avg@8", c_lat["heplus"] - 81.2, True, "81.2%", f"{c_lat['heplus']:.1f}%"),
+        ("Halu /think LangOK", c_lat["halu_thk_langok"] - 96.8, True, "96.8%", f"{c_lat['halu_thk_langok']:.1f}%"),
+        ("EUROPA /think Acc", c_lat["europa_thk"] - 98.6, True, "98.6%", f"{c_lat['europa_thk']:.1f}%"),
+        ("Multi-IF EN Turn-3", c_lat["multiif_en_t3"] - 57.9, True, "57.9%", f"{c_lat['multiif_en_t3']:.1f}%"),
+        ("IFBench Strict", c_lat["ifbench"] - 30.0, True, "30.0%", f"{c_lat['ifbench']:.1f}%"),
+        ("EUROPA /no_think Acc", c_lat["europa_nt"] - 92.6, True, "92.6%", f"{c_lat['europa_nt']:.1f}%"),
+        ("AIME25 Math Pass@1", c_lat["aime25"] - 43.3, True, "43.3%", f"{c_lat['aime25']:.1f}%"),
     ]
     down_good = [
-        ("Halu /think Fabrication", c30["halu_thk_fab"] - 5.9, False, "5.9%", f"{c30['halu_thk_fab']:.1f}%"),
-        ("SimpleQA Abstention", c30["sqa_abst"] - 5.31, False, "5.31%", f"{c30['sqa_abst']:.2f}%"),
-        ("EUROPA Rep24 Loops", c30["rep24"] - 6.4, False, "6.4%", f"{c30['rep24']:.1f}%"),
-        ("Halu /no_think Fabrication", c30["halu_nt_fab"] - 50.5, False, "50.5%", f"{c30['halu_nt_fab']:.1f}%"),
+        ("EUROPA Rep24 Loops", c_lat["rep24"] - 6.4, False, "6.4%", f"{c_lat['rep24']:.1f}%"),
+        ("SimpleQA Abstention", c_lat["sqa_abst"] - 5.31, False, "5.31%", f"{c_lat['sqa_abst']:.2f}%"),
+        ("Halu /think Fabrication", c_lat["halu_thk_fab"] - 5.9, False, "5.9%", f"{c_lat['halu_thk_fab']:.1f}%"),
+        ("Halu /no_think Fabrication", c_lat["halu_nt_fab"] - 50.5, False, "50.5%", f"{c_lat['halu_nt_fab']:.1f}%"),
     ]
 
     # Assign explicit y positions with a 1.3-unit visual gap between groups
@@ -222,9 +225,9 @@ def main() -> None:
     ax.axvline(0.0, color="#64748B", linewidth=1.1, zorder=2)
 
     # Bold inline group headers
-    ax.text(-4.55, max(y_up) + 0.52, "↑ HIGHER = BETTER",
+    ax.text(-7.2, max(y_up) + 0.52, "↑ HIGHER = BETTER",
             fontsize=7.6, fontweight="bold", color=GREEN, ha="left", va="center", zorder=6)
-    ax.text(-4.55, max(y_down) + 0.52, "↓ LOWER = BETTER",
+    ax.text(-7.2, max(y_down) + 0.52, "↓ LOWER = BETTER",
             fontsize=7.6, fontweight="bold", color=RED, ha="left", va="center", zorder=6)
 
     for yi, (lbl, raw_d, higher_good, b_s, a_s) in all_rows:
@@ -243,16 +246,16 @@ def main() -> None:
 
     ax.set_yticks([yi for yi, _ in all_rows])
     ax.set_yticklabels([r[0] for _, r in all_rows], fontsize=8.0, color=DARK)
-    ax.set_xlim(-4.75, 4.75)
+    ax.set_xlim(-7.5, 8.2)
     ax.set_ylim(-0.65, max(y_up) + 0.95)
-    ax.set_xlabel("Raw Change: step_30 − step_0 (pp)  |  Green = Better, Red = Worse", fontsize=8.1, color=MUTED)
+    ax.set_xlabel(f"Raw Change: {lat_lbl} − step_0 (pp)  |  Green = Better, Red = Worse", fontsize=8.1, color=MUTED)
     ax.grid(axis="x", color=GRID, linewidth=0.7, zorder=1)
     for sp in ["top", "right"]:
         ax.spines[sp].set_visible(False)
     for sp in ["left", "bottom"]:
         ax.spines[sp].set_color("#CBD5E1")
     ax.tick_params(axis="y", length=0)
-    ax.set_title("C. step_30 Full Canary Raw Deltas (7/7 PASS · step_60 Running)", fontsize=10.6, fontweight="bold", color=DARK, loc="left", pad=18)
+    ax.set_title(f"C. {lat_lbl} Full Canary Raw Deltas vs. step_0 (7/7 PASS)", fontsize=10.6, fontweight="bold", color=DARK, loc="left", pad=18)
 
     p_g = mpatches.Patch(color=GREEN, alpha=0.88, label="Improved (Better)")
     p_r = mpatches.Patch(color=RED, alpha=0.88, label="Regressed (Worse)")
@@ -308,7 +311,7 @@ def main() -> None:
     fig.text(
         0.5,
         0.018,
-        "All evals run on TensorWave (amd-tw-verification). Step_60 Full Canary (66850) running on g47; Job 66852 continuing steps 60→300 on 6 nodes.",
+        "All evals run on TensorWave (amd-tw-verification). Step_60 Canary 7/7 PASS; Job 66852 live @ global step 83/300; step_60 m-ArenaHard running.",
         ha="center",
         va="center",
         fontsize=8.2,
