@@ -1,0 +1,1472 @@
+{
+  "steps": [
+    {
+      "step": 1,
+      "orch_sec": 56.8,
+      "reward": 0.6419,
+      "trainable_pct": 96.2,
+      "max_off_policy": 0,
+      "error_pct": 0.0,
+      "trunc_pct": 0.1,
+      "envs": {
+        "english-math": {
+          "ratio": 1.5,
+          "reward": 1.0,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "finnish-math": {
+          "ratio": 0.8,
+          "reward": 0.375,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-en": {
+          "ratio": 1.5,
+          "reward": 0.6101,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-fi": {
+          "ratio": 2.3,
+          "reward": 0.5329,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-nothink": {
+          "ratio": 13.5,
+          "reward": 0.539,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-think": {
+          "ratio": 20.3,
+          "reward": 0.36,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-safety-nothink": {
+          "ratio": 50.4,
+          "reward": 0.8435,
+          "error_pct": 0.0,
+          "trunc_pct": 0.2
+        },
+        "mtifeval-en": {
+          "ratio": 3.0,
+          "reward": 0.3485,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-fi": {
+          "ratio": 6.8,
+          "reward": 0.3584,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        }
+      },
+      "trainer_sec": 226,
+      "loss": -0.0,
+      "entropy": 0.9478,
+      "mismatch_kl": 0.0007,
+      "grad_norm": 0.0482,
+      "tok_s": 14856,
+      "mfu": 11.1,
+      "peak_mem": 27.9
+    },
+    {
+      "step": 2,
+      "orch_sec": 61,
+      "reward": 0.5557,
+      "trainable_pct": 87.9,
+      "max_off_policy": 1,
+      "error_pct": 0.0,
+      "trunc_pct": 0.4,
+      "envs": {
+        "english-math": {
+          "ratio": 4.3,
+          "reward": 1.0,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "finnish-math": {
+          "ratio": 2.1,
+          "reward": 0.8125,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-en": {
+          "ratio": 14.9,
+          "reward": 0.3204,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-fi": {
+          "ratio": 9.2,
+          "reward": 0.4238,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-nothink": {
+          "ratio": 28.4,
+          "reward": 0.5945,
+          "error_pct": 0.0,
+          "trunc_pct": 1.2
+        },
+        "judge-eu31-think": {
+          "ratio": 16.3,
+          "reward": 0.5056,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-safety-nothink": {
+          "ratio": 13.5,
+          "reward": 0.7826,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-en": {
+          "ratio": 5.7,
+          "reward": 0.4715,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-fi": {
+          "ratio": 5.7,
+          "reward": 0.298,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        }
+      },
+      "trainer_sec": 72,
+      "loss": -0.0,
+      "entropy": 0.8188,
+      "mismatch_kl": 0.0006,
+      "grad_norm": 0.0305,
+      "tok_s": 42628,
+      "mfu": 31.9,
+      "peak_mem": 36.7
+    },
+    {
+      "step": 3,
+      "orch_sec": 81,
+      "reward": 0.5523,
+      "trainable_pct": 92.5,
+      "max_off_policy": 2,
+      "error_pct": 0.0,
+      "trunc_pct": 0.6,
+      "envs": {
+        "english-math": {
+          "ratio": 6.8,
+          "reward": 0.875,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "finnish-math": {
+          "ratio": 3.0,
+          "reward": 0.9375,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-en": {
+          "ratio": 18.0,
+          "reward": 0.3345,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-fi": {
+          "ratio": 8.3,
+          "reward": 0.3292,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-nothink": {
+          "ratio": 13.5,
+          "reward": 0.4319,
+          "error_pct": 0.0,
+          "trunc_pct": 4.2
+        },
+        "judge-eu31-think": {
+          "ratio": 19.5,
+          "reward": 0.5424,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-safety-nothink": {
+          "ratio": 16.5,
+          "reward": 0.8867,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-en": {
+          "ratio": 6.8,
+          "reward": 0.4888,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-fi": {
+          "ratio": 7.5,
+          "reward": 0.3352,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        }
+      },
+      "trainer_sec": 106,
+      "loss": 0.0001,
+      "entropy": 0.845,
+      "mismatch_kl": 0.0007,
+      "grad_norm": 0.0212,
+      "tok_s": 42704,
+      "mfu": 43.3,
+      "peak_mem": 36.7
+    },
+    {
+      "step": 4,
+      "orch_sec": 83,
+      "reward": 0.5361,
+      "trainable_pct": 89.8,
+      "max_off_policy": 3,
+      "error_pct": 0.0,
+      "trunc_pct": 0.2,
+      "envs": {
+        "english-math": {
+          "ratio": 9.5,
+          "reward": 0.7396,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "finnish-math": {
+          "ratio": 8.0,
+          "reward": 0.8659,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-en": {
+          "ratio": 16.1,
+          "reward": 0.3287,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-fi": {
+          "ratio": 9.5,
+          "reward": 0.403,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-nothink": {
+          "ratio": 8.0,
+          "reward": 0.4914,
+          "error_pct": 0.0,
+          "trunc_pct": 1.2
+        },
+        "judge-eu31-think": {
+          "ratio": 16.8,
+          "reward": 0.3795,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-safety-nothink": {
+          "ratio": 16.1,
+          "reward": 0.741,
+          "error_pct": 0.0,
+          "trunc_pct": 0.6
+        },
+        "mtifeval-en": {
+          "ratio": 10.2,
+          "reward": 0.5771,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-fi": {
+          "ratio": 5.8,
+          "reward": 0.3746,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        }
+      },
+      "trainer_sec": 114,
+      "loss": 0.0,
+      "entropy": 0.771,
+      "mismatch_kl": 0.0006,
+      "grad_norm": 0.0255,
+      "tok_s": 18424,
+      "mfu": 18.7,
+      "peak_mem": 36.7
+    },
+    {
+      "step": 5,
+      "orch_sec": 98,
+      "reward": 0.602,
+      "trainable_pct": 82.8,
+      "max_off_policy": 3,
+      "error_pct": 0.0,
+      "trunc_pct": 0.4,
+      "envs": {
+        "english-math": {
+          "ratio": 9.7,
+          "reward": 0.8942,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "finnish-math": {
+          "ratio": 12.4,
+          "reward": 0.7348,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-en": {
+          "ratio": 11.7,
+          "reward": 0.2807,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-fi": {
+          "ratio": 11.0,
+          "reward": 0.3252,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-nothink": {
+          "ratio": 11.0,
+          "reward": 0.5287,
+          "error_pct": 0.0,
+          "trunc_pct": 3.1
+        },
+        "judge-eu31-think": {
+          "ratio": 17.9,
+          "reward": 0.5502,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-safety-nothink": {
+          "ratio": 17.2,
+          "reward": 0.8576,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-en": {
+          "ratio": 6.2,
+          "reward": 0.5136,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-fi": {
+          "ratio": 2.8,
+          "reward": 0.371,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        }
+      },
+      "trainer_sec": 131,
+      "loss": 0.0001,
+      "entropy": 0.6685,
+      "mismatch_kl": 0.0006,
+      "grad_norm": 0.0224,
+      "tok_s": 24600,
+      "mfu": 25.0,
+      "peak_mem": 36.7
+    },
+    {
+      "step": 6,
+      "orch_sec": 91,
+      "reward": 0.584,
+      "trainable_pct": 88.6,
+      "max_off_policy": 4,
+      "error_pct": 0.0,
+      "trunc_pct": 0.2,
+      "envs": {
+        "english-math": {
+          "ratio": 22.9,
+          "reward": 0.7468,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "finnish-math": {
+          "ratio": 10.7,
+          "reward": 0.7396,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-en": {
+          "ratio": 9.3,
+          "reward": 0.282,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-fi": {
+          "ratio": 11.4,
+          "reward": 0.3824,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-nothink": {
+          "ratio": 6.4,
+          "reward": 0.5329,
+          "error_pct": 0.0,
+          "trunc_pct": 1.4
+        },
+        "judge-eu31-think": {
+          "ratio": 11.4,
+          "reward": 0.4546,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-safety-nothink": {
+          "ratio": 15.0,
+          "reward": 0.8118,
+          "error_pct": 0.0,
+          "trunc_pct": 0.6
+        },
+        "mtifeval-en": {
+          "ratio": 6.4,
+          "reward": 0.418,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-fi": {
+          "ratio": 6.4,
+          "reward": 0.4038,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        }
+      },
+      "trainer_sec": 184,
+      "loss": 0.0,
+      "entropy": 0.6508,
+      "mismatch_kl": 0.0006,
+      "grad_norm": 0.0198,
+      "tok_s": 25315,
+      "mfu": 25.7,
+      "peak_mem": 36.7
+    },
+    {
+      "step": 7,
+      "orch_sec": 89,
+      "reward": 0.5744,
+      "trainable_pct": 87.1,
+      "max_off_policy": 5,
+      "error_pct": 0.0,
+      "trunc_pct": 0.1,
+      "envs": {
+        "english-math": {
+          "ratio": 19.3,
+          "reward": 0.7719,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "finnish-math": {
+          "ratio": 9.3,
+          "reward": 0.7981,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-en": {
+          "ratio": 11.4,
+          "reward": 0.3937,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-fi": {
+          "ratio": 14.3,
+          "reward": 0.2251,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-nothink": {
+          "ratio": 7.9,
+          "reward": 0.5574,
+          "error_pct": 0.0,
+          "trunc_pct": 1.1
+        },
+        "judge-eu31-think": {
+          "ratio": 10.0,
+          "reward": 0.5167,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-safety-nothink": {
+          "ratio": 11.4,
+          "reward": 0.9069,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-en": {
+          "ratio": 7.1,
+          "reward": 0.5853,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-fi": {
+          "ratio": 9.3,
+          "reward": 0.3119,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        }
+      },
+      "trainer_sec": 158,
+      "loss": 0.0,
+      "entropy": 0.7543,
+      "mismatch_kl": 0.0006,
+      "grad_norm": 0.036,
+      "tok_s": 39506,
+      "mfu": 40.1,
+      "peak_mem": 36.7
+    },
+    {
+      "step": 8,
+      "orch_sec": 100,
+      "reward": 0.4945,
+      "trainable_pct": 83.9,
+      "max_off_policy": 5,
+      "error_pct": 0.0,
+      "trunc_pct": 0.0,
+      "envs": {
+        "english-math": {
+          "ratio": 16.8,
+          "reward": 0.764,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "finnish-math": {
+          "ratio": 15.4,
+          "reward": 0.6375,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-en": {
+          "ratio": 11.2,
+          "reward": 0.3612,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-fi": {
+          "ratio": 13.3,
+          "reward": 0.2462,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-nothink": {
+          "ratio": 4.2,
+          "reward": 0.2534,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-think": {
+          "ratio": 12.6,
+          "reward": 0.4793,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-safety-nothink": {
+          "ratio": 4.9,
+          "reward": 0.7234,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-en": {
+          "ratio": 14.0,
+          "reward": 0.3957,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-fi": {
+          "ratio": 7.7,
+          "reward": 0.3181,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        }
+      },
+      "trainer_sec": 219,
+      "loss": 0.0,
+      "entropy": 0.6944,
+      "mismatch_kl": 0.0006,
+      "grad_norm": 0.0165,
+      "tok_s": 38182,
+      "mfu": 38.7,
+      "peak_mem": 36.7
+    },
+    {
+      "step": 9,
+      "orch_sec": 124,
+      "reward": 0.5164,
+      "trainable_pct": 81.0,
+      "max_off_policy": 6,
+      "error_pct": 0.2,
+      "trunc_pct": 1.6,
+      "envs": {
+        "english-math": {
+          "ratio": 28.1,
+          "reward": 0.7742,
+          "error_pct": 0.0,
+          "trunc_pct": 1.8
+        },
+        "finnish-math": {
+          "ratio": 23.3,
+          "reward": 0.5789,
+          "error_pct": 0.0,
+          "trunc_pct": 0.8
+        },
+        "ifeval-en": {
+          "ratio": 10.3,
+          "reward": 0.282,
+          "error_pct": 0.0,
+          "trunc_pct": 1.0
+        },
+        "ifeval-fi": {
+          "ratio": 11.0,
+          "reward": 0.221,
+          "error_pct": 0.0,
+          "trunc_pct": 1.0
+        },
+        "judge-eu31-think": {
+          "ratio": 6.2,
+          "reward": 0.4446,
+          "error_pct": 2.8,
+          "trunc_pct": 4.5
+        },
+        "mtifeval-en": {
+          "ratio": 11.0,
+          "reward": 0.4585,
+          "error_pct": 0.0,
+          "trunc_pct": 1.6
+        },
+        "mtifeval-fi": {
+          "ratio": 10.3,
+          "reward": 0.3101,
+          "error_pct": 0.0,
+          "trunc_pct": 1.9
+        }
+      },
+      "trainer_sec": 341,
+      "loss": 0.0001,
+      "entropy": 0.6822,
+      "mismatch_kl": 0.0006,
+      "grad_norm": 0.0148,
+      "tok_s": 36217,
+      "mfu": 36.7,
+      "peak_mem": 36.9
+    },
+    {
+      "step": 10,
+      "orch_sec": 310,
+      "reward": 0.5534,
+      "trainable_pct": 86.3,
+      "max_off_policy": 7,
+      "error_pct": 0.2,
+      "trunc_pct": 3.3,
+      "envs": {
+        "english-math": {
+          "ratio": 24.1,
+          "reward": 0.6142,
+          "error_pct": 0.0,
+          "trunc_pct": 1.6
+        },
+        "finnish-math": {
+          "ratio": 22.0,
+          "reward": 0.5939,
+          "error_pct": 0.0,
+          "trunc_pct": 0.9
+        },
+        "ifeval-en": {
+          "ratio": 5.7,
+          "reward": 0.2549,
+          "error_pct": 0.0,
+          "trunc_pct": 5.9
+        },
+        "ifeval-fi": {
+          "ratio": 11.3,
+          "reward": 0.2453,
+          "error_pct": 0.0,
+          "trunc_pct": 11.6
+        },
+        "judge-eu31-nothink": {
+          "ratio": 1.4,
+          "reward": 0.9559,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-think": {
+          "ratio": 5.0,
+          "reward": 0.497,
+          "error_pct": 3.6,
+          "trunc_pct": 7.4
+        },
+        "judge-safety-nothink": {
+          "ratio": 11.3,
+          "reward": 0.9423,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-en": {
+          "ratio": 14.2,
+          "reward": 0.4743,
+          "error_pct": 0.0,
+          "trunc_pct": 6.2
+        },
+        "mtifeval-fi": {
+          "ratio": 5.0,
+          "reward": 0.2948,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        }
+      },
+      "trainer_sec": 461,
+      "loss": 0.0001,
+      "entropy": 0.6518,
+      "mismatch_kl": 0.0006,
+      "grad_norm": 0.0158,
+      "tok_s": 33699,
+      "mfu": 34.2,
+      "peak_mem": 36.9
+    },
+    {
+      "step": 11,
+      "orch_sec": 40.8,
+      "reward": 0.6011,
+      "trainable_pct": 96.9,
+      "max_off_policy": 3,
+      "error_pct": 0.1,
+      "trunc_pct": 0.5,
+      "envs": {
+        "finnish-math": {
+          "ratio": 0.8,
+          "reward": 1.0,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-en": {
+          "ratio": 5.3,
+          "reward": 0.5238,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-fi": {
+          "ratio": 5.3,
+          "reward": 0.5583,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-nothink": {
+          "ratio": 28.2,
+          "reward": 0.5589,
+          "error_pct": 0.0,
+          "trunc_pct": 1.4
+        },
+        "judge-eu31-think": {
+          "ratio": 25.2,
+          "reward": 0.5295,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-safety-nothink": {
+          "ratio": 22.1,
+          "reward": 0.8351,
+          "error_pct": 0.4,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-en": {
+          "ratio": 3.8,
+          "reward": 0.5475,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-fi": {
+          "ratio": 9.2,
+          "reward": 0.4095,
+          "error_pct": 0.0,
+          "trunc_pct": 1.0
+        }
+      },
+      "trainer_sec": 49.0,
+      "loss": 0.0001,
+      "entropy": 0.8292,
+      "mismatch_kl": 0.0007,
+      "grad_norm": 0.0313,
+      "tok_s": 25702,
+      "mfu": 26.1,
+      "peak_mem": 36.7
+    },
+    {
+      "step": 12,
+      "orch_sec": 280,
+      "reward": 0.5343,
+      "trainable_pct": 85.1,
+      "max_off_policy": 4,
+      "error_pct": 0.0,
+      "trunc_pct": 0.7,
+      "envs": {
+        "english-math": {
+          "ratio": 22.7,
+          "reward": 0.8268,
+          "error_pct": 0.0,
+          "trunc_pct": 0.4
+        },
+        "finnish-math": {
+          "ratio": 14.9,
+          "reward": 0.732,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-en": {
+          "ratio": 15.6,
+          "reward": 0.4079,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-fi": {
+          "ratio": 19.9,
+          "reward": 0.3718,
+          "error_pct": 0.0,
+          "trunc_pct": 0.6
+        },
+        "judge-eu31-think": {
+          "ratio": 6.4,
+          "reward": 0.3614,
+          "error_pct": 0.0,
+          "trunc_pct": 1.4
+        },
+        "mtifeval-en": {
+          "ratio": 12.1,
+          "reward": 0.4538,
+          "error_pct": 0.0,
+          "trunc_pct": 0.7
+        },
+        "mtifeval-fi": {
+          "ratio": 8.5,
+          "reward": 0.2577,
+          "error_pct": 0.0,
+          "trunc_pct": 3.3
+        }
+      },
+      "trainer_sec": 233,
+      "loss": 0.0001,
+      "entropy": 0.6666,
+      "mismatch_kl": 0.0006,
+      "grad_norm": 0.0169,
+      "tok_s": 38137,
+      "mfu": 38.7,
+      "peak_mem": 36.7
+    },
+    {
+      "step": 13,
+      "orch_sec": 550,
+      "reward": 0.6294,
+      "trainable_pct": 87.9,
+      "max_off_policy": 1,
+      "error_pct": 0.0,
+      "trunc_pct": 0.6,
+      "envs": {
+        "english-math": {
+          "ratio": 10.7,
+          "reward": 0.6154,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "finnish-math": {
+          "ratio": 2.9,
+          "reward": 0.1053,
+          "error_pct": 0.0,
+          "trunc_pct": 10.5
+        },
+        "ifeval-en": {
+          "ratio": 4.3,
+          "reward": 0.3754,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-fi": {
+          "ratio": 2.1,
+          "reward": 0.1833,
+          "error_pct": 0.0,
+          "trunc_pct": 6.7
+        },
+        "judge-eu31-nothink": {
+          "ratio": 18.6,
+          "reward": 0.5532,
+          "error_pct": 0.0,
+          "trunc_pct": 1.0
+        },
+        "judge-eu31-think": {
+          "ratio": 16.4,
+          "reward": 0.503,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-safety-nothink": {
+          "ratio": 37.9,
+          "reward": 0.8398,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-en": {
+          "ratio": 1.4,
+          "reward": 0.5948,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-fi": {
+          "ratio": 5.7,
+          "reward": 0.3907,
+          "error_pct": 0.0,
+          "trunc_pct": 1.6
+        }
+      },
+      "trainer_sec": 153,
+      "loss": 0.0001,
+      "entropy": 0.8168,
+      "mismatch_kl": 0.0007,
+      "grad_norm": 0.0274,
+      "tok_s": 33275,
+      "mfu": 33.8,
+      "peak_mem": 36.7
+    },
+    {
+      "step": 14,
+      "orch_sec": 82,
+      "reward": 0.4884,
+      "trainable_pct": 88.5,
+      "max_off_policy": 0,
+      "error_pct": 0.0,
+      "trunc_pct": 0.7,
+      "envs": {
+        "english-math": {
+          "ratio": 5.8,
+          "reward": 0.9825,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "finnish-math": {
+          "ratio": 3.6,
+          "reward": 0.9412,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-en": {
+          "ratio": 14.4,
+          "reward": 0.3973,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-fi": {
+          "ratio": 15.8,
+          "reward": 0.3211,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-nothink": {
+          "ratio": 7.9,
+          "reward": 0.4103,
+          "error_pct": 0.0,
+          "trunc_pct": 6.8
+        },
+        "judge-eu31-think": {
+          "ratio": 30.9,
+          "reward": 0.4125,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-safety-nothink": {
+          "ratio": 11.5,
+          "reward": 0.7835,
+          "error_pct": 0.0,
+          "trunc_pct": 0.9
+        },
+        "mtifeval-en": {
+          "ratio": 2.9,
+          "reward": 0.5658,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-fi": {
+          "ratio": 7.2,
+          "reward": 0.3349,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        }
+      },
+      "trainer_sec": 63,
+      "loss": 0.0001,
+      "entropy": 0.8931,
+      "mismatch_kl": 0.0007,
+      "grad_norm": 0.0245,
+      "tok_s": 21354,
+      "mfu": 15.2,
+      "peak_mem": 36.7
+    },
+    {
+      "step": 15,
+      "orch_sec": 251,
+      "reward": 0.5723,
+      "trainable_pct": 87.1,
+      "max_off_policy": 1,
+      "error_pct": 0.0,
+      "trunc_pct": 0.4,
+      "envs": {
+        "english-math": {
+          "ratio": 23.7,
+          "reward": 0.8273,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "finnish-math": {
+          "ratio": 18.0,
+          "reward": 0.8212,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-en": {
+          "ratio": 16.5,
+          "reward": 0.3644,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-fi": {
+          "ratio": 10.8,
+          "reward": 0.2314,
+          "error_pct": 0.0,
+          "trunc_pct": 3.0
+        },
+        "judge-eu31-think": {
+          "ratio": 6.5,
+          "reward": 0.5089,
+          "error_pct": 0.0,
+          "trunc_pct": 1.4
+        },
+        "mtifeval-en": {
+          "ratio": 14.4,
+          "reward": 0.4722,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-fi": {
+          "ratio": 10.1,
+          "reward": 0.3761,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        }
+      },
+      "trainer_sec": 280,
+      "loss": 0.0,
+      "entropy": 0.7058,
+      "mismatch_kl": 0.0006,
+      "grad_norm": 0.0142,
+      "tok_s": 36491,
+      "mfu": 26.0,
+      "peak_mem": 36.7
+    },
+    {
+      "step": 16,
+      "orch_sec": 115,
+      "reward": 0.5843,
+      "trainable_pct": 90.4,
+      "max_off_policy": 3,
+      "error_pct": 0.1,
+      "trunc_pct": 0.7,
+      "envs": {
+        "english-math": {
+          "ratio": 8.9,
+          "reward": 0.5195,
+          "error_pct": 0.0,
+          "trunc_pct": 3.9
+        },
+        "finnish-math": {
+          "ratio": 5.2,
+          "reward": 0.3571,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-en": {
+          "ratio": 6.7,
+          "reward": 0.4274,
+          "error_pct": 0.0,
+          "trunc_pct": 1.6
+        },
+        "ifeval-fi": {
+          "ratio": 1.5,
+          "reward": 0.2411,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-nothink": {
+          "ratio": 20.0,
+          "reward": 0.4936,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-think": {
+          "ratio": 7.4,
+          "reward": 0.5307,
+          "error_pct": 1.2,
+          "trunc_pct": 0.0
+        },
+        "judge-safety-nothink": {
+          "ratio": 43.0,
+          "reward": 0.7388,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-en": {
+          "ratio": 3.7,
+          "reward": 0.3929,
+          "error_pct": 0.0,
+          "trunc_pct": 7.5
+        },
+        "mtifeval-fi": {
+          "ratio": 3.7,
+          "reward": 0.3685,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        }
+      },
+      "trainer_sec": 137,
+      "loss": 0.0002,
+      "entropy": 0.7933,
+      "mismatch_kl": 0.0007,
+      "grad_norm": 0.027,
+      "tok_s": 33951,
+      "mfu": 34.4,
+      "peak_mem": 36.7
+    },
+    {
+      "step": 17,
+      "orch_sec": 59.3,
+      "reward": 0.4905,
+      "trainable_pct": 89.8,
+      "max_off_policy": 3,
+      "error_pct": 0.0,
+      "trunc_pct": 1.6,
+      "envs": {
+        "english-math": {
+          "ratio": 5.8,
+          "reward": 0.8361,
+          "error_pct": 0.0,
+          "trunc_pct": 1.6
+        },
+        "finnish-math": {
+          "ratio": 2.2,
+          "reward": 0.625,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-en": {
+          "ratio": 5.8,
+          "reward": 0.3972,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-fi": {
+          "ratio": 10.2,
+          "reward": 0.2803,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-nothink": {
+          "ratio": 14.6,
+          "reward": 0.5262,
+          "error_pct": 0.0,
+          "trunc_pct": 9.2
+        },
+        "judge-eu31-think": {
+          "ratio": 34.3,
+          "reward": 0.428,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-safety-nothink": {
+          "ratio": 14.6,
+          "reward": 0.688,
+          "error_pct": 0.0,
+          "trunc_pct": 0.6
+        },
+        "mtifeval-en": {
+          "ratio": 2.2,
+          "reward": 0.6448,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-fi": {
+          "ratio": 10.2,
+          "reward": 0.3074,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        }
+      },
+      "trainer_sec": 70,
+      "loss": 0.0001,
+      "entropy": 0.8558,
+      "mismatch_kl": 0.0007,
+      "grad_norm": 0.035,
+      "tok_s": 39226,
+      "mfu": 39.8,
+      "peak_mem": 36.7
+    },
+    {
+      "step": 18,
+      "orch_sec": 249,
+      "reward": 0.6257,
+      "trainable_pct": 83.2,
+      "max_off_policy": 3,
+      "error_pct": 0.0,
+      "trunc_pct": 0.7,
+      "envs": {
+        "english-math": {
+          "ratio": 34.3,
+          "reward": 0.8559,
+          "error_pct": 0.0,
+          "trunc_pct": 1.1
+        },
+        "finnish-math": {
+          "ratio": 16.8,
+          "reward": 0.8177,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-en": {
+          "ratio": 13.3,
+          "reward": 0.3129,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-fi": {
+          "ratio": 10.5,
+          "reward": 0.2356,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-think": {
+          "ratio": 4.2,
+          "reward": 0.4159,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-en": {
+          "ratio": 14.0,
+          "reward": 0.5195,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-fi": {
+          "ratio": 7.0,
+          "reward": 0.4159,
+          "error_pct": 0.0,
+          "trunc_pct": 4.1
+        }
+      },
+      "trainer_sec": 302,
+      "loss": 0.0,
+      "entropy": 0.7273,
+      "mismatch_kl": 0.0006,
+      "grad_norm": 0.0128,
+      "tok_s": 37296,
+      "mfu": 37.8,
+      "peak_mem": 36.9
+    },
+    {
+      "step": 19,
+      "orch_sec": 178,
+      "reward": 0.6256,
+      "trainable_pct": 91.2,
+      "max_off_policy": 4,
+      "error_pct": 0.0,
+      "trunc_pct": 1.5,
+      "envs": {
+        "english-math": {
+          "ratio": 12.4,
+          "reward": 0.5085,
+          "error_pct": 0.0,
+          "trunc_pct": 1.7
+        },
+        "finnish-math": {
+          "ratio": 7.3,
+          "reward": 0.5974,
+          "error_pct": 0.0,
+          "trunc_pct": 6.5
+        },
+        "ifeval-en": {
+          "ratio": 5.1,
+          "reward": 0.3224,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-fi": {
+          "ratio": 4.4,
+          "reward": 0.2457,
+          "error_pct": 0.0,
+          "trunc_pct": 11.4
+        },
+        "judge-eu31-nothink": {
+          "ratio": 20.4,
+          "reward": 0.5124,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-think": {
+          "ratio": 7.3,
+          "reward": 0.4267,
+          "error_pct": 0.0,
+          "trunc_pct": 1.2
+        },
+        "judge-safety-nothink": {
+          "ratio": 36.5,
+          "reward": 0.8791,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-en": {
+          "ratio": 2.2,
+          "reward": 0.5915,
+          "error_pct": 0.0,
+          "trunc_pct": 8.3
+        },
+        "mtifeval-fi": {
+          "ratio": 4.4,
+          "reward": 0.3322,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        }
+      },
+      "trainer_sec": 181,
+      "loss": 0.0001,
+      "entropy": 0.714,
+      "mismatch_kl": 0.0006,
+      "grad_norm": 0.0269,
+      "tok_s": 32933,
+      "mfu": 33.4,
+      "peak_mem": 36.7
+    },
+    {
+      "step": 20,
+      "orch_sec": 60,
+      "reward": 0.5343,
+      "trainable_pct": 91.1,
+      "max_off_policy": 3,
+      "error_pct": 0.1,
+      "trunc_pct": 0.8,
+      "envs": {
+        "english-math": {
+          "ratio": 1.5,
+          "reward": 1.0,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "finnish-math": {
+          "ratio": 2.9,
+          "reward": 0.7083,
+          "error_pct": 0.0,
+          "trunc_pct": 4.2
+        },
+        "ifeval-en": {
+          "ratio": 12.5,
+          "reward": 0.3792,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-fi": {
+          "ratio": 11.0,
+          "reward": 0.4899,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-nothink": {
+          "ratio": 14.7,
+          "reward": 0.6375,
+          "error_pct": 0.0,
+          "trunc_pct": 4.6
+        },
+        "judge-eu31-think": {
+          "ratio": 30.1,
+          "reward": 0.4348,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-safety-nothink": {
+          "ratio": 11.0,
+          "reward": 0.8621,
+          "error_pct": 0.8,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-en": {
+          "ratio": 5.9,
+          "reward": 0.6008,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "mtifeval-fi": {
+          "ratio": 10.3,
+          "reward": 0.388,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        }
+      },
+      "trainer_sec": 81,
+      "loss": 0.0,
+      "entropy": 0.8892,
+      "mismatch_kl": 0.0007,
+      "grad_norm": 0.026,
+      "tok_s": 42074,
+      "mfu": 42.7,
+      "peak_mem": 36.7
+    },
+    {
+      "step": 21,
+      "orch_sec": 235,
+      "reward": 0.5817,
+      "trainable_pct": 90.2,
+      "max_off_policy": 3,
+      "error_pct": 0.0,
+      "trunc_pct": 0.2,
+      "envs": {
+        "english-math": {
+          "ratio": 27.1,
+          "reward": 0.8958,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "finnish-math": {
+          "ratio": 11.3,
+          "reward": 0.8833,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-en": {
+          "ratio": 10.5,
+          "reward": 0.3422,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "ifeval-fi": {
+          "ratio": 18.8,
+          "reward": 0.2408,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        },
+        "judge-eu31-think": {
+          "ratio": 9.8,
+          "reward": 0.4592,
+          "error_pct": 0.0,
+          "trunc_pct": 1.0
+        },
+        "mtifeval-en": {
+          "ratio": 15.8,
+          "reward": 0.4762,
+          "error_pct": 0.0,
+          "trunc_pct": 0.6
+        },
+        "mtifeval-fi": {
+          "ratio": 6.8,
+          "reward": 0.4289,
+          "error_pct": 0.0,
+          "trunc_pct": 0.0
+        }
+      }
+    }
+  ],
+  "trainer_max_step": 20,
+  "lfbx": {
+    "10": 50.23,
+    "0": 50.03
+  },
+  "weights": [
+    "step_10",
+    "step_20"
+  ]
+}
