@@ -57,6 +57,7 @@ FI_IFEVAL_DATASET="$RL_DATASETS_DIR/ifeval-fi/fi_dataset.jsonl"
 EN_MTIFEVAL_DATASET="$RL_DATASETS_DIR/mtifeval-en"
 FI_MTIFEVAL_DATASET="$RL_DATASETS_DIR/mtifeval-fi"
 EU31_JUDGE_DATASET="${EU31_JUDGE_DATASET:-$RL_DATA_DIR/prelude_rl_eu34_balanced.jsonl}"
+EU34_THINK_DATASET="${EU34_THINK_DATASET:-$EU31_JUDGE_DATASET}"
 SAFETY_CAL_DATASET="${SAFETY_CAL_DATASET:-$RL_DATA_DIR/prelude_rl_safety_cal.jsonl}"
 LID_MODEL="${LID_MODEL:-/shared_silo/scratch/models/glotlid/model_v3.bin}"
 
@@ -82,15 +83,18 @@ KL_TAU="${KL_TAU:-0}"
 DPPO_MASK_LOW="${DPPO_MASK_LOW:-0.2}"
 DPPO_MASK_HIGH="${DPPO_MASK_HIGH:-0.2}"
 ADV_TAU="${ADV_TAU:-1.0}"
-MAX_OFF_POLICY_STEPS="${MAX_OFF_POLICY_STEPS:-4}"
+MAX_OFF_POLICY_STEPS="${MAX_OFF_POLICY_STEPS:-10}"
 LANGUAGE_REWARD_SCOPE="${LANGUAGE_REWARD_SCOPE:-answer}"
 LANGUAGE_REWARD_WEIGHT="${LANGUAGE_REWARD_WEIGHT:-0.25}"
 EU_LANG_REWARD_WEIGHT="${EU_LANG_REWARD_WEIGHT:-0.30}"
 COT_LENGTH_PENALTY_WEIGHT="${COT_LENGTH_PENALTY_WEIGHT:-0.05}"
 MAX_STEPS="${MAX_STEPS:-30}"
+TRAINER_IMPL="${TRAINER_IMPL:-hf}"
 CKPT_INTERVAL="${CKPT_INTERVAL:-10}"
 CKPT_KEEP_LAST="${CKPT_KEEP_LAST:-3}"
 CKPT_KEEP_INTERVAL="${CKPT_KEEP_INTERVAL:-10}"
+RESUME_STEP="${RESUME_STEP:--1}"
+OUTPUT_DIR_OVERRIDE="${OUTPUT_DIR_OVERRIDE:-}"
 WANDB_PROJECT="${WANDB_PROJECT:-prelude-9b-rl}"
 WANDB_SHIM_DIR="${WANDB_SHIM_DIR:-}"
 FASTTRACKML_URL="${FASTTRACKML_URL:-}"
@@ -136,7 +140,11 @@ for URL in "${INF_URLS[@]}"; do BASE_URL_TOML="${BASE_URL_TOML}\"${URL}\", "; do
 BASE_URL_TOML="${BASE_URL_TOML%, }]"
 
 RUN_NAME="${RUN_NAME:-prelude9b-${RL_MODE}-${NUM_NODES}n-bs${BATCH_SIZE}-g${GROUP_SIZE}-mt${MAX_COMPLETION_TOKENS}}"
-OUTPUT_DIR="$PRIME_RL_DIR/outputs/${RUN_NAME}-j${SLURM_JOB_ID}"
+if [[ -n "$OUTPUT_DIR_OVERRIDE" ]]; then
+    OUTPUT_DIR="$OUTPUT_DIR_OVERRIDE"
+else
+    OUTPUT_DIR="$PRIME_RL_DIR/outputs/${RUN_NAME}-j${SLURM_JOB_ID}"
+fi
 FULL_RUN_NAME="$(basename "$OUTPUT_DIR")"
 mkdir -p "$OUTPUT_DIR/run_default"
 
@@ -151,9 +159,9 @@ MODEL="$JOB_MODEL_DIR"
 # Render orchestrator TOML from portable template
 export BATCH_SIZE GROUP_SIZE MAX_STEPS MAX_OFF_POLICY_STEPS SEQ_LEN OVERSAMPLING_FACTOR \
   COT_LENGTH_PENALTY_WEIGHT MODEL BASE_URL_TOML WANDB_PROJECT FULL_RUN_NAME WANDB_OFFLINE \
-  TEMPERATURE MAX_COMPLETION_TOKENS CKPT_INTERVAL CKPT_KEEP_LAST EN_MATH_DATASET FI_MATH_DATASET \
+  TEMPERATURE MAX_COMPLETION_TOKENS CKPT_INTERVAL CKPT_KEEP_LAST RESUME_STEP EN_MATH_DATASET FI_MATH_DATASET \
   EN_IFEVAL_DATASET FI_IFEVAL_DATASET EN_MTIFEVAL_DATASET FI_MTIFEVAL_DATASET LANGUAGE_REWARD_WEIGHT \
-  LANGUAGE_REWARD_SCOPE JUDGE_MODEL JUDGE_URL EU31_JUDGE_DATASET EU_LANG_REWARD_WEIGHT \
+  LANGUAGE_REWARD_SCOPE JUDGE_MODEL JUDGE_URL EU31_JUDGE_DATASET EU34_THINK_DATASET EU_LANG_REWARD_WEIGHT \
   SAFETY_CAL_DATASET TRAIN_NODE_IP BROADCAST_PORT NUM_INF_INSTANCES
 envsubst < "$TMPL" > "$OUTPUT_DIR/orch_config.toml"
 
@@ -192,7 +200,7 @@ name = "$MODEL"
 seq_len = $SEQ_LEN
 optim_cpu_offload = false
 compile = "None"
-impl = "custom"
+impl = "$TRAINER_IMPL"
 attn = "flash_attention_2"
 ep = 1
 [model.ac]
@@ -206,7 +214,7 @@ interval = $CKPT_INTERVAL
 keep_last = $CKPT_KEEP_LAST
 keep_interval = $CKPT_KEEP_INTERVAL
 weights_only = false
-resume_step = -1
+resume_step = $RESUME_STEP
 [loss]
 type = "default"
 kl_tau = $KL_TAU
@@ -300,6 +308,33 @@ $SING bash -c "
     sleep 5
     uv run --no-sync torchrun --standalone --nproc-per-node 8 --log-dir $OUTPUT_DIR/logs/trainer/torchrun -m prime_rl.trainer.rl.train @ $OUTPUT_DIR/train_config.toml --output-dir $OUTPUT_DIR > $OUTPUT_DIR/trainer.log 2>&1
 "
+
+# Ensure saved HF weight checkpoints are immediately vLLM/Canary-ready
+# (prime-rl saves config.json with dtype=float32, use_cache=false and rewrites pad_token)
+python3 - "$OUTPUT_DIR/weights" "$POLICY_MODEL" << 'PYEOF' || true
+import json, pathlib, sys
+wroot = pathlib.Path(sys.argv[1])
+ref = pathlib.Path(sys.argv[2])
+ref_cfg = json.loads((ref / "config.json").read_text()) if (ref / "config.json").exists() else {}
+if wroot.is_dir():
+    for sdir in sorted(wroot.glob("step_*")):
+        cfg_p = sdir / "config.json"
+        if not cfg_p.exists():
+            continue
+        d = json.loads(cfg_p.read_text())
+        d["use_cache"] = True
+        d["dtype"] = ref_cfg.get("dtype", "bfloat16")
+        d["torch_dtype"] = ref_cfg.get("torch_dtype", "bfloat16")
+        if "bos_token_id" in ref_cfg:
+            d["bos_token_id"] = ref_cfg["bos_token_id"]
+        if "eos_token_id" in ref_cfg:
+            d["eos_token_id"] = ref_cfg["eos_token_id"]
+        cfg_p.write_text(json.dumps(d, indent=2) + "\n")
+        for fname in ["tokenizer_config.json", "generation_config.json", "special_tokens_map.json"]:
+            if (ref / fname).exists():
+                (sdir / fname).write_bytes((ref / fname).read_bytes())
+PYEOF
+chmod -R a+rX "$OUTPUT_DIR/weights" 2>/dev/null || true
 
 python3 "$HUB_ROOT/scripts/rl/profile_rl_step_timing.py" "$OUTPUT_DIR" || true
 rm -rf "$JOB_MODEL_DIR"

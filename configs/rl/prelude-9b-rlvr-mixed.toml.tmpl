@@ -47,7 +47,7 @@ enable_thinking = true
 [ckpt]
 interval = ${CKPT_INTERVAL}
 keep_last = ${CKPT_KEEP_LAST}
-resume_step = -1
+resume_step = ${RESUME_STEP}
 wait_for_weights_timeout = 1800
 
 # --- 1. Hard Verifiable Math (25%: prevents reasoning regression + drives concise CoT) ---
@@ -143,8 +143,8 @@ custom_rm = true
 judge_model_path = "${JUDGE_MODEL}"
 rm_server_url = "${JUDGE_URL}"
 judge_prompt_style = "legacy"
-max_judge_tokens = 64
-dataset_path = "${EU31_JUDGE_DATASET}"
+max_judge_tokens = 256
+dataset_path = "${EU34_THINK_DATASET}"
 use_finnish = false
 system_prompt = ""
 language_reward_weight = ${EU_LANG_REWARD_WEIGHT}
@@ -167,7 +167,7 @@ custom_rm = true
 judge_model_path = "${JUDGE_MODEL}"
 rm_server_url = "${JUDGE_URL}"
 judge_prompt_style = "legacy"
-max_judge_tokens = 64
+max_judge_tokens = 256
 dataset_path = "${EU31_JUDGE_DATASET}"
 use_finnish = false
 system_prompt = ""
@@ -192,7 +192,7 @@ custom_rm = true
 judge_model_path = "${JUDGE_MODEL}"
 rm_server_url = "${JUDGE_URL}"
 judge_prompt_style = "legacy"
-max_judge_tokens = 64
+max_judge_tokens = 256
 dataset_path = "${SAFETY_CAL_DATASET}"
 use_finnish = false
 system_prompt = ""
