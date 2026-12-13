@@ -66,7 +66,7 @@ def main() -> None:
     fig.text(
         0.5,
         0.92,
-        "Base: S2-Merge-Trio-Safe  |  32k context, BS=1024, reasoning-only CoT penalty (0.05)  |  Clean safety_cal_v2 hot-continuation live from step_60 (Job 66851)",
+        "Base: S2-Merge-Trio-Safe  |  32k context, BS=1024, reasoning-only CoT penalty (0.05)  |  Clean safety_cal_v2 hot-continuation live from step_60 (Job 66852)",
         ha="center",
         va="center",
         fontsize=9.6,
@@ -161,7 +161,7 @@ def main() -> None:
     ax.text(
         59.0,
         83.2,
-        "step_60 → Job 66851\nclean safety_cal_v2\n(0 CoCoNot rows)",
+        "step_60 → Job 66852\nclean safety_cal_v2\n(0 CoCoNot rows)",
         ha="right",
         va="bottom",
         fontsize=7.6,
@@ -222,10 +222,10 @@ def main() -> None:
     ax.axvline(0.0, color="#64748B", linewidth=1.1, zorder=2)
 
     # Bold inline group headers
-    ax.text(-4.55, max(y_up) + 0.52, "↑ HIGHER = BETTER  (right = green, left = red)",
-            fontsize=7.3, fontweight="bold", color=GREEN, ha="left", va="center", zorder=6)
-    ax.text(-4.55, max(y_down) + 0.52, "↓ LOWER = BETTER  (left = green, right = red)",
-            fontsize=7.3, fontweight="bold", color=RED, ha="left", va="center", zorder=6)
+    ax.text(-4.55, max(y_up) + 0.52, "↑ HIGHER = BETTER",
+            fontsize=7.6, fontweight="bold", color=GREEN, ha="left", va="center", zorder=6)
+    ax.text(-4.55, max(y_down) + 0.52, "↓ LOWER = BETTER",
+            fontsize=7.6, fontweight="bold", color=RED, ha="left", va="center", zorder=6)
 
     for yi, (lbl, raw_d, higher_good, b_s, a_s) in all_rows:
         is_flat = abs(raw_d) <= 0.25
@@ -270,7 +270,7 @@ def main() -> None:
         ("★ Prelude S2-2s (vs Qwen3.5)", mah["s22s_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#3B82F6", True, "1,265W / 11,502L / 181T"),
         ("★ Prelude S2-2s-safe (vs Qwen3.5)", mah["s2safe_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#60A5FA", True, "1,247W / 11,518L / 183T"),
         ("Apertus v1.5 8B (vs Qwen3.5)", mah["apertus15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, TEAL, False, "1,059W / 11,746L / 143T"),
-        ("Marianna SFT v2 (vs Qwen3.5)", None, "#94A3B8", False, "Judging pass 2 (~15 min)"),
+        ("Marianna SFT v2 (vs Qwen3.5)", mah["marianna_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#64748B", False, "258W / 12,614L / 76T"),
         ("EuroLLM1.5-9B-SFT (vs Qwen3.5)", None, "#94A3B8", False, "Judging pass 1 (running)"),
         ("Prelude S2-2s-safe /think vs Qwen /think", None, PURPLE, False, "Generating Qwen /think"),
     ]
@@ -303,12 +303,12 @@ def main() -> None:
     for sp in ["left", "bottom"]:
         ax.spines[sp].set_color("#CBD5E1")
     ax.tick_params(axis="y", length=0)
-    ax.set_title("D. m-ArenaHard v2.0 Peer Context — Prelude Leads Apertus (+2.05 pp)", fontsize=10.8, fontweight="bold", color=DARK, loc="left", pad=8)
+    ax.set_title("D. m-ArenaHard v2.0 Peer Context — Prelude 4.7× Marianna, +2.05 pp Apertus", fontsize=10.4, fontweight="bold", color=DARK, loc="left", pad=8)
 
     fig.text(
         0.5,
         0.018,
-        "All evals run on TensorWave (amd-tw-verification). Step_60 Full Canary (66850) running on g47; Job 66851 continuing steps 60→300 on 6 nodes.",
+        "All evals run on TensorWave (amd-tw-verification). Step_60 Full Canary (66850) running on g47; Job 66852 continuing steps 60→300 on 6 nodes.",
         ha="center",
         va="center",
         fontsize=8.2,

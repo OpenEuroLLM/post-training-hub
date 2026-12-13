@@ -117,5 +117,22 @@
         "num_missing": 0
       }
     }
+  },
+  "marianna_vs_q35_nt": {
+    "task": "m-arena-hard-v2.0",
+    "model_A": "ChatOpenAI/marianna-sft-v2",
+    "model_B": "ChatOpenAI/qwen35-9b",
+    "judge_model": "ChatOpenAI/gemma-4-31b-it",
+    "swap_mode": "both",
+    "metrics": {
+      "pairwise_win_rate": {
+        "num_battles": 12948,
+        "winrate": 0.0228606734630831,
+        "num_wins": 258,
+        "num_losses": 12614,
+        "num_ties": 76,
+        "num_missing": 0
+      }
+    }
   }
 }
