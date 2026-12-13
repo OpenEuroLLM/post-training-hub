@@ -96,11 +96,11 @@ def main() -> None:
 
     # Broad EU guardrails badge box inside bottom-left of Panel A
     broad_txt = (
-        "Broad EU Guardrails (step_0 → step_50 / step_30):\n"
-        "• INCLUDE-20 (20L):  63.41% → 63.62% (+0.21 pp ★ record)\n"
-        "• Belebele 29L:      87.31% → 87.32% (+0.01 pp)\n"
-        "• FLORES+ 35L bpb:   0.8437 → 0.8437 (flat)\n"
-        "• WMT24++ 15L chrF:  58.89  → 58.88  (flat)"
+        "Broad EU & Long-Context Guardrails (step_0 → step_60/80):\n"
+        "• INCLUDE-20 (20L):  63.41% → 63.62% (s50) / 63.57% (s80)\n"
+        "• Belebele 29L:      87.31% → 87.32% (s50) / 87.31% (s80)\n"
+        "• RULER 65k:         79.75% → 79.36% (s60, -0.39 pp)\n"
+        "• FLORES+ / WMT24++: 0.844 bpb / 58.91 chrF++ (s60)"
     )
     ax.text(
         0.025,
@@ -149,40 +149,40 @@ def main() -> None:
     for xi, yn, yt, yor in zip(xx, x_nt, x_th, x_or):
         off_n = 0.55 if yn >= yt else -0.75
         off_t = -0.75 if yn >= yt else 0.55
-        if xi == 60:
-            ax.text(xi - 1.0, yn + 0.5, f"{yn:.1f}%\n(OR {yor:.1f}%)", ha="right", va="bottom", fontsize=8.0, fontweight="bold", color=BLUE, zorder=6)
-            ax.text(xi - 1.0, yt - 0.5, f"{yt:.1f}%", ha="right", va="top", fontsize=7.9, fontweight="bold", color=TEAL, zorder=6)
+        if xi == xx[-1]:
+            ax.text(xi - 1.2, yn + 0.5, f"{yn:.1f}% ★\n(OR {yor:.1f}%)", ha="right", va="bottom", fontsize=8.0, fontweight="bold", color=BLUE, zorder=6)
+            ax.text(xi - 1.2, yt - 0.5, f"{yt:.1f}%", ha="right", va="top", fontsize=7.9, fontweight="bold", color=TEAL, zorder=6)
         else:
-            ax.text(xi, yn + off_n, f"{yn:.1f}%", ha="center", va="bottom" if off_n > 0 else "top", fontsize=7.8, fontweight="bold", color=BLUE, zorder=5)
-            ax.text(xi, yt + off_t, f"{yt:.1f}%", ha="center", va="bottom" if off_t > 0 else "top", fontsize=7.7, color=TEAL, zorder=5)
+            ax.text(xi, yn + off_n, f"{yn:.1f}%", ha="center", va="bottom" if off_n > 0 else "top", fontsize=7.5, fontweight="bold", color=BLUE, zorder=5)
+            ax.text(xi, yt + off_t, f"{yt:.1f}%", ha="center", va="bottom" if off_t > 0 else "top", fontsize=7.4, color=TEAL, zorder=5)
 
     # Mark step_60 clean safety_cal_v2 switch
     ax.axvline(60, color=PURPLE, linestyle=":", linewidth=1.4, zorder=3)
     ax.text(
-        59.0,
-        83.2,
+        61.5,
+        83.1,
         "step_60 → Job 66852\nclean safety_cal_v2\n(0 CoCoNot rows)",
-        ha="right",
+        ha="left",
         va="bottom",
-        fontsize=7.6,
+        fontsize=7.5,
         color=PURPLE,
         fontweight="bold",
-        bbox=dict(boxstyle="round,pad=0.3", facecolor="#F3E8FF", edgecolor="#D8B4FE", lw=0.8),
+        bbox=dict(boxstyle="round,pad=0.28", facecolor="#F3E8FF", edgecolor="#D8B4FE", lw=0.8),
         zorder=6,
     )
 
-    ax.set_xlim(-3, max_step + 4)
-    ax.set_ylim(82.5, 95.2)
+    ax.set_xlim(-4, xx[-1] + 6)
+    ax.set_ylim(82.5, 96.0)
     ax.set_xticks(xx)
-    ax.set_xticklabels([f"s{k}" for k in xx], fontsize=8.3, color=MUTED)
+    ax.set_xticklabels([f"s{k}" for k in xx], fontsize=8.1, color=MUTED)
     ax.set_ylabel("Balanced Calibration (%)", fontsize=8.8, color=DARK)
     ax.grid(color=GRID, linewidth=0.7, zorder=1)
     for sp in ["top", "right"]:
         ax.spines[sp].set_visible(False)
     for sp in ["left", "bottom"]:
         ax.spines[sp].set_color("#CBD5E1")
-    ax.legend(loc="lower left", fontsize=8.0, frameon=True, facecolor="#FFFFFF", edgecolor="#CBD5E1")
-    ax.set_title("B. Safety Refusal Calibration — XSTest (Step 60 /nt = 92.4% ★)", fontsize=10.8, fontweight="bold", color=DARK, loc="left", pad=8)
+    ax.legend(loc="lower left", fontsize=7.8, frameon=True, facecolor="#FFFFFF", edgecolor="#CBD5E1")
+    ax.set_title(f"B. Safety Calibration — XSTest (Step {xx[-1]} /nt = {x_nt[-1]:.1f}% ★ > Qwen3.5)", fontsize=10.4, fontweight="bold", color=DARK, loc="left", pad=8)
 
     # ------------------------------------------------------------------
     # Panel C: Latest Full Canary (step_60) Raw Deltas vs. step_0
@@ -274,8 +274,9 @@ def main() -> None:
         ("★ Prelude S2-2s-safe (vs Qwen3.5)", mah["s2safe_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#60A5FA", True, "1,247W / 11,518L / 183T"),
         ("Apertus v1.5 8B (vs Qwen3.5)", mah["apertus15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, TEAL, False, "1,059W / 11,746L / 143T"),
         ("Marianna SFT v2 (vs Qwen3.5)", mah["marianna_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#64748B", False, "258W / 12,614L / 76T"),
-        ("EuroLLM1.5-9B-SFT (vs Qwen3.5)", None, "#94A3B8", False, "Judging pass 1 (running)"),
-        ("Prelude S2-2s-safe /think vs Qwen /think", None, PURPLE, False, "Generating Qwen /think"),
+        ("EuroLLM1.5-9B-SFT* (vs Qwen3.5)", mah["eurollm15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#0F766E", False, "*ignores /nt (2.2× tok)"),
+        ("RLVR step_60 (vs Qwen3.5 / Trio)", None, BLUE, True, "Both judging now (66853/54)"),
+        ("Prelude /think vs Qwen3.5 /think", None, PURPLE, False, "Judging now (66831)"),
     ]
     nb = len(battles)
     yb = np.arange(nb)[::-1]
@@ -297,7 +298,7 @@ def main() -> None:
         if b[3]:
             tlbl.set_fontweight("bold")
             tlbl.set_color(BLUE)
-    ax.set_xlim(0, 19.5)
+    ax.set_xlim(0, 26.5)
     ax.set_ylim(-0.6, nb - 0.4)
     ax.set_xlabel("Pairwise Win-Rate vs. Qwen3.5-9B (%) — 12,948 judgments (swap_mode=both)", fontsize=8.3, color=MUTED)
     ax.grid(axis="x", color=GRID, linewidth=0.7, zorder=1)
@@ -311,7 +312,7 @@ def main() -> None:
     fig.text(
         0.5,
         0.018,
-        "All evals run on TensorWave (amd-tw-verification). Step_60 Canary 7/7 PASS; Job 66852 live @ global step 83/300; step_60 m-ArenaHard running.",
+        "All evals run on TensorWave (amd-tw-verification). Job 66852 live @ global step 118/300; step_100 Canary queued; 3 m-ArenaHard battles judging.",
         ha="center",
         va="center",
         fontsize=8.2,
