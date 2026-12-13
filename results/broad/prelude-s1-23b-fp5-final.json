@@ -12,7 +12,8 @@
     "mmlu_prox": 60.76,
     "polymath": 46.03,
     "ruler_32k": 96.03,
-    "ruler_96k": 85.71
+    "ruler_96k": 85.71,
+    "ruler_131k": 60.94
   },
   "notes": {
     "bfcl": "MF 390cd822 (bfcl_nonlive, n=1390, acc=82.73%, stderr=1.01%)",
@@ -22,7 +23,8 @@
     "mmlu_pro": "TW 66458 (EN, n=2000, /think, acc=50.35%, extracted=82.6%, trunc=17.35%, avg_tok=4934)",
     "mmlu_prox_lite": "TW 66437 (10 EU langs, n=5880, /think, acc=60.76%, extracted=84.64%)",
     "polymath_eu": "TW 66435 (6 EU langs x 4 tiers, n=3000, /think, macro=46.03%, dw=26.61%, low=89.9/med=52.5/high=32.4/top=9.3)",
-    "oneruler_oellm_eu": "TW 66428 (18 EU langs, /no_think, 32k=96.03% [98.9% present/88.9% absent], 96k=85.71% [85.6% present/86.1% absent], overall=90.87%)"
+    "oneruler_oellm_eu": "TW 66428 (18 EU langs, /no_think, 32k=96.03% [98.9% present/88.9% absent], 96k=85.71% [85.6% present/86.1% absent], overall=90.87%)",
+    "ruler_4k_131k": "MF 48299f23 (apply_chat_template=false, n=100/len, 4k=92.97%, 8k=92.02%, 16k=88.87%, 32k=88.08%, 65k=79.21%, 131k=60.94%)"
   },
   "belebele_29l": {
     "bul_Cyrl": 89.33,

@@ -78,9 +78,16 @@ MODEL_META: dict[str, tuple[int, str, str, str, str, str, float, str]] = {
     "prelude-s1-23b-fp5-step2000":(20, "Stage-1 step-2000 (8.3B LIVE)",       "S1 s2000 (8.3B)",    "#2563eb", "-",  "*", 3.1, "full"),
     "prelude-s1-23b-fp5-step4000":(21, "Stage-1 step-4000 (16.6B LIVE)",      "S1 s4000 (16.6B)",   "#1d4ed8", "-",  "s", 2.9, "full"),
     "prelude-s1-23b-fp5-final":   (22, "Stage-1 final (23.1B)",               "S1 final (23.1B)",   "#1e3a8a", "-",  "*", 3.2, "full"),
-    "prelude-s2a-1p1b-nolc":      (30, "Stage-2A (0% LC cooldown)",           "S2-A (0% LC)",       "#0369a1", "--", "s", 2.6, "full"),
-    "prelude-s2b-1p3b-lc":        (31, "Stage-2B (+15.4% LC cooldown)",       "S2-B (+LC)",         "#7c3aed", "-",  "P", 2.8, "full"),
-    "prelude-s2-merge":           (32, "Stage-2 Merge (S2-A + S2-LC)",        "S2-Merge",           "#059669", "-",  "*", 3.1, "full"),
+    "prelude-s2-0-orig":          (25, "S2-0 Control (65k, 5% FP)",           "S2-0 Control",       "#0369a1", "--", "o", 2.4, "full"),
+    "prelude-s2-1-nofp":          (26, "S2-1 No-FP (65k, 0% FP)",             "S2-1 No-FP",         "#0284c7", "--", "s", 2.4, "full"),
+    "prelude-s2-2-eudense":       (27, "S2-2 EU-Dense (32k, 0% LC)",          "S2-2 EU-Dense",      "#0891b2", ":",  "^", 2.3, "full"),
+    "prelude-s2-2s-stripped":     (28, "S2-2s Stripped EU (32k, 0% LC)",      "S2-2s Strip",        "#0d9488", "-",  "D", 2.6, "full"),
+    "prelude-s2-3-eudense-lc":    (29, "S2-3 EU-Dense + 200M LC (65k)",       "S2-3 EU+LC",         "#7c3aed", "-",  "P", 2.8, "full"),
+    "prelude-s2-lc-specialist":   (30, "S2-LC Specialist (65k, 50% LC)",      "S2-LC Spec",         "#9333ea", "-.", "v", 2.6, "full"),
+    "prelude-s2-4-short-think":   (31, "S2-4 Short-Think (<=6k STEM)",        "S2-4 ShortThk",      "#db2777", ":",  "h", 2.4, "full"),
+    "prelude-s2-merge-8515":      (32, "S2-Merge 85/15 (S2-2s x S2-LC)",      "Merge 85/15",        "#059669", "-",  "*", 3.0, "full"),
+    "prelude-s2-merge-7525":      (33, "S2-Merge 75/25 (S2-2s x S2-LC)",      "Merge 75/25",        "#10b981", "-",  "*", 3.0, "full"),
+    "prelude-s2-merge-6040":      (34, "S2-Merge 60/40 (S2-2s x S2-LC)",      "Merge 60/40",        "#047857", "--", "P", 2.8, "full"),
 }
 
 
