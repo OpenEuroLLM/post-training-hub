@@ -72,9 +72,9 @@ if [[ "$RL_MODE" == "nothink_fast" ]]; then
     JUDGE_SEQ_LEN="${JUDGE_SEQ_LEN:-8192}"
     TMPL="$HUB_ROOT/configs/rl/prelude-9b-rlvr-nothink-smoke.toml.tmpl"
 else
-    SEQ_LEN="${SEQ_LEN:-24576}"
-    MAX_COMPLETION_TOKENS="${MAX_COMPLETION_TOKENS:-16384}"
-    JUDGE_SEQ_LEN="${JUDGE_SEQ_LEN:-24576}"
+    SEQ_LEN="${SEQ_LEN:-32768}"
+    MAX_COMPLETION_TOKENS="${MAX_COMPLETION_TOKENS:-32768}"
+    JUDGE_SEQ_LEN="${JUDGE_SEQ_LEN:-32768}"
     TMPL="$HUB_ROOT/configs/rl/prelude-9b-rlvr-mixed.toml.tmpl"
 fi
 
