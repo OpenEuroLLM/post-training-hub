@@ -309,6 +309,7 @@ def main() -> None:
         ("S2-2s-safe /think vs Qwen /think", *mah_stats(mah["s2safe_vs_q35_thk"]), PURPLE, "#DDD6FE", True),
         ("RLVR step_240 (/nt)", *mah_stats(mah["rl_t32k_step240_vs_q35_nt"]), "#1E3A8A", "#93C5FD", True),
         ("RLVR step_200 (/nt)", *mah_stats(mah["rl_t32k_step200_vs_q35_nt"]), "#1D4ED8", "#93C5FD", True),
+        ("RLVR step_180 (/nt)", *mah_stats(mah["rl_t32k_step180_vs_q35_nt"]), "#0D9488", "#99F6E4", True),
         ("RLVR step_150 (/nt)", *mah_stats(mah["rl_t32k_step150_vs_q35_nt"]), "#2563EB", "#93C5FD", True),
         ("RLVR step_100 (/nt)", *mah_stats(mah["rl_t32k_step100_vs_q35_nt"]), "#3B82F6", "#BFDBFE", True),
         ("RLVR step_60 (/nt)", *mah_stats(mah["rl_t32k_step60_vs_q35_nt"]), "#60A5FA", "#DBEAFE", True),
@@ -330,7 +331,7 @@ def main() -> None:
 
     ax.text(1.0, max(y_trio) + 0.58, "VS. PRE-RL BASE (S2-Merge-Trio-Safe)  ·  all /nt checkpoints complete",
             fontsize=7.4, fontweight="bold", color=GREEN, ha="left", va="center", zorder=6)
-    ax.text(1.0, max(y_qwen) + 0.58, "VS. QWEN3.5-9B  ·  RLVR /think (s150–s240) & step_180 /nt running",
+    ax.text(1.0, max(y_qwen) + 0.58, "VS. QWEN3.5-9B  ·  all /nt complete; RLVR /think (s150–s240) running",
             fontsize=7.4, fontweight="bold", color=BLUE, ha="left", va="center", zorder=6)
 
     all_d_rows = [(y_trio[i], trio_group[i]) for i in range(len(trio_group))] + [

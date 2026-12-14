@@ -357,5 +357,22 @@
         "num_missing": 0
       }
     }
+  },
+  "rl_t32k_step180_vs_q35_nt": {
+    "task": "m-arena-hard-v2.0",
+    "model_A": "ChatOpenAI/prelude-rl-t32k-step180",
+    "model_B": "ChatOpenAI/qwen35-9b",
+    "judge_model": "ChatOpenAI/gemma-4-31b-it",
+    "swap_mode": "both",
+    "metrics": {
+      "pairwise_win_rate": {
+        "num_battles": 12948,
+        "winrate": 0.13076388352514096,
+        "num_wins": 1574,
+        "num_losses": 11135,
+        "num_ties": 238,
+        "num_missing": 1
+      }
+    }
   }
 }
