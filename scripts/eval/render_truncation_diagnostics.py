@@ -41,7 +41,7 @@ plt.rcParams.update({
 
 # Canonical display order (active lineage top, then legacy, then external peers)
 MODELS = [
-    ("rl_act",    "v3 RLVR Active (g150–g380)", True),
+    ("rl_act",    "v3 RLVR Active (g150–g300)", True),
     ("trio_safe", "v3 S2-Merge-Trio-Safe",      True),
     ("s1_final",  "v3 Stage-1 Final (23B)",     True),
     ("sftv2",     "Marianna SFT v2 (legacy)",   False),
@@ -64,11 +64,10 @@ TW_KEY_MAP = {
     "gemma4":    ["gemma4-12b-it_think"],
 }
 
-# Verified 198-sample GPQA-Diamond (.eval zstd archive) audits (32k cap)
+# Verified 198-sample GPQA-Diamond (.eval zstd archive) audits (32k cap; active lineage <= g300 only)
 GPQA_AUDITS = {
     "s1_final":  {"score": 35.86, "trunc": 27.8, "loop": 27.3, "fmt_miss": 9.1, "avg_tok": 14263, "max_tokens": 32768, "n": 198},
     "trio_safe": {"score": 40.40, "trunc": 20.2, "loop": 20.2, "fmt_miss": 5.1, "avg_tok": 12189, "max_tokens": 32768, "n": 198},
-    "rl_act":    {"score": 45.96, "trunc": 16.7, "loop": 16.7, "fmt_miss": 0.0, "avg_tok": 9293,  "max_tokens": 32768, "n": 198},
 }
 
 # Verified Stage-1 Final MMLU-Pro n=2000 (archived prior to full 12k rerun)
