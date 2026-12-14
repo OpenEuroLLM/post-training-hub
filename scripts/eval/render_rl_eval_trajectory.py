@@ -111,10 +111,10 @@ def main() -> None:
     # Broad EU guardrails badge box inside bottom-left of Panel A
     broad_txt = (
         "Broad EU & Long-Context Guardrails (step_0 → RLVR):\n"
-        "• INCLUDE-20 (20L):  63.41% → 63.78% (s240 ★ ALL-TIME RECORD)\n"
-        "• Belebele 29L:      87.31% → 87.40% (s240 ★ ALL-TIME RECORD)\n"
-        "• RULER 65k:         79.75% → 79.36% (s60) / 79.11% (s150)\n"
-        "• FLORES+ / WMT24++: 0.845 bpb / 58.79 chrF++ (s200)"
+        "• INCLUDE-20 / Belebele: 63.41→63.78% ★ / 87.31→87.40% ★ (s240)\n"
+        "• RULER 65k / 131k:      79.75/58.54% → 79.14/58.64% ★ (s150)\n"
+        "• FLORES+ / Bouquet 34L: 59.69→59.76 ★ / 62.28→62.25 chrF++\n"
+        "• MMLU-ProX 10L (s150):  63.85% (+3.1 pp vs S1 Final!)"
     )
     ax.text(
         0.025,
@@ -244,9 +244,9 @@ def main() -> None:
     ax.axvline(0.0, color="#64748B", linewidth=1.1, zorder=2)
 
     # Bold inline group headers
-    ax.text(-10.5, max(y_up) + 0.52, "↑ HIGHER = BETTER",
+    ax.text(-13.0, max(y_up) + 0.52, "↑ HIGHER = BETTER",
             fontsize=7.6, fontweight="bold", color=GREEN, ha="left", va="center", zorder=6)
-    ax.text(-10.5, max(y_down) + 0.52, "↓ LOWER = BETTER",
+    ax.text(-13.0, max(y_down) + 0.52, "↓ LOWER = BETTER",
             fontsize=7.6, fontweight="bold", color=RED, ha="left", va="center", zorder=6)
 
     for yi, (lbl, raw_d, higher_good, b_s, a_s) in all_rows:
@@ -265,7 +265,7 @@ def main() -> None:
 
     ax.set_yticks([yi for yi, _ in all_rows])
     ax.set_yticklabels([r[0] for _, r in all_rows], fontsize=8.0, color=DARK)
-    ax.set_xlim(-11.0, 13.8)
+    ax.set_xlim(-13.6, 15.8)
     ax.set_ylim(-0.65, max(y_up) + 0.95)
     ax.set_xlabel(f"Raw Change: {lat_lbl} − step_0 (pp)  |  Green = Better, Red = Worse", fontsize=8.1, color=MUTED)
     ax.grid(axis="x", color=GRID, linewidth=0.7, zorder=1)
@@ -293,13 +293,14 @@ def main() -> None:
         ("★ RLVR step_100 vs Trio-Safe (/nt)", mah["rl_t32k_step100_vs_triosafe_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#16A34A", True, "6,628W / 5,206L (+1,422)"),
         ("★ RLVR step_60 vs Trio-Safe (/nt)", mah["rl_t32k_step60_vs_triosafe_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#22C55E", True, "6,576W / 5,360L (+1,216)"),
         ("★ Prelude /think vs Qwen3.5 /think", mah["s2safe_vs_q35_thk"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, PURPLE, True, "2,748W / 9,080L (2.5× /nt!)"),
-        ("★ RLVR step_100 vs Qwen3.5 (/nt)", mah["rl_t32k_step100_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, BLUE, True, "1,453W / 11,290L (+1.2 pp)"),
-        ("★ RLVR step_60 vs Qwen3.5 (/nt)", mah["rl_t32k_step60_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#2563EB", True, "1,375W / 11,386L (+0.6 pp)"),
+        ("★ RLVR step_150 vs Qwen3.5 (/nt)", mah["rl_t32k_step150_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#1D4ED8", True, "1,528W / 11,201L (+1.9 pp ★)"),
+        ("★ RLVR step_100 vs Qwen3.5 (/nt)", mah["rl_t32k_step100_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#2563EB", True, "1,453W / 11,290L (+1.2 pp)"),
+        ("★ RLVR step_60 vs Qwen3.5 (/nt)", mah["rl_t32k_step60_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#3B82F6", True, "1,375W / 11,386L (+0.6 pp)"),
         ("Prelude S2-Merge-Trio vs Qwen (/nt)", mah["mtrio_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#60A5FA", False, "1,304W / 11,461L"),
         ("EuroLLM1.5* vs Qwen3.5 (/nt)", mah["eurollm15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#0F766E", False, "*ignores /nt (2.2× tok)"),
         ("Apertus v1.5 8B vs Qwen3.5 (/nt)", mah["apertus15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, TEAL, False, "1,059W / 11,746L"),
         ("Marianna SFT v2 vs Qwen3.5 (/nt)", mah["marianna_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#64748B", False, "258W / 12,614L"),
-        ("RLVR s150–s240 /nt + /think Battles", None, BLUE, True, "8 battles live across g47–g54"),
+        ("RLVR s200–s240 /nt + s150–s240 /thk", None, BLUE, True, "7 battles live across g47–g54"),
     ]
     nb = len(battles)
     yb = np.arange(nb)[::-1]
@@ -331,15 +332,15 @@ def main() -> None:
     for sp in ["left", "bottom"]:
         ax.spines[sp].set_color("#CBD5E1")
     ax.tick_params(axis="y", length=0)
-    ax.set_title("D. m-ArenaHard v2.0 — RLVR 60.9% vs SFT & 12.0%→25.6% vs Qwen", fontsize=10.1, fontweight="bold", color=DARK, loc="left", pad=8)
+    ax.set_title("D. m-ArenaHard v2.0 — RLVR 60.9% vs SFT & 12.65% /nt (25.6% /thk) vs Qwen", fontsize=9.8, fontweight="bold", color=DARK, loc="left", pad=8)
 
     fig.text(
         0.5,
         0.018,
-        "All evals on TensorWave (amd-tw-verification). Job 66852 stopped cleanly at step_249 (Mismatch KL cliff 0.48 under kl_tau=0); step_240 Canary + 9 m-ArenaHard (/nt & /think) + broad suite running.",
+        "All evals on TensorWave (amd-tw-verification). Job 66852 stopped cleanly at step_249 (KL cliff); step_150 is 7/7 PASS Pareto leader (60.9% vs SFT, 12.65% vs Qwen, 58.6% RULER 131k, 63.85% ProX); 7 Arena + broad evals running.",
         ha="center",
         va="center",
-        fontsize=8.0,
+        fontsize=7.9,
         color=MUTED,
     )
     save_opaque_rgb(fig, OUT_PATH)
