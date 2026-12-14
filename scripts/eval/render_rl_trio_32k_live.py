@@ -72,7 +72,7 @@ def main() -> None:
     ax1r.grid(False)
 
     ax1.set_xlabel("RLVR Step (bs=1024, g=8 → 128 unique prompts/step)", fontsize=9.0)
-    ax1.set_title(f"A. Overall Reward & Rollout Health (Live @ Step {xs[-1]}/300)", fontsize=10.8, fontweight="bold", pad=8)
+    ax1.set_title(f"A. Overall Reward & Rollout Health (Stopped Cleanly @ Step {xs[-1]})", fontsize=10.6, fontweight="bold", pad=8)
     h1, l1 = ax1.get_legend_handles_labels()
     h2, l2 = ax1r.get_legend_handles_labels()
     ax1.legend(h1 + h2, l1 + l2, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=3, fontsize=8.0, framealpha=0.95)
@@ -113,20 +113,26 @@ def main() -> None:
     kl = [s["mismatch_kl"] * 1000.0 for s in ts]  # x10^-3
     gn = [s["grad_norm"] for s in ts]
 
-    ax3.plot(tx, ent, color="#0F766E", marker="o", markersize=4, linewidth=2.1, label=f"Policy Entropy ({ent[-1]:.2f})")
-    ax3.plot(tx, gn, color="#2563EB", marker="s", markersize=4, linewidth=1.9, label=f"Grad Norm ({gn[-1]:.3f})")
+    ax3.plot(tx, ent, color="#0F766E", marker="o", markersize=3.2, linewidth=1.9, label=f"Policy Entropy (peak {max(ent):.2f})")
+    ax3.plot(tx, gn, color="#2563EB", marker="s", markersize=3.2, linewidth=1.7, label=f"Grad Norm (peak {max(gn):.2f})")
     ax3.set_ylabel("Entropy / Grad Norm", fontsize=9.5, fontweight="bold")
-    ax3.set_ylim(0.0, max(1.15, max(ent) * 1.15))
+    ax3.set_ylim(0.0, max(1.15, max(max(ent), max(gn)) * 1.15))
 
     ax3r = ax3.twinx()
-    ax3r.plot(tx, kl, color="#DC2626", marker="^", markersize=4, linewidth=1.8, linestyle="--", label=f"Mismatch KL ×1e-3 ({kl[-1]:.2f})")
-    ax3r.set_ylabel("Mismatch KL (×10⁻³)", color="#DC2626", fontsize=9.5, fontweight="bold")
-    ax3r.set_ylim(0.0, max(2.0, max(kl) * 1.18))
+    ax3r.semilogy(tx, [max(v, 0.1) for v in kl], color="#DC2626", marker="^", markersize=3.2, linewidth=1.8, linestyle="--", label=f"Mismatch KL ×1e-3 (log; peak {max(kl):.0f})")
+    ax3r.axhline(10.0, color="#DC2626", linestyle=":", linewidth=1.1, alpha=0.75)
+    ax3r.text(8, 12.0, "KL stop threshold (0.01)", fontsize=7.6, color="#DC2626", fontweight="bold")
+    ax3r.set_ylabel("Mismatch KL (×10⁻³, log scale)", color="#DC2626", fontsize=9.2, fontweight="bold")
+    ax3r.set_ylim(0.3, max(20.0, max(kl) * 2.2))
     ax3r.tick_params(axis="y", colors="#DC2626")
     ax3r.grid(False)
 
+    ax3.axvline(240, color="#DC2626", linestyle="--", linewidth=1.2, alpha=0.8)
+    ax3.text(237, max(max(ent), max(gn)) * 0.96, "step_240\nlast clean ckpt", ha="right", va="top", fontsize=7.5, color="#DC2626", fontweight="bold",
+             bbox=dict(boxstyle="round,pad=0.22", facecolor="#FEF2F2", edgecolor="#FCA5A5", lw=0.8))
+
     ax3.set_xlabel("RLVR Step", fontsize=9.0)
-    ax3.set_title("C. Trainer Stability (Entropy, Grad Norm & Mismatch KL)", fontsize=10.8, fontweight="bold", pad=8)
+    ax3.set_title("C. Trainer Stability — Stopped at Step 249 KL Cliff (kl_tau=0)", fontsize=10.4, fontweight="bold", pad=8)
     h3, l3 = ax3.get_legend_handles_labels()
     h4, l4 = ax3r.get_legend_handles_labels()
     ax3.legend(h3 + h4, l3 + l4, loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2, fontsize=8.0, framealpha=0.95)
@@ -157,8 +163,8 @@ def main() -> None:
     ax4.legend(loc="lower right", fontsize=7.9, framealpha=0.95)
 
     fig.suptitle(
-        f"Prelude 9B Phase-3 Full-Scale 32k Mixed RLVR (Jobs 66833→66852 · S2-Merge-Trio-Safe · bs=1024 · Live @ Step {xs[-1]}/300)",
-        fontsize=12.4, fontweight="bold", y=1.01,
+        f"Prelude 9B Phase-3 Full-Scale 32k Mixed RLVR (Jobs 66833→66852 · bs=1024 · Stopped Cleanly @ Step {xs[-1]} on KL Cliff)",
+        fontsize=12.1, fontweight="bold", y=1.01,
     )
     fig.tight_layout(h_pad=3.2)
     save_opaque_rgb(fig, OUT)

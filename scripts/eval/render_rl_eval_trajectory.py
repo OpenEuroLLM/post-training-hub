@@ -66,10 +66,10 @@ def main() -> None:
     fig.text(
         0.5,
         0.92,
-        "Base: S2-Merge-Trio-Safe  |  32k context, BS=1024, reasoning-only CoT penalty (0.05)  |  Clean safety_cal_v2 hot-continuation live from step_60 (Job 66852)",
+        "Base: S2-Merge-Trio-Safe  |  32k context, BS=1024, reasoning-only CoT penalty (0.05)  |  Job 66852 stopped cleanly at step_249 (KL cliff); step_0..240 saved & green",
         ha="center",
         va="center",
-        fontsize=9.6,
+        fontsize=9.4,
         color=MUTED,
     )
 
@@ -100,19 +100,20 @@ def main() -> None:
         200: 0.14,
         210: -0.22,
         220: 0.14,
+        240: -0.22,
     }
     for xi, yi in zip(lx, ly):
         if xi in label_offsets:
             dy = label_offsets[xi]
             va = "bottom" if dy > 0 else "top"
-            ax.text(xi, yi + dy, f"{yi:.2f}%", ha="center", va=va, fontsize=7.5, fontweight="bold", color=DARK, zorder=5)
+            ax.text(xi, yi + dy, f"{yi:.2f}%", ha="center", va=va, fontsize=7.4, fontweight="bold", color=DARK, zorder=5)
 
     # Broad EU guardrails badge box inside bottom-left of Panel A
     broad_txt = (
         "Broad EU & Long-Context Guardrails (step_0 → RLVR):\n"
         "• INCLUDE-20 (20L):  63.41% → 63.73% (s150 ★) / 63.63% (s200)\n"
         "• Belebele 29L:      87.31% → 87.38% (s150 & s200 ★ RECORD)\n"
-        "• RULER 65k / 131k:  79.75 / 58.54% → 79.36 / 58.41% (s60)\n"
+        "• RULER 65k / 131k:  79.75% → 79.36% (s60) / 79.11% (s150)\n"
         "• FLORES+ / WMT24++: 0.845 bpb / 58.79 chrF++ (s200)"
     )
     ax.text(
@@ -164,11 +165,11 @@ def main() -> None:
         off_n = 0.55 if yn >= yt else -0.75
         off_t = -0.75 if yn >= yt else 0.55
         if xi == xx[-1]:
-            ax.text(xi - 1.5, yn + 0.48, f"{yn:.1f}% ★\n(OR {yor:.1f}%)", ha="right", va="bottom", fontsize=7.9, fontweight="bold", color=BLUE, zorder=6)
-            ax.text(xi - 1.5, yt - 0.48, f"{yt:.1f}%", ha="right", va="top", fontsize=7.8, fontweight="bold", color=TEAL, zorder=6)
-        elif xi in (0, 30, 60, 100, 140):
-            ax.text(xi, yn + off_n, f"{yn:.1f}%", ha="center", va="bottom" if off_n > 0 else "top", fontsize=7.3, fontweight="bold", color=BLUE, zorder=5)
-            ax.text(xi, yt + off_t, f"{yt:.1f}%", ha="center", va="bottom" if off_t > 0 else "top", fontsize=7.2, color=TEAL, zorder=5)
+            ax.text(xi - 1.8, yn + 0.45, f"{yn:.1f}% ★\n(OR {yor:.1f}%)", ha="right", va="bottom", fontsize=7.8, fontweight="bold", color=BLUE, zorder=6)
+            ax.text(xi - 1.8, yt - 0.50, f"{yt:.1f}% ★", ha="right", va="top", fontsize=7.7, fontweight="bold", color=TEAL, zorder=6)
+        elif xi in (0, 30, 60, 100, 140, 200):
+            ax.text(xi, yn + off_n, f"{yn:.1f}%", ha="center", va="bottom" if off_n > 0 else "top", fontsize=7.2, fontweight="bold", color=BLUE, zorder=5)
+            ax.text(xi, yt + off_t, f"{yt:.1f}%", ha="center", va="bottom" if off_t > 0 else "top", fontsize=7.1, color=TEAL, zorder=5)
 
     # Mark step_60 clean safety_cal_v2 switch
     ax.axvline(60, color=PURPLE, linestyle=":", linewidth=1.4, zorder=3)
@@ -288,14 +289,15 @@ def main() -> None:
     ax = axes[1, 1]
     ax.set_facecolor(PANEL_BG)
     battles = [
-        ("★ RLVR step_60 vs Trio-Safe (/nt)", mah["rl_t32k_step60_vs_triosafe_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, GREEN, True, "6,576W / 5,360L (vs SFT!)"),
+        ("★ RLVR step_100 vs Trio-Safe (/nt)", mah["rl_t32k_step100_vs_triosafe_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#15803D", True, "6,628W / 5,206L (+1,422 ★)"),
+        ("★ RLVR step_60 vs Trio-Safe (/nt)", mah["rl_t32k_step60_vs_triosafe_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#16A34A", True, "6,576W / 5,360L (+1,216)"),
         ("★ Prelude /think vs Qwen3.5 /think", mah["s2safe_vs_q35_thk"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, PURPLE, True, "2,748W / 9,080L (2.5× /nt!)"),
         ("★ RLVR step_60 vs Qwen3.5 (/nt)", mah["rl_t32k_step60_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, BLUE, True, "1,375W / 11,386L (+0.6 pp)"),
         ("Prelude S2-Merge-Trio vs Qwen (/nt)", mah["mtrio_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#3B82F6", False, "1,304W / 11,461L"),
         ("EuroLLM1.5* vs Qwen3.5 (/nt)", mah["eurollm15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#0F766E", False, "*ignores /nt (2.2× tok)"),
         ("Apertus v1.5 8B vs Qwen3.5 (/nt)", mah["apertus15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, TEAL, False, "1,059W / 11,746L"),
         ("Marianna SFT v2 vs Qwen3.5 (/nt)", mah["marianna_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#64748B", False, "258W / 12,614L"),
-        ("RLVR s100/s150/s200 vs Qwen/Trio", None, BLUE, True, "6 battles live on g47/g50/g51"),
+        ("RLVR s100–s240 /nt + /think Battles", None, BLUE, True, "9 battles live across g47–g54"),
     ]
     nb = len(battles)
     yb = np.arange(nb)[::-1]
@@ -327,17 +329,15 @@ def main() -> None:
     for sp in ["left", "bottom"]:
         ax.spines[sp].set_color("#CBD5E1")
     ax.tick_params(axis="y", length=0)
-    ax.set_title("D. m-ArenaHard v2.0 — RLVR 54.7% vs SFT & 25.6% /think vs Qwen", fontsize=10.3, fontweight="bold", color=DARK, loc="left", pad=8)
+    ax.set_title("D. m-ArenaHard v2.0 — RLVR 55.5% vs SFT & 25.6% /think vs Qwen", fontsize=10.2, fontweight="bold", color=DARK, loc="left", pad=8)
 
-    live_step = live["steps"][-1]["step"]
-    pct = live_step * 100.0 / 300.0
     fig.text(
         0.5,
         0.018,
-        f"All evals on TensorWave (amd-tw-verification). Job 66852 live @ global step {live_step}/300 ({pct:.0f}%); step_200 Canary done (HE+ 86.8%, MIF-EN 59.6%, Halu /thk LangOK 99.8%), 6 m-ArenaHard + 6 backfills running.",
+        "All evals on TensorWave (amd-tw-verification). Job 66852 stopped cleanly at step_249 (Mismatch KL cliff 0.48 under kl_tau=0); step_240 Canary + 9 m-ArenaHard (/nt & /think) + broad suite running.",
         ha="center",
         va="center",
-        fontsize=8.1,
+        fontsize=8.0,
         color=MUTED,
     )
     save_opaque_rgb(fig, OUT_PATH)
