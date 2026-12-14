@@ -75,11 +75,11 @@ def seg_ma(
         if not pts:
             continue
         sx, sy = [p[0] for p in pts], [p[1] for p in pts]
-        if len(sy) >= win:
-            ma = np.convolve(sy, np.ones(win) / win, mode="valid")
-            out.append((sx[win - 1:], ma))
-        else:
-            out.append((sx, np.array(sy)))
+        ma = np.array([
+            sum(sy[max(0, i - win + 1) : i + 1]) / (i - max(0, i - win + 1) + 1)
+            for i in range(len(sy))
+        ])
+        out.append((sx, ma))
     return out
 
 
