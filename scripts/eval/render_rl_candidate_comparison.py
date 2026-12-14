@@ -211,7 +211,7 @@ def main() -> None:
     metrics_c = [
         ("RULER\n65k (9-task)", [rul["s2_merge_trio_safe"]["65k"], rul["rl_step150"]["65k"], rul["rl_step180"]["65k"], rul["rl_step200"]["65k"], rul["rl_step240"]["65k"]]),
         ("RULER\n131k (9-task)", [rul["s2_merge_trio_safe"]["131k"], rul["rl_step150"]["131k"], None, rul["rl_step200"]["131k"], rul["rl_step240"]["131k"]]),
-        ("OneRuler\n18-EU (32/96k)", [oner["s2_merge_trio_safe"]["macro"], oner["rl_step150"]["macro"], None, oner["rl_step200"]["macro"], oner["rl_step240"]["macro"]]),
+        ("OneRuler\n18-EU (32/96k)", [oner["s2_merge_trio_safe"]["macro"], oner["rl_step150"]["macro"], oner["rl_step180"]["macro"], oner["rl_step200"]["macro"], oner["rl_step240"]["macro"]]),
         ("Europa-Align\n36L Micro", [ea["s2_merge_trio_safe"]["micro"], ea["rl_step150"]["micro"], ea["rl_step180"]["micro"], ea["rl_step200"]["micro"], ea["rl_step240"]["micro"]]),
         ("EA: Refusal\nCalibration", [ea["s2_merge_trio_safe"]["refusal_cal"], ea["rl_step150"]["refusal_cal"], ea["rl_step180"]["refusal_cal"], ea["rl_step200"]["refusal_cal"], ea["rl_step240"]["refusal_cal"]]),
         ("EA: Agentic\nControl", [ea["s2_merge_trio_safe"]["agentic_ctrl"], ea["rl_step150"]["agentic_ctrl"], ea["rl_step180"]["agentic_ctrl"], ea["rl_step200"]["agentic_ctrl"], ea["rl_step240"]["agentic_ctrl"]]),
