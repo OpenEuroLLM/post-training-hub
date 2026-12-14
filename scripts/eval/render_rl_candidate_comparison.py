@@ -147,7 +147,7 @@ def main() -> None:
     fig.text(
         0.5,
         0.923,
-        "Comparison of Run 1 pre-divergence checkpoints to guide Run 2 resumption  |  'run' denotes evaluation currently executing on TensorWave",
+        "Comparison of Run 1 pre-divergence checkpoints to guide Run 2 resumption (step_150 selected as conservative baseline)",
         ha="center",
         va="center",
         fontsize=9.2,
@@ -172,8 +172,8 @@ def main() -> None:
     # Panel A: Math, Reasoning & Coding
     # ------------------------------------------------------------------
     metrics_a = [
-        ("PolyMath EU\nMacro (3k)", [pm["s2_merge_trio_safe"]["macro"], pm["rl_step150"]["macro"], None, pm["rl_step200"]["macro"], pm["rl_step240"]["macro"]]),
-        ("PolyMath EU\nDW-ACC (3k)", [pm["s2_merge_trio_safe"]["dw_acc"], pm["rl_step150"]["dw_acc"], None, pm["rl_step200"]["dw_acc"], pm["rl_step240"]["dw_acc"]]),
+        ("PolyMath EU\nMacro (3k)", [pm["s2_merge_trio_safe"]["macro"], pm["rl_step150"]["macro"], pm["rl_step180"]["macro"], pm["rl_step200"]["macro"], pm["rl_step240"]["macro"]]),
+        ("PolyMath EU\nDW-ACC (3k)", [pm["s2_merge_trio_safe"]["dw_acc"], pm["rl_step150"]["dw_acc"], pm["rl_step180"]["dw_acc"], pm["rl_step200"]["dw_acc"], pm["rl_step240"]["dw_acc"]]),
         ("AIME25\n(n=30, ×8)", [43.3, c150["aime25"], c180["aime25"], c200["aime25"], c240["aime25"]]),
         ("MMLU-ProX\n10L (5.9k)", [61.29, live["broad_step150"]["mmlu_prox_lite"], live["broad_step180"]["mmlu_prox_lite"], live["broad_step200"]["mmlu_prox_lite"], live["broad_step240"]["mmlu_prox_lite"]]),
         ("HumanEval+\navg@8", [81.2, c150["heplus"], c180["heplus"], c200["heplus"], c240["heplus"]]),
