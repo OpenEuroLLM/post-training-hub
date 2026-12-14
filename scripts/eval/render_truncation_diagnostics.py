@@ -70,8 +70,8 @@ GPQA_AUDITS = {
     "trio_safe": {"score": 40.40, "trunc": 20.2, "loop": 20.2, "fmt_miss": 5.1, "avg_tok": 12189, "max_tokens": 32768, "n": 198},
 }
 
-# Verified Stage-1 Final MMLU-Pro n=2000 (archived prior to full 12k rerun)
-S1_MMLU_PRO_FALLBACK = {"score": 50.35, "trunc": 17.35, "extracted": 82.60, "avg_tok": 4934.0, "max_tokens": 16384, "n": 2000}
+# Verified Stage-1 Final MMLU-Pro full n=12,032 (TW 67345, 16k cap; 32k rerun in progress)
+S1_MMLU_PRO_FALLBACK = {"score": 63.77, "trunc": 14.84, "extracted": 85.20, "avg_tok": 5034.7, "max_tokens": 16384, "n": 12032}
 
 
 def save_opaque_rgb(fig: plt.Figure, out_path: Path) -> None:

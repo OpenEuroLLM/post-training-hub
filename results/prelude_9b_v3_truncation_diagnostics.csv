@@ -11,7 +11,7 @@ trio_safe,v3 S2-Merge-Trio-Safe,flores_thk_4k,56.79,4096,3400,3.88,,0.0,735.1,no
 trio_safe,v3 S2-Merge-Trio-Safe,bouquet_para_thk_4k,64.44,4096,3400,2.29,,0.0,805.4,no
 trio_safe,v3 S2-Merge-Trio-Safe,wmt24pp_thk_4k,56.55,4096,6000,3.6,,0.0,805.5,no
 s1_final,v3 Stage-1 Final (23B),gpqa_diamond_32k,35.86,32768,198,27.8,27.3,9.1,14263,no
-s1_final,v3 Stage-1 Final (23B),mmlu_pro_16k,50.35,16384,2000,17.35,,0.05,4934.0,YES_HIGH
+s1_final,v3 Stage-1 Final (23B),mmlu_pro_16k,63.77,16384,12032,14.84,,0.0,5034.7,YES
 s1_final,v3 Stage-1 Final (23B),mmlu_prox_10eu_16k,60.76,16384,5880,15.48,,0.0,5149.9,YES_HIGH
 s1_final,v3 Stage-1 Final (23B),polymath_eu_16k,46.03,16384,3000,39.4,,0.0,10564.4,YES_HIGH
 s1_final,v3 Stage-1 Final (23B),bouquet_para_thk_4k,64.48,4096,3400,2.47,,0.0,816.2,no
@@ -45,7 +45,7 @@ gemma4,Gemma-4-12B-it,bouquet_para_thk_4k,65.98,4096,3400,0.21,,0.0,102.3,no
 gemma4,Gemma-4-12B-it,wmt24pp_thk_4k,59.43,4096,6000,0.07,,0.0,80.4,no
 rl_act,v3 RLVR Active (g150–g300),ROLLUP_reasoning_16k_mean,,16384,3,12.02,,,5455.0,
 trio_safe,v3 S2-Merge-Trio-Safe,ROLLUP_reasoning_16k_mean,,16384,3,21.46,,,6711.8,
-s1_final,v3 Stage-1 Final (23B),ROLLUP_reasoning_16k_mean,,16384,3,24.08,,,6882.8,
+s1_final,v3 Stage-1 Final (23B),ROLLUP_reasoning_16k_mean,,16384,3,23.24,,,6916.3,
 sftv2,Marianna SFT v2 (legacy),ROLLUP_reasoning_16k_mean,,16384,3,28.96,,,7948.1,
 dpo_ad,Prelude DPO-AD (legacy),ROLLUP_reasoning_16k_mean,,16384,3,18.78,,,5783.5,
 apertus15,Apertus v1.5 8B,ROLLUP_reasoning_16k_mean,,16384,3,19.26,,,5019.8,
