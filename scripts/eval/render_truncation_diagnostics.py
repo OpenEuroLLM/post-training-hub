@@ -220,13 +220,26 @@ def main() -> None:
             rollup.append((mkey, mlabel, is_v3, r_tr, r_tk, len(trs)))
             csv_rows.append({"model_key": mkey, "model_label": mlabel, "benchmark": "ROLLUP_reasoning_16k_mean", "score": "", "max_tokens": 16384, "n": len(trs), "trunc_pct": round(r_tr, 2), "loop_pct": "", "format_miss_pct": "", "avg_tokens": round(r_tk, 1)})
 
+    # Flag any sub-32k benchmark with >= 5.0% truncation as needing a 32k rerun
+    for row in csv_rows:
+        mt = row["max_tokens"]
+        tr = row["trunc_pct"]
+        bm = row["benchmark"]
+        if bm.startswith("ROLLUP_"):
+            row["needs_32k_rerun"] = ""
+        elif isinstance(mt, int) and mt < 32768 and isinstance(tr, (int, float)) and tr >= 5.0:
+            row["needs_32k_rerun"] = "YES_HIGH" if tr >= 15.0 else "YES"
+        else:
+            row["needs_32k_rerun"] = "no"
+
     # Write CSV
     OUT_CSV.parent.mkdir(parents=True, exist_ok=True)
     with OUT_CSV.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["model_key", "model_label", "benchmark", "score", "max_tokens", "n", "trunc_pct", "loop_pct", "format_miss_pct", "avg_tokens"])
+        w = csv.DictWriter(f, fieldnames=["model_key", "model_label", "benchmark", "score", "max_tokens", "n", "trunc_pct", "loop_pct", "format_miss_pct", "avg_tokens", "needs_32k_rerun"])
         w.writeheader()
         w.writerows(csv_rows)
-    print(f"Wrote truncation CSV: {OUT_CSV} ({len(csv_rows)} rows)")
+    flagged = [r for r in csv_rows if r["needs_32k_rerun"].startswith("YES")]
+    print(f"Wrote truncation CSV: {OUT_CSV} ({len(csv_rows)} rows, {len(flagged)} flagged for >=32k rerun)")
 
     # --- Plot 6-panel figure (2 rows x 3 cols) ---
     fig, axes = plt.subplots(2, 3, figsize=(19.0, 10.6))
