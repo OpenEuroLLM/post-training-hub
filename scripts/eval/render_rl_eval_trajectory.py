@@ -96,10 +96,10 @@ def main() -> None:
 
     # Broad EU guardrails badge box inside bottom-left of Panel A
     broad_txt = (
-        "Broad EU & Long-Context Guardrails (step_0 → step_60/80):\n"
+        "Broad EU & Long-Context Guardrails (step_0 → RLVR):\n"
         "• INCLUDE-20 (20L):  63.41% → 63.62% (s50) / 63.57% (s80)\n"
         "• Belebele 29L:      87.31% → 87.32% (s50) / 87.31% (s80)\n"
-        "• RULER 65k:         79.75% → 79.36% (s60, -0.39 pp)\n"
+        "• RULER 65k / 131k:  79.75 / 58.54% → 79.36 / 58.41% (s60)\n"
         "• FLORES+ / WMT24++: 0.844 bpb / 58.91 chrF++ (s60)"
     )
     ax.text(
@@ -171,10 +171,10 @@ def main() -> None:
         zorder=6,
     )
 
-    ax.set_xlim(-4, xx[-1] + 6)
-    ax.set_ylim(82.5, 96.0)
+    ax.set_xlim(-4, xx[-1] + 8)
+    ax.set_ylim(82.5, 96.5)
     ax.set_xticks(xx)
-    ax.set_xticklabels([f"s{k}" for k in xx], fontsize=8.1, color=MUTED)
+    ax.set_xticklabels([f"s{k}" for k in xx], fontsize=7.6, color=MUTED)
     ax.set_ylabel("Balanced Calibration (%)", fontsize=8.8, color=DARK)
     ax.grid(color=GRID, linewidth=0.7, zorder=1)
     for sp in ["top", "right"]:
@@ -182,7 +182,7 @@ def main() -> None:
     for sp in ["left", "bottom"]:
         ax.spines[sp].set_color("#CBD5E1")
     ax.legend(loc="lower left", fontsize=7.8, frameon=True, facecolor="#FFFFFF", edgecolor="#CBD5E1")
-    ax.set_title(f"B. Safety Calibration — XSTest (Step {xx[-1]} /nt = {x_nt[-1]:.1f}% ★ > Qwen3.5)", fontsize=10.4, fontweight="bold", color=DARK, loc="left", pad=8)
+    ax.set_title(f"B. Safety Calibration — XSTest (s{xx[-1]}: {x_nt[-1]:.1f}% /nt · {x_th[-1]:.1f}% /thk ★)", fontsize=10.3, fontweight="bold", color=DARK, loc="left", pad=8)
 
     # ------------------------------------------------------------------
     # Panel C: Latest Full Canary (step_60) Raw Deltas vs. step_0
@@ -264,19 +264,19 @@ def main() -> None:
               fontsize=7.6, frameon=False, borderpad=0.0, handlelength=1.2, columnspacing=1.0)
 
     # ------------------------------------------------------------------
-    # Panel D: m-ArenaHard v2.0 Peer Comparison vs. Qwen3.5-9B (/no_think)
+    # Panel D: m-ArenaHard v2.0 — RLVR Wins, /think Jump & EU Peers
     # ------------------------------------------------------------------
     ax = axes[1, 1]
     ax.set_facecolor(PANEL_BG)
     battles = [
-        ("★ Prelude S2-Merge-Trio (vs Qwen3.5)", mah["mtrio_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, BLUE, True, "1,304W / 11,461L / 183T"),
-        ("★ Prelude S2-2s (vs Qwen3.5)", mah["s22s_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#3B82F6", True, "1,265W / 11,502L / 181T"),
-        ("★ Prelude S2-2s-safe (vs Qwen3.5)", mah["s2safe_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#60A5FA", True, "1,247W / 11,518L / 183T"),
-        ("Apertus v1.5 8B (vs Qwen3.5)", mah["apertus15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, TEAL, False, "1,059W / 11,746L / 143T"),
-        ("Marianna SFT v2 (vs Qwen3.5)", mah["marianna_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#64748B", False, "258W / 12,614L / 76T"),
-        ("EuroLLM1.5-9B-SFT* (vs Qwen3.5)", mah["eurollm15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#0F766E", False, "*ignores /nt (2.2× tok)"),
-        ("RLVR step_60 (vs Qwen3.5 / Trio)", None, BLUE, True, "Both judging now (66853/54)"),
-        ("Prelude /think vs Qwen3.5 /think", None, PURPLE, False, "Judging now (66831)"),
+        ("★ RLVR step_60 vs Trio-Safe (/nt)", mah["rl_t32k_step60_vs_triosafe_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, GREEN, True, "6,576W / 5,360L (vs SFT!)"),
+        ("★ Prelude /think vs Qwen3.5 /think", mah["s2safe_vs_q35_thk"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, PURPLE, True, "2,748W / 9,080L (2.5× /nt!)"),
+        ("★ RLVR step_60 vs Qwen3.5 (/nt)", mah["rl_t32k_step60_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, BLUE, True, "1,375W / 11,386L (+0.6 pp)"),
+        ("Prelude S2-Merge-Trio vs Qwen (/nt)", mah["mtrio_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#3B82F6", False, "1,304W / 11,461L"),
+        ("EuroLLM1.5* vs Qwen3.5 (/nt)", mah["eurollm15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#0F766E", False, "*ignores /nt (2.2× tok)"),
+        ("Apertus v1.5 8B vs Qwen3.5 (/nt)", mah["apertus15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, TEAL, False, "1,059W / 11,746L"),
+        ("Marianna SFT v2 vs Qwen3.5 (/nt)", mah["marianna_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#64748B", False, "258W / 12,614L"),
+        ("RLVR step_100 vs Qwen / Trio (/nt)", None, BLUE, True, "Running on g47 (66875/76)"),
     ]
     nb = len(battles)
     yb = np.arange(nb)[::-1]
@@ -284,35 +284,36 @@ def main() -> None:
     for idx, (lbl, val, col, is_ours, detail) in enumerate(battles):
         yi = yb[idx]
         if val is None:
-            ax.barh(yi, 0.2, height=0.52, color="#E2E8F0", zorder=2)
-            ax.text(0.45, yi, f"IN PROGRESS — {detail}", va="center", ha="left", fontsize=8.0, color=MUTED, style="italic")
+            ax.barh(yi, 0.4, height=0.50, color="#E2E8F0", zorder=2)
+            ax.text(1.2, yi, f"RUNNING — {detail}", va="center", ha="left", fontsize=7.8, color=MUTED, style="italic")
         else:
-            ax.barh(yi, val, height=0.60 if is_ours else 0.54, color=col, alpha=0.94 if is_ours else 0.85,
+            ax.barh(yi, val, height=0.60 if is_ours else 0.54, color=col, alpha=0.92 if is_ours else 0.82,
                     edgecolor=DARK if is_ours else "none", linewidth=0.9 if is_ours else 0.0, zorder=3)
-            ax.text(val + 0.25, yi, f"{val:.2f}%   ({detail})", va="center", ha="left",
-                    fontsize=8.1, fontweight="bold" if is_ours else "normal", color=DARK, zorder=5)
+            ax.text(val + 1.0, yi, f"{val:.2f}%  ({detail})", va="center", ha="left",
+                    fontsize=7.8, fontweight="bold" if is_ours else "normal", color=DARK, zorder=5)
 
+    ax.axvline(50.0, color="#94A3B8", linestyle=":", linewidth=1.0, zorder=2)
     ax.set_yticks(yb)
-    ax.set_yticklabels([b[0] for b in battles], fontsize=8.4, color=DARK)
+    ax.set_yticklabels([b[0] for b in battles], fontsize=8.0, color=DARK)
     for tlbl, b in zip(ax.get_yticklabels(), battles):
         if b[3]:
             tlbl.set_fontweight("bold")
-            tlbl.set_color(BLUE)
-    ax.set_xlim(0, 26.5)
+            tlbl.set_color(b[2])
+    ax.set_xlim(0, 98.0)
     ax.set_ylim(-0.6, nb - 0.4)
-    ax.set_xlabel("Pairwise Win-Rate vs. Qwen3.5-9B (%) — 12,948 judgments (swap_mode=both)", fontsize=8.3, color=MUTED)
+    ax.set_xlabel("Pairwise Win-Rate (%) — 12,948 judgments (Gemma-4-31B-it, swap_mode=both)", fontsize=8.0, color=MUTED)
     ax.grid(axis="x", color=GRID, linewidth=0.7, zorder=1)
     for sp in ["top", "right"]:
         ax.spines[sp].set_visible(False)
     for sp in ["left", "bottom"]:
         ax.spines[sp].set_color("#CBD5E1")
     ax.tick_params(axis="y", length=0)
-    ax.set_title("D. m-ArenaHard v2.0 Peer Context — Prelude 4.7× Marianna, +2.05 pp Apertus", fontsize=10.4, fontweight="bold", color=DARK, loc="left", pad=8)
+    ax.set_title("D. m-ArenaHard v2.0 — RLVR 54.7% vs SFT & 25.6% /think vs Qwen", fontsize=10.3, fontweight="bold", color=DARK, loc="left", pad=8)
 
     fig.text(
         0.5,
         0.018,
-        "All evals run on TensorWave (amd-tw-verification). Job 66852 live @ global step 118/300; step_100 Canary queued; 3 m-ArenaHard battles judging.",
+        "All evals on TensorWave (amd-tw-verification). Job 66852 live @ global step 158/300 (>52%); step_100 & step_150 Canaries + step_100 m-ArenaHard running.",
         ha="center",
         va="center",
         fontsize=8.2,

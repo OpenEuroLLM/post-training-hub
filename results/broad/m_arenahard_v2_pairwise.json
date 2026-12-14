@@ -152,5 +152,57 @@
         "num_missing": 0
       }
     }
+  },
+  "rl_t32k_step60_vs_triosafe_nt": {
+    "task": "m-arena-hard-v2.0",
+    "model_A": "ChatOpenAI/prelude-rl-t32k-step60",
+    "model_B": "ChatOpenAI/prelude-s2-merge-trio-safe",
+    "judge_model": "ChatOpenAI/gemma-4-31b-it",
+    "swap_mode": "both",
+    "metrics": {
+      "pairwise_win_rate": {
+        "num_battles": 12948,
+        "winrate": 0.5469570590052518,
+        "num_wins": 6576,
+        "num_losses": 5360,
+        "num_ties": 1012,
+        "num_missing": 0
+      }
+    }
+  },
+  "s2safe_vs_q35_thk": {
+    "task": "m-arena-hard-v2.0",
+    "model_A": "ChatOpenAI/prelude-s2-2s-safe",
+    "model_B": "ChatOpenAI/qwen35-9b",
+    "judge_model": "ChatOpenAI/gemma-4-31b-it",
+    "swap_mode": "both",
+    "mode": "think_vs_think",
+    "metrics": {
+      "pairwise_win_rate": {
+        "num_battles": 12948,
+        "winrate": 0.25548347235094223,
+        "num_wins": 2748,
+        "num_losses": 9080,
+        "num_ties": 1120,
+        "num_missing": 0
+      }
+    }
+  },
+  "rl_t32k_step60_vs_q35_nt": {
+    "task": "m-arena-hard-v2.0",
+    "model_A": "ChatOpenAI/prelude-rl-t32k-step60",
+    "model_B": "ChatOpenAI/qwen35-9b",
+    "judge_model": "ChatOpenAI/gemma-4-31b-it",
+    "swap_mode": "both",
+    "metrics": {
+      "pairwise_win_rate": {
+        "num_battles": 12948,
+        "winrate": 0.11341519925857275,
+        "num_wins": 1375,
+        "num_losses": 11386,
+        "num_ties": 187,
+        "num_missing": 0
+      }
+    }
   }
 }
