@@ -300,6 +300,7 @@ def main() -> None:
     trio_group = [
         ("RLVR step_240 (/nt)", *mah_stats(mah["rl_t32k_step240_vs_triosafe_nt"]), "#166534", "#86EFAC", True),
         ("RLVR step_200 (/nt)", *mah_stats(mah["rl_t32k_step200_vs_triosafe_nt"]), "#15803D", "#86EFAC", True),
+        ("RLVR step_180 (/nt)", *mah_stats(mah["rl_t32k_step180_vs_triosafe_nt"]), "#0D9488", "#99F6E4", True),
         ("RLVR step_150 (/nt)", *mah_stats(mah["rl_t32k_step150_vs_triosafe_nt"]), "#16A34A", "#86EFAC", True),
         ("RLVR step_100 (/nt)", *mah_stats(mah["rl_t32k_step100_vs_triosafe_nt"]), "#22C55E", "#BBF7D0", True),
         ("RLVR step_60 (/nt)", *mah_stats(mah["rl_t32k_step60_vs_triosafe_nt"]), "#4ADE80", "#DCFCE7", True),
@@ -327,7 +328,7 @@ def main() -> None:
     ax.axhspan(min(y_qwen) - 0.55, max(y_qwen) + 0.85, color="#EFF6FF", alpha=0.45, zorder=0)
     ax.axhline(sep_y, color="#94A3B8", linestyle="--", linewidth=1.1, zorder=2)
 
-    ax.text(1.0, max(y_trio) + 0.58, "VS. PRE-RL BASE (S2-Merge-Trio-Safe)  ·  step_180 running",
+    ax.text(1.0, max(y_trio) + 0.58, "VS. PRE-RL BASE (S2-Merge-Trio-Safe)  ·  all /nt checkpoints complete",
             fontsize=7.4, fontweight="bold", color=GREEN, ha="left", va="center", zorder=6)
     ax.text(1.0, max(y_qwen) + 0.58, "VS. QWEN3.5-9B  ·  RLVR /think (s150–s240) & step_180 /nt running",
             fontsize=7.4, fontweight="bold", color=BLUE, ha="left", va="center", zorder=6)

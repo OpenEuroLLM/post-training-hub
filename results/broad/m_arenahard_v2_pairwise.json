@@ -340,5 +340,22 @@
         "num_missing": 0
       }
     }
+  },
+  "rl_t32k_step180_vs_triosafe_nt": {
+    "task": "m-arena-hard-v2.0",
+    "model_A": "ChatOpenAI/prelude-rl-t32k-step180",
+    "model_B": "ChatOpenAI/prelude-s2-merge-trio-safe",
+    "judge_model": "ChatOpenAI/gemma-4-31b-it",
+    "swap_mode": "both",
+    "metrics": {
+      "pairwise_win_rate": {
+        "num_battles": 12948,
+        "winrate": 0.6076614148903305,
+        "num_wins": 7412,
+        "num_losses": 4624,
+        "num_ties": 912,
+        "num_missing": 0
+      }
+    }
   }
 }

@@ -175,7 +175,7 @@ def main() -> None:
         ("PolyMath EU\nMacro (3k)", [pm["s2_merge_trio_safe"]["macro"], pm["rl_step150"]["macro"], None, pm["rl_step200"]["macro"], pm["rl_step240"]["macro"]]),
         ("PolyMath EU\nDW-ACC (3k)", [pm["s2_merge_trio_safe"]["dw_acc"], pm["rl_step150"]["dw_acc"], None, pm["rl_step200"]["dw_acc"], pm["rl_step240"]["dw_acc"]]),
         ("AIME25\n(n=30, ×8)", [43.3, c150["aime25"], c180["aime25"], c200["aime25"], c240["aime25"]]),
-        ("MMLU-ProX\n10L (5.9k)", [61.29, live["broad_step150"]["mmlu_prox_lite"], None, live["broad_step200"]["mmlu_prox_lite"], live["broad_step240"]["mmlu_prox_lite"]]),
+        ("MMLU-ProX\n10L (5.9k)", [61.29, live["broad_step150"]["mmlu_prox_lite"], live["broad_step180"]["mmlu_prox_lite"], live["broad_step200"]["mmlu_prox_lite"], live["broad_step240"]["mmlu_prox_lite"]]),
         ("HumanEval+\navg@8", [81.2, c150["heplus"], c180["heplus"], c200["heplus"], c240["heplus"]]),
     ]
     grouped_bars(
@@ -210,7 +210,7 @@ def main() -> None:
     # ------------------------------------------------------------------
     metrics_c = [
         ("RULER\n65k (9-task)", [rul["s2_merge_trio_safe"]["65k"], rul["rl_step150"]["65k"], rul["rl_step180"]["65k"], rul["rl_step200"]["65k"], rul["rl_step240"]["65k"]]),
-        ("RULER\n131k (9-task)", [rul["s2_merge_trio_safe"]["131k"], rul["rl_step150"]["131k"], None, rul["rl_step200"]["131k"], rul["rl_step240"]["131k"]]),
+        ("RULER\n131k (9-task)", [rul["s2_merge_trio_safe"]["131k"], rul["rl_step150"]["131k"], rul["rl_step180"]["131k"], rul["rl_step200"]["131k"], rul["rl_step240"]["131k"]]),
         ("OneRuler\n18-EU (32/96k)", [oner["s2_merge_trio_safe"]["macro"], oner["rl_step150"]["macro"], oner["rl_step180"]["macro"], oner["rl_step200"]["macro"], oner["rl_step240"]["macro"]]),
         ("Europa-Align\n36L Micro", [ea["s2_merge_trio_safe"]["micro"], ea["rl_step150"]["micro"], ea["rl_step180"]["micro"], ea["rl_step200"]["micro"], ea["rl_step240"]["micro"]]),
         ("EA: Refusal\nCalibration", [ea["s2_merge_trio_safe"]["refusal_cal"], ea["rl_step150"]["refusal_cal"], ea["rl_step180"]["refusal_cal"], ea["rl_step200"]["refusal_cal"], ea["rl_step240"]["refusal_cal"]]),
