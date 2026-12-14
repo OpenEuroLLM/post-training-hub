@@ -93,27 +93,27 @@ def main() -> None:
         0: -0.22,
         10: 0.14,
         50: 0.14,
-        60: -0.22,
         100: 0.14,
         110: -0.22,
         150: 0.14,
         160: -0.22,
-        180: 0.16,
-        190: -0.22,
+        200: 0.14,
+        210: -0.22,
+        220: 0.14,
     }
     for xi, yi in zip(lx, ly):
         if xi in label_offsets:
             dy = label_offsets[xi]
             va = "bottom" if dy > 0 else "top"
-            ax.text(xi, yi + dy, f"{yi:.2f}%", ha="center", va=va, fontsize=7.6, fontweight="bold", color=DARK, zorder=5)
+            ax.text(xi, yi + dy, f"{yi:.2f}%", ha="center", va=va, fontsize=7.5, fontweight="bold", color=DARK, zorder=5)
 
     # Broad EU guardrails badge box inside bottom-left of Panel A
     broad_txt = (
         "Broad EU & Long-Context Guardrails (step_0 → RLVR):\n"
-        "• INCLUDE-20 (20L):  63.41% → 63.73% (s150 ★ NEW RECORD)\n"
-        "• Belebele 29L:      87.31% → 87.38% (s150 ★ NEW RECORD)\n"
+        "• INCLUDE-20 (20L):  63.41% → 63.73% (s150 ★) / 63.63% (s200)\n"
+        "• Belebele 29L:      87.31% → 87.38% (s150 & s200 ★ RECORD)\n"
         "• RULER 65k / 131k:  79.75 / 58.54% → 79.36 / 58.41% (s60)\n"
-        "• FLORES+ / WMT24++: 0.844 bpb / 58.87 chrF++ (s150)"
+        "• FLORES+ / WMT24++: 0.845 bpb / 58.79 chrF++ (s200)"
     )
     ax.text(
         0.025,
@@ -167,8 +167,8 @@ def main() -> None:
             ax.text(xi - 1.5, yn + 0.48, f"{yn:.1f}% ★\n(OR {yor:.1f}%)", ha="right", va="bottom", fontsize=7.9, fontweight="bold", color=BLUE, zorder=6)
             ax.text(xi - 1.5, yt - 0.48, f"{yt:.1f}%", ha="right", va="top", fontsize=7.8, fontweight="bold", color=TEAL, zorder=6)
         elif xi in (0, 30, 60, 100, 140):
-            ax.text(xi, yn + off_n, f"{yn:.1f}%", ha="center", va="bottom" if off_n > 0 else "top", fontsize=7.4, fontweight="bold", color=BLUE, zorder=5)
-            ax.text(xi, yt + off_t, f"{yt:.1f}%", ha="center", va="bottom" if off_t > 0 else "top", fontsize=7.3, color=TEAL, zorder=5)
+            ax.text(xi, yn + off_n, f"{yn:.1f}%", ha="center", va="bottom" if off_n > 0 else "top", fontsize=7.3, fontweight="bold", color=BLUE, zorder=5)
+            ax.text(xi, yt + off_t, f"{yt:.1f}%", ha="center", va="bottom" if off_t > 0 else "top", fontsize=7.2, color=TEAL, zorder=5)
 
     # Mark step_60 clean safety_cal_v2 switch
     ax.axvline(60, color=PURPLE, linestyle=":", linewidth=1.4, zorder=3)
@@ -185,10 +185,10 @@ def main() -> None:
         zorder=6,
     )
 
-    ax.set_xlim(-5, xx[-1] + 10)
-    ax.set_ylim(82.5, 97.2)
+    ax.set_xlim(-5, xx[-1] + 12)
+    ax.set_ylim(82.5, 98.5)
     ax.set_xticks(xx)
-    ax.set_xticklabels([f"s{k}" for k in xx], fontsize=7.4, color=MUTED)
+    ax.set_xticklabels([f"s{k}" for k in xx], fontsize=7.1, color=MUTED)
     ax.set_ylabel("Balanced Calibration (%)", fontsize=8.8, color=DARK)
     ax.grid(color=GRID, linewidth=0.7, zorder=1)
     for sp in ["top", "right"]:
@@ -243,9 +243,9 @@ def main() -> None:
     ax.axvline(0.0, color="#64748B", linewidth=1.1, zorder=2)
 
     # Bold inline group headers
-    ax.text(-8.2, max(y_up) + 0.52, "↑ HIGHER = BETTER",
+    ax.text(-10.5, max(y_up) + 0.52, "↑ HIGHER = BETTER",
             fontsize=7.6, fontweight="bold", color=GREEN, ha="left", va="center", zorder=6)
-    ax.text(-8.2, max(y_down) + 0.52, "↓ LOWER = BETTER",
+    ax.text(-10.5, max(y_down) + 0.52, "↓ LOWER = BETTER",
             fontsize=7.6, fontweight="bold", color=RED, ha="left", va="center", zorder=6)
 
     for yi, (lbl, raw_d, higher_good, b_s, a_s) in all_rows:
@@ -264,7 +264,7 @@ def main() -> None:
 
     ax.set_yticks([yi for yi, _ in all_rows])
     ax.set_yticklabels([r[0] for _, r in all_rows], fontsize=8.0, color=DARK)
-    ax.set_xlim(-8.6, 13.0)
+    ax.set_xlim(-11.0, 13.8)
     ax.set_ylim(-0.65, max(y_up) + 0.95)
     ax.set_xlabel(f"Raw Change: {lat_lbl} − step_0 (pp)  |  Green = Better, Red = Worse", fontsize=8.1, color=MUTED)
     ax.grid(axis="x", color=GRID, linewidth=0.7, zorder=1)
@@ -273,7 +273,8 @@ def main() -> None:
     for sp in ["left", "bottom"]:
         ax.spines[sp].set_color("#CBD5E1")
     ax.tick_params(axis="y", length=0)
-    ax.set_title(f"C. {lat_lbl} Full Canary Raw Deltas vs. step_0 (7/7 PASS)", fontsize=10.6, fontweight="bold", color=DARK, loc="left", pad=18)
+    st_lbl = "7/7 PASS" if "7/7" in str(c_lat.get("status", "7/7 PASS")) else "6/7 PASS · AIME WARN"
+    ax.set_title(f"C. {lat_lbl} Full Canary Raw Deltas vs. step_0 ({st_lbl})", fontsize=10.4, fontweight="bold", color=DARK, loc="left", pad=18)
 
     p_g = mpatches.Patch(color=GREEN, alpha=0.88, label="Improved (Better)")
     p_r = mpatches.Patch(color=RED, alpha=0.88, label="Regressed (Worse)")
@@ -294,7 +295,7 @@ def main() -> None:
         ("EuroLLM1.5* vs Qwen3.5 (/nt)", mah["eurollm15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#0F766E", False, "*ignores /nt (2.2× tok)"),
         ("Apertus v1.5 8B vs Qwen3.5 (/nt)", mah["apertus15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, TEAL, False, "1,059W / 11,746L"),
         ("Marianna SFT v2 vs Qwen3.5 (/nt)", mah["marianna_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#64748B", False, "258W / 12,614L"),
-        ("RLVR s100 & s150 vs Qwen/Trio (/nt)", None, BLUE, True, "4 battles live on g47/g50 (66875–85)"),
+        ("RLVR s100/s150/s200 vs Qwen/Trio", None, BLUE, True, "6 battles live on g47/g50/g51"),
     ]
     nb = len(battles)
     yb = np.arange(nb)[::-1]
@@ -333,10 +334,10 @@ def main() -> None:
     fig.text(
         0.5,
         0.018,
-        f"All evals on TensorWave (amd-tw-verification). Job 66852 live @ global step {live_step}/300 ({pct:.0f}%); step_150 Canary 7/7 PASS, step_100/150 m-ArenaHard + broad backfills running.",
+        f"All evals on TensorWave (amd-tw-verification). Job 66852 live @ global step {live_step}/300 ({pct:.0f}%); step_200 Canary done (HE+ 86.8%, MIF-EN 59.6%, Halu /thk LangOK 99.8%), 6 m-ArenaHard + 6 backfills running.",
         ha="center",
         va="center",
-        fontsize=8.2,
+        fontsize=8.1,
         color=MUTED,
     )
     save_opaque_rgb(fig, OUT_PATH)

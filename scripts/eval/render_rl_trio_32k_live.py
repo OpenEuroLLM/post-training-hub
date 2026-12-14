@@ -116,12 +116,12 @@ def main() -> None:
     ax3.plot(tx, ent, color="#0F766E", marker="o", markersize=4, linewidth=2.1, label=f"Policy Entropy ({ent[-1]:.2f})")
     ax3.plot(tx, gn, color="#2563EB", marker="s", markersize=4, linewidth=1.9, label=f"Grad Norm ({gn[-1]:.3f})")
     ax3.set_ylabel("Entropy / Grad Norm", fontsize=9.5, fontweight="bold")
-    ax3.set_ylim(0.0, 1.15)
+    ax3.set_ylim(0.0, max(1.15, max(ent) * 1.15))
 
     ax3r = ax3.twinx()
     ax3r.plot(tx, kl, color="#DC2626", marker="^", markersize=4, linewidth=1.8, linestyle="--", label=f"Mismatch KL ×1e-3 ({kl[-1]:.2f})")
     ax3r.set_ylabel("Mismatch KL (×10⁻³)", color="#DC2626", fontsize=9.5, fontweight="bold")
-    ax3r.set_ylim(0.0, 2.0)
+    ax3r.set_ylim(0.0, max(2.0, max(kl) * 1.18))
     ax3r.tick_params(axis="y", colors="#DC2626")
     ax3r.grid(False)
 
