@@ -111,9 +111,9 @@ def main() -> None:
     # Broad EU guardrails badge box inside bottom-left of Panel A
     broad_txt = (
         "Broad EU & Long-Context Guardrails (step_0 → RLVR):\n"
-        "• INCLUDE-20 (20L):  63.41% → 63.73% (s150 ★) / 63.63% (s200)\n"
-        "• Belebele 29L:      87.31% → 87.38% (s150 & s200 ★ RECORD)\n"
-        "• RULER 65k / 131k:  79.75% → 79.36% (s60) / 79.11% (s150)\n"
+        "• INCLUDE-20 (20L):  63.41% → 63.78% (s240 ★ ALL-TIME RECORD)\n"
+        "• Belebele 29L:      87.31% → 87.40% (s240 ★ ALL-TIME RECORD)\n"
+        "• RULER 65k:         79.75% → 79.36% (s60) / 79.11% (s150)\n"
         "• FLORES+ / WMT24++: 0.845 bpb / 58.79 chrF++ (s200)"
     )
     ax.text(
@@ -289,15 +289,17 @@ def main() -> None:
     ax = axes[1, 1]
     ax.set_facecolor(PANEL_BG)
     battles = [
-        ("★ RLVR step_100 vs Trio-Safe (/nt)", mah["rl_t32k_step100_vs_triosafe_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#15803D", True, "6,628W / 5,206L (+1,422 ★)"),
-        ("★ RLVR step_60 vs Trio-Safe (/nt)", mah["rl_t32k_step60_vs_triosafe_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#16A34A", True, "6,576W / 5,360L (+1,216)"),
+        ("★ RLVR step_150 vs Trio-Safe (/nt)", mah["rl_t32k_step150_vs_triosafe_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#15803D", True, "7,443W / 4,618L (+2,825 ★)"),
+        ("★ RLVR step_100 vs Trio-Safe (/nt)", mah["rl_t32k_step100_vs_triosafe_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#16A34A", True, "6,628W / 5,206L (+1,422)"),
+        ("★ RLVR step_60 vs Trio-Safe (/nt)", mah["rl_t32k_step60_vs_triosafe_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#22C55E", True, "6,576W / 5,360L (+1,216)"),
         ("★ Prelude /think vs Qwen3.5 /think", mah["s2safe_vs_q35_thk"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, PURPLE, True, "2,748W / 9,080L (2.5× /nt!)"),
-        ("★ RLVR step_60 vs Qwen3.5 (/nt)", mah["rl_t32k_step60_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, BLUE, True, "1,375W / 11,386L (+0.6 pp)"),
-        ("Prelude S2-Merge-Trio vs Qwen (/nt)", mah["mtrio_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#3B82F6", False, "1,304W / 11,461L"),
+        ("★ RLVR step_100 vs Qwen3.5 (/nt)", mah["rl_t32k_step100_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, BLUE, True, "1,453W / 11,290L (+1.2 pp)"),
+        ("★ RLVR step_60 vs Qwen3.5 (/nt)", mah["rl_t32k_step60_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#2563EB", True, "1,375W / 11,386L (+0.6 pp)"),
+        ("Prelude S2-Merge-Trio vs Qwen (/nt)", mah["mtrio_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#60A5FA", False, "1,304W / 11,461L"),
         ("EuroLLM1.5* vs Qwen3.5 (/nt)", mah["eurollm15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#0F766E", False, "*ignores /nt (2.2× tok)"),
         ("Apertus v1.5 8B vs Qwen3.5 (/nt)", mah["apertus15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, TEAL, False, "1,059W / 11,746L"),
         ("Marianna SFT v2 vs Qwen3.5 (/nt)", mah["marianna_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#64748B", False, "258W / 12,614L"),
-        ("RLVR s100–s240 /nt + /think Battles", None, BLUE, True, "9 battles live across g47–g54"),
+        ("RLVR s150–s240 /nt + /think Battles", None, BLUE, True, "8 battles live across g47–g54"),
     ]
     nb = len(battles)
     yb = np.arange(nb)[::-1]
@@ -320,7 +322,7 @@ def main() -> None:
         if b[3]:
             tlbl.set_fontweight("bold")
             tlbl.set_color(b[2])
-    ax.set_xlim(0, 98.0)
+    ax.set_xlim(0, 122.0)
     ax.set_ylim(-0.6, nb - 0.4)
     ax.set_xlabel("Pairwise Win-Rate (%) — 12,948 judgments (Gemma-4-31B-it, swap_mode=both)", fontsize=8.0, color=MUTED)
     ax.grid(axis="x", color=GRID, linewidth=0.7, zorder=1)
@@ -329,7 +331,7 @@ def main() -> None:
     for sp in ["left", "bottom"]:
         ax.spines[sp].set_color("#CBD5E1")
     ax.tick_params(axis="y", length=0)
-    ax.set_title("D. m-ArenaHard v2.0 — RLVR 55.5% vs SFT & 25.6% /think vs Qwen", fontsize=10.2, fontweight="bold", color=DARK, loc="left", pad=8)
+    ax.set_title("D. m-ArenaHard v2.0 — RLVR 60.9% vs SFT & 12.0%→25.6% vs Qwen", fontsize=10.1, fontweight="bold", color=DARK, loc="left", pad=8)
 
     fig.text(
         0.5,
