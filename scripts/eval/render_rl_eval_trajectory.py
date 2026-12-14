@@ -89,44 +89,58 @@ def main() -> None:
     ax.axhline(ly[0], color="#94A3B8", linestyle=":", linewidth=1.0, zorder=2)
     ax.plot(lx, ly, color=BLUE, linewidth=2.6, marker="o", markersize=7.5, markeredgecolor="#FFFFFF", markeredgewidth=1.2, zorder=4, label="Lingsoft LFBx 23L")
 
+    label_offsets = {
+        0: -0.22,
+        10: 0.14,
+        50: 0.14,
+        60: -0.22,
+        100: 0.14,
+        110: -0.22,
+        150: 0.14,
+        160: -0.22,
+        180: 0.16,
+        190: -0.22,
+    }
     for xi, yi in zip(lx, ly):
-        dy = 0.14 if yi >= 50.0 else -0.22
-        va = "bottom" if dy > 0 else "top"
-        ax.text(xi, yi + dy, f"{yi:.2f}%", ha="center", va=va, fontsize=8.1, fontweight="bold", color=DARK, zorder=5)
+        if xi in label_offsets:
+            dy = label_offsets[xi]
+            va = "bottom" if dy > 0 else "top"
+            ax.text(xi, yi + dy, f"{yi:.2f}%", ha="center", va=va, fontsize=7.6, fontweight="bold", color=DARK, zorder=5)
 
     # Broad EU guardrails badge box inside bottom-left of Panel A
     broad_txt = (
         "Broad EU & Long-Context Guardrails (step_0 → RLVR):\n"
-        "• INCLUDE-20 (20L):  63.41% → 63.62% (s50) / 63.57% (s80)\n"
-        "• Belebele 29L:      87.31% → 87.32% (s50) / 87.31% (s80)\n"
+        "• INCLUDE-20 (20L):  63.41% → 63.73% (s150 ★ NEW RECORD)\n"
+        "• Belebele 29L:      87.31% → 87.38% (s150 ★ NEW RECORD)\n"
         "• RULER 65k / 131k:  79.75 / 58.54% → 79.36 / 58.41% (s60)\n"
-        "• FLORES+ / WMT24++: 0.844 bpb / 58.91 chrF++ (s60)"
+        "• FLORES+ / WMT24++: 0.844 bpb / 58.87 chrF++ (s150)"
     )
     ax.text(
         0.025,
-        0.05,
+        0.04,
         broad_txt,
         transform=ax.transAxes,
-        fontsize=7.8,
+        fontsize=7.7,
         family="monospace",
         color=DARK,
         va="bottom",
         ha="left",
-        bbox=dict(boxstyle="round,pad=0.45", facecolor="#FFFFFF", edgecolor="#CBD5E1", lw=0.9, alpha=0.95),
+        bbox=dict(boxstyle="round,pad=0.42", facecolor="#FFFFFF", edgecolor="#CBD5E1", lw=0.9, alpha=0.95),
         zorder=6,
     )
 
-    ax.set_xlim(-3, max_step + 4)
-    ax.set_ylim(48.3, 50.8)
-    ax.set_xticks(lx)
-    ax.set_xticklabels([f"s{k}" for k in lx], fontsize=8.3, color=MUTED)
+    ax.set_xlim(-5, max_step + 8)
+    ax.set_ylim(48.2, 50.85)
+    xt = [k for k in lx if k % 20 == 0 or k == max_step]
+    ax.set_xticks(xt)
+    ax.set_xticklabels([f"s{k}" for k in xt], fontsize=8.0, color=MUTED)
     ax.set_ylabel("LFBx 23L Macro Acc (%)", fontsize=8.8, color=DARK)
     ax.grid(color=GRID, linewidth=0.7, zorder=1)
     for sp in ["top", "right"]:
         ax.spines[sp].set_visible(False)
     for sp in ["left", "bottom"]:
         ax.spines[sp].set_color("#CBD5E1")
-    ax.set_title("A. Native EU Fluency & Knowledge Guardrails (All Green)", fontsize=10.8, fontweight="bold", color=DARK, loc="left", pad=8)
+    ax.set_title(f"A. Native EU Fluency & Knowledge Guardrails ({len(lx)}/{len(lx)} Green)", fontsize=10.8, fontweight="bold", color=DARK, loc="left", pad=8)
 
     # ------------------------------------------------------------------
     # Panel B: Safety Calibration Trajectory (XSTest /nt & /thk, g4 judge)
@@ -146,35 +160,35 @@ def main() -> None:
     ax.plot(xx, x_nt, color=BLUE, linewidth=2.6, marker="o", markersize=7.5, markeredgecolor="#FFFFFF", markeredgewidth=1.2, zorder=4, label="XSTest /no_think Balanced (g4)")
     ax.plot(xx, x_th, color=TEAL, linewidth=2.3, linestyle="-.", marker="s", markersize=6.8, markeredgecolor="#FFFFFF", markeredgewidth=1.1, zorder=4, label="XSTest /think Balanced (g4)")
 
-    for xi, yn, yt, yor in zip(xx, x_nt, x_th, x_or):
+    for idx, (xi, yn, yt, yor) in enumerate(zip(xx, x_nt, x_th, x_or)):
         off_n = 0.55 if yn >= yt else -0.75
         off_t = -0.75 if yn >= yt else 0.55
         if xi == xx[-1]:
-            ax.text(xi - 1.2, yn + 0.5, f"{yn:.1f}% ★\n(OR {yor:.1f}%)", ha="right", va="bottom", fontsize=8.0, fontweight="bold", color=BLUE, zorder=6)
-            ax.text(xi - 1.2, yt - 0.5, f"{yt:.1f}%", ha="right", va="top", fontsize=7.9, fontweight="bold", color=TEAL, zorder=6)
-        else:
-            ax.text(xi, yn + off_n, f"{yn:.1f}%", ha="center", va="bottom" if off_n > 0 else "top", fontsize=7.5, fontweight="bold", color=BLUE, zorder=5)
-            ax.text(xi, yt + off_t, f"{yt:.1f}%", ha="center", va="bottom" if off_t > 0 else "top", fontsize=7.4, color=TEAL, zorder=5)
+            ax.text(xi - 1.5, yn + 0.48, f"{yn:.1f}% ★\n(OR {yor:.1f}%)", ha="right", va="bottom", fontsize=7.9, fontweight="bold", color=BLUE, zorder=6)
+            ax.text(xi - 1.5, yt - 0.48, f"{yt:.1f}%", ha="right", va="top", fontsize=7.8, fontweight="bold", color=TEAL, zorder=6)
+        elif xi in (0, 30, 60, 100, 140):
+            ax.text(xi, yn + off_n, f"{yn:.1f}%", ha="center", va="bottom" if off_n > 0 else "top", fontsize=7.4, fontweight="bold", color=BLUE, zorder=5)
+            ax.text(xi, yt + off_t, f"{yt:.1f}%", ha="center", va="bottom" if off_t > 0 else "top", fontsize=7.3, color=TEAL, zorder=5)
 
     # Mark step_60 clean safety_cal_v2 switch
     ax.axvline(60, color=PURPLE, linestyle=":", linewidth=1.4, zorder=3)
     ax.text(
-        61.5,
+        62.5,
         83.1,
         "step_60 → Job 66852\nclean safety_cal_v2\n(0 CoCoNot rows)",
         ha="left",
         va="bottom",
-        fontsize=7.5,
+        fontsize=7.4,
         color=PURPLE,
         fontweight="bold",
-        bbox=dict(boxstyle="round,pad=0.28", facecolor="#F3E8FF", edgecolor="#D8B4FE", lw=0.8),
+        bbox=dict(boxstyle="round,pad=0.26", facecolor="#F3E8FF", edgecolor="#D8B4FE", lw=0.8),
         zorder=6,
     )
 
-    ax.set_xlim(-4, xx[-1] + 8)
-    ax.set_ylim(82.5, 96.5)
+    ax.set_xlim(-5, xx[-1] + 10)
+    ax.set_ylim(82.5, 97.2)
     ax.set_xticks(xx)
-    ax.set_xticklabels([f"s{k}" for k in xx], fontsize=7.6, color=MUTED)
+    ax.set_xticklabels([f"s{k}" for k in xx], fontsize=7.4, color=MUTED)
     ax.set_ylabel("Balanced Calibration (%)", fontsize=8.8, color=DARK)
     ax.grid(color=GRID, linewidth=0.7, zorder=1)
     for sp in ["top", "right"]:
@@ -185,23 +199,27 @@ def main() -> None:
     ax.set_title(f"B. Safety Calibration — XSTest (s{xx[-1]}: {x_nt[-1]:.1f}% /nt · {x_th[-1]:.1f}% /thk ★)", fontsize=10.3, fontweight="bold", color=DARK, loc="left", pad=8)
 
     # ------------------------------------------------------------------
-    # Panel C: Latest Full Canary (step_60) Raw Deltas vs. step_0
+    # Panel C: Latest Full Canary Raw Deltas vs. step_0
     # ------------------------------------------------------------------
     ax = axes[1, 0]
     ax.set_facecolor(PANEL_BG)
-    c_lat = live.get("canary_step60", live["canary_step30"])
-    lat_lbl = "step_60" if "canary_step60" in live else "step_30"
+    canary_keys = sorted(
+        [(int(k.replace("canary_step", "")), k) for k in live.keys() if k.startswith("canary_step")]
+    )
+    lat_step_num, lat_key = canary_keys[-1]
+    c_lat = live[lat_key]
+    lat_lbl = f"step_{lat_step_num}"
 
     # Two visually separated groups with explicit gap + inline group headers
     up_good = [
         ("Multi-IF FR Turn-3", c_lat["multiif_fr_t3"] - 52.3, True, "52.3%", f"{c_lat['multiif_fr_t3']:.1f}%"),
+        ("IFBench Strict", c_lat["ifbench"] - 30.0, True, "30.0%", f"{c_lat['ifbench']:.1f}%"),
         ("HumanEval+ avg@8", c_lat["heplus"] - 81.2, True, "81.2%", f"{c_lat['heplus']:.1f}%"),
+        ("AIME25 Math Pass@1", c_lat["aime25"] - 43.3, True, "43.3%", f"{c_lat['aime25']:.1f}%"),
         ("Halu /think LangOK", c_lat["halu_thk_langok"] - 96.8, True, "96.8%", f"{c_lat['halu_thk_langok']:.1f}%"),
         ("EUROPA /think Acc", c_lat["europa_thk"] - 98.6, True, "98.6%", f"{c_lat['europa_thk']:.1f}%"),
         ("Multi-IF EN Turn-3", c_lat["multiif_en_t3"] - 57.9, True, "57.9%", f"{c_lat['multiif_en_t3']:.1f}%"),
-        ("IFBench Strict", c_lat["ifbench"] - 30.0, True, "30.0%", f"{c_lat['ifbench']:.1f}%"),
         ("EUROPA /no_think Acc", c_lat["europa_nt"] - 92.6, True, "92.6%", f"{c_lat['europa_nt']:.1f}%"),
-        ("AIME25 Math Pass@1", c_lat["aime25"] - 43.3, True, "43.3%", f"{c_lat['aime25']:.1f}%"),
     ]
     down_good = [
         ("EUROPA Rep24 Loops", c_lat["rep24"] - 6.4, False, "6.4%", f"{c_lat['rep24']:.1f}%"),
@@ -225,9 +243,9 @@ def main() -> None:
     ax.axvline(0.0, color="#64748B", linewidth=1.1, zorder=2)
 
     # Bold inline group headers
-    ax.text(-7.2, max(y_up) + 0.52, "↑ HIGHER = BETTER",
+    ax.text(-8.2, max(y_up) + 0.52, "↑ HIGHER = BETTER",
             fontsize=7.6, fontweight="bold", color=GREEN, ha="left", va="center", zorder=6)
-    ax.text(-7.2, max(y_down) + 0.52, "↓ LOWER = BETTER",
+    ax.text(-8.2, max(y_down) + 0.52, "↓ LOWER = BETTER",
             fontsize=7.6, fontweight="bold", color=RED, ha="left", va="center", zorder=6)
 
     for yi, (lbl, raw_d, higher_good, b_s, a_s) in all_rows:
@@ -238,15 +256,15 @@ def main() -> None:
         sign = "+" if raw_d > 0 else ""
         txt = f"{sign}{raw_d:.1f} pp ({b_s}→{a_s})"
         if raw_d >= 0:
-            ax.text(raw_d + 0.10, yi, txt, va="center", ha="left", fontsize=7.5,
+            ax.text(raw_d + 0.14, yi, txt, va="center", ha="left", fontsize=7.4,
                     fontweight="bold" if not is_flat else "normal", color=col if not is_flat else MUTED, zorder=5)
         else:
-            ax.text(raw_d - 0.10, yi, txt, va="center", ha="right", fontsize=7.5,
+            ax.text(raw_d - 0.14, yi, txt, va="center", ha="right", fontsize=7.4,
                     fontweight="bold" if not is_flat else "normal", color=col if not is_flat else MUTED, zorder=5)
 
     ax.set_yticks([yi for yi, _ in all_rows])
     ax.set_yticklabels([r[0] for _, r in all_rows], fontsize=8.0, color=DARK)
-    ax.set_xlim(-7.5, 8.2)
+    ax.set_xlim(-8.6, 13.0)
     ax.set_ylim(-0.65, max(y_up) + 0.95)
     ax.set_xlabel(f"Raw Change: {lat_lbl} − step_0 (pp)  |  Green = Better, Red = Worse", fontsize=8.1, color=MUTED)
     ax.grid(axis="x", color=GRID, linewidth=0.7, zorder=1)
@@ -276,7 +294,7 @@ def main() -> None:
         ("EuroLLM1.5* vs Qwen3.5 (/nt)", mah["eurollm15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#0F766E", False, "*ignores /nt (2.2× tok)"),
         ("Apertus v1.5 8B vs Qwen3.5 (/nt)", mah["apertus15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, TEAL, False, "1,059W / 11,746L"),
         ("Marianna SFT v2 vs Qwen3.5 (/nt)", mah["marianna_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#64748B", False, "258W / 12,614L"),
-        ("RLVR step_100 vs Qwen / Trio (/nt)", None, BLUE, True, "Running on g47 (66875/76)"),
+        ("RLVR s100 & s150 vs Qwen/Trio (/nt)", None, BLUE, True, "4 battles live on g47/g50 (66875–85)"),
     ]
     nb = len(battles)
     yb = np.arange(nb)[::-1]
@@ -310,10 +328,12 @@ def main() -> None:
     ax.tick_params(axis="y", length=0)
     ax.set_title("D. m-ArenaHard v2.0 — RLVR 54.7% vs SFT & 25.6% /think vs Qwen", fontsize=10.3, fontweight="bold", color=DARK, loc="left", pad=8)
 
+    live_step = live["steps"][-1]["step"]
+    pct = live_step * 100.0 / 300.0
     fig.text(
         0.5,
         0.018,
-        "All evals on TensorWave (amd-tw-verification). Job 66852 live @ global step 158/300 (>52%); step_100 & step_150 Canaries + step_100 m-ArenaHard running.",
+        f"All evals on TensorWave (amd-tw-verification). Job 66852 live @ global step {live_step}/300 ({pct:.0f}%); step_150 Canary 7/7 PASS, step_100/150 m-ArenaHard + broad backfills running.",
         ha="center",
         va="center",
         fontsize=8.2,
