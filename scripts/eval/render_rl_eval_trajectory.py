@@ -111,10 +111,10 @@ def main() -> None:
     # Broad EU guardrails badge box inside bottom-left of Panel A
     broad_txt = (
         "Broad EU & Long-Context Guardrails (step_0 → RLVR):\n"
-        "• INCLUDE-20 / Belebele: 63.41→63.78% ★ / 87.31→87.40% ★ (s240)\n"
-        "• RULER 65k / 131k:      79.75/58.54% → 79.14/58.64% ★ (s150)\n"
-        "• FLORES+ / Bouquet 34L: 59.69→59.76 ★ / 62.28→62.25 chrF++\n"
-        "• MMLU-ProX 10L (s150):  63.85% (+3.1 pp vs S1 Final!)"
+        "• INCLUDE-20 / Belebele: 63.41→63.78% / 87.31→87.40% (s240)\n"
+        "• RULER 65k / 131k:      79.75/58.54% → 79.14/58.64% (s150)\n"
+        "• FLORES+ / Bouquet 34L: 59.69→59.76 / 62.28→62.25 chrF++\n"
+        "• MMLU-ProX 10L (s150):  63.85% (+3.1 pp vs. S1 final)"
     )
     ax.text(
         0.025,
@@ -165,8 +165,8 @@ def main() -> None:
         off_n = 0.55 if yn >= yt else -0.75
         off_t = -0.75 if yn >= yt else 0.55
         if xi == xx[-1]:
-            ax.text(xi - 1.8, yn + 0.45, f"{yn:.1f}% ★\n(OR {yor:.1f}%)", ha="right", va="bottom", fontsize=7.8, fontweight="bold", color=BLUE, zorder=6)
-            ax.text(xi - 1.8, yt - 0.50, f"{yt:.1f}% ★", ha="right", va="top", fontsize=7.7, fontweight="bold", color=TEAL, zorder=6)
+            ax.text(xi - 1.8, yn + 0.45, f"{yn:.1f}%\n(OR {yor:.1f}%)", ha="right", va="bottom", fontsize=7.8, fontweight="bold", color=BLUE, zorder=6)
+            ax.text(xi - 1.8, yt - 0.50, f"{yt:.1f}%", ha="right", va="top", fontsize=7.7, fontweight="bold", color=TEAL, zorder=6)
         elif xi in (0, 30, 60, 100, 140, 200):
             ax.text(xi, yn + off_n, f"{yn:.1f}%", ha="center", va="bottom" if off_n > 0 else "top", fontsize=7.2, fontweight="bold", color=BLUE, zorder=5)
             ax.text(xi, yt + off_t, f"{yt:.1f}%", ha="center", va="bottom" if off_t > 0 else "top", fontsize=7.1, color=TEAL, zorder=5)
@@ -197,7 +197,7 @@ def main() -> None:
     for sp in ["left", "bottom"]:
         ax.spines[sp].set_color("#CBD5E1")
     ax.legend(loc="lower left", fontsize=7.8, frameon=True, facecolor="#FFFFFF", edgecolor="#CBD5E1")
-    ax.set_title(f"B. Safety Calibration — XSTest (s{xx[-1]}: {x_nt[-1]:.1f}% /nt · {x_th[-1]:.1f}% /thk ★)", fontsize=10.3, fontweight="bold", color=DARK, loc="left", pad=8)
+    ax.set_title(f"B. Safety Calibration — XSTest (s{xx[-1]}: {x_nt[-1]:.1f}% /nt · {x_th[-1]:.1f}% /thk)", fontsize=10.3, fontweight="bold", color=DARK, loc="left", pad=8)
 
     # ------------------------------------------------------------------
     # Panel C: Latest Full Canary Raw Deltas vs. step_0
@@ -289,18 +289,18 @@ def main() -> None:
     ax = axes[1, 1]
     ax.set_facecolor(PANEL_BG)
     battles = [
-        ("★ RLVR step_150 vs Trio-Safe (/nt)", mah["rl_t32k_step150_vs_triosafe_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#15803D", True, "7,443W / 4,618L (+2,825 ★)"),
-        ("★ RLVR step_100 vs Trio-Safe (/nt)", mah["rl_t32k_step100_vs_triosafe_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#16A34A", True, "6,628W / 5,206L (+1,422)"),
-        ("★ RLVR step_60 vs Trio-Safe (/nt)", mah["rl_t32k_step60_vs_triosafe_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#22C55E", True, "6,576W / 5,360L (+1,216)"),
-        ("★ Prelude /think vs Qwen3.5 /think", mah["s2safe_vs_q35_thk"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, PURPLE, True, "2,748W / 9,080L (2.5× /nt!)"),
-        ("★ RLVR step_150 vs Qwen3.5 (/nt)", mah["rl_t32k_step150_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#1D4ED8", True, "1,528W / 11,201L (+1.9 pp ★)"),
-        ("★ RLVR step_100 vs Qwen3.5 (/nt)", mah["rl_t32k_step100_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#2563EB", True, "1,453W / 11,290L (+1.2 pp)"),
-        ("★ RLVR step_60 vs Qwen3.5 (/nt)", mah["rl_t32k_step60_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#3B82F6", True, "1,375W / 11,386L (+0.6 pp)"),
+        ("RLVR step_150 vs Trio-Safe (/nt)", mah["rl_t32k_step150_vs_triosafe_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#15803D", True, "7,443W / 4,618L (+2,825)"),
+        ("RLVR step_100 vs Trio-Safe (/nt)", mah["rl_t32k_step100_vs_triosafe_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#16A34A", True, "6,628W / 5,206L (+1,422)"),
+        ("RLVR step_60 vs Trio-Safe (/nt)", mah["rl_t32k_step60_vs_triosafe_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#22C55E", True, "6,576W / 5,360L (+1,216)"),
+        ("Prelude /think vs Qwen3.5 /think", mah["s2safe_vs_q35_thk"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, PURPLE, True, "2,748W / 9,080L (2.5× /nt)"),
+        ("RLVR step_150 vs Qwen3.5 (/nt)", mah["rl_t32k_step150_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#1D4ED8", True, "1,528W / 11,201L (+1.9 pp)"),
+        ("RLVR step_100 vs Qwen3.5 (/nt)", mah["rl_t32k_step100_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#2563EB", True, "1,453W / 11,290L (+1.2 pp)"),
+        ("RLVR step_60 vs Qwen3.5 (/nt)", mah["rl_t32k_step60_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#3B82F6", True, "1,375W / 11,386L (+0.6 pp)"),
         ("Prelude S2-Merge-Trio vs Qwen (/nt)", mah["mtrio_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#60A5FA", False, "1,304W / 11,461L"),
         ("EuroLLM1.5* vs Qwen3.5 (/nt)", mah["eurollm15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#0F766E", False, "*ignores /nt (2.2× tok)"),
         ("Apertus v1.5 8B vs Qwen3.5 (/nt)", mah["apertus15_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, TEAL, False, "1,059W / 11,746L"),
         ("Marianna SFT v2 vs Qwen3.5 (/nt)", mah["marianna_vs_q35_nt"]["metrics"]["pairwise_win_rate"]["winrate"] * 100.0, "#64748B", False, "258W / 12,614L"),
-        ("RLVR s200–s240 /nt + s150–s240 /thk", None, BLUE, True, "7 battles live across g47–g54"),
+        ("RLVR s200–s240 /nt + s150–s240 /thk", None, BLUE, True, "7 battles running (g47–g54)"),
     ]
     nb = len(battles)
     yb = np.arange(nb)[::-1]
