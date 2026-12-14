@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Render Phase-3 RLVR Run 2 live training curves vs. Run 1 baseline.
+"""Render unified stitched Phase-3 RLVR live curves (Global Steps 1 -> current).
 
-Generates an opaque white-background RGB PNG (`figures/rl-run2-live-curves.png`)
-comparing Run 2 (resumed from Run 1 global step 150 with PRs #7-#9, kl_tau=1e-3,
-cosine LR, and reduced safety ratio) against Run 1 across:
-  A. Trainer-inference Mismatch KL (log scale, global steps 1..270+)
-  B. Per-environment batch composition (SampleMixer vs. unconstrained async)
-  C. Token-level /no_think format validity (ThinkFormatPenaltyConfig)
-  D. Native European fluency guard (Lingsoft LFBx 23L, global steps 0..260+)
+Stitches Run 1 (steps 1..150) seamlessly into Run 2 (steps 151..N, initialized
+from Run 1 step_150) with a vertical dashed restart marker at global step 150
+and no post-150 Run 1 comparator lines. Preserves all four panels from the
+original Run 1 live figure (Reward & Rollout Health, all 9 Per-Environment
+Rewards, Trainer Stability, and Lingsoft LFBx 23L Fluency Guard) plus two
+Run 2 stabilization panels (all-9-env SampleMixer batch shares and
+ThinkFormatPenaltyConfig format validity).
 """
 
 from __future__ import annotations
@@ -20,265 +20,255 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from PIL import Image
 
-REPO = Path(__file__).resolve().parents[2]
-DATA_PATH = REPO / "results/rl/rl_trio_32k_live.json"
-OUT_PATH = REPO / "figures/rl-run2-live-curves.png"
+HUB = Path(__file__).resolve().parents[2]
+DATA = HUB / "results/rl/rl_trio_32k_live.json"
+OUT = HUB / "figures/rl-run2-live-curves.png"
 
-NAVY = "#1F4E79"
-CORAL = "#C85A32"
-TEAL = "#2A7B6F"
-SLATE = "#5C6B73"
-GOLD = "#B8860B"
-PURPLE = "#6A4C93"
-GRID = "#E5E8EC"
+plt.rcParams.update({
+    "font.family": "DejaVu Sans",
+    "axes.edgecolor": "#CBD5E1",
+    "axes.linewidth": 0.9,
+    "axes.grid": True,
+    "grid.color": "#E2E8F0",
+    "grid.linestyle": "--",
+    "grid.alpha": 0.7,
+    "figure.facecolor": "white",
+    "axes.facecolor": "white",
+})
 
 
-def rolling_mean(xs: list[float], ys: list[float], win: int = 5) -> tuple[np.ndarray, np.ndarray]:
-    if len(ys) < win:
-        return np.array(xs), np.array(ys)
-    kernel = np.ones(win) / win
-    pad_l = win // 2
-    pad_r = win - 1 - pad_l
-    padded = np.pad(ys, (pad_l, pad_r), mode="edge")
-    return np.array(xs), np.convolve(padded, kernel, mode="valid")
+def save_opaque_rgb(fig: plt.Figure, out_path: Path) -> None:
+    tmp = out_path.with_suffix(".tmp.png")
+    fig.savefig(tmp, dpi=180, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    im = Image.open(tmp)
+    if im.mode != "RGB":
+        bg = Image.new("RGB", im.size, (255, 255, 255))
+        bg.paste(im, mask=im.split()[3] if im.mode == "RGBA" else None)
+        im = bg
+    im.save(out_path, format="PNG", optimize=True)
+    tmp.unlink(missing_ok=True)
+    print(f"Wrote opaque RGB PNG: {out_path} ({im.size[0]}x{im.size[1]})")
+
+
+def seg_ma(xs: list[int], ys: list[float], split_x: int = 150, win: int = 5) -> list[tuple[list[int], np.ndarray]]:
+    """Compute moving average separately before and after split_x so restarts don't smear."""
+    out = []
+    for cond in (lambda x: x <= split_x, lambda x: x > split_x):
+        pts = [(x, y) for x, y in zip(xs, ys) if cond(x)]
+        if not pts:
+            continue
+        sx, sy = [p[0] for p in pts], [p[1] for p in pts]
+        if len(sy) >= win:
+            ma = np.convolve(sy, np.ones(win) / win, mode="valid")
+            out.append((sx[win - 1:], ma))
+        else:
+            out.append((sx, np.array(sy)))
+    return out
 
 
 def main() -> None:
-    live = json.loads(DATA_PATH.read_text())
-    r1_steps = live["steps"]
-    r2 = live["run2_67029"]
-    r2_steps = r2["steps"]
+    d = json.loads(DATA.read_text())
+    r1_pre = [dict(s, global_step=s["step"]) for s in d["steps"] if s["step"] <= 150]
+    r2 = d["run2_67029"]
+    r2_steps = [dict(s, global_step=150 + s["step"]) for s in r2["steps"]]
+    steps = r1_pre + r2_steps
 
-    max_r2_local = max(s["step"] for s in r2_steps)
-    max_r2_global = 150 + max_r2_local
+    orch_steps = [s for s in steps if "reward" in s]
+    xs = [s["global_step"] for s in orch_steps]
+    rew = [s["reward"] for s in orch_steps]
+    tr = [s["trainable_pct"] for s in orch_steps]
+    err = [s["error_pct"] for s in orch_steps]
+    trunc = [s["trunc_pct"] for s in orch_steps]
+    max_g = xs[-1]
+    max_r2_local = max_g - 150
 
-    plt.rcParams.update(
-        {
-            "font.family": "DejaVu Sans",
-            "font.size": 9.2,
-            "axes.titlesize": 10.5,
-            "axes.titleweight": "bold",
-            "axes.edgecolor": "#C8CFD6",
-            "axes.linewidth": 0.8,
-            "figure.facecolor": "white",
-            "axes.facecolor": "white",
-            "savefig.facecolor": "white",
-        }
-    )
+    fig, axes = plt.subplots(3, 2, figsize=(16.0, 14.2))
+    ax1, ax2, ax3, ax4, ax5, ax6 = axes.flat
 
-    fig, axes = plt.subplots(2, 2, figsize=(13.6, 8.6), dpi=200)
-    fig.patch.set_facecolor("white")
+    # --- Panel A: Overall Reward & Rollout Health ---
+    ax1.plot(xs, rew, color="#0F766E", linewidth=1.0, alpha=0.35, label="Step Reward (raw)")
+    for i, (mx, my) in enumerate(seg_ma(xs, rew, split_x=150, win=5)):
+        ax1.plot(mx, my, color="#0F766E", linewidth=2.5, label="Reward (5-step MA)" if i == 0 else None)
+    ax1.set_ylabel("Mean Reward", color="#0F766E", fontsize=9.5, fontweight="bold")
+    ax1.set_ylim(0.35, 0.80)
+    ax1.tick_params(axis="y", colors="#0F766E")
 
-    # ------------------------------------------------------------------
-    # Panel A: Trainer-Inference Mismatch KL (Run 1 vs Run 2)
-    # ------------------------------------------------------------------
-    ax = axes[0, 0]
-    r1_kl_x = [s["step"] for s in r1_steps if s.get("mismatch_kl") is not None and s["mismatch_kl"] > 0]
-    r1_kl_y = [s["mismatch_kl"] for s in r1_steps if s.get("mismatch_kl") is not None and s["mismatch_kl"] > 0]
-    r2_kl_x = [s["global_step"] for s in r2_steps if s.get("mismatch_kl") is not None and s["mismatch_kl"] > 0]
-    r2_kl_y = [s["mismatch_kl"] for s in r2_steps if s.get("mismatch_kl") is not None and s["mismatch_kl"] > 0]
+    ax1r = ax1.twinx()
+    ax1r.plot(xs, tr, color="#2563EB", linewidth=1.4, linestyle="--", alpha=0.80, label="Trainable %")
+    ax1r.plot(xs, trunc, color="#D97706", linewidth=1.6, label="Truncation % (32k)")
+    ax1r.plot(xs, err, color="#DC2626", linewidth=1.5, alpha=0.85, label="Error / Stale Cancel %")
+    ax1r.set_ylabel("Health (%)", color="#1E3A8A", fontsize=9.5, fontweight="bold")
+    ax1r.set_ylim(-2, 106)
+    ax1r.grid(False)
 
-    ax.plot(r1_kl_x, r1_kl_y, color=CORAL, ls="--", lw=1.6, alpha=0.9, label="Run 1 (KL=0, off-policy<=4)")
-    ax.plot(r2_kl_x, r2_kl_y, color=NAVY, lw=2.3, label="Run 2 (kl_tau=1e-3, off-policy<=1)")
-    ax.axvline(150, color=SLATE, ls=":", lw=1.1, alpha=0.85)
-    ax.axvline(249, color=CORAL, ls=":", lw=1.1, alpha=0.7)
-    ax.set_yscale("log")
-    ax.set_ylim(3e-4, 3e-1)
-    ax.set_xlim(0, max_r2_global + 8)
-    ax.text(152, 1.4e-1, "Run 2 resume\n(step 150)", fontsize=8.0, color=SLATE, va="top")
-    ax.text(247, 4.5e-2, "Run 1 halted\n(step 249)", fontsize=8.0, color=CORAL, ha="right", va="top")
-    ax.annotate(
-        f"Run 2 flat at 0.0005\n(step {r2_kl_x[-1]})",
-        xy=(r2_kl_x[-1], r2_kl_y[-1]),
-        xytext=(max_r2_global - 70, 1.6e-3),
-        fontsize=8.2,
-        color=NAVY,
-        fontweight="bold",
-        arrowprops={"arrowstyle": "->", "color": NAVY, "lw": 1.0},
-    )
-    ax.set_title("A. Trainer-Inference Mismatch KL (Log Scale)")
-    ax.set_xlabel("Global RL Step")
-    ax.set_ylabel("Mismatch KL")
-    ax.grid(True, which="major", color=GRID, lw=0.7)
-    ax.legend(loc="lower left", frameon=True, facecolor="white", framealpha=0.95, edgecolor="#D8DDE3", fontsize=8.3)
+    ax1.set_xlim(0, max_g + 6)
+    ax1.set_xlabel("Global RLVR Step (bs=1024, g=8 → 128 unique prompts/step)", fontsize=8.8)
+    ax1.set_title(f"A. Overall Reward & Rollout Health (Global Steps 1–{max_g})", fontsize=10.5, fontweight="bold", pad=8)
+    h1, l1 = ax1.get_legend_handles_labels()
+    h2, l2 = ax1r.get_legend_handles_labels()
+    ax1.legend(h1 + h2, l1 + l2, loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, fontsize=7.9, framealpha=0.95)
 
-    # ------------------------------------------------------------------
-    # Panel B: Batch Composition Control (SampleMixer, PR #8)
-    # ------------------------------------------------------------------
-    ax = axes[0, 1]
-    r1_sx = [s["step"] for s in r1_steps if "judge-safety-nothink" in s.get("envs", {})]
-    r1_sy = [s["envs"]["judge-safety-nothink"]["ratio"] for s in r1_steps if "judge-safety-nothink" in s.get("envs", {})]
-    r2_sx = [s["global_step"] for s in r2_steps if "judge-safety-nothink" in s.get("envs", {})]
-    r2_sy = [s["envs"]["judge-safety-nothink"]["ratio"] for s in r2_steps if "judge-safety-nothink" in s.get("envs", {})]
-
-    r2_etx = [s["global_step"] for s in r2_steps if "judge-eu31-think" in s.get("envs", {})]
-    r2_ety = [s["envs"]["judge-eu31-think"]["ratio"] for s in r2_steps if "judge-eu31-think" in s.get("envs", {})]
-    r2_emx = [s["global_step"] for s in r2_steps if "english-math" in s.get("envs", {})]
-    r2_emy = [s["envs"]["english-math"]["ratio"] for s in r2_steps if "english-math" in s.get("envs", {})]
-
-    ax.plot(r1_sx, r1_sy, color=CORAL, alpha=0.25, lw=0.9)
-    rx, ry = rolling_mean(r1_sx, r1_sy, 7)
-    ax.plot(rx, ry, color=CORAL, ls="--", lw=1.8, label="Run 1 judge-safety-nothink (15% nom.)")
-
-    ax.plot(r2_sx, r2_sy, color=NAVY, alpha=0.25, lw=0.9)
-    rx, ry = rolling_mean(r2_sx, r2_sy, 5)
-    ax.plot(rx, ry, color=NAVY, lw=2.2, label="Run 2 judge-safety-nothink (6% target)")
-
-    rx, ry = rolling_mean(r2_etx, r2_ety, 5)
-    ax.plot(rx, ry, color=TEAL, lw=1.7, label="Run 2 judge-eu31-think (18% target)")
-
-    rx, ry = rolling_mean(r2_emx, r2_emy, 5)
-    ax.plot(rx, ry, color=GOLD, lw=1.7, label="Run 2 english-math (16% target)")
-
-    ax.axvline(150, color=SLATE, ls=":", lw=1.1, alpha=0.85)
-    ax.set_xlim(0, max_r2_global + 8)
-    ax.set_ylim(0, 52)
-    ax.set_title("B. Per-Environment Batch Share (SampleMixer, PR #8)")
-    ax.set_xlabel("Global RL Step")
-    ax.set_ylabel("Actual Batch Share (%)")
-    ax.grid(True, color=GRID, lw=0.7)
-    ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.95, edgecolor="#D8DDE3", fontsize=8.0)
-
-    # ------------------------------------------------------------------
-    # Panel C: Token-Level Format Validity (ThinkFormatPenaltyConfig, PR #9)
-    # ------------------------------------------------------------------
-    ax = axes[1, 0]
-    tfv = r2.get("think_format_valid", {})
-    series_cfg = [
-        ("judge-eu31-nothink", "judge-eu31-nothink (/no_think)", CORAL, 2.0, "-"),
-        ("judge-safety-nothink", "judge-safety-nothink (/no_think)", TEAL, 2.0, "-"),
-        ("agg", "All 9 environments (aggregate)", NAVY, 2.2, "-"),
-        ("judge-eu31-think", "judge-eu31-think (/think)", PURPLE, 1.5, "--"),
+    # --- Panel B: Per-Environment Reward (All 9 Environments) ---
+    env_specs = [
+        ("english-math", "EN Math", "#1D4ED8", "-"),
+        ("finnish-math", "FI Math", "#60A5FA", "--"),
+        ("ifeval-en", "IFEval EN", "#047857", "-"),
+        ("ifeval-fi", "IFEval FI", "#34D399", "--"),
+        ("mtifeval-en", "MT-IFEval EN", "#6D28D9", "-"),
+        ("mtifeval-fi", "MT-IFEval FI", "#A78BFA", "--"),
+        ("judge-eu31-think", "EU-34 Judge /thk", "#B45309", "-"),
+        ("judge-eu31-nothink", "EU-34 Judge /nt", "#F59E0B", "--"),
+        ("judge-safety-nothink", "Safety Cal /nt", "#DC2626", "-"),
     ]
-    for key, lbl, col, lw, ls in series_cfg:
+    for ekey, elabel, col, ls in env_specs:
+        exs = [s["global_step"] for s in orch_steps if ekey in s.get("envs", {})]
+        eys = [s["envs"][ekey]["reward"] for s in orch_steps if ekey in s.get("envs", {})]
+        if not exs:
+            continue
+        ax2.plot(exs, eys, color=col, linewidth=0.7, alpha=0.18)
+        segs = seg_ma(exs, eys, split_x=150, win=5)
+        last_val = segs[-1][1][-1] if segs else eys[-1]
+        for i, (mx, my) in enumerate(segs):
+            ax2.plot(mx, my, color=col, linewidth=2.0, linestyle=ls,
+                     label=f"{elabel} ({last_val:.2f})" if i == 0 else None)
+
+    ax2.set_xlim(0, max_g + 6)
+    ax2.set_ylim(0.10, 1.02)
+    ax2.set_xlabel("Global RLVR Step", fontsize=8.8)
+    ax2.set_ylabel("Env Mean Reward (5-step MA)", fontsize=9.5, fontweight="bold")
+    ax2.set_title("B. Per-Environment Reward — All 9 Environments (5-step MA)", fontsize=10.5, fontweight="bold", pad=8)
+    ax2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, fontsize=7.6, framealpha=0.95)
+
+    # --- Panel C: Trainer Stability (Entropy, Grad Norm, Mismatch KL) ---
+    ts = [s for s in steps if "entropy" in s and s.get("mismatch_kl") is not None]
+    tx = [s["global_step"] for s in ts]
+    ent = [s["entropy"] for s in ts]
+    kl = [s["mismatch_kl"] * 1000.0 for s in ts]
+    gn = [s["grad_norm"] for s in ts]
+
+    ax3.plot(tx, ent, color="#0F766E", linewidth=1.9, label=f"Policy Entropy (latest {ent[-1]:.2f})")
+    ax3.plot(tx, gn, color="#2563EB", linewidth=1.7, label=f"Grad Norm (latest {gn[-1]:.3f})")
+    ax3.set_ylabel("Entropy / Grad Norm", fontsize=9.5, fontweight="bold")
+    ax3.set_ylim(0.0, max(1.15, max(max(ent), max(gn)) * 1.12))
+
+    ax3r = ax3.twinx()
+    ax3r.semilogy(tx, [max(v, 0.1) for v in kl], color="#DC2626", linewidth=1.9, linestyle="--",
+                  label=f"Mismatch KL ×1e-3 (log; latest {kl[-1]:.1f})")
+    ax3r.axhline(10.0, color="#DC2626", linestyle=":", linewidth=1.1, alpha=0.75)
+    ax3r.text(8, 11.8, "KL stop threshold (0.01)", fontsize=7.6, color="#DC2626", fontweight="bold")
+    ax3r.set_ylabel("Mismatch KL (×10⁻³, log scale)", color="#DC2626", fontsize=9.2, fontweight="bold")
+    ax3r.set_ylim(0.3, 25.0)
+    ax3r.tick_params(axis="y", colors="#DC2626")
+    ax3r.grid(False)
+
+    ax3.set_xlim(0, max_g + 6)
+    ax3.set_xlabel("Global RLVR Step", fontsize=8.8)
+    ax3.set_title("C. Trainer Stability — Flat 0.0005 Mismatch KL Throughout Run 2", fontsize=10.5, fontweight="bold", pad=8)
+    h3, l3 = ax3.get_legend_handles_labels()
+    h4, l4 = ax3r.get_legend_handles_labels()
+    ax3.legend(h3 + h4, l3 + l4, loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2, fontsize=7.9, framealpha=0.95)
+
+    # --- Panel D: Native EU Fluency Guard (Lingsoft LFBx 23L, Stitched) ---
+    r1_lfbx = [(int(k), float(v)) for k, v in d.get("lfbx", {}).items() if int(k) <= 150]
+    r2_lfbx = [(150 + int(k), float(v)) for k, v in r2.get("lfbx", {}).items()]
+    lfbx_pts = sorted(r1_lfbx + r2_lfbx)
+    if lfbx_pts:
+        lx, ly = zip(*lfbx_pts)
+        ax4.plot(lx, ly, color="#0F766E", marker="o", markersize=6.0, linewidth=2.3,
+                 label=f"Stitched RLVR (steps 0–150 → Run 2 to g{lx[-1]})")
+        key_steps = {0, 50, 100, 150, 200, 250, lx[-1]}
+        for x0, y0 in lfbx_pts:
+            if x0 in key_steps:
+                dy = -0.58 if x0 in (200, 250) else 0.32
+                va = "bottom" if dy > 0 else "top"
+                ax4.text(x0, y0 + dy, f"{y0:.2f}%", ha="center", va=va, fontsize=8.0, fontweight="bold", color="#115E59")
+    ax4.axhline(51.17, color="#475569", linestyle=":", linewidth=1.3, label="Prelude Base 256k (51.17%)")
+    ax4.axhline(50.03, color="#2563EB", linestyle="--", linewidth=1.2, alpha=0.8, label="Pre-RL S2-Merge-Trio-Safe (50.03%)")
+    ax4.axhline(49.50, color="#DC2626", linestyle="-.", linewidth=1.2, alpha=0.8, label="Hard EU Fluency Floor (49.50%)")
+    ax4.axhline(44.85, color="#D97706", linestyle="--", linewidth=1.2, label="Qwen3.5-9B (44.85%)")
+    ax4.set_xlim(-4, max_g + 10)
+    ax4.set_ylim(43.5, 52.3)
+    ax4.set_xlabel("Global RLVR Step (10-step HF checkpoints)", fontsize=8.8)
+    ax4.set_ylabel("Lingsoft LFBx 23L CF Acc (%) ↑", fontsize=9.5, fontweight="bold")
+    n_green = sum(1 for _, v in lfbx_pts if v >= 49.5)
+    ax4.set_title(f"D. Hard Native EU Fluency Guard ({n_green}/{len(lfbx_pts)} Green >= 49.5%)", fontsize=10.5, fontweight="bold", pad=8)
+    ax4.legend(loc="lower right", fontsize=7.8, framealpha=0.95)
+
+    # --- Panel E: Per-Environment Batch Share (SampleMixer, All 9 Envs) ---
+    for ekey, elabel, col, ls in env_specs:
+        exs = [s["global_step"] for s in orch_steps if ekey in s.get("envs", {})]
+        eys = [s["envs"][ekey]["ratio"] for s in orch_steps if ekey in s.get("envs", {})]
+        if not exs:
+            continue
+        ax5.plot(exs, eys, color=col, linewidth=0.6, alpha=0.14)
+        segs = seg_ma(exs, eys, split_x=150, win=5)
+        last_val = segs[-1][1][-1] if segs else eys[-1]
+        for i, (mx, my) in enumerate(segs):
+            ax5.plot(mx, my, color=col, linewidth=1.9, linestyle=ls,
+                     label=f"{elabel} ({last_val:.1f}%)" if i == 0 else None)
+
+    ax5.set_xlim(0, max_g + 6)
+    ax5.set_ylim(0, 42)
+    ax5.set_xlabel("Global RLVR Step", fontsize=8.8)
+    ax5.set_ylabel("Actual Batch Share (%, 5-step MA)", fontsize=9.5, fontweight="bold")
+    ax5.set_title("E. Per-Environment Batch Share — All 9 Envs (SampleMixer from Step 150)", fontsize=10.5, fontweight="bold", pad=8)
+    ax5.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, fontsize=7.6, framealpha=0.95)
+
+    # --- Panel F: Token-Level Format Validity (ThinkFormatPenaltyConfig, Run 2) ---
+    tfv = r2.get("think_format_valid", {})
+    tfv_cfg = [
+        ("judge-eu31-nothink", "EU-34 Judge /no_think", "#D97706", "-", 2.1),
+        ("judge-safety-nothink", "Safety Cal /no_think", "#DC2626", "-", 2.1),
+        ("agg", "All 9 Envs (aggregate)", "#1F4E79", "-", 2.3),
+        ("judge-eu31-think", "EU-34 Judge /think", "#6D28D9", "--", 1.7),
+    ]
+    for key, lbl, col, ls, lw in tfv_cfg:
         pts = tfv.get(key, [])
         if not pts:
             continue
-        xs = [150 + p[0] for p in pts]
-        ys = [100.0 * p[1] for p in pts]
-        ax.plot(xs, ys, color=col, lw=lw, ls=ls, label=lbl, alpha=0.92)
-
+        txs = [150 + p[0] for p in pts]
+        tys = [100.0 * p[1] for p in pts]
+        ax6.plot(txs, tys, color=col, linestyle=ls, linewidth=lw, label=f"{lbl} ({tys[-1]:.1f}%)")
     if tfv.get("judge-eu31-nothink"):
         s0, v0 = tfv["judge-eu31-nothink"][0]
-        s1, v1 = tfv["judge-eu31-nothink"][-1]
-        ax.annotate(
-            f"Step 1: {v0*100:.1f}%",
+        ax6.annotate(
+            f"Restart step 151: {v0*100:.1f}%",
             xy=(150 + s0, v0 * 100),
-            xytext=(150 + s0 + 10, v0 * 100 - 2.2),
+            xytext=(150 + s0 + 12, v0 * 100 - 2.0),
             fontsize=8.0,
-            color=CORAL,
+            color="#B45309",
             fontweight="bold",
-            arrowprops={"arrowstyle": "->", "color": CORAL, "lw": 0.9},
+            arrowprops={"arrowstyle": "->", "color": "#B45309", "lw": 0.9},
         )
-        ax.annotate(
-            f"Step {s1}: {v1*100:.1f}%",
-            xy=(150 + s1, v1 * 100),
-            xytext=(150 + s1 - 36, 94.0),
-            fontsize=8.0,
-            color=CORAL,
-            fontweight="bold",
-            arrowprops={"arrowstyle": "->", "color": CORAL, "lw": 0.9},
-        )
+    ax6.set_xlim(148, max_g + 6)
+    ax6.set_ylim(76, 101.5)
+    ax6.set_xlabel("Global RLVR Step (Run 2 Continuation from Step 150)", fontsize=8.8)
+    ax6.set_ylabel("Valid Format Rate (%)", fontsize=9.5, fontweight="bold")
+    ax6.set_title("F. Format Validity under ThinkFormatPenaltyConfig (PR #9, Run 2)", fontsize=10.5, fontweight="bold", pad=8)
+    ax6.legend(loc="lower right", fontsize=8.1, framealpha=0.95)
 
-    ax.set_xlim(150, max_r2_global + 5)
-    ax.set_ylim(76, 101.2)
-    ax.set_title("C. Format Validity under ThinkFormatPenaltyConfig (PR #9)")
-    ax.set_xlabel("Global RL Step (Run 2 Continuation from Step 150)")
-    ax.set_ylabel("Valid Format Rate (%)")
-    ax.grid(True, color=GRID, lw=0.7)
-    ax.legend(loc="lower right", frameon=True, facecolor="white", framealpha=0.95, edgecolor="#D8DDE3", fontsize=8.0)
+    # Vertical markers across all global-step panels (A-E)
+    for _ax in (ax1, ax2, ax3, ax4, ax5):
+        _ax.axvline(60, color="#7C3AED", linestyle=":", linewidth=1.1, alpha=0.65, zorder=2)
+        _ax.axvline(150, color="#0F172A", linestyle="--", linewidth=1.5, alpha=0.85, zorder=3)
 
-    # ------------------------------------------------------------------
-    # Panel D: Lingsoft LFBx 23L Native European Fluency Guard
-    # ------------------------------------------------------------------
-    ax = axes[1, 1]
-    r1_lfbx = sorted((int(k), float(v)) for k, v in live["lfbx"].items())
-    r2_lfbx = sorted((150 + int(k), float(v)) for k, v in r2["lfbx"].items())
-    # Prepend init point step_150 to Run 2 curve for visual continuity
-    init_val = float(live["lfbx"]["150"])
-    r2_lfbx_full = [(150, init_val)] + r2_lfbx
-
-    ax.plot(
-        [p[0] for p in r1_lfbx],
-        [p[1] for p in r1_lfbx],
-        color=CORAL,
-        ls="--",
-        marker="o",
-        ms=3.6,
-        lw=1.5,
-        alpha=0.85,
-        label="Run 1 (steps 0-240)",
-    )
-    ax.plot(
-        [p[0] for p in r2_lfbx_full],
-        [p[1] for p in r2_lfbx_full],
-        color=NAVY,
-        marker="s",
-        ms=4.8,
-        lw=2.2,
-        label="Run 2 (global steps 150-260)",
-    )
-    ax.axhline(49.5, color="#B22222", ls=":", lw=1.3, label="Fluency guardrail floor (49.5%)")
-    ax.axvline(150, color=SLATE, ls=":", lw=1.1, alpha=0.85)
-
-    # Annotate key endpoints cleanly without collisions
-    ax.annotate(
-        f"Base {r1_lfbx[0][1]:.2f}%",
-        xy=(0, r1_lfbx[0][1]),
-        xytext=(6, 50.28),
-        fontsize=7.9,
-        color=SLATE,
-    )
-    ax.annotate(
-        f"Run 1 s240: {r1_lfbx[-1][1]:.2f}%",
-        xy=(r1_lfbx[-1][0], r1_lfbx[-1][1]),
-        xytext=(192, 49.38),
-        fontsize=7.9,
-        color=CORAL,
-        arrowprops={"arrowstyle": "->", "color": CORAL, "lw": 0.9},
-    )
-    last_r2 = r2_lfbx[-1]
-    ax.annotate(
-        f"Run 2 g{last_r2[0]}: {last_r2[1]:.2f}%",
-        xy=(last_r2[0], last_r2[1]),
-        xytext=(last_r2[0] - 58, 50.28),
-        fontsize=8.1,
-        color=NAVY,
-        fontweight="bold",
-        arrowprops={"arrowstyle": "->", "color": NAVY, "lw": 0.9},
-    )
-
-    ax.set_xlim(-5, max(268, last_r2[0] + 10))
-    ax.set_ylim(49.35, 50.48)
-    ax.set_title("D. Native European Fluency Guard (Lingsoft LFBx 23L)")
-    ax.set_xlabel("Global RL Step")
-    ax.set_ylabel("LFBx Shared-23L Score (%)")
-    ax.grid(True, color=GRID, lw=0.7)
-    ax.legend(loc="lower left", frameon=True, facecolor="white", framealpha=0.95, edgecolor="#D8DDE3", fontsize=8.0)
+    # Annotate the two markers cleanly on Panel A
+    ax1.text(62, 0.785, "s60\nsafety_v2", fontsize=7.2, color="#7C3AED", va="top", ha="left")
+    ax1.text(152, 0.785, "s150: Run 2 restart\n(PRs #7–#9, KL=1e-3)", fontsize=7.4, color="#0F172A",
+             fontweight="bold", va="top", ha="left",
+             bbox=dict(boxstyle="round,pad=0.20", facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=0.8, alpha=0.92))
 
     fig.suptitle(
-        "Prelude 9B v3 — Phase 3 RLVR Run 2 Live Dynamics vs. Run 1 Baseline",
-        fontsize=13.0,
+        f"Prelude 9B Phase-3 32k Mixed RLVR — Stitched Global Trajectory (Steps 1–150 → Run 2 Steps 151–{max_g}, local {max_r2_local}/250)",
+        fontsize=12.6,
         fontweight="bold",
-        y=0.972,
+        y=1.008,
     )
-    fig.text(
-        0.5,
-        0.938,
-        f"Resumed from Run 1 step_150 (local steps 1-{max_r2_local}, global steps 151-{max_r2_global})  |  "
-        "LumiOpen/prime-rl@prelude (PRs #7-#9)  |  kl_tau=1e-3, cosine LR 1e-6->1e-7",
-        ha="center",
-        va="center",
-        fontsize=9.0,
-        color="#4A5568",
-    )
-    fig.tight_layout(rect=[0.0, 0.0, 1.0, 0.915])
-
-    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT_PATH, dpi=200, facecolor="white")
-    plt.close(fig)
-    print(f"Wrote {OUT_PATH}")
+    fig.tight_layout(h_pad=3.8, w_pad=2.2)
+    save_opaque_rgb(fig, OUT)
 
 
 if __name__ == "__main__":
