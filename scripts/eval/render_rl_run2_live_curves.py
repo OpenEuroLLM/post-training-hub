@@ -53,11 +53,12 @@ def save_opaque_rgb(fig: plt.Figure, out_path: Path) -> None:
     print(f"Wrote opaque RGB PNG: {out_path} ({im.size[0]}x{im.size[1]})")
 
 
-def seg_ma(xs: list[int], ys: list[float], split_x: int = 150, win: int = 5) -> list[tuple[list[int], np.ndarray]]:
-    """Compute moving average separately before and after split_x so restarts don't smear."""
+def seg_ma(xs: list[int], ys: list[float], splits: tuple[int, ...] = (150, 300), win: int = 5) -> list[tuple[list[int], np.ndarray]]:
+    """Compute moving average separately across restart boundaries so restarts don't smear."""
+    bounds = [(-10**9, splits[0])] + [(splits[i], splits[i + 1]) for i in range(len(splits) - 1)] + [(splits[-1], 10**9)]
     out = []
-    for cond in (lambda x: x <= split_x, lambda x: x > split_x):
-        pts = [(x, y) for x, y in zip(xs, ys) if cond(x)]
+    for lo, hi in bounds:
+        pts = [(x, y) for x, y in zip(xs, ys) if lo < x <= hi]
         if not pts:
             continue
         sx, sy = [p[0] for p in pts], [p[1] for p in pts]
@@ -73,8 +74,10 @@ def main() -> None:
     d = json.loads(DATA.read_text())
     r1_pre = [dict(s, global_step=s["step"]) for s in d["steps"] if s["step"] <= 150]
     r2 = d["run2_67029"]
-    r2_steps = [dict(s, global_step=150 + s["step"]) for s in r2["steps"]]
-    steps = r1_pre + r2_steps
+    r2_steps = [dict(s, global_step=150 + s["step"]) for s in r2["steps"] if s["step"] <= 150]
+    r3 = d.get("run3_67141", {})
+    r3_steps = [dict(s, global_step=300 + s["step"]) for s in r3.get("steps", [])]
+    steps = r1_pre + r2_steps + r3_steps
 
     orch_steps = [s for s in steps if "reward" in s]
     xs = [s["global_step"] for s in orch_steps]
@@ -83,14 +86,14 @@ def main() -> None:
     err = [s["error_pct"] for s in orch_steps]
     trunc = [s["trunc_pct"] for s in orch_steps]
     max_g = xs[-1]
-    max_r2_local = max_g - 150
+    max_r3_local = max(0, max_g - 300)
 
     fig, axes = plt.subplots(3, 2, figsize=(16.0, 14.2))
     ax1, ax2, ax3, ax4, ax5, ax6 = axes.flat
 
     # --- Panel A: Overall Reward & Rollout Health ---
     ax1.plot(xs, rew, color="#0F766E", linewidth=1.0, alpha=0.35, label="Step Reward (raw)")
-    for i, (mx, my) in enumerate(seg_ma(xs, rew, split_x=150, win=5)):
+    for i, (mx, my) in enumerate(seg_ma(xs, rew, splits=(150, 300), win=5)):
         ax1.plot(mx, my, color="#0F766E", linewidth=2.5, label="Reward (5-step MA)" if i == 0 else None)
     ax1.set_ylabel("Mean Reward", color="#0F766E", fontsize=9.5, fontweight="bold")
     ax1.set_ylim(0.35, 0.80)
@@ -129,7 +132,7 @@ def main() -> None:
         if not exs:
             continue
         ax2.plot(exs, eys, color=col, linewidth=0.7, alpha=0.18)
-        segs = seg_ma(exs, eys, split_x=150, win=5)
+        segs = seg_ma(exs, eys, splits=(150, 300), win=5)
         last_val = segs[-1][1][-1] if segs else eys[-1]
         for i, (mx, my) in enumerate(segs):
             ax2.plot(mx, my, color=col, linewidth=2.0, linestyle=ls,
@@ -166,7 +169,7 @@ def main() -> None:
 
     ax3.set_xlim(0, max_g + 6)
     ax3.set_xlabel("Global RLVR Step", fontsize=8.8)
-    ax3.set_title("C. Trainer Stability — Flat 0.0005 Mismatch KL Throughout Run 2", fontsize=10.5, fontweight="bold", pad=8)
+    ax3.set_title("C. Trainer Stability — Flat 0.0005 Mismatch KL Across Run 2 & Run 3", fontsize=10.5, fontweight="bold", pad=8)
     h3, l3 = ax3.get_legend_handles_labels()
     h4, l4 = ax3r.get_legend_handles_labels()
     ax3.legend(h3 + h4, l3 + l4, loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2, fontsize=7.9, framealpha=0.95)
@@ -174,17 +177,18 @@ def main() -> None:
     # --- Panel D: Native EU Fluency Guard (Lingsoft LFBx 23L, Stitched) ---
     r1_lfbx = [(int(k), float(v)) for k, v in d.get("lfbx", {}).items() if int(k) <= 150]
     r2_lfbx = [(150 + int(k), float(v)) for k, v in r2.get("lfbx", {}).items()]
-    lfbx_pts = sorted(r1_lfbx + r2_lfbx)
+    r3_lfbx = [(300 + int(k), float(v)) for k, v in r3.get("lfbx", {}).items()]
+    lfbx_pts = sorted(r1_lfbx + r2_lfbx + r3_lfbx)
     if lfbx_pts:
         lx, ly = zip(*lfbx_pts)
-        ax4.plot(lx, ly, color="#0F766E", marker="o", markersize=6.0, linewidth=2.3,
-                 label=f"Stitched RLVR (steps 0–150 → Run 2 to g{lx[-1]})")
-        key_steps = {0, 50, 100, 150, 200, 250, lx[-1]}
+        ax4.plot(lx, ly, color="#0F766E", marker="o", markersize=5.8, linewidth=2.3,
+                 label=f"Stitched RLVR (R1→R2→R3 to g{lx[-1]})")
+        key_steps = {0, 50, 100, 150, 200, 250, 300, lx[-1]}
         for x0, y0 in lfbx_pts:
             if x0 in key_steps:
-                dy = -0.58 if x0 in (200, 250) else 0.32
+                dy = -0.58 if x0 in (200, 250, 300) else 0.32
                 va = "bottom" if dy > 0 else "top"
-                ax4.text(x0, y0 + dy, f"{y0:.2f}%", ha="center", va=va, fontsize=8.0, fontweight="bold", color="#115E59")
+                ax4.text(x0, y0 + dy, f"{y0:.2f}%", ha="center", va=va, fontsize=7.8, fontweight="bold", color="#115E59")
     ax4.axhline(51.17, color="#475569", linestyle=":", linewidth=1.3, label="Prelude Base 256k (51.17%)")
     ax4.axhline(50.03, color="#2563EB", linestyle="--", linewidth=1.2, alpha=0.8, label="Pre-RL S2-Merge-Trio-Safe (50.03%)")
     ax4.axhline(49.50, color="#DC2626", linestyle="-.", linewidth=1.2, alpha=0.8, label="Hard EU Fluency Floor (49.50%)")
@@ -204,7 +208,7 @@ def main() -> None:
         if not exs:
             continue
         ax5.plot(exs, eys, color=col, linewidth=0.6, alpha=0.14)
-        segs = seg_ma(exs, eys, split_x=150, win=5)
+        segs = seg_ma(exs, eys, splits=(150, 300), win=5)
         last_val = segs[-1][1][-1] if segs else eys[-1]
         for i, (mx, my) in enumerate(segs):
             ax5.plot(mx, my, color=col, linewidth=1.9, linestyle=ls,
@@ -250,20 +254,28 @@ def main() -> None:
     ax6.set_title("F. Format Validity under ThinkFormatPenaltyConfig (PR #9, Run 2)", fontsize=10.5, fontweight="bold", pad=8)
     ax6.legend(loc="lower right", fontsize=8.1, framealpha=0.95)
 
-    # Vertical markers across all global-step panels (A-E)
+    # Vertical markers across all global-step panels (A-E) + g300 on Panel F
     for _ax in (ax1, ax2, ax3, ax4, ax5):
         _ax.axvline(60, color="#7C3AED", linestyle=":", linewidth=1.1, alpha=0.65, zorder=2)
         _ax.axvline(150, color="#0F172A", linestyle="--", linewidth=1.5, alpha=0.85, zorder=3)
+        if max_g > 300:
+            _ax.axvline(300, color="#0369A1", linestyle="--", linewidth=1.5, alpha=0.88, zorder=3)
+    if max_g > 300:
+        ax6.axvline(300, color="#0369A1", linestyle="--", linewidth=1.5, alpha=0.88, zorder=3)
 
-    # Annotate the two markers cleanly on Panel A
-    ax1.text(62, 0.785, "s60\nsafety_v2", fontsize=7.2, color="#7C3AED", va="top", ha="left")
-    ax1.text(152, 0.785, "s150: Run 2 restart\n(PRs #7–#9, KL=1e-3)", fontsize=7.4, color="#0F172A",
+    # Annotate the restart markers cleanly on Panel A
+    ax1.text(62, 0.788, "s60\nsafety_v2", fontsize=7.0, color="#7C3AED", va="top", ha="left")
+    ax1.text(153, 0.788, "g150: Run 2\n(PRs #7–#9, KL=1e-3)", fontsize=7.1, color="#0F172A",
              fontweight="bold", va="top", ha="left",
-             bbox=dict(boxstyle="round,pad=0.20", facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=0.8, alpha=0.92))
+             bbox=dict(boxstyle="round,pad=0.18", facecolor="#F8FAFC", edgecolor="#CBD5E1", lw=0.8, alpha=0.92))
+    if max_g > 300:
+        ax1.text(303, 0.788, "g300: Run 3\n(oversamp=1.0)", fontsize=7.1, color="#0369A1",
+                 fontweight="bold", va="top", ha="left",
+                 bbox=dict(boxstyle="round,pad=0.18", facecolor="#F0F9FF", edgecolor="#7DD3FC", lw=0.8, alpha=0.92))
 
     fig.suptitle(
-        f"Prelude 9B Phase-3 32k Mixed RLVR — Stitched Global Trajectory (Steps 1–150 → Run 2 Steps 151–{max_g}, local {max_r2_local}/250)",
-        fontsize=12.6,
+        f"Prelude 9B Phase-3 32k Mixed RLVR — Stitched Global Trajectory (R1 1–150 → R2 151–300 → R3 301–{max_g}, local {max_r3_local}/150)",
+        fontsize=12.4,
         fontweight="bold",
         y=1.008,
     )
