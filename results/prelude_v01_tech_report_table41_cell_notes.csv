@@ -15,7 +15,7 @@ include20,INCLUDE-20 (20L EU),olmo3_7b,Olmo-3-7B-Think,done,35.1,,,runs/suite/in
 ifbench,IFBench Strict,olmo3_7b,Olmo-3-7B-Think,done,34.0,,,"MF joburdge-tb-ee5205-lighteval-ifbench-test (7/300 MAX_TOKENS, 0 err)",
 m_ifeval,M-IFEval (EN/FR/ES),prelude_v01,OpenEuroLLM/prelude-v0.1,done,78.0,,,,TW 67932 (74.3/77.0/82.6)
 m_ifeval,M-IFEval (EN/FR/ES),olmo3_7b,Olmo-3-7B-Think,done,70.5,,,,TW 67959 (71.2/68.1/72.2)
-mif_en_t3,Multi-IF EN (Turn 3),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW 67947
+mif_en_t3,Multi-IF EN (Turn 3),olmo3_7b,Olmo-3-7B-Think,done,57.3,,,runs/suite/multiif_peers/olmo3-7b-think/multiif-en/2026-12-15T21-22-50-00-00_multiif-en_NPcNhvKHo7AW7L2JJFGtD5.eval,"68076; turn_3_prompt_level_strict_acc (909/909 completed, max_tokens=8192, T=0.6, top_p=0.95, olmo3 parser)"
 mif_fr_t3,Multi-IF FR (Turn 3),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW 67947
 mif5_t3,Multi-IF 5L EU (Turn 3),prelude_v01,OpenEuroLLM/prelude-v0.1,done,54.6,,,canary EN/FR + runs/suite/multiif_peers/prelude-v0.1 (67935),
 mif5_t3,Multi-IF 5L EU (Turn 3),apertus15,Apertus 1.5 (8B),done,32.0,,,eval_results EN/FR + runs/suite/multiif_peers/apertus-v1.5-8b,
@@ -24,10 +24,10 @@ mif5_t3,Multi-IF 5L EU (Turn 3),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,67
 mif5_t3,Multi-IF 5L EU (Turn 3),qwen35,Qwen3.5-9B,done,63.4,,,eval_results EN/FR + MF 128e57/6652f8/6ee70f,
 bfcl,"BFCL Non-Live (1,390)",prelude_v01,OpenEuroLLM/prelude-v0.1,done,82.9,,,MF joburdge-tb-1b5527-lighteval-bfcl-nonlive,
 bfcl,"BFCL Non-Live (1,390)",olmo3_7b,Olmo-3-7B-Think,done,77.0,,,,MF 4f7da7 (76.98%)
-aime25,AIME 2025 (avg@8),olmo3_7b,Olmo-3-7B-Think,queued,[QUEUED],,,,MF 546c90
+aime25,AIME 2025 (avg@8),olmo3_7b,Olmo-3-7B-Think,done,65.0,,,MF joburdge-tb-546c90-lighteval-dp8-aime25,"avg@8 (30x8=240 samples, 22/240 MAX_TOKENS, 0 errors, olmo3 parser)"
 gpqa,GPQA-Diamond (@4),prelude_v01,OpenEuroLLM/prelude-v0.1,done,40.2,,,,MF 7395b9 (40.15%)
 gpqa,GPQA-Diamond (@4),eu15_9b,EuroLLM 1.5 (9B),done,34.5,,,MF joburdge-tb-c1d63c-lighteval-dp8-gpqa-diamond,"4 epochs x 198 = 792 samples, T=0.6 top-p=0.95 max_tokens=32768, 112/792 (14.14%) MAX_TOKENS cap hits, 0 errors"
-gpqa,GPQA-Diamond (@4),olmo3_7b,Olmo-3-7B-Think,queued,[QUEUED],,,,MF 3240b6
+gpqa,GPQA-Diamond (@4),olmo3_7b,Olmo-3-7B-Think,done,40.8,,,MF joburdge-tb-3240b6-lighteval-dp8-gpqa-diamond,"4 epochs x 198 = 792 samples, 7/792 (0.88%) MAX_TOKENS, 0 errors, olmo3 parser"
 polymath,PolyMath EU (16k/32k),eu15_9b,EuroLLM 1.5 (9B),done,43.7†,†,,,
 polymath,PolyMath EU (16k/32k),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW 67951
 polymath,PolyMath EU (16k/32k),qwen35,Qwen3.5-9B,done,29.7†,†,,,

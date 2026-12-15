@@ -2366,9 +2366,11 @@
               "status": "done"
             },
             "olmo3_7b": {
-              "value": null,
-              "status": "running",
-              "note": "TW 67947"
+              "value": 57.25446428571429,
+              "status": "done",
+              "n_samples": 909,
+              "source": "runs/suite/multiif_peers/olmo3-7b-think/multiif-en/2026-12-15T21-22-50-00-00_multiif-en_NPcNhvKHo7AW7L2JJFGtD5.eval",
+              "note": "68076; turn_3_prompt_level_strict_acc (909/909 completed, max_tokens=8192, T=0.6, top_p=0.95, olmo3 parser)"
             }
           }
         },
@@ -2526,9 +2528,12 @@
               "status": "done"
             },
             "olmo3_7b": {
-              "value": null,
-              "status": "queued",
-              "note": "MF 546c90"
+              "value": 65.0,
+              "status": "done",
+              "n_samples": 240,
+              "epochs": 8,
+              "source": "MF joburdge-tb-546c90-lighteval-dp8-aime25",
+              "note": "avg@8 (30x8=240 samples, 22/240 MAX_TOKENS, 0 errors, olmo3 parser)"
             }
           }
         },
@@ -2565,9 +2570,15 @@
               "note": "4 epochs x 198 = 792 samples, T=0.6 top-p=0.95 max_tokens=32768, 112/792 (14.14%) MAX_TOKENS cap hits, 0 errors"
             },
             "olmo3_7b": {
-              "value": null,
-              "status": "queued",
-              "note": "MF 3240b6"
+              "value": 40.78282828282828,
+              "status": "done",
+              "stderr_pp": 2.643,
+              "n_samples": 792,
+              "epochs": 4,
+              "max_tokens": 32768,
+              "truncation_rate_pct": 0.88,
+              "source": "MF joburdge-tb-3240b6-lighteval-dp8-gpqa-diamond",
+              "note": "4 epochs x 198 = 792 samples, 7/792 (0.88%) MAX_TOKENS, 0 errors, olmo3 parser"
             }
           }
         },

@@ -10,12 +10,12 @@ section,benchmark_key,benchmark,unit,protocol,prelude_v01,apertus15,eu15_9b,olmo
 "A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,0-shot MC,63.4,60.9,51.5,35.1,69.4
 "B. Instruction Following, Tool Use, Math, Science & Code",ifbench,IFBench Strict,strict %,/think prompt-level strict,30.0,42.7,23.7,34.0,39.3
 "B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,Macro prompt-level strict,78.0,83.6,74.0,70.5,63.4
-"B. Instruction Following, Tool Use, Math, Science & Code",mif_en_t3,Multi-IF EN (Turn 3),strict %,turn_3_prompt_level_strict,57.9,41.4,42.1,[RUNNING],65.8
+"B. Instruction Following, Tool Use, Math, Science & Code",mif_en_t3,Multi-IF EN (Turn 3),strict %,turn_3_prompt_level_strict,57.9,41.4,42.1,57.3,65.8
 "B. Instruction Following, Tool Use, Math, Science & Code",mif_fr_t3,Multi-IF FR (Turn 3),strict %,turn_3_prompt_level_strict,52.3,35.5,36.7,[RUNNING],68.3
 "B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,EN/FR/ES/IT/PT,54.6,32.0,38.8,[RUNNING],63.4
 "B. Instruction Following, Tool Use, Math, Science & Code",bfcl,"BFCL Non-Live (1,390)",AST %,"Full Non-Live, 0 err",82.9,65.0,52.5,77.0,75.8
-"B. Instruction Following, Tool Use, Math, Science & Code",aime25,AIME 2025 (avg@8),/thk %,"epochs=8, 32k",43.3,19.6,47.5,[QUEUED],60.4
-"B. Instruction Following, Tool Use, Math, Science & Code",gpqa,GPQA-Diamond (@4),/thk %,"epochs=4 (n=792), 32k",40.2,24.1,34.5,[QUEUED],77.5
+"B. Instruction Following, Tool Use, Math, Science & Code",aime25,AIME 2025 (avg@8),/thk %,"epochs=8, 32k",43.3,19.6,47.5,65.0,60.4
+"B. Instruction Following, Tool Use, Math, Science & Code",gpqa,GPQA-Diamond (@4),/thk %,"epochs=4 (n=792), 32k",40.2,24.1,34.5,40.8,77.5
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,"32k (v0.1/Ap), 16k (Q3.5/EU1.5)",51.9,34.5,43.7†,[RUNNING],29.7†
 "B. Instruction Following, Tool Use, Math, Science & Code",heplus,HumanEval+ (avg@8),avg@8 %,Strictly epochs=8,82.1,63.9,82.7,90.3,90.2
 "B. Instruction Following, Tool Use, Math, Science & Code",lcbv6,LiveCodeBench v6,pass %,codegeneration_v6,[QUEUED],20.1,34.6,[RUNNING],38.9
