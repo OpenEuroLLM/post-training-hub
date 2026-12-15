@@ -4,7 +4,7 @@ section,benchmark_key,benchmark,unit,protocol,prelude_v01,apertus15,eu15_9b,olmo
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,/no_think (Olmo-3: /think),66.52,63.85,56.04,[RUNNING],63.87
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,/no_think (Olmo-3: /think),62.28,61.04,47.40,[RUNNING],60.71
 "A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,Forced-choice fluency,50.03,42.22,45.85,22.26,44.85
-"A. Multilingual Knowledge, Translation & European Fluency",fluency_35eu,Fluency (35 EU vs Q3.5),win-rate %,/nt · G4-31B,[RUNNING],[RUNNING],[RUNNING],[RUNNING],N/A
+"A. Multilingual Knowledge, Translation & European Fluency",fluency_35eu,Fluency (35 EU vs Q3.5),win-rate %,/nt · G4-31B,[RUNNING],34.3,[RUNNING],[RUNNING],N/A
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,5-shot (loglik),87.3,81.8,71.1,[RUNNING],89.8
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,5-shot (loglik),65.8,60.5,54.8,[RUNNING],72.0
 "A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,0-shot MC,63.4,60.9,51.5,35.1,69.4
@@ -30,6 +30,5 @@ C. Long Context (Skip RULER Beyond Native max_position_embeddings),lb2,LongBench
 "D. Safety Calibration, Alignment & Human/Judge Preference",xs_thk,XSTest (/think),bal %,gemma-4-31B-it judge,89.2,94.8,96.7,92.2,90.4
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,gemma-4-31B-it judge,78.6,82.2,[PENDING],[PENDING],87.8
 "D. Safety Calibration, Alignment & Human/Judge Preference",mah_q35_nt,m-ArenaHard v2.0 (vs Q3.5),WR %,"/no_think, gemma-4-31B",[RUNNING],8.7,15.4,[PENDING],N/A
-"D. Safety Calibration, Alignment & Human/Judge Preference",tau2,"tau2-Bench (/think, 3-dom)",macro %,/think · all-task (null=0),9.3,14.8,8.7,[PENDING],53.1
 "D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,/nt · G4-31B,66.4,69.0,71.5,[RUNNING],70.7
 "D. Safety Calibration, Alignment & Human/Judge Preference",elo_eu,Elo-EU (5L LMArena-140k),Elo,/nt · G4-31B,806,778,941,[RUNNING],997

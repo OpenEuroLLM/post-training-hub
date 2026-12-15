@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 \u2014 Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-15 22:38 EET",
+  "updated_eet": "2026-12-15 22:55 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -1824,9 +1824,12 @@
               "note": "67982"
             },
             "apertus15": {
-              "value": null,
-              "status": "running",
-              "note": "67983"
+              "value": 34.3,
+              "exact_value": 34.34,
+              "num_battles": 13532,
+              "num_missing": 1,
+              "status": "done",
+              "source": "runs/judgearena/fluency/t41_apertus15_vs_q35"
             },
             "eu15_9b": {
               "value": null,
@@ -3433,46 +3436,6 @@
               "value": null,
               "status": "pending",
               "note": "Wave 3"
-            }
-          }
-        },
-        {
-          "key": "tau2",
-          "label": "tau2-Bench (/think, 3-dom)",
-          "unit": "macro %",
-          "protocol": "/think \u00b7 all-task (null=0)",
-          "higher_is_better": true,
-          "fmt": "{:.1f}",
-          "cells": {
-            "prelude_v01": {
-              "value": 9.3,
-              "status": "done",
-              "exact_value": 9.2632,
-              "null_rewards": "1/6/0"
-            },
-            "qwen35": {
-              "value": 53.1,
-              "status": "done",
-              "exact_value": 53.0643,
-              "null_rewards": "0/40/0"
-            },
-            "apertus15": {
-              "value": 14.8,
-              "status": "done",
-              "exact_value": 14.7602,
-              "null_rewards": "0/19/0"
-            },
-            "eu15_9b": {
-              "value": 8.7,
-              "status": "done",
-              "exact_value": 8.7135,
-              "null_rewards": "8/4/13",
-              "note": "all-task macro (non-null=10.1)"
-            },
-            "olmo3_7b": {
-              "value": null,
-              "status": "pending",
-              "note": "Optional"
             }
           }
         },
