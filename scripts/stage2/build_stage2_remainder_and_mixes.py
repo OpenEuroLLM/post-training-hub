@@ -25,6 +25,7 @@ import os
 import random
 import re
 import time
+import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -141,7 +142,8 @@ def scan_stage1_counts() -> dict[str, collections.Counter]:
         total_rows += len(ids)
         for rid, src in zip(ids, srcs):
             ds = src.split('::', 1)[0] if isinstance(src, str) and '::' in src else 'unknown'
-            counts[ds][rid] += 1
+            base_rid = rid.split('#ep', 1)[0] if isinstance(rid, str) and '#ep' in rid else rid
+            counts[ds][base_rid] += 1
     print(f'      Scanned {total_rows:,} Stage-1 rows across {len(counts)} datasets in {time.time()-t0:.1f}s')
     for ds, c in sorted(counts.items()):
         c1 = sum(1 for v in c.values() if v == 1)
@@ -339,9 +341,10 @@ def build_mix(name: str, recipe: list[tuple[str, list[Path], int, float]], seed:
     parts = []
     comp_stats = []
     for cname, paths, tgt_tok, max_ep in recipe:
-        part, st = sample_tokens(paths, tgt_tok, seed=seed + abs(hash(cname)) % 10000, max_epochs=max_ep)
+        comp_seed = seed + (zlib.crc32(cname.encode('utf-8')) % 10000)
+        part, st = sample_tokens(paths, tgt_tok, seed=comp_seed, max_epochs=max_ep)
         parts.append(part)
-        comp_stats.append({'component': cname, **st})
+        comp_stats.append({'component': cname, 'effective_seed': comp_seed, **st})
     full = pa.concat_tables(parts)
     # Global shuffle
     rng = random.Random(seed)

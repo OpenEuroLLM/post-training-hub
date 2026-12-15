@@ -4,7 +4,7 @@ Identical EU/IF/instruct/identity slices; silo-sft-v1-en (473M) and dolci-think-
 strictly filtered to n_tokens <= 6144 (unused first, then seen-once <=2x cap) to eliminate
 long-trace cap-hits on GPQA / PolyMath during cooldown.
 """
-import json, random, time
+import json, random, time, zlib
 from datetime import datetime, timezone
 from pathlib import Path
 import pyarrow as pa
@@ -63,9 +63,10 @@ def main() -> None:
     ]
     parts, stats = [], []
     for cname, paths, tgt, mtok in recipe:
-        part, st = sample_tokens(paths, tgt, seed=204 + abs(hash(cname)) % 10000, max_tok=mtok)
+        comp_seed = 204 + (zlib.crc32(cname.encode('utf-8')) % 10000)
+        part, st = sample_tokens(paths, tgt, seed=comp_seed, max_tok=mtok)
         parts.append(part)
-        stats.append({"component": cname, **st})
+        stats.append({"component": cname, "effective_seed": comp_seed, **st})
         r_cnt, t_cnt, s_info = st["rows"], st["actual_tokens"], st["sources"]
         r_cnt, t_cnt, s_info = st["rows"], st["actual_tokens"], st["sources"]; print(f"  [{cname:30s}] {r_cnt:7,d} rows, {t_cnt/1e6:6.1f}M tok ({s_info})", flush=True)
 

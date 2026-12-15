@@ -306,10 +306,11 @@ def main() -> None:
             for iso, cfg, cue, budget in tasks
         ]
         done = 0
+        results_by_key: dict[tuple[str, str], dict[str, Any]] = {}
         for fut in as_completed(futs):
             res = fut.result()
             done += 1
-            all_rows.extend(res["rows"])
+            results_by_key[(res["cfg"], res["iso_lang"])] = res
             per_cfg_report[res["cfg"]] = {
                 "iso_lang": res["iso_lang"],
                 "status": res["status"],
@@ -322,6 +323,10 @@ def main() -> None:
                 f"{len(res['rows']):,} rows, {res['tokens']:,} tok [{res['status']}]",
                 flush=True,
             )
+
+    # Concatenate in canonical (cfg, iso_lang) order before shuffling so output is thread-order invariant
+    for key in sorted(results_by_key.keys()):
+        all_rows.extend(results_by_key[key]["rows"])
 
     random.Random(stable_seed(args.seed, "finepdfs_shuffle")).shuffle(all_rows)
     args.output_dir.mkdir(parents=True, exist_ok=True)

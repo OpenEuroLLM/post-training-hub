@@ -20,7 +20,8 @@
 set -euo pipefail
 source /shared_silo/scratch/jonathan.burdge/oellm-posttrain/env/tw_v261.env
 
-CONFIG_PATH="${1:?Usage: sbatch train_sft_8node.sbatch <config_yaml> [overrides...]}"
+RAW_CONFIG_PATH="${1:?Usage: sbatch train_sft_8node.sbatch <config_yaml> [overrides...]}"
+CONFIG_PATH="$(realpath "${RAW_CONFIG_PATH}")"
 shift
 EXTRA_ARGS="$*"
 

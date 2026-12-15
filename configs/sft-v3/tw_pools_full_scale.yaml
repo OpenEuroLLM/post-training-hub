@@ -1,0 +1,10 @@
+pools:
+  silo-sft-v1-en: "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/full_scale/silo_en_norep24/silo_sft_v1_en_clean_full.parquet"
+  dolci-think-sft-en: "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/full_scale/dolci_think_full/dolci_think_en_clean_500m.parquet"
+  dolci-instruct-sft-en: "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/clean_pilots/r03_clean_full.parquet"
+  silo-sft-v1-eu-bridge: "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/clean_pilots/silo_sft_v1_eu_bridge_clean.parquet"
+  euromultisynth-instruct-v0.1: "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/clean_pilots/r03_clean_full.parquet"
+  smoltalk2-multiturn-if: "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/full_scale/smoltalk2_full/smoltalk2_mt_if_clean_40m.parquet"
+  synth-long-context-sft: "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/full_scale/synth_lc_40s/synth_lc_clean_no_idk_50m.parquet"
+  finepdfs-eu35-replay: "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/full_scale/finepdfs_eu34_longdoc_1p25b.parquet"
+  openeurollm-model-identity: "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/clean_releases/openeurollm-model-identity-clean-v0.1/train.parquet"

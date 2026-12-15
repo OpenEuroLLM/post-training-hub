@@ -1,0 +1,120 @@
+# Prelude 9B v3 — Exact Full-Scale Data Preparation & Training Provenance Lock
+# Documents the actual executed arguments, revisions, and token counters verified in the Dec 15, 2026 audit.
+
+model_lineage:
+  base_model:
+    local_id: prelude-base-clean-meta
+    architecture: Qwen3ForCausalLM
+    rope_theta: 20000000
+    vocab_size: 262144
+    special_tokens:
+      bos_token_id: 1
+      eos_token_id_base: 2
+      eos_token_id_sft: [4]
+      pad_token_id: 262144
+      think_start_id: 18
+      think_end_id: 17
+  sft_trainer:
+    repo: https://github.com/OpenEuroLLM/post-training
+    commit: 491f3a402f610a92889f396e8c5dac6115e4a5ce
+    runtime: primus_v26.1.sif (Python 3.10 + overlay_py310 + ROCm 7.1 HIP fix)
+  rlvr_trainer:
+    repo: https://github.com/LumiOpen/prime-rl
+    branch: prelude
+    commit: bd555379e81a793870e87e2dfaff4bba43da90fc
+    runtime: primus_v26.2_moefix.sif (Python 3.12)
+    notes: "NLTK punkt/punkt_tab verifier resources mounted live at global step g344 (Run 3d step 44)."
+
+full_scale_cleaning_invocations:
+  silo-sft-v1-en:
+    script: scripts/clean/clean_silo_sft_en_norep24.py
+    notes: "Actual executed cleaner omitted Rep24 rejection (89,210 dropped of 4,176,220 EN rows; kept 4,087,010 rows / 13,684,647,407 stored tokens). Distinct from pilot clean_silo_sft_en.py."
+    seed: 42
+  silo-sft-v1-eu-bridge:
+    script: scripts/clean/audit_and_clean_silo_sft_eu.py
+    seed: 42
+    kept_rows: 230144
+    kept_tokens: 499358196
+  dolci-think-sft-en:
+    script: scripts/clean/clean_dolci_think_en.py
+    args: "--num-shards 156 --target-tokens 6500000000 --seed 42"
+    kept_rows: 1177935
+    kept_tokens: 5994556955
+  r03-dolci-instruct-and-euromultisynth:
+    script: scripts/clean/clean_r03_euromultisynth.py
+    seed: 42
+    kept_rows_balanced: 1857849
+    kept_tokens_balanced: 1312325659
+  smoltalk2-multiturn-if:
+    script: scripts/clean/prepare_smoltalk2_multiturn_if.py
+    upstream_sha: fc6cc2103c066455aade5d7fbb346039ae36ca5e
+    args: "--target-tokens 999999999 --seed 42"
+    kept_dialogues: 27149
+    prefix_rows: 81447
+    prefix_tokens: 127274580
+  synth-long-context-sft:
+    script: scripts/clean/prepare_synth_long_context_clean.py
+    upstream_sha: 46d15a660ff954cb8d6a6ec388ba11b57937365b
+    args: "--num-shards 40 --sample-frac 1.0 --target-tokens 2200000000 --seed 42"
+    kept_rows_exp4a: 123511
+    kept_tokens_exp4a: 2200001749
+  finepdfs-eu35-replay:
+    script: scripts/clean/prepare_finepdfs_eu35_replay.py
+    args: "--target-tokens 1250000000 --min-tokens 2000 --max-tokens 16000 --max-docs-scan 80000 --seed 42 (34 non-EN EU languages)"
+    notes: "Applies 16,000-char prefilter before token limits; stored n_tokens = content tokens + 16 constant."
+    kept_rows: 375742
+    kept_tokens: 1189646571
+  openeurollm-model-identity:
+    script: scripts/clean/clean_model_identity.py
+    upstream_revision: v3.1.0-prelude
+    seed: 42
+    kept_rows_train: 5329
+    foreign_script_drops: 87
+
+stage1_materialization:
+  command: >
+    python3 scripts/mixes/materialize_mix.py
+    --spec configs/mixes/mix-stage1-23b-max1x-fp5.yaml
+    --pools configs/sft-v3/tw_pools_full_scale.yaml
+    --scale full
+    --shard-tokens 500000000
+    --output /path/to/stage1_23b_fp5_shards
+  shards: 47
+  rows: 8468353
+  stored_token_sum: 23069943449
+  trainer_tokens_seen: 23084975604
+  steps: 5572
+
+stage2_segments:
+  s2_2s_safe:
+    config: configs/sft-v3/full-scale-s2-2s-safe.yaml
+    seed: 205
+    rows: 630954
+    stored_token_sum: 1124661480
+    trainer_tokens_seen: 1132056358
+    steps: 545
+    merge_weight: 0.55
+    sha256: 510adb817376b864a654e5f7e82564e606a97aa479630aacb98dc07e08cfacf0
+  s2_4_short_think:
+    config: configs/sft-v3/full-scale-s2-4-short-think.yaml
+    seed: 204
+    rows: 765436
+    stored_token_sum: 1101644990
+    trainer_tokens_seen: 1103377290
+    steps: 532
+    merge_weight: 0.25
+    sha256: b76efd90d018c7275444a41170212d2231853d42ea37176539c4e6f2ee69a0d5
+  s2_lc_specialist:
+    config: configs/sft-v3/full-scale-s2-lc-specialist.yaml
+    seed: 205
+    rows: 293877
+    stored_token_sum: 1000675597
+    trainer_tokens_seen: 1004481113
+    steps: 242
+    merge_weight: 0.20
+    sha256: a9ff98742d70071648f28a35d78390d90df46ed17e2973ec9dace9080d3ff398
+
+historical_reproducibility_disclosures:
+  - "Stage-2 historical builders used Python salted hash() before commit fix; future builds use zlib.crc32(). Frozen staged Parquet SHA-256s are canonical for bit-exact replay."
+  - "Stage-1 repeat IDs (#ep2) were counted separately during Stage-2 remainder extraction, creating 3x per-example reuse in S1+S2-safe for 12,232 SmolTalk2, 81,032 Dolci-Instruct, 68,798 EuroMultiSynth, and 1,052 identity IDs, and ~2.19x pool-average cumulative exposure on model-identity. Fixed in script for future builds; does not retroactively alter trained weights."
+  - "prelude_rl_safety_cal_v2.jsonl (sha256 acdf476ef3464fa8d81791f6f060c286d56c959e0d385d451c5d19ae66a5d29b) is canonical for bit-exact RL replay; scripts/rl/build_safety_cal_v2.py implements the validated v2 policy (heur_refusal is True) for clean future regeneration."

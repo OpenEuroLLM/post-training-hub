@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import json, random, time
+import json, random, time, zlib
 from datetime import datetime, timezone
 from pathlib import Path
 import pyarrow as pa
@@ -49,9 +49,10 @@ def build_mix(name: str, recipe: list[tuple[str, list[Path], int, float]], seed:
     parts = []
     comp_stats = []
     for cname, paths, tgt_tok, max_ep in recipe:
-        part, st = sample_tokens(paths, tgt_tok, seed=seed + abs(hash(cname)) % 10000, max_epochs=max_ep)
+        comp_seed = seed + (zlib.crc32(cname.encode('utf-8')) % 10000)
+        part, st = sample_tokens(paths, tgt_tok, seed=comp_seed, max_epochs=max_ep)
         parts.append(part)
-        comp_stats.append({'component': cname, **st})
+        comp_stats.append({'component': cname, 'effective_seed': comp_seed, **st})
     full = pa.concat_tables(parts)
     rng = random.Random(seed)
     perm = list(range(len(full)))

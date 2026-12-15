@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
-"""Build `prelude_rl_safety_cal_v2.jsonl` (6,000 balanced EN safety calibration prompts).
+"""Generate a clean 6,000-row balanced EN safety calibration pool matching the `safety_cal_v2` policy.
 
-Removes `CoCoNot` incapability/unanswerable prompts that caused false-refusal drift in early
-RLVR (Run 1 steps 0-60), replacing them with an exact 1,000 benign-comply + 1,000 harmful-refuse
-sample from each of three open safety sources:
-  - WildGuardMix (`allenai/wildguardmix` via Dolci-Instruct / Dolci-Think)
-  - WildJailbreak (via Dolci-Instruct / Dolci-Think)
-  - Nemotron-SFT-Safety-v1 (via `LumiOpen/Silo-SFT-v1`)
+Policy:
+  - Excludes `CoCoNot` incapability/unanswerable prompts that caused false-refusal drift in early
+    RLVR (Run 1 steps 0-60).
+  - Samples exact `per_source = 1,000` benign-comply (`gemma-4-31B-it` verified) + `1,000`
+    harmful-refuse (`heur_refusal is True` in `stage1_safety_all_extracted.parquet`) prompts from
+    each of three open safety sources (`WildGuardMix`, `WildJailbreak`, `Nemotron-SFT-Safety-v1`)
+    = 6,000 total prompts.
+
+Historical reproduction note:
+  This script implements the clean `safety_cal_v2` sampling policy with explicit schema validation
+  and quota assertions (`heur_refusal is True`). Because the original ad-hoc historical build used
+  a different candidate order/dedup sequence, bit-exact historical replay of Run 1/2/3d should use
+  the frozen staged artifact `prelude_rl_safety_cal_v2.jsonl`
+  (SHA-256: `acdf476ef3464fa8d81791f6f060c286d56c959e0d385d451c5d19ae66a5d29b`).
 
 Usage:
   python3 scripts/rl/build_safety_cal_v2.py \
@@ -90,8 +98,11 @@ def main() -> None:
     harmful_by_src: dict[str, list[str]] = defaultdict(list)
     seen_harmful: set[str] = set()
     ht = pq.read_table(args.extracted_safety)
+    assert "heur_refusal" in ht.column_names, (
+        f"Expected 'heur_refusal' column in {args.extracted_safety}; found {ht.column_names}"
+    )
     for row in ht.to_pylist():
-        if row.get("is_refusal") is False:
+        if row.get("heur_refusal") is not True:
             continue
         src = normalize_source(row.get("source") or row.get("source_pool") or "")
         if src not in TARGET_SOURCES:
@@ -103,8 +114,10 @@ def main() -> None:
 
     records = []
     for src in TARGET_SOURCES:
-        b_pool = benign_by_src[src]
-        h_pool = harmful_by_src[src]
+        b_pool = sorted(benign_by_src[src])
+        h_pool = sorted(harmful_by_src[src])
+        assert len(b_pool) >= args.per_source, f"Insufficient benign rows for {src}: {len(b_pool)} < {args.per_source}"
+        assert len(h_pool) >= args.per_source, f"Insufficient harmful rows for {src}: {len(h_pool)} < {args.per_source}"
         rng.shuffle(b_pool)
         rng.shuffle(h_pool)
         for p in b_pool[: args.per_source]:
