@@ -137,7 +137,21 @@ def build_checkpoints() -> list[dict[str, Any]]:
             "xs_nt": 93.8, "xs_thk": 94.5, "ea_36l": 76.0,
         },
         {
-            "g": 350, "stage": "Run 3d", "label": "g350 · Run 3d step_50 (+6 post-NLTK)", "bold": True,
+            "g": 320, "stage": "Run 3d", "label": "g320 · Run 3d step_20 (early R3d)",
+            "canary": "RUN", "aime25": 43.3, "ifbench": 39.7,
+            "europa_nt": 88.7, "europa_thk": 99.1, "rep24": 8.2,
+            "halu_nt": 55.0, "halu_thk": 3.6, "lang_thk": 99.4,
+            "wmt": 58.79, "lfbx": lfbx_g(320),
+        },
+        {
+            "g": 340, "stage": "Run 3d", "label": "g340 · Run 3d step_40 (pre-NLTK)",
+            "canary": "RUN", "aime25": 39.6, "ifbench": 38.3,
+            "europa_nt": 88.7, "europa_thk": 98.9, "rep24": 8.1,
+            "halu_nt": 55.5, "halu_thk": 4.1, "lang_thk": 99.8,
+            "wmt": 58.80, "lfbx": lfbx_g(340),
+        },
+        {
+            "g": 350, "stage": "Run 3d", "label": "g350 · Run 3d step_50 (+6 post-NLTK)",
             "canary": "6/7*", "aime25": 37.08, "heplus": 85.14,
             "ifbench": 38.33, "mif_en": 59.9, "mif_fr": 57.34,
             "europa_nt": 89.3, "europa_thk": 99.4, "rep24": 8.2,
@@ -145,16 +159,47 @@ def build_checkpoints() -> list[dict[str, Any]]:
             "wmt": 58.80, "lfbx": lfbx_g(350),
         },
         {
-            "g": 400, "stage": "Run 3d", "label": "g400 · Run 3d step_100 (+56 post-NLTK)",
-            "canary": "RUN", "lfbx": lfbx_g(400),
+            "g": 360, "stage": "Run 3d", "label": "g360 · Run 3d step_60 (+16 post-NLTK)",
+            "canary": "RUN", "aime25": 40.8, "ifbench": 37.7,
+            "europa_nt": 89.0, "europa_thk": 99.1, "rep24": 8.1,
+            "halu_nt": 55.5, "halu_thk": 3.6, "lang_thk": 99.4,
+            "wmt": 58.78, "lfbx": lfbx_g(360),
         },
         {
-            "g": 420, "stage": "Run 3d", "label": "g420 · Run 3d step_120 (LFBx peak)",
-            "canary": "—", "lfbx": lfbx_g(420),
+            "g": 380, "stage": "Run 3d", "label": "g380 · Run 3d step_80 (+36 post-NLTK)",
+            "canary": "RUN", "aime25": 43.8, "ifbench": 39.0,
+            "europa_nt": 89.5, "europa_thk": 98.3, "rep24": 8.8,
+            "halu_nt": 55.5, "halu_thk": 2.7, "lang_thk": 98.4,
+            "wmt": 58.80, "lfbx": lfbx_g(380),
         },
         {
-            "g": 430, "stage": "Run 3d", "label": "g430 · Run 3d step_130 (latest LFBx)",
-            "canary": "—", "lfbx": lfbx_g(430),
+            "g": 400, "stage": "Run 3d", "label": "g400 · Run 3d step_100 (+56 post-NLTK)", "bold": True,
+            "canary": "7/7", "aime25": 43.8, "heplus": 86.2,
+            "ifbench": 36.7, "mif_en": 61.8, "mif_fr": 61.2,
+            "europa_nt": 88.0, "europa_thk": 99.85, "rep24": 8.54,
+            "halu_nt": 55.5, "halu_thk": 2.3, "lang_thk": 99.2,
+            "wmt": 58.81, "lfbx": lfbx_g(400),
+        },
+        {
+            "g": 420, "stage": "Run 3d", "label": "g420 · Run 3d step_120 (+76 post-NLTK)",
+            "canary": "RUN", "aime25": 39.2, "ifbench": 40.0,
+            "europa_nt": 89.8, "europa_thk": 98.8, "rep24": 8.7,
+            "halu_nt": 55.9, "halu_thk": 4.1, "lang_thk": 99.6,
+            "wmt": 58.75, "lfbx": lfbx_g(420),
+        },
+        {
+            "g": 440, "stage": "Run 3d", "label": "g440 · Run 3d step_140 (+96 post-NLTK)",
+            "canary": "RUN", "aime25": 40.8, "ifbench": 38.7,
+            "europa_nt": 89.2, "europa_thk": 98.9, "rep24": 8.1,
+            "halu_nt": 56.4, "halu_thk": 4.1, "lang_thk": 99.4,
+            "wmt": 58.80, "lfbx": lfbx_g(440),
+        },
+        {
+            "g": 450, "stage": "Run 3d", "label": "g450 · Run 3d step_150 (final, +106 post-NLTK)", "bold": True,
+            "canary": "RUN", "aime25": 40.4, "ifbench": 40.7,
+            "europa_nt": 89.3, "europa_thk": 99.2, "rep24": 8.0,
+            "halu_nt": 55.0, "halu_thk": 2.3, "lang_thk": 99.6,
+            "wmt": 58.78, "lfbx": lfbx_g(450),
         },
     ]
     return rows
@@ -223,7 +268,7 @@ def main() -> None:
     ax.text(0.06, y_top, "Prelude 9B v3 — Active-Lineage P0 Checkpoint-by-Checkpoint Progression (g0 → g430)",
             fontsize=14.2, fontweight="bold", color="#0F172A", va="top", ha="left")
     ax.text(0.06, y_top - 0.34,
-            f"Strictly active lineage only (R1 g0–150 → R2 g151–300 → R3d g301–430; ZERO retired R1 post-150 or R3a/R3b/R3c)  ·  Bold = best checkpoint per metric  ·  {snap}",
+            f"Strictly active lineage only (R1 g0–150 → R2 g151–300 → R3d g301–450 COMPLETED; ZERO retired R1 post-150 or R3a/R3b/R3c)  ·  Bold = best checkpoint per metric  ·  {snap}",
             fontsize=8.6, color="#475569", va="top", ha="left")
 
     grid_top = y_top - 1.28
@@ -394,7 +439,7 @@ def main() -> None:
     h1, l1 = axes[2].get_legend_handles_labels()
     h2, l2 = ax2r.get_legend_handles_labels()
     axes[2].legend(h1 + h2, l1 + l2, loc="center right", fontsize=7.2, framealpha=0.93)
-    axes[2].set_title("3. EUROPA & Rep24 Loop Rate\n(Rep24 dipped 6.4→5.3% to g200, crept to 8.2%)", fontsize=9.2, fontweight="bold")
+    axes[2].set_title("3. EUROPA & Rep24 (Non-Looping Spans)\n(Flat 8.0–8.8% in R3d; g400=0, g450=1 trunc)", fontsize=9.0, fontweight="bold")
 
     # Subplot 4: Safety, Alignment & LFBx 23L Fluency
     for key, lbl, col, mk in [
