@@ -83,11 +83,11 @@ def build_finalists() -> list[dict[str, Any]]:
             "label": "g150 · Run 1 step_90 (Early Finalist)",
             "role": "Finalist",
             "vals": {
-                "gates": "7/7", "aime25": 45.4, "polymath": ("q", "Q ~20:00"), "gpqa": ("w2", "MF ~18:30"),
-                "heplus": 85.3, "mmlu_pro": ("q", "Q ~21:00"), "mmlu_prox": ("q", "Q ~20:30"),
+                "gates": "7/7", "aime25": 45.4, "polymath": ("run", "~19:30"), "gpqa": ("w2", "MF ~18:30"),
+                "heplus": 85.3, "mmlu_pro": ("run", "~20:30"), "mmlu_prox": ("run", "~20:00"),
                 "ifbench": 36.7, "mif_en": 57.9, "mif_fr": 59.8, "ifb_eff": "20.3% / 5.5k",
                 "flores_nt": 59.75, "bq_para_nt": 66.58, "bq_sent_nt": 62.25,
-                "flores_thk": ("q", "Q ~17:30"), "bq_para_thk": ("q", "Q ~17:30"), "bq_sent_thk": ("q", "Q ~17:30"),
+                "flores_thk": ("run", "~17:15"), "bq_para_thk": ("run", "~17:15"), "bq_sent_thk": ("q", "Q ~17:45"),
                 "wmt": 58.87, "lfbx": 49.96,
                 "drift_nt": ("w2", "W2 ~17:45"), "drift_thk": ("w2", "W2 ~17:45"), "frontier": ("w2", "W3 ~19:30"),
                 "europa_thk": "99.2", "halu_fab": 5.5, "halu_lang": 98.8,
@@ -103,7 +103,7 @@ def build_finalists() -> list[dict[str, Any]]:
             "vals": {
                 "gates": "7/7", "aime25": 42.1, "polymath": ("run", "~19:00"), "gpqa": 44.6,
                 "heplus": 86.4, "mmlu_pro": ("run", "~16:45"), "mmlu_prox": ("run", "~16:45"),
-                "ifbench": 37.0, "mif_en": 60.4, "mif_fr": 58.5, "ifb_eff": "27.3% / —",
+                "ifbench": 37.0, "mif_en": 60.4, "mif_fr": 58.5, "ifb_eff": "27.3% / 6.6k",
                 "flores_nt": 59.74, "bq_para_nt": 66.56, "bq_sent_nt": 62.26,
                 "flores_thk": ("q", "Q ~17:30"), "bq_para_thk": ("q", "Q ~17:30"), "bq_sent_thk": ("q", "Q ~17:30"),
                 "wmt": 58.82, "lfbx": 49.63,
@@ -124,7 +124,7 @@ def build_finalists() -> list[dict[str, Any]]:
                 "heplus": 86.2, "mmlu_pro": ("run", "~19:30"), "mmlu_prox": ("run", "~19:00"),
                 "ifbench": 36.7, "mif_en": 61.8, "mif_fr": 61.2, "ifb_eff": "28.7% / 6.9k",
                 "flores_nt": 59.70, "bq_para_nt": 66.56, "bq_sent_nt": 62.27,
-                "flores_thk": ("run", "~16:55"), "bq_para_thk": ("run", "~16:40"), "bq_sent_thk": ("run", "~16:40"),
+                "flores_thk": ("run", "~16:55"), "bq_para_thk": 64.94, "bq_sent_thk": 59.89,
                 "wmt": 58.81, "lfbx": 49.74,
                 "drift_nt": ("w2", "W2 ~17:45"), "drift_thk": ("w2", "W2 ~17:45"), "frontier": ("w2", "W3 ~19:30"),
                 "europa_thk": "99.8 (0t)", "halu_fab": 2.3, "halu_lang": 99.2,
@@ -140,7 +140,7 @@ def build_finalists() -> list[dict[str, Any]]:
             "vals": {
                 "gates": ("run", "~16:30"), "aime25": 39.2, "polymath": ("run", "~18:30"), "gpqa": ("na", "if prom."),
                 "heplus": 86.3, "mmlu_pro": ("na", "if prom."), "mmlu_prox": ("na", "if prom."),
-                "ifbench": 40.0, "mif_en": ("run", "~16:30"), "mif_fr": 61.8, "ifb_eff": ("run", "~16:30"),
+                "ifbench": 40.0, "mif_en": ("run", "~16:45"), "mif_fr": 61.8, "ifb_eff": "23.0% / 6.4k",
                 "flores_nt": ("na", "if prom."), "bq_para_nt": ("na", "if prom."), "bq_sent_nt": ("na", "if prom."),
                 "flores_thk": ("na", "if prom."), "bq_para_thk": ("na", "if prom."), "bq_sent_thk": ("na", "if prom."),
                 "wmt": 58.75, "lfbx": 50.11,
@@ -157,11 +157,11 @@ def build_finalists() -> list[dict[str, Any]]:
             "role": "Finalist",
             "bold": True,
             "vals": {
-                "gates": ("run", "~16:30"), "aime25": 40.4, "polymath": ("run", "~18:30"), "gpqa": ("w2", "MF ~18:30"),
+                "gates": ("run", "~16:45"), "aime25": 40.4, "polymath": ("run", "~18:30"), "gpqa": ("w2", "MF ~18:30"),
                 "heplus": 86.8, "mmlu_pro": ("run", "~19:30"), "mmlu_prox": ("run", "~19:00"),
-                "ifbench": 40.7, "mif_en": ("run", "~16:30"), "mif_fr": 59.7, "ifb_eff": "25.3% / —",
+                "ifbench": 40.7, "mif_en": ("run", "~16:45"), "mif_fr": 59.7, "ifb_eff": "25.3% / 6.4k",
                 "flores_nt": 59.72, "bq_para_nt": 66.57, "bq_sent_nt": 62.19,
-                "flores_thk": 57.27, "bq_para_thk": ("run", "~16:40"), "bq_sent_thk": ("run", "~16:40"),
+                "flores_thk": 57.27, "bq_para_thk": 65.01, "bq_sent_thk": 60.23,
                 "wmt": 58.78, "lfbx": 50.12,
                 "drift_nt": ("w2", "W2 ~17:45"), "drift_thk": ("w2", "W2 ~17:45"), "frontier": ("w2", "W3 ~19:30"),
                 "europa_thk": "99.2 (1t)", "halu_fab": 2.3, "halu_lang": 99.6,
@@ -442,8 +442,8 @@ def main() -> None:
     )
     fig.text(
         0.035, 0.043,
-        "• IF Avg (3) jumps +8.5 pp over g0 to 53.2% at g400 (vs. 51.5% g150, 52.0% g300); g450 already leads IFBench (40.7%), HE+ avg@8 (86.8%), LFBx (50.12%), and FLORES+ /thk 16k (57.27, +0.48 vs g0), awaiting MIF-EN (~16:30).\n"
-        "• EU MT /nt Avg (3) is virtually invariant across all 450 steps (62.83–62.86 chrF++, 0/40,800 tag leaks on g400/g450). Long-context extension: RULER 65k/131k is our sharpest single discriminator (paired with running OneRuler 18L).",
+        "• IF Avg (3) jumps +8.5 pp over g0 to 53.2% at g400 (vs. 51.5% g150, 52.0% g300); g450 leads IFBench (40.7%, 54.5% non-cap), HE+ (86.8%), LFBx (50.12%), and EU MT /thk Avg (60.84: FLORES+ 57.27, Bq Para 65.01, Bq Sent 60.23).\n"
+        "• EU MT /nt Avg (3) is invariant across all 450 steps (62.83–62.86, 0/40.8k leaks on g400/g450); g300 LongBench v2 rose +3.4 pp over g0 to 34.59%. IFB 16k Cap% is diagnostic-only (primary truncation tracked on 35L drift + 32k tasks).",
         fontsize=7.5, color=SLATE, ha="left", va="top", linespacing=1.35,
     )
 
