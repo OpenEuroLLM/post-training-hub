@@ -178,7 +178,7 @@ def build_checkpoints() -> list[dict[str, Any]]:
             "ifbench": 36.7, "mif_en": 61.8, "mif_fr": 61.2,
             "europa_nt": 88.0, "europa_thk": 99.85, "rep24": 8.54,
             "halu_nt": 55.5, "halu_thk": 2.3, "lang_thk": 99.2,
-            "wmt": 58.81, "lfbx": lfbx_g(400),
+            "wmt": 58.81, "flores_nt": 59.70, "bq_para": 66.56, "lfbx": lfbx_g(400),
         },
         {
             "g": 420, "stage": "Run 3d", "label": "g420 · Run 3d step_120 (+76 post-NLTK)",
@@ -196,10 +196,10 @@ def build_checkpoints() -> list[dict[str, Any]]:
         },
         {
             "g": 450, "stage": "Run 3d", "label": "g450 · Run 3d step_150 (final, +106 post-NLTK)", "bold": True,
-            "canary": "RUN", "aime25": 40.4, "ifbench": 40.7,
+            "canary": "RUN", "aime25": 40.4, "ifbench": 40.7, "mif_fr": 59.7,
             "europa_nt": 89.3, "europa_thk": 99.2, "rep24": 8.0,
             "halu_nt": 55.0, "halu_thk": 2.3, "lang_thk": 99.6,
-            "wmt": 58.78, "lfbx": lfbx_g(450),
+            "wmt": 58.78, "flores_nt": 59.72, "bq_para": 66.57, "lfbx": lfbx_g(450),
         },
     ]
     return rows
