@@ -314,8 +314,29 @@ if [[ "${SKIP_PREFLIGHT:-0}" != "1" && -f "$HUB_ROOT/scripts/rl/preflight_rlvr.p
 fi
 
 PIDS=()
-cleanup() { kill "${PIDS[@]}" 2>/dev/null || true; }
+TRACE_ARCHIVER="$HUB_ROOT/scripts/rl/archive_rl_traces.sh"
+archive_traces_final() {
+    if [ "${ARCHIVE_TRACES:-1}" != "0" ] && [ -x "$TRACE_ARCHIVER" ]; then
+        bash "$TRACE_ARCHIVER" "$OUTPUT_DIR" --final --jobs 4 || true
+    fi
+}
+cleanup() {
+    kill "${PIDS[@]}" 2>/dev/null || true
+    archive_traces_final
+}
 trap cleanup EXIT TERM INT
+
+# Periodic background trace archiver (compresses completed steps' effective/traces.jsonl
+# into $OUTPUT_DIR/traces_archive/ so per-token traces survive scancel/preemption/cleanup)
+if [ "${ARCHIVE_TRACES:-1}" != "0" ] && [ -x "$TRACE_ARCHIVER" ]; then
+    (
+        while true; do
+            sleep "${TRACE_ARCHIVE_INTERVAL:-600}"
+            bash "$TRACE_ARCHIVER" "$OUTPUT_DIR" --jobs 2 >> "$OUTPUT_DIR/trace_archiver.log" 2>&1 || true
+        done
+    ) &
+    PIDS+=($!)
+fi
 
 for n in "${!INF_NODES[@]}"; do
     srun --nodes=1 --ntasks=1 --nodelist="${INF_NODES[$n]}" --job-name=inference-$n --exclusive \
@@ -382,5 +403,6 @@ if wroot.is_dir():
 PYEOF
 chmod -R a+rX "$OUTPUT_DIR/weights" 2>/dev/null || true
 
+archive_traces_final
 python3 "$HUB_ROOT/scripts/rl/profile_rl_step_timing.py" "$OUTPUT_DIR" || true
 rm -rf "$JOB_MODEL_DIR"
