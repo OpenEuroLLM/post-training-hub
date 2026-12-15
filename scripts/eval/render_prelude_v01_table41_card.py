@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+"""Render the OpenEuroLLM/prelude-v0.1 Technical Report Table 41 card + CSV export.
+
+Reads `results/prelude_v01_tech_report_table41.json`, exports a flat CSV at
+`results/prelude_v01_tech_report_table41.csv`, and renders an opaque RGB PNG at
+`figures/prelude-v01-tech-report-table41.png` (and syncs the local artifact copy).
+"""
+from __future__ import annotations
+
+import csv
+import json
+from pathlib import Path
+from typing import Any
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.patches import FancyBboxPatch, Rectangle
+from PIL import Image
+
+HUB = Path("/Users/jonathanburdge/git/post-training-hub")
+IN_JSON = HUB / "results/prelude_v01_tech_report_table41.json"
+OUT_CSV = HUB / "results/prelude_v01_tech_report_table41.csv"
+OUT_PER_LANG_CSV = HUB / "results/prelude_v01_tech_report_table41_per_language.csv"
+OUT_PNG = HUB / "figures/prelude-v01-tech-report-table41.png"
+ART_PNG = Path(
+    "/Users/jonathanburdge/.gemini/antigravity/brain/"
+    "63fd7ac8-cd57-4aa7-b7a3-239ef6cc2fae/prelude-v01-tech-report-table41.png"
+)
+
+BG = "#FFFFFF"
+NAVY = "#0F172A"
+SLATE = "#475569"
+BORDER = "#CBD5E1"
+ROW_ALT = "#F8FAFC"
+LEAD_BG = "#EFF6FF"
+LEAD_HDR = "#1D4ED8"
+BEST_BG = "#DCFCE7"
+BEST_FG = "#065F46"
+
+PILL_STYLES = {
+    "running": ("#FEF3C7", "#92400E", "#F59E0B", "RUNNING"),
+    "queued":  ("#DBEAFE", "#1E40AF", "#60A5FA", "QUEUED"),
+    "pending": ("#F1F5F9", "#334155", "#94A3B8", "PENDING"),
+    "na":      ("#E2E8F0", "#64748B", "#CBD5E1", "N/A"),
+}
+
+
+def export_csv(data: dict[str, Any]) -> None:
+    models = data["models"]
+    mkeys = [m["key"] for m in models]
+    with OUT_CSV.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["section", "benchmark_key", "benchmark", "unit", "protocol", *mkeys])
+        for sec in data["sections"]:
+            for row in sec["rows"]:
+                vals = []
+                for mk in mkeys:
+                    c = row["cells"][mk]
+                    if c["status"] == "done" and c["value"] is not None:
+                        vals.append(row["fmt"].format(c["value"]))
+                    elif c["status"] == "na":
+                        vals.append("N/A")
+                    else:
+                        vals.append(f"[{c['status'].upper()}]")
+                w.writerow([sec["title"], row["key"], row["label"], row["unit"], row["protocol"], *vals])
+
+    # Tidy long-format per-language CSV (one row per benchmark x model x language)
+    model_labels = {m["key"]: m["label"] for m in models}
+    n_lang_rows = 0
+    with OUT_PER_LANG_CSV.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["section", "benchmark_key", "benchmark", "unit", "model_key", "model", "language", "score"])
+        for sec in data["sections"]:
+            for row in sec["rows"]:
+                for mk in mkeys:
+                    pl = row["cells"][mk].get("per_language")
+                    if not isinstance(pl, dict):
+                        continue
+                    for lang, score in sorted(pl.items()):
+                        if score is None:
+                            continue
+                        w.writerow([
+                            sec["title"],
+                            row["key"],
+                            row["label"],
+                            row["unit"],
+                            mk,
+                            model_labels[mk],
+                            lang,
+                            f"{float(score):.2f}",
+                        ])
+                        n_lang_rows += 1
+    return n_lang_rows
+
+
+def main() -> None:
+    data = json.loads(IN_JSON.read_text(encoding="utf-8"))
+    n_lang_rows = export_csv(data)
+
+    models = data["models"]
+    mkeys = [m["key"] for m in models]
+    n_models = len(models)
+
+    # Count live completion stats
+    done_n, run_n, q_n, pend_n, na_n = 0, 0, 0, 0, 0
+    per_model_done = {mk: [0, 0] for mk in mkeys}  # [done, eligible]
+    flat_rows: list[tuple[str, Any]] = []
+    for sec in data["sections"]:
+        flat_rows.append(("section", sec["title"]))
+        for row in sec["rows"]:
+            flat_rows.append(("data", row))
+            for mk in mkeys:
+                st = row["cells"][mk]["status"]
+                if st == "na":
+                    na_n += 1
+                else:
+                    per_model_done[mk][1] += 1
+                    if st == "done":
+                        done_n += 1
+                        per_model_done[mk][0] += 1
+                    elif st == "running":
+                        run_n += 1
+                    elif st == "queued":
+                        q_n += 1
+                    else:
+                        pend_n += 1
+
+    eligible_n = done_n + run_n + q_n + pend_n
+
+    # Geometry
+    label_w = 4.2
+    unit_w = 1.25
+    col_w = 1.65
+    total_w = label_w + unit_w + n_models * col_w
+
+    hdr_h = 1.05
+    sec_h = 0.48
+    row_h = 0.50
+    total_h = hdr_h + sum(sec_h if k == "section" else row_h for k, _ in flat_rows)
+
+    fig_w = 16.5
+    fig_h = max(12.5, total_h * 0.54 + 2.3)
+    fig = plt.figure(figsize=(fig_w, fig_h), dpi=180, facecolor=BG)
+
+    fig.text(
+        0.028, 0.972,
+        "OpenEuroLLM/prelude-v0.1 — Technical Report Evaluation Scorecard (Table 41 Backfill Tracker)",
+        fontsize=14.2, fontweight="bold", color=NAVY, ha="left", va="top",
+    )
+    fig.text(
+        0.028, 0.946,
+        f"Updated: {data['updated_eet']}  ·  Eligible cells filled: {done_n}/{eligible_n} ({100.0*done_n/eligible_n:.1f}%)  ·  "
+        f"Running now: {run_n}  ·  Queued: {q_n}  ·  Pending: {pend_n}  ·  N/A (out-of-context / ref): {na_n}",
+        fontsize=8.8, color=SLATE, ha="left", va="top",
+    )
+
+    # Legend pills
+    lx, ly = 0.028, 0.916
+    legend = [
+        (BEST_BG, BEST_FG, "#86EFAC", "Best in row"),
+        ("#FEF3C7", "#92400E", "#F59E0B", f"RUNNING ({run_n})"),
+        ("#DBEAFE", "#1E40AF", "#60A5FA", f"QUEUED ({q_n})"),
+        ("#F1F5F9", "#334155", "#94A3B8", f"PENDING ({pend_n})"),
+        ("#E2E8F0", "#64748B", "#CBD5E1", "N/A (beyond native max_pos / ref)"),
+    ]
+    for bg_c, fg_c, bd_c, txt in legend:
+        fig.text(
+            lx, ly, f" {txt} ", fontsize=7.4, fontweight="bold", color=fg_c, ha="left", va="center",
+            bbox=dict(boxstyle="round,pad=0.20,rounding_size=0.18", facecolor=bg_c, edgecolor=bd_c, linewidth=0.7),
+        )
+        lx += 0.0056 * len(txt) + 0.020
+
+    ax = fig.add_axes([0.028, 0.050, 0.944, 0.848])
+    ax.set_xlim(0, total_w)
+    ax.set_ylim(0, total_h)
+    ax.axis("off")
+
+    # Header bar
+    y_top = total_h
+    ax.add_patch(Rectangle((0, y_top - hdr_h), total_w, hdr_h, facecolor="#1E293B", edgecolor="none"))
+    ax.text(0.18, y_top - hdr_h * 0.5, "Benchmark (Table 41 + Companion)", color="#FFFFFF", fontsize=9.2, fontweight="bold", va="center", ha="left")
+    ax.text(label_w + unit_w * 0.5, y_top - hdr_h * 0.5, "Metric", color="#CBD5E1", fontsize=8.3, fontweight="bold", va="center", ha="center")
+
+    for j, m in enumerate(models):
+        x = label_w + unit_w + j * col_w
+        cx = x + col_w * 0.5
+        is_lead = m["key"] == data["target_model"]
+        if is_lead:
+            ax.add_patch(Rectangle((x, y_top - hdr_h), col_w, hdr_h, facecolor=LEAD_HDR, edgecolor="none"))
+        d_c, e_c = per_model_done[m["key"]]
+        ax.text(cx, y_top - hdr_h * 0.36, m["short_label"], color="#FFFFFF", fontsize=8.0, fontweight="bold", va="center", ha="center", linespacing=1.12)
+        ax.text(cx, y_top - hdr_h * 0.82, f"{d_c}/{e_c} done", color="#DBEAFE" if is_lead else "#94A3B8", fontsize=7.0, va="center", ha="center")
+
+    # Rows
+    y = y_top - hdr_h
+    data_idx = 0
+    for kind, item in flat_rows:
+        if kind == "section":
+            y -= sec_h
+            ax.add_patch(Rectangle((0, y), total_w, sec_h, facecolor="#E2E8F0", edgecolor=BORDER, linewidth=0.5))
+            ax.text(0.16, y + sec_h * 0.5, item, color=NAVY, fontsize=8.6, fontweight="bold", va="center", ha="left")
+            continue
+
+        row = item
+        y -= row_h
+        data_idx += 1
+        base_bg = "#FFFFFF" if data_idx % 2 == 1 else ROW_ALT
+        ax.add_patch(Rectangle((0, y), total_w, row_h, facecolor=base_bg, edgecolor=BORDER, linewidth=0.45))
+
+        ax.text(0.18, y + row_h * 0.5, row["label"], color=NAVY, fontsize=8.1, fontweight="bold", va="center", ha="left")
+        ax.text(label_w + unit_w * 0.5, y + row_h * 0.5, row["unit"], color=SLATE, fontsize=7.5, va="center", ha="center")
+
+        # Best among numeric done values
+        nums = [
+            float(row["cells"][mk]["value"])
+            for mk in mkeys
+            if row["cells"][mk]["status"] == "done" and row["cells"][mk]["value"] is not None
+        ]
+        best = (max(nums) if row["higher_is_better"] else min(nums)) if nums else None
+
+        for j, mk in enumerate(mkeys):
+            x = label_w + unit_w + j * col_w
+            cx = x + col_w * 0.5
+            cy = y + row_h * 0.5
+            is_lead = mk == data["target_model"]
+            c = row["cells"][mk]
+            st = c["status"]
+
+            if is_lead:
+                ax.add_patch(Rectangle((x + 0.01, y + 0.01), col_w - 0.02, row_h - 0.02, facecolor=LEAD_BG, edgecolor="none"))
+                ax.plot([x, x], [y, y + row_h], color="#93C5FD", linewidth=1.1)
+                ax.plot([x + col_w, x + col_w], [y, y + row_h], color="#93C5FD", linewidth=1.1)
+
+            if st == "done" and c["value"] is not None:
+                v = float(c["value"])
+                is_best = best is not None and abs(v - best) < 1e-6
+                if is_best:
+                    ax.add_patch(Rectangle((x + 0.02, y + 0.02), col_w - 0.04, row_h - 0.04, facecolor=BEST_BG, edgecolor="none"))
+                ax.text(
+                    cx, cy, row["fmt"].format(v),
+                    color=BEST_FG if is_best else (NAVY if is_lead else "#1E293B"),
+                    fontsize=8.4 if (is_lead or is_best) else 8.0,
+                    fontweight="bold" if (is_lead or is_best) else "normal",
+                    va="center", ha="center",
+                )
+            else:
+                bg_c, fg_c, bd_c, pill_lbl = PILL_STYLES[st]
+                note = c.get("note") or ""
+                if st == "na" and note:
+                    pill_lbl = f"N/A ({note.split()[0]})" if "max_pos" in note else "N/A"
+                box = FancyBboxPatch(
+                    (x + 0.14, y + 0.08), col_w - 0.28, row_h - 0.16,
+                    boxstyle="round,pad=0.012,rounding_size=0.07",
+                    facecolor=bg_c, edgecolor=bd_c, linewidth=0.6,
+                )
+                ax.add_patch(box)
+                ax.text(cx, cy, pill_lbl, color=fg_c, fontsize=6.9, fontweight="bold", va="center", ha="center")
+
+    fig.text(
+        0.028, 0.018,
+        "Source: results/prelude_v01_tech_report_table41.json (+ per-language CSV)  ·  RULER 262k re-running at true max_model_len=262144 for all four 262k models  ·  "
+        "Olmo-3-7B-Think is an EN-primary think-only baseline (65k max_pos).",
+        fontsize=7.6, color=SLATE, ha="left", va="bottom",
+    )
+
+    OUT_PNG.parent.mkdir(parents=True, exist_ok=True)
+    tmp = OUT_PNG.with_suffix(".rgba.png")
+    fig.savefig(tmp, dpi=180, facecolor=BG)
+    plt.close(fig)
+    img = Image.open(tmp).convert("RGB")
+    img.save(OUT_PNG, format="PNG", optimize=True)
+    tmp.unlink(missing_ok=True)
+    if ART_PNG.parent.exists():
+        img.save(ART_PNG, format="PNG", optimize=True)
+    print(
+        f"Wrote Table 41 card: {OUT_PNG} ({img.size[0]}x{img.size[1]}), "
+        f"CSV: {OUT_CSV}, per-language CSV: {OUT_PER_LANG_CSV} ({n_lang_rows} rows)"
+    )
+
+
+if __name__ == "__main__":
+    main()
