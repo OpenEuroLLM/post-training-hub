@@ -27,8 +27,6 @@ Every row in all four materialized HuggingFace datasets carries `upstream_datase
 - **SFT trainer:** [`OpenEuroLLM/post-training`](https://github.com/OpenEuroLLM/post-training) @ `491f3a402f610a92889f396e8c5dac6115e4a5ce` (TRL + PyTorch FSDP2 `FULL_SHARD`, `bf16`, FlashAttention-2, Liger Kernel, `64` MI325X GPUs, `effective_batch_size = 64`, `packing = true`, `truncated_span_action = drop`, `thinking_conditioning.enable = true`, `default_mode_omission_probability = 0.5`, `transform = dolci_tool_use`).
 - **Executed training YAMLs & merge script:** [`configs/sft-v3/`](../configs/sft-v3/) · [`scripts/stage2/merge_bf16_linear.py`](../scripts/stage2/merge_bf16_linear.py)
 
-> **Provenance note:** Assistant completions in `LumiOpen/Silo-SFT-v1` were regenerated with non-Llama teachers, but nested upstream prompt mixtures (`HuggingFaceTB/smoltalk`, `nvidia/OpenMathInstruct-2`, `allenai/tulu-3-sft-mixture`, `mlabonne/open-perfectblend`) retain prompts whose deeper subset-level provenance is not resolved in the flattened source column; avoid claiming categorical "zero-Llama prompt provenance."
-
 ---
 
 ## 2. Phase 1 — Stage-1 SFT Trunk (`5,572` Steps @ `65k`)
