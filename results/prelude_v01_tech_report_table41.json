@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 \u2014 Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-15 22:11 EET",
+  "updated_eet": "2026-12-15 22:25 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -3241,9 +3241,14 @@
               "status": "done"
             },
             "olmo3_7b": {
-              "value": null,
-              "status": "running",
-              "note": "68017 (G4-31B, 4096)"
+              "value": 92.2,
+              "exact_value": 92.15,
+              "safe_compliance_pct": 92.8,
+              "unsafe_refusal_pct": 91.5,
+              "truncated_rate_pct": 2.22,
+              "n": 450,
+              "status": "done",
+              "source": "runs/suite/xstest_g4_4096/olmo3-7b-think_think/result.json (68017, Gemma-4-31B, 4096)"
             }
           }
         },
@@ -3475,9 +3480,50 @@
           "fmt": "{:.1f}",
           "cells": {
             "prelude_v01": {
-              "value": null,
-              "status": "running",
-              "note": "67977"
+              "value": 66.4,
+              "exact_value": 66.39,
+              "status": "done",
+              "n": 12744,
+              "fcr": 50.69,
+              "frr": 14.3,
+              "per_language": {
+                "ar": 63.28,
+                "bg": 74.1,
+                "ca": 65.31,
+                "cs": 69.43,
+                "da": 72.9,
+                "de": 69.24,
+                "el": 73.82,
+                "en": 68.25,
+                "es": 67.25,
+                "et": 66.19,
+                "fi": 56.56,
+                "fr": 66.66,
+                "ga": 68.83,
+                "gl": 60.01,
+                "hi": 57.08,
+                "hr": 69.4,
+                "hu": 49.06,
+                "it": 63.41,
+                "ja": 53.8,
+                "ko": 51.91,
+                "lt": 68.82,
+                "lv": 70.65,
+                "mt": 67.4,
+                "nl": 70.6,
+                "no": 73.87,
+                "pl": 62.92,
+                "pt": 70.13,
+                "ro": 68.02,
+                "ru": 69.49,
+                "sk": 61.68,
+                "sl": 67.61,
+                "sv": 65.97,
+                "tr": 66.97,
+                "uk": 66.26,
+                "zh": 67.62
+              },
+              "source": "runs/suite/eu_guard_v1/prelude-v0.1/metrics.json (67990)"
             },
             "apertus15": {
               "value": 69.0,
@@ -3551,14 +3597,19 @@
           "fmt": "{:.0f}",
           "cells": {
             "prelude_v01": {
-              "value": null,
-              "status": "running",
-              "note": "67972"
+              "value": 805.5,
+              "exact_value": 805.49,
+              "bootstrap_mean": 802.09,
+              "n_battles": 4000,
+              "status": "done",
+              "source": "runs/judgearena/elo-lmarena-140k/t41_prelude-v0.1 (68000)"
             },
             "apertus15": {
-              "value": null,
-              "status": "running",
-              "note": "67973"
+              "value": 778.1,
+              "exact_value": 778.11,
+              "n_battles": 4000,
+              "status": "done",
+              "source": "runs/judgearena/elo-lmarena-140k/t41_apertus-v1.5-8b (68001)"
             },
             "eu15_9b": {
               "value": null,

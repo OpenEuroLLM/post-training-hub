@@ -169,15 +169,34 @@ def load_table41_benchmarks(eval_root: Path) -> dict[str, list[dict[str, str]]]:
         ("humaneval_plus", lambda: [(r["task_id"], r["prompt"]) for r in load_dataset("evalplus/humanevalplus", split="test")]),
         ("ifbench", lambda: [(r.get("key", i), r["prompt"]) for i, r in enumerate(load_dataset("allenai/IFBench_test", split="train"))]),
         ("longbench_v2", lambda: [(r.get("_id", i), r["question"]) for i, r in enumerate(load_dataset("THUDM/LongBench-v2", split="train"))]),
-        ("lingsoft_lfbx_23l", lambda: [(i, r.get("gold") or r.get("sentence") or r.get("text") or "") for i, r in enumerate(load_dataset("openeurollm/multilingual-lingsoft-fluency-benchmark", split="test"))]),
+        ("mmlu_pro", lambda: [(r.get("question_id", i), r["question"]) for i, r in enumerate(load_dataset("TIGER-Lab/MMLU-Pro", split="test"))]),
+        ("polymath_eu", lambda: [
+            (f"{lang}:{tier}:{i}", r["question"])
+            for lang in ["en", "de", "fr", "es", "it", "pt"]
+            for tier in ["low", "medium", "high", "top"]
+            for i, r in enumerate(load_dataset("Qwen/PolyMath", lang, split=tier))
+        ]),
+        ("lingsoft_lfbx_23l", lambda: [
+            (f"{cfg}:{i}", r.get("gold") or r.get("sentence") or r.get("text") or "")
+            for cfg in [
+                "shared_manual_cs", "shared_manual_da", "shared_manual_de", "shared_manual_el",
+                "shared_manual_fi", "shared_manual_it", "shared_manual_sk", "shared_manual_sv",
+                "shared_auto_bg", "shared_auto_es", "shared_auto_et", "shared_auto_fr",
+                "shared_auto_ga", "shared_auto_hr", "shared_auto_hu", "shared_auto_lt",
+                "shared_auto_lv", "shared_auto_mt", "shared_auto_nl", "shared_auto_pl",
+                "shared_auto_pt", "shared_auto_ro", "shared_auto_sl",
+            ]
+            for i, r in enumerate(load_dataset("openeurollm/multilingual-lingsoft-fluency-benchmark", cfg, split="test"))
+        ]),
         ("multi_if_5l", lambda: [
             (f"{r.get('language','')}:{r.get('key', i)}", " ".join(r["prompt"]) if isinstance(r.get("prompt"), list) else str(r.get("prompt", "")))
             for i, r in enumerate(load_dataset("facebook/Multi-IF", split="train"))
             if str(r.get("language", "")).lower() in {"en", "english", "fr", "french", "es", "spanish", "it", "italian", "pt", "portuguese"}
         ]),
-        ("bfcl_nonlive", lambda: [
-            (r.get("id", i), str(r.get("question", "")))
-            for i, r in enumerate(load_dataset("gorilla-llm/Berkeley-Function-Calling-Leaderboard", split="train"))
+        ("m_arenahard_v2", lambda: [
+            (r.get("uid", i), r["prompt"])
+            for i, r in enumerate(load_dataset("CohereLabs/m-ArenaHard-v2.0", split="test"))
+            if r.get("lang") in {"cs", "de", "el", "en", "es", "fr", "it", "nl", "pl", "pt", "ro", "tr", "uk"}
         ]),
     ]
     for name, fn in hf_loaders:
@@ -253,7 +272,8 @@ _BENCH_NAMES: list[str] = []
 def scan_parquet_file(args: tuple[str, str, int]) -> dict[str, Any]:
     pool_name, path_str, max_samples_per_bench = args
     pf = pq.ParquetFile(path_str)
-    cols = [c for c in ["source", "role", "content", "id"] if c in pf.schema.names]
+    top_cols = set(pf.schema_arrow.names)
+    cols = [c for c in ["source", "messages", "content", "id"] if c in top_cols]
 
     exact_hits: dict[tuple[str, int], set[int]] = defaultdict(set)
     any_hits: dict[tuple[str, int], set[int]] = defaultdict(set)
@@ -263,25 +283,36 @@ def scan_parquet_file(args: tuple[str, str, int]) -> dict[str, Any]:
     sample_matches: dict[tuple[str, int], list[dict[str, Any]]] = defaultdict(list)
 
     n_rows = 0
-    for batch in pf.iter_batches(batch_size=8192, columns=cols):
+    for batch in pf.iter_batches(batch_size=4096, columns=cols):
         py = batch.to_pydict()
-        contents = py.get("content") or []
-        roles = py.get("role") or [None] * len(contents)
-        sources = py.get("source") or ["unknown"] * len(contents)
-        ids = py.get("id") or [None] * len(contents)
+        msgs_col = py.get("messages")
+        contents_col = py.get("content")
+        batch_len = len(msgs_col) if msgs_col is not None else len(contents_col or [])
+        sources = py.get("source") or ["unknown"] * batch_len
+        ids = py.get("id") or [None] * batch_len
 
-        for idx in range(len(contents)):
+        for idx in range(batch_len):
             n_rows += 1
             src = str(sources[idx] or "unknown")
             # Split Phase 1 FinePDFs EU-34 replay out cleanly as its own pool
             eff_pool = "phase1_finepdfs_eu34" if (pool_name == "phase1_sft" and "finepdfs" in src.lower()) else pool_name
-            turns = contents[idx]
-            if not turns:
+            turn_list: list[str] = []
+            if msgs_col is not None:
+                m_row = msgs_col[idx]
+                if isinstance(m_row, list):
+                    for m in m_row:
+                        if isinstance(m, dict):
+                            c = m.get("content")
+                            if isinstance(c, str) and c:
+                                turn_list.append(c)
+            elif contents_col is not None:
+                c_row = contents_col[idx]
+                if isinstance(c_row, str) and c_row:
+                    turn_list.append(c_row)
+                elif isinstance(c_row, list):
+                    turn_list.extend(t for t in c_row if isinstance(t, str) and t)
+            if not turn_list:
                 continue
-            if isinstance(turns, str):
-                turn_list = [turns]
-            else:
-                turn_list = [t for t in turns if isinstance(t, str) and t]
 
             # Exact check per turn + combined text n-gram check
             all_words: list[str] = []
