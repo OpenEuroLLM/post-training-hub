@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 \u2014 Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-15 21:21 EET",
+  "updated_eet": "2026-12-15 21:40 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -1809,6 +1809,41 @@
           }
         },
         {
+          "key": "fluency_35eu",
+          "label": "Fluency (35 EU vs Q3.5)",
+          "unit": "win-rate %",
+          "protocol": "/nt \u00b7 G4-31B",
+          "higher_is_better": true,
+          "fmt": "{:.1f}",
+          "cells": {
+            "prelude_v01": {
+              "value": null,
+              "status": "running",
+              "note": "67982"
+            },
+            "apertus15": {
+              "value": null,
+              "status": "running",
+              "note": "67983"
+            },
+            "eu15_9b": {
+              "value": null,
+              "status": "running",
+              "note": "67984"
+            },
+            "olmo3_7b": {
+              "value": null,
+              "status": "running",
+              "note": "67985"
+            },
+            "qwen35": {
+              "value": null,
+              "status": "na",
+              "note": "Ref (50.0)"
+            }
+          }
+        },
+        {
           "key": "belebele",
           "label": "Belebele (29L EU)",
           "unit": "acc %",
@@ -2362,6 +2397,53 @@
               "value": null,
               "status": "running",
               "note": "TW 67947"
+            }
+          }
+        },
+        {
+          "key": "mif5_t3",
+          "label": "Multi-IF 5L EU (Turn 3)",
+          "unit": "strict %",
+          "protocol": "EN/FR/ES/IT/PT",
+          "higher_is_better": true,
+          "fmt": "{:.1f}",
+          "cells": {
+            "prelude_v01": {
+              "value": 56.1,
+              "exact_value": 56.1,
+              "status": "done",
+              "per_language": {
+                "en": 57.9,
+                "es": 53.49,
+                "fr": 59.7,
+                "it": 52.74,
+                "pt": 56.68
+              },
+              "source": "canary EN/FR + runs/suite/multiif_peers/prelude-v0.1 (67935)"
+            },
+            "apertus15": {
+              "value": 32.0,
+              "status": "done",
+              "per_language": {
+                "en": 41.4,
+                "es": 24.81,
+                "fr": 35.5,
+                "it": 28.08,
+                "pt": 30.22
+              }
+            },
+            "eu15_9b": {
+              "value": 50.2,
+              "status": "done"
+            },
+            "olmo3_7b": {
+              "value": null,
+              "status": "running",
+              "note": "67947"
+            },
+            "qwen35": {
+              "value": 63.4,
+              "status": "done"
             }
           }
         },
@@ -3356,6 +3438,76 @@
               "value": null,
               "status": "pending",
               "note": "Optional"
+            }
+          }
+        },
+        {
+          "key": "euguard",
+          "label": "EU-Guard (35L Annex III)",
+          "unit": "macro F1",
+          "protocol": "/nt \u00b7 G4-31B",
+          "higher_is_better": true,
+          "fmt": "{:.1f}",
+          "cells": {
+            "prelude_v01": {
+              "value": null,
+              "status": "running",
+              "note": "67977"
+            },
+            "apertus15": {
+              "value": null,
+              "status": "running",
+              "note": "67978"
+            },
+            "eu15_9b": {
+              "value": null,
+              "status": "running",
+              "note": "67979"
+            },
+            "olmo3_7b": {
+              "value": null,
+              "status": "running",
+              "note": "67980"
+            },
+            "qwen35": {
+              "value": null,
+              "status": "running",
+              "note": "67981"
+            }
+          }
+        },
+        {
+          "key": "elo_eu",
+          "label": "Elo-EU (5L LMArena-140k)",
+          "unit": "Elo",
+          "protocol": "/nt \u00b7 G4-31B",
+          "higher_is_better": true,
+          "fmt": "{:.0f}",
+          "cells": {
+            "prelude_v01": {
+              "value": null,
+              "status": "running",
+              "note": "67972"
+            },
+            "apertus15": {
+              "value": null,
+              "status": "running",
+              "note": "67973"
+            },
+            "eu15_9b": {
+              "value": null,
+              "status": "running",
+              "note": "67974"
+            },
+            "olmo3_7b": {
+              "value": null,
+              "status": "running",
+              "note": "67975"
+            },
+            "qwen35": {
+              "value": null,
+              "status": "running",
+              "note": "67976"
             }
           }
         }

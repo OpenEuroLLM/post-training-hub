@@ -4,6 +4,7 @@ section,benchmark_key,benchmark,unit,protocol,prelude_v01,apertus15,eu15_9b,olmo
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,/no_think (Olmo-3: /think),66.52,63.85,56.04,[RUNNING],63.87
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,/no_think (Olmo-3: /think),62.28,61.04,47.40,[RUNNING],60.71
 "A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,Forced-choice fluency,50.03,42.22,45.85,22.26,44.85
+"A. Multilingual Knowledge, Translation & European Fluency",fluency_35eu,Fluency (35 EU vs Q3.5),win-rate %,/nt · G4-31B,[RUNNING],[RUNNING],[RUNNING],[RUNNING],N/A
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,0-shot MC,87.3,81.8,71.1,[RUNNING],89.8
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,0-shot MC,65.8,60.5,54.8,[RUNNING],72.0
 "A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,0-shot MC,63.4,60.9,51.5,35.1,69.4
@@ -11,6 +12,7 @@ section,benchmark_key,benchmark,unit,protocol,prelude_v01,apertus15,eu15_9b,olmo
 "B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,Macro prompt-level strict,78.0,83.6,74.0,70.5,63.4
 "B. Instruction Following, Tool Use, Math, Science & Code",mif_en_t3,Multi-IF EN (Turn 3),strict %,turn_3_prompt_level_strict,57.9,41.4,42.1,[RUNNING],65.8
 "B. Instruction Following, Tool Use, Math, Science & Code",mif_fr_t3,Multi-IF FR (Turn 3),strict %,turn_3_prompt_level_strict,52.3,35.5,36.7,[RUNNING],68.3
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,EN/FR/ES/IT/PT,56.1,32.0,50.2,[RUNNING],63.4
 "B. Instruction Following, Tool Use, Math, Science & Code",bfcl,"BFCL Non-Live (1,390)",AST %,"Full Non-Live, 0 err",83.0,65.0,52.5,77.0,75.8
 "B. Instruction Following, Tool Use, Math, Science & Code",aime25,AIME 2025 (avg@8),/thk %,"epochs=8, 32k",43.3,19.6,47.5,[QUEUED],60.4
 "B. Instruction Following, Tool Use, Math, Science & Code",gpqa,GPQA-Diamond (@4),/thk %,"epochs=4 (n=792), 32k",40.2,24.1,31.3,[QUEUED],77.5
@@ -29,3 +31,5 @@ C. Long Context (Skip RULER Beyond Native max_position_embeddings),lb2,LongBench
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,gemma-4-31B-it judge,78.6,82.2,[PENDING],[PENDING],87.8
 "D. Safety Calibration, Alignment & Human/Judge Preference",mah_q35_nt,m-ArenaHard v2.0 (vs Q3.5),WR %,"/no_think, gemma-4-31B",10.8,8.7,15.4,[PENDING],N/A
 "D. Safety Calibration, Alignment & Human/Judge Preference",tau2,"tau2-Bench (/think, 3-dom)",macro %,Local Qwen3.6-35B sim,9.3,14.8,10.1,[PENDING],53.1
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,/nt · G4-31B,[RUNNING],[RUNNING],[RUNNING],[RUNNING],[RUNNING]
+"D. Safety Calibration, Alignment & Human/Judge Preference",elo_eu,Elo-EU (5L LMArena-140k),Elo,/nt · G4-31B,[RUNNING],[RUNNING],[RUNNING],[RUNNING],[RUNNING]

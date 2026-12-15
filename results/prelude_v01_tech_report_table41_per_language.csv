@@ -877,6 +877,16 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,qwen35,Qwen3.5-9B,en,57.49
 "B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,qwen35,Qwen3.5-9B,es,72.17
 "B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,qwen35,Qwen3.5-9B,fr,60.43
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,prelude_v01,OpenEuroLLM/prelude-v0.1,en,57.90
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,prelude_v01,OpenEuroLLM/prelude-v0.1,es,53.49
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,prelude_v01,OpenEuroLLM/prelude-v0.1,fr,59.70
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,prelude_v01,OpenEuroLLM/prelude-v0.1,it,52.74
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,prelude_v01,OpenEuroLLM/prelude-v0.1,pt,56.68
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,apertus15,Apertus 1.5 (8B),en,41.40
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,apertus15,Apertus 1.5 (8B),es,24.81
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,apertus15,Apertus 1.5 (8B),fr,35.50
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,apertus15,Apertus 1.5 (8B),it,28.08
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,apertus15,Apertus 1.5 (8B),pt,30.22
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,prelude_v01,OpenEuroLLM/prelude-v0.1,de,48.80
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,prelude_v01,OpenEuroLLM/prelude-v0.1,en,55.80
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,prelude_v01,OpenEuroLLM/prelude-v0.1,es,51.00
