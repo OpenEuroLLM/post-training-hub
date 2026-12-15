@@ -214,6 +214,21 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),pt,55.87
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),ro,53.84
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),uk,47.89
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,cs_CZ,33.56
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,de_DE,48.27
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,el_GR,29.48
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,es_MX,60.80
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,et_EE,23.36
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,fi_FI,46.34
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,fr_FR,56.92
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,hu_HU,28.98
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,is_IS,21.59
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,it_IT,57.72
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,nl_NL,50.32
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,pl_PL,38.92
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,pt_PT,55.45
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,ro_RO,54.56
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,uk_UA,40.62
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,cs,56.62
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,de,56.80
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,el,61.92
@@ -365,40 +380,40 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,sv,70.63
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,tr,62.47
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,uk,61.73
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,bg,66.00
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,bs,59.81
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,ca,57.81
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,cs,64.02
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,da,63.81
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,de,59.78
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,el,62.06
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,es,62.09
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,et,61.49
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,eu,55.27
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,fi,55.37
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,fr,64.60
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,ga,65.26
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,gl,57.62
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,hr,65.74
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,hu,59.61
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,is,58.90
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,it,69.72
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,lt,60.68
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,lv,54.39
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,mk,68.28
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,mt,62.68
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,nl,67.90
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,no,59.48
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,pl,64.94
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,pt,72.94
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,ro,65.00
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,sk,57.49
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,sl,66.92
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,sq,63.81
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,sr,58.14
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,sv,71.27
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,tr,58.61
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,uk,55.95
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,bg,67.16
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,bs,59.66
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,ca,58.70
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,cs,62.26
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,da,64.22
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,de,61.86
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,el,62.76
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,es,63.97
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,et,61.41
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,eu,56.04
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,fi,58.02
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,fr,65.00
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,ga,66.28
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,gl,59.62
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,hr,67.38
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,hu,60.99
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,is,60.16
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,it,71.66
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,lt,62.19
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,lv,56.09
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,mk,67.88
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,mt,64.75
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,nl,69.77
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,no,62.53
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,pl,65.16
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,pt,75.38
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,ro,66.77
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,sk,57.86
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,sl,65.99
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,sq,68.50
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,sr,57.30
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,sv,70.39
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,tr,59.28
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,uk,58.45
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,apertus15,Apertus 1.5 (8B),bg,66.57
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,apertus15,Apertus 1.5 (8B),bs,57.94
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,apertus15,Apertus 1.5 (8B),ca,57.58
