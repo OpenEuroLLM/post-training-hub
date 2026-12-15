@@ -10,7 +10,7 @@ This standalone document covers the **Supervised Fine-Tuning (SFT) release model
 
 | Artifact | HuggingFace Repo (Pinned Revision) | Volume (Rows · Stored `n_tokens`) | Notes |
 |---|---|---|---|
-| **Final SFT Model** | [`OpenEuroLLM/prelude-v0.1`](https://huggingface.co/OpenEuroLLM/prelude-v0.1) (`9efc8ad195`) | `399` BF16 tensors (`262k` ctx) | `0.55 / 0.25 / 0.20` CPU `float32 → bfloat16` linear merge |
+| **Final SFT Model** | [`OpenEuroLLM/prelude-v0.1`](https://huggingface.co/OpenEuroLLM/prelude-v0.1) (`34af8ca65c`) | `399` BF16 tensors (`262k` ctx) | `0.55 / 0.25 / 0.20` CPU `float32 → bfloat16` linear merge |
 | **Phase 1 SFT Dataset** | [`OpenEuroLLM/prelude-v0.1-phase-1`](https://huggingface.co/datasets/OpenEuroLLM/prelude-v0.1-phase-1) (`c146aca81f`) | `8,089,478` rows · `21.87B` tok (`47` shards) | SFT chat/reasoning rows (`94.80%` of Phase-1 tokens) |
 | **Phase 1 Prose Replay** *(mixed separately)* | [`HuggingFaceFW/finepdfs`](https://huggingface.co/datasets/HuggingFaceFW/finepdfs) via [`prepare_finepdfs_eu35_replay.py`](../scripts/clean/prepare_finepdfs_eu35_replay.py) | `378,875` rows · `1.20B` tok (`5.20%`) | Non-SFT EU-34 document-continuation prose replay (omitted from `prelude-v0.1-phase-1`; mixed at `5.20%` in Phase 1 only, dropped in Phase 2) |
 | **Phase 2 Arm 1 (`55%`)** | [`OpenEuroLLM/prelude-v0.1-phase-2-S2-2s-safe`](https://huggingface.co/datasets/OpenEuroLLM/prelude-v0.1-phase-2-S2-2s-safe) (`99f7375091`) | `630,954` rows · `1.125B` tok (`4` shards) | EU-dense anchor + `40M` stripped EU `/no_think` bridge + `gemma-4-31B-it` safety calibration |

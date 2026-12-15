@@ -421,11 +421,13 @@ tags:
 
 # OpenEuroLLM Prelude v0.1 (`OpenEuroLLM/prelude-v0.1`)
 
-**`OpenEuroLLM/prelude-v0.1`** is the 9B-parameter multilingual Supervised Fine-Tuning (SFT) release model (formerly staged internally as `Prelude 9B SFT v3` / `S2-Merge-Trio-Safe`), supporting **35 OpenEuroLLM release languages** (`34` non-English European languages + English) with a native `262,144`-token context window (`Qwen3ForCausalLM`, `rope_theta = 20,000,000`) and dual `/think` / `/no_think` reasoning modes.
+**`OpenEuroLLM/prelude-v0.1`** is the 9B-parameter multilingual Supervised Fine-Tuning (SFT) release model (formerly staged internally as `Prelude 9B SFT v3` / `S2-Merge-Trio-Safe`), supporting **35 OpenEuroLLM release languages** (`34` non-English European languages + English) with a native `262,144`-token context window (`Qwen3ForCausalLM`, `rope_theta = 20,000,000`, `model_vocab_size = 262,145` [`262,144` SentencePiece pieces + pad slot `262144`]) and dual `/think` / `/no_think` reasoning modes.
 
 ## Training Summary & Materialized Datasets
 
-1. **Phase 1 — Stage-1 SFT Trunk (`5,572` steps @ `65k`):** Trained on [`OpenEuroLLM/prelude-v0.1-phase-1`](https://huggingface.co/datasets/OpenEuroLLM/prelude-v0.1-phase-1) (`8,089,478` SFT rows / `21.87B` tokens) mixed with `5.20%` (`1.20B` tokens) of EU-34 `HuggingFaceFW/finepdfs` prose replay ([`prepare_finepdfs_eu35_replay.py`]({HUB_BASE}/scripts/clean/prepare_finepdfs_eu35_replay.py)).
+1. **Phase 1 — Stage-1 SFT Trunk (`5,572` steps @ `65k`, `23.07B` stored tokens):**
+   - **Materialized SFT corpus (`94.80%` / `21.87B` tokens, `8,089,478` rows):** [`OpenEuroLLM/prelude-v0.1-phase-1`](https://huggingface.co/datasets/OpenEuroLLM/prelude-v0.1-phase-1)
+   - **EU-34 `FinePDFs` prose replay (`5.20%` / `1.20B` tokens, `378,875` rows, mixed separately):** Streamed from [`HuggingFaceFW/finepdfs`](https://huggingface.co/datasets/HuggingFaceFW/finepdfs) across all `34` non-English OpenEuroLLM languages (`~35M` tokens/language, `2,000–16,000`-token document continuation pairs) via [`scripts/clean/prepare_finepdfs_eu35_replay.py`]({HUB_BASE}/scripts/clean/prepare_finepdfs_eu35_replay.py) to preserve native European prose fluency during English-majority `/think` SFT. Because it is non-SFT PDF continuation text, it is intentionally omitted from `OpenEuroLLM/prelude-v0.1-phase-1` and should be generated and mixed at `5.20%` for Phase-1 reconstruction; it is dropped completely (`0%`) in Phase 2.
 2. **Phase 2 — Three Independent Specialist Cooldowns & Linear Merge (`0.55 / 0.25 / 0.20`):**
    - **`S2-2s-Safe` (`55%` weight, `545` steps @ `32k`):** [`OpenEuroLLM/prelude-v0.1-phase-2-S2-2s-safe`](https://huggingface.co/datasets/OpenEuroLLM/prelude-v0.1-phase-2-S2-2s-safe)
    - **`S2-4 Short-Think` (`25%` weight, `532` steps @ `32k`):** [`OpenEuroLLM/prelude-v0.1-phase-2-S2-4-short-think`](https://huggingface.co/datasets/OpenEuroLLM/prelude-v0.1-phase-2-S2-4-short-think)
@@ -435,8 +437,9 @@ tags:
 
 - **Technical report reference:** [`docs/prelude-v0.1-tech-report-handoff.md`]({HUB_BASE}/docs/prelude-v0.1-tech-report-handoff.md)
 - **Dataset materialization script:** [`scripts/release/materialize_prelude_v01_datasets.py`]({HUB_BASE}/scripts/release/materialize_prelude_v01_datasets.py)
-- **Merge script:** [`scripts/stage2/merge_s2_trio_safe_bf16.sbatch`]({HUB_BASE}/scripts/stage2/merge_s2_trio_safe_bf16.sbatch)
-- **Executed SFT configs:** [`configs/sft-v3/`]({HUB_BASE}/configs/sft-v3/)
+- **FinePDFs EU-34 replay script:** [`scripts/clean/prepare_finepdfs_eu35_replay.py`]({HUB_BASE}/scripts/clean/prepare_finepdfs_eu35_replay.py)
+- **Merge script:** [`scripts/stage2/merge_bf16_linear.py`]({HUB_BASE}/scripts/stage2/merge_bf16_linear.py)
+- **Executed SFT configs & manifest:** [`configs/sft-v3/`]({HUB_BASE}/configs/sft-v3/)
 """
 
 
