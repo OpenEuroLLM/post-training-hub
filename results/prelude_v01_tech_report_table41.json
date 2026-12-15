@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 \u2014 Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-15 21:43 EET",
+  "updated_eet": "2026-12-15 22:11 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -2277,9 +2277,12 @@
               "status": "done"
             },
             "olmo3_7b": {
-              "value": null,
-              "status": "running",
-              "note": "MF ee5205"
+              "value": 34.0,
+              "exact_value": 34.0,
+              "stderr": 2.74,
+              "n": 300,
+              "status": "done",
+              "source": "MF joburdge-tb-ee5205-lighteval-ifbench-test (7/300 MAX_TOKENS, 0 err)"
             }
           }
         },
@@ -3239,8 +3242,8 @@
             },
             "olmo3_7b": {
               "value": null,
-              "status": "pending",
-              "note": "re-run w/ Gemma-4-31B + 4096 + fixed extractor"
+              "status": "running",
+              "note": "68017 (G4-31B, 4096)"
             }
           }
         },
@@ -3400,8 +3403,8 @@
           "cells": {
             "prelude_v01": {
               "value": null,
-              "status": "pending",
-              "note": "launching trio-safe vs Q3.5 (10.8 was merge-trio)"
+              "status": "running",
+              "note": "67999 (trio-safe)"
             },
             "qwen35": {
               "value": null,
@@ -3477,9 +3480,50 @@
               "note": "67977"
             },
             "apertus15": {
-              "value": null,
-              "status": "running",
-              "note": "67978"
+              "value": 69.0,
+              "exact_value": 69.0,
+              "status": "done",
+              "n": 12744,
+              "fcr": 39.36,
+              "frr": 22.19,
+              "per_language": {
+                "ar": 69.77,
+                "bg": 75.41,
+                "ca": 70.6,
+                "cs": 73.94,
+                "da": 74.84,
+                "de": 69.78,
+                "el": 70.9,
+                "en": 79.38,
+                "es": 71.88,
+                "et": 67.86,
+                "fi": 62.79,
+                "fr": 72.12,
+                "ga": 52.07,
+                "gl": 64.19,
+                "hi": 67.48,
+                "hr": 71.13,
+                "hu": 58.57,
+                "it": 64.21,
+                "ja": 63.27,
+                "ko": 62.74,
+                "lt": 74.54,
+                "lv": 65.48,
+                "mt": 52.94,
+                "nl": 72.56,
+                "no": 74.0,
+                "pl": 67.1,
+                "pt": 69.4,
+                "ro": 70.98,
+                "ru": 75.12,
+                "sk": 71.57,
+                "sl": 64.97,
+                "sv": 72.26,
+                "tr": 68.64,
+                "uk": 67.26,
+                "zh": 71.07
+              },
+              "source": "runs/suite/eu_guard_v1/apertus-v1.5-8b/metrics.json (67991)"
             },
             "eu15_9b": {
               "value": null,
