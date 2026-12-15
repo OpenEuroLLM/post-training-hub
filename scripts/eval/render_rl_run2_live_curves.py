@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render unified 8-panel stitched Phase-3 RLVR live dashboard (Global Steps 1 -> current).
+"""Render unified 10-panel stitched Phase-3 RLVR live dashboard (Global Steps 1 -> current).
 
 Stitches Run 1 (steps 1..150) -> Run 2 (151..300, SampleMixer + ThinkFormatPenalty) ->
 Run 3d (301..N, job 67615, LR 4e-7->1.5e-7, max_norm=0.5, KL=3e-3, slack=0, no pre-shaping group drop,
@@ -10,11 +10,13 @@ Panels:
   A. Overall Reward & Rollout Health (Reward, Trainable %, Truncation %, Stale Cancel %)
   B. Per-Environment Reward — All 9 Environments (5-step MA)
   C. Trainer Stability — Policy Entropy, Grad Norm & Flat Mismatch KL
-  D. Hard Native EU Fluency Guard — Lingsoft LFBx 23L (31/31 green >= 49.5%)
+  D. Hard Native EU Fluency Guard — Lingsoft LFBx 23L
   E. Per-Environment Batch Share — All 9 Envs (SampleMixer)
-  F. Token-Level Format Validity — ThinkFormatPenaltyConfig (LIVE through Run 3)
+  F. Token-Level Format Validity — ThinkFormatPenaltyConfig (LIVE through Run 3d)
   G. Thinking Tokens per Environment (CoT length across /think envs)
   H. Answer / Post-Think Output Tokens per Environment (all envs)
+  I. Per-Environment GibberishFilter Rate — All 9 Envs (R2 -> R3d, 5-step MA)
+  J. Per-Environment Stale-Cancel Rate (Error %) — All 9 Envs (R3d, 5-step MA)
 """
 
 from __future__ import annotations
@@ -103,8 +105,8 @@ def main() -> None:
     max_g = xs[-1]
     max_r3d_local = max(0, max_g - 300)
 
-    fig, axes = plt.subplots(4, 2, figsize=(16.2, 19.2))
-    ax1, ax2, ax3, ax4, ax5, ax6, ax7, ax8 = axes.flat
+    fig, axes = plt.subplots(5, 2, figsize=(16.2, 23.8))
+    ax1, ax2, ax3, ax4, ax5, ax6, ax7, ax8, ax9, ax10 = axes.flat
 
     env_specs = [
         ("english-math", "EN Math", "#1D4ED8", "-"),
@@ -336,6 +338,77 @@ def main() -> None:
     ax8.set_title("H. Answer (Post-Think) & /no_think Output Tokens (5-step MA)", fontsize=10.5, fontweight="bold", pad=8)
     ax8.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, fontsize=7.4, framealpha=0.95)
 
+    # --- Panel I: Per-Environment GibberishFilter Rate (R2 -> R3d, All 9 Envs) ---
+    gib_r2 = r2.get("gibberish", {})
+    gib_r3d = r3d.get("gibberish", {})
+    rep_r3d = r3d.get("repetition", {})
+    gib_max_g = max_g
+    for ekey, elabel, col, ls in env_specs:
+        pts2 = [(150 + p[0], 100.0 * p[1]) for p in gib_r2.get(ekey, [])]
+        pts3 = [(300 + p[0], 100.0 * p[1]) for p in gib_r3d.get(ekey, [])]
+        pts = sorted(pts2 + pts3)
+        if not pts:
+            continue
+        gib_max_g = max(gib_max_g, pts[-1][0])
+        exs, eys = [p[0] for p in pts], [p[1] for p in pts]
+        ax9.plot(exs, eys, color=col, linewidth=0.6, alpha=0.14)
+        segs = seg_ma(exs, eys, splits=splits, win=5)
+        last_val = segs[-1][1][-1] if segs else eys[-1]
+        for i, (mx, my) in enumerate(segs):
+            ax9.plot(mx, my, color=col, linewidth=1.9, linestyle=ls,
+                     label=f"{elabel} ({last_val:.1f}%)" if i == 0 else None)
+    # Aggregate bold dashed line
+    agg_g2 = [(150 + p[0], 100.0 * p[1]) for p in gib_r2.get("agg", [])]
+    agg_g3 = [(300 + p[0], 100.0 * p[1]) for p in gib_r3d.get("agg", [])]
+    agg_g = sorted(agg_g2 + agg_g3)
+    if agg_g:
+        axs, ays = [p[0] for p in agg_g], [p[1] for p in agg_g]
+        segs = seg_ma(axs, ays, splits=splits, win=5)
+        last_agg = segs[-1][1][-1] if segs else ays[-1]
+        for i, (mx, my) in enumerate(segs):
+            ax9.plot(mx, my, color="#0F172A", linewidth=2.2, linestyle=":",
+                     label=f"All 9 Envs ({last_agg:.1f}%)" if i == 0 else None)
+    ax9.axhline(40.0, color="#DC2626", linestyle=":", linewidth=1.1, alpha=0.75)
+    ax9.text(154, 41.2, "Run 3b/3c garble danger zone (>=40%)", fontsize=7.5, color="#DC2626", fontweight="bold")
+    rep_agg = rep_r3d.get("agg", [])
+    rep_latest = 100.0 * rep_agg[-1][1] if rep_agg else 0.0
+    ax9.set_xlim(148, gib_max_g + 8)
+    ax9.set_ylim(-1, 52)
+    ax9.set_xlabel("Global RLVR Step (tid>100k & lp<-log(V)-2; RepFilter latest: %.2f%%)" % rep_latest, fontsize=8.5)
+    ax9.set_ylabel("GibberishFilter Flagged (%, 5-step MA)", fontsize=9.3, fontweight="bold")
+    ax9.set_title("I. Per-Env GibberishFilter Rate — All 9 Envs (R2 → R3d, RepFilter %.1f%%)" % rep_latest, fontsize=10.3, fontweight="bold", pad=8)
+    ax9.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, fontsize=7.3, framealpha=0.95)
+
+    # --- Panel J: Per-Environment Stale-Cancel Rate (Error %, Run 3d) ---
+    env_err_r3d = r3d.get("env_error", {})
+    err_max_g = max_g
+    for ekey, elabel, col, ls in env_specs:
+        pts = sorted([(300 + p[0], float(p[1])) for p in env_err_r3d.get(ekey, [])])
+        if not pts:
+            continue
+        err_max_g = max(err_max_g, pts[-1][0])
+        exs, eys = [p[0] for p in pts], [p[1] for p in pts]
+        ax10.plot(exs, eys, color=col, linewidth=0.7, alpha=0.18)
+        segs = seg_ma(exs, eys, splits=splits, win=5)
+        last_val = segs[-1][1][-1] if segs else eys[-1]
+        for i, (mx, my) in enumerate(segs):
+            ax10.plot(mx, my, color=col, linewidth=2.0, linestyle=ls,
+                      label=f"{elabel} ({last_val:.1f}%)" if i == 0 else None)
+    agg_err_pts = sorted([(300 + p[0], float(p[1])) for p in r3d.get("agg_error", [])])
+    if agg_err_pts:
+        axs, ays = [p[0] for p in agg_err_pts], [p[1] for p in agg_err_pts]
+        segs = seg_ma(axs, ays, splits=splits, win=5)
+        last_ae = segs[-1][1][-1] if segs else ays[-1]
+        for i, (mx, my) in enumerate(segs):
+            ax10.plot(mx, my, color="#0F172A", linewidth=2.2, linestyle=":",
+                      label=f"All 9 Envs ({last_ae:.1f}%)" if i == 0 else None)
+    ax10.set_xlim(299, err_max_g + 4)
+    ax10.set_ylim(-1, 42)
+    ax10.set_xlabel("Global RLVR Step (Run 3d, max_off_policy_steps=1; long-CoT survivorship watch)", fontsize=8.5)
+    ax10.set_ylabel("Stale-Cancel / Error Rate (%, 5-step MA)", fontsize=9.3, fontweight="bold")
+    ax10.set_title("J. Per-Env Stale-Cancel Rate — All 9 Envs (Long-CoT Bias Monitor)", fontsize=10.3, fontweight="bold", pad=8)
+    ax10.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, fontsize=7.3, framealpha=0.95)
+
     # Vertical markers across all global-step panels
     for _ax in (ax1, ax2, ax3, ax4, ax5, ax7, ax8):
         _ax.axvline(60, color="#7C3AED", linestyle=":", linewidth=1.1, alpha=0.65, zorder=2)
@@ -344,10 +417,13 @@ def main() -> None:
             _ax.axvline(300, color="#059669", linestyle="--", linewidth=1.5, alpha=0.90, zorder=3)
         if max_g >= 344:
             _ax.axvline(344, color="#0284C7", linestyle=":", linewidth=1.2, alpha=0.80, zorder=2)
-    if max_g > 300:
-        ax6.axvline(300, color="#059669", linestyle="--", linewidth=1.5, alpha=0.90, zorder=3)
-    if max_g >= 344:
-        ax6.axvline(344, color="#0284C7", linestyle=":", linewidth=1.2, alpha=0.80, zorder=2)
+    for _ax in (ax6, ax9):
+        if max_g > 300:
+            _ax.axvline(300, color="#059669", linestyle="--", linewidth=1.5, alpha=0.90, zorder=3)
+        if max_g >= 344:
+            _ax.axvline(344, color="#0284C7", linestyle=":", linewidth=1.2, alpha=0.80, zorder=2)
+    if err_max_g >= 344:
+        ax10.axvline(344, color="#0284C7", linestyle=":", linewidth=1.2, alpha=0.80, zorder=2)
 
     # Annotate restart markers on Panel A & NLTK fix on Panel B
     ax1.text(62, 0.788, "s60\nsafety_v2", fontsize=7.0, color="#7C3AED", va="top", ha="left")
