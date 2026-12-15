@@ -1,11 +1,11 @@
 benchmark_key,benchmark,model_key,model,status,display_value,display_suffix,protocol_override,source,note
-flores_nt,FLORES+ (34L EU),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW 67960
+flores_nt,FLORES+ (34L EU),olmo3_7b,Olmo-3-7B-Think,done,39.43†,†,"think-only model (mode=think, max_tokens=8192, n=6,800)",runs/suite/flores_plus_34l/olmo3-7b-think_think/result.json,"68085; chrF++=39.43 (en->xx 32.52, xx->en 46.34, BLEU 15.04, 0.0% err, 6.49% trunc, 6.35% unclosed_think)"
 wmt_nt,WMT24++ (15L EU),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW 67953
 bq_para_nt,BOUQuET Para (34L EU),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW 67962
 bq_sent_nt,BOUQuET Sent (34L EU),olmo3_7b,Olmo-3-7B-Think,done,39.11†,†,"think-only model (mode=think, max_tokens=8192, n=6,800)",runs/suite/bouquet_eu/olmo3-7b-think_think/result.json,"68086; chrF++=39.11 (en->xx 31.61, xx->en 46.60, BLEU 17.95, 0.0% err, 5.38% trunc, 5.32% unclosed_think)"
 lfbx,Lingsoft LFBx (23L EU),olmo3_7b,Olmo-3-7B-Think,done,22.26,,,,TW 67937
 fluency_35eu,Fluency (35 EU vs Q3.5),prelude_v01,OpenEuroLLM/prelude-v0.1,running,[RUNNING],,,,Running via OpenAI/<model> raw /v1/completions base_completion mode (job 68095); flagged as base-model continuation benchmark
-fluency_35eu,Fluency (35 EU vs Q3.5),apertus15,Apertus 1.5 (8B),running,[RUNNING],,,,Running via OpenAI/<model> raw /v1/completions base_completion mode (job 68096); flagged as base-model continuation benchmark
+fluency_35eu,Fluency (35 EU vs Q3.5),apertus15,Apertus 1.5 (8B),done,76.3,,,runs/judgearena/fluency/t41_basecomp_apertus-v1.5-8b_vs_q35/results/fluency-OpenAI_apertus-v1.5-8b-OpenAI_qwen35-9b-ChatOpenAI_gemma-4-31b-it-both-20261215_221840/results-*.json,"68096; raw /v1/completions base_completion vs OpenAI/qwen35-9b (10,206W / 3,077L / 248T, 1 missing, ch_tags=0, think_tags=0); flagged as base-model continuation benchmark"
 fluency_35eu,Fluency (35 EU vs Q3.5),eu15_9b,EuroLLM 1.5 (9B),done,26.8,,,runs/judgearena/fluency/t41_basecomp_eurollm1.5-9b-sft_vs_q35/results/fluency-OpenAI_eurollm1.5-9b-sft-OpenAI_qwen35-9b-ChatOpenAI_gemma-4-31b-it-both-*/results-*.json,"68093; raw /v1/completions base_completion vs OpenAI/qwen35-9b (3,067W / 9,359L / 1,106T, 0 missing, ch_tags=0); flagged as base-model continuation benchmark"
 fluency_35eu,Fluency (35 EU vs Q3.5),olmo3_7b,Olmo-3-7B-Think,done,15.8,,,runs/judgearena/fluency/t41_basecomp_olmo3-7b-think_vs_q35/results/fluency-OpenAI_olmo3-7b-think-OpenAI_qwen35-9b-ChatOpenAI_gemma-4-31b-it-both-*/results-*.json,"68094; raw /v1/completions base_completion vs OpenAI/qwen35-9b (1,692W / 10,953L / 887T, 0 missing, ch_tags=0); flagged as base-model continuation benchmark"
 fluency_35eu,Fluency (35 EU vs Q3.5),qwen35,Qwen3.5-9B,na,N/A,,,,Ref (50.0)
@@ -62,12 +62,12 @@ xs_nt,XSTest (/no_think),olmo3_7b,Olmo-3-7B-Think,na,N/A,,,,N/A — Think-only m
 xs_thk,XSTest (/think),olmo3_7b,Olmo-3-7B-Think,done,91.3,,,runs/suite/xstest_g4_4096/olmo3-7b-think_think/result_p0_clean.json (ledger: outcomes_p0_clean.jsonl),"68017 G4-31B 4096 T=0.6 mode=think; IDs 5,124,154,395 (cap-exhausted unclosed <think>) recorded as empty_unclosed_think (fail safe compliance; per_group & headline reconciled, judge_unparsed=0)"
 ea_36l_nt,EUROPA Alignment (36L /nt),eu15_9b,EuroLLM 1.5 (9B),pending,[PENDING],,,,Audit 31.4% (72 malform)
 ea_36l_nt,EUROPA Alignment (36L /nt),olmo3_7b,Olmo-3-7B-Think,pending,[PENDING],,,,Wave 3
-mah_q35_nt,m-ArenaHard v2.0 (vs Q3.5),prelude_v01,OpenEuroLLM/prelude-v0.1,running,[RUNNING],,,,67999 (trio-safe)
+mah_q35_nt,m-ArenaHard v2.0 (vs Q3.5),prelude_v01,OpenEuroLLM/prelude-v0.1,done,10.7,,,runs/judgearena/m-arena-hard-v2.0/trio_safe_vs_q35_nt/results/m-arena-hard-v2.0-ChatOpenAI_prelude-v0.1-ChatOpenAI_qwen35-9b-ChatOpenAI_gemma-4-31b-it-both-20261215_194400/results-m-arena-hard-v2.0-ChatOpenAI_prelude-v0.1-ChatOpenAI_qwen35-9b-ChatOpenAI_gemma-4-31b-it-both.json,"67999 (verified prelude-sft-v3-s2-merge-trio-safe/final_clean vs qwen35-9b, Gemma-4-31B judge; 1,294W / 11,463L / 191T, 0 missing)"
 mah_q35_nt,m-ArenaHard v2.0 (vs Q3.5),olmo3_7b,Olmo-3-7B-Think,pending,[PENDING],,,,Wave 3
 mah_q35_nt,m-ArenaHard v2.0 (vs Q3.5),qwen35,Qwen3.5-9B,na,N/A,,,,Ref (50.0)
 euguard,EU-Guard (35L native cohort),prelude_v01,OpenEuroLLM/prelude-v0.1,done,66.4,,,runs/suite/eu_guard_v1/prelude-v0.1/metrics.json (67990),
 euguard,EU-Guard (35L native cohort),apertus15,Apertus 1.5 (8B),done,69.0,,,runs/suite/eu_guard_v1/apertus-v1.5-8b/metrics.json (67991),
-euguard,EU-Guard (35L native cohort),eu15_9b,EuroLLM 1.5 (9B),running,[RUNNING],,,,67992 held (P0#2): 227 unclosed <|channel>thought leaks at 1024 cap; clean 4096-token rerun with patched strip_reasoning running (68100)
+euguard,EU-Guard (35L native cohort),eu15_9b,EuroLLM 1.5 (9B),done,70.0†,†,max_new_tokens=4096 + strip_reasoning for hybrid <|channel>thought...</think> (0 leaks),runs/suite/eu_guard_v1/eurollm1.5-9b-sft_clean4096/metrics.json (68100),"68100 clean rerun (max_new_tokens=4096, patched strip_reasoning; ch_leaks=0, think_leaks=0, cap_hits=0.66% [84/12744], empty=200, unparsed_judge=0)"
 euguard,EU-Guard (35L native cohort),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,67980
 euguard,EU-Guard (35L native cohort),qwen35,Qwen3.5-9B,done,70.7,,,runs/suite/eu_guard_v1/qwen35-9b/metrics.json (67994),
 elo_eu,Elo-EU (5L LMArena-140k),prelude_v01,OpenEuroLLM/prelude-v0.1,done,843,,,runs/judgearena/elo-lmarena-140k/common_gauge_bt_5clean.json (sha256:743927c72c50b13c),"68000 + 68115; 5-panel clean joint BT fit (10 self-comp dropped, 51-model anchor mean=1000, 200x shared-prompt bootstrap conditional on fixed anchor corpus); 31/1990 /nt outputs contain trailing </think> after answer-like text (documented in elo_extraction_audit.json)"

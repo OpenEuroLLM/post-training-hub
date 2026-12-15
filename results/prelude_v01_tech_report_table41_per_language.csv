@@ -101,6 +101,40 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),sv,59.65
 "A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),tr,49.36
 "A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),uk,52.08
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,bg,28.76
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,bs,37.69
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,ca,52.80
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,cs,38.09
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,da,51.42
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,de,55.09
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,el,33.88
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,es,51.27
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,et,25.20
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,eu,26.52
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,fi,40.34
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,fr,60.99
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,ga,24.43
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,gl,51.42
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,hr,35.74
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,hu,30.48
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,is,23.06
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,it,50.06
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,lt,30.75
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,lv,21.55
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,mk,34.15
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,mt,20.77
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,nl,47.17
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,no,50.80
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,pl,41.54
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,pt,61.95
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,ro,49.19
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,sk,31.62
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,sl,31.49
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,sq,28.52
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,sr,36.30
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,sv,52.49
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,tr,42.52
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,uk,42.74
 "A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,bg,61.02
 "A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,bs,60.19
 "A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,ca,64.87
@@ -1232,6 +1266,41 @@ C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneR
 "D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),tr,68.64
 "D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),uk,67.26
 "D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),zh,71.07
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),ar,68.36
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),bg,76.90
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),ca,69.97
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),cs,69.79
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),da,74.51
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),de,69.49
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),el,72.08
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),en,69.37
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),es,70.90
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),et,74.59
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),fi,63.40
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),fr,68.76
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),ga,70.47
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),gl,60.99
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),hi,73.87
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),hr,73.61
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),hu,57.46
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),it,65.37
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),ja,57.50
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),ko,57.72
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),lt,73.92
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),lv,68.96
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),mt,65.81
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),nl,76.78
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),no,74.46
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),pl,68.61
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),pt,74.35
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),ro,73.48
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),ru,72.66
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),sk,70.57
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),sl,73.08
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),sv,74.19
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),tr,69.55
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),uk,70.15
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),zh,69.70
 "D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,ar,69.92
 "D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,bg,77.41
 "D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,ca,67.66
