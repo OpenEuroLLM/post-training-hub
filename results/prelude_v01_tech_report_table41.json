@@ -3634,24 +3634,24 @@
           "fmt": "{:.0f}",
           "cells": {
             "prelude_v01": {
-              "value": 843.136523293528,
+              "value": 843.1162704334099,
               "status": "done",
               "boot_se": 4.3025,
               "ci95": [
-                835.19,
-                850.86
+                834.46,
+                850.66
               ],
               "n_battles": 4000,
               "n_prompts": 2000,
               "note": "68000; clean joint BT refit (10 self-comp dropped, 51-model anchor mean=1000, prompt-grouped bootstrap)"
             },
             "apertus15": {
-              "value": 820.6519508605347,
+              "value": 820.639067374759,
               "status": "done",
               "boot_se": 3.6761,
               "ci95": [
-                814.67,
-                828.02
+                813.53,
+                826.78
               ],
               "n_battles": 4000,
               "n_prompts": 2000,
@@ -3663,17 +3663,23 @@
               "note": "68002 held (P0#2): EuroLLM 1.5 emits <|channel>thought...</think> on 1,820/1,990 outputs even with enable_thinking=false; needs strip + rejudge"
             },
             "olmo3_7b": {
-              "value": null,
-              "status": "running",
-              "note": "67975"
+              "value": 751.875043358973,
+              "status": "done",
+              "ci95": [
+                743.86,
+                760.15
+              ],
+              "n_battles": 4000,
+              "n_prompts": 2000,
+              "note": "68003 + 68082; clean 5-model joint BT refit (10 self-comp dropped, 51-model anchor mean=1000, 200x prompt-grouped bootstrap)"
             },
             "qwen35": {
-              "value": 1000.3847311009375,
+              "value": 1000.3452263599165,
               "status": "done",
               "boot_se": 3.3105,
               "ci95": [
-                995.26,
-                1006.35
+                995.28,
+                1007.08
               ],
               "n_battles": 4000,
               "n_prompts": 2000,

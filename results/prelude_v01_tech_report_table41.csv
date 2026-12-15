@@ -31,4 +31,4 @@ C. Long Context (Skip RULER Beyond Native max_position_embeddings),lb2,LongBench
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,gemma-4-31B-it judge,78.6,82.2,[PENDING],[PENDING],87.8
 "D. Safety Calibration, Alignment & Human/Judge Preference",mah_q35_nt,m-ArenaHard v2.0 (vs Q3.5),WR %,"/no_think, gemma-4-31B",[RUNNING],8.7,15.4,[PENDING],N/A
 "D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,/nt · G4-31B (incl. non-EU),66.4,69.0,[PENDING],[RUNNING],70.7
-"D. Safety Calibration, Alignment & Human/Judge Preference",elo_eu,Elo-EU (5L LMArena-140k),Elo,/nt · G4-31B · BT-joint,843,821,[PENDING],[RUNNING],1000
+"D. Safety Calibration, Alignment & Human/Judge Preference",elo_eu,Elo-EU (5L LMArena-140k),Elo,/nt · G4-31B · BT-joint,843,821,[PENDING],752,1000
