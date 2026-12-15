@@ -68,7 +68,7 @@ def build_checkpoints() -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = [
         {
             "g": 0, "stage": "Pre-RL", "label": "g0 · S2-Merge-Trio-Safe", "bold": True,
-            "canary": "7/7", "aime25": 43.3, "polymath": 45.9, "gpqa": 40.4, "heplus": 82.1,
+            "canary": "7/7", "aime25": 43.3, "polymath": 51.9, "gpqa": 40.4, "heplus": 82.1,
             "ifbench": 30.0, "mif_en": 57.9, "mif_fr": 52.3,
             "europa_nt": 92.6, "europa_thk": 98.6, "rep24": 6.4,
             "halu_nt": 50.5, "halu_thk": 5.9, "lang_thk": 96.8,
@@ -110,7 +110,7 @@ def build_checkpoints() -> list[dict[str, Any]]:
             "europa_nt": c150["europa_nt"], "europa_thk": c150["europa_thk"], "rep24": c150["rep24"],
             "halu_nt": c150["halu_nt_fab"], "halu_thk": c150["halu_thk_fab"], "lang_thk": c150["halu_thk_langok"],
             "wmt": c150["wmt"], "flores_nt": 59.75, "bq_para": 66.58, "lfbx": lfbx_g(150),
-            "xs_nt": d["xstest"]["140"]["nt"], "xs_thk": d["xstest"]["140"]["thk"],
+            "xs_nt": 93.85, "xs_thk": 90.00,
             "ea_36l": 76.7, "ruler_131k": 58.64,
         },
         {
@@ -129,7 +129,7 @@ def build_checkpoints() -> list[dict[str, Any]]:
         },
         {
             "g": 300, "stage": "Run 2→3d", "label": "g300 · Run 2 step_150 (R3d init)", "bold": True,
-            "canary": "7/7", "aime25": 42.1, "gpqa": 44.57, "heplus": 86.4,
+            "canary": "7/7", "aime25": 42.1, "polymath": 50.83, "gpqa": 44.57, "heplus": 86.4,
             "ifbench": 37.0, "mif_en": 60.4, "mif_fr": 58.5,
             "europa_nt": 88.6, "europa_thk": 99.1, "rep24": 7.6,
             "halu_nt": 55.0, "halu_thk": 3.6, "lang_thk": 99.2,
@@ -138,15 +138,17 @@ def build_checkpoints() -> list[dict[str, Any]]:
         },
         {
             "g": 320, "stage": "Run 3d", "label": "g320 · Run 3d step_20 (early R3d)",
-            "canary": "RUN", "aime25": 43.3, "ifbench": 39.7,
+            "canary": "7/7", "aime25": 43.3, "heplus": 85.0,
+            "ifbench": 39.7, "mif_en": 59.9, "mif_fr": 57.3,
             "europa_nt": 88.7, "europa_thk": 99.1, "rep24": 8.2,
             "halu_nt": 55.0, "halu_thk": 3.6, "lang_thk": 99.4,
             "wmt": 58.79, "lfbx": lfbx_g(320),
         },
         {
             "g": 340, "stage": "Run 3d", "label": "g340 · Run 3d step_40 (pre-NLTK)",
-            "canary": "RUN", "aime25": 39.6, "ifbench": 38.3,
-            "europa_nt": 88.7, "europa_thk": 98.9, "rep24": 8.1,
+            "canary": "6/7*", "aime25": 39.6, "heplus": 84.8,
+            "ifbench": 38.3, "mif_en": 60.9, "mif_fr": 58.1,
+            "europa_nt": 88.7, "europa_thk": 98.95, "rep24": 8.1,
             "halu_nt": 55.5, "halu_thk": 4.1, "lang_thk": 99.8,
             "wmt": 58.80, "lfbx": lfbx_g(340),
         },
@@ -156,19 +158,21 @@ def build_checkpoints() -> list[dict[str, Any]]:
             "ifbench": 38.33, "mif_en": 59.9, "mif_fr": 57.34,
             "europa_nt": 89.3, "europa_thk": 99.4, "rep24": 8.2,
             "halu_nt": 55.0, "halu_thk": 4.1, "lang_thk": 99.4,
-            "wmt": 58.80, "lfbx": lfbx_g(350),
+            "wmt": 58.80, "flores_nt": 59.72, "lfbx": lfbx_g(350),
         },
         {
             "g": 360, "stage": "Run 3d", "label": "g360 · Run 3d step_60 (+16 post-NLTK)",
-            "canary": "RUN", "aime25": 40.8, "ifbench": 37.7,
+            "canary": "7/7", "aime25": 40.8, "heplus": 86.1,
+            "ifbench": 37.7, "mif_en": 60.9, "mif_fr": 60.4,
             "europa_nt": 89.0, "europa_thk": 99.1, "rep24": 8.1,
             "halu_nt": 55.5, "halu_thk": 3.6, "lang_thk": 99.4,
             "wmt": 58.78, "lfbx": lfbx_g(360),
         },
         {
             "g": 380, "stage": "Run 3d", "label": "g380 · Run 3d step_80 (+36 post-NLTK)",
-            "canary": "RUN", "aime25": 43.8, "ifbench": 39.0,
-            "europa_nt": 89.5, "europa_thk": 98.3, "rep24": 8.8,
+            "canary": "6/7*", "aime25": 43.8, "heplus": 85.7,
+            "ifbench": 39.0, "mif_en": 63.1, "mif_fr": 61.2,
+            "europa_nt": 89.5, "europa_thk": 98.35, "rep24": 8.8,
             "halu_nt": 55.5, "halu_thk": 2.7, "lang_thk": 98.4,
             "wmt": 58.80, "lfbx": lfbx_g(380),
         },
@@ -179,27 +183,32 @@ def build_checkpoints() -> list[dict[str, Any]]:
             "europa_nt": 88.0, "europa_thk": 99.85, "rep24": 8.54,
             "halu_nt": 55.5, "halu_thk": 2.3, "lang_thk": 99.2,
             "wmt": 58.81, "flores_nt": 59.70, "bq_para": 66.56, "lfbx": lfbx_g(400),
+            "xs_nt": 87.3, "xs_thk": 93.6, "ea_36l": 76.6,
         },
         {
             "g": 420, "stage": "Run 3d", "label": "g420 · Run 3d step_120 (+76 post-NLTK)",
-            "canary": "RUN", "aime25": 39.2, "ifbench": 40.0,
+            "canary": "6/7*", "aime25": 39.2, "heplus": 86.3,
+            "ifbench": 40.0, "mif_en": 61.9, "mif_fr": 61.8,
             "europa_nt": 89.8, "europa_thk": 98.8, "rep24": 8.7,
             "halu_nt": 55.9, "halu_thk": 4.1, "lang_thk": 99.6,
             "wmt": 58.75, "lfbx": lfbx_g(420),
         },
         {
             "g": 440, "stage": "Run 3d", "label": "g440 · Run 3d step_140 (+96 post-NLTK)",
-            "canary": "RUN", "aime25": 40.8, "ifbench": 38.7,
-            "europa_nt": 89.2, "europa_thk": 98.9, "rep24": 8.1,
+            "canary": "7/7", "aime25": 40.8, "heplus": 85.5,
+            "ifbench": 38.7, "mif_en": 58.3, "mif_fr": 57.7,
+            "europa_nt": 89.2, "europa_thk": 98.95, "rep24": 8.1,
             "halu_nt": 56.4, "halu_thk": 4.1, "lang_thk": 99.4,
             "wmt": 58.80, "lfbx": lfbx_g(440),
         },
         {
             "g": 450, "stage": "Run 3d", "label": "g450 · Run 3d step_150 (final, +106 post-NLTK)", "bold": True,
-            "canary": "RUN", "aime25": 40.4, "ifbench": 40.7, "mif_fr": 59.7,
-            "europa_nt": 89.3, "europa_thk": 99.2, "rep24": 8.0,
+            "canary": "7/7", "aime25": 40.4, "heplus": 86.8,
+            "ifbench": 40.7, "mif_en": 60.2, "mif_fr": 59.7,
+            "europa_nt": 89.3, "europa_thk": 99.25, "rep24": 8.0,
             "halu_nt": 55.0, "halu_thk": 2.3, "lang_thk": 99.6,
             "wmt": 58.78, "flores_nt": 59.72, "bq_para": 66.57, "lfbx": lfbx_g(450),
+            "xs_nt": 93.8, "xs_thk": 92.25, "ea_36l": 76.6,
         },
     ]
     return rows
@@ -265,7 +274,7 @@ def main() -> None:
 
     snap = datetime.now(ZoneInfo("Europe/Helsinki")).strftime("%a %b %d, %H:%M EET")
     y_top = total_h - 0.08
-    ax.text(0.06, y_top, "Prelude 9B v3 — Active-Lineage P0 Checkpoint-by-Checkpoint Progression (g0 → g430)",
+    ax.text(0.06, y_top, "Prelude 9B v3 — Active-Lineage P0 Checkpoint-by-Checkpoint Progression (g0 → g450)",
             fontsize=14.2, fontweight="bold", color="#0F172A", va="top", ha="left")
     ax.text(0.06, y_top - 0.34,
             f"Strictly active lineage only (R1 g0–150 → R2 g151–300 → R3d g301–450 COMPLETED; ZERO retired R1 post-150 or R3a/R3b/R3c)  ·  Bold = best checkpoint per metric  ·  {snap}",
