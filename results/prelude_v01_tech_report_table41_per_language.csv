@@ -926,6 +926,11 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,eu15_9b,EuroLLM 1.5 (9B),fr,36.68
 "B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,eu15_9b,EuroLLM 1.5 (9B),it,36.92
 "B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,eu15_9b,EuroLLM 1.5 (9B),pt,41.22
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,olmo3_7b,Olmo-3-7B-Think,en,57.25
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,olmo3_7b,Olmo-3-7B-Think,es,52.71
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,olmo3_7b,Olmo-3-7B-Think,fr,51.16
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,olmo3_7b,Olmo-3-7B-Think,it,43.20
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,olmo3_7b,Olmo-3-7B-Think,pt,52.48
 "B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,qwen35,Qwen3.5-9B,en,65.85
 "B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,qwen35,Qwen3.5-9B,es,59.11
 "B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,qwen35,Qwen3.5-9B,fr,68.34

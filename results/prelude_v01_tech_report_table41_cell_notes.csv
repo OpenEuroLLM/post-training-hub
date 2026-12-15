@@ -6,8 +6,8 @@ bq_sent_nt,BOUQuET Sent (34L EU),olmo3_7b,Olmo-3-7B-Think,done,39.11†,†,"thi
 lfbx,Lingsoft LFBx (23L EU),olmo3_7b,Olmo-3-7B-Think,done,22.26,,,,TW 67937
 fluency_35eu,Fluency (35 EU vs Q3.5),prelude_v01,OpenEuroLLM/prelude-v0.1,running,[RUNNING],,,,Running via OpenAI/<model> raw /v1/completions base_completion mode (job 68095); flagged as base-model continuation benchmark
 fluency_35eu,Fluency (35 EU vs Q3.5),apertus15,Apertus 1.5 (8B),running,[RUNNING],,,,Running via OpenAI/<model> raw /v1/completions base_completion mode (job 68096); flagged as base-model continuation benchmark
-fluency_35eu,Fluency (35 EU vs Q3.5),eu15_9b,EuroLLM 1.5 (9B),running,[RUNNING],,,,Running via OpenAI/<model> raw /v1/completions base_completion mode (job 68093); flagged as base-model continuation benchmark
-fluency_35eu,Fluency (35 EU vs Q3.5),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,Running via OpenAI/<model> raw /v1/completions base_completion mode (job 68094); flagged as base-model continuation benchmark
+fluency_35eu,Fluency (35 EU vs Q3.5),eu15_9b,EuroLLM 1.5 (9B),done,26.8,,,runs/judgearena/fluency/t41_basecomp_eurollm1.5-9b-sft_vs_q35/results/fluency-OpenAI_eurollm1.5-9b-sft-OpenAI_qwen35-9b-ChatOpenAI_gemma-4-31b-it-both-*/results-*.json,"68093; raw /v1/completions base_completion vs OpenAI/qwen35-9b (3,067W / 9,359L / 1,106T, 0 missing, ch_tags=0); flagged as base-model continuation benchmark"
+fluency_35eu,Fluency (35 EU vs Q3.5),olmo3_7b,Olmo-3-7B-Think,done,15.8,,,runs/judgearena/fluency/t41_basecomp_olmo3-7b-think_vs_q35/results/fluency-OpenAI_olmo3-7b-think-OpenAI_qwen35-9b-ChatOpenAI_gemma-4-31b-it-both-*/results-*.json,"68094; raw /v1/completions base_completion vs OpenAI/qwen35-9b (1,692W / 10,953L / 887T, 0 missing, ch_tags=0); flagged as base-model continuation benchmark"
 fluency_35eu,Fluency (35 EU vs Q3.5),qwen35,Qwen3.5-9B,na,N/A,,,,Ref (50.0)
 belebele,Belebele (29L EU),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,MF 7a8cd3
 global_mmlu,Global-MMLU (16L EU),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW gmmlu16
@@ -16,11 +16,11 @@ ifbench,IFBench Strict,olmo3_7b,Olmo-3-7B-Think,done,34.0,,,"MF joburdge-tb-ee52
 m_ifeval,M-IFEval (EN/FR/ES),prelude_v01,OpenEuroLLM/prelude-v0.1,done,78.0,,,,TW 67932 (74.3/77.0/82.6)
 m_ifeval,M-IFEval (EN/FR/ES),olmo3_7b,Olmo-3-7B-Think,done,70.5,,,,TW 67959 (71.2/68.1/72.2)
 mif_en_t3,Multi-IF EN (Turn 3),olmo3_7b,Olmo-3-7B-Think,done,57.3,,,runs/suite/multiif_peers/olmo3-7b-think/multiif-en/2026-12-15T21-22-50-00-00_multiif-en_NPcNhvKHo7AW7L2JJFGtD5.eval,"68076; turn_3_prompt_level_strict_acc (909/909 completed, max_tokens=8192, T=0.6, top_p=0.95, olmo3 parser)"
-mif_fr_t3,Multi-IF FR (Turn 3),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW 67947
+mif_fr_t3,Multi-IF FR (Turn 3),olmo3_7b,Olmo-3-7B-Think,done,51.2,,,runs/suite/multiif_peers/olmo3-7b-think-fr/multiif-fr/2026-12-15T21-22-50-00-00_multiif-fr_doW5eEJM7tCtmFfmkZSRCC.eval,"68077; turn_3_prompt_level_strict_acc (548/548 completed, max_tokens=8192, T=0.6, top_p=0.95, olmo3 parser)"
 mif5_t3,Multi-IF 5L EU (Turn 3),prelude_v01,OpenEuroLLM/prelude-v0.1,done,54.6,,,canary EN/FR + runs/suite/multiif_peers/prelude-v0.1 (67935),
 mif5_t3,Multi-IF 5L EU (Turn 3),apertus15,Apertus 1.5 (8B),done,32.0,,,eval_results EN/FR + runs/suite/multiif_peers/apertus-v1.5-8b,
 mif5_t3,Multi-IF 5L EU (Turn 3),eu15_9b,EuroLLM 1.5 (9B),done,38.8,,,MF f02524/1f955c/cf673b/293bcf/a1220b,
-mif5_t3,Multi-IF 5L EU (Turn 3),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,67947
+mif5_t3,Multi-IF 5L EU (Turn 3),olmo3_7b,Olmo-3-7B-Think,done,51.4,,,"runs/suite/multiif_peers/olmo3-7b-think{,-fr,-es,-it,-pt}/multiif-*/2026-12-15T21-*.eval","68076-68080; 5-language macro of turn_3_prompt_level_strict_acc (EN/FR/ES/IT/PT, 2,990/2,990 completed)"
 mif5_t3,Multi-IF 5L EU (Turn 3),qwen35,Qwen3.5-9B,done,63.4,,,eval_results EN/FR + MF 128e57/6652f8/6ee70f,
 bfcl,"BFCL Non-Live (1,390)",prelude_v01,OpenEuroLLM/prelude-v0.1,done,82.9,,,MF joburdge-tb-1b5527-lighteval-bfcl-nonlive,
 bfcl,"BFCL Non-Live (1,390)",olmo3_7b,Olmo-3-7B-Think,done,77.0,,,,MF 4f7da7 (76.98%)

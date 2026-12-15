@@ -1936,14 +1936,20 @@
               "note": "Running via OpenAI/<model> raw /v1/completions base_completion mode (job 68096); flagged as base-model continuation benchmark"
             },
             "eu15_9b": {
-              "value": null,
-              "status": "running",
-              "note": "Running via OpenAI/<model> raw /v1/completions base_completion mode (job 68093); flagged as base-model continuation benchmark"
+              "value": 26.751404079219625,
+              "status": "done",
+              "n_battles": 13532,
+              "num_missing": 0,
+              "source": "runs/judgearena/fluency/t41_basecomp_eurollm1.5-9b-sft_vs_q35/results/fluency-OpenAI_eurollm1.5-9b-sft-OpenAI_qwen35-9b-ChatOpenAI_gemma-4-31b-it-both-*/results-*.json",
+              "note": "68093; raw /v1/completions base_completion vs OpenAI/qwen35-9b (3,067W / 9,359L / 1,106T, 0 missing, ch_tags=0); flagged as base-model continuation benchmark"
             },
             "olmo3_7b": {
-              "value": null,
-              "status": "running",
-              "note": "Running via OpenAI/<model> raw /v1/completions base_completion mode (job 68094); flagged as base-model continuation benchmark"
+              "value": 15.781111439550694,
+              "status": "done",
+              "n_battles": 13532,
+              "num_missing": 0,
+              "source": "runs/judgearena/fluency/t41_basecomp_olmo3-7b-think_vs_q35/results/fluency-OpenAI_olmo3-7b-think-OpenAI_qwen35-9b-ChatOpenAI_gemma-4-31b-it-both-*/results-*.json",
+              "note": "68094; raw /v1/completions base_completion vs OpenAI/qwen35-9b (1,692W / 10,953L / 887T, 0 missing, ch_tags=0); flagged as base-model continuation benchmark"
             },
             "qwen35": {
               "value": null,
@@ -2508,9 +2514,11 @@
               "status": "done"
             },
             "olmo3_7b": {
-              "value": null,
-              "status": "running",
-              "note": "TW 67947"
+              "value": 51.15830115830116,
+              "status": "done",
+              "n_samples": 548,
+              "source": "runs/suite/multiif_peers/olmo3-7b-think-fr/multiif-fr/2026-12-15T21-22-50-00-00_multiif-fr_doW5eEJM7tCtmFfmkZSRCC.eval",
+              "note": "68077; turn_3_prompt_level_strict_acc (548/548 completed, max_tokens=8192, T=0.6, top_p=0.95, olmo3 parser)"
             }
           }
         },
@@ -2559,9 +2567,18 @@
               "source": "MF f02524/1f955c/cf673b/293bcf/a1220b"
             },
             "olmo3_7b": {
-              "value": null,
-              "status": "running",
-              "note": "67947"
+              "value": 51.36234558465634,
+              "status": "done",
+              "n_samples": 2990,
+              "source": "runs/suite/multiif_peers/olmo3-7b-think{,-fr,-es,-it,-pt}/multiif-*/2026-12-15T21-*.eval",
+              "note": "68076-68080; 5-language macro of turn_3_prompt_level_strict_acc (EN/FR/ES/IT/PT, 2,990/2,990 completed)",
+              "per_language": {
+                "en": 57.254464,
+                "fr": 51.158301,
+                "es": 52.713178,
+                "it": 43.204868,
+                "pt": 52.480916
+              }
             },
             "qwen35": {
               "value": 63.3956,
