@@ -3028,9 +3028,11 @@
           "fmt": "{:.1f}",
           "cells": {
             "prelude_v01": {
-              "value": null,
-              "status": "running",
-              "note": "TW 67924 (true 262k)"
+              "value": 9.47963,
+              "status": "done",
+              "num_tasks": 9,
+              "source": "runs/suite/ruler_tw/prelude-s2-merge-trio-safe/262144_sharded/aggregated_summary.json",
+              "note": "68019-68026 (8/8 shards complete); exact 9-task match to 65k/131k (niah_single_1=22.0, mk1=25.0, mk2=0.0, mk3=0.0, mq=1.75, mv=5.5, cwe=6.4, hotpot=12.0, squad=12.67)"
             },
             "qwen35": {
               "value": null,
@@ -3745,61 +3747,83 @@
           "key": "elo_eu",
           "label": "Elo-EU (5L LMArena-140k)",
           "unit": "Elo",
-          "protocol": "/nt · G4-31B · BT-joint (3-panel clean)",
+          "protocol": "/nt · G4-31B · BT-joint (5-panel clean)",
           "higher_is_better": true,
           "fmt": "{:.0f}",
           "cells": {
             "prelude_v01": {
-              "value": 843.1189701452774,
+              "value": 843.1692576492514,
               "status": "done",
-              "boot_se": 3.9092081860550003,
+              "boot_se": 3.9059794563396917,
               "ci95": [
-                836.134911,
-                850.733834
+                836.166259,
+                850.649929
               ],
               "n_battles_attempted": 4000,
               "n_battles_valid": 4000,
               "n_prompts": 2000,
-              "source": "runs/judgearena/elo-lmarena-140k/common_gauge_bt_clean.json (sha256:743927c72c50b13c)",
-              "note": "68000 + 68097; strictly 3-panel clean joint BT fit (10 self-comp dropped, 51-model anchor mean=1000, 200x joint prompt-grouped bootstrap conditional on fixed anchor corpus); 31/1990 /nt outputs contain trailing </think> after answer-like text (documented in elo_extraction_audit.json)"
+              "source": "runs/judgearena/elo-lmarena-140k/common_gauge_bt_5clean.json (sha256:743927c72c50b13c)",
+              "note": "68000 + 68115; 5-panel clean joint BT fit (10 self-comp dropped, 51-model anchor mean=1000, 200x shared-prompt bootstrap conditional on fixed anchor corpus); 31/1990 /nt outputs contain trailing </think> after answer-like text (documented in elo_extraction_audit.json)"
             },
             "apertus15": {
-              "value": 820.633515071549,
+              "value": 820.6884637376672,
               "status": "done",
-              "boot_se": 3.2477203297258415,
+              "boot_se": 3.2446013473369812,
               "ci95": [
-                814.867638,
-                827.147131
+                814.957676,
+                827.120792
               ],
               "n_battles_attempted": 4000,
               "n_battles_valid": 4000,
               "n_prompts": 2000,
-              "source": "runs/judgearena/elo-lmarena-140k/common_gauge_bt_clean.json (sha256:5bcdceb88cf1a461)",
-              "note": "68001 + 68097; strictly 3-panel clean joint BT fit (conditional on fixed anchor corpus)"
+              "source": "runs/judgearena/elo-lmarena-140k/common_gauge_bt_5clean.json (sha256:5bcdceb88cf1a461)",
+              "note": "68001 + 68115; 5-panel clean joint BT fit (conditional on fixed anchor corpus)"
             },
             "eu15_9b": {
-              "value": null,
-              "status": "running",
-              "note": "68002 held (P0#2): 1,458 channel-thought + 140 think + 374 unclosed; sanitized 1-GPU Gemma-4 rejudge queued (68106)"
-            },
-            "olmo3_7b": {
-              "value": null,
-              "status": "running",
-              "note": "68003 held (P0#1): 1,738 closed + 252 unclosed deliberation before </think>; sanitized 1-GPU Gemma-4 rejudge queued (68105); will annotate think mode"
-            },
-            "qwen35": {
-              "value": 1000.3690689274824,
+              "value": 882.1815626037788,
               "status": "done",
-              "boot_se": 3.109595844623257,
+              "display_suffix": "†",
+              "protocol_override": "sanitized hybrid <|channel>thought...</think> (374/1990 unclosed -> empty; 0 judge leaks)",
+              "boot_se": 4.168673880367457,
               "ci95": [
-                995.305852,
-                1006.848022
+                873.907333,
+                891.232888
               ],
               "n_battles_attempted": 4000,
               "n_battles_valid": 3999,
               "n_prompts": 2000,
-              "source": "runs/judgearena/elo-lmarena-140k/common_gauge_bt_clean.json (sha256:c89f1b718923a664)",
-              "note": "68004 + 68097; strictly 3-panel clean joint BT fit (3,999 valid / 4,000 attempted battles; conditional on fixed anchor corpus)"
+              "source": "runs/judgearena/elo-lmarena-140k/common_gauge_bt_5clean.json (sanitized 68106, sha256:c2401eb96eacc61a)",
+              "note": "68106 + 68115; sanitized completion store (remaining_tags=0, leaks={} across all 5 annotations.parquet judge cols; 374 unclosed -> empty; 3,999/4,000 valid battles)"
+            },
+            "olmo3_7b": {
+              "value": 799.2988580296699,
+              "status": "done",
+              "display_suffix": "†",
+              "protocol_override": "think-only model; sanitized </think> (252/1990 unclosed -> empty; 0 judge leaks)",
+              "boot_se": 4.250101279195513,
+              "ci95": [
+                790.400329,
+                805.966787
+              ],
+              "n_battles_attempted": 4000,
+              "n_battles_valid": 3999,
+              "n_prompts": 2000,
+              "source": "runs/judgearena/elo-lmarena-140k/common_gauge_bt_5clean.json (sanitized 68105, sha256:bbd85deb1f1b5a43)",
+              "note": "68105 + 68115; sanitized completion store (prompt_prefilled_think=True, remaining_tags=0, leaks={} across all 5 annotations.parquet judge cols; 252 unclosed -> empty; 3,999/4,000 valid battles)"
+            },
+            "qwen35": {
+              "value": 1000.3868395758261,
+              "status": "done",
+              "boot_se": 3.1115773440711574,
+              "ci95": [
+                995.345365,
+                1006.932335
+              ],
+              "n_battles_attempted": 4000,
+              "n_battles_valid": 3999,
+              "n_prompts": 2000,
+              "source": "runs/judgearena/elo-lmarena-140k/common_gauge_bt_5clean.json (sha256:c89f1b718923a664)",
+              "note": "68004 + 68115; 5-panel clean joint BT fit (3,999/4,000 valid battles; conditional on fixed anchor corpus)"
             }
           }
         }
