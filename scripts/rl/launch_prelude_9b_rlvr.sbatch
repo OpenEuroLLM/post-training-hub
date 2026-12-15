@@ -277,7 +277,7 @@ export RCCL_NET_GDR_LEVEL=2
 export NCCL_SOCKET_IFNAME=$NET_IFACE
 export GLOO_SOCKET_IFNAME=$NET_IFACE
 export PYTHONUNBUFFERED=1
-export NLTK_DATA="\${NLTK_DATA:-\$PRIME_RL_DIR/.venv/nltk_data}"
+export NLTK_DATA="${NLTK_DATA:-$PRIME_RL_DIR/.venv/nltk_data}"
 export FASTTEXT_LID_PATH=$LID_MODEL
 ENVEOF
 if [[ -n "$WANDB_SHIM_DIR" ]]; then
@@ -295,6 +295,23 @@ SING="$SING -B $HOME:$HOME:ro -B /tmp:/tmp:rw"
 [ -d /usr/share/libdrm ] && SING="$SING -B /usr/share/libdrm:/usr/share/libdrm:ro"
 [ -d /opt/amdgpu/share/libdrm ] && SING="$SING -B /opt/amdgpu/share/libdrm:/opt/amdgpu/share/libdrm:ro"
 SING="$SING $CONTAINER"
+
+# Fail-fast preflight check inside container under the exact job env_setup.sh
+# (catches missing NLTK punkt/punkt_tab under HOME=/tmp, missing LID/datasets,
+# pre-shaping group-drop conflicts, monitor-bypass filter bugs, and low disk).
+if [[ "${SKIP_PREFLIGHT:-0}" != "1" && -f "$HUB_ROOT/scripts/rl/preflight_rlvr.py" ]]; then
+    echo "=== Running RLVR preflight check inside container ==="
+    $SING bash -c "
+        source $ENV_SETUP
+        \$UV_PYTHON $HUB_ROOT/scripts/rl/preflight_rlvr.py \
+            --orch-config $OUTPUT_DIR/orch_config.toml \
+            --train-config $OUTPUT_DIR/train_config.toml \
+            --policy-model $POLICY_MODEL \
+            --judge-model $JUDGE_MODEL \
+            --output-dir $OUTPUT_DIR \
+            ${PREFLIGHT_EXTRA_ARGS:-}
+    " || { echo "ERROR: RLVR preflight check failed; aborting launch before inference boot."; exit 1; }
+fi
 
 PIDS=()
 cleanup() { kill "${PIDS[@]}" 2>/dev/null || true; }
