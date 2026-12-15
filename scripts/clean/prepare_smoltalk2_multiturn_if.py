@@ -148,6 +148,7 @@ def parse_clean_think(content: str) -> tuple[str | None, str | None, str | None]
 def main() -> None:
     parser = argparse.ArgumentParser(description="Clean & prefix-split smoltalk2 multi_turn_reasoning_if_think (40M tok).")
     parser.add_argument("--repo-id", default="HuggingFaceTB/smoltalk2")
+    parser.add_argument("--revision", default=None, help="Optional pinned HF dataset commit SHA/tag")
     parser.add_argument("--filename", default="SFT/multi_turn_reasoning_if_think-00000-of-00001.parquet")
     parser.add_argument(
         "--tokenizer",
@@ -182,18 +183,19 @@ def main() -> None:
     tok = Tokenizer.from_file(str(tok_json))
 
     api = HfApi()
-    repo_sha = api.dataset_info(args.repo_id).sha
+    repo_sha = api.dataset_info(args.repo_id, revision=args.revision).sha
     tmp_root = Path(tempfile.mkdtemp(prefix="smoltalk2_mtif_", dir=os.environ.get("TMPDIR", "/tmp")))
     args.output_dir.mkdir(parents=True, exist_ok=True)
     args.release_dir.mkdir(parents=True, exist_ok=True)
 
     try:
-        print(f"[smoltalk2-mtif] Downloading {args.repo_id}/{args.filename} to /tmp...", flush=True)
+        print(f"[smoltalk2-mtif] Downloading {args.repo_id}@{repo_sha}/{args.filename} to /tmp...", flush=True)
         local_pq = Path(
             hf_hub_download(
                 repo_id=args.repo_id,
                 filename=args.filename,
                 repo_type="dataset",
+                revision=repo_sha,
                 local_dir=str(tmp_root),
             )
         )

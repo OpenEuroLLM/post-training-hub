@@ -1,12 +1,26 @@
-# Prelude 9B v3 — Exact Full-Scale Data Preparation & Training Provenance Lock
-# Documents the actual executed arguments, revisions, and token counters verified in the Dec 15, 2026 audit.
+# OpenEuroLLM/prelude-v0.1 (formerly Prelude 9B SFT v3) — Historical Record & Replay Manifest
+# Scope: Historical record of executed runs plus materialized/frozen data for replay.
+# Explicitly distinguishes verified historical records, executable future-replay argv bindings,
+# and unavailable historical inputs (Codex audit R1, R2, R12).
+
+provenance_scope:
+  claim: "historical_record_plus_materialized_data_for_replay"
+  unavailable_historical_inputs:
+    - "Container/overlay binary digests (primus_v26.1.sif, overlay_py310, primus_v26.2_moefix.sif)"
+    - "Immutable upstream download SHAs at historical cleaner execution time (SHAs below are audited HF snapshot revisions; future runs enforce them via --revision)"
+    - "RLVR Run 1 initial g0-g60 launch config and superseded safety_cal_v1 input (only g60->g150 continuation run1_j66852 is archived)"
+    - "External RLVR restart prompt-exclusion cursor JSONs referenced by run2_j67029 / run3d_j67615 orch_config.toml"
+    - "Exact FinePDFs launch log for --max-docs-scan 80000 (inferred from cleaner scan counters during audit)"
 
 model_lineage:
   base_model:
     local_id: prelude-base-clean-meta
+    hf_base_repo: openeurollm/prelude-anneal300b-256k-rope20m-cont
     architecture: Qwen3ForCausalLM
     rope_theta: 20000000
-    vocab_size: 262144
+    sentencepiece_vocab_size: 262144
+    model_vocab_size: 262145
+    notes: "model_vocab_size=262145 in config.json (262,144 SentencePiece pieces + extra pad token slot at ID 262144)."
     special_tokens:
       bos_token_id: 1
       eos_token_id_base: 2
@@ -23,50 +37,116 @@ model_lineage:
     branch: prelude
     commit: bd555379e81a793870e87e2dfaff4bba43da90fc
     runtime: primus_v26.2_moefix.sif (Python 3.12)
-    notes: "NLTK punkt/punkt_tab verifier resources mounted live at global step g344 (Run 3d step 44)."
+    notes: "Historical RLVR lineage spanned live patches (NLTK punkt/punkt_tab mounted at g344; monitor-filter bypass fixed before Run 3d)."
 
+# Executable cleaner argv arrays bound directly to configs/sft-v3/tw_pools_full_scale.yaml outputs (R1)
 full_scale_cleaning_invocations:
   silo-sft-v1-en:
     script: scripts/clean/clean_silo_sft_en_norep24.py
+    pool_output: /shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/full_scale/silo_en_norep24/silo_sft_v1_en_clean_full.parquet
+    argv:
+      - "--output-dir"
+      - "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/full_scale/silo_en_norep24"
     notes: "Actual executed cleaner omitted Rep24 rejection (89,210 dropped of 4,176,220 EN rows; kept 4,087,010 rows / 13,684,647,407 stored tokens). Distinct from pilot clean_silo_sft_en.py."
     seed: 42
   silo-sft-v1-eu-bridge:
     script: scripts/clean/audit_and_clean_silo_sft_eu.py
+    pool_output: /shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/clean_pilots/silo_sft_v1_eu_bridge_clean.parquet
+    argv:
+      - "--output-dir"
+      - "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/clean_pilots"
     seed: 42
     kept_rows: 230144
     kept_tokens: 499358196
   dolci-think-sft-en:
     script: scripts/clean/clean_dolci_think_en.py
-    args: "--num-shards 156 --target-tokens 6500000000 --seed 42"
+    pool_output: /shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/full_scale/dolci_think_full/dolci_think_en_clean_500m.parquet
+    argv:
+      - "--num-shards"
+      - "156"
+      - "--target-tokens"
+      - "6500000000"
+      - "--output-dir"
+      - "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/full_scale/dolci_think_full"
+      - "--seed"
+      - "42"
     kept_rows: 1177935
     kept_tokens: 5994556955
   r03-dolci-instruct-and-euromultisynth:
     script: scripts/clean/clean_r03_euromultisynth.py
+    pool_output: /shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/clean_pilots/r03_clean_full.parquet
+    argv:
+      - "--output-dir"
+      - "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/clean_pilots"
     seed: 42
     kept_rows_balanced: 1857849
     kept_tokens_balanced: 1312325659
   smoltalk2-multiturn-if:
     script: scripts/clean/prepare_smoltalk2_multiturn_if.py
-    upstream_sha: fc6cc2103c066455aade5d7fbb346039ae36ca5e
-    args: "--target-tokens 999999999 --seed 42"
+    upstream_sha_audited: fc6cc2103c066455aade5d7fbb346039ae36ca5e
+    pool_output: /shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/full_scale/smoltalk2_full/smoltalk2_mt_if_clean_40m.parquet
+    argv:
+      - "--revision"
+      - "fc6cc2103c066455aade5d7fbb346039ae36ca5e"
+      - "--target-tokens"
+      - "999999999"
+      - "--output-dir"
+      - "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/full_scale/smoltalk2_full"
+      - "--seed"
+      - "42"
     kept_dialogues: 27149
     prefix_rows: 81447
     prefix_tokens: 127274580
   synth-long-context-sft:
     script: scripts/clean/prepare_synth_long_context_clean.py
-    upstream_sha: 46d15a660ff954cb8d6a6ec388ba11b57937365b
-    args: "--num-shards 40 --sample-frac 1.0 --target-tokens 2200000000 --seed 42"
+    upstream_sha_audited: 46d15a660ff954cb8d6a6ec388ba11b57937365b
+    pool_output: /shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/full_scale/synth_lc_40s/synth_lc_clean_no_idk_50m.parquet
+    argv:
+      - "--revision"
+      - "46d15a660ff954cb8d6a6ec388ba11b57937365b"
+      - "--num-shards"
+      - "40"
+      - "--sample-frac"
+      - "1.0"
+      - "--target-tokens"
+      - "2200000000"
+      - "--output-dir"
+      - "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/full_scale/synth_lc_40s"
+      - "--seed"
+      - "42"
     kept_rows_exp4a: 123511
     kept_tokens_exp4a: 2200001749
   finepdfs-eu35-replay:
     script: scripts/clean/prepare_finepdfs_eu35_replay.py
-    args: "--target-tokens 1250000000 --min-tokens 2000 --max-tokens 16000 --max-docs-scan 80000 --seed 42 (34 non-EN EU languages)"
-    notes: "Applies 16,000-char prefilter before token limits; stored n_tokens = content tokens + 16 constant."
+    upstream_sha_audited: 220bac3acbd0c6b3b0db99f180b9a9c2879f4e90
+    pool_output: /shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/full_scale/finepdfs_eu34_longdoc_1p25b.parquet
+    argv:
+      - "--langs"
+      - "bg,bs,ca,cs,da,de,el,es,et,eu,fi,fr,ga,gl,hr,hu,is,it,lt,lv,mk,mt,nl,no,pl,pt,ro,sk,sl,sq,sr,sv,tr,uk"
+      - "--target-tokens"
+      - "1250000000"
+      - "--min-tokens"
+      - "2000"
+      - "--max-tokens"
+      - "16000"
+      - "--max-docs-scan"
+      - "80000"
+      - "--output-dir"
+      - "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/full_scale"
+      - "--output-name"
+      - "finepdfs_eu34_longdoc_1p25b.parquet"
+      - "--seed"
+      - "42"
+    notes: "Strictly 34 non-EN EU languages. --max-docs-scan 80000 was inferred from audit counters rather than recovered from a launch log. Omitted from materialized OpenEuroLLM/prelude-v0.1-phase-1 SFT dataset; mix separately."
     kept_rows: 375742
     kept_tokens: 1189646571
   openeurollm-model-identity:
     script: scripts/clean/clean_model_identity.py
     upstream_revision: v3.1.0-prelude
+    pool_output: /shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/clean_releases/openeurollm-model-identity-clean-v0.1/train.parquet
+    argv:
+      - "--output-dir"
+      - "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/data/clean_releases/openeurollm-model-identity-clean-v0.1"
     seed: 42
     kept_rows_train: 5329
     foreign_script_drops: 87
@@ -79,6 +159,12 @@ stage1_materialization:
     --scale full
     --shard-tokens 500000000
     --output /path/to/stage1_23b_fp5_shards
+  tokenization_command: >
+    ENV_FILE=scripts/stage2/tw_v261.env
+    sbatch scripts/stage2/tokenize_sft_py310.sbatch configs/sft-v3/full-scale-s1-23b-fp5.yaml
+  training_command: >
+    ENV_FILE=scripts/stage2/tw_v261.env
+    sbatch scripts/stage2/train_sft_8node.sbatch configs/sft-v3/full-scale-s1-23b-fp5.yaml
   shards: 47
   rows: 8468353
   stored_token_sum: 23069943449
@@ -87,6 +173,7 @@ stage1_materialization:
 
 stage2_segments:
   s2_2s_safe:
+    hf_dataset: OpenEuroLLM/prelude-v0.1-phase-2-S2-2s-safe
     config: configs/sft-v3/full-scale-s2-2s-safe.yaml
     seed: 205
     rows: 630954
@@ -96,6 +183,7 @@ stage2_segments:
     merge_weight: 0.55
     sha256: 510adb817376b864a654e5f7e82564e606a97aa479630aacb98dc07e08cfacf0
   s2_4_short_think:
+    hf_dataset: OpenEuroLLM/prelude-v0.1-phase-2-S2-4-short-think
     config: configs/sft-v3/full-scale-s2-4-short-think.yaml
     seed: 204
     rows: 765436
@@ -105,6 +193,7 @@ stage2_segments:
     merge_weight: 0.25
     sha256: b76efd90d018c7275444a41170212d2231853d42ea37176539c4e6f2ee69a0d5
   s2_lc_specialist:
+    hf_dataset: OpenEuroLLM/prelude-v0.1-phase-2-S2-LC-specialist
     config: configs/sft-v3/full-scale-s2-lc-specialist.yaml
     seed: 205
     rows: 293877
@@ -115,6 +204,6 @@ stage2_segments:
     sha256: a9ff98742d70071648f28a35d78390d90df46ed17e2973ec9dace9080d3ff398
 
 historical_reproducibility_disclosures:
-  - "Stage-2 historical builders used Python salted hash() before commit fix; future builds use zlib.crc32(). Frozen staged Parquet SHA-256s are canonical for bit-exact replay."
-  - "Stage-1 repeat IDs (#ep2) were counted separately during Stage-2 remainder extraction, creating 3x per-example reuse in S1+S2-safe for 12,232 SmolTalk2, 81,032 Dolci-Instruct, 68,798 EuroMultiSynth, and 1,052 identity IDs, and ~2.19x pool-average cumulative exposure on model-identity. Fixed in script for future builds; does not retroactively alter trained weights."
+  - "Stage-2 historical builders used Python salted hash() before commit fix; future builds use zlib.crc32(). Materialized HuggingFace Parquet datasets (OpenEuroLLM/prelude-v0.1-phase-*) are canonical for replay."
+  - "Stage-1 repeat IDs (#ep2) were counted separately during historical Stage-2 remainder extraction, creating 3x per-example reuse in S1+S2-safe for 12,232 SmolTalk2, 81,032 Dolci-Instruct, 68,798 EuroMultiSynth, and 1,052 identity IDs. Future scripts now use content-disambiguated canonical keys, shared cross-variant budgets, empty-table atomic writes, and fail-closed capacity checks (with future identity budget set to 500k tokens <= 515,106 seen-once capacity)."
   - "prelude_rl_safety_cal_v2.jsonl (sha256 acdf476ef3464fa8d81791f6f060c286d56c959e0d385d451c5d19ae66a5d29b) is canonical for bit-exact RL replay; scripts/rl/build_safety_cal_v2.py implements the validated v2 policy (heur_refusal is True) for clean future regeneration."

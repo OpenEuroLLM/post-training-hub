@@ -169,6 +169,7 @@ def stream_one_config(
     min_tokens: int,
     max_tokens: int,
     max_docs_scan: int,
+    revision: str | None = None,
 ) -> dict[str, Any]:
     tok = Tokenizer.from_file(tok_json)
     # Use Cyrillic cue specifically for srp_Cyrl
@@ -179,7 +180,10 @@ def stream_one_config(
     acc_tok = 0
     scanned = 0
     try:
-        ds = load_dataset(repo_id, name=cfg_name, split="train", streaming=True)
+        load_kwargs: dict[str, Any] = {"name": cfg_name, "split": "train", "streaming": True}
+        if revision:
+            load_kwargs["revision"] = revision
+        ds = load_dataset(repo_id, **load_kwargs)
         for ex in ds:
             scanned += 1
             if scanned > max_docs_scan or acc_tok >= target_tokens:
@@ -231,6 +235,7 @@ def stream_one_config(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Stream 30M-token native EU replay from HuggingFaceFW/finepdfs (35 langs).")
     parser.add_argument("--repo-id", default="HuggingFaceFW/finepdfs")
+    parser.add_argument("--revision", default=None, help="Optional pinned HF dataset commit SHA/tag")
     parser.add_argument(
         "--tokenizer",
         type=Path,
@@ -255,7 +260,8 @@ def main() -> None:
     os.environ["TOKENIZERS_PARALLELISM"] = "false"
     tok_json = args.tokenizer / "tokenizer.json" if args.tokenizer.is_dir() else args.tokenizer
 
-    available_cfgs = set(get_dataset_config_names(args.repo_id))
+    cfg_kwargs = {"revision": args.revision} if args.revision else {}
+    available_cfgs = set(get_dataset_config_names(args.repo_id, **cfg_kwargs))
     lang_filter = {x.strip().lower() for x in args.langs.split(",") if x.strip()}
     active_spec = [row for row in EU35_SPEC if not lang_filter or row[0].lower() in lang_filter]
     if not active_spec:
@@ -302,6 +308,7 @@ def main() -> None:
                 args.min_tokens,
                 args.max_tokens,
                 args.max_docs_scan,
+                args.revision,
             )
             for iso, cfg, cue, budget in tasks
         ]

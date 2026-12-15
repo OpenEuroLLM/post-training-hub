@@ -14,10 +14,15 @@ import pyarrow.parquet as pq
 ROOT = Path("/shared_silo/scratch/jonathan.burdge/oellm-posttrain")
 REM_DIR = ROOT / "data/full_scale/stage1_unused_remainder"
 S2_DIR = ROOT / "data/full_scale/stage2_mixes"
-S2_DIR.mkdir(parents=True, exist_ok=True)
 MAX_THINK_TOK = 6144
 
-def sample_tokens(parquet_paths: list[Path], target_tokens: int, seed: int, max_tok: int | None = None) -> tuple[pa.Table, dict]:
+def sample_tokens(
+    parquet_paths: list[Path],
+    target_tokens: int,
+    seed: int,
+    max_tok: int | None = None,
+    allow_shortfall: bool = False,
+) -> tuple[pa.Table, dict]:
     """Sample sequentially by priority (unused parquet first, then seen_once) up to target_tokens."""
     rng = random.Random(seed)
     parts = []
@@ -47,10 +52,16 @@ def sample_tokens(parquet_paths: list[Path], target_tokens: int, seed: int, max_
             parts.append(tbl.take(chosen))
             total_rows += len(chosen)
             per_file.append({"file": p.name, "pool_rows": len(ntoks), "taken_rows": len(chosen), "taken_tok_M": round(f_acc / 1e6, 2)})
+    if acc < target_tokens and not allow_shortfall:
+        raise ValueError(
+            f"Capacity shortfall sampling {parquet_paths}: obtained {acc:,} tokens < requested {target_tokens:,} "
+            f"(max_tok={max_tok}). Adjust target budget or pass allow_shortfall=True."
+        )
     out = pa.concat_tables(parts) if len(parts) > 1 else parts[0]
     return out, {"rows": total_rows, "actual_tokens": acc, "target_tokens": target_tokens, "max_tok_filter": max_tok, "sources": per_file}
 
 def main() -> None:
+    S2_DIR.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     recipe = [
         ("silo-sft-v1-en-short6k",      [REM_DIR / "silo-sft-v1-en_unused.parquet", REM_DIR / "silo-sft-v1-en_seen_once.parquet"], 473_000_000, MAX_THINK_TOK),
@@ -59,7 +70,8 @@ def main() -> None:
         ("silo-sft-v1-eu-bridge",       [REM_DIR / "silo-sft-v1-eu-bridge_seen_once.parquet"], 100_000_000, None),
         ("euromultisynth-instruct-v0.1",[REM_DIR / "euromultisynth-instruct-v0.1_seen_once.parquet"], 65_000_000, None),
         ("smoltalk2-multiturn-if",      [REM_DIR / "smoltalk2-multiturn-if_seen_once.parquet"], 25_000_000, None),
-        ("openeurollm-model-identity",  [REM_DIR / "openeurollm-model-identity_seen_once.parquet"], 640_000, None),
+        # Feasible strict-<=2x identity budget (515,106 seen-once tok); historical frozen mix requested 640k (R7)
+        ("openeurollm-model-identity",  [REM_DIR / "openeurollm-model-identity_seen_once.parquet"], 500_000, None),
     ]
     parts, stats = [], []
     for cname, paths, tgt, mtok in recipe:

@@ -141,6 +141,7 @@ def _process_lc_shard(
     sample_frac: float,
     seed: int,
     out_clean_dir: Path,
+    revision: str | None = None,
 ) -> dict[str, Any]:
     os.environ["TOKENIZERS_PARALLELISM"] = "false"
     dl_dir = tmp_dir / f"dl_{shard_idx:03d}"
@@ -154,6 +155,7 @@ def _process_lc_shard(
                 repo_id=repo_id,
                 filename=shard_relpath,
                 repo_type="dataset",
+                revision=revision,
                 local_dir=str(dl_dir),
             )
         )
@@ -325,6 +327,7 @@ def write_arm_slice(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build 4-arm Exp 4 ablation slices for LumiOpen/synth-long-context-SFT.")
     parser.add_argument("--repo-id", default="LumiOpen/synth-long-context-SFT")
+    parser.add_argument("--revision", default=None, help="Optional pinned HF dataset commit SHA/tag")
     parser.add_argument(
         "--tokenizer",
         type=Path,
@@ -355,9 +358,12 @@ def main() -> None:
     t0 = time.time()
     tok_json = args.tokenizer / "tokenizer.json" if args.tokenizer.is_dir() else args.tokenizer
     api = HfApi()
-    info = api.dataset_info(args.repo_id)
+    info = api.dataset_info(args.repo_id, revision=args.revision)
     repo_sha = info.sha
-    all_shards = sorted(f for f in api.list_repo_files(args.repo_id, repo_type="dataset") if f.endswith(".jsonl"))
+    all_shards = sorted(
+        f for f in api.list_repo_files(args.repo_id, repo_type="dataset", revision=repo_sha)
+        if f.endswith(".jsonl")
+    )
     n_total = len(all_shards)
     idxs = sorted({round(i * (n_total - 1) / max(1, args.num_shards - 1)) for i in range(min(args.num_shards, n_total))})
     chosen_shards = [(i, all_shards[i]) for i in idxs]
@@ -390,6 +396,7 @@ def main() -> None:
                     args.sample_frac,
                     args.seed,
                     clean_dir,
+                    repo_sha,
                 )
                 for idx, relp in chosen_shards
             ]

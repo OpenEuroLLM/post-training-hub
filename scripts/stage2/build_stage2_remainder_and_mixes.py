@@ -34,12 +34,10 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
-ROOT = Path('/shared_silo/scratch/jonathan.burdge/oellm-posttrain')
+ROOT = Path(os.environ.get('OELLM_POSTTRAIN_ROOT', '/shared_silo/scratch/jonathan.burdge/oellm-posttrain'))
 S1_DIR = ROOT / 'data/full_scale/stage1_23b_fp5_shards'
 REM_DIR = ROOT / 'data/full_scale/stage1_unused_remainder'
 S2_DIR = ROOT / 'data/full_scale/stage2_mixes'
-REM_DIR.mkdir(parents=True, exist_ok=True)
-S2_DIR.mkdir(parents=True, exist_ok=True)
 
 POOLS = {
     'silo-sft-v1-en': ROOT / 'data/full_scale/silo_en_norep24/silo_sft_v1_en_clean_full.parquet',
@@ -129,34 +127,86 @@ def norm_table(tbl: pa.Table, dataset_id: str) -> pa.Table:
     return pa.Table.from_arrays([id_col, src_col, lang_col, ntok_col, tools_col, msg_col], schema=UNIFIED_SCHEMA)
 
 
-def scan_stage1_counts() -> dict[str, collections.Counter]:
+def _write_table_atomic(table: pa.Table, out_path: Path) -> None:
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = out_path.parent / f'.{out_path.name}.tmp.{os.getpid()}'
+    pq.write_table(table, tmp_path, compression='zstd')
+    os.replace(tmp_path, out_path)
+
+
+def canonical_dataset(ds: str, src: str | None = None) -> str:
+    """Normalize variant dataset labels (e.g. stripped EU bridge) to their base pool."""
+    raw = ds
+    if isinstance(src, str) and '::' in src:
+        raw = src.split('::', 1)[0]
+    if raw in ('silo-eu-bridge-stripped', 'silo-eu-bridge-stripped-nothink'):
+        return 'silo-sft-v1-eu-bridge'
+    return raw
+
+
+def canonical_row_key(ds: str, rid: str, messages: Any) -> str:
+    """Disambiguated canonical source-row identity (fixes R4 LC ID collisions & R5 stripped-variant reuse).
+
+    - Strips Stage-1 `#epN` and Stage-2 `::stripped_nothink` suffixes.
+    - Fingerprints non-assistant turns (or full messages if no non-assistant turn exists)
+      so distinct LC rows sharing an ID (`mrcr-028249`) remain distinct while transformed
+      variants of the same source example (`bridge1` vs `bridge1::stripped_nothink`) share
+      one canonical key.
+    """
+    base_rid = rid if isinstance(rid, str) else str(rid)
+    if '#ep' in base_rid:
+        base_rid = base_rid.split('#ep', 1)[0]
+    if base_rid.endswith('::stripped_nothink'):
+        base_rid = base_rid[: -len('::stripped_nothink')]
+    convo = messages or []
+    non_asst = [
+        (str(m.get('role') or ''), str(m.get('content') or ''))
+        for m in convo
+        if str(m.get('role') or '') != 'assistant'
+    ]
+    basis = non_asst if non_asst else [(str(m.get('role') or ''), str(m.get('content') or '')) for m in convo]
+    digest = hashlib.sha1(json.dumps(basis, ensure_ascii=False, separators=(',', ':')).encode('utf-8')).hexdigest()[:16]
+    return f'{canonical_dataset(ds)}|{base_rid}|{digest}'
+
+
+def scan_stage1_counts(s1_dir: Path | None = None) -> dict[str, collections.Counter]:
     t0 = time.time()
     counts: dict[str, collections.Counter] = collections.defaultdict(collections.Counter)
-    shards = sorted(S1_DIR.glob('*.parquet'))
-    print(f'[1/4] Scanning {len(shards)} Stage-1 shards for exact (dataset_id, id) usage counts...')
+    shards = sorted((s1_dir or S1_DIR).glob('*.parquet'))
+    print(f'[1/4] Scanning {len(shards)} Stage-1 shards for disambiguated canonical usage counts...')
     total_rows = 0
     for sf in shards:
-        tbl = pq.read_table(sf, columns=['id', 'source'])
+        tbl = pq.read_table(sf, columns=['id', 'source', 'messages'])
         ids = tbl['id'].to_pylist()
         srcs = tbl['source'].to_pylist()
+        msgs = tbl['messages'].to_pylist()
         total_rows += len(ids)
-        for rid, src in zip(ids, srcs):
-            ds = src.split('::', 1)[0] if isinstance(src, str) and '::' in src else 'unknown'
-            base_rid = rid.split('#ep', 1)[0] if isinstance(rid, str) and '#ep' in rid else rid
-            counts[ds][base_rid] += 1
+        for rid, src, convo in zip(ids, srcs, msgs):
+            ds = canonical_dataset('unknown', src)
+            ckey = canonical_row_key(ds, rid, convo)
+            counts[ds][ckey] += 1
     print(f'      Scanned {total_rows:,} Stage-1 rows across {len(counts)} datasets in {time.time()-t0:.1f}s')
     for ds, c in sorted(counts.items()):
         c1 = sum(1 for v in c.values() if v == 1)
         c2 = sum(1 for v in c.values() if v >= 2)
-        print(f'      - {ds:30s}: {len(c):9,d} unique IDs (seen 1x: {c1:9,d}, seen >=2x: {c2:9,d})')
+        print(f'      - {ds:30s}: {len(c):9,d} unique canonical rows (seen 1x: {c1:9,d}, seen >=2x: {c2:9,d})')
     return counts
 
 
-def extract_remainder(ds: str, path: Path, used_counts: collections.Counter, include_langs=None, exclude_langs=None, max_seq=65536) -> tuple[Path, dict]:
+def extract_remainder(
+    ds: str,
+    path: Path,
+    used_counts: collections.Counter,
+    include_langs=None,
+    exclude_langs=None,
+    max_seq=65536,
+    rem_dir: Path | None = None,
+) -> tuple[Path, dict]:
     t0 = time.time()
+    target_rem_dir = rem_dir or REM_DIR
     pf = pq.ParquetFile(path)
-    out_unused = REM_DIR / f'{ds}_unused.parquet'
-    out_once = REM_DIR / f'{ds}_seen_once.parquet'
+    out_unused = target_rem_dir / f'{ds}_unused.parquet'
+    out_once = target_rem_dir / f'{ds}_seen_once.parquet'
     unused_tables, once_tables = [], []
     n_pool, tok_pool, n_un, tok_un, n_once, tok_once = 0, 0, 0, 0, 0, 0
     for rg in range(pf.num_row_groups):
@@ -171,11 +221,13 @@ def extract_remainder(ds: str, path: Path, used_counts: collections.Counter, inc
             continue
         ids = t['id'].to_pylist()
         ntoks = t['n_tokens'].to_pylist()
+        msgs = t['messages'].to_pylist()
         n_pool += len(ids)
         tok_pool += sum(ntoks)
         idx_u, idx_1 = [], []
-        for i, rid in enumerate(ids):
-            c = used_counts.get(rid, 0)
+        for i, (rid, convo) in enumerate(zip(ids, msgs)):
+            ckey = canonical_row_key(ds, rid, convo)
+            c = used_counts.get(ckey, 0)
             if c == 0:
                 idx_u.append(i)
                 tok_un += ntoks[i]
@@ -189,13 +241,12 @@ def extract_remainder(ds: str, path: Path, used_counts: collections.Counter, inc
             once_tables.append(t.take(idx_1))
             n_once += len(idx_1)
 
-    primary_path = out_unused
-    if unused_tables:
-        pq.write_table(pa.concat_tables(unused_tables), out_unused, compression='zstd')
-    if once_tables:
-        pq.write_table(pa.concat_tables(once_tables), out_once, compression='zstd')
-    if not unused_tables and once_tables:
-        primary_path = out_once
+    # Always write schema-correct tables (including empty tables) atomically so stale files can never persist (R6)
+    empty_tbl = pa.Table.from_pylist([], schema=UNIFIED_SCHEMA)
+    _write_table_atomic(pa.concat_tables(unused_tables) if unused_tables else empty_tbl, out_unused)
+    _write_table_atomic(pa.concat_tables(once_tables) if once_tables else empty_tbl, out_once)
+
+    primary_path = out_unused if n_un > 0 else (out_once if n_once > 0 else out_unused)
     info = {
         'dataset_id': ds,
         'source_pool': str(path),
@@ -203,10 +254,10 @@ def extract_remainder(ds: str, path: Path, used_counts: collections.Counter, inc
         'pool_tokens': tok_pool,
         'unused_rows': n_un,
         'unused_tokens': tok_un,
-        'unused_path': str(out_unused) if unused_tables else None,
+        'unused_path': str(out_unused),
         'seen_once_rows': n_once,
         'seen_once_tokens': tok_once,
-        'seen_once_path': str(out_once) if once_tables else None,
+        'seen_once_path': str(out_once),
     }
     print(f'      {ds:30s}: unused={n_un:9,d} rows ({tok_un/1e6:7.1f}M tok) | seen_1x={n_once:9,d} rows ({tok_once/1e6:7.1f}M tok) [{time.time()-t0:.1f}s]')
     return primary_path, info
@@ -310,10 +361,27 @@ def build_specialty_pools() -> dict[str, Any]:
     return spec_info
 
 
-def sample_tokens(parquet_paths: list[Path], target_tokens: int, seed: int, max_epochs: float = 1.0) -> tuple[pa.Table, dict]:
+def sample_tokens(
+    parquet_paths: list[Path],
+    target_tokens: int,
+    seed: int,
+    max_epochs: float = 1.0,
+    shared_use_counts: collections.Counter | None = None,
+    max_total_uses: int = 2,
+    allow_shortfall: bool = False,
+) -> tuple[pa.Table, dict]:
     tables = [pq.read_table(p) for p in parquet_paths if p.exists()]
+    if not tables:
+        if target_tokens > 0 and not allow_shortfall:
+            raise ValueError(f'No existing parquet files among {parquet_paths} for target_tokens={target_tokens}')
+        return pa.Table.from_pylist([], schema=UNIFIED_SCHEMA), {
+            'rows': 0, 'actual_tokens': 0, 'target_tokens': target_tokens, 'pool_tokens': 0, 'effective_epochs_on_rem': 0.0,
+        }
     tbl = pa.concat_tables(tables) if len(tables) > 1 else tables[0]
     ntoks = tbl['n_tokens'].to_pylist()
+    ids = tbl['id'].to_pylist()
+    srcs = tbl['source'].to_pylist()
+    msgs = tbl['messages'].to_pylist()
     n = len(ntoks)
     pool_tok = sum(ntoks)
     rng = random.Random(seed)
@@ -323,42 +391,108 @@ def sample_tokens(parquet_paths: list[Path], target_tokens: int, seed: int, max_
     acc = 0
     passes = 0
     max_passes = max(1, int(max_epochs) + (1 if max_epochs > int(max_epochs) else 0))
+    use_tracker = shared_use_counts if shared_use_counts is not None else collections.Counter()
     while acc < target_tokens and passes < max_passes:
         if passes > 0:
             rng.shuffle(idx)
+        progressed = False
         for i in idx:
+            ds = canonical_dataset('unknown', srcs[i])
+            ckey = canonical_row_key(ds, ids[i], msgs[i])
+            if use_tracker[ckey] >= max_total_uses:
+                continue
+            use_tracker[ckey] += 1
             chosen.append(i)
             acc += ntoks[i]
+            progressed = True
             if acc >= target_tokens:
                 break
+        if not progressed:
+            break
         passes += 1
-    out = tbl.take(chosen)
-    return out, {'rows': len(chosen), 'actual_tokens': acc, 'target_tokens': target_tokens, 'pool_tokens': pool_tok, 'effective_epochs_on_rem': round(acc / max(1, pool_tok), 4)}
+    if acc < target_tokens and not allow_shortfall:
+        raise ValueError(
+            f'Capacity shortfall sampling {parquet_paths}: obtained {acc:,} tokens < requested {target_tokens:,} '
+            f'(pool={pool_tok:,}, max_epochs={max_epochs}, max_total_uses={max_total_uses}). '
+            f'Adjust target budget or pass allow_shortfall=True.'
+        )
+    out = tbl.take(chosen) if chosen else pa.Table.from_pylist([], schema=tbl.schema)
+    return out, {
+        'rows': len(chosen),
+        'actual_tokens': acc,
+        'target_tokens': target_tokens,
+        'pool_tokens': pool_tok,
+        'effective_epochs_on_rem': round(acc / max(1, pool_tok), 4),
+    }
 
 
-def build_mix(name: str, recipe: list[tuple[str, list[Path], int, float]], seed: int) -> dict:
+def validate_cumulative_exposure(
+    table: pa.Table,
+    stage1_counts: dict[str, collections.Counter] | None,
+    max_total_uses: int = 2,
+) -> None:
+    """Assert that Stage-1 uses + Stage-2 arm uses <= max_total_uses across all variants (R5)."""
+    arm_counts: collections.Counter[str] = collections.Counter()
+    for rid, src, convo in zip(
+        table['id'].to_pylist(), table['source'].to_pylist(), table['messages'].to_pylist()
+    ):
+        ds = canonical_dataset('unknown', src)
+        ckey = canonical_row_key(ds, rid, convo)
+        arm_counts[ckey] += 1
+        s1_c = stage1_counts.get(ds, {}).get(ckey, 0) if stage1_counts else 0
+        if s1_c + arm_counts[ckey] > max_total_uses:
+            raise ValueError(
+                f'Cumulative exposure violation for {ckey}: stage1={s1_c} + arm={arm_counts[ckey]} > {max_total_uses}'
+            )
+
+
+def build_mix(
+    name: str,
+    recipe: list[tuple[str, list[Path], int, float]],
+    seed: int,
+    stage1_counts: dict[str, collections.Counter] | None = None,
+    max_total_uses: int = 2,
+    allow_shortfall: bool = False,
+    s2_dir: Path | None = None,
+) -> dict:
     t0 = time.time()
     parts = []
     comp_stats = []
+    # Shared canonical source-use tracker across all components & variants in this arm (R5)
+    shared_uses: collections.Counter[str] = collections.Counter()
+    if stage1_counts:
+        for ds_c in stage1_counts.values():
+            shared_uses.update(ds_c)
     for cname, paths, tgt_tok, max_ep in recipe:
         comp_seed = seed + (zlib.crc32(cname.encode('utf-8')) % 10000)
-        part, st = sample_tokens(paths, tgt_tok, seed=comp_seed, max_epochs=max_ep)
+        part, st = sample_tokens(
+            paths,
+            tgt_tok,
+            seed=comp_seed,
+            max_epochs=max_ep,
+            shared_use_counts=shared_uses,
+            max_total_uses=max_total_uses,
+            allow_shortfall=allow_shortfall,
+        )
         parts.append(part)
         comp_stats.append({'component': cname, 'effective_seed': comp_seed, **st})
     full = pa.concat_tables(parts)
+    validate_cumulative_exposure(full, stage1_counts, max_total_uses=max_total_uses)
     # Global shuffle
     rng = random.Random(seed)
     perm = list(range(len(full)))
     rng.shuffle(perm)
     full = full.take(perm)
-    out_p = S2_DIR / f'{name}.parquet'
-    pq.write_table(full, out_p, compression='zstd')
-    tot_tok = int(pc.sum(full['n_tokens']).as_py())
+    out_p = (s2_dir or S2_DIR) / f'{name}.parquet'
+    _write_table_atomic(full, out_p)
+    tot_tok = int(pc.sum(full['n_tokens']).as_py()) if len(full) else 0
     print(f'      [MIX {name:28s}] {len(full):8,d} rows, {tot_tok/1e6:7.1f}M tok -> {out_p.name} ({time.time()-t0:.1f}s)')
     return {'name': name, 'path': str(out_p), 'rows': len(full), 'tokens': tot_tok, 'seed': seed, 'components': comp_stats}
 
 
 def main() -> None:
+    REM_DIR.mkdir(parents=True, exist_ok=True)
+    S2_DIR.mkdir(parents=True, exist_ok=True)
     counts = scan_stage1_counts()
     print('[2/4] Extracting exact Stage-1 unused / seen-once remainder pools...')
     rem_manifest = {'created_utc': datetime.now(timezone.utc).isoformat(), 'stage1_dir': str(S1_DIR), 'pools': {}}
@@ -389,11 +523,14 @@ def main() -> None:
     p_eums = [REM_DIR / 'euromultisynth-instruct-v0.1_seen_once.parquet']
     p_smt2 = [REM_DIR / 'smoltalk2-multiturn-if_seen_once.parquet']
     p_fp   = [REM_DIR / 'finepdfs-eu35-replay_seen_once.parquet']
-    p_id   = [POOLS['openeurollm-model-identity']]
+    p_id   = [REM_DIR / 'openeurollm-model-identity_seen_once.parquet']
     p_lc_u = [REM_DIR / 'synth_lc_learnable_unused.parquet']
     p_lc_both = [REM_DIR / 'synth_lc_learnable_unused.parquet', REM_DIR / 'synth_lc_learnable_seen_once.parquet']
     p_eustrip = [REM_DIR / 'silo_eu_bridge_stripped_nothink.parquet']
 
+    # Note (R7): Under strict <=2x exposure, identity seen-once capacity is ~515k tok;
+    # future builds target 500k tok (historical frozen mixes requested 640k).
+    id_target_tok = 500_000
     mix_manifest = {'created_utc': datetime.now(timezone.utc).isoformat(), 'mixes': []}
 
     # S2-0: Finish exact Stage-1 mix distribution (1.10B, 5.2% FP, 4.3% clean learnable LC)
@@ -406,8 +543,8 @@ def main() -> None:
         ('silo-sft-v1-eu-bridge', p_eub, 43_000_000, 1.0),
         ('euromultisynth-instruct-v0.1', p_eums, 28_000_000, 1.0),
         ('smoltalk2-multiturn-if', p_smt2, 10_500_000, 1.0),
-        ('openeurollm-model-identity', p_id, 640_000, 1.0),
-    ], seed=200))
+        ('openeurollm-model-identity', p_id, id_target_tok, 1.0),
+    ], seed=200, stage1_counts=counts))
 
     # S2-1: Finish Stage-1 mix minus FinePDFs (1.10B, 0% FP, renormalized, 4.5% clean learnable LC)
     mix_manifest['mixes'].append(build_mix('s2_1_orig_nofp_1p1b', [
@@ -418,8 +555,8 @@ def main() -> None:
         ('silo-sft-v1-eu-bridge', p_eub, 45_000_000, 1.0),
         ('euromultisynth-instruct-v0.1', p_eums, 30_000_000, 1.0),
         ('smoltalk2-multiturn-if', p_smt2, 11_000_000, 1.0),
-        ('openeurollm-model-identity', p_id, 640_000, 1.0),
-    ], seed=201))
+        ('openeurollm-model-identity', p_id, id_target_tok, 1.0),
+    ], seed=201, stage1_counts=counts))
 
     # S2-2: EU-Dense Cooldown (1.10B, 0% FP, 0% LC; matches mix-stage2-1p1b-cooldown-nolc)
     mix_manifest['mixes'].append(build_mix('s2_2_eu_dense_nolc_1p1b', [
@@ -429,21 +566,21 @@ def main() -> None:
         ('silo-sft-v1-eu-bridge', p_eub, 100_000_000, 1.0),
         ('euromultisynth-instruct-v0.1', p_eums, 65_000_000, 1.0),
         ('smoltalk2-multiturn-if', p_smt2, 25_000_000, 1.0),
-        ('openeurollm-model-identity', p_id, 640_000, 1.0),
-    ], seed=202))
+        ('openeurollm-model-identity', p_id, id_target_tok, 1.0),
+    ], seed=202, stage1_counts=counts))
 
     # S2-2s: EU-Dense + Stripped Simple EU /no_think (controlled A/B vs S2-2!)
-    # Uses all clean stripped short-trace non-STEM EU rows (up to 40M tok) + 60M /think EU bridge + 65M EuroMultiSynth
+    # Shared canonical source-use budget prevents stripped + original bridge variants from exceeding 2x total (R5)
     mix_manifest['mixes'].append(build_mix('s2_2s_eu_dense_stripped_1p1b', [
         ('silo-sft-v1-en', p_silo, 473_000_000, 1.0),
         ('dolci-think-sft-en', p_dthk, 288_000_000, 1.0),
         ('dolci-instruct-sft-en', p_dins, 150_000_000, 1.0),
-        ('silo-eu-bridge-stripped-nothink', p_eustrip, 40_000_000, 1.5),
+        ('silo-eu-bridge-stripped-nothink', p_eustrip, 40_000_000, 1.0),
         ('silo-sft-v1-eu-bridge', p_eub, 60_000_000, 1.0),
         ('euromultisynth-instruct-v0.1', p_eums, 65_000_000, 1.0),
         ('smoltalk2-multiturn-if', p_smt2, 25_000_000, 1.0),
-        ('openeurollm-model-identity', p_id, 640_000, 1.0),
-    ], seed=203))
+        ('openeurollm-model-identity', p_id, id_target_tok, 1.0),
+    ], seed=203, stage1_counts=counts))
 
     # S2-3: EU-Dense + 200M Clean Learnable 65k LC (1.30B, 0% FP, zero numeric-agg!)
     mix_manifest['mixes'].append(build_mix('s2_3_eu_dense_lc_1p3b', [
@@ -454,8 +591,8 @@ def main() -> None:
         ('silo-sft-v1-eu-bridge', p_eub, 100_000_000, 1.0),
         ('euromultisynth-instruct-v0.1', p_eums, 65_000_000, 1.0),
         ('smoltalk2-multiturn-if', p_smt2, 25_000_000, 1.0),
-        ('openeurollm-model-identity', p_id, 640_000, 1.0),
-    ], seed=204))
+        ('openeurollm-model-identity', p_id, id_target_tok, 1.0),
+    ], seed=204, stage1_counts=counts))
 
     # S2-LC: High-LC Specialist for Weight Merging (1.00B: 50% clean learnable 65k LC + 50% EU/chat/EN anchor)
     mix_manifest['mixes'].append(build_mix('s2_lc_specialist_1p0b', [
@@ -466,8 +603,8 @@ def main() -> None:
         ('silo-sft-v1-eu-bridge', p_eub, 45_000_000, 1.0),
         ('euromultisynth-instruct-v0.1', p_eums, 30_000_000, 1.0),
         ('smoltalk2-multiturn-if', p_smt2, 10_000_000, 1.0),
-        ('openeurollm-model-identity', p_id, 640_000, 1.0),
-    ], seed=205))
+        ('openeurollm-model-identity', p_id, id_target_tok, 1.0),
+    ], seed=205, stage1_counts=counts))
 
     (S2_DIR / 'stage2_mixes_manifest.json').write_text(json.dumps(mix_manifest, indent=2) + '\n')
     print('ALL STAGE-2 REMAINDER POOLS & 6 COOLDOWN MIXES BUILT SUCCESSFULLY.')

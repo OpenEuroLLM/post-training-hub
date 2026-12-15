@@ -15,9 +15,15 @@
 #SBATCH --error=/shared_silo/scratch/jonathan.burdge/oellm-posttrain/logs/%x-%j.err
 
 set -euo pipefail
-source /shared_silo/scratch/jonathan.burdge/oellm-posttrain/env/tw_v261.env
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="${ENV_FILE:-${SCRIPT_DIR}/tw_v261.env}"
+if [[ ! -f "${ENV_FILE}" && -f "/shared_silo/scratch/jonathan.burdge/oellm-posttrain/env/tw_v261.env" ]]; then
+  ENV_FILE="/shared_silo/scratch/jonathan.burdge/oellm-posttrain/env/tw_v261.env"
+fi
+source "${ENV_FILE}"
 
-CONFIG_PATH="${1:?Usage: sbatch tokenize_sft_py310.sbatch <config_yaml>}"
+RAW_CONFIG_PATH="${1:?Usage: sbatch tokenize_sft_py310.sbatch <config_yaml>}"
+CONFIG_PATH="$(realpath "${RAW_CONFIG_PATH}")"
 mkdir -p "${HF_HOME}" "${HF_DATASETS_CACHE}" "${OELLM_POSTTRAIN_ROOT}/outputs_sft/full_scale"
 
 BIND_ARGS=(

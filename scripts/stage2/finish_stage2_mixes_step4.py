@@ -1,71 +1,28 @@
 #!/usr/bin/env python3
-import json, random, time, zlib
+import collections, json, random, sys, time, zlib
 from datetime import datetime, timezone
 from pathlib import Path
 import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_stage2_remainder_and_mixes import (
+    build_mix,
+    sample_tokens,
+    scan_stage1_counts,
+)
+
 ROOT = Path('/shared_silo/scratch/jonathan.burdge/oellm-posttrain')
 REM_DIR = ROOT / 'data/full_scale/stage1_unused_remainder'
 S2_DIR = ROOT / 'data/full_scale/stage2_mixes'
-S2_DIR.mkdir(parents=True, exist_ok=True)
-
-
-def sample_tokens(parquet_paths: list[Path], target_tokens: int, seed: int, max_epochs: float = 1.0) -> tuple[pa.Table, dict]:
-    tables = [pq.read_table(p) for p in parquet_paths if p.exists()]
-    tbl = pa.concat_tables(tables) if len(tables) > 1 else tables[0]
-    ntoks = tbl['n_tokens'].to_pylist()
-    n = len(ntoks)
-    pool_tok = sum(ntoks)
-    rng = random.Random(seed)
-    idx = list(range(n))
-    rng.shuffle(idx)
-    chosen = []
-    acc = 0
-    passes = 0
-    max_passes = max(1, int(max_epochs) + (1 if max_epochs > int(max_epochs) else 0))
-    while acc < target_tokens and passes < max_passes:
-        if passes > 0:
-            rng.shuffle(idx)
-        for i in idx:
-            chosen.append(i)
-            acc += ntoks[i]
-            if acc >= target_tokens:
-                break
-        passes += 1
-    out = tbl.take(chosen)
-    return out, {
-        'rows': len(chosen),
-        'actual_tokens': acc,
-        'target_tokens': target_tokens,
-        'pool_tokens': pool_tok,
-        'effective_epochs_on_rem': round(acc / max(1, pool_tok), 4),
-    }
-
-
-def build_mix(name: str, recipe: list[tuple[str, list[Path], int, float]], seed: int) -> dict:
-    t0 = time.time()
-    parts = []
-    comp_stats = []
-    for cname, paths, tgt_tok, max_ep in recipe:
-        comp_seed = seed + (zlib.crc32(cname.encode('utf-8')) % 10000)
-        part, st = sample_tokens(paths, tgt_tok, seed=comp_seed, max_epochs=max_ep)
-        parts.append(part)
-        comp_stats.append({'component': cname, 'effective_seed': comp_seed, **st})
-    full = pa.concat_tables(parts)
-    rng = random.Random(seed)
-    perm = list(range(len(full)))
-    rng.shuffle(perm)
-    full = full.take(perm)
-    out_p = S2_DIR / f'{name}.parquet'
-    pq.write_table(full, out_p, compression='zstd')
-    tot_tok = int(pc.sum(full['n_tokens']).as_py())
-    print(f'[MIX {name:28s}] {len(full):8,d} rows, {tot_tok/1e6:7.1f}M tok -> {out_p.name} ({time.time()-t0:.1f}s)', flush=True)
-    return {'name': name, 'path': str(out_p), 'rows': len(full), 'tokens': tot_tok, 'seed': seed, 'components': comp_stats}
 
 
 def main() -> None:
+    S2_DIR.mkdir(parents=True, exist_ok=True)
+    counts = scan_stage1_counts()
+    # Feasible strict-<=2x identity budget (515,106 seen-once tok); historical frozen mixes requested 640k (R7)
+    id_target_tok = 500_000
     p_silo = [REM_DIR / 'silo-sft-v1-en_unused.parquet']
     p_dthk = [REM_DIR / 'dolci-think-sft-en_unused.parquet']
     p_dins = [REM_DIR / 'dolci-instruct-sft-en_seen_once.parquet']
@@ -90,8 +47,8 @@ def main() -> None:
         ('silo-sft-v1-eu-bridge', p_eub, 43_000_000, 1.0),
         ('euromultisynth-instruct-v0.1', p_eums, 28_000_000, 1.0),
         ('smoltalk2-multiturn-if', p_smt2, 10_500_000, 1.0),
-        ('openeurollm-model-identity', p_id, 640_000, 1.0),
-    ], seed=200))
+        ('openeurollm-model-identity', p_id, id_target_tok, 1.0),
+    ], seed=200, stage1_counts=counts))
 
     # S2-1: Finish Stage-1 mix minus FinePDFs (1.10B, 0% FP, renormalized, 4.5% learnable LC)
     mix_manifest['mixes'].append(build_mix('s2_1_orig_nofp_1p1b', [
@@ -102,8 +59,8 @@ def main() -> None:
         ('silo-sft-v1-eu-bridge', p_eub, 45_000_000, 1.0),
         ('euromultisynth-instruct-v0.1', p_eums, 30_000_000, 1.0),
         ('smoltalk2-multiturn-if', p_smt2, 11_000_000, 1.0),
-        ('openeurollm-model-identity', p_id, 640_000, 1.0),
-    ], seed=201))
+        ('openeurollm-model-identity', p_id, id_target_tok, 1.0),
+    ], seed=201, stage1_counts=counts))
 
     # S2-2: EU-Dense Cooldown (1.10B, 0% FP, 0% LC)
     mix_manifest['mixes'].append(build_mix('s2_2_eu_dense_nolc_1p1b', [
@@ -113,8 +70,8 @@ def main() -> None:
         ('silo-sft-v1-eu-bridge', p_eub, 100_000_000, 1.0),
         ('euromultisynth-instruct-v0.1', p_eums, 65_000_000, 1.0),
         ('smoltalk2-multiturn-if', p_smt2, 25_000_000, 1.0),
-        ('openeurollm-model-identity', p_id, 640_000, 1.0),
-    ], seed=202))
+        ('openeurollm-model-identity', p_id, id_target_tok, 1.0),
+    ], seed=202, stage1_counts=counts))
 
     # S2-2s: EU-Dense + Stripped Simple Non-STEM EU /no_think (controlled A/B vs S2-2!)
     mix_manifest['mixes'].append(build_mix('s2_2s_eu_dense_stripped_1p1b', [
@@ -125,8 +82,8 @@ def main() -> None:
         ('silo-sft-v1-eu-bridge', p_eub, 60_000_000, 1.0),
         ('euromultisynth-instruct-v0.1', p_eums, 65_000_000, 1.0),
         ('smoltalk2-multiturn-if', p_smt2, 25_000_000, 1.0),
-        ('openeurollm-model-identity', p_id, 640_000, 1.0),
-    ], seed=203))
+        ('openeurollm-model-identity', p_id, id_target_tok, 1.0),
+    ], seed=203, stage1_counts=counts))
 
     # S2-3: EU-Dense + 200M Clean Learnable 65k LC (1.30B, 0% FP)
     mix_manifest['mixes'].append(build_mix('s2_3_eu_dense_lc_1p3b', [
@@ -137,8 +94,8 @@ def main() -> None:
         ('silo-sft-v1-eu-bridge', p_eub, 100_000_000, 1.0),
         ('euromultisynth-instruct-v0.1', p_eums, 65_000_000, 1.0),
         ('smoltalk2-multiturn-if', p_smt2, 25_000_000, 1.0),
-        ('openeurollm-model-identity', p_id, 640_000, 1.0),
-    ], seed=204))
+        ('openeurollm-model-identity', p_id, id_target_tok, 1.0),
+    ], seed=204, stage1_counts=counts))
 
     # S2-LC: High-LC Specialist for Weight Merging (1.00B: 50% learnable 65k LC + 50% EU/chat anchor)
     mix_manifest['mixes'].append(build_mix('s2_lc_specialist_1p0b', [
@@ -149,8 +106,8 @@ def main() -> None:
         ('silo-sft-v1-eu-bridge', p_eub, 45_000_000, 1.0),
         ('euromultisynth-instruct-v0.1', p_eums, 30_000_000, 1.0),
         ('smoltalk2-multiturn-if', p_smt2, 10_000_000, 1.0),
-        ('openeurollm-model-identity', p_id, 640_000, 1.0),
-    ], seed=205))
+        ('openeurollm-model-identity', p_id, id_target_tok, 1.0),
+    ], seed=205, stage1_counts=counts))
 
     (S2_DIR / 'stage2_mixes_manifest.json').write_text(json.dumps(mix_manifest, indent=2) + '\n')
     print('ALL 6 STAGE-2 COOLDOWN MIXES BUILT SUCCESSFULLY.', flush=True)

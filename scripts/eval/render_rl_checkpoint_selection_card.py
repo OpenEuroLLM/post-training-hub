@@ -65,7 +65,7 @@ def build_finalists() -> list[dict[str, Any]]:
             "role": "Anchor",
             "anchor": True,
             "vals": {
-                "gates": "7/7", "aime25": 43.3, "polymath": 51.9, "gpqa": ("run", "MF ~19:30"),
+                "gates": "7/7", "aime25": 43.3, "polymath": 51.9, "gpqa": 40.2,
                 "heplus": 82.1, "mmlu_pro": ("run", "~19:45"), "mmlu_prox": ("run", "~19:30"),
                 "ifbench": 30.0, "mif_en": 57.9, "mif_fr": 52.3, "ifb_eff": "27.3%",
                 "flores_nt": 59.69, "bq_para_nt": 66.52, "bq_sent_nt": 62.28,
