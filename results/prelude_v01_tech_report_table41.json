@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 \u2014 Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-15 21:40 EET",
+  "updated_eet": "2026-12-15 21:43 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -22,7 +22,8 @@
       "params_b": 8.0,
       "max_context": 262144,
       "scope": "Multilingual EU",
-      "data_tier": "open_data"
+      "data_tier": "open_data",
+      "hf_id": "swiss-ai/Apertus-1.5-8B"
     },
     {
       "key": "eu15_9b",
@@ -32,7 +33,8 @@
       "params_b": 9.0,
       "max_context": 40960,
       "scope": "Multilingual EU",
-      "data_tier": "open_weights_eu"
+      "data_tier": "open_weights_eu",
+      "hf_id": "utter-project/EuroLLM-1.5-9B"
     },
     {
       "key": "olmo3_7b",
@@ -1847,7 +1849,7 @@
           "key": "belebele",
           "label": "Belebele (29L EU)",
           "unit": "acc %",
-          "protocol": "0-shot MC",
+          "protocol": "5-shot (loglik)",
           "higher_is_better": true,
           "fmt": "{:.1f}",
           "cells": {
@@ -2002,7 +2004,7 @@
           "key": "global_mmlu",
           "label": "Global-MMLU (16L EU)",
           "unit": "acc %",
-          "protocol": "0-shot MC",
+          "protocol": "5-shot (loglik)",
           "higher_is_better": true,
           "fmt": "{:.1f}",
           "cells": {
@@ -2456,8 +2458,12 @@
           "fmt": "{:.1f}",
           "cells": {
             "prelude_v01": {
-              "value": 83.0,
-              "status": "done"
+              "value": 82.9,
+              "status": "done",
+              "exact_value": 82.9496,
+              "correct": 1153,
+              "n": 1390,
+              "source": "MF joburdge-tb-1b5527-lighteval-bfcl-nonlive"
             },
             "qwen35": {
               "value": 75.8,
@@ -2532,7 +2538,11 @@
             },
             "eu15_9b": {
               "value": 31.3,
-              "status": "done"
+              "status": "done",
+              "exact_value": 31.3131,
+              "epochs": 1,
+              "n": 198,
+              "note": "epochs=1 (n=198); @4 queued"
             },
             "olmo3_7b": {
               "value": null,
@@ -2543,9 +2553,9 @@
         },
         {
           "key": "polymath",
-          "label": "PolyMath EU (32k)",
+          "label": "PolyMath EU (16k/32k)",
           "unit": "macro %",
-          "protocol": "6 EU langs x 4 tiers",
+          "protocol": "32k (v0.1/Ap), 16k (Q3.5/EU1.5)",
           "higher_is_better": true,
           "fmt": "{:.1f}",
           "cells": {
@@ -2794,8 +2804,10 @@
           "fmt": "{:.1f}",
           "cells": {
             "prelude_v01": {
-              "value": 79.8,
-              "status": "done"
+              "value": 79.7,
+              "status": "done",
+              "exact_value": 79.7481,
+              "source": "runs/suite/ruler_tw/prelude-s2-merge-trio-safe/65536"
             },
             "qwen35": {
               "value": null,
@@ -3226,9 +3238,9 @@
               "status": "done"
             },
             "olmo3_7b": {
-              "value": 84.9,
-              "status": "done",
-              "note": "TW 67963 (94.8 safe / 75.0 unsafe)"
+              "value": null,
+              "status": "pending",
+              "note": "re-run w/ Gemma-4-31B + 4096 + fixed extractor"
             }
           }
         },
@@ -3387,8 +3399,9 @@
           "fmt": "{:.1f}",
           "cells": {
             "prelude_v01": {
-              "value": 10.8,
-              "status": "done"
+              "value": null,
+              "status": "pending",
+              "note": "launching trio-safe vs Q3.5 (10.8 was merge-trio)"
             },
             "qwen35": {
               "value": null,
@@ -3414,25 +3427,34 @@
           "key": "tau2",
           "label": "tau2-Bench (/think, 3-dom)",
           "unit": "macro %",
-          "protocol": "Local Qwen3.6-35B sim",
+          "protocol": "/think \u00b7 all-task (null=0)",
           "higher_is_better": true,
           "fmt": "{:.1f}",
           "cells": {
             "prelude_v01": {
               "value": 9.3,
-              "status": "done"
+              "status": "done",
+              "exact_value": 9.2632,
+              "null_rewards": "1/6/0"
             },
             "qwen35": {
               "value": 53.1,
-              "status": "done"
+              "status": "done",
+              "exact_value": 53.0643,
+              "null_rewards": "0/40/0"
             },
             "apertus15": {
               "value": 14.8,
-              "status": "done"
+              "status": "done",
+              "exact_value": 14.7602,
+              "null_rewards": "0/19/0"
             },
             "eu15_9b": {
-              "value": 10.1,
-              "status": "done"
+              "value": 8.7,
+              "status": "done",
+              "exact_value": 8.7135,
+              "null_rewards": "8/4/13",
+              "note": "all-task macro (non-null=10.1)"
             },
             "olmo3_7b": {
               "value": null,

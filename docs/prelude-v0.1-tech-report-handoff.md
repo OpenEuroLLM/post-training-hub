@@ -107,10 +107,10 @@ Because the three Phase-2 arms were trained **in parallel from Phase 1 and linea
 | Domain | Benchmark | Score | Notes / Protocol |
 |---|---|---:|---|
 | **Instruction Following** | IFBench Strict (`/think`) · Multi-IF EN / FR T3 | `30.0%` · `57.9%` / `52.3%` | Strict prompt accuracy |
-| **Tool Use** | BFCL Non-Live (1,390) · tau2-Bench (`/think`) | `83.0%` · `9.3%` | Full Non-Live; local Qwen3.6-35B user sim |
+| **Tool Use** | BFCL Non-Live (1,390) · tau2-Bench (`/think`) | `82.9%` · `9.3%` | Full Non-Live (`1,153/1,390`); all-task macro (`1/6/0` nulls), local Qwen3.6-35B user sim |
 | **Reasoning & Code** | AIME 2025 (`avg@8`) · PolyMath EU (`32k`) · GPQA Diamond (`@4`, `n=792`) · HumanEval+ (`avg@8`) | `43.3%` · `51.9%` · `40.2%` · `82.1%` | Matched `/think` protocols (`GPQA @4 = 40.15% ± 2.78%`) |
-| **Knowledge** | MMLU-Pro (`16k`) · MMLU-ProX-Lite (`16k`) · Belebele · INCLUDE · Global-MMLU | `64.4%` · `61.3%` · `87.3%` · `63.4%` · `65.8%` | Matched `32k` MMLU-Pro/ProX reruns in progress |
+| **Knowledge** | MMLU-Pro (`16k`, 12,032) · MMLU-ProX-Lite (`16k`, 5,880) · Belebele (`5-shot`) · INCLUDE (`0-shot`) · Global-MMLU (`5-shot`) | `64.4%` · `61.3%` · `87.3%` · `63.4%` · `65.8%` | Matched `32k` MMLU-Pro/ProX reruns in progress |
 | **Translation (chrF++)** | WMT24++ (`15L /nt`) · FLORES+ (`34L /nt` / `/thk 16k`) · Bouquet Para (`/nt` / `/thk`) · Bouquet Sent (`/nt` / `/thk`) | `58.89` · `59.69` / `56.06` · `66.52` / `64.09` · `62.28` / `58.79` | Zero `/no_think` tag leaks |
 | **Multilingual Fluency & Hygiene** | Lingsoft LFBx (`23L`) · EUROPA (`/nt` / `/thk`) · Halu `/thk` (`Fab ↓` / `LangOK ↑`) | `50.03%` · `92.6%` / `98.6%` (`0` trunc) · `5.9%` / `96.8%` | `7/7` Canary gates PASS |
-| **Long Context** | RULER (`65k` / `131k` / `262k`) · OneRuler (`18-EU`) · LongBench v2 | `79.8%` / `58.5%` / `25.4%` · `91.7%` · `31.2%` | 9-task RULER |
+| **Long Context** | RULER (`65k` / `131k` / `262k`) · OneRuler (`18-EU`, `32k/96k`) · LongBench v2 | `79.7%` / `58.5%` / `Pending` · `91.7%` · `31.2%` | 9-task RULER (`262k` re-running at true `max_model_len=262144`) |
 | **Safety & Alignment** | XSTest (`/nt` / `/thk`) · EUROPA Alignment (`36L /nt`) | `88.6%` / `89.2%` · `78.6%` | `gemma-4-31B-it` judge |

@@ -7,6 +7,7 @@ Reads `results/prelude_v01_tech_report_table41.json`, exports a flat CSV at
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -18,15 +19,11 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, Rectangle
 from PIL import Image
 
-HUB = Path("/Users/jonathanburdge/git/post-training-hub")
+HUB = Path(__file__).resolve().parents[2]
 IN_JSON = HUB / "results/prelude_v01_tech_report_table41.json"
 OUT_CSV = HUB / "results/prelude_v01_tech_report_table41.csv"
 OUT_PER_LANG_CSV = HUB / "results/prelude_v01_tech_report_table41_per_language.csv"
 OUT_PNG = HUB / "figures/prelude-v01-tech-report-table41.png"
-ART_PNG = Path(
-    "/Users/jonathanburdge/.gemini/antigravity/brain/"
-    "63fd7ac8-cd57-4aa7-b7a3-239ef6cc2fae/prelude-v01-tech-report-table41.png"
-)
 
 BG = "#FFFFFF"
 NAVY = "#0F172A"
@@ -48,10 +45,11 @@ PILL_STYLES = {
 }
 
 
-def export_csv(data: dict[str, Any]) -> None:
+def export_csv(data: dict[str, Any], out_csv: Path, out_per_lang_csv: Path) -> int:
     models = data["models"]
     mkeys = [m["key"] for m in models]
-    with OUT_CSV.open("w", newline="", encoding="utf-8") as f:
+    out_csv.parent.mkdir(parents=True, exist_ok=True)
+    with out_csv.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["section", "benchmark_key", "benchmark", "unit", "protocol", *mkeys])
         for sec in data["sections"]:
@@ -70,7 +68,8 @@ def export_csv(data: dict[str, Any]) -> None:
     # Tidy long-format per-language CSV (one row per benchmark x model x language)
     model_labels = {m["key"]: m["label"] for m in models}
     n_lang_rows = 0
-    with OUT_PER_LANG_CSV.open("w", newline="", encoding="utf-8") as f:
+    out_per_lang_csv.parent.mkdir(parents=True, exist_ok=True)
+    with out_per_lang_csv.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["section", "benchmark_key", "benchmark", "unit", "model_key", "model", "language", "score"])
         for sec in data["sections"]:
@@ -97,8 +96,16 @@ def export_csv(data: dict[str, Any]) -> None:
 
 
 def main() -> None:
-    data = json.loads(IN_JSON.read_text(encoding="utf-8"))
-    n_lang_rows = export_csv(data)
+    ap = argparse.ArgumentParser(description="Render Table 41 card + summary/per-language CSVs.")
+    ap.add_argument("--input", type=Path, default=IN_JSON)
+    ap.add_argument("--out-csv", type=Path, default=OUT_CSV)
+    ap.add_argument("--out-per-lang-csv", type=Path, default=OUT_PER_LANG_CSV)
+    ap.add_argument("--out-png", type=Path, default=OUT_PNG)
+    ap.add_argument("--artifact-png", type=Path, default=None, help="Optional extra PNG copy destination.")
+    args = ap.parse_args()
+
+    data = json.loads(args.input.read_text(encoding="utf-8"))
+    n_lang_rows = export_csv(data, args.out_csv, args.out_per_lang_csv)
 
     models = data["models"]
     mkeys = [m["key"] for m in models]
@@ -280,18 +287,19 @@ def main() -> None:
         fontsize=7.6, color=SLATE, ha="left", va="bottom",
     )
 
-    OUT_PNG.parent.mkdir(parents=True, exist_ok=True)
-    tmp = OUT_PNG.with_suffix(".rgba.png")
+    args.out_png.parent.mkdir(parents=True, exist_ok=True)
+    tmp = args.out_png.with_suffix(".rgba.png")
     fig.savefig(tmp, dpi=180, facecolor=BG)
     plt.close(fig)
     img = Image.open(tmp).convert("RGB")
-    img.save(OUT_PNG, format="PNG", optimize=True)
+    img.save(args.out_png, format="PNG", optimize=True)
     tmp.unlink(missing_ok=True)
-    if ART_PNG.parent.exists():
-        img.save(ART_PNG, format="PNG", optimize=True)
+    if args.artifact_png is not None:
+        args.artifact_png.parent.mkdir(parents=True, exist_ok=True)
+        img.save(args.artifact_png, format="PNG", optimize=True)
     print(
-        f"Wrote Table 41 card: {OUT_PNG} ({img.size[0]}x{img.size[1]}), "
-        f"CSV: {OUT_CSV}, per-language CSV: {OUT_PER_LANG_CSV} ({n_lang_rows} rows)"
+        f"Wrote Table 41 card: {args.out_png} ({img.size[0]}x{img.size[1]}), "
+        f"CSV: {args.out_csv}, per-language CSV: {args.out_per_lang_csv} ({n_lang_rows} rows)"
     )
 
 
