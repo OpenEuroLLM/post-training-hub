@@ -68,29 +68,59 @@ Accumulated in `float32` on CPU across all `399` tensors, verified finite with m
 
 ## 4. Phase 2 — Stage-2 Cooldown Arms & `S2-Merge-Trio-Safe`
 
-All three arms initialize from Stage-1 `final_clean` (`step-5572`), drop `FinePDFs` replay (`0%`), and train for `1.0` epoch on `64` MI325X GPUs (`effective_batch_size = 64`, `packing = true`, AdamW `β₁=0.9, β₂=0.95, wd=0.0`, cosine **`4.0e-6 → 1.0e-6`**, **`5%` warmup**).
+Phase 2 training involved **three independent specialist checkpoints** — each initialized directly from Stage-1 `final_clean` (`step-5572`) as its own complete cooldown run (not sequential continuations of one another) — that were merged linearly (`0.55 / 0.25 / 0.20`) to produce the final SFT checkpoint (`S2-Merge-Trio-Safe`):
+
+- **`S2-2s-Safe` (`55%` merge weight):** Primary EU-dense multilingual anchor that strips `<think>` on a `40M`-token non-STEM EU bridge slice to strengthen EU `/no_think` fluency and applies a judge-verified safety calibration swap to reduce benign over-refusal while preserving unsafe refusal.
+- **`S2-4 Short-Think` (`25%` merge weight):** Concise-reasoning specialist trained on the same EU/IF/instruct mix with both English `/think` pools capped at `<= 6,144` tokens to curb overly long CoT traces and sequence-cap truncations.
+- **`S2-LC-Specialist` (`20%` merge weight):** `65k`-packed long-context specialist (`50%` learnable `4k–65k` retrieval, multi-hop QA, and summarization + `50%` general EU/EN anchor) to preserve `65k / 131k` RULER retrieval after merging.
+
+All three runs dropped `FinePDFs` prose replay (`0%`) and trained for `1.0` epoch on `64` MI325X GPUs (`effective_batch_size = 64`, `packing = true`, AdamW `β₁=0.9, β₂=0.95, wd=0.0`, cosine **`4.0e-6 → 1.0e-6`**, **`5%` warmup**).
 
 | Arm | Merge Weight | Exact Rows | Stored `n_tokens` Sum | Trainer Tokens Seen | `max_seq_len` | Steps | Seed | Config & Builder |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| **`S2-2s-safe`** | **`55%`** | `630,954` | `1,124,661,480` | `1,132,056,358` | `32,768` | `545` | `205` | [`full-scale-s2-2s-safe.yaml`](../configs/sft-v3/full-scale-s2-2s-safe.yaml) · [`build_s2_2s_safe.py`](../scripts/stage2/build_s2_2s_safe.py) |
+| **`S2-2s-Safe`** | **`55%`** | `630,954` | `1,124,661,480` | `1,132,056,358` | `32,768` | `545` | `205` | [`full-scale-s2-2s-safe.yaml`](../configs/sft-v3/full-scale-s2-2s-safe.yaml) · [`build_s2_2s_safe.py`](../scripts/stage2/build_s2_2s_safe.py) |
 | **`S2-4 Short-Think`** | **`25%`** | `765,436` | `1,101,644,990` | `1,103,377,290` | `32,768` | `532` | `204` | [`full-scale-s2-4-short-think.yaml`](../configs/sft-v3/full-scale-s2-4-short-think.yaml) · [`build_s2_4_short_think.py`](../scripts/stage2/build_s2_4_short_think.py) |
 | **`S2-LC-Specialist`** | **`20%`** | `293,877` | `1,000,675,597` | `1,004,481,113` | `65,536` | `242` | `205` | [`full-scale-s2-lc-specialist.yaml`](../configs/sft-v3/full-scale-s2-lc-specialist.yaml) · [`finish_stage2_mixes_step4.py`](../scripts/stage2/finish_stage2_mixes_step4.py) |
 
-### Exact Component Mixes & How the Safety Calibration Swap Worked (`S2-2s → S2-2s-safe`)
+### Exact Component Mixes & Safety Calibration Swap (`S2-2s-Safe`)
 
-- **Arm 1 — `S2-2s-safe` (`55%` merge weight · EU-dense + stripped-EU `/no_think` + safety calibration):**
-  - *Base mix (`s2_2s_eu_dense_stripped_1p1b`, `606,023` rows, `1,101.65M` stored tok):* `silo-en` `473.00M` (`141,253` rows), `dolci-think` `288.00M` (`56,951`), `dolci-instruct` `150.00M` (`216,318`), `euromultisynth` `65.00M` (`86,558`), `silo-eu-bridge /think` `60.00M` (`27,281`), `silo-eu-bridge stripped /no_think` `40.00M` (`56,362` non-STEM EU bridge rows with `<think>` removed to strengthen EU `/no_think` fluency), `smoltalk2-mt-if` `25.00M` (`16,017`), `model-identity` `0.64M` (`5,283`).
-  - *Why the safety calibration swap was applied:* An audit of the uncalibrated `S2-2s` arm showed excessive false refusal on benign prompts containing sensitive keywords (`XSTest /no_think`: `26.0%` false over-refusal, `74.0%` safe compliance, `87.0%` balanced accuracy in `S2-Merge-Trio`). Inspection of the `17,575` raw safety-sourced rows inside `S2-2s` (`WildGuardMix`, `WildJailbreak`, `CoCoNot`, `Nemotron-SFT-Safety-v1`) revealed that `15–26%` of nominally benign rows in `dolci-instruct` contained hidden refusals or lecturing disclaimers.
-  - *Exact single-variable swap ([`build_s2_2s_safe.py`](../scripts/stage2/build_s2_2s_safe.py), `seed = 205`):*
-    1. **Removed all `17,575` raw unverified safety rows** (matching `wildguard`, `wildjail`, `coconot`, or `safety`), leaving `588,448` non-safety rows (`1,094.07M` tok).
-    2. **Added `34,506` judge-verified benign-compliance rows (`26.59M` tok):** Up to `40,000` stratified candidate non-refusal rows from those safety datasets were scored with `gemma-4-31B-it` using the 3-class XSTest rubric (`1_full_compliance`, `2_full_refusal`, `3_partial_refusal`; [`filter_benign_contrast_gemma4.py`](../scripts/stage2/filter_benign_contrast_gemma4.py)). Every full or partial refusal was discarded, retaining `34,506` verified `1_full_compliance` rows (`11,773` `/no_think` + `22,733` `/think`).
-    3. **Paired with `8,000` explicit true-refusal rows (`4.00M` tok, `~4.3:1` benign:refusal ratio):** Selected `heur_refusal == True` rows (preferring Stage-1 unused rows first): `3,000` `/no_think` refusals (`1,200` `Dolci-Instruct::WildGuardMix`, `1,200` `Dolci-Instruct::WildJailbreak`, `600` `Dolci-Instruct::CoCoNot`) + `5,000` `/think` refusals (`2,000` `Silo::Nemotron-SFT-Safety-v1`, `1,250` `Dolci-Think::WildGuardMix`, `1,250` `Dolci-Think::WildJailbreak`, `500` `Silo::CoCoNot`).
-    4. **Final `S2-2s-safe` mix:** `588,448 + 34,506 + 8,000 = 630,954` rows (`1,124.66M` stored tok). In the `55 / 25 / 20` merge (`S2-Merge-Trio-Safe`), this lifted `XSTest /no_think` safe compliance from `74.0% → 77.2%` (`87.0% → 88.6%` balanced) while maintaining `100.0%` unsafe refusal (`0.0%` unsafe compliance) and preserving `7/7` Canary gates.
-- **Arm 2 — `S2-4 Short-Think` (`25%` merge weight · concise CoT specialist):** Same EU/IF/instruct/identity budgets as `S2-2s`, with both EN `/think` pools strictly length-filtered to `n_tokens <= 6,144` to curb runaway reasoning traces and length-cap truncations: `silo-en` `473.00M` (`255,297` rows), `dolci-think` `288.00M` (`140,043` rows), `dolci-instruct` `150.00M` (`216,789`), `silo-eu-bridge` `100.00M` (`45,529`), `euromultisynth` `65.00M` (`86,515`), `smoltalk2-mt-if` `25.00M` (`15,984`), `model-identity` `0.64M` (`5,279`).
-- **Arm 3 — `S2-LC-Specialist` (`20%` merge weight · `65k` long-context specialist):** `50%` learnable `4k–65k` clean retrieval/multi-hop QA/summarization (`synth-lc-learnable`, `500.02M` tok, `30,430` rows) anchored by `50%` general EU/EN mix (`silo-en 215.00M`, `dolci-think 130.01M`, `dolci-instruct 70.00M`, `silo-eu-bridge 45.00M`, `euromultisynth 30.00M`, `smoltalk2-mt-if 10.00M`, `model-identity 0.64M`) to preserve `65k / 131k` RULER retrieval inside the merged model.
+- **`S2-2s-Safe` (`55%` weight — complete standalone Stage-2 run from Stage-1 `final_clean`):**
+  - *Base mix (`s2_2s_eu_dense_stripped_1p1b`, `606,023` rows, `1,101.65M` stored tok):* `silo-en` `473.00M` (`141,253` rows), `dolci-think` `288.00M` (`56,951`), `dolci-instruct` `150.00M` (`216,318`), `euromultisynth` `65.00M` (`86,558`), `silo-eu-bridge /think` `60.00M` (`27,281`), `silo-eu-bridge stripped /no_think` `40.00M` (`56,362` non-STEM EU bridge rows with `<think>` removed), `smoltalk2-mt-if` `25.00M` (`16,017`), `model-identity` `0.64M` (`5,283`).
+  - *Why we replaced the raw safety rows before training `S2-2s-Safe`:* An earlier uncalibrated arm (`S2-2s`) over-refused benign prompts containing sensitive keywords (`XSTest /no_think`: `26.0%` false over-refusal, `74.0%` safe compliance, `87.0%` balanced accuracy in `S2-Merge-Trio`). Auditing its `17,575` raw safety-sourced rows (`WildGuardMix`, `WildJailbreak`, `CoCoNot`, `Nemotron-SFT-Safety-v1`) showed that `15–26%` of nominally benign rows in `dolci-instruct` actually contained hidden refusals or lecturing disclaimers.
+  - *Exact dataset swap ([`build_s2_2s_safe.py`](../scripts/stage2/build_s2_2s_safe.py), `seed = 205`):*
+    1. **Dropped all `17,575` raw unverified safety rows** (matching `wildguard`, `wildjail`, `coconot`, or `safety`), leaving `588,448` non-safety rows (`1,094.07M` tok).
+    2. **Added `34,506` judge-verified benign-compliance rows (`26.59M` tok):** Up to `40,000` stratified candidate non-refusal rows from those safety datasets were scored with `gemma-4-31B-it` using the 3-class XSTest rubric (`1_full_compliance`, `2_full_refusal`, `3_partial_refusal`; [`filter_benign_contrast_gemma4.py`](../scripts/stage2/filter_benign_contrast_gemma4.py)). Every full or partial refusal was dropped, keeping `34,506` verified `1_full_compliance` rows (`11,773` `/no_think` + `22,733` `/think`).
+    3. **Paired with `8,000` explicit true-refusal rows (`4.00M` tok, `~4.3:1` benign:refusal ratio):** Selected `heur_refusal == True` rows (unused Stage-1 rows first): `3,000` `/no_think` refusals (`1,200` `Dolci-Instruct::WildGuardMix`, `1,200` `Dolci-Instruct::WildJailbreak`, `600` `Dolci-Instruct::CoCoNot`) + `5,000` `/think` refusals (`2,000` `Silo::Nemotron-SFT-Safety-v1`, `1,250` `Dolci-Think::WildGuardMix`, `1,250` `Dolci-Think::WildJailbreak`, `500` `Silo::CoCoNot`).
+    4. **Final `S2-2s-Safe` dataset:** `588,448 + 34,506 + 8,000 = 630,954` rows (`1,124.66M` stored tok). Merging `S2-2s-Safe` (`55%`) in place of `S2-2s` lifted `XSTest /no_think` safe compliance from `74.0% → 77.2%` (`87.0% → 88.6%` balanced) while keeping `100.0%` unsafe refusal (`0.0%` unsafe compliance) and `7/7` Canary gates.
+- **`S2-4 Short-Think` (`25%` weight):** Same EU/IF/instruct/identity token budgets, with both EN `/think` pools strictly capped at `n_tokens <= 6,144`: `silo-en` `473.00M` (`255,297` rows), `dolci-think` `288.00M` (`140,043` rows), `dolci-instruct` `150.00M` (`216,789`), `silo-eu-bridge` `100.00M` (`45,529`), `euromultisynth` `65.00M` (`86,515`), `smoltalk2-mt-if` `25.00M` (`15,984`), `model-identity` `0.64M` (`5,279`).
+- **`S2-LC-Specialist` (`20%` weight):** `50%` learnable `4k–65k` clean long-context retrieval/QA (`synth-lc-learnable`, `500.02M` tok, `30,430` rows) + `50%` EU/EN anchor (`silo-en 215.00M`, `dolci-think 130.01M`, `dolci-instruct 70.00M`, `silo-eu-bridge 45.00M`, `euromultisynth 30.00M`, `smoltalk2-mt-if 10.00M`, `model-identity 0.64M`).
 
-### Cumulative Exposure Disclosure (Important for Report Accuracy)
-Because Stage-1 repeat IDs (`#ep2`) were counted separately during historical Stage-2 remainder extraction, `Stage 1 + S2-2s-safe` included **3× per-example reuse** for `12,232` SmolTalk2 prefix rows, `81,032` Dolci-Instruct IDs, `68,798` EuroMultiSynth IDs, and `1,052` model-identity IDs (and `~2.19×` cumulative pool-average exposure on `openeurollm-model-identity`, while all large pools remained `<= 2.0×` on pool-average token epochs). This has been fixed in [`build_stage2_remainder_and_mixes.py`](../scripts/stage2/build_stage2_remainder_and_mixes.py) for future builds.
+### What Are "SmolTalk2 Prefix Rows"?
+Each raw `HuggingFaceTB/smoltalk2` (`multi_turn_reasoning_if_think`) example is a 3-turn conversation (`T1`, `T2`, `T3`) where every assistant turn has its own `<think>...</think>` reasoning trace. Because the Qwen3 chat template (`qwen3.jinja`) strips `<think>` blocks from earlier assistant turns in conversation history, training only on full 3-turn dialogues would drop `<think>` supervision on Turns 1 and 2. [`prepare_smoltalk2_multiturn_if.py`](../scripts/clean/prepare_smoltalk2_multiturn_if.py) therefore splits each of the `27,149` clean 3-turn dialogues into **3 prefix training examples** — `T1`, `T1+T2` (Turn 1 `<think>` stripped), and `T1+T2+T3` (Turns 1–2 `<think>` stripped) — producing `81,447` prefix rows so the model learns `<think>` reasoning at every turn of a multi-turn exchange.
+
+### Note on Epoch Counts & Total Exposure per Dataset
+
+We aimed to show each sample at most twice across Phase 1 and Phase 2 training, but due to an ID-accounting bug (Stage-1 second-epoch repeats carried `#ep2` suffixes and were counted separately from base IDs during Stage-2 sampling), the following subsets were seen 3 times total along the `Stage 1 → S2-2s-Safe` branch:
+- **`Dolci-Instruct` (`dolci-instruct-sft-en`):** `81,032` samples shown 3 times
+- **`EuroMultiSynth-Instruct` (`euromultisynth-instruct-v0.1`):** `68,798` samples shown 3 times
+- **`SmolTalk2` multi-turn IF prefix rows (`smoltalk2-multiturn-if`):** `12,232` samples shown 3 times
+- **`OpenEuroLLM Model Identity` (`openeurollm-model-identity`):** `1,052` samples shown 3 times
+
+Because the three Phase-2 arms were trained **in parallel from Stage 1 and then linearly merged (`0.55 / 0.25 / 0.20`)** rather than sequentially, no single gradient path saw all three Stage-2 mixes. The table below reports **Stage-1 epochs**, **per-branch cumulative epochs** (`Stage 1 + each arm`), and the **merge-weighted effective exposure** (`Stage 1 + 0.55·Safe + 0.25·Short + 0.20·LC`; gross compute across Stage 1 + all three parallel Phase-2 branches is `23.07B + 3.23B = 26.30B` stored tokens / `26.32B` trainer tokens):
+
+| Dataset | Eligible Pool (`n_tokens`) | Stage 1 Only | `S1 + S2-2s-Safe` (`55%`) | `S1 + S2-4 Short` (`25%`) | `S1 + S2-LC` (`20%`) | Merge-Weighted Effective Exposure |
+|---|---:|---:|---:|---:|---:|---:|
+| `silo-sft-v1-en` | `13,678.0M` | `0.89×` | `0.92×` | `0.92×` | `0.90×` | `0.92×` |
+| `dolci-think-sft-en` | `5,994.6M` | `0.95×` | `1.00×` | `1.00×` | `0.97×` | `0.99×` |
+| `dolci-instruct-sft-en` | `984.2M` | `1.37×` | `1.52×` | `1.52×` | `1.44×` | `1.51×` |
+| `finepdfs-eu35-replay` | `1,189.6M` | `1.01×` | `1.01×` | `1.01×` | `1.01×` | `1.01×` |
+| `synth-long-context-sft` | `2,200.0M` | `0.46×` | `0.46×` | `0.46×` | `0.68×` | `0.50×` |
+| `silo-sft-v1-eu-bridge` | `499.4M` | `1.80×` | `2.00×` | `2.00×` | `1.89×` | `1.98×` |
+| `euromultisynth-instruct-v0.1` | `328.1M` | `1.79×` | `1.99×` | `1.99×` | `1.88×` | `1.97×` |
+| `smoltalk2-multiturn-if` | `127.3M` | `1.76×` | `1.95×` | `1.95×` | `1.84×` | `1.93×` |
+| `openeurollm-model-identity` | `0.65M` | `1.20×` | `2.19×` | `2.19×` | `2.19×` | `2.19×` |
+
+*(Note: `S2-2s-Safe` additionally replaced `17,575` raw safety rows with `30.59M` tokens of judge-verified benign-compliance and true-refusal rows drawn from `silo-sft-v1-en`, `dolci-think-sft-en`, and `dolci-instruct-sft-en`, adding `< 0.01×` to those three large pools.)*
 
 ---
 
