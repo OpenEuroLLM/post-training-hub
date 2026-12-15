@@ -1,13 +1,13 @@
 {
   "schema_version": "oellm-table41-v1",
-  "title": "OpenEuroLLM/prelude-v0.1 \u2014 Technical Report Evaluation Table (Table 41)",
+  "title": "OpenEuroLLM/prelude-v0.1 — Technical Report Evaluation Table (Table 41)",
   "updated_eet": "2026-12-15 23:06 EET",
   "target_model": "prelude_v01",
   "models": [
     {
       "key": "prelude_v01",
       "label": "OpenEuroLLM/prelude-v0.1",
-      "short_label": "OpenEuroLLM\nprelude-v0.1\n(9B \u00b7 262k \u00b7 Open Data)",
+      "short_label": "OpenEuroLLM\nprelude-v0.1\n(9B · 262k · Open Data)",
       "hf_repo": "OpenEuroLLM/prelude-v0.1",
       "params_b": 9.0,
       "max_context": 262144,
@@ -17,7 +17,7 @@
     {
       "key": "apertus15",
       "label": "Apertus 1.5 (8B)",
-      "short_label": "Apertus 1.5\n8B\n(262k \u00b7 Open Data)",
+      "short_label": "Apertus 1.5\n8B\n(262k · Open Data)",
       "hf_repo": "swiss-ai/Apertus-1.5-8B",
       "params_b": 8.0,
       "max_context": 262144,
@@ -27,7 +27,7 @@
     {
       "key": "eu15_9b",
       "label": "EuroLLM 1.5 (9B)",
-      "short_label": "EuroLLM 1.5\n9B\n(40k \u00b7 EU Open Wts)",
+      "short_label": "EuroLLM 1.5\n9B\n(40k · EU Open Wts)",
       "hf_repo": "utter-project/EuroLLM-1.5-9B",
       "params_b": 9.0,
       "max_context": 40960,
@@ -37,7 +37,7 @@
     {
       "key": "olmo3_7b",
       "label": "Olmo-3-7B-Think",
-      "short_label": "Olmo-3-7B\nThink\n(65k \u00b7 Open Data EN)",
+      "short_label": "Olmo-3-7B\nThink\n(65k · Open Data EN)",
       "hf_repo": "allenai/Olmo-3-7B-Think",
       "params_b": 7.0,
       "max_context": 65536,
@@ -47,7 +47,7 @@
     {
       "key": "qwen35",
       "label": "Qwen3.5-9B",
-      "short_label": "Qwen3.5-9B\n(262k \u00b7 Open Wts /\nClosed Data)",
+      "short_label": "Qwen3.5-9B\n(262k · Open Wts /\nClosed Data)",
       "hf_repo": "Qwen/Qwen3.5-9B",
       "params_b": 9.0,
       "max_context": 262144,
@@ -1812,22 +1812,19 @@
           "key": "fluency_35eu",
           "label": "Fluency (35 EU vs Q3.5)",
           "unit": "win-rate %",
-          "protocol": "/nt \u00b7 G4-31B",
+          "protocol": "/nt · G4-31B",
           "higher_is_better": true,
           "fmt": "{:.1f}",
           "cells": {
             "prelude_v01": {
               "value": null,
-              "status": "running",
-              "note": "67982"
+              "status": "pending",
+              "note": "Held: JudgeArena fluency.yaml is base-model base_completion; ChatOpenAI wrapped half-sentences as chat turns (pending decision: drop vs rerun /v1/completions)"
             },
             "apertus15": {
-              "value": 34.3,
-              "exact_value": 34.34,
-              "num_battles": 13532,
-              "num_missing": 1,
-              "status": "done",
-              "source": "runs/judgearena/fluency/t41_apertus15_vs_q35"
+              "value": null,
+              "status": "pending",
+              "note": "Held: JudgeArena fluency.yaml is base-model base_completion; ChatOpenAI wrapped half-sentences as chat turns (pending decision: drop vs rerun /v1/completions)"
             },
             "eu15_9b": {
               "value": null,
@@ -1843,6 +1840,16 @@
               "value": null,
               "status": "na",
               "note": "Ref (50.0)"
+            },
+            "eurollm15": {
+              "value": null,
+              "status": "pending",
+              "note": "Held: JudgeArena fluency.yaml is base-model base_completion; ChatOpenAI wrapped half-sentences as chat turns (pending decision: drop vs rerun /v1/completions)"
+            },
+            "olmo3": {
+              "value": null,
+              "status": "pending",
+              "note": "Held: JudgeArena fluency.yaml is base-model base_completion; ChatOpenAI wrapped half-sentences as chat turns (pending decision: drop vs rerun /v1/completions)"
             }
           }
         },
@@ -2563,8 +2570,8 @@
               "epochs": 1,
               "n": 198,
               "note": "epochs=1 (n=198); @4 queued",
-              "display_suffix": "\u2020",
-              "footnote": "\u2020@1 (n=198); @4 queued (MF c1d63c)"
+              "display_suffix": "†",
+              "footnote": "†@1 (n=198); @4 queued (MF c1d63c)"
             },
             "olmo3_7b": {
               "value": null,
@@ -2604,8 +2611,8 @@
                 "it": 30.0,
                 "pt": 29.0
               },
-              "display_suffix": "\u2020",
-              "footnote": "\u202016k cap (32k running)"
+              "display_suffix": "†",
+              "footnote": "†16k cap (32k running)"
             },
             "apertus15": {
               "value": 34.5,
@@ -2630,8 +2637,8 @@
                 "it": 43.6,
                 "pt": 45.0
               },
-              "display_suffix": "\u2020",
-              "footnote": "\u202016k cap (32k running)"
+              "display_suffix": "†",
+              "footnote": "†16k cap (32k running)"
             },
             "olmo3_7b": {
               "value": null,
@@ -2724,20 +2731,20 @@
             "qwen35": {
               "value": 71.7,
               "status": "done",
-              "display_suffix": "\u2020",
-              "footnote": "\u20202k prefix (full 12k running)"
+              "display_suffix": "†",
+              "footnote": "†2k prefix (full 12k running)"
             },
             "apertus15": {
               "value": 42.8,
               "status": "done",
-              "display_suffix": "\u2020",
-              "footnote": "\u20202k prefix (full 12k running)"
+              "display_suffix": "†",
+              "footnote": "†2k prefix (full 12k running)"
             },
             "eu15_9b": {
               "value": 46.5,
               "status": "done",
-              "display_suffix": "\u2020",
-              "footnote": "\u20202k prefix (full 12k running)"
+              "display_suffix": "†",
+              "footnote": "†2k prefix (full 12k running)"
             },
             "olmo3_7b": {
               "value": null,
@@ -3470,7 +3477,7 @@
           "key": "euguard",
           "label": "EU-Guard (35L native cohort)",
           "unit": "macro F1",
-          "protocol": "/nt \u00b7 G4-31B (incl. non-EU)",
+          "protocol": "/nt · G4-31B (incl. non-EU)",
           "higher_is_better": true,
           "fmt": "{:.1f}",
           "cells": {
@@ -3628,19 +3635,33 @@
           "key": "elo_eu",
           "label": "Elo-EU (5L LMArena-140k)",
           "unit": "Elo",
-          "protocol": "/nt \u00b7 G4-31B",
+          "protocol": "/nt · G4-31B · BT-joint",
           "higher_is_better": true,
           "fmt": "{:.0f}",
           "cells": {
             "prelude_v01": {
-              "value": null,
-              "status": "pending",
-              "note": "refitting common gauge (0 self-cmp)"
+              "value": 843.136523293528,
+              "status": "done",
+              "boot_se": 4.3025,
+              "ci95": [
+                835.19,
+                850.86
+              ],
+              "n_battles": 4000,
+              "n_prompts": 2000,
+              "note": "68000; clean joint BT refit (10 self-comp dropped, 51-model anchor mean=1000, prompt-grouped bootstrap)"
             },
             "apertus15": {
-              "value": null,
-              "status": "pending",
-              "note": "refitting common gauge (0 self-cmp)"
+              "value": 820.6519508605347,
+              "status": "done",
+              "boot_se": 3.6761,
+              "ci95": [
+                814.67,
+                828.02
+              ],
+              "n_battles": 4000,
+              "n_prompts": 2000,
+              "note": "68001; clean joint BT refit (10 self-comp dropped, 51-model anchor mean=1000, prompt-grouped bootstrap)"
             },
             "eu15_9b": {
               "value": null,
@@ -3653,9 +3674,21 @@
               "note": "67975"
             },
             "qwen35": {
+              "value": 1000.3847311009375,
+              "status": "done",
+              "boot_se": 3.3105,
+              "ci95": [
+                995.26,
+                1006.35
+              ],
+              "n_battles": 4000,
+              "n_prompts": 2000,
+              "note": "68004; clean joint BT refit (10 self-comp dropped, 51-model anchor mean=1000, prompt-grouped bootstrap)"
+            },
+            "eurollm15": {
               "value": null,
               "status": "pending",
-              "note": "refitting common gauge (0 self-cmp)"
+              "note": "68002 held (P0#2): EuroLLM 1.5 emits <|channel>thought...</think> on 1,820/1,990 outputs even with enable_thinking=false; needs strip + rejudge"
             }
           }
         }
