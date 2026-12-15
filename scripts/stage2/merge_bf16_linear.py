@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""Fail-closed CPU float32->bfloat16 linear checkpoint merge with atomic publication.
+"""Fail-closed CPU float32->bfloat16 linear checkpoint merge with safe directory publication.
 
-Guards (Codex audit R8 + R9):
+Guards (Codex audit R8, R9, T7):
   1. Validates exact tensor key sets, tensor shapes, no duplicate keys across shards,
      and finite values in all merged tensors.
   2. Validates semantic `config.json` fields and sidecar hashes (`tokenizer.json`,
      `tokenizer_config.json`, `chat_template.jinja`, `generation_config.json`) across
      ALL parent checkpoints before accumulation.
-  3. Builds into a unique sibling staging directory and publishes atomically via
-     directory rename. Existing destinations are rejected unless `replace_existing=True`,
-     in which case the previous valid checkpoint is preserved and restored on any failure.
+  3. Builds into a unique sibling staging directory and publishes to a fresh destination
+     via a single POSIX directory rename. Existing nonempty destinations are rejected by
+     default (`replace_existing=False`). When `replace_existing=True` is explicitly passed,
+     replacement uses a recoverable two-step rename (`out -> .<name>.prev.<pid>.<ns>`,
+     `build -> out`) with automatic rollback on caught exceptions; note that this optional
+     replacement path is **not strictly atomic** across an abrupt SIGKILL between the two
+     renames—if interrupted mid-swap, the prior checkpoint remains intact at
+     `.<name>.prev.*` and can be restored via `mv .<name>.prev.* <name>`.
 """
 from __future__ import annotations
 
@@ -133,14 +138,22 @@ def publish_directory_atomic(
     replace_existing: bool = False,
     _rename_fn=os.rename,
 ) -> None:
-    """Publish a complete staged directory to `out_dir` without risking loss of a prior checkpoint."""
+    """Publish a complete staged directory to `out_dir`.
+
+    - Fresh destination (`not out_dir.exists()`): single POSIX rename (atomic).
+    - Existing nonempty destination: rejected by default (`replace_existing=False`).
+    - Optional replacement (`replace_existing=True`): recoverable two-step rename
+      (`out -> .<name>.prev.<pid>.<ns>`, then `tmp -> out`). Restores backup on any
+      caught exception; if abruptly killed between the two renames, restore manually
+      from `.<name>.prev.*` (brief visibility gap, zero data loss).
+    """
     out_dir.parent.mkdir(parents=True, exist_ok=True)
     if out_dir.exists():
         is_empty = out_dir.is_dir() and not any(out_dir.iterdir())
         if not is_empty and not replace_existing:
             raise FileExistsError(
                 f"Destination {out_dir} already exists and is non-empty; "
-                "pass replace_existing=True (or --replace-existing) to swap atomically."
+                "pass replace_existing=True (or --replace-existing) for recoverable two-step replacement."
             )
         backup_dir = out_dir.parent / f".{out_dir.name}.prev.{os.getpid()}.{time.time_ns()}"
         _rename_fn(out_dir, backup_dir)

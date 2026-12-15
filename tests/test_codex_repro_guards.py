@@ -51,6 +51,70 @@ def test_r1_manifest_finepdfs_args_valid_and_connected_to_pools() -> None:
     for entry in manifest["full_scale_cleaning_invocations"].values():
         assert entry["pool_output"] in pool_values
 
+    # T3: Validate EVERY cleaner argv array against its actual AST-extracted argparse declarations
+    import argparse
+    import ast
+
+    for name, entry in manifest["full_scale_cleaning_invocations"].items():
+        script_path = HUB / entry["script"]
+        tree = ast.parse(script_path.read_text(encoding="utf-8"), filename=str(script_path))
+        parser = argparse.ArgumentParser(prog=name, exit_on_error=False)
+        found_add_arg = False
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "add_argument"
+            ):
+                flags = [a.value for a in node.args if isinstance(a, ast.Constant) and isinstance(a.value, str)]
+                if not flags:
+                    continue
+                found_add_arg = True
+                kw = {}
+                for k in node.keywords:
+                    if k.arg == "action" and isinstance(k.value, ast.Constant):
+                        kw["action"] = k.value.value
+                    elif k.arg == "nargs" and isinstance(k.value, ast.Constant):
+                        kw["nargs"] = k.value.value
+                parser.add_argument(*flags, **kw)
+        assert found_add_arg, f"No add_argument calls found in {script_path}"
+        parsed = parser.parse_args(entry["argv"])
+        assert parsed is not None
+
+
+def test_t4_merge_sbatch_resolves_helper_from_slurm_spool(tmp_path: Path) -> None:
+    import os
+    import shutil
+    import stat
+    import subprocess
+
+    spool_dir = tmp_path / "slurm_spool"
+    spool_dir.mkdir()
+    spooled_script = spool_dir / "slurm_script"
+    shutil.copy2(HUB / "scripts/stage2/merge_s2_trio_safe_bf16.sbatch", spooled_script)
+
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    stub = bin_dir / "apptainer"
+    recorded = tmp_path / "apptainer_args.txt"
+    stub.write_text(f"#!/usr/bin/env bash\nprintf '%s\\n' \"$@\" > \"{recorded}\"\n", encoding="utf-8")
+    stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
+
+    out_dir = tmp_path / "out_model"
+    out_dir.mkdir()
+    env = {
+        **os.environ,
+        "PATH": f"{bin_dir}:{os.environ.get('PATH', '')}",
+        "SLURM_SUBMIT_DIR": str(HUB),
+        "OUT_DIR": str(out_dir),
+        "UPLOAD_HF": "0",
+    }
+    res = subprocess.run(["bash", str(spooled_script)], cwd=str(spool_dir), env=env, capture_output=True, text=True)
+    assert res.returncode == 0, f"spooled merge script failed: {res.stderr}"
+    args_lines = recorded.read_text(encoding="utf-8").splitlines()
+    expected_helper = str((HUB / "scripts/stage2/merge_bf16_linear.py").resolve())
+    assert expected_helper in args_lines, f"Expected {expected_helper} in {args_lines}"
+
 
 def test_r3_tokenize_wrapper_resolves_config_before_cd() -> None:
     txt = (HUB / "scripts/stage2/tokenize_sft_py310.sbatch").read_text()

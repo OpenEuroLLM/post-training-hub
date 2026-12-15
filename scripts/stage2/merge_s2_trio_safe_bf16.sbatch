@@ -13,9 +13,24 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-MERGE_PY="${MERGE_PY:-${SCRIPT_DIR}/merge_bf16_linear.py}"
-if [[ ! -f "${MERGE_PY}" && -n "${HUB_ROOT:-}" ]]; then
-  MERGE_PY="${HUB_ROOT}/scripts/stage2/merge_bf16_linear.py"
+SUBMIT_DIR="${SLURM_SUBMIT_DIR:-$PWD}"
+if [[ -n "${MERGE_PY:-}" ]]; then
+  RESOLVED_MERGE_PY="${MERGE_PY}"
+elif [[ -n "${HUB_ROOT:-}" && -f "${HUB_ROOT}/scripts/stage2/merge_bf16_linear.py" ]]; then
+  RESOLVED_MERGE_PY="${HUB_ROOT}/scripts/stage2/merge_bf16_linear.py"
+elif [[ -f "${SUBMIT_DIR}/scripts/stage2/merge_bf16_linear.py" ]]; then
+  RESOLVED_MERGE_PY="${SUBMIT_DIR}/scripts/stage2/merge_bf16_linear.py"
+elif [[ -f "${SCRIPT_DIR}/merge_bf16_linear.py" ]]; then
+  RESOLVED_MERGE_PY="${SCRIPT_DIR}/merge_bf16_linear.py"
+else
+  echo "ERROR: Cannot locate merge_bf16_linear.py (checked MERGE_PY, HUB_ROOT, SLURM_SUBMIT_DIR=${SUBMIT_DIR}, SCRIPT_DIR=${SCRIPT_DIR})." >&2
+  echo "Submit from the post-training-hub root or export HUB_ROOT=/abs/path/to/post-training-hub." >&2
+  exit 1
+fi
+MERGE_PY="$(realpath "${RESOLVED_MERGE_PY}")"
+if [[ ! -f "${MERGE_PY}" ]]; then
+  echo "ERROR: MERGE_PY does not exist: ${MERGE_PY}" >&2
+  exit 1
 fi
 
 IMG_STD="${IMG_STD:-/shared_silo/scratch/containers/vllm-dev_nightly_main_20260514_20260515.sif}"
@@ -31,7 +46,7 @@ if [[ "${REPLACE_EXISTING}" == "1" ]]; then
 fi
 
 apptainer exec --bind /shared_silo:/shared_silo "$IMG_STD" \
-  python3 "$MERGE_PY" --base-fs "$BASE_FS" --out-dir "$OUT_DIR" "${EXTRA_FLAGS[@]}"
+  python3 "$MERGE_PY" --base-fs "$BASE_FS" --out-dir "$OUT_DIR" ${EXTRA_FLAGS[@]+"${EXTRA_FLAGS[@]}"}
 
 chmod -R a+rX "$OUT_DIR"
 if [ "$UPLOAD_HF" = "1" ]; then

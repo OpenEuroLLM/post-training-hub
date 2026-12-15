@@ -172,9 +172,9 @@ Exact full-scale CLI arguments are locked in [`configs/sft-v3/full-scale-prep-ma
 
 ---
 
-## 7. Staged Frozen Segment Mixes & Redistribution Clearance Status (NOT YET UPLOADED)
+## 7. Local Frozen Staging Tree vs. Public `OpenEuroLLM/prelude-v0.1` SFT Release
 
-All five frozen training segments are staged locally on cluster storage via hardlinks with verified SHA-256 manifests (`53/53` files checksum-verified on December 15, 2026). **Nothing has been uploaded to HuggingFace.** Before any upload (public or consortium-private), verify full SHA-256 hashes immediately prior to transfer and resolve the explicit license clearance items below.
+All five original frozen training segments remain staged locally on cluster storage via hardlinks with verified SHA-256 manifests (`53/53` files checksum-verified on December 15, 2026). **The original frozen local staging tree (including `FinePDFs` prose replay) and all Phase-3 RLVR prompt files remain local and have not been uploaded.** Separately, the final SFT model ([`OpenEuroLLM/prelude-v0.1`](https://huggingface.co/OpenEuroLLM/prelude-v0.1)) and four reserialized SFT dataset derivatives with explicit per-row `upstream_dataset`, `upstream_subset`, `upstream_revision`, and `license` columns—omitting `FinePDFs` from Phase 1—have been published on HuggingFace ([`prelude-v0.1-phase-1`](https://huggingface.co/datasets/OpenEuroLLM/prelude-v0.1-phase-1), [`prelude-v0.1-phase-2-S2-2s-safe`](https://huggingface.co/datasets/OpenEuroLLM/prelude-v0.1-phase-2-S2-2s-safe), [`prelude-v0.1-phase-2-S2-4-short-think`](https://huggingface.co/datasets/OpenEuroLLM/prelude-v0.1-phase-2-S2-4-short-think), [`prelude-v0.1-phase-2-S2-LC-specialist`](https://huggingface.co/datasets/OpenEuroLLM/prelude-v0.1-phase-2-S2-LC-specialist)); see [`docs/prelude-v0.1-tech-report-handoff.md`](./prelude-v0.1-tech-report-handoff.md).
 
 | Segment | Recommended Separate HF Repo | Files | Exact Rows | Stored `n_tokens` / Trainer Tokens | Size | SHA-256 / Checksum Source | Redistribution Clearance Status |
 |---|---|---:|---:|---|---:|---|---|

@@ -364,7 +364,7 @@ pretty_name: "{seg['title']}"
 
 - **Rows:** `{total_rows:,}` across `{len(summary['shards'])}` Parquet shard(s)
 - **Stored `n_tokens` sum:** `{total_tokens:,}`
-- **Per-row provenance & licensing:** Every row preserves its exact upstream dataset (`upstream_dataset`), constituent subset (`upstream_subset`), pinned upstream revision (`upstream_revision`), and explicit per-row license (`license`), alongside the original `id`, `source`, `lang`, `n_tokens`, `tools`, and `messages` columns.
+- **Per-row provenance & licensing columns:** Every row carries `upstream_dataset`, `upstream_subset`, `upstream_revision`, and `license` alongside the original `id`, `source`, `lang`, `n_tokens`, `tools`, and `messages` columns. **Semantics of `upstream_revision`:** this column records the **audited HuggingFace snapshot revision** mapped deterministically from the row's `source` prefix (not a recovered historical download revision; historical download revisions were not logged at original cleaner execution time, and exact historical inputs are identified by the frozen SHA-256 manifests).
 
 ## Upstream Composition
 
@@ -385,16 +385,24 @@ This dataset is a composite collection of independently licensed upstream SFT re
 """
 
 
-LICENSE_MD = """# Component Licenses — OpenEuroLLM/prelude-v0.1 Materialized SFT Datasets
+LICENSE_MD = """# Component Licenses & Attribution Notices — OpenEuroLLM/prelude-v0.1 Materialized SFT Datasets
 
-Every row in this dataset includes explicit `upstream_dataset`, `upstream_subset`, `upstream_revision`, and `license` columns. This dataset is a collection of independently licensed upstream records; component terms remain in force for their respective rows:
+Every row in this dataset includes `upstream_dataset`, `upstream_subset`, `upstream_revision` (the audited HuggingFace snapshot revision mapped from `source`, not a recovered historical download commit), and `license`. This dataset is a composite collection of independently licensed upstream SFT records; component license terms and attribution notices remain in force for their respective rows:
 
-1. **`LumiOpen/Silo-SFT-v1` (`0ae61151b1`):** `CC-BY-SA-4.0` (including ShareAlike terms inherited from `nvidia/Nemotron-Math-Proofs-v1` and `nvidia/Nemotron-Math-v2`, plus `CC-BY-4.0`, `Apache-2.0`, `MIT`, and `BSD` constituents such as `nvidia/Nemotron-SFT-SWE-v2`).
-2. **`allenai/Dolci-Think-SFT` (`7668c638cc`) & `allenai/Dolci-Instruct-SFT` (`bd3c8f3a9b`):** `ODC-BY-1.0` database license plus constituent terms (including `allenai/coconot`, whose repository `LICENSE.md` specifies `ODC-BY-1.0` while its dataset card links the Ai2 Impact license; consult the upstream card for constituent terms).
-3. **`openeurollm/EuroMultiSynth-Instruct-decontaminated-v0.1` (`8c91af8518`):** `Apache-2.0`.
-4. **`HuggingFaceTB/smoltalk2` (`fc6cc2103c`, `multi_turn_reasoning_if_think`):** `Apache-2.0` (retaining `ODC-BY-1.0` Tulu-3 prompt attribution).
-5. **`LumiOpen/synth-long-context-SFT` (`46d15a660f`):** `Apache-2.0` (OpenEuroLLM / LumiOpen consortium synthetic long-context SFT corpus).
-6. **`openeurollm/openeurollm-model-identity` (`v3.1.0-prelude`, `2d47c6c973`):** `CC-BY-4.0`.
+1. **`LumiOpen/Silo-SFT-v1` (audited snapshot `0ae61151b1`):**
+   - **License:** **CC-BY-SA-4.0** (https://creativecommons.org/licenses/by-sa/4.0/legalcode), including ShareAlike terms inherited from `nvidia/Nemotron-Math-Proofs-v1` and `nvidia/Nemotron-Math-v2`, plus `CC-BY-4.0`, `Apache-2.0`, `MIT`, and `BSD-2/3-Clause` constituents (notably `nvidia/Nemotron-SFT-SWE-v2`).
+   - **Notice / Attribution:** Retain attribution to `LumiOpen/Silo-SFT-v1` and its upstream constituents (NVIDIA Nemotron collections, AI-MO/NuminaMath-CoT, AllenAI WildChat/Tulu-3, HuggingFaceTB SmolTalk, OpenCoder, OpenThoughts, Microsoft rStar-Coder/Orca-Math, PrimeIntellect SYNTHETIC-1, Bespoke-Stratos, CodeFeedback, MetaMathQA, OmniThought) and carry forward CC-BY-SA-4.0 ShareAlike terms on adaptations of ShareAlike rows.
+2. **`allenai/Dolci-Think-SFT` (audited snapshot `7668c638cc`) & `allenai/Dolci-Instruct-SFT` (audited snapshot `bd3c8f3a9b`):**
+   - **License:** **ODC-BY-1.0** (https://opendatacommons.org/licenses/by/1-0/) for the compiled database, plus individual constituent terms (Apache-2.0, CC-BY-4.0, MIT, and `allenai/coconot`).
+   - **Specific note on `allenai/coconot` constituent rows (`upstream_subset == "CoCoNot"` / `"allenai/coconot"`):** In [`allenai/coconot`](https://huggingface.co/datasets/allenai/coconot) (audited snapshot `2cbe16aabf`), the repository `LICENSE.md` states **ODC-BY-1.0** while the dataset card (`README.md`) also links the **Ai2 Impact License** and preserves terms of underlying third-party parts. Downstream users redistributing or adapting CoCoNot-derived rows must preserve `allenai/coconot` attribution and comply with the applicable Ai2 / constituent terms alongside ODC-BY-1.0 database attribution.
+3. **`openeurollm/EuroMultiSynth-Instruct-decontaminated-v0.1` (audited snapshot `8c91af8518`):**
+   - **License:** **Apache-2.0** (https://www.apache.org/licenses/LICENSE-2.0). Retain OpenEuroLLM attribution notice.
+4. **`HuggingFaceTB/smoltalk2` (audited snapshot `fc6cc2103c`, `multi_turn_reasoning_if_think`):**
+   - **License:** **Apache-2.0** (https://www.apache.org/licenses/LICENSE-2.0). Preserve upstream HuggingFaceTB SmolTalk2 and `allenai/tulu-3` (`ODC-BY-1.0`) prompt attribution notices.
+5. **`LumiOpen/synth-long-context-SFT` (source content snapshot `46d15a660ff954cb8d6a6ec388ba11b57937365b`; owner license-declaration commit `0b781bb4a7ea97f856737ecb93a9df377bae05ca`):**
+   - **License:** **Apache-2.0** (https://www.apache.org/licenses/LICENSE-2.0), recorded in [`LumiOpen/synth-long-context-SFT/LICENSE`](https://huggingface.co/datasets/LumiOpen/synth-long-context-SFT/blob/0b781bb4a7ea97f856737ecb93a9df377bae05ca/LICENSE) and [`README.md`](https://huggingface.co/datasets/LumiOpen/synth-long-context-SFT/blob/0b781bb4a7ea97f856737ecb93a9df377bae05ca/README.md) explicitly covering snapshot `46d15a660ff954cb8d6a6ec388ba11b57937365b`.
+6. **`openeurollm/openeurollm-model-identity` (`v3.1.0-prelude`, audited snapshot `2d47c6c973`):**
+   - **License:** **CC-BY-4.0** (https://creativecommons.org/licenses/by/4.0/legalcode). Retain OpenEuroLLM attribution notice.
 """
 
 
