@@ -259,7 +259,7 @@ def main() -> None:
 
     fig.text(
         0.028, 0.018,
-        "Source: results/prelude_v01_tech_report_table41.json (+ per-language CSV)  ·  RULER 262k re-running at true max_model_len=262144 for all four 262k models  ·  "
+        "Source: results/prelude_v01_tech_report_table41.json (+ per-language CSV)  ·  RULER 262k re-running at true max_model_len=262144 for all three 262k models  ·  "
         "Olmo-3-7B-Think is an EN-primary think-only baseline (65k max_pos).",
         fontsize=7.6, color=SLATE, ha="left", va="bottom",
     )

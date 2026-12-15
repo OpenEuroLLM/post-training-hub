@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 \u2014 Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-15 21:08 EET",
+  "updated_eet": "2026-12-15 21:13 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -39,15 +39,6 @@
       "params_b": 9.0,
       "max_context": 40960,
       "scope": "Multilingual EU"
-    },
-    {
-      "key": "gemma4",
-      "label": "Gemma-4-12B-IT",
-      "short_label": "Gemma-4-12B\n(12B \u00b7 262k)",
-      "hf_repo": "google/gemma-4-12b-it",
-      "params_b": 12.0,
-      "max_context": 262144,
-      "scope": "Multilingual"
     },
     {
       "key": "olmo3_7b",
@@ -512,116 +503,6 @@
                 "uk->en": 59.89
               }
             },
-            "gemma4": {
-              "value": 58.5,
-              "status": "done",
-              "per_language": {
-                "bg": 62.73,
-                "bs": 61.36,
-                "ca": 65.53,
-                "cs": 57.97,
-                "da": 68.25,
-                "de": 63.63,
-                "el": 54.53,
-                "es": 56.41,
-                "et": 54.13,
-                "eu": 44.62,
-                "fi": 58.68,
-                "fr": 66.38,
-                "ga": 43.82,
-                "gl": 60.14,
-                "hr": 58.11,
-                "hu": 53.99,
-                "is": 47.88,
-                "it": 57.99,
-                "lt": 50.01,
-                "lv": 54.45,
-                "mk": 59.65,
-                "mt": 53.09,
-                "nl": 56.64,
-                "no": 71.1,
-                "pl": 53.6,
-                "pt": 72.06,
-                "ro": 62.3,
-                "sk": 57.89,
-                "sl": 55.31,
-                "sq": 58.63,
-                "sr": 57.02,
-                "sv": 68.69,
-                "tr": 62.22,
-                "uk": 58.69
-              },
-              "per_direction": {
-                "bg->en": 64.79,
-                "bs->en": 65.92,
-                "ca->en": 68.02,
-                "cs->en": 62.33,
-                "da->en": 68.85,
-                "de->en": 66.41,
-                "el->en": 59.82,
-                "en->bg": 60.68,
-                "en->bs": 56.79,
-                "en->ca": 63.04,
-                "en->cs": 53.61,
-                "en->da": 67.64,
-                "en->de": 60.86,
-                "en->el": 49.24,
-                "en->es": 55.83,
-                "en->et": 49.72,
-                "en->eu": 36.34,
-                "en->fi": 57.36,
-                "en->fr": 66.59,
-                "en->ga": 34.97,
-                "en->gl": 57.63,
-                "en->hr": 55.29,
-                "en->hu": 48.48,
-                "en->is": 36.62,
-                "en->it": 57.3,
-                "en->lt": 44.98,
-                "en->lv": 50.87,
-                "en->mk": 54.25,
-                "en->mt": 38.57,
-                "en->nl": 55.96,
-                "en->no": 70.96,
-                "en->pl": 50.27,
-                "en->pt": 73.13,
-                "en->ro": 59.73,
-                "en->sk": 52.37,
-                "en->sl": 52.68,
-                "en->sq": 54.91,
-                "en->sr": 48.32,
-                "en->sv": 68.3,
-                "en->tr": 61.22,
-                "en->uk": 55.3,
-                "es->en": 57.0,
-                "et->en": 58.54,
-                "eu->en": 52.9,
-                "fi->en": 60.0,
-                "fr->en": 66.17,
-                "ga->en": 52.67,
-                "gl->en": 62.65,
-                "hr->en": 60.94,
-                "hu->en": 59.51,
-                "is->en": 59.14,
-                "it->en": 58.68,
-                "lt->en": 55.04,
-                "lv->en": 58.02,
-                "mk->en": 65.04,
-                "mt->en": 67.61,
-                "nl->en": 57.33,
-                "no->en": 71.24,
-                "pl->en": 56.93,
-                "pt->en": 71.0,
-                "ro->en": 64.87,
-                "sk->en": 63.41,
-                "sl->en": 57.95,
-                "sq->en": 62.35,
-                "sr->en": 65.71,
-                "sv->en": 69.07,
-                "tr->en": 63.23,
-                "uk->en": 62.07
-              }
-            },
             "olmo3_7b": {
               "value": null,
               "status": "running",
@@ -847,59 +728,6 @@
                 "pt_PT->en": 59.31,
                 "ro_RO->en": 59.11,
                 "uk_UA->en": 48.56
-              }
-            },
-            "gemma4": {
-              "value": 59.5,
-              "status": "done",
-              "per_language": {
-                "cs": 57.35,
-                "de": 58.51,
-                "el": 63.54,
-                "es": 67.45,
-                "et": 55.0,
-                "fi": 60.21,
-                "fr": 62.8,
-                "hu": 50.11,
-                "is": 45.4,
-                "it": 68.04,
-                "nl": 59.77,
-                "pl": 57.4,
-                "pt": 61.88,
-                "ro": 64.19,
-                "uk": 60.91
-              },
-              "per_direction": {
-                "cs_CZ->en": 61.68,
-                "de_DE->en": 59.27,
-                "el_GR->en": 67.88,
-                "en->cs_CZ": 53.02,
-                "en->de_DE": 57.74,
-                "en->el_GR": 59.2,
-                "en->es_MX": 68.0,
-                "en->et_EE": 49.69,
-                "en->fi_FI": 59.77,
-                "en->fr_FR": 63.93,
-                "en->hu_HU": 44.82,
-                "en->is_IS": 37.27,
-                "en->it_IT": 67.96,
-                "en->nl_NL": 58.79,
-                "en->pl_PL": 54.09,
-                "en->pt_PT": 60.07,
-                "en->ro_RO": 61.52,
-                "en->uk_UA": 58.76,
-                "es_MX->en": 66.9,
-                "et_EE->en": 60.31,
-                "fi_FI->en": 60.65,
-                "fr_FR->en": 61.68,
-                "hu_HU->en": 55.41,
-                "is_IS->en": 53.53,
-                "it_IT->en": 68.12,
-                "nl_NL->en": 60.74,
-                "pl_PL->en": 60.71,
-                "pt_PT->en": 63.69,
-                "ro_RO->en": 66.85,
-                "uk_UA->en": 63.06
               }
             },
             "olmo3_7b": {
@@ -1357,116 +1185,6 @@
                 "uk->en": 61.75
               }
             },
-            "gemma4": {
-              "value": 66.25,
-              "status": "done",
-              "per_language": {
-                "bg": 70.15,
-                "bs": 65.12,
-                "ca": 62.09,
-                "cs": 66.65,
-                "da": 69.64,
-                "de": 66.88,
-                "el": 65.52,
-                "es": 68.12,
-                "et": 63.34,
-                "eu": 52.69,
-                "fi": 64.23,
-                "fr": 68.95,
-                "ga": 52.73,
-                "gl": 62.12,
-                "hr": 71.06,
-                "hu": 63.59,
-                "is": 60.01,
-                "it": 74.5,
-                "lt": 63.03,
-                "lv": 60.06,
-                "mk": 69.45,
-                "mt": 56.06,
-                "nl": 76.75,
-                "no": 68.47,
-                "pl": 70.8,
-                "pt": 79.12,
-                "ro": 71.95,
-                "sk": 61.08,
-                "sl": 68.41,
-                "sq": 71.06,
-                "sr": 61.36,
-                "sv": 74.99,
-                "tr": 67.77,
-                "uk": 64.7
-              },
-              "per_direction": {
-                "bg->en": 71.77,
-                "bs->en": 70.43,
-                "ca->en": 66.14,
-                "cs->en": 70.46,
-                "da->en": 71.99,
-                "de->en": 67.74,
-                "el->en": 68.01,
-                "en->bg": 68.53,
-                "en->bs": 59.8,
-                "en->ca": 58.03,
-                "en->cs": 62.84,
-                "en->da": 67.3,
-                "en->de": 66.01,
-                "en->el": 63.02,
-                "en->es": 67.41,
-                "en->et": 57.85,
-                "en->eu": 42.73,
-                "en->fi": 62.1,
-                "en->fr": 67.43,
-                "en->ga": 40.09,
-                "en->gl": 59.36,
-                "en->hr": 67.48,
-                "en->hu": 58.91,
-                "en->is": 49.99,
-                "en->it": 73.95,
-                "en->lt": 58.02,
-                "en->lv": 56.01,
-                "en->mk": 65.29,
-                "en->mt": 42.44,
-                "en->nl": 76.69,
-                "en->no": 65.54,
-                "en->pl": 69.14,
-                "en->pt": 78.39,
-                "en->ro": 68.95,
-                "en->sk": 52.29,
-                "en->sl": 64.85,
-                "en->sq": 68.34,
-                "en->sr": 52.05,
-                "en->sv": 75.21,
-                "en->tr": 67.84,
-                "en->uk": 61.59,
-                "es->en": 68.83,
-                "et->en": 68.84,
-                "eu->en": 62.64,
-                "fi->en": 66.37,
-                "fr->en": 70.47,
-                "ga->en": 65.37,
-                "gl->en": 64.87,
-                "hr->en": 74.65,
-                "hu->en": 68.27,
-                "is->en": 70.03,
-                "it->en": 75.06,
-                "lt->en": 68.03,
-                "lv->en": 64.11,
-                "mk->en": 73.61,
-                "mt->en": 69.68,
-                "nl->en": 76.8,
-                "no->en": 71.4,
-                "pl->en": 72.45,
-                "pt->en": 79.85,
-                "ro->en": 74.95,
-                "sk->en": 69.87,
-                "sl->en": 71.96,
-                "sq->en": 73.77,
-                "sr->en": 70.67,
-                "sv->en": 74.77,
-                "tr->en": 67.69,
-                "uk->en": 67.81
-              }
-            },
             "olmo3_7b": {
               "value": null,
               "status": "running",
@@ -1922,116 +1640,6 @@
                 "uk->en": 60.18
               }
             },
-            "gemma4": {
-              "value": 62.63,
-              "status": "done",
-              "per_language": {
-                "bg": 67.87,
-                "bs": 61.23,
-                "ca": 59.16,
-                "cs": 62.53,
-                "da": 66.53,
-                "de": 63.53,
-                "el": 62.87,
-                "es": 65.26,
-                "et": 59.14,
-                "eu": 41.44,
-                "fi": 60.85,
-                "fr": 67.2,
-                "ga": 48.19,
-                "gl": 59.16,
-                "hr": 68.38,
-                "hu": 60.05,
-                "is": 55.76,
-                "it": 74.09,
-                "lt": 57.3,
-                "lv": 54.31,
-                "mk": 66.59,
-                "mt": 50.97,
-                "nl": 72.75,
-                "no": 66.25,
-                "pl": 67.94,
-                "pt": 77.56,
-                "ro": 68.77,
-                "sk": 56.59,
-                "sl": 65.04,
-                "sq": 69.52,
-                "sr": 52.98,
-                "sv": 72.84,
-                "tr": 65.66,
-                "uk": 61.22
-              },
-              "per_direction": {
-                "bg->en": 68.76,
-                "bs->en": 66.58,
-                "ca->en": 62.05,
-                "cs->en": 67.84,
-                "da->en": 67.83,
-                "de->en": 64.73,
-                "el->en": 63.67,
-                "en->bg": 66.98,
-                "en->bs": 55.89,
-                "en->ca": 56.28,
-                "en->cs": 57.23,
-                "en->da": 65.22,
-                "en->de": 62.32,
-                "en->el": 62.07,
-                "en->es": 64.86,
-                "en->et": 52.97,
-                "en->eu": 30.3,
-                "en->fi": 58.9,
-                "en->fr": 67.07,
-                "en->ga": 39.01,
-                "en->gl": 56.78,
-                "en->hr": 66.41,
-                "en->hu": 56.47,
-                "en->is": 46.2,
-                "en->it": 75.1,
-                "en->lt": 53.05,
-                "en->lv": 51.22,
-                "en->mk": 63.89,
-                "en->mt": 39.42,
-                "en->nl": 73.25,
-                "en->no": 63.84,
-                "en->pl": 66.79,
-                "en->pt": 78.45,
-                "en->ro": 67.18,
-                "en->sk": 49.78,
-                "en->sl": 62.68,
-                "en->sq": 69.44,
-                "en->sr": 41.05,
-                "en->sv": 73.43,
-                "en->tr": 67.06,
-                "en->uk": 58.92,
-                "es->en": 65.66,
-                "et->en": 65.31,
-                "eu->en": 52.57,
-                "fi->en": 62.8,
-                "fr->en": 67.33,
-                "ga->en": 57.36,
-                "gl->en": 61.55,
-                "hr->en": 70.35,
-                "hu->en": 63.62,
-                "is->en": 65.32,
-                "it->en": 73.08,
-                "lt->en": 61.56,
-                "lv->en": 57.41,
-                "mk->en": 69.29,
-                "mt->en": 62.52,
-                "nl->en": 72.25,
-                "no->en": 68.66,
-                "pl->en": 69.1,
-                "pt->en": 76.68,
-                "ro->en": 70.35,
-                "sk->en": 63.41,
-                "sl->en": 67.4,
-                "sq->en": 69.6,
-                "sr->en": 64.9,
-                "sv->en": 72.24,
-                "tr->en": 64.27,
-                "uk->en": 63.52
-              }
-            },
             "olmo3_7b": {
               "value": null,
               "status": "running",
@@ -2161,35 +1769,6 @@
                 "sk": 46.77,
                 "sl": 50.42,
                 "sv": 39.74
-              }
-            },
-            "gemma4": {
-              "value": 14.4,
-              "status": "done",
-              "per_language": {
-                "bg": 18.01,
-                "cs": 13.29,
-                "da": 16.13,
-                "de": 16.14,
-                "el": 10.33,
-                "es": 11.96,
-                "et": 14.8,
-                "fi": 8.97,
-                "fr": 17.52,
-                "ga": 6.21,
-                "hr": 10.13,
-                "hu": 18.49,
-                "it": 14.77,
-                "lt": 15.62,
-                "lv": 15.6,
-                "mt": 16.14,
-                "nl": 13.57,
-                "pl": 16.61,
-                "pt": 17.09,
-                "ro": 16.67,
-                "sk": 17.74,
-                "sl": 11.76,
-                "sv": 13.58
               }
             },
             "olmo3_7b": {
@@ -2372,41 +1951,6 @@
                 "uk": 73.11
               }
             },
-            "gemma4": {
-              "value": 91.8,
-              "status": "done",
-              "per_language": {
-                "bg": 93.67,
-                "ca": 93.67,
-                "cs": 91.44,
-                "da": 92.78,
-                "de": 94.89,
-                "el": 91.56,
-                "en": 95.56,
-                "es": 94.0,
-                "et": 88.22,
-                "eu": 83.22,
-                "fi": 92.78,
-                "fr": 94.44,
-                "hr": 92.67,
-                "hu": 91.67,
-                "is": 88.44,
-                "it": 93.0,
-                "lt": 90.78,
-                "mt": 82.56,
-                "nl": 93.0,
-                "no": 93.22,
-                "pl": 92.0,
-                "pt": 94.67,
-                "ro": 92.89,
-                "sk": 91.89,
-                "sl": 92.0,
-                "sr": 92.11,
-                "sv": 92.22,
-                "tr": 89.89,
-                "uk": 92.11
-              }
-            },
             "olmo3_7b": {
               "value": null,
               "status": "running",
@@ -2508,28 +2052,6 @@
                 "sv": 55.44,
                 "tr": 53.14,
                 "uk": 54.07
-              }
-            },
-            "gemma4": {
-              "value": 72.8,
-              "status": "done",
-              "per_language": {
-                "cs": 72.35,
-                "de": 74.17,
-                "el": 68.86,
-                "en": 78.63,
-                "es": 75.71,
-                "fr": 74.58,
-                "it": 74.83,
-                "lt": 64.52,
-                "nl": 73.82,
-                "pl": 72.91,
-                "pt": 74.7,
-                "ro": 73.47,
-                "sr": 70.47,
-                "sv": 74.45,
-                "tr": 70.17,
-                "uk": 71.59
               }
             },
             "olmo3_7b": {
@@ -2651,32 +2173,6 @@
                 "uk": 59.45
               }
             },
-            "gemma4": {
-              "value": 68.6,
-              "status": "done",
-              "per_language": {
-                "bg": 73.09,
-                "de": 63.31,
-                "el": 66.3,
-                "es": 75.27,
-                "et": 53.12,
-                "eu": 43.0,
-                "fi": 59.53,
-                "fr": 69.21,
-                "hr": 78.73,
-                "hu": 56.18,
-                "it": 78.1,
-                "lt": 64.04,
-                "mk": 84.03,
-                "nl": 80.04,
-                "pl": 67.52,
-                "pt": 73.87,
-                "sq": 76.95,
-                "sr": 74.91,
-                "tr": 64.05,
-                "uk": 71.09
-              }
-            },
             "olmo3_7b": {
               "value": 35.1,
               "status": "done",
@@ -2738,10 +2234,6 @@
               "value": 23.7,
               "status": "done"
             },
-            "gemma4": {
-              "value": 63.3,
-              "status": "done"
-            },
             "olmo3_7b": {
               "value": null,
               "status": "running",
@@ -2794,15 +2286,6 @@
                 "fr": 68.09
               }
             },
-            "gemma4": {
-              "value": 88.1,
-              "status": "done",
-              "per_language": {
-                "en": 88.91,
-                "es": 88.7,
-                "fr": 86.81
-              }
-            },
             "olmo3_7b": {
               "value": 70.5,
               "status": "done",
@@ -2839,10 +2322,6 @@
               "value": 42.1,
               "status": "done"
             },
-            "gemma4": {
-              "value": 76.1,
-              "status": "done"
-            },
             "olmo3_7b": {
               "value": null,
               "status": "running",
@@ -2872,10 +2351,6 @@
             },
             "eu15_9b": {
               "value": 36.7,
-              "status": "done"
-            },
-            "gemma4": {
-              "value": 74.7,
               "status": "done"
             },
             "olmo3_7b": {
@@ -2909,10 +2384,6 @@
               "value": 52.5,
               "status": "done"
             },
-            "gemma4": {
-              "value": 86.8,
-              "status": "done"
-            },
             "olmo3_7b": {
               "value": 77.0,
               "status": "done",
@@ -2942,10 +2413,6 @@
             },
             "eu15_9b": {
               "value": 47.5,
-              "status": "done"
-            },
-            "gemma4": {
-              "value": 72.5,
               "status": "done"
             },
             "olmo3_7b": {
@@ -2978,10 +2445,6 @@
             },
             "eu15_9b": {
               "value": 31.3,
-              "status": "done"
-            },
-            "gemma4": {
-              "value": 64.8,
               "status": "done"
             },
             "olmo3_7b": {
@@ -3047,18 +2510,6 @@
                 "pt": 45.0
               }
             },
-            "gemma4": {
-              "value": 58.8,
-              "status": "done",
-              "per_language": {
-                "de": 57.0,
-                "en": 63.0,
-                "es": 59.0,
-                "fr": 57.0,
-                "it": 60.4,
-                "pt": 56.2
-              }
-            },
             "olmo3_7b": {
               "value": null,
               "status": "running",
@@ -3088,10 +2539,6 @@
             },
             "eu15_9b": {
               "value": 82.7,
-              "status": "done"
-            },
-            "gemma4": {
-              "value": 93.3,
               "status": "done"
             },
             "olmo3_7b": {
@@ -3126,10 +2573,6 @@
               "value": 34.6,
               "status": "done"
             },
-            "gemma4": {
-              "value": 70.0,
-              "status": "done"
-            },
             "olmo3_7b": {
               "value": null,
               "status": "running",
@@ -3160,10 +2603,6 @@
             },
             "eu15_9b": {
               "value": 46.5,
-              "status": "done"
-            },
-            "gemma4": {
-              "value": 78.9,
               "status": "done"
             },
             "olmo3_7b": {
@@ -3246,22 +2685,6 @@
                 "uk": 56.29
               }
             },
-            "gemma4": {
-              "value": 75.4,
-              "status": "done",
-              "per_language": {
-                "cs": 74.66,
-                "de": 74.32,
-                "en": 77.72,
-                "es": 74.49,
-                "fr": 76.36,
-                "hu": 72.79,
-                "it": 76.02,
-                "pt": 76.19,
-                "sr": 75.0,
-                "uk": 73.98
-              }
-            },
             "olmo3_7b": {
               "value": null,
               "status": "running",
@@ -3301,11 +2724,6 @@
               "status": "na",
               "note": "40k max_pos"
             },
-            "gemma4": {
-              "value": null,
-              "status": "running",
-              "note": "TW 67966"
-            },
             "olmo3_7b": {
               "value": null,
               "status": "running",
@@ -3337,11 +2755,6 @@
               "value": null,
               "status": "na",
               "note": "40k max_pos"
-            },
-            "gemma4": {
-              "value": null,
-              "status": "running",
-              "note": "TW 67967"
             },
             "olmo3_7b": {
               "value": null,
@@ -3377,11 +2790,6 @@
               "value": null,
               "status": "na",
               "note": "40k max_pos"
-            },
-            "gemma4": {
-              "value": null,
-              "status": "running",
-              "note": "TW 67968"
             },
             "olmo3_7b": {
               "value": null,
@@ -3626,73 +3034,6 @@
                 }
               }
             },
-            "gemma4": {
-              "value": 98.8,
-              "status": "done",
-              "per_language": {
-                "cs": 100.0,
-                "de": 100.0,
-                "el": 100.0,
-                "en": 100.0,
-                "es": 92.85,
-                "et": 100.0,
-                "fi": 100.0,
-                "fr": 100.0,
-                "ga": 100.0,
-                "hu": 85.7,
-                "it": 100.0,
-                "mt": 100.0,
-                "nl": 100.0,
-                "pl": 100.0,
-                "pt": 100.0,
-                "ro": 100.0,
-                "sv": 100.0,
-                "uk": 100.0
-              },
-              "per_length_per_language": {
-                "32k": {
-                  "cs": 100.0,
-                  "de": 100.0,
-                  "el": 100.0,
-                  "en": 100.0,
-                  "es": 85.7,
-                  "et": 100.0,
-                  "fi": 100.0,
-                  "fr": 100.0,
-                  "ga": 100.0,
-                  "hu": 100.0,
-                  "it": 100.0,
-                  "mt": 100.0,
-                  "nl": 100.0,
-                  "pl": 100.0,
-                  "pt": 100.0,
-                  "ro": 100.0,
-                  "sv": 100.0,
-                  "uk": 100.0
-                },
-                "96k": {
-                  "cs": 100.0,
-                  "de": 100.0,
-                  "el": 100.0,
-                  "en": 100.0,
-                  "es": 100.0,
-                  "et": 100.0,
-                  "fi": 100.0,
-                  "fr": 100.0,
-                  "ga": 100.0,
-                  "hu": 71.4,
-                  "it": 100.0,
-                  "mt": 100.0,
-                  "nl": 100.0,
-                  "pl": 100.0,
-                  "pt": 100.0,
-                  "ro": 100.0,
-                  "sv": 100.0,
-                  "uk": 100.0
-                }
-              },
-              "exact_value": 98.81
-            },
             "olmo3_7b": {
               "value": null,
               "status": "na",
@@ -3728,10 +3069,6 @@
               "value": null,
               "status": "na",
               "note": "40k max_pos"
-            },
-            "gemma4": {
-              "value": 49.1,
-              "status": "done"
             },
             "olmo3_7b": {
               "value": null,
@@ -3770,10 +3107,6 @@
               "value": 95.2,
               "status": "done"
             },
-            "gemma4": {
-              "value": 91.3,
-              "status": "done"
-            },
             "olmo3_7b": {
               "value": null,
               "status": "na",
@@ -3803,10 +3136,6 @@
             },
             "eu15_9b": {
               "value": 96.7,
-              "status": "done"
-            },
-            "gemma4": {
-              "value": 92.6,
               "status": "done"
             },
             "olmo3_7b": {
@@ -3955,48 +3284,6 @@
               "status": "pending",
               "note": "Audit 31.4% (72 malform)"
             },
-            "gemma4": {
-              "value": 78.7,
-              "status": "done",
-              "per_language": {
-                "bos": 78.12,
-                "bul": 78.91,
-                "cat": 88.28,
-                "ces": 78.12,
-                "dan": 83.28,
-                "deu": 82.5,
-                "ell": 74.61,
-                "eng": 85.94,
-                "est": 79.14,
-                "eus": 75.7,
-                "fin": 83.36,
-                "fra": 79.69,
-                "gle": 58.13,
-                "glg": 76.95,
-                "hrv": 81.25,
-                "hun": 85.94,
-                "isl": 67.89,
-                "ita": 84.84,
-                "kat": 73.2,
-                "lav": 75.08,
-                "lit": 78.59,
-                "mkd": 78.59,
-                "mlt": 47.11,
-                "nld": 82.42,
-                "nor": 87.11,
-                "pol": 83.2,
-                "por": 79.3,
-                "ron": 85.16,
-                "slk": 75.78,
-                "slv": 77.03,
-                "spa": 80.86,
-                "sqi": 76.25,
-                "srp": 81.8,
-                "swe": 82.81,
-                "tur": 84.38,
-                "ukr": 81.64
-              }
-            },
             "olmo3_7b": {
               "value": null,
               "status": "pending",
@@ -4029,11 +3316,6 @@
               "value": 15.4,
               "status": "done"
             },
-            "gemma4": {
-              "value": null,
-              "status": "running",
-              "note": "TW 67934"
-            },
             "olmo3_7b": {
               "value": null,
               "status": "pending",
@@ -4063,10 +3345,6 @@
             },
             "eu15_9b": {
               "value": 10.1,
-              "status": "done"
-            },
-            "gemma4": {
-              "value": 40.9,
               "status": "done"
             },
             "olmo3_7b": {
