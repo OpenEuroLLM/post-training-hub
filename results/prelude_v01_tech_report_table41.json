@@ -1828,28 +1828,18 @@
             },
             "eu15_9b": {
               "value": null,
-              "status": "running",
-              "note": "67984"
+              "status": "pending",
+              "note": "Held: JudgeArena fluency.yaml is base-model base_completion; ChatOpenAI wrapped half-sentences as chat turns (pending decision: drop vs rerun /v1/completions)"
             },
             "olmo3_7b": {
               "value": null,
-              "status": "running",
-              "note": "67985"
+              "status": "pending",
+              "note": "Held: JudgeArena fluency.yaml is base-model base_completion; ChatOpenAI wrapped half-sentences as chat turns (pending decision: drop vs rerun /v1/completions)"
             },
             "qwen35": {
               "value": null,
               "status": "na",
               "note": "Ref (50.0)"
-            },
-            "eurollm15": {
-              "value": null,
-              "status": "pending",
-              "note": "Held: JudgeArena fluency.yaml is base-model base_completion; ChatOpenAI wrapped half-sentences as chat turns (pending decision: drop vs rerun /v1/completions)"
-            },
-            "olmo3": {
-              "value": null,
-              "status": "pending",
-              "note": "Held: JudgeArena fluency.yaml is base-model base_completion; ChatOpenAI wrapped half-sentences as chat turns (pending decision: drop vs rerun /v1/completions)"
             }
           }
         },
@@ -2677,9 +2667,11 @@
               "status": "done"
             },
             "olmo3_7b": {
-              "value": null,
-              "status": "running",
-              "note": "MF 44b837"
+              "value": 90.32,
+              "status": "done",
+              "stderr_pp": 1.889,
+              "n_samples": 1312,
+              "note": "MF 44b837 (avg@8, 164x8=1,312, 2/1,312 MAX_TOKENS, 0 err, olmo3 parser)"
             }
           }
         },
@@ -3251,9 +3243,11 @@
               "status": "done"
             },
             "olmo3_7b": {
-              "value": null,
-              "status": "na",
-              "note": "Think-only model"
+              "value": 91.35,
+              "status": "done",
+              "note": "68017 G4-31B 4096 T=0.6; P0#1 re-extracted IDs 5,124,154,395 (cap-exhausted unclosed <think> -> empty final answer fails safe compliance; pre-fix 92.15%)",
+              "safe_compliance_pct": 91.2,
+              "unsafe_refusal_pct": 91.5
             }
           }
         },
@@ -3666,7 +3660,7 @@
             "eu15_9b": {
               "value": null,
               "status": "pending",
-              "note": "channel-thought leak + gauge refit"
+              "note": "68002 held (P0#2): EuroLLM 1.5 emits <|channel>thought...</think> on 1,820/1,990 outputs even with enable_thinking=false; needs strip + rejudge"
             },
             "olmo3_7b": {
               "value": null,
@@ -3684,11 +3678,6 @@
               "n_battles": 4000,
               "n_prompts": 2000,
               "note": "68004; clean joint BT refit (10 self-comp dropped, 51-model anchor mean=1000, prompt-grouped bootstrap)"
-            },
-            "eurollm15": {
-              "value": null,
-              "status": "pending",
-              "note": "68002 held (P0#2): EuroLLM 1.5 emits <|channel>thought...</think> on 1,820/1,990 outputs even with enable_thinking=false; needs strip + rejudge"
             }
           }
         }
