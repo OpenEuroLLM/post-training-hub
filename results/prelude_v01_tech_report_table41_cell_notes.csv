@@ -2,7 +2,7 @@ benchmark_key,benchmark,model_key,model,status,display_value,display_suffix,prot
 flores_nt,FLORES+ (34L EU),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW 67960
 wmt_nt,WMT24++ (15L EU),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW 67953
 bq_para_nt,BOUQuET Para (34L EU),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW 67962
-bq_sent_nt,BOUQuET Sent (34L EU),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW 67961
+bq_sent_nt,BOUQuET Sent (34L EU),olmo3_7b,Olmo-3-7B-Think,done,39.11†,†,"think-only model (mode=think, max_tokens=8192, n=6,800)",runs/suite/bouquet_eu/olmo3-7b-think_think/result.json,"68086; chrF++=39.11 (en->xx 31.61, xx->en 46.60, BLEU 17.95, 0.0% err, 5.38% trunc, 5.32% unclosed_think)"
 lfbx,Lingsoft LFBx (23L EU),olmo3_7b,Olmo-3-7B-Think,done,22.26,,,,TW 67937
 fluency_35eu,Fluency (35 EU vs Q3.5),prelude_v01,OpenEuroLLM/prelude-v0.1,running,[RUNNING],,,,Running via OpenAI/<model> raw /v1/completions base_completion mode (job 68095); flagged as base-model continuation benchmark
 fluency_35eu,Fluency (35 EU vs Q3.5),apertus15,Apertus 1.5 (8B),running,[RUNNING],,,,Running via OpenAI/<model> raw /v1/completions base_completion mode (job 68096); flagged as base-model continuation benchmark

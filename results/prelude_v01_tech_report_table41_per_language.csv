@@ -433,6 +433,40 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),sv,63.54
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),tr,52.22
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),uk,53.50
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,bg,31.07
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,bs,37.17
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,ca,45.19
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,cs,39.56
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,da,50.23
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,de,52.15
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,el,34.99
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,es,57.41
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,et,25.48
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,eu,22.86
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,fi,43.09
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,fr,58.87
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,ga,28.68
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,gl,45.17
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,hr,40.35
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,hu,28.51
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,is,22.63
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,it,59.26
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,lt,27.90
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,lv,20.66
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,mk,35.23
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,mt,14.48
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,nl,55.36
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,no,40.21
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,pl,46.89
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,pt,62.88
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,ro,48.63
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,sk,31.39
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,sl,33.46
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,sq,22.46
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,sr,30.96
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,sv,52.91
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,tr,42.81
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,uk,40.72
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,bg,64.53
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,bs,58.50
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,ca,57.98
