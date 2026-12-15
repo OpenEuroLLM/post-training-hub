@@ -58,7 +58,10 @@ def export_csv(data: dict[str, Any], out_csv: Path, out_per_lang_csv: Path) -> i
                 for mk in mkeys:
                     c = row["cells"][mk]
                     if c["status"] == "done" and c["value"] is not None:
-                        vals.append(row["fmt"].format(c["value"]))
+                        s = row["fmt"].format(float(c["value"]))
+                        if c.get("display_suffix"):
+                            s += c["display_suffix"]
+                        vals.append(s)
                     elif c["status"] == "na":
                         vals.append("N/A")
                     else:
@@ -255,8 +258,9 @@ def main() -> None:
                 is_best = (not is_ref) and best is not None and abs(v - best) < 1e-6
                 if is_best:
                     ax.add_patch(Rectangle((x + 0.02, y + 0.02), col_w - 0.04, row_h - 0.04, facecolor=BEST_BG, edgecolor="none"))
+                lbl_txt = row["fmt"].format(v) + (c.get("display_suffix") or "")
                 ax.text(
-                    cx, cy, row["fmt"].format(v),
+                    cx, cy, lbl_txt,
                     color=BEST_FG if is_best else ("#475569" if is_ref else (NAVY if is_lead else "#1E293B")),
                     fontsize=8.4 if (is_lead or is_best) else 8.0,
                     fontweight="bold" if (is_lead or is_best) else "normal",
@@ -282,9 +286,9 @@ def main() -> None:
 
     fig.text(
         0.028, 0.018,
-        "Source: results/prelude_v01_tech_report_table41.json (+ per-language CSV)  ·  RULER 262k re-running at true max_model_len=262144 for all three 262k models  ·  "
-        "Olmo-3-7B-Think is an EN-primary think-only baseline (65k max_pos).",
-        fontsize=7.6, color=SLATE, ha="left", va="bottom",
+        "Source: results/prelude_v01_tech_report_table41.json (+ per-language CSV)  ·  †Cell protocol exception pending matched rerun (GPQA EuroLLM @1; MMLU-Pro peers 2k; PolyMath peers 16k)  ·  "
+        "Olmo-3-7B-Think is EN-primary think-only (65k).",
+        fontsize=7.4, color=SLATE, ha="left", va="bottom",
     )
 
     args.out_png.parent.mkdir(parents=True, exist_ok=True)

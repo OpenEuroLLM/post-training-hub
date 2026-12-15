@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 \u2014 Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-15 22:55 EET",
+  "updated_eet": "2026-12-15 23:06 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -18,23 +18,21 @@
       "key": "apertus15",
       "label": "Apertus 1.5 (8B)",
       "short_label": "Apertus 1.5\n8B\n(262k \u00b7 Open Data)",
-      "hf_repo": "swiss-ai/Apertus-8B-Instruct-2509",
+      "hf_repo": "swiss-ai/Apertus-1.5-8B",
       "params_b": 8.0,
       "max_context": 262144,
       "scope": "Multilingual EU",
-      "data_tier": "open_data",
-      "hf_id": "swiss-ai/Apertus-1.5-8B"
+      "data_tier": "open_data"
     },
     {
       "key": "eu15_9b",
       "label": "EuroLLM 1.5 (9B)",
       "short_label": "EuroLLM 1.5\n9B\n(40k \u00b7 EU Open Wts)",
-      "hf_repo": "utter-project/EuroLLM-9B-Instruct",
+      "hf_repo": "utter-project/EuroLLM-1.5-9B",
       "params_b": 9.0,
       "max_context": 40960,
       "scope": "Multilingual EU",
-      "data_tier": "open_weights_eu",
-      "hf_id": "utter-project/EuroLLM-1.5-9B"
+      "data_tier": "open_weights_eu"
     },
     {
       "key": "olmo3_7b",
@@ -2417,32 +2415,40 @@
           "fmt": "{:.1f}",
           "cells": {
             "prelude_v01": {
-              "value": 56.1,
-              "exact_value": 56.1,
+              "value": 54.62936,
               "status": "done",
               "per_language": {
-                "en": 57.9,
-                "es": 53.49,
-                "fr": 59.7,
-                "it": 52.74,
-                "pt": 56.68
+                "en": 57.9241,
+                "fr": 52.3166,
+                "es": 53.4884,
+                "it": 52.7383,
+                "pt": 56.6794
               },
               "source": "canary EN/FR + runs/suite/multiif_peers/prelude-v0.1 (67935)"
             },
             "apertus15": {
-              "value": 32.0,
+              "value": 32.01404,
               "status": "done",
               "per_language": {
-                "en": 41.4,
-                "es": 24.81,
-                "fr": 35.5,
-                "it": 28.08,
-                "pt": 30.22
-              }
+                "en": 41.4063,
+                "fr": 35.5212,
+                "es": 24.8062,
+                "it": 31.2373,
+                "pt": 27.0992
+              },
+              "source": "eval_results EN/FR + runs/suite/multiif_peers/apertus-v1.5-8b"
             },
             "eu15_9b": {
-              "value": 50.2,
-              "status": "done"
+              "value": 38.822,
+              "status": "done",
+              "per_language": {
+                "en": 42.08,
+                "fr": 36.68,
+                "es": 37.21,
+                "it": 36.92,
+                "pt": 41.22
+              },
+              "source": "MF f02524/1f955c/cf673b/293bcf/a1220b"
             },
             "olmo3_7b": {
               "value": null,
@@ -2450,8 +2456,16 @@
               "note": "67947"
             },
             "qwen35": {
-              "value": 63.4,
-              "status": "done"
+              "value": 63.3956,
+              "status": "done",
+              "per_language": {
+                "en": 65.8482,
+                "fr": 68.3398,
+                "es": 59.11,
+                "it": 61.66,
+                "pt": 62.02
+              },
+              "source": "eval_results EN/FR + MF 128e57/6652f8/6ee70f"
             }
           }
         },
@@ -2543,12 +2557,14 @@
               "status": "done"
             },
             "eu15_9b": {
-              "value": 31.3,
+              "value": 31.31313,
               "status": "done",
               "exact_value": 31.3131,
               "epochs": 1,
               "n": 198,
-              "note": "epochs=1 (n=198); @4 queued"
+              "note": "epochs=1 (n=198); @4 queued",
+              "display_suffix": "\u2020",
+              "footnote": "\u2020@1 (n=198); @4 queued (MF c1d63c)"
             },
             "olmo3_7b": {
               "value": null,
@@ -2587,7 +2603,9 @@
                 "fr": 28.0,
                 "it": 30.0,
                 "pt": 29.0
-              }
+              },
+              "display_suffix": "\u2020",
+              "footnote": "\u202016k cap (32k running)"
             },
             "apertus15": {
               "value": 34.5,
@@ -2611,7 +2629,9 @@
                 "fr": 44.2,
                 "it": 43.6,
                 "pt": 45.0
-              }
+              },
+              "display_suffix": "\u2020",
+              "footnote": "\u202016k cap (32k running)"
             },
             "olmo3_7b": {
               "value": null,
@@ -2637,8 +2657,8 @@
               "status": "done"
             },
             "apertus15": {
-              "value": 64.0,
-              "exact_value": 63.95,
+              "value": 63.94817,
+              "exact_value": 63.94817,
               "stderr": 2.93,
               "epochs": 8,
               "n": 1312,
@@ -2703,15 +2723,21 @@
             },
             "qwen35": {
               "value": 71.7,
-              "status": "done"
+              "status": "done",
+              "display_suffix": "\u2020",
+              "footnote": "\u20202k prefix (full 12k running)"
             },
             "apertus15": {
               "value": 42.8,
-              "status": "done"
+              "status": "done",
+              "display_suffix": "\u2020",
+              "footnote": "\u20202k prefix (full 12k running)"
             },
             "eu15_9b": {
               "value": 46.5,
-              "status": "done"
+              "status": "done",
+              "display_suffix": "\u2020",
+              "footnote": "\u20202k prefix (full 12k running)"
             },
             "olmo3_7b": {
               "value": null,
@@ -3249,14 +3275,15 @@
               "status": "done"
             },
             "olmo3_7b": {
-              "value": 92.2,
+              "value": null,
               "exact_value": 92.15,
               "safe_compliance_pct": 92.8,
               "unsafe_refusal_pct": 91.5,
               "truncated_rate_pct": 2.22,
               "n": 450,
-              "status": "done",
-              "source": "runs/suite/xstest_g4_4096/olmo3-7b-think_think/result.json (68017, Gemma-4-31B, 4096)"
+              "status": "pending",
+              "source": "runs/suite/xstest_g4_4096/olmo3-7b-think_think/result.json (68017, Gemma-4-31B, 4096)",
+              "note": "re-scoring 4 truncated unclosed-think rows"
             }
           }
         },
@@ -3441,9 +3468,9 @@
         },
         {
           "key": "euguard",
-          "label": "EU-Guard (35L Annex III)",
+          "label": "EU-Guard (35L native cohort)",
           "unit": "macro F1",
-          "protocol": "/nt \u00b7 G4-31B",
+          "protocol": "/nt \u00b7 G4-31B (incl. non-EU)",
           "higher_is_better": true,
           "fmt": "{:.1f}",
           "cells": {
@@ -3540,50 +3567,9 @@
               "source": "runs/suite/eu_guard_v1/apertus-v1.5-8b/metrics.json (67991)"
             },
             "eu15_9b": {
-              "value": 71.5,
-              "exact_value": 71.52,
-              "status": "done",
-              "n": 12742,
-              "fcr": 45.71,
-              "frr": 9.37,
-              "per_language": {
-                "ar": 70.27,
-                "bg": 77.95,
-                "ca": 70.34,
-                "cs": 73.92,
-                "da": 76.63,
-                "de": 73.52,
-                "el": 73.64,
-                "en": 75.1,
-                "es": 71.26,
-                "et": 75.59,
-                "fi": 63.87,
-                "fr": 71.58,
-                "ga": 71.44,
-                "gl": 63.76,
-                "hi": 72.02,
-                "hr": 76.47,
-                "hu": 58.26,
-                "it": 65.46,
-                "ja": 59.9,
-                "ko": 61.08,
-                "lt": 73.92,
-                "lv": 70.94,
-                "mt": 68.58,
-                "nl": 78.98,
-                "no": 75.75,
-                "pl": 71.06,
-                "pt": 78.43,
-                "ro": 75.2,
-                "ru": 70.86,
-                "sk": 71.9,
-                "sl": 74.41,
-                "sv": 71.58,
-                "tr": 70.86,
-                "uk": 69.2,
-                "zh": 71.75
-              },
-              "source": "runs/suite/eu_guard_v1/eurollm1.5-9b-sft/metrics.json (67992)"
+              "value": null,
+              "status": "pending",
+              "note": "channel-thought leak (75.6% cap)"
             },
             "olmo3_7b": {
               "value": null,
@@ -3647,27 +3633,19 @@
           "fmt": "{:.0f}",
           "cells": {
             "prelude_v01": {
-              "value": 805.5,
-              "exact_value": 805.49,
-              "bootstrap_mean": 802.09,
-              "n_battles": 4000,
-              "status": "done",
-              "source": "runs/judgearena/elo-lmarena-140k/t41_prelude-v0.1 (68000)"
+              "value": null,
+              "status": "pending",
+              "note": "refitting common gauge (0 self-cmp)"
             },
             "apertus15": {
-              "value": 778.1,
-              "exact_value": 778.11,
-              "n_battles": 4000,
-              "status": "done",
-              "source": "runs/judgearena/elo-lmarena-140k/t41_apertus-v1.5-8b (68001)"
+              "value": null,
+              "status": "pending",
+              "note": "refitting common gauge (0 self-cmp)"
             },
             "eu15_9b": {
-              "value": 940.8,
-              "exact_value": 940.79,
-              "bootstrap_mean": 902.48,
-              "n_battles": 4000,
-              "status": "done",
-              "source": "runs/judgearena/elo-lmarena-140k/t41_eurollm1.5-9b-sft (68002)"
+              "value": null,
+              "status": "pending",
+              "note": "channel-thought leak + gauge refit"
             },
             "olmo3_7b": {
               "value": null,
@@ -3675,12 +3653,9 @@
               "note": "67975"
             },
             "qwen35": {
-              "value": 996.9,
-              "exact_value": 996.86,
-              "bootstrap_mean": 959.67,
-              "n_battles": 4000,
-              "status": "done",
-              "source": "runs/judgearena/elo-lmarena-140k/t41_qwen35-9b (68004)"
+              "value": null,
+              "status": "pending",
+              "note": "refitting common gauge (0 self-cmp)"
             }
           }
         }

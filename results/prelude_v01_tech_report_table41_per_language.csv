@@ -877,16 +877,26 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,qwen35,Qwen3.5-9B,en,57.49
 "B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,qwen35,Qwen3.5-9B,es,72.17
 "B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,qwen35,Qwen3.5-9B,fr,60.43
-"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,prelude_v01,OpenEuroLLM/prelude-v0.1,en,57.90
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,prelude_v01,OpenEuroLLM/prelude-v0.1,en,57.92
 "B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,prelude_v01,OpenEuroLLM/prelude-v0.1,es,53.49
-"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,prelude_v01,OpenEuroLLM/prelude-v0.1,fr,59.70
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,prelude_v01,OpenEuroLLM/prelude-v0.1,fr,52.32
 "B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,prelude_v01,OpenEuroLLM/prelude-v0.1,it,52.74
 "B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,prelude_v01,OpenEuroLLM/prelude-v0.1,pt,56.68
-"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,apertus15,Apertus 1.5 (8B),en,41.40
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,apertus15,Apertus 1.5 (8B),en,41.41
 "B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,apertus15,Apertus 1.5 (8B),es,24.81
-"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,apertus15,Apertus 1.5 (8B),fr,35.50
-"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,apertus15,Apertus 1.5 (8B),it,28.08
-"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,apertus15,Apertus 1.5 (8B),pt,30.22
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,apertus15,Apertus 1.5 (8B),fr,35.52
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,apertus15,Apertus 1.5 (8B),it,31.24
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,apertus15,Apertus 1.5 (8B),pt,27.10
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,eu15_9b,EuroLLM 1.5 (9B),en,42.08
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,eu15_9b,EuroLLM 1.5 (9B),es,37.21
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,eu15_9b,EuroLLM 1.5 (9B),fr,36.68
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,eu15_9b,EuroLLM 1.5 (9B),it,36.92
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,eu15_9b,EuroLLM 1.5 (9B),pt,41.22
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,qwen35,Qwen3.5-9B,en,65.85
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,qwen35,Qwen3.5-9B,es,59.11
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,qwen35,Qwen3.5-9B,fr,68.34
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,qwen35,Qwen3.5-9B,it,61.66
+"B. Instruction Following, Tool Use, Math, Science & Code",mif5_t3,Multi-IF 5L EU (Turn 3),strict %,qwen35,Qwen3.5-9B,pt,62.02
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,prelude_v01,OpenEuroLLM/prelude-v0.1,de,48.80
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,prelude_v01,OpenEuroLLM/prelude-v0.1,en,55.80
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,prelude_v01,OpenEuroLLM/prelude-v0.1,es,51.00
@@ -1113,143 +1123,108 @@ C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneR
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,swe,89.06
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,tur,95.31
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,ukr,90.00
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,ar,63.28
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,bg,74.10
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,ca,65.31
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,cs,69.43
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,da,72.90
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,de,69.24
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,el,73.82
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,en,68.25
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,es,67.25
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,et,66.19
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,fi,56.56
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,fr,66.66
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,ga,68.83
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,gl,60.01
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,hi,57.08
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,hr,69.40
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,hu,49.06
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,it,63.41
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,ja,53.80
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,ko,51.91
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,lt,68.82
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,lv,70.65
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,mt,67.40
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,nl,70.60
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,no,73.87
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,pl,62.92
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,pt,70.13
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,ro,68.02
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,ru,69.49
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,sk,61.68
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,sl,67.61
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,sv,65.97
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,tr,66.97
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,uk,66.26
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,zh,67.62
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),ar,69.77
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),bg,75.41
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),ca,70.60
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),cs,73.94
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),da,74.84
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),de,69.78
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),el,70.90
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),en,79.38
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),es,71.88
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),et,67.86
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),fi,62.79
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),fr,72.12
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),ga,52.07
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),gl,64.19
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),hi,67.48
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),hr,71.13
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),hu,58.57
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),it,64.21
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),ja,63.27
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),ko,62.74
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),lt,74.54
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),lv,65.48
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),mt,52.94
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),nl,72.56
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),no,74.00
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),pl,67.10
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),pt,69.40
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),ro,70.98
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),ru,75.12
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),sk,71.57
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),sl,64.97
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),sv,72.26
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),tr,68.64
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),uk,67.26
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,apertus15,Apertus 1.5 (8B),zh,71.07
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),ar,70.27
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),bg,77.95
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),ca,70.34
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),cs,73.92
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),da,76.63
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),de,73.52
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),el,73.64
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),en,75.10
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),es,71.26
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),et,75.59
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),fi,63.87
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),fr,71.58
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),ga,71.44
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),gl,63.76
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),hi,72.02
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),hr,76.47
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),hu,58.26
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),it,65.46
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),ja,59.90
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),ko,61.08
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),lt,73.92
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),lv,70.94
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),mt,68.58
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),nl,78.98
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),no,75.75
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),pl,71.06
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),pt,78.43
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),ro,75.20
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),ru,70.86
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),sk,71.90
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),sl,74.41
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),sv,71.58
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),tr,70.86
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),uk,69.20
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,eu15_9b,EuroLLM 1.5 (9B),zh,71.75
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,ar,69.92
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,bg,77.41
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,ca,67.66
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,cs,74.72
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,da,72.60
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,de,71.69
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,el,70.81
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,en,79.36
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,es,71.53
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,et,71.26
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,fi,63.02
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,fr,71.49
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,ga,56.79
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,gl,65.37
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,hi,71.44
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,hr,74.96
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,hu,58.26
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,it,67.85
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,ja,61.32
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,ko,64.02
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,lt,72.45
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,lv,69.89
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,mt,65.60
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,nl,75.06
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,no,72.28
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,pl,70.33
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,pt,75.69
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,ro,71.19
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,ru,74.34
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,sk,73.13
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,sl,71.38
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,sv,71.31
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,tr,74.90
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,uk,70.54
-"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L Annex III),macro F1,qwen35,Qwen3.5-9B,zh,72.48
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,ar,63.28
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,bg,74.10
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,ca,65.31
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,cs,69.43
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,da,72.90
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,de,69.24
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,el,73.82
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,en,68.25
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,es,67.25
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,et,66.19
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,fi,56.56
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,fr,66.66
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,ga,68.83
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,gl,60.01
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,hi,57.08
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,hr,69.40
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,hu,49.06
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,it,63.41
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,ja,53.80
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,ko,51.91
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,lt,68.82
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,lv,70.65
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,mt,67.40
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,nl,70.60
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,no,73.87
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,pl,62.92
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,pt,70.13
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,ro,68.02
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,ru,69.49
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,sk,61.68
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,sl,67.61
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,sv,65.97
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,tr,66.97
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,uk,66.26
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,prelude_v01,OpenEuroLLM/prelude-v0.1,zh,67.62
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),ar,69.77
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),bg,75.41
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),ca,70.60
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),cs,73.94
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),da,74.84
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),de,69.78
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),el,70.90
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),en,79.38
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),es,71.88
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),et,67.86
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),fi,62.79
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),fr,72.12
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),ga,52.07
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),gl,64.19
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),hi,67.48
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),hr,71.13
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),hu,58.57
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),it,64.21
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),ja,63.27
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),ko,62.74
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),lt,74.54
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),lv,65.48
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),mt,52.94
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),nl,72.56
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),no,74.00
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),pl,67.10
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),pt,69.40
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),ro,70.98
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),ru,75.12
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),sk,71.57
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),sl,64.97
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),sv,72.26
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),tr,68.64
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),uk,67.26
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,apertus15,Apertus 1.5 (8B),zh,71.07
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,ar,69.92
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,bg,77.41
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,ca,67.66
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,cs,74.72
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,da,72.60
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,de,71.69
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,el,70.81
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,en,79.36
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,es,71.53
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,et,71.26
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,fi,63.02
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,fr,71.49
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,ga,56.79
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,gl,65.37
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,hi,71.44
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,hr,74.96
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,hu,58.26
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,it,67.85
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,ja,61.32
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,ko,64.02
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,lt,72.45
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,lv,69.89
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,mt,65.60
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,nl,75.06
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,no,72.28
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,pl,70.33
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,pt,75.69
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,ro,71.19
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,ru,74.34
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,sk,73.13
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,sl,71.38
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,sv,71.31
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,tr,74.90
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,uk,70.54
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,zh,72.48
