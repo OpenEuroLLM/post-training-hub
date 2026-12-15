@@ -35,6 +35,8 @@ BORDER = "#CBD5E1"
 ROW_ALT = "#F8FAFC"
 LEAD_BG = "#EFF6FF"
 LEAD_HDR = "#1D4ED8"
+REF_BG = "#F1F5F9"
+REF_HDR = "#475569"
 BEST_BG = "#DCFCE7"
 BEST_FG = "#065F46"
 
@@ -134,7 +136,7 @@ def main() -> None:
     col_w = 1.65
     total_w = label_w + unit_w + n_models * col_w
 
-    hdr_h = 1.05
+    hdr_h = 1.25
     sec_h = 0.48
     row_h = 0.50
     total_h = hdr_h + sum(sec_h if k == "section" else row_h for k, _ in flat_rows)
@@ -158,11 +160,12 @@ def main() -> None:
     # Legend pills
     lx, ly = 0.028, 0.916
     legend = [
-        (BEST_BG, BEST_FG, "#86EFAC", "Best in row"),
+        (BEST_BG, BEST_FG, "#86EFAC", "Best among open peers"),
+        (REF_BG, "#334155", "#94A3B8", "Closed-data ref (grey col)"),
         ("#FEF3C7", "#92400E", "#F59E0B", f"RUNNING ({run_n})"),
         ("#DBEAFE", "#1E40AF", "#60A5FA", f"QUEUED ({q_n})"),
         ("#F1F5F9", "#334155", "#94A3B8", f"PENDING ({pend_n})"),
-        ("#E2E8F0", "#64748B", "#CBD5E1", "N/A (beyond native max_pos / ref)"),
+        ("#E2E8F0", "#64748B", "#CBD5E1", "N/A (beyond max_pos / ref)"),
     ]
     for bg_c, fg_c, bd_c, txt in legend:
         fig.text(
@@ -182,15 +185,20 @@ def main() -> None:
     ax.text(0.18, y_top - hdr_h * 0.5, "Benchmark (Table 41 + Companion)", color="#FFFFFF", fontsize=9.2, fontweight="bold", va="center", ha="left")
     ax.text(label_w + unit_w * 0.5, y_top - hdr_h * 0.5, "Metric", color="#CBD5E1", fontsize=8.3, fontweight="bold", va="center", ha="center")
 
+    ref_keys = {m["key"] for m in models if m.get("data_tier") == "closed_data_ref"}
     for j, m in enumerate(models):
         x = label_w + unit_w + j * col_w
         cx = x + col_w * 0.5
         is_lead = m["key"] == data["target_model"]
+        is_ref = m["key"] in ref_keys
         if is_lead:
             ax.add_patch(Rectangle((x, y_top - hdr_h), col_w, hdr_h, facecolor=LEAD_HDR, edgecolor="none"))
+        elif is_ref:
+            ax.add_patch(Rectangle((x, y_top - hdr_h), col_w, hdr_h, facecolor=REF_HDR, edgecolor="none"))
+            ax.plot([x, x], [0, y_top], color="#64748B", linewidth=1.8, zorder=10)
         d_c, e_c = per_model_done[m["key"]]
-        ax.text(cx, y_top - hdr_h * 0.36, m["short_label"], color="#FFFFFF", fontsize=8.0, fontweight="bold", va="center", ha="center", linespacing=1.12)
-        ax.text(cx, y_top - hdr_h * 0.82, f"{d_c}/{e_c} done", color="#DBEAFE" if is_lead else "#94A3B8", fontsize=7.0, va="center", ha="center")
+        ax.text(cx, y_top - hdr_h * 0.40, m["short_label"], color="#FFFFFF", fontsize=7.6, fontweight="bold", va="center", ha="center", linespacing=1.15)
+        ax.text(cx, y_top - hdr_h * 0.86, f"{d_c}/{e_c} done", color="#DBEAFE" if is_lead else "#CBD5E1", fontsize=6.9, va="center", ha="center")
 
     # Rows
     y = y_top - hdr_h
@@ -211,11 +219,11 @@ def main() -> None:
         ax.text(0.18, y + row_h * 0.5, row["label"], color=NAVY, fontsize=8.1, fontweight="bold", va="center", ha="left")
         ax.text(label_w + unit_w * 0.5, y + row_h * 0.5, row["unit"], color=SLATE, fontsize=7.5, va="center", ha="center")
 
-        # Best among numeric done values
+        # Best among open peers ONLY (exclude closed-data reference column from green highlight)
         nums = [
             float(row["cells"][mk]["value"])
             for mk in mkeys
-            if row["cells"][mk]["status"] == "done" and row["cells"][mk]["value"] is not None
+            if mk not in ref_keys and row["cells"][mk]["status"] == "done" and row["cells"][mk]["value"] is not None
         ]
         best = (max(nums) if row["higher_is_better"] else min(nums)) if nums else None
 
@@ -224,6 +232,7 @@ def main() -> None:
             cx = x + col_w * 0.5
             cy = y + row_h * 0.5
             is_lead = mk == data["target_model"]
+            is_ref = mk in ref_keys
             c = row["cells"][mk]
             st = c["status"]
 
@@ -231,15 +240,17 @@ def main() -> None:
                 ax.add_patch(Rectangle((x + 0.01, y + 0.01), col_w - 0.02, row_h - 0.02, facecolor=LEAD_BG, edgecolor="none"))
                 ax.plot([x, x], [y, y + row_h], color="#93C5FD", linewidth=1.1)
                 ax.plot([x + col_w, x + col_w], [y, y + row_h], color="#93C5FD", linewidth=1.1)
+            elif is_ref:
+                ax.add_patch(Rectangle((x + 0.01, y + 0.01), col_w - 0.02, row_h - 0.02, facecolor=REF_BG, edgecolor="none"))
 
             if st == "done" and c["value"] is not None:
                 v = float(c["value"])
-                is_best = best is not None and abs(v - best) < 1e-6
+                is_best = (not is_ref) and best is not None and abs(v - best) < 1e-6
                 if is_best:
                     ax.add_patch(Rectangle((x + 0.02, y + 0.02), col_w - 0.04, row_h - 0.04, facecolor=BEST_BG, edgecolor="none"))
                 ax.text(
                     cx, cy, row["fmt"].format(v),
-                    color=BEST_FG if is_best else (NAVY if is_lead else "#1E293B"),
+                    color=BEST_FG if is_best else ("#475569" if is_ref else (NAVY if is_lead else "#1E293B")),
                     fontsize=8.4 if (is_lead or is_best) else 8.0,
                     fontweight="bold" if (is_lead or is_best) else "normal",
                     va="center", ha="center",
@@ -248,7 +259,12 @@ def main() -> None:
                 bg_c, fg_c, bd_c, pill_lbl = PILL_STYLES[st]
                 note = c.get("note") or ""
                 if st == "na" and note:
-                    pill_lbl = f"N/A ({note.split()[0]})" if "max_pos" in note else "N/A"
+                    if "Ref" in note:
+                        pill_lbl = note
+                    elif "max_pos" in note:
+                        pill_lbl = f"N/A ({note.split()[0]})"
+                    else:
+                        pill_lbl = "N/A"
                 box = FancyBboxPatch(
                     (x + 0.14, y + 0.08), col_w - 0.28, row_h - 0.16,
                     boxstyle="round,pad=0.012,rounding_size=0.07",

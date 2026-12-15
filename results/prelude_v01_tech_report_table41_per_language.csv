@@ -33,40 +33,6 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,sv,68.13
 "A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,tr,56.59
 "A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,uk,56.32
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,bg,61.02
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,bs,60.19
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,ca,64.87
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,cs,57.24
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,da,65.12
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,de,63.91
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,el,54.87
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,es,55.71
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,et,53.98
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,eu,49.62
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,fi,56.33
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,fr,65.58
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,ga,49.64
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,gl,61.18
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,hr,58.27
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,hu,53.73
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,is,48.70
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,it,57.20
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,lt,53.22
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,lv,55.08
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,mk,59.67
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,mt,58.54
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,nl,55.83
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,no,66.97
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,pl,51.97
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,pt,69.30
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,ro,62.12
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,sk,57.34
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,sl,54.71
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,sq,57.05
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,sr,52.85
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,sv,65.94
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,tr,56.06
-"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,uk,56.00
 "A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,apertus15,Apertus 1.5 (8B),bg,63.27
 "A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,apertus15,Apertus 1.5 (8B),bs,61.17
 "A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,apertus15,Apertus 1.5 (8B),ca,65.41
@@ -135,6 +101,40 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),sv,59.65
 "A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),tr,49.36
 "A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),uk,52.08
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,bg,61.02
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,bs,60.19
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,ca,64.87
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,cs,57.24
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,da,65.12
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,de,63.91
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,el,54.87
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,es,55.71
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,et,53.98
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,eu,49.62
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,fi,56.33
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,fr,65.58
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,ga,49.64
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,gl,61.18
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,hr,58.27
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,hu,53.73
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,is,48.70
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,it,57.20
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,lt,53.22
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,lv,55.08
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,mk,59.67
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,mt,58.54
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,nl,55.83
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,no,66.97
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,pl,51.97
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,pt,69.30
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,ro,62.12
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,sk,57.34
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,sl,54.71
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,sq,57.05
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,sr,52.85
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,sv,65.94
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,tr,56.06
+"A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,qwen35,Qwen3.5-9B,uk,56.00
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,cs,56.66
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,de,56.44
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,el,63.28
@@ -150,21 +150,6 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,pt,61.31
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,ro,64.14
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,uk,57.95
-"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,cs,56.62
-"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,de,56.80
-"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,el,61.92
-"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,es,65.48
-"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,et,55.11
-"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,fi,57.03
-"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,fr,61.50
-"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,hu,50.90
-"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,is,45.33
-"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,it,65.40
-"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,nl,58.09
-"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,pl,55.12
-"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,pt,61.49
-"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,ro,63.16
-"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,uk,57.77
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,apertus15,Apertus 1.5 (8B),cs,57.09
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,apertus15,Apertus 1.5 (8B),de,56.73
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,apertus15,Apertus 1.5 (8B),el,63.83
@@ -195,6 +180,21 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),pt,55.87
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),ro,53.84
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),uk,47.89
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,cs,56.62
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,de,56.80
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,el,61.92
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,es,65.48
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,et,55.11
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,fi,57.03
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,fr,61.50
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,hu,50.90
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,is,45.33
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,it,65.40
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,nl,58.09
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,pl,55.12
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,pt,61.49
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,ro,63.16
+"A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,qwen35,Qwen3.5-9B,uk,57.77
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,bg,69.61
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,bs,63.86
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,ca,62.23
@@ -229,40 +229,6 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,sv,73.62
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,tr,62.92
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,uk,61.11
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,bg,67.55
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,bs,61.30
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,ca,60.70
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,cs,65.41
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,da,67.06
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,de,64.31
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,el,63.59
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,es,66.34
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,et,61.86
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,eu,55.26
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,fi,60.75
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,fr,66.61
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,ga,57.36
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,gl,61.26
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,hr,67.39
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,hu,62.48
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,is,56.77
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,it,72.11
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,lt,62.20
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,lv,59.26
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,mk,66.22
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,mt,57.26
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,nl,72.67
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,no,63.90
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,pl,67.22
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,pt,76.22
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,ro,69.47
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,sk,60.48
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,sl,66.22
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,sq,66.92
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,sr,50.75
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,sv,70.63
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,tr,62.47
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,uk,61.73
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,apertus15,Apertus 1.5 (8B),bg,68.55
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,apertus15,Apertus 1.5 (8B),bs,61.24
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,apertus15,Apertus 1.5 (8B),ca,61.39
@@ -331,6 +297,40 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),sv,70.26
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),tr,57.07
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),uk,58.27
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,bg,67.55
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,bs,61.30
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,ca,60.70
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,cs,65.41
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,da,67.06
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,de,64.31
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,el,63.59
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,es,66.34
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,et,61.86
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,eu,55.26
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,fi,60.75
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,fr,66.61
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,ga,57.36
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,gl,61.26
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,hr,67.39
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,hu,62.48
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,is,56.77
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,it,72.11
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,lt,62.20
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,lv,59.26
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,mk,66.22
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,mt,57.26
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,nl,72.67
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,no,63.90
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,pl,67.22
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,pt,76.22
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,ro,69.47
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,sk,60.48
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,sl,66.22
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,sq,66.92
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,sr,50.75
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,sv,70.63
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,tr,62.47
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,uk,61.73
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,bg,66.00
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,bs,59.81
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,ca,57.81
@@ -365,40 +365,6 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,sv,71.27
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,tr,58.61
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,prelude_v01,OpenEuroLLM/prelude-v0.1,uk,55.95
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,bg,64.53
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,bs,58.50
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,ca,57.98
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,cs,60.66
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,da,63.14
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,de,61.83
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,el,60.84
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,es,63.83
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,et,58.13
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,eu,49.27
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,fi,56.22
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,fr,64.71
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,ga,52.73
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,gl,58.92
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,hr,64.03
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,hu,59.18
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,is,53.47
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,it,70.86
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,lt,59.14
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,lv,53.95
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,mk,62.62
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,mt,54.38
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,nl,70.03
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,no,60.91
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,pl,63.19
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,pt,75.73
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,ro,65.31
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,sk,54.92
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,sl,62.79
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,sq,64.44
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,sr,51.68
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,sv,68.62
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,tr,60.31
-"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,uk,57.13
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,apertus15,Apertus 1.5 (8B),bg,66.57
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,apertus15,Apertus 1.5 (8B),bs,57.94
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,apertus15,Apertus 1.5 (8B),ca,57.58
@@ -467,6 +433,40 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),sv,63.54
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),tr,52.22
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),uk,53.50
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,bg,64.53
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,bs,58.50
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,ca,57.98
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,cs,60.66
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,da,63.14
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,de,61.83
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,el,60.84
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,es,63.83
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,et,58.13
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,eu,49.27
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,fi,56.22
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,fr,64.71
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,ga,52.73
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,gl,58.92
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,hr,64.03
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,hu,59.18
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,is,53.47
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,it,70.86
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,lt,59.14
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,lv,53.95
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,mk,62.62
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,mt,54.38
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,nl,70.03
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,no,60.91
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,pl,63.19
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,pt,75.73
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,ro,65.31
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,sk,54.92
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,sl,62.79
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,sq,64.44
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,sr,51.68
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,sv,68.62
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,tr,60.31
+"A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,qwen35,Qwen3.5-9B,uk,57.13
 "A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,prelude_v01,OpenEuroLLM/prelude-v0.1,bg,53.42
 "A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,prelude_v01,OpenEuroLLM/prelude-v0.1,cs,49.37
 "A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,prelude_v01,OpenEuroLLM/prelude-v0.1,da,35.48
@@ -490,29 +490,6 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,prelude_v01,OpenEuroLLM/prelude-v0.1,sk,40.32
 "A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,prelude_v01,OpenEuroLLM/prelude-v0.1,sl,48.74
 "A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,prelude_v01,OpenEuroLLM/prelude-v0.1,sv,42.05
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,bg,44.72
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,cs,50.63
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,da,29.84
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,de,36.39
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,el,44.02
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,es,51.16
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,et,51.53
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,fi,36.32
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,fr,50.96
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,ga,28.97
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,hr,36.56
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,hu,63.87
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,it,42.05
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,lt,48.96
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,lv,36.88
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,mt,35.43
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,nl,44.72
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,pl,50.87
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,pt,55.56
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,ro,61.76
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,sk,46.77
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,sl,44.54
-"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,sv,39.07
 "A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,apertus15,Apertus 1.5 (8B),bg,42.24
 "A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,apertus15,Apertus 1.5 (8B),cs,50.00
 "A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,apertus15,Apertus 1.5 (8B),da,29.84
@@ -582,6 +559,29 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,olmo3_7b,Olmo-3-7B-Think,sk,11.29
 "A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,olmo3_7b,Olmo-3-7B-Think,sl,19.33
 "A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,olmo3_7b,Olmo-3-7B-Think,sv,19.54
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,bg,44.72
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,cs,50.63
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,da,29.84
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,de,36.39
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,el,44.02
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,es,51.16
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,et,51.53
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,fi,36.32
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,fr,50.96
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,ga,28.97
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,hr,36.56
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,hu,63.87
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,it,42.05
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,lt,48.96
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,lv,36.88
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,mt,35.43
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,nl,44.72
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,pl,50.87
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,pt,55.56
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,ro,61.76
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,sk,46.77
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,sl,44.54
+"A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,qwen35,Qwen3.5-9B,sv,39.07
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,bg,88.89
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,ca,87.89
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,cs,86.44
@@ -611,35 +611,6 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,sv,88.78
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,tr,81.33
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,uk,86.33
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,bg,91.22
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,ca,89.89
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,cs,90.67
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,da,90.56
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,de,92.44
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,el,92.00
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,en,94.56
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,es,90.78
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,et,86.78
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,eu,83.89
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,fi,89.44
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,fr,92.11
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,hr,89.44
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,hu,90.44
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,is,85.56
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,it,89.22
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,lt,89.33
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,mt,85.44
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,nl,90.33
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,no,89.33
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,pl,89.56
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,pt,91.78
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,ro,90.56
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,sk,90.00
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,sl,89.56
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,sr,90.44
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,sv,90.56
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,tr,87.33
-"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,uk,90.67
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,apertus15,Apertus 1.5 (8B),bg,81.78
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,apertus15,Apertus 1.5 (8B),ca,82.56
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,apertus15,Apertus 1.5 (8B),cs,82.00
@@ -698,6 +669,35 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,eu15_9b,EuroLLM 1.5 (9B),sv,75.89
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,eu15_9b,EuroLLM 1.5 (9B),tr,69.22
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,eu15_9b,EuroLLM 1.5 (9B),uk,73.11
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,bg,91.22
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,ca,89.89
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,cs,90.67
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,da,90.56
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,de,92.44
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,el,92.00
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,en,94.56
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,es,90.78
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,et,86.78
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,eu,83.89
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,fi,89.44
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,fr,92.11
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,hr,89.44
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,hu,90.44
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,is,85.56
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,it,89.22
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,lt,89.33
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,mt,85.44
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,nl,90.33
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,no,89.33
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,pl,89.56
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,pt,91.78
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,ro,90.56
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,sk,90.00
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,sl,89.56
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,sr,90.44
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,sv,90.56
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,tr,87.33
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,uk,90.67
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,cs,65.30
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,de,65.52
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,el,65.01
@@ -714,22 +714,6 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,sv,66.17
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,tr,62.29
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,uk,63.70
-"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,cs,72.17
-"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,de,72.24
-"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,el,68.71
-"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,en,79.82
-"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,es,74.74
-"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,fr,74.21
-"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,it,74.08
-"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,lt,66.31
-"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,nl,73.68
-"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,pl,71.19
-"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,pt,73.42
-"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,ro,72.89
-"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,sr,69.38
-"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,sv,72.32
-"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,tr,67.34
-"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,uk,70.19
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,apertus15,Apertus 1.5 (8B),cs,60.18
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,apertus15,Apertus 1.5 (8B),de,61.76
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,apertus15,Apertus 1.5 (8B),el,57.78
@@ -762,6 +746,22 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,eu15_9b,EuroLLM 1.5 (9B),sv,55.44
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,eu15_9b,EuroLLM 1.5 (9B),tr,53.14
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,eu15_9b,EuroLLM 1.5 (9B),uk,54.07
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,cs,72.17
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,de,72.24
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,el,68.71
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,en,79.82
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,es,74.74
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,fr,74.21
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,it,74.08
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,lt,66.31
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,nl,73.68
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,pl,71.19
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,pt,73.42
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,ro,72.89
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,sr,69.38
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,sv,72.32
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,tr,67.34
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,uk,70.19
 "A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,bg,71.64
 "A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,de,52.52
 "A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,el,61.96
@@ -782,26 +782,6 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,sr,71.82
 "A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,tr,55.84
 "A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,uk,65.09
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,bg,74.18
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,de,57.55
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,el,66.85
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,es,75.45
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,et,72.32
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,eu,42.80
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,fi,55.72
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,fr,69.45
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,hr,80.18
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,hu,56.73
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,it,79.20
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,lt,72.28
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,mk,86.75
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,nl,78.04
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,pl,63.14
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,pt,69.33
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,sq,76.95
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,sr,77.45
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,tr,61.86
-"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,uk,72.18
 "A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,apertus15,Apertus 1.5 (8B),bg,71.64
 "A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,apertus15,Apertus 1.5 (8B),de,48.92
 "A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,apertus15,Apertus 1.5 (8B),el,55.98
@@ -862,12 +842,29 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,olmo3_7b,Olmo-3-7B-Think,sr,31.64
 "A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,olmo3_7b,Olmo-3-7B-Think,tr,32.48
 "A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,olmo3_7b,Olmo-3-7B-Think,uk,37.45
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,bg,74.18
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,de,57.55
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,el,66.85
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,es,75.45
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,et,72.32
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,eu,42.80
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,fi,55.72
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,fr,69.45
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,hr,80.18
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,hu,56.73
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,it,79.20
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,lt,72.28
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,mk,86.75
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,nl,78.04
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,pl,63.14
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,pt,69.33
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,sq,76.95
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,sr,77.45
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,tr,61.86
+"A. Multilingual Knowledge, Translation & European Fluency",include20,INCLUDE-20 (20L EU),acc %,qwen35,Qwen3.5-9B,uk,72.18
 "B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,prelude_v01,OpenEuroLLM/prelude-v0.1,en,74.31
 "B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,prelude_v01,OpenEuroLLM/prelude-v0.1,es,82.61
 "B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,prelude_v01,OpenEuroLLM/prelude-v0.1,fr,77.02
-"B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,qwen35,Qwen3.5-9B,en,57.49
-"B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,qwen35,Qwen3.5-9B,es,72.17
-"B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,qwen35,Qwen3.5-9B,fr,60.43
 "B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,apertus15,Apertus 1.5 (8B),en,86.88
 "B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,apertus15,Apertus 1.5 (8B),es,84.35
 "B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,apertus15,Apertus 1.5 (8B),fr,79.57
@@ -877,18 +874,15 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,olmo3_7b,Olmo-3-7B-Think,en,71.16
 "B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,olmo3_7b,Olmo-3-7B-Think,es,72.17
 "B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,olmo3_7b,Olmo-3-7B-Think,fr,68.09
+"B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,qwen35,Qwen3.5-9B,en,57.49
+"B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,qwen35,Qwen3.5-9B,es,72.17
+"B. Instruction Following, Tool Use, Math, Science & Code",m_ifeval,M-IFEval (EN/FR/ES),strict %,qwen35,Qwen3.5-9B,fr,60.43
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,prelude_v01,OpenEuroLLM/prelude-v0.1,de,48.80
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,prelude_v01,OpenEuroLLM/prelude-v0.1,en,55.80
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,prelude_v01,OpenEuroLLM/prelude-v0.1,es,51.00
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,prelude_v01,OpenEuroLLM/prelude-v0.1,fr,49.40
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,prelude_v01,OpenEuroLLM/prelude-v0.1,it,52.40
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,prelude_v01,OpenEuroLLM/prelude-v0.1,pt,53.80
-"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,qwen35,Qwen3.5-9B,de,27.40
-"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,qwen35,Qwen3.5-9B,en,32.00
-"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,qwen35,Qwen3.5-9B,es,31.80
-"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,qwen35,Qwen3.5-9B,fr,28.00
-"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,qwen35,Qwen3.5-9B,it,30.00
-"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,qwen35,Qwen3.5-9B,pt,29.00
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,apertus15,Apertus 1.5 (8B),de,31.80
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,apertus15,Apertus 1.5 (8B),en,37.60
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,apertus15,Apertus 1.5 (8B),es,35.80
@@ -901,6 +895,12 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,eu15_9b,EuroLLM 1.5 (9B),fr,44.20
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,eu15_9b,EuroLLM 1.5 (9B),it,43.60
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,eu15_9b,EuroLLM 1.5 (9B),pt,45.00
+"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,qwen35,Qwen3.5-9B,de,27.40
+"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,qwen35,Qwen3.5-9B,en,32.00
+"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,qwen35,Qwen3.5-9B,es,31.80
+"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,qwen35,Qwen3.5-9B,fr,28.00
+"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,qwen35,Qwen3.5-9B,it,30.00
+"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (32k),macro %,qwen35,Qwen3.5-9B,pt,29.00
 "B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,cs,61.73
 "B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,de,59.52
 "B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,en,62.07
@@ -911,16 +911,6 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,pt,62.76
 "B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,sr,62.93
 "B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,prelude_v01,OpenEuroLLM/prelude-v0.1,uk,61.56
-"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,cs,78.40
-"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,de,76.19
-"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,en,79.25
-"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,es,79.42
-"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,fr,78.40
-"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,hu,78.06
-"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,it,80.10
-"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,pt,79.59
-"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,sr,77.21
-"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,uk,77.04
 "B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,apertus15,Apertus 1.5 (8B),cs,49.66
 "B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,apertus15,Apertus 1.5 (8B),de,50.85
 "B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,apertus15,Apertus 1.5 (8B),en,49.66
@@ -941,6 +931,16 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,eu15_9b,EuroLLM 1.5 (9B),pt,55.44
 "B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,eu15_9b,EuroLLM 1.5 (9B),sr,54.25
 "B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,eu15_9b,EuroLLM 1.5 (9B),uk,56.29
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,cs,78.40
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,de,76.19
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,en,79.25
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,es,79.42
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,fr,78.40
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,hu,78.06
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,it,80.10
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,pt,79.59
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,sr,77.21
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,uk,77.04
 C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,prelude_v01,OpenEuroLLM/prelude-v0.1,cs,92.85
 C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,prelude_v01,OpenEuroLLM/prelude-v0.1,de,92.85
 C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,prelude_v01,OpenEuroLLM/prelude-v0.1,el,100.00
@@ -959,24 +959,6 @@ C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneR
 C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,prelude_v01,OpenEuroLLM/prelude-v0.1,ro,100.00
 C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,prelude_v01,OpenEuroLLM/prelude-v0.1,sv,100.00
 C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,prelude_v01,OpenEuroLLM/prelude-v0.1,uk,64.30
-C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,cs,100.00
-C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,de,100.00
-C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,el,100.00
-C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,en,100.00
-C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,es,100.00
-C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,et,100.00
-C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,fi,100.00
-C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,fr,100.00
-C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,ga,78.55
-C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,hu,100.00
-C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,it,85.70
-C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,mt,100.00
-C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,nl,100.00
-C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,pl,100.00
-C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,pt,100.00
-C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,ro,100.00
-C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,sv,100.00
-C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,uk,100.00
 C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,apertus15,Apertus 1.5 (8B),cs,28.60
 C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,apertus15,Apertus 1.5 (8B),de,64.30
 C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,apertus15,Apertus 1.5 (8B),el,57.15
@@ -995,6 +977,24 @@ C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneR
 C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,apertus15,Apertus 1.5 (8B),ro,50.00
 C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,apertus15,Apertus 1.5 (8B),sv,78.55
 C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,apertus15,Apertus 1.5 (8B),uk,78.55
+C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,cs,100.00
+C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,de,100.00
+C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,el,100.00
+C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,en,100.00
+C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,es,100.00
+C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,et,100.00
+C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,fi,100.00
+C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,fr,100.00
+C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,ga,78.55
+C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,hu,100.00
+C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,it,85.70
+C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,mt,100.00
+C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,nl,100.00
+C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,pl,100.00
+C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,pt,100.00
+C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,ro,100.00
+C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,sv,100.00
+C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneRuler (18 EU langs),macro %,qwen35,Qwen3.5-9B,uk,100.00
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,prelude_v01,OpenEuroLLM/prelude-v0.1,bos,70.08
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,prelude_v01,OpenEuroLLM/prelude-v0.1,bul,80.47
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,prelude_v01,OpenEuroLLM/prelude-v0.1,cat,83.36
@@ -1031,42 +1031,6 @@ C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneR
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,prelude_v01,OpenEuroLLM/prelude-v0.1,swe,90.31
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,prelude_v01,OpenEuroLLM/prelude-v0.1,tur,76.56
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,prelude_v01,OpenEuroLLM/prelude-v0.1,ukr,78.28
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,bos,87.11
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,bul,82.97
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,cat,82.50
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,ces,84.84
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,dan,91.41
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,deu,95.47
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,ell,89.22
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,eng,86.72
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,est,90.78
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,eus,87.89
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,fin,94.14
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,fra,94.53
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,gle,69.69
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,glg,87.89
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,hrv,91.88
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,hun,86.80
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,isl,83.83
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,ita,93.36
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,kat,76.41
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,lav,79.45
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,lit,91.09
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,mkd,91.95
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,mlt,78.44
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,nld,87.11
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,nor,89.06
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,pol,93.83
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,por,87.89
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,ron,96.48
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,slk,84.14
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,slv,88.36
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,spa,87.89
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,sqi,79.92
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,srp,93.05
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,swe,89.06
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,tur,95.31
-"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,ukr,90.00
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,apertus15,Apertus 1.5 (8B),bos,69.30
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,apertus15,Apertus 1.5 (8B),bul,85.23
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,apertus15,Apertus 1.5 (8B),cat,96.09
@@ -1103,3 +1067,39 @@ C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneR
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,apertus15,Apertus 1.5 (8B),swe,93.36
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,apertus15,Apertus 1.5 (8B),tur,79.92
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,apertus15,Apertus 1.5 (8B),ukr,85.70
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,bos,87.11
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,bul,82.97
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,cat,82.50
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,ces,84.84
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,dan,91.41
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,deu,95.47
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,ell,89.22
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,eng,86.72
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,est,90.78
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,eus,87.89
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,fin,94.14
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,fra,94.53
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,gle,69.69
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,glg,87.89
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,hrv,91.88
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,hun,86.80
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,isl,83.83
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,ita,93.36
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,kat,76.41
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,lav,79.45
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,lit,91.09
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,mkd,91.95
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,mlt,78.44
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,nld,87.11
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,nor,89.06
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,pol,93.83
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,por,87.89
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,ron,96.48
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,slk,84.14
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,slv,88.36
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,spa,87.89
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,sqi,79.92
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,srp,93.05
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,swe,89.06
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,tur,95.31
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,ukr,90.00

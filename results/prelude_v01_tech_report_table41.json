@@ -1,53 +1,58 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 \u2014 Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-15 21:13 EET",
+  "updated_eet": "2026-12-15 21:21 EET",
   "target_model": "prelude_v01",
   "models": [
     {
       "key": "prelude_v01",
       "label": "OpenEuroLLM/prelude-v0.1",
-      "short_label": "prelude-v0.1\n(9B \u00b7 262k)",
+      "short_label": "OpenEuroLLM\nprelude-v0.1\n(9B \u00b7 262k \u00b7 Open Data)",
       "hf_repo": "OpenEuroLLM/prelude-v0.1",
       "params_b": 9.0,
       "max_context": 262144,
-      "scope": "35 EU languages (SFT)"
-    },
-    {
-      "key": "qwen35",
-      "label": "Qwen3.5-9B",
-      "short_label": "Qwen3.5-9B\n(9B \u00b7 262k)",
-      "hf_repo": "Qwen/Qwen3.5-9B",
-      "params_b": 9.0,
-      "max_context": 262144,
-      "scope": "Multilingual"
+      "scope": "35 EU languages (SFT)",
+      "data_tier": "open_data"
     },
     {
       "key": "apertus15",
       "label": "Apertus 1.5 (8B)",
-      "short_label": "Apertus 1.5\n(8B \u00b7 262k)",
+      "short_label": "Apertus 1.5\n8B\n(262k \u00b7 Open Data)",
       "hf_repo": "swiss-ai/Apertus-8B-Instruct-2509",
       "params_b": 8.0,
       "max_context": 262144,
-      "scope": "Multilingual EU"
+      "scope": "Multilingual EU",
+      "data_tier": "open_data"
     },
     {
       "key": "eu15_9b",
       "label": "EuroLLM 1.5 (9B)",
-      "short_label": "EuroLLM 1.5\n(9B \u00b7 40k)",
+      "short_label": "EuroLLM 1.5\n9B\n(40k \u00b7 EU Open Wts)",
       "hf_repo": "utter-project/EuroLLM-9B-Instruct",
       "params_b": 9.0,
       "max_context": 40960,
-      "scope": "Multilingual EU"
+      "scope": "Multilingual EU",
+      "data_tier": "open_weights_eu"
     },
     {
       "key": "olmo3_7b",
       "label": "Olmo-3-7B-Think",
-      "short_label": "Olmo-3-7B\n(7B \u00b7 65k \u00b7 EN)",
+      "short_label": "Olmo-3-7B\nThink\n(65k \u00b7 Open Data EN)",
       "hf_repo": "allenai/Olmo-3-7B-Think",
       "params_b": 7.0,
       "max_context": 65536,
-      "scope": "English-primary (think-only)"
+      "scope": "English-primary (think-only)",
+      "data_tier": "open_data_en"
+    },
+    {
+      "key": "qwen35",
+      "label": "Qwen3.5-9B",
+      "short_label": "Qwen3.5-9B\n(262k \u00b7 Open Wts /\nClosed Data)",
+      "hf_repo": "Qwen/Qwen3.5-9B",
+      "params_b": 9.0,
+      "max_context": 262144,
+      "scope": "Multilingual",
+      "data_tier": "closed_data_ref"
     }
   ],
   "sections": [
@@ -3306,7 +3311,7 @@
             "qwen35": {
               "value": null,
               "status": "na",
-              "note": "Reference baseline"
+              "note": "Ref (50.0)"
             },
             "apertus15": {
               "value": 8.7,
