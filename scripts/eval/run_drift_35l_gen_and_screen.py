@@ -50,11 +50,12 @@ def predict_lid(model: Any, text: str) -> tuple[str | None, float]:
     clean = " ".join(CODE_BLOCK_RE.sub(" ", text or "").split())
     if len(clean) < 20:
         return None, 0.0
-    labels, probs = model.predict(clean[:4000], k=1)
-    if not labels:
+    # Call C++ pybind11 predict directly to avoid fasttext + NumPy 2.0 copy=False ValueError
+    preds = model.f.predict(clean[:4000], 1, 0.0, "")
+    if not preds:
         return None, 0.0
-    lbl = labels[0].replace("__label__", "")
-    return lbl, float(probs[0])
+    prob, lbl = preds[0]
+    return lbl.replace("__label__", ""), float(prob)
 
 
 def split_think(raw: str, reasoning_content: str | None, mode: str) -> tuple[str, str, bool, bool]:
