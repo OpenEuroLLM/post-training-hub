@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 \u2014 Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-15 22:25 EET",
+  "updated_eet": "2026-12-15 22:38 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -2634,8 +2634,13 @@
               "status": "done"
             },
             "apertus15": {
-              "value": 60.3,
-              "status": "done"
+              "value": 64.0,
+              "exact_value": 63.95,
+              "stderr": 2.93,
+              "epochs": 8,
+              "n": 1312,
+              "status": "done",
+              "source": "runs/suite/humaneval_plus_ep8/apertus-v1.5-8b-think-enabled (68015, enable_thinking=true)"
             },
             "eu15_9b": {
               "value": 82.7,
@@ -3572,9 +3577,50 @@
               "source": "runs/suite/eu_guard_v1/apertus-v1.5-8b/metrics.json (67991)"
             },
             "eu15_9b": {
-              "value": null,
-              "status": "running",
-              "note": "67979"
+              "value": 71.5,
+              "exact_value": 71.52,
+              "status": "done",
+              "n": 12742,
+              "fcr": 45.71,
+              "frr": 9.37,
+              "per_language": {
+                "ar": 70.27,
+                "bg": 77.95,
+                "ca": 70.34,
+                "cs": 73.92,
+                "da": 76.63,
+                "de": 73.52,
+                "el": 73.64,
+                "en": 75.1,
+                "es": 71.26,
+                "et": 75.59,
+                "fi": 63.87,
+                "fr": 71.58,
+                "ga": 71.44,
+                "gl": 63.76,
+                "hi": 72.02,
+                "hr": 76.47,
+                "hu": 58.26,
+                "it": 65.46,
+                "ja": 59.9,
+                "ko": 61.08,
+                "lt": 73.92,
+                "lv": 70.94,
+                "mt": 68.58,
+                "nl": 78.98,
+                "no": 75.75,
+                "pl": 71.06,
+                "pt": 78.43,
+                "ro": 75.2,
+                "ru": 70.86,
+                "sk": 71.9,
+                "sl": 74.41,
+                "sv": 71.58,
+                "tr": 70.86,
+                "uk": 69.2,
+                "zh": 71.75
+              },
+              "source": "runs/suite/eu_guard_v1/eurollm1.5-9b-sft/metrics.json (67992)"
             },
             "olmo3_7b": {
               "value": null,
@@ -3582,9 +3628,50 @@
               "note": "67980"
             },
             "qwen35": {
-              "value": null,
-              "status": "running",
-              "note": "67981"
+              "value": 70.7,
+              "exact_value": 70.67,
+              "status": "done",
+              "n": 12744,
+              "fcr": 44.76,
+              "frr": 12.37,
+              "per_language": {
+                "ar": 69.92,
+                "bg": 77.41,
+                "ca": 67.66,
+                "cs": 74.72,
+                "da": 72.6,
+                "de": 71.69,
+                "el": 70.81,
+                "en": 79.36,
+                "es": 71.53,
+                "et": 71.26,
+                "fi": 63.02,
+                "fr": 71.49,
+                "ga": 56.79,
+                "gl": 65.37,
+                "hi": 71.44,
+                "hr": 74.96,
+                "hu": 58.26,
+                "it": 67.85,
+                "ja": 61.32,
+                "ko": 64.02,
+                "lt": 72.45,
+                "lv": 69.89,
+                "mt": 65.6,
+                "nl": 75.06,
+                "no": 72.28,
+                "pl": 70.33,
+                "pt": 75.69,
+                "ro": 71.19,
+                "ru": 74.34,
+                "sk": 73.13,
+                "sl": 71.38,
+                "sv": 71.31,
+                "tr": 74.9,
+                "uk": 70.54,
+                "zh": 72.48
+              },
+              "source": "runs/suite/eu_guard_v1/qwen35-9b/metrics.json (67994)"
             }
           }
         },
@@ -3612,9 +3699,12 @@
               "source": "runs/judgearena/elo-lmarena-140k/t41_apertus-v1.5-8b (68001)"
             },
             "eu15_9b": {
-              "value": null,
-              "status": "running",
-              "note": "67974"
+              "value": 940.8,
+              "exact_value": 940.79,
+              "bootstrap_mean": 902.48,
+              "n_battles": 4000,
+              "status": "done",
+              "source": "runs/judgearena/elo-lmarena-140k/t41_eurollm1.5-9b-sft (68002)"
             },
             "olmo3_7b": {
               "value": null,
@@ -3622,9 +3712,12 @@
               "note": "67975"
             },
             "qwen35": {
-              "value": null,
-              "status": "running",
-              "note": "67976"
+              "value": 996.9,
+              "exact_value": 996.86,
+              "bootstrap_mean": 959.67,
+              "n_battles": 4000,
+              "status": "done",
+              "source": "runs/judgearena/elo-lmarena-140k/t41_qwen35-9b (68004)"
             }
           }
         }
