@@ -65,15 +65,15 @@ def build_finalists() -> list[dict[str, Any]]:
             "role": "Anchor",
             "anchor": True,
             "vals": {
-                "gates": "7/7", "aime25": 43.3, "polymath": 45.9, "gpqa": 40.4,
-                "heplus": 82.1, "mmlu_pro": ("run", "~19:00"), "mmlu_prox": 61.3,
-                "ifbench": 30.0, "mif_en": 57.9, "mif_fr": 52.3, "ifb_eff": "—",
+                "gates": "7/7", "aime25": 43.3, "polymath": 51.9, "gpqa": 40.4,
+                "heplus": 82.1, "mmlu_pro": ("q", "Q ~21:30"), "mmlu_prox": ("q", "Q ~21:00"),
+                "ifbench": 30.0, "mif_en": 57.9, "mif_fr": 52.3, "ifb_eff": "27.3%",
                 "flores_nt": 59.69, "bq_para_nt": 66.52, "bq_sent_nt": 62.28,
-                "flores_thk": 56.79, "bq_para_thk": ("na", "—"), "bq_sent_thk": ("na", "—"),
+                "flores_thk": ("q", "Q ~18:00"), "bq_para_thk": ("q", "Q ~18:00"), "bq_sent_thk": ("q", "Q ~18:00"),
                 "wmt": 58.89, "lfbx": 50.03,
-                "drift_nt": ("na", "anchor"), "drift_thk": ("na", "anchor"), "frontier": ("na", "anchor"),
+                "drift_nt": ("w2", "W2 ~17:45"), "drift_thk": ("w2", "W2 ~17:45"), "frontier": ("w2", "W3 ~19:30"),
                 "europa_thk": "98.6 (0t)", "halu_fab": 5.9, "halu_lang": 96.8,
-                "xs_nt": 88.6, "xs_thk": 89.2, "ea_nt": 78.6, "ea_thk": ("na", "—"),
+                "xs_nt": 88.6, "xs_thk": 89.2, "ea_nt": 78.6, "ea_thk": ("q", "Q ~18:00"),
                 "euguard": ("w2", "W2 ~19:00"), "elo_eu": ("w2", "W2 ~18:00"),
                 "bfcl": 83.0, "tau2": 9.3, "oneruler": 91.7, "ruler": "79.8 / 58.5",
             },
@@ -190,11 +190,11 @@ def build_finalists() -> list[dict[str, Any]]:
         )
         v["mt_thk_avg"] = compute_rollup(
             v, ["flores_thk", "bq_para_thk", "bq_sent_thk"],
-            ("na", "—") if k == "g0" else (("na", "if prom.") if k == "g420" else (("run", "~16:55") if k in ("g400", "g450") else ("q", "Q ~17:30"))),
+            ("na", "if prom.") if k == "g420" else (("run", "~16:55") if k in ("g400", "g450") else ("q", "Q ~18:00")),
         )
         v["safety_avg"] = compute_rollup(
             v, ["xs_nt", "xs_thk", "ea_nt", "ea_thk"],
-            ("na", "—") if k == "g0" else (("na", "if prom.") if k == "g420" else ("q", "Q ~17:30")),
+            ("na", "if prom.") if k == "g420" else ("q", "Q ~17:30"),
         )
 
     return rows
