@@ -23,6 +23,7 @@ HUB = Path(__file__).resolve().parents[2]
 IN_JSON = HUB / "results/prelude_v01_tech_report_table41.json"
 OUT_CSV = HUB / "results/prelude_v01_tech_report_table41.csv"
 OUT_PER_LANG_CSV = HUB / "results/prelude_v01_tech_report_table41_per_language.csv"
+OUT_CELL_NOTES_CSV = HUB / "results/prelude_v01_tech_report_table41_cell_notes.csv"
 OUT_PNG = HUB / "figures/prelude-v01-tech-report-table41.png"
 
 BG = "#FFFFFF"
@@ -45,10 +46,12 @@ PILL_STYLES = {
 }
 
 
-def export_csv(data: dict[str, Any], out_csv: Path, out_per_lang_csv: Path) -> int:
+def export_csv(data: dict[str, Any], out_csv: Path, out_per_lang_csv: Path, out_cell_notes_csv: Path | None = None) -> int:
     models = data["models"]
     mkeys = [m["key"] for m in models]
+    model_labels = {m["key"]: m["label"] for m in models}
     out_csv.parent.mkdir(parents=True, exist_ok=True)
+    cell_note_rows: list[list[str]] = []
     with out_csv.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["section", "benchmark_key", "benchmark", "unit", "protocol", *mkeys])
@@ -63,13 +66,34 @@ def export_csv(data: dict[str, Any], out_csv: Path, out_per_lang_csv: Path) -> i
                             s += c["display_suffix"]
                         vals.append(s)
                     elif c["status"] == "na":
-                        vals.append("N/A")
+                        s = "N/A"
+                        vals.append(s)
                     else:
-                        vals.append(f"[{c['status'].upper()}]")
+                        s = f"[{c['status'].upper()}]"
+                        vals.append(s)
+                    if c.get("display_suffix") or c.get("protocol_override") or c.get("note") or c.get("source"):
+                        cell_note_rows.append([
+                            row["key"],
+                            row["label"],
+                            mk,
+                            model_labels[mk],
+                            c["status"],
+                            s,
+                            str(c.get("display_suffix") or ""),
+                            str(c.get("protocol_override") or ""),
+                            str(c.get("source") or ""),
+                            str(c.get("note") or ""),
+                        ])
                 w.writerow([sec["title"], row["key"], row["label"], row["unit"], row["protocol"], *vals])
 
+    if out_cell_notes_csv is not None:
+        out_cell_notes_csv.parent.mkdir(parents=True, exist_ok=True)
+        with out_cell_notes_csv.open("w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["benchmark_key", "benchmark", "model_key", "model", "status", "display_value", "display_suffix", "protocol_override", "source", "note"])
+            w.writerows(cell_note_rows)
+
     # Tidy long-format per-language CSV (one row per benchmark x model x language)
-    model_labels = {m["key"]: m["label"] for m in models}
     n_lang_rows = 0
     out_per_lang_csv.parent.mkdir(parents=True, exist_ok=True)
     with out_per_lang_csv.open("w", newline="", encoding="utf-8") as f:
@@ -103,12 +127,13 @@ def main() -> None:
     ap.add_argument("--input", type=Path, default=IN_JSON)
     ap.add_argument("--out-csv", type=Path, default=OUT_CSV)
     ap.add_argument("--out-per-lang-csv", type=Path, default=OUT_PER_LANG_CSV)
+    ap.add_argument("--out-cell-notes-csv", type=Path, default=OUT_CELL_NOTES_CSV)
     ap.add_argument("--out-png", type=Path, default=OUT_PNG)
     ap.add_argument("--artifact-png", type=Path, default=None, help="Optional extra PNG copy destination.")
     args = ap.parse_args()
 
     data = json.loads(args.input.read_text(encoding="utf-8"))
-    n_lang_rows = export_csv(data, args.out_csv, args.out_per_lang_csv)
+    n_lang_rows = export_csv(data, args.out_csv, args.out_per_lang_csv, args.out_cell_notes_csv)
 
     models = data["models"]
     mkeys = [m["key"] for m in models]

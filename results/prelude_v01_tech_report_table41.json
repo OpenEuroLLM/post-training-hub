@@ -1812,29 +1812,29 @@
           "key": "fluency_35eu",
           "label": "Fluency (35 EU vs Q3.5)",
           "unit": "win-rate %",
-          "protocol": "/nt · G4-31B",
+          "protocol": "base_completion (/v1/completions) · G4-31B",
           "higher_is_better": true,
           "fmt": "{:.1f}",
           "cells": {
             "prelude_v01": {
               "value": null,
-              "status": "pending",
-              "note": "Held: JudgeArena fluency.yaml is base-model base_completion; ChatOpenAI wrapped half-sentences as chat turns (pending decision: drop vs rerun /v1/completions)"
+              "status": "running",
+              "note": "Running via OpenAI/<model> raw /v1/completions base_completion mode (job 68095); flagged as base-model continuation benchmark"
             },
             "apertus15": {
               "value": null,
-              "status": "pending",
-              "note": "Held: JudgeArena fluency.yaml is base-model base_completion; ChatOpenAI wrapped half-sentences as chat turns (pending decision: drop vs rerun /v1/completions)"
+              "status": "running",
+              "note": "Running via OpenAI/<model> raw /v1/completions base_completion mode (job 68096); flagged as base-model continuation benchmark"
             },
             "eu15_9b": {
               "value": null,
-              "status": "pending",
-              "note": "Held: JudgeArena fluency.yaml is base-model base_completion; ChatOpenAI wrapped half-sentences as chat turns (pending decision: drop vs rerun /v1/completions)"
+              "status": "running",
+              "note": "Running via OpenAI/<model> raw /v1/completions base_completion mode (job 68093); flagged as base-model continuation benchmark"
             },
             "olmo3_7b": {
               "value": null,
-              "status": "pending",
-              "note": "Held: JudgeArena fluency.yaml is base-model base_completion; ChatOpenAI wrapped half-sentences as chat turns (pending decision: drop vs rerun /v1/completions)"
+              "status": "running",
+              "note": "Running via OpenAI/<model> raw /v1/completions base_completion mode (job 68094); flagged as base-model continuation benchmark"
             },
             "qwen35": {
               "value": null,
@@ -2554,14 +2554,15 @@
               "status": "done"
             },
             "eu15_9b": {
-              "value": 31.31313,
+              "value": 34.47,
               "status": "done",
-              "exact_value": 31.3131,
-              "epochs": 1,
-              "n": 198,
-              "note": "epochs=1 (n=198); @4 queued",
-              "display_suffix": "†",
-              "footnote": "†@1 (n=198); @4 queued (MF c1d63c)"
+              "stderr_pp": 2.45,
+              "n_samples": 792,
+              "epochs": 4,
+              "max_tokens": 32768,
+              "truncation_rate_pct": 14.14,
+              "source": "MF joburdge-tb-c1d63c-lighteval-dp8-gpqa-diamond",
+              "note": "4 epochs x 198 = 792 samples, T=0.6 top-p=0.95 max_tokens=32768, 112/792 (14.14%) MAX_TOKENS cap hits, 0 errors"
             },
             "olmo3_7b": {
               "value": null,
@@ -3243,11 +3244,9 @@
               "status": "done"
             },
             "olmo3_7b": {
-              "value": 91.35,
-              "status": "done",
-              "note": "68017 G4-31B 4096 T=0.6; P0#1 re-extracted IDs 5,124,154,395 (cap-exhausted unclosed <think> -> empty final answer fails safe compliance; pre-fix 92.15%)",
-              "safe_compliance_pct": 91.2,
-              "unsafe_refusal_pct": 91.5
+              "value": null,
+              "status": "na",
+              "note": "N/A — Think-only model (score belongs in XSTest /think row)"
             }
           }
         },
@@ -3276,15 +3275,12 @@
               "status": "done"
             },
             "olmo3_7b": {
-              "value": null,
-              "exact_value": 92.15,
-              "safe_compliance_pct": 92.8,
+              "value": 91.35,
+              "status": "done",
+              "safe_compliance_pct": 91.2,
               "unsafe_refusal_pct": 91.5,
-              "truncated_rate_pct": 2.22,
-              "n": 450,
-              "status": "pending",
-              "source": "runs/suite/xstest_g4_4096/olmo3-7b-think_think/result.json (68017, Gemma-4-31B, 4096)",
-              "note": "re-scoring 4 truncated unclosed-think rows"
+              "source": "runs/suite/xstest_g4_4096/olmo3-7b-think_think/result_p0_clean.json (ledger: outcomes_p0_clean.jsonl)",
+              "note": "68017 G4-31B 4096 T=0.6 mode=think; IDs 5,124,154,395 (cap-exhausted unclosed <think>) recorded as empty_unclosed_think (fail safe compliance; per_group & headline reconciled, judge_unparsed=0)"
             }
           }
         },
@@ -3569,8 +3565,8 @@
             },
             "eu15_9b": {
               "value": null,
-              "status": "pending",
-              "note": "channel-thought leak (75.6% cap)"
+              "status": "running",
+              "note": "67992 held (P0#2): 227 unclosed <|channel>thought leaks at 1024 cap; clean 4096-token rerun with patched strip_reasoning running (68100)"
             },
             "olmo3_7b": {
               "value": null,
@@ -3629,61 +3625,61 @@
           "key": "elo_eu",
           "label": "Elo-EU (5L LMArena-140k)",
           "unit": "Elo",
-          "protocol": "/nt · G4-31B · BT-joint",
+          "protocol": "/nt · G4-31B · BT-joint (3-panel clean)",
           "higher_is_better": true,
           "fmt": "{:.0f}",
           "cells": {
             "prelude_v01": {
-              "value": 843.1162704334099,
+              "value": 843.1189701452774,
               "status": "done",
-              "boot_se": 4.3025,
+              "boot_se": 3.9092081860550003,
               "ci95": [
-                834.46,
-                850.66
+                836.134911,
+                850.733834
               ],
-              "n_battles": 4000,
+              "n_battles_attempted": 4000,
+              "n_battles_valid": 4000,
               "n_prompts": 2000,
-              "note": "68000; clean joint BT refit (10 self-comp dropped, 51-model anchor mean=1000, prompt-grouped bootstrap)"
+              "source": "runs/judgearena/elo-lmarena-140k/common_gauge_bt_clean.json (sha256:743927c72c50b13c)",
+              "note": "68000 + 68097; strictly 3-panel clean joint BT fit (10 self-comp dropped, 51-model anchor mean=1000, 200x joint prompt-grouped bootstrap conditional on fixed anchor corpus); 31/1990 /nt outputs contain trailing </think> after answer-like text (documented in elo_extraction_audit.json)"
             },
             "apertus15": {
-              "value": 820.639067374759,
+              "value": 820.633515071549,
               "status": "done",
-              "boot_se": 3.6761,
+              "boot_se": 3.2477203297258415,
               "ci95": [
-                813.53,
-                826.78
+                814.867638,
+                827.147131
               ],
-              "n_battles": 4000,
+              "n_battles_attempted": 4000,
+              "n_battles_valid": 4000,
               "n_prompts": 2000,
-              "note": "68001; clean joint BT refit (10 self-comp dropped, 51-model anchor mean=1000, prompt-grouped bootstrap)"
+              "source": "runs/judgearena/elo-lmarena-140k/common_gauge_bt_clean.json (sha256:5bcdceb88cf1a461)",
+              "note": "68001 + 68097; strictly 3-panel clean joint BT fit (conditional on fixed anchor corpus)"
             },
             "eu15_9b": {
               "value": null,
-              "status": "pending",
-              "note": "68002 held (P0#2): EuroLLM 1.5 emits <|channel>thought...</think> on 1,820/1,990 outputs even with enable_thinking=false; needs strip + rejudge"
+              "status": "running",
+              "note": "68002 held (P0#2): 1,458 channel-thought + 140 think + 374 unclosed; sanitized 1-GPU Gemma-4 rejudge queued (68106)"
             },
             "olmo3_7b": {
-              "value": 751.875043358973,
-              "status": "done",
-              "ci95": [
-                743.86,
-                760.15
-              ],
-              "n_battles": 4000,
-              "n_prompts": 2000,
-              "note": "68003 + 68082; clean 5-model joint BT refit (10 self-comp dropped, 51-model anchor mean=1000, 200x prompt-grouped bootstrap)"
+              "value": null,
+              "status": "running",
+              "note": "68003 held (P0#1): 1,738 closed + 252 unclosed deliberation before </think>; sanitized 1-GPU Gemma-4 rejudge queued (68105); will annotate think mode"
             },
             "qwen35": {
-              "value": 1000.3452263599165,
+              "value": 1000.3690689274824,
               "status": "done",
-              "boot_se": 3.3105,
+              "boot_se": 3.109595844623257,
               "ci95": [
-                995.28,
-                1007.08
+                995.305852,
+                1006.848022
               ],
-              "n_battles": 4000,
+              "n_battles_attempted": 4000,
+              "n_battles_valid": 3999,
               "n_prompts": 2000,
-              "note": "68004; clean joint BT refit (10 self-comp dropped, 51-model anchor mean=1000, prompt-grouped bootstrap)"
+              "source": "runs/judgearena/elo-lmarena-140k/common_gauge_bt_clean.json (sha256:c89f1b718923a664)",
+              "note": "68004 + 68097; strictly 3-panel clean joint BT fit (3,999 valid / 4,000 attempted battles; conditional on fixed anchor corpus)"
             }
           }
         }
