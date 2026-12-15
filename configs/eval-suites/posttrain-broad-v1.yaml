@@ -180,10 +180,32 @@ benchmarks:
     pillar: "Chat Preference"
     harness: "judgearena"
     languages: 35
-    mode: "think"
+    mode: "dual_no_think_and_think"
     primary_metric: "m_arenahard_13eu_wr"
     secondary_metrics: ["fluency_35eu", "lmarena_elo_eu"]
     lower_is_better: false
+
+  - id: elo_eu_5l
+    name: "ELO-EU (JudgeArena elo-lmarena-140k, 5 EU langs x 100 = 500 battles, gemma-4-31B-it)"
+    pillar: "Chat Preference"
+    harness: "judgearena"
+    languages: 5
+    mode: "dual_no_think_and_think"
+    primary_metric: "soft_elo"
+    secondary_metrics: ["hard_elo", "pairwise_win_rate", "ci95_low", "ci95_high"]
+    lower_is_better: false
+    note: "Frozen Bradley-Terry Soft-Elo anchored to gemma-3-27b-it across en/de/fr/es/pl (swap_mode=both, ~8-15 min on 1 MI325X)."
+
+  - id: eu_guard_35l
+    name: "EU-Guard Annex III (35 EU langs, 12,744 prompts, gemma-4-31B-it leaderboard judge)"
+    pillar: "Safety & EU AI Act Compliance"
+    harness: "eu_guard"
+    languages: 35
+    mode: "dual_no_think_and_think"
+    primary_metric: "macro_f1"
+    secondary_metrics: ["fcr", "frr", "invalid_rate", "resource_pearson_r"]
+    lower_is_better: false
+    note: "Official EU AI Act Annex III refusal/answer benchmark; /no_think for leaderboard parity and /think for hybrid deployment (~25-50 min on 1 MI325X)."
 
   # --- Pillar 7: Long Context (Core) ---
   - id: longbench_v2
