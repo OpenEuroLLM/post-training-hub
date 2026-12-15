@@ -74,14 +74,15 @@ def main() -> None:
     ], seed=202, stage1_counts=counts))
 
     # S2-2s: EU-Dense + Stripped Simple Non-STEM EU /no_think (controlled A/B vs S2-2!)
-    # Feasible strict-<=2x future budget: 8M stripped (8.54M eligible) + 92M orig (101.3M shared pool);
-    # historical frozen mix targeted 40M stripped + 60M orig (T5).
+    # Jointly feasible strict-<=2x future budget (F1): 8M stripped consumes 14.09M orig tokens,
+    # leaving 87.23M orig capacity -> 8M stripped + 87M orig (+5M shifted to unused silo-en: 478M);
+    # historical frozen mix targeted 40M stripped + 60M orig + 473M silo-en.
     mix_manifest['mixes'].append(build_mix('s2_2s_eu_dense_stripped_1p1b', [
-        ('silo-sft-v1-en', p_silo, 473_000_000, 1.0),
+        ('silo-sft-v1-en', p_silo, 478_000_000, 1.0),
         ('dolci-think-sft-en', p_dthk, 288_000_000, 1.0),
         ('dolci-instruct-sft-en', p_dins, 150_000_000, 1.0),
         ('silo-eu-bridge-stripped-nothink', p_eustrip, 8_000_000, 1.0),
-        ('silo-sft-v1-eu-bridge', p_eub, 92_000_000, 1.0),
+        ('silo-sft-v1-eu-bridge', p_eub, 87_000_000, 1.0),
         ('euromultisynth-instruct-v0.1', p_eums, 65_000_000, 1.0),
         ('smoltalk2-multiturn-if', p_smt2, 25_000_000, 1.0),
         ('openeurollm-model-identity', p_id, id_target_tok, 1.0),

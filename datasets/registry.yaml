@@ -175,13 +175,13 @@ datasets:
     stage: sft
     languages: "en (1.04M rows; 47% > 64k, 25.5% 128k-256k)"
     think_mode: no_think
-    license: "Unspecified on HF card (confirm with LumiOpen before release promotion)"
+    license: "Apache-2.0 (declared at LumiOpen/synth-long-context-SFT commit 0b781bb4a7ea97f856737ecb93a9df377bae05ca, explicitly covering content snapshot 46d15a660ff954cb8d6a6ec388ba11b57937365b)"
     teacher_models:
       - LumiOpen synthetic long-context pipeline
-    license_status: pending_confirmation
+    license_status: approved
     status: candidate
     quality_grade: "3.3/5 raw -> clean after excluding RULER overlap & asst>8k echoes"
-    summary: "Long-context 4k->256k SFT candidate (100% 2-turn /no_think). Audit caught 8.64% verbatim NVIDIA RULER template overlap (vt/cwe), 17.45% asst>8k full-document echoes (up to 480k chars), and 14.56% 1-letter MCQ `idk` rows. Blocked from `approved` until license tag is confirmed and Exp 4A-4D orthogonal ablations finish."
+    summary: "Long-context 4k->256k SFT candidate (100% 2-turn /no_think). Audit caught 8.64% verbatim NVIDIA RULER template overlap (vt/cwe), 17.45% asst>8k full-document echoes (up to 480k chars), and 14.56% 1-letter MCQ `idk` rows. Apache-2.0 license confirmed at 0b781bb4a7 (covering snapshot 46d15a660f); governance status remains `candidate` pending formal registry promotion review."
     cleaning_recipe:
       script: scripts/clean/prepare_synth_long_context_clean.py
       args: "--num-shards 12 --seed 42"

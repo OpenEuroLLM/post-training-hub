@@ -571,15 +571,16 @@ def main() -> None:
 
     # S2-2s: EU-Dense + Stripped Simple EU /no_think (controlled A/B vs S2-2!)
     # Shared canonical source-use budget prevents stripped + original bridge variants from exceeding 2x total (R5).
-    # Note (T5): Under strict <=2x exposure, eligible stripped once-used bridge capacity is 8,541,115 tok
-    # (11,564 rows) out of 101.3M shared once-used bridge tokens; future builds target 8M stripped + 92M orig
-    # (historical frozen mix targeted 40M stripped + 60M orig before shared-budget enforcement).
+    # Note (F1): Under strict <=2x exposure with seed=203, 8M stripped tokens consumes 10,859 source rows
+    # (14.09M original tokens), leaving 87.23M original tokens in the shared once-used bridge pool.
+    # Future builds therefore target 8M stripped + 87M orig (+5M shifted to unused silo-sft-v1-en: 478M);
+    # historical frozen mix targeted 40M stripped + 60M orig + 473M silo-en.
     mix_manifest['mixes'].append(build_mix('s2_2s_eu_dense_stripped_1p1b', [
-        ('silo-sft-v1-en', p_silo, 473_000_000, 1.0),
+        ('silo-sft-v1-en', p_silo, 478_000_000, 1.0),
         ('dolci-think-sft-en', p_dthk, 288_000_000, 1.0),
         ('dolci-instruct-sft-en', p_dins, 150_000_000, 1.0),
         ('silo-eu-bridge-stripped-nothink', p_eustrip, 8_000_000, 1.0),
-        ('silo-sft-v1-eu-bridge', p_eub, 92_000_000, 1.0),
+        ('silo-sft-v1-eu-bridge', p_eub, 87_000_000, 1.0),
         ('euromultisynth-instruct-v0.1', p_eums, 65_000_000, 1.0),
         ('smoltalk2-multiturn-if', p_smt2, 25_000_000, 1.0),
         ('openeurollm-model-identity', p_id, id_target_tok, 1.0),

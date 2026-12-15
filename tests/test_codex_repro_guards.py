@@ -282,3 +282,69 @@ def test_materialize_per_row_provenance_mapping() -> None:
         assert sub and rev
     with pytest.raises(ValueError):
         mat.map_source_provenance("unknown-pool::foo")
+
+
+def test_f1_joint_stripped_and_original_bridge_budget(tmp_path: Path) -> None:
+    """Verify joint capacity accounting when stripped rows have smaller n_tokens than their source rows."""
+    # Two once-used rows: row A has 100 orig tok (50 stripped tok); row B has 100 orig tok (not stripped).
+    # Total orig pool = 200 tok. Selecting 50 stripped tok consumes row A (100 orig tok),
+    # leaving only 100 orig tok (row B) — so 50 stripped + 150 orig must fail, while 50 + 100 succeeds.
+    u_a = {"role": "user", "content": "Prompt A", "function_calls": None, "functions": None}
+    u_b = {"role": "user", "content": "Prompt B", "function_calls": None, "functions": None}
+    orig_a = [u_a, {"role": "assistant", "content": "<think>long</think>Ans A", "function_calls": None, "functions": None}]
+    strip_a = [u_a, {"role": "assistant", "content": "Ans A", "function_calls": None, "functions": None}]
+    orig_b = [u_b, {"role": "assistant", "content": "<think>long</think>Ans B", "function_calls": None, "functions": None}]
+
+    k_a = rem.canonical_row_key("silo-sft-v1-eu-bridge", "rowA", orig_a)
+    k_b = rem.canonical_row_key("silo-sft-v1-eu-bridge", "rowB", orig_b)
+    s1_counts = {"silo-sft-v1-eu-bridge": collections.Counter({k_a: 1, k_b: 1})}
+
+    p_strip = tmp_path / "strip.parquet"
+    p_orig = tmp_path / "orig.parquet"
+    pq.write_table(
+        _make_table([
+            {"id": "rowA::stripped_nothink", "source": "silo-eu-bridge-stripped::silo-sft-v1-eu-bridge::x", "lang": "fr", "n_tokens": 50, "tools": None, "messages": strip_a},
+        ]),
+        p_strip,
+    )
+    pq.write_table(
+        _make_table([
+            {"id": "rowA", "source": "silo-sft-v1-eu-bridge::x", "lang": "fr", "n_tokens": 100, "tools": None, "messages": orig_a},
+            {"id": "rowB", "source": "silo-sft-v1-eu-bridge::x", "lang": "fr", "n_tokens": 100, "tools": None, "messages": orig_b},
+        ]),
+        p_orig,
+    )
+
+    with pytest.raises(ValueError, match="Capacity shortfall"):
+        rem.build_mix(
+            "joint_fail",
+            [
+                ("silo-eu-bridge-stripped-nothink", [p_strip], 50, 1.0),
+                ("silo-sft-v1-eu-bridge", [p_orig], 150, 1.0),
+            ],
+            seed=203,
+            stage1_counts=s1_counts,
+            max_total_uses=2,
+            s2_dir=tmp_path,
+        )
+
+    res = rem.build_mix(
+        "joint_ok",
+        [
+            ("silo-eu-bridge-stripped-nothink", [p_strip], 50, 1.0),
+            ("silo-sft-v1-eu-bridge", [p_orig], 100, 1.0),
+        ],
+        seed=203,
+        stage1_counts=s1_counts,
+        max_total_uses=2,
+        s2_dir=tmp_path,
+    )
+    assert res["rows"] == 2
+    assert res["tokens"] == 150
+
+    # Also verify both builder scripts keep the jointly feasible 8M stripped + 87M orig budget
+    for rel in ("scripts/stage2/build_stage2_remainder_and_mixes.py", "scripts/stage2/finish_stage2_mixes_step4.py"):
+        src = (HUB / rel).read_text(encoding="utf-8")
+        assert "('silo-eu-bridge-stripped-nothink', p_eustrip, 8_000_000, 1.0)" in src
+        assert "('silo-sft-v1-eu-bridge', p_eub, 87_000_000, 1.0)" in src
+

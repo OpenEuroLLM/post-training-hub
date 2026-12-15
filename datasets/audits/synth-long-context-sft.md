@@ -5,13 +5,13 @@
 | **Registry ID** | `synth-long-context-sft` |
 | **Upstream Repo** | `LumiOpen/synth-long-context-SFT` @ `main` |
 | **Stage / Mode** | `sft` · `no_think` |
-| **Governance Status** | **`candidate`** *(blocked from `approved` pending license confirmation + Exp 4A–4D)* |
-| **License Status** | **`pending_confirmation`** *(license tag omitted on HF card — confirm with LumiOpen)* |
+| **Governance Status** | **`candidate`** *(license confirmed Apache-2.0; registry governance status kept `candidate` pending formal promotion review)* |
+| **License Status** | **`approved`** *(Apache-2.0 recorded at commit `0b781bb4a7ea97f856737ecb93a9df377bae05ca`, explicitly covering source snapshot `46d15a660ff954cb8d6a6ec388ba11b57937365b`)* |
 | **Quality Grade** | `3.3 / 5` raw → clean after excluding RULER overlap & `asst > 8k` echoes |
-| **Audit Date** | `2026-12-10` |
+| **Audit Date** | `2026-12-10` *(license status synced `2026-12-15`)* |
 
 ## License & Provenance
-- **License:** **Missing on Hugging Face dataset card** (`license_status: pending_confirmation`). Must obtain written license confirmation from LumiOpen before promoting to `approved` or shipping in any release checkpoint.
+- **License:** **Apache-2.0** (`license_status: approved`), declared by LumiOpen in [`LICENSE`](https://huggingface.co/datasets/LumiOpen/synth-long-context-SFT/blob/0b781bb4a7ea97f856737ecb93a9df377bae05ca/LICENSE) and [`README.md`](https://huggingface.co/datasets/LumiOpen/synth-long-context-SFT/blob/0b781bb4a7ea97f856737ecb93a9df377bae05ca/README.md) at commit `0b781bb4a7ea97f856737ecb93a9df377bae05ca`, explicitly covering all data shards at content snapshot `46d15a660ff954cb8d6a6ec388ba11b57937365b`.
 - **Provenance:** LumiOpen synthetic long-context SFT pipeline (`112` JSONL shards, `1,039,377` rows).
 
 ## Scope & Volume
@@ -45,4 +45,4 @@
   - `4D` (`+idk MCQ`): keeps `18.0%` `idk` rows to test Hallucination vs. `SimpleQA` abstention.
 
 ## Decision Rationale
-**Candidate (hold pending license confirmation + Exp 4A–4D).** Promising clean long-context recovery candidate to preserve `Prelude Base (256k)`'s `59.6%` @ `131k` `RULER`, but strictly gated on LumiOpen license confirmation and orthogonal ablation results.
+**Candidate (Apache-2.0 license confirmed at `0b781bb4a7` covering content snapshot `46d15a660f`; governance status remains `candidate` pending formal registry promotion review).** Clean long-context recovery candidate (excluding RULER-overlapping tasks, `asst > 8k` echoes, and `idk` MCQ rows) to preserve `Prelude Base (256k)`'s `RULER` retrieval.
