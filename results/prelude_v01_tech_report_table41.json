@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 — Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-16 09:43 EET",
+  "updated_eet": "2026-12-16 11:13 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -3100,7 +3100,7 @@
             "olmo3_7b": {
               "value": null,
               "status": "running",
-              "note": "TW 68201 + 68213 (16 GPUs, 2,233/3,000 combined unique OK, ~25m left)"
+              "note": "TW 68201+68213 (16 GPUs, 2,605/3,000 combined unique OK, 0 new errors)"
             }
           }
         },
@@ -3178,14 +3178,15 @@
           "key": "mmlu_pro",
           "label": "MMLU-Pro (12k)",
           "unit": "acc %",
-          "protocol": "/think (32k rerun on v0.1)",
+          "protocol": "/think, 32k",
           "higher_is_better": true,
           "fmt": "{:.1f}",
           "cells": {
             "prelude_v01": {
-              "value": 64.4,
+              "value": 61.24501329787234,
               "status": "done",
-              "note": "16k done; full 12k @ 32k running (TW 68191)"
+              "source": "runs/suite/mmlu_pro_32k/prelude-s2-merge-trio-safe_think/result.json (TW 68191)",
+              "note": "Full 12,032 items @ matched 32k /think (7,369/12,032 = 61.25%, 0.0% err, 18.58% trunc, 81.41% extracted, 0.0% unclosed_think, avg 7,940.5 tok); replaces prior 16k run (64.4%)"
             },
             "qwen35": {
               "value": 82.31,
@@ -3194,21 +3195,21 @@
               "note": "Full 12,032 items @ 32k budget (0.0% err, 0.43% trunc, 99.57% extracted, avg 5,267.8 tok); replaces 2k prefix 71.7%"
             },
             "apertus15": {
-              "value": 42.8,
+              "value": 52.15259308510638,
               "status": "done",
-              "display_suffix": "†",
-              "footnote": "†2k prefix (full 12k @ 32k running: TW 68192)"
+              "source": "runs/suite/mmlu_pro_32k/apertus-v1.5-8b-textonly_think/result.json (TW 68192)",
+              "note": "Full 12,032 items @ matched 32k /think (6,275/12,032 = 52.15%, 0.0% err, 19.82% trunc, 80.16% extracted, avg 7,172.0 tok); replaces provisional 2k prefix 42.8%†"
             },
             "eu15_9b": {
               "value": 46.5,
               "status": "done",
               "display_suffix": "†",
-              "footnote": "†2k prefix (full 12k @ 32k running: TW 68193)"
+              "footnote": "†2k prefix (full 12k @ 32k at 11,977/12,032: TW 68193+68214+68219)"
             },
             "olmo3_7b": {
               "value": null,
               "status": "running",
-              "note": "TW 68203 + 68212 (16 GPUs, 8,485/12,032 combined unique OK, 0 new errors)"
+              "note": "TW 68203+68212+68221 (24 GPUs, 11,525/12,032 combined unique OK, 0 new errors)"
             }
           }
         },
@@ -3288,7 +3289,7 @@
             "olmo3_7b": {
               "value": null,
               "status": "running",
-              "note": "TW 68202 (DP-8, 5,486/5,880, ~10m left, 0 new errors)"
+              "note": "TW 68202 (DP-8, 5,875/5,880, 5 items left, 0 new errors)"
             }
           }
         }
