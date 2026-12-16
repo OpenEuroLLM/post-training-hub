@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 — Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-15 23:06 EET",
+  "updated_eet": "2026-12-16 02:53 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -3155,7 +3155,7 @@
             "qwen35": {
               "value": null,
               "status": "running",
-              "note": "TW 67964"
+              "note": "TW 68149 (9th task)"
             },
             "apertus15": {
               "value": 60.6,
@@ -3167,9 +3167,10 @@
               "note": "40k max_pos"
             },
             "olmo3_7b": {
-              "value": null,
-              "status": "running",
-              "note": "TW r65-olmo3"
+              "value": 38.0,
+              "exact_value": 37.97963,
+              "status": "done",
+              "source": "runs/suite/ruler_tw/olmo3-7b-think/65536_sharded (9 exact tasks: niah_single_1=96.0, niah_multikey_1=49.0 [job 68148], niah_multikey_2=23.0, niah_multikey_3=4.0, niah_multivalue=63.75, niah_multiquery=44.25, ruler_cwe=4.4, ruler_qa_hotpot=32.0, ruler_qa_squad=25.42)"
             }
           }
         },
@@ -3729,12 +3730,12 @@
             "eu15_9b": {
               "value": null,
               "status": "pending",
-              "note": "Audit 31.4% (72 malform)"
+              "note": "TW 68166 (+4096 reasoning)"
             },
             "olmo3_7b": {
               "value": null,
               "status": "pending",
-              "note": "Wave 3"
+              "note": "TW 68165 (+4096 reasoning)"
             }
           }
         },
@@ -3926,7 +3927,7 @@
             "olmo3_7b": {
               "value": null,
               "status": "running",
-              "note": "67980"
+              "note": "TW 68164 (sanitized rejudge)"
             },
             "qwen35": {
               "value": 70.7,
