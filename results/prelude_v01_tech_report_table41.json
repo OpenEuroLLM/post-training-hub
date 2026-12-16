@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 — Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-16 07:28 EET",
+  "updated_eet": "2026-12-16 07:43 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -3041,7 +3041,7 @@
           "key": "polymath",
           "label": "PolyMath EU (16k/32k)",
           "unit": "macro %",
-          "protocol": "32k (v0.1/Ap/EU1.5), 16k (Q3.5)",
+          "protocol": "32k (/think)",
           "higher_is_better": true,
           "fmt": "{:.1f}",
           "cells": {
@@ -3058,18 +3058,18 @@
               }
             },
             "qwen35": {
-              "value": 29.7,
+              "value": 58.833333333333336,
               "status": "done",
+              "source": "runs/suite/polymath_eu_32k/qwen35-9b_think/result.json (68044+68170+68187)",
+              "note": "Matched 32k upgrade (n=3,000, 0.0% err, 30.73% trunc, dw_acc=41.45%, low=80.4/med=77.6/high=58.13/top=19.2)",
               "per_language": {
-                "de": 27.4,
-                "en": 32.0,
-                "es": 31.8,
-                "fr": 28.0,
-                "it": 30.0,
-                "pt": 29.0
-              },
-              "display_suffix": "†",
-              "footnote": "†16k cap (32k running)"
+                "de": 53.0,
+                "en": 59.2,
+                "es": 63.8,
+                "fr": 62.8,
+                "it": 64.4,
+                "pt": 49.8
+              }
             },
             "apertus15": {
               "value": 34.5,
@@ -3100,7 +3100,7 @@
             "olmo3_7b": {
               "value": null,
               "status": "running",
-              "note": "TW 68049 (32k)"
+              "note": "TW 68201 (DP-8 32k)"
             }
           }
         },
@@ -3152,8 +3152,8 @@
           "cells": {
             "prelude_v01": {
               "value": null,
-              "status": "queued",
-              "note": "MF 8211b4"
+              "status": "running",
+              "note": "TW 68196 (ep=4) + MF 8211b4"
             },
             "qwen35": {
               "value": 38.9,
@@ -3170,7 +3170,7 @@
             "olmo3_7b": {
               "value": null,
               "status": "running",
-              "note": "MF 144836"
+              "note": "TW 68197 (ep=4) + MF 144836"
             }
           }
         },
@@ -3185,7 +3185,7 @@
             "prelude_v01": {
               "value": 64.4,
               "status": "done",
-              "note": "16k done; 32k TW 67484"
+              "note": "16k done; full 12k @ 32k running (TW 68191)"
             },
             "qwen35": {
               "value": 82.31,
@@ -3197,18 +3197,18 @@
               "value": 42.8,
               "status": "done",
               "display_suffix": "†",
-              "footnote": "†2k prefix (full 12k running)"
+              "footnote": "†2k prefix (full 12k @ 32k running: TW 68192)"
             },
             "eu15_9b": {
               "value": 46.5,
               "status": "done",
               "display_suffix": "†",
-              "footnote": "†2k prefix (full 12k running)"
+              "footnote": "†2k prefix (full 12k @ 32k running: TW 68193)"
             },
             "olmo3_7b": {
               "value": null,
               "status": "running",
-              "note": "TW 68190 (32k)"
+              "note": "TW 68203 (DP-8 32k)"
             }
           }
         },
@@ -3288,7 +3288,7 @@
             "olmo3_7b": {
               "value": null,
               "status": "running",
-              "note": "TW 67950"
+              "note": "TW 68202 (DP-8 32k)"
             }
           }
         }
@@ -3384,7 +3384,7 @@
             "qwen35": {
               "value": null,
               "status": "running",
-              "note": "TW 67965"
+              "note": "TW 68157 (8/9 tasks done; 8h fallback 68195)"
             },
             "apertus15": {
               "value": 41.90555555555555,
@@ -4012,8 +4012,8 @@
             },
             "olmo3_7b": {
               "value": null,
-              "status": "pending",
-              "note": "Wave 3"
+              "status": "running",
+              "note": "TW 68194 (cached 6,236 cand; sanitizing unclosed think before judge)"
             }
           }
         },

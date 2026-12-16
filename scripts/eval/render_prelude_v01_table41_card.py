@@ -71,7 +71,8 @@ def export_csv(data: dict[str, Any], out_csv: Path, out_per_lang_csv: Path, out_
                     else:
                         s = f"[{c['status'].upper()}]"
                         vals.append(s)
-                    if c.get("display_suffix") or c.get("protocol_override") or c.get("note") or c.get("source"):
+                    if c.get("display_suffix") or c.get("protocol_override") or c.get("footnote") or c.get("note") or c.get("source"):
+                        note_parts = [str(x).strip() for x in (c.get("footnote"), c.get("note")) if x and str(x).strip()]
                         cell_note_rows.append([
                             row["key"],
                             row["label"],
@@ -81,8 +82,9 @@ def export_csv(data: dict[str, Any], out_csv: Path, out_per_lang_csv: Path, out_
                             s,
                             str(c.get("display_suffix") or ""),
                             str(c.get("protocol_override") or ""),
+                            str(c.get("footnote") or ""),
                             str(c.get("source") or ""),
-                            str(c.get("note") or ""),
+                            " | ".join(note_parts),
                         ])
                 w.writerow([sec["title"], row["key"], row["label"], row["unit"], row["protocol"], *vals])
 
@@ -90,7 +92,7 @@ def export_csv(data: dict[str, Any], out_csv: Path, out_per_lang_csv: Path, out_
         out_cell_notes_csv.parent.mkdir(parents=True, exist_ok=True)
         with out_cell_notes_csv.open("w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
-            w.writerow(["benchmark_key", "benchmark", "model_key", "model", "status", "display_value", "display_suffix", "protocol_override", "source", "note"])
+            w.writerow(["benchmark_key", "benchmark", "model_key", "model", "status", "display_value", "display_suffix", "protocol_override", "footnote", "source", "note"])
             w.writerows(cell_note_rows)
 
     # Tidy long-format per-language CSV (one row per benchmark x model x language)
