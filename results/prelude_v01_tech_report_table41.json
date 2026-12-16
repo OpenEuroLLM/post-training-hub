@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 — Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-16 17:52 EET",
+  "updated_eet": "2026-12-16 17:58 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -2927,7 +2927,7 @@
           "key": "bfcl",
           "label": "BFCL Non-Live (1,390)",
           "unit": "AST %",
-          "protocol": "Full Non-Live (/think, 0 err)",
+          "protocol": "Full Non-Live (/think, 32k; Q3.5 16k)",
           "higher_is_better": true,
           "fmt": "{:.1f}",
           "cells": {
@@ -2941,7 +2941,9 @@
             },
             "qwen35": {
               "value": 75.8,
-              "status": "done"
+              "status": "done",
+              "protocol_override": "max_tokens=16384 (other 4 peers: 32768)",
+              "note": "Job 65029 (enable_thinking=true, max_tokens=16384, T=0.6, top_p=0.95; 10/1,390 = 0.72% max_tokens cap hits, 0 errors; other 4 peers used max_tokens=32768)."
             },
             "apertus15": {
               "value": 72.80575539568346,
@@ -3044,7 +3046,7 @@
         },
         {
           "key": "polymath",
-          "label": "PolyMath EU (16k/32k)",
+          "label": "PolyMath EU (32k)",
           "unit": "macro %",
           "protocol": "32k (/think)",
           "higher_is_better": true,
