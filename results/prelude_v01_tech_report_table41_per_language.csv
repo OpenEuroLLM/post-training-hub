@@ -786,6 +786,35 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,eu15_9b,EuroLLM 1.5 (9B),sv,75.89
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,eu15_9b,EuroLLM 1.5 (9B),tr,69.22
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,eu15_9b,EuroLLM 1.5 (9B),uk,73.11
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,bg,25.89
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,ca,50.89
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,cs,31.89
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,da,46.89
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,de,57.78
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,el,28.67
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,en,80.44
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,es,60.22
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,et,29.89
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,eu,34.22
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,fi,35.11
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,fr,62.22
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,hr,36.89
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,hu,37.89
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,is,32.89
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,it,54.00
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,lt,38.56
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,mt,28.78
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,nl,52.22
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,no,48.78
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,pl,36.22
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,pt,60.67
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,ro,45.00
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,sk,34.44
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,sl,33.33
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,sr,27.44
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,sv,50.11
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,tr,37.22
+"A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,olmo3_7b,Olmo-3-7B-Think,uk,24.56
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,bg,91.22
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,ca,89.89
 "A. Multilingual Knowledge, Translation & European Fluency",belebele,Belebele (29L EU),acc %,qwen35,Qwen3.5-9B,cs,90.67

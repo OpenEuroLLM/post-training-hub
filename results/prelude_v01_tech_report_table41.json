@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 — Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-16 02:59 EET",
+  "updated_eet": "2026-12-16 03:14 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -2385,9 +2385,41 @@
               }
             },
             "olmo3_7b": {
-              "value": null,
-              "status": "running",
-              "note": "MF 7a8cd3"
+              "value": 42.17624521072797,
+              "status": "done",
+              "source": "runs/suite/belebele_29l/olmo3-7b-think/__shared_silo__scratch__models__Olmo-3-7B-Think/results_2026-12-16T00-58-17.433347.json",
+              "note": "TW 68163; canonical 5-shot lm-eval across 29 EU languages (n=900/lang, 26,100 total; en=80.44%)",
+              "per_language": {
+                "bg": 25.8889,
+                "ca": 50.8889,
+                "cs": 31.8889,
+                "da": 46.8889,
+                "de": 57.7778,
+                "el": 28.6667,
+                "en": 80.4444,
+                "et": 29.8889,
+                "eu": 34.2222,
+                "fi": 35.1111,
+                "fr": 62.2222,
+                "hr": 36.8889,
+                "hu": 37.8889,
+                "is": 32.8889,
+                "it": 54.0,
+                "lt": 38.5556,
+                "mt": 28.7778,
+                "nl": 52.2222,
+                "no": 48.7778,
+                "pl": 36.2222,
+                "pt": 60.6667,
+                "ro": 45.0,
+                "sk": 34.4444,
+                "sl": 33.3333,
+                "es": 60.2222,
+                "sr": 27.4444,
+                "sv": 50.1111,
+                "tr": 37.2222,
+                "uk": 24.5556
+              }
             }
           }
         },
@@ -3262,9 +3294,9 @@
               "source": "runs/suite/ruler_tw/prelude-s2-merge-trio-safe/65536"
             },
             "qwen35": {
-              "value": null,
-              "status": "running",
-              "note": "TW 68149 (9th task)"
+              "value": 92.31296296296296,
+              "status": "done",
+              "source": "runs/suite/ruler_tw/qwen35-9b/65536_sharded (9 exact tasks: niah_single_1=100.0, niah_multikey_1=100.0 [job 68149], niah_multikey_2=100.0, niah_multikey_3=100.0, niah_multivalue=100.0, niah_multiquery=100.0, ruler_cwe=80.4, ruler_qa_hotpot=66.0, ruler_qa_squad=84.42)"
             },
             "apertus15": {
               "value": 60.6,

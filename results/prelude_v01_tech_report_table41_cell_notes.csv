@@ -10,7 +10,7 @@ fluency_35eu,Fluency (35 EU vs Q3.5),apertus15,Apertus 1.5 (8B),done,76.3,,,runs
 fluency_35eu,Fluency (35 EU vs Q3.5),eu15_9b,EuroLLM 1.5 (9B),done,26.8,,,runs/judgearena/fluency/t41_basecomp_eurollm1.5-9b-sft_vs_q35/results/fluency-OpenAI_eurollm1.5-9b-sft-OpenAI_qwen35-9b-ChatOpenAI_gemma-4-31b-it-both-*/results-*.json,"68093; raw /v1/completions base_completion vs OpenAI/qwen35-9b (3,067W / 9,359L / 1,106T, 0 missing, ch_tags=0); flagged as base-model continuation benchmark"
 fluency_35eu,Fluency (35 EU vs Q3.5),olmo3_7b,Olmo-3-7B-Think,done,15.8,,,runs/judgearena/fluency/t41_basecomp_olmo3-7b-think_vs_q35/results/fluency-OpenAI_olmo3-7b-think-OpenAI_qwen35-9b-ChatOpenAI_gemma-4-31b-it-both-*/results-*.json,"68094; raw /v1/completions base_completion vs OpenAI/qwen35-9b (1,692W / 10,953L / 887T, 0 missing, ch_tags=0); flagged as base-model continuation benchmark"
 fluency_35eu,Fluency (35 EU vs Q3.5),qwen35,Qwen3.5-9B,na,N/A,,,,Ref (50.0)
-belebele,Belebele (29L EU),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,MF 7a8cd3
+belebele,Belebele (29L EU),olmo3_7b,Olmo-3-7B-Think,done,42.2,,,runs/suite/belebele_29l/olmo3-7b-think/__shared_silo__scratch__models__Olmo-3-7B-Think/results_2026-12-16T00-58-17.433347.json,"TW 68163; canonical 5-shot lm-eval across 29 EU languages (n=900/lang, 26,100 total; en=80.44%)"
 global_mmlu,Global-MMLU (16L EU),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW gmmlu16
 include20,INCLUDE-20 (20L EU),olmo3_7b,Olmo-3-7B-Think,done,35.1,,,runs/suite/include_20/olmo3-7b-think (67970),
 ifbench,IFBench Strict,olmo3_7b,Olmo-3-7B-Think,done,34.0,,,"MF joburdge-tb-ee5205-lighteval-ifbench-test (7/300 MAX_TOKENS, 0 err)",
@@ -46,7 +46,7 @@ mmlu_prox,MMLU-ProX-Lite (10L),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW 
 ruler_65k,RULER 65k (9-task),prelude_v01,OpenEuroLLM/prelude-v0.1,done,79.7,,,runs/suite/ruler_tw/prelude-s2-merge-trio-safe/65536,
 ruler_65k,RULER 65k (9-task),eu15_9b,EuroLLM 1.5 (9B),na,N/A,,,,40k max_pos
 ruler_65k,RULER 65k (9-task),olmo3_7b,Olmo-3-7B-Think,done,38.0,,,"runs/suite/ruler_tw/olmo3-7b-think/65536_sharded (9 exact tasks: niah_single_1=96.0, niah_multikey_1=49.0 [job 68148], niah_multikey_2=23.0, niah_multikey_3=4.0, niah_multivalue=63.75, niah_multiquery=44.25, ruler_cwe=4.4, ruler_qa_hotpot=32.0, ruler_qa_squad=25.42)",
-ruler_65k,RULER 65k (9-task),qwen35,Qwen3.5-9B,running,[RUNNING],,,,TW 68149 (9th task)
+ruler_65k,RULER 65k (9-task),qwen35,Qwen3.5-9B,done,92.3,,,"runs/suite/ruler_tw/qwen35-9b/65536_sharded (9 exact tasks: niah_single_1=100.0, niah_multikey_1=100.0 [job 68149], niah_multikey_2=100.0, niah_multikey_3=100.0, niah_multivalue=100.0, niah_multiquery=100.0, ruler_cwe=80.4, ruler_qa_hotpot=66.0, ruler_qa_squad=84.42)",
 ruler_131k,RULER 131k (9-task),eu15_9b,EuroLLM 1.5 (9B),na,N/A,,,,40k max_pos
 ruler_131k,RULER 131k (9-task),olmo3_7b,Olmo-3-7B-Think,na,N/A,,,,65k max_pos
 ruler_262k,"RULER 262k (9-task, true 262k)",prelude_v01,OpenEuroLLM/prelude-v0.1,done,9.5,,,runs/suite/ruler_tw/prelude-s2-merge-trio-safe/262144_sharded/aggregated_summary.json,"68019-68026 (8/8 shards complete); exact 9-task match to 65k/131k (niah_single_1=22.0, mk1=25.0, mk2=0.0, mk3=0.0, mq=1.75, mv=5.5, cwe=6.4, hotpot=12.0, squad=12.67)"
