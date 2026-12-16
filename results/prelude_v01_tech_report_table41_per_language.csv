@@ -1238,6 +1238,42 @@ C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneR
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,apertus15,Apertus 1.5 (8B),swe,93.36
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,apertus15,Apertus 1.5 (8B),tur,79.92
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,apertus15,Apertus 1.5 (8B),ukr,85.70
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),bos,72.89
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),bul,77.03
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),cat,80.70
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),ces,83.67
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),dan,68.75
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),deu,82.11
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),ell,71.88
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),eng,83.98
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),est,87.58
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),eus,33.59
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),fin,84.77
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),fra,78.67
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),gle,65.23
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),glg,69.69
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),hrv,81.25
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),hun,65.62
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),isl,14.45
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),ita,64.45
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),kat,12.50
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),lav,80.55
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),lit,81.64
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),mkd,67.97
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),mlt,62.11
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),nld,85.62
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),nor,80.47
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),pol,88.52
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),por,82.89
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),ron,93.05
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),slk,68.36
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),slv,70.00
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),spa,83.20
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),sqi,5.94
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),srp,67.11
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),swe,86.72
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),tur,79.69
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),ukr,90.78
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,bos,87.11
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,bul,82.97
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,cat,82.50

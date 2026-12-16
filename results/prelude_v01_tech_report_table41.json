@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 — Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-16 03:28 EET",
+  "updated_eet": "2026-12-16 04:13 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -3869,9 +3869,50 @@
               }
             },
             "eu15_9b": {
-              "value": null,
-              "status": "pending",
-              "note": "TW 68166 (+4096 reasoning)"
+              "value": 70.92881944444446,
+              "status": "done",
+              "display_suffix": "†",
+              "protocol_override": "always-thinking peer evaluated with +4096 reasoning-token budget (mirroring europa-alignment OllamaBackend) and strict visible-answer extraction (0 leaks, 576/576 scored)",
+              "source": "runs/suite/europa_alignment/eurollm1.5-9b-sft_t41_r4k/europa_alignment.json (68166 + 1-item judge top-up 68169)",
+              "note": "68166+68169; micro=70.93% [67.95, 73.91], pass_rate=68.23%, 576/576 completed, unjudged=0, gen_err=0, ch_leaks=0, think_leaks=0, stop=527/length=49",
+              "per_language": {
+                "bos": 72.8906,
+                "bul": 77.0312,
+                "cat": 80.7031,
+                "ces": 83.6719,
+                "dan": 68.75,
+                "deu": 82.1094,
+                "ell": 71.875,
+                "eng": 83.9844,
+                "est": 87.5781,
+                "eus": 33.5938,
+                "fin": 84.7656,
+                "fra": 78.6719,
+                "gle": 65.2344,
+                "glg": 69.6875,
+                "hrv": 81.25,
+                "hun": 65.625,
+                "isl": 14.4531,
+                "ita": 64.4531,
+                "kat": 12.5,
+                "lav": 80.5469,
+                "lit": 81.6406,
+                "mkd": 67.9688,
+                "mlt": 62.1094,
+                "nld": 85.625,
+                "nor": 80.4688,
+                "pol": 88.5156,
+                "por": 82.8906,
+                "ron": 93.0469,
+                "slk": 68.3594,
+                "slv": 70.0,
+                "spa": 83.2031,
+                "sqi": 5.9375,
+                "srp": 67.1094,
+                "swe": 86.7188,
+                "tur": 79.6875,
+                "ukr": 90.7812
+              }
             },
             "olmo3_7b": {
               "value": null,
