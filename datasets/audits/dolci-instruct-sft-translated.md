@@ -18,6 +18,10 @@
 - **Historical Exposure:** Included in `dpo-all-data` (`6.7%`) and `dpo-no-dthink` (`10%`); **already dropped** in `SFT run3` / `DPO-AD`.
 
 ## Quality Findings
+
+```quality-review
+{"decision": "pending"}
+```
 - **Mid-word truncated answers (`5.6%–13.0%`, ~500k rows):** Translator hit its token limit and saved half-finished sentences/code (e.g. `cs`: `"> **Objekt se přibližuje k"`; `uk`: `"plt.figure(figsize=(16, 12"`).
 - **1-step role inversion on ALL tool-calling dialogues (`olmo-toolu`) in 11 of 12 languages (~65k rows):** Only Dutch (`nl`) used a fixed pipeline; in all other 11 languages, the **system prompt** is labeled `role: "user"`, the **user question** is labeled `role: "assistant"`, and dialogues terminate on `role: "user"`.
 - **Silently dropped turns (`1.8%–5.2%` in 11/12 languages, ~170k rows):** Failed turn translations were deleted from `messages`, leaving orphan `('user',)` or `('assistant',)` single-turn rows.

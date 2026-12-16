@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -40,8 +39,8 @@ from materialize_mix import (  # noqa: E402
     validate_spec_governance,
 )
 
-RE_UNUSED = re.compile(r"<unused\d+>")
-VALID_ROLES = {"system", "user", "assistant", "tool", "environment"}
+sys.path.insert(0, str(SCRIPT_DIR.parent))
+from clean.audit_dataset import RE_UNUSED, VALID_ROLES, has_target  # noqa: E402
 
 
 def resolve_mix_parquets(mix_path: Path) -> list[Path]:
@@ -144,7 +143,7 @@ def validate_materialized_mix(
                     if RE_UNUSED.search(content):
                         defects["unused_special_token"] += 1
                     if role == "assistant":
-                        if content.strip() or str(m.get("function_calls") or "").strip():
+                        if has_target(m):
                             has_asst = True
                         n_open = content.count("<think>")
                         n_close = content.count("</think>")

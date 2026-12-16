@@ -19,6 +19,7 @@ Enforces:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import pathlib
 import re
@@ -113,6 +114,64 @@ def normalize_ref_list(value: Any) -> list[str]:
     return []
 
 
+# Frozen registry entries approved before issue #1. Never add new exceptions.
+LEGACY_APPROVALS = {
+    "7fe7b1922611845972de52b489cdc2ed9efd1cf2ccb296c48882e8919e5d61c9",  # euromultisynth-instruct-v0.1
+    "a4539faf6d11999e457b9aefc854dcc76099d0e71a1bde29e7eb7922c41ac7f9",  # dolci-instruct-sft-en
+    "5fa4a8e197e45d3afcb22c3116a70b980ef868ec4a45a7a47b079739caebac5c",  # silo-sft-v1-en
+    "a9d357f77d5b97af584cde8bb9c65d4061386dc54ce7edf537f690d5eee62604",  # dolci-think-sft-en
+}
+
+
+def review_error(entry, card, codes):
+    """Validate the single machine-readable block in Quality Findings."""
+    blocks = re.findall(r"^\x60{3}quality-review\n(.*?)^\x60{3}[ \t]*$", card, re.M | re.S)
+    if len(blocks) != 1:
+        return "expected one quality-review block (docs/dataset-quality-review.md)"
+    try:
+        review = json.loads(blocks[0])
+    except ValueError:
+        return "invalid quality-review JSON"
+    if review == {"decision": "pending"} and entry.get("status") != "approved":
+        return None
+    if review == {"decision": "legacy"}:
+        digest = hashlib.sha256(json.dumps(entry, sort_keys=True, default=str).encode()).hexdigest()
+        if digest in LEGACY_APPROVALS:
+            return None
+        return "legacy exception only applies to unchanged pre-policy approvals"
+    if not isinstance(review, dict) or review.get("decision") != "approved":
+        return "quality review requires sign-off"
+    for field in ("reviewer", "findings", "provenance", "supervision"):
+        value = review.get(field)
+        if not isinstance(value, str) or value.strip().lower() in {"", "todo", "pending", "tbd"}:
+            return f"missing review {field}"
+    report = review.get("audit")
+    if not isinstance(report, dict) or report.get("schema") != 1 or (
+        report.get("dataset") != entry["id"] or report.get("revision") != entry.get("revision")
+    ):
+        return "missing or stale mechanical audit"
+    rows = report.get("rows")
+    if type(rows) is not int or rows <= 0:
+        return "expected positive audit row count"
+    for field in ("languages", "defects", "samples"):
+        counts = review.get(field) if field == "samples" else report.get(field)
+        if not isinstance(counts, dict) or any(
+            not key.strip() or type(n) is not int or not 0 < n <= rows for key, n in counts.items()
+        ):
+            return f"invalid {field} counts"
+    langs, samples = report["languages"], review["samples"]
+    if sum(langs.values()) != rows or not set(langs) <= codes:
+        return "incomplete or unknown audit languages"
+    if samples.keys() != langs.keys() or any(samples[k] > n for k, n in langs.items()):
+        return "record human samples for each audited language"
+    teachers = str(entry.get("teacher_models", []))
+    if "llama_provenance" in report["defects"] or re.search(
+        r"llama", re.sub(r"zero llama", "", teachers, flags=re.I) + str(entry.get("license")), re.I
+    ):
+        return "Llama-derived data cannot be approved"
+    return None
+
+
 def validate_registry(errors: list[str]) -> set[str]:
     reg_path = REPO_ROOT / "datasets" / "registry.yaml"
     if not reg_path.is_file():
@@ -124,6 +183,9 @@ def validate_registry(errors: list[str]) -> set[str]:
         errors.append("datasets/registry.yaml must contain a top-level 'datasets' list")
         return set()
 
+    targets = REPO_ROOT / "configs/target-languages.yaml"
+    languages = load_yaml(targets).get("languages", []) if targets.is_file() else []
+    codes = {item.get(key) for item in languages for key in ("iso_639_1", "iso_639_3")}
     seen_ids: set[str] = set()
     status_counts: dict[str, int] = {s: 0 for s in VALID_STATUSES}
 
@@ -178,6 +240,9 @@ def validate_registry(errors: list[str]) -> set[str]:
                 errors.append(f"{label}: missing audit card file '{audit_card}'")
             else:
                 card_text = card_path.read_text(encoding="utf-8")
+                problem = review_error(entry, card_text, codes)
+                if problem:
+                    errors.append(f"{label}: {problem}")
                 for heading in REQUIRED_AUDIT_HEADINGS:
                     if heading not in card_text:
                         errors.append(f"{label}: audit card '{audit_card}' missing heading '{heading}'")

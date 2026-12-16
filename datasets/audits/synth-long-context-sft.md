@@ -20,6 +20,10 @@
 - **Staged Ablation Slices (`synth-long-context-clean-v0.1`):** Four paired `50.00M`-token slices (`<= 65,536` tok, `2,634–2,812` rows/arm) for orthogonal Exp 4A–4D testing.
 
 ## Quality Findings
+
+```quality-review
+{"decision": "pending"}
+```
 - **Catch 1 — Verbatim NVIDIA RULER benchmark overlap (`8.64%` = `7,434` / `86,071` rows):**
   - `variable-tracking` (`100%` of task rows) reproduces RULER `vt`'s exact haystack/question template.
   - `common-words`, `top-k`, `count-occurrences`, and `count-distinct` (`5,957` rows) reproduce RULER `cwe`'s exact prompt template.

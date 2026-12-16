@@ -23,6 +23,10 @@ Full 48-subsource audit ([`docs/propella-excellent-sft-brief.md`](../../docs/pro
 - **Net Usable Fraction:** Only **`11.66%`** of tokens are simultaneously license-clean, non-MT-monoculture, and quality-clean (`77.69%` degraded 5L MT monoculture, `5.70%` license-tainted, `4.95%` defective non-MT).
 
 ## Quality Findings
+
+```quality-review
+{"decision": "pending"}
+```
 - **`90.8%` English Token Illusion:** `99.97%–100%` of `<think>` traces inside `nemotron/multilingual_*` are English (`69.6%` of all tokens); `17%–20%` (`~581k` rows) of non-EN final answers are bare Python code with zero EU prose; `97.6%` of `/no_think` tokens are English.
 - **Severe 29-language EU starvation vs. `16.2%` non-EU Japanese:** 29 of 35 EU release languages share just `290` rows (`0.0033%` tok; 7 languages literally `0` rows: `et, mt, gl, bs, mk, sq, is`; Latvian has `0` Latvian answers). Non-EU Japanese consumes `4.67B` tokens (`4,900×` all 29 Tier-B/C EU langs combined) with `23.4%` Chinese/Cyrillic corruption.
 - **Verbatim translator corruption & EN `<think>` defects:**

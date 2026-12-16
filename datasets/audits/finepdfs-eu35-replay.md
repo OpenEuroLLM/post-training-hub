@@ -19,6 +19,10 @@
 - **Clean SFT Replay Release (`finepdfs_eu35_replay_30m.parquet`):** `23,928` rows / **`29.17M` Prelude 256k tokens** across **`34 / 35` OpenEuroLLM European release languages** (`0` `ka`/`ru`), explicitly including native Irish (`gle_Latn`) and `50/50` Serbian Cyrillic + Latin (`srp_Cyrl` / `srp_Latn`); Estonian (`est_Latn`) logged missing in the sampled split.
 
 ## Quality Findings
+
+```quality-review
+{"decision": "pending"}
+```
 - **Audited native prose quality (`4.3 / 5`):** `96.7%–100.0%` exact LID match, `1.000` median LID confidence, `0.0%` CJK leaks across audited languages (`deu_Latn`, `fin_Latn`, `pol_Latn`, `ell_Grek`, `mlt_Latn`).
 - **Authentic domain examples:** Real Maltese court rulings and Archdiocese circulars — zero translationese, zero Gemma-4 script slippage.
 - **Formatting for SFT:** Formatted as native-language continuation pairs compatible with `assistant_only_loss=True` in `qwen3.jinja`.

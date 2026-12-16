@@ -19,6 +19,10 @@
 - **DPO Subset:** `5,000` balanced pairs (`2,500` harmful refusal + `2,500` benign compliance; `1.96%` of Prelude DPO-AD).
 
 ## Quality Findings
+
+```quality-review
+{"decision": "pending"}
+```
 - **Clean safety signal (`4.0 / 5`):** Zero role-tag artifacts in `chosen` (minor `[ASS]` artifacts only in raw `rejected`).
 - **Actively counters over-refusal:** Length ratio is **`0.42×` on harmful prompts** (concise refusals) and **`2.24×` on benign prompts** (helpful full answers preferred over false refusals).
 - **Not a driver of DPO-AD regressions:** Unlike `prelude-reward-modeling` (`48.2%`) and `Dolci-DPO EN` (`48.2%`), `wildguardmix` pushes *against* benign over-refusal and represents `< 2%` of pairs.

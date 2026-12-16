@@ -21,6 +21,10 @@
 - **Multi-turn note:** Contains ODC-BY multi-turn reasoning rows (`WildChat` / `OpenAssistant`), useful for `Exp 2D` hybrid testing.
 
 ## Quality Findings
+
+```quality-review
+{"decision": "legacy"}
+```
 - **Major defects caught & scrubbed (`136,174` rows = `47.1%` dropped):**
   - `52,119` DeepSeek-R1 / QwQ-32B **Chinese (`CJK`) `<think>` leaks** inside English rows.
   - `42,133` runaway reasoning traces (`> 48k` chars / `12k` words).

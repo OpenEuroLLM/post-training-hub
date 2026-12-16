@@ -18,6 +18,10 @@
 - **Historical Exposure:** `10.0%` (`2.5B` tok/ep) of `DPO-AD` SFT parent (`run3`), `6.7%` of `run1`.
 
 ## Quality Findings
+
+```quality-review
+{"decision": "pending"}
+```
 Full 432-file scan + `6,000`-row stratified audit (`500`/lang):
 - **`35.2%` of all tokens (`6.21B` tok; `56.3%–64.4%` in `cs, de, el, es, fi, fr`) have `filter_pass == False` yet remain shipped in the training parquet shards:** Contrary to the README claim, `23.9%–62.5%` of failed rows are stuck in 24-token `<think>` repetition loops (`62.5%` DE, `55.0%` ES, `49.4%` FR) and `47.2%–84.5%` chop off `<think>` mid-word.
 - **Gemma-4 translator disclaimers leak into `1.9%–7.5%` of CLEAN `filter_pass == True` rows (~65k+ poisoned rows):**

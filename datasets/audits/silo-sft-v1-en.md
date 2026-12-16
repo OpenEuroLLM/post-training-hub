@@ -21,6 +21,10 @@
 - **Domain Balance:** `math 31%`, `code 27%`, `writing 10%`, `reasoning 9%`, `knowledge 8%`, `science 7%`, `IF 5%`.
 
 ## Quality Findings
+
+```quality-review
+{"decision": "legacy"}
+```
 - **Strengths:** `100.0%` clean `</think>` closure, `0.0%` empty answers, `0.0%` `<unused\d+>` tokens, and compact `<think>` traces (**`2.5k` median / `17.9k` p90 chars** vs. `35k` median in `OpenCodeReasoning-2`).
 - **Defects scrubbed (`281,716` rows, `6.75%`):**
   - `22,211` unspecified-license `SYNTHETIC-2-SFT-verified` rows (`100%` removed).
