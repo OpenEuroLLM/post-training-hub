@@ -14,7 +14,7 @@ Exact pins and evidence hashes are in [QUALIFICATION.json](QUALIFICATION.json). 
 
 ## Delivery
 
-The replacement is on `codex/prelude-reference-hub` in `OpenEuroLLM/post-training-hub`. Commit `b1a545b` exactly matches the accepted source export's tracked tree. Its fresh 32-command author/reviewer journey passed, and independent verification from the migrated checkout passed all 44 retained agent cells. [DELIVERY.json](DELIVERY.json) records the tree mapping, checks and evidence hashes; the follow-up commit changes evidence ledgers only. `main` and `prelude-sft-v0.1` are preserved.
+The replacement is on `codex/prelude-reference-hub` in `OpenEuroLLM/post-training-hub`. Commit `ebf5596` exactly matches the accepted source export's tracked tree. Its fresh 32-command author/reviewer journey passed, and independent verification from the migrated checkout passed all 44 retained agent cells. [DELIVERY.json](DELIVERY.json) records the tree mapping, checks and evidence hashes; the follow-up commit changes evidence ledgers only. `main` and `prelude-sft-v0.1` are preserved.
 
 ## Stable capabilities and settled decisions
 

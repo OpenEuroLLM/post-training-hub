@@ -290,10 +290,11 @@
     "ledger": "DELIVERY.json",
     "repository": "https://github.com/OpenEuroLLM/post-training-hub",
     "branch": "codex/prelude-reference-hub",
-    "replacement_commit": "b1a545be84bdeb58f1987253546c2a84979600c1",
+    "replacement_commit": "ebf5596dac3009239998436dcd3a8029f4841c8f",
     "replacement_tree": "22bfa3a2c52052f365fc92c91955c6170e314157",
     "clean_checkout_workflow_passed": true,
     "retained_matrix_verified": true,
-    "candidate_material_unchanged": true
+    "candidate_material_unchanged": true,
+    "clean_checkout_workflow_commit": "a76987e332f05a3c1365f73d1d424070fe0e1e93"
   }
 }

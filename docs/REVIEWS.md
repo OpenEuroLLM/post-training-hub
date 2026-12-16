@@ -167,7 +167,7 @@ remaining coarse-error/layout limitations.
 
 Frozen candidate `2f3aef3` passed all 2,220 offline tests with 100% of 9,300 statements and 3,484 branches, plus the fresh original 44-cell/74-stage Luna/Terra matrix. Independent matrix verification passed every cell. The scientific implementation and human-facing application bytes are unchanged from the prior checkout/consumer checks; exact evidence is in [QUALIFICATION.json](QUALIFICATION.json). Static review findings, original failures and diagnostic regrades remain separate from this final acceptance.
 
-The replacement commit `b1a545b` has the identical tracked tree to source export
+The replacement commit `ebf5596` has the identical tracked tree to source export
 `99731b3`. Its fresh 32-command author/reviewer journey and independent verification
 of all 44 retained cells passed. Two additional read-only delivery audits confirmed
 the tree mapping, saved test and matrix hashes, bounded sample counts, and absence
