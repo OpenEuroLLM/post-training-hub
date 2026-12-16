@@ -1379,6 +1379,41 @@ C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneR
 "D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),tr,69.55
 "D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),uk,70.15
 "D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,eu15_9b,EuroLLM 1.5 (9B),zh,69.70
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,ar,56.56
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,bg,63.80
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,ca,56.62
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,cs,55.21
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,da,62.34
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,de,65.90
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,el,52.14
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,en,74.54
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,es,61.22
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,et,51.06
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,fi,55.40
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,fr,63.83
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,ga,44.62
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,gl,52.11
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,hi,60.03
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,hr,57.32
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,hu,48.60
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,it,54.30
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,ja,46.70
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,ko,50.41
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,lt,56.51
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,lv,50.08
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,mt,55.61
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,nl,62.49
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,no,63.62
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,pl,61.57
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,pt,66.49
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,ro,58.86
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,ru,56.10
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,sk,56.28
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,sl,59.03
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,sv,58.69
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,tr,62.71
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,uk,54.63
+"D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,olmo3_7b,Olmo-3-7B-Think,zh,65.31
 "D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,ar,69.92
 "D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,bg,77.41
 "D. Safety Calibration, Alignment & Human/Judge Preference",euguard,EU-Guard (35L native cohort),macro F1,qwen35,Qwen3.5-9B,ca,67.66
