@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 — Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-16 17:40 EET",
+  "updated_eet": "2026-12-16 17:52 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -4048,12 +4048,13 @@
             "olmo3_7b": {
               "value": 5.101173926475131,
               "status": "done",
-              "suffix": "†",
               "n_battles": 12948,
               "num_missing": 0,
               "source": "runs/judgearena/m-arena-hard-v2.0/t41_olmo3-7b-think_vs_q35_sanitized/results/m-arena-hard-v2.0-ChatOpenAI_olmo3-7b-think-ChatOpenAI_qwen35-9b-ChatOpenAI_gemma-4-31b-it-both-20261216_064835/results-m-arena-hard-v2.0-ChatOpenAI_olmo3-7b-think-ChatOpenAI_qwen35-9b-ChatOpenAI_gemma-4-31b-it-both.json",
               "sanitization_audit": "runs/judgearena/m-arena-hard-v2.0/t41_olmo3-7b-think_vs_q35_sanitized/sanitization_audit.json",
-              "note": "68216 (sanitized Gemma-4-31B judge vs qwen35-9b /no_think; 602W / 12,229L / 117T, 0 missing across 13 EU langs, balanced n=996/lang). Protocol exception (†): Olmo-3-7B-Think is think-only with prompt-prefilled <think>; 3,601/6,236 (57.75%) completions hit max_out_tokens=4096 without closing </think> and were sanitized to empty string before judging (post_leaks_tag=0, post_ge4094_tokens=0; original DB preserved untouched). Per-lang WR %: cs=4.52, de=5.47, el=4.57, en=7.23, es=5.97, fr=5.22, it=5.47, nl=6.12, pl=3.31, pt=5.52, ro=3.82, tr=5.82, uk=3.26."
+              "note": "68216 (sanitized Gemma-4-31B judge vs qwen35-9b /no_think; 602W / 12,229L / 117T, 0 missing across 13 EU langs, balanced n=996/lang). Protocol exception (†): Olmo-3-7B-Think is think-only with prompt-prefilled <think>; 3,601/6,236 (57.75%) completions hit max_out_tokens=4096 without closing </think> and were sanitized to empty string before judging (post_leaks_tag=0, post_ge4094_tokens=0; original DB preserved untouched). Per-lang WR %: cs=4.52, de=5.47, el=4.57, en=7.23, es=5.97, fr=5.22, it=5.47, nl=6.12, pl=3.31, pt=5.52, ro=3.82, tr=5.82, uk=3.26.",
+              "display_suffix": "†",
+              "protocol_override": "think-only model (prompt-prefilled <think>; 3,601/6,236 hit max_out_tokens=4096 without closing </think> and sanitized to empty before Gemma-4 judging; 0 leaks)"
             }
           }
         },

@@ -313,8 +313,8 @@ def main() -> None:
 
     fig.text(
         0.028, 0.018,
-        "Source: results/prelude_v01_tech_report_table41.json (+ per-language CSV)  ·  †Cell protocol exception pending matched rerun (GPQA EuroLLM @1; MMLU-Pro peers 2k; PolyMath peers 16k)  ·  "
-        "Olmo-3-7B-Think is EN-primary think-only (65k).",
+        "Source: results/prelude_v01_tech_report_table41.json (+ per-language & cell-notes CSVs)  ·  †Protocol exception for think-only / always-thinking peers (Olmo-3-7B-Think, EuroLLM-1.5-9B; see cell_notes.csv)  ·  "
+        "All 153/153 eligible cells complete (0 unfinished, 12 N/A).",
         fontsize=7.4, color=SLATE, ha="left", va="bottom",
     )
 
