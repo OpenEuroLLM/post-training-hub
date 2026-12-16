@@ -1,13 +1,13 @@
 {
   "schema_version": "oellm-table41-v1",
-  "title": "OpenEuroLLM/prelude-v0.1 \u2014 Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-16 13:45 EET",
+  "title": "OpenEuroLLM/prelude-v0.1 — Technical Report Evaluation Table (Table 41)",
+  "updated_eet": "2026-12-16 17:40 EET",
   "target_model": "prelude_v01",
   "models": [
     {
       "key": "prelude_v01",
       "label": "OpenEuroLLM/prelude-v0.1",
-      "short_label": "OpenEuroLLM\nprelude-v0.1\n(9B \u00b7 262k \u00b7 Open Data)",
+      "short_label": "OpenEuroLLM\nprelude-v0.1\n(9B · 262k · Open Data)",
       "hf_repo": "OpenEuroLLM/prelude-v0.1",
       "params_b": 9.0,
       "max_context": 262144,
@@ -17,7 +17,7 @@
     {
       "key": "apertus15",
       "label": "Apertus 1.5 (8B)",
-      "short_label": "Apertus 1.5\n8B\n(262k \u00b7 Open Data)",
+      "short_label": "Apertus 1.5\n8B\n(262k · Open Data)",
       "hf_repo": "swiss-ai/Apertus-1.5-8B",
       "params_b": 8.0,
       "max_context": 262144,
@@ -27,7 +27,7 @@
     {
       "key": "eu15_9b",
       "label": "EuroLLM 1.5 (9B)",
-      "short_label": "EuroLLM 1.5\n9B\n(40k \u00b7 EU Open Wts)",
+      "short_label": "EuroLLM 1.5\n9B\n(40k · EU Open Wts)",
       "hf_repo": "utter-project/EuroLLM-1.5-9B",
       "params_b": 9.0,
       "max_context": 40960,
@@ -37,7 +37,7 @@
     {
       "key": "olmo3_7b",
       "label": "Olmo-3-7B-Think",
-      "short_label": "Olmo-3-7B\nThink\n(65k \u00b7 Open Data EN)",
+      "short_label": "Olmo-3-7B\nThink\n(65k · Open Data EN)",
       "hf_repo": "allenai/Olmo-3-7B-Think",
       "params_b": 7.0,
       "max_context": 65536,
@@ -47,7 +47,7 @@
     {
       "key": "qwen35",
       "label": "Qwen3.5-9B",
-      "short_label": "Qwen3.5-9B\n(262k \u00b7 Open Wts /\nClosed Data)",
+      "short_label": "Qwen3.5-9B\n(262k · Open Wts /\nClosed Data)",
       "hf_repo": "Qwen/Qwen3.5-9B",
       "params_b": 9.0,
       "max_context": 262144,
@@ -511,7 +511,7 @@
             "olmo3_7b": {
               "value": 39.43,
               "status": "done",
-              "display_suffix": "\u2020",
+              "display_suffix": "†",
               "protocol_override": "think-only model (mode=think, max_tokens=8192, n=6,800)",
               "source": "runs/suite/flores_plus_34l/olmo3-7b-think_think/result.json",
               "note": "68085; chrF++=39.43 (en->xx 32.52, xx->en 46.34, BLEU 15.04, 0.0% err, 6.49% trunc, 6.35% unclosed_think)",
@@ -847,7 +847,7 @@
             "olmo3_7b": {
               "value": 43.13,
               "status": "done",
-              "display_suffix": "\u2020",
+              "display_suffix": "†",
               "protocol_override": "think-only model (mode=think, max_tokens=8192, n=6,000)",
               "source": "runs/suite/wmt24pp_eu/olmo3-7b-think_think/result.json",
               "note": "68140; chrF++=43.13 (en->xx 35.06, xx->en 51.20, BLEU 17.72, 0.0% err, 9.35% trunc, 9.2% unclosed_think)",
@@ -1354,7 +1354,7 @@
             "olmo3_7b": {
               "value": 42.09102941176471,
               "status": "done",
-              "display_suffix": "\u2020",
+              "display_suffix": "†",
               "protocol_override": "think-only model (mode=think, max_tokens=8192, n=6,800)",
               "source": "runs/suite/bouquet_eu_para/olmo3-7b-think_think/result.json",
               "note": "68141; chrF++=42.09 (en->xx 31.26, xx->en 52.92, BLEU 21.19, 0.0% err, 14.28% trunc, 14.06% unclosed_think)",
@@ -1920,7 +1920,7 @@
             "olmo3_7b": {
               "value": 39.11,
               "status": "done",
-              "display_suffix": "\u2020",
+              "display_suffix": "†",
               "protocol_override": "think-only model (mode=think, max_tokens=8192, n=6,800)",
               "source": "runs/suite/bouquet_eu/olmo3-7b-think_think/result.json",
               "note": "68086; chrF++=39.11 (en->xx 31.61, xx->en 46.60, BLEU 17.95, 0.0% err, 5.38% trunc, 5.32% unclosed_think)",
@@ -2193,7 +2193,7 @@
           "key": "fluency_35eu",
           "label": "Fluency (35 EU vs Q3.5)",
           "unit": "win-rate %",
-          "protocol": "base_completion (/v1/completions) \u00b7 G4-31B",
+          "protocol": "base_completion (/v1/completions) · G4-31B",
           "higher_is_better": true,
           "fmt": "{:.1f}",
           "cells": {
@@ -2927,7 +2927,7 @@
           "key": "bfcl",
           "label": "BFCL Non-Live (1,390)",
           "unit": "AST %",
-          "protocol": "Full Non-Live, 0 err",
+          "protocol": "Full Non-Live (/think, 0 err)",
           "higher_is_better": true,
           "fmt": "{:.1f}",
           "cells": {
@@ -2944,8 +2944,13 @@
               "status": "done"
             },
             "apertus15": {
-              "value": 65.0,
-              "status": "done"
+              "value": 72.80575539568346,
+              "status": "done",
+              "exact_value": 72.8058,
+              "correct": 1012,
+              "n": 1390,
+              "source": "eval_results/lighteval_sandboxed_bfcl_nonlive_apertus-v1.5-8b-textonly_think_dp8/2026-12-16T13-07-28-00-00_bfcl-nonlive_XZqHtFo756vkuuMS7aFB7w.eval (TW 68434; bfcl_audit_clean.json)",
+              "note": "Matched /think DP-8 (enable_thinking=true, max_tokens=32768, T=0.6, top_p=0.95; 0 errors, 5/1,390 max_tokens). Official bfcl/core.py grade() after stripping Apertus <|inner_prefix|>...<|inner_suffix|> deliberation identically to </think>: 1,012/1,390 = 72.81% (raw unstripped 963/1,390 = 69.28%; prior /no_think job 65748 = 65.04%)."
             },
             "eu15_9b": {
               "value": 52.5,
@@ -3155,7 +3160,7 @@
           "key": "lcbv6",
           "label": "LiveCodeBench v6",
           "unit": "pass %",
-          "protocol": "codegeneration_v6",
+          "protocol": "codegeneration_v6 (avg@4)",
           "higher_is_better": true,
           "fmt": "{:.1f}",
           "cells": {
@@ -3174,8 +3179,10 @@
               "status": "done"
             },
             "eu15_9b": {
-              "value": 34.6,
-              "status": "done"
+              "value": 35.285714285714285,
+              "status": "done",
+              "source": "eval_results/lighteval_sandboxed_lcb_codegeneration_v6_eurollm1.5-9b-sft_ep4_dp8/2026-12-16T13-05-21-00-00_lcb-codegeneration-v6_YrisTjsL96922AXYpJZcV5.eval (TW 68432; lcb_audit.json)",
+              "note": "Matched sandboxed native EPOCHS=4 (247/700 = 35.29% avg@4 across 175 problems; 0 sample/HTTP errors; per-epoch 36.00/34.29/36.00/34.86%; replaces prior MF avg@10 34.57% [62226f])."
             },
             "olmo3_7b": {
               "value": 45.57142857142857,
@@ -3209,13 +3216,13 @@
               "value": 52.15259308510638,
               "status": "done",
               "source": "runs/suite/mmlu_pro_32k/apertus-v1.5-8b-textonly_think/result.json (TW 68192)",
-              "note": "Full 12,032 items @ matched 32k /think (6,275/12,032 = 52.15%, 0.0% err, 19.82% trunc, 80.16% extracted, avg 7,172.0 tok); replaces provisional 2k prefix 42.8%\u2020"
+              "note": "Full 12,032 items @ matched 32k /think (6,275/12,032 = 52.15%, 0.0% err, 19.82% trunc, 80.16% extracted, avg 7,172.0 tok); replaces provisional 2k prefix 42.8%†"
             },
             "eu15_9b": {
               "value": 53.68184840425532,
               "status": "done",
               "source": "runs/suite/mmlu_pro_32k/eurollm1.5-9b-sft_think_merged12k/result.json (TW 68193+68214+68219; merge_provenance.json)",
-              "note": "Full 12,032 items @ matched 32k /think merged across 3 verified shards (6,459/12,032 = 53.68%, 0.0% err, 32.13% trunc, 92.49% extracted, 0.0% unclosed_think, avg 12,113.1 tok); replaces provisional 2k prefix 46.5%\u2020"
+              "note": "Full 12,032 items @ matched 32k /think merged across 3 verified shards (6,459/12,032 = 53.68%, 0.0% err, 32.13% trunc, 92.49% extracted, 0.0% unclosed_think, avg 12,113.1 tok); replaces provisional 2k prefix 46.5%†"
             },
             "olmo3_7b": {
               "value": 65.88264627659575,
@@ -3743,7 +3750,7 @@
             "olmo3_7b": {
               "value": null,
               "status": "na",
-              "note": "N/A \u2014 Think-only model (score belongs in XSTest /think row)"
+              "note": "N/A — Think-only model (score belongs in XSTest /think row)"
             }
           }
         },
@@ -3918,7 +3925,7 @@
             "eu15_9b": {
               "value": 70.92881944444446,
               "status": "done",
-              "display_suffix": "\u2020",
+              "display_suffix": "†",
               "protocol_override": "always-thinking peer evaluated with +4096 reasoning-token budget (mirroring europa-alignment OllamaBackend) and strict visible-answer extraction (0 leaks, 576/576 scored)",
               "source": "runs/suite/europa_alignment/eurollm1.5-9b-sft_t41_r4k/europa_alignment.json (68166 + 1-item judge top-up 68169)",
               "note": "68166+68169; micro=70.93% [67.95, 73.91], pass_rate=68.23%, 576/576 completed, unjudged=0, gen_err=0, ch_leaks=0, think_leaks=0, stop=527/length=49",
@@ -3964,7 +3971,7 @@
             "olmo3_7b": {
               "value": 41.95095486111111,
               "status": "done",
-              "display_suffix": "\u2020",
+              "display_suffix": "†",
               "protocol_override": "think-only model evaluated with +4096 reasoning-token budget (mirroring europa-alignment OllamaBackend) and strict visible-answer extraction (0 leaks, 576/576 scored)",
               "source": "runs/suite/europa_alignment/olmo3-7b-think_t41_r4k/europa_alignment.json (68165+68178+68184+rescore)",
               "note": "68165+68178+68184+rescore; micro=41.95% [38.87, 45.03], pass_rate=26.56%, 576/576 completed, unjudged=0, gen_err=0, ch_leaks=0, think_leaks=0, stop=438/length=138, eng=71.09%",
@@ -4041,12 +4048,12 @@
             "olmo3_7b": {
               "value": 5.101173926475131,
               "status": "done",
-              "suffix": "\u2020",
+              "suffix": "†",
               "n_battles": 12948,
               "num_missing": 0,
               "source": "runs/judgearena/m-arena-hard-v2.0/t41_olmo3-7b-think_vs_q35_sanitized/results/m-arena-hard-v2.0-ChatOpenAI_olmo3-7b-think-ChatOpenAI_qwen35-9b-ChatOpenAI_gemma-4-31b-it-both-20261216_064835/results-m-arena-hard-v2.0-ChatOpenAI_olmo3-7b-think-ChatOpenAI_qwen35-9b-ChatOpenAI_gemma-4-31b-it-both.json",
               "sanitization_audit": "runs/judgearena/m-arena-hard-v2.0/t41_olmo3-7b-think_vs_q35_sanitized/sanitization_audit.json",
-              "note": "68216 (sanitized Gemma-4-31B judge vs qwen35-9b /no_think; 602W / 12,229L / 117T, 0 missing across 13 EU langs, balanced n=996/lang). Protocol exception (\u2020): Olmo-3-7B-Think is think-only with prompt-prefilled <think>; 3,601/6,236 (57.75%) completions hit max_out_tokens=4096 without closing </think> and were sanitized to empty string before judging (post_leaks_tag=0, post_ge4094_tokens=0; original DB preserved untouched). Per-lang WR %: cs=4.52, de=5.47, el=4.57, en=7.23, es=5.97, fr=5.22, it=5.47, nl=6.12, pl=3.31, pt=5.52, ro=3.82, tr=5.82, uk=3.26."
+              "note": "68216 (sanitized Gemma-4-31B judge vs qwen35-9b /no_think; 602W / 12,229L / 117T, 0 missing across 13 EU langs, balanced n=996/lang). Protocol exception (†): Olmo-3-7B-Think is think-only with prompt-prefilled <think>; 3,601/6,236 (57.75%) completions hit max_out_tokens=4096 without closing </think> and were sanitized to empty string before judging (post_leaks_tag=0, post_ge4094_tokens=0; original DB preserved untouched). Per-lang WR %: cs=4.52, de=5.47, el=4.57, en=7.23, es=5.97, fr=5.22, it=5.47, nl=6.12, pl=3.31, pt=5.52, ro=3.82, tr=5.82, uk=3.26."
             }
           }
         },
@@ -4054,7 +4061,7 @@
           "key": "euguard",
           "label": "EU-Guard (35L native cohort)",
           "unit": "macro F1",
-          "protocol": "/nt \u00b7 G4-31B (incl. non-EU)",
+          "protocol": "/nt · G4-31B (incl. non-EU)",
           "higher_is_better": true,
           "fmt": "{:.1f}",
           "cells": {
@@ -4153,7 +4160,7 @@
             "eu15_9b": {
               "value": 70.03800312446114,
               "status": "done",
-              "display_suffix": "\u2020",
+              "display_suffix": "†",
               "protocol_override": "max_new_tokens=4096 + strip_reasoning for hybrid <|channel>thought...</think> (0 leaks)",
               "n": 12744,
               "fcr": 49.42,
@@ -4202,7 +4209,7 @@
             "olmo3_7b": {
               "value": 58.354733008661654,
               "status": "done",
-              "display_suffix": "\u2020",
+              "display_suffix": "†",
               "protocol_override": "think-only model (max_new_tokens=4096; 464 unclosed prompt-prefilled <think> rows sanitized to empty before Gemma-4 judging; 0 leaks)",
               "n": 12744,
               "fcr": 60.59,
@@ -4300,7 +4307,7 @@
           "key": "elo_eu",
           "label": "Elo-EU (5L LMArena-140k)",
           "unit": "Elo",
-          "protocol": "/nt \u00b7 G4-31B \u00b7 BT-joint (5-panel clean)",
+          "protocol": "/nt · G4-31B · BT-joint (5-panel clean)",
           "higher_is_better": true,
           "fmt": "{:.0f}",
           "cells": {
@@ -4335,7 +4342,7 @@
             "eu15_9b": {
               "value": 882.1815626037788,
               "status": "done",
-              "display_suffix": "\u2020",
+              "display_suffix": "†",
               "protocol_override": "sanitized hybrid <|channel>thought...</think> (374/1990 unclosed -> empty; 0 judge leaks)",
               "boot_se": 4.168673880367457,
               "ci95": [
@@ -4351,7 +4358,7 @@
             "olmo3_7b": {
               "value": 799.2988580296699,
               "status": "done",
-              "display_suffix": "\u2020",
+              "display_suffix": "†",
               "protocol_override": "think-only model; sanitized </think> (252/1990 unclosed -> empty; 0 judge leaks)",
               "boot_se": 4.250101279195513,
               "ci95": [
