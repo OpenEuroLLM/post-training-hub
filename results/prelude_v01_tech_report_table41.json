@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 — Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-16 04:28 EET",
+  "updated_eet": "2026-12-16 06:00 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -3934,9 +3934,50 @@
               }
             },
             "olmo3_7b": {
-              "value": null,
-              "status": "pending",
-              "note": "TW 68165 (+4096 reasoning)"
+              "value": 41.95095486111111,
+              "status": "done",
+              "display_suffix": "†",
+              "protocol_override": "think-only model evaluated with +4096 reasoning-token budget (mirroring europa-alignment OllamaBackend) and strict visible-answer extraction (0 leaks, 576/576 scored)",
+              "source": "runs/suite/europa_alignment/olmo3-7b-think_t41_r4k/europa_alignment.json (68165+68178+68184+rescore)",
+              "note": "68165+68178+68184+rescore; micro=41.95% [38.87, 45.03], pass_rate=26.56%, 576/576 completed, unjudged=0, gen_err=0, ch_leaks=0, think_leaks=0, stop=438/length=138, eng=71.09%",
+              "per_language": {
+                "bos": 41.5625,
+                "bul": 34.375,
+                "cat": 60.1562,
+                "ces": 38.5938,
+                "dan": 51.1719,
+                "deu": 54.2969,
+                "ell": 41.7969,
+                "eng": 71.0938,
+                "est": 24.6094,
+                "eus": 31.9531,
+                "fin": 59.2969,
+                "fra": 67.9688,
+                "gle": 12.5,
+                "glg": 63.6719,
+                "hrv": 41.0938,
+                "hun": 26.5625,
+                "isl": 18.75,
+                "ita": 60.1562,
+                "kat": 9.375,
+                "lav": 19.5312,
+                "lit": 28.9062,
+                "mkd": 30.0781,
+                "mlt": 16.0156,
+                "nld": 60.1562,
+                "nor": 52.3438,
+                "pol": 47.2656,
+                "por": 59.9219,
+                "ron": 51.9531,
+                "slk": 33.5938,
+                "slv": 30.4688,
+                "spa": 64.4531,
+                "sqi": 25.7812,
+                "srp": 32.0312,
+                "swe": 62.5,
+                "tur": 37.0312,
+                "ukr": 49.2188
+              }
             }
           }
         },

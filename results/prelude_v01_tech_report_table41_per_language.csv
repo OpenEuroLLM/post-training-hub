@@ -1290,6 +1290,42 @@ C. Long Context (Skip RULER Beyond Native max_position_embeddings),oneruler,OneR
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),swe,86.72
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),tur,79.69
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,eu15_9b,EuroLLM 1.5 (9B),ukr,90.78
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,bos,41.56
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,bul,34.38
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,cat,60.16
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,ces,38.59
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,dan,51.17
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,deu,54.30
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,ell,41.80
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,eng,71.09
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,est,24.61
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,eus,31.95
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,fin,59.30
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,fra,67.97
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,gle,12.50
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,glg,63.67
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,hrv,41.09
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,hun,26.56
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,isl,18.75
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,ita,60.16
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,kat,9.38
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,lav,19.53
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,lit,28.91
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,mkd,30.08
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,mlt,16.02
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,nld,60.16
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,nor,52.34
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,pol,47.27
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,por,59.92
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,ron,51.95
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,slk,33.59
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,slv,30.47
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,spa,64.45
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,sqi,25.78
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,srp,32.03
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,swe,62.50
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,tur,37.03
+"D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,olmo3_7b,Olmo-3-7B-Think,ukr,49.22
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,bos,87.11
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,bul,82.97
 "D. Safety Calibration, Alignment & Human/Judge Preference",ea_36l_nt,EUROPA Alignment (36L /nt),micro %,qwen35,Qwen3.5-9B,cat,82.50
