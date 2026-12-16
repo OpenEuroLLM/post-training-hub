@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 — Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-16 09:30 EET",
+  "updated_eet": "2026-12-16 09:43 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -3100,7 +3100,7 @@
             "olmo3_7b": {
               "value": null,
               "status": "running",
-              "note": "TW 68201 + 68213 (16 GPUs disjoint lang shards, 0 new errors)"
+              "note": "TW 68201 + 68213 (16 GPUs, 2,233/3,000 combined unique OK, ~25m left)"
             }
           }
         },
@@ -3208,7 +3208,7 @@
             "olmo3_7b": {
               "value": null,
               "status": "running",
-              "note": "TW 68203 + 68212 (16 GPUs disjoint index shards @ 8850, 0 new errors)"
+              "note": "TW 68203 + 68212 (16 GPUs, 8,485/12,032 combined unique OK, 0 new errors)"
             }
           }
         },
@@ -3288,7 +3288,7 @@
             "olmo3_7b": {
               "value": null,
               "status": "running",
-              "note": "TW 68202 (DP-8, 5,226/5,880, 0 new errors)"
+              "note": "TW 68202 (DP-8, 5,486/5,880, ~10m left, 0 new errors)"
             }
           }
         }
@@ -3382,9 +3382,11 @@
               "note": "68019-68026 (8/8 shards complete); exact 9-task match to 65k/131k (niah_single_1=22.0, mk1=25.0, mk2=0.0, mk3=0.0, mq=1.75, mv=5.5, cwe=6.4, hotpot=12.0, squad=12.67)"
             },
             "qwen35": {
-              "value": null,
-              "status": "running",
-              "note": "TW 68217 (8-GPU local-completions API pool for 9th task niah_multikey_3, 79/100; 8/9 tasks preserved)"
+              "value": 86.55740740740741,
+              "status": "done",
+              "num_tasks": 9,
+              "source": "runs/suite/ruler_tw/qwen35-9b/262144_sharded/aggregated_summary.json",
+              "note": "Exact 9/9 tasks (n=100 each, max_model_len=262144, AITER=0; 9th task niah_multikey_3 completed in job 68217 via 8-GPU vLLM local-completions API pool): niah_single_1=100.0, mk1=100.0, mk2=99.0, mk3=98.0, mv=100.0, mq=100.0, cwe=79.6, hotpot=56.0, squad=46.42"
             },
             "apertus15": {
               "value": 41.90555555555555,
