@@ -892,6 +892,22 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,eu15_9b,EuroLLM 1.5 (9B),sv,55.44
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,eu15_9b,EuroLLM 1.5 (9B),tr,53.14
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,eu15_9b,EuroLLM 1.5 (9B),uk,54.07
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,olmo3_7b,Olmo-3-7B-Think,cs,31.10
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,olmo3_7b,Olmo-3-7B-Think,de,38.71
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,olmo3_7b,Olmo-3-7B-Think,el,27.98
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,olmo3_7b,Olmo-3-7B-Think,en,55.73
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,olmo3_7b,Olmo-3-7B-Think,es,40.67
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,olmo3_7b,Olmo-3-7B-Think,fr,40.43
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,olmo3_7b,Olmo-3-7B-Think,it,37.54
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,olmo3_7b,Olmo-3-7B-Think,lt,30.07
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,olmo3_7b,Olmo-3-7B-Think,nl,36.50
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,olmo3_7b,Olmo-3-7B-Think,pl,32.87
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,olmo3_7b,Olmo-3-7B-Think,pt,39.91
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,olmo3_7b,Olmo-3-7B-Think,ro,35.62
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,olmo3_7b,Olmo-3-7B-Think,sr,28.81
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,olmo3_7b,Olmo-3-7B-Think,sv,35.96
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,olmo3_7b,Olmo-3-7B-Think,tr,32.40
+"A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,olmo3_7b,Olmo-3-7B-Think,uk,30.87
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,cs,72.17
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,de,72.24
 "A. Multilingual Knowledge, Translation & European Fluency",global_mmlu,Global-MMLU (16L EU),acc %,qwen35,Qwen3.5-9B,el,68.71
@@ -1060,12 +1076,12 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,apertus15,Apertus 1.5 (8B),fr,33.60
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,apertus15,Apertus 1.5 (8B),it,33.40
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,apertus15,Apertus 1.5 (8B),pt,34.60
-"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,eu15_9b,EuroLLM 1.5 (9B),de,41.80
-"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,eu15_9b,EuroLLM 1.5 (9B),en,43.80
-"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,eu15_9b,EuroLLM 1.5 (9B),es,43.80
-"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,eu15_9b,EuroLLM 1.5 (9B),fr,44.20
-"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,eu15_9b,EuroLLM 1.5 (9B),it,43.60
-"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,eu15_9b,EuroLLM 1.5 (9B),pt,45.00
+"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,eu15_9b,EuroLLM 1.5 (9B),de,49.40
+"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,eu15_9b,EuroLLM 1.5 (9B),en,56.40
+"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,eu15_9b,EuroLLM 1.5 (9B),es,55.60
+"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,eu15_9b,EuroLLM 1.5 (9B),fr,50.80
+"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,eu15_9b,EuroLLM 1.5 (9B),it,55.40
+"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,eu15_9b,EuroLLM 1.5 (9B),pt,56.40
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,qwen35,Qwen3.5-9B,de,27.40
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,qwen35,Qwen3.5-9B,en,32.00
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,qwen35,Qwen3.5-9B,es,31.80

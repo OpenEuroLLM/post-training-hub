@@ -11,7 +11,7 @@ fluency_35eu,Fluency (35 EU vs Q3.5),eu15_9b,EuroLLM 1.5 (9B),done,26.8,,,runs/j
 fluency_35eu,Fluency (35 EU vs Q3.5),olmo3_7b,Olmo-3-7B-Think,done,15.8,,,runs/judgearena/fluency/t41_basecomp_olmo3-7b-think_vs_q35/results/fluency-OpenAI_olmo3-7b-think-OpenAI_qwen35-9b-ChatOpenAI_gemma-4-31b-it-both-*/results-*.json,"68094; raw /v1/completions base_completion vs OpenAI/qwen35-9b (1,692W / 10,953L / 887T, 0 missing, ch_tags=0); flagged as base-model continuation benchmark"
 fluency_35eu,Fluency (35 EU vs Q3.5),qwen35,Qwen3.5-9B,na,N/A,,,,Ref (50.0)
 belebele,Belebele (29L EU),olmo3_7b,Olmo-3-7B-Think,done,42.2,,,runs/suite/belebele_29l/olmo3-7b-think/__shared_silo__scratch__models__Olmo-3-7B-Think/results_2026-12-16T00-58-17.433347.json,"TW 68163; canonical 5-shot lm-eval across 29 EU languages (n=900/lang, 26,100 total; en=80.44%)"
-global_mmlu,Global-MMLU (16L EU),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW gmmlu16
+global_mmlu,Global-MMLU (16L EU),olmo3_7b,Olmo-3-7B-Think,done,35.9,,,runs/suite/global_mmlu_16l/olmo3-7b-think/__shared_silo__scratch__models__Olmo-3-7B-Think/results_2026-12-16T02-25-33.157213.json,TW 68113; canonical 5-shot lm-eval across 16 EU languages (en=55.73%)
 include20,INCLUDE-20 (20L EU),olmo3_7b,Olmo-3-7B-Think,done,35.1,,,runs/suite/include_20/olmo3-7b-think (67970),
 ifbench,IFBench Strict,olmo3_7b,Olmo-3-7B-Think,done,34.0,,,"MF joburdge-tb-ee5205-lighteval-ifbench-test (7/300 MAX_TOKENS, 0 err)",
 m_ifeval,M-IFEval (EN/FR/ES),prelude_v01,OpenEuroLLM/prelude-v0.1,done,78.0,,,,TW 67932 (74.3/77.0/82.6)
@@ -29,8 +29,8 @@ aime25,AIME 2025 (avg@8),olmo3_7b,Olmo-3-7B-Think,done,65.0,,,MF joburdge-tb-546
 gpqa,GPQA-Diamond (@4),prelude_v01,OpenEuroLLM/prelude-v0.1,done,40.2,,,,MF 7395b9 (40.15%)
 gpqa,GPQA-Diamond (@4),eu15_9b,EuroLLM 1.5 (9B),done,34.5,,,MF joburdge-tb-c1d63c-lighteval-dp8-gpqa-diamond,"4 epochs x 198 = 792 samples, T=0.6 top-p=0.95 max_tokens=32768, 112/792 (14.14%) MAX_TOKENS cap hits, 0 errors"
 gpqa,GPQA-Diamond (@4),olmo3_7b,Olmo-3-7B-Think,done,40.8,,,MF joburdge-tb-3240b6-lighteval-dp8-gpqa-diamond,"4 epochs x 198 = 792 samples, 7/792 (0.88%) MAX_TOKENS, 0 errors, olmo3 parser"
-polymath,PolyMath EU (16k/32k),eu15_9b,EuroLLM 1.5 (9B),done,43.7†,†,,,
-polymath,PolyMath EU (16k/32k),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW 67951
+polymath,PolyMath EU (16k/32k),eu15_9b,EuroLLM 1.5 (9B),done,54.0,,,runs/suite/polymath_eu_32k/eurollm1.5-9b-sft_think/result.json (68147),"TW 68147 matched 32k upgrade (n=3,000, 0.0% err, 7.4% trunc, dw_acc=37.11%, low=88.93/med=61.33/high=45.20/top=20.53)"
+polymath,PolyMath EU (16k/32k),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW 68049 (32k)
 polymath,PolyMath EU (16k/32k),qwen35,Qwen3.5-9B,done,29.7†,†,,,
 heplus,HumanEval+ (avg@8),apertus15,Apertus 1.5 (8B),done,63.9,,,"runs/suite/humaneval_plus_ep8/apertus-v1.5-8b-think-enabled (68015, enable_thinking=true)",
 heplus,HumanEval+ (avg@8),olmo3_7b,Olmo-3-7B-Think,done,90.3,,,,"MF 44b837 (avg@8, 164x8=1,312, 2/1,312 MAX_TOKENS, 0 err, olmo3 parser)"

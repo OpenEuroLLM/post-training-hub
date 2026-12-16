@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 — Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-16 04:13 EET",
+  "updated_eet": "2026-12-16 04:28 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -2520,9 +2520,28 @@
               }
             },
             "olmo3_7b": {
-              "value": null,
-              "status": "running",
-              "note": "TW gmmlu16"
+              "value": 35.947515,
+              "status": "done",
+              "source": "runs/suite/global_mmlu_16l/olmo3-7b-think/__shared_silo__scratch__models__Olmo-3-7B-Think/results_2026-12-16T02-25-33.157213.json",
+              "note": "TW 68113; canonical 5-shot lm-eval across 16 EU languages (en=55.73%)",
+              "per_language": {
+                "cs": 31.0996,
+                "de": 38.7124,
+                "el": 27.9803,
+                "en": 55.7257,
+                "es": 40.6708,
+                "fr": 40.4287,
+                "it": 37.5445,
+                "lt": 30.0669,
+                "nl": 36.4976,
+                "pl": 32.8657,
+                "pt": 39.9088,
+                "ro": 35.6217,
+                "sr": 28.8064,
+                "sv": 35.9564,
+                "tr": 32.4028,
+                "uk": 30.8717
+              }
             }
           }
         },
@@ -3022,7 +3041,7 @@
           "key": "polymath",
           "label": "PolyMath EU (16k/32k)",
           "unit": "macro %",
-          "protocol": "32k (v0.1/Ap), 16k (Q3.5/EU1.5)",
+          "protocol": "32k (v0.1/Ap/EU1.5), 16k (Q3.5)",
           "higher_is_better": true,
           "fmt": "{:.1f}",
           "cells": {
@@ -3065,23 +3084,23 @@
               }
             },
             "eu15_9b": {
-              "value": 43.7,
+              "value": 54.0,
               "status": "done",
+              "source": "runs/suite/polymath_eu_32k/eurollm1.5-9b-sft_think/result.json (68147)",
+              "note": "TW 68147 matched 32k upgrade (n=3,000, 0.0% err, 7.4% trunc, dw_acc=37.11%, low=88.93/med=61.33/high=45.20/top=20.53)",
               "per_language": {
-                "de": 41.8,
-                "en": 43.8,
-                "es": 43.8,
-                "fr": 44.2,
-                "it": 43.6,
-                "pt": 45.0
-              },
-              "display_suffix": "†",
-              "footnote": "†16k cap (32k running)"
+                "de": 49.4,
+                "en": 56.4,
+                "es": 55.6,
+                "fr": 50.8,
+                "it": 55.4,
+                "pt": 56.4
+              }
             },
             "olmo3_7b": {
               "value": null,
               "status": "running",
-              "note": "TW 67951"
+              "note": "TW 68049 (32k)"
             }
           }
         },
