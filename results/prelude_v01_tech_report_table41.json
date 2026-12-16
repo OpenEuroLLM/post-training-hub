@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 — Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-16 06:00 EET",
+  "updated_eet": "2026-12-16 06:58 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -3188,10 +3188,10 @@
               "note": "16k done; 32k TW 67484"
             },
             "qwen35": {
-              "value": 71.7,
+              "value": 82.31,
               "status": "done",
-              "display_suffix": "†",
-              "footnote": "†2k prefix (full 12k running)"
+              "source": "runs/suite/mmlu_pro_32k/qwen35-9b_think/result.json (68145+68177+68186)",
+              "note": "Full 12,032 items @ 32k budget (0.0% err, 0.43% trunc, 99.57% extracted, avg 5,267.8 tok); replaces 2k prefix 71.7%"
             },
             "apertus15": {
               "value": 42.8,
@@ -3208,7 +3208,7 @@
             "olmo3_7b": {
               "value": null,
               "status": "running",
-              "note": "TW 67949"
+              "note": "TW 68190 (32k)"
             }
           }
         },

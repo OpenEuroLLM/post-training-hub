@@ -39,8 +39,8 @@ lcbv6,LiveCodeBench v6,olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,MF 144836
 mmlu_pro,MMLU-Pro (12k),prelude_v01,OpenEuroLLM/prelude-v0.1,done,64.4,,,,16k done; 32k TW 67484
 mmlu_pro,MMLU-Pro (12k),apertus15,Apertus 1.5 (8B),done,42.8†,†,,,
 mmlu_pro,MMLU-Pro (12k),eu15_9b,EuroLLM 1.5 (9B),done,46.5†,†,,,
-mmlu_pro,MMLU-Pro (12k),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW 67949
-mmlu_pro,MMLU-Pro (12k),qwen35,Qwen3.5-9B,done,71.7†,†,,,
+mmlu_pro,MMLU-Pro (12k),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW 68190 (32k)
+mmlu_pro,MMLU-Pro (12k),qwen35,Qwen3.5-9B,done,82.3,,,runs/suite/mmlu_pro_32k/qwen35-9b_think/result.json (68145+68177+68186),"Full 12,032 items @ 32k budget (0.0% err, 0.43% trunc, 99.57% extracted, avg 5,267.8 tok); replaces 2k prefix 71.7%"
 mmlu_prox,MMLU-ProX-Lite (10L),prelude_v01,OpenEuroLLM/prelude-v0.1,done,61.3,,,,16k done; 32k TW 67537
 mmlu_prox,MMLU-ProX-Lite (10L),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,TW 67950
 ruler_65k,RULER 65k (9-task),prelude_v01,OpenEuroLLM/prelude-v0.1,done,79.7,,,runs/suite/ruler_tw/prelude-s2-merge-trio-safe/65536,
