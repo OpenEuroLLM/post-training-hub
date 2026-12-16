@@ -30,19 +30,19 @@ gpqa,GPQA-Diamond (@4),prelude_v01,OpenEuroLLM/prelude-v0.1,done,40.2,,,,,MF 739
 gpqa,GPQA-Diamond (@4),eu15_9b,EuroLLM 1.5 (9B),done,34.5,,,,MF joburdge-tb-c1d63c-lighteval-dp8-gpqa-diamond,"4 epochs x 198 = 792 samples, T=0.6 top-p=0.95 max_tokens=32768, 112/792 (14.14%) MAX_TOKENS cap hits, 0 errors"
 gpqa,GPQA-Diamond (@4),olmo3_7b,Olmo-3-7B-Think,done,40.8,,,,MF joburdge-tb-3240b6-lighteval-dp8-gpqa-diamond,"4 epochs x 198 = 792 samples, 7/792 (0.88%) MAX_TOKENS, 0 errors, olmo3 parser"
 polymath,PolyMath EU (16k/32k),eu15_9b,EuroLLM 1.5 (9B),done,54.0,,,,runs/suite/polymath_eu_32k/eurollm1.5-9b-sft_think/result.json (68147),"TW 68147 matched 32k upgrade (n=3,000, 0.0% err, 7.4% trunc, dw_acc=37.11%, low=88.93/med=61.33/high=45.20/top=20.53)"
-polymath,PolyMath EU (16k/32k),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,,"TW 68201+68213 (16 GPUs, 2,605/3,000 combined unique OK, 0 new errors)"
+polymath,PolyMath EU (16k/32k),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,,"TW 68201+68213 (16 GPUs, 2,656/3,000 combined unique OK, ~20m left, 0 new errors)"
 polymath,PolyMath EU (16k/32k),qwen35,Qwen3.5-9B,done,58.8,,,,runs/suite/polymath_eu_32k/qwen35-9b_think/result.json (68044+68170+68187),"Matched 32k upgrade (n=3,000, 0.0% err, 30.73% trunc, dw_acc=41.45%, low=80.4/med=77.6/high=58.13/top=19.2)"
 heplus,HumanEval+ (avg@8),apertus15,Apertus 1.5 (8B),done,63.9,,,,"runs/suite/humaneval_plus_ep8/apertus-v1.5-8b-think-enabled (68015, enable_thinking=true)",
 heplus,HumanEval+ (avg@8),olmo3_7b,Olmo-3-7B-Think,done,90.3,,,,,"MF 44b837 (avg@8, 164x8=1,312, 2/1,312 MAX_TOKENS, 0 err, olmo3 parser)"
-lcbv6,LiveCodeBench v6,prelude_v01,OpenEuroLLM/prelude-v0.1,running,[RUNNING],,,,,TW 68196 (ep=4) + MF 8211b4
-lcbv6,LiveCodeBench v6,olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,,TW 68197 (ep=4) + MF 144836
+lcbv6,LiveCodeBench v6,prelude_v01,OpenEuroLLM/prelude-v0.1,running,[RUNNING],,,,,"TW 68196 (native EPOCHS=4, 495/700 = 70.7%)"
+lcbv6,LiveCodeBench v6,olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,,"TW 68197 (native EPOCHS=4, 265/700 = 37.9%)"
 mmlu_pro,MMLU-Pro (12k),prelude_v01,OpenEuroLLM/prelude-v0.1,done,61.2,,,,runs/suite/mmlu_pro_32k/prelude-s2-merge-trio-safe_think/result.json (TW 68191),"Full 12,032 items @ matched 32k /think (7,369/12,032 = 61.25%, 0.0% err, 18.58% trunc, 81.41% extracted, 0.0% unclosed_think, avg 7,940.5 tok); replaces prior 16k run (64.4%)"
 mmlu_pro,MMLU-Pro (12k),apertus15,Apertus 1.5 (8B),done,52.2,,,,runs/suite/mmlu_pro_32k/apertus-v1.5-8b-textonly_think/result.json (TW 68192),"Full 12,032 items @ matched 32k /think (6,275/12,032 = 52.15%, 0.0% err, 19.82% trunc, 80.16% extracted, avg 7,172.0 tok); replaces provisional 2k prefix 42.8%†"
-mmlu_pro,MMLU-Pro (12k),eu15_9b,EuroLLM 1.5 (9B),done,46.5†,†,,"†2k prefix (full 12k @ 32k at 11,977/12,032: TW 68193+68214+68219)",,"†2k prefix (full 12k @ 32k at 11,977/12,032: TW 68193+68214+68219)"
-mmlu_pro,MMLU-Pro (12k),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,,"TW 68203+68212+68221 (24 GPUs, 11,525/12,032 combined unique OK, 0 new errors)"
+mmlu_pro,MMLU-Pro (12k),eu15_9b,EuroLLM 1.5 (9B),done,53.7,,,,runs/suite/mmlu_pro_32k/eurollm1.5-9b-sft_think_merged12k/result.json (TW 68193+68214+68219; merge_provenance.json),"Full 12,032 items @ matched 32k /think merged across 3 verified shards (6,459/12,032 = 53.68%, 0.0% err, 32.13% trunc, 92.49% extracted, 0.0% unclosed_think, avg 12,113.1 tok); replaces provisional 2k prefix 46.5%†"
+mmlu_pro,MMLU-Pro (12k),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,,"TW 68203+68212+68221 (24 GPUs, 11,657/12,032 combined unique OK, ~10m left, 0 new errors)"
 mmlu_pro,MMLU-Pro (12k),qwen35,Qwen3.5-9B,done,82.3,,,,runs/suite/mmlu_pro_32k/qwen35-9b_think/result.json (68145+68177+68186),"Full 12,032 items @ 32k budget (0.0% err, 0.43% trunc, 99.57% extracted, avg 5,267.8 tok); replaces 2k prefix 71.7%"
 mmlu_prox,MMLU-ProX-Lite (10L),prelude_v01,OpenEuroLLM/prelude-v0.1,done,61.3,,,,,16k done; 32k TW 67537
-mmlu_prox,MMLU-ProX-Lite (10L),olmo3_7b,Olmo-3-7B-Think,running,[RUNNING],,,,,"TW 68202 (DP-8, 5,875/5,880, 5 items left, 0 new errors)"
+mmlu_prox,MMLU-ProX-Lite (10L),olmo3_7b,Olmo-3-7B-Think,done,57.5,,,,runs/suite/mmlu_prox_lite_32k/olmo3-7b-think_think/result.json (TW 68202),"Full 5,880 items (n=588/lang across 10 EU langs @ 32k /think: 3,379/5,880 = 57.47% exact / 57.46% rounded-lang macro, 0.0% err, 0.36% trunc, 99.64% extracted, avg 6,873.0 tok)"
 ruler_65k,RULER 65k (9-task),prelude_v01,OpenEuroLLM/prelude-v0.1,done,79.7,,,,runs/suite/ruler_tw/prelude-s2-merge-trio-safe/65536,
 ruler_65k,RULER 65k (9-task),eu15_9b,EuroLLM 1.5 (9B),na,N/A,,,,,40k max_pos
 ruler_65k,RULER 65k (9-task),olmo3_7b,Olmo-3-7B-Think,done,38.0,,,,"runs/suite/ruler_tw/olmo3-7b-think/65536_sharded (9 exact tasks: niah_single_1=96.0, niah_multikey_1=49.0 [job 68148], niah_multikey_2=23.0, niah_multikey_3=4.0, niah_multivalue=63.75, niah_multiquery=44.25, ruler_cwe=4.4, ruler_qa_hotpot=32.0, ruler_qa_squad=25.42)",

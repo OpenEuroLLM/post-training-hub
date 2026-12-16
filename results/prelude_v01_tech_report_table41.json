@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 — Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-16 11:13 EET",
+  "updated_eet": "2026-12-16 11:29 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -3100,7 +3100,7 @@
             "olmo3_7b": {
               "value": null,
               "status": "running",
-              "note": "TW 68201+68213 (16 GPUs, 2,605/3,000 combined unique OK, 0 new errors)"
+              "note": "TW 68201+68213 (16 GPUs, 2,656/3,000 combined unique OK, ~20m left, 0 new errors)"
             }
           }
         },
@@ -3153,7 +3153,7 @@
             "prelude_v01": {
               "value": null,
               "status": "running",
-              "note": "TW 68196 (ep=4) + MF 8211b4"
+              "note": "TW 68196 (native EPOCHS=4, 495/700 = 70.7%)"
             },
             "qwen35": {
               "value": 38.9,
@@ -3170,7 +3170,7 @@
             "olmo3_7b": {
               "value": null,
               "status": "running",
-              "note": "TW 68197 (ep=4) + MF 144836"
+              "note": "TW 68197 (native EPOCHS=4, 265/700 = 37.9%)"
             }
           }
         },
@@ -3201,15 +3201,15 @@
               "note": "Full 12,032 items @ matched 32k /think (6,275/12,032 = 52.15%, 0.0% err, 19.82% trunc, 80.16% extracted, avg 7,172.0 tok); replaces provisional 2k prefix 42.8%†"
             },
             "eu15_9b": {
-              "value": 46.5,
+              "value": 53.68184840425532,
               "status": "done",
-              "display_suffix": "†",
-              "footnote": "†2k prefix (full 12k @ 32k at 11,977/12,032: TW 68193+68214+68219)"
+              "source": "runs/suite/mmlu_pro_32k/eurollm1.5-9b-sft_think_merged12k/result.json (TW 68193+68214+68219; merge_provenance.json)",
+              "note": "Full 12,032 items @ matched 32k /think merged across 3 verified shards (6,459/12,032 = 53.68%, 0.0% err, 32.13% trunc, 92.49% extracted, 0.0% unclosed_think, avg 12,113.1 tok); replaces provisional 2k prefix 46.5%†"
             },
             "olmo3_7b": {
               "value": null,
               "status": "running",
-              "note": "TW 68203+68212+68221 (24 GPUs, 11,525/12,032 combined unique OK, 0 new errors)"
+              "note": "TW 68203+68212+68221 (24 GPUs, 11,657/12,032 combined unique OK, ~10m left, 0 new errors)"
             }
           }
         },
@@ -3287,9 +3287,22 @@
               }
             },
             "olmo3_7b": {
-              "value": null,
-              "status": "running",
-              "note": "TW 68202 (DP-8, 5,875/5,880, 5 items left, 0 new errors)"
+              "value": 57.465986394557824,
+              "status": "done",
+              "source": "runs/suite/mmlu_prox_lite_32k/olmo3-7b-think_think/result.json (TW 68202)",
+              "note": "Full 5,880 items (n=588/lang across 10 EU langs @ 32k /think: 3,379/5,880 = 57.47% exact / 57.46% rounded-lang macro, 0.0% err, 0.36% trunc, 99.64% extracted, avg 6,873.0 tok)",
+              "per_language": {
+                "cs": 52.89,
+                "de": 60.71,
+                "en": 66.16,
+                "es": 60.54,
+                "fr": 61.56,
+                "hu": 46.43,
+                "it": 59.01,
+                "pt": 62.24,
+                "sr": 49.15,
+                "uk": 55.95
+              }
             }
           }
         }

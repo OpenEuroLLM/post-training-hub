@@ -1118,6 +1118,16 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,eu15_9b,EuroLLM 1.5 (9B),pt,55.44
 "B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,eu15_9b,EuroLLM 1.5 (9B),sr,54.25
 "B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,eu15_9b,EuroLLM 1.5 (9B),uk,56.29
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,olmo3_7b,Olmo-3-7B-Think,cs,52.89
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,olmo3_7b,Olmo-3-7B-Think,de,60.71
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,olmo3_7b,Olmo-3-7B-Think,en,66.16
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,olmo3_7b,Olmo-3-7B-Think,es,60.54
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,olmo3_7b,Olmo-3-7B-Think,fr,61.56
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,olmo3_7b,Olmo-3-7B-Think,hu,46.43
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,olmo3_7b,Olmo-3-7B-Think,it,59.01
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,olmo3_7b,Olmo-3-7B-Think,pt,62.24
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,olmo3_7b,Olmo-3-7B-Think,sr,49.15
+"B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,olmo3_7b,Olmo-3-7B-Think,uk,55.95
 "B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,cs,78.40
 "B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,de,76.19
 "B. Instruction Following, Tool Use, Math, Science & Code",mmlu_prox,MMLU-ProX-Lite (10L),acc %,qwen35,Qwen3.5-9B,en,79.25
