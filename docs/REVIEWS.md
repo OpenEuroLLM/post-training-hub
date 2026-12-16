@@ -36,6 +36,10 @@ interfaces rather than implementing every proposed mechanism.
 
 ## Code review dispositions
 
+The entries below describe each review's state at the time. Final CPU acceptance
+and migrated-checkout validation are recorded at the end and in
+[DELIVERY.json](DELIVERY.json); historical review verdicts remain unchanged.
+
 [Opus code 10](reviews/opus-code-10.md) found no blocker but suggested tighter
 decision-export preservation. [Opus code 11](reviews/opus-code-11.md) then caught
 that correction rejecting two legitimate sequential exports. The
@@ -151,8 +155,8 @@ copied diagnostic regrades are not fresh acceptance or final matrix totals.
 in a static review of the version-9 snapshot, before the mechanical version-10
 bump. It did not run tests or regrade original players. Its additional finding,
 a pre-existing false rejection of the public structured `report_data_id`, has a
-small separately tracked follow-up pending validation; it is not part of the
-reviewed implementation. The disposition preserves this boundary and the
+small separately tracked follow-up subsequently validated in Opus18; it was not
+part of the Opus17-reviewed implementation. The disposition preserves this boundary and the
 remaining coarse-error/layout limitations.
 
 ## Grader follow-up and progress editorial review
@@ -162,3 +166,10 @@ remaining coarse-error/layout limitations.
 ## Final CPU acceptance
 
 Frozen candidate `2f3aef3` passed all 2,220 offline tests with 100% of 9,300 statements and 3,484 branches, plus the fresh original 44-cell/74-stage Luna/Terra matrix. Independent matrix verification passed every cell. The scientific implementation and human-facing application bytes are unchanged from the prior checkout/consumer checks; exact evidence is in [QUALIFICATION.json](QUALIFICATION.json). Static review findings, original failures and diagnostic regrades remain separate from this final acceptance.
+
+The replacement commit `b1a545b` has the identical tracked tree to source export
+`99731b3`. Its fresh 32-command author/reviewer journey and independent verification
+of all 44 retained cells passed. Two additional read-only delivery audits confirmed
+the tree mapping, saved test and matrix hashes, bounded sample counts, and absence
+of a migration blocker. These checks do not qualify real cluster deployments or
+authenticate external producers. Exact evidence is in [DELIVERY.json](DELIVERY.json).

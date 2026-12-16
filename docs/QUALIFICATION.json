@@ -285,5 +285,15 @@
     "historical_report_measurements_reconstructed": false,
     "real_dataset_quality_approval_from_parsing": false
   },
-  "completed_utc": "2026-12-16T22:26:05.246287+00:00"
+  "completed_utc": "2026-12-16T22:26:05.246287+00:00",
+  "branch_delivery": {
+    "ledger": "DELIVERY.json",
+    "repository": "https://github.com/OpenEuroLLM/post-training-hub",
+    "branch": "codex/prelude-reference-hub",
+    "replacement_commit": "b1a545be84bdeb58f1987253546c2a84979600c1",
+    "replacement_tree": "22bfa3a2c52052f365fc92c91955c6170e314157",
+    "clean_checkout_workflow_passed": true,
+    "retained_matrix_verified": true,
+    "candidate_material_unchanged": true
+  }
 }

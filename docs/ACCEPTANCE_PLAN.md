@@ -3,8 +3,9 @@
 The CPU criteria below are accepted at `2f3aef3`: 2,220 offline tests at 100%
 package coverage, plus a fresh independently verified 44-cell/74-stage matrix.
 See [QUALIFICATION.json](QUALIFICATION.json) and [AGENT_MATRIX_FINAL.json](AGENT_MATRIX_FINAL.json).
-The numbered sequence remains the gate for future changes; branch migration and
-its reachable-commit verification complete this delivery. Read NORTH_STAR.md at
+The numbered sequence remains the gate for future changes. Branch migration and
+its reachable-commit verification passed; [DELIVERY.json](DELIVERY.json) records
+the exact tree mapping and fresh checkout evidence. Read NORTH_STAR.md at
 each gate; unit-test counts alone are not workflow acceptance.
 
 | Criterion | Original implementation responsibility | Required evidence |
