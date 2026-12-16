@@ -1,103 +1,74 @@
-# OpenEuroLLM Post-Training Hub
+# Prelude Hub
 
-**The consortium coordination home and glue for OpenEuroLLM post-training** — housing shared standards, vetted dataset governance, declarative mix specs, versioned evaluation suites, experiment logs, and standardized result comparisons for both **human contributors and AI agents**.
+Prelude Hub is a reproducible, CPU-testable post-training hub for research teams maintaining parallel model lines and releases over years.
 
-> **Scope & Philosophy:** This repository is the **coordination layer**, not the place that owns every training or evaluation engine. Training runs in [`OpenEuroLLM/post-training`](https://github.com/OpenEuroLLM/post-training) and evaluations run in upstream harnesses (`lighteval`, `lm-eval`, `Harbor`, `JudgeArena`), all pinned in [`configs/external-repos.yaml`](configs/external-repos.yaml). Standards are **enforced by code** via [`scripts/validate_registry.py`](scripts/validate_registry.py) and `pytest`.
+Declare one scientific change in a flat YAML file, preview its exact data and budget impact before spending compute, freeze immutable locks, execute them on any site, and verify, repair, or report evidence without overwriting history.
 
----
+> **CPU reference scope:** This checkout is an independent local CPU reference implementation—it does not qualify GPUs, cluster deployments, or model releases. For authoritative, version-pinned qualification snapshots, live acceptance records, and replacement-branch delivery status, see [`docs/PROGRESS.md`](docs/PROGRESS.md), [`docs/ACCEPTANCE_PLAN.md`](docs/ACCEPTANCE_PLAN.md), [`docs/QUALIFICATION.json`](docs/QUALIFICATION.json), and [`docs/AGENT_RESULTS.md`](docs/AGENT_RESULTS.md).
 
-## Start Here (Humans & Agents)
+## Quick start (CPU only, ~2 minutes)
 
-- **New contributor?** Read **[How We Work (`docs/how-we-work.md`)](docs/how-we-work.md)** for the end-to-end dataset → mix → training → eval → PR workflow.
-- **AI coding agent?** Read **[`AGENTS.md`](AGENTS.md)** first for code-enforced rules and validation commands.
-- **Running on a cluster?** See **[`clusters/README.md`](clusters/README.md)** (active: [`clusters/tensorwave/`](clusters/tensorwave/README.md); template for LUMI / MareNostrum / Leonardo / Jupiter: [`clusters/_template/`](clusters/_template/README.md)).
-
-### Five Ways to Contribute
-1. **Audit & register a dataset:** Add an entry to [`datasets/registry.yaml`](datasets/registry.yaml) + 6-section card in `datasets/audits/<id>.md` + reproducible cleaning script in `scripts/clean/` ([PR template](.github/PULL_REQUEST_TEMPLATE/add_dataset.md)).
-2. **Propose or test a data mix:** Add a declarative YAML spec in [`configs/mixes/`](configs/mixes/README.md) (`<= 2.0×` max-epoch cap enforced by code) and materialize/validate it with [`materialize_mix.py`](scripts/mixes/materialize_mix.py) & [`validate_mix.py`](scripts/mixes/validate_mix.py).
-3. **Run an ablation or training experiment:** Log a run card in `experiments/` (from [`experiments/_template.yaml`](experiments/_template.yaml)) and train using [`OpenEuroLLM/post-training`](https://github.com/OpenEuroLLM/post-training).
-4. **Submit standardized evaluation results:** Run a versioned suite from [`configs/eval-suites/`](configs/eval-suites/README.md), commit the summary + per-language JSONs under `results/`, and refresh the view figures in [`configs/views/`](configs/views/ablation-view-v1.yaml).
-5. **Add a cluster adapter or track an open question:** Add scheduler glue under `clusters/<site>/` or log follow-up research items in [`docs/open-questions.md`](docs/open-questions.md).
-
----
-
-## Standardized Evaluation Suites
-
-All model comparisons anchor to versioned, code-validated manifests in **[`configs/eval-suites/`](configs/eval-suites/README.md)** (strictly scoped to all **35 OpenEuroLLM release languages** in [`configs/target-languages.yaml`](configs/target-languages.yaml)):
-
-| Suite / Extension | Manifest | Cost (8× GPU Node) | Purpose |
-|---|---|---|---|
-| **`sft-ablation-v1`** | [`sft-ablation-v1.yaml`](configs/eval-suites/sft-ablation-v1.yaml) | `~45–55 min` | Fast screening suite for `0.5B–2.0B` SFT data, cleaning, mix, and LR ablations (`8` core tasks + response-length audit; optional `+bfcl`, `+reasoning`, `+ruler`). |
-| **`posttrain-broad-v1`** | [`posttrain-broad-v1.yaml`](configs/eval-suites/posttrain-broad-v1.yaml) | `~4h` (`/no_think`) / `~8h` (`/think`) | Full 9-pillar release-candidate suite across all 35 EU release languages (Reasoning, Coding, Multilingual Knowledge, Tools, IF/Multi-Turn, Fluency/Hygiene, Factuality, Long Context, EU MT, Base Retention & 35L BPB). |
-| **`+ruler`** *(extension)* | `posttrain-broad-v1.yaml` | `+2–4h` *(n=100)* | `RULER 4k → 131k` (9 raw-completion tasks, NIAH/QA vs. CWE split) — separated for runtime. |
-| **`+tblite`** *(extension)* | `posttrain-broad-v1.yaml` | `+10–12h` | `OpenThoughts-TBLite` (100 containerized Linux terminal tasks via Harbor). |
-| **`+val-loss`** *(extension)* | `posttrain-broad-v1.yaml` | `+15–30 min` | Per-dataset & per-language pretraining validation-set loss decomposition. |
-
----
-
-## Active Campaign #1: Prelude 9B Post-Training
-
-Our current consortium post-training campaign (`prelude-base` 9B @ 256k) is documented across three companion reports plus a live backlog:
-
-| Document | Focus |
-|---|---|
-| **[Comprehensive Evaluation Report](docs/prelude-9b-eval-report.md)** | Full 9-model `posttrain-broad-v1` baseline & comparator evaluation (Prelude tracks, base anchors, open EU peers, frontier open-weights). |
-| **[Clean Ablation Results & Heatmaps](docs/prelude-clean-ablation-results.md)** | Controlled `0.5B`-token `sft-ablation-v1` campaign (`18` completed pilots: LR sweep, dataset cleaning, thinking backbones, `/think` EU drift, multi-turn IF, `FinePDFs`, `65k` LC). |
-| **[SFT v3 Mix Decision Proposal](docs/prelude-clean-sft-mix-decision.md)** | Vetted open-license dataset inventory, 34-language `FinePDFs` audit, `max_seq_len` & Stage-1 (`<=1.80×`) / Stage-2 (`0.20×` reserve) policy, and `10B` / `23–25B` / `43.5–47B` candidate mixes. |
-| **[Open Research & Policy Questions](docs/open-questions.md)** | Living backlog (`Q1–Q8`) of follow-up empirical & policy questions. |
-| **[Dataset Audits & Registry](datasets/registry.yaml)** | 17 audited datasets with per-dataset cards ([`datasets/audits/`](datasets/audits/)) and master audit ([`docs/prelude-posttrain-dataset-audit.md`](docs/prelude-posttrain-dataset-audit.md)). |
-
----
-
-## Quickstart & Code-Enforced Validation
+Requirements: Python 3.12+ and [`uv`](https://docs.astral.sh/uv/). No GPUs, model weights, or remote credentials are needed.
 
 ```bash
-# 1. Verify all standards (registry, eval suites, mix <= 2.0x caps, results, hygiene)
-python3 scripts/validate_registry.py
-PYTHONPATH=. pytest -q
+# 1. Install pinned dependencies
+uv sync --locked
 
-# 2. Preview any declarative mix plan (no local dataset paths needed)
-python3 scripts/mixes/materialize_mix.py --mix configs/mixes/mix-23b-max1x-fp0.yaml --plan-only
+# 2. Verify local readiness (CPU tokenizer, loss masks, and configured adapter subprocesses)
+uv run hub doctor
 
-# 3. Materialize & validate a mix on your cluster (see clusters/README.md)
-python3 scripts/mixes/materialize_mix.py \
-  --mix configs/mixes/mix-23b-max1x-fp0.yaml \
-  --pools clusters/<your-cluster>/pools.yaml \
-  --scale 500m --output ./out/mix_500m.parquet
-python3 scripts/mixes/validate_mix.py --manifest ./out/mix_500m_manifest.json
+# 3. Run the end-to-end two-arm CPU demo in a fresh directory
+uv run hub demo --workspace /tmp/prelude-demo
 ```
 
----
+Global flags work anywhere on the command line: `--workspace DIR`, `--state DIR`, `--adapters FILE`, and `--json` (machine-readable envelopes and full `sha256:` IDs).
 
-## Repository Layout
+To start an editable campaign instead of the demo, run `uv run hub init /tmp/prelude-work` (or `uv run hub init . --in-place` inside an existing Git checkout), then follow [**docs/WORKFLOWS.md**](docs/WORKFLOWS.md).
 
-```text
-├── AGENTS.md                   # Operating rules & workflows for AI coding agents
-├── clusters/                   # Cluster-specific adapters & Slurm wrappers (tensorwave/, _template/)
-├── configs/
-│   ├── eval-suites/            # Versioned eval suite manifests (sft-ablation-v1, posttrain-broad-v1 + extensions)
-│   ├── mixes/                  # Declarative SFT mix YAMLs (hard <= 2.0x epoch cap) + pools.example.yaml
-│   ├── views/                  # Standardized comparison view configs (charts + docs)
-│   ├── external-repos.yaml     # Pinned upstream training & eval repositories
-│   └── target-languages.yaml   # Canonical 35 OpenEuroLLM release languages
-├── datasets/                   # Governed dataset registry.yaml + 6-section audit cards (audits/*.md)
-├── docs/                       # How-we-work guide, open questions, and campaign reports
-├── experiments/                # Structured YAML run cards (_template.yaml + active waves)
-├── figures/                    # Auto-rendered scorecards, heatmaps, and mix/coverage charts (opaque RGB)
-├── results/                    # Compact aggregate summary & per-language JSON records
-├── scripts/
-│   ├── clean/                  # Portable, seeded dataset cleaning & auditing scripts
-│   ├── mixes/                  # Portable deterministic mix materializer & validator
-│   ├── eval/                   # Portable chart renderers, response-length auditor, result pullers
-│   ├── validation/             # Pipeline sanity gates & checkpoint finalizer
-│   └── validate_registry.py    # Code-enforced governance, suite, mix, result, and hygiene checker
-└── tests/                      # Automated pytest suite enforcing hub standards
+## What is real vs. what is simulated
+
+This reference executes real data engineering, tokenization, lineage, verification, and reporting contracts on CPU while substituting subprocess shims for GPU and LLM work:
+
+| Real on CPU | Simulated on CPU (`simulation: true`) |
+|---|---|
+| Bounded reading (JSON/JSONL, CSV/TSV, Parquet, Arrow), strict canonicalization, deterministic cleaning, flat authored data recipes (`hub materialize`), and weighted mixes (`hub mix`) | Training optimizer steps, checkpoint weights, synthetic step telemetry, and weighted model merges (`hub merge`) |
+| Cached raw judge observation joins, parser repair, exact structural dedup, fixture overlap checks, and attested dataset admission policy evaluation (`hub register dataset-review`) | LLM quality judges (`judge-a`, `judge-b`, or authored judge YAML) and evaluation generation/scoring |
+| Real CPU tokenization, Jinja chat templates, per-channel token spans, and exact label-mask checks — plus a separate pinned Prelude tokenizer + actual TRL collator CPU check ([`docs/PRELUDE_CONSUMER.md`](docs/PRELUDE_CONSUMER.md)) | Native framework bridge translation receipts (native JSON write + independent read-back only; no real batching, packing numerics, or convergence) |
+| Immutable content-addressed storage, checkpoint ancestry, local private evidence packets (`hub review`), Git-scoped decision exports (`hub decision export`), and deterministic report tables (`hub report`) | Slurm job submission (`slurm-shim`), RL reward preflight, and optional bounded capture/metric producers |
+
+**Explicit boundaries:** No model weights are loaded, no GPUs are used, no real cluster jobs are submitted, and no command pushes or uploads remotely. Preserved bounded real-dataset sampling covers **34/48** top-level Prelude catalog entries plus **48/48** Propella components (inaccessible local/restricted sources remain explicit); parsing a bounded sample never establishes dataset quality or final-training eligibility. Every simulated artifact permanently propagates `simulation: true` to all descendants so CPU plumbing can never be mistaken for scientific model quality.
+
+## Five concepts to keep in mind
+
+1. **Authored files vs. runtime store.**
+   Human-authored YAML, compact review reports, and scoped team decision files live in Git (`models/<line>/<release>/`, `clusters/`). Generated artifacts—builds, locks, attempts, receipts, notes, and local recommendation proposals—live in `.hub/` (ignored by Git, or relocated via `--state`). Never hand-edit generated hashes or manifests.
+2. **Data recipes, admission, and weighted mixes.**
+   A *canonical* build holds validated, cleaned pre-judge conversations; a *selection* (`build:`) applies dedup, decontamination, judge observations, explicit preparation, and an optional pinned dataset admission review (`--review`). Weighted mixes (`hub mix`) use positive integer replication factors interleaved across members (no hidden fractions), keeping unique capacity separate from committed exposure and propagating the most restrictive admission policy.
+3. **Experiment spec vs. frozen lock.**
+   An experiment YAML states one hypothesis, `purpose` (`ablation` or `final_training`), `population_control`, `baseline`, `treatment`, and exact `allowed_diffs`. Commit authored code and configs **before** running `hub freeze`: the experiment path under `models/<line>/<release>/experiments/` owns the release scope, and `hub run` refuses to launch if code, `uv.lock`, or adapters drift after freezing.
+4. **Scientific lock vs. execution site & framework bridge.**
+   Cluster bindings (`local`, `slurm-shim`, or a site YAML) are attached only at run time, so moving machines never alters scientific config. Training and evaluation frameworks sit behind explicit ports (`--adapters FILE` or registered `framework:` refs) with no shell interpolation.
+5. **Checkpoint-scoped lineage, verifiable handoff, and Git-owned decisions.**
+   Remaining-data queries always belong to one checkpoint's ancestry—never a global pool. `hub review` packages the full private closure alongside a compact pretty `review.json` for PR review. `hub recommendation` reads the scoped Git decision file (`models/<line>/<release>/release/decisions/<stage>.json`, exported via `hub decision export`) first and separately flags any differing local proposal; the reviewed, merged Git file owns the team outcome.
+
+## Guides
+
+| Guide | Start here when you want to... |
+|---|---|
+| [**docs/WORKFLOWS.md**](docs/WORKFLOWS.md) | Run the daily CLI loop, materialize/mix data, backtrack after discoveries, find a release among many runs, merge/evaluate, or recover from errors |
+| [**docs/DATASET_REVIEW.md**](docs/DATASET_REVIEW.md) | Review dataset quality, decompose aggregates, apply the license allowlist & Llama restriction, and bind `--review` before proposing data |
+| [**docs/COLLABORATION.md**](docs/COLLABORATION.md) | Work across dev/HPC checkouts, commit before freezing, hand off `hub review` packets, verify/reproduce as a reviewer, and export team Git decisions |
+| [**docs/REPORTS.md**](docs/REPORTS.md) | Export, verify, and safely read deterministic CSV/JSON/LaTeX technical-report tables (`hub report`) |
+| [**docs/ADAPTERS.md**](docs/ADAPTERS.md) | Register or swap training/evaluation framework bridges, compare frameworks, and understand the request/result port contract |
+| [**docs/REFERENCE.md**](docs/REFERENCE.md) | Browse executable contracts, maintainer operations, sample coverage, qualification snapshots, and project history |
+
+## Running local tests
+
+```bash
+# Offline CPU test suite (no credentials, GPUs, or downloads)
+uv run pytest
+
+# Optional: separately pinned Prelude tokenizer + actual TRL collator CPU check
+scripts/qualify_prelude.sh --download   # ~76 MB tokenizer/template files only
+scripts/qualify_prelude.sh
 ```
-
-## Core Principles (Enforced by Code)
-
-1. **Glue, not monolith:** Pin upstream training (`OpenEuroLLM/post-training`) and eval engines in `configs/external-repos.yaml` instead of forking them here.
-2. **Cluster-agnostic core:** Portable YAML + Python at the top level; cluster paths & Slurm scripts isolated under `clusters/<site>/`.
-3. **Versioned eval suites & single canonical primary metrics:** Every comparison cites a manifest in `configs/eval-suites/` and separates base-completion from post-trained chat protocols.
-4. **Reproducible, bounded data mixes:** Every mix is declarative, deterministic, registry-checked, and hard-capped at `<= 2.0×` epochs (`<= 1.80×` Stage 1 + `0.20×` Stage-2 reserve for scaled runs).
-5. **Zero raw text or secrets in git:** Track only metadata, configs, scripts, compact JSONs, and figures; strictly enforce the 35-language scope (zero `ru`/`ka` leakage in EU roll-ups).

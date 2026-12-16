@@ -1,0 +1,139 @@
+# North star
+
+Build a corrected, usable post-training hub from prototype through a complete
+CPU reference implementation, with Prelude as the first campaign. Follow the
+16 December 2026 Post-Training Hub design proposal, adding an independent
+execution environment layer for multiple clusters. Learn from actual
+OpenEuroLLM/post-training-hub incidents rather than copying its accumulated
+structure.
+
+The priorities are usability, reliability, simplicity, coverage,
+reproducibility, and especially simplicity for users. Humans should find a
+clear entry point; agents should have explicit, machine-checkable workflows
+and safe recovery instructions. No software can guarantee that an agent
+always succeeds: unsupported work must fail clearly without damaging prior
+valid work or fabricating evidence.
+
+Use the ports/adapters, service-layer, repository and unit-of-work lessons of
+Architecture Patterns with Python without turning them into a framework.
+Training engines, evaluators, judges, artifact storage and execution sites
+must remain replaceable behind small contracts. Keep scientific choices
+separate from site bindings, and keep receipt evidence separate from policy.
+
+Use small samples of EVERY dataset considered for Prelude. Exercise formats,
+canonicalization, cleaning, annotations, selection and real CPU tokenization
+and masks. Never download full corpora. LLM judges and GPU work may be shimmed,
+but real input parsing, orchestration, joins, verification, lineage, accounting
+and failure paths must execute. Distinguish synthetic fixtures from real
+subsets and disclose inaccessible sources.
+
+Support simultaneous users, independent experiments, multiple model lines
+and releases, immutable artifacts and locks, atomic publication, unique
+attempts, and explicit checkpoint ancestry. No global consumed-data pool.
+
+Deliver the complete iteration: inspect, vary one choice, plan and compare,
+freeze, run, inspect failures, retry/resume/fork/merge, evaluate/replay,
+compare evidence, decide recommendations and query remaining data. Exercise
+these as both human and agent users, find mistakes, and simplify the loop.
+
+Work autonomously, in parallel where useful. Review continuously against the
+spec and north star, including Opus 5.5 high for correctness and Gemini 4 Neon
+high for readability and usability, plus hands-on test-user reviews.
+Track reversible assumptions and revisit them without stalling. Do all work
+locally; migration into the existing hub is a later decision.
+
+Delivery update, 16 December 2026: the user authorized replacing the contents on
+a new branch of `OpenEuroLLM/post-training-hub` and pushing that branch once the
+work is accepted. The historical Prelude pipeline is retained on
+`prelude-sft-v0.1`. Preserve main and that branch; publish only the new replacement
+branch, with qualified reference code and sanitized evidence.
+
+Code qualification alone is not completion. Maintain an explicit acceptance
+matrix from these user goals to workflows, independent predicates and live
+Luna/Terra trials. Complete the core scenarios and composed discovery campaigns
+on one frozen candidate for both models; preserve failed attempts and fixes.
+Missing GPU measurements are a qualification boundary, but their capture
+contracts, fake producers and downstream workflows can and should be tested here.
+
+## Agent and human acceptance loop
+
+Build a core set of user stories and use cases. Once the MVP runs, sandboxed
+agent task tests become a core iteration loop: give an agent a realistic task,
+let it use the shimmed repository, and independently inspect whether it made
+the correct decisions and produced valid evidence. Include less capable Terra
+and Luna agents as the hardest usability tests. Passing a scripted happy path
+or an agent's own success report is insufficient.
+
+Grow these into end-to-end campaigns with realistic failures, discoveries,
+backtracking, revised cleaners, re-extraction/rejudging, conflicting concurrent
+decisions, and multiple model generations. Humans and agents should recover
+with simple commands and understandable evidence, without hidden conventions.
+
+Gemini 4 Neon owns high-level documentation and its accessibility review. Trust
+its editorial judgment about what belongs and what is unnecessary. High-level
+documentation serves humans first; keep detailed contracts and audit evidence
+in separate reference documents rather than burdening the entry point.
+
+Act as game master: design interesting, realistic campaign discoveries and
+challenges. Replays use fresh agent sessions and isolated sandboxes with no
+access to earlier transcripts, session memory, evaluator answers, or other
+players' work. Record scenario version and evaluator outcomes so improvements
+are attributable to the interface rather than memory of the solution.
+
+The operating horizon is a large team maintaining multiple parallel model
+releases for at least two years. Version contracts, provide explicit migration
+and deprecation paths, scope recommendations and histories, and avoid central
+mutable catalogs that cause routine merge conflicts. Test concurrent work and
+keep a stable small set of user concepts as model and experiment counts grow.
+
+## Collaboration through review
+
+A successful local run is not the end of the workflow. Cover the whole path from
+an issue or research question through a component or experiment change, prepared
+evidence, a reviewable PR, independent reviewer verification, acceptance and later
+reproduction. GitHub owns discussion, review and live task status; evidence must
+not exist only in a PR comment. Commit concise human reports and immutable pins
+with the authored changes. Retain larger traces, source bytes and portable bundles
+in an appropriate artifact store, with exact revisions, hashes, access conditions
+and retention ownership. Hugging Face is an optional storage adapter where the
+source licenses and access rules permit it, not a mandatory destination for
+private data. Exercise producer-to-reviewer handoff locally in separate checkouts;
+missing or inaccessible evidence stays explicit. Do not publish or upload during
+this independent local build.
+
+## Dataset admission and final-training eligibility
+
+Before proposing a new dataset, review representative samples for quality, using
+frontier agentic reviewers and parallel per-language reviews where practical.
+Decompose aggregate datasets into their named components and evaluate their own
+provenance, effective licenses, quality risks and language/task groups. Parsing
+success and an aggregate score are not a dataset-quality review. Record sampling
+coverage, reviewer/model identity, findings, cleaning decisions, unresolved risks
+and the supporting retained evidence.
+
+Use a versioned, explicit license allowlist with standard identifiers and pinned
+license evidence. Non-allowlisted or unresolved components require a documented
+experiment-only override for an ablation; an override must never make them eligible
+for a final training run. In particular, Llama-derived data must not enter final
+release training under the user's policy, though explicitly scoped ablations may
+compare it. Apply the policy to every component and propagate the most restrictive
+eligibility through mixes and descendants. This is a project admission policy,
+not an assertion that a dataset-card label establishes all underlying rights.
+
+## Technical report production
+
+Retain the granular data needed to regenerate post-training and evaluation tables
+and plots, using the supplied Prelude D4.1 draft as a concrete consumer. Export
+reproducible table/plot inputs directly from pinned evidence: source/component and
+language mix, cleaning/selection accounting, preparation and committed exposure,
+stage/checkpoint lineage, training telemetry, per-item evaluation outcomes and
+protocol-specific aggregates. Keep denominators, modes, task sets, repeats,
+failures, unsupported cells and metric definitions explicit. Never infer full
+corpus totals from bounded samples or pool incompatible protocols. Report exports
+must trace to source artifacts and distinguish original execution code from the
+reporter's code. Missing historical or producer fields remain visible gaps.
+
+Provide deterministic machine data and static publication table inputs while
+keeping source text and raw traces in the private evidence packet. CPU shims may
+supply clearly labeled synthetic telemetry to exercise the entire reporting
+workflow, never as historical Prelude measurements or real model-quality claims.

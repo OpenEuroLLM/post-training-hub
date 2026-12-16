@@ -1,0 +1,145 @@
+# Contract-to-test map
+
+Run `uv run pytest --cov=prelude_hub --cov-branch --cov-report=term-missing` from a fresh checkout. The configured gate requires 100% statements and branches in first-party Python. Coverage is a necessary check, not proof of scientific correctness. The tests below assert outcomes and failure boundaries independently of the producing adapters.
+
+A CPU shim qualifies orchestration and evidence contracts. It does not qualify actual GPU training, convergence, model scores, cluster compatibility, or a real framework's receipt hooks. Real dataset sample acquisition is a separate bounded, network-dependent qualification; unavailable inputs remain explicit gaps.
+
+Final frozen qualification at `2f3aef3`: **2,220 tests passed**, with **100% of
+9,300 package statements and 3,484 branches** covered. No tests were skipped and
+no custom coverage exclusions were used. Coverage.py's default exclusions cover
+ellipsis-only `typing.Protocol` declarations and adjacent blank lines, not
+implementation logic. [QUALIFICATION.json](QUALIFICATION.json) retains exact pins
+and hashes; the [original live matrix](AGENT_MATRIX_FINAL.json) separately passed
+all 44 cells and all 74 stages under independent verification.
+
+The actual Prelude tokenizer/template/TRL consumer passed six CPU cases, and the
+32-command author/reviewer journey reproduced metrics and report bytes in separate
+checkouts. Those checks use the same scientific implementation as the final
+candidate. The initial [7fc6822 baseline](qualifications/7fc6822.json), later
+[d5c4bb0 CPU baseline](qualifications/d5c4bb0.json), and historical agent ledgers
+remain preserved; later corrections do not relabel their original grades.
+
+| Version 2 contract | Independent tests |
+|---|---|
+| A1/A2 recursive population controls and recipe reproduction | `test_populations.py`, `test_materialization.py`, `test_iteration_workflows.py`: nested scan scope, shared-source fixed controls, exact private-input reproduction with zero judge calls, admission and weighted source accounting. |
+| A3/A4 framework configuration and arm-specific decisions | `test_native_configuration.py`, `test_framework_controls.py`: native-file read-back, clamping, arbitrary native layout, retained recipe binding, actual framework differences and ambiguous shared-build rejection. |
+| A5 observations and weighted merges | `test_observation.py`, `test_merging.py`: standalone model/merged/partial observations, repair without generation, explicit partial merge policy, weighted CPU state and fork ancestry. |
+| A6/R01–R24 producer evidence and exports | `test_data_capture.py`, `test_execution_evidence.py`, `test_producer_evidence.py`, `test_reporting_metrics.py`, `test_tool_evidence.py`, `test_reporting_data.py`, `test_source_evidence.py`: bounded generation/replacement, allocation, task-specific metrics, failed attempts, tool receipts and exact source/token spans. |
+| A7/A8 compatibility and exact restoration | `test_compatibility.py`, `test_lab_maintenance.py`: synthetic historical corpus remains readable, old clean worktree resumes after changed-code rejection. |
+| A9/A10/A11 registration, discovery and judge iteration | `test_discovery.py`, `test_judging.py`, `test_lab_lifecycle.py`, `test_lab_data.py`: chronological scoped attempts, orphan visibility, registration ancestry, cache reuse/parser correction and redelivery. |
+| Q1 Git decisions and immutable report cohorts | `test_decisions.py`, `test_delivery_cli.py`, `test_lab_iteration.py`: independent execution stores, explicit reconciliation/history union, Git-only reader, snapshot cohorts and repeated private-packet verification. |
+| Complete game-master matrix | `test_agent_lab.py`, `test_lab_matrix.py`, `test_lab_iteration.py`: fresh isolated sessions, private evaluator, retained per-act snapshots and independent regrading. Live acceptance is separately required for every catalog cell. |
+
+| Contract | Independent acceptance evidence |
+|---|---|
+| C01 — canonical identity | `test_core.py::test_canonical_identity_and_actionable_errors`, `test_nonstring_json_keys_cannot_collide_with_string_keys`: order-independent JSON identity, Unicode bytes, fixed known SHA, no NaN/unsupported values or string/non-string key collisions. |
+| C02 — manifest-only verified reads | `test_core.py::test_artifacts_are_content_addressed_and_all_reads_verified`, `test_missing_invalid_corrupt_and_extra_bytes_fail_closed`, `test_returned_file_bytes_are_reverified`: unlisted files, modified bytes and a corruption race cannot be returned as verified data. |
+| C03 — atomic finalization | `test_core.py::test_interrupted_artifact_publication_preserves_prior_state`, `test_concurrent_artifact_publication_converges`, `test_artifact_symlinks_are_not_accepted`, `test_file_paths_cannot_escape_or_shadow_manifest`. |
+| C04 — attempts and failures | `test_service.py::test_run_failure_is_retained_and_fresh_retry_succeeds`, `test_unexpected_adapter_exception_is_retained_as_failed_attempt`, `test_unresolved_request_is_reported_as_unknown`; training/evaluation subprocess fault tests preserve attempt evidence. |
+| C05 — scoped recommendations | `test_core.py::test_recommendation_cas_history_actions_and_scope_isolation`, `test_concurrent_recommendation_updates_one_wins`, `test_failed_recommendation_publication_is_retryable`: one winner under a race, stale updates rejected, pointer survives interrupted publication and identical retry succeeds. |
+| C06 — dependencies and retention | `test_core.py::test_shared_ancestry_and_simulation_cannot_be_laundered`, `test_cycles_fail_even_for_custom_repository_adapter`; `test_training.py::test_archive_refuses_broken_retention`. Filesystem persistence is explicitly local, not a claim of consortium durability. |
+| D01 — bounded source snapshots | `test_sampling.py::test_jsonl_sample_hash_and_locators`, `test_parquet_subset_and_original_row_locator`, `test_pin_validation`, `test_range_budget_seek_cache_and_readinto`: exact revisions, original locators, transport/retained byte limits and sample hashes. |
+| D02 — strict formats and mappings | `test_data.py::test_bounded_formats`, `test_mappings_provenance_and_stable_ids`, `test_late_shard_precise_error`, `test_strict_adapter_failures`, `test_duplicate_json_and_tool_field_types`: JSON/JSONL/CSV/TSV/Parquet/Arrow with explicit dispositions and actionable field locations. |
+| D03 — conversation/tool semantics | `test_data.py::test_tools_parallel_structured_reasoning`, `test_nullable_optional_tool_fields_from_real_intellect_schema`, `test_nested_tool_schemas`, `test_dolci_preserves_tool_targets`, `test_dolci_unsupported_never_drops`. |
+| D04 — supervision policy | `test_preparation.py::test_exact_multiturn_supervision_and_prefix`, `test_reasoning_policies_and_empty_wrapper_regression`, `test_prefix_reasoning_history_and_end_turn_exact_labels`, `test_length_and_no_target`. |
+| D05 — real CPU consumer path | `test_preparation.py::test_multibyte_terminal_character_exact_mask`, `test_tool_payload_and_answer_are_supervised`, `test_collator_padding_and_validation`, `test_corrupt_tokenizer_mask_fails_closed`: actual CPU tokenizer/template/collator with independently specified token labels. Offline reference tests are supplemented by the required `scripts/qualify_prelude.sh` job: exact Prelude Qwen tokenizer files, historical upstream template, and actual TRL 0.29.0 CPU collator with independently specified multilingual/tool/EOT labels. `test_consumer.py` covers bounded acquisition and adapter faults at 100%; GPU training/packing remain unqualified. See `PRELUDE_CONSUMER.md`. |
+| D06 — join contracts | `test_data.py::test_annotations_reorder_and_reselection`, `test_join_failures`, `test_duplicate_sidecars_and_error_judgment`, `test_join_order_property`: independent shuffled joins, duplicates, missing IDs, changed views and failed judgments. |
+| D07 — evidence versus selection | `test_data.py::test_dedup_decontam_and_unknown_language`, `test_duplicate_population_and_missing_scans`, `test_missing_observation`, `test_cleaning_preserves_repeated_answers_and_accounts_rows`, `test_cleaning_explicit_reasoning_and_answer_patterns`. Fixture scans do not prove corpus-wide decontamination. |
+| D08 — common population / disclosed budgets | `test_service.py::test_plan_blocks_unusable_population_and_budget`, `test_plan_freeze_and_references_are_stable`, `test_plan_reports_scheduled_exposure_separately_from_capacity`, `test_equal_capacity_does_not_imply_equal_scheduled_token_budget`; CLI plan/compare stories show matched unit, membership disagreement and other quantities. |
+| D09 — distinct records, variants and draws | `test_training.py::test_subprocess_training_consumption_and_site_portability`, `test_coarse_and_uncommitted_are_honest`; `test_core.py::test_remainders_branches_merges_and_duplicate_families`. |
+| D10 — every considered source outcome | `examples/catalog/dataset-inventory.json` and bounded sample campaign reports from `scripts/sample_catalog.py`; `test_sampling.py` enforces budget, pin, redirect credential handling, unsupported format and HTTP failure contracts. Inventory membership alone is not a passed sample. |
+| P01 — freeze resolved inputs | `test_service.py::test_plan_freeze_and_references_are_stable`, `test_missing_dependency_lock_blocks_freeze`, `test_code_or_dependency_drift_blocks_before_new_attempt`. |
+| P02 — controlled changes / flat config | `test_core.py::test_flat_config_and_language_scalars`, `test_config_rejects_ambiguity`, `test_invalid_experiment`, `test_unused_diff_permission_requires_explicit_actual_experiment`; `test_service.py::test_plan_does_not_mutate_authored_prefix_references`, `test_an_alias_is_not_a_scientific_treatment`, `test_freeze_requires_model_and_evaluation_template_agreement`; config tests reject identical treatments and silent octal/sexagesimal seeds. |
+| P03 — explicit job and site contracts | `test_execution.py::test_bad_site_fields_fail_closed`, `test_bad_jobs`, `test_bad_cwd_site_boundary_and_conflicts`, `test_local_environment_outputs_and_cached_wait`. |
+| P04 — separate execution backends | `test_execution.py::test_slurm_render_quotes_site_and_command`, `test_slurm_shim_and_cpu_resource_guards`; `test_service.py::test_explicit_site_and_external_state_directory`. |
+| P05 — effective execution evidence | `test_execution.py::test_local_environment_outputs_and_cached_wait`; `test_training.py::test_runtime_receipt_rejects_unsupported_claims`; `test_evaluation.py::test_malformed_import`. |
+| P06 — real subprocess fault paths | `test_execution.py::test_process_failures_and_missing_output`, `test_async_cancel_while_waiting`, `test_timeout_exit_race_and_non_utf8_logs`, `test_symlinked_outputs_fail_validation`; training/evaluation tests inject nonzero exit, timeout, partial/missing files, ignored controls and corrupt JSON. |
+| P07 — portable scientific lock | `test_training.py::test_subprocess_training_consumption_and_site_portability`, `test_evaluation.py::test_cpu_process_and_slurm_site`, `test_service.py::test_fresh_demo_exercises_both_sites_evidence_lineage_and_rl`. |
+| T01 — checkpoint input binding | `test_training.py::test_prepared_data_integrity_and_empty_selection`, `test_runtime_receipt_rejects_unsupported_claims`, `test_optional_source_and_variant_fields`. |
+| T02 — committed consumption / unknowns | `test_training.py::test_coarse_and_uncommitted_are_honest`, `test_coarse_cannot_claim_row_precision_and_bad_top_level`; `test_service.py::test_unknown_commitment_never_becomes_remaining_rows`, `test_incomplete_training_is_retained_without_evaluation`, `test_evaluation_failure_retains_the_completed_training_checkpoint`. |
+| T03 — checkpoint ancestry | `test_core.py::test_remainders_branches_merges_and_duplicate_families`, `test_lineage_bad_policies_kinds_records_and_parents`, `test_cycles_fail_even_for_custom_repository_adapter`. |
+| T04 — resume versus fork | `test_training.py::test_resume_restores_sampler_and_optimizer_but_fork_resets`, `test_resume_state_requirements`, `test_request_and_continuation_guards`; application story confirms parent retention. |
+| T05 — RL live-path preflight | `test_training.py::test_rl_preflight_runs_real_worker_and_verifies_archive`, `test_rl_reward_parser_failures_are_never_positive`, `test_unsafe_reward_fault_is_visible_from_worker`: positive, negative, empty, malformed, truncated and unavailable-resource controls. |
+| T06 — independent rollout archive | `test_training.py::test_archive_refuses_broken_retention`, `test_archive_symlinks_extra_files_and_exact_bytes`: exact retained bytes, declared inclusion, summaries, no implicit cleanup. |
+| T07 — honest simulation claims | `test_core.py::test_shared_ancestry_and_simulation_cannot_be_laundered`, `test_decisions_require_relevant_eligible_nonlaundered_evidence`; `test_cli.py::test_cli_full_demo_human_output`. |
+| E01 — three linked runtime layers | `test_evaluation.py::test_malformed_import`, `test_tampered_or_missing_receipts`, `test_runtime_ignored_setting_is_not_canonical_evidence`: missing fields, unknown controls, effective drift and wrong bindings fail closed. |
+| E02 — every retained trial | `test_evaluation.py::test_protocol_explicit_counts_and_categories`, `test_failures_rejections_truncation_are_retained_and_in_denominator`: item/sample/retry IDs, distinct seeds, full failures, rejects and trace hashes. |
+| E03 — mode/budget/count semantics | `test_evaluation.py::test_bad_protocol`, `test_repetitions_prompt_budget_and_prefilled_reasoning_regressions`: replicas do not add samples, repeated greedy decoding is rejected, input-before-truncation evidence is required. |
+| E04 — comparison eligibility | `test_evaluation.py::test_comparison_replicas_do_not_affect_eligibility_or_metrics`, `test_unpopulated_metric_disclosed_and_real_import_not_simulation`, `test_failures_rejections_truncation_are_retained_and_in_denominator`: protocol/population parity, explicit tolerated infrastructure errors (default zero), paired outcomes and distinct task metrics. Application tests `test_comparison_rejects_uncontrolled_scientific_changes`, `test_comparison_requires_complete_matched_starting_evidence`, `test_comparison_records_actual_changes_and_preserves_replayed_binding` block unrelated/self/incomplete comparisons and retain immutable repair binding. |
+| E05 — minimum safe repair | `test_evaluation.py::test_numeric_replay_immutable_and_rejects_unsound_repairs`, `test_extraction_rejudges_changed_views_and_requires_real_adapters`, `test_judge_replay_and_failure_preservation`, `test_repair_adapter_errors_are_actionable_and_preserve_parent`, `test_fixture_parser_retains_reasoning_and_tools`. |
+| E06 — explicit categories and roles | `test_evaluation.py::test_protocol_explicit_counts_and_categories`, `test_bad_protocol`: screening/selection/holdout, think/no_think, languages and separate fluency/translation/drift/NLP task metrics. |
+| E07 — evidence-backed decisions | `test_core.py::test_decisions_require_relevant_eligible_nonlaundered_evidence`, `test_recommendation_cas_history_actions_and_scope_isolation`; full CLI story exercises promote and retain with expected previous pointer. |
+| E08 — use existing evaluation ownership | [`UPSTREAM_AUDIT.md`](UPSTREAM_AUDIT.md) audits oellm-eval interfaces and retention gaps. `test_evaluation.py::test_adapter_missing_bindings_and_real_boundary` exercises the strict command bridge; missing upstream hooks are not qualified by the shim. |
+
+## Human and agent acceptance
+
+`test_cli.py::test_cli_full_edit_freeze_run_compare_repair_decide_story` exercises the public JSON CLI through initialization, plan/diff/validation, stale-lock rejection, freeze, both sites, comparison, remaining data, merge, numeric/extraction repair, decisions, recursive verification and retry. `test_human_story_stays_readable_through_failures_and_recovery` checks that the equivalent human workflow exposes the next step, quantities, simulation, unknown remainders and unresolved work in concise output.
+
+`test_service.py::test_two_users_two_model_generations_share_repo_without_clobbering` runs concurrent users against the same repository and separates locks, attempts and results. It combines with filesystem and recommendation concurrency tests rather than claiming distributed storage correctness from local threads.
+
+`scripts/run_agent_campaign.py` runs sandboxed user-story tasks; independently evaluated outcomes and retained transcripts belong in the ignored acceptance reports. A worker's success message is not a passing result. Include source errors, reconstruction after interruption, data ablations, extraction/rejudging repair, competing recommendation updates and multiple model generations. Terra/Luna task attempts and Opus/Gemini reviews are separately recorded review evidence; they do not replace the deterministic test suite.
+
+## Portable review handoff
+
+`test_review.py::test_complete_private_handoff_is_independently_verified_imported_and_rerun` exports a partial/resumed baseline and complete treatment, repairs both evaluations, transfers the private artifact closure to a fresh repository, independently verifies it, imports it idempotently and reruns the locks. Reports retain sanitized numeric outcomes, cumulative training budgets and exact identities without source text, traces or private paths.
+
+`test_immutable_but_false_run_claims_fail_independent_validation`, `test_omitting_ancestor_receipt_cannot_hide_partial_training` and `test_failed_evaluation_ancestor_retains_validated_training_for_future_forks` reconstruct request, training, execution, checkpoint and evaluation bindings, including incomplete and failed ancestors. `test_repairs_must_reproduce_registered_transform_and_exact_parent` checks accepted repair identities without publishing verifier artifacts; `test_corrected_evidence_can_retain_superseded_unavailable_extractor` preserves historical defects while verifying their current correction.
+
+The remaining review tests reject modified bytes, missing/extra files or directories, links, FIFOs, malformed schemas, altered reports, unrelated objects, invalid import identities and missing receipts. Competing publishers get one complete immutable packet; interrupted publication leaves prior evidence intact. Git metadata tests distinguish tracked changes, untracked scientific code and unavailable checkout information. No test publishes to GitHub or Hugging Face.
+
+For opt-in maintainer qualification, `uv run --locked --offline python scripts/qualify_checkout.py --output NEW_DIRECTORY` runs the 32-command public-CLI author/reviewer journey in fresh local clones with separate locked offline environments and checks metrics and report-byte equivalence without modifying the source checkout or pushing/uploading.
+
+## Admission, reporting and producer trust
+
+`test_admission.py`, `test_admission_workflow.py` and
+`test_collaboration_boundaries.py` cover component decomposition, every declared
+language/group, quality findings, effective license pins, experiment-only
+overrides, Llama lineage, human attestations and forged imported admission flags.
+`test_ancestry_admission.py` checks clean and ineligible forks, shared merges,
+cross-family imports, cycles, final-training rejection before launch, and the
+current and inherited policy identities in a compact report.
+
+`test_reporting.py`, `test_reporting_boundaries.py`, `test_report_cli.py` and
+`test_training_telemetry.py` independently reconstruct all-attempt denominators,
+failure/rejection/truncation counts, protocol panels, data-stage counts,
+ancestor exposure and optional committed-step curves. They require byte-identical
+exports from independent imported state, exclude private paths/text, distinguish
+missing measurements from zero and verify JSON/CSV/LaTeX consistency. Report
+verification explicitly does not authenticate its producer or fetch remote bytes.
+
+The final review regressions reject unbound evaluation copies, forged intermediate
+repairs and changed generation facts. Historical unavailable extraction cannot
+become accepted evidence until a registered correction reproduces every judgment.
+Separate fabricated-root tests preserve the trust boundary: a fully self-consistent
+asserted history is not proof of authenticated execution. The packet reports that
+limit; an independent rerun is a separate observation.
+
+The sandbox report story independently regenerates all tables in a trusted app
+snapshot and rejects even self-consistent forged exports. Publicly documented
+report, packet, panel, protocol and file digest references are accepted only from
+that trusted regeneration. Exact live trial outcomes and original grader failures
+remain in `AGENT_RESULTS.md` and its JSON ledger.
+
+## Report capture extensions and retained readers
+
+`test_scan_evidence.py` rederives every normalized exact match and scan coverage
+from canonical/suite bytes, rejects forged and stale captures, and reproduces
+reports from a transferred private packet. The scan is whole-view equality;
+these tests do not qualify an unimplemented fuzzy or semantic detector.
+
+`test_training_telemetry_v2.py` checks raw per-step loss numerator/denominator,
+committed supervised labels, ordered clocks, interrupted resume and historical
+v1 null fields. Both receipt generations reproduce report bytes after import.
+`test_evaluation_provenance.py` checks source revisions and bounded population
+digests, item hashes, ordered few-shot bindings, cross-population rejection,
+protocol comparison boundaries and packet-only report/snapshot reproduction.
+`test_context_evidence.py` qualifies actual CPU reference tokenization, declared
+length units, bounded token/needle fixtures, unsupported attempts, EOS/BOS facts
+and immutable generation details through repairs. No upstream model capability
+is inferred from those CPU facts.
+
+`test_compatibility.py` runs verification, import, report, remainder and decision
+history checks against the unchanged synthetic v1 and v2 evidence corpora. New
+exports use report schema 3; old report columns and rendering remain versioned.
+`test_store_descriptors.py` proves repeated rejected directory reads and stream
+construction failures do not leak file descriptors.

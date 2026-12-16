@@ -1,0 +1,39 @@
+name: CPU reference qualification
+on:
+  push:
+  pull_request:
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install the Linux test sandbox
+        run: sudo apt-get update && sudo apt-get install -y bubblewrap
+      - name: Enable and verify user namespaces on the disposable runner
+        run: |
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          bwrap --unshare-all --ro-bind / / -- /usr/bin/true
+      - name: Install the locked CPU environment
+        run: uv sync --locked --group dev --python /usr/bin/python3.12
+      - name: Lint
+        run: uv run ruff check src tests scripts
+      - name: Offline contract and sandbox qualification
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+          CUDA_VISIBLE_DEVICES: ''
+        run: uv run pytest --cov=prelude_hub --cov-report=term-missing --cov-report=xml --cov-fail-under=100
+  prelude-consumer:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install the pinned upstream CPU consumer environment
+        run: uv sync --project qualification --locked --python /usr/bin/python3.12
+      - name: Acquire bounded tokenizer files and qualify the real TRL collator
+        run: scripts/qualify_prelude.sh --download
+      - name: Replay from retained files with network acquisition disabled
+        run: scripts/qualify_prelude.sh

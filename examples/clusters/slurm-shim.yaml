@@ -1,0 +1,11 @@
+schema_version: 1
+name: slurm-cpu-test
+scheduler: slurm-shim
+work_root: .hub/runs
+storage_root: .hub/artifacts
+partition: cpu-test
+account: reference
+resources:
+  cpus: 2
+  gpus: 0
+  memory_mb: 2048

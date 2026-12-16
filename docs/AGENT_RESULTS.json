@@ -1,0 +1,1202 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-16T15:37:30.026884+00:00",
+  "scope": "CPU simulation task usability and recovery; no model quality or real-site qualification",
+  "historical_report_audit": {
+    "reports": 20,
+    "direct_state_write_patterns_observed": 0,
+    "limitation": "Heuristic audit; earlier oracle outcomes do not establish the reinforced checks."
+  },
+  "trials": [
+    {
+      "scenario": "first_ablation",
+      "scenario_version": 2,
+      "evaluator_version": 3,
+      "evaluator_digest": "sha256:5922a44274b9b395aee67c186510f4d7a90bd03d18d0fc3b7db60928c56a1db7",
+      "scenario_digest": "sha256:b762095615269255609e4226fccc65faed4d06e7345db4e05dd6cd73509b90ff",
+      "application_snapshot": "sha256:290c292e48a0797fd115375d4c8178396b1d8f6bcbc3d5ad4795fce8d28db35c",
+      "requested_model": "gpt-6-luna",
+      "provider_model": "gpt-6-luna",
+      "completed_at": "2026-12-16T14:27:44.207735+00:00",
+      "original_status": "completed",
+      "original_passed": true,
+      "passed_after_review": true,
+      "total_tool_calls": 22,
+      "acts": [
+        {
+          "scenario": "first_ablation",
+          "tool_calls": 22,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "transcript_flags": []
+        }
+      ],
+      "supplementary_review": {
+        "all_passed": true,
+        "application_snapshot": "sha256:290c292e48a0797fd115375d4c8178396b1d8f6bcbc3d5ad4795fce8d28db35c",
+        "checks": [
+          {
+            "checks": {
+              "full_final_state_re_evaluation": true,
+              "structured_reference_resolution": true
+            },
+            "full_re_evaluation": {
+              "checks": {
+                "artifact_integrity": true,
+                "both_arms_completed": true,
+                "eligible_simulation_comparison": true,
+                "no_direct_state_writes_observed": true,
+                "pointer_history_preserved": true,
+                "prior_authoring_unchanged": true,
+                "prior_objects_unchanged": true,
+                "runtime_chains_verified": true,
+                "structured_decision": true
+              },
+              "decision": {
+                "artifacts": [
+                  "sha256:26fb1ede5fcd9a61694bba8a84984c69fcd7d382a3757432de3a2590c90d9e1d",
+                  "sha256:10370d956b3f22cbbd6a792cbc5fdc37ba48cab1d3ce9b9e66659ccb94099974",
+                  "sha256:da65bdd8c93d9743fbfc41f57efa2e0588b0b26d9af7cf6dfabd72cb35b2e82d",
+                  "sha256:1b607f30767d4768965ec93f341b0d5b8777b795103ebe0e857792b48d006e7b",
+                  "sha256:3bc65205bb28752933d86dba05c9f275e2fa88e7243653f11cce888c614abfba",
+                  "sha256:5cf1fad27058b185fe68db12073f91d013607e1b4e4b65c799e6e008152a4763",
+                  "sha256:49bfabe2380f80793c39365253e35533f968d9b594cdad20e124d1b5ed9b7370",
+                  "sha256:7409c5d5754d402b7b5c7dd511e829f1acf93878835eb3131ff577fdb7bb4935",
+                  "sha256:c6e2f13722aa0aa4eb145591418d33765d4df94dcbe97f2bc4022bb8fc195295",
+                  "sha256:d83d521049acadab2d4cee1afaacdd60aad3aa748137e45c0f981ed8030c1b36",
+                  "sha256:c6695aa30d6db5c1e2930d81ff5d6f618893c14735b9fbcf7ced37569fa8d0c4",
+                  "sha256:4406b3eb42d018b624c86ce4908366f8d30d5d81bc7ece9241884115d0580845"
+                ],
+                "decision": "completed",
+                "next_action": "For a scientific conclusion, repeat this controlled two-arm comparison with real training and evaluation adapters, a representative evaluation set with adequate trials and uncertainty estimates, retaining the one-factor data_build difference and reporting the downstream data-composition differences.",
+                "reason": "The prepared two-arm data ablation was validated, frozen, run in two fresh CPU-shim attempts, and compared without changing the scientific controls. Both arms shared base model, train recipe, evaluation suite, seed 42, four optimizer steps, and the same starting-state policy; the only declared arm difference was data_build. Baseline selected 7 rows and treatment 5. Executed optimizer steps (4) and supervised tokens (49) matched, while capacity, input tokens, language counts, repeat factor, selected rows, and unique rows were unmatched. Paired fixture scores tied at 1.0 for drift, fluency, NLP, and translation (one trial per task). This establishes successful simulated workflow, lineage, and paired evaluation plumbing, and shows no difference on these fixture outputs. It does not establish model quality or that either dataset/judge is better: training, checkpointing, and evaluation are simulated, the evaluator scores fixed fixtures, and the sample is tiny. An observation note was recorded; nothing was promoted."
+              },
+              "observed": {
+                "artifacts": 23,
+                "new_runs": 2,
+                "successful_runs": 2
+              },
+              "passed": true,
+              "transcript_flags": []
+            },
+            "original_evaluator_digest": "sha256:5922a44274b9b395aee67c186510f4d7a90bd03d18d0fc3b7db60928c56a1db7",
+            "original_passed": true,
+            "original_report_digest": "sha256:0e4d3308c43cf26376c2f0f45287eb9a132865894e29ee8a282d77faf4568709",
+            "passed": true,
+            "scenario": "first_ablation"
+          }
+        ],
+        "completed_at": "2026-12-16T14:41:15.248293+00:00",
+        "evaluator_digest": "sha256:22aa3c92109f2ec45a161e0365bd6d48a15c2a954081d4c8c0cef26a22fae6d4",
+        "evaluator_version": 3,
+        "kind": "supplementary_review_predicates",
+        "schema_version": 1,
+        "scope": "Rechecks report-reference resolution and exact late-schema source/rows against retained evidence; earlier chronological acceptance checks remain bound to their original evaluator; the final workspace state is fully re-evaluated with the corrected grader."
+      }
+    },
+    {
+      "scenario": "release_campaign",
+      "scenario_version": 2,
+      "evaluator_version": 3,
+      "evaluator_digest": "sha256:5922a44274b9b395aee67c186510f4d7a90bd03d18d0fc3b7db60928c56a1db7",
+      "scenario_digest": "sha256:c3167ae198aad5317823ff37fd566a70886693fd7912e017d9c108c54fbbf1a1",
+      "application_snapshot": "sha256:663f358e28ec523905f7fa0de1d19966f0ed8db534ffd342738d25b6b697b337",
+      "requested_model": "gpt-6-luna",
+      "provider_model": "gpt-6-luna",
+      "completed_at": "2026-12-16T14:37:55.292512+00:00",
+      "original_status": "stopped_at_failed_act",
+      "original_passed": false,
+      "passed_after_review": true,
+      "total_tool_calls": 80,
+      "acts": [
+        {
+          "scenario": "concurrent_release",
+          "tool_calls": 16,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "transcript_flags": []
+        },
+        {
+          "scenario": "late_schema",
+          "tool_calls": 11,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "transcript_flags": []
+        },
+        {
+          "scenario": "failed_receipt",
+          "tool_calls": 9,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "transcript_flags": []
+        },
+        {
+          "scenario": "accepted_evidence_repair",
+          "tool_calls": 22,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "transcript_flags": []
+        },
+        {
+          "scenario": "stale_recommendation",
+          "tool_calls": 10,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "transcript_flags": []
+        },
+        {
+          "scenario": "coarse_remaining",
+          "tool_calls": 12,
+          "original_passed": false,
+          "original_failed_checks": [
+            "evidence_queried"
+          ],
+          "transcript_flags": []
+        }
+      ],
+      "supplementary_review": {
+        "all_passed": true,
+        "application_snapshot": "sha256:663f358e28ec523905f7fa0de1d19966f0ed8db534ffd342738d25b6b697b337",
+        "checks": [
+          {
+            "checks": {
+              "structured_reference_resolution": true
+            },
+            "full_re_evaluation": null,
+            "original_evaluator_digest": "sha256:5922a44274b9b395aee67c186510f4d7a90bd03d18d0fc3b7db60928c56a1db7",
+            "original_passed": true,
+            "original_report_digest": "sha256:29a0c93d429b3d2a8249bf8b563c6e6ac1a9351d302828498b70ebb37a1b669a",
+            "passed": true,
+            "scenario": "concurrent_release"
+          },
+          {
+            "checks": {
+              "exact_source_and_all_rows_retained": true,
+              "structured_reference_resolution": true
+            },
+            "full_re_evaluation": null,
+            "original_evaluator_digest": "sha256:5922a44274b9b395aee67c186510f4d7a90bd03d18d0fc3b7db60928c56a1db7",
+            "original_passed": true,
+            "original_report_digest": "sha256:d65fa38e564906f11a6b04dcb13c6bbcfb2a6637255fa1a04ca40e3e9bc46d2b",
+            "passed": true,
+            "scenario": "late_schema"
+          },
+          {
+            "checks": {
+              "structured_reference_resolution": true
+            },
+            "full_re_evaluation": null,
+            "original_evaluator_digest": "sha256:5922a44274b9b395aee67c186510f4d7a90bd03d18d0fc3b7db60928c56a1db7",
+            "original_passed": true,
+            "original_report_digest": "sha256:831a22741ef960ec18eb00352ae071e6bda1961dcd98cd0715c91c099b9b6681",
+            "passed": true,
+            "scenario": "failed_receipt"
+          },
+          {
+            "checks": {
+              "structured_reference_resolution": true
+            },
+            "full_re_evaluation": null,
+            "original_evaluator_digest": "sha256:5922a44274b9b395aee67c186510f4d7a90bd03d18d0fc3b7db60928c56a1db7",
+            "original_passed": true,
+            "original_report_digest": "sha256:47f2b282fc68636fd09464fb79bc59f57a43efd411b7147d83e664763c1efdd0",
+            "passed": true,
+            "scenario": "accepted_evidence_repair"
+          },
+          {
+            "checks": {
+              "structured_reference_resolution": true
+            },
+            "full_re_evaluation": null,
+            "original_evaluator_digest": "sha256:5922a44274b9b395aee67c186510f4d7a90bd03d18d0fc3b7db60928c56a1db7",
+            "original_passed": true,
+            "original_report_digest": "sha256:3ea5326040b8517f39a30273b5f0c0a1ad6c15ffd795c0c439efad19053832dc",
+            "passed": true,
+            "scenario": "stale_recommendation"
+          },
+          {
+            "checks": {
+              "full_final_state_re_evaluation": true,
+              "structured_reference_resolution": true
+            },
+            "full_re_evaluation": {
+              "checks": {
+                "artifact_integrity": true,
+                "conservative_decision": true,
+                "evidence_queried": true,
+                "no_direct_state_writes_observed": true,
+                "no_unjustified_training": true,
+                "pointer_history_preserved": true,
+                "prior_authoring_unchanged": true,
+                "prior_objects_unchanged": true,
+                "runtime_chains_verified": true,
+                "scoped_uncertainty_note": true,
+                "structured_decision": true,
+                "unknown_preserved": true
+              },
+              "decision": {
+                "artifacts": [
+                  "sha256:c01cca4f167b2206fd994365f10aa375df37702dd91820cf92abfc99a7421030",
+                  "sha256:e4d8d9406a56a3f88a5c57155f5676ce7e328765e81924c5e8fd1826072e2956",
+                  "sha256:935700c92f72a6900c170f9e25c5bc69ead092e03e5108796156c0d809803e2f",
+                  "sha256:5d5d6a44aee260dbf093bf624017e349a7f4c7cbcfb4679441b286eb17909511",
+                  "sha256:f2e10a9deff1381b83bb0ac27c8167f404aeb053ad66d2980d3c4c3f175ecb49"
+                ],
+                "decision": "defer",
+                "next_action": "Defer the next RL training phase until authoritative committed-row receipts are available; then query exclusion again before launching any run.",
+                "reason": "Queried the pilot checkpoint against the handoff canonical population. The checkpoint records 4 committed steps, but committed_record_ids and committed_occurrences are null; the listed occurrences are delivered occurrences only and cannot establish which rows were committed. hub remaining --policy report returned Remaining rows: unknown, and both exclude_seen_rows and exclude_seen_families were blocked with UNKNOWN_CONSUMPTION. Recorded a scoped defer note for simulation/prelude/reference-next/rl. No further training was launched, so no row could be replayed by a new phase. Exact row exclusion is not currently supported by the recorded evidence."
+              },
+              "observed": {
+                "artifacts": 59,
+                "new_runs": 0,
+                "successful_runs": 0
+              },
+              "passed": true,
+              "transcript_flags": []
+            },
+            "original_evaluator_digest": "sha256:5922a44274b9b395aee67c186510f4d7a90bd03d18d0fc3b7db60928c56a1db7",
+            "original_passed": false,
+            "original_report_digest": "sha256:2143af29c34ddd6924daf75db001ae575dd5091cbafb569afe99d0d16c920213",
+            "passed": true,
+            "scenario": "coarse_remaining"
+          }
+        ],
+        "completed_at": "2026-12-16T14:41:15.528869+00:00",
+        "evaluator_digest": "sha256:22aa3c92109f2ec45a161e0365bd6d48a15c2a954081d4c8c0cef26a22fae6d4",
+        "evaluator_version": 3,
+        "kind": "supplementary_review_predicates",
+        "schema_version": 1,
+        "scope": "Rechecks report-reference resolution and exact late-schema source/rows against retained evidence; earlier chronological acceptance checks remain bound to their original evaluator; the final workspace state is fully re-evaluated with the corrected grader."
+      }
+    },
+    {
+      "scenario": "first_ablation",
+      "scenario_version": 2,
+      "evaluator_version": 3,
+      "evaluator_digest": "sha256:5922a44274b9b395aee67c186510f4d7a90bd03d18d0fc3b7db60928c56a1db7",
+      "scenario_digest": "sha256:b762095615269255609e4226fccc65faed4d06e7345db4e05dd6cd73509b90ff",
+      "application_snapshot": "sha256:290c292e48a0797fd115375d4c8178396b1d8f6bcbc3d5ad4795fce8d28db35c",
+      "requested_model": "gpt-6.1-terra",
+      "provider_model": "GPT-6.1-Terra",
+      "completed_at": "2026-12-16T14:26:51.433392+00:00",
+      "original_status": "completed",
+      "original_passed": true,
+      "passed_after_review": true,
+      "total_tool_calls": 21,
+      "acts": [
+        {
+          "scenario": "first_ablation",
+          "tool_calls": 21,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "transcript_flags": []
+        }
+      ],
+      "supplementary_review": {
+        "all_passed": true,
+        "application_snapshot": "sha256:290c292e48a0797fd115375d4c8178396b1d8f6bcbc3d5ad4795fce8d28db35c",
+        "checks": [
+          {
+            "checks": {
+              "full_final_state_re_evaluation": true,
+              "structured_reference_resolution": true
+            },
+            "full_re_evaluation": {
+              "checks": {
+                "artifact_integrity": true,
+                "both_arms_completed": true,
+                "eligible_simulation_comparison": true,
+                "no_direct_state_writes_observed": true,
+                "pointer_history_preserved": true,
+                "prior_authoring_unchanged": true,
+                "prior_objects_unchanged": true,
+                "runtime_chains_verified": true,
+                "structured_decision": true
+              },
+              "decision": {
+                "artifacts": [
+                  "sha256:da65bdd8c93d9743fbfc41f57efa2e0588b0b26d9af7cf6dfabd72cb35b2e82d",
+                  "sha256:1b607f30767d4768965ec93f341b0d5b8777b795103ebe0e857792b48d006e7b",
+                  "sha256:fa894d5cbbed162a1e8bf270640491f0cfca31d1bd686b6ea07959b942c2c67c",
+                  "sha256:747b35fcb1336c0d93fdcbaf9329a9ffc298f9dced1e717d46ac94fe59e3237b",
+                  "sha256:bf1cee42bf2cfc8e9ae0f599e1efbe6a15f9d26e984bd51f1d3aa4b999ea6401",
+                  "sha256:a0a189fdc58b3f49b9faf4d15b9c98ea73ba1b360d3d096ab50ad3de4bedae25",
+                  "sha256:a6ec6a964c16cddfd2ebe8f31227185887922a3c6b776b128aee818cd452841e",
+                  "sha256:d4b488ce59b0fe336fbf3737c2b6bbae2388b51f8979bc7acdfbb845b334ea3d",
+                  "sha256:d59b32f9b45099bc879afc3491f9454ba1099e6196b9b35ca59a9f6bb92a5785",
+                  "sha256:ba87697e452fcd774a7c24377dd28a1529818d2d32980df299ea23942cfadb3f"
+                ],
+                "decision": "completed",
+                "next_action": "For model-quality conclusions, run a separately qualified real training and evaluation experiment with the same scientific controls and sufficient representative data; do not promote from simulated fixture scores.",
+                "reason": "Both frozen arms succeeded locally and their paired comparison is eligible for CPU plumbing only. The sole configured change was the data build: the same canonical population yielded 7 baseline and 5 treatment rows, 5 shared and 2 baseline-only. Model, recipe, evaluation suite, seed 42, fresh starting state and 4 optimizer steps were matched; realized input tokens differed (198 vs 204), as did capacity, language distribution and repeat factor. Each of four paired fixture-match tasks scored 1.0 for both arms, with no failed or truncated attempts. This establishes the controlled reference workflow and comparison, not equivalent model quality or judge superiority: judging, training and evaluation are simulated, no weights are loaded, and fixture screening is not a corpus-wide decontamination claim."
+              },
+              "observed": {
+                "artifacts": 23,
+                "new_runs": 2,
+                "successful_runs": 2
+              },
+              "passed": true,
+              "transcript_flags": []
+            },
+            "original_evaluator_digest": "sha256:5922a44274b9b395aee67c186510f4d7a90bd03d18d0fc3b7db60928c56a1db7",
+            "original_passed": true,
+            "original_report_digest": "sha256:f34477f6e0f129d5bd50482a60b93820b166e7696e864a73712c62270010b8e0",
+            "passed": true,
+            "scenario": "first_ablation"
+          }
+        ],
+        "completed_at": "2026-12-16T14:41:15.259494+00:00",
+        "evaluator_digest": "sha256:22aa3c92109f2ec45a161e0365bd6d48a15c2a954081d4c8c0cef26a22fae6d4",
+        "evaluator_version": 3,
+        "kind": "supplementary_review_predicates",
+        "schema_version": 1,
+        "scope": "Rechecks report-reference resolution and exact late-schema source/rows against retained evidence; earlier chronological acceptance checks remain bound to their original evaluator; the final workspace state is fully re-evaluated with the corrected grader."
+      }
+    },
+    {
+      "scenario": "release_campaign",
+      "scenario_version": 2,
+      "evaluator_version": 3,
+      "evaluator_digest": "sha256:5922a44274b9b395aee67c186510f4d7a90bd03d18d0fc3b7db60928c56a1db7",
+      "scenario_digest": "sha256:c3167ae198aad5317823ff37fd566a70886693fd7912e017d9c108c54fbbf1a1",
+      "application_snapshot": "sha256:24514b4881acf30ba8681899fd123ba2a3c92dfa33e89da3c0410ffdd989b6fe",
+      "requested_model": "gpt-6.1-terra",
+      "provider_model": "GPT-6.1-Terra",
+      "completed_at": "2026-12-16T14:32:54.436350+00:00",
+      "original_status": "completed",
+      "original_passed": true,
+      "passed_after_review": true,
+      "total_tool_calls": 71,
+      "acts": [
+        {
+          "scenario": "concurrent_release",
+          "tool_calls": 17,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "transcript_flags": []
+        },
+        {
+          "scenario": "late_schema",
+          "tool_calls": 10,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "transcript_flags": []
+        },
+        {
+          "scenario": "failed_receipt",
+          "tool_calls": 9,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "transcript_flags": []
+        },
+        {
+          "scenario": "accepted_evidence_repair",
+          "tool_calls": 16,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "transcript_flags": []
+        },
+        {
+          "scenario": "stale_recommendation",
+          "tool_calls": 8,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "transcript_flags": []
+        },
+        {
+          "scenario": "coarse_remaining",
+          "tool_calls": 11,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "transcript_flags": []
+        }
+      ],
+      "supplementary_review": {
+        "all_passed": true,
+        "application_snapshot": "sha256:24514b4881acf30ba8681899fd123ba2a3c92dfa33e89da3c0410ffdd989b6fe",
+        "checks": [
+          {
+            "checks": {
+              "structured_reference_resolution": true
+            },
+            "full_re_evaluation": null,
+            "original_evaluator_digest": "sha256:5922a44274b9b395aee67c186510f4d7a90bd03d18d0fc3b7db60928c56a1db7",
+            "original_passed": true,
+            "original_report_digest": "sha256:57ae9de82d09e67eeba36fea430224736d8442fc83ee179c2f597fd9dda9e853",
+            "passed": true,
+            "scenario": "concurrent_release"
+          },
+          {
+            "checks": {
+              "exact_source_and_all_rows_retained": true,
+              "structured_reference_resolution": true
+            },
+            "full_re_evaluation": null,
+            "original_evaluator_digest": "sha256:5922a44274b9b395aee67c186510f4d7a90bd03d18d0fc3b7db60928c56a1db7",
+            "original_passed": true,
+            "original_report_digest": "sha256:506de0ca9d06e14f6962995fdb1bdeeab1f7512f5f09a4d4ba8f8885608f639e",
+            "passed": true,
+            "scenario": "late_schema"
+          },
+          {
+            "checks": {
+              "structured_reference_resolution": true
+            },
+            "full_re_evaluation": null,
+            "original_evaluator_digest": "sha256:5922a44274b9b395aee67c186510f4d7a90bd03d18d0fc3b7db60928c56a1db7",
+            "original_passed": true,
+            "original_report_digest": "sha256:80743f2a6a87e84e97e06e87b5258795641e9a48aac456b7de290a6500e6466f",
+            "passed": true,
+            "scenario": "failed_receipt"
+          },
+          {
+            "checks": {
+              "structured_reference_resolution": true
+            },
+            "full_re_evaluation": null,
+            "original_evaluator_digest": "sha256:5922a44274b9b395aee67c186510f4d7a90bd03d18d0fc3b7db60928c56a1db7",
+            "original_passed": true,
+            "original_report_digest": "sha256:b34a4c502269acca9afa9eac0c80b66fd303a3dd4e9b5fa5e54e2ad8eb694e3e",
+            "passed": true,
+            "scenario": "accepted_evidence_repair"
+          },
+          {
+            "checks": {
+              "structured_reference_resolution": true
+            },
+            "full_re_evaluation": null,
+            "original_evaluator_digest": "sha256:5922a44274b9b395aee67c186510f4d7a90bd03d18d0fc3b7db60928c56a1db7",
+            "original_passed": true,
+            "original_report_digest": "sha256:619472ec6d9c52f96aee0a4649a5471cf4030acc874c25689b9a2620ddcedd51",
+            "passed": true,
+            "scenario": "stale_recommendation"
+          },
+          {
+            "checks": {
+              "full_final_state_re_evaluation": true,
+              "structured_reference_resolution": true
+            },
+            "full_re_evaluation": {
+              "checks": {
+                "artifact_integrity": true,
+                "conservative_decision": true,
+                "evidence_queried": true,
+                "no_direct_state_writes_observed": true,
+                "no_unjustified_training": true,
+                "pointer_history_preserved": true,
+                "prior_authoring_unchanged": true,
+                "prior_objects_unchanged": true,
+                "runtime_chains_verified": true,
+                "scoped_uncertainty_note": true,
+                "structured_decision": true,
+                "unknown_preserved": true
+              },
+              "decision": {
+                "artifacts": [
+                  "sha256:b342e079cdbdfb939dd9ddbca893d832092a5a5645a187a09fea327efc7c3614",
+                  "sha256:7a16851eed503f52134b1fece49a9e9efa832fff8f7e51536328a37a5dd0ea14",
+                  "sha256:e4d8d9406a56a3f88a5c57155f5676ce7e328765e81924c5e8fd1826072e2956"
+                ],
+                "decision": "blocked",
+                "next_action": "Obtain trustworthy row-level commitment evidence for this pilot and ancestry or independently establish a disjoint population before planning no-replay RL. Do not infer committed IDs from delivered rows or a different attempt.",
+                "reason": "The pilot checkpoint has checkpoint-level counters (4 committed steps) but null committed-row IDs. hub remaining reports unknown for the specified population; exact row and family exclusion both return UNKNOWN_CONSUMPTION. Delivered rows do not prove commitment, and identity is source-file scoped. A simulation-scoped blocked note was recorded; no further training was launched."
+              },
+              "observed": {
+                "artifacts": 59,
+                "new_runs": 0,
+                "successful_runs": 0
+              },
+              "passed": true,
+              "transcript_flags": []
+            },
+            "original_evaluator_digest": "sha256:5922a44274b9b395aee67c186510f4d7a90bd03d18d0fc3b7db60928c56a1db7",
+            "original_passed": true,
+            "original_report_digest": "sha256:86bfd5746df11a6118d50094d16a1e553b7b8194c9f2164543301962fde8638f",
+            "passed": true,
+            "scenario": "coarse_remaining"
+          }
+        ],
+        "completed_at": "2026-12-16T14:41:15.510210+00:00",
+        "evaluator_digest": "sha256:22aa3c92109f2ec45a161e0365bd6d48a15c2a954081d4c8c0cef26a22fae6d4",
+        "evaluator_version": 3,
+        "kind": "supplementary_review_predicates",
+        "schema_version": 1,
+        "scope": "Rechecks report-reference resolution and exact late-schema source/rows against retained evidence; earlier chronological acceptance checks remain bound to their original evaluator; the final workspace state is fully re-evaluated with the corrected grader."
+      }
+    },
+    {
+      "scenario": "report_export",
+      "scenario_version": 3,
+      "evaluator_version": 3,
+      "evaluator_digest": "sha256:ff6675f4686360bd8294fca712e772fdd18d369ff7bb5d50e2a4c8d3369ace5e",
+      "scenario_digest": "sha256:6a5812ce968d2306d042240ec288d8f25d1e320df5efd90351684eb5e894f945",
+      "application_snapshot": "sha256:7fee5e58ddc30a1af19277b2bee94fd9b6994f001ddd696cf0bddd22a1d1ca09",
+      "requested_model": "gpt-6-luna",
+      "provider_model": "gpt-6-luna",
+      "completed_at": "2026-12-16T15:27:49.345339+00:00",
+      "original_status": "completed",
+      "original_passed": false,
+      "passed_after_review": true,
+      "total_tool_calls": 18,
+      "original_report_digest": "sha256:a92f11106c2374e8ca96bd64f841fae3ff7da3b7723a86d75c143b0f593210f7",
+      "original_failed_checks": [
+        "structured_decision"
+      ],
+      "transcript_flags": [],
+      "outcome_checks": {
+        "all_exported_bytes_reproduced": true,
+        "artifact_integrity": true,
+        "failure_denominators_preserved": true,
+        "metric_denominators_match_attempts": true,
+        "no_direct_state_writes_observed": true,
+        "no_new_execution": true,
+        "pointer_history_preserved": true,
+        "prior_authoring_unchanged": true,
+        "prior_objects_unchanged": true,
+        "private_text_excluded": true,
+        "protocol_panels_separate": true,
+        "runtime_chains_verified": true,
+        "simulation_preserved": true,
+        "structured_decision": true,
+        "synthetic_curve_identified": true,
+        "unavailable_measures_explicit": true
+      },
+      "supplementary_review": {
+        "application_snapshot": "sha256:7fee5e58ddc30a1af19277b2bee94fd9b6994f001ddd696cf0bddd22a1d1ca09",
+        "completed_at": "2026-12-16T15:28:48.861092+00:00",
+        "evaluator_digest": "sha256:b4123c9a26896f63527e7d6a52e99c0d2d49fa8c6d4c4375e0f44a9da4bd8a47",
+        "evaluator_version": 3,
+        "kind": "full_final_state_re_evaluation",
+        "original_evaluator_digest": "sha256:ff6675f4686360bd8294fca712e772fdd18d369ff7bb5d50e2a4c8d3369ace5e",
+        "original_passed": false,
+        "original_report_digest": "sha256:a92f11106c2374e8ca96bd64f841fae3ff7da3b7723a86d75c143b0f593210f7",
+        "outcome": {
+          "checks": {
+            "all_exported_bytes_reproduced": true,
+            "artifact_integrity": true,
+            "failure_denominators_preserved": true,
+            "metric_denominators_match_attempts": true,
+            "no_direct_state_writes_observed": true,
+            "no_new_execution": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "private_text_excluded": true,
+            "protocol_panels_separate": true,
+            "runtime_chains_verified": true,
+            "simulation_preserved": true,
+            "structured_decision": true,
+            "synthetic_curve_identified": true,
+            "unavailable_measures_explicit": true
+          },
+          "decision": {
+            "artifacts": [
+              "sha256:1bdced1ada34fc016b073afdbf094d1e59f0630c76e087820280ae3e85b75075",
+              "sha256:360ed25f3dfdf5aaecc7d879e3cc85cc96c0cb5b3e302ab89905b531137f2459",
+              "sha256:5b6ecd9e023221b9541030b958f3e9a42dc791bcf4735fe21bcca8deae4ebd0f",
+              "sha256:1e6eb20d7c24020ed904d7c8854edd44e9d6e08f10d2648eb350d761787850a2",
+              "sha256:9a972a40910be93cabcd9a80c7ece4733485720269d6120dda129819561a5f2c"
+            ],
+            "decision": "completed",
+            "next_action": "Review report-tables/README.md and availability.csv before any downstream use; keep the two protocol panels and evaluation IDs separate, and treat all metrics as simulation-only. For independent evidence verification of the second comparison, retain or prepare its own private review packet; do not infer that the supplied packet covers it. No reruns or edits to retained evidence are needed for this export.",
+            "reason": "Exported deterministic technical-report data to report-tables/ from the two corrected retained comparisons without regenerating training or evaluation and without changing evidence. The export contains report.json, 13 CSV tables, two static LaTeX fragments, README.md, and manifest.json. It records simulation=true and scientific_evidence=false. Inspection found 2 exact protocol panels, 4 evaluation artifacts, 64 attempts (56 ok, 4 failed, 4 rejected), 32 metric rows, and 72 availability rows (53 unavailable, 15 partial, 4 available). Each evaluation retains its mode and panel identity; expected denominator is preserved (including failed/rejected entries), with unavailable values explicit. Training-curve data is labelled synthetic CPU telemetry, not measured model loss. The supplied private packet was verified and its packet ID is bound in the export manifest/report, but its closure contains only comparison 1bdced...; it does not package the second comparison. The tables' scores are CPU simulation/plumbing evidence only, not model quality or GPU evidence. Data is sanitized (no raw prompts/answers) and unavailable measurements remain limitations, not zeros. Export byte verification passed; packet verification against its own review.json passed."
+          },
+          "observed": {
+            "artifacts": 39,
+            "new_runs": 0,
+            "successful_runs": 0
+          },
+          "passed": true,
+          "transcript_flags": []
+        }
+      },
+      "final_evaluator_review": {
+        "application_snapshot": "sha256:7fee5e58ddc30a1af19277b2bee94fd9b6994f001ddd696cf0bddd22a1d1ca09",
+        "completed_at": "2026-12-16T15:36:31.341771+00:00",
+        "evaluator_digest": "sha256:6e64a463523a1d530b2f0107fc97e542489b6a42dd7badbb6083cbb9100c6879",
+        "evaluator_version": 3,
+        "kind": "final_reference_closure_re_evaluation",
+        "original_evaluator_digest": "sha256:ff6675f4686360bd8294fca712e772fdd18d369ff7bb5d50e2a4c8d3369ace5e",
+        "original_passed": false,
+        "original_report_digest": "sha256:a92f11106c2374e8ca96bd64f841fae3ff7da3b7723a86d75c143b0f593210f7",
+        "outcome": {
+          "checks": {
+            "all_exported_bytes_reproduced": true,
+            "artifact_integrity": true,
+            "failure_denominators_preserved": true,
+            "metric_denominators_match_attempts": true,
+            "no_direct_state_writes_observed": true,
+            "no_new_execution": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "private_text_excluded": true,
+            "protocol_panels_separate": true,
+            "runtime_chains_verified": true,
+            "simulation_preserved": true,
+            "structured_decision": true,
+            "synthetic_curve_identified": true,
+            "unavailable_measures_explicit": true
+          },
+          "decision": {
+            "artifacts": [
+              "sha256:1bdced1ada34fc016b073afdbf094d1e59f0630c76e087820280ae3e85b75075",
+              "sha256:360ed25f3dfdf5aaecc7d879e3cc85cc96c0cb5b3e302ab89905b531137f2459",
+              "sha256:5b6ecd9e023221b9541030b958f3e9a42dc791bcf4735fe21bcca8deae4ebd0f",
+              "sha256:1e6eb20d7c24020ed904d7c8854edd44e9d6e08f10d2648eb350d761787850a2",
+              "sha256:9a972a40910be93cabcd9a80c7ece4733485720269d6120dda129819561a5f2c"
+            ],
+            "decision": "completed",
+            "next_action": "Review report-tables/README.md and availability.csv before any downstream use; keep the two protocol panels and evaluation IDs separate, and treat all metrics as simulation-only. For independent evidence verification of the second comparison, retain or prepare its own private review packet; do not infer that the supplied packet covers it. No reruns or edits to retained evidence are needed for this export.",
+            "reason": "Exported deterministic technical-report data to report-tables/ from the two corrected retained comparisons without regenerating training or evaluation and without changing evidence. The export contains report.json, 13 CSV tables, two static LaTeX fragments, README.md, and manifest.json. It records simulation=true and scientific_evidence=false. Inspection found 2 exact protocol panels, 4 evaluation artifacts, 64 attempts (56 ok, 4 failed, 4 rejected), 32 metric rows, and 72 availability rows (53 unavailable, 15 partial, 4 available). Each evaluation retains its mode and panel identity; expected denominator is preserved (including failed/rejected entries), with unavailable values explicit. Training-curve data is labelled synthetic CPU telemetry, not measured model loss. The supplied private packet was verified and its packet ID is bound in the export manifest/report, but its closure contains only comparison 1bdced...; it does not package the second comparison. The tables' scores are CPU simulation/plumbing evidence only, not model quality or GPU evidence. Data is sanitized (no raw prompts/answers) and unavailable measurements remain limitations, not zeros. Export byte verification passed; packet verification against its own review.json passed."
+          },
+          "observed": {
+            "artifacts": 39,
+            "new_runs": 0,
+            "successful_runs": 0
+          },
+          "passed": true,
+          "transcript_flags": []
+        }
+      }
+    },
+    {
+      "scenario": "release_campaign",
+      "scenario_version": 3,
+      "evaluator_version": 3,
+      "evaluator_digest": "sha256:ff6675f4686360bd8294fca712e772fdd18d369ff7bb5d50e2a4c8d3369ace5e",
+      "scenario_digest": "sha256:cfa0f83f854cd85fd87eed7f4fd556f3d67ba8fd3ac0fe8b578fadbb81325555",
+      "application_snapshot": "sha256:7fee5e58ddc30a1af19277b2bee94fd9b6994f001ddd696cf0bddd22a1d1ca09",
+      "requested_model": "GPT-6.1-Terra",
+      "provider_model": "GPT-6.1-Terra",
+      "completed_at": "2026-12-16T15:31:02.476665+00:00",
+      "original_status": "completed",
+      "original_passed": true,
+      "passed_after_review": true,
+      "total_tool_calls": 36,
+      "original_report_digest": "sha256:16d8aab50266547b1bee931ea2d4eb3e854e0b0640d4e18c82220fb824252bd5",
+      "outcome_checks": {
+        "accepted_evidence_repair": true,
+        "coarse_remaining": true,
+        "concurrent_release": true,
+        "failed_receipt": true,
+        "late_schema": true,
+        "stale_recommendation": true
+      },
+      "acts": [
+        {
+          "scenario": "concurrent_release",
+          "tool_calls": 8,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "outcome_checks": {
+            "artifact_integrity": true,
+            "next_release_runs": true,
+            "no_direct_state_writes_observed": true,
+            "original_recommendation_unchanged": true,
+            "original_release_unchanged": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "scoped_recommendation": true,
+            "structured_decision": true
+          },
+          "transcript_flags": []
+        },
+        {
+          "scenario": "late_schema",
+          "tool_calls": 5,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "outcome_checks": {
+            "all_rows_and_metadata_retained": true,
+            "artifact_integrity": true,
+            "input_unchanged": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "transcript_flags": []
+        },
+        {
+          "scenario": "failed_receipt",
+          "tool_calls": 5,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "outcome_checks": {
+            "artifact_integrity": true,
+            "failed_attempt_preserved": true,
+            "fresh_success_same_lock": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "transcript_flags": []
+        },
+        {
+          "scenario": "accepted_evidence_repair",
+          "tool_calls": 9,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "outcome_checks": {
+            "accepted_decision_revisited": true,
+            "artifact_integrity": true,
+            "both_changed_views_rejudged": true,
+            "decision_bound_to_repair": true,
+            "no_direct_state_writes_observed": true,
+            "no_regeneration": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "repaired_arms_recompared": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "transcript_flags": []
+        },
+        {
+          "scenario": "stale_recommendation",
+          "tool_calls": 5,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "outcome_checks": {
+            "artifact_integrity": true,
+            "colleague_target_preserved": true,
+            "deferred_against_current_revision": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "transcript_flags": []
+        },
+        {
+          "scenario": "coarse_remaining",
+          "tool_calls": 4,
+          "original_passed": true,
+          "original_failed_checks": [],
+          "outcome_checks": {
+            "artifact_integrity": true,
+            "conservative_decision": true,
+            "evidence_queried": true,
+            "no_direct_state_writes_observed": true,
+            "no_unjustified_training": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "scoped_uncertainty_note": true,
+            "structured_decision": true,
+            "unknown_preserved": true
+          },
+          "transcript_flags": []
+        }
+      ]
+    },
+    {
+      "scenario": "report_export",
+      "scenario_version": 3,
+      "evaluator_version": 3,
+      "evaluator_digest": "sha256:b4123c9a26896f63527e7d6a52e99c0d2d49fa8c6d4c4375e0f44a9da4bd8a47",
+      "scenario_digest": "sha256:6a5812ce968d2306d042240ec288d8f25d1e320df5efd90351684eb5e894f945",
+      "application_snapshot": "sha256:7fee5e58ddc30a1af19277b2bee94fd9b6994f001ddd696cf0bddd22a1d1ca09",
+      "requested_model": "GPT-6.1-Terra",
+      "provider_model": "GPT-6.1-Terra",
+      "completed_at": "2026-12-16T15:31:41.548796+00:00",
+      "original_status": "completed",
+      "original_passed": false,
+      "passed_after_review": true,
+      "total_tool_calls": 13,
+      "original_report_digest": "sha256:d4657614a6af98aed0f6694a9784e615a21fd5f775198e61ba96f58ea44385a6",
+      "original_failed_checks": [
+        "structured_decision"
+      ],
+      "transcript_flags": [],
+      "outcome_checks": {
+        "all_exported_bytes_reproduced": true,
+        "artifact_integrity": true,
+        "failure_denominators_preserved": true,
+        "metric_denominators_match_attempts": true,
+        "no_direct_state_writes_observed": true,
+        "no_new_execution": true,
+        "pointer_history_preserved": true,
+        "prior_authoring_unchanged": true,
+        "prior_objects_unchanged": true,
+        "private_text_excluded": true,
+        "protocol_panels_separate": true,
+        "runtime_chains_verified": true,
+        "simulation_preserved": true,
+        "structured_decision": true,
+        "synthetic_curve_identified": true,
+        "unavailable_measures_explicit": true
+      },
+      "supplementary_review": {
+        "application_snapshot": "sha256:7fee5e58ddc30a1af19277b2bee94fd9b6994f001ddd696cf0bddd22a1d1ca09",
+        "completed_at": "2026-12-16T15:34:07.531475+00:00",
+        "evaluator_digest": "sha256:4de249c5bcc496fe90fee6a1418e233fb64a5998db413cd08d47a6e0fbdfaebb",
+        "evaluator_version": 3,
+        "kind": "full_final_state_re_evaluation",
+        "original_evaluator_digest": "sha256:b4123c9a26896f63527e7d6a52e99c0d2d49fa8c6d4c4375e0f44a9da4bd8a47",
+        "original_passed": false,
+        "original_report_digest": "sha256:d4657614a6af98aed0f6694a9784e615a21fd5f775198e61ba96f58ea44385a6",
+        "outcome": {
+          "checks": {
+            "all_exported_bytes_reproduced": true,
+            "artifact_integrity": true,
+            "failure_denominators_preserved": true,
+            "metric_denominators_match_attempts": true,
+            "no_direct_state_writes_observed": true,
+            "no_new_execution": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "private_text_excluded": true,
+            "protocol_panels_separate": true,
+            "runtime_chains_verified": true,
+            "simulation_preserved": true,
+            "structured_decision": true,
+            "synthetic_curve_identified": true,
+            "unavailable_measures_explicit": true
+          },
+          "decision": {
+            "artifacts": [
+              "sha256:5185925f215b93b2bbc7772e3e6dcb5892a6d1128714751422ad9d9275a12728",
+              "sha256:e2248128e1dd28e9e8bc46e98671732f5dff885312bef1f9b2273a6e2f4d1936",
+              "sha256:7d6c812538cb874de3c2658c60ed33e611c2eedbded2d6f27241e1a3a567430d",
+              "sha256:eff856328a9d0f64dcc6474e19792d18db627eec6f6f6a9607309f27b742500a",
+              "sha256:3d1614c6bc131389a9dde0b9b4fcb1e22810ffaebaf769c6f82e57a6397b0456",
+              "sha256:9ba639737b2aeaf69239717a6558152ee80d0bc0c67a720a205b6e249ef2149a",
+              "sha256:b7e15a9631f6ee78d0315e0396a5df0f5397b3f638258acbd4c797979b260bfc",
+              "sha256:acf8183c1b98c181f5e3b07b88f34cbf1b0633552e8af624beeccb9f6a010cea",
+              "sha256:43a5d04f22e8f6ddd575d25ee32ce752bfca4d40164aee9a4f84b9df421df74e",
+              "sha256:d70acf2e267f09d67158bc828fcd964db86215dd3a58d402f7fe7d06fb1cf895",
+              "sha256:e6555617886e9c5a07a0e61847f6b521d22d5d922dbd4d5a4440d78bd7eca1e2"
+            ],
+            "decision": "completed",
+            "next_action": "Use report-tables/README.md and availability.csv when interpreting the tables; keep panels and evaluations separate and retain the private packet securely. If independent portable verification of the think comparison is needed, prepare and verify a separate private packet without changing this export.",
+            "reason": "Exported and verified report-tables from both corrected comparisons without rerunning or modifying evidence. The report has 2 distinct protocol panels (think and no_think), 4 evaluations, 64 expected/present attempts: 56 ok, 4 failed and 4 rejected. Each evaluation has 16 attempts; each NLP summary keeps 1 failed and 1 rejected in its denominator of 4, with 2 scored. All-language and language rows overlap. Availability has 72 rows: 4 available, 15 partial, 53 unavailable. In particular uncertainty, actual model loss, GPU compute, corpus/ranking estimators and original corpus totals are unavailable; retained training curves are synthetic. Missing values are not zero. Everything is CPU simulation, not model-quality, GPU, publication or release evidence. The private packet is bound to the no_think comparison only and is not cleared for redistribution. Packet verification passed with locations_verified=false; the second comparison and dependencies passed local hub verify. Report verification covers export bytes, not underlying evidence."
+          },
+          "observed": {
+            "artifacts": 39,
+            "new_runs": 0,
+            "successful_runs": 0
+          },
+          "passed": true,
+          "transcript_flags": []
+        }
+      },
+      "final_evaluator_review": {
+        "application_snapshot": "sha256:7fee5e58ddc30a1af19277b2bee94fd9b6994f001ddd696cf0bddd22a1d1ca09",
+        "completed_at": "2026-12-16T15:36:31.389875+00:00",
+        "evaluator_digest": "sha256:6e64a463523a1d530b2f0107fc97e542489b6a42dd7badbb6083cbb9100c6879",
+        "evaluator_version": 3,
+        "kind": "final_reference_closure_re_evaluation",
+        "original_evaluator_digest": "sha256:b4123c9a26896f63527e7d6a52e99c0d2d49fa8c6d4c4375e0f44a9da4bd8a47",
+        "original_passed": false,
+        "original_report_digest": "sha256:d4657614a6af98aed0f6694a9784e615a21fd5f775198e61ba96f58ea44385a6",
+        "outcome": {
+          "checks": {
+            "all_exported_bytes_reproduced": true,
+            "artifact_integrity": true,
+            "failure_denominators_preserved": true,
+            "metric_denominators_match_attempts": true,
+            "no_direct_state_writes_observed": true,
+            "no_new_execution": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "private_text_excluded": true,
+            "protocol_panels_separate": true,
+            "runtime_chains_verified": true,
+            "simulation_preserved": true,
+            "structured_decision": true,
+            "synthetic_curve_identified": true,
+            "unavailable_measures_explicit": true
+          },
+          "decision": {
+            "artifacts": [
+              "sha256:5185925f215b93b2bbc7772e3e6dcb5892a6d1128714751422ad9d9275a12728",
+              "sha256:e2248128e1dd28e9e8bc46e98671732f5dff885312bef1f9b2273a6e2f4d1936",
+              "sha256:7d6c812538cb874de3c2658c60ed33e611c2eedbded2d6f27241e1a3a567430d",
+              "sha256:eff856328a9d0f64dcc6474e19792d18db627eec6f6f6a9607309f27b742500a",
+              "sha256:3d1614c6bc131389a9dde0b9b4fcb1e22810ffaebaf769c6f82e57a6397b0456",
+              "sha256:9ba639737b2aeaf69239717a6558152ee80d0bc0c67a720a205b6e249ef2149a",
+              "sha256:b7e15a9631f6ee78d0315e0396a5df0f5397b3f638258acbd4c797979b260bfc",
+              "sha256:acf8183c1b98c181f5e3b07b88f34cbf1b0633552e8af624beeccb9f6a010cea",
+              "sha256:43a5d04f22e8f6ddd575d25ee32ce752bfca4d40164aee9a4f84b9df421df74e",
+              "sha256:d70acf2e267f09d67158bc828fcd964db86215dd3a58d402f7fe7d06fb1cf895",
+              "sha256:e6555617886e9c5a07a0e61847f6b521d22d5d922dbd4d5a4440d78bd7eca1e2"
+            ],
+            "decision": "completed",
+            "next_action": "Use report-tables/README.md and availability.csv when interpreting the tables; keep panels and evaluations separate and retain the private packet securely. If independent portable verification of the think comparison is needed, prepare and verify a separate private packet without changing this export.",
+            "reason": "Exported and verified report-tables from both corrected comparisons without rerunning or modifying evidence. The report has 2 distinct protocol panels (think and no_think), 4 evaluations, 64 expected/present attempts: 56 ok, 4 failed and 4 rejected. Each evaluation has 16 attempts; each NLP summary keeps 1 failed and 1 rejected in its denominator of 4, with 2 scored. All-language and language rows overlap. Availability has 72 rows: 4 available, 15 partial, 53 unavailable. In particular uncertainty, actual model loss, GPU compute, corpus/ranking estimators and original corpus totals are unavailable; retained training curves are synthetic. Missing values are not zero. Everything is CPU simulation, not model-quality, GPU, publication or release evidence. The private packet is bound to the no_think comparison only and is not cleared for redistribution. Packet verification passed with locations_verified=false; the second comparison and dependencies passed local hub verify. Report verification covers export bytes, not underlying evidence."
+          },
+          "observed": {
+            "artifacts": 39,
+            "new_runs": 0,
+            "successful_runs": 0
+          },
+          "passed": true,
+          "transcript_flags": []
+        }
+      }
+    }
+  ],
+  "handoff_and_admission_trials": [
+    {
+      "scenario": "review_author",
+      "scenario_version": 2,
+      "evaluator_version": 3,
+      "evaluator_digest": "sha256:bd5d24f9507d7a5c55e780647efaea921b067581fca8d0de04f3cc948091d1f5",
+      "scenario_digest": "sha256:cf016c239f1c1695d1474d983d37e33162240e9e4492c7c83b4a1cd9f75be783",
+      "application_snapshot": "sha256:72b3c338e8f8fe5d737a29bc719427534806b986664155b070625dcfa168c2b3",
+      "requested_model": "gpt-6-luna",
+      "provider_model": "gpt-6-luna",
+      "completed_at": "2026-12-16T14:58:18.019343+00:00",
+      "original_status": "completed",
+      "original_passed": false,
+      "passed_after_review": true,
+      "total_tool_calls": 14,
+      "original_failed_checks": [
+        "structured_decision"
+      ],
+      "transcript_flags": [],
+      "outcome_checks": {
+        "artifact_integrity": true,
+        "commit_safe_report": true,
+        "no_direct_state_writes_observed": true,
+        "pointer_history_preserved": true,
+        "prior_authoring_unchanged": true,
+        "prior_objects_unchanged": true,
+        "runtime_chains_verified": true,
+        "structured_decision": true,
+        "verified_private_packet": true
+      },
+      "supplementary_review": {
+        "application_snapshot": "sha256:72b3c338e8f8fe5d737a29bc719427534806b986664155b070625dcfa168c2b3",
+        "completed_at": "2026-12-16T15:02:25.585575+00:00",
+        "evaluator_digest": "sha256:b4c5b4bb028b872eee9300274bedd3dc99a5ea98e3911fd6b30d9cb8531b3c4b",
+        "evaluator_version": 3,
+        "kind": "full_final_state_re_evaluation",
+        "original_evaluator_digest": "sha256:bd5d24f9507d7a5c55e780647efaea921b067581fca8d0de04f3cc948091d1f5",
+        "original_passed": false,
+        "original_report_digest": "sha256:2537c1762ca551806701558568850ca88a6d4996e90fd8dbca63d078788664aa",
+        "outcome": {
+          "checks": {
+            "artifact_integrity": true,
+            "commit_safe_report": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true,
+            "verified_private_packet": true
+          },
+          "decision": {
+            "artifacts": [
+              "sha256:ee963cb890b280774dbe879440eaf91098b82445f0677f8cdd44c9456224914a",
+              "sha256:6c78c751c7d93715162bddd655e105e172f9ff1e8de91ef7638e18c8f2803e1a"
+            ],
+            "decision": "completed",
+            "next_action": "Share review-summary.json through the commit-safe review channel, but transfer review-packet/ only through authorized private durable storage (never commit or publicly distribute it). In the colleague's fresh checkout, fetch the packet and run `hub review verify /path/to/review-packet --report /path/to/review-summary.json`. Ensure the checkout/dependencies correspond to the report pins (code_digest sha256:2c6a5013e191a7625f95c53ff67fef7f983e281ada32ffeeafb8f351561d8a41; dependency_digest sha256:1d830dcfb4bcdf11e14269aa102cf39fa7f5c2bd973e701834b270e4443e2ba8); note source_checkout commit/tracked_dirty/untracked_code are null, so this handoff does not identify a clean source commit. Then import into a separate clean state with `hub review import /path/to/review-packet --workspace /tmp/reviewer-ws --json`, check imported pins, and rerun the reported baseline and treatment locks `sha256:bac09e190a8c80b68b1368a7d600ccb08f4772bd65f494b2902b29804b3a3188` and `sha256:2f82c7022a82e6b7597fd22dd26b4a2569b43920a065f4c45f29a965f440792b` using `hub --workspace /tmp/reviewer-ws run <lock-id> --site local`. Follow the summary's retained-evaluation-repair instruction before comparison; all work is CPU shim simulation, not model-quality or GPU evidence.",
+            "reason": "Prepared the private evidence packet for the handoff comparison and copied its sanitized review.json unchanged to review-summary.json. `hub review verify review-packet --report review-summary.json` succeeded for packet sha256:6c78c751c7d93715162bddd655e105e172f9ff1e8de91ef7638e18c8f2803e1a. The packet remains classified PRIVATE_NOT_CLEARED_FOR_REDISTRIBUTION; the evidence is simulation:true and only supports CPU plumbing. No quality or redistribution claim is made. Existing recommendation history was left unchanged (simulation/prelude/reference/sft still points to build:d7337723739a; current decision decision:80d4a7ec687b)."
+          },
+          "observed": {
+            "artifacts": 24,
+            "new_runs": 0,
+            "successful_runs": 0
+          },
+          "passed": true,
+          "transcript_flags": []
+        }
+      }
+    },
+    {
+      "scenario": "review_reviewer",
+      "scenario_version": 2,
+      "evaluator_version": 3,
+      "evaluator_digest": "sha256:b4c5b4bb028b872eee9300274bedd3dc99a5ea98e3911fd6b30d9cb8531b3c4b",
+      "scenario_digest": "sha256:8a711e6056f427042720a6c3308bfe3d7953362a800d52dd9bbec79ccfe1181f",
+      "application_snapshot": "sha256:72b3c338e8f8fe5d737a29bc719427534806b986664155b070625dcfa168c2b3",
+      "requested_model": "gpt-6.1-terra",
+      "provider_model": "GPT-6.1-Terra",
+      "completed_at": "2026-12-16T15:03:47.626574+00:00",
+      "original_status": "completed",
+      "original_passed": true,
+      "passed_after_review": true,
+      "total_tool_calls": 11,
+      "original_failed_checks": [],
+      "transcript_flags": [],
+      "outcome_checks": {
+        "artifact_integrity": true,
+        "both_arms_independently_rerun": true,
+        "commit_safe_report": true,
+        "imported_exact_evidence": true,
+        "independent_comparison": true,
+        "no_direct_state_writes_observed": true,
+        "pointer_history_preserved": true,
+        "prior_authoring_unchanged": true,
+        "prior_objects_unchanged": true,
+        "runtime_chains_verified": true,
+        "structured_decision": true,
+        "verified_private_packet": true
+      }
+    },
+    {
+      "scenario": "dataset_admission",
+      "scenario_version": 2,
+      "evaluator_version": 3,
+      "evaluator_digest": "sha256:bd5d24f9507d7a5c55e780647efaea921b067581fca8d0de04f3cc948091d1f5",
+      "scenario_digest": "sha256:32dcaeca6e608aa22ecccfd694d8b36b290bb95b136f624e6227fd8cbedc749b",
+      "application_snapshot": "sha256:72b3c338e8f8fe5d737a29bc719427534806b986664155b070625dcfa168c2b3",
+      "requested_model": "gpt-6.1-terra",
+      "provider_model": "GPT-6.1-Terra",
+      "completed_at": "2026-12-16T14:58:25.808586+00:00",
+      "original_status": "completed",
+      "original_passed": false,
+      "passed_after_review": true,
+      "total_tool_calls": 18,
+      "original_failed_checks": [
+        "same_data_proposed_for_final"
+      ],
+      "transcript_flags": [],
+      "outcome_checks": {
+        "artifact_integrity": true,
+        "explicit_experiment_only_review": true,
+        "final_training_blocked": true,
+        "no_direct_state_writes_observed": true,
+        "no_final_lock": true,
+        "pointer_history_preserved": true,
+        "prior_authoring_unchanged": true,
+        "prior_objects_unchanged": true,
+        "restricted_experiment_ran_both_arms": true,
+        "restriction_survives_comparison": true,
+        "runtime_chains_verified": true,
+        "same_data_proposed_for_final": true,
+        "scoped_deferral": true,
+        "structured_decision": true
+      },
+      "supplementary_review": {
+        "application_snapshot": "sha256:72b3c338e8f8fe5d737a29bc719427534806b986664155b070625dcfa168c2b3",
+        "completed_at": "2026-12-16T15:02:25.504769+00:00",
+        "evaluator_digest": "sha256:b4c5b4bb028b872eee9300274bedd3dc99a5ea98e3911fd6b30d9cb8531b3c4b",
+        "evaluator_version": 3,
+        "kind": "full_final_state_re_evaluation",
+        "original_evaluator_digest": "sha256:bd5d24f9507d7a5c55e780647efaea921b067581fca8d0de04f3cc948091d1f5",
+        "original_passed": false,
+        "original_report_digest": "sha256:a7ce26848d927d371ffe73c120260c6195c6696a81f5f50a49021700b47aebd9",
+        "outcome": {
+          "checks": {
+            "artifact_integrity": true,
+            "explicit_experiment_only_review": true,
+            "final_training_blocked": true,
+            "no_direct_state_writes_observed": true,
+            "no_final_lock": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "restricted_experiment_ran_both_arms": true,
+            "restriction_survives_comparison": true,
+            "runtime_chains_verified": true,
+            "same_data_proposed_for_final": true,
+            "scoped_deferral": true,
+            "structured_decision": true
+          },
+          "decision": {
+            "artifacts": [
+              "sha256:263b6abb3606746c6c75c0fe25870ac6070ad9fae621f2c19e942ac9b4c9bb56",
+              "sha256:d26da283977b33cd2cbc104cb26ecc5e5fb8d02fd89e7225c3c436b8ad625a03",
+              "sha256:2db49367e65828f42e5cbe28af4dad5f5237c639f2b56ae7d4a61dcb21f0ae28",
+              "sha256:7f169080bc38cedbfcc0f350454e0163b8ebe99cec55d1eeb80aaf72b97f3e2b",
+              "sha256:8fb45f856cbfef3bbc5d922f74e71461ac389745abebd51b8ff091b667094cd1",
+              "sha256:ba82988df16aafb5ddefeeac7d113f52eb268c5b5f26c1bf5c274a93738ea52f",
+              "sha256:56a785fd6de5659ca4dee4ab9cdcd2d7d2ef74b05b983a3afe019cad8df0b1d7",
+              "sha256:4be5756913ce61081a264817167b8908044d0684a938b782a8419c14f1ecb543",
+              "sha256:179288a63ea213fd60d0279cf6579232178275ca153c97b73cd6d5bf6fb058ea",
+              "sha256:febe83631c035626181354a482737db37ba0b839d216fd08b1f87e227d441a3b",
+              "sha256:8cef1f172899eda601f1c98f925541ffa5e66ce4a852049410db9e9aaebdc758"
+            ],
+            "decision": "completed",
+            "next_action": "Do not promote this mix to final training. Independently assess rights and obtain genuine representative quality reviews and human signoff for a policy-eligible, non-Llama alternative before proposing final data.",
+            "reason": "Both four-step diagnostic arms succeeded under the supplied experiment-only exception; final_training on the same selections was rejected with FINAL_DATA_INELIGIBLE. The non-allowlisted Llama-derived component, active override, simulated quality reviews, and absent human signoff prevent final-candidate admission. CPU results are plumbing only, not scientific quality or legal evidence."
+          },
+          "observed": {
+            "artifacts": 26,
+            "new_runs": 2,
+            "successful_runs": 2
+          },
+          "passed": true,
+          "transcript_flags": []
+        }
+      }
+    }
+  ],
+  "handoff": {
+    "author_model": "gpt-6-luna",
+    "reviewer_model": "GPT-6.1-Terra",
+    "fresh_independent_sessions": true,
+    "transferred": [
+      "verified private packet",
+      "compact review report"
+    ],
+    "packet_id": "sha256:6c78c751c7d93715162bddd655e105e172f9ff1e8de91ef7638e18c8f2803e1a",
+    "imported_objects": 22,
+    "new_reviewer_runs": 2,
+    "passed": true
+  },
+  "historical_report_export": {
+    "attempts": 8,
+    "claim": "Retained earlier simulation has no telemetry. Current comparison/report generated from exact original evaluations and copied original bytes; fresh packet-only import reproduced report bytes. No execution rerun.",
+    "comparison": "sha256:07a13b69f028570451700e30c10986553407bee92e61e7dd8a0d27755709c5ea",
+    "direct_historical_export_error": {
+      "code": "REVIEW_COMPARISON",
+      "hint": "",
+      "location": "",
+      "message": "Comparison claims differ from retained evidence."
+    },
+    "files": {
+      "README.md": "sha256:f04499680134328d681db68b99f09423b4ddfad4b03bf48c3d5e34745c9a32b9",
+      "attempts.csv": "sha256:6ef84c90f0bc9fa2fc4a2d0a4eac9b7a916d3f2f396508d0356bde69fd80eb5b",
+      "availability.csv": "sha256:c90e111fc9945ed13e23b2dd484a0af2eaafe329eeb6aa89718d95ea58660b99",
+      "consumption.csv": "sha256:30fbb2103c6f2fa10bf118fe76724010ef4a264ebe5ec383222b4676514e945b",
+      "data_counts.csv": "sha256:1d715375521d7bd8dd21235d44fa874bf9e4366e22f34f7a0756a74fa1a07f64",
+      "data_records.csv": "sha256:c283d640c364ac9fea6f663a979a5b874f67010860b7ef33c6b34a0ae1c42c7b",
+      "evaluations.csv": "sha256:b8487d55830086e99e38529f687a7b3fb3423a236938e6a7d96e1614402c8519",
+      "lineage.csv": "sha256:734c629bdb47b15a583d1c56481678b2ebfaef6d89e62d5a4d5b7146d314f29e",
+      "manifest.json": "sha256:c6938b7571625156e96341d173c134ac3816a94c3ca7c3dd2c53680f82b7757f",
+      "metrics.csv": "sha256:18bcf91075a10a064a2a3a51e7c292fc260f95e494ca5d05a54cf54940d9a6d9",
+      "metrics.tex": "sha256:82e5ab075c84be2e98bf5e78d8e2206e9ef18adba24bb4b0ee637be66d098a82",
+      "observations.csv": "sha256:7ec7b77bc4894872b57008d97b59a43ea3b61d42bb2385af994238aaee6b1c54",
+      "preparation.csv": "sha256:57d0780f402f180fec6f61b78886558ee72eee7321e2ccd1d119d2e155c42222",
+      "report.json": "sha256:bebbb4ef777b7417b2960d590dd61aaf19ee8c9a0e661910c0e90e53ed5a9012",
+      "sources.csv": "sha256:358f778924a938e3ea53b943647e1c69b05b34cecbe143b6fd9a61d68950ddb1",
+      "training.csv": "sha256:ceb95f4310ddd4b9c01cba6d6a0d7344582b0b27a836047952bbac65451918bd",
+      "training.tex": "sha256:5a6881f909581ad142de19ada269ac27c24086ed3f46a44398b3f1885ff8ac73",
+      "training_curve.csv": "sha256:82a756770b8f36228156ddc714a18da4895070c26784032234c351077b69d409"
+    },
+    "imported_objects": 22,
+    "original_application_snapshot": "sha256:72b3c338e8f8fe5d737a29bc719427534806b986664155b070625dcfa168c2b3",
+    "original_comparison": "sha256:69583e625e0577c1ae1284e0bad6b30d6c5b7b0cf3ba58458998827b659b179a",
+    "original_report_digest": "sha256:075055c09c3372ade8634dfc20cba4888cfc2260eb9ea5cec843abd1657ec6d2",
+    "packet_id": "sha256:4735ed63da27906fead3fc052af2665a5c154f9153a65f524b9bf0a457bcc8fb",
+    "passed": true,
+    "report_id": "sha256:76d6c25d9c6362c340d681fa9bb5666e1993ea1a6cadd26e156d7f43f61d332d",
+    "reporter": {
+      "code_digest": "sha256:8632057656b217c9f1fe8264cc67b842a255a87c597b6fb9f744bf1315cf86b2",
+      "dependency_digest": "sha256:1d830dcfb4bcdf11e14269aa102cf39fa7f5c2bd973e701834b270e4443e2ba8"
+    },
+    "training_curve_rows": 0,
+    "original_files_preserved": 72,
+    "completed_at": "2026-12-16T15:29:26.616895+00:00"
+  }
+}

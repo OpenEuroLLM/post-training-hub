@@ -1,0 +1,53 @@
+name: Experiment or research question
+description: Propose a controlled change to a model campaign and define the evidence needed.
+title: "Experiment: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this issue for the question, discussion and live status. Keep authored
+        experiments and the eventual pinned report in the repository; link them here.
+  - type: textarea
+    id: question
+    attributes:
+      label: Question and expected outcome
+      description: What are we trying to learn, and what observation would change our decision?
+    validations:
+      required: true
+  - type: input
+    id: model_home
+    attributes:
+      label: Model release and experiment name
+      placeholder: "prelude/v2 — judge-language-ablation"
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: Baseline, treatment and comparison
+      description: Name the intended change, controls, budget unit and evaluation. Mark unresolved choices explicitly.
+      placeholder: |
+        Baseline:
+        Treatment and allowed differences:
+        Matched budget and evaluation:
+        Success or stop condition:
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence and reproduction plan
+      description: Include bounded sources, component/license and representative quality review, CPU/shim checks, agent scenarios and limitations. Storage owner and reviewer read access must be settled before review.
+      placeholder: |
+        Local validation:
+        Sources and access constraints:
+        Dataset admission review and experiment/final eligibility:
+        Proposed artifact location, retention owner and policy:
+        Independent reviewer reproduction:
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Related work and result links
+      description: Add the authored experiment, PR and models/<line>/<release>/reports/<experiment>/ report as work progresses. Decisions and failed hypotheses are useful outcomes too.

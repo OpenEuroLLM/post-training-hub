@@ -1,0 +1,1 @@
+report_data_id,simulation,capture_id,canonical_id,producer_digest,model_digest,weights_id,prompt_template_digest,population_digest,input_candidates,generated,failed,scanned_unique,eligible_unique,delivered_occurrences,delivered_unique,denominator,scope

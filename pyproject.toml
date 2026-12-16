@@ -1,13 +1,46 @@
 [build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
 
 [project]
-name = "oellm-post-training-hub"
+name = "prelude-hub"
 version = "0.1.0"
-description = "OpenEuroLLM Post-Training Hub — canonical target languages, audited dataset registry, reproducible cleaning recipes, and eval tooling."
-requires-python = ">=3.10"
-dependencies = ["pyyaml>=6.0"]
+description = "A reproducible, CPU-testable reference post-training hub"
+requires-python = ">=3.12"
+dependencies = [
+    "PyYAML>=6.0.2",
+    "pyarrow>=19",
+    "tokenizers>=0.21",
+    "transformers>=4.48,<5",
+    "jinja2>=3.1",
+    "zstandard>=0.26.0",
+    "duckdb>=2.0.1",
+    "fsspec>=2026.9.0",
+]
 
-[tool.setuptools.packages.find]
-include = ["oellm_hub*"]
+[project.scripts]
+hub = "prelude_hub.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8.3", "pytest-cov>=6", "hypothesis>=6.120", "ruff>=0.9"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/prelude_hub"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.coverage.run]
+branch = true
+source = ["prelude_hub"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 100
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

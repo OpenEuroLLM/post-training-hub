@@ -1,0 +1,31 @@
+schema_version: 1
+name: reference-tools-v1
+preset: reference-eu-screen-v1
+overrides:
+  suite: reference-tools-v1
+  sandbox: reference-tools-v1
+  metrics:
+    tools:
+      name: reference_tool_state_machine
+      units: fraction
+  items:
+    - id: counter-success
+      language: en
+      task: tools
+      prompt: Add two to the scratch counter, then read it.
+      expected: '{"turns":[{"op":"add","args":{"delta":2,"expected_before":0}},{"op":"read","args":{}}]}'
+    - id: counter-conflict
+      language: en
+      task: tools
+      prompt: Exercise a stale state precondition.
+      expected: '{"turns":[{"op":"add","args":{"delta":2,"expected_before":9}}]}'
+    - id: missing-resource
+      language: en
+      task: tools
+      prompt: Exercise an unavailable fixture resource.
+      expected: '{"turns":[{"op":"resource","args":{"name":"missing"}}]}'
+    - id: timeout
+      language: en
+      task: tools
+      prompt: Exercise the bounded timeout fixture.
+      expected: '{"turns":[{"op":"sleep","args":{}}]}'

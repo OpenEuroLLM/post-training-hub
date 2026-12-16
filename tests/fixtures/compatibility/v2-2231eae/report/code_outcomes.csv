@@ -1,0 +1,1 @@
+report_data_id,simulation,evaluation_id,attempt_id,harness_digest,test_set_digest,sandbox_digest,candidate_hash,outcome,exit_code,tests_passed,tests_total

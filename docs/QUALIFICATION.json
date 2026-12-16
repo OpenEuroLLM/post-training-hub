@@ -1,0 +1,289 @@
+{
+  "schema_version": 2,
+  "status": "accepted_cpu_reference",
+  "scope": "CPU implementation, shim workflows and isolated live-agent acceptance",
+  "implementation_commit": "2f3aef34ab2c0813e095cee1a9a958b62acb624e",
+  "implementation_identity": {
+    "code_digest": "sha256:7e60e95a386ef82508e00ba08e2542e7bf81419b3c4ffff4a4902151497c17c5",
+    "dependency_digest": "sha256:1d830dcfb4bcdf11e14269aa102cf39fa7f5c2bd973e701834b270e4443e2ba8"
+  },
+  "candidate": {
+    "application_snapshot": "sha256:2310a913cacaa8100404c826eff836c08abaa7c22ef001464288fd31f73baaba",
+    "candidate_id": "sha256:997c7f682540ad7679baed8db716390cf449d8b12a772cf9385518759b38ea8c",
+    "catalog_digest": "sha256:f3c241fed7fe34a38ecf9cf87a43391a6b261f36da6f8adcd821f64e0b5ee516",
+    "evaluator_digest": "sha256:5fa5164a9cbfb8ed5996f25d13d698181b321f2395be3e603883b44445907d6d",
+    "evaluator_version": 10,
+    "scenario_version": 8,
+    "scientific_identity": {
+      "code_digest": "sha256:7e60e95a386ef82508e00ba08e2542e7bf81419b3c4ffff4a4902151497c17c5",
+      "dependency_digest": "sha256:1d830dcfb4bcdf11e14269aa102cf39fa7f5c2bd973e701834b270e4443e2ba8"
+    },
+    "source_commit": "2f3aef34ab2c0813e095cee1a9a958b62acb624e"
+  },
+  "full_suite": {
+    "commit": "2f3aef34ab2c0813e095cee1a9a958b62acb624e",
+    "tests": 2220,
+    "shards": [
+      {
+        "shard": 0,
+        "tests": 370,
+        "returncode": 0,
+        "seconds": 625.388
+      },
+      {
+        "shard": 1,
+        "tests": 370,
+        "returncode": 0,
+        "seconds": 667.884
+      },
+      {
+        "shard": 2,
+        "tests": 370,
+        "returncode": 0,
+        "seconds": 683.51
+      },
+      {
+        "shard": 3,
+        "tests": 370,
+        "returncode": 0,
+        "seconds": 904.96
+      },
+      {
+        "shard": 4,
+        "tests": 370,
+        "returncode": 0,
+        "seconds": 662.27
+      },
+      {
+        "shard": 5,
+        "tests": 370,
+        "returncode": 0,
+        "seconds": 619.999
+      }
+    ],
+    "coverage_gate": true,
+    "clean_after": true,
+    "all_passed": true,
+    "coverage": {
+      "covered_lines": 9300,
+      "num_statements": 9300,
+      "percent_covered": 100.0,
+      "percent_covered_display": "100",
+      "missing_lines": 0,
+      "excluded_lines": 11,
+      "percent_statements_covered": 100.0,
+      "percent_statements_covered_display": "100",
+      "num_branches": 3484,
+      "num_partial_branches": 0,
+      "covered_branches": 3484,
+      "missing_branches": 0,
+      "percent_branches_covered": 100.0,
+      "percent_branches_covered_display": "100"
+    },
+    "reproduce": "uv run --locked --offline pytest --cov=prelude_hub --cov-branch --cov-fail-under=100 -q",
+    "execution": "Each collected node executed once in six isolated pytest shards; coverage combined before the 100 percent gate.",
+    "collection_sha256": "77940e42a854c92d877c8343a1f03cac0eb73db88ad935154fe281cd2d9f6971",
+    "coverage_report_sha256": "c7413ad25f545af9379656e349ab109532079087c5954ecdb6ca342611e171fe",
+    "summary_sha256": "9b5b410bd78cea836a16a7ff9c209a4d469cc3124ce911698bc24c7561f185ba",
+    "custom_coverage_exclusions": false,
+    "skipped_tests": 0
+  },
+  "lint": {
+    "passed": true,
+    "command": "ruff check src tests scripts",
+    "stdout_sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
+  },
+  "live_agents": {
+    "ledger": "AGENT_MATRIX_FINAL.json",
+    "matrix_id": "sha256:6bb7bfc18f905485d81188162b4d135f759bd81e64afbe006978e460d1d0348e",
+    "required_cells": 44,
+    "passed_cells": 44,
+    "played_stages": 74,
+    "passed_stages": 74,
+    "original_grades": true,
+    "independently_verified": true,
+    "combined_from_other_candidates": false,
+    "previous_failures_preserved": true,
+    "provider_seeded_determinism": false
+  },
+  "clean_checkout_workflow": {
+    "schema_version": 1,
+    "passed": true,
+    "simulation": true,
+    "gpu_used": false,
+    "implementation_commit": "d5c4bb013bc8f02f83762bde9fc407087f0b954a",
+    "author_commit": "bfefb6e287b7668dc7007ae653e0a71059373658",
+    "final_author_commit": "f3bc61fc77650b8d71d1a652110ecd2f32c1f418",
+    "commands": 32,
+    "comparison": "sha256:c20c29497132cd85e8805c0d80090bb65f0defb75061c9717aad818f417c7ae2",
+    "packet_id": "sha256:a720a7454f62c0cc946eca33bb81a4c5b4907f19aa06e9633e3011c49c3fafe0",
+    "report_id": "sha256:7066512084fc17ed7f2f845810007a9e4db8e155f48ebf279121e4a7543f6e01",
+    "report_panels": 2,
+    "report_evaluations": 6,
+    "report_files": {
+      "README.md": "52b883b53c71a7937abd1c41593309eec880f94d8d3600c041f747b6969e33a8",
+      "allocation_timeline.csv": "792780e473e36c94d4f2561ae8b6298ae1b11376ea255fe2a6135661e4eaf711",
+      "allocation_units.csv": "d548089857083f7fbbd19ea8b71657a51b7939e2459f76733d31f0d01f8b604c",
+      "attempts.csv": "e9e4d19b1e93612989f33ee1751dad489bbf11f68e532cd3e08690e80e502a62",
+      "availability.csv": "0d28ab03f936f9c7fdd344ceca8180d155af3acd4d06834c890b25a8009d1636",
+      "classification_outcomes.csv": "b86262002717c3123ac4d5124a0c13be2d324e16636023d0619f26b1cfb61fb4",
+      "code_outcomes.csv": "1c436ebafc9552e54f934c230363c7983332a9be4f0e890a854a956606c525cd",
+      "confusion_matrices.csv": "938fe5dfd7d603b6de59c176a69f9ed663307ced7412d3fffb5ad4bd52a69971",
+      "consumption.csv": "0b366a2d864c42728ff78f260a707e2e93e44c20f9af59a7d6bf84d6fc1966c5",
+      "context_diagnostics.csv": "6793665492aed4f4fa2bd9bfac3e040f61f1a1b39a1db5290dc360c50e91a3d2",
+      "data_counts.csv": "249d7bc0da3df3d24fc21ba1e433a4128c07940fbb5a2fe09cae94af87de91ce",
+      "data_records.csv": "e6cbfe9c3687849b058bb0d83f2ccdfd862d66644b8354793bf066facce179b7",
+      "decontamination_benchmarks.csv": "c852773a2bb9cc72b86d6424504a930688524ea9ca23ab1154c683b5b20a07d4",
+      "decontamination_matches.csv": "969bbc023c64437dd52eed9b32bb75f34f67a45d3aebb195fbce183e8e43d23b",
+      "decontamination_rows.csv": "040af1fcea167e32af43216b37e7c0fdd5863c684a62b9746a2fe908b64ea3c7",
+      "decontamination_scans.csv": "64bb953db353b35f2e87e89df7832f729506ac2f1db50148d97ee7ade6c3455a",
+      "evaluation_fewshot.csv": "6794ae3ae648495fd7be566c2e3e9484ad9028b58e11c62edbe30a107c4b1eb3",
+      "evaluation_population.csv": "cb8649afb358b3cbced1aee06a5f018f1b2e0046b29f02c2fa1e3ccb9b7aeb26",
+      "evaluation_sources.csv": "c2b042937c1321b9f9395de5120d6890ad9aa799b20f8d7ab49d64f4b93fb886",
+      "evaluations.csv": "8a8a906a30d772e042d818fd30699b5398021abad61cf8cc4d59d13505c65edc",
+      "execution_attempts.csv": "d3c6ebdca744c5109906d0a4e28ac6395b316a4b83e4fc194c119e26192cb998",
+      "generation_candidates.csv": "1ac9e1cc6be9fa187d8acd7b84d3ff60a404ffe0f4f91ce7ea49e7953b13392c",
+      "generation_counts.csv": "a61a3ba36e6b2ece8af70636c99756827974406b4b0b852347946a2dd6ace042",
+      "generation_scans.csv": "477531f35abbff44ee25e8d2ecfc3a7841662343344d3595eb33484faad585f2",
+      "likelihood_candidates.csv": "99d5e14905c1134184cf427e6940d877bd226a1affb992e213b23b2faea880d1",
+      "lineage.csv": "2d97180818a5e30712dc102c230f5cadfa5f1224e1f9cc2a7363237e73642b18",
+      "manifest.json": "c32242691e68e742979456c3f25c6e6112e1f0d50cb690c9a8ec1b876212b297",
+      "merges.csv": "b5ce7ffca7ade102ebad818bc067a68250f9dd9b39c1995c2e3715ddc8520d1a",
+      "metric_aggregates.csv": "d8b60d870bb234b12582bed007db9d4c612e183cf1714481c53c3aaa3e697141",
+      "metric_differences.csv": "5fdfd79f6c8ff7b7d5a533c08ac2943609d2cdcc1d585f26391b6eac114f237e",
+      "metric_observations.csv": "d54e0a6c019aaff0161f9d57984d076eac31220bb4ea420884c30f6591150130",
+      "metrics.csv": "d7da0c0d440f6a0d35cba76ac156d278aaa85df09d7eb3256756111cce35574a",
+      "metrics.tex": "ad4bb93f0abb18e65fabccb745b060754b7a01a3feb1c9a513254bbf0ac39248",
+      "mixture_capacity.csv": "5152da22e2b30c166a9e50aa469aaf4ee21b9fdfbe75fd813dabad8f441a9e70",
+      "observations.csv": "cf03f6bcfcaf07faee8a5e21414667ea6428932c12265515e2f0d338e01d3d8f",
+      "pairwise_outcomes.csv": "4e840deae6331fc10b24f48d639af89e5ac0048e7c7a750b9a017498fbad2f85",
+      "pairwise_rankings.csv": "44f1063639b47d208e5a9b3e9a7e6e675445ba635a25d3442a34b16213181169",
+      "preparation.csv": "573f6b614dd7120591fbaf14a36c82a2743ff20e814905e3dd134a7820ce9b1d",
+      "preparation_spans.csv": "c9f98979eff36c558abe1e03e9492f7db0010e1bd9d479045b1efa7ca93db557",
+      "replacement_edges.csv": "53985f977bdf17f4f08339136f5531ea3e05da46a5b486cb15f469c123c0902a",
+      "report.json": "33067f08338da91330d8459b19a0c5a917469b95dffb4595f30344d85279f8a9",
+      "selections.csv": "59699a7b133790953a5048f9ee543de6bd6695863517937e5643c1c32f88f688",
+      "source_dimensions.csv": "53b8895ff88345593708013a408ba31f2c35b8692c70a2031a8d498faef8bad9",
+      "source_exposure.csv": "f09de1ed9cd7c6e35a2c962d8fe183b08727f9ef10df7fc5abb0fa659dfc0062",
+      "sources.csv": "4bafd26407701849d83da3937b550ef6f8088620a12b559c333a91b9a6d2d93e",
+      "tool_turns.csv": "57df39bea10d67c166d6b6c5473a171329704df6615ff1620a96694564049acb",
+      "training.csv": "e21fb7e8b5293f20458ddc4b1f6bbfec6e9cf4d193b56a024918f0d6d0cc1751",
+      "training.tex": "0c92bea9464f60e3c0093c5e506e95472c513b46f49c3ee5ac3f449138836c79",
+      "training_configuration.csv": "5916036d4964ca30dfb8936cc1f85d99a535823ab53f244906683cfda5bd3664",
+      "training_curve.csv": "6e0761d357bfdc53def61d5e6c475baf58025d78226a242b3ac5722d83ec3f81",
+      "translation_statistics.csv": "14e18f45a518795b85b448041c25fbf5cb173dc9584695b966ff8fbdc10830a0"
+    },
+    "independent_rerun_metrics_match": true,
+    "independent_export_bytes_match": true,
+    "parallel_release_isolation": true,
+    "partial_resume_and_fork": true,
+    "source_checkout_clean": true,
+    "recommendations_not_imported": true,
+    "published": false,
+    "review_schema_version": 2,
+    "code_digest": "sha256:7e60e95a386ef82508e00ba08e2542e7bf81419b3c4ffff4a4902151497c17c5",
+    "dependency_digest": "sha256:1d830dcfb4bcdf11e14269aa102cf39fa7f5c2bd973e701834b270e4443e2ba8",
+    "reviewer_separate_checkout_and_environment": true,
+    "reviewer_checkout_commit": "f3bc61fc77650b8d71d1a652110ecd2f32c1f418"
+  },
+  "prelude_consumer": {
+    "schema_version": 1,
+    "qualification": "real Prelude tokenizer + patched Qwen template + real TRL CPU collator",
+    "passed": true,
+    "scientific_model_evidence": false,
+    "gpu_training_qualified": false,
+    "historical_container_reproduced": false,
+    "packing_qualified": false,
+    "python": "3.12.3",
+    "versions": {
+      "torch": "2.10.0+cpu",
+      "trl": "0.29.0",
+      "transformers": "5.2.0",
+      "tokenizers": "0.22.2",
+      "datasets": "5.0.0",
+      "accelerate": "1.12.0"
+    },
+    "consumer_code_digest": "sha256:d03a0d84a6e477bf940e01b6f67fa5704e88ae41fece2bda6f8f71ddd0b092e1",
+    "environment_lock_digest": "sha256:7357ea87d3911b3f355ccf19d6fd6a7d67995f9e3cc4147aeb8dbbf205378f01",
+    "tests": [
+      {
+        "test": "qualification/tests/test_prelude_consumer.py::test_exact_cpu_stack_and_prelude_special_tokens",
+        "outcome": "passed",
+        "phase": "call"
+      },
+      {
+        "test": "qualification/tests/test_prelude_consumer.py::test_published_base_tokenizer_cannot_silently_replace_training_tokenizer",
+        "outcome": "passed",
+        "phase": "call"
+      },
+      {
+        "test": "qualification/tests/test_prelude_consumer.py::test_original_final_exchange_mask_and_corrected_prefix_coverage",
+        "outcome": "passed",
+        "phase": "call"
+      },
+      {
+        "test": "qualification/tests/test_prelude_consumer.py::test_parallel_tool_calls_results_and_final_each_have_correct_loss",
+        "outcome": "passed",
+        "phase": "call"
+      },
+      {
+        "test": "qualification/tests/test_prelude_consumer.py::test_empty_tool_transform_and_truncated_supervision_fail_closed",
+        "outcome": "passed",
+        "phase": "call"
+      },
+      {
+        "test": "qualification/tests/test_prelude_consumer.py::test_qwen_template_rejects_parallel_results_that_would_lose_association",
+        "outcome": "passed",
+        "phase": "call"
+      }
+    ],
+    "artifact": "sha256:4738bc6f28a9d0dd52356b75ffb9b6d962bc5133a17006cfc6c34aa6757dc531"
+  },
+  "sample_requalification": {
+    "implementation_identity": {
+      "code_digest": "sha256:7e60e95a386ef82508e00ba08e2542e7bf81419b3c4ffff4a4902151497c17c5",
+      "dependency_digest": "sha256:1d830dcfb4bcdf11e14269aa102cf39fa7f5c2bd973e701834b270e4443e2ba8"
+    },
+    "input_sha256": "7d0a05056f3a29e9fe57a9d95ad5fc18079b7846b7a8270f5e3d54d770d2a44a",
+    "result_sha256": "d27c558370bd22b4d56837c03b5aed1f2ce0153b60bcbf0549c1096db3c0b3ed",
+    "top_level_row_outcomes": {
+      "passed": 148,
+      "preparation_blocked": 8,
+      "canonicalization_blocked": 8,
+      "cleaning_rejected": 1
+    },
+    "component_row_outcomes": {
+      "passed": 86,
+      "preparation_blocked": 6,
+      "canonicalization_blocked": 3
+    },
+    "network_requested": false,
+    "gpu_used": false,
+    "source_bytes_committed": false
+  },
+  "prior_check_applicability": {
+    "checkout_commit": "d5c4bb013bc8f02f83762bde9fc407087f0b954a",
+    "scientific_identity_unchanged": true,
+    "description": "Only acceptance grader, regression tests and excluded review ledgers changed after d5c4bb0. Migration receives a new checkout journey on its reachable Git commit."
+  },
+  "bounded_samples": {
+    "top_level_sampled": 34,
+    "top_level_catalog": 48,
+    "propella_components_sampled": 48,
+    "propella_components_catalog": 48,
+    "rows": 258,
+    "missing_historical_local": 11,
+    "restricted": 3,
+    "real_source_bytes_committed": false
+  },
+  "claims": {
+    "gpu_used": false,
+    "real_cluster_qualified": false,
+    "shared_storage_deployment_qualified": false,
+    "external_storage_retrieval_qualified": false,
+    "producer_authenticated": false,
+    "historical_report_measurements_reconstructed": false,
+    "real_dataset_quality_approval_from_parsing": false
+  },
+  "completed_utc": "2026-12-16T22:26:05.246287+00:00"
+}

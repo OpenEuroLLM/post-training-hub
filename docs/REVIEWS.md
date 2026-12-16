@@ -1,0 +1,164 @@
+# Independent reviews
+
+The first architecture review used the specification at `1aa5578` before code
+implementation. Both requested models completed real tool-using review sessions:
+
+- [Opus 5.5, high](reviews/opus-design.md)
+- [Gemini 4 Neon, high](reviews/gemini-design.md)
+
+## Disposition during MVP integration
+
+Applied: explicit attempt work directories separate from the artifact store;
+three identities (scientific lock, execution binding, receipt); simulation
+propagation; strict YAML keys/anchors and preserving `no`; exact tool/answer/EOT
+supervision; UTF-8 offset regression; explicit no-packing policy; fixed expected
+eval population and failure denominators; explicit repeated-draw policy;
+steps honored by the worker; full-state sampler/counter resume; full receipt
+checks; resource enforcement limits; Slurm no-requeue rendering; error rewards
+distinct from legitimate zero rewards; safe argv/environment handling; scoped
+CAS recommendations; typed artifact prefixes; JSON errors; unknown requests
+after controller interruption; ancestry with duplicate-family overlap reporting.
+
+Scope clarifications: filesystem repository qualifies local POSIX rename/flock
+semantics only, not arbitrary shared storage. Real Slurm is render-only. Current
+worker resource requests do not imply kernel CPU/memory reservations. A local
+artifact store is a reference, not consortium durable storage. Unknown real
+framework receipt hooks block real qualification. No garbage collection in v1.
+
+The subsequent implementation completed bounded real dataset sampling, pinned
+Prelude consumer qualification, subprocess/CLI end-to-end tests, complete
+coverage, sandbox campaigns, fresh Terra/Luna sessions and Gemini's human
+documentation. Exact final results are in PROGRESS.md and QUALIFICATION.json.
+
+Recommendations are not automatically requirements: timestamped receipt IDs
+remain distinct from scientific lock IDs, and we retain the smallest useful
+interfaces rather than implementing every proposed mechanism.
+
+## Code review dispositions
+
+[Opus code 10](reviews/opus-code-10.md) found no blocker but suggested tighter
+decision-export preservation. [Opus code 11](reviews/opus-code-11.md) then caught
+that correction rejecting two legitimate sequential exports. The
+[code 11 disposition](reviews/opus-code-11-disposition.md) retains the red/green
+regression and the corrected history rule. The original reviews are unchanged.
+[Gemini editorial 11](reviews/gemini-delivery-editorial-11.md) kept the human
+entry guides unchanged and placed the portable qualification command in the
+maintainer reference. Its [adapter task clarification](reviews/gemini-adapter-task-12.md)
+and [report wording](reviews/gemini-report-task-13.md) address observed task
+misreadings without changing the scientific acceptance predicates.
+
+[Opus code 09](reviews/opus-code-09.md) found no blocker and confirmed the prior
+corrections. Its four remaining findings were fixed before the final freeze;
+[their disposition](reviews/opus-code-09-disposition.md) records the scope and
+tests. The full offline qualification and live matrix remain independent gates.
+
+The original review text is retained unchanged. Later fixes do not turn an old
+review into an approval. The first three code rounds were read-only source
+reviews; validation is reported separately in the contract test matrix.
+
+The expanded version 2 implementation is undergoing another full qualification.
+[Opus code 07](reviews/opus-code-07.md) correctly rejected readiness for the final
+live matrix. Its H1–H8 findings now have implementation corrections and independent
+negative tests: recursive population/scan controls, isolated zero-call rebuild,
+failure-preserving metric denominators, capture identity, Git history reconciliation,
+and actual native-file read-back. Source/reporting dispositions are recorded in
+[the source response](reviews/opus-code-07-source-disposition.md). A new independent
+review and the frozen Luna/Terra matrix remain separate gates.
+
+Three review recommendations were deliberately narrowed: the scientific code
+digest remains conservative (A7); observations of partial checkpoints remain
+useful when explicitly labeled (M6); authored recipe defaults remain provenance
+while metadata-only treatment is rejected (M11). Effective training settings are
+rederived from the recipe, validated against native bytes and shown explicitly in
+comparisons. This makes a second unreachable mismatch guard unnecessary. New
+tests also caught incorrect recipe binding and loss of the selected arm when
+deferring a data proposal after a checkpoint recommendation.
+
+[Gemini docs 07](reviews/gemini-docs-07.md) owns the human guide restructuring.
+Its CLI findings led to registrable starter model specs, typed recommendation
+labels, actual doctor subprocess probes, review scaffolds and clearer rejected-row
+summaries. The next Gemini walkthrough covers explicit reconciliation and report
+snapshot reproduction. Historical reviews and counts below remain unchanged.
+
+| Review | Reviewed state | Disposition |
+|---|---|---|
+| [Opus code 01](reviews/opus-code-01.md) | `0e36066` | Added service/store/CLI tests; incomplete runs no longer evaluate; plans use actual scheduled exposure; comparisons bind experiment, controls, starts and checkpoints; model/preparation/eval templates agree; retry preserves its exact start/site; init refuses overwrites; Slurm shim executes the actual rendered script; simulation defaults conservative; CAS recovery and returned-byte verification fixed; RL archives retained; merge families checked; empty/stale treatments rejected; reserved control tokens rejected. Catalog scans remain linear and small reference data remains inline: the explicit production scale limit is documented in OPERATIONS, not claimed solved by local tests. |
+| [Opus code 02](reviews/opus-code-02.md) | `6144964` | A1–A5: grader validates full execution chains and recomputes comparisons, binds new-release evidence and setup controls, preserves authored/pointer history, rejects links/FIFOs/devices and hides evaluator code. C1–C4: pinned source namespaces and honest unknown re-deliveries; recomputed scope-bound recommendations; registered extractor identity; exact cumulative resume. G1: both arms of previously accepted evidence are repaired/rejudged/recompared and the decision is explicitly revisited. G2: model/recipe/suite registration. G3/G4: real evidence queries, resolved report IDs, transcript write flags and exact scenario/application/evaluator hashes. G5: checkpoint body lock binding. Live-story limits remain explicit in AGENT_RESULTS. |
+| [Opus code 03](reviews/opus-code-03.md) | `6144964` plus the then-current working tree | Findings 1,2,3,5,6,7 fixed: independently validate injected adapter results and protect expected inputs from callback mutation; same-lock resume; mixed key-policy/namespace unknowns; compatible-family forks; registered judge/scorer identities; typed grader references and exact late-delivery source preservation. Finding 4 deliberately not adopted: release experiments may reuse a pinned base model from an earlier release. The experiment path owns output scope; the model's home is an API default. This is documented and tested, avoiding mandatory duplicate model registrations. |
+| [Gemini docs 03](reviews/gemini-docs-03.md) | Working tree with registration/resume/namespace changes | Adopted its README and WORKFLOWS edits. Fixed unknown-remainder recovery hint, terse typed IDs, status IDs, left/right comparison labels, schema examples, site-relative paths and catalog command references. |
+| [Gemini workflows 04](reviews/gemini-workflows-04.md) | Working tree with review handoff and admission | Adopted its human developer/PR/storage and dataset-review guides. Fixed import output to expose rerunnable locks, register help and concise replay output. Full digest authoring uses `--json`, documented by the reviewer. |
+| [Opus code 04](reviews/opus-code-04.md) | Working tree with report exporter | Reproduced and closed unbound evaluation and forged intermediate-repair acceptance. Comparisons, recommendations, packets and exports now validate the full run/repair chain. Unavailable historical extraction is retained only when a later registered extraction fully restores verified judgments without changing generation facts. Final eligibility and model-family checks follow every checkpoint ancestor, and reports expose current and inherited policy identities. Built-in policy content cannot change under the same policy ID. |
+| [Gemini reports 05](reviews/gemini-reports-05.md) | Working tree with report export CLI | Authored REPORTS.md and discoverability links, then exercised a fresh CPU export/packet/verification journey. Explains protocol panels, all-attempt denominators, cumulative resume accounting, private evidence, missing measurements and synthetic telemetry. Independent checks corrected three format-wording details; no production issue found in that authoring run. |
+| [Opus code 05](reviews/opus-code-05.md) | Corrected evidence/admission implementation | Accepted all code-04 corrections. Made the remaining producer-authentication boundary explicit in verification results, compact reports and SPEC: internal consistency cannot authenticate a fabricated root history. Tests demonstrate that limit. Kept evaluator semantics behind its port rather than implying a registered rejudge authenticates generation. Removed the unsafe default runtime-root set, distinguished built-in/custom policies and exposed plan policy IDs/digests. Re-registering a model with a different home still changes its immutable identity; reuse its original artifact to fork across release homes. |
+
+Native independent reviews also reproduced and fixed: actual Prelude consumer
+masking/tokenizer mismatch; family loss across target subsets; content-only dedup
+collapsing tool traces (replaced by structural `dedup@2`); store FIFO hangs;
+prepared-tokenizer relabeling; false adapter completion; imported final-training
+admission laundering; and weak remote location descriptors. Corresponding
+adversarial tests retain the reproductions.
+
+Review packets, dataset admission, report exports and their fresh agent tasks
+passed the final CPU qualification. Location metadata does not prove remote retrieval;
+quality/license admission does not authenticate an agent or establish legal
+rights. No review, PR, artifact, dataset or model has been published by this work.
+
+## Report capture and submission review
+
+[Opus code 13](reviews/opus-code-13.md) found a cross-site comparison gap in the
+relaxed duplicate-run acceptance rule; [its disposition](reviews/opus-code-13-disposition.md)
+records the counterexample and focused corrections, including bounded syntax-only
+submission feedback. The [delivery audit](reviews/delivery-readiness-final.md)
+identified R07/R11/R14/R21 capture schemas as implementation work, separate from
+real GPU measurement limits. The resulting optional contracts are being reviewed
+and qualified as a new candidate. [Gemini's report-guide review](reviews/gemini-report-capture-15.md)
+keeps the usual workflow short and adds one optional independent-evaluation example.
+
+[Opus code 14](reviews/opus-code-14.md) found a real few-shot runtime binding gap.
+[Its disposition](reviews/opus-code-14-disposition.md) records the subprocess red
+reproduction, exact-input validation, target-content exclusion, tokenizer digest
+consistency and focused validation. [Gemini's follow-up](reviews/gemini-report-capture-16.md)
+adds the smallest context-capture and compatibility guidance.
+[Opus15](reviews/opus-code-15.md) confirmed B1 and S1–S3 resolved and found no
+new blocker in its source review. It did not execute tests: full frozen offline
+and fresh Luna/Terra qualification remain separate gates. The
+[report-capture disposition](reviews/report-capture-disposition.md) records the
+unreleased context-contract boundary and a subsequent independent reproduction
+and correction of a lock-only scan-validation gap. Four report regressions retain
+the failing cases; all 50 focused scan tests now pass with full module coverage.
+The original review is preserved unchanged; its verdict is not a claim that the
+later-discovered gap was reviewed, and full qualification remains a separate gate.
+
+[Opus16](reviews/opus-code-16.md) reviewed source exactly at `d5c4bb0` and found no
+confirmed bug or regression in the correction. It explicitly corrects Opus15's
+initial assessment: the disguised capture was reachable and failed open. Both
+original responses remain unchanged. The reviewer read code without executing
+tests and could not review the documentation delta; this is a source-review
+verdict on the correction, not full qualification. The frozen offline suite,
+fresh Luna/Terra matrix and independent workflows remain separate gates.
+
+## Frozen matrix v9 follow-up
+
+The [live-matrix disposition](reviews/live-matrix-v9-disposition.md) records three
+Luna false rejections observed on `d5c4bb0`: a separately named failed resume
+probe, valid human CLI errors printed by subprocess wrappers, and separate report
+exports covering the prescribed comparisons. Corrections retain scientific,
+identity, privacy and exact-byte predicates. Original failed grades stay intact;
+copied diagnostic regrades are not fresh acceptance or final matrix totals.
+
+
+[Opus17](reviews/opus-code-17.md) found no confirmed blocker in that grader delta
+in a static review of the version-9 snapshot, before the mechanical version-10
+bump. It did not run tests or regrade original players. Its additional finding,
+a pre-existing false rejection of the public structured `report_data_id`, has a
+small separately tracked follow-up pending validation; it is not part of the
+reviewed implementation. The disposition preserves this boundary and the
+remaining coarse-error/layout limitations.
+
+## Grader follow-up and progress editorial review
+
+[Opus18](reviews/opus-code-18.md) confirms the independently derived report data identity closes the citation gap without changing the evidence gate. The two actual CLI citation regressions pass. Evaluator 10 retains unchanged scenario 8 and player-visible application bytes. [Gemini17](reviews/gemini-progress-editorial-17.md) rewrote the progress guide; its editorial structure is adopted. Final frozen qualification remains separate.
+
+## Final CPU acceptance
+
+Frozen candidate `2f3aef3` passed all 2,220 offline tests with 100% of 9,300 statements and 3,484 branches, plus the fresh original 44-cell/74-stage Luna/Terra matrix. Independent matrix verification passed every cell. The scientific implementation and human-facing application bytes are unchanged from the prior checkout/consumer checks; exact evidence is in [QUALIFICATION.json](QUALIFICATION.json). Static review findings, original failures and diagnostic regrades remain separate from this final acceptance.

@@ -1,0 +1,8 @@
+{"id": "fixture-0", "language": "en", "messages": [{"role": "user", "content": "What is two plus two?"}, {"role": "assistant", "content": "Four."}]}
+{"id": "fixture-1", "language": "fi", "messages": [{"role": "user", "content": "Tervehdi lyhyesti."}, {"role": "assistant", "content": "Hei!"}]}
+{"id": "fixture-2", "language": "de", "messages": [{"role": "user", "content": "Nenne eine Farbe."}, {"role": "assistant", "content": "Blau."}]}
+{"id": "fixture-3", "language": "fr", "messages": [{"role": "user", "content": "Dis bonjour."}, {"role": "assistant", "content": "Bonjour !"}]}
+{"id": "fixture-4", "language": "en", "messages": [{"role": "user", "content": "Write Python addition."}, {"role": "assistant", "content": "def add(a, b): return a + b"}]}
+{"id": "fixture-5", "language": "fi", "messages": [{"role": "user", "content": "Mikä on Suomen pääkaupunki?"}, {"role": "assistant", "content": "Helsinki."}]}
+{"id": "fixture-6", "language": "de", "messages": [{"role": "user", "content": "Was ist eins plus eins?"}, {"role": "assistant", "content": "Zwei."}]}
+{"id": "fixture-7", "language": "en", "messages": [{"role": "user", "content": "Say thanks."}, {"role": "assistant", "content": "Thank you."}]}

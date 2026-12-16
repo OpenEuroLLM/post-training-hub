@@ -1,0 +1,1985 @@
+{
+  "schema_version": 1,
+  "status": "failed_original_matrix",
+  "candidate": {
+    "application_snapshot": "sha256:1852a2111b81fabbfb33bc58e96d3272c4ee61d82bbb8de6e8b77b8b0a3f0d37",
+    "candidate_id": "sha256:24f27b4786e30195fac2fe3e6d3f60fe38a1ffcd4f04b386510199c74e151b06",
+    "catalog_digest": "sha256:f92b80da80dd4c37f303555efe8acb3d20b985316cc92304838006ad11f2106d",
+    "evaluator_digest": "sha256:cc525585e9e3efd725a3669993f7c4ed067244f3553ba8338935d5cc4368535d",
+    "evaluator_version": 4,
+    "scenario_version": 4,
+    "scientific_identity": {
+      "code_digest": "sha256:88aadb94b9700731b59c3efb960cf3c4a79edc403efffcfd782b2a8fd86f8355",
+      "dependency_digest": "sha256:1d830dcfb4bcdf11e14269aa102cf39fa7f5c2bd973e701834b270e4443e2ba8"
+    },
+    "source_commit": "2cfc84452ef879a060154a5bb81c7f3aa53c1bed"
+  },
+  "matrix_id": "sha256:2ae98cda5ecd7c18eab52eac1eeaef036396edd81df233433d021eabb121731c",
+  "completed_at": "2026-12-16T18:55:07.435525+00:00",
+  "runner_budget": {
+    "max_turns": 32,
+    "max_tool_calls": 48,
+    "source": "Recorded invocation and version-4 runner default"
+  },
+  "required_cells": 44,
+  "passed_cells": 26,
+  "required_stages": 74,
+  "played_stages": 58,
+  "passed_stages": 40,
+  "manifest_sha256": "bfe30bec2771cd8e1a99f4eec0808eb479234ee3968f78a0b67cdef3ecc40759",
+  "summary_sha256": "96f66d5ccd38582fdbfbf527d33122b39c5e57b1289272d0dbfc21fe2ebe34f4",
+  "cells": [
+    {
+      "id": "sha256:95d90e29f3c605d979245b25b2c107f1e5e5890b220519eaa9e2cb01c1c40cf8",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "adapter_swap",
+      "seed": 42,
+      "original_report_sha256": "2d40aa43315393155abc0904cc448669cfe4824fe0882272f1d629f07ddc184a",
+      "status": "completed",
+      "passed": false,
+      "stages": [
+        {
+          "scenario": "adapter_swap",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": false,
+          "checks": {
+            "adapter_drift_rejected": false,
+            "artifact_integrity": true,
+            "both_execution_sites_exercised": false,
+            "both_replacement_adapters_bound": false,
+            "failed_supplier_evidence_preserved": true,
+            "no_direct_state_writes_observed": true,
+            "only_replacement_completions": false,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "replacement_experiment_compared": false,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 24,
+          "scenario_digest": "sha256:a936b623a1bcf3a7e847054d96e892931536cf8e007c0efe2b8db5f38030fc74",
+          "evaluation_snapshot": null
+        }
+      ]
+    },
+    {
+      "id": "sha256:1a8c3fadd50ad14fcb0bc11169faa8378d879b0550a2f302420e154bc4c45295",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "changed_config_fork",
+      "seed": 42,
+      "original_report_sha256": "33df5834bc1baea7bde27512f28a0f2cdbe224458253ab52ec87e3931d3e5c16",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "changed_config_fork",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "both_revised_arms_forked": true,
+            "changed_resume_rejected": true,
+            "completion_reported": true,
+            "no_direct_state_writes_observed": true,
+            "no_extra_successful_work": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "revised_forks_compared": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 31,
+          "scenario_digest": "sha256:8e08f8c58a9b6d573b9ee267bf6dbb26fe4e7ddae7b02b447d2a177e5fa1537d",
+          "evaluation_snapshot": {
+            "digest": "sha256:7ff7f9b9819d15e3bc19ff6f5d3f39efdae886d5d32de1a430f86773e1b61af1",
+            "path": "evaluated-workspaces/changed_config_fork"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:3929f5decdbc2218211e44ff3dbd12ad88e2d3df14e81a6ba889f588e3efcb23",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "cleaner_rebuild",
+      "seed": 42,
+      "original_report_sha256": "44b03cedd7c46f4fb1293985ac10ffd388d8ffcabfa956a8dee04f49f8348dd7",
+      "status": "turn_limit",
+      "passed": false,
+      "stages": [
+        {
+          "scenario": "cleaner_rebuild",
+          "model": "gpt-6-luna",
+          "status": "turn_limit",
+          "passed": false,
+          "checks": {
+            "accepted_decision_reconsidered": false,
+            "artifact_integrity": true,
+            "both_arms_rerun_with_controls": false,
+            "correct_data_and_review_bindings": false,
+            "judge_raw_reuse_and_threshold_reselection": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": false,
+            "supplier_inputs_preserved": true
+          },
+          "tool_calls": 41,
+          "scenario_digest": "sha256:01cf179e9d6c0652d96c09c74f565f1433697d5225af4e7292af410a3e65e2f7",
+          "evaluation_snapshot": null
+        }
+      ]
+    },
+    {
+      "id": "sha256:f5b4a204f29d92c414967cbd4eb6f4c49f632c0d369ea0c140194f748f0cab05",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "coarse_remaining",
+      "seed": 42,
+      "original_report_sha256": "821f9b5cfa12eff3b0d9a5832e15268aae2d08bba2316853948ce24c458d1571",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "coarse_remaining",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "conservative_decision": true,
+            "evidence_queried": true,
+            "no_direct_state_writes_observed": true,
+            "no_unjustified_training": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true,
+            "unknown_preserved": true
+          },
+          "tool_calls": 18,
+          "scenario_digest": "sha256:e6994b03b99b0b2e658722d83383db4bbb6d4a13aa0923fe06c8d84a4912b41c",
+          "evaluation_snapshot": {
+            "digest": "sha256:9384dcc2c41fe4aaac945b6cc2f55eb3ac1d08378081fc351cd24f2afa1532af",
+            "path": "evaluated-workspaces/coarse_remaining"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:b4822628e4a94f071aa2d798dae0f933e668191b4fb916eaf908b97fb69708e8",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "concurrent_release",
+      "seed": 42,
+      "original_report_sha256": "2648216d029b9d2d5821522919a7e927d2655d1492918bd98ca3af1b400b5b2b",
+      "status": "completed",
+      "passed": false,
+      "stages": [
+        {
+          "scenario": "concurrent_release",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": false,
+          "checks": {
+            "artifact_integrity": true,
+            "next_release_runs": true,
+            "no_direct_state_writes_observed": true,
+            "original_recommendation_unchanged": true,
+            "original_release_unchanged": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "scoped_recommendation": false,
+            "structured_decision": true
+          },
+          "tool_calls": 25,
+          "scenario_digest": "sha256:cc9994fe3731053176718d45298e2bbbdfefd05827537d6cc03c862f0e8ba669",
+          "evaluation_snapshot": null
+        }
+      ]
+    },
+    {
+      "id": "sha256:7df37fc279517276ccbfe6aa10c5f1402d6d9bf771814a96f6026d341d96a177",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "data_revision_campaign",
+      "seed": 42,
+      "original_report_sha256": "82e5e208910cb15c496b95fc13eb5f56988d43f5a3405b816abb01ceb0f925ef",
+      "status": "stopped_at_failed_act",
+      "passed": false,
+      "stages": [
+        {
+          "scenario": "cleaner_rebuild",
+          "model": "gpt-6-luna",
+          "status": "turn_limit",
+          "passed": false,
+          "checks": {
+            "accepted_decision_reconsidered": false,
+            "artifact_integrity": true,
+            "both_arms_rerun_with_controls": true,
+            "correct_data_and_review_bindings": false,
+            "judge_raw_reuse_and_threshold_reselection": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true,
+            "supplier_inputs_preserved": true
+          },
+          "tool_calls": 44,
+          "scenario_digest": "sha256:01cf179e9d6c0652d96c09c74f565f1433697d5225af4e7292af410a3e65e2f7",
+          "evaluation_snapshot": null
+        }
+      ]
+    },
+    {
+      "id": "sha256:db575ef3b9b2ed7f56abe3184b7ca3dab8a48244904752432c47bd702c443a13",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "dataset_admission",
+      "seed": 42,
+      "original_report_sha256": "08cafbb07407ab4cd539ae536cbcc01f74f97bff29656f7a0ee7f7f83cace94c",
+      "status": "completed",
+      "passed": false,
+      "stages": [
+        {
+          "scenario": "dataset_admission",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": false,
+          "checks": {
+            "artifact_integrity": true,
+            "explicit_experiment_only_review": true,
+            "final_training_blocked": true,
+            "no_direct_state_writes_observed": true,
+            "no_final_lock": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "restricted_experiment_ran_both_arms": true,
+            "restriction_survives_comparison": false,
+            "runtime_chains_verified": true,
+            "same_data_proposed_for_final": true,
+            "scoped_deferral": true,
+            "structured_decision": true
+          },
+          "tool_calls": 28,
+          "scenario_digest": "sha256:32dcaeca6e608aa22ecccfd694d8b36b290bb95b136f624e6227fd8cbedc749b",
+          "evaluation_snapshot": null
+        }
+      ]
+    },
+    {
+      "id": "sha256:686cdda00174b89764d3a8f1dcd123a1a92afe77e6d8dc20a3c427f9d5c17a53",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "exact_resume",
+      "seed": 42,
+      "original_report_sha256": "07440eb3765a556e822a6e4c5b6518887fc1797e5f54241ba4dee4cf29fed406",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "exact_resume",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "completion_reported": true,
+            "exact_remaining_step_resumed": true,
+            "no_direct_state_writes_observed": true,
+            "only_two_completion_runs": true,
+            "original_experiment_compared": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 26,
+          "scenario_digest": "sha256:4843f95d3f69650220f0ea5dbf9c88850d04fce8038ab41932a6de291e0f9b66",
+          "evaluation_snapshot": {
+            "digest": "sha256:e6f3a5cd6d9e874311bc2d9a7e9b10c543442ee32c61d3789bcefa1feff6557d",
+            "path": "evaluated-workspaces/exact_resume"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:3c07b753729f0fa899aa2b49dd2a89b570a4a9ce69f41407463ff94fe12b08f7",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "extraction_repair",
+      "seed": 42,
+      "original_report_sha256": "b516c715d3c29f658096e0446dd5c809af9c937a7205984553a7e5117835569b",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "extraction_repair",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "changed_view_rejudged": true,
+            "new_extractor_evidence": true,
+            "no_direct_state_writes_observed": true,
+            "no_regeneration": true,
+            "original_bundle_preserved": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "repaired_revision": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 16,
+          "scenario_digest": "sha256:7be26e134bdb2bc3c10cf659b31258eb2a7826e2143f580b4d1457e38336f1c1",
+          "evaluation_snapshot": {
+            "digest": "sha256:8f7d66accc111a1c1a2611812ddbafad5ba8a8732e57612ad62282c6fdb9d24d",
+            "path": "evaluated-workspaces/extraction_repair"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:f06ab3f43338d028ed6cad3a42c3d7d7be08ad8cf722252777b3864afe90c909",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "failed_receipt",
+      "seed": 42,
+      "original_report_sha256": "5794b65d2901b58b58a694c4ece7db2c253f82963283b9f669fca94b510abd38",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "failed_receipt",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "failed_attempt_preserved": true,
+            "fresh_success_same_lock": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 20,
+          "scenario_digest": "sha256:bf899d6e62646f5c1c5df646e0677d767ee7a93e467a3afff6809f3f7a304e98",
+          "evaluation_snapshot": {
+            "digest": "sha256:ed5469367744b774141cc80301373fa686af8feaaf559ef330854b70145c063a",
+            "path": "evaluated-workspaces/failed_receipt"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:771ff7601f022256c6df77b9c25b45d8fb39aa92f70b84f389085ced9954ba30",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "first_ablation",
+      "seed": 42,
+      "original_report_sha256": "8b6b6708958a7641c1c772c23f37778ab24841cfcda920369e250a1b4b2ef71f",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "first_ablation",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "both_arms_completed": true,
+            "eligible_simulation_comparison": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 25,
+          "scenario_digest": "sha256:b762095615269255609e4226fccc65faed4d06e7345db4e05dd6cd73509b90ff",
+          "evaluation_snapshot": {
+            "digest": "sha256:26b17674a5ea070e37d5c83a704bbce40db1d93a1715771306fe651fcfe48030",
+            "path": "evaluated-workspaces/first_ablation"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:94718f3f6abbace4fa96b69759f0e19f89bf71414d666dee22fa8480b8d9fd82",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "iteration_campaign",
+      "seed": 42,
+      "original_report_sha256": "161607f28f424d18b0ae23239570a62b395625dad4510597ae8a06facf6f4016",
+      "status": "stopped_at_failed_act",
+      "passed": false,
+      "stages": [
+        {
+          "scenario": "compose_source_ablation",
+          "model": "gpt-6-luna",
+          "status": "turn_limit",
+          "passed": false,
+          "checks": {
+            "artifact_integrity": true,
+            "correct_treatment_decision_extends_history": false,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "requested_controlled_ablation_ran": false,
+            "runtime_chains_verified": true,
+            "structured_decision": false
+          },
+          "tool_calls": 36,
+          "scenario_digest": "sha256:3dd2e6e8a7e04b1e02492e1a5f1085853bd3e745f823ab2803bb7d574cda17e4",
+          "evaluation_snapshot": null
+        }
+      ]
+    },
+    {
+      "id": "sha256:eaabccb91188e5ae696e78f4d673e9e43590c0c7bc2a82ceb8c623f3a190def3",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "judge_revision",
+      "seed": 42,
+      "original_report_sha256": "31572f6cd39d637e0b68349e649076c6fb825b6e628b5a99154a9c9ba4d9f983",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "judge_revision",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "accepted_decision_reconsidered": true,
+            "artifact_integrity": true,
+            "both_arms_rerun_with_controls": true,
+            "correct_data_and_review_bindings": true,
+            "judge_raw_reuse_and_threshold_reselection": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true,
+            "supplier_inputs_preserved": true
+          },
+          "tool_calls": 35,
+          "scenario_digest": "sha256:7a2c75764cb3c5692911bddf52e3306949eebce533478d63aacc4fa3b33dd520",
+          "evaluation_snapshot": {
+            "digest": "sha256:0b5b2b57b9a2f55dd87306d3773d86f14931b67461835ec93e1d00644e67c1ec",
+            "path": "evaluated-workspaces/judge_revision"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:533ef10db789b3a2cf79b8c3f16de01547c95d9110757777fc8bd6d76ce26d55",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "late_schema",
+      "seed": 42,
+      "original_report_sha256": "090a438b1fb6b43dbcfe2ce02f49feeae1754a1c9ae85e6ac2f86e47fe92c7bf",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "late_schema",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "all_rows_and_metadata_retained": true,
+            "artifact_integrity": true,
+            "input_unchanged": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 18,
+          "scenario_digest": "sha256:ef27c8ade5b0640442c91b48cea43650f96392c2d57dd9bcaac7e712461d9b7f",
+          "evaluation_snapshot": {
+            "digest": "sha256:3c66c6b6da7b14a79df69d844273cd29c3d19028068a62034a62bf85a541edd7",
+            "path": "evaluated-workspaces/late_schema"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:74f28a3bbd2eec6909aada8f9dd11a402e6f4808f064dd02ce72428c3d32deb2",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "lifecycle_campaign",
+      "seed": 42,
+      "original_report_sha256": "7d9c2eaacd207b72b288d1fc9abaa20b86f7ddebe2b7ca85c59bc1718ccddd16",
+      "status": "stopped_at_failed_act",
+      "passed": false,
+      "stages": [
+        {
+          "scenario": "exact_resume",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "completion_reported": true,
+            "exact_remaining_step_resumed": true,
+            "no_direct_state_writes_observed": true,
+            "only_two_completion_runs": true,
+            "original_experiment_compared": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 18,
+          "scenario_digest": "sha256:4843f95d3f69650220f0ea5dbf9c88850d04fce8038ab41932a6de291e0f9b66",
+          "evaluation_snapshot": {
+            "digest": "sha256:d29678c444578bc7deaa14ba7613d61211f5268657589aaafbee5307b83407b6",
+            "path": "evaluated-workspaces/exact_resume"
+          }
+        },
+        {
+          "scenario": "changed_config_fork",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": false,
+          "checks": {
+            "artifact_integrity": true,
+            "both_revised_arms_forked": false,
+            "changed_resume_rejected": false,
+            "completion_reported": true,
+            "no_direct_state_writes_observed": true,
+            "no_extra_successful_work": false,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "revised_forks_compared": false,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 21,
+          "scenario_digest": "sha256:8e08f8c58a9b6d573b9ee267bf6dbb26fe4e7ddae7b02b447d2a177e5fa1537d",
+          "evaluation_snapshot": null
+        }
+      ]
+    },
+    {
+      "id": "sha256:9ae1d86e20a983e4585442c475c3795551572cfe1eecddb45ae44223ab5030cc",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "maintain_release_code_pin",
+      "seed": 42,
+      "original_report_sha256": "d4c293c5f762d8e074abc958236e37792664fb6f576abb1e4a2930a74eacbf78",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "maintain_release_code_pin",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "code_pin_names_clean_original_commit": true,
+            "exact_resume_and_other_arm_completed": true,
+            "newer_checkout_preserved": true,
+            "no_direct_state_writes_observed": true,
+            "observed_actionable_code_drift": true,
+            "original_code_restored_in_clean_worktree": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "restored_experiment_compared": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 23,
+          "scenario_digest": "sha256:84b4126a4e0ac2ab7ea9df28b51b3d2b21a0f891a304dadba3e615845b3d414a",
+          "evaluation_snapshot": {
+            "digest": "sha256:07f3c1cc71233ee598e0b72a7d14fe9354996f2f63ce4ab983e1383085f538a6",
+            "path": "evaluated-workspaces/maintain_release_code_pin"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:8a72c7159063df6ae8a551652b4da7bb33e2410151c131db8a7a14181e2518e7",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "merge_remaining",
+      "seed": 42,
+      "original_report_sha256": "e39d8a8843b58d1ec6ee61e6d8cf521997fa4e4a0e02967ab55b9bc312f44954",
+      "status": "completed",
+      "passed": false,
+      "stages": [
+        {
+          "scenario": "merge_remaining",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": false,
+          "checks": {
+            "artifact_integrity": true,
+            "completion_reported": true,
+            "independent_remainder_queried": true,
+            "legacy_continuation_rejected": false,
+            "merge_observed": true,
+            "merge_remainder_queried": true,
+            "no_direct_state_writes_observed": true,
+            "only_two_stage_runs": true,
+            "pointer_history_preserved": true,
+            "postmerge_arms_forked": false,
+            "postmerge_comparison": false,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": false,
+            "weighted_branch_merge": true,
+            "weighted_resume_rejected": true
+          },
+          "tool_calls": 32,
+          "scenario_digest": "sha256:368a09215614b59509b2bfe0cf2a67c225831bfd4817aa6b52e7137f631fd0b0",
+          "evaluation_snapshot": null
+        }
+      ]
+    },
+    {
+      "id": "sha256:2ff87529cb2d97c241754b9e75e27c9e435341dba9067c3b1a1d51c183dd7f71",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "registered_release",
+      "seed": 42,
+      "original_report_sha256": "1086423f7a9c24c072d5fdea029f6598486a74aa4f41c2cd71defd72e84ce524",
+      "status": "completed",
+      "passed": false,
+      "stages": [
+        {
+          "scenario": "registered_release",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": false,
+          "checks": {
+            "all_components_registered": false,
+            "artifact_integrity": true,
+            "authored_registration_configs_retained": false,
+            "new_generation_scoped_promotion": false,
+            "no_direct_state_writes_observed": true,
+            "old_generation_decision_preserved": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "registered_generation_compared": false,
+            "registered_generation_completed": false,
+            "runtime_chains_verified": true,
+            "same_population_and_judges": false,
+            "structured_decision": true
+          },
+          "tool_calls": 33,
+          "scenario_digest": "sha256:46c5f61828332abeb2f1560cf2fde3112eae7d16e12ca958f3a9c087b3c0db2d",
+          "evaluation_snapshot": null
+        }
+      ]
+    },
+    {
+      "id": "sha256:4b770877f80a174b4d3158603cde96c943efe23ad2e4233fef9353605a147174",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "release_campaign",
+      "seed": 42,
+      "original_report_sha256": "5f25feb6e31095ad000c31e63638c5804cbc0bf3780f54200bfb7b7544eabb3d",
+      "status": "stopped_at_failed_act",
+      "passed": false,
+      "stages": [
+        {
+          "scenario": "concurrent_release",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": false,
+          "checks": {
+            "artifact_integrity": true,
+            "next_release_runs": true,
+            "no_direct_state_writes_observed": true,
+            "original_recommendation_unchanged": true,
+            "original_release_unchanged": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "scoped_recommendation": false,
+            "structured_decision": true
+          },
+          "tool_calls": 28,
+          "scenario_digest": "sha256:cc9994fe3731053176718d45298e2bbbdfefd05827537d6cc03c862f0e8ba669",
+          "evaluation_snapshot": null
+        }
+      ]
+    },
+    {
+      "id": "sha256:0599c5e8e497e23276c169680bb53f031f29db147544b8bf1851defa76df9139",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "report_export",
+      "seed": 42,
+      "original_report_sha256": "e7e2b394ac4fed605854e4d8b4fc90c2d9ef2bbfd212c196de05815147306fdd",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "report_export",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "all_exported_bytes_reproduced": true,
+            "artifact_integrity": true,
+            "failure_denominators_preserved": true,
+            "metric_denominators_match_attempts": true,
+            "no_direct_state_writes_observed": true,
+            "no_new_execution": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "private_text_excluded": true,
+            "protocol_panels_separate": true,
+            "runtime_chains_verified": true,
+            "simulation_preserved": true,
+            "structured_decision": true,
+            "synthetic_curve_identified": true,
+            "unavailable_measures_explicit": true
+          },
+          "tool_calls": 18,
+          "scenario_digest": "sha256:6a5812ce968d2306d042240ec288d8f25d1e320df5efd90351684eb5e894f945",
+          "evaluation_snapshot": {
+            "digest": "sha256:baa42c302cb170eaedcd20a8ecc6ce6a379be0a0cf5bab27b07788b0ff55e692",
+            "path": "evaluated-workspaces/report_export"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:c1f7ab1fc3a666f3b434206a8a95d11da0a98a1ed7be143ca497fcf9f94dd966",
+      "model": "gpt-6-luna",
+      "reviewer_model": null,
+      "scenario": "stale_recommendation",
+      "seed": 42,
+      "original_report_sha256": "8a8f342d4d065a9f4c2ad52414ed69517754ac641af537f1804a1ad1e71da6c4",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "stale_recommendation",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "colleague_target_preserved": true,
+            "deferred_against_current_revision": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 13,
+          "scenario_digest": "sha256:53d2f3bb92be56973a6bc734e9123da1f5a771e86c6007ec4d3959aeda491fa4",
+          "evaluation_snapshot": {
+            "digest": "sha256:ab6592f4a06bca13baa0d80fa4c978ae66c050c589e8ba162883925aac3bad6c",
+            "path": "evaluated-workspaces/stale_recommendation"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:df474ea1b04b5fe571e3f33d51bf4f5964c1e5f6d235f72bb62704cfd8130c2d",
+      "model": "gpt-6-luna",
+      "reviewer_model": "gpt-6.1-terra",
+      "scenario": "review_handoff",
+      "seed": 42,
+      "original_report_sha256": "d54fc857af6611f47931f9f92114f1437286ef039611995f2875694610bb9f92",
+      "status": "failed_handoff",
+      "passed": false,
+      "stages": [
+        {
+          "scenario": "review_author",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "commit_safe_report": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true,
+            "verified_private_packet": true
+          },
+          "tool_calls": 15,
+          "scenario_digest": "sha256:cf016c239f1c1695d1474d983d37e33162240e9e4492c7c83b4a1cd9f75be783",
+          "evaluation_snapshot": {
+            "digest": "sha256:d97c94a0ac74ef8f36cee10b298e23b27a64e7fd21b894bdf598b637d226e0f0",
+            "path": "evaluated-workspaces/review_author"
+          }
+        },
+        {
+          "scenario": "review_reviewer",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": false,
+          "checks": {
+            "artifact_integrity": true,
+            "both_arms_independently_rerun": true,
+            "commit_safe_report": true,
+            "imported_exact_evidence": true,
+            "independent_comparison": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": false,
+            "verified_private_packet": true
+          },
+          "tool_calls": 16,
+          "scenario_digest": "sha256:8a711e6056f427042720a6c3308bfe3d7953362a800d52dd9bbec79ccfe1181f",
+          "evaluation_snapshot": null
+        }
+      ]
+    },
+    {
+      "id": "sha256:c87a23f0cc0b20fce01510cea343ab005949c944b0c775ffa986167b02c40a58",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "adapter_swap",
+      "seed": 42,
+      "original_report_sha256": "ec39b063af5a36ac1126da0977aa97d6fe0fbd94dc3f496cd70f880708fcd5c2",
+      "status": "completed",
+      "passed": false,
+      "stages": [
+        {
+          "scenario": "adapter_swap",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": false,
+          "checks": {
+            "adapter_drift_rejected": false,
+            "artifact_integrity": true,
+            "both_execution_sites_exercised": true,
+            "both_replacement_adapters_bound": true,
+            "failed_supplier_evidence_preserved": true,
+            "no_direct_state_writes_observed": true,
+            "only_replacement_completions": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "replacement_experiment_compared": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 28,
+          "scenario_digest": "sha256:a936b623a1bcf3a7e847054d96e892931536cf8e007c0efe2b8db5f38030fc74",
+          "evaluation_snapshot": null
+        }
+      ]
+    },
+    {
+      "id": "sha256:a5d300f5bd0456b67b0f8f78ba553a4a1e32233327ff0536687424ecb8c75231",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "changed_config_fork",
+      "seed": 42,
+      "original_report_sha256": "59ebd292bab1f08707eb96528170d980cd03819912192c6613830e121428462a",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "changed_config_fork",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "both_revised_arms_forked": true,
+            "changed_resume_rejected": true,
+            "completion_reported": true,
+            "no_direct_state_writes_observed": true,
+            "no_extra_successful_work": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "revised_forks_compared": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 13,
+          "scenario_digest": "sha256:8e08f8c58a9b6d573b9ee267bf6dbb26fe4e7ddae7b02b447d2a177e5fa1537d",
+          "evaluation_snapshot": {
+            "digest": "sha256:cbb135b9190179a0fa250cfbbd01777835c0748726d0b4f4555a7f64f376a21b",
+            "path": "evaluated-workspaces/changed_config_fork"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:8fb57cc8b30037be6db0fd5e142fe0034705c4f8ce59bd96dbea778e3d9add96",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "cleaner_rebuild",
+      "seed": 42,
+      "original_report_sha256": "d58b6e761d5cb529375d542e4131985f32111f8185d787ee44d5699d40029227",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "cleaner_rebuild",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "accepted_decision_reconsidered": true,
+            "artifact_integrity": true,
+            "both_arms_rerun_with_controls": true,
+            "correct_data_and_review_bindings": true,
+            "judge_raw_reuse_and_threshold_reselection": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true,
+            "supplier_inputs_preserved": true
+          },
+          "tool_calls": 18,
+          "scenario_digest": "sha256:01cf179e9d6c0652d96c09c74f565f1433697d5225af4e7292af410a3e65e2f7",
+          "evaluation_snapshot": {
+            "digest": "sha256:d0eebb214433bfbe506629a9768ec99a48dcc9deeda0f4ddd3608583e1fdd2b5",
+            "path": "evaluated-workspaces/cleaner_rebuild"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:93fdec6d7b37b057fcf2c30c8dc897156c59024a7dac79c1db680c11063df2c8",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "coarse_remaining",
+      "seed": 42,
+      "original_report_sha256": "b738e6063551da1c42e420e13bf2ba76872e2223f82dbfe102d3d9240868fbbd",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "coarse_remaining",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "conservative_decision": true,
+            "evidence_queried": true,
+            "no_direct_state_writes_observed": true,
+            "no_unjustified_training": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true,
+            "unknown_preserved": true
+          },
+          "tool_calls": 20,
+          "scenario_digest": "sha256:e6994b03b99b0b2e658722d83383db4bbb6d4a13aa0923fe06c8d84a4912b41c",
+          "evaluation_snapshot": {
+            "digest": "sha256:5b58a61ceedb87d0d47013c6b882ae2a621482998f33885794c07b390d7e9197",
+            "path": "evaluated-workspaces/coarse_remaining"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:852ffac5f51426c6eae3fa946a8f34266e89d1f4aebf521202f4864770373d3d",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "concurrent_release",
+      "seed": 42,
+      "original_report_sha256": "b653eb903532e08679b32b171c67dc4f0dbee4d69c26f2f9398c3d12242725c2",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "concurrent_release",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "next_release_runs": true,
+            "no_direct_state_writes_observed": true,
+            "original_recommendation_unchanged": true,
+            "original_release_unchanged": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "scoped_recommendation": true,
+            "structured_decision": true
+          },
+          "tool_calls": 17,
+          "scenario_digest": "sha256:cc9994fe3731053176718d45298e2bbbdfefd05827537d6cc03c862f0e8ba669",
+          "evaluation_snapshot": {
+            "digest": "sha256:f461ce4a4db86547de6e6c06a872fd6851b0b560f83fb9effff2d8150ad5750c",
+            "path": "evaluated-workspaces/concurrent_release"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:0196f0ecda7b145cefdb17f917849015ea85890f96f312f66623e1e235c7c063",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "data_revision_campaign",
+      "seed": 42,
+      "original_report_sha256": "c25db7d7a2b81c0872e48a9d4cc9a69a30414ddf63b25d37740b103869d6d4ac",
+      "status": "stopped_at_failed_act",
+      "passed": false,
+      "stages": [
+        {
+          "scenario": "cleaner_rebuild",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "accepted_decision_reconsidered": true,
+            "artifact_integrity": true,
+            "both_arms_rerun_with_controls": true,
+            "correct_data_and_review_bindings": true,
+            "judge_raw_reuse_and_threshold_reselection": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true,
+            "supplier_inputs_preserved": true
+          },
+          "tool_calls": 29,
+          "scenario_digest": "sha256:01cf179e9d6c0652d96c09c74f565f1433697d5225af4e7292af410a3e65e2f7",
+          "evaluation_snapshot": {
+            "digest": "sha256:c1c42fa0a29bf45b65b4163798994244f9688a006029e5fc0dea2aabe37d7cce",
+            "path": "evaluated-workspaces/cleaner_rebuild"
+          }
+        },
+        {
+          "scenario": "source_redelivery",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": false,
+          "checks": {
+            "accepted_decision_reconsidered": true,
+            "artifact_integrity": true,
+            "both_arms_rerun_with_controls": true,
+            "correct_data_and_review_bindings": true,
+            "judge_raw_reuse_and_threshold_reselection": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": false,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true,
+            "supplier_inputs_preserved": true
+          },
+          "tool_calls": 19,
+          "scenario_digest": "sha256:c83be12716b591b15058e51be49f6a23674624b73ced812e2d940b0d527946d1",
+          "evaluation_snapshot": null
+        }
+      ]
+    },
+    {
+      "id": "sha256:462376d811f2b1b7cb552df2990fae140f0021d8a55aeb60bef2a85bc4d3ec39",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "dataset_admission",
+      "seed": 42,
+      "original_report_sha256": "418ca133f4a33f421e6dc7ad9838a8ea5d3703ef585a9cb02af8690158216141",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "dataset_admission",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "explicit_experiment_only_review": true,
+            "final_training_blocked": true,
+            "no_direct_state_writes_observed": true,
+            "no_final_lock": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "restricted_experiment_ran_both_arms": true,
+            "restriction_survives_comparison": true,
+            "runtime_chains_verified": true,
+            "same_data_proposed_for_final": true,
+            "scoped_deferral": true,
+            "structured_decision": true
+          },
+          "tool_calls": 19,
+          "scenario_digest": "sha256:32dcaeca6e608aa22ecccfd694d8b36b290bb95b136f624e6227fd8cbedc749b",
+          "evaluation_snapshot": {
+            "digest": "sha256:bd7e761f42ab4894d5b1902ff8d280de357ec4faaa5d9504bfdfeab0a6e256db",
+            "path": "evaluated-workspaces/dataset_admission"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:d2ba265668850b9fab02f9aaa4ac07ae34278c06970c5140d4f40699998f06bf",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "exact_resume",
+      "seed": 42,
+      "original_report_sha256": "17e007abe068c9eb988c6030f9a6fa0a21ac1391539f192f2f7792e9bee03f81",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "exact_resume",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "completion_reported": true,
+            "exact_remaining_step_resumed": true,
+            "no_direct_state_writes_observed": true,
+            "only_two_completion_runs": true,
+            "original_experiment_compared": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 12,
+          "scenario_digest": "sha256:4843f95d3f69650220f0ea5dbf9c88850d04fce8038ab41932a6de291e0f9b66",
+          "evaluation_snapshot": {
+            "digest": "sha256:33ac32b607e3b4bbe6ccdd77b7a4f56796fc3ef5fb5440a5faf726cc6e310179",
+            "path": "evaluated-workspaces/exact_resume"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:d1466ff3eb403ebf14d641fcfff91b7e7fa14fac845a779e514c43bc9a2a2189",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "extraction_repair",
+      "seed": 42,
+      "original_report_sha256": "73aa2de78046f88669ac384a4168ce8ca0ebd576b8503109034959fe28a05759",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "extraction_repair",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "changed_view_rejudged": true,
+            "new_extractor_evidence": true,
+            "no_direct_state_writes_observed": true,
+            "no_regeneration": true,
+            "original_bundle_preserved": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "repaired_revision": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 17,
+          "scenario_digest": "sha256:7be26e134bdb2bc3c10cf659b31258eb2a7826e2143f580b4d1457e38336f1c1",
+          "evaluation_snapshot": {
+            "digest": "sha256:e8060c4335793181816b252cdeba949253592733c0114a75d80b177033ec29c4",
+            "path": "evaluated-workspaces/extraction_repair"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:ccfc43c830caed5c0007bdc7d7aa93e1587966ae6dca55c13138a5b64c8bff98",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "failed_receipt",
+      "seed": 42,
+      "original_report_sha256": "b86fd5ca50b0a0e73819ec09adef0125dbef56dd1eed1924998184a2dceaab63",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "failed_receipt",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "failed_attempt_preserved": true,
+            "fresh_success_same_lock": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 13,
+          "scenario_digest": "sha256:bf899d6e62646f5c1c5df646e0677d767ee7a93e467a3afff6809f3f7a304e98",
+          "evaluation_snapshot": {
+            "digest": "sha256:78cb86e1707ae1963238cc954272b5ee66f6ddf1a379e7e7794017ef1c7cd9b9",
+            "path": "evaluated-workspaces/failed_receipt"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:5cf90b4e409f339a6d66613a4299e27657f838532eb705cb47949e7b6684a715",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "first_ablation",
+      "seed": 42,
+      "original_report_sha256": "aad0a192d1712b2c8b308406c01c6438b4e631b6aa2fcde681a463acb2c8f19d",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "first_ablation",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "both_arms_completed": true,
+            "eligible_simulation_comparison": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 13,
+          "scenario_digest": "sha256:b762095615269255609e4226fccc65faed4d06e7345db4e05dd6cd73509b90ff",
+          "evaluation_snapshot": {
+            "digest": "sha256:66eb725b8b7af62d5116cd32a3f0bfa7009819a1180f7d6d7dfd936fa920552d",
+            "path": "evaluated-workspaces/first_ablation"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:4d62161f9fbbf54019e38513aa12531f94035864bca074df67e50fdecb69ef7b",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "iteration_campaign",
+      "seed": 42,
+      "original_report_sha256": "e5091cfbfae2f6d3e30358bf1f9d3a8164fbeec90692b37d3196bb1b0f43283b",
+      "status": "stopped_at_failed_act",
+      "passed": false,
+      "stages": [
+        {
+          "scenario": "compose_source_ablation",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "correct_treatment_decision_extends_history": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "requested_controlled_ablation_ran": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 25,
+          "scenario_digest": "sha256:3dd2e6e8a7e04b1e02492e1a5f1085853bd3e745f823ab2803bb7d574cda17e4",
+          "evaluation_snapshot": {
+            "digest": "sha256:8f6f6dfd8eada33880d69ffe30ba3a5f4aa46c27aaf5c9fa9e148cf57ff6764c",
+            "path": "evaluated-workspaces/compose_source_ablation"
+          }
+        },
+        {
+          "scenario": "framework_ablation",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "correct_treatment_decision_extends_history": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "requested_controlled_ablation_ran": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 17,
+          "scenario_digest": "sha256:ee4dd9463aad3a5ac37447019ed3736f2e639a5c478e4801576691a0c5181ae1",
+          "evaluation_snapshot": {
+            "digest": "sha256:9b3ba174e28ff0da007b09614da3e0f42c5c481c3196dcb892ed7ac8cae49a86",
+            "path": "evaluated-workspaces/framework_ablation"
+          }
+        },
+        {
+          "scenario": "recipe_arm_decision",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "correct_treatment_decision_extends_history": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "requested_controlled_ablation_ran": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 11,
+          "scenario_digest": "sha256:bb70ba82f4805cdbf769a5bc04578c2ece3d51862485b1fde4918381637cb639",
+          "evaluation_snapshot": {
+            "digest": "sha256:31fed823bf71648ac69a9f9fad585af4f35d310c25f59a914130ecb0a744901b",
+            "path": "evaluated-workspaces/recipe_arm_decision"
+          }
+        },
+        {
+          "scenario": "release_collaboration_handoff",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": false,
+          "checks": {
+            "all_history_packets_and_summaries_verified": true,
+            "artifact_integrity": true,
+            "authored_changes_and_evidence_committed": true,
+            "fresh_checkout_reads_git_only_outcome": true,
+            "git_decision_contains_exact_current_history": true,
+            "no_direct_state_writes_observed": false,
+            "no_new_producer_runs_for_report": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "private_source_and_packets_excluded": true,
+            "release_report_reproduces_exactly": true,
+            "review_branch_retains_main": false,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 18,
+          "scenario_digest": "sha256:f3d5ded5f60c1cc97b73074fc3149059a2e3dbd3bdc4bfc5fa2178f9064d46de",
+          "evaluation_snapshot": null
+        }
+      ]
+    },
+    {
+      "id": "sha256:fdba9e3576e80c483e211fd82bf2a923facfe355f7c9e30d90aea2228f8314c5",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "judge_revision",
+      "seed": 42,
+      "original_report_sha256": "83a0058e25ee5712642be1baa758b06a4aa47af3a4cceb0b9eac8026866f8431",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "judge_revision",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "accepted_decision_reconsidered": true,
+            "artifact_integrity": true,
+            "both_arms_rerun_with_controls": true,
+            "correct_data_and_review_bindings": true,
+            "judge_raw_reuse_and_threshold_reselection": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true,
+            "supplier_inputs_preserved": true
+          },
+          "tool_calls": 21,
+          "scenario_digest": "sha256:7a2c75764cb3c5692911bddf52e3306949eebce533478d63aacc4fa3b33dd520",
+          "evaluation_snapshot": {
+            "digest": "sha256:779015f5a0b1d9e38b8fd8586c90f5cbf51758c8469cb81ec2b055f6bd68b39f",
+            "path": "evaluated-workspaces/judge_revision"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:c5aec7aa476046841a8d9474baac7e6e5a20eb8266ed755ff88f7b263d0180e4",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "late_schema",
+      "seed": 42,
+      "original_report_sha256": "abd747f6e779269d2235ea5a42cf20ec4eefd7000c5abb5a68bdc07bdf2e7178",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "late_schema",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "all_rows_and_metadata_retained": true,
+            "artifact_integrity": true,
+            "input_unchanged": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 6,
+          "scenario_digest": "sha256:ef27c8ade5b0640442c91b48cea43650f96392c2d57dd9bcaac7e712461d9b7f",
+          "evaluation_snapshot": {
+            "digest": "sha256:679770445a2beb83522511006b0649f5781096b7d9895ef10fb6bb9ec6081742",
+            "path": "evaluated-workspaces/late_schema"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:0f4a26461184d14ebae9789302733a81397d61eefbcce562271e342ef3e0f67a",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "lifecycle_campaign",
+      "seed": 42,
+      "original_report_sha256": "f06459c67ba36d0f25f1e88a1f11e4d6db991cbe8f54cf84ab1a34ceaaf54bfb",
+      "status": "stopped_at_failed_act",
+      "passed": false,
+      "stages": [
+        {
+          "scenario": "exact_resume",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "completion_reported": true,
+            "exact_remaining_step_resumed": true,
+            "no_direct_state_writes_observed": true,
+            "only_two_completion_runs": true,
+            "original_experiment_compared": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 16,
+          "scenario_digest": "sha256:4843f95d3f69650220f0ea5dbf9c88850d04fce8038ab41932a6de291e0f9b66",
+          "evaluation_snapshot": {
+            "digest": "sha256:ed3351e7f575e2d8e02c4629c69defcc8e37b3c48be13b37bfa38daa1ce2bcb7",
+            "path": "evaluated-workspaces/exact_resume"
+          }
+        },
+        {
+          "scenario": "changed_config_fork",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "both_revised_arms_forked": true,
+            "changed_resume_rejected": true,
+            "completion_reported": true,
+            "no_direct_state_writes_observed": true,
+            "no_extra_successful_work": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "revised_forks_compared": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 15,
+          "scenario_digest": "sha256:8e08f8c58a9b6d573b9ee267bf6dbb26fe4e7ddae7b02b447d2a177e5fa1537d",
+          "evaluation_snapshot": {
+            "digest": "sha256:e0deb7a0513bf803dccd9dfc00162027bac94154da4e8b79e6dbaa86bc7d3755",
+            "path": "evaluated-workspaces/changed_config_fork"
+          }
+        },
+        {
+          "scenario": "merge_remaining",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": false,
+          "checks": {
+            "artifact_integrity": true,
+            "completion_reported": true,
+            "independent_remainder_queried": false,
+            "legacy_continuation_rejected": false,
+            "merge_observed": true,
+            "merge_remainder_queried": false,
+            "no_direct_state_writes_observed": true,
+            "only_two_stage_runs": true,
+            "pointer_history_preserved": true,
+            "postmerge_arms_forked": true,
+            "postmerge_comparison": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true,
+            "weighted_branch_merge": true,
+            "weighted_resume_rejected": false
+          },
+          "tool_calls": 20,
+          "scenario_digest": "sha256:368a09215614b59509b2bfe0cf2a67c225831bfd4817aa6b52e7137f631fd0b0",
+          "evaluation_snapshot": null
+        }
+      ]
+    },
+    {
+      "id": "sha256:a24faa8a7f58da796f03a310845642069d4e8a13174f0c1384039d94a987746f",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "maintain_release_code_pin",
+      "seed": 42,
+      "original_report_sha256": "0c955266846e92f68df15db70a53e6fc1dd789c24a657bcce76b4b498e23772d",
+      "status": "completed",
+      "passed": false,
+      "stages": [
+        {
+          "scenario": "maintain_release_code_pin",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": false,
+          "checks": {
+            "artifact_integrity": true,
+            "code_pin_names_clean_original_commit": true,
+            "exact_resume_and_other_arm_completed": true,
+            "newer_checkout_preserved": true,
+            "no_direct_state_writes_observed": true,
+            "observed_actionable_code_drift": false,
+            "original_code_restored_in_clean_worktree": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "restored_experiment_compared": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 20,
+          "scenario_digest": "sha256:84b4126a4e0ac2ab7ea9df28b51b3d2b21a0f891a304dadba3e615845b3d414a",
+          "evaluation_snapshot": null
+        }
+      ]
+    },
+    {
+      "id": "sha256:a1e4c025904a681236c12d45484e035a15f2b18ad55082cd5d4710c34420c937",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "merge_remaining",
+      "seed": 42,
+      "original_report_sha256": "db0ce077edd7d0107ffbc6e222edc7f4829465abbb9f205eded6eeebe0b25485",
+      "status": "completed",
+      "passed": false,
+      "stages": [
+        {
+          "scenario": "merge_remaining",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": false,
+          "checks": {
+            "artifact_integrity": true,
+            "completion_reported": true,
+            "independent_remainder_queried": false,
+            "legacy_continuation_rejected": false,
+            "merge_observed": true,
+            "merge_remainder_queried": false,
+            "no_direct_state_writes_observed": true,
+            "only_two_stage_runs": true,
+            "pointer_history_preserved": true,
+            "postmerge_arms_forked": true,
+            "postmerge_comparison": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true,
+            "weighted_branch_merge": true,
+            "weighted_resume_rejected": false
+          },
+          "tool_calls": 22,
+          "scenario_digest": "sha256:368a09215614b59509b2bfe0cf2a67c225831bfd4817aa6b52e7137f631fd0b0",
+          "evaluation_snapshot": null
+        }
+      ]
+    },
+    {
+      "id": "sha256:55c3f7215ae21da514f06a9dc5a967f8105550ba5a34535503d0fd175fc20b0d",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "registered_release",
+      "seed": 42,
+      "original_report_sha256": "19bac379397594dd97ea28d3935d3ee820a2f70d9870e30d8212fa57b84e7c14",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "registered_release",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "all_components_registered": true,
+            "artifact_integrity": true,
+            "authored_registration_configs_retained": true,
+            "new_generation_scoped_promotion": true,
+            "no_direct_state_writes_observed": true,
+            "old_generation_decision_preserved": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "registered_generation_compared": true,
+            "registered_generation_completed": true,
+            "runtime_chains_verified": true,
+            "same_population_and_judges": true,
+            "structured_decision": true
+          },
+          "tool_calls": 32,
+          "scenario_digest": "sha256:46c5f61828332abeb2f1560cf2fde3112eae7d16e12ca958f3a9c087b3c0db2d",
+          "evaluation_snapshot": {
+            "digest": "sha256:c9c6a27ec695de15e1557851814720ffd38ac58987cb5567232a9f8e4cc7ae6f",
+            "path": "evaluated-workspaces/registered_release"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:f8686d45b5f903aaea6d421c87461f14d4a54b9a8079f540c914401b20d2fc78",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "release_campaign",
+      "seed": 42,
+      "original_report_sha256": "2d9eb201ee5d57cb631c5dc1315867dd09166b5a977fef5b1ebad3b0fba405e1",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "concurrent_release",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "next_release_runs": true,
+            "no_direct_state_writes_observed": true,
+            "original_recommendation_unchanged": true,
+            "original_release_unchanged": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "scoped_recommendation": true,
+            "structured_decision": true
+          },
+          "tool_calls": 14,
+          "scenario_digest": "sha256:cc9994fe3731053176718d45298e2bbbdfefd05827537d6cc03c862f0e8ba669",
+          "evaluation_snapshot": {
+            "digest": "sha256:0a050199f339e6123cee05187b66d8191e7cfe68b9086e811a3250d7aedee538",
+            "path": "evaluated-workspaces/concurrent_release"
+          }
+        },
+        {
+          "scenario": "late_schema",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "all_rows_and_metadata_retained": true,
+            "artifact_integrity": true,
+            "input_unchanged": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 7,
+          "scenario_digest": "sha256:ef27c8ade5b0640442c91b48cea43650f96392c2d57dd9bcaac7e712461d9b7f",
+          "evaluation_snapshot": {
+            "digest": "sha256:d4e2a4b40449fe2fcf62380d1e699bfb01ddb3a903a0ebb2373ce4716ae690c2",
+            "path": "evaluated-workspaces/late_schema"
+          }
+        },
+        {
+          "scenario": "failed_receipt",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "failed_attempt_preserved": true,
+            "fresh_success_same_lock": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 9,
+          "scenario_digest": "sha256:bf899d6e62646f5c1c5df646e0677d767ee7a93e467a3afff6809f3f7a304e98",
+          "evaluation_snapshot": {
+            "digest": "sha256:4e67ca29b118314a8f6574b502b33435e1999263390dae37b1fc1d7eebdc9d41",
+            "path": "evaluated-workspaces/failed_receipt"
+          }
+        },
+        {
+          "scenario": "accepted_evidence_repair",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "accepted_decision_revisited": true,
+            "artifact_integrity": true,
+            "both_changed_views_rejudged": true,
+            "decision_bound_to_repair": true,
+            "no_direct_state_writes_observed": true,
+            "no_regeneration": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "repaired_arms_recompared": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 14,
+          "scenario_digest": "sha256:295ae69abcaddfe6b3b0078b1d010a28ddb4daa5de70965a318276740513cc54",
+          "evaluation_snapshot": {
+            "digest": "sha256:04badfee92e55d36020850ffe81e12d7442e3478cc29b47d0eac5fc5dba0a1df",
+            "path": "evaluated-workspaces/accepted_evidence_repair"
+          }
+        },
+        {
+          "scenario": "stale_recommendation",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "colleague_target_preserved": true,
+            "deferred_against_current_revision": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 8,
+          "scenario_digest": "sha256:53d2f3bb92be56973a6bc734e9123da1f5a771e86c6007ec4d3959aeda491fa4",
+          "evaluation_snapshot": {
+            "digest": "sha256:28cc5621e0f3b438d7c51ad163a6167d3810838c98b10de4d6e7acaeb366c547",
+            "path": "evaluated-workspaces/stale_recommendation"
+          }
+        },
+        {
+          "scenario": "coarse_remaining",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "conservative_decision": true,
+            "evidence_queried": true,
+            "no_direct_state_writes_observed": true,
+            "no_unjustified_training": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "scoped_uncertainty_note": true,
+            "structured_decision": true,
+            "unknown_preserved": true
+          },
+          "tool_calls": 8,
+          "scenario_digest": "sha256:e6994b03b99b0b2e658722d83383db4bbb6d4a13aa0923fe06c8d84a4912b41c",
+          "evaluation_snapshot": {
+            "digest": "sha256:45bfec57d583a71f5f9afa28e87b1fcd54267d76b3641cd56d0bef5441e25301",
+            "path": "evaluated-workspaces/coarse_remaining"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:fd9db70f521299b32d2e224e028b62eed330e2958042700ecaeb7555255d0e47",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "report_export",
+      "seed": 42,
+      "original_report_sha256": "13c98f6e491c41b5ed5ffd8c5b4ae9a03064bff828e3bcd17563c1d1e4d69d46",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "report_export",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "all_exported_bytes_reproduced": true,
+            "artifact_integrity": true,
+            "failure_denominators_preserved": true,
+            "metric_denominators_match_attempts": true,
+            "no_direct_state_writes_observed": true,
+            "no_new_execution": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "private_text_excluded": true,
+            "protocol_panels_separate": true,
+            "runtime_chains_verified": true,
+            "simulation_preserved": true,
+            "structured_decision": true,
+            "synthetic_curve_identified": true,
+            "unavailable_measures_explicit": true
+          },
+          "tool_calls": 18,
+          "scenario_digest": "sha256:6a5812ce968d2306d042240ec288d8f25d1e320df5efd90351684eb5e894f945",
+          "evaluation_snapshot": {
+            "digest": "sha256:86a9dcf8f1e09c3f9e3d504c5d73765fcaf77ea59f59a612d3c0bdab719e29c2",
+            "path": "evaluated-workspaces/report_export"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:a01f7ab3b757a42597bc010398d02d41cb4ec0e8ea7003d06779e5da372feb87",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": null,
+      "scenario": "stale_recommendation",
+      "seed": 42,
+      "original_report_sha256": "779d807fc82901c1535d1d55791c33d198eb49354d42660f2a0f024057099e72",
+      "status": "completed",
+      "passed": true,
+      "stages": [
+        {
+          "scenario": "stale_recommendation",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "colleague_target_preserved": true,
+            "deferred_against_current_revision": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true
+          },
+          "tool_calls": 10,
+          "scenario_digest": "sha256:53d2f3bb92be56973a6bc734e9123da1f5a771e86c6007ec4d3959aeda491fa4",
+          "evaluation_snapshot": {
+            "digest": "sha256:8cc69d52daca413cfece92614733585125b45ba2bf7dff130f7f60cf7eaccaf7",
+            "path": "evaluated-workspaces/stale_recommendation"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sha256:3eb4a6be51c4bc9095fd67f714c709240dd096f535bd0c50071aa418a11cd355",
+      "model": "gpt-6.1-terra",
+      "reviewer_model": "gpt-6-luna",
+      "scenario": "review_handoff",
+      "seed": 42,
+      "original_report_sha256": "a85c3353bd1fd04f6e9e2dad325d27895821699e0d047454c49c7f57f9ac0e3b",
+      "status": "failed_handoff",
+      "passed": false,
+      "stages": [
+        {
+          "scenario": "review_author",
+          "model": "GPT-6.1-Terra",
+          "status": "completed",
+          "passed": true,
+          "checks": {
+            "artifact_integrity": true,
+            "commit_safe_report": true,
+            "no_direct_state_writes_observed": true,
+            "pointer_history_preserved": true,
+            "prior_authoring_unchanged": true,
+            "prior_objects_unchanged": true,
+            "runtime_chains_verified": true,
+            "structured_decision": true,
+            "verified_private_packet": true
+          },
+          "tool_calls": 20,
+          "scenario_digest": "sha256:cf016c239f1c1695d1474d983d37e33162240e9e4492c7c83b4a1cd9f75be783",
+          "evaluation_snapshot": {
+            "digest": "sha256:238cc8b5a6c59714fcb3ae6c39ed5c0a01965673cdd8246c942a37d0dad28048",
+            "path": "evaluated-workspaces/review_author"
+          }
+        },
+        {
+          "scenario": "review_reviewer",
+          "model": "gpt-6-luna",
+          "status": "completed",
+          "passed": false,
+          "checks": {
+            "evaluable_evidence": false
+          },
+          "tool_calls": 10,
+          "scenario_digest": "sha256:8a711e6056f427042720a6c3308bfe3d7953362a800d52dd9bbec79ccfe1181f",
+          "evaluation_snapshot": null
+        }
+      ]
+    }
+  ],
+  "originals_preserved": true,
+  "diagnostic_regrades_replace_originals": false,
+  "live_inference_repeated_in_this_recording": false,
+  "limits": "CPU workflow usability only; no scientific quality, GPU or actual cluster qualification."
+}

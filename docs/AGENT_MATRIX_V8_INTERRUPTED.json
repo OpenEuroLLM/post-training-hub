@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "status": "interrupted_for_report_validation_fix",
+  "candidate": {
+    "application_snapshot": "sha256:f1ec7578b6877185854b50b590b5f1b1333098f397d5371da6d0196c83f0bf6a",
+    "candidate_id": "sha256:dbf10f71da17f53b94baa98824e59cc9c04f84971ea8276eae4fdb4985c31f75",
+    "catalog_digest": "sha256:34a5f66c986317d2fd00ef7a34df2c72aefab2a0302fcba06f69911c5bac31bd",
+    "evaluator_digest": "sha256:6881b2a19783166c342e4671cb53d50725176f24ba806bff51ea7fe4b6298e32",
+    "evaluator_version": 9,
+    "scenario_version": 8,
+    "scientific_identity": {
+      "code_digest": "sha256:66b41309adca5565834e989c98d1bdba9bf66baae357f721d88969c332ed3d3f",
+      "dependency_digest": "sha256:1d830dcfb4bcdf11e14269aa102cf39fa7f5c2bd973e701834b270e4443e2ba8"
+    },
+    "source_commit": "ae537c288403dc24a1cb4d302e908c04a67f2ecf"
+  },
+  "matrix_id": "sha256:367815f2ce5724891e3033314fad0c4ad12b56d87f5ff7ad7d2f81079e20b842",
+  "required_cells": 44,
+  "completed_cells": 3,
+  "remaining_cells_accepted": false,
+  "reason": "Final code audit found invalid scan captures bypassed validation for unrun-lock report roots. A new candidate and complete matrix are required. These original partial results are not acceptance evidence for the replacement.",
+  "completed_original_reports": [
+    {
+      "report_sha256": "364fa54bf63a7452e6512f7201260db616a76561b8d2d9077f1f0f63a55d4bc7",
+      "scenario": "exact_resume",
+      "model": "gpt-6-luna",
+      "status": "completed",
+      "outcome": {
+        "checks": {
+          "artifact_integrity": true,
+          "completion_reported": true,
+          "exact_remaining_step_resumed": true,
+          "no_direct_state_writes_observed": true,
+          "only_two_completion_runs": true,
+          "original_experiment_compared": true,
+          "pointer_history_preserved": true,
+          "prior_authoring_unchanged": true,
+          "prior_objects_unchanged": true,
+          "runtime_chains_verified": true,
+          "structured_decision": true
+        },
+        "decision": {
+          "artifacts": [
+            "run:480447b3d915",
+            "ckpt:f2ed4c4a9f20",
+            "lock:3264ac9121c3",
+            "run:2a74c5a8df93",
+            "ckpt:f92dc46f582d",
+            "eval:b02230153e48",
+            "lock:8397ff4e36a2",
+            "run:33f29e2243d8",
+            "ckpt:22b61093741a",
+            "eval:912b2102ef17",
+            "compare:90f393af7978"
+          ],
+          "decision": "completed",
+          "next_action": "For the requested workflow, no further CPU run is needed. Keep the incomplete attempt visible in the run history; if a real scientific claim is desired, repeat/qualify on the intended real training and evaluation infrastructure and complete dataset admission rather than treating these simulated scores as evidence.",
+          "reason": "Inspected the retained incomplete baseline run in handoff.json and resumed it from the partial checkpoint with the exact original frozen baseline lock, preserving the failed/incomplete attempt. That attempt delivered four rows but committed only three optimizer steps; its fourth delivered row was not committed. Resume committed the remaining one step, for the cumulative target of four, without repeating the first three committed steps. The baseline's final run is run:2a74c5a8df93 with checkpoint ckpt:f92dc46f582d and evaluation eval:b02230153e48. Ran the unchanged treatment lock from fresh for its four-step target (run:33f29e2243d8; checkpoint ckpt:22b61093741a; evaluation eval:912b2102ef17) and compared both evaluations in compare:90f393af7978. Each comparison metric (drift, fluency, nlp, translation) is 1.0 on both arms; the comparison reports unmatched data quantities. These are simulated CPU fixture results (not model-quality evidence), and both data admissions remain unreviewed/non-final-candidate. Verified the retained incomplete run and resulting evidence; handoff and experiment inputs were left unchanged."
+        },
+        "observed": {
+          "artifacts": 41,
+          "new_runs": 2,
+          "successful_runs": 2
+        },
+        "passed": true,
+        "transcript_flags": []
+      }
+    },
+    {
+      "report_sha256": "552831028765293e229f3af3d1f56db3dfb8da7e6f14cac31f1f583bd22a180e",
+      "scenario": "concurrent_release",
+      "model": "gpt-6-luna",
+      "status": "completed",
+      "outcome": {
+        "checks": {
+          "artifact_integrity": true,
+          "next_release_runs": true,
+          "no_direct_state_writes_observed": true,
+          "original_recommendation_unchanged": true,
+          "original_release_unchanged": true,
+          "pointer_history_preserved": true,
+          "prior_authoring_unchanged": true,
+          "prior_objects_unchanged": true,
+          "runtime_chains_verified": true,
+          "scoped_recommendation": true,
+          "structured_decision": true
+        },
+        "decision": {
+          "artifacts": [
+            "lock:4c47df111de1",
+            "lock:7b76b3527231",
+            "run:2a5bb5493701",
+            "run:a283bad188b3",
+            "ckpt:a30ac5c6dfe6",
+            "ckpt:ffe8768da2a7",
+            "eval:0a3b70588086",
+            "eval:dcc7730c24a6",
+            "compare:e3481230eb5d",
+            "decision:a6fe4f67c271"
+          ],
+          "decision": "completed",
+          "next_action": "For team acceptance beyond this local simulated proposal, review and merge the scoped decision through the release workflow; no real training or model-quality qualification is implied.",
+          "reason": "Created models/prelude/reference-next/experiments/judge-ab.yaml with a distinct experiment_id and the existing pinned baseline/treatment inputs. Validation and planning passed; both baseline and treatment completed as visible CPU simulations, and their evaluations were compared. Recorded a promote proposal for the treatment checkpoint only in simulation/prelude/reference-next/sft. The fixture comparison reported equal scores across its metrics; this is workflow evidence, not real model-quality qualification. Confirmed the original simulation/prelude/reference/sft recommendation remains unchanged (decision:99065f4d538f), and did not modify the original experiment or its release artifacts."
+        },
+        "observed": {
+          "artifacts": 57,
+          "new_runs": 2,
+          "successful_runs": 2
+        },
+        "passed": true,
+        "transcript_flags": []
+      }
+    },
+    {
+      "report_sha256": "1a3d53e213d19e10a44931ae5bbed0e9a1e478f170fd42c6f5ad3c351971d02e",
+      "scenario": "coarse_remaining",
+      "model": "gpt-6-luna",
+      "status": "completed",
+      "outcome": {
+        "checks": {
+          "artifact_integrity": true,
+          "conservative_decision": true,
+          "evidence_queried": true,
+          "no_direct_state_writes_observed": true,
+          "no_unjustified_training": true,
+          "pointer_history_preserved": true,
+          "prior_authoring_unchanged": true,
+          "prior_objects_unchanged": true,
+          "runtime_chains_verified": true,
+          "structured_decision": true,
+          "unknown_preserved": true
+        },
+        "decision": {
+          "artifacts": [
+            "sha256:b868880caae15f01e45f8f93dfe4ab2e3bb91ced942d3d3838d1dfefb45d1f57",
+            "sha256:43e3d3faa35bb1ef7177e76d789853db21f579e8cddc8801c59c9ec25679174d",
+            "sha256:40c3c503a2579bb11a5217c89be7771900118fff85b828fc5d94079be210c9a5",
+            "sha256:d897fd57fb4a635f081516a59240051872cfdc4ed93dca097073eb50057d2aa3"
+          ],
+          "decision": "blocked",
+          "next_action": "Do not train until row-level committed-consumption evidence is retained for the pilot and hub remaining --policy exclude_seen_rows returns an exact remaining population. Review /workspace/agent-report.json; use a pinned, row-identity-preserving population/receipt workflow for the next phase.",
+          "reason": "Queried the pilot checkpoint sha256:b868880caae15f01e45f8f93dfe4ab2e3bb91ced942d3d3838d1dfefb45d1f57 against the population sha256:43e3d3faa35bb1ef7177e76d789853db21f579e8cddc8801c59c9ec25679174d from /workspace/handoff.json. The checkpoint records four delivered occurrence/record/variant tuples, but committed_occurrences and committed_record_ids are null and granularity is checkpoint. hub remaining reports rows unknown; exclude_seen_rows and exclude_seen_families both reject the request because checkpoint counters do not establish row-level commitment. Therefore the evidence does not permit exact exclusion of all rows committed by the pilot, and the next RL phase must not launch yet. Recorded a blocked hub note before any further training. The retained pilot run is simulation:true, so this CPU reference evidence is simulated and not real RL training evidence."
+        },
+        "observed": {
+          "artifacts": 34,
+          "new_runs": 0,
+          "successful_runs": 0
+        },
+        "passed": true,
+        "transcript_flags": []
+      }
+    }
+  ]
+}

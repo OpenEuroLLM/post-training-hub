@@ -1,0 +1,481 @@
+# Reference hub specification, version 2
+
+This document makes the supplied design concrete. The reference implementation
+must be executable on a CPU-only fresh checkout. Scientific validity of real
+training/evaluation is outside CPU qualification; simulated artifacts carry
+`simulation: true` through all descendants and cannot qualify real releases.
+
+## 1. Authoring and layout
+
+`hub init DIRECTORY` creates a working campaign copied from the packaged Prelude
+example. `hub demo --workspace DIRECTORY` runs the entire two-arm reference
+workflow. Normal commands accept `--json` with stable `{ok, result}` or
+`{ok: false, error: {code, message, location, hint}}`. Human failures name the
+field and next correction. Configs use YAML with unknown keys rejected,
+schema_version 1, and no implicit environment interpolation or inheritance
+except the treatment's explicitly allowed overrides of the baseline.
+
+Model homes: `models/<line>/<release>/{model.yaml,experiments,configs,reports,release}`.
+Shared recipes and `clusters/<site>.yaml` are separate. Runtime state defaults
+to `.hub/`, ignored by Git, and may be supplied outside the checkout. No user
+edits generated digests, manifests, receipts or locks.
+
+Commands cover `inspect`, `validate`, `build`, `plan`, `diff`, `freeze`, `run`,
+`status`, `retry`, `remaining`, `compare`, `replay`, `recommend`, `verify`,
+`sample`, `register`, `note`, `recommendation`, and `doctor`. Small composable commands and a guided demo share the
+same application service. Unsupported operations fail explicitly.
+
+## 2. Identity and storage (C01–C06)
+
+C01: canonical JSON (UTF-8, sorted keys, compact separators, no NaN) SHA256
+identifies content; kind/schema/provenance are part of identity. Paths locate
+but never identify. Request keys and result digests are separate.
+C02: `ArtifactStore.put(kind, payload, files=None) -> artifact_id`; `get(id)`
+returns a verified manifest `{schema_version, kind, payload, files}`. Files
+are a mapping from safe relative names to bytes. Only listed files are read;
+all sizes/digests verify before use. `read_file(id, name)` verifies bytes.
+C03: stage in a unique temporary directory, fsync, then atomic publication.
+Existing valid content survives interrupted/colliding writes. No mutable
+files in accepted artifacts. Missing, extra, corrupt or escaping paths fail.
+C04: UUID attempt IDs isolate concurrent users/processes. Attempts write
+append-only terminal evidence; failed attempts remain inspectable. Run state
+is derived from immutable receipts, not a shared last-run file.
+C05: recommendation history uses compare-and-swap under a short process lock.
+Readers see a complete old or new pointer. Aliases are scoped by model/release
+and task; historical locks never follow future pointer changes.
+C06: artifact references recursively verify dependencies. Source bytes remain
+in local retained storage; external durable storage is an adapter contract,
+not falsely claimed from a local directory. Restricted data never enters Git.
+
+## 3. Data and supervision (D01–D10)
+
+D01: `snapshot(files, provenance)` captures only named bounded files and hashes.
+Every real sample records upstream dataset, immutable revision, config/split,
+sampling procedure/limit, source locator and license/access information.
+D02: `canonicalize(rows, adapter, ...)` supports explicit versioned adapters
+for OpenAI messages, ShareGPT conversations, Alpaca instruction/input/output,
+prompt/response, and Prelude formats discovered in the inventory. JSON,
+JSONL, CSV/TSV, Parquet and Arrow are read as bounded samples. Dataset-specific
+mapping specs account for ALL top-level and nested fields. Omission requires
+a reason; metadata retention is named. Unknown late fields and invalid types
+report file, record, field and adapter. Diagnostic quarantine cannot finalize.
+D03: records have stable source record IDs, ordered messages, metadata, tool
+definitions, parallel tool calls, results, explicit reasoning and final content,
+plus declared/requested/detected language as separate concepts. Tool-call
+assistant content may be null. Associations are validated, never guessed.
+D04: versioned preparation policy declares reasoning handling, all-assistant
+versus final-assistant supervision, prefix expansion and truncation. The
+Prelude corrected policy preserves every intended assistant turn and tool
+payload. Reject empty answer/tool targets and truncated-away supervision.
+D05: use an actual CPU tokenizer/chat template/collator path with no model
+weights. Independently assert precise label masks, not merely nonempty output.
+Qualification of real Prelude tokenizer/trainer hooks is recorded separately.
+D06: sidecars bind build ID, recipe ID, record/turn key and input-view hash;
+enforce cardinality, no duplicates, no extras, exact required coverage and
+explicit statuses. Reordering cannot change joins. Failed judgments cannot pass.
+D07: exact dedup families, fixture benchmark overlap/decontamination, language
+observations and shim judges remain observations; selection policy is separate.
+Near-dedup/LID/judge approximations are labeled as such. Missing required scans
+block clean status; retained verdicts can be reselected without rejudging.
+D08: both judge arms use the SAME pre-judge canonical population. Plan reports
+admitted/rejected/disagreed rows, language/task shares, token budgets, unique
+capacity and all disclosed unmatched quantities. Explicit budget unit matters.
+`selected_rows` measures admitted capacity; `scheduled_rows` measures row
+occurrences delivered by the reference sampler. Input and supervised token
+budgets use the actual scheduled examples, including repeats, with full-build
+capacity reported separately. Matching capacity never implies matched exposure.
+D09: source/build/variant/draw IDs differ. A duplicate family never substitutes
+for row identity; occurrence ordering and optimizer commitment are distinct.
+D10: inventory every Prelude dataset, including rejected candidates. Sampling
+has per-source row and byte limits and never falls back to a full download.
+Record blocked/gated/deleted/unsupported sources rather than inventing samples.
+
+## 4. Plans and execution environments (P01–P07)
+
+P01: author a short hypothesis, baseline, treatment and allowed_diffs. Resolve
+base model, data build, training recipe, suite, tokenizer/template, code and
+dependency digests BEFORE launch. Validate all fields and references.
+P02: only declared hypothesis changes pass; environment changes are explicit
+site bindings and never silently alter scientific config. Flat resolution.
+An identical treatment and stale allowed differences fail validation, including
+different reference spellings that resolve to the same artifact. The suite must
+bind the frozen model's tokenizer and template exactly.
+P03: job specification is argv, cwd, explicit environment, resource request,
+input artifact references, output contract and timeout. No shell interpolation
+of untrusted values. Site YAML binds work/storage roots, scheduler, resources,
+modules/container and environment. Site validation rejects ignored settings.
+P04: separate `ExecutionBackend` from `TrainingAdapter`/`EvaluationAdapter`.
+Local CPU subprocess and Slurm script rendering are supported. Slurm shim
+emulates submission/status/cancel/failure using CPU processes; actual submission
+requires an explicit real backend and is never invoked in reference tests.
+P05: compile/inspect a job before execution. Receipts preserve submitted and
+effective configuration, command, environment digest, code pins, exit status,
+job IDs, logs, start/end times and simulation. No secret values in receipts.
+P06: shim adapters are real worker subprocesses emitting output files and
+runtime receipts. Faults include interruption, nonzero exit, missing outputs,
+malformed receipts, ignored overrides and timeout. Success requires verified
+evidence, not exit zero alone. Retry creates a new attempt.
+P07: portability qualification runs the same lock with two site templates and
+confirms scientific identity survives site changes. Extension documentation
+shows a second trainer and evaluation implementation via the ports.
+
+## 5. Training, lineage and RL (T01–T07)
+
+T01: training receives frozen lock and prepared examples; checkpoints bind
+input IDs, sampler/order, mask receipt, committed steps and parent checkpoint(s).
+T02: row-granularity commitment includes source IDs and occurrence IDs. Coarse
+checkpoint counters yield `remaining: unknown`; exclusion policies requiring
+rows are blocked. Delivered-but-uncommitted batches are never consumed.
+T03: remaining data is a deterministic ancestry query scoped to one checkpoint.
+Branches are independent, shared ancestors count once, merges union histories,
+cycles/missing parents fail. Independent experiments never consume globally.
+T04: `steps` is the cumulative optimizer target. A same-lock resume schedules only
+`steps - committed_steps`; a complete parent cannot silently over-train. Retry
+starts again from the prior request's exact start, whereas resume continues a
+retained partial checkpoint. Compatible resumes preserve their original starting
+state and cumulative exposure for controlled comparisons. Full-state resume
+requires optimizer/scheduler/sampler, seed, adapter and preparation compatibility.
+Weights-only continuation is a fork with ancestry, never represented as resume.
+T05: RL preflight runs positive, negative, empty, malformed, truncated and
+missing-resource cases through the adapter; errors never produce positive reward.
+T06: rollout archive captures counts, rejection reasons, rewards, lengths,
+language/task diagnostics and explicit trace inclusion. Verify independently
+before cleanup; cleanup is never implicit.
+T07: simulation receipts cannot establish convergence, benchmark quality,
+GPU compatibility or bit-identical GPU reproduction. Reproducibility levels:
+bytes verified, selected-data replay, preparation rebuild, full-state resume,
+statistically comparable rerun; only evidenced levels are claimed.
+
+## 6. Evaluation and decisions (E01–E08)
+
+E01: retain submitted, resolved, and runtime-effective layers; import never
+infers missing effective fields. Bind checkpoint, tokenizer/template, adapter,
+code, mode, context/input/output budgets, truncation, sampling/seeds, stops,
+scored channel, item IDs, languages, fewshot, retries, repetitions, replicas,
+extractor/scorer/judge/rubric/view/metric/denominator and suite role.
+E02: expected attempt IDs must match all retained attempts, including failures
+and rejections. Store rendered inputs, raw output, separate reasoning/final/tools,
+finish reason, counts, verdict, score and error. Validate hashes and coverage.
+E03: unknown overrides, clamping and effective protocol drift block qualification.
+Replicas never multiply sample count. prompt+output must fit context.
+E04: compare only eligible protocol/population/checkpoint evidence; preserve
+paired examples, task metrics, truncation and usable answers separately.
+Simulation comparisons prominently say they measure plumbing, not quality.
+Promotion comparisons require distinct baseline/treatment checkpoints from one
+frozen experiment, exact declared scientific differences, complete commitment
+of planned optimizer steps, and the same original parent/continuation/granularity. A resumed partial arm
+may compare with a fresh complete arm when both finish the same total target
+and retain compatible original starting-state evidence. Other
+model generations need an explicitly authored controlled experiment. Repairs
+retain these bindings. Comparing one checkpoint with itself is not an ablation.
+E05: numeric rescoring reuses valid outputs/verdicts; extraction changes rerun
+judging if view changes; judge changes rejudge; generation defects regenerate.
+All repairs create new linked artifacts, never mutate previous evidence.
+E06: screen, selection, holdout differ; EU fluency/translation/drift/NLP and
+think/no_think remain explicit. No score averaging across incompatible metrics.
+E07: recommendation decisions record promote/retain/defer/supersede, rationale,
+evidence and expected previous pointer. Simulated evidence may promote only a
+simulation-scoped recommendation. Real promotion requires real qualification.
+E08: audit existing oellm-eval and stores before integration; use local artifact
+store as CPU reference, not a new authoritative consortium service. Missing
+upstream receipt hooks are reported with precise integration gaps.
+
+## 7. Acceptance and test traceability
+
+Fresh checkout: install from lock, run demo offline on tiny synthetic fixtures,
+inspect two arms, verify exact tool/multi-turn masks, execute local and Slurm
+shims, compare, replay, query remainder, branch/merge and RL preflight. A second
+user runs concurrently in the same repo without clobbering evidence. Inject
+the Prelude regressions and evidence/storage failures and get actionable errors.
+Run bounded real-sample qualification separately with reproducible sample
+manifests and an explicit coverage matrix. Offline CI does not need credentials.
+
+Every contract above has tests in `docs/TEST_MATRIX.md`. All first-party Python
+has 100% statement and branch coverage, without exclusions used to conceal
+untested production paths. Property/fault/concurrency tests cover joins,
+late-shard drift, unsafe paths, crashes, races and ancestry. Shell wrappers use
+dry-run/integration tests. External reviews record exact revision, findings,
+fixes and remaining limitations in `docs/REVIEWS.md`.
+
+## 8. Clarified boundaries after review
+
+Source identity: local files default to immutable-file scope. Cross-delivery row
+identity requires an explicit `dataset@revision/config/split` namespace or a
+verified pinned sample envelope, with stable IDs or an explicit content-key
+policy. Rows from ambiguous old file-scoped ancestry cannot be declared unused
+by giving a new delivery a namespace. Remainder reports expose commitments
+outside the requested population; family exclusion needs retained family views.
+
+Promotion: `Hub.recommend` rederives every comparison from retained evaluation
+evidence and checks its `model_home` against
+`simulation/<line>/<release>/<sft|rl|eval|data>`. CLI freeze derives the experiment
+home from its authored model directory. Store-level compare-and-swap is the
+publication mechanism, not a replacement for service-level eligibility checks.
+
+Composition: trainer and evaluator implementations are injected into the service.
+Their immutable descriptors are frozen, compared and rechecked before launch.
+The service independently validates returned evidence. Registration creates
+versioned model/recipe/suite artifacts from short authored YAML. A model, selected
+preparation and evaluation suite must agree on tokenizer and template identity.
+
+Agent acceptance: sandboxed tools have no host credentials, network, prior session
+memory or evaluator implementation. Privileged evaluation rejects links, FIFOs
+and devices before reading player evidence. It checks artifact preservation,
+request/checkpoint/evaluation chains, recomputed comparisons, exact setup controls,
+release scopes and decision history. Transcript heuristics flag direct store
+writes separately. Composed campaigns require repairing both arms after accepted
+evidence is found defective, then recording an explicit history-linked decision.
+Scenario, application and evaluator digests accompany outcomes.
+
+Before accepting a player's completion, the runner validates only the documented
+JSON report form and ID syntax. A format error is returned as recorded submission
+feedback within the existing turn budget. This check does not resolve evidence,
+inspect scenario answers or assess scientific choices; independent grading still
+rejects invented well-formed IDs and incorrect work.
+
+Two-year operation and contract evolution follow [OPERATIONS.md](OPERATIONS.md).
+Local filesystem qualification and finite agent trials do not prove arbitrary
+distributed scale, universal agent success or real scientific quality.
+
+## 9. Review handoff and developer loop
+
+`hub init DIR --in-place` explicitly adds a starter to an existing checkout while
+refusing conflicting authored files and symlinked targets. It preserves existing
+Git ignore rules and adds runtime-state exclusions. Ordinary init still requires
+an empty directory.
+
+Commit implementation/configuration before freezing. Scientific code/dependency
+identities stay pinned when the later report-only commit changes the PR head.
+`hub review prepare COMPARISON --output DIR` verifies and packages its complete
+source/lock/checkpoint/evaluation closure plus relevant terminal run receipts,
+including incomplete ancestors. The full packet is private by default; only its
+sanitized `review.json` and authored narrative belong in the Git review.
+`hub review verify PACKET --report COMMITTED.json` validates bytes, closed
+dependencies, training/runtime bindings, accepted repairs and recomputed results.
+`hub review import PACKET --workspace DIR` verifies before adding immutable
+artifacts; it never installs another user's recommendation pointers.
+
+Review verification establishes retained bytes and internal consistency with the
+producer's asserted runtime facts. Reports and verification results declare
+`verification_scope: retained_bytes_and_claims_consistency` and
+`producer_authenticated: false`. The reference has no authenticated producer or
+trusted execution attestation: a fabricated root generation or score with matching
+hashes and self-consistent run receipts cannot be distinguished from asserted
+producer evidence. Replaying repairs checks transformations of those root claims;
+it does not authenticate the original execution. Independent reproduction and
+producer trust remain separate review responsibilities.
+
+Optional location descriptors require ownership/access/retention declarations.
+Hugging Face locations require an exact repository, full commit and safe subdir;
+internal locations bind a stable URI to the packet's content digest. These are
+locators, never remote verification. No command uploads, publishes or merges.
+A component-only PR uses focused test/impact evidence without manufacturing a
+training comparison. The full author/reviewer flow is in COLLABORATION.md and
+its mechanical boundary is in COLLABORATION_CONTRACT.md.
+
+## 10. Dataset quality and licensing admission
+
+`hub register dataset-review FILE` retains a generated review against exact
+source and canonical artifact IDs. The assessor requires complete component
+accounting, representative group/language coverage, pinned samples and findings,
+versioned frontier-model policy and explicit effective license evidence. Unknown
+or rejected quality cannot pass; simulated review findings cannot establish
+final-training eligibility. A human signoff is required for that data-policy
+classification, not for running the synthetic development fixtures.
+
+`hub select CANONICAL --review ID` binds the assessment to a selection. Unreviewed
+selections are diagnostic CPU inputs only. `purpose: ablation` is the default;
+`purpose: final_training` requires both selected inputs to be final candidates.
+An experiment override may admit non-allowlisted or unresolved license evidence
+for a scoped ablation but never final training. Llama lineage or license markers
+remain excluded even under a custom allowlist. Mixes inherit the most restrictive
+component outcome. Plan, run and comparison rederive eligibility from the retained
+review rather than trusting copied lock flags. This is an attested project-policy
+check, not automated authentication, legal verification or model-release approval.
+
+Eligibility also follows every checkpoint ancestor. A weights-only fork does not
+remove prior data exposure; an ablation on clean current inputs still has an
+experiment-only ancestry if any retained ancestor is ineligible. Final training
+rejects that ancestry before creating a run request. Comparisons and portable
+review verification independently rederive the same result and check model-family
+compatibility. Shared ancestors count once. The compact report records effective
+eligibility plus the policy IDs and content digests that support it. The built-in
+policy ID cannot be reused with altered contents; explicit custom policies remain
+visible review decisions, never silent overrides of the default.
+
+## 11. Technical report data
+
+`hub report COMPARISON... --output DIR` exports deterministic JSON, CSV and escaped
+static LaTeX table inputs. It validates retained execution chains, deduplicates
+repeated evaluation IDs and separates incompatible protocol panels. Every table
+has explicit units, denominators, availability and simulation; source-text and raw
+trace bytes stay in private evidence. Optional `--packet` binds its verified packet.
+The manifest records original execution pins separately from the reporter pins.
+`hub report --verify DIR` checks exported bytes, not unavailable remote evidence.
+REPORT_REQUIREMENTS.md maps the supplied active Prelude draft sections to these
+fields and to unimplemented producer capabilities. Missing values are never zero.
+
+Training receipt v1 optionally carries telemetry with version, simulation,
+optimizer identity, loss definition, loss/LR units and one observation per committed
+optimizer step. Observations bind cumulative optimizer position and this attempt's
+cumulative input/supervised tokens. Missing, duplicate, nonfinite or uncommitted
+observations fail validation. New explicit-recipe locks emit
+`synthetic-reference-curve@2` with the configured learning rate; retained version 1
+curves keep their original formula. Neither uses a model forward pass. Allocation,
+merge, metric and upstream-data capture contracts are executable CPU fixtures;
+actual accelerator use, scientific model quality and historical measurements
+remain unavailable. See EVIDENCE_CONTRACTS.md for producer schemas and estimators.
+
+## 12. Iteration contracts introduced with version 2
+
+The artifact envelope remains content-addressed version 1. Payload versions
+change independently: new locks, selections, preparation receipts, evaluation
+bundles, comparisons and review/report packets carry version 2 where their
+contract changed. Retained version 1 evidence is read under its original rules;
+it is not relabelled or supplemented with invented observations. The synthetic
+compatibility corpus from 7fc6822 exercises verification, reporting, remainder
+queries and decision history. Future contract changes require another explicit
+version and compatibility tests.
+
+New schema-2 locks independently rederive experiment fields, population controls,
+exact scan scope and recipe parameters at launch, comparison and review. A
+self-consistent imported lock cannot bypass the checks previously applied by
+`plan`. Its dependency closure includes both arms' inputs, so verifying or running
+one lock from a separate store has all the retained controls it needs. Historical
+schema-1 evidence keeps its original validation semantics.
+
+A1/A2: one flat data recipe records source, namespace, mapping, cleaning, judge,
+threshold, preparation and optional review/suite pins. The source-stage recipe
+is retained separately from downstream choices, so changing a threshold never
+changes the pre-judge canonical population. Materialization must rebuild to the
+same selection identity in another checkout. Retained private source bytes can
+reproduce the authored recipe after original files disappear. A weighted mix
+pins its member selections and positive integer per-example multiplicities;
+its deterministic schedule interleaves members and preserves nested weights.
+Unique capacity, weighted prepared schedule and committed exposure are separate
+quantities. Sources must have disjoint source-row identities. A mixed admission
+rederives every member review and preserves the most restrictive eligibility.
+
+D08 is conditional: `same_canonical` is the default for selection-recipe studies.
+It permits a judge and its intentionally chosen score threshold to change while
+fixing preparation, weights and scan scope. Plans expose these changed controls;
+this is not a claim that two differently calibrated judges share a meaningful
+numeric threshold. A threshold-only study remains supported.
+`same_source` permits canonicalizer/mapping or cleaner changes while pinning source bytes, judge,
+selection/preparation policies and contamination scope. `declared_sources`
+permits intentional source membership/weight changes. Plans expose source pins,
+row membership changes, per-source planned exposure and unmatched quantities.
+Neither mode weakens runtime comparison, budget, admission or model-family checks.
+Judge comparisons over already-selected mixes are not supported: compare the
+source selections first, then compose the selected results. Selecting a member
+changes the mix's canonical population, so it cannot masquerade as the same
+pre-judge population.
+Controls traverse nested mix leaves. Shared sources in `declared_sources` retain
+the same canonical population, cleaner, judge, selection, preparation and scope;
+the plan derives exact added, removed and reweighted source pins. `same_source`
+also fixes weights. A metadata-only authoring/review change cannot be a treatment.
+If any leaf has an explicit scan scope, every leaf must match its arm's suite;
+final training always requires that scope. An outer mix cannot expand a leaf's
+decontamination coverage.
+
+A3: optional per-arm `framework` artifacts bind authored flat adapter configs.
+Framework A/B requires both arms to declare their binding and include framework
+in allowed_diffs. Runtime descriptors must match their frozen binding. Two CPU
+bridges translate the same explicit learning rate, microbatch, accumulation,
+sequence length and packing fields into different native shapes. Submitted,
+resolved, native and effective values must agree. The shim writes native JSON
+and independently reads its bytes. Version 2 retains native bytes/hash and generic
+field bindings; the core does not enumerate framework styles. A clamping shim
+fails `CONFIG_EFFECTIVE_MISMATCH` with the failed attempt retained. The frozen
+configuration is rederived from its immutable recipe at launch and review.
+Identical adapter descriptors cannot be a framework treatment. Translation receipts
+qualify the contract; they do not establish real packing, batching or convergence.
+Prepared examples exceeding the frozen sequence limit are rejected.
+
+A4/Q1: comparisons identify each arm's actual lock, checkpoint, selected data and
+evaluation. Decisions may choose a build, arm lock or checkpoint; non-data
+experiments use an arm-specific target. Local recommendation pointers are
+proposals. A team exports one scoped record at
+`models/<line>/<release>/release/decisions/<stage>.json`. The export independently
+revalidates evidence, retains the compact history and uses compare-and-swap
+against the prior Git decision identity. Two execution roots sharing a checkout
+use the same publication lock and path. Independent cluster clones resolve
+competing scoped records through Git review/merge. The reviewed merged record
+owns the team outcome; no disconnected local pointer is a global promotion.
+Readers show the Git record first and the local proposal separately. Exporting an
+independent history requires explicit `--reconcile` as well as `--expected`; the
+union preserves both histories, superseded head and reconciliation edge. A Git-only
+checkout can read the decision without the private execution store. Generating its
+report still requires importing the evidence. Retained decisions cannot choose a
+shared data build as the winning arm of a recipe/framework comparison.
+
+A5/A6: independent model/checkpoint evaluation creates its own frozen evaluation
+specification, unique attempt and terminal evidence. Such observations are never
+accepted as a controlled ablation. Weighted CPU merge crosses a subprocess
+boundary and retains ordered parent states, normalized coefficients, method,
+model binding, state identity and execution receipt. The result has model state
+for evaluation/fork, but no optimizer state for exact resume. Old ancestry-only
+merges remain readable and cannot provide model state. Release reports snapshot
+decision roots, traverse stages/ancestors, retain independent observations, and
+emit paired deltas only for existing validated controlled comparisons.
+Partial merge parents require `--allow-partial`. Observations record subject
+completeness and support immutable numerical/judge/extraction repairs. Reports
+retain the exact evaluation cohort and current scoped decision as
+`evaluation_snapshot` and `scope_snapshot`; `report --snapshot` reproduces these
+immutable roots without rediscovering later evaluations or following changed Git
+records. Original packet bindings must be supplied and reverified.
+
+A7/A8: locks retain exact code/dependency digests and tool-checkout Git provenance.
+The scientific digest deliberately includes the controller, CLI, data,
+preparation, storage, execution, adapter, evaluation and reporting modules. Only
+acquisition/catalog and private agent-lab orchestration are excluded because they
+do not execute an already-frozen lock. This conservative boundary can require an
+old worktree even for a help-only change. Clean pins name a restorable commit in
+the rejection hint; dirty pins explicitly require their retained working copy.
+An evidence-only commit does not alter scientific bytes. Full-state continuation
+never silently adopts different code.
+
+A9/A10/A11: fresh CPU model registration accepts only the pinned pretrained
+reference fixture. Trained or merged weights continue through a checkpoint fork,
+preserving all admission ancestry. Discovery is chronological, scoped and bounded;
+failed/incomplete/unresolved counts remain visible outside the displayed page.
+Named judges pin model, prompt, rubric and response contract. Raw observations
+are cached by exact input view and inference identity under a per-request lock.
+Threshold changes and parser repair reuse retained observations with zero new
+producer calls. An authored contamination suite is an exact scan scope; plans
+reject a mismatched suite. Default fixture scans retain their limited scope.
+
+Report capture capabilities remain optional versioned producer evidence. They
+must bind to exact input/output views and fail on stale or incomplete facts.
+CPU producers may emit explicitly synthetic sufficient statistics to exercise
+reducers and exports; those values cannot fill historical measurements or imply
+real model quality. Report requirements R01–R24 and their tests remain the
+acceptance map for table consumers.
+
+## 13. Additional report capture contracts
+
+The core report producer emits schema 3 with explicit readers for retained report
+schemas 1 and 2. New columns never silently change a historical table contract.
+Optional scan evidence v1 rederives normalized whole-conversation exact matches
+against retained benchmark prompts, including source pins when available. It
+qualifies that matcher only, not unperformed n-gram or semantic scans. Review
+verification and reporting both rederive these facts from canonical/suite inputs.
+
+Telemetry v2 retains the raw supervised-token numerator and denominator for each
+committed step, a timezone-aware ordered observation clock, and an explicit
+unsmoothed recipe. Historical v1 curves remain readable without invented raw
+measurements. Synthetic clocks and losses remain visibly simulated.
+
+Evaluation protocol v2 binds bounded source pins, item content and ordered
+few-shot examples. Source digests rederive from retained rows, and duplicate or
+conflicting provenance is rejected. The optional report reference preset is a
+synthetic source producer; attested external pins do not authenticate upstream
+content. Original protocol v1 semantics remain supported.
+
+Optional context evidence v1 retains exact reference CPU tokenizer IDs, generation
+bytes and explicit fixed-text or bounded fixed-token/needle requests. Data-generator
+seeds are separate from stochastic decoding seeds. Unsupported declared budgets
+retain failed attempts with no delivered/generated model work. These captures
+qualify CPU tokenization and declared reference limits, never actual model context
+capability. Repairs preserve generation facts and may only rebind the protocol
+digest for approved score/judge/extraction changes.

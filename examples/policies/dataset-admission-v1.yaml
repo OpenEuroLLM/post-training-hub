@@ -1,0 +1,15 @@
+# Project dataset policy; exact identifiers, not a legal-rights determination.
+schema_version: 1
+id: dataset-admission@1
+allowlisted_licenses:
+- Apache-2.0
+- MIT
+- BSD-2-Clause
+- BSD-3-Clause
+- ISC
+- CC0-1.0
+- CC-BY-4.0
+- CDLA-Permissive-2.0
+frontier_model_ids:
+- claude-opus-5-5
+- gemini-4-neon

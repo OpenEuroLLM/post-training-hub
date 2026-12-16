@@ -1,0 +1,50 @@
+name: Component or interface change
+description: Improve an adapter, execution site, data contract or user workflow.
+title: "Component: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A component change needs evidence of its behavior and compatibility.
+        A refactor does not need a training experiment unless it changes scientific behavior.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and resulting behavior
+      description: Give a concrete trigger or example, including the current failure when applicable.
+    validations:
+      required: true
+  - type: input
+    id: component
+    attributes:
+      label: Component and affected interfaces
+      placeholder: "Evaluation adapter receipt import; prelude/v2 and prelude/v3"
+    validations:
+      required: true
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Scientific impact
+      options:
+        - "Contract-preserving change: tests and impact checks"
+        - "Scientific behavior changes: controlled paired experiment and new locks"
+        - "Unknown: characterize the impact before review"
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation and review evidence
+      description: Name contract tests, fault/recovery cases and fresh agent scenarios that exercise the change. Identify the report home and any retained evidence needing reviewer access.
+      placeholder: |
+        Focused tests and expected outcomes:
+        Affected workflows or agent scenarios:
+        Report home and evidence retention owner:
+        Reviewer read access to retained evidence:
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility and related work
+      description: Explain effects on existing locks/readers, version or migration changes, and relevant issue/PR links. Link the final report and PR here when ready.

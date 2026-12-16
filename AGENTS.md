@@ -1,36 +1,32 @@
-# AGENTS.md — Operating Guide for AI Agents in `OpenEuroLLM/post-training-hub`
+# Working on the reference hub
 
-This repository is the **coordination home and glue** for OpenEuroLLM post-training — **not** the training engine (`OpenEuroLLM/post-training`) and **not** the evaluation harnesses (`lighteval`, `lm-eval`, `Harbor`, `JudgeArena`). Upstream repos are pinned in [`configs/external-repos.yaml`](configs/external-repos.yaml).
+Read `NORTH_STAR.md`, `docs/SPEC.md`, and `docs/PROGRESS.md` when starting or
+reorienting. This reference was developed independently and replaces the old hub
+on its own branch. Do not submit cluster jobs, use GPUs or download full datasets.
+The user subsequently authorized a new replacement branch pushed to
+OpenEuroLLM/post-training-hub after full workflow acceptance; preserve main and
+prelude-sft-v0.1. No artifact/dataset/model uploads or unrelated publication.
 
-## Golden Rules (Enforced by Code)
+Keep authoring small and errors actionable. Prefer pure domain functions and
+explicit ports with filesystem, subprocess, training, and evaluation adapters.
+No central service, workflow framework, hidden shell defaults, or deep config
+inheritance. A shim must cross the same boundary and emit the same evidence as
+its real adapter, with simulation permanently visible. Never turn unknown into
+success or simulated results into scientific evidence.
 
-1. **Always run the full validator + test suite before committing or opening a PR:**
-   ```bash
-   python3 scripts/validate_registry.py
-   PYTHONPATH=. pytest -q
-   ```
-   Never bypass or weaken checks in `scripts/validate_registry.py` or `tests/`.
-2. **Keep core configs and Python tools cluster-agnostic:**
-   - Never hardcode cluster filesystem paths (e.g. `/shared_silo/...`, `/scratch/...`), usernames, or Slurm partitions inside `configs/mixes/`, `configs/eval-suites/`, `configs/views/`, `datasets/`, or portable `scripts/{clean,mixes,eval}/`.
-   - Put all cluster-specific setup, Slurm wrappers, and path mappings under `clusters/<cluster>/`.
-3. **Never vendor raw dataset text, benchmark prompts, weights, or secrets:**
-   - Track only metadata, audit cards, declarative YAML specs, portable cleaning/materialization/rendering scripts, and compact aggregate result JSONs + figures.
-4. **Enforce dataset & mix governance:**
-   - Every dataset used in a mix must be registered in `datasets/registry.yaml` with a matching 6-section audit card in `datasets/audits/<id>.md`.
-   - Hard **`<= 2.0×` max-epoch ceiling** across all mixes in `configs/mixes/*.yaml` (for full-scale runs, prefer `<= 1.80×` Stage 1 + `0.20×` Stage-2 reserve).
-   - **Llama-derived datasets are strictly excluded** (viral license). Other license edge cases (`CC-BY-SA`, proprietary teachers) should be documented transparently in the dataset's audit card rather than silently assumed.
-5. **Enforce evaluation & language standards:**
-   - All European aggregates filter strictly to the **35 OpenEuroLLM release languages** in `configs/target-languages.yaml` (never include Russian `ru` or Georgian `ka` in EU roll-ups).
-   - Anchor every comparison to a versioned suite in `configs/eval-suites/` (`sft-ablation-v1` for fast `0.5B–2B` pilots; `posttrain-broad-v1` + optional `+ruler`, `+tblite`, `+val-loss` for release candidates).
-   - Never cite single-seed `1–4 pp` deltas on small-N generative tasks (`AIME25` `n=30`, `GPQA` `n=198`) as decisive wins.
+Use parallel implementation/review agents with separate file ownership or Git
+worktrees. Review against the spec, then act as a new human and an agent using
+the CLI. Include Opus 5.5 high and Gemini 4 Neon high reviews. Preserve review
+findings and their disposition. Refresh relevant live upstream state before
+using it; record exact commits and distinguish observed bugs from hypotheses.
 
-## Common Agent Workflows
+Keep local infrastructure/private collaboration context and restricted source
+data out of Git. Synthetic fixtures may be committed. Real dataset subsets go
+in ignored storage with provenance and access conditions. Every considered
+Prelude dataset must have an inventory entry, a bounded sampling outcome, and
+an explicit unsupported/access failure where appropriate.
 
-| Task | Exact Files to Touch | Verification Command |
-|---|---|---|
-| **Add / audit a dataset** | `datasets/registry.yaml`, `datasets/audits/<id>.md`, optional `scripts/clean/<script>.py` | `python3 scripts/validate_registry.py` |
-| **Propose a new SFT mix** | `configs/mixes/<mix-id>.yaml` (strictly `<= 2.0×`) | `python3 scripts/mixes/materialize_mix.py --mix <yaml> --plan-only && python3 scripts/validate_registry.py` |
-| **Log a new experiment** | `experiments/<exp>.yaml` (from `experiments/_template.yaml`) | `python3 scripts/validate_registry.py` |
-| **Submit ablation eval results** | `results/canary/<run-tag>.json` + `results/canary/per_lang/<run-tag>.json`, then re-run renderers in `configs/views/ablation-view-v1.yaml` | `python3 scripts/validate_registry.py && PYTHONPATH=. pytest -q` |
-| **Add a cluster adapter** | `clusters/<cluster>/README.md` + scheduler wrappers | `python3 scripts/validate_registry.py` |
-| **Record an open question** | `docs/open-questions.md` | `python3 scripts/validate_registry.py` |
+Run focused tests while developing and the complete CPU qualification before
+claiming completion. Maintain contract-to-test traceability and 100% statement
+and branch coverage on first-party Python. Do not hide untested code with
+coverage exclusions or label upstream/GPU integrations qualified from shims.

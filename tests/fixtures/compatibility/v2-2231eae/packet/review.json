@@ -1,0 +1,148 @@
+{
+  "adapter_digest": "sha256:246c21fa298d0f92b7f6a81c85b1c72d65a64dd569c266d723990608dfe20f83",
+  "admission_policies": [
+    {
+      "builtin": false,
+      "id": null,
+      "policy_digest": null
+    },
+    {
+      "builtin": false,
+      "id": null,
+      "policy_digest": null
+    }
+  ],
+  "ancestry_admission_policies": [
+    [
+      {
+        "builtin": false,
+        "checkpoint": "sha256:84374cf0575db477ff8b9796ab6ada1a164d9aee94b8e9e2e14807f5c1c5fa89",
+        "final_candidate": false,
+        "id": null,
+        "policy_digest": null
+      }
+    ],
+    [
+      {
+        "builtin": false,
+        "checkpoint": "sha256:289576361cc47913ecb79b40787f79c61b589d43f0942db89246be878eb6529f",
+        "final_candidate": false,
+        "id": null,
+        "policy_digest": null
+      }
+    ]
+  ],
+  "classification": "PRIVATE_NOT_CLEARED_FOR_REDISTRIBUTION",
+  "code_digest": "sha256:7509a1815b5a47d431972bf52128d9c4fb330a25fd613d09ab19db9bcfd81c4c",
+  "comparison": "sha256:efcc24638ec1d1e6f2bdbe56cc02c5b48747b5c47c709fbae0cdb43cc97ddc86",
+  "dependency_digest": "sha256:1d830dcfb4bcdf11e14269aa102cf39fa7f5c2bd973e701834b270e4443e2ba8",
+  "evaluation_protocol_digest": "sha256:e60f01c28217e4f0c693e7158028dc89bb5ad7e18783498fe3ce39de26cfc40c",
+  "evaluations": [
+    "sha256:7fbdd3853b8e83984ae77c384d22eb2b1ddba1b7b6ad9555153c3f9c1167fb13",
+    "sha256:79093a30eeef8f9cb17d8faa9aa81522190d6dfa8aab85bb1383e4febbea4b46"
+  ],
+  "experiment_digest": "sha256:7756835c06f7e2a00f3ffdfdb051c15969e5899c45f92ee28bd05b280fc763cc",
+  "experiment_id": "prelude-reference-judge-ab",
+  "final_data_candidate": [
+    false,
+    false
+  ],
+  "kind": "review_report",
+  "locks": {
+    "baseline": "sha256:f721049e55b7e2858f1b87fcb0c61bd0fd75f71a6c589c10355822c4fb825364",
+    "treatment": "sha256:4ac3dbe6a9299abb1c2156bf1884ec9f6dd7223e842317ae1e636e21fecf4227"
+  },
+  "model_home": "prelude/reference",
+  "object_count": 38,
+  "outcomes": {
+    "drift": {
+      "attempts": 1,
+      "left_mean": 1.0,
+      "metric_digest": "sha256:d13195389a1cf9b7c6bd609ef97aafcb56e7fc40e8bb3020a4579a10458ee159",
+      "right_mean": 1.0
+    },
+    "fluency": {
+      "attempts": 1,
+      "left_mean": 1.0,
+      "metric_digest": "sha256:d13195389a1cf9b7c6bd609ef97aafcb56e7fc40e8bb3020a4579a10458ee159",
+      "right_mean": 1.0
+    },
+    "nlp": {
+      "attempts": 1,
+      "left_mean": 1.0,
+      "metric_digest": "sha256:d13195389a1cf9b7c6bd609ef97aafcb56e7fc40e8bb3020a4579a10458ee159",
+      "right_mean": 1.0
+    },
+    "translation": {
+      "attempts": 1,
+      "left_mean": 1.0,
+      "metric_digest": "sha256:d13195389a1cf9b7c6bd609ef97aafcb56e7fc40e8bb3020a4579a10458ee159",
+      "right_mean": 1.0
+    }
+  },
+  "packet_id": "sha256:e6e683afef4e2eff5b29c2cf53e5ff03cc6e48d9bde7d070178e3bcb7f42badc",
+  "producer_authenticated": false,
+  "purpose": "ablation",
+  "rerun": {
+    "locks": [
+      "sha256:f721049e55b7e2858f1b87fcb0c61bd0fd75f71a6c589c10355822c4fb825364",
+      "sha256:4ac3dbe6a9299abb1c2156bf1884ec9f6dd7223e842317ae1e636e21fecf4227"
+    ],
+    "repairs": [],
+    "requires": "Restore the pinned tool checkout, import the private packet, then run each arm from its recorded origin with an explicit site. No evaluation repairs were applied.",
+    "starts": [
+      {
+        "arm": "baseline",
+        "continuation": "fresh",
+        "granularity": "row",
+        "lock": "sha256:f721049e55b7e2858f1b87fcb0c61bd0fd75f71a6c589c10355822c4fb825364",
+        "parent": null
+      },
+      {
+        "arm": "treatment",
+        "continuation": "fresh",
+        "granularity": "row",
+        "lock": "sha256:4ac3dbe6a9299abb1c2156bf1884ec9f6dd7223e842317ae1e636e21fecf4227",
+        "parent": null
+      }
+    ]
+  },
+  "runs": [
+    "sha256:4e4ab8e2ef98e10a5878e258faa129f3f157ea4cca4b2df73e9825f66ed3ce2d",
+    "sha256:4f56c932f1cc6d9417d225520334625f96bbb35e6e695816b6283fa2c8dfa28e"
+  ],
+  "schema_version": 2,
+  "simulation": true,
+  "spec_digest": "sha256:f3db76da13c271dd8f3cbe38ab8039d79873be9382bbad82db6781ecc1c47894",
+  "successful_runs": [
+    "sha256:4e4ab8e2ef98e10a5878e258faa129f3f157ea4cca4b2df73e9825f66ed3ce2d",
+    "sha256:4f56c932f1cc6d9417d225520334625f96bbb35e6e695816b6283fa2c8dfa28e"
+  ],
+  "tool_checkout": {
+    "commit": null,
+    "tracked_dirty": null,
+    "untracked_code": null
+  },
+  "training_budgets": [
+    {
+      "input_tokens": 198,
+      "optimizer_steps": 4,
+      "scheduled_rows": 4,
+      "selected_rows": 7,
+      "supervised_tokens": 49
+    },
+    {
+      "input_tokens": 204,
+      "optimizer_steps": 4,
+      "scheduled_rows": 4,
+      "selected_rows": 5,
+      "supervised_tokens": 49
+    }
+  ],
+  "verification_scope": "retained_bytes_and_claims_consistency",
+  "workspace_checkout": {
+    "commit": null,
+    "tracked_dirty": null,
+    "untracked_code": null
+  }
+}

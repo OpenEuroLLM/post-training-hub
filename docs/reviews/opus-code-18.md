@@ -1,0 +1,13 @@
+**Ready. This closes the `report_data_id` finding, and I found no new trust-boundary problem.** I only read the code. I made no edits and ran nothing, so whether the two focused tests and the earlier full run passed is still your evidence, not something I checked.
+
+**How the fix works**
+- **The new ID comes only from trusted output.** The trusted `_expected_report` subprocess computes `digest(data)` from its own freshly generated `/tmp/expected-report/report.json`. No player-supplied string feeds into it. The comparison roots it is given were already checked against the prescribed comparisons before regeneration.
+- **It matches the printed ID.** `_render` sets `data_id = digest(report)` and writes it into every CSV row, the `.tex` headers and the README. `report.json` is `canonical_json(report)`, and `canonical_json` uses sorted keys and rejects NaN/Infinity. Reading it back and digesting it therefore gives the same value. `verify_report` already depends on this round trip, because it re-renders the CSVs from the parsed JSON and compares bytes. The printed `report_data_id` and the trusted reference should be identical.
+- **The admission gate is unchanged.** `_report_exports` only adds `expected["references"]` when `retained == expected["files"]`. A non-reproduced export (including an unbound or forged one) contributes no IDs, and arbitrary IDs still fail `structured_decision`.
+- **Rejection test.** The unbound export's `report.json` has no `packet_bindings`, so its `digest(data)` really differs from the bound one. Both the unbound `report_id` and the unbound data ID fail both checks. `digest` is already imported in the test module.
+- **Acceptance tests.** The combined and split agent scripts read `report_data_id` from the first `metrics.csv` row. That table is non-empty, and the value is not apostrophe-escaped, because the CSV writer only escapes values starting with `= + - @`, a tab or a carriage return. Both tests then expect the run to pass.
+- **Versioning.** `EVALUATOR_VERSION` is now 10, and `EVALUATOR_DIGEST` will change too. `SCENARIO_VERSION` (8) and the player-visible handoff are unchanged.
+
+**One small gap (not a blocker):** in the unbound case, `all_exported_bytes_reproduced` also fails, so the `structured_decision` assertion can't tell "data ID not admitted" apart from "bytes not reproduced". The arbitrary-ID case after it covers reference rejection while bytes do reproduce, which is enough. A case that cites the bound data ID while bytes reproduce is already covered by the positive split test.
+
+As you asked, I kept this separate from the original 44-cell/74-stage matrix, its 3 false rejections and the new full-candidate qualification.

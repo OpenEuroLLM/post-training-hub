@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "date_utc": "2026-12-16",
+  "scope": "CPU reference and locally retained evidence",
+  "implementation_commit": "7fc6822d65989081ac6aad37e3d7489da53490aa",
+  "implementation_identity": {
+    "code_digest": "sha256:4fd639178b0e864a778447103ba475df7598cb65099ebf2577f951a7bd9e9610",
+    "dependency_digest": "sha256:1d830dcfb4bcdf11e14269aa102cf39fa7f5c2bd973e701834b270e4443e2ba8"
+  },
+  "upstream_hub_commit": "1426ab8c9fe40e8d0f4a29f25f5cb083b5851ab9",
+  "full_suite": {
+    "status": "passed",
+    "command": "uv run --locked --offline pytest --cov=prelude_hub --cov-report=term-missing --cov-report=json:coverage.json --cov-fail-under=100 -q",
+    "checkout_commit": "e5c9c1607ff2f100616d4bb1a54140f1137fe75c",
+    "tests_passed": 1081,
+    "warnings": 1,
+    "duration_seconds": 277.71,
+    "coverage": {
+      "covered_lines": 4974,
+      "num_statements": 4974,
+      "percent_covered": 100.0,
+      "percent_covered_display": "100",
+      "missing_lines": 0,
+      "excluded_lines": 11,
+      "percent_statements_covered": 100.0,
+      "percent_statements_covered_display": "100",
+      "num_branches": 1948,
+      "num_partial_branches": 0,
+      "covered_branches": 1948,
+      "missing_branches": 0,
+      "percent_branches_covered": 100.0,
+      "percent_branches_covered_display": "100"
+    },
+    "coverage_report_sha256": "8c68e7970acf676806d1d8fb0daffbb71c884b4a181cc7686575bed55f3f478f",
+    "test_log_sha256": "85c8db7fe21be37d8ae453a8b8a8e1968a4f013430369be4158ce672b568a359",
+    "custom_coverage_exclusions": false,
+    "skipped_tests": 0,
+    "default_coverage_exclusions": {
+      "source_lines": 11,
+      "protocol_method_declarations": 5,
+      "description": "Coverage.py defaults exclude typing.Protocol ellipsis-only signatures and adjacent blank lines. No implementation logic is excluded.",
+      "files": {
+        "evaluation.py": [
+          215,
+          216,
+          217,
+          218
+        ],
+        "execution.py": [
+          143,
+          144,
+          145
+        ],
+        "training.py": [
+          18,
+          19,
+          20,
+          21
+        ]
+      }
+    }
+  },
+  "lint": {
+    "passed": true,
+    "command": "uv run --locked --offline ruff check src tests scripts"
+  },
+  "clean_checkout_workflow": {
+    "schema_version": 1,
+    "passed": true,
+    "simulation": true,
+    "gpu_used": false,
+    "implementation_commit": "7fc6822d65989081ac6aad37e3d7489da53490aa",
+    "author_commit": "941460529dfddec73530540b8f0e2a029ed408aa",
+    "final_author_commit": "e5c9c1607ff2f100616d4bb1a54140f1137fe75c",
+    "commands": 32,
+    "comparison": "sha256:abe69631f3cd2070f84082c7fcccb404ff88bdea3f68de10235fe112cfbd9ff4",
+    "packet_id": "sha256:7841781c9e7d8cc12ee466565e4d140bcbcfde58dcc9a78ea78acc0893e2edb3",
+    "report_id": "sha256:698f4ba1486a41b86ce894434fc1e4f8e512b93e18566a8998585057e33dffc5",
+    "report_panels": 2,
+    "report_evaluations": 6,
+    "report_files": {
+      "lineage.csv": "07e80bb89b14ff5cbbb72f463dbacb7efb6cdad1392f983a88fb6351da5cfcd8",
+      "README.md": "cc6864fd377ca5c0ca736ab2b59bac8d9ca12f158c4384bc9e9a0fee61bb4fba",
+      "manifest.json": "28157e7bc3d2f1bedd36637b9dfb564c9f7c05fac2b4b276f9acd2bd48b7a34d",
+      "attempts.csv": "15320081be736702a333db749fbc1b33db29987d7161148a2addae1056b1a070",
+      "training_curve.csv": "6384ae88e896d580502e7839725c3ae396916c15d0776249e65a6ea43a96b869",
+      "preparation.csv": "aa29e32afb846993fe87ae5445ddcb80e4f0ab5c0b29e0904a6e762a9d49c7f2",
+      "training.csv": "6edffc751f59c9d195e98ba499204785e9292fc48d85f76e831cc374b12789bb",
+      "evaluations.csv": "6858355bc8effd3cb9489f7315782dc196757e524e96279036e9aea919c7ea69",
+      "data_records.csv": "ec03ef9ec05d14f6e0ce95c708b6fbc899c72c0e090b538404e06b72766a6db9",
+      "sources.csv": "a5f165eb11078b82413bbb8cf666203bbf6e3008548f85b8e3c7d505c6ad829d",
+      "metrics.csv": "6fcfa831513fd440b488b04a32dbb93d3671a359131b8fb510dcf4d4e2b414dd",
+      "training.tex": "70d3f0749eb959e556ec7e9587346c00456e126c91b6268424559e96f01da084",
+      "availability.csv": "3ebdc2b5f7a26e96fbb012b15c0339a3f704f6f7aa6cb4e2dd8eadde9e3af7f5",
+      "report.json": "de433c87476e9a947b002be8c8162e9fb050f2cff3a5b4a5b6aa28d41bbb3b79",
+      "data_counts.csv": "1161c1bebd5e20a5670d3e662653b7b3000f049dee39be226acf483712a13cda",
+      "observations.csv": "0bfab012b157e942c0205bc784533f5ed85b86a79053971354f31781673e8e0a",
+      "consumption.csv": "6caf5a6fa2f26450e3b54912489e970d6b22fea93fb2b0005f93936d00036965",
+      "metrics.tex": "afc24528649a314de62e928d962845db07779f8fa3ed89f49b7e70f70324de64"
+    },
+    "independent_rerun_metrics_match": true,
+    "independent_export_bytes_match": true,
+    "parallel_release_isolation": true,
+    "partial_resume_and_fork": true,
+    "source_checkout_clean": true,
+    "recommendations_not_imported": true,
+    "published": false,
+    "driver_sha256": "f8a6d15203a04ac8a7e4a2e8de23afa429362e2853670fa2c884d943304d1e0d"
+  },
+  "prelude_consumer": {
+    "passed": true,
+    "qualification": "real Prelude tokenizer + patched Qwen template + real TRL CPU collator",
+    "scientific_model_evidence": false,
+    "gpu_training_qualified": false,
+    "historical_container_reproduced": false,
+    "packing_qualified": false,
+    "python": "3.12.3",
+    "versions": {
+      "torch": "2.10.0+cpu",
+      "trl": "0.29.0",
+      "transformers": "5.2.0",
+      "tokenizers": "0.22.2",
+      "datasets": "5.0.0",
+      "accelerate": "1.12.0"
+    },
+    "consumer_code_digest": "sha256:d03a0d84a6e477bf940e01b6f67fa5704e88ae41fece2bda6f8f71ddd0b092e1",
+    "environment_lock_digest": "sha256:7357ea87d3911b3f355ccf19d6fd6a7d67995f9e3cc4147aeb8dbbf205378f01",
+    "tests": [
+      {
+        "test": "qualification/tests/test_prelude_consumer.py::test_exact_cpu_stack_and_prelude_special_tokens",
+        "outcome": "passed",
+        "phase": "call"
+      },
+      {
+        "test": "qualification/tests/test_prelude_consumer.py::test_published_base_tokenizer_cannot_silently_replace_training_tokenizer",
+        "outcome": "passed",
+        "phase": "call"
+      },
+      {
+        "test": "qualification/tests/test_prelude_consumer.py::test_original_final_exchange_mask_and_corrected_prefix_coverage",
+        "outcome": "passed",
+        "phase": "call"
+      },
+      {
+        "test": "qualification/tests/test_prelude_consumer.py::test_parallel_tool_calls_results_and_final_each_have_correct_loss",
+        "outcome": "passed",
+        "phase": "call"
+      },
+      {
+        "test": "qualification/tests/test_prelude_consumer.py::test_empty_tool_transform_and_truncated_supervision_fail_closed",
+        "outcome": "passed",
+        "phase": "call"
+      },
+      {
+        "test": "qualification/tests/test_prelude_consumer.py::test_qwen_template_rejects_parallel_results_that_would_lose_association",
+        "outcome": "passed",
+        "phase": "call"
+      }
+    ],
+    "artifact": "sha256:4738bc6f28a9d0dd52356b75ffb9b6d962bc5133a17006cfc6c34aa6757dc531"
+  },
+  "bounded_samples": {
+    "top_level_sampled": 34,
+    "top_level_catalog": 48,
+    "propella_components_sampled": 48,
+    "propella_components_catalog": 48,
+    "rows": 258,
+    "missing_historical_local": 11,
+    "restricted": 3,
+    "real_source_bytes_committed": false
+  },
+  "live_agent_evidence": "AGENT_RESULTS.json",
+  "claims": {
+    "gpu_used": false,
+    "real_cluster_qualified": false,
+    "external_storage_retrieval_qualified": false,
+    "producer_authenticated": false,
+    "historical_report_measurements_reconstructed": false,
+    "upstream_modified": false,
+    "published": false
+  },
+  "completed_utc": "2026-12-16T15:44:03.849872+00:00",
+  "live_agent_evaluator_digest": "sha256:6e64a463523a1d530b2f0107fc97e542489b6a42dd7badbb6083cbb9100c6879"
+}

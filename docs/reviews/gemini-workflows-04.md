@@ -1,0 +1,38 @@
+# Gemini 4 Neon high: developer and dataset-review workflow
+
+Updated `README.md`, `docs/WORKFLOWS.md`, and `docs/COLLABORATION.md`, and added `docs/DATASET_REVIEW.md` (no code, templates, or other files modified; no downloads or publication). All documented commands, flags, schemas, error codes, and outputs were verified against `NORTH_STAR.md`, `src/prelude_hub/admission.py`, `src/prelude_hub/review.py`, `src/prelude_hub/cli.py`, `src/prelude_hub/service.py`, `src/prelude_hub/training.py`, `docs/DATASET_ADMISSION_CONTRACT.md`, `docs/COLLABORATION_CONTRACT.md`, `examples/policies/dataset-admission-v1.yaml`, live `hub --help`, and a tiny `/tmp/opencode/docs-verify` fixture (removed afterward).
+
+### What changed
+
+- **`README.md` (111 lines)**
+  - Kept the human entry point compact while surfacing attested dataset admission (`hub register dataset-review`), experiment `purpose` (`ablation` vs. `final_training`), `hub init . --in-place`, local `hub review` packets, and explicit release-scope ownership by `models/<line>/<release>/experiments/`.
+  - Tightened **Scope limits** so it explicitly disclaims GPUs, real cluster execution, remote publication/upload, legal license verification, reviewer authentication, and universal agent success while keeping bounded sampling counts (`34/48` catalog entries + `48/48` Propella components, `258` retained rows; `11` historical local missing, `3` restricted).
+  - Updated the **Project map** with `docs/DATASET_REVIEW.md`, `docs/COLLABORATION_CONTRACT.md`, `docs/DATASET_ADMISSION_CONTRACT.md`, and `examples/policies/`.
+
+- **`docs/DATASET_REVIEW.md` (new, 104 lines)**
+  - Practical human-and-agent workflow before proposing new data: decompose aggregate datasets into named components, pin exact component licenses and `llama_derived` lineage, define representative `(group, language)` strata, run frontier agentic quality reviews (`claude-opus-5-5`, `gemini-4-neon` in `dataset-admission@1`) in parallel where practical across all seven risk checks (`near_duplicates`, `contamination`, `correctness`, `tools`, `language`, `length`, `source_mix`), and apply human review/signoff.
+  - Clear eligibility matrix covering versioned allowlist (`examples/policies/dataset-admission-v1.yaml`), Llama exclusion (`llama_derived: true` or Llama license identifier—never `final_candidate`), explicit `experiment_override` (ablation-only, never bypasses missing/failed quality evidence, never permits `final_training`), and unreviewed diagnostic CPU limits.
+  - CLI binding (`hub inspect --schema dataset-review`, `hub register dataset-review FILE`, `hub select CANONICAL --review dataset-review:ID`, `purpose: ablation|final_training`) and honest boundaries (attested policy + pins, not legal verification or reviewer authentication).
+
+- **`docs/COLLABORATION.md` (225 lines)**
+  - Reorganized around the full natural developer loop across laptop, CPU dev node, and HPC checkouts (running checks in a CPU allocation on HPC rather than a login node): branch/worktree (`uv sync --locked --group dev`, optional `hub init . --in-place`), implement/review new data/test, **commit code and authored configs before `hub freeze`**, freeze/run at the execution site, prepare private full-closure packet (`PRIVATE_NOT_CLEARED_FOR_REDISTRIBUTION`) + sanitized `review.json` beside a short authored `report.md`, place packet in access-appropriate durable storage, push/open PR, independent reviewer fresh clone -> `hub review verify PACKET --report JSON` -> `hub review import PACKET --workspace NEW` -> rerun imported locks, and keep PR merge separate from explicit CAS-protected promotion (`hub recommend` / `hub note`).
+  - Added **New dataset or mix proposals** to **Right-sized evidence**, linking `docs/DATASET_REVIEW.md`, and kept component-only PRs explicitly free of fabricated comparisons.
+
+- **`docs/WORKFLOWS.md` (420 lines)**
+  - Added `dataset-review:` to typed ID prefixes, `dataset-review` to `hub inspect --schema`, `hub init DIR --in-place`, `hub register dataset-review`, `hub select --review`, experiment `purpose` (`ablation` default vs. `final_training`), and `hub review {prepare,verify,import}` to the command table.
+  - Clarified **model home** rules: registered `model.home` is the Python API default, while the explicit CLI experiment path (`models/<line>/<release>/experiments/<name>.yaml`) owns the release scope so a base checkpoint can be reused across releases.
+  - Clarified **resume vs. fork**: `resume` must use its original frozen lock (`resume_lock_mismatch`) and incomplete full state toward the cumulative step target (`resume_complete` once finished); new code or a new experiment/step target must use `fork` with a compatible `base_model`/`tokenizer`/`template` (`FORK_MODEL_MISMATCH`).
+  - Documented the exact registered CPU evaluation repair adapters (`fixture-judge-v1` exact, `fixture-judge-v2` casefold/whitespace-trimmed tolerant, `fixture-exact-match-v1`, `fixture-score-v2` 6-decimal rounding, `fixture-channel-parser-v1`) and rejection of unknown names (`REPAIR_ADAPTER_UNAVAILABLE` / `EXTRACTOR_UNAVAILABLE`), plus a concise recovery item for `DATASET_NOT_ADMITTED` / `FINAL_DATA_INELIGIBLE`.
+
+### Editorial decisions
+
+1. **Zero hand-written generated JSON schema:** Instead of duplicating the nested `dataset-review` JSON structure in human docs, `docs/DATASET_REVIEW.md` directs tooling/agents to `uv run hub inspect --schema dataset-review` and links `docs/DATASET_ADMISSION_CONTRACT.md` for the full field table and URI rules.
+2. **Unmodified `review.json` + short authored `report.md`:** Aligned `docs/COLLABORATION.md` with `docs/COLLABORATION_CONTRACT.md` so humans keep `review.json` untouched (preserving the "never hand-edit generated files" rule) and put narrative context, retention owner, and reviewer access instructions in `report.md` beside it.
+3. **Clear ownership across the four docs:** `README.md` (fast orientation & honest boundaries), `docs/WORKFLOWS.md` (local CLI & recovery recipes), `docs/DATASET_REVIEW.md` (dataset quality & license admission before proposing data), and `docs/COLLABORATION.md` (end-to-end developer/PR/reviewer/storage loop), using pointers rather than repeating procedures.
+
+### Real usability blockers observed during CLI verification (for code owners)
+
+1. **`hub review import` human summary omits the imported lock IDs (`src/prelude_hub/cli.py:374-382`):** `import_review()` returns `locks` (`baseline` and `treatment`), yet default human output prints only `packet_id`, `experiment_id`, and `release`. A reviewer running `hub review import PACKET --workspace NEW` without `--json` cannot immediately copy-paste the `lock:` IDs to rerun (documented `--json` / `review.json` workaround in `docs/COLLABORATION.md`).
+2. **`hub register --help` top-level help string omits `dataset-review` (`src/prelude_hub/cli.py:36`):** Top-level `hub --help` still reads `"Register an authored model, recipe or evaluation suite"` even though `dataset-review` is a supported `kind` choice.
+3. **`hub build` default output vs. `dataset-review` full-digest requirement (`src/prelude_hub/cli.py:389-390`, `src/prelude_hub/admission.py:56-61`):** Default `hub build` prints short `source:<12-hex>` / `canonical:<12-hex>` prefixes, whereas `dataset-review` requires full `sha256:<64-hex>` digests—so users/scripts generating a review must pass `--json` to `hub build` (documented in `docs/DATASET_REVIEW.md`).
+4. **`hub replay` still falls through to raw JSON output (`src/prelude_hub/cli.py:516`):** Unlike `run`, `compare`, `build`, `select`, `register`, and `review`, `hub replay` has no concise `human_summary` branch and prints raw JSON with full `sha256:` hashes.

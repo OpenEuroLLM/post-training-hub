@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "files": {
+    "qwen/tokenizer.json": {
+      "url": "https://huggingface.co/openeurollm/tokenizer-256k/resolve/94bae05cf351c4feb435d6a73c2aa8edfd88ae04/tokenizer.json",
+      "sha256": "9f689afc8015be706ca3fe2bb7884534b9c4dc983af3a4bd015dab8435761b98",
+      "bytes": 37807300
+    },
+    "qwen/tokenizer_config.json": {
+      "url": "https://huggingface.co/openeurollm/tokenizer-256k/resolve/94bae05cf351c4feb435d6a73c2aa8edfd88ae04/tokenizer_config.json",
+      "sha256": "9e41253de9d9cb1e42e29f57535616e2cd11c72e33729c8dbc176e5bdd3f8d9f",
+      "bytes": 24339
+    },
+    "qwen/special_tokens_map.json": {
+      "url": "https://huggingface.co/openeurollm/tokenizer-256k/resolve/94bae05cf351c4feb435d6a73c2aa8edfd88ae04/special_tokens_map.json",
+      "sha256": "f73be11ea5da101b0dda538f7558ffaf078b1a6fe547f7e0aca73e057cb6199c",
+      "bytes": 2088
+    },
+    "base/tokenizer.json": {
+      "url": "https://huggingface.co/openeurollm/prelude-base/resolve/d179f87eaad5cb96ac74d94fb9ef1ce40de5cee6/tokenizer.json",
+      "sha256": "7bed2e96a75b62c8bc3b19129fa1089941200aa685b5a9f38ca29d781d6c89c5",
+      "bytes": 37806860
+    },
+    "qwen3.jinja": {
+      "url": "https://raw.githubusercontent.com/OpenEuroLLM/post-training/491f3a402f610a92889f396e8c5dac6115e4a5ce/src/post_training/chat_templates/templates/qwen3.jinja",
+      "sha256": "9c0479e87a6a3445c3b2a0c11827a3fa2604175874f297aca9efa92101a8cd56",
+      "bytes": 4725
+    }
+  }
+}

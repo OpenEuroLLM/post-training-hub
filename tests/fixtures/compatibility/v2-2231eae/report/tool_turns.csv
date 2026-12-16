@@ -1,0 +1,1 @@
+report_data_id,simulation,evaluation_id,attempt_id,conversation_id,turn,call_digest,constraints_digest,parse_valid,schema_valid,ast_valid,status,before_hash,after_hash,side_effect,execution_digest,wall_seconds,isolation_digest

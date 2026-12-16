@@ -1,0 +1,13 @@
+schema_version: 1
+name: replace-with-your-site
+scheduler: slurm
+work_root: /shared/your-project/runs
+storage_root: /shared/your-project/artifacts
+partition: gpu
+account: your-account
+modules: [apptainer/1.3]
+container: /shared/images/pinned-training-image.sif
+resources:
+  cpus: 8
+  gpus: 1
+  memory_mb: 64000
