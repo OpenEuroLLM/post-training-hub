@@ -1,7 +1,7 @@
 {
   "schema_version": "oellm-table41-v1",
   "title": "OpenEuroLLM/prelude-v0.1 \u2014 Technical Report Evaluation Table (Table 41)",
-  "updated_eet": "2026-12-16 13:03 EET",
+  "updated_eet": "2026-12-16 13:45 EET",
   "target_model": "prelude_v01",
   "models": [
     {
@@ -3160,9 +3160,10 @@
           "fmt": "{:.1f}",
           "cells": {
             "prelude_v01": {
-              "value": null,
-              "status": "running",
-              "note": "TW 68196 (native EPOCHS=4, 670/700 = 95.7%, ~10m left)"
+              "value": 35.0,
+              "status": "done",
+              "source": "eval_results/lighteval_sandboxed_lcb_codegeneration_v6_prelude-v0.1-trio-safe-e3aea7229225a8ef/2026-12-16T05-35-22-00-00_lcb-codegeneration-v6_SJ7CkXCikARr4rUj4KQ9mn.eval (TW 68196; lcb_audit.json)",
+              "note": "Sandboxed native EPOCHS=4 (245/700 = 35.00% avg@4 across 175 problems; 0 sample/HTTP errors; 275/700 = 39.29% max_tokens=30k; per-epoch 36.57/33.71/35.43/34.29%)"
             },
             "qwen35": {
               "value": 38.9,
@@ -3177,9 +3178,10 @@
               "status": "done"
             },
             "olmo3_7b": {
-              "value": null,
-              "status": "running",
-              "note": "TW 68318 (sandboxed DP-8 resume from 68197 clean stop at 379/700, EPOCHS=4, ~30-40m left)"
+              "value": 45.57142857142857,
+              "status": "done",
+              "source": "eval_results/lighteval_sandboxed_lcb_codegeneration_v6_Olmo-3-7B-Think-1ca2cb14e9ae3fa9/2026-12-16T10-59-23-00-00_lcb-codegeneration-v6_K6Jd2sr4KDpVspu4V5gdgz.eval (TW 68197+68318 DP-8 resume; lcb_audit.json)",
+              "note": "Sandboxed native EPOCHS=4 (319/700 = 45.57% avg@4 across 175 problems; 0 sample/HTTP errors; 164/700 = 23.43% max_tokens=30k; per-epoch 42.86/44.57/48.00/46.86%)"
             }
           }
         },
