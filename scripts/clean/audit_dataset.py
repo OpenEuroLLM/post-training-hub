@@ -17,7 +17,7 @@ PATTERNS = {
     "script_splice": r"[a-zÀ-ž][一-鿿Ѐ-ӿ]+[a-zÀ-ž]",
     "translator_instruction": r"请.{0,30}翻译|翻译成|以下是翻译",
     "broken_latex": r"\\testo\s*\{",
-    "identity": r"developed by OpenAI|\bOLMo\b",
+    "identity": r"developed by OpenAI|(?-i:\bOLMo\b)",
     "ruler_template": r"track the value of (?:a )?variable|most common words in the (?:following )?list",
 }
 

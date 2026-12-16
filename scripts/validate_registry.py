@@ -164,9 +164,10 @@ def review_error(entry, card, codes):
         return "incomplete or unknown audit languages"
     if samples.keys() != langs.keys() or any(samples[k] > n for k, n in langs.items()):
         return "record human samples for each audited language"
-    teachers = str(entry.get("teacher_models", []))
+    # Parenthesized notes such as "(zero Llama)" are descriptions, not teachers.
+    teachers = " ".join(re.sub(r"\([^)]*\)", "", str(t)) for t in normalize_ref_list(entry.get("teacher_models")))
     if "llama_provenance" in report["defects"] or re.search(
-        r"llama", re.sub(r"zero llama", "", teachers, flags=re.I) + str(entry.get("license")), re.I
+        r"llama", teachers + " " + str(entry.get("license")), re.I
     ):
         return "Llama-derived data cannot be approved"
     return None

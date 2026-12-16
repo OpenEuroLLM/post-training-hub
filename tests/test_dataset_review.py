@@ -28,6 +28,11 @@ def test_flags(body, flag):
     assert [s for s in examples if s[0] == flag] == [(flag, "en", 1)]
 
 
+def test_identity_ignores_italian_olmo():
+    report, _ = audit([row("Sotto l'olmo", "it"), row("Built by OLMo", rid=2)], "demo", "v1")
+    assert report["defects"] == {"identity": 1}
+
+
 def test_supervision():
     assert has_target({"function_calls": '[{"name":"search"}]'})
     assert not has_target({"function_calls": "[]"})
@@ -72,6 +77,11 @@ def test_gate():
                     dict(reviewer=" "), dict(audit=dict(report, revision="v0")),
                     dict(audit=dict(report, defects={"llama_provenance": 1}))):
         assert check(dict(review, **changes))
+    entry["teacher_models"] = ["Qwen/Qwen3-32B (zero Llama)", "Mixtral (no llama)"]
+    assert check(review) is None
+    entry["teacher_models"] = ["Llama-3.1-70B (magpie)"]
+    assert check(review)
+    del entry["teacher_models"]
     assert check({"decision": "legacy"})
     assert check({"decision": "pending"})
     entry["status"] = "candidate"
