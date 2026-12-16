@@ -21,6 +21,10 @@
 - **Language Coverage Notes:** `kat_Geor` (non-release) and `gle_Latn` (quarantined) dropped; `rus_Cyrl` absent; `srp` is `100.0%` Latin (`0` Cyrillic rows).
 
 ## Quality Findings
+
+```quality-review
+{"decision": "legacy"}
+```
 - **Bimodal split:** 14 major languages are clean (`de/fr/es/it/pt/pl/tr` `5/5`, `0.0–0.2%` script glitches; `no/sv/da/uk/nl/fi/ro` `4/5`).
 - **Gemma-4 intra-word script glitches in 12 Tier-B/C languages:**
   - `el` (`16.1%` raw, `25.1%` in `r03`): `el-103048` `κ<unused30>υττά εστιατόρια` (literal Gemma internal vocab token), `el-122411` `πέρα από το뻔ό` (Hangul), `el-020442` `μεταξύ того πώς` (Cyrillic).

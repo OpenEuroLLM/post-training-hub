@@ -18,6 +18,10 @@
 - **Languages:** 11+ programming languages (whole-repo long-context code).
 
 ## Quality Findings
+
+```quality-review
+{"decision": "pending"}
+```
 - No text-quality defects detected, but repository-level licensing compliance fails OpenEuroLLM release standards (`~95%` `no_license`).
 
 ## Cleaning Recipe

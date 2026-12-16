@@ -17,6 +17,10 @@
 - **Volume:** `2,944` preference pairs (`1.5×` upsampled = `4,416` pairs = `1.73%` of `Prelude DPO-AD` only) across `37` languages (`38.8%` EN, 35 EU langs + `15` non-release `ka` Georgian rows).
 
 ## Quality Findings
+
+```quality-review
+{"decision": "pending"}
+```
 Full 100% row-by-row forensic audit ([`results/anti_degeneration_run3.json`](../../results/anti_degeneration_run3.json)):
 - **Extreme `0.128×` length inversion:** `chosen` (`2,752` med chars) is **`8.8×` shorter** than runaway looping `rejected` (`24,264` med chars, `84.6%` looping, `58.6%` truncated), creating strong early-stopping / short-answer pressure.
 - **Nearly 1 in 5 `chosen` rows STILL loop (`19.43%` `rep12 >= 3`, `10.56%` `rep12 >= 5`):**

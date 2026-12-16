@@ -64,6 +64,11 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from tokenizers import Tokenizer
 
+if __package__:
+    from .audit_dataset import rep24 as has_rep24
+else:
+    from audit_dataset import rep24 as has_rep24
+
 # ---------------------------------------------------------------------------
 # EU Release Language Specification & Rules
 # ---------------------------------------------------------------------------
@@ -118,8 +123,6 @@ EXCLUDED_SOURCES = frozenset({
 
 MAX_THINK_WORDS = 12_000
 MAX_THINK_CHARS = 48_000
-REP_NGRAM_N = 24
-REP_MIN_COUNT = 3
 ALLOWED_ISOLATED_MATH_GREEK = frozenset("αβγδεθλμπσωΔΣΩηφψρτΓΘΛΦΨµϕϵϑ")
 
 RE_UNUSED = re.compile(r"<unused\d+>")
@@ -354,21 +357,6 @@ def answer_slipped_to_english(answer_text: str, lang: str) -> bool:
     # Require strong English dominance so code-heavy/technical EU answers aren't over-filtered
     if en_sw >= 6 and en_sw >= max(3, int(non_en_sw * 2.5)):
         return True
-    return False
-
-
-def has_rep24(text: str) -> bool:
-    words = text.lower().split()
-    total = len(words)
-    if total < REP_NGRAM_N * REP_MIN_COUNT:
-        return False
-    counts: dict[tuple[str, ...], int] = {}
-    for i in range(total - REP_NGRAM_N + 1):
-        g = tuple(words[i : i + REP_NGRAM_N])
-        c = counts.get(g, 0) + 1
-        if c >= REP_MIN_COUNT:
-            return True
-        counts[g] = c
     return False
 
 

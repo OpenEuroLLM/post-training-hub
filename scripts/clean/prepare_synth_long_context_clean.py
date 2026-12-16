@@ -49,15 +49,10 @@ import pyarrow.parquet as pq
 from huggingface_hub import HfApi, hf_hub_download
 from tokenizers import Tokenizer
 
-EXCLUDED_RULER_TASKS = frozenset({
-    "variable-tracking",
-    "common-words",
-    "top-k",
-    "count-occurrences",
-    "count-distinct",
-})
-
-RE_UNUSED = re.compile(r"<unused\d+>")
+if __package__:
+    from .audit_dataset import RE_UNUSED, RULER_TASKS as EXCLUDED_RULER_TASKS
+else:
+    from audit_dataset import RE_UNUSED, RULER_TASKS as EXCLUDED_RULER_TASKS
 
 UNIFIED_SCHEMA = pa.schema([
     ("id", pa.large_string()),

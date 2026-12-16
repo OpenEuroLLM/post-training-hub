@@ -20,6 +20,10 @@
 - **Recommended Mixing Cap (`Exp 3C`):** Balanced 12-language subset (`fr, es, pt, de, it, pl, nl, tr, uk, ro, sv, hu`) capped evenly at `~2.5M` tok/lang (`~30M` tok total).
 
 ## Quality Findings
+
+```quality-review
+{"decision": "pending"}
+```
 - **Key discovery:** **`93.19%`** of raw EU rows already exhibit our locked **`[EU prompt → English <think> → native EU answer]`** cross-lingual reasoning pattern!
 - **Defects scrubbed (`66,745` rows, `22.5%`):**
   - `20,218` non-EN `<think>` traces (ensuring `100%` EN `<think>` in the cleaned release).

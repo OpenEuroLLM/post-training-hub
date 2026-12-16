@@ -19,6 +19,10 @@
 - **Role:** Primary English `/no_think` instruction-following, multi-turn chat (`WildChat`), and tool-calling (`Dolci Instruct Tool Use`, `~6.55%` of `r03`) backbone.
 
 ## Quality Findings
+
+```quality-review
+{"decision": "legacy"}
+```
 - **Text quality:** Clean English instruction-following and multi-turn dialogues (`3.5–4.0 / 5`); no systemic script corruption or looping defects detected.
 - **Critical pipeline requirement caught in Gate 1B ([`scripts/validation/gate1b_dolci_tool_use.py`](../../scripts/validation/gate1b_dolci_tool_use.py)):**
   - `6.55%` of `r03` rows (`~127k` rows) store tool calls in `function_calls` / `role="environment"` fields.

@@ -19,6 +19,10 @@
 - **Languages:** `38` EU languages (`31%` EN, `69%` non-EN; includes non-release `ka`, `nn`, `ltg`).
 
 ## Quality Findings
+
+```quality-review
+{"decision": "pending"}
+```
 Full 127,927-row stream + 4–7 manually read pairs per language across all 38 languages revealed six systemic defects:
 1. **Stripped hidden CoT (`24.95%` = `26,754` `chosen` winners):** Generated with mean `5,961`-char (~1.5k tok) `<think>` traces that were deleted before DPO (`thinking_conditioning=false`). Frontier models won `78%–95%` vs. Prelude `18%–26%`.
 2. **CJK & Cyrillic leaks inside winning answers (`6.19%` CJK + `5.56%` Cyrillic in non-EN `chosen`; up to `13.8%` in `pl/cs/el/fi/sk/hr/lt/et/is/mt/ka`):**

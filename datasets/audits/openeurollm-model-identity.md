@@ -19,6 +19,10 @@
 - **Cleaned Release (`openeurollm-model-identity-clean-v0.1`):** `5,329` train / `913` val rows (`179` defective train rows removed with row-level `changelog.jsonl`).
 
 ## Quality Findings
+
+```quality-review
+{"decision": "pending"}
+```
 - **Gemma-4 foreign-script injections in `16 / 35` non-EN languages (`87` train / `93` total rows across 11 alien scripts):**
   - `hu` (`9.8%`): `'일부 adatokkal'`, `'önmagam를'`, `'вероятностьa'`.
   - `sr` (`7.8%`): Devanagari `'पोलјски'` + Chinese `'грешке,因此'`.

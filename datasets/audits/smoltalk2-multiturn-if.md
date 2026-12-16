@@ -20,6 +20,10 @@
 - **Role:** Addresses the low multi-turn share (`2.7%–3.1%`, mostly tool use) in Wave 1/2 mixes (`Silo-SFT-v1` and `EuroMultiSynth` are `0%` multi-turn).
 
 ## Quality Findings
+
+```quality-review
+{"decision": "pending"}
+```
 - **Clean multi-turn instruction-following & reasoning:** High-quality multi-turn constraint adherence without `smol_magpie_ultra`'s Llama-3.1 licensing taint or Magpie self-talk turn glitches.
 - **Template supervision catch (`qwen3.jinja`):**
   - `qwen3.jinja` sets `assistant_only_loss=True` **only on turns after the final user query** (`loop.index0 > ns.last_query_index`), masking earlier assistant turns during training.
