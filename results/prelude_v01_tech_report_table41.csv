@@ -1,7 +1,7 @@
 section,benchmark_key,benchmark,unit,protocol,prelude_v01,apertus15,eu15_9b,olmo3_7b,qwen35
 "A. Multilingual Knowledge, Translation & European Fluency",flores_nt,FLORES+ (34L EU),chrF++,/no_think (Olmo-3: /think),59.69,58.60,48.50,39.43†,57.90
 "A. Multilingual Knowledge, Translation & European Fluency",wmt_nt,WMT24++ (15L EU),chrF++,/no_think (Olmo-3: /think),58.89,58.60,48.10,43.13†,58.10
-"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,/no_think (Olmo-3: /think),66.52,63.85,56.04,[RUNNING],63.87
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,/no_think (Olmo-3: /think),66.52,63.85,56.04,42.09†,63.87
 "A. Multilingual Knowledge, Translation & European Fluency",bq_sent_nt,BOUQuET Sent (34L EU),chrF++,/no_think (Olmo-3: /think),63.39,61.04,47.40,39.11†,60.71
 "A. Multilingual Knowledge, Translation & European Fluency",lfbx,Lingsoft LFBx (23L EU),CF %,Forced-choice fluency,50.03,42.22,45.85,22.26,44.85
 "A. Multilingual Knowledge, Translation & European Fluency",fluency_35eu,Fluency (35 EU vs Q3.5),win-rate %,base_completion (/v1/completions) · G4-31B,41.8,76.3,26.8,15.8,N/A

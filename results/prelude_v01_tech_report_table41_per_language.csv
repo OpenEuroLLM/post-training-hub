@@ -346,6 +346,40 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),sv,70.26
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),tr,57.07
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,eu15_9b,EuroLLM 1.5 (9B),uk,58.27
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,bg,49.03
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,bs,36.70
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,ca,50.22
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,cs,43.04
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,da,53.34
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,de,57.13
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,el,28.43
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,es,62.26
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,et,23.70
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,eu,24.23
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,fi,41.49
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,fr,62.69
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,ga,25.68
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,gl,51.65
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,hr,43.77
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,hu,32.10
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,is,24.80
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,it,63.32
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,lt,29.25
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,lv,21.55
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,mk,36.31
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,mt,14.73
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,nl,60.99
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,no,42.51
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,pl,49.90
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,pt,68.78
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,ro,52.23
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,sk,33.98
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,sl,34.95
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,sq,25.99
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,sr,34.92
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,sv,57.01
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,tr,46.96
+"A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,olmo3_7b,Olmo-3-7B-Think,uk,47.42
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,bg,67.55
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,bs,61.30
 "A. Multilingual Knowledge, Translation & European Fluency",bq_para_nt,BOUQuET Para (34L EU),chrF++,qwen35,Qwen3.5-9B,ca,60.70
