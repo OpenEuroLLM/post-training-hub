@@ -50,7 +50,7 @@ ruler_65k,RULER 65k (9-task),qwen35,Qwen3.5-9B,done,92.3,,,"runs/suite/ruler_tw/
 ruler_131k,RULER 131k (9-task),eu15_9b,EuroLLM 1.5 (9B),na,N/A,,,,40k max_pos
 ruler_131k,RULER 131k (9-task),olmo3_7b,Olmo-3-7B-Think,na,N/A,,,,65k max_pos
 ruler_262k,"RULER 262k (9-task, true 262k)",prelude_v01,OpenEuroLLM/prelude-v0.1,done,9.5,,,runs/suite/ruler_tw/prelude-s2-merge-trio-safe/262144_sharded/aggregated_summary.json,"68019-68026 (8/8 shards complete); exact 9-task match to 65k/131k (niah_single_1=22.0, mk1=25.0, mk2=0.0, mk3=0.0, mq=1.75, mv=5.5, cwe=6.4, hotpot=12.0, squad=12.67)"
-ruler_262k,"RULER 262k (9-task, true 262k)",apertus15,Apertus 1.5 (8B),running,[RUNNING],,,,TW 67926 (true 262k)
+ruler_262k,"RULER 262k (9-task, true 262k)",apertus15,Apertus 1.5 (8B),done,41.9,,,"runs/suite/ruler_tw/apertus-v1.5-8b-t262k/262144_sharded (9 exact tasks: niah_single_1=100.0, niah_multikey_1=58.0, niah_multikey_2=38.0, niah_multikey_3=0.0, niah_multivalue=60.0, niah_multiquery=67.5, ruler_cwe=1.9 [job 68168], ruler_qa_hotpot=22.0, ruler_qa_squad=29.75 [job 68153])",
 ruler_262k,"RULER 262k (9-task, true 262k)",eu15_9b,EuroLLM 1.5 (9B),na,N/A,,,,40k max_pos
 ruler_262k,"RULER 262k (9-task, true 262k)",olmo3_7b,Olmo-3-7B-Think,na,N/A,,,,65k max_pos
 ruler_262k,"RULER 262k (9-task, true 262k)",qwen35,Qwen3.5-9B,running,[RUNNING],,,,TW 67965
