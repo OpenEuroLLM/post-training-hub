@@ -1082,6 +1082,12 @@ section,benchmark_key,benchmark,unit,model_key,model,language,score
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,eu15_9b,EuroLLM 1.5 (9B),fr,50.80
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,eu15_9b,EuroLLM 1.5 (9B),it,55.40
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,eu15_9b,EuroLLM 1.5 (9B),pt,56.40
+"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,olmo3_7b,Olmo-3-7B-Think,de,61.00
+"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,olmo3_7b,Olmo-3-7B-Think,en,64.60
+"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,olmo3_7b,Olmo-3-7B-Think,es,62.80
+"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,olmo3_7b,Olmo-3-7B-Think,fr,62.60
+"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,olmo3_7b,Olmo-3-7B-Think,it,62.20
+"B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,olmo3_7b,Olmo-3-7B-Think,pt,63.40
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,qwen35,Qwen3.5-9B,de,53.00
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,qwen35,Qwen3.5-9B,en,59.20
 "B. Instruction Following, Tool Use, Math, Science & Code",polymath,PolyMath EU (16k/32k),macro %,qwen35,Qwen3.5-9B,es,63.80
