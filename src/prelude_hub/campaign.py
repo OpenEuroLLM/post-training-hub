@@ -224,7 +224,7 @@ def _prepared(paths, config, template_hash):
 def _launcher(checkout, output, run_directory):
     # A deliberately transparent native entrypoint: no scheduler, download or
     # trainer replacement. The unique template registration is required.
-    script = f'''import fcntl, hashlib, json, os, pathlib, runpy, subprocess, sys
+    script = f'''import fcntl, hashlib, json, os, pathlib, runpy, stat, subprocess, sys, uuid
 for name, value in {{"HF_HUB_OFFLINE": "1", "HF_DATASETS_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "WANDB_MODE": "disabled"}}.items():
     os.environ[name] = value
 root = pathlib.Path({str(checkout)!r})
@@ -245,13 +245,20 @@ ignored = subprocess.check_output(["git", "-C", str(root), "ls-files", "--others
 if any(pathlib.Path(name).suffix in {{".py", ".pyc", ".pyo", ".so", ".pyd"}} and "__pycache__" not in pathlib.Path(name).parts for name in ignored.split("\\0") if name):
     raise SystemExit("Remove ignored importable code from native src/scripts; ordinary __pycache__ files are allowed.")
 run_directory = pathlib.Path({str(run_directory)!r})
-ownership = (run_directory.parent / ("." + run_directory.name + ".handoff.lock")).open("a")
+ownership_path = run_directory.parent / ("." + run_directory.name + ".handoff.lock")
+ownership_fd = os.open(ownership_path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+ownership = os.fdopen(ownership_fd, "rb")
+if not stat.S_ISREG(os.fstat(ownership.fileno()).st_mode):
+    raise SystemExit("Native ownership lock must be a regular file.")
 try:
     fcntl.flock(ownership, fcntl.LOCK_EX | fcntl.LOCK_NB)
 except BlockingIOError:
     raise SystemExit("This prepared native run is already owned by another launcher.")
-if run_directory.exists():
+if run_directory.exists() or run_directory.is_symlink():
     raise SystemExit("Native output already exists. This fresh handoff does not authorize implicit resume; prepare a new output or use an explicitly reviewed native resume workflow.")
+fallback_receipt = run_directory.parent / ("." + run_directory.name + ".process-result.json")
+if fallback_receipt.exists() or fallback_receipt.is_symlink():
+    raise SystemExit("A process result already exists for this handoff. Preserve it and prepare a new handoff for another attempt.")
 tokenizer_root = pathlib.Path(manifest["local_paths"]["tokenizer_path"])
 actual_names = {{path.relative_to(tokenizer_root).as_posix() for path in tokenizer_root.rglob("*") if not path.is_dir()}}
 if actual_names != set(manifest["local_tokenizer_files"]):
@@ -282,7 +289,43 @@ if not torch.cuda.is_available() or visible_devices != 1:
 sys.path.insert(0, str(root / "src"))
 from post_training.chat_templates.registry import register_chat_template
 register_chat_template({TEMPLATE_NAME!r}, {str(output / "effective-template.jinja")!r})
-runpy.run_path(str(root / "scripts/train.py"), run_name="__main__")
+def record_result(exit_code):
+    receipt_path = run_directory / "process-result.json" if run_directory.is_dir() and not run_directory.is_symlink() else fallback_receipt
+    value = {{"schema_version": 1, "kind": "native_process_result", "handoff_id": manifest["handoff_id"],
+              "run_directory": str(run_directory), "exit_code": exit_code,
+              "simulation": True if manifest.get("simulation") is True else None}}
+    directory = receipt_path.parent
+    directory_fd = os.open(directory.anchor, os.O_RDONLY | os.O_DIRECTORY)
+    temporary = ".pending-process-" + uuid.uuid4().hex
+    created = False
+    try:
+        for component in directory.parts[1:]:
+            child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory_fd)
+            os.close(directory_fd)
+            directory_fd = child
+        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=directory_fd)
+        created = True
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode())
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.link(temporary, receipt_path.name, src_dir_fd=directory_fd, dst_dir_fd=directory_fd, follow_symlinks=False)
+        os.fsync(directory_fd)
+    finally:
+        if created:
+            os.unlink(temporary, dir_fd=directory_fd)
+        os.close(directory_fd)
+exit_code = 0
+try:
+    runpy.run_path(str(root / "scripts/train.py"), run_name="__main__")
+except BaseException as exc:
+    if isinstance(exc, SystemExit):
+        exit_code = 0 if exc.code is None else exc.code % 256 if isinstance(exc.code, int) else 1
+    else:
+        exit_code = -2 if isinstance(exc, KeyboardInterrupt) else 1
+    raise
+finally:
+    record_result(exit_code)
 '''
     return "def main():\n" + indent(script, "    ") + '\nif __name__ == "__main__":\n    main()\n'
 

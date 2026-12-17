@@ -220,8 +220,8 @@ def _receipt(path, run, handoff_id):
         and value["handoff_id"] == handoff_id
         and value["run_directory"] == str(run)
         and type(value["exit_code"]) is int
-        and type(value["simulation"]) is bool,
-        "Process result must bind this handoff/run and declare integer exit_code and boolean simulation.",
+        and (value["simulation"] is None or type(value["simulation"]) is bool),
+        "Process result must bind this handoff/run and declare integer exit_code and boolean or unknown simulation.",
         run,
     )
     return value
@@ -361,10 +361,23 @@ def collect_training(
     )
     with _run_lock(run):
         files = _inventory(run)
+        fallback = run.parent / ("." + run.name + ".process-result.json")
+        has_fallback = fallback.exists() or fallback.is_symlink()
+        _need(
+            not ("process-result.json" in files and has_fallback),
+            "Both run and fallback process results exist; retain one unambiguous attempt.",
+            run,
+        )
         receipt = (
             _path(execution_receipt)
             if execution_receipt is not None
-            else (run / "process-result.json" if "process-result.json" in files else None)
+            else (
+                run / "process-result.json"
+                if "process-result.json" in files
+                else _path(fallback)
+                if has_fallback
+                else None
+            )
         )
         output.parent.mkdir(parents=True, exist_ok=True)
         stage = Path(tempfile.mkdtemp(prefix=".pending-native-", dir=output.parent))
@@ -398,6 +411,11 @@ def collect_training(
                 _need(
                     "process-result.json" not in files or files["process-result.json"] == pin,
                     "Explicit and native process results disagree; retain one unambiguous attempt.",
+                    receipt,
+                )
+                _need(
+                    not has_fallback or file_entry(_path(fallback)) == pin,
+                    "Explicit and fallback process results disagree; retain one unambiguous attempt.",
                     receipt,
                 )
                 retained["execution/process-result.json"] = pin
