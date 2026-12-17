@@ -9,6 +9,15 @@ guidance rather than a delivery constraint.
 
 ## Current product direction
 
+Further direction, 17 December: after the current one-node LUMI workflow is
+solid, qualify actual training across at least two nodes. This explicitly
+supersedes the earlier single-node allocation limit for that next test. Use one
+owned allocation at a time, keep allocation settings separate from native
+distributed launch, and qualify cross-node ownership, failures and continuation.
+Complete runnable adapters for every Taskboard evaluation slot so the proposed
+selection methods can be exercised across the full matrix; a support catalog or
+generic scorer is not completion of that work.
+
 Integration direction, 17 December: adopt the agreed division of responsibility
 while the revised design draft is prepared. Native repositories own preparation,
 training/RL, evaluation/scoring and checkpoint transformations; the hub owns

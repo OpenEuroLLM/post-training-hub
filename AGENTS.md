@@ -8,6 +8,9 @@ The separate devtest rehearsal still follows satisfactory acceptance.
 The user subsequently authorized beginning LUMI testing now, including one owned
 allocation under project 1516 and writes only in a dedicated subdirectory of the
 existing user scratch home. See NORTH_STAR.md for the updated sequencing.
+The later explicit request also authorizes a two-node LUMI training allocation
+after the one-node path is solid. Keep at most one owned allocation active;
+the earlier single-node restriction does not apply to this next qualification.
 
 Read `NORTH_STAR.md`, `docs/SPEC.md`, and `docs/PROGRESS.md` when starting or
 reorienting. This reference was developed independently and replaces the old hub
