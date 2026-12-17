@@ -1,0 +1,27 @@
+# Native post-training bindings, used by a schema_version: 2 campaign binding.
+# Copy outside Git and replace paths. Native launch.sh owns this container;
+# the outer Slurm Site document must omit its container fields.
+container:
+  image: /scratch/project_YOUR_PROJECT/containers/your-pinned-training-image.sif
+  runtime: singularity
+  gpu_flag: --rocm
+  bind_mounts:
+    - /pfs
+    - /scratch
+    - /appl
+    - /boot
+    - /var/spool/slurmd
+    - /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/tmp:/hub-tmp
+  env_file: /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/lumi.env
+  path: /opt/venv/bin:/opt/rocm/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+slurm:
+  account: project_YOUR_PROJECT
+  partition: dev-g
+  num_nodes: 1
+  gpus_per_node: 8
+  cpus_per_task: 56
+  wall_time: '01:00:00'
+  job_name: prelude-native
+  signal_time_seconds: 120
+  max_failures: 0
+  mem: 400G
