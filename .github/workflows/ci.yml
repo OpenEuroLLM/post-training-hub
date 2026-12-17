@@ -2,6 +2,9 @@ name: CPU reference qualification
 on:
   push:
   pull_request:
+concurrency:
+  group: hub-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   reference:
     runs-on: ubuntu-24.04
@@ -19,7 +22,7 @@ jobs:
       - name: Install the locked CPU environment
         run: uv sync --locked --group dev --python /usr/bin/python3.12
       - name: Lint
-        run: uv run ruff check src tests scripts qualification/gpu
+        run: uv run ruff check src tests scripts qualification/gpu qualification/native
       - name: Offline contract and sandbox qualification
         env:
           HF_HUB_OFFLINE: '1'
@@ -45,3 +48,12 @@ jobs:
         run: scripts/qualify_prelude.sh --download
       - name: Replay from retained files with network acquisition disabled
         run: scripts/qualify_prelude.sh
+      - name: Check out the pinned native training consumer
+        uses: actions/checkout@v4
+        with:
+          repository: OpenEuroLLM/post-training
+          ref: dc94ffcd228bf504d74449dfb1d77ea52f2870c2
+          path: qualification-upstream/post-training
+          persist-credentials: false
+      - name: Qualify the native campaign data handoff without model execution
+        run: scripts/qualify_native_campaign.sh qualification-upstream/post-training
