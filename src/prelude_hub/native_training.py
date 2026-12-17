@@ -1,0 +1,434 @@
+"""Collect bounded native training evidence without executing or loading models.
+
+A content inventory is not a resume/readiness certificate. Stock Trainer state
+proves checkpoint-step progress only; runtime and row consumption stay unknown.
+"""
+
+from contextlib import contextmanager
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import tempfile
+
+from .campaign import REVISION, UPSTREAM
+from .config import load_mapping
+from .errors import HubError
+from .identity import canonical_json, digest
+from .pinned_files import file_entry, verify_files
+from .review import _publication_lock
+from .store import _file_metadata, _regular_descriptor, _sync, _write
+
+MAX_FILES = 4096
+MAX_CONTROL_BYTES = 16 * 1024 * 1024
+
+
+def _need(condition, message, location="native training"):
+    if not condition:
+        raise HubError("NATIVE_COLLECTION", message, str(location))
+
+
+def _path(path):
+    path = Path(path).absolute()
+    _need(
+        not any(part.is_symlink() for part in (path, *path.parents)),
+        "Use paths without symbolic links.",
+        path,
+    )
+    return path.resolve()
+
+
+def _unique_pairs(pairs):
+    value = {}
+    for key, item in pairs:
+        _need(key not in value, "JSON object keys must be unique.", key)
+        value[key] = item
+    return value
+
+
+def _json(path):
+    with _regular_descriptor(path) as descriptor:
+        _need(
+            os.fstat(descriptor).st_size <= MAX_CONTROL_BYTES,
+            "Control JSON exceeds the 16 MiB collection limit.",
+            path,
+        )
+        with os.fdopen(descriptor, "rb", closefd=False) as stream:
+            raw = stream.read(MAX_CONTROL_BYTES + 1)
+        _need(
+            len(raw) <= MAX_CONTROL_BYTES,
+            "Control JSON grew beyond the 16 MiB collection limit.",
+            path,
+        )
+    try:
+        value = json.loads(raw, object_pairs_hook=_unique_pairs)
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise HubError(
+            "NATIVE_COLLECTION", "Expected a complete UTF-8 JSON object.", str(path)
+        ) from exc
+    _need(isinstance(value, dict), "Expected a JSON object.", path)
+    canonical_json(value)
+    return value
+
+
+def _inventory(root):
+    if not root.exists():
+        return {}
+    _need(root.is_dir(), "Native run must be a directory.", root)
+    found = {}
+    for path in sorted(root.rglob("*")):
+        _need(not path.is_symlink(), "Native outputs must not contain symbolic links.", path)
+        if path.is_dir():
+            continue
+        _need(len(found) < MAX_FILES, "Native output exceeds the 4096-file collection limit.", root)
+        found[path.relative_to(root).as_posix()] = file_entry(path)
+    return found
+
+
+def _contains(expected, actual):
+    if isinstance(expected, dict):
+        return isinstance(actual, dict) and all(
+            key in actual and _contains(value, actual[key]) for key, value in expected.items()
+        )
+    return type(expected) is type(actual) and expected == actual
+
+
+@contextmanager
+def _run_lock(run):
+    path = run.parent / ("." + run.name + ".handoff.lock")
+    descriptor = os.open(path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    with os.fdopen(descriptor, "rb") as stream:
+        _need(
+            stat.S_ISREG(os.fstat(stream.fileno()).st_mode),
+            "Run ownership lock must be a regular file.",
+            path,
+        )
+        try:
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise HubError(
+                "NATIVE_COLLECTION_BUSY",
+                "The native launcher still owns this run. Collect after it exits.",
+                str(run),
+            ) from exc
+        yield
+
+
+def _checkpoint(run, name, files, inference=False):
+    root = run / name
+    local = {
+        key[len(name) + 1 :]: value for key, value in files.items() if key.startswith(name + "/")
+    }
+    step = int(root.name.split("-")[-1])
+    state = _json(root / "trainer_state.json") if "trainer_state.json" in local else None
+    if state is not None:
+        _need(
+            type(state.get("global_step")) is int and state["global_step"] == step,
+            "Trainer global_step must match its checkpoint directory.",
+            root,
+        )
+    model_config = _json(root / "config.json") if "config.json" in local else None
+    weights = sorted(
+        key
+        for key in local
+        if key.endswith(".safetensors") or key.startswith("pytorch_model") and key.endswith(".bin")
+    )
+    indexes = sorted(key for key in local if key.endswith(".index.json"))
+    missing = []
+    for index in indexes:
+        mapping = _json(root / index).get("weight_map")
+        _need(
+            isinstance(mapping, dict) and mapping,
+            "Checkpoint index requires a nonempty weight_map.",
+            root / index,
+        )
+        for shard in mapping.values():
+            _need(
+                isinstance(shard, str)
+                and re.fullmatch(r"[A-Za-z0-9_.-]+", shard)
+                and shard.endswith((".safetensors", ".bin")),
+                "Checkpoint shard references must be local weight filenames.",
+                root / index,
+            )
+            if shard not in local:
+                missing.append(shard)
+    tokenizer = {
+        key: value
+        for key, value in local.items()
+        if key.startswith(
+            (
+                "tokenizer",
+                "special_tokens",
+                "added_tokens",
+                "vocab",
+                "merges",
+                "chat_template",
+                "spiece",
+                "sentencepiece",
+            )
+        )
+    }
+    observed = (
+        model_config is not None
+        and bool(weights)
+        and all(local[name]["bytes"] > 0 for name in weights)
+        and "tokenizer_config.json" in tokenizer
+        and (
+            any(
+                name in tokenizer
+                for name in (
+                    "tokenizer.json",
+                    "tokenizer.model",
+                    "spiece.model",
+                    "sentencepiece.bpe.model",
+                )
+            )
+            or "vocab.json" in tokenizer
+            and "merges.txt" in tokenizer
+        )
+        and not missing
+        and (inference or state is not None)
+    )
+    return {
+        "path": name,
+        "kind": "inference" if inference else "trainer",
+        "step": step,
+        "trainer_global_step": state["global_step"] if state else None,
+        "required_files_observed": observed,
+        "resume_qualified": False,
+        "weights": weights,
+        "indexes": indexes,
+        "missing_shards": sorted(set(missing)),
+        "tokenizer_files": tokenizer,
+        "files": local,
+        "trainer_state": state,
+        "model_config": model_config,
+    }
+
+
+def _receipt(path, run, handoff_id):
+    value = _json(path)
+    _need(
+        set(value)
+        == {"schema_version", "kind", "handoff_id", "run_directory", "exit_code", "simulation"}
+        and type(value["schema_version"]) is int
+        and value["schema_version"] == 1
+        and value["kind"] == "native_process_result"
+        and value["handoff_id"] == handoff_id
+        and value["run_directory"] == str(run)
+        and type(value["exit_code"]) is int
+        and type(value["simulation"]) is bool,
+        "Process result must bind this handoff/run and declare integer exit_code and boolean simulation.",
+        run,
+    )
+    return value
+
+
+def _report(handoff, manifest, run, submitted, files, retained_run, process):
+    effective = load_mapping(retained_run / "config.yaml") if "config.yaml" in files else None
+    if effective is not None:
+        _need(
+            _contains(submitted, effective),
+            "Native frozen config differs from the prepared settings.",
+            run / "config.yaml",
+        )
+    checkpoints = []
+    names = sorted(
+        {
+            "/".join(name.split("/")[:2])
+            for name in files
+            if re.match(
+                r"^(checkpoints/checkpoint-[1-9][0-9]*|inference_checkpoints/step-[1-9][0-9]*)/",
+                name,
+            )
+        }
+    )
+    for name in names:
+        checkpoints.append(_checkpoint(retained_run, name, files, name.startswith("inference_")))
+    metrics = (
+        _json(retained_run / "checkpoints/train_results.json")
+        if "checkpoints/train_results.json" in files
+        else None
+    )
+    completed = (
+        effective is not None
+        and metrics is not None
+        and any(
+            item["kind"] == "trainer"
+            and item["required_files_observed"]
+            and item["trainer_global_step"] == submitted["training"]["max_steps"]
+            for item in checkpoints
+        )
+    )
+    if process is not None and process["exit_code"] != 0:
+        status = "failed"
+    elif completed and process is not None:
+        status = "completed"
+    else:
+        status = "partial" if files else "missing"
+    return {
+        "schema_version": 1,
+        "kind": "native_training_collection",
+        "handoff_id": manifest["handoff_id"],
+        "handoff_directory": str(handoff),
+        "run_directory": str(run),
+        "run_name": submitted["run_name"],
+        "training_owner": manifest["training_owner"],
+        "status": status,
+        "simulation": True
+        if manifest.get("simulation") is True
+        else (process["simulation"] if process is not None else None),
+        "release_eligible": False,
+        "runtime_qualified": False,
+        "runtime": None,
+        "model_provenance": None,
+        "execution": process,
+        "native_training_returned": metrics is not None,
+        "requested_steps": submitted["training"]["max_steps"],
+        "consumption": {
+            "granularity": "checkpoint_step_only",
+            "rows": None,
+            "tokens": None,
+            "max_observed_global_step": max(
+                (
+                    item["trainer_global_step"]
+                    for item in checkpoints
+                    if item["trainer_global_step"] is not None
+                ),
+                default=None,
+            ),
+        },
+        "submitted_configuration": submitted,
+        "native_frozen_configuration": effective,
+        "metrics": metrics,
+        "checkpoints": checkpoints,
+        "files": files,
+        "claim": "Observed native outputs and content identities; checkpoint files are not certified resumable, row consumption and runtime provenance remain unknown.",
+    }
+
+
+def collect_training(
+    handoff_dir: Path, output_dir: Path, *, execution_receipt: Path | None = None
+) -> dict:
+    """Publish a new local evidence report; never overwrite, train or load weights."""
+    handoff, output = _path(handoff_dir), _path(output_dir)
+    _need(handoff.is_dir(), "Supply an existing prepared native handoff.", handoff)
+    _need(
+        not output.exists(),
+        "Choose a new collection directory; evidence is never overwritten.",
+        output,
+    )
+    manifest = _json(handoff / "manifest.json")
+    _need(
+        manifest.get("handoff_id")
+        == digest({key: value for key, value in manifest.items() if key != "handoff_id"})
+        and manifest.get("kind") == "native_campaign_handoff"
+        and type(manifest.get("schema_version")) is int
+        and manifest["schema_version"] == 1
+        and ("simulation" not in manifest or type(manifest["simulation"]) is bool)
+        and manifest.get("training_owner") == {"repository": UPSTREAM, "revision": REVISION},
+        "The handoff identity or pinned native owner is invalid.",
+        handoff,
+    )
+    verify_files(
+        handoff, {**manifest["files"], "manifest.json": file_entry(handoff / "manifest.json")}
+    )
+    submitted = load_mapping(handoff / "config.yaml")
+    name = submitted.get("run_name")
+    _need(
+        isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name),
+        "Invalid native run_name.",
+        handoff,
+    )
+    run = _path(manifest["run_directory"])
+    _need(
+        str(run) == manifest["run_directory"]
+        and run == _path(submitted["paths"]["output_base"]) / name
+        and str(run.parent) == manifest["local_paths"]["output_root"],
+        "Prepared run directory does not match its configured ownership.",
+        run,
+    )
+    _need(
+        not any(
+            output.is_relative_to(source) or source.is_relative_to(output)
+            for source in (handoff, run)
+        ),
+        "Keep collection output separate from handoff and native output directories.",
+        output,
+    )
+    with _run_lock(run):
+        files = _inventory(run)
+        receipt = (
+            _path(execution_receipt)
+            if execution_receipt is not None
+            else (run / "process-result.json" if "process-result.json" in files else None)
+        )
+        output.parent.mkdir(parents=True, exist_ok=True)
+        stage = Path(tempfile.mkdtemp(prefix=".pending-native-", dir=output.parent))
+        try:
+            retained = {}
+            for name, pin in files.items():
+                if (
+                    Path(name).suffix in {".json", ".yaml", ".yml", ".log", ".txt", ".jinja"}
+                    and pin["bytes"] <= MAX_CONTROL_BYTES
+                ):
+                    copied = _file_metadata(run / name, stage / "native" / name)
+                    _need(
+                        copied == {"sha256": pin["sha256"], "size": pin["bytes"]},
+                        "Native control file changed during collection.",
+                        name,
+                    )
+                    retained["native/" + name] = pin
+            for name in ("manifest.json", "config.yaml", "preparation.json", "command.json"):
+                copied = _file_metadata(handoff / name, stage / "handoff" / name)
+                retained["handoff/" + name] = {"sha256": copied["sha256"], "bytes": copied["size"]}
+            _need(
+                load_mapping(stage / "handoff/config.yaml") == submitted
+                and _json(stage / "handoff/manifest.json") == manifest,
+                "Handoff controls changed during collection.",
+                handoff,
+            )
+            process = None
+            if receipt is not None:
+                copied = _file_metadata(receipt, stage / "execution/process-result.json")
+                pin = {"sha256": copied["sha256"], "bytes": copied["size"]}
+                _need(
+                    "process-result.json" not in files or files["process-result.json"] == pin,
+                    "Explicit and native process results disagree; retain one unambiguous attempt.",
+                    receipt,
+                )
+                retained["execution/process-result.json"] = pin
+                process = _receipt(
+                    stage / "execution/process-result.json", run, manifest["handoff_id"]
+                )
+                _need(
+                    file_entry(receipt) == pin, "Process result changed during collection.", receipt
+                )
+            report = _report(handoff, manifest, run, submitted, files, stage / "native", process)
+            _need(
+                _inventory(run) == files,
+                "Native outputs changed during collection; retry after the writer exits.",
+                run,
+            )
+            verify_files(
+                handoff, {**manifest["files"], "manifest.json": retained["handoff/manifest.json"]}
+            )
+            report["retained_files"] = retained
+            report["collection_id"] = digest(report)
+            _write(stage / "report.json", canonical_json(report))
+            _sync(stage)
+            with _publication_lock(output.parent / ("." + output.name + ".native-collection.lock")):
+                _need(
+                    not output.exists() and not output.is_symlink(),
+                    "Another publisher created this collection; choose a new output.",
+                    output,
+                )
+                os.rename(stage, output)
+                _sync(output.parent)
+        finally:
+            if stage.exists():
+                shutil.rmtree(stage)
+    return {**report, "output": str(output)}
