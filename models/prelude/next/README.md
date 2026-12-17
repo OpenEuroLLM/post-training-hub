@@ -39,6 +39,8 @@ accelerate launch --config_file /path/to/new-prepared-run/accelerate.yaml \
 
 Generated inputs are immutable. To change settings, edit the authored YAML and prepare a new handoff in a fresh directory. Before training, `launch.py` verifies prepared config/data/template/profile hashes, rechecks the tokenizer inventory, and reproduces the exact token IDs and supervision masks from the CPU preparation receipt. `launch.py` registers the qualified corrected chat template in the training repository's names-only template registry and invokes upstream `train.py`; using this launcher preserves intended assistant-turn supervision (the raw Qwen template alone limits supervision to the final user exchange, which can include multiple assistant tool-call turns).
 
+The execution site must expose exactly one allocated GPU to this worker. The launcher checks this before native training; it does not choose a device or fall back to CPU training.
+
 ## Scope, review, and next steps
 
 - **Handoff vs. execution:** CPU preparation and the pinned native-consumer checks have passed. `campaign prepare` does not schedule or run training; GPU execution through this new native launcher remains unqualified. Cluster submission and site bindings stay separate.

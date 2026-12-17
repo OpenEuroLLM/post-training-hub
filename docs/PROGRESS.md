@@ -23,15 +23,17 @@ failure that a direct tokenizer-only test missed. No model forward or training
 step runs in this check. Reproduce it with
 [`scripts/qualify_native_campaign.sh`](../qualification/native/README.md).
 
-The campaign command passed 79 focused tests with 100% coverage of its 186
-statements and 34 branches at `4bdea4b`; 38 existing CLI/consumer regressions also
+The campaign command passed 93 focused tests with 100% coverage of its 192
+statements and 34 branches at `c718d62`; 38 existing CLI/consumer regressions also
 passed. A fresh isolated Terra authoring spot-check passed both mechanical and
 independent narrative review: change one training budget, check the campaign,
 identify the next bindings and PR evidence, and reject a false production-ready
 claim. This is a scoped usability result, not another full acceptance matrix.
 Gemini 4 Neon authored the new front door and kept the full CPU workflow in a
-separate guide. Opus found launch-time drift gaps in its first review; fixes and
-their independent follow-up review are tracked separately.
+separate guide. [The two Opus reviews](reviews/native-campaign.md) retain their
+findings and fix dispositions. A later resource check also refuses native launch
+unless the execution site exposes exactly one allocated GPU; subprocess tests
+exercise zero, one and eight shimmed devices without using GPU resources.
 
 Incremental work is pushed to `codex/prelude-reference-hub` as it lands. The
 larger accepted-replacement claim remains subject to the gates below; a pushed

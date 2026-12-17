@@ -93,7 +93,7 @@ Commit authored changes under `models/prelude/next/` in Git while keeping filled
 
 ### Canonical evaluation (`configs/evaluation.yaml`)
 
-Canonical scientific evaluation is owned by pinned `oellm-eval` and upstream harnesses, anchored in the consortium evaluation policy—with the Stage 3 development subset tracked in [OpenEuroLLM/Taskboard#464](https://github.com/OpenEuroLLM/Taskboard/issues/464).
+Canonical scientific evaluation is owned by pinned `oellm-eval` and upstream harnesses. Bind the campaign subset to the consortium evaluation policy discussed in [OpenEuroLLM/Taskboard#464](https://github.com/OpenEuroLLM/Taskboard/issues/464); the discussion is still open.
 
 - A fully qualified `oellm-eval` receipt adapter for importing runtime execution receipts into the hub is **still pending binding**.
 - Do not confuse local greedy generation screens (`transformers-greedy-screen@1` in the bounded GPU workflow below) with canonical scientific evaluation.
