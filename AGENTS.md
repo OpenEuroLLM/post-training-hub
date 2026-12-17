@@ -2,7 +2,12 @@
 
 Read `NORTH_STAR.md`, `docs/SPEC.md`, and `docs/PROGRESS.md` when starting or
 reorienting. This reference was developed independently and replaces the old hub
-on its own branch. Do not submit cluster jobs, use GPUs or download full datasets.
+on its own branch. The initial CPU-only restriction was superseded on 17 December
+2026: the user explicitly authorized reserving one TensorWave node through Slurm
+and using actual GPUs to qualify the workflow. Keep that work within one owned
+allocation, use bounded datasets and release resources when finished. Do not
+alter other users' jobs or download full datasets. TensorWave-specific settings
+belong in a separate execution-site template; LUMI is the next intended site.
 The user subsequently authorized a new replacement branch pushed to
 OpenEuroLLM/post-training-hub after full workflow acceptance; preserve main and
 prelude-sft-v0.1. No artifact/dataset/model uploads or unrelated publication.

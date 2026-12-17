@@ -20,6 +20,33 @@ Training engines, evaluators, judges, artifact storage and execution sites
 must remain replaceable behind small contracts. Keep scientific choices
 separate from site bindings, and keep receipt evidence separate from policy.
 
+Clarification, 17 December 2026: reuse the OpenEuroLLM WP3 data team's tools
+and pipelines wherever they meet the required semantics, starting with
+`training-data-packer` and its annotation ecosystem. The hub may need its own
+strict canonical conversation format and canonicalization. That does not justify
+reimplementing compatible filtering, sampling, annotation handling, packaging,
+sharding or metrics. Prefer pinned upstream producers with small adapters and
+independent input/output validation; record concrete gaps before adding local
+processing or proposing changes to an owning project.
+
+Data processing must be independent of the training backend. Do not make
+`OpenEuroLLM/post-training`, its transforms, or Megatron tokenization the required
+data path. Preserve messages, tools, reasoning, stable source identities and
+observations in a backend-neutral build. Rendering, tokenization, loss masks and
+framework-specific exports are explicit downstream adapters. Switching trainers
+must not require replacing the data pipeline or losing its provenance.
+
+Exercise real upstream CPU stages on bounded fixtures; replace GPU or model
+inference only at its actual boundary. A working hub-local shim and passing
+contract tests do not establish that the upstream pipeline is integrated.
+
+WP3 tools may assume documents rather than structured chat. Surface demonstrated
+misalignments to Jonathan as decision points when choosing between an upstream
+feature request, a local adapter, or a limitation of the supported workflow.
+Provide a minimal example, the effect on chat semantics or evidence, available
+options and a recommendation. Do not silently flatten conversations, drop fields,
+reinterpret annotations or relax required checks to make an upstream tool fit.
+
 Use small samples of EVERY dataset considered for Prelude. Exercise formats,
 canonicalization, cleaning, annotations, selection and real CPU tokenization
 and masks. Never download full corpora. LLM judges and GPU work may be shimmed,
@@ -47,6 +74,15 @@ a new branch of `OpenEuroLLM/post-training-hub` and pushing that branch once the
 work is accepted. The historical Prelude pipeline is retained on
 `prelude-sft-v0.1`. Preserve main and that branch; publish only the new replacement
 branch, with qualified reference code and sanitized evidence.
+
+GPU qualification update, 17 December 2026: reserve one TensorWave node through
+Slurm and make the workflow work on actual GPUs, preserving the CPU shim path.
+Use bounded data and retain real execution, preparation, training and evaluation
+evidence; simulated receipts cannot stand in for these checks. Keep all
+TensorWave-specific scheduler, filesystem, software and device bindings in its
+execution-site configuration. The next target is LUMI, using the same scientific
+workflow and independent training/data interfaces with a second site binding.
+Do not label the future LUMI implementation qualified before it has been run.
 
 Code qualification alone is not completion. Maintain an explicit acceptance
 matrix from these user goals to workflows, independent predicates and live

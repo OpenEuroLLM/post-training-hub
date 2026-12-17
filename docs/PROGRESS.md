@@ -6,6 +6,19 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 The CPU reference has passed acceptance on frozen candidate `2f3aef3`.
 
+**WP3 integration follow-up (17 December):** The accepted reference still runs
+most data processing in hub-local code. Upstream pipeline reuse is not complete.
+The next integration must reuse compatible WP3 tools, beginning with
+`training-data-packer`, while keeping canonical conversations and data processing
+independent of the training backend. This clarification is recorded in
+[NORTH_STAR.md](../NORTH_STAR.md); the acceptance results below describe the
+existing CPU reference, not a qualified WP3 adapter.
+
+The user has now authorized one TensorWave Slurm node for real GPU integration.
+That work is in progress, with environment bindings kept separate so LUMI can
+follow as a second site. The CPU acceptance below remains the retained baseline;
+real GPU and WP3 integration need their own receipts and qualification.
+
 - **Offline qualification:** All **2,220 tests passed**, covering **100% of 9,300 package statements and 3,484 branches**. The actual Prelude CPU consumer has six passing cases; the fresh author/reviewer journey passed all 32 commands. The scientific implementation is unchanged from those separate checks.
 - **Fresh live acceptance:** **44/44 Luna/Terra cells and 74/74 stages passed**, including every composed campaign and both review directions. Independent verification rechecked retained workspaces, receipts, reports, versions and budgets. The [final matrix](AGENT_MATRIX_FINAL.json) contains original grades from this one frozen candidate; earlier failed grades remain in their historical ledgers.
 - **Dataset coverage:** Bounded qualification covers **34/48** top-level entries, **48/48** Propella components and **258 retained rows**. Eleven historical local artifacts and three restricted sources remain unavailable. Parsing success does not grant dataset-quality or final-training approval.
