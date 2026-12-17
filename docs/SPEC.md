@@ -28,6 +28,39 @@ identities, leaving runtime verification and the existing execution-site layer
 separate. Native input path hashes alone do not authenticate upstream model
 provenance or satisfy dataset admission.
 
+The current native handoff uses version 2 training plans and bindings. A plan
+points to a standalone producer-native YAML file; bindings supply local assets
+and the site's container/Slurm settings. The adapter exports the pinned clean
+producer source, applies its explicitly retained integration patch, and invokes
+the producer's `prepare_run.py` check and preparation. The native producer owns
+configuration validation, code freezing, container invocation and distributed
+launch. The execution adapter owns allocation and one outer `srun` step. There
+must be exactly one container/distributed launcher in the resulting command.
+Existing version 1 handoffs remain readable.
+
+Native handoff contracts:
+
+- N01: retain upstream revision, patch bytes, exported source, local input
+  identities, native preparation result and every launch/configuration file.
+  Reject authored settings that would be silently replaced by adapter fields.
+- N02: one run lock protects preparation, the entire worker lifetime and
+  collection. Independent attempts retain distinct launch files and execution
+  directories. Two continuations must not write the same run concurrently.
+  Shared-filesystem lock behavior requires a site qualification.
+- N03: scientific settings stay in native YAML; machine paths and scheduler,
+  container and device settings stay in site bindings. The supported native
+  adapter targets one node with one or more GPUs; this is a capability boundary,
+  not evidence that every distributed strategy is qualified.
+- N04: the producer verifies the prepared token/label reference through its
+  actual training dataset and collator before updates, including supported
+  packing. A tokenizer-only agreement does not establish trainer supervision.
+- N05: fresh and resumed attempts are explicit. Collection retains failure and
+  process evidence; increasing checkpoint counters alone does not prove native
+  optimizer, scheduler or sampler restoration.
+
+See [native integration](NATIVE_INTEGRATION.md) for the executable interface and
+[upstream gaps](UPSTREAM_GAPS.md) for temporary producer changes and ownership.
+
 `hub campaign collect HANDOFF --output NEW_DIRECTORY` collects native outputs
 after the worker exits. It verifies the immutable handoff and run ownership,
 holds the launcher's run lock, retains bounded controls, inventories weights
@@ -80,7 +113,7 @@ example. `hub demo --workspace DIRECTORY` runs the entire two-arm reference
 workflow. Normal commands accept `--json` with stable `{ok, result}` or
 `{ok: false, error: {code, message, location, hint}}`. Human failures name the
 field and next correction. Configs use YAML with unknown keys rejected,
-schema_version 1, and no implicit environment interpolation or inheritance
+explicit schema versions, and no implicit environment interpolation or inheritance
 except the treatment's explicitly allowed overrides of the baseline.
 
 Model homes: `models/<line>/<release>/{model.yaml,experiments,configs,reports,release}`.
@@ -267,6 +300,30 @@ simulation-scoped recommendation. Real promotion requires real qualification.
 E08: audit existing oellm-eval and stores before integration; use local artifact
 store as CPU reference, not a new authoritative consortium service. Missing
 upstream receipt hooks are reported with precise integration gaps.
+
+Taskboard #464 selection belongs in `oellm-eval`, alongside native generation and
+grading. Original tournament rules and proposed incumbent, practical-margin and
+budget policies remain separately named calibration profiles. Unresolved policy
+choices block scoring under that profile; a smaller declared development profile
+may run independently. It does not stand in for the complete matrix.
+
+The selection contract pairs exact question populations and, when present, their
+content identities. It requires explicit metric units, scales and directions,
+complete declared slots, process evidence, infrastructure-loss checks and retained
+zero-score trace reviews. Policy-defined quality floors apply independently of
+ranking, including reference-only benchmarks and language/mode groups. A failed
+or missing check must not disappear through population intersection or averaging.
+Unknown output-token counts block efficiency claims rather than becoming zero.
+Replicas contribute to each question's score, not the uncertainty sample count.
+Correlated translated questions require an explicit statistical assumption and
+qualification before release use. A successful calibration comparison always
+keeps release approval separate.
+
+Native adapters retain raw outputs, per-item grades, failures and fixed subset
+manifests. Development, sanity and held-out populations remain distinct; bounded
+diagnostics never become release evidence by renaming them. Specialized matrix
+routes need their own native adapter/grader qualification. Their support status
+must be visible rather than inferred from the generic scorer's capabilities.
 
 ## 7. Acceptance and test traceability
 
