@@ -1,0 +1,400 @@
+{
+  "schema_version": 1,
+  "kind": "prelude_public_asset_metadata",
+  "observed_at": "2026-12-17",
+  "model": {
+    "repository": "openeurollm/prelude-base",
+    "revision": "d179f87eaad5cb96ac74d94fb9ef1ce40de5cee6",
+    "configuration": {
+      "architectures": [
+        "Qwen3ForCausalLM"
+      ],
+      "model_type": "qwen3",
+      "hidden_size": 4096,
+      "intermediate_size": 12288,
+      "num_hidden_layers": 36,
+      "num_attention_heads": 32,
+      "num_key_value_heads": 8,
+      "vocab_size": 262145,
+      "max_position_embeddings": 262144,
+      "rope_theta": 20000000,
+      "torch_dtype": null,
+      "dtype": "bfloat16",
+      "tie_word_embeddings": false,
+      "eos_token_id": 2,
+      "bos_token_id": 1,
+      "pad_token_id": 262144
+    },
+    "files": [
+      {
+        "path": ".gitattributes",
+        "bytes": 2101
+      },
+      {
+        "path": "README.md",
+        "bytes": 16469
+      },
+      {
+        "path": "added_tokens.json",
+        "bytes": 22
+      },
+      {
+        "path": "config.json",
+        "bytes": 1639
+      },
+      {
+        "path": "figures/EN_Co-fundedbytheEU_RGB_BLACK.png",
+        "bytes": 63434
+      },
+      {
+        "path": "figures/Prelude-9b-Public_Summary_of_Training_Content_for_GeneralPurpose_AI_models.docx.pdf",
+        "bytes": 323320
+      },
+      {
+        "path": "figures/Prelude-annealing-datasets.png",
+        "bytes": 55079
+      },
+      {
+        "path": "figures/Prelude-data-distribution-annealing.png",
+        "bytes": 52304
+      },
+      {
+        "path": "figures/Prelude-data-distribution-pre-annealing.png",
+        "bytes": 46201
+      },
+      {
+        "path": "figures/Prelude-preannealing-datasets.png",
+        "bytes": 67289
+      },
+      {
+        "path": "figures/cofounded-logo.png",
+        "bytes": 91169
+      },
+      {
+        "path": "figures/oellm-logo-dark.png",
+        "bytes": 19242
+      },
+      {
+        "path": "figures/oellm-logo-light.png",
+        "bytes": 9143
+      },
+      {
+        "path": "figures/oellm-logo.svg",
+        "bytes": 6924
+      },
+      {
+        "path": "figures/plot_results_english_decontaminated_only.png",
+        "bytes": 199513
+      },
+      {
+        "path": "figures/plot_results_english_decontaminated_only.svg",
+        "bytes": 86912
+      },
+      {
+        "path": "figures/plot_results_finnish_all.png",
+        "bytes": 239030
+      },
+      {
+        "path": "figures/plot_results_finnish_all.svg",
+        "bytes": 100450
+      },
+      {
+        "path": "figures/plot_results_german_all.png",
+        "bytes": 235193
+      },
+      {
+        "path": "figures/plot_results_german_all.svg",
+        "bytes": 94386
+      },
+      {
+        "path": "figures/plot_results_multilingual_decontaminated_only.png",
+        "bytes": 174133
+      },
+      {
+        "path": "figures/plot_results_multilingual_decontaminated_only.svg",
+        "bytes": 79077
+      },
+      {
+        "path": "figures/plot_results_norwegian_all.png",
+        "bytes": 422754
+      },
+      {
+        "path": "figures/plot_results_norwegian_all.svg",
+        "bytes": 146928
+      },
+      {
+        "path": "figures/prelude-horizontal-on-dark.svg",
+        "bytes": 9052
+      },
+      {
+        "path": "figures/prelude-horizontal-on-light.svg",
+        "bytes": 9052
+      },
+      {
+        "path": "generation_config.json",
+        "bytes": 221
+      },
+      {
+        "path": "merges.txt",
+        "bytes": 1671853
+      },
+      {
+        "path": "model.safetensors",
+        "bytes": 18187181536
+      },
+      {
+        "path": "samples.json",
+        "bytes": 457099
+      },
+      {
+        "path": "special_tokens_map.json",
+        "bytes": 2697
+      },
+      {
+        "path": "tokenizer.json",
+        "bytes": 37806860
+      },
+      {
+        "path": "tokenizer.model",
+        "bytes": 4876269
+      },
+      {
+        "path": "tokenizer_config.json",
+        "bytes": 22477
+      },
+      {
+        "path": "validation.json",
+        "bytes": 43774
+      },
+      {
+        "path": "vocab.json",
+        "bytes": 2776833
+      }
+    ]
+  },
+  "dataset": {
+    "repository": "OpenEuroLLM/prelude-v0.1-phase-1",
+    "revision": "54bbe51c9e63a6f7151bbc055dca95861f4c39f7",
+    "files": [
+      {
+        "path": ".gitattributes",
+        "bytes": 2504
+      },
+      {
+        "path": "LICENSE.md",
+        "bytes": 1289
+      },
+      {
+        "path": "README.md",
+        "bytes": 4505
+      },
+      {
+        "path": "data/train-00000-of-00047.parquet",
+        "bytes": 505712718
+      },
+      {
+        "path": "data/train-00001-of-00047.parquet",
+        "bytes": 504541886
+      },
+      {
+        "path": "data/train-00002-of-00047.parquet",
+        "bytes": 506301621
+      },
+      {
+        "path": "data/train-00003-of-00047.parquet",
+        "bytes": 504758674
+      },
+      {
+        "path": "data/train-00004-of-00047.parquet",
+        "bytes": 505927622
+      },
+      {
+        "path": "data/train-00005-of-00047.parquet",
+        "bytes": 504936152
+      },
+      {
+        "path": "data/train-00006-of-00047.parquet",
+        "bytes": 504174146
+      },
+      {
+        "path": "data/train-00007-of-00047.parquet",
+        "bytes": 502736518
+      },
+      {
+        "path": "data/train-00008-of-00047.parquet",
+        "bytes": 506121895
+      },
+      {
+        "path": "data/train-00009-of-00047.parquet",
+        "bytes": 505459497
+      },
+      {
+        "path": "data/train-00010-of-00047.parquet",
+        "bytes": 504832104
+      },
+      {
+        "path": "data/train-00011-of-00047.parquet",
+        "bytes": 505817555
+      },
+      {
+        "path": "data/train-00012-of-00047.parquet",
+        "bytes": 503677708
+      },
+      {
+        "path": "data/train-00013-of-00047.parquet",
+        "bytes": 505856219
+      },
+      {
+        "path": "data/train-00014-of-00047.parquet",
+        "bytes": 504534834
+      },
+      {
+        "path": "data/train-00015-of-00047.parquet",
+        "bytes": 503599611
+      },
+      {
+        "path": "data/train-00016-of-00047.parquet",
+        "bytes": 504871239
+      },
+      {
+        "path": "data/train-00017-of-00047.parquet",
+        "bytes": 505736157
+      },
+      {
+        "path": "data/train-00018-of-00047.parquet",
+        "bytes": 504893281
+      },
+      {
+        "path": "data/train-00019-of-00047.parquet",
+        "bytes": 505499606
+      },
+      {
+        "path": "data/train-00020-of-00047.parquet",
+        "bytes": 505667887
+      },
+      {
+        "path": "data/train-00021-of-00047.parquet",
+        "bytes": 502947302
+      },
+      {
+        "path": "data/train-00022-of-00047.parquet",
+        "bytes": 505272812
+      },
+      {
+        "path": "data/train-00023-of-00047.parquet",
+        "bytes": 505232291
+      },
+      {
+        "path": "data/train-00024-of-00047.parquet",
+        "bytes": 505545639
+      },
+      {
+        "path": "data/train-00025-of-00047.parquet",
+        "bytes": 505040437
+      },
+      {
+        "path": "data/train-00026-of-00047.parquet",
+        "bytes": 504706081
+      },
+      {
+        "path": "data/train-00027-of-00047.parquet",
+        "bytes": 504887376
+      },
+      {
+        "path": "data/train-00028-of-00047.parquet",
+        "bytes": 504107620
+      },
+      {
+        "path": "data/train-00029-of-00047.parquet",
+        "bytes": 505533468
+      },
+      {
+        "path": "data/train-00030-of-00047.parquet",
+        "bytes": 504879984
+      },
+      {
+        "path": "data/train-00031-of-00047.parquet",
+        "bytes": 506110857
+      },
+      {
+        "path": "data/train-00032-of-00047.parquet",
+        "bytes": 504442035
+      },
+      {
+        "path": "data/train-00033-of-00047.parquet",
+        "bytes": 505516610
+      },
+      {
+        "path": "data/train-00034-of-00047.parquet",
+        "bytes": 504815016
+      },
+      {
+        "path": "data/train-00035-of-00047.parquet",
+        "bytes": 505058612
+      },
+      {
+        "path": "data/train-00036-of-00047.parquet",
+        "bytes": 505673224
+      },
+      {
+        "path": "data/train-00037-of-00047.parquet",
+        "bytes": 505068496
+      },
+      {
+        "path": "data/train-00038-of-00047.parquet",
+        "bytes": 505719233
+      },
+      {
+        "path": "data/train-00039-of-00047.parquet",
+        "bytes": 504792928
+      },
+      {
+        "path": "data/train-00040-of-00047.parquet",
+        "bytes": 507283431
+      },
+      {
+        "path": "data/train-00041-of-00047.parquet",
+        "bytes": 505190930
+      },
+      {
+        "path": "data/train-00042-of-00047.parquet",
+        "bytes": 506050376
+      },
+      {
+        "path": "data/train-00043-of-00047.parquet",
+        "bytes": 504763331
+      },
+      {
+        "path": "data/train-00044-of-00047.parquet",
+        "bytes": 505384137
+      },
+      {
+        "path": "data/train-00045-of-00047.parquet",
+        "bytes": 503818246
+      },
+      {
+        "path": "data/train-00046-of-00047.parquet",
+        "bytes": 70564242
+      },
+      {
+        "path": "manifest.json",
+        "bytes": 10444
+      }
+    ]
+  },
+  "qualification": "Metadata availability and model configuration only. No model weights or corpus fetched. Base equivalence, component admission and exact training-population approval remain open.",
+  "retained_files": {
+    "model-config/config.json": {
+      "bytes": 1639,
+      "sha256": "78144856440cc3df776f7375f281161e8c64edd407d39acae64fc8145e33dc33"
+    },
+    "dataset-card/README.md": {
+      "bytes": 4505,
+      "sha256": "4bccfab073da8d5dc3bca1c0d6319aba3c6893f5bf944ae19c1614e5f2c6509c"
+    },
+    "metadata.json": {
+      "bytes": 9159,
+      "sha256": "0522ad8d059a5cb902c85c6aa07ed4786bf41a17d166da818df25a91ea38542c"
+    }
+  }
+}

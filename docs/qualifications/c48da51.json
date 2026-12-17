@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "kind": "cpu_qualification",
+  "candidate": "c48da51d31653d95fb5812d34fc0cfd3e1c6a0a3",
+  "tree": "458a82e8697ba47d6b3937bcb38cf55cdd200573",
+  "status": "passed",
+  "scope": "Every test collected from the default tests/ CPU suite. Opt-in native/framework and live-agent checks retain separate qualification evidence.",
+  "collected": 3698,
+  "passed": 3698,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 0,
+  "workers": 4,
+  "every_collected_node_exactly_once": true,
+  "source_bytes_unchanged": true,
+  "all_tracked_files_match_candidate": true,
+  "tracked_files": 697,
+  "worktree_clean": true,
+  "coverage_source_paths_match_frozen_checkout": true,
+  "independent_audit_passed": true,
+  "independent_audit_checks": 22,
+  "modules": 75,
+  "coverage": {
+    "covered_lines": 12978,
+    "num_statements": 12978,
+    "percent_covered": 100.0,
+    "percent_covered_display": "100",
+    "missing_lines": 0,
+    "excluded_lines": 11,
+    "percent_statements_covered": 100.0,
+    "percent_statements_covered_display": "100",
+    "num_branches": 4484,
+    "num_partial_branches": 0,
+    "covered_branches": 4484,
+    "missing_branches": 0,
+    "percent_branches_covered": 100.0,
+    "percent_branches_covered_display": "100"
+  },
+  "excluded_line_scope": "Only Protocol method ellipsis declarations and adjacent blank lines; no executable implementation, source pragmas or custom exclusion rules.",
+  "exclusion_audit_passed": true,
+  "shards": [
+    {
+      "shard": 0,
+      "tests": 925,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 1006.39
+    },
+    {
+      "shard": 1,
+      "tests": 925,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 1356.432
+    },
+    {
+      "shard": 2,
+      "tests": 924,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 978.386
+    },
+    {
+      "shard": 3,
+      "tests": 924,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 917.221
+    }
+  ],
+  "execution": "CPU development host; accelerator visibility disabled and model/dataset tools configured offline. No GPU or cluster execution.",
+  "raw_artifacts": {
+    "summary.json": "f7e91b7f274e1a746193bc9c6676b0c0d471cb4e3c6df42ff78c526d88d87642",
+    "plan.json": "580a5099afbfd11fe239c0bfed1c744f951971200005afdaf36ea59d0b6fc2a2",
+    "collection.txt": "0690963a5709e8e500f462c131550743a1388ca0a40b87ba8b805380d5b9802c",
+    "junit-audit.json": "6c554983236f713313e0cf2158dfb215be7bf82a3833e527849286b5ed269df9",
+    "coverage-source-audit.json": "cf45c18add4893f8fbd96792218c0ee6fc9ef43ad09766b7790ab81292f999b4",
+    "independent-audit.json": "563fca22a5821be824529a5e76e9b074186283412a7ae04d842b9b8f53905e2e",
+    "source-before.json": "cb8322c98af5c6af622c24417ad0551a9404d113c705b4439e15896dc3f0c3b3",
+    "source-after.json": "cb8322c98af5c6af622c24417ad0551a9404d113c705b4439e15896dc3f0c3b3",
+    "environment.json": "ab65aa11612120e460ea8be4da46fd98b9d28d98a44d89b6fbbcb76c1d1ee665",
+    "coverage.json": "10b91534b5c1a648d892f2553230c96593c0d3ec9820953b554bd19d932c7ff5",
+    "coverage.txt": "f9b0eb88117b9ec54468a8869faab2d205106d2480bbc192b4f39f71540159e9",
+    ".coverage": "1a63799b6cef6adbb5d38a5ace86c0ebdd7c92d280a4248ead0f58545525d342",
+    "retained-runner.py": "85c4607481b490a1b4f8d1643bb8be7ed2d9f1ba0c3587e6b67a1175437f6358",
+    "retained-independent-auditor.py": "8b86bbe4f8d0214454a5987fb3979ea03bf8ae944f37ee809cb5c5b6077855ed",
+    "retained-exclusion-auditor.py": "74c837062c97f03b944c770537551768756e9afe121fc174500287e31e731276",
+    "exclusion-audit.json": "dbcd2b47d44ec5e66565c730419dceec2c1375781ca6879c98921440c05f9c0e",
+    "shard0.xml": "f5a6d74d6647ec9e34c71a574a80255e3bfff16e29650732ac235d5645902ca5",
+    "shard0.json": "9fdfd8a50a85e6803256fd17b6fa5dc45639911c67690dfeb20d15f837b63964",
+    "shard0.txt": "07987835e8432a3436ef7da4da736f632b23435c450bbd3bac2b79b490d217e5",
+    "shard1.xml": "f277a090c3930a6e475424657078cf5dc3709026e92709a4d9243b33e4070f84",
+    "shard1.json": "cd6b8482d87956d38c518b485549d7156039d10e06f5c95e03bc0b63a93c9d75",
+    "shard1.txt": "2fb86a4eaee74c7c33ecacc4e811a8f8e8404a97fa0cbdb6d5524e147f6d6361",
+    "shard2.xml": "615b04809db67da3d145c3a27c403def71b000df0feb2f0a8e6e9972d21d9a6d",
+    "shard2.json": "35596c529583975977700d44c3755c137ccf0a1efd249ba3fa92e9dc472d8306",
+    "shard2.txt": "bf1d885c05227de47b74f21be6fd61b93b24c083de32e1a4b6561d2694dcc410",
+    "shard3.xml": "cf8cfb38779f53dddd2c2444e068e50b8444c300dbf17b263fa264494a4b5916",
+    "shard3.json": "d10d99763a975aee3b1b7d993c4610c7c84f0e02cf9013d117c00dd312d9a74b",
+    "shard3.txt": "52edfebeb7c8677ed9723ef2ae2b6baf44c4207350e3132d9dd508e117e28a2e"
+  },
+  "claim": "All 3698 collected tests ran exactly once on candidate c48da51 and passed. Separate auditing reconciled JUnit, collection, raw coverage and every tracked file against Git. This does not qualify later source changes, GPU execution, cross-cluster scientific parity or a model release.",
+  "native_consumer_ci": {
+    "candidate": "c48da51d31653d95fb5812d34fc0cfd3e1c6a0a3",
+    "job": "prelude-consumer",
+    "status": "passed",
+    "url": "https://github.com/OpenEuroLLM/post-training-hub/actions/runs/50150000223/job/154645011723",
+    "scope": "Pinned actual Prelude tokenizer/collator acquisition and replay, followed by actual native campaign/standalone packed and unpacked handoff qualification, as defined by this candidate CI workflow. This does not qualify a GPU.",
+    "steps": [
+      {
+        "name": "Set up job",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Run astral-sh/setup-uv@v6",
+        "conclusion": "success"
+      },
+      {
+        "name": "Install the pinned upstream CPU consumer environment",
+        "conclusion": "success"
+      },
+      {
+        "name": "Acquire bounded tokenizer files and qualify the real TRL collator",
+        "conclusion": "success"
+      },
+      {
+        "name": "Replay from retained files with network acquisition disabled",
+        "conclusion": "success"
+      },
+      {
+        "name": "Check out the pinned native training consumer",
+        "conclusion": "success"
+      },
+      {
+        "name": "Qualify the native campaign data handoff without model execution",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Check out the pinned native training consumer",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run astral-sh/setup-uv@v6",
+        "conclusion": "success"
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "conclusion": "success"
+      }
+    ],
+    "retained_job_metadata_sha256": "8862769d21b8104ad18eaaf40358d970da26869d4d92d5da382f75c7a313780f",
+    "workflow_sha256": "7759ff2d4b135586391f5f7a80d4e1d589e4e51e177df0c60031fe1cc1d5b1ee"
+  }
+}

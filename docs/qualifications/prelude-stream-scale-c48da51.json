@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "kind": "local_preparation_cost_probe",
+  "candidate": "c48da51d31653d95fb5812d34fc0cfd3e1c6a0a3",
+  "simulation": true,
+  "status": "passed_after_probe_corrections",
+  "scope": "Actual Prelude tokenizer and streaming hub preparation on synthetic conversations; CPU only. No trainer packing, model loading, GPU execution or full-corpus cost qualification.",
+  "environment": "Locked qualification CPU environment on the development host during concurrent test qualification.",
+  "verification": [
+    "Exact streamed example-array digest, counts and input-token total match the reference receipt.",
+    "Labels agree position-by-position with tokens and assistant masks.",
+    "Last supervised token is SFT EOS 4; padding 262144 receives no loss.",
+    "Original input, native conversational export and reference sidecar retained with byte pins."
+  ],
+  "results": [
+    {
+      "case": "short",
+      "source_rows": 256,
+      "examples": 256,
+      "tokens": 28928,
+      "length_min": 113,
+      "length_max": 113,
+      "supervised_tokens": 3840,
+      "preparation_seconds": 4.944692837074399,
+      "max_rss_kib_process_including_imports": 1282920,
+      "pins": {
+        "effective-template.jinja": {
+          "sha256": "sha256:b60c00f0bd5b3b81a24fa7fd653a33cea6f1ac6b69c401c163abbfa5fe28068f",
+          "bytes": 4709
+        },
+        "source.jsonl": {
+          "sha256": "sha256:ccda279238d7907be56e7d1da36416116539ed332148fb9b774bc6a560924cc5",
+          "bytes": 184722
+        },
+        "preparation-examples.jsonl": {
+          "sha256": "sha256:72e5272922caaa09ce4499861df992e32b7ae71d583a27cac76faac217ac8f49",
+          "bytes": 777984
+        },
+        "preparation.json": {
+          "sha256": "sha256:8924845a0e91bdae7d7c22dbb92d21bca89f847361baca085686b7f926530020",
+          "bytes": 1326
+        },
+        "upstream-template.jinja": {
+          "sha256": "sha256:9c0479e87a6a3445c3b2a0c11827a3fa2604175874f297aca9efa92101a8cd56",
+          "bytes": 4725
+        },
+        "prepared.jsonl": {
+          "sha256": "sha256:f30f57540a7946929897d50cb57b7403b5ec966577064a163e784148996ddd10",
+          "bytes": 231680
+        }
+      },
+      "script_sha256": "7aff1a7608902b903842ba5e7b32e672337f3b199629f5c543aea07365037a00"
+    },
+    {
+      "case": "long",
+      "source_rows": 16,
+      "examples": 16,
+      "tokens": 1047952,
+      "length_min": 65497,
+      "length_max": 65497,
+      "supervised_tokens": 240,
+      "preparation_seconds": 15.75719850603491,
+      "max_rss_kib_process_including_imports": 1300664,
+      "pins": {
+        "effective-template.jinja": {
+          "sha256": "sha256:b60c00f0bd5b3b81a24fa7fd653a33cea6f1ac6b69c401c163abbfa5fe28068f",
+          "bytes": 4709
+        },
+        "source.jsonl": {
+          "sha256": "sha256:3a82176d64352522ccb8459281457d4a852ee1176e05e25aa1316582b08e00e9",
+          "bytes": 6859014
+        },
+        "preparation-examples.jsonl": {
+          "sha256": "sha256:dadc3c7f6aa6d5fade317fcdd0429d474420b7d41c8e3273685c22e0b20d5771",
+          "bytes": 23919728
+        },
+        "preparation.json": {
+          "sha256": "sha256:d1ec26ceea7eb1b33df2c55d64ed2cb10ecc6e55331add026b9aa622942d7431",
+          "bytes": 1327
+        },
+        "upstream-template.jinja": {
+          "sha256": "sha256:9c0479e87a6a3445c3b2a0c11827a3fa2604175874f297aca9efa92101a8cd56",
+          "bytes": 4725
+        },
+        "prepared.jsonl": {
+          "sha256": "sha256:a355357f77d238ab0f1b2fadc02bbc1154e31dd6e71b2affeda0450b24054d27",
+          "bytes": 6861968
+        }
+      },
+      "script_sha256": "a9433de76164e5350ddc6e9882e6d1b7889119fdcb75f6d5a428dc166ed8f28b"
+    }
+  ],
+  "measurement_limits": [
+    "Preparation timer covers prepare_data entry through its yielded result; excludes fixture sizing, later independent reference reading and evidence copying.",
+    "Peak RSS is whole-process Linux ru_maxrss, including imports and synthetic fixture sizing; not incremental application allocation.",
+    "Timing and storage ratios on repeated synthetic text do not predict real corpus, native packing or LUMI performance.",
+    "Use measured actual preparation token counts for disk planning, not optimizer steps multiplied by batch context."
+  ],
+  "retained_failed_probes": [
+    {
+      "case": "short",
+      "reason": "Probe incorrectly required EOS at the end of the input sequence; the template may append unsupervised text. Corrected to inspect the final supervised token."
+    },
+    {
+      "case": "long",
+      "reason": "Probe counted mapping keys returned by Transformers 5 apply_chat_template instead of explicit input_ids. Actual preparation correctly rejected the resulting 720,921-token input."
+    }
+  ],
+  "raw_artifacts": {
+    "probe-failed-v1.py": "c5c7bd4eeb42622b2d384f93ec4e2b0ff6b3cb61c0c664a610049eae5576dea6",
+    "probe-v2.py": "7aff1a7608902b903842ba5e7b32e672337f3b199629f5c543aea07365037a00",
+    "probe.py": "a9433de76164e5350ddc6e9882e6d1b7889119fdcb75f6d5a428dc166ed8f28b",
+    "short.log": "54133dfe8da3c2f0de6c007d5bda277c329673b2688921042a3da8dfcda6b208",
+    "long.log": "5209917329d904ff6ce4128d3dc460f42aa1f071ccc8fe052160be06df07226a",
+    "short-r2.log": "b16489157c823241732a65667e5b57536a2f34f53c2fd18e940dde244c50c7f5",
+    "long-r2.log": "b8bb7f86c955093e0a27c6e35b7ccc60f5210ec59bfccb5f0eac13beba744d1c",
+    "short-r2/result.json": "87dffe7a24eea0777096cf61ead46fba913a1a3a930c19acc3d03d2a97b57788",
+    "long-r2/result.json": "a5e06b89fe98286afc3162a63379fc4d6c2aa41a37d5ec755ca834caddd047dc",
+    "verify-cost.py": "3914b3637ec08d72fbaa675ddce173d852d4d446786424cd9d0b611d4bb0ada5",
+    "verify-cost.log": "ef582d5896420af7d7814501ccce5facc7bc417234932ddb637c752400c163a8",
+    "verify-cost/result.json": "92e0d55f981fbc78274418ddaa6e98b4424138d285175f656e6ee48afd40f78b"
+  },
+  "verifier_cost_probe": {
+    "schema_version": 1,
+    "scope": "Verifier cost only; synthetic dataset is read from the reference itself, so this is not an independent native data parity test. Uses actual shipped verifier and real TRL CPU collator, with no packing or model.",
+    "simulation": true,
+    "candidate": "c48da51d31653d95fb5812d34fc0cfd3e1c6a0a3",
+    "patch_sha256": "9a1ba5eced85c70b9c6b37207e1694dcf04abc8e392fa3b2aced4280bc5d2dcb",
+    "verifier_sha256": "5e1a021dc7a8a041d2bc45d21c9e094adb21bea578ee0fdaf9cbd8f9cce2e032",
+    "script_sha256": "3914b3637ec08d72fbaa675ddce173d852d4d446786424cd9d0b611d4bb0ada5",
+    "results": [
+      {
+        "case": "short-r2",
+        "seconds": 0.08660571463406086,
+        "sqlite_scratch_bytes_before_cleanup": 8192,
+        "receipt": {
+          "schema_version": 1,
+          "kind": "native_preparation_check",
+          "reference_sha256": "8924845a0e91bdae7d7c22dbb92d21bca89f847361baca085686b7f926530020",
+          "examples": 256,
+          "exact_tokens_masks_and_labels": true
+        }
+      },
+      {
+        "case": "long-r2",
+        "seconds": 1.5872900346294045,
+        "sqlite_scratch_bytes_before_cleanup": 966656,
+        "receipt": {
+          "schema_version": 1,
+          "kind": "native_preparation_check",
+          "reference_sha256": "d1ec26ceea7eb1b33df2c55d64ed2cb10ecc6e55331add026b9aa622942d7431",
+          "examples": 16,
+          "exact_tokens_masks_and_labels": true
+        }
+      }
+    ],
+    "max_rss_kib_process": 480276,
+    "limits": "Repeated synthetic token sequences share one multiset key, so SQLite size is deliberately not a unique-corpus estimate. Single CPU process under concurrent host load; no multi-rank/storage-transport measurements."
+  }
+}

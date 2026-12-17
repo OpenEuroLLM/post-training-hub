@@ -16,19 +16,54 @@ for the [morning session](MORNING_LUMI.md). Native JSONL preparation, exact
 token/mask verification and evidence collection no longer use tiny prototype
 file/row ceilings. The new preparation reference streams per-example evidence;
 collection schema 2 retains full raw history with compact summaries. Site wall
-time supplies execution budgets. These changes have local regression/native CPU
-checks; the former LUMI image still needs the new `ijson` dependency verified.
+time supplies execution budgets. Source export now uses the immutable native
+revision and a retained patch snapshot; collection preserves the referenced
+per-example sidecar. The former LUMI image still needs the `ijson` dependency
+verified; a pinned offline runtime package is prepared locally.
 Model/data lineage, data admission, CPU preparation reuse and 9B/64K runtime
 qualification remain explicit gates before the full schedule.
+
+The frozen scaling candidate **`c48da51` passed all 3,698 CPU tests**, with zero
+failures/errors/skips and **100% of 12,978 statements and 4,484 branches**.
+Independent audits verified every test exactly once, all 697 tracked files
+unchanged against Git, and no executable coverage exclusions.
+[The ledger](qualifications/c48da51.json) retains exact scope and evidence pins.
+The post-fix actual native standalone integration passed, and GitHub's native
+consumer job is green. A separate [CPU cost probe](qualifications/prelude-stream-scale-c48da51.json)
+prepared over one million input tokens in near-64K synthetic conversations using
+the actual Prelude tokenizer; its timing and storage observations do not qualify
+LUMI throughput or a full corpus.
+
+A [real Phase 1 compatibility probe](qualifications/prelude-phase1-schema-20261217.json)
+verified one pinned shard and tested its first 32 rows across five components
+and seven languages. Existing Dolci normalization with explicit field retention
+passed 31 rows; all 31 passed actual Prelude CPU preparation and native-export
+parity (107,308 input tokens). One ambiguous multi-call tool result remains
+rejected. The native entry still needs this source-adapter/provenance binding;
+the probe does not grant corpus quality or license admission.
+
+The fresh [native SFT user trials](reviews/native-sft-agents.md) on `c48da51`
+passed all 17 checks plus narrative review for Terra. Luna's model request timed
+out after documentation reads, before execution; its result is unavailable, with
+no new workflow-usability verdict. Earlier partial and failed outcomes remain
+intact. Opus's scale-plan review and Neon's editorial pass are retained in the
+[readiness review](reviews/prelude-scale-readiness.md); the later Opus
+implementation-review request timed out without findings or approval.
+
+Upstream already supports a one-GPU tokenize-only/cache-warming workflow. The
+[prepared-data proposal](PREPARED_DATA_PROPOSAL.md) identifies the narrower gap:
+model-free CPU preparation, strict loading of immutable artifacts, and qualified
+verification that avoids repeating full-corpus work on every rank. This is
+proposed producer-owned work, not an implemented fast-start path.
 
 The frozen usability candidate **`a5106ee` passed all 3,607 CPU tests**, with zero
 failures/errors/skips and **100% of 12,785 statements and 4,422 branches**. Its
 independent 22-check audit and exclusion audit passed; [the ledger](qualifications/a5106ee.json)
 binds exact source and evidence. The later scaling changes are separate.
-Fresh [native execution user trials](reviews/native-sft-agents.md) passed all
+Its earlier [native execution user trials](reviews/native-sft-agents.md) passed all
 17 checks for Terra after a separately retained grader correction. Luna executed
 and recovered correctly but exhausted the 12-call test budget before reporting;
-the next scenario allows normal documentation/status inspection instead of
+scenario 2 allows normal documentation/status inspection instead of
 treating that tiny budget as a usability requirement.
 
 The everyday SFT interface now owns **prepare → run → collect** through
@@ -37,8 +72,9 @@ It prints selected model/data/site and live log paths, creates fresh attempt
 directories, and preserves original failure evidence. JSON profiles keep the
 login controller dependency-light; preparation/collection run inside the native
 container. Neon rewrote the human entry guides around this loop; recurring
-allocation and initial asset/site setup are separate. Fresh sandboxed agent and
-GPU qualification of this controller are in progress. The prior CPU/GPU results
+allocation and initial asset/site setup are separate. Fresh sandboxed agent
+outcomes are recorded above; GPU qualification of this controller stopped for
+the night. The prior CPU/GPU results
 below describe their pinned source, not this new interface.
 
 The bounded [two-node LUMI workflow](../qualification/lumi/two_node/RESULTS.md)

@@ -17,6 +17,15 @@ Qualify the [Stage 1 scale candidate](../models/prelude/next/sft/prelude-v01-sca
    - `capacity.run.yaml` / `distributed.run.yaml`: reviewed subset that produces **observed 64K packed batches on every rank** (passing 6 steps on short batches does not qualify 64K memory). Retain actual lengths, assistant masks, EOS/padding checks, and rejected rows; mark any synthetic additions explicitly.
 4. **Refresh the site after authorization.** Confirm user scratch home and create a dedicated child directory. Verify `project_462001516` membership, partitions (`dev-g` for probes, `standard-g` for longer/backfill segments), quotas, limits, container image, writable caches, and short `/hub-tmp` bind rather than assuming example placeholders.
 
+[Public asset metadata](qualifications/prelude-public-assets-20261217.json) resolves
+the proposed base revision `d179f87` and Phase 1 dataset revision `54bbe51`.
+The base configuration is Qwen3, 36 layers, hidden size 4,096, with untied
+262,145-token embeddings; repository files total about 18.2 GB. The dataset
+repository totals about 23.3 GB in its published form. These are metadata
+observations, not proof that the assets are installed on LUMI or admitted for
+the new run. The dataset card's stored token counts predate the corrected
+assistant-prefix policy.
+
 ### Check the streaming parser in the training image
 
 The CPU qualification includes `ijson==3.6.0`; its installation in the existing
@@ -54,6 +63,22 @@ Streaming removes fixed row/size caps (memory still scales with the largest reco
 - Benchmark CPU tokenization, assistant-prefix expansion, exact-reference verification, native packing, and cache/disk use on a representative shard. Keep exact sequence/mask and duplicate checks.
 - **Packed-corpus reuse gap:** `hub sft prepare` can run on CPUs, but `sft run` currently prepares again—there is no qualified contract for reusing a precomputed packed corpus and failing on a cache miss. Resolve and test this before a full run rather than burning GPU hours on unchecked preprocessing.
 - Settle over-context assistant-prefix cleaning (the hub rejects them before native truncation), FinePDFs prose loss policy, and current quality/license admission.
+- **Published-data adapter:** Raw Phase 1 rows need explicit Dolci normalization
+  and field mapping, with component/license provenance retained beside the
+  training export. The native entry does not yet bind that adapter. In the
+  [32-row real-data probe](qualifications/prelude-phase1-schema-20261217.json),
+  31 mapped rows passed actual Prelude preparation and exact native-export
+  parity. One ambiguous legacy tool result remains rejected; do not silently
+  drop or repair it. Qualify the adapter/export and admission boundary before
+  passing the published corpus to training.
+
+A [local CPU cost probe](qualifications/prelude-stream-scale-c48da51.json) used
+the real Prelude tokenizer on 16 synthetic 65,497-token conversations. Streaming
+preparation took 15.8 seconds and retained 23.9 MB of example references for
+1.05 million input tokens, alongside 6.9 MB each of source and exported text.
+These are development-host measurements, not LUMI or corpus estimates. Include
+references and their collected copies in disk planning; measure with real shard
+lengths and assistant-prefix expansion before extrapolating.
 
 ## 2. Run the qualification gates in order
 

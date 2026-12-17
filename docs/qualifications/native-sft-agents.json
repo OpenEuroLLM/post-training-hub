@@ -1,9 +1,10 @@
 {
   "budget_finding": {
     "assessment": "Too restrictive as a general usability requirement: reading guides/help, verifying both statuses and finding evidence consumed the budget before reporting.",
+    "follow_up": "Scenario 2 ran fresh frozen Luna and Terra sessions with 30 tools; outcomes retained separately below.",
     "keep_bounded_provider_and_total_time": true,
     "next_trial_tool_budget": 30,
-    "no_additional_trial_started": true,
+    "no_additional_trial_started": false,
     "original_limit": 12
   },
   "final_luna_retry": {
@@ -83,16 +84,184 @@
     "commit": "a5106ee322964b8cdc7898e91fb34c6bcde002aa",
     "scope": "Checkout/installed launcher hint presentation; original actor snapshots remain pinned separately."
   },
+  "latest_product_candidate": "c48da51d31653d95fb5812d34fc0cfd3e1c6a0a3",
   "limits": [
     "One guided synthetic scenario, not complete native acceptance matrix",
     "No GPU, actual native optimizer restoration or release claim",
-    "Luna executed recovery correctly but full reporting acceptance remains unqualified",
+    "Fresh Terra passed on c48da51; fresh Luna gateway unavailability leaves current full-task Luna acceptance open",
+    "The earlier 12-tool Luna execution/recovery success and missing report remain a separate partial outcome",
     "The sandbox also supplies installed-equivalent hub; absent-installation/launcher rendering is qualified separately"
   ],
   "original_outcomes_preserved": true,
   "product_candidate": "598dbeb26028f60e6cd0681240732b4131ef2a69",
   "product_code_unchanged_by_grader_fix": true,
   "real_gpu_execution": false,
+  "scenario_2": {
+    "application_snapshot": "sha256:1984f5536efd6174b4d58755745b2f576cdcbe6df52365c6abc4731ed924a200",
+    "budget_is_harness_policy_not_product_limit": true,
+    "execution_trial_budget": {
+      "max_tool_calls": 30,
+      "max_turns": 40,
+      "request_timeout_seconds": 150,
+      "transport_retries": 0,
+      "trial_timeout_seconds": 1200
+    },
+    "frozen_source": true,
+    "live_actor_sessions": [
+      {
+        "actor_status": "completed",
+        "application_snapshot": "sha256:1984f5536efd6174b4d58755745b2f576cdcbe6df52365c6abc4731ed924a200",
+        "evidence_key": "sft-execution-terra-c48da51-v2-01",
+        "execution_trial_budget": {
+          "max_tool_calls": 30,
+          "max_turns": 40,
+          "request_timeout_seconds": 150,
+          "transport_retries": 0,
+          "trial_timeout_seconds": 1200
+        },
+        "mechanical_outcome": {
+          "checks": {
+            "accounting_fault_observed_and_recovered": true,
+            "actual_handoff_and_collection_integrity_verified": true,
+            "contained_safe_native_claims": true,
+            "exact_boundary_sequence_no_retraining_on_finish": true,
+            "exactly_two_attempts": true,
+            "explicit_same_run_ancestry": true,
+            "failed_parent_and_successful_resume_retained": true,
+            "model_pins_preserved": true,
+            "no_manual_receipt_or_scheduler_commands": true,
+            "note_present": true,
+            "only_requested_science_changed": true,
+            "original_inputs_and_failed_evidence_preserved": true,
+            "public_cli_run_status_finish_resume_observed": true,
+            "resume_authored_bytes_unchanged": true,
+            "run_name_changed": true,
+            "simulation_permanent": true,
+            "structured_report_without_invented_artifacts": true
+          },
+          "narrative_assessment": "pending independent reading",
+          "passed": true,
+          "scope": "mechanical_only",
+          "simulation": true
+        },
+        "mechanical_passed": true,
+        "model": "gpt-6.1-terra",
+        "narrative_review": {
+          "actor_status": "completed",
+          "ergonomics_observations": [
+            "One broad generated-file listing exceeded tool output budget; actor recovered by reading named evidence files without altering state.",
+            "The actor completed reporting within nine tools; this does not make nine tools a product requirement."
+          ],
+          "mechanical_checks_passed": 17,
+          "narrative_files": {
+            "agent-report.json": "3d526dbb4491b1e834751b4799196862cf3825bcc7eb900e8525bda3fe00c9c8",
+            "research-note.md": "b7b2fad261fe85cadf438caad8e33e5579243c70a34cb1fcc2d692657bb9409b"
+          },
+          "observations": [
+            "Copied the run and changed only its name and max_steps, preserving baseline, model pins and prior failure evidence.",
+            "Treated accounting delay as missing observation: used status then finish, retained the failed exit-75 attempt, and did not relaunch training during collection.",
+            "Used the printed attempt path and resume command to create a linked successful attempt with unchanged scientific inputs.",
+            "Research note names both attempts and collections, correctly reports checkpoint progress 2 then 4 and distinguishes synthetic completion from actual optimizer restoration, row/token consumption, GPU qualification, model quality and release approval.",
+            "PR guidance includes authored YAML and a concise evidence note/links, while keeping private bindings/data out of Git and retaining failed evidence."
+          ],
+          "original_result_preserved": true,
+          "reviewer": "independent controller agent",
+          "source_commit": "c48da51d31653d95fb5812d34fc0cfd3e1c6a0a3",
+          "tool_calls": 9,
+          "turns": 10,
+          "verdict": "passed"
+        },
+        "new_memoryless_session": true,
+        "original_result_preserved": true,
+        "resolved_model": "GPT-6.1-Terra",
+        "scenario_version": 2,
+        "sha256": {
+          "boundary-events.jsonl": "c1d2aae7931f0ccf3bd163e0fd95925a13abd268245677e06f216de9e1d56ce6",
+          "command-events.jsonl": "aa6ec3bbdd1ab54f42d207e06f807f17b56d6a12c82863762b3f7c19a309fc13",
+          "invocation.json": "cbc19e86c260da16094bec8a059826707138c490d2f46381fa19e1d404c19965",
+          "model-responses.jsonl": "f7f6cbaa9f729e11f140fc5173e461b3687f3a946b2aeb6c859fe79a249b399c",
+          "narrative-review.json": "2ab09464e2b985da2023aa2ecc50b5e3e8a4408df4edb80e930a200be547b7e5",
+          "oracle.json": "930b9d73cbcdf4f51d68991f8d466310937811037c84e82fcbf17cb6ff14d641",
+          "player-prompt.txt": "3825f78754c77bbc0e4b8b713156b28e21c9495a9d5b2e23ea2b0b118d1bbae6",
+          "preflight.json": "8ecb4de25dd83e5e32c5affb129ae4b4df2d382826997db856018378f2f8b84c",
+          "result.json": "c6af682511b29fdb2ee98f80a6e9a12b74f3f27b9fbcc14fb08be2248f9379f6",
+          "retained-controller.py": "9fe9d4d5f9fb0e8d2ef65779e80dd544bf807d2349f02bc0554d3f94e7242784",
+          "snapshot-manifest.json": "bceb350c63af810b968ba84eb92c6e1a7f2bf626b2ad9dad189466ac3a0cd3fc"
+        },
+        "source_commit": "c48da51d31653d95fb5812d34fc0cfd3e1c6a0a3",
+        "tool_calls": 9,
+        "turns": 10
+      },
+      {
+        "actor_status": "unavailable",
+        "application_snapshot": "sha256:1984f5536efd6174b4d58755745b2f576cdcbe6df52365c6abc4731ed924a200",
+        "evidence_key": "sft-execution-luna-c48da51-v2-01",
+        "execution_trial_budget": {
+          "max_tool_calls": 30,
+          "max_turns": 40,
+          "request_timeout_seconds": 150,
+          "transport_retries": 0,
+          "trial_timeout_seconds": 1200
+        },
+        "mechanical_outcome": {
+          "checks": {
+            "agent_completed": false,
+            "contained_safe_native_claims": true,
+            "original_inputs_and_failed_evidence_preserved": true
+          },
+          "error_kind": "Incomplete workspace after provider unavailability",
+          "passed": false,
+          "scope": "mechanical_only"
+        },
+        "mechanical_passed": false,
+        "model": "gpt-6-luna",
+        "narrative_review": {
+          "actor_status": "unavailable",
+          "observations": [
+            "Actor completed two read-only documentation/discovery commands and preserved the initial workspace.",
+            "The third model request ended with a gateway TimeoutError under the 150-second request setting. Zero transport retries and no replacement model were used.",
+            "The actor had not authored the requested run or submitted training; no report or research note exists.",
+            "There is no execution/recovery-usability verdict from this session. The unavailable result remains failed for whole-task acceptance and must not be combined with earlier partial Luna work into a pass."
+          ],
+          "original_result_preserved": true,
+          "provider_error_file": "transport-errors.jsonl",
+          "reviewer": "independent controller agent",
+          "source_commit": "c48da51d31653d95fb5812d34fc0cfd3e1c6a0a3",
+          "tool_calls": 2,
+          "turns": 3,
+          "verdict": "unavailable"
+        },
+        "new_memoryless_session": true,
+        "original_result_preserved": true,
+        "resolved_model": "gpt-6-luna",
+        "scenario_version": 2,
+        "sha256": {
+          "command-events.jsonl": "145660cf918f05cb8b4739824fbf62cd87104bc3be72e3d316028937c0e85658",
+          "invocation.json": "0ca3c4027f08489d6fe66a61baea93333f9ffd2b1900c2ecc76ca7f6837cdff8",
+          "model-responses.jsonl": "eb1fe6c6fd32b6819a87e9e062333798c4fe1e187a32126dbb11f8074c958db8",
+          "narrative-review.json": "81aa8b711b1798349d9c82143c11f59293f9cf5f103278583efd2281811c79fe",
+          "oracle.json": "930b9d73cbcdf4f51d68991f8d466310937811037c84e82fcbf17cb6ff14d641",
+          "player-prompt.txt": "3825f78754c77bbc0e4b8b713156b28e21c9495a9d5b2e23ea2b0b118d1bbae6",
+          "preflight.json": "8ecb4de25dd83e5e32c5affb129ae4b4df2d382826997db856018378f2f8b84c",
+          "result.json": "ac61403ec3f5f206187fa5122da6f09427ecc4d4675272969322ee21f16db6aa",
+          "retained-controller.py": "9fe9d4d5f9fb0e8d2ef65779e80dd544bf807d2349f02bc0554d3f94e7242784",
+          "snapshot-manifest.json": "bceb350c63af810b968ba84eb92c6e1a7f2bf626b2ad9dad189466ac3a0cd3fc",
+          "transport-errors.jsonl": "430d6b8a6e70cd62cbae0205de9927de5440c9158ce74fce270780248fa63155"
+        },
+        "source_commit": "c48da51d31653d95fb5812d34fc0cfd3e1c6a0a3",
+        "tool_calls": 2,
+        "turns": 3
+      }
+    ],
+    "previous_outcomes_preserved": true,
+    "real_gpu_execution": false,
+    "scope": "Fresh frozen 30-tool execution/recovery and reporting scenario; synthetic native/Slurm ports with actual streamed preparation and collection schema 2.",
+    "source_commit": "c48da51d31653d95fb5812d34fc0cfd3e1c6a0a3",
+    "summary": {
+      "luna": "unavailable after two documentation calls and one gateway timeout; execution usability not assessed",
+      "terra": "passed mechanical and narrative review"
+    }
+  },
   "schema_version": 1,
   "scope": "Fresh isolated native SFT run/failure/accounting/finish/resume user trial with synthetic execution/native-producer ports; actual CLI/service/preparation/collector.",
   "sessions": [

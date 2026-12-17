@@ -58,3 +58,10 @@ trials have separate retained results. Neither CPU tests nor actors using
 synthetic producer boundaries establish actual GPU training correctness. The
 previous tiny-model two-node run and the later interrupted public-controller
 trials remain attached to their own source versions.
+
+A subsequent Opus 5.5 high request supplied an exact `c48da51` source snapshot,
+including the applied native patch and N09/N10 contracts, but returned no response
+within its 240-second bound. The request, source pins and timeout are retained;
+no retry was started. This attempt supplied no findings or approval. The
+successful Opus review above covered the scale plan; completed source-integrity
+and collector reviews were separate implementation-agent reviews.

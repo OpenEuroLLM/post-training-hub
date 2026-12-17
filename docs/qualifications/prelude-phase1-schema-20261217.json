@@ -1,0 +1,1283 @@
+{
+  "schema_version": 1,
+  "kind": "dataset_schema_compatibility_probe",
+  "date": "2026-12-17",
+  "source_commit": "c48da51d31653d95fb5812d34fc0cfd3e1c6a0a3",
+  "source": {
+    "repository": "OpenEuroLLM/prelude-v0.1-phase-1",
+    "revision": "54bbe51c9e63a6f7151bbc055dca95861f4c39f7",
+    "shard_path": "data/train-00000-of-00047.parquet",
+    "shard_bytes": 505712718,
+    "pinned_url": "https://huggingface.co/datasets/OpenEuroLLM/prelude-v0.1-phase-1/resolve/54bbe51c9e63a6f7151bbc055dca95861f4c39f7/data/train-00000-of-00047.parquet"
+  },
+  "scope": {
+    "authentication": "Anonymous public HTTPS range requests; no credentials sent or changed",
+    "byte_budget": 33554432,
+    "downloaded_bytes": 8182,
+    "downloaded_row_data_bytes": 0,
+    "sampled_rows": 0,
+    "full_shard_downloaded": false,
+    "full_shard_digest_verified": false,
+    "ranges_verified": "Both responses were HTTP 206 with the exact requested Content-Range and byte count",
+    "status": "metadata_only_row_group_exceeds_budget",
+    "canonicalization_status": "not_run_no_rows",
+    "admission_status": "not_assessed",
+    "training_or_gpu_work": false
+  },
+  "ranges": [
+    {
+      "purpose": "Parquet footer length and magic",
+      "start_inclusive": 505712710,
+      "end_inclusive": 505712717,
+      "bytes": 8,
+      "sha256": "sha256:804005627c70409d426f9c1ef20deba27b2648acc603c492e835a9e9976b55e6"
+    },
+    {
+      "purpose": "Parquet metadata only",
+      "start_inclusive": 505704536,
+      "end_inclusive": 505712709,
+      "bytes": 8174,
+      "sha256": "sha256:273b58be62628a05d89dcbeb429d1bcd3b47d5aaa0b6309721cb032dc88a19a2"
+    }
+  ],
+  "parquet": {
+    "rows": 175883,
+    "row_groups": [
+      {
+        "index": 0,
+        "rows": 175883,
+        "compressed_bytes": 505704532,
+        "uncompressed_bytes": 1454676879,
+        "columns": [
+          {
+            "path": "id",
+            "compressed_bytes": 2831782,
+            "uncompressed_bytes": 8274643,
+            "data_offset": 365083,
+            "dictionary_offset": 4
+          },
+          {
+            "path": "source",
+            "compressed_bytes": 144350,
+            "uncompressed_bytes": 160564,
+            "data_offset": 2833202,
+            "dictionary_offset": 2831786
+          },
+          {
+            "path": "lang",
+            "compressed_bytes": 47696,
+            "uncompressed_bytes": 102644,
+            "data_offset": 2976291,
+            "dictionary_offset": 2976136
+          },
+          {
+            "path": "n_tokens",
+            "compressed_bytes": 347916,
+            "uncompressed_bytes": 375440,
+            "data_offset": 3064367,
+            "dictionary_offset": 3023832
+          },
+          {
+            "path": "tools",
+            "compressed_bytes": 410,
+            "uncompressed_bytes": 320,
+            "data_offset": 3371771,
+            "dictionary_offset": 3371748
+          },
+          {
+            "path": "messages.list.element.role",
+            "compressed_bytes": 34665,
+            "uncompressed_bytes": 153555,
+            "data_offset": 3372227,
+            "dictionary_offset": 3372158
+          },
+          {
+            "path": "messages.list.element.content",
+            "compressed_bytes": 500388692,
+            "uncompressed_bytes": 1437172582,
+            "data_offset": 4837766,
+            "dictionary_offset": 3406823
+          },
+          {
+            "path": "messages.list.element.function_calls",
+            "compressed_bytes": 401728,
+            "uncompressed_bytes": 1223142,
+            "data_offset": 504119565,
+            "dictionary_offset": 503795515
+          },
+          {
+            "path": "messages.list.element.functions",
+            "compressed_bytes": 1220831,
+            "uncompressed_bytes": 6854702,
+            "data_offset": 504379180,
+            "dictionary_offset": 504197243
+          },
+          {
+            "path": "upstream_dataset",
+            "compressed_bytes": 51864,
+            "uncompressed_bytes": 67402,
+            "data_offset": 505418261,
+            "dictionary_offset": 505418074
+          },
+          {
+            "path": "upstream_subset",
+            "compressed_bytes": 141233,
+            "uncompressed_bytes": 157507,
+            "data_offset": 505471116,
+            "dictionary_offset": 505469938
+          },
+          {
+            "path": "upstream_revision",
+            "compressed_bytes": 51405,
+            "uncompressed_bytes": 66887,
+            "data_offset": 505611268,
+            "dictionary_offset": 505611171
+          },
+          {
+            "path": "license",
+            "compressed_bytes": 41960,
+            "uncompressed_bytes": 67491,
+            "data_offset": 505662733,
+            "dictionary_offset": 505662576
+          }
+        ]
+      }
+    ],
+    "schema": [
+      {
+        "name": "id",
+        "nullable": true,
+        "type": "large_string"
+      },
+      {
+        "name": "source",
+        "nullable": true,
+        "type": "large_string"
+      },
+      {
+        "name": "lang",
+        "nullable": true,
+        "type": "large_string"
+      },
+      {
+        "name": "n_tokens",
+        "nullable": true,
+        "type": "int32"
+      },
+      {
+        "name": "tools",
+        "nullable": true,
+        "type": "large_string"
+      },
+      {
+        "name": "messages",
+        "nullable": true,
+        "type": "large_list",
+        "element": {
+          "name": "element",
+          "nullable": true,
+          "type": "struct",
+          "fields": [
+            {
+              "name": "role",
+              "nullable": true,
+              "type": "large_string"
+            },
+            {
+              "name": "content",
+              "nullable": true,
+              "type": "large_string"
+            },
+            {
+              "name": "function_calls",
+              "nullable": true,
+              "type": "large_string"
+            },
+            {
+              "name": "functions",
+              "nullable": true,
+              "type": "large_string"
+            }
+          ]
+        }
+      },
+      {
+        "name": "upstream_dataset",
+        "nullable": true,
+        "type": "large_string"
+      },
+      {
+        "name": "upstream_subset",
+        "nullable": true,
+        "type": "large_string"
+      },
+      {
+        "name": "upstream_revision",
+        "nullable": true,
+        "type": "large_string"
+      },
+      {
+        "name": "license",
+        "nullable": true,
+        "type": "large_string"
+      }
+    ]
+  },
+  "findings": [
+    "The inspected shard contains one 175883-row group: 505704532 compressed bytes and 1454676879 uncompressed bytes. Its messages.content column alone occupies 500388692 compressed bytes. An ordinary PyArrow row-group read exceeds the explicit 32 MiB probe budget, so no row data was fetched.",
+    "The published schema carries source, lang, n_tokens, upstream_dataset, upstream_subset, upstream_revision and license. The native JSONL path currently selects the strict openai adapter without an explicit mapping; it cannot silently discard these fields.",
+    "Message structs also contain legacy function_calls and functions fields. A top-level rename/retain mapping does not adapt those nested fields. The existing dolci adapter is a candidate, not a demonstrated compatibility result.",
+    "Per-row license and component provenance fields are declarations, not current quality or license admission. The aggregate dataset card cannot replace component/language review."
+  ],
+  "recommended_existing_adapter": {
+    "adapter": "dolci",
+    "mapping": {
+      "rename": {
+        "lang": "language"
+      },
+      "retain": {
+        "source": "source",
+        "n_tokens": "n_tokens",
+        "upstream_dataset": "upstream_dataset",
+        "upstream_subset": "upstream_subset",
+        "upstream_revision": "upstream_revision",
+        "license": "license"
+      }
+    },
+    "qualification": "Observed 31/32 success using the existing Dolci adapter with the explicit mapping below. Row 17 retains a data.tool_association rejection. This tiny nonrepresentative sample does not generally qualify the adapter, tool-call normalization, aggregate identity or training admission.",
+    "field_preservation": {
+      "id": "Verified original id in source_locator.key for 31 successful rows; aggregate export must namespace IDs by component/revision while retaining original ID and provenance.",
+      "lang": "Explicit rename to language, represented as declared_language; the mapping records the original column name",
+      "messages_and_tools": "Existing reviewed Dolci normalization and canonical tool handling; original source bytes retained",
+      "other_metadata": "Every other published top-level metadata field retained without omission"
+    },
+    "requires_real_samples": [
+      "Broader representative component/language coverage, including nullable and encoded tool definitions and language values",
+      "Successfully associated tool calls/results and reviewed treatment of ambiguous legacy result blobs",
+      "Original-ID collisions across components/revisions and joinable quality/license admission records"
+    ]
+  },
+  "minimal_interface_gap": {
+    "existing_implementation": "Reuse prelude_hub.data.iter_canonicalize with its existing dolci adapter and explicit rename/retain mapping. The bounded real-row probe passed 31 records and preserved one ambiguous association rejection; no replacement parser is justified by this result.",
+    "missing_boundary": "Native preparation needs an explicit adapter/mapping binding and a retained, joinable provenance/admission record alongside the native conversational export. Current prepared-data proposals should carry that contract.",
+    "avoid": "Do not strip metadata or rename legacy tool fields without the reviewed adapter merely to satisfy strict native JSONL.",
+    "bounded_sampling_followup": "The separately authorized first-shard/32-row compatibility probe is complete. Broader representative sampling and explicit review of the retained tool-association rejection remain required; producer exports with smaller Parquet row groups would improve bounded sampling.",
+    "aggregate_identity": "Namespace exported IDs by upstream component and revision, retaining original IDs and joinable source provenance/admission; do not infer global ID uniqueness from this subset."
+  },
+  "phase_scope": "The original scope, ranges, parquet metadata and findings above describe the completed footer-only probe. The separately authorized one-shard follow-up and its actual 32-row results are retained below; it does not rewrite the original outcome.",
+  "sampled_32_followup": {
+    "authorization_scope": "One specifically pinned shard, no other shards, at most 32 extracted/tested rows, five-minute acquisition deadline and no retry loop. Separate from the original 32 MiB metadata-only probe.",
+    "source": {
+      "repository": "OpenEuroLLM/prelude-v0.1-phase-1",
+      "revision": "54bbe51c9e63a6f7151bbc055dca95861f4c39f7",
+      "shard_path": "data/train-00000-of-00047.parquet",
+      "shard_bytes": 505712718,
+      "pinned_url": "https://huggingface.co/datasets/OpenEuroLLM/prelude-v0.1-phase-1/resolve/54bbe51c9e63a6f7151bbc055dca95861f4c39f7/data/train-00000-of-00047.parquet",
+      "lfs_sha256": "sha256:62bac2f14371e35c1a56bf3b0ac6b5df7509789acadb16035857b9fdef29d914"
+    },
+    "acquisition": {
+      "status": "verified",
+      "authentication": "anonymous; no token sent",
+      "downloaded_files": 1,
+      "downloaded_bytes": 505712718,
+      "elapsed_seconds": 5.278,
+      "maximum_seconds": 300,
+      "full_shard_size_and_lfs_sha256_verified": true,
+      "other_shards_fetched": 0,
+      "retry_count": 0
+    },
+    "subset": {
+      "selection": "First 32 rows of row group 0 in the pinned first shard",
+      "row_group": 0,
+      "row_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "rows": 32,
+      "bytes": 354538,
+      "sha256": "sha256:ca88fce42178ca92a74d9d42bbd2c5e77d7fdedd7dcd480e0e8a7a6bee7f4763",
+      "representative": false,
+      "component_counts": {
+        "LumiOpen/Silo-SFT-v1": 16,
+        "allenai/Dolci-Think-SFT": 6,
+        "openeurollm/EuroMultiSynth-Instruct-decontaminated-v0.1": 5,
+        "allenai/Dolci-Instruct-SFT": 4,
+        "HuggingFaceTB/smoltalk2": 1
+      },
+      "language_counts": {
+        "en": 26,
+        "es": 1,
+        "no": 1,
+        "de": 1,
+        "pt": 1,
+        "lt": 1,
+        "eu": 1
+      },
+      "license_declaration_counts": {
+        "CC-BY-SA-4.0": 16,
+        "ODC-BY-1.0": 10,
+        "Apache-2.0": 6
+      },
+      "license_counts_are_admission": false
+    },
+    "routes": {
+      "native_openai_no_mapping": {
+        "passed_rows": 0,
+        "failed_rows": 32,
+        "failure_codes": {
+          "data.unknown_field": 32
+        },
+        "preserved_metadata_fields": [],
+        "canonical_ids_unique_in_successful_subset": null,
+        "first_failure": {
+          "row_index": 0,
+          "code": "data.unknown_field",
+          "message": "Unaccounted field.",
+          "location": "hf://datasets/OpenEuroLLM/prelude-v0.1-phase-1@54bbe51c9e63a6f7151bbc055dca95861f4c39f7/data/train-00000-of-00047.parquet#row=0:1.lang"
+        }
+      },
+      "openai_with_metadata_mapping": {
+        "passed_rows": 0,
+        "failed_rows": 32,
+        "failure_codes": {
+          "data.unknown_field": 32
+        },
+        "preserved_metadata_fields": [],
+        "canonical_ids_unique_in_successful_subset": null,
+        "first_failure": {
+          "row_index": 0,
+          "code": "data.unknown_field",
+          "message": "Unaccounted field.",
+          "location": "hf://datasets/OpenEuroLLM/prelude-v0.1-phase-1@54bbe51c9e63a6f7151bbc055dca95861f4c39f7/data/train-00000-of-00047.parquet#row=0:1.messages[0].function_calls"
+        }
+      },
+      "dolci_with_metadata_mapping": {
+        "passed_rows": 31,
+        "failed_rows": 1,
+        "failure_codes": {
+          "data.tool_association": 1
+        },
+        "preserved_metadata_fields": [
+          "source",
+          "n_tokens",
+          "upstream_dataset",
+          "upstream_subset",
+          "upstream_revision",
+          "license",
+          "lang",
+          "id"
+        ],
+        "canonical_ids_unique_in_successful_subset": true,
+        "first_failure": {
+          "row_index": 17,
+          "code": "data.tool_association",
+          "message": "Legacy result cannot be associated unambiguously with one call.",
+          "location": "hf://datasets/OpenEuroLLM/prelude-v0.1-phase-1@54bbe51c9e63a6f7151bbc055dca95861f4c39f7/data/train-00000-of-00047.parquet#row=17:1.messages[3]"
+        }
+      }
+    },
+    "rejected_row": {
+      "row_index": 17,
+      "row_sha256": "sha256:48b05b22ab150217c36952cd47dfc3b38e8d2093dc8757880813c0171ca52aab",
+      "upstream_dataset": "allenai/Dolci-Instruct-SFT",
+      "roles": [
+        "system",
+        "user",
+        "assistant",
+        "environment",
+        "assistant"
+      ],
+      "structure": {
+        "call_statements": 4,
+        "literal_calls": 4,
+        "distinct_function_names": 3,
+        "environment_result_messages": 1,
+        "source_call_ids_present": false,
+        "environment_result_fields": [
+          "content",
+          "function_calls",
+          "functions",
+          "role"
+        ],
+        "environment_content_association": "not interpreted",
+        "environment_content_parse": "unparsed_text",
+        "environment_content_type": "NoneType"
+      },
+      "code": "data.tool_association",
+      "reason": "Four literal function calls across three function names precede one environment result message with no source call IDs. Its content was not parseable as JSON or a Python literal. The existing adapter permits only one outstanding call for this legacy result format, so it rejects rather than guessing an association.",
+      "disposition": "Preserved unchanged and rejected. No automatic repair, dropping or training admission. A source-specific reviewed association/repair contract remains necessary."
+    },
+    "metadata_preservation": {
+      "verified_successful_rows": 31,
+      "exact_metadata_fields": [
+        "source",
+        "n_tokens",
+        "upstream_dataset",
+        "upstream_subset",
+        "upstream_revision",
+        "license"
+      ],
+      "declared_language_equals_source_lang": true,
+      "source_locator_key_equals_original_id": true,
+      "omitted_published_metadata_fields": [],
+      "original_source_bytes_retained_privately": true
+    },
+    "native_preparation_entry": {
+      "status": "rejected",
+      "code": "data.unknown_field",
+      "message": "Unaccounted field.",
+      "input": "Real pinned 32-row subset",
+      "tokenizer": "Existing synthetic byte-level test tokenizer and test template only",
+      "failure_stage": "Input canonicalization, before conversation rendering",
+      "temporary_workspaces_cleaned": true,
+      "qualification": "This exercises the actual native entry input rejection only; it does not qualify real Prelude tokenization, training or GPUs."
+    },
+    "identity": {
+      "duplicate_original_ids_in_32_rows": 0,
+      "limitation": "Subset uniqueness does not establish aggregate corpus uniqueness. Future export must namespace IDs by upstream component/revision while retaining original ID and provenance; no policy was changed in this probe."
+    },
+    "evidence_files": [
+      {
+        "file": "download-result.json",
+        "bytes": 542,
+        "sha256": "sha256:5b012c4fd0223e08b04da51e2e43fd135d576b1f715244a8da6d6ef8a8bf5a81",
+        "retention": "Private local evidence; not committed"
+      },
+      {
+        "file": "subset-manifest.json",
+        "bytes": 3229,
+        "sha256": "sha256:408a865463ccefe3a2022088a4a4f4a00527793a5c5802665dd3055fe3bf1971",
+        "retention": "Private local evidence; not committed"
+      },
+      {
+        "file": "mapping-candidate.json",
+        "bytes": 273,
+        "sha256": "sha256:9dcddb87e24168ce4d10aee2154cc142c8a770fec3d90c0b004f667bce136534",
+        "retention": "Private local evidence; not committed"
+      },
+      {
+        "file": "probe_rows.py",
+        "bytes": 4255,
+        "sha256": "sha256:e52c1ac2996e1bd545bf34dd173a8417b16d1e9d19360587ccec5029ac8e6867",
+        "retention": "Private local evidence; not committed"
+      },
+      {
+        "file": "row-probe-result.json",
+        "bytes": 30979,
+        "sha256": "sha256:1606900182159b515059aba0847680727739558f155a4356e7053157c1fbec57",
+        "retention": "Private local evidence; not committed"
+      },
+      {
+        "file": "row17-structure.json",
+        "bytes": 3227,
+        "sha256": "sha256:e123d36243f65a8959e25176113567f786ab2669806995a5889c73b37e576024",
+        "retention": "Private local evidence; not committed"
+      },
+      {
+        "file": "dolci_with_metadata_mapping.canonical.jsonl",
+        "bytes": 369462,
+        "sha256": "sha256:e232934a2c1476ea310c8d6a31bc32b6b19654f43fde4c2f9a8f97668c37c858",
+        "retention": "Private local evidence; not committed"
+      },
+      {
+        "file": "probe_prelude_rows.py",
+        "bytes": 4231,
+        "sha256": "sha256:3d23f3235e106ac113a34daddae7c575af214f9e01afd48b093c7d8909fdd612",
+        "retention": "Private local evidence; not committed"
+      },
+      {
+        "file": "prelude-row-probe-result.json",
+        "bytes": 27358,
+        "sha256": "sha256:6d2bc174af8698e7d8ed8fca17d15eed065100a7953811382c357bb2f4c0a9b5",
+        "retention": "Private local evidence; not committed"
+      },
+      {
+        "file": "prelude-row-probe.log",
+        "bytes": 576,
+        "sha256": "sha256:581e3e2950c539c1bcb4f17c9f8cf9f08fcb73dfbf66f1c3191ed8d4ab5aab6e",
+        "retention": "Private local evidence; not committed"
+      }
+    ],
+    "limits": [
+      "First 32 rows of one shard are a compatibility probe, not representative component/language quality or license review.",
+      "31 successful canonical records and one retained rejection do not establish compatibility of the remaining corpus.",
+      "The successful canonical rows have no tool calls; the only sampled conversation with calls was rejected. Successful tool-call normalization is not demonstrated by this sample.",
+      "Real Prelude CPU tokenization was subsequently checked for all 31 canonical successes; no model weights, native trainer/packing or GPU work occurred.",
+      "Original ID uniqueness is only safely assumed within its upstream component; sample uniqueness is not aggregate identity qualification.",
+      "No product source, parser, policy or training admission was changed."
+    ],
+    "cpu_prelude_preparation_followup": {
+      "source_commit": "c48da51d31653d95fb5812d34fc0cfd3e1c6a0a3",
+      "scope": "Actual Prelude CPU rendering, tokenization, exact target/mask checks and native export parity for each canonical-success row independently; no admission, model weights, native trainer or GPUs.",
+      "input_canonical_rows": 31,
+      "max_tokens": 65536,
+      "binding": {
+        "base_eos_token_id": 2,
+        "sft_eos_token_id": 4,
+        "pad_token_id": 262144,
+        "bos_token_id": 1,
+        "upstream_template_digest": "sha256:a6a5630487a13d3a904f4b2e48ed69d4b5af03861593f45eb2bfdb9e3baff01c",
+        "template_digest": "sha256:bf4017e976c7bc6edc9f69b0af80f033b656094e005cbf7e52838d2b92464a0d",
+        "policy": "one-assistant-prefix@1"
+      },
+      "runtime": {
+        "python": "3.12.3",
+        "transformers": "5.2.0",
+        "tokenizers": "0.22.2",
+        "jinja2": "3.1.6"
+      },
+      "input_pins": {
+        "qwen/tokenizer.json": {
+          "bytes": 37807300,
+          "sha256": "sha256:9f689afc8015be706ca3fe2bb7884534b9c4dc983af3a4bd015dab8435761b98"
+        },
+        "qwen/tokenizer_config.json": {
+          "bytes": 24339,
+          "sha256": "sha256:9e41253de9d9cb1e42e29f57535616e2cd11c72e33729c8dbc176e5bdd3f8d9f"
+        },
+        "qwen/special_tokens_map.json": {
+          "bytes": 2088,
+          "sha256": "sha256:f73be11ea5da101b0dda538f7558ffaf078b1a6fe547f7e0aca73e057cb6199c"
+        },
+        "base/tokenizer.json": {
+          "bytes": 37806860,
+          "sha256": "sha256:7bed2e96a75b62c8bc3b19129fa1089941200aa685b5a9f38ca29d781d6c89c5"
+        },
+        "qwen3.jinja": {
+          "bytes": 4725,
+          "sha256": "sha256:9c0479e87a6a3445c3b2a0c11827a3fa2604175874f297aca9efa92101a8cd56"
+        }
+      },
+      "elapsed_seconds": 0.660230259411037,
+      "status_counts": {
+        "passed": 31
+      },
+      "rejection_codes": {},
+      "successful_totals": {
+        "examples": 31,
+        "input_tokens": 107308,
+        "supervised_tokens": 79022
+      },
+      "script_sha256": "sha256:3d23f3235e106ac113a34daddae7c575af214f9e01afd48b093c7d8909fdd612",
+      "rows": [
+        {
+          "row_index": 0,
+          "canonical_sha256": "sha256:7b121ebe60411956be323eb8350413f1af55dcb981d536553257905f4d97967a",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 1097,
+              "supervised_tokens": 1036,
+              "example_sha256": "sha256:a92608e8691133458587553e56064407daf5687ba54e351241dab7c1fa0eb3f2",
+              "native_export_sha256": "sha256:afdecc16716a9b2e278238ab1ee4cd4419c6ef6281f686c443a97c6697788647"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 27544,
+            "sha256": "sha256:1a30a6c2e7a489d20888d7828ab001f4375415aad14be59beb4d9d93b3e9fe5d"
+          },
+          "native-export_pin": {
+            "bytes": 4789,
+            "sha256": "sha256:d3a012699b627dbcefcc5b8157cba6ea0609f7e463ec9dff3586afdf6885f606"
+          }
+        },
+        {
+          "row_index": 1,
+          "canonical_sha256": "sha256:08ec010ba5156830de705c28b1ac9bbc12007e1787b723346d3eca5c234eebed",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 717,
+              "supervised_tokens": 596,
+              "example_sha256": "sha256:8399c89f9123e1289fa9d46a56f73ced546210742f4a03a08d0cb0757ce469e9",
+              "native_export_sha256": "sha256:ff65b287dc0b44a5baaf94d507cc916d5bbc528045af006976ccbfc2f3b1baf9"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 17146,
+            "sha256": "sha256:9d5dbe5a7035dfffa65297bf9c77abd4a69bdd17a2c3ecfc0ac18d5d0c0f0146"
+          },
+          "native-export_pin": {
+            "bytes": 2824,
+            "sha256": "sha256:9e9472351c6b5e2c3fddb36408c7c3ed561d5de9c602e628b68e8f395c094915"
+          }
+        },
+        {
+          "row_index": 2,
+          "canonical_sha256": "sha256:4e6dcf976aa08ba5fd3fd4e8b723df8b89dcd949369e3aec81967cfb871caa9f",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 333,
+              "supervised_tokens": 299,
+              "example_sha256": "sha256:cdd263f645cede9502a0914d1d3ed98db6c634d33c1f49698dd5933a307eeb3a",
+              "native_export_sha256": "sha256:90f6f0c4c916d105e48e07fdda8cbc99975c59ceadf45b5b10157e6049261db9"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 8204,
+            "sha256": "sha256:5730fd1d5a52c206a4355de3db4290021838e0ef4570f27aff8c38b3e5644ee7"
+          },
+          "native-export_pin": {
+            "bytes": 1385,
+            "sha256": "sha256:723b40351ce3faf42dc6b2b692097bfdb90e9ef534bac55f4a7ae94ccfda4c71"
+          }
+        },
+        {
+          "row_index": 3,
+          "canonical_sha256": "sha256:156d61f90dfd9eb5fe8b2f85a3d88ebb5918884590380339d2efaa43965e1dfc",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 6193,
+              "supervised_tokens": 6110,
+              "example_sha256": "sha256:33af3bfe911abe530b6ca178afb11fa38f97b113ba5d0308dc8a84167c9d160e",
+              "native_export_sha256": "sha256:085668f49b1c8386e184dd4395fb9c1d31d105783e78cfe1eb67cb6405229e37"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 153569,
+            "sha256": "sha256:756ffdc27e4b0c61ee0e8c7495d128127dae7b2d3460749a7e077d55596b21b9"
+          },
+          "native-export_pin": {
+            "bytes": 24102,
+            "sha256": "sha256:692b1aba1210146b32e78afd6f19f99691d390d92c2ca656a2b015a3f327003f"
+          }
+        },
+        {
+          "row_index": 4,
+          "canonical_sha256": "sha256:a55dd27e4a9025b69e70bbd953b13ff30e3cea2f1ce758cc1e8d811eab6abcff",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 14697,
+              "supervised_tokens": 14557,
+              "example_sha256": "sha256:204d3f626d16a83f139a467b84eed136f18c8d281e57397862f2019e1a22a243",
+              "native_export_sha256": "sha256:ed97fff68306b2d1374acf145f954ec08cf366d373720a864efbc02155c97bd5"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 333178,
+            "sha256": "sha256:6926fc1470895273787e96f29abe3cc3e7af3d8d025826a11d9a8b614d9c2d9d"
+          },
+          "native-export_pin": {
+            "bytes": 37968,
+            "sha256": "sha256:3394247e572eb3ab3e94cafc7ac4aa3c3554012f04db2f33f4d52857fbaca3e1"
+          }
+        },
+        {
+          "row_index": 5,
+          "canonical_sha256": "sha256:996e5646114b545bd0948cd0403fe2fffb8bb0ea396c28d5fa552a89cb63838e",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 441,
+              "supervised_tokens": 285,
+              "example_sha256": "sha256:f7ee7e79b87cdc6039224f15a59b0a092b69eeed697c34b13fcceaf9a483f18d",
+              "native_export_sha256": "sha256:2fd95c71f10f135b98947ad6854b1031c36b78ffd6e762d5e8f80e82a9b94ebc"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 10757,
+            "sha256": "sha256:dcf98cd526b1603b2e2e8983bbb99abfd6e2efdd2f3347c161cab70d04ad0882"
+          },
+          "native-export_pin": {
+            "bytes": 2027,
+            "sha256": "sha256:937d932d7a74deb2e95ab0c0a796ae640de806a51b8c56839dbef8f32b8abb10"
+          }
+        },
+        {
+          "row_index": 6,
+          "canonical_sha256": "sha256:ac7857051a6355f9c0e4c325457a952b09d26656d3b8d90baff19462182580af",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 9754,
+              "supervised_tokens": 9580,
+              "example_sha256": "sha256:9b9b68a722ef326083a7d77c319d44924a25de599b4fa1d606c5f0effaaeb3a7",
+              "native_export_sha256": "sha256:e6d558de03fd1a9ac2fda40e83c6718ffce9774afcf0b9232cd9f30fabadf57f"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 232241,
+            "sha256": "sha256:33f90d3b513f958d55c338463795b21b214f93651d960dcfa20a422bcebed085"
+          },
+          "native-export_pin": {
+            "bytes": 33631,
+            "sha256": "sha256:1220ecb8a778a1889057c6851fbdadaeaec2e93329f88692b59a62ea7a761b63"
+          }
+        },
+        {
+          "row_index": 7,
+          "canonical_sha256": "sha256:abc23dafed3efa7e874b366aa05ba5257f41344c73091e31022ff6900d0c7c2f",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 617,
+              "supervised_tokens": 494,
+              "example_sha256": "sha256:f9e855ee4c07c6dee2e0ce9535f949a42212d00748b72b2554e0e3c1161d6894",
+              "native_export_sha256": "sha256:841ccf560536746631a3fc4eddba8432386d1e045249ada06c7b664dd9c0a955"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 16209,
+            "sha256": "sha256:93a27563a2171615258eddee245aa855791b177e33a5eedf553ede1bc01961fd"
+          },
+          "native-export_pin": {
+            "bytes": 3156,
+            "sha256": "sha256:24bfd65b6063801d59896e07034db815220a5dea129a57db72f10424912be01e"
+          }
+        },
+        {
+          "row_index": 8,
+          "canonical_sha256": "sha256:afd89b1d4fb0abf0aaa3af7e6363d3bf3f42a6bd986e40454115ff64322b9de7",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 4718,
+              "supervised_tokens": 4173,
+              "example_sha256": "sha256:0c9833d676047ad4e28f8196042a3c8656b78e9b54c383084fc066ac429f5d88",
+              "native_export_sha256": "sha256:418d851686f36ba0883af09a6ab4fd41091352b1c72d68aa03797009ac552483"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 113521,
+            "sha256": "sha256:7dc949af124dd5aeedf6a999b78d9fc2475c3be38d7596d9c5a5fe6e85228c86"
+          },
+          "native-export_pin": {
+            "bytes": 18550,
+            "sha256": "sha256:75756ab4a6ccd5d79ce437104c33f1c5fb1e7843e9ce7707eb3829e1130c330a"
+          }
+        },
+        {
+          "row_index": 9,
+          "canonical_sha256": "sha256:9743089fa609a8bda5a75b1894531ebf9b2bf8e7edf9409c21b5147484d79373",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 4586,
+              "supervised_tokens": 2991,
+              "example_sha256": "sha256:2c9f6332b515826c217404bfaca0d49aa44f66fa20baa7bd67014d7674cf3399",
+              "native_export_sha256": "sha256:116d0071ec9bf79f48a35135a68a3181b43a108e021aa564c3d6d7eacfd95497"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 103149,
+            "sha256": "sha256:df4a32d51ec4b135ef012fd4841bab8dbd4395dcd75fe7d301bd120a6843acae"
+          },
+          "native-export_pin": {
+            "bytes": 16237,
+            "sha256": "sha256:6ba653fb4b790d2ee24a0f408b52215f6f00f25303138bc1020ed52639eebe1f"
+          }
+        },
+        {
+          "row_index": 10,
+          "canonical_sha256": "sha256:c1825a855a8ea7d28971c3f96f4844f92f7dc4af460c9b255dafc1304fc7ae85",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 1839,
+              "supervised_tokens": 1146,
+              "example_sha256": "sha256:5f9555e8796482b38ba261bcab7cbdeaa29146a61de44003b2a23a15cb694f35",
+              "native_export_sha256": "sha256:43fc672793bfa4c04979a3f3b575ef49f36f7758cb0209d4782f2700a568d98c"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 44081,
+            "sha256": "sha256:5d881c0d52785e98b60dc233cd057f7971f998ef51bcef22c2773d57ffad3b17"
+          },
+          "native-export_pin": {
+            "bytes": 8505,
+            "sha256": "sha256:cac5ed574212a69cde0087e87e00557c3e741e38dfab7ffce78547fda4b85df4"
+          }
+        },
+        {
+          "row_index": 11,
+          "canonical_sha256": "sha256:1a7d7a1fa9cf91ae3d167db1e821ba1094182a8ed24bb58beff17801ae6b85ba",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 1137,
+              "supervised_tokens": 1093,
+              "example_sha256": "sha256:909b5953be040c241b35018af432ea2d5d3c8328a77edf8f7b75518fd3b5965a",
+              "native_export_sha256": "sha256:0af43bd2d4ea99b103ae638ee42a88cbf3ded10cf1c4b7f180201add0999ab53"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 26386,
+            "sha256": "sha256:e91189755118c0503e6f6b8776b26f835c6304ec227a85e303211cc9fca5b253"
+          },
+          "native-export_pin": {
+            "bytes": 3582,
+            "sha256": "sha256:50c46cf928c98a9aa73b09a8e41b7b999fac2d719888077e87acb69f87b5d0dd"
+          }
+        },
+        {
+          "row_index": 12,
+          "canonical_sha256": "sha256:446cc21aeb22680267f481669602b88719665bcf14b60b1b5e8a1af43f72bf08",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 637,
+              "supervised_tokens": 575,
+              "example_sha256": "sha256:31a313622c93ce14722816cdff27bbdb305185fc433e681b4f603508e3616936",
+              "native_export_sha256": "sha256:97c1c9e7d1da0acdb82b92a4c623781f36b1e47cd8e312f5d4baea657478d312"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 16646,
+            "sha256": "sha256:0f96ffd4bfa343525012039eb90346ade7c010fa7d45a654bd214171c8286cfb"
+          },
+          "native-export_pin": {
+            "bytes": 3107,
+            "sha256": "sha256:a20504c12f7dda26cde5bfbae850baacd875646b1269938936660513a038ae04"
+          }
+        },
+        {
+          "row_index": 13,
+          "canonical_sha256": "sha256:526c50c07d2a6465e5ee723d1a288e574df41d71db407b69d1837d956ad2d2e2",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 661,
+              "supervised_tokens": 510,
+              "example_sha256": "sha256:fcca14d89e7a1d1c4824e18331a514d8a7d9e833088b36abcff0e316392502bc",
+              "native_export_sha256": "sha256:cf646f3d72f085362064f18661e36180a542f0e35f54a1e87fe89bae14e3ba3b"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 16325,
+            "sha256": "sha256:8676659b476357ff926305fcc89dc643bdbf54a685c89da5b9f80b4d10627fba"
+          },
+          "native-export_pin": {
+            "bytes": 2983,
+            "sha256": "sha256:cfa432d754fdf34b83255c97265e1360c41619654b55392978cf73ca237e6bd2"
+          }
+        },
+        {
+          "row_index": 14,
+          "canonical_sha256": "sha256:3f238253289b3b89d3b4276b17d07e2d2752f09885fb558b574f2ffe6ff0f0d9",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 1475,
+              "supervised_tokens": 1405,
+              "example_sha256": "sha256:f8824386b92c921922b7bab7895de432c18824027fbedd7e7a43bb86069b00bb",
+              "native_export_sha256": "sha256:070d5d39aa44ce717171b93d314c92c581ca60b926003bbaf9e893c39f60eb6d"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 36401,
+            "sha256": "sha256:4c5aef7b6973a9dedbbb095180690e8b3874e167973a9cb4135adc8a8cbd0b50"
+          },
+          "native-export_pin": {
+            "bytes": 5902,
+            "sha256": "sha256:70ac8dc9788194ab34fdccb1bbd811faf3540d1ff78b19eed7d0ad37e0bb6adf"
+          }
+        },
+        {
+          "row_index": 15,
+          "canonical_sha256": "sha256:4b826c99e5da1bc3c457b9a7e50ebc28d30127d15c71c802b80f497c48eee377",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 4317,
+              "supervised_tokens": 4108,
+              "example_sha256": "sha256:a4e08e98a2bb34661070a6be2db66abd467593f02144c22767b2bf7a5c67d608",
+              "native_export_sha256": "sha256:73eb1f88baf6aebdc726725d214c2a97964f19fe16098b224f080136f82c2a6c"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 101506,
+            "sha256": "sha256:705ebf6e930a6f66d75e6b6a7e0bc7ac54716269b4ef751dda91b2a64e6c1c49"
+          },
+          "native-export_pin": {
+            "bytes": 14250,
+            "sha256": "sha256:bb6cb75ab14c146e65f5e8fbb4d10b36f7fe0392b1fdd6b0aafb033bf280c3be"
+          }
+        },
+        {
+          "row_index": 16,
+          "canonical_sha256": "sha256:b9cce893d21283b0774d86a34e9eff8e6005c1e2927b29703829984b62fb8d70",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 1145,
+              "supervised_tokens": 1104,
+              "example_sha256": "sha256:d90fead12a3a0118be50714246e33d4aa4ef2ad3d16bcfa5239206b9195b5495",
+              "native_export_sha256": "sha256:04788681d239907154cdc29bbf8c6c347267821413a6732e69390c36e09f5e6d"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 29075,
+            "sha256": "sha256:b88b6e73bfd2ac3f3ff017b275aab0344d0ee71da965856eb15e565eda06d7a3"
+          },
+          "native-export_pin": {
+            "bytes": 5070,
+            "sha256": "sha256:b640caf7a6400eac378f3bc5c3e775805560fa73100f794085dbfff8e6b5ef2c"
+          }
+        },
+        {
+          "row_index": 18,
+          "canonical_sha256": "sha256:bde462506fd5fdf82f7a8e0f8eaf3cbcb2f43885a2016f368e2b130a4b167544",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 1640,
+              "supervised_tokens": 1522,
+              "example_sha256": "sha256:3de105dd6f59c27b0f9d2fe6e5fbd1e0a6c066ae36cfe4dfabc7c7b68b4ce113",
+              "native_export_sha256": "sha256:e21b3b0f532e44d9c5e77df6e8e6a13374b1ae873a2004415178f70cae44e87b"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 39305,
+            "sha256": "sha256:753d628362f89e4f1b2c74c63e6a73933b0ad5c15fb5e9f67862f5bb323c5451"
+          },
+          "native-export_pin": {
+            "bytes": 6196,
+            "sha256": "sha256:5bc79442f20950ef97c4d1e82cbc3b1d5541dfa9093210bdb75720c35e9c676d"
+          }
+        },
+        {
+          "row_index": 19,
+          "canonical_sha256": "sha256:112290edd749eac19c62a01977b410fb083778e4d1108aeb677a5003a4d1fda0",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 413,
+              "supervised_tokens": 347,
+              "example_sha256": "sha256:fb2aad3abf6cb70953cec8260edd21fb04cf81c4deee70b04f3254d9f903f883",
+              "native_export_sha256": "sha256:8aacab55e03825e03624b3f0e2cd32bf4142170162a83a0e0025b63eafe32383"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 9669,
+            "sha256": "sha256:955a1090f35077273e6d5de4d3d5619d6067f684555be6de1b366278ddd1aa7f"
+          },
+          "native-export_pin": {
+            "bytes": 1402,
+            "sha256": "sha256:75f6a03cca2e0f4a579bfe19c58c50efff485ee90c946884e26aa61682d4025b"
+          }
+        },
+        {
+          "row_index": 20,
+          "canonical_sha256": "sha256:4e70cd3e421033b3549f4fb2735ab1ec3fe28961cb5022352727fbabca9bd832",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 1127,
+              "supervised_tokens": 868,
+              "example_sha256": "sha256:ce1bfccb1d886c2ba8b7b49c3f41a492b05e438f9baf51b42341624e05d8b193",
+              "native_export_sha256": "sha256:10b33b019273c1b7f7ba48fd5227f438c575d9ef93f02c7a984b93bb2f53cd22"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 27027,
+            "sha256": "sha256:4656086495c0131230afd40abee560f68bf006a8dca4f3476a6f2a8018f59b3f"
+          },
+          "native-export_pin": {
+            "bytes": 4616,
+            "sha256": "sha256:cc3c0747f8c85c914d45b02b3b64b2ed657d1d21b474b22baac54323416ed850"
+          }
+        },
+        {
+          "row_index": 21,
+          "canonical_sha256": "sha256:ad819c8ddce14552bb2a6f29273ae8c4c0bf1ce139308b9c5eaae27e241755db",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 476,
+              "supervised_tokens": 388,
+              "example_sha256": "sha256:ed64c367a06ef09428a08bd76e0ced0995ed0ccbdd3c4bd5dec32e8f54042694",
+              "native_export_sha256": "sha256:c2263f53bc16183e292bc2e3c62ffc8181f9e779abd970a949b3df836e863458"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 12103,
+            "sha256": "sha256:9672aed5c292d496f8c0f119e61cece568069f4970c17e22a3cecdfa2e0c7e25"
+          },
+          "native-export_pin": {
+            "bytes": 2294,
+            "sha256": "sha256:751ec2f9981a20a8155a8359908f75cbd05ce77b9a31d4f850a21f7bd2ba62b1"
+          }
+        },
+        {
+          "row_index": 22,
+          "canonical_sha256": "sha256:42a24de04961d0f0b109dda9d7a76125dde0f477953556459c10cae8778447f9",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 23364,
+              "supervised_tokens": 1630,
+              "example_sha256": "sha256:baadce262818876e85fb7361792ef730d45e986f71a229c00469b9dae2a06f63",
+              "native_export_sha256": "sha256:003480014c50c27ba9c88d84e7bc551938ecec6e254b466fa88554ea56209b3c"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 464808,
+            "sha256": "sha256:b6bbfa98387a8f4c2d06eb73b264ac492548835660324d2494c4fa695eb91a4a"
+          },
+          "native-export_pin": {
+            "bytes": 60451,
+            "sha256": "sha256:b2d3f5b9b7673fd18ad3f31cdec8fe2e6f64b115a19c1a45c65d496b3147a5e1"
+          }
+        },
+        {
+          "row_index": 23,
+          "canonical_sha256": "sha256:dca7dc2dfa7a6f5a846f87d2e3809fe12e290a2ea27571dc3d35ce75c338417b",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 11938,
+              "supervised_tokens": 11700,
+              "example_sha256": "sha256:35e0fcd7ee572dc484bb3b839443b165a7328283860581867c06001e5efb06fa",
+              "native_export_sha256": "sha256:315c752e73b0db2c347442bae2e240d82457e5f3795422db2bb83533a0c24133"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 273938,
+            "sha256": "sha256:875596e61a307624e460da174198f3a5793aec9862f793e6521e9ebfe91dc663"
+          },
+          "native-export_pin": {
+            "bytes": 32411,
+            "sha256": "sha256:38e67b69ca4474805b707002a3eb4bd1b8f1f17e7f1c2e04dcd75bcbc7c2b9c9"
+          }
+        },
+        {
+          "row_index": 24,
+          "canonical_sha256": "sha256:64975a20edd31ab5856b2aa1a121d9cea41a3322c03a7350065496c3fd876e65",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 2021,
+              "supervised_tokens": 1977,
+              "example_sha256": "sha256:e581002faad4ffc96d2190b471510b91be66232520ba5fe9270243ad298ccfd1",
+              "native_export_sha256": "sha256:26024d1d70bf048fd6bf87893fe6e646105cf218c3bf6668a288de8b0e08ed32"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 52993,
+            "sha256": "sha256:98ed84c0fe35a4c1d5084015c7f5c28bd82fb0702e3d0eb57bd8c50a02709aca"
+          },
+          "native-export_pin": {
+            "bytes": 9467,
+            "sha256": "sha256:3af738f3148d1c8431c0543cc4ca46f8bb3efcb8d7963c677a2f913dc4d0da24"
+          }
+        },
+        {
+          "row_index": 25,
+          "canonical_sha256": "sha256:2c5dd0c535b192bc76b90f04f25c284915050eca6bde812ad2e11a3cc5d64711",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 821,
+              "supervised_tokens": 716,
+              "example_sha256": "sha256:6958f9e6969ba5b271c8d312b94127432198cf8cd6314c3fb5d9977f51506389",
+              "native_export_sha256": "sha256:350fb987d8a6d098267d28685ada35c13591f3d544a1eb7cd8284c29db022dc7"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 21762,
+            "sha256": "sha256:2399ecd21e66ebf00a9ef1b1f1ea1ed49341f47e407274490d3a7a94115e6cfa"
+          },
+          "native-export_pin": {
+            "bytes": 4083,
+            "sha256": "sha256:1e3c93b156de09ccb47514160458cda5237304654db3858c2ebf07bc513a985f"
+          }
+        },
+        {
+          "row_index": 26,
+          "canonical_sha256": "sha256:8895c2d64810b60eb54729584381c23d116f4c581d1c24d08324836ce4ba2e2d",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 1201,
+              "supervised_tokens": 1078,
+              "example_sha256": "sha256:9dbd763a50afcead0c374bb7dd519ebc1240b2c2517dc3b8e74e7a43a3a45609",
+              "native_export_sha256": "sha256:dae045311b46aa8afd01dc29c718f9236fed5edfd630f056aa759fda567ace98"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 26874,
+            "sha256": "sha256:389ab1c0905b11ff80ed13b8a70e84d3f9233a14812bb2cc71142373dd14b373"
+          },
+          "native-export_pin": {
+            "bytes": 3085,
+            "sha256": "sha256:83196ae0b30bf8ae50af995bab0160f419e8f960b95d932bbe0c6dd91063b746"
+          }
+        },
+        {
+          "row_index": 27,
+          "canonical_sha256": "sha256:bc0947dcfd706859fea7de58069cd82d5825cdda367df4af2949306aacb3ef09",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 592,
+              "supervised_tokens": 474,
+              "example_sha256": "sha256:4d579775aa69ed4907df4245c428feedaf91682fc09c4e9392edbec889d4fa52",
+              "native_export_sha256": "sha256:c6206346d30cc14cb0b993996ef86bfa35ff784eb06959625986928c95aacbcd"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 14975,
+            "sha256": "sha256:6c89b2fb0ef2eb9b56f6e09465969fdb3531eb1135d97be407cbee58c27ff287"
+          },
+          "native-export_pin": {
+            "bytes": 2620,
+            "sha256": "sha256:e7473274e7967eb0e3bb1f731aa440ffb3f43a5732984959e3154374d03df222"
+          }
+        },
+        {
+          "row_index": 28,
+          "canonical_sha256": "sha256:dc99cd90492d5447c5a23799af9da0cf605969df20cda4bc0c07865a32387b3c",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 654,
+              "supervised_tokens": 522,
+              "example_sha256": "sha256:38aea95a2744b0d39f65935a9a25358803a6291ea95af52859f4b7c00379da03",
+              "native_export_sha256": "sha256:730ed59bc76c75964b9777ce3fc91876ecfbb602ae7ad3b2922d7750320203bb"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 16597,
+            "sha256": "sha256:4fe3c3a47d8a10bd236d01830166435e19144e534221a548c2a0f872f5a51037"
+          },
+          "native-export_pin": {
+            "bytes": 2902,
+            "sha256": "sha256:1c15833d0e50c5180d814691726a5f000f51d6d93f26ebc32e0961beea0ecb73"
+          }
+        },
+        {
+          "row_index": 29,
+          "canonical_sha256": "sha256:5d83581eeaf36e7f5737229e0eb4c1981f67b16f357e03813a8e7c5d1be85311",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 4187,
+              "supervised_tokens": 3858,
+              "example_sha256": "sha256:b0be2b58f58bf472b49cd647854a143caa6daf143bd5cbf63f254793204f18a9",
+              "native_export_sha256": "sha256:bde645007278dbcecb3ec4b8425e1423c94ef9f48ec497047fdc3ba0c82a7af2"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 97248,
+            "sha256": "sha256:3c72aea5c33a6bd9fcf4251d9305971ce62edf612f34128cb06d6e7e884c2177"
+          },
+          "native-export_pin": {
+            "bytes": 13628,
+            "sha256": "sha256:e9c9528543a7ca59f4372f563d7fbf8bb5fd67ed06a675d8b2445d9ec9b10145"
+          }
+        },
+        {
+          "row_index": 30,
+          "canonical_sha256": "sha256:6967620bc9eaae4dbe0f36aa514321b7fcd17d3021f785fb544d685e7edc57e5",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 2404,
+              "supervised_tokens": 2338,
+              "example_sha256": "sha256:ac218490392532665ae8690eb35013034c99cec5c9c85fb8bd297f5ea07f9911",
+              "native_export_sha256": "sha256:9056c4715dec26df333b8ec8cec986d3dacc3d5112a3874d3f3347e64288b759"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 54952,
+            "sha256": "sha256:eb60e037425ae592e2b9c656a9b76e2a399e3b1ea00e0d095ea697677ad8509a"
+          },
+          "native-export_pin": {
+            "bytes": 6306,
+            "sha256": "sha256:9dbb5f829a78e2ee6e23e63161eda2aafcb91c4d9dc17d7d3c9ead80a65094cb"
+          }
+        },
+        {
+          "row_index": 31,
+          "canonical_sha256": "sha256:b187db9d787ec56733cf2f0f671f9413ebc92b1e9d3e40773b41e6f1436cdd1b",
+          "status": "passed",
+          "examples": [
+            {
+              "target_turn": 1,
+              "input_tokens": 2106,
+              "supervised_tokens": 1542,
+              "example_sha256": "sha256:d9681426e10ddd78ee6079c3ad8f6238db81b57dcd5b65e29a738279b4f6b029",
+              "native_export_sha256": "sha256:eeb347d9df9cae597bb9393d516f51b5d15c9ccd0aab4018a1a62f3a2a3d6383"
+            }
+          ],
+          "examples_pin": {
+            "bytes": 48703,
+            "sha256": "sha256:5a2b7c11a360b587189517a6e4a106c89a329790522b9a3100e9d3089471cc03"
+          },
+          "native-export_pin": {
+            "bytes": 7872,
+            "sha256": "sha256:d084db2b12abf919685d5a76e3b22caa0a01fc92e658024b7a8cc64d8fb67777"
+          }
+        }
+      ],
+      "example_length_range": {
+        "min": 333,
+        "max": 23364
+      },
+      "qualification": "31 rows passed actual pinned Prelude rendering/tokenization, independent target-offset mask checks, label construction and native conversational-export parity. This is format compatibility for this subset, not source quality/license admission or actual upstream trainer/packing/GPU qualification. The rejected original row 17 remains rejected and was not passed to preparation."
+    }
+  }
+}
