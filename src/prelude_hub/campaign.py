@@ -275,6 +275,10 @@ for row, expected in zip(rows, examples, strict=True):
     actual = tokenizer.apply_chat_template(row["messages"], tools=json.loads(row["tools"]), return_dict=True, return_assistant_tokens_mask=True)
     if actual["input_ids"] != expected["input_ids"] or actual["assistant_masks"] != expected["assistant_masks"]:
         raise SystemExit("Worker tokenizer differs from the preparation-time tokens or supervision masks. Qualify this worker before training.")
+import torch
+visible_devices = torch.cuda.device_count()
+if not torch.cuda.is_available() or visible_devices != 1:
+    raise SystemExit("This native profile requires exactly one available GPU; found " + str(visible_devices) + " visible devices. Configure the execution site to expose exactly one allocated device before launch.")
 sys.path.insert(0, str(root / "src"))
 from post_training.chat_templates.registry import register_chat_template
 register_chat_template({TEMPLATE_NAME!r}, {str(output / "effective-template.jinja")!r})
@@ -314,7 +318,7 @@ def prepare_campaign(path: Path, bindings: Path, output: Path) -> dict:
              "source.jsonl": raw, "upstream-template.jinja": upstream, "effective-template.jinja": effective,
              "prepared.jsonl": b"".join(canonical_json(row) + b"\n" for row in rows), "preparation.json": canonical_json(prepared),
              "command.json": canonical_json({"argv": argv, "cwd": str(checkout), "site_binding": "separate; use an owned allocation and qualified worker environment"}),
-             "README.md": b"# Prepared native SFT handoff\n\nInspect config.yaml, preparation.json and command.json before running. Use launch.py with Python 3.11 or later: it registers the corrected prefix template before calling native post-training. The launcher refuses existing run output and rechecks tokenizer files and exact tokens/masks in the worker. Model-file hashes are recorded during preparation but are not reverified at launch. Dataset-loader behavior still requires qualification in the selected worker environment. No scheduler submission, model loading or training was performed. Local asset hashes do not authenticate the declared remote revisions. Data admission, worker qualification, evaluation and release approval remain separate.\n"}
+             "README.md": b"# Prepared native SFT handoff\n\nInspect config.yaml, preparation.json and command.json before running. Use launch.py with Python 3.11 or later: it registers the corrected prefix template before calling native post-training. The execution site must expose exactly one allocated GPU; the launcher refuses CPU execution or multiple visible GPUs. The launcher refuses existing run output and rechecks tokenizer files and exact tokens/masks in the worker. Model-file hashes are recorded during preparation but are not reverified at launch. Dataset-loader behavior still requires qualification in the selected worker environment. No scheduler submission, model loading or training was performed. Local asset hashes do not authenticate the declared remote revisions. Data admission, worker qualification, evaluation and release approval remain separate.\n"}
     body = {"schema_version": 1, "kind": "native_campaign_handoff", "campaign": authored["name"], "status": "prepared_only",
             "adapter": "post-training-prelude-prefix@1", "runtime_qualified": False, "release_eligible": False,
             "authored_files": pins, "bindings": binding_pin, "training_owner": documents["training"]["owner"],

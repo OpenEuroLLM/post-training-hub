@@ -467,7 +467,28 @@ def native_launcher(inputs, tmp_path):
     )
     git.chmod(0o755)
     env = {**os.environ, "PATH": str(commands) + os.pathsep + os.environ["PATH"]}
-    args = [sys.executable, str(output / "launch.py"), "--config", str(output / "config.yaml")]
+    # Shim only the launcher's direct torch import. Transformers continues to
+    # use the real CPU tokenizer stack; this test suite does not require torch.
+    runner = (
+        "import builtins, os, runpy, sys, types\n"
+        "count = int(os.environ.get('TEST_CUDA_COUNT', '1'))\n"
+        "gpu = types.SimpleNamespace(cuda=types.SimpleNamespace(device_count=lambda: count, is_available=lambda: count > 0))\n"
+        "original_import = builtins.__import__\n"
+        "def worker_import(name, globals=None, locals=None, fromlist=(), level=0):\n"
+        " if name == 'torch' and globals and globals.get('__name__') == '__main__': return gpu\n"
+        " return original_import(name, globals, locals, fromlist, level)\n"
+        "builtins.__import__ = worker_import\n"
+        "sys.argv = sys.argv[1:]\n"
+        "runpy.run_path(sys.argv[0], run_name='__main__')\n"
+    )
+    args = [
+        sys.executable,
+        "-c",
+        runner,
+        str(output / "launch.py"),
+        "--config",
+        str(output / "config.yaml"),
+    ]
     return args, env, output, git
 
 
@@ -612,6 +633,21 @@ def test_launcher_sets_offline_flags_before_transformers_import(native_launcher)
             "WANDB_MODE": "disabled",
         },
     }
+
+
+@pytest.mark.parametrize("count", [0, 1, 8])
+def test_launcher_requires_one_site_allocated_visible_gpu(native_launcher, count):
+    args, env, _, _ = native_launcher
+    result = subprocess.run(
+        args, env={**env, "TEST_CUDA_COUNT": str(count)}, capture_output=True, text=True
+    )
+    if count == 1:
+        assert result.returncode == 0 and "native boundary reached" in result.stdout
+    else:
+        assert result.returncode != 0 and "native boundary reached" not in result.stdout
+        assert "requires exactly one available GPU" in result.stderr
+        assert f"found {count} visible devices" in result.stderr
+        assert "execution site to expose exactly one allocated device" in result.stderr
 
 
 def test_launch_command_pins_accelerate_defaults(inputs):
