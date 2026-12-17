@@ -5,6 +5,9 @@ Delivery update, 17 December: push incremental, coherent commits to
 version. This supersedes waiting for final acceptance before updating that
 branch. Keep qualification status honest; preserve main and prelude-sft-v0.1.
 The separate devtest rehearsal still follows satisfactory acceptance.
+The user subsequently authorized beginning LUMI testing now, including one owned
+allocation under project 1516 and writes only in a dedicated subdirectory of the
+existing user scratch home. See NORTH_STAR.md for the updated sequencing.
 
 Read `NORTH_STAR.md`, `docs/SPEC.md`, and `docs/PROGRESS.md` when starting or
 reorienting. This reference was developed independently and replaces the old hub

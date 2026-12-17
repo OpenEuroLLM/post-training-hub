@@ -1,0 +1,32 @@
+schema_version: 1
+kind: historical_model
+base:
+  local_id: prelude-base-clean-meta
+  hf_base_repo: openeurollm/prelude-anneal300b-256k-rope20m-cont
+  architecture: Qwen3ForCausalLM
+  rope_theta: 20000000
+  sentencepiece_vocab_size: 262144
+  model_vocab_size: 262145
+  notes: model_vocab_size=262145 in config.json (262,144 SentencePiece pieces + extra
+    pad token slot at ID 262144).
+  special_tokens:
+    bos_token_id: 1
+    eos_token_id_base: 2
+    eos_token_id_sft:
+    - 4
+    pad_token_id: 262144
+    think_start_id: 18
+    think_end_id: 17
+base_historical_download_revision: null
+tokenizer_historical_download_revision: null
+training_owner:
+  repo: https://github.com/OpenEuroLLM/post-training
+  commit: 491f3a402f610a92889f396e8c5dac6115e4a5ce
+  runtime: null
+sft_release:
+  repository: OpenEuroLLM/prelude-v0.1
+  historical_alias: openeurollm/prelude-9b-sft-v3
+  historical_branch: s2-merge-trio-safe-55-25-20
+  immutable_model_revision: null
+note: Repository/branch labels were recorded historically. No model weights or remote
+  identities were verified during this backport.

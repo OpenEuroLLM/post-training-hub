@@ -67,6 +67,20 @@ Launch via `launch.py` rather than calling upstream `train.py` directly:
 - `launch.py` registers the corrected multi-turn chat template and verifies prepared hashes and exact token/mask parity in the worker before training starts.
 - Your execution site must expose **exactly one** allocated GPU to the worker; `launch.py` refuses CPU execution or multiple visible GPUs.
 
+## 5. Collect evidence for review
+
+After the worker exits, collect its outputs into a fresh evidence directory:
+
+```bash
+uv run hub campaign collect /path/to/new-prepared-run \
+  --output /path/to/new-evidence-dir
+```
+
+The report retains the native config, metrics, Trainer history and checkpoint
+file hashes without loading or copying weights. Missing process-exit evidence
+leaves the run partial. Checkpoint steps do not establish row-level consumption
+or safe resume. Keep the collection with the private evidence for your PR.
+
 ## Status and next steps
 
 - **Native GPU execution:** CPU preparation and the pinned trainer-consumer check pass; GPU execution through this new native launcher has not yet been qualified. Cluster submission stays separate.

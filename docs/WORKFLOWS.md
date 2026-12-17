@@ -61,6 +61,11 @@ Inspect `config.yaml`, `preparation.json`, `command.json`, and the generated `RE
 
 Generated handoffs are immutable: edit the authored YAML and prepare a fresh directory for every change. CPU preparation and pinned trainer-consumer checks pass; GPU execution through this new native launcher has not yet been qualified.
 
+After execution, run `uv run hub campaign collect /path/to/new-prepared-run
+--output /path/to/new-evidence-dir` to retain native configs, metrics, Trainer
+history and checkpoint inventories for review. Missing process-exit evidence
+remains partial; a file inventory does not prove safe resume.
+
 ## 4. Evaluate, review, and check release readiness
 
 - **Canonical evaluation (`configs/evaluation.yaml`):** Owned by pinned `oellm-eval` and the consortium policy under discussion in [OpenEuroLLM/Taskboard#464](https://github.com/OpenEuroLLM/Taskboard/issues/464). The `oellm-eval` receipt bridge is still pending—do not confuse the local greedy GPU screen with canonical evaluation.

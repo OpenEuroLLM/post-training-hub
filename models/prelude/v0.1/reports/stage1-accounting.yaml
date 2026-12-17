@@ -1,0 +1,35 @@
+schema_version: 1
+scope: historical materialized membership, not row-level optimizer commitment
+components:
+- id: silo-sft-v1-en
+  rows: 3618395
+  stored_tokens: 12109034429
+- id: dolci-think-sft-en
+  rows: 1120055
+  stored_tokens: 5700412973
+- id: dolci-instruct-sft-en
+  rows: 1947844
+  stored_tokens: 1349455764
+- id: finepdfs-eu35-replay
+  rows: 378875
+  stored_tokens: 1199598803
+- id: synth-long-context-sft
+  rows: 57222
+  stored_tokens: 1001229881
+- id: silo-sft-v1-eu-bridge
+  rows: 414127
+  stored_tokens: 897393006
+- id: euromultisynth-instruct-v0.1
+  rows: 782264
+  stored_tokens: 588265768
+- id: smoltalk2-multiturn-if
+  rows: 143180
+  stored_tokens: 223772798
+- id: openeurollm-model-identity
+  rows: 6391
+  stored_tokens: 780027
+total_rows: 8468353
+total_stored_tokens: 23069943449
+trainer_tokens_seen: 23084975604
+note: Authored mix shares/unique_pool_tokens are pre-materialization estimates. Realized
+  component counts above come from the source report.

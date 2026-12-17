@@ -1,0 +1,70 @@
+schema_version: 1
+kind: historical_execution_requirements
+historical_site: TensorWave
+stages:
+  s1-23b-fp5:
+    nodes: 8
+    gpus_per_node: 8
+    cpus_per_task: 96
+    wall_time: '36:00:00'
+    container_name: primus_v26.1.sif
+    container_digest: null
+    runtime_note: primus_v26.1.sif (Python 3.10 + overlay_py310 + ROCm 7.1 HIP fix)
+  s2-2s-safe:
+    nodes: 8
+    gpus_per_node: 8
+    cpus_per_task: 96
+    wall_time: 04:00:00
+    container_name: primus_v26.1.sif
+    container_digest: null
+    runtime_note: primus_v26.1.sif (Python 3.10 + overlay_py310 + ROCm 7.1 HIP fix)
+  s2-4-short-think:
+    nodes: 8
+    gpus_per_node: 8
+    cpus_per_task: 96
+    wall_time: 04:00:00
+    container_name: primus_v26.1.sif
+    container_digest: null
+    runtime_note: primus_v26.1.sif (Python 3.10 + overlay_py310 + ROCm 7.1 HIP fix)
+  s2-lc-specialist:
+    nodes: 8
+    gpus_per_node: 8
+    cpus_per_task: 96
+    wall_time: 04:00:00
+    container_name: primus_v26.1.sif
+    container_digest: null
+    runtime_note: primus_v26.1.sif (Python 3.10 + overlay_py310 + ROCm 7.1 HIP fix)
+local_bindings_required:
+  s1-23b-fp5:
+    model.name_or_path: base_model
+    model.tokenizer_name_or_path: tokenizer
+    data.datasets[0].path: s1-23b-fp5
+    paths.output_base: owned_output_root
+    container: execution_site
+    slurm: execution_site
+  s2-2s-safe:
+    model.name_or_path: s1_final_clean
+    model.tokenizer_name_or_path: tokenizer
+    data.datasets[0].path: s2-2s-safe
+    paths.output_base: owned_output_root
+    container: execution_site
+    slurm: execution_site
+  s2-4-short-think:
+    model.name_or_path: s1_final_clean
+    model.tokenizer_name_or_path: tokenizer
+    data.datasets[0].path: s2-4-short-think
+    paths.output_base: owned_output_root
+    container: execution_site
+    slurm: execution_site
+  s2-lc-specialist:
+    model.name_or_path: s1_final_clean
+    model.tokenizer_name_or_path: tokenizer
+    data.datasets[0].path: s2-lc-specialist
+    paths.output_base: owned_output_root
+    container: execution_site
+    slurm: execution_site
+notes:
+- Resource counts describe the historical jobs; this file is not a current site binding.
+- Scientific configs retain native fields, with local asset paths null. Site/runtime
+  fields were removed explicitly; these fragments must not be launched directly.
+- A replay needs an explicit distributed native adapter and a newly qualified environment.

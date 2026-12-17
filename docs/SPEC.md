@@ -28,6 +28,23 @@ identities, leaving runtime verification and the existing execution-site layer
 separate. Native input path hashes alone do not authenticate upstream model
 provenance or satisfy dataset admission.
 
+`hub campaign collect HANDOFF --output NEW_DIRECTORY` collects native outputs
+after the worker exits. It verifies the immutable handoff and run ownership,
+holds the launcher's run lock, retains bounded controls, inventories weights
+without loading/copying them, and publishes a new atomic report. Completion
+requires consistent native settings, final-step checkpoint files, metrics and
+bound process-exit evidence. Missing evidence remains partial or unknown;
+checkpoint counters do not establish row consumption or full-state resume.
+
+`kind: historical_campaign` records an archived campaign with pinned local files,
+an immutable source repository revision, ordered stage ancestry, observed counts
+and merge weights. `campaign check` verifies those structural/file bindings;
+it does not validate every native setting or authenticate original execution.
+`campaign prepare` rejects this kind rather than silently converting an old
+distributed run to the supported bounded profile. Prelude v0.1's native configs
+retain the executed scientific fields; local paths and execution settings are
+separate, unbound requirements. Historical report inputs remain historical.
+
 The judge experiment in this model home is an authored proposal, not a reference
 `experiment` artifact accepted by `hub freeze`. The existing fixture/GPU evidence
 flow below remains available while the real domain bridges are qualified.

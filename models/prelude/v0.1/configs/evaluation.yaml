@@ -1,0 +1,19 @@
+schema_version: 1
+kind: historical_evaluation_record
+owner: OpenEuroLLM/oellm-eval
+table: reports/prelude_v01_tech_report_table41.csv
+cell_notes: reports/prelude_v01_tech_report_table41_cell_notes.csv
+per_language: reports/prelude_v01_tech_report_table41_per_language.csv
+contamination: reports/prelude_v01_table41_contamination.json
+raw_generation_packet: null
+runtime_effective_protocol_receipts: null
+claim: Copied historical report inputs and cell notes, not newly verified canonical
+  evaluation bundles.
+requirements:
+- Retain think/no_think overrides, sample counts, budgets and context differences
+  per cell.
+- Fluency base_completion is a base-model continuation protocol, not chat fluency.
+- Keep contamination notes and unresolved cells; no pooled comparison across incompatible
+  protocols.
+- Recompute future tables from retained per-item evidence with an explicitly adopted
+  evaluation policy.

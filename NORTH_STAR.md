@@ -9,6 +9,19 @@ guidance rather than a delivery constraint.
 
 ## Current product direction
 
+Meeting preparation, 17 December: keep the current human-facing entry point clean
+while continuing implementation and pushing tested slices. Gemini 4 Neon has
+editorial ownership of the main READMEs; verify its facts and commands without
+restoring unnecessary detail. Backport the actual Prelude SFT v3 / Prelude v0.1
+campaign, preserving executed science and historical gaps separately from future
+corrections. Prime-RL RLVR execution is the next extension.
+
+The user now explicitly authorizes beginning LUMI testing. This supersedes the
+earlier sequencing gate below, while leaving the separate devtest rehearsal gate
+intact. Inspect dev-g limits early and use one owned allocation; consider short
+standard-g requests when useful for backfill. Keep environment settings separate
+and release resources promptly after bounded testing.
+
 Keep `codex/prelude-reference-hub` current with incremental pushes as work
 proceeds, as requested on 17 December. A pushed development checkpoint does not
 imply final acceptance. This supersedes the earlier publication-after-acceptance
@@ -230,10 +243,9 @@ keeping source text and raw traces in the private evidence packet. CPU shims may
 supply clearly labeled synthetic telemetry to exercise the entire reporting
 workflow, never as historical Prelude measurements or real model-quality claims.
 
-## LUMI follow-up, gated on the current implementation
+## LUMI execution portability
 
-Add LUMI only after the TensorWave workflow and current acceptance are reliable
-and reasonably satisfactory. Revisit the execution/code/config boundary using
+Begin LUMI testing under the latest authorization above. Revisit the execution/code/config boundary using
 Architecture Patterns with Python and independent review: one shared Slurm
 execution adapter should consume explicit site bindings, with minimal duplication
 between clusters. Scientific recipes and backend interfaces stay independent of

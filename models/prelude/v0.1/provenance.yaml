@@ -1,0 +1,124 @@
+schema_version: 1
+kind: historical_backport_provenance
+source:
+  repository: OpenEuroLLM/post-training-hub
+  revision: 34f57176b7bb82cb1e7292ae066870ab6a6e8a4e
+source_files:
+  configs/sft-v3/full-scale-prep-manifest.yaml:
+    sha256: sha256:db074c250e96ab2e640b5e1eca1755c94b34d1b76eb0968ce06189f254310272
+    bytes: 10199
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/sft-v3/full-scale-prep-manifest.yaml
+  docs/prelude-9b-v3-tech-report-reference.md:
+    sha256: sha256:4d04c0a25ad30f7b4e6967a6f1e7817b55473d8d6b2213c617999ee31cd57703
+    bytes: 33995
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/docs/prelude-9b-v3-tech-report-reference.md
+  scripts/stage2/merge_bf16_linear.py:
+    sha256: sha256:283037a652d028772cd204fbbfad7a1c39af3dee8794ee1208ef3da88d0ff96a
+    bytes: 10913
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/scripts/stage2/merge_bf16_linear.py
+  configs/sft-v3/tw_pools_full_scale.yaml:
+    sha256: sha256:5f2be95fba9834fabb59641930392afeb7c8438ca35780db5cae2de540b06a34
+    bytes: 1251
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/sft-v3/tw_pools_full_scale.yaml
+  configs/sft-v3/full-scale-s1-23b-fp5.yaml:
+    sha256: sha256:5f344a8c5497d4ee8711197eb6de2cd872efe5d284c0da605f81af61bcc03343
+    bytes: 3335
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/sft-v3/full-scale-s1-23b-fp5.yaml
+  configs/sft-v3/full-scale-s2-2s-safe.yaml:
+    sha256: sha256:7f5e02e7005452c45ce76af207e85d5eb2d760e76f2dee41276473d06e509537
+    bytes: 3238
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/sft-v3/full-scale-s2-2s-safe.yaml
+  configs/sft-v3/full-scale-s2-4-short-think.yaml:
+    sha256: sha256:1f29d4734077d133660f3d4554cd8549e41bbfa11b4e073a0ef74f663a3c1187
+    bytes: 3243
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/sft-v3/full-scale-s2-4-short-think.yaml
+  configs/sft-v3/full-scale-s2-lc-specialist.yaml:
+    sha256: sha256:0b5ceb4299609fb3a4375df299c5fbda33030500580040962fb36db6ec50b942
+    bytes: 3263
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/sft-v3/full-scale-s2-lc-specialist.yaml
+  scripts/clean/clean_silo_sft_en_norep24.py:
+    sha256: sha256:9b4d372cca2728d2446059e7cb06b7c589f8a39f3c53814aacc48ebef04a0a40
+    bytes: 33951
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/scripts/clean/clean_silo_sft_en_norep24.py
+  scripts/clean/audit_and_clean_silo_sft_eu.py:
+    sha256: sha256:b19081cdff0a7c3ce8114973fcbed8f57e066398dff9f20bf40696289ee04e7e
+    bytes: 38642
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/scripts/clean/audit_and_clean_silo_sft_eu.py
+  scripts/clean/clean_dolci_think_en.py:
+    sha256: sha256:f083f019eb82baab56271fb3dca6469d47e2c5de00203251b32a0e7b8156dc25
+    bytes: 32051
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/scripts/clean/clean_dolci_think_en.py
+  scripts/clean/clean_r03_euromultisynth.py:
+    sha256: sha256:3b7477732cd58b8a22e5d777d94f1e195578a6f8298baa08094c74da5ec07cbf
+    bytes: 33167
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/scripts/clean/clean_r03_euromultisynth.py
+  scripts/clean/prepare_smoltalk2_multiturn_if.py:
+    sha256: sha256:5741dc611af39d76bbea312eacc999ffad07fe414e34830e5a33271d30c29c64
+    bytes: 16291
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/scripts/clean/prepare_smoltalk2_multiturn_if.py
+  scripts/clean/prepare_synth_long_context_clean.py:
+    sha256: sha256:189902d7588b79dd63bfc465282478400b69f98b7d57b8b81a12bca44fd9fc04
+    bytes: 21581
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/scripts/clean/prepare_synth_long_context_clean.py
+  scripts/clean/prepare_finepdfs_eu35_replay.py:
+    sha256: sha256:3f8aebd50ef24e180e6775aba118f914d481088499e5e7a18fdbbae22e12ca64
+    bytes: 17381
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/scripts/clean/prepare_finepdfs_eu35_replay.py
+  scripts/clean/clean_model_identity.py:
+    sha256: sha256:1c3a43d0cd9d608f7107565cc4994d37353cc599e6088d9e65bbdcc971cceaed
+    bytes: 13798
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/scripts/clean/clean_model_identity.py
+  configs/mixes/mix-stage1-23b-max1x-fp5.yaml:
+    sha256: sha256:38922690f2315600614dec844c69442a21b2cf4d77fa2fc3bb39575f3db1c536
+    bytes: 2487
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/mixes/mix-stage1-23b-max1x-fp5.yaml
+  results/prelude_v01_tech_report_table41.csv:
+    sha256: sha256:0f3c9a0d3a47f0ac31c8db7136f1b3f2211708876873d508d9083c587f15af00
+    bytes: 4944
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/results/prelude_v01_tech_report_table41.csv
+  results/prelude_v01_tech_report_table41_cell_notes.csv:
+    sha256: sha256:e5735d2f75bbfb3cfa02970845cd92b52948cdcceedd8d26c7e26905c8fb0931
+    bytes: 21145
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/results/prelude_v01_tech_report_table41_cell_notes.csv
+  results/prelude_v01_tech_report_table41_per_language.csv:
+    sha256: sha256:94221f6d91822dd283c3e9b77c35813292f1e145354e56efa6c944d3b3c3dd6c
+    bytes: 210242
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/results/prelude_v01_tech_report_table41_per_language.csv
+  results/prelude_v01_table41_contamination.json:
+    sha256: sha256:414f1ec5f46636c51b7d5dcd7b075a0ac10db108a3f47c4fb7c7dfa286910ef6
+    bytes: 50263
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/results/prelude_v01_table41_contamination.json
+  results/prelude_v01_table41_contamination.md:
+    sha256: sha256:1379f84822f0aef2c77272af62b796c3f5f4329cfcff2c5f4af79068483cdd7d
+    bytes: 2754
+    url: https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/results/prelude_v01_table41_contamination.md
+transformations:
+- 'SFT YAMLs: remove container/slurm/paths; set model and tokenizer paths plus dataset
+  path to null. Preserve every remaining native value.'
+- Retain executed cleaner argv; replace only /shared_silo absolute output directories
+  with named local placeholders.
+- Keep source report counters separate from authored pre-materialization mix estimates.
+- Copy historical aggregate table/notes/contamination files byte-for-byte; no samples
+  or model weights.
+unavailable_historical_inputs:
+- Container/overlay binary digests (primus_v26.1.sif, overlay_py310, primus_v26.2_moefix.sif)
+- Immutable upstream download SHAs at historical cleaner execution time (SHAs below
+  are audited HF snapshot revisions; future runs enforce --revision on smoltalk2,
+  synth-long-context-sft, and finepdfs, while local-snapshot cleaners [silo, dolci-think,
+  r03, identity] remain unpinned unless local snapshots are explicitly frozen)
+- RLVR Run 1 initial g0-g60 launch config and superseded safety_cal_v1 input (only
+  g60->g150 continuation run1_j66852 is archived)
+- External RLVR restart prompt-exclusion cursor JSONs referenced by run2_j67029 /
+  run3d_j67615 orch_config.toml
+- Exact FinePDFs launch log for --max-docs-scan 80000 (inferred from cleaner scan
+  counters during audit)
+known_lessons:
+- The executed Silo English cleaner was no-Rep24, not the older registry cleaner.
+- Keep dolci_tool_use for the historical path; missing transforms previously erased
+  tool supervision.
+- Qwen last-assistant masking requires explicit prefix policy in corrected future
+  campaigns.
+- Historical salted hash() and repeat-ID reuse are preserved as disclosures, not quietly
+  corrected historical facts.
+- Historical component licenses and report scores do not constitute new admission
+  or release approval.

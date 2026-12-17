@@ -1,0 +1,181 @@
+schema_version: 1
+kind: historical_data_record
+cleaners:
+  silo-sft-v1-en:
+    script: scripts/clean/clean_silo_sft_en_norep24.py
+    argv:
+    - --output-dir
+    - <local:silo-sft-v1-en:output>
+    notes: Actual executed cleaner omitted Rep24 rejection (89,210 dropped of 4,176,220
+      EN rows; kept 4,087,010 rows / 13,684,647,407 stored tokens). Distinct from
+      pilot clean_silo_sft_en.py.
+    seed: 42
+    pool_output_binding: silo-sft-v1-en
+  silo-sft-v1-eu-bridge:
+    script: scripts/clean/audit_and_clean_silo_sft_eu.py
+    argv:
+    - --output-dir
+    - <local:silo-sft-v1-eu-bridge:output>
+    seed: 42
+    kept_rows: 230144
+    kept_tokens: 499358196
+    pool_output_binding: silo-sft-v1-eu-bridge
+  dolci-think-sft-en:
+    script: scripts/clean/clean_dolci_think_en.py
+    argv:
+    - --num-shards
+    - '156'
+    - --target-tokens
+    - '6500000000'
+    - --output-dir
+    - <local:dolci-think-sft-en:output>
+    - --seed
+    - '42'
+    kept_rows: 1177935
+    kept_tokens: 5994556955
+    pool_output_binding: dolci-think-sft-en
+  r03-dolci-instruct-and-euromultisynth:
+    script: scripts/clean/clean_r03_euromultisynth.py
+    argv:
+    - --output-dir
+    - <local:r03-dolci-instruct-and-euromultisynth:output>
+    seed: 42
+    kept_rows_balanced: 1857849
+    kept_tokens_balanced: 1312325659
+    pool_output_binding: r03-dolci-instruct-and-euromultisynth
+  smoltalk2-multiturn-if:
+    script: scripts/clean/prepare_smoltalk2_multiturn_if.py
+    upstream_sha_audited: fc6cc2103c066455aade5d7fbb346039ae36ca5e
+    argv:
+    - --revision
+    - fc6cc2103c066455aade5d7fbb346039ae36ca5e
+    - --target-tokens
+    - '999999999'
+    - --output-dir
+    - <local:smoltalk2-multiturn-if:output>
+    - --seed
+    - '42'
+    kept_dialogues: 27149
+    prefix_rows: 81447
+    prefix_tokens: 127274580
+    pool_output_binding: smoltalk2-multiturn-if
+  synth-long-context-sft:
+    script: scripts/clean/prepare_synth_long_context_clean.py
+    upstream_sha_audited: 46d15a660ff954cb8d6a6ec388ba11b57937365b
+    license_evidence_commit: 0b781bb4a7ea97f856737ecb93a9df377bae05ca
+    argv:
+    - --revision
+    - 46d15a660ff954cb8d6a6ec388ba11b57937365b
+    - --num-shards
+    - '40'
+    - --sample-frac
+    - '1.0'
+    - --target-tokens
+    - '2200000000'
+    - --output-dir
+    - <local:synth-long-context-sft:output>
+    - --seed
+    - '42'
+    kept_rows_exp4a: 123511
+    kept_tokens_exp4a: 2200001749
+    pool_output_binding: synth-long-context-sft
+  finepdfs-eu35-replay:
+    script: scripts/clean/prepare_finepdfs_eu35_replay.py
+    upstream_sha_audited: 220bac3acbf07789502c621d2d33952f51ac7f86
+    argv:
+    - --revision
+    - 220bac3acbf07789502c621d2d33952f51ac7f86
+    - --langs
+    - bg,bs,ca,cs,da,de,el,es,et,eu,fi,fr,ga,gl,hr,hu,is,it,lt,lv,mk,mt,nl,no,pl,pt,ro,sk,sl,sq,sr,sv,tr,uk
+    - --target-tokens
+    - '1250000000'
+    - --min-tokens
+    - '2000'
+    - --max-tokens
+    - '16000'
+    - --max-docs-scan
+    - '80000'
+    - --output-dir
+    - <local:finepdfs-eu35-replay:output>
+    - --output-name
+    - finepdfs_eu34_longdoc_1p25b.parquet
+    - --seed
+    - '42'
+    notes: Strictly 34 non-EN EU languages pinned to audited snapshot 220bac3acbf07789502c621d2d33952f51ac7f86
+      for future runs. --max-docs-scan 80000 was inferred from audit counters rather
+      than recovered from a launch log. Omitted from materialized OpenEuroLLM/prelude-v0.1-phase-1
+      SFT dataset; mix separately.
+    kept_rows: 375742
+    kept_tokens: 1189646571
+    pool_output_binding: finepdfs-eu35-replay
+  openeurollm-model-identity:
+    script: scripts/clean/clean_model_identity.py
+    upstream_revision: v3.1.0-prelude
+    argv:
+    - --release-dir
+    - <local:openeurollm-model-identity:output>
+    seed: 42
+    kept_rows_train: 5329
+    foreign_script_drops: 87
+    pool_output_binding: openeurollm-model-identity
+stage1:
+  shards: 47
+  rows: 8468353
+  stored_token_sum: 23069943449
+  trainer_tokens_seen: 23084975604
+  steps: 5572
+stage2:
+  s2_2s_safe:
+    hf_dataset: OpenEuroLLM/prelude-v0.1-phase-2-S2-2s-safe
+    seed: 205
+    rows: 630954
+    stored_token_sum: 1124661480
+    trainer_tokens_seen: 1132056358
+    steps: 545
+    merge_weight: 0.55
+    sha256: 510adb817376b864a654e5f7e82564e606a97aa479630aacb98dc07e08cfacf0
+    source_config: configs/sft-v3/full-scale-s2-2s-safe.yaml
+  s2_4_short_think:
+    hf_dataset: OpenEuroLLM/prelude-v0.1-phase-2-S2-4-short-think
+    seed: 204
+    rows: 765436
+    stored_token_sum: 1101644990
+    trainer_tokens_seen: 1103377290
+    steps: 532
+    merge_weight: 0.25
+    sha256: b76efd90d018c7275444a41170212d2231853d42ea37176539c4e6f2ee69a0d5
+    source_config: configs/sft-v3/full-scale-s2-4-short-think.yaml
+  s2_lc_specialist:
+    hf_dataset: OpenEuroLLM/prelude-v0.1-phase-2-S2-LC-specialist
+    seed: 205
+    rows: 293877
+    stored_token_sum: 1000675597
+    trainer_tokens_seen: 1004481113
+    steps: 242
+    merge_weight: 0.2
+    sha256: a9ff98742d70071648f28a35d78390d90df46ed17e2973ec9dace9080d3ff398
+    source_config: configs/sft-v3/full-scale-s2-lc-specialist.yaml
+stage1_materialized_dataset:
+  repository: OpenEuroLLM/prelude-v0.1-phase-1
+  immutable_revision: null
+  published_sft_rows: 8089478
+  excluded_finepdfs_rows: 378875
+  note: Historical phase-1 training had 8,468,353 rows including FinePDFs; published
+    SFT dataset excludes prose replay. These are full historical counters, never extrapolations
+    of current bounded samples.
+row_consumption_evidence: unknown; historical remainder used materialized shard membership,
+  not proven optimizer exposure
+admission_status: historical record; fresh component license and quality review required
+reproducibility_disclosures:
+- Stage-2 historical builders used Python salted hash() before commit fix; future
+  builds use zlib.crc32(). Materialized HuggingFace Parquet datasets (OpenEuroLLM/prelude-v0.1-phase-*)
+  are canonical for replay.
+- Stage-1 repeat IDs (#ep2) were counted separately during historical Stage-2 remainder
+  extraction, creating 3x per-example reuse in S1+S2-safe for 12,232 SmolTalk2, 81,032
+  Dolci-Instruct, 68,798 EuroMultiSynth, and 1,052 identity IDs. Future scripts now
+  use content-disambiguated canonical keys, shared cross-variant budgets, empty-table
+  atomic writes, and fail-closed capacity checks (with future identity budget set
+  to 500k tokens <= 515,106 seen-once capacity).
+- prelude_rl_safety_cal_v2.jsonl (sha256 acdf476ef3464fa8d81791f6f060c286d56c959e0d385d451c5d19ae66a5d29b)
+  is canonical for bit-exact RL replay; scripts/rl/build_safety_cal_v2.py implements
+  the validated v2 policy (heur_refusal is True) for clean future regeneration.

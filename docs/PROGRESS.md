@@ -4,6 +4,28 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+The actual Prelude SFT v3 / Prelude v0.1 campaign is now backported under
+[`models/prelude/v0.1/`](../models/prelude/v0.1/README.md). All four native
+scientific configs match the archived source at `34f5717` after only the declared
+site/path separation. The record retains executed cleaners, realized counts,
+the independent cooldown ancestry and 55/25/20 merge, plus byte-identical
+historical Table 4.1 inputs and caveats. `hub campaign check` verifies its pins
+and lineage; this is not a qualified distributed replay.
+
+`hub campaign collect` now retains native configuration, metrics, Trainer history
+and checkpoint inventories into a new local evidence directory. It verifies
+ownership and output stability without loading/copying weights. Completion needs
+bound process-exit evidence; missing evidence stays partial, and checkpoint-step
+counters never become row-consumption or safe-resume claims. The campaign,
+historical-check and collector slice passed 178 focused tests with 100% coverage
+of 402 statements and 78 branches; 25 CLI regressions also passed.
+
+Gemini 4 Neon high rewrote the main human guides, removing repeated caveats and
+implementation narration. Its rewrite was accepted, with only factual command
+checks and subsequent capability updates. LUMI testing is now authorized and
+under way; live access, project accounting and a one-node dev-g allocation are
+verified. Site/runtime qualification is reported separately when measured.
+
 The repository now opens on the actual proposed Prelude campaign in
 [`models/prelude/next/`](../models/prelude/next/README.md). `hub campaign check`
 inspects the authored plan and `hub campaign prepare` produces a bounded native
@@ -96,7 +118,8 @@ The immediate focus is completing the actual-training campaign's pending domain
 bridges and admission checks. Broader acceptance follow-up remains pending;
 the acceptance gate has not been silently passed. Scientific recipes remain
 separate from site bindings. The fictional-release GitHub rehearsal follows
-final acceptance; LUMI remains gated after that work.
+final acceptance. The user's later authorization starts LUMI testing now without
+silently passing that separate rehearsal gate.
 
 The following figures describe the retained original CPU baseline:
 

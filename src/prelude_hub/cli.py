@@ -40,6 +40,10 @@ def parser() -> Parser:
     prepared_campaign.add_argument("path", type=Path)
     prepared_campaign.add_argument("--bindings", type=Path, required=True)
     prepared_campaign.add_argument("--output", type=Path, required=True)
+    collected_campaign = campaigns.add_parser("collect", help="Retain native outputs and checkpoint inventories in a new evidence directory")
+    collected_campaign.add_argument("path", type=Path, help="Prepared handoff directory")
+    collected_campaign.add_argument("--output", type=Path, required=True)
+    collected_campaign.add_argument("--execution-receipt", type=Path, help="Optional process result captured by the execution environment")
     init = commands.add_parser("init", help="Create a small editable CPU fixture campaign")
     init.add_argument("directory", type=Path)
     init.add_argument("--in-place", action="store_true", help="Add a starter to an existing checkout without replacing authored files")
@@ -556,8 +560,22 @@ def _short(kind: str, value: str) -> str:
 def human_summary(command: str, result: dict, workspace: Path) -> str:
     """Keep the first screen useful; full receipts remain available with --json."""
     if command == "campaign":
+        if result.get("kind") == "native_training_collection":
+            return "\n".join([
+                f"Native training: {result['run_name']} — {result['status']}",
+                f"Evidence: {result['output']}",
+                f"Observed checkpoint step: {result['consumption']['max_observed_global_step']}; requested: {result['requested_steps']}.",
+                f"Simulation: {result['simulation']}; {len(result['checkpoints'])} checkpoint inventories.",
+                result['claim'],
+                "Next: Review report.json and retained controls; qualify the runtime and evaluation separately.",
+            ])
         lines = [f"Campaign: {result['campaign']} — {result['status']}"]
-        if "output" in result:
+        if result['status'] == 'historical_record':
+            for stage in result['stages']:
+                lines.append(f"{stage['id']}: parent {stage['parent']}; {stage['observed_steps']} observed steps.")
+            lines.append("Merge: " + ", ".join(f"{name} {weight:.0%}" for name, weight in result['merge']['inputs'].items()))
+            lines.extend([result['claim'], f"{len(result['pending'])} replay gaps; use --json for source pins and details."])
+        elif "output" in result:
             lines.extend([f"Native handoff: {result['output']}",
                           f"{result['source_rows']} source rows; {result['prepared_examples']} assistant targets.",
                           "No training or submission performed; runtime qualification and release approval remain pending."])
@@ -826,9 +844,23 @@ def main(argv: list[str] | None = None) -> int:
                            "The guided demo uses its built-in fixtures. Explicit adapter campaigns use the ordinary plan/freeze/run workflow.")
         if args.command == "campaign":
             if state is not None or adapters is not None or allocation_id is not None:
-                raise HubError("USAGE", "Campaign check/prepare uses authored files and --bindings; omit execution-store, adapter and allocation flags.")
+                raise HubError("USAGE", "Campaign commands use authored files or prepared handoffs; omit execution-store, adapter and allocation flags.")
             from .campaign import check_campaign, prepare_campaign
-            result = check_campaign(workspace / args.path) if args.campaign_command == "check" else prepare_campaign(workspace / args.path, workspace / args.bindings, workspace / args.output)
+            if args.campaign_command == "collect":
+                from .native_training import collect_training
+                result = collect_training(workspace / args.path, workspace / args.output,
+                                          execution_receipt=workspace / args.execution_receipt if args.execution_receipt else None)
+            else:
+                from .config import load_mapping
+                historical = load_mapping(workspace / args.path).get("kind") == "historical_campaign"
+                if historical and args.campaign_command == "prepare":
+                    raise HubError("HISTORICAL_CAMPAIGN", "Historical distributed campaigns cannot use the bounded single-GPU preparer.", str(args.path),
+                                   "Inspect the historical campaign with campaign check; use models/prelude/next for the supported native profile.")
+                if historical:
+                    from .historical_campaign import check_historical_campaign
+                    result = check_historical_campaign(workspace / args.path)
+                else:
+                    result = check_campaign(workspace / args.path) if args.campaign_command == "check" else prepare_campaign(workspace / args.path, workspace / args.bindings, workspace / args.output)
         else:
             result = dispatch(args, Hub(workspace, state, allocation_id=allocation_id,
                                        **(load_adapters(adapters) if adapters is not None else {})))
