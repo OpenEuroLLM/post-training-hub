@@ -12,6 +12,11 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
+def final_stop_supervised(labels, eos_token_id):
+    targets = [value for value in labels if value != -100]
+    return bool(targets) and targets[-1] == eos_token_id
+
+
 def inspect(handoff, upstream, output):
     import torch
     from transformers import AutoModelForCausalLM
@@ -28,6 +33,8 @@ def inspect(handoff, upstream, output):
     expected = json.loads((handoff / "preparation.json").read_text())["examples"]
     rows = [{name: row[name] for name in ("input_ids", "assistant_masks", "labels")}
             for row in trainer.train_dataset]
+    with (output / "native-preprocessing.json").open("x") as stream:
+        stream.write(json.dumps(rows, indent=2) + "\n")
     def signature(row):
         return tuple(row["input_ids"]), tuple(row["assistant_masks"])
     require(Counter(map(signature, rows)) == Counter(map(signature, expected)),
@@ -41,7 +48,7 @@ def inspect(handoff, upstream, output):
                 "The native collator changed supervised labels.")
         require(all(value == -100 for value in batch["labels"][index][len(labels):].tolist()),
                 "The native collator supervises padding tokens.")
-        require(labels[-1] == trainer.processing_class.eos_token_id,
+        require(final_stop_supervised(labels, trainer.processing_class.eos_token_id),
                 "The final assistant stop token is not supervised.")
     manifest = json.loads((handoff / "manifest.json").read_text())
     checkpoint = Path(manifest["run_directory"]) / "checkpoints" / f"checkpoint-{config.training.max_steps}"

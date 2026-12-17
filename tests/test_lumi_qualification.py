@@ -148,3 +148,12 @@ module.run(Path({str(tmp_path / "output.json")!r}))
     result = subprocess.run([sys.executable, "-O", "-c", script], capture_output=True, text=True)
     assert result.returncode != 0 and "requires a ROCm PyTorch worker" in result.stderr
     assert not (tmp_path / "output.json").exists()
+
+
+@pytest.mark.parametrize("labels, expected", [([11, 4, -100], True), ([11, -100, -100], False),
+                                              ([4, 12], False), ([-100, -100], False)])
+def test_native_stop_check_allows_unsupervised_trailing_whitespace(labels, expected):
+    spec = importlib.util.spec_from_file_location("native_check", Path(qualify_module.__file__).with_name("native_check.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.final_stop_supervised(labels, 4) is expected
