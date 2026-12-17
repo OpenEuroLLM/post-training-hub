@@ -19,13 +19,13 @@ jobs:
       - name: Install the locked CPU environment
         run: uv sync --locked --group dev --python /usr/bin/python3.12
       - name: Lint
-        run: uv run ruff check src tests scripts
+        run: uv run ruff check src tests scripts qualification/gpu
       - name: Offline contract and sandbox qualification
         env:
           HF_HUB_OFFLINE: '1'
           TRANSFORMERS_OFFLINE: '1'
           CUDA_VISIBLE_DEVICES: ''
-        run: uv run pytest --cov=prelude_hub --cov-report=term-missing --cov-report=xml --cov-fail-under=100
+        run: uv run python -m pytest tests qualification/gpu/tests --cov=prelude_hub --cov-report=term-missing --cov-report=xml --cov-fail-under=100
   prelude-consumer:
     runs-on: ubuntu-24.04
     steps:
