@@ -12,6 +12,8 @@ dependencies = [
   "sentencepiece==0.2.1",
   "protobuf==6.33.5",
   "PyYAML==6.0.3",
+  "omegaconf==2.3.0",
+  "wandb==0.25.0",
   "pytest==9.0.2",
   "pytest-cov==7.0.0",
 ]
