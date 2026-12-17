@@ -81,7 +81,8 @@ slot with an aggregate score from an older harness run.
 Choose and freeze your policy before looking at candidate scores. The
 [policy directory](../models/prelude/next/evaluation/README.md) separates runnable
 development profiles (`selection-rapid.json`, `selection-budget-auc.json`,
-`selection-translation.json`, `selection-maime.json`)
+`selection-translation.json`, `selection-maime.json`,
+`selection-multiif.json`, `selection-mifeval.json`)
 from two full-matrix proposals (`selection-original.json`,
 `selection-incumbent.json`). Both full profiles refuse to run while their
 `unresolved` settings remain open. [Taskboard #464](https://github.com/OpenEuroLLM/Taskboard/issues/464)
@@ -116,7 +117,9 @@ Implementation status below is separate from site runtime qualification:
 | Multilingual retention, IFEval sanity | Native bridge ready (partial) | Bounded native `lm-eval` per-item bridge implemented; task-specific language exports still need qualification. |
 | Translation | Bounded sampled route | WMT24++ forward mapping and sentence chrF++; reversed references remain diagnostics. Full locale/reverse choices are open. |
 | mAIME | Bounded sampled route | Danish/Finnish sources, avg@16 and Math-Verify; a reviewed 2026 source flaw is explicitly quarantined. |
-| Code, multilingual IF, chat, language ID, tools, RULER | Not yet wired | Native adapters or population/metric mappings remain incomplete. |
+| Multilingual instruction following | Bounded official routes | Multi-IF T3 in five languages and M-IFEval in three; official CPU grader parity qualified, inference remains a separate step. |
+| Language ID | Diagnostic ready | Pinned final-answer detector with explicit abstentions and language/mode groups; calibration still required for floors. |
+| Code, chat, tools, RULER | Not yet wired | Native adapters or population/metric mappings remain incomplete. |
 
 For translation, use `oellm/resources/posttrain-translation-suite.yaml` and the
 integration’s `docs/posttrain-translation.md`, then compare with
@@ -125,6 +128,11 @@ integration’s `docs/posttrain-translation.md`, then compare with
 For Danish/Finnish math, select `maime_2025,maime_2026` from the Taskboard suite
 and use `selection-maime.json`. The integration’s `docs/posttrain-maime.md` explains
 the known source flaw and how to sample across each exam’s difficulty range.
+
+For instruction following, use the integration’s `docs/posttrain-instructions.md`
+and the route-specific `selection-multiif.json` or `selection-mifeval.json`.
+The language diagnostic is described in `docs/posttrain-language-id.md`; its
+uncalibrated scores do not enter a selection slot.
 
 The native route catalog preserves all 13 original slots and documents each gap.
 Track remaining integration work in [upstream gaps](UPSTREAM_GAPS.md) and actual

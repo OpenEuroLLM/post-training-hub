@@ -36,3 +36,9 @@ The bounded mAIME route adds Danish/Finnish 2025/2026 inputs, native avg@16
 Math-Verify scoring and an explicit content-bound source quarantine. See
 `docs/posttrain-maime.md` and `qualification/maime-20261217.json` after applying
 the integration patch.
+
+Multilingual instruction screens now run Multi-IF Turn-3 strict and single-turn
+M-IFEval separately, with pinned official CPU graders. Their site maintainer
+setup and everyday three-step workflow are in `docs/posttrain-instructions.md`
+after applying the patch. `docs/posttrain-language-id.md` covers a separate
+final-answer diagnostic; it is uncalibrated and cannot be a selection floor.

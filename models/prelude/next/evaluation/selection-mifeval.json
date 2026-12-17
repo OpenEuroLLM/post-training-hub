@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "status": "development_subset_only",
+  "source": "https://github.com/OpenEuroLLM/Taskboard/issues/464#issuecomment-7579082278",
+  "mode": "incumbent",
+  "incumbent": "incumbent",
+  "z": 1.96,
+  "infra_loss_limit": 0.1,
+  "token_tiebreak": false,
+  "slots": [
+    {
+      "name": "mifeval_subset",
+      "benchmarks": {
+        "mifeval": {
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction",
+          "weight": 1
+        }
+      },
+      "min_delta": 0.005,
+      "min_delta_unit": "normalized_score",
+      "score": "full"
+    }
+  ],
+  "scope": "English/French/Spanish single-turn M-IFEval strict development screen.",
+  "min_questions": 8
+}

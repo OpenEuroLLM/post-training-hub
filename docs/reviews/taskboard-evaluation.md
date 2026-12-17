@@ -93,3 +93,56 @@ reporting, candidate export and paired selection with constructed synthetic
 answers. The first-four-row qualification window favors easier problems. The
 reproducible source population and acquisition command are retained in the eval
 integration. This qualifies bounded plumbing, not the full official benchmark.
+
+## Multilingual instruction following and final-answer language
+
+Opus 5.5 high initially withheld approval of the instruction route. Follow-up
+reviews required endpoint controls, complete Python/NLP runtime pins, official
+entrypoint parity, consistent parser/thinking settings, and hashing the exact
+bytes parsed by language annotation. These fixes are implemented. The last review
+conditionally accepted the bounded design and bootstrap omission, then found an
+undeclared-mode edge case: an unclosed `<think>` block could reach language
+classification. The fix abstains with `missing_final_answer`; regressions also
+exercise case-level thinking flags and reject nonpositive sample counts.
+
+The final conditions were checked against the retained evidence:
+
+- Actual bounded source acquisition uses revision-verified language filters,
+  reading 12 rows per language. The prepared cohorts have 50 Multi-IF
+  conversations across English/French/Spanish/Italian/Portuguese and 30 M-IFEval
+  prompts across English/French/Spanish. A French source conversation missing
+  T3 remains an explicit structural exclusion.
+- Production HTTP generation, offline official grading, candidate export and
+  paired selection passed with synthetic endpoint responses. An actual HTTP503
+  response suppresses comparison completion. Both authored hub policies produce
+  the expected complete tie. Grading receipts and outputs remain hash-bound in
+  exported evidence.
+- Four varied response fixtures reproduce the reviewed golden for 720
+  turn-response cases through official DataFrame/file entrypoints. Production
+  grading repeats strict per-instruction parity on every run. Multi-IF's unused
+  aggregate bootstrap is omitted because it rejects one-item language cohorts;
+  official strict checks are unchanged and paired uncertainty belongs to the
+  selection command. The singleton qualifier also exercises the production
+  generation → grading → export path with one conversation per language.
+- Actual language annotation runs against native sampled candidates and verified
+  request/generation/problem bytes, without mocking candidate export. It checks
+  12 translation reference answers and 256 constructed numeric completions;
+  all numeric outputs abstain. The sampled producer stores raw vLLM completion
+  text and resolved `chat_template_kwargs` in requests, which are the views this
+  adapter consumes. Parser-separated HTTP instruction output is a separate route.
+
+The focused suite passes with full statement/branch coverage on the selected
+integration modules; exact counts and reproducible ledgers are in the manifest.
+The final Opus verdict remains a conditional review whose listed conditions were
+independently checked, not a claim that the reviewer executed those tests.
+Gemini 4 Neon high rewrote both human guides; its three-step instruction workflow
+and separate site-maintainer setup were accepted.
+
+Limits remain explicit: served checkpoint bytes are declared rather than proven;
+the grader pin does not capture external native shared libraries; T1/T2 use the
+complete-three-turn cohort; supported thinking/parser combinations are narrow;
+official aggregate CIs are not reproduced. Language ID is uncalibrated,
+diagnostic-only, and omits unsupported Serbian. Set thinking behavior explicitly
+for new sampled runs: an unspecified template default cannot establish intended
+mode. No new instruction-route GPU, cross-container or release qualification is
+claimed.

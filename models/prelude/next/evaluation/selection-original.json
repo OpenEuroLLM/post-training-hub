@@ -118,13 +118,13 @@
     {
       "name": "multilingual_instruction_following",
       "benchmarks": {
-        "multi_if": {
+        "multiif_t3": {
           "weight": 1,
           "direction": "higher",
           "scale": 1,
           "unit": "fraction"
         },
-        "m_ifeval": {
+        "mifeval": {
           "weight": 1,
           "direction": "higher",
           "scale": 1,
