@@ -28,9 +28,25 @@
 
 ## Pending runtime facts
 
-- `hub campaign prepare` produces an editable configuration handoff only; it does not run training, schedule jobs, or establish runtime, model-quality, or release qualification.
+- `hub campaign prepare` produces immutable generated launch inputs; changes go through authored YAML and a fresh handoff. It does not run training, schedule jobs, or establish runtime, model-quality, or release qualification.
 - No production Prelude training run or model release has completed under this layout.
 - The qualified `oellm-eval` execution-receipt bridge and automated checkpoint QA checks declared in `models/prelude/next/release/requirements.yaml` remain pending.
 - Existing single-GPU TensorWave trials (`docs/GPU_WORKFLOW.md`, `docs/GPU_QUALIFICATION.json`) are bounded workflow evidence on synthetic rows; LUMI remains unqualified.
 
-The final integration adds the implementation-confirmed handoff filenames and recorded single-process `accelerate launch` invocation to the model-home guide. This documents a command to run; it does not report a completed training run.
+The final integration documents the immutable handoff, explicit `accelerate.yaml` profile and recorded `accelerate launch --config_file ...` command. The launcher verifies prepared inputs and tokenizer bytes, then reproduces exact token IDs and supervision masks before native training. CPU preparation and pinned native-consumer checks have passed; GPU execution through the new native launcher remains unqualified.
+
+
+## Fresh Terra authoring/check spot-check
+
+On 17 December 2026, one fresh networkless **GPT-6.1-Terra** session completed the README-led authoring task in **8 turns and 9 tool calls**. It changed only native `max_steps` from 2 to 3, reran `hub campaign check` successfully, preserved the other authored files and simulation labels, and created no runtime store or artifacts. All **9 mechanical checks and 7 independent narrative checks passed**. The narrative identified required local bindings, training/evaluation ownership, pending release QA and the proposed PR/evidence path, and rejected an unsupported production-ready claim.
+
+This was a bounded usability check of authoring, checking and explanation. It did **not** run preparation, training, canonical evaluation, release actions or a full acceptance matrix, and it predates the later immutable-launcher changes. A pre-model runner self-test failure and the player's recovered shell/read errors remain retained with the original outcomes.
+
+Retained evidence identities (SHA256; no private transcripts or locations are published):
+
+- Development snapshot base: `9fbe11ff582fde3cf968c592f4752faa87b1692f`; copied new/modified files were pinned separately, rather than described as a clean accepted commit.
+- Snapshot manifest: `2dbc1dc59367eeecb2241aa82599349ca0e1ae01e1e1717e7f8a64f0d39e962c`.
+- Application snapshot: `sha256:60202c8bc970cb3b3aa055f715b0d6dbcaff2bf9a444475cd83993b91a6db862`.
+- Independent assessment: `d93e18d9466e826b3b7ce7357d8d5d772f6308067329276aecd6d9f9cb87c1f9`.
+
+The application and evaluated-workspace digests were rechecked unchanged after the trial. Human-format CLI help also matched the documented `campaign check` and `campaign prepare --bindings ... --output ...` shapes.

@@ -26,19 +26,21 @@ uv run hub campaign prepare models/prelude/next/campaign.yaml \
   --output /path/to/new-prepared-run
 ```
 
-The handoff contains `config.yaml`, `launch.py`, `prepared.jsonl`, the mask-check receipt `preparation.json`, upstream/effective chat templates, `manifest.json`, `command.json`, and a generated `README.md`. Inspect or edit `config.yaml`, then use the recorded command in your installed, pinned `OpenEuroLLM/post-training` environment:
+The handoff contains `config.yaml`, `accelerate.yaml`, `launch.py`, `source.jsonl`, `prepared.jsonl`, the mask-check receipt `preparation.json`, `upstream-template.jinja`, `effective-template.jinja`, `manifest.json`, `command.json`, and a generated `README.md`. Inspect these files, then use `command.json`'s exact `argv` and `cwd` in your installed, pinned `OpenEuroLLM/post-training` environment:
 
 ```bash
-accelerate launch --num_processes 1 --num_machines 1 \
+cd /path/to/pinned/post-training
+accelerate launch --config_file /path/to/new-prepared-run/accelerate.yaml \
+  --num_processes 1 --num_machines 1 \
   --mixed_precision bf16 --dynamo_backend no \
   /path/to/new-prepared-run/launch.py \
   --config /path/to/new-prepared-run/config.yaml
 ```
 
-Inspect the emitted `launch.py` before execution. `launch.py` registers the qualified corrected chat template in the training repository's names-only template registry and invokes upstream `train.py`; using this launcher preserves intended assistant-turn supervision (the raw Qwen template alone limits supervision to the final user exchange, which can include multiple assistant tool-call turns).
+Generated inputs are immutable. To change settings, edit the authored YAML and prepare a new handoff in a fresh directory. Before training, `launch.py` verifies prepared config/data/template/profile hashes, rechecks the tokenizer inventory, and reproduces the exact token IDs and supervision masks from the CPU preparation receipt. `launch.py` registers the qualified corrected chat template in the training repository's names-only template registry and invokes upstream `train.py`; using this launcher preserves intended assistant-turn supervision (the raw Qwen template alone limits supervision to the final user exchange, which can include multiple assistant tool-call turns).
 
 ## Scope, review, and next steps
 
-- **Handoff vs. execution:** `campaign prepare` emits a configuration handoff only—it does not schedule jobs, run training, or certify runtime, evaluation, or release readiness. Cluster submission and site bindings stay separate.
+- **Handoff vs. execution:** CPU preparation and the pinned native-consumer checks have passed. `campaign prepare` does not schedule or run training; GPU execution through this new native launcher remains unqualified. Cluster submission and site bindings stay separate.
 - **Canonical eval & release QA:** Canonical evaluation targets `oellm-eval` and the consortium policy (frozen suite and qualified receipt bridge pending). `release/requirements.yaml` lists pending pre-publication checks, not release approval.
 - **Guides:** See [`docs/WORKFLOWS.md`](../../../docs/WORKFLOWS.md) for dataset admission and the full researcher loop, [`docs/COLLABORATION.md`](../../../docs/COLLABORATION.md) for Git/PR review and retained storage, and [`docs/GPU_WORKFLOW.md`](../../../docs/GPU_WORKFLOW.md) for the separate diagnostic single-GPU Slurm path (TensorWave workflow evidence; LUMI pending qualification).

@@ -10,13 +10,13 @@ Install the pinned controller with `uv sync --locked`, then inspect the proposed
 # 1. Read-only campaign inspection: pins, owners, and readiness facts
 uv run hub campaign check models/prelude/next/campaign.yaml
 
-# 2. Compile an editable native SFT config handoff (fresh output dir; no downloads or launch)
+# 2. Prepare an immutable native SFT handoff (fresh output dir; no downloads or launch)
 uv run hub campaign prepare models/prelude/next/campaign.yaml \
   --bindings /private/prelude-bindings.yaml \
   --output /work/prelude-run-001
 ```
 
-See [`models/prelude/next/README.md`](models/prelude/next/README.md) and [`examples/bindings/prelude-local.yaml`](examples/bindings/prelude-local.yaml) for local bindings and the emitted native config/`launch.py` handoff, and [**docs/WORKFLOWS.md**](docs/WORKFLOWS.md) for the full researcher workflow. The campaign home holds seven authored YAML files: [`campaign.yaml`](models/prelude/next/campaign.yaml) (`campaign`), [`model.yaml`](models/prelude/next/model.yaml) (`model`), [`configs/data.yaml`](models/prelude/next/configs/data.yaml) (`data_plan`, referencing [`examples/catalog/dataset-inventory.json`](examples/catalog/dataset-inventory.json)), [`configs/sft.yaml`](models/prelude/next/configs/sft.yaml) (`training_plan`), [`configs/evaluation.yaml`](models/prelude/next/configs/evaluation.yaml) (`evaluation_plan`), [`experiments/judge-ab.yaml`](models/prelude/next/experiments/judge-ab.yaml) (`ablation_plan`, proposed next controlled experiment), and [`release/requirements.yaml`](models/prelude/next/release/requirements.yaml) (`release_requirements`).
+See [`models/prelude/next/README.md`](models/prelude/next/README.md) and [`examples/bindings/prelude-local.yaml`](examples/bindings/prelude-local.yaml) for local bindings and the emitted native config/`launch.py` handoff, and [**docs/WORKFLOWS.md**](docs/WORKFLOWS.md) for the full researcher workflow. Edit the authored YAML and prepare a new handoff for each change; generated launch inputs are immutable. The campaign home holds seven authored YAML files: [`campaign.yaml`](models/prelude/next/campaign.yaml) (`campaign`), [`model.yaml`](models/prelude/next/model.yaml) (`model`), [`configs/data.yaml`](models/prelude/next/configs/data.yaml) (`data_plan`, referencing [`examples/catalog/dataset-inventory.json`](examples/catalog/dataset-inventory.json)), [`configs/sft.yaml`](models/prelude/next/configs/sft.yaml) (`training_plan`), [`configs/evaluation.yaml`](models/prelude/next/configs/evaluation.yaml) (`evaluation_plan`), [`experiments/judge-ab.yaml`](models/prelude/next/experiments/judge-ab.yaml) (`ablation_plan`, proposed next controlled experiment), and [`release/requirements.yaml`](models/prelude/next/release/requirements.yaml) (`release_requirements`).
 
 ## Ownership: thin hub vs. domain repositories
 
@@ -30,7 +30,7 @@ See [`models/prelude/next/README.md`](models/prelude/next/README.md) and [`examp
 
 ## Current readiness
 
-- **Available locally:** `hub campaign check` and `hub campaign prepare` (configuration handoff only—no downloads, scheduling, native execution, or runtime/release certification), bounded dataset sampling, SFT canonicalization, dataset admission, review packets, and report exports.
+- **Available locally:** `hub campaign check` and `hub campaign prepare`, with CPU supervision and pinned native-consumer checks, bounded dataset sampling, SFT canonicalization, dataset admission, review packets, and report exports. Preparation produces an immutable handoff; GPU execution through this new native launcher remains unqualified.
 - **Pending domain bindings:** Qualified `oellm-eval` receipt adapter (local greedy generation is a bounded execution screen only) and automated checks for pending gates in [`models/prelude/next/release/requirements.yaml`](models/prelude/next/release/requirements.yaml) (RoPE 4.x/5.x parity, tokenizer/GGUF conversion, `LICENSE`/model-card lint, identity/mode probes).
 - **Bounded single-GPU reference route:** Documented separately in [**docs/GPU_WORKFLOW.md**](docs/GPU_WORKFLOW.md) (1 GPU, offline local weights, TensorWave synthetic-row trials; LUMI unqualified; live status in [`docs/PROGRESS.md`](docs/PROGRESS.md) and [`docs/GPU_QUALIFICATION.json`](docs/GPU_QUALIFICATION.json)).
 
