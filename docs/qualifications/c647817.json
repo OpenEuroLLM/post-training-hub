@@ -1,0 +1,215 @@
+{
+  "audited_at": "2026-12-17T13:16:59.956367+00:00",
+  "controller_sha256": "sha256:aa84183595551f742eb9c255ef132e6eb8c2db3e0e726ccbb9292ab0f0dbc5c2",
+  "coverage": {
+    "branch_percent": 100,
+    "branches": 4102,
+    "excluded_declaration_lines": {
+      "src/prelude_hub/evaluation.py": [
+        242,
+        243,
+        244,
+        245
+      ],
+      "src/prelude_hub/execution.py": [
+        173,
+        174,
+        175
+      ],
+      "src/prelude_hub/training.py": [
+        20,
+        21,
+        22,
+        23
+      ]
+    },
+    "exclusion_note": "Only the 11 established coverage.py default Protocol/ellipsis declaration and blank lines; no explicit exclusions or omitted executable branches.",
+    "missing_branches": 0,
+    "missing_statements": 0,
+    "modules": 64,
+    "statement_percent": 100,
+    "statements": 11472
+  },
+  "evidence_sha256": {
+    "collection.log": "sha256:0a31ca284acb2a36a04d95ed3fc2496305bc1f1ba54ec4c5f44449f38b784f59",
+    "combine.log": "sha256:0119c19dcaac435ffd892fb4a07675d76e3f610602532462a50865d02ce3a502",
+    "coverage.json": "sha256:b03572245613519833c64e73b1e2b9d9d8ae54d35343f3c7c1f12af7e4e68890",
+    "coverage.txt": "sha256:11584d612f3b526853e5671872e25e94d33247b7e673180178baa507100f162f",
+    "lint.log": "sha256:82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "plan.json": "sha256:4657c4b239807c3dab73ad556bd379a886612138d7c03d7cb6fe78628baa0d2c",
+    "result.json": "sha256:6ad394bc0360e953d3a8c07a4d58aacdca52fcf25218b03fc6592e684200b555",
+    "shard0.log": "sha256:a45d0e336548f0562c84e55d94818de87a2b99e1226d69231389fc8032198639",
+    "shard0.xml": "sha256:aef2e8baa063e205cf8c6b16a254f7b50b5c324833f575dbe007cfc98b3c9925",
+    "shard1.log": "sha256:8a9075c5e975bd02c7533c5da7aabb6f94fe4bb0517bdb9aae07a67c9cf8421a",
+    "shard1.xml": "sha256:6bf6c8b21ca31beac19d5f5610c84c9f25980026818fecf683b9f09493fa8fc4",
+    "shard2.log": "sha256:44c15451961fef18593db3549855433766c72f8dafeb4601608bae4f68fb2b09",
+    "shard2.xml": "sha256:4cbed47c1f9d6bdef3e9a2a8f47c27c3c7ba0ad0d7f190db961548ebef3108ae",
+    "shard3.log": "sha256:8e656f7655f5837e8bcd67bb7b1dfe0391d4ba595deade59bb066d0cb6ab1017",
+    "shard3.xml": "sha256:712b8bcb7875afb47ba4d42be1ce3827efd6638b225387835eab8eb7db84dc57",
+    "shard4.log": "sha256:173c1faedbadf693e47fbe7c25154422bf2b9859e50f50b3b370c910c6665464",
+    "shard4.xml": "sha256:6ccc42c891c17bb9d1177852cea571b97c5a1f5c3153998cfd55b1a4b3d04d31",
+    "shard5.log": "sha256:cfc43fdaf40b138b530e2603040f1303e5a23aab7af811f79423adf081af6ff9",
+    "shard5.xml": "sha256:de41e77fd26cb1239252cc69f9d733750747ea6b10ee90ed1f9177f40cf4e9b9",
+    "shard6.log": "sha256:e46298a1be77209c10b88f92d4737bc35b936d8ac653e087b338d0b518567719",
+    "shard6.xml": "sha256:3598b73ed79c351cd59e94437a19a93cfaf322f6638694675e610a4f695443a7",
+    "shard7.log": "sha256:2226e8618ba325b99a3a19bcdfe6bca9db6e16681e9dbd6b5281a54e8b294bbb",
+    "shard7.xml": "sha256:cf65893b6a87887ff8a54a5aae34c6500838836cceeb0575fd33c58b34880148"
+  },
+  "lockfile_sha256": "sha256:c04324434772d9d6a316c1f98700fb05b1129a47324d318fc36587eb89bec932",
+  "runtime": {
+    "packages": {
+      "coverage": "7.18.0",
+      "pyarrow": "26.0.1",
+      "pytest": "9.2.0",
+      "tokenizers": "0.22.2",
+      "transformers": "4.57.6"
+    },
+    "python": "3.12.3"
+  },
+  "same_source_checks": {
+    "clean_before_and_after": true,
+    "collection_digest_exact": true,
+    "coverage_sqlite_paths_all_in_frozen_checkout": true,
+    "covered_file_set_equals_tracked_package": true,
+    "covered_source_bytes_match_pinned_git": true,
+    "disjoint_complete_plan": true,
+    "each_collected_test_matches_one_junit_case": true,
+    "failures_errors_skips_duplicate_cases": 0,
+    "fresh_environment_imports_frozen_source": true,
+    "limit": "JUnit does not embed a commit per case. Attribution uses the clean frozen checkout, explicit source path, retained plan, coverage paths and Git byte equality."
+  },
+  "schema_version": 1,
+  "scope": "Every collected tests/ and qualification/gpu/tests case, exactly once on the frozen candidate, with offline CPU execution and shimmed GPU boundaries. Optional native integration and later source changes are separate qualifications.",
+  "shards": [
+    {
+      "exact_test_identity_match": true,
+      "exit_code": 0,
+      "expected": 379,
+      "index": 0,
+      "observed": 379
+    },
+    {
+      "exact_test_identity_match": true,
+      "exit_code": 0,
+      "expected": 387,
+      "index": 1,
+      "observed": 387
+    },
+    {
+      "exact_test_identity_match": true,
+      "exit_code": 0,
+      "expected": 387,
+      "index": 2,
+      "observed": 387
+    },
+    {
+      "exact_test_identity_match": true,
+      "exit_code": 0,
+      "expected": 387,
+      "index": 3,
+      "observed": 387
+    },
+    {
+      "exact_test_identity_match": true,
+      "exit_code": 0,
+      "expected": 389,
+      "index": 4,
+      "observed": 389
+    },
+    {
+      "exact_test_identity_match": true,
+      "exit_code": 0,
+      "expected": 389,
+      "index": 5,
+      "observed": 389
+    },
+    {
+      "exact_test_identity_match": true,
+      "exit_code": 0,
+      "expected": 388,
+      "index": 6,
+      "observed": 388
+    },
+    {
+      "exact_test_identity_match": true,
+      "exit_code": 0,
+      "expected": 388,
+      "index": 7,
+      "observed": 388
+    }
+  ],
+  "source_commit": "c6478175581465470e578fd65635b48c42d4b546",
+  "source_sha256": {
+    "src/prelude_hub/__init__.py": "sha256:588115e66f2c12613657b4f1c6a474c74c06976d64f964d35af06c1ff637b421",
+    "src/prelude_hub/__main__.py": "sha256:935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+    "src/prelude_hub/adapters.py": "sha256:745654b6030e43bbbb8b4fc3ca0e4fd91d3e22e99192ef31616f98d1a6451091",
+    "src/prelude_hub/admission.py": "sha256:807e951cfc6de896f37aa886952b822381bb10ba873c695e0572ff5f23ae1608",
+    "src/prelude_hub/admission_scaffold.py": "sha256:144bb7321531a164e2a93b5f87ff259adfa34f66d49ae05d5b08de117a4889c3",
+    "src/prelude_hub/agent_lab.py": "sha256:e0fb5e687224df30caa1564782069d0c586123e6739a125ce7ef96d439e69160",
+    "src/prelude_hub/campaign.py": "sha256:6f0a1da61d9fa9015c183898c78a9a83d8c36d877f64e6c3b34f1545c2416124",
+    "src/prelude_hub/catalog.py": "sha256:7ae98b5498cb0d65248d810cd1a3cfaaa0a53ee77ee0f837f95f81d5e2ad4cb7",
+    "src/prelude_hub/cli.py": "sha256:841e8ef545851503385c8d84079bcb8de6bcb7241497491b35a52e09a3d8006d",
+    "src/prelude_hub/composition.py": "sha256:b2a61c91cc6b0f8ac1627b8110fbe5fa9db5a09b4006e326edb486c29c096bee",
+    "src/prelude_hub/config.py": "sha256:83b10d2de7ac928319df384bd733b883d6f00b7e32f06e4e45d7c0dd3d895d36",
+    "src/prelude_hub/consumer.py": "sha256:d03a0d84a6e477bf940e01b6f67fa5704e88ae41fece2bda6f8f71ddd0b092e1",
+    "src/prelude_hub/context_evidence.py": "sha256:bc605cb55118fe787a699865e050e4091faf4bbcaebe07fe50d04be9eccd42a3",
+    "src/prelude_hub/data.py": "sha256:0796e3775d511bd034145b5fa0c3a7b3c8dd4454498db6bf5d0da96236a6fccf",
+    "src/prelude_hub/data_capture.py": "sha256:d18dab228056a40c3d7a9912b89728dfa1af0654c2638ce730e90900373992a0",
+    "src/prelude_hub/decisions.py": "sha256:2c9cb273fb9481fe7255c202bc750039eeafae7bf0d776492e756a3b728bb4df",
+    "src/prelude_hub/discovery.py": "sha256:5204b559ab2092ec7d830d6b90697d58b94861878ce814845f8ba611309b6fbf",
+    "src/prelude_hub/environment_qualification.py": "sha256:520cd7fe542970eaa3980806833fa5da6864d9672c5030ac047670409e041b06",
+    "src/prelude_hub/errors.py": "sha256:7624e06e661ae38fe35e5d83d5b93badd3a2fdf50855d8daf373bdc80e8ff376",
+    "src/prelude_hub/evaluation.py": "sha256:e6ebc53c8559bf12e73ce60a10e5498080d3d7a9ed89a1bbedba9932c0945e1a",
+    "src/prelude_hub/evaluation_provenance.py": "sha256:e713f604bdc0d32e5cfeea7d2bf140d31d241d8dc92c41349227973436bdde4e",
+    "src/prelude_hub/execution.py": "sha256:0be43c3d52995edf3902fff4f1bd508989195df054a8535b3f1adb3d865ff289",
+    "src/prelude_hub/execution_evidence.py": "sha256:250645aa336a2cc60b098846f0b14f3a5d8eae843c00b35eb99d3a2319754ad3",
+    "src/prelude_hub/gpu_adapters.py": "sha256:422661f86bad9a6b225f4fdd460e8262ea1e504966366b7bbc0efb10e3c988e9",
+    "src/prelude_hub/gpu_evaluation.py": "sha256:6a9bbf62fac44b9a97628bf43b1e6e283dc4098a1dce387ccddb2d2c4c06b8c0",
+    "src/prelude_hub/gpu_training.py": "sha256:b8dfd4d6bee808b9d9a2b90f86af6e7752efe503b1bc16809ca8180a00becf9d",
+    "src/prelude_hub/gpu_worker.py": "sha256:9f5cef99b491c48257c3e93f23fbd16c4fcdae5701d766c9e70eaa03d557c869",
+    "src/prelude_hub/historical_campaign.py": "sha256:be7d3e7fd3997bb3658b6124aed1a3ce70f55272fbc561a159e2f594cea27f16",
+    "src/prelude_hub/identity.py": "sha256:90851f147770d5d4457eb3d2f4c1c4fa58bcf37e895dd1dee270cd3d735126b6",
+    "src/prelude_hub/judging.py": "sha256:d4f93cf7a936a5ea68a6469ec0e8bd9544cf1b28a3c3172cbc8636c3a9e01e42",
+    "src/prelude_hub/lab_data.py": "sha256:f921e3cc455c505433addf1ae0601cdef68988b4dd60c991a4876b37f894ed5e",
+    "src/prelude_hub/lab_gpu.py": "sha256:21c639bd2266256233cf8370f7dc01faf0b9625ad76a2f0b397f09d6b7006760",
+    "src/prelude_hub/lab_iteration.py": "sha256:2f3c04d658f47f993ec9f5fd218d98dcdd66b0c76b4a5686d8ad995ddc64eabd",
+    "src/prelude_hub/lab_lifecycle.py": "sha256:64b35d28083bee6f4ff0711b9d6b19d8556ca757db54fa6f61c04e13b6172e82",
+    "src/prelude_hub/lab_maintenance.py": "sha256:01104ca977fda908d206c6836900fb439b5d12097ceffa9bc8bc4550d02a0ff7",
+    "src/prelude_hub/lab_matrix.py": "sha256:bfa649615fd40d01dc07bc050050192c8e2cda42e4f8c91a5bf7a1b9aec1ed05",
+    "src/prelude_hub/lineage.py": "sha256:95440ba1c20c6e20e1a6f9dd3f710243e632672ceb5e261bef8d86e3e25a1c53",
+    "src/prelude_hub/materialization.py": "sha256:9a3ceee3aa345d68f90b6519f7de6f4d4fed89d7e2f48116008c0894876714d7",
+    "src/prelude_hub/merging.py": "sha256:cdea6657195a220ad6f9dcd94fb365d388980945f1b1cabe4535fd686ac062be",
+    "src/prelude_hub/native_training.py": "sha256:eca1edd20fb42a91b1263603836a56c5b452bfc507d31f75c21e020561d6479f",
+    "src/prelude_hub/observation.py": "sha256:c47d6ee40cedb91d0f30261be12cdb21805f0d195d3d2bfbcd70b83046236ac5",
+    "src/prelude_hub/pinned_files.py": "sha256:03bce7ae250e2767ed9301c9748f0d2c7e5fdd0fadd9d1dc7f075a8cbe87a99d",
+    "src/prelude_hub/populations.py": "sha256:f78b3e83ab78cbe8ac5478532d75c8fe56c4d02fbba9f61ce57c2b6a976d2d1a",
+    "src/prelude_hub/preparation.py": "sha256:b2e7e84db9440641cfaedb6b36994958bc3015272b641c2989e313ded6567ddd",
+    "src/prelude_hub/preparation_adapters.py": "sha256:e4aa5899e7f71c7037710eff06df186ecf40f136e17cb349c6490107feeb1024",
+    "src/prelude_hub/producer_evidence.py": "sha256:246e76548e0f185c7b97a1ba123a97399b39aa1b310a11785254bff3e9169deb",
+    "src/prelude_hub/registration.py": "sha256:5cd053a3ebe6c6a20e367591ff39d555a0ff6796fe61a97f0d8a3ce5dd055ac2",
+    "src/prelude_hub/reporting.py": "sha256:1354aa3b77b7a219f27efa9c81969a735568b661b6cba61cdca106a1ab5f9d6b",
+    "src/prelude_hub/reporting_data.py": "sha256:20244a12f087cd138c280c2655b1a4dd0e6c46a3c539ffb97f78707ebd3805dd",
+    "src/prelude_hub/reporting_metrics.py": "sha256:6f2f3858cf1e85d499dde3cf97ee70d0b4e5402308e0541c22db6c8094e4a638",
+    "src/prelude_hub/review.py": "sha256:b400a577ca82acd198141ba8338e14a87293103db9aa501f0c8488167626d9e1",
+    "src/prelude_hub/sampling.py": "sha256:1896b1fc348a1eeff15c3f3b1fdbcc0688e14e137196ba78a06f1fbc496811ec",
+    "src/prelude_hub/scan_evidence.py": "sha256:fb5a94790e85eefce1e9f2572c8752789126141432d1a35ba174751019ccf6df",
+    "src/prelude_hub/service.py": "sha256:92a318c8f984cd4ef50a4c914cd29ee17980adb51c2a9276cad53ca4b73b0c75",
+    "src/prelude_hub/settings.py": "sha256:6a1e7047789f4adf1c8df9a7823537240ba05acb09929c9308ef4bab586de9bc",
+    "src/prelude_hub/shim_settings.py": "sha256:9e790ed0d93227202ec6ed0b4c432c4a2ddf5b3f09b11c3709c5ea8efa980953",
+    "src/prelude_hub/source_evidence.py": "sha256:49f530cff99b3546c45696a1033e37c88980db631c92f0f6743a8fe4c46e10c3",
+    "src/prelude_hub/store.py": "sha256:82b814e77bd0546f5d8660d5f695d0ca715588595e575ece2de8433087f6b822",
+    "src/prelude_hub/tool_evidence.py": "sha256:a1d30fba71d2a46db0244c92908e2f2cba7436f1554cab743281fb2b047d5b85",
+    "src/prelude_hub/tool_worker.py": "sha256:eb99f054a21ddee0f85f23b4a01e895da75fde0c4db2edf2afd1ba9d8be99930",
+    "src/prelude_hub/training.py": "sha256:e2cda2cc0b30dd8fada64e8d8e3ba1b103b7244950ca777b65ab25af9a45a219",
+    "src/prelude_hub/verification.py": "sha256:414eef2be858c1ce63c1701daf43334cba00ed6998b1aac285c013ddf96caf0d",
+    "src/prelude_hub/worker.py": "sha256:28222d7e48c5c798f64699af8d507d66bfdfe67961ac6c2ddd5cad6401cf073f",
+    "src/prelude_hub/wp3.py": "sha256:22b6be6f2a457aedbdf3083c4449d7e26aee667cf145545b899aee9cb4899f39"
+  },
+  "status": "passed",
+  "tests": {
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0,
+    "tests": 3094
+  }
+}
