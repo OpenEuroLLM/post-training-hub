@@ -9,6 +9,13 @@ worker/collection guards have focused CPU qualification; actual two-node trainin
 is still pending. [Tomorrow's runbook](../qualification/lumi/NEXT_RUN.md) starts
 with two physical nodes and one GPU per node, after the user resumes cluster work.
 
+The complete frozen CPU suite passed **3,464 tests** on `148c403`, with zero
+failures, errors or skips and **100% of 12,215 statements and 4,298 branches**.
+A separate 22-check audit reconciled every test, raw coverage and tracked source
+byte against Git. [Its ledger](qualifications/148c403.json) also verifies that
+coverage excludes only Protocol declarations and blank lines. This is a CPU
+qualification of that source, separate from native-domain and agent-user checks.
+
 The [Prime-RL integration](../integrations/prime-rl/README.md) now prepares native
 component configs locally. Run 1, Run 2, the recovered Run 3c and Run 3d pass actual
 native CPU configuration checks. [Every Run 3 branch](../models/prelude/v0.1/rlvr/RUN_HISTORY.md)
@@ -104,7 +111,7 @@ inference process shimmed: success, process failure and exit-zero missing output
 Missing evidence remains partial. [Its qualification](../qualification/native_eval/README.md)
 does not establish actual inference or canonical evaluation-policy compliance.
 
-The latest complete CPU baseline passed **3,094 tests** with **100% of 11,472
+An earlier complete CPU baseline passed **3,094 tests** with **100% of 11,472
 statements and 4,102 branches**, frozen at `c647817`. Independent audit verified
 every test exactly once and all covered source bytes. The
 [ledger](qualifications/c647817.json) is separate from later focused qualification:

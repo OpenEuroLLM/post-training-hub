@@ -38,6 +38,7 @@ remain preserved; later corrections do not relabel their original grades.
 | N06 independent SFT runs | `test_sft_run.py`: no campaign required, shared native preparation, copied runs, strict local references, unchanged collection and resume, and campaign notes excluded from run pins. `qualification/native/test_native_prepare.py` exercises the shipped standalone recipe through the actual producer and packed/unpacked trainer preparation. |
 | Native evaluation selection | Tests and qualification scripts live with `oellm-eval` in the [pinned integration](../integrations/oellm-eval/README.md): fixed subsets, paired arithmetic, independent floors, evidence failures, exact native function/control identities, export composition and real CPU harness/grade execution. The hub contains policies and their review, not a duplicate scorer. |
 | Native authoring usability | [Fresh Terra/Luna trial](reviews/native-v2-authoring.md): one-field scientific change, public check, truthful ownership/PR evidence and rejection of unsupported readiness claims. This does not qualify the complete runtime campaign. |
+| Independent native run authoring | [SFT trials](reviews/sft-authoring.md) and [Prime-RL trials](reviews/prime-authoring.md): fresh Terra/Luna actors copy native runs, preserve history, select explicit inputs and distinguish authoring/preparation from runtime evidence. The opt-in runners live in `qualification/native/authoring_trial.py` and `qualification/prime_rl/authoring_trial.py`. |
 
 | Contract | Independent acceptance evidence |
 |---|---|
