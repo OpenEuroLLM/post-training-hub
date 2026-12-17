@@ -74,6 +74,26 @@
       "path": "configs/rl/executed/run3d_j67615/orch_config.toml",
       "sha256": "4b4d3b726cbaa30d146c3c7990b43e424d6fd3df28acb1179e1ddf12c5f63d8b",
       "url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/rl/executed/run3d_j67615/orch_config.toml"
+    },
+    "run3c_j67483_train": {
+      "source_kind": "recovered_historical_file",
+      "source_location": "TensorWave historical PrimeRL checkout",
+      "path": "outputs/prelude9b-triosafe-rl-32k-run03c-from-g300-j67483/train_config.toml",
+      "revision": null,
+      "observed_at": "2026-12-17T16:18:09.879230+00:00",
+      "sha256": "d793cb43c4e34bd0bac1bd96fcb501afbb9deb131179e9f2fb8815f9a7cacb34",
+      "template": "run3c_j67483/train_config.toml",
+      "template_sha256": "b500f7b37623544ea13e5b7b63654e004fcbea81b97456b826cf03c5a6122c91"
+    },
+    "run3c_j67483_orch": {
+      "source_kind": "recovered_historical_file",
+      "source_location": "TensorWave historical PrimeRL checkout",
+      "path": "outputs/prelude9b-triosafe-rl-32k-run03c-from-g300-j67483/orch_config.toml",
+      "revision": null,
+      "observed_at": "2026-12-17T16:18:09.879230+00:00",
+      "sha256": "63e1f073248abc69c70b960769b15232b51709495ce39dcbb01d88734d37306e",
+      "template": "run3c_j67483/orch_config.toml",
+      "template_sha256": "7acf90b5de16b27db2e6d1ee0dc0cd805b65f1f1107ea14098da5e18e95d60f0"
     }
   },
   "runs": [
@@ -558,8 +578,11 @@
         "method": "row_count"
       },
       "configuration": {
-        "availability": "partial_summary_not_runnable",
-        "templates": [],
+        "availability": "recovered_executed_templates",
+        "templates": [
+          "run3c_j67483/train_config.toml",
+          "run3c_j67483/orch_config.toml"
+        ],
         "retained_fields": {
           "batch_size": {
             "value": 1024,
@@ -633,7 +656,22 @@
             "selector": "/run3c_67483/config/ckpt_weights_only",
             "method": "copied"
           }
-        }
+        },
+        "horizon_max_steps": {
+          "train": {
+            "value": 150,
+            "source": "run3c_j67483_train",
+            "selector": "/max_steps",
+            "method": "copied"
+          },
+          "orch": {
+            "value": 150,
+            "source": "run3c_j67483_orch",
+            "selector": "/max_steps",
+            "method": "copied"
+          }
+        },
+        "binding_provenance": "provenance.json"
       },
       "disposition": {
         "value": "halted",
@@ -648,7 +686,7 @@
       },
       "runtime_qualified": false,
       "gaps": [
-        "Exact trainer/orchestrator TOMLs were not found; omitted settings, schedule horizon, dependency changes and cursor bytes must not be inferred from another run."
+        "Exact observed configuration bytes were recovered from retained TensorWave outputs. No immutable historical engine/runtime snapshot, exclusion cursor bytes or checkpoint hashes were recovered; configuration recovery does not establish a complete reproduction."
       ],
       "halt_evidence": {
         "commit": "40b042f7612cae01cc77de50b87ac1724c2c9264",
@@ -835,7 +873,8 @@
     "scope": [
       "Read-only GitHub configs/rl and telemetry path history on prelude-sft-v0.1.",
       "Recursive trees at the first retained 3a/3b/3c reports, 3c halt and early3d report.",
-      "Hub issues and bounded local filenames/code/config snapshots; no cluster access."
+      "Hub issues and bounded local filenames/code/config snapshots; no cluster access.",
+      "Read-only listing of the established TensorWave PrimeRL outputs directory and three exact model-link names; retrieved only the two small Run3c TOMLs. No GPU or scheduler work. LUMI remained paused."
     ],
     "config_path_history_commits": [
       "6f9ddf1bd000047f5bf7fcaf109be4f867b55be8",
@@ -851,6 +890,6 @@
       "40b042f7612cae01cc77de50b87ac1724c2c9264",
       "b99c80d34996f71389e09f1f35de24e6554c8793"
     ],
-    "result": "No exact executed 3a/3b/3c TOMLs located in the searched sources. This is a bounded search result, not a claim that no archive exists."
+    "result": "Git/local search did not locate exact 3a/3b/3c TOMLs. A subsequent bounded TensorWave historical-file read recovered 3c. The same known outputs directory contained 3c/3d names only; exact 3a/3b model-link names gave no symlink targets. Exact3a/3b configs remain unavailable in the searched sources; this is not a claim that no other archive exists."
   }
 }

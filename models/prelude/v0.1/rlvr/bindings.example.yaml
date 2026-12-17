@@ -79,10 +79,12 @@ historical_dataset_filenames:
   DATA_EU_NO_THINK: prelude_rl_eu34_balanced.jsonl
   DATA_SAFETY: prelude_rl_safety_cal_v2.jsonl
 policy_input_by_run:
+  run3c_j67483: run2_j67029 weights/step_150 (global step 300)
   run1_j66852: Retained global-step-60 checkpoint, not a fresh pre-RL SFT model
   run2_j67029: run1_j66852 weights/step_90 (global step 150)
   run3d_j67615: run2_j67029 weights/step_150 (global step 300)
 exclude_tasks_by_run:
+  run3c_j67483: exclude_tasks_run2_step150.json; exact bytes not retained in this repository
   run1_j66852: Not present in the retained config
   run2_j67029: exclude_tasks_run1_step150.json; exact bytes not retained in this repository
   run3d_j67615: exclude_tasks_run2_step150.json; exact bytes not retained in this

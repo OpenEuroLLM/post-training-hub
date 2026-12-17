@@ -28,7 +28,7 @@ g300 checkpoint; neither continues the immediately preceding attempt.
 | Run 2, `67029` | Run 1 restart local90/g150 | Local150/g300 selected | Exact templates; original schedule horizon remains 250 |
 | Run 3a, `67141` | Run 2 local150/g300 | 80 recorded steps, through g380; superseded | Partial settings and telemetry; not runnable |
 | Run 3b, `67403` | Run 3a local80/g380 | 32 recorded steps, through g412; superseded | Partial settings and telemetry; not runnable |
-| Run 3c, `67483` | Run 2 local150/g300 | Halted at local110/g410 for a checkpoint comparison | Partial settings and telemetry; not runnable |
+| Run 3c, `67483` | Run 2 local150/g300 | Halted at local110/g410 for a checkpoint comparison | Exact templates recovered from TensorWave outputs |
 | Run 3d, `67615` | Run 2 local150/g300 | 150 recorded steps, through g450; selected lineage | Exact templates; runtime inputs still required |
 
 ## What changed along the forks
@@ -55,15 +55,18 @@ g252. A telemetry row is not sufficient proof of a completed optimizer update.
 ## Evidence and remaining gaps
 
 [run-history.json](run-history.json) contains source hashes, field-level provenance,
-checkpoint relationships, and the exact partial settings available for 3a–3c.
+checkpoint relationships, and the exact partial settings available for 3a and 3b.
 The pinned [original telemetry](https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/results/rl/rl_trio_32k_live.json)
 retains their complete step series. The
 [3c halt commit](https://github.com/OpenEuroLLM/post-training-hub/commit/40b042f7612cae01cc77de50b87ac1724c2c9264)
 records the g300–g370 comparison. The existing [provenance record](provenance.json)
-describes the six exact templates and their binding substitutions.
+describes all eight retained templates and their binding substitutions. Run 3c's
+two files were recovered from retained TensorWave outputs on 17 December; they
+have observed content hashes and no invented Git revision. Their original
+150-step horizon remains intact despite the run stopping at step 110.
 
 A bounded search of repository history, issues and local retained snapshots did
-not find the initial Run 1 or 3a–3c executed TOMLs. Recover those files before
+not find the initial Run 1 or 3a–3b executed TOMLs. Recover those files before
 trying to reproduce these branches; filling gaps from 3d would create a new
 experiment. Even the exact templates need verified model/data bytes, exclusion
 cursors, dependency and container identities, and the historical runtime repairs.
