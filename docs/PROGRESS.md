@@ -12,15 +12,28 @@ with two physical nodes and one GPU per node, after the user resumes cluster wor
 The [Prime-RL integration](../integrations/prime-rl/README.md) now prepares native
 component configs locally. Run 1, Run 2, the recovered Run 3c and Run 3d pass actual
 native CPU configuration checks. [Every Run 3 branch](../models/prelude/v0.1/rlvr/RUN_HISTORY.md)
-is recorded; Run 3a/3b still lack complete executed configs. Native preparation,
-sampler and think-format checks are separate from pending data/reward integration,
-inference/judge setup and GPU qualification. The preparer passed 48 focused tests
-at 100% statement/branch coverage, plus five recipe/sampler integration cases.
+is recorded; Run 3a/3b still lack complete executed configs. A fresh installation
+from the shipped patch passed 66 native tests and 21 hub recipe/reward cases.
+Nine native reward environments now have bounded fixture checks. The patch fixes
+saved Arrow input detection and makes all four IF loaders reject missing or
+corrupt tokenizer resources before sampling. Actual inference/judge behavior,
+real-data reward quality and GPU training remain separate qualification work.
+The inherited English sentence tokenizer in Finnish IF remains an explicit
+[protocol decision](UPSTREAM_GAPS.md), not silently changed by the resource fix.
 
-[Independent runs with optional campaigns](STAGE_COMPOSITION.md) is the current
-layout proposal, reviewed by Opus and written for humans by Gemini 4 Neon. Fresh
-isolated Terra/Luna trials are testing the authoring/fork workflow before that
-layout becomes a settled interface. Existing working commands stay available.
+[Independent runs with optional campaign notes](STAGE_COMPOSITION.md) now have a
+working SFT entry point: `hub sft check/prepare/collect` on
+`models/prelude/next/sft/baseline/run.yaml`. It uses the existing native service
+without requiring evaluation or release proposals. Opus reviewed the interface;
+Gemini 4 Neon rewrote the human guides. Existing campaign commands and historical
+paths stay available. Optional composition uses Markdown links and checkpoint
+decisions; no new executable campaign schema has been introduced.
+
+Both [fresh RL authoring trials](reviews/prime-authoring.md) passed 17 independent
+checks plus narrative review. Terra and Luna selected Run 2 local120/global270,
+preserved the original schedule horizons and previous evidence, and correctly
+prepared a weights-only fork through native Prime-RL. This is a guided authoring
+result, not complete recovery, multi-stage campaign or GPU acceptance.
 
 The complete frozen `fc6d92c` CPU audit ran 3,250 tests exactly once with all source
 bytes unchanged and 100% statement/branch coverage. It had **one failing test**

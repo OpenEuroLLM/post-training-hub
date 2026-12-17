@@ -83,8 +83,8 @@ Native handoff contracts:
   Shared-filesystem lock behavior requires a site qualification.
 - N03: scientific settings stay in native YAML; machine paths and scheduler,
   container and device settings stay in site bindings. The supported native
-  adapter targets one node with one or more GPUs; this is a capability boundary,
-  not evidence that every distributed strategy is qualified.
+  adapter accepts explicit node and GPU counts; this is a capability boundary,
+  not evidence that every distributed strategy or site is qualified.
 - N04: the producer verifies the prepared token/label reference through its
   actual training dataset and collator before updates, including supported
   packing. A tokenizer-only agreement does not establish trainer supervision.
