@@ -20,7 +20,13 @@ are the sanitized review record.
 | Initial correctness and usability | Working snapshot on `083cb7bde1c3d3ad297d86d56146dfa11e441b06`; source-manifest SHA256 `d06e606f12a1e90fb7cb6358a3d1f4550ff3d1f9d7224b90279ae55745f28ec3` | Correctness was static reading; usability included isolated CPU help/schema/authoring probes. |
 | Correctness follow-up | `3fe14060dcd2aa6553c028bff84fd2c8cd72040d`; source-manifest SHA256 `8c86fa07524c97d21141b999c68f59fb72733829c7fb2b9d79e9db94166d344d` | Opus found no remaining source blocker in B1–B6, H4, H6 or the inspected worker/evidence delta. It did not review the setup helper in this pass. |
 | Setup follow-up | `690bd7963036d66c93961ad6e8552a455ffa7e3c`; source-manifest SHA256 `607509ba4a018c302a62cd3e6b6d90de935e072e7871267480ef6a280c94dbbc` | Opus found no setup source blocker in generated commands, runtime/schema pins, template preservation/binding or doctor scope. The only additional working-tree change is generic site-template placeholders. |
-| Integrated interpreter-path correction | Working snapshot on `729c86f1989e4e7c8304d71185ef9bef38d9aba7`; source-manifest SHA256 `f1b4dc593e4e821a6606e1023fb857a8a14601a1ac1936ce9a6aa6a12b9a08a8` | Opus found no correctness blocker in the narrow path fix and traced argv unchanged through downstream launchers. The snapshot also records an unrelated working-tree CI-file change outside this review. |
+| Integrated interpreter-path correction | Working snapshot on `8fdbe7eec4b739a9e42f5e9f69c28f5def63cde3`; source-manifest SHA256 `f1b4dc593e4e821a6606e1023fb857a8a14601a1ac1936ce9a6aa6a12b9a08a8` | Opus found no correctness blocker in the narrow path fix and traced argv unchanged through downstream launchers. The snapshot also records an unrelated working-tree CI-file change outside this review. |
+| Transformers 5.2 constructor correction | `a4141c86ee2b5e81d2b3fc6f426941fff907173f`; source-manifest SHA256 `2c42e74e7258a99eb2653059def8ea51d5d89aa7d95929972753ad402326be2b` | Opus found no correctness blocker in the small constructor fix, checking retained upstream 4.57.6/5.2.0 argument and Trainer source plus native checkpoint enforcement. This snapshot is an archive of the exact committed tree. |
+
+Public commit IDs above reflect a later author-metadata correction. The
+coordinator independently verified that every rewritten commit kept its exact Git
+tree. Earlier private review manifests retain their original commit IDs and
+unchanged hashes; no reviewed source bytes were altered by that correction.
 
 The first correctness follow-up could read its source snapshot but could not read
 the adjacent private manifest or earlier review because its tools denied paths
@@ -48,7 +54,8 @@ read copies of that context inside its allowed directory.
 | G6 | Generated commands used nonexistent worker subcommands and the wrong evaluation module. | Found during Gemini's documentation review and fixed in `690bd79`. Generated training/evaluation commands now target their separate module entry points. A regression feeds generated arguments through the actual parsers and stops before worker execution. |
 | G7 | The runtime schema omitted package pins required by configuration and qualification. | Fixed in `690bd79`; exact worker versions are visible in the schema and verified at runtime. |
 | G8 | The example site included concrete placement names. | Replaced with generic account, partition and shared-path placeholders. Actual site files remain independent inputs. |
-| G9 | Command-path resolution dereferenced the packer's virtual-environment Python symlink and lost its installed packages. | Found in a retained integrated packaging failure before GPU launch; fixed in `729c86f`. Executable and wrapper invocation paths remain absolute without dereferencing symlinks. Data locators still resolve normally. Real subprocess regressions verify environment identity, venv-only imports and wrapper paths through both loaded trainer and packager. |
+| G9 | Command-path resolution dereferenced the packer's virtual-environment Python symlink and lost its installed packages. | Found in a retained integrated packaging failure before GPU launch; fixed in `8fdbe7e`. Executable and wrapper invocation paths remain absolute without dereferencing symlinks. Data locators still resolve normally. Real subprocess regressions verify environment identity, venv-only imports and wrapper paths through both loaded trainer and packager. |
+| G10 | Transformers 5.2 removed the `save_safetensors` constructor argument, blocking native training initialization. | Found after actual WP3 packaging passed in the integrated trial; the failed attempt remains retained. Fixed in `a4141c8` by omitting the obsolete argument. The native verifier still requires safetensors, and tests bind all worker constructor arguments to the actual installed upstream signatures. |
 
 ## Remaining hypotheses and supported boundaries
 
@@ -59,7 +66,7 @@ separate from the confirmed findings above.
 |---|---|---|
 | H1 | Small pure-bfloat16 updates may round away. | The parameter-change guard fails explicitly; bounded workflow success does not establish convergence or appropriate training numerics. Actual model/dtype trials remain required. |
 | H2 | Context or vocabulary mismatches could reach device execution. | Added checks for declared context, configured vocabulary and actual embedding capacity before training/generation. GPU execution still needs its own trial. |
-| H3 | Actual Slurm/ROCm visibility might differ from fake scheduler tests. | A previous real trial observed a valid single-device step, timeout and recovery. Final reviewed-candidate repetition remains separate from those earlier observations. |
+| H3 | Actual Slurm/ROCm visibility might differ from fake scheduler tests. | The final real probe on `a4141c8` passed step success, owned-step timeout cancellation and recovery in the same allocation. This qualifies the exercised site binding, not other sites or device layouts. |
 | H5 | A real adapter on a local backend lacks Slurm resource evidence. | The qualified entry point requires a Slurm site and one GPU. Local process receipts do not qualify scheduler/device allocation. |
 | H7 | Effective settings might merely echo the request. | The bounded supported profile also verifies exact model input/label rows and native controls. It does not qualify arbitrary packing, batching or other trainer configurations. |
 | H8 | Large checkpoints incur repeated hashing; files might change between verification and use. | Storage hashing is bounded in memory and source mutation during copying is rejected. Repeated I/O and producer trust remain limitations. Portable packets above 64 MiB are explicitly skipped by the qualification helper until the exporter streams large files. |
@@ -98,6 +105,11 @@ attempt instead of receiving the trainer's load-time `ADAPTER_PATH` error.
   with **82 composition statements and 40 branches at 100% coverage**. The added
   regressions create actual symlinked virtual environments and execute loaded
   trainer/packer commands from another directory, without pip or downloads.
+- Training constructor compatibility: **114 passing focused tests under each of
+  actual Transformers 4.57.6 and 5.2.0**. Combined worker/training/evaluation
+  coverage is **364 statements and 118 branches at 100%**. Model computation is
+  replaced by test doubles in these checks; actual library signatures are used,
+  and a successful producer returning only pickle weights is rejected.
 - Actual CPU controller: **Transformers 5.2.0 / tokenizers 0.22.2**, without torch.
   All three retained Prelude training-tokenizer files and the pinned upstream
   template matched [inputs.json](../../qualification/inputs.json). Configuration
@@ -107,8 +119,16 @@ attempt instead of receiving the trainer's load-time `ADAPTER_PATH` error.
 - Ruff and whitespace checks passed for the fixes. Full-suite and live-trial
   results are intentionally not inferred from these focused checks.
 
-Earlier real tiny-model trials reached partial/resume/fork, genuine generation,
-comparison, retained checkpoint/closure verification, portable reviewer import,
-and report verification. Those trials predate the final fixes. The final tiny
-repeat and full retained Prelude campaign must provide their own exact-candidate
-results before final GPU acceptance is claimed.
+Earlier developmental trials and their failures remain retained. The allocation
+controller reports that the final tiny-model campaign on
+`a4141c86ee2b5e81d2b3fc6f426941fff907173f` passed all **22 stages**, exit 0:
+actual WP3 lint/release/merge, GPU partial-1/resume-2/treatment-3/fork-3, genuine
+generation, comparison, remaining-data queries, native and artifact-closure
+verification, portable packet preparation/verification/independent import, and
+report export/verification. The real scheduler success/timeout/recovery probe
+also passed on that candidate.
+
+The full retained Prelude-9B campaign on the same scientific source is still in
+progress. Its result and broader acceptance are not inferred from the tiny-model
+run. All these fixtures retain synthetic ancestry and workflow-only claims;
+LUMI, convergence and scientific model quality remain unqualified.

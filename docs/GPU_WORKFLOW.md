@@ -2,7 +2,7 @@
 
 This guide covers running frozen Prelude Hub experiments on a real single GPU inside an existing Slurm allocation. The offline CPU reference workflow ([**docs/WORKFLOWS.md**](WORKFLOWS.md)) stays intact and remains the default for local development and tests.
 
-> **Qualification boundary:** Bounded single-GPU workflow integration is active on TensorWave and pending its final repeat after review fixes. Nothing in this guide claims final GPU acceptance, model quality, benchmark accuracy, convergence, distributed training, or release eligibility. Future clusters (such as LUMI) remain unqualified until executed.
+> **Qualification boundary:** On TensorWave at commit `a4141c86ee2b5e81d2b3fc6f426941fff907173f`, the bounded tiny-model workflow campaign (all 22 stages, including pinned upstream WP3 packaging) and allocation-bound Slurm probes have passed; the full retained Prelude-9B GPU campaign and broader acceptance remain pending. Nothing in this guide claims model quality, benchmark accuracy, convergence, distributed training, or release eligibility, and future clusters (such as LUMI) remain unqualified until executed. See [`docs/reviews/gpu-integration.md`](reviews/gpu-integration.md) for the sanitized review record.
 
 ---
 
@@ -169,7 +169,7 @@ Use `hub inspect run:<id> --full` and `hub inspect eval:<id> --full` (or `--json
 
 | Scope | Current observed status |
 |---|---|
-| **Slurm allocation backend** | Exercised on TensorWave (pre-final repeat): real `srun` step success, forced 1-second timeout cancelling only its owned step, and recovery in the same allocation. |
-| **Tiny Transformer workflow** | Exercised on TensorWave (pre-final repeat): native partial-1 → resume-2 → fork-3 + teacher-forced NLL; full controller campaign (`build`/`select`/prep, partial-1 → resume-2, treatment-3, fork-3, greedy screen, `compare`, `remaining`, native/closure verification, portable review packet + independent reviewer import, `report` export + verify). |
-| **Prelude tokenizer & weights** | CPU controller (`qualification/gpu`) verified unmodified retained Prelude tokenizer files + pinned upstream template through `configure.py` and `prelude-consumer-preparation@1` on the three GPU fixtures (5 supervised examples, matching evaluator identities, no `torch` import—CPU preparation only). Pinned Prelude-9B weights are locally retained, but the full Prelude GPU workflow has **not** yet been reported as passed. |
-| **Final acceptance & LUMI** | Final tiny-model repeat and full Prelude GPU campaign are pending. LUMI is the next planned site and remains unqualified until executed. |
+| **Slurm allocation backend** | **Passed** on TensorWave at `a4141c86ee2b5e81d2b3fc6f426941fff907173f`: real `srun` step success, forced timeout cancelling only its owned step, and recovery in the same owned allocation. |
+| **Tiny Transformer workflow** | **Passed** on TensorWave at `a4141c86ee2b5e81d2b3fc6f426941fff907173f` (all 22 stages, exit `0`): pinned upstream WP3 `lint`/`release`/`merge`, GPU partial-1 + exact resume-2 (total 3), treatment-3, fork-3, real greedy generation, `compare`, `remaining`, native checkpoint and full artifact-closure verification, portable review packet prepare + verify + independent reviewer import, and technical report export + verify (synthetic fixtures/judges keep outer ancestry `simulation: true`; workflow only). |
+| **Prelude tokenizer & weights** | CPU controller (`qualification/gpu`, Transformers 5.2.0 / tokenizers 0.22.2) **passed** on the unmodified retained Prelude tokenizer files + pinned upstream template through `configure.py` and `prelude-consumer-preparation@1` on the three GPU fixtures (5 supervised examples, matching evaluator identities, no `torch` import—CPU preparation only). The full retained Prelude-9B GPU campaign on `a4141c86ee2b5e81d2b3fc6f426941fff907173f` has started and is **in progress** (not yet passed). |
+| **Broader acceptance & LUMI** | Broader GPU acceptance remains pending. Distributed training and future sites (such as LUMI) remain unqualified until executed. |
