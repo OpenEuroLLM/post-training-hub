@@ -159,10 +159,10 @@ index 0000000..142403c
 +CPU tests: `python -m pytest tests/test_posttrain_eval.py`.
 diff --git a/docs/posttrain-native-routes.md b/docs/posttrain-native-routes.md
 new file mode 100644
-index 0000000..0e76599
+index 0000000..c0aa010
 --- /dev/null
 +++ b/docs/posttrain-native-routes.md
-@@ -0,0 +1,125 @@
+@@ -0,0 +1,127 @@
 +# Native harness tasks in a selection round
 +
 +Use `posttrain_eval` for the sampled generation/grading route. For existing
@@ -226,11 +226,13 @@ index 0000000..0e76599
 +explicit `include_heldout: true`; development subsets do not establish release
 +held-out results.
 +
-+For native `!function` hooks, keep the Python files beside the task YAML in a
-+small dedicated directory. Preparation pins the referenced modules and all local
-+Python helpers; changes, extra helpers, missing modules and symlinked files block
-+reuse. These code identities also enter the comparison protocol. Installed
-+third-party dependencies still need runtime qualification.
++Keep the task YAML, native `!function` hooks and their lookup tables/templates in
++a small dedicated input directory, with attempt outputs elsewhere. Preparation
++pins the referenced modules and all local resources (at most 100 files / 2 MB,
++with source data pinned separately). Changed or added resources, missing modules,
++symlinks and stale Python bytecode block reuse. Function tags remain distinct
++from literal prompt text in the protocol identity. Task execution suppresses
++bytecode writes. Installed third-party dependencies still need runtime qualification.
 +
 +## Run and score
 +
@@ -412,6 +414,53 @@ index 0000000..51bb6ba
 +
 +The older `posttrain_eval compare` command intersects shared items for exploratory
 +report comparison. It is not the strict Taskboard selection path above.
+diff --git a/docs/posttrain-translation.md b/docs/posttrain-translation.md
+new file mode 100644
+index 0000000..be65a7b
+--- /dev/null
++++ b/docs/posttrain-translation.md
+@@ -0,0 +1,41 @@
++# WMT24++ translation screen
++
++The sampled evaluator can prepare and score a bounded WMT24++ screen using the
++post-edited `target` references and sentence chrF++ (`sacrebleu==2.6.0`). Source
++rows marked `is_bad_source` are excluded; the manifest records how many were read,
++excluded and usable for each locale.
++
++```sh
++python -m oellm.posttrain_subsets \
++  --suite oellm/resources/posttrain-translation-suite.yaml \
++  --benchmarks wmt24pp,wmt24pp_reverse_diagnostic \
++  --per-group 8 --scan-limit 32 --seed 464 \
++  --output /retained/translation-01/problems
++```
++
++The example declares German (`de_DE`), Finnish (`fi_FI`) and French (`fr_FR`), a
++plain translation prompt, one sample, a 2,048-token output cap and requested
++non-thinking mode. Use this suite and the same benchmark names in each native
++case; inspect the rendered prompt to verify the model's template supports the
++requested mode. Generate, grade, report and export through the normal
++[selection workflow](posttrain-selection.md).
++
++Forward rows use the official English source and the post-edited target.
++`wmt24pp_reverse_diagnostic` swaps them to exercise translation into English. It
++is a **derived diagnostic**, has `role: sanity`, and cannot enter a selection
++slot. The source does not provide an official reverse-direction benchmark.
++Locale, direction and requested thinking mode stay separate in IDs, subset
++strata and report groups. English-bound reverse results therefore retain each
++source language instead of disappearing into one English average.
++
++The Taskboard's full 15-language cohort and reverse-direction benchmark are still
++open choices. For example, the official Spanish source is `es_MX`, not `es_ES`.
++Before using the full translation slot, explicitly choose locales and either
++retain the mirrored test as a named diagnostic or obtain a curated reverse set.
++Do not relabel it as an official reverse benchmark. Dataset revision, source
++segment/document identity and prompt remain available in retained rows.
++
++The integration qualification used two selected rows per locale/direction from
++eight streamed source rows. Real CPU chrF++ scores matched independent direct
++SacreBLEU calls. Inference used explicit synthetic reference/baseline outputs,
++so the resulting qualification and selection remain simulated.
 diff --git a/oellm/posttrain_combine.py b/oellm/posttrain_combine.py
 new file mode 100644
 index 0000000..a697594
@@ -538,10 +587,10 @@ index 0000000..a697594
 +    raise SystemExit(main())
 diff --git a/oellm/posttrain_eval.py b/oellm/posttrain_eval.py
 new file mode 100644
-index 0000000..c9075ea
+index 0000000..13f0d63
 --- /dev/null
 +++ b/oellm/posttrain_eval.py
-@@ -0,0 +1,1273 @@
+@@ -0,0 +1,1346 @@
 +"""Post-training evaluation for reasoning models: sampled avg@k with budget curves.
 +
 +Stages, each run where it belongs:
@@ -593,7 +642,7 @@ index 0000000..c9075ea
 +)
 +ROLES = ("dev", "heldout", "sanity")
 +GRADERS = ("math", "math_verify", "multiple_choice", "ifbench", "chrf")
-+SOURCES = ("matharena", "math500", "polymath", "mmlu_prox", "ifbench", "gpqa")
++SOURCES = ("matharena", "math500", "polymath", "mmlu_prox", "ifbench", "gpqa", "wmt24pp")
 +LETTERS = "ABCDEFGHIJ"
 +
 +MATH_INSTRUCTION = (
@@ -724,7 +773,7 @@ index 0000000..c9075ea
 +    }
 +
 +
-+def problems_from_source(name, spec, load):
++def problems_from_source(name, spec, load, audit=None):
 +    """`load(config, split)` returns dataset rows; kept injectable for tests."""
 +    source = spec["source"]
 +    if source == "matharena":
@@ -795,6 +844,19 @@ index 0000000..c9075ea
 +                "en",
 +                r["prompt"],
 +                {"instruction_id_list": r["instruction_id_list"], "kwargs": r["kwargs"]},
++            )
++    elif source == "wmt24pp":
++        from oellm.posttrain_translation import wmt24pp_rows
++
++        for row in wmt24pp_rows(spec, load, audit if audit is not None else {}):
++            yield problem_row(
++                name,
++                spec,
++                row["id"],
++                row["language"],
++                row["prompt"],
++                row["reference"],
++                **row["meta"],
 +            )
 +    elif source == "gpqa":
 +        for r in load(spec.get("subset", "gpqa_diamond"), spec.get("split", "train")):
@@ -914,17 +976,42 @@ index 0000000..c9075ea
 +    }
 +
 +
++def validate_problem_roles(case, name, spec, rows):
++    manifest = json.loads((Path(case["problems"]) / "manifest.json").read_text())
++    if manifest["benchmarks"][name].get("role") != spec["role"]:
++        raise ValueError("Problem manifest role differs from suite; rebuild the subset")
++    if any(row["grader"] != spec["grader"] for row in rows):
++        raise ValueError("Problem grader differs from suite; rebuild the subset")
++    if (
++        any(row.get("meta", {}).get("derived_reference_reversal") for row in rows)
++        and spec["role"] != "sanity"
++    ):
++        raise ValueError("Reference-reversed problems cannot enter development selection")
++    if spec.get("source") == "wmt24pp":
++        if any(row.get("meta", {}).get("mode") != spec["mode"] for row in rows):
++            raise ValueError("Retained translation mode differs from suite")
++        if spec.get("chat_template_kwargs", {}).get("enable_thinking") is not (
++            spec["mode"] == "think"
++        ):
++            raise ValueError("Translation mode differs from chat-template request")
++
++
 +def build_requests(case, suite, tokenizer):
 +    requests = []
 +    for name in selected_benchmarks(case, suite):
 +        spec = suite["benchmarks"][name]
 +        settings = generation_settings(case, spec)
 +        rows = read_jsonl(Path(case["problems"]) / f"{name}.jsonl")
++        validate_problem_roles(case, name, spec, rows)
 +        if case.get("limit"):
 +            # first N per language and tier, so a smoke run covers every language and PolyMath tier
 +            kept, limited = defaultdict(int), []
 +            for row in rows:
-+                group = (row["language"], row.get("meta", {}).get("tier"))
++                group = (
++                    row["language"],
++                    row.get("meta", {}).get("tier"),
++                    row.get("meta", {}).get("cohort"),
++                )
 +                kept[group] += 1
 +                if kept[group] <= case["limit"]:
 +                    limited.append(row)
@@ -946,6 +1033,7 @@ index 0000000..c9075ea
 +                    "key": row["key"],
 +                    "benchmark": name,
 +                    "language": row["language"],
++                    "cohort": row.get("meta", {}).get("cohort", row["language"]),
 +                    "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
 +                    "rendered_prompt": prompt,
 +                    "chat_template_kwargs": template_kwargs,
@@ -1479,6 +1567,16 @@ index 0000000..c9075ea
 +    for name, package in (("math_verify", "math-verify"), ("chrf", "sacrebleu")):
 +        if name in names:
 +            identities[package] = version(package)
++    if "chrf" in names:
++        from sacrebleu.metrics import CHRF
++
++        metric = CHRF(word_order=2)
++        metric.sentence_score("", [""])
++        identities["chrf"] = {
++            "signature": str(metric.get_signature()),
++            "aggregation": "mean_sentence",
++            "unicode_normalization": "none",
++        }
 +    if "ifbench" in names:
 +        root = Path(case["ifbench_path"]).resolve()
 +        identities["ifbench_python_files"] = {
@@ -1539,6 +1637,7 @@ index 0000000..c9075ea
 +                    key=request["key"],
 +                    benchmark=request["benchmark"],
 +                    language=request["language"],
++                    cohort=problem.get("meta", {}).get("cohort", request["language"]),
 +                    sample=sample,
 +                    **verdict,
 +                )
@@ -1659,6 +1758,9 @@ index 0000000..c9075ea
 +    }
 +    for name in sorted({r["benchmark"] for r in rows}):
 +        spec = suite["benchmarks"][name]
++        validate_problem_roles(
++            case, name, spec, read_jsonl(Path(case["problems"]) / f"{name}.jsonl")
++        )
 +        if spec["role"] == "heldout" and not include_heldout:
 +            continue
 +        budgets = [
@@ -1672,7 +1774,9 @@ index 0000000..c9075ea
 +            samples=spec["samples"],
 +            process_succeeded=generation["status"] == "complete"
 +            and generation["error"] is None,
-+            metric_unit="chrf_0_100" if spec["grader"] == "chrf" else "fraction",
++            metric_unit="mean_sentence_chrfpp_0_100"
++            if spec["grader"] == "chrf"
++            else "fraction",
 +            expected_problem_ids=sorted({r["key"] for r in mine}),
 +            expected_trace_ids=[f"{r['key']}/sample-{r['sample']}" for r in mine],
 +            **summarize(mine, budgets, spec["infra_loss_limit"]),
@@ -1696,6 +1800,24 @@ index 0000000..c9075ea
 +                }
 +                part.pop("per_problem")
 +                entry["languages"][language] = part
++        if spec.get("group_by") == "cohort":
++            entry.pop("languages", None)
++            entry["groups"] = {}
++            entry["group_by"] = "cohort"
++            entry["mode"] = spec["mode"]
++            for cohort in sorted({r["cohort"] for r in mine}):
++                group_rows = [r for r in mine if r["cohort"] == cohort]
++                entry["groups"][cohort] = {
++                    **summarize(group_rows, budgets, spec["infra_loss_limit"]),
++                    "role": spec["role"],
++                    "process_succeeded": entry["process_succeeded"],
++                    "metric_unit": entry["metric_unit"],
++                    "mode": spec["mode"],
++                    "expected_problem_ids": sorted({r["key"] for r in group_rows}),
++                    "expected_trace_ids": [
++                        f"{r['key']}/sample-{r['sample']}" for r in group_rows
++                    ],
++                }
 +        out["benchmarks"][name] = entry
 +    if write:
 +        save(
@@ -1862,10 +1984,10 @@ index 0000000..b6c5d05
 +            stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
 diff --git a/oellm/posttrain_routes.py b/oellm/posttrain_routes.py
 new file mode 100644
-index 0000000..dc1eee3
+index 0000000..521180d
 --- /dev/null
 +++ b/oellm/posttrain_routes.py
-@@ -0,0 +1,536 @@
+@@ -0,0 +1,579 @@
 +"""Run bounded native lm-eval tasks and retain their per-item scores.
 +
 +Task authors supply native YAML referring to local JSON/JSONL snapshots. This
@@ -1879,6 +2001,7 @@ index 0000000..dc1eee3
 +import hashlib
 +import json
 +import math
++import os
 +import re
 +import subprocess
 +import sys
@@ -1964,15 +2087,29 @@ index 0000000..dc1eee3
 +        )
 +        module = root / (reference.rsplit(".", 1)[0] + ".py")
 +        _need(module.is_file(), f"Missing native task code: {module.name}")
-+    # Pin task-local helpers too, since a grader may import them. Installed
-+    # third-party dependencies remain part of separate runtime qualification.
-+    files = sorted(root.rglob("*.py"))
++    # Helpers may read lookup tables, templates or local extensions. Keep the
++    # entire dedicated input directory pinned, except separately pinned YAML/data.
++    entries = list(root.rglob("*"))
++    _need(
++        not any(p.suffix == ".pyc" for p in entries),
++        "Remove task-local bytecode caches before preparation; native source must be loaded",
++    )
++    data_paths = task.get("dataset_kwargs", {}).get("data_files", {}).values()
++    excluded = {
++        path,
++        *(
++            Path(p).resolve()
++            for values in data_paths
++            for p in (values if isinstance(values, list) else [values])
++        ),
++    }
++    files = sorted(p for p in entries if not p.is_dir() and p not in excluded)
 +    _need(
 +        len(files) <= 100 and sum(p.stat().st_size for p in files) <= 2_000_000,
-+        "Put bounded task code in its own directory (at most 100 Python files / 2 MB)",
++        "Put bounded task resources in their own directory (at most 100 files / 2 MB)",
 +    )
 +    _need(
-+        not any(p.is_symlink() for p in root.rglob("*"))
++        not any(p.is_symlink() for p in entries)
 +        and all(p.is_file() and p.resolve().is_relative_to(root) for p in files),
 +        "Native task code must be regular local files without symlinked paths",
 +    )
@@ -2019,9 +2156,14 @@ index 0000000..dc1eee3
 +            manager = TaskManager(
 +                include_path=str(Path(job["task_file"]).parent), include_defaults=False
 +            )
-+            documents = list(
-+                manager.load_task_or_group([job["task"]])[job["task"]].eval_docs
-+            )
++            prior_bytecode = sys.dont_write_bytecode
++            try:
++                sys.dont_write_bytecode = True
++                documents = list(
++                    manager.load_task_or_group([job["task"]])[job["task"]].eval_docs
++                )
++            finally:
++                sys.dont_write_bytecode = prior_bytecode
 +        else:
 +            documents = list(load_documents(job))
 +        _need(documents, "Native task has no evaluation documents")
@@ -2201,6 +2343,21 @@ index 0000000..dc1eee3
 +    return result
 +
 +
++def _protocol_value(value):
++    # Type tags prevent a native function hook from colliding with literal text
++    # or an ordinary YAML mapping with the same contents.
++    if isinstance(value, _TaskFunction):
++        return ["function", str(value)]
++    if isinstance(value, dict):
++        return [
++            "mapping",
++            [[key, _protocol_value(item)] for key, item in sorted(value.items())],
++        ]
++    if isinstance(value, list):
++        return ["sequence", [_protocol_value(item) for item in value]]
++    return ["scalar", value]
++
++
 +def protocol_identity(request):
 +    """Bind requested scientific controls instead of trusting a shared label."""
 +    jobs = []
@@ -2228,7 +2385,7 @@ index 0000000..dc1eee3
 +                        "chat_template_args",
 +                    )
 +                },
-+                "native_task": task,
++                "native_task": _protocol_value(task),
 +                "code_files": job.get("code_files", {}),
 +            }
 +        )
@@ -2251,6 +2408,13 @@ index 0000000..dc1eee3
 +def run(request, output, *, python=sys.executable, runner=subprocess.run):
 +    validate_request(request)
 +    output = Path(output).resolve()
++    _need(
++        all(
++            not output.is_relative_to(Path(job["task_file"]).parent)
++            for job in request["jobs"]
++        ),
++        "Keep attempt outputs outside the native task input directory",
++    )
 +    output.mkdir(parents=True, exist_ok=False)
 +    _write(output / "request.json", request)
 +    attempts = []
@@ -2271,6 +2435,7 @@ index 0000000..dc1eee3
 +                    stdout=stdout,
 +                    stderr=stderr,
 +                    check=False,
++                    env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
 +                    timeout=request.get("timeout_seconds", 3600),
 +                )
 +                status = {"exit_code": completed.returncode, "error": None}
@@ -3172,10 +3337,10 @@ index 0000000..de62843
 +    main()
 diff --git a/oellm/posttrain_subsets.py b/oellm/posttrain_subsets.py
 new file mode 100644
-index 0000000..6c3c1f1
+index 0000000..da3460d
 --- /dev/null
 +++ b/oellm/posttrain_subsets.py
-@@ -0,0 +1,215 @@
+@@ -0,0 +1,228 @@
 +"""Prepare fixed, language/tier-stratified subsets for sampled evaluations.
 +
 +Selection is deterministic over a declared bounded source window. The manifest
@@ -3208,7 +3373,12 @@ index 0000000..6c3c1f1
 +        if not isinstance(key, str) or not key or key in seen:
 +            raise ValueError("Missing or duplicate source problem key")
 +        seen.add(key)
-+        group = (row["benchmark"], row["language"], row.get("meta", {}).get("tier"))
++        group = (
++            row["benchmark"],
++            row["language"],
++            row.get("meta", {}).get("tier"),
++            row.get("meta", {}).get("cohort"),
++        )
 +        rank = hashlib.sha256(
 +            json.dumps([seed, key], separators=(",", ":")).encode()
 +        ).hexdigest()
@@ -3224,6 +3394,7 @@ index 0000000..6c3c1f1
 +                "benchmark": group[0],
 +                "language": group[1],
 +                "tier": group[2],
++                **({"cohort": group[3]} if group[3] is not None else {}),
 +                "observed": len(entries),
 +                "selected": len(chosen),
 +                "requested": per_group,
@@ -3253,14 +3424,16 @@ index 0000000..6c3c1f1
 +            or any(c not in "0123456789abcdef" for c in revision)
 +        ):
 +            raise ValueError("Source revisions must be immutable 40-character commits")
++        audit = {}
 +        rows, strata = select_rows(
-+            problems_from_source(name, spec, loader_for(spec)), per_group, seed
++            problems_from_source(name, spec, loader_for(spec), audit), per_group, seed
 +        )
 +        file = directory / f"{name}.jsonl"
 +        write_jsonl(file, rows)
 +        manifests[name] = {
 +            "dataset": spec["dataset"],
 +            "revision": revision,
++            **({"source_audit": audit} if audit else {}),
 +            "role": spec["role"],
 +            "rows": len(rows),
 +            "sha256": sha(file),
@@ -3358,6 +3531,11 @@ index 0000000..6c3c1f1
 +    path = Path(out) / "manifest.json"
 +    manifest = json.loads(path.read_text())
 +    manifest["selection"]["scan_limit_per_source_split"] = scan_limit
++    for entry in manifest["benchmarks"].values():
++        for audit in entry.get("source_audit", {}).values():
++            if audit["read"] > scan_limit:
++                raise ValueError("Source reader exceeded the declared window")
++            audit["window_rows"] = scan_limit
 +    save(path, manifest)
 +    return result
 +
@@ -3391,9 +3569,144 @@ index 0000000..6c3c1f1
 +
 +if __name__ == "__main__":
 +    main()
+diff --git a/oellm/posttrain_translation.py b/oellm/posttrain_translation.py
+new file mode 100644
+index 0000000..4296830
+--- /dev/null
++++ b/oellm/posttrain_translation.py
+@@ -0,0 +1,129 @@
++"""Bounded WMT24++ source mapping; reference reversal stays explicitly diagnostic."""
++
++import re
++from string import Formatter
++
++
++def wmt24pp_rows(spec, load, audit):
++    """Yield normalized translation inputs and retain source-filter counts.
++
++    The official corpus is English-to-X. Reverse rows swap the post-edited
++    reference and English source; they are not an official X-to-English test set.
++    """
++    languages = spec.get("languages")
++    directions = spec.get("directions")
++    if not isinstance(languages, dict) or not languages:
++        raise ValueError("WMT24++ needs explicit locale-to-language names")
++    if (
++        not isinstance(directions, list)
++        or not directions
++        or len(set(directions)) != len(directions)
++        or set(directions) - {"forward", "reverse"}
++    ):
++        raise ValueError("Declare unique WMT24++ forward/reverse directions")
++    if "reverse" in directions and spec.get("allow_reference_reversal") is not True:
++        raise ValueError("Reverse WMT24++ needs explicit allow_reference_reversal=true")
++    if "reverse" in directions and spec.get("role") != "sanity":
++        raise ValueError(
++            "Reference-reversed WMT24++ is diagnostic and requires role=sanity"
++        )
++    mode = spec.get("mode")
++    if mode not in ("think", "no_think"):
++        raise ValueError("Declare WMT24++ thinking mode")
++    if spec.get("chat_template_kwargs", {}).get("enable_thinking") is not (
++        mode == "think"
++    ):
++        raise ValueError("WMT24++ mode must match explicit enable_thinking")
++    prompt_template = spec.get("prompt_template")
++    if not isinstance(prompt_template, str) or any(
++        "{" + name + "}" not in prompt_template
++        for name in ("source_language", "target_language", "source")
++    ):
++        raise ValueError(
++            "Declare translation prompt with source_language, target_language and source"
++        )
++    allowed = {"source_language", "target_language", "source"}
++    for _, field, formatting, conversion in Formatter().parse(prompt_template):
++        if field is not None and (field not in allowed or formatting or conversion):
++            raise ValueError("Translation prompt has unsupported formatting fields")
++    for locale, label in languages.items():
++        if (
++            not isinstance(locale, str)
++            or not re.fullmatch(r"[a-z]{2,3}_[A-Z]{2}", locale)
++            or not isinstance(label, str)
++            or not label
++        ):
++            raise ValueError("Use explicit WMT24++ locale codes and language names")
++        pair = "en-" + locale
++        counts = audit[pair] = {
++            "read": 0,
++            "excluded_bad_source": 0,
++            "excluded_segment_ids": [],
++            "usable_segments": 0,
++        }
++        seen = set()
++        for row in load(pair, "train"):
++            counts["read"] += 1
++            if row.get("lp") != pair or type(row.get("is_bad_source")) is not bool:
++                raise ValueError("WMT24++ language pair or bad-source flag is invalid")
++            segment = row.get("segment_id")
++            if (
++                type(segment) not in (str, int)
++                or not str(segment)
++                or str(segment) in seen
++            ):
++                raise ValueError(
++                    "WMT24++ segment IDs must be present and unique per locale"
++                )
++            seen.add(str(segment))
++            if row["is_bad_source"]:
++                counts["excluded_bad_source"] += 1
++                counts["excluded_segment_ids"].append(segment)
++                continue
++            if any(
++                not isinstance(row.get(field), str) or not row[field].strip()
++                for field in ("source", "target", "document_id", "domain")
++            ):
++                raise ValueError(
++                    "WMT24++ needs source, post-edited target, document and domain"
++                )
++            counts["usable_segments"] += 1
++            for direction in directions:
++                reverse = direction == "reverse"
++                source, target = (
++                    (row["target"], row["source"])
++                    if reverse
++                    else (row["source"], row["target"])
++                )
++                source_locale, target_locale = (
++                    (locale, "en") if reverse else ("en", locale)
++                )
++                source_name, target_name = (
++                    (label, "English") if reverse else ("English", label)
++                )
++                cohort = f"{source_locale}->{target_locale}/{mode}"
++                yield {
++                    "id": f"{cohort}/{segment}",
++                    "language": target_locale,
++                    "prompt": prompt_template.format(
++                        source_language=source_name,
++                        target_language=target_name,
++                        source=source,
++                    ),
++                    "reference": target,
++                    "meta": {
++                        "cohort": cohort,
++                        "direction": direction,
++                        "mode": mode,
++                        "source_language": source_locale,
++                        "target_language": target_locale,
++                        "source_pair": pair,
++                        "segment_id": segment,
++                        "document_id": row["document_id"],
++                        "domain": row["domain"],
++                        "reference_field": "source" if reverse else "target",
++                        "derived_reference_reversal": reverse,
++                    },
++                }
++        if counts["usable_segments"] == 0:
++            raise ValueError(f"No usable WMT24++ segments in bounded window for {pair}")
 diff --git a/oellm/resources/posttrain-matrix.yaml b/oellm/resources/posttrain-matrix.yaml
 new file mode 100644
-index 0000000..015d317
+index 0000000..de5ccbb
 --- /dev/null
 +++ b/oellm/resources/posttrain-matrix.yaml
 @@ -0,0 +1,114 @@
@@ -3468,10 +3781,10 @@ index 0000000..015d317
 +  - number: 10
 +    name: translation
 +    benchmarks: [wmt24pp]
-+    route: native_domain_adapters
++    route: posttrain_eval
 +    samples: 1
-+    status: adapter_pending
-+    gap: Needs per-sentence chrF++ in both directions; corpus chrF or first-sample metrics are not equivalent.
++    status: bounded_forward_route_and_reverse_diagnostic
++    gap: Official source is English-to-X only. Reverse references are sanity-only diagnostics; the full 15-locale cohort and curated reverse benchmark remain open. Sentence chrF++ is retained per item.
 +  - number: 11
 +    name: tool_use
 +    benchmarks: [bfcl_non_live]
@@ -3726,6 +4039,42 @@ index 0000000..13176ec
 +    language: en
 +    grader: multiple_choice
 +    samples: 4
+diff --git a/oellm/resources/posttrain-translation-suite.yaml b/oellm/resources/posttrain-translation-suite.yaml
+new file mode 100644
+index 0000000..a0f453e
+--- /dev/null
++++ b/oellm/resources/posttrain-translation-suite.yaml
+@@ -0,0 +1,30 @@
++# Bounded integration example; the Taskboard's full 15-locale cohort is unresolved.
++version: 1
++defaults:
++  max_new_tokens: 2048
++  budgets: []
++  temperature: 0.0
++  top_p: 1.0
++  top_k: 0
++  infra_loss_limit: 0.10
++  source: wmt24pp
++  dataset: google/wmt24pp
++  grader: chrf
++  samples: 1
++  mode: no_think
++  chat_template_kwargs: {enable_thinking: false}
++  group_by: cohort
++  languages: {de_DE: 'German (Germany)', fi_FI: Finnish, fr_FR: 'French (France)'}
++  prompt_template: |-
++    Translate the following text from {source_language} to {target_language}.
++    Return only the translation, without explanation.
++
++    {source}
++benchmarks:
++  wmt24pp:
++    role: dev
++    directions: [forward]
++  wmt24pp_reverse_diagnostic:
++    role: sanity
++    directions: [reverse]
++    allow_reference_reversal: true
 diff --git a/pyproject.toml b/pyproject.toml
 index 2a6f14b..cadd8ca 100644
 --- a/pyproject.toml
@@ -3851,6 +4200,36 @@ index 0000000..b423d7f
 +  }
 +}
 \ No newline at end of file
+diff --git a/qualification/native-hook-resources-20261217.json b/qualification/native-hook-resources-20261217.json
+new file mode 100644
+index 0000000..8ec87b9
+--- /dev/null
++++ b/qualification/native-hook-resources-20261217.json
+@@ -0,0 +1,23 @@
++{
++  "schema_version": 1,
++  "simulation": true,
++  "status": "passed",
++  "boundary": "real CPU lm-eval task loading, model inference and per-item metric collection",
++  "items": 2,
++  "native_task_code_pinned": [
++    "scorer.py"
++  ],
++  "request_id": "sha256:3d58035840e39db8b882597d126b49d78b0eb0e769ed5029283ee6fd46539b4c",
++  "report_id": "sha256:c7067b2d682344365dbb7804fb2552a78d5010071df43f2801bcbf0c336fdb1a",
++  "source": {
++    "routes": "sha256:d6ee30fbcb1e5e3ea846ed10975d005185b2dc4e974783805298c0bf2724972d",
++    "qualifier": "sha256:adec2bc04b110077400ad5303e5f816b521d888ac91b36653c4ab22452327879"
++  },
++  "packages": {
++    "lm_eval": "0.4.12",
++    "torch": "2.10.0+cpu",
++    "transformers": "5.2.0",
++    "tokenizers": "0.22.2",
++    "datasets": "5.2.0"
++  }
++}
+\ No newline at end of file
 diff --git a/qualification/native-routes-20261217.json b/qualification/native-routes-20261217.json
 new file mode 100644
 index 0000000..8f93cdd
@@ -3880,10 +4259,10 @@ index 0000000..8f93cdd
 \ No newline at end of file
 diff --git a/qualification/native_routes.py b/qualification/native_routes.py
 new file mode 100644
-index 0000000..80a037e
+index 0000000..78f9781
 --- /dev/null
 +++ b/qualification/native_routes.py
-@@ -0,0 +1,151 @@
+@@ -0,0 +1,154 @@
 +"""Qualify real lm-eval CPU preparation, inference and per-item collection.
 +
 +Run with PYTHONPATH=. python qualification/native_routes.py NEW_OUTPUT_DIR in
@@ -3943,10 +4322,12 @@ index 0000000..80a037e
 +        )
 +    ).save_pretrained(model)
 +    docs = [{"question": "one", "answer": 0}, {"question": "two", "answer": 1}]
-+    data = root / "data.jsonl"
++    inputs = root / "task-inputs"
++    inputs.mkdir()
++    data = inputs / "data.jsonl"
 +    data.write_text("\n".join(json.dumps(doc) for doc in docs) + "\n")
-+    task = root / "task.yaml"
-+    (root / "scorer.py").write_text(
++    task = inputs / "task.yaml"
++    (inputs / "scorer.py").write_text(
 +        "def process_results(doc, results):\n"
 +        "    prediction = max(range(len(results)), key=lambda index: results[index][0])\n"
 +        "    return {'acc': float(prediction == int(doc['answer']))}\n"
@@ -3966,7 +4347,8 @@ index 0000000..80a037e
 +                    {"metric": "acc", "aggregation": "mean", "higher_is_better": True}
 +                ],
 +            }
-+        ) + "process_results: !function scorer.process_results\n"
++        )
++        + "process_results: !function scorer.process_results\n"
 +    )
 +    case = {
 +        "schema_version": 1,
@@ -4629,6 +5011,441 @@ index 0000000..646c4eb
 +    }
 +  ]
 +}
+diff --git a/qualification/translation-20261217.json b/qualification/translation-20261217.json
+new file mode 100644
+index 0000000..0d3b325
+--- /dev/null
++++ b/qualification/translation-20261217.json
+@@ -0,0 +1,198 @@
++{
++  "actual_source_manifest": {
++    "benchmarks": {
++      "wmt24pp": {
++        "dataset": "google/wmt24pp",
++        "revision": "fd7405c06494bc66a57b25f55d217a72f96e60dc",
++        "role": "dev",
++        "rows": 6,
++        "selected_ids": [
++          "wmt24pp/en->de_DE/no_think/4",
++          "wmt24pp/en->de_DE/no_think/7",
++          "wmt24pp/en->fi_FI/no_think/4",
++          "wmt24pp/en->fi_FI/no_think/6",
++          "wmt24pp/en->fr_FR/no_think/1",
++          "wmt24pp/en->fr_FR/no_think/6"
++        ],
++        "sha256": "ad72a093e8b557c0e9c27dd552bdaf298d199a3884cca1286d9d6bf1035dc508",
++        "source_audit": {
++          "en-de_DE": {
++            "excluded_bad_source": 1,
++            "excluded_segment_ids": [
++              0
++            ],
++            "read": 8,
++            "usable_segments": 7,
++            "window_rows": 8
++          },
++          "en-fi_FI": {
++            "excluded_bad_source": 1,
++            "excluded_segment_ids": [
++              0
++            ],
++            "read": 8,
++            "usable_segments": 7,
++            "window_rows": 8
++          },
++          "en-fr_FR": {
++            "excluded_bad_source": 1,
++            "excluded_segment_ids": [
++              0
++            ],
++            "read": 8,
++            "usable_segments": 7,
++            "window_rows": 8
++          }
++        },
++        "strata": [
++          {
++            "benchmark": "wmt24pp",
++            "cohort": "en->de_DE/no_think",
++            "language": "de_DE",
++            "observed": 7,
++            "requested": 2,
++            "selected": 2,
++            "tier": null
++          },
++          {
++            "benchmark": "wmt24pp",
++            "cohort": "en->fi_FI/no_think",
++            "language": "fi_FI",
++            "observed": 7,
++            "requested": 2,
++            "selected": 2,
++            "tier": null
++          },
++          {
++            "benchmark": "wmt24pp",
++            "cohort": "en->fr_FR/no_think",
++            "language": "fr_FR",
++            "observed": 7,
++            "requested": 2,
++            "selected": 2,
++            "tier": null
++          }
++        ]
++      },
++      "wmt24pp_reverse_diagnostic": {
++        "dataset": "google/wmt24pp",
++        "revision": "fd7405c06494bc66a57b25f55d217a72f96e60dc",
++        "role": "sanity",
++        "rows": 6,
++        "selected_ids": [
++          "wmt24pp_reverse_diagnostic/de_DE->en/no_think/3",
++          "wmt24pp_reverse_diagnostic/de_DE->en/no_think/5",
++          "wmt24pp_reverse_diagnostic/fi_FI->en/no_think/1",
++          "wmt24pp_reverse_diagnostic/fi_FI->en/no_think/3",
++          "wmt24pp_reverse_diagnostic/fr_FR->en/no_think/4",
++          "wmt24pp_reverse_diagnostic/fr_FR->en/no_think/6"
++        ],
++        "sha256": "345e3738248887bbfdb3600c02633c67de9de6a9fd0102ff6b74512678f52937",
++        "source_audit": {
++          "en-de_DE": {
++            "excluded_bad_source": 1,
++            "excluded_segment_ids": [
++              0
++            ],
++            "read": 8,
++            "usable_segments": 7,
++            "window_rows": 8
++          },
++          "en-fi_FI": {
++            "excluded_bad_source": 1,
++            "excluded_segment_ids": [
++              0
++            ],
++            "read": 8,
++            "usable_segments": 7,
++            "window_rows": 8
++          },
++          "en-fr_FR": {
++            "excluded_bad_source": 1,
++            "excluded_segment_ids": [
++              0
++            ],
++            "read": 8,
++            "usable_segments": 7,
++            "window_rows": 8
++          }
++        },
++        "strata": [
++          {
++            "benchmark": "wmt24pp_reverse_diagnostic",
++            "cohort": "de_DE->en/no_think",
++            "language": "en",
++            "observed": 7,
++            "requested": 2,
++            "selected": 2,
++            "tier": null
++          },
++          {
++            "benchmark": "wmt24pp_reverse_diagnostic",
++            "cohort": "fi_FI->en/no_think",
++            "language": "en",
++            "observed": 7,
++            "requested": 2,
++            "selected": 2,
++            "tier": null
++          },
++          {
++            "benchmark": "wmt24pp_reverse_diagnostic",
++            "cohort": "fr_FR->en/no_think",
++            "language": "en",
++            "observed": 7,
++            "requested": 2,
++            "selected": 2,
++            "tier": null
++          }
++        ]
++      }
++    },
++    "schema_version": 1,
++    "selection": {
++      "method": "sha256-rank-within-bounded-language-tier-window",
++      "per_group": 2,
++      "population": "development-subset",
++      "scan_limit_per_source_split": 8,
++      "seed": 464
++    }
++  },
++  "checks": {
++    "direct_sacrebleu_oracle": true,
++    "direction_cohorts": true,
++    "native_candidate_export": true,
++    "native_chrf_grading": true,
++    "paired_selection": true,
++    "real_pinned_source": true,
++    "reverse_selection_refused": true
++  },
++  "metric": {
++    "aggregation": "mean_sentence",
++    "signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0",
++    "unicode_normalization": "none"
++  },
++  "module_sha256": {
++    "posttrain_eval.py": "0d85477016b3922cb2c10a778645d811d5c8afcf0a52b9990454dc68a4867cb2",
++    "posttrain_io.py": "33499be17b6a2cf45fd9ffd0d78451a24986e95a7520197509d180de0f93d529",
++    "posttrain_selection.py": "59753c20088e90bf8010136058549aa688855c1eced5717ba327b961c2f6dac8",
++    "posttrain_subsets.py": "b2bdda48d349d83aab67515c03c2a445a1f85d3c9022bea7a82c48726bf6e03f",
++    "posttrain_translation.py": "cded83be86ec5f530f0d37c4b56f4e8c988eaae74d9f91b76c036a6e44954cb8",
++    "resources/posttrain-translation-suite.yaml": "22592a47bce6c39027f183a6d3d1f156d8d40b11991ba4b235cb1ad3ca6e6eb8"
++  },
++  "sacrebleu_version": "2.6.0",
++  "schema_version": 1,
++  "scope": "Real bounded WMT24++ sources and CPU scoring; synthetic inference/tokenizer; reverse references diagnostic only",
++  "scores": {
++    "incumbent": {
++      "wmt24pp": 3.1877596222150415,
++      "wmt24pp_reverse_diagnostic": 3.9719718497140293
++    },
++    "treatment": {
++      "wmt24pp": 100.0,
++      "wmt24pp_reverse_diagnostic": 100.0
++    }
++  },
++  "selected_rows": 12,
++  "simulation": true,
++  "source_sha256": "af12e4ba2fbb59241a2c7eb7215c8991594f79ba1759042ab587cf046a37acd7"
++}
+diff --git a/qualification/translation.py b/qualification/translation.py
+new file mode 100644
+index 0000000..44ad3e7
+--- /dev/null
++++ b/qualification/translation.py
+@@ -0,0 +1,225 @@
++"""Qualify native translation scoring over a retained bounded real-source subset.
++
++Inference and tokenizer are synthetic; actual source parsing, chrF++, native
++reporting, candidate export and selection execute. No dataset is downloaded here.
++"""
++
++import argparse
++import copy
++import json
++from collections import Counter
++from importlib.metadata import version
++from pathlib import Path
++
++from sacrebleu.metrics import CHRF
++
++from oellm import posttrain_eval as pe
++from oellm.posttrain_io import read_jsonl, save, sha, write_jsonl
++from oellm.posttrain_selection import native_candidate, select
++
++
++class TokenizerFixture:
++    chat_template = "synthetic-translation-template"
++
++    def apply_chat_template(self, messages, **kwargs):
++        return "user: " + messages[0]["content"] + "\nassistant: "
++
++    def encode(self, text, **kwargs):
++        return list(text.encode())
++
++
++def qualify(problems, output):
++    output.mkdir(parents=True, exist_ok=False)
++    suite_path = Path(pe.__file__).parent / "resources/posttrain-translation-suite.yaml"
++    manifest = json.loads((problems / "manifest.json").read_text())
++    lookup = {
++        row["key"]: row
++        for name in manifest["benchmarks"]
++        for row in read_jsonl(problems / f"{name}.jsonl")
++    }
++    expected_names = {"wmt24pp", "wmt24pp_reverse_diagnostic"}
++    if set(manifest["benchmarks"]) != expected_names or len(lookup) != 12:
++        raise ValueError(
++            "Qualification expects two benchmarks with two rows per three locale/direction cohorts"
++        )
++    if manifest["selection"].get("scan_limit_per_source_split") != 8:
++        raise ValueError("Qualification expects an eight-row bounded source window")
++    for name, metadata in manifest["benchmarks"].items():
++        if (
++            metadata["dataset"] != "google/wmt24pp"
++            or metadata["revision"] != "fd7405c06494bc66a57b25f55d217a72f96e60dc"
++            or sha(problems / f"{name}.jsonl") != metadata["sha256"]
++        ):
++            raise ValueError("Qualification source revision or retained bytes differ")
++        locales = {"de_DE", "fi_FI", "fr_FR"}
++        expected_cohorts = (
++            {f"en->{locale}/no_think" for locale in locales}
++            if name == "wmt24pp"
++            else {f"{locale}->en/no_think" for locale in locales}
++        )
++        counts = Counter(
++            row["meta"]["cohort"] for row in lookup.values() if row["benchmark"] == name
++        )
++        if counts != Counter(dict.fromkeys(expected_cohorts, 2)):
++            raise ValueError("Qualification cohort populations differ")
++        audit = metadata["source_audit"]
++        if set(audit) != {"en-" + locale for locale in locales}:
++            raise ValueError("Qualification source audit is incomplete")
++        if any(
++            entry["window_rows"] != 8
++            or entry["read"] != 8
++            or entry["read"] != entry["excluded_bad_source"] + entry["usable_segments"]
++            or len(entry["excluded_segment_ids"]) != entry["excluded_bad_source"]
++            for entry in audit.values()
++        ):
++            raise ValueError("Qualification source audit does not match bounded window")
++    candidates = []
++    observed = {}
++    for name in ("incumbent", "treatment"):
++        case = {
++            "schema": 1,
++            "model": "synthetic-no-model",
++            "model_name": name,
++            "problems": str(problems),
++            "output": str(output / name),
++            "context_length": 8192,
++            "dp": 1,
++            "tp": 1,
++            "suite": str(suite_path),
++            "benchmarks": list(manifest["benchmarks"]),
++        }
++        case_path = output / f"{name}-case.json"
++        save(case_path, case)
++        answers = {
++            key: (
++                row["reference"] if name == "treatment" else "Unrelated fixed baseline."
++            )
++            for key, row in lookup.items()
++        }
++
++        def inference(case, requests, destination, answers=answers):
++            write_jsonl(
++                destination / "worker-0.jsonl",
++                [
++                    {
++                        "key": r["key"],
++                        "sample": 0,
++                        "text": answers[r["key"]],
++                        "num_tokens": len(answers[r["key"]].split()),
++                        "finish_reason": "stop",
++                        "stop_reason": None,
++                        "worker": 0,
++                    }
++                    for r in requests
++                ],
++            )
++
++        pe.generate(case, run_engine=inference, tokenizer=TokenizerFixture())
++        pe.grade(case)
++        report = pe.report(case)
++        for benchmark, result in report["benchmarks"].items():
++            oracle = {
++                key: CHRF(word_order=2)
++                .sentence_score(answers[key], [row["reference"]])
++                .score
++                for key, row in lookup.items()
++                if row["benchmark"] == benchmark
++            }
++            if result["per_problem"]["full"] != oracle:
++                raise RuntimeError(
++                    "Native grades differ from independent direct sacrebleu calls"
++                )
++        exported = native_candidate(case_path, name, "translation-qualification", True)
++        candidates.append(exported)
++        save(output / f"{name}-candidate.json", exported)
++        observed[name] = {
++            benchmark: result["accuracy"]
++            for benchmark, result in report["benchmarks"].items()
++        }
++    policy = {
++        "schema_version": 1,
++        "status": "synthetic_qualification",
++        "mode": "incumbent",
++        "incumbent": "incumbent",
++        "min_questions": 2,
++        "slots": [
++            {
++                "name": "translation",
++                "score": "full",
++                "min_delta": 0.005,
++                "min_delta_unit": "normalized_score",
++                "benchmarks": {
++                    "wmt24pp": {
++                        "direction": "higher",
++                        "scale": 100,
++                        "unit": "mean_sentence_chrfpp_0_100",
++                    }
++                },
++            }
++        ],
++    }
++    comparison = select(candidates, policy)
++    if not comparison["complete"] or comparison["promotions"] != ["treatment"]:
++        raise RuntimeError(
++            "Translation qualification failed to promote oracle reference outputs"
++        )
++    reverse_policy = copy.deepcopy(policy)
++    reverse_policy["slots"][0]["benchmarks"] = {
++        "wmt24pp_reverse_diagnostic": {
++            "direction": "higher",
++            "scale": 100,
++            "unit": "mean_sentence_chrfpp_0_100",
++        }
++    }
++    reverse_comparison = select(candidates, reverse_policy)
++    if reverse_comparison["complete"] or reverse_comparison["promotions"]:
++        raise RuntimeError("Reference-reversed diagnostic incorrectly entered selection")
++    if any(
++        "development" not in entry.get("reason", "")
++        for entry in reverse_comparison["eligibility"].values()
++    ):
++        raise RuntimeError("Reverse diagnostic was refused for an unexpected reason")
++    save(output / "reverse-selection-refused.json", reverse_comparison)
++    save(output / "comparison.json", comparison)
++    save(output / "policy.json", policy)
++    ledger = {
++        "schema_version": 1,
++        "simulation": True,
++        "actual_source_manifest": manifest,
++        "checks": {
++            "real_pinned_source": True,
++            "native_chrf_grading": True,
++            "direct_sacrebleu_oracle": True,
++            "direction_cohorts": True,
++            "native_candidate_export": True,
++            "paired_selection": True,
++            "reverse_selection_refused": True,
++        },
++        "scores": observed,
++        "selected_rows": len(lookup),
++        "source_sha256": sha(Path(__file__)),
++        "sacrebleu_version": version("sacrebleu"),
++        "metric": pe.grader_identities({}, {"chrf"}, False)["chrf"],
++        "module_sha256": {
++            name: sha(Path(pe.__file__).parent / name)
++            for name in (
++                "posttrain_eval.py",
++                "posttrain_translation.py",
++                "posttrain_subsets.py",
++                "posttrain_selection.py",
++                "posttrain_io.py",
++                "resources/posttrain-translation-suite.yaml",
++            )
++        },
++        "scope": "Real bounded WMT24++ sources and CPU scoring; synthetic inference/tokenizer; reverse references diagnostic only",
++    }
++    save(output / "qualification.json", ledger)
++    return ledger
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--problems", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    args = parser.parse_args()
++    print(json.dumps(qualify(args.problems.resolve(), args.output.resolve()), indent=2))
 diff --git a/scripts/check_ifbench_parity.py b/scripts/check_ifbench_parity.py
 new file mode 100644
 index 0000000..0ab3646
@@ -4833,7 +5650,7 @@ index 0000000..00d7cb7
 +    assert result.value.code == 0
 diff --git a/tests/test_posttrain_eval.py b/tests/test_posttrain_eval.py
 new file mode 100644
-index 0000000..28f8d1c
+index 0000000..c19dfbe
 --- /dev/null
 +++ b/tests/test_posttrain_eval.py
 @@ -0,0 +1,494 @@
@@ -5146,10 +5963,10 @@ index 0000000..28f8d1c
 +            max_new_tokens=100)}}
 +        with tempfile.TemporaryDirectory() as tmp:
 +            problems = Path(tmp)
-+            rows = [dict(key=f"multi/{lang}/{i}", language=lang, prompt=f"q {lang} {i}", reference="A")
++            rows = [dict(key=f"multi/{lang}/{i}", language=lang, prompt=f"q {lang} {i}", reference="A", grader="multiple_choice")
 +                    for lang in ("cs", "de", "en") for i in range(4)]
 +            write_jsonl(problems / "multi.jsonl", rows)
-+            (problems / "manifest.json").write_text(json.dumps({"benchmarks": {"multi": {}}}))
++            (problems / "manifest.json").write_text(json.dumps({"benchmarks": {"multi": {"role":"dev"}}}))
 +            case = dict(problems=str(problems), limit=2, context_length=1000, benchmarks=["multi"])
 +            requests = pe.build_requests(case, suite, FakeTokenizer())
 +        self.assertEqual([r["key"] for r in requests],
@@ -5162,10 +5979,10 @@ index 0000000..28f8d1c
 +        with tempfile.TemporaryDirectory() as tmp:
 +            problems = Path(tmp)
 +            rows = [dict(key=f"poly/{lang}/{tier}/{i}", language=lang, prompt=f"q {lang} {tier} {i}",
-+                         reference="1", meta=dict(tier=tier))
++                         reference="1", grader="math", meta=dict(tier=tier))
 +                    for lang in ("de", "en") for tier in ("medium", "high") for i in range(3)]
 +            write_jsonl(problems / "poly.jsonl", rows)
-+            (problems / "manifest.json").write_text(json.dumps({"benchmarks": {"poly": {}}}))
++            (problems / "manifest.json").write_text(json.dumps({"benchmarks": {"poly": {"role":"dev"}}}))
 +            case = dict(problems=str(problems), limit=1, context_length=1000, benchmarks=["poly"])
 +            requests = pe.build_requests(case, suite, FakeTokenizer())
 +        self.assertEqual([r["key"] for r in requests],
@@ -5333,10 +6150,10 @@ index 0000000..28f8d1c
 +        pe.grader_identities({"ifbench_path": str(tmp_path)}, {"ifbench"}, False)
 diff --git a/tests/test_posttrain_routes.py b/tests/test_posttrain_routes.py
 new file mode 100644
-index 0000000..65e9cc1
+index 0000000..a84c204
 --- /dev/null
 +++ b/tests/test_posttrain_routes.py
-@@ -0,0 +1,371 @@
+@@ -0,0 +1,425 @@
 +"""Fixed subsets, native invocation and failures without model/data downloads."""
 +
 +import copy
@@ -5354,6 +6171,8 @@ index 0000000..65e9cc1
 +
 +@pytest.fixture
 +def route_request(tmp_path):
++    tmp_path = tmp_path / "task-inputs"
++    tmp_path.mkdir()
 +    docs = [{"question": "one", "answer": "A"}, {"question": "two", "answer": "B"}]
 +    data = tmp_path / "data.jsonl"
 +    data.write_text("\n".join(json.dumps(d) for d in docs) + "\n")
@@ -5407,6 +6226,7 @@ index 0000000..65e9cc1
 +
 +
 +def producer(argv, **kwargs):
++    assert kwargs["env"]["PYTHONDONTWRITEBYTECODE"] == "1"
 +    assert argv[1:4] == ["-m", "lm_eval", "run"]
 +    assert "--limit" not in argv
 +    assert json.loads(argv[argv.index("--samples") + 1]) == {"bounded": [0, 1]}
@@ -5640,9 +6460,9 @@ index 0000000..65e9cc1
 +def test_task_functions_and_local_helpers_are_pinned(route_request, tmp_path):
 +    task = Path(route_request["jobs"][0]["task_file"])
 +    task.write_text(task.read_text() + "process_results: !function utils.score\n")
-+    code = tmp_path / "utils.py"
++    code = task.parent / "utils.py"
 +    code.write_text("def score(doc, output): return {'acc': 1.0}\n")
-+    helper = tmp_path / "helper.py"
++    helper = task.parent / "helper.py"
 +    helper.write_text("VALUE = 1\n")
 +    docs = [{"question": "one", "answer": "A"}]
 +    request = routes.prepare(route_request, load_documents=lambda _: docs)
@@ -5658,13 +6478,17 @@ index 0000000..65e9cc1
 +        routes.validate_request(changed)
 +
 +
-+def test_relocated_tasks_with_different_python_cannot_share_protocol(route_request, tmp_path):
++def test_relocated_tasks_with_different_python_cannot_share_protocol(
++    route_request, tmp_path
++):
 +    task = Path(route_request["jobs"][0]["task_file"])
 +    task.write_text(task.read_text() + "process_results: !function utils.score\n")
-+    (tmp_path / "utils.py").write_text("def score(*args): return {'acc': 1}\n")
-+    original = routes.prepare(route_request, load_documents=lambda _: [{"question": "same"}])
++    (task.parent / "utils.py").write_text("def score(*args): return {'acc': 1}\n")
++    original = routes.prepare(
++        route_request, load_documents=lambda _: [{"question": "same"}]
++    )
 +    relocated = tmp_path.parent / (tmp_path.name + "-relocated")
-+    shutil.copytree(tmp_path, relocated)
++    shutil.copytree(task.parent, relocated)
 +    (relocated / "utils.py").write_text("def score(*args): return {'acc': 0}\n")
 +    other = copy.deepcopy(route_request)
 +    other["jobs"][0]["task_file"] = str(relocated / task.name)
@@ -5673,12 +6497,59 @@ index 0000000..65e9cc1
 +    assert routes.protocol_identity(original) != routes.protocol_identity(modified)
 +
 +
++def test_hook_tag_cannot_collide_with_literal_text(route_request):
++    task = Path(route_request["jobs"][0]["task_file"])
++    body = yaml.safe_load(task.read_text())
++    del body["doc_to_text"]
++    (task.parent / "utils.py").write_text("def score(*args): return 'answer'\n")
++    task.write_text(
++        yaml.safe_dump(body)
++        + "doc_to_text: !function utils.score\nprocess_results: utils.score\n"
++    )
++    left = routes.prepare(route_request, load_documents=lambda _: [{"id": 1}])
++    before = routes.protocol_identity(left)
++    task.write_text(
++        yaml.safe_dump(body)
++        + "doc_to_text: utils.score\nprocess_results: !function utils.score\n"
++    )
++    right = routes.prepare(route_request, load_documents=lambda _: [{"id": 1}])
++    assert left["jobs"][0]["code_files"] == right["jobs"][0]["code_files"]
++    assert before != routes.protocol_identity(right)
++    assert routes._protocol_value(
++        routes._TaskFunction("utils.score")
++    ) != routes._protocol_value({"!function": "utils.score"})
++
++
++def test_task_resources_and_stale_bytecode_are_checked(route_request):
++    task = Path(route_request["jobs"][0]["task_file"])
++    task.write_text(task.read_text() + "process_results: !function utils.score\n")
++    (task.parent / "utils.py").write_text("def score(*args): return {'acc': 1}\n")
++    resource = task.parent / "aliases.json"
++    resource.write_text('{"accepted": ["A"]}')
++    prepared = routes.prepare(route_request, load_documents=lambda _: [{"id": 1}])
++    assert "aliases.json" in prepared["jobs"][0]["code_files"]
++    resource.write_text('{"accepted": ["B"]}')
++    with pytest.raises(ValueError, match="code changed"):
++        routes.validate_request(prepared)
++    cache = task.parent / "__pycache__"
++    cache.mkdir()
++    (cache / "utils.cpython-312.pyc").write_bytes(b"old bytecode")
++    with pytest.raises(ValueError, match="bytecode"):
++        routes.prepare(route_request, load_documents=lambda _: [{"id": 1}])
++
++
++def test_attempt_cannot_mutate_native_input_directory(route_request):
++    task = Path(route_request["jobs"][0]["task_file"])
++    with pytest.raises(ValueError, match="outside the native task input"):
++        routes.run(route_request, task.parent / "attempt", runner=producer)
++
++
 +@pytest.mark.parametrize("fault", ["missing", "traversal", "oversized", "symlink"])
 +def test_unsafe_or_unavailable_native_task_code_rejected(route_request, tmp_path, fault):
 +    task = Path(route_request["jobs"][0]["task_file"])
 +    reference = "../outside.score" if fault == "traversal" else "utils.score"
 +    task.write_text(task.read_text() + f"process_results: !function {reference}\n")
-+    code = tmp_path / "utils.py"
++    code = task.parent / "utils.py"
 +    if fault == "oversized":
 +        code.write_text("x" * 2_000_001)
 +    elif fault == "symlink":
@@ -6547,3 +7418,358 @@ index 0000000..8bface9
 +    )
 +    with pytest.raises(ValueError, match="development or sanity"):
 +        subset_prepared(source, tmp_path / "selected", 2)
+diff --git a/tests/test_posttrain_translation.py b/tests/test_posttrain_translation.py
+new file mode 100644
+index 0000000..02c416b
+--- /dev/null
++++ b/tests/test_posttrain_translation.py
+@@ -0,0 +1,349 @@
++import copy
++import json
++from pathlib import Path
++
++import pytest
++
++from oellm import posttrain_eval as pe
++from oellm.posttrain_io import read_jsonl, write_jsonl
++from oellm.posttrain_selection import native_candidate, select
++from oellm.posttrain_subsets import write_subset
++from oellm.posttrain_translation import wmt24pp_rows
++
++SUITE = Path(pe.__file__).parent / "resources/posttrain-translation-suite.yaml"
++
++
++def loader(config, split):
++    assert split == "train"
++    return [
++        {
++            "lp": config,
++            "source": f"The number is {i}.",
++            "target": f"Die Zahl ist {i}.",
++            "original_target": "Incorrect original reference",
++            "is_bad_source": i == 0,
++            "document_id": "doc-1",
++            "segment_id": i,
++            "domain": "news",
++        }
++        for i in range(4)
++    ]
++
++
++def test_reference_mapping_direction_identity_and_filter_audit():
++    suite = pe.load_suite(SUITE)
++    forward = list(wmt24pp_rows(suite["benchmarks"]["wmt24pp"], loader, {}))
++    audit = {}
++    reverse = list(
++        wmt24pp_rows(suite["benchmarks"]["wmt24pp_reverse_diagnostic"], loader, audit)
++    )
++    assert len(forward) == len(reverse) == 9
++    assert len({r["id"] for r in forward + reverse}) == 18
++    for first, second in zip(forward, reverse, strict=True):
++        assert first["meta"]["derived_reference_reversal"] is False
++        assert second["meta"]["derived_reference_reversal"] is True
++        assert first["reference"] in second["prompt"]
++        assert second["reference"] in first["prompt"]
++        assert "Incorrect original reference" not in first["prompt"] + first["reference"]
++    assert len({r["meta"]["cohort"] for r in reverse}) == 3
++    assert all(r["language"] == "en" for r in reverse)
++    assert audit["en-fi_FI"] == {
++        "read": 4,
++        "excluded_bad_source": 1,
++        "excluded_segment_ids": [0],
++        "usable_segments": 3,
++    }
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        {"languages": []},
++        {"languages": {"fi": "Finnish"}},
++        {"languages": {"fi_FI": None}},
++        {"directions": []},
++        {"directions": ["forward", "forward"]},
++        {"directions": ["invalid"]},
++        {"directions": ["reverse"]},
++        {"directions": ["reverse"], "allow_reference_reversal": True},
++        {"mode": "unknown"},
++        {"prompt_template": "missing fields"},
++    ],
++)
++def test_invalid_or_unapproved_protocol_is_refused(change):
++    spec = pe.load_suite(SUITE)["benchmarks"]["wmt24pp"]
++    spec.update(change)
++    with pytest.raises(ValueError):
++        list(wmt24pp_rows(spec, loader, {}))
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        {"lp": "en-wrong"},
++        {"is_bad_source": "false"},
++        {"source": ""},
++        {"target": None},
++        {"document_id": None},
++        {"segment_id": False},
++    ],
++)
++def test_invalid_source_rows_fail_closed(change):
++    spec = pe.load_suite(SUITE)["benchmarks"]["wmt24pp"]
++
++    def broken(config, split):
++        row = loader(config, split)[1]
++        row.update(change)
++        return [row]
++
++    with pytest.raises(ValueError):
++        list(wmt24pp_rows(spec, broken, {}))
++
++
++def test_duplicate_segments_and_all_bad_windows_are_refused():
++    spec = pe.load_suite(SUITE)["benchmarks"]["wmt24pp"]
++    with pytest.raises(ValueError, match="unique"):
++        list(wmt24pp_rows(spec, lambda c, s: [loader(c, s)[1]] * 2, {}))
++    with pytest.raises(ValueError, match="No usable"):
++        list(wmt24pp_rows(spec, lambda c, s: [loader(c, s)[0]], {}))
++
++
++def test_real_chrf_pipeline_preserves_direction_groups_and_sanity_boundary(tmp_path):
++    from test_posttrain_eval import FakeTokenizer
++
++    suite = pe.load_suite(SUITE)
++    problems = tmp_path / "problems"
++    write_subset(
++        problems,
++        suite,
++        list(suite["benchmarks"]),
++        lambda _: loader,
++        {"google/wmt24pp": "a" * 40},
++        per_group=2,
++    )
++    manifest = json.loads((problems / "manifest.json").read_text())
++    assert manifest["benchmarks"]["wmt24pp_reverse_diagnostic"]["rows"] == 6
++    assert len(manifest["benchmarks"]["wmt24pp_reverse_diagnostic"]["strata"]) == 3
++    assert (
++        manifest["benchmarks"]["wmt24pp"]["source_audit"]["en-fi_FI"][
++            "excluded_bad_source"
++        ]
++        == 1
++    )
++    lookup = {
++        r["key"]: r
++        for name in suite["benchmarks"]
++        for r in read_jsonl(problems / f"{name}.jsonl")
++    }
++    case = {
++        "schema": 1,
++        "model": "synthetic",
++        "model_name": "fixture",
++        "problems": str(problems),
++        "output": str(tmp_path / "run"),
++        "context_length": 4096,
++        "dp": 1,
++        "tp": 1,
++        "suite": str(SUITE),
++        "limit": 1,
++        "chat_template_kwargs": {"enable_thinking": True},
++    }
++
++    def engine(case, requests, destination):
++        write_jsonl(
++            destination / "worker-0.jsonl",
++            [
++                {
++                    "key": r["key"],
++                    "sample": 0,
++                    "text": lookup[r["key"]]["reference"],
++                    "num_tokens": 10,
++                    "finish_reason": "stop",
++                    "stop_reason": None,
++                    "worker": 0,
++                }
++                for r in requests
++            ],
++        )
++
++    pe.generate(case, run_engine=engine, tokenizer=FakeTokenizer())
++    assert all(
++        r["chat_template_kwargs"]["enable_thinking"] is False
++        for r in read_jsonl(tmp_path / "run/requests.jsonl")
++    )
++    pe.grade(case)
++    result = pe.report(case)
++    for name in suite["benchmarks"]:
++        entry = result["benchmarks"][name]
++        assert entry["accuracy"] == 100
++        assert entry["metric_unit"] == "mean_sentence_chrfpp_0_100"
++        assert len(entry["groups"]) == 3
++        assert entry["accuracy_at_budget"] == {}
++        assert all(
++            len(group["expected_problem_ids"]) == 1 for group in entry["groups"].values()
++        )
++    case_path = tmp_path / "case.json"
++    case_path.write_text(json.dumps(case))
++    exported = native_candidate(case_path, "incumbent", "r", True)
++    challenger = copy.deepcopy(exported)
++    challenger["candidate"] = "challenger"
++    policy = {
++        "schema_version": 1,
++        "mode": "incumbent",
++        "incumbent": "incumbent",
++        "min_questions": 2,
++        "slots": [
++            {
++                "name": "translation",
++                "score": "full",
++                "min_delta": 0.005,
++                "min_delta_unit": "normalized_score",
++                "benchmarks": {
++                    "wmt24pp": {
++                        "direction": "higher",
++                        "scale": 100,
++                        "unit": "mean_sentence_chrfpp_0_100",
++                    }
++                },
++            }
++        ],
++    }
++    assert select([exported, challenger], policy)["complete"]
++    policy["slots"][0]["benchmarks"] = {
++        "wmt24pp_reverse_diagnostic": {
++            "direction": "higher",
++            "scale": 100,
++            "unit": "mean_sentence_chrfpp_0_100",
++        }
++    }
++    assert not select([exported, challenger], policy)["complete"]
++
++
++def test_metric_is_sentence_chrfpp_and_strips_reasoning():
++    problem = {"reference": "The cat is sitting on the mat.", "grader": "chrf"}
++    generation = {
++        "text": "Bad thinking text.</think>The cat sat on the mat.",
++        "finish_reason": "stop",
++        "num_tokens": 20,
++    }
++    verdict = pe.classify(problem, generation, {"chrf": pe.grade_chrf}, "</think>")
++    assert verdict["score"] == pytest.approx(54.2551855194941)
++    assert verdict["think_end_seen"]
++    identity = pe.grader_identities({}, {"chrf"}, False)
++    assert identity["sacrebleu"] == "2.6.0"
++    assert "nw:2" in identity["chrf"]["signature"]
++    assert identity["chrf"]["aggregation"] == "mean_sentence"
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        {"mode": "think"},
++        {"languages": {4: "Finnish"}},
++        {"prompt_template": "{source_language} {target_language} {source} {unexpected}"},
++    ],
++)
++def test_mode_and_prompt_metadata_cannot_misstate_generation(change):
++    spec = pe.load_suite(SUITE)["benchmarks"]["wmt24pp"]
++    spec.update(change)
++    with pytest.raises(ValueError):
++        list(wmt24pp_rows(spec, loader, {}))
++
++
++def test_retained_diagnostic_cannot_be_relabelled_as_development(tmp_path):
++    suite = pe.load_suite(SUITE)
++    write_subset(
++        tmp_path / "problems",
++        suite,
++        ["wmt24pp_reverse_diagnostic"],
++        lambda _: loader,
++        {"google/wmt24pp": "a" * 40},
++        2,
++    )
++    name = "wmt24pp_reverse_diagnostic"
++    spec = suite["benchmarks"][name]
++    rows = read_jsonl(tmp_path / "problems" / f"{name}.jsonl")
++    spec["role"] = "dev"
++    case = {"problems": str(tmp_path / "problems")}
++    with pytest.raises(ValueError, match="manifest role"):
++        pe.validate_problem_roles(case, name, spec, rows)
++    path = tmp_path / "problems/manifest.json"
++    manifest = json.loads(path.read_text())
++    manifest["benchmarks"][name]["role"] = "dev"
++    path.write_text(json.dumps(manifest))
++    with pytest.raises(ValueError, match="Reference-reversed"):
++        pe.validate_problem_roles(case, name, spec, rows)
++
++
++@pytest.mark.parametrize(
++    "change,message",
++    [
++        ({"grader": "math"}, "grader"),
++        (
++            {"mode": "think", "chat_template_kwargs": {"enable_thinking": True}},
++            "Retained translation mode",
++        ),
++        ({"chat_template_kwargs": {"enable_thinking": True}}, "chat-template"),
++    ],
++)
++def test_retained_translation_protocol_cannot_change(tmp_path, change, message):
++    suite = pe.load_suite(SUITE)
++    write_subset(
++        tmp_path / "problems",
++        suite,
++        ["wmt24pp"],
++        lambda _: loader,
++        {"google/wmt24pp": "a" * 40},
++        2,
++    )
++    spec = suite["benchmarks"]["wmt24pp"]
++    spec.update(change)
++    with pytest.raises(ValueError, match=message):
++        pe.validate_problem_roles(
++            {"problems": str(tmp_path / "problems")},
++            "wmt24pp",
++            spec,
++            read_jsonl(tmp_path / "problems/wmt24pp.jsonl"),
++        )
++
++
++@pytest.mark.parametrize("corrupt_audit", [False, True])
++def test_bounded_acquisition_records_and_checks_window(
++    tmp_path, monkeypatch, corrupt_audit
++):
++    import types
++
++    import datasets
++    import huggingface_hub
++
++    from oellm.posttrain_subsets import prepare_subset
++
++    monkeypatch.setattr(
++        huggingface_hub,
++        "HfApi",
++        lambda: types.SimpleNamespace(
++            dataset_info=lambda name: types.SimpleNamespace(sha="a" * 40)
++        ),
++    )
++    monkeypatch.setattr(
++        datasets,
++        "load_dataset",
++        lambda name, config, **kwargs: iter(loader(config, "train")),
++    )
++    if corrupt_audit:
++        original = pe.problems_from_source
++
++        def corrupt(name, spec, load, audit):
++            yield from original(name, spec, load, audit)
++            for counts in audit.values():
++                counts["read"] = 5
++
++        monkeypatch.setattr(pe, "problems_from_source", corrupt)
++        with pytest.raises(ValueError, match="exceeded"):
++            prepare_subset(tmp_path / "out", SUITE, ["wmt24pp"], 2, 4, 464)
++    else:
++        prepare_subset(tmp_path / "out", SUITE, ["wmt24pp"], 2, 4, 464)
++        manifest = json.loads((tmp_path / "out/manifest.json").read_text())
++        audit = manifest["benchmarks"]["wmt24pp"]["source_audit"]
++        assert all(v["read"] == 4 and v["window_rows"] == 4 for v in audit.values())
++        assert all(v["excluded_segment_ids"] == [0] for v in audit.values())

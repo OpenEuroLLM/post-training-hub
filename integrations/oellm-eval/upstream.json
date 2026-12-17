@@ -1,38 +1,38 @@
 {
   "focused_tests": {
-    "command": "python -m pytest -q tests/test_posttrain_eval.py tests/test_posttrain_selection.py tests/test_posttrain_subsets.py tests/test_posttrain_routes.py tests/test_posttrain_combine.py",
-    "latest_count": 141,
-    "selection_subset_io_coverage": {
-      "branches": 130,
+    "command": "python -m pytest -q tests/test_posttrain_eval.py tests/test_posttrain_selection.py tests/test_posttrain_subsets.py tests/test_posttrain_routes.py tests/test_posttrain_combine.py tests/test_posttrain_translation.py",
+    "latest_count": 173,
+    "selection_subset_translation_io_coverage": {
+      "branches": 172,
       "percent": 100,
-      "statements": 431
-    },
-    "source_commit": "0d4b3104438eb56ed6cac1fec1d6fbf1e5512a30"
+      "statements": 492
+    }
   },
-  "integration_commit": "0d4b3104438eb56ed6cac1fec1d6fbf1e5512a30",
-  "integration_tree": "89d4b110ca67c070dc845c8cc15d0b79878876b6",
+  "integration_commit": "50a8d85fe67ac1985a581e6c651d395e443b0e53",
+  "integration_tree": "edbbdb0a38aad81e09803a2e8709ede10a47bc0d",
   "patch_applies_cleanly": true,
   "patch_file": "taskboard.patch",
-  "patch_sha256": "1915b7e15495c2e9c710aa27eea66ddccb873c278c2a0b796888ff161bfec2fc",
+  "patch_sha256": "3b0498c2d0cb40df41aa782ee5d93bb479dcab1992c6d384cb79b3aa10d2f237",
   "qualification_ledgers": [
     "qualification/native-routes-20261217.json",
     "qualification/sampled-selection-20261217.json",
     "qualification/subset-sources-20261217.json",
     "qualification/lumi-sampled-20261217.json",
-    "qualification/native-hook-20261217.json"
+    "qualification/native-hook-resources-20261217.json",
+    "qualification/translation-20261217.json"
   ],
   "repository": "https://github.com/OpenEuroLLM/oellm-eval",
-  "reproduced_tree": "89d4b110ca67c070dc845c8cc15d0b79878876b6",
+  "reproduced_tree": "edbbdb0a38aad81e09803a2e8709ede10a47bc0d",
   "review": {
+    "conditions_verified": "Native tag/resource regression tests pass and qualifier source hash matches. Effective WMT request kwargs match mode because suite overrides case, confirmed by regression.",
     "correctness_model": "claude-opus-5-5",
     "editorial": "rewrite_accepted",
     "editorial_effort": "high",
     "editorial_model": "gemini-4-neon",
     "effort": "high",
-    "followup": "selection_and_composition_accepted_conditional_on_task_python_pinning",
+    "followup": "bounded_correctness_accepted_with_verified_conditions",
     "initial": "withheld_approval",
-    "native_task_code_disposition": "Prepared native requests pin all bounded task-local Python files; validation and protocol identity retain those pins",
-    "native_task_code_review": "targeted_followup_pending"
+    "native_task_code_disposition": "Typed native protocol preserves function tags; all bounded task-local resources pinned; bytecode refused; helper/resource changes fail closed"
   },
   "runtime_notes": [
     "Real LUMI generation pins48488fe; subsequent CPU grading pinsab25185. They retain separate receipts and do not establish full current integration runtime qualification.",

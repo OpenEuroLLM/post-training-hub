@@ -21,12 +21,13 @@ Its initial verdict withheld approval; that failed review is preserved.
 | Real candidates could lack content hashes; simulations could mix | Require real item hashes and uniform simulation status. |
 | Sanity floors, implicit family identities and lower-is-better budget scores | Correct role whitelist, require declared families for caps, reject incompatible budget direction. |
 | Native/sample route composition was missing | Add a separate composition command preserving each component's protocol/population and evidence. |
-| Task-local Python loaded with `!function` was not pinned | Pin referenced modules and every task-local Python helper, verify files on reuse and derive protocol identity from their bytes. Changed, extra, missing or symlinked code blocks reuse. |
+| Task-local Python loaded with `!function` was not pinned | Preserve function tags in typed protocol encoding; pin every bounded task-local resource. Changed, extra, missing, symlinked or cached bytecode files block reuse. |
 
 The follow-up accepted all previous selection fixes and composition, conditional
 on closing the task-local-code gap. The pinned integration closes it and includes
-a real CPU native task with a custom scoring hook; targeted follow-up review is
-retained separately. It separately recorded conservative limits:
+a real CPU native task with a custom scoring hook. Targeted follow-up accepted
+the fixes in code; the tag/resource regressions pass and the qualifier source
+hash matches the committed module. It separately recorded conservative limits:
 no multiple-comparison correction, question independence assumptions, explicit
 zero practical margins permitting small constant improvements, and promotion by
 mean slot points even when another slot has a decisive loss. Hard floors express
@@ -55,3 +56,22 @@ high-level guides explain how to run a round and what to retain for review.
 
 The integration manifest links the exact patched source, focused qualification
 and retained public ledgers. Full model/dataset traces remain outside Git.
+
+## Translation follow-up
+
+Opus reviewed the WMT24++ mapping and found gaps in role enforcement, requested
+mode labeling and qualifier assertions. The fixes validate retained roles at
+generation/report boundaries, preserve reversed references as sanity-only, bind
+mode to the actual requested template settings, and identify the metric as mean
+sentence chrF++ with its SacreBLEU signature. The qualifier now verifies source
+revision/bytes, exact cohorts, window counts and excluded IDs, and demonstrates
+that a reversed diagnostic cannot enter selection. The follow-up accepted these
+fixes, conditional on checking effective template kwargs; a regression confirms
+the suite overrides conflicting case settings in the retained requests.
+
+Real bounded WMT24++ acquisition retained 12 rows across German, Finnish and
+French in both directions. The official source is English-to-X; reversed
+references are explicitly derived diagnostics. Actual CPU grading, reports,
+candidate export and paired selection passed against direct SacreBLEU calls,
+with synthetic inference permanently marked. The full 15-locale cohort and a
+curated reverse benchmark remain explicit decisions.

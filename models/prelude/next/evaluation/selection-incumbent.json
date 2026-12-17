@@ -170,7 +170,7 @@
           "weight": 1,
           "direction": "higher",
           "scale": 100,
-          "unit": "chrf_0_100"
+          "unit": "mean_sentence_chrfpp_0_100"
         }
       },
       "min_delta": 0.005,
@@ -266,7 +266,8 @@
     "Select and freeze chat benchmark and judge; m-ArenaHard is the provisional choice here.",
     "Review normalization of bpb together with accuracy in retention.",
     "Freeze benchmark-specific thinking settings, cohorts, RULER lengths and LiveCodeBench date window.",
-    "Calibrate worst-language/mode, retention, safety and degeneracy floors before setting floors; provisional margins are not adopted thresholds."
+    "Calibrate worst-language/mode, retention, safety and degeneracy floors before setting floors; provisional margins are not adopted thresholds.",
+    "Choose the 15 translation locales and a curated reverse benchmark; reference-reversed WMT24++ remains a sanity-only diagnostic."
   ],
   "incumbent": "incumbent",
   "required_checks": [

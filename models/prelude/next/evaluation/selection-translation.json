@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "status": "development_subset_only",
+  "source": "https://github.com/OpenEuroLLM/Taskboard/issues/464#issuecomment-7579082278",
+  "mode": "incumbent",
+  "incumbent": "incumbent",
+  "z": 1.96,
+  "infra_loss_limit": 0.1,
+  "token_tiebreak": false,
+  "slots": [
+    {
+      "name": "translation_subset",
+      "benchmarks": {
+        "wmt24pp": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 100,
+          "unit": "mean_sentence_chrfpp_0_100"
+        }
+      },
+      "min_delta": 0.005,
+      "min_delta_unit": "normalized_score",
+      "score": "full"
+    }
+  ],
+  "scope": "Explicit German, Finnish and French forward WMT24++ development screen. Mirrored reverse diagnostic is excluded; full Taskboard locale/reverse choices remain unresolved.",
+  "min_questions": 8
+}

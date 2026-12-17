@@ -79,8 +79,9 @@ slot with an aggregate score from an older harness run.
 ## Policies and selection rules
 
 Choose and freeze your policy before looking at candidate scores. The
-[policy directory](../models/prelude/next/evaluation/README.md) separates two
-runnable development profiles (`selection-rapid.json`, `selection-budget-auc.json`)
+[policy directory](../models/prelude/next/evaluation/README.md) separates runnable
+development profiles (`selection-rapid.json`, `selection-budget-auc.json`,
+`selection-translation.json`)
 from two full-matrix proposals (`selection-original.json`,
 `selection-incumbent.json`). Both full profiles refuse to run while their
 `unresolved` settings remain open. [Taskboard #464](https://github.com/OpenEuroLLM/Taskboard/issues/464)
@@ -113,8 +114,12 @@ Implementation status below is separate from site runtime qualification:
 | GPQA Diamond | Needs access & qualification | Source mapping and scoring implemented; dataset access may be gated and runtime qualification is pending. |
 | IFBench | Needs qualification | Official grader interface retained and source-pinned; parity and runtime resources still need verification. |
 | Multilingual retention, IFEval sanity | Native bridge ready (partial) | Bounded native `lm-eval` per-item bridge implemented; task-specific language exports still need qualification. |
-| Translation | Grader only | Sentence chrF++ grader implemented; WMT24++ source and runner integration pending. |
+| Translation | Bounded sampled route | WMT24++ forward mapping and sentence chrF++; reversed references remain diagnostics. Full locale/reverse choices are open. |
 | mAIME, code, multilingual IF, chat, language ID, tools, RULER | Not yet wired | Native adapters or population/metric mappings remain incomplete. |
+
+For translation, use `oellm/resources/posttrain-translation-suite.yaml` and the
+integration’s `docs/posttrain-translation.md`, then compare with
+`selection-translation.json`. The example declares German, Finnish and French.
 
 The native route catalog preserves all 13 original slots and documents each gap.
 Track remaining integration work in [upstream gaps](UPSTREAM_GAPS.md) and actual
