@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "kind": "cpu_qualification",
+  "candidate": "fc6d92ce54c9054b9910a56c8609bd1fba2d9151",
+  "tree": "2a23dbb0be9ea25571f881540b25c975f37e7f88",
+  "status": "failed",
+  "collected": 3250,
+  "passed": 3249,
+  "failed": 1,
+  "errors": 0,
+  "skipped": 0,
+  "every_collected_node_exactly_once": true,
+  "source_bytes_unchanged": true,
+  "worktree_clean": true,
+  "coverage": {
+    "covered_lines": 11948,
+    "num_statements": 11948,
+    "percent_covered": 100.0,
+    "percent_covered_display": "100",
+    "missing_lines": 0,
+    "excluded_lines": 11,
+    "percent_statements_covered": 100.0,
+    "percent_statements_covered_display": "100",
+    "num_branches": 4208,
+    "num_partial_branches": 0,
+    "covered_branches": 4208,
+    "missing_branches": 0,
+    "percent_branches_covered": 100.0,
+    "percent_branches_covered_display": "100"
+  },
+  "shards": [
+    {
+      "shard": 0,
+      "tests": 813,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 978.859
+    },
+    {
+      "shard": 1,
+      "tests": 813,
+      "returncode": 1,
+      "timeout": false,
+      "seconds": 1081.763
+    },
+    {
+      "shard": 2,
+      "tests": 812,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 1225.521
+    },
+    {
+      "shard": 3,
+      "tests": 812,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 893.912
+    }
+  ],
+  "failure": {
+    "nodeid": "tests/test_native_launch_collection.py::test_active_native_writer_blocks_second_launcher_and_collector",
+    "reason": "Stale assertion expected \"still owns\"; the protected operation correctly failed with \"owns this run\".",
+    "repair_commit": "6a5f8a13b7e58280669441f27e1a4a286bccafda",
+    "focused_recheck": "1 passed; this does not replace the failed frozen-candidate result."
+  },
+  "raw_artifacts": {
+    "summary.json": {
+      "sha256": "sha256:5134b140c24e887d9f25e5830cc579902d481480a207c39e5e224357dbb1724a",
+      "bytes": 1262
+    },
+    "plan.json": {
+      "sha256": "sha256:31c4d8327ebad4f03f33d0e82989808d1d834a69f0dbdf83aa512a01523d25a2",
+      "bytes": 669805
+    },
+    "collection.txt": {
+      "sha256": "sha256:e02924581c70ad79c7845f8b98b2c8fbf5c8c964091aed44a6ab01a7d2a2cde3",
+      "bytes": 308544
+    },
+    "junit-audit.json": {
+      "sha256": "sha256:96a7497e6e4f4d3127b4ddf49b8b21fc5f6d65eb0427ec05f27981d9d9be9b12",
+      "bytes": 967
+    },
+    "source-before.json": {
+      "sha256": "sha256:8ad8070d26ef3c4d34d0c7a26b6d302751b1a768997a77fb093024058c7ddfd6",
+      "bytes": 77514
+    },
+    "source-after.json": {
+      "sha256": "sha256:8ad8070d26ef3c4d34d0c7a26b6d302751b1a768997a77fb093024058c7ddfd6",
+      "bytes": 77514
+    },
+    "environment.json": {
+      "sha256": "sha256:aebde28ade744af88df6ef808b3898d1ab44d60ee05fbc26f09ced4a6128c67b",
+      "bytes": 1617
+    },
+    "coverage.json": {
+      "sha256": "sha256:9f5c1c8bf648e5467d80e8242b8dcdffe6567bd26b053687ef2df6cadfc8bbdb",
+      "bytes": 829992
+    },
+    "coverage.txt": {
+      "sha256": "sha256:efa400650dfb391ca13b8143c495c23e94773835c720e279fca0576971c47a4b",
+      "bytes": 5717
+    },
+    "shard0.xml": {
+      "sha256": "sha256:b4876c68f9c00845abe5b38a1d33751c4aa17fc615ae5f3c82381e8291b992df",
+      "bytes": 253583
+    },
+    "shard0.json": {
+      "sha256": "sha256:ec1d3b2a751175d12225c3f9243191f5f4183a19f32fc81ab3530a4a209211d9",
+      "bytes": 93
+    },
+    "shard0.txt": {
+      "sha256": "sha256:3d31b75c5d5a2c3007b0cd4d7746dbdf0f12eef2ab4b5b144b28058c214380a4",
+      "bytes": 12559
+    },
+    "shard1.xml": {
+      "sha256": "sha256:ac4cab673862e0ef40fe86cdaae143da2f2a5a9a8a8f3753434e8dfbb7a92efc",
+      "bytes": 255705
+    },
+    "shard1.json": {
+      "sha256": "sha256:ad25ecc5fd0cac23751df6d9b91ac6009b18cfbdaf77ed3b597f787006bc1ff3",
+      "bytes": 94
+    },
+    "shard1.txt": {
+      "sha256": "sha256:8a6ff05d233749bb0c0dc00adac917ed0a3c933c4cda6e995825d8c1a2bfb069",
+      "bytes": 12069
+    },
+    "shard2.xml": {
+      "sha256": "sha256:cec286c15bffe943b310730b160621f5560de00709f5abeb74e4d20a7c9ac3df",
+      "bytes": 255369
+    },
+    "shard2.json": {
+      "sha256": "sha256:6ad5f9c74cac8e63dcdaa3a7b68affa80b13f36e2abbbd9b5b5355ae5b6792a2",
+      "bytes": 94
+    },
+    "shard2.txt": {
+      "sha256": "sha256:a6cfa3628d768b06b9eb7a4f0afbb55a9a2ba95bf686e22449eb94b240b4f156",
+      "bytes": 11664
+    },
+    "shard3.xml": {
+      "sha256": "sha256:f9c5d8d5b067669d56a906af3bcbe627d81e0295eb324b1210c017344ac2ab2f",
+      "bytes": 256409
+    },
+    "shard3.json": {
+      "sha256": "sha256:a41be604d9654e3e57789e550952efc84831e2a6320db188ac13751cca3c6ae0",
+      "bytes": 93
+    },
+    "shard3.txt": {
+      "sha256": "sha256:83f66db696c6b206a3eeb91b8f509673024aeb169775c45e157f6acbe156bb1f",
+      "bytes": 11800
+    }
+  },
+  "claim": "All collected CPU tests ran exactly once on one immutable source candidate. One test assertion failed. No skips or collection errors. This ledger does not qualify later source changes, GPU execution or a release."
+}
