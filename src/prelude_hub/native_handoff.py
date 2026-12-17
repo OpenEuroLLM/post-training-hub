@@ -19,13 +19,13 @@ import yaml
 from .config import fields, load_mapping
 from .errors import HubError
 from .identity import bytes_digest, canonical_json, digest
+from .native_guard import WORKER_GUARD
 from .pinned_files import file_entry
 from .store import _read_regular, _sync, _write
 
 PATCH = Path(__file__).with_name("integration_patches") / "post-training-native-handoff.patch"
 PATHS = {"post_training_checkout", "model_path", "tokenizer_path", "train_data", "chat_template", "output_root", "site_config"}
 OFFLINE = {"HF_HUB_OFFLINE": "1", "HF_DATASETS_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "WANDB_MODE": "disabled", "PYTHONDONTWRITEBYTECODE": "1"}
-ATTEMPT_GUARD = 'mkdir -- "$1" || exit 74; [ "$(cat -- "$2")" = "$3" ] || exit 75; exec bash -- "$4"'
 
 
 def _need(condition, message, location="native handoff"):
@@ -124,6 +124,7 @@ def _resume_parent(parent, run):
     _need(file_entry(report_path) == collection["pin"], "The parent collection changed; retain the original report.", report_path)
     report = _json(report_path)
     _need(report.get("handoff_id") == parent["handoff_id"] and report.get("execution") is not None, "Parent collection must retain this attempt's process evidence.")
+    _need(isinstance(report.get("attempt_workers"), dict) and report["attempt_workers"].get("terminal_step_verified") is True, "Resume requires a terminal scheduler observation from the guarded worker profile; retain older evidence and use a fresh campaign.")
     _need(report.get("native_frozen_source_matches") is True, "Parent collection did not verify the executed source; retain the failed evidence and use a fresh campaign.")
     _need(_frozen_files(run) == parent.get("native_frozen_files") and file_entry(run / "config.yaml") == parent["files"]["config.yaml"], "Native frozen code or config changed since the parent attempt.")
     return report
@@ -146,7 +147,7 @@ def prepare_native_campaign(path, bindings, output):
     site = load_mapping(paths["site_config"])
     fields(site, {"container", "slurm"}, {"container", "slurm"}, "site_config")
     _need(isinstance(site["container"], dict) and isinstance(site["slurm"], dict), "Site container/slurm bindings must be mappings.")
-    _need(type(site["slurm"].get("num_nodes")) is int and site["slurm"]["num_nodes"] == 1, "This native execution profile supports one node; multiple GPUs on that node are supported.")
+    _need(type(site["slurm"].get("num_nodes")) is int and site["slurm"]["num_nodes"] > 0, "Set slurm.num_nodes to a positive integer; the site must run one native launcher per node.")
     _need(type(site["slurm"].get("gpus_per_node")) is int and site["slurm"]["gpus_per_node"] > 0, "Set slurm.gpus_per_node to a positive integer.")
     _shell_values({"output": str(output), "paths": {k: str(v) for k, v in paths.items()}, "site": site, "accelerate": config.get("accelerate"), "fsdp": config.get("fsdp")}, "bindings")
     _need(config.get("method") == "sft" and config.get("backend") == "trl", "This adapter supports native TRL SFT.")
@@ -208,13 +209,15 @@ def prepare_native_campaign(path, bindings, output):
             execution_directory = paths["output_root"] / (run_directory.name + ".attempt-" + uuid4().hex[:12] + ".execution")
             execution_directory.mkdir()
             ownership_lock = run_directory.parent / ("." + run_directory.name + ".handoff.lock")
-            argv = ["flock", "--exclusive", "--nonblock", "--conflict-exit-code", "73", str(ownership_lock), "/bin/sh", "-c", ATTEMPT_GUARD, "attempt-guard", str(execution_directory / "claimed"), str(_current_attempt(run_directory)), execution_directory.name, result["launch_script"]]
+            _write(output / "worker-guard.sh", WORKER_GUARD.encode())
+            argv = ["/bin/bash", str(output / "worker-guard.sh"), str(ownership_lock), str(_current_attempt(run_directory)), str(execution_directory), str(result["num_nodes"]), "/bin/bash", result["launch_script"]]
             _write(output / "command.json", canonical_json({"argv": argv, "cwd": str(execution_directory), "execution_owner": "site adapter: one srun task per node; native launcher owns container and distributed processes", "nodes": result["num_nodes"], "gpus_per_node": result["gpus_per_node"], "ownership_lock": str(ownership_lock)}))
             _write(output / "native-prepare.json", canonical_json(result))
-            _write(output / "README.md", b"# Native training handoff\n\nInspect config.yaml, preparation.json and command.json. Run the exact command through an owned one-node scheduler step with one task and the declared GPU count. Keep its flock lease wrapper. Native launch owns the container and distributed ranks; do not add another container or Accelerate wrapper. Keep logs in command.json cwd. Collect the stopped attempt with its observed process receipt before resuming.\n")
+            _write(output / "README.md", b"# Native training handoff\n\nInspect config.yaml, preparation.json and command.json. Run the exact command through one owned scheduler step with the declared nodes and GPUs per node, and one task per node. Keep its worker flock wrapper: preparation/collection are exclusive, while multiple native workers share the same current attempt and scheduler-step identity. Native launch owns the container and distributed ranks; do not add another container or Accelerate wrapper. Keep logs in command.json cwd. Collect the stopped whole step with its observed process receipt before resuming.\n")
             body = {"schema_version": 2, "kind": "native_campaign_handoff", "campaign": authored["name"], "status": "prepared_only", "adapter": "post-training-native-prepare@2", "runtime_qualified": False, "release_eligible": False, "authored_files": pins, "bindings": binding_pin, "training_owner": documents["training"]["owner"], "integration_patch": patch_pin, "site_pins": site_pins, "declared_model": documents["model"], "local_model_files": model_files, "local_tokenizer_files": tokenizer_files, "local_paths": {k: str(v) for k, v in paths.items()}, "native_frozen_files": frozen_files, "run_directory": str(run_directory), "execution_directory": str(execution_directory), "continuation": "resume" if parent else "fresh", "parent_handoff_id": parent["handoff_id"] if parent else None, "files": _inventory(output), "claim": "Native producer prepared and froze configuration/code; no scheduler submission, training, full-state-resume qualification or release approval."}
             if simulation is True or parent is not None and parent.get("simulation") is True:
                 body["simulation"] = True
+            body["worker_guard"] = "slurm-shared@1"
             manifest = {**body, "handoff_id": digest(body)}
             _write(output / "manifest.json", canonical_json(manifest))
             _sync(output)

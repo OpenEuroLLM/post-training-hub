@@ -17,10 +17,10 @@ import tempfile
 from .campaign import REVISION, UPSTREAM
 from .config import load_mapping
 from .errors import HubError
-from .identity import canonical_json, digest
+from .identity import bytes_digest, canonical_json, digest
 from .pinned_files import file_entry, verify_files
 from .review import _publication_lock
-from .store import _file_metadata, _regular_descriptor, _sync, _write
+from .store import _file_metadata, _read_regular, _regular_descriptor, _sync, _write
 
 MAX_FILES = 4096
 MAX_CONTROL_BYTES = 16 * 1024 * 1024
@@ -293,26 +293,67 @@ def _receipt(path, run, handoff_id):
     value = _json(path)
     _need(
         set(value)
-        == {"schema_version", "kind", "handoff_id", "run_directory", "exit_code", "simulation"}
+        == {"schema_version", "kind", "handoff_id", "run_directory", "exit_code", "simulation"} | ({"scheduler"} if value.get("schema_version") == 3 else set())
         and type(value["schema_version"]) is int
-        and value["schema_version"] in {1, 2}
+        and value["schema_version"] in {1, 2, 3}
         and value["kind"] == "native_process_result"
         and value["handoff_id"] == handoff_id
         and value["run_directory"] == str(run)
         and type(value["exit_code"]) is int
         and (
             type(value["simulation"]) is bool
-            or value["schema_version"] == 2
+            or value["schema_version"] in {2, 3}
             and value["simulation"] is None
         ),
-        "Process result must bind this handoff/run; simulation is boolean in v1 and may be null in v2.",
+        "Process result must bind this handoff/run; v1 simulation is boolean, v2/v3 may be null, and v3 requires terminal scheduler evidence.",
         run,
     )
+    if value["schema_version"] == 3:
+        from .execution_evidence import validate_terminal_step
+        validate_terminal_step(value["scheduler"])
     return value
+
+
+def _attempt_workers(manifest, submitted, process):
+    nodes = submitted.get("slurm", {}).get("num_nodes", 1)
+    _need(manifest.get("worker_guard") in (None, "slurm-shared@1"), "Unsupported native worker guard; use its matching collector.")
+    if manifest.get("worker_guard") != "slurm-shared@1":
+        return None
+    execution = _path(manifest["execution_directory"])
+    marker = execution / "claimed-step"
+    step = os.readlink(marker) if marker.is_symlink() else None
+    records = []
+    for path in sorted(execution.glob("claimed-node-*")):
+        record = {"claim": path.name, "start": None, "exit_code": None, "files": {}}
+        if path.is_dir() and not path.is_symlink():
+            for name in ("start", "exit"):
+                target = path / name
+                if target.is_file() and not target.is_symlink() and target.stat().st_size <= 4096:
+                    raw = _read_regular(target)
+                    record["files"][name] = {"bytes": len(raw), "sha256": bytes_digest(raw)}
+                    text = raw.decode("utf-8", errors="replace").splitlines()
+                    if name == "start" and len(text) == 4:
+                        record["start"] = {"step": text[0], "node_id": text[1], "node_name": text[2], "hostname": text[3]}
+                    elif name == "exit" and len(text) == 1 and re.fullmatch(r"[0-9]{1,3}", text[0]) and int(text[0]) <= 255:
+                        record["exit_code"] = int(text[0])
+        records.append(record)
+    scheduler = process.get("scheduler") if process is not None else None
+    terminal = scheduler is not None
+    if terminal:
+        key = f"{scheduler['job_id']}.{scheduler['step_id']}.r{scheduler['restart_count']}"
+        _need(step is None and not records or step == key, "Terminal scheduler receipt belongs to a different worker step/restart.")
+        _need(all(record["start"] is None or record["start"]["node_name"] in scheduler["node_names"] for record in records), "Worker host is absent from the terminal scheduler observation.")
+    complete = bool(step and re.fullmatch(r"[0-9]+\.[0-9]+\.r[0-9]+", step)) and {record["claim"] for record in records} == {f"claimed-node-{node}" for node in range(nodes)}
+    complete = complete and all(record["start"] is not None and record["start"]["step"] == step and record["claim"] == "claimed-node-" + record["start"]["node_id"] and record["exit_code"] == 0 for record in records)
+    if complete:
+        hosts = [record["start"]["node_name"] for record in records]
+        complete = len(set(hosts)) == nodes and all(record["start"]["hostname"].split(".")[0] == record["start"]["node_name"].split(".")[0] for record in records) and terminal and set(hosts) == set(scheduler["node_names"])
+    return {"expected_nodes": nodes, "scheduler_step": step, "nodes": records, "all_nodes_completed": bool(complete), "terminal_step_verified": terminal, "claim": "Guarded node starts/exits plus terminal scheduler evidence; model/runtime provenance remains separate."}
 
 
 def _report(handoff, manifest, run, submitted, files, retained_run, process):
     issues = []
+    attempt_workers = _attempt_workers(manifest, submitted, process)
     expected_source = manifest.get("native_frozen_files")
     frozen_source_matches = None if expected_source is None else expected_source == {
         name: pin for name, pin in files.items() if name.startswith(("src/", "scripts/"))
@@ -341,6 +382,7 @@ def _report(handoff, manifest, run, submitted, files, retained_run, process):
     completed = (
         not issues
         and frozen_source_matches is not False
+        and (attempt_workers is None or attempt_workers["all_nodes_completed"] and process["scheduler"]["state"] == "COMPLETED" and process["scheduler"]["exit_code"] == {"status": 0, "signal": 0})
         and effective is not None
         and metrics is not None
         and any(
@@ -350,7 +392,9 @@ def _report(handoff, manifest, run, submitted, files, retained_run, process):
             for item in checkpoints
         )
     )
-    if manifest["schema_version"] == 2 and process is not None and process["exit_code"] in {73, 74, 75}:
+    if attempt_workers is not None and process is not None and not attempt_workers["nodes"]:
+        status = "not_started"
+    elif manifest["schema_version"] == 2 and attempt_workers is None and process is not None and process["exit_code"] in {73, 74, 75, 76}:
         status = "not_started"
     elif process is not None and process["exit_code"] != 0:
         status = "failed"
@@ -368,6 +412,7 @@ def _report(handoff, manifest, run, submitted, files, retained_run, process):
         "continuation": manifest.get("continuation"),
         "parent_handoff_id": manifest.get("parent_handoff_id"),
         "native_frozen_source_matches": frozen_source_matches,
+        "attempt_workers": attempt_workers,
         "output_scope": "Cumulative native run directory; process evidence identifies this attempt.",
         "training_owner": manifest["training_owner"],
         "status": status,
@@ -537,6 +582,12 @@ def collect_training(
                     file_entry(receipt) == pin, "Process result changed during collection.", receipt
                 )
             report = _report(handoff, manifest, run, submitted, files, stage / "native", process)
+            for node in (report["attempt_workers"] or {}).get("nodes", []):
+                for name, expected in node["files"].items():
+                    relative = "execution/workers/" + node["claim"] + "/" + name
+                    copied = _file_metadata(Path(manifest["execution_directory"]) / node["claim"] / name, stage / relative)
+                    _need(copied == {"sha256": expected["sha256"], "size": expected["bytes"]}, "Worker evidence changed during collection.", relative)
+                    retained[relative] = expected
             report["execution_source"] = (
                 "explicit_path"
                 if execution_receipt is not None
@@ -572,10 +623,12 @@ def collect_training(
                 )
                 os.rename(stage, output)
                 _sync(output.parent)
-            if "native_frozen_files" in manifest and process is not None:
+            if "native_frozen_files" in manifest and process is not None and (report["attempt_workers"] is None or report["attempt_workers"]["terminal_step_verified"]):
                 marker = Path(manifest["execution_directory"]) / "collected.json"
                 if not marker.exists():
-                    _write(marker, canonical_json({"report": str(output / "report.json"), "pin": file_entry(output / "report.json")}))
+                    pending_marker = marker.parent / (stage.name + ".collected.pending")
+                    _write(pending_marker, canonical_json({"report": str(output / "report.json"), "pin": file_entry(output / "report.json")}))
+                    os.rename(pending_marker, marker)
                     _sync(marker.parent)
         finally:
             if stage.exists():

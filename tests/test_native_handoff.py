@@ -19,13 +19,23 @@ from test_campaign import inputs as inputs, tokenizer as tokenizer, write_yaml
 def finish(handoff, output, exit_code=0):
     manifest = nh._verify_handoff(handoff)
     receipt = Path(manifest["execution_directory"]) / "process-result.json"
-    receipt.write_bytes(canonical_json({"schema_version": 2, "kind": "native_process_result", "handoff_id": manifest["handoff_id"], "run_directory": manifest["run_directory"], "exit_code": exit_code, "simulation": True}))
+    nodes = yaml.safe_load((handoff / "config.yaml").read_text())["slurm"]["num_nodes"]
+    scheduler = {"schema_version": 1, "job_id": "42", "step_id": "3", "restart_count": 0, "state": "COMPLETED" if exit_code == 0 else "FAILED", "exit_code": {"status": exit_code, "signal": 0}, "ended_at": "2026-12-17T15:00:00+00:00", "node_names": [f"node{node}" for node in range(nodes)], "observation_sha256": "sha256:" + "a" * 64, "proctrack": "proctrack/cgroup"}
+    receipt.write_bytes(canonical_json({"schema_version": 3, "kind": "native_process_result", "handoff_id": manifest["handoff_id"], "run_directory": manifest["run_directory"], "exit_code": exit_code, "simulation": True, "scheduler": scheduler}))
     return collect_training(handoff, output, execution_receipt=receipt)
 
 
 @pytest.fixture
 def native(inputs, monkeypatch, tmp_path):
     path, binding, output = inputs
+    for key, value in {"SLURM_JOB_ID": "42", "SLURM_STEP_ID": "3", "SLURM_RESTART_COUNT": "0", "SLURM_NODEID": "0", "SLURM_PROCID": "0", "SLURM_LOCALID": "0", "SLURM_STEP_NUM_NODES": "1", "SLURM_STEP_NUM_TASKS": "1", "SLURMD_NODENAME": "node0"}.items():
+        monkeypatch.setenv(key, value)
+    commands = tmp_path / "commands"
+    commands.mkdir()
+    (commands / "hostname").write_text('#!/bin/sh\nprintf "%s\\n" "$SLURMD_NODENAME"\n')
+    (commands / "hostname").chmod(0o755)
+    import os
+    monkeypatch.setenv("PATH", str(commands) + os.pathsep + os.environ["PATH"])
     train_path = path.parent / "configs/sft.yaml"
     training = yaml.safe_load(train_path.read_text())
     config = training.pop("config")
@@ -65,7 +75,7 @@ def native(inputs, monkeypatch, tmp_path):
         launch.mkdir()
         (launch / "launch.sh").write_text("# native fixture launcher\n")
         (launch / "launch.env").write_text("export HF_HOME=/tmp/hf\n")
-        return b"PREPARE_RUN_RESULT " + canonical_json({"run_dir": str(run), "launch_script": str(launch / "launch.sh"), "new_run": new, "num_nodes": 1, "gpus_per_node": 8}) + b"\n"
+        return b"PREPARE_RUN_RESULT " + canonical_json({"run_dir": str(run), "launch_script": str(launch / "launch.sh"), "new_run": new, "num_nodes": config["slurm"]["num_nodes"], "gpus_per_node": config["slurm"]["gpus_per_node"]}) + b"\n"
     monkeypatch.setattr(nh, "_source", source)
     monkeypatch.setattr(nh, "_run", run)
     return inputs
@@ -76,9 +86,9 @@ def test_native_frontdoor_uses_producer_launch_and_collects_partial(native, tmp_
     checked = campaign.check_campaign(path)
     assert "configs/sft-native.yaml" in checked["files"]
     result = campaign.prepare_campaign(path, binding, output)
-    assert result["argv"][:5] == ["flock", "--exclusive", "--nonblock", "--conflict-exit-code", "73"]
+    assert result["argv"][:2] == ["/bin/bash", str(output / "worker-guard.sh")]
     assert result["argv"][-1] == str(output / "native-launch/launch.sh")
-    assert "attempt-guard" in result["argv"]
+    assert "exec 9<" in (output / "worker-guard.sh").read_text()
     assert not (output / "launch.py").exists() and not (output / "accelerate.yaml").exists()
     manifest = nh._verify_handoff(output)
     assert manifest["schema_version"] == 2 and manifest["continuation"] == "fresh"
@@ -169,13 +179,13 @@ def test_native_run_lock_blocks_launch_collection_and_resume(native, tmp_path):
     assert subprocess.run(result["argv"], check=False).returncode == 0
 
 
-def test_multinode_is_explicitly_outside_current_lease_profile(native, tmp_path):
+def test_native_requires_a_positive_node_count(native, tmp_path):
     path, binding, output = native
     site = tmp_path / "site.yaml"
     value = yaml.safe_load(site.read_text())
-    value["slurm"]["num_nodes"] = 2
+    value["slurm"]["num_nodes"] = 0
     write_yaml(site, value)
-    with pytest.raises(HubError, match="one node"):
+    with pytest.raises(HubError, match="num_nodes"):
         campaign.prepare_campaign(path, binding, output)
 
 
@@ -374,7 +384,7 @@ def test_ownership_refusal_is_not_reported_as_training_failure(native, tmp_path,
     assert again["status"] == "not_started"
 
 
-@pytest.mark.parametrize("change", ["no-collection", "collection", "marker", "identity", "config", "source", "model-path", "tokenizer-path", "no-pointer", "nested-output", "prepared"])
+@pytest.mark.parametrize("change", ["no-collection", "collection", "marker", "identity", "old-collection", "config", "source", "model-path", "tokenizer-path", "no-pointer", "nested-output", "prepared"])
 def test_resume_guards_the_executed_parent(native, tmp_path, monkeypatch, change):
     path, binding, output = native
     campaign.prepare_campaign(path, binding, output)
@@ -389,11 +399,16 @@ def test_resume_guards_the_executed_parent(native, tmp_path, monkeypatch, change
         (tmp_path / "collection/report.json").write_text("changed")
     elif change == "marker":
         (Path(parent["execution_directory"]) / "collected.json").write_text("{}")
-    elif change == "identity":
+    elif change in {"identity", "old-collection"}:
         marker = Path(parent["execution_directory"]) / "collected.json"
         record = json.loads(marker.read_text())
         report = tmp_path / "collection/report.json"
-        report.write_text('{"handoff_id": "foreign"}')
+        if change == "identity":
+            report.write_text('{"handoff_id": "foreign"}')
+        else:
+            old = json.loads(report.read_text())
+            old.pop("attempt_workers")
+            report.write_bytes(canonical_json(old))
         record["pin"] = nh.file_entry(report)
         marker.write_bytes(canonical_json(record))
     elif change == "config":
@@ -444,7 +459,7 @@ def test_producer_cannot_change_frozen_inputs_during_resume(native, tmp_path, mo
 def test_collection_records_changed_executed_source(native, tmp_path):
     from test_native_training import write_run
     path, binding, output = native
-    campaign.prepare_campaign(path, binding, output)
+    result = campaign.prepare_campaign(path, binding, output)
     manifest = nh._verify_handoff(output)
     run = Path(manifest["run_directory"])
     saved = tmp_path / "saved-frozen-run"
@@ -456,6 +471,7 @@ def test_collection_records_changed_executed_source(native, tmp_path):
     source = run / "scripts/train.py"
     original = source.read_bytes()
     source.write_text("changed")
+    assert subprocess.run(result["argv"], check=False).returncode == 0
     report = finish(output, tmp_path / "collection")
     assert report["native_frozen_source_matches"] is False and report["status"] == "partial"
     source.write_bytes(original)

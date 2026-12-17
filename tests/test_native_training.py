@@ -120,7 +120,8 @@ def test_native_dataset_defaults_preserve_submitted_configuration(prepared):
     assert 'subset' not in result['submitted_configuration']['data']['datasets'][0]
 
 
-def test_version_two_source_inventory_accepts_empty_python_packages(prepared):
+@pytest.mark.parametrize("exit_code, status", [(0, "completed"), (73, "not_started")])
+def test_version_two_source_inventory_accepts_empty_python_packages(prepared, exit_code, status):
     from prelude_hub.pinned_files import file_entry
     handoff, run, output = prepared
     source = handoff / "producer/src/post_training/callbacks/__init__.py"
@@ -131,9 +132,9 @@ def test_version_two_source_inventory_accepts_empty_python_packages(prepared):
     manifest["files"][source.relative_to(handoff).as_posix()] = file_entry(source)
     manifest["handoff_id"] = digest({key: value for key, value in manifest.items() if key != "handoff_id"})
     write_json(handoff / "manifest.json", manifest)
-    write_run(handoff, run)
+    write_run(handoff, run, exit_code=exit_code)
     report = native.collect_training(handoff, output, execution_receipt=run / "process-result.json")
-    assert report["status"] == "completed"
+    assert report["status"] == status
     assert report["checkpoints"][0]["required_files_observed"]
 
 

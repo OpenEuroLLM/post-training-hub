@@ -78,7 +78,8 @@ assert len(trainer.train_dataset)>0
     # Synthetic process evidence tests the native continuation interface only;
     # this CPU check has not launched the generated GPU command.
     receipt = Path(manifest["execution_directory"]) / "process-result.json"
-    receipt.write_text(json.dumps({"schema_version": 2, "kind": "native_process_result", "handoff_id": manifest["handoff_id"], "run_directory": str(run), "exit_code": 75, "simulation": True}))
+    terminal = {"schema_version": 1, "job_id": "42", "step_id": "3", "restart_count": 0, "state": "FAILED", "exit_code": {"status": 75, "signal": 0}, "ended_at": "2026-12-17T15:00:00+00:00", "node_names": ["node0"], "observation_sha256": "sha256:" + "a" * 64, "proctrack": "proctrack/cgroup"}
+    receipt.write_text(json.dumps({"schema_version": 3, "kind": "native_process_result", "handoff_id": manifest["handoff_id"], "run_directory": str(run), "exit_code": 75, "simulation": True, "scheduler": terminal}))
     collected = collect_training(handoff, tmp_path / "collection", execution_receipt=receipt)
     assert collected["native_frozen_source_matches"] is True
     values = yaml.safe_load(bindings.read_text())

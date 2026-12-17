@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "design_review": {
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "started": "2026-12-17T15:47:42.411435+00:00",
+    "source_manifest": "source-manifest.json",
+    "returncode": 0,
+    "finished": "2026-12-17T15:51:14.825074+00:00"
+  },
+  "implementation_followup": {
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "started": "2026-12-17T16:07:47.844732+00:00",
+    "source_manifest": "source-manifest.json",
+    "timeout": true,
+    "finished": "2026-12-17T16:15:47.861014+00:00"
+  },
+  "implementation_source_snapshot": {
+    "head": "fb11db0210e410c953775766ae48fd30d4eaed9e",
+    "files": {
+      "src/prelude_hub/native_guard.py": "777047a480b96cd6d51282d596d17c4f84a6aed5e9b638bd89f87539e2f7314e",
+      "src/prelude_hub/native_handoff.py": "7c28e7074c00097c7c0b666e2757b02f668a82d81280874638bad287d5730b98",
+      "src/prelude_hub/native_training.py": "d768b6aada115f41453f6fa0a953583d62b4da95cf12c31c5d1d125b8f84b985",
+      "src/prelude_hub/execution.py": "42ea4e92ddd630c2da7f6c20d7bfcbea8370f7402fd67f0bbc3e9f90b68ad1e7",
+      "src/prelude_hub/execution_evidence.py": "d1db34dc46115f18946b91276488282299615ea14d3283333d05aaf941a71683"
+    }
+  },
+  "design_review_sha256": "sha256:2582c5c7e536ae5c2de9c308ba10a7f0a21c701bacda3f59e115bbb87d73b610",
+  "claim": "The independent design review returned findings. The bounded implementation follow-up timed out without review text; no implementation approval is claimed. Local fixes and tests are described separately."
+}

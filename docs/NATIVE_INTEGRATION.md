@@ -37,18 +37,20 @@ uv run hub campaign prepare models/prelude/next/campaign.yaml \
 The handoff retains the request, prepared rows, token/mask reference, resolved
 native config and an attempt-specific `native-launch/launch.sh` and `launch.env`.
 `command.json` describes the native command and its separate working directory.
-Execute it through an owned single-node scheduler step with **one task** and its
-declared GPU count. The command holds a per-run `flock` lease across native
-execution; preparation and collection use the same lock. Do not remove that
-wrapper or add another container or Accelerate launcher. Qualify filesystem
-locking on each site before relying on concurrent use.
-Each command is single-use; a newer prepared continuation invalidates older
-queued commands. Exit codes 73–75 record an ownership or attempt refusal.
+Execute it through one owned scheduler step with the declared node count,
+**one task per node**, and the declared GPUs per node. The retained worker guard
+holds a shared run lock on every node while its native launcher runs; preparation
+and collection take that lock exclusively. Keep the guard and use a single
+container/Accelerate launcher. Qualify shared-filesystem locking on each site.
+Each node may enter an attempt once, and every node must belong to the same
+scheduler step and restart. A newer continuation invalidates old queued commands.
 
 The current input adapter retains the 1–100 conversation / 2 MB subset limit.
 Native batch sizes, packing and one-node multi-GPU strategies are accepted by
-the producer; each runtime/strategy still needs its own qualification. Multi-node
-execution is outside the current public lease profile.
+the producer; each runtime/strategy still needs its own qualification. The
+multi-node guard and scheduler integration currently have local subprocess and
+fake-scheduler tests. Actual two-node LUMI qualification is pending; LUMI work
+is paused until the user resumes it.
 
 ## Resume and collect
 
@@ -58,10 +60,10 @@ recipe, input assets, asset locations and site unchanged. The producer validates
 against its frozen configuration and decides which complete checkpoint to load.
 The original handoff and each attempt's launch/environment bytes remain retained.
 
-Only one active execution attempt may own a native run directory. The prepared
-command and preparation/collection locks enforce this on a qualified filesystem.
-Upstream preparation itself is not a distributed lease service. Increasing checkpoint counters alone does not prove
-correct optimizer-state restoration. Use the native resume checks in qualification.
+The current attempt owns the native run directory across all its worker nodes.
+Never delete or replace its lock or generated claim files. Increasing checkpoint
+counters alone does not prove correct optimizer-state restoration; use the native
+resume checks in qualification.
 
 After each attempt stops, collect before resuming:
 
@@ -70,15 +72,26 @@ uv run hub campaign collect /path/to/handoff --output /path/to/new-collection \
   --execution-receipt /path/to/attempt-process-result.json
 ```
 
-The controller's process result binds the handoff ID, run directory and actual
-exit code. Retain its scheduler records alongside it. Missing process evidence
-leaves collection partial; a user-authored success value is not authenticated
-proof. A successful collection with process evidence unlocks preparation of the
-next attempt, including after failure or refusal. Collection retains cumulative
-run outputs and names the attempt separately; old run-level receipts are ignored
-for version 2. Collecting holds the run lock while hashing its outputs, so finish
-collection before queueing the continuation. Existing version 1 handoffs and
-their collector remain readable.
+The controller's version 3 process result binds the handoff, run, exit code and
+terminal scheduler observation. After `backend.wait(job_id)`, call
+`backend.terminal_step(job_id)` and retain its observation as `scheduler` in the
+process result. This explicitly checks the step's end, exit status, restart,
+hosts and qualified `proctrack/cgroup` setting. If accounting is delayed, repeat
+the observation; do not launch the job again.
+
+Collection compares that observation with each node's recorded start and exit.
+All nodes and the step must complete successfully before it reports completion.
+Missing terminal evidence cannot unlock a continuation. A terminal failed-step
+collection does unlock a new attempt, preserving the failure. Retain the full
+scheduler receipt and observations alongside the compact process result.
+User-authored receipts provide integrity checks, not authenticated proof.
+
+Run outputs are cumulative, while process and node evidence identify this
+attempt. Old run-level receipts are ignored for version 2. Collection holds the
+run lock while hashing its outputs, so finish it before queueing the continuation.
+Older handoffs remain readable; the new guarded profile requires terminal-step
+evidence for resume. The earlier one-node GPU results remain attached to their
+original code revisions.
 
 ## Pending upstream changes
 
