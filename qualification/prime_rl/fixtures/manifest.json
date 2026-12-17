@@ -3,7 +3,7 @@
   "simulation": true,
   "source": "Hand-authored synthetic examples; no historical or third-party dataset rows.",
   "purpose": "Exercise the nine Prelude RLVR native loaders and rewards on bounded inputs.",
-  "limits": "Judge inference and language identification use explicit test doubles. Symbolic math and EN/FI instruction constraints run natively on CPU. No scientific model-quality claim.",
+  "limits": "Judge inference and language identification use explicit test doubles. Symbolic math and EN/FI instruction constraints run natively on CPU. Tokenizer preflight uses native NLTK with synthetic empty Punkt tables, not a qualified language model. No scientific model-quality claim.",
   "english_prompt": "Say apple and explain the choice.",
   "finnish_prompt": "Kirjoita omena ja selitä vastaus.",
   "english_answer": "An apple is a familiar fruit.",
