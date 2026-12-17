@@ -1,0 +1,40 @@
+# Historical recipe template; bind ${...} values before using PrimeRL.
+# Status: historical_recipe_not_runtime_qualified. Source and hashes: ../provenance.json
+max_steps = 240
+matmul_precision = "highest"
+[model]
+name = "${POLICY_MODEL}"
+seq_len = 32768
+optim_cpu_offload = false
+compile = "None"
+impl = "hf"
+attn = "flash_attention_2"
+ep = 1
+[model.ac]
+freq = 1
+[wandb]
+project = "prelude-9b-rl"
+name = "prelude9b-triosafe-rl-32k-s60-clean-j66852-trainer"
+offline = false
+[ckpt]
+interval = 10
+keep_last = 3
+keep_interval = 10
+weights_only = true
+resume_step = -1
+[loss]
+type = "default"
+kl_tau = 0
+dppo_mask_low = 0.2
+dppo_mask_high = 0.2
+adv_tau = 1.0
+[optim]
+lr = 1e-6
+max_norm = 1.0
+[scheduler]
+type = "constant"
+[weight_broadcast]
+type = "nccl"
+host = "${WEIGHT_BROADCAST_LISTEN_HOST}"
+port = 29501
+inference_world_size = 32

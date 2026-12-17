@@ -1,0 +1,89 @@
+# Copy outside Git and fill for one run. No renderer or launcher consumes this file yet.
+status: unbound_example
+selected_run: null
+site:
+  account: null
+  partition: null
+  container_path: null
+  container_sha256: null
+  prime_rl_checkout: null
+  output_root: null
+  network_interface: null
+  gpu_visibility_and_container_flags: null
+  nltk_data: null
+  fasttext_lid_path: null
+historical_topology:
+  nodes: 6
+  gpus_per_node: 8
+  trainer_nodes: 1
+  judge_nodes: 1
+  rollout_nodes: 4
+  rollout_instances: 32
+  weight_broadcast_port: 29501
+values:
+  DATA_EU_NO_THINK: null
+  DATA_EU_THINK: null
+  DATA_IFEVAL_EN: null
+  DATA_IFEVAL_FI: null
+  DATA_MATH_EN: null
+  DATA_MATH_FI: null
+  DATA_MTIFEVAL_EN: null
+  DATA_MTIFEVAL_FI: null
+  DATA_SAFETY: null
+  EXCLUDE_TASKS_PATH: null
+  JUDGE_MODEL: null
+  JUDGE_URL: null
+  POLICY_MODEL: null
+  ROLLOUT_URL_01: null
+  ROLLOUT_URL_02: null
+  ROLLOUT_URL_03: null
+  ROLLOUT_URL_04: null
+  ROLLOUT_URL_05: null
+  ROLLOUT_URL_06: null
+  ROLLOUT_URL_07: null
+  ROLLOUT_URL_08: null
+  ROLLOUT_URL_09: null
+  ROLLOUT_URL_10: null
+  ROLLOUT_URL_11: null
+  ROLLOUT_URL_12: null
+  ROLLOUT_URL_13: null
+  ROLLOUT_URL_14: null
+  ROLLOUT_URL_15: null
+  ROLLOUT_URL_16: null
+  ROLLOUT_URL_17: null
+  ROLLOUT_URL_18: null
+  ROLLOUT_URL_19: null
+  ROLLOUT_URL_20: null
+  ROLLOUT_URL_21: null
+  ROLLOUT_URL_22: null
+  ROLLOUT_URL_23: null
+  ROLLOUT_URL_24: null
+  ROLLOUT_URL_25: null
+  ROLLOUT_URL_26: null
+  ROLLOUT_URL_27: null
+  ROLLOUT_URL_28: null
+  ROLLOUT_URL_29: null
+  ROLLOUT_URL_30: null
+  ROLLOUT_URL_31: null
+  ROLLOUT_URL_32: null
+  WEIGHT_BROADCAST_HOST: null
+  WEIGHT_BROADCAST_LISTEN_HOST: null
+historical_dataset_filenames:
+  DATA_MATH_EN: klear_math_30k_en
+  DATA_MATH_FI: klear_math_30k_fi
+  DATA_IFEVAL_EN: Dolci-Think-RL-7B
+  DATA_IFEVAL_FI: fi_dataset.jsonl
+  DATA_MTIFEVAL_EN: mtifeval-en
+  DATA_MTIFEVAL_FI: mtifeval-fi
+  DATA_EU_THINK: prelude_rl_eu34_think_weighted.jsonl
+  DATA_EU_NO_THINK: prelude_rl_eu34_balanced.jsonl
+  DATA_SAFETY: prelude_rl_safety_cal_v2.jsonl
+policy_input_by_run:
+  run1_j66852: Retained global-step-60 checkpoint, not a fresh pre-RL SFT model
+  run2_j67029: run1_j66852 weights/step_90 (global step 150)
+  run3d_j67615: run2_j67029 weights/step_150 (global step 300)
+exclude_tasks_by_run:
+  run1_j66852: Not present in the retained config
+  run2_j67029: exclude_tasks_run1_step150.json; exact bytes not retained in this repository
+  run3d_j67615: exclude_tasks_run2_step150.json; exact bytes not retained in this
+    repository

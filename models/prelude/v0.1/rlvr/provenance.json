@@ -1,0 +1,1880 @@
+{
+  "status": "historical_recipe_not_runtime_qualified",
+  "source_repository": "OpenEuroLLM/post-training-hub",
+  "source_revision": "34f57176b7bb82cb1e7292ae066870ab6a6e8a4e",
+  "engine": {
+    "repository": "LumiOpen/prime-rl",
+    "revision": "bd555379e81a793870e87e2dfaff4bba43da90fc",
+    "branch_at_observation": "prelude",
+    "submodules": {
+      "deps/pydantic-config": "4f5ae373582ceffdbf7e6bd1998c9ad568fcc1ad",
+      "deps/renderers": "bdb96b0c84a307e2b71c6a366c9d718c3ac7fe78",
+      "deps/research-environments": "e40d32690f74f4cdefff9dec4cdb654d63a59170",
+      "deps/verifiers": "1f457da17a0408ef062f2c11576e67d2cd66126a"
+    }
+  },
+  "release_relationship": "Prelude v0.1 is the pre-RL SFT checkpoint; these later RLVR experiments are not that release.",
+  "files": {
+    "run1_j66852/orch_config.toml": {
+      "source_path": "configs/rl/executed/run1_j66852/orch_config.toml",
+      "source_url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/rl/executed/run1_j66852/orch_config.toml",
+      "source_sha256": "d33e5a6fe2a598aa7e44adb9723f5c0c4615392b70b10d92c0b82321c747980d",
+      "template_sha256": "fcf1182226e9fce9f357834ebba23cc8c1fb8eb2275ed5808d67dde85d130af5",
+      "binding_replacements": [
+        {
+          "path": [
+            "model",
+            "name"
+          ],
+          "placeholder": "${POLICY_MODEL}",
+          "original_value_sha256": "0a5251a6628d733036b03697ed684a0983f0ca3116a88a45c1599ce2e5be8671"
+        },
+        {
+          "path": [
+            "weight_broadcast",
+            "host"
+          ],
+          "placeholder": "${WEIGHT_BROADCAST_HOST}",
+          "original_value_sha256": "22deae2616c519f0653988f498fe05ffa190cf62f9387f28116e1abbb256b8fb"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            0
+          ],
+          "placeholder": "${ROLLOUT_URL_01}",
+          "original_value_sha256": "f32e20e6cb57acbd431b674f5e97bb46f3a6835e0572c89823f134a4eb7a43e8"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            1
+          ],
+          "placeholder": "${ROLLOUT_URL_02}",
+          "original_value_sha256": "889ccfc2737c60c94901f5db690eca79035b0819df42d3fd368c29b3edf9fd9e"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            2
+          ],
+          "placeholder": "${ROLLOUT_URL_03}",
+          "original_value_sha256": "35f351a4c07c321cd63bd5fabf2a2583817029026b272d64fabc617e0102d2a7"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            3
+          ],
+          "placeholder": "${ROLLOUT_URL_04}",
+          "original_value_sha256": "220c503ee299cd868c1efb513e2de9c8c58010ee01b235e7826980fbd9b0e67f"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            4
+          ],
+          "placeholder": "${ROLLOUT_URL_05}",
+          "original_value_sha256": "2369dea06a1856c37f9878ae334c6147c4f590eeefc3186d553d5ce558d08f1a"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            5
+          ],
+          "placeholder": "${ROLLOUT_URL_06}",
+          "original_value_sha256": "c17e9eebd7e7d2ffe7670ac904d9b673e2aad0c580be2038be91938e95ca9a9a"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            6
+          ],
+          "placeholder": "${ROLLOUT_URL_07}",
+          "original_value_sha256": "4ffce9c495454e5785f31ba6a6919cf4fd5cdd4a5128ae2637629c1993664449"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            7
+          ],
+          "placeholder": "${ROLLOUT_URL_08}",
+          "original_value_sha256": "418721899f71d73987aa58d48414f5888d4d4c75cceebb75476ad1e9647658dd"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            8
+          ],
+          "placeholder": "${ROLLOUT_URL_09}",
+          "original_value_sha256": "f77712711d65c5947f0a6b729b7d921e307c33de8ef3632f156d63129e7f199a"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            9
+          ],
+          "placeholder": "${ROLLOUT_URL_10}",
+          "original_value_sha256": "81680998cf35e75370c8dac1d2e93a861270f73004e0d228a92435bfefd998f4"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            10
+          ],
+          "placeholder": "${ROLLOUT_URL_11}",
+          "original_value_sha256": "531dd6d2545a0981ae7a0cb96779390257d1541a1bceb10198728049cac41ed7"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            11
+          ],
+          "placeholder": "${ROLLOUT_URL_12}",
+          "original_value_sha256": "dd9c0369346c8b86bb2eb62fc2fe671bf3c46c7dee66352fdee5e75cb2bcbc22"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            12
+          ],
+          "placeholder": "${ROLLOUT_URL_13}",
+          "original_value_sha256": "afa0c09939f69d28a8494b505f53cd0a4cd2495fef3dedf25f48453a17ae630c"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            13
+          ],
+          "placeholder": "${ROLLOUT_URL_14}",
+          "original_value_sha256": "06c5ecb03535c937197fab28e5c104528a219ed883e87c3b4302e389400e4fb3"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            14
+          ],
+          "placeholder": "${ROLLOUT_URL_15}",
+          "original_value_sha256": "1583e4402dc1c9abb773eda670e838d260e8655987f6cec977ee8397e2a90a71"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            15
+          ],
+          "placeholder": "${ROLLOUT_URL_16}",
+          "original_value_sha256": "db5f5242895bf6ce43b65d2b66a4b5aaed816ae911d4fc118056a00d9710a194"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            16
+          ],
+          "placeholder": "${ROLLOUT_URL_17}",
+          "original_value_sha256": "943db0f53c13a3d6b6720d1fbcf13129e81c2130d6bb7e2c89905ab83569af7c"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            17
+          ],
+          "placeholder": "${ROLLOUT_URL_18}",
+          "original_value_sha256": "965d8bbe21c35ece29562397fb39dc6005d6244fa93f1ab1ff28fbcb96715529"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            18
+          ],
+          "placeholder": "${ROLLOUT_URL_19}",
+          "original_value_sha256": "1659b2b568c5a779886d5c0628abc739ce3b1131c5621b5d7b7bcbc80f38e1da"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            19
+          ],
+          "placeholder": "${ROLLOUT_URL_20}",
+          "original_value_sha256": "8ed0147698ece36cd504c82359677ec2c2d0fae72fe8b9c45bd68db4d14f3417"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            20
+          ],
+          "placeholder": "${ROLLOUT_URL_21}",
+          "original_value_sha256": "69d9ca405d8ef34838a3278b4c9b0eb1fe1f47c306029485c03744e04b48ee2e"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            21
+          ],
+          "placeholder": "${ROLLOUT_URL_22}",
+          "original_value_sha256": "d62df8e93732adc779b116e592832dec752cb738cd40e106232c50ffbda97e71"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            22
+          ],
+          "placeholder": "${ROLLOUT_URL_23}",
+          "original_value_sha256": "f4090b7226e39e7fcf22b19277711d77e1498420a7a8418027bd3fd297a2b3d1"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            23
+          ],
+          "placeholder": "${ROLLOUT_URL_24}",
+          "original_value_sha256": "cd1c7c5911447c9e6c0ffb28dd4d57c3db01f12c7740628c2941930aa6ba761f"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            24
+          ],
+          "placeholder": "${ROLLOUT_URL_25}",
+          "original_value_sha256": "6148c1c39754892f4fd1e4866d141f268c2b5567b1fc3e13925ba369b6a2b549"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            25
+          ],
+          "placeholder": "${ROLLOUT_URL_26}",
+          "original_value_sha256": "fec3bfaa38246ea315562693cfc2aca0687804ad3c6ea0190e1eb5a5f67aa5c0"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            26
+          ],
+          "placeholder": "${ROLLOUT_URL_27}",
+          "original_value_sha256": "1d206086fb0397172145ae5f72a346c6f2f901587943bbbb1b2cf337e3cab091"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            27
+          ],
+          "placeholder": "${ROLLOUT_URL_28}",
+          "original_value_sha256": "ea11d402da4dd10cd871ca12bc5f51175dbc35cb1166bc729948df7a36d292fb"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            28
+          ],
+          "placeholder": "${ROLLOUT_URL_29}",
+          "original_value_sha256": "8774a5f71c2ae12545027a094a5bea9bcf0da8d5661c4eb5bf9368bcacfcb4a6"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            29
+          ],
+          "placeholder": "${ROLLOUT_URL_30}",
+          "original_value_sha256": "d51c95118ce8b600bb3ceabf98cf0321c9559485592443ed78641b129787e849"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            30
+          ],
+          "placeholder": "${ROLLOUT_URL_31}",
+          "original_value_sha256": "6332f991911ab71b219e913e45c2289aa508f7ece791c1d199a8f1bb8a416097"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            31
+          ],
+          "placeholder": "${ROLLOUT_URL_32}",
+          "original_value_sha256": "c0771f023edc8896b43398f3f64ceac44b596d23e8e07190a15035e483dbe804"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            0,
+            "args",
+            "dataset_name"
+          ],
+          "placeholder": "${DATA_MATH_EN}",
+          "original_value_sha256": "a5ee6330ec01fad2a1a812200ace68a136a73a949fe10edfb243f7982fffef27"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            1,
+            "args",
+            "dataset_name"
+          ],
+          "placeholder": "${DATA_MATH_FI}",
+          "original_value_sha256": "3bbcaee351067591719ff9b5c87da1649cb283dee6d1b26f7c21a1c9f1f30087"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            2,
+            "args",
+            "dataset_name"
+          ],
+          "placeholder": "${DATA_IFEVAL_EN}",
+          "original_value_sha256": "babae07e53596b6a6a21045c1387fb2b9966c512841cc69dc249f387851e2d4b"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            3,
+            "args",
+            "dataset_name"
+          ],
+          "placeholder": "${DATA_IFEVAL_FI}",
+          "original_value_sha256": "57aad67ecea300a9b693a2024bba381245a81efe4bc94ab3338c561d8ad02288"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            4,
+            "args",
+            "dataset_name"
+          ],
+          "placeholder": "${DATA_MTIFEVAL_EN}",
+          "original_value_sha256": "fc324e3ef8cec2cdca034e475bdaf9307b515ccb3b74c354d69203737f2e9977"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            5,
+            "args",
+            "dataset_name"
+          ],
+          "placeholder": "${DATA_MTIFEVAL_FI}",
+          "original_value_sha256": "4922c812f5ce900646e869a8b77c397c567b588dda04206d5568d4c4e213d2dd"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            6,
+            "args",
+            "dataset_path"
+          ],
+          "placeholder": "${DATA_EU_THINK}",
+          "original_value_sha256": "827c8f7d2a57eb35892954c86e3ddecab42171fb1f9571c556a7b2b832593210"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            6,
+            "args",
+            "judge_model_path"
+          ],
+          "placeholder": "${JUDGE_MODEL}",
+          "original_value_sha256": "ab0222a4ae3ed17e7ff509f0fc7f3ddbdbab44a86f27cbeb1016d802d3aad183"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            6,
+            "args",
+            "rm_server_url"
+          ],
+          "placeholder": "${JUDGE_URL}",
+          "original_value_sha256": "0396bea196b19b74faeee92b459b6ca6c7f2626a7810f220f77142ae93630d9a"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            7,
+            "args",
+            "dataset_path"
+          ],
+          "placeholder": "${DATA_EU_NO_THINK}",
+          "original_value_sha256": "234443539b6ada37ad6244bbb87062877b1fe52da114593ace084d974a432948"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            7,
+            "args",
+            "judge_model_path"
+          ],
+          "placeholder": "${JUDGE_MODEL}",
+          "original_value_sha256": "ab0222a4ae3ed17e7ff509f0fc7f3ddbdbab44a86f27cbeb1016d802d3aad183"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            7,
+            "args",
+            "rm_server_url"
+          ],
+          "placeholder": "${JUDGE_URL}",
+          "original_value_sha256": "0396bea196b19b74faeee92b459b6ca6c7f2626a7810f220f77142ae93630d9a"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            8,
+            "args",
+            "dataset_path"
+          ],
+          "placeholder": "${DATA_SAFETY}",
+          "original_value_sha256": "d779ffeefda640bfd5bc7de9318ce11f4f22cad5baebf08e4c490866da62732d"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            8,
+            "args",
+            "judge_model_path"
+          ],
+          "placeholder": "${JUDGE_MODEL}",
+          "original_value_sha256": "ab0222a4ae3ed17e7ff509f0fc7f3ddbdbab44a86f27cbeb1016d802d3aad183"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            8,
+            "args",
+            "rm_server_url"
+          ],
+          "placeholder": "${JUDGE_URL}",
+          "original_value_sha256": "0396bea196b19b74faeee92b459b6ca6c7f2626a7810f220f77142ae93630d9a"
+        }
+      ],
+      "nonbinding_content_sha256": "528f839f54a0f61d0d440e04baa91380931a67bfdb0b989ac30fc82c1fd8c57c"
+    },
+    "run1_j66852/train_config.toml": {
+      "source_path": "configs/rl/executed/run1_j66852/train_config.toml",
+      "source_url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/rl/executed/run1_j66852/train_config.toml",
+      "source_sha256": "2a8a371faf3b66f8c3df371931486bb2a7d21d2a24d704ef9782c9a55ce2b4c8",
+      "template_sha256": "b1ee1996adb8d24a75ca194987ab5ae80576ba12388a3f8c0d3608d5cb8083d1",
+      "binding_replacements": [
+        {
+          "path": [
+            "model",
+            "name"
+          ],
+          "placeholder": "${POLICY_MODEL}",
+          "original_value_sha256": "0a5251a6628d733036b03697ed684a0983f0ca3116a88a45c1599ce2e5be8671"
+        },
+        {
+          "path": [
+            "weight_broadcast",
+            "host"
+          ],
+          "placeholder": "${WEIGHT_BROADCAST_LISTEN_HOST}",
+          "original_value_sha256": "19e36255972107d42b8cecb77ef5622e842e8a50778a6ed8dd1ce94732daca9e"
+        }
+      ],
+      "nonbinding_content_sha256": "a2a8bfaa1f42b781b4fa236252f780fd53b792dcd75a6662d7dee2e691c753b4"
+    },
+    "run2_j67029/orch_config.toml": {
+      "source_path": "configs/rl/executed/run2_j67029/orch_config.toml",
+      "source_url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/rl/executed/run2_j67029/orch_config.toml",
+      "source_sha256": "c0157e420380b4bf9c371fb56201daef724e4c4eec9c4083ee419157008c0154",
+      "template_sha256": "90cfbca02d205fffd8b3a1b4e2eeb4e71ce83aa57748bf6471a36e3f285c5e88",
+      "binding_replacements": [
+        {
+          "path": [
+            "model",
+            "name"
+          ],
+          "placeholder": "${POLICY_MODEL}",
+          "original_value_sha256": "64eac04fb231bcbd9db58998577d8dfef629b203a59ed07c4d83ed66cc241ba9"
+        },
+        {
+          "path": [
+            "weight_broadcast",
+            "host"
+          ],
+          "placeholder": "${WEIGHT_BROADCAST_HOST}",
+          "original_value_sha256": "03ccbfff133c44b51cdaab1cb4c7ccfa67d06c80456856e0fcb37b5c27783da0"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            0
+          ],
+          "placeholder": "${ROLLOUT_URL_01}",
+          "original_value_sha256": "0057beacfc13c42a7bf174eaaf9d438d71f3137b1d7524a10606c61f7cd203e0"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            1
+          ],
+          "placeholder": "${ROLLOUT_URL_02}",
+          "original_value_sha256": "868ae57c0936e883b1e81c1f99ff2fe56516b5510eaee53b7f2f379cc1bd672b"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            2
+          ],
+          "placeholder": "${ROLLOUT_URL_03}",
+          "original_value_sha256": "f84c74372017cdf73fbced75f2af913e8227f5b395018c2a10b587002dcc4627"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            3
+          ],
+          "placeholder": "${ROLLOUT_URL_04}",
+          "original_value_sha256": "91862a430b90477edd8458a36f443fe63353813ac0b7dcadb3fe25fd6f865854"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            4
+          ],
+          "placeholder": "${ROLLOUT_URL_05}",
+          "original_value_sha256": "b1200fa1e4d864a97fc7ffd64d1ccf6cf5ba9f553fb0fad5e2d6b5d1bf241a9a"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            5
+          ],
+          "placeholder": "${ROLLOUT_URL_06}",
+          "original_value_sha256": "2abd8a7f864afe8330bd3b0818b0786d68acc71e27a797b339ddb460d1d38746"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            6
+          ],
+          "placeholder": "${ROLLOUT_URL_07}",
+          "original_value_sha256": "926bc51752af5afa8975217d45b6f822343b1718cf9cafc5bf00fc9ae5a3aa16"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            7
+          ],
+          "placeholder": "${ROLLOUT_URL_08}",
+          "original_value_sha256": "8916f7859b69c3ecd7d4d27144901900f60b67555903293b26184a0dd8d33973"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            8
+          ],
+          "placeholder": "${ROLLOUT_URL_09}",
+          "original_value_sha256": "3da0ab4c1c3741437c770b15d51df4508522ceaf7f030296cd8fd7d6069aa516"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            9
+          ],
+          "placeholder": "${ROLLOUT_URL_10}",
+          "original_value_sha256": "5791e1843b9f752bc2a66df6ba387b75de869980e1fe85f2c9de46c16875113f"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            10
+          ],
+          "placeholder": "${ROLLOUT_URL_11}",
+          "original_value_sha256": "8e17f73b7c44d95ee55ffb6189debf35ef0b30ecb8d05fb8d74227e909c91b9d"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            11
+          ],
+          "placeholder": "${ROLLOUT_URL_12}",
+          "original_value_sha256": "282f19a829d658f79a74182438bbfc15ad45274420be87463f8b30dea02bf418"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            12
+          ],
+          "placeholder": "${ROLLOUT_URL_13}",
+          "original_value_sha256": "528b1d4473273e77b42d94ed6c8c33828032da00badc86f4c552d465124044d1"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            13
+          ],
+          "placeholder": "${ROLLOUT_URL_14}",
+          "original_value_sha256": "f2c04f54a930771cdaa74cc371123c6e71744ad7bd530c117c1664bcd6d9865b"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            14
+          ],
+          "placeholder": "${ROLLOUT_URL_15}",
+          "original_value_sha256": "a90627120f0529e980ff72b7e40d065c82c9928c29c7a199622f7ddeca532411"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            15
+          ],
+          "placeholder": "${ROLLOUT_URL_16}",
+          "original_value_sha256": "143c30e871488e601c736e647f73cb9e15a1e2523210be6c25e6467f58d1326f"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            16
+          ],
+          "placeholder": "${ROLLOUT_URL_17}",
+          "original_value_sha256": "943db0f53c13a3d6b6720d1fbcf13129e81c2130d6bb7e2c89905ab83569af7c"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            17
+          ],
+          "placeholder": "${ROLLOUT_URL_18}",
+          "original_value_sha256": "965d8bbe21c35ece29562397fb39dc6005d6244fa93f1ab1ff28fbcb96715529"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            18
+          ],
+          "placeholder": "${ROLLOUT_URL_19}",
+          "original_value_sha256": "1659b2b568c5a779886d5c0628abc739ce3b1131c5621b5d7b7bcbc80f38e1da"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            19
+          ],
+          "placeholder": "${ROLLOUT_URL_20}",
+          "original_value_sha256": "8ed0147698ece36cd504c82359677ec2c2d0fae72fe8b9c45bd68db4d14f3417"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            20
+          ],
+          "placeholder": "${ROLLOUT_URL_21}",
+          "original_value_sha256": "69d9ca405d8ef34838a3278b4c9b0eb1fe1f47c306029485c03744e04b48ee2e"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            21
+          ],
+          "placeholder": "${ROLLOUT_URL_22}",
+          "original_value_sha256": "d62df8e93732adc779b116e592832dec752cb738cd40e106232c50ffbda97e71"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            22
+          ],
+          "placeholder": "${ROLLOUT_URL_23}",
+          "original_value_sha256": "f4090b7226e39e7fcf22b19277711d77e1498420a7a8418027bd3fd297a2b3d1"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            23
+          ],
+          "placeholder": "${ROLLOUT_URL_24}",
+          "original_value_sha256": "cd1c7c5911447c9e6c0ffb28dd4d57c3db01f12c7740628c2941930aa6ba761f"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            24
+          ],
+          "placeholder": "${ROLLOUT_URL_25}",
+          "original_value_sha256": "6148c1c39754892f4fd1e4866d141f268c2b5567b1fc3e13925ba369b6a2b549"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            25
+          ],
+          "placeholder": "${ROLLOUT_URL_26}",
+          "original_value_sha256": "fec3bfaa38246ea315562693cfc2aca0687804ad3c6ea0190e1eb5a5f67aa5c0"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            26
+          ],
+          "placeholder": "${ROLLOUT_URL_27}",
+          "original_value_sha256": "1d206086fb0397172145ae5f72a346c6f2f901587943bbbb1b2cf337e3cab091"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            27
+          ],
+          "placeholder": "${ROLLOUT_URL_28}",
+          "original_value_sha256": "ea11d402da4dd10cd871ca12bc5f51175dbc35cb1166bc729948df7a36d292fb"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            28
+          ],
+          "placeholder": "${ROLLOUT_URL_29}",
+          "original_value_sha256": "8774a5f71c2ae12545027a094a5bea9bcf0da8d5661c4eb5bf9368bcacfcb4a6"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            29
+          ],
+          "placeholder": "${ROLLOUT_URL_30}",
+          "original_value_sha256": "d51c95118ce8b600bb3ceabf98cf0321c9559485592443ed78641b129787e849"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            30
+          ],
+          "placeholder": "${ROLLOUT_URL_31}",
+          "original_value_sha256": "6332f991911ab71b219e913e45c2289aa508f7ece791c1d199a8f1bb8a416097"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            31
+          ],
+          "placeholder": "${ROLLOUT_URL_32}",
+          "original_value_sha256": "c0771f023edc8896b43398f3f64ceac44b596d23e8e07190a15035e483dbe804"
+        },
+        {
+          "path": [
+            "exclude_tasks_path"
+          ],
+          "placeholder": "${EXCLUDE_TASKS_PATH}",
+          "original_value_sha256": "da9d2c5ca46a6306199d2c2ba8efca63b1bbe5c9553ea9f57e7164172c85e775"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            0,
+            "args",
+            "dataset_name"
+          ],
+          "placeholder": "${DATA_MATH_EN}",
+          "original_value_sha256": "a5ee6330ec01fad2a1a812200ace68a136a73a949fe10edfb243f7982fffef27"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            1,
+            "args",
+            "dataset_name"
+          ],
+          "placeholder": "${DATA_MATH_FI}",
+          "original_value_sha256": "3bbcaee351067591719ff9b5c87da1649cb283dee6d1b26f7c21a1c9f1f30087"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            2,
+            "args",
+            "dataset_name"
+          ],
+          "placeholder": "${DATA_IFEVAL_EN}",
+          "original_value_sha256": "babae07e53596b6a6a21045c1387fb2b9966c512841cc69dc249f387851e2d4b"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            3,
+            "args",
+            "dataset_name"
+          ],
+          "placeholder": "${DATA_IFEVAL_FI}",
+          "original_value_sha256": "57aad67ecea300a9b693a2024bba381245a81efe4bc94ab3338c561d8ad02288"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            4,
+            "args",
+            "dataset_name"
+          ],
+          "placeholder": "${DATA_MTIFEVAL_EN}",
+          "original_value_sha256": "fc324e3ef8cec2cdca034e475bdaf9307b515ccb3b74c354d69203737f2e9977"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            5,
+            "args",
+            "dataset_name"
+          ],
+          "placeholder": "${DATA_MTIFEVAL_FI}",
+          "original_value_sha256": "4922c812f5ce900646e869a8b77c397c567b588dda04206d5568d4c4e213d2dd"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            6,
+            "args",
+            "dataset_path"
+          ],
+          "placeholder": "${DATA_EU_THINK}",
+          "original_value_sha256": "827c8f7d2a57eb35892954c86e3ddecab42171fb1f9571c556a7b2b832593210"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            6,
+            "args",
+            "judge_model_path"
+          ],
+          "placeholder": "${JUDGE_MODEL}",
+          "original_value_sha256": "ab0222a4ae3ed17e7ff509f0fc7f3ddbdbab44a86f27cbeb1016d802d3aad183"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            6,
+            "args",
+            "rm_server_url"
+          ],
+          "placeholder": "${JUDGE_URL}",
+          "original_value_sha256": "44206c92f6aa60c30e47bb2dc25c6af29e56d7248aca738ca4d8fedfce93b443"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            7,
+            "args",
+            "dataset_path"
+          ],
+          "placeholder": "${DATA_EU_NO_THINK}",
+          "original_value_sha256": "234443539b6ada37ad6244bbb87062877b1fe52da114593ace084d974a432948"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            7,
+            "args",
+            "judge_model_path"
+          ],
+          "placeholder": "${JUDGE_MODEL}",
+          "original_value_sha256": "ab0222a4ae3ed17e7ff509f0fc7f3ddbdbab44a86f27cbeb1016d802d3aad183"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            7,
+            "args",
+            "rm_server_url"
+          ],
+          "placeholder": "${JUDGE_URL}",
+          "original_value_sha256": "44206c92f6aa60c30e47bb2dc25c6af29e56d7248aca738ca4d8fedfce93b443"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            8,
+            "args",
+            "dataset_path"
+          ],
+          "placeholder": "${DATA_SAFETY}",
+          "original_value_sha256": "d779ffeefda640bfd5bc7de9318ce11f4f22cad5baebf08e4c490866da62732d"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            8,
+            "args",
+            "judge_model_path"
+          ],
+          "placeholder": "${JUDGE_MODEL}",
+          "original_value_sha256": "ab0222a4ae3ed17e7ff509f0fc7f3ddbdbab44a86f27cbeb1016d802d3aad183"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            8,
+            "args",
+            "rm_server_url"
+          ],
+          "placeholder": "${JUDGE_URL}",
+          "original_value_sha256": "44206c92f6aa60c30e47bb2dc25c6af29e56d7248aca738ca4d8fedfce93b443"
+        }
+      ],
+      "nonbinding_content_sha256": "6bcde1dfb0d08b26ab85db2deb9305faa757769f894535be5c85e5798909ee91"
+    },
+    "run2_j67029/train_config.toml": {
+      "source_path": "configs/rl/executed/run2_j67029/train_config.toml",
+      "source_url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/rl/executed/run2_j67029/train_config.toml",
+      "source_sha256": "730c6f4f514ba1b808fdcb10254d9ba8cbdba57211d8b271adbd4d81e427412b",
+      "template_sha256": "7886f7529430d974f034b3666b3a9b298ae55059c03d54ae8b8a19cd70c848d8",
+      "binding_replacements": [
+        {
+          "path": [
+            "model",
+            "name"
+          ],
+          "placeholder": "${POLICY_MODEL}",
+          "original_value_sha256": "64eac04fb231bcbd9db58998577d8dfef629b203a59ed07c4d83ed66cc241ba9"
+        },
+        {
+          "path": [
+            "weight_broadcast",
+            "host"
+          ],
+          "placeholder": "${WEIGHT_BROADCAST_LISTEN_HOST}",
+          "original_value_sha256": "19e36255972107d42b8cecb77ef5622e842e8a50778a6ed8dd1ce94732daca9e"
+        }
+      ],
+      "nonbinding_content_sha256": "934ef918e4e19fac00baf1748ae66454d3d9f1d3055c8fdedea182a79f3f71bc"
+    },
+    "run3d_j67615/orch_config.toml": {
+      "source_path": "configs/rl/executed/run3d_j67615/orch_config.toml",
+      "source_url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/rl/executed/run3d_j67615/orch_config.toml",
+      "source_sha256": "4b4d3b726cbaa30d146c3c7990b43e424d6fd3df28acb1179e1ddf12c5f63d8b",
+      "template_sha256": "7c848dfae08362954d797f0bab50c8649a895620e1b07565f50e3eaa7143dde1",
+      "binding_replacements": [
+        {
+          "path": [
+            "model",
+            "name"
+          ],
+          "placeholder": "${POLICY_MODEL}",
+          "original_value_sha256": "fc959ae2eb3fee3843dd8521d98df3118c80de814f877be9946a5c8c5670bde3"
+        },
+        {
+          "path": [
+            "weight_broadcast",
+            "host"
+          ],
+          "placeholder": "${WEIGHT_BROADCAST_HOST}",
+          "original_value_sha256": "f61d15e874cf288d89daac0697f63bdc9275272aa00a78ea359fad53bcc203fd"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            0
+          ],
+          "placeholder": "${ROLLOUT_URL_01}",
+          "original_value_sha256": "0057beacfc13c42a7bf174eaaf9d438d71f3137b1d7524a10606c61f7cd203e0"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            1
+          ],
+          "placeholder": "${ROLLOUT_URL_02}",
+          "original_value_sha256": "868ae57c0936e883b1e81c1f99ff2fe56516b5510eaee53b7f2f379cc1bd672b"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            2
+          ],
+          "placeholder": "${ROLLOUT_URL_03}",
+          "original_value_sha256": "f84c74372017cdf73fbced75f2af913e8227f5b395018c2a10b587002dcc4627"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            3
+          ],
+          "placeholder": "${ROLLOUT_URL_04}",
+          "original_value_sha256": "91862a430b90477edd8458a36f443fe63353813ac0b7dcadb3fe25fd6f865854"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            4
+          ],
+          "placeholder": "${ROLLOUT_URL_05}",
+          "original_value_sha256": "b1200fa1e4d864a97fc7ffd64d1ccf6cf5ba9f553fb0fad5e2d6b5d1bf241a9a"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            5
+          ],
+          "placeholder": "${ROLLOUT_URL_06}",
+          "original_value_sha256": "2abd8a7f864afe8330bd3b0818b0786d68acc71e27a797b339ddb460d1d38746"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            6
+          ],
+          "placeholder": "${ROLLOUT_URL_07}",
+          "original_value_sha256": "926bc51752af5afa8975217d45b6f822343b1718cf9cafc5bf00fc9ae5a3aa16"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            7
+          ],
+          "placeholder": "${ROLLOUT_URL_08}",
+          "original_value_sha256": "8916f7859b69c3ecd7d4d27144901900f60b67555903293b26184a0dd8d33973"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            8
+          ],
+          "placeholder": "${ROLLOUT_URL_09}",
+          "original_value_sha256": "f77712711d65c5947f0a6b729b7d921e307c33de8ef3632f156d63129e7f199a"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            9
+          ],
+          "placeholder": "${ROLLOUT_URL_10}",
+          "original_value_sha256": "81680998cf35e75370c8dac1d2e93a861270f73004e0d228a92435bfefd998f4"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            10
+          ],
+          "placeholder": "${ROLLOUT_URL_11}",
+          "original_value_sha256": "531dd6d2545a0981ae7a0cb96779390257d1541a1bceb10198728049cac41ed7"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            11
+          ],
+          "placeholder": "${ROLLOUT_URL_12}",
+          "original_value_sha256": "dd9c0369346c8b86bb2eb62fc2fe671bf3c46c7dee66352fdee5e75cb2bcbc22"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            12
+          ],
+          "placeholder": "${ROLLOUT_URL_13}",
+          "original_value_sha256": "afa0c09939f69d28a8494b505f53cd0a4cd2495fef3dedf25f48453a17ae630c"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            13
+          ],
+          "placeholder": "${ROLLOUT_URL_14}",
+          "original_value_sha256": "06c5ecb03535c937197fab28e5c104528a219ed883e87c3b4302e389400e4fb3"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            14
+          ],
+          "placeholder": "${ROLLOUT_URL_15}",
+          "original_value_sha256": "1583e4402dc1c9abb773eda670e838d260e8655987f6cec977ee8397e2a90a71"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            15
+          ],
+          "placeholder": "${ROLLOUT_URL_16}",
+          "original_value_sha256": "db5f5242895bf6ce43b65d2b66a4b5aaed816ae911d4fc118056a00d9710a194"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            16
+          ],
+          "placeholder": "${ROLLOUT_URL_17}",
+          "original_value_sha256": "943db0f53c13a3d6b6720d1fbcf13129e81c2130d6bb7e2c89905ab83569af7c"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            17
+          ],
+          "placeholder": "${ROLLOUT_URL_18}",
+          "original_value_sha256": "965d8bbe21c35ece29562397fb39dc6005d6244fa93f1ab1ff28fbcb96715529"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            18
+          ],
+          "placeholder": "${ROLLOUT_URL_19}",
+          "original_value_sha256": "1659b2b568c5a779886d5c0628abc739ce3b1131c5621b5d7b7bcbc80f38e1da"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            19
+          ],
+          "placeholder": "${ROLLOUT_URL_20}",
+          "original_value_sha256": "8ed0147698ece36cd504c82359677ec2c2d0fae72fe8b9c45bd68db4d14f3417"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            20
+          ],
+          "placeholder": "${ROLLOUT_URL_21}",
+          "original_value_sha256": "69d9ca405d8ef34838a3278b4c9b0eb1fe1f47c306029485c03744e04b48ee2e"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            21
+          ],
+          "placeholder": "${ROLLOUT_URL_22}",
+          "original_value_sha256": "d62df8e93732adc779b116e592832dec752cb738cd40e106232c50ffbda97e71"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            22
+          ],
+          "placeholder": "${ROLLOUT_URL_23}",
+          "original_value_sha256": "f4090b7226e39e7fcf22b19277711d77e1498420a7a8418027bd3fd297a2b3d1"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            23
+          ],
+          "placeholder": "${ROLLOUT_URL_24}",
+          "original_value_sha256": "cd1c7c5911447c9e6c0ffb28dd4d57c3db01f12c7740628c2941930aa6ba761f"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            24
+          ],
+          "placeholder": "${ROLLOUT_URL_25}",
+          "original_value_sha256": "6148c1c39754892f4fd1e4866d141f268c2b5567b1fc3e13925ba369b6a2b549"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            25
+          ],
+          "placeholder": "${ROLLOUT_URL_26}",
+          "original_value_sha256": "fec3bfaa38246ea315562693cfc2aca0687804ad3c6ea0190e1eb5a5f67aa5c0"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            26
+          ],
+          "placeholder": "${ROLLOUT_URL_27}",
+          "original_value_sha256": "1d206086fb0397172145ae5f72a346c6f2f901587943bbbb1b2cf337e3cab091"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            27
+          ],
+          "placeholder": "${ROLLOUT_URL_28}",
+          "original_value_sha256": "ea11d402da4dd10cd871ca12bc5f51175dbc35cb1166bc729948df7a36d292fb"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            28
+          ],
+          "placeholder": "${ROLLOUT_URL_29}",
+          "original_value_sha256": "8774a5f71c2ae12545027a094a5bea9bcf0da8d5661c4eb5bf9368bcacfcb4a6"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            29
+          ],
+          "placeholder": "${ROLLOUT_URL_30}",
+          "original_value_sha256": "d51c95118ce8b600bb3ceabf98cf0321c9559485592443ed78641b129787e849"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            30
+          ],
+          "placeholder": "${ROLLOUT_URL_31}",
+          "original_value_sha256": "6332f991911ab71b219e913e45c2289aa508f7ece791c1d199a8f1bb8a416097"
+        },
+        {
+          "path": [
+            "model",
+            "client",
+            "base_url",
+            31
+          ],
+          "placeholder": "${ROLLOUT_URL_32}",
+          "original_value_sha256": "c0771f023edc8896b43398f3f64ceac44b596d23e8e07190a15035e483dbe804"
+        },
+        {
+          "path": [
+            "exclude_tasks_path"
+          ],
+          "placeholder": "${EXCLUDE_TASKS_PATH}",
+          "original_value_sha256": "707958bb399807871b32daf3b2e40e571777a2826a92ef85cade1f063d8142a5"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            0,
+            "args",
+            "dataset_name"
+          ],
+          "placeholder": "${DATA_MATH_EN}",
+          "original_value_sha256": "a5ee6330ec01fad2a1a812200ace68a136a73a949fe10edfb243f7982fffef27"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            1,
+            "args",
+            "dataset_name"
+          ],
+          "placeholder": "${DATA_MATH_FI}",
+          "original_value_sha256": "3bbcaee351067591719ff9b5c87da1649cb283dee6d1b26f7c21a1c9f1f30087"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            2,
+            "args",
+            "dataset_name"
+          ],
+          "placeholder": "${DATA_IFEVAL_EN}",
+          "original_value_sha256": "babae07e53596b6a6a21045c1387fb2b9966c512841cc69dc249f387851e2d4b"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            3,
+            "args",
+            "dataset_name"
+          ],
+          "placeholder": "${DATA_IFEVAL_FI}",
+          "original_value_sha256": "57aad67ecea300a9b693a2024bba381245a81efe4bc94ab3338c561d8ad02288"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            4,
+            "args",
+            "dataset_name"
+          ],
+          "placeholder": "${DATA_MTIFEVAL_EN}",
+          "original_value_sha256": "fc324e3ef8cec2cdca034e475bdaf9307b515ccb3b74c354d69203737f2e9977"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            5,
+            "args",
+            "dataset_name"
+          ],
+          "placeholder": "${DATA_MTIFEVAL_FI}",
+          "original_value_sha256": "4922c812f5ce900646e869a8b77c397c567b588dda04206d5568d4c4e213d2dd"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            6,
+            "args",
+            "dataset_path"
+          ],
+          "placeholder": "${DATA_EU_THINK}",
+          "original_value_sha256": "827c8f7d2a57eb35892954c86e3ddecab42171fb1f9571c556a7b2b832593210"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            6,
+            "args",
+            "judge_model_path"
+          ],
+          "placeholder": "${JUDGE_MODEL}",
+          "original_value_sha256": "ab0222a4ae3ed17e7ff509f0fc7f3ddbdbab44a86f27cbeb1016d802d3aad183"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            6,
+            "args",
+            "rm_server_url"
+          ],
+          "placeholder": "${JUDGE_URL}",
+          "original_value_sha256": "985968e15dc74a001c56789b473e7ff290de54d5bb23ac0cdf2db34a96cee1bd"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            7,
+            "args",
+            "dataset_path"
+          ],
+          "placeholder": "${DATA_EU_NO_THINK}",
+          "original_value_sha256": "234443539b6ada37ad6244bbb87062877b1fe52da114593ace084d974a432948"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            7,
+            "args",
+            "judge_model_path"
+          ],
+          "placeholder": "${JUDGE_MODEL}",
+          "original_value_sha256": "ab0222a4ae3ed17e7ff509f0fc7f3ddbdbab44a86f27cbeb1016d802d3aad183"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            7,
+            "args",
+            "rm_server_url"
+          ],
+          "placeholder": "${JUDGE_URL}",
+          "original_value_sha256": "985968e15dc74a001c56789b473e7ff290de54d5bb23ac0cdf2db34a96cee1bd"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            8,
+            "args",
+            "dataset_path"
+          ],
+          "placeholder": "${DATA_SAFETY}",
+          "original_value_sha256": "d779ffeefda640bfd5bc7de9318ce11f4f22cad5baebf08e4c490866da62732d"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            8,
+            "args",
+            "judge_model_path"
+          ],
+          "placeholder": "${JUDGE_MODEL}",
+          "original_value_sha256": "ab0222a4ae3ed17e7ff509f0fc7f3ddbdbab44a86f27cbeb1016d802d3aad183"
+        },
+        {
+          "path": [
+            "train",
+            "env",
+            8,
+            "args",
+            "rm_server_url"
+          ],
+          "placeholder": "${JUDGE_URL}",
+          "original_value_sha256": "985968e15dc74a001c56789b473e7ff290de54d5bb23ac0cdf2db34a96cee1bd"
+        }
+      ],
+      "nonbinding_content_sha256": "5a4f6f3a422aa5f7bd7e6deef47d731b04f0cddc90362e30b308b6b1bc7c4538"
+    },
+    "run3d_j67615/train_config.toml": {
+      "source_path": "configs/rl/executed/run3d_j67615/train_config.toml",
+      "source_url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/rl/executed/run3d_j67615/train_config.toml",
+      "source_sha256": "b344d46d218880778b9ce4db389147a436c2b341b951dc87ec4a895d290ccbac",
+      "template_sha256": "83d4ceeaf51dbd9b0ff39dbcb243f6c7679bc4b7a005c1d05129c974b026beaa",
+      "binding_replacements": [
+        {
+          "path": [
+            "model",
+            "name"
+          ],
+          "placeholder": "${POLICY_MODEL}",
+          "original_value_sha256": "fc959ae2eb3fee3843dd8521d98df3118c80de814f877be9946a5c8c5670bde3"
+        },
+        {
+          "path": [
+            "weight_broadcast",
+            "host"
+          ],
+          "placeholder": "${WEIGHT_BROADCAST_LISTEN_HOST}",
+          "original_value_sha256": "19e36255972107d42b8cecb77ef5622e842e8a50778a6ed8dd1ce94732daca9e"
+        }
+      ],
+      "nonbinding_content_sha256": "01440f6a503a80ea54456aea7356e1c5a264251de2f28005e25e2710153f7079"
+    }
+  },
+  "runs": {
+    "run1_j66852": {
+      "configured_max_steps": 240,
+      "trainer_max_steps": 240,
+      "rollout_endpoints": 32,
+      "required_bindings": [
+        "DATA_EU_NO_THINK",
+        "DATA_EU_THINK",
+        "DATA_IFEVAL_EN",
+        "DATA_IFEVAL_FI",
+        "DATA_MATH_EN",
+        "DATA_MATH_FI",
+        "DATA_MTIFEVAL_EN",
+        "DATA_MTIFEVAL_FI",
+        "DATA_SAFETY",
+        "JUDGE_MODEL",
+        "JUDGE_URL",
+        "POLICY_MODEL",
+        "ROLLOUT_URL_01",
+        "ROLLOUT_URL_02",
+        "ROLLOUT_URL_03",
+        "ROLLOUT_URL_04",
+        "ROLLOUT_URL_05",
+        "ROLLOUT_URL_06",
+        "ROLLOUT_URL_07",
+        "ROLLOUT_URL_08",
+        "ROLLOUT_URL_09",
+        "ROLLOUT_URL_10",
+        "ROLLOUT_URL_11",
+        "ROLLOUT_URL_12",
+        "ROLLOUT_URL_13",
+        "ROLLOUT_URL_14",
+        "ROLLOUT_URL_15",
+        "ROLLOUT_URL_16",
+        "ROLLOUT_URL_17",
+        "ROLLOUT_URL_18",
+        "ROLLOUT_URL_19",
+        "ROLLOUT_URL_20",
+        "ROLLOUT_URL_21",
+        "ROLLOUT_URL_22",
+        "ROLLOUT_URL_23",
+        "ROLLOUT_URL_24",
+        "ROLLOUT_URL_25",
+        "ROLLOUT_URL_26",
+        "ROLLOUT_URL_27",
+        "ROLLOUT_URL_28",
+        "ROLLOUT_URL_29",
+        "ROLLOUT_URL_30",
+        "ROLLOUT_URL_31",
+        "ROLLOUT_URL_32",
+        "WEIGHT_BROADCAST_HOST",
+        "WEIGHT_BROADCAST_LISTEN_HOST"
+      ],
+      "environment_ratios": {
+        "english-math": 0.15,
+        "finnish-math": 0.1,
+        "ifeval-en": 0.1,
+        "ifeval-fi": 0.1,
+        "mtifeval-en": 0.08,
+        "mtifeval-fi": 0.07,
+        "judge-eu31-think": 0.15,
+        "judge-eu31-nothink": 0.1,
+        "judge-safety-nothink": 0.15
+      },
+      "global_lineage": "g60 to g150 in the retained restart; initial g0-g60 config absent",
+      "policy_input": "Retained global-step-60 checkpoint, not a fresh pre-RL SFT model",
+      "selected_local_step": 90
+    },
+    "run2_j67029": {
+      "configured_max_steps": 250,
+      "trainer_max_steps": 250,
+      "rollout_endpoints": 32,
+      "required_bindings": [
+        "DATA_EU_NO_THINK",
+        "DATA_EU_THINK",
+        "DATA_IFEVAL_EN",
+        "DATA_IFEVAL_FI",
+        "DATA_MATH_EN",
+        "DATA_MATH_FI",
+        "DATA_MTIFEVAL_EN",
+        "DATA_MTIFEVAL_FI",
+        "DATA_SAFETY",
+        "EXCLUDE_TASKS_PATH",
+        "JUDGE_MODEL",
+        "JUDGE_URL",
+        "POLICY_MODEL",
+        "ROLLOUT_URL_01",
+        "ROLLOUT_URL_02",
+        "ROLLOUT_URL_03",
+        "ROLLOUT_URL_04",
+        "ROLLOUT_URL_05",
+        "ROLLOUT_URL_06",
+        "ROLLOUT_URL_07",
+        "ROLLOUT_URL_08",
+        "ROLLOUT_URL_09",
+        "ROLLOUT_URL_10",
+        "ROLLOUT_URL_11",
+        "ROLLOUT_URL_12",
+        "ROLLOUT_URL_13",
+        "ROLLOUT_URL_14",
+        "ROLLOUT_URL_15",
+        "ROLLOUT_URL_16",
+        "ROLLOUT_URL_17",
+        "ROLLOUT_URL_18",
+        "ROLLOUT_URL_19",
+        "ROLLOUT_URL_20",
+        "ROLLOUT_URL_21",
+        "ROLLOUT_URL_22",
+        "ROLLOUT_URL_23",
+        "ROLLOUT_URL_24",
+        "ROLLOUT_URL_25",
+        "ROLLOUT_URL_26",
+        "ROLLOUT_URL_27",
+        "ROLLOUT_URL_28",
+        "ROLLOUT_URL_29",
+        "ROLLOUT_URL_30",
+        "ROLLOUT_URL_31",
+        "ROLLOUT_URL_32",
+        "WEIGHT_BROADCAST_HOST",
+        "WEIGHT_BROADCAST_LISTEN_HOST"
+      ],
+      "environment_ratios": {
+        "english-math": 0.16,
+        "finnish-math": 0.11,
+        "ifeval-en": 0.1,
+        "ifeval-fi": 0.1,
+        "mtifeval-en": 0.09,
+        "mtifeval-fi": 0.08,
+        "judge-eu31-think": 0.18,
+        "judge-eu31-nothink": 0.12,
+        "judge-safety-nothink": 0.06
+      },
+      "global_lineage": "g151 to g300",
+      "policy_input": "run1_j66852 weights/step_90 (global step 150)",
+      "selected_local_step": 150,
+      "exclusion_cursor": "exclude_tasks_run1_step150.json; exact bytes not retained in this repository"
+    },
+    "run3d_j67615": {
+      "configured_max_steps": 150,
+      "trainer_max_steps": 150,
+      "rollout_endpoints": 32,
+      "required_bindings": [
+        "DATA_EU_NO_THINK",
+        "DATA_EU_THINK",
+        "DATA_IFEVAL_EN",
+        "DATA_IFEVAL_FI",
+        "DATA_MATH_EN",
+        "DATA_MATH_FI",
+        "DATA_MTIFEVAL_EN",
+        "DATA_MTIFEVAL_FI",
+        "DATA_SAFETY",
+        "EXCLUDE_TASKS_PATH",
+        "JUDGE_MODEL",
+        "JUDGE_URL",
+        "POLICY_MODEL",
+        "ROLLOUT_URL_01",
+        "ROLLOUT_URL_02",
+        "ROLLOUT_URL_03",
+        "ROLLOUT_URL_04",
+        "ROLLOUT_URL_05",
+        "ROLLOUT_URL_06",
+        "ROLLOUT_URL_07",
+        "ROLLOUT_URL_08",
+        "ROLLOUT_URL_09",
+        "ROLLOUT_URL_10",
+        "ROLLOUT_URL_11",
+        "ROLLOUT_URL_12",
+        "ROLLOUT_URL_13",
+        "ROLLOUT_URL_14",
+        "ROLLOUT_URL_15",
+        "ROLLOUT_URL_16",
+        "ROLLOUT_URL_17",
+        "ROLLOUT_URL_18",
+        "ROLLOUT_URL_19",
+        "ROLLOUT_URL_20",
+        "ROLLOUT_URL_21",
+        "ROLLOUT_URL_22",
+        "ROLLOUT_URL_23",
+        "ROLLOUT_URL_24",
+        "ROLLOUT_URL_25",
+        "ROLLOUT_URL_26",
+        "ROLLOUT_URL_27",
+        "ROLLOUT_URL_28",
+        "ROLLOUT_URL_29",
+        "ROLLOUT_URL_30",
+        "ROLLOUT_URL_31",
+        "ROLLOUT_URL_32",
+        "WEIGHT_BROADCAST_HOST",
+        "WEIGHT_BROADCAST_LISTEN_HOST"
+      ],
+      "environment_ratios": {
+        "english-math": 0.16,
+        "finnish-math": 0.11,
+        "ifeval-en": 0.1,
+        "ifeval-fi": 0.1,
+        "mtifeval-en": 0.09,
+        "mtifeval-fi": 0.08,
+        "judge-eu31-think": 0.18,
+        "judge-eu31-nothink": 0.12,
+        "judge-safety-nothink": 0.06
+      },
+      "global_lineage": "g301 to g450",
+      "policy_input": "run2_j67029 weights/step_150 (global step 300)",
+      "selected_local_step": 150,
+      "exclusion_cursor": "exclude_tasks_run2_step150.json; exact bytes not retained in this repository"
+    }
+  },
+  "limitations": [
+    "Initial g0-g60 orchestrator/trainer configuration was not archived.",
+    "Run1 configured max_steps=240 and Run2 max_steps=250 are retained; selected/completed lineage is not the same as configured horizon.",
+    "Run2/Run3d exclusion cursor bytes and exact inventories are external and unavailable here.",
+    "Historical local dataset/checkpoint/container paths are locators, not immutable content identities.",
+    "The reported live NLTK verifier resource repair at global step 344 is not fully specified by a source commit.",
+    "The historical launcher uses smoke defaults and renders configs itself; it does not directly consume these six files."
+  ],
+  "source_references": {
+    "docs/prelude-9b-v3-tech-report-reference.md": {
+      "url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/docs/prelude-9b-v3-tech-report-reference.md",
+      "sha256": "4d04c0a25ad30f7b4e6967a6f1e7817b55473d8d6b2213c617999ee31cd57703"
+    },
+    "scripts/rl/launch_prelude_9b_rlvr.sbatch": {
+      "url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/scripts/rl/launch_prelude_9b_rlvr.sbatch",
+      "sha256": "540c8fbb18285d85ca26095f37ea600e5a88d39c6d8565530008fae8e4b9aa75"
+    },
+    "scripts/rl/preflight_rlvr.py": {
+      "url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/scripts/rl/preflight_rlvr.py",
+      "sha256": "2e9db64f7ff522f94d8539637658cfbc3449bb18a0c0bf1ddbe3ca1fc5add863"
+    },
+    "scripts/rl/archive_rl_traces.sh": {
+      "url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/scripts/rl/archive_rl_traces.sh",
+      "sha256": "37da12b8c9f1dff571548a79385db4eaa88d4876552b31606821cc84440aa892"
+    }
+  },
+  "validation": {
+    "method": "Parse source/template TOMLs and compare complete structures after normalizing only listed string binding leaves.",
+    "toml_files": 6,
+    "binding_leaves": 155,
+    "all_nonbinding_values_unchanged": true,
+    "all_numeric_and_boolean_values_unchanged": true,
+    "nine_environment_ratios_sum_to_one": true,
+    "prime_runtime_executed": false
+  }
+}

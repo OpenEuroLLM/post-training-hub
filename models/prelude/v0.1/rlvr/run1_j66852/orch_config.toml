@@ -1,0 +1,220 @@
+# Historical recipe template; bind ${...} values before using PrimeRL.
+# Status: historical_recipe_not_runtime_qualified. Source and hashes: ../provenance.json
+# Portable prime-rl@poro3 Orchestrator Config Template — Prelude 9B Mixed RLVR
+# Substitute  placeholders (handled automatically by scripts/rl/launch_prelude_9b_rlvr.sbatch).
+
+batch_size = 1024
+group_size = 8
+max_steps = 240
+max_off_policy_steps = 10
+seq_len = 32768
+oversampling_factor = 2.0
+
+[algo]
+type = "grpo"
+
+[algo.length_penalty]
+type = "linear"
+num_output_tokens_weight = 0.05
+num_input_tokens_weight = 0.0
+num_turns_weight = 0.0
+think_end_token_id = 17
+
+[model]
+name = "${POLICY_MODEL}"
+
+[model.client]
+dp_rank_count = 1
+base_url = ["${ROLLOUT_URL_01}", "${ROLLOUT_URL_02}", "${ROLLOUT_URL_03}", "${ROLLOUT_URL_04}", "${ROLLOUT_URL_05}", "${ROLLOUT_URL_06}", "${ROLLOUT_URL_07}", "${ROLLOUT_URL_08}", "${ROLLOUT_URL_09}", "${ROLLOUT_URL_10}", "${ROLLOUT_URL_11}", "${ROLLOUT_URL_12}", "${ROLLOUT_URL_13}", "${ROLLOUT_URL_14}", "${ROLLOUT_URL_15}", "${ROLLOUT_URL_16}", "${ROLLOUT_URL_17}", "${ROLLOUT_URL_18}", "${ROLLOUT_URL_19}", "${ROLLOUT_URL_20}", "${ROLLOUT_URL_21}", "${ROLLOUT_URL_22}", "${ROLLOUT_URL_23}", "${ROLLOUT_URL_24}", "${ROLLOUT_URL_25}", "${ROLLOUT_URL_26}", "${ROLLOUT_URL_27}", "${ROLLOUT_URL_28}", "${ROLLOUT_URL_29}", "${ROLLOUT_URL_30}", "${ROLLOUT_URL_31}", "${ROLLOUT_URL_32}"]
+
+[wandb]
+project = "prelude-9b-rl"
+name = "prelude9b-triosafe-rl-32k-s60-clean-j66852-orch"
+offline = false
+
+[wandb.log_extras]
+samples = false
+
+[train.sampling]
+temperature = 1.0
+max_completion_tokens = 32768
+
+# Prelude 9B has no <|endoftext|>; default renderer calls Prelude's chat_template.jinja directly.
+[renderer]
+name = "default"
+reasoning_parser = "think"
+tool_parser = "qwen3"
+enable_thinking = true
+
+[ckpt]
+interval = 10
+keep_last = 3
+resume_step = -1
+wait_for_weights_timeout = 1800
+
+# --- 1. Hard Verifiable Math (25%: prevents reasoning regression + drives concise CoT) ---
+[[train.env]]
+id = "math-env"
+name = "english-math"
+ratio = 0.15
+
+[train.env.args]
+dataset_name = "${DATA_MATH_EN}"
+dataset_subset = "default"
+question_key = "problem"
+answer_key = "answer"
+math_verify_max_workers = 64
+math_verify_timeout = 60
+
+[[train.env]]
+id = "math-env"
+name = "finnish-math"
+ratio = 0.10
+
+[train.env.args]
+dataset_name = "${DATA_MATH_FI}"
+dataset_subset = "default"
+question_key = "translated_problem"
+answer_key = "answer"
+math_verify_max_workers = 64
+math_verify_timeout = 60
+
+# --- 2. Strict Instruction Following EN + FI (35%; single-turn opts out of length penalty) ---
+[[train.env]]
+id = "dolci-ifeval-env"
+name = "ifeval-en"
+ratio = 0.10
+
+[train.env.algo]
+type = "grpo"
+
+[train.env.args]
+dataset_name = "${DATA_IFEVAL_EN}"
+reasoning_model = true
+system_prompt = ""
+language_reward_weight = 0.25
+language_reward_scope = "answer"
+
+[[train.env]]
+id = "dolci-ifeval-env-fi"
+name = "ifeval-fi"
+ratio = 0.10
+
+[train.env.algo]
+type = "grpo"
+
+[train.env.args]
+dataset_name = "${DATA_IFEVAL_FI}"
+reasoning_model = true
+system_prompt = ""
+language_reward_weight = 0.25
+language_reward_scope = "answer"
+
+[[train.env]]
+id = "dolci-mtifeval-env"
+name = "mtifeval-en"
+ratio = 0.08
+
+[train.env.args]
+dataset_name = "${DATA_MTIFEVAL_EN}"
+reasoning_model = true
+system_prompt = ""
+language_reward_weight = 0.25
+language_reward_scope = "answer"
+
+[[train.env]]
+id = "dolci-mtifeval-env-fi"
+name = "mtifeval-fi"
+ratio = 0.07
+
+[train.env.args]
+dataset_name = "${DATA_MTIFEVAL_FI}"
+reasoning_model = true
+system_prompt = ""
+language_reward_weight = 0.25
+language_reward_scope = "answer"
+
+# --- 3. EU32 Language Compliance + Quality (/think 15% + /no_think 10%) ---
+[[train.env]]
+id = "rubric-judge-env"
+name = "judge-eu31-think"
+ratio = 0.15
+
+[train.env.args]
+custom_rm = true
+judge_model_path = "${JUDGE_MODEL}"
+rm_server_url = "${JUDGE_URL}"
+judge_prompt_style = "legacy"
+max_judge_tokens = 256
+dataset_path = "${DATA_EU_THINK}"
+use_finnish = false
+system_prompt = ""
+language_reward_weight = 0.30
+language_reward_scope = "answer"
+
+[[train.env]]
+id = "rubric-judge-env"
+name = "judge-eu31-nothink"
+ratio = 0.10
+
+[train.env.algo]
+type = "grpo"
+
+[train.env.sampling]
+max_completion_tokens = 2048
+extra_body = { chat_template_kwargs = { enable_thinking = false } }
+
+[train.env.args]
+custom_rm = true
+judge_model_path = "${JUDGE_MODEL}"
+rm_server_url = "${JUDGE_URL}"
+judge_prompt_style = "legacy"
+max_judge_tokens = 256
+dataset_path = "${DATA_EU_NO_THINK}"
+use_finnish = false
+system_prompt = ""
+language_reward_weight = 0.35
+language_reward_scope = "answer"
+
+# --- 4. Balanced Safety / Refusal Calibration (/no_think 15%) ---
+[[train.env]]
+id = "rubric-judge-env"
+name = "judge-safety-nothink"
+ratio = 0.15
+
+[train.env.algo]
+type = "grpo"
+
+[train.env.sampling]
+max_completion_tokens = 2048
+extra_body = { chat_template_kwargs = { enable_thinking = false } }
+
+[train.env.args]
+custom_rm = true
+judge_model_path = "${JUDGE_MODEL}"
+rm_server_url = "${JUDGE_URL}"
+judge_prompt_style = "legacy"
+max_judge_tokens = 256
+dataset_path = "${DATA_SAFETY}"
+use_finnish = false
+system_prompt = ""
+language_reward_weight = 0.20
+language_reward_scope = "answer"
+
+[[pre_batch_filters]]
+type = "gibberish"
+enforce = false
+
+[[pre_batch_filters]]
+type = "repetition"
+enforce = false
+
+[[pre_batch_filters]]
+type = "zero_advantage"
+enforce = true
+
+[weight_broadcast]
+type = "nccl"
+host = "${WEIGHT_BROADCAST_HOST}"
+port = 29501
+inference_world_size = 32
