@@ -10,7 +10,7 @@ Campaigns live under `models/<line>/<release>/`. The active Prelude proposal is 
 uv run hub campaign check models/prelude/next/campaign.yaml
 ```
 
-Edit authored scientific YAML—such as training hyperparameters in [`models/prelude/next/configs/sft.yaml`](../models/prelude/next/configs/sft.yaml)—and commit those changes in Git. Keep filled local bindings, private data samples, and checkpoints outside Git.
+Edit authored scientific YAML—such as training hyperparameters in [`models/prelude/next/configs/sft-native.yaml`](../models/prelude/next/configs/sft-native.yaml)—and commit those changes in Git. Keep filled local bindings, private data samples, and checkpoints outside Git.
 
 ## 2. Sample, review, and mix datasets
 
@@ -49,7 +49,7 @@ Successful sampling is not dataset approval. Before using a source in an experim
 
 ## 3. Prepare and run native SFT
 
-Copy [`examples/bindings/prelude-local.yaml`](../examples/bindings/prelude-local.yaml) outside Git, point it to your pinned `OpenEuroLLM/post-training` checkout, local weights, tokenizer, chat template, reviewed `.jsonl` subset, and an existing output directory you own, then prepare a handoff into a fresh directory:
+Copy [`examples/bindings/prelude-local.yaml`](../examples/bindings/prelude-local.yaml) outside Git. Bind your pinned trainer checkout, local weights/tokenizer/template, reviewed `.jsonl` subset, output directory and native site configuration. Then prepare a handoff into a fresh directory:
 
 ```bash
 uv run hub campaign prepare models/prelude/next/campaign.yaml \
@@ -57,18 +57,23 @@ uv run hub campaign prepare models/prelude/next/campaign.yaml \
   --output /path/to/new-prepared-run
 ```
 
-Inspect `config.yaml`, `preparation.json`, `command.json`, and the generated `README.md`, then run `command.json`'s exact `argv` and `cwd` in your pinned `OpenEuroLLM/post-training` environment on a single allocated GPU. See [`models/prelude/next/README.md`](../models/prelude/next/README.md) for the exact launch command and what `launch.py` verifies before training.
+Inspect `config.yaml`, `preparation.json`, `command.json`, and the generated `README.md`. Run the recorded command through **one scheduler task** on an owned node with the declared GPU count. Its native launcher owns the container and distributed processes; keep the recorded `flock` wrapper to prevent simultaneous attempts on the same run. See [`models/prelude/next/README.md`](../models/prelude/next/README.md) and [native integration](NATIVE_INTEGRATION.md) for the supported profile and upstream patch.
 
-The recorded `cwd` is a fresh `<run-name>.execution` directory under your output
+The recorded `cwd` is a fresh attempt directory under your output
 root. Scheduler scripts and step evidence belong there; the native checkout and
 prepared handoff stay immutable.
 
-Generated handoffs are immutable: edit the authored YAML and prepare a fresh directory for every change. CPU consumer checks and the bounded native GPU workflow on LUMI pass; [qualification details](../qualification/lumi/README.md) record the tiny synthetic model and tested boundaries.
+Generated handoffs are immutable: edit the authored YAML and prepare a fresh directory for every change. For an interrupted run with unchanged inputs, use `continuation: resume` and `resume_handoff` in a new binding. Native CPU preparation passes with packed and unpacked fixtures; [progress](PROGRESS.md) records current runtime qualification separately from the earlier single-GPU result.
 
-After execution, run `uv run hub campaign collect /path/to/new-prepared-run
---output /path/to/new-evidence-dir` to retain native configs, metrics, Trainer
-history and checkpoint inventories for review. Missing process-exit evidence
-remains partial; a file inventory does not prove safe resume.
+After execution, collect the native configuration, metrics, history and checkpoint inventory:
+
+```bash
+uv run hub campaign collect /path/to/new-prepared-run \
+  --output /path/to/new-evidence-dir \
+  --execution-receipt /path/to/attempt-process-result.json
+```
+
+Missing process-exit evidence remains partial; a file inventory does not prove correct full-state resume.
 
 ## 4. Evaluate, review, and check release readiness
 
