@@ -1,0 +1,101 @@
+{
+  "baseline_id": "sha256:e0bdece42dc4459ac791a2c01e9e35583cca3a5f9dd01b28ae25f40822e78319",
+  "blocked": [],
+  "candidate_id": "sha256:1fc31492e2cd95a2f33aad9ef1e4dd56f6a7b2ff6a930a4ac39f1d7924cbb2e7",
+  "checks": [
+    {
+      "atol": 0.005,
+      "bitwise_match": true,
+      "dtype": "bfloat16",
+      "exact_numeric_match": true,
+      "max_absolute_error": 0.0,
+      "name": "fixed-matmul-v1",
+      "passed": true,
+      "reference_passed": true,
+      "rtol": 0.005
+    },
+    {
+      "atol": 1e-06,
+      "bitwise_match": true,
+      "dtype": "float32",
+      "exact_numeric_match": true,
+      "max_absolute_error": 0.0,
+      "name": "fixed-matmul-v1",
+      "passed": true,
+      "reference_passed": true,
+      "rtol": 1e-06
+    }
+  ],
+  "claim": "Only the named synthetic probes are compared. Runtime provenance is recorded, not authenticated; no model-quality, full-training or evaluation-equivalence claim.",
+  "comparator_sha256": "sha256:e937f38ad7c9415da372b81167396dcee576f3c2864a215e681ed0569d1d401c",
+  "comparison_id": "sha256:5d844ae918576929672533c0c09f5609a4e5063c0c0e46d0d369109fc5051320",
+  "comparison_type": "same_environment_repeat",
+  "controller_binding": "verified",
+  "controller_bindings": {
+    "baseline": {
+      "execution_sha256": "sha256:eb3fd3f23368155029fc835a8deb1de692b4767e70c0844cf1d629a5fd573bde",
+      "journal_sha256": "sha256:cbe87bd5fc235e51fedb85ef45f046fe808b3b472968cb7710f0390ce660477d",
+      "receipt_sha256": "sha256:4f22a5b8e46f644c36f9e70d98b58335430dea29c312b1d965ff2564b7c8d879",
+      "site_sha256": "sha256:82b8c55d72f1804644aa4689fab44b7e154bb8d813cd2e82d4eba64bcd747df6",
+      "source_commit": "680c803e49679f1d1eecdbdabb6e7fa7151e7eab"
+    },
+    "candidate": {
+      "execution_sha256": "sha256:644f700b713f6d2830863c12a85916d1f44318fc5eb02b7ddda729a4b7daa6d5",
+      "journal_sha256": "sha256:cbe87bd5fc235e51fedb85ef45f046fe808b3b472968cb7710f0390ce660477d",
+      "receipt_sha256": "sha256:4f61c9e784e67189bca777d64e79471e24c64d8a7d4216fb88ce021a811e0bba",
+      "site_sha256": "sha256:82b8c55d72f1804644aa4689fab44b7e154bb8d813cd2e82d4eba64bcd747df6",
+      "source_commit": "680c803e49679f1d1eecdbdabb6e7fa7151e7eab"
+    }
+  },
+  "determinism": {
+    "algorithms": true,
+    "allow_tf32": false,
+    "cudnn_allow_tf32": false,
+    "float32_matmul_precision": "highest",
+    "seed": 7,
+    "workspace_config": ":4096:8"
+  },
+  "environment_changed": false,
+  "kind": "environment_comparison",
+  "policy": {
+    "kind": "environment_comparison_policy",
+    "numeric_probes": [
+      {
+        "atol": 1e-06,
+        "dtype": "float32",
+        "inputs_sha256": "sha256:8f6f9f9abaefd67f48de68da76ed30bf55fe150ec919b33d13f5e8a9e3205c3a",
+        "name": "fixed-matmul-v1",
+        "reference_atol": 1e-06,
+        "reference_rtol": 1e-06,
+        "rtol": 1e-06
+      },
+      {
+        "atol": 0.005,
+        "dtype": "bfloat16",
+        "inputs_sha256": "sha256:8f6f9f9abaefd67f48de68da76ed30bf55fe150ec919b33d13f5e8a9e3205c3a",
+        "name": "fixed-matmul-v1",
+        "reference_atol": 0.005,
+        "reference_rtol": 0.005,
+        "rtol": 0.005
+      }
+    ],
+    "required_packages": [
+      "torch"
+    ],
+    "schema_version": 2,
+    "scope": "synthetic_execution_smoke"
+  },
+  "policy_file_sha256": "sha256:6466f061fd24f9da107aa991daed5e9c8a7e172046431c2a274a5bebd85eab5e",
+  "policy_id": "sha256:c1e79fdd10c669ec6cf34ba9c34291e113bca45c8f50848de8bbd805a43b1e7c",
+  "release_eligible": false,
+  "runtime_differences": {},
+  "schema_version": 1,
+  "scope": "synthetic_execution_smoke",
+  "status": "passed",
+  "training_parity_qualified": false,
+  "unverified": [
+    "producer authenticity",
+    "full model/training/evaluation parity"
+  ],
+  "worker_sha256": "sha256:5d9683a64252acee416fade72752865c20aaac2af1c555ebb8306109a6344b8f"
+}

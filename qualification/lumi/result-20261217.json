@@ -1,0 +1,384 @@
+{
+  "allocation_released": {
+    "elapsed_seconds": 2481,
+    "only_owned_job_cancelled": true,
+    "owner_verified": true,
+    "receipt": {
+      "bytes": 3572,
+      "sha256": "sha256:6edf9c6a43aade8159605ad5289cdfea46a93b8af2ff34ae7873beabd4acd530"
+    },
+    "requested_at_utc": "2026-12-17T13:21:17.800940+00:00",
+    "terminal_state": "CANCELLED"
+  },
+  "allocation_survived_step_timeout": true,
+  "cross_cluster_numeric_parity": "not_run",
+  "cross_container_numeric_parity": "blocked: second container cannot import torch",
+  "evidence": {
+    "journal": {
+      "bytes": 2364,
+      "sha256": "sha256:cbe87bd5fc235e51fedb85ef45f046fe808b3b472968cb7710f0390ce660477d"
+    },
+    "numeric_repeat_comparison": {
+      "bytes": 3823,
+      "path": "same-environment-repeat-20261217.json",
+      "sha256": "sha256:d4b73d431c5b5043842265109d172b6242926aac62ea8ecd1ac26eec06f7c36d",
+      "source_commit": "3858d8af5a0ae19aa1c94629493f9f057e362e18"
+    },
+    "source_verification": {
+      "bytes": 993,
+      "sha256": "sha256:cedce8c0bf96be5666db011808b3e403070883ea883b52f10b2bf633cc9269c6"
+    }
+  },
+  "execution_backend": "shared SlurmAllocationBackend",
+  "failed_attempts_preserved": [
+    "Manual source-commit label mistyped; that attempt is excluded. A fresh archive-derived source pin and byte-verified rerun replaced it.",
+    "Initial LAIF candidate cannot import torch because libhiprtc.so.6 is absent.",
+    "Initial ad-hoc GPU startup forwarded an absent visibility variable as empty; corrected forwarding of present variables succeeded."
+  ],
+  "gpus_per_step": 1,
+  "image": {
+    "bytes": 10847227904,
+    "sha256": "sha256:80afaea59ea04b8d37722861b047897fb28f89e5c3acaf9f7d31d64539a04f07"
+  },
+  "kind": "execution_site_qualification",
+  "native_training_qualification": {
+    "all_source_bytes_verified": true,
+    "authored_argv_executed_exactly": true,
+    "authored_cwd_executed_exactly": true,
+    "collection_id": "sha256:62662c88dcc0e0f2bfce7c105c72d64a5d4ef8b0dab3d90ee727676e54b148c3",
+    "consumption": {
+      "granularity": "checkpoint_step_only",
+      "max_observed_global_step": 2,
+      "rows": null,
+      "tokens": null
+    },
+    "earlier_attempts": [
+      {
+        "native_training": "failed",
+        "reason": "Multiprocessing Unix socket path too long in scratch TMPDIR. Original failed attempt retained and collected as failed.",
+        "recovery_collection_source_commit": "e5c84b9490d5e4520a825e834aafe275267b357b",
+        "source_commit": "c0efcd4a0fc28b8ff48cf7735b072f3a58538754"
+      },
+      {
+        "initial_collection": "blocked by native default fields in dataset list",
+        "native_training": "completed",
+        "recovery_collection": "completed",
+        "recovery_collection_source_commit": "e5c84b9490d5e4520a825e834aafe275267b357b",
+        "source_commit": "224f0160171ab5007b9b4bc0ddd2143933c39983"
+      },
+      {
+        "corrected_probe_source_commit": "c88954f91106e919785f95a2e5e7f23799f760fa",
+        "probe": "failed",
+        "probe_source_commit": "b2af12789d243a51ae7ac2d112749daa88013235",
+        "reason": "Probe wrongly required the last input token to be supervised EOS; an unsupervised newline follows the supervised EOS. Exact loader and collator checks passed. Original failed probe retained."
+      }
+    ],
+    "evidence": {
+      "collection": {
+        "bytes": 20231,
+        "sha256": "sha256:829dcb0c9f0b69dc6d1f3713ccb7e26f2519087238c108fcd6ebf4c5f2d330cf"
+      },
+      "fixture": {
+        "bytes": 1668,
+        "sha256": "sha256:d359cab127a12bb19f18e0d875ec2b412a417abf24511ba3f0804522d7c1d4dd"
+      },
+      "handoff": {
+        "bytes": 5339,
+        "sha256": "sha256:c534a73865673f8cb5c9470ef8524c8b9e60d575af41d56784fecdcb34daf46c"
+      },
+      "native_postflight": {
+        "bytes": 19170,
+        "sha256": "sha256:52b8d54e845cecdcd3b09512dc6a6a2042d0892af4011604bc00b304aa48cdc7"
+      },
+      "raw_native_preprocessing": {
+        "bytes": 15178,
+        "sha256": "sha256:5ec0458a1f0d9b917666615b66ff08659c75d564111976df55f631c04936bf5f"
+      },
+      "retained_metadata_archive": {
+        "bytes": 100859,
+        "sha256": "sha256:cd9da30cb920dda3ffb4bea988c3b2932989583d83e97e776f055919399c7769"
+      },
+      "source_verification": {
+        "bytes": 8878,
+        "sha256": "sha256:ad20f7eca7caa994581a25ea6635283404f62e431e2486d52ead5f90cf50f87b"
+      },
+      "training_execution": {
+        "bytes": 16280,
+        "sha256": "sha256:8949faa24f1ff444da4bcd7e0cc07664bb1c147c51d791bbb822f09fd70eaacc"
+      }
+    },
+    "fixture_model": "random Qwen3",
+    "fixture_parameters": 4196688,
+    "handoff_id": "sha256:7419560260ea91a0864ead4bee28d137d0b80d0cd7c5e8486c78a169a4e74878",
+    "limitations": [
+      "Synthetic fixture only; no Prelude model-quality claim.",
+      "No distributed training, full-state resume, canonical evaluation or cross-cluster parity qualification.",
+      "Image TRL imports work but distribution-version metadata is absent.",
+      "Native package emits a generic stop-token warning; all four observed fixture targets independently pass exact stop-token supervision checks."
+    ],
+    "lineage_note": "The qualification fixture and execution are explicitly synthetic. The generic native collector retains nullable lineage rather than inventing a simulation claim.",
+    "model_file_pins": {
+      "config.json": {
+        "bytes": 803,
+        "sha256": "sha256:cec21067e01996217858c47f06b5fae22fbf4537a0972b3eace0addfe1452209"
+      },
+      "generation_config.json": {
+        "bytes": 220,
+        "sha256": "sha256:b0acf6dd24933e65eb13af927cc4cd117fbd89c2030f3f23a5b7708f46bfb3f0"
+      },
+      "model.safetensors": {
+        "bytes": 16788136,
+        "sha256": "sha256:32eccc1942954e31ca1b3a6999f8e54455fa9f1b5141d4433bf8d908b0fc4b32"
+      }
+    },
+    "native_collection_simulation": null,
+    "native_collection_status": "completed",
+    "optimizer_steps": 2,
+    "postflight": {
+      "all_final_stop_tokens_supervised": true,
+      "checkpoint_forward_finite": true,
+      "checkpoint_roundtrip_equal": true,
+      "exact_collator_labels": true,
+      "exact_preprocessing": true,
+      "handoff_id": "sha256:7419560260ea91a0864ead4bee28d137d0b80d0cd7c5e8486c78a169a4e74878",
+      "logit_sample": [
+        -0.1474609375,
+        0.04833984375,
+        0.09130859375,
+        0.08447265625,
+        0.04638671875,
+        -0.0478515625,
+        0.0732421875,
+        -0.01165771484375
+      ],
+      "logit_shape": [
+        1,
+        262145
+      ],
+      "logits_float32_sha256": "sha256:e5d07bfee224e4fe6b1689c885dce8b24f504aab77c3a09df441fa1ef1916d4d",
+      "model_quality_claim": false,
+      "preparation_sha256": "sha256:53664e33dc65a96d5b761c4d78c17ec8348b04c7ce2570b516275dc3a6653fdc",
+      "real_gpu_execution": true,
+      "release_eligible": false,
+      "schema_version": 1,
+      "scope": "synthetic_native_training_smoke",
+      "simulation": true,
+      "training_owner": {
+        "repository": "OpenEuroLLM/post-training",
+        "revision": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2"
+      },
+      "training_performed_by_this_check": false,
+      "weights_changed": true,
+      "worker_sha256": "sha256:6a3b72a710777ae2f5f3806f1ded9e4e93a98f8236cccff0041ff9d915156e66"
+    },
+    "prepared_examples": 4,
+    "reported_training_metrics": {
+      "epoch": 0.5,
+      "memory/gpu_peak_allocated_gib": 0.17,
+      "memory/gpu_peak_reserved_gib": 0.28,
+      "num_input_tokens_seen": 376,
+      "throughput/tokens_per_gpu_per_sec": 0,
+      "throughput/tokens_per_sec": 0,
+      "total_flos": 5342208.0,
+      "train_loss": 12.445903778076172,
+      "train_runtime": 4.3538,
+      "train_samples_per_second": 0.459,
+      "train_steps_per_second": 0.459
+    },
+    "scope": "synthetic_native_training_smoke",
+    "simulation": true,
+    "source_commit": "e5c84b9490d5e4520a825e834aafe275267b357b",
+    "source_rows": 2,
+    "status": "passed_bounded_synthetic_native_workflow",
+    "tokenizer_file_pins": {
+      "special_tokens_map.json": {
+        "bytes": 2088,
+        "sha256": "sha256:f73be11ea5da101b0dda538f7558ffaf078b1a6fe547f7e0aca73e057cb6199c"
+      },
+      "tokenizer.json": {
+        "bytes": 37807300,
+        "sha256": "sha256:9f689afc8015be706ca3fe2bb7884534b9c4dc983af3a4bd015dab8435761b98"
+      },
+      "tokenizer_config.json": {
+        "bytes": 24339,
+        "sha256": "sha256:9e41253de9d9cb1e42e29f57535616e2cd11c72e33729c8dbc176e5bdd3f8d9f"
+      }
+    },
+    "upstream": {
+      "repository": "OpenEuroLLM/post-training",
+      "revision": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2"
+    }
+  },
+  "nodes": 1,
+  "numeric_repeat": {
+    "checks": [
+      {
+        "atol": 0.005,
+        "bitwise_match": true,
+        "dtype": "bfloat16",
+        "exact_numeric_match": true,
+        "max_absolute_error": 0.0,
+        "name": "fixed-matmul-v1",
+        "passed": true,
+        "reference_passed": true,
+        "rtol": 0.005
+      },
+      {
+        "atol": 1e-06,
+        "bitwise_match": true,
+        "dtype": "float32",
+        "exact_numeric_match": true,
+        "max_absolute_error": 0.0,
+        "name": "fixed-matmul-v1",
+        "passed": true,
+        "reference_passed": true,
+        "rtol": 1e-06
+      }
+    ],
+    "comparator_sha256": "sha256:e937f38ad7c9415da372b81167396dcee576f3c2864a215e681ed0569d1d401c",
+    "comparison_id": "sha256:5d844ae918576929672533c0c09f5609a4e5063c0c0e46d0d369109fc5051320",
+    "comparison_type": "same_environment_repeat",
+    "controller_binding": "verified",
+    "environment_changed": false,
+    "policy_id": "sha256:c1e79fdd10c669ec6cf34ba9c34291e113bca45c8f50848de8bbd805a43b1e7c",
+    "status": "passed"
+  },
+  "release_eligible": false,
+  "retention": "Full private receipts and failed attempts retained outside Git; this summary omits user, account, node and filesystem details.",
+  "runtime": {
+    "blas_library": "_BlasBackend.Cublaslt",
+    "cpu_affinity_count": 7,
+    "determinism": {
+      "algorithms": true,
+      "allow_tf32": false,
+      "cudnn_allow_tf32": false,
+      "float32_matmul_precision": "highest",
+      "seed": 7,
+      "workspace_config": ":4096:8"
+    },
+    "device": {
+      "architecture": "gfx90a:sramecc+:xnack-",
+      "count": 1,
+      "name": "AMD Radeon Graphics",
+      "total_memory": 68702699520
+    },
+    "driver_version": "6.10.5",
+    "hip": "7.2.53211-97f5574fe2",
+    "packages": {
+      "accelerate": "1.14.0",
+      "datasets": "5.0.0",
+      "torch": "2.9.1+rocm7.2.4.lw.git39497456",
+      "transformers": "5.3.0",
+      "trl": null
+    },
+    "python": "3.12.3",
+    "python_optimize": 0,
+    "rocm_environment": {
+      "HIPBLASLT_LOG_LEVEL": null,
+      "HSA_ENABLE_SDMA": null,
+      "HSA_OVERRIDE_GFX_VERSION": null,
+      "MIOPEN_FIND_MODE": null,
+      "PYTORCH_TUNABLEOP_ENABLED": null,
+      "PYTORCH_TUNABLEOP_TUNING": null,
+      "PYTORCH_TUNABLEOP_VERBOSE": null,
+      "ROCBLAS_LAYER": null,
+      "ROCBLAS_USE_HIPBLASLT": null,
+      "TORCH_BLAS_PREFER_HIPBLASLT": null
+    }
+  },
+  "schema_version": 1,
+  "scope": "synthetic_execution_smoke",
+  "second_container": {
+    "image": {
+      "bytes": 6730846208,
+      "sha256": "sha256:4a5d524d63333d8a51ffff5faec8ffd6d805b3820fddba55aedd86320b8e23d8"
+    },
+    "packages": {
+      "accelerate": "1.16.0",
+      "datasets": "5.2.0",
+      "torch": "2.13.0+rocm7.2.lumi.aif.20261203164655",
+      "transformers": "5.26.0",
+      "trl": "1.19.0"
+    },
+    "qualification_status": "blocked",
+    "reason": "Observed libhiprtc.so.6 missing on torch import; no numeric worker receipt exists.",
+    "torch_import_succeeded": false
+  },
+  "site": "LUMI dev-g",
+  "source_commit": "680c803e49679f1d1eecdbdabb6e7fa7151e7eab",
+  "stages": [
+    {
+      "execution_sha256": "sha256:eb3fd3f23368155029fc835a8deb1de692b4767e70c0844cf1d629a5fd573bde",
+      "expected_state": "completed",
+      "name": "gpu-smoke",
+      "outputs": {
+        "gpu-smoke.json": "sha256:4f22a5b8e46f644c36f9e70d98b58335430dea29c312b1d965ff2564b7c8d879",
+        "gpu-smoke.pt": "sha256:2b28b495d2b548d8b3ae129af2c2bcfe48d502b07c97a29673f9ba34623ffed2"
+      },
+      "passed": true,
+      "state": "completed",
+      "worker_binding": {
+        "allocation": true,
+        "checkpoint_roundtrip": true,
+        "image": true,
+        "python_not_optimized": true,
+        "real_execution": true,
+        "step": true,
+        "weights_changed": true,
+        "worker_source": true
+      }
+    },
+    {
+      "execution_sha256": "sha256:407be9dc90e48ef948ee1b3827d8bd8b21d2eeed30da90f75a27da24c84fbfd5",
+      "expected_state": "timed_out",
+      "name": "timeout",
+      "outputs": {},
+      "passed": true,
+      "state": "timed_out"
+    },
+    {
+      "execution_sha256": "sha256:644f700b713f6d2830863c12a85916d1f44318fc5eb02b7ddda729a4b7daa6d5",
+      "expected_state": "completed",
+      "name": "recovery",
+      "outputs": {
+        "gpu-smoke.json": "sha256:4f61c9e784e67189bca777d64e79471e24c64d8a7d4216fb88ce021a811e0bba",
+        "gpu-smoke.pt": "sha256:2b28b495d2b548d8b3ae129af2c2bcfe48d502b07c97a29673f9ba34623ffed2"
+      },
+      "passed": true,
+      "state": "completed",
+      "worker_binding": {
+        "allocation": true,
+        "checkpoint_roundtrip": true,
+        "image": true,
+        "python_not_optimized": true,
+        "real_execution": true,
+        "step": true,
+        "weights_changed": true,
+        "worker_source": true
+      }
+    }
+  ],
+  "status": "completed_bounded_smoke",
+  "training_parity_qualified": false,
+  "validation": [
+    {
+      "focused_tests": 21,
+      "scope": "controller receipt bindings and guards surviving python -O",
+      "source_commit": "680c803e49679f1d1eecdbdabb6e7fa7151e7eab"
+    },
+    {
+      "execution_branches": 152,
+      "execution_statements": 420,
+      "focused_tests": 184,
+      "scope": "execution plus LUMI controller",
+      "source_commit": "224f0160171ab5007b9b4bc0ddd2143933c39983",
+      "statement_and_branch_coverage_percent": 100
+    },
+    {
+      "focused_tests": 25,
+      "scope": "LUMI controller and final supervised stop-token probes",
+      "source_commit": "c88954f91106e919785f95a2e5e7f23799f760fa"
+    }
+  ],
+  "worker_sha256": "sha256:5d9683a64252acee416fade72752865c20aaac2af1c555ebb8306109a6344b8f"
+}
