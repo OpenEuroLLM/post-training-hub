@@ -340,6 +340,9 @@ def test_unresponsive_controller_has_bounded_cleanup(cluster, monkeypatch, vanis
     {"container_options": ["--rocm", "--nv"], "container": "/image.sif"}, {"container_options": ["--rocm"]},
     {"container_binds": "path"}, {"container_binds": ["relative"]}, {"container_binds": [None]},
     {"container_binds": ["/shared:bad"], "container": "/image.sif"},
+    {"container_binds": ["/shared:/short:ro"], "container": "/image.sif"},
+    {"container_binds": ["/shared:"], "container": "/image.sif"},
+    {"container_binds": [":/short"], "container": "/image.sif"},
     {"container_binds": ["/shared,bad"], "container": "/image.sif"},
     {"container_binds": ["/shared\nbad"], "container": "/image.sif"},
     {"container_binds": ["/shared"]},
@@ -358,7 +361,7 @@ def test_site_runtime_options_validate(tmp_path, changes):
 def test_site_modules_container_options_and_quoted_runtime_render(cluster):
     site = replace(cluster.site, modules=("rocm/6.4",), module_init="/etc/profile.d/modules.sh",
                    container="/shared/image with space.sif", container_options=("--rocm",),
-                   container_binds=("/shared_silo", "/path with space"),
+                   container_binds=("/shared_silo", "/path with space", "/owned/long/path:/hub-tmp"),
                    environment={"TOKENIZERS_PARALLELISM": "false", "LABEL": "two words; $(touch escaped)"})
     spec = job(cluster)
     rendered = render_slurm_step(spec, site, "42", cluster.site.work_root / "capture")
@@ -366,6 +369,7 @@ def test_site_modules_container_options_and_quoted_runtime_render(cluster):
     assert "module load rocm/6.4" in rendered
     assert "apptainer exec --cleanenv --rocm" in rendered
     assert "--bind /shared_silo --bind '/path with space'" in rendered
+    assert "--bind /owned/long/path:/hub-tmp" in rendered
     assert "export 'LABEL=two words; $(touch escaped)'" in rendered
     assert '"${container_env[@]}"' in rendered
     assert subprocess.run(["/bin/bash", "-n"], input=rendered, text=True, capture_output=True).returncode == 0
@@ -374,6 +378,7 @@ def test_site_modules_container_options_and_quoted_runtime_render(cluster):
     assert "source /etc/profile.d/modules.sh" in batch
     assert "apptainer exec --cleanenv --rocm" in batch
     assert "--bind /shared_silo --bind '/path with space'" in batch
+    assert "--bind /owned/long/path:/hub-tmp" in batch
     assert site.identity() != cluster.site.identity()
 
 

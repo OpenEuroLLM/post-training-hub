@@ -11,7 +11,15 @@ qos: normal
 container_runtime: singularity
 container: /scratch/project_YOUR_PROJECT/containers/your-pinned-image.sif
 container_options: [--rocm]
-container_binds: [/pfs, /scratch, /appl, /boot, /var/spool/slurmd]
+container_binds:
+  - /pfs
+  - /scratch
+  - /appl
+  - /boot
+  - /var/spool/slurmd
+  # A short in-container path avoids the Unix socket pathname limit in
+  # multiprocessing. Every write still lands in your owned scratch directory.
+  - /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/tmp:/hub-tmp
 resources:
   cpus: 7
   gpus: 1
@@ -19,7 +27,7 @@ resources:
 environment:
   SINGULARITY_CACHEDIR: /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/cache
   SINGULARITY_TMPDIR: /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/tmp
-  TMPDIR: /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/tmp
+  TMPDIR: /hub-tmp
   HF_HOME: /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/cache/huggingface
   XDG_CACHE_HOME: /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/cache
   TORCH_HOME: /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/cache/torch
