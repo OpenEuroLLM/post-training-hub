@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "kind": "native_sft_cpu_qualification",
+  "source_commit": "614ecff581d9cbac7b744ae4815c6ad5b9e4fd79",
+  "native_revision": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2",
+  "source_files": {
+    "src/prelude_hub/sft_run.py": "ba320752855fa73e0a12a82bede15435ff70de2565c330a30af0d101bfacc95f",
+    "src/prelude_hub/native_handoff.py": "dd8f9e82e2f06773a186d7ce681421d4b5f3341cdd4d11479649706b4b39a458",
+    "src/prelude_hub/campaign.py": "85d1f70ebb6a927e4810d9de05c8024aab9c86cda0990aa3dcb31d5309ffb710",
+    "src/prelude_hub/config.py": "628669d4a70c9a4e11af6caa2af346b72fb598c2ef4d890ec59fb61977e9301f",
+    "src/prelude_hub/integration_patches/post-training-native-handoff.patch": "78e96b3c45e60800c6991c8142f6861c016a04a09fdd3a6252388722dadc8a52",
+    "qualification/native/test_native_prepare.py": "807de4e0facdd63a5b419080968a48403046d960b8c6100c6fb0809fa55e4efe",
+    "models/prelude/next/sft/baseline/run.yaml": "1a19dd7ef62bf7b1ad02ac05aadb099f7cd065607f4cd6f4a6c2aa5744e49356",
+    "models/prelude/next/sft/baseline/model.yaml": "c1f4f2dc055fae1ecdea3ae2f0ed4a871484ef5d133360feb3fc3dbc6a808ce1",
+    "models/prelude/next/sft/baseline/train.yaml": "2776dd5659ef4cd2e6ee0cff3461943e06cb4204950b05a9508866e834293397",
+    "qualification/uv.lock": "fc74993680ce439ae5337e30b8113181ac39fba0ac0036fe6c8d245af03f96de",
+    "qualification/native/test_campaign_native.py": "0fb1d7334171afed8e4c398934a16011fa2ac85fbaa68b2e5900b52b6b991962"
+  },
+  "scope": [
+    "Actual upstream prepare_run.py and configuration parsing",
+    "Actual native SFTTrainer construction, with exact tokens, masks and labels for five assistant targets",
+    "Packed and unpacked standalone shipped recipe with declared CPU overrides",
+    "Retained failure followed by fresh preparation; collection and continuation preparation with synthetic process evidence"
+  ],
+  "limitations": [
+    "No generated GPU command executed; no scheduler or container execution",
+    "No optimizer update or full-state optimizer/sampler recovery qualified",
+    "Synthetic tiny random model and conversations do not qualify Prelude model quality or production datasets",
+    "Prepared data/config parity is separate from cross-container or cross-cluster numerical parity"
+  ],
+  "reproduce": "scripts/qualify_native_campaign.sh /path/to/clean/pinned/post-training",
+  "failure_disposition": "Original shipped-example unpacked failure is retained. The persistent lock is expected ownership infrastructure and is deliberately not deleted; the corrected assertion verifies it is the only remaining output-root entry and can be reacquired nonblocking.",
+  "development_runs": [
+    {
+      "id": "standalone-sft-native-20261217",
+      "scope": "Initial campaign and standalone interface qualification with native producer and packed/unpacked trainer construction.",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "junit_sha256": "a0146fe884b86377299014a7a2855e4295c20e43145fd95e2258af3920820697",
+      "log_sha256": "87d50852a568d71e58697b18df9a203d8a8739659b6efd2a8cca77ab393d9d07"
+    },
+    {
+      "id": "standalone-sft-native-negative-20261217",
+      "scope": "Native unknown-setting rejection added to standalone unpacked case.",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "junit_sha256": "dedaf67b33684f33e65e730e2f77449df081cff1c27e990424418b5e6d95723e",
+      "log_sha256": "10552b395ac85f060e37769c243f50b9aeb3d97673324f8edbf2950ea663fd5b"
+    },
+    {
+      "id": "standalone-sft-shipped-20261217",
+      "scope": "Direct shipped standalone recipe: packed passed; unpacked failed because the test incorrectly rejected the persistent ownership lock.",
+      "tests": 2,
+      "failures": 1,
+      "errors": 0,
+      "skips": 0,
+      "junit_sha256": "fb0d944c234eacf579eb846a6ba1a407526a171c0d48ec6d92975b6636357e4a",
+      "log_sha256": "e00c137806d414624f6d777e186ee5c830f96cc5cf913ed30f9c50df73123ba2"
+    },
+    {
+      "id": "standalone-sft-shipped-fix-20261217",
+      "scope": "Corrected unpacked failure-state assertion: only an unheld ownership lock remains, with no run/active attempt.",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "junit_sha256": "0f569e007a1bf69e98162c28a5eab2683cc5665a87df073bec3db6d70a89c7df",
+      "log_sha256": "9d6f3f1252ee9cabd44249caf80e941ac4c9e4e23e1fcd73ad371efc4e7110cd"
+    }
+  ],
+  "development_source_scope": "Earlier incremental test outcomes are retained as development history; they are not reassigned to the final source commit. The final_run below validates the committed source and current test file together.",
+  "final_run": {
+    "id": "standalone-sft-final-614ecff-20261217",
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "junit_sha256": "5a1614a07168730fe7f82d590c1e2e0e62628520e0beb7f9d3c4bd3fd3d3ab29",
+    "log_sha256": "d4de74e3bfe3bfbc3f17845a4159919fc10aca1a0f855160f04da89584578a77"
+  }
+}

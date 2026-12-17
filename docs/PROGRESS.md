@@ -29,6 +29,21 @@ Gemini 4 Neon rewrote the human guides. Existing campaign commands and historica
 paths stay available. Optional composition uses Markdown links and checkpoint
 decisions; no new executable campaign schema has been introduced.
 
+The [standalone implementation review](reviews/standalone-sft.md) led to early
+adapter-contract checks and consistent parse/hash snapshots for both standalone
+and campaign inputs. The final [native CPU qualification](qualifications/standalone-sft-native.json)
+passed all five cases, including both entry points with packed and unpacked
+trainer preparation. It checks actual producer behavior and exact supervision;
+its synthetic terminal receipts do not qualify optimizer recovery or a GPU site.
+
+The [Taskboard evaluation integration](TASKBOARD_EVALUATION.md) now runs bounded
+Multi-IF and M-IFEval generation, official grading, exports and comparisons.
+The shipped patch passed 279 tests at full coverage of its nine targeted modules,
+720 official differential-grading cases and local HTTP failure handling. Language
+ID remains a diagnostic, with explicit abstentions and no calibrated selection
+floor. Code, chat, tools and RULER routes, IFBench qualification, GPQA access and
+broader retention exports remain open; this is not a completed evaluation matrix.
+
 Both [fresh RL authoring trials](reviews/prime-authoring.md) passed 17 independent
 checks plus narrative review. Terra and Luna selected Run 2 local120/global270,
 preserved the original schedule horizons and previous evidence, and correctly
