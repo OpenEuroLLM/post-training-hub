@@ -121,7 +121,19 @@ The controller passes defensive copies of frozen inputs and site config and inde
 
 ## 4. Wrapper pinning, repair scope, and qualification boundary
 
-- **Script path resolution & content hashing:** In `adapters.yaml`, leading `python`/`python3` binds the current CLI's Python executable. Local `.py`/`.sh` paths (or a relative executable with `/`) resolve relative to `adapters.yaml` (never the worker's cwd), and local `.py`/`.sh` scripts are hashed by file content (`script_sha256`) into the lock.
+- **Script path resolution & content hashing:** In `adapters.yaml`, leading `python`/`python3` binds the current CLI's Python executable for simulated adapters. Real adapters retain the literal executable so the worker's site environment, modules or container selects it. Local `.py`/`.sh` paths (or a relative executable with `/`) resolve relative to `adapters.yaml` (never the worker's cwd), preserving executable symlinks, and local `.py`/`.sh` scripts are hashed by file content (`script_sha256`) into the lock.
 - **Pin non-script wrappers explicitly:** For module invocations (`-m my_pkg.bridge`), compiled binaries, or container entrypoints, only the `argv` tokens and `implementation` (`name@version`) enter the lock descriptor—so always bump or commit-pin `implementation` (for example `trl-bridge@a1b2c3d`) whenever the underlying bridge changes.
 - **Evaluation repair adapters:** Built-in `hub replay` registers CPU fixture adapters only (`fixture-judge-v1/v2`, `fixture-exact-match-v1`/`fixture-score-v2`, `fixture-channel-parser-v1`). Real evaluation frameworks own their own upstream replay/repair bridges.
-- **Qualification boundary:** The CPU reference controller enforces `simulation: true` and rejects `simulation: false` (`UNQUALIFIED_ADAPTER`). Real training and evaluation frameworks require separate producer, numerical, and cluster qualification before leaving the simulation boundary.
+- **Qualification boundary:** The default CPU workflow uses simulated adapters. The opt-in `transformers-single-gpu@1` trainer and `transformers-greedy-screen@1` evaluator support real workers with explicit runtime pins and an owned Slurm allocation; follow [GPU_WORKFLOW.md](GPU_WORKFLOW.md). Setting `simulation: false` on another bridge does not qualify it. Real worker receipts retain their execution status separately from synthetic ancestry and workflow-only qualification; neither establishes model quality or release eligibility. Current qualification belongs in [PROGRESS.md](PROGRESS.md).
+
+
+## Upstream WP3 packaging
+
+The GPU configuration helper can bind the separately qualified WP3
+`training-data-packer` to its packaging port. Add `--packer-python` (the Python
+3.14 environment) and `--packer-source` (a clean, pinned upstream checkout) to
+`qualification/gpu/configure.py`; both are optional for the reference GPU trial.
+This is a data-packaging adapter independent of the trainer. Keep its source and
+runtime pins with the generated bindings, and use the
+[qualification controller](../qualification/gpu/README.md) to exercise the selected
+packager through the bounded campaign.

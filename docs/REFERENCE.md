@@ -22,6 +22,7 @@ For technical-report R02/R08 accounting outside the everyday training loop:
 
 ## Maintainer operations & example configs
 
+- [**`docs/EXECUTION_ARCHITECTURE.md`**](EXECUTION_ARCHITECTURE.md) — Shared Slurm adapter, scientific/runtime/site ownership, and small composition changes for multiple clusters
 - [**`docs/OPERATIONS.md`**](OPERATIONS.md) — Schema versioning/deprecation, POSIX `fsync`/`flock` shared-filesystem scale boundaries, and store backup/restore
 - [`examples/clusters/`](../examples/clusters/) — Example local, Slurm-shim, and render-only Slurm site templates
 - [`examples/policies/dataset-admission-v1.yaml`](../examples/policies/dataset-admission-v1.yaml) — Versioned `dataset-admission@1` license allowlist and frontier reviewer policy

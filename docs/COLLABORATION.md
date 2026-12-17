@@ -4,7 +4,7 @@ A passing local run is only half the workflow. On a large team maintaining paral
 
 For everyday local CLI commands, see [**docs/WORKFLOWS.md**](WORKFLOWS.md); for dataset admission before proposing new data, see [**docs/DATASET_REVIEW.md**](DATASET_REVIEW.md); for exporting technical-report tables, see [**docs/REPORTS.md**](REPORTS.md); for executable verification contracts, see [**docs/COLLABORATION_CONTRACT.md**](COLLABORATION_CONTRACT.md).
 
-> **Local-only boundary:** `hub review` and `hub decision export` operate strictly on local files. No CLI command pushes Git branches, opens PRs, submits real cluster jobs, uses GPUs, or uploads packets to GitHub, Hugging Face, or object storage.
+> **Local evidence handoff:** `hub review` and `hub decision export` operate on local files. No hub command pushes Git branches, opens PRs, or uploads packets to GitHub, Hugging Face, or object storage. The separate opt-in [GPU workflow](GPU_WORKFLOW.md) launches real worker steps inside an explicitly bound, existing owned Slurm allocation.
 
 ---
 
@@ -15,7 +15,7 @@ Keep human discussion, small verifiable Git records, and large or restricted byt
 | Surface | What belongs here | What stays out |
 |---|---|---|
 | **GitHub Issues & PRs** | Research questions, affected model release, review discussion, and live task status. | Raw data dumps, unverified tables standing in as the sole evidence record. |
-| **Git Commits** | Authored code, flat YAML configs (`models/<line>/<release>/...`, `clusters/...`), pretty sanitized `review.json` + short `report.md`, and the one scoped team decision file `models/<line>/<release>/release/decisions/<stage>.json`. | Restricted source text, raw model outputs/traces, `.hub/` runtime state, private local paths, credentials, signed temporary URLs. |
+| **Git Commits** | Authored code, flat scientific YAML (`models/<line>/<release>/...`), reusable site templates (`clusters/...`), pretty sanitized `review.json` + short `report.md`, and the one scoped team decision file `models/<line>/<release>/release/decisions/<stage>.json`. | Filled private execution-site files, restricted source text, raw model outputs/traces, `.hub/` runtime state, private local paths, credentials, signed temporary URLs. |
 | **Private Review Packet** (e.g. `.hub/reviews/<name>`) | Full local dependency closure (`packet.json`, `review.json`, `objects/<digest>/`): source snapshots, dataset reviews, data builds, locks, checkpoints, and raw evaluation traces. | Default public sharing (`PRIVATE_NOT_CLEARED_FOR_REDISTRIBUTION`). |
 | **Durable Retained Storage** (internal store or optional Hugging Face) | Long-term immutable copies of private packets, source samples, and reviewer traces, with explicit access rules, retention owner, and pinned revision/digest. | Ephemeral scratch mounts, personal laptop paths, or private/licensed data uploaded to public hubs. |
 
@@ -43,7 +43,7 @@ uv sync --locked --group dev
 uv run hub doctor
 ```
 
-- **Dev machine vs. HPC login vs. compute allocation:** Use an HPC login node only for Git operations, light editing, and inspecting small files. Run `uv run pytest`, `hub build`/`materialize`, and CPU workers inside a CPU allocation (never on a busy login node). Bind execution sites explicitly via `--site local`, `--site slurm-shim`, or a site YAML (`clusters/...`); real GPU/Slurm execution requires separately qualified adapters outside this CPU reference.
+- **Dev machine vs. HPC login vs. compute allocation:** Use an HPC login node for Git operations, light editing, and inspecting small files. Run `uv run pytest`, `hub build`/`materialize`, and CPU workers inside a CPU allocation. Bind execution sites explicitly via `--site local`, `--site slurm-shim`, or a filled site YAML outside Git. Real GPU execution additionally requires explicit GPU adapters and `--allocation JOB_ID`; follow [GPU_WORKFLOW.md](GPU_WORKFLOW.md). Site changes preserve the scientific lock when its code, adapter and numerical-runtime pins remain the same.
 - **Existing checkouts:** Use `hub init . --in-place` if bootstrapping starter files into an existing Git repo (refuses conflicts/symlinks and ensures `/.hub/` and `/samples/` are ignored).
 
 ### 2. Commit authored code and configs BEFORE freezing
