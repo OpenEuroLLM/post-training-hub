@@ -1,10 +1,28 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "kind": "environment_comparison_policy",
   "scope": "synthetic_execution_smoke",
-  "required_packages": ["torch"],
+  "required_packages": [
+    "torch"
+  ],
   "numeric_probes": [
-    {"name": "fixed-matmul-v1", "dtype": "float32", "atol": 0.000001, "rtol": 0.000001},
-    {"name": "fixed-matmul-v1", "dtype": "bfloat16", "atol": 0.005, "rtol": 0.005}
+    {
+      "name": "fixed-matmul-v1",
+      "dtype": "float32",
+      "atol": 1e-06,
+      "rtol": 1e-06,
+      "inputs_sha256": "sha256:8f6f9f9abaefd67f48de68da76ed30bf55fe150ec919b33d13f5e8a9e3205c3a",
+      "reference_atol": 1e-06,
+      "reference_rtol": 1e-06
+    },
+    {
+      "name": "fixed-matmul-v1",
+      "dtype": "bfloat16",
+      "atol": 0.005,
+      "rtol": 0.005,
+      "inputs_sha256": "sha256:8f6f9f9abaefd67f48de68da76ed30bf55fe150ec919b33d13f5e8a9e3205c3a",
+      "reference_atol": 0.005,
+      "reference_rtol": 0.005
+    }
   ]
 }

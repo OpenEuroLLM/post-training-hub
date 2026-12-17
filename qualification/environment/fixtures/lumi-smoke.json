@@ -1,0 +1,198 @@
+{
+  "blas_library": "_BlasBackend.Cublaslt",
+  "checkpoint_roundtrip_equal": true,
+  "cpu_affinity_count": 7,
+  "cpu_sum": 28.0,
+  "determinism": {
+    "algorithms": true,
+    "allow_tf32": false,
+    "cudnn_allow_tf32": false,
+    "float32_matmul_precision": "highest",
+    "seed": 7,
+    "workspace_config": ":4096:8"
+  },
+  "device": {
+    "architecture": "gfx90a:sramecc+:xnack-",
+    "count": 1,
+    "name": "AMD Radeon Graphics",
+    "total_memory": 68702699520
+  },
+  "driver_version": "6.10.5",
+  "hip": "7.2.53211-97f5574fe2",
+  "image": {
+    "bytes": 10847227904,
+    "sha256": "sha256:80afaea59ea04b8d37722861b047897fb28f89e5c3acaf9f7d31d64539a04f07"
+  },
+  "losses": [
+    0.5636894106864929,
+    0.5488660335540771
+  ],
+  "model_quality_claim": false,
+  "numeric_probe_contract": "prelude.environment.numeric@1",
+  "numeric_probes": [
+    {
+      "dtype": "float32",
+      "inputs": {
+        "left": [
+          [
+            0.1,
+            -0.2,
+            0.3,
+            0.4
+          ],
+          [
+            1.25,
+            0.5,
+            -0.75,
+            2.0
+          ]
+        ],
+        "right": [
+          [
+            0.25,
+            -0.5,
+            0.125
+          ],
+          [
+            0.3,
+            0.7,
+            -0.9
+          ],
+          [
+            -0.4,
+            0.8,
+            0.2
+          ],
+          [
+            1.1,
+            -0.6,
+            0.05
+          ]
+        ]
+      },
+      "name": "fixed-matmul-v1",
+      "output": [
+        [
+          0.2849999964237213,
+          -0.1899999976158142,
+          0.27250000834465027
+        ],
+        [
+          2.9625000953674316,
+          -2.075000047683716,
+          -0.34375
+        ]
+      ],
+      "output_bytes_sha256": "sha256:99f86322fde2f5bfb9718807802fa0c9fafa570e14d561f17f9b1547f3a930ed",
+      "output_encoding": "float64-le",
+      "shape": [
+        2,
+        3
+      ]
+    },
+    {
+      "dtype": "bfloat16",
+      "inputs": {
+        "left": [
+          [
+            0.1,
+            -0.2,
+            0.3,
+            0.4
+          ],
+          [
+            1.25,
+            0.5,
+            -0.75,
+            2.0
+          ]
+        ],
+        "right": [
+          [
+            0.25,
+            -0.5,
+            0.125
+          ],
+          [
+            0.3,
+            0.7,
+            -0.9
+          ],
+          [
+            -0.4,
+            0.8,
+            0.2
+          ],
+          [
+            1.1,
+            -0.6,
+            0.05
+          ]
+        ]
+      },
+      "name": "fixed-matmul-v1",
+      "output": [
+        [
+          0.28515625,
+          -0.1904296875,
+          0.2734375
+        ],
+        [
+          2.96875,
+          -2.078125,
+          -0.34375
+        ]
+      ],
+      "output_bytes_sha256": "sha256:d4cf95614e5ac1f6e09e17c0a59d70fdaeac908e9f4dbb5f5cf2c338f6afd5ea",
+      "output_encoding": "float64-le",
+      "shape": [
+        2,
+        3
+      ]
+    }
+  ],
+  "optimizer_steps": 2,
+  "packages": {
+    "accelerate": "1.14.0",
+    "datasets": "5.0.0",
+    "torch": "2.9.1+rocm7.2.4.lw.git39497456",
+    "transformers": "5.3.0",
+    "trl": null
+  },
+  "python": "3.12.3",
+  "python_optimize": 0,
+  "real_gpu_execution": true,
+  "rocm_environment": {
+    "HIPBLASLT_LOG_LEVEL": null,
+    "HSA_ENABLE_SDMA": null,
+    "HSA_OVERRIDE_GFX_VERSION": null,
+    "MIOPEN_FIND_MODE": null,
+    "PYTORCH_TUNABLEOP_ENABLED": null,
+    "PYTORCH_TUNABLEOP_TUNING": null,
+    "PYTORCH_TUNABLEOP_VERBOSE": null,
+    "ROCBLAS_LAYER": null,
+    "ROCBLAS_USE_HIPBLASLT": null,
+    "TORCH_BLAS_PREFER_HIPBLASLT": null
+  },
+  "scheduler": {
+    "SLURM_JOB_ID": "fixture-allocation",
+    "SLURM_STEP_ID": "fixture-step",
+    "SLURMD_NODENAME": "redacted"
+  },
+  "schema_version": 1,
+  "scope": "synthetic_execution_smoke",
+  "visibility": {
+    "CUDA_VISIBLE_DEVICES": null,
+    "GPU_DEVICE_ORDINAL": null,
+    "HIP_VISIBLE_DEVICES": null,
+    "ROCR_VISIBLE_DEVICES": "0"
+  },
+  "wall_seconds": 11.417169347056188,
+  "weights_changed": true,
+  "worker_sha256": "sha256:5d9683a64252acee416fade72752865c20aaac2af1c555ebb8306109a6344b8f",
+  "fixture_provenance": {
+    "source_receipt_sha256": "sha256:4f22a5b8e46f644c36f9e70d98b58335430dea29c312b1d965ff2564b7c8d879",
+    "source_commit": "680c803e49679f1d1eecdbdabb6e7fa7151e7eab",
+    "transformation": "Scheduler identifiers redacted; numeric values and runtime facts retained. Unit-test fixture, not a controller-bound execution receipt."
+  }
+}

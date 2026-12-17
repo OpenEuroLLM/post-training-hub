@@ -5,8 +5,10 @@ with an explicit policy:
 
 ```bash
 uv run python qualification/environment/compare.py \
-  /path/to/baseline/gpu-smoke.json /path/to/candidate/gpu-smoke.json \
+  /path/to/baseline/gpu-smoke/gpu-smoke.json /path/to/candidate/gpu-smoke/gpu-smoke.json \
   --policy qualification/environment/smoke-policy.json \
+  --baseline-journal /path/to/baseline/qualification.json \
+  --candidate-journal /path/to/candidate/qualification.json \
   --output /path/to/new-comparison.json
 ```
 
@@ -22,7 +24,21 @@ policy. It **passes** only for the named probes; container, package and device
 differences remain in the output. Full receipt and policy hashes make the result
 reproducible. Output files are never overwritten.
 
-The included tolerances apply to the tiny fixed matrix probes only. Agree and
+Start with two independent steps in the same environment. They should reproduce
+the probes before comparing different containers. A repeat is labeled
+`same_environment_repeat`; comparing a receipt with itself is blocked. Optional
+journals bind the worker bytes to the controller's image/source pins and actual
+Slurm job/step receipts. Missing journals remain explicitly unverified.
+
+Policy version 2 pins the inputs and checks each output against an independent
+float64 matrix reference as well as the other environment. Reported values must
+be representable in their declared float32/bfloat16 dtype. Pairwise tolerances
+are symmetric: `absolute_error <= atol + rtol * max(abs(a), abs(b))`. Exact
+numeric and byte equality are reported separately.
+
+The included tolerances apply to the tiny fixed matrix probes only. The worker's
+optimizer/checkpoint roundtrip checks are within one environment; this comparison
+does not yet compare full training trajectories. Agree and
 retain a policy before using a comparison to make a decision; do not loosen it
 after observing a failure and report the changed result as the original check.
 
