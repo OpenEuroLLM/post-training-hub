@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import shlex
 import sys
 
 from .config import load_config, load_mapping
@@ -83,6 +84,7 @@ def parser() -> Parser:
     inspect.add_argument("--schema", choices=[*SCHEMAS, "dataset-review"])
     inspect.add_argument("--limit", type=int, default=20)
     inspect.add_argument("--full", action="store_true")
+    inspect.add_argument("--file", help="Read a verified retained UTF-8/JSON file, at most 1 MiB")
     inspect.add_argument("--kind", help="Filter by artifact kind (e.g. build, lock, run, dataset-review)")
     inspect.add_argument("--release")
     build = commands.add_parser("build", help="Canonicalize a bounded local source sample")
@@ -401,6 +403,11 @@ def dispatch(args: argparse.Namespace, hub: Hub) -> dict:
         from .decisions import recommendation
         return recommendation(hub, args.scope)
     if command == "inspect":
+        if args.file is not None:
+            if not args.reference or args.schema or args.full:
+                raise HubError("USAGE", "Use inspect ARTIFACT --file NAME without --schema or --full.", "--file")
+            from .discovery import inspect_file
+            return inspect_file(hub, args.reference, args.file)
         if args.schema:
             if args.schema == "dataset-review":
                 from .admission import REVIEW_SCHEMA
@@ -422,8 +429,13 @@ def dispatch(args: argparse.Namespace, hub: Hub) -> dict:
         item = hub.store.get(artifact_id)
         if args.full:
             return {"id": artifact_id, **item}
-        from .discovery import inspect_summary
-        return {**inspect_summary({"id": artifact_id, **item}), "next": f"hub inspect {artifact_id} --full"}
+        from .discovery import inspect_summary, INSPECT_FILE_BYTES
+        next_command = f"hub inspect {artifact_id} --full"
+        readable = sorted(name for name, entry in item["files"].items() if entry["size"] <= INSPECT_FILE_BYTES)
+        if readable:
+            name = "generation.json" if "generation.json" in readable else readable[0]
+            next_command = f"hub inspect {artifact_id} --file {shlex.quote(name)}"
+        return {**inspect_summary({"id": artifact_id, **item}), "next": next_command}
     if command == "build":
         return hub.build(
             args.path,
@@ -535,6 +547,9 @@ def _short(kind: str, value: str) -> str:
 
 def human_summary(command: str, result: dict, workspace: Path) -> str:
     """Keep the first screen useful; full receipts remain available with --json."""
+    if command == "inspect" and "file" in result and "content" in result:
+        content = json.dumps(result["content"], indent=2, ensure_ascii=False, allow_nan=False) if result["format"] == "json" else result["content"]
+        return f"{result['file']} — {result['size']} bytes; {result['sha256']}\nArtifact: {result['id']}\n\n{content}"
     if command == "capture":
         return f"Retained {result['kind']} capture: {result['capture']}\nExport its accounting with hub report."
     if command == "report":

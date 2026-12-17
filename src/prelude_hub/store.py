@@ -311,11 +311,30 @@ class ArtifactStore:
                 raise HubError("CORRUPT_ARTIFACT", "File size or hash mismatch.", name)
         return manifest
 
-    def read_file(self, artifact_id: str, name: str) -> bytes:
+    def read_file(self, artifact_id: str, name: str, *, max_bytes: int | None = None) -> bytes:
+        if max_bytes is not None and (type(max_bytes) is not int or max_bytes < 1):
+            raise HubError("FILE_READ_LIMIT", "The file read limit must be a positive integer.")
         manifest = self.get(artifact_id)
         if name not in manifest["files"]:
             raise HubError("UNLISTED_FILE", "Readers may only load manifest-listed files.", name)
-        data = _read_regular(self.path(artifact_id) / name)
+        path = self.path(artifact_id) / name
+        if max_bytes is None:
+            data = _read_regular(path)
+        else:
+            hint = "Inspect the file inventory; retain large or binary files for their consuming adapter."
+            if manifest["files"][name]["size"] > max_bytes:
+                raise HubError("FILE_TOO_LARGE", f"File exceeds the {max_bytes}-byte inspection limit.", name, hint)
+            try:
+                with _regular_descriptor(path) as descriptor:
+                    if os.fstat(descriptor).st_size > max_bytes:
+                        raise HubError("FILE_TOO_LARGE", f"File exceeds the {max_bytes}-byte inspection limit.", name, hint)
+                    with os.fdopen(descriptor, "rb", closefd=False) as stream:
+                        data = stream.read(max_bytes + 1)
+            except OSError as exc:
+                raise HubError("INVALID_FILE", "Retained file became unreadable or unsafe during inspection.", name,
+                               "Restore the exact retained file and retry.") from exc
+            if len(data) > max_bytes:
+                raise HubError("FILE_TOO_LARGE", f"File exceeds the {max_bytes}-byte inspection limit.", name, hint)
         if manifest["files"][name] != {"sha256": bytes_digest(data), "size": len(data)}:
             raise HubError("CORRUPT_ARTIFACT", "File changed during read.", name)
         return data

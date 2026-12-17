@@ -3,9 +3,41 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import datetime
+import json
+from pathlib import Path
 from time import perf_counter
 
 from .errors import HubError
+from .verification import verification_operation
+
+INSPECT_FILE_BYTES = 1024 * 1024
+
+
+@verification_operation
+def inspect_file(hub, reference: str, name: str) -> dict:
+    """Read one small retained text file through the verified artifact boundary."""
+    artifact_id = hub.resolve(reference)
+    manifest = hub.store.get(artifact_id)
+    raw = hub.store.read_file(artifact_id, name, max_bytes=INSPECT_FILE_BYTES)
+    try:
+        content = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise HubError("INSPECT_FILE_ENCODING", "This retained file is not UTF-8 text.", name,
+                       "Use its consuming adapter for binary data; inspect the artifact for its file inventory.") from exc
+    if any(ord(char) < 32 and char not in "\t\n\r" or ord(char) == 127 for char in content):
+        raise HubError("INSPECT_FILE_ENCODING", "This retained file contains binary or terminal control bytes.", name,
+                       "Use its consuming adapter for binary data; inspect the artifact for its file inventory.")
+    format_name = "text"
+    if Path(name).suffix.lower() == ".json":
+        try:
+            content = json.loads(content)
+            json.dumps(content, allow_nan=False)
+        except (ValueError, RecursionError) as exc:
+            raise HubError("INSPECT_FILE_JSON", "This retained .json file is not valid finite JSON.", name,
+                           "Check the producing adapter; do not edit retained evidence in place.") from exc
+        format_name = "json"
+    return {"id": artifact_id, "kind": manifest["kind"], "file": name,
+            **manifest["files"][name], "format": format_name, "content": content}
 
 OUTCOMES = {"succeeded", "failed", "incomplete", "unknown", "unresolved"}
 ATTEMPTS = {"run": "run_request", "evaluation_run": "evaluation_request", "merge_run": "merge_request"}
@@ -127,7 +159,8 @@ def inspect_summary(artifact):
             labels["threshold"] = policy["min_score"]
     return {"id": artifact["id"], "kind": kind, "simulation": payload.get("simulation"),
             "labels": labels,
-            "inputs": list(payload.get("inputs", []))}
+            "inputs": list(payload.get("inputs", [])),
+            **({"files": artifact["files"]} if artifact.get("files") else {})}
 
 
 def status(hub, release=None, experiment=None, outcome=None, limit=20, offset=0):
