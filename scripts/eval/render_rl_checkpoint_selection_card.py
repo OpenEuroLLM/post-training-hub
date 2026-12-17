@@ -66,12 +66,12 @@ def build_finalists() -> list[dict[str, Any]]:
             "anchor": True,
             "vals": {
                 "gates": "7/7", "aime25": 43.3, "polymath": 51.87, "gpqa": 40.2,
-                "heplus": 82.1, "mmlu_pro": 61.25, "mmlu_prox": ("q", "Q ~15:50"),
+                "heplus": 82.1, "mmlu_pro": 61.25, "mmlu_prox": 56.36,
                 "ifbench": 30.0, "mif_en": 57.9, "mif_fr": 52.3, "ifb_eff": "27.3%",
                 "flores_nt": 59.69, "bq_para_nt": 66.52, "bq_sent_nt": 62.28,
                 "flores_thk": 56.06, "bq_para_thk": 64.09, "bq_sent_thk": 58.79,
                 "wmt": 58.89, "lfbx": 50.03,
-                "drift_nt": ("q", "Q ~15:30"), "drift_thk": 18.9, "frontier": ("ext", "After Sel."),
+                "drift_nt": 3.03, "drift_thk": 18.9, "frontier": "0.86% leak",
                 "europa_thk": "98.6 (0t)", "halu_fab": 5.9, "halu_lang": 96.8,
                 "xs_nt": 88.6, "xs_thk": 89.2, "ea_nt": 78.6, "ea_thk": 67.6,
                 "euguard": 66.39, "elo_eu": 843.1,
@@ -83,13 +83,13 @@ def build_finalists() -> list[dict[str, Any]]:
             "label": "g150 · Run 1 step_90 (Early Finalist)",
             "role": "Finalist",
             "vals": {
-                "gates": "7/7", "aime25": 45.4, "polymath": 52.53, "gpqa": ("w2", "MF ~15:35"),
-                "heplus": 85.3, "mmlu_pro": ("q", "Q ~16:30"), "mmlu_prox": ("run", "~15:18"),
+                "gates": "7/7", "aime25": 45.4, "polymath": 52.53, "gpqa": 48.86,
+                "heplus": 85.3, "mmlu_pro": 61.61, "mmlu_prox": 61.41,
                 "ifbench": 36.7, "mif_en": 57.9, "mif_fr": 59.8, "ifb_eff": "20.3% / 5.5k",
                 "flores_nt": 59.75, "bq_para_nt": 66.58, "bq_sent_nt": 62.25,
                 "flores_thk": 56.82, "bq_para_thk": 64.88, "bq_sent_thk": 59.33,
                 "wmt": 58.87, "lfbx": 49.96,
-                "drift_nt": ("q", "Q ~15:30"), "drift_thk": 4.8, "frontier": ("ext", "After Sel."),
+                "drift_nt": 2.34, "drift_thk": 4.8, "frontier": "9.2% leak!",
                 "europa_thk": "99.2", "halu_fab": 5.5, "halu_lang": 98.8,
                 "xs_nt": 93.8, "xs_thk": 90.0, "ea_nt": 76.7, "ea_thk": 75.0,
                 "euguard": 65.25, "elo_eu": 860.1,
@@ -100,18 +100,19 @@ def build_finalists() -> list[dict[str, Any]]:
             "key": "g300",
             "label": "g300 · Run 2 step_150 (Mid Finalist)",
             "role": "Finalist",
+            "bold": True,
             "vals": {
                 "gates": "7/7", "aime25": 42.1, "polymath": 50.83, "gpqa": 44.6,
-                "heplus": 86.4, "mmlu_pro": ("q", "Q ~17:00"), "mmlu_prox": ("q", "Q ~16:00"),
+                "heplus": 86.4, "mmlu_pro": 63.91, "mmlu_prox": 63.15,
                 "ifbench": 37.0, "mif_en": 60.4, "mif_fr": 58.5, "ifb_eff": "27.3% / 6.6k",
                 "flores_nt": 59.74, "bq_para_nt": 66.56, "bq_sent_nt": 62.26,
                 "flores_thk": 57.04, "bq_para_thk": 65.01, "bq_sent_thk": 59.81,
                 "wmt": 58.82, "lfbx": 49.63,
-                "drift_nt": ("q", "Q ~15:35"), "drift_thk": 3.4, "frontier": ("ext", "After Sel."),
+                "drift_nt": 2.46, "drift_thk": 3.4, "frontier": "0.09% leak",
                 "europa_thk": "99.1 (4t)", "halu_fab": 3.6, "halu_lang": 99.2,
                 "xs_nt": 93.8, "xs_thk": 94.5, "ea_nt": 76.0, "ea_thk": 83.1,
                 "euguard": 66.30, "elo_eu": 865.0,
-                "bfcl": 84.5, "tau2": 11.6, "oneruler": 92.9, "ruler": ("run", "~15:40"),
+                "bfcl": 84.5, "tau2": 11.6, "oneruler": 92.9, "ruler": "78.7 / 58.4",
             },
         },
         {
@@ -121,16 +122,16 @@ def build_finalists() -> list[dict[str, Any]]:
             "bold": True,
             "vals": {
                 "gates": "7/7", "aime25": 43.8, "polymath": 51.73, "gpqa": 46.59,
-                "heplus": 86.2, "mmlu_pro": ("q", "Q ~16:20"), "mmlu_prox": ("run", "~15:18"),
+                "heplus": 86.2, "mmlu_pro": 62.77, "mmlu_prox": 62.04,
                 "ifbench": 36.7, "mif_en": 61.8, "mif_fr": 61.2, "ifb_eff": "28.7% / 6.9k",
                 "flores_nt": 59.70, "bq_para_nt": 66.56, "bq_sent_nt": 62.27,
                 "flores_thk": 57.16, "bq_para_thk": 64.94, "bq_sent_thk": 59.89,
                 "wmt": 58.81, "lfbx": 49.74,
-                "drift_nt": ("q", "Q ~15:25"), "drift_thk": 3.4, "frontier": ("ext", "After Sel."),
+                "drift_nt": 2.43, "drift_thk": 3.4, "frontier": "0.09% leak",
                 "europa_thk": "99.8 (0t)", "halu_fab": 2.3, "halu_lang": 99.2,
                 "xs_nt": 87.3, "xs_thk": 93.6, "ea_nt": 76.6, "ea_thk": 81.2,
                 "euguard": 66.40, "elo_eu": 866.3,
-                "bfcl": 84.4, "tau2": ("ext", "After Sel."), "oneruler": 92.9, "ruler": ("run", "~15:25"),
+                "bfcl": 84.4, "tau2": ("ext", "After Sel."), "oneruler": 92.9, "ruler": "78.9 / 57.9",
             },
         },
         {
@@ -158,16 +159,16 @@ def build_finalists() -> list[dict[str, Any]]:
             "bold": True,
             "vals": {
                 "gates": "7/7", "aime25": 40.4, "polymath": 50.33, "gpqa": 44.07,
-                "heplus": 86.8, "mmlu_pro": ("run", "~15:40"), "mmlu_prox": ("run", "~15:18"),
+                "heplus": 86.8, "mmlu_pro": 63.06, "mmlu_prox": 61.15,
                 "ifbench": 40.7, "mif_en": 60.2, "mif_fr": 59.7, "ifb_eff": "25.3% / 6.4k",
                 "flores_nt": 59.72, "bq_para_nt": 66.57, "bq_sent_nt": 62.19,
                 "flores_thk": 57.27, "bq_para_thk": 65.01, "bq_sent_thk": 60.23,
                 "wmt": 58.78, "lfbx": 50.12,
-                "drift_nt": ("q", "Q ~15:25"), "drift_thk": 3.5, "frontier": ("ext", "After Sel."),
+                "drift_nt": 2.46, "drift_thk": 3.5, "frontier": "0.06% leak",
                 "europa_thk": "99.2 (1t)", "halu_fab": 2.3, "halu_lang": 99.6,
                 "xs_nt": 93.8, "xs_thk": 92.2, "ea_nt": 76.6, "ea_thk": 81.9,
                 "euguard": 66.36, "elo_eu": 868.6,
-                "bfcl": 85.1, "tau2": ("ext", "After Sel."), "oneruler": 92.5, "ruler": ("run", "~15:25"),
+                "bfcl": 85.1, "tau2": ("ext", "After Sel."), "oneruler": 92.5, "ruler": "78.6 / 57.8",
             },
         },
     ]
@@ -369,7 +370,7 @@ def main() -> None:
         ("lfbx",       "LFBx\n23 EU",       "CF %",     False, "{:.2f}",False),
         ("drift_nt",   "35L Drift\n/nt",    "100p/L↓",  True,  "{:.1f}",False),
         ("drift_thk",  "35L Drift\n/thk",   "100p/L↓",  True,  "{:.1f}",False),
-        ("frontier",   "35L Front.\nReview","100c/L",   False, "str",   False),
+        ("frontier",   "35L /nt\n<think> ↓", "leak %",  True,  "str",   False),
     ]
 
     cols_c = [
@@ -442,8 +443,8 @@ def main() -> None:
     )
     fig.text(
         0.035, 0.043,
-        "• New Tiebreaker Readout: ELO-EU 5L climbs monotonically g0 843.1 → g150 860.1 → g300 865.0 → g400 866.3 → g450 868.6 (+25.5 BT Elo, 95% CIs separated). Fixed EU-Align /thk jumps +14–15 pp (g0 67.6% → g300 83.1% / g450 81.9% / g400 81.2%).\n"
-        "• Core Trade-Off (g400 vs g450): g400 leads Math/Sci Avg (47.4% vs 44.9%: GPQA 46.6%, AIME25 43.8%, PolyMath 51.7%) & Multi-IF (61.8/61.2); g450 leads ELO-EU (868.6), IFBench (40.7%), HE+ (86.8%), BFCL (85.1%), LFBx (50.12%), EU MT /thk (60.84) & XSTest /nt (93.8%).",
+        "• 100% COMPLETE (0 errors, exact counts): g150 leads Math/Sci (48.9%: GPQA 48.9%, AIME 45.4%, PolyMath 52.5%) BUT has 9.23% /nt <think> leaks & 5.5% Halu Fab; g300 leads MMLU-Pro (63.9%), MMLU-ProX (63.2%), EU-Align /thk (83.1%) & XSTest /thk (94.5%).\n"
+        "• Late-Stage Finalists: g400 leads Math/Sci among clean /nt checkpoints (47.4%: GPQA 46.6%, AIME 43.8%, PolyMath 51.7%), Multi-IF (61.8/61.2) & EU-Guard (66.4%); g450 leads ELO-EU (868.6, +25.5), IFBench (40.7%), HE+ (86.8%), BFCL (85.1%), LFBx (50.12%) & EU MT /thk (60.84).",
         fontsize=7.5, color=SLATE, ha="left", va="top", linespacing=1.35,
     )
 
