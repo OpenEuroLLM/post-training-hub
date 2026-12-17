@@ -1,12 +1,35 @@
 {
   "acceptance": {
+    "candidate_id": "sha256:015ec2fc8d32a2b1c823f58d4bd9f48368c7a911869fe8e4ee1f954bc98bbb50",
     "reason": "Original transport and grader failures remain retained. Verified report citations and equivalent valid CLI workflows are now recognized; final reviewed verifier code still needs a fresh 44+4 trial.",
-    "status": "fresh_final_candidate_pending"
+    "status": "running_on_frozen_801d5e9"
   },
   "allocation": {
     "released_at": "2026-12-17T09:25:53.750055+00:00",
     "retained_release_record_sha256": "sha256:0f71a0c65e37146f01d562b4faa9bd381f00a3339199b34469765ce944d15dfa",
     "state": "released"
+  },
+  "cpu_qualification": {
+    "branch_percent": 100.0,
+    "branches": 3934,
+    "coverage_sha256": "sha256:e30f2b72723e20017ad25a37ae8f6b863db6424e201ca1ba084200ab85e49541",
+    "default_exclusions": "11 existing Protocol declaration/ellipsis lines excluded by coverage.py defaults; no explicit exclusion pragmas or missing executable lines.",
+    "modules": 60,
+    "result_sha256": "sha256:e6d5f50c86c3ffe99324a130461cb30d3dc46d02bee3b815bc340169911974f5",
+    "shards": 4,
+    "source_commit": "801d5e92f457f65810ba568cca1311684b92423b",
+    "source_policy": "All collected tests ran on this one frozen candidate; no baseline-plus-delta substitution.",
+    "statement_percent": 100.0,
+    "statements": 10809,
+    "status": "passed",
+    "tests": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "tests": 2783
+    },
+    "transformers_5_2_log_sha256": "sha256:17893d80d920be840a70db27cf8b261a0d64c51a6a9afd19c536ef7e2b999978",
+    "transformers_5_2_native_contract_tests": 114
   },
   "execution_recovery": {
     "allocation_survived_timeout": true,
@@ -43,6 +66,10 @@
   "future_site": "LUMI is unqualified; site bindings remain separate.",
   "prelude_9b_campaign": {
     "completion_not_claimed": true,
+    "continuation_comparison_matches_original": true,
+    "continuation_comparison_seconds": 348.496393,
+    "continuation_native_and_closure_verified": true,
+    "continuation_verifier_commit": "801d5e92f457f65810ba568cca1311684b92423b",
     "last_completed_stage": "remaining",
     "last_observation_utc": "2026-12-17T10:25:22.615131+00:00",
     "original_controller_stopped_during": "verify-runtime-and-native-files",

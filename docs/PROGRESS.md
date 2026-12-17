@@ -16,13 +16,21 @@ comparison and independent portable evidence handoff. Prelude 9B completed real
 partial training, resume, treatment, generation and comparison on three synthetic
 source rows. The owned GPU allocation has been released.
 
-Prelude's CPU native-file verification and report completion remain pending.
-Repeated checkpoint hashing made the original comparison take about 100 minutes;
-an operation-scoped optimization is undergoing independent review and testing.
-The original controller journal and execution pins are preserved separately from
-the continuation's verifier/reporting code. Fresh 44+4 Luna/Terra acceptance and a
-complete CPU test run on the final frozen candidate remain required. Earlier
-transport failures and grader failures retain their original outcomes.
+Prelude's native checkpoints and dependency closure have now verified. Its report
+completion remains pending. Repeated checkpoint hashing made the original
+comparison take about 100 minutes; the reviewed optimization reproduced that
+comparison exactly in 5 minutes 48 seconds in the CPU continuation. This is a
+measured continuation result, not a general throughput guarantee. The original
+controller journal and execution pins remain separate from the verifier/reporting
+code.
+
+The complete CPU suite passed on frozen candidate `801d5e9`: **2,783 tests**, no
+failures or skips, and **100% of 10,809 statements and 3,934 branches** across the
+package. Four disjoint shards ran every collected test on that one candidate.
+The separate locked Transformers 5.2 check passed all 114 native-contract tests.
+Opus accepted the checkpoint-verification fixes after a second review. Fresh
+44+4 Luna/Terra acceptance is running; earlier transport and grader failures retain
+their original outcomes.
 
 Scientific recipes remain separate from site bindings. The fictional-release
 GitHub rehearsal follows final acceptance; LUMI remains gated after that work.
