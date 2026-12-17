@@ -55,4 +55,4 @@ Evaluate collected checkpoints independently with `oellm-eval` (`hub campaign co
 
 ## Qualification status
 
-Preparation delegates to the same native service as `hub campaign prepare`. Actual node/GPU qualification, native full-state resume restoration, and full-corpus/release readiness are tracked separately in [`docs/PROGRESS.md`](../../../docs/PROGRESS.md). LUMI work is currently paused; the earlier bounded single-GPU LUMI result remains [retained](../../../qualification/lumi/README.md).
+Preparation delegates to the same native service as `hub campaign prepare`. The [bounded two-node LUMI workflow](../../../qualification/lumi/two_node/RESULTS.md) passed training, interruption/continuation, checkpoint checks and native evaluation. Full-corpus/release readiness, large-model performance and exact RNG/sampler restoration remain separate; see [`docs/PROGRESS.md`](../../../docs/PROGRESS.md).

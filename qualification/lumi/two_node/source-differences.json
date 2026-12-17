@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "scope": "Published qualification drivers compared with retained private driver inputs; the runtime ledger separately records which files executed. Changed public drivers have CPU validation, not an identical LUMI driver run.",
+  "files": [
+    {
+      "path": "checkpoint_state_audit.py",
+      "retained_private_sha256": "a08f6f72ad62557a53f6f61faa8de93a4d2d7bf3ae1efb1b0c94ad93d0846560",
+      "published_sha256": "a08f6f72ad62557a53f6f61faa8de93a4d2d7bf3ae1efb1b0c94ad93d0846560",
+      "byte_identical": true,
+      "changes": "None"
+    },
+    {
+      "path": "collective_probe.py",
+      "retained_private_sha256": "d0e25dee9a983856ca630188f923b64dab2a1c50ec3e272de760dc6ca6f81053",
+      "published_sha256": "c7c55948270ab2244c29b73c523e61f7cef66a84a2ac7df25aa3dda5b6a7e570",
+      "byte_identical": false,
+      "changes": "Replace assert predicates with explicit RuntimeError; formatting."
+    },
+    {
+      "path": "eval-source-files.json",
+      "retained_private_sha256": "9208664bbc60517a98a96b0780b593bdd83adcff35c3131dbde09de77214485c",
+      "published_sha256": "9208664bbc60517a98a96b0780b593bdd83adcff35c3131dbde09de77214485c",
+      "byte_identical": true,
+      "changes": "None"
+    },
+    {
+      "path": "eval_controller.py",
+      "retained_private_sha256": "4244f148ecdef71b87980db9ca6540f081cc0b08adb1fd347ad3fa9396a59232",
+      "published_sha256": "948f6324cef7b7cff3e3910caa4ede03450e86fcd3dbe6e6246a0401f27dabdf",
+      "byte_identical": false,
+      "changes": "Accept explicit --eval-source instead of one dated source-directory name; formatting."
+    },
+    {
+      "path": "eval_runtime_check.py",
+      "retained_private_sha256": "b0060b7c5ed4757bd8c233c06697353acee318ed22ac91cbd1d1609bf5103761",
+      "published_sha256": "08143be0a4d92b22b199990e0b9d33ec24e15d31923b0b012bd0826c2c007aac",
+      "byte_identical": false,
+      "changes": "Formatting only."
+    },
+    {
+      "path": "failed_step.py",
+      "retained_private_sha256": "444008af297fc22496400b469b3f72a1d136bd1f6b6db1e56a011cd28b80c880",
+      "published_sha256": "38c89384ea31e82174619bfcb9e3da26efc7cc0d8a245030e12c0375aff098d6",
+      "byte_identical": false,
+      "changes": "Formatting only."
+    },
+    {
+      "path": "guard_ownership_controller.py",
+      "retained_private_sha256": "3739a11e91d6e0d1c2466c52197b9394122b2ba52016543ff006dc3e0761dabc",
+      "published_sha256": "3739a11e91d6e0d1c2466c52197b9394122b2ba52016543ff006dc3e0761dabc",
+      "byte_identical": true,
+      "changes": "None"
+    },
+    {
+      "path": "guard_ownership_worker.py",
+      "retained_private_sha256": "70b736cf6e17940dc13e3a5dd12ec1dccbbac83da3b2a5a393b65539e6d2ae62",
+      "published_sha256": "70b736cf6e17940dc13e3a5dd12ec1dccbbac83da3b2a5a393b65539e6d2ae62",
+      "byte_identical": true,
+      "changes": "None"
+    },
+    {
+      "path": "native_postflight_v3.py",
+      "retained_private_sha256": "40c905878d789a77284cfe55b407b3c0144c91242502a88690f746becc70e459",
+      "published_sha256": "657b348aba6d55e189d7dd264b1e220379aed2a2960d24d8781d11f092b61d9f",
+      "byte_identical": false,
+      "changes": "Narrow resume claim to native weight/optimizer fingerprint comparison and list unverified state; error wording and formatting."
+    },
+    {
+      "path": "preflight_controller.py",
+      "retained_private_sha256": "0d96bbb585ced8301d7c832f93d1fbbb54a62a71947d9ef230f3cbe56aeb88cc",
+      "published_sha256": "0276b1739d9efa6040682d34a1022d054ea7edf07944e72e957ce2d96a139870",
+      "byte_identical": false,
+      "changes": "Replace assert predicates with explicit errors; reject invalid attempt names; remove unused import; formatting."
+    },
+    {
+      "path": "prepare_two_node.py",
+      "retained_private_sha256": "42aa29906998a7ffed84301d658649f6dff9ae1fa062af7f87b322430a3927bc",
+      "published_sha256": "1b798af896b6394db08e049b0cebf25818d156e2de0db3db4df4bd9a0ba09eb5",
+      "byte_identical": false,
+      "changes": "Formatting only."
+    },
+    {
+      "path": "test_checkpoint_state_audit.py",
+      "retained_private_sha256": "57f5002ac7330b4233bf3f0730ea973e9aa2e1ef1d54886630ed3471c4ab6cdd",
+      "published_sha256": "57f5002ac7330b4233bf3f0730ea973e9aa2e1ef1d54886630ed3471c4ab6cdd",
+      "byte_identical": true,
+      "changes": "None"
+    },
+    {
+      "path": "test_guard_ownership.py",
+      "retained_private_sha256": "f8e2b392b2da3a9dc2f659f2cd5063ba0a57025bd211f66c6f6578c9f2e751f1",
+      "published_sha256": "f8e2b392b2da3a9dc2f659f2cd5063ba0a57025bd211f66c6f6578c9f2e751f1",
+      "byte_identical": true,
+      "changes": "None"
+    },
+    {
+      "path": "test_two_node_controller.py",
+      "retained_private_sha256": "8b79e511c35ee472abb768db4685855aae4b8c6b679f3c3226af572251584879",
+      "published_sha256": "a2e5b57bb2c191257715c5326f8c54f888f909d7c6c31246ef5baa97c113ed49",
+      "byte_identical": false,
+      "changes": "Load sibling controller by explicit file path for relocation-safe test collection; formatting."
+    },
+    {
+      "path": "trained_native_eval_v3.py",
+      "retained_private_sha256": "edc9162feba832b691abb19182847ad96184e1d133761c208590e57145e1588f",
+      "published_sha256": "d2b2a271062237441bb49a9da7ec66c9b2ba00022fb977b420a1706355961e49",
+      "byte_identical": false,
+      "changes": "Formatting only."
+    },
+    {
+      "path": "two_node_controller.py",
+      "retained_private_sha256": "1950e042b897cd7f8848e24c30f23353e52fd0f504b40a786adb59a5d215cd73",
+      "published_sha256": "77398e34f9190151953256f3f5e8e6be09a12bae706b2cec3f8c049adab20bb0",
+      "byte_identical": false,
+      "changes": "Narrow resume claim to native weight/optimizer fingerprint comparison and list unverified state; error wording and formatting."
+    }
+  ]
+}

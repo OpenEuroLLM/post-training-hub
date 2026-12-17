@@ -6,7 +6,9 @@ scores evaluations. The shared hub Slurm adapter starts steps, observes their
 resources and retains execution evidence. No distributed-training or evaluation
 engine is implemented in the hub.
 
-Results are being collected for the 17 December integration attempt. The earlier
+The later [two-node result](two_node/RESULTS.md) completes the bounded native
+interrupt/continue/checkpoint/evaluation path. The findings below retain the
+earlier 17 December integration attempts. The earlier
 [single-device qualification](README.md) remains a separate result. Synthetic
 training retains `simulation: true` even though all GPU execution is real.
 

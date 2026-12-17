@@ -1,0 +1,323 @@
+{
+  "schema_version": 1,
+  "kind": "bounded_native_lumi_qualification",
+  "date": "2026-12-17",
+  "status": "passed",
+  "simulation": true,
+  "real_gpu_execution": true,
+  "scope": "Tiny random Qwen3 DDP across two physical LUMI nodes; explicit interruption/continuation, checkpoint QA and two-item native evaluation.",
+  "source": {
+    "hub_commit": "6b23716f0aa48127b35d5b10342c4e397ce5632c",
+    "hub_source_files_verified": 634,
+    "core_src_tests_dependencies_equal_cpu_candidate": "148c4037ff9f86c20738bacc3854ce9d91109af3",
+    "post_training_commit": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2",
+    "post_training_patch": {
+      "bytes": 16198,
+      "sha256": "sha256:78e96b3c45e60800c6991c8142f6861c016a04a09fdd3a6252388722dadc8a52"
+    },
+    "evaluation_commit": "be2a9fe73ce5eafe0d866be47ffe55c4bd768b1f",
+    "published_driver_differences": "../../qualification/lumi/two_node/source-differences.json"
+  },
+  "allocation": {
+    "id": "24589088",
+    "partition": "dev-g",
+    "nodes": [
+      "nid005000",
+      "nid005001"
+    ],
+    "gpus_per_node": 1,
+    "gpu_kind": "AMD MI250 compute die",
+    "cpus_per_task": 7,
+    "memory_gib_per_node": 64,
+    "elapsed": "00:13:15",
+    "released": true,
+    "terminal_state": "CANCELLED by owner after bounded tests",
+    "final_queue_empty": true
+  },
+  "runtime": {
+    "training_image_sha256": "sha256:9fbea2fc8e33cad8296fab8c5ef23c4cc285ce1f40f7d11310d97918ebf1db3c",
+    "evaluation_image_sha256": "sha256:09115fbd2ea1f43818fdd568b2127844e43c070c6b77f9dd6a89c0b40db31250",
+    "evaluation_overlay_sha256": "sha256:94dd15d6088d4d018d68fe7f5af03586a00c8f9178f2d0b8b93b4ac42f5e0af4",
+    "training_torch": "2.9.1+rocm7.2.4.git39497456",
+    "evaluation_packages": {
+      "datasets": "5.0.0",
+      "lm_eval": "0.4.12",
+      "tokenizers": "0.22.2",
+      "torch": "2.10.0+git8514f05",
+      "transformers": "5.12.0"
+    },
+    "evaluation_source_files_verified": 455
+  },
+  "training": {
+    "source_conversations": 2,
+    "prepared_examples": 4,
+    "effective_batch_size": 2,
+    "strategy": "DDP",
+    "interrupted_checkpoint": 1000,
+    "final_checkpoint": 2000,
+    "first_handoff": "sha256:36dd5666aad7c904f97a43a0c72b8fac2af9f801d3f0adac6fe706d82dc159aa",
+    "resumed_handoff": "sha256:5639fb439238f0f2ecd19846d2a9424f0eac08afc25db844807f08e286f05acc",
+    "first_attempt_status": "failed",
+    "resumed_attempt_status": "completed",
+    "terminal_steps": [
+      "24589088.3",
+      "24589088.6"
+    ],
+    "all_resumed_nodes_completed": true,
+    "native_weight_optimizer_fingerprint_check": "passed on both ranks; aggregate summaries with native tolerances",
+    "exact_native_tokens_masks_labels": true,
+    "changed_parameter_tensors": 9,
+    "checkpoint_forward_finite": true,
+    "checkpoint_roundtrip_logits_exact": true,
+    "scheduler_progression_audit": "passed",
+    "rng_files_per_checkpoint": 2,
+    "rng_payload_deserialized": false
+  },
+  "evaluation": {
+    "status": "passed",
+    "items": 2,
+    "model_identity": "sha256:086a5d33cd3683ff8aa63b3360178b86fb1266b13304cb44a079b934e4eb54eb",
+    "evidence_kind": "local_files",
+    "per_item_and_aggregate_reconciled": true,
+    "source_and_runtime_pins_verified": true
+  },
+  "ownership": {
+    "actual_two_host_shared_filesystem": true,
+    "native_boundary": "bounded shell shim",
+    "test_parent_exit": -9,
+    "duplicate_guard_exit": 74,
+    "exclusive_contender_while_live": 73,
+    "exclusive_contender_after_last_worker": 0
+  },
+  "local_validation": {
+    "focused_guard_scheduler_tests": 124,
+    "qualification_helper_tests": 10,
+    "full_cpu_suite_repeated": false,
+    "published_harness_junit": {
+      "bytes": 1848,
+      "sha256": "sha256:6a7e96c91e183922e803872c05f1ed8cfefe134bf82da1e8d2f4c3a32a262453"
+    }
+  },
+  "review": {
+    "independent_agent_evidence_audit": {
+      "status": "passed",
+      "checks": 95,
+      "failures": 0,
+      "report": {
+        "bytes": 4822,
+        "sha256": "sha256:feb8fcff5f2db51bfd66bdb3b2cb2299ba4f4a95d15817ce87ae4a15a99fc180"
+      },
+      "machine_record": {
+        "bytes": 1905,
+        "sha256": "sha256:1eeedc963c7d18c00ff97bfa168ce3be56674d49b3ecb4f64e1a3eb13183b157"
+      },
+      "scope": "Read-only local audit of retained source, receipts and actual tiny checkpoint values; no GPU rerun."
+    },
+    "gemini_4_neon": "human status editorial review completed; provider-default effort",
+    "opus_5_5_high": "single bounded request returned no response; terminated, no review pass claimed"
+  },
+  "limits": [
+    "Synthetic data and random model; no model-quality or release claim.",
+    "One GPU compute die per node; no full-node or large-model throughput claim.",
+    "Native resume fingerprints do not establish tensor-byte equality or exact in-memory RNG/sampler restoration.",
+    "Scheduler progression and RNG-file integrity are evidence narrower than complete resume-state equivalence.",
+    "Two-item native evaluator smoke does not qualify the complete Taskboard matrix.",
+    "No cross-cluster or full training/evaluation numerical equivalence claim.",
+    "Qualification drivers have recorded publication changes; their local validation is separate from exact executed driver pins.",
+    "Node loss, controller reconnection/recovery and external runtime authentication remain separate."
+  ],
+  "retention": {
+    "archive_name": "retained-evidence.tar.gz",
+    "archive_sha256": "sha256:784e61dc3499ddb78f1a1d848989c65bf27677045be7575a3dbeb6449147599f",
+    "contents": "raw receipts, controls, exact executed drivers, tiny checkpoints and logs; retained privately, not uploaded to artifact services"
+  },
+  "evidence_files": {
+    "evidence/hub-source.json": {
+      "bytes": 84029,
+      "sha256": "sha256:42eb7aa26ee47a78d85ec7d59865b928b0212e01dc43018d06c697074ef7cef9"
+    },
+    "evidence/eval-source.json": {
+      "bytes": 61079,
+      "sha256": "sha256:9208664bbc60517a98a96b0780b593bdd83adcff35c3131dbde09de77214485c"
+    },
+    "evidence/allocation-submission.json": {
+      "bytes": 732,
+      "sha256": "sha256:ea81f929d4337d6e7d27f73c8f5f3501e0e1dcd0c71a1a3434899098593c63e6"
+    },
+    "evidence/allocation-release.json": {
+      "bytes": 74,
+      "sha256": "sha256:3d904aa12964d9c9166c9a4a6526e92ef8603b491856fecaad600a7ac1f614f5"
+    },
+    "evidence/allocation-terminal.txt": {
+      "bytes": 1399,
+      "sha256": "sha256:32d016309ca81e12699104fb8c16e8a3c646adba588909d8c73c834d4dbfffe0"
+    },
+    "evidence/allocation-final-queue.txt": {
+      "bytes": 0,
+      "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "evidence/preflight-01/result.json": {
+      "bytes": 204,
+      "sha256": "sha256:4161103d4ab1d99b15597c24dbe0849d44594bbe41a4fffcd5fad161499183ee"
+    },
+    "evidence/preflight-01/failed-step/execution.json": {
+      "bytes": 5322,
+      "sha256": "sha256:846838ebf048b8647005bf5b5d5aace03d35f51f7f37666ad68f36ae866a08f8"
+    },
+    "evidence/preflight-01/failed-step/terminal.json": {
+      "bytes": 399,
+      "sha256": "sha256:151377f59b7ea182833532f83e00cf6b107ba97d64804c78d917fe5da889e3b0"
+    },
+    "evidence/preflight-01/collective/execution.json": {
+      "bytes": 10098,
+      "sha256": "sha256:0ea3e6f888df36446f7a25e5e450269df4b33d42a4c29e8717ccf40aaf6cd654"
+    },
+    "evidence/preflight-01/collective/terminal.json": {
+      "bytes": 402,
+      "sha256": "sha256:61ee4342f675bae4545c3a78d8631e834c4d80c6666e3f70cc47aeeb45688d09"
+    },
+    "evidence/preflight-01/collective/collective-rank-0.json": {
+      "bytes": 1763,
+      "sha256": "sha256:eaf942365612b88773155573b65926bdf46a971f4328511b93309893aa855e08"
+    },
+    "evidence/preflight-01/collective/collective-rank-1.json": {
+      "bytes": 1763,
+      "sha256": "sha256:47a98b636397820c9de80cbb2ea51f70417ae753f450c4ce26f5cb908929db41"
+    },
+    "evidence/trial-01/first/execution.json": {
+      "bytes": 71635,
+      "sha256": "sha256:56a12b89ace4f38251f29526b33cf8f162cc0446651d57594788af1c8d1182fc"
+    },
+    "evidence/trial-01/first/terminal.json": {
+      "bytes": 402,
+      "sha256": "sha256:5d12cc0122cab04143d7c8023cd8847cff471baf302f73488f99a9c310fcb6a7"
+    },
+    "evidence/trial-01/first/checkpoint-fingerprints.json": {
+      "bytes": 28594,
+      "sha256": "sha256:487fdf8eb6c043ff54b13134da9b6fc5fcd8ab33ad7c39740b2776115f29af53"
+    },
+    "evidence/trial-01/first/worker-ownership.json": {
+      "bytes": 75,
+      "sha256": "sha256:9b62489dacccb7805bcdee2898dc32a8fbdcdd46b075697c15f783234ab6a0e2"
+    },
+    "evidence/trial-01/first/interruption.json": {
+      "bytes": 267,
+      "sha256": "sha256:b50caef97831df40354b62e5c335c72616f9830dad88ed094640c8a0874a5c62"
+    },
+    "evidence/trial-01/first-collection/report.json": {
+      "bytes": 38907,
+      "sha256": "sha256:49ee9b214561258d9e1f218d0b2ff483981d0c304d7b515af09c9ad3336c3c53"
+    },
+    "evidence/trial-01/resume/execution.json": {
+      "bytes": 75158,
+      "sha256": "sha256:4cd7a210c3b184bd79365735e3d761ee31d88e41fa78e40ef28a74757c8e8238"
+    },
+    "evidence/trial-01/resume/terminal.json": {
+      "bytes": 402,
+      "sha256": "sha256:ad84bfabae8913f0dd168e2eb0e0ef654d0ea7af206e24c3a6731366c4fe14f0"
+    },
+    "evidence/trial-01/resume-collection/report.json": {
+      "bytes": 68456,
+      "sha256": "sha256:e6620cd8724ade3491f9edec580f305cfe53730a4a41f8c57fbcfad4416d0635"
+    },
+    "evidence/trial-01/checkpoint-postflight/postflight.json": {
+      "bytes": 1472,
+      "sha256": "sha256:51e426f07c17ebf3ae10cb0e6be004a0b395343a62e716fc53069b19574b9e66"
+    },
+    "evidence/trial-01/controller-result.json": {
+      "bytes": 353,
+      "sha256": "sha256:3a31477b20fa7214c25c86bfe00688cfb914bd9f6b09b08cf617c131482294c2"
+    },
+    "evidence/eval-01/runtime-verified.json": {
+      "bytes": 226665,
+      "sha256": "sha256:21d9c6a19d7404994d207b740eb3272889eace831824418c6ff1de059e17530a"
+    },
+    "evidence/eval-01/result/qualification.json": {
+      "bytes": 1780,
+      "sha256": "sha256:ca890974c6b628e9715e0d271e6fc4c4b62496464f0cedcbcf6fb9145cd11ed2"
+    },
+    "evidence/eval-01/result/selected-model.json": {
+      "bytes": 2096,
+      "sha256": "sha256:dcc33350b00364f630365b0ed27a8cbb53fc0ec83d567a7b1bb4b1789f5406e0"
+    },
+    "evidence/eval-01/controller-result.json": {
+      "bytes": 821,
+      "sha256": "sha256:c2febae2af678d1d97fb3625fa38013f15492bc353d14fb7a96e9b6b05630928"
+    },
+    "evidence/guard-ownership-01/controller-result.json": {
+      "bytes": 2975,
+      "sha256": "sha256:4aca1b9422620ad912c76f11aea2f60800aecc1cdab96b4fa2563ab4a59f419d"
+    },
+    "evidence/checkpoint-audit-01/result/report.json": {
+      "bytes": 20290,
+      "sha256": "sha256:16a305adda569f3ba29999b9be736c2340da2a60fba02eb40466cba94e18ba37"
+    },
+    "trial-01/handoff/manifest.json": {
+      "bytes": 19753,
+      "sha256": "sha256:876559fde79cfd5ad37440e0a842b29436f092965fd84db37c680763ef2d2f22"
+    },
+    "trial-01/resume-handoff/manifest.json": {
+      "bytes": 19823,
+      "sha256": "sha256:107f0b6d5ee3654965d5cc2bf268604b39661008c64e0e30527b42a33d390701"
+    }
+  },
+  "retained_driver_files": {
+    "checkpoint_audit_controller.py": {
+      "bytes": 1589,
+      "sha256": "sha256:6ef5e7aba432da2996f7a845ac45894695ad98b5fe0d0a409ef2b9e13968430f"
+    },
+    "checkpoint_state_audit.py": {
+      "bytes": 8279,
+      "sha256": "sha256:a08f6f72ad62557a53f6f61faa8de93a4d2d7bf3ae1efb1b0c94ad93d0846560"
+    },
+    "collective_probe.py": {
+      "bytes": 2323,
+      "sha256": "sha256:d0e25dee9a983856ca630188f923b64dab2a1c50ec3e272de760dc6ca6f81053"
+    },
+    "eval_controller.py": {
+      "bytes": 6545,
+      "sha256": "sha256:4244f148ecdef71b87980db9ca6540f081cc0b08adb1fd347ad3fa9396a59232"
+    },
+    "eval_runtime_check.py": {
+      "bytes": 2132,
+      "sha256": "sha256:b0060b7c5ed4757bd8c233c06697353acee318ed22ac91cbd1d1609bf5103761"
+    },
+    "failed_step.py": {
+      "bytes": 460,
+      "sha256": "sha256:444008af297fc22496400b469b3f72a1d136bd1f6b6db1e56a011cd28b80c880"
+    },
+    "guard_ownership_controller.py": {
+      "bytes": 4408,
+      "sha256": "sha256:3739a11e91d6e0d1c2466c52197b9394122b2ba52016543ff006dc3e0761dabc"
+    },
+    "guard_ownership_worker.py": {
+      "bytes": 5985,
+      "sha256": "sha256:70b736cf6e17940dc13e3a5dd12ec1dccbbac83da3b2a5a393b65539e6d2ae62"
+    },
+    "native_postflight_v3.py": {
+      "bytes": 5270,
+      "sha256": "sha256:40c905878d789a77284cfe55b407b3c0144c91242502a88690f746becc70e459"
+    },
+    "preflight_controller.py": {
+      "bytes": 3465,
+      "sha256": "sha256:0d96bbb585ced8301d7c832f93d1fbbb54a62a71947d9ef230f3cbe56aeb88cc"
+    },
+    "prepare_two_node.py": {
+      "bytes": 3736,
+      "sha256": "sha256:42aa29906998a7ffed84301d658649f6dff9ae1fa062af7f87b322430a3927bc"
+    },
+    "test_two_node_controller.py": {
+      "bytes": 7019,
+      "sha256": "sha256:8b79e511c35ee472abb768db4685855aae4b8c6b679f3c3226af572251584879"
+    },
+    "trained_native_eval_v3.py": {
+      "bytes": 6644,
+      "sha256": "sha256:edc9162feba832b691abb19182847ad96184e1d133761c208590e57145e1588f"
+    },
+    "two_node_controller.py": {
+      "bytes": 12759,
+      "sha256": "sha256:1950e042b897cd7f8848e24c30f23353e52fd0f504b40a786adb59a5d215cd73"
+    }
+  },
+  "release_eligible": false
+}

@@ -1,15 +1,20 @@
-# Next LUMI qualification
+# LUMI qualification follow-up
 
-The user explicitly resumed remote work on 17 December after the offline pause.
-Refresh live state before using the retained inputs below. This is a prepared
-runbook, not a claim that multi-node LUMI execution has passed. One controller
-owns allocation and cleanup; parallel reviewers must not reserve resources.
+The user resumed remote work on 17 December. The bounded two-node sequence below
+now has a [passing result](two_node/RESULTS.md), and allocation `24589088` has been
+released. Refresh live state before another session. One controller owns
+allocation and cleanup; parallel reviewers must not reserve resources.
 
-The owned one-node job `24586432` was released: Slurm accounting reports
+Next work is broader native evaluation routes, the Prime-RL runtime, and measured
+large-model/strategy behavior. The completed smoke does not establish those
+capabilities or exact RNG/sampler recovery. Use the [retained harness](two_node/README.md)
+when a changed source, image, site or unresolved failure justifies requalification.
+
+Before that session, owned one-node job `24586432` was released: Slurm accounting reports
 `CANCELLED by 10019314`, elapsed `00:34:59`, one node, and the final queue query
-returned no rows. No two-node job was requested. Existing evidence stays in the
-owned task directory; the local evidence copy is incomplete because transfer
-stopped with remote work.
+returned no rows. No two-node job had been requested at that pause. That older evidence stays in
+the owned task directory; its local copy was incomplete when transfer stopped.
+The later two-node evidence and tiny checkpoints have separate retained copies.
 
 ## Resume from retained evidence
 

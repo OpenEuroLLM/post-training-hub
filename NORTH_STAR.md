@@ -16,6 +16,12 @@ nodes, recovery, checkpoint loading and native evaluation. Keep scientific and
 site inputs separate, preserve failed attempts, and release owned resources when
 the bounded checks finish. Earlier one-node results do not qualify this path.
 
+Progress, 17 December: the bounded two-node SFT, interruption/continuation,
+checkpoint and native evaluation path passed, and its allocation was released.
+Keep this [qualification](qualification/lumi/two_node/RESULTS.md) distinct from
+large-model throughput, complete eval-matrix/Prime-RL coverage and release
+readiness. Native resume fingerprints do not prove exact RNG/sampler recovery.
+
 Extend the runnable campaign toward the full Prelude v0.1 pipeline, including
 the unreleased RLVR continuation. Prioritize the final Prime-RL configuration and
 its important SFT/RL ancestry; every intermediate exploratory configuration need

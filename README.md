@@ -50,7 +50,8 @@ Evaluate collected checkpoints independently with pinned `oellm-eval` (existing 
 ## Current scope
 
 - **Available locally:** Standalone SFT `check` / `prepare` / `collect` (sharing the same native preparation and collection services as `hub campaign`), bounded dataset sampling and review, portable review packets, and report-table exports. See [`docs/NATIVE_INTEGRATION.md`](docs/NATIVE_INTEGRATION.md) for the explicit upstream patch, resume constraints, and locking contract.
-- **Separate / pending:** Node and GPU qualification, full-corpus and release readiness, native evaluation runtime qualification, and frozen consortium evaluation policy ([OpenEuroLLM/Taskboard#464](https://github.com/OpenEuroLLM/Taskboard/issues/464)). LUMI work is currently paused.
+- **Qualified on LUMI:** Bounded two-node native SFT, interrupt/continue, checkpoint checks, and native evaluation in a second container. See [what passed and its limits](qualification/lumi/two_node/RESULTS.md).
+- **Pending:** Full-corpus and release readiness, large-model/strategy qualification, the complete evaluation matrix, Prime-RL GPU execution, and frozen consortium evaluation policy ([OpenEuroLLM/Taskboard#464](https://github.com/OpenEuroLLM/Taskboard/issues/464)).
 - **Offline walkthroughs:** Try the offline CPU loop on synthetic fixtures in [`docs/CPU_WORKFLOW.md`](docs/CPU_WORKFLOW.md). Earlier single-GPU Slurm diagnostics are documented in [`docs/GPU_WORKFLOW.md`](docs/GPU_WORKFLOW.md) and do not qualify the native launcher above.
 
 ## Guides

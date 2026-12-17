@@ -1,5 +1,9 @@
 # LUMI qualification
 
+The latest [two-node workflow passed](two_node/RESULTS.md): standalone native SFT,
+interruption/continuation, checkpoint checks and native evaluation in a second
+container. The [two-node harness](two_node/README.md) retains its setup and checks.
+
 The [native integration follow-up](NATIVE_INTEGRATION.md) covers distributed
 training, the evaluation-container fix, and a successful bounded cross-container
 numeric comparison. The original single-device result below remains unchanged.

@@ -4,11 +4,14 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
-Jonathan has resumed LUMI work. Live access, project 1516 and `dev-g` availability
-have been refreshed; the updated two-node controller is being reviewed before
-allocation. Local worker/collection guards have CPU qualification; actual
-two-node training remains pending. [The runbook](../qualification/lumi/NEXT_RUN.md)
-starts with two physical nodes and one GPU per node.
+The bounded [two-node LUMI workflow](../qualification/lumi/two_node/RESULTS.md)
+passed: native standalone SFT, interruption at step 1000, continuation to 2000,
+checkpoint loading/roundtrip, and native GPU evaluation in a separate container.
+Each physical node used one MI250 compute die. Actual shared-filesystem tests
+also passed duplicate rejection and lock retention after test-parent loss.
+The allocation was released after 13 minutes 15 seconds. These synthetic-fixture
+results do not qualify model quality, large-model throughput or the full eval
+matrix; native resume fingerprints do not establish exact RNG/sampler recovery.
 
 The complete frozen CPU suite passed **3,464 tests** on `148c403`, with zero
 failures, errors or skips and **100% of 12,215 statements and 4,298 branches**.
