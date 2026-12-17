@@ -50,6 +50,12 @@ preserved the original schedule horizons and previous evidence, and correctly
 prepared a weights-only fork through native Prime-RL. This is a guided authoring
 result, not complete recovery, multi-stage campaign or GPU acceptance.
 
+The [standalone SFT trials](reviews/sft-authoring.md) also passed for both fresh
+actors: 14 independent checks each plus narrative review. They copied and edited
+the native run, used the public check, preserved prior failed evidence and
+described the correct config/PR and later execution-evidence steps. Neither
+needed a campaign file or invented support for native artifact-store packets.
+
 The complete frozen `fc6d92c` CPU audit ran 3,250 tests exactly once with all source
 bytes unchanged and 100% statement/branch coverage. It had **one failing test**
 for stale error-message wording; the focused assertion correction passed and the

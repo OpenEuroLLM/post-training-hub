@@ -21,7 +21,7 @@ Site bindings stay outside Git and supply local paths, containers, and cluster a
 
 When a sequence of runs spans multiple stages or forks, connect them with a plain Markdown note—not a new executable schema. A campaign note should:
 
-- Link directly to run directories and explicit checkpoints (run name + local step).
+- Link directly to run directories and explicit checkpoints (run name, local step, and retained content identity; leave missing historical identities explicit).
 - Record evaluation evidence and why a checkpoint was selected or superseded.
 - Never override runtime parameters or auto-select a `latest` checkpoint.
 
