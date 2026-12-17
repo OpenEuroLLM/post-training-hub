@@ -509,8 +509,11 @@ local inputs, leaves original tokenizer metadata untouched, and emits the bound
 effective template shared by preparation and evaluation. It performs no downloads,
 installation or scheduler work. Real adapter commands retain literal `python3`
 for the site's environment to resolve; CPU simulation keeps its prior interpreter
-binding. `doctor` with real training/evaluation adapters probes only the default
-CPU reference and states that the configured real adapters were not exercised.
+binding. Explicit executable and wrapper paths are anchored to the adapter config
+without dereferencing symlinks, preserving virtual-environment invocation semantics;
+data locators continue to resolve normally. `doctor` with real training/evaluation
+adapters probes only the default CPU reference and states that the configured real
+adapters were not exercised.
 
 G03: `transformers-single-gpu@1` supports one device, one row per optimizer step,
 microbatch and gradient accumulation of one, and no packing. It checks token IDs,

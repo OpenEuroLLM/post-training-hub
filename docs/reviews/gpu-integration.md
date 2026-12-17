@@ -20,6 +20,7 @@ are the sanitized review record.
 | Initial correctness and usability | Working snapshot on `083cb7bde1c3d3ad297d86d56146dfa11e441b06`; source-manifest SHA256 `d06e606f12a1e90fb7cb6358a3d1f4550ff3d1f9d7224b90279ae55745f28ec3` | Correctness was static reading; usability included isolated CPU help/schema/authoring probes. |
 | Correctness follow-up | `3fe14060dcd2aa6553c028bff84fd2c8cd72040d`; source-manifest SHA256 `8c86fa07524c97d21141b999c68f59fb72733829c7fb2b9d79e9db94166d344d` | Opus found no remaining source blocker in B1–B6, H4, H6 or the inspected worker/evidence delta. It did not review the setup helper in this pass. |
 | Setup follow-up | `690bd7963036d66c93961ad6e8552a455ffa7e3c`; source-manifest SHA256 `607509ba4a018c302a62cd3e6b6d90de935e072e7871267480ef6a280c94dbbc` | Opus found no setup source blocker in generated commands, runtime/schema pins, template preservation/binding or doctor scope. The only additional working-tree change is generic site-template placeholders. |
+| Integrated interpreter-path correction | Working snapshot on `729c86f1989e4e7c8304d71185ef9bef38d9aba7`; source-manifest SHA256 `f1b4dc593e4e821a6606e1023fb857a8a14601a1ac1936ce9a6aa6a12b9a08a8` | Opus found no correctness blocker in the narrow path fix and traced argv unchanged through downstream launchers. The snapshot also records an unrelated working-tree CI-file change outside this review. |
 
 The first correctness follow-up could read its source snapshot but could not read
 the adjacent private manifest or earlier review because its tools denied paths
@@ -47,6 +48,7 @@ read copies of that context inside its allowed directory.
 | G6 | Generated commands used nonexistent worker subcommands and the wrong evaluation module. | Found during Gemini's documentation review and fixed in `690bd79`. Generated training/evaluation commands now target their separate module entry points. A regression feeds generated arguments through the actual parsers and stops before worker execution. |
 | G7 | The runtime schema omitted package pins required by configuration and qualification. | Fixed in `690bd79`; exact worker versions are visible in the schema and verified at runtime. |
 | G8 | The example site included concrete placement names. | Replaced with generic account, partition and shared-path placeholders. Actual site files remain independent inputs. |
+| G9 | Command-path resolution dereferenced the packer's virtual-environment Python symlink and lost its installed packages. | Found in a retained integrated packaging failure before GPU launch; fixed in `729c86f`. Executable and wrapper invocation paths remain absolute without dereferencing symlinks. Data locators still resolve normally. Real subprocess regressions verify environment identity, venv-only imports and wrapper paths through both loaded trainer and packager. |
 
 ## Remaining hypotheses and supported boundaries
 
@@ -78,6 +80,12 @@ evaluator, so it must not be read as qualification of a separately configured
 preparer or packager. No claim of real preparation or packaging qualification
 follows from that CPU reference probe.
 
+The interpreter-path follow-up confirmed two further nonblocking boundaries.
+Explicit interpreter basenames can change adapter descriptors when a symlink is
+preserved, so old locks require refreezing after this loader/code change. Missing
+packaging wrappers still fail during execution with a retained `WP3_PROCESS`
+attempt instead of receiving the trainer's load-time `ADAPTER_PATH` error.
+
 ## Focused validation retained by the coordinator
 
 - Execution and allocation evidence: **188 passing tests**, covering **488
@@ -86,6 +94,10 @@ follows from that CPU reference probe.
 - Corrected setup helper and CLI discovery: **37 passing tests**. The helper has
   **125 statements and 18 branches at 100% coverage**. Parser checks stop before
   worker execution; `doctor` checks prove configured real workers were not run.
+- Interpreter-path correction: **93 passing composition/discovery/helper tests**,
+  with **82 composition statements and 40 branches at 100% coverage**. The added
+  regressions create actual symlinked virtual environments and execute loaded
+  trainer/packer commands from another directory, without pip or downloads.
 - Actual CPU controller: **Transformers 5.2.0 / tokenizers 0.22.2**, without torch.
   All three retained Prelude training-tokenizer files and the pinned upstream
   template matched [inputs.json](../../qualification/inputs.json). Configuration
