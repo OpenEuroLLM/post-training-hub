@@ -93,6 +93,10 @@ def _contains(expected, actual):
         return isinstance(actual, dict) and all(
             key in actual and _contains(value, actual[key]) for key, value in expected.items()
         )
+    if isinstance(expected, list):
+        return isinstance(actual, list) and len(expected) == len(actual) and all(
+            _contains(left, right) for left, right in zip(expected, actual, strict=True)
+        )
     return type(expected) is type(actual) and expected == actual
 
 

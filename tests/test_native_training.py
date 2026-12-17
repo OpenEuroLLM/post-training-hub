@@ -107,6 +107,28 @@ def test_collect_retains_native_details_without_promoting_rows_or_runtime(prepar
     assert (output / "report.json").read_bytes() == before
 
 
+def test_native_dataset_defaults_preserve_submitted_configuration(prepared):
+    handoff, run, output = prepared
+    write_run(handoff, run)
+    path = run / 'config.yaml'
+    config = yaml.safe_load(path.read_text())
+    config['data']['datasets'][0].update(data_dir=None, subset=None)
+    path.write_text(yaml.safe_dump(config))
+    result = native.collect_training(handoff, output)
+    assert result['status'] == 'completed'
+    assert result['native_frozen_configuration']['data']['datasets'][0]['subset'] is None
+    assert 'subset' not in result['submitted_configuration']['data']['datasets'][0]
+
+
+@pytest.mark.parametrize('actual', [None, [], [{'a': 2}], [{'a': True}], [{'a': 1}, {'a': 1}]])
+def test_native_default_expansion_cannot_change_list_length_values_or_types(actual):
+    assert not native._contains([{'a': 1}], actual)
+
+
+def test_native_dataset_order_must_still_match():
+    assert not native._contains([{'name': 'a'}, {'name': 'b'}], [{'name': 'b'}, {'name': 'a'}])
+
+
 @pytest.mark.parametrize(
     "mode,status",
     [

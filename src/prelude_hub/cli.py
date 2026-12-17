@@ -44,6 +44,12 @@ def parser() -> Parser:
     collected_campaign.add_argument("path", type=Path, help="Prepared handoff directory")
     collected_campaign.add_argument("--output", type=Path, required=True)
     collected_campaign.add_argument("--execution-receipt", type=Path, help="Optional process result captured by the execution environment")
+    collected_eval = campaigns.add_parser("collect-eval", help="Retain bounded oellm-eval reports against an explicit expected-job request")
+    collected_eval.add_argument("path", type=Path, help="Native training collection directory")
+    collected_eval.add_argument("--checkpoint", required=True)
+    collected_eval.add_argument("--attempt", type=Path, required=True)
+    collected_eval.add_argument("--request", type=Path, required=True)
+    collected_eval.add_argument("--output", type=Path, required=True)
     init = commands.add_parser("init", help="Create a small editable CPU fixture campaign")
     init.add_argument("directory", type=Path)
     init.add_argument("--in-place", action="store_true", help="Add a starter to an existing checkout without replacing authored files")
@@ -560,6 +566,14 @@ def _short(kind: str, value: str) -> str:
 def human_summary(command: str, result: dict, workspace: Path) -> str:
     """Keep the first screen useful; full receipts remain available with --json."""
     if command == "campaign":
+        if result.get("kind") == "native_evaluation_collection":
+            return "\n".join([
+                f"Native evaluation reports: {result['status']}",
+                f"Evidence: {result['output']}",
+                f"Jobs: {result['observed_jobs']}/{result['expected_jobs']}; {len(result['gaps'])} gaps.",
+                result['claim'],
+                "Next: Review retained reports and gaps; qualify the runtime and canonical evaluation policy separately.",
+            ])
         if result.get("kind") == "native_training_collection":
             return "\n".join([
                 f"Native training: {result['run_name']} — {result['status']}",
@@ -846,7 +860,11 @@ def main(argv: list[str] | None = None) -> int:
             if state is not None or adapters is not None or allocation_id is not None:
                 raise HubError("USAGE", "Campaign commands use authored files or prepared handoffs; omit execution-store, adapter and allocation flags.")
             from .campaign import check_campaign, prepare_campaign
-            if args.campaign_command == "collect":
+            if args.campaign_command == "collect-eval":
+                from .native_evaluation import collect_evaluation
+                result = collect_evaluation(workspace / args.path, args.checkpoint, workspace / args.attempt,
+                                            workspace / args.output, request=workspace / args.request)
+            elif args.campaign_command == "collect":
                 from .native_training import collect_training
                 result = collect_training(workspace / args.path, workspace / args.output,
                                           execution_receipt=workspace / args.execution_receipt if args.execution_receipt else None)
