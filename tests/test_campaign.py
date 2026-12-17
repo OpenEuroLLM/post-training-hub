@@ -1,0 +1,414 @@
+"""Authored plans and explicit native handoffs, without weights or submission."""
+
+from contextlib import contextmanager
+from copy import deepcopy
+from io import BytesIO
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+import pytest
+import yaml
+
+from prelude_hub import campaign
+from prelude_hub.cli import main
+from prelude_hub.errors import HubError
+from prelude_hub.identity import bytes_digest, digest
+from test_consumer import TEMPLATE, tokenizer as tokenizer
+
+
+def write_yaml(path, value):
+    path.write_text(yaml.safe_dump(value, sort_keys=False))
+
+
+@pytest.fixture
+def inputs(tmp_path, tokenizer, monkeypatch):
+    source = Path(__file__).parents[1] / "models/prelude/next"
+    home = tmp_path / "model-home"
+    shutil.copytree(source, home)
+    model = yaml.safe_load((home / "model.yaml").read_text())
+    model["chat_template"]["sha256"] = bytes_digest(TEMPLATE.encode())[7:]
+    write_yaml(home / "model.yaml", model)
+    for name in ("native", "model", "tokenizer", "run-output"):
+        (tmp_path / name).mkdir()
+    native = tmp_path / "native"
+    (native / "scripts").mkdir()
+    (native / "src/post_training").mkdir(parents=True)
+    (native / "scripts/train.py").write_text("pass\n")
+    (native / "src/post_training/config.py").write_text("# Fake boundary; no model loading\n")
+    (tmp_path / "model/config.json").write_text("{}")
+    tokenizer.save_pretrained(tmp_path / "tokenizer")
+    (tmp_path / "template.jinja").write_text(TEMPLATE)
+    rows = [
+        {
+            "tools": [
+                {
+                    "type": "function",
+                    "function": {
+                        "name": "lookup",
+                        "parameters": {
+                            "type": "object",
+                            "properties": {"query": {"type": "string"}},
+                        },
+                    },
+                }
+            ],
+            "messages": [
+                {"role": "user", "content": "Hello"},
+                {"role": "assistant", "content": "<think>prior</think>Hei"},
+                {"role": "user", "content": "Look up the answer"},
+                {
+                    "role": "assistant",
+                    "content": "Calling",
+                    "tool_calls": [
+                        {
+                            "id": "c1",
+                            "type": "function",
+                            "function": {"name": "lookup", "arguments": {"query": "ä snow"}},
+                        }
+                    ],
+                },
+                {"role": "tool", "tool_call_id": "c1", "content": "42"},
+                {"role": "assistant", "content": "Answer 42"},
+            ],
+        }
+    ]
+    (tmp_path / "source.jsonl").write_text(json.dumps(rows[0], ensure_ascii=False) + "\n")
+    binding = {
+        "schema_version": 1,
+        "post_training_checkout": "native",
+        "model_path": "model",
+        "tokenizer_path": "tokenizer",
+        "train_data": "source.jsonl",
+        "chat_template": "template.jinja",
+        "output_root": "run-output",
+    }
+    write_yaml(tmp_path / "bindings.yaml", binding)
+    monkeypatch.setattr(
+        campaign, "_git", lambda _, *args: campaign.REVISION if args[0] == "rev-parse" else ""
+    )
+    return home / "campaign.yaml", tmp_path / "bindings.yaml", tmp_path / "handoff"
+
+
+def test_campaign_check_is_read_only_and_exposes_pending_owner_pins(
+    inputs, monkeypatch, capsys, tmp_path
+):
+    path, _, _ = inputs
+    monkeypatch.chdir(tmp_path)
+    assert main(["campaign", "check", str(path)]) == 0
+    text = capsys.readouterr().out
+    assert (
+        "OpenEuroLLM/post-training@dc94ffcd228b" in text and "pending" in text and "--json" in text
+    )
+    assert "{'repository':" not in text and not (tmp_path / ".hub").exists()
+    assert main(["campaign", "check", str(path), "--json"]) == 0
+    result = json.loads(capsys.readouterr().out)["result"]
+    assert result["status"] == "authored_plan" and not result["ready_for_release"]
+    assert len(result["files"]) == 7 and result["components"]["evaluation"]["pending"]
+    assert not (tmp_path / ".hub").exists()
+
+
+def test_prepare_preserves_each_target_tools_and_masks_and_no_runtime_state(
+    inputs, capsys, monkeypatch, tmp_path
+):
+    path, binding, output = inputs
+    monkeypatch.chdir(tmp_path)
+    assert (
+        main(
+            ["campaign", "prepare", str(path), "--bindings", str(binding), "--output", str(output)]
+        )
+        == 0
+    )
+    assert "No training or submission performed" in capsys.readouterr().out
+    config = yaml.safe_load((output / "config.yaml").read_text())
+    assert config["offline"] is True and config["prefetch_assets"] is False
+    assert config["data"]["datasets"][0]["path"] == str(output / "prepared.jsonl")
+    assert config["logging"]["report_to"] == [] and config["deepspeed"] is None
+    rows = [json.loads(line) for line in (output / "prepared.jsonl").read_text().splitlines()]
+    prepared = json.loads((output / "preparation.json").read_text())
+    assert len(rows) == len(prepared["examples"]) == 3
+    assert [sum(m["supervise"] for m in row["messages"]) for row in rows] == [1, 1, 1]
+    assert rows[-1]["messages"][1]["content"] == "Hei"
+    assert rows[-1]["messages"][-2]["tool_call_id"] == "c1"
+    assert json.loads(rows[-1]["messages"][3]["tool_calls"][0]["function"]["arguments"]) == {
+        "query": "ä snow"
+    }
+    assert json.loads(rows[-1]["tools"])[0]["function"]["name"] == "lookup"
+    assert [example["target_turn"] for example in prepared["examples"]] == [1, 3, 5]
+    manifest = json.loads((output / "manifest.json").read_text())
+    assert manifest["handoff_id"] == digest(
+        {k: v for k, v in manifest.items() if k != "handoff_id"}
+    )
+    for name, pin in manifest["files"].items():
+        raw = (output / name).read_bytes()
+        assert pin == {"sha256": bytes_digest(raw), "bytes": len(raw)}
+    assert manifest["runtime_qualified"] is manifest["release_eligible"] is False
+    assert not Path(manifest["run_directory"]).exists() and not (tmp_path / ".hub").exists()
+    before = (output / "manifest.json").read_bytes()
+    with pytest.raises(HubError, match="never overwritten"):
+        campaign.prepare_campaign(path, binding, output)
+    assert (output / "manifest.json").read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    "change",
+    ["unknown", "absolute", "escape", "wrong_kind", "boolean_schema", "bad_name", "missing"],
+)
+def test_check_rejects_incoherent_authored_files(inputs, change):
+    path, _, _ = inputs
+    value = yaml.safe_load(path.read_text())
+    if change == "unknown":
+        value["surprise"] = True
+    elif change == "absolute":
+        value["model"] = str(path.parent / "model.yaml")
+    elif change == "escape":
+        value["model"] = "../model.yaml"
+    elif change == "wrong_kind":
+        value["kind"] = "experiment"
+    elif change == "boolean_schema":
+        value["schema_version"] = True
+    elif change == "bad_name":
+        value["name"] = "not a path/../name"
+    else:
+        value["model"] = "absent.yaml"
+    write_yaml(path, value)
+    with pytest.raises(HubError):
+        campaign.check_campaign(path)
+
+
+@pytest.mark.parametrize(
+    "route,value",
+    [
+        (("owner", "revision"), "a" * 40),
+        (("config", "backend"), "other"),
+        (("config", "offline"), False),
+        (("config", "prefetch_assets"), True),
+        (("config", "logging", "report_to"), ["wandb"]),
+        (("config", "model", "dtype"), "float32"),
+        (("config", "training", "bf16"), False),
+        (("config", "training", "max_steps"), True),
+        (("config", "training", "learning_rate"), float("nan")),
+        (("config", "sft", "max_seq_length"), 0),
+        (("config", "training", "effective_batch_size"), 2),
+        (("config", "sft", "packing"), True),
+        (("config", "accelerate", "use_deepspeed"), True),
+        (("config", "sft", "assistant_only_loss"), True),
+    ],
+)
+def test_check_rejects_unsupported_or_silently_overridden_science(inputs, route, value):
+    path, _, _ = inputs
+    training_path = path.parent / "configs/sft.yaml"
+    training = yaml.safe_load(training_path.read_text())
+    target = training
+    for name in route[:-1]:
+        target = target[name]
+    target[route[-1]] = value
+    write_yaml(training_path, training)
+    with pytest.raises(HubError):
+        campaign.check_campaign(path)
+
+
+@pytest.mark.parametrize(
+    "route,value",
+    [
+        (("revision",), "main"),
+        (("tokenizer", "revision"), "main"),
+        (("chat_template", "sha256"), "bad"),
+        (("tokenizer", "extra"), 1),
+    ],
+)
+def test_check_rejects_unpinned_assets(inputs, route, value):
+    path, _, _ = inputs
+    location = path.parent / "model.yaml"
+    model = yaml.safe_load(location.read_text())
+    target = model
+    for name in route[:-1]:
+        target = target[name]
+    target[route[-1]] = value
+    write_yaml(location, model)
+    with pytest.raises(HubError):
+        campaign.check_campaign(path)
+
+
+@pytest.mark.parametrize("change", ["schema", "empty", "missing", "format", "extra"])
+def test_prepare_rejects_invalid_binding_without_output(inputs, change):
+    path, binding, output = inputs
+    value = yaml.safe_load(binding.read_text())
+    if change == "schema":
+        value["schema_version"] = True
+    elif change == "empty":
+        value["model_path"] = ""
+    elif change == "missing":
+        value["model_path"] = "absent"
+    elif change == "format":
+        target = binding.parent / "source.csv"
+        target.write_text("a,b\n")
+        value["train_data"] = target.name
+    else:
+        value["extra"] = 1
+    write_yaml(binding, value)
+    with pytest.raises(HubError):
+        campaign.prepare_campaign(path, binding, output)
+    assert not output.exists()
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "dirty",
+        "revision",
+        "checkout",
+        "model_empty",
+        "large",
+        "encoding",
+        "json",
+        "empty",
+        "rows",
+        "template",
+    ],
+)
+def test_prepare_rejects_unqualified_local_inputs(inputs, monkeypatch, change):
+    path, binding, output = inputs
+    if change in {"dirty", "revision"}:
+        monkeypatch.setattr(
+            campaign,
+            "_git",
+            lambda _, *args: (
+                "bad"
+                if args[0] == ("status" if change == "dirty" else "rev-parse")
+                else campaign.REVISION
+                if args[0] == "rev-parse"
+                else ""
+            ),
+        )
+    elif change == "checkout":
+        (binding.parent / "native/scripts/train.py").unlink()
+    elif change == "model_empty":
+        (binding.parent / "model/config.json").unlink()
+    elif change == "template":
+        (binding.parent / "template.jinja").write_text("changed")
+    else:
+        source = binding.parent / "source.jsonl"
+        content = {
+            "large": b"x" * (campaign.MAX_DATA_BYTES + 1),
+            "encoding": b"\xff",
+            "json": b"{broken",
+            "empty": b"\n",
+            "rows": b"{}\n" * 101,
+        }[change]
+        source.write_bytes(content)
+    with pytest.raises(HubError):
+        campaign.prepare_campaign(path, binding, output)
+    assert not output.exists()
+
+
+def test_jsonl_growth_is_bounded_after_stat(inputs, monkeypatch):
+    path, binding, output = inputs
+    source = binding.parent / "source.jsonl"
+    original = Path.open
+    monkeypatch.setattr(
+        Path,
+        "open",
+        lambda p, *args, **kw: (
+            BytesIO(b"x" * (campaign.MAX_DATA_BYTES + 1))
+            if p == source and args == ("rb",)
+            else original(p, *args, **kw)
+        ),
+    )
+    with pytest.raises(HubError, match="grew beyond"):
+        campaign.prepare_campaign(path, binding, output)
+
+
+def test_export_checks_masks_against_qualified_preparation(inputs, monkeypatch):
+    path, binding, output = inputs
+    original = campaign.prepare_prelude
+
+    def changed(*args, **kwargs):
+        value = deepcopy(original(*args, **kwargs))
+        value["examples"][0]["assistant_masks"][0] = 1
+        return value
+
+    monkeypatch.setattr(campaign, "prepare_prelude", changed)
+    with pytest.raises(HubError, match="exact tokens and masks"):
+        campaign.prepare_campaign(path, binding, output)
+
+
+def test_atomic_handoff_publication_preserves_racing_output(inputs, monkeypatch):
+    path, binding, output = inputs
+
+    @contextmanager
+    def racing(_):
+        output.mkdir()
+        (output / "other-user").write_text("preserved")
+        yield
+
+    monkeypatch.setattr(campaign, "_publication_lock", racing)
+    with pytest.raises(HubError, match="Another publisher"):
+        campaign.prepare_campaign(path, binding, output)
+    assert (output / "other-user").read_text() == "preserved"
+    assert not list(output.parent.glob(".pending-campaign-*"))
+
+
+def test_git_boundary_success_and_failure(tmp_path, monkeypatch):
+    monkeypatch.setattr(subprocess, "check_output", lambda *args, **kw: " expected\n")
+    assert campaign._git(tmp_path, "rev-parse", "HEAD") == "expected"
+
+    def failed(*args, **kwargs):
+        raise subprocess.CalledProcessError(1, args)
+
+    monkeypatch.setattr(subprocess, "check_output", failed)
+    with pytest.raises(HubError, match="CAMPAIGN_CHECKOUT"):
+        campaign._git(tmp_path, "rev-parse", "HEAD")
+
+
+@pytest.mark.parametrize("flag", ["--state", "--adapters", "--allocation"])
+def test_campaign_rejects_execution_flags_without_creating_store(inputs, capsys, tmp_path, flag):
+    path, _, _ = inputs
+    assert (
+        main(
+            [
+                "campaign",
+                "check",
+                str(path),
+                "--workspace",
+                str(tmp_path),
+                flag,
+                "irrelevant",
+                "--json",
+            ]
+        )
+        == 2
+    )
+    response = json.loads(capsys.readouterr().out)
+    assert response["ok"] is False and response["error"]["code"] == "USAGE"
+    assert not (tmp_path / ".hub").exists()
+
+
+def test_launcher_registers_template_and_refuses_existing_run(inputs, tmp_path):
+    path, binding, output = inputs
+    campaign.prepare_campaign(path, binding, output)
+    native = tmp_path / "native"
+    registry = native / "src/post_training/chat_templates"
+    registry.mkdir()
+    (registry / "registry.py").write_text(
+        "def register_chat_template(name, filename):\n import pathlib\n pathlib.Path(filename).read_text()\n assert name == 'hub-prelude-prefix'\n"
+    )
+    (native / "scripts/train.py").write_text("print('fake native boundary reached')\n")
+    commands = tmp_path / "commands"
+    commands.mkdir()
+    git = commands / "git"
+    git.write_text(
+        f"#!{sys.executable}\nimport sys\nif 'rev-parse' in sys.argv: print({campaign.REVISION!r})\n"
+    )
+    git.chmod(0o755)
+    env = {**os.environ, "PATH": str(commands) + os.pathsep + os.environ["PATH"]}
+    args = [sys.executable, str(output / "launch.py"), "--config", str(output / "config.yaml")]
+    result = subprocess.run(args, env=env, capture_output=True, text=True)
+    assert result.returncode == 0 and "fake native boundary reached" in result.stdout
+    manifest = json.loads((output / "manifest.json").read_text())
+    Path(manifest["run_directory"]).mkdir()
+    result = subprocess.run(args, env=env, capture_output=True, text=True)
+    assert result.returncode != 0 and "does not authorize implicit resume" in result.stderr

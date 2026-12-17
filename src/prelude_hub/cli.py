@@ -27,15 +27,23 @@ class Parser(argparse.ArgumentParser):
 def parser() -> Parser:
     root = Parser(
         prog="hub",
-        description="Prelude Hub — reproducible post-training workflows with CPU shims and GPU workers.",
-        epilog="Start: hub demo --workspace ./my-demo\nGlobal options anywhere: --workspace DIR --state DIR --adapters FILE --allocation JOB_ID --json\nGPU setup: hub inspect --schema gpu-adapters; see docs/GPU_WORKFLOW.md",
+        description="Prelude Hub — research campaigns, training preparation and reviewable evidence.",
+        epilog="Start: hub campaign check models/prelude/next/campaign.yaml\nGlobal options anywhere: --workspace DIR --state DIR --adapters FILE --allocation JOB_ID --json\nGPU setup: hub inspect --schema gpu-adapters; see docs/GPU_WORKFLOW.md",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     commands = root.add_subparsers(dest="command", required=True)
-    init = commands.add_parser("init", help="Create a small editable Prelude campaign")
+    campaign = commands.add_parser("campaign", help="Check a research plan or prepare a bounded native training handoff")
+    campaigns = campaign.add_subparsers(dest="campaign_command", required=True)
+    checked_campaign = campaigns.add_parser("check", help="Check authored files, owners, pins and pending work without runtime state")
+    checked_campaign.add_argument("path", type=Path)
+    prepared_campaign = campaigns.add_parser("prepare", help="Prepare local inputs and native launch files; does not submit or train")
+    prepared_campaign.add_argument("path", type=Path)
+    prepared_campaign.add_argument("--bindings", type=Path, required=True)
+    prepared_campaign.add_argument("--output", type=Path, required=True)
+    init = commands.add_parser("init", help="Create a small editable CPU fixture campaign")
     init.add_argument("directory", type=Path)
     init.add_argument("--in-place", action="store_true", help="Add a starter to an existing checkout without replacing authored files")
-    commands.add_parser("demo", help="Run the full CPU reference workflow")
+    commands.add_parser("demo", help="Run the CPU fixture workflow")
     commands.add_parser("doctor", help="Check the CPU reference; does not launch real GPU adapters")
     status = commands.add_parser("status", help="Find release work, newest first, with unresolved failures visible")
     status.add_argument("--release")
@@ -547,6 +555,21 @@ def _short(kind: str, value: str) -> str:
 
 def human_summary(command: str, result: dict, workspace: Path) -> str:
     """Keep the first screen useful; full receipts remain available with --json."""
+    if command == "campaign":
+        lines = [f"Campaign: {result['campaign']} — {result['status']}"]
+        if "output" in result:
+            lines.extend([f"Native handoff: {result['output']}",
+                          f"{result['source_rows']} source rows; {result['prepared_examples']} assistant targets.",
+                          "No training or submission performed; runtime qualification and release approval remain pending."])
+        else:
+            for name, component in result["components"].items():
+                owner = component["owner"]
+                if isinstance(owner, dict):
+                    owner = str(owner.get("repository")) + "@" + str(owner.get("revision"))[:12]
+                lines.append(f"{name}: {component['file']} ({owner}; {len(component['pending'])} pending)")
+            lines.append(result["claim"])
+            lines.append("Use --json for exact pins and pending work.")
+        return "\n".join([*lines, "Next: " + result["next"]])
     if command == "inspect" and "file" in result and "content" in result:
         content = json.dumps(result["content"], indent=2, ensure_ascii=False, allow_nan=False) if result["format"] == "json" else result["content"]
         return f"{result['file']} — {result['size']} bytes; {result['sha256']}\nArtifact: {result['id']}\n\n{content}"
@@ -801,8 +824,14 @@ def main(argv: list[str] | None = None) -> int:
         if adapters is not None and args.command in {"init", "demo"}:
             raise HubError("ADAPTER_CONFIG", "Initialize the starter first, then use --adapters FILE with freeze and run.", "--adapters",
                            "The guided demo uses its built-in fixtures. Explicit adapter campaigns use the ordinary plan/freeze/run workflow.")
-        result = dispatch(args, Hub(workspace, state, allocation_id=allocation_id,
-                                   **(load_adapters(adapters) if adapters is not None else {})))
+        if args.command == "campaign":
+            if state is not None or adapters is not None or allocation_id is not None:
+                raise HubError("USAGE", "Campaign check/prepare uses authored files and --bindings; omit execution-store, adapter and allocation flags.")
+            from .campaign import check_campaign, prepare_campaign
+            result = check_campaign(args.path) if args.campaign_command == "check" else prepare_campaign(args.path, args.bindings, args.output)
+        else:
+            result = dispatch(args, Hub(workspace, state, allocation_id=allocation_id,
+                                       **(load_adapters(adapters) if adapters is not None else {})))
         if machine:
             print(json.dumps({"ok": True, "result": result}, ensure_ascii=False, allow_nan=False))
         else:

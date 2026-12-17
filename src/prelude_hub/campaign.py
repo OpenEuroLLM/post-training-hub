@@ -1,0 +1,285 @@
+"""Authored research campaigns and a bounded, explicit native SFT handoff.
+
+These operations prepare files only. They neither create a Hub store nor submit
+work, and preparation never establishes runtime or release qualification.
+"""
+from copy import deepcopy
+import json
+import math
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+from uuid import uuid4
+
+import yaml
+
+from .config import fields, load_mapping
+from .consumer import prepare_prelude
+from .data import canonicalize, content_text
+from .errors import HubError
+from .identity import bytes_digest, canonical_json, digest
+from .pinned_files import file_entry
+from .review import _publication_lock
+from .store import _read_regular, _sync, _write
+
+PARTS = {"model": "model", "data": "data_plan", "training": "training_plan",
+         "evaluation": "evaluation_plan", "experiment": "ablation_plan", "release": "release_requirements"}
+UPSTREAM = "OpenEuroLLM/post-training"
+REVISION = "dc94ffcd228bf504d74449dfb1d77ea52f2870c2"
+TEMPLATE_NAME = "hub-prelude-prefix"
+MAX_DATA_BYTES = 2_000_000
+NATIVE_FIELDS = {
+    "model": {"dtype", "attn_implementation"},
+    "training": {"max_steps", "learning_rate", "effective_batch_size", "per_device_train_batch_size",
+                 "gradient_checkpointing", "bf16", "seed", "use_liger_kernel"},
+    "sft": {"max_seq_length", "packing", "dataset_num_proc", "truncated_span_action"},
+    "checkpointing": {"save_steps", "save_total_limit", "inference_checkpoint_steps"},
+    "data": {"num_proc", "seed"},
+    "accelerate": {"mixed_precision", "use_deepspeed", "dynamo_backend"},
+    "logging": {"report_to", "logging_steps"},
+}
+
+
+def _need(condition, message, location="campaign"):
+    if not condition:
+        raise HubError("CAMPAIGN_CONFIG", message, str(location))
+
+
+def _document(path, kind):
+    value = load_mapping(path)
+    _need(type(value.get("schema_version")) is int and value["schema_version"] == 1
+          and value.get("kind") == kind, f"Expected schema_version: 1 and kind: {kind}.", path)
+    return value
+
+
+def _campaign(path):
+    path = Path(path).resolve()
+    authored = _document(path, "campaign")
+    fields(authored, {"schema_version", "kind", "name", *PARTS}, {"schema_version", "kind", "name", *PARTS}, str(path))
+    _need(isinstance(authored["name"], str) and bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", authored["name"])),
+          "Use a simple nonempty campaign name.", "name")
+    documents, pins = {}, {path.name: file_entry(path)}
+    for name, kind in PARTS.items():
+        reference = authored[name]
+        _need(isinstance(reference, str) and reference and not Path(reference).is_absolute(), "Use a relative campaign YAML path.", name)
+        target = (path.parent / reference).resolve()
+        _need(target.is_relative_to(path.parent), "Campaign references must stay inside the model home.", reference)
+        documents[name] = _document(target, kind)
+        pins[reference] = file_entry(target)
+    return authored, documents, pins
+
+
+def check_campaign(path: Path) -> dict:
+    authored, documents, pins = _campaign(path)
+    _native_config(documents)
+    return {"campaign": authored["name"], "status": "authored_plan", "ready_for_training": False,
+            "ready_for_release": False, "files": pins,
+            "components": {name: {"file": authored[name], "kind": value["kind"],
+                "owner": value.get("owner", value.get("repository")),
+                "revision": value.get("revision", value.get("owner", {}).get("revision") if isinstance(value.get("owner"), dict) else None),
+                "pending": value.get("pending", [])} for name, value in documents.items()},
+            "next": "Bind retained local assets and prepare a native handoff; review data, masks and evaluation policy before training.",
+            "claim": "Authored files are coherent; this does not approve data, qualify a runtime or select a release."}
+
+
+def _git(checkout, *args):
+    try:
+        return subprocess.check_output(["git", "-C", str(checkout), *args], stderr=subprocess.PIPE, text=True).strip()
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise HubError("CAMPAIGN_CHECKOUT", "Cannot inspect the pinned post-training checkout.", str(checkout)) from exc
+
+
+def _inputs(bindings):
+    source = Path(bindings).resolve()
+    value = load_mapping(source)
+    names = {"post_training_checkout", "model_path", "tokenizer_path", "train_data", "chat_template", "output_root"}
+    fields(value, {"schema_version", *names}, {"schema_version", *names}, str(source))
+    _need(type(value["schema_version"]) is int and value["schema_version"] == 1, "Bindings require schema_version: 1.", source)
+    paths = {}
+    for name in names:
+        _need(isinstance(value[name], str) and value[name], "Bind an explicit local path.", name)
+        path = (source.parent / value[name]).resolve()
+        _need(path.is_file() if name in {"train_data", "chat_template"} else path.is_dir(), "The bound local file/directory must already exist.", name)
+        paths[name] = path
+    _need(paths["train_data"].suffix == ".jsonl", "Supply a bounded conversational .jsonl file; other exports need an explicit adapter.", "train_data")
+    return paths, {"path": str(source), **file_entry(source)}
+
+
+def _inventory(root):
+    files = sorted(path for path in root.rglob("*") if not path.is_dir())
+    _need(files and len(files) <= 4096, "Retain a nonempty model/tokenizer directory with at most 4096 files.", root)
+    return {path.relative_to(root).as_posix(): file_entry(path) for path in files}
+
+
+def _native_config(documents):
+    training, model = documents["training"], documents["model"]
+    fields(training, {"schema_version", "kind", "owner", "config"}, {"schema_version", "kind", "owner", "config"}, "training")
+    _need(training["owner"] == {"repository": UPSTREAM, "revision": REVISION}, "This native adapter supports only the explicitly qualified post-training revision.", "training.owner")
+    fields(model, {"schema_version", "kind", "repository", "revision", "tokenizer", "chat_template"},
+           {"schema_version", "kind", "repository", "revision", "tokenizer", "chat_template"}, "model")
+    fields(model["tokenizer"], {"repository", "revision"}, {"repository", "revision"}, "model.tokenizer")
+    fields(model["chat_template"], {"repository", "revision", "path", "sha256"},
+           {"repository", "revision", "path", "sha256"}, "model.chat_template")
+    for name, pin in (("model", model), ("tokenizer", model["tokenizer"]), ("chat_template", model["chat_template"])):
+        _need(isinstance(pin, dict) and isinstance(pin.get("repository"), str) and pin["repository"]
+              and isinstance(pin.get("revision"), str) and re.fullmatch(r"[0-9a-f]{40}", pin["revision"]), "Each asset needs a repository and immutable 40-character revision.", name)
+    template = model["chat_template"]
+    _need(isinstance(template.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", template["sha256"]), "Pin the upstream chat template SHA256.", "model.chat_template")
+    config = deepcopy(training["config"])
+    names = {"method", "backend", "offline", "prefetch_assets", *NATIVE_FIELDS}
+    fields(config, names, names, "training.config")
+    for section, allowed in NATIVE_FIELDS.items():
+        fields(config[section], allowed, allowed - ({"seed"} if section == "data" else set()), "training.config." + section)
+    _need(config["method"] == "sft" and config["backend"] == "trl", "The native handoff currently supports SFT through TRL only.")
+    for section, keys in {"training": ["max_steps", "effective_batch_size", "per_device_train_batch_size"],
+                          "sft": ["max_seq_length", "dataset_num_proc"], "data": ["num_proc"],
+                          "checkpointing": ["save_steps", "save_total_limit"], "logging": ["logging_steps"]}.items():
+        for key in keys:
+            _need(type(config[section][key]) is int and config[section][key] > 0, "Use a positive integer.", f"{section}.{key}")
+    rate = config["training"]["learning_rate"]
+    _need(type(rate) in (int, float) and math.isfinite(rate) and rate > 0, "Use a finite positive learning rate.", "training.learning_rate")
+    _need(config["model"]["dtype"] == "bfloat16" and config["training"]["bf16"] is True,
+          "This launch profile requires model.dtype: bfloat16 and training.bf16: true.")
+    _need(config["offline"] is True and config["prefetch_assets"] is False and config["logging"]["report_to"] == [],
+          "This local handoff requires offline: true, prefetch_assets: false and logging.report_to: [].")
+    _need(config["training"]["effective_batch_size"] == config["training"]["per_device_train_batch_size"] == 1
+          and config["sft"].get("packing") is False, "The bounded native handoff requires batch size 1 and packing: false.")
+    _need(config["accelerate"] == {"mixed_precision": "bf16", "use_deepspeed": False, "dynamo_backend": "no"},
+          "Use the explicit single-device bf16/no-DeepSpeed/no-dynamo launch profile.")
+    return config
+
+
+def _prepared(paths, config, template_hash):
+    source = paths["train_data"]
+    _need(source.stat().st_size <= MAX_DATA_BYTES, "The input subset must be at most 2 MB.", source)
+    with source.open("rb") as stream:
+        raw = stream.read(MAX_DATA_BYTES + 1)
+    _need(len(raw) <= MAX_DATA_BYTES, "The input subset grew beyond 2 MB.", source)
+    try:
+        rows = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise HubError("CAMPAIGN_DATA", "Supply UTF-8 JSONL conversations.", str(source)) from exc
+    _need(0 < len(rows) <= 100, "Supply 1–100 source conversations.", source)
+    records = canonicalize(rows, source_id=bytes_digest(raw), file=str(source))
+    upstream = _read_regular(paths["chat_template"])
+    _need(bytes_digest(upstream) == "sha256:" + template_hash, "The retained upstream template differs from its declared SHA256.", "chat_template")
+    from transformers import AutoTokenizer
+    tokenizer = AutoTokenizer.from_pretrained(str(paths["tokenizer_path"]), local_files_only=True, trust_remote_code=False)
+    bundle = prepare_prelude(records, tokenizer, upstream.decode("utf-8"), max_tokens=config["sft"].get("max_seq_length"))
+    exported = []
+    for record in records:
+        for target, message in enumerate(record["messages"]):
+            if message["role"] != "assistant":
+                continue
+            messages = deepcopy(record["messages"][:target + 1])
+            for index, item in enumerate(messages):
+                item["content"] = content_text(item["content"])
+                item["supervise"] = index == target
+                if index < target and item["role"] == "assistant":
+                    item["content"] = re.sub(r"<think>.*?</think>\s*", "", item["content"], flags=re.S)
+                    item["reasoning_content"] = ""
+                for call in item.get("tool_calls", []):
+                    call["function"]["arguments"] = json.dumps(call["function"]["arguments"], ensure_ascii=False)
+            # Uniform structs avoid datasets inferring List(Json), which Arrow
+            # cannot slice in TRL's tokenized-dataset truncation. Null reasoning
+            # preserves the template's inline-think fallback; an empty string
+            # would change its meaning. Verify that padding changes no tokens.
+            messages = [{"name": None, "reasoning_content": None, "tool_call_id": None,
+                         "tool_calls": [], **item} for item in messages]
+            rendered = tokenizer.apply_chat_template(messages, tools=record["tools"], return_dict=True, return_assistant_tokens_mask=True)
+            expected = bundle["examples"][len(exported)]
+            _need(rendered["input_ids"] == expected["input_ids"] and rendered["assistant_masks"] == expected["assistant_masks"],
+                  "The conversational export does not preserve the qualified consumer's exact tokens and masks.")
+            exported.append({"messages": messages, "tools": json.dumps(record["tools"], ensure_ascii=False)})
+    return raw, upstream, tokenizer.chat_template.encode(), bundle, exported
+
+
+def _launcher(checkout, output, run_directory):
+    # A deliberately transparent native entrypoint: no scheduler, download or
+    # trainer replacement. The unique template registration is required.
+    return f'''import fcntl, hashlib, json, pathlib, runpy, subprocess, sys
+root = pathlib.Path({str(checkout)!r})
+handoff = pathlib.Path({str(output)!r})
+if sys.argv[1:] != ["--config", str(handoff / "config.yaml")]:
+    raise SystemExit("Use the exact command.json arguments. Edit authored settings and prepare a new handoff for changes.")
+manifest = json.loads((handoff / "manifest.json").read_text())
+for name in ("config.yaml", "prepared.jsonl", "effective-template.jinja", "accelerate.yaml"):
+    raw = (handoff / name).read_bytes()
+    if manifest["files"][name] != {{"bytes": len(raw), "sha256": "sha256:" + hashlib.sha256(raw).hexdigest()}}:
+        raise SystemExit("Prepared input changed: " + name + ". Restore the handoff or prepare a new one.")
+if subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip() != {REVISION!r} or subprocess.check_output(["git", "-C", str(root), "status", "--porcelain", "--untracked-files=no"], text=True).strip():
+    raise SystemExit("Restore the clean pinned post-training checkout before launch.")
+run_directory = pathlib.Path({str(run_directory)!r})
+ownership = (run_directory.parent / ("." + run_directory.name + ".handoff.lock")).open("a")
+try:
+    fcntl.flock(ownership, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    raise SystemExit("This prepared native run is already owned by another launcher.")
+if run_directory.exists():
+    raise SystemExit("Native output already exists. This fresh handoff does not authorize implicit resume; prepare a new output or use an explicitly reviewed native resume workflow.")
+sys.path.insert(0, str(root / "src"))
+from post_training.chat_templates.registry import register_chat_template
+register_chat_template({TEMPLATE_NAME!r}, {str(output / "effective-template.jinja")!r})
+runpy.run_path(str(root / "scripts/train.py"), run_name="__main__")
+'''
+
+
+def prepare_campaign(path: Path, bindings: Path, output: Path) -> dict:
+    output = Path(output).absolute()
+    _need(not output.exists() and not output.is_symlink(), "Choose a new output directory; a native handoff is never overwritten.", output)
+    authored, documents, pins = _campaign(path)
+    config = _native_config(documents)
+    paths, binding_pin = _inputs(bindings)
+    checkout = paths["post_training_checkout"]
+    _need(_git(checkout, "rev-parse", "HEAD") == REVISION and not _git(checkout, "status", "--porcelain", "--untracked-files=no"),
+          "Use the exact pinned post-training checkout with a clean tracked tree.", checkout)
+    _need((checkout / "scripts/train.py").is_file() and (checkout / "src/post_training/config.py").is_file(), "The native checkout is incomplete.", checkout)
+    model_files, tokenizer_files = _inventory(paths["model_path"]), _inventory(paths["tokenizer_path"])
+    raw, upstream, effective, prepared, rows = _prepared(paths, config, documents["model"]["chat_template"]["sha256"])
+    run_name = authored["name"] + "-" + uuid4().hex[:12]
+    run_directory = paths["output_root"] / run_name
+    _need(not run_directory.exists(), "Native run output already exists; prepare a fresh handoff.", run_directory)
+    config.update(offline=True, prefetch_assets=False, run_name=run_name, deepspeed=None,
+                  paths={"output_base": str(paths["output_root"])})
+    config["model"].update(name_or_path=str(paths["model_path"]), tokenizer_name_or_path=str(paths["tokenizer_path"]))
+    config["data"].update(chat_template=TEMPLATE_NAME, datasets=[{"name": "campaign-subset", "path": str(output / "prepared.jsonl"), "split": "train", "weight": 1.0, "transform": None}])
+    config["logging"]["report_to"] = []
+    accelerate = {"compute_environment": "LOCAL_MACHINE", "distributed_type": "NO", "mixed_precision": "bf16",
+                  "use_cpu": False, "num_processes": 1, "num_machines": 1, "machine_rank": 0,
+                  "main_training_function": "main", "rdzv_backend": "static", "same_network": True,
+                  "gpu_ids": "all", "downcast_bf16": "no"}
+    argv = ["accelerate", "launch", "--config_file", str(output / "accelerate.yaml"), "--num_processes", "1", "--num_machines", "1", "--mixed_precision", "bf16", "--dynamo_backend", "no", str(output / "launch.py"), "--config", str(output / "config.yaml")]
+    files = {"config.yaml": yaml.safe_dump(config, sort_keys=False).encode(), "launch.py": _launcher(checkout, output, run_directory).encode(),
+             "accelerate.yaml": yaml.safe_dump(accelerate, sort_keys=False).encode(),
+             "source.jsonl": raw, "upstream-template.jinja": upstream, "effective-template.jinja": effective,
+             "prepared.jsonl": b"".join(canonical_json(row) + b"\n" for row in rows), "preparation.json": canonical_json(prepared),
+             "command.json": canonical_json({"argv": argv, "cwd": str(checkout), "site_binding": "separate; use an owned allocation and qualified worker environment"}),
+             "README.md": b"# Prepared native SFT handoff\n\nInspect config.yaml, preparation.json and command.json before running. Use launch.py: it registers the corrected prefix template before calling native post-training. The launcher refuses existing run output. No scheduler submission, model loading or training was performed. Local asset hashes do not authenticate the declared remote revisions. Data admission, worker qualification, evaluation and release approval remain separate.\n"}
+    body = {"schema_version": 1, "kind": "native_campaign_handoff", "campaign": authored["name"], "status": "prepared_only",
+            "adapter": "post-training-prelude-prefix@1", "runtime_qualified": False, "release_eligible": False,
+            "authored_files": pins, "bindings": binding_pin, "training_owner": documents["training"]["owner"],
+            "declared_model": documents["model"], "local_model_files": model_files, "local_tokenizer_files": tokenizer_files,
+            "local_paths": {name: str(value) for name, value in paths.items()}, "run_directory": str(run_directory),
+            "claim": "Local preparation and exact CPU supervision checks; remote asset provenance and native worker execution remain unqualified.",
+            "files": {name: {"sha256": bytes_digest(value), "bytes": len(value)} for name, value in files.items()}}
+    manifest = {**body, "handoff_id": digest(body)}
+    output.parent.mkdir(parents=True, exist_ok=True)
+    stage = Path(tempfile.mkdtemp(prefix=".pending-campaign-", dir=output.parent))
+    try:
+        for name, value in {**files, "manifest.json": canonical_json(manifest)}.items():
+            _write(stage / name, value)
+        _sync(stage)
+        with _publication_lock(output.parent / ("." + output.name + ".campaign.lock")):
+            _need(not output.exists() and not output.is_symlink(), "Another publisher created this handoff; use a new output.", output)
+            os.rename(stage, output)
+            _sync(output.parent)
+    finally:
+        if stage.exists():
+            shutil.rmtree(stage)
+    return {"campaign": authored["name"], "status": "prepared_only", "output": str(output), "handoff_id": manifest["handoff_id"],
+            "source_rows": len([line for line in raw.splitlines() if line.strip()]), "prepared_examples": len(rows),
+            "runtime_qualified": False, "release_eligible": False, "argv": argv,
+            "next": "Review the prepared files and qualify the native consumer/runtime before executing command.json in your site environment."}
