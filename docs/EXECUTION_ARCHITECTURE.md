@@ -1,9 +1,8 @@
 # Execution sites and application boundaries
 
 Decision, 17 December 2026: keep one shared Slurm execution adapter, configured
-through explicit site bindings. TensorWave and a future LUMI binding use the same
-scientific workflow and worker interfaces. This decision does not qualify a site;
-LUMI work follows reliable current TensorWave and agent acceptance. See
+through explicit site bindings. TensorWave and LUMI bindings use the same
+scientific workflow and worker interfaces. A site template does not qualify a runtime. See
 [GPU_WORKFLOW.md](GPU_WORKFLOW.md) for usage and [PROGRESS.md](PROGRESS.md) for
 qualification status.
 
@@ -31,7 +30,8 @@ new scientific identity; placing a different environment in a container does not
 make that change disappear. Container paths are operational locators, and a site
 template alone is never proof of reproducible image contents or numerical behavior.
 
-Site resource values are defaults. A worker's required device count and resources
+Site resource values are defaults. `nodes` defaults to one; `cpus`, `gpus` and
+`memory_mb` describe each node. A worker's required device count and resources
 belong in its job request; the backend checks the resolved request against the
 actual allocation. Parent-allocation capacity and observed step resources remain
 separate facts. The artifact store is selected by `--state`; `Site.storage_root`
@@ -41,8 +41,10 @@ currently records a site binding and does not relocate that store automatically.
 
 `execution.py` already contains the scheduler-independent `JobSpec` port and the
 shared allocation backend. Dispatch uses scheduler kinds (`local`, `slurm-shim`,
-`slurm`), never cluster names. The real backend validates one owned running node,
-checks step identity, and cancels only its own step. Allocation creation and release
+`slurm`), never cluster names. The real backend validates an owned running allocation,
+starts one task per requested node, checks each node's step identity, and cancels
+only its own step. Multi-node behavior has local process-boundary tests; actual
+execution across two HPC nodes remains pending. Allocation creation and release
 remain the caller's responsibility.
 
 Backend construction is still duplicated in `Hub.run` and `observation.evaluate`;
@@ -66,6 +68,45 @@ leave a step running until scheduler cleanup or its time limit; safe reconciliat
 must identify the owned step before cancellation. Do not turn an absent terminal
 receipt into success or launch repeated retries without inspecting the allocation.
 
+## Multiple nodes and terminal evidence
+
+Use the same site and job contracts for multiple nodes:
+
+```yaml
+resources:
+  nodes: 2
+  cpus: 7
+  gpus: 1
+  memory_mb: 65536
+```
+
+This starts one task on each of two nodes, each with seven CPUs, one GPU and the
+specified memory request. A native training launcher may start several GPU ranks
+inside each task. The execution adapter does not start a second Accelerate,
+DeepSpeed or container layer around a producer-owned launcher.
+
+The adapter expands the allocated hostnames and retains a separate observation
+for every worker. It rejects missing workers, duplicate physical hosts, mixed
+steps or restart generations, wrong rank placement and mismatched resources.
+GPU identifiers are local to each node; GPU `0` on two hosts counts as two
+allocated devices. Requested capacity is never substituted for observed capacity.
+Existing one-node receipt shapes and omitted-default site identities remain
+compatible. CPU shims and the render-only batch helper remain single-node;
+multi-node contract tests execute the real step script under a fake scheduler.
+
+`backend.wait(job_id)` observes process completion. A native continuation that
+needs proof that remote workers have drained then calls
+`backend.terminal_step(job_id)`. That read-only operation retains exact step
+accounting, expanded hostnames and process-tracking configuration, and returns a
+versioned terminal certificate. It does not mutate the earlier process receipt.
+
+Missing or delayed accounting is not success: retain the process result and retry
+**the observation**, without relaunching the worker. The current certificate
+profile requires `proctrack/cgroup`; another process-tracking mechanism needs its
+own lifecycle qualification. Native collection additionally checks per-node
+start/exit records and its attempt identity. Scheduler observations establish
+lifecycle facts, not model quality or full numerical equivalence.
+
 ## Developing another site or worker
 
 Keep the daily researcher loop stable: inspect, vary one choice, plan, freeze,
@@ -79,7 +120,7 @@ when appropriate. Controller Slurm-client environment, container launch paths,
 mount syntax and GPU observation conventions are specific portability questions
 to verify after the current acceptance gate. Extend the single adapter only for
 demonstrated differences; do not anticipate them with arbitrary shell hooks,
-per-cluster pipelines, a scheduler dialect hierarchy or multi-node support.
+per-cluster pipelines or a scheduler dialect hierarchy.
 
 A second real training framework may expose a separate pressure: services currently
 bind native checkpoints through the GPU adapter. Introduce explicit capabilities

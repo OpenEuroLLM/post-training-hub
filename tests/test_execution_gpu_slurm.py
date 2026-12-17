@@ -42,12 +42,15 @@ def cluster(tmp_path):
     (tmp_path / "scontrol.out").write_text(facts())
     (tmp_path / "mode.json").write_text("{}")
     stub = f'''#!{sys.executable}
-import json, os, pathlib, sys
+import json, os, pathlib, subprocess, sys
 root = pathlib.Path({str(tmp_path)!r})
 name = pathlib.Path(sys.argv[0]).name
 with (root / 'calls.jsonl').open('a') as stream:
     stream.write(json.dumps([name, *sys.argv[1:]]) + '\\n')
 mode = json.loads((root / 'mode.json').read_text())
+if name == 'scontrol' and sys.argv[1:3] == ['show', 'hostnames']:
+    print('\\n'.join(mode.get('hostnames', ['nodeA', 'nodeB'])))
+    sys.exit(mode.get('hosts_exit', 0))
 if name == 'scontrol':
     print((root / 'scontrol.out').read_text(), end='')
     sys.exit(mode.get('control_exit', 0))
@@ -56,11 +59,22 @@ if name == 'scancel':
 if mode.get('skip_worker'):
     sys.exit(0)
 cpus = next(arg.split('=', 1)[1] for arg in sys.argv if arg.startswith('--cpus-per-task='))
-gpus = int(next(arg.split('=', 1)[1] for arg in sys.argv if arg.startswith('--gpus=')))
+gpus = int(next(arg.split('=', 1)[1] for arg in sys.argv if arg.startswith(('--gpus=', '--gpus-per-node='))))
 env = dict(os.environ, SLURM_JOB_ID='42', SLURM_STEP_ID='3', SLURMD_NODENAME='nodeA',
            SLURM_CPUS_PER_TASK=cpus, SLURM_STEP_GPUS=','.join(map(str, range(gpus))),
            ROCR_VISIBLE_DEVICES=','.join(map(str, range(gpus))))
 env.update(mode.get('environment', {{}}))
+nodes = int(next(arg.split('=', 1)[1] for arg in sys.argv if arg.startswith('--nodes=')))
+if nodes > 1:
+    workers = []
+    for index in range(nodes):
+        worker_env = dict(env, SLURMD_NODENAME='node'+chr(65+index), SLURM_NODEID=str(index),
+                          SLURM_STEP_NUM_NODES=str(nodes), SLURM_STEP_NUM_TASKS=str(nodes), SLURM_PROCID=str(index), SLURM_LOCALID='0',
+                          SLURM_STEP_NODELIST='nodeA,nodeB')
+        worker_env.update(mode.get('node_environments', {{}}).get(str(index), {{}}))
+        workers.append(subprocess.Popen(['/bin/bash', sys.argv[-1]], env=worker_env))
+    codes = [worker.wait() for worker in workers]
+    sys.exit(next((code for code in codes if code), 0))
 os.execve('/bin/bash', ['/bin/bash', sys.argv[-1]], env)
 '''
     for name in ("srun", "scontrol", "scancel"):
@@ -139,11 +153,14 @@ def test_actual_allocation_is_rechecked_before_every_step(cluster):
 
 def test_native_launcher_receives_step_topology_without_nested_container(cluster):
     """Native launch.sh uses step topology to construct its own distributed launch."""
-    mode(cluster, environment={"SLURM_STEP_NUM_NODES": "1", "SLURM_STEP_NODELIST": "nodeA",
+    mode(cluster, environment={"SLURM_STEP_NUM_NODES": "1", "SLURM_STEP_NUM_TASKS": "1", "SLURM_RESTART_COUNT": "2", "SLURM_HET_SIZE": "2", "SLURM_STEP_NODELIST": "nodeA",
                                "SLURM_NODEID": "0", "SLURM_NNODES": "99"})
     cluster.site = replace(cluster.site, resources={"cpus": 8, "gpus": 8, "memory_mb": 100})
     code = ("import os; assert os.environ['SLURM_STEP_NUM_NODES']=='1'; "
             "assert os.environ['SLURM_STEP_NODELIST']=='nodeA'; "
+            "assert os.environ['SLURM_STEP_NUM_TASKS']=='1'; "
+            "assert os.environ['SLURM_RESTART_COUNT']=='2'; "
+            "assert os.environ['SLURM_HET_SIZE']=='2'; "
             "assert os.environ['SLURM_NODEID']=='0'; "
             "assert os.environ['ROCR_VISIBLE_DEVICES']=='0,1,2,3,4,5,6,7'; "
             "assert 'SLURM_NNODES' not in os.environ; print('native topology')")

@@ -31,7 +31,7 @@ def observed_allocation(execution):
     """A local process has observed duration but no reserved CPU/GPU allocation."""
     duration=(_time(execution['finished_at'])-_time(execution['started_at'])).total_seconds()
     _need(duration>=0,'Execution finish precedes its start.')
-    requested=[{'unit':unit,'quantity':execution['resources'][key],'hardware_model':None}
+    requested=[{'unit':unit,'quantity':execution['resources'][key]*execution['resources'].get('nodes',1),'hardware_model':None}
                for key,unit in (('cpus','logical_cpu'),('gpus','accelerator_device'),('memory_mb','MiB'))]
     return {'schema_version':1,'basis':'observed_cpu_process','simulation':execution['simulation'],
             'job_id':execution['job_id'],'site_id':execution['site_id'],'status':execution['state'],
@@ -68,15 +68,20 @@ def observed_slurm_allocation(execution):
           and execution.get('backend')=='slurm-allocation' and execution.get('resource_enforcement')=='slurm_job_step',
           'Real Slurm observations require an explicit allocation binding and scheduler identity.')
     allocation=scheduler['allocation']
-    _need(isinstance(allocation,dict) and set(allocation)=={'job_id','user_id','state','node_count','node_list','resources','partition','account','qos','observed_at','observation_sha256'}
+    _need(isinstance(allocation,dict) and set(allocation)==({'job_id','user_id','state','node_count','node_list','resources','partition','account','qos','observed_at','observation_sha256'} | ({'nodes'} if type(allocation.get('node_count')) is int and allocation['node_count']>1 else set()) | ({'restart_count'} if 'restart_count' in allocation else set()))
           and allocation['job_id']==scheduler['allocation_id'] and type(allocation['user_id']) is int and allocation['user_id']>=0
-          and allocation['state']=='RUNNING' and type(allocation['node_count']) is int and allocation['node_count']==1
+          and allocation['state']=='RUNNING' and type(allocation['node_count']) is int and allocation['node_count']>=execution['resources'].get('nodes',1)
           and isinstance(allocation['node_list'],str) and bool(allocation['node_list'])
           and all(allocation[key] is None or isinstance(allocation[key],str) and bool(allocation[key]) for key in ('partition','account','qos')),
-          'Retain the observed owner, running state, single node and placement of the parent allocation.')
+          'Retain the observed owner, running state, node count and placement of the parent allocation.')
+    _need('restart_count' not in allocation or type(allocation['restart_count']) is int and allocation['restart_count']>=0,
+          'Observed restart count must be a nonnegative integer.')
+    hosts=allocation.get('nodes',[allocation['node_list']])
+    _need(isinstance(hosts,list) and len(hosts)==allocation['node_count'] and all(isinstance(host,str) and re.fullmatch(r'[A-Za-z0-9_.-]+',host) for host in hosts) and len(set(hosts))==len(hosts),
+          'Retain each distinct allocated hostname.')
     capacity=allocation['resources']
     _need(isinstance(capacity,dict) and set(capacity)=={'cpus','gpus','memory_mb'}
-          and all(type(capacity[key]) is int and capacity[key]>=execution['resources'][key] for key in capacity),
+          and all(type(capacity[key]) is int and capacity[key]>=execution['resources'][key]*execution['resources'].get('nodes',1) for key in capacity),
           'Observed parent capacity must cover the explicit step request.')
     _need(_time(allocation['observed_at'])<=_time(execution['started_at']),
           'Allocation validation must occur before the worker starts.')
@@ -87,10 +92,12 @@ def observed_slurm_allocation(execution):
         _need(isinstance(scheduler['step_error'],str) and bool(scheduler['step_error']) and execution['state']!='completed',
               'Missing scheduler step evidence cannot qualify successful execution.')
         allocated=None
+    elif execution['resources'].get('nodes',1)>1:
+        allocated=_multi_node_step(step,allocation,execution['resources'],scheduler['step_error'])
     else:
         _need(isinstance(step,dict) and set(step)=={'job_id','step_id','node_list','cpus','gpu_ids','observation_sha256'}
               and step['job_id']==allocation['job_id'] and isinstance(step['step_id'],str) and re.fullmatch(r'[0-9]+',step['step_id']) is not None
-              and step['node_list']==allocation['node_list'] and type(step['cpus']) is int and step['cpus']==execution['resources']['cpus']
+              and step['node_list'] in hosts and type(step['cpus']) is int and step['cpus']==execution['resources']['cpus']
               and isinstance(step['gpu_ids'],list) and all(isinstance(gpu,str) and re.fullmatch(r'[A-Za-z0-9_.:-]+',gpu) is not None for gpu in step['gpu_ids'])
               and len(set(step['gpu_ids']))==len(step['gpu_ids'])==execution['resources']['gpus'] and scheduler['step_error'] is None
               and isinstance(step['observation_sha256'],str) and re.fullmatch(r'sha256:[0-9a-f]{64}',step['observation_sha256']) is not None,
@@ -111,6 +118,55 @@ def observed_slurm_allocation(execution):
             'qualification':'Observed parent allocation and worker step CPU/GPU assignment; consumed time is controller process wall time. '
                             'Per-step memory allocation, device model, GPU utilization and billing remain unknown. '
                             'Scientific simulation and source ancestry are recorded separately on the execution and artifact receipts.'}
+
+
+def validate_terminal_step(value):
+    """Validate a portable Slurm step-drain certificate; this does not authenticate its producer."""
+    fields={'schema_version','job_id','step_id','restart_count','state','exit_code','ended_at','node_names','observation_sha256','proctrack'}
+    _need(isinstance(value,dict) and set(value)==fields and type(value['schema_version']) is int and value['schema_version']==1,
+          'Retain a complete versioned terminal-step observation.')
+    _need(isinstance(value['job_id'],str) and re.fullmatch(r'[1-9][0-9]*',value['job_id']) is not None
+          and isinstance(value['step_id'],str) and re.fullmatch(r'[0-9]+',value['step_id']) is not None
+          and type(value['restart_count']) is int and value['restart_count']>=0,
+          'Terminal identity requires numeric job, step and restart identities.')
+    _need(value['state'] in ('COMPLETED','CANCELLED','FAILED','TIMEOUT','NODE_FAIL','OUT_OF_MEMORY','PREEMPTED','BOOT_FAIL','DEADLINE','REVOKED'),
+          'A running, pending or unknown scheduler step is not terminal.')
+    code=value['exit_code']
+    _need(isinstance(code,dict) and set(code)=={'status','signal'} and all(type(code[key]) is int and code[key]>=0 for key in code)
+          and (value['state']!='COMPLETED' or code=={'status':0,'signal':0}),
+          'Retain separate scheduler exit status and signal; completed steps require both zero.')
+    _time(value['ended_at'])
+    hosts=value['node_names']
+    _need(isinstance(hosts,list) and bool(hosts) and all(isinstance(host,str) and re.fullmatch(r'[A-Za-z0-9_.-]+',host) for host in hosts)
+          and len(set(hosts))==len(hosts), 'Terminal evidence requires distinct observed hostnames.')
+    _need(isinstance(value['observation_sha256'],str) and re.fullmatch(r'sha256:[0-9a-f]{64}',value['observation_sha256']) is not None
+          and value['proctrack']=='proctrack/cgroup',
+          'Retain raw scheduler observation identity and the qualified process-tracking mechanism.')
+    return value
+
+
+def _multi_node_step(step,allocation,resources,error):
+    _need(isinstance(step,dict) and set(step)=={'job_id','step_id','node_list','node_count','nodes','restart_count','observation_sha256'}
+          and step['job_id']==allocation['job_id'] and isinstance(step['step_id'],str) and re.fullmatch(r'[0-9]+',step['step_id']) is not None
+          and type(step['node_count']) is int and step['node_count']==resources['nodes']
+          and type(step['restart_count']) is int and step['restart_count']==allocation.get('restart_count',0)
+          and isinstance(step['nodes'],list) and len(step['nodes'])==step['node_count'] and error is None,
+          'Multi-node evidence requires every requested worker in one scheduler step.')
+    records=step['nodes']
+    for index,record in enumerate(records):
+        _need(isinstance(record,dict) and set(record)=={'node_id','node_name','cpus','gpu_ids','observation_sha256'}
+              and type(record['node_id']) is int and record['node_id']==index and record['node_name'] in allocation['nodes']
+              and type(record['cpus']) is int and record['cpus']==resources['cpus']
+              and isinstance(record['gpu_ids'],list) and all(isinstance(gpu,str) and re.fullmatch(r'[A-Za-z0-9_.:-]+',gpu) is not None for gpu in record['gpu_ids'])
+              and len(set(record['gpu_ids']))==len(record['gpu_ids'])==resources['gpus']
+              and isinstance(record['observation_sha256'],str) and re.fullmatch(r'sha256:[0-9a-f]{64}',record['observation_sha256']) is not None,
+              'Each node must retain its own distinct identity and requested CPU/GPU assignment.')
+    _need(len({record['node_name'] for record in records})==len(records)
+          and step['node_list']==','.join(record['node_name'] for record in records)
+          and step['observation_sha256']==digest([record['observation_sha256'] for record in records]),
+          'Multi-node evidence must bind distinct hosts and every observation digest.')
+    return [{'unit':'logical_cpu','quantity':sum(record['cpus'] for record in records),'hardware_model':None},
+            {'unit':'accelerator_device','quantity':sum(len(record['gpu_ids']) for record in records),'hardware_model':None}]
 
 
 def validate_allocation(value,execution):
