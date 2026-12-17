@@ -65,7 +65,16 @@ the reviewed optimization reproduced that comparison exactly in 5 minutes
 a general throughput guarantee. Original GPU execution (`a4141c8`) and CPU
 verification/reporting (`801d5e9`) retain separate pins.
 
-The complete CPU suite passed on frozen candidate `801d5e9`: **2,783 tests**, no
+The presentation checkpoint passed the full CPU suite at frozen `4bdea4b`:
+**2,892 tests**, no failures, errors or skips, and **100% of 11,106 statements and
+4,006 branches** across 61 modules. Independent audit matched every collected
+test to exactly one JUnit result and checked all covered source bytes against
+Git. [The qualification ledger](qualifications/4bdea4b.json) keeps that full run
+separate from the later 90- and 93-test campaign guard qualifications. No later
+first-party change lacks mapped focused evidence; this is still not a full live
+agent matrix or native GPU qualification of the new handoff.
+
+The earlier complete CPU suite passed on frozen candidate `801d5e9`: **2,783 tests**, no
 failures or skips, and **100% of 10,809 statements and 3,934 branches** across the
 package. Four disjoint shards ran every collected test on that one candidate.
 The separate locked Transformers 5.2 check passed all 114 native-contract tests.
