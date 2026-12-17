@@ -7,17 +7,28 @@ including on failure. Unscoped readers always hash bytes normally.
 """
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import dataclass, field
 from functools import wraps
-from threading import get_ident
+import os
+from threading import Thread, current_thread
 
 
-_files: ContextVar[tuple[int, dict] | None] = ContextVar("verified_files", default=None)
+@dataclass
+class _Verification:
+    process: int
+    thread: Thread
+    files: dict = field(default_factory=dict)
+    active: bool = True
+
+
+_files: ContextVar[_Verification | None] = ContextVar("verified_files", default=None)
 
 
 def verified_files() -> dict | None:
     current = _files.get()
-    # Explicitly copied contexts must not share verification with another thread.
-    return current[1] if current is not None and current[0] == get_ident() else None
+    # A copied context must not outlive its operation or cross a thread/fork.
+    return (current.files if current is not None and current.active
+            and current.process == os.getpid() and current.thread is current_thread() else None)
 
 
 @contextmanager
@@ -25,10 +36,13 @@ def verification_scope():
     if verified_files() is not None:
         yield
         return
-    token = _files.set((get_ident(), {}))
+    current = _Verification(os.getpid(), current_thread())
+    token = _files.set(current)
     try:
         yield
     finally:
+        current.active = False
+        current.files.clear()
         _files.reset(token)
 
 

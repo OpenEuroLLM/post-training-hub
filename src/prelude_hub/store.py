@@ -16,6 +16,7 @@ import re
 import shutil
 import stat
 import tempfile
+import time
 from uuid import uuid4
 from typing import Iterator
 
@@ -93,6 +94,7 @@ def _regular_descriptor(path: Path) -> Iterator[int]:
 
 def _file_metadata(path: Path, destination: Path | None = None) -> dict:
     """Hash and optionally copy a stable regular file with bounded memory."""
+    started_ns = time.time_ns()
     try:
         with _regular_descriptor(path) as descriptor:
             before = os.fstat(descriptor)
@@ -126,7 +128,9 @@ def _file_metadata(path: Path, destination: Path | None = None) -> dict:
                     or size != before.st_size):
                 raise HubError("FILE_CHANGED", "File changed during copying or verification.", str(path),
                                "Finish writing the source checkpoint before retrying publication.")
-            if cache is not None:
+            # Coarse timestamps can hide a same-size rewrite in the same clock
+            # tick. Never retain hashes from the recent-write window (2 seconds).
+            if cache is not None and max(before.st_mtime_ns, before.st_ctime_ns) < started_ns - 2_000_000_000:
                 cache[key] = (signature, dict(metadata))
             return metadata
     except OSError as exc:

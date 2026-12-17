@@ -34,11 +34,14 @@ C02: `ArtifactStore.put(kind, payload, files=None) -> artifact_id`; `get(id)`
 returns a verified manifest `{schema_version, kind, payload, files}`. Files
 are a mapping from safe relative names to bytes. Only listed files are read;
 all sizes/digests verify before use. `read_file(id, name)` verifies bytes.
-Within one synchronous service operation, repeated file checks may reuse a
+Within one synchronous comparison, report or decision/query operation, repeated file checks may reuse a
 successful digest only after reopening the path without following links and
 rechecking device, inode, size, nanosecond modification time and change time.
+Files changed within two seconds of hashing are always rehashed, avoiding reuse
+within a coarse filesystem timestamp granule. Adapter execution has no cache.
 Manifest, membership and semantic checks still run. Verification results are
-discarded on operation exit, including failure; the next operation hashes anew.
+deactivated and discarded on operation exit, including failure and copied
+contexts; another process or thread and the next operation hash anew.
 Streaming publication always reads source bytes and rehashes its staged copy.
 C03: stage in a unique temporary directory, fsync, then atomic publication.
 Existing valid content survives interrupted/colliding writes. No mutable

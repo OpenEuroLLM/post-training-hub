@@ -135,12 +135,10 @@ class Hub:
         return self.store.put("framework", {"schema_version": 1, "authored_config": load_config(path),
             "adapters": describe_adapters(ports["trainer"], ports["evaluator"]), "simulation": True})
 
-    @verification_operation
     def evaluate(self, reference: str, suite: str, *, site: Site | None = None) -> dict:
         from .observation import evaluate
         return evaluate(self, reference, suite, site=site)
 
-    @verification_operation
     def merge(self, parents: list[str], *, weights: list | None = None, site: Site | None = None, allow_partial: bool = False) -> dict:
         from .merging import merge_checkpoints
         return merge_checkpoints(self, parents, weights=weights, site=site, allow_partial=allow_partial)
@@ -781,7 +779,6 @@ class Hub:
             return f"Restore commit {commit}: git worktree add <directory> {commit}; run uv sync --locked there, then resume with the same --state and lock. Fork under a new lock for changed science."
         return "This lock has no clean restorable Git commit. Restore its original retained checkout and uv.lock, or freeze a new experiment and fork; a commit alone cannot restore uncommitted code."
 
-    @verification_operation
     def run(
         self,
         reference: str,
@@ -1019,7 +1016,6 @@ class Hub:
             "simulation": True,
         }
 
-    @verification_operation
     def retry(self, reference: str, **site_override) -> dict:
         prior = self.store.get(self.resolve(reference, "run"))["payload"]
         request = self.store.get(prior["request"])["payload"]
