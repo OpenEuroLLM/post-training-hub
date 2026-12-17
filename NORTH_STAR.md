@@ -137,6 +137,25 @@ private data. Exercise producer-to-reviewer handoff locally in separate checkout
 missing or inaccessible evidence stays explicit. Do not publish or upload during
 this independent local build.
 
+Development rehearsal update, 17 December 2026: after the current GPU
+qualification and 48-cell acceptance pass on the accepted replacement candidate,
+create `devtest/prelude-campaign-rehearsal` from that exact accepted commit. Invent
+a clearly fictional, simulation-scoped model release and exercise the actual
+GitHub PR lifecycle with fresh author and reviewer roleplayers. Two composed
+campaigns should cover independent evidence handoff, review questions, revisions,
+concurrent proposals and backtracking; the broader story catalog is not an extra
+all-green gate. Grade actual GitHub state and retained evidence independently of
+the players' reports. See [the rehearsal plan](docs/DEVTEST_REHEARSAL.md).
+
+The user has authorized the controller's GitHub branch/PR/review/comment actions
+for these explicit rehearsals once that gate passes; no further initiation
+permission is needed. This is a scoped exception to the earlier local-only
+boundary. Keep fresh players networkless and credential-free; the controller
+refreshes live state and performs reviewed actions. Preserve `main`,
+`prelude-sft-v0.1` and the accepted replacement branch. Merge rehearsal work only
+into its devtest staging branch, and publish no production release, dataset,
+model, private packet or other runtime artifact.
+
 ## Dataset admission and final-training eligibility
 
 Before proposing a new dataset, review representative samples for quality, using
