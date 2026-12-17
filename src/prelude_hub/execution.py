@@ -425,7 +425,11 @@ def render_slurm_step(job: JobSpec, site: Site, allocation_id: str, capture: Pat
 
 def _slurm_allocation(stdout: str, allocation_id: str, site: Site, requested: dict[str, int]) -> dict[str, Any]:
     """Read scheduler facts; the request itself never stands in for allocation."""
-    facts = dict(re.findall(r"(?:^|\s)([A-Za-z][A-Za-z0-9_]*)=(\S*)", stdout))
+    fields = re.findall(r"(?:^|\s)([A-Za-z][A-Za-z0-9_]*)=(\S*)", stdout)
+    facts = dict(fields)
+    if len(facts) != len(fields):
+        _fail("Slurm allocation facts contain ambiguous repeated fields.", "execution.allocation",
+              "Remove key=value text from the job comment or name before retrying; scheduler facts must be unambiguous.")
     uid = re.fullmatch(r"[^()]+\(([0-9]+)\)", facts.get("UserId", ""))
     if (facts.get("JobId") != allocation_id or uid is None or int(uid[1]) != os.getuid()
             or facts.get("JobState") != "RUNNING" or facts.get("NumNodes") != "1"

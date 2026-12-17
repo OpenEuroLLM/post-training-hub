@@ -112,7 +112,7 @@ def test_actual_process_boundary_and_independent_simulation(cluster, monkeypatch
     assert cluster.cancel(identity) is False
     assert cluster.status(identity) == "completed"
     assert [call[0] for call in calls(cluster)] == ["scontrol", "srun"]
-    assert "42" not in cluster.site.identity()
+    assert SlurmAllocationBackend(cluster.site, "43").site.identity() == cluster.site.identity()
     with pytest.raises(HubError, match="unknown_job"):
         cluster.cancel("42")
 
@@ -151,6 +151,14 @@ def test_allocation_absence_mismatch_and_insufficient_resources_reject(cluster, 
     with pytest.raises(HubError):
         cluster.run(job(cluster))
     assert all(call[0] != "srun" for call in calls(cluster))
+
+
+@pytest.mark.parametrize("comment", ["JobState=RUNNING", "NumCPUs=114", "JobId=42"])
+def test_scheduler_comment_cannot_override_allocation_facts(cluster, comment):
+    (cluster.site.work_root / "scontrol.out").write_text(facts(JobState="PENDING", Comment=f"diagnostic {comment}"))
+    with pytest.raises(HubError, match="ambiguous repeated fields"):
+        cluster.run(job(cluster))
+    assert [call[0] for call in calls(cluster)] == ["scontrol"]
 
 
 @pytest.mark.parametrize("memory,expected", [("102400K", 100), ("100", 100), ("1.5G", 1536), ("1T", 1048576)])
