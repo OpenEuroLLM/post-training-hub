@@ -196,7 +196,9 @@ def parser() -> Parser:
     return root
 
 
-GPU_RUNTIME_SCHEMA = {"schema_version": 1, "dtype": "float32", "model": {"kind": "synthetic_gpt2",
+GPU_RUNTIME_SCHEMA = {"schema_version": 1, "dtype": "float32",
+                      "packages": {name: f"observed-exact-{name}-version" for name in ("torch", "transformers", "accelerate")},
+                      "model": {"kind": "synthetic_gpt2",
                       "vocab_size": 512, "hidden_size": 32, "layers": 1, "heads": 4}}
 
 
@@ -208,9 +210,9 @@ SCHEMAS = {
     "gpu-adapters": {
         "schema_version": 1,
         "training": {"implementation": "transformers-single-gpu@1", "simulation": False,
-                     "command": ["python3", "-m", "prelude_hub.gpu_worker", "train"], "runtime": "runtime.yaml"},
+                     "command": ["python3", "-m", "prelude_hub.gpu_worker"], "runtime": "runtime.yaml"},
         "evaluation": {"implementation": "transformers-greedy-screen@1", "simulation": False,
-                       "command": ["python3", "-m", "prelude_hub.gpu_worker", "evaluate"],
+                       "command": ["python3", "-m", "prelude_hub.gpu_evaluation"],
                        "tokenizer": "tokenizer", "tokenizer_manifest": "tokenizer-manifest.json", "template": "effective-template.jinja"},
         "preparation": {"implementation": "reference-gpu-preparation@1"},
     },

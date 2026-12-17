@@ -119,9 +119,9 @@ def configure(args) -> dict:
         (stage / "runtime.yaml").write_text(yaml.safe_dump(runtime, sort_keys=False))
         adapters = {"schema_version": 1,
             "training": {"implementation": "transformers-single-gpu@1", "simulation": False,
-                         "command": [args.python, "-m", "prelude_hub.gpu_worker", "train"], "runtime": "runtime.yaml"},
+                         "command": [args.python, "-m", "prelude_hub.gpu_worker"], "runtime": "runtime.yaml"},
             "evaluation": {"implementation": "transformers-greedy-screen@1", "simulation": False,
-                           "command": [args.python, "-m", "prelude_hub.gpu_worker", "evaluate"], "tokenizer": tokenizer_locator,
+                           "command": [args.python, "-m", "prelude_hub.gpu_evaluation"], "tokenizer": tokenizer_locator,
                            "tokenizer_manifest": "tokenizer-manifest.json", "template": "effective-template.jinja"},
             "preparation": preparation}
         if args.packer_python:

@@ -1,4 +1,6 @@
 """CPU-only configuration exercises real tokenizer serialization and bindings."""
+import argparse
+from importlib import import_module
 import importlib.util
 import json
 from pathlib import Path
@@ -10,6 +12,7 @@ import pytest
 import yaml
 
 from prelude_hub.composition import load_adapters
+from prelude_hub.cli import SCHEMAS
 from prelude_hub.consumer import MARKER
 from prelude_hub.data import canonicalize
 from prelude_hub.errors import HubError
@@ -59,8 +62,8 @@ def test_reference_bindings_load_with_natural_worker_commands_and_exact_runtime(
     args, runtime = inputs
     result = configure.configure(args)
     ports = load_adapters(args.output / "adapters.yaml")
-    assert ports["trainer"].argv[:3] == ("python3", "-m", "prelude_hub.gpu_worker")
-    assert ports["evaluator"].argv[-1] == "evaluate"
+    assert ports["trainer"].argv == tuple(SCHEMAS["gpu-adapters"]["training"]["command"])
+    assert ports["evaluator"].argv == tuple(SCHEMAS["gpu-adapters"]["evaluation"]["command"])
     assert result["runtime_revision"] == digest(runtime["packages"])
     assert result["runtime_revision_basis"] == "declared_exact_worker_package_pins"
     assert result["model_files_reverified"] is False
@@ -71,6 +74,29 @@ def test_reference_bindings_load_with_natural_worker_commands_and_exact_runtime(
     assert "site" not in yaml.safe_load((args.output / "adapters.yaml").read_text())
     assert json.loads((args.output / "configured.json").read_text()) == result
     assert (args.output / "runtime-revision.txt").read_text().strip() == result["runtime_revision"]
+
+
+@pytest.mark.parametrize("port,options", [
+    ("trainer", ["runtime", "request", "output"]),
+    ("evaluator", ["request", "output", "checkpoint", "checkpoint-directory", "tokenizer", "tokenizer-manifest"]),
+])
+def test_generated_commands_parse_actual_worker_arguments_without_starting_workers(inputs, monkeypatch, port, options):
+    args, _ = inputs
+    configure.configure(args)
+    command = load_adapters(args.output / "adapters.yaml")[port].argv
+    module = import_module(command[2])
+    parse = argparse.ArgumentParser.parse_args
+
+    class ParsedSuccessfully(Exception):
+        pass
+
+    def stop_after_parse(parser, *values, **kwargs):
+        parse(parser, *values, **kwargs)
+        raise ParsedSuccessfully
+
+    monkeypatch.setattr(argparse.ArgumentParser, "parse_args", stop_after_parse)
+    with pytest.raises(ParsedSuccessfully):
+        module.main([*command[3:], *[value for option in options for value in ("--" + option, "unused")]])
 
 
 def test_prelude_preserves_source_files_and_binds_effective_evaluation_template(inputs, prelude):
