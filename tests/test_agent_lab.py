@@ -35,6 +35,7 @@ assert importlib.util.find_spec('prelude_hub.agent_lab') is None
 assert importlib.util.find_spec('prelude_hub.lab_data') is None
 assert importlib.util.find_spec('prelude_hub.lab_lifecycle') is None
 assert pathlib.Path('/app/docs/DATASET_REVIEW.md').is_file()
+assert pathlib.Path('/app/src/prelude_hub/integration_patches/post-training-native-handoff.patch').is_file()
 assert not pathlib.Path('/app/tests').exists()
 assert not pathlib.Path('/app/scenarios').exists()
 assert not pathlib.Path('/app/docs/AGENT_STORIES.md').exists()
@@ -110,6 +111,10 @@ def test_application_snapshot_omits_evaluator_solutions(tmp_path):
     (source / "src/prelude_hub/runtime.py").write_text("pass")
     (source / "src/prelude_hub/agent_lab.py").write_text("private evaluator")
     (source / "src/prelude_hub/lab_future.py").write_text("private scenario answers")
+    patches = source / "src/prelude_hub/integration_patches"
+    patches.mkdir()
+    (patches / "native.patch").write_text("public runtime patch")
+    (patches / "answers.json").write_text("private answers")
     (source / "docs").mkdir()
     (source / "docs/guide.md").write_text("human help")
     (source / "docs/review-notes.md").write_text("private answers")
@@ -119,6 +124,8 @@ def test_application_snapshot_omits_evaluator_solutions(tmp_path):
     assert (app / "src/prelude_hub/runtime.py").exists()
     assert not (app / "src/prelude_hub/agent_lab.py").exists()
     assert not (app / "src/prelude_hub/lab_future.py").exists()
+    assert (app / "src/prelude_hub/integration_patches/native.patch").read_text() == "public runtime patch"
+    assert not (app / "src/prelude_hub/integration_patches/answers.json").exists()
     assert (app / "docs/guide.md").read_text() == "human help"
     assert not (app / "docs/review-notes.md").exists()
     assert not (app / "docs/ACCEPTANCE_PLAN.md").exists()

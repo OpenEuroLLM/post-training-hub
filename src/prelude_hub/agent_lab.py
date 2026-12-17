@@ -153,6 +153,10 @@ def snapshot_application(repository: Path, destination: Path) -> Path:
     for path in source.glob("*.py"):
         if path.name != "agent_lab.py" and not path.name.startswith("lab_"):
             shutil.copy2(path, package / path.name)
+    for path in (source / "integration_patches").glob("*.patch"):
+        target = package / "integration_patches" / path.name
+        target.parent.mkdir(exist_ok=True)
+        shutil.copy2(path, target)
     for name in ("README.md", "uv.lock", "pyproject.toml"):
         source_file = repository / name
         if source_file.is_file():
