@@ -4,6 +4,39 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+The repository now opens on the actual proposed Prelude campaign in
+[`models/prelude/next/`](../models/prelude/next/README.md). `hub campaign check`
+inspects the authored plan and `hub campaign prepare` produces a bounded native
+`OpenEuroLLM/post-training` handoff from explicit local inputs. The prepared
+launcher preserves the corrected assistant-prefix policy, checks its input and
+tokenizer bytes, and verifies the worker's exact tokens/masks before native
+execution. Cluster settings remain separate. Canonical `oellm-eval`, reviewed
+campaign data, native GPU execution and release QA are still pending bindings or
+qualification; preparation alone does not pass those gates.
+
+The native CPU consumer regression runs the pinned training repository's actual
+configuration loader, tokenizer, dataset loader and SFT filter, followed by TRL's
+conversational preprocessing and collator. It preserves all five intended
+assistant targets, including earlier multilingual answers and a tool call with
+Unicode arguments. That check exposed and fixed a datasets/Arrow representation
+failure that a direct tokenizer-only test missed. No model forward or training
+step runs in this check. Reproduce it with
+[`scripts/qualify_native_campaign.sh`](../qualification/native/README.md).
+
+The campaign command passed 79 focused tests with 100% coverage of its 186
+statements and 34 branches at `4bdea4b`; 38 existing CLI/consumer regressions also
+passed. A fresh isolated Terra authoring spot-check passed both mechanical and
+independent narrative review: change one training budget, check the campaign,
+identify the next bindings and PR evidence, and reject a false production-ready
+claim. This is a scoped usability result, not another full acceptance matrix.
+Gemini 4 Neon authored the new front door and kept the full CPU workflow in a
+separate guide. Opus found launch-time drift gaps in its first review; fixes and
+their independent follow-up review are tracked separately.
+
+Incremental work is pushed to `codex/prelude-reference-hub` as it lands. The
+larger accepted-replacement claim remains subject to the gates below; a pushed
+development checkpoint is not an acceptance or release announcement.
+
 The original CPU reference passed acceptance on frozen candidate `2f3aef3`.
 The GPU/WP3 extension is still undergoing final qualification; it is not yet the
 accepted replacement. [GPU_QUALIFICATION.json](GPU_QUALIFICATION.json) retains
@@ -48,9 +81,8 @@ viewer regressions and 26 GPU-grader tests, with the latter module at 100%
 statement and branch coverage). These checks are not a fresh full-candidate
 qualification or a live rerun of the corrected scenario.
 
-The immediate focus is the maintained actual-training campaign at
-`models/prelude/next/`, with explicit pending domain bridges and admission checks.
-Broader acceptance follow-up is deferred while that entry point is completed;
+The immediate focus is completing the actual-training campaign's pending domain
+bridges and admission checks. Broader acceptance follow-up remains pending;
 the acceptance gate has not been silently passed. Scientific recipes remain
 separate from site bindings. The fictional-release GitHub rehearsal follows
 final acceptance; LUMI remains gated after that work.
