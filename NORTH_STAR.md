@@ -192,3 +192,27 @@ Provide deterministic machine data and static publication table inputs while
 keeping source text and raw traces in the private evidence packet. CPU shims may
 supply clearly labeled synthetic telemetry to exercise the entire reporting
 workflow, never as historical Prelude measurements or real model-quality claims.
+
+## LUMI follow-up, gated on the current implementation
+
+Add LUMI only after the TensorWave workflow and current acceptance are reliable
+and reasonably satisfactory. Revisit the execution/code/config boundary using
+Architecture Patterns with Python and independent review: one shared Slurm
+execution adapter should consume explicit site bindings, with minimal duplication
+between clusters. Scientific recipes and backend interfaces stay independent of
+scheduler/account/filesystem/container details.
+
+For LUMI, discover existing OpenEuroLLM job configurations and containers before
+inventing replacements. Prefer a project container and reproducible overlay/build
+recipe over a large inode-heavy virtual environment. Verify project accounting,
+partitions and available images live. The user identified the project ending in
+1516, standard-g and the short development partition dev-g. Prefer an owned
+allocation with steps scheduled inside it; if standard-g has a long queue, request
+sufficient testing time and release it early when finished. Do not claim a site
+qualified before real execution there.
+
+All LUMI writes must remain in a new dedicated subdirectory of Jonathan's existing
+project scratch home (discover the actual users/jburdge or home/jburdge location).
+Do not alter other project or home contents. Access setup and external queue waits
+do not justify abandoning the remaining TensorWave, agent-acceptance or devtest
+collaboration work.
