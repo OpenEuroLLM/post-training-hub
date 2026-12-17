@@ -187,6 +187,17 @@ P07: portability qualification runs the same lock with two site templates and
 confirms scientific identity survives site changes. Extension documentation
 shows a second trainer and evaluation implementation via the ports.
 
+Environment validation separately records container bytes, worker source, package
+versions, hardware, effective determinism settings and numerical outputs. The
+first reusable comparison accepts only explicit synthetic GPU probe receipts:
+identical code/inputs/settings, exact output population, independently verified
+float64-LE output digests, and per-probe declared absolute/relative tolerances.
+Missing identities or changed scientific inputs block comparison; numerical
+drift beyond tolerance fails it. Container/package/device differences remain in
+the report even on a pass. Its policy and full inputs have immutable identities.
+This qualifies only the named probes. Exact token/mask parity, model loading and
+full training/evaluation portability need their own retained evidence.
+
 ## 5. Training, lineage and RL (T01–T07)
 
 T01: training receives frozen lock and prepared examples; checkpoints bind

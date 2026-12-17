@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "kind": "environment_comparison_policy",
+  "scope": "synthetic_execution_smoke",
+  "required_packages": ["torch"],
+  "numeric_probes": [
+    {"name": "fixed-matmul-v1", "dtype": "float32", "atol": 0.000001, "rtol": 0.000001},
+    {"name": "fixed-matmul-v1", "dtype": "bfloat16", "atol": 0.005, "rtol": 0.005}
+  ]
+}

@@ -70,6 +70,17 @@ Training engines, evaluators, judges, artifact storage and execution sites
 must remain replaceable behind small contracts. Keep scientific choices
 separate from site bindings, and keep receipt evidence separate from policy.
 
+Validation must establish what can be trusted across different clusters and
+containers. Retain exact code, model/tokenizer/template/data identities, resolved
+and effective settings, runtime/package/container inventories and observed device
+bindings. Require exact preprocessing and supervision parity where expected; use
+explicit, reviewed tolerances for numerical probes and preserve every difference.
+Exercise model/checkpoint load, bounded forward/backward/update and checkpoint
+roundtrip behavior, including environment faults that still exit successfully.
+Distinguish byte identity, exact preprocessing, numerical agreement, statistical
+comparability and unsupported checks. A smoke pass or matching package labels
+must never stand in for complete training/evaluation parity or release approval.
+
 Clarification, 17 December 2026: reuse the OpenEuroLLM WP3 data team's tools
 and pipelines wherever they meet the required semantics, starting with
 `training-data-packer` and its annotation ecosystem. The hub may need its own
