@@ -34,6 +34,12 @@ C02: `ArtifactStore.put(kind, payload, files=None) -> artifact_id`; `get(id)`
 returns a verified manifest `{schema_version, kind, payload, files}`. Files
 are a mapping from safe relative names to bytes. Only listed files are read;
 all sizes/digests verify before use. `read_file(id, name)` verifies bytes.
+Within one synchronous service operation, repeated file checks may reuse a
+successful digest only after reopening the path without following links and
+rechecking device, inode, size, nanosecond modification time and change time.
+Manifest, membership and semantic checks still run. Verification results are
+discarded on operation exit, including failure; the next operation hashes anew.
+Streaming publication always reads source bytes and rehashes its staged copy.
 C03: stage in a unique temporary directory, fsync, then atomic publication.
 Existing valid content survives interrupted/colliding writes. No mutable
 files in accepted artifacts. Missing, extra, corrupt or escaping paths fail.

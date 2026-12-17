@@ -21,6 +21,7 @@ from typing import Iterator
 
 from .errors import HubError
 from .identity import bytes_digest, canonical_json, digest
+from .verification import verified_files
 
 
 def _safe_name(name: str) -> str:
@@ -95,28 +96,39 @@ def _file_metadata(path: Path, destination: Path | None = None) -> dict:
     try:
         with _regular_descriptor(path) as descriptor:
             before = os.fstat(descriptor)
-            hasher, size = hashlib.sha256(), 0
-            if destination is not None:
-                destination.parent.mkdir(parents=True, exist_ok=True)
-            with destination.open("xb") if destination is not None else nullcontext() as output:
-                while chunk := os.read(descriptor, _COPY_CHUNK_BYTES):
-                    hasher.update(chunk)
-                    size += len(chunk)
-                    if size > before.st_size:
-                        break
+            fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
+            signature = tuple(getattr(before, key) for key in fields)
+            cache = verified_files() if destination is None else None
+            key = path.absolute()
+            cached = cache.get(key) if cache is not None else None
+            if cached is not None and cached[0] == signature:
+                metadata = dict(cached[1])
+                size = metadata["size"]
+            else:
+                hasher, size = hashlib.sha256(), 0
+                if destination is not None:
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                with destination.open("xb") if destination is not None else nullcontext() as output:
+                    while chunk := os.read(descriptor, _COPY_CHUNK_BYTES):
+                        hasher.update(chunk)
+                        size += len(chunk)
+                        if size > before.st_size:
+                            break
+                        if output is not None:
+                            output.write(chunk)
                     if output is not None:
-                        output.write(chunk)
-                if output is not None:
-                    output.flush()
-                    os.fsync(output.fileno())
+                        output.flush()
+                        os.fsync(output.fileno())
+                metadata = {"sha256": "sha256:" + hasher.hexdigest(), "size": size}
             after = os.fstat(descriptor)
             retained = path.stat(follow_symlinks=False)
-            fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
             if (any(getattr(before, key) != getattr(after, key) or getattr(before, key) != getattr(retained, key) for key in fields)
                     or size != before.st_size):
                 raise HubError("FILE_CHANGED", "File changed during copying or verification.", str(path),
                                "Finish writing the source checkpoint before retrying publication.")
-            return {"sha256": "sha256:" + hasher.hexdigest(), "size": size}
+            if cache is not None:
+                cache[key] = (signature, dict(metadata))
+            return metadata
     except OSError as exc:
         raise HubError("INVALID_FILE", "Could not read or retain a regular file without following links.", str(path),
                        "Use a completed regular file and check source/destination permissions and storage.") from exc

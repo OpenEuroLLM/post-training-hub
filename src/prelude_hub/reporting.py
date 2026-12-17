@@ -18,6 +18,7 @@ from .identity import bytes_digest, canonical_json, digest
 from .review import _closure, _context, _publication_lock, _tree, verify_review, validate_evaluation_evidence
 from .service import Hub, implementation_identity
 from .store import _read_regular, _sync, _write
+from .verification import verification_operation
 from .reporting_metrics import COLUMNS as METRIC_COLUMNS, append_metric_evidence, append_paired_metrics, append_cross_rankings
 from .source_evidence import canonical_sources, record_sources
 from .reporting_data import COLUMNS as DATA_COLUMNS, append_data_evidence, append_source_exposure, append_capture_evidence
@@ -471,6 +472,7 @@ def _decision_row(hub, artifact, payload):
             "selected_target": payload["target"], "selected_lock": chosen.get("lock"), "selected_checkpoint": chosen.get("checkpoint"), "selected_arm": chosen.get("arm")}
 
 
+@verification_operation
 def build_report(hub: Hub, comparisons: str | list[str], *, packet: Path | list[Path] | None = None, evaluation_snapshot: list[str] | None = None, scope_snapshot: dict[str, str] | None = None) -> dict:
     references = [comparisons] if isinstance(comparisons, str) else comparisons
     if not isinstance(references, list) or not references or any(not isinstance(item, str) for item in references):

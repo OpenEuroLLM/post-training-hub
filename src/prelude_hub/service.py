@@ -31,6 +31,7 @@ from .lineage import remaining
 from .preparation import prepare
 from .registration import registered_payload
 from .store import ArtifactStore
+from .verification import verification_operation
 from .training import ShimTrainer, _request, rl_preflight, training_schedule, validate_prepared, validate_training_result
 
 
@@ -134,10 +135,12 @@ class Hub:
         return self.store.put("framework", {"schema_version": 1, "authored_config": load_config(path),
             "adapters": describe_adapters(ports["trainer"], ports["evaluator"]), "simulation": True})
 
+    @verification_operation
     def evaluate(self, reference: str, suite: str, *, site: Site | None = None) -> dict:
         from .observation import evaluate
         return evaluate(self, reference, suite, site=site)
 
+    @verification_operation
     def merge(self, parents: list[str], *, weights: list | None = None, site: Site | None = None, allow_partial: bool = False) -> dict:
         from .merging import merge_checkpoints
         return merge_checkpoints(self, parents, weights=weights, site=site, allow_partial=allow_partial)
@@ -778,6 +781,7 @@ class Hub:
             return f"Restore commit {commit}: git worktree add <directory> {commit}; run uv sync --locked there, then resume with the same --state and lock. Fork under a new lock for changed science."
         return "This lock has no clean restorable Git commit. Restore its original retained checkout and uv.lock, or freeze a new experiment and fork; a commit alone cannot restore uncommitted code."
 
+    @verification_operation
     def run(
         self,
         reference: str,
@@ -1015,6 +1019,7 @@ class Hub:
             "simulation": True,
         }
 
+    @verification_operation
     def retry(self, reference: str, **site_override) -> dict:
         prior = self.store.get(self.resolve(reference, "run"))["payload"]
         request = self.store.get(prior["request"])["payload"]
@@ -1052,6 +1057,7 @@ class Hub:
             "next": "Continue investigating; promotion still requires eligible comparison evidence.",
         }
 
+    @verification_operation
     def comparison_payload(self, left: str, right: str) -> dict:
         ids = [self.resolve(item, "evaluation") for item in (left, right)]
         payloads = [self.store.get(item)["payload"] for item in ids]
@@ -1231,11 +1237,13 @@ class Hub:
                 for lock, item, reference in zip(locks, payloads, ids)]
         return {**comparison, "inputs": ids}
 
+    @verification_operation
     def compare(self, left: str, right: str) -> dict:
         payload = self.comparison_payload(left, right)
         artifact = self.store.put("comparison", payload)
         return {"comparison": artifact, **payload}
 
+    @verification_operation
     def recommend(self, scope: str, target: str, evidence: list[str], rationale: str,
                   *, expected: str | None = None, action: str = "promote") -> str:
         match = re.fullmatch(r"simulation/([A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*)/(sft|rl|eval|data)", scope)
@@ -1311,6 +1319,7 @@ class Hub:
         return {"evaluation": result, "parent": original, "repair": repair,
                 "mode": payload.get("mode", "controlled")}
 
+    @verification_operation
     def remaining(self, checkpoint: str, population: str, policy: str = "report") -> dict:
         checkpoint = self.resolve(checkpoint, "checkpoint")
         population = self.resolve(population, "canonical")

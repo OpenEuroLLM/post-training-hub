@@ -2,20 +2,15 @@
 
 Legacy error identifiers are retained for compatibility with checkpoint readers.
 """
-import hashlib
 from pathlib import Path
 import re
 from .errors import HubError
+from .store import _file_metadata
 
 
 def file_entry(path: Path) -> dict:
-    checksum = hashlib.sha256()
-    size = 0
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-            checksum.update(chunk)
-            size += len(chunk)
-    return {"sha256": "sha256:" + checksum.hexdigest(), "bytes": size}
+    metadata = _file_metadata(path)
+    return {"sha256": metadata["sha256"], "bytes": metadata["size"]}
 
 
 def _safe_name(name: str) -> bool:
