@@ -38,8 +38,7 @@ def qualify(site_path, allocation, output, source_commit, backend_type=SlurmAllo
             argv, expected, timeout = ("python3", "-c", "import time; time.sleep(60)"), (), 5
         else:
             argv = ("python3", str(worker), "--output", "gpu-smoke.json")
-            if name == "gpu-smoke":
-                argv += ("--image", site.container)
+            argv += ("--image", site.container)
             expected, timeout = ("gpu-smoke.json", "gpu-smoke.pt"), 300
         try:
             receipt = backend.run(JobSpec(argv, attempt, resources=site.resources,

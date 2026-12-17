@@ -42,7 +42,7 @@ def test_qualification_retains_real_boundaries_and_stops_after_failure(site, tmp
         assert result["status"] == "completed" and result["allocation_survived_step_timeout"]
         assert [job.cwd.name for job in jobs] == ["gpu-smoke", "timeout", "recovery"]
         assert jobs[1].timeout_seconds == 5 and "sleep(60)" in jobs[1].argv[-1]
-        assert "--image" in jobs[0].argv and "--image" not in jobs[2].argv
+        assert "--image" in jobs[0].argv and "--image" in jobs[2].argv
     with pytest.raises(FileExistsError):
         qualify_module.qualify(site, "123", output, "a" * 40, Backend)
 
