@@ -1,0 +1,130 @@
+"""Dependency-light commands for running native SFT in an owned allocation."""
+
+import argparse
+import json
+from pathlib import Path
+import sys
+
+from .errors import HubError
+
+COMMANDS = {"run", "resume", "status", "finish"}
+COMMON = {"--workspace", "--allocation"}
+
+
+def normalized(values):
+    """Keep the existing CLI convention that common options work anywhere."""
+    options, positional = [], []
+    index = 0
+    while index < len(values):
+        token = values[index]
+        if token == "--json" or any(token.startswith(flag + "=") for flag in COMMON):
+            options.append(token)
+        elif token in COMMON:
+            if index + 1 >= len(values) or values[index + 1].startswith("--"):
+                raise HubError("USAGE", f"{token} needs a value.", "command")
+            options.extend(values[index:index + 2])
+            index += 1
+        else:
+            positional.append(token)
+        index += 1
+    return options, positional
+
+
+def handles(values):
+    # This decision must not import the full CPU/data implementation on a login host.
+    try:
+        _, rest = normalized(values)
+    except HubError:
+        return "sft" in values
+    return not rest or rest in (["--help"], ["-h"]) or (
+        rest[0] == "sft" and (len(rest) == 1 or rest[1] in COMMANDS | {"--help", "-h"})
+    )
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise HubError("USAGE", message, "command", "Run hub sft --help.")
+
+
+def parser():
+    root = Parser(prog="hub", description="Run a native SFT experiment and retain its evidence.",
+        epilog="From this checkout: ./hub sft run --help. More workflows: hub --help-all (installed hub environment).")
+    root.add_argument("--workspace", type=Path, default=Path.cwd(), help="Resolve command paths from this directory")
+    root.add_argument("--allocation", help="Existing owned Slurm allocation; no new nodes are requested")
+    root.add_argument("--json", action="store_true", help="One JSON result on stdout; progress on stderr")
+    commands = root.add_subparsers(dest="command", required=True)
+    sft = commands.add_parser("sft", help="Run, inspect, or continue an independent SFT experiment",
+        epilog="Advanced handoff commands remain available: sft check / prepare / collect (installed hub environment).")
+    actions = sft.add_subparsers(dest="action", required=True)
+    run = actions.add_parser("run", help="Prepare, train, and collect automatically",
+        epilog="Supply --allocation JOB_ID anywhere. Run on the cluster; native dependencies come from its configured container.")
+    run.add_argument("path", type=Path, help="Run directory or run.yaml")
+    run.add_argument("--bindings", type=Path, required=True, help="Private asset/site bindings (JSON needs no installation)")
+    run.add_argument("--data", type=Path, help="Reviewed JSONL subset; overrides train_data in bindings for this new run")
+    for name, description in (("resume", "Continue a stopped attempt using its retained science and inputs"),
+                              ("status", "Show the saved attempt, progress and logs"),
+                              ("finish", "Retry pending accounting/collection without running training again")):
+        command = actions.add_parser(name, help=description, description=description,
+            epilog="Supply a current --allocation JOB_ID for resume or finish. Status needs no allocation.")
+        command.add_argument("path", type=Path, help="Attempt directory printed by run")
+    return root
+
+
+def summary(result):
+    lines = ["SFT attempt: " + str(result["status"]), "Attempt: " + str(result["attempt"])]
+    if result.get("phase"):
+        lines.append("Phase: " + str(result["phase"]))
+    for key, value in result.get("selected", {}).items():
+        lines.append(key.capitalize() + ": " + str(value))
+    if result.get("logs"):
+        lines.append("Logs: " + str(result["logs"]))
+    if result.get("collection"):
+        lines.append("Evidence: " + str(result["collection"]))
+    if result.get("run_directory"):
+        lines.append("Run outputs: " + str(result["run_directory"]))
+    if result.get("next"):
+        lines.append("Next: " + str(result["next"]))
+    return "\n".join(lines)
+
+
+def main(argv=None):
+    values = list(sys.argv[1:] if argv is None else argv)
+    machine = "--json" in values
+    try:
+        options, rest = normalized(values)
+        args = parser().parse_args(options + (rest or ["--help"]))
+        if args.action != "status" and not args.allocation:
+            raise HubError("USAGE", "Supply --allocation with an existing owned Slurm job ID.", "command",
+                           'Within an allocation, use --allocation "$SLURM_JOB_ID".')
+        from . import sft_execution as service
+
+        def progress(phase, attempt):
+            print(f"{phase}: {attempt}", file=sys.stderr, flush=True)
+            if phase == "created":
+                for key, value in service.status_sft(attempt).get("selected", {}).items():
+                    print(f"  {key.capitalize()}: {value}", file=sys.stderr, flush=True)
+            elif phase == "train":
+                print(f"  Live logs: {attempt / 'training-logs'}", file=sys.stderr, flush=True)
+
+        path = args.workspace / args.path
+        if args.action == "run":
+            if path.is_dir():
+                path = path / "run.yaml"
+            result = service.run_sft(path, args.workspace / args.bindings, args.allocation,
+                                     data=args.workspace / args.data if args.data is not None else None,
+                                     progress=progress)
+        elif args.action == "status":
+            result = service.status_sft(path)
+        else:
+            operation = service.resume_sft if args.action == "resume" else service.finish_sft
+            result = operation(path, args.allocation, progress=progress)
+        print(json.dumps({"ok": True, "result": result}, ensure_ascii=False, allow_nan=False)
+              if machine else summary(result))
+        return 0 if args.action == "status" or result["status"] == "completed" else 1
+    except HubError as exc:
+        print(json.dumps({"ok": False, "error": exc.as_dict()}) if machine else str(exc))
+        return 2
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        error = HubError("OPERATION_FAILED", str(exc), "command", "Inspect the retained attempt with hub sft status ATTEMPT.")
+        print(json.dumps({"ok": False, "error": error.as_dict()}) if machine else str(error))
+        return 2

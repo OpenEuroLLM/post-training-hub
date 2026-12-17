@@ -9,6 +9,19 @@ guidance rather than a delivery constraint.
 
 ## Current product direction
 
+Usability correction, 17 December: the everyday SFT loop is **edit a run → run it
+→ inspect or resume its attempt**. The public command owns preparation, native
+execution, process/scheduler evidence, logs and collection. Researchers must not
+read generated `command.json`, assemble `srun`, or manufacture receipts to use
+the default path. Keep `check/prepare/collect` as advanced interfaces. Private
+profiles select local model assets and site settings; make the dataset explicit
+and show selected inputs before work. Use the existing native site schema and a
+small orchestration service, not another workflow/config framework. Separate
+initial cluster setup from the daily loop, and verify recovery with fresh,
+isolated Terra/Luna users before calling the interface usable. Allocation remains
+an explicit prerequisite. Qualification of the earlier manual path does not
+qualify this new controller.
+
 Current execution authorization, 17 December: Jonathan explicitly resumed LUMI
 work after the offline pause. Refresh live access and scheduler state; use one
 centrally owned, bounded allocation to qualify actual training on two physical

@@ -17,6 +17,39 @@ reference uses the existing model/tokenizer/template pin document; the owner
 identifies the native repository and immutable revision. Both file references
 must resolve inside this run directory. Native science stays in native YAML.
 
+The everyday command is `./hub sft run RUN --bindings PROFILE --data JSONL
+--allocation JOB_ID`. A run directory or its `run.yaml` is accepted. The service
+creates an independent attempt below the bound output root and sequences native
+preparation, exact launch, terminal observation and collection. An existing owned
+Slurm allocation is required; this command does not acquire resources. The native
+trainer owns its container/distributed launch; containerized preparation and
+collection use separate steps. The outer training step never wraps a second
+container. Model/site bindings remain the existing version 2 schema.
+
+N07: every attempt retains frozen worker source, authored science (snapshotted
+during native preparation), resolved asset/site bindings, submission facts, live
+log paths, process receipt, original scheduler-step identity and collection.
+Keep authored files fixed until preparation completes. Unknown or missing process
+evidence must not become completion. Content pins and cross-record checks detect
+changed retained evidence; they are not third-party execution attestation.
+
+N08: `sft status ATTEMPT` is read-only. `sft finish ATTEMPT --allocation JOB_ID`
+retries observation of the original step and collection using a current allocation;
+it never submits training. A hard-killed controller without a persisted wait
+receipt needs manual inspection and remains unsupported for automatic recovery.
+`sft resume ATTEMPT --allocation JOB_ID` requires a collected unfinished parent,
+creates a fresh attempt, and uses the parent's frozen science, source, assets and
+site. Changing science or data requires a new run. Ctrl-C cancels only the owned
+step, then observes and collects; it does not cancel the containing allocation.
+Concurrent controllers cannot own one attempt.
+
+The checkout `./hub` requires only Python 3.11+ stdlib for these commands when
+private bindings/site documents use JSON. Native workers parse scientific YAML
+inside the configured container. The installed full CLI retains YAML support.
+Run/resume/finish exit 0 only for completed training, 1 for a collected unfinished
+outcome, and 2 for operational errors. Status exits 0 for a successful query even
+when training failed. With `--json`, stdout holds one result and stderr progress.
+
 `hub sft check RUN` checks references and pins without runtime state. `hub sft
 prepare RUN --bindings FILE --output NEW_DIRECTORY` calls the same preparation
 service as the existing campaign command; the owning producer validates native

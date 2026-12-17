@@ -8,6 +8,7 @@ import pytest
 from prelude_hub.errors import HubError
 from prelude_hub.execution import _slurm_allocation
 from prelude_hub.execution_evidence import validate_terminal_step
+from prelude_hub.identity import digest
 from test_execution_gpu_slurm import cluster as cluster, facts, job
 
 
@@ -148,9 +149,15 @@ def test_multi_node_terminal_certificate(terminal):
     backend, identity, mode = terminal
     task = backend._get(identity)
     task.resources = {**task.resources, "nodes": 2}
+    task.receipt["resources"] = task.resources
+    task.scheduler["allocation"].update(node_count=2, node_list="node[A-B]", nodes=["nodeA", "nodeB"])
+    original = task.scheduler["step"]
     task.scheduler["step"] = {
-        **task.scheduler["step"],
-        "nodes": [{"node_name": "nodeA"}, {"node_name": "nodeB"}],
+        "job_id": "42", "step_id": "3", "node_list": "nodeA,nodeB", "node_count": 2,
+        "restart_count": 0, "observation_sha256": digest([original["observation_sha256"]] * 2),
+        "nodes": [{"node_id": rank, "node_name": host, "cpus": original["cpus"],
+                   "gpu_ids": original["gpu_ids"], "observation_sha256": original["observation_sha256"]}
+                  for rank, host in enumerate(["nodeA", "nodeB"])],
     }
     mode["accounting"] = "42.3|COMPLETED|0:0|2026-12-17T16:00:00|node[A-B]|2|2\n"
     mode["hostnames"] = "nodeA\nnodeB\n"

@@ -5,6 +5,7 @@ steps inside an existing, owned allocation; it never creates an allocation.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -152,6 +153,7 @@ class JobSpec:
     input_ids: tuple[str, ...] = ()
     expected_outputs: tuple[str, ...] = ()
     simulation: bool = True
+    log_directory: Path | None = None
 
     def validate(self) -> None:
         if not isinstance(self.argv, (list, tuple)) or not self.argv or any(not isinstance(a, str) or not a or "\x00" in a or "\n" in a for a in self.argv):
@@ -247,6 +249,8 @@ class _Process:
     script_digest: str | None = None
     scheduler: dict[str, Any] | None = None
     scheduler_capture: Path | None = None
+    submission_record: dict[str, Any] | None = None
+    logs: dict[str, Any] | None = None
 
 
 class LocalBackend:
@@ -259,6 +263,8 @@ class LocalBackend:
     def submit(self, job: JobSpec) -> str:
         site = self.site or Site.local(Path(job.cwd))
         env, resources = _bound(job, site)
+        if job.log_directory is not None:
+            _fail("Durable worker logs require allocation-bound Slurm.", "job.log_directory")
         if site.scheduler == "slurm":
             _fail("Real Slurm requires an explicitly allocation-bound backend.", "site.scheduler",
                   "Use SlurmAllocationBackend with an owned allocation ID, or choose slurm-shim for CPU execution.")
@@ -544,7 +550,18 @@ class SlurmAllocationBackend(LocalBackend):
                 f"--cpus-per-task={resources['cpus']}", gpu_option,
                 f"--mem={resources['memory_mb']}M", f"--time={max(1, int((job.timeout_seconds + 59) // 60))}",
                 f"--job-name={identifier}", "/bin/bash", str(script_path))
+        logs = None
+        if job.log_directory is not None:
+            from .execution_logs import fresh_directory, log_paths
+            logs = log_paths(fresh_directory(self.site.work_root, job.log_directory))
+            argv = (*argv[:-2], "--output=" + logs["stdout_pattern"], "--error=" + logs["stderr_pattern"], *argv[-2:])
         started = datetime.now(timezone.utc).isoformat()
+        submission = {"schema_version": 1, "kind": "slurm_submission", "job_id": identifier,
+                      "allocation_id": self.allocation_id, "site_id": self.site.identity(),
+                      "argv": list(job.argv), "executed_argv": list(argv), "cwd": str(Path(job.cwd).resolve()),
+                      "resources": resources, "allocation": allocation, "started_at": started,
+                      "capture": str(capture), "script_sha256": bytes_digest(script.encode()), "logs": logs}
+        capture.with_suffix(".submission.json").write_text(json.dumps(submission, sort_keys=True, indent=2) + "\n")
         try:
             process = subprocess.Popen(argv, cwd=job.cwd, env=self.controller_environment, text=True,
                                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -554,10 +571,15 @@ class SlurmAllocationBackend(LocalBackend):
                            "Check the Slurm client path and retain this attempt before retrying.") from exc
         task = _Process(replace(job, argv=argv), process, started, {"PATH": os.defpath, "LANG": "C.UTF-8", **env}, resources,
                         submitted_argv=job.argv, script_digest=bytes_digest(script.encode()), scheduler_capture=capture,
+                        submission_record=submission, logs=logs,
                         scheduler={"name": "slurm", "simulation": False, "allocation_id": self.allocation_id,
                                    "allocation": allocation, "step": None, "step_error": None, "cancellation": None})
         self._processes[identifier] = task
         return identifier
+
+    def submission(self, job_id: str) -> dict[str, Any]:
+        """A copied, also-on-disk submission record available without waiting."""
+        return deepcopy(self._get(job_id).submission_record)
 
     def _step(self, task: _Process) -> tuple[dict[str, Any] | None, str | None]:
         if task.resources.get("nodes", 1) > 1:
@@ -588,16 +610,43 @@ class SlurmAllocationBackend(LocalBackend):
         Raw observations stay in a new ``<job_id>.terminal-*`` directory alongside
         the process receipt. This never launches, cancels or retries worker work.
         """
-        from .execution_evidence import validate_terminal_step
         task = self._get(job_id)
         if task.receipt is None:
             _fail("Wait for and retain the process receipt before observing scheduler drain.", "execution.terminal")
-        step = task.scheduler["step"]
-        if step is None or "restart_count" not in task.scheduler["allocation"]:
-            _fail("Complete worker identity and observed restart count are required for terminal evidence.", "execution.terminal")
-        target = f"{self.allocation_id}.{step['step_id']}"
         output = Path(task.job.cwd) / (job_id + ".terminal-" + uuid4().hex[:12])
-        output.mkdir()
+        return self.terminal_from_receipt(task.receipt, output)
+
+    def terminal_from_receipt(self, receipt: dict[str, Any], output: Path) -> dict[str, Any]:
+        """Retry scheduler observation from a retained wait receipt; never launches work.
+
+        ``output`` is a fresh directory under work_root. Terminal evidence and,
+        when requested, finalized worker logs are retained there independently.
+        A submission record without a waited process receipt is insufficient.
+        """
+        from .execution_evidence import observed_slurm_allocation, validate_terminal_step
+        from .execution_logs import fresh_directory, retain_logs, validate_log_arguments
+        if (not isinstance(receipt, dict) or receipt.get("schema_version") != 2
+                or receipt.get("kind") != "execution_receipt" or receipt.get("backend") != "slurm-allocation"
+                or receipt.get("site_id") != self.site.identity()
+                or type(receipt.get("exit_code")) is not int
+                or receipt.get("state") not in ("completed", "failed", "cancelled", "timed_out", "invalid_output", "invalid_scheduler_evidence")
+                or not isinstance(receipt.get("scheduler"), dict)
+                or receipt["scheduler"].get("allocation_id") != self.allocation_id):
+            _fail("Retain this site's completed process receipt before retrying observation.", "execution.terminal")
+        scheduler, resources = receipt["scheduler"], receipt.get("resources")
+        if not isinstance(resources, dict) or not isinstance(scheduler.get("allocation"), dict) or "step" not in scheduler:
+            _fail("Retained process receipt lacks resource or scheduler facts.", "execution.terminal")
+        step = scheduler["step"]
+        if step is None or "restart_count" not in scheduler["allocation"]:
+            _fail("Complete worker identity and observed restart count are required for terminal evidence.", "execution.terminal")
+        try:
+            observed_slurm_allocation(receipt)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise HubError("execution_terminal", "Malformed retained execution facts; use the original process receipt.") from exc
+        if receipt.get("logs") is not None:
+            validate_log_arguments(receipt["logs"], receipt.get("executed_argv"))
+        target = f"{self.allocation_id}.{step['step_id']}"
+        output = fresh_directory(self.site.work_root, output)
         accounting = self._control(["sacct", "--noheader", "--parsable2", "--jobs=" + target,
                                     "--format=JobIDRaw,State%40,ExitCode,End,NodeList,NNodes,NTasks"])
         (output / "accounting.stdout").write_text(accounting.stdout)
@@ -607,7 +656,7 @@ class SlurmAllocationBackend(LocalBackend):
         if accounting.returncode or len(rows) != 1 or len(rows[0]) != 7:
             _fail("Exact step accounting is unavailable; retry terminal observation without relaunching.", "execution.terminal")
         _, state, exit_code, end, node_list, node_count, tasks = rows[0]
-        expected = task.resources.get("nodes", 1)
+        expected = resources.get("nodes", 1)
         if node_count != str(expected) or tasks != str(expected):
             _fail("Terminal accounting node/task counts differ from the observed worker step.", "execution.terminal")
         hosts = self._control(["scontrol", "show", "hostnames", node_list])
@@ -625,13 +674,19 @@ class SlurmAllocationBackend(LocalBackend):
         except ValueError as exc:
             raise HubError("execution_terminal", "Scheduler end time is absent; retry terminal observation.") from exc
         source = {"accounting": accounting.stdout, "hostnames": hosts.stdout, "configuration": configuration.stdout,
-                  "allocation_observation": task.scheduler["allocation"]["observation_sha256"]}
+                  "allocation_observation": scheduler["allocation"]["observation_sha256"]}
         result = {"schema_version": 1, "job_id": self.allocation_id, "step_id": step["step_id"],
-                  "restart_count": task.scheduler["allocation"]["restart_count"], "state": state.split()[0] if state else "",
+                  "restart_count": scheduler["allocation"]["restart_count"], "state": state.split()[0] if state else "",
                   "exit_code": {"status": int(code[1]), "signal": int(code[2])}, "ended_at": ended,
                   "node_names": names, "observation_sha256": digest(source), "proctrack": tracking[0]}
         validate_terminal_step(result)
         (output / "terminal.json").write_text(json.dumps(result, sort_keys=True, indent=2) + "\n")
+        if receipt.get("logs") is not None:
+            try:
+                logs = retain_logs(self.site.work_root, receipt["logs"], step)
+            except OSError as exc:
+                raise HubError("execution_logs", "Could not finalize worker logs; retain this observation.", str(output)) from exc
+            (output / "logs.json").write_text(json.dumps(logs, sort_keys=True, indent=2) + "\n")
         return result
 
     def _multi_step(self, task: _Process) -> tuple[dict[str, Any] | None, str | None]:
@@ -707,4 +762,6 @@ class SlurmAllocationBackend(LocalBackend):
                        environment_basis="explicit_worker_environment_before_site_modules_and_scheduler_bindings")
         from .execution_evidence import observed_slurm_allocation
         receipt["allocation"] = observed_slurm_allocation(receipt)
+        if task.logs is not None:
+            receipt["logs"] = deepcopy(task.logs)
         return receipt

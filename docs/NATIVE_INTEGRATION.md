@@ -2,6 +2,13 @@
 
 Both `hub sft` (the standalone default) and `hub campaign` (the existing campaign entrypoint) delegate preparation, configuration validation, source freezing, and launch rendering to the same `OpenEuroLLM/post-training` native service. The native launcher owns the container and Accelerate/DeepSpeed/FSDP processes; the site adapter owns the outer scheduler step and its observed execution record.
 
+For everyday work, use [`./hub sft run`](../models/prelude/next/README.md) with
+an existing allocation and private [cluster profile](CLUSTER_SETUP.md). It owns
+the steps described below, including retained process and scheduler receipts.
+`status` shows saved progress and live log paths; `finish` retries accounting and
+collection without retraining; `resume` creates a new attempt using the frozen
+parent. The remaining sections describe the advanced handoff protocol.
+
 ## Authored inputs
 
 For the standalone SFT path, a run directory (for example [`models/prelude/next/sft/baseline/`](../models/prelude/next/sft/baseline/run.yaml)) contains three self-contained sibling files with no extra `training_plan` wrapper:

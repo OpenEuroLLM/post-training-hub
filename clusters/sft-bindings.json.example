@@ -1,0 +1,9 @@
+{
+  "schema_version": 2,
+  "post_training_checkout": "/scratch/project_YOUR_PROJECT/users/YOUR_USER/post-training",
+  "model_path": "/scratch/project_YOUR_PROJECT/models/selected-base",
+  "tokenizer_path": "/scratch/project_YOUR_PROJECT/tokenizers/selected-tokenizer",
+  "chat_template": "/scratch/project_YOUR_PROJECT/templates/selected-chat-template.jinja",
+  "output_root": "/scratch/project_YOUR_PROJECT/users/YOUR_USER/sft-runs",
+  "site_config": "lumi-native.json"
+}

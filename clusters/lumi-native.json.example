@@ -1,0 +1,29 @@
+{
+  "container": {
+    "image": "/scratch/project_YOUR_PROJECT/containers/pinned-training.sif",
+    "runtime": "singularity",
+    "gpu_flag": "--rocm",
+    "bind_mounts": [
+      "/pfs",
+      "/scratch",
+      "/appl",
+      "/boot",
+      "/var/spool/slurmd",
+      "/scratch/project_YOUR_PROJECT/users/YOUR_USER/sft-runs/tmp:/hub-tmp"
+    ],
+    "env_file": "/scratch/project_YOUR_PROJECT/users/YOUR_USER/sft-runs/site.env",
+    "path": "/opt/venv/bin:/opt/rocm/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+  },
+  "slurm": {
+    "account": "project_YOUR_PROJECT",
+    "partition": "dev-g",
+    "num_nodes": 1,
+    "gpus_per_node": 1,
+    "cpus_per_task": 7,
+    "mem": "64G",
+    "wall_time": "01:00:00",
+    "job_name": "native-sft",
+    "signal_time_seconds": 120,
+    "max_failures": 0
+  }
+}

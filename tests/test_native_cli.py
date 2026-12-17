@@ -1,0 +1,183 @@
+"""The daily run interface must work before loading scientific dependencies."""
+import builtins
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+from prelude_hub import entrypoint, native_cli, native_config_io
+from prelude_hub.errors import HubError
+
+
+@pytest.mark.parametrize('args,expected', [([], True), (['--help'], True), (['sft'], True),
+    (['sft', 'run', 'x'], True), (['sft', 'check', 'x'], False), (['demo'], False),
+    (['--workspace', '/tmp', 'sft', 'resume', 'x'], True), (['--allocation'], False),
+    (['sft', 'run', '--allocation'], True), (['sft', 'status', '--workspace', '--json'], True)])
+def test_routing(args, expected):
+    assert native_cli.handles(args) is expected
+
+
+def test_common_options_work_anywhere():
+    assert native_cli.normalized(['sft', 'run', 'x', '--workspace=/tmp', '--json', '--allocation', '42']) == (
+        ['--workspace=/tmp', '--json', '--allocation', '42'], ['sft', 'run', 'x'])
+
+
+@pytest.mark.parametrize('args', [[], ['--help'], ['sft', '--help'], ['sft', 'run', '--help']])
+def test_lightweight_help(args, capsys):
+    with pytest.raises(SystemExit) as exc:
+        entrypoint.main(args)
+    assert exc.value.code == 0
+    assert 'usage:' in capsys.readouterr().out
+
+
+def test_native_cli_dispatch_and_phase_streams(tmp_path, monkeypatch, capsys):
+    calls = []
+    state = {'status': 'completed'}
+    def operation(*args, **kwargs):
+        calls.append((args, kwargs))
+        if kwargs.get('progress'):
+            kwargs['progress']('training', tmp_path / 'attempt')
+        return {'kind': 'native_sft_attempt', 'status': state['status'], 'phase': 'recorded',
+                'attempt': str(tmp_path / 'attempt'), 'selected': {'data': 'chosen.jsonl'},
+                'logs': ['stdout.log'], 'collection': 'collection', 'run_directory': 'outputs',
+                'next': 'Inspect this attempt'}
+    from prelude_hub import sft_execution
+    for name in ('run_sft', 'resume_sft', 'finish_sft', 'status_sft'):
+        monkeypatch.setattr(sft_execution, name, operation)
+    run = tmp_path / 'experiment'
+    run.mkdir()
+    prefix = ['--workspace', str(tmp_path), '--json']
+    assert entrypoint.main(prefix + ['sft', 'run', 'experiment', '--bindings', 'profile.json', '--data', 'chosen.jsonl', '--allocation', '42']) == 0
+    output = capsys.readouterr()
+    assert json.loads(output.out)['result']['status'] == 'completed'
+    assert 'training:' in output.err
+    assert calls[-1][0] == (run / 'run.yaml', tmp_path / 'profile.json', '42')
+    assert calls[-1][1]['data'] == tmp_path / 'chosen.jsonl'
+    assert native_cli.main(prefix + ['sft', 'run', 'experiment/run.yaml', '--bindings', 'profile.json', '--allocation', '42']) == 0
+    assert calls[-1][1]['data'] is None
+    for action in ('resume', 'finish'):
+        assert native_cli.main(['sft', action, str(tmp_path / 'attempt'), '--allocation', '43']) == 0
+        assert calls[-1][0] == (tmp_path / 'attempt', '43')
+    state['status'] = 'failed'
+    assert native_cli.main(['sft', 'status', str(tmp_path / 'attempt')]) == 0
+    assert native_cli.main(prefix + ['sft', 'resume', 'attempt', '--allocation', '44']) == 1
+    assert 'Run outputs: outputs' in capsys.readouterr().out
+
+
+def test_minimal_summary():
+    assert native_cli.summary({'attempt': 'a', 'status': 'unknown'}) == 'SFT attempt: unknown\nAttempt: a'
+
+
+@pytest.mark.parametrize('args', [['sft', 'run', 'x', '--bindings', 'b'], ['sft', 'run', 'x'],
+    ['sft', 'status', 'x', '--workspace'], ['sft', 'run', 'x', '--bindings', 'b', '--allocation', '--json']])
+def test_usage_never_launches(args, capsys):
+    assert native_cli.main(args + ['--json']) == 2
+    assert json.loads(capsys.readouterr().out)['error']['code'] == 'USAGE'
+
+
+@pytest.mark.parametrize('error', [HubError('BLOCKED', 'missing terminal evidence'), OSError('missing evidence')])
+@pytest.mark.parametrize('machine', [True, False])
+def test_preserved_errors(error, machine, monkeypatch, capsys):
+    def fail(*args):
+        raise error
+    monkeypatch.setattr('prelude_hub.sft_execution.status_sft', fail)
+    args = ['sft', 'status', 'attempt'] + (['--json'] if machine else [])
+    assert native_cli.main(args) == 2
+    text = capsys.readouterr().out
+    assert 'BLOCKED' in text if isinstance(error, HubError) else 'OPERATION_FAILED' in text
+
+
+def test_installed_full_cli_passthrough_and_help(monkeypatch):
+    from prelude_hub import cli
+    calls = []
+    monkeypatch.setattr(cli, 'main', lambda args: calls.append(args) or 19)
+    assert entrypoint.main(['demo']) == 19
+    assert entrypoint.main(['--help-all']) == 19
+    assert calls == [['demo'], ['--help']]
+
+
+@pytest.mark.parametrize('machine', [True, False])
+def test_full_cli_dependency_failure(monkeypatch, capsys, machine):
+    original = builtins.__import__
+    def importing(name, *args, **kwargs):
+        if name == 'cli':
+            raise ModuleNotFoundError('No yaml', name='yaml')
+        return original(name, *args, **kwargs)
+    monkeypatch.setattr(builtins, '__import__', importing)
+    assert entrypoint.main(['demo'] + (['--json'] if machine else [])) == 2
+    assert 'CONTROLLER_DEPENDENCY' in capsys.readouterr().out
+
+
+def test_module_uses_argv_without_site_packages(tmp_path):
+    repo = Path(__file__).resolve().parents[1]
+    env = {'PATH': '/usr/bin:/bin', 'PYTHONPATH': str(repo / 'src'), 'PYTHONDONTWRITEBYTECODE': '1'}
+    result = subprocess.run([sys.executable, '-S', '-m', 'prelude_hub', '--json', 'sft', 'status', str(tmp_path / 'absent')],
+                            env=env, capture_output=True, text=True)
+    assert result.returncode == 2
+    assert json.loads(result.stdout)['error']['code'] == 'CONFIG_READ'
+    assert 'ModuleNotFoundError' not in result.stderr
+
+
+def test_explicit_argv_default(monkeypatch, capsys):
+    monkeypatch.setattr(sys, 'argv', ['hub', 'sft', 'run', 'x', '--bindings', 'y'])
+    assert native_cli.main() == 2
+    assert entrypoint.main() == 2
+    assert '--allocation' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('text', ['{"a":1,"a":2}', '{"a":{"b":1,"b":2}}', '[1]', '{"a":NaN}', '{"a":Infinity}'])
+def test_json_refuses_ambiguous_or_nonfinite_config(tmp_path, text):
+    path = tmp_path / 'site.json'
+    path.write_text(text)
+    with pytest.raises(HubError):
+        native_config_io.load_mapping(path)
+
+
+def test_json_and_yaml_share_meaning(tmp_path):
+    path = tmp_path / 'profile.json'
+    path.write_text('{"name":"on","mode":"no","nodes":2,"flag":true}')
+    expected = native_config_io.load_mapping(path)
+    path.write_text('name: on\nmode: no\nnodes: 2\nflag: true\n')
+    assert native_config_io.load_mapping(path) == expected
+    path.write_text('name: a\nname: b\n')
+    with pytest.raises(HubError, match='unique'):
+        native_config_io.load_mapping(path)
+
+
+@pytest.mark.parametrize('raw', [None, b'\xff'])
+def test_config_read_error(tmp_path, raw):
+    path = tmp_path / 'bad'
+    if raw is not None:
+        path.write_bytes(raw)
+    with pytest.raises(HubError, match='CONFIG_READ'):
+        native_config_io.load_mapping(path)
+
+
+@pytest.mark.parametrize('missing', ['yaml', 'unrelated'])
+def test_optional_yaml_dependency(tmp_path, monkeypatch, missing):
+    path = tmp_path / 'profile.yaml'
+    path.write_text('key: value\n')
+    original = builtins.__import__
+    def importing(name, *args, **kwargs):
+        if name == 'config':
+            raise ModuleNotFoundError('missing', name=missing)
+        return original(name, *args, **kwargs)
+    monkeypatch.setattr(builtins, '__import__', importing)
+    with pytest.raises(HubError if missing == 'yaml' else ModuleNotFoundError):
+        native_config_io.load_mapping(path)
+
+
+def test_startup_shows_selected_inputs_and_live_log_directory(tmp_path, monkeypatch, capsys):
+    from prelude_hub import sft_execution
+    def run(*args, progress, **kwargs):
+        progress('created', tmp_path)
+        progress('train', tmp_path)
+        return {'status': 'completed', 'attempt': str(tmp_path)}
+    monkeypatch.setattr(sft_execution, 'run_sft', run)
+    monkeypatch.setattr(sft_execution, 'status_sft', lambda path: {'selected': {'data': 'reviewed.jsonl', 'model': 'model-pinned'}})
+    assert native_cli.main(['--json', 'sft', 'run', 'r', '--bindings', 'b', '--allocation', '42']) == 0
+    output = capsys.readouterr()
+    assert json.loads(output.out)['result']['status'] == 'completed'
+    assert 'reviewed.jsonl' in output.err and 'model-pinned' in output.err and 'Live logs:' in output.err

@@ -4,6 +4,16 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+The everyday SFT interface now owns **prepare → run → collect** through
+`./hub sft run`, with `status`, explicit `resume`, and collection-only `finish`.
+It prints selected model/data/site and live log paths, creates fresh attempt
+directories, and preserves original failure evidence. JSON profiles keep the
+login controller dependency-light; preparation/collection run inside the native
+container. Neon rewrote the human entry guides around this loop; recurring
+allocation and initial asset/site setup are separate. Fresh sandboxed agent and
+GPU qualification of this controller are in progress. The prior CPU/GPU results
+below describe their pinned source, not this new interface.
+
 The bounded [two-node LUMI workflow](../qualification/lumi/two_node/RESULTS.md)
 passed: native standalone SFT, interruption at step 1000, continuation to 2000,
 checkpoint loading/roundtrip, and native GPU evaluation in a separate container.

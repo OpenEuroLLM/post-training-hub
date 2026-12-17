@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.scripts]
-hub = "prelude_hub.cli:main"
+hub = "prelude_hub.entrypoint:main"
 
 [dependency-groups]
 dev = ["pytest>=8.3", "pytest-cov>=6", "hypothesis>=6.120", "ruff>=0.9"]
