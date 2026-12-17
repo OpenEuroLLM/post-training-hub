@@ -9,7 +9,10 @@ Scientific settings live in
 [`models/prelude/next/configs/sft-native.yaml`](../models/prelude/next/configs/sft-native.yaml).
 The adjacent training plan names that file and the producer revision. Native
 configuration remains native; `campaign check` checks references, and the actual
-producer validates its schema during preparation.
+producer validates its schema during preparation. The bounded adapter binds
+model/tokenizer paths and the sole weight-1 dataset from the binding file; it
+rejects competing input-path/dataset/template fields in the scientific recipe
+instead of silently replacing them.
 
 ## Prepare and run
 
@@ -20,7 +23,9 @@ only `container` and `slurm` settings. See the
 file must exist locally, as must the model, tokenizer and conversational subset.
 Run preparation in a Python environment with the producer's CPU dependencies;
 `native_python` can name another absolute interpreter path. No scheduler job or
-model download is started by preparation.
+model download is started by preparation. Set `simulation: true` in bindings for
+synthetic fixtures; resumed handoffs preserve that marker. Omitting it leaves
+source classification unknown.
 
 ```bash
 uv run hub campaign prepare models/prelude/next/campaign.yaml \

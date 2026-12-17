@@ -14,3 +14,5 @@ site_config: /path/to/private/native-site.yaml
 # native_python: /opt/venv/bin/python
 continuation: fresh
 # For an interrupted run: continuation: resume and resume_handoff: /path/to/prior-handoff
+# Mark synthetic qualification inputs; this remains true through resume.
+# simulation: true

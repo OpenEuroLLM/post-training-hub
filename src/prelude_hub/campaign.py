@@ -71,6 +71,7 @@ def _campaign(path):
         documents[name] = _document(target, kind)
         pins[reference] = file_entry(target)
         if name == "training" and documents[name]["schema_version"] == 2:
+            _need("config" not in documents[name], "Version 2 training plans use native_config; remove the embedded config mapping.", reference)
             native = documents[name].get("native_config")
             _need(isinstance(native, str) and native and not Path(native).is_absolute(), "Use a relative native_config path.", reference)
             native_path = (target.parent / native).resolve()

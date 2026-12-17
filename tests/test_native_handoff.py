@@ -91,6 +91,48 @@ def test_resume_retains_run_but_has_new_native_launch(native, tmp_path):
     assert second["execution_directory"] != first["execution_directory"]
 
 
+def test_fixture_marker_is_permanent_across_resume(native, tmp_path):
+    path, binding, output = native
+    values = yaml.safe_load(binding.read_text())
+    values["simulation"] = True
+    write_yaml(binding, values)
+    campaign.prepare_campaign(path, binding, output)
+    values.pop("simulation")
+    values.update(continuation="resume", resume_handoff=str(output))
+    write_yaml(binding, values)
+    campaign.prepare_campaign(path, binding, tmp_path / "resumed")
+    assert nh._verify_handoff(output)["simulation"] is True
+    assert nh._verify_handoff(tmp_path / "resumed")["simulation"] is True
+
+
+def test_native_plan_cannot_hide_an_embedded_recipe(native):
+    path, _, _ = native
+    training_path = path.parent / "configs/sft.yaml"
+    doc = yaml.safe_load(training_path.read_text())
+    doc["config"] = {"training": {"learning_rate": 999}}
+    write_yaml(training_path, doc)
+    with pytest.raises(HubError, match="remove the embedded"):
+        campaign.check_campaign(path)
+
+
+@pytest.mark.parametrize("section,key,value", [
+    ("model", "name_or_path", "other/model"),
+    ("model", "tokenizer_name_or_path", "other/tokenizer"),
+    ("data", "datasets", [{"weight": 5}]),
+    ("data", "chat_template", "other-template"),
+    ("data", "chat_template_path", "/other/template"),
+    ("data", "preparation_reference", "/other/reference"),
+])
+def test_binding_owned_fields_are_never_silently_replaced(native, section, key, value):
+    path, binding, output = native
+    config_path = path.parent / "configs/sft-native.yaml"
+    config = yaml.safe_load(config_path.read_text())
+    config[section][key] = value
+    write_yaml(config_path, config)
+    with pytest.raises(HubError, match="owned by bindings"):
+        campaign.prepare_campaign(path, binding, output)
+
+
 def test_native_run_lock_blocks_launch_collection_and_resume(native, tmp_path):
     from prelude_hub.native_training import _run_lock
     path, binding, output = native
@@ -159,7 +201,7 @@ def test_resume_refuses_changed_scientific_inputs(native, tmp_path, change):
         campaign.prepare_campaign(path, binding, tmp_path / "resume")
 
 
-@pytest.mark.parametrize("key,value", [("schema_version", True), ("train_data", "missing.jsonl"), ("model_path", ""), ("model_path", 3), ("continuation", "fork"), ("continuation", "resume"), ("resume_handoff", "/tmp/previous"), ("native_python", "python")])
+@pytest.mark.parametrize("key,value", [("schema_version", True), ("train_data", "missing.jsonl"), ("model_path", ""), ("model_path", 3), ("continuation", "fork"), ("continuation", "resume"), ("resume_handoff", "/tmp/previous"), ("native_python", "python"), ("simulation", False)])
 def test_binding_errors(native, key, value):
     _, binding, _ = native
     values = yaml.safe_load(binding.read_text())

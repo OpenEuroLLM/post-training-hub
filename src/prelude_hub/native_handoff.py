@@ -43,8 +43,9 @@ def _run(argv, cwd):
 def _bindings(path):
     path = Path(path).resolve()
     value = load_mapping(path)
-    fields(value, {"schema_version", *PATHS, "native_python", "continuation", "resume_handoff"}, {"schema_version", *PATHS}, str(path))
+    fields(value, {"schema_version", *PATHS, "native_python", "continuation", "resume_handoff", "simulation"}, {"schema_version", *PATHS}, str(path))
     _need(type(value["schema_version"]) is int and value["schema_version"] == 2, "Use schema_version: 2.")
+    _need("simulation" not in value or value["simulation"] is True, "Set simulation: true for fixtures; omit it when source classification is unknown.")
     paths = {}
     for key in PATHS:
         item = value[key]
@@ -59,7 +60,7 @@ def _bindings(path):
     _need((mode == "resume") == (isinstance(previous, str) and bool(previous)), "Only resume requires resume_handoff.")
     python = value.get("native_python", sys.executable)
     _need(isinstance(python, str) and Path(python).is_absolute() and Path(python).is_file(), "native_python must name an existing absolute interpreter path.")
-    return paths, python, (path.parent / previous).resolve() if previous else None, file_entry(path)
+    return paths, python, (path.parent / previous).resolve() if previous else None, file_entry(path), value.get("simulation")
 
 
 def _verify_handoff(path):
@@ -95,7 +96,7 @@ def prepare_native_campaign(path, bindings, output):
     _need(not output.exists() and not output.is_symlink(), "Choose a new handoff directory.", output)
     authored, documents, pins = _campaign(path)
     config = _native_config(documents)
-    paths, python, previous, binding_pin = _bindings(bindings)
+    paths, python, previous, binding_pin, simulation = _bindings(bindings)
     checkout = paths["post_training_checkout"]
     _need(_git(checkout, "rev-parse", "HEAD") == REVISION and not _git(checkout, "status", "--porcelain", "--untracked-files=all"), "Use the clean pinned post-training checkout.", checkout)
     _visible_checkout(checkout)
@@ -106,6 +107,7 @@ def prepare_native_campaign(path, bindings, output):
     _need(type(site["slurm"].get("num_nodes")) is int and site["slurm"]["num_nodes"] == 1, "This native execution profile supports one node; multiple GPUs on that node are supported.")
     _need(config.get("method") == "sft" and config.get("backend") == "trl", "This adapter supports native TRL SFT.")
     _need(all(isinstance(config.get(k), dict) for k in ("model", "data", "sft")), "Supply explicit model, data and sft mappings in the native recipe.")
+    _need(not ({"name_or_path", "tokenizer_name_or_path"} & config["model"].keys()) and not ({"datasets", "chat_template", "chat_template_path", "chat_template_sha256", "preparation_reference", "preparation_sha256"} & config["data"].keys()), "Model/tokenizer paths, dataset inputs and preparation/template references are owned by bindings; remove those fields from the native scientific recipe.")
     _need(config.get("offline") is True and config.get("prefetch_assets") is False, "Native local preparation requires offline: true and prefetch_assets: false.")
     _need(not any(k in config for k in ("container", "slurm", "paths", "run_name")), "Put container/slurm/path bindings in the site file; run identity is generated.")
     image_path = Path(site["container"].get("image", ""))
@@ -157,6 +159,8 @@ def prepare_native_campaign(path, bindings, output):
             _write(output / "native-prepare.json", canonical_json(result))
             _write(output / "README.md", b"# Native training handoff\n\nInspect config.yaml, preparation.json and command.json. Run the exact command through an owned one-node scheduler step with one task and the declared GPU count. Keep its flock lease wrapper. Native launch owns the container and distributed ranks; do not add another container or Accelerate wrapper. Keep logs in command.json cwd. Collect the stopped attempt with its observed process receipt before resuming.\n")
             body = {"schema_version": 2, "kind": "native_campaign_handoff", "campaign": authored["name"], "status": "prepared_only", "adapter": "post-training-native-prepare@2", "runtime_qualified": False, "release_eligible": False, "authored_files": pins, "bindings": binding_pin, "training_owner": documents["training"]["owner"], "integration_patch": patch_pin, "site_pins": site_pins, "declared_model": documents["model"], "local_model_files": model_files, "local_tokenizer_files": tokenizer_files, "local_paths": {k: str(v) for k, v in paths.items()}, "run_directory": str(run_directory), "execution_directory": str(execution_directory), "continuation": "resume" if parent else "fresh", "parent_handoff_id": parent["handoff_id"] if parent else None, "files": _inventory(output), "claim": "Native producer prepared and froze configuration/code; no scheduler submission, training, full-state-resume qualification or release approval."}
+            if simulation is True or parent is not None and parent.get("simulation") is True:
+                body["simulation"] = True
             manifest = {**body, "handoff_id": digest(body)}
             _write(output / "manifest.json", canonical_json(manifest))
             _sync(output)
