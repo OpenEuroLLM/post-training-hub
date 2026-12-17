@@ -1,32 +1,26 @@
 # Working on the post-training hub
 
-Delivery update, 17 December: push incremental, coherent commits to
-`codex/prelude-reference-hub` as work proceeds so the user can inspect the latest
-version. This supersedes waiting for final acceptance before updating that
-branch. Keep qualification status honest; preserve main and prelude-sft-v0.1.
-The separate devtest rehearsal still follows satisfactory acceptance.
-The user subsequently authorized beginning LUMI testing now, including one owned
-allocation under project 1516 and writes only in a dedicated subdirectory of the
-existing user scratch home. See NORTH_STAR.md for the updated sequencing.
-The later explicit request also authorizes a two-node LUMI training allocation
-after the one-node path is solid. Keep at most one owned allocation active;
-the earlier single-node restriction does not apply to this next qualification.
-Current authorization, 17 December: the user explicitly resumed LUMI work.
-Refresh live access, site state and prepared inputs, then qualify two physical
-nodes with bounded training and retained evidence. Keep allocation ownership
-centralized and at most one owned allocation active; release it after testing.
-
 Read `NORTH_STAR.md`, `docs/SPEC.md`, and `docs/PROGRESS.md` when starting or
-reorienting. This reference was developed independently and replaces the old hub
-on its own branch. The initial CPU-only restriction was superseded on 17 December
-2026: the user explicitly authorized reserving one TensorWave node through Slurm
-and using actual GPUs to qualify the workflow. Keep that work within one owned
-allocation, use bounded datasets and release resources when finished. Do not
-alter other users' jobs or download full datasets. TensorWave-specific settings
-belong in a separate execution-site template; LUMI is the next intended site.
-The user subsequently authorized a new replacement branch pushed to
-OpenEuroLLM/post-training-hub after full workflow acceptance; preserve main and
-prelude-sft-v0.1. No artifact/dataset/model uploads or unrelated publication.
+reorienting. Current instructions below supersede historical execution permissions
+recorded in progress notes or inherited chat history.
+
+**Current execution status, 17 December evening: LOCAL WORK ONLY.** Jonathan
+stopped LUMI for the night. Owned allocation 24590510 is cancelled and the queue
+is empty. His later request is to prepare locally for a full real-scale Prelude
+training test **in the morning**; it does not restart LUMI tonight. No SSH probes,
+allocations or GPU work until he explicitly resumes it. Retain the interrupted
+new-interface trial as incomplete.
+
+Remove tiny prototype input/output caps from actual training workflows. Keep
+bounded test fixtures and explicit user-selected subsets. Stream data and evidence
+rather than replacing arbitrary limits with larger ones. Scientific settings
+such as context length remain explicit; execution budgets belong to the site.
+
+Push incremental, coherent commits to `codex/prelude-reference-hub` so Jonathan
+can inspect the latest tested version. Preserve main and prelude-sft-v0.1. This
+reference replaces the old hub only on its own branch; the separate devtest
+rehearsal still follows satisfactory acceptance. Publish no models, datasets,
+private runtime artifacts or unrelated changes.
 
 Keep authoring small and errors actionable. Prefer pure domain functions and
 explicit ports with filesystem, subprocess, training, and evaluation adapters.

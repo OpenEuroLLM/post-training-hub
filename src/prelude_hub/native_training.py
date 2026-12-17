@@ -1,4 +1,4 @@
-"""Collect bounded native training evidence without executing or loading models.
+"""Collect native training evidence without executing or loading models.
 
 A content inventory is not a resume/readiness certificate. Stock Trainer state
 proves checkpoint-step progress only; runtime and row consumption stay unknown.
@@ -6,7 +6,9 @@ proves checkpoint-step progress only; runtime and row consumption stay unknown.
 
 from contextlib import contextmanager
 import fcntl
+import io
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -18,13 +20,9 @@ from .campaign import REVISION, UPSTREAM
 from .config import load_mapping
 from .errors import HubError
 from .identity import bytes_digest, canonical_json, digest
-from .pinned_files import file_entry, verify_files
+from .pinned_files import _safe_name, file_entry, verify_files
 from .review import _publication_lock
 from .store import _file_metadata, _read_regular, _regular_descriptor, _sync, _write
-
-MAX_FILES = 4096
-MAX_CONTROL_BYTES = 16 * 1024 * 1024
-
 
 def _need(condition, message, location="native training"):
     if not condition:
@@ -49,22 +47,39 @@ def _unique_pairs(pairs):
     return value
 
 
-def _json(path):
+def _finite_float(value):
+    result = float(value)
+    _need(math.isfinite(result), "JSON numbers must be finite.")
+    return result
+
+
+def _invalid_constant(value):
+    raise HubError("NATIVE_COLLECTION", "JSON numbers must be finite.", value)
+
+
+@contextmanager
+def _json_stream(path):
+    """Read a regular file without following links or accepting concurrent edits."""
     with _regular_descriptor(path) as descriptor:
-        _need(
-            os.fstat(descriptor).st_size <= MAX_CONTROL_BYTES,
-            "Control JSON exceeds the 16 MiB collection limit.",
-            path,
-        )
+        before = os.fstat(descriptor)
         with os.fdopen(descriptor, "rb", closefd=False) as stream:
-            raw = stream.read(MAX_CONTROL_BYTES + 1)
+            yield stream
+        after = os.fstat(descriptor)
+        with _regular_descriptor(path) as current:
+            retained = os.fstat(current)
         _need(
-            len(raw) <= MAX_CONTROL_BYTES,
-            "Control JSON grew beyond the 16 MiB collection limit.",
+            all(getattr(before, key) == getattr(after, key) == getattr(retained, key)
+                for key in ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")),
+            "JSON evidence changed while it was being read.",
             path,
         )
+
+
+def _json(path):
     try:
-        value = json.loads(raw, object_pairs_hook=_unique_pairs)
+        with _json_stream(path) as raw, io.TextIOWrapper(raw, encoding="utf-8") as stream:
+            value = json.load(stream, object_pairs_hook=_unique_pairs,
+                              parse_float=_finite_float, parse_constant=_invalid_constant)
     except (UnicodeDecodeError, ValueError) as exc:
         raise HubError(
             "NATIVE_COLLECTION", "Expected a complete UTF-8 JSON object.", str(path)
@@ -74,16 +89,68 @@ def _json(path):
     return value
 
 
+def _trainer_state(path):
+    """Validate all state bytes while retaining only one history entry in memory.
+
+    The full native file is retained separately. Strict validation also covers
+    discarded history entries, including duplicate keys and nonfinite numbers.
+    """
+    import ijson
+    from ijson.common import ObjectBuilder
+
+    state, entry = ObjectBuilder(), None
+    containers, field = [], None
+    history = None
+    try:
+        with _json_stream(path) as stream:
+            for _, event, value in ijson.parse(stream):
+                depth = len(containers)
+                if event == "number" and not isinstance(value, int):
+                    value = float(value)
+                    _need(math.isfinite(value), "JSON numbers must be finite.", path)
+                if event == "map_key":
+                    _need(value not in containers[-1], "JSON object keys must be unique.", path)
+                    containers[-1].add(value)
+                    if depth == 1:
+                        field = value
+                if depth == 0:
+                    _need(event == "start_map", "Expected a JSON object.", path)
+                if field == "log_history" and depth > 0:
+                    if depth == 1 and event != "map_key":
+                        _need(event == "start_array", "Trainer log_history must be an array.", path)
+                        history = {"entries": 0, "last_entry": None}
+                    elif depth >= 2 and not (depth == 2 and event == "end_array"):
+                        if entry is None:
+                            entry = ObjectBuilder()
+                        entry.event(event, value)
+                        if (depth == 2 and event not in {"start_map", "start_array"}) or (
+                            depth == 3 and event in {"end_map", "end_array"}
+                        ):
+                            history["entries"] += 1
+                            history["last_entry"] = entry.value
+                            entry = None
+                else:
+                    state.event(event, value)
+                if event in {"start_map", "start_array"}:
+                    containers.append(set() if event == "start_map" else None)
+                elif event in {"end_map", "end_array"}:
+                    containers.pop()
+                    if len(containers) == 1:
+                        field = None
+        return state.value, history
+    except (ijson.JSONError, UnicodeDecodeError, ValueError) as exc:
+        raise HubError("NATIVE_COLLECTION", "Expected a complete UTF-8 JSON object.", str(path)) from exc
+
+
 def _inventory(root):
     if not root.exists():
         return {}
     _need(root.is_dir(), "Native run must be a directory.", root)
     found = {}
-    for path in sorted(root.rglob("*")):
+    for path in root.rglob("*"):
         _need(not path.is_symlink(), "Native outputs must not contain symbolic links.", path)
         if path.is_dir():
             continue
-        _need(len(found) < MAX_FILES, "Native output exceeds the 4096-file collection limit.", root)
         found[path.relative_to(root).as_posix()] = file_entry(path)
     return found
 
@@ -121,22 +188,12 @@ def _run_lock(run):
         yield
 
 
-def _native_control(root, name, files, issues, *, yaml_file=False):
+def _native_control(root, name, files, issues, *, yaml_file=False, reader=None):
     """Preserve malformed native output as evidence; hub inputs stay strict."""
     if name not in files:
         return None
-    if files[name]["bytes"] > MAX_CONTROL_BYTES:
-        issues.append(
-            {
-                "file": name,
-                "parsed": False,
-                "retained": False,
-                "reason": "Control exceeds the 16 MiB parse/retention limit; its content pin is retained.",
-            }
-        )
-        return None
     try:
-        value = load_mapping(root / name) if yaml_file else _json(root / name)
+        value = load_mapping(root / name) if yaml_file else (reader or _json)(root / name)
         canonical_json(value)
         return value
     except (HubError, OSError, ValueError, TypeError) as exc:
@@ -152,7 +209,8 @@ def _checkpoint(run, name, files, inference=False):
     }
     step = int(root.name.split("-")[-1])
     issues = []
-    state = _native_control(root, "trainer_state.json", local, issues)
+    details = _native_control(root, "trainer_state.json", local, issues, reader=_trainer_state)
+    state, history = details if details is not None else (None, None)
     if state is not None and (
         type(state.get("global_step")) is not int or state["global_step"] != step
     ):
@@ -284,6 +342,10 @@ def _checkpoint(run, name, files, inference=False):
         "tokenizer_files": tokenizer,
         "files": local,
         "trainer_state": state,
+        "trainer_state_file": {
+            "path": f"native/{name}/trainer_state.json", **local["trainer_state.json"]
+        } if "trainer_state.json" in local else None,
+        "trainer_history": history,
         "model_config": model_config,
         "parse_issues": issues,
     }
@@ -403,7 +465,7 @@ def _report(handoff, manifest, run, submitted, files, retained_run, process):
     else:
         status = "partial" if files else "missing"
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "kind": "native_training_collection",
         "handoff_id": manifest["handoff_id"],
         "handoff_directory": str(handoff),
@@ -532,10 +594,7 @@ def collect_training(
         try:
             retained = {}
             for name, pin in files.items():
-                if (
-                    Path(name).suffix in {".json", ".yaml", ".yml", ".log", ".txt", ".jinja"}
-                    and pin["bytes"] <= MAX_CONTROL_BYTES
-                ):
+                if Path(name).suffix in {".json", ".jsonl", ".yaml", ".yml", ".log", ".txt", ".jinja"}:
                     copied = _file_metadata(run / name, stage / "native" / name)
                     _need(
                         copied == {"sha256": pin["sha256"], "size": pin["bytes"]},
@@ -549,6 +608,24 @@ def collect_training(
                 _need(
                     pin == (manifest_pin if name == "manifest.json" else manifest["files"][name]),
                     "Copied handoff bytes differ from the original content pin.",
+                    name,
+                )
+                retained["handoff/" + name] = pin
+            preparation = _json(stage / "handoff/preparation.json")
+            if preparation.get("schema_version") == 2:
+                name, pin = preparation.get("examples_file"), preparation.get("examples_pin")
+                _need(
+                    type(preparation["schema_version"]) is int
+                    and preparation.get("kind") == "native_preparation_reference"
+                    and _safe_name(name) and isinstance(pin, dict)
+                    and pin == manifest["files"].get(name),
+                    "Streaming preparation requires an examples file matching its handoff content pin.",
+                    handoff,
+                )
+                copied = _file_metadata(handoff / name, stage / "handoff" / name)
+                _need(
+                    copied == {"sha256": pin["sha256"], "size": pin["bytes"]},
+                    "Copied preparation examples differ from the original content pin.",
                     name,
                 )
                 retained["handoff/" + name] = pin
@@ -612,6 +689,7 @@ def collect_training(
                     handoff, {**manifest["files"], "manifest.json": retained["handoff/manifest.json"]}
                 )
             report["retained_files"] = retained
+            _need(_inventory(stage) == retained, "Retained evidence changed before publication.", stage)
             report["collection_id"] = digest(report)
             _write(stage / "report.json", canonical_json(report))
             _sync(stage)

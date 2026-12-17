@@ -77,7 +77,7 @@ def parser():
         epilog="Supply --allocation JOB_ID anywhere. Run on the cluster; native dependencies come from its configured container.")
     run.add_argument("path", type=Path, help="Run directory or run.yaml")
     run.add_argument("--bindings", type=Path, required=True, help="Private asset/site bindings (JSON needs no installation)")
-    run.add_argument("--data", type=Path, help="Reviewed JSONL subset; overrides train_data in bindings for this new run")
+    run.add_argument("--data", type=Path, help="Reviewed JSONL data; overrides train_data in bindings for this new run")
     for name, description in (("resume", "Continue a stopped attempt using its retained science and inputs"),
                               ("status", "Show the saved attempt, progress and logs"),
                               ("finish", "Retry pending accounting/collection without running training again")):

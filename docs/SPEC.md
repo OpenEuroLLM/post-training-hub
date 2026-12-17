@@ -33,7 +33,10 @@ Keep authored files fixed until preparation completes. Unknown or missing proces
 evidence must not become completion. Content pins and cross-record checks detect
 changed retained evidence; they are not third-party execution attestation.
 
-N08: `sft status ATTEMPT` is read-only. `sft finish ATTEMPT --allocation JOB_ID`
+N08: `sft status ATTEMPT` is a read-only saved-result query, checking metadata
+identity without rereading dataset payloads. Its result declares
+`verification: metadata`; execution boundaries perform full payload checks.
+`sft finish ATTEMPT --allocation JOB_ID`
 retries observation of the original step and collection using a current allocation;
 it never submits training. A hard-killed controller without a persisted wait
 receipt needs manual inspection and remains unsupported for automatic recovery.
@@ -56,8 +59,32 @@ service as the existing campaign command; the owning producer validates native
 settings. `hub sft collect HANDOFF --output NEW_DIRECTORY` uses the existing
 collector and accepts its optional `--execution-receipt FILE`. These commands
 do not require a campaign, evaluation proposal, ablation plan or release plan.
-Preparation retains the existing bounded-input and qualification limits below.
+Preparation retains the qualification boundaries below; small test fixtures do
+not impose input-size or row-count quotas on the native training path.
 The existing version 2 handoff wire format remains readable by both collectors.
+
+N09: native preparation streams UTF-8 JSONL without a fixed file-size or row
+ceiling. Canonicalization preserves whole-stream row positions and checks source
+ID uniqueness with a disk-backed index. Schema-2 preparation references retain
+per-example JSONL bytes, byte count/hash, example count and the existing aggregate
+receipt; their array digests match the materialized reader. The native consumer
+compares exact sequence/mask multiplicities in a disk-backed multiset and checks
+every collator output before updates. Packed boundaries remain explicit. Legacy
+inline references remain readable. A record longer than the scientific context
+setting requires an explicit data-policy decision; it is never silently truncated
+to make the reference match. Memory scales with the current conversation/example,
+tokenizer and fixed database cache rather than the complete dataset.
+
+N10: training collection schema 2 removes arbitrary output-count/byte cutoffs and
+retains complete control files, including failed or malformed evidence. Trainer
+history is streamed into a count/final-entry summary; `trainer_state_file` pins
+the full raw state relative to its originating collection. No raw history is lost
+when it leaves the inline checkpoint summary. Evaluation accepts schemas 1 and 2
+and streams sample/CSV records. Retained copies are independently checked before
+publication, including valid empty logs. Dataset-sized metadata maps and a single
+very large record still have memory costs; these are not unbounded-memory claims.
+Prepare/train/collect use the explicit site wall-time budget; the hub adds no
+five-/ten-minute or 24-hour ceiling. Scheduler policy remains authoritative.
 
 N06: standalone preparation pins the descriptor, model document and native config,
 plus the same actual input, producer, patch and site identities as campaign-based

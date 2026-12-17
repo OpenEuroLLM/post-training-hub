@@ -1,9 +1,10 @@
-"""Retain bounded lm-eval reports from pinned oellm-eval without running inference.
+"""Retain lm-eval reports from pinned oellm-eval without running inference.
 
 Report completeness is an observation, not runtime or selection qualification.
 """
 
 import csv
+import io
 import json
 import math
 import os
@@ -14,8 +15,10 @@ import tempfile
 
 from .errors import HubError
 from .identity import canonical_json, digest
-from .native_training import MAX_CONTROL_BYTES, _inventory, _json, _path
-from .pinned_files import file_entry, verify_files
+from .native_training import (
+    _finite_float, _invalid_constant, _inventory, _json, _json_stream, _path, _unique_pairs,
+)
+from .pinned_files import file_entry
 from .review import _publication_lock
 from .store import _file_metadata, _sync, _write
 
@@ -32,20 +35,43 @@ def _need(condition, message, location="native evaluation"):
 
 
 def _csv(path, columns):
-    with path.open(encoding="utf-8", newline="") as stream:
+    with _json_stream(path) as raw, io.TextIOWrapper(raw, encoding="utf-8", newline="") as stream:
         reader = csv.DictReader(stream)
         _need(
             reader.fieldnames is not None and columns <= set(reader.fieldnames),
             "CSV is missing required columns.",
             path,
         )
-        rows = list(reader)
-    _need(
-        all(None not in row and all(value is not None for value in row.values()) for row in rows),
-        "CSV rows must match the header.",
-        path,
-    )
-    return rows
+        for row in reader:
+            _need(
+                None not in row and all(value is not None for value in row.values()),
+                "CSV rows must match the header.",
+                path,
+            )
+            yield row
+
+
+def _sample_ids(path, count):
+    """Check exact ID coverage without retaining prompts or generated responses."""
+    ids, rows = set(), 0
+    try:
+        with _json_stream(path) as stream:
+            for line in stream:
+                if not line.strip():
+                    continue
+                row = json.loads(line.decode("utf-8"), object_pairs_hook=_unique_pairs,
+                                 parse_float=_finite_float, parse_constant=_invalid_constant)
+                _need(
+                    isinstance(row, dict) and type(row.get("doc_id")) is int and row["doc_id"] >= 0,
+                    "Every saved sample needs a nonnegative integer doc_id.",
+                    path,
+                )
+                rows += 1
+                if row["doc_id"] < count:
+                    ids.add(row["doc_id"])
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise HubError("NATIVE_EVALUATION", "Sample JSONL is incomplete or invalid.", str(path)) from exc
+    return rows == count and len(ids) == count
 
 
 def _job(row, model):
@@ -109,26 +135,7 @@ def _observations(root, expected):
             if not valid_count or not sample_path.is_file():
                 gaps.append({"job": list(key), "reason": "missing_samples_or_incomplete_counts"})
                 continue
-            try:
-                rows = [
-                    json.loads(line)
-                    for line in sample_path.read_text().splitlines()
-                    if line.strip()
-                ]
-            except (ValueError, UnicodeDecodeError) as exc:
-                raise HubError(
-                    "NATIVE_EVALUATION", "Sample JSONL is incomplete or invalid.", str(sample_path)
-                ) from exc
-            _need(
-                all(
-                    isinstance(row, dict) and type(row.get("doc_id")) is int and row["doc_id"] >= 0
-                    for row in rows
-                ),
-                "Every saved sample needs a nonnegative integer doc_id.",
-                sample_path,
-            )
-            ids = [row["doc_id"] for row in rows]
-            if len(ids) != count or set(ids) != set(range(count)):
+            if not _sample_ids(sample_path, count):
                 gaps.append({"job": list(key), "reason": "sample_count_or_identity_mismatch"})
     for key in sorted(expected - observed.keys()):
         gaps.append({"job": list(key), "reason": "missing_result"})
@@ -183,7 +190,7 @@ def collect_evaluation(
     """Collect one existing attempt; require a separate explicit expected-job request.
 
     The attempt contains jobs.csv, results/* and report.csv from upstream collect.
-    Only bounded local lm_eval leaf-task reports are supported by this first slice.
+    Local lm_eval leaf-task reports are supported by this importer.
     """
     training, attempt, output, request_path = map(
         _path, (training_collection, attempt_dir, output_dir, request)
@@ -204,6 +211,8 @@ def collect_evaluation(
     native = _json(training / "report.json")
     _need(
         native.get("kind") == "native_training_collection"
+        and type(native.get("schema_version")) is int
+        and native["schema_version"] in {1, 2}
         and native.get("collection_id")
         == digest({k: v for k, v in native.items() if k != "collection_id"}),
         "Native training collection identity is invalid.",
@@ -213,7 +222,7 @@ def collect_evaluation(
         **native["retained_files"],
         "report.json": file_entry(training / "report.json"),
     }
-    verify_files(training, training_files)
+    _need(_inventory(training) == training_files, "Training evidence differs from its retained content pins.", training)
     selected = [item for item in native["checkpoints"] if item["path"] == checkpoint]
     _need(
         len(selected) == 1 and selected[0]["required_files_observed"] is True,
@@ -271,11 +280,6 @@ def collect_evaluation(
             ("request", request_path.parent, {request_path.name: file_entry(request_path)}),
         ):
             for name, pin in inventory.items():
-                _need(
-                    pin["bytes"] <= MAX_CONTROL_BYTES,
-                    "Evidence file exceeds the bounded 16 MiB import limit.",
-                    name,
-                )
                 destination = f"{prefix}/{name}"
                 copied = _file_metadata(source / name, stage / destination)
                 _need(
@@ -321,12 +325,13 @@ def collect_evaluation(
             "claim": "Retained upstream reports and job/sample completeness only; runtime, checkpoint use and scientific policy remain unverified.",
         }
         _need(_inventory(attempt) == files, "Attempt changed during collection.", attempt)
-        verify_files(training, training_files)
+        _need(_inventory(training) == training_files, "Training evidence changed during collection.", training)
         _need(
             file_entry(request_path) == retained["request/" + request_path.name],
             "Request changed during collection.",
             request_path,
         )
+        _need(_inventory(stage) == retained, "Retained evidence changed before publication.", stage)
         report["collection_id"] = digest(report)
         _write(stage / "report.json", canonical_json(report))
         _sync(stage)

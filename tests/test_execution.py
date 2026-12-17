@@ -109,6 +109,7 @@ def test_site_nonmapping_and_relative_roots(tmp_path, monkeypatch):
 @pytest.mark.parametrize("changes", [
     {"argv": ()}, {"argv": "echo"}, {"argv": ("\x00",)}, {"argv": (None,)}, {"argv": ("",)},
     {"timeout_seconds": 0}, {"timeout_seconds": True}, {"timeout_seconds": float("nan")},
+    {"timeout_seconds": float("inf")}, {"timeout_seconds": float("-inf")},
     {"expected_outputs": ("../oops",)}, {"expected_outputs": ("/tmp/oops",)}, {"expected_outputs": ("",)},
     {"expected_outputs": "output"}, {"expected_outputs": [None]}, {"input_ids": None}, {"input_ids": [""]},
     {"simulation": "false"}, {"cwd": None},
@@ -116,6 +117,14 @@ def test_site_nonmapping_and_relative_roots(tmp_path, monkeypatch):
 def test_bad_jobs(tmp_path, changes):
     with pytest.raises(HubError):
         replace(job(tmp_path), **changes).validate()
+
+
+@pytest.mark.parametrize("seconds", [86401, 259200, 450000.0])
+def test_explicit_multiday_budget_is_preserved_in_slurm_request(tmp_path, seconds):
+    site = Site.from_dict(config(tmp_path, scheduler="slurm"))
+    task = replace(job(tmp_path), timeout_seconds=seconds)
+    task.validate()
+    assert f"#SBATCH --time={int((seconds + 59) // 60)}" in render_slurm(task, site)
 
 
 def test_bad_cwd_site_boundary_and_conflicts(tmp_path):

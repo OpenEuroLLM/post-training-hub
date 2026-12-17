@@ -1,0 +1,8 @@
+schema_version: 1
+kind: sft_run
+name: prelude-v01-distributed-64k
+model: model.yaml
+owner:
+  repository: OpenEuroLLM/post-training
+  revision: dc94ffcd228bf504d74449dfb1d77ea52f2870c2
+native_config: distributed.train.yaml

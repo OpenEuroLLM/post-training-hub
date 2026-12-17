@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from decimal import Decimal
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -158,8 +159,9 @@ class JobSpec:
     def validate(self) -> None:
         if not isinstance(self.argv, (list, tuple)) or not self.argv or any(not isinstance(a, str) or not a or "\x00" in a or "\n" in a for a in self.argv):
             _fail("argv must contain nonempty single-line strings.", "job.argv")
-        if type(self.timeout_seconds) not in (int, float) or not 0 < self.timeout_seconds <= 86400:
-            _fail("Timeout must be greater than zero and no more than 86400 seconds.", "job.timeout_seconds")
+        if (type(self.timeout_seconds) not in (int, float) or self.timeout_seconds <= 0
+                or isinstance(self.timeout_seconds, float) and not math.isfinite(self.timeout_seconds)):
+            _fail("Timeout must be a finite positive number of seconds.", "job.timeout_seconds")
         if not isinstance(self.cwd, (str, Path)) or not Path(self.cwd).is_dir():
             _fail("Working directory does not exist.", "job.cwd", "Create an isolated attempt directory first.")
         _environment(self.env)

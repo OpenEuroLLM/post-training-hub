@@ -5,6 +5,8 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import shutil
+import tracemalloc
 
 import pytest
 import yaml
@@ -14,6 +16,9 @@ from prelude_hub.errors import HubError
 from prelude_hub.identity import canonical_json, digest
 from test_campaign import inputs as inputs
 from test_consumer import tokenizer as tokenizer
+from test_native_handoff import native as native_handoff_fixture
+
+native_inputs = native_handoff_fixture
 
 
 def write_json(path, value):
@@ -29,6 +34,108 @@ def prepared(inputs):
     run = Path(manifest["run_directory"])
     output = handoff.parent / "collection"
     return handoff, run, output
+
+
+@pytest.fixture
+def streamed_prepared(native_inputs):
+    path, binding, handoff = native_inputs
+    campaign.prepare_campaign(path, binding, handoff)
+    manifest = native._json(handoff / "manifest.json")
+    return handoff, Path(manifest["run_directory"]), handoff.parent / "collection"
+
+
+def test_collection_retains_streamed_examples_without_original_handoff(streamed_prepared):
+    handoff, _, output = streamed_prepared
+    reference = native._json(handoff / "preparation.json")
+    expected = (handoff / reference["examples_file"]).read_bytes()
+    result = native.collect_training(handoff, output)
+    shutil.rmtree(handoff)
+
+    reference = native._json(output / "handoff/preparation.json")
+    retained = output / "handoff" / reference["examples_file"]
+    assert retained.read_bytes() == expected
+    examples = [json.loads(line) for line in retained.read_bytes().splitlines()]
+    assert len(examples) == reference["example_count"] == 3
+    assert digest(examples) == reference["receipt"]["examples_digest"]
+    assert all(example["input_ids"] and any(example["assistant_masks"]) for example in examples)
+    assert native.file_entry(retained) == reference["examples_pin"]
+    assert result["retained_files"]["handoff/" + reference["examples_file"]] == reference["examples_pin"]
+    report = native._json(output / "report.json")
+    assert report["collection_id"] == digest({k: v for k, v in report.items() if k != "collection_id"})
+    assert native._inventory(output) == {**report["retained_files"], "report.json": native.file_entry(output / "report.json")}
+
+
+def test_collection_keeps_legacy_inline_examples_without_sidecar(prepared):
+    handoff, _, output = prepared
+    original = native._json(handoff / "preparation.json")
+    assert "examples" in original and "examples_file" not in original
+    result = native.collect_training(handoff, output)
+    shutil.rmtree(handoff)
+    assert native._json(output / "handoff/preparation.json") == original
+    assert "handoff/preparation-examples.jsonl" not in result["retained_files"]
+
+
+@pytest.mark.parametrize("change", ["missing", "mutated"])
+def test_collection_rejects_missing_or_mutated_streamed_examples(streamed_prepared, change):
+    handoff, _, output = streamed_prepared
+    sidecar = handoff / native._json(handoff / "preparation.json")["examples_file"]
+    if change == "missing":
+        sidecar.unlink()
+    else:
+        with sidecar.open("ab") as stream:
+            stream.write(b"\n")
+    with pytest.raises(HubError):
+        native.collect_training(handoff, output)
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("change", ["pin", "no_pin", "missing_name", "unsafe_name", "kind", "version"])
+def test_streamed_reference_must_match_handoff_pins(streamed_prepared, change):
+    handoff, _, output = streamed_prepared
+    reference = native._json(handoff / "preparation.json")
+    if change == "pin":
+        reference["examples_pin"]["sha256"] = "sha256:" + "0" * 64
+    elif change == "no_pin":
+        reference.pop("examples_pin")
+    elif change == "missing_name":
+        reference["examples_file"] = "missing.jsonl"
+    elif change == "unsafe_name":
+        reference["examples_file"] = "../outside.jsonl"
+    elif change == "kind":
+        reference["kind"] = "different_reference"
+    else:
+        reference["schema_version"] = 2.0
+    write_json(handoff / "preparation.json", reference)
+    manifest = native._json(handoff / "manifest.json")
+    manifest["files"]["preparation.json"] = native.file_entry(handoff / "preparation.json")
+    manifest["handoff_id"] = digest({k: v for k, v in manifest.items() if k != "handoff_id"})
+    write_json(handoff / "manifest.json", manifest)
+    with pytest.raises(HubError, match="examples file matching its handoff content pin"):
+        native.collect_training(handoff, output)
+    assert not output.exists()
+    assert not list(output.parent.glob(".pending-native-*"))
+
+
+def test_streamed_examples_copy_mutation_cannot_survive_reversion(streamed_prepared, monkeypatch):
+    handoff, _, output = streamed_prepared
+    sidecar = handoff / native._json(handoff / "preparation.json")["examples_file"]
+    before = sidecar.read_bytes()
+    original = native._file_metadata
+
+    def changed_copy(path, destination=None):
+        if path == sidecar:
+            path.write_bytes(before + b"\n")
+            try:
+                return original(path, destination)
+            finally:
+                path.write_bytes(before)
+        return original(path, destination)
+
+    monkeypatch.setattr(native, "_file_metadata", changed_copy)
+    with pytest.raises(HubError, match="Copied preparation examples differ"):
+        native.collect_training(handoff, output)
+    assert sidecar.read_bytes() == before and not output.exists()
+    assert not list(output.parent.glob(".pending-native-*"))
 
 
 def write_run(handoff, run, *, step=2, metrics=True, receipt=True, exit_code=0):
@@ -91,7 +198,13 @@ def test_collect_retains_native_details_without_promoting_rows_or_runtime(prepar
         "max_observed_global_step": 2,
     }
     saved = result["checkpoints"][0]
-    assert saved["trainer_state"]["log_history"] == [{"loss": 1.5, "step": 2}]
+    assert result["schema_version"] == 2
+    assert "log_history" not in saved["trainer_state"]
+    assert saved["trainer_history"] == {"entries": 1, "last_entry": {"loss": 1.5, "step": 2}}
+    assert saved["trainer_state_file"] == {
+        "path": "native/checkpoints/checkpoint-2/trainer_state.json",
+        **native.file_entry(checkpoint / "trainer_state.json"),
+    }
     assert saved["required_files_observed"] is True and saved["resume_qualified"] is False
     assert "optimizer.pt" in saved["files"] and "tokenizer.json" in saved["tokenizer_files"]
     assert (output / "native/checkpoints/checkpoint-2/trainer_state.json").is_file()
@@ -389,16 +502,187 @@ def test_file_added_during_collection_is_rejected(prepared, monkeypatch):
     assert not output.exists()
 
 
-def test_control_limit_and_file_count_are_bounded(prepared, monkeypatch):
+def test_large_control_and_many_files_are_retained(prepared):
     handoff, run, output = prepared
     write_run(handoff, run)
-    monkeypatch.setattr(native, "MAX_FILES", 1)
-    with pytest.raises(HubError, match="4096-file"):
+    for number in range(4100):
+        (run / f"opaque-{number}.bin").write_bytes(b"fixture")
+    target = run / "logs/train.log"
+    with target.open("wb") as stream:
+        for _ in range(17):
+            stream.write(b"x" * 1024 * 1024)
+    result = native.collect_training(handoff, output)
+    assert result["status"] == "completed" and len(result["files"]) > 4096
+    assert native.file_entry(output / "native/logs/train.log") == native.file_entry(target)
+
+
+def test_large_trainer_history_is_streamed_and_fully_retained(prepared):
+    handoff, run, output = prepared
+    checkpoint = write_run(handoff, run)
+    target = checkpoint / "trainer_state.json"
+    last = {"step": 2, "loss": 1.25, "diagnostic": "x" * 1024}
+    entry = json.dumps(last).encode()
+    with target.open("wb") as stream:
+        stream.write(b'{"global_step":2,"log_history":[')
+        for index in range(17000):
+            stream.write((b"," if index else b"") + entry)
+        stream.write(b'],"max_steps":2}')
+    assert target.stat().st_size > 16 * 1024 * 1024
+    tracemalloc.start()
+    try:
+        state, history = native._trainer_state(target)
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert peak < 4 * 1024 * 1024
+    assert state == {"global_step": 2, "max_steps": 2}
+    assert history == {"entries": 17000, "last_entry": last}
+    result = native.collect_training(handoff, output)
+    assert result["status"] == "completed"
+    saved = result["checkpoints"][0]
+    assert saved["trainer_history"] == history
+    assert native.file_entry(output / saved["trainer_state_file"]["path"]) == native.file_entry(target)
+    assert (output / "report.json").stat().st_size < 100_000
+
+
+@pytest.mark.parametrize("history", [[], [None, 3, True, "text"], [[1, {"inner": [2]}]], [{"nested": {"a": 1}}, {"last": []}]])
+def test_streamed_history_preserves_last_entry_and_other_state(tmp_path, history):
+    path = tmp_path / "state.json"
+    original = {"global_step": 2, "log_history": history, "callback": {"log_history": [1]}, "epoch": 1.5}
+    write_json(path, original)
+    state, summary = native._trainer_state(path)
+    assert state == {key: value for key, value in original.items() if key != "log_history"}
+    assert summary == {"entries": len(history), "last_entry": history[-1] if history else None}
+
+
+@pytest.mark.parametrize("raw", [
+    b'{"global_step":2,"log_history":[{"loss":1,"loss":2}]}',
+    b'{"global_step":2,"log_history":[{"nested":{"x":1,"x":2}}]}',
+    b'{"global_step":2,"log_history":[],"log_history":[]}',
+    b'{"global_step":2,"log_history":[{"loss":NaN}]}',
+    b'{"global_step":2,"log_history":[{"loss":1e999}]}',
+    b'{"global_step":2,"log_history":{}}',
+    b'{"global_step":2,"log_history":[{"text":"\xff"}]}',
+    b'{"global_step":2,"log_history":[',
+    b'[]',
+])
+def test_invalid_streamed_state_is_retained_without_completion(prepared, raw):
+    handoff, run, output = prepared
+    checkpoint = write_run(handoff, run)
+    (checkpoint / "trainer_state.json").write_bytes(raw)
+    result = native.collect_training(handoff, output)
+    saved = result["checkpoints"][0]
+    assert result["status"] == "partial" and saved["parse_issues"]
+    assert saved["trainer_state"] is None
+    assert (output / saved["trainer_state_file"]["path"]).read_bytes() == raw
+
+
+@pytest.mark.parametrize("streaming", [False, True])
+def test_json_mutation_during_parsing_is_rejected(tmp_path, monkeypatch, streaming):
+    import ijson
+
+    path = tmp_path / "state.json"
+    path.write_text('{"global_step":2}')
+    if streaming:
+        original = ijson.parse
+
+        def changed(*args, **kwargs):
+            yield from original(*args, **kwargs)
+            path.write_text('{"global_step":3}')
+
+        monkeypatch.setattr(ijson, "parse", changed)
+    else:
+        original = json.load
+
+        def changed(*args, **kwargs):
+            value = original(*args, **kwargs)
+            path.write_text('{"global_step":3}')
+            return value
+
+        monkeypatch.setattr(json, "load", changed)
+    with pytest.raises(HubError, match="changed while"):
+        (native._trainer_state if streaming else native._json)(path)
+
+
+@pytest.mark.parametrize("raw", [b'{"x":NaN}', b'{"x":1e999}'])
+def test_control_nonfinite_numbers_are_rejected(tmp_path, raw):
+    path = tmp_path / "control.json"
+    path.write_bytes(raw)
+    with pytest.raises(HubError, match="finite"):
+        native._json(path)
+
+
+def test_valid_large_json_control_has_no_file_size_ceiling(tmp_path):
+    path = tmp_path / "control.json"
+    with path.open("wb") as stream:
+        for _ in range(17):
+            stream.write(b" " * 1024 * 1024)
+        stream.write(b'{"control":true}')
+    assert native._json(path) == {"control": True}
+
+
+@pytest.mark.parametrize("encoding", ["utf-16", "utf-32"])
+def test_native_control_requires_utf8(tmp_path, encoding):
+    path = tmp_path / "control.json"
+    path.write_bytes('{"global_step":2}'.encode(encoding))
+    with pytest.raises(HubError, match="UTF-8"):
+        native._json(path)
+
+
+def test_staged_history_mutation_cannot_be_published(prepared, monkeypatch):
+    handoff, run, output = prepared
+    write_run(handoff, run)
+    original = native._trainer_state
+
+    def changed(path):
+        result = original(path)
+        path.write_text('{"global_step":2,"log_history":[]}')
+        return result
+
+    monkeypatch.setattr(native, "_trainer_state", changed)
+    with pytest.raises(HubError):
         native.collect_training(handoff, output)
-    monkeypatch.setattr(native, "MAX_FILES", 4096)
-    monkeypatch.setattr(native, "MAX_CONTROL_BYTES", 1)
-    with pytest.raises(HubError, match="16 MiB"):
-        native.collect_training(handoff, output)
+    assert not output.exists() and not list(output.parent.glob(".pending-native-*"))
+
+
+def test_empty_native_log_is_retained(prepared):
+    handoff, run, output = prepared
+    write_run(handoff, run)
+    (run / "logs/worker-stderr.log").write_bytes(b"")
+    result = native.collect_training(handoff, output)
+    assert result["status"] == "completed"
+    assert result["retained_files"]["native/logs/worker-stderr.log"]["bytes"] == 0
+    assert (output / "native/logs/worker-stderr.log").read_bytes() == b""
+
+
+def test_training_to_evaluation_preserves_empty_native_logs(prepared):
+    from prelude_hub import native_evaluation
+    from test_native_evaluation import write_csv
+
+    handoff, run, output = prepared
+    checkpoint = write_run(handoff, run)
+    (run / "logs/stderr.log").write_bytes(b"")
+    training = native.collect_training(handoff, output)
+    attempt = output.parent / "evaluation-attempt"
+    (attempt / "results").mkdir(parents=True)
+    job = {"model_path": str(checkpoint), "task_path": "tiny", "n_shot": 0, "eval_suite": "lm_eval"}
+    write_csv(attempt / "jobs.csv", [job])
+    write_csv(attempt / "report.csv", [{"model_name": str(checkpoint), "task": "tiny", "n_shot": 0, "metric_name": "acc", "performance": 1.0}])
+    write_json(attempt / "results/run_1.json", {
+        "model_name": str(checkpoint), "results": {"tiny": {"acc,none": 1.0}},
+        "n-shot": {"tiny": 0}, "n-samples": {"tiny": {"original": 1, "effective": 1}},
+    })
+    (attempt / "results/samples_tiny_1.jsonl").write_text('{"doc_id":0}\n')
+    request = output.parent / "eval-request.json"
+    write_json(request, {"schema_version": 1, "kind": "native_evaluation_request",
+                        "owner": native_evaluation.OWNER, "training_collection_id": training["collection_id"],
+                        "checkpoint": "checkpoints/checkpoint-2", "jobs": [job], "declared_simulation": True})
+    retained = output.parent / "evaluation-evidence"
+    evaluation = native_evaluation.collect_evaluation(output, "checkpoints/checkpoint-2", attempt, retained, request=request)
+    name = "training/native/logs/stderr.log"
+    assert evaluation["status"] == "reports_complete"
+    assert evaluation["retained_files"][name]["bytes"] == 0
+    assert (retained / name).read_bytes() == b""
 
 
 def test_missing_handoff_and_unsafe_lock_fail_clearly(prepared):
@@ -546,7 +830,7 @@ def test_divergent_and_oversized_native_controls_remain_failed_evidence(prepared
     checkpoint = write_run(handoff, run, exit_code=7)
     target = checkpoint / "trainer_state.json"
     if mode == "oversized":
-        target.write_bytes(b" " * (native.MAX_CONTROL_BYTES + 1))
+        target.write_bytes(b" " * (17 * 1024 * 1024))
     elif mode == "yaml":
         target = run / "config.yaml"
         target.write_text("training: [unterminated")
@@ -560,10 +844,8 @@ def test_divergent_and_oversized_native_controls_remain_failed_evidence(prepared
     assert issues and issues[0]["parsed"] is False
     relative = target.relative_to(run).as_posix()
     assert result["files"][relative] == native.file_entry(target)
-    if mode == "oversized":
-        assert issues[0]["retained"] is False and not (output / "native" / relative).exists()
-    else:
-        assert (output / "native" / relative).read_bytes() == raw
+    assert issues[0]["retained"] is True
+    assert (output / "native" / relative).read_bytes() == raw
 
 
 def test_fifo_native_output_fails_without_blocking(prepared):

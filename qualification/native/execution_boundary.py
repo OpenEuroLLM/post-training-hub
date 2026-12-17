@@ -33,7 +33,7 @@ def install():
 
     campaign._git = lambda _, *args: campaign.REVISION if args[0] == 'rev-parse' else ''
 
-    def source(checkout, target):
+    def source(checkout, target, patch):
         producer = target / 'producer'
         (producer / 'src/post_training').mkdir(parents=True)
         (producer / 'src/post_training/__init__.py').write_bytes(b'')

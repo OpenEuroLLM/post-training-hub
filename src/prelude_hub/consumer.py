@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from collections import deque
+import json
 import os
 from pathlib import Path
 import re
@@ -91,19 +92,12 @@ def bind_prelude(tokenizer, upstream_template: str) -> dict:
             "template_digest": digest(tokenizer.chat_template), "policy": "one-assistant-prefix@1"}
 
 
-def prepare_prelude(records: list[dict], tokenizer, upstream_template: str, *, max_tokens: int = 8192) -> dict:
-    """Prepare each intended assistant exactly once, including tool targets and EOT.
-
-    The upstream Qwen template strips earlier reasoning and masks earlier user
-    exchanges. Prefix expansion preserves each target in its generation context;
-    the small marker adaptation prevents repeated loss on prior tool assistants.
-    """
+def iter_prelude_examples(records, tokenizer, binding, *, max_tokens: int):
+    """Yield exact token/label references while retaining only the current conversation."""
     from transformers.utils.chat_template_utils import render_jinja_template
 
-    if type(max_tokens) is not int or max_tokens < 1 or not records:
-        raise HubError("consumer_policy", "Supply nonempty canonical records and a positive token limit.")
-    binding = bind_prelude(tokenizer, upstream_template)
-    examples = []
+    if type(max_tokens) is not int or max_tokens < 1:
+        raise HubError("consumer_policy", "Supply a positive token limit.")
     for record in records:
         raw = canonical_json({"messages": record["messages"], "tools": record.get("tools", [])}).decode()
         controls = set(tokenizer.all_special_tokens) | {"<bos>", "<eos>", "<pad>", "<|im_start|>", "<|im_end|>"}
@@ -151,18 +145,57 @@ def prepare_prelude(records: list[dict], tokenizer, upstream_template: str, *, m
             expected_text = "".join(rendered[0][start:end] for start, end in spans[0])
             if supervised != expected_text or not supervised.endswith("<|im_end|>"):
                 raise HubError("consumer_target_bytes", "Decoded target differs from the intended assistant span or lacks EOT.", record["record_id"])
-            examples.append({"record_id": record["record_id"], "source_record_id": record["record_id"],
+            yield {"record_id": record["record_id"], "source_record_id": record["record_id"],
                 "variant_id": digest({"record": record, "target": target, "binding": binding}),
                 "target_turn": target, "input_ids": tokens, "labels": labels,
                 "assistant_masks": expected_mask, "assistant_mask": expected_mask,
-                "attention_mask": [1] * len(tokens), "rendered": rendered[0], "supervised_text": supervised})
-    receipt = {"schema_version": 1, "policy": binding["policy"], "binding": binding,
+                "attention_mask": [1] * len(tokens), "rendered": rendered[0], "supervised_text": supervised}
+
+
+def prepare_prelude(records: list[dict], tokenizer, upstream_template: str, *, max_tokens: int = 8192) -> dict:
+    """Materialize the reference for existing CPU consumers and historical handoffs."""
+    if not records:
+        raise HubError("consumer_policy", "Supply nonempty canonical records and a positive token limit.")
+    binding = bind_prelude(tokenizer, upstream_template)
+    examples = list(iter_prelude_examples(records, tokenizer, binding, max_tokens=max_tokens))
+    receipt = prelude_receipt(tokenizer, binding, input_digest=digest(records),
+        examples_digest=digest(examples), example_count=len(examples),
+        input_tokens=sum(len(row["input_ids"]) for row in examples),
+        supervised_tokens=sum(sum(row["assistant_masks"]) for row in examples))
+    return {"examples": examples, "receipt": receipt}
+
+
+def prelude_receipt(tokenizer, binding, *, input_digest, examples_digest,
+                    example_count, input_tokens, supervised_tokens):
+    """Identical summary for materialized and streaming preparation."""
+    return {"schema_version": 1, "policy": binding["policy"], "binding": binding,
         "tokenizer": digest(tokenizer.backend_tokenizer.to_str()),
         "template": binding["template_digest"],
         "tokenizer_digest": digest(tokenizer.backend_tokenizer.to_str()),
         "template_digest": binding["template_digest"], "packing": "none",
-        "examples_digest": digest(examples), "input_digest": digest(records),
-        "example_count": len(examples), "input_tokens": sum(len(row["input_ids"]) for row in examples),
-        "supervised_tokens": sum(sum(row["assistant_masks"]) for row in examples),
+        "examples_digest": examples_digest, "input_digest": input_digest,
+        "example_count": example_count, "input_tokens": input_tokens,
+        "supervised_tokens": supervised_tokens,
         "qualification": "CPU consumer preparation only; no model weights or GPU training"}
-    return {"examples": examples, "receipt": receipt}
+
+
+def export_prelude_example(record, example, tokenizer):
+    """Export one target in the native conversation format and check supervision."""
+    target = example["target_turn"]
+    messages = deepcopy(record["messages"][:target + 1])
+    for index, item in enumerate(messages):
+        item["content"] = content_text(item["content"])
+        item["supervise"] = index == target
+        if index < target and item["role"] == "assistant":
+            item["content"] = re.sub(r"<think>.*?</think>\s*", "", item["content"], flags=re.S)
+            item["reasoning_content"] = ""
+        for call in item.get("tool_calls", []):
+            call["function"]["arguments"] = json.dumps(call["function"]["arguments"], ensure_ascii=False)
+    # Uniform structs preserve Arrow's message schema without changing rendering.
+    messages = [{"name": None, "reasoning_content": None, "tool_call_id": None,
+                 "tool_calls": [], **item} for item in messages]
+    rendered = tokenizer.apply_chat_template(messages, tools=record["tools"], return_dict=True,
+                                             return_assistant_tokens_mask=True)
+    if rendered["input_ids"] != example["input_ids"] or rendered["assistant_masks"] != example["assistant_masks"]:
+        raise HubError("CAMPAIGN_CONFIG", "The conversational export does not preserve the qualified consumer's exact tokens and masks.")
+    return {"messages": messages, "tools": json.dumps(record["tools"], ensure_ascii=False)}

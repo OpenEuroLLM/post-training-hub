@@ -7,6 +7,7 @@ the qualified boundaries and retains their evidence. It never allocates nodes.
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import fcntl
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -40,6 +41,17 @@ def _read(path):
     with os.fdopen(descriptor, "rb") as stream:
         _need(stat.S_ISREG(os.fstat(stream.fileno()).st_mode), "Use a regular retained file.", path)
         return stream.read()
+
+
+def _file_pin(path):
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    checksum, size = hashlib.sha256(), 0
+    with os.fdopen(descriptor, "rb") as stream:
+        _need(stat.S_ISREG(os.fstat(stream.fileno()).st_mode), "Use a regular retained file.", path)
+        while chunk := stream.read(1024 * 1024):
+            checksum.update(chunk)
+            size += len(chunk)
+    return {"bytes": size, "sha256": "sha256:" + checksum.hexdigest()}
 
 
 def _write(path, value):
@@ -123,7 +135,7 @@ def _configuration(bindings, data):
         _need(isinstance(value[key], str) and bool(value[key]), "Bind an explicit local path.", key)
         value[key] = str((bindings.parent / value[key]).resolve())
     _need(Path(value["train_data"]).is_file() and Path(value["train_data"]).suffix == ".jsonl",
-          "Choose an existing bounded conversational JSONL data file.", value["train_data"])
+          "Choose an existing conversational JSONL data file.", value["train_data"])
     _need(Path(value["output_root"]).is_dir(), "Create the bound output_root before running.", value["output_root"])
     site = load_mapping(value["site_config"])
     _need(set(site) == {"container", "slurm"} and all(isinstance(site[key], dict) for key in site),
@@ -141,10 +153,11 @@ def _sites(attempt, meta):
     _need(not any(slurm.get(key) for key in ("modules", "module_purge", "exclude", "cpus_per_gpu")),
           "This runner supports explicit per-task resources without module/exclude overrides; use the lower-level handoff for this site.")
     memory = re.fullmatch(r"([1-9][0-9]*)([MG])", str(slurm.get("mem", "")))
-    clock = re.fullmatch(r"([0-9]{1,2}):([0-5][0-9]):([0-5][0-9])", str(slurm.get("wall_time", "")))
-    _need(memory is not None and clock is not None, "Set site mem in M/G and wall_time as HH:MM:SS.")
-    timeout = int(clock[1]) * 3600 + int(clock[2]) * 60 + int(clock[3])
-    _need(0 < timeout <= 86400, "This runner supports step limits up to 24 hours.")
+    clock = re.fullmatch(r"(?:([0-9]+)-)?([0-9]+):([0-5][0-9]):([0-5][0-9])", str(slurm.get("wall_time", "")))
+    _need(memory is not None and clock is not None, "Set site mem in M/G and wall_time as H+:MM:SS or D-HH:MM:SS.")
+    _need(clock[1] is None or int(clock[2]) < 24, "With a day prefix, use hours from 00 through 23.")
+    timeout = int(clock[1] or 0) * 86400 + int(clock[2]) * 3600 + int(clock[3]) * 60 + int(clock[4])
+    _need(timeout > 0, "Set a positive site wall_time for each execution step.")
     resources = {"nodes": slurm.get("num_nodes"), "gpus": slurm.get("gpus_per_node"),
                  "cpus": slurm.get("cpus_per_task"), "memory_mb": int(memory[1]) * (1024 if memory[2] == "G" else 1)}
     common = {"schema_version": 1, "name": "native-sft", "scheduler": "slurm",
@@ -183,7 +196,7 @@ def _new(bindings, site, run, allocation, *, parent=None, site_profile=None):
         "selected": {"model": bindings["model_path"], "data": bindings["train_data"],
                      "site": site_profile, "account": site["slurm"].get("account"),
                      "partition": site["slurm"].get("partition"), "nodes": site["slurm"].get("num_nodes"),
-                     "gpus_per_node": site["slurm"].get("gpus_per_node")}}
+                     "gpus_per_node": site["slurm"].get("gpus_per_node"), "wall_time": site["slurm"].get("wall_time")}}
     _write(attempt / "attempt.json", {**body, "attempt_id": digest(body)})
     _write(attempt / "bindings.json", bindings)
     _write(attempt / "site.json", site)
@@ -202,7 +215,7 @@ def _progress(attempt, phase, callback):
 
 def _worker(attempt, allocation, action, progress, *, run=None):
     meta = _metadata(attempt)
-    _, site, _ = _sites(attempt, meta)
+    _, site, timeout = _sites(attempt, meta)
     _verify_source(attempt)
     stage = attempt / "workers" / (action + "-" + uuid4().hex)
     stage.mkdir(parents=True)
@@ -216,7 +229,7 @@ def _worker(attempt, allocation, action, progress, *, run=None):
             meta["bindings"].get("native_python", "python3"), str(stage / "request.json"))
     _progress(attempt, action, progress)
     backend = SlurmAllocationBackend(site, allocation)
-    identifier = backend.submit(JobSpec(argv, stage, resources=site.resources, timeout_seconds=600,
+    identifier = backend.submit(JobSpec(argv, stage, resources=site.resources, timeout_seconds=timeout,
         simulation=meta["bindings"].get("simulation") is True, log_directory=stage / "logs"))
     _write(stage / "submission.json", backend.submission(identifier))
     receipt = _wait(backend, identifier)
@@ -236,16 +249,16 @@ def _wait(backend, identifier):
         return backend.wait(identifier)
 
 
-def _handoff(attempt):
+def _handoff(attempt, *, verify_files=True):
     manifest = load_mapping(attempt / "handoff/manifest.json")
     _need(manifest.get("schema_version") == 2 and manifest.get("kind") == "native_campaign_handoff"
           and manifest.get("handoff_id") == digest({k: v for k, v in manifest.items() if k != "handoff_id"}),
           "Prepared handoff identity differs.", attempt)
-    for name, pin in manifest["files"].items():
-        path = Path(name)
-        _need(not path.is_absolute() and ".." not in path.parts, "Unsafe handoff file reference.")
-        raw = _read(attempt / "handoff" / name)
-        _need(pin == {"bytes": len(raw), "sha256": bytes_digest(raw)}, "Prepared handoff file changed.", name)
+    if verify_files:
+        for name, pin in manifest["files"].items():
+            path = Path(name)
+            _need(not path.is_absolute() and ".." not in path.parts, "Unsafe handoff file reference.")
+            _need(pin == _file_pin(attempt / "handoff" / name), "Prepared handoff file changed.", name)
     return manifest
 
 
@@ -364,7 +377,7 @@ def status_sft(attempt):
         _need(report.get("collection_id") == result["collection_id"]
               and report["collection_id"] == digest({k: v for k, v in report.items() if k != "collection_id"})
               and report.get("status") == result["status"]
-              and report.get("handoff_id") == _handoff(attempt)["handoff_id"],
+              and report.get("handoff_id") == _handoff(attempt, verify_files=False)["handoff_id"],
               "Retained collection differs from this attempt result.", attempt)
     events = sorted((attempt / "events").glob("*.json"))
     phase = load_mapping(events[-1])["phase"] if events else "created"
@@ -390,6 +403,7 @@ def status_sft(attempt):
             "phase": phase, "selected": meta["selected"], "parent": meta["parent"],
             "handoff": str(attempt / "handoff"), **result,
             "controller_active": active, "outcome_known": bool(result), "next": next_step,
+            "verification": "metadata",
             "allocation": meta["allocation"],
             "logs": {"training": str(attempt / "training-logs"),
                      "workers": [str(p) for p in sorted((attempt / "workers").glob("*/logs"))]},

@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "kind": "interrupted_native_interface_qualification",
+  "date": "2026-12-17",
+  "status": "stopped_at_user_request",
+  "allocation": "24590510",
+  "allocation_elapsed": "00:08:28",
+  "allocation_final_state": "CANCELLED",
+  "queue_empty_verified": true,
+  "trials": [
+    {
+      "name": "trial-01",
+      "candidate": "11733a28bf6800afa4428a302b4f651b3af05f5d",
+      "status": "harness_failure",
+      "reason": "Read partially published manifest before preparation finished; cancelled own preparation step.",
+      "regression_fix": "a5106ee322964b8cdc7898e91fb34c6bcde002aa"
+    },
+    {
+      "name": "trial-02",
+      "candidate": "a5106ee322964b8cdc7898e91fb34c6bcde002aa",
+      "status": "incomplete_user_stop",
+      "observed": [
+        "stdlib Python3.11 bootstrap",
+        "native preparation completed",
+        "two physical hosts started native training data preparation and ROCm distributed initialization"
+      ],
+      "unverified": [
+        "optimizer updates",
+        "checkpoint100",
+        "interruption/continuation",
+        "completed collection"
+      ]
+    }
+  ],
+  "retained_archive_sha256": "d3c7ed964c05302bacd0c7177690cf3ba841c3068edb3f3bdbc2a95da7e47bfb",
+  "source_image_sha256": "9fbea2fc8e33cad8296fab8c5ef23c4cc285ce1f40f7d11310d97918ebf1db3c",
+  "simulation": true,
+  "real_gpu_allocation": true,
+  "qualification_passed": false,
+  "release_eligible": false,
+  "next": "Local preparation only until user explicitly resumes LUMI. Preserve both original trials; use a fresh qualification after source/environment changes."
+}

@@ -2,6 +2,7 @@
 
 import csv
 import json
+import tracemalloc
 from contextlib import contextmanager
 
 import pytest
@@ -32,6 +33,7 @@ def evidence(tmp_path):
     write_json(training / "control.json", {"retained": True})
     checkpoint = "checkpoints/checkpoint-2"
     native = {
+        "schema_version": 1,
         "kind": "native_training_collection",
         "run_directory": str(tmp_path / "native"),
         "simulation": None,
@@ -296,10 +298,92 @@ def test_invalid_or_ambiguous_inputs_fail_without_publication(evidence, problem)
     assert not list(e["root"].glob(".pending-native-eval-*"))
 
 
-def test_bounded_file_limit(evidence, monkeypatch):
-    monkeypatch.setattr(ne, "MAX_CONTROL_BYTES", 1)
-    with pytest.raises(HubError, match="16 MiB"):
+def test_large_evidence_is_retained(evidence):
+    target = evidence["attempt"] / "native.log"
+    with target.open("wb") as stream:
+        for _ in range(17):
+            stream.write(b"x" * 1024 * 1024)
+    result = collect(evidence)
+    assert result["status"] == "reports_complete"
+    assert file_entry(evidence["output"] / "attempt/native.log") == file_entry(target)
+
+
+@pytest.mark.parametrize("schema", [1, 2])
+def test_training_collection_versions_are_readable(evidence, schema):
+    evidence["native"]["schema_version"] = schema
+    update_native(evidence)
+    assert collect(evidence)["status"] == "reports_complete"
+
+
+@pytest.mark.parametrize("schema", [None, True, 3])
+def test_unknown_training_collection_schema_is_rejected(evidence, schema):
+    evidence["native"]["schema_version"] = schema
+    update_native(evidence)
+    with pytest.raises(HubError, match="identity is invalid"):
         collect(evidence)
+
+
+def test_large_sample_responses_are_streamed_and_retained(evidence):
+    count = 2048
+    with evidence["samples"].open("w") as stream:
+        for doc_id in range(count):
+            stream.write(json.dumps({"doc_id": doc_id, "resps": ["x" * 8192]}) + "\n")
+    evidence["result"]["n-samples"]["tiny"] = {"original": count, "effective": count}
+    write_json(evidence["attempt"] / "results/run_20261217.json", evidence["result"])
+    assert evidence["samples"].stat().st_size > 16 * 1024 * 1024
+    tracemalloc.start()
+    try:
+        assert ne._sample_ids(evidence["samples"], count)
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert peak < 2 * 1024 * 1024
+    assert collect(evidence)["status"] == "reports_complete"
+    assert file_entry(evidence["output"] / "attempt/results" / evidence["samples"].name) == file_entry(evidence["samples"])
+
+
+@pytest.mark.parametrize("raw", [
+    '{"doc_id":0,"doc_id":1}\n', '{"doc_id":0,"score":NaN}\n',
+    '{"doc_id":0,"score":1e999}\n',
+])
+def test_sample_duplicate_keys_and_nonfinite_values_are_rejected(evidence, raw):
+    evidence["samples"].write_text(raw)
+    with pytest.raises(HubError):
+        collect(evidence)
+
+
+@pytest.mark.parametrize("encoding", ["utf-16", "utf-32"])
+def test_samples_require_utf8(evidence, encoding):
+    evidence["samples"].write_bytes('{"doc_id":0}'.encode(encoding))
+    with pytest.raises(HubError, match="invalid"):
+        collect(evidence)
+
+
+def test_blank_lines_and_shuffled_sample_ids_are_complete(evidence):
+    evidence["samples"].write_text('\n {"doc_id":1} \n\n{"doc_id":0}\n')
+    assert collect(evidence)["status"] == "reports_complete"
+
+
+def test_staged_samples_mutation_cannot_be_published(evidence, monkeypatch):
+    original = ne._sample_ids
+
+    def changed(path, count):
+        result = original(path, count)
+        path.write_text('{"doc_id":0,"resps":["altered"]}\n')
+        return result
+
+    monkeypatch.setattr(ne, "_sample_ids", changed)
+    with pytest.raises(HubError):
+        collect(evidence)
+    assert not evidence["output"].exists()
+
+
+def test_empty_native_log_is_retained(evidence):
+    (evidence["attempt"] / "stderr.log").write_bytes(b"")
+    result = collect(evidence)
+    assert result["status"] == "reports_complete"
+    assert result["retained_files"]["attempt/stderr.log"]["bytes"] == 0
+    assert (evidence["output"] / "attempt/stderr.log").read_bytes() == b""
 
 
 def test_source_change_during_copy(evidence, monkeypatch):

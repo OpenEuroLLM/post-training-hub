@@ -13,24 +13,25 @@ From a checkout on a cluster with an active Slurm allocation (`SLURM_JOB_ID`), a
   --allocation "$SLURM_JOB_ID"
 ```
 
-`./hub` uses Python 3.11+ from the system—no `uv sync` or virtualenv is needed on the cluster, and the native container provides training dependencies.
+`./hub` runs with system Python 3.11+—no `uv sync` or virtualenv is needed on the cluster, and the native container supplies training dependencies.
 
-`run` validates your inputs, creates a fresh attempt directory, launches the native trainer on your allocation, waits for completion, and retains logs, metrics, and checkpoint locations automatically. Check the printed model, dataset, and site paths at startup: your bindings preset selects local model assets as well as site/container settings, and nothing is downloaded automatically.
+`run` validates your inputs, creates a fresh attempt directory, launches the native trainer on your allocation, waits for completion, and retains logs, metrics, and checkpoint locations. Check the printed model, dataset, and site paths at startup: your bindings preset selects local model assets as well as site settings, and nothing is downloaded automatically.
 
-## Checking status and recovering
+## Status and recovery
 
-- **Check progress or log paths:** `./hub sft status <attempt-dir>`
-- **Resume an interrupted run:** `./hub sft resume <attempt-dir> --allocation "$SLURM_JOB_ID"`
-- **Finish pending collection:** If Slurm accounting or collection is delayed, use `./hub sft finish <attempt-dir> --allocation "$SLURM_JOB_ID"`; it never launches training. A hard-killed controller with missing process evidence needs manual inspection.
+- **Check progress and logs:** `./hub sft status <attempt-dir>`
+- **Resume an interrupted run:** `./hub sft resume <attempt-dir> --allocation "$SLURM_JOB_ID"` (creates a new attempt using the original science, data, site, and world size)
+- **Finish delayed collection:** `./hub sft finish <attempt-dir> --allocation "$SLURM_JOB_ID"` (observes and collects only; never launches training; inspect manually if a hard-killed controller left missing process evidence)
 
-## Current scope
+## Scope
 
-The current data adapter supports 1–100 conversations (up to 2 MB), and the baseline recipe runs 2 steps. `run` does not reserve Slurm allocations, auto-evaluate checkpoints, or upload outputs. The underlying bounded two-node LUMI training and evaluation path passed separately; the new `run` interface is undergoing its own qualification. Full-corpus training and release readiness remain open.
+The training path streams UTF-8 JSONL inputs without fixed row-count or file-size caps, rejecting over-context assistant prefixes rather than silently truncating them. The `baseline` recipe is a 2-step fixture; the [real-scale Prelude candidate](models/prelude/next/sft/prelude-v01-scale/README.md) is separate and not yet GPU-qualified. These SFT commands never reserve Slurm allocations, auto-evaluate checkpoints, or upload outputs.
 
 ## Where to go next
 
-- **First time on a cluster?** See [Cluster setup](docs/CLUSTER_SETUP.md) for obtaining or configuring a private JSON bindings preset.
-- **Changing experiments, resuming, and PR review:** [Prelude next guide](models/prelude/next/README.md)
+- **First time on a cluster?** [Cluster setup](docs/CLUSTER_SETUP.md)
+- **Authoring experiments, resuming, and PR review:** [Prelude next guide](models/prelude/next/README.md)
+- **Real-scale Prelude candidate:** [Prelude Stage 1 scale candidate](models/prelude/next/sft/prelude-v01-scale/README.md)
 - **Historical Prelude v0.1 and RLVR:** [models/prelude/v0.1](models/prelude/v0.1/README.md)
 - **Offline CPU walkthrough:** [CPU workflow](docs/CPU_WORKFLOW.md)
-- **Reference & advanced CLI (`check`/`prepare`/`collect`):** [Reference](docs/REFERENCE.md)
+- **Reference and lower-level CLI (`check`/`prepare`/`collect`):** [Reference](docs/REFERENCE.md)

@@ -1,10 +1,11 @@
 # Fresh-user trials: native SFT execution
 
-Terra completed the new run/status/finish/resume workflow in nine tool calls.
-Its retained work passes all 17 independent checks and narrative review. Luna's
-first trial stopped after reading the README because the model gateway timed
-out; it provides no execution-usability result. One final bounded fresh Luna
-session is in progress.
+Terra completed the full run/status/finish/resume task in nine tool calls. Its
+retained work passes all 17 independent checks and narrative review. Luna also
+executed recovery correctly, but exhausted the harness's 12-tool budget before
+writing the requested note and report. Its result remains **partial**, with 15
+execution/evidence checks passed. An earlier Luna session stopped because the
+model gateway timed out; that unavailable outcome is also preserved.
 
 The task started from the README, a prepared profile, reviewed synthetic data and
 an allocation identifier. The actor copied the baseline, changed one training
@@ -27,6 +28,16 @@ all checks; no actor result or workspace was rewritten. A regression includes
 mixed transport/command rows, and six adversarial grader checks reject altered
 inputs, relabelled failure, changed handoff, extra training, missing command
 observations and escaping links.
+
+The 12-tool cap was too restrictive as a general usability requirement. Reading
+guides/help, inspecting both attempts and locating evidence are reasonable user
+actions; this result does not show an incorrect recovery decision. The next
+scenario should allow about 30 tool calls while retaining bounded provider and
+overall time. No further trial was started.
+
+The sandbox provided both the checkout launcher and an installed-equivalent
+`hub` alias. Launcher availability and later command-hint fixes have separate
+[focused checks](native-sft-execution.md).
 
 This is a bounded synthetic execution-UX trial, not a GPU qualification, optimizer
 restoration result, broad acceptance matrix or release approval. The

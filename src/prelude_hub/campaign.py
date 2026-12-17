@@ -1,4 +1,4 @@
-"""Authored research campaigns and a bounded, explicit native SFT handoff.
+"""Authored research campaigns and an explicit native SFT handoff.
 
 These operations prepare files only. They neither create a Hub store nor submit
 work, and preparation never establishes runtime or release qualification.
@@ -18,8 +18,8 @@ from uuid import uuid4
 import yaml
 
 from .config import fields, load_mapping, load_pinned_mapping
-from .consumer import prepare_prelude
-from .data import canonicalize, content_text
+from .consumer import export_prelude_example, prepare_prelude
+from .data import canonicalize
 from .errors import HubError
 from .identity import bytes_digest, canonical_json, digest
 from .pinned_files import file_entry
@@ -31,7 +31,6 @@ PARTS = {"model": "model", "data": "data_plan", "training": "training_plan",
 UPSTREAM = "OpenEuroLLM/post-training"
 REVISION = "dc94ffcd228bf504d74449dfb1d77ea52f2870c2"
 TEMPLATE_NAME = "hub-prelude-prefix"
-MAX_DATA_BYTES = 2_000_000
 NATIVE_FIELDS = {
     "model": {"dtype", "attn_implementation"},
     "training": {"max_steps", "learning_rate", "effective_batch_size", "per_device_train_batch_size",
@@ -123,13 +122,13 @@ def _inputs(bindings):
         path = (source.parent / value[name]).resolve()
         _need(path.is_file() if name in {"train_data", "chat_template"} else path.is_dir(), "The bound local file/directory must already exist.", name)
         paths[name] = path
-    _need(paths["train_data"].suffix == ".jsonl", "Supply a bounded conversational .jsonl file; other exports need an explicit adapter.", "train_data")
+    _need(paths["train_data"].suffix == ".jsonl", "Supply a conversational .jsonl file; other exports need an explicit adapter.", "train_data")
     return paths, {"path": str(source), **file_entry(source)}
 
 
 def _inventory(root):
     files = sorted(path for path in root.rglob("*") if not path.is_dir())
-    _need(files and len(files) <= 4096, "Retain a nonempty model/tokenizer directory with at most 4096 files.", root)
+    _need(files, "Retain a nonempty model/tokenizer directory.", root)
     return {path.relative_to(root).as_posix(): file_entry(path) for path in files}
 
 
@@ -189,15 +188,12 @@ def _native_config(documents):
 
 def _prepared(paths, config, template_hash):
     source = paths["train_data"]
-    _need(source.stat().st_size <= MAX_DATA_BYTES, "The input subset must be at most 2 MB.", source)
-    with source.open("rb") as stream:
-        raw = stream.read(MAX_DATA_BYTES + 1)
-    _need(len(raw) <= MAX_DATA_BYTES, "The input subset grew beyond 2 MB.", source)
+    raw = _read_regular(source)
     try:
         rows = [json.loads(line.decode("utf-8")) for line in raw.split(b"\n") if line.strip()]
     except (UnicodeDecodeError, ValueError) as exc:
         raise HubError("CAMPAIGN_DATA", "Supply UTF-8 JSONL conversations.", str(source)) from exc
-    _need(0 < len(rows) <= 100, "Supply 1–100 source conversations.", source)
+    _need(rows, "Supply at least one source conversation.", source)
     records = canonicalize(rows, source_id=bytes_digest(raw), file=str(source))
     upstream = _read_regular(paths["chat_template"])
     _need(bytes_digest(upstream) == "sha256:" + template_hash, "The retained upstream template differs from its declared SHA256.", "chat_template")
@@ -205,30 +201,11 @@ def _prepared(paths, config, template_hash):
     tokenizer = AutoTokenizer.from_pretrained(str(paths["tokenizer_path"]), local_files_only=True, trust_remote_code=False)
     bundle = prepare_prelude(records, tokenizer, upstream.decode("utf-8"), max_tokens=config["sft"].get("max_seq_length"))
     exported = []
+    expected = iter(bundle["examples"])
     for record in records:
-        for target, message in enumerate(record["messages"]):
-            if message["role"] != "assistant":
-                continue
-            messages = deepcopy(record["messages"][:target + 1])
-            for index, item in enumerate(messages):
-                item["content"] = content_text(item["content"])
-                item["supervise"] = index == target
-                if index < target and item["role"] == "assistant":
-                    item["content"] = re.sub(r"<think>.*?</think>\s*", "", item["content"], flags=re.S)
-                    item["reasoning_content"] = ""
-                for call in item.get("tool_calls", []):
-                    call["function"]["arguments"] = json.dumps(call["function"]["arguments"], ensure_ascii=False)
-            # Uniform structs avoid datasets inferring List(Json), which Arrow
-            # cannot slice in TRL's tokenized-dataset truncation. Null reasoning
-            # preserves the template's inline-think fallback; an empty string
-            # would change its meaning. Verify that padding changes no tokens.
-            messages = [{"name": None, "reasoning_content": None, "tool_call_id": None,
-                         "tool_calls": [], **item} for item in messages]
-            rendered = tokenizer.apply_chat_template(messages, tools=record["tools"], return_dict=True, return_assistant_tokens_mask=True)
-            expected = bundle["examples"][len(exported)]
-            _need(rendered["input_ids"] == expected["input_ids"] and rendered["assistant_masks"] == expected["assistant_masks"],
-                  "The conversational export does not preserve the qualified consumer's exact tokens and masks.")
-            exported.append({"messages": messages, "tools": json.dumps(record["tools"], ensure_ascii=False)})
+        for message in record["messages"]:
+            if message["role"] == "assistant":
+                exported.append(export_prelude_example(record, next(expected), tokenizer))
     return raw, upstream, tokenizer.chat_template.encode(), bundle, exported
 
 

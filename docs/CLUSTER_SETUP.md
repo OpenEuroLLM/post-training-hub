@@ -8,7 +8,7 @@ Scientific settings stay in the experiment's `run.yaml`, `model.yaml` and native
 The login host needs this checkout, Python 3.11 or newer, and working Slurm and
 container commands. `./hub` uses only the standard library for run, status,
 resume and finish when profiles are JSON. Preparation and collection use the
-training container, where Python 3.12, the hub's dependencies and the pinned
+training container, where Python 3.12, the hub's dependencies (including `ijson` for streaming evidence) and the pinned
 native trainer's dependencies must be available.
 
 Copy [the binding example](../clusters/sft-bindings.json.example) and
@@ -28,7 +28,7 @@ input and runtime requirements.
 
 For each session, obtain an owned Slurm allocation that provides the site's
 requested resources. The hub runs steps inside it; the caller releases it.
-Then select the experiment and a reviewed, bounded conversational JSONL subset:
+Then select the experiment and reviewed conversational JSONL data:
 
 ```bash
 ./hub sft run models/prelude/next/sft/baseline \
@@ -43,3 +43,8 @@ Use `sft status ATTEMPT`, `sft resume ATTEMPT --allocation JOB_ID`, or
 the original scientific inputs; finish only retries accounting and collection.
 Changing the science starts a new run. Different users receive separate attempt
 directories and share immutable input assets.
+
+The site wall time supplies each preparation, training and collection step's
+budget. Multi-day values use `D-HH:MM:SS`; the cluster enforces allocation limits.
+Plan CPU preparation/cache work before a long GPU allocation; the [real-scale
+runbook](MORNING_LUMI.md) records current preparation-reuse and runtime gaps.

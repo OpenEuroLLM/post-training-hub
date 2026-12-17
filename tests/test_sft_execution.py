@@ -225,7 +225,7 @@ def test_profile_can_omit_data_when_explicitly_selected(execution, tmp_path):
 
 def test_missing_data_fails_before_worker_submission(execution):
     path, binding, state = execution
-    with pytest.raises(HubError, match="existing bounded conversational JSONL"):
+    with pytest.raises(HubError, match="existing conversational JSONL"):
         service.run_sft(path, binding, "42", data=binding.parent / "absent.jsonl")
     assert not state["calls"]
 
@@ -268,12 +268,13 @@ def test_even_resealed_cached_controls_must_bind_original_execution(execution, r
         service.finish_sft(attempt, "42")
 
 
-@pytest.mark.parametrize("changed", ["result", "report", "metadata"])
+@pytest.mark.parametrize("changed", ["result", "report", "metadata", "handoff"])
 def test_status_rejects_corrupted_completion_evidence(execution, changed):
     path, binding, _ = execution
     result = service.run_sft(path, binding, "42")
     attempt = Path(result["attempt"])
-    target = attempt / {"result": "result.json", "metadata": "attempt.json"}.get(changed, "result.json")
+    target = attempt / {"result": "result.json", "metadata": "attempt.json",
+                        "handoff": "handoff/manifest.json"}.get(changed, "result.json")
     if changed == "report":
         target = Path(result["collection"]) / "report.json"
     content = json.loads(target.read_text())
@@ -281,6 +282,43 @@ def test_status_rejects_corrupted_completion_evidence(execution, changed):
     target.write_text(json.dumps(content))
     with pytest.raises(HubError, match="changed|differs|intact"):
         service.status_sft(attempt)
+
+
+def test_saved_status_does_not_read_large_artifact_payloads(execution, monkeypatch):
+    path, binding, state = execution
+    result = service.run_sft(path, binding, "42")
+    attempt = Path(result["attempt"])
+    # Sparse synthetic file: a saved-status query must not reread dataset bytes.
+    with (attempt / "handoff/source.jsonl").open("wb") as stream:
+        stream.truncate(3 * 1024**3)
+    def reject_payload_read(path):
+        pytest.fail(f"Saved status attempted to hash a payload: {path}")
+    monkeypatch.setattr(service, "_file_pin", reject_payload_read)
+    before = len(state["calls"])
+    observed = service.status_sft(attempt)
+    assert observed["status"] == "completed" and observed["verification"] == "metadata"
+    assert service.finish_sft(attempt, "99")["verification"] == "metadata"
+    assert len(state["calls"]) == before
+
+
+@pytest.mark.parametrize("operation", ["resume", "finish"])
+def test_continuing_work_rechecks_retained_payloads(execution, operation):
+    path, binding, state = execution
+    if operation == "resume":
+        state["train_exit"] = 75
+        attempt = Path(service.run_sft(path, binding, "42")["attempt"])
+    else:
+        state["fail_action"] = "collect"
+        with pytest.raises(HubError, match="collect failed") as error:
+            service.run_sft(path, binding, "42")
+        attempt = Path(error.value.location).parents[1]
+    with (attempt / "handoff/source.jsonl").open("ab") as stream:
+        stream.write(b"changed after the original execution\n")
+    assert service.status_sft(attempt)["verification"] == "metadata"
+    before = len(state["calls"])
+    with pytest.raises(HubError, match="handoff file changed"):
+        getattr(service, operation + "_sft")(attempt, "42")
+    assert len(state["calls"]) == before
 
 
 def test_status_before_launch_is_read_only_and_explicitly_unknown(execution):
@@ -356,7 +394,8 @@ def test_invalid_profiles_fail_before_native_work(execution, key, value):
 
 
 @pytest.mark.parametrize("field,value", [("modules", ["module"]), ("mem", "all"),
-                                        ("wall_time", "99:00:00"), ("cpus_per_task", 0)])
+                                        ("wall_time", "00:00:00"), ("cpus_per_task", 0),
+                                        ("wall_time", "1-24:00:00"), ("wall_time", "48:60:00")])
 def test_unsupported_site_settings_are_rejected(execution, tmp_path, field, value):
     path, binding, state = execution
     site = tmp_path / "site.yaml"
@@ -366,3 +405,42 @@ def test_unsupported_site_settings_are_rejected(execution, tmp_path, field, valu
     with pytest.raises(HubError):
         service.run_sft(path, binding, "42")
     assert not state["calls"]
+
+
+@pytest.mark.parametrize("wall_time,seconds", [("49:00:01", 176401), ("2-01:00:01", 176401),
+                                              ("125:00:00", 450000)])
+def test_every_phase_uses_explicit_site_budget_without_day_cap(execution, tmp_path, wall_time, seconds):
+    path, binding, state = execution
+    site = tmp_path / "site.yaml"
+    config = yaml.safe_load(site.read_text())
+    config["slurm"]["wall_time"] = wall_time
+    write_yaml(site, config)
+    result = service.run_sft(path, binding, "42")
+    assert result["status"] == "completed"
+    assert result["selected"]["wall_time"] == wall_time
+    assert len(state["calls"]) == 3
+    assert all(job.timeout_seconds == seconds for _, job in state["calls"])
+
+
+def test_handoff_pin_streams_large_files_in_bounded_reads(tmp_path, monkeypatch):
+    path = tmp_path / "source.jsonl"
+    content = b"abcdef\n" * 1_000_000
+    path.write_bytes(content)
+    original = service.os.fdopen
+    reads = []
+    class Stream:
+        def __init__(self, descriptor, mode):
+            self.stream = original(descriptor, mode)
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            self.stream.close()
+        def fileno(self):
+            return self.stream.fileno()
+        def read(self, size):
+            assert 0 < size <= 1024 * 1024
+            reads.append(size)
+            return self.stream.read(size)
+    monkeypatch.setattr(service.os, "fdopen", Stream)
+    assert service._file_pin(path) == {"bytes": len(content), "sha256": bytes_digest(content)}
+    assert len(reads) > 2

@@ -1,0 +1,93 @@
+# Native science; model/data/site paths come from private bindings.
+method: sft
+backend: trl
+offline: true
+model:
+  attn_implementation: flash_attention_2
+  dtype: bfloat16
+training:
+  max_steps: 6
+  num_train_epochs: null
+  num_training_samples: null
+  num_training_tokens: null
+  learning_rate: 2.0e-05
+  lr_scheduler_type: cosine_with_min_lr
+  lr_scheduler_kwargs:
+    min_lr: 4.0e-06
+  warmup_steps: 0.03
+  weight_decay: 0.0
+  adam_beta1: 0.9
+  adam_beta2: 0.95
+  adam_epsilon: 1e-8
+  effective_batch_size: 16
+  per_device_train_batch_size: 1
+  gradient_checkpointing: true
+  gradient_checkpointing_kwargs:
+    use_reentrant: false
+    determinism_check: default
+    debug: false
+    early_stop: false
+    selective: false
+    selective_save_modules: []
+  use_liger_kernel: true
+  bf16: true
+  seed: 42
+sft:
+  max_seq_length: 65536
+  packing: true
+  dataset_num_proc: 16
+  truncated_span_action: drop
+thinking_conditioning:
+  enable: false
+  default_mode_omission_probability: 0.5
+data:
+  num_proc: 16
+  seed: 42
+deepspeed:
+  bf16:
+    enabled: true
+  zero_optimization:
+    stage: 3
+    overlap_comm: false
+    contiguous_gradients: true
+    reduce_scatter: true
+    reduce_bucket_size: auto
+    stage3_prefetch_bucket_size: auto
+    stage3_param_persistence_threshold: auto
+    stage3_max_live_parameters: 1000000000
+    stage3_max_reuse_distance: 1000000000
+    stage3_gather_16bit_weights_on_model_save: true
+  gradient_clipping: 1.0
+  train_micro_batch_size_per_gpu: auto
+  gradient_accumulation_steps: auto
+  train_batch_size: auto
+  optimizer:
+    type: AdamW
+    params:
+      lr: auto
+      betas: auto
+      eps: auto
+      weight_decay: auto
+fsdp: null
+accelerate:
+  mixed_precision: bf16
+  use_deepspeed: true
+  deepspeed_multinode_launcher: standard
+  same_network: true
+  rdzv_backend: static
+  dynamo_backend: 'no'
+checkpointing:
+  save_strategy: steps
+  save_steps: 3
+  save_total_limit: 2
+  inference_checkpoint_steps: null
+  inference_checkpoint_path: inference_checkpoints
+logging:
+  report_to: []
+  logging_steps: 1
+  include_num_input_tokens_seen: non_padding
+debug:
+  enabled: false
+  override_existing: false
+  resume_check: true
+prefetch_assets: false

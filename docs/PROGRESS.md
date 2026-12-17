@@ -4,6 +4,33 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+LUMI is stopped for the night at Jonathan's request. Allocation **24590510** was
+cancelled after 8 minutes 28 seconds; its queue is empty. Public-interface trial
+01 found a qualification-harness manifest-read race, now covered by a regression.
+Trial 02 reached native preprocessing and distributed startup before the user
+stop. Both remain incomplete; no new two-node success is claimed. The retained
+archive SHA-256 is `d3c7ed964c05302bacd0c7177690cf3ba841c3068edb3f3bdbc2a95da7e47bfb`.
+
+Local work now prepares [the real-scale Prelude Stage 1 candidate](../models/prelude/next/sft/prelude-v01-scale/README.md)
+for the [morning session](MORNING_LUMI.md). Native JSONL preparation, exact
+token/mask verification and evidence collection no longer use tiny prototype
+file/row ceilings. The new preparation reference streams per-example evidence;
+collection schema 2 retains full raw history with compact summaries. Site wall
+time supplies execution budgets. These changes have local regression/native CPU
+checks; the former LUMI image still needs the new `ijson` dependency verified.
+Model/data lineage, data admission, CPU preparation reuse and 9B/64K runtime
+qualification remain explicit gates before the full schedule.
+
+The frozen usability candidate **`a5106ee` passed all 3,607 CPU tests**, with zero
+failures/errors/skips and **100% of 12,785 statements and 4,422 branches**. Its
+independent 22-check audit and exclusion audit passed; [the ledger](qualifications/a5106ee.json)
+binds exact source and evidence. The later scaling changes are separate.
+Fresh [native execution user trials](reviews/native-sft-agents.md) passed all
+17 checks for Terra after a separately retained grader correction. Luna executed
+and recovered correctly but exhausted the 12-call test budget before reporting;
+the next scenario allows normal documentation/status inspection instead of
+treating that tiny budget as a usability requirement.
+
 The everyday SFT interface now owns **prepare → run → collect** through
 `./hub sft run`, with `status`, explicit `resume`, and collection-only `finish`.
 It prints selected model/data/site and live log paths, creates fresh attempt

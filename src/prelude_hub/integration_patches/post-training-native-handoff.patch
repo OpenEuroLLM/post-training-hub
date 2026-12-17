@@ -117,21 +117,26 @@ index 3c7775e..71b27cc 100644
      path: str = "/usr/local/bin:/usr/bin:/bin"
 diff --git a/src/post_training/data/preparation_check.py b/src/post_training/data/preparation_check.py
 new file mode 100644
-index 0000000..143f04e
+index 0000000..35c64e2
 --- /dev/null
 +++ b/src/post_training/data/preparation_check.py
-@@ -0,0 +1,64 @@
-+"""Optional exact preparation contract, checked through the native TRL consumer.
+@@ -0,0 +1,159 @@
++"""Exact preparation evidence checked through the native TRL dataset/collator.
 +
-+The reference contains an ``examples`` list with input_ids and assistant_masks.
-+This is intended for bounded qualification datasets, including packed examples.
-+It verifies the actual trainer dataset and collator before any optimizer update.
++Schema 2 references stream JSONL into a temporary disk-backed multiset. Legacy
++inline examples remain readable; their JSON representation is loaded in memory.
++Verification finishes before the caller may begin optimizer updates.
 +"""
 +
++from contextlib import closing
 +import hashlib
 +import json
-+from collections import Counter
-+from pathlib import Path
++import os
++from pathlib import Path, PurePosixPath
++import re
++import sqlite3
++import stat
++from tempfile import TemporaryDirectory
 +
 +
 +def pinned_bytes(path, expected):
@@ -139,6 +144,23 @@ index 0000000..143f04e
 +    if hashlib.sha256(raw).hexdigest() != expected:
 +        raise ValueError(f"Prepared input digest changed: {path}")
 +    return raw
++
++
++def _unique(pairs):
++    result = {}
++    for name, value in pairs:
++        if name in result:
++            raise ValueError(f"Duplicate preparation key: {name}")
++        result[name] = value
++    return result
++
++
++def _constant(value):
++    raise ValueError(f"Nonfinite preparation value: {value}")
++
++
++def _json(raw):
++    return json.loads(raw, object_pairs_hook=_unique, parse_constant=_constant)
 +
 +
 +def _key(ids, mask):
@@ -149,36 +171,109 @@ index 0000000..143f04e
 +    return tuple(ids), tuple(mask)
 +
 +
++def _encoded(ids, mask):
++    # Full values are the key: hash collisions cannot erase an example mismatch.
++    return json.dumps(_key(ids, mask), separators=(",", ":")).encode()
++
++
++def _rows(reference, parent):
++    if "schema_version" not in reference:
++        examples = reference["examples"]
++        if not isinstance(examples, list) or not examples:
++            raise ValueError("Preparation reference must contain nonempty examples.")
++        yield from examples
++        return
++    fields = {"schema_version", "kind", "examples_file", "examples_pin", "example_count", "receipt"}
++    if (set(reference) != fields or type(reference["schema_version"]) is not int
++            or reference["schema_version"] != 2 or reference["kind"] != "native_preparation_reference"
++            or type(reference["example_count"]) is not int or reference["example_count"] < 1
++            or not isinstance(reference["receipt"], dict)):
++        raise ValueError("Use a complete schema 2 native preparation reference.")
++    name, pin = reference["examples_file"], reference["examples_pin"]
++    if (not isinstance(name, str) or not name or "\\" in name or "\x00" in name
++            or PurePosixPath(name).is_absolute() or ".." in PurePosixPath(name).parts
++            or str(PurePosixPath(name)) != name or name == "."):
++        raise ValueError("Preparation examples must use a normalized relative path.")
++    if (not isinstance(pin, dict) or set(pin) != {"bytes", "sha256"}
++            or type(pin["bytes"]) is not int or pin["bytes"] < 1
++            or not isinstance(pin["sha256"], str) or re.fullmatch(r"sha256:[0-9a-f]{64}", pin["sha256"]) is None):
++        raise ValueError("Preparation examples require their byte count and SHA256.")
++    root = Path(parent).resolve()
++    path = root / name
++    if any(part.is_symlink() for part in (path, *path.parents) if part.is_relative_to(root)):
++        raise ValueError("Preparation examples cannot traverse symbolic links.")
++    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
++    with os.fdopen(descriptor, "rb") as stream:
++        before = os.fstat(stream.fileno())
++        if not stat.S_ISREG(before.st_mode):
++            raise ValueError("Preparation examples must be a regular file.")
++        size, count, digest = 0, 0, hashlib.sha256()
++        for raw in stream:
++            size += len(raw)
++            digest.update(raw)
++            if raw.strip():
++                count += 1
++                row = _json(raw)
++                if not isinstance(row, dict):
++                    raise ValueError("Each preparation example must be a JSON object.")
++                yield row
++        after = os.fstat(stream.fileno())
++        current = path.stat(follow_symlinks=False)
++        def stamp(value):
++            return value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns, value.st_ctime_ns
++        if (stamp(before) != stamp(after) or stamp(after) != stamp(current)
++                or size != pin["bytes"] or "sha256:" + digest.hexdigest() != pin["sha256"]):
++            raise ValueError("Preparation examples changed or differ from their content pin.")
++        if count != reference["example_count"]:
++            raise ValueError("Preparation example count differs from the reference.")
++
++
 +def verify_preparation(trainer, data_config, run_dir):
 +    raw = pinned_bytes(data_config.preparation_reference, data_config.preparation_sha256)
-+    examples = json.loads(raw)["examples"]
-+    if not isinstance(examples, list) or not 0 < len(examples) <= 10000:
-+        raise ValueError("Preparation reference must contain 1–10000 examples.")
-+    expected = Counter(_key(row["input_ids"], row["assistant_masks"]) for row in examples)
-+    actual = Counter()
-+    for row in trainer.train_dataset:
-+        ids, mask = row["input_ids"], row["assistant_masks"]
-+        _key(ids, mask)
-+        lengths = row.get("seq_lengths", [len(ids)])
-+        if any(type(n) is not int or n <= 0 for n in lengths) or sum(lengths) != len(ids):
-+            raise ValueError("Packed example boundaries do not cover the native input.")
-+        start = 0
-+        for n in lengths:
-+            actual[_key(ids[start : start + n], mask[start : start + n])] += 1
-+            start += n
-+        batch = trainer.data_collator([row])
-+        batch_ids = batch["input_ids"].tolist()
-+        labels = batch["labels"].tolist()
-+        wanted = [[token if enabled else -100 for token, enabled in zip(ids, mask, strict=True)]]
-+        if batch_ids != [ids] or labels != wanted:
-+            raise ValueError("Native collator input IDs or labels differ from the preparation contract.")
-+    if actual != expected:
-+        raise ValueError("Native token/mask population differs from the preparation contract.")
++    reference = _json(raw)
++    if not isinstance(reference, dict):
++        raise ValueError("Preparation reference must be a JSON object.")
++    count = 0
++    with TemporaryDirectory(prefix="native-preparation-") as directory, closing(
++            sqlite3.connect(str(Path(directory) / "examples.sqlite"))) as database:
++        # This is disposable verification scratch, never a shared service or artifact.
++        database.execute("PRAGMA journal_mode=OFF")
++        database.execute("PRAGMA synchronous=OFF")
++        database.execute("PRAGMA temp_store=FILE")
++        database.execute("PRAGMA cache_size=-8192")
++        database.execute("CREATE TABLE examples (value BLOB PRIMARY KEY, remaining INTEGER NOT NULL) WITHOUT ROWID")
++        for row in _rows(reference, Path(data_config.preparation_reference).parent):
++            key = _encoded(row["input_ids"], row["assistant_masks"])
++            database.execute("INSERT INTO examples VALUES (?,1) ON CONFLICT(value) DO UPDATE SET remaining=remaining+1", (key,))
++            count += 1
++        # The source hash/count validation above completes before touching the trainer.
++        database.commit()
++        for row in trainer.train_dataset:
++            ids, mask = row["input_ids"], row["assistant_masks"]
++            _key(ids, mask)
++            lengths = row.get("seq_lengths", [len(ids)])
++            if any(type(n) is not int or n <= 0 for n in lengths) or sum(lengths) != len(ids):
++                raise ValueError("Packed example boundaries do not cover the native input.")
++            start = 0
++            for n in lengths:
++                key = _encoded(ids[start:start + n], mask[start:start + n])
++                changed = database.execute("UPDATE examples SET remaining=remaining-1 WHERE value=? AND remaining>0", (key,)).rowcount
++                if changed != 1:
++                    raise ValueError("Native token/mask population differs from the preparation contract.")
++                start += n
++            batch = trainer.data_collator([row])
++            batch_ids = batch["input_ids"].tolist()
++            labels = batch["labels"].tolist()
++            wanted = [[token if enabled else -100 for token, enabled in zip(ids, mask, strict=True)]]
++            if batch_ids != [ids] or labels != wanted:
++                raise ValueError("Native collator input IDs or labels differ from the preparation contract.")
++        if database.execute("SELECT 1 FROM examples WHERE remaining!=0 LIMIT 1").fetchone() is not None:
++            raise ValueError("Native token/mask population differs from the preparation contract.")
 +    result = {
 +        "schema_version": 1,
 +        "kind": "native_preparation_check",
 +        "reference_sha256": data_config.preparation_sha256,
-+        "examples": len(examples),
++        "examples": count,
 +        "exact_tokens_masks_and_labels": True,
 +    }
 +    if trainer.accelerator.is_main_process:

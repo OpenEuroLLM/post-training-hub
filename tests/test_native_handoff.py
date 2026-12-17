@@ -51,7 +51,7 @@ def native(inputs, monkeypatch, tmp_path):
     values = yaml.safe_load(binding.read_text())
     values.update(schema_version=2, site_config="site.yaml", native_python=sys.executable)
     write_yaml(binding, values)
-    def source(checkout, target):
+    def source(checkout, target, patch):
         producer = target / "producer"
         producer.mkdir()
         (producer / "src/post_training").mkdir(parents=True)
@@ -93,6 +93,8 @@ def test_native_frontdoor_uses_producer_launch_and_collects_partial(native, tmp_
     manifest = nh._verify_handoff(output)
     assert manifest["schema_version"] == 2 and manifest["continuation"] == "fresh"
     assert manifest["integration_patch"]["sha256"]
+    assert manifest["files"]["integration.patch"] == manifest["integration_patch"]
+    assert (output / "integration.patch").read_bytes() == nh.PATCH.read_bytes()
     assert manifest["native_frozen_files"]["src/post_training/__init__.py"]["bytes"] == 0
     assert Path(manifest["execution_directory"]).parent != output
     config = yaml.safe_load((output / "config.yaml").read_text())
@@ -346,9 +348,111 @@ def test_source_export_applies_declared_patch_without_changing_checkout(monkeypa
         commands.append(argv)
         return stream.getvalue() if "archive" in argv else b""
     monkeypatch.setattr(nh, "_run", run)
-    root = nh._source(tmp_path, tmp_path)
+    patch = tmp_path / "integration.patch"
+    patch.write_bytes(b"retained patch")
+    root = nh._source(tmp_path, tmp_path, patch)
     assert (root / "scripts/prepare_run.py").read_text() == "pass\n"
-    assert "apply" in commands[1] and str(nh.PATCH) in commands[1]
+    assert commands[0][-3:] == [campaign.REVISION, "src", "scripts"]
+    assert "apply" in commands[1] and str(patch) in commands[1]
+
+
+def test_source_export_uses_immutable_revision_and_retained_patch(monkeypatch, tmp_path):
+    checkout = tmp_path / "checkout"
+    checkout.mkdir()
+
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(checkout), *args], stderr=subprocess.PIPE)
+
+    git("init")
+    (checkout / "src").mkdir()
+    (checkout / "scripts").mkdir()
+    source = checkout / "src/version.py"
+    script = checkout / "scripts/train.py"
+    source.write_text("version = 1\n")
+    script.write_text("pass\n")
+    git("add", ".")
+    git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-m", "pinned")
+    revision = git("rev-parse", "HEAD").decode().strip()
+    script.write_text("# selected patch\npass\n")
+    patch_bytes = git("diff", "--", "scripts/train.py")
+    script.write_text("pass\n")
+    source.write_text("version = 2\n")
+    git("add", ".")
+    git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-m", "concurrent head change")
+    assert git("rev-parse", "HEAD").decode().strip() != revision
+    output = tmp_path / "handoff"
+    output.mkdir()
+    patch = output / "integration.patch"
+    patch.write_bytes(patch_bytes)
+    replaced = tmp_path / "package.patch"
+    replaced.write_bytes(b"a concurrent replacement is not the retained patch")
+    monkeypatch.setattr(campaign, "REVISION", revision)
+    monkeypatch.setattr(nh, "PATCH", replaced)
+
+    producer = nh._source(checkout, output, patch)
+
+    assert (producer / "src/version.py").read_text() == "version = 1\n"
+    assert (producer / "scripts/train.py").read_text() == "# selected patch\npass\n"
+    assert source.read_text() == "version = 2\n" and script.read_text() == "pass\n"
+    assert not git("status", "--porcelain")
+    assert patch.read_bytes() == patch_bytes
+
+
+def test_patch_is_snapshotted_before_data_preparation(native, monkeypatch, tmp_path):
+    from contextlib import contextmanager
+    from prelude_hub import native_data
+    from prelude_hub.pinned_files import file_entry
+
+    path, binding, output = native
+    package = tmp_path / "package.patch"
+    package.write_bytes(b"selected patch bytes")
+    selected = file_entry(package)
+    monkeypatch.setattr(nh, "PATCH", package)
+    original_data, original_source = native_data.prepare_data, nh._source
+    applied = []
+
+    @contextmanager
+    def prepare(*args):
+        package.write_bytes(b"replacement during lengthy data preparation")
+        with original_data(*args) as result:
+            yield result
+
+    def source(checkout, target, patch):
+        applied.append(patch.read_bytes())
+        return original_source(checkout, target, patch)
+
+    monkeypatch.setattr(native_data, "prepare_data", prepare)
+    monkeypatch.setattr(nh, "_source", source)
+    campaign.prepare_campaign(path, binding, output)
+    manifest = nh._verify_handoff(output)
+    assert applied == [b"selected patch bytes"]
+    assert manifest["integration_patch"] == manifest["files"]["integration.patch"] == selected
+    assert file_entry(package) != selected
+
+
+@pytest.mark.parametrize("when", ["application", "producer"])
+def test_retained_patch_mutation_cannot_publish_handoff(native, monkeypatch, when):
+    path, binding, output = native
+    original_source, original_run = nh._source, nh._run
+
+    def source(checkout, target, patch):
+        result = original_source(checkout, target, patch)
+        if when == "application":
+            patch.write_bytes(b"changed during application")
+        return result
+
+    def run(argv, cwd):
+        result = original_run(argv, cwd)
+        if when == "producer" and "--check" not in argv:
+            (output / "integration.patch").write_bytes(b"changed before publication")
+        return result
+
+    monkeypatch.setattr(nh, "_source", source)
+    monkeypatch.setattr(nh, "_run", run)
+    with pytest.raises(HubError, match="Retained integration patch changed"):
+        campaign.prepare_campaign(path, binding, output)
+    assert (output / "preparation-failed.json").is_file()
+    assert not (output / "manifest.json").exists()
 
 
 def test_attempt_is_single_use_and_stale_queue_cannot_start(native, tmp_path):
@@ -425,11 +529,16 @@ def test_resume_guards_the_executed_parent(native, tmp_path, monkeypatch, change
     elif change == "nested-output":
         target = run / "nested-handoff"
     elif change == "prepared":
-        original = campaign._prepared
+        from contextlib import contextmanager
+        from prelude_hub import native_data
+        original = native_data.prepare_data
+        @contextmanager
         def differing(*args):
-            raw, upstream, effective, reference, rows = original(*args)
-            return raw, upstream, effective + b"\n", reference, rows
-        monkeypatch.setattr(campaign, "_prepared", differing)
+            with original(*args) as prepared:
+                template = prepared.directory / "effective-template.jinja"
+                template.write_bytes(template.read_bytes() + b"\n")
+                yield prepared
+        monkeypatch.setattr(native_data, "prepare_data", differing)
     write_yaml(binding, values)
     with pytest.raises(HubError):
         campaign.prepare_campaign(path, binding, target)

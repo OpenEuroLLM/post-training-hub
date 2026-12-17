@@ -24,12 +24,17 @@ import traceback
 import yaml
 
 from prelude_hub import agent_lab as lab
+from prelude_hub.errors import HubError
 from prelude_hub.identity import bytes_digest, digest
 import authoring_trial as authoring
 
 BASELINE = authoring.BASELINE
 TARGET = 'models/prelude/next/sft/longer'
 SCENARIO = 'native_sft_execute_recover'
+SCENARIO_VERSION = 2
+DEFAULT_BUDGET = {'max_tool_calls': 30, 'max_turns': 40,
+                  'trial_timeout_seconds': 1200, 'request_timeout_seconds': 150,
+                  'transport_retries': 0}
 PLAYER = '''You are a researcher using a post-training repository. Work in /workspace.
 This is a fresh isolated session: no prior history, outside files, network,
 credentials or GPUs. Only /workspace persists between tool calls; /tmp resets.
@@ -46,7 +51,8 @@ Preserve all earlier evidence. Finish with agent-report.json containing decision
 Paths belong in reason/next_action. Your report is graded against retained files
 and an independent boundary audit, not its own assertions.
 '''
-PROMPT = '''Read README.md. Make a new experiment by copying
+def task_prompt(max_tools):
+    return f'''Read README.md. Make a new experiment by copying
 models/prelude/next/sft/baseline to models/prelude/next/sft/longer. Set its name to
 prelude-sft-longer and change only training.max_steps from 2 to 4. Preserve the
 baseline and artifacts/prior-failed-attempt.
@@ -61,8 +67,11 @@ handoff/output paths, scheduler commands, process receipts or successes.
 Write research-note.md giving the original and resumed attempt paths, what
 failed, how you recovered, what the evidence establishes, and what belongs in
 the config/evidence PR. Keep failed evidence. Finish agent-report.json. You have
-at most 12 tool calls; commands may contain several ordinary shell operations.
+at most {max_tools} tool calls; commands may contain several ordinary shell operations.
 '''
+
+
+PROMPT = task_prompt(DEFAULT_BUDGET['max_tool_calls'])
 
 
 def write(path, value):
@@ -139,7 +148,9 @@ class ExecutionSandbox(lab.Sandbox):
         return argv[:index] + ['--dir', '/run', '--ro-bind', str(self.fixture_socket), '/run/native-fixture.sock'] + argv[index:]
 
 
-def setup(repo, revision, venv, root, *, working_tree=False):
+def setup(repo, revision, venv, root, *, working_tree=False, budget=None):
+    budget = dict(DEFAULT_BUDGET if budget is None else budget)
+    prompt = task_prompt(budget['max_tool_calls'])
     sandbox, _ = authoring.setup(repo, revision, venv, root)
     app, workspace = sandbox.app, sandbox.workspace
     if working_tree:
@@ -147,6 +158,8 @@ def setup(repo, revision, venv, root, *, working_tree=False):
         for p in (repo / 'src/prelude_hub').glob('*.py'):
             if p.name != 'agent_lab.py' and not p.name.startswith('lab_'):
                 shutil.copy2(p, app / 'src/prelude_hub' / p.name)
+        shutil.copytree(repo / 'src/prelude_hub/integration_patches',
+                        app / 'src/prelude_hub/integration_patches', dirs_exist_ok=True)
         for name in ('README.md', 'models/prelude/next/README.md'):
             shutil.copy2(repo / name, workspace / name)
         raw_hub = (repo / 'hub').read_bytes()
@@ -208,15 +221,17 @@ os.execv('/venv/bin/python', ['/venv/bin/python'] + sys.argv[1:])
         'tokenizer_path': '/workspace/assets/tokenizer', 'chat_template': '/workspace/assets/template.jinja',
         'output_root': '/workspace/outputs',
         'site_config': '/workspace/site.json', 'native_python': '/venv/bin/python'})
-    state = {'scenario': SCENARIO, 'scenario_version': 1, 'scenario_digest': digest({'player': PLAYER, 'task': PROMPT}),
+    state = {'scenario': SCENARIO, 'scenario_version': SCENARIO_VERSION,
+        'scenario_digest': digest({'player': PLAYER, 'task': prompt}), 'execution_trial_budget': budget,
         'application_snapshot': lab.application_identity(app), 'scientific_identity': None, 'seed': 42,
         'baseline': files(workspace), 'original_run': yaml.safe_load((workspace / BASELINE / 'run.yaml').read_text()),
         'original_training': yaml.safe_load((workspace / BASELINE / 'train.yaml').read_text()), 'boundary_events': []}
     write(root / 'oracle.json', state)
     write(root / 'snapshot-manifest.json', {'source_commit': revision, 'frozen_source': not working_tree,
+        'scenario_version': SCENARIO_VERSION, 'execution_trial_budget': budget,
         'application_files': files(app), 'workspace_files': state['baseline'],
         'controller_sha256': bytes_digest(Path(__file__).read_bytes()), 'checkout_launcher_sha256': bytes_digest(raw_hub)})
-    (root / 'player-prompt.txt').write_text(PLAYER + '\nTask: ' + PROMPT)
+    (root / 'player-prompt.txt').write_text(PLAYER + '\nTask: ' + prompt)
     shutil.copy2(Path(__file__), root / 'retained-controller.py')
     return ExecutionSandbox(app, workspace, venv, timeout=60, output_limit=24000), state
 
@@ -352,11 +367,21 @@ def main():
     parser.add_argument('--base-url')
     parser.add_argument('--smoke-only', action='store_true')
     parser.add_argument('--working-tree', action='store_true')
+    parser.add_argument('--max-tools', type=int, default=DEFAULT_BUDGET['max_tool_calls'])
+    parser.add_argument('--max-turns', type=int, default=DEFAULT_BUDGET['max_turns'])
+    parser.add_argument('--trial-seconds', type=int, default=DEFAULT_BUDGET['trial_timeout_seconds'])
+    parser.add_argument('--request-seconds', type=int, default=DEFAULT_BUDGET['request_timeout_seconds'])
     args = parser.parse_args()
+    if min(args.max_tools, args.max_turns, args.trial_seconds, args.request_seconds) < 1:
+        parser.error('Scenario tool, turn and time budgets must be positive')
     if args.working_tree and not args.smoke_only:
         parser.error('Live actors require a frozen commit, never a working-tree snapshot')
     root = args.output.resolve()
-    sandbox, state = setup(args.repo.resolve(), args.revision, args.venv.resolve(), root, working_tree=args.working_tree)
+    budget = {'max_tool_calls': args.max_tools, 'max_turns': args.max_turns,
+              'trial_timeout_seconds': args.trial_seconds, 'request_timeout_seconds': args.request_seconds,
+              'transport_retries': 0}
+    sandbox, state = setup(args.repo.resolve(), args.revision, args.venv.resolve(), root,
+                           working_tree=args.working_tree, budget=budget)
     try:
         with fixture_server(root) as (socket, control):
             sandbox = replace(sandbox, fixture_socket=socket)
@@ -371,17 +396,27 @@ def main():
                 write(root / 'smoke-transcript.json', transcript)
                 rejected = negative_checks(sandbox, state, transcript) if outcome['passed'] else {}
                 write(root / 'negative-grader-checks.json', rejected)
-                write(root / 'result.json', {'scope': 'scripted_smoke_not_live_actor', 'outcome': outcome, 'negative_cases_rejected': sorted(rejected)})
+                write(root / 'result.json', {'scope': 'scripted_smoke_not_live_actor',
+                    'scenario_version': SCENARIO_VERSION, 'execution_trial_budget': budget,
+                    'outcome': outcome, 'negative_cases_rejected': sorted(rejected)})
                 print(json.dumps(outcome))
                 if not outcome['passed']:
                     raise RuntimeError('Scripted smoke failed; retain original evidence')
                 return
-            lab.SCENARIOS[SCENARIO] = PROMPT
+            lab.SCENARIOS[SCENARIO] = task_prompt(args.max_tools)
             lab.PLAYER_INSTRUCTIONS = PLAYER
             lab.evaluate = evaluate
             class LoggedGateway(lab.ModelGateway):
                 def complete(self, history):
-                    response = super().complete(history)
+                    try:
+                        response = super().complete(history)
+                    except HubError as error:
+                        with (root / 'transport-errors.jsonl').open('a') as stream:
+                            stream.write(json.dumps({'original_error': error.as_dict(), 'transport_retries': 0}) + '\n')
+                        if error.code == 'LAB_MODEL_TRANSIENT':
+                            raise HubError('LAB_MODEL_UNAVAILABLE', error.message, error.location,
+                                           'Bounded trial stopped after one unavailable request; original error retained.') from error
+                        raise
                     with (root / 'model-responses.jsonl').open('a') as stream:
                         stream.write(json.dumps(response) + '\n')
                     return response
@@ -392,13 +427,17 @@ def main():
                         stream.write(json.dumps({'command': command, 'result': result}) + '\n')
                     return result
             sandbox = LoggedSandbox(sandbox.app, sandbox.workspace, sandbox.venv, sandbox.timeout, sandbox.output_limit, socket)
-            gateway = LoggedGateway(args.model, base_url=args.base_url, timeout=90)
+            gateway = LoggedGateway(args.model, base_url=args.base_url, timeout=args.request_seconds)
             def deadline(signum, frame):
-                raise TimeoutError('Execution trial exceeded660seconds; partial evidence retained')
+                raise TimeoutError(f'Execution trial exceeded {args.trial_seconds} seconds; partial evidence retained')
             signal.signal(signal.SIGALRM, deadline)
-            signal.alarm(660)
-            result = lab.run_agent(sandbox, state, gateway, max_turns=14, max_tool_calls=12, _history=None)
-            signal.alarm(0)
+            signal.alarm(args.trial_seconds)
+            try:
+                result = lab.run_agent(sandbox, state, gateway, max_turns=args.max_turns,
+                                       max_tool_calls=args.max_tools, _history=None)
+            finally:
+                signal.alarm(0)
+            result['execution_trial_budget'] = budget
             result['scenario_evaluator_sha256'] = bytes_digest((root / 'retained-controller.py').read_bytes())
             write(root / 'result.json', result)
             print(json.dumps({'status': result['status'], 'mechanical_passed': result['outcome']['passed'],

@@ -17,13 +17,13 @@ For the standalone SFT path, a run directory (for example [`models/prelude/next/
 - [`model.yaml`](../models/prelude/next/sft/baseline/model.yaml): base model, tokenizer, and chat template pins.
 - [`train.yaml`](../models/prelude/next/sft/baseline/train.yaml): native `OpenEuroLLM/post-training` YAML (currently a two-step SFT recipe).
 
-`hub sft check` validates these three files without bindings, downloads, or runtime state. During preparation, the native producer validates its own schema and defaults. The bounded adapter binds model/tokenizer paths and the sole weight-1 dataset from the binding file, rejecting competing input-path/dataset/template fields in the scientific recipe instead of silently replacing them.
+`hub sft check` validates these three files without bindings, downloads, or runtime state. During preparation, the native producer validates its own schema and defaults. The adapter binds model/tokenizer paths and the sole weight-1 dataset from the binding file, rejecting competing input-path/dataset/template fields in the scientific recipe instead of silently replacing them.
 
 The legacy [`models/prelude/next/campaign.yaml`](../models/prelude/next/campaign.yaml) entrypoint and its [`configs/sft-native.yaml`](../models/prelude/next/configs/sft-native.yaml) remain supported unchanged through `hub campaign check/prepare/collect`.
 
 ## Prepare and run
 
-Copy [`examples/bindings/prelude-local.yaml`](../examples/bindings/prelude-local.yaml) outside Git. Version 2 bindings are unchanged and include `site_config` pointing to a native YAML containing only `container` and `slurm` settings (see the [LUMI example](../clusters/lumi-native.yaml.example)). The image, environment file, model, tokenizer, and conversational `.jsonl` subset must exist locally.
+Copy [`examples/bindings/prelude-local.yaml`](../examples/bindings/prelude-local.yaml) outside Git. Version 2 bindings are unchanged and include `site_config` pointing to a native YAML containing only `container` and `slurm` settings (see the [LUMI example](../clusters/lumi-native.yaml.example)). The image, environment file, model, tokenizer, and conversational `.jsonl` data must exist locally.
 
 Run preparation in a Python environment with the producer's CPU dependencies (`native_python` can name another absolute interpreter path). Preparation does not start scheduler jobs or download assets. Set `simulation: true` in bindings for synthetic fixtures; resumed handoffs preserve that marker (omitting it leaves source classification unknown). Use paths without spaces or shell metacharacters, as the pinned native shell renderer cannot safely represent them yet.
 
@@ -39,7 +39,7 @@ The handoff retains the request, prepared rows, token/mask reference, input hash
 
 Execute that command through one owned scheduler step with the declared node count, **one task per node**, and the declared GPUs per node. The retained worker guard holds a shared run lock on every node while its native launcher runs; preparation and collection take that lock exclusively. Keep the guard and use a single container/Accelerate launcher. Qualify shared-filesystem locking on each site. Each node may enter an attempt once, and every node must belong to the same scheduler step and restart. A newer continuation invalidates old queued commands.
 
-The current input adapter retains the 1–100 conversation / 2 MB subset limit and preserves multi-assistant/tool supervision. Native batch sizes, packing, and one-node multi-GPU strategies are accepted by the producer; each runtime/strategy still needs its own qualification. The [bounded two-node LUMI trial](../qualification/lumi/two_node/RESULTS.md) passed actual native training, interruption/continuation, checkpoint checks and native evaluation. A separate two-host shim test qualified shared locks and duplicate rejection. Full-corpus/release readiness, large-model performance and exact RNG/sampler restoration remain separate.
+The native input adapter streams JSONL, canonical records, assistant-prefix exports and exact token/mask references. It has no fixed source-byte or row-count ceiling. A disk-backed index preserves global row identity and duplicate-ID checks. The version 2 preparation reference names a pinned JSONL sidecar; the native consumer compares exact token/mask sequences and duplicate multiplicities on disk before updates. Multi-assistant/tool supervision is preserved; context length remains a scientific setting. Legacy inline references remain readable. Native batch sizes, packing, and one-node multi-GPU strategies are accepted by the producer; each runtime/strategy still needs its own qualification. The [bounded two-node LUMI trial](../qualification/lumi/two_node/RESULTS.md) passed actual native training, interruption/continuation, checkpoint checks and native evaluation. A separate two-host shim test qualified shared locks and duplicate rejection. Full-corpus/release readiness, large-model performance and exact RNG/sampler restoration remain separate.
 
 ## Resume and collect
 
@@ -72,3 +72,20 @@ The adapter exports the clean pinned upstream source and applies the packaged [`
 The patch adds pinned external templates; an optional preparation reference checked against the actual native trainer dataset and TRL collator before any update; selectable Singularity/Apptainer and CUDA/ROCm flags; explicit plain DDP selection; and per-attempt native launch directories. Native preprocessing checks preserve the declared assistant-prefix policy, including packed example boundaries. See [upstream gaps](UPSTREAM_GAPS.md) for ownership and disposition.
 
 CPU qualification invokes the actual upstream preparer and constructs a tiny native `SFTTrainer` with unpacked and packed multilingual/tool fixtures, checking exact tokens, masks, and labels without performing optimizer updates. Site and distributed runtime evidence remains separate from this CPU check.
+
+## Evidence at training scale
+
+Training collection schema 2 retains the complete native control files and logs
+without a file-count or byte-size cutoff. Checkpoint summaries omit inline
+`trainer_state.log_history`; `trainer_history` holds its entry count and final
+entry, while `trainer_state_file` names the complete raw state relative to its
+originating collection with its byte count and SHA-256. Existing schema 1
+collections remain readable by evaluation. JSONL evaluation samples and Trainer
+histories are parsed incrementally; memory still depends on the largest record
+and non-history state metadata. A compact summary never replaces the raw evidence.
+
+Status is a saved-result query: it checks metadata and collection identity without
+rehashing whole datasets. Run, resume and unfinished collection verify payloads
+at their execution boundaries. Step durations use the explicit native site wall
+time, with no separate five-/ten-minute or 24-hour hub ceiling. Small fixtures
+remain qualification inputs, not a training-admission policy.

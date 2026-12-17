@@ -9,6 +9,29 @@ guidance rather than a delivery constraint.
 
 ## Current product direction
 
+Current direction, 17 December evening: stop LUMI for the night and continue
+locally. Allocation 24590510 was cancelled and its queue is empty; the interrupted
+new-interface trial remains incomplete. Do not resume cluster work without a new
+instruction. Remove prototype restrictions such as tiny input files, row counts
+and output-file counts from the actual training path. Keep bounded datasets as
+test fixtures and explicit sampling choices. Process data and evidence in a way
+that scales with real runs; do not replace small arbitrary caps with larger ones
+or silently discard provenance, failed examples or native supervision checks.
+Scientific choices such as context length remain explicit training settings;
+operational budgets belong to the execution environment.
+
+Morning objective: prepare a full real-scale Prelude SFT test using the captured
+Prelude v0.1/SFT v3 campaign as the scientific starting point, with corrected data
+preparation and an explicit LUMI execution profile. Prepare configs, local
+integration tests, capacity assumptions and a concrete launch/readiness plan.
+Keep missing assets, scientific changes and unqualified runtime choices visible.
+This preparation does not authorize restarting LUMI tonight.
+
+## Prior decisions and retained milestones
+
+The entries below record earlier instructions and results. Current execution
+permission is the local-only instruction above.
+
 Usability correction, 17 December: the everyday SFT loop is **edit a run → run it
 → inspect or resume its attempt**. The public command owns preparation, native
 execution, process/scheduler evidence, logs and collection. Researchers must not

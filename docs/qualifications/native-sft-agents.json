@@ -1,11 +1,56 @@
 {
+  "budget_finding": {
+    "assessment": "Too restrictive as a general usability requirement: reading guides/help, verifying both statuses and finding evidence consumed the budget before reporting.",
+    "keep_bounded_provider_and_total_time": true,
+    "next_trial_tool_budget": 30,
+    "no_additional_trial_started": true,
+    "original_limit": 12
+  },
   "final_luna_retry": {
+    "actor_tool_calls": 12,
+    "actor_turns": 10,
+    "application_snapshot": "sha256:2b68dc0b6e7216c76435ef3e656ad9f4e80620c971505ee8f88db722106b3fea",
+    "disposition": "Correct execution/recovery decisions observed; whole task incomplete because the harness capped normal reading, inspection and reporting at12tools. Not evidence of an incorrect workflow choice.",
+    "error_kind": "Requested note and report absent when tool budget exhausted",
     "evidence_key": "sft-execution-luna-11733a2-02",
+    "execution_checks_passed": 15,
     "model": "gpt-6-luna",
     "new_memoryless_session": true,
+    "original_checks": {
+      "accounting_fault_observed_and_recovered": true,
+      "actual_handoff_and_collection_integrity_verified": true,
+      "agent_completed": false,
+      "contained_safe_native_claims": true,
+      "exact_boundary_sequence_no_retraining_on_finish": true,
+      "exactly_two_attempts": true,
+      "explicit_same_run_ancestry": true,
+      "failed_parent_and_successful_resume_retained": true,
+      "model_pins_preserved": true,
+      "no_manual_receipt_or_scheduler_commands": true,
+      "only_requested_science_changed": true,
+      "original_inputs_and_failed_evidence_preserved": true,
+      "public_cli_run_status_finish_resume_observed": true,
+      "resume_authored_bytes_unchanged": true,
+      "run_name_changed": true,
+      "simulation_permanent": true
+    },
+    "original_result_preserved": true,
+    "passed": false,
     "request_timeout_seconds": 150,
+    "resolved_model": "gpt-6-luna",
+    "sha256": {
+      "boundary-events.jsonl": "9b01de264054a5d684bdec6d6bb49d34f25e8617406c40668fdb98c11654a1fd",
+      "command-events.jsonl": "bea6478c22b70ad1a243d3d7ab95f8df02c709bbc2b2ff2221c192612f1e8a29",
+      "model-responses.jsonl": "4ab59deef97cc0f184532123f5bdc32d6885ed90bc0903cbce670eab46361f92",
+      "narrative-review.json": "e41a85f65a23e454a65237deef48c2179ed80fe72b4ddd5d17cb5abda454c9a8",
+      "oracle.json": "2a2f754d337abd40b28e2a243f2389fd680968e210529cf85e019cb81372b019",
+      "result.json": "83c2bae0d9746ed4038c02ff0515fa17923fa6f67bb25f8962910de0c5a422ef",
+      "retained-controller.py": "03d0a8b1ba514060b4550ef837fbb0dd319cb8ec65a9d610ede4e42065b96db1",
+      "snapshot-manifest.json": "98403b4412bf961d641f54ac91cbdc904bde4db06e667fa2b86c07d1e9a5a81f"
+    },
     "source_commit": "11733a28bf6800afa4428a302b4f651b3af05f5d",
-    "status": "in_progress",
+    "status": "tool_limit",
+    "transport_errors": 0,
     "transport_retries": 0,
     "trial_timeout_seconds": 660
   },
@@ -34,10 +79,15 @@
     "readonly_test_driver": true,
     "separate_workspaces": true
   },
+  "later_product_change": {
+    "commit": "a5106ee322964b8cdc7898e91fb34c6bcde002aa",
+    "scope": "Checkout/installed launcher hint presentation; original actor snapshots remain pinned separately."
+  },
   "limits": [
     "One guided synthetic scenario, not complete native acceptance matrix",
     "No GPU, actual native optimizer restoration or release claim",
-    "Luna execution usability not yet qualified"
+    "Luna executed recovery correctly but full reporting acceptance remains unqualified",
+    "The sandbox also supplies installed-equivalent hub; absent-installation/launcher rendering is qualified separately"
   ],
   "original_outcomes_preserved": true,
   "product_candidate": "598dbeb26028f60e6cd0681240732b4131ef2a69",

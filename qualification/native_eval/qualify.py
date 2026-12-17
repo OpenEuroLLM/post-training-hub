@@ -66,6 +66,7 @@ def main():
     training = output / "training"
     save(training / "fixture.json", {"simulation": True})
     native = {
+        "schema_version": 1,
         "kind": "native_training_collection",
         "simulation": True,
         "run_directory": str(native_run),

@@ -3,7 +3,6 @@
 from contextlib import contextmanager
 from copy import deepcopy
 import fcntl
-from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -357,7 +356,7 @@ def test_prepare_rejects_unqualified_local_inputs(inputs, monkeypatch, change):
     else:
         source = binding.parent / "source.jsonl"
         content = {
-            "large": b"x" * (campaign.MAX_DATA_BYTES + 1),
+            "large": b"x" * (2_000_001),
             "encoding": b"\xff",
             "json": b"{broken",
             "empty": b"\n",
@@ -369,21 +368,15 @@ def test_prepare_rejects_unqualified_local_inputs(inputs, monkeypatch, change):
     assert not output.exists()
 
 
-def test_jsonl_growth_is_bounded_after_stat(inputs, monkeypatch):
+def test_data_volume_is_not_a_training_admission_rule(inputs):
     path, binding, output = inputs
     source = binding.parent / "source.jsonl"
-    original = Path.open
-    monkeypatch.setattr(
-        Path,
-        "open",
-        lambda p, *args, **kw: (
-            BytesIO(b"x" * (campaign.MAX_DATA_BYTES + 1))
-            if p == source and args == ("rb",)
-            else original(p, *args, **kw)
-        ),
-    )
-    with pytest.raises(HubError, match="grew beyond"):
-        campaign.prepare_campaign(path, binding, output)
+    row = source.read_text().strip()
+    source.write_text((row + " " * 20_000 + "\n") * 101)
+    assert source.stat().st_size > 2_000_000
+    result = campaign.prepare_campaign(path, binding, output)
+    assert result["source_rows"] == 101
+    assert result["prepared_examples"] == 303
 
 
 def test_export_checks_masks_against_qualified_preparation(inputs, monkeypatch):

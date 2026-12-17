@@ -372,13 +372,22 @@ def _dolci(messages: list, location: str) -> tuple[list, Any]:
 
 
 def canonicalize(
-    rows: list[dict],
+    rows: list[dict], adapter: str = "openai", *, source_id: str = "local",
+    file: str = "<memory>", mapping: dict | None = None,
+) -> list[dict]:
+    """Materialized compatibility interface; iter_canonicalize preserves stream identity."""
+    return list(iter_canonicalize(rows, adapter, source_id=source_id, file=file, mapping=mapping))
+
+
+def iter_canonicalize(
+    rows,
     adapter: str = "openai",
     *,
     source_id: str = "local",
     file: str = "<memory>",
     mapping: dict | None = None,
-) -> list[dict]:
+    seen_ids=None,
+):
     """Apply a named v1 adapter plus explicit column dispositions.
 
     mapping has rename {source: canonical}, retain {source: metadata_name},
@@ -398,7 +407,7 @@ def canonicalize(
     if len(set(assigned)) != len(assigned):
         _fail("data.mapping", "A field has multiple dispositions.", "mapping")
     dimensions = validate_dimensions(mapping.get("dimensions", {}), set(dispositions["retain"].values()))
-    result, ids = [], set()
+    ids = set() if seen_ids is None else seen_ids
     for index, raw in enumerate(rows):
         loc = f"{file}:{index + 1}"
         row = copy.deepcopy(_object(raw, loc))
@@ -545,8 +554,7 @@ def canonicalize(
             languages[target] = (
                 _text(row[source], loc + "." + source, empty=False) if source in row else None
             )
-        result.append(
-            {
+        yield {
                 "record_id": record_id,
                 "source_id": source_id,
                 "source_locator": {"file": file, "row": index + 1, "key": str(source_key)},
@@ -558,8 +566,6 @@ def canonicalize(
                 **({"dimensions": source_dimensions(dimensions, metadata, loc)} if dimensions else {}),
                 **languages,
             }
-        )
-    return result
 
 
 def input_view(record: dict) -> str:
