@@ -8,9 +8,10 @@ import shutil
 import pytest
 import yaml
 
-from prelude_hub import campaign, native_handoff, sft_run
+from prelude_hub import campaign, config as configuration, native_handoff, sft_run
 from prelude_hub.cli import main
 from prelude_hub.errors import HubError
+from prelude_hub.identity import bytes_digest
 from prelude_hub.pinned_files import file_entry
 from test_campaign import inputs as inputs, tokenizer as tokenizer, write_yaml
 from test_native_handoff import native as native, finish
@@ -296,3 +297,150 @@ def test_checked_example_keeps_native_settings_in_native_file():
     result = sft_run.check_sft_run(path)
     assert result["native_config"] == "train.yaml" and set(result["files"]) == {"run.yaml", "model.yaml", "train.yaml"}
     assert result["owner"]["revision"] == campaign.REVISION
+
+
+@pytest.mark.parametrize("key,value", [
+    ("method", "dpo"), ("backend", "other"), ("model", []), ("data", "bad"), ("sft", None),
+    ("offline", False), ("prefetch_assets", True), ("container", {}), ("slurm", {}),
+    ("paths", {}), ("run_name", "hidden-run"),
+    ("model.name_or_path", "/competing/model"), ("model.tokenizer_name_or_path", "/competing/tokenizer"),
+    ("data.datasets", []), ("data.chat_template", "hidden"), ("data.chat_template_path", "hidden"),
+    ("data.chat_template_sha256", "hidden"), ("data.preparation_reference", "hidden"),
+    ("data.preparation_sha256", "hidden"),
+])
+def test_binding_independent_adapter_contract_fails_check_and_prepare(standalone, tmp_path, key, value):
+    path, _, output = standalone
+    recipe = path.parent / "train.yaml"
+    document = yaml.safe_load(recipe.read_text())
+    if "." in key:
+        section, field = key.split(".")
+        document[section][field] = value
+    else:
+        document[key] = value
+    write_yaml(recipe, document)
+    with pytest.raises(HubError) as checked:
+        sft_run.check_sft_run(path)
+    # Invalid authored settings must fail before asking for unavailable assets.
+    with pytest.raises(HubError) as prepared:
+        sft_run.prepare_sft_run(path, tmp_path / "no-bindings.yaml", output)
+    assert checked.value.code == prepared.value.code == "NATIVE_PREPARATION"
+    assert str(checked.value) == str(prepared.value)
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("field", ["model", "native_config"])
+@pytest.mark.parametrize("reference", ["missing.yaml", ".", "empty-directory"])
+def test_missing_and_directory_references_return_structured_errors(standalone, capsys, field, reference):
+    path, _, _ = standalone
+    (path.parent / "empty-directory").mkdir()
+    document = yaml.safe_load(path.read_text())
+    document[field] = reference
+    write_yaml(path, document)
+    assert main(["sft", "check", str(path), "--json"]) == 2
+    response = json.loads(capsys.readouterr().out)
+    assert response["ok"] is False and response["error"]["code"] in {"CONFIG_READ", "UNSAFE_PATH"}
+    assert "regular" in response["error"]["message"]
+
+
+@pytest.mark.parametrize("field", ["model", "native_config"])
+@pytest.mark.parametrize("directory_link", [False, True])
+def test_internal_symlinks_are_rejected_including_parent_components(standalone, field, directory_link):
+    path, _, _ = standalone
+    document = yaml.safe_load(path.read_text())
+    original = path.parent / document[field]
+    real = path.parent / "real"
+    real.mkdir()
+    original.rename(real / original.name)
+    if directory_link:
+        (path.parent / "alias").symlink_to(real, target_is_directory=True)
+        document[field] = "alias/" + original.name
+        write_yaml(path, document)
+    else:
+        original.symlink_to(real / original.name)
+    with pytest.raises(HubError, match="without symlinks"):
+        sft_run.check_sft_run(path)
+
+
+def test_run_descriptor_itself_cannot_be_a_symlink(standalone):
+    path, _, _ = standalone
+    source = path.with_name("actual-run.yaml")
+    path.rename(source)
+    path.symlink_to(source)
+    with pytest.raises(HubError, match="without symlinks"):
+        sft_run.check_sft_run(path)
+
+
+@pytest.mark.parametrize("raw,code", [
+    (b"\xff", "CONFIG_READ"), (b"[not, a, mapping]", "INVALID_CONFIG"),
+    (b"method: sft\nmethod: dpo\n", "DUPLICATE_KEY"),
+    (b"value: &hidden 1\nother: *hidden\n", "IMPLICIT_INHERITANCE"),
+    (b"value: [\n", "CONFIG_READ"),
+])
+def test_pinned_parser_preserves_strict_yaml_errors(standalone, raw, code):
+    path, _, _ = standalone
+    (path.parent / "train.yaml").write_bytes(raw)
+    with pytest.raises(HubError) as error:
+        sft_run.check_sft_run(path)
+    assert error.value.code == code
+
+
+def test_unpinned_parser_returns_structured_invalid_utf8_error(tmp_path):
+    path = tmp_path / "bad.yaml"
+    path.write_bytes(b"\xff")
+    with pytest.raises(HubError, match="CONFIG_READ"):
+        configuration.load_mapping(path)
+
+
+@pytest.mark.parametrize("name", ["run.yaml", "model.yaml", "train.yaml"])
+def test_standalone_parses_and_pins_same_bytes_during_concurrent_edit(standalone, monkeypatch, name):
+    path, binding, output = standalone
+    target = path.parent / name
+    before = target.read_bytes()
+    old = yaml.safe_load(before)
+    original_parse = configuration.parse_mapping
+    edits = []
+
+    def concurrent_edit(text, location):
+        if Path(location) == target:
+            changed = deepcopy(old)
+            if name == "run.yaml":
+                changed["name"] = "concurrently-edited"
+            elif name == "model.yaml":
+                changed["revision"] = "c" * 40
+            else:
+                changed["training"]["max_steps"] = 99
+            write_yaml(target, changed)
+            edits.append(target)
+        return original_parse(text, location)
+
+    monkeypatch.setattr(configuration, "parse_mapping", concurrent_edit)
+    result = sft_run.prepare_sft_run(path, binding, output)
+    manifest = native_handoff._verify_handoff(output)
+    assert edits == [target]
+    assert manifest["authored_files"][name] == {"sha256": bytes_digest(before), "bytes": len(before)}
+    assert file_entry(target) != manifest["authored_files"][name]
+    if name == "run.yaml":
+        assert result["run"] == old["name"]
+    elif name == "model.yaml":
+        assert manifest["declared_model"] == old
+    else:
+        assert yaml.safe_load((output / "config.yaml").read_text())["training"] == old["training"]
+
+
+@pytest.mark.parametrize("relative", ["campaign.yaml", "model.yaml", "configs/sft.yaml", "configs/sft-native.yaml"])
+def test_campaign_also_parses_and_pins_same_bytes(native, monkeypatch, relative):
+    path, _, _ = native
+    target = path.parent / relative
+    before = target.read_bytes()
+    original_parse = configuration.parse_mapping
+
+    def concurrent_edit(text, location):
+        if Path(location) == target:
+            target.write_bytes(before + b"\n# Written after the retained snapshot was read.\n")
+        return original_parse(text, location)
+
+    monkeypatch.setattr(configuration, "parse_mapping", concurrent_edit)
+    authored, documents, pins = campaign._campaign(path)
+    assert authored["kind"] == "campaign" and documents["training"]["schema_version"] == 2
+    assert pins[relative] == {"sha256": bytes_digest(before), "bytes": len(before)}
+    assert file_entry(target) != pins[relative]

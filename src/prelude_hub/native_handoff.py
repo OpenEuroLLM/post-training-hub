@@ -114,7 +114,7 @@ def _current_attempt(run):
 def _resume_parent(parent, run):
     from .native_training import _json
     execution = Path(parent["execution_directory"])
-    _need(_current_attempt(run).is_file(), "This older handoff has no attempt guard; retain its evidence and prepare a fresh campaign.")
+    _need(_current_attempt(run).is_file(), "This older handoff has no attempt guard; retain its evidence and prepare a fresh run.")
     _need(_read_regular(_current_attempt(run)).decode() == execution.name, "Resume the latest prepared attempt; this parent has already been superseded.")
     marker = execution / "collected.json"
     _need(marker.is_file(), "Collect the stopped parent attempt with its execution receipt before resuming.", execution)
@@ -124,8 +124,8 @@ def _resume_parent(parent, run):
     _need(file_entry(report_path) == collection["pin"], "The parent collection changed; retain the original report.", report_path)
     report = _json(report_path)
     _need(report.get("handoff_id") == parent["handoff_id"] and report.get("execution") is not None, "Parent collection must retain this attempt's process evidence.")
-    _need(isinstance(report.get("attempt_workers"), dict) and report["attempt_workers"].get("terminal_step_verified") is True, "Resume requires a terminal scheduler observation from the guarded worker profile; retain older evidence and use a fresh campaign.")
-    _need(report.get("native_frozen_source_matches") is True, "Parent collection did not verify the executed source; retain the failed evidence and use a fresh campaign.")
+    _need(isinstance(report.get("attempt_workers"), dict) and report["attempt_workers"].get("terminal_step_verified") is True, "Resume requires a terminal scheduler observation from the guarded worker profile; retain older evidence and use a fresh run.")
+    _need(report.get("native_frozen_source_matches") is True, "Parent collection did not verify the executed source; retain the failed evidence and use a fresh run.")
     _need(_frozen_files(run) == parent.get("native_frozen_files") and file_entry(run / "config.yaml") == parent["files"]["config.yaml"], "Native frozen code or config changed since the parent attempt.")
     return report
 
@@ -134,6 +134,15 @@ def prepare_native_campaign(path, bindings, output):
     from .campaign import _campaign
 
     return prepare_native_sft(_campaign(path), bindings, output)
+
+
+def validate_sft_profile(config):
+    """Validate binding ownership and adapter support, not producer science."""
+    _need(config.get("method") == "sft" and config.get("backend") == "trl", "This adapter supports native TRL SFT.")
+    _need(all(isinstance(config.get(k), dict) for k in ("model", "data", "sft")), "Supply explicit model, data and sft mappings in the native recipe.")
+    _need(not ({"name_or_path", "tokenizer_name_or_path"} & config["model"].keys()) and not ({"datasets", "chat_template", "chat_template_path", "chat_template_sha256", "preparation_reference", "preparation_sha256"} & config["data"].keys()), "Model/tokenizer paths, dataset inputs and preparation/template references are owned by bindings; remove those fields from the native scientific recipe.")
+    _need(config.get("offline") is True and config.get("prefetch_assets") is False, "Native local preparation requires offline: true and prefetch_assets: false.")
+    _need(not any(k in config for k in ("container", "slurm", "paths", "run_name")), "Put container/slurm/path bindings in the site file; run identity is generated.")
 
 
 def prepare_native_sft(authored_inputs, bindings, output):
@@ -146,6 +155,7 @@ def prepare_native_sft(authored_inputs, bindings, output):
     output = output.resolve()
     authored, documents, pins = authored_inputs
     config = _native_config(documents)
+    validate_sft_profile(config)
     paths, python, previous, binding_pin, simulation = _bindings(bindings)
     checkout = paths["post_training_checkout"]
     _need(_git(checkout, "rev-parse", "HEAD") == REVISION and not _git(checkout, "status", "--porcelain", "--untracked-files=all"), "Use the clean pinned post-training checkout.", checkout)
@@ -157,11 +167,6 @@ def prepare_native_sft(authored_inputs, bindings, output):
     _need(type(site["slurm"].get("num_nodes")) is int and site["slurm"]["num_nodes"] > 0, "Set slurm.num_nodes to a positive integer; the site must run one native launcher per node.")
     _need(type(site["slurm"].get("gpus_per_node")) is int and site["slurm"]["gpus_per_node"] > 0, "Set slurm.gpus_per_node to a positive integer.")
     _shell_values({"output": str(output), "paths": {k: str(v) for k, v in paths.items()}, "site": site, "accelerate": config.get("accelerate"), "fsdp": config.get("fsdp")}, "bindings")
-    _need(config.get("method") == "sft" and config.get("backend") == "trl", "This adapter supports native TRL SFT.")
-    _need(all(isinstance(config.get(k), dict) for k in ("model", "data", "sft")), "Supply explicit model, data and sft mappings in the native recipe.")
-    _need(not ({"name_or_path", "tokenizer_name_or_path"} & config["model"].keys()) and not ({"datasets", "chat_template", "chat_template_path", "chat_template_sha256", "preparation_reference", "preparation_sha256"} & config["data"].keys()), "Model/tokenizer paths, dataset inputs and preparation/template references are owned by bindings; remove those fields from the native scientific recipe.")
-    _need(config.get("offline") is True and config.get("prefetch_assets") is False, "Native local preparation requires offline: true and prefetch_assets: false.")
-    _need(not any(k in config for k in ("container", "slurm", "paths", "run_name")), "Put container/slurm/path bindings in the site file; run identity is generated.")
     image_path = Path(site["container"].get("image", ""))
     env_path = Path(site["container"].get("env_file", ""))
     _need(image_path.is_absolute() and image_path.is_file() and env_path.is_absolute() and env_path.is_file(), "Bind existing absolute container.image and container.env_file paths.")
@@ -171,7 +176,7 @@ def prepare_native_sft(authored_inputs, bindings, output):
     patch_pin = file_entry(PATCH)
     parent = _verify_handoff(previous) if previous else None
     if parent:
-        _need(parent["authored_files"] == pins and parent["local_model_files"] == model_files and parent["local_tokenizer_files"] == tokenizer_files and parent["site_pins"] == site_pins and parent["integration_patch"] == patch_pin and all(parent["local_paths"][key] == str(paths[key]) for key in ("model_path", "tokenizer_path", "output_root")), "Resume inputs, native recipe, asset paths or environment changed; use a fresh campaign/fork.")
+        _need(parent["authored_files"] == pins and parent["local_model_files"] == model_files and parent["local_tokenizer_files"] == tokenizer_files and parent["site_pins"] == site_pins and parent["integration_patch"] == patch_pin and all(parent["local_paths"][key] == str(paths[key]) for key in ("model_path", "tokenizer_path", "output_root")), "Resume inputs, native recipe, asset paths or environment changed; use a fresh run/fork.")
         _need(parent["files"]["source.jsonl"] == {"bytes": len(raw), "sha256": bytes_digest(raw)}, "Resume source conversations changed.")
         config = load_mapping(previous / "config.yaml")
         run_directory = Path(parent["run_directory"])

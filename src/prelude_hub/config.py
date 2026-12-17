@@ -2,11 +2,12 @@
 
 from pathlib import Path
 from copy import deepcopy
+import os
 import re
 import yaml
 
 from .errors import HubError
-from .identity import digest
+from .identity import bytes_digest, digest
 
 
 def fields(value: dict, allowed: set[str], required: set[str], location: str) -> None:
@@ -61,22 +62,47 @@ def load_mapping(path: str | Path) -> dict:
     """Read a flat YAML/JSON mapping, including policy fragments without a schema."""
     try:
         text = Path(path).read_text()
+    except (OSError, UnicodeError) as exc:
+        raise HubError(
+            "CONFIG_READ", str(exc), str(path), "Check the path and YAML syntax."
+        ) from exc
+    return parse_mapping(text, path)
+
+
+def parse_mapping(text: str, location: str | Path) -> dict:
+    """Parse already retained text using the same strict mapping rules as files."""
+    try:
         for token in yaml.scan(text):
             if isinstance(token, (yaml.tokens.AnchorToken, yaml.tokens.AliasToken)):
                 raise HubError(
                     "IMPLICIT_INHERITANCE",
                     "YAML anchors and aliases are not supported.",
-                    f"{path}:{token.start_mark.line + 1}",
+                    f"{location}:{token.start_mark.line + 1}",
                     "Use explicit, flat fields.",
                 )
         value = yaml.load(text, Loader=_UniqueLoader)
-    except (OSError, yaml.YAMLError) as exc:
+    except yaml.YAMLError as exc:
         raise HubError(
-            "CONFIG_READ", str(exc), str(path), "Check the path and YAML syntax."
+            "CONFIG_READ", str(exc), str(location), "Check the path and YAML syntax."
         ) from exc
     if not isinstance(value, dict):
-        raise HubError("INVALID_CONFIG", "Config must be a mapping.", str(path))
+        raise HubError("INVALID_CONFIG", "Config must be a mapping.", str(location))
     return value
+
+
+def load_pinned_mapping(path: str | Path) -> tuple[dict, dict]:
+    """Parse and hash the same retained bytes; reject links inside authored roots."""
+    from .store import _regular_descriptor
+
+    path = Path(path)
+    try:
+        with _regular_descriptor(path) as descriptor:
+            with os.fdopen(descriptor, "rb", closefd=False) as stream:
+                raw = stream.read()
+        value = parse_mapping(raw.decode("utf-8"), path)
+    except (OSError, UnicodeError) as exc:
+        raise HubError("CONFIG_READ", "Read an existing regular UTF-8 file without symlinks.", str(path)) from exc
+    return value, {"sha256": bytes_digest(raw), "bytes": len(raw)}
 
 
 def load_config(path: str | Path) -> dict:

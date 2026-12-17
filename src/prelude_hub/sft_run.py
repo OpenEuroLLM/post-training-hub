@@ -3,11 +3,10 @@
 from pathlib import Path
 import re
 
-from .campaign import _document, _native_config
-from .config import fields, load_mapping
+from .campaign import _native_config
+from .config import fields, load_pinned_mapping
 from .errors import HubError
-from .native_handoff import prepare_native_sft
-from .pinned_files import file_entry
+from .native_handoff import prepare_native_sft, validate_sft_profile
 
 
 def _need(condition, message, location):
@@ -16,39 +15,44 @@ def _need(condition, message, location):
 
 
 def _run(path):
-    path = Path(path).resolve()
-    authored = load_mapping(path)
+    path = Path(path)
+    path = path.parent.resolve() / path.name
+    authored, authored_pin = load_pinned_mapping(path)
     names = {"schema_version", "kind", "name", "model", "owner", "native_config"}
     fields(authored, names, names, str(path))
     _need(type(authored["schema_version"]) is int and authored["schema_version"] == 1
           and authored["kind"] == "sft_run", "Use schema_version: 1 and kind: sft_run.", path)
     _need(isinstance(authored["name"], str) and bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", authored["name"])),
           "Use a simple nonempty run name.", path)
-    pins, targets = {path.name: file_entry(path)}, {}
+    pins, targets, values = {path.name: authored_pin}, {}, {}
     for key in ("model", "native_config"):
         reference = authored[key]
         _need(isinstance(reference, str) and reference and not Path(reference).is_absolute(),
               "Use a relative file path inside this run directory.", key)
-        target = (path.parent / reference).resolve()
-        _need(target.is_relative_to(path.parent), "Run references must stay inside this run directory.", reference)
-        _need(target != path and target not in targets.values(), "Run, model and native config must be separate files.", reference)
-        targets[key] = target
-        pins[target.relative_to(path.parent).as_posix()] = file_entry(target)
+        target = path.parent / reference
+        resolved = target.resolve()
+        _need(resolved.is_relative_to(path.parent), "Run references must stay inside this run directory.", reference)
+        _need(resolved != path and resolved not in targets.values(), "Run, model and native config must be separate files.", reference)
+        targets[key] = resolved
+        values[key], pins[resolved.relative_to(path.parent).as_posix()] = load_pinned_mapping(target)
+    model = values["model"]
+    _need(type(model.get("schema_version")) is int and model["schema_version"] == 1 and model.get("kind") == "model",
+          "Expected schema_version: 1 and kind: model.", targets["model"])
     documents = {
-        "model": _document(targets["model"], "model"),
+        "model": model,
         "training": {"schema_version": 2, "kind": "training_plan", "owner": authored["owner"],
-                     "native_config": authored["native_config"], "config": load_mapping(targets["native_config"])},
+                     "native_config": authored["native_config"], "config": values["native_config"]},
     }
     return authored, documents, pins
 
 
 def check_sft_run(path: Path) -> dict:
     authored, documents, pins = _run(path)
-    _native_config(documents)
+    validate_sft_profile(_native_config(documents))
     return {"kind": "sft_run", "run": authored["name"], "status": "authored_plan",
             "ready_for_training": False, "ready_for_release": False, "files": pins,
             "model": authored["model"], "native_config": authored["native_config"], "owner": authored["owner"],
-            "claim": "References and pins checked. The native producer validates its configuration during prepare; input, runtime and release qualification remain separate.",
+            "claim": "References, pins and adapter contract checked. The native producer validates its configuration during prepare; input, runtime and release qualification remain separate.",
             "next": "Prepare this run with retained local assets and a private binding file."}
 
 

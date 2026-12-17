@@ -17,7 +17,7 @@ from uuid import uuid4
 
 import yaml
 
-from .config import fields, load_mapping
+from .config import fields, load_mapping, load_pinned_mapping
 from .consumer import prepare_prelude
 from .data import canonicalize, content_text
 from .errors import HubError
@@ -50,34 +50,32 @@ def _need(condition, message, location="campaign"):
 
 
 def _document(path, kind):
-    value = load_mapping(path)
+    value, pin = load_pinned_mapping(path)
     _need(type(value.get("schema_version")) is int and (value["schema_version"] == 1 or value["schema_version"] == 2 and kind == "training_plan")
           and value.get("kind") == kind, f"Expected a supported schema_version and kind: {kind}.", path)
-    return value
+    return value, pin
 
 
 def _campaign(path):
     path = Path(path).resolve()
-    authored = _document(path, "campaign")
+    authored, authored_pin = _document(path, "campaign")
     fields(authored, {"schema_version", "kind", "name", *PARTS}, {"schema_version", "kind", "name", *PARTS}, str(path))
     _need(isinstance(authored["name"], str) and bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", authored["name"])),
           "Use a simple nonempty campaign name.", "name")
-    documents, pins = {}, {path.name: file_entry(path)}
+    documents, pins = {}, {path.name: authored_pin}
     for name, kind in PARTS.items():
         reference = authored[name]
         _need(isinstance(reference, str) and reference and not Path(reference).is_absolute(), "Use a relative campaign YAML path.", name)
         target = (path.parent / reference).resolve()
         _need(target.is_relative_to(path.parent), "Campaign references must stay inside the model home.", reference)
-        documents[name] = _document(target, kind)
-        pins[reference] = file_entry(target)
+        documents[name], pins[reference] = _document(target, kind)
         if name == "training" and documents[name]["schema_version"] == 2:
             _need("config" not in documents[name], "Version 2 training plans use native_config; remove the embedded config mapping.", reference)
             native = documents[name].get("native_config")
             _need(isinstance(native, str) and native and not Path(native).is_absolute(), "Use a relative native_config path.", reference)
             native_path = (target.parent / native).resolve()
             _need(native_path.is_relative_to(path.parent), "Native config must stay inside the model home.", native)
-            documents[name]["config"] = load_mapping(native_path)
-            pins[native_path.relative_to(path.parent).as_posix()] = file_entry(native_path)
+            documents[name]["config"], pins[native_path.relative_to(path.parent).as_posix()] = load_pinned_mapping(native_path)
     return authored, documents, pins
 
 
