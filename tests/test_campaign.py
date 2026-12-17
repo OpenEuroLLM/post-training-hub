@@ -17,7 +17,9 @@ import yaml
 from prelude_hub import campaign
 from prelude_hub.cli import main
 from prelude_hub.errors import HubError
+from prelude_hub.execution import JobSpec, Site, SlurmShimBackend
 from prelude_hub.identity import bytes_digest, digest
+from prelude_hub.native_training import collect_training
 from test_consumer import TEMPLATE, tokenizer as tokenizer
 
 
@@ -413,6 +415,60 @@ def test_atomic_handoff_publication_preserves_racing_output(inputs, monkeypatch)
     assert not list(output.parent.glob(".pending-campaign-*"))
 
 
+@pytest.mark.parametrize("collision", ["directory", "symlink"])
+def test_execution_directory_collision_is_preserved(inputs, monkeypatch, collision):
+    path, binding, output = inputs
+    monkeypatch.setattr(campaign, "uuid4", lambda: type("Fixed", (), {"hex": "a" * 32})())
+    name = yaml.safe_load(path.read_text())["name"] + "-" + "a" * 12 + ".execution"
+    execution = binding.parent / "run-output" / name
+    if collision == "directory":
+        execution.mkdir()
+        (execution / "keep").write_text("another writer")
+    else:
+        execution.symlink_to(binding.parent / "absent", target_is_directory=True)
+    with pytest.raises(HubError, match="Execution directory already exists"):
+        campaign.prepare_campaign(path, binding, output)
+    assert (
+        execution.is_symlink()
+        if collision == "symlink"
+        else (execution / "keep").read_text() == "another writer"
+    )
+    assert not output.exists() and not list(output.parent.glob(".pending-campaign-*"))
+
+
+@pytest.mark.parametrize("external_writer", [False, True])
+def test_failed_publication_removes_only_its_empty_execution_directory(
+    inputs, monkeypatch, external_writer
+):
+    path, binding, output = inputs
+
+    def fail_publication(stage, destination):
+        command = json.loads((stage / "command.json").read_text())
+        if external_writer:
+            (Path(command["cwd"]) / "keep").write_text("another writer")
+        raise OSError("publication failed")
+
+    monkeypatch.setattr(campaign.os, "rename", fail_publication)
+    with pytest.raises(OSError, match="publication failed"):
+        campaign.prepare_campaign(path, binding, output)
+    remaining = list((binding.parent / "run-output").iterdir())
+    if external_writer:
+        assert len(remaining) == 1 and (remaining[0] / "keep").read_text() == "another writer"
+    else:
+        assert not remaining
+    assert not output.exists() and not list(output.parent.glob(".pending-campaign-*"))
+
+
+def test_execution_output_cannot_be_inside_native_checkout(inputs):
+    path, binding, output = inputs
+    value = yaml.safe_load(binding.read_text())
+    value["output_root"] = value["post_training_checkout"]
+    write_yaml(binding, value)
+    with pytest.raises(HubError, match="output_root outside"):
+        campaign.prepare_campaign(path, binding, output)
+    assert not output.exists()
+
+
 def test_git_boundary_success_and_failure(tmp_path, monkeypatch):
     monkeypatch.setattr(subprocess, "check_output", lambda *args, **kw: " expected\n")
     assert campaign._git(tmp_path, "rev-parse", "HEAD") == "expected"
@@ -500,6 +556,40 @@ def test_launcher_registers_template_and_refuses_existing_run(native_launcher):
     Path(manifest["run_directory"]).mkdir()
     result = subprocess.run(args, env=env, capture_output=True, text=True)
     assert result.returncode != 0 and "does not authorize implicit resume" in result.stderr
+
+
+def test_scheduler_files_use_separate_execution_directory_and_handoff_still_collects(
+    native_launcher,
+):
+    args, env, output, _ = native_launcher
+    command = json.loads((output / "command.json").read_text())
+    manifest = json.loads((output / "manifest.json").read_text())
+    execution = Path(command["cwd"])
+    assert execution == Path(manifest["execution_directory"])
+    run = Path(manifest["run_directory"])
+    assert execution.parent == run.parent and execution.name == run.name + ".execution"
+    assert execution.is_dir() and not list(execution.iterdir()) and not run.exists()
+    before = {path.name: path.read_bytes() for path in output.iterdir()}
+    runner = execution / "test-worker.py"
+    runner.write_text(args[2])
+    site = Site.from_dict(
+        {
+            "schema_version": 1,
+            "name": "native-test",
+            "scheduler": "slurm-shim",
+            "work_root": str(execution.parent),
+            "storage_root": str(execution.parent),
+            "environment": {"PATH": env["PATH"]},
+        }
+    )
+    backend = SlurmShimBackend(site)
+    receipt = backend.run(JobSpec(tuple([args[0], str(runner), *args[3:]]), execution))
+    assert receipt["state"] == "completed" and "fake native boundary reached" in receipt["stdout"]
+    assert len(list(execution.glob("submission-*.sh"))) == 1
+    assert {path.name: path.read_bytes() for path in output.iterdir()} == before
+    assert not list(Path(manifest["local_paths"]["post_training_checkout"]).glob("submission-*.sh"))
+    result = collect_training(output, output.parent / "native-evidence")
+    assert result["status"] == "missing" and result["handoff_id"] == manifest["handoff_id"]
 
 
 @pytest.mark.parametrize(

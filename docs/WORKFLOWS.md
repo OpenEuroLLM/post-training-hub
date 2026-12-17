@@ -59,6 +59,10 @@ uv run hub campaign prepare models/prelude/next/campaign.yaml \
 
 Inspect `config.yaml`, `preparation.json`, `command.json`, and the generated `README.md`, then run `command.json`'s exact `argv` and `cwd` in your pinned `OpenEuroLLM/post-training` environment on a single allocated GPU. See [`models/prelude/next/README.md`](../models/prelude/next/README.md) for the exact launch command and what `launch.py` verifies before training.
 
+The recorded `cwd` is a fresh `<run-name>.execution` directory under your output
+root. Scheduler scripts and step evidence belong there; the native checkout and
+prepared handoff stay immutable.
+
 Generated handoffs are immutable: edit the authored YAML and prepare a fresh directory for every change. CPU preparation and pinned trainer-consumer checks pass; GPU execution through this new native launcher has not yet been qualified.
 
 After execution, run `uv run hub campaign collect /path/to/new-prepared-run
@@ -68,10 +72,21 @@ remains partial; a file inventory does not prove safe resume.
 
 ## 4. Evaluate, review, and check release readiness
 
-- **Canonical evaluation (`configs/evaluation.yaml`):** Owned by pinned `oellm-eval` and the consortium policy under discussion in [OpenEuroLLM/Taskboard#464](https://github.com/OpenEuroLLM/Taskboard/issues/464). The `oellm-eval` receipt bridge is still pending—do not confuse the local greedy GPU screen with canonical evaluation.
+- **Canonical evaluation (`configs/evaluation.yaml`):** Owned by pinned `oellm-eval` and the consortium policy under discussion in [OpenEuroLLM/Taskboard#464](https://github.com/OpenEuroLLM/Taskboard/issues/464). `hub campaign collect-eval` checks and retains native reports against an explicit expected-job request. Its [request format and qualification guide](../qualification/native_eval/README.md) distinguish report completeness from the pending inference, runtime and canonical-policy qualification.
 - **Controlled experiments:** [`models/prelude/next/experiments/judge-ab.yaml`](../models/prelude/next/experiments/judge-ab.yaml) is an authored proposal, not an executable `hub plan` / `hub freeze` spec (use `uv run hub inspect --schema experiment` for the hub's executable experiment schema).
 - **Pre-publication checkpoint QA:** [`models/prelude/next/release/requirements.yaml`](../models/prelude/next/release/requirements.yaml) tracks required checks (weight/config and RoPE parity across Transformers 4.x/5.x, tokenizer and GGUF conversion, `LICENSE`/model-card hygiene, behavioral probes, data eligibility, and retained evidence). Automated validators are still pending.
 - **PR review and report tables:** Follow [`docs/COLLABORATION.md`](COLLABORATION.md) for PR handoffs (`hub review`) and team decisions, and [`docs/REPORTS.md`](REPORTS.md) to export deterministic CSV, JSON, and LaTeX tables (`hub report`).
+
+For an existing `oellm-eval` attempt containing `jobs.csv`, raw `results/` and
+`report.csv`, collect a selected checkpoint's evaluation into a new directory:
+
+```bash
+uv run hub campaign collect-eval /path/to/native-training-collection \
+  --checkpoint checkpoints/checkpoint-2 \
+  --attempt /path/to/oellm-eval-attempt \
+  --request /path/to/evaluation-request.json \
+  --output /path/to/new-evaluation-evidence
+```
 
 ## 5. Other workflows
 

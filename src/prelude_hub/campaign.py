@@ -337,6 +337,8 @@ def prepare_campaign(path: Path, bindings: Path, output: Path) -> dict:
     config = _native_config(documents)
     paths, binding_pin = _inputs(bindings)
     checkout = paths["post_training_checkout"]
+    _need(not paths["output_root"].is_relative_to(checkout),
+          "Keep output_root outside the pinned native checkout so execution files cannot dirty it.", paths["output_root"])
     _need(_git(checkout, "rev-parse", "HEAD") == REVISION and not _git(checkout, "status", "--porcelain", "--untracked-files=all"),
           "Use the exact pinned post-training checkout with a clean tracked tree.", checkout)
     _visible_checkout(checkout)
@@ -345,6 +347,7 @@ def prepare_campaign(path: Path, bindings: Path, output: Path) -> dict:
     raw, upstream, effective, prepared, rows = _prepared(paths, config, documents["model"]["chat_template"]["sha256"])
     run_name = authored["name"] + "-" + uuid4().hex[:12]
     run_directory = paths["output_root"] / run_name
+    execution_directory = paths["output_root"] / (run_name + ".execution")
     _need(not run_directory.exists(), "Native run output already exists; prepare a fresh handoff.", run_directory)
     config.update(offline=True, prefetch_assets=False, run_name=run_name, deepspeed=None,
                   paths={"output_base": str(paths["output_root"])})
@@ -360,13 +363,14 @@ def prepare_campaign(path: Path, bindings: Path, output: Path) -> dict:
              "accelerate.yaml": yaml.safe_dump(accelerate, sort_keys=False).encode(),
              "source.jsonl": raw, "upstream-template.jinja": upstream, "effective-template.jinja": effective,
              "prepared.jsonl": b"".join(canonical_json(row) + b"\n" for row in rows), "preparation.json": canonical_json(prepared),
-             "command.json": canonical_json({"argv": argv, "cwd": str(checkout), "site_binding": "separate; use an owned allocation and qualified worker environment"}),
-             "README.md": b"# Prepared native SFT handoff\n\nInspect config.yaml, preparation.json and command.json before running. Use launch.py with Python 3.11 or later: it registers the corrected prefix template before calling native post-training. The execution site must expose exactly one allocated GPU; the launcher refuses CPU execution or multiple visible GPUs. The launcher refuses existing run output and rechecks tokenizer files and exact tokens/masks in the worker. Model-file hashes are recorded during preparation but are not reverified at launch. Dataset-loader behavior still requires qualification in the selected worker environment. No scheduler submission, model loading or training was performed. Local asset hashes do not authenticate the declared remote revisions. Data admission, worker qualification, evaluation and release approval remain separate.\n"}
+             "command.json": canonical_json({"argv": argv, "cwd": str(execution_directory), "site_binding": "separate; use an owned allocation and qualified worker environment"}),
+             "README.md": b"# Prepared native SFT handoff\n\nInspect config.yaml, preparation.json and command.json before running. Run the exact command.json argv in its recorded cwd; scheduler files belong in that separate execution directory. Use launch.py with Python 3.12 or later: it registers the corrected prefix template before calling native post-training. The execution site must expose exactly one allocated GPU; the launcher refuses CPU execution or multiple visible GPUs. The launcher refuses existing run output and rechecks tokenizer files and exact tokens/masks in the worker. Model-file hashes are recorded during preparation but are not reverified at launch. Dataset-loader behavior still requires qualification in the selected worker environment. No scheduler submission, model loading or training was performed. Local asset hashes do not authenticate the declared remote revisions. Data admission, worker qualification, evaluation and release approval remain separate.\n"}
     body = {"schema_version": 1, "kind": "native_campaign_handoff", "campaign": authored["name"], "status": "prepared_only",
             "adapter": "post-training-prelude-prefix@1", "runtime_qualified": False, "release_eligible": False,
             "authored_files": pins, "bindings": binding_pin, "training_owner": documents["training"]["owner"],
             "declared_model": documents["model"], "local_model_files": model_files, "local_tokenizer_files": tokenizer_files,
             "local_paths": {name: str(value) for name, value in paths.items()}, "run_directory": str(run_directory),
+            "execution_directory": str(execution_directory),
             "claim": "Local preparation and exact CPU supervision checks; remote asset provenance and native worker execution remain unqualified.",
             "files": {name: {"sha256": bytes_digest(value), "bytes": len(value)} for name, value in files.items()}}
     manifest = {**body, "handoff_id": digest(body)}
@@ -378,7 +382,18 @@ def prepare_campaign(path: Path, bindings: Path, output: Path) -> dict:
         _sync(stage)
         with _publication_lock(output.parent / ("." + output.name + ".campaign.lock")):
             _need(not output.exists() and not output.is_symlink(), "Another publisher created this handoff; use a new output.", output)
-            os.rename(stage, output)
+            try:
+                execution_directory.mkdir()
+            except FileExistsError as exc:
+                raise HubError("CAMPAIGN_CONFIG", "Execution directory already exists; prepare a fresh handoff.", str(execution_directory)) from exc
+            try:
+                os.rename(stage, output)
+            except BaseException:
+                try:
+                    execution_directory.rmdir()
+                except OSError:
+                    pass  # Preserve external writers' files; remove only our empty directory.
+                raise
             _sync(output.parent)
     finally:
         if stage.exists():

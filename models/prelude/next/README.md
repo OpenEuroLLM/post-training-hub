@@ -48,18 +48,23 @@ uv run hub campaign prepare models/prelude/next/campaign.yaml \
 This creates a new directory containing ready-to-run native launch inputs—most importantly `config.yaml` and `accelerate.yaml`, `prepared.jsonl` and its mask-check receipt `preparation.json`, `launch.py`, `command.json`, and a generated `README.md`.
 
 Generated files are immutable. To adjust any setting, edit the authored YAML and prepare a fresh output directory.
+Preparation also creates a separate `<run-name>.execution` directory under your
+output root for scheduler scripts and step evidence. `command.json` records it as
+`cwd`; the native training output is created later by the trainer.
 
 ## 4. Launch training in your trainer environment
 
 Inspect `config.yaml`, `preparation.json`, and `command.json`, then run the exact `argv` and `cwd` from `command.json` inside your installed, pinned `OpenEuroLLM/post-training` environment (Python 3.12):
 
 ```bash
-cd /path/to/pinned/post-training
-accelerate launch --config_file /path/to/new-prepared-run/accelerate.yaml \
-  --num_processes 1 --num_machines 1 \
-  --mixed_precision bf16 --dynamo_backend no \
-  /path/to/new-prepared-run/launch.py \
-  --config /path/to/new-prepared-run/config.yaml
+python - <<'PY'
+import json
+import subprocess
+from pathlib import Path
+
+command = json.loads(Path("/path/to/new-prepared-run/command.json").read_text())
+subprocess.run(command["argv"], cwd=command["cwd"], check=True)
+PY
 ```
 
 Launch via `launch.py` rather than calling upstream `train.py` directly:
@@ -84,5 +89,5 @@ or safe resume. Keep the collection with the private evidence for your PR.
 ## Status and next steps
 
 - **Native GPU execution:** CPU preparation and the pinned trainer-consumer check pass; GPU execution through this new native launcher has not yet been qualified. Cluster submission stays separate.
-- **Evaluation and release QA:** Canonical `oellm-eval` integration and automated release-QA validators are still pending.
+- **Evaluation and release QA:** `hub campaign collect-eval` retains reports from pinned `oellm-eval`; see the [request format and CPU qualification](../../../qualification/native_eval/README.md). Native inference, canonical-policy qualification and automated release-QA validators remain pending.
 - **Related guides:** [`docs/WORKFLOWS.md`](../../../docs/WORKFLOWS.md) (full researcher loop), [`docs/COLLABORATION.md`](../../../docs/COLLABORATION.md) (PR review), and [`docs/GPU_WORKFLOW.md`](../../../docs/GPU_WORKFLOW.md) (separate single-GPU Slurm diagnostic path exercised on TensorWave).
