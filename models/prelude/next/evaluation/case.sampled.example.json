@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "model": "/path/to/checkpoint",
+  "model_name": "incumbent",
+  "family": "declared-recipe-family",
+  "problems": "/retained/round-01/problems",
+  "output": "/retained/round-01/incumbent-attempt-01",
+  "suite": "/path/to/oellm-eval/oellm/resources/posttrain-taskboard-suite.yaml",
+  "benchmarks": ["aime_2025"],
+  "context_length": 16384,
+  "max_new_tokens": 8192,
+  "dp": 1,
+  "tp": 1,
+  "save_token_ids": true,
+  "chat_template_kwargs": {}
+}

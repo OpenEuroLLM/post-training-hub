@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "status": "development_subset_only",
+  "source": "https://github.com/OpenEuroLLM/Taskboard/issues/464#issuecomment-7579082278",
+  "mode": "incumbent",
+  "incumbent": "incumbent",
+  "z": 1.96,
+  "infra_loss_limit": 0.1,
+  "token_tiebreak": false,
+  "slots": [
+    {
+      "name": "competition_math_budget_auc",
+      "benchmarks": {
+        "aime_2025": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        }
+      },
+      "min_delta": 0.005,
+      "min_delta_unit": "normalized_score",
+      "score": "auc",
+      "budgets": [
+        4096,
+        8192,
+        16384,
+        32768,
+        65536
+      ]
+    }
+  ],
+  "scope": "Discrete mean of accuracy within retained completion budgets; not generation reruns with shorter caps.",
+  "min_questions": 8
+}

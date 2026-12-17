@@ -1,0 +1,138 @@
+# Compare checkpoints on a shared evaluation round
+
+The hub tracks evaluation policies and review evidence; the pinned
+[`oellm-eval`](../integrations/oellm-eval/README.md) integration runs
+benchmarks, grades outputs, and computes checkpoint comparisons.
+
+Every candidate in a round must run on the exact same frozen problem subset,
+suite, generation settings, and graders so comparisons are paired per question.
+Today, the fastest runnable path is an 8-question AIME 2025 development screen;
+full-matrix policies remain blocked until open calibration choices are resolved.
+
+## Quickstart: run an 8-question screen
+
+In the prepared `oellm-eval` checkout, install the `posttrain` extra for CPU
+subsetting, grading, and scoring. Run generation in your execution site's vLLM
+GPU environment.
+
+### 1. Freeze a problem subset
+
+```sh
+python -m oellm.posttrain_subsets \
+  --suite oellm/resources/posttrain-taskboard-suite.yaml \
+  --benchmarks aime_2025 --per-group 8 --scan-limit 30 --seed 464 \
+  --output /retained/round-01/problems
+```
+
+This scans a bounded source window and writes deterministic item IDs. Reuse this
+directory for every candidate in the round. Pass `--source` to build the subset
+from local retained files without downloading (useful for offline or gated
+datasets). This is a fast development screen, not an unbiased full-benchmark
+estimate.
+
+### 2. Generate, grade, and export each candidate
+
+Copy [`case.sampled.example.json`](../models/prelude/next/evaluation/case.sampled.example.json)
+once per candidate (for example `incumbent.json` and `treatment.json`). Fill in
+the model, suite, and local paths, giving each attempt a fresh output directory.
+Inspect the rendered prompts before scaling up. *(The example caps generation at
+8k tokens, so it cannot supply a 64k budget curve.)*
+
+```sh
+python -m oellm.posttrain_eval generate --case incumbent.json
+python -m oellm.posttrain_eval grade --case incumbent.json
+python -m oellm.posttrain_eval report --case incumbent.json
+python -m oellm.posttrain_selection \
+  --native-case incumbent.json --name incumbent --round-id round-01 \
+  --simulation false --output incumbent-scores.json
+```
+
+Run `generate` in the site's GPU allocation, then `grade`, `report`, and export
+on CPU. Repeat for the challenger with `--name treatment`. Use
+`--simulation true` for synthetic inputs or mock inference. Export verifies the
+retained inputs and grades and recomputes per-item scores.
+
+### 3. Compare candidates
+
+```sh
+python -m oellm.posttrain_selection \
+  --policy /path/to/hub/models/prelude/next/evaluation/selection-rapid.json \
+  --candidate incumbent-scores.json --candidate treatment-scores.json \
+  --output comparison.json
+```
+
+### Adding native `lm-eval` tasks
+
+For bounded native `lm-eval` tasks, run `python -m oellm.posttrain_routes` (see
+`docs/posttrain-native-routes.md` in the `oellm-eval` integration) to produce
+native per-item metrics on exact retained sample IDs. Combine disjoint sampled
+and native exports for one candidate with:
+
+```sh
+python -m oellm.posttrain_combine \
+  --candidate sampled.json --candidate native.json --output combined.json
+```
+
+Keep both component files alongside the combined export. Do not fill a paired
+slot with an aggregate score from an older harness run.
+
+## Policies and selection rules
+
+Choose and freeze your policy before looking at candidate scores. The
+[policy directory](../models/prelude/next/evaluation/README.md) separates two
+runnable development profiles (`selection-rapid.json`, `selection-budget-auc.json`)
+from two full-matrix proposals (`selection-original.json`,
+`selection-incumbent.json`). Both full profiles refuse to run while their
+`unresolved` settings remain open. [Taskboard #464](https://github.com/OpenEuroLLM/Taskboard/issues/464)
+is an open proposal, not an adopted consortium release rule.
+
+How the scorer evaluates a round:
+
+- **Paired differences:** computes question-paired deltas, pools benchmarks with
+  declared weights, and requires a lead exceeding both the uncertainty threshold
+  and the practical margin.
+- **Gates vs. missing evidence:** supports evidence-backed admission checks,
+  language floors, reference non-regression, and recipe-family caps. Missing or
+  broken evidence leaves the round **incomplete**; complete evidence of a failed
+  gate legitimately **excludes** a candidate.
+- **Budget curves (`selection-budget-auc.json`):** scores retained completions
+  that finished within each declared token cap and averages across budget points.
+  This does not predict rerunning at a shorter generation cap, and the Pareto
+  frontier is diagnostic only.
+- **Scope:** tiny subsets, correlated translated items, and multiple comparisons
+  still need calibration. The scorer supports development triage and never
+  grants release approval.
+
+## What can run today
+
+Implementation status below is separate from site runtime qualification:
+
+| Matrix area | Status | Notes |
+|---|---|---|
+| Competition math, PolyMath, MMLU-ProX-Lite | Sampled route ready | Fixed subsets, generation, and grading implemented. |
+| GPQA Diamond | Needs access & qualification | Source mapping and scoring implemented; dataset access may be gated and runtime qualification is pending. |
+| IFBench | Needs qualification | Official grader interface retained and source-pinned; parity and runtime resources still need verification. |
+| Multilingual retention, IFEval sanity | Native bridge ready (partial) | Bounded native `lm-eval` per-item bridge implemented; task-specific language exports still need qualification. |
+| Translation | Grader only | Sentence chrF++ grader implemented; WMT24++ source and runner integration pending. |
+| mAIME, code, multilingual IF, chat, language ID, tools, RULER | Not yet wired | Native adapters or population/metric mappings remain incomplete. |
+
+The native route catalog preserves all 13 original slots and documents each gap.
+Track remaining integration work in [upstream gaps](UPSTREAM_GAPS.md) and actual
+site runtime results in [LUMI qualification](../qualification/lumi/README.md).
+
+## Review and artifact retention
+
+- **Commit to Git (experiment branch):** small authored suite/policy changes and
+  the compact comparison report. Keep raw traces and restricted datasets out of
+  Git.
+- **Retain in shared artifact storage:** full requests, rendered prompts,
+  generations, grader receipts, and runtime logs, linked from the PR so
+  reviewers can access the exact retained files.
+- **Include in the PR:** link to the issue/round, exact code/model/data
+  identities, complete comparison results, failures or retries, and the decision
+  requested. See [collaboration](COLLABORATION.md) for the full branch and
+  evidence workflow.
+- **Round hygiene:** if a grader, prompt, or generation setting changes, keep
+  the prior attempt and open a new round. Never relabel incompatible runs as
+  comparable, count infrastructure failures as model losses, or use held-out
+  scores to pick a development checkpoint.

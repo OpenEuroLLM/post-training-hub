@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "status": "development_subset_only",
+  "source": "https://github.com/OpenEuroLLM/Taskboard/issues/464#issuecomment-7579082278",
+  "mode": "incumbent",
+  "incumbent": "incumbent",
+  "z": 1.96,
+  "infra_loss_limit": 0.1,
+  "token_tiebreak": false,
+  "slots": [
+    {
+      "name": "competition_math_subset",
+      "benchmarks": {
+        "aime_2025": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        }
+      },
+      "min_delta": 0.005,
+      "min_delta_unit": "normalized_score",
+      "score": "full"
+    }
+  ],
+  "scope": "One fixed AIME 2025 subset. Does not stand in for the complete decision matrix or authorize release.",
+  "min_questions": 8
+}

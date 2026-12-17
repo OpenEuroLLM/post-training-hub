@@ -1,0 +1,280 @@
+{
+  "schema_version": 1,
+  "status": "calibration_proposal",
+  "source": "https://github.com/OpenEuroLLM/Taskboard/issues/464#issuecomment-7654707428",
+  "mode": "incumbent",
+  "z": 1.96,
+  "infra_loss_limit": 0.1,
+  "token_tiebreak": false,
+  "slots": [
+    {
+      "name": "competition_math",
+      "benchmarks": {
+        "aime_2025": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        },
+        "aime_2026": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        },
+        "hmmt_feb_2025": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        }
+      },
+      "min_delta": 0.005,
+      "min_delta_unit": "normalized_score",
+      "score": "full"
+    },
+    {
+      "name": "multilingual_math",
+      "benchmarks": {
+        "polymath": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        },
+        "maime_2025": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        },
+        "maime_2026": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        }
+      },
+      "min_delta": 0.005,
+      "min_delta_unit": "normalized_score",
+      "score": "full"
+    },
+    {
+      "name": "science_reasoning",
+      "benchmarks": {
+        "gpqa_diamond": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        }
+      },
+      "min_delta": 0.005,
+      "min_delta_unit": "normalized_score",
+      "score": "full"
+    },
+    {
+      "name": "code",
+      "benchmarks": {
+        "livecodebench_v6": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        }
+      },
+      "min_delta": 0.005,
+      "min_delta_unit": "normalized_score",
+      "score": "full"
+    },
+    {
+      "name": "knowledge",
+      "benchmarks": {
+        "mmlu_prox_lite": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        }
+      },
+      "min_delta": 0.005,
+      "min_delta_unit": "normalized_score",
+      "score": "full"
+    },
+    {
+      "name": "instruction_following",
+      "benchmarks": {
+        "ifbench": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        }
+      },
+      "min_delta": 0.005,
+      "min_delta_unit": "normalized_score",
+      "score": "full"
+    },
+    {
+      "name": "multilingual_instruction_following",
+      "benchmarks": {
+        "multi_if": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        },
+        "m_ifeval": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        }
+      },
+      "min_delta": 0.005,
+      "min_delta_unit": "normalized_score",
+      "score": "full"
+    },
+    {
+      "name": "chat_quality",
+      "benchmarks": {
+        "m_arena_hard_v2": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        }
+      },
+      "min_delta": 0.005,
+      "min_delta_unit": "normalized_score",
+      "score": "full"
+    },
+    {
+      "name": "language_compliance",
+      "benchmarks": {
+        "final_answer_language": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        }
+      },
+      "min_delta": 0.005,
+      "min_delta_unit": "normalized_score",
+      "score": "full"
+    },
+    {
+      "name": "translation",
+      "benchmarks": {
+        "wmt24pp": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 100,
+          "unit": "chrf_0_100"
+        }
+      },
+      "min_delta": 0.005,
+      "min_delta_unit": "normalized_score",
+      "score": "full"
+    },
+    {
+      "name": "tool_use",
+      "benchmarks": {
+        "bfcl_non_live": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        }
+      },
+      "min_delta": 0.005,
+      "min_delta_unit": "normalized_score",
+      "score": "full"
+    },
+    {
+      "name": "multilingual_retention",
+      "benchmarks": {
+        "multiblimp": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        },
+        "belebele": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        },
+        "global_mmlu": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        },
+        "include": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        },
+        "arc_challenge_mt": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        },
+        "global_piqa": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        },
+        "flores_bpb": {
+          "weight": 1,
+          "direction": "lower",
+          "scale": 1,
+          "unit": "bpb"
+        },
+        "bouquet_bpb": {
+          "weight": 1,
+          "direction": "lower",
+          "scale": 1,
+          "unit": "bpb"
+        }
+      },
+      "min_delta": 0.005,
+      "min_delta_unit": "normalized_score",
+      "score": "full"
+    },
+    {
+      "name": "long_context_retention",
+      "benchmarks": {
+        "ruler": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        }
+      },
+      "min_delta": 0.005,
+      "min_delta_unit": "normalized_score",
+      "score": "full"
+    }
+  ],
+  "unresolved": [
+    "Select and freeze chat benchmark and judge; m-ArenaHard is the provisional choice here.",
+    "Review normalization of bpb together with accuracy in retention.",
+    "Freeze benchmark-specific thinking settings, cohorts, RULER lengths and LiveCodeBench date window.",
+    "Calibrate worst-language/mode, retention, safety and degeneracy floors before setting floors; provisional margins are not adopted thresholds."
+  ],
+  "incumbent": "incumbent",
+  "required_checks": [
+    "reproducibility",
+    "license",
+    "decontamination",
+    "tokenizer_contract"
+  ],
+  "floors": [],
+  "min_questions": 8
+}

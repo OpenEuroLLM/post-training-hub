@@ -1,0 +1,33 @@
+# Pinned evaluation integration
+
+The benchmark runners, graders, subset preparation and checkpoint scoring live
+in `oellm-eval`. This directory carries a reproducible integration patch until
+those changes are accepted upstream. Nothing here publishes an upstream branch.
+
+[`upstream.json`](upstream.json) records the upstream base, local integration
+commit, complete tree and patch checksum. To reproduce it in a separate checkout:
+
+```sh
+git clone https://github.com/OpenEuroLLM/oellm-eval.git
+cd oellm-eval
+git checkout 70a81d6a023750974c416aab27895b1ff89012ce
+git apply --check /path/to/hub/integrations/oellm-eval/taskboard.patch
+git apply /path/to/hub/integrations/oellm-eval/taskboard.patch
+```
+
+Install the CPU dependencies with `python -m pip install -e '.[posttrain]'` in
+your development environment. Native harness tasks additionally need the
+`eval-base` extra and the site's supported model backend. GPU generation uses
+the site's pinned vLLM/container setup; avoid installing CUDA wheels into LUMI's
+ROCm environment.
+
+Start with [the evaluation walkthrough](../../docs/TASKBOARD_EVALUATION.md).
+The patched checkout includes detailed native-route/selection guides, focused
+tests and qualification scripts. The retained source patch includes Niclas's
+original `posttrain_eval` feature, integrated onto current main, followed by the
+bounded native routes and selection work.
+
+The full 13-slot matrix is tracked but not completely integrated. The original
+and amended selection policies remain calibration proposals. Qualification
+receipts distinguish real CPU/native execution, simulated inference, actual
+bounded LUMI inference, and the work still outstanding.

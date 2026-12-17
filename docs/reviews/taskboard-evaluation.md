@@ -1,0 +1,57 @@
+# Taskboard evaluation integration review
+
+17 December 2026. The source is the open [Taskboard #464 discussion](https://github.com/OpenEuroLLM/Taskboard/issues/464),
+refreshed at implementation time. The original tournament and Jonathan's
+incumbent/floor/efficiency proposals remain distinct calibration profiles.
+
+## Independent correctness review
+
+Opus 5.5 high reviewed the actual selection/subset/sample/native-route source and
+tests, then reviewed the fixes and native/sampled composition. It confirmed the
+paired question arithmetic, benchmark weighting, discrete budget mean,
+incumbent invariance, exact-population matching and fail-closed release scope.
+Its initial verdict withheld approval; that failed review is preserved.
+
+| Finding | Disposition |
+|---|---|
+| Native protocol/population labels could conceal different settings | Derive identities from retained task/data/sampling/metric controls. Declared labels remain evidence only. |
+| Tiny constant differences could produce zero-SE wins without an explicit policy choice | Require declared minimum question count and practical margins. Development profiles use eight questions; thresholds still need calibration. |
+| A failed job could disappear and leave a completed tournament | Distinguish missing/broken evidence from a verified failed gate. Evidence failures suppress completion, winner and promotion. |
+| Generation-to-grade chain and grader identity were incomplete | Verify receipt/input hashes, retain exact grader/source identities and independently rederive native reports. |
+| Real candidates could lack content hashes; simulations could mix | Require real item hashes and uniform simulation status. |
+| Sanity floors, implicit family identities and lower-is-better budget scores | Correct role whitelist, require declared families for caps, reject incompatible budget direction. |
+| Native/sample route composition was missing | Add a separate composition command preserving each component's protocol/population and evidence. |
+| Task-local Python loaded with `!function` was not pinned | Pin referenced modules and every task-local Python helper, verify files on reuse and derive protocol identity from their bytes. Changed, extra, missing or symlinked code blocks reuse. |
+
+The follow-up accepted all previous selection fixes and composition, conditional
+on closing the task-local-code gap. The pinned integration closes it and includes
+a real CPU native task with a custom scoring hook; targeted follow-up review is
+retained separately. It separately recorded conservative limits:
+no multiple-comparison correction, question independence assumptions, explicit
+zero practical margins permitting small constant improvements, and promotion by
+mean slot points even when another slot has a decisive loss. Hard floors express
+regressions that must block promotion. None of these checks authenticates a
+fabricated producer history or qualifies a release policy.
+
+## Human documentation
+
+Gemini 4 Neon high rewrote the evaluation walkthrough and policy README. Its
+three-step quickstart, status tables and concise operational language were
+accepted. Detailed statistical/receipt caveats stay in domain documentation;
+high-level guides explain how to run a round and what to retain for review.
+
+## Executed evidence
+
+- Native sampled preparation, real Math-Verify CLI grading/reporting, candidate
+  export and selection passed with simulated inference and a hand-authored
+  paired-score oracle. Simulation remains visible.
+- Real bounded source acquisition parsed 2 AIME rows, 24 PolyMath rows across six
+  languages/two tiers, and 20 MMLU-ProX-Lite rows across ten languages. GPQA's
+  unauthenticated gated-access failure remains explicit; no full corpus was read.
+- Actual LUMI vLLM generated four real MATH500 answers. CPU Math-Verify graded
+  the retained outputs with the original case/receipt unchanged. Two answers
+  truncated at the 512-token probe cap. This is a harness sanity probe, not model
+  quality, historical training provenance or release approval.
+
+The integration manifest links the exact patched source, focused qualification
+and retained public ledgers. Full model/dataset traces remain outside Git.

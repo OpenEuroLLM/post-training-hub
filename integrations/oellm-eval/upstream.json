@@ -1,0 +1,73 @@
+{
+  "focused_tests": {
+    "command": "python -m pytest -q tests/test_posttrain_eval.py tests/test_posttrain_selection.py tests/test_posttrain_subsets.py tests/test_posttrain_routes.py tests/test_posttrain_combine.py",
+    "latest_count": 141,
+    "selection_subset_io_coverage": {
+      "branches": 130,
+      "percent": 100,
+      "statements": 431
+    },
+    "source_commit": "0d4b3104438eb56ed6cac1fec1d6fbf1e5512a30"
+  },
+  "integration_commit": "0d4b3104438eb56ed6cac1fec1d6fbf1e5512a30",
+  "integration_tree": "89d4b110ca67c070dc845c8cc15d0b79878876b6",
+  "patch_applies_cleanly": true,
+  "patch_file": "taskboard.patch",
+  "patch_sha256": "1915b7e15495c2e9c710aa27eea66ddccb873c278c2a0b796888ff161bfec2fc",
+  "qualification_ledgers": [
+    "qualification/native-routes-20261217.json",
+    "qualification/sampled-selection-20261217.json",
+    "qualification/subset-sources-20261217.json",
+    "qualification/lumi-sampled-20261217.json",
+    "qualification/native-hook-20261217.json"
+  ],
+  "repository": "https://github.com/OpenEuroLLM/oellm-eval",
+  "reproduced_tree": "89d4b110ca67c070dc845c8cc15d0b79878876b6",
+  "review": {
+    "correctness_model": "claude-opus-5-5",
+    "editorial": "rewrite_accepted",
+    "editorial_effort": "high",
+    "editorial_model": "gemini-4-neon",
+    "effort": "high",
+    "followup": "selection_and_composition_accepted_conditional_on_task_python_pinning",
+    "initial": "withheld_approval",
+    "native_task_code_disposition": "Prepared native requests pin all bounded task-local Python files; validation and protocol identity retain those pins",
+    "native_task_code_review": "targeted_followup_pending"
+  },
+  "runtime_notes": [
+    "Real LUMI generation pins48488fe; subsequent CPU grading pinsab25185. They retain separate receipts and do not establish full current integration runtime qualification.",
+    "Native CPU/sample qualification used explicit synthetic fixtures where noted; simulated ancestry is retained.",
+    "GPQA bounded source access was refused without authorization; no results invented."
+  ],
+  "schema_version": 1,
+  "scope": {
+    "actual_lumi_sampled_inference": true,
+    "adopted_consortium_policy": false,
+    "all_matrix_adapters": false,
+    "bounded_source_acquisition": true,
+    "cross_environment_numerical_parity": false,
+    "native_cpu_grading_selection": true,
+    "release_approved": false
+  },
+  "source_provenance": [
+    {
+      "commit": "70a81d6a023750974c416aab27895b1ff89012ce",
+      "repository": "https://github.com/OpenEuroLLM/oellm-eval"
+    },
+    {
+      "attribution": "Original posttrain_eval feature retained; integration changes follow on current main",
+      "branch": "feat/posttrain-eval",
+      "commit": "bee809e7fd9d726b58417e9449cfa8c661da5327",
+      "local_feature_cherry_pick": "e992a29",
+      "repository": "https://github.com/nicher92/oellm-eval"
+    }
+  ],
+  "status": "local_integration_not_published_upstream",
+  "taskboard": {
+    "last_refreshed": "2026-12-17",
+    "policy_status": "original_and_amended_calibration_proposals",
+    "state": "OPEN",
+    "url": "https://github.com/OpenEuroLLM/Taskboard/issues/464"
+  },
+  "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce"
+}
