@@ -1,18 +1,18 @@
 {
   "focused_tests": {
-    "command": "python -m pytest -q tests/test_posttrain_eval.py tests/test_posttrain_selection.py tests/test_posttrain_subsets.py tests/test_posttrain_routes.py tests/test_posttrain_combine.py tests/test_posttrain_translation.py tests/test_posttrain_maime.py tests/test_posttrain_instructions.py tests/test_posttrain_instruction_worker.py tests/test_posttrain_instruction_sources.py tests/test_posttrain_lid.py",
-    "latest_count": 279,
-    "selection_subset_translation_maime_instructions_lid_io_coverage": {
-      "branches": 394,
+    "command": "python -m pytest -q tests/test_posttrain_eval.py tests/test_posttrain_selection.py tests/test_posttrain_subsets.py tests/test_posttrain_routes.py tests/test_posttrain_combine.py tests/test_posttrain_translation.py tests/test_posttrain_maime.py tests/test_posttrain_instructions.py tests/test_posttrain_instruction_worker.py tests/test_posttrain_instruction_sources.py tests/test_posttrain_lid.py tests/test_posttrain_model.py",
+    "latest_count": 313,
+    "scoring_subsets_instructions_model_identity_native_routes_coverage": {
+      "branches": 506,
       "percent": 100,
-      "statements": 1244
+      "statements": 1673
     }
   },
-  "integration_commit": "c59a12ba968548572913533d667023d30b69731b",
-  "integration_tree": "65846f64a2d07824921996c3321944a13f327713",
+  "integration_commit": "be2a9fe73ce5eafe0d866be47ffe55c4bd768b1f",
+  "integration_tree": "e7ed3ccf198206c93f75bd4dc1760351de7ab2b7",
   "patch_applies_cleanly": true,
   "patch_file": "taskboard.patch",
-  "patch_sha256": "2cedfe15506ea2fe33b861fc99eda37fd04c25ae3240dc21f911a89152f0dc60",
+  "patch_sha256": "35aca1024f78352f9773117d70434dd549a7fea60b790ec3c6a5bd56526aa31c",
   "qualification_ledgers": [
     "qualification/native-routes-20261217.json",
     "qualification/sampled-selection-20261217.json",
@@ -24,11 +24,24 @@
     "qualification/instructions-20261217.json",
     "qualification/instruction-parity-20261217.json",
     "qualification/instruction-singleton-20261217.json",
-    "qualification/language-id-20261217.json"
+    "qualification/language-id-20261217.json",
+    "qualification/model-identity-original-failure-20261217.json",
+    "qualification/model-identity-20261217.json",
+    "qualification/native-model-identity-20261217.json"
   ],
   "repository": "https://github.com/OpenEuroLLM/oellm-eval",
-  "reproduced_tree": "65846f64a2d07824921996c3321944a13f327713",
+  "reproduced_tree": "e7ed3ccf198206c93f75bd4dc1760351de7ab2b7",
   "review": {
+    "checkpoint_identity_review": {
+      "artifact_scope": "full inference export bytes; path and timestamp independent; not weight-only equivalence or authenticated endpoint evidence",
+      "existing_producer_tests": 174,
+      "fixes_verified": [
+        "atime mutation false positive",
+        "unpinned alternate artifact selectors"
+      ],
+      "independent_adversarial_tests": 36,
+      "verdict": "no_blocking_findings"
+    },
     "conditions_verified": "Native tag/resource and WMT mode regressions pass. Final IF review conditions independently verified: reasoning/parser guards, exact-byte LID verification, bound-runtime official parity on 720 cases, production singleton-per-language grade/export, actual HTTP failure handling. LID unclosed-think and case-level mode regressions pass; actual native-candidate annotation confirms producer views. Reviewer did not execute these tests.",
     "correctness_model": "claude-opus-5-5",
     "editorial": "rewrite_accepted",
@@ -44,15 +57,19 @@
     "Native CPU/sample qualification used explicit synthetic fixtures where noted; simulated ancestry is retained.",
     "GPQA bounded source access was refused without authorization; no results invented.",
     "Multilingual IF grading runs unmodified official strict checks offline with pinned CPU sources/resources. Production strict parity omits unused native aggregate bootstrap; paired uncertainty is owned by selection. Actual HTTP generation fixture, injected service failure and singleton-per-language production grading/export passed. GPU inference remains unqualified.",
-    "Final-answer language annotations are an uncalibrated sanity diagnostic, not a selection floor. Native sampled candidates supply verified request/generation/problem evidence; numeric outputs abstain."
+    "Final-answer language annotations are an uncalibrated sanity diagnostic, not a selection floor. Native sampled candidates supply verified request/generation/problem evidence; numeric outputs abstain.",
+    "Independent producers retain the same full HF export identity; composition refuses missing, tampered or conflicting identities. Local models are hashed only at run boundaries. Whole-directory byte identity includes sidecars; use clean inference exports. HTTP identity remains declared with runtime_model_verified false. Native alternate-artifact selectors remain unsupported until pinned."
   ],
   "schema_version": 1,
   "scope": {
     "actual_lumi_sampled_inference": true,
+    "actual_tiny_model_native_cpu_inference": true,
     "adopted_consortium_policy": false,
     "all_matrix_adapters": false,
+    "authenticated_served_model_identity": false,
     "bounded_source_acquisition": true,
     "cross_environment_numerical_parity": false,
+    "cross_route_checkpoint_identity": true,
     "instruction_gpu_inference": false,
     "language_id_uncalibrated_diagnostic": true,
     "multilingual_instruction_cpu_grading": true,

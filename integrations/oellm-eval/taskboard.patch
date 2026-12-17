@@ -159,10 +159,10 @@ index 0000000..142403c
 +CPU tests: `python -m pytest tests/test_posttrain_eval.py`.
 diff --git a/docs/posttrain-instructions.md b/docs/posttrain-instructions.md
 new file mode 100644
-index 0000000..90d31f6
+index 0000000..5d9a58a
 --- /dev/null
 +++ b/docs/posttrain-instructions.md
-@@ -0,0 +1,122 @@
+@@ -0,0 +1,125 @@
 +# Instruction-following screens
 +
 +Run bounded multilingual instruction-following checks on two separate routes:
@@ -198,6 +198,9 @@ index 0000000..90d31f6
 +Copy `oellm/resources/posttrain-instruction-case.json` once per candidate (for
 +example `incumbent.json` and `treatment.json`) and fill in the checkpoint
 +identity, endpoint, server profile, and a fresh output path.
++Use the [same checkpoint content pin](posttrain-model-identity.md) across every
++route for this candidate. A server's model alias does not prove which weights it
++loaded; that limitation remains visible in the export.
 +
 +Key generation settings:
 +
@@ -368,12 +371,80 @@ index 0000000..5fb42ce
 +Math-Verify, reports, candidate export and paired selection passed with synthetic
 +answers. The retained qualification records that simulated inference and the
 +known source-window bias.
+diff --git a/docs/posttrain-model-identity.md b/docs/posttrain-model-identity.md
+new file mode 100644
+index 0000000..a6e1b57
+--- /dev/null
++++ b/docs/posttrain-model-identity.md
+@@ -0,0 +1,62 @@
++# Use one checkpoint across evaluation routes
++
++Evaluation runs independently of training. Supply a complete, retained Hugging
++Face inference export from any source—base model, SFT or RL—and a fresh attempt
++directory. No campaign file or prior hub training run is required.
++
++For Prime-RL, use its completed `weights/step_N` export. Native
++`WeightCheckpointManager` already gathers/converts weights and saves model config,
++generation config and tokenizer before marking the export `STABLE`. Its DCP
++training-state checkpoint is a different artifact. Do not implement another
++converter in the hub or pass trainer state to an evaluation runner.
++
++## Local model runs
++
++Set `model` to the HF export directory and `model_format` to `hf`. Sampled
++generation and native harness runs inventory its bytes before and after the run.
++They retain the identity in `model-artifact.json` and generation/attempt receipts.
++CPU grading, export and composition use those small receipts; they do not rehash
++the weights. Interrupted sampled generation checks the pin before continuing.
++
++To assert an already-selected checkpoint, pin it before scheduling:
++
++```sh
++python -m oellm.posttrain_model --model /retained/model-export \
++  --output /retained/model-export-pin.json
++```
++
++Put the printed digest in the case's `model_identity`. A different local artifact
++then fails before generation. The identity covers relative filenames, contents
++and sizes; it is unchanged by relocation or filesystem timestamps.
++
++Use a clean inference export directory. All files inside it participate in the
++identity, including any extra sidecars. Store logs, output attempts and the pin
++outside it. Canonical full weight files or complete named/indexed shards and
++tokenizer assets are required. This checks the export's shape and contents;
++the model engine still owns tensor/config loading and compatibility checks.
++
++The native route permits ordinary dtype, context, batching, parallelism and
++memory controls. Alternate tokenizer, adapter, GGUF, subfolder or config selectors
++are refused until their extra artifacts can be pinned. Materialize remote model
++revisions locally before running.
++
++## Served instruction models
++
++For Multi-IF or M-IFEval, put the same pin in `model_identity`, declare
++`model_format: hf`, and point the case at the server. The HTTP client checks its
++model alias and retains the declared serving profile, but cannot prove the
++server loaded those bytes. Exports preserve `endpoint_declared` evidence and
++`runtime_model_verified: false`; composition does not upgrade that claim.
++
++## Combining routes
++
++Every component must carry the same `model_identity` and consistent retained
++`model_evidence`, as well as the same candidate, round, family and simulation
++status. Candidate labels alone are insufficient. Different, missing or altered
++artifact identities are refused, even when benchmark names are disjoint.
++
++Old exports remain readable and old attempts can still be inspected or scored
++individually. Identity-less results cannot be combined into a verified candidate;
++rerun generation to acquire the missing evidence rather than inventing a pin
++afterward. These checks establish artifact consistency, not release admission,
++scientific validity, or authenticated producer/runtime history.
 diff --git a/docs/posttrain-native-routes.md b/docs/posttrain-native-routes.md
 new file mode 100644
-index 0000000..c0aa010
+index 0000000..cff09ee
 --- /dev/null
 +++ b/docs/posttrain-native-routes.md
-@@ -0,0 +1,127 @@
+@@ -0,0 +1,130 @@
 +# Native harness tasks in a selection round
 +
 +Use `posttrain_eval` for the sampled generation/grading route. For existing
@@ -404,6 +475,7 @@ index 0000000..c0aa010
 +  "protocol_id": "reviewed-native-protocol-01",
 +  "simulation": false,
 +  "model": "/path/to/checkpoint",
++  "model_format": "hf",
 +  "model_args": {"dtype": "bfloat16"},
 +  "subset_items": 20,
 +  "seed": 42,
@@ -483,12 +555,14 @@ index 0000000..c0aa010
 +  --output combined-candidate.json
 +```
 +
-+Parts must declare the same candidate, round, recipe family and simulation state,
++Parts must declare the same checkpoint content identity, candidate, round, recipe family and simulation state,
 +with no overlapping benchmark names. Use the same division into native parts for
 +every candidate. Composition preserves each part's identity and process outcome;
 +changed native protocols or populations still block comparisons. Keep the source
 +exports and their raw attempts. Combining does not establish that both producers
 +loaded the claimed weights; runtime and checkpoint checks remain separate.
++See [checkpoint identity](posttrain-model-identity.md) for local pins, supported
++HF exports, endpoint declarations and legacy-result handling.
 +
 +## Repeat the CPU integration check
 +
@@ -674,10 +748,10 @@ index 0000000..be65a7b
 +so the resulting qualification and selection remain simulated.
 diff --git a/oellm/posttrain_combine.py b/oellm/posttrain_combine.py
 new file mode 100644
-index 0000000..a697594
+index 0000000..c8cddb9
 --- /dev/null
 +++ b/oellm/posttrain_combine.py
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,140 @@
 +"""Combine disjoint native evaluation exports for one candidate and round.
 +
 +Keep the original exports and their raw attempt directories. Combining retains
@@ -689,6 +763,7 @@ index 0000000..a697594
 +import json
 +from pathlib import Path
 +
++from oellm import posttrain_model
 +from oellm.posttrain_selection import identity, need
 +
 +
@@ -698,6 +773,18 @@ index 0000000..a697594
 +        "Supply at least two candidate exports",
 +    )
 +    for part in parts:
++        model_id = posttrain_model.valid_identity(part.get("model_identity"))
++        need(
++            model_id
++            == posttrain_model.validate(
++                part.get("model_evidence"), simulation=part.get("simulation")
++            ),
++            "Export model_identity differs from retained model evidence",
++        )
++        need(
++            part.get("model_format") == "hf",
++            "Export model_format differs from retained model evidence",
++        )
 +        need(part.get("schema_version") == 1, "Unsupported candidate schema")
 +        need(type(part.get("simulation")) is bool, "Declare simulation on every export")
 +        need(
@@ -714,7 +801,7 @@ index 0000000..a697594
 +            all(isinstance(name, str) and name for name in part["benchmarks"]),
 +            "Invalid benchmark name",
 +        )
-+    for field in ("candidate", "round_id", "family", "simulation"):
++    for field in ("candidate", "round_id", "family", "simulation", "model_identity"):
 +        need(
 +            all(part.get(field) == parts[0].get(field) for part in parts),
 +            f"Exports differ in {field}",
@@ -754,6 +841,15 @@ index 0000000..a697594
 +    return {
 +        "schema_version": 1,
 +        "candidate": parts[0]["candidate"],
++        "model_identity": parts[0]["model_identity"],
++        "model_format": "hf",
++        "model_evidence": {
++            "identity": parts[0]["model_identity"],
++            "kind": "composed",
++            "format": "hf",
++            "components": [copy.deepcopy(part["model_evidence"]) for part in ordered],
++        },
++        "runtime_model_verified": False,
 +        "round_id": parts[0]["round_id"],
 +        "family": parts[0].get("family"),
 +        "simulation": parts[0]["simulation"],
@@ -798,10 +894,10 @@ index 0000000..a697594
 +    raise SystemExit(main())
 diff --git a/oellm/posttrain_eval.py b/oellm/posttrain_eval.py
 new file mode 100644
-index 0000000..dd28fad
+index 0000000..b0534cd
 --- /dev/null
 +++ b/oellm/posttrain_eval.py
-@@ -0,0 +1,1368 @@
+@@ -0,0 +1,1391 @@
 +"""Post-training evaluation for reasoning models: sampled avg@k with budget curves.
 +
 +Stages, each run where it belongs:
@@ -841,6 +937,7 @@ index 0000000..dd28fad
 +from importlib.metadata import version
 +from pathlib import Path
 +
++from oellm import posttrain_model
 +from oellm.posttrain_io import read_jsonl, save, sha, write_jsonl
 +
 +SUITE_PATH = Path(__file__).parent / "resources" / "posttrain-suite.yaml"
@@ -1513,11 +1610,26 @@ index 0000000..dd28fad
 +    """Generate all completions. Rerunning on an output folder without generation-complete.json
 +    resumes: finished requests are kept and only the rest are generated."""
 +    destination = Path(case["output"])
++    if (run_engine is not None or tokenizer is not None) and case.get(
++        "simulation"
++    ) is not True:
++        raise ValueError("Injected generation or tokenizer requires simulation true")
 +    if (destination / "generation-complete.json").exists():
 +        raise FileExistsError(f"{destination} already has a finished generation")
++    model_evidence = posttrain_model.bind(case)
++    if destination.resolve().is_relative_to(Path(case["model"]).resolve()):
++        raise ValueError("Keep evaluation outputs outside the model directory")
 +    resuming = (destination / "requests.jsonl").exists()
 +    destination.mkdir(parents=True, exist_ok=True)
 +    suite = load_suite(case.get("suite"))
++    model_pin = destination / "model-artifact.json"
++    if resuming:
++        if not model_pin.exists() or json.loads(model_pin.read_text()) != model_evidence:
++            raise ValueError(
++                "Model artifact changed or legacy attempt has no pin; use a fresh attempt"
++            )
++    else:
++        save(model_pin, model_evidence)
 +    if resuming and json.loads((destination / "suite.json").read_text()) != json.loads(
 +        json.dumps(suite)
 +    ):
@@ -1569,10 +1681,16 @@ index 0000000..dd28fad
 +            versions[name] = importlib.metadata.version(name)
 +    except Exception:
 +        pass
++    if posttrain_model.bind(case) != model_evidence:
++        raise ValueError(
++            "Model artifact changed during generation; preserve the incomplete attempt"
++        )
 +    save(
 +        destination / "generation-complete.json",
 +        {
 +            "case": case,
++            "model_evidence": model_evidence,
++            "model_artifact_sha256": sha(model_pin),
 +            "status": status,
 +            "error": error,
 +            "requests": len(requests),
@@ -1883,6 +2001,7 @@ index 0000000..dd28fad
 +        {
 +            "rows": len(rows),
 +            "generations_sha256": receipt["generations_sha256"],
++            "generation_sha256": sha(root / "generation-complete.json"),
 +            "requests_sha256": receipt["requests_sha256"],
 +            "suite_sha256": sha(root / "suite.json"),
 +            "grades_sha256": sha(path),
@@ -2645,10 +2764,10 @@ index 0000000..61f97f7
 +    print(json.dumps(run(json.load(sys.stdin)), allow_nan=False))
 diff --git a/oellm/posttrain_instructions.py b/oellm/posttrain_instructions.py
 new file mode 100644
-index 0000000..bca752d
+index 0000000..c82e216
 --- /dev/null
 +++ b/oellm/posttrain_instructions.py
-@@ -0,0 +1,889 @@
+@@ -0,0 +1,900 @@
 +"""Bounded official instruction-following evaluations with retained conversations.
 +
 +Multi-IF uses each candidate's actual previous responses. M-IFEval is single-turn.
@@ -2664,6 +2783,7 @@ index 0000000..bca752d
 +import urllib.request
 +from pathlib import Path
 +
++from oellm import posttrain_model
 +from oellm.posttrain_eval import final_answer
 +from oellm.posttrain_io import read_jsonl, save, sha, write_jsonl
 +from oellm.posttrain_selection import identity, need
@@ -2994,6 +3114,7 @@ index 0000000..bca752d
 +        "Declare positive max_tokens",
 +    )
 +    settings = protocol_settings(case)
++    model_evidence = posttrain_model.bind(case, endpoint=True)
 +    manifest, rows = problems(case["problems"])
 +    root = Path(case["output"])
 +    root.mkdir(parents=True, exist_ok=False)
@@ -3046,6 +3167,7 @@ index 0000000..bca752d
 +        root / "generation.json",
 +        {
 +            "case_sha256": sha(root / "case.json"),
++            "model_evidence": model_evidence,
 +            "source_manifest_sha256": sha(root / "source-manifest.json"),
 +            "traces_sha256": sha(root / "traces.jsonl"),
 +            "adapter_sha256": adapter_hash,
@@ -3193,6 +3315,11 @@ index 0000000..bca752d
 +    root = Path(case["output"])
 +    receipt = json.loads((root / "generation.json").read_text())
 +    need(json.loads((root / "case.json").read_text()) == case, "Generation case changed")
++    if receipt.get("model_evidence") is not None:
++        need(
++            receipt["model_evidence"] == posttrain_model.bind(case, endpoint=True),
++            "Model identity differs from instruction generation",
++        )
 +    for name, field in (
 +        ("case.json", "case_sha256"),
 +        ("source-manifest.json", "source_manifest_sha256"),
@@ -3443,7 +3570,10 @@ index 0000000..bca752d
 +        "candidate": name,
 +        "family": case.get("family"),
 +        "model": case["model"],
-+        "model_identity": case.get("model_identity"),
++        **posttrain_model.exported(
++            json.loads((root / "generation.json").read_text()).get("model_evidence"),
++            simulation=case["simulation"],
++        ),
 +        "round_id": round_id,
 +        "protocol_id": identity(protocol),
 +        "population_id": identity(manifest),
@@ -4054,12 +4184,314 @@ index 0000000..23eb503
 +                raise ValueError(
 +                    f"No usable mAIME rows in source window {language}/{exam}"
 +                )
+diff --git a/oellm/posttrain_model.py b/oellm/posttrain_model.py
+new file mode 100644
+index 0000000..7e4713f
+--- /dev/null
++++ b/oellm/posttrain_model.py
+@@ -0,0 +1,296 @@
++"""Content identity of a model artifact, independent of training or campaign state.
++
++An inventory proves retained bytes, not that an endpoint served those weights.
++"""
++
++import argparse
++import hashlib
++import json
++import os
++import re
++from pathlib import Path, PurePosixPath
++
++from oellm.posttrain_io import save
++
++
++def digest(value):
++    return (
++        "sha256:"
++        + hashlib.sha256(
++            json.dumps(
++                value, sort_keys=True, separators=(",", ":"), ensure_ascii=False
++            ).encode()
++        ).hexdigest()
++    )
++
++
++def need(condition, message):
++    if not condition:
++        raise ValueError(message)
++
++
++def valid_identity(value):
++    need(
++        isinstance(value, str) and re.fullmatch(r"sha256:[0-9a-f]{64}", value),
++        "Declare a SHA256 model_identity; old identity-less exports cannot be combined",
++    )
++    return value
++
++
++def hf_layout(files):
++    """Recognize a full inference export; actual model loading belongs to the engine."""
++    need(
++        "config.json" in files and "tokenizer_config.json" in files,
++        "HF inference artifacts need model and tokenizer configs; do not pass a DCP checkpoint",
++    )
++    need(
++        any(
++            name in files
++            for name in (
++                "tokenizer.json",
++                "tokenizer.model",
++                "spiece.model",
++                "sentencepiece.bpe.model",
++                "vocab.json",
++                "vocab.txt",
++            )
++        ),
++        "HF inference artifact is missing tokenizer vocabulary",
++    )
++    weights = {
++        name
++        for name in files
++        if "/" not in name
++        and (
++            name.endswith(".safetensors")
++            or name.startswith("pytorch_model")
++            and name.endswith(".bin")
++        )
++    }
++    if weights in ({"model.safetensors"}, {"pytorch_model.bin"}):
++        need(
++            all(files[name]["bytes"] > 0 for name in weights),
++            "Model weight file is empty",
++        )
++        return
++    matches = [
++        re.fullmatch(r"(model|pytorch_model)-(\d+)-of-(\d+)\.(safetensors|bin)", name)
++        for name in weights
++    ]
++    need(
++        weights and all(matches),
++        "Use full HF weights, not trainer state or adapter-only files",
++    )
++    groups = {(m[1], int(m[3]), m[4]) for m in matches}
++    count = int(matches[0][3])
++    index = (
++        "model.safetensors.index.json"
++        if matches[0][4] == "safetensors"
++        else "pytorch_model.bin.index.json"
++    )
++    need(
++        len(groups) == 1
++        and count == len(weights)
++        and {int(m[2]) for m in matches} == set(range(1, count + 1))
++        and index in files
++        and all(files[name]["bytes"] > 0 for name in weights),
++        "HF inference artifact has incomplete indexed weight shards",
++    )
++
++
++def stamp(stat):
++    # Hashing may update atime; it does not mean the artifact bytes changed.
++    return (
++        stat.st_dev,
++        stat.st_ino,
++        stat.st_mode,
++        stat.st_size,
++        stat.st_mtime_ns,
++        stat.st_ctime_ns,
++    )
++
++
++def inventory(model):
++    root = Path(model)
++    need(
++        root.is_dir(),
++        "Use a retained local model directory; materialize remote model revisions first",
++    )
++    paths = sorted(root.rglob("*"))
++    need(
++        not any(p.is_symlink() and p.is_dir() for p in paths),
++        "Model inventory does not follow directory symlinks",
++    )
++    files, observed = {}, {}
++    for path in paths:
++        if path.is_dir():
++            continue
++        need(path.is_file(), "Model inventory requires regular files")
++        before = stamp(path.stat())
++        with path.open("rb") as stream:
++            need(
++                stamp(os.fstat(stream.fileno())) == before,
++                "Model file changed before opening",
++            )
++            sha = hashlib.file_digest(stream, "sha256").hexdigest()
++            need(
++                stamp(os.fstat(stream.fileno())) == before,
++                "Model files changed while hashing",
++            )
++        need(stamp(path.stat()) == before, "Model file replaced while hashing")
++        key = path.relative_to(root).as_posix()
++        files[key] = {"sha256": sha, "bytes": before[3]}
++        observed[path] = before
++    need(
++        files
++        and sorted(root.rglob("*")) == paths
++        and all(stamp(path.stat()) == stat for path, stat in observed.items()),
++        "Model inventory is empty or changed while hashing",
++    )
++    hf_layout(files)
++    identity = digest({"format": "hf", "files": files})
++    return {"identity": identity, "format": "hf", "kind": "local_files", "files": files}
++
++
++def bind(case, *, endpoint=False):
++    """Bind local bytes, or retain an explicit unverified endpoint/fixture claim."""
++    expected = case.get("model_identity")
++    need(
++        case.get("model_format", "hf") == "hf",
++        "This evaluator accepts HF inference artifacts",
++    )
++    runtime_args = {
++        "dtype",
++        "max_length",
++        "max_model_len",
++        "tensor_parallel_size",
++        "data_parallel_size",
++        "gpu_memory_utilization",
++        "device",
++        "batch_size",
++        "max_batch_size",
++        "parallelize",
++        "trust_remote_code",
++        "max_num_seqs",
++        "enable_prefix_caching",
++        "enforce_eager",
++    }
++    need(
++        not set(case.get("model_args", {})) - runtime_args,
++        "Unsupported model_args: export one complete HF artifact; alternate artifact/tokenizer/config selectors need separate pin support",
++    )
++    if endpoint:
++        return {
++            "identity": valid_identity(expected),
++            "format": "hf",
++            "kind": "synthetic_declared"
++            if case.get("simulation") is True
++            else "endpoint_declared",
++        }
++    if Path(case["model"]).is_dir():
++        result = inventory(case["model"])
++        need(
++            expected is None or valid_identity(expected) == result["identity"],
++            "Local model files differ from declared model_identity",
++        )
++        return result
++    need(
++        case.get("simulation") is True,
++        "Use a retained local model directory; nonlocal fixtures require simulation true",
++    )
++    return {
++        "identity": valid_identity(expected),
++        "format": "hf",
++        "kind": "synthetic_declared",
++    }
++
++
++def validate(evidence, *, simulation):
++    need(isinstance(evidence, dict), "Missing model identity evidence")
++    identity = valid_identity(evidence.get("identity"))
++    need(
++        evidence.get("format") == "hf",
++        "Model identity requires explicit HF inference format",
++    )
++    kind = evidence.get("kind")
++    need(
++        kind in ("local_files", "endpoint_declared", "synthetic_declared", "composed"),
++        "Unknown model identity binding",
++    )
++    if kind == "local_files":
++        files = evidence.get("files")
++        need(isinstance(files, dict) and files, "Missing model file inventory")
++        for name, entry in files.items():
++            need(
++                isinstance(name, str)
++                and name
++                and not PurePosixPath(name).is_absolute()
++                and ".." not in PurePosixPath(name).parts
++                and str(PurePosixPath(name)) == name,
++                "Model inventory needs relative canonical file names",
++            )
++            need(
++                isinstance(entry, dict)
++                and set(entry) == {"sha256", "bytes"}
++                and type(entry["bytes"]) is int
++                and entry["bytes"] >= 0,
++                "Model inventory needs file digests and sizes",
++            )
++            valid_identity("sha256:" + str(entry["sha256"]))
++        hf_layout(files)
++        need(
++            identity == digest({"format": "hf", "files": files}),
++            "Model identity differs from file inventory",
++        )
++    elif kind == "synthetic_declared":
++        need(simulation is True, "Synthetic model identity requires simulation")
++    elif kind == "composed":
++        components = evidence.get("components")
++        need(
++            isinstance(components, list) and components,
++            "Missing component model bindings",
++        )
++        need(
++            all(validate(part, simulation=simulation) == identity for part in components),
++            "Component model identities differ",
++        )
++    return identity
++
++
++def exported(evidence, *, simulation):
++    """Retain old exports for inspection without inventing an artifact identity."""
++    return {
++        "model_identity": validate(evidence, simulation=simulation) if evidence else None,
++        "model_evidence": evidence,
++        "model_format": evidence["format"] if evidence else None,
++        "runtime_model_verified": False,
++    }
++
++
++def retained(path, expected_sha256):
++    """Parse exactly the receipt bytes whose digest was checked."""
++    data = Path(path).read_bytes()
++    need(
++        hashlib.sha256(data).hexdigest() == expected_sha256.removeprefix("sha256:"),
++        "Model artifact receipt changed",
++    )
++    return json.loads(data)
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--model", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    args = parser.parse_args()
++    need(not args.output.exists(), "Preserve the previous model inventory")
++    need(
++        not args.output.resolve().is_relative_to(args.model.resolve()),
++        "Store the model inventory outside the model directory",
++    )
++    evidence = inventory(args.model)
++    save(args.output, evidence)
++    print(evidence["identity"])
++
++
++if __name__ == "__main__":
++    main()
 diff --git a/oellm/posttrain_routes.py b/oellm/posttrain_routes.py
 new file mode 100644
-index 0000000..521180d
+index 0000000..07a2f94
 --- /dev/null
 +++ b/oellm/posttrain_routes.py
-@@ -0,0 +1,579 @@
+@@ -0,0 +1,615 @@
 +"""Run bounded native lm-eval tasks and retain their per-item scores.
 +
 +Task authors supply native YAML referring to local JSON/JSONL snapshots. This
@@ -4080,6 +4512,8 @@ index 0000000..521180d
 +from pathlib import Path
 +
 +import yaml
++
++from oellm import posttrain_model
 +
 +
 +class _TaskLoader(yaml.SafeLoader):
@@ -4479,7 +4913,16 @@ index 0000000..521180d
 +
 +def run(request, output, *, python=sys.executable, runner=subprocess.run):
 +    validate_request(request)
++    _need(
++        runner is subprocess.run or request["simulation"] is True,
++        "Injected native process requires simulation",
++    )
++    model_evidence = posttrain_model.bind(request)
 +    output = Path(output).resolve()
++    _need(
++        not output.is_relative_to(Path(request["model"]).resolve()),
++        "Keep evaluation outputs outside the model directory",
++    )
 +    _need(
 +        all(
 +            not output.is_relative_to(Path(job["task_file"]).parent)
@@ -4489,6 +4932,7 @@ index 0000000..521180d
 +    )
 +    output.mkdir(parents=True, exist_ok=False)
 +    _write(output / "request.json", request)
++    _write(output / "model-artifact.json", model_evidence)
 +    attempts = []
 +    for index, job in enumerate(request["jobs"]):
 +        root = output / f"job-{index:03d}"
@@ -4516,11 +4960,17 @@ index 0000000..521180d
 +        status.update(benchmark=job["benchmark"], directory=root.name)
 +        _write(root / "process.json", status)
 +        attempts.append(status)
++    _need(
++        posttrain_model.bind(request) == model_evidence,
++        "Model artifact changed during native evaluation",
++    )
 +    _write(
 +        output / "attempt.json",
 +        {
 +            "schema_version": 1,
 +            "request_id": identity(request),
++            "model_evidence": model_evidence,
++            "model_artifact_sha256": file_identity(output / "model-artifact.json"),
 +            "simulation": request["simulation"],
 +            "jobs": attempts,
 +        },
@@ -4534,6 +4984,23 @@ index 0000000..521180d
 +    request = validate_request(_json(output / "request.json"))
 +    attempt = _json(output / "attempt.json")
 +    _need(attempt["request_id"] == identity(request), "Attempt request changed")
++    model_evidence = attempt.get("model_evidence")
++    if model_evidence is not None:
++        _need(
++            posttrain_model.retained(
++                output / "model-artifact.json", attempt["model_artifact_sha256"]
++            )
++            == model_evidence,
++            "Native model artifact receipt changed",
++        )
++        _need(
++            request.get("model_identity", model_evidence["identity"])
++            == model_evidence["identity"],
++            "Request model identity differs from native attempt",
++        )
++    model_fields = posttrain_model.exported(
++        model_evidence, simulation=request["simulation"]
++    )
 +    _need(len(attempt["jobs"]) == len(request["jobs"]), "Attempt job population differs")
 +    benchmarks, files = {}, {}
 +    for index, job in enumerate(request["jobs"]):
@@ -4585,6 +5052,7 @@ index 0000000..521180d
 +    return {
 +        "schema_version": 1,
 +        "candidate": request["candidate"],
++        **model_fields,
 +        "family": request.get("family"),
 +        "round_id": request["round_id"],
 +        "protocol_id": protocol_identity(request),
@@ -4641,10 +5109,10 @@ index 0000000..521180d
 +    sys.exit(main())
 diff --git a/oellm/posttrain_selection.py b/oellm/posttrain_selection.py
 new file mode 100644
-index 0000000..21c4486
+index 0000000..98cb259
 --- /dev/null
 +++ b/oellm/posttrain_selection.py
-@@ -0,0 +1,796 @@
+@@ -0,0 +1,821 @@
 +"""Taskboard #464 candidate comparisons, independent of the inference engine.
 +
 +Inputs are retained per-question scores from native scorers. This module performs
@@ -5260,7 +5728,7 @@ index 0000000..21c4486
 +
 +def native_candidate(case_path, candidate_name, round_id, simulation):
 +    """Import a verified native sampled report without inventing eligibility facts."""
-+    from oellm import posttrain_eval
++    from oellm import posttrain_eval, posttrain_model
 +
 +    case = posttrain_eval.load_case(case_path)
 +    root = Path(case["output"])
@@ -5281,6 +5749,25 @@ index 0000000..21c4486
 +    generation = json.loads((root / "generation-complete.json").read_text())
 +    need(generation["case"] == case, "Native case changed after generation")
 +    need(
++        case.get("simulation") is not True or simulation is True,
++        "Synthetic generation cannot be exported as real",
++    )
++    model_evidence = generation.get("model_evidence")
++    if model_evidence is not None:
++        model_pin = root / "model-artifact.json"
++        need(
++            posttrain_model.retained(model_pin, generation["model_artifact_sha256"])
++            == model_evidence,
++            "Model artifact receipt differs from generation",
++        )
++        need(
++            case.get("model_identity", model_evidence["identity"])
++            == model_evidence["identity"],
++            "Case model identity differs from generation",
++        )
++        evidence["model-artifact.json"] = "sha256:" + sha(model_pin)
++    model_fields = posttrain_model.exported(model_evidence, simulation=simulation)
++    need(
 +        sha(Path(case["problems"]) / "manifest.json")
 +        == generation["problems_manifest_sha256"],
 +        "Native problem manifest changed",
@@ -5292,6 +5779,11 @@ index 0000000..21c4486
 +        "Retained report does not match its native grading inputs",
 +    )
 +    grading = json.loads((root / "grades-complete.json").read_text())
++    need(
++        model_evidence is None
++        or grading.get("generation_sha256") == sha(root / "generation-complete.json"),
++        "Grading receipt does not bind model identity from generation",
++    )
 +    for filename, key in (
 +        ("generations.jsonl", "generations_sha256"),
 +        ("requests.jsonl", "requests_sha256"),
@@ -5371,6 +5863,7 @@ index 0000000..21c4486
 +    return {
 +        "schema_version": 1,
 +        "candidate": candidate_name,
++        **model_fields,
 +        "family": case.get("family"),
 +        "round_id": round_id,
 +        "protocol_id": identity(protocol),
@@ -5814,14 +6307,15 @@ index 0000000..4296830
 +            raise ValueError(f"No usable WMT24++ segments in bounded window for {pair}")
 diff --git a/oellm/resources/posttrain-instruction-case.json b/oellm/resources/posttrain-instruction-case.json
 new file mode 100644
-index 0000000..a955342
+index 0000000..5ec1e3b
 --- /dev/null
 +++ b/oellm/resources/posttrain-instruction-case.json
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,22 @@
 +{
 +  "problems": "/retained/if-01/problems",
 +  "output": "/retained/if-01/incumbent-attempt-01",
 +  "model": "checkpoint-alias",
++  "model_format": "hf",
 +  "model_identity": "sha256:REPLACE_WITH_CHECKPOINT_INVENTORY_HASH",
 +  "endpoint": "http://127.0.0.1:8000/v1",
 +  "simulation": false,
@@ -6965,16 +7459,16 @@ index 0000000..63436bb
 +}
 diff --git a/qualification/instruction-singleton-20261217.json b/qualification/instruction-singleton-20261217.json
 new file mode 100644
-index 0000000..cc154b8
+index 0000000..05be495
 --- /dev/null
 +++ b/qualification/instruction-singleton-20261217.json
 @@ -0,0 +1,339 @@
 +{
 +  "candidate_evidence": {
-+    "case.json": "sha256:151886ebf3889a69d4637d317f3709f1bc61b8770593b5673d039285740e2a7c",
-+    "generation.json": "sha256:9d3a6b7473a69c2141cf4f584f26748f16ac421c8322b6924ad2c2736c85ff62",
++    "case.json": "sha256:669962118afc7a21b52149ae6cbf76428e95b4fdede516bd60bbb0eb78643c98",
++    "generation.json": "sha256:42bae374558bafbfbd7b1ee494df352f44ad74f2a692d62b15f9f3370eac69e5",
 +    "grades.json": "sha256:b273dc53099a627f1bd14a3184ce64942f7b5bdf6563d979719d098fd6244814",
-+    "grading.json": "sha256:73cc3059c8a5fe304a43b37a4e992254a7d32604817d93d6fe36eb41e4f042fc",
++    "grading.json": "sha256:9cf4af946f2aa848bddcf4a434f91b5a438d33ef918bcb6afd4bacaa6342711a",
 +    "source-manifest.json": "sha256:06d7170d146a2e4ad82a77e056ecfa74bf976bc79adfa882102deec6f3d29b77",
 +    "traces.jsonl": "sha256:fed4ef0f8be52c4db9a7e1b87ef699f01787d3e24bf07812329d5091ce24a051"
 +  },
@@ -7294,7 +7788,7 @@ index 0000000..cc154b8
 +  ],
 +  "parity_scope": "official strict per-instruction booleans; unused native bootstrap omitted",
 +  "production_generate_grade_export": true,
-+  "qualifier_sha256": "9a7185a54271332558da478a205a505668476d33728a6b265ce6fc6874847c07",
++  "qualifier_sha256": "8413cbaecfdf0aedfd6776aa0844356c7084f797c3b7919a29605e9369d1fa0e",
 +  "runtime_pin_id": "sha256:2dfb9265416df754e40bc82a664c8cf6734a5a0f8a24630221a9938892ee3269",
 +  "schema_version": 1,
 +  "scope": "Actual offline official strict checks on one real Multi-IF conversation per language through production HTTP generation, grading and export with constructed responses; the unused aggregate bootstrap is omitted, allowing one-item language cohorts. No GPU inference.",
@@ -7724,10 +8218,10 @@ index 0000000..0fbb2bd
 +    qualify(args.source_root, args.output, args.golden)
 diff --git a/qualification/instruction_singleton.py b/qualification/instruction_singleton.py
 new file mode 100644
-index 0000000..8c648bd
+index 0000000..a57f016
 --- /dev/null
 +++ b/qualification/instruction_singleton.py
-@@ -0,0 +1,93 @@
+@@ -0,0 +1,94 @@
 +"""Exercise official Multi-IF strict parity with one conversation per language."""
 +
 +import argparse
@@ -7770,6 +8264,7 @@ index 0000000..8c648bd
 +        "simulation": True,
 +        "max_tokens": 4096,
 +        "model": "synthetic",
++        "model_identity": "sha256:" + sha(Path(__file__)),
 +        "seed": 464,
 +    }
 +    with fixture_server() as endpoint:
@@ -7823,16 +8318,16 @@ index 0000000..8c648bd
 +    qualify(args.source_root, args.output)
 diff --git a/qualification/instructions-20261217.json b/qualification/instructions-20261217.json
 new file mode 100644
-index 0000000..6001aa4
+index 0000000..23cd6bb
 --- /dev/null
 +++ b/qualification/instructions-20261217.json
 @@ -0,0 +1,766 @@
 +{
 +  "module_sha256": {
 +    "posttrain_instruction_worker.py": "0eadd5edf87263e0805df9476aceb0c93f404244a18e50d93272a6891e0b8092",
-+    "posttrain_instructions.py": "703b2566ba9ca557e243010ef352ac46871b1bfa8164650a4fa08b89984d1fd0"
++    "posttrain_instructions.py": "cc75b5fd8f8ac79ff7deaefff9f1436a1154a0970722b02e72df2d3303764db0"
 +  },
-+  "qualifier_sha256": "25d0e0384a66997e38356d51ef181030bd972b0efac5c1424b69754e9bbcc118",
++  "qualifier_sha256": "673b418c1e780907404df017bf91fb31a3e1b8c625c92e58b54c024e7156640e",
 +  "routes": {
 +    "mifeval": {
 +      "actual_http_inference_fixture": true,
@@ -8595,10 +9090,10 @@ index 0000000..6001aa4
 +}
 diff --git a/qualification/instructions.py b/qualification/instructions.py
 new file mode 100644
-index 0000000..03f17d4
+index 0000000..8678abe
 --- /dev/null
 +++ b/qualification/instructions.py
-@@ -0,0 +1,206 @@
+@@ -0,0 +1,207 @@
 +"""Actual official IF CPU graders on bounded source rows, synthetic generation."""
 +
 +import argparse
@@ -8693,6 +9188,7 @@ index 0000000..03f17d4
 +                "simulation": True,
 +                "max_tokens": 4096,
 +                "model": "synthetic",
++                "model_identity": "sha256:" + sha(Path(__file__)),
 +                "seed": 464,
 +            }
 +
@@ -9282,7 +9778,7 @@ index 0000000..615da01
 +}
 diff --git a/qualification/maime-20261217.json b/qualification/maime-20261217.json
 new file mode 100644
-index 0000000..8bdf1a5
+index 0000000..25b3389
 --- /dev/null
 +++ b/qualification/maime-20261217.json
 @@ -0,0 +1,208 @@
@@ -9295,7 +9791,7 @@ index 0000000..8bdf1a5
 +    "real_math_verify": true
 +  },
 +  "difference": 0.25,
-+  "qualifier_sha256": "4677a7e1c72bb980d64a5bd822d6af61a4051faa668f4d97ebd29f434265118f",
++  "qualifier_sha256": "9bfb46e5dc2129eb9106af0bee038811984dadfcab9605f585ae53d3d909f012",
 +  "schema_version": 1,
 +  "scope": "Real bounded Danish/Finnish I/II inputs; first-four source window favors easier problem positions and is not comparable to published scores. Synthetic generation/tokenizer. Source flaw preserved as explicit content-bound quarantine. Selection is ranked independently per language and exam, so Danish/Finnish select different problems in both years. Danish 2026 exam I additionally excludes da/0. No cross-language paired claim.",
 +  "simulation": true,
@@ -9481,14 +9977,14 @@ index 0000000..8bdf1a5
 +    }
 +  },
 +  "source_sha256": {
-+    "posttrain_eval.py": "cd4e8f7484f3d2a1192074af9b24b6e5bef647c34a98afadbc544be2950b34aa",
-+    "posttrain_io.py": "33499be17b6a2cf45fd9ffd0d78451a24986e95a7520197509d180de0f93d529",
++    "posttrain_eval.py": "2ffdde433b8ac01962f0e6a4f2133cdd2e221a6e29b6c4dd252974b187b100a0",
++    "posttrain_io.py": "36adbdfba913aad62a026c3831c53e5367686cc03c8d17a91de4ffc135229a50",
 +    "posttrain_maime.py": "d0812fd3ac2809e46379668ad1652a13addeba1bba2510356c98213cfe0f9b08",
-+    "posttrain_selection.py": "59753c20088e90bf8010136058549aa688855c1eced5717ba327b961c2f6dac8",
++    "posttrain_selection.py": "31f0da8ab805af849d306c56186243dcc1df4e1cd190281a0bd1ef5aa3f171e9",
 +    "posttrain_subsets.py": "58690696a84048c49524ef64726a758dab68ceca6c1d5016d466feb272f50b59",
 +    "resources/posttrain-taskboard-suite.yaml": "895b5def5db9aa3e8050fce48a422a82c444ba79b0315fca0fd03a2459454a34"
 +  },
-+  "tokenizer_fixture_sha256": "c4744375635032358b487335c524d1f0404c293aca8d65e7d5430cb0ad1f7b0d",
++  "tokenizer_fixture_sha256": "2cdf03d4abee07bc740719f31af978b4948cbc228755761d5ef6bd77a007b8c9",
 +  "versions": {
 +    "datasets": "5.2.0",
 +    "math-verify": "0.9.0"
@@ -9696,10 +10192,10 @@ index 0000000..b5587a7
 +}
 diff --git a/qualification/maime.py b/qualification/maime.py
 new file mode 100644
-index 0000000..fe3abc4
+index 0000000..708d34c
 --- /dev/null
 +++ b/qualification/maime.py
-@@ -0,0 +1,164 @@
+@@ -0,0 +1,169 @@
 +"""Real bounded mAIME rows and native Math-Verify, with explicit fake inference."""
 +
 +import argparse
@@ -9713,7 +10209,7 @@ index 0000000..fe3abc4
 +from qualification.posttrain_selection import TokenizerFixture
 +
 +
-+def qualify(problems, output):
++def qualify(problems, output, model=None):
 +    output.mkdir(parents=True, exist_ok=False)
 +    suite = Path(pe.__file__).parent / "resources/posttrain-taskboard-suite.yaml"
 +    manifest = json.loads((problems / "manifest.json").read_text())
@@ -9756,6 +10252,8 @@ index 0000000..fe3abc4
 +        case = {
 +            "schema": 1,
 +            "model": "synthetic",
++            "simulation": True,
++            "model_identity": "sha256:" + sha(Path(__file__)),
 +            "model_name": name,
 +            "problems": str(problems),
 +            "output": str(output / name),
@@ -9766,6 +10264,9 @@ index 0000000..fe3abc4
 +            "tp": 1,
 +            "benchmarks": names,
 +        }
++        if model is not None:
++            case["model"] = str(model)
++            case.pop("model_identity")
 +        case_path = output / f"{name}.json"
 +        save(case_path, case)
 +
@@ -9864,6 +10365,235 @@ index 0000000..fe3abc4
 +    parser.add_argument("--output", type=Path, required=True)
 +    args = parser.parse_args()
 +    print(json.dumps(qualify(args.problems.resolve(), args.output.resolve()), indent=2))
+diff --git a/qualification/model-identity-20261217.json b/qualification/model-identity-20261217.json
+new file mode 100644
+index 0000000..98e18b8
+--- /dev/null
++++ b/qualification/model-identity-20261217.json
+@@ -0,0 +1,46 @@
++{
++  "combined_benchmarks": [
++    "local-fixture",
++    "maime_2025",
++    "maime_2026",
++    "multiif_t1",
++    "multiif_t2",
++    "multiif_t3",
++    "wmt24pp",
++    "wmt24pp_reverse_diagnostic"
++  ],
++  "component_bindings": [
++    "local_files",
++    "local_files",
++    "local_files",
++    "synthetic_declared"
++  ],
++  "model_format": "hf",
++  "model_identity": "sha256:b403d1a9b281b8da12a1711c9955febebcc4478ef98c09cf3b6e17934b6300a2",
++  "module_sha256": {
++    "posttrain_combine.py": "1ac81535e0163982f9f14947a59ec780aea21e9185016d9935c35f5dad16862f",
++    "posttrain_eval.py": "2ffdde433b8ac01962f0e6a4f2133cdd2e221a6e29b6c4dd252974b187b100a0",
++    "posttrain_instructions.py": "cc75b5fd8f8ac79ff7deaefff9f1436a1154a0970722b02e72df2d3303764db0",
++    "posttrain_model.py": "d200cfd7ddbff4417d343552b09fc251a2648f6ddf8f0a2654ad467e62b787ec",
++    "posttrain_routes.py": "a79ce76b0fdc7220f90fdb0b854b2b0dde3d2ebdba6e4ca348e91c255f227005",
++    "posttrain_selection.py": "31f0da8ab805af849d306c56186243dcc1df4e1cd190281a0bd1ef5aa3f171e9"
++  },
++  "qualifier_sha256": "4b1d68b76a06ca169c42db4529e9a4e8994ca177aecdb5428bcad1188ed0831f",
++  "refusals": {
++    "conflict": "Exports differ in model_identity",
++    "missing": "Declare a SHA256 model_identity; old identity-less exports cannot be combined",
++    "tampered": "Export model_identity differs from retained model evidence"
++  },
++  "retained_exports": {
++    "instruction-candidate.json": "7f844eceb44170d97ed53eadcdd19750675f9e5f820c4d1ff117530ceb942802",
++    "maime-candidate.json": "2ea76974a15bbc34754752a67ce5f636b0dfece00dcb6818d79c904e8cb44601",
++    "native-candidate.json": "76616961622aa5d7395a4813257255b8e7c5d809c0ccda8b451e312ec8b33c18",
++    "translation-candidate.json": "ea81dfe063068eaf83657893e98b700cd307a8871fcb78811141b0a3a6162cb7"
++  },
++  "runtime_model_verified": false,
++  "same_artifact_composition_passed": true,
++  "schema_version": 1,
++  "scope": "Actual tiny-model native lm-eval CPU inference plus real bounded mAIME, translation and Multi-IF official CPU grading with shimmed sampled/HTTP inference. One HF artifact identity across independent producers; no GPU inference or authenticated served-weight claim.",
++  "simulation": true,
++  "status": "passed"
++}
+diff --git a/qualification/model-identity-original-failure-20261217.json b/qualification/model-identity-original-failure-20261217.json
+new file mode 100644
+index 0000000..4d69f0a
+--- /dev/null
++++ b/qualification/model-identity-original-failure-20261217.json
+@@ -0,0 +1,48 @@
++{
++  "schema_version": 1,
++  "simulation": true,
++  "status": "original_defect_reproduced",
++  "source_commit": "c59a12ba968548572913533d667023d30b69731b",
++  "module_sha256": "a8f6d23a65211e8cf8503c6390a6578fcbd5d1c5824b9809f84e606fe9f8dcee",
++  "inputs": [
++    {
++      "schema_version": 1,
++      "candidate": "same-label",
++      "round_id": "r",
++      "protocol_id": "p-maime",
++      "population_id": "q-maime",
++      "simulation": true,
++      "process_succeeded": true,
++      "model_identity": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++      "benchmarks": {
++        "maime": {
++          "role": "dev"
++        }
++      }
++    },
++    {
++      "schema_version": 1,
++      "candidate": "same-label",
++      "round_id": "r",
++      "protocol_id": "p-multiif_t3",
++      "population_id": "q-multiif_t3",
++      "simulation": true,
++      "process_succeeded": true,
++      "model_identity": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++      "benchmarks": {
++        "multiif_t3": {
++          "role": "dev"
++        }
++      }
++    }
++  ],
++  "observed": {
++    "composition_accepted": true,
++    "model_identity_retained": false,
++    "benchmarks": [
++      "maime",
++      "multiif_t3"
++    ]
++  },
++  "required_behavior": "Refuse missing, inconsistent or different model content identities regardless of matching candidate labels."
++}
+diff --git a/qualification/model_identity.py b/qualification/model_identity.py
+new file mode 100644
+index 0000000..7e9d71c
+--- /dev/null
++++ b/qualification/model_identity.py
+@@ -0,0 +1,117 @@
++"""Compose actual native CPU and shimmed sampled/HTTP routes for one pinned artifact."""
++
++import argparse
++import copy
++import json
++from pathlib import Path
++
++from oellm import posttrain_combine as compose
++from oellm import posttrain_instructions as instructions
++from oellm import posttrain_model as models
++from oellm import posttrain_routes as routes
++from oellm.posttrain_io import save, sha
++from oellm.posttrain_selection import native_candidate
++from qualification import maime, translation
++from qualification.instructions import fixture_server
++
++
++def qualify(source_root, output):
++    output.mkdir(parents=True, exist_ok=False)
++    native_root = source_root / "native-model-identity-02"
++    model = native_root / "model"
++    model_pin = models.inventory(model)
++    native = routes.normalize(native_root / "attempt")
++    if native["model_identity"] != model_pin["identity"]:
++        raise RuntimeError("Native CPU evidence differs from actual artifact")
++    name, round_id = native["candidate"], native["round_id"]
++    maime.qualify(source_root / "maime-subset-02", output / "maime", model=model)
++    translation.qualify(
++        source_root / "translation-subset-02", output / "translation", model=model
++    )
++    sampled = [
++        native_candidate(output / "maime/treatment.json", name, round_id, True),
++        native_candidate(
++            output / "translation/treatment-case.json", name, round_id, True
++        ),
++    ]
++    case = {
++        "model": name,
++        "model_identity": model_pin["identity"],
++        "model_format": "hf",
++        "simulation": True,
++        "max_tokens": 4096,
++        "problems": str(source_root / "instruction-problems-multiif-02"),
++        "output": str(output / "instruction"),
++        "seed": 464,
++    }
++    with fixture_server() as endpoint:
++        case["endpoint"] = endpoint
++        instructions.generate(case)
++    runtime = json.loads((source_root / "runtime-multiif-05.json").read_text())
++    instructions.grade(case, runtime)
++    endpoint = instructions.export(case, name, round_id)
++    parts = [native, *sampled, endpoint]
++    combined = compose.combine(parts)
++    if (
++        combined["model_identity"] != model_pin["identity"]
++        or combined["runtime_model_verified"]
++    ):
++        raise RuntimeError("Composition lost identity or invented runtime verification")
++    failures = {}
++    for change in ["conflict", "missing", "tampered"]:
++        altered = copy.deepcopy(endpoint)
++        if change == "conflict":
++            altered["model_identity"] = "sha256:" + "0" * 64
++            altered["model_evidence"]["identity"] = altered["model_identity"]
++        elif change == "missing":
++            altered.pop("model_identity")
++        else:
++            altered["model_identity"] = "sha256:" + "0" * 64
++        try:
++            compose.combine([native, altered])
++        except ValueError as error:
++            failures[change] = str(error)
++        else:
++            raise RuntimeError("Invalid composition accepted: " + change)
++    for label, value in zip(
++        ["native", "maime", "translation", "instruction"], parts, strict=True
++    ):
++        save(output / (label + "-candidate.json"), value)
++    save(output / "combined.json", combined)
++    modules = [
++        "posttrain_model.py",
++        "posttrain_eval.py",
++        "posttrain_selection.py",
++        "posttrain_routes.py",
++        "posttrain_instructions.py",
++        "posttrain_combine.py",
++    ]
++    save(
++        output / "qualification.json",
++        {
++            "schema_version": 1,
++            "simulation": True,
++            "status": "passed",
++            "scope": "Actual tiny-model native lm-eval CPU inference plus real bounded mAIME, translation and Multi-IF official CPU grading with shimmed sampled/HTTP inference. One HF artifact identity across independent producers; no GPU inference or authenticated served-weight claim.",
++            "model_identity": model_pin["identity"],
++            "model_format": "hf",
++            "combined_benchmarks": sorted(combined["benchmarks"]),
++            "component_bindings": [p["model_evidence"]["kind"] for p in parts],
++            "runtime_model_verified": combined["runtime_model_verified"],
++            "same_artifact_composition_passed": True,
++            "refusals": failures,
++            "retained_exports": {p.name: sha(p) for p in output.glob("*candidate.json")},
++            "module_sha256": {
++                name: sha(Path(models.__file__).with_name(name)) for name in modules
++            },
++            "qualifier_sha256": sha(Path(__file__)),
++        },
++    )
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--source-root", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    args = parser.parse_args()
++    qualify(args.source_root, args.output)
 diff --git a/qualification/native-hook-20261217.json b/qualification/native-hook-20261217.json
 new file mode 100644
 index 0000000..b423d7f
@@ -9913,6 +10643,36 @@ index 0000000..8ec87b9
 +  "report_id": "sha256:c7067b2d682344365dbb7804fb2552a78d5010071df43f2801bcbf0c336fdb1a",
 +  "source": {
 +    "routes": "sha256:d6ee30fbcb1e5e3ea846ed10975d005185b2dc4e974783805298c0bf2724972d",
++    "qualifier": "sha256:adec2bc04b110077400ad5303e5f816b521d888ac91b36653c4ab22452327879"
++  },
++  "packages": {
++    "lm_eval": "0.4.12",
++    "torch": "2.10.0+cpu",
++    "transformers": "5.2.0",
++    "tokenizers": "0.22.2",
++    "datasets": "5.2.0"
++  }
++}
+\ No newline at end of file
+diff --git a/qualification/native-model-identity-20261217.json b/qualification/native-model-identity-20261217.json
+new file mode 100644
+index 0000000..ac4a3af
+--- /dev/null
++++ b/qualification/native-model-identity-20261217.json
+@@ -0,0 +1,23 @@
++{
++  "schema_version": 1,
++  "simulation": true,
++  "status": "passed",
++  "boundary": "real CPU lm-eval task loading, model inference and per-item metric collection",
++  "items": 2,
++  "native_task_code_pinned": [
++    "scorer.py"
++  ],
++  "request_id": "sha256:e6fa70d84ffbd41ac508b79925f854009adb6c6ae72e7f8f2099d1d456739e3a",
++  "report_id": "sha256:c8dea902614301c3b7fcabbba7946c51b99dc0438df414751d18e74e93152b2d",
++  "source": {
++    "routes": "sha256:a79ce76b0fdc7220f90fdb0b854b2b0dde3d2ebdba6e4ca348e91c255f227005",
 +    "qualifier": "sha256:adec2bc04b110077400ad5303e5f816b521d888ac91b36653c4ab22452327879"
 +  },
 +  "packages": {
@@ -10113,10 +10873,10 @@ index 0000000..78f9781
 +    print(json.dumps(qualify(sys.argv[1]), indent=2))
 diff --git a/qualification/posttrain_selection.py b/qualification/posttrain_selection.py
 new file mode 100644
-index 0000000..53bf1c3
+index 0000000..ac5a368
 --- /dev/null
 +++ b/qualification/posttrain_selection.py
-@@ -0,0 +1,190 @@
+@@ -0,0 +1,192 @@
 +"""Exercise native sampled preparation/grade/report/selection with fake inference.
 +
 +Run from the pinned checkout: PYTHONPATH=. python qualification/posttrain_selection.py
@@ -10189,6 +10949,8 @@ index 0000000..53bf1c3
 +        case = {
 +            "schema": 1,
 +            "model": "synthetic-no-weights",
++            "simulation": True,
++            "model_identity": "sha256:" + sha(Path(__file__)),
 +            "model_name": name,
 +            "problems": str(output / "problems"),
 +            "output": str(output / name),
@@ -10707,7 +11469,7 @@ index 0000000..646c4eb
 +}
 diff --git a/qualification/translation-20261217.json b/qualification/translation-20261217.json
 new file mode 100644
-index 0000000..0d3b325
+index 0000000..146c958
 --- /dev/null
 +++ b/qualification/translation-20261217.json
 @@ -0,0 +1,198 @@
@@ -10885,10 +11647,10 @@ index 0000000..0d3b325
 +    "unicode_normalization": "none"
 +  },
 +  "module_sha256": {
-+    "posttrain_eval.py": "0d85477016b3922cb2c10a778645d811d5c8afcf0a52b9990454dc68a4867cb2",
-+    "posttrain_io.py": "33499be17b6a2cf45fd9ffd0d78451a24986e95a7520197509d180de0f93d529",
-+    "posttrain_selection.py": "59753c20088e90bf8010136058549aa688855c1eced5717ba327b961c2f6dac8",
-+    "posttrain_subsets.py": "b2bdda48d349d83aab67515c03c2a445a1f85d3c9022bea7a82c48726bf6e03f",
++    "posttrain_eval.py": "2ffdde433b8ac01962f0e6a4f2133cdd2e221a6e29b6c4dd252974b187b100a0",
++    "posttrain_io.py": "36adbdfba913aad62a026c3831c53e5367686cc03c8d17a91de4ffc135229a50",
++    "posttrain_selection.py": "31f0da8ab805af849d306c56186243dcc1df4e1cd190281a0bd1ef5aa3f171e9",
++    "posttrain_subsets.py": "58690696a84048c49524ef64726a758dab68ceca6c1d5016d466feb272f50b59",
 +    "posttrain_translation.py": "cded83be86ec5f530f0d37c4b56f4e8c988eaae74d9f91b76c036a6e44954cb8",
 +    "resources/posttrain-translation-suite.yaml": "22592a47bce6c39027f183a6d3d1f156d8d40b11991ba4b235cb1ad3ca6e6eb8"
 +  },
@@ -10907,14 +11669,14 @@ index 0000000..0d3b325
 +  },
 +  "selected_rows": 12,
 +  "simulation": true,
-+  "source_sha256": "af12e4ba2fbb59241a2c7eb7215c8991594f79ba1759042ab587cf046a37acd7"
++  "source_sha256": "1a259e226a7f099714c88f9196c3b7edebc9748449a64691c20fc951a073fd18"
 +}
 diff --git a/qualification/translation.py b/qualification/translation.py
 new file mode 100644
-index 0000000..44ad3e7
+index 0000000..3854ced
 --- /dev/null
 +++ b/qualification/translation.py
-@@ -0,0 +1,225 @@
+@@ -0,0 +1,230 @@
 +"""Qualify native translation scoring over a retained bounded real-source subset.
 +
 +Inference and tokenizer are synthetic; actual source parsing, chrF++, native
@@ -10945,7 +11707,7 @@ index 0000000..44ad3e7
 +        return list(text.encode())
 +
 +
-+def qualify(problems, output):
++def qualify(problems, output, model=None):
 +    output.mkdir(parents=True, exist_ok=False)
 +    suite_path = Path(pe.__file__).parent / "resources/posttrain-translation-suite.yaml"
 +    manifest = json.loads((problems / "manifest.json").read_text())
@@ -10996,6 +11758,8 @@ index 0000000..44ad3e7
 +        case = {
 +            "schema": 1,
 +            "model": "synthetic-no-model",
++            "simulation": True,
++            "model_identity": "sha256:" + sha(Path(__file__)),
 +            "model_name": name,
 +            "problems": str(problems),
 +            "output": str(output / name),
@@ -11005,6 +11769,9 @@ index 0000000..44ad3e7
 +            "suite": str(suite_path),
 +            "benchmarks": list(manifest["benchmarks"]),
 +        }
++        if model is not None:
++            case["model"] = str(model)
++            case.pop("model_identity")
 +        case_path = output / f"{name}-case.json"
 +        save(case_path, case)
 +        answers = {
@@ -11209,10 +11976,10 @@ index 0000000..0ab3646
 +    main(sys.argv[1])
 diff --git a/tests/test_posttrain_combine.py b/tests/test_posttrain_combine.py
 new file mode 100644
-index 0000000..00d7cb7
+index 0000000..d3b2ec6
 --- /dev/null
 +++ b/tests/test_posttrain_combine.py
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,136 @@
 +import copy
 +import json
 +import runpy
@@ -11226,6 +11993,13 @@ index 0000000..00d7cb7
 +def part(benchmark, *, candidate="a", score=0.5):
 +    return {
 +        "schema_version": 1,
++        "model_identity": "sha256:" + "f" * 64,
++        "model_format": "hf",
++        "model_evidence": {
++            "identity": "sha256:" + "f" * 64,
++            "kind": "synthetic_declared",
++            "format": "hf",
++        },
 +        "candidate": candidate,
 +        "round_id": "r",
 +        "family": "recipe",
@@ -11344,7 +12118,7 @@ index 0000000..00d7cb7
 +    assert result.value.code == 0
 diff --git a/tests/test_posttrain_eval.py b/tests/test_posttrain_eval.py
 new file mode 100644
-index 0000000..c19dfbe
+index 0000000..6a0dea3
 --- /dev/null
 +++ b/tests/test_posttrain_eval.py
 @@ -0,0 +1,494 @@
@@ -11489,7 +12263,7 @@ index 0000000..c19dfbe
 +        root = Path(self.tmp.name)
 +        suite = pe.load_suite()
 +        pe.write_problems(root / "problems", suite, ["aime_2026", "ifbench", "hmmt_feb_2026"], fake_loader, {})
-+        self.case = dict(schema=1, model="unused", model_name="fake-9b", problems=str(root / "problems"),
++        self.case = dict(schema=1, model="unused", simulation=True, model_identity="sha256:" + "f" * 64, model_name="fake-9b", problems=str(root / "problems"),
 +                         output=str(root / "run"), context_length=70000, dp=1, tp=1,
 +                         benchmarks=["aime_2026", "ifbench"], chat_template_kwargs={"enable_thinking": True})
 +
@@ -11692,7 +12466,7 @@ index 0000000..c19dfbe
 +        self.tmp = tempfile.TemporaryDirectory()
 +        root = Path(self.tmp.name)
 +        pe.write_problems(root / "problems", pe.load_suite(), ["aime_2026", "ifbench"], fake_loader, {})
-+        self.case = dict(schema=1, model="unused", model_name="fake-9b", problems=str(root / "problems"),
++        self.case = dict(schema=1, model="unused", simulation=True, model_identity="sha256:" + "f" * 64, model_name="fake-9b", problems=str(root / "problems"),
 +                         output=str(root / "run"), context_length=70000, dp=1, tp=1,
 +                         benchmarks=["aime_2026", "ifbench"], chat_template_kwargs={"enable_thinking": True})
 +
@@ -12279,10 +13053,10 @@ index 0000000..f97d814
 +    assert worker.official_entrypoint("multiif", []) == []
 diff --git a/tests/test_posttrain_instructions.py b/tests/test_posttrain_instructions.py
 new file mode 100644
-index 0000000..d4cbb0c
+index 0000000..72d0cd0
 --- /dev/null
 +++ b/tests/test_posttrain_instructions.py
-@@ -0,0 +1,809 @@
+@@ -0,0 +1,812 @@
 +import copy
 +import json
 +from pathlib import Path
@@ -12341,6 +13115,7 @@ index 0000000..d4cbb0c
 +        "simulation": True,
 +        "max_tokens": 64,
 +        "model": "model",
++        "model_identity": "sha256:" + "f" * 64,
 +    }
 +
 +
@@ -12814,6 +13589,7 @@ index 0000000..d4cbb0c
 +def test_explicit_server_and_reasoning_policies(tmp_path):
 +    cfg = case(tmp_path)
 +    cfg["simulation"] = False
++    cfg.pop("model_identity")
 +    with pytest.raises(ValueError, match="checkpoint identity"):
 +        pi.protocol_settings(cfg)
 +    cfg["model_identity"] = "sha256:" + "a" * 64
@@ -12980,6 +13756,7 @@ index 0000000..d4cbb0c
 +        "simulation": True,
 +        "max_tokens": 64,
 +        "model": "model",
++        "model_identity": "sha256:" + "f" * 64,
 +    }
 +
 +    def infer(cfg, messages, seed):
@@ -13678,12 +14455,447 @@ index 0000000..5911af1
 +    monkeypatch.setattr(ps, "write_subset", inflated)
 +    with pytest.raises(ValueError, match="exceeded"):
 +        ps.prepare_subset(tmp_path / "out", SUITE, ["maime_2025"], 2, 4, 464)
+diff --git a/tests/test_posttrain_model.py b/tests/test_posttrain_model.py
+new file mode 100644
+index 0000000..7b88544
+--- /dev/null
++++ b/tests/test_posttrain_model.py
+@@ -0,0 +1,429 @@
++"""Checkpoint identity survives route boundaries without claiming served-weight proof."""
++
++import copy
++import json
++import os
++import runpy
++import shutil
++import sys
++from pathlib import Path
++
++import pytest
++
++from oellm import posttrain_combine as combine
++from oellm import posttrain_model as model
++from oellm.posttrain_io import sha
++
++
++def artifact(root):
++    root.mkdir()
++    for name, content in {
++        "config.json": '{"model_type":"synthetic"}',
++        "tokenizer_config.json": "{}",
++        "tokenizer.json": "{}",
++        "model.safetensors": "synthetic weights; not a loadable model",
++    }.items():
++        (root / name).write_text(content)
++    return root
++
++
++def part(evidence, benchmark="math"):
++    return {
++        "schema_version": 1,
++        "candidate": "same-label",
++        "round_id": "r",
++        "protocol_id": "p",
++        "population_id": "q",
++        "simulation": True,
++        "process_succeeded": True,
++        "benchmarks": {benchmark: {"role": "dev"}},
++        **model.exported(evidence, simulation=True),
++    }
++
++
++def test_relocated_byte_identity_and_atime_are_stable(tmp_path):
++    root = artifact(tmp_path / "model")
++    for p in root.iterdir():
++        os.utime(p, ns=(1_000_000_000, p.stat().st_mtime_ns))
++    before = model.inventory(root)
++    shutil.copytree(root, tmp_path / "copy")
++    assert model.inventory(tmp_path / "copy") == before
++    assert model.validate(before, simulation=False) == before["identity"]
++    assert (
++        model.bind({"model": str(root), "model_identity": before["identity"]}) == before
++    )
++    (root / "model.safetensors").write_text("different weights")
++    with pytest.raises(ValueError, match="declared model_identity"):
++        model.bind({"model": str(root), "model_identity": before["identity"]})
++
++
++def test_source_labels_do_not_override_local_bytes(tmp_path):
++    first = artifact(tmp_path / "a")
++    second = artifact(tmp_path / "b")
++    (second / "model.safetensors").write_text(
++        "different weights with same candidate label"
++    )
++    a, b = model.inventory(first), model.inventory(second)
++    assert a["identity"] != b["identity"]
++    with pytest.raises(ValueError, match="model_identity"):
++        combine.combine([part(a), part(b, "if")])
++    valid = combine.combine([part(a), part(a, "if")])
++    assert valid["model_identity"] == a["identity"]
++    assert model.validate(valid["model_evidence"], simulation=True) == a["identity"]
++    assert not valid["runtime_model_verified"]
++    assert (
++        model.validate(
++            combine.combine([valid, part(a, "retention")])["model_evidence"],
++            simulation=True,
++        )
++        == a["identity"]
++    )
++
++
++@pytest.mark.parametrize("change", ["missing", "tampered", "manifest", "format"])
++def test_missing_and_tampered_export_identity_refused(tmp_path, change):
++    evidence = model.inventory(artifact(tmp_path / "model"))
++    a, b = part(evidence), part(copy.deepcopy(evidence), "if")
++    if change == "missing":
++        b.pop("model_identity")
++    elif change == "tampered":
++        b["model_identity"] = "sha256:" + "0" * 64
++    elif change == "manifest":
++        b["model_evidence"]["files"]["model.safetensors"]["bytes"] += 1
++    else:
++        b["model_format"] = "dcp"
++    with pytest.raises(ValueError):
++        combine.combine([a, b])
++
++
++def test_endpoint_declaration_stays_unverified_when_combined(tmp_path):
++    local = model.inventory(artifact(tmp_path / "model"))
++    declared = model.bind(
++        {"model": "server-alias", "model_identity": local["identity"]}, endpoint=True
++    )
++    assert declared["kind"] == "endpoint_declared"
++    a, b = part(local), part(declared, "if")
++    result = combine.combine([a, b])
++    assert result["model_identity"] == local["identity"]
++    assert not result["runtime_model_verified"]
++    assert {x["kind"] for x in result["model_evidence"]["components"]} == {
++        "local_files",
++        "endpoint_declared",
++    }
++    with pytest.raises(ValueError):
++        model.bind({"model": "alias"}, endpoint=True)
++    with pytest.raises(ValueError):
++        model.bind({"model": "remote/repo"})
++    with pytest.raises(ValueError):
++        model.bind({"model": "alias", "model_format": "dcp"})
++    synthetic = model.bind(
++        {"model": "fixture", "simulation": True, "model_identity": local["identity"]}
++    )
++    with pytest.raises(ValueError, match="Synthetic"):
++        model.validate(synthetic, simulation=False)
++    assert model.exported(None, simulation=False)["model_identity"] is None
++
++
++@pytest.mark.parametrize(
++    "change", ["format", "kind", "empty", "path", "size", "sha", "composed", "conflict"]
++)
++def test_malformed_evidence_fails(tmp_path, change):
++    evidence = model.inventory(artifact(tmp_path / "model"))
++    if change == "format":
++        evidence["format"] = "dcp"
++    elif change == "kind":
++        evidence["kind"] = "unknown"
++    elif change == "empty":
++        evidence["files"] = {}
++    elif change == "path":
++        evidence["files"]["../outside"] = evidence["files"]["config.json"]
++    elif change == "size":
++        evidence["files"]["config.json"]["bytes"] = False
++    elif change == "sha":
++        evidence["files"]["config.json"]["sha256"] = "not-a-sha"
++    elif change == "composed":
++        evidence = {
++            "identity": evidence["identity"],
++            "format": "hf",
++            "kind": "composed",
++            "components": [],
++        }
++    else:
++        evidence = {
++            "identity": "sha256:" + "0" * 64,
++            "format": "hf",
++            "kind": "composed",
++            "components": [evidence],
++        }
++    with pytest.raises(ValueError):
++        model.validate(evidence, simulation=True)
++    with pytest.raises(ValueError):
++        model.validate(None, simulation=True)
++
++
++def test_hf_layout_distinguishes_dcp_adapters_and_incomplete_exports(tmp_path):
++    root = artifact(tmp_path / "model")
++    for remove in ["config.json", "tokenizer.json"]:
++        p = root / remove
++        old = p.read_bytes()
++        p.unlink()
++        with pytest.raises(ValueError):
++            model.inventory(root)
++        p.write_bytes(old)
++    (root / "model.safetensors").write_text("")
++    with pytest.raises(ValueError, match="empty"):
++        model.inventory(root)
++    (root / "model.safetensors").unlink()
++    (root / "adapter_model.safetensors").write_text("adapter")
++    with pytest.raises(ValueError, match="adapter-only"):
++        model.inventory(root)
++    (root / "adapter_model.safetensors").unlink()
++    for ext, prefix, index in [
++        ("safetensors", "model", "model.safetensors.index.json"),
++        ("bin", "pytorch_model", "pytorch_model.bin.index.json"),
++    ]:
++        a = root / f"{prefix}-00001-of-00002.{ext}"
++        b = root / f"{prefix}-00002-of-00002.{ext}"
++        a.write_text("one")
++        with pytest.raises(ValueError, match="incomplete"):
++            model.inventory(root)
++        b.write_text("two")
++        (root / index).write_text("{}")
++        assert model.inventory(root)["kind"] == "local_files"
++        a.unlink()
++        b.unlink()
++        (root / index).unlink()
++
++
++def test_inventory_refuses_directory_symlinks_and_nonfiles(tmp_path):
++    root = artifact(tmp_path / "model")
++    (root / "nested").mkdir()
++    assert "config.json" in model.inventory(root)["files"]
++    (root / "linked").symlink_to(root / "nested", target_is_directory=True)
++    with pytest.raises(ValueError, match="directory symlinks"):
++        model.inventory(root)
++    (root / "linked").unlink()
++    os.mkfifo(root / "fifo")
++    with pytest.raises(ValueError, match="regular files"):
++        model.inventory(root)
++    with pytest.raises(ValueError):
++        model.inventory(tmp_path / "absent")
++    empty = tmp_path / "empty"
++    empty.mkdir()
++    with pytest.raises(ValueError, match="empty"):
++        model.inventory(empty)
++
++
++def test_reading_mutated_or_replaced_files_fails(tmp_path, monkeypatch):
++    root = artifact(tmp_path / "model")
++    original = model.hashlib.file_digest
++
++    def mutated(stream, algorithm):
++        result = original(stream, algorithm)
++        Path(stream.name).write_bytes(b"changed")
++        return result
++
++    monkeypatch.setattr(model.hashlib, "file_digest", mutated)
++    with pytest.raises(ValueError, match="changed while hashing"):
++        model.inventory(root)
++
++    def replaced(stream, algorithm):
++        result = original(stream, algorithm)
++        path = Path(stream.name)
++        path.unlink()
++        path.write_bytes(b"replaced")
++        return result
++
++    monkeypatch.setattr(model.hashlib, "file_digest", replaced)
++    with pytest.raises(ValueError, match="changed while hashing"):
++        model.inventory(root)
++
++
++def test_cli_and_receipt_exact_bytes(tmp_path, monkeypatch, capsys):
++    root = artifact(tmp_path / "model")
++    out = tmp_path / "model.json"
++    monkeypatch.setattr(
++        sys, "argv", ["model", "--model", str(root), "--output", str(out)]
++    )
++    model.main()
++    value = json.loads(out.read_text())
++    assert value["identity"] in capsys.readouterr().out
++    assert model.retained(out, sha(out)) == value
++    with pytest.raises(ValueError, match="receipt changed"):
++        model.retained(out, "0" * 64)
++    with pytest.raises(ValueError, match="previous"):
++        model.main()
++    monkeypatch.setattr(
++        sys, "argv", ["model", "--model", str(root), "--output", str(root / "pin.json")]
++    )
++    with pytest.raises(ValueError, match="outside"):
++        model.main()
++    monkeypatch.setattr(sys, "argv", ["model", "--help"])
++    with pytest.raises(SystemExit):
++        runpy.run_module("oellm.posttrain_model", run_name="__main__")
++
++
++def test_sampled_roundtrip_retains_identity_without_rehashing_weights(
++    tmp_path, monkeypatch
++):
++    from test_posttrain_selection import native_fixture
++
++    from oellm.posttrain_selection import native_candidate
++
++    root = artifact(tmp_path / "model")
++    work = tmp_path / "sampled"
++    work.mkdir()
++    pin = model.inventory(root)
++    case_path = native_fixture(work, model=root)
++    # Downstream grading/export work on receipts even after a retained artifact relocates.
++    shutil.rmtree(root)
++    candidate = native_candidate(case_path, "same-label", "r", True)
++    assert candidate["model_identity"] == pin["identity"]
++    assert candidate["model_evidence"] == pin
++    assert not candidate["runtime_model_verified"]
++    with pytest.raises(ValueError, match="Synthetic"):
++        native_candidate(case_path, "same-label", "r", False)
++    receipt = work / "run/generation-complete.json"
++    before = receipt.read_bytes()
++    doc = json.loads(before)
++    doc["model_evidence"]["identity"] = "sha256:" + "a" * 64
++    receipt.write_text(json.dumps(doc))
++    with pytest.raises(ValueError, match="Model artifact receipt"):
++        native_candidate(case_path, "same-label", "r", True)
++    receipt.write_bytes(before)
++    (work / "run/model-artifact.json").write_text("{}")
++    with pytest.raises(ValueError, match="receipt changed"):
++        native_candidate(case_path, "same-label", "r", True)
++
++
++def test_legacy_sampled_evidence_is_inspectable_not_composable(tmp_path):
++    from test_posttrain_selection import native_fixture
++
++    from oellm.posttrain_selection import native_candidate
++
++    path = native_fixture(tmp_path)
++    receipt = tmp_path / "run/generation-complete.json"
++    doc = json.loads(receipt.read_text())
++    doc.pop("model_evidence")
++    doc.pop("model_artifact_sha256")
++    receipt.write_text(json.dumps(doc))
++    candidate = native_candidate(path, "same-label", "r", True)
++    assert candidate["model_identity"] is None and candidate["model_format"] is None
++    with pytest.raises(ValueError, match="identity-less"):
++        combine.combine(
++            [
++                candidate,
++                part(
++                    {
++                        "identity": "sha256:" + "f" * 64,
++                        "format": "hf",
++                        "kind": "synthetic_declared",
++                    },
++                    "if",
++                ),
++            ]
++        )
++
++
++def test_actual_producer_exports_combine_only_same_artifact(tmp_path, monkeypatch):
++    from test_posttrain_instructions import case, fake_native, inference, runtime
++    from test_posttrain_selection import native_fixture
++
++    from oellm import posttrain_instructions as instructions
++    from oellm.posttrain_selection import native_candidate
++
++    root = artifact(tmp_path / "model")
++    work = tmp_path / "sampled"
++    work.mkdir()
++    sampled = native_candidate(native_fixture(work, model=root), "same-label", "r", True)
++    if_root = tmp_path / "if"
++    if_root.mkdir()
++    cfg = case(if_root)
++    cfg["model_identity"] = sampled["model_identity"]
++    instructions.generate(cfg, infer=inference)
++    instructions.grade(cfg, runtime(monkeypatch), run=fake_native)
++    endpoint = instructions.export(cfg, "same-label", "r")
++    output = combine.combine([sampled, endpoint])
++    assert output["model_identity"] == sampled["model_identity"]
++    assert output["process_succeeded"]
++    assert not output["runtime_model_verified"]
++    assert sorted(output["benchmarks"]) == [
++        "aime_2026",
++        "multiif_t1",
++        "multiif_t2",
++        "multiif_t3",
++    ]
++    generation = Path(cfg["output"]) / "generation.json"
++    doc = json.loads(generation.read_text())
++    doc["model_evidence"]["identity"] = "sha256:" + "0" * 64
++    generation.write_text(json.dumps(doc))
++    with pytest.raises(ValueError, match="Model identity"):
++        instructions.verified_generation(cfg)
++    doc.pop("model_evidence")
++    generation.write_text(json.dumps(doc))
++    # Legacy cases remain inspectable; no identity is retroactively invented.
++    instructions.verified_generation(cfg)
++
++
++def test_generation_detects_local_model_mutation_and_resume_change(tmp_path):
++    from test_posttrain_eval import FakeTokenizer, fake_loader
++
++    from oellm import posttrain_eval as pe
++
++    root = artifact(tmp_path / "model")
++    pe.write_problems(
++        tmp_path / "problems", pe.load_suite(), ["aime_2026"], fake_loader, {}
++    )
++    case = {
++        "model": str(root),
++        "simulation": True,
++        "output": str(tmp_path / "out"),
++        "problems": str(tmp_path / "problems"),
++        "context_length": 70000,
++        "dp": 1,
++        "tp": 1,
++        "benchmarks": ["aime_2026"],
++    }
++
++    def mutate(*args):
++        (root / "model.safetensors").write_text("changed during inference")
++
++    with pytest.raises(ValueError, match="changed during generation"):
++        pe.generate(case, run_engine=mutate, tokenizer=FakeTokenizer())
++    assert not (tmp_path / "out/generation-complete.json").exists()
++    with pytest.raises(ValueError, match="Model artifact changed"):
++        pe.generate(case, run_engine=lambda *a: None, tokenizer=FakeTokenizer())
++    case["output"] = str(root / "out")
++    with pytest.raises(ValueError, match="outside the model"):
++        pe.generate(case, run_engine=lambda *a: None, tokenizer=FakeTokenizer())
++    with pytest.raises(ValueError, match="simulation true"):
++        pe.generate(
++            {**case, "simulation": False},
++            run_engine=lambda *a: None,
++            tokenizer=FakeTokenizer(),
++        )
++
++
++@pytest.mark.parametrize(
++    "argument",
++    [
++        "tokenizer",
++        "revision",
++        "peft",
++        "gguf_file",
++        "subfolder",
++        "hf_config_path",
++        "hf_overrides",
++        "pretrained",
++    ],
++)
++def test_native_arguments_cannot_select_unpinned_artifacts(tmp_path, argument):
++    root = artifact(tmp_path / "model")
++    with pytest.raises(ValueError, match="Unsupported model_args"):
++        model.bind({"model": str(root), "model_args": {argument: "/outside/model"}})
++    assert (
++        model.bind(
++            {"model": str(root), "model_args": {"dtype": "float32", "max_length": 64}}
++        )["kind"]
++        == "local_files"
++    )
 diff --git a/tests/test_posttrain_routes.py b/tests/test_posttrain_routes.py
 new file mode 100644
-index 0000000..a84c204
+index 0000000..e9a744d
 --- /dev/null
 +++ b/tests/test_posttrain_routes.py
-@@ -0,0 +1,425 @@
+@@ -0,0 +1,506 @@
 +"""Fixed subsets, native invocation and failures without model/data downloads."""
 +
 +import copy
@@ -13729,6 +14941,7 @@ index 0000000..a84c204
 +        "population_id": "subset-1",
 +        "simulation": True,
 +        "model": "/local/model",
++        "model_identity": "sha256:" + "f" * 64,
 +        "device": "cpu",
 +        "jobs": [
 +            {
@@ -14109,12 +15322,92 @@ index 0000000..a84c204
 +    assert json.loads(report.read_text())["process_succeeded"] is False
 +    assert routes.main(["check", str(source)]) == 0
 +    assert routes.main(["catalog"]) == 0
++
++
++def test_native_model_receipt_and_legacy_normalization(route_request, tmp_path):
++    out = routes.run(route_request, tmp_path / "out", runner=producer)
++    candidate = routes.normalize(out)
++    assert candidate["model_identity"] == route_request["model_identity"]
++    assert not candidate["runtime_model_verified"]
++    model_pin = out / "model-artifact.json"
++    before = model_pin.read_bytes()
++    model_pin.write_text("{}")
++    with pytest.raises(ValueError, match="receipt changed"):
++        routes.normalize(out)
++    model_pin.write_bytes(before)
++    receipt = out / "attempt.json"
++    doc = json.loads(receipt.read_text())
++    doc.pop("model_evidence")
++    doc.pop("model_artifact_sha256")
++    receipt.write_text(json.dumps(doc))
++    samples = next(out.rglob("samples_*.jsonl"))
++    samples.write_text(samples.read_text() + "\n\n")
++    legacy = routes.normalize(out)
++    assert legacy["model_identity"] is None
++
++
++def test_local_model_changed_during_native_run_fails(route_request, tmp_path):
++    from test_posttrain_model import artifact
++
++    root = artifact(tmp_path / "model")
++    route_request["model"] = str(root)
++    route_request.pop("model_identity")
++
++    def mutate(argv, **kwargs):
++        result = producer(argv, **kwargs)
++        (root / "model.safetensors").write_text("changed during native eval")
++        return result
++
++    with pytest.raises(ValueError, match="changed during native evaluation"):
++        routes.run(route_request, tmp_path / "out", runner=mutate)
++    assert not (tmp_path / "out/attempt.json").exists()
++    with pytest.raises(ValueError, match="outside the model"):
++        routes.run(route_request, root / "out", runner=producer)
++    route_request["simulation"] = False
++    with pytest.raises(ValueError, match="Injected native process"):
++        routes.run(route_request, tmp_path / "real", runner=producer)
++
++
++def test_native_prepare_loader_branch_and_cli(route_request, tmp_path, monkeypatch):
++    import runpy
++    import sys
++
++    manager = SimpleNamespace(
++        load_task_or_group=lambda names: {
++            "bounded": SimpleNamespace(
++                eval_docs=[
++                    {"question": "one", "answer": "A"},
++                    {"question": "two", "answer": "B"},
++                ]
++            )
++        }
++    )
++    monkeypatch.setitem(
++        sys.modules, "lm_eval.tasks", SimpleNamespace(TaskManager=lambda **kw: manager)
++    )
++    original = sys.dont_write_bytecode
++    request = routes.prepare(route_request)
++    assert sys.dont_write_bytecode == original
++    source = tmp_path / "request.json"
++    source.write_text(json.dumps(route_request))
++    output = tmp_path / "prepared.json"
++    assert routes.main(["prepare", str(source), "--output", str(output)]) == 0
++    assert json.loads(output.read_text()) == request
++    request.pop("device")
++    samples = tmp_path / "samples.json"
++    samples.write_text("{}")
++    assert "--device" not in routes.command(
++        request, request["jobs"][0], samples, tmp_path / "outputs", "python"
++    )
++    monkeypatch.setattr(sys, "argv", ["routes", "--help"])
++    with pytest.raises(SystemExit):
++        runpy.run_module("oellm.posttrain_routes", run_name="__main__")
 diff --git a/tests/test_posttrain_selection.py b/tests/test_posttrain_selection.py
 new file mode 100644
-index 0000000..3cbfdd4
+index 0000000..b91724c
 --- /dev/null
 +++ b/tests/test_posttrain_selection.py
-@@ -0,0 +1,593 @@
+@@ -0,0 +1,598 @@
 +import copy
 +import json
 +import math
@@ -14471,7 +15764,7 @@ index 0000000..3cbfdd4
 +    assert not select([a, b], p)["complete"]
 +
 +
-+def native_fixture(tmp_path, multilingual=False):
++def native_fixture(tmp_path, multilingual=False, model=None):
 +    from test_posttrain_eval import FakeTokenizer, fake_loader
 +
 +    from oellm import posttrain_eval as pe
@@ -14493,6 +15786,8 @@ index 0000000..3cbfdd4
 +    case = {
 +        "schema": 1,
 +        "model": "unused",
++        "simulation": True,
++        "model_identity": "sha256:" + "f" * 64,
 +        "model_name": "synthetic",
 +        "problems": str(tmp_path / "problems"),
 +        "output": str(tmp_path / "run"),
@@ -14501,6 +15796,9 @@ index 0000000..3cbfdd4
 +        "tp": 1,
 +        "benchmarks": ["aime_2026"],
 +    }
++    if model is not None:
++        case["model"] = str(model)
++        case.pop("model_identity")
 +
 +    def engine(case, requests, destination):
 +        write_jsonl(
@@ -14687,7 +15985,7 @@ index 0000000..3cbfdd4
 +    data = json.loads(receipt.read_text())
 +    data["generations_sha256"] = "tampered"
 +    receipt.write_text(json.dumps(data))
-+    with pytest.raises(ValueError, match="receipt chain"):
++    with pytest.raises(ValueError, match="receipt chain|bind model identity"):
 +        native_candidate(path, "fixture", "round", True)
 +
 +
@@ -14702,12 +16000,12 @@ index 0000000..3cbfdd4
 +
 +
 +def test_real_candidates_cannot_alias_the_same_retained_evidence():
-+    left, right = candidate('base',[0.5,0.5]),candidate('a',[0.6,0.6])
-+    for item in (left,right):
-+        item['simulation']=False
-+        item['evidence']={'receipt.json':'sha256:'+'a'*64}
-+    with pytest.raises(ValueError, match='identical retained evidence'):
-+        select([left,right],policy())
++    left, right = candidate("base", [0.5, 0.5]), candidate("a", [0.6, 0.6])
++    for item in (left, right):
++        item["simulation"] = False
++        item["evidence"] = {"receipt.json": "sha256:" + "a" * 64}
++    with pytest.raises(ValueError, match="identical retained evidence"):
++        select([left, right], policy())
 diff --git a/tests/test_posttrain_subsets.py b/tests/test_posttrain_subsets.py
 new file mode 100644
 index 0000000..8bface9
@@ -14959,10 +16257,10 @@ index 0000000..8bface9
 +        subset_prepared(source, tmp_path / "selected", 2)
 diff --git a/tests/test_posttrain_translation.py b/tests/test_posttrain_translation.py
 new file mode 100644
-index 0000000..02c416b
+index 0000000..f5fc242
 --- /dev/null
 +++ b/tests/test_posttrain_translation.py
-@@ -0,0 +1,349 @@
+@@ -0,0 +1,351 @@
 +import copy
 +import json
 +from pathlib import Path
@@ -15103,6 +16401,8 @@ index 0000000..02c416b
 +    case = {
 +        "schema": 1,
 +        "model": "synthetic",
++        "simulation": True,
++        "model_identity": "sha256:" + "f" * 64,
 +        "model_name": "fixture",
 +        "problems": str(problems),
 +        "output": str(tmp_path / "run"),

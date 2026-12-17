@@ -4,6 +4,10 @@ The hub tracks evaluation policies and review evidence; the pinned
 [`oellm-eval`](../integrations/oellm-eval/README.md) integration runs
 benchmarks, grades outputs, and computes checkpoint comparisons.
 
+Start from any identified HF inference export—base, SFT or RL. Evaluation does
+not require a campaign or an earlier hub training run. For Prime-RL, use its
+completed `weights/step_N` export, not the DCP training-state directory.
+
 Every candidate in a round must run on the exact same frozen problem subset,
 suite, generation settings, and graders so comparisons are paired per question.
 Today, the fastest runnable path is an 8-question AIME 2025 development screen;
@@ -75,6 +79,9 @@ python -m oellm.posttrain_combine \
 
 Keep both component files alongside the combined export. Do not fill a paired
 slot with an aggregate score from an older harness run.
+Each component must identify the same checkpoint bytes; matching candidate names
+are insufficient. The integration's `docs/posttrain-model-identity.md` explains
+local pins and the separate, unverified identity declaration for model endpoints.
 
 ## Policies and selection rules
 

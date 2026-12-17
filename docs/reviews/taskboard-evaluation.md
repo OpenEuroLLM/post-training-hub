@@ -146,3 +146,34 @@ diagnostic-only, and omits unsupported Serbian. Set thinking behavior explicitly
 for new sampled runs: an unspecified template default cannot establish intended
 mode. No new instruction-route GPU, cross-container or release qualification is
 claimed.
+
+## Independent checkpoint identity across routes
+
+A later independent-run design review reproduced a composition bug: two disjoint
+exports with the same candidate label but different checkpoint identities were
+accepted. The original failing inputs and result remain in
+`qualification/model-identity-original-failure-20261217.json` in the integration.
+The correction belongs to the evaluator: local producers bind a complete HF
+inference artifact at run boundaries, carry its identity through receipts and
+exports, and require every combined component to match. Endpoint declarations
+remain distinct from checked local files and never become runtime proof.
+
+The independent reviewer found and verified fixes for access-time changes caused
+by hashing itself and native model arguments that could select unpinned GGUF,
+subfolder or config bytes. Its 36 adversarial checks and 174 existing producer
+checks passed on unchanged source. Relocated files with different filesystem
+timestamps keep their identity; changed config, tokenizer or weights do not.
+The final focused suite passed 313 tests with 100% of 1,673 statements and 506
+branches across the selected integration modules.
+
+Actual tiny-model native CPU inference and bounded mAIME, translation and official
+Multi-IF grading passed together, with sampled/HTTP inference explicitly shimmed.
+Their exports compose under one retained model identity. Missing, conflicting
+and tampered identities are refused; old exports stay inspectable but cannot
+compose without their original pin. Downstream CPU grading/export uses small
+receipts and does not reopen the model weights.
+
+The contract identifies the entire export directory, including sidecars. Use a
+dedicated inference export, retain its complete contents across clusters, and
+keep runtime logs outside it. This is conservative byte identity, not weight-only
+semantic equivalence or a claim that an endpoint loaded the declared model.

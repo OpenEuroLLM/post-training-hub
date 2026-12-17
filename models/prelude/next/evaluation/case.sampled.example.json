@@ -1,6 +1,8 @@
 {
   "schema": 1,
   "model": "/path/to/checkpoint",
+  "model_format": "hf",
+  "simulation": false,
   "model_name": "incumbent",
   "family": "declared-recipe-family",
   "problems": "/retained/round-01/problems",
