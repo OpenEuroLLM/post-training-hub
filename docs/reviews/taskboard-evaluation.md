@@ -75,3 +75,21 @@ references are explicitly derived diagnostics. Actual CPU grading, reports,
 candidate export and paired selection passed against direct SacreBLEU calls,
 with synthetic inference permanently marked. The full 15-locale cohort and a
 curated reverse benchmark remain explicit decisions.
+
+## mAIME follow-up
+
+Opus 5.5 high reviewed the bounded Danish/Finnish mapping and required the
+qualification to pin the exact observed subset population and the quarantine
+to bind source content, revision and reason. These fixes are implemented, with
+regressions for fixture substitution, malformed exclusion keys, changed questions,
+unobserved exclusions, language-answer disagreement and exam-ID mismatch. The
+follow-up accepted the code and requested a scope wording correction, which was
+applied: language/exam subsets are ranked independently, and 2026 Danish exam I
+additionally excludes `da/0`. No cross-language paired claim is made.
+
+The source problem mixes km and mil; its original text is retained privately and
+never repaired in place. Sixteen actual source rows passed native Math-Verify,
+reporting, candidate export and paired selection with constructed synthetic
+answers. The first-four-row qualification window favors easier problems. The
+reproducible source population and acquisition command are retained in the eval
+integration. This qualifies bounded plumbing, not the full official benchmark.

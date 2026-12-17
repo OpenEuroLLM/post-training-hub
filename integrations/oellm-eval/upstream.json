@@ -1,28 +1,29 @@
 {
   "focused_tests": {
-    "command": "python -m pytest -q tests/test_posttrain_eval.py tests/test_posttrain_selection.py tests/test_posttrain_subsets.py tests/test_posttrain_routes.py tests/test_posttrain_combine.py tests/test_posttrain_translation.py",
-    "latest_count": 173,
-    "selection_subset_translation_io_coverage": {
-      "branches": 172,
+    "command": "python -m pytest -q tests/test_posttrain_eval.py tests/test_posttrain_selection.py tests/test_posttrain_subsets.py tests/test_posttrain_routes.py tests/test_posttrain_combine.py tests/test_posttrain_translation.py tests/test_posttrain_maime.py",
+    "latest_count": 203,
+    "selection_subset_translation_maime_io_coverage": {
+      "branches": 212,
       "percent": 100,
-      "statements": 492
+      "statements": 553
     }
   },
-  "integration_commit": "50a8d85fe67ac1985a581e6c651d395e443b0e53",
-  "integration_tree": "edbbdb0a38aad81e09803a2e8709ede10a47bc0d",
+  "integration_commit": "04b1efdf4500e06fd17a84f7a24e42dd2360d3b4",
+  "integration_tree": "690d3e74b342b2da8b31256e9ce4ae1827badc77",
   "patch_applies_cleanly": true,
   "patch_file": "taskboard.patch",
-  "patch_sha256": "3b0498c2d0cb40df41aa782ee5d93bb479dcab1992c6d384cb79b3aa10d2f237",
+  "patch_sha256": "15ce38afc2b65e1ec9e7f3286845b65e8994dd12a2e33387b5b14f63eba75f81",
   "qualification_ledgers": [
     "qualification/native-routes-20261217.json",
     "qualification/sampled-selection-20261217.json",
     "qualification/subset-sources-20261217.json",
     "qualification/lumi-sampled-20261217.json",
     "qualification/native-hook-resources-20261217.json",
-    "qualification/translation-20261217.json"
+    "qualification/translation-20261217.json",
+    "qualification/maime-20261217.json"
   ],
   "repository": "https://github.com/OpenEuroLLM/oellm-eval",
-  "reproduced_tree": "edbbdb0a38aad81e09803a2e8709ede10a47bc0d",
+  "reproduced_tree": "690d3e74b342b2da8b31256e9ce4ae1827badc77",
   "review": {
     "conditions_verified": "Native tag/resource regression tests pass and qualifier source hash matches. Effective WMT request kwargs match mode because suite overrides case, confirmed by regression.",
     "correctness_model": "claude-opus-5-5",

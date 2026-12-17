@@ -31,3 +31,8 @@ The full 13-slot matrix is tracked but not completely integrated. The original
 and amended selection policies remain calibration proposals. Qualification
 receipts distinguish real CPU/native execution, simulated inference, actual
 bounded LUMI inference, and the work still outstanding.
+
+The bounded mAIME route adds Danish/Finnish 2025/2026 inputs, native avg@16
+Math-Verify scoring and an explicit content-bound source quarantine. See
+`docs/posttrain-maime.md` and `qualification/maime-20261217.json` after applying
+the integration patch.

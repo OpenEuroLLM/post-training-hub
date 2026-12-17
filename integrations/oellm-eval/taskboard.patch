@@ -157,6 +157,43 @@ index 0000000..142403c
 +3. **Full suite:** every reference model and our checkpoints, then `compare`.
 +
 +CPU tests: `python -m pytest tests/test_posttrain_eval.py`.
+diff --git a/docs/posttrain-maime.md b/docs/posttrain-maime.md
+new file mode 100644
+index 0000000..5fb42ce
+--- /dev/null
++++ b/docs/posttrain-maime.md
+@@ -0,0 +1,31 @@
++# mAIME development screen
++
++Use the sampled route for Danish and Finnish mAIME 2025 and 2026. The suite pins
++both datasets, preserves their original questions, adds a localized boxed-answer
++instruction and uses native Math-Verify with avg@16.
++
++```sh
++python -m oellm.posttrain_subsets \
++  --suite oellm/resources/posttrain-taskboard-suite.yaml \
++  --benchmarks maime_2025,maime_2026 --per-group 4 --scan-limit 15 --seed 464 \
++  --output /retained/maime-01/problems
++```
++
++Reuse the frozen subset for both candidates, then generate, grade and export with
++the [sampled workflow](posttrain-selection.md). Subsets are ranked independently
++within each language and exam. Compare candidates on identical rows; do not treat
++Danish and Finnish subset scores as a comparison of matched original problems.
++Scanning 15 rows covers each exam's difficulty range. The integration probe scans
++only the first four rows and consequently favors easier problems.
++
++The pinned 2026 Danish exam I question `da/0` mixes km and mil, whereas its English
++source and Finnish translation use miles consistently. The development suite
++explicitly quarantines that row. Its source revision, exact question hash and
++reason are checked; a source change requires a fresh review. The original source
++is never rewritten. This modified cohort is not the published full benchmark.
++Declared exclusions outside the scanned window remain visible in the source audit.
++
++Real qualification retained 16 rows across both years, languages and exams.
++Math-Verify, reports, candidate export and paired selection passed with synthetic
++answers. The retained qualification records that simulated inference and the
++known source-window bias.
 diff --git a/docs/posttrain-native-routes.md b/docs/posttrain-native-routes.md
 new file mode 100644
 index 0000000..c0aa010
@@ -587,10 +624,10 @@ index 0000000..a697594
 +    raise SystemExit(main())
 diff --git a/oellm/posttrain_eval.py b/oellm/posttrain_eval.py
 new file mode 100644
-index 0000000..13f0d63
+index 0000000..dd28fad
 --- /dev/null
 +++ b/oellm/posttrain_eval.py
-@@ -0,0 +1,1346 @@
+@@ -0,0 +1,1368 @@
 +"""Post-training evaluation for reasoning models: sampled avg@k with budget curves.
 +
 +Stages, each run where it belongs:
@@ -642,7 +679,16 @@ index 0000000..13f0d63
 +)
 +ROLES = ("dev", "heldout", "sanity")
 +GRADERS = ("math", "math_verify", "multiple_choice", "ifbench", "chrf")
-+SOURCES = ("matharena", "math500", "polymath", "mmlu_prox", "ifbench", "gpqa", "wmt24pp")
++SOURCES = (
++    "matharena",
++    "math500",
++    "polymath",
++    "mmlu_prox",
++    "ifbench",
++    "gpqa",
++    "wmt24pp",
++    "maime",
++)
 +LETTERS = "ABCDEFGHIJ"
 +
 +MATH_INSTRUCTION = (
@@ -844,6 +890,19 @@ index 0000000..13f0d63
 +                "en",
 +                r["prompt"],
 +                {"instruction_id_list": r["instruction_id_list"], "kwargs": r["kwargs"]},
++            )
++    elif source == "maime":
++        from oellm.posttrain_maime import maime_rows
++
++        for row in maime_rows(spec, load, audit if audit is not None else {}):
++            yield problem_row(
++                name,
++                spec,
++                row["id"],
++                row["language"],
++                row["prompt"],
++                row["reference"],
++                **row["meta"],
 +            )
 +    elif source == "wmt24pp":
 +        from oellm.posttrain_translation import wmt24pp_rows
@@ -1982,6 +2041,145 @@ index 0000000..b6c5d05
 +    with Path(path).open("x") as stream:
 +        for row in rows:
 +            stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
+diff --git a/oellm/posttrain_maime.py b/oellm/posttrain_maime.py
+new file mode 100644
+index 0000000..23eb503
+--- /dev/null
++++ b/oellm/posttrain_maime.py
+@@ -0,0 +1,133 @@
++"""Map the maintained LumiOpen mAIME sources without altering source questions."""
++
++import hashlib
++import re
++
++
++def maime_rows(spec, load, audit):
++    languages = spec.get("languages")
++    exams = spec.get("exams")
++    instructions = spec.get("prompt_instructions", {})
++    exclusions = spec.get("exclude_problems", {})
++    if (
++        not isinstance(languages, list)
++        or not languages
++        or any(not isinstance(lang, str) for lang in languages)
++        or len(set(languages)) != len(languages)
++        or not isinstance(instructions, dict)
++        or any(
++            not isinstance(lang, str) or lang not in instructions for lang in languages
++        )
++    ):
++        raise ValueError("mAIME needs unique languages and explicit prompt instructions")
++    if (
++        not isinstance(exams, list)
++        or not exams
++        or any(not isinstance(exam, str) for exam in exams)
++        or len(set(exams)) != len(exams)
++        or set(exams) - {"I", "II"}
++    ):
++        raise ValueError("mAIME needs explicit unique I/II exams")
++    if not isinstance(exclusions, dict):
++        raise ValueError("mAIME exclusions must be a mapping")
++    for key, detail in exclusions.items():
++        match = (
++            re.fullmatch(r"([a-z]{2})/(0|[1-9][0-9]?)", key)
++            if isinstance(key, str)
++            else None
++        )
++        if (
++            match is None
++            or match[1] not in languages
++            or int(match[2]) >= 30
++            or ("I" if int(match[2]) < 15 else "II") not in exams
++            or not isinstance(detail, dict)
++            or not isinstance(detail.get("reason"), str)
++            or not detail["reason"]
++            or not isinstance(detail.get("question_sha256"), str)
++            or re.fullmatch(r"[0-9a-f]{64}", detail["question_sha256"]) is None
++            or detail.get("revision") != spec.get("revision")
++        ):
++            raise ValueError(
++                "Every mAIME exclusion needs a valid key, reason, revision and question hash"
++            )
++    answers = {}
++    for language in languages:
++        instruction = instructions[language]
++        if not isinstance(instruction, str) or r"\boxed{}" not in instruction:
++            raise ValueError("mAIME instructions must request a boxed final answer")
++        seen = set()
++        for exam in exams:
++            counts = audit[f"{language}_{exam}"] = {
++                "read": 0,
++                "excluded": [],
++                "usable": 0,
++                "declared_not_observed": sorted(
++                    k
++                    for k in exclusions
++                    if k.startswith(language + "/")
++                    and (int(k.split("/")[1]) < 15) == (exam == "I")
++                ),
++            }
++            for row in load(f"{language}_{exam}", "test"):
++                counts["read"] += 1
++                item = row.get("id")
++                if type(item) is not int or not 0 <= item < 30 or item in seen:
++                    raise ValueError(
++                        "mAIME IDs must be unique integers from 0 to 29 per language"
++                    )
++                if (item < 15) != (exam == "I"):
++                    raise ValueError("mAIME source ID does not match exam I/II range")
++                seen.add(item)
++                if row.get("language") != language or row.get("subset") != exam:
++                    raise ValueError("mAIME row does not match requested language/exam")
++                if (
++                    not isinstance(row.get("question"), str)
++                    or not row["question"].strip()
++                ):
++                    raise ValueError("mAIME question is missing")
++                answer = row.get("solution")
++                if (
++                    not isinstance(answer, str)
++                    or not answer.isascii()
++                    or not answer.isdigit()
++                    or not 0 <= int(answer) <= 999
++                ):
++                    raise ValueError(
++                        "mAIME solution must be an integer string from 0 to 999"
++                    )
++                if item in answers and int(answer) != answers[item]:
++                    raise ValueError(
++                        "mAIME translations disagree on the reference answer"
++                    )
++                answers[item] = int(answer)
++                key = f"{language}/{item}"
++                if key in exclusions:
++                    if (
++                        hashlib.sha256(row["question"].encode()).hexdigest()
++                        != exclusions[key]["question_sha256"]
++                    ):
++                        raise ValueError(
++                            "Quarantined source question changed; review the exclusion"
++                        )
++                    counts["declared_not_observed"].remove(key)
++                    counts["excluded"].append({"source_id": key, **exclusions[key]})
++                    continue
++                counts["usable"] += 1
++                yield {
++                    "id": key,
++                    "language": language,
++                    "prompt": row["question"] + "\n\n" + instruction,
++                    "reference": answer,
++                    "meta": {
++                        "tier": exam,
++                        "source_id": item,
++                        "shared_problem_id": f"{spec['dataset']}/{item}",
++                        "source_url": row.get("url"),
++                        "reviewer_notes": row.get("reviewer_notes"),
++                    },
++                }
++            if counts["usable"] == 0:
++                raise ValueError(
++                    f"No usable mAIME rows in source window {language}/{exam}"
++                )
 diff --git a/oellm/posttrain_routes.py b/oellm/posttrain_routes.py
 new file mode 100644
 index 0000000..521180d
@@ -3337,10 +3535,10 @@ index 0000000..de62843
 +    main()
 diff --git a/oellm/posttrain_subsets.py b/oellm/posttrain_subsets.py
 new file mode 100644
-index 0000000..da3460d
+index 0000000..4189511
 --- /dev/null
 +++ b/oellm/posttrain_subsets.py
-@@ -0,0 +1,228 @@
+@@ -0,0 +1,230 @@
 +"""Prepare fixed, language/tier-stratified subsets for sampled evaluations.
 +
 +Selection is deterministic over a declared bounded source window. The manifest
@@ -3507,12 +3705,14 @@ index 0000000..da3460d
 +    names = names or [
 +        name for name, spec in suite["benchmarks"].items() if spec["role"] == "dev"
 +    ]
-+    revisions = {
-+        suite["benchmarks"][name]["dataset"]: HfApi()
-+        .dataset_info(suite["benchmarks"][name]["dataset"])
-+        .sha
-+        for name in names
-+    }
++    revisions = {}
++    for name in names:
++        spec = suite["benchmarks"][name]
++        dataset = spec["dataset"]
++        revision = spec.get("revision") or HfApi().dataset_info(dataset).sha
++        if dataset in revisions and revisions[dataset] != revision:
++            raise ValueError("Conflicting revisions for one dataset in the same subset")
++        revisions[dataset] = revision
 +
 +    def loader_for(spec):
 +        def load(config, split):
@@ -3706,7 +3906,7 @@ index 0000000..4296830
 +            raise ValueError(f"No usable WMT24++ segments in bounded window for {pair}")
 diff --git a/oellm/resources/posttrain-matrix.yaml b/oellm/resources/posttrain-matrix.yaml
 new file mode 100644
-index 0000000..de5ccbb
+index 0000000..4acdb5d
 --- /dev/null
 +++ b/oellm/resources/posttrain-matrix.yaml
 @@ -0,0 +1,114 @@
@@ -3729,8 +3929,8 @@ index 0000000..de5ccbb
 +    benchmarks: [polymath, maime_2025, maime_2026]
 +    route: posttrain_eval
 +    samples: {polymath: 4, maime: 16}
-+    status: partial
-+    gap: PolyMath is supported; mAIME source mapping and Danish/Finnish coverage need qualification.
++    status: implemented_sampled_route
++    gap: Bounded mAIME Danish/Finnish CPU grading is qualified with synthetic inference. The 2026 Danish source flaw is explicitly quarantined; full cohort policy and GPU inference remain separate.
 +  - number: 3
 +    name: science_reasoning
 +    benchmarks: [gpqa_diamond]
@@ -3928,10 +4128,10 @@ index 0000000..438ff0f
 +    samples: 1
 diff --git a/oellm/resources/posttrain-taskboard-suite.yaml b/oellm/resources/posttrain-taskboard-suite.yaml
 new file mode 100644
-index 0000000..13176ec
+index 0000000..571c236
 --- /dev/null
 +++ b/oellm/resources/posttrain-taskboard-suite.yaml
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,139 @@
 +# Proposed policy integration; not an adopted consortium selection policy.
 +# Post-training evaluation suite for ~10B reasoning models (posttrain_eval).
 +#
@@ -4039,6 +4239,38 @@ index 0000000..13176ec
 +    language: en
 +    grader: multiple_choice
 +    samples: 4
++
++  maime_2025:
++    role: dev
++    source: maime
++    dataset: LumiOpen/mAIME2025
++    revision: 9b86899c1634ec109fd26c666c4ffc6a0d3853c3
++    languages: [da, fi]
++    exams: [I, II]
++    grader: math_verify
++    extract: last
++    samples: 16
++    prompt_instructions:
++      da: 'Løs opgaven trin for trin, og skriv det endelige svar i \boxed{}.'
++      fi: 'Ratkaise tehtävä vaihe vaiheelta ja kirjoita lopullinen vastaus muodossa \boxed{}.'
++  maime_2026:
++    role: dev
++    source: maime
++    dataset: LumiOpen/mAIME2026
++    revision: bcd8e90ba21b7c25f7a496cfeed97e33608b2825
++    languages: [da, fi]
++    exams: [I, II]
++    grader: math_verify
++    extract: last
++    samples: 16
++    prompt_instructions:
++      da: 'Løs opgaven trin for trin, og skriv det endelige svar i \boxed{}.'
++      fi: 'Ratkaise tehtävä vaihe vaiheelta ja kirjoita lopullinen vastaus muodossa \boxed{}.'
++    exclude_problems:
++      da/0:
++        question_sha256: 1ea8c5b8204726d80db668bfdd2f0cb8c27edf407cef406a9d19fc3dbb946596
++        revision: bcd8e90ba21b7c25f7a496cfeed97e33608b2825
++        reason: 'Predeclared calibration quarantine: Danish source mixes km and mil where the English/Finnish versions use miles. Preserve source; await upstream correction. This is a modified development cohort.'
 diff --git a/oellm/resources/posttrain-translation-suite.yaml b/oellm/resources/posttrain-translation-suite.yaml
 new file mode 100644
 index 0000000..a0f453e
@@ -4170,6 +4402,590 @@ index 0000000..615da01
 +  "scope": "Actual LUMI vLLM generation and CPU Math-Verify grading on four real MATH500 questions; bounded harness sanity only",
 +  "simulation": false
 +}
+diff --git a/qualification/maime-20261217.json b/qualification/maime-20261217.json
+new file mode 100644
+index 0000000..8bdf1a5
+--- /dev/null
++++ b/qualification/maime-20261217.json
+@@ -0,0 +1,208 @@
++{
++  "checks": {
++    "native_request_report_export": true,
++    "paired_oracle": true,
++    "pinned_subset_bytes": true,
++    "quarantine_preserved": true,
++    "real_math_verify": true
++  },
++  "difference": 0.25,
++  "qualifier_sha256": "4677a7e1c72bb980d64a5bd822d6af61a4051faa668f4d97ebd29f434265118f",
++  "schema_version": 1,
++  "scope": "Real bounded Danish/Finnish I/II inputs; first-four source window favors easier problem positions and is not comparable to published scores. Synthetic generation/tokenizer. Source flaw preserved as explicit content-bound quarantine. Selection is ranked independently per language and exam, so Danish/Finnish select different problems in both years. Danish 2026 exam I additionally excludes da/0. No cross-language paired claim.",
++  "simulation": true,
++  "source_manifest": {
++    "benchmarks": {
++      "maime_2025": {
++        "dataset": "LumiOpen/mAIME2025",
++        "revision": "9b86899c1634ec109fd26c666c4ffc6a0d3853c3",
++        "role": "dev",
++        "rows": 8,
++        "selected_ids": [
++          "maime_2025/da/0",
++          "maime_2025/da/15",
++          "maime_2025/da/16",
++          "maime_2025/da/3",
++          "maime_2025/fi/0",
++          "maime_2025/fi/17",
++          "maime_2025/fi/18",
++          "maime_2025/fi/2"
++        ],
++        "sha256": "37134505d5ecb746dbcdbf3e513a8610f4502ce8cc715b4069ac0d006433c3b9",
++        "source_audit": {
++          "da_I": {
++            "declared_not_observed": [],
++            "excluded": [],
++            "read": 4,
++            "usable": 4,
++            "window_rows": 4
++          },
++          "da_II": {
++            "declared_not_observed": [],
++            "excluded": [],
++            "read": 4,
++            "usable": 4,
++            "window_rows": 4
++          },
++          "fi_I": {
++            "declared_not_observed": [],
++            "excluded": [],
++            "read": 4,
++            "usable": 4,
++            "window_rows": 4
++          },
++          "fi_II": {
++            "declared_not_observed": [],
++            "excluded": [],
++            "read": 4,
++            "usable": 4,
++            "window_rows": 4
++          }
++        },
++        "strata": [
++          {
++            "benchmark": "maime_2025",
++            "language": "da",
++            "observed": 4,
++            "requested": 2,
++            "selected": 2,
++            "tier": "I"
++          },
++          {
++            "benchmark": "maime_2025",
++            "language": "da",
++            "observed": 4,
++            "requested": 2,
++            "selected": 2,
++            "tier": "II"
++          },
++          {
++            "benchmark": "maime_2025",
++            "language": "fi",
++            "observed": 4,
++            "requested": 2,
++            "selected": 2,
++            "tier": "I"
++          },
++          {
++            "benchmark": "maime_2025",
++            "language": "fi",
++            "observed": 4,
++            "requested": 2,
++            "selected": 2,
++            "tier": "II"
++          }
++        ]
++      },
++      "maime_2026": {
++        "dataset": "LumiOpen/mAIME2026",
++        "revision": "bcd8e90ba21b7c25f7a496cfeed97e33608b2825",
++        "role": "dev",
++        "rows": 8,
++        "selected_ids": [
++          "maime_2026/da/15",
++          "maime_2026/da/17",
++          "maime_2026/da/2",
++          "maime_2026/da/3",
++          "maime_2026/fi/0",
++          "maime_2026/fi/1",
++          "maime_2026/fi/15",
++          "maime_2026/fi/16"
++        ],
++        "sha256": "9ee53c4952add1c61f62e6d9ca2e91cc324cc5e8da4b2769b02f0f804bb9f4ed",
++        "source_audit": {
++          "da_I": {
++            "declared_not_observed": [],
++            "excluded": [
++              {
++                "question_sha256": "1ea8c5b8204726d80db668bfdd2f0cb8c27edf407cef406a9d19fc3dbb946596",
++                "reason": "Predeclared calibration quarantine: Danish source mixes km and mil where the English/Finnish versions use miles. Preserve source; await upstream correction. This is a modified development cohort.",
++                "revision": "bcd8e90ba21b7c25f7a496cfeed97e33608b2825",
++                "source_id": "da/0"
++              }
++            ],
++            "read": 4,
++            "usable": 3,
++            "window_rows": 4
++          },
++          "da_II": {
++            "declared_not_observed": [],
++            "excluded": [],
++            "read": 4,
++            "usable": 4,
++            "window_rows": 4
++          },
++          "fi_I": {
++            "declared_not_observed": [],
++            "excluded": [],
++            "read": 4,
++            "usable": 4,
++            "window_rows": 4
++          },
++          "fi_II": {
++            "declared_not_observed": [],
++            "excluded": [],
++            "read": 4,
++            "usable": 4,
++            "window_rows": 4
++          }
++        },
++        "strata": [
++          {
++            "benchmark": "maime_2026",
++            "language": "da",
++            "observed": 3,
++            "requested": 2,
++            "selected": 2,
++            "tier": "I"
++          },
++          {
++            "benchmark": "maime_2026",
++            "language": "da",
++            "observed": 4,
++            "requested": 2,
++            "selected": 2,
++            "tier": "II"
++          },
++          {
++            "benchmark": "maime_2026",
++            "language": "fi",
++            "observed": 4,
++            "requested": 2,
++            "selected": 2,
++            "tier": "I"
++          },
++          {
++            "benchmark": "maime_2026",
++            "language": "fi",
++            "observed": 4,
++            "requested": 2,
++            "selected": 2,
++            "tier": "II"
++          }
++        ]
++      }
++    },
++    "schema_version": 1,
++    "selection": {
++      "method": "sha256-rank-within-bounded-language-tier-window",
++      "per_group": 2,
++      "population": "development-subset",
++      "scan_limit_per_source_split": 4,
++      "seed": 464
++    }
++  },
++  "source_sha256": {
++    "posttrain_eval.py": "cd4e8f7484f3d2a1192074af9b24b6e5bef647c34a98afadbc544be2950b34aa",
++    "posttrain_io.py": "33499be17b6a2cf45fd9ffd0d78451a24986e95a7520197509d180de0f93d529",
++    "posttrain_maime.py": "d0812fd3ac2809e46379668ad1652a13addeba1bba2510356c98213cfe0f9b08",
++    "posttrain_selection.py": "59753c20088e90bf8010136058549aa688855c1eced5717ba327b961c2f6dac8",
++    "posttrain_subsets.py": "58690696a84048c49524ef64726a758dab68ceca6c1d5016d466feb272f50b59",
++    "resources/posttrain-taskboard-suite.yaml": "895b5def5db9aa3e8050fce48a422a82c444ba79b0315fca0fd03a2459454a34"
++  },
++  "tokenizer_fixture_sha256": "c4744375635032358b487335c524d1f0404c293aca8d65e7d5430cb0ad1f7b0d",
++  "versions": {
++    "datasets": "5.2.0",
++    "math-verify": "0.9.0"
++  }
++}
+diff --git a/qualification/maime-source-population.json b/qualification/maime-source-population.json
+new file mode 100644
+index 0000000..7e6e750
+--- /dev/null
++++ b/qualification/maime-source-population.json
+@@ -0,0 +1,181 @@
++{
++  "benchmarks": {
++    "maime_2025": {
++      "dataset": "LumiOpen/mAIME2025",
++      "revision": "9b86899c1634ec109fd26c666c4ffc6a0d3853c3",
++      "role": "dev",
++      "rows": 8,
++      "selected_ids": [
++        "maime_2025/da/0",
++        "maime_2025/da/15",
++        "maime_2025/da/16",
++        "maime_2025/da/3",
++        "maime_2025/fi/0",
++        "maime_2025/fi/17",
++        "maime_2025/fi/18",
++        "maime_2025/fi/2"
++      ],
++      "sha256": "37134505d5ecb746dbcdbf3e513a8610f4502ce8cc715b4069ac0d006433c3b9",
++      "source_audit": {
++        "da_I": {
++          "declared_not_observed": [],
++          "excluded": [],
++          "read": 4,
++          "usable": 4,
++          "window_rows": 4
++        },
++        "da_II": {
++          "declared_not_observed": [],
++          "excluded": [],
++          "read": 4,
++          "usable": 4,
++          "window_rows": 4
++        },
++        "fi_I": {
++          "declared_not_observed": [],
++          "excluded": [],
++          "read": 4,
++          "usable": 4,
++          "window_rows": 4
++        },
++        "fi_II": {
++          "declared_not_observed": [],
++          "excluded": [],
++          "read": 4,
++          "usable": 4,
++          "window_rows": 4
++        }
++      },
++      "strata": [
++        {
++          "benchmark": "maime_2025",
++          "language": "da",
++          "observed": 4,
++          "requested": 2,
++          "selected": 2,
++          "tier": "I"
++        },
++        {
++          "benchmark": "maime_2025",
++          "language": "da",
++          "observed": 4,
++          "requested": 2,
++          "selected": 2,
++          "tier": "II"
++        },
++        {
++          "benchmark": "maime_2025",
++          "language": "fi",
++          "observed": 4,
++          "requested": 2,
++          "selected": 2,
++          "tier": "I"
++        },
++        {
++          "benchmark": "maime_2025",
++          "language": "fi",
++          "observed": 4,
++          "requested": 2,
++          "selected": 2,
++          "tier": "II"
++        }
++      ]
++    },
++    "maime_2026": {
++      "dataset": "LumiOpen/mAIME2026",
++      "revision": "bcd8e90ba21b7c25f7a496cfeed97e33608b2825",
++      "role": "dev",
++      "rows": 8,
++      "selected_ids": [
++        "maime_2026/da/15",
++        "maime_2026/da/17",
++        "maime_2026/da/2",
++        "maime_2026/da/3",
++        "maime_2026/fi/0",
++        "maime_2026/fi/1",
++        "maime_2026/fi/15",
++        "maime_2026/fi/16"
++      ],
++      "sha256": "9ee53c4952add1c61f62e6d9ca2e91cc324cc5e8da4b2769b02f0f804bb9f4ed",
++      "source_audit": {
++        "da_I": {
++          "declared_not_observed": [],
++          "excluded": [
++            {
++              "question_sha256": "1ea8c5b8204726d80db668bfdd2f0cb8c27edf407cef406a9d19fc3dbb946596",
++              "reason": "Predeclared calibration quarantine: Danish source mixes km and mil where the English/Finnish versions use miles. Preserve source; await upstream correction. This is a modified development cohort.",
++              "revision": "bcd8e90ba21b7c25f7a496cfeed97e33608b2825",
++              "source_id": "da/0"
++            }
++          ],
++          "read": 4,
++          "usable": 3,
++          "window_rows": 4
++        },
++        "da_II": {
++          "declared_not_observed": [],
++          "excluded": [],
++          "read": 4,
++          "usable": 4,
++          "window_rows": 4
++        },
++        "fi_I": {
++          "declared_not_observed": [],
++          "excluded": [],
++          "read": 4,
++          "usable": 4,
++          "window_rows": 4
++        },
++        "fi_II": {
++          "declared_not_observed": [],
++          "excluded": [],
++          "read": 4,
++          "usable": 4,
++          "window_rows": 4
++        }
++      },
++      "strata": [
++        {
++          "benchmark": "maime_2026",
++          "language": "da",
++          "observed": 3,
++          "requested": 2,
++          "selected": 2,
++          "tier": "I"
++        },
++        {
++          "benchmark": "maime_2026",
++          "language": "da",
++          "observed": 4,
++          "requested": 2,
++          "selected": 2,
++          "tier": "II"
++        },
++        {
++          "benchmark": "maime_2026",
++          "language": "fi",
++          "observed": 4,
++          "requested": 2,
++          "selected": 2,
++          "tier": "I"
++        },
++        {
++          "benchmark": "maime_2026",
++          "language": "fi",
++          "observed": 4,
++          "requested": 2,
++          "selected": 2,
++          "tier": "II"
++        }
++      ]
++    }
++  },
++  "schema_version": 1,
++  "selection": {
++    "method": "sha256-rank-within-bounded-language-tier-window",
++    "per_group": 2,
++    "population": "development-subset",
++    "scan_limit_per_source_split": 4,
++    "seed": 464
++  }
++}
+diff --git a/qualification/maime-source-provenance.json b/qualification/maime-source-provenance.json
+new file mode 100644
+index 0000000..b5587a7
+--- /dev/null
++++ b/qualification/maime-source-provenance.json
+@@ -0,0 +1,7 @@
++{
++  "date": "2026-12-17",
++  "command": "HF_HUB_DISABLE_IMPLICIT_TOKEN=1 python -m oellm.posttrain_subsets --suite oellm/resources/posttrain-taskboard-suite.yaml --benchmarks maime_2025,maime_2026 --per-group 2 --scan-limit 4 --seed 464 --output RETAINED_SUBSET",
++  "population_file": "maime-source-population.json",
++  "method": "Actual Hugging Face datasets streaming at declared immutable revisions; only first four rows of each requested language/exam config consumed. Source questions retained privately; public population ledger contains IDs and hashes.",
++  "authentication": "public sources; implicit credentials disabled"
++}
+diff --git a/qualification/maime.py b/qualification/maime.py
+new file mode 100644
+index 0000000..fe3abc4
+--- /dev/null
++++ b/qualification/maime.py
+@@ -0,0 +1,164 @@
++"""Real bounded mAIME rows and native Math-Verify, with explicit fake inference."""
++
++import argparse
++import json
++from importlib.metadata import version
++from pathlib import Path
++
++from oellm import posttrain_eval as pe
++from oellm.posttrain_io import read_jsonl, save, sha, write_jsonl
++from oellm.posttrain_selection import native_candidate, select
++from qualification.posttrain_selection import TokenizerFixture
++
++
++def qualify(problems, output):
++    output.mkdir(parents=True, exist_ok=False)
++    suite = Path(pe.__file__).parent / "resources/posttrain-taskboard-suite.yaml"
++    manifest = json.loads((problems / "manifest.json").read_text())
++    expected = json.loads(
++        Path(__file__).with_name("maime-source-population.json").read_text()
++    )
++    if manifest != expected:
++        raise ValueError(
++            "mAIME qualification differs from the independently acquired pinned population"
++        )
++    names = ["maime_2025", "maime_2026"]
++    pins = {
++        "maime_2025": "9b86899c1634ec109fd26c666c4ffc6a0d3853c3",
++        "maime_2026": "bcd8e90ba21b7c25f7a496cfeed97e33608b2825",
++    }
++    active_suite = pe.load_suite(suite)
++    if any(
++        active_suite["benchmarks"][name]["revision"] != pin for name, pin in pins.items()
++    ):
++        raise ValueError("Suite/source revisions disagree")
++    lookup = {}
++    for name in names:
++        entry = manifest["benchmarks"][name]
++        if (
++            entry["dataset"] != "LumiOpen/mAIME" + name.rsplit("_", 1)[1]
++            or entry["revision"] != pins[name]
++            or entry["rows"] != 8
++            or sha(problems / f"{name}.jsonl") != entry["sha256"]
++        ):
++            raise ValueError("mAIME qualification source pin/population mismatch")
++        lookup.update({r["key"]: r for r in read_jsonl(problems / f"{name}.jsonl")})
++    quarantined = manifest["benchmarks"]["maime_2026"]["source_audit"]["da_I"]["excluded"]
++    if (
++        not any(r["source_id"] == "da/0" for r in quarantined)
++        or "maime_2026/da/0" in lookup
++    ):
++        raise ValueError("Predeclared source quarantine was not preserved")
++    candidates = []
++    for name, correct_samples in [("incumbent", 8), ("treatment", 12)]:
++        case = {
++            "schema": 1,
++            "model": "synthetic",
++            "model_name": name,
++            "problems": str(problems),
++            "output": str(output / name),
++            "suite": str(suite),
++            "context_length": 8192,
++            "max_new_tokens": 128,
++            "dp": 1,
++            "tp": 1,
++            "benchmarks": names,
++        }
++        case_path = output / f"{name}.json"
++        save(case_path, case)
++
++        def inference(case, requests, destination, correct_samples=correct_samples):
++            rows = []
++            for r in requests:
++                value = int(lookup[r["key"]]["reference"])
++                for sample in range(r["params"]["n"]):
++                    answer = value if sample < correct_samples else (value + 1) % 1000
++                    rows.append(
++                        {
++                            "key": r["key"],
++                            "sample": sample,
++                            "text": "</think>\\boxed{" + str(answer) + "}",
++                            "num_tokens": 8,
++                            "finish_reason": "stop",
++                            "stop_reason": None,
++                            "worker": 0,
++                        }
++                    )
++            write_jsonl(destination / "worker-0.jsonl", rows)
++
++        pe.generate(case, run_engine=inference, tokenizer=TokenizerFixture())
++        pe.grade(case)
++        report = pe.report(case)
++        if any(
++            v["accuracy"] != correct_samples / 16 for v in report["benchmarks"].values()
++        ):
++            raise RuntimeError(
++                "Math-Verify scores differ from the constructed synthetic answer oracle"
++            )
++        exported = native_candidate(case_path, name, "maime-qualified-fixture", True)
++        candidates.append(exported)
++        save(output / f"{name}-candidate.json", exported)
++    policy = {
++        "schema_version": 1,
++        "status": "synthetic_qualification",
++        "mode": "incumbent",
++        "incumbent": "incumbent",
++        "min_questions": 8,
++        "slots": [
++            {
++                "name": "multilingual_math",
++                "min_delta": 0.005,
++                "min_delta_unit": "normalized_score",
++                "benchmarks": {
++                    name: {"direction": "higher", "unit": "fraction", "scale": 1}
++                    for name in names
++                },
++            }
++        ],
++    }
++    comparison = select(candidates, policy)
++    if not comparison["complete"] or comparison["promotions"] != ["treatment"]:
++        raise RuntimeError("Expected mAIME proposal selection was not recovered")
++    save(output / "comparison.json", comparison)
++    ledger = {
++        "schema_version": 1,
++        "simulation": True,
++        "source_manifest": manifest,
++        "checks": {
++            "pinned_subset_bytes": True,
++            "quarantine_preserved": True,
++            "real_math_verify": True,
++            "native_request_report_export": True,
++            "paired_oracle": True,
++        },
++        "difference": comparison["comparisons"][0]["slots"]["multilingual_math"][
++            "difference"
++        ],
++        "versions": {p: version(p) for p in ("math-verify", "datasets")},
++        "tokenizer_fixture_sha256": sha(
++            Path(__file__).with_name("posttrain_selection.py")
++        ),
++        "qualifier_sha256": sha(Path(__file__)),
++        "source_sha256": {
++            f: sha(Path(pe.__file__).parent / f)
++            for f in [
++                "posttrain_eval.py",
++                "posttrain_maime.py",
++                "posttrain_subsets.py",
++                "posttrain_selection.py",
++                "posttrain_io.py",
++                "resources/posttrain-taskboard-suite.yaml",
++            ]
++        },
++        "scope": "Real bounded Danish/Finnish I/II inputs; first-four source window favors easier problem positions and is not comparable to published scores. Synthetic generation/tokenizer. Source flaw preserved as explicit content-bound quarantine. Selection is ranked independently per language and exam, so Danish/Finnish select different problems in both years. Danish 2026 exam I additionally excludes da/0. No cross-language paired claim.",
++    }
++    save(output / "qualification.json", ledger)
++    return ledger
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--problems", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    args = parser.parse_args()
++    print(json.dumps(qualify(args.problems.resolve(), args.output.resolve()), indent=2))
 diff --git a/qualification/native-hook-20261217.json b/qualification/native-hook-20261217.json
 new file mode 100644
 index 0000000..b423d7f
@@ -6148,6 +6964,241 @@ index 0000000..c19dfbe
 +    import pytest
 +    with pytest.raises(ValueError, match="source identity"):
 +        pe.grader_identities({"ifbench_path": str(tmp_path)}, {"ifbench"}, False)
+diff --git a/tests/test_posttrain_maime.py b/tests/test_posttrain_maime.py
+new file mode 100644
+index 0000000..5911af1
+--- /dev/null
++++ b/tests/test_posttrain_maime.py
+@@ -0,0 +1,229 @@
++import hashlib
++import json
++from pathlib import Path
++
++import pytest
++
++from oellm import posttrain_eval as pe
++from oellm.posttrain_maime import maime_rows
++from oellm.posttrain_subsets import prepare_subset, write_subset
++
++SUITE = Path(pe.__file__).parent / "resources/posttrain-taskboard-suite.yaml"
++
++
++def loader(config, split):
++    assert split == "test"
++    language, exam = config.split("_")
++    return [
++        {
++            "id": (0 if exam == "I" else 15) + i,
++            "language": language,
++            "subset": exam,
++            "question": f"{i}+1?",
++            "solution": str(i + 1),
++            "url": "https://example.invalid/problem",
++            "reviewer_notes": "Retained note",
++        }
++        for i in range(4)
++    ]
++
++
++def test_maime_languages_exams_keys_and_quarantine_are_retained(tmp_path):
++    suite = pe.load_suite(SUITE)
++    spec = suite["benchmarks"]["maime_2026"]
++    spec["exclude_problems"]["da/0"]["question_sha256"] = hashlib.sha256(
++        b"0+1?"
++    ).hexdigest()
++    audit = {}
++    rows = list(maime_rows(spec, loader, audit))
++    assert len(rows) == 15 and len({r["id"] for r in rows}) == 15
++    assert "da/0" not in {r["id"] for r in rows}
++    assert audit["da_I"]["read"] == 4 and audit["da_I"]["usable"] == 3
++    assert audit["da_I"]["excluded"][0]["source_id"] == "da/0"
++    assert all(r"\boxed{}" in r["prompt"] for r in rows)
++    assert all(r["meta"]["reviewer_notes"] == "Retained note" for r in rows)
++    shared = {r["meta"]["shared_problem_id"] for r in rows}
++    assert len(shared) == 8
++    write_subset(
++        tmp_path / "out",
++        suite,
++        ["maime_2026"],
++        lambda _: loader,
++        {"LumiOpen/mAIME2026": spec["revision"]},
++        2,
++    )
++    result = json.loads((tmp_path / "out/manifest.json").read_text())["benchmarks"][
++        "maime_2026"
++    ]
++    assert result["rows"] == 8 and len(result["strata"]) == 4
++    assert result["source_audit"]["da_I"]["excluded"]
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        {"languages": []},
++        {"languages": ["da", "da"]},
++        {"languages": ["xx"]},
++        {"exams": []},
++        {"exams": ["I", "I"]},
++        {"exams": ["III"]},
++        {"exclude_problems": {"da/0": ""}},
++        {"exclude_problems": []},
++        {"prompt_instructions": {"da": "no box", "fi": r"\boxed{}"}},
++    ],
++)
++def test_invalid_protocol_fails_closed(change):
++    spec = pe.load_suite(SUITE)["benchmarks"]["maime_2025"]
++    spec.update(change)
++    with pytest.raises(ValueError):
++        list(maime_rows(spec, loader, {}))
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        {"id": True},
++        {"id": 30},
++        {"language": "wrong"},
++        {"subset": "wrong"},
++        {"question": ""},
++        {"solution": "1.0"},
++        {"solution": "١"},
++        {"solution": "1000"},
++    ],
++)
++def test_invalid_source_rows_are_not_silently_reinterpreted(change):
++    spec = pe.load_suite(SUITE)["benchmarks"]["maime_2025"]
++
++    def bad(config, split):
++        row = loader(config, split)[0]
++        row.update(change)
++        return [row]
++
++    with pytest.raises(ValueError):
++        list(maime_rows(spec, bad, {}))
++
++
++def test_duplicate_ids_and_all_excluded_source_window_fail():
++    spec = pe.load_suite(SUITE)["benchmarks"]["maime_2025"]
++    with pytest.raises(ValueError, match="unique"):
++        list(maime_rows(spec, lambda c, s: [loader(c, s)[0]] * 2, {}))
++    spec = pe.load_suite(SUITE)["benchmarks"]["maime_2026"]
++    spec["exclude_problems"]["da/0"]["question_sha256"] = hashlib.sha256(
++        b"0+1?"
++    ).hexdigest()
++    with pytest.raises(ValueError, match="No usable"):
++        list(maime_rows(spec, lambda c, s: [loader(c, s)[0]], {}))
++
++
++def test_pinned_source_revision_does_not_resolve_moving_head(tmp_path, monkeypatch):
++    import datasets
++    import huggingface_hub
++
++    monkeypatch.setattr(
++        huggingface_hub,
++        "HfApi",
++        lambda: pytest.fail("Pinned source must not resolve moving head"),
++    )
++
++    def load(dataset, config, **kwargs):
++        assert kwargs["revision"] == "9b86899c1634ec109fd26c666c4ffc6a0d3853c3"
++        return iter(loader(config, kwargs["split"]))
++
++    monkeypatch.setattr(datasets, "load_dataset", load)
++    prepare_subset(tmp_path / "out", SUITE, ["maime_2025"], 2, 4, 464)
++    result = json.loads((tmp_path / "out/manifest.json").read_text())
++    assert result["benchmarks"]["maime_2025"]["rows"] == 8
++
++
++def test_conflicting_declared_revisions_are_rejected(tmp_path):
++    suite = pe.load_suite(SUITE)
++    raw = {
++        "version": 1,
++        "benchmarks": {
++            k: v for k, v in suite["benchmarks"].items() if k.startswith("maime")
++        },
++    }
++    raw["benchmarks"]["maime_2026"]["dataset"] = "LumiOpen/mAIME2025"
++    path = tmp_path / "suite.json"
++    path.write_text(json.dumps(raw))
++    with pytest.raises(ValueError, match="Conflicting"):
++        prepare_subset(tmp_path / "out", path, list(raw["benchmarks"]), 2, 4, 464)
++
++
++@pytest.mark.parametrize("key", ["da/O", "dk/0", "da/30", "fi/0 ", 0])
++def test_bad_exclusion_keys_fail(key):
++    spec = pe.load_suite(SUITE)["benchmarks"]["maime_2026"]
++    detail = spec["exclude_problems"].pop("da/0")
++    spec["exclude_problems"][key] = detail
++    with pytest.raises(ValueError, match="exclusion"):
++        list(maime_rows(spec, loader, {}))
++
++
++def test_quarantine_matches_source_bytes_and_records_unobserved():
++    spec = pe.load_suite(SUITE)["benchmarks"]["maime_2026"]
++    with pytest.raises(ValueError, match="question changed"):
++        list(maime_rows(spec, loader, {}))
++    audit = {}
++    rows = list(maime_rows(spec, lambda c, s: loader(c, s)[1:], audit))
++    assert rows and audit["da_I"]["declared_not_observed"] == ["da/0"]
++    spec["exclude_problems"]["da/0"]["revision"] = "wrong"
++    with pytest.raises(ValueError, match="exclusion"):
++        list(maime_rows(spec, loader, {}))
++
++
++def test_answers_and_exam_positions_must_agree():
++    spec = pe.load_suite(SUITE)["benchmarks"]["maime_2025"]
++
++    def bad(c, s):
++        rows = loader(c, s)
++        if c == "fi_I":
++            rows[0]["solution"] = "900"
++        return rows
++
++    with pytest.raises(ValueError, match="translations disagree"):
++        list(maime_rows(spec, bad, {}))
++
++    def bad_exam(c, s):
++        rows = loader(c, s)
++        rows[0]["id"] = 16 if c.endswith("_I") else 0
++        return rows
++
++    with pytest.raises(ValueError, match="exam I/II range"):
++        list(maime_rows(spec, bad_exam, {}))
++
++
++def test_real_qualifier_rejects_fixture_population_with_correct_revision(tmp_path):
++    from qualification.maime import qualify
++
++    spec = pe.load_suite(SUITE)["benchmarks"]["maime_2025"]
++    write_subset(
++        tmp_path / "problems",
++        {"benchmarks": {"maime_2025": spec}},
++        ["maime_2025"],
++        lambda _: loader,
++        {spec["dataset"]: spec["revision"]},
++        2,
++        464,
++    )
++    with pytest.raises(ValueError, match="independently acquired"):
++        qualify(tmp_path / "problems", tmp_path / "qualification")
++
++
++def test_source_audit_cannot_exceed_scan_window(tmp_path, monkeypatch):
++    from oellm import posttrain_subsets as ps
++
++    original = ps.write_subset
++
++    def inflated(out, suite, names, loader_for, revisions, per_group, seed):
++        result = original(out, suite, names, lambda _: loader, revisions, per_group, seed)
++        path = Path(out) / "manifest.json"
++        manifest = json.loads(path.read_text())
++        manifest["benchmarks"]["maime_2025"]["source_audit"]["da_I"]["read"] = 100
++        path.write_text(json.dumps(manifest))
++        return result
++
++    monkeypatch.setattr(ps, "write_subset", inflated)
++    with pytest.raises(ValueError, match="exceeded"):
++        ps.prepare_subset(tmp_path / "out", SUITE, ["maime_2025"], 2, 4, 464)
 diff --git a/tests/test_posttrain_routes.py b/tests/test_posttrain_routes.py
 new file mode 100644
 index 0000000..a84c204
