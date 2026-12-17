@@ -67,6 +67,7 @@ class Site:
     module_init: str | None = None
     container_options: tuple[str, ...] = ()
     container_binds: tuple[str, ...] = ()
+    container_runtime: str = "apptainer"
 
     @classmethod
     def local(cls, directory: Path) -> "Site":
@@ -76,7 +77,7 @@ class Site:
     def from_dict(cls, config: dict[str, Any], base: Path | None = None) -> "Site":
         allowed = {"schema_version", "name", "scheduler", "work_root", "storage_root",
                    "environment", "resources", "partition", "account", "modules", "container",
-                   "qos", "module_init", "container_options", "container_binds"}
+                   "qos", "module_init", "container_options", "container_binds", "container_runtime"}
         if not isinstance(config, dict) or set(config) - allowed:
             _fail("Unknown site fields.", "site", "Use only fields in the site schema.")
         if type(config.get("schema_version")) is not int or config["schema_version"] != 1:
@@ -97,6 +98,9 @@ class Site:
         container = config.get("container")
         if container is not None and (not isinstance(container, str) or not container or any(c in container for c in "\n\x00")):
             _fail("Container must be a nonempty, single-line image path.", "site.container")
+        container_runtime = config.get("container_runtime", "apptainer")
+        if container_runtime not in ("apptainer", "singularity") or container_runtime != "apptainer" and not container:
+            _fail("Use apptainer or singularity with an explicit container image.", "site.container_runtime")
         module_init = config.get("module_init")
         if module_init is not None and (not isinstance(module_init, str) or not Path(module_init).is_absolute()
                                         or any(c in module_init for c in "\n\x00") or not modules):
@@ -118,7 +122,7 @@ class Site:
                    (root / config["storage_root"]).resolve(), scheduler,
                    _environment(config.get("environment", {})), _resources(config.get("resources", {})),
                    config.get("partition"), config.get("account"), tuple(modules), container,
-                   config.get("qos"), module_init, tuple(options), tuple(binds))
+                   config.get("qos"), module_init, tuple(options), tuple(binds), container_runtime)
 
     def identity(self) -> str:
         values = asdict(self)
@@ -128,6 +132,8 @@ class Site:
         for key in ("qos", "module_init", "container_options", "container_binds"):
             if not values[key]:
                 del values[key]
+        if values["container_runtime"] == "apptainer":
+            del values["container_runtime"]
         return digest(values)
 
 
@@ -209,7 +215,7 @@ def render_slurm(job: JobSpec, site: Site) -> str:
     if site.container:
         forwarded = [part for key, value in sorted(env.items()) for part in ("--env", f"{key}={value}")]
         binds = [part for path in site.container_binds for part in ("--bind", path)]
-        argv = ["apptainer", "exec", "--cleanenv", *site.container_options, *binds, *forwarded, site.container, *argv]
+        argv = [site.container_runtime, "exec", "--cleanenv", *site.container_options, *binds, *forwarded, site.container, *argv]
     explicit = [f"{key}={value}" for key, value in sorted(env.items())]
     # Modules intentionally extend PATH/library settings after Slurm's clean
     # export boundary. For module-free jobs use an exact empty environment.
@@ -413,7 +419,7 @@ def render_slurm_step(job: JobSpec, site: Site, allocation_id: str, capture: Pat
         lines += ['container_env=(); for binding in "${scheduler_env[@]}"; do container_env+=(--env "$binding"); done']
         forwarded = [part for key, value in sorted(env.items()) for part in ("--env", f"{key}={value}")]
         binds = [part for path in site.container_binds for part in ("--bind", path)]
-        command = shlex.join(["apptainer", "exec", "--cleanenv", *site.container_options, *binds, *forwarded])
+        command = shlex.join([site.container_runtime, "exec", "--cleanenv", *site.container_options, *binds, *forwarded])
         command += ' "${container_env[@]}" ' + shlex.join([site.container, *argv])
     else:
         command = shlex.join(argv)

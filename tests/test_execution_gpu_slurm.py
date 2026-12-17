@@ -343,6 +343,10 @@ def test_unresponsive_controller_has_bounded_cleanup(cluster, monkeypatch, vanis
     {"container_binds": ["/shared,bad"], "container": "/image.sif"},
     {"container_binds": ["/shared\nbad"], "container": "/image.sif"},
     {"container_binds": ["/shared"]},
+    {"container_runtime": "docker", "container": "/image.sif"},
+    {"container_runtime": None, "container": "/image.sif"},
+    {"container_runtime": ["singularity"], "container": "/image.sif"},
+    {"container_runtime": "singularity"},
 ])
 def test_site_runtime_options_validate(tmp_path, changes):
     values = site_config(tmp_path)
@@ -371,6 +375,21 @@ def test_site_modules_container_options_and_quoted_runtime_render(cluster):
     assert "apptainer exec --cleanenv --rocm" in batch
     assert "--bind /shared_silo --bind '/path with space'" in batch
     assert site.identity() != cluster.site.identity()
+
+
+def test_container_runtime_is_explicit_and_keeps_default_site_identity(cluster):
+    original = replace(cluster.site, container="/shared/image with space.sif")
+    values = site_config(cluster.site.work_root, container=original.container)
+    implicit = Site.from_dict(values)
+    explicit = Site.from_dict({**values, "container_runtime": "apptainer"})
+    singularity = Site.from_dict({**values, "container_runtime": "singularity"})
+    assert implicit.identity() == explicit.identity()
+    assert implicit.identity() != singularity.identity()
+    spec = job(cluster)
+    for rendered in (render_slurm(spec, singularity), render_slurm_step(spec, singularity, "42", cluster.site.work_root / "capture")):
+        assert "singularity exec --cleanenv" in rendered
+        assert "apptainer exec" not in rendered
+        assert subprocess.run(["/bin/bash", "-n"], input=rendered, text=True, capture_output=True).returncode == 0
 
 
 def test_module_initialization_executes_without_hidden_shell_state(cluster):
