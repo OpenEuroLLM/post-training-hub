@@ -1,0 +1,856 @@
+{
+  "schema_version": 1,
+  "status": "historical_evidence_not_a_launch_config",
+  "release_relationship": "Prelude v0.1 is the pre-RL SFT checkpoint; these subsequent experiments are not that release.",
+  "identity_rule": "Identify checkpoints by run ID and local step. Global step alone collides across forks.",
+  "provenance_convention": "Each fact records its source ID, JSON Pointer or text/line selector, and whether the value is copied or derived. Source hashes cover exact historical bytes. TOML selectors address parsed tables with JSON Pointer notation.",
+  "sources": {
+    "telemetry": {
+      "repository": "OpenEuroLLM/post-training-hub",
+      "revision": "34f57176b7bb82cb1e7292ae066870ab6a6e8a4e",
+      "path": "results/rl/rl_trio_32k_live.json",
+      "sha256": "d551b4056f4f9c51ddaead22edd458a49fb63ed98e26bde47015d91d66f169ed",
+      "url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/results/rl/rl_trio_32k_live.json"
+    },
+    "technical_reference": {
+      "repository": "OpenEuroLLM/post-training-hub",
+      "revision": "34f57176b7bb82cb1e7292ae066870ab6a6e8a4e",
+      "path": "docs/prelude-9b-v3-tech-report-reference.md",
+      "sha256": "4d04c0a25ad30f7b4e6967a6f1e7817b55473d8d6b2213c617999ee31cd57703",
+      "url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/docs/prelude-9b-v3-tech-report-reference.md"
+    },
+    "selection_card": {
+      "repository": "OpenEuroLLM/post-training-hub",
+      "revision": "34f57176b7bb82cb1e7292ae066870ab6a6e8a4e",
+      "path": "scripts/eval/render_rl_p0_checkpoint_card.py",
+      "sha256": "32c19a9f8dcd96e561d094dccdbefa1bdecea805195bfa912c1f1f2658a0929e",
+      "url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/scripts/eval/render_rl_p0_checkpoint_card.py"
+    },
+    "active_dashboard": {
+      "repository": "OpenEuroLLM/post-training-hub",
+      "revision": "34f57176b7bb82cb1e7292ae066870ab6a6e8a4e",
+      "path": "scripts/eval/render_rl_run2_live_curves.py",
+      "sha256": "27d0b0f4d301d8905b3c94d5c10cd2c2496fde0b16e888f3f63d987d3b7c1d2b",
+      "url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/scripts/eval/render_rl_run2_live_curves.py"
+    },
+    "run1_j66852_train": {
+      "repository": "OpenEuroLLM/post-training-hub",
+      "revision": "34f57176b7bb82cb1e7292ae066870ab6a6e8a4e",
+      "path": "configs/rl/executed/run1_j66852/train_config.toml",
+      "sha256": "2a8a371faf3b66f8c3df371931486bb2a7d21d2a24d704ef9782c9a55ce2b4c8",
+      "url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/rl/executed/run1_j66852/train_config.toml"
+    },
+    "run1_j66852_orch": {
+      "repository": "OpenEuroLLM/post-training-hub",
+      "revision": "34f57176b7bb82cb1e7292ae066870ab6a6e8a4e",
+      "path": "configs/rl/executed/run1_j66852/orch_config.toml",
+      "sha256": "d33e5a6fe2a598aa7e44adb9723f5c0c4615392b70b10d92c0b82321c747980d",
+      "url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/rl/executed/run1_j66852/orch_config.toml"
+    },
+    "run2_j67029_train": {
+      "repository": "OpenEuroLLM/post-training-hub",
+      "revision": "34f57176b7bb82cb1e7292ae066870ab6a6e8a4e",
+      "path": "configs/rl/executed/run2_j67029/train_config.toml",
+      "sha256": "730c6f4f514ba1b808fdcb10254d9ba8cbdba57211d8b271adbd4d81e427412b",
+      "url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/rl/executed/run2_j67029/train_config.toml"
+    },
+    "run2_j67029_orch": {
+      "repository": "OpenEuroLLM/post-training-hub",
+      "revision": "34f57176b7bb82cb1e7292ae066870ab6a6e8a4e",
+      "path": "configs/rl/executed/run2_j67029/orch_config.toml",
+      "sha256": "c0157e420380b4bf9c371fb56201daef724e4c4eec9c4083ee419157008c0154",
+      "url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/rl/executed/run2_j67029/orch_config.toml"
+    },
+    "run3d_j67615_train": {
+      "repository": "OpenEuroLLM/post-training-hub",
+      "revision": "34f57176b7bb82cb1e7292ae066870ab6a6e8a4e",
+      "path": "configs/rl/executed/run3d_j67615/train_config.toml",
+      "sha256": "b344d46d218880778b9ce4db389147a436c2b341b951dc87ec4a895d290ccbac",
+      "url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/rl/executed/run3d_j67615/train_config.toml"
+    },
+    "run3d_j67615_orch": {
+      "repository": "OpenEuroLLM/post-training-hub",
+      "revision": "34f57176b7bb82cb1e7292ae066870ab6a6e8a4e",
+      "path": "configs/rl/executed/run3d_j67615/orch_config.toml",
+      "sha256": "4b4d3b726cbaa30d146c3c7990b43e424d6fd3df28acb1179e1ddf12c5f63d8b",
+      "url": "https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/configs/rl/executed/run3d_j67615/orch_config.toml"
+    }
+  },
+  "runs": [
+    {
+      "id": "run1_initial_j66833",
+      "label": "Run 1, initial segment",
+      "parent": {
+        "value": {
+          "model": "S2-Merge-Trio-Safe",
+          "global_step": 0
+        },
+        "source": "technical_reference",
+        "selector": {
+          "text": "starting from `S2-Merge-Trio-Safe` (`g0`)"
+        },
+        "method": "normalized_from_text"
+      },
+      "job_id": {
+        "value": 66833,
+        "source": "telemetry",
+        "selector": "/continuation_job/init_checkpoint",
+        "method": "job_prefix"
+      },
+      "checkpoint_used_next": {
+        "value": {
+          "local_step": 60,
+          "global_step": 60
+        },
+        "source": "telemetry",
+        "selector": "/continuation_job/init_checkpoint",
+        "method": "checkpoint_step"
+      },
+      "configuration": {
+        "availability": "missing",
+        "templates": []
+      },
+      "gaps": [
+        "Exact initial g0\u2013g60 trainer and orchestrator configurations were not archived."
+      ]
+    },
+    {
+      "id": "run1_j66852",
+      "label": "Run 1, restart from g60",
+      "job_id": {
+        "value": 66852,
+        "source": "technical_reference",
+        "selector": {
+          "text": "`run1_j66852`"
+        },
+        "method": "normalized_from_text"
+      },
+      "parent": {
+        "value": {
+          "run": "run1_initial_j66833",
+          "local_step": 60,
+          "global_step": 60
+        },
+        "source": "technical_reference",
+        "selector": {
+          "text": "restarted at `g60` (`j66852`, `90` steps \u2192 `g150`; `g0\u2013g60` initial config not archived)"
+        },
+        "method": "normalized_from_text"
+      },
+      "global_step_offset": {
+        "value": 60,
+        "source": "technical_reference",
+        "selector": {
+          "text": "restarted at `g60` (`j66852`, `90` steps \u2192 `g150`; `g0\u2013g60` initial config not archived)"
+        },
+        "method": "normalized_from_text"
+      },
+      "checkpoint_on_selected_lineage": {
+        "value": {
+          "local_step": 90,
+          "global_step": 150
+        },
+        "source": "technical_reference",
+        "selector": {
+          "text": "restarted at `g60` (`j66852`, `90` steps \u2192 `g150`; `g0\u2013g60` initial config not archived)"
+        },
+        "method": "normalized_from_text"
+      },
+      "configuration": {
+        "availability": "exact_executed_templates",
+        "templates": [
+          "run1_j66852/train_config.toml",
+          "run1_j66852/orch_config.toml"
+        ],
+        "horizon_max_steps": {
+          "train": {
+            "value": 240,
+            "source": "run1_j66852_train",
+            "selector": "/max_steps",
+            "method": "copied"
+          },
+          "orch": {
+            "value": 240,
+            "source": "run1_j66852_orch",
+            "selector": "/max_steps",
+            "method": "copied"
+          }
+        },
+        "binding_provenance": "provenance.json"
+      },
+      "runtime_qualified": false,
+      "later_stop_record": {
+        "value": "STOPPED_CLEANLY_AT_STEP_249_KL_CLIFF",
+        "source": "telemetry",
+        "selector": "/continuation_job/status",
+        "method": "copied"
+      },
+      "later_stop_reason": {
+        "value": "Mismatch KL spiked to 0.104->0.481 (Grad Norm 2.54) at global steps 246-249 under kl_tau=0; last clean pre-cliff checkpoint is step_240 (LFBx 49.65%, XSTest 95.10%/94.25%)",
+        "source": "telemetry",
+        "selector": "/continuation_job/stop_reason",
+        "method": "copied"
+      },
+      "stitched_telemetry_global_step_extent": {
+        "value": [
+          1,
+          252
+        ],
+        "source": "telemetry",
+        "selector": "/steps",
+        "method": "min_max_step"
+      },
+      "gaps": [
+        "Retained stop status says g249 while stitched telemetry contains rows through g252. These are different retained observations; no claim that every telemetry row represents a completed optimizer update."
+      ]
+    },
+    {
+      "id": "run2_j67029",
+      "label": "Run 2",
+      "job_id": {
+        "value": 67029,
+        "source": "technical_reference",
+        "selector": {
+          "text": "`run2_j67029`"
+        },
+        "method": "normalized_from_text"
+      },
+      "parent": {
+        "value": {
+          "run": "run1_j66852",
+          "local_step": 90,
+          "global_step": 150
+        },
+        "source": "technical_reference",
+        "selector": {
+          "text": "Run 1 `j66852/weights/step_90` (`g150`)"
+        },
+        "method": "normalized_from_text"
+      },
+      "global_step_offset": {
+        "value": 150,
+        "source": "technical_reference",
+        "selector": {
+          "text": "`g151 \u2192 g300`"
+        },
+        "method": "normalized_from_text"
+      },
+      "checkpoint_on_selected_lineage": {
+        "value": {
+          "local_step": 150,
+          "global_step": 300
+        },
+        "source": "technical_reference",
+        "selector": {
+          "text": "selected at **step `150`**"
+        },
+        "method": "normalized_from_text"
+      },
+      "configuration": {
+        "availability": "exact_executed_templates",
+        "templates": [
+          "run2_j67029/train_config.toml",
+          "run2_j67029/orch_config.toml"
+        ],
+        "horizon_max_steps": {
+          "train": {
+            "value": 250,
+            "source": "run2_j67029_train",
+            "selector": "/max_steps",
+            "method": "copied"
+          },
+          "orch": {
+            "value": 250,
+            "source": "run2_j67029_orch",
+            "selector": "/max_steps",
+            "method": "copied"
+          }
+        },
+        "binding_provenance": "provenance.json"
+      },
+      "runtime_qualified": false,
+      "observed_local_step_extent": {
+        "value": [
+          1,
+          150
+        ],
+        "source": "telemetry",
+        "selector": "/run2_67029/steps",
+        "method": "min_max_step"
+      },
+      "gaps": [
+        "The 250-step schedule horizon remains 250; selecting local step150 does not shorten that schedule. External prompt-exclusion cursor is not included."
+      ]
+    },
+    {
+      "id": "run3a_j67141",
+      "label": "Run 3a",
+      "source_key": "run3_67141",
+      "job_id": {
+        "value": 67141,
+        "source": "telemetry",
+        "selector": "/run3_67141",
+        "method": "key_job_suffix"
+      },
+      "parent": {
+        "value": {
+          "run": "run2_j67029",
+          "local_step": 150,
+          "global_step": 300
+        },
+        "source": "telemetry",
+        "selector": "/run3_67141/init_checkpoint",
+        "method": "normalized_from_checkpoint_label"
+      },
+      "global_step_offset": {
+        "value": 300,
+        "source": "telemetry",
+        "selector": "/run3_67141/init_checkpoint",
+        "method": "normalized_from_checkpoint_label"
+      },
+      "observed_local_step_extent": {
+        "value": [
+          1,
+          80
+        ],
+        "source": "telemetry",
+        "selector": "/run3_67141/steps",
+        "method": "min_max_step"
+      },
+      "observed_step_count": {
+        "value": 80,
+        "source": "telemetry",
+        "selector": "/run3_67141/steps",
+        "method": "row_count"
+      },
+      "configuration": {
+        "availability": "partial_summary_not_runnable",
+        "templates": [],
+        "retained_fields": {
+          "max_off_policy_steps": {
+            "value": 1,
+            "source": "telemetry",
+            "selector": "/run3_67141/config/max_off_policy_steps",
+            "method": "copied"
+          },
+          "oversampling_factor": {
+            "value": 1.0,
+            "source": "telemetry",
+            "selector": "/run3_67141/config/oversampling_factor",
+            "method": "copied"
+          },
+          "kl_tau": {
+            "value": 0.001,
+            "source": "telemetry",
+            "selector": "/run3_67141/config/kl_tau",
+            "method": "copied"
+          },
+          "lr_start": {
+            "value": 4.5e-07,
+            "source": "telemetry",
+            "selector": "/run3_67141/config/lr_start",
+            "method": "copied"
+          },
+          "lr_min": {
+            "value": 1e-07,
+            "source": "telemetry",
+            "selector": "/run3_67141/config/lr_min",
+            "method": "copied"
+          },
+          "seed": {
+            "value": 300,
+            "source": "telemetry",
+            "selector": "/run3_67141/config/seed",
+            "method": "copied"
+          },
+          "excluded_seen_prompts": {
+            "value": 31596,
+            "source": "telemetry",
+            "selector": "/run3_67141/config/excluded_seen_prompts",
+            "method": "copied"
+          }
+        }
+      },
+      "disposition": {
+        "value": "superseded",
+        "source": "selection_card",
+        "selector": {
+          "lines": [
+            1,
+            6
+          ]
+        },
+        "method": "normalized_from_text"
+      },
+      "runtime_qualified": false,
+      "gaps": [
+        "Exact trainer/orchestrator TOMLs were not found; omitted settings, schedule horizon, dependency changes and cursor bytes must not be inferred from another run."
+      ]
+    },
+    {
+      "id": "run3b_j67403",
+      "label": "Run 3b",
+      "source_key": "run3b_67403",
+      "job_id": {
+        "value": 67403,
+        "source": "telemetry",
+        "selector": "/run3b_67403",
+        "method": "key_job_suffix"
+      },
+      "parent": {
+        "value": {
+          "run": "run3a_j67141",
+          "local_step": 80,
+          "global_step": 380
+        },
+        "source": "telemetry",
+        "selector": "/run3b_67403/init_checkpoint",
+        "method": "normalized_from_checkpoint_label"
+      },
+      "global_step_offset": {
+        "value": 380,
+        "source": "telemetry",
+        "selector": "/run3b_67403/init_checkpoint",
+        "method": "normalized_from_checkpoint_label"
+      },
+      "observed_local_step_extent": {
+        "value": [
+          1,
+          32
+        ],
+        "source": "telemetry",
+        "selector": "/run3b_67403/steps",
+        "method": "min_max_step"
+      },
+      "observed_step_count": {
+        "value": 32,
+        "source": "telemetry",
+        "selector": "/run3b_67403/steps",
+        "method": "row_count"
+      },
+      "configuration": {
+        "availability": "partial_summary_not_runnable",
+        "templates": [],
+        "retained_fields": {
+          "batch_size": {
+            "value": 1024,
+            "source": "telemetry",
+            "selector": "/run3b_67403/config/batch_size",
+            "method": "copied"
+          },
+          "group_size": {
+            "value": 8,
+            "source": "telemetry",
+            "selector": "/run3b_67403/config/group_size",
+            "method": "copied"
+          },
+          "oversampling_factor": {
+            "value": 2.0,
+            "source": "telemetry",
+            "selector": "/run3b_67403/config/oversampling_factor",
+            "method": "copied"
+          },
+          "sample_mixer_headroom": {
+            "value": 1.25,
+            "source": "telemetry",
+            "selector": "/run3b_67403/config/sample_mixer_headroom",
+            "method": "copied"
+          },
+          "sample_mixer_slack": {
+            "value": 0.0,
+            "source": "telemetry",
+            "selector": "/run3b_67403/config/sample_mixer_slack",
+            "method": "copied"
+          },
+          "max_group_reward": {
+            "value": 0.95,
+            "source": "telemetry",
+            "selector": "/run3b_67403/config/max_group_reward",
+            "method": "copied"
+          },
+          "min_group_reward_std": {
+            "value": 1e-06,
+            "source": "telemetry",
+            "selector": "/run3b_67403/config/min_group_reward_std",
+            "method": "copied"
+          },
+          "max_off_policy_steps": {
+            "value": 1,
+            "source": "telemetry",
+            "selector": "/run3b_67403/config/max_off_policy_steps",
+            "method": "copied"
+          },
+          "lr": {
+            "value": "8e-7 -> 5e-7 cosine (warmup 5)",
+            "source": "telemetry",
+            "selector": "/run3b_67403/config/lr",
+            "method": "copied"
+          },
+          "kl_tau": {
+            "value": 0.001,
+            "source": "telemetry",
+            "selector": "/run3b_67403/config/kl_tau",
+            "method": "copied"
+          },
+          "ckpt_weights_only": {
+            "value": false,
+            "source": "telemetry",
+            "selector": "/run3b_67403/config/ckpt_weights_only",
+            "method": "copied"
+          }
+        }
+      },
+      "disposition": {
+        "value": "superseded",
+        "source": "selection_card",
+        "selector": {
+          "lines": [
+            1,
+            6
+          ]
+        },
+        "method": "normalized_from_text"
+      },
+      "runtime_qualified": false,
+      "gaps": [
+        "Exact trainer/orchestrator TOMLs were not found; omitted settings, schedule horizon, dependency changes and cursor bytes must not be inferred from another run."
+      ]
+    },
+    {
+      "id": "run3c_j67483",
+      "label": "Run 3c",
+      "source_key": "run3c_67483",
+      "job_id": {
+        "value": 67483,
+        "source": "telemetry",
+        "selector": "/run3c_67483",
+        "method": "key_job_suffix"
+      },
+      "parent": {
+        "value": {
+          "run": "run2_j67029",
+          "local_step": 150,
+          "global_step": 300
+        },
+        "source": "telemetry",
+        "selector": "/run3c_67483/init_checkpoint",
+        "method": "normalized_from_checkpoint_label"
+      },
+      "global_step_offset": {
+        "value": 300,
+        "source": "telemetry",
+        "selector": "/run3c_67483/init_checkpoint",
+        "method": "normalized_from_checkpoint_label"
+      },
+      "observed_local_step_extent": {
+        "value": [
+          1,
+          110
+        ],
+        "source": "telemetry",
+        "selector": "/run3c_67483/steps",
+        "method": "min_max_step"
+      },
+      "observed_step_count": {
+        "value": 110,
+        "source": "telemetry",
+        "selector": "/run3c_67483/steps",
+        "method": "row_count"
+      },
+      "configuration": {
+        "availability": "partial_summary_not_runnable",
+        "templates": [],
+        "retained_fields": {
+          "batch_size": {
+            "value": 1024,
+            "source": "telemetry",
+            "selector": "/run3c_67483/config/batch_size",
+            "method": "copied"
+          },
+          "group_size": {
+            "value": 8,
+            "source": "telemetry",
+            "selector": "/run3c_67483/config/group_size",
+            "method": "copied"
+          },
+          "oversampling_factor": {
+            "value": 2.0,
+            "source": "telemetry",
+            "selector": "/run3c_67483/config/oversampling_factor",
+            "method": "copied"
+          },
+          "sample_mixer_headroom": {
+            "value": 1.25,
+            "source": "telemetry",
+            "selector": "/run3c_67483/config/sample_mixer_headroom",
+            "method": "copied"
+          },
+          "sample_mixer_slack": {
+            "value": 0.0,
+            "source": "telemetry",
+            "selector": "/run3c_67483/config/sample_mixer_slack",
+            "method": "copied"
+          },
+          "max_group_reward": {
+            "value": 0.95,
+            "source": "telemetry",
+            "selector": "/run3c_67483/config/max_group_reward",
+            "method": "copied"
+          },
+          "min_group_reward_std": {
+            "value": 1e-06,
+            "source": "telemetry",
+            "selector": "/run3c_67483/config/min_group_reward_std",
+            "method": "copied"
+          },
+          "max_off_policy_steps": {
+            "value": 1,
+            "source": "telemetry",
+            "selector": "/run3c_67483/config/max_off_policy_steps",
+            "method": "copied"
+          },
+          "lr": {
+            "value": "4e-7 -> 1.5e-7 cosine (warmup 10)",
+            "source": "telemetry",
+            "selector": "/run3c_67483/config/lr",
+            "method": "copied"
+          },
+          "max_norm": {
+            "value": 0.5,
+            "source": "telemetry",
+            "selector": "/run3c_67483/config/max_norm",
+            "method": "copied"
+          },
+          "kl_tau": {
+            "value": 0.003,
+            "source": "telemetry",
+            "selector": "/run3c_67483/config/kl_tau",
+            "method": "copied"
+          },
+          "ckpt_weights_only": {
+            "value": false,
+            "source": "telemetry",
+            "selector": "/run3c_67483/config/ckpt_weights_only",
+            "method": "copied"
+          }
+        }
+      },
+      "disposition": {
+        "value": "halted",
+        "source": "selection_card",
+        "selector": {
+          "lines": [
+            1,
+            6
+          ]
+        },
+        "method": "normalized_from_text"
+      },
+      "runtime_qualified": false,
+      "gaps": [
+        "Exact trainer/orchestrator TOMLs were not found; omitted settings, schedule horizon, dependency changes and cursor bytes must not be inferred from another run."
+      ],
+      "halt_evidence": {
+        "commit": "40b042f7612cae01cc77de50b87ac1724c2c9264",
+        "url": "https://github.com/OpenEuroLLM/post-training-hub/commit/40b042f7612cae01cc77de50b87ac1724c2c9264",
+        "message": "Finalize Run 3c curves (halted at g410 for g300-g370 bake-off) and ingest Trio-Safe PolyMath 32k (51.87%)"
+      }
+    },
+    {
+      "id": "run3d_j67615",
+      "label": "Run 3d",
+      "source_key": "run3d_67615",
+      "job_id": {
+        "value": 67615,
+        "source": "telemetry",
+        "selector": "/run3d_67615",
+        "method": "key_job_suffix"
+      },
+      "parent": {
+        "value": {
+          "run": "run2_j67029",
+          "local_step": 150,
+          "global_step": 300
+        },
+        "source": "telemetry",
+        "selector": "/run3d_67615/init_checkpoint",
+        "method": "normalized_from_checkpoint_label"
+      },
+      "global_step_offset": {
+        "value": 300,
+        "source": "telemetry",
+        "selector": "/run3d_67615/init_checkpoint",
+        "method": "normalized_from_checkpoint_label"
+      },
+      "observed_local_step_extent": {
+        "value": [
+          1,
+          150
+        ],
+        "source": "telemetry",
+        "selector": "/run3d_67615/steps",
+        "method": "min_max_step"
+      },
+      "observed_step_count": {
+        "value": 150,
+        "source": "telemetry",
+        "selector": "/run3d_67615/steps",
+        "method": "row_count"
+      },
+      "configuration": {
+        "availability": "exact_executed_templates",
+        "templates": [
+          "run3d_j67615/train_config.toml",
+          "run3d_j67615/orch_config.toml"
+        ],
+        "retained_fields": {
+          "batch_size": {
+            "value": 1024,
+            "source": "telemetry",
+            "selector": "/run3d_67615/config/batch_size",
+            "method": "copied"
+          },
+          "group_size": {
+            "value": 8,
+            "source": "telemetry",
+            "selector": "/run3d_67615/config/group_size",
+            "method": "copied"
+          },
+          "oversampling_factor": {
+            "value": 2.0,
+            "source": "telemetry",
+            "selector": "/run3d_67615/config/oversampling_factor",
+            "method": "copied"
+          },
+          "sample_mixer_headroom": {
+            "value": 1.25,
+            "source": "telemetry",
+            "selector": "/run3d_67615/config/sample_mixer_headroom",
+            "method": "copied"
+          },
+          "sample_mixer_slack": {
+            "value": 0.0,
+            "source": "telemetry",
+            "selector": "/run3d_67615/config/sample_mixer_slack",
+            "method": "copied"
+          },
+          "max_group_reward": {
+            "value": null,
+            "source": "telemetry",
+            "selector": "/run3d_67615/config/max_group_reward",
+            "method": "copied"
+          },
+          "min_group_reward_std": {
+            "value": null,
+            "source": "telemetry",
+            "selector": "/run3d_67615/config/min_group_reward_std",
+            "method": "copied"
+          },
+          "max_off_policy_steps": {
+            "value": 1,
+            "source": "telemetry",
+            "selector": "/run3d_67615/config/max_off_policy_steps",
+            "method": "copied"
+          },
+          "lr": {
+            "value": "4e-7 -> 1.5e-7 cosine (warmup 10)",
+            "source": "telemetry",
+            "selector": "/run3d_67615/config/lr",
+            "method": "copied"
+          },
+          "max_norm": {
+            "value": 0.5,
+            "source": "telemetry",
+            "selector": "/run3d_67615/config/max_norm",
+            "method": "copied"
+          },
+          "kl_tau": {
+            "value": 0.003,
+            "source": "telemetry",
+            "selector": "/run3d_67615/config/kl_tau",
+            "method": "copied"
+          },
+          "ckpt_weights_only": {
+            "value": false,
+            "source": "telemetry",
+            "selector": "/run3d_67615/config/ckpt_weights_only",
+            "method": "copied"
+          },
+          "monitor_filter_bypass_fix": {
+            "value": true,
+            "source": "telemetry",
+            "selector": "/run3d_67615/config/monitor_filter_bypass_fix",
+            "method": "copied"
+          },
+          "nltk_hotfix_step": {
+            "value": 44,
+            "source": "telemetry",
+            "selector": "/run3d_67615/config/nltk_hotfix_step",
+            "method": "copied"
+          }
+        },
+        "horizon_max_steps": {
+          "train": {
+            "value": 150,
+            "source": "run3d_j67615_train",
+            "selector": "/max_steps",
+            "method": "copied"
+          },
+          "orch": {
+            "value": 150,
+            "source": "run3d_j67615_orch",
+            "selector": "/max_steps",
+            "method": "copied"
+          }
+        },
+        "binding_provenance": "provenance.json"
+      },
+      "disposition": {
+        "value": "selected_lineage",
+        "source": "technical_reference",
+        "selector": {
+          "text": "three active-lineage stages"
+        },
+        "method": "normalized_from_text"
+      },
+      "runtime_qualified": false,
+      "gaps": [
+        "External prompt-exclusion cursor, live NLTK repair at g344, runtime assets and checkpoint/data digests are not all captured by the retained TOMLs."
+      ],
+      "checkpoint_on_selected_lineage": {
+        "value": {
+          "local_step": 150,
+          "global_step": 450
+        },
+        "source": "technical_reference",
+        "selector": {
+          "text": "`g301 \u2192 g450`"
+        },
+        "method": "normalized_from_text"
+      }
+    }
+  ],
+  "bounded_search": {
+    "date": "2026-12-17",
+    "scope": [
+      "Read-only GitHub configs/rl and telemetry path history on prelude-sft-v0.1.",
+      "Recursive trees at the first retained 3a/3b/3c reports, 3c halt and early3d report.",
+      "Hub issues and bounded local filenames/code/config snapshots; no cluster access."
+    ],
+    "config_path_history_commits": [
+      "6f9ddf1bd000047f5bf7fcaf109be4f867b55be8",
+      "77e6f1b632baee3010f792af39d6831bb29c8ed0",
+      "ea4f4fb828b4bbdcf5d015c9204e66ddd3c9807a",
+      "1d1183da1139d80dd9273e1823e1dc9192b33c5b",
+      "1b78d03bf7fdaa307ba69ebc3466f0b4278ac4ef"
+    ],
+    "tree_commits": [
+      "4dbe918fe3a68ae01355f00a1bc356e8028ef63f",
+      "d95a85639afef562ece3eac787bbe59b5053de6b",
+      "fa90b0d1c64ee734ab705f0ad191bcc8ad74e24c",
+      "40b042f7612cae01cc77de50b87ac1724c2c9264",
+      "b99c80d34996f71389e09f1f35de24e6554c8793"
+    ],
+    "result": "No exact executed 3a/3b/3c TOMLs located in the searched sources. This is a bounded search result, not a claim that no archive exists."
+  }
+}
