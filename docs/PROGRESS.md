@@ -4,10 +4,11 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
-LUMI work is paused at Jonathan's request. Local multi-node execution and native
-worker/collection guards have focused CPU qualification; actual two-node training
-is still pending. [Tomorrow's runbook](../qualification/lumi/NEXT_RUN.md) starts
-with two physical nodes and one GPU per node, after the user resumes cluster work.
+Jonathan has resumed LUMI work. Live access, project 1516 and `dev-g` availability
+have been refreshed; the updated two-node controller is being reviewed before
+allocation. Local worker/collection guards have CPU qualification; actual
+two-node training remains pending. [The runbook](../qualification/lumi/NEXT_RUN.md)
+starts with two physical nodes and one GPU per node.
 
 The complete frozen CPU suite passed **3,464 tests** on `148c403`, with zero
 failures, errors or skips and **100% of 12,215 statements and 4,298 branches**.

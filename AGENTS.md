@@ -11,9 +11,10 @@ existing user scratch home. See NORTH_STAR.md for the updated sequencing.
 The later explicit request also authorizes a two-node LUMI training allocation
 after the one-node path is solid. Keep at most one owned allocation active;
 the earlier single-node restriction does not apply to this next qualification.
-Current pause: the user then explicitly stopped all LUMI work until tomorrow.
-After owned-resource cleanup, work locally only; do not probe, upload or schedule
-on LUMI while this pause applies. Prepare the reviewed two-node test locally.
+Current authorization, 17 December: the user explicitly resumed LUMI work.
+Refresh live access, site state and prepared inputs, then qualify two physical
+nodes with bounded training and retained evidence. Keep allocation ownership
+centralized and at most one owned allocation active; release it after testing.
 
 Read `NORTH_STAR.md`, `docs/SPEC.md`, and `docs/PROGRESS.md` when starting or
 reorienting. This reference was developed independently and replaces the old hub

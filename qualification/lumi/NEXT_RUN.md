@@ -1,8 +1,9 @@
 # Next LUMI qualification
 
-Remote work is paused at the user's request. Do not allocate, connect for probes,
-upload or run GPU work until the user resumes it. This is a prepared runbook,
-not a claim that multi-node LUMI execution has passed.
+The user explicitly resumed remote work on 17 December after the offline pause.
+Refresh live state before using the retained inputs below. This is a prepared
+runbook, not a claim that multi-node LUMI execution has passed. One controller
+owns allocation and cleanup; parallel reviewers must not reserve resources.
 
 The owned one-node job `24586432` was released: Slurm accounting reports
 `CANCELLED by 10019314`, elapsed `00:34:59`, one node, and the final queue query

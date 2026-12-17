@@ -32,7 +32,7 @@ The handoff retains the request, prepared rows, token/mask reference, input hash
 
 Execute that command through one owned scheduler step with the declared node count, **one task per node**, and the declared GPUs per node. The retained worker guard holds a shared run lock on every node while its native launcher runs; preparation and collection take that lock exclusively. Keep the guard and use a single container/Accelerate launcher. Qualify shared-filesystem locking on each site. Each node may enter an attempt once, and every node must belong to the same scheduler step and restart. A newer continuation invalidates old queued commands.
 
-The current input adapter retains the 1–100 conversation / 2 MB subset limit and preserves multi-assistant/tool supervision. Native batch sizes, packing, and one-node multi-GPU strategies are accepted by the producer; each runtime/strategy still needs its own qualification. The multi-node guard and scheduler integration currently have local subprocess and fake-scheduler tests. Actual node/GPU qualification and full-corpus/release readiness are separate; LUMI work is currently paused.
+The current input adapter retains the 1–100 conversation / 2 MB subset limit and preserves multi-assistant/tool supervision. Native batch sizes, packing, and one-node multi-GPU strategies are accepted by the producer; each runtime/strategy still needs its own qualification. The multi-node guard and scheduler integration currently have local subprocess and fake-scheduler tests. Actual node/GPU qualification and full-corpus/release readiness are separate; LUMI work has resumed for bounded two-node qualification.
 
 ## Resume and collect
 
