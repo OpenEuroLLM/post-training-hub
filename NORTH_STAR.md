@@ -24,6 +24,17 @@ the hub owns campaign choices, bindings and evidence/review. Exercise native
 CPU config/data/reward behavior and shim inference/training boundaries locally;
 record GPU/runtime qualification separately.
 
+Iteration direction, 17 December: capture Run 1, Run 2 and **every Run 3 variant**,
+including abandoned or faulty branches. Recover exact configs where possible;
+keep partial records and unknown inputs explicit elsewhere. Use this history to
+test choosing checkpoints, changing schedules, finding defects and returning to
+earlier parents. Historical records and corrected new experiments stay distinct.
+Explore independent `sft/`, `rl/` and evaluation runs with an optional campaign
+index above them. Native configs must remain independently usable; the index
+should record discovered relationships without requiring future decisions to be
+known or duplicating native settings. Iterate on this interface with reviewers
+and concrete user journeys before treating its schema as settled.
+
 Further direction, 17 December: after the current one-node LUMI workflow is
 solid, qualify actual training across at least two nodes. This explicitly
 supersedes the earlier single-node allocation limit for that next test. Use one
