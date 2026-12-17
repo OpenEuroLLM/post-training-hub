@@ -43,6 +43,15 @@ There is no new executable composition schema or campaign-level override layer.
 Native components and artifact contracts remain the integration boundary, as in
 the small services/adapters approach of *Architecture Patterns with Python*.
 
+Cross-stage links must name an explicit input artifact, including its format and
+content identity. A run label, local path or global step does not identify model
+bytes. Prime-RL training-state checkpoints and its HF inference-weight exports
+are different artifacts; evaluators consume an identified supported inference
+export. Combining evaluation routes for one candidate must preserve and match
+that checkpoint identity across every component, even when their benchmark
+slots are disjoint. Declared HTTP serving identity remains distinct from local
+byte verification or evidence that those weights were actually served.
+
 The existing `models/<line>/<release>/campaign.yaml` entry point remains supported.
 The maintained Prelude proposal is `models/prelude/next/`. It names model, data, native training,
 evaluation, experiment and release files explicitly. Scientific choices live
