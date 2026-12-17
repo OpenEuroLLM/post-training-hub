@@ -27,8 +27,8 @@ class Parser(argparse.ArgumentParser):
 def parser() -> Parser:
     root = Parser(
         prog="hub",
-        description="Prelude Hub — research campaigns, training preparation and reviewable evidence.",
-        epilog="Start: hub campaign check models/prelude/next/campaign.yaml\nGlobal options anywhere: --workspace DIR --state DIR --adapters FILE --allocation JOB_ID --json\nGPU setup: hub inspect --schema gpu-adapters; see docs/GPU_WORKFLOW.md",
+        description="Prelude Hub — native runs, research campaigns and reviewable evidence.",
+        epilog="Start: hub sft check models/prelude/next/sft/baseline/run.yaml\nGlobal options anywhere: --workspace DIR --state DIR --adapters FILE --allocation JOB_ID --json\nGPU setup: hub inspect --schema gpu-adapters; see docs/GPU_WORKFLOW.md",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     commands = root.add_subparsers(dest="command", required=True)
@@ -50,6 +50,18 @@ def parser() -> Parser:
     collected_eval.add_argument("--attempt", type=Path, required=True)
     collected_eval.add_argument("--request", type=Path, required=True)
     collected_eval.add_argument("--output", type=Path, required=True)
+    sft = commands.add_parser("sft", help="Check, prepare or collect an independent native SFT run")
+    sft_commands = sft.add_subparsers(dest="sft_command", required=True)
+    checked_sft = sft_commands.add_parser("check", help="Check run references and pins without runtime state")
+    checked_sft.add_argument("path", type=Path, help="Standalone run.yaml")
+    prepared_sft = sft_commands.add_parser("prepare", help="Prepare a native handoff; does not submit or train")
+    prepared_sft.add_argument("path", type=Path, help="Standalone run.yaml")
+    prepared_sft.add_argument("--bindings", type=Path, required=True)
+    prepared_sft.add_argument("--output", type=Path, required=True)
+    collected_sft = sft_commands.add_parser("collect", help="Retain native outputs in a new evidence directory")
+    collected_sft.add_argument("path", type=Path, help="Prepared handoff directory")
+    collected_sft.add_argument("--output", type=Path, required=True)
+    collected_sft.add_argument("--execution-receipt", type=Path, help="Optional process result captured by the execution environment")
     init = commands.add_parser("init", help="Create a small editable CPU fixture campaign")
     init.add_argument("directory", type=Path)
     init.add_argument("--in-place", action="store_true", help="Add a starter to an existing checkout without replacing authored files")
@@ -565,7 +577,19 @@ def _short(kind: str, value: str) -> str:
 
 def human_summary(command: str, result: dict, workspace: Path) -> str:
     """Keep the first screen useful; full receipts remain available with --json."""
-    if command == "campaign":
+    if command == "sft" and result.get("kind") == "sft_run":
+        lines = [f"SFT run: {result['run']} — {result['status']}"]
+        if "output" in result:
+            lines.extend([f"Native handoff: {result['output']}",
+                          f"{result['source_rows']} source rows; {result['prepared_examples']} assistant targets.",
+                          "No training or submission performed; runtime qualification and release approval remain pending."])
+        else:
+            owner = result["owner"]
+            lines.extend([f"Native config: {result['native_config']} ({owner['repository']}@{owner['revision'][:12]})",
+                          f"Model pins: {result['model']}", result["claim"],
+                          "Use --json for exact file pins."])
+        return "\n".join([*lines, "Next: " + result["next"]])
+    if command in {"campaign", "sft"}:
         if result.get("kind") == "native_evaluation_collection":
             return "\n".join([
                 f"Native evaluation reports: {result['status']}",
@@ -856,7 +880,19 @@ def main(argv: list[str] | None = None) -> int:
         if adapters is not None and args.command in {"init", "demo"}:
             raise HubError("ADAPTER_CONFIG", "Initialize the starter first, then use --adapters FILE with freeze and run.", "--adapters",
                            "The guided demo uses its built-in fixtures. Explicit adapter campaigns use the ordinary plan/freeze/run workflow.")
-        if args.command == "campaign":
+        if args.command == "sft":
+            if state is not None or adapters is not None or allocation_id is not None:
+                raise HubError("USAGE", "SFT commands use authored files or prepared handoffs; omit execution-store, adapter and allocation flags.")
+            from .sft_run import check_sft_run, prepare_sft_run
+            if args.sft_command == "collect":
+                from .native_training import collect_training
+                result = collect_training(workspace / args.path, workspace / args.output,
+                                          execution_receipt=workspace / args.execution_receipt if args.execution_receipt else None)
+            elif args.sft_command == "check":
+                result = check_sft_run(workspace / args.path)
+            else:
+                result = prepare_sft_run(workspace / args.path, workspace / args.bindings, workspace / args.output)
+        elif args.command == "campaign":
             if state is not None or adapters is not None or allocation_id is not None:
                 raise HubError("USAGE", "Campaign commands use authored files or prepared handoffs; omit execution-store, adapter and allocation flags.")
             from .campaign import check_campaign, prepare_campaign

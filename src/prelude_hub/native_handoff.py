@@ -131,13 +131,20 @@ def _resume_parent(parent, run):
 
 
 def prepare_native_campaign(path, bindings, output):
+    from .campaign import _campaign
+
+    return prepare_native_sft(_campaign(path), bindings, output)
+
+
+def prepare_native_sft(authored_inputs, bindings, output):
+    """Prepare one SFT run from pinned authored inputs, regardless of its index."""
     from .native_training import _run_lock
-    from .campaign import REVISION, _campaign, _git, _inventory, _native_config, _prepared, _visible_checkout
+    from .campaign import REVISION, _git, _inventory, _native_config, _prepared, _visible_checkout
 
     output = Path(output).absolute()
     _need(not output.exists() and not output.is_symlink(), "Choose a new handoff directory.", output)
     output = output.resolve()
-    authored, documents, pins = _campaign(path)
+    authored, documents, pins = authored_inputs
     config = _native_config(documents)
     paths, python, previous, binding_pin, simulation = _bindings(bindings)
     checkout = paths["post_training_checkout"]
