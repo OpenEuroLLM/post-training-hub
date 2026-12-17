@@ -9,6 +9,21 @@ guidance rather than a delivery constraint.
 
 ## Current product direction
 
+Current execution pause, 17 December: Jonathan explicitly requested stopping all
+LUMI work while offline. Release the owned allocation, perform only necessary
+cleanup verification, then do no further cluster probes, uploads or jobs. Continue
+design alignment, implementation, bounded CPU/shim tests and reviews locally.
+Prepare exact pinned inputs, preflights and launch steps for a quick LUMI session
+tomorrow; the two-node GPU qualification remains required and deferred.
+
+Extend the runnable campaign toward the full Prelude v0.1 pipeline, including
+the unreleased RLVR continuation. Prioritize the final Prime-RL configuration and
+its important SFT/RL ancestry; every intermediate exploratory configuration need
+not become a maintained recipe. Native Prime-RL owns the implementation, while
+the hub owns campaign choices, bindings and evidence/review. Exercise native
+CPU config/data/reward behavior and shim inference/training boundaries locally;
+record GPU/runtime qualification separately.
+
 Further direction, 17 December: after the current one-node LUMI workflow is
 solid, qualify actual training across at least two nodes. This explicitly
 supersedes the earlier single-node allocation limit for that next test. Use one
