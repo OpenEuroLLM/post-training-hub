@@ -1,5 +1,9 @@
 # LUMI qualification
 
+The [native integration follow-up](NATIVE_INTEGRATION.md) covers distributed
+training, the evaluation-container fix, and a successful bounded cross-container
+numeric comparison. The original single-device result below remains unchanged.
+
 The [17 December result](result-20261217.json) records a real, bounded run through
 the shared Slurm allocation backend. GPU work, step timeout and recovery passed.
 Two independent steps reproduced the numeric probes exactly, with controller

@@ -30,6 +30,9 @@ environment:
   TMPDIR: /hub-tmp
   HF_HOME: /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/cache/huggingface
   XDG_CACHE_HOME: /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/cache
+  # Some ROCm evaluation images need their own userspace libraries ahead of
+  # Singularity's injected host libraries. Enable only after an image probe:
+  # LD_LIBRARY_PATH: /opt/rocm/lib:/usr/lib/x86_64-linux-gnu
   TORCH_HOME: /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/cache/torch
   HF_HUB_OFFLINE: "1"
   HF_DATASETS_OFFLINE: "1"

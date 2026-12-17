@@ -1,0 +1,150 @@
+{
+  "baseline_id": "sha256:d71aab205fdc40d2664bb1f4625e4923fd2eb3f325ceacbb998f70d643ecefd5",
+  "blocked": [],
+  "candidate_id": "sha256:4ace34f0e3a448a84323977fa69656662edfe6a25b3ea464c617c5d69aacce96",
+  "checks": [
+    {
+      "atol": 0.005,
+      "bitwise_match": true,
+      "dtype": "bfloat16",
+      "exact_numeric_match": true,
+      "max_absolute_error": 0.0,
+      "name": "fixed-matmul-v1",
+      "passed": true,
+      "reference_passed": true,
+      "rtol": 0.005
+    },
+    {
+      "atol": 1e-06,
+      "bitwise_match": true,
+      "dtype": "float32",
+      "exact_numeric_match": true,
+      "max_absolute_error": 0.0,
+      "name": "fixed-matmul-v1",
+      "passed": true,
+      "reference_passed": true,
+      "rtol": 1e-06
+    }
+  ],
+  "claim": "Only the named synthetic probes are compared. Runtime provenance is recorded, not authenticated; no model-quality, full-training or evaluation-equivalence claim.",
+  "comparator_sha256": "sha256:e937f38ad7c9415da372b81167396dcee576f3c2864a215e681ed0569d1d401c",
+  "comparison_id": "sha256:7a3486d1d56bc13f56c2e3db951da931dd71d06175480745d215a40091233447",
+  "comparison_type": "different_software_stacks",
+  "controller_binding": "verified",
+  "controller_bindings": {
+    "baseline": {
+      "execution_sha256": "sha256:89d7e09acbe8c3236432866f98067f11e962d13b5481b4c8e3e2bd163ea5438c",
+      "journal_sha256": "sha256:081fa2708441e39f134c3562daf74640c71b45ab71eadb20d7fa5749755f5745",
+      "receipt_sha256": "sha256:297a06f9282b358720b6e9c15f6132fdaee3a29d2d77398fe286225b2ddebe7e",
+      "site_sha256": null,
+      "source_commit": "7cb5f279eb32ad1a9fa1a153978362bb92c786e0"
+    },
+    "candidate": {
+      "execution_sha256": "sha256:3e947cb13c3f53e45483f38a852394390e72f079d24290519eb686ed4e36df7a",
+      "journal_sha256": "sha256:52616773a36407ebf8db32421400780fbf068227ce581d9668769e4bd0ce7e3c",
+      "receipt_sha256": "sha256:ce37f9826a5953ccb0632232542c6d4a2ded341b0bcafcacdabf19e18d33199e",
+      "site_sha256": null,
+      "source_commit": "7cb5f279eb32ad1a9fa1a153978362bb92c786e0"
+    }
+  },
+  "determinism": {
+    "algorithms": true,
+    "allow_tf32": false,
+    "cudnn_allow_tf32": false,
+    "float32_matmul_precision": "highest",
+    "seed": 7,
+    "workspace_config": ":4096:8"
+  },
+  "environment_changed": true,
+  "kind": "environment_comparison",
+  "policy": {
+    "kind": "environment_comparison_policy",
+    "numeric_probes": [
+      {
+        "atol": 1e-06,
+        "dtype": "float32",
+        "inputs_sha256": "sha256:8f6f9f9abaefd67f48de68da76ed30bf55fe150ec919b33d13f5e8a9e3205c3a",
+        "name": "fixed-matmul-v1",
+        "reference_atol": 1e-06,
+        "reference_rtol": 1e-06,
+        "rtol": 1e-06
+      },
+      {
+        "atol": 0.005,
+        "dtype": "bfloat16",
+        "inputs_sha256": "sha256:8f6f9f9abaefd67f48de68da76ed30bf55fe150ec919b33d13f5e8a9e3205c3a",
+        "name": "fixed-matmul-v1",
+        "reference_atol": 0.005,
+        "reference_rtol": 0.005,
+        "rtol": 0.005
+      }
+    ],
+    "required_packages": [
+      "torch"
+    ],
+    "schema_version": 2,
+    "scope": "synthetic_execution_smoke"
+  },
+  "policy_file_sha256": "sha256:6466f061fd24f9da107aa991daed5e9c8a7e172046431c2a274a5bebd85eab5e",
+  "policy_id": "sha256:c1e79fdd10c669ec6cf34ba9c34291e113bca45c8f50848de8bbd805a43b1e7c",
+  "release_eligible": false,
+  "runtime_differences": {
+    "device": {
+      "baseline": {
+        "architecture": "gfx90a:sramecc+:xnack-",
+        "count": 1,
+        "name": "AMD Radeon Graphics",
+        "total_memory": 68702699520
+      },
+      "candidate": {
+        "architecture": "gfx90a:sramecc+:xnack-",
+        "count": 1,
+        "name": "",
+        "total_memory": 68702699520
+      }
+    },
+    "hip": {
+      "baseline": "7.2.53211-97f5574fe2",
+      "candidate": "7.2.53211"
+    },
+    "image": {
+      "baseline": {
+        "bytes": 10860466176,
+        "sha256": "sha256:9fbea2fc8e33cad8296fab8c5ef23c4cc285ce1f40f7d11310d97918ebf1db3c"
+      },
+      "candidate": {
+        "bytes": 10735689728,
+        "sha256": "sha256:09115fbd2ea1f43818fdd568b2127844e43c070c6b77f9dd6a89c0b40db31250"
+      }
+    },
+    "packages": {
+      "baseline": {
+        "accelerate": "1.14.0",
+        "datasets": "5.0.0",
+        "torch": "2.9.1+rocm7.2.4.lw.git39497456",
+        "transformers": "5.3.0",
+        "trl": "0.29.0"
+      },
+      "candidate": {
+        "accelerate": "1.14.0",
+        "datasets": "5.0.0",
+        "torch": "2.10.0+git8514f05",
+        "transformers": "5.12.0",
+        "trl": null
+      }
+    },
+    "python": {
+      "baseline": "3.12.3",
+      "candidate": "3.12.13"
+    }
+  },
+  "schema_version": 1,
+  "scope": "synthetic_execution_smoke",
+  "status": "passed",
+  "training_parity_qualified": false,
+  "unverified": [
+    "producer authenticity",
+    "full model/training/evaluation parity"
+  ],
+  "worker_sha256": "sha256:5d9683a64252acee416fade72752865c20aaac2af1c555ebb8306109a6344b8f"
+}
