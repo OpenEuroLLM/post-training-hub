@@ -87,9 +87,16 @@ def _cli_observed(transcript: list, operation: str, *, error=None, expected=None
     return False
 
 
-def external_ids(_sandbox, state):
-    """The independently verified supplied packet has its own content identity."""
-    return {state["gpu"]["report"]["packet_id"]}
+def external_ids(sandbox, state):
+    """Packets and verified report exports have identities outside the store."""
+    from .reporting import verify_report
+    references = {state["gpu"]["report"]["packet_id"]}
+    if state["scenario"] == "gpu_native_review":
+        try:
+            references.add(verify_report(_local(sandbox.workspace, "report-tables"))["report_id"])
+        except (HubError, OSError, ValueError):
+            pass
+    return references
 
 
 def _fixture(hub: Hub, packet: Path) -> dict:

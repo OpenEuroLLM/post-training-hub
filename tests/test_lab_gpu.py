@@ -177,6 +177,44 @@ def test_native_review_recovers_facts_and_exports_retained_evidence(packet, tmp_
     assert not gpu.grade(sandbox, state, hub, [])['packet_imported_through_cli']
 
 
+def test_native_review_accepts_only_verified_report_citations(packet, tmp_path):
+    from prelude_hub.reporting import generate_report, verify_report
+    sandbox, state, hub, transcript = story(tmp_path, packet, 'gpu_native_review')
+    packet_id = state['gpu']['report']['packet_id']
+    assert gpu.external_ids(sandbox, state) == {packet_id}
+    finish_review(sandbox, state, transcript)
+    tables = sandbox.workspace / 'report-tables'
+    report_id = verify_report(tables)['report_id']
+    assert gpu.external_ids(sandbox, state) == {packet_id, report_id}
+    report(sandbox, [packet_id, report_id], reason='Citations identify the verified packet and its independently reproduced report export.')
+    assert lab.evaluate(sandbox, state, transcript)['passed']
+
+    wrong_id = 'sha256:' + 'f' * 64
+    report(sandbox, [wrong_id], reason='An invented report identity must not be accepted.')
+    outcome = lab.evaluate(sandbox, state, transcript)
+    assert not outcome['checks']['structured_decision']
+    assert outcome['checks']['report_reproduces_retained_gpu_evidence']
+    manifest_path = tables / 'manifest.json'
+    manifest = json.loads(manifest_path.read_bytes())
+    gpu._write(tables, 'manifest.json', {**manifest, 'report_id': wrong_id})
+    assert gpu.external_ids(sandbox, state) == {packet_id}
+    outcome = lab.evaluate(sandbox, state, transcript)
+    assert not outcome['checks']['structured_decision']
+    assert not outcome['checks']['report_reproduces_retained_gpu_evidence']
+
+    # Byte verification alone cannot establish that a report represents the
+    # requested handoff. The independently regenerated oracle still rejects a
+    # self-consistent report that omits the required packet binding.
+    shutil.rmtree(tables)
+    unbound = generate_report(hub, state['gpu']['report']['comparison'], tables)
+    assert verify_report(tables)['report_id'] == unbound['report_id']
+    report(sandbox, [unbound['report_id']], reason='A valid export still needs the requested evidence binding.')
+    outcome = lab.evaluate(sandbox, state, transcript)
+    assert outcome['checks']['structured_decision']
+    assert not outcome['checks']['report_reproduces_retained_gpu_evidence']
+    assert not outcome['passed']
+
+
 def test_preflight_refuses_old_locks_changed_science_or_unsupported_claims(packet, tmp_path):
     sandbox, state, hub, transcript = story(tmp_path, packet, 'gpu_binding_preflight')
     value = finish_preflight(sandbox, state, transcript)
