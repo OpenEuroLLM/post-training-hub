@@ -137,6 +137,24 @@ def test_actual_allocation_is_rechecked_before_every_step(cluster):
     assert [call[0] for call in calls(cluster)] == ["scontrol", "srun", "scontrol"]
 
 
+def test_native_launcher_receives_step_topology_without_nested_container(cluster):
+    """Native launch.sh uses step topology to construct its own distributed launch."""
+    mode(cluster, environment={"SLURM_STEP_NUM_NODES": "1", "SLURM_STEP_NODELIST": "nodeA",
+                               "SLURM_NODEID": "0", "SLURM_NNODES": "99"})
+    cluster.site = replace(cluster.site, resources={"cpus": 8, "gpus": 8, "memory_mb": 100})
+    code = ("import os; assert os.environ['SLURM_STEP_NUM_NODES']=='1'; "
+            "assert os.environ['SLURM_STEP_NODELIST']=='nodeA'; "
+            "assert os.environ['SLURM_NODEID']=='0'; "
+            "assert os.environ['ROCR_VISIBLE_DEVICES']=='0,1,2,3,4,5,6,7'; "
+            "assert 'SLURM_NNODES' not in os.environ; print('native topology')")
+    result = cluster.run(job(cluster, code))
+    assert result["state"] == "completed", result
+    assert result["stdout"] == "native topology\n"
+    assert result["scheduler"]["step"]["gpu_ids"] == list(map(str, range(8)))
+    script = next(cluster.site.work_root.glob("slurm-allocation-*.sh")).read_text()
+    assert "singularity exec" not in script and "apptainer exec" not in script
+
+
 @pytest.mark.parametrize("changes", [
     {"JobId": "43"}, {"UserId": "malformed"}, {"UserId": f"other({os.getuid()+1})"},
     {"JobState": "PENDING"}, {"NumNodes": "2"}, {"NodeList": "None"}, {"NodeList": ""},
