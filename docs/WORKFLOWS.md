@@ -63,7 +63,7 @@ The recorded `cwd` is a fresh `<run-name>.execution` directory under your output
 root. Scheduler scripts and step evidence belong there; the native checkout and
 prepared handoff stay immutable.
 
-Generated handoffs are immutable: edit the authored YAML and prepare a fresh directory for every change. CPU preparation and pinned trainer-consumer checks pass; GPU execution through this new native launcher has not yet been qualified.
+Generated handoffs are immutable: edit the authored YAML and prepare a fresh directory for every change. CPU consumer checks and the bounded native GPU workflow on LUMI pass; [qualification details](../qualification/lumi/README.md) record the tiny synthetic model and tested boundaries.
 
 After execution, run `uv run hub campaign collect /path/to/new-prepared-run
 --output /path/to/new-evidence-dir` to retain native configs, metrics, Trainer

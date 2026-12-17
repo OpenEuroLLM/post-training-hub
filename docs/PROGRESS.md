@@ -4,6 +4,46 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+The native **prepare → train → collect → postflight** workflow passed on LUMI
+at `e5c84b9`, using the recorded working directory, a tiny random Qwen3 model,
+two synthetic conversations and two optimizer steps. Postflight verified all
+four assistant targets through the actual upstream loader, TRL preprocessing and
+collator; it checked supervised EOS tokens, changed weights, finite checkpoint
+forward output and exact save/load logits. The original failed attempt remains
+failed and collectable. The owned allocation has been released. See the
+[LUMI qualification](../qualification/lumi/README.md) for exact evidence and limits.
+
+The shared Slurm adapter now selects `apptainer` or `singularity` through site
+bindings and supports explicit source:target container paths. Live testing found
+and fixed three integration issues: scheduler files dirtying the pinned trainer
+checkout, a long scratch TMPDIR exceeding the UNIX-socket path limit, and native
+dataset-list defaults being mistaken for config drift. Site settings remain
+separate from scientific settings.
+
+Environment comparisons now bind code, inputs, dtype, policy, raw numeric output
+and optional controller/execution receipts. They check independent reference
+values and explicit tolerances, and distinguish repeated measurements from
+hardware, placement and software changes. The working LUMI container passed
+GPU/timeout/recovery and an exact same-environment repeat. A second image is
+blocked by missing `libhiprtc.so.6`; no cross-container or cross-cluster parity is
+claimed. [Environment validation](../qualification/environment/README.md) and
+[Opus review dispositions](reviews/native-and-environment.md) record the checks.
+
+`hub campaign collect-eval` retains native `oellm-eval` reports, scheduled jobs,
+saved samples and reconciled CSV metrics. The actual pinned upstream scheduler,
+generated Bash and collector passed three CPU qualification cases with only the
+inference process shimmed: success, process failure and exit-zero missing output.
+Missing evidence remains partial. [Its qualification](../qualification/native_eval/README.md)
+does not establish actual inference or canonical evaluation-policy compliance.
+
+The latest complete CPU baseline passed **3,094 tests** with **100% of 11,472
+statements and 4,102 branches**, frozen at `c647817`. Independent audit verified
+every test exactly once and all covered source bytes. The
+[ledger](qualifications/c647817.json) is separate from later focused qualification:
+99 campaign tests, 78 collector tests, 56 native-evaluation tests, and 86
+environment-comparison tests each cover their owning module at 100%; public CLI
+regressions also pass. This is not a new full live-agent acceptance matrix.
+
 The actual Prelude SFT v3 / Prelude v0.1 campaign is now backported under
 [`models/prelude/v0.1/`](../models/prelude/v0.1/README.md). All four native
 scientific configs match the archived source at `34f5717` after only the declared
@@ -22,9 +62,9 @@ of 402 statements and 78 branches; 25 CLI regressions also passed.
 
 Gemini 4 Neon high rewrote the main human guides, removing repeated caveats and
 implementation narration. Its rewrite was accepted, with only factual command
-checks and subsequent capability updates. LUMI testing is now authorized and
-under way; live access, project accounting and a one-node dev-g allocation are
-verified. Site/runtime qualification is reported separately when measured.
+checks and subsequent capability updates. Neon also rewrote the historical
+Prelude and RLVR guides. Fresh [Terra/Luna front-door trials](reviews/historical-frontdoor.md)
+preserve their independent findings and original failed grades.
 
 The repository now opens on the actual proposed Prelude campaign in
 [`models/prelude/next/`](../models/prelude/next/README.md). `hub campaign check`
@@ -32,9 +72,10 @@ inspects the authored plan and `hub campaign prepare` produces a bounded native
 `OpenEuroLLM/post-training` handoff from explicit local inputs. The prepared
 launcher preserves the corrected assistant-prefix policy, checks its input and
 tokenizer bytes, and verifies the worker's exact tokens/masks before native
-execution. Cluster settings remain separate. Canonical `oellm-eval`, reviewed
-campaign data, native GPU execution and release QA are still pending bindings or
-qualification; preparation alone does not pass those gates.
+execution. Cluster settings remain separate. Canonical evaluation runtime,
+reviewed campaign data, full-scale/distributed training and release QA still need
+bindings or qualification; preparation and the bounded LUMI trial do not pass
+those broader gates.
 
 The native CPU consumer regression runs the pinned training repository's actual
 configuration loader, tokenizer, dataset loader and SFT filter, followed by TRL's

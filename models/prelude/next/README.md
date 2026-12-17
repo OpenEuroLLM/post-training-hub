@@ -88,6 +88,6 @@ or safe resume. Keep the collection with the private evidence for your PR.
 
 ## Status and next steps
 
-- **Native GPU execution:** CPU preparation and the pinned trainer-consumer check pass; GPU execution through this new native launcher has not yet been qualified. Cluster submission stays separate.
+- **Native GPU execution:** The native prepare → train → collect path passed on LUMI with a tiny random model, including exact worker tokens/masks and checkpoint roundtrip checks. [Qualification details](../../../qualification/lumi/README.md) keep this bounded test separate from full Prelude training. Cluster submission stays separate.
 - **Evaluation and release QA:** `hub campaign collect-eval` retains reports from pinned `oellm-eval`; see the [request format and CPU qualification](../../../qualification/native_eval/README.md). Native inference, canonical-policy qualification and automated release-QA validators remain pending.
 - **Related guides:** [`docs/WORKFLOWS.md`](../../../docs/WORKFLOWS.md) (full researcher loop), [`docs/COLLABORATION.md`](../../../docs/COLLABORATION.md) (PR review), and [`docs/GPU_WORKFLOW.md`](../../../docs/GPU_WORKFLOW.md) (separate single-GPU Slurm diagnostic path exercised on TensorWave).

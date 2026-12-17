@@ -52,7 +52,7 @@ The original **Prelude v0.1 / SFT v3** campaign is backported under
 
 ## What works today and what is pending
 
-- **Ready locally:** Campaign inspection, local single-GPU SFT handoff preparation (CPU mask and pinned trainer-consumer checks pass; GPU execution through this new native launcher has not yet been qualified), bounded dataset sampling and review, portable review packets, and report-table exports.
+- **Ready locally:** Campaign inspection, single-GPU SFT handoff preparation and native output collection, bounded dataset sampling and review, portable review packets, and report-table exports. The native prepare → train → collect path passed on LUMI with a tiny random model and synthetic conversations; see [the qualification](qualification/lumi/README.md).
 - **Still pending:** Native evaluation runtime qualification and frozen consortium evaluation policy ([OpenEuroLLM/Taskboard#464](https://github.com/OpenEuroLLM/Taskboard/issues/464)), plus automated validators for the release checklist in [`models/prelude/next/release/requirements.yaml`](models/prelude/next/release/requirements.yaml). [`models/prelude/next/experiments/judge-ab.yaml`](models/prelude/next/experiments/judge-ab.yaml) is an authored proposal and cannot be passed to `hub freeze`.
 - **Runnable walkthroughs today:** To try the full CLI loop offline on tiny synthetic fixtures (no GPU or weights needed), see [`docs/CPU_WORKFLOW.md`](docs/CPU_WORKFLOW.md). For the separate single-GPU Slurm diagnostic workflow exercised on TensorWave with synthetic rows, see [`docs/GPU_WORKFLOW.md`](docs/GPU_WORKFLOW.md)—those trials are separate from and do not qualify the new native launcher above.
 

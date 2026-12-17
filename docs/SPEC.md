@@ -36,6 +36,15 @@ requires consistent native settings, final-step checkpoint files, metrics and
 bound process-exit evidence. Missing evidence remains partial or unknown;
 checkpoint counters do not establish row consumption or full-state resume.
 
+`hub campaign collect-eval TRAINING_COLLECTION --checkpoint RELATIVE_PATH
+--attempt DIRECTORY --request FILE --output NEW_DIRECTORY` retains a bounded
+native `oellm-eval` report. The separately authored request pins expected leaf
+tasks and the selected checkpoint. Scheduled jobs, raw results, sample IDs/counts
+and derived metrics must agree; exit zero alone never establishes completion.
+The importer preserves failed/incomplete attempts and keeps runtime, actual
+checkpoint use, dataset population identity and canonical-policy qualification
+unknown or false. It does not manufacture an existing Hub `eval_bundle`.
+
 `kind: historical_campaign` records an archived campaign with pinned local files,
 an immutable source repository revision, ordered stage ancestry, observed counts
 and merge weights. `campaign check` verifies those structural/file bindings;
