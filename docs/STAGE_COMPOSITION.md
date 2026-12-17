@@ -1,44 +1,32 @@
-# Runs first, campaigns when useful
+# Runs first, campaigns as notes
 
-Give every SFT, RL, and evaluation run its own directory and native configuration. A **campaign** is an optional map that connects runs and chosen checkpoints as work unfolds.
+Give every SFT, RL, and evaluation run its own self-contained directory and native configuration. Do not require SFT users to author RL, evaluation, or release plans up front.
 
-Existing entry points stay usable while we test this layout. The directories below are proposed paths within a model release; they do not introduce new CLI commands.
+## What exists today
 
-## Proposed layout
+- **Standalone SFT:** [`models/prelude/next/sft/baseline/`](../models/prelude/next/sft/baseline/run.yaml) holds three sibling files (`run.yaml`, `model.yaml`, `train.yaml`) with no extra wrapper. Check, prepare, and collect it with `hub sft check`, `hub sft prepare`, and `hub sft collect`. Existing `hub campaign` commands and `campaign.yaml` remain supported unchanged.
+- **Standalone RLVR:** Native `prime-rl` trainer/orchestrator templates and component preparation already live under [`models/prelude/v0.1/rlvr/`](../models/prelude/v0.1/rlvr/README.md). All four Run 3 variants (`3a`–`3d`) are recorded there (`3a` and `3b` remain incomplete); do not assume a migrated `rl/` directory exists yet.
+- **Independent evaluation:** Evaluate collected checkpoints with `oellm-eval` (`hub campaign collect-eval` remains supported).
 
-```text
-sft/
-  baseline/               # Native SFT config and input references
-  shorter-cooldown/
-rl/
-  run1/                   # Native trainer, orchestrator, and inference configs
-  run2/
-  run3a/
-  run3b/
-  run3c/
-  run3d/
-eval/
-  checkpoint-screen/      # Native evaluation case and selection policy
-campaigns/
-  prelude-iteration.yaml  # Optional links, selections, and decision notes
-```
+Site bindings stay outside Git and supply local paths, containers, and cluster allocations. Execution outputs—logs, weights, and per-attempt evidence—live outside the authored tree.
 
-A run directory is the unit you copy, edit, and review. It holds native configs and lightweight references to code and inputs, while site bindings supply local paths, containers, and cluster allocations. Execution outputs—logs, weights, and per-attempt evidence—live outside the authored tree in artifact storage.
+## Runs, attempts, and branches
 
-Every run must work without a campaign file. Campaigns only point to runs and selected artifacts; they never duplicate learning rates, batch sizes, or environment mixes, and multiple campaigns can reference the same checkpoint without copying it.
+- **Run vs. attempt:** A **run** owns its native configuration and inputs. An **attempt** is a single execution of that run.
+- **Full-state resume (new attempt):** Each engine owns recovery. For SFT, collect the stopped attempt first, then prepare a new handoff with `continuation: resume` and `resume_handoff` pointing to the latest handoff, keeping the run's three files, frozen inputs, and site unchanged. (Actual native runtime restoration is qualified separately; see [`NATIVE_INTEGRATION.md`](NATIVE_INTEGRATION.md).)
+- **Weights-only fork or config change (new run):** If you change hyperparameters, data, or start from a new parent checkpoint, copy the run directory and start a new run.
+- **Keep all branches:** Retain halted or superseded runs so checkpoint provenance and decisions stay clear.
 
-## How it handles real work
+## Optional campaign notes
 
-- **Standalone experiments:** Copy a run directory, tweak its native config, validate, and launch. No campaign required.
-- **Crash recovery vs. new branches:** If a job is interrupted, start a new *attempt* of the same run using native full-state resume (preserving optimizer, scheduler, RNG, and data state). If you change the schedule, rewards, or dataset, start a new *run* forked from explicitly selected weights—not a full-state resume.
-- **Keeping all branches:** Failed or superseded runs stay in the tree so we never lose track of what was tried or why a checkpoint was chosen. For Prelude, the retained active line is Run 1 (step 90) → Run 2 (step 150, keeping its 250-step cosine horizon intact) → Run 3d (step 150). Run 3a, 3b, and 3c belong alongside 3d; Run 3b follows 3a, while 3c and 3d return to Run 2 step 150. Their complete configs are still being recovered; known fields and gaps stay explicit.
-- **Comparing checkpoints:** Evaluate candidate checkpoints with a shared eval run so selection decisions rest on comparable evidence.
+When a sequence of runs spans multiple stages or forks, connect them with a plain Markdown note—not a new executable schema. A campaign note should:
+
+- Link directly to run directories and explicit checkpoints (run name + local step).
+- Record evaluation evidence and why a checkpoint was selected or superseded.
+- Never override runtime parameters or auto-select a `latest` checkpoint.
+
+[`models/prelude/v0.1/rlvr/RUN_HISTORY.md`](../models/prelude/v0.1/rlvr/RUN_HISTORY.md) already uses this pattern retrospectively. Campaign notes are not execution inputs, so editing them does not block a standalone SFT run's resume.
 
 ## Collaboration and future automation
 
-Open a PR with the native config diff, parent checkpoint, and rationale. Attach CPU validation before launch, record actual run and eval evidence afterward, and update campaign selections in follow-up PRs without rewriting earlier attempts.
-
-If we later want automated multi-stage recipes, they can compose these same standalone runs and artifact contracts. Automation stays optional—never a prerequisite for day-to-day exploration.
-
-Before locking in any manifest schema or CLI changes, let's test this layout on the core workflows: a standalone run, an interrupted full-state resume, a weights-only fork, a rejected branch, and a checkpoint selection.
-This applies the small interfaces and independent domain models in *Architecture Patterns with Python* (Percival and Gregory), as described in our [north star](../NORTH_STAR.md).
+Open a PR with the native config diff, parent checkpoint, and rationale; attach preparation checks before launch and collected evidence afterward (see [`COLLABORATION.md`](COLLABORATION.md)). If automated multi-stage pipelines become useful later, they can compose these same standalone run contracts without changing how individual runs are authored.

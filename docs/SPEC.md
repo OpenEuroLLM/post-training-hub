@@ -7,10 +7,44 @@ canonical evaluation. The implementation includes CPU fixtures and qualified
 single-device GPU diagnostics; these do not by themselves qualify real releases.
 Simulated artifacts carry `simulation: true` through all descendants.
 
-## 0. Campaign entry point and domain ownership
+## 0. Independent runs, campaign context and domain ownership
 
-The human front door is `models/<line>/<release>/campaign.yaml`. The maintained
-Prelude proposal is `models/prelude/next/`. It names model, data, native training,
+The default new SFT entry point is
+`models/<line>/<release>/sft/<run>/run.yaml`. The Prelude example is
+`models/prelude/next/sft/baseline/`. Its version 1 `sft_run` descriptor has exactly
+`schema_version`, `kind`, `name`, `model`, `owner` and `native_config`. The model
+reference uses the existing model/tokenizer/template pin document; the owner
+identifies the native repository and immutable revision. Both file references
+must resolve inside this run directory. Native science stays in native YAML.
+
+`hub sft check RUN` checks references and pins without runtime state. `hub sft
+prepare RUN --bindings FILE --output NEW_DIRECTORY` calls the same preparation
+service as the existing campaign command; the owning producer validates native
+settings. `hub sft collect HANDOFF --output NEW_DIRECTORY` uses the existing
+collector and accepts its optional `--execution-receipt FILE`. These commands
+do not require a campaign, evaluation proposal, ablation plan or release plan.
+Preparation retains the existing bounded-input and qualification limits below.
+The existing version 2 handoff wire format remains readable by both collectors.
+
+N06: standalone preparation pins the descriptor, model document and native config,
+plus the same actual input, producer, patch and site identities as campaign-based
+preparation. It retains strict authored-byte matching on resume. External
+campaign notes cannot change these pins or block an otherwise valid continuation.
+Changing a pinned input requires a new run; copying a directory and preparing it
+fresh does not silently resume the original run. Cross-entrypoint resume is not
+supported: preserve the original handoff and its authored entry point.
+
+A run is an independently usable scientific configuration and chosen inputs; an
+attempt is one execution of that run. Prime-RL's native component preparer owns
+its standalone trainer/orchestrator configs and bindings. Evaluation may consume
+any explicitly selected, identified checkpoint. Campaign notes may link these
+runs, selected checkpoints, evidence and decisions after the choices are known.
+There is no new executable composition schema or campaign-level override layer.
+Native components and artifact contracts remain the integration boundary, as in
+the small services/adapters approach of *Architecture Patterns with Python*.
+
+The existing `models/<line>/<release>/campaign.yaml` entry point remains supported.
+The maintained Prelude proposal is `models/prelude/next/`. It names model, data, native training,
 evaluation, experiment and release files explicitly. Scientific choices live
 there; local paths and cluster settings are separate bindings. Native training
 settings stay in the owning engine's format rather than a second hub training
@@ -116,7 +150,10 @@ field and next correction. Configs use YAML with unknown keys rejected,
 explicit schema versions, and no implicit environment interpolation or inheritance
 except the treatment's explicitly allowed overrides of the baseline.
 
-Model homes: `models/<line>/<release>/{model.yaml,experiments,configs,reports,release}`.
+New independent work uses `models/<line>/<release>/{sft,rl,eval,campaigns}` when
+needed. Optional campaign notes are Markdown; no empty stage directories are
+required. Historical files remain at their retained paths. Existing model homes
+with `{model.yaml,experiments,configs,reports,release}` remain supported.
 Shared recipes and `clusters/<site>.yaml` are separate. Runtime state defaults
 to `.hub/`, ignored by Git, and may be supplied outside the checkout. No user
 edits generated digests, manifests, receipts or locks.

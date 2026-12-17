@@ -35,6 +35,18 @@ should record discovered relationships without requiring future decisions to be
 known or duplicating native settings. Iterate on this interface with reviewers
 and concrete user journeys before treating its schema as settled.
 
+Independent-run decision, 17 December: the default new SFT experiment lives in
+`sft/<run>/`, with a small `run.yaml`, native training YAML and model pins.
+`hub sft check/prepare/collect` reuses the existing native handoff and collection
+services without requiring evaluation, experiment or release proposals. Prime-RL
+keeps its independently usable native component configurations. Optional campaign
+notes link runs, explicitly chosen checkpoints, evidence and decisions; start
+with Markdown until an actual consumer needs a composition schema. Do not add
+campaign overrides, automatic latest-checkpoint selection or a new workflow
+engine. Leave historical files and existing campaign commands usable. Preserve
+the distinction between a new run and another execution attempt, and ensure
+editing a campaign note cannot change a standalone run's resume inputs.
+
 Further direction, 17 December: after the current one-node LUMI workflow is
 solid, qualify actual training across at least two nodes. This explicitly
 supersedes the earlier single-node allocation limit for that next test. Use one

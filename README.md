@@ -1,68 +1,62 @@
 # OpenEuroLLM Post-Training Hub
 
-This repository holds post-training campaign configurations and coordination tools for OpenEuroLLM models. Each model release keeps its scientific choices—model pins, data plans, training settings, and evaluation targets—in small YAML files under `models/<line>/<release>/`, while domain repositories handle heavy execution (`OpenEuroLLM/post-training` for training, WP3 tools for data packaging, and `oellm-eval` for evaluation).
+This repository holds post-training run configurations and coordination tools for OpenEuroLLM models. Each run keeps its scientific choices—model pins and native training settings—in small YAML files under `models/<line>/<release>/`, while domain repositories handle execution (`OpenEuroLLM/post-training` for SFT, `prime-rl` for RLVR, WP3 tools for data packaging, and `oellm-eval` for evaluation).
 
-## Quick start: Prelude campaign (`models/prelude/next/`)
+## Quick start: standalone Prelude SFT (`models/prelude/next/sft/baseline/`)
 
 Requires Python 3.12+ and [`uv`](https://docs.astral.sh/uv/).
 
-**1. Install and check the campaign**
+**1. Install and check the run**
 
 ```bash
 uv sync --locked
-uv run hub campaign check models/prelude/next/campaign.yaml
+uv run hub sft check models/prelude/next/sft/baseline/run.yaml
 ```
 
-This checks the authored YAML files, pinned revisions, owners, and pending items without downloading anything or running jobs.
+This checks the run's three authored files (`run.yaml`, `model.yaml`, `train.yaml`) without bindings, downloads, or runtime state.
 
 **2. Edit settings and point to local assets**
 
-- Edit scientific settings in `models/prelude/next/`—for example, training hyperparameters in the native [`configs/sft-native.yaml`](models/prelude/next/configs/sft-native.yaml), which starts with two steps.
-- Copy [`examples/bindings/prelude-local.yaml`](examples/bindings/prelude-local.yaml) outside Git and point it to your pinned trainer checkout, local model/tokenizer/template, conversational `.jsonl` subset, output directory and site configuration. The [LUMI example](clusters/lumi-native.yaml.example) keeps container and scheduler settings separate.
+- Edit scientific settings in [`models/prelude/next/sft/baseline/train.yaml`](models/prelude/next/sft/baseline/train.yaml) (currently a two-step SFT recipe).
+- Copy [`examples/bindings/prelude-local.yaml`](examples/bindings/prelude-local.yaml) outside Git and point it to your pinned trainer checkout, local model/tokenizer/template, conversational `.jsonl` subset, output directory, and site configuration. The [LUMI example](clusters/lumi-native.yaml.example) keeps container and scheduler settings separate.
 
 **3. Prepare an SFT handoff**
 
 ```bash
-uv run hub campaign prepare models/prelude/next/campaign.yaml \
-  --bindings /path/to/prelude-local.yaml \
-  --output /path/to/new-run-dir
+uv run hub sft prepare models/prelude/next/sft/baseline/run.yaml \
+  --bindings /path/to/private/bindings.yaml \
+  --output /path/to/fresh-handoff
 ```
 
-`campaign prepare` checks the local inputs and supervision policy, then asks the native trainer to validate and freeze its configuration/code and generate its launch script. It writes an inspectable handoff into a new directory without downloading assets or starting training. To change settings, edit the authored YAML and prepare a fresh handoff.
+`hub sft prepare` validates local inputs (currently bounded to 1–100 conversations / 2 MB) and delegates schema validation, code freezing, and launch rendering to `OpenEuroLLM/post-training`. It writes an inspectable handoff into a fresh directory without downloading assets or starting training.
 
-**4. Launch and review**
+**4. Launch and collect**
 
-Inspect the generated files, then run the exact `argv` and `cwd` from `command.json` through one scheduler task on an owned node with the configured GPUs. The native launcher owns its container and distributed processes; the command's lock prevents overlapping attempts on the same run. Commit authored YAML changes in Git and use [`docs/COLLABORATION.md`](docs/COLLABORATION.md) for PR review.
-
-See [`models/prelude/next/README.md`](models/prelude/next/README.md) for the exact launch command and binding requirements.
-
-After the job ends, retain its configuration, metrics and checkpoint inventory:
+Run the exact `argv` and `cwd` from `command.json` through one outer scheduler task per node with the configured GPUs. The native launcher owns its container and distributed processes. After the attempt stops, collect its configuration, metrics, and checkpoint inventory:
 
 ```bash
-uv run hub campaign collect /path/to/new-run-dir --output /path/to/new-evidence-dir \
+uv run hub sft collect /path/to/fresh-handoff \
+  --output /path/to/fresh-evidence \
   --execution-receipt /path/to/attempt-process-result.json
 ```
 
-After evaluating a collected checkpoint with pinned `oellm-eval`, use
-`hub campaign collect-eval` to retain its jobs, raw samples and checked report
-values. See the [request format and CPU qualification](qualification/native_eval/README.md).
+Evaluate collected checkpoints independently with pinned `oellm-eval` (existing `hub campaign collect-eval` remains supported; see [native eval qualification](qualification/native_eval/README.md)). See [`models/prelude/next/README.md`](models/prelude/next/README.md) for resume rules and the existing `campaign.yaml` entrypoint.
 
-The original **Prelude v0.1 / SFT v3** campaign is backported under
-[`models/prelude/v0.1/`](models/prelude/v0.1/README.md), including its four stages,
-55/25/20 merge, data accounting and technical-report inputs.
+## RLVR and historical Prelude v0.1
 
-## What works today and what is pending
+- **Standalone RLVR:** Historical `prime-rl` trainer/orchestrator templates, bindings, and native component preparation live under [`models/prelude/v0.1/rlvr/`](models/prelude/v0.1/rlvr/README.md), with lineage and fork decisions recorded in [`RUN_HISTORY.md`](models/prelude/v0.1/rlvr/RUN_HISTORY.md).
+- **Prelude v0.1 / SFT v3:** Backported stages, 55/25/20 merge, data accounting, and report inputs live under [`models/prelude/v0.1/`](models/prelude/v0.1/README.md).
 
-- **Ready locally:** Campaign inspection, producer-owned SFT preparation and native output collection, bounded dataset sampling and review, portable review packets, and report-table exports. Native CPU checks cover packed and unpacked supervision. [Native integration](docs/NATIVE_INTEGRATION.md) records the explicit upstream patch and current supported profile; [progress](docs/PROGRESS.md) separates it from earlier GPU qualification.
-- **Still pending:** Native evaluation runtime qualification and frozen consortium evaluation policy ([OpenEuroLLM/Taskboard#464](https://github.com/OpenEuroLLM/Taskboard/issues/464)), plus automated validators for the release checklist in [`models/prelude/next/release/requirements.yaml`](models/prelude/next/release/requirements.yaml). [`models/prelude/next/experiments/judge-ab.yaml`](models/prelude/next/experiments/judge-ab.yaml) is an authored proposal and cannot be passed to `hub freeze`.
-- **Runnable walkthroughs today:** To try the full CLI loop offline on tiny synthetic fixtures (no GPU or weights needed), see [`docs/CPU_WORKFLOW.md`](docs/CPU_WORKFLOW.md). For the separate single-GPU Slurm diagnostic workflow exercised on TensorWave with synthetic rows, see [`docs/GPU_WORKFLOW.md`](docs/GPU_WORKFLOW.md)—those trials are separate from and do not qualify the new native launcher above.
+## Current scope
+
+- **Available locally:** Standalone SFT `check` / `prepare` / `collect` (sharing the same native preparation and collection services as `hub campaign`), bounded dataset sampling and review, portable review packets, and report-table exports. See [`docs/NATIVE_INTEGRATION.md`](docs/NATIVE_INTEGRATION.md) for the explicit upstream patch, resume constraints, and locking contract.
+- **Separate / pending:** Node and GPU qualification, full-corpus and release readiness, native evaluation runtime qualification, and frozen consortium evaluation policy ([OpenEuroLLM/Taskboard#464](https://github.com/OpenEuroLLM/Taskboard/issues/464)). LUMI work is currently paused.
+- **Offline walkthroughs:** Try the offline CPU loop on synthetic fixtures in [`docs/CPU_WORKFLOW.md`](docs/CPU_WORKFLOW.md). Earlier single-GPU Slurm diagnostics are documented in [`docs/GPU_WORKFLOW.md`](docs/GPU_WORKFLOW.md) and do not qualify the native launcher above.
 
 ## Guides
 
-- **Run the Prelude campaign:** [`models/prelude/next/README.md`](models/prelude/next/README.md) · [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md)
-- **Sample, review, and mix datasets:** [`docs/DATASET_REVIEW.md`](docs/DATASET_REVIEW.md) · [`docs/DATA_RECIPES.md`](docs/DATA_RECIPES.md)
-- **Review PRs and export report tables:** [`docs/COLLABORATION.md`](docs/COLLABORATION.md) · [`docs/REPORTS.md`](docs/REPORTS.md)
-- **Offline CPU walkthrough, tests, and CLI reference:** [`docs/CPU_WORKFLOW.md`](docs/CPU_WORKFLOW.md) (`uv sync --locked && uv run pytest && uv run hub doctor`)
-- **Single-GPU Slurm diagnostics and adapters:** [`docs/GPU_WORKFLOW.md`](docs/GPU_WORKFLOW.md) · [`docs/ADAPTERS.md`](docs/ADAPTERS.md)
-- **Specs, live status, and qualification history:** [`docs/PROGRESS.md`](docs/PROGRESS.md) · [`docs/REFERENCE.md`](docs/REFERENCE.md)
-- **Integration limitations and upstream follow-up:** [`docs/UPSTREAM_GAPS.md`](docs/UPSTREAM_GAPS.md)
+- **Prelude next & run-first layout:** [`models/prelude/next/README.md`](models/prelude/next/README.md) · [`docs/STAGE_COMPOSITION.md`](docs/STAGE_COMPOSITION.md)
+- **Native integration & upstream gaps:** [`docs/NATIVE_INTEGRATION.md`](docs/NATIVE_INTEGRATION.md) · [`docs/UPSTREAM_GAPS.md`](docs/UPSTREAM_GAPS.md)
+- **Workflows, datasets, and reports:** [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md) · [`docs/DATASET_REVIEW.md`](docs/DATASET_REVIEW.md) · [`docs/DATA_RECIPES.md`](docs/DATA_RECIPES.md) · [`docs/REPORTS.md`](docs/REPORTS.md)
+- **Collaboration & PR review:** [`docs/COLLABORATION.md`](docs/COLLABORATION.md)
+- **Offline CPU walkthrough, GPU diagnostics, and reference:** [`docs/CPU_WORKFLOW.md`](docs/CPU_WORKFLOW.md) · [`docs/GPU_WORKFLOW.md`](docs/GPU_WORKFLOW.md) · [`docs/ADAPTERS.md`](docs/ADAPTERS.md) · [`docs/PROGRESS.md`](docs/PROGRESS.md) · [`docs/REFERENCE.md`](docs/REFERENCE.md)
