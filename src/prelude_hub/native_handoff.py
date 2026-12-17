@@ -8,6 +8,7 @@ from io import BytesIO
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tarfile
@@ -24,6 +25,7 @@ from .store import _read_regular, _sync, _write
 PATCH = Path(__file__).with_name("integration_patches") / "post-training-native-handoff.patch"
 PATHS = {"post_training_checkout", "model_path", "tokenizer_path", "train_data", "chat_template", "output_root", "site_config"}
 OFFLINE = {"HF_HUB_OFFLINE": "1", "HF_DATASETS_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "WANDB_MODE": "disabled", "PYTHONDONTWRITEBYTECODE": "1"}
+ATTEMPT_GUARD = 'mkdir -- "$1" || exit 74; [ "$(cat -- "$2")" = "$3" ] || exit 75; exec bash -- "$4"'
 
 
 def _need(condition, message, location="native handoff"):
@@ -33,7 +35,7 @@ def _need(condition, message, location="native handoff"):
 
 def _run(argv, cwd):
     try:
-        result = subprocess.run(argv, cwd=cwd, env={**os.environ, **OFFLINE}, capture_output=True, timeout=300, check=False)
+        result = subprocess.run(argv, cwd=cwd, env={**os.environ, **OFFLINE, "PYTHONPATH": str(cwd / "src"), "PYTHONNOUSERSITE": "1", "GIT_CEILING_DIRECTORIES": str(cwd.parent)}, capture_output=True, timeout=300, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise HubError("NATIVE_PREPARATION", "Native preparation could not complete; inspect the retained handoff and producer environment.", str(cwd)) from exc
     _need(result.returncode == 0, "Native command failed: " + result.stderr.decode(errors="replace")[-6000:], cwd)
@@ -88,12 +90,52 @@ def _source(checkout, output):
     return producer
 
 
+def _shell_values(value, location):
+    """Fail early where the pinned native renderer cannot quote shell values safely."""
+    if isinstance(value, dict):
+        for key, item in value.items():
+            _shell_values(item, location + "." + str(key))
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            _shell_values(item, location + "." + str(index))
+    elif isinstance(value, str):
+        _need(re.fullmatch(r"[A-Za-z0-9_./:+,=@-]*", value), "The native launcher requires shell-safe paths/settings without spaces or shell metacharacters.", location)
+
+
+def _frozen_files(root):
+    from .native_training import _inventory
+    return {directory + "/" + name: pin for directory in ("src", "scripts") for name, pin in _inventory(root / directory).items()}
+
+
+def _current_attempt(run):
+    return run.parent / ("." + run.name + ".current-attempt")
+
+
+def _resume_parent(parent, run):
+    from .native_training import _json
+    execution = Path(parent["execution_directory"])
+    _need(_current_attempt(run).is_file(), "This older handoff has no attempt guard; retain its evidence and prepare a fresh campaign.")
+    _need(_read_regular(_current_attempt(run)).decode() == execution.name, "Resume the latest prepared attempt; this parent has already been superseded.")
+    marker = execution / "collected.json"
+    _need(marker.is_file(), "Collect the stopped parent attempt with its execution receipt before resuming.", execution)
+    collection = _json(marker)
+    _need(set(collection) == {"report", "pin"} and isinstance(collection["report"], str), "Parent collection marker requires a report path and content pin.", marker)
+    report_path = Path(collection["report"])
+    _need(file_entry(report_path) == collection["pin"], "The parent collection changed; retain the original report.", report_path)
+    report = _json(report_path)
+    _need(report.get("handoff_id") == parent["handoff_id"] and report.get("execution") is not None, "Parent collection must retain this attempt's process evidence.")
+    _need(report.get("native_frozen_source_matches") is True, "Parent collection did not verify the executed source; retain the failed evidence and use a fresh campaign.")
+    _need(_frozen_files(run) == parent.get("native_frozen_files") and file_entry(run / "config.yaml") == parent["files"]["config.yaml"], "Native frozen code or config changed since the parent attempt.")
+    return report
+
+
 def prepare_native_campaign(path, bindings, output):
     from .native_training import _run_lock
     from .campaign import REVISION, _campaign, _git, _inventory, _native_config, _prepared, _visible_checkout
 
     output = Path(output).absolute()
     _need(not output.exists() and not output.is_symlink(), "Choose a new handoff directory.", output)
+    output = output.resolve()
     authored, documents, pins = _campaign(path)
     config = _native_config(documents)
     paths, python, previous, binding_pin, simulation = _bindings(bindings)
@@ -105,6 +147,8 @@ def prepare_native_campaign(path, bindings, output):
     fields(site, {"container", "slurm"}, {"container", "slurm"}, "site_config")
     _need(isinstance(site["container"], dict) and isinstance(site["slurm"], dict), "Site container/slurm bindings must be mappings.")
     _need(type(site["slurm"].get("num_nodes")) is int and site["slurm"]["num_nodes"] == 1, "This native execution profile supports one node; multiple GPUs on that node are supported.")
+    _need(type(site["slurm"].get("gpus_per_node")) is int and site["slurm"]["gpus_per_node"] > 0, "Set slurm.gpus_per_node to a positive integer.")
+    _shell_values({"output": str(output), "paths": {k: str(v) for k, v in paths.items()}, "site": site, "accelerate": config.get("accelerate"), "fsdp": config.get("fsdp")}, "bindings")
     _need(config.get("method") == "sft" and config.get("backend") == "trl", "This adapter supports native TRL SFT.")
     _need(all(isinstance(config.get(k), dict) for k in ("model", "data", "sft")), "Supply explicit model, data and sft mappings in the native recipe.")
     _need(not ({"name_or_path", "tokenizer_name_or_path"} & config["model"].keys()) and not ({"datasets", "chat_template", "chat_template_path", "chat_template_sha256", "preparation_reference", "preparation_sha256"} & config["data"].keys()), "Model/tokenizer paths, dataset inputs and preparation/template references are owned by bindings; remove those fields from the native scientific recipe.")
@@ -119,7 +163,7 @@ def prepare_native_campaign(path, bindings, output):
     patch_pin = file_entry(PATCH)
     parent = _verify_handoff(previous) if previous else None
     if parent:
-        _need(parent["authored_files"] == pins and parent["local_model_files"] == model_files and parent["local_tokenizer_files"] == tokenizer_files and parent["site_pins"] == site_pins and parent["integration_patch"] == patch_pin and parent["local_paths"]["output_root"] == str(paths["output_root"]), "Resume inputs, native recipe or environment changed; use a fresh campaign/fork.")
+        _need(parent["authored_files"] == pins and parent["local_model_files"] == model_files and parent["local_tokenizer_files"] == tokenizer_files and parent["site_pins"] == site_pins and parent["integration_patch"] == patch_pin and all(parent["local_paths"][key] == str(paths[key]) for key in ("model_path", "tokenizer_path", "output_root")), "Resume inputs, native recipe, asset paths or environment changed; use a fresh campaign/fork.")
         _need(parent["files"]["source.jsonl"] == {"bytes": len(raw), "sha256": bytes_digest(raw)}, "Resume source conversations changed.")
         config = load_mapping(previous / "config.yaml")
         run_directory = Path(parent["run_directory"])
@@ -131,10 +175,16 @@ def prepare_native_campaign(path, bindings, output):
         config["model"].update(name_or_path=str(paths["model_path"]), tokenizer_name_or_path=str(paths["tokenizer_path"]))
         config["data"].update(chat_template_path=str(output / "effective-template.jinja"), chat_template_sha256=bytes_digest(effective)[7:], preparation_reference=str(output / "preparation.json"), preparation_sha256=digest(prepared)[7:], datasets=[{"name": "campaign-subset", "path": str(output / "prepared.jsonl"), "split": "train", "weight": 1.0, "transform": None}])
         _need(not run_directory.exists(), "Generated native run already exists.")
+    _need(not output.is_relative_to(run_directory) and not run_directory.is_relative_to(output), "Keep the handoff separate from its native run directory.")
     with _run_lock(run_directory):
+        if parent:
+            parent_collection = _resume_parent(parent, run_directory)
+            simulation = simulation or parent_collection.get("simulation") is True
         output.mkdir(parents=True, exist_ok=False)
         try:
             files = {"request.yaml": yaml.safe_dump(config, sort_keys=False).encode(), "source.jsonl": raw, "upstream-template.jinja": upstream, "effective-template.jinja": effective, "preparation.json": canonical_json(prepared), "prepared.jsonl": b"".join(canonical_json(row) + b"\n" for row in rows)}
+            if parent:
+                _need(all(parent["files"][name] == {"bytes": len(value), "sha256": bytes_digest(value)} for name, value in files.items() if name != "request.yaml"), "Resume preparation differs from the executed parent preparation.")
             for name, value in files.items():
                 _write(output / name, value)
             producer = _source(checkout, output)
@@ -150,21 +200,29 @@ def prepare_native_campaign(path, bindings, output):
             result = results[0]
             _need(result.get("launch_script") == str(output / "native-launch/launch.sh"), "Producer did not retain this attempt's launch script.")
             _need(type(result.get("num_nodes")) is int and type(result.get("gpus_per_node")) is int and result["num_nodes"] == site["slurm"]["num_nodes"] and result["gpus_per_node"] == site["slurm"]["gpus_per_node"], "Producer resource counts differ from the bound site.")
+            frozen_files = _frozen_files(run_directory)
+            _need(frozen_files and frozen_files == _frozen_files(producer), "Native frozen code differs from the pinned producer export.")
+            if parent:
+                _need(file_entry(run_directory / "config.yaml") == parent["files"]["config.yaml"], "Native frozen config changed during resume preparation.")
             _write(output / "config.yaml", _read_regular(run_directory / "config.yaml"))
             execution_directory = paths["output_root"] / (run_directory.name + ".attempt-" + uuid4().hex[:12] + ".execution")
             execution_directory.mkdir()
             ownership_lock = run_directory.parent / ("." + run_directory.name + ".handoff.lock")
-            argv = ["flock", "--exclusive", "--nonblock", "--conflict-exit-code", "73", str(ownership_lock), "bash", result["launch_script"]]
+            argv = ["flock", "--exclusive", "--nonblock", "--conflict-exit-code", "73", str(ownership_lock), "/bin/sh", "-c", ATTEMPT_GUARD, "attempt-guard", str(execution_directory / "claimed"), str(_current_attempt(run_directory)), execution_directory.name, result["launch_script"]]
             _write(output / "command.json", canonical_json({"argv": argv, "cwd": str(execution_directory), "execution_owner": "site adapter: one srun task per node; native launcher owns container and distributed processes", "nodes": result["num_nodes"], "gpus_per_node": result["gpus_per_node"], "ownership_lock": str(ownership_lock)}))
             _write(output / "native-prepare.json", canonical_json(result))
             _write(output / "README.md", b"# Native training handoff\n\nInspect config.yaml, preparation.json and command.json. Run the exact command through an owned one-node scheduler step with one task and the declared GPU count. Keep its flock lease wrapper. Native launch owns the container and distributed ranks; do not add another container or Accelerate wrapper. Keep logs in command.json cwd. Collect the stopped attempt with its observed process receipt before resuming.\n")
-            body = {"schema_version": 2, "kind": "native_campaign_handoff", "campaign": authored["name"], "status": "prepared_only", "adapter": "post-training-native-prepare@2", "runtime_qualified": False, "release_eligible": False, "authored_files": pins, "bindings": binding_pin, "training_owner": documents["training"]["owner"], "integration_patch": patch_pin, "site_pins": site_pins, "declared_model": documents["model"], "local_model_files": model_files, "local_tokenizer_files": tokenizer_files, "local_paths": {k: str(v) for k, v in paths.items()}, "run_directory": str(run_directory), "execution_directory": str(execution_directory), "continuation": "resume" if parent else "fresh", "parent_handoff_id": parent["handoff_id"] if parent else None, "files": _inventory(output), "claim": "Native producer prepared and froze configuration/code; no scheduler submission, training, full-state-resume qualification or release approval."}
+            body = {"schema_version": 2, "kind": "native_campaign_handoff", "campaign": authored["name"], "status": "prepared_only", "adapter": "post-training-native-prepare@2", "runtime_qualified": False, "release_eligible": False, "authored_files": pins, "bindings": binding_pin, "training_owner": documents["training"]["owner"], "integration_patch": patch_pin, "site_pins": site_pins, "declared_model": documents["model"], "local_model_files": model_files, "local_tokenizer_files": tokenizer_files, "local_paths": {k: str(v) for k, v in paths.items()}, "native_frozen_files": frozen_files, "run_directory": str(run_directory), "execution_directory": str(execution_directory), "continuation": "resume" if parent else "fresh", "parent_handoff_id": parent["handoff_id"] if parent else None, "files": _inventory(output), "claim": "Native producer prepared and froze configuration/code; no scheduler submission, training, full-state-resume qualification or release approval."}
             if simulation is True or parent is not None and parent.get("simulation") is True:
                 body["simulation"] = True
             manifest = {**body, "handoff_id": digest(body)}
             _write(output / "manifest.json", canonical_json(manifest))
             _sync(output)
+            pending_pointer = execution_directory / "current-attempt.pending"
+            _write(pending_pointer, execution_directory.name.encode())
+            os.replace(pending_pointer, _current_attempt(run_directory))
+            _sync(run_directory.parent)
         except BaseException:
             _write(output / "preparation-failed.json", canonical_json({"status": "failed", "run_directory": str(run_directory), "claim": "Preserve partial producer output; prepare a new handoff after resolving the failure."}))
             raise
-    return {"campaign": authored["name"], "status": "prepared_only", "output": str(output), "handoff_id": manifest["handoff_id"], "source_rows": len(raw.splitlines()), "prepared_examples": len(rows), "runtime_qualified": False, "release_eligible": False, "argv": argv, "next": "Run command.json through an owned scheduler step, one task per node. The native launch script owns the container and distributed launch."}
+    return {"campaign": authored["name"], "status": "prepared_only", "output": str(output), "handoff_id": manifest["handoff_id"], "source_rows": len([line for line in raw.splitlines() if line.strip()]), "prepared_examples": len(rows), "runtime_qualified": False, "release_eligible": False, "argv": argv, "next": "Run command.json through an owned scheduler step, one task per node. The native launch script owns the container and distributed launch."}

@@ -1,6 +1,7 @@
 from io import BytesIO
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -13,6 +14,13 @@ from prelude_hub.errors import HubError
 from prelude_hub.identity import canonical_json, digest
 from prelude_hub.native_training import collect_training
 from test_campaign import inputs as inputs, tokenizer as tokenizer, write_yaml
+
+
+def finish(handoff, output, exit_code=0):
+    manifest = nh._verify_handoff(handoff)
+    receipt = Path(manifest["execution_directory"]) / "process-result.json"
+    receipt.write_bytes(canonical_json({"schema_version": 2, "kind": "native_process_result", "handoff_id": manifest["handoff_id"], "run_directory": manifest["run_directory"], "exit_code": exit_code, "simulation": True}))
+    return collect_training(handoff, output, execution_receipt=receipt)
 
 
 @pytest.fixture
@@ -36,7 +44,10 @@ def native(inputs, monkeypatch, tmp_path):
     def source(checkout, target):
         producer = target / "producer"
         producer.mkdir()
-        (producer / "source.py").write_text("# fixture\n")
+        (producer / "src/post_training").mkdir(parents=True)
+        (producer / "src/post_training/__init__.py").write_bytes(b"")
+        (producer / "scripts").mkdir()
+        (producer / "scripts/train.py").write_text("# fixture\n")
         return producer
     def run(argv, cwd):
         config_path = Path(argv[argv.index("--config") + 1])
@@ -46,6 +57,9 @@ def native(inputs, monkeypatch, tmp_path):
         run = Path(config["paths"]["output_base"]) / config["run_name"]
         new = not run.exists()
         run.mkdir(exist_ok=True)
+        if new:
+            for directory in ("src", "scripts"):
+                shutil.copytree(cwd / directory, run / directory)
         write_yaml(run / "config.yaml", config)
         launch = Path(argv[argv.index("--launch-directory") + 1])
         launch.mkdir()
@@ -63,11 +77,13 @@ def test_native_frontdoor_uses_producer_launch_and_collects_partial(native, tmp_
     assert "configs/sft-native.yaml" in checked["files"]
     result = campaign.prepare_campaign(path, binding, output)
     assert result["argv"][:5] == ["flock", "--exclusive", "--nonblock", "--conflict-exit-code", "73"]
-    assert result["argv"][-2:] == ["bash", str(output / "native-launch/launch.sh")]
+    assert result["argv"][-1] == str(output / "native-launch/launch.sh")
+    assert "attempt-guard" in result["argv"]
     assert not (output / "launch.py").exists() and not (output / "accelerate.yaml").exists()
     manifest = nh._verify_handoff(output)
     assert manifest["schema_version"] == 2 and manifest["continuation"] == "fresh"
     assert manifest["integration_patch"]["sha256"]
+    assert manifest["native_frozen_files"]["src/post_training/__init__.py"]["bytes"] == 0
     assert Path(manifest["execution_directory"]).parent != output
     config = yaml.safe_load((output / "config.yaml").read_text())
     assert config["training"]["effective_batch_size"] == 8
@@ -79,6 +95,7 @@ def test_native_frontdoor_uses_producer_launch_and_collects_partial(native, tmp_
 def test_resume_retains_run_but_has_new_native_launch(native, tmp_path):
     path, binding, output = native
     campaign.prepare_campaign(path, binding, output)
+    finish(output, tmp_path / "first-collection")
     values = yaml.safe_load(binding.read_text())
     values.update(continuation="resume", resume_handoff=str(output))
     write_yaml(binding, values)
@@ -89,6 +106,7 @@ def test_resume_retains_run_but_has_new_native_launch(native, tmp_path):
     assert second["continuation"] == "resume" and second["parent_handoff_id"] == first["handoff_id"]
     assert second["files"]["config.yaml"] == first["files"]["config.yaml"]
     assert second["execution_directory"] != first["execution_directory"]
+    assert second["simulation"] is True  # Collected fixture evidence stays synthetic.
 
 
 def test_fixture_marker_is_permanent_across_resume(native, tmp_path):
@@ -97,6 +115,7 @@ def test_fixture_marker_is_permanent_across_resume(native, tmp_path):
     values["simulation"] = True
     write_yaml(binding, values)
     campaign.prepare_campaign(path, binding, output)
+    finish(output, tmp_path / "first-collection")
     values.pop("simulation")
     values.update(continuation="resume", resume_handoff=str(output))
     write_yaml(binding, values)
@@ -320,3 +339,178 @@ def test_source_export_applies_declared_patch_without_changing_checkout(monkeypa
     root = nh._source(tmp_path, tmp_path)
     assert (root / "scripts/prepare_run.py").read_text() == "pass\n"
     assert "apply" in commands[1] and str(nh.PATCH) in commands[1]
+
+
+def test_attempt_is_single_use_and_stale_queue_cannot_start(native, tmp_path):
+    path, binding, output = native
+    first = campaign.prepare_campaign(path, binding, output)
+    assert subprocess.run(first["argv"], check=False).returncode == 0
+    assert subprocess.run(first["argv"], check=False).returncode == 74
+    finish(output, tmp_path / "collected")
+    values = yaml.safe_load(binding.read_text())
+    values.update(continuation="resume", resume_handoff=str(output))
+    write_yaml(binding, values)
+    resumed = tmp_path / "resumed"
+    second = campaign.prepare_campaign(path, binding, resumed)
+    with pytest.raises(HubError, match="superseded"):
+        campaign.prepare_campaign(path, binding, tmp_path / "sibling")
+    with pytest.raises(HubError, match="superseded"):
+        collect_training(output, tmp_path / "old-attempt-collection")
+    finish(resumed, tmp_path / "second-collected", exit_code=73)
+    values["resume_handoff"] = str(resumed)
+    write_yaml(binding, values)
+    campaign.prepare_campaign(path, binding, tmp_path / "third")
+    assert subprocess.run(second["argv"], check=False).returncode == 75
+
+
+@pytest.mark.parametrize("exit_code", [73, 74, 75])
+def test_ownership_refusal_is_not_reported_as_training_failure(native, tmp_path, exit_code):
+    path, binding, output = native
+    campaign.prepare_campaign(path, binding, output)
+    report = finish(output, tmp_path / "collection", exit_code)
+    assert report["status"] == "not_started"
+    assert report["continuation"] == "fresh" and report["parent_handoff_id"] is None
+    again = finish(output, tmp_path / "second-collection", exit_code)
+    assert again["status"] == "not_started"
+
+
+@pytest.mark.parametrize("change", ["no-collection", "collection", "marker", "identity", "config", "source", "model-path", "tokenizer-path", "no-pointer", "nested-output", "prepared"])
+def test_resume_guards_the_executed_parent(native, tmp_path, monkeypatch, change):
+    path, binding, output = native
+    campaign.prepare_campaign(path, binding, output)
+    parent = nh._verify_handoff(output)
+    if change != "no-collection":
+        finish(output, tmp_path / "collection")
+    run = Path(parent["run_directory"])
+    target = tmp_path / "resumed"
+    values = yaml.safe_load(binding.read_text())
+    values.update(continuation="resume", resume_handoff=str(output))
+    if change == "collection":
+        (tmp_path / "collection/report.json").write_text("changed")
+    elif change == "marker":
+        (Path(parent["execution_directory"]) / "collected.json").write_text("{}")
+    elif change == "identity":
+        marker = Path(parent["execution_directory"]) / "collected.json"
+        record = json.loads(marker.read_text())
+        report = tmp_path / "collection/report.json"
+        report.write_text('{"handoff_id": "foreign"}')
+        record["pin"] = nh.file_entry(report)
+        marker.write_bytes(canonical_json(record))
+    elif change == "config":
+        (run / "config.yaml").write_text("changed")
+    elif change == "source":
+        (run / "scripts/train.py").write_text("changed")
+    elif change in {"model-path", "tokenizer-path"}:
+        key = change.replace("-", "_")
+        relocated = tmp_path / "relocated"
+        shutil.copytree(parent["local_paths"][key], relocated)
+        values[key] = str(relocated)
+    elif change == "no-pointer":
+        nh._current_attempt(run).unlink()
+    elif change == "nested-output":
+        target = run / "nested-handoff"
+    elif change == "prepared":
+        original = campaign._prepared
+        def differing(*args):
+            raw, upstream, effective, reference, rows = original(*args)
+            return raw, upstream, effective + b"\n", reference, rows
+        monkeypatch.setattr(campaign, "_prepared", differing)
+    write_yaml(binding, values)
+    with pytest.raises(HubError):
+        campaign.prepare_campaign(path, binding, target)
+
+
+@pytest.mark.parametrize("change", ["source", "config"])
+def test_producer_cannot_change_frozen_inputs_during_resume(native, tmp_path, monkeypatch, change):
+    path, binding, output = native
+    campaign.prepare_campaign(path, binding, output)
+    finish(output, tmp_path / "collection")
+    parent = nh._verify_handoff(output)
+    values = yaml.safe_load(binding.read_text())
+    values.update(continuation="resume", resume_handoff=str(output))
+    write_yaml(binding, values)
+    original = nh._run
+    def corrupt(argv, cwd):
+        result = original(argv, cwd)
+        if "--check" not in argv:
+            target = "scripts/train.py" if change == "source" else "config.yaml"
+            (Path(parent["run_directory"]) / target).write_text("changed")
+        return result
+    monkeypatch.setattr(nh, "_run", corrupt)
+    with pytest.raises(HubError, match="frozen"):
+        campaign.prepare_campaign(path, binding, tmp_path / "resumed")
+
+
+def test_collection_records_changed_executed_source(native, tmp_path):
+    from test_native_training import write_run
+    path, binding, output = native
+    campaign.prepare_campaign(path, binding, output)
+    manifest = nh._verify_handoff(output)
+    run = Path(manifest["run_directory"])
+    saved = tmp_path / "saved-frozen-run"
+    run.rename(saved)
+    write_run(output, run, receipt=False)
+    shutil.copyfile(saved / "config.yaml", run / "config.yaml")
+    for directory in ("src", "scripts"):
+        shutil.copytree(saved / directory, run / directory)
+    source = run / "scripts/train.py"
+    original = source.read_bytes()
+    source.write_text("changed")
+    report = finish(output, tmp_path / "collection")
+    assert report["native_frozen_source_matches"] is False and report["status"] == "partial"
+    source.write_bytes(original)
+    values = yaml.safe_load(binding.read_text())
+    values.update(continuation="resume", resume_handoff=str(output))
+    write_yaml(binding, values)
+    with pytest.raises(HubError, match="did not verify the executed source"):
+        campaign.prepare_campaign(path, binding, tmp_path / "resumed")
+
+
+def test_version_two_ignores_other_attempts_run_level_receipts(native, tmp_path):
+    path, binding, output = native
+    campaign.prepare_campaign(path, binding, output)
+    manifest = nh._verify_handoff(output)
+    run = Path(manifest["run_directory"])
+    (run / "process-result.json").write_text("unrelated old attempt")
+    (run.parent / ("." + run.name + ".process-result.json")).write_text("another old attempt")
+    report = collect_training(output, tmp_path / "no-receipt")
+    assert report["execution"] is None and report["execution_source"] is None
+    report = finish(output, tmp_path / "explicit")
+    assert report["execution_source"] == "explicit_path"
+
+
+@pytest.mark.parametrize("change", ["output", "image", "bind", "module", "accelerate", "gpu-count"])
+def test_unsafe_rendering_inputs_fail_before_the_producer(native, tmp_path, change):
+    path, binding, output = native
+    site_path = tmp_path / "site.yaml"
+    site = yaml.safe_load(site_path.read_text())
+    if change == "output":
+        output = tmp_path / "unsafe$(id)"
+    elif change == "image":
+        site["container"]["image"] = '/tmp/unsafe".sif'
+    elif change == "bind":
+        site["container"]["bind_mounts"].append("/tmp/has space")
+    elif change == "module":
+        site["slurm"]["modules"] = ["safe", "unsafe;id"]
+    elif change == "gpu-count":
+        site["slurm"].pop("gpus_per_node")
+    else:
+        recipe_path = path.parent / "configs/sft-native.yaml"
+        recipe = yaml.safe_load(recipe_path.read_text())
+        recipe["accelerate"]["rdzv_backend"] = "c10d;id"
+        write_yaml(recipe_path, recipe)
+    write_yaml(site_path, site)
+    with pytest.raises(HubError):
+        campaign.prepare_campaign(path, binding, output)
+    assert not output.exists()
+
+
+def test_symlinked_parent_is_normalized_in_returned_handoff(native, tmp_path):
+    path, binding, _ = native
+    directory = tmp_path / "real-directory"
+    directory.mkdir()
+    alias = tmp_path / "alias"
+    alias.symlink_to(directory, target_is_directory=True)
+    result = campaign.prepare_campaign(path, binding, alias / "handoff")
+    assert result["output"] == str(directory / "handoff")
+    assert nh._verify_handoff(Path(result["output"]))

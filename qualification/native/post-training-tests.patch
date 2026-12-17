@@ -98,10 +98,10 @@ index 0000000..51e275d
 +    with pytest.raises(ValueError, match="chat_template"):
 +        cfg._validate()
 diff --git a/tests/test_prepare_run.py b/tests/test_prepare_run.py
-index ed617c8..10ab090 100644
+index ed617c8..d07a900 100644
 --- a/tests/test_prepare_run.py
 +++ b/tests/test_prepare_run.py
-@@ -121,6 +121,21 @@ def test_new_run_is_prepared_and_reported(tmp_path, run):
+@@ -121,6 +121,24 @@ def test_new_run_is_prepared_and_reported(tmp_path, run):
      assert "EXPECTED_NODES=2" in (run_dir / "slurm" / "launch.sh").read_text()
  
  
@@ -110,6 +110,9 @@ index ed617c8..10ab090 100644
 +    first, second = tmp_path / "attempt-1", tmp_path / "attempt-2"
 +    code, result, _ = run("--config", config, *_NODES, "--launch-directory", first)
 +    assert code == 0 and result["launch_script"] == str(first / "launch.sh")
++    assert not (Path(result["run_dir"]) / "slurm" / "launch.sh").exists()
++    assert not (Path(result["run_dir"]) / "slurm" / "launch.env").exists()
++    assert "PYTHONDONTWRITEBYTECODE=1" in (first / "launch.sh").read_text()
 +    snapshot = _snapshot(first)
 +    code, result, _ = run("--config", config, *_NODES, "--launch-directory", second)
 +    assert code == 0 and not result["new_run"]

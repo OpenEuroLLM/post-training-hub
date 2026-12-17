@@ -115,7 +115,7 @@ def _run_lock(run):
         except BlockingIOError as exc:
             raise HubError(
                 "NATIVE_COLLECTION_BUSY",
-                "The native launcher still owns this run. Collect after it exits.",
+                "Another native operation owns this run. Retry preparation or collection after it exits.",
                 str(run),
             ) from exc
         yield
@@ -313,6 +313,10 @@ def _receipt(path, run, handoff_id):
 
 def _report(handoff, manifest, run, submitted, files, retained_run, process):
     issues = []
+    expected_source = manifest.get("native_frozen_files")
+    frozen_source_matches = None if expected_source is None else expected_source == {
+        name: pin for name, pin in files.items() if name.startswith(("src/", "scripts/"))
+    }
     effective = _native_control(retained_run, "config.yaml", files, issues, yaml_file=True)
     if effective is not None:
         _need(
@@ -336,6 +340,7 @@ def _report(handoff, manifest, run, submitted, files, retained_run, process):
     metrics = _native_control(retained_run, "checkpoints/train_results.json", files, issues)
     completed = (
         not issues
+        and frozen_source_matches is not False
         and effective is not None
         and metrics is not None
         and any(
@@ -345,7 +350,9 @@ def _report(handoff, manifest, run, submitted, files, retained_run, process):
             for item in checkpoints
         )
     )
-    if process is not None and process["exit_code"] != 0:
+    if manifest["schema_version"] == 2 and process is not None and process["exit_code"] in {73, 74, 75}:
+        status = "not_started"
+    elif process is not None and process["exit_code"] != 0:
         status = "failed"
     elif completed and process is not None:
         status = "completed"
@@ -358,6 +365,10 @@ def _report(handoff, manifest, run, submitted, files, retained_run, process):
         "handoff_directory": str(handoff),
         "run_directory": str(run),
         "run_name": submitted["run_name"],
+        "continuation": manifest.get("continuation"),
+        "parent_handoff_id": manifest.get("parent_handoff_id"),
+        "native_frozen_source_matches": frozen_source_matches,
+        "output_scope": "Cumulative native run directory; process evidence identifies this attempt.",
         "training_owner": manifest["training_owner"],
         "status": status,
         "simulation": True
@@ -447,8 +458,12 @@ def collect_training(
     )
     with _run_lock(run):
         files = _inventory(run)
+        version_two = manifest["schema_version"] == 2
+        if "native_frozen_files" in manifest:
+            from .native_handoff import _current_attempt
+            _need(_current_attempt(run).read_text() == Path(manifest["execution_directory"]).name, "This attempt was superseded; use its already retained collection.", handoff)
         fallback = run.parent / ("." + run.name + ".process-result.json")
-        has_fallback = fallback.exists() or fallback.is_symlink()
+        has_fallback = not version_two and (fallback.exists() or fallback.is_symlink())
         _need(
             not ("process-result.json" in files and has_fallback),
             "Both run and fallback process results exist; retain one unambiguous attempt.",
@@ -457,6 +472,8 @@ def collect_training(
         receipt = (
             _path(execution_receipt)
             if execution_receipt is not None
+            else None
+            if version_two
             else (
                 run / "process-result.json"
                 if "process-result.json" in files
@@ -503,7 +520,7 @@ def collect_training(
                 copied = _file_metadata(receipt, stage / "execution/process-result.json")
                 pin = {"sha256": copied["sha256"], "bytes": copied["size"]}
                 _need(
-                    "process-result.json" not in files or files["process-result.json"] == pin,
+                    version_two or "process-result.json" not in files or files["process-result.json"] == pin,
                     "Explicit and native process results disagree; retain one unambiguous attempt.",
                     receipt,
                 )
@@ -523,6 +540,8 @@ def collect_training(
             report["execution_source"] = (
                 "explicit_path"
                 if execution_receipt is not None
+                else None
+                if version_two
                 else "run_directory"
                 if "process-result.json" in files
                 else "fallback"
@@ -553,6 +572,11 @@ def collect_training(
                 )
                 os.rename(stage, output)
                 _sync(output.parent)
+            if "native_frozen_files" in manifest and process is not None:
+                marker = Path(manifest["execution_directory"]) / "collected.json"
+                if not marker.exists():
+                    _write(marker, canonical_json({"report": str(output / "report.json"), "pin": file_entry(output / "report.json")}))
+                    _sync(marker.parent)
         finally:
             if stage.exists():
                 shutil.rmtree(stage)

@@ -26,6 +26,8 @@ Run preparation in a Python environment with the producer's CPU dependencies;
 model download is started by preparation. Set `simulation: true` in bindings for
 synthetic fixtures; resumed handoffs preserve that marker. Omitting it leaves
 source classification unknown.
+Use paths without spaces or shell metacharacters: the pinned native shell
+renderer cannot safely represent those yet. Preparation returns resolved paths.
 
 ```bash
 uv run hub campaign prepare models/prelude/next/campaign.yaml \
@@ -40,6 +42,8 @@ declared GPU count. The command holds a per-run `flock` lease across native
 execution; preparation and collection use the same lock. Do not remove that
 wrapper or add another container or Accelerate launcher. Qualify filesystem
 locking on each site before relying on concurrent use.
+Each command is single-use; a newer prepared continuation invalidates older
+queued commands. Exit codes 73–75 record an ownership or attempt refusal.
 
 The current input adapter retains the 1–100 conversation / 2 MB subset limit.
 Native batch sizes, packing and one-node multi-GPU strategies are accepted by
@@ -49,8 +53,8 @@ execution is outside the current public lease profile.
 ## Resume and collect
 
 For an interrupted native run, prepare a new handoff with `continuation: resume`
-and `resume_handoff: /path/to/original-handoff` in the bindings. Keep the authored
-recipe, input assets and site unchanged. The producer validates continuation
+and `resume_handoff: /path/to/latest-handoff` in the bindings. Keep the authored
+recipe, input assets, asset locations and site unchanged. The producer validates continuation
 against its frozen configuration and decides which complete checkpoint to load.
 The original handoff and each attempt's launch/environment bytes remain retained.
 
@@ -69,14 +73,20 @@ uv run hub campaign collect /path/to/handoff --output /path/to/new-collection \
 The controller's process result binds the handoff ID, run directory and actual
 exit code. Retain its scheduler records alongside it. Missing process evidence
 leaves collection partial; a user-authored success value is not authenticated
-proof. Existing version 1 handoffs and their collector remain readable.
+proof. A successful collection with process evidence unlocks preparation of the
+next attempt, including after failure or refusal. Collection retains cumulative
+run outputs and names the attempt separately; old run-level receipts are ignored
+for version 2. Collecting holds the run lock while hashing its outputs, so finish
+collection before queueing the continuation. Existing version 1 handoffs and
+their collector remain readable.
 
 ## Pending upstream changes
 
 The adapter exports the clean pinned upstream source and applies the packaged
 [`post-training-native-handoff.patch`](../src/prelude_hub/integration_patches/post-training-native-handoff.patch).
-The original checkout is unchanged. The patch and every exported source file
-are hashed in the handoff; this is an explicit local integration patch, not a
+The original checkout is unchanged. The patch, exported source and exact frozen
+source executed by the producer are hashed and cross-checked in the handoff.
+Collection reports any frozen-source mismatch. This is an explicit local integration patch, not a
 claim that these features have merged upstream.
 
 The patch adds pinned external templates; an optional preparation reference

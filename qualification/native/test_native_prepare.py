@@ -11,11 +11,12 @@ import yaml
 
 from prelude_hub.campaign import prepare_campaign
 from prelude_hub.native_handoff import _verify_handoff
+from prelude_hub.native_training import collect_training
 from test_campaign_native import ROOT, inputs as inputs, source_rows, upstream as upstream
 
 
 @pytest.mark.parametrize("packing", [False, True])
-def test_upstream_prepares_frozen_code_then_checks_actual_trainer(tmp_path, upstream, inputs, packing):
+def test_upstream_prepares_frozen_code_then_checks_actual_trainer(tmp_path, upstream, inputs, packing, monkeypatch):
     from transformers import Qwen3Config, Qwen3ForCausalLM
 
     home = tmp_path / "campaign"
@@ -46,6 +47,11 @@ def test_upstream_prepares_frozen_code_then_checks_actual_trainer(tmp_path, upst
     bindings = tmp_path / "bindings.yaml"
     bindings.write_text(yaml.safe_dump({"schema_version": 2, "post_training_checkout": str(upstream), "model_path": str(model), "tokenizer_path": str(inputs["qwen/tokenizer.json"].parent), "train_data": str(source), "chat_template": str(inputs["qwen3.jinja"]), "output_root": str(output_root), "site_config": str(site), "native_python": sys.executable}))
     handoff = tmp_path / "handoff"
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    shadow = tmp_path / "shadow"
+    (shadow / "post_training").mkdir(parents=True)
+    (shadow / "post_training/__init__.py").write_text("raise RuntimeError('Wrong source imported')\n")
+    monkeypatch.setenv("PYTHONPATH", str(shadow))
     result = prepare_campaign(home / "campaign.yaml", bindings, handoff)
     manifest = _verify_handoff(handoff)
     assert result["prepared_examples"] == 5
@@ -53,6 +59,8 @@ def test_upstream_prepares_frozen_code_then_checks_actual_trainer(tmp_path, upst
     assert (run / "src/post_training/methods/sft.py").is_file()
     assert "singularity exec --rocm" in (handoff / "native-launch/launch.sh").read_text()
     assert not (handoff / "launch.py").exists()
+    assert not (run / "slurm/launch.sh").exists()
+    assert manifest["native_frozen_files"]["src/post_training/methods/sft.py"]
     program = """
 import sys
 from pathlib import Path
@@ -67,3 +75,18 @@ assert len(trainer.train_dataset)>0
     evidence = json.loads((run / "preparation-check.json").read_text())
     assert evidence["examples"] == 5 and evidence["exact_tokens_masks_and_labels"]
     assert not list((run / "checkpoints").glob("checkpoint-*"))
+    # Synthetic process evidence tests the native continuation interface only;
+    # this CPU check has not launched the generated GPU command.
+    receipt = Path(manifest["execution_directory"]) / "process-result.json"
+    receipt.write_text(json.dumps({"schema_version": 2, "kind": "native_process_result", "handoff_id": manifest["handoff_id"], "run_directory": str(run), "exit_code": 75, "simulation": True}))
+    collected = collect_training(handoff, tmp_path / "collection", execution_receipt=receipt)
+    assert collected["native_frozen_source_matches"] is True
+    values = yaml.safe_load(bindings.read_text())
+    values.update(simulation=True, continuation="resume", resume_handoff=str(handoff))
+    bindings.write_text(yaml.safe_dump(values))
+    resumed = tmp_path / "resumed"
+    prepare_campaign(home / "campaign.yaml", bindings, resumed)
+    next_manifest = _verify_handoff(resumed)
+    assert next_manifest["native_frozen_files"] == manifest["native_frozen_files"]
+    assert next_manifest["files"]["config.yaml"] == manifest["files"]["config.yaml"]
+    assert next_manifest["simulation"] is True

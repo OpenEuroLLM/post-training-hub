@@ -132,7 +132,7 @@ def test_version_two_source_inventory_accepts_empty_python_packages(prepared):
     manifest["handoff_id"] = digest({key: value for key, value in manifest.items() if key != "handoff_id"})
     write_json(handoff / "manifest.json", manifest)
     write_run(handoff, run)
-    report = native.collect_training(handoff, output)
+    report = native.collect_training(handoff, output, execution_receipt=run / "process-result.json")
     assert report["status"] == "completed"
     assert report["checkpoints"][0]["required_files_observed"]
 
@@ -331,7 +331,7 @@ def test_active_native_launcher_prevents_collection(prepared):
     lock_path = run.parent / ("." + run.name + ".handoff.lock")
     with lock_path.open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        with pytest.raises(HubError, match="still owns"):
+        with pytest.raises(HubError, match="owns this run"):
             native.collect_training(handoff, output)
     assert not output.exists()
 

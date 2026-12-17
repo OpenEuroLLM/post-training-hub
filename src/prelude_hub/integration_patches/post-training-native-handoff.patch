@@ -1,8 +1,8 @@
 diff --git a/scripts/prepare_run.py b/scripts/prepare_run.py
-index 3e421aa..cd69760 100644
+index 3e421aa..8d32c88 100644
 --- a/scripts/prepare_run.py
 +++ b/scripts/prepare_run.py
-@@ -241,15 +241,19 @@ def prepare(args, overrides: list[str]) -> dict[str, object]:
+@@ -241,15 +241,24 @@ def prepare(args, overrides: list[str]) -> dict[str, object]:
      if not new_run:
          _check_continued_run(config, run_dir)
  
@@ -17,6 +17,11 @@ index 3e421aa..cd69760 100644
 -            render_launch_script.render_for_run_dir(run_dir)
 +        if not new_run or launch_directory is not None:
 +            render_launch_script.render_for_run_dir(run_dir, launch_directory=launch_directory)
++        if new_run and launch_directory is not None:
++            # The caller retains one launch pair per attempt. Avoid leaving a
++            # second, stale run-level launcher which bypasses that interface.
++            (run_dir / "slurm" / "launch.sh").unlink()
++            (run_dir / "slurm" / "launch.env").unlink(missing_ok=True)
  
      return {
          "run_dir": str(run_dir),
@@ -25,7 +30,7 @@ index 3e421aa..cd69760 100644
          "config": str(run_dir / "config.yaml"),
          "new_run": new_run,
          "checked_only": args.check,
-@@ -272,6 +276,7 @@ def main() -> None:
+@@ -272,6 +281,7 @@ def main() -> None:
      parser.add_argument("--num-nodes", type=int, default=None, help="Sets slurm.num_nodes.")
      parser.add_argument("--gpus-per-node", type=int, default=None, help="Sets slurm.gpus_per_node.")
      parser.add_argument("--check", action="store_true", help="Do all checks, write nothing.")
@@ -253,7 +258,7 @@ index 0000fdc..ac29dfb 100644
        --deepspeed_multinode_launcher {{ deepspeed_multinode_launcher }} \
  {% endif -%}
 diff --git a/src/post_training/slurm/launch_trl_container.sh.jinja b/src/post_training/slurm/launch_trl_container.sh.jinja
-index ba00890..3026650 100644
+index ba00890..1796d06 100644
 --- a/src/post_training/slurm/launch_trl_container.sh.jinja
 +++ b/src/post_training/slurm/launch_trl_container.sh.jinja
 @@ -74,7 +74,7 @@ if [ "$SLURM_NODEID" -eq 0 ]; then
@@ -265,7 +270,15 @@ index ba00890..3026650 100644
  {% for mount in bind_mounts %}  --bind "{{ mount }}" \
  {% endfor %}  "{{ container_image }}" \
    bash -lc "
-@@ -110,7 +110,8 @@ exec singularity exec --nv \
+@@ -86,6 +86,7 @@ exec singularity exec --nv \
+     export PATH=\"{{ container_path }}\"
+     export PYTHONPATH=\"{{ run_dir }}/src\"
+     export PYTHONNOUSERSITE=1
++    export PYTHONDONTWRITEBYTECODE=1
+ 
+     export NODE_RANK=\"\$SLURM_NODEID\"
+     export NNODES=\"${SLURM_STEP_NUM_NODES}\"
+@@ -110,7 +111,8 @@ exec singularity exec --nv \
        --main_process_port $MASTER_PORT \
        --mixed_precision {{ mixed_precision }} \
        --dynamo_backend {{ dynamo_backend }} \
