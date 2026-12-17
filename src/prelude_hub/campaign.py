@@ -51,8 +51,8 @@ def _need(condition, message, location="campaign"):
 
 def _document(path, kind):
     value = load_mapping(path)
-    _need(type(value.get("schema_version")) is int and value["schema_version"] == 1
-          and value.get("kind") == kind, f"Expected schema_version: 1 and kind: {kind}.", path)
+    _need(type(value.get("schema_version")) is int and (value["schema_version"] == 1 or value["schema_version"] == 2 and kind == "training_plan")
+          and value.get("kind") == kind, f"Expected a supported schema_version and kind: {kind}.", path)
     return value
 
 
@@ -70,6 +70,13 @@ def _campaign(path):
         _need(target.is_relative_to(path.parent), "Campaign references must stay inside the model home.", reference)
         documents[name] = _document(target, kind)
         pins[reference] = file_entry(target)
+        if name == "training" and documents[name]["schema_version"] == 2:
+            native = documents[name].get("native_config")
+            _need(isinstance(native, str) and native and not Path(native).is_absolute(), "Use a relative native_config path.", reference)
+            native_path = (target.parent / native).resolve()
+            _need(native_path.is_relative_to(path.parent), "Native config must stay inside the model home.", native)
+            documents[name]["config"] = load_mapping(native_path)
+            pins[native_path.relative_to(path.parent).as_posix()] = file_entry(native_path)
     return authored, documents, pins
 
 
@@ -83,7 +90,7 @@ def check_campaign(path: Path) -> dict:
                 "revision": value.get("revision", value.get("owner", {}).get("revision") if isinstance(value.get("owner"), dict) else None),
                 "pending": value.get("pending", [])} for name, value in documents.items()},
             "next": "Bind retained local assets and prepare a native handoff; review data, masks and evaluation policy before training.",
-            "claim": "The supported native profile is valid. Data, evaluation, experiment and release files are proposals checked only for kind/version; this does not approve data, qualify a runtime or select a release."}
+            "claim": "Native configuration is referenced; its schema is validated by the producer during prepare." if documents["training"]["schema_version"] == 2 else "The supported native profile is valid. Data, evaluation, experiment and release files are proposals checked only for kind/version; this does not approve data, qualify a runtime or select a release."}
 
 
 def _git(checkout, *args):
@@ -129,8 +136,10 @@ def _inventory(root):
 
 def _native_config(documents):
     training, model = documents["training"], documents["model"]
-    fields(training, {"schema_version", "kind", "owner", "config"}, {"schema_version", "kind", "owner", "config"}, "training")
-    _need(training["owner"] == {"repository": UPSTREAM, "revision": REVISION}, "This native adapter supports only the explicitly qualified post-training revision.", "training.owner")
+    native_file = training["schema_version"] == 2
+    names = {"schema_version", "kind", "owner", "config"} | ({"native_config"} if native_file else set())
+    fields(training, names, names, "training")
+    _need(training["owner"] == {"repository": UPSTREAM, "revision": REVISION}, "Use the supported native producer revision; the integration patch is recorded separately.", "training.owner")
     fields(model, {"schema_version", "kind", "repository", "revision", "tokenizer", "chat_template"},
            {"schema_version", "kind", "repository", "revision", "tokenizer", "chat_template"}, "model")
     fields(model["tokenizer"], {"repository", "revision"}, {"repository", "revision"}, "model.tokenizer")
@@ -142,6 +151,9 @@ def _native_config(documents):
     template = model["chat_template"]
     _need(isinstance(template.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", template["sha256"]), "Pin the upstream chat template SHA256.", "model.chat_template")
     config = deepcopy(training["config"])
+    if native_file:
+        _need(isinstance(config, dict), "Native configuration must be a mapping.", "training.native_config")
+        return config
     names = {"method", "backend", "offline", "prefetch_assets", *NATIVE_FIELDS}
     fields(config, names, names, "training.config")
     for section, allowed in NATIVE_FIELDS.items():
@@ -331,9 +343,13 @@ finally:
 
 
 def prepare_campaign(path: Path, bindings: Path, output: Path) -> dict:
+    if load_mapping(Path(bindings)).get("schema_version") == 2:
+        from .native_handoff import prepare_native_campaign
+        return prepare_native_campaign(path, bindings, output)
     output = Path(output).absolute()
     _need(not output.exists() and not output.is_symlink(), "Choose a new output directory; a native handoff is never overwritten.", output)
     authored, documents, pins = _campaign(path)
+    _need(documents["training"]["schema_version"] == 1, "Use schema_version: 2 bindings for a native training plan.")
     config = _native_config(documents)
     paths, binding_pin = _inputs(bindings)
     checkout = paths["post_training_checkout"]

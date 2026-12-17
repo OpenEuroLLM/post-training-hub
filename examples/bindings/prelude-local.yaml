@@ -1,9 +1,16 @@
 # Copy outside tracked configuration and replace each path with your local inputs.
 # Paths resolve relative to this file. No command downloads these assets.
-schema_version: 1
+schema_version: 2
 post_training_checkout: /path/to/pinned/post-training
 model_path: /path/to/prelude-base
 tokenizer_path: /path/to/tokenizer-256k
 train_data: /path/to/reviewed-subset.jsonl
 chat_template: /path/to/qwen3.jinja
 output_root: /path/to/owned/run-output
+
+# Native container and Slurm bindings; see clusters/lumi-native.yaml.example.
+site_config: /path/to/private/native-site.yaml
+# Run preparation inside the producer environment; defaults to this Python.
+# native_python: /opt/venv/bin/python
+continuation: fresh
+# For an interrupted run: continuation: resume and resume_handoff: /path/to/prior-handoff

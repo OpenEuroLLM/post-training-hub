@@ -411,13 +411,17 @@ def collect_training(
         == digest({key: value for key, value in manifest.items() if key != "handoff_id"})
         and manifest.get("kind") == "native_campaign_handoff"
         and type(manifest.get("schema_version")) is int
-        and manifest["schema_version"] == 1
+        and manifest["schema_version"] in (1, 2)
         and ("simulation" not in manifest or type(manifest["simulation"]) is bool)
         and manifest.get("training_owner") == {"repository": UPSTREAM, "revision": REVISION},
         "The handoff identity or pinned native owner is invalid.",
         handoff,
     )
-    verify_files(handoff, {**manifest["files"], "manifest.json": manifest_pin})
+    if manifest["schema_version"] == 2:
+        from .native_handoff import _verify_handoff
+        _verify_handoff(handoff)
+    else:
+        verify_files(handoff, {**manifest["files"], "manifest.json": manifest_pin})
     submitted = load_mapping(handoff / "config.yaml")
     name = submitted.get("run_name")
     _need(

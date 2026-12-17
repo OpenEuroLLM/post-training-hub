@@ -72,7 +72,7 @@ def handoff(tmp_path, upstream, inputs):
     home = tmp_path / "campaign"
     shutil.copytree(ROOT / "models/prelude/next", home)
     training_path = home / "configs/sft.yaml"
-    training = yaml.safe_load(training_path.read_text())
+    training = yaml.safe_load((ROOT / "tests/fixtures/sft-handoff-v1.yaml").read_text())
     training["config"]["sft"]["max_seq_length"] = 2048
     training_path.write_text(yaml.safe_dump(training, sort_keys=False))
     source = tmp_path / "reviewed-subset.jsonl"

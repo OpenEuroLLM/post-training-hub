@@ -32,6 +32,7 @@ def inputs(tmp_path, tokenizer, monkeypatch):
     source = Path(__file__).parents[1] / "models/prelude/next"
     home = tmp_path / "model-home"
     shutil.copytree(source, home)
+    shutil.copyfile(Path(__file__).parent / "fixtures/sft-handoff-v1.yaml", home / "configs/sft.yaml")
     model = yaml.safe_load((home / "model.yaml").read_text())
     model["chat_template"]["sha256"] = bytes_digest(TEMPLATE.encode())[7:]
     write_yaml(home / "model.yaml", model)

@@ -1,0 +1,37 @@
+# Native post-training YAML; edit scientific settings here.
+# Cluster/container/path bindings stay in your private site file.
+method: sft
+backend: trl
+offline: true
+prefetch_assets: false
+model:
+  dtype: bfloat16
+  attn_implementation: sdpa
+training:
+  max_steps: 2
+  learning_rate: 1.0e-05
+  effective_batch_size: 1
+  per_device_train_batch_size: 1
+  gradient_checkpointing: true
+  bf16: true
+  seed: 42
+  use_liger_kernel: false
+sft:
+  max_seq_length: 512
+  packing: false
+  dataset_num_proc: 1
+  truncated_span_action: drop
+checkpointing:
+  save_steps: 1
+  save_total_limit: 2
+  inference_checkpoint_steps: null
+data:
+  num_proc: 1
+accelerate:
+  mixed_precision: bf16
+  use_deepspeed: false
+  dynamo_backend: 'no'
+logging:
+  report_to: []
+  logging_steps: 1
+deepspeed: null

@@ -1,42 +1,7 @@
-# Native OpenEuroLLM/post-training settings. Increase the budget after the
-# bounded data, supervision masks and effective configuration have been reviewed.
-schema_version: 1
+# Native configuration is validated by the pinned training producer.
+schema_version: 2
 kind: training_plan
 owner:
   repository: OpenEuroLLM/post-training
   revision: dc94ffcd228bf504d74449dfb1d77ea52f2870c2
-config:
-  method: sft
-  backend: trl
-  offline: true
-  prefetch_assets: false
-  model:
-    dtype: bfloat16
-    attn_implementation: sdpa
-  training:
-    max_steps: 2
-    learning_rate: 0.00001
-    effective_batch_size: 1
-    per_device_train_batch_size: 1
-    gradient_checkpointing: true
-    bf16: true
-    seed: 42
-    use_liger_kernel: false
-  sft:
-    max_seq_length: 512
-    packing: false
-    dataset_num_proc: 1
-    truncated_span_action: drop
-  checkpointing:
-    save_steps: 1
-    save_total_limit: 2
-    inference_checkpoint_steps: null
-  data:
-    num_proc: 1
-  accelerate:
-    mixed_precision: bf16
-    use_deepspeed: false
-    dynamo_backend: 'no'
-  logging:
-    report_to: []
-    logging_steps: 1
+native_config: sft-native.yaml

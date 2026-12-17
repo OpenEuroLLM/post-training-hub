@@ -1,0 +1,125 @@
+diff --git a/tests/test_preparation_check.py b/tests/test_preparation_check.py
+new file mode 100644
+index 0000000..51e275d
+--- /dev/null
++++ b/tests/test_preparation_check.py
+@@ -0,0 +1,93 @@
++import hashlib
++import json
++from types import SimpleNamespace
++
++import pytest
++
++from post_training.config import ContainerConfig, PostTrainingConfig
++from post_training.data.preparation_check import pinned_bytes, verify_preparation
++
++
++class Tensor:
++    def __init__(self, value):
++        self.value = value
++
++    def tolist(self):
++        return self.value
++
++
++@pytest.fixture
++def case(tmp_path):
++    examples = [
++        {"input_ids": [1, 4, 5], "assistant_masks": [0, 1, 1]},
++        {"input_ids": [1, 8], "assistant_masks": [0, 1]},
++    ]
++    path = tmp_path / "reference.json"
++    path.write_text(json.dumps({"examples": examples}))
++    data = SimpleNamespace(preparation_reference=str(path), preparation_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
++    def collator(rows):
++        row = rows[0]
++        return {"input_ids": Tensor([row["input_ids"]]), "labels": Tensor([[i if m else -100 for i, m in zip(row["input_ids"], row["assistant_masks"], strict=True)]])}
++    trainer = SimpleNamespace(train_dataset=list(reversed(examples)), data_collator=collator, accelerator=SimpleNamespace(is_main_process=True))
++    return trainer, data, tmp_path
++
++
++def test_actual_dataset_and_collator_match_reference_independent_of_order(case):
++    trainer, data, path = case
++    result = verify_preparation(trainer, data, path)
++    assert result["exact_tokens_masks_and_labels"]
++    assert json.loads((path / "preparation-check.json").read_text())["examples"] == 2
++
++
++def test_packed_population_and_non_main_rank(case):
++    trainer, data, path = case
++    trainer.train_dataset = [{"input_ids": [1, 4, 5, 1, 8], "assistant_masks": [0, 1, 1, 0, 1], "seq_lengths": [3, 2]}]
++    trainer.accelerator.is_main_process = False
++    assert verify_preparation(trainer, data, path)["examples"] == 2
++    assert not (path / "preparation-check.json").exists()
++
++
++@pytest.mark.parametrize("change", ["digest", "mask", "tokens", "count", "labels", "packed"])
++def test_mutated_consumer_fails(case, change):
++    trainer, data, path = case
++    if change == "digest":
++        data.preparation_sha256 = "0" * 64
++    elif change == "mask":
++        trainer.train_dataset[0]["assistant_masks"] = [0, 0]
++    elif change == "tokens":
++        trainer.train_dataset[0]["input_ids"][1] = 22
++    elif change == "count":
++        trainer.train_dataset.pop()
++    elif change == "labels":
++        trainer.data_collator = lambda rows: {"input_ids": Tensor([rows[0]["input_ids"]]), "labels": Tensor([[0, 0]])}
++    else:
++        trainer.train_dataset[0]["seq_lengths"] = [1]
++    with pytest.raises(ValueError):
++        verify_preparation(trainer, data, path)
++    assert not (path / "preparation-check.json").exists()
++
++
++def test_pinned_template_bytes(tmp_path):
++    path = tmp_path / "template.jinja"
++    path.write_text("hello")
++    assert pinned_bytes(path, hashlib.sha256(b"hello").hexdigest()) == b"hello"
++
++
++@pytest.mark.parametrize("field,value", [("runtime", "sh"), ("gpu_flag", "--other")])
++def test_container_execution_choices_are_validated(field, value):
++    cfg = PostTrainingConfig()
++    cfg.training.max_steps = 2
++    cfg.container = ContainerConfig()
++    setattr(cfg.container, field, value)
++    with pytest.raises(ValueError, match="container"):
++        cfg._validate()
++
++
++@pytest.mark.parametrize("path,digest", [("/file", None), (None, "1" * 64), ("/file", "bad")])
++def test_external_template_requires_exact_pin(path, digest):
++    cfg = PostTrainingConfig()
++    cfg.training.max_steps = 2
++    cfg.data.chat_template_path = path
++    cfg.data.chat_template_sha256 = digest
++    with pytest.raises(ValueError, match="chat_template"):
++        cfg._validate()
+diff --git a/tests/test_prepare_run.py b/tests/test_prepare_run.py
+index ed617c8..10ab090 100644
+--- a/tests/test_prepare_run.py
++++ b/tests/test_prepare_run.py
+@@ -121,6 +121,21 @@ def test_new_run_is_prepared_and_reported(tmp_path, run):
+     assert "EXPECTED_NODES=2" in (run_dir / "slurm" / "launch.sh").read_text()
+ 
+ 
++def test_per_attempt_launch_directory_is_retained_and_never_overwritten(tmp_path, run):
++    config = _write_config(tmp_path)
++    first, second = tmp_path / "attempt-1", tmp_path / "attempt-2"
++    code, result, _ = run("--config", config, *_NODES, "--launch-directory", first)
++    assert code == 0 and result["launch_script"] == str(first / "launch.sh")
++    snapshot = _snapshot(first)
++    code, result, _ = run("--config", config, *_NODES, "--launch-directory", second)
++    assert code == 0 and not result["new_run"]
++    assert _snapshot(first) == snapshot
++    assert str(second / "launch.env") in (second / "launch.sh").read_text()
++    code, result, err = run("--config", config, *_NODES, "--launch-directory", first)
++    assert code == 1 and result is None and "new --launch-directory" in err
++    assert _snapshot(first) == snapshot
++
++
+ def test_new_run_directory_is_writable_for_the_group(tmp_path, run):
+     """The job can run as a different Unix user; the caller's umask (022 here) must not matter."""
+     config_path = _write_config(tmp_path)

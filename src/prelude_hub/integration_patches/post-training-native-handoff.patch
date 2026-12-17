@@ -1,0 +1,327 @@
+diff --git a/scripts/prepare_run.py b/scripts/prepare_run.py
+index 3e421aa..cd69760 100644
+--- a/scripts/prepare_run.py
++++ b/scripts/prepare_run.py
+@@ -241,15 +241,19 @@ def prepare(args, overrides: list[str]) -> dict[str, object]:
+     if not new_run:
+         _check_continued_run(config, run_dir)
+ 
++    launch_directory = getattr(args, "launch_directory", None)
++    launch = Path(launch_directory).resolve() / "launch.sh" if launch_directory else run_dir / "slurm" / "launch.sh"
++    if launch_directory and Path(launch_directory).exists():
++        raise ValueError("Choose a new --launch-directory for each execution attempt.")
+     if not args.check:
+         if new_run:
+             _prepare_new_run(args.config, overrides, run_dir)
+-        else:
+-            render_launch_script.render_for_run_dir(run_dir)
++        if not new_run or launch_directory is not None:
++            render_launch_script.render_for_run_dir(run_dir, launch_directory=launch_directory)
+ 
+     return {
+         "run_dir": str(run_dir),
+-        "launch_script": str(run_dir / "slurm" / "launch.sh"),
++        "launch_script": str(launch),
+         "config": str(run_dir / "config.yaml"),
+         "new_run": new_run,
+         "checked_only": args.check,
+@@ -272,6 +276,7 @@ def main() -> None:
+     parser.add_argument("--num-nodes", type=int, default=None, help="Sets slurm.num_nodes.")
+     parser.add_argument("--gpus-per-node", type=int, default=None, help="Sets slurm.gpus_per_node.")
+     parser.add_argument("--check", action="store_true", help="Do all checks, write nothing.")
++    parser.add_argument("--launch-directory", type=Path, help="New immutable per-attempt launch directory.")
+     args, overrides = parser.parse_known_args()
+ 
+     try:
+diff --git a/scripts/render_launch_script.py b/scripts/render_launch_script.py
+index 28b7929..d03cbaf 100644
+--- a/scripts/render_launch_script.py
++++ b/scripts/render_launch_script.py
+@@ -37,7 +37,7 @@ from post_training.utils.logging import setup_logging
+ logger = logging.getLogger(__name__)
+ 
+ 
+-def render_for_run_dir(run_dir: Path, *, tokenize_only: bool = False) -> Path:
++def render_for_run_dir(run_dir: Path, *, tokenize_only: bool = False, launch_directory: Path | None = None) -> Path:
+     """Render ``launch.sh`` for *run_dir* from its frozen config and return its path."""
+     run_dir = run_dir.resolve()
+     frozen = run_dir / "config.yaml"
+@@ -72,7 +72,7 @@ def render_for_run_dir(run_dir: Path, *, tokenize_only: bool = False) -> Path:
+         config.slurm.num_nodes = 1
+         config.slurm.gpus_per_node = 1
+ 
+-    return render_trl_launch_script(config, run_dir, str(frozen), tokenize_only=tokenize_only)
++    return render_trl_launch_script(config, run_dir, str(frozen), tokenize_only=tokenize_only, launch_directory=launch_directory)
+ 
+ 
+ def main() -> None:
+diff --git a/src/post_training/backend.py b/src/post_training/backend.py
+index 028f341..c4a76e6 100644
+--- a/src/post_training/backend.py
++++ b/src/post_training/backend.py
+@@ -191,6 +191,24 @@ class TRLBackend(Backend):
+                 "for an example), or set `deepspeed: null` to disable DeepSpeed."
+             )
+ 
++        for path_field, digest_field in (
++            ("chat_template_path", "chat_template_sha256"),
++            ("preparation_reference", "preparation_sha256"),
++        ):
++            path = getattr(config.data, path_field)
++            checksum = getattr(config.data, digest_field)
++            if (path is None) != (checksum is None) or (
++                checksum is not None and not re.fullmatch(r"[0-9a-f]{64}", checksum)
++            ):
++                raise ValueError(f"data.{path_field} requires data.{digest_field} as a SHA256.")
++        if config.data.preparation_reference and config.method != "sft":
++            raise ValueError("data.preparation_reference currently requires method=sft.")
++        if config.container is not None:
++            if config.container.runtime not in ("singularity", "apptainer"):
++                raise ValueError("container.runtime must be singularity or apptainer.")
++            if config.container.gpu_flag not in ("--nv", "--rocm"):
++                raise ValueError("container.gpu_flag must be --nv or --rocm.")
++
+         # Container validation (only when container.image is set)
+         if config.container is not None and config.container.image:
+             if not config.container.bind_mounts:
+diff --git a/src/post_training/config.py b/src/post_training/config.py
+index 3c7775e..71b27cc 100644
+--- a/src/post_training/config.py
++++ b/src/post_training/config.py
+@@ -224,6 +224,12 @@ class DataConfig:
+     """Dataset mixing and chat template selection."""
+ 
+     chat_template: str = "default"
++    # Explicit externally prepared template and optional exact-token reference.
++    # Digests are mandatory with paths; verification happens in the worker.
++    chat_template_path: str | None = None
++    chat_template_sha256: str | None = None
++    preparation_reference: str | None = None
++    preparation_sha256: str | None = None
+     num_proc: int | None = None  # None = auto (capped at 32)
+     seed: int = 42  # Deterministic seed used for dataset resampling and shuffling.
+     datasets: list[DatasetEntry] = field(default_factory=list)
+@@ -293,6 +299,8 @@ class ContainerConfig:
+     """Singularity / Apptainer container settings."""
+ 
+     image: str | None = None
++    runtime: str = "singularity"
++    gpu_flag: str = "--nv"
+     bind_mounts: list[str] = field(default_factory=list)
+     env_file: str | None = None
+     path: str = "/usr/local/bin:/usr/bin:/bin"
+diff --git a/src/post_training/data/preparation_check.py b/src/post_training/data/preparation_check.py
+new file mode 100644
+index 0000000..143f04e
+--- /dev/null
++++ b/src/post_training/data/preparation_check.py
+@@ -0,0 +1,64 @@
++"""Optional exact preparation contract, checked through the native TRL consumer.
++
++The reference contains an ``examples`` list with input_ids and assistant_masks.
++This is intended for bounded qualification datasets, including packed examples.
++It verifies the actual trainer dataset and collator before any optimizer update.
++"""
++
++import hashlib
++import json
++from collections import Counter
++from pathlib import Path
++
++
++def pinned_bytes(path, expected):
++    raw = Path(path).read_bytes()
++    if hashlib.sha256(raw).hexdigest() != expected:
++        raise ValueError(f"Prepared input digest changed: {path}")
++    return raw
++
++
++def _key(ids, mask):
++    if not ids or len(ids) != len(mask) or any(type(x) is not int for x in ids):
++        raise ValueError("Preparation requires nonempty aligned input_ids and assistant_masks.")
++    if any(type(x) is not int or x not in (0, 1) for x in mask) or not any(mask):
++        raise ValueError("Preparation requires binary nonempty supervision masks.")
++    return tuple(ids), tuple(mask)
++
++
++def verify_preparation(trainer, data_config, run_dir):
++    raw = pinned_bytes(data_config.preparation_reference, data_config.preparation_sha256)
++    examples = json.loads(raw)["examples"]
++    if not isinstance(examples, list) or not 0 < len(examples) <= 10000:
++        raise ValueError("Preparation reference must contain 1–10000 examples.")
++    expected = Counter(_key(row["input_ids"], row["assistant_masks"]) for row in examples)
++    actual = Counter()
++    for row in trainer.train_dataset:
++        ids, mask = row["input_ids"], row["assistant_masks"]
++        _key(ids, mask)
++        lengths = row.get("seq_lengths", [len(ids)])
++        if any(type(n) is not int or n <= 0 for n in lengths) or sum(lengths) != len(ids):
++            raise ValueError("Packed example boundaries do not cover the native input.")
++        start = 0
++        for n in lengths:
++            actual[_key(ids[start : start + n], mask[start : start + n])] += 1
++            start += n
++        batch = trainer.data_collator([row])
++        batch_ids = batch["input_ids"].tolist()
++        labels = batch["labels"].tolist()
++        wanted = [[token if enabled else -100 for token, enabled in zip(ids, mask, strict=True)]]
++        if batch_ids != [ids] or labels != wanted:
++            raise ValueError("Native collator input IDs or labels differ from the preparation contract.")
++    if actual != expected:
++        raise ValueError("Native token/mask population differs from the preparation contract.")
++    result = {
++        "schema_version": 1,
++        "kind": "native_preparation_check",
++        "reference_sha256": data_config.preparation_sha256,
++        "examples": len(examples),
++        "exact_tokens_masks_and_labels": True,
++    }
++    if trainer.accelerator.is_main_process:
++        path = Path(run_dir) / "preparation-check.json"
++        path.write_text(json.dumps(result, sort_keys=True) + "\n")
++    return result
+diff --git a/src/post_training/methods/common.py b/src/post_training/methods/common.py
+index 4859cd4..6267b8f 100644
+--- a/src/post_training/methods/common.py
++++ b/src/post_training/methods/common.py
+@@ -54,7 +54,14 @@ def build_tokenizer(config: PostTrainingConfig) -> AutoTokenizer:
+     if tokenizer.pad_token is None:
+         tokenizer.pad_token = tokenizer.eos_token
+ 
+-    template_str = get_chat_template(config.data.chat_template)
++    if config.data.chat_template_path:
++        from post_training.data.preparation_check import pinned_bytes
++
++        template_str = pinned_bytes(
++            config.data.chat_template_path, config.data.chat_template_sha256
++        ).decode("utf-8")
++    else:
++        template_str = get_chat_template(config.data.chat_template)
+     tokenizer.chat_template = template_str
+     logger.info("Chat template set to '%s'.", config.data.chat_template)
+ 
+diff --git a/src/post_training/methods/sft.py b/src/post_training/methods/sft.py
+index 3fcd0ef..ab20361 100644
+--- a/src/post_training/methods/sft.py
++++ b/src/post_training/methods/sft.py
+@@ -476,6 +476,11 @@ def build_sft_trainer(config: PostTrainingConfig, run_dir: Path) -> SFTTrainer:
+         callbacks=build_callbacks(config, run_dir),
+     )
+ 
++    if config.data.preparation_reference:
++        from post_training.data.preparation_check import verify_preparation
++
++        verify_preparation(trainer, config.data, run_dir)
++
+     sanitize_generation_config(trainer)
+     align_generation_eos(trainer)
+     apply_selective_save_modules(trainer, config)
+diff --git a/src/post_training/slurm/job_llamafactory.sh.jinja b/src/post_training/slurm/job_llamafactory.sh.jinja
+index c1206f2..3fc69a3 100644
+--- a/src/post_training/slurm/job_llamafactory.sh.jinja
++++ b/src/post_training/slurm/job_llamafactory.sh.jinja
+@@ -74,7 +74,7 @@ trap handle_signal USR1
+ 
+ # ── Launch inside Singularity container ───────────────────────────────────
+ srun --export=ALL --wait=60 --kill-on-bad-exit=1 \
+-  singularity exec --nv \
++  {{ container_runtime }} exec {{ container_gpu_flag }} \
+ {% for mount in bind_mounts %}  --bind "{{ mount }}" \
+ {% endfor %}  "{{ container_image }}" \
+   bash -lc "
+diff --git a/src/post_training/slurm/job_trl_container.sh.jinja b/src/post_training/slurm/job_trl_container.sh.jinja
+index 0000fdc..ac29dfb 100644
+--- a/src/post_training/slurm/job_trl_container.sh.jinja
++++ b/src/post_training/slurm/job_trl_container.sh.jinja
+@@ -86,7 +86,7 @@ trap handle_signal USR1
+ 
+ # ── Launch inside Singularity container ───────────────────────────────────
+ srun --export=ALL --wait=60 --kill-on-bad-exit=1 \
+-  singularity exec --nv \
++  {{ container_runtime }} exec {{ container_gpu_flag }} \
+ {% for mount in bind_mounts %}  --bind "{{ mount }}" \
+ {% endfor %}  "{{ container_image }}" \
+   bash -lc "
+@@ -120,7 +120,8 @@ srun --export=ALL --wait=60 --kill-on-bad-exit=1 \
+       --main_process_port $MASTER_PORT \
+       --mixed_precision {{ mixed_precision }} \
+       --dynamo_backend {{ dynamo_backend }} \
+-{% if use_deepspeed -%}
++{% if not use_deepspeed and not fsdp and num_nodes * gpus_per_node > 1 %}      --multi_gpu \
++{% endif %}{% if use_deepspeed -%}
+       --use_deepspeed \
+       --deepspeed_multinode_launcher {{ deepspeed_multinode_launcher }} \
+ {% endif -%}
+diff --git a/src/post_training/slurm/launch_trl_container.sh.jinja b/src/post_training/slurm/launch_trl_container.sh.jinja
+index ba00890..3026650 100644
+--- a/src/post_training/slurm/launch_trl_container.sh.jinja
++++ b/src/post_training/slurm/launch_trl_container.sh.jinja
+@@ -74,7 +74,7 @@ if [ "$SLURM_NODEID" -eq 0 ]; then
+ fi
+ 
+ # ── Launch inside Singularity container ───────────────────────────────────
+-exec singularity exec --nv \
++exec {{ container_runtime }} exec {{ container_gpu_flag }} \
+ {% for mount in bind_mounts %}  --bind "{{ mount }}" \
+ {% endfor %}  "{{ container_image }}" \
+   bash -lc "
+@@ -110,7 +110,8 @@ exec singularity exec --nv \
+       --main_process_port $MASTER_PORT \
+       --mixed_precision {{ mixed_precision }} \
+       --dynamo_backend {{ dynamo_backend }} \
+-{% if use_deepspeed -%}
++{% if not use_deepspeed and not fsdp and num_nodes * gpus_per_node > 1 %}      --multi_gpu \
++{% endif %}{% if use_deepspeed -%}
+       --use_deepspeed \
+       --deepspeed_multinode_launcher {{ deepspeed_multinode_launcher }} \
+ {% endif -%}
+diff --git a/src/post_training/slurm/launcher.py b/src/post_training/slurm/launcher.py
+index 32ee04e..7695bf8 100644
+--- a/src/post_training/slurm/launcher.py
++++ b/src/post_training/slurm/launcher.py
+@@ -150,6 +150,8 @@ def render_trl_container_slurm_script(
+         fsdp=config.fsdp,
+         # Container
+         container_image=config.container.image,
++        container_runtime=config.container.runtime,
++        container_gpu_flag=config.container.gpu_flag,
+         bind_mounts=config.container.bind_mounts,
+         env_file=config.container.env_file,
+         container_path=config.container.path,
+@@ -171,6 +173,7 @@ def render_trl_launch_script(
+     config_path: str,
+     *,
+     tokenize_only: bool = False,
++    launch_directory: Path | None = None,
+ ) -> Path:
+     """Render the containerized TRL launch script into *run_dir/slurm/launch.sh*.
+ 
+@@ -187,8 +190,8 @@ def render_trl_launch_script(
+         raise ValueError("container.image must be set to render a TRL launch script.")
+ 
+     run_dir = run_dir.resolve()
+-    slurm_dir = run_dir / "slurm"
+-    slurm_dir.mkdir(parents=True, exist_ok=True)
++    slurm_dir = Path(launch_directory).resolve() if launch_directory is not None else run_dir / "slurm"
++    slurm_dir.mkdir(parents=True, exist_ok=launch_directory is None)
+ 
+     env_file = None
+     if config.container.env_file:
+@@ -219,6 +222,8 @@ def render_trl_launch_script(
+         fsdp=config.fsdp,
+         # Container
+         container_image=config.container.image,
++        container_runtime=config.container.runtime,
++        container_gpu_flag=config.container.gpu_flag,
+         bind_mounts=config.container.bind_mounts,
+         env_file=str(env_file) if env_file else None,
+         container_path=config.container.path,
+@@ -264,6 +269,8 @@ def render_llamafactory_slurm_script(
+         run_dir=str(run_dir.resolve()),
+         # Container
+         container_image=config.container.image,
++        container_runtime=config.container.runtime,
++        container_gpu_flag=config.container.gpu_flag,
+         bind_mounts=config.container.bind_mounts,
+         env_file=config.container.env_file,
+         container_path=config.container.path,
