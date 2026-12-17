@@ -828,7 +828,7 @@ def main(argv: list[str] | None = None) -> int:
             if state is not None or adapters is not None or allocation_id is not None:
                 raise HubError("USAGE", "Campaign check/prepare uses authored files and --bindings; omit execution-store, adapter and allocation flags.")
             from .campaign import check_campaign, prepare_campaign
-            result = check_campaign(args.path) if args.campaign_command == "check" else prepare_campaign(args.path, args.bindings, args.output)
+            result = check_campaign(workspace / args.path) if args.campaign_command == "check" else prepare_campaign(workspace / args.path, workspace / args.bindings, workspace / args.output)
         else:
             result = dispatch(args, Hub(workspace, state, allocation_id=allocation_id,
                                        **(load_adapters(adapters) if adapters is not None else {})))

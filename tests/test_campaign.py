@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 from copy import deepcopy
+import fcntl
 from io import BytesIO
 import json
 import os
@@ -111,6 +112,45 @@ def test_campaign_check_is_read_only_and_exposes_pending_owner_pins(
     assert not (tmp_path / ".hub").exists()
 
 
+def test_workspace_resolves_all_relative_campaign_paths(inputs, capsys, tmp_path):
+    path, binding, output = inputs
+    assert (
+        main(
+            [
+                "--workspace",
+                str(tmp_path),
+                "campaign",
+                "check",
+                str(path.relative_to(tmp_path)),
+                "--json",
+            ]
+        )
+        == 0
+    )
+    result = json.loads(capsys.readouterr().out)["result"]
+    assert "proposals checked only for kind/version" in result["claim"]
+    assert (
+        main(
+            [
+                "--workspace",
+                str(tmp_path),
+                "campaign",
+                "prepare",
+                str(path.relative_to(tmp_path)),
+                "--bindings",
+                binding.name,
+                "--output",
+                output.name,
+                "--json",
+            ]
+        )
+        == 0
+    )
+    result = json.loads(capsys.readouterr().out)["result"]
+    assert result["output"] == str(output)
+    assert (output / "config.yaml").is_file() and not (tmp_path / ".hub").exists()
+
+
 def test_prepare_preserves_each_target_tools_and_masks_and_no_runtime_state(
     inputs, capsys, monkeypatch, tmp_path
 ):
@@ -191,6 +231,17 @@ def test_check_rejects_incoherent_authored_files(inputs, change):
         (("config", "training", "bf16"), False),
         (("config", "training", "max_steps"), True),
         (("config", "training", "learning_rate"), float("nan")),
+        (("config", "training", "learning_rate"), 10**1000),
+        (("config", "training", "learning_rate"), "0.1"),
+        (("config", "training", "seed"), True),
+        (("config", "training", "seed"), -1),
+        (("config", "data", "seed"), 2**32),
+        (("config", "training", "gradient_checkpointing"), "true"),
+        (("config", "training", "use_liger_kernel"), 1),
+        (("config", "model", "attn_implementation"), "unknown"),
+        (("config", "sft", "truncated_span_action"), "ignore"),
+        (("config", "checkpointing", "inference_checkpoint_steps"), False),
+        (("config", "checkpointing", "inference_checkpoint_steps"), 0),
         (("config", "sft", "max_seq_length"), 0),
         (("config", "training", "effective_batch_size"), 2),
         (("config", "sft", "packing"), True),
@@ -231,6 +282,16 @@ def test_check_rejects_unpinned_assets(inputs, route, value):
     write_yaml(location, model)
     with pytest.raises(HubError):
         campaign.check_campaign(path)
+
+
+def test_native_profile_accepts_explicit_data_seed_and_inference_checkpoints(inputs):
+    path, _, _ = inputs
+    training_path = path.parent / "configs/sft.yaml"
+    training = yaml.safe_load(training_path.read_text())
+    training["config"]["data"]["seed"] = 0
+    training["config"]["checkpointing"]["inference_checkpoint_steps"] = 1
+    write_yaml(training_path, training)
+    assert campaign.check_campaign(path)["status"] == "authored_plan"
 
 
 @pytest.mark.parametrize("change", ["schema", "empty", "missing", "format", "extra"])
@@ -387,7 +448,8 @@ def test_campaign_rejects_execution_flags_without_creating_store(inputs, capsys,
     assert not (tmp_path / ".hub").exists()
 
 
-def test_launcher_registers_template_and_refuses_existing_run(inputs, tmp_path):
+@pytest.fixture
+def native_launcher(inputs, tmp_path):
     path, binding, output = inputs
     campaign.prepare_campaign(path, binding, output)
     native = tmp_path / "native"
@@ -406,9 +468,146 @@ def test_launcher_registers_template_and_refuses_existing_run(inputs, tmp_path):
     git.chmod(0o755)
     env = {**os.environ, "PATH": str(commands) + os.pathsep + os.environ["PATH"]}
     args = [sys.executable, str(output / "launch.py"), "--config", str(output / "config.yaml")]
+    return args, env, output, git
+
+
+def test_launcher_registers_template_and_refuses_existing_run(native_launcher):
+    args, env, output, _ = native_launcher
     result = subprocess.run(args, env=env, capture_output=True, text=True)
     assert result.returncode == 0 and "fake native boundary reached" in result.stdout
     manifest = json.loads((output / "manifest.json").read_text())
     Path(manifest["run_directory"]).mkdir()
     result = subprocess.run(args, env=env, capture_output=True, text=True)
     assert result.returncode != 0 and "does not authorize implicit resume" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        "config.yaml",
+        "prepared.jsonl",
+        "preparation.json",
+        "effective-template.jinja",
+        "accelerate.yaml",
+    ],
+)
+def test_launcher_rejects_changed_prepared_inputs(native_launcher, changed):
+    args, env, output, _ = native_launcher
+    with (output / changed).open("ab") as stream:
+        stream.write(b"\n")
+    result = subprocess.run(args, env=env, capture_output=True, text=True)
+    assert result.returncode != 0 and "Prepared input changed: " + changed in result.stderr
+    assert "native boundary reached" not in result.stdout
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "extra",
+        "alternate_config",
+        "revision",
+        "dirty",
+        "owned",
+        "tokenizer_changed",
+        "tokenizer_added",
+    ],
+)
+def test_launcher_rejects_override_dirty_or_owned_execution(native_launcher, change):
+    args, env, output, git = native_launcher
+    manifest = json.loads((output / "manifest.json").read_text())
+    lock = None
+    if change == "extra":
+        args += ["training.max_steps=999"]
+    elif change == "alternate_config":
+        args[-1] = str(output / "other.yaml")
+    elif change in {"revision", "dirty"}:
+        condition = "True" if change == "revision" else "'status' in sys.argv"
+        git.write_text(
+            f"#!{sys.executable}\nimport sys\nprint('bad' if {condition} else {campaign.REVISION!r})\n"
+        )
+    elif change == "owned":
+        run_directory = Path(manifest["run_directory"])
+        lock = (run_directory.parent / ("." + run_directory.name + ".handoff.lock")).open("a")
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    else:
+        tokenizer_root = Path(manifest["local_paths"]["tokenizer_path"])
+        name = "added.json" if change == "tokenizer_added" else "tokenizer_config.json"
+        (tokenizer_root / name).write_text("{}")
+    try:
+        result = subprocess.run(args, env=env, capture_output=True, text=True)
+    finally:
+        if lock is not None:
+            lock.close()
+    assert result.returncode != 0 and "native boundary reached" not in result.stdout
+    expected = {
+        "extra": "exact command.json",
+        "alternate_config": "exact command.json",
+        "revision": "clean pinned",
+        "dirty": "clean pinned",
+        "owned": "already owned",
+        "tokenizer_changed": "Tokenizer input changed",
+        "tokenizer_added": "Tokenizer inventory changed",
+    }
+    assert expected[change] in result.stderr
+
+
+def test_launcher_import_does_not_execute_spawn_child(native_launcher):
+    _, env, output, _ = native_launcher
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import runpy, sys; runpy.run_path(sys.argv[1], run_name='__mp_main__'); print('child import safe')",
+            str(output / "launch.py"),
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0 and result.stdout == "child import safe\n"
+
+
+def test_launcher_refuses_worker_tokenizer_semantics_drift(native_launcher, tmp_path):
+    args, env, _, _ = native_launcher
+    worker = tmp_path / "worker"
+    worker.mkdir()
+    (worker / "transformers.py").write_text(
+        "class AutoTokenizer:\n"
+        " @classmethod\n"
+        " def from_pretrained(cls, *args, **kwargs): return cls()\n"
+        " def apply_chat_template(self, *args, **kwargs):\n"
+        "  return {'input_ids': [-999], 'assistant_masks': []}\n"
+    )
+    result = subprocess.run(
+        args, env={**env, "PYTHONPATH": str(worker)}, capture_output=True, text=True
+    )
+    assert result.returncode != 0 and "Worker tokenizer differs" in result.stderr
+    assert "native boundary reached" not in result.stdout
+
+
+def test_launch_command_pins_accelerate_defaults(inputs):
+    path, binding, output = inputs
+    result = campaign.prepare_campaign(path, binding, output)
+    argv = json.loads((output / "command.json").read_text())["argv"]
+    assert argv == result["argv"]
+    assert argv[argv.index("--config_file") + 1] == str(output / "accelerate.yaml")
+    accelerate = yaml.safe_load((output / "accelerate.yaml").read_text())
+    assert accelerate["distributed_type"] == "NO"
+    assert accelerate["num_processes"] == accelerate["num_machines"] == 1
+    assert accelerate["mixed_precision"] == "bf16" and accelerate["use_cpu"] is False
+
+
+def test_prepare_preserves_unicode_line_separator_inside_json_string(inputs):
+    path, binding, output = inputs
+    source = binding.parent / "source.jsonl"
+    row = {
+        "messages": [
+            {"role": "user", "content": "Hello\u2028world\u2029again\u0085end"},
+            {"role": "assistant", "content": "Hello"},
+        ]
+    }
+    source.write_text(json.dumps(row, ensure_ascii=False) + "\n")
+    result = campaign.prepare_campaign(path, binding, output)
+    assert result["source_rows"] == result["prepared_examples"] == 1
+    exported = json.loads((output / "prepared.jsonl").read_text())
+    assert exported["messages"][0]["content"] == row["messages"][0]["content"]
