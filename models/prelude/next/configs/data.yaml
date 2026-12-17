@@ -1,0 +1,57 @@
+schema_version: 1
+kind: data_plan
+owner: OpenEuroLLM/post-training-hub
+purpose: Bounded source review and corrected SFT preparation
+inventory: examples/catalog/dataset-inventory.json
+sample_manifest: docs/SAMPLE_MANIFEST.json
+admission_policy: examples/policies/dataset-admission-v1.yaml
+sampling:
+  maximum_rows_per_source: 100
+  maximum_bytes_per_source: 2000000
+  strata: [component, language, task, format]
+  review: Frontier agentic review of each represented group before dataset admission
+sources:
+  - name: euromultisynth
+    repository: openeurollm/EuroMultiSynth-Instruct-decontaminated-v0.1
+    revision: 8c91af8518f69b5ce72eb06c6b88c5a9089587d2
+    license_claim: Apache-2.0
+    review_status: pending
+    preparation:
+      - Preserve declared, requested and detected language separately
+      - Review language and script mismatches per language
+      - Account for unused-token markers and benchmark overlap
+  - name: dolci-instruct
+    repository: allenai/Dolci-Instruct-SFT
+    revision: bd3c8f3a9b2cc5a9682e44b96ddd0bb2ff027221
+    license_claim: ODC-BY-1.0
+    review_status: pending
+    preparation:
+      - Decompose source_dataset components for license and quality review
+      - Preserve tools, tool calls, results and multi-turn assistant supervision
+      - Use the explicit Dolci mapping; do not label raw Dolci already conversational
+  - name: silo-sft
+    repository: LumiOpen/Silo-SFT-v1
+    revision: 0ae61151b1156102efe6809fdd304f20c56b710b
+    license_claims: [CC-BY-4.0, CC-BY-SA-4.0]
+    review_status: pending
+    preparation:
+      - Remove synthetic identity markers with recorded observations
+      - Preserve reasoning boundaries and final answers
+      - Inspect repetition failures; do not reinstate the aggressive Rep24 filter without an ablation
+processing:
+  canonicalization: hub strict conversation adapters and tokenizer mask checks
+  packaging:
+    repository: OpenEuroLLM/training-data-packer
+    revision: 5d239b9afa6b4553c2b841e15db0c28513bbf38f
+    role: Validated metadata, lint, release and merge through the WP3 adapter
+  decontamination:
+    repository: OpenEuroLLM/post-training-decontamination
+    revision: null
+  translation:
+    repository: OpenEuroLLM/posttraining-translation
+    revision: null
+pending:
+  - Bind retained samples and per-component quality/license reviews to this campaign
+  - Pin required domain scanners and protected evaluation sets before clean-data claims
+  - Bind a real judge identity and complete sidecars before the judge ablation
+  - Complete source admission before final training; license claims are not approvals

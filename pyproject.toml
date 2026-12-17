@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "prelude-hub"
 version = "0.1.0"
-description = "A reproducible, CPU-testable reference post-training hub"
+description = "OpenEuroLLM post-training coordination, configuration and quality contracts"
 requires-python = ">=3.12"
 dependencies = [
     "PyYAML>=6.0.2",

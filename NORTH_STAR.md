@@ -1,11 +1,48 @@
 # North star
 
-Build a corrected, usable post-training hub from prototype through a complete
-CPU reference implementation, with Prelude as the first campaign. Follow the
-16 December 2026 Post-Training Hub design proposal, adding an independent
-execution environment layer for multiple clusters. Learn from actual
+Build a corrected, usable post-training hub with Prelude as the first campaign.
+Follow the revised 17 December 2026 Post-Training Hub design proposal, adding an
+independent execution environment layer for multiple clusters. Learn from actual
 OpenEuroLLM/post-training-hub incidents rather than copying its accumulated
-structure.
+structure. Work toward an end-to-end MVP; the proposal's rollout phases are
+guidance rather than a delivery constraint.
+
+## Current product direction
+
+Keep `codex/prelude-reference-hub` current with incremental pushes as work
+proceeds, as requested on 17 December. A pushed development checkpoint does not
+imply final acceptance. This supersedes the earlier publication-after-acceptance
+timing for that branch; preserve main, the historical Prelude branch, runtime
+artifacts and the separate devtest acceptance gate.
+
+The hub is the thin T4.6 coordination, configuration, contract and QA layer.
+Domain repositories own data processing, training/RL, weight conversion and
+canonical evaluation. Reuse those implementations through pinned interfaces;
+the SFT canonicalizer and released-checkpoint verifier can start here and move
+later without changing their contracts. Keep exploratory authoring lightweight
+and enforce strict evidence at canonical build, launch, comparison and release
+boundaries.
+
+The main human entry point is a proposed actual training campaign under
+`models/prelude/next/`, with native training configuration and explicit model,
+data, evaluation and release choices. CPU fixtures remain accessible tests and
+walkthroughs. Presentability is an immediate priority: avoid making users learn
+the simulator to understand how they would train a model. A runnable diagnostic
+and a prepared native configuration are useful capabilities; neither establishes
+final-training eligibility or a qualified release.
+
+Canonical evaluation belongs to `oellm-eval` and the consortium evaluation
+policy, including Taskboard #464. The policy is still under discussion; pin its
+adopted settings for each campaign instead of silently inventing a hub policy.
+The local GPU generation screen is diagnostic. Release QA must cover config/RoPE
+and Transformers 4/5 compatibility, tokenizer/GGUF compatibility, LICENSE and
+model-card hygiene, and configurable behavior/identity probes. Track the checks
+as requirements until actual validators and receipts demonstrate they passed.
+
+Presenting the working front door need not wait for every agent rehearsal.
+Keep the stricter accepted-replacement and devtest gates, failed trial history,
+and remaining integration work visible. Never rename simulated lineage to real
+lineage to make the interface appear finished.
 
 The priorities are usability, reliability, simplicity, coverage,
 reproducibility, and especially simplicity for users. Humans should find a

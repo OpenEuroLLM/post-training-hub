@@ -1,0 +1,30 @@
+schema_version: 1
+kind: release_requirements
+owner: OpenEuroLLM/post-training-hub
+status: requirements_only
+checks:
+  - id: weights_config
+    requirement: Complete safetensors shards/index, finite tensors and architecture/RoPE parity
+    implementation: pending
+  - id: transformers_compatibility
+    requirement: Smoke load and forward/logit checks across the declared Transformers 4 and 5 versions
+    implementation: pending
+  - id: tokenizer_conversion
+    requirement: Special/think-token round trips, both chat modes, multi-turn/tools and llama.cpp GGUF pre-tokenizer compatibility
+    implementation: pending
+  - id: license_model_card
+    requirement: LICENSE agrees with model-card metadata; parent, experiment and evaluation pins are present; no private hosts or unresolved placeholders
+    implementation: pending
+  - id: behavior
+    requirement: Declared multilingual, mode, tool and configurable identity probes with explicit pass/warn disposition
+    implementation: pending
+  - id: data_eligibility
+    requirement: Every component satisfies final-training admission; experiment-only overrides never qualify a release
+    implementation: existing_dataset_gate_requires_campaign_binding
+  - id: evidence
+    requirement: Independently verifiable evaluation and training receipts with durable retention, access and owner recorded
+    implementation: diagnostic_packets_exist_canonical_bridge_pending
+pending:
+  - Implement and run checkpoint QA before publishing a model
+  - Qualify canonical evaluation and final-training lineage
+  - Agree durable evidence retention and release ownership

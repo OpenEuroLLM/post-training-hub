@@ -1,0 +1,28 @@
+schema_version: 1
+kind: evaluation_plan
+owner:
+  repository: OpenEuroLLM/oellm-eval
+  revision: 70a81d6a023750974c416aab27895b1ff89012ce
+policy:
+  discussion: https://github.com/OpenEuroLLM/Taskboard/issues/464
+  status: under_discussion
+  observed_at: '2026-12-17'
+  frozen_suite: null
+protocol:
+  roles: [screen, selection, holdout]
+  modes: [think, no_think]
+  report_separately: [eu_fluency, translation, language_drift, nlp_accuracy]
+  bind_before_launch:
+    - checkpoint and tokenizer/template identities
+    - unique item IDs, language cohort, samples per item and seeds
+    - input, output and total-context budgets with truncation policy
+    - prompts, extractor, scorer, judge and failure denominators
+    - submitted, resolved and runtime-effective settings
+  retain:
+    - per-item outputs, exposed reasoning/final/tool channels and errors
+    - output token IDs and aligned selected-token logprobs where supported
+    - resource use, checkpoint ancestry and committed training exposure
+pending:
+  - Freeze the campaign subset and win rule from the consortium policy
+  - Qualify the oellm-eval receipt/export bridge on that exact suite
+  - Keep the local GPU generation screen diagnostic; it cannot select a release

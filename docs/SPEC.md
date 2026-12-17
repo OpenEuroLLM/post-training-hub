@@ -1,9 +1,51 @@
-# Reference hub specification, version 2
+# Post-training hub specification, version 2
 
-This document makes the supplied design concrete. The reference implementation
-must be executable on a CPU-only fresh checkout. Scientific validity of real
-training/evaluation is outside CPU qualification; simulated artifacts carry
-`simulation: true` through all descendants and cannot qualify real releases.
+This document makes the revised 17 December 2026 design concrete. The hub owns
+T4.6 coordination, campaign configuration, cross-repository contracts and QA.
+Domain repositories own data processing, training/RL, weight conversion and
+canonical evaluation. The implementation includes CPU fixtures and qualified
+single-device GPU diagnostics; these do not by themselves qualify real releases.
+Simulated artifacts carry `simulation: true` through all descendants.
+
+## 0. Campaign entry point and domain ownership
+
+The human front door is `models/<line>/<release>/campaign.yaml`. The maintained
+Prelude proposal is `models/prelude/next/`. It names model, data, native training,
+evaluation, experiment and release files explicitly. Scientific choices live
+there; local paths and cluster settings are separate bindings. Native training
+settings stay in the owning engine's format rather than a second hub training
+language. The hub may host the strict SFT canonicalizer and checkpoint QA until
+they have dedicated domain repositories.
+
+`hub campaign check CAMPAIGN` resolves the authored files without running or
+downloading anything. It reports domain owners, immutable references and open
+bindings. A syntactically valid proposal is not an approved dataset, launch,
+canonical comparison or release. `hub campaign prepare CAMPAIGN --bindings FILE
+--output NEW_DIRECTORY` prepares a bounded local-data configuration handoff to
+the pinned `OpenEuroLLM/post-training` checkout. Preparation is explicit and
+never submits a job. It verifies supported local inputs and retains their
+identities, leaving runtime verification and the existing execution-site layer
+separate. Native input path hashes alone do not authenticate upstream model
+provenance or satisfy dataset admission.
+
+The judge experiment in this model home is an authored proposal, not a reference
+`experiment` artifact accepted by `hub freeze`. The existing fixture/GPU evidence
+flow below remains available while the real domain bridges are qualified.
+Never remove simulation markers or reuse diagnostic decisions as production
+recommendations to bridge this gap.
+
+Canonical evaluation belongs to `OpenEuroLLM/oellm-eval` and the consortium policy
+tracked in Taskboard #464. The current policy discussion is not an adopted frozen
+suite. A campaign must pin its selected protocol and capture submitted, resolved
+and runtime-effective settings before making selection claims. The local greedy
+GPU screen tests execution and receipt contracts only.
+
+Released-checkpoint QA must verify weight/config and RoPE consistency, declared
+Transformers 4/5 compatibility, tokenizer and GGUF conversion, LICENSE/model-card
+hygiene, and configurable mode, language, tool and identity probes. Each requires
+retained evidence and a policy-defined pass/warn disposition. The model home's
+`release/requirements.yaml` records these requirements; it is not an implemented
+release validator or an approval receipt.
 
 ## 1. Authoring and layout
 

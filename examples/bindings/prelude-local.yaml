@@ -1,0 +1,9 @@
+# Copy outside tracked configuration and replace each path with your local inputs.
+# Paths resolve relative to this file. No command downloads these assets.
+schema_version: 1
+post_training_checkout: /path/to/pinned/post-training
+model_path: /path/to/prelude-base
+tokenizer_path: /path/to/tokenizer-256k
+train_data: /path/to/reviewed-subset.jsonl
+chat_template: /path/to/qwen3.jinja
+output_root: /path/to/owned/run-output

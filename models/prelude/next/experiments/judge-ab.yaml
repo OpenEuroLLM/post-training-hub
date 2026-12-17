@@ -1,0 +1,23 @@
+schema_version: 1
+kind: ablation_plan
+owner: OpenEuroLLM/post-training-hub
+hypothesis: A calibrated data-quality judge improves EU fluency without degrading reasoning or tool use.
+baseline:
+  data_policy: reviewed_cleaning
+  judge: null
+treatment:
+  data_policy: reviewed_cleaning_and_quality_judge
+  judge: null
+allowed_differences: [data_selection]
+budget:
+  matched_unit: non_padding_input_tokens_committed
+  disclose: [supervised_tokens, optimizer_steps, unique_rows, effective_epochs_per_source, language_shares]
+controls:
+  - Identical canonical population before judging
+  - Identical model, tokenizer, template and training settings
+  - Same frozen evaluation round for both checkpoint arms
+  - Missing or failed judgments never become passing observations
+pending:
+  - Choose and pin both selection policies and real judge recipes
+  - Bind one reviewed canonical population and verify complete sidecar joins
+  - Verify matched actual exposure before interpreting a quality difference
