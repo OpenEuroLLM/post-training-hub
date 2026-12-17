@@ -12,6 +12,29 @@ import re
 from prelude_hub.execution import JobSpec, Site, SlurmAllocationBackend
 
 
+def file_fact(path):
+    with path.open("rb") as stream:
+        return {"bytes": path.stat().st_size,
+                "sha256": "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest()}
+
+
+def bind_worker(attempt, execution, journal):
+    worker = json.loads((attempt / "gpu-smoke.json").read_text())
+    step = execution.get("scheduler", {}).get("step", {})
+    scheduler = worker.get("scheduler", {})
+    checks = {
+        "worker_source": worker.get("worker_sha256") == journal["worker_sha256"],
+        "image": worker.get("image") == journal["image"],
+        "allocation": scheduler.get("SLURM_JOB_ID") == journal["allocation_id"] == step.get("job_id"),
+        "step": bool(step.get("step_id")) and scheduler.get("SLURM_STEP_ID") == step["step_id"],
+        "real_execution": worker.get("real_gpu_execution") is True and execution.get("simulation") is False,
+        "weights_changed": worker.get("weights_changed") is True,
+        "checkpoint_roundtrip": worker.get("checkpoint_roundtrip_equal") is True,
+        "python_not_optimized": type(worker.get("python_optimize")) is int and worker["python_optimize"] == 0,
+    }
+    return checks
+
+
 def qualify(site_path, allocation, output, source_commit, backend_type=SlurmAllocationBackend):
     if not re.fullmatch(r"[0-9a-f]{40}", source_commit):
         raise ValueError("Retain the exact source commit.")
@@ -30,6 +53,14 @@ def qualify(site_path, allocation, output, source_commit, backend_type=SlurmAllo
               "worker_sha256": "sha256:" + hashlib.sha256(worker.read_bytes()).hexdigest(),
               "allocation_id": allocation, "stages": []}
     journal = output / "qualification.json"
+    # Pin the host image before launching any GPU process. The independently
+    # measured worker image must match this identity after each successful step.
+    try:
+        result["image"] = file_fact(Path(site.container))
+    except OSError as exc:
+        result.update(status="failed", error={"type": type(exc).__name__, "message": str(exc)})
+        journal.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+        return result
     journal.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
     for name in ("gpu-smoke", "timeout", "recovery"):
         attempt = output / name
@@ -49,13 +80,24 @@ def qualify(site_path, allocation, output, source_commit, backend_type=SlurmAllo
                                      "error": {"type": type(exc).__name__, "message": str(exc)}})
             journal.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
             return result
-        (attempt / "execution.json").write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
+        execution_path = attempt / "execution.json"
+        execution_path.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
         target_state = "timed_out" if name == "timeout" else "completed"
-        result["stages"].append({"name": name, "state": receipt["state"],
-                                 "expected_state": target_state, "passed": receipt["state"] == target_state})
-        result["status"] = "running" if receipt["state"] == target_state else "failed"
+        stage = {"name": name, "state": receipt["state"], "expected_state": target_state,
+                 "passed": receipt["state"] == target_state,
+                 "execution_sha256": file_fact(execution_path)["sha256"], "outputs": {}}
+        try:
+            stage["outputs"] = {path: file_fact(attempt / path)["sha256"]
+                                for path in expected if (attempt / path).is_file()}
+            if stage["passed"] and name != "timeout":
+                stage["worker_binding"] = bind_worker(attempt, receipt, result)
+                stage["passed"] = all(stage["worker_binding"].values()) and set(stage["outputs"]) == set(expected)
+        except (OSError, ValueError, TypeError, AttributeError) as exc:
+            stage.update(passed=False, error={"type": type(exc).__name__, "message": str(exc)})
+        result["stages"].append(stage)
+        result["status"] = "running" if stage["passed"] else "failed"
         journal.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
-        if receipt["state"] != target_state:
+        if not stage["passed"]:
             return result
     result["status"] = "completed"
     result["allocation_survived_step_timeout"] = True
