@@ -224,7 +224,9 @@ def _prepared(paths, config, template_hash):
 def _launcher(checkout, output, run_directory):
     # A deliberately transparent native entrypoint: no scheduler, download or
     # trainer replacement. The unique template registration is required.
-    script = f'''import fcntl, hashlib, json, pathlib, runpy, subprocess, sys
+    script = f'''import fcntl, hashlib, json, os, pathlib, runpy, subprocess, sys
+for name, value in {{"HF_HUB_OFFLINE": "1", "HF_DATASETS_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "WANDB_MODE": "disabled"}}.items():
+    os.environ[name] = value
 root = pathlib.Path({str(checkout)!r})
 handoff = pathlib.Path({str(output)!r})
 if sys.argv[1:] != ["--config", str(handoff / "config.yaml")]:
@@ -312,7 +314,7 @@ def prepare_campaign(path: Path, bindings: Path, output: Path) -> dict:
              "source.jsonl": raw, "upstream-template.jinja": upstream, "effective-template.jinja": effective,
              "prepared.jsonl": b"".join(canonical_json(row) + b"\n" for row in rows), "preparation.json": canonical_json(prepared),
              "command.json": canonical_json({"argv": argv, "cwd": str(checkout), "site_binding": "separate; use an owned allocation and qualified worker environment"}),
-             "README.md": b"# Prepared native SFT handoff\n\nInspect config.yaml, preparation.json and command.json before running. Use launch.py: it registers the corrected prefix template before calling native post-training. The launcher refuses existing run output. No scheduler submission, model loading or training was performed. Local asset hashes do not authenticate the declared remote revisions. Data admission, worker qualification, evaluation and release approval remain separate.\n"}
+             "README.md": b"# Prepared native SFT handoff\n\nInspect config.yaml, preparation.json and command.json before running. Use launch.py with Python 3.11 or later: it registers the corrected prefix template before calling native post-training. The launcher refuses existing run output and rechecks tokenizer files and exact tokens/masks in the worker. Model-file hashes are recorded during preparation but are not reverified at launch. Dataset-loader behavior still requires qualification in the selected worker environment. No scheduler submission, model loading or training was performed. Local asset hashes do not authenticate the declared remote revisions. Data admission, worker qualification, evaluation and release approval remain separate.\n"}
     body = {"schema_version": 1, "kind": "native_campaign_handoff", "campaign": authored["name"], "status": "prepared_only",
             "adapter": "post-training-prelude-prefix@1", "runtime_qualified": False, "release_eligible": False,
             "authored_files": pins, "bindings": binding_pin, "training_owner": documents["training"]["owner"],
@@ -335,6 +337,6 @@ def prepare_campaign(path: Path, bindings: Path, output: Path) -> dict:
         if stage.exists():
             shutil.rmtree(stage)
     return {"campaign": authored["name"], "status": "prepared_only", "output": str(output), "handoff_id": manifest["handoff_id"],
-            "source_rows": len([line for line in raw.splitlines() if line.strip()]), "prepared_examples": len(rows),
+            "source_rows": len([line for line in raw.split(b"\n") if line.strip()]), "prepared_examples": len(rows),
             "runtime_qualified": False, "release_eligible": False, "argv": argv,
             "next": "Review the prepared files and qualify the native consumer/runtime before executing command.json in your site environment."}

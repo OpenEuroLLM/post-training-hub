@@ -585,6 +585,35 @@ def test_launcher_refuses_worker_tokenizer_semantics_drift(native_launcher, tmp_
     assert "native boundary reached" not in result.stdout
 
 
+def test_launcher_sets_offline_flags_before_transformers_import(native_launcher):
+    args, env, output, _ = native_launcher
+    manifest = json.loads((output / "manifest.json").read_text())
+    native = Path(manifest["local_paths"]["post_training_checkout"])
+    (native / "scripts/train.py").write_text(
+        "import json, os\n"
+        "from huggingface_hub.constants import HF_HUB_OFFLINE\n"
+        "print(json.dumps({'cached_hf_offline': HF_HUB_OFFLINE, 'flags': {name: os.environ.get(name) "
+        "for name in ('HF_HUB_OFFLINE', 'HF_DATASETS_OFFLINE', 'TRANSFORMERS_OFFLINE', 'WANDB_MODE')}}))\n"
+    )
+    inherited = {
+        key: value
+        for key, value in env.items()
+        if key
+        not in {"HF_HUB_OFFLINE", "HF_DATASETS_OFFLINE", "TRANSFORMERS_OFFLINE", "WANDB_MODE"}
+    }
+    result = subprocess.run(args, env=inherited, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == {
+        "cached_hf_offline": True,
+        "flags": {
+            "HF_HUB_OFFLINE": "1",
+            "HF_DATASETS_OFFLINE": "1",
+            "TRANSFORMERS_OFFLINE": "1",
+            "WANDB_MODE": "disabled",
+        },
+    }
+
+
 def test_launch_command_pins_accelerate_defaults(inputs):
     path, binding, output = inputs
     result = campaign.prepare_campaign(path, binding, output)
