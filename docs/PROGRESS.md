@@ -4,20 +4,30 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
-The CPU reference has passed acceptance on frozen candidate `2f3aef3`.
+The original CPU reference passed acceptance on frozen candidate `2f3aef3`.
+The GPU/WP3 extension is still undergoing final qualification; it is not yet the
+accepted replacement. [GPU_QUALIFICATION.json](GPU_QUALIFICATION.json) retains
+the separate execution evidence and pending gates.
 
-**WP3 integration follow-up (17 December):** The accepted reference still runs
-most data processing in hub-local code. Upstream pipeline reuse is not complete.
-The next integration must reuse compatible WP3 tools, beginning with
-`training-data-packer`, while keeping canonical conversations and data processing
-independent of the training backend. This clarification is recorded in
-[NORTH_STAR.md](../NORTH_STAR.md); the acceptance results below describe the
-existing CPU reference, not a qualified WP3 adapter.
+As of 17 December, actual pinned WP3 `lint`, `release` and `merge` execute on tiny
+fixtures through the independent packaging adapter. The tiny-model TensorWave
+campaign passed all 22 stages, including real training, resume, fork, generation,
+comparison and independent portable evidence handoff. Prelude 9B completed real
+partial training, resume, treatment, generation and comparison on three synthetic
+source rows. The owned GPU allocation has been released.
 
-The user has now authorized one TensorWave Slurm node for real GPU integration.
-That work is in progress, with environment bindings kept separate so LUMI can
-follow as a second site. The CPU acceptance below remains the retained baseline;
-real GPU and WP3 integration need their own receipts and qualification.
+Prelude's CPU native-file verification and report completion remain pending.
+Repeated checkpoint hashing made the original comparison take about 100 minutes;
+an operation-scoped optimization is undergoing independent review and testing.
+The original controller journal and execution pins are preserved separately from
+the continuation's verifier/reporting code. Fresh 44+4 Luna/Terra acceptance and a
+complete CPU test run on the final frozen candidate remain required. Earlier
+transport failures and grader failures retain their original outcomes.
+
+Scientific recipes remain separate from site bindings. The fictional-release
+GitHub rehearsal follows final acceptance; LUMI remains gated after that work.
+
+The following figures describe the retained original CPU baseline:
 
 - **Offline qualification:** All **2,220 tests passed**, covering **100% of 9,300 package statements and 3,484 branches**. The actual Prelude CPU consumer has six passing cases; the fresh author/reviewer journey passed all 32 commands. The scientific implementation is unchanged from those separate checks.
 - **Fresh live acceptance:** **44/44 Luna/Terra cells and 74/74 stages passed**, including every composed campaign and both review directions. Independent verification rechecked retained workspaces, receipts, reports, versions and budgets. The [final matrix](AGENT_MATRIX_FINAL.json) contains original grades from this one frozen candidate; earlier failed grades remain in their historical ledgers.
@@ -38,7 +48,7 @@ The replacement is on `codex/prelude-reference-hub` in `OpenEuroLLM/post-trainin
 
 ## Explicit boundaries
 
-- **CPU reference only:** Passing CPU checks does not qualify real GPUs, cluster/Slurm deployments, shared-storage durability, or training convergence.
+- **Bounded qualification:** CPU checks do not qualify a cluster. The separate TensorWave trials cover a single-device workflow with synthetic data, not model quality, convergence, distributed execution, shared-storage durability or LUMI.
 - **No producer authentication:** Internal receipt and lineage checks cannot authenticate a fabricated root history.
 - **No uploads or full corpora:** No command uploads datasets, models, or artifacts, and full corpora are never downloaded. Bounded sample parsing never approves a dataset for final training; inaccessible local and restricted sources remain explicit.
 
