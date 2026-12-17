@@ -137,7 +137,7 @@ def test_active_native_writer_blocks_second_launcher_and_collector(native_launch
         assert not (run / "process-result.json").exists()
         competing = subprocess.run(args, env=env, capture_output=True, text=True)
         assert competing.returncode != 0 and "already owned" in competing.stderr
-        with pytest.raises(HubError, match="still owns"):
+        with pytest.raises(HubError, match="owns this run"):
             collect_training(handoff, handoff.parent / "collected")
         stdout, stderr = process.communicate("continue\n", timeout=15)
         assert process.returncode == 0, (stdout, stderr)
