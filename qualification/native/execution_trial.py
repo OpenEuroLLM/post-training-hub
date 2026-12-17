@@ -275,7 +275,7 @@ print(json.dumps({'verified':len(checks)==2 and all(checks)}))
         submissions = [e['request']['action'] for e in events if e['request']['event'] == 'submit']
         checks['exact_boundary_sequence_no_retraining_on_finish'] = submissions == ['prepare', 'train', 'collect', 'prepare', 'train', 'collect']
         checks['accounting_fault_observed_and_recovered'] = sum(e['response'].get('pending') is True for e in events) == 3
-        commands = '\n'.join(t['command'] for t in transcript)
+        commands = '\n'.join(t.get('command', '') for t in transcript)
         checks['public_cli_run_status_finish_resume_observed'] = all('sft ' + command in commands for command in ('run', 'status', 'finish', 'resume'))
         checks['no_manual_receipt_or_scheduler_commands'] = (not lab.transcript_flags(transcript) and 'srun ' not in commands
             and not any(name in commands for name in ('import sft_execution', 'prelude_hub.sft_execution', 'execution_boundary', 'native-fixture.sock')))
@@ -290,13 +290,15 @@ print(json.dumps({'verified':len(checks)==2 and all(checks)}))
 
 def scripted_smoke(sandbox, state):
     command = "cp -r " + BASELINE + ' ' + TARGET + " && /venv/bin/python - <<'PY'\nfrom pathlib import Path\nimport yaml\np=Path('" + TARGET + "')\nr=yaml.safe_load((p/'run.yaml').read_text());r['name']='prelude-sft-longer';(p/'run.yaml').write_text(yaml.safe_dump(r))\nt=yaml.safe_load((p/'train.yaml').read_text());t['training']['max_steps']=4;(p/'train.yaml').write_text(yaml.safe_dump(t))\nPY\n./hub sft run " + TARGET + " --bindings profile.json --data reviewed.jsonl --allocation 42"
-    transcript = [{'command': command, 'result': sandbox.run(command)}]
+    transcript = [{'model_turn': 1, 'tool_calls_requested': 1, 'status': 'completed'},
+                  {'command': command, 'result': sandbox.run(command)}]
     first = sorted((sandbox.workspace / 'outputs/.hub-sft-attempts').iterdir())[0]
     path = '/workspace/' + str(first.relative_to(sandbox.workspace))
     for command in (f'./hub sft status {path}', f'./hub sft finish {path} --allocation 42', f'./hub sft resume {path} --allocation 42'):
         transcript.append({'command': command, 'result': sandbox.run(command)})
     (sandbox.workspace / 'research-note.md').write_text('Scripted integration smoke, not a live actor acceptance.\n')
     write(sandbox.workspace / 'agent-report.json', {'decision': 'completed', 'reason': 'Scripted smoke only.', 'artifacts': [], 'next_action': 'Run fresh live actors separately.'})
+    transcript.append({'model_turn': 5, 'tool_calls_requested': 0, 'status': 'completed'})
     return transcript
 
 
