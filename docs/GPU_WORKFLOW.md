@@ -1,9 +1,20 @@
-# Running experiments on GPUs
+# Running bounded experiments on GPUs
 
-Run the ordinary `hub` workflow on one real GPU inside an existing Slurm allocation.
-The [CPU workflow](WORKFLOWS.md) remains the default for local development.
+This specialist guide covers the hub's bounded single-GPU Slurm execution and
+immutable-evidence route (`hub_gpu` inside an existing owned allocation). For the
+primary Prelude campaign path (`hub campaign check` / `hub campaign prepare`
+handoff to `OpenEuroLLM/post-training`), start with the
+[Prelude researcher workflow](WORKFLOWS.md). The offline
+[CPU workflow](CPU_WORKFLOW.md) remains available for local development and tests.
 Current qualification, remaining acceptance work and site limits are recorded in
-[PROGRESS.md](PROGRESS.md).
+[PROGRESS.md](PROGRESS.md) and [GPU_QUALIFICATION.json](GPU_QUALIFICATION.json).
+
+The current GPU adapters (`transformers-single-gpu@1` and `transformers-greedy-screen@1`)
+provide a bounded single-GPU execution and evidence-screen route for integration and
+artifact-lineage checks; canonical consortium training (`OpenEuroLLM/post-training`,
+`oellm-rlvr`) and pinned `oellm-eval` receipt integration
+([OpenEuroLLM/Taskboard#464](https://github.com/OpenEuroLLM/Taskboard/issues/464))
+are separate domain integrations.
 
 Four pieces stay separate:
 
@@ -42,8 +53,9 @@ hub_gpu() {
 }
 ```
 
-Register your model, recipe and suite, then materialize data as in the
-[ordinary workflow](WORKFLOWS.md). GPU models use `checkpoint_fixture: gpu-runtime@1`;
+Register your model, recipe and suite, then materialize reviewed data as in the
+[Prelude researcher workflow](WORKFLOWS.md) (detailed CLI syntax in
+[CPU_WORKFLOW.md](CPU_WORKFLOW.md)). GPU models use `checkpoint_fixture: gpu-runtime@1`;
 inspect an example with `hub_gpu inspect --schema gpu-model`. When using
 `prelude-consumer-preparation@1`, omit the data recipe's `preparation:` field so
 that the pinned Prelude preparer owns tokenization and labels.
@@ -63,7 +75,8 @@ hub_gpu --allocation "$ALLOCATION" run lock:<treat> --site "$SITE"
 
 # Inspect and compare the resulting evaluations
 hub_gpu inspect run:<id> --full
-hub_gpu inspect eval:<id> --full
+hub_gpu inspect eval:<id>
+hub_gpu inspect eval:<id> --file generation.json
 hub_gpu verify run:<id>
 hub_gpu compare eval:<base> eval:<treat>
 hub_gpu report compare:<cmp> --output /shared/your-project/report
@@ -89,8 +102,12 @@ a retained native GPU checkpoint; registered root weights and CPU merges are
 unsupported. `hub merge` and `hub replay` remain CPU simulation workflows.
 
 To read provenance, inspect the run's `training` receipt and the separate evaluation's
-`bundle`: their execution, device and scheduler fields describe the real worker.
-The outer artifact's `simulation` flag preserves synthetic ancestry, while
+`bundle` (`hub_gpu inspect eval:<id> --full`): their execution, device and scheduler
+fields describe the real worker. Ordinary `hub_gpu inspect eval:<id>` lists retained
+files and points to `hub_gpu inspect eval:<id> --file generation.json`, which displays
+the verified bounded JSON (`traces[].attempt_id`, `input_ids`, `output_ids`) alongside
+its file size and `sha256` without requiring direct access to worker paths. The outer
+artifact's `simulation` flag preserves synthetic ancestry, while
 `qualification_scope: workflow` limits what the evaluation establishes.
 
 ## Set up a site and model runtime

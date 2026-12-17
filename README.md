@@ -1,62 +1,58 @@
-# Prelude Hub
+# OpenEuroLLM Post-Training Hub
 
-Prelude Hub is a reproducible post-training workflow for research teams running parallel model lines across clusters. Declare a scientific change in flat YAML, preview its data and budget impact before spending compute, freeze immutable locks, and hand off verifiable evidence without overwriting history.
+**OpenEuroLLM Post-Training Hub** is the thin T4.6 coordination, configuration, and QA-enforcement hub for post-training campaigns. It holds per-model campaign homes (`models/<line>/<release>/`), versioned contracts, immutable locks/receipts, and validation gates, while specialized OpenEuroLLM repositories own data pipelines, training/RL engines, and canonical evaluation execution.
 
-**Start offline:** The default CPU workflow needs no GPUs, weights, or credentials. Opt-in single-GPU Slurm execution is covered in [the GPU guide](docs/GPU_WORKFLOW.md); current qualification and scope limits live in [PROGRESS.md](docs/PROGRESS.md).
+## Proposed Prelude campaign (`models/prelude/next/`)
 
-## Quick start (CPU only, ~2 minutes)
-
-Requirements: Python 3.12+ and [`uv`](https://docs.astral.sh/uv/). No GPUs, model weights, or remote credentials are needed.
+Install the pinned controller with `uv sync --locked`, then inspect the proposed Prelude campaign and prepare a bounded local-data SFT configuration handoff for a pinned `OpenEuroLLM/post-training` checkout:
 
 ```bash
-# 1. Install pinned dependencies
-uv sync --locked
+# 1. Read-only campaign inspection: pins, owners, and readiness facts
+uv run hub campaign check models/prelude/next/campaign.yaml
 
-# 2. Verify local readiness (CPU tokenizer, loss masks, and configured adapter subprocesses)
-uv run hub doctor
-
-# 3. Run the end-to-end two-arm CPU demo in a fresh directory
-uv run hub demo --workspace /tmp/prelude-demo
+# 2. Compile an editable native SFT config handoff (fresh output dir; no downloads or launch)
+uv run hub campaign prepare models/prelude/next/campaign.yaml \
+  --bindings /private/prelude-bindings.yaml \
+  --output /work/prelude-run-001
 ```
 
-To start an editable campaign instead of the demo, run `uv run hub init /tmp/prelude-work` (or `uv run hub init . --in-place` inside an existing Git checkout), then follow [**docs/WORKFLOWS.md**](docs/WORKFLOWS.md).
+See [`models/prelude/next/README.md`](models/prelude/next/README.md) and [`examples/bindings/prelude-local.yaml`](examples/bindings/prelude-local.yaml) for local bindings and the emitted native config/`launch.py` handoff, and [**docs/WORKFLOWS.md**](docs/WORKFLOWS.md) for the full researcher workflow. The campaign home holds seven authored YAML files: [`campaign.yaml`](models/prelude/next/campaign.yaml) (`campaign`), [`model.yaml`](models/prelude/next/model.yaml) (`model`), [`configs/data.yaml`](models/prelude/next/configs/data.yaml) (`data_plan`, referencing [`examples/catalog/dataset-inventory.json`](examples/catalog/dataset-inventory.json)), [`configs/sft.yaml`](models/prelude/next/configs/sft.yaml) (`training_plan`), [`configs/evaluation.yaml`](models/prelude/next/configs/evaluation.yaml) (`evaluation_plan`), [`experiments/judge-ab.yaml`](models/prelude/next/experiments/judge-ab.yaml) (`ablation_plan`, proposed next controlled experiment), and [`release/requirements.yaml`](models/prelude/next/release/requirements.yaml) (`release_requirements`).
 
-## What the CPU workflow exercises
+## Ownership: thin hub vs. domain repositories
 
-| Real work | Simulated work (`simulation: true`) |
-|---|---|
-| Bounded data parsing, cleaning, deduplication, admission checks, selection and mixing | LLM quality judgments and generated evaluation answers |
-| Tokenization, chat templates and loss-mask validation | Training optimizer steps, checkpoint weights and model merges |
-| Immutable storage, checkpoint lineage, evidence verification and technical reports | Scheduler submission and optional synthetic measurements |
+| Layer | Owning OpenEuroLLM repo(s) | What lives in `post-training-hub` |
+|---|---|---|
+| **Data & sidecars** | WP3 references (`training-data-catalogue`, `training-data-collection`, `training-data-packer`) & post-training repos (`post-training-decontamination`, `decontamination-benchmarks`, `posttraining-translation`, `openeurollm-model-identity`, `prelude-rl-environments`) | Pinned snapshots, sidecar schemas, dataset-admission reviews, selection/mix recipes |
+| **SFT canonicalizer & QA** | Starts in `post-training-hub` (data -> multi-backend training boundary; movable later) | Canonical conversation schema, fail-closed adapters, tokenizer/collator loss-mask tests, permanent contract/drift validators |
+| **Training, RL & conversion** | `OpenEuroLLM/post-training`, `oellm-rlvr`, `megatron-to-hf` | Campaign configs, native config handoff, immutable locks, lineage/consumption receipts |
+| **Canonical evaluation** | Pinned `oellm-eval`, `JudgeArena`, upstream harnesses, consortium policy ([OpenEuroLLM/Taskboard#464](https://github.com/OpenEuroLLM/Taskboard/issues/464)) | Campaign suite configs, execution-receipt validation, per-example bundle checks, comparisons |
+| **Released-checkpoint QA** | `post-training-hub` | Pre-publication QA gates in [`models/prelude/next/release/requirements.yaml`](models/prelude/next/release/requirements.yaml) |
 
-Simulation stays visible in every descendant artifact. Passing this workflow establishes software behavior; scientific claims need real measurements and their own review. The hub does not download full corpora or upload data, models or evidence.
+## Current readiness
 
-## Five concepts to keep in mind
-
-1. **Authored files and runtime state.** Keep scientific YAML, code, reusable site templates and team decisions in Git. Generated artifacts belong in the ignored `.hub/` store; filled private site bindings stay outside Git.
-2. **Data recipes and mixes.** Recipes describe canonicalization, cleaning, judging and selection; mixes combine their pinned results with explicit weights. Admission rules follow every source into its descendants.
-3. **Experiments and locks.** An experiment states a hypothesis and the permitted difference between two arms. Commit code and authored inputs before freezing; locks pin what actually runs and reject implementation drift.
-4. **Science and execution.** Framework adapters define training and evaluation behavior, while site files bind scheduler, paths and worker environment. Moving a lock to another site preserves its scientific choices when the pinned code and numerical runtime stay the same.
-5. **Lineage and team decisions.** Remaining-data queries follow a checkpoint's ancestry, and review packets carry independently verifiable evidence. Reviewed Git decision files own the team's recommendation; local proposals remain distinct.
+- **Available locally:** `hub campaign check` and `hub campaign prepare` (configuration handoff only—no downloads, scheduling, native execution, or runtime/release certification), bounded dataset sampling, SFT canonicalization, dataset admission, review packets, and report exports.
+- **Pending domain bindings:** Qualified `oellm-eval` receipt adapter (local greedy generation is a bounded execution screen only) and automated checks for pending gates in [`models/prelude/next/release/requirements.yaml`](models/prelude/next/release/requirements.yaml) (RoPE 4.x/5.x parity, tokenizer/GGUF conversion, `LICENSE`/model-card lint, identity/mode probes).
+- **Bounded single-GPU reference route:** Documented separately in [**docs/GPU_WORKFLOW.md**](docs/GPU_WORKFLOW.md) (1 GPU, offline local weights, TensorWave synthetic-row trials; LUMI unqualified; live status in [`docs/PROGRESS.md`](docs/PROGRESS.md) and [`docs/GPU_QUALIFICATION.json`](docs/GPU_QUALIFICATION.json)).
 
 ## Guides
 
-| Guide | Start here when you want to... |
+| Guide | Purpose |
 |---|---|
-| [**docs/WORKFLOWS.md**](docs/WORKFLOWS.md) | Run the daily CLI loop, materialize/mix data, backtrack after discoveries, find a release among many runs, merge/evaluate, or recover from errors |
-| [**docs/GPU_WORKFLOW.md**](docs/GPU_WORKFLOW.md) | Run, resume, fork and evaluate on a real GPU, or set up a site and pinned worker runtime |
-| [**docs/DATASET_REVIEW.md**](docs/DATASET_REVIEW.md) | Review dataset quality, decompose aggregates, apply the license allowlist & Llama restriction, and bind `--review` before proposing data |
-| [**docs/COLLABORATION.md**](docs/COLLABORATION.md) | Work across dev/HPC checkouts, commit before freezing, hand off `hub review` packets, verify/reproduce as a reviewer, and export team Git decisions |
-| [**docs/REPORTS.md**](docs/REPORTS.md) | Export, verify, and safely read deterministic CSV/JSON/LaTeX technical-report tables (`hub report`) |
-| [**docs/ADAPTERS.md**](docs/ADAPTERS.md) | Register or swap training/evaluation framework bridges, compare frameworks, and understand the request/result port contract |
-| [**docs/REFERENCE.md**](docs/REFERENCE.md) | Browse executable contracts, maintainer operations, sample coverage, qualification snapshots, and project history |
+| [**docs/WORKFLOWS.md**](docs/WORKFLOWS.md) | Primary Prelude path: `campaign check`/`prepare`, dataset admission, canonical eval, release QA |
+| [**docs/DATASET_REVIEW.md**](docs/DATASET_REVIEW.md) | Aggregate decomposition, multilingual quality review, license allowlist & Llama restriction |
+| [**docs/COLLABORATION.md**](docs/COLLABORATION.md) | Commit-before-freeze PR loop, private `hub review` packets, Git team decisions |
+| [**docs/REPORTS.md**](docs/REPORTS.md) | Deterministic CSV/JSON/LaTeX technical-report exports (`hub report`) |
+| [**docs/GPU_WORKFLOW.md**](docs/GPU_WORKFLOW.md) | Bounded single-GPU Slurm lock/resume/fork/evidence-screen route (`hub_gpu`, `configure.py`) |
+| [**docs/ADAPTERS.md**](docs/ADAPTERS.md) | Training, evaluation, and optional WP3 `training-data-packer` adapters |
+| [**docs/CPU_WORKFLOW.md**](docs/CPU_WORKFLOW.md) | Offline CPU dev loop (`hub demo`, `hub init`, `hub doctor`), backtracking, error recovery, full CLI index |
+| [**docs/REFERENCE.md**](docs/REFERENCE.md) | Executable contracts, sample coverage, maintainer operations, qualification ledgers |
 
-## Running local tests
+## Local development and offline tests
+
+Requires Python 3.12+ and [`uv`](https://docs.astral.sh/uv/). `hub doctor`, `hub init`, and `hub demo` are offline CPU development commands, not GPU provisioning.
 
 ```bash
-# Offline CPU test suite (no credentials, GPUs, or downloads)
-uv run pytest
-
+uv sync --locked && uv run pytest && uv run hub doctor
 ```
 
-The separately pinned Prelude tokenizer and TRL collator check is documented in [PRELUDE_CONSUMER.md](docs/PRELUDE_CONSUMER.md).
+See [**docs/CPU_WORKFLOW.md**](docs/CPU_WORKFLOW.md) for the offline walkthrough and [**docs/PRELUDE_CONSUMER.md**](docs/PRELUDE_CONSUMER.md) for the pinned Prelude tokenizer/TRL collator check.
