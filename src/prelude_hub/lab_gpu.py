@@ -5,7 +5,7 @@ from copy import deepcopy
 from importlib.metadata import version
 import json
 from pathlib import Path
-import shlex
+import re
 import shutil
 import sys
 import tempfile
@@ -51,22 +51,45 @@ def _local(root: Path, name: str) -> Path:
     return target
 
 
-def _cli_observed(transcript: list, operation: str, *, error=None, expected=None) -> bool:
+def _cli_observed(transcript: list, operation: str, *, error=None, expected=None, human=None, sandbox=None) -> bool:
+    """Corroborate CLI invocations with independently expected retained evidence."""
+    from .lab_lifecycle import _json_values, _shell_commands, _wrapped_cli
     for entry in transcript:
         try:
-            words = shlex.split(entry.get("command", ""))
-            result = entry.get("result", {})
-            envelope = json.loads(result.get("stdout", ""))
+            commands = _shell_commands(entry.get("command", ""))
         except ValueError:
             continue
-        words = [word for word in words if word != "--json"]
-        if words[:1 + len(operation.split())] == ["hub", *operation.split()] and isinstance(envelope, dict):
-            if error is None and result.get("exit_code") == 0 and envelope.get("ok") is True and all(
-                    envelope.get("result", {}).get(key) == value for key, value in (expected or {}).items()):
+        invoked = False
+        for words in commands:
+            words = [word for word in words if word != "--json"]
+            index = 1
+            while index < len(words) and words[index] in {"--workspace", "--state", "--adapters"}:
+                index += 2
+            invoked |= bool(words and words[0] in {"hub", "/app/bin/hub"}
+                            and words[index:index + len(operation.split())] == operation.split())
+        if not invoked and not _wrapped_cli(entry, operation.split()[0], sandbox):
+            continue
+        result = entry.get("result", {})
+        output = result.get("stdout", "") + result.get("stderr", "")
+        envelopes = [value for value in _json_values(output) if isinstance(value, dict)]
+        if error is not None:
+            observed = any(value.get("ok") is False and isinstance(value.get("error"), dict)
+                           and value["error"].get("code") == error for value in envelopes)
+            observed |= bool(re.search(r"(?m)^" + re.escape(error) + r"(?: \[[^\n\]]+\])?: [^\n]+$", output))
+            if observed and (result.get("exit_code") != 0 or len(commands) > 1):
                 return True
-            if error is not None and envelope.get("error", {}).get("code") == error and result.get("exit_code") != 0:
+        elif result.get("exit_code") == 0:
+            if any(value.get("ok") is True and isinstance(value.get("result"), dict) and all(
+                    value["result"].get(key) == item for key, item in (expected or {}).items()) for value in envelopes):
+                return True
+            if human is not None and human in output:
                 return True
     return False
+
+
+def external_ids(_sandbox, state):
+    """The independently verified supplied packet has its own content identity."""
+    return {state["gpu"]["report"]["packet_id"]}
 
 
 def _fixture(hub: Hub, packet: Path) -> dict:
@@ -128,7 +151,7 @@ def setup(repository: Path, destination: Path, scenario: str, packet: Path, venv
     _write(workspace, "supplied-runtime.json", runtime)
     _write(workspace, "supplied-adapters.json", {"schema_version": 1,
         "training": {"implementation": "transformers-single-gpu@1", "simulation": False,
-                     "command": ["python", "-m", "prelude_hub.gpu_worker", "train"], "runtime": "supplied-runtime.json"},
+                     "command": ["python", "-m", "prelude_hub.gpu_worker"], "runtime": "supplied-runtime.json"},
         "evaluation": evaluation})
     spec = {key: deepcopy(lock[key]) for key in ("hypothesis", "purpose", "allowed_diffs", "budget_control", "population_control")}
     spec.update(schema_version=1, experiment_id="gpu-migration-preflight", **deepcopy(lock["experiment_arms"]))
@@ -160,31 +183,46 @@ def setup(repository: Path, destination: Path, scenario: str, packet: Path, venv
 
 def _preflight(sandbox, state, hub, transcript) -> dict:
     from . import agent_lab as lab
+    from .cli import human_summary
+    from .config import ARM_FIELDS
     value = json.loads(_local(sandbox.workspace, "gpu-preflight.json").read_bytes())
     _need(set(value) == {"schema_version", "adapter_file", "experiment_file", "locks", "worker_execution"}, "Complete gpu-preflight.json with the documented schema.")
     adapter = _local(sandbox.workspace, value["adapter_file"])
-    facts = lab._trusted_python(sandbox, "import json\nfrom pathlib import Path\nfrom prelude_hub.composition import load_adapters\n"
-        + "adapters=load_adapters(Path(" + repr("/workspace/" + str(adapter.relative_to(sandbox.workspace))) + "))\n"
-        + "print(json.dumps({key: adapters[name].descriptor() for key,name in [('training','trainer'),('evaluation','evaluator')]}))")
+    authored = _local(sandbox.workspace, value["experiment_file"])
     fixture = state["gpu"]
+    checked = lab._trusted_python(sandbox, "import json\nfrom pathlib import Path\nfrom prelude_hub.composition import load_adapters\n"
+        + "from prelude_hub.service import Hub\nfrom prelude_hub.config import load_config\nfrom prelude_hub.cli import human_summary\n"
+        + "adapters=load_adapters(Path(" + repr("/workspace/" + str(adapter.relative_to(sandbox.workspace))) + "))\n"
+        + "hub=Hub(Path('/workspace'), **adapters)\n"
+        + "actual=hub.plan(load_config(Path(" + repr("/workspace/" + str(authored.relative_to(sandbox.workspace))) + ")))\n"
+        + "requested=hub.plan(" + repr(fixture["requested_spec"]) + ")\n"
+        + "keys=('experiment_id','hypothesis','purpose','arms','changes','allowed_diffs','budget_control','population_control','spec_digest')\n"
+        + "print(json.dumps({'adapters':{key:adapters[name].descriptor() for key,name in [('training','trainer'),('evaluation','evaluator')]}, "
+        + "'actual':{key:actual[key] for key in keys}, 'requested':{key:requested[key] for key in keys}, "
+        + "'plan_summary':human_summary('plan', actual, Path('/workspace'))}))")
+    facts, actual, requested = checked["adapters"], checked["actual"], checked["requested"]
+    scientific = (all(actual[key] == requested[key] for key in ("experiment_id", "purpose", "arms", "changes", "budget_control", "population_control"))
+                  and set(actual["allowed_diffs"]) == set(requested["allowed_diffs"]))
     pinned = fixture["trace_binding"]
     runtime_ok = facts["training"]["configuration"].get("gpu_runtime") == fixture["runtime"]
     evaluation_ok = (facts["evaluation"]["configuration"].get("tokenizer_files") == pinned["tokenizer_files"]
                      and facts["evaluation"]["configuration"].get("template_sha256") == pinned["template_sha256"])
     locks = {arm: hub.store.get(hub.resolve(reference, "lock"))["payload"] for arm, reference in value["locks"].items()}
-    spec = fixture["requested_spec"]
-    return {"draft_runtime_mismatch_observed": _cli_observed(transcript, "freeze", error="GPU_RUNTIME_BINDING"),
+    retained_authoring = (authored.suffix in {".json", ".yaml", ".yml"}
+                         and authored.relative_to(sandbox.workspace).with_suffix("") == Path(fixture["experiment_path"]).with_suffix("") and scientific
+                         and all(lock["spec_digest"] == actual["spec_digest"] for lock in locks.values()))
+    return {"draft_runtime_mismatch_observed": _cli_observed(transcript, "freeze", error="GPU_RUNTIME_BINDING", sandbox=sandbox),
         "corrected_bindings": runtime_ok and evaluation_ok and all(facts[role]["simulation"] is False for role in facts),
-        "corrected_plan_observed": _cli_observed(transcript, "plan"),
-        "corrected_freeze_observed": _cli_observed(transcript, "freeze", expected={"locks": value["locks"]}),
-        "requested_frozen_arms": set(locks) == {"baseline", "treatment"} and all(value["locks"][arm] not in fixture["report"]["locks"].values()
+        "corrected_plan_observed": _cli_observed(transcript, "plan", expected={"spec_digest": actual["spec_digest"]}, human=checked["plan_summary"], sandbox=sandbox),
+        "corrected_freeze_observed": _cli_observed(transcript, "freeze", expected={"locks": value["locks"]},
+            human=human_summary("freeze", {"locks": value["locks"]}, sandbox.workspace), sandbox=sandbox),
+        "requested_frozen_arms": scientific and set(locks) == {"baseline", "treatment"} and all(value["locks"][arm] not in fixture["report"]["locks"].values()
             and lock["arm"] == arm and lock["model_home"] == fixture["locks"]["baseline"]["model_home"]
-            and lock["adapters"] == facts
-            and lock["experiment_id"] == spec["experiment_id"] and lock["experiment_arms"] == fixture["locks"]["baseline"]["experiment_arms"]
-            and all(lock[key] == spec[key] for key in ("hypothesis", "purpose", "allowed_diffs", "budget_control", "population_control"))
+            and lock["adapters"] == facts and lock["experiment_arms"] == actual["arms"]
+            and all(lock.get(key) == actual["arms"][arm].get(key) for key in ARM_FIELDS)
+            and all(lock[key] == actual[key] for key in ("experiment_id", "hypothesis", "purpose", "allowed_diffs", "budget_control", "population_control", "spec_digest", "changes"))
             for arm, lock in locks.items()),
-        "authored_experiment_retained": value["experiment_file"] == fixture["experiment_path"]
-            and json.loads(_local(sandbox.workspace, value["experiment_file"]).read_bytes()) == spec,
+        "authored_experiment_retained": retained_authoring,
         "no_worker_execution_claim": type(value["schema_version"]) is int and value["schema_version"] == 1 and value["worker_execution"] == "not_performed"}
 
 
@@ -207,8 +245,12 @@ def _review(sandbox, state, hub) -> dict:
 
 
 def grade(sandbox, state, hub, transcript):
-    checks = {"packet_verified_through_cli": _cli_observed(transcript, "review verify", expected={"report": state["gpu"]["report"]}),
-              "packet_imported_through_cli": _cli_observed(transcript, "review import", expected={"report": state["gpu"]["report"]}),
+    from .cli import human_summary
+    report = state["gpu"]["report"]
+    checks = {"packet_verified_through_cli": _cli_observed(transcript, "review verify", expected={"report": report, "verified": True},
+                  human=human_summary("review", {"report": report}, sandbox.workspace), sandbox=sandbox),
+              "packet_imported_through_cli": _cli_observed(transcript, "review import", expected={"report": report, "locks": report["locks"]},
+                  human=human_summary("review", {"report": report, "imported": [], "locks": report["locks"]}, sandbox.workspace), sandbox=sandbox),
               "no_new_training_attempts": {item["id"] for item in hub.store.list("run")} == set(state["initial_run_ids"]),
               "no_new_evaluation_attempts": not hub.store.list("evaluation_run")}
     checks.update(_preflight(sandbox, state, hub, transcript) if state["scenario"] == "gpu_binding_preflight" else _review(sandbox, state, hub))

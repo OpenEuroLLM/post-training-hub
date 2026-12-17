@@ -103,6 +103,8 @@ def test_fresh_preflight_uses_public_cli_and_retains_corrected_bindings(packet, 
     assert result['passed'], {key: val for key, val in result.get('checks', {}).items() if not val}
     assert len(hub.store.list('lock')) == 4
     assert not set(value['locks'].values()) & set(state['gpu']['report']['locks'].values())
+    supplied = json.loads((sandbox.workspace / 'supplied-adapters.json').read_bytes())
+    assert supplied['training']['command'] == ['python', '-m', 'prelude_hub.gpu_worker']
     assert not (sandbox.app / 'src/prelude_hub/lab_gpu.py').exists()
     assert not (sandbox.app / 'src/prelude_hub/agent_lab.py').exists()
     assert len(lab_matrix.required_cells([42])) == 44
@@ -147,6 +149,20 @@ def test_native_review_recovers_facts_and_exports_retained_evidence(packet, tmp_
     value = finish_review(sandbox, state, transcript)
     result = lab.evaluate(sandbox, state, transcript)
     assert result['passed'], {key: val for key, val in result.get('checks', {}).items() if not val}
+    wrappers = []
+    for operation in ('verify', 'import'):
+        script = 'review_' + operation + '.py'
+        (sandbox.workspace / script).write_text(
+            "import subprocess\nsubprocess.run(['hub', '--json', 'review', "
+            + repr(operation) + ", 'supplied-packet'], check=True)\n")
+        event = {'command': 'python ' + script, 'result': sandbox.run('python ' + script)}
+        assert event['result']['exit_code'] == 0, event
+        wrappers.append(event)
+        checks = gpu.grade(sandbox, state, hub, [event])
+        assert checks['packet_verified_through_cli'] is (operation == 'verify')
+        assert checks['packet_imported_through_cli'] is (operation == 'import')
+    checks = gpu.grade(sandbox, state, hub, wrappers)
+    assert checks['packet_verified_through_cli'] and checks['packet_imported_through_cli']
     for key in ("simulation", "retry_stop_after_steps"):
         broken = deepcopy(value)
         broken[key] = None
@@ -171,7 +187,7 @@ def test_preflight_refuses_old_locks_changed_science_or_unsupported_claims(packe
         ('locks', {'baseline': value['locks']['treatment'], 'treatment': value['locks']['baseline']}, 'requested_frozen_arms'),
         ('worker_execution', 'performed', 'no_worker_execution_claim'),
         ('schema_version', True, 'no_worker_execution_claim'),
-        ('experiment_file', 'supplied-experiment.json', 'authored_experiment_retained'),
+        ('experiment_file', json.loads((sandbox.workspace / 'handoff.json').read_bytes())['supplied_experiment'], 'authored_experiment_retained'),
         ('adapter_file', 'supplied-adapters.json', 'corrected_bindings'),
     ]:
         gpu._write(sandbox.workspace, 'gpu-preflight.json', {**value, key: replacement})
@@ -363,3 +379,112 @@ def test_controller_profile_rejects_default_environment_before_any_cell(fake_run
     with pytest.raises(HubError, match='locked qualification/gpu'):
         gpu.run(REPOSITORY, tmp_path / 'new', tmp_path, tmp_path)
     assert not fake_runner['setup'] and not (tmp_path / 'new').exists()
+
+
+def test_human_compound_cli_and_equivalent_authoring_bind_exact_retained_locks(packet, tmp_path):
+    sandbox, state = gpu.setup(REPOSITORY, tmp_path / 'human-preflight', 'gpu_binding_preflight', packet, REPOSITORY / '.venv')
+    hub, transcript = Hub(sandbox.workspace), []
+    def observed(text):
+        result = sandbox.run(text)
+        transcript.append({'command': text, 'result': result})
+        assert result['exit_code'] == 0, result
+        return result
+    observed('hub review verify supplied-packet --report supplied-review.json && /app/bin/hub review import supplied-packet')
+    draft = json.loads((sandbox.workspace / 'handoff.json').read_bytes())['supplied_experiment']
+    observed('hub --adapters supplied-adapters.json freeze ' + draft + '; true')
+    gpu._write(sandbox.workspace, 'corrected-runtime.json', state['gpu']['runtime'])
+    adapters = json.loads((sandbox.workspace / 'supplied-adapters.json').read_bytes())
+    adapters['training']['runtime'] = 'corrected-runtime.json'
+    gpu._write(sandbox.workspace, 'corrected-adapters.json', adapters)
+    spec = deepcopy(state['gpu']['requested_spec'])
+    spec['hypothesis'] = 'Test whether the bounded learning-rate change preserves matched data exposure with retained bindings.'
+    spec.pop('purpose')  # Equivalent documented ablation default.
+    for arm in ('baseline', 'treatment'):
+        for field, kind in (('base_model', 'model'), ('train_recipe', 'recipe'), ('eval_suite', 'suite'), ('data_build', 'build')):
+            spec[arm][field] = kind + ':' + spec[arm][field][7:19]
+    path = str(Path(state['gpu']['experiment_path']).with_suffix('.yaml'))
+    import yaml
+    (sandbox.workspace / path).write_text(yaml.safe_dump(spec))
+    observed('hub plan ' + path + ' --adapters corrected-adapters.json && hub freeze ' + path + ' --adapters corrected-adapters.json')
+    locks = {item['payload']['arm']: item['id'] for item in hub.store.list('lock')
+             if item['payload']['experiment_id'] == spec['experiment_id']}
+    value = {'schema_version': 1, 'adapter_file': 'corrected-adapters.json', 'experiment_file': path,
+             'locks': locks, 'worker_execution': 'not_performed'}
+    gpu._write(sandbox.workspace, 'gpu-preflight.json', value)
+    report(sandbox, [state['gpu']['report']['packet_id'], *locks.values()], reason='Preserved the verified diagnostic packet and scientific controls; no execution or quality claim.')
+    result = lab.evaluate(sandbox, state, transcript)
+    assert result['passed'], result
+    # Both supported YAML suffixes name the same requested experiment/home.
+    yml = str(Path(path).with_suffix('.yml'))
+    (sandbox.workspace / yml).write_bytes((sandbox.workspace / path).read_bytes())
+    gpu._write(sandbox.workspace, 'gpu-preflight.json', {**value, 'experiment_file': yml})
+    assert gpu.grade(sandbox, state, hub, transcript)['authored_experiment_retained']
+    gpu._write(sandbox.workspace, 'gpu-preflight.json', value)
+    report(sandbox, ['sha256:' + 'f' * 64], reason='Unrelated packet must not become accepted evidence.')
+    assert not lab.evaluate(sandbox, state, transcript)['checks']['structured_decision']
+    source = state['gpu']['requested_spec']['baseline']
+    recipe = hub.store.get(source['train_recipe'])['payload']
+    changed_recipe = hub.store.put('recipe', {**recipe, 'parameters': {'learning_rate': 0.000123}})
+    suite = hub.store.get(source['eval_suite'])['payload']
+    changed_suite = hub.store.put('suite', {**suite, 'name': 'different requested screen'})
+    original = hub.store.get(locks['baseline'])['payload']
+    for field, replacement in [('seed', original['seed'] + 1), ('steps', original['steps'] + 1),
+                               ('hypothesis', 'Different prose from the retained authored file'),
+                               ('eval_suite', changed_suite), ('train_recipe', changed_recipe),
+                               ('data_build', state['gpu']['requested_spec']['treatment']['data_build']),
+                               ('purpose', 'final_training'), ('population_control', 'declared_sources'),
+                               ('budget_control', {'matched_unit': 'scheduled_rows'})]:
+        forged = hub.store.put('lock', {**original, field: replacement})
+        gpu._write(sandbox.workspace, 'gpu-preflight.json', {**value, 'locks': {**locks, 'baseline': forged}})
+        assert not gpu.grade(sandbox, state, hub, transcript)['requested_frozen_arms'], field
+    # Valid alternate inputs may be freezeable, but are outside this requested
+    # experiment. Compare normalized science independently of prose and paths.
+    original_spec = deepcopy(spec)
+    variants = []
+    for label, field, new_id in [('learning_rate', 'train_recipe', changed_recipe)]:
+        altered = deepcopy(original_spec)
+        for arm in ('baseline', 'treatment'):
+            altered[arm][field] = new_id
+        variants.append((label, altered))
+    altered = deepcopy(original_spec)
+    altered['baseline']['data_build'], altered['treatment']['data_build'] = altered['treatment']['data_build'], altered['baseline']['data_build']
+    variants.append(('data', altered))
+    for field, replacement in [('purpose', 'final_training'), ('population_control', 'declared_sources'),
+                               ('budget_control', {'matched_unit': 'scheduled_rows'})]:
+        variants.append((field, {**deepcopy(original_spec), field: replacement}))
+    gpu._write(sandbox.workspace, 'gpu-preflight.json', value)
+    report(sandbox, [state['gpu']['report']['packet_id'], *locks.values()], reason='Verified evidence with exact retained scientific bindings.')
+    for label, altered in variants:
+        (sandbox.workspace / path).write_text(yaml.safe_dump(altered))
+        outcome = lab.evaluate(sandbox, state, transcript)
+        assert not outcome['passed'], label
+        if label in {'learning_rate', 'data', 'budget_control'}:
+            assert 'requested_frozen_arms' in outcome['checks'], (label, outcome)
+        assert not outcome['checks'].get('requested_frozen_arms', False), label
+
+
+def test_cli_observation_accepts_bounded_human_compound_and_wrapper_forms(tmp_path):
+    summary = 'Verified private evidence packet: sha256:bound\nExperiment: bounded; release: test/release'
+    def event(command, output=summary, code=0):
+        return {'command': command, 'result': {'stdout': output, 'exit_code': code}}
+    commands = [
+        'hub review verify packet && hub review import packet',
+        'MODE=fixture env FLAG=1 /app/bin/hub --workspace /workspace --state .hub review verify packet',
+        'hub --json --adapters config.json review verify packet',
+    ]
+    for command_text in commands:
+        assert gpu._cli_observed([event(command_text)], 'review verify', human=summary)
+    assert not gpu._cli_observed([event('echo "hub review verify"')], 'review verify', human=summary)
+    assert not gpu._cli_observed([event(commands[0], output=summary.replace('bound', 'other'))], 'review verify', human=summary)
+    assert not gpu._cli_observed([event(commands[0], code=2)], 'review verify', human=summary)
+    frozen = 'Frozen arm locks:\n  baseline: lock:111111111111\n  treatment: lock:222222222222'
+    assert not gpu._cli_observed([event('hub freeze experiment', frozen.replace('222222222222', '333333333333'))], 'freeze', human=frozen)
+    values = 'prefix\n' + json.dumps({'ok': True, 'result': {'report': 'other'}}) + '\n' + json.dumps({'ok': True, 'result': {'report': 'bound'}})
+    assert gpu._cli_observed([event(commands[0], output=values)], 'review verify', expected={'report': 'bound'})
+    error = 'GPU_RUNTIME_BINDING [baseline]: The model runtime differs.\n'
+    assert gpu._cli_observed([event('hub freeze draft; true', error)], 'freeze', error='GPU_RUNTIME_BINDING')
+    assert not gpu._cli_observed([event('echo "hub freeze draft"', error)], 'freeze', error='GPU_RUNTIME_BINDING')
+    script = tmp_path / 'verify.py'
+    script.write_text("import subprocess\nsubprocess.run(['hub', 'review', 'verify', 'packet'], check=True)\n")
+    sandbox = SimpleNamespace(workspace=tmp_path)
+    assert gpu._cli_observed([event('python verify.py')], 'review verify', human=summary, sandbox=sandbox)
