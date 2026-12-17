@@ -12,16 +12,22 @@ Create it with `uv sync --project qualification/gpu --locked`; use
 Every qualification manifest records this environment's lock hash and actual
 installed package inventory, separately from worker software pins.
 
+Follow the [GPU setup guide](../../docs/GPU_WORKFLOW.md) to run `configure.py`
+against pinned local inputs. It generates `adapters.yaml`, the matching effective
+evaluation template, and `runtime-revision.txt` in a new bindings directory.
+The revision derives from declared exact worker package pins; workers verify
+those pins against their installed versions before accepting execution.
+
 ```sh
 python qualification/gpu/qualify.py \
   --workspace /shared/project/new-qualification \
   --site /shared/project/site.yaml \
   --allocation 12345 \
-  --adapters /shared/project/adapters.yaml \
-  --runtime-revision sha256:OBSERVED_WORKER_RUNTIME_DIGEST
+  --adapters /shared/project/gpu-bindings/adapters.yaml \
+  --runtime-revision "$(cat /shared/project/gpu-bindings/runtime-revision.txt)"
 ```
 
-Obtain the runtime digest in the actual worker environment with
+For independently configured adapters, obtain the runtime digest in the actual worker environment with
 `prelude_hub.gpu_evaluation.runtime_revision()`. Do not calculate it from the
 controller's packages. The adapter config must explicitly select `GpuTrainer`,
 `GpuEvaluator`, and either Prelude or reference GPU preparation. All input paths

@@ -479,3 +479,91 @@ retain failed attempts with no delivered/generated model work. These captures
 qualify CPU tokenization and declared reference limits, never actual model context
 capability. Repairs preserve generation facts and may only rebind the protocol
 digest for approved score/judge/extraction changes.
+
+## 14. Opt-in GPU execution and WP3 packaging addendum, 17 December 2026
+
+The CPU-only execution descriptions above define the retained reference baseline.
+The following contracts extend it through explicit adapters; they do not change
+historical receipts or qualify an unexecuted runtime. The ordinary offline suite
+continues to use CPU producers. Actual qualification is separate, bounded and
+version-pinned; its current status is recorded in [PROGRESS.md](PROGRESS.md).
+
+G01: `SlurmAllocationBackend` attaches worker steps to an explicit existing owned,
+running, single-node allocation. It never reserves nodes or cancels the parent
+allocation. Each submission checks scheduler ownership, state and resource facts;
+ambiguous repeated fields fail before launch. Workers retain matching allocation
+and numeric step identities plus CPU/GPU assignments. Timeout cancellation targets
+only that owned step or its own `srun` process. Queue/account/QoS, paths, resource
+requests, modules, container options/binds and environment remain site bindings,
+outside scientific locks. Parent allocation capacity and observed step allocation
+are separate evidence; unknown utilization, billing and step-memory facts remain
+unknown. Real scheduler execution may coexist with simulated scientific ancestry.
+
+G02: GPU configuration and qualification require exact worker torch, Transformers
+and Accelerate package pins. Workers compare installed versions with the declared
+pins; the controller's packages cannot stand in for them. Model revision, file
+hashes, dtype and declared worker pins identify the numerical runtime; local model
+paths only locate files. The separate locked CPU controller uses Transformers
+5.2.0/tokenizers 0.22.2 without torch. `qualification/gpu/configure.py` reads retained
+local inputs, leaves original tokenizer metadata untouched, and emits the bound
+effective template shared by preparation and evaluation. It performs no downloads,
+installation or scheduler work. Real adapter commands retain literal `python3`
+for the site's environment to resolve; CPU simulation keeps its prior interpreter
+binding. `doctor` with real training/evaluation adapters probes only the default
+CPU reference and states that the configured real adapters were not exercised.
+
+G03: `transformers-single-gpu@1` supports one device, one row per optimizer step,
+microbatch and gradient accumulation of one, and no packing. It checks token IDs,
+actual embedding capacity, declared context and exact prepared labels before
+accepting work. Native safetensors weights, optimizer/scheduler/RNG state and
+Trainer progress are retained and hashed. Partial execution keeps an operational
+`stop_after_steps` bound in its request; retry preserves it. Same-lock resume
+restores native state toward the original cumulative target; a compatible fork
+loads weights into a new run with explicit ancestry. Native restoration is not a
+bit-identical GPU claim. Unsupported CPU/root/merge parents fail specifically;
+real weight merging is not implemented. `ArtifactStore.put_paths` streams large
+native files through verified staging and atomic publication, retaining the same
+content-identity and simulation rules as byte-based storage.
+
+G04: `transformers-greedy-screen@1` performs genuine generation under its narrow
+version-1, no-thinking, single-sample screen profile. It isolates model generation
+defaults, retains generated token IDs, tokenizer/template bytes, rendered inputs,
+outputs, stopping facts and exact-match scores, and independently reconciles that
+capture during review/comparison. Independent GPU evaluation requires a retained
+native GPU checkpoint and the explicit execution binding; direct root-model and
+CPU-merge evaluation are unsupported. Bundles declare `qualification_scope:
+workflow`; actual computation never implies benchmark or model-quality evidence.
+Outer artifacts retain synthetic source/judge ancestry permanently. Comparisons,
+reports and review packets preserve that distinction. Real-bundle replay is not
+implemented. The qualification controller explicitly skips portable packets over
+64 MiB because that exporter still buffers files; retained local closure checks do
+not masquerade as an independently copied packet.
+
+W01: the optional `wp3-packer@1` adapter invokes the actual pinned
+`training-data-packer` revision `5d239b9afa6b4553c2b841e15db0c28513bbf38f`
+through `lint`, `release` and `merge` in its separately provisioned CPU runtime.
+Hub policy and validated identity-bound annotations determine an explicit
+blocklist; upstream applies it and writes/consolidates shards. Each canonical
+conversation remains intact in an envelope. The JSON observation-text field only
+supports upstream document accounting and is never a training representation.
+The adapter independently verifies every surviving field, identity, order, shard
+and metric. Stable `wp3_package` artifacts remain separate from unique retained
+`wp3_attempt` receipts, including failed invocations. Source/annotation simulation
+persists even when `execution_simulation` is false. This boundary is independent
+of tokenization, trainers and execution sites. Conversation PII rewriting, random
+sampling, upsampling and external selection plugins remain unsupported; the hub
+does not use upstream positional annotation joins or infer dataset admission from
+the packer's metadata license.
+
+| Contract | Focused offline traceability | Separate actual qualification |
+|---|---|---|
+| G01: owned allocation, observed resources and step-only cancellation | `tests/test_execution_gpu_slurm.py`, `tests/test_execution_evidence.py` | [GPU qualification](../qualification/gpu/README.md); fake scheduler tests do not qualify a cluster. |
+| G02: runtime/setup, preparation and CLI discovery | `qualification/gpu/tests/test_configure.py`, `tests/test_gpu_cli_discovery.py`, `tests/test_gpu_composition.py`, `tests/test_preparation_adapters.py` | Locked controller with exact retained Prelude tokenizer/template; actual worker package pins remain separate. |
+| G03: native state, commitment, resume/fork and streaming storage | `tests/test_gpu_training.py`, `tests/test_gpu_training_native_controls.py`, `tests/test_gpu_service.py`, `tests/test_store_paths.py` | GPU controller partial/resume/treatment/fork stages and native-state verification. |
+| G04: genuine generation contracts and retained evidence | `tests/test_gpu_training_evaluation.py`, `tests/test_gpu_adapters.py`, `tests/test_gpu_observation.py`, `tests/test_gpu_review.py`, `qualification/gpu/tests/test_qualify.py` | Actual generation, controlled comparison, local closure/report verification and size-bounded portable handoff. |
+| W01: upstream selection/shards, strict joins and retained attempts | `tests/test_wp3.py`, `tests/test_preparation_adapters.py` | [WP3 qualification](../qualification/wp3/README.md) and its retained pinned report. |
+
+Passing fake-backed contracts does not qualify upstream software or a GPU site.
+Final tiny-model and Prelude GPU trials must run the reviewed candidate and retain
+their own outcomes. LUMI, distributed execution, scientific model quality and
+producer authentication remain outside the attained scope.

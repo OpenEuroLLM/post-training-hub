@@ -4,7 +4,7 @@ Prelude Hub is a reproducible, CPU-testable post-training hub for research teams
 
 Declare one scientific change in a flat YAML file, preview its exact data and budget impact before spending compute, freeze immutable locks, execute them on any site, and verify, repair, or report evidence without overwriting history.
 
-> **CPU reference scope:** This checkout is an independent local CPU reference implementation—it does not qualify GPUs, cluster deployments, or model releases. For authoritative, version-pinned qualification snapshots, live acceptance records, and replacement-branch delivery status, see [`docs/PROGRESS.md`](docs/PROGRESS.md), [`docs/ACCEPTANCE_PLAN.md`](docs/ACCEPTANCE_PLAN.md), [`docs/QUALIFICATION.json`](docs/QUALIFICATION.json), and [`docs/AGENT_RESULTS.md`](docs/AGENT_RESULTS.md).
+> **Scope & qualification status:** The offline CPU reference is the accepted local baseline—no GPUs, weights, or credentials are needed for the quick start or offline test suite. Bounded single-GPU Slurm execution is available as an opt-in workflow under active integration ([**docs/GPU_WORKFLOW.md**](docs/GPU_WORKFLOW.md)); neither qualifies model releases or unexecuted sites such as LUMI. For version-pinned CPU qualification snapshots and delivery records, see [`docs/PROGRESS.md`](docs/PROGRESS.md), [`docs/ACCEPTANCE_PLAN.md`](docs/ACCEPTANCE_PLAN.md), [`docs/QUALIFICATION.json`](docs/QUALIFICATION.json), and [`docs/AGENT_RESULTS.md`](docs/AGENT_RESULTS.md).
 
 ## Quick start (CPU only, ~2 minutes)
 
@@ -21,7 +21,7 @@ uv run hub doctor
 uv run hub demo --workspace /tmp/prelude-demo
 ```
 
-Global flags work anywhere on the command line: `--workspace DIR`, `--state DIR`, `--adapters FILE`, and `--json` (machine-readable envelopes and full `sha256:` IDs).
+Global flags work anywhere on the command line: `--workspace DIR`, `--state DIR`, `--adapters FILE`, `--allocation JOB_ID`, and `--json` (machine-readable envelopes and full `sha256:` IDs).
 
 To start an editable campaign instead of the demo, run `uv run hub init /tmp/prelude-work` (or `uv run hub init . --in-place` inside an existing Git checkout), then follow [**docs/WORKFLOWS.md**](docs/WORKFLOWS.md).
 
@@ -36,7 +36,7 @@ This reference executes real data engineering, tokenization, lineage, verificati
 | Real CPU tokenization, Jinja chat templates, per-channel token spans, and exact label-mask checks — plus a separate pinned Prelude tokenizer + actual TRL collator CPU check ([`docs/PRELUDE_CONSUMER.md`](docs/PRELUDE_CONSUMER.md)) | Native framework bridge translation receipts (native JSON write + independent read-back only; no real batching, packing numerics, or convergence) |
 | Immutable content-addressed storage, checkpoint ancestry, local private evidence packets (`hub review`), Git-scoped decision exports (`hub decision export`), and deterministic report tables (`hub report`) | Slurm job submission (`slurm-shim`), RL reward preflight, and optional bounded capture/metric producers |
 
-**Explicit boundaries:** No model weights are loaded, no GPUs are used, no real cluster jobs are submitted, and no command pushes or uploads remotely. Preserved bounded real-dataset sampling covers **34/48** top-level Prelude catalog entries plus **48/48** Propella components (inaccessible local/restricted sources remain explicit); parsing a bounded sample never establishes dataset quality or final-training eligibility. Every simulated artifact permanently propagates `simulation: true` to all descendants so CPU plumbing can never be mistaken for scientific model quality.
+**Explicit boundaries:** The default CPU quick start and offline test suite load no model weights, use no GPUs, and submit no cluster jobs. Real single-GPU training, greedy workflow screening, and allocation-bound Slurm steps are strictly opt-in through explicit GPU adapters, an external site YAML, and `--allocation JOB_ID` ([**docs/GPU_WORKFLOW.md**](docs/GPU_WORKFLOW.md)). No command downloads full corpora or pushes/uploads remotely. Preserved bounded real-dataset sampling covers **34/48** top-level Prelude catalog entries plus **48/48** Propella components (inaccessible local/restricted sources remain explicit); parsing a bounded sample never establishes dataset quality or final-training eligibility. Every simulated artifact permanently propagates `simulation: true` to all descendants so synthetic plumbing can never be mistaken for scientific model quality.
 
 ## Five concepts to keep in mind
 
@@ -56,6 +56,7 @@ This reference executes real data engineering, tokenization, lineage, verificati
 | Guide | Start here when you want to... |
 |---|---|
 | [**docs/WORKFLOWS.md**](docs/WORKFLOWS.md) | Run the daily CLI loop, materialize/mix data, backtrack after discoveries, find a release among many runs, merge/evaluate, or recover from errors |
+| [**docs/GPU_WORKFLOW.md**](docs/GPU_WORKFLOW.md) | Configure and run frozen experiments on a real GPU inside an owned Slurm allocation (site bindings, `configure.py`/`qualify.py`, resume/fork, and evidence boundaries) |
 | [**docs/DATASET_REVIEW.md**](docs/DATASET_REVIEW.md) | Review dataset quality, decompose aggregates, apply the license allowlist & Llama restriction, and bind `--review` before proposing data |
 | [**docs/COLLABORATION.md**](docs/COLLABORATION.md) | Work across dev/HPC checkouts, commit before freezing, hand off `hub review` packets, verify/reproduce as a reviewer, and export team Git decisions |
 | [**docs/REPORTS.md**](docs/REPORTS.md) | Export, verify, and safely read deterministic CSV/JSON/LaTeX technical-report tables (`hub report`) |

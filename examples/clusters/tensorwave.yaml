@@ -4,22 +4,22 @@
 schema_version: 1
 name: tensorwave
 scheduler: slurm
-work_root: /shared_silo/your-project/prelude/runs
-storage_root: /shared_silo/your-project/prelude/artifacts
-partition: amd-tw-verification
-account: amd-tw-verification
+work_root: /shared/your-project/prelude/runs
+storage_root: /shared/your-project/prelude/artifacts
+partition: your-tensorwave-partition
+account: your-tensorwave-account
 qos: normal
 resources:
   cpus: 8
   gpus: 1
   memory_mb: 32000
 environment:
-  PATH: /shared_silo/your-project/prelude/runtime/bin:/opt/rocm/bin:/usr/bin:/bin
-  TMPDIR: /shared_silo/your-project/prelude/tmp
-  HF_HOME: /shared_silo/your-project/prelude/cache/huggingface
+  PATH: /shared/your-project/prelude/runtime/bin:/opt/rocm/bin:/usr/bin:/bin
+  TMPDIR: /shared/your-project/prelude/tmp
+  HF_HOME: /shared/your-project/prelude/cache/huggingface
   TOKENIZERS_PARALLELISM: "false"
 # Module installations may also set modules and an absolute module_init path.
 # An Apptainer ROCm image may set container and container_options: [--rocm].
-# Also set container_binds: [/shared_silo] to expose the shared attempt paths.
+# Also set container_binds: [/shared] to expose the shared attempt paths.
 # Software/model pins and dataset choices belong to adapters/scientific locks.
 # This template alone is not qualification of TensorWave or a future LUMI site.
