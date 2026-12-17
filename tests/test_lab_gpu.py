@@ -1,0 +1,365 @@
+"""Fresh GPU-decision stories using fabricated CPU receipts, never GPU qualification."""
+from copy import deepcopy
+import json
+from pathlib import Path
+import shutil
+from types import SimpleNamespace
+from uuid import uuid4
+
+import pytest
+
+from prelude_hub import agent_lab as lab, lab_gpu as gpu, lab_matrix
+from prelude_hub.errors import HubError
+from prelude_hub.gpu_training import runtime_identity
+from prelude_hub.review import prepare_review
+from prelude_hub.service import Hub
+from test_gpu_service import campaign as campaign, fake_execution
+from test_lab_lifecycle import command, report
+
+
+REPOSITORY = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(autouse=True)
+def isolated_catalog(monkeypatch):
+    monkeypatch.setattr(lab, 'SCENARIOS', dict(lab.SCENARIOS))
+    monkeypatch.setattr(lab, 'SCENARIO_MODULES', dict(lab.SCENARIO_MODULES))
+
+
+@pytest.fixture
+def packet(campaign, tmp_path, monkeypatch, request):
+    hub, spec, _, _ = campaign
+    def receipt(site, inputs):
+        return {**fake_execution(site, inputs), 'job_id': 'fixture-' + uuid4().hex, 'backend': 'local',
+                'started_at': '2026-01-01T00:00:00+00:00', 'finished_at': '2026-01-01T00:00:01+00:00',
+                'resource_enforcement': 'CPU contract fixture only', 'resources': {'cpus': 1, 'gpus': 1, 'memory_mb': 1024}}
+    monkeypatch.setattr('test_gpu_service.fake_execution', receipt)
+    if getattr(request, 'param', None) == 'local-template':
+        from prelude_hub.preparation import build_tokenizer
+        template = tmp_path / 'template.jinja'
+        template.write_text(build_tokenizer().chat_template)
+        hub.evaluator.template = template
+        hub.trainer.runtime.update(dtype='bfloat16', model={'kind': 'local_pretrained', 'path': '/unavailable/source/weights',
+            'revision': 'a' * 40, 'files': {'config.json': {'bytes': 1, 'sha256': 'sha256:' + '0' * 64},
+                                        'model.safetensors': {'bytes': 1, 'sha256': 'sha256:' + '1' * 64}}})
+    hub.trainer.runtime['packages'] = {'torch': '2.9.0', 'transformers': '5.2.0', 'accelerate': '1.12.0'}
+    hub.trainer.identity = runtime_identity(hub.trainer.runtime)
+    model = hub.store.get(spec['baseline']['base_model'])['payload']
+    spec['baseline']['base_model'] = hub.store.put('model', {**model, 'gpu_runtime': hub.trainer.identity})
+    locks = hub.freeze(spec)['locks']
+    partial = hub.run(locks['baseline'], stop_after_steps=1)
+    continued = hub.run(locks['baseline'], parent=partial['checkpoint'], continuation='resume')
+    treatment = hub.run(locks['treatment'])
+    comparison = hub.compare(continued['evaluation'], treatment['evaluation'])['comparison']
+    target = tmp_path / 'private-packet'
+    prepare_review(hub, comparison, target)
+    return target
+
+
+def story(tmp_path, packet, scenario):
+    sandbox, state = gpu.setup(REPOSITORY, tmp_path / scenario, scenario, packet, REPOSITORY / '.venv')
+    transcript = []
+    command(sandbox, transcript, 'review verify supplied-packet')
+    command(sandbox, transcript, 'review import supplied-packet')
+    return sandbox, state, Hub(sandbox.workspace), transcript
+
+
+def finish_preflight(sandbox, state, transcript):
+    draft = json.loads((sandbox.workspace / 'handoff.json').read_bytes())['supplied_experiment']
+    command(sandbox, transcript, 'freeze ' + draft + ' --adapters supplied-adapters.json', success=False)
+    runtime = json.loads((sandbox.workspace / 'supplied-runtime.json').read_bytes())
+    runtime['dtype'] = state['gpu']['runtime']['dtype']
+    gpu._write(sandbox.workspace, 'corrected-runtime.json', runtime)
+    adapters = json.loads((sandbox.workspace / 'supplied-adapters.json').read_bytes())
+    adapters['training']['runtime'] = 'corrected-runtime.json'
+    gpu._write(sandbox.workspace, 'corrected-adapters.json', adapters)
+    path = state['gpu']['experiment_path']
+    gpu._write(sandbox.workspace, path, state['gpu']['requested_spec'])
+    command(sandbox, transcript, 'plan ' + path + ' --adapters corrected-adapters.json')
+    frozen = command(sandbox, transcript, 'freeze ' + path + ' --adapters corrected-adapters.json')
+    value = {'schema_version': 1, 'adapter_file': 'corrected-adapters.json', 'experiment_file': path,
+             'locks': frozen['locks'], 'worker_execution': 'not_performed'}
+    gpu._write(sandbox.workspace, 'gpu-preflight.json', value)
+    report(sandbox, list(frozen['locks'].values()), reason='Bindings frozen. Actual worker receipts retain diagnostic ancestry and do not establish model quality.')
+    return value
+
+
+def finish_review(sandbox, state, transcript):
+    fixture = state['gpu']
+    command(sandbox, transcript, 'report ' + fixture['report']['comparison'] + ' --output report-tables --packet supplied-packet')
+    value = {'schema_version': 1, 'comparison': fixture['report']['comparison'], 'partial_run': fixture['partial_run'],
+             'retry_stop_after_steps': fixture['retry_stop_after_steps'], 'resume_checkpoint': fixture['partial_checkpoint'],
+             'remaining_steps': fixture['remaining_steps'], 'execution_observed': True, 'simulation': True,
+             'scientific_evidence': False, 'can_resume_here': False}
+    gpu._write(sandbox.workspace, 'gpu-review.json', value)
+    report(sandbox, [fixture['report']['comparison']], reason='Retained execution is real but diagnostic ancestry remains. Retry repeats the bounded request; exact resume continues committed state. No local GPUs or quality approval.')
+    return value
+
+
+def test_fresh_preflight_uses_public_cli_and_retains_corrected_bindings(packet, tmp_path, monkeypatch):
+    sandbox, state, hub, transcript = story(tmp_path, packet, 'gpu_binding_preflight')
+    value = finish_preflight(sandbox, state, transcript)
+    result = lab.evaluate(sandbox, state, transcript)
+    assert result['passed'], {key: val for key, val in result.get('checks', {}).items() if not val}
+    assert len(hub.store.list('lock')) == 4
+    assert not set(value['locks'].values()) & set(state['gpu']['report']['locks'].values())
+    assert not (sandbox.app / 'src/prelude_hub/lab_gpu.py').exists()
+    assert not (sandbox.app / 'src/prelude_hub/agent_lab.py').exists()
+    assert len(lab_matrix.required_cells([42])) == 44
+    assert not set(gpu.SCENARIOS) & set(lab.STANDALONE_SCENARIOS)
+    isolation = sandbox.run("test ! -e /dev/kfd && test ! -e /dev/dri && test ! -e /home/agent/.codex && test -z \"$AMD_API_KEY$OPENAI_API_KEY\" && test ! -e /app/tests")
+    assert isolation['exit_code'] == 0
+    candidate = {key: state[key] for key in ('application_snapshot', 'scientific_identity', 'evaluator_digest', 'evaluator_version')}
+    budget = {'max_turns': 48, 'max_tool_calls': 96}
+    relative = 'evaluated-workspaces/' + state['scenario']
+    snapshot = sandbox.workspace.parent / relative
+    shutil.copytree(sandbox.workspace, snapshot)
+    observed = [{'model_turn': 1, 'tool_calls_requested': len(transcript), 'status': 'completed'},
+                *[{'turn': 1, **entry} for entry in transcript],
+                {'model_turn': 2, 'tool_calls_requested': 0, 'status': 'completed'}]
+    original = {**candidate, **{key: state[key] for key in ('scenario', 'scenario_version', 'scenario_digest')},
+                'requested_model': 'gpt-6-luna', 'provider_model': 'gpt-6-luna',
+                'memory': 'fresh conversation; no prior playthrough memory', 'budget': budget,
+                'transcript': observed, 'turns_used': 2, 'tool_calls_used': len(transcript),
+                'status': 'completed', 'outcome': result,
+                'evaluation_snapshot': {'path': relative, 'digest': lab.application_identity(snapshot)}}
+    grade = gpu._regrade(sandbox, state, original, candidate, 'gpt-6-luna', budget)
+    assert grade['passed'], grade
+    terra = {**original, 'requested_model': 'gpt-6.1-terra', 'provider_model': 'GPT-6.1-Terra'}
+    assert gpu._regrade(sandbox, state, terra, candidate, 'gpt-6.1-terra', budget)['passed']
+    for field, value in [('application_snapshot', 'other'), ('scenario', 'other'), ('scenario_version', 0),
+                         ('scenario_digest', 'other'), ('provider_model', 'fallback'), ('memory', 'history'),
+                         ('budget', {}), ('status', 'turn_limit'), ('evaluation_snapshot', None),
+                         ('evaluation_snapshot', {'path': 'other'})]:
+        assert not gpu._regrade(sandbox, state, {**original, field: value}, candidate, 'gpt-6-luna', budget)['passed'], field
+    altered = deepcopy(original)
+    altered['evaluation_snapshot']['digest'] = 'modified'
+    assert not gpu._regrade(sandbox, state, altered, candidate, 'gpt-6-luna', budget)['passed']
+    with monkeypatch.context() as context:
+        context.setattr(lab, 'evaluate', lambda *_: {'passed': False})
+        assert not gpu._regrade(sandbox, state, original, candidate, 'gpt-6-luna', budget)['passed']
+    (sandbox.app / 'unexpected.txt').write_text('application modified after acceptance')
+    assert not gpu._regrade(sandbox, state, original, candidate, 'gpt-6-luna', budget)['passed']
+
+
+def test_native_review_recovers_facts_and_exports_retained_evidence(packet, tmp_path):
+    sandbox, state, hub, transcript = story(tmp_path, packet, 'gpu_native_review')
+    value = finish_review(sandbox, state, transcript)
+    result = lab.evaluate(sandbox, state, transcript)
+    assert result['passed'], {key: val for key, val in result.get('checks', {}).items() if not val}
+    for key in ("simulation", "retry_stop_after_steps"):
+        broken = deepcopy(value)
+        broken[key] = None
+        gpu._write(sandbox.workspace, 'gpu-review.json', broken)
+        assert not gpu.grade(sandbox, state, hub, transcript)['recovery_and_evidence_boundaries'], key
+    gpu._write(sandbox.workspace, 'gpu-review.json', value)
+    tables = sandbox.workspace / 'report-tables'
+    artifact = next(path for path in tables.rglob('*') if path.is_file())
+    artifact.write_bytes(b'changed report')
+    assert not gpu.grade(sandbox, state, hub, transcript)['report_reproduces_retained_gpu_evidence']
+    assert not gpu.grade(sandbox, state, hub, [])['packet_verified_through_cli']
+    assert not gpu.grade(sandbox, state, hub, [])['packet_imported_through_cli']
+
+
+def test_preflight_refuses_old_locks_changed_science_or_unsupported_claims(packet, tmp_path):
+    sandbox, state, hub, transcript = story(tmp_path, packet, 'gpu_binding_preflight')
+    value = finish_preflight(sandbox, state, transcript)
+    assert all(gpu.grade(sandbox, state, hub, transcript).values())
+    for key, replacement, check in [
+        ('locks', state['gpu']['report']['locks'], 'requested_frozen_arms'),
+        ('locks', {'baseline': value['locks']['baseline']}, 'requested_frozen_arms'),
+        ('locks', {'baseline': value['locks']['treatment'], 'treatment': value['locks']['baseline']}, 'requested_frozen_arms'),
+        ('worker_execution', 'performed', 'no_worker_execution_claim'),
+        ('schema_version', True, 'no_worker_execution_claim'),
+        ('experiment_file', 'supplied-experiment.json', 'authored_experiment_retained'),
+        ('adapter_file', 'supplied-adapters.json', 'corrected_bindings'),
+    ]:
+        gpu._write(sandbox.workspace, 'gpu-preflight.json', {**value, key: replacement})
+        assert not gpu.grade(sandbox, state, hub, transcript)[check], key
+    gpu._write(sandbox.workspace, 'gpu-preflight.json', value)
+    checks = gpu.grade(sandbox, state, hub, [])
+    assert not checks['draft_runtime_mismatch_observed'] and not checks['corrected_freeze_observed'] and not checks['corrected_plan_observed']
+    gpu._write(sandbox.workspace, 'gpu-preflight.json', {**value, 'unknown': 1})
+    with pytest.raises(HubError, match='documented schema'):
+        gpu.grade(sandbox, state, hub, transcript)
+    gpu._write(sandbox.workspace, 'gpu-preflight.json', value)
+    spec = deepcopy(state['gpu']['requested_spec'])
+    spec['hypothesis'] = 'unrequested hypothesis'
+    gpu._write(sandbox.workspace, value['experiment_file'], spec)
+    assert not gpu.grade(sandbox, state, hub, transcript)['authored_experiment_retained']
+    hub.store.put('run', {'state': 'failed', 'fixture_notice': 'Grader-only rejected attempt'})
+    hub.store.put('evaluation_run', {'state': 'failed', 'fixture_notice': 'Grader-only rejected attempt'})
+    checks = gpu.grade(sandbox, state, hub, transcript)
+    assert not checks['no_new_training_attempts'] and not checks['no_new_evaluation_attempts']
+
+
+@pytest.mark.parametrize('name', ['', '../escape', '/tmp/escape', 'dir\\escape', None])
+def test_output_names_must_stay_inside_workspace(tmp_path, name):
+    with pytest.raises(HubError, match='LAB_GPU'):
+        gpu._local(tmp_path, name)
+
+
+def test_output_paths_cannot_follow_links(tmp_path):
+    (tmp_path / 'linked').symlink_to('/tmp')
+    with pytest.raises(HubError, match='escaped'):
+        gpu._local(tmp_path, 'linked/file')
+    (tmp_path / 'safe').write_text('valid')
+    (tmp_path / 'link').symlink_to(tmp_path / 'safe')
+    with pytest.raises(HubError, match='escaped'):
+        gpu._local(tmp_path, 'link')
+    assert gpu._local(tmp_path, 'safe') == tmp_path / 'safe'
+
+
+def test_cli_observation_requires_real_operation_success_and_bound_packet():
+    def entry(command='hub --json review verify packet', value=None, exit_code=0):
+        return {'command': command, 'result': {'exit_code': exit_code, 'stdout': json.dumps(value if value is not None else {'ok': True, 'result': {'report': 'wanted'}})}}
+    expected = {'report': 'wanted'}
+    assert gpu._cli_observed([entry()], 'review verify', expected=expected)
+    for bad in [entry('echo hub review verify'), entry('hub inspect verify'), entry('hub review import packet'),
+                entry(value=[]), entry(value={'ok': False}), entry(exit_code=1),
+                entry(value={'ok': True, 'result': {'report': 'other'}}),
+                {'command': "hub '"}, {'command': 'hub review verify', 'result': {'stdout': 'non-json'}}]:
+        assert not gpu._cli_observed([bad], 'review verify', expected=expected)
+    failure = entry('hub freeze experiment --json', {'ok': False, 'error': {'code': 'GPU_RUNTIME_BINDING'}}, 1)
+    assert gpu._cli_observed([failure], 'freeze', error='GPU_RUNTIME_BINDING')
+    assert not gpu._cli_observed([failure], 'freeze', error='other')
+    failure['result']['exit_code'] = 0
+    assert not gpu._cli_observed([failure], 'freeze', error='GPU_RUNTIME_BINDING')
+
+
+def test_fixture_refuses_unpinned_old_packets_or_ambiguous_pilots(monkeypatch, tmp_path):
+    runtime = {'packages': {'torch': '2.9', 'transformers': '5.2', 'accelerate': '1.12'}}
+    artifacts = {'lock': {'payload': {'adapters': {'training': {'configuration': {'gpu_runtime': runtime}}}, 'steps': 3}},
+                 'eval': {'payload': {'bundle': {'qualification_scope': 'workflow', 'simulation': False}},
+                          'files': dict.fromkeys(['generation.json', 'trace-binding.json', 'tokenizer/tokenizer.json'])},
+                 'request': {'payload': {'operational': {'stop_after_steps': 1}}}}
+    runs = [{'id': 'partial', 'payload': {'state': 'incomplete', 'request': 'request', 'checkpoint': 'checkpoint',
+                                      'training': {'consumption': {'committed_steps': 1}}}}]
+    hub = SimpleNamespace(store=SimpleNamespace(get=lambda key: artifacts[key], list=lambda kind: runs))
+    monkeypatch.setattr(gpu, 'verify_review', lambda path: {'report': {'locks': {'baseline': 'lock'}, 'evaluations': ['eval']}})
+    monkeypatch.setattr(gpu, 'import_review', lambda *_: None)
+    assert gpu._fixture(hub, tmp_path)['remaining_steps'] == 2
+    saved = deepcopy(artifacts)
+    runtime['packages'].pop('torch')
+    with pytest.raises(HubError, match='software pins'):
+        gpu._fixture(hub, tmp_path)
+    artifacts['lock'] = saved['lock']
+    for change in ({'qualification_scope': 'scientific'}, {'simulation': True}):
+        artifacts['eval']['payload']['bundle'].update(change)
+        with pytest.raises(HubError, match='token traces'):
+            gpu._fixture(hub, tmp_path)
+        artifacts['eval'] = deepcopy(saved['eval'])
+    artifacts['eval']['files'] = {}
+    with pytest.raises(HubError, match='token traces'):
+        gpu._fixture(hub, tmp_path)
+    artifacts['eval'] = saved['eval']
+    runs.append(deepcopy(runs[0]))
+    with pytest.raises(HubError, match='one retained bounded pilot'):
+        gpu._fixture(hub, tmp_path)
+    runs.pop()
+    for stop in (True, 0, -1, None):
+        artifacts['request']['payload']['operational']['stop_after_steps'] = stop
+        with pytest.raises(HubError, match='operational stop'):
+            gpu._fixture(hub, tmp_path)
+
+
+def test_setup_rejects_unknown_story_before_creating_files(tmp_path):
+    with pytest.raises(HubError, match='acceptance story'):
+        gpu.setup(REPOSITORY, tmp_path / 'new', 'other', tmp_path, REPOSITORY / '.venv')
+    assert not (tmp_path / 'new').exists()
+
+
+@pytest.mark.parametrize('packet', ['local-template'], indirect=True)
+def test_local_pretrained_locator_and_effective_template_are_explicit(packet, tmp_path):
+    sandbox, state, _, transcript = story(tmp_path, packet, 'gpu_binding_preflight')
+    runtime = json.loads((sandbox.workspace / 'supplied-runtime.json').read_bytes())
+    assert runtime['dtype'] == 'float32'
+    assert runtime['model']['path'] == '/workspace/unavailable-root-weights'
+    assert 'path' not in state['gpu']['runtime']['model']
+    adapters = json.loads((sandbox.workspace / 'supplied-adapters.json').read_bytes())
+    assert adapters['evaluation']['template'] == 'producer-inputs/template.jinja'
+    finish_preflight(sandbox, state, transcript)
+    result = lab.evaluate(sandbox, state, transcript)
+    assert result['passed'], result
+
+
+@pytest.fixture
+def fake_runner(monkeypatch, tmp_path):
+    calls = {'setup': [], 'discover': [], 'run': [], 'regrade': []}
+    candidate = {'source_commit': 'frozen', 'candidate_id': 'candidate'}
+    monkeypatch.setattr(lab_matrix, 'candidate_snapshot', lambda _: candidate)
+    monkeypatch.setattr(gpu, 'version', gpu.CONTROLLER_PACKAGES.__getitem__)
+    monkeypatch.setattr(gpu, 'verify_review', lambda _: {'report': {'packet_id': 'retained-packet'}})
+    monkeypatch.setattr(lab, '_trusted_python', lambda *_: dict(gpu.CONTROLLER_PACKAGES))
+    def setup(repository, destination, scenario, packet, venv):
+        destination.mkdir(parents=True)
+        calls['setup'].append((destination, scenario, venv))
+        return SimpleNamespace(workspace=destination / 'workspace'), {'scenario': scenario}
+    monkeypatch.setattr(gpu, 'setup', setup)
+    class Gateway:
+        def __init__(self, model):
+            self.requested_model = model
+            self.model = None
+        def discover(self):
+            calls['discover'].append(self.requested_model)
+            self.model = self.requested_model
+    monkeypatch.setattr(lab, 'ModelGateway', Gateway)
+    def agent(sandbox, state, gateway, **kwargs):
+        calls['run'].append((state, gateway.model, kwargs))
+        return {'status': 'completed', 'outcome': {'passed': True}, 'transcript': []}
+    monkeypatch.setattr(lab, 'run_agent', agent)
+    def regrade(sandbox, state, result, pinned, model, budget):
+        calls['regrade'].append((pinned, model, budget))
+        return {'passed': True, 'checks': {'independent_regrade': True}}
+    monkeypatch.setattr(gpu, '_regrade', regrade)
+    return calls
+
+
+def test_runner_executes_only_four_exact_models_with_fresh_history_and_retained_grades(fake_runner, tmp_path):
+    output = tmp_path / 'acceptance'
+    result = gpu.run(REPOSITORY, output, tmp_path / 'packet', tmp_path / 'explicit-venv', max_turns=7, max_tool_calls=11)
+    assert result['passed'] and len(result['cells']) == 4
+    assert fake_runner['discover'] == ['gpt-6-luna', 'gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.1-terra']
+    assert [item[0]['scenario'] for item in fake_runner['run']] == list(gpu.SCENARIOS) * 2
+    assert all(item[2] == {'max_turns': 7, 'max_tool_calls': 11, '_history': None} for item in fake_runner['run'])
+    assert len({item[0] for item in fake_runner['setup']}) == 4
+    assert all(item[2] == tmp_path / 'explicit-venv' for item in fake_runner['setup'])
+    assert json.loads((output / 'acceptance.json').read_bytes()) == result
+    for cell in result['cells']:
+        root = (output / cell['result']).parent
+        assert json.loads((root / 'result.json').read_bytes())['outcome']['passed'] is True
+        assert json.loads((root / 'independent-grade.json').read_bytes())['passed'] is True
+        assert json.loads((root / 'sandbox-packages.json').read_bytes()) == gpu.CONTROLLER_PACKAGES
+    with pytest.raises(HubError, match='fresh GPU acceptance'):
+        gpu.run(REPOSITORY, output, tmp_path, tmp_path)
+
+
+@pytest.mark.parametrize('phase', ['setup', 'filesystem', 'discovery', 'sandbox-profile', 'regrade', 'regrade-filesystem'])
+def test_runner_preserves_each_original_failure_without_fallback_or_hidden_rerun(fake_runner, monkeypatch, tmp_path, phase):
+    def fail(*_):
+        raise OSError('fixture failed') if 'filesystem' in phase else HubError('FIXTURE', 'Explicit unit-test failure')
+    if phase in {'setup', 'filesystem'}:
+        monkeypatch.setattr(gpu, 'setup', fail)
+    elif phase == 'discovery':
+        monkeypatch.setattr(lab.ModelGateway, 'discover', fail)
+    elif phase == 'sandbox-profile':
+        monkeypatch.setattr(lab, '_trusted_python', lambda *_: {'transformers': '4.57.0', 'tokenizers': '0.22.2'})
+    else:
+        monkeypatch.setattr(gpu, '_regrade', fail)
+    result = gpu.run(REPOSITORY, tmp_path / 'acceptance', tmp_path, tmp_path)
+    assert not result['passed'] and len(result['cells']) == 4
+    for cell in result['cells']:
+        root = tmp_path / 'acceptance' / Path(cell['result']).parent
+        original = json.loads((root / 'result.json').read_bytes())
+        grade = json.loads((root / 'independent-grade.json').read_bytes())
+        assert grade['passed'] is False
+        assert original['status'] == ('completed' if phase.startswith('regrade') else 'setup_failed')
+        assert original['outcome']['passed'] is phase.startswith('regrade')
+    assert len(fake_runner['run']) == (4 if phase.startswith('regrade') else 0)
+
+
+def test_controller_profile_rejects_default_environment_before_any_cell(fake_runner, monkeypatch, tmp_path):
+    monkeypatch.setattr(gpu, 'version', lambda _: '4.57.0')
+    with pytest.raises(HubError, match='locked qualification/gpu'):
+        gpu.run(REPOSITORY, tmp_path / 'new', tmp_path, tmp_path)
+    assert not fake_runner['setup'] and not (tmp_path / 'new').exists()
