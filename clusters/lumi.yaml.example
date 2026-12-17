@@ -1,0 +1,34 @@
+# Copy outside Git and replace project, user, image and runtime directories.
+# Supply one existing owned allocation; this binding never allocates nodes.
+schema_version: 1
+name: lumi-dev-g
+scheduler: slurm
+work_root: /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/work
+storage_root: /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/evidence
+partition: dev-g
+account: project_YOUR_PROJECT
+qos: normal
+container_runtime: singularity
+container: /scratch/project_YOUR_PROJECT/containers/your-pinned-image.sif
+container_options: [--rocm]
+container_binds: [/pfs, /scratch, /appl, /boot, /var/spool/slurmd]
+resources:
+  cpus: 7
+  gpus: 1
+  memory_mb: 16384
+environment:
+  SINGULARITY_CACHEDIR: /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/cache
+  SINGULARITY_TMPDIR: /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/tmp
+  TMPDIR: /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/tmp
+  HF_HOME: /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/cache/huggingface
+  XDG_CACHE_HOME: /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/cache
+  TORCH_HOME: /scratch/project_YOUR_PROJECT/users/YOUR_USER/prelude/cache/torch
+  HF_HUB_OFFLINE: "1"
+  HF_DATASETS_OFFLINE: "1"
+  TRANSFORMERS_OFFLINE: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+  TOKENIZERS_PARALLELISM: "false"
+  WANDB_MODE: disabled
+# Keep scheduler device variables unset here: Slurm supplies the one-GCD mask.
+# Image, package and source hashes are recorded by qualification, not inferred
+# from a dated filename. Standard-g uses this same backend with a new binding.
