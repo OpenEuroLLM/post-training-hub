@@ -30,6 +30,14 @@ remain preserved; later corrections do not relabel their original grades.
 | Q1 Git decisions and immutable report cohorts | `test_decisions.py`, `test_delivery_cli.py`, `test_lab_iteration.py`: independent execution stores, explicit reconciliation/history union, Git-only reader, snapshot cohorts and repeated private-packet verification. |
 | Complete game-master matrix | `test_agent_lab.py`, `test_lab_matrix.py`, `test_lab_iteration.py`: fresh isolated sessions, private evaluator, retained per-act snapshots and independent regrading. Live acceptance is separately required for every catalog cell. |
 
+| Native integration contract | Independent checks |
+|---|---|
+| N01/N03 producer preparation and configuration ownership | `test_native_handoff.py`, `test_campaign.py`: pinned export/patch, native configuration references, no silently replaced binding-owned settings, site/science separation. `qualification/native/test_native_prepare.py` invokes the actual producer preparer. |
+| N02/N05 concurrent attempts, collection and continuation | `test_native_handoff.py`, `test_native_training.py`: immutable attempts, run ownership, retained source and process evidence, refusal of incomplete claims. Actual shared-filesystem and distributed continuation checks have separate [LUMI evidence](../qualification/lumi/NATIVE_INTEGRATION.md). |
+| N04 native supervision | `qualification/native/test_native_prepare.py`: actual packed and unpacked SFTTrainer datasets and TRL collator against independent expected labels. GPU training remains a separate check. |
+| Native evaluation selection | Tests and qualification scripts live with `oellm-eval` in the [pinned integration](../integrations/oellm-eval/README.md): fixed subsets, paired arithmetic, independent floors, evidence failures, exact native function/control identities, export composition and real CPU harness/grade execution. The hub contains policies and their review, not a duplicate scorer. |
+| Native authoring usability | [Fresh Terra/Luna trial](reviews/native-v2-authoring.md): one-field scientific change, public check, truthful ownership/PR evidence and rejection of unsupported readiness claims. This does not qualify the complete runtime campaign. |
+
 | Contract | Independent acceptance evidence |
 |---|---|
 | C01 — canonical identity | `test_core.py::test_canonical_identity_and_actionable_errors`, `test_nonstring_json_keys_cannot_collide_with_string_keys`: order-independent JSON identity, Unicode bytes, fixed known SHA, no NaN/unsupported values or string/non-string key collisions. |
