@@ -2,7 +2,10 @@
 from dataclasses import replace
 import json
 import os
+from pathlib import Path
+import subprocess
 import sys
+import venv
 
 import pytest
 import yaml
@@ -28,6 +31,37 @@ def test_real_python_resolves_in_worker_environment_and_shims_keep_controller(tm
         site = replace(Site.local(tmp_path), environment={"PATH": f"{tmp_path}:{os.defpath}"})
         result = LocalBackend(site).run(JobSpec(trainer.argv, tmp_path, simulation=simulation))
         assert result["stdout"] == ("controller-python\n" if simulation else "worker-site-python\n")
+
+
+@pytest.mark.parametrize("absolute", [False, True])
+def test_explicit_venv_and_wrapper_symlinks_keep_their_runtime_after_loading(tmp_path, absolute):
+    config_dir = tmp_path / "config"
+    config_dir.mkdir()
+    environment = config_dir / "runtime"
+    venv.EnvBuilder(with_pip=False, symlinks=True).create(environment)
+    python = environment / "bin/python"
+    assert python.is_symlink()
+    process_env = {"PATH": os.defpath, "LANG": "C.UTF-8"}
+    purelib = subprocess.run([str(python), "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"],
+                            env=process_env, capture_output=True, text=True, check=True).stdout.strip()
+    (Path(purelib) / "isolated_runtime_marker.py").write_text("value = 'installed only in the explicit venv'\n")
+    source = tmp_path / "original-wrapper.py"
+    source.write_text("import json,sys,isolated_runtime_marker\n"
+                      "print(json.dumps({'prefix':sys.prefix,'module':isolated_runtime_marker.value,'script':__file__}))\n")
+    wrapper = config_dir / "wrapper.py"
+    wrapper.symlink_to(source)
+    command = [str(python), str(wrapper)] if absolute else ["runtime/bin/python", "wrapper.py"]
+    path = config_dir / "adapters.yaml"
+    path.write_text(yaml.safe_dump({"schema_version": 1,
+        "training": {**SCHEMA["training"], "simulation": False, "command": command},
+        "packaging": {"command": list(command), "runtime_identity": "isolated-runtime-probe@1"}}))
+    loaded = load_adapters(path)
+    for role in ("trainer", "packager"):
+        adapter = loaded[role]
+        assert adapter.argv == (str(python), str(wrapper))
+        result = subprocess.run(adapter.argv, cwd=tmp_path, env=process_env, capture_output=True, text=True, check=True)
+        assert json.loads(result.stdout) == {"prefix": str(environment),
+            "module": "installed only in the explicit venv", "script": str(wrapper)}
 
 
 @pytest.mark.parametrize("command", [[], ["run"], ["retry"], ["evaluate"]])

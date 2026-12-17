@@ -52,11 +52,11 @@ def load_adapters(path: Path) -> dict:
             if index == 0 and arg in {"python", "python3"} and value["simulation"]:
                 argv.append(sys.executable)
             elif Path(arg).suffix in {".py", ".sh"} or (index == 0 and "/" in arg):
-                candidate = Path(arg) if Path(arg).is_absolute() else path.resolve().parent / arg
+                candidate = _command_path(path, arg)
                 if not candidate.is_file():
                     raise HubError("ADAPTER_PATH", "The adapter wrapper is missing or not a regular file.", str(candidate),
                                    "Put local wrappers beside the adapter config. For worker Python, use python3 and select its PATH, modules or container in the site.")
-                argv.append(str(candidate.resolve()))
+                argv.append(str(candidate))
             else:
                 argv.append(arg)
         if role == "training" and "runtime" in value:
@@ -87,9 +87,9 @@ def load_adapters(path: Path) -> dict:
         argv = value["command"]
         if not isinstance(argv, list) or not argv or any(not isinstance(arg, str) or not arg for arg in argv):
             raise HubError("ADAPTER_CONFIG", "Packaging command must be a nonempty argv list.")
-        argv = list(argv)
-        if "/" in argv[0]:
-            argv[0] = str(_relative(path, argv[0]))
+        argv = [str(_command_path(path, arg))
+                if Path(arg).suffix in {".py", ".sh"} or (index == 0 and "/" in arg) else arg
+                for index, arg in enumerate(argv)]
         chosen["packager"] = Wp3PackerAdapter(tuple(argv), runtime_identity=value["runtime_identity"])
     if "preparation" in spec:
         from .preparation_adapters import PreludePreparer, ReferenceGpuPreparer
@@ -116,3 +116,9 @@ def _relative(config: Path, value: str) -> Path:
     if not isinstance(value, str) or not value:
         raise HubError("ADAPTER_PATH", "Use an explicit file or directory path.")
     return (config.resolve().parent / value).resolve()
+
+
+def _command_path(config: Path, value: str) -> Path:
+    # The invocation path selects a virtual environment and may also be used
+    # by wrappers to locate adjacent files; dereferencing it changes execution.
+    return (config.resolve().parent / value).absolute()
