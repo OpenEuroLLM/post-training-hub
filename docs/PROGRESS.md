@@ -45,11 +45,22 @@ its synthetic terminal receipts do not qualify optimizer recovery or a GPU site.
 
 The [Taskboard evaluation integration](TASKBOARD_EVALUATION.md) now runs bounded
 Multi-IF and M-IFEval generation, official grading, exports and comparisons.
-The shipped patch passed 279 tests at full coverage of its nine targeted modules,
+That instruction-following slice passed 279 tests at full coverage of its nine targeted modules,
 720 official differential-grading cases and local HTTP failure handling. Language
 ID remains a diagnostic, with explicit abstentions and no calibrated selection
 floor. Code, chat, tools and RULER routes, IFBench qualification, GPQA access and
 broader retention exports remain open; this is not a completed evaluation matrix.
+
+A follow-up review found that different checkpoint exports could be combined
+under one candidate name. The evaluator now derives local HF artifact identity,
+retains it through grading/export and rejects missing or conflicting identities
+at composition. HTTP declarations remain explicitly unverified as served weights.
+The updated patch passed 313 targeted tests at 100% coverage, plus an independent
+36-case adversarial review. Native tiny-model CPU inference and shimmed math,
+translation and instruction routes successfully composed one identified artifact.
+Prime's completed HF weight export is supported; its DCP training state is not
+the evaluation input. [The evaluation guide](TASKBOARD_EVALUATION.md) records the
+commands and remaining runtime/admission boundaries.
 
 Both [fresh RL authoring trials](reviews/prime-authoring.md) passed 17 independent
 checks plus narrative review. Terra and Luna selected Run 2 local120/global270,
