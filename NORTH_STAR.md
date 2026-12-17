@@ -9,6 +9,27 @@ guidance rather than a delivery constraint.
 
 ## Current product direction
 
+Integration direction, 17 December: adopt the agreed division of responsibility
+while the revised design draft is prepared. Native repositories own preparation,
+training/RL, evaluation/scoring and checkpoint transformations; the hub owns
+campaign choices, small adapters, independent evidence checks and review. Reuse
+the native `post-training` prepare/launch interface and record concrete upstream
+limitations with reproducible evidence and an owner in `docs/UPSTREAM_GAPS.md`.
+Local integration patches remain explicit and pinned until accepted upstream.
+
+Implement Taskboard #464's evaluation matrix and proposed scoring mechanisms in
+the evaluation repository, with fixed shared subsets for rapid decisions. Keep
+original and proposed policies separately named and versioned: implementation
+does not imply that the consortium has adopted an unresolved policy. Retain raw
+per-item outputs, failures, budgets and cohort identities needed to reproduce
+scores, and keep development subsets separate from held-out release evidence.
+
+Qualify the integrated path on LUMI, including native distributed alternatives
+to FSDP. Compare supported options with the same bounded workload before making
+performance recommendations. Preserve the existing CPU fixtures and historical
+evidence while consolidating the human-facing production path. The user will
+provide a revised proposal; continue within these decisions without waiting.
+
 Meeting preparation, 17 December: keep the current human-facing entry point clean
 while continuing implementation and pushing tested slices. Gemini 4 Neon has
 editorial ownership of the main READMEs; verify its facts and commands without

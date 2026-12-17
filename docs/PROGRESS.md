@@ -4,6 +4,15 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+The next integration pass adopts the agreed repository ownership split: use
+native training preparation/launch, implement Taskboard #464's evaluation and
+selection mechanisms in the evaluation repository, and qualify the combined
+workflow on LUMI. [Upstream gaps](UPSTREAM_GAPS.md) tracks observed limitations,
+owners and temporary integration choices. Named calibration policies will keep
+the original Taskboard proposal separate from suggested amendments; the issue
+does not yet define an adopted consortium release policy. Existing qualification
+below remains the baseline until the new native interfaces pass their checks.
+
 The native **prepare → train → collect → postflight** workflow passed on LUMI
 at `e5c84b9`, using the recorded working directory, a tiny random Qwen3 model,
 two synthetic conversations and two optimizer steps. Postflight verified all
