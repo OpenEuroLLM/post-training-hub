@@ -2,6 +2,7 @@
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -210,6 +211,16 @@ def test_native_configuration_not_echoed_from_request(tmp_path):
         return observed
     with pytest.raises(HubError, match="CONFIG_EFFECTIVE_MISMATCH"):
         train(request(), runtime(), tmp_path, runner=changed)
+
+
+def test_native_checkpoint_requires_safetensors_even_when_producer_succeeds(tmp_path):
+    def pickle_only(req, config, directory, **kwargs):
+        observed = fake_runner(req, config, directory, **kwargs)
+        checkpoint = Path(observed["checkpoint_directory"])
+        (checkpoint / "model.safetensors").rename(checkpoint / "pytorch_model.bin")
+        return observed
+    with pytest.raises(HubError, match="GPU_CHECKPOINT"):
+        train(request(), runtime(), tmp_path, runner=pickle_only)
 
 
 @pytest.mark.parametrize("name", ["../escape", "a/../escape", "/absolute", "a\\b", "", ".", "a//b"])

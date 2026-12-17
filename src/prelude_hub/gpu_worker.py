@@ -97,11 +97,13 @@ def run_transformers(request: dict, runtime: dict, directory: Path, *, parent_di
     # rows; preserving the full original schedule is essential to that behavior.
     dataset = [{key: row[key] for key in ("input_ids", "labels")}
                for row in [original[i % len(original)] for i in range(request["lock"]["steps"])]]
+    # 4.57 defaults to safetensors; 5.2 always saves them and removed the flag.
+    # The retained checkpoint verifier independently requires safetensors bytes.
     args = TrainingArguments(output_dir=str(directory), per_device_train_batch_size=1,
         gradient_accumulation_steps=1, learning_rate=settings["learning_rate"],
         max_steps=request["lock"]["steps"], lr_scheduler_type="constant", warmup_steps=0,
         optim="adamw_torch", weight_decay=0.0, max_grad_norm=1.0,
-        save_strategy="steps", save_steps=request["lock"]["steps"], save_safetensors=True,
+        save_strategy="steps", save_steps=request["lock"]["steps"],
         logging_strategy="no", report_to=[], disable_tqdm=True, dataloader_num_workers=0,
         dataloader_pin_memory=False, remove_unused_columns=False, seed=request["lock"]["seed"],
         data_seed=request["lock"]["seed"], bf16=runtime["dtype"] == "bfloat16", fp16=False,

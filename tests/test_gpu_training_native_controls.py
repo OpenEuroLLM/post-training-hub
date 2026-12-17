@@ -5,6 +5,7 @@ are qualified separately on the owned GPU allocation.
 """
 from contextlib import nullcontext
 from copy import deepcopy
+from inspect import signature
 import json
 from pathlib import Path
 import runpy
@@ -13,6 +14,7 @@ import sys
 from types import SimpleNamespace
 
 import pytest
+from transformers import TrainingArguments
 
 from prelude_hub import gpu_evaluation, gpu_worker
 from prelude_hub.errors import HubError
@@ -105,6 +107,11 @@ def native(monkeypatch):
 
     class Args(SimpleNamespace):
         def __init__(self, **kwargs):
+            # Bind every worker argument to the installed upstream signature,
+            # including under the locked 5.2 controller. Unknown kwargs fail.
+            bound = signature(TrainingArguments).bind(**kwargs)
+            bound.apply_defaults()
+            assert bound.arguments.get("save_safetensors", True) is True
             super().__init__(**kwargs, world_size=observations.world_size, n_gpu=observations.n_gpu)
 
         def to_dict(self):
