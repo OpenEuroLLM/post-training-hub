@@ -18,7 +18,7 @@ uv run hub campaign check models/prelude/next/campaign.yaml
 
 ## Prepare a native SFT handoff
 
-Copy [`examples/bindings/prelude-local.yaml`](../../../examples/bindings/prelude-local.yaml) outside Git and point it at your pinned `OpenEuroLLM/post-training` checkout, local weights/tokenizer, chat template, canonical conversational JSONL subset (with tools and multi-turn assistant messages preserved), and output root. No command downloads these assets.
+Copy [`examples/bindings/prelude-local.yaml`](../../../examples/bindings/prelude-local.yaml) outside Git and point it at your pinned `OpenEuroLLM/post-training` checkout, local weights/tokenizer, chat template, canonical conversational JSONL subset (with tools and multi-turn assistant messages preserved), and an existing output-root directory that you own. Create that directory before preparation. No command downloads these assets.
 
 ```bash
 uv run hub campaign prepare models/prelude/next/campaign.yaml \
@@ -35,7 +35,7 @@ accelerate launch --num_processes 1 --num_machines 1 \
   --config /path/to/new-prepared-run/config.yaml
 ```
 
-Inspect the emitted `launch.py` before execution. `launch.py` registers the qualified corrected chat template in the training repository's names-only template registry and invokes upstream `train.py`; using this launcher preserves intended assistant-turn supervision (the raw Qwen template alone only supervises the final assistant turn).
+Inspect the emitted `launch.py` before execution. `launch.py` registers the qualified corrected chat template in the training repository's names-only template registry and invokes upstream `train.py`; using this launcher preserves intended assistant-turn supervision (the raw Qwen template alone limits supervision to the final user exchange, which can include multiple assistant tool-call turns).
 
 ## Scope, review, and next steps
 

@@ -79,7 +79,7 @@ uv run hub campaign prepare models/prelude/next/campaign.yaml \
 
 What `campaign prepare` does—and does not do:
 
-- **Emits an editable native config and `launch.py`:** Binds your explicit local model, tokenizer, data, and template paths for a pinned `OpenEuroLLM/post-training` checkout. `launch.py` registers the qualified corrected chat template in the training repository's names-only template registry and invokes upstream `train.py`; using it preserves intended assistant-turn supervision (the raw Qwen template alone only supervises the final assistant turn).
+- **Emits an editable native config and `launch.py`:** Binds your explicit local model, tokenizer, data, and template paths for a pinned `OpenEuroLLM/post-training` checkout. `launch.py` registers the qualified corrected chat template in the training repository's names-only template registry and invokes upstream `train.py`; using it preserves intended assistant-turn supervision (the raw Qwen template alone limits supervision to the final user exchange, which can include multiple assistant tool-call turns).
 - **Runs purely locally:** Never downloads models or datasets, never submits Slurm jobs, and never launches native training automatically. Producing a configuration handoff is not runtime or release qualification.
 - **Keeps domain execution separate:** Inspect or edit the emitted launcher and native configuration, then run inside your pinned `OpenEuroLLM/post-training` environment. Bounded one-device SFT targets `accelerate` in the domain repo; cluster submission remains separate site, account, and owned-allocation setup.
 
