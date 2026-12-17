@@ -67,6 +67,16 @@ def checkpoint_ready(checkpoint, step):
         isinstance(rank, list) and rank and any(row.get("state") for row in rank) for rank in fingerprints)
 
 
+def training_manifest(attempt):
+    """Preparation files may be visible before complete; wait for actual launch."""
+    if not (attempt / "training-submission.json").is_file():
+        return None
+    try:
+        return read(attempt / "handoff/manifest.json")
+    except (FileNotFoundError, json.JSONDecodeError):
+        return None
+
+
 def inspect_collection(attempt, expected_status):
     result = read(attempt / "result.json")
     report = read(Path(result["collection"]) / "report.json")
@@ -148,9 +158,10 @@ class Trial:
                     deadline = time.monotonic() + self.timeout
                     while process.poll() is None and time.monotonic() < deadline:
                         attempts = list((self.root / "outputs/.hub-sft-attempts").glob("*"))
-                        if len(attempts) == 1 and (attempts[0] / "handoff/manifest.json").exists():
+                        manifest = training_manifest(attempts[0]) if len(attempts) == 1 else None
+                        if manifest is not None:
                             attempt = attempts[0]
-                            run = Path(read(attempt / "handoff/manifest.json")["run_directory"])
+                            run = Path(manifest["run_directory"])
                             checkpoint = run / "checkpoints" / f"checkpoint-{self.step}"
                             if checkpoint_ready(checkpoint, self.step):
                                 live = inventory(attempt / "training-logs")

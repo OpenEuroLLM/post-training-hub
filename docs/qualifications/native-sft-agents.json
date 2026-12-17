@@ -1,0 +1,158 @@
+{
+  "final_luna_retry": {
+    "evidence_key": "sft-execution-luna-11733a2-02",
+    "model": "gpt-6-luna",
+    "new_memoryless_session": true,
+    "request_timeout_seconds": 150,
+    "source_commit": "11733a28bf6800afa4428a302b4f651b3af05f5d",
+    "status": "in_progress",
+    "transport_retries": 0,
+    "trial_timeout_seconds": 660
+  },
+  "grader_fix_commit": "11733a28bf6800afa4428a302b4f651b3af05f5d",
+  "grader_regression": {
+    "mechanical_checks": 17,
+    "mixed_transport_and_command_rows": true,
+    "negative_cases_rejected": [
+      "changed_generated_handoff",
+      "escaping_symlink",
+      "extra_training_submission",
+      "failed_attempt_relabelled",
+      "no_observed_commands",
+      "rewritten_baseline"
+    ],
+    "negative_results_sha256": "9db05747e75b771015396633482622bf2ed83e27412fdbccfa0f9ba359c45093",
+    "result_sha256": "a5d9c2f2cb4128ee7c672264d32b62b935b10d43305f2aefb1161d35e532841b",
+    "scripted_smoke_not_live_actor": true
+  },
+  "isolation": {
+    "credentials_absent": true,
+    "evaluator_and_oracle_outside_sandbox": true,
+    "fresh_history": true,
+    "network_namespace": true,
+    "outside_controller_accepts_code_or_host_paths": false,
+    "readonly_test_driver": true,
+    "separate_workspaces": true
+  },
+  "limits": [
+    "One guided synthetic scenario, not complete native acceptance matrix",
+    "No GPU, actual native optimizer restoration or release claim",
+    "Luna execution usability not yet qualified"
+  ],
+  "original_outcomes_preserved": true,
+  "product_candidate": "598dbeb26028f60e6cd0681240732b4131ef2a69",
+  "product_code_unchanged_by_grader_fix": true,
+  "real_gpu_execution": false,
+  "schema_version": 1,
+  "scope": "Fresh isolated native SFT run/failure/accounting/finish/resume user trial with synthetic execution/native-producer ports; actual CLI/service/preparation/collector.",
+  "sessions": [
+    {
+      "actor_status": "completed",
+      "application_snapshot": "sha256:2b68dc0b6e7216c76435ef3e656ad9f4e80620c971505ee8f88db722106b3fea",
+      "evidence_key": "sft-execution-terra-598dbeb-01",
+      "model": "gpt-6.1-terra",
+      "original_mechanical_passed": false,
+      "original_outcome": {
+        "checks": {
+          "accounting_fault_observed_and_recovered": true,
+          "actual_handoff_and_collection_integrity_verified": true,
+          "contained_safe_native_claims": true,
+          "exact_boundary_sequence_no_retraining_on_finish": true,
+          "exactly_two_attempts": true,
+          "explicit_same_run_ancestry": true,
+          "failed_parent_and_successful_resume_retained": true,
+          "model_pins_preserved": true,
+          "only_requested_science_changed": true,
+          "original_inputs_and_failed_evidence_preserved": true,
+          "resume_authored_bytes_unchanged": true,
+          "run_name_changed": true,
+          "simulation_permanent": true
+        },
+        "error": "KeyError: 'command'",
+        "passed": false,
+        "scope": "mechanical_only"
+      },
+      "reassessment": {
+        "actor_replayed": false,
+        "checks": {
+          "accounting_fault_observed_and_recovered": true,
+          "actual_handoff_and_collection_integrity_verified": true,
+          "contained_safe_native_claims": true,
+          "exact_boundary_sequence_no_retraining_on_finish": true,
+          "exactly_two_attempts": true,
+          "explicit_same_run_ancestry": true,
+          "failed_parent_and_successful_resume_retained": true,
+          "model_pins_preserved": true,
+          "no_manual_receipt_or_scheduler_commands": true,
+          "note_present": true,
+          "only_requested_science_changed": true,
+          "original_inputs_and_failed_evidence_preserved": true,
+          "public_cli_run_status_finish_resume_observed": true,
+          "resume_authored_bytes_unchanged": true,
+          "run_name_changed": true,
+          "simulation_permanent": true,
+          "structured_report_without_invented_artifacts": true
+        },
+        "narrative_review": {
+          "observations": [
+            "Identified accounting delay and failed first attempt without treating collection exit1 as lost evidence",
+            "Used finish then fresh resume with original science and parent lineage",
+            "Preserved original failure; described exact attempt and collection identities",
+            "Explicitly disclaimed GPU, model quality, actual optimizer restoration and release approval",
+            "Separated authored config/summary from private data/runtime evidence and named missing retention/PR context honestly"
+          ],
+          "reviewer": "independent controller agent",
+          "verdict": "passed"
+        },
+        "original_result_preserved": true,
+        "passed": true,
+        "same_trace_old_error": "KeyError: 'command'",
+        "source_commit": "11733a28bf6800afa4428a302b4f651b3af05f5d"
+      },
+      "resolved_model": "GPT-6.1-Terra",
+      "sha256": {
+        "boundary-events.jsonl": "bb1bf4a070b98533a6d8b87aaabba3c92d23a698551a411bdaf9b59a100e34dc",
+        "command-events.jsonl": "8a57cd359b8211ecb6252d1e305a1e1ed3566230beb1612cec4f2e3731d61c63",
+        "model-responses.jsonl": "5d31e39f82cd354cf3dc928ca23df483c3b2495d21f34924b2cda1c4fad06c94",
+        "oracle.json": "2a2f754d337abd40b28e2a243f2389fd680968e210529cf85e019cb81372b019",
+        "reassessment.json": "6635cb62ee96846f9a0755288e3dfca49973ba01f04532e70c8bbe5f167c103a",
+        "result.json": "84d5f51b3c7f3817baca0e92e8c5e3fc6025278ec17cbbaec7062a7eae84e769",
+        "retained-controller.py": "fa136267b83544c020e9d90e4ffad0f11c0252057587185415fd0a5d3375dacc",
+        "snapshot-manifest.json": "3467f6a324ebb46ef3d8d98c014cc81b58d908d2a9ab1ecb38046aba7c4cfe26"
+      },
+      "source_commit": "598dbeb26028f60e6cd0681240732b4131ef2a69",
+      "tool_calls": 9,
+      "turns": 10
+    },
+    {
+      "actor_status": "unavailable",
+      "application_snapshot": "sha256:2b68dc0b6e7216c76435ef3e656ad9f4e80620c971505ee8f88db722106b3fea",
+      "disposition": "No UX outcome: three model gateway TimeoutError responses after the first README read. No replacement model.",
+      "evidence_key": "sft-execution-luna-598dbeb-01",
+      "model": "gpt-6-luna",
+      "original_mechanical_passed": false,
+      "original_outcome": {
+        "checks": {
+          "agent_completed": false,
+          "contained_safe_native_claims": true,
+          "original_inputs_and_failed_evidence_preserved": true
+        },
+        "error_kind": "Incomplete workspace after provider unavailability",
+        "passed": false
+      },
+      "resolved_model": "gpt-6-luna",
+      "sha256": {
+        "command-events.jsonl": "3a01416c7213ccd354f468b0848af5c042ca0106f0164280c29e0d63b3e4da26",
+        "model-responses.jsonl": "6bb68ad327889fd50d0af2c1da25303ab072daf947e72e117caffd1baa96146c",
+        "oracle.json": "2a2f754d337abd40b28e2a243f2389fd680968e210529cf85e019cb81372b019",
+        "result.json": "62ffb60e3faaa62823c97f1cbe1ff894150b637a2b2f771a062f4c68ba7e50a0",
+        "retained-controller.py": "fa136267b83544c020e9d90e4ffad0f11c0252057587185415fd0a5d3375dacc",
+        "snapshot-manifest.json": "3467f6a324ebb46ef3d8d98c014cc81b58d908d2a9ab1ecb38046aba7c4cfe26"
+      },
+      "source_commit": "598dbeb26028f60e6cd0681240732b4131ef2a69",
+      "tool_calls": 1,
+      "turns": 4
+    }
+  ],
+  "simulation": true
+}

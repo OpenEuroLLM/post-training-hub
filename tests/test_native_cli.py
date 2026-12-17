@@ -2,6 +2,7 @@
 import builtins
 import json
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 
@@ -181,3 +182,58 @@ def test_startup_shows_selected_inputs_and_live_log_directory(tmp_path, monkeypa
     output = capsys.readouterr()
     assert json.loads(output.out)['result']['status'] == 'completed'
     assert 'reviewed.jsonl' in output.err and 'model-pinned' in output.err and 'Live logs:' in output.err
+
+
+@pytest.fixture(params=['checkout', 'outside', 'installed', 'nonexecutable'])
+def invocation(request, tmp_path, monkeypatch):
+    checkout = tmp_path / 'checkout with spaces'
+    checkout.mkdir()
+    source = checkout / 'src/prelude_hub/native_cli.py'
+    monkeypatch.setattr(native_cli, '__file__', str(source))
+    if request.param in {'checkout', 'outside', 'nonexecutable'}:
+        script = checkout / 'hub'
+        script.write_text('#!/bin/sh\n')
+        script.chmod(0o644 if request.param == 'nonexecutable' else 0o755)
+    monkeypatch.chdir(checkout if request.param == 'checkout' else tmp_path)
+    expected = './hub' if request.param == 'checkout' else shlex.quote(str(checkout / 'hub')) if request.param == 'outside' else 'hub'
+    return expected
+
+
+@pytest.mark.parametrize('machine', [False, True])
+def test_recovery_command_uses_available_launcher(invocation, machine, monkeypatch, capsys):
+    original = {'status': 'failed', 'attempt': 'retained-attempt',
+                'next': 'hub sft resume retained-attempt --allocation 42'}
+    monkeypatch.setattr('prelude_hub.sft_execution.status_sft', lambda path: original)
+    assert native_cli.main(['sft', 'status', 'retained-attempt'] + (['--json'] if machine else [])) == 0
+    text = capsys.readouterr().out
+    shown = json.loads(text)['result']['next'] if machine else text
+    assert invocation + ' sft resume retained-attempt --allocation 42' in shown
+    assert original['next'] == 'hub sft resume retained-attempt --allocation 42'
+
+
+@pytest.mark.parametrize('machine', [False, True])
+@pytest.mark.parametrize('failure', ['native', 'generic'])
+def test_recovery_error_uses_available_launcher(invocation, machine, failure, monkeypatch, capsys):
+    error = HubError('ACCOUNTING', 'Pending accounting', 'attempt', 'Run hub sft finish attempt --allocation 42.')
+    def fail(path):
+        raise error if failure == 'native' else OSError('Unreadable attempt')
+    monkeypatch.setattr('prelude_hub.sft_execution.status_sft', fail)
+    assert native_cli.main(['sft', 'status', 'attempt'] + (['--json'] if machine else [])) == 2
+    text = capsys.readouterr().out
+    shown = json.loads(text)['error']['hint'] if machine else text
+    action = 'finish' if failure == 'native' else 'status'
+    assert invocation + ' sft ' + action in shown
+    assert error.hint == 'Run hub sft finish attempt --allocation 42.'
+
+
+def test_help_and_usage_use_available_launcher(invocation, capsys):
+    with pytest.raises(SystemExit):
+        native_cli.main(['--help'])
+    assert invocation + ' sft run --help' in capsys.readouterr().out
+    assert native_cli.main(['sft', 'run', 'missing-bindings', '--json']) == 2
+    assert invocation + ' sft --help' in json.loads(capsys.readouterr().out)['error']['hint']
+
+
+def test_command_rendering_preserves_prose_and_existing_paths(invocation):
+    text = 'Use an installed hub environment. Run hub sft status a, or ./hub sft status a.'
+    assert native_cli.command_text(text) == 'Use an installed hub environment. Run ' + invocation + ' sft status a, or ./hub sft status a.'

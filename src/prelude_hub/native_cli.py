@@ -2,6 +2,9 @@
 
 import argparse
 import json
+import os
+import re
+import shlex
 from pathlib import Path
 import sys
 
@@ -9,6 +12,20 @@ from .errors import HubError
 
 COMMANDS = {"run", "resume", "status", "finish"}
 COMMON = {"--workspace", "--allocation"}
+
+
+def launcher():
+    """Render an available checkout launcher, or the installed command."""
+    root = Path(__file__).resolve().parents[2]
+    executable = root / "hub"
+    if executable.is_file() and os.access(executable, os.X_OK):
+        return "./hub" if Path.cwd().resolve() == root else shlex.quote(str(executable))
+    return "hub"
+
+
+def command_text(text):
+    return re.sub(r"(?<![A-Za-z0-9_./-])hub (?=sft\b|--help-all\b)",
+                  lambda match: launcher() + " ", text)
 
 
 def normalized(values):
@@ -47,8 +64,8 @@ class Parser(argparse.ArgumentParser):
 
 
 def parser():
-    root = Parser(prog="hub", description="Run a native SFT experiment and retain its evidence.",
-        epilog="From this checkout: ./hub sft run --help. More workflows: hub --help-all (installed hub environment).")
+    root = Parser(prog=launcher(), formatter_class=argparse.RawDescriptionHelpFormatter, description="Run a native SFT experiment and retain its evidence.",
+        epilog=command_text("Start: hub sft run --help\nMore workflows: hub --help-all (installed hub environment)"))
     root.add_argument("--workspace", type=Path, default=Path.cwd(), help="Resolve command paths from this directory")
     root.add_argument("--allocation", help="Existing owned Slurm allocation; no new nodes are requested")
     root.add_argument("--json", action="store_true", help="One JSON result on stdout; progress on stderr")
@@ -118,13 +135,16 @@ def main(argv=None):
         else:
             operation = service.resume_sft if args.action == "resume" else service.finish_sft
             result = operation(path, args.allocation, progress=progress)
+        if result.get("next"):
+            result = {**result, "next": command_text(result["next"])}
         print(json.dumps({"ok": True, "result": result}, ensure_ascii=False, allow_nan=False)
               if machine else summary(result))
         return 0 if args.action == "status" or result["status"] == "completed" else 1
     except HubError as exc:
+        exc = HubError(exc.code, exc.message, exc.location, command_text(exc.hint))
         print(json.dumps({"ok": False, "error": exc.as_dict()}) if machine else str(exc))
         return 2
     except (OSError, ValueError, TypeError, KeyError) as exc:
-        error = HubError("OPERATION_FAILED", str(exc), "command", "Inspect the retained attempt with hub sft status ATTEMPT.")
+        error = HubError("OPERATION_FAILED", str(exc), "command", command_text("Inspect the retained attempt with hub sft status ATTEMPT."))
         print(json.dumps({"ok": False, "error": error.as_dict()}) if machine else str(error))
         return 2

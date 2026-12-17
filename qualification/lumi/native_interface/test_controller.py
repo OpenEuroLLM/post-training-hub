@@ -77,6 +77,21 @@ def test_checkpoint_waits_for_each_complete_rank(tmp_path):
     assert controller.checkpoint_ready(tmp_path, 100)
 
 
+def test_partial_manifest_remains_pending_until_actual_training_submission(tmp_path):
+    (tmp_path / "handoff").mkdir()
+    manifest = tmp_path / "handoff/manifest.json"
+    manifest.write_text("")
+    assert controller.training_manifest(tmp_path) is None
+    (tmp_path / "training-submission.json").write_text("{}")
+    assert controller.training_manifest(tmp_path) is None
+    manifest.write_text('{"run_directory":')
+    assert controller.training_manifest(tmp_path) is None
+    manifest.unlink()
+    assert controller.training_manifest(tmp_path) is None
+    manifest.write_text('{"run_directory":"ready"}')
+    assert controller.training_manifest(tmp_path) == {"run_directory": "ready"}
+
+
 FAKE = r'''
 import hashlib,json,os,signal,sys,time
 from pathlib import Path
@@ -119,6 +134,12 @@ def complete(p,failed):
     emit(result(p),1 if failed else 0)
 def begin(name):
     p=root/'outputs/.hub-sft-attempts'/name;p.mkdir(parents=True)
+    if name=='first' and (root/'partial-manifest-mode').exists():
+        (p/'handoff').mkdir()
+        (p/'handoff/manifest.json').write_text('{')
+        signal.signal(signal.SIGINT,lambda *a:sys.exit(91))
+        time.sleep(.2)
+        (root/'prepare-complete').write_text('yes')
     save(p/'handoff/manifest.json',{'run_directory':str(root/'outputs/native')})
     (p/'training-logs').mkdir()
     (p/'training-logs/stdout-a-0.log').write_text('live training\n')
@@ -130,6 +151,7 @@ if action=='run':
     p=begin('first')
     signal.signal(signal.SIGINT,lambda *a:complete(p,True))
     checkpoint(100)
+    save(p/'training-submission.json',{'job_id':'fixture-first'})
     while True: time.sleep(.01)
 elif action=='status':
     if (target/'result.json').exists():emit(result(target))
@@ -171,6 +193,12 @@ def test_public_workflow_uses_real_process_sigint_and_new_logs(public_trial):
     (child / "training-logs/stdout-a-0.log").write_text("tampered")
     with pytest.raises(RuntimeError, match="log changed"):
         controller.inspect_logs(child)
+
+
+def test_partial_manifest_does_not_interrupt_preparation(public_trial):
+    (public_trial.root / "partial-manifest-mode").touch()
+    assert public_trial.run()["status"] == "completed"
+    assert (public_trial.root / "prepare-complete").read_text() == "yes"
 
 
 def test_a_successful_old_stdout_cannot_replace_new_worker_logs(public_trial):
