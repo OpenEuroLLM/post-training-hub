@@ -16,24 +16,44 @@ comparison and independent portable evidence handoff. Prelude 9B completed real
 partial training, resume, treatment, generation and comparison on three synthetic
 source rows. The owned GPU allocation has been released.
 
-Prelude's native checkpoints and dependency closure have now verified. Its report
-completion remains pending. Repeated checkpoint hashing made the original
-comparison take about 100 minutes; the reviewed optimization reproduced that
-comparison exactly in 5 minutes 48 seconds in the CPU continuation. This is a
-measured continuation result, not a general throughput guarantee. The original
-controller journal and execution pins remain separate from the verifier/reporting
-code.
+Prelude's native checkpoints, dependency closure and technical report have now
+verified. The separate CPU continuation completed at 11:11 UTC on 17 December;
+its copied report also passed independent local export verification. The report
+contains two evaluations, six attempts, one panel and 60 explicit gaps. Its
+`simulation: true` remains because the source rows and judging are synthetic.
+The 163 GB native closure was verified remotely; no Prelude-scale independently
+copied portable packet exists. The original interrupted journal remains intact.
+
+Repeated checkpoint hashing made the original comparison take about 100 minutes;
+the reviewed optimization reproduced that comparison exactly in 5 minutes
+48 seconds in the CPU continuation. This is a measured continuation result, not
+a general throughput guarantee. Original GPU execution (`a4141c8`) and CPU
+verification/reporting (`801d5e9`) retain separate pins.
 
 The complete CPU suite passed on frozen candidate `801d5e9`: **2,783 tests**, no
 failures or skips, and **100% of 10,809 statements and 3,934 branches** across the
 package. Four disjoint shards ran every collected test on that one candidate.
 The separate locked Transformers 5.2 check passed all 114 native-contract tests.
-Opus accepted the checkpoint-verification fixes after a second review. Fresh
-44+4 Luna/Terra acceptance is running; earlier transport and grader failures retain
-their original outcomes.
+Opus accepted the checkpoint-verification fixes after a second review.
 
-Scientific recipes remain separate from site bindings. The fictional-release
-GitHub rehearsal follows final acceptance; LUMI remains gated after that work.
+All fresh Luna/Terra acceptance cells on `801d5e9` are terminal: **43/44 core
+cells, 73/74 core stages and 3/4 GPU cells passed** in their original grading.
+The failed core cell appears to be a transcript-regex false positive across a
+shell command boundary; its original failed grade is preserved. The failed GPU
+review exposed both an overly restrictive report-root check and the player's
+incorrect claim that generated token-ID arrays were absent. Those are separate
+issues. The file viewer now exposes retained JSON directly, and GPU scenario 2
+requires the exact output IDs. Focused checks passed for those changes (173
+viewer regressions and 26 GPU-grader tests, with the latter module at 100%
+statement and branch coverage). These checks are not a fresh full-candidate
+qualification or a live rerun of the corrected scenario.
+
+The immediate focus is the maintained actual-training campaign at
+`models/prelude/next/`, with explicit pending domain bridges and admission checks.
+Broader acceptance follow-up is deferred while that entry point is completed;
+the acceptance gate has not been silently passed. Scientific recipes remain
+separate from site bindings. The fictional-release GitHub rehearsal follows
+final acceptance; LUMI remains gated after that work.
 
 The following figures describe the retained original CPU baseline:
 

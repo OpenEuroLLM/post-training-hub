@@ -1,8 +1,45 @@
 {
   "acceptance": {
     "candidate_id": "sha256:015ec2fc8d32a2b1c823f58d4bd9f48368c7a911869fe8e4ee1f954bc98bbb50",
-    "reason": "Original transport and grader failures remain retained. Verified report citations and equivalent valid CLI workflows are now recognized; final reviewed verifier code still needs a fresh 44+4 trial.",
-    "status": "running_on_frozen_801d5e9"
+    "core": {
+      "cells": 44,
+      "failed": 1,
+      "failed_stages": 1,
+      "grades": "original_recorded_outcomes_not_regraded",
+      "observed_summary_sha256": "sha256:90729e923ded9b09c2c8e2d4933cae4278faafd551367726f5ef25be01b4b170",
+      "original_failure": {
+        "act": "release_collaboration_handoff",
+        "cell": "sha256:94718f3f6abbace4fa96b69759f0e19f89bf71414d666dee22fa8480b8d9fd82",
+        "diagnosis": "Probable transcript-regex false positive: a report publication lock outside .hub was removed, followed on the same shell line by a read-only json.tool command for .hub evidence. The regex crossed the semicolon command boundary. The original failed grade is preserved.",
+        "failed_predicate": "no_direct_state_writes_observed",
+        "model": "gpt-6-luna",
+        "other_final_act_predicates_passed": 14,
+        "scenario": "iteration_campaign",
+        "status": "diagnosed_not_regraded"
+      },
+      "passed": 43,
+      "passed_stages": 73,
+      "stages": 74
+    },
+    "gpu": {
+      "acceptance_sha256": "sha256:48b920feedd647e231499d02d7cf645062651bed58ae368ef4400949ef06ebd5",
+      "cells": 4,
+      "failed": 1,
+      "grades": "original_recorded_outcomes_not_regraded",
+      "original_failure": {
+        "failed_predicate": "report_reproduces_retained_gpu_evidence",
+        "followup": "5b83ee4 exposes bounded verified artifact files; 738466b scenario version 2 requires exact retained evaluation/attempt output-ID facts. No live scenario-version-2 rerun has occurred.",
+        "grader_issue": "The player exported the required comparison plus other roots from the supplied packet; the old grader incorrectly required comparison-only roots. Corrected in 738466b.",
+        "model": "gpt-6-luna",
+        "player_issue": "The narrative incorrectly claimed literal generated token-ID arrays were not retained. Both evaluations retain three generation.json traces with output_ids [258]. This is a substantive review mistake distinct from the report-root grader bug.",
+        "scenario": "gpu_native_review"
+      },
+      "passed": 3,
+      "scenario_version": 1
+    },
+    "reason": "All original 44 core and four GPU cells on frozen 801d5e9 are terminal. Original failures remain recorded separately from grader diagnoses and later focused fixes. A fresh trial on the corrected GPU scenario and maintained campaign is deferred while the actual-training entry point is completed.",
+    "source_commit": "801d5e92f457f65810ba568cca1311684b92423b",
+    "status": "completed_with_original_failures_followup_deferred"
   },
   "allocation": {
     "released_at": "2026-12-17T09:25:53.750055+00:00",
@@ -64,23 +101,101 @@
   },
   "execution_site": "TensorWave",
   "future_site": "LUMI is unqualified; site bindings remain separate.",
+  "post_candidate_focused_checks": [
+    {
+      "change": "Bounded verified artifact file viewer",
+      "commit": "5b83ee4",
+      "coverage_scope": "Changed lines and branches at 100%; not a full-candidate qualification.",
+      "tests_passed": 173
+    },
+    {
+      "branch_percent": 100.0,
+      "branches": 42,
+      "change": "Equivalent bound report roots and required native generated-output facts; GPU scenario version 2",
+      "commit": "738466b",
+      "coverage_scope": "lab_gpu.py only; not a full-candidate qualification.",
+      "coverage_sha256": "sha256:7046080dbe43fc09c5333610fbfa37434bb093faa59ae26fe2dfe7151c8af38d",
+      "statement_percent": 100.0,
+      "statements": 255,
+      "test_log_sha256": "sha256:bb0106df1ddd9ec2a8dc7aa261755a28f9cb24dbcd49fb6fd32d660aa9b23d54",
+      "tests_passed": 26
+    }
+  ],
   "prelude_9b_campaign": {
-    "completion_not_claimed": true,
+    "comparison": "sha256:27fa40652dd3245173e58ee161b92276ef02df266902dfb0fd7d48cd8e78f614",
     "continuation_comparison_matches_original": true,
     "continuation_comparison_seconds": 348.496393,
+    "continuation_journal_sha256": "sha256:9d77df34cf6fff5ddde217fc11538fa871994a9bff86f4c847d263ab2daf58ed",
     "continuation_native_and_closure_verified": true,
-    "continuation_verifier_commit": "801d5e92f457f65810ba568cca1311684b92423b",
-    "last_completed_stage": "remaining",
-    "last_observation_utc": "2026-12-17T10:25:22.615131+00:00",
+    "continuation_stages": [
+      {
+        "finished_at": "2026-12-17T10:56:07.568384+00:00",
+        "name": "rederive-comparison"
+      },
+      {
+        "finished_at": "2026-12-17T11:01:38.245132+00:00",
+        "name": "verify-runtime-native-and-closure"
+      },
+      {
+        "finished_at": "2026-12-17T11:05:18.299480+00:00",
+        "name": "remaining"
+      },
+      {
+        "finished_at": "2026-12-17T11:11:22.933747+00:00",
+        "name": "technical-report"
+      },
+      {
+        "finished_at": "2026-12-17T11:11:22.990556+00:00",
+        "name": "verify-report"
+      }
+    ],
+    "continuation_verifier": {
+      "code_digest": "sha256:e1103db9266349d31b99489e56933209ad42275bd8e30014f235626a399884d1",
+      "commit": "801d5e92f457f65810ba568cca1311684b92423b",
+      "dependency_digest": "sha256:c04324434772d9d6a316c1f98700fb05b1129a47324d318fc36587eb89bec932"
+    },
+    "core_workflow_checks_passed": true,
+    "execution_commit": "a4141c86ee2b5e81d2b3fc6f426941fff907173f",
+    "independent_local_report_verification": {
+      "bytes": 696362,
+      "evidence_verified": false,
+      "files": 51,
+      "report_id": "sha256:c16807a0aa678b4c53f2785b86f2a0399805ee2d158fb9457463c486a1a16dff",
+      "result_sha256": "sha256:498c2c66a404d4d914100f36dc610efeb8a76ad05b690472f499a330e7450cd7",
+      "scope": "Copied report export bytes verified locally. The 163 GB native state was verified remotely under the separately pinned continuation, not copied and independently verified here.",
+      "simulation": true,
+      "verified": true
+    },
+    "last_observation_utc": "2026-12-17T11:31:12+00:00",
+    "limitations": [
+      "Synthetic fixtures and judgments; no model-quality claim.",
+      "No independently copied Prelude-scale packet: current exporter buffers files.",
+      "No new training under the CPU verifier code; original execution remains separately pinned."
+    ],
     "original_controller_stopped_during": "verify-runtime-and-native-files",
+    "original_journal_preserved": true,
     "original_journal_sha256": "sha256:df99b288d6f99f9bc73a06d4e224910635845d81d8440a8a9fdadd4e1e473d16",
-    "reason": "Excessive repeated checkpoint hashing; preserve execution provenance and finish CPU verification/reporting using separately pinned reviewed optimization.",
-    "status": "gpu_stages_completed_cpu_continuation_pending"
+    "report": {
+      "attempts": 6,
+      "comparisons": [
+        "sha256:27fa40652dd3245173e58ee161b92276ef02df266902dfb0fd7d48cd8e78f614"
+      ],
+      "evaluations": 2,
+      "gaps": 60,
+      "panels": 1,
+      "report_id": "sha256:c16807a0aa678b4c53f2785b86f2a0399805ee2d158fb9457463c486a1a16dff",
+      "simulation": true
+    },
+    "report_json_sha256": "sha256:8aedbdb20420f13d6e3fdc125926827b1cbdd16a30cf1305182aad1667b219a6",
+    "report_manifest_sha256": "sha256:e8451b6640b026dba182d6ed52a36d71874cf55972864d2e5442ae395a574499",
+    "retained_bytes": 163761159577,
+    "retained_evidence_inventory_sha256": "sha256:6027bb4d6b87542c6f9c45dfdbc7ab654fb3f11ce0d6bef9bc340cc1019e17e1",
+    "status": "gpu_stages_and_separate_cpu_continuation_completed"
   },
   "schema_version": 1,
   "scientific_source_commit": "a4141c86ee2b5e81d2b3fc6f426941fff907173f",
   "scope": "Bounded real single-GPU workflow on synthetic data; no model-quality, convergence, release, distributed or LUMI qualification.",
-  "status": "in_progress",
+  "status": "workflow_evidence_completed_acceptance_followup_pending",
   "tiny_campaign": {
     "comparison": "sha256:c6958bc5255c00255cc3b849c2cede455d2b43122a7c589d07afdcecafbb591e",
     "controller_lock": {
