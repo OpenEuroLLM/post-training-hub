@@ -42,6 +42,19 @@ Jonathan's proposed amendments and the release-policy decisions are distinct.
 | EV-04 | Mode choices, cohorts, judge, code date window, release thresholds and proposed practical/efficiency margins are not all settled by #464. | Campaign/evaluation owners: explicit named calibration policies and fixed subsets; record exact source discussion. | Implement proposals without presenting them as adopted consortium policy. |
 | EV-05 | Sampled generation binds absolute case paths. Copying a LUMI attempt to another CPU host cannot be graded by editing those paths without invalidating the retained case. | `oellm-eval`: add an explicit evidence-root relocation interface that preserves logical case and receipt identities. | Current cross-host qualification uses an isolated filesystem mapping of the original paths; no artifact edits or host filesystem aliases. A user-facing relocation command remains open. |
 | EV-06 | Hashing task YAML alone misses native `!function` Python prompt/grader changes. Declared protocol labels also cannot establish equivalent controls. | `oellm-eval`: derive protocol/population identities from retained controls and pin task-local Python modules/helpers. | Implemented and tested in the local integration; actual native CPU inference and custom-function grading pass. Installed dependency/runtime qualification remains separate. |
+| EV-07 | The sampled Danish mAIME 2026 exam I item 0 mixes `km` and `mil`, while retaining the source answer. A revision-only source pin does not make that item scientifically sound. | Evaluation/data owners: retain the source, bind a proposed quarantine to the exact revision and question bytes, and review the cohort change explicitly. | Captured in the native mAIME integration and bounded source qualification; no external issue or source correction has been published. |
+
+## Prime-RL
+
+Audited source: `LumiOpen/prime-rl@bd555379`, with the pinned submodules in
+the [native integration](../integrations/prime-rl/README.md).
+
+| ID | Observed limitation and effect | Owner / integration action | Status |
+|---|---|---|---|
+| RL-01 | Combined `RLConfig` rewrites weight-broadcast settings and can switch to filesystem when inference is absent. It is not a transparent wrapper for separately launched historical components. | Prime-RL: use actual component classes and shared validators in a small native preparer. | Implemented in the explicit local patch; four archived recipes pass native CPU preparation. Inference/site launch remains pending. |
+| RL-02 | Exact initial Run 1 and Run 3a/3b configs and historical input/runtime identities remain missing. The original dashboard omitted rejected branches. | Campaign record: preserve every fork, known field and source gap. Never fill missing history from the final recipe and call it executed. | [All branches recorded](../models/prelude/v0.1/rlvr/RUN_HISTORY.md); exact Run 3c files recovered separately. |
+| RL-03 | Native prompt exclusions apply to the first epoch; excluding all finite tasks falls back to the full pool. They do not establish permanent row consumption or never-reuse. | Prime-RL owns sampling semantics; the hub must retain the declared scope and require stronger evidence for stronger claims. | Actual native sampler checks pass and retain the limitation. |
+| RL-04 | English Dolci IFEval's local loader checks `dataset_state.json`, but current `Dataset.save_to_disk` writes `state.json`; a one-row saved fixture fails to load. | Prime-RL environment adapter: recognize the actual saved dataset format and regress both saved-directory and repository routes. | Reproduced locally; correction in progress, separate from configuration qualification. |
 
 ## Environment qualification
 

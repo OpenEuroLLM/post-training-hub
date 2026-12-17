@@ -4,6 +4,31 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+LUMI work is paused at Jonathan's request. Local multi-node execution and native
+worker/collection guards have focused CPU qualification; actual two-node training
+is still pending. [Tomorrow's runbook](../qualification/lumi/NEXT_RUN.md) starts
+with two physical nodes and one GPU per node, after the user resumes cluster work.
+
+The [Prime-RL integration](../integrations/prime-rl/README.md) now prepares native
+component configs locally. Run 1, Run 2, the recovered Run 3c and Run 3d pass actual
+native CPU configuration checks. [Every Run 3 branch](../models/prelude/v0.1/rlvr/RUN_HISTORY.md)
+is recorded; Run 3a/3b still lack complete executed configs. Native preparation,
+sampler and think-format checks are separate from pending data/reward integration,
+inference/judge setup and GPU qualification. The preparer passed 48 focused tests
+at 100% statement/branch coverage, plus five recipe/sampler integration cases.
+
+[Independent runs with optional campaigns](STAGE_COMPOSITION.md) is the current
+layout proposal, reviewed by Opus and written for humans by Gemini 4 Neon. Fresh
+isolated Terra/Luna trials are testing the authoring/fork workflow before that
+layout becomes a settled interface. Existing working commands stay available.
+
+The complete frozen `fc6d92c` CPU audit ran 3,250 tests exactly once with all source
+bytes unchanged and 100% statement/branch coverage. It had **one failing test**
+for stale error-message wording; the focused assertion correction passed and the
+original failure is retained in its [ledger](qualifications/fc6d92c.json). Later
+native guard changes have their own focused checks; this is not an all-green new
+full-suite baseline.
+
 The next integration pass adopts the agreed repository ownership split: use
 native training preparation/launch, implement Taskboard #464's evaluation and
 selection mechanisms in the evaluation repository, and qualify the combined

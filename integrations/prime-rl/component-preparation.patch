@@ -1,0 +1,536 @@
+diff --git a/docs/component-preparation.md b/docs/component-preparation.md
+new file mode 100644
+index 0000000..81c08e0
+--- /dev/null
++++ b/docs/component-preparation.md
+@@ -0,0 +1,45 @@
++# Prepare separate RL components
++
++Use the component preparer when your deployment launches the trainer and
++orchestrator independently. It validates both through their native configuration
++classes and preserves their declared weight-broadcast transport and world size.
++
++```bash
++uv run python -m prime_rl.utils.prepare_components \
++  --trainer trainer.template.toml \
++  --orchestrator orchestrator.template.toml \
++  --bindings /private/bindings.json \
++  --output /private/new-preparation
++```
++
++Bindings are a JSON object such as `{"POLICY_MODEL": "/models/my-checkpoint"}`.
++Templates use complete string values such as `name = "${POLICY_MODEL}"`.
++Values are serialized as TOML strings; no shell or environment expansion runs.
++Missing, unresolved and unused bindings are errors.
++Placeholders are intended for string fields; native schema parsing still applies.
++This preparer requires identical trainer/orchestrator model names and sequence
++limits, even where lower-level native APIs permit special cases.
++
++The new output contains the original templates, normalized bindings, bound component
++configs, effective configs with native defaults, and `handoff.json` with their
++hashes. The trainer points at `run/`, and the orchestrator at `run/run_default/`,
++following the native component layout. These paths do not yet exist. Existing
++preparation directories are never overwritten. An interrupted preparation can
++be retained for diagnosis and retried under a new name.
++
++This is a configuration check. It does not inspect checkpoint bytes, download
++datasets, load a model, connect to inference/judge endpoints or launch a job.
++The report lists those pending checks. Complete their site/runtime validation
++before using `trainer.toml` and `orchestrator.toml` with the native component
++entrypoints. Additional CLI/environment overrides need new validation; the
++report does not prove which configuration a later process actually used.
++
++The templates cannot set `output_dir` or an external checkpoint directory.
++The historical `resume_step = -1` setting is retained: native code starts fresh
++when no checkpoint exists and selects the latest checkpoint if that run output
++is reused. Preparation does not verify or authorize that later resume. For an
++interrupted existing run, inspect its state and use the native resume workflow.
++Positive resume steps require that existing-run path and are refused here.
++
++No combined `RLConfig` is constructed, since it can rewrite explicit NCCL
++settings. `handoff.json` is written last; a directory without it is incomplete.
+diff --git a/packages/prime-rl-configs/src/prime_rl/utils/prepare_components.py b/packages/prime-rl-configs/src/prime_rl/utils/prepare_components.py
+new file mode 100644
+index 0000000..794f503
+--- /dev/null
++++ b/packages/prime-rl-configs/src/prime_rl/utils/prepare_components.py
+@@ -0,0 +1,190 @@
++"""Bind and validate independently launched RL components without launching them."""
++
++from __future__ import annotations
++
++import argparse
++import copy
++import hashlib
++import json
++import re
++import tomllib
++from importlib.metadata import version
++from pathlib import Path
++
++import tomli_w
++
++from prime_rl.configs.orchestrator import OrchestratorConfig
++from prime_rl.configs.trainer import TrainerConfig
++from prime_rl.utils.config import to_toml_dict
++from prime_rl.utils.validation import (
++    validate_shared_ckpt_config,
++    validate_shared_output_dir,
++    validate_shared_tokenizer,
++    validate_shared_wandb_config,
++)
++
++PLACEHOLDER = re.compile(r"\$\{([A-Z][A-Z0-9_]*)\}")
++
++
++def bind(document: dict, values: dict[str, str]) -> tuple[dict, set[str]]:
++    """Substitute complete string leaves; never interpret bindings as TOML or shell."""
++    used = set()
++
++    def visit(value):
++        if isinstance(value, dict):
++            if any("${" in key for key in value):
++                raise ValueError("Placeholders are values, not TOML keys")
++            return {key: visit(item) for key, item in value.items()}
++        if isinstance(value, list):
++            return [visit(item) for item in value]
++        if not isinstance(value, str) or "${" not in value:
++            return value
++        match = PLACEHOLDER.fullmatch(value)
++        if match is None:
++            raise ValueError(f"Use a complete string placeholder, got {value!r}")
++        name = match[1]
++        replacement = values.get(name)
++        if not isinstance(replacement, str) or not replacement.strip() or "${" in replacement:
++            raise ValueError(f"Missing or unresolved binding: {name}")
++        used.add(name)
++        return replacement
++
++    return visit(document), used
++
++
++def resolve(trainer: dict, orchestrator: dict, run_dir: Path) -> tuple[dict, dict]:
++    """Validate through the native component classes, preserving their transport."""
++    trainer = copy.deepcopy(trainer)
++    orchestrator = copy.deepcopy(orchestrator)
++    if "output_dir" in trainer or "output_dir" in orchestrator:
++        raise ValueError("Set output paths through the fresh preparation directory, not the templates")
++    trainer["output_dir"] = str(run_dir)
++    orchestrator["output_dir"] = str(run_dir / "run_default")
++    train = TrainerConfig.model_validate(trainer)
++    orch = OrchestratorConfig.model_validate(orchestrator)
++    for name, left, right in (
++        ("model", train.model.name, orch.model.name),
++        ("max_steps", train.max_steps, orch.max_steps),
++        ("seq_len", train.model.seq_len, orch.seq_len),
++        ("weight_broadcast.type", train.weight_broadcast.type, orch.weight_broadcast.type),
++    ):
++        if left != right:
++            raise ValueError(f"Component mismatch for {name}: trainer={left!r}, orchestrator={right!r}")
++    if train.weight_broadcast.type == "nccl":
++        # The trainer's listen host and the orchestrator's connect host may differ.
++        for name in ("port", "timeout", "inference_world_size", "quantize_in_weight_transfer"):
++            if getattr(train.weight_broadcast, name) != getattr(orch.weight_broadcast, name):
++                raise ValueError(f"Component mismatch for weight_broadcast.{name}")
++    for name, config in (("trainer", train), ("orchestrator", orch)):
++        if config.ckpt is not None:
++            if config.ckpt.resume_step not in (None, -1):
++                raise ValueError(f"{name}: full-state resume needs an existing run; this prepares a fresh run")
++            if getattr(config.ckpt, "output_dir", None) is not None:
++                raise ValueError(
++                    f"{name}: external checkpoint output may reuse prior state; use the fresh run directory"
++                )
++    validate_shared_ckpt_config(train, orch)
++    validate_shared_output_dir(train, orch)
++    validate_shared_tokenizer(train, orch)
++    validate_shared_wandb_config(train, orch)
++    # Explicitly resolved native defaults are retained alongside authored configs.
++    resolved = [to_toml_dict(config) for config in (train, orch)]
++    for config, document in zip((train, orch), resolved, strict=True):
++        reloaded = type(config).model_validate(tomllib.loads(_bytes(document).decode()))
++        if reloaded.model_dump() != config.model_dump():
++            raise ValueError(f"Native effective config changed on TOML reload: {type(config).__name__}")
++    return tuple(resolved)
++
++
++def _bytes(document: dict) -> bytes:
++    return tomli_w.dumps(document).encode()
++
++
++def _sha(value: bytes) -> str:
++    return hashlib.sha256(value).hexdigest()
++
++
++def _unique_object(pairs):
++    result = {}
++    for key, value in pairs:
++        if key in result:
++            raise ValueError(f"Duplicate binding: {key}")
++        result[key] = value
++    return result
++
++
++def prepare(trainer: Path, orchestrator: Path, bindings: Path, output: Path) -> dict:
++    """Write a new preparation bundle. No model/data reads or child processes."""
++    output = output.absolute()
++    if output.exists() or output.is_symlink():
++        raise FileExistsError(f"Preparation output must be new: {output}")
++    sources = {"trainer.template.toml": trainer.read_bytes(), "orchestrator.template.toml": orchestrator.read_bytes()}
++    values = json.loads(bindings.read_bytes(), object_pairs_hook=_unique_object)
++    if not isinstance(values, dict) or any(not isinstance(value, str) for value in values.values()):
++        raise ValueError("Bindings must be a JSON object of string values")
++    bound_train, train_used = bind(tomllib.loads(sources["trainer.template.toml"].decode()), values)
++    bound_orch, orch_used = bind(tomllib.loads(sources["orchestrator.template.toml"].decode()), values)
++    unused = sorted(values.keys() - train_used - orch_used)
++    if unused:
++        raise ValueError(f"Unused bindings (check spelling or selected recipe): {unused}")
++    run_dir = output / "run"
++    resolved_train, resolved_orch = resolve(bound_train, bound_orch, run_dir)
++    files = {
++        **sources,
++        "bindings.json": (json.dumps(values, sort_keys=True, indent=2) + "\n").encode(),
++        "trainer.toml": _bytes({**bound_train, "output_dir": str(run_dir)}),
++        "orchestrator.toml": _bytes({**bound_orch, "output_dir": str(run_dir / "run_default")}),
++        "trainer.effective.toml": _bytes(resolved_train),
++        "orchestrator.effective.toml": _bytes(resolved_orch),
++    }
++    report = {
++        "schema_version": 1,
++        "status": "native_component_configs_validated",
++        "scope": "configuration_only",
++        "run_dir": str(run_dir),
++        "producer": {
++            "module_sha256": _sha(Path(__file__).read_bytes()),
++            "packages": {
++                name: version(name)
++                for name in ("prime-rl-configs", "prime-pydantic-config", "pydantic", "renderers", "verifiers")
++            },
++        },
++        "bound_names": sorted(train_used | orch_used),
++        "files": {name: _sha(data) for name, data in files.items()},
++        "max_steps": None if resolved_train.get("max_steps") == "None" else resolved_train.get("max_steps"),
++        "checkpoint_settings": {"trainer": resolved_train.get("ckpt"), "orchestrator": resolved_orch.get("ckpt")},
++        "weight_broadcast": {
++            "trainer": resolved_train["weight_broadcast"],
++            "orchestrator": resolved_orch["weight_broadcast"],
++        },
++        "pending": [
++            "checkpoint, tokenizer, dataset and exclusion-file identities",
++            "inference/judge component configuration and endpoint readiness",
++            "execution topology, container and device qualification",
++            "launch-time output-state and config checks; if native resume_step=-1 is retained it selects latest when the run output is reused",
++        ],
++    }
++    # mkdir without exist_ok also arbitrates concurrent preparation of the same name.
++    output.mkdir(parents=True, mode=0o700)
++    for name, data in files.items():
++        (output / name).write_bytes(data)
++    (output / "handoff.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
++    return report
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--trainer", type=Path, required=True)
++    parser.add_argument("--orchestrator", type=Path, required=True)
++    parser.add_argument("--bindings", type=Path, required=True, help="JSON string bindings; no environment expansion")
++    parser.add_argument("--output", type=Path, required=True, help="New private directory for bound configs")
++    args = parser.parse_args()
++    try:
++        result = prepare(args.trainer, args.orchestrator, args.bindings, args.output)
++    except (OSError, ValueError) as error:
++        parser.error(str(error))
++    print(json.dumps(result, indent=2))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/skills/configs/SKILL.md b/skills/configs/SKILL.md
+index ae9f1e5..ef68613 100644
+--- a/skills/configs/SKILL.md
++++ b/skills/configs/SKILL.md
+@@ -28,6 +28,22 @@ uv run rl --help                                  # all fields and defaults
+ uv run rl @ rl.toml --dry-run --output-dir /tmp/x # write resolved TOML to /tmp/x/configs
+ ```
+ 
++For separately launched trainer/orchestrator configs with explicit transport,
++validate and bind them without assembling an `RLConfig`:
++
++```bash
++uv run python -m prime_rl.utils.prepare_components \
++  --trainer trainer.template.toml --orchestrator orchestrator.template.toml \
++  --bindings /private/paths.json --output /private/new-preparation
++```
++
++The JSON maps complete `${NAME}` string leaves to values. Preparation preserves
++native transport, writes authored and effective TOMLs, and refuses an existing
++output directory. It reads no model/data inputs and starts no processes. Its
++report covers configuration only; inference/judge endpoints, checkpoint/data
++identities and the execution environment still need validation. Full-state
++resume uses the native existing-run workflow, not this fresh-run preparer.
++
+ ## Validators
+ 
+ Incompatible combinations (e.g. CP requires flash attention) must raise in a `model_validator` at resolve time, not at runtime. When renaming a field, emit a deprecation warning with a migration hint — never silently drop.
+diff --git a/tests/unit/test_prepare_components.py b/tests/unit/test_prepare_components.py
+new file mode 100644
+index 0000000..b7d0f21
+--- /dev/null
++++ b/tests/unit/test_prepare_components.py
+@@ -0,0 +1,256 @@
++import copy
++import hashlib
++import json
++import runpy
++import sys
++import tomllib
++
++import pytest
++import tomli_w
++
++from prime_rl.configs.orchestrator import OrchestratorConfig
++from prime_rl.configs.trainer import TrainerConfig
++from prime_rl.utils.prepare_components import bind, prepare, resolve
++
++
++@pytest.fixture
++def templates(tmp_path):
++    trainer = {
++        "max_steps": 4,
++        "model": {"name": "${POLICY}", "seq_len": 64, "impl": "hf", "attn": "flash_attention_2"},
++        "weight_broadcast": {"type": "nccl", "inference_world_size": 2},
++        "ckpt": {"resume_step": -1},
++    }
++    orchestrator = {
++        "max_steps": 4,
++        "model": {"name": "${POLICY}"},
++        "seq_len": 64,
++        "batch_size": 8,
++        "group_size": 2,
++        "renderer": {"name": "default"},
++        "train": {"env": [{"id": "reverse-text", "name": "toy"}]},
++        "weight_broadcast": {"type": "nccl", "inference_world_size": 2},
++        "ckpt": {"resume_step": -1},
++    }
++    paths = [tmp_path / name for name in ("train.toml", "orch.toml", "bindings.json")]
++    paths[0].write_text(tomli_w.dumps(trainer))
++    paths[1].write_text(tomli_w.dumps(orchestrator))
++    paths[2].write_text(json.dumps({"POLICY": '/models/weights "quoted" $(never_execute)'}))
++    return paths
++
++
++def test_prepare_retains_authoring_effective_settings_and_does_not_launch(templates, tmp_path):
++    sentinel = tmp_path / "prior-run"
++    sentinel.write_text("retained")
++    output = tmp_path / "new" / "prepared"
++    report = prepare(*templates, output)
++    assert report["scope"] == "configuration_only"
++    assert report["pending"] and not (output / "run").exists()
++    assert report == json.loads((output / "handoff.json").read_text())
++    assert sentinel.read_text() == "retained"
++    assert output.stat().st_mode & 0o777 == 0o700
++    for name, digest in report["files"].items():
++        assert hashlib.sha256((output / name).read_bytes()).hexdigest() == digest
++    for component, cls in (("trainer", TrainerConfig), ("orchestrator", OrchestratorConfig)):
++        authored = tomllib.loads((output / f"{component}.toml").read_text())
++        effective = tomllib.loads((output / f"{component}.effective.toml").read_text())
++        assert cls.model_validate(authored).model_dump() == cls.model_validate(effective).model_dump()
++        assert authored["model"]["name"] == '/models/weights "quoted" $(never_execute)'
++        assert effective["weight_broadcast"]["type"] == "nccl"
++        assert effective["weight_broadcast"]["inference_world_size"] == 2
++        assert effective["ckpt"]["resume_step"] == -1
++        expected = output / "run" if component == "trainer" else output / "run" / "run_default"
++        assert authored["output_dir"] == str(expected)
++    with pytest.raises(FileExistsError, match="must be new"):
++        prepare(*templates, output)
++
++
++@pytest.mark.parametrize("target", ["exists", "dangling"])
++def test_refuse_symlink_output(templates, tmp_path, target):
++    output = tmp_path / "out"
++    output.symlink_to(tmp_path if target == "exists" else tmp_path / "absent", target_is_directory=True)
++    with pytest.raises(FileExistsError):
++        prepare(*templates, output)
++
++
++@pytest.mark.parametrize("value", [None, "", "  ", "${NEXT}"])
++def test_unresolved_binding(value):
++    with pytest.raises(ValueError, match="Missing or unresolved binding: PATH"):
++        bind({"path": "${PATH}"}, {"PATH": value})
++
++
++def test_recursive_binding_preserves_native_values_and_rejects_interpolation():
++    document = {"array": [True, 4, 0.1, "None", "literal", "${PATH}"], "table": {"path": "${PATH}"}}
++    before = copy.deepcopy(document)
++    bound, names = bind(document, {"PATH": 'a\nquote"'})
++    assert document == before and names == {"PATH"}
++    assert bound["array"] == [True, 4, 0.1, "None", "literal", 'a\nquote"']
++    with pytest.raises(ValueError, match="complete string"):
++        bind({"path": "prefix/${PATH}"}, {"PATH": "value"})
++
++
++@pytest.mark.parametrize("values", [[], {"POLICY": 3}, {"POLICY": "model", "TYPO": "x"}, {}])
++def test_bad_bindings_fail_before_output(templates, tmp_path, values):
++    templates[2].write_text(json.dumps(values))
++    with pytest.raises(ValueError):
++        prepare(*templates, tmp_path / "out")
++    assert not (tmp_path / "out").exists()
++
++
++@pytest.mark.parametrize(
++    "side,field,value",
++    [
++        (side, field, value)
++        for side in (0, 1)
++        for field, value in [
++            ("output_dir", "/old"),
++            ("max_steps", 3),
++            ("seq_len", 128),
++            ("model", "other"),
++            ("type", "filesystem"),
++            ("port", 12345),
++            ("timeout", 12345),
++            ("inference_world_size", 3),
++            ("quantize_in_weight_transfer", True),
++            ("resume_step", 20),
++        ]
++    ]
++    + [(0, "checkpoint_output", "/old-checkpoints")],
++)
++def test_component_disagreement_or_old_state_rejected(templates, tmp_path, side, field, value):
++    document = tomllib.loads(templates[side].read_text())
++    if field in ("type", "port", "timeout", "inference_world_size", "quantize_in_weight_transfer"):
++        if field == "type":
++            document["weight_broadcast"] = {"type": value}
++        else:
++            document["weight_broadcast"][field] = value
++    elif field in ("resume_step", "checkpoint_output"):
++        document["ckpt"]["resume_step" if field == "resume_step" else "output_dir"] = value
++    elif field == "seq_len":
++        (document["model"] if side == 0 else document)[field] = value
++    elif field == "model":
++        document["model"]["name"] = value
++    else:
++        document[field] = value
++    templates[side].write_text(tomli_w.dumps(document))
++    with pytest.raises(ValueError, match="Component mismatch|fresh preparation|full-state resume|external checkpoint"):
++        prepare(*templates, tmp_path / "out")
++    assert not (tmp_path / "out").exists()
++
++
++def test_filesystem_and_no_checkpoint_configs(templates, tmp_path):
++    docs = []
++    for path in templates[:2]:
++        doc, _ = bind(tomllib.loads(path.read_text()), {"POLICY": "model"})
++        doc.pop("ckpt")
++        doc["weight_broadcast"] = {"type": "filesystem"}
++        docs.append(doc)
++    resolved = resolve(*docs, tmp_path / "run")
++    assert all(doc["weight_broadcast"]["type"] == "filesystem" for doc in resolved)
++
++
++def test_cli_prepares_native_configs(templates, tmp_path, monkeypatch, capsys):
++    monkeypatch.setattr(
++        sys,
++        "argv",
++        [
++            "prepare_components",
++            "--trainer",
++            str(templates[0]),
++            "--orchestrator",
++            str(templates[1]),
++            "--bindings",
++            str(templates[2]),
++            "--output",
++            str(tmp_path / "out"),
++        ],
++    )
++    monkeypatch.delitem(sys.modules, "prime_rl.utils.prepare_components")
++    runpy.run_module("prime_rl.utils.prepare_components", run_name="__main__")
++    assert json.loads(capsys.readouterr().out)["status"] == "native_component_configs_validated"
++
++
++def test_duplicate_binding_and_placeholder_key_rejected(templates, tmp_path):
++    templates[2].write_text('{"POLICY": "first", "POLICY": "second"}')
++    with pytest.raises(ValueError, match="Duplicate binding"):
++        prepare(*templates, tmp_path / "out")
++    with pytest.raises(ValueError, match="not TOML keys"):
++        bind({"${KEY}": "value"}, {})
++
++
++@pytest.mark.parametrize("explicit", [False, True])
++def test_unbounded_horizon_stays_unbounded_in_report(templates, tmp_path, explicit):
++    for path in templates[:2]:
++        document = tomllib.loads(path.read_text())
++        document.pop("max_steps")
++        if explicit:
++            document["max_steps"] = "None"
++        path.write_text(tomli_w.dumps(document))
++    assert prepare(*templates, tmp_path / "out")["max_steps"] is None
++
++
++@pytest.mark.parametrize("side", [0, 1])
++def test_native_wandb_pairing_applies(templates, tmp_path, side):
++    document = tomllib.loads(templates[side].read_text())
++    document["wandb"] = {"project": "experiment"}
++    templates[side].write_text(tomli_w.dumps(document))
++    with pytest.raises(ValueError, match="W&B"):
++        prepare(*templates, tmp_path / "out")
++
++
++@pytest.mark.parametrize(
++    "side,change",
++    [(0, "remove_ckpt"), (1, "remove_ckpt"), (0, "interval"), (1, "resume"), (0, "tokenizer"), (1, "tokenizer")],
++)
++def test_native_shared_validators_apply(templates, tmp_path, side, change):
++    document = tomllib.loads(templates[side].read_text())
++    if change == "remove_ckpt":
++        document.pop("ckpt")
++    elif change == "interval":
++        document["ckpt"]["interval"] = 11
++    elif change == "resume":
++        document["ckpt"]["resume_step"] = "None"
++    else:
++        document["tokenizer"] = {"chat_template": "some-template"}
++    templates[side].write_text(tomli_w.dumps(document))
++    with pytest.raises(ValueError, match="checkpoint|chat_template"):
++        prepare(*templates, tmp_path / "out")
++
++
++def test_native_serialization_drift_rejected(templates, tmp_path, monkeypatch):
++    import prime_rl.utils.prepare_components as module
++
++    original = module.to_toml_dict
++
++    def broken(config):
++        return {**original(config), "max_steps": 99}
++
++    monkeypatch.setattr(module, "to_toml_dict", broken)
++    with pytest.raises(ValueError, match="changed on TOML reload"):
++        prepare(*templates, tmp_path / "out")
++    assert not (tmp_path / "out").exists()
++
++
++def test_cli_input_error_has_no_traceback(templates, tmp_path, monkeypatch, capsys):
++    from prime_rl.utils.prepare_components import main
++
++    monkeypatch.setattr(
++        sys,
++        "argv",
++        [
++            "prepare_components",
++            "--trainer",
++            str(templates[0]),
++            "--orchestrator",
++            str(templates[1]),
++            "--bindings",
++            str(tmp_path / "missing"),
++            "--output",
++            str(tmp_path / "out"),
++        ],
++    )
++    with pytest.raises(SystemExit) as error:
++        main()
++    assert error.value.code == 2
++    stderr = capsys.readouterr().err
++    assert "missing" in stderr and "Traceback" not in stderr

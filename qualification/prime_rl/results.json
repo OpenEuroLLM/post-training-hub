@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "scope": "native_cpu_configuration_and_sampler_format_checks",
+  "native_integration": {
+    "repository": "https://github.com/LumiOpen/prime-rl",
+    "base_revision": "bd555379e81a793870e87e2dfaff4bba43da90fc",
+    "local_integration_revision": "f148d6f2c704a09b2e644568447d7f71acea2578",
+    "local_integration_tree": "16da69fe5f35e9d6d4add7ada0bfbee89a3e1788",
+    "publication": "local_patch_not_submitted_upstream",
+    "patch_sha256": "b34a0a78cf855403b4cefd840a965f96388fb773575dedcbc284ffd4b2f61d38",
+    "patch_reproduces_tree": true,
+    "submodules": {
+      "deps/pydantic-config": "4f5ae373582ceffdbf7e6bd1998c9ad568fcc1ad",
+      "deps/renderers": "bdb96b0c84a307e2b71c6a366c9d718c3ac7fe78",
+      "deps/verifiers": "1f457da17a0408ef062f2c11576e67d2cd66126a",
+      "deps/research-environments": "e40d32690f74f4cdefff9dec4cdb654d63a59170"
+    },
+    "qualification_scope": "native_cpu_configuration_and_bounded_sampler_format_checks",
+    "runtime_qualification": false
+  },
+  "native_preparer_tests": 48,
+  "recipe_sampler_cases": 5,
+  "native_existing_sampler_format_tests": 16,
+  "native_existing_tests_evidence": "execution transcript; separate from retained JUnit artifacts",
+  "coverage": {
+    "num_statements": 115,
+    "covered_lines": 115,
+    "num_branches": 50,
+    "covered_branches": 50,
+    "percent_covered": 100.0
+  },
+  "artifacts": {
+    "components-junit.xml": "2c7790cf8e205f32d9e0ef1a7a6f2fd83ae1260ab24ecb34c7246c3ca1fc67d6",
+    "recipes-junit.xml": "f42d5e42f57de4c16752197cc2048f7766984cf6d154f3623ac637891891b1f2",
+    "component-coverage.json": "6eeae97935ddd8beb6777b1b8246d0425bf50c2bca1c48120bf87e34844fe708",
+    "installed.txt": "4855b93fdb213b7a950038479fa552af3a87c9103ec16b359175a2925f0c271d"
+  },
+  "recipe_inputs": {
+    "models/prelude/v0.1/rlvr/run1_j66852/orch_config.toml": "fcf1182226e9fce9f357834ebba23cc8c1fb8eb2275ed5808d67dde85d130af5",
+    "models/prelude/v0.1/rlvr/run1_j66852/train_config.toml": "b1ee1996adb8d24a75ca194987ab5ae80576ba12388a3f8c0d3608d5cb8083d1",
+    "models/prelude/v0.1/rlvr/run2_j67029/orch_config.toml": "90cfbca02d205fffd8b3a1b4e2eeb4e71ce83aa57748bf6471a36e3f285c5e88",
+    "models/prelude/v0.1/rlvr/run2_j67029/train_config.toml": "7886f7529430d974f034b3666b3a9b298ae55059c03d54ae8b8a19cd70c848d8",
+    "models/prelude/v0.1/rlvr/run3c_j67483/orch_config.toml": "7acf90b5de16b27db2e6d1ee0dc0cd805b65f1f1107ea14098da5e18e95d60f0",
+    "models/prelude/v0.1/rlvr/run3c_j67483/train_config.toml": "b500f7b37623544ea13e5b7b63654e004fcbea81b97456b826cf03c5a6122c91",
+    "models/prelude/v0.1/rlvr/run3d_j67615/orch_config.toml": "7c848dfae08362954d797f0bab50c8649a895620e1b07565f50e3eaa7143dde1",
+    "models/prelude/v0.1/rlvr/run3d_j67615/train_config.toml": "83d4ceeaf51dbd9b0ff39dbcb243f6c7679bc4b7a005c1d05129c974b026beaa"
+  },
+  "requirements_sha256": "255cad71796e1301ae15f09cf47627c59479308f5d88afb020551a379ad33ba0",
+  "qualification_test_sha256": "3e0a3e7c422ea128edd6a6c4c1472f6522ea204f242333b6113237e2b877eb2a",
+  "synthetic_input_bindings": true,
+  "gpu_execution": false,
+  "historical_reproduction": false,
+  "fresh_environment_reproduction": {
+    "status": "passed",
+    "tests": 5,
+    "installed_package_used": true,
+    "junit_sha256": "d514488a8e264bf7756e92b33992d8db0cdb2cafdb78c8a475efbe0c773e5880",
+    "platform": "linux_x86_64_python3.12"
+  }
+}

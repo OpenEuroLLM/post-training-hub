@@ -1,29 +1,42 @@
-# Prelude RLVR: historical run recipes
+# RLVR Continuations
 
-Recorded PrimeRL experiments that followed the [Prelude v0.1 SFT release](../README.md). **Prelude v0.1 is the pre-RL SFT model; these RL continuations are separate.**
+These native `prime-rl` recipes capture the unreleased RLVR continuations that follow **Prelude v0.1** (the pre-RL SFT release). They are organized as simple native trainer and orchestrator templates pinned to engine commit `bd555379`.
 
-The six TOML templates keep the executed training settings, nine-environment reward mix, thinking-mode rules, and sampling parameters intact, with local paths and server addresses parameterized as `${...}` placeholders. They are reference recipes awaiting local bindings and runtime validation, not ready-to-submit jobs.
+## Available Recipes
 
-## Runs and lineage
+| Recipe | Starts From | Horizon | Outcome |
+| :--- | :--- | :--- | :--- |
+| [`run1_j66852`](run1_j66852/) | Run 1 (g60) | 240 | Selected local 90 / g150 (later stopped on KL) |
+| [`run2_j67029`](run2_j67029/) | `run1_j66852` (g150) | 250 | Selected local 150 / g300 |
+| [`run3c_j67483`](run3c_j67483/) | `run2_j67029` (g300) | 150 | Halted at local 110 / g410 (recovered from TensorWave files) |
+| [`run3d_j67615`](run3d_j67615/) | `run2_j67029` (g300) | 150 | Selected local 150 / g450 |
 
-| Run | Starting checkpoint | Schedule and horizon | Completed / selected lineage |
-|---|---|---|---|
-| [Run 1](run1_j66852/orch_config.toml) · [trainer](run1_j66852/train_config.toml) | Retained global-step-60 checkpoint | Constant `1e-6`, configured `max_steps = 240` | Restart ran 90 local steps (g60 → g150) |
-| [Run 2](run2_j67029/orch_config.toml) · [trainer](run2_j67029/train_config.toml) | Run 1 `weights/step_90` (g150) | Cosine `1e-6 → 1e-7`, configured `max_steps = 250` | Selected at local step 150 (g151 → g300) |
-| [Run 3d](run3d_j67615/orch_config.toml) · [trainer](run3d_j67615/train_config.toml) | Run 2 `weights/step_150` (g300) | Cosine `4e-7 → 1.5e-7`, configured `max_steps = 150` | Completed 150 steps (g301 → g450) |
+Preserve each recipe's configured horizon, as it controls the training schedule.
 
-Keep the recorded `max_steps` values when reproducing a run—in Run 2 especially, `max_steps = 250` governs the cosine learning-rate decay up to the selected step 150 checkpoint. Full replay from the SFT model is not self-contained: the initial g0–g60 config was not archived, and the prompt-exclusion cursor files used by Run 2 and Run 3d (`exclude_tasks_run1_step150.json`, `exclude_tasks_run2_step150.json`) are external and not included here.
+**Incomplete history:** The initial Run 1 config (job 66833, g0–60) is missing. Run 3a (job 67141, g300–380) and Run 3b (job 67403, from 3a local 80 to g412) have only partial settings and are not runnable recipes yet. Because Run 3a, 3c, and 3d branch independently from Run 2 (g300), global step numbers collide across branches.
 
-## Inputs and execution site
+## Preparing a Run
 
-Copy [`bindings.example.yaml`](bindings.example.yaml) outside Git and fill it in for one run. All values start unbound and separate local policy/judge checkpoints, nine dataset paths, rollout/judge endpoints, and cluster settings from the TOMLs.
+Install the local component-preparer patch documented in the [prime-rl integration guide](../../../../integrations/prime-rl/README.md), then render a recipe into a fresh output directory:
 
-- **Historical topology:** 6 nodes × 8 MI325X GPUs — 1 trainer node, 1 `Qwen3.8-27B` judge node, and 4 rollout nodes (32 vLLM instances).
-- **Engine and runtime:** [`LumiOpen/prime-rl` (`bd555379`)](https://github.com/LumiOpen/prime-rl/tree/bd555379e81a793870e87e2dfaff4bba43da90fc) with Python 3.12 and `primus_v26.2_moefix.sif`. Container bytes, local dependency wheels, model/data hashes, GlotLID, and NLTK resources must be supplied and verified on your target site.
-- **No Hub renderer yet:** Do not pass the placeholder TOMLs directly to PrimeRL. The [pinned historical launcher](https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/scripts/rl/launch_prelude_9b_rlvr.sbatch) shows the inference, orchestrator, and `torchrun` commands, but it renders its own configs from environment variables with smaller smoke defaults and does not consume these six files directly.
+```bash
+uv run python -m prime_rl.utils.prepare_components \
+  --trainer run3d_j67615/train_config.toml \
+  --orchestrator run3d_j67615/orch_config.toml \
+  --bindings my-bindings.json \
+  --output /path/to/new-run-dir
+```
 
-## Provenance and reference
+Your bindings JSON must map only the selected recipe's `${NAME}` placeholders to strings. Use `bindings.example.yaml` as an inventory of expected inputs and site paths, but do not pass the YAML file directly to the preparer. Native `resume_step = -1` behavior is retained; see the integration guide for output-reuse and interface details.
 
-All training, reward, and sampling settings match the original source TOMLs; only local paths and endpoints were parameterized. [`provenance.json`](provenance.json) records the source files, hashes, engine/submodule commits, replaced binding fields, and reproduction gaps. PrimeRL and the container runtime have not been executed or validated here.
+## Validation & Scope
 
-For the training history, reward definitions, and local-only datasets, see the [original technical reference](https://github.com/OpenEuroLLM/post-training-hub/blob/34f57176b7bb82cb1e7292ae066870ab6a6e8a4e/docs/prelude-9b-v3-tech-report-reference.md#5-phase-3--32k-mixed-rlvr-lumiopenprime-rlbd555379).
+All four recipes pass native CPU config checks, and sampler and think-format CPU checks pass. These RLVR recipes have not been qualified on GPUs in this integration.
+
+Running a recipe still requires supplying checkpoint and data bytes, external exclusion cursors, inference/judge servers, and runtime inputs. Substituting missing inputs or changing engine code creates a new named experiment derived from history rather than an exact replay.
+
+## Reference
+
+- **Lineage & Run 3 variants:** [RUN_HISTORY.md](RUN_HISTORY.md) and [run-history.json](run-history.json)
+- **Engine pin, sources & hashes:** [provenance.json](provenance.json)
+- **Native preparer & runtime behavior:** [../../../../integrations/prime-rl/README.md](../../../../integrations/prime-rl/README.md)
