@@ -291,7 +291,7 @@ from post_training.chat_templates.registry import register_chat_template
 register_chat_template({TEMPLATE_NAME!r}, {str(output / "effective-template.jinja")!r})
 def record_result(exit_code):
     receipt_path = run_directory / "process-result.json" if run_directory.is_dir() and not run_directory.is_symlink() else fallback_receipt
-    value = {{"schema_version": 1, "kind": "native_process_result", "handoff_id": manifest["handoff_id"],
+    value = {{"schema_version": 2, "kind": "native_process_result", "handoff_id": manifest["handoff_id"],
               "run_directory": str(run_directory), "exit_code": exit_code,
               "simulation": True if manifest.get("simulation") is True else None}}
     directory = receipt_path.parent

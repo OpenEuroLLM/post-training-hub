@@ -62,6 +62,7 @@ def test_native_exit_produces_bound_atomic_receipt_and_collection(native_launche
     process = subprocess.run(args, env=env, capture_output=True, text=True)
     assert process.returncode == code
     receipt = json.loads((run / "process-result.json").read_text())
+    assert receipt["schema_version"] == 2
     assert receipt["exit_code"] == code and receipt["run_directory"] == str(run)
     assert receipt["simulation"] is True
     result = collect_training(handoff, handoff.parent / "collected")

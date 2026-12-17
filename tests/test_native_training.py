@@ -195,7 +195,7 @@ def test_missing_index_shard_is_explicit_partial_evidence(prepared):
     "change",
     ["config", "step", "boolean_step", "index", "escape", "receipt", "nan", "broken", "list"],
 )
-def test_invalid_native_controls_fail_before_publication(prepared, change):
+def test_invalid_native_controls_remain_evidence_but_bindings_stay_strict(prepared, change):
     handoff, run, output = prepared
     checkpoint = write_run(handoff, run)
     if change == "config":
@@ -218,9 +218,14 @@ def test_invalid_native_controls_fail_before_publication(prepared, change):
     else:
         raw = {"nan": b'{"train_loss":NaN}', "broken": b"{broken", "list": b"[]"}[change]
         (run / "checkpoints/train_results.json").write_bytes(raw)
-    with pytest.raises(HubError):
-        native.collect_training(handoff, output)
-    assert not output.exists()
+    if change in {"config", "receipt"}:
+        with pytest.raises(HubError):
+            native.collect_training(handoff, output)
+        assert not output.exists()
+    else:
+        result = native.collect_training(handoff, output)
+        assert result["status"] == "partial"
+        assert result["parse_issues"] or result["checkpoints"][0]["parse_issues"]
 
 
 @pytest.mark.parametrize(
@@ -427,10 +432,164 @@ def test_legacy_tokenizer_vocabulary_pair_is_bound(prepared):
     )
 
 
-def test_duplicate_native_control_keys_are_rejected(prepared):
+def test_duplicate_native_control_keys_are_retained_as_incomplete(prepared):
     handoff, run, output = prepared
     checkpoint = write_run(handoff, run)
     (checkpoint / "trainer_state.json").write_bytes(b'{"global_step":1,"global_step":2}')
-    with pytest.raises(HubError, match="keys must be unique"):
+    result = native.collect_training(handoff, output)
+    assert result["status"] == "partial"
+    assert "keys must be unique" in result["checkpoints"][0]["parse_issues"][0]["reason"]
+    assert (output / "native/checkpoints/checkpoint-2/trainer_state.json").read_bytes() == (
+        checkpoint / "trainer_state.json"
+    ).read_bytes()
+
+
+@pytest.mark.parametrize(
+    "mode",
+    ["no_index", "missing_second", "gap", "different_totals", "unreferenced", "noncanonical"],
+)
+def test_incomplete_shard_layout_cannot_complete(prepared, mode):
+    handoff, run, output = prepared
+    checkpoint = write_run(handoff, run)
+    (checkpoint / "model.safetensors").unlink()
+    names = ["model-00001-of-00002.safetensors", "model-00002-of-00002.safetensors"]
+    if mode == "gap":
+        names = ["model-00001-of-00003.safetensors", "model-00003-of-00003.safetensors"]
+    elif mode == "different_totals":
+        names[1] = "model-00002-of-00003.safetensors"
+    elif mode == "noncanonical":
+        names = ["random.safetensors"]
+    for name in names[:1] if mode == "missing_second" else names:
+        (checkpoint / name).write_bytes(b"shard")
+    if mode not in {"no_index", "noncanonical"}:
+        write_json(
+            checkpoint / "model.safetensors.index.json",
+            {
+                "weight_map": {
+                    str(i): name
+                    for i, name in enumerate(names[:1] if mode == "unreferenced" else names)
+                }
+            },
+        )
+    result = native.collect_training(handoff, output)
+    assert result["status"] == "partial"
+    assert result["checkpoints"][0]["required_files_observed"] is False
+    assert result["checkpoints"][0]["parse_issues"]
+
+
+@pytest.mark.parametrize(
+    "name", ["manifest.json", "config.yaml", "command.json", "preparation.json"]
+)
+def test_handoff_copy_time_mutation_cannot_survive_reversion(prepared, monkeypatch, name):
+    handoff, _, output = prepared
+    original = native._file_metadata
+    before = (handoff / name).read_bytes()
+
+    def changed_copy(path, destination=None):
+        if path == handoff / name:
+            path.write_bytes(before + b"\n")
+            try:
+                return original(path, destination)
+            finally:
+                path.write_bytes(before)
+        return original(path, destination)
+
+    monkeypatch.setattr(native, "_file_metadata", changed_copy)
+    with pytest.raises(HubError, match="Copied handoff bytes differ"):
+        native.collect_training(handoff, output)
+    assert (handoff / name).read_bytes() == before and not output.exists()
+
+
+@pytest.mark.parametrize("mode", ["nan", "infinity", "oversized", "yaml"])
+def test_divergent_and_oversized_native_controls_remain_failed_evidence(prepared, mode):
+    handoff, run, output = prepared
+    checkpoint = write_run(handoff, run, exit_code=7)
+    target = checkpoint / "trainer_state.json"
+    if mode == "oversized":
+        target.write_bytes(b" " * (native.MAX_CONTROL_BYTES + 1))
+    elif mode == "yaml":
+        target = run / "config.yaml"
+        target.write_text("training: [unterminated")
+    else:
+        value = b"NaN" if mode == "nan" else b"Infinity"
+        target.write_bytes(b'{"global_step":2,"log_history":[{"grad_norm":' + value + b"}]}")
+    raw = target.read_bytes()
+    result = native.collect_training(handoff, output)
+    assert result["status"] == "failed" and result["execution"]["exit_code"] == 7
+    issues = result["parse_issues"] if mode == "yaml" else result["checkpoints"][0]["parse_issues"]
+    assert issues and issues[0]["parsed"] is False
+    relative = target.relative_to(run).as_posix()
+    assert result["files"][relative] == native.file_entry(target)
+    if mode == "oversized":
+        assert issues[0]["retained"] is False and not (output / "native" / relative).exists()
+    else:
+        assert (output / "native" / relative).read_bytes() == raw
+
+
+def test_fifo_native_output_fails_without_blocking(prepared):
+    handoff, run, output = prepared
+    write_run(handoff, run)
+    os.mkfifo(run / "fifo.log")
+    with pytest.raises(HubError, match="regular file"):
         native.collect_training(handoff, output)
     assert not output.exists()
+
+
+@pytest.mark.parametrize("origin", ["run_directory", "explicit_path", "fallback", "none"])
+def test_execution_receipt_origin_is_retained(prepared, origin):
+    handoff, run, output = prepared
+    write_run(handoff, run, receipt=origin != "none")
+    explicit = None
+    if origin in {"explicit_path", "fallback"}:
+        target = (
+            handoff.parent / "external.json"
+            if origin == "explicit_path"
+            else run.parent / ("." + run.name + ".process-result.json")
+        )
+        (run / "process-result.json").rename(target)
+        explicit = target if origin == "explicit_path" else None
+    result = native.collect_training(handoff, output, execution_receipt=explicit)
+    assert result["execution_source"] == (None if origin == "none" else origin)
+    assert result["execution_receipt_path"] == (
+        None
+        if origin == "none"
+        else str(
+            explicit
+            or (
+                run.parent / ("." + run.name + ".process-result.json")
+                if origin == "fallback"
+                else run / "process-result.json"
+            )
+        )
+    )
+
+
+@pytest.mark.parametrize(
+    "version,simulation,accepted",
+    [(1, True, True), (1, None, False), (2, None, True), (2, False, True), (3, False, False)],
+)
+def test_nullable_process_simulation_has_distinct_schema_version(
+    prepared, version, simulation, accepted
+):
+    handoff, run, output = prepared
+    write_run(handoff, run)
+    value = json.loads((run / "process-result.json").read_text())
+    value.update(schema_version=version, simulation=simulation)
+    write_json(run / "process-result.json", value)
+    if accepted:
+        assert native.collect_training(handoff, output)["simulation"] is simulation
+    else:
+        with pytest.raises(HubError, match="v1"):
+            native.collect_training(handoff, output)
+
+
+def test_malformed_checkpoint_index_is_retained_without_completion(prepared):
+    handoff, run, output = prepared
+    checkpoint = write_run(handoff, run)
+    (checkpoint / "model.safetensors.index.json").write_text("{interrupted")
+    result = native.collect_training(handoff, output)
+    assert result["status"] == "partial"
+    assert result["checkpoints"][0]["parse_issues"][0]["file"] == "model.safetensors.index.json"
+    assert (
+        output / "native/checkpoints/checkpoint-2/model.safetensors.index.json"
+    ).read_text() == "{interrupted"

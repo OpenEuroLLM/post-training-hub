@@ -122,6 +122,6 @@ def check_historical_campaign(path: Path) -> dict:
         "stages": stages,
         "merge": merge,
         "pending": authored["pending"],
-        "claim": "Historical evidence and lineage are internally consistent; recorded counters are historical observations, not executable stopping settings or a newly qualified replay.",
+        "claim": "Historical file pins and authored lineage are structurally valid. Counters are authored historical observations, not verified against the pinned reports, executable stopping settings or a newly qualified replay.",
         "next": "Review the pinned historical recipe and pending provenance. Native prepare does not support this historical full-scale profile.",
     }

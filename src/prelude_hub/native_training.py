@@ -117,44 +117,118 @@ def _run_lock(run):
         yield
 
 
+def _native_control(root, name, files, issues, *, yaml_file=False):
+    """Preserve malformed native output as evidence; hub inputs stay strict."""
+    if name not in files:
+        return None
+    if files[name]["bytes"] > MAX_CONTROL_BYTES:
+        issues.append(
+            {
+                "file": name,
+                "parsed": False,
+                "retained": False,
+                "reason": "Control exceeds the 16 MiB parse/retention limit; its content pin is retained.",
+            }
+        )
+        return None
+    try:
+        value = load_mapping(root / name) if yaml_file else _json(root / name)
+        canonical_json(value)
+        return value
+    except (HubError, OSError, ValueError, TypeError) as exc:
+        reason = exc.message if isinstance(exc, HubError) else type(exc).__name__
+        issues.append({"file": name, "parsed": False, "retained": True, "reason": reason})
+        return None
+
+
 def _checkpoint(run, name, files, inference=False):
     root = run / name
     local = {
         key[len(name) + 1 :]: value for key, value in files.items() if key.startswith(name + "/")
     }
     step = int(root.name.split("-")[-1])
-    state = _json(root / "trainer_state.json") if "trainer_state.json" in local else None
-    if state is not None:
-        _need(
-            type(state.get("global_step")) is int and state["global_step"] == step,
-            "Trainer global_step must match its checkpoint directory.",
-            root,
+    issues = []
+    state = _native_control(root, "trainer_state.json", local, issues)
+    if state is not None and (
+        type(state.get("global_step")) is not int or state["global_step"] != step
+    ):
+        issues.append(
+            {
+                "file": "trainer_state.json",
+                "parsed": False,
+                "retained": True,
+                "reason": "Trainer global_step does not match the checkpoint directory.",
+            }
         )
-    model_config = _json(root / "config.json") if "config.json" in local else None
+        state = None
+    model_config = _native_control(root, "config.json", local, issues)
     weights = sorted(
         key
         for key in local
         if key.endswith(".safetensors") or key.startswith("pytorch_model") and key.endswith(".bin")
     )
     indexes = sorted(key for key in local if key.endswith(".index.json"))
-    missing = []
+    references, missing = set(), []
     for index in indexes:
-        mapping = _json(root / index).get("weight_map")
-        _need(
-            isinstance(mapping, dict) and mapping,
-            "Checkpoint index requires a nonempty weight_map.",
-            root / index,
-        )
-        for shard in mapping.values():
-            _need(
+        value = _native_control(root, index, local, issues)
+        if value is None:
+            continue
+        mapping = value.get("weight_map")
+        if (
+            not isinstance(mapping, dict)
+            or not mapping
+            or not all(
                 isinstance(shard, str)
                 and re.fullmatch(r"[A-Za-z0-9_.-]+", shard)
-                and shard.endswith((".safetensors", ".bin")),
-                "Checkpoint shard references must be local weight filenames.",
-                root / index,
+                and shard.endswith((".safetensors", ".bin"))
+                for shard in mapping.values()
             )
-            if shard not in local:
-                missing.append(shard)
+        ):
+            issues.append(
+                {
+                    "file": index,
+                    "parsed": False,
+                    "retained": True,
+                    "reason": "Index requires a nonempty weight_map of local weight filenames.",
+                }
+            )
+            continue
+        references.update(mapping.values())
+    missing = sorted(references - set(local))
+    sharded = {
+        key: re.fullmatch(r"(model|pytorch_model)-(\d+)-of-(\d+)\.(safetensors|bin)", key)
+        for key in weights
+    }
+    matches = [value for value in sharded.values() if value is not None]
+    if matches:
+        groups = {(value[1], int(value[3]), value[4]) for value in matches}
+        ordinals = {int(value[2]) for value in matches}
+        count = int(matches[0][3])
+        weight_layout = (
+            bool(indexes)
+            and len(matches) == len(weights)
+            and len(groups) == 1
+            and count > 0
+            and len(matches) == len(ordinals) == count
+            and min(ordinals) == 1
+            and max(ordinals) == count
+            and references == set(weights)
+        )
+    else:
+        weight_layout = (
+            len(weights) == 1
+            and weights[0] in {"model.safetensors", "pytorch_model.bin"}
+            and (not indexes or references == set(weights))
+        )
+    if weights and not weight_layout:
+        issues.append(
+            {
+                "file": name,
+                "parsed": False,
+                "retained": False,
+                "reason": "Weight layout is incomplete: require a canonical single file or an index binding every shard from 1 through N.",
+            }
+        )
     tokenizer = {
         key: value
         for key, value in local.items()
@@ -172,14 +246,15 @@ def _checkpoint(run, name, files, inference=False):
         )
     }
     observed = (
-        model_config is not None
-        and bool(weights)
-        and all(local[name]["bytes"] > 0 for name in weights)
+        not issues
+        and model_config is not None
+        and weight_layout
+        and all(local[key]["bytes"] > 0 for key in weights)
         and "tokenizer_config.json" in tokenizer
         and (
             any(
-                name in tokenizer
-                for name in (
+                key in tokenizer
+                for key in (
                     "tokenizer.json",
                     "tokenizer.model",
                     "spiece.model",
@@ -201,11 +276,12 @@ def _checkpoint(run, name, files, inference=False):
         "resume_qualified": False,
         "weights": weights,
         "indexes": indexes,
-        "missing_shards": sorted(set(missing)),
+        "missing_shards": missing,
         "tokenizer_files": tokenizer,
         "files": local,
         "trainer_state": state,
         "model_config": model_config,
+        "parse_issues": issues,
     }
 
 
@@ -215,20 +291,25 @@ def _receipt(path, run, handoff_id):
         set(value)
         == {"schema_version", "kind", "handoff_id", "run_directory", "exit_code", "simulation"}
         and type(value["schema_version"]) is int
-        and value["schema_version"] == 1
+        and value["schema_version"] in {1, 2}
         and value["kind"] == "native_process_result"
         and value["handoff_id"] == handoff_id
         and value["run_directory"] == str(run)
         and type(value["exit_code"]) is int
-        and (value["simulation"] is None or type(value["simulation"]) is bool),
-        "Process result must bind this handoff/run and declare integer exit_code and boolean or unknown simulation.",
+        and (
+            type(value["simulation"]) is bool
+            or value["schema_version"] == 2
+            and value["simulation"] is None
+        ),
+        "Process result must bind this handoff/run; simulation is boolean in v1 and may be null in v2.",
         run,
     )
     return value
 
 
 def _report(handoff, manifest, run, submitted, files, retained_run, process):
-    effective = load_mapping(retained_run / "config.yaml") if "config.yaml" in files else None
+    issues = []
+    effective = _native_control(retained_run, "config.yaml", files, issues, yaml_file=True)
     if effective is not None:
         _need(
             _contains(submitted, effective),
@@ -248,13 +329,10 @@ def _report(handoff, manifest, run, submitted, files, retained_run, process):
     )
     for name in names:
         checkpoints.append(_checkpoint(retained_run, name, files, name.startswith("inference_")))
-    metrics = (
-        _json(retained_run / "checkpoints/train_results.json")
-        if "checkpoints/train_results.json" in files
-        else None
-    )
+    metrics = _native_control(retained_run, "checkpoints/train_results.json", files, issues)
     completed = (
-        effective is not None
+        not issues
+        and effective is not None
         and metrics is not None
         and any(
             item["kind"] == "trainer"
@@ -304,6 +382,7 @@ def _report(handoff, manifest, run, submitted, files, retained_run, process):
         "submitted_configuration": submitted,
         "native_frozen_configuration": effective,
         "metrics": metrics,
+        "parse_issues": issues,
         "checkpoints": checkpoints,
         "files": files,
         "claim": "Observed native outputs and content identities; checkpoint files are not certified resumable, row consumption and runtime provenance remain unknown.",
@@ -321,6 +400,7 @@ def collect_training(
         "Choose a new collection directory; evidence is never overwritten.",
         output,
     )
+    manifest_pin = file_entry(handoff / "manifest.json")
     manifest = _json(handoff / "manifest.json")
     _need(
         manifest.get("handoff_id")
@@ -333,9 +413,7 @@ def collect_training(
         "The handoff identity or pinned native owner is invalid.",
         handoff,
     )
-    verify_files(
-        handoff, {**manifest["files"], "manifest.json": file_entry(handoff / "manifest.json")}
-    )
+    verify_files(handoff, {**manifest["files"], "manifest.json": manifest_pin})
     submitted = load_mapping(handoff / "config.yaml")
     name = submitted.get("run_name")
     _need(
@@ -397,13 +475,21 @@ def collect_training(
                     retained["native/" + name] = pin
             for name in ("manifest.json", "config.yaml", "preparation.json", "command.json"):
                 copied = _file_metadata(handoff / name, stage / "handoff" / name)
-                retained["handoff/" + name] = {"sha256": copied["sha256"], "bytes": copied["size"]}
+                pin = {"sha256": copied["sha256"], "bytes": copied["size"]}
+                _need(
+                    pin == (manifest_pin if name == "manifest.json" else manifest["files"][name]),
+                    "Copied handoff bytes differ from the original content pin.",
+                    name,
+                )
+                retained["handoff/" + name] = pin
             _need(
                 load_mapping(stage / "handoff/config.yaml") == submitted
                 and _json(stage / "handoff/manifest.json") == manifest,
                 "Handoff controls changed during collection.",
                 handoff,
             )
+            submitted = load_mapping(stage / "handoff/config.yaml")
+            manifest = _json(stage / "handoff/manifest.json")
             process = None
             if receipt is not None:
                 copied = _file_metadata(receipt, stage / "execution/process-result.json")
@@ -426,6 +512,16 @@ def collect_training(
                     file_entry(receipt) == pin, "Process result changed during collection.", receipt
                 )
             report = _report(handoff, manifest, run, submitted, files, stage / "native", process)
+            report["execution_source"] = (
+                "explicit_path"
+                if execution_receipt is not None
+                else "run_directory"
+                if "process-result.json" in files
+                else "fallback"
+                if receipt is not None
+                else None
+            )
+            report["execution_receipt_path"] = str(receipt) if receipt is not None else None
             _need(
                 _inventory(run) == files,
                 "Native outputs changed during collection; retry after the writer exits.",
