@@ -26,6 +26,14 @@ jobs:
           TRANSFORMERS_OFFLINE: '1'
           CUDA_VISIBLE_DEVICES: ''
         run: uv run python -m pytest tests qualification/gpu/tests --cov=prelude_hub --cov-report=term-missing --cov-report=xml --cov-fail-under=100
+      - name: Transformers 5.2 native contract compatibility
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+          CUDA_VISIBLE_DEVICES: ''
+        run: |
+          uv sync --project qualification/gpu --locked --group test --python /usr/bin/python3.12
+          qualification/gpu/.venv/bin/python -m pytest tests/test_gpu_training.py tests/test_gpu_training_native_controls.py tests/test_gpu_training_evaluation.py -q
   prelude-consumer:
     runs-on: ubuntu-24.04
     steps:

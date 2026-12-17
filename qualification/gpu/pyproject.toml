@@ -8,5 +8,8 @@ dependencies = [
     "tokenizers==0.22.2",
 ]
 
+[dependency-groups]
+test = ["pytest==9.2.0"]
+
 [tool.uv.sources]
 prelude-hub = { path = "../..", editable = true }
