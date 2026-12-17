@@ -241,7 +241,7 @@ def test_backend_site_and_environment_guards(tmp_path, cluster):
         SlurmAllocationBackend(cluster.site, "42", controller_environment={"BASH_ENV": "malicious"})
     with pytest.raises(HubError, match="Credentials"):
         SlurmAllocationBackend(cluster.site, "42", controller_environment={"API_TOKEN": "secret"})
-    for name in ("SLURM_JOB_ID", "ROCR_VISIBLE_DEVICES"):
+    for name in ("SLURM_JOB_ID", "SLURMD_NODENAME", "ROCR_VISIBLE_DEVICES"):
         with pytest.raises(HubError, match="override scheduler"):
             cluster.run(job(cluster, env={name: "99"}))
     with pytest.raises(HubError, match="requires|require"):

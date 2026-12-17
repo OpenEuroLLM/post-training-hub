@@ -397,7 +397,7 @@ def render_slurm_step(job: JobSpec, site: Site, allocation_id: str, capture: Pat
     env, resources = _bound(job, site)
     if site.scheduler != "slurm":
         _fail("Allocation steps require scheduler: slurm.", "site.scheduler")
-    if any(key.startswith("SLURM_") or key in _DEVICE_ENVIRONMENT for key in env):
+    if any(key.startswith("SLURM_") or key in (*_SLURM_ENVIRONMENT, *_DEVICE_ENVIRONMENT) for key in env):
         _fail("Worker environment cannot override scheduler identity or device visibility.", "job.env")
     capture = Path(capture).resolve()
     if not capture.is_relative_to(Path(job.cwd).resolve()):
