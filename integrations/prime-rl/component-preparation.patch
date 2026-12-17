@@ -49,6 +49,142 @@ index 0000000..81c08e0
 +
 +No combined `RLConfig` is constructed, since it can rewrite explicit NCCL
 +settings. `handoff.json` is written last; a directory without it is incomplete.
+diff --git a/envs/dolci_ifeval_env/dolci_ifeval_env/env.py b/envs/dolci_ifeval_env/dolci_ifeval_env/env.py
+index c0ccaf9..b86a5bd 100644
+--- a/envs/dolci_ifeval_env/dolci_ifeval_env/env.py
++++ b/envs/dolci_ifeval_env/dolci_ifeval_env/env.py
+@@ -28,7 +28,7 @@ from language_reward import (
+     select_text,
+ )
+ 
+-from dolci_ifeval_env.utils import strip_think_blocks
++from dolci_ifeval_env.utils import require_ifeval_tokenizers, strip_think_blocks
+ 
+ logger = logging.getLogger("verifiers.v1")
+ _LOG_SAMPLE_RATE = 0.01
+@@ -82,6 +82,7 @@ def load_environment(
+             defaults to "answer"; pass "full" to grade the reasoning trace too.
+         **kwargs: Forwarded to SingleTurnEnv.
+     """
++    require_ifeval_tokenizers()
+     system_prompt = system_prompt or None
+     language_reward_scope = resolve_language_reward(language_reward_weight, language_reward_scope)
+ 
+@@ -92,8 +93,9 @@ def load_environment(
+ 
+         # save_to_disk output carries a state file; a plain HF repo snapshot
+         # (README.md + data/*.parquet) does not and must go through load_dataset.
+-        saved = os.path.exists(os.path.join(dataset_name, "dataset_state.json")) or os.path.exists(
+-            os.path.join(dataset_name, "dataset_dict.json")
++        saved = any(
++            os.path.exists(os.path.join(dataset_name, marker))
++            for marker in ("state.json", "dataset_state.json", "dataset_dict.json")
+         )
+         if os.path.isdir(dataset_name) and saved:
+             ds = load_from_disk(dataset_name)
+diff --git a/envs/dolci_ifeval_env/dolci_ifeval_env/env_fi.py b/envs/dolci_ifeval_env/dolci_ifeval_env/env_fi.py
+index 152ab6d..9f1f92e 100644
+--- a/envs/dolci_ifeval_env/dolci_ifeval_env/env_fi.py
++++ b/envs/dolci_ifeval_env/dolci_ifeval_env/env_fi.py
+@@ -22,7 +22,7 @@ from language_reward import (
+ )
+ 
+ from dolci_ifeval_env.IFEvalG_fi import instructions_registry_fi
+-from dolci_ifeval_env.utils import strip_think_blocks
++from dolci_ifeval_env.utils import require_ifeval_tokenizers, strip_think_blocks
+ 
+ INSTRUCTION_DICT = instructions_registry_fi.INSTRUCTION_DICT
+ 
+@@ -45,8 +45,8 @@ def _remove_thinking_section(text: str) -> str:
+ def _check_constraints_fi(response: str, label: str) -> float:
+     """Return the fraction of IFEval constraints satisfied by *response*.
+ 
+-    Identical logic to the English version but uses the Finnish INSTRUCTION_DICT
+-    and the Finnish sentence tokenizer via instructions_util_fi.
++    Uses the Finnish INSTRUCTION_DICT. Its registered sentence-count checker
++    inherits the English tokenizer, matching the English environment.
+     """
+     try:
+         constraint_dict = ast.literal_eval(label)
+@@ -133,6 +133,7 @@ def load_environment(
+             the Finnish judge arm. Pass "answer" to grade the final answer only.
+         **kwargs: Forwarded to SingleTurnEnv.
+     """
++    require_ifeval_tokenizers()
+     system_prompt = system_prompt or None
+     language_reward_scope = resolve_language_reward(
+         language_reward_weight, language_reward_scope, finnish=True
+diff --git a/envs/dolci_ifeval_env/dolci_ifeval_env/mt_env.py b/envs/dolci_ifeval_env/dolci_ifeval_env/mt_env.py
+index 3fb5bb5..f31a67a 100644
+--- a/envs/dolci_ifeval_env/dolci_ifeval_env/mt_env.py
++++ b/envs/dolci_ifeval_env/dolci_ifeval_env/mt_env.py
+@@ -47,7 +47,7 @@ from language_reward import (
+ )
+ from verifiers.types import Messages, State
+ 
+-from dolci_ifeval_env.utils import strip_think_blocks
++from dolci_ifeval_env.utils import require_ifeval_tokenizers, strip_think_blocks
+ 
+ logger = logging.getLogger("verifiers.v1")
+ _LOG_SAMPLE_RATE = 0.01
+@@ -231,6 +231,7 @@ def load_environment(
+             ("answer" or "full").
+         **kwargs: Forwarded to MTIFEvalEnv.
+     """
++    require_ifeval_tokenizers()
+     system_prompt = system_prompt or None
+     language_reward_scope = resolve_language_reward(language_reward_weight, language_reward_scope)
+ 
+diff --git a/envs/dolci_ifeval_env/dolci_ifeval_env/mt_env_fi.py b/envs/dolci_ifeval_env/dolci_ifeval_env/mt_env_fi.py
+index 34ae882..0a1b774 100644
+--- a/envs/dolci_ifeval_env/dolci_ifeval_env/mt_env_fi.py
++++ b/envs/dolci_ifeval_env/dolci_ifeval_env/mt_env_fi.py
+@@ -26,7 +26,7 @@ from language_reward import (
+ from verifiers.types import Messages, State
+ 
+ from dolci_ifeval_env.IFEvalG_fi import instructions_registry_fi
+-from dolci_ifeval_env.utils import strip_think_blocks
++from dolci_ifeval_env.utils import require_ifeval_tokenizers, strip_think_blocks
+ 
+ INSTRUCTION_DICT_FI = instructions_registry_fi.INSTRUCTION_DICT
+ 
+@@ -211,6 +211,7 @@ def load_environment(
+             Finnish env defaults to "full" (trace + answer).
+         **kwargs: Forwarded to MTIFEvalEnvFi.
+     """
++    require_ifeval_tokenizers()
+     system_prompt = system_prompt or None
+     language_reward_scope = resolve_language_reward(
+         language_reward_weight, language_reward_scope, finnish=True
+diff --git a/envs/dolci_ifeval_env/dolci_ifeval_env/utils.py b/envs/dolci_ifeval_env/dolci_ifeval_env/utils.py
+index 05fc428..69095b7 100644
+--- a/envs/dolci_ifeval_env/dolci_ifeval_env/utils.py
++++ b/envs/dolci_ifeval_env/dolci_ifeval_env/utils.py
+@@ -1,6 +1,24 @@
+ import re
+ 
+ 
++def require_ifeval_tokenizers() -> None:
++    """Fail before sampling if the registered checkers cannot tokenize text."""
++    import nltk
++
++    # Finnish checkers inherit these English tokenizer calls. Changing the
++    # scoring language is a separate protocol change, not a resource repair.
++    try:
++        tokenizer = nltk.data.load("nltk:tokenizers/punkt/english.pickle", cache=False)
++        tokenizer.tokenize("First sentence. Another sentence.")
++        nltk.word_tokenize("First sentence. Another sentence.")
++    except (LookupError, OSError, ValueError) as exc:
++        raise RuntimeError(
++            "IFEval tokenizer resources are missing or invalid. Install the pinned NLTK "
++            "Punkt resources required by this runtime (including punkt_tab on current "
++            "NLTK), and set NLTK_DATA before starting workers. No resources were downloaded."
++        ) from exc
++
++
+ def strip_think_blocks(text: str) -> str:
+     """Remove <think>...</think> blocks so reward functions only see the final answer.
+ 
 diff --git a/packages/prime-rl-configs/src/prime_rl/utils/prepare_components.py b/packages/prime-rl-configs/src/prime_rl/utils/prepare_components.py
 new file mode 100644
 index 0000000..794f503
@@ -272,6 +408,170 @@ index ae9f1e5..ef68613 100644
  ## Validators
  
  Incompatible combinations (e.g. CP requires flash attention) must raise in a `model_validator` at resolve time, not at runtime. When renaming a field, emit a deprecation warning with a migration hint — never silently drop.
+diff --git a/skills/training/start-run/SKILL.md b/skills/training/start-run/SKILL.md
+index 9c14dcc..98f43b2 100644
+--- a/skills/training/start-run/SKILL.md
++++ b/skills/training/start-run/SKILL.md
+@@ -40,6 +40,14 @@ uv run rl @ examples/basic/reverse-text/rl.toml --dry-run
+   `deps/verifiers/environments/` but does not import, install the env workspace
+   members with `uv sync --all-packages` (all) or `uv sync --package prime-rl
+   --package <env>` (one) — they're auto-discovered, no `pyproject.toml` edit needed.
++- For local Dolci IFEval inputs, distinguish a `save_to_disk` directory
++  (`state.json` plus Arrow files) from a dataset repository containing Parquet
++  shards. The loader accepts both. Check `env.get_dataset(n=1)` before launching
++  workers; importing the package alone does not exercise input loading.
++- The four Dolci EN/FI single- and multi-turn loaders also check their NLTK
++  sentence/word tokenizers during construction. Provision pinned Punkt assets in
++  the runtime image or through `NLTK_DATA`; missing or corrupt assets fail before
++  sampling, and loaders never download them automatically.
+ 
+ ## `sft` — SFT training
+ 
+diff --git a/tests/unit/test_dolci_ifeval_loading.py b/tests/unit/test_dolci_ifeval_loading.py
+new file mode 100644
+index 0000000..3376223
+--- /dev/null
++++ b/tests/unit/test_dolci_ifeval_loading.py
+@@ -0,0 +1,49 @@
++import json
++
++import nltk
++import pytest
++from datasets import Dataset
++from dolci_ifeval_env.env import load_environment
++from ifeval_env.IFEvalG import instructions_util
++from nltk.tokenize.punkt import PunktParameters, save_punkt_params
++
++
++@pytest.fixture(autouse=True)
++def synthetic_tokenizer(tmp_path, monkeypatch):
++    resource = tmp_path / "nltk/tokenizers/punkt_tab/english"
++    resource.mkdir(parents=True)
++    for directory in (resource, resource.parent, resource.parent.parent, resource.parent.parent.parent):
++        directory.chmod(0o700)
++    monkeypatch.setattr(nltk.data, "path", [str(tmp_path / "nltk")])
++    save_punkt_params(PunktParameters(), dir=str(resource))
++    nltk.data.clear_cache()
++    nltk.tokenize._get_punkt_tokenizer.cache_clear()
++    instructions_util._get_sentence_tokenizer.cache_clear()
++    yield
++    nltk.data.clear_cache()
++    nltk.tokenize._get_punkt_tokenizer.cache_clear()
++    instructions_util._get_sentence_tokenizer.cache_clear()
++
++
++@pytest.mark.parametrize("storage", ["saved_dataset", "parquet_directory"])
++def test_local_ifeval_inputs_preserve_filtering_and_constraints(tmp_path, storage):
++    constraints = [{"instruction_id": ["keywords:existence"], "kwargs": [{"keywords": ["apple"]}]}]
++    rows = [
++        {"prompt": "user: Say apple.", "dataset": ["ifeval"], "ground_truth": json.dumps(constraints)},
++        {"prompt": "user: Another task.", "dataset": ["general-quality"], "ground_truth": "[]"},
++    ]
++    dataset = Dataset.from_list(rows)
++    if storage == "saved_dataset":
++        dataset.save_to_disk(str(tmp_path))
++        assert (tmp_path / "state.json").is_file()
++        assert not (tmp_path / "dataset_state.json").exists()
++    else:
++        dataset.to_parquet(str(tmp_path / "train.parquet"))
++    env = load_environment(dataset_name=str(tmp_path), system_prompt="", reasoning_model=False)
++    actual = env.get_dataset()
++    assert len(actual) == 1
++    assert actual[0]["prompt"] == [{"role": "user", "content": "Say apple."}]
++    assert json.loads(actual[0]["answer"]) == constraints
++    reward = env.rubric._get_reward_funcs()[0]
++    assert reward(completion=[{"role": "assistant", "content": "An apple."}], answer=actual[0]["answer"]) == 1.0
++    assert reward(completion=[{"role": "assistant", "content": "A pear."}], answer=actual[0]["answer"]) == 0.0
+diff --git a/tests/unit/test_ifeval_resource_preflight.py b/tests/unit/test_ifeval_resource_preflight.py
+new file mode 100644
+index 0000000..94b3a3a
+--- /dev/null
++++ b/tests/unit/test_ifeval_resource_preflight.py
+@@ -0,0 +1,84 @@
++import json
++
++import nltk
++import pytest
++from dolci_ifeval_env import env, env_fi, mt_env, mt_env_fi
++from ifeval_env.IFEvalG import instructions_util
++from nltk.tokenize.punkt import PunktParameters, save_punkt_params
++
++LOADERS = [env.load_environment, env_fi.load_environment, mt_env.load_environment, mt_env_fi.load_environment]
++
++
++@pytest.fixture
++def tokenizer_path(tmp_path, monkeypatch):
++    monkeypatch.setattr(nltk.data, "path", [str(tmp_path)])
++    nltk.data.clear_cache()
++    nltk.tokenize._get_punkt_tokenizer.cache_clear()
++    instructions_util._get_sentence_tokenizer.cache_clear()
++    yield tmp_path
++    nltk.data.clear_cache()
++    nltk.tokenize._get_punkt_tokenizer.cache_clear()
++    instructions_util._get_sentence_tokenizer.cache_clear()
++
++
++def write_punkt(root):
++    path = root / "tokenizers/punkt_tab/english"
++    path.mkdir(parents=True)
++    for directory in (path, path.parent, path.parent.parent):
++        directory.chmod(0o700)
++    save_punkt_params(PunktParameters(), dir=str(path))
++    return path
++
++
++@pytest.mark.parametrize("loader", LOADERS, ids=["single-en", "single-fi", "multi-en", "multi-fi"])
++@pytest.mark.parametrize("damage", ["absent", "missing_table", "corrupt_table"])
++def test_resource_failure_stops_construction_before_dataset_or_rewards(loader, damage, tokenizer_path, monkeypatch):
++    if damage != "absent":
++        path = write_punkt(tokenizer_path)
++        if damage == "missing_table":
++            (path / "ortho_context.tab").unlink()
++        else:
++            (path / "ortho_context.tab").write_text("word\tnot_an_integer\n")
++
++    def forbidden_dataset(*args, **kwargs):
++        raise AssertionError("Dataset loading must not run before resource preflight")
++
++    monkeypatch.setattr("datasets.load_dataset", forbidden_dataset)
++    monkeypatch.setattr("datasets.load_from_disk", forbidden_dataset)
++    with pytest.raises(RuntimeError, match="IFEval tokenizer resources are missing or invalid") as caught:
++        loader(dataset_name="not-a-real-dataset")
++    expected_cause = {
++        "absent": LookupError,
++        "missing_table": (LookupError, FileNotFoundError),
++        "corrupt_table": ValueError,
++    }[damage]
++    assert isinstance(caught.value.__cause__, expected_cause)
++    if damage == "missing_table":
++        assert "ortho_context.tab" in str(caught.value.__cause__)
++    elif damage == "corrupt_table":
++        assert "not_an_integer" in str(caught.value.__cause__)
++
++
++@pytest.mark.parametrize(
++    "module", [env, env_fi, mt_env, mt_env_fi], ids=["single-en", "single-fi", "multi-en", "multi-fi"]
++)
++def test_valid_synthetic_punkt_resources_enable_native_sentence_rewards(module, tokenizer_path):
++    write_punkt(tokenizer_path)
++    environment = module.load_environment(dataset_name="not-opened-during-construction", reasoning_model=False)
++    assert not (tokenizer_path / "tokenizers/punkt_tab/finnish").exists()
++    reward = next(func for func in environment.rubric._get_reward_funcs() if "ifeval_reward_func" in func.__name__)
++    label = json.dumps(
++        [
++            {
++                "instruction_id": ["length_constraints:number_sentences"],
++                "kwargs": [{"num_sentences": 2, "relation": "at least"}],
++            }
++        ]
++    )
++    assert (
++        reward(
++            completion=[{"role": "assistant", "content": "First sentence. Another sentence."}], answer=label, state={}
++        )
++        == 1.0
++    )
++    assert reward(completion=[{"role": "assistant", "content": "Only one sentence."}], answer=label, state={}) == 0.0
 diff --git a/tests/unit/test_prepare_components.py b/tests/unit/test_prepare_components.py
 new file mode 100644
 index 0000000..b7d0f21

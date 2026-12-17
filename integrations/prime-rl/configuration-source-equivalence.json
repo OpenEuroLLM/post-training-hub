@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "scope": "14 configuration package and preparer documentation files extracted by original Terra/Luna authoring trials",
+  "original_trial_revision": "f148d6f2c704a09b2e644568447d7f71acea2578",
+  "packaged_integration_revision": "835192aaa92bed1fd12a5a85c902aafe34b6d4ae",
+  "native_source_sha256": "e75c5a15e9c0d2db56e2caadca76faa300b1c65d8d7d8158480637812aca65b4",
+  "byte_equivalent": true,
+  "native_files": {
+    "docs/component-preparation.md": "c7615c0672b884c5742a798b44b5814ee7ee87a066086a3240c38e61d07d25c3",
+    "src/prime_rl/configs/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/prime_rl/configs/algorithm.py": "4e9cb824048cd8f77d6470031c226b68952bd1db2f3dd60ee27cbf31939aba9e",
+    "src/prime_rl/configs/env_server.py": "d6e91e3a61ddac2e3a581b5e8edaa765121d429494809a4098d1219cd6d1fa05",
+    "src/prime_rl/configs/inference.py": "b8ccc339059bdbb877dc1d0c1e4007fb18ced311bb257da90e664cc3ec1a21e1",
+    "src/prime_rl/configs/orchestrator.py": "05b0895c09e473c9396b82100f62bb651d49b76c2c69b63b3668222b0d6a2408",
+    "src/prime_rl/configs/rl.py": "1145a865dec4df2bc2c4404422f2971b373d24ceae8cb80b6fa7ed43136819d7",
+    "src/prime_rl/configs/sft.py": "b42f9e12e9503382fa054799b55a2b73271e259887d867f84b88e310f7285836",
+    "src/prime_rl/configs/shared.py": "5bc94f03c10d472acf754d67819ea81547c6cf22c62cab4ec982df9fb6c71fcd",
+    "src/prime_rl/configs/trainer.py": "58568200529d2a1cfa5a9c298d23286f27171e9c26b78245b4d55df96cf6447c",
+    "src/prime_rl/utils/config.py": "1472a3ea4092e76c3db7665cd7e25f5723ebd6b6d7779a86332e181ec45441ea",
+    "src/prime_rl/utils/parsers.py": "083eb514d7a27582b9a500472fb42d82d524257d63c0325f9478addc4bd7b46d",
+    "src/prime_rl/utils/prepare_components.py": "26155381ed78fe9bf5962cdb36cc0856fbee81f0d64e6bd57a59ff10f63e2f47",
+    "src/prime_rl/utils/validation.py": "7799e519ed852bac4f5c0de471939395dd7c9e5459fe9932280b1d4494c5587d"
+  },
+  "does_not_requalify": [
+    "reward_model_inference",
+    "gpu_rl_execution",
+    "fresh_live_agent_trials"
+  ]
+}

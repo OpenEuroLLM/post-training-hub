@@ -1,10 +1,10 @@
 {
   "repository": "https://github.com/LumiOpen/prime-rl",
   "base_revision": "bd555379e81a793870e87e2dfaff4bba43da90fc",
-  "local_integration_revision": "f148d6f2c704a09b2e644568447d7f71acea2578",
-  "local_integration_tree": "16da69fe5f35e9d6d4add7ada0bfbee89a3e1788",
+  "local_integration_revision": "835192aaa92bed1fd12a5a85c902aafe34b6d4ae",
+  "local_integration_tree": "8840f0d30eb29fee268da43b30af05ffc0c9b42b",
   "publication": "local_patch_not_submitted_upstream",
-  "patch_sha256": "b34a0a78cf855403b4cefd840a965f96388fb773575dedcbc284ffd4b2f61d38",
+  "patch_sha256": "2cf191151a2e3e721ca3a334ff59f698834a545c42e39de6b1aba4cfbdb5ecec",
   "patch_reproduces_tree": true,
   "submodules": {
     "deps/pydantic-config": "4f5ae373582ceffdbf7e6bd1998c9ad568fcc1ad",
@@ -12,6 +12,6 @@
     "deps/verifiers": "1f457da17a0408ef062f2c11576e67d2cd66126a",
     "deps/research-environments": "e40d32690f74f4cdefff9dec4cdb654d63a59170"
   },
-  "qualification_scope": "native_cpu_configuration_and_bounded_sampler_format_checks",
+  "qualification_scope": "native_cpu_configuration_sampler_data_and_reward_checks",
   "runtime_qualification": false
 }
