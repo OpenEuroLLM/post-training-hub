@@ -355,13 +355,10 @@ def test_returned_file_bytes_are_reverified(store, monkeypatch):
     target = store.path(obj) / "data"
     from prelude_hub import store as store_module
     original = store_module._read_regular
-    reads = 0
     def change_between_reads(path):
-        nonlocal reads
         if path == target:
-            reads += 1
-            if reads == 2:
-                return b"modified after manifest verification"
+            # get() verifies the file by streaming; this is the later bytes read.
+            return b"modified after manifest verification"
         return original(path)
     monkeypatch.setattr(store_module, "_read_regular", change_between_reads)
     with pytest.raises(HubError, match="CORRUPT_ARTIFACT"):

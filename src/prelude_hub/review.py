@@ -166,6 +166,12 @@ def _validate_run(hub: Hub, run_id: str) -> None:
           "REVIEW_RUN", "Retained checkpoint runs need complete terminal and training receipts.", run_id)
     request = _payload(hub, run["request"], "run_request")
     request_fields = {"inputs", "request_id", "lock", "site", "site_config", "start", "origin", "run_identity", "simulation"}
+    if "operational" in request:
+        request_fields.add("operational")
+        controls = request["operational"]
+        _need(isinstance(controls, dict) and set(controls) == {"stop_after_steps"}
+              and type(controls["stop_after_steps"]) is int and controls["stop_after_steps"] > 0,
+              "REVIEW_REQUEST", "Retain an explicit positive operational step bound.", run_id)
     if "schema_version" in request:
         request_fields |= {"schema_version", "created_at"}
         try:
@@ -199,12 +205,22 @@ def _validate_run(hub: Hub, run_id: str) -> None:
     training = run["training"]
     _need(isinstance(training, dict) and isinstance(training.get("attempt_id"), str) and bool(training["attempt_id"]),
           "REVIEW_RUN", "Training evidence needs its runtime attempt identity.", run_id)
+    training_simulation = lock["adapters"]["training"]["simulation"]
+    evaluation_simulation = lock["adapters"]["evaluation"]["simulation"]
+    if "operational" in request:
+        _need(not training_simulation and training["consumption"]["committed_steps"] == request["operational"]["stop_after_steps"],
+              "REVIEW_REQUEST", "The real optimizer commitment differs from its retained operational stop bound.", run_id)
     expected = _request(lock, prepared, training["attempt_id"], start["granularity"],
-                        hub._training_parent(parent, start["continuation"]), start["continuation"], None, True)
+                        hub._training_parent(parent, start["continuation"]), start["continuation"], None, training_simulation)
     validate_training_result(expected, {key: value for key, value in training.items() if key not in {"execution", "attempt_directory"}})
     site = Site.from_dict(request["site_config"])
     _need(site.identity() == request["site"], "REVIEW_REQUEST", "Site metadata differs from its retained identity.", run_id)
-    _validate_adapter_execution(training, site, [run["lock"], expected["preparation_id"]])
+    _validate_adapter_execution(training, site, [run["lock"], expected["preparation_id"]], simulation=training_simulation)
+    if not training_simulation:
+        from .gpu_adapters import retained_checkpoint
+        retained_checkpoint(hub.store, run["checkpoint"])
+        _need(training["checkpoint"]["runtime"]["runtime_id"] == lock.get("gpu_runtime"),
+              "REVIEW_CHECKPOINT", "Native model runtime differs from its frozen scientific identity.", run_id)
     prior = parent["total_consumption"] if start["continuation"] == "resume" and parent else {}
     total = {key: training["consumption"][key] + prior.get(key, 0)
              for key in ("committed_steps", "input_tokens", "supervised_tokens")}
@@ -223,14 +239,17 @@ def _validate_run(hub: Hub, run_id: str) -> None:
         evaluation = _payload(hub, run["evaluation"], "evaluation")
         bundle = evaluation.get("bundle")
         validate_bundle(bundle)
-        _validate_adapter_execution(bundle, site, [run["lock"], training["checkpoint"]["checkpoint_id"]])
+        if not evaluation_simulation:
+            from .gpu_adapters import validate_evaluation_files
+            validate_evaluation_files(hub.store, run["evaluation"], training["checkpoint"])
+        _validate_adapter_execution(bundle, site, [run["lock"], training["checkpoint"]["checkpoint_id"]], simulation=evaluation_simulation)
         expected_evaluation = {"inputs": [run["lock"], run["checkpoint"]], "bundle": bundle, "simulation": True,
                                "data_build": lock["data_build"], "checkpoint": run["checkpoint"], "planned_steps": lock["steps"],
                                "committed_steps": total["committed_steps"], "training_consumption": total,
                                "start": start, "origin": origin, "run_identity": identity}
         _need(complete and evaluation == expected_evaluation and bundle["lock_id"] == run["lock"]
               and bundle["checkpoint_id"] == training["checkpoint"]["checkpoint_id"]
-              and bundle["data_build"] == lock["data_build"] and bundle["simulation"] is True
+              and bundle["data_build"] == lock["data_build"] and bundle["simulation"] is evaluation_simulation
               and bundle["effective"]["protocol"] == lock["eval_protocol"],
               "REVIEW_EVALUATION", "Successful run evaluation differs from its frozen inputs or runtime state.", run_id)
     elif state == "incomplete":

@@ -6,8 +6,9 @@ a short POSIX lock and compare-and-swap; long jobs never hold a repository lock.
 
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -65,6 +66,62 @@ def _read_regular(path: Path) -> bytes:
         os.close(descriptor)
 
 
+_COPY_CHUNK_BYTES = 1024 * 1024
+
+
+@contextmanager
+def _regular_descriptor(path: Path) -> Iterator[int]:
+    """Open every path component without following links, including parent links."""
+    path = path.absolute()
+    directory = os.open(path.anchor, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for component in path.parts[1:-1]:
+            child = os.open(component, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        descriptor = os.open(path.name, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=directory)
+    finally:
+        os.close(directory)
+    try:
+        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+            raise HubError("UNSAFE_PATH", "Evidence must be a regular file.", str(path))
+        yield descriptor
+    finally:
+        os.close(descriptor)
+
+
+def _file_metadata(path: Path, destination: Path | None = None) -> dict:
+    """Hash and optionally copy a stable regular file with bounded memory."""
+    try:
+        with _regular_descriptor(path) as descriptor:
+            before = os.fstat(descriptor)
+            hasher, size = hashlib.sha256(), 0
+            if destination is not None:
+                destination.parent.mkdir(parents=True, exist_ok=True)
+            with destination.open("xb") if destination is not None else nullcontext() as output:
+                while chunk := os.read(descriptor, _COPY_CHUNK_BYTES):
+                    hasher.update(chunk)
+                    size += len(chunk)
+                    if size > before.st_size:
+                        break
+                    if output is not None:
+                        output.write(chunk)
+                if output is not None:
+                    output.flush()
+                    os.fsync(output.fileno())
+            after = os.fstat(descriptor)
+            retained = path.stat(follow_symlinks=False)
+            fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns")
+            if (any(getattr(before, key) != getattr(after, key) or getattr(before, key) != getattr(retained, key) for key in fields)
+                    or size != before.st_size):
+                raise HubError("FILE_CHANGED", "File changed during copying or verification.", str(path),
+                               "Finish writing the source checkpoint before retrying publication.")
+            return {"sha256": "sha256:" + hasher.hexdigest(), "size": size}
+    except OSError as exc:
+        raise HubError("INVALID_FILE", "Could not read or retain a regular file without following links.", str(path),
+                       "Use a completed regular file and check source/destination permissions and storage.") from exc
+
+
 class ArtifactStore:
     def __init__(self, root: str | Path):
         self.root = Path(root).resolve()
@@ -78,7 +135,7 @@ class ArtifactStore:
             raise HubError("INVALID_ID", "Expected a full sha256 artifact ID.", str(artifact_id))
         return self.objects / artifact_id[7:]
 
-    def put(self, kind: str, payload: dict, files: dict[str, bytes] | None = None) -> str:
+    def _payload(self, kind: str, payload: dict, files: dict | None) -> dict:
         if (
             not isinstance(kind, str)
             or not kind
@@ -108,6 +165,10 @@ class ArtifactStore:
                 kind,
                 "Retain external evidence as an unverified diagnostic until its adapter is qualified.",
             )
+        return payload
+
+    def put(self, kind: str, payload: dict, files: dict[str, bytes] | None = None) -> str:
+        payload = self._payload(kind, payload, files)
         files = files or {}
         entries = {}
         for name, data in files.items():
@@ -125,21 +186,56 @@ class ArtifactStore:
         try:
             for name, data in files.items():
                 _write(stage / name, data)
-            _write(stage / "manifest.json", canonical_json(manifest))
-            for directory in sorted((p for p in stage.rglob("*") if p.is_dir()), reverse=True):
-                _sync(directory)
-            _sync(stage)
-            try:
-                os.rename(stage, target)
-            except OSError:
-                if not target.is_dir():
-                    raise
-                self.get(artifact_id)
-            _sync(self.objects)
+            self._publish(stage, manifest, artifact_id)
         finally:
             if stage.exists():
                 shutil.rmtree(stage)
         return artifact_id
+
+    def put_paths(self, kind: str, payload: dict, files: dict[str, Path]) -> str:
+        """Retain completed files without loading checkpoint weights into memory.
+
+        Bytes and paths produce exactly the same content identity. Files are
+        copied into an isolated stage, checked for concurrent source changes,
+        re-hashed from that stage, and published with the usual atomic rename.
+        """
+        payload = self._payload(kind, payload, files)
+        if files is None:
+            raise HubError("INVALID_FILE", "Files must map relative path strings to Path objects.")
+        for name, path in files.items():
+            if not isinstance(name, str) or not isinstance(path, Path):
+                raise HubError("INVALID_FILE", "Files must map relative path strings to Path objects.")
+            _safe_name(name)
+        stage = Path(tempfile.mkdtemp(prefix=".pending-", dir=self.objects))
+        try:
+            entries = {name: _file_metadata(path, stage / name) for name, path in files.items()}
+            for name, expected in entries.items():
+                if _file_metadata(stage / name) != expected:
+                    raise HubError("CORRUPT_ARTIFACT", "Staged file differs from the copied source.", name)
+            manifest = {"schema_version": 1, "kind": kind, "payload": payload, "files": entries}
+            artifact_id = digest(manifest)
+            if self.path(artifact_id).exists():
+                self.get(artifact_id)
+            else:
+                self._publish(stage, manifest, artifact_id)
+            return artifact_id
+        finally:
+            if stage.exists():
+                shutil.rmtree(stage)
+
+    def _publish(self, stage: Path, manifest: dict, artifact_id: str) -> None:
+        _write(stage / "manifest.json", canonical_json(manifest))
+        for directory in sorted((p for p in stage.rglob("*") if p.is_dir()), reverse=True):
+            _sync(directory)
+        _sync(stage)
+        target = self.path(artifact_id)
+        try:
+            os.rename(stage, target)
+        except OSError:
+            if not target.is_dir():
+                raise
+            self.get(artifact_id)
+        _sync(self.objects)
 
     def get(self, artifact_id: str, *, verify_files: bool = True) -> dict:
         directory = self.path(artifact_id)
@@ -195,8 +291,7 @@ class ArtifactStore:
             )
         for name, metadata in manifest["files"].items():
             _safe_name(name)
-            data = _read_regular(directory / name)
-            if metadata != {"sha256": bytes_digest(data), "size": len(data)}:
+            if metadata != _file_metadata(directory / name):
                 raise HubError("CORRUPT_ARTIFACT", "File size or hash mismatch.", name)
         return manifest
 

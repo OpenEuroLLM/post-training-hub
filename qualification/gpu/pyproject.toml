@@ -1,0 +1,12 @@
+[project]
+name = "prelude-gpu-controller-qualification"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "prelude-hub",
+    "transformers==5.2.0",
+    "tokenizers==0.22.2",
+]
+
+[tool.uv.sources]
+prelude-hub = { path = "../..", editable = true }

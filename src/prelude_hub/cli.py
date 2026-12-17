@@ -7,6 +7,7 @@ import sys
 
 from .config import load_config, load_mapping
 from .composition import SCHEMA as ADAPTER_SCHEMA, load_adapters
+from .adapters import describe_adapters
 from .errors import HubError
 from .execution import Site
 from .identity import digest
@@ -25,8 +26,8 @@ class Parser(argparse.ArgumentParser):
 def parser() -> Parser:
     root = Parser(
         prog="hub",
-        description="Prelude Hub — reproducible post-training workflows on a CPU.",
-        epilog="Start: hub demo --workspace ./my-demo\nGlobal options anywhere: --workspace DIR --state DIR --adapters FILE --json",
+        description="Prelude Hub — reproducible post-training workflows with CPU shims and GPU workers.",
+        epilog="Start: hub demo --workspace ./my-demo\nGlobal options anywhere: --workspace DIR --state DIR --adapters FILE --allocation JOB_ID --json\nGPU setup: hub inspect --schema gpu-adapters; see docs/GPU_WORKFLOW.md",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     commands = root.add_subparsers(dest="command", required=True)
@@ -34,7 +35,7 @@ def parser() -> Parser:
     init.add_argument("directory", type=Path)
     init.add_argument("--in-place", action="store_true", help="Add a starter to an existing checkout without replacing authored files")
     commands.add_parser("demo", help="Run the full CPU reference workflow")
-    commands.add_parser("doctor", help="Check local readiness")
+    commands.add_parser("doctor", help="Check the CPU reference; does not launch real GPU adapters")
     status = commands.add_parser("status", help="Find release work, newest first, with unresolved failures visible")
     status.add_argument("--release")
     status.add_argument("--experiment")
@@ -109,7 +110,8 @@ def parser() -> Parser:
     materialize.add_argument("--output", type=Path)
     mix = commands.add_parser("mix", help="Build a weighted selection from an authored mix recipe")
     mix.add_argument("spec", type=Path)
-    evaluation = commands.add_parser("evaluate", help="Evaluate a checkpoint or pretrained fixture without training")
+    evaluation = commands.add_parser("evaluate", help="Evaluate a retained checkpoint or pretrained CPU fixture without training",
+                                    epilog="Slurm: pass --adapters FILE --allocation JOB_ID and --site SITE.yaml. GPU evaluation requires a retained native checkpoint.")
     evaluation.add_argument("reference")
     evaluation.add_argument("--suite", required=True)
     evaluation.add_argument("--site", default="local")
@@ -126,7 +128,8 @@ def parser() -> Parser:
         command.add_argument("spec", type=Path)
         if name == "diff":
             command.add_argument("other", nargs="?", help="Compare retained canonical/build identities instead of an experiment")
-    run = commands.add_parser("run", help="Run a frozen lock through a CPU adapter")
+    run = commands.add_parser("run", help="Run a frozen lock through its configured adapters",
+                              epilog="Slurm: pass --adapters FILE --allocation JOB_ID and --site SITE.yaml. The hub uses your existing owned allocation.")
     run.add_argument("reference")
     run.add_argument("--arm", choices=["baseline", "treatment"],
                      help="Select an experiment arm (default: baseline); a lock already fixes its arm")
@@ -137,8 +140,10 @@ def parser() -> Parser:
     run.add_argument("--granularity", choices=["row", "checkpoint"], default="row")
     run.add_argument("--parent")
     run.add_argument("--continuation", choices=["fresh", "resume", "fork"], default="fresh")
+    run.add_argument("--stop-after-steps", type=int, help="Save a real GPU checkpoint after this many additional steps; resume uses the original total target")
     retry = commands.add_parser(
-        "retry", help="Start a fresh attempt from a prior run's frozen lock"
+        "retry", help="Start a fresh attempt from a prior run's frozen lock",
+        epilog="Slurm: pass the same --adapters FILE and a current --allocation JOB_ID. The saved site and operational step limit are retained."
     )
     retry.add_argument("run")
     retry.add_argument("--site", help="Explicitly change the previous attempt's site")
@@ -191,10 +196,35 @@ def parser() -> Parser:
     return root
 
 
+GPU_RUNTIME_SCHEMA = {"schema_version": 1, "dtype": "float32", "model": {"kind": "synthetic_gpt2",
+                      "vocab_size": 512, "hidden_size": 32, "layers": 1, "heads": 4}}
+
+
 SCHEMAS = {
     **REGISTRATION_SCHEMAS,
     "adapters": ADAPTER_SCHEMA,
     "framework": ADAPTER_SCHEMA,
+    "gpu-runtime": GPU_RUNTIME_SCHEMA,
+    "gpu-adapters": {
+        "schema_version": 1,
+        "training": {"implementation": "transformers-single-gpu@1", "simulation": False,
+                     "command": ["python3", "-m", "prelude_hub.gpu_worker", "train"], "runtime": "runtime.yaml"},
+        "evaluation": {"implementation": "transformers-greedy-screen@1", "simulation": False,
+                       "command": ["python3", "-m", "prelude_hub.gpu_worker", "evaluate"],
+                       "tokenizer": "tokenizer", "tokenizer_manifest": "tokenizer-manifest.json", "template": "effective-template.jinja"},
+        "preparation": {"implementation": "reference-gpu-preparation@1"},
+    },
+    "gpu-model": {"schema_version": 1, "name": "Bounded GPU workflow model", "home": "qualification/gpu",
+                  "tokenizer": "sha256:<prepared-tokenizer-digest>", "template": "sha256:<prepared-template-digest>",
+                  "checkpoint_fixture": "gpu-runtime@1", "gpu_runtime": GPU_RUNTIME_SCHEMA},
+    "slurm-site": {
+        "schema_version": 1, "name": "gpu-site", "scheduler": "slurm",
+        "work_root": "/shared/your-project/runs", "storage_root": "/shared/your-project/artifacts",
+        "partition": "your-partition", "account": "your-account", "qos": "normal",
+        "resources": {"cpus": 4, "gpus": 1, "memory_mb": 32000},
+        "environment": {"TOKENIZERS_PARALLELISM": "false"}, "modules": [], "module_init": None,
+        "container": "/shared/images/your-rocm-image.sif", "container_options": ["--rocm"], "container_binds": ["/shared"],
+    },
     "data": DATA_SCHEMA,
     "mix": MIX_SCHEMA,
     "generation": GENERATION_SCHEMA,
@@ -287,7 +317,8 @@ def dispatch(args: argparse.Namespace, hub: Hub) -> dict:
         )
         probe = hub.store.root / "probes" / uuid4().hex
         created = initialize(probe)
-        configured = Hub(probe, trainer=hub.trainer, evaluator=hub.evaluator)
+        cpu_adapters = all(adapter["simulation"] for adapter in describe_adapters(hub.trainer, hub.evaluator).values())
+        configured = Hub(probe, trainer=hub.trainer, evaluator=hub.evaluator) if cpu_adapters else Hub(probe)
         lock = configured.freeze(load_config(created["experiment"]))["locks"]["baseline"]
         try:
             executed = configured.run(lock)
@@ -299,10 +330,11 @@ def dispatch(args: argparse.Namespace, hub: Hub) -> dict:
             "store": str(hub.store.root),
             "cpu_mask_check": bundle["receipt"]["example_count"] == 1,
             "adapter_probe": executed,
+            "configured_adapters_probed": cpu_adapters,
             "probe_workspace": str(probe),
             "qualification": "CPU reference only",
             "shared_filesystem": "POSIX atomic rename and flock required",
-            "next": "hub demo --workspace ./my-demo",
+            "next": "hub demo --workspace ./my-demo" if cpu_adapters else "Read docs/GPU_WORKFLOW.md for GPU setup and qualification.",
         }
     if command == "status":
         return hub.status(release=args.release, experiment=args.experiment, outcome=args.outcome, limit=args.limit, offset=args.offset)
@@ -462,6 +494,7 @@ def dispatch(args: argparse.Namespace, hub: Hub) -> dict:
             granularity=args.granularity,
             parent=args.parent,
             continuation=args.continuation,
+            stop_after_steps=args.stop_after_steps,
         )
     if command == "retry":
         return hub.retry(args.run, **(_site(args.site, hub) if args.site else {}))
@@ -505,21 +538,21 @@ def human_summary(command: str, result: dict, workspace: Path) -> str:
     if command == "report":
         if "output" not in result:
             return "Report export bytes verified. Verify its private review packet to establish the underlying evidence."
-        return (f"CPU report data: {result['output']}\n"
+        return (f"Report data: {result['output']}\n"
                 f"{result['panels']} protocol panels; {result['evaluations']} evaluations; {result['attempts']} retained attempts.\n"
                 f"JSON, CSV and static LaTeX tables; {result['gaps']} availability gaps disclosed.\n"
-                "Training curves are synthetic CPU telemetry, not measured model loss. See README.md and availability.csv in the export.")
+                "See README.md and availability.csv in the export for measurement provenance and missing evidence.")
     if command == "review":
         report = result["report"]
         action = "Prepared" if "packet" in result else "Imported" if "imported" in result else "Verified"
-        lines = [f"{action} private CPU evidence packet: {report['packet_id']}",
+        lines = [f"{action} private evidence packet: {report['packet_id']}",
                  f"Experiment: {report['experiment_id']}; release: {report['model_home']}",
                  "The full packet contains source rows and traces; its review.json is the compact report for Git."]
         if "packet" in result:
             lines.append("Packet: " + str(result["packet"]))
         if "imported" in result:
             lines.extend(f"  {arm}: {_short('lock', reference)}" for arm, reference in result["locks"].items())
-            lines.append("Next: hub run <lock> --site local")
+            lines.append("Next: hub run <lock> --site <site>; retain --adapters FILE and supply --allocation JOB_ID for Slurm.")
         return "\n".join(lines)
     if command == "replay":
         next_step = ("Inspect or export the repaired observation with hub report." if result.get("mode") == "observational"
@@ -533,7 +566,7 @@ def human_summary(command: str, result: dict, workspace: Path) -> str:
             admission = result["admission"]
             return f"Dataset review: {_short(kind, result[kind])}\nFull ID: {result[kind]}\nExperiment eligible: {admission['eligible_experiment']}; final-training candidate: {admission['final_candidate']}\nPolicy: {admission['policy']['id']} ({admission['policy_digest']})\nReasons: {', '.join(admission['reasons']) or 'admission policy satisfied'}\nThis is an attested data review, not release qualification."
         short = _short(kind, result[kind])
-        return f"Registered CPU {kind}: {short}\nUse {short} in an experiment."
+        return f"Registered {kind}: {short}\nUse {short} in an experiment."
     if command == "build":
         return (f"Canonical rows: {result['rows']}; rejected: {result['rejected_rows']} ({result['rejection_reasons']})\n"
                 f"Source: {_short('source', result['source'])}\nCanonical: {_short('canonical', result['canonical'])}\n"
@@ -621,7 +654,7 @@ def human_summary(command: str, result: dict, workspace: Path) -> str:
                     f"Rejection reasons: {result['rejection_reasons']}\nUse --json for exact row membership.")
         lines = [
             f"{result['experiment_id']}: {result['hypothesis']}",
-            "CPU simulation. Changes: " + ", ".join(result["changes"]),
+            "Controlled changes: " + ", ".join(result["changes"]),
             "",
             "Arm          Rows  Input tokens  Supervised  Steps  Repeat factor",
         ]
@@ -657,13 +690,13 @@ def human_summary(command: str, result: dict, workspace: Path) -> str:
         return (
             "Frozen arm locks:\n"
             + "\n".join(f"  {name}: {_short('lock', ref)}" for name, ref in result["locks"].items())
-            + "\nNext: hub run <lock> --site local"
+            + "\nNext: hub run <lock> --site <site>\nUse local for CPU, or your site YAML with --adapters FILE --allocation JOB_ID for Slurm."
         )
     if command in {"run", "retry"}:
         if result["state"] != "succeeded":
-            return f"CPU run incomplete: {_short('run', result['run'])}\nCheckpoint: {_short('ckpt', result['checkpoint'])}\nNext: {result['next']}"
+            return f"Run incomplete: {_short('run', result['run'])}\nCheckpoint: {_short('ckpt', result['checkpoint'])}\nNext: {result['next']}"
         return (
-            f"CPU run succeeded: {_short('run', result['run'])}\n"
+            f"Run succeeded: {_short('run', result['run'])}\n"
             f"Checkpoint: {_short('ckpt', result['checkpoint'])}\n"
             f"Evaluation: {_short('eval', result['evaluation'])}\nNext: compare it with the other arm's evaluation."
         )
@@ -703,7 +736,7 @@ def human_summary(command: str, result: dict, workspace: Path) -> str:
         )
     if command == "compare":
         lines = [
-            "CPU simulation comparison — these scores measure the fixture, not model quality.",
+            "Diagnostic comparison; check the retained protocol and provenance before interpreting these scores.",
             "Comparison: " + _short("compare", result["comparison"]),
         ]
         for task, metric in result["metrics"].items():
@@ -716,7 +749,8 @@ def human_summary(command: str, result: dict, workspace: Path) -> str:
         )
         return "\n".join(lines)
     if command == "doctor":
-        return f"CPU reference ready. Tokenizer, masks and configured adapter subprocess checks passed.\nStore: {result['store']}\nProbe evidence: {result['probe_workspace']}\nNext: {result['next']}"
+        scope = "Configured CPU adapter subprocesses passed." if result["configured_adapters_probed"] else "Default CPU subprocesses passed; configured real adapters were not exercised."
+        return f"CPU reference ready. Tokenizer and masks passed. {scope}\nStore: {result['store']}\nProbe evidence: {result['probe_workspace']}\nNext: {result['next']}"
     return json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False)
 
 
@@ -725,7 +759,14 @@ def main(argv: list[str] | None = None) -> int:
     machine = "--json" in values
     values = [value for value in values if value != "--json"]
     workspace, state, adapters = Path.cwd(), None, None
+    allocation_id = None
     try:
+        if "--allocation" in values:
+            index = values.index("--allocation")
+            if index + 1 == len(values):
+                raise HubError("USAGE", "--allocation needs your running Slurm job ID.", "command")
+            allocation_id = values[index + 1]
+            del values[index:index + 2]
         for flag in ("--workspace", "--state", "--adapters"):
             if flag in values:
                 index = values.index(flag)
@@ -743,7 +784,8 @@ def main(argv: list[str] | None = None) -> int:
         if adapters is not None and args.command in {"init", "demo"}:
             raise HubError("ADAPTER_CONFIG", "Initialize the starter first, then use --adapters FILE with freeze and run.", "--adapters",
                            "The guided demo uses its built-in fixtures. Explicit adapter campaigns use the ordinary plan/freeze/run workflow.")
-        result = dispatch(args, Hub(workspace, state, **(load_adapters(adapters) if adapters is not None else {})))
+        result = dispatch(args, Hub(workspace, state, allocation_id=allocation_id,
+                                   **(load_adapters(adapters) if adapters is not None else {})))
         if machine:
             print(json.dumps({"ok": True, "result": result}, ensure_ascii=False, allow_nan=False))
         else:

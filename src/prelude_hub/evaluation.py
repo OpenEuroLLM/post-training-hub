@@ -142,7 +142,9 @@ def validate_bundle(bundle: dict) -> dict:
     """Strict import boundary: missing runtime facts remain unknown and fail."""
     _fields(bundle, {"schema_version", "kind", "bundle_id", "lock_id", "checkpoint_id", "data_build",
                      "simulation", "submitted", "resolved", "effective", "attempts", "parent_bundle_id", "repair"},
-            "bundle", {"execution", "attempt_directory", "metric_evidence", "tool_evidence", "context_evidence"})
+            "bundle", {"execution", "attempt_directory", "metric_evidence", "tool_evidence", "context_evidence", "qualification_scope"})
+    if "qualification_scope" in bundle:
+        _require(bundle["qualification_scope"] == "workflow", "eval_scope", "The supported restricted qualification scope is workflow.", "bundle.qualification_scope")
     _require(type(bundle["schema_version"]) is int and bundle["schema_version"] in (1, 2)
              and (bundle["schema_version"] == 2) == ("metric_evidence" in bundle)
              and bundle["kind"] == "eval_bundle" and type(bundle["simulation"]) is bool,
@@ -229,10 +231,11 @@ def validate_bundle(bundle: dict) -> dict:
                  and bundle["execution"].get("simulation") is bundle["simulation"], "eval_execution", "Execution did not complete or simulation identity differs.", "bundle.execution")
     failed = sum(a["status"] != "ok" for a in attempts)
     eligible = failed <= protocol["tolerated_errors"]
-    return {"eligible": eligible, "simulation": bundle["simulation"], "scientific_evidence": eligible and not bundle["simulation"],
+    workflow = bundle.get("qualification_scope") == "workflow"
+    return {"eligible": eligible, "simulation": bundle["simulation"], "scientific_evidence": eligible and not bundle["simulation"] and not workflow,
             "attempts": len(attempts), "failed": sum(a["status"] != "ok" for a in attempts),
             "truncated": sum(a["finish_reason"] == "length" for a in attempts),
-            "claim": "CPU plumbing only" if bundle["simulation"] else "protocol evidence verified; scorer owned upstream"}
+            "claim": "Bounded workflow screen; no model-quality claim" if workflow else "CPU plumbing only" if bundle["simulation"] else "protocol evidence verified; scorer owned upstream"}
 
 
 class EvaluationAdapter(Protocol):

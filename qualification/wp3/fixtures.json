@@ -1,0 +1,8 @@
+[
+  {"id":"multi","messages":[{"role":"system","content":"Be concise."},{"role":"user","content":"One plus one?"},{"role":"assistant","content":"Two."},{"role":"user","content":"And one more?"},{"role":"assistant","content":"Three."}],"language":"en"},
+  {"id":"tools","messages":[{"role":"user","content":"Read both sensors."},{"role":"assistant","content":null,"tool_calls":[{"id":"call_a","type":"function","function":{"name":"sensor","arguments":"{\"name\":\"a\"}"}},{"id":"call_b","type":"function","function":{"name":"sensor","arguments":"{\"name\":\"b\"}"}}]},{"role":"tool","tool_call_id":"call_a","content":"{\"value\":7}"},{"role":"tool","tool_call_id":"call_b","content":"{\"value\":9}"},{"role":"assistant","content":"The values are 7 and 9."}],"tools":[{"type":"function","function":{"name":"sensor","parameters":{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}}}]},
+  {"id":"reasoning","messages":[{"role":"user","content":"What is six times seven?"},{"role":"assistant","reasoning_content":"Six groups of seven total forty-two.","content":"42"}]},
+  {"id":"unicode","messages":[{"role":"user","content":"Řekni dobrý den."},{"role":"assistant","content":"Dobrý den! 👋"}],"extras":{"nested":{"values":[null,true,7,{"κλειδί":"τιμή"}]}}},
+  {"id":"structured","messages":[{"role":"user","content":[{"type":"text","text":"Keep structured content."}]},{"role":"assistant","content":[{"type":"text","text":"Retained."}]}]},
+  {"id":"drop","messages":[{"role":"user","content":"Synthetic excluded record."},{"role":"assistant","content":"This record fails the explicit score threshold."}]}
+]

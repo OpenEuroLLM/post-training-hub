@@ -24,7 +24,7 @@ def test_report_cli_exports_identical_author_and_imported_reviewer_data(tmp_path
                  "--workspace", str(hub.workspace)]) == 0
     output = capsys.readouterr().out
     assert "1 protocol panels; 2 evaluations; 8 retained attempts" in output
-    assert "synthetic CPU telemetry" in output and "availability gaps" in output
+    assert "measurement provenance" in output and "availability gaps" in output
     assert main(["report", comparison, "--output", str(second), "--packet", str(packet),
                  "--workspace", str(reviewer.workspace), "--json"]) == 0
     result = json.loads(capsys.readouterr().out)["result"]

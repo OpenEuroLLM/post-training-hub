@@ -54,7 +54,7 @@ def test_review_human_output_explains_private_packet_and_compact_report(capsys, 
     ]:
         assert main(["review", *map(str, args), "--workspace", str(workspace)]) == 0
         output = capsys.readouterr().out
-        assert expected + " private CPU evidence packet:" in output
+        assert expected + " private evidence packet:" in output
         assert "review.json" in output and "source rows and traces" in output
         assert len(output.splitlines()) <= 8
         if expected == "Imported":

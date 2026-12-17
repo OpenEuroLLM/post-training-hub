@@ -83,18 +83,18 @@ def implementation_identity() -> dict:
     }
 
 
-def _validate_adapter_execution(result: dict, site: Site, input_ids: list[str]) -> None:
+def _validate_adapter_execution(result: dict, site: Site, input_ids: list[str], *, simulation: bool = True) -> None:
     execution = result.get("execution")
     if (
         not isinstance(execution, dict)
         or execution.get("state") != "completed"
         or type(execution.get("exit_code")) is not int or execution["exit_code"] != 0
-        or execution.get("simulation") is not True
+        or execution.get("simulation") is not simulation
         or execution.get("site_id") != site.identity()
         or execution.get("input_ids") != input_ids
         or execution.get("missing_outputs") != []
     ):
-        raise HubError("ADAPTER_EXECUTION", "Adapter evidence lacks a successful CPU execution bound to the requested site and inputs.",
+        raise HubError("ADAPTER_EXECUTION", "Adapter evidence lacks a successful execution bound to the requested site and inputs.",
                        hint="Repair the adapter's execution receipt; a returned payload alone cannot establish success.")
     if execution.get("schema_version") == 2 or "allocation" in execution:
         from .execution_evidence import validate_allocation
@@ -102,10 +102,13 @@ def _validate_adapter_execution(result: dict, site: Site, input_ids: list[str]) 
 
 
 class Hub:
-    def __init__(self, workspace: str | Path, state: str | Path | None = None, *, trainer=None, evaluator=None):
+    def __init__(self, workspace: str | Path, state: str | Path | None = None, *, trainer=None, evaluator=None, packager=None, preparer=None, allocation_id=None):
         self.workspace = Path(workspace).resolve()
         self.state = Path(state or self.workspace / ".hub")
         self._store = None
+        self.packager = packager
+        self.preparer = preparer
+        self.allocation_id = allocation_id
         self.trainer = trainer if trainer is not None else ShimTrainer()
         self.evaluator = evaluator if evaluator is not None else ShimEvaluationAdapter()
 
@@ -168,6 +171,10 @@ class Hub:
             prepared = self.store.get(self.resolve(lock["data_build"], "selection"))["payload"]["preparation"]["receipt"]
             if lock.get("eval_protocol") != suite["protocol"]:
                 raise HubError("LOCK_INPUTS", "Frozen evaluation protocol differs from its retained suite.")
+            if "gpu_runtime" in model:
+                if (lock.get("gpu_runtime") != digest(model["gpu_runtime"])
+                        or lock["adapters"]["training"]["configuration"].get("gpu_runtime") != model["gpu_runtime"]):
+                    raise HubError("GPU_RUNTIME_BINDING", "Frozen model and trainer runtime identities differ.")
             if any(lock.get(key) != model[key] or lock.get(key) != suite["protocol"][key]
                    or lock.get(key) != prepared[key] for key in ("tokenizer", "template")):
                 raise HubError("LOCK_INPUTS", "Frozen model, suite and preparation identities disagree.")
@@ -464,13 +471,15 @@ class Hub:
         judged = judge_annotations(self.store, records, build_id=canonical, judge=judge, producer=producer)
         sidecars.append(judged["sidecar"])
         references.append(judged["annotation"])
-        selected = select(
-            records,
-            sidecars,
-            build_id=canonical,
-            policy={"min_score": threshold, "deduplicate": True, "decontaminate": True},
-        )
-        prepared = prepare(selected["records"], preparation)
+        policy = {"min_score": threshold, "deduplicate": True, "decontaminate": True}
+        if self.packager is None:
+            selected = select(records, sidecars, build_id=canonical, policy=policy)
+        else:
+            selected = self.packager.package(self.store, records, build_id=canonical,
+                sidecars=sidecars, policy=policy, attempt_root=self.store.root / "packaging-attempts",
+                annotation_ids=tuple(references), input_simulation=self.store.get(canonical)["payload"]["simulation"])
+            references.append(selected["package"])
+        prepared = (self.preparer.prepare if self.preparer else prepare)(selected["records"], preparation)
         return self.store.put(
             "selection",
             {
@@ -484,6 +493,8 @@ class Hub:
                 "population": canonical,
                 "records": selected["records"],
                 "selection": selected["report"],
+                **({"packaging": selected["package"], "packaging_adapter": self.packager.descriptor()} if self.packager else {}),
+                **({"preparation_adapter": self.preparer.descriptor()} if self.preparer else {}),
                 "preparation": prepared,
                 "simulation": True,
                 "decontamination_scope": scope or "fixture-screen-v1 only; not a corpus clean claim",
@@ -531,13 +542,24 @@ class Hub:
         policies = [b["preparation"]["receipt"]["policy"] for b in builds]
         if any(policy != policies[0] for policy in policies[1:]):
             raise HubError("MIX_PREPARATION", "Mix members must share one explicit preparation policy.")
+        adapter = self.preparer.descriptor() if self.preparer else None
+        if any(build.get("preparation_adapter") != adapter for build in builds):
+            raise HubError("MIX_PREPARATION", "Mix members must use the currently bound preparation adapter.",
+                           hint="Select every member with the same preparation adapter, then mix with that binding.")
+        binding_keys = ("tokenizer", "template", "tokenizer_digest", "template_digest")
+        bindings = [{key: build["preparation"]["receipt"].get(key) for key in binding_keys} for build in builds]
+        if any(binding != bindings[0] for binding in bindings[1:]):
+            raise HubError("MIX_PREPARATION", "Mix members must use identical tokenizer and template identities.")
+        preparation = (self.preparer.prepare if self.preparer else prepare)(records, policies[0])
+        if {key: preparation["receipt"].get(key) for key in binding_keys} != bindings[0]:
+            raise HubError("MIX_PREPARATION", "The bound preparer differs from the members' retained tokenization.",
+                           hint="Re-select the members under the intended tokenizer and template; existing tokens cannot be relabelled.")
         from .source_evidence import canonical_sources
         populations = [b["population"] for b in builds]
         sources = sorted({source for pop in populations for source in canonical_sources(self, self.store.get(pop)["payload"])})
         population = self.store.put("canonical", {"schema_version": 2, "operation": "mix", "inputs": populations,
             "sources": sources,
             "records": records, "rejected": [], "simulation": True})
-        preparation = prepare(records, policies[0])
         capacity = deepcopy(preparation["receipt"])
         # Interleave members, retaining inner weighted schedules and each original
         # source row. Weights multiply prepared examples, never source identities.
@@ -554,6 +576,7 @@ class Hub:
         payload = {"schema_version": 2, "inputs": [population, *[m["selection"] for m in members]],
             "mix_members": members, "population": population, "records": records, "preparation": preparation,
             "unique_capacity": capacity, "selection": {"selected": len(records)}, "simulation": True,
+            **({"preparation_adapter": adapter} if adapter is not None else {}),
             **({"authored_recipe": deepcopy(recipe), "recipe_digest": digest(recipe)} if recipe is not None else {})}
         payload["admission"] = self._selection_admission(payload)
         if not payload["admission"]["eligible_experiment"]:
@@ -738,6 +761,12 @@ class Hub:
                 "simulation": True,
                 "budget_report": plan["statistics"][name],
             }
+            runtime = model.get("gpu_runtime")
+            if runtime is not None:
+                configured = lock["adapters"]["training"]["configuration"].get("gpu_runtime")
+                if configured != runtime:
+                    raise HubError("GPU_RUNTIME_BINDING", "The model's pinned runtime differs from the configured trainer.", name)
+                lock["gpu_runtime"] = digest(runtime)
             locks[name] = self.store.put("lock", lock)
         return {"locks": locks, "plan": plan}
 
@@ -759,6 +788,7 @@ class Hub:
         granularity: str = "row",
         parent: str | None = None,
         continuation: str = "fresh",
+        stop_after_steps: int | None = None,
     ) -> dict:
         lock_id = self.resolve(reference, "lock")
         lock = {**self.store.get(lock_id)["payload"], "lock_id": lock_id}
@@ -784,6 +814,24 @@ class Hub:
         parent_wrapper = self.store.get(parent_id)["payload"] if parent_id else None
         parent_payload = self._training_parent(parent_wrapper, continuation)
         self._continuation_admission(lock, parent_id, continuation)
+        execution_options = {"site": deepcopy(site)}
+        if site.scheduler == "slurm":
+            from .execution import SlurmAllocationBackend
+            if self.allocation_id is None:
+                raise HubError("SLURM_ALLOCATION", "Supply --allocation JOB_ID for your running single-node allocation.")
+            execution_options = {"backend": SlurmAllocationBackend(site, self.allocation_id)}
+        elif self.allocation_id is not None:
+            raise HubError("SLURM_ALLOCATION", "An allocation ID requires an explicit Slurm site.")
+        training_options = {}
+        real_training = not configured_adapters["training"]["simulation"]
+        real_evaluation = not configured_adapters["evaluation"]["simulation"]
+        if real_training and parent_id:
+            from .gpu_adapters import retained_checkpoint
+            training_options["parent_directory"] = retained_checkpoint(self.store, parent_id)
+        if stop_after_steps is not None:
+            if not real_training:
+                raise HubError("GPU_STOP_LIMIT", "Use --stop-after-steps with a real GPU trainer; CPU faults use --fault partial.")
+            training_options["stop_after_steps"] = stop_after_steps
         start = {"parent": parent_id, "continuation": continuation, "granularity": granularity}
         origin = parent_wrapper.get("origin", parent_wrapper["start"]) if continuation == "resume" and parent_wrapper else start
         run_identity = digest({"lock": lock_id, **start})
@@ -793,7 +841,8 @@ class Hub:
             str(site.work_root),
             str(site.storage_root),
         )
-        site_config["modules"] = list(site.modules)
+        for field in ("modules", "container_options", "container_binds"):
+            site_config[field] = list(getattr(site, field))
         site_config["schema_version"] = 1
         request_id = self.store.put(
             "run_request",
@@ -808,6 +857,7 @@ class Hub:
                 "start": start,
                 "origin": origin,
                 "run_identity": run_identity,
+                **({"operational": {"stop_after_steps": stop_after_steps}} if stop_after_steps is not None else {}),
                 "simulation": True,
             },
         )
@@ -817,7 +867,8 @@ class Hub:
                 deepcopy(lock),
                 deepcopy(build["preparation"]),
                 directory,
-                site=deepcopy(site),
+                **execution_options,
+                **training_options,
                 fault=fault,
                 granularity=granularity,
                 parent=deepcopy(parent_payload),
@@ -826,17 +877,21 @@ class Hub:
             if not isinstance(training, dict) or not isinstance(training.get("attempt_id"), str) or not training["attempt_id"]:
                 raise HubError("ADAPTER_TRAINING_EVIDENCE", "The trainer returned no identifiable runtime attempt.")
             expected_request = _request(lock, build["preparation"], training["attempt_id"], granularity,
-                                        parent_payload, continuation, fault, True)
+                                        parent_payload, continuation, fault, not real_training)
             validate_training_result(expected_request, {
                 key: value for key, value in training.items() if key not in {"execution", "attempt_directory"}
             })
-            _validate_adapter_execution(training, site, [lock_id, expected_request["preparation_id"]])
+            _validate_adapter_execution(training, site, [lock_id, expected_request["preparation_id"]], simulation=not real_training)
             counters = ("committed_steps", "input_tokens", "supervised_tokens")
             prior = parent_wrapper.get("total_consumption", parent_wrapper["consumption"]) if continuation == "resume" and parent_wrapper else {}
             total_consumption = {key: training["consumption"][key] + prior.get(key, 0) for key in counters}
             complete = total_consumption["committed_steps"] == lock["steps"]
             parents = [parent_id] if parent_id else []
-            checkpoint = self.store.put(
+            checkpoint_files = None
+            if real_training:
+                from .gpu_adapters import checkpoint_paths
+                checkpoint_files = checkpoint_paths(training)
+            checkpoint = (self.store.put_paths if real_training else self.store.put)(
                 "checkpoint",
                 {
                     "inputs": [lock_id, request_id, *parents],
@@ -854,6 +909,7 @@ class Hub:
                     ),
                     "simulation": True,
                 },
+                files=checkpoint_files,
             )
             if not complete:
                 receipt = self.store.put(
@@ -876,17 +932,26 @@ class Hub:
                     "simulation": True,
                     "next": "Resume from this checkpoint to finish the frozen total step target, or retry from the original start. This partial checkpoint is not comparison evidence.",
                 }
+            evaluation_options = {}
+            if real_evaluation:
+                from .gpu_adapters import retained_checkpoint
+                evaluation_options["checkpoint_directory"] = retained_checkpoint(self.store, checkpoint)
             evaluated = self.evaluator.run(
-                deepcopy(lock), deepcopy(training["checkpoint"]), directory, site=deepcopy(site)
+                deepcopy(lock), deepcopy(training["checkpoint"]), directory,
+                **execution_options, **evaluation_options,
             )
             validate_bundle(evaluated)
             if (evaluated["lock_id"] != lock_id
                     or evaluated["checkpoint_id"] != training["checkpoint"]["checkpoint_id"]
                     or evaluated["data_build"] != lock["data_build"]
-                    or evaluated["simulation"] is not True
+                    or evaluated["simulation"] is not (not real_evaluation)
                     or evaluated["effective"]["protocol"] != lock["eval_protocol"]):
                 raise HubError("ADAPTER_EVALUATION_BINDING", "Evaluator returned evidence for different frozen inputs or protocol.")
-            _validate_adapter_execution(evaluated, site, [lock_id, training["checkpoint"]["checkpoint_id"]])
+            _validate_adapter_execution(evaluated, site, [lock_id, training["checkpoint"]["checkpoint_id"]], simulation=not real_evaluation)
+            evaluation_attachments = None
+            if real_evaluation:
+                from .gpu_adapters import evaluation_files
+                evaluation_attachments = evaluation_files(evaluated)
             evaluation = self.store.put(
                 "evaluation",
                 {
@@ -902,6 +967,7 @@ class Hub:
                     "origin": origin,
                     "run_identity": run_identity,
                 },
+                files=evaluation_attachments,
             )
             receipt = self.store.put(
                 "run",
@@ -959,6 +1025,7 @@ class Hub:
             parent=start["parent"],
             continuation=start["continuation"],
             granularity=start["granularity"],
+            **request.get("operational", {}),
             **binding,
         )
 
@@ -991,6 +1058,12 @@ class Hub:
         if any(item.get("mode") == "observational" for item in payloads):
             raise HubError("OBSERVATIONAL_COMPARISON", "Independent checkpoint evaluations are observational; author a paired experiment for controlled comparisons.")
         comparison = compare_bundles(*(item["bundle"] for item in payloads))
+        if not comparison["simulation"] and any(item["simulation"] for item in payloads):
+            comparison["execution_simulation"] = False
+            comparison["simulation"] = True
+            comparison["claim"] = "Real model execution in a diagnostic campaign; inherited synthetic or unqualified inputs cannot establish release quality."
+            for qualification in comparison["qualification"]:
+                qualification.update(scientific_evidence=False, claim=comparison["claim"])
         locks = [
             self.store.get(self.resolve(item["bundle"]["lock_id"], "lock"))["payload"]
             for item in payloads

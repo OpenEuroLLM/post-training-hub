@@ -1,0 +1,31 @@
+[
+  {
+    "id": "synthetic-tool-en",
+    "language": "en",
+    "tools": [{"type": "function", "function": {"name": "add", "description": "Synthetic addition tool; no external execution.", "parameters": {"type": "object", "properties": {"a": {"type": "integer"}, "b": {"type": "integer"}}, "required": ["a", "b"]}}}],
+    "messages": [
+      {"role": "user", "content": "Use the addition tool for three plus four."},
+      {"role": "assistant", "content": null, "tool_calls": [{"id": "add-1", "type": "function", "function": {"name": "add", "arguments": "{\"a\":3,\"b\":4}"}}]},
+      {"role": "tool", "tool_call_id": "add-1", "content": "7"},
+      {"role": "assistant", "content": "The sum is seven."}
+    ]
+  },
+  {
+    "id": "synthetic-fi",
+    "language": "fi",
+    "messages": [
+      {"role": "user", "content": "Nimeä yksi järvi Suomessa."},
+      {"role": "assistant", "content": "Saimaa."}
+    ]
+  },
+  {
+    "id": "synthetic-multiturn-fr",
+    "language": "fr",
+    "messages": [
+      {"role": "user", "content": "Donne une couleur."},
+      {"role": "assistant", "content": "Bleu."},
+      {"role": "user", "content": "Et une autre ?"},
+      {"role": "assistant", "content": "Vert."}
+    ]
+  }
+]

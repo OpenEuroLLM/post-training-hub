@@ -1,0 +1,25 @@
+# Copy outside the checkout and set the shared runtime paths before execution.
+# Bind an existing owned allocation through SlurmAllocationBackend, never here.
+# Live allocation limits are checked with scontrol before each worker step.
+schema_version: 1
+name: tensorwave
+scheduler: slurm
+work_root: /shared_silo/your-project/prelude/runs
+storage_root: /shared_silo/your-project/prelude/artifacts
+partition: amd-tw-verification
+account: amd-tw-verification
+qos: normal
+resources:
+  cpus: 8
+  gpus: 1
+  memory_mb: 32000
+environment:
+  PATH: /shared_silo/your-project/prelude/runtime/bin:/opt/rocm/bin:/usr/bin:/bin
+  TMPDIR: /shared_silo/your-project/prelude/tmp
+  HF_HOME: /shared_silo/your-project/prelude/cache/huggingface
+  TOKENIZERS_PARALLELISM: "false"
+# Module installations may also set modules and an absolute module_init path.
+# An Apptainer ROCm image may set container and container_options: [--rocm].
+# Also set container_binds: [/shared_silo] to expose the shared attempt paths.
+# Software/model pins and dataset choices belong to adapters/scientific locks.
+# This template alone is not qualification of TensorWave or a future LUMI site.

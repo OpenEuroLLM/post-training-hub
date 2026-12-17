@@ -47,18 +47,26 @@ def test_user_authors_adapter_file_freezes_runs_retries_and_detects_wrapper_drif
     ({"schema_version":1,"training":{}}, "INVALID_FIELDS"),
     ({"schema_version":1,"training":{**SCHEMA["training"],"implementation":"unversioned"}}, "ADAPTER_CONFIG"),
     ({"schema_version":1,"training":{**SCHEMA["training"],"simulation":"true"}}, "ADAPTER_CONFIG"),
-    ({"schema_version":1,"training":{**SCHEMA["training"],"simulation":False}}, "UNQUALIFIED_ADAPTER"),
     ({"schema_version":1,"training":{**SCHEMA["training"],"command":[]}}, "ADAPTER_CONFIG"),
     ({"schema_version":1,"training":{**SCHEMA["training"],"command":["python",None]}}, "ADAPTER_CONFIG"),
     ({"schema_version":1,"training":{**SCHEMA["training"],"command":["python","\x00"]}}, "ADAPTER_CONFIG"),
     ({"schema_version":1,"training":{**SCHEMA["training"],"command":["./missing"]}}, "ADAPTER_PATH"),
     ({"schema_version":1,"training":{**SCHEMA["training"],"command":["python","missing.py"]}}, "ADAPTER_PATH"),
 ])
-def test_malformed_or_unqualified_composition_is_rejected_before_launch(tmp_path, mutation, code):
+def test_malformed_composition_is_rejected_before_launch(tmp_path, mutation, code):
     path=tmp_path/"adapters.yaml"
     path.write_text(yaml.safe_dump(mutation))
     with pytest.raises(HubError,match=code):
         load_adapters(path)
+
+
+def test_real_command_descriptor_loads_without_execution(tmp_path):
+    path = tmp_path / "adapters.yaml"
+    spec = {"schema_version": 1, "training": {**SCHEMA["training"], "simulation": False}}
+    path.write_text(yaml.safe_dump(spec))
+    adapters = load_adapters(path)
+    assert adapters["trainer"].descriptor()["simulation"] is False
+    assert adapters["evaluator"].descriptor()["simulation"] is True
 
 
 def test_paths_are_relative_to_config_and_python_uses_installed_environment(tmp_path):

@@ -25,7 +25,7 @@ def registered_payload(kind: str, spec: dict) -> dict:
     if not isinstance(kind, str) or kind not in SCHEMAS:
         raise HubError("REGISTER_KIND", "Register a model, recipe or suite.", str(kind))
     required = set(SCHEMAS[kind]) - {"checkpoint_fixture", "overrides", "parameters"}
-    fields(spec, set(SCHEMAS[kind]), required, f"register.{kind}")
+    fields(spec, set(SCHEMAS[kind]) | ({"gpu_runtime"} if kind == "model" else set()), required, f"register.{kind}")
     if type(spec["schema_version"]) is not int or spec["schema_version"] != 1:
         raise HubError("SCHEMA_VERSION", "Only schema_version: 1 is supported.")
     if not isinstance(spec["name"], str) or not spec["name"].strip():
@@ -38,7 +38,15 @@ def registered_payload(kind: str, spec: dict) -> dict:
         for key in ("tokenizer", "template", "checkpoint_fixture"):
             if not isinstance(payload[key], str) or not payload[key].strip():
                 raise HubError("REGISTER_VALUE", "A nonempty versioned identity is required.", key)
-        if payload["checkpoint_fixture"] != "reference-cpu-weights@1":
+        if "gpu_runtime" in spec:
+            from .gpu_training import runtime_identity
+            runtime = deepcopy(spec["gpu_runtime"])
+            if isinstance(runtime, dict) and isinstance(runtime.get("model"), dict) and runtime["model"].get("kind") == "local_pretrained":
+                runtime["model"].setdefault("path", "/unbound-model-locator")
+            payload["gpu_runtime"] = runtime_identity(runtime)
+            if payload["checkpoint_fixture"] != "gpu-runtime@1":
+                raise HubError("MODEL_ANCESTRY", "A pinned GPU runtime requires checkpoint_fixture: gpu-runtime@1.")
+        elif payload["checkpoint_fixture"] != "reference-cpu-weights@1":
             raise HubError("MODEL_ANCESTRY", "Fresh model registration only supports the pinned pretrained CPU fixture.",
                            "checkpoint_fixture", "Continue from trained or merged weights with run --parent CHECKPOINT --continuation fork; do not register them as a new base.")
     elif kind == "recipe":
@@ -57,5 +65,8 @@ def registered_payload(kind: str, spec: dict) -> dict:
         producer = reference_protocol if spec["preset"] == "reference-report-v2" else make_protocol
         payload["protocol"] = producer({"suite": spec["preset"],
             "tokenizer": "reference-byte-bpe@1", "template": "all-assistant-tools@1", **overrides})
-    payload.update(simulation=True, authored_config=deepcopy(spec), config_digest=digest(spec))
+    authored = deepcopy(spec)
+    if kind == "model" and "gpu_runtime" in payload:
+        authored["gpu_runtime"] = deepcopy(payload["gpu_runtime"])
+    payload.update(simulation=True, authored_config=authored, config_digest=digest(authored))
     return payload

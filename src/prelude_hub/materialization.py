@@ -105,7 +105,7 @@ def reproduce_materialization(hub, selection_id: str, destination: str | Path) -
         destination.mkdir(parents=True, exist_ok=False)
     except FileExistsError as exc:
         raise HubError("DATA_REBUILD_EXISTS", "Reproduction output already exists; choose a new directory.", str(destination)) from exc
-    restored = Hub(destination, state=destination / ".state")
+    restored = Hub(destination, state=destination / ".state", packager=hub.packager, preparer=hub.preparer)
     _seed_rebuild_store(hub, restored, closure)
     observations = {item["id"] for item in restored.store.list("judge_observation")}
     completed, producer_calls = {}, 0

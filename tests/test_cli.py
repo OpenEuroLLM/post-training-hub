@@ -208,13 +208,13 @@ def test_human_story_stays_readable_through_failures_and_recovery(tmp_path, caps
     locks = {item["payload"]["arm"]: item["id"] for item in hub.store.list("lock")}
     assert "Checkpoint:" in human("run", locks["baseline"])
     first = hub.status()["runs"][0]
-    assert "CPU run succeeded" in human("retry", first["id"])
+    assert "Run succeeded" in human("retry", first["id"])
     assert "Tokeniz" in human("doctor")
     assert "recorded runs" in human("status")
     population = hub.store.list("canonical")[0]["id"]
     assert "Verified remaining rows" in human("remaining", first["checkpoint"], population)
     second = hub.run(locks["treatment"])
-    assert "fixture, not model quality" in human("compare", first["evaluation"], second["evaluation"])
+    assert "Diagnostic comparison" in human("compare", first["evaluation"], second["evaluation"])
     assert "Unmatched training quantities:" in human("compare", first["evaluation"], second["evaluation"])
     assert '"kind": "checkpoint"' in human("inspect", first["checkpoint"])
     coarse = hub.run(locks["treatment"], granularity="checkpoint")
@@ -229,7 +229,7 @@ def test_cli_records_blocked_note_and_discloses_incomplete_training(tmp_path, ca
     _, frozen = invoke(capsys, workspace, "freeze", initialized["experiment"])
     assert main(["run", frozen["locks"]["baseline"], "--fault", "uncommitted", "--workspace", str(workspace)]) == 0
     output = capsys.readouterr().out
-    assert "CPU run incomplete" in output and "succeeded" not in output
+    assert "Run incomplete" in output and "succeeded" not in output
     assert main(["note", "simulation/prelude/reference", "--decision", "defer", "--reason", "Await complete commitment", "--workspace", str(workspace)]) == 0
     assert "defer" in capsys.readouterr().out
     code, result = invoke(capsys, workspace, "recommendation", "simulation/prelude/reference")

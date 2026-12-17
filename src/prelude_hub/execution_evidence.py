@@ -2,6 +2,7 @@
 from copy import deepcopy
 from datetime import datetime
 import math
+import re
 
 from .errors import HubError
 from .identity import digest
@@ -53,11 +54,71 @@ def synthetic_allocation(execution, *, requested, allocated, consumed, retry_of=
     return result
 
 
+def observed_slurm_allocation(execution):
+    """Observed Slurm reservations stay separate from scientific simulation.
+
+    The parent allocation is retained in the execution's scheduler observation;
+    this record attributes only the CPU/GPU assignment verified for this step.
+    Memory enforcement is requested but its per-step assignment is not measured.
+    """
+    scheduler=execution.get('scheduler')
+    _need(isinstance(scheduler,dict) and set(scheduler)=={'name','simulation','allocation_id','allocation','step','step_error','cancellation'}
+          and scheduler['name']=='slurm' and scheduler['simulation'] is False
+          and isinstance(scheduler['allocation_id'],str) and re.fullmatch(r'[1-9][0-9]*',scheduler['allocation_id']) is not None
+          and execution.get('backend')=='slurm-allocation' and execution.get('resource_enforcement')=='slurm_job_step',
+          'Real Slurm observations require an explicit allocation binding and scheduler identity.')
+    allocation=scheduler['allocation']
+    _need(isinstance(allocation,dict) and set(allocation)=={'job_id','user_id','state','node_count','node_list','resources','partition','account','qos','observed_at','observation_sha256'}
+          and allocation['job_id']==scheduler['allocation_id'] and type(allocation['user_id']) is int and allocation['user_id']>=0
+          and allocation['state']=='RUNNING' and type(allocation['node_count']) is int and allocation['node_count']==1
+          and isinstance(allocation['node_list'],str) and bool(allocation['node_list'])
+          and all(allocation[key] is None or isinstance(allocation[key],str) and bool(allocation[key]) for key in ('partition','account','qos')),
+          'Retain the observed owner, running state, single node and placement of the parent allocation.')
+    capacity=allocation['resources']
+    _need(isinstance(capacity,dict) and set(capacity)=={'cpus','gpus','memory_mb'}
+          and all(type(capacity[key]) is int and capacity[key]>=execution['resources'][key] for key in capacity),
+          'Observed parent capacity must cover the explicit step request.')
+    _need(_time(allocation['observed_at'])<=_time(execution['started_at']),
+          'Allocation validation must occur before the worker starts.')
+    _need(isinstance(allocation['observation_sha256'],str) and re.fullmatch(r'sha256:[0-9a-f]{64}',allocation['observation_sha256']) is not None,
+          'Retain the digest of the scheduler allocation observation.')
+    step=scheduler['step']
+    if step is None:
+        _need(isinstance(scheduler['step_error'],str) and bool(scheduler['step_error']) and execution['state']!='completed',
+              'Missing scheduler step evidence cannot qualify successful execution.')
+        allocated=None
+    else:
+        _need(isinstance(step,dict) and set(step)=={'job_id','step_id','node_list','cpus','gpu_ids','observation_sha256'}
+              and step['job_id']==allocation['job_id'] and isinstance(step['step_id'],str) and re.fullmatch(r'[0-9]+',step['step_id']) is not None
+              and step['node_list']==allocation['node_list'] and type(step['cpus']) is int and step['cpus']==execution['resources']['cpus']
+              and isinstance(step['gpu_ids'],list) and all(isinstance(gpu,str) and re.fullmatch(r'[A-Za-z0-9_.:-]+',gpu) is not None for gpu in step['gpu_ids'])
+              and len(set(step['gpu_ids']))==len(step['gpu_ids'])==execution['resources']['gpus'] and scheduler['step_error'] is None
+              and isinstance(step['observation_sha256'],str) and re.fullmatch(r'sha256:[0-9a-f]{64}',step['observation_sha256']) is not None,
+              'Step evidence must identify the same allocation, node and requested CPU/GPU assignment.')
+        allocated=[{'unit':'logical_cpu','quantity':step['cpus'],'hardware_model':None},
+                   {'unit':'accelerator_device','quantity':len(step['gpu_ids']),'hardware_model':None}]
+    cancellation=scheduler['cancellation']
+    if cancellation is not None:
+        _need(isinstance(cancellation,dict) and {'method','target','error'}<=set(cancellation)
+              and not set(cancellation)-{'method','target','error','controller_forced_kill'}
+              and cancellation.get('controller_forced_kill',True) is True
+              and (cancellation['error'] is None or isinstance(cancellation['error'],str) and bool(cancellation['error']))
+              and (cancellation['method']=='srun_interrupt' and cancellation['target'] is None
+                   or cancellation['method']=='scancel_step' and step is not None
+                   and cancellation['target']==f"{allocation['job_id']}.{step['step_id']}"),
+              'Cancellation must target only this backend\'s srun or its observed step, never an allocation.')
+    return {**observed_allocation(execution),'basis':'observed_slurm_step','simulation':False,'allocated':allocated,
+            'qualification':'Observed parent allocation and worker step CPU/GPU assignment; consumed time is controller process wall time. '
+                            'Per-step memory allocation, device model, GPU utilization and billing remain unknown. '
+                            'Scientific simulation and source ancestry are recorded separately on the execution and artifact receipts.'}
+
+
 def validate_allocation(value,execution):
     fields={'schema_version','basis','simulation','job_id','site_id','status','timestamps','requested','allocated','consumed','retry_of','attempt_ordinal','qualification'}
     _need(isinstance(value,dict) and set(value)==fields and type(value['schema_version']) is int and value['schema_version']==1,
           'Unsupported or incomplete allocation contract.')
-    _need(value['basis'] in ('observed_cpu_process','synthetic_scheduler') and value['simulation'] is execution['simulation']
+    _need(value['basis'] in ('observed_cpu_process','synthetic_scheduler','observed_slurm_step')
+          and value['simulation'] is (False if value['basis']=='observed_slurm_step' else execution['simulation'])
           and all(value[key]==execution[key] for key in ('job_id','site_id')) and value['status']==execution['state']
           and isinstance(value['qualification'],str) and bool(value['qualification']),
           'Allocation facts must bind the actual job/site/status and retain their measurement basis.')
@@ -90,6 +151,8 @@ def validate_allocation(value,execution):
             seen.add(identity)
     if value['basis']=='observed_cpu_process':
         _need(value==observed_allocation(execution),'Local process observations cannot claim inferred hardware allocations or measured GPU costs.')
+    elif value['basis']=='observed_slurm_step':
+        _need(value==observed_slurm_allocation(execution),'Slurm reservations must match retained scheduler and worker observations.')
     else:
         _need(value['simulation'] is True,'Synthetic scheduler observations must remain visibly simulated.')
     return {'allocation_digest':digest(value),'basis':value['basis'],'simulation':value['simulation']}

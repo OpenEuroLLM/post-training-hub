@@ -75,7 +75,7 @@ def test_invalid_command_descriptor_is_actionable(role, argv, simulation, identi
         command_descriptor(role, argv, simulation, identity)
 
 
-def test_missing_malformed_or_real_adapter_descriptors_fail_before_execution():
+def test_descriptors_require_valid_contracts_and_preserve_real_execution_flags():
     with pytest.raises(HubError, match="ADAPTER_DESCRIPTOR"):
         describe_adapters(object(), ShimEvaluationAdapter())
     class Wrong:
@@ -83,8 +83,9 @@ def test_missing_malformed_or_real_adapter_descriptors_fail_before_execution():
             return {"contract": "unsupported"}
     with pytest.raises(HubError, match="ADAPTER_DESCRIPTOR"):
         describe_adapters(Wrong(), ShimEvaluationAdapter())
-    with pytest.raises(HubError, match="UNQUALIFIED_ADAPTER"):
-        describe_adapters(CommandTrainer(("unused",), simulation=False), ShimEvaluationAdapter())
+    real = describe_adapters(CommandTrainer(("unused",), simulation=False), ShimEvaluationAdapter())
+    assert real["training"]["simulation"] is False
+    assert real["evaluation"]["simulation"] is True
     descriptor = describe_adapters(ShimTrainer(), ShimEvaluationAdapter())
     assert descriptor["training"]["contract"] == "prelude.training@1"
     assert descriptor["evaluation"]["contract"] == "prelude.evaluation@1"

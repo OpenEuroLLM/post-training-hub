@@ -37,8 +37,5 @@ def describe_adapters(trainer, evaluator) -> dict:
                 or type(descriptor["simulation"]) is not bool or not isinstance(descriptor["configuration"], dict)):
             raise HubError("ADAPTER_DESCRIPTOR", "Adapter descriptor has missing, unknown or incompatible fields.", role)
         canonical_json(descriptor)
-        if not descriptor["simulation"]:
-            raise HubError("UNQUALIFIED_ADAPTER", "The CPU reference controller accepts qualified simulation adapters only.", role,
-                           "Keep real adapters outside this controller until their producer and execution qualification exists.")
         descriptors[role] = deepcopy(descriptor)
     return descriptors

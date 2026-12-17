@@ -1,0 +1,50 @@
+{
+  "adapter_source_digest": "sha256:22b6be6f2a457aedbdf3083c4449d7e26aee667cf145545b899aee9cb4899f39",
+  "boundaries": [
+    "no conversation PII masking",
+    "no random sampling or upsampling",
+    "no trainer export",
+    "no GPU qualification"
+  ],
+  "checks": {
+    "attempt_receipts_distinct": true,
+    "blocked_id_absent": true,
+    "canonical_records_exact": true,
+    "independent_metrics_reconciled": true,
+    "input_rows": 6,
+    "membership_order_preserved": true,
+    "output_rows": 5,
+    "repeat_package_identical": true,
+    "shard_sizes": [
+      2,
+      2,
+      1
+    ],
+    "stale_sidecar_blocked_before_execution": true,
+    "upstream_cli_successes": 6
+  },
+  "data_simulation": true,
+  "execution_simulation": false,
+  "fixture_digest": "sha256:929e94cce4756220a83eca768784271e5ae954a243e16dd7027481668b585728",
+  "package": "sha256:dd4f0ac6154db8a2b6f73ccd57826c67a28a54d5a37626b3a8b2ff5dd452c590",
+  "producer_authenticated": false,
+  "python": "3.14.6 (main, Jun 23 2026, 15:18:23) [Clang 22.1.3 ]",
+  "qualifier_digest": "sha256:f5625954abfe123d0f80e943d427221257d3db4d3e6f73a9e7d8cddb18806c2f",
+  "receipts": [
+    "sha256:ea452cc30600feef106f83a198197cbde9e28b06728c58bb6ee7cf6f2959bd78",
+    "sha256:1e57c03376a71d6cc760f83fc564f728cdf3c92e54a24f792714ae3e70a9ee0b"
+  ],
+  "runtime_identity": "sha256:f9464b3a1c15ceb01944ad8e8f42c666ba8c93e00d0f5dc508221b93427001a6",
+  "schema_version": 1,
+  "scope": "actual_wp3_adapter_on_synthetic_cpu_fixtures",
+  "upstream_lock_digest": "sha256:2b3cb8053d0d3f8711ff038b0659dd9cb0105cb574a9f345d9a8a84b6efdfbf5",
+  "upstream_revision": "5d239b9afa6b4553c2b841e15db0c28513bbf38f",
+  "offline_contract_tests": {
+    "file": "tests/test_wp3.py",
+    "passed": 47,
+    "statements": 142,
+    "branches": 26,
+    "coverage_percent": 100,
+    "ruff": "passed"
+  }
+}
