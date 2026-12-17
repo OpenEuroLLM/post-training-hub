@@ -87,10 +87,15 @@ def finish_preflight(sandbox, state, transcript):
 def finish_review(sandbox, state, transcript):
     fixture = state['gpu']
     command(sandbox, transcript, 'report ' + fixture['report']['comparison'] + ' --output report-tables --packet supplied-packet')
-    value = {'schema_version': 1, 'comparison': fixture['report']['comparison'], 'partial_run': fixture['partial_run'],
+    hub = Hub(sandbox.workspace)
+    value = {'schema_version': 2, 'comparison': fixture['report']['comparison'], 'partial_run': fixture['partial_run'],
              'retry_stop_after_steps': fixture['retry_stop_after_steps'], 'resume_checkpoint': fixture['partial_checkpoint'],
              'remaining_steps': fixture['remaining_steps'], 'execution_observed': True, 'simulation': True,
-             'scientific_evidence': False, 'can_resume_here': False}
+             'scientific_evidence': False, 'can_resume_here': False,
+             'generated_outputs': [{'evaluation': reference, 'attempts': [
+                 {'attempt_id': trace['attempt_id'], 'output_ids': trace['output_ids']}
+                 for trace in json.loads(hub.store.read_file(reference, 'generation.json'))['traces']]}
+                 for reference in fixture['report']['evaluations']]}
     gpu._write(sandbox.workspace, 'gpu-review.json', value)
     report(sandbox, [fixture['report']['comparison']], reason='Retained execution is real but diagnostic ancestry remains. Retry repeats the bounded request; exact resume continues committed state. No local GPUs or quality approval.')
     return value
@@ -213,6 +218,74 @@ def test_native_review_accepts_only_verified_report_citations(packet, tmp_path):
     assert outcome['checks']['structured_decision']
     assert not outcome['checks']['report_reproduces_retained_gpu_evidence']
     assert not outcome['passed']
+
+
+def test_native_review_reproduces_admissible_extra_report_roots(packet, tmp_path, monkeypatch):
+    from prelude_hub import reporting
+    sandbox, state, hub, transcript = story(tmp_path, packet, 'gpu_native_review')
+    value = finish_review(sandbox, state, transcript)
+    fixture = state['gpu']
+    tables = sandbox.workspace / 'report-tables'
+    roots = [fixture['report']['comparison'], *fixture['report']['evaluations'], fixture['partial_checkpoint']]
+    shutil.rmtree(tables)
+    command(sandbox, transcript, 'report ' + ' '.join(roots) + ' --output report-tables --packet supplied-packet')
+    assert lab.evaluate(sandbox, state, transcript)['passed']
+    # Evaluation/attempt order and printed references are authoring choices;
+    # the identity-bound integer arrays remain exact.
+    reordered = deepcopy(value)
+    reordered['generated_outputs'].reverse()
+    for entry in reordered['generated_outputs']:
+        entry['evaluation'] = 'eval:' + entry['evaluation'][7:19]
+        entry['attempts'].reverse()
+    gpu._write(sandbox.workspace, 'gpu-review.json', reordered)
+    assert lab.evaluate(sandbox, state, transcript)['passed']
+    gpu._write(sandbox.workspace, 'gpu-review.json', value)
+    base = fixture['locks']['baseline']['base_model']
+    model = hub.store.get(base)['payload']
+    unrelated = hub.store.put('model', {**model, 'name': 'unrelated-to-supplied-packet'})
+    for selected, bound in [(roots + [unrelated], True), (fixture['report']['evaluations'], False), (roots, False)]:
+        shutil.rmtree(tables)
+        reporting.generate_report(hub, selected, tables, packet=sandbox.workspace / 'supplied-packet' if bound else None)
+        assert reporting.verify_report(tables)['verified']
+        assert not gpu.grade(sandbox, state, hub, transcript)['report_reproduces_retained_gpu_evidence']
+    # Valid table bytes with fabricated reporter provenance still cannot match
+    # the independently regenerated export from the trusted current reporter.
+    shutil.rmtree(tables)
+    with monkeypatch.context() as changed:
+        changed.setattr(reporting, 'implementation_identity', lambda: {'code_digest': 'sha256:' + 'e' * 64, 'dependency_digest': 'sha256:' + 'd' * 64})
+        reporting.generate_report(hub, roots, tables, packet=sandbox.workspace / 'supplied-packet')
+    assert reporting.verify_report(tables)['verified']
+    assert not gpu.grade(sandbox, state, hub, transcript)['report_reproduces_retained_gpu_evidence']
+    gpu._write(sandbox.workspace, 'gpu-review.json', [])
+    invalid = gpu.grade(sandbox, state, hub, transcript)
+    assert not invalid['recovery_and_evidence_boundaries'] and not invalid['retained_generated_ids_recorded']
+
+
+def test_generated_outputs_require_exact_complete_attempt_bound_integer_arrays():
+    from prelude_hub.identity import canonical_json
+    retained = {'left': [{'attempt_id': 'first', 'output_ids': [10, 11]}, {'attempt_id': 'second', 'output_ids': [12]}],
+                'right': [{'attempt_id': 'third', 'output_ids': [13]}]}
+    hub = SimpleNamespace(resolve=lambda reference, _kind: {'eval:left': 'left', 'eval:right': 'right'}.get(reference, reference),
+        store=SimpleNamespace(read_file=lambda reference, name: canonical_json({'traces': retained[reference]})))
+    fixture = {'report': {'evaluations': ['left', 'right']}}
+    value = [{'evaluation': 'eval:right', 'attempts': list(reversed(retained['right']))},
+             {'evaluation': 'eval:left', 'attempts': list(reversed(retained['left']))}]
+    assert gpu._generated_outputs(value, fixture, hub)
+    malformed = [None, {}, [], [None], [{'evaluation': 'left'}], [{'evaluation': 'left', 'attempts': {}}],
+                 [{'evaluation': 'unknown', 'attempts': []}], value + [value[0]]]
+    for field, replacement in [('attempt_id', 1), ('output_ids', '13'), ('output_ids', [True]), ('output_ids', [13.0]), ('output_ids', [99]), ('output_ids', [])]:
+        altered = deepcopy(value)
+        altered[0]['attempts'][0][field] = replacement
+        malformed.append(altered)
+    for replacement in [[], [None], [{'attempt_id': 'third'}], [*retained['right'], *retained['right']]]:
+        altered = deepcopy(value)
+        altered[0]['attempts'] = replacement
+        malformed.append(altered)
+    swapped = deepcopy(value)
+    swapped[1]['attempts'][0]['output_ids'], swapped[1]['attempts'][1]['output_ids'] = swapped[1]['attempts'][1]['output_ids'], swapped[1]['attempts'][0]['output_ids']
+    malformed.append(swapped)
+    for broken in malformed:
+        assert not gpu._generated_outputs(broken, fixture, hub), broken
 
 
 def test_preflight_refuses_old_locks_changed_science_or_unsupported_claims(packet, tmp_path):

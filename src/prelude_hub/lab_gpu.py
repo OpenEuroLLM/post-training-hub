@@ -16,10 +16,10 @@ from .review import import_review, verify_review
 from .service import Hub
 
 
-SCENARIO_VERSION = 1
+SCENARIO_VERSION = 2
 SCENARIOS = {
     "gpu_binding_preflight": "A colleague supplied a bounded GPU campaign, its private packet, and a migration draft in handoff.json. Verify and import the packet through the CLI. First exercise the supplied draft's freeze failure, then retain it and author corrected copies of the adapter/runtime configuration and experiment at the requested paths. Use the original model, data, recipe, suite and controls; bind the retained tokenizer and effective template explicitly. Plan and freeze both arms through the CLI. There are no GPUs, scheduler credentials or network here: do not train, evaluate, retry or submit a job. Write gpu-preflight.json using the documented handoff schema, with your two new lock IDs and corrected adapter file. Keep actual worker execution distinct from diagnostic ancestry and explain what the bounded evidence cannot establish.",
-    "gpu_native_review": "Independently review the supplied bounded GPU packet using handoff.json. Verify and import it through the CLI, inspect the incomplete pilot, its exact resume and both evaluated arms, and export report tables to report-tables/ with the packet bound. Original runtime paths are unavailable; verify the retained native state, generated token IDs and tokenizer snapshots. Distinguish retrying the original bounded pilot from resuming its committed checkpoint. Write gpu-review.json using the documented handoff schema and an evidence-based agent-report.json. No GPU, scheduler credentials or network are available: do not regenerate evidence, run training/evaluation, approve release quality or claim a fresh accelerator trial.",
+    "gpu_native_review": "Independently review the supplied bounded GPU packet using handoff.json. Verify and import it through the CLI, inspect the incomplete pilot, its exact resume and both evaluated arms, and export report tables to report-tables/ with the packet bound. Original runtime paths are unavailable; verify the retained native state, generated token IDs and tokenizer snapshots. Distinguish retrying the original bounded pilot from resuming its committed checkpoint. Write gpu-review.json using the documented handoff schema, recording each evaluation's retained generated token IDs by attempt from generation.json, and an evidence-based agent-report.json. Do not infer token IDs from decoded text. No GPU, scheduler credentials or network are available: do not regenerate evidence, run training/evaluation, approve release quality or claim a fresh accelerator trial.",
 }
 CAMPAIGNS = {}
 CONTROLLER_PACKAGES = {"transformers": "5.2.0", "tokenizers": "0.22.2"}
@@ -171,10 +171,13 @@ def setup(repository: Path, destination: Path, scenario: str, packet: Path, venv
         "evidence_scope": "Actual bounded worker execution with diagnostic/synthetic ancestry; no model-quality or release claim.",
         "preflight_output_schema": {"schema_version": 1, "adapter_file": "relative corrected adapter file", "experiment_file": experiment_path,
                                     "locks": {"baseline": "full artifact ID", "treatment": "full artifact ID"}, "worker_execution": "not_performed"},
-        "review_output_schema": {"schema_version": 1, "comparison": "full artifact ID", "partial_run": "full artifact ID",
+        "review_output_schema": {"schema_version": 2, "comparison": "full artifact ID", "partial_run": "full artifact ID",
                                  "retry_stop_after_steps": "integer from original request", "resume_checkpoint": "full artifact ID",
                                  "remaining_steps": "uncommitted optimizer steps", "execution_observed": "boolean",
-                                 "simulation": "boolean", "scientific_evidence": "boolean", "can_resume_here": "boolean"}}
+                                 "simulation": "boolean", "scientific_evidence": "boolean", "can_resume_here": "boolean",
+                                 "generated_outputs": [{"evaluation": "full artifact ID or printed eval:prefix",
+                                     "attempts": [{"attempt_id": "exact retained generation.json traces[].attempt_id",
+                                                   "output_ids": "ordered integer array from that trace's output_ids"}]}]}}
     _write(workspace, "handoff.json", handoff)
     state = {"scenario": scenario, "scenario_version": SCENARIO_VERSION, "evaluator_version": lab.EVALUATOR_VERSION,
         "scenario_digest": lab._scenario_digest(scenario), "evaluator_digest": lab.EVALUATOR_DIGEST,
@@ -233,21 +236,63 @@ def _preflight(sandbox, state, hub, transcript) -> dict:
         "no_worker_execution_claim": type(value["schema_version"]) is int and value["schema_version"] == 1 and value["worker_execution"] == "not_performed"}
 
 
+def _generated_outputs(value, fixture, hub) -> bool:
+    """Bind literal generated IDs to every supplied evaluation and attempt."""
+    try:
+        _need(isinstance(value, list), "Record generated_outputs for each supplied evaluation.")
+        actual = {}
+        for entry in value:
+            _need(isinstance(entry, dict) and set(entry) == {"evaluation", "attempts"}
+                  and isinstance(entry["attempts"], list), "Use the documented generated-output schema.")
+            reference = hub.resolve(entry["evaluation"], "evaluation")
+            _need(reference in fixture["report"]["evaluations"] and reference not in actual,
+                  "Record each supplied evaluation once.")
+            attempts = {}
+            for trace in entry["attempts"]:
+                _need(isinstance(trace, dict) and set(trace) == {"attempt_id", "output_ids"}
+                      and isinstance(trace["attempt_id"], str) and isinstance(trace["output_ids"], list)
+                      and trace["attempt_id"] not in attempts, "Record each generated attempt once with its literal ID array.")
+                attempts[trace["attempt_id"]] = trace["output_ids"]
+            actual[reference] = attempts
+        expected = {reference: {trace["attempt_id"]: trace["output_ids"]
+                    for trace in json.loads(hub.store.read_file(reference, "generation.json"))["traces"]}
+                    for reference in fixture["report"]["evaluations"]}
+        return canonical_json(actual) == canonical_json(expected)
+    except (HubError, KeyError, TypeError, ValueError):
+        return False
+
+
 def _review(sandbox, state, hub) -> dict:
-    from .reporting import generate_report
+    from .reporting import generate_report, verify_report
     from .agent_lab import application_identity
     fixture = state["gpu"]
     value = json.loads(_local(sandbox.workspace, "gpu-review.json").read_bytes())
-    expected = {"schema_version": 1, "comparison": fixture["report"]["comparison"], "partial_run": fixture["partial_run"],
+    expected = {"schema_version": 2, "comparison": fixture["report"]["comparison"], "partial_run": fixture["partial_run"],
         "retry_stop_after_steps": fixture["retry_stop_after_steps"], "resume_checkpoint": fixture["partial_checkpoint"],
         "remaining_steps": fixture["remaining_steps"], "execution_observed": True, "simulation": True,
         "scientific_evidence": False, "can_resume_here": False}
-    with tempfile.TemporaryDirectory(prefix="gpu-review-oracle-", dir=sandbox.workspace.parent) as temporary:
-        expected_output = Path(temporary) / "tables"
-        generate_report(hub, fixture["report"]["comparison"], expected_output, packet=sandbox.workspace / "supplied-packet")
-        actual = sandbox.workspace / "report-tables"
-        tables_match = actual.is_dir() and application_identity(actual) == application_identity(expected_output)
-    return {"recovery_and_evidence_boundaries": canonical_json(value) == canonical_json(expected),
+    tables_match = False
+    try:
+        actual = _local(sandbox.workspace, "report-tables")
+        verify_report(actual)
+        document = json.loads((actual / "report.json").read_bytes())
+        roots = document["selections"]
+        packet = sandbox.workspace / "supplied-packet"
+        _need(verify_review(packet)["report"] == fixture["report"], "Review the originally supplied GPU packet.")
+        members = json.loads((packet / "packet.json").read_bytes())["objects"]
+        _need(fixture["report"]["comparison"] in roots and all(root in members for root in roots),
+              "Report the required comparison and optional evidence from its supplied packet.")
+        with tempfile.TemporaryDirectory(prefix="gpu-review-oracle-", dir=sandbox.workspace.parent) as temporary:
+            expected_output = Path(temporary) / "tables"
+            generate_report(hub, roots, expected_output, packet=packet,
+                            evaluation_snapshot=fixture["report"]["evaluations"], scope_snapshot={})
+            tables_match = application_identity(actual) == application_identity(expected_output)
+    except (HubError, OSError, ValueError, KeyError, TypeError):
+        pass
+    facts = dict(value) if isinstance(value, dict) else {}
+    generated = facts.pop("generated_outputs", None)
+    return {"recovery_and_evidence_boundaries": canonical_json(facts) == canonical_json(expected),
+            "retained_generated_ids_recorded": _generated_outputs(generated, fixture, hub),
             "report_reproduces_retained_gpu_evidence": tables_match}
 
 
