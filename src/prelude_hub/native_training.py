@@ -535,9 +535,12 @@ def collect_training(
                 "Native outputs changed during collection; retry after the writer exits.",
                 run,
             )
-            verify_files(
-                handoff, {**manifest["files"], "manifest.json": retained["handoff/manifest.json"]}
-            )
+            if manifest["schema_version"] == 2:
+                _need(_verify_handoff(handoff) == manifest, "Handoff controls changed during collection.", handoff)
+            else:
+                verify_files(
+                    handoff, {**manifest["files"], "manifest.json": retained["handoff/manifest.json"]}
+                )
             report["retained_files"] = retained
             report["collection_id"] = digest(report)
             _write(stage / "report.json", canonical_json(report))

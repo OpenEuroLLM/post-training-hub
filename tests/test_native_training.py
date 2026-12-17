@@ -120,6 +120,23 @@ def test_native_dataset_defaults_preserve_submitted_configuration(prepared):
     assert 'subset' not in result['submitted_configuration']['data']['datasets'][0]
 
 
+def test_version_two_source_inventory_accepts_empty_python_packages(prepared):
+    from prelude_hub.pinned_files import file_entry
+    handoff, run, output = prepared
+    source = handoff / "producer/src/post_training/callbacks/__init__.py"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"")
+    manifest = json.loads((handoff / "manifest.json").read_text())
+    manifest["schema_version"] = 2
+    manifest["files"][source.relative_to(handoff).as_posix()] = file_entry(source)
+    manifest["handoff_id"] = digest({key: value for key, value in manifest.items() if key != "handoff_id"})
+    write_json(handoff / "manifest.json", manifest)
+    write_run(handoff, run)
+    report = native.collect_training(handoff, output)
+    assert report["status"] == "completed"
+    assert report["checkpoints"][0]["required_files_observed"]
+
+
 @pytest.mark.parametrize('actual', [None, [], [{'a': 2}], [{'a': True}], [{'a': 1}, {'a': 1}]])
 def test_native_default_expansion_cannot_change_list_length_values_or_types(actual):
     assert not native._contains([{'a': 1}], actual)
