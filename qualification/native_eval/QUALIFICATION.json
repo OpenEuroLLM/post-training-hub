@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "qualified_at": "2026-12-17",
+  "scope": "native_evaluation_report_import",
+  "owner": {
+    "repository": "OpenEuroLLM/oellm-eval",
+    "revision": "70a81d6a023750974c416aab27895b1ff89012ce"
+  },
+  "simulation": true,
+  "boundary": "Only generated python -m lm_eval subprocess is replaced; real schedule, Bash and collect run.",
+  "model_or_scientific_qualification": false,
+  "python": "3.12.3",
+  "dependencies": {
+    "pandas": "3.1.2",
+    "jsonargparse": "4.46.0",
+    "datasets": "5.0.0",
+    "rich": "15.0.0",
+    "huggingface-hub": "1.33.0",
+    "PyYAML": "6.0.3"
+  },
+  "cases": [
+    {
+      "case": "none",
+      "status": "reports_complete",
+      "gap_reasons": [],
+      "collection_id": "sha256:7608f1e95f79239c74c416878e44adf1b40ba2a385ca09334d822e3656222259",
+      "schedule_returned_without_exception": true
+    },
+    {
+      "case": "crash",
+      "status": "partial",
+      "gap_reasons": [
+        "missing_result",
+        "missing_derived_report"
+      ],
+      "collection_id": "sha256:c9a7c5310cbbdef57e6909519ba49e0988dc228e3ce0fcdae4c94db4ca1b1a53",
+      "schedule_returned_without_exception": true
+    },
+    {
+      "case": "missing",
+      "status": "partial",
+      "gap_reasons": [
+        "missing_result",
+        "missing_derived_report"
+      ],
+      "collection_id": "sha256:c8dd18a708a2c0d9ef39aedc223558cb740a8029c6b18da87772748975f91029",
+      "schedule_returned_without_exception": true
+    }
+  ],
+  "unit_tests": {
+    "passed": 56,
+    "statements": 134,
+    "covered_statements": 134,
+    "branches": 32,
+    "covered_branches": 32
+  },
+  "source_sha256": {
+    "src/prelude_hub/native_evaluation.py": "62086fe1ed52e327914adf473f2ba8099575532f92c1e5621c26cc97979a3e97",
+    "tests/test_native_evaluation.py": "9ed405f5d06a14cd4b66d6fa8c0cd1bec4c668a1cd1daf46cf3ecb9131ca67c7",
+    "qualification/native_eval/qualify.py": "98ac17f09916bcf7fa80cb3626511f414c3c800db95ac5eb1d033ace91d03008",
+    "qualification/native_eval/harness_shim.py": "459bb0cde7a2e765293176405492860c3c32a555b899ac0d73572865a54db59d"
+  },
+  "retained_evidence_sha256": {
+    "run-02/qualification.json": "f6942d29f2004b8f50beefe17a24de39a225ba717804c9da7f3976f29d26feb9",
+    "run-02.log": "4fdf2e7022b522044bff2e94057c8eb1d0bd93204ebcc1b40365eb641cd113d8",
+    "coverage-final.json": "c01a95a580358c876d38ea25b103f156972c6a1ecc0b9c942a7b4f5cfec085b3"
+  },
+  "unqualified": [
+    "inference",
+    "checkpoint_loaded_by_harness",
+    "dataset_population_identity",
+    "runtime_effective",
+    "canonical_policy",
+    "model_quality",
+    "release_eligibility"
+  ]
+}
