@@ -10,20 +10,24 @@ import pytest
 import yaml
 
 from prelude_hub.campaign import prepare_campaign
+from prelude_hub.errors import HubError
 from prelude_hub.native_handoff import _verify_handoff
-from prelude_hub.native_training import collect_training
+from prelude_hub.native_training import _run_lock, collect_training
 from test_campaign_native import ROOT, inputs as inputs, source_rows, upstream as upstream
 
 
 @pytest.mark.parametrize("packing", [False, True])
-def test_upstream_prepares_frozen_code_then_checks_actual_trainer(tmp_path, upstream, inputs, packing, monkeypatch):
+@pytest.mark.parametrize("entrypoint", ["campaign", "sft"])
+def test_upstream_prepares_frozen_code_then_checks_actual_trainer(tmp_path, upstream, inputs, packing, entrypoint, monkeypatch):
     from transformers import Qwen3Config, Qwen3ForCausalLM
 
     home = tmp_path / "campaign"
     shutil.copytree(ROOT / "models/prelude/next", home)
     training_path = home / "configs/sft.yaml"
     training = yaml.safe_load(training_path.read_text())
-    config = yaml.safe_load((training_path.parent / training["native_config"]).read_text())
+    shipped_run = ROOT / "models/prelude/next/sft/baseline"
+    config_path = shipped_run / "train.yaml" if entrypoint == "sft" else training_path.parent / training["native_config"]
+    config = yaml.safe_load(config_path.read_text())
     config["model"].update(dtype="float32", attn_implementation="eager")
     config["training"].update(bf16=False, effective_batch_size=1)
     config["accelerate"]["mixed_precision"] = "no"
@@ -32,6 +36,17 @@ def test_upstream_prepares_frozen_code_then_checks_actual_trainer(tmp_path, upst
     training.update(schema_version=2, native_config="sft-native.yaml")
     training_path.write_text(yaml.safe_dump(training))
     (training_path.parent / "sft-native.yaml").write_text(yaml.safe_dump(config))
+    prepare = prepare_campaign
+    authored = home / "campaign.yaml"
+    if entrypoint == "sft":
+        from prelude_hub.sft_run import prepare_sft_run
+
+        standalone = tmp_path / "sft/baseline"
+        shutil.copytree(shipped_run, standalone)
+        (standalone / "train.yaml").write_text(yaml.safe_dump(config))
+        authored = standalone / "run.yaml"
+        shutil.rmtree(home)
+        prepare = prepare_sft_run
     source = tmp_path / "conversations.jsonl"
     source.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in source_rows()))
     model = tmp_path / "model"
@@ -52,7 +67,23 @@ def test_upstream_prepares_frozen_code_then_checks_actual_trainer(tmp_path, upst
     (shadow / "post_training").mkdir(parents=True)
     (shadow / "post_training/__init__.py").write_text("raise RuntimeError('Wrong source imported')\n")
     monkeypatch.setenv("PYTHONPATH", str(shadow))
-    result = prepare_campaign(home / "campaign.yaml", bindings, handoff)
+    if entrypoint == "sft" and not packing:
+        native_path = authored.parent / "train.yaml"
+        valid_bytes = native_path.read_bytes()
+        invalid = yaml.safe_load(valid_bytes)
+        invalid["training"]["not_a_native_setting"] = True
+        native_path.write_text(yaml.safe_dump(invalid))
+        failed = tmp_path / "rejected-native-config"
+        with pytest.raises(HubError, match="not_a_native_setting"):
+            prepare(authored, bindings, failed)
+        assert (failed / "preparation-failed.json").is_file()
+        failed_run = Path(json.loads((failed / "preparation-failed.json").read_text())["run_directory"])
+        # The ownership lock persists deliberately; no run or active attempt does.
+        assert [path.name for path in output_root.iterdir()] == ["." + failed_run.name + ".handoff.lock"]
+        with _run_lock(failed_run):
+            assert not failed_run.exists()
+        native_path.write_bytes(valid_bytes)
+    result = prepare(authored, bindings, handoff)
     manifest = _verify_handoff(handoff)
     assert result["prepared_examples"] == 5
     run = Path(manifest["run_directory"])
@@ -85,8 +116,13 @@ assert len(trainer.train_dataset)>0
     values = yaml.safe_load(bindings.read_text())
     values.update(simulation=True, continuation="resume", resume_handoff=str(handoff))
     bindings.write_text(yaml.safe_dump(values))
+    if entrypoint == "sft":
+        assert set(manifest["authored_files"]) == {"run.yaml", "model.yaml", "train.yaml"}
+        campaigns = tmp_path / "campaigns"
+        campaigns.mkdir()
+        (campaigns / "iteration.md").write_text("Reconsider the later RL checkpoint after an evaluation repair.\n")
     resumed = tmp_path / "resumed"
-    prepare_campaign(home / "campaign.yaml", bindings, resumed)
+    prepare(authored, bindings, resumed)
     next_manifest = _verify_handoff(resumed)
     assert next_manifest["native_frozen_files"] == manifest["native_frozen_files"]
     assert next_manifest["files"]["config.yaml"] == manifest["files"]["config.yaml"]

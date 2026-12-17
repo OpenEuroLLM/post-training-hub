@@ -9,6 +9,13 @@ retain its frozen code/configuration and attempt-specific launch files, then
 construct its actual SFTTrainer with packed and unpacked fixtures. The producer
 checks every native token, supervision mask and collator label before an update.
 
+These cases cover both the existing campaign entry point and the standalone
+`sft/baseline/` recipe. The standalone cases copy the shipped run files and remove
+the campaign entirely, then prepare, construct the native trainer, collect with
+an explicitly synthetic terminal receipt, and prepare a continuation. An unknown
+native setting must be rejected by the producer without creating a run or an
+active attempt. This exercises continuation preparation, not optimizer recovery.
+
 Provide a clean checkout of `OpenEuroLLM/post-training` at
 `dc94ffcd228bf504d74449dfb1d77ea52f2870c2`. Acquire the bounded tokenizer/template
 files once, then run the consumer check:
