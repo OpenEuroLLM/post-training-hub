@@ -93,6 +93,18 @@ def _git(checkout, *args):
         raise HubError("CAMPAIGN_CHECKOUT", "Cannot inspect the pinned post-training checkout.", str(checkout)) from exc
 
 
+def _visible_checkout(checkout):
+    # Index visibility flags can hide edits from status. Ignored bytecode is
+    # safe only in interpreter cache directories, never as importable modules.
+    tracked = _git(checkout, "ls-files", "-v", "-z", "--", "src", "scripts")
+    _need(all(item.startswith("H ") for item in tracked.split("\0") if item),
+          "Clear assume-unchanged/skip-worktree flags in native src/scripts before preparation.", checkout)
+    ignored = _git(checkout, "ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", "src", "scripts")
+    _need(not any(Path(name).suffix in {".py", ".pyc", ".pyo", ".so", ".pyd"} and "__pycache__" not in Path(name).parts
+                  for name in ignored.split("\0") if name),
+          "Remove ignored importable code from native src/scripts; ordinary __pycache__ files are allowed.", checkout)
+
+
 def _inputs(bindings):
     source = Path(bindings).resolve()
     value = load_mapping(source)
@@ -224,6 +236,12 @@ for name in ("config.yaml", "prepared.jsonl", "preparation.json", "effective-tem
         raise SystemExit("Prepared input changed: " + name + ". Restore the handoff or prepare a new one.")
 if subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip() != {REVISION!r} or subprocess.check_output(["git", "-C", str(root), "status", "--porcelain", "--untracked-files=all"], text=True).strip():
     raise SystemExit("Restore the clean pinned post-training checkout before launch.")
+tracked = subprocess.check_output(["git", "-C", str(root), "ls-files", "-v", "-z", "--", "src", "scripts"], text=True)
+if any(not item.startswith("H ") for item in tracked.split("\\0") if item):
+    raise SystemExit("Clear assume-unchanged/skip-worktree flags in native src/scripts before launch.")
+ignored = subprocess.check_output(["git", "-C", str(root), "ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--", "src", "scripts"], text=True)
+if any(pathlib.Path(name).suffix in {{".py", ".pyc", ".pyo", ".so", ".pyd"}} and "__pycache__" not in pathlib.Path(name).parts for name in ignored.split("\\0") if name):
+    raise SystemExit("Remove ignored importable code from native src/scripts; ordinary __pycache__ files are allowed.")
 run_directory = pathlib.Path({str(run_directory)!r})
 ownership = (run_directory.parent / ("." + run_directory.name + ".handoff.lock")).open("a")
 try:
@@ -272,6 +290,7 @@ def prepare_campaign(path: Path, bindings: Path, output: Path) -> dict:
     checkout = paths["post_training_checkout"]
     _need(_git(checkout, "rev-parse", "HEAD") == REVISION and not _git(checkout, "status", "--porcelain", "--untracked-files=all"),
           "Use the exact pinned post-training checkout with a clean tracked tree.", checkout)
+    _visible_checkout(checkout)
     _need((checkout / "scripts/train.py").is_file() and (checkout / "src/post_training/config.py").is_file(), "The native checkout is incomplete.", checkout)
     model_files, tokenizer_files = _inventory(paths["model_path"]), _inventory(paths["tokenizer_path"])
     raw, upstream, effective, prepared, rows = _prepared(paths, config, documents["model"]["chat_template"]["sha256"])

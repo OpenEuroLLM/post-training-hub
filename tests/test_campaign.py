@@ -611,3 +611,73 @@ def test_prepare_preserves_unicode_line_separator_inside_json_string(inputs):
     assert result["source_rows"] == result["prepared_examples"] == 1
     exported = json.loads((output / "prepared.jsonl").read_text())
     assert exported["messages"][0]["content"] == row["messages"][0]["content"]
+
+
+@pytest.fixture
+def indexed_checkout(inputs, monkeypatch):
+    _, binding, _ = inputs
+    native = binding.parent / "native"
+    subprocess.run(["git", "init", "-q", str(native)], check=True)
+    (native / ".gitignore").write_text("*.pyc\n__pycache__/\nignored.py\n*.so\n*.txt\n")
+    subprocess.run(["git", "-C", str(native), "add", "."], check=True)
+    monkeypatch.setattr(
+        campaign,
+        "_git",
+        lambda root, *args: subprocess.check_output(
+            ["git", "-C", str(root), *args], text=True
+        ).strip(),
+    )
+    return native
+
+
+@pytest.mark.parametrize("flag", ["--assume-unchanged", "--skip-worktree"])
+def test_checkout_rejects_hidden_index_flags(indexed_checkout, flag):
+    subprocess.run(
+        ["git", "-C", str(indexed_checkout), "update-index", flag, "src/post_training/config.py"],
+        check=True,
+    )
+    with pytest.raises(HubError, match="assume-unchanged/skip-worktree"):
+        campaign._visible_checkout(indexed_checkout)
+
+
+@pytest.mark.parametrize("name", ["src/trl.pyc", "src/ignored.py", "scripts/extension.so"])
+def test_checkout_rejects_ignored_import_shadow_code(indexed_checkout, name):
+    (indexed_checkout / name).write_bytes(b"shadow")
+    with pytest.raises(HubError, match="ignored importable code"):
+        campaign._visible_checkout(indexed_checkout)
+
+
+def test_checkout_allows_normal_interpreter_caches_and_ignored_notes(indexed_checkout):
+    cache = indexed_checkout / "src/post_training/__pycache__"
+    cache.mkdir()
+    (cache / "config.cpython-312.pyc").write_bytes(b"normal cache")
+    (indexed_checkout / "src/notes.txt").write_text("not importable")
+    campaign._visible_checkout(indexed_checkout)
+
+
+@pytest.mark.parametrize("mode", ["assume", "skip", "shadow", "normal_cache"])
+def test_launcher_enforces_checkout_visibility(native_launcher, mode):
+    args, env, _, git = native_launcher
+    tracked = {
+        "assume": "h src/post_training/config.py\0",
+        "skip": "S src/post_training/config.py\0",
+    }.get(mode, "H src/post_training/config.py\0")
+    ignored = (
+        "src/trl.pyc\0"
+        if mode == "shadow"
+        else "src/post_training/__pycache__/config.cpython-312.pyc\0"
+    )
+    git.write_text(
+        f"#!{sys.executable}\nimport sys\n"
+        f"if 'rev-parse' in sys.argv: print({campaign.REVISION!r})\n"
+        f"elif '-v' in sys.argv: print({tracked!r}, end='')\n"
+        f"elif '--ignored' in sys.argv: print({ignored!r}, end='')\n"
+    )
+    result = subprocess.run(args, env=env, capture_output=True, text=True)
+    if mode == "normal_cache":
+        assert result.returncode == 0 and "native boundary reached" in result.stdout
+    else:
+        assert result.returncode != 0 and "native boundary reached" not in result.stdout
+        assert (
+            "ignored importable code" if mode == "shadow" else "assume-unchanged/skip-worktree"
+        ) in result.stderr
