@@ -1,58 +1,52 @@
 # OpenEuroLLM Post-Training Hub
 
-**OpenEuroLLM Post-Training Hub** is the thin T4.6 coordination, configuration, and QA-enforcement hub for post-training campaigns. It holds per-model campaign homes (`models/<line>/<release>/`), versioned contracts, immutable locks/receipts, and validation gates, while specialized OpenEuroLLM repositories own data pipelines, training/RL engines, and canonical evaluation execution.
+This repository holds post-training campaign configurations and coordination tools for OpenEuroLLM models. Each model release keeps its scientific choices—model pins, data plans, training settings, and evaluation targets—in small YAML files under `models/<line>/<release>/`, while domain repositories handle heavy execution (`OpenEuroLLM/post-training` for training, WP3 tools for data packaging, and `oellm-eval` for evaluation).
 
-## Proposed Prelude campaign (`models/prelude/next/`)
+## Quick start: Prelude campaign (`models/prelude/next/`)
 
-Install the pinned controller with `uv sync --locked`, then inspect the proposed Prelude campaign and prepare a bounded local-data SFT configuration handoff for a pinned `OpenEuroLLM/post-training` checkout:
+Requires Python 3.12+ and [`uv`](https://docs.astral.sh/uv/).
+
+**1. Install and check the campaign**
 
 ```bash
-# 1. Read-only campaign inspection: pins, owners, and readiness facts
+uv sync --locked
 uv run hub campaign check models/prelude/next/campaign.yaml
-
-# 2. Prepare an immutable native SFT handoff (fresh output dir; no downloads or launch)
-uv run hub campaign prepare models/prelude/next/campaign.yaml \
-  --bindings /private/prelude-bindings.yaml \
-  --output /work/prelude-run-001
 ```
 
-See [`models/prelude/next/README.md`](models/prelude/next/README.md) and [`examples/bindings/prelude-local.yaml`](examples/bindings/prelude-local.yaml) for local bindings and the emitted native config/`launch.py` handoff, and [**docs/WORKFLOWS.md**](docs/WORKFLOWS.md) for the full researcher workflow. Edit the authored YAML and prepare a new handoff for each change; generated launch inputs are immutable. The campaign home holds seven authored YAML files: [`campaign.yaml`](models/prelude/next/campaign.yaml) (`campaign`), [`model.yaml`](models/prelude/next/model.yaml) (`model`), [`configs/data.yaml`](models/prelude/next/configs/data.yaml) (`data_plan`, referencing [`examples/catalog/dataset-inventory.json`](examples/catalog/dataset-inventory.json)), [`configs/sft.yaml`](models/prelude/next/configs/sft.yaml) (`training_plan`), [`configs/evaluation.yaml`](models/prelude/next/configs/evaluation.yaml) (`evaluation_plan`), [`experiments/judge-ab.yaml`](models/prelude/next/experiments/judge-ab.yaml) (`ablation_plan`, proposed next controlled experiment), and [`release/requirements.yaml`](models/prelude/next/release/requirements.yaml) (`release_requirements`).
+This checks the authored YAML files, pinned revisions, owners, and pending items without downloading anything or running jobs.
 
-## Ownership: thin hub vs. domain repositories
+**2. Edit settings and point to local assets**
 
-| Layer | Owning OpenEuroLLM repo(s) | What lives in `post-training-hub` |
-|---|---|---|
-| **Data & sidecars** | WP3 references (`training-data-catalogue`, `training-data-collection`, `training-data-packer`) & post-training repos (`post-training-decontamination`, `decontamination-benchmarks`, `posttraining-translation`, `openeurollm-model-identity`, `prelude-rl-environments`) | Pinned snapshots, sidecar schemas, dataset-admission reviews, selection/mix recipes |
-| **SFT canonicalizer & QA** | Starts in `post-training-hub` (data -> multi-backend training boundary; movable later) | Canonical conversation schema, fail-closed adapters, tokenizer/collator loss-mask tests, permanent contract/drift validators |
-| **Training, RL & conversion** | `OpenEuroLLM/post-training`, `oellm-rlvr`, `megatron-to-hf` | Campaign configs, native config handoff, immutable locks, lineage/consumption receipts |
-| **Canonical evaluation** | Pinned `oellm-eval`, `JudgeArena`, upstream harnesses, consortium policy ([OpenEuroLLM/Taskboard#464](https://github.com/OpenEuroLLM/Taskboard/issues/464)) | Campaign suite configs, execution-receipt validation, per-example bundle checks, comparisons |
-| **Released-checkpoint QA** | `post-training-hub` | Pre-publication QA gates in [`models/prelude/next/release/requirements.yaml`](models/prelude/next/release/requirements.yaml) |
+- Edit scientific settings in `models/prelude/next/`—for example, training hyperparameters in [`models/prelude/next/configs/sft.yaml`](models/prelude/next/configs/sft.yaml) (which starts small at 2 steps / 512 tokens).
+- Copy [`examples/bindings/prelude-local.yaml`](examples/bindings/prelude-local.yaml) outside Git and point it to your pinned `OpenEuroLLM/post-training` checkout, local model weights, tokenizer, chat template, conversational `.jsonl` data subset, and an existing output directory you own.
 
-## Current readiness
+**3. Prepare an SFT handoff**
 
-- **Available locally:** `hub campaign check` and `hub campaign prepare`, with CPU supervision and pinned native-consumer checks, bounded dataset sampling, SFT canonicalization, dataset admission, review packets, and report exports. Preparation produces an immutable handoff; GPU execution through this new native launcher remains unqualified.
-- **Pending domain bindings:** Qualified `oellm-eval` receipt adapter (local greedy generation is a bounded execution screen only) and automated checks for pending gates in [`models/prelude/next/release/requirements.yaml`](models/prelude/next/release/requirements.yaml) (RoPE 4.x/5.x parity, tokenizer/GGUF conversion, `LICENSE`/model-card lint, identity/mode probes).
-- **Bounded single-GPU reference route:** Documented separately in [**docs/GPU_WORKFLOW.md**](docs/GPU_WORKFLOW.md) (1 GPU, offline local weights, TensorWave synthetic-row trials; LUMI unqualified; live status in [`docs/PROGRESS.md`](docs/PROGRESS.md) and [`docs/GPU_QUALIFICATION.json`](docs/GPU_QUALIFICATION.json)).
+```bash
+uv run hub campaign prepare models/prelude/next/campaign.yaml \
+  --bindings /path/to/prelude-local.yaml \
+  --output /path/to/new-run-dir
+```
+
+`campaign prepare` validates your local inputs, writes prepared examples with checked supervision masks, and generates launch files (`config.yaml`, `command.json`, `launch.py`, and a generated `README.md`) into a new directory. It does not download assets or start training. Treat the generated directory as immutable: to change settings, edit the authored YAML and prepare a fresh directory.
+
+**4. Launch and review**
+
+Inspect the generated files, then run the exact `argv` and `cwd` from `command.json` inside your installed `OpenEuroLLM/post-training` environment on **one** allocated GPU (the launcher refuses CPU execution or multiple visible GPUs). Commit authored YAML changes in Git and use [`docs/COLLABORATION.md`](docs/COLLABORATION.md) for PR review.
+
+See [`models/prelude/next/README.md`](models/prelude/next/README.md) for the exact launch command and binding requirements.
+
+## What works today and what is pending
+
+- **Ready locally:** Campaign inspection, local single-GPU SFT handoff preparation (CPU mask and pinned trainer-consumer checks pass; GPU execution through this new native launcher has not yet been qualified), bounded dataset sampling and review, portable review packets, and report-table exports.
+- **Still pending:** Canonical `oellm-eval` receipt integration and frozen consortium evaluation policy ([OpenEuroLLM/Taskboard#464](https://github.com/OpenEuroLLM/Taskboard/issues/464)), automated validators for the release checklist in [`models/prelude/next/release/requirements.yaml`](models/prelude/next/release/requirements.yaml), and native collect/eval/QA CLI subcommands. [`models/prelude/next/experiments/judge-ab.yaml`](models/prelude/next/experiments/judge-ab.yaml) is an authored proposal and cannot be passed to `hub freeze`.
+- **Runnable walkthroughs today:** To try the full CLI loop offline on tiny synthetic fixtures (no GPU or weights needed), see [`docs/CPU_WORKFLOW.md`](docs/CPU_WORKFLOW.md). For the separate single-GPU Slurm diagnostic workflow exercised on TensorWave with synthetic rows, see [`docs/GPU_WORKFLOW.md`](docs/GPU_WORKFLOW.md)—those trials are separate from and do not qualify the new native launcher above.
 
 ## Guides
 
-| Guide | Purpose |
-|---|---|
-| [**docs/WORKFLOWS.md**](docs/WORKFLOWS.md) | Primary Prelude path: `campaign check`/`prepare`, dataset admission, canonical eval, release QA |
-| [**docs/DATASET_REVIEW.md**](docs/DATASET_REVIEW.md) | Aggregate decomposition, multilingual quality review, license allowlist & Llama restriction |
-| [**docs/COLLABORATION.md**](docs/COLLABORATION.md) | Commit-before-freeze PR loop, private `hub review` packets, Git team decisions |
-| [**docs/REPORTS.md**](docs/REPORTS.md) | Deterministic CSV/JSON/LaTeX technical-report exports (`hub report`) |
-| [**docs/GPU_WORKFLOW.md**](docs/GPU_WORKFLOW.md) | Bounded single-GPU Slurm lock/resume/fork/evidence-screen route (`hub_gpu`, `configure.py`) |
-| [**docs/ADAPTERS.md**](docs/ADAPTERS.md) | Training, evaluation, and optional WP3 `training-data-packer` adapters |
-| [**docs/CPU_WORKFLOW.md**](docs/CPU_WORKFLOW.md) | Offline CPU dev loop (`hub demo`, `hub init`, `hub doctor`), backtracking, error recovery, full CLI index |
-| [**docs/REFERENCE.md**](docs/REFERENCE.md) | Executable contracts, sample coverage, maintainer operations, qualification ledgers |
-
-## Local development and offline tests
-
-Requires Python 3.12+ and [`uv`](https://docs.astral.sh/uv/). `hub doctor`, `hub init`, and `hub demo` are offline CPU development commands, not GPU provisioning.
-
-```bash
-uv sync --locked && uv run pytest && uv run hub doctor
-```
-
-See [**docs/CPU_WORKFLOW.md**](docs/CPU_WORKFLOW.md) for the offline walkthrough and [**docs/PRELUDE_CONSUMER.md**](docs/PRELUDE_CONSUMER.md) for the pinned Prelude tokenizer/TRL collator check.
+- **Run the Prelude campaign:** [`models/prelude/next/README.md`](models/prelude/next/README.md) · [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md)
+- **Sample, review, and mix datasets:** [`docs/DATASET_REVIEW.md`](docs/DATASET_REVIEW.md) · [`docs/DATA_RECIPES.md`](docs/DATA_RECIPES.md)
+- **Review PRs and export report tables:** [`docs/COLLABORATION.md`](docs/COLLABORATION.md) · [`docs/REPORTS.md`](docs/REPORTS.md)
+- **Offline CPU walkthrough, tests, and CLI reference:** [`docs/CPU_WORKFLOW.md`](docs/CPU_WORKFLOW.md) (`uv sync --locked && uv run pytest && uv run hub doctor`)
+- **Single-GPU Slurm diagnostics and adapters:** [`docs/GPU_WORKFLOW.md`](docs/GPU_WORKFLOW.md) · [`docs/ADAPTERS.md`](docs/ADAPTERS.md)
+- **Specs, live status, and qualification history:** [`docs/PROGRESS.md`](docs/PROGRESS.md) · [`docs/REFERENCE.md`](docs/REFERENCE.md)

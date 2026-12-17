@@ -50,3 +50,21 @@ Retained evidence identities (SHA256; no private transcripts or locations are pu
 - Independent assessment: `d93e18d9466e826b3b7ce7357d8d5d772f6308067329276aecd6d9f9cb87c1f9`.
 
 The application and evaluated-workspace digests were rechecked unchanged after the trial. Human-format CLI help also matched the documented `campaign check` and `campaign prepare --bindings ... --output ...` shapes.
+
+## Human-accessibility rewrite
+
+A fresh native Gemini 4 Neon (high) pass on `11ed9e5` rewrote the main README,
+Prelude campaign README and researcher workflow on 17 December. Neon identified
+front-loaded schema taxonomy, the large ownership matrix, repeated caveats and
+implementation narration as obstacles to a new reader. Its rewrite leads with
+installing, editing, preparing and launching a campaign; detailed contracts and
+qualification history remain in the linked references. The editorial structure
+was adopted without restoring the removed audit material.
+
+The coordinator checked the documented command shapes against the frozen CLI,
+verified relative links and source-backed capability limits, corrected the trainer
+Python requirement to match its pinned package metadata, and confirmed that
+only the three authorized guides changed in the model's source snapshot. This
+was an editorial pass, not a new training or integration qualification. The
+complete request, response, rationale and source manifest are retained privately;
+prior review and trial records above remain intact.
