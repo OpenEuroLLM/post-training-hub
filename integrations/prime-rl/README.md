@@ -51,7 +51,9 @@ captures actual operands and requires exact native replay before comparing
 kernels. [TensorWave capture and replay passed](../../qualification/prime_rl/tensorwave/ATTENTION_DIAGNOSTIC_20261218.md);
 full-model numerical parity still fails. The separate
 [matched-attention driver](MATCHED_ATTENTION_DRIVER.md) prepares a controlled
-layer-zero intervention; its native GPU validation is pending.
+layer-zero intervention. Its corrected GPU diagnostic now completes on TensorWave
+with independently verified evidence; the [result](../../qualification/prime_rl/tensorwave/MATCHED_ATTENTION_RESULT_20261218.md)
+isolates a contributing difference but does not repair full-model parity.
 
 The [prepared runtime candidate](PREPARED_RUNTIME.md) combines preparation and
 both diagnostics in one reproducible patch against a pinned upstream checkout.

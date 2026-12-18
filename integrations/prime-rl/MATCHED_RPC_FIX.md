@@ -21,7 +21,9 @@ and output directory after an RPC rejection.
 
 The correction has independent and Opus review. The actual frozen-vLLM codec
 [check passed](../../qualification/prime_rl/tensorwave/matched-rpc-cpu-20261218.json),
-including PyTorch’s real `TorchVersion` value. Live worker execution remains a
-separate GPU check. The original fixed/reloaded/rollout numerical limits remain
-failed, and this fixed diagnostic does not qualify ordinary RL. See the
-[review](../../docs/reviews/matched-rpc-fix.md) for the remaining checks.
+including PyTorch’s real `TorchVersion` value. Fresh worker execution and the
+[full-model diagnostic](../../qualification/prime_rl/tensorwave/MATCHED_ATTENTION_RESULT_20261218.md)
+also passed independent evidence review. The original fixed/reloaded/rollout
+numerical limits remain failed, and this corrected diagnostic does not qualify
+ordinary RL. The [review](../../docs/reviews/matched-rpc-fix.md) retains the
+original findings and their disposition.

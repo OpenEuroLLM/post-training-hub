@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "kind": "native_matched_attention_rpc_metadata_fix",
-  "status": "cpu_and_frozen_codec_verified_live_worker_pending",
-  "actual_gpu_execution": false,
+  "status": "frozen_codec_and_live_diagnostic_verified_numerical_parity_failed",
+  "actual_gpu_execution": true,
   "runtime_qualified": false,
   "default_enabled": false,
   "native_repository": "https://github.com/LumiOpen/prime-rl",
@@ -75,16 +75,23 @@
     "Keep all mathematical source, ordinary observers, thresholds and matched control logic unchanged"
   ],
   "pending": [
-    "Fresh matched worker RPC and diagnostic GPU execution",
-    "Independent complete raw-evidence audit",
-    "Ordinary fixed/reloaded/rollout numerical parity and RL update/export qualification"
+    "Ordinary fixed/reloaded/rollout numerical parity and RL update/export qualification",
+    "Complete local transport of the already on-site-audited matched tensor archive"
   ],
   "original_capture_identity": "Retain the actual original producer commit/runtime/plan; a corrected driver is a separate current-source identity",
-  "execution_status": "Local packaging only; LUMI paused; TensorWave runtime qualification recorded separately",
+  "execution_status": "TensorWave fixed-forward diagnostic and independent on-site CPU tensor audit completed; LUMI paused",
   "frozen_runtime_cpu": {
     "record": "../../qualification/prime_rl/tensorwave/matched-rpc-cpu-20261218.json",
     "sha256": "8b79d820defcc18442cd20b52147a825a66c6768c6f7c25d29c7c7cc174818d2",
     "strict_codec_passed": true,
     "actual_gpu_execution": false
+  },
+  "live_diagnostic": {
+    "record": "../../qualification/prime_rl/tensorwave/matched-rpc-result-20261218.json",
+    "sha256": "a3b3fbe49e2bbda6a3d8248742ae4730426cd3718a8a474d2213766f20d9a5af",
+    "actual_gpu_execution": true,
+    "full_tensor_on_site_cpu_verification": true,
+    "numerical_qualification": false,
+    "local_bulk_transport_verified": false
   }
 }

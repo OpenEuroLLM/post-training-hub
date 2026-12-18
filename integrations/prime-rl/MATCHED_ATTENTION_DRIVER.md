@@ -1,10 +1,10 @@
 # Matched-Attention Diagnostic Driver
 
-An opt-in fixed-forward diagnostic for experts investigating trainer/sampler mismatch—not a normal training launch. This independently reviewed candidate has passed local CPU tests; native GPU dispatch is unvalidated and LUMI is paused. Pinned commits, digests, and test counts live in [MATCHED_ATTENTION_DRIVER_PIN.json](MATCHED_ATTENTION_DRIVER_PIN.json).
+An opt-in fixed-forward diagnostic for experts investigating trainer/sampler mismatch. The [corrected driver](MATCHED_RPC_FIX.md) completed the Prelude 9B GPU diagnostic on TensorWave, with independent CPU verification of retained tensors. [Full-model parity still fails](../../qualification/prime_rl/tensorwave/MATCHED_ATTENTION_RESULT_20261218.md); this is not a normal training launch. LUMI remains paused. The original driver source pins and CPU test counts live in [MATCHED_ATTENTION_DRIVER_PIN.json](MATCHED_ATTENTION_DRIVER_PIN.json).
 
 ## Setup
 
-- **Patch order:** Apply on top of the [prepared runtime](PREPARED_RUNTIME.md) (`df06bf8`) and [matched-attention-core.patch](matched-attention-core.patch) (`e4f562a`).
+- **Patch order:** Apply `matched-attention-driver.patch` after the [prepared runtime](PREPARED_RUNTIME.md) (`df06bf8`) and [matched-attention-core.patch](matched-attention-core.patch) (`e4f562a`), then apply the [RPC metadata correction](MATCHED_RPC_FIX.md) to produce the tested `9cbb5ee` source.
 - **Fresh enriched capture:** Run a separate, fresh ordinary parity capture with enriched observers first. Older captures omit exact execution-context and decoder-layer-one input fields, which blocks attribution; leave historical captures intact.
 - **Frozen environment:** Reuse the same frozen container and native settings from that capture (preserving FP32 optimization/reduction and BF16 computation). Clear inherited `PRIME_RL_PARITY_PLAN`, `PRIME_RL_PARITY_OUTPUT`, and `PRIME_RL_PARITY_PHASE` before starting.
 
