@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-18T09:10:15Z",
+  "status": "cpu-import-compatible-candidate",
+  "scope": "CPU imports only; no GPU model, kernel, collective or numerical qualification",
+  "source": {
+    "repository": "https://github.com/LumiOpen/prime-rl",
+    "prelude_base": "bd555379e81a793870e87e2dfaff4bba43da90fc",
+    "tested_integration_commit": "dfeab2b307ceda8ee74ea2ee489d01c01b008abb",
+    "live_prelude_ref_observed": "bd555379e81a793870e87e2dfaff4bba43da90fc",
+    "live_lumi_upstream_main_ref_observed": "f4de9b595c70d7e9cb84e5779a96cb779afed0dd",
+    "source_archive_sha256": "d5b1594e1189711b2da09fdbc471db54dd72ce4dffdfb742da88004dc8af2c6b",
+    "submodules": {
+      "verifiers": "1f457da17a0408ef062f2c11576e67d2cd66126a",
+      "renderers": "bdb96b0c84a307e2b71c6a366c9d718c3ac7fe78",
+      "pydantic-config": "4f5ae373582ceffdbf7e6bd1998c9ad568fcc1ad"
+    },
+    "research_environments": "Not included in the tested source archive; the tested reverse-text environment comes from verifiers"
+  },
+  "runtime": {
+    "container": "lumi-multitorch-full-u24r72f21m50t211-20261028_090706.sif",
+    "container_sha256": "3ebb506cd91e1160744bd9a6933bd918638e6080543eec2090fca821aead0cb6",
+    "python": "3.12.3",
+    "torch": "2.11.0+rocm7.2",
+    "torchvision": "0.26.0+rocm7.2",
+    "triton-rocm": "3.6.0",
+    "transformers": "5.6.2",
+    "vllm": "0.26.1.dev0+g568afb3a1.d20260916.rocm702",
+    "flash-attn": "2.8.3.post1",
+    "ring-flash-attn": "0.1.8",
+    "torchao": "0.17.0+git02105d46c",
+    "torchtitan_commit": "23e4dfca5ca52587dbaf18f67bee8d73e875df5b",
+    "dion_commit": "d891eebbd950a6ff11d9b5f806282e33df83df9d",
+    "vllm_wheel_sha256": "b85df6dff11df20e684fb043f107b84a1a4eace13307bae8d5bc87b009254ac2",
+    "flash_attn_wheel_sha256": "2e55d5f9705b6c2907adf71562c795ac9f3b6d78c1f43a56821d70c68e752932",
+    "retained_package_metadata_count": 366,
+    "retained_package_metadata_manifest_sha256": "f55ab98f6ec3f49af7f332a7653be06a064b48639f859408cf59e4c8bcd628fb",
+    "dependency_snapshot_status": "building; frozen-package qualification pending"
+  },
+  "cpu_import_probe": {
+    "log_sha256": "586cabbaff9c310e150493aae3265fb10faeac32622a43af136c4b87e91561f2",
+    "passed_modules": [
+      "torch",
+      "flash_attn",
+      "vllm",
+      "prime_rl.configs.rl",
+      "prime_rl.entrypoints.rl",
+      "prime_rl.inference.vllm.server",
+      "prime_rl.inference.vllm.serving_tokens",
+      "prime_rl.inference.vllm.worker.filesystem",
+      "prime_rl.trainer.model",
+      "prime_rl.trainer.rl.train",
+      "prime_rl.orchestrator.orchestrator",
+      "verifiers",
+      "reverse_text_v1"
+    ],
+    "failed_modules": [],
+    "observed_warnings": [
+      "No GPU driver on login node; Triton GPU paths disabled during import",
+      "TorchAO CUDA-only extension load warnings; no quantized execution tested"
+    ]
+  },
+  "historical_precedents": [
+    {
+      "job_id": "22139272",
+      "observed_workload": "OLMo3-7B, 4K, 500 steps; 4 trainer + 3 sampler + 1 judge devices",
+      "retained_checkout_head_observed_today": "1fc0fb1cbaf4c5d91fa7ce5b0fa94221ecb78536",
+      "historical_source_and_container_identity": "not fully established",
+      "limitation": "Final IFBench evaluation reports 7% errors and policy versions 498 and 499"
+    },
+    {
+      "job_id": "23205166",
+      "documented_source": "f4de9b595c70d7e9cb84e5779a96cb779afed0dd",
+      "observed_workload": "Reverse-text 0.6B, 2 devices, 5 steps, Training finished and Done in retained log",
+      "documented_runtime": "Torch 2.13.0+rocm7.2 and vLLM 0.32; different from selected candidate"
+    }
+  ],
+  "remaining_gates": [
+    "Frozen-package file consistency and import qualification",
+    "GPU trainer/sampler parity before and after weight reload",
+    "Real-data SFT, periodic/final inference export, evaluation, native RLVR and reevaluation",
+    "Independent full Taskboard evaluation coverage"
+  ]
+}
