@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "status": "complete",
+  "real_gpu_execution": true,
+  "simulation": true,
+  "model_quality_claim": false,
+  "scope": "Four real native likelihood benchmark subsets; synthetic training ancestry retained; not full matrix",
+  "model_identity": "sha256:682b8498ba2277a243452fb80a9124bec4cf6a92ee2709f373d314eac251bf22",
+  "population_id": "sha256:8fef729ab65001cbb99b005460866da6a76f523a0a8ea0327d20a01c8d7dc9be",
+  "protocol_id": "sha256:743a2098316b06915755e913c4f2e3f3229a3212b572b71ab85b96a175b44a0d",
+  "source_commit": "c7f0b53",
+  "packages": {
+    "torch": "2.10.0+git8514f05",
+    "transformers": "5.12.0",
+    "lm_eval": "0.4.12",
+    "datasets": "5.0.0",
+    "tokenizers": "0.22.2"
+  },
+  "scheduler": {
+    "SLURM_JOB_ID": "24599976",
+    "SLURM_STEP_ID": "1",
+    "SLURM_STEP_GPUS": "0",
+    "ROCR_VISIBLE_DEVICES": "0"
+  },
+  "elapsed_seconds": 235.04820942878723,
+  "benchmarks": {
+    "belebele-en": {
+      "expected": 16,
+      "scored": 16,
+      "score": 0.8125,
+      "infra_loss_rate": 0.0,
+      "process_succeeded": true
+    },
+    "belebele-fi": {
+      "expected": 16,
+      "scored": 16,
+      "score": 0.6875,
+      "infra_loss_rate": 0.0,
+      "process_succeeded": true
+    },
+    "global-mmlu-lite-en": {
+      "expected": 16,
+      "scored": 16,
+      "score": 0.5625,
+      "infra_loss_rate": 0.0,
+      "process_succeeded": true
+    },
+    "global-mmlu-lite-de": {
+      "expected": 16,
+      "scored": 16,
+      "score": 0.5625,
+      "infra_loss_rate": 0.0,
+      "process_succeeded": true
+    }
+  },
+  "reported_device_name": "",
+  "evidence_archive": {
+    "name": "dense-retention-evidence.tar.gz",
+    "sha256": "d867b43d8f73f6e9eb752a131d44a4724630cab6d502e5b6db9d9ed3a281e8a0",
+    "bytes": 753248,
+    "storage": "retained private qualification artifacts",
+    "includes_model_weights": false
+  },
+  "sources": {
+    "schema_version": 1,
+    "population": "development-source-windows",
+    "scan_limit_per_split": 32,
+    "harness_version": "0.4.12",
+    "serialization": "JSON; source date/datetime metadata uses ISO-8601 text",
+    "limitations": [
+      "Hash sampling within bounded prefixes is not an unbiased full benchmark estimate.",
+      "Global-MMLU-Lite mixes native categories; the full language/category slot is incomplete.",
+      "Translated items can be correlated; uncertainty needs separate calibration.",
+      "Belebele uses zero-shot; Global-MMLU-Lite uses five separate development examples."
+    ],
+    "tasks": {
+      "belebele-en": {
+        "dataset": "facebook/belebele",
+        "revision": "c8e56b6fb6e58e7000e648ffb8828375ac7c059b",
+        "config": "eng_Latn",
+        "language": "en",
+        "num_fewshot": 0,
+        "native_template": "belebele/_default_template_yaml",
+        "native_template_sha256": "sha256:af87baf2916fe45b4ccbdd394b8ed1bda04e0df52b4a412bc8c3a1be562b658d",
+        "splits": {
+          "test": {
+            "rows": 32,
+            "sha256": "sha256:19c565116cdba4fe1c4170040bc5275bb74c61e717f0816add17939eb935932a"
+          }
+        }
+      },
+      "belebele-fi": {
+        "dataset": "facebook/belebele",
+        "revision": "c8e56b6fb6e58e7000e648ffb8828375ac7c059b",
+        "config": "fin_Latn",
+        "language": "fi",
+        "num_fewshot": 0,
+        "native_template": "belebele/_default_template_yaml",
+        "native_template_sha256": "sha256:af87baf2916fe45b4ccbdd394b8ed1bda04e0df52b4a412bc8c3a1be562b658d",
+        "splits": {
+          "test": {
+            "rows": 32,
+            "sha256": "sha256:aebd66c65294cd1d3baa2614842013a9c485a0b44b563bafa39b1b8410373f1d"
+          }
+        }
+      },
+      "global-mmlu-lite-en": {
+        "dataset": "CohereLabs/Global-MMLU-Lite",
+        "revision": "36c2fd756f19ccf13a9a96c8e53ccecc02192b8b",
+        "config": "en",
+        "language": "en",
+        "num_fewshot": 5,
+        "native_template": "global_mmlu/default/en/_en_template_yaml",
+        "native_template_sha256": "sha256:57de057b4417e65d859c294282025ef2b6d232437ce12b2a86e2976496ba5ffe",
+        "splits": {
+          "test": {
+            "rows": 32,
+            "sha256": "sha256:1411bce4478ef0951536c62a048a096a892e527c39e3ebc2ce228a29209826c1"
+          },
+          "dev": {
+            "rows": 32,
+            "sha256": "sha256:96c1d44671ad28eed0e61e2f17946116d1e94606c09d5b464233a07e3094d4e5"
+          }
+        }
+      },
+      "global-mmlu-lite-de": {
+        "dataset": "CohereLabs/Global-MMLU-Lite",
+        "revision": "36c2fd756f19ccf13a9a96c8e53ccecc02192b8b",
+        "config": "de",
+        "language": "de",
+        "num_fewshot": 5,
+        "native_template": "global_mmlu/default/de/_de_template_yaml",
+        "native_template_sha256": "sha256:e726ab3b7dfadd9d1039b5716f19eff2ca55ed0b3009337cc8bae72a95b96e80",
+        "splits": {
+          "test": {
+            "rows": 32,
+            "sha256": "sha256:8991a5ca77b4eeea5468c8a1c7053aca22159f038c638ed1a963d282406dbf8a"
+          },
+          "dev": {
+            "rows": 32,
+            "sha256": "sha256:247cfabd020d45af26a978572e347ded468afd21cb7baed2a7435d5e1ccce8d9"
+          }
+        }
+      }
+    }
+  },
+  "release_eligible": false,
+  "full_matrix_complete": false,
+  "paired_comparison_complete": false,
+  "cross_environment_parity_qualified": false
+}

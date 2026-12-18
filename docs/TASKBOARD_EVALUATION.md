@@ -87,16 +87,26 @@ For a multilingual retention screen, the native integration now provides
 `python -m oellm.posttrain_retention retain --output round/sources --scan-limit 32`.
 It freezes real Belebele English/Finnish and Global-MMLU-Lite English/German
 windows using the installed native prompts and likelihood metrics. Follow
-`docs/posttrain-retention.md` in the integration to bind these portable inputs
-to each checkpoint and run 16 shared questions per language benchmark.
+with one command per checkpoint in the site's evaluation runtime:
+
+```sh
+python -m oellm.posttrain_retention evaluate --source round/sources \
+  --model /retained/checkpoint --candidate incumbent --round-id retention-01 \
+  --output round/incumbent --subset-items 16
+```
+
+This writes `candidate.json` alongside the full native attempt. Use a fresh
+output directory for each candidate or retry. The integration's
+`docs/posttrain-retention.md` covers portable input binding and advanced commands.
 Global-MMLU-Lite retains separate five-shot examples; Belebele is zero-shot.
 
 Freeze either `selection-retention-original.json` (tournament rule) or
 `selection-retention-incumbent.json` (incumbent rule with a practical margin)
 before viewing scores. These runnable development policies exercise the two
 selection methods on one partial retention slot. They do not fill missing
-matrix slots or resolve the full policy proposals. Native source preparation
-has passed on real data; GPU qualification remains separately recorded.
+matrix slots or resolve the full policy proposals. The native route has
+[scored 64 real questions on LUMI](../qualification/lumi/retention/RESULTS.md);
+the recovered capacity checkpoint still carries synthetic training ancestry.
 
 ## Policies and selection rules
 
@@ -136,7 +146,7 @@ Implementation status below is separate from site runtime qualification:
 | Competition math, PolyMath, MMLU-ProX-Lite | Sampled route ready | Fixed subsets, generation, and grading implemented. |
 | GPQA Diamond | Needs access & qualification | Source mapping and scoring implemented; dataset access may be gated and runtime qualification is pending. |
 | IFBench | Needs qualification | Official grader interface retained and source-pinned; parity and runtime resources still need verification. |
-| Multilingual retention, IFEval sanity | Native bridge ready (partial) | Bounded native `lm-eval` per-item bridge implemented; task-specific language exports still need qualification. |
+| Multilingual retention, IFEval sanity | Native bridge ready (partial) | Belebele en/fi and Global-MMLU-Lite en/de scored on LUMI. Other task/language exports still need qualification. |
 | Translation | Bounded sampled route | WMT24++ forward mapping and sentence chrF++; reversed references remain diagnostics. Full locale/reverse choices are open. |
 | mAIME | Bounded sampled route | Danish/Finnish sources, avg@16 and Math-Verify; a reviewed 2026 source flaw is explicitly quarantined. |
 | Multilingual instruction following | Bounded official routes | Multi-IF T3 in five languages and M-IFEval in three; official CPU grader parity qualified, inference remains a separate step. |

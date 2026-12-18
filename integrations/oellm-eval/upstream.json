@@ -1,24 +1,24 @@
 {
   "focused_tests": {
     "command": "python -m pytest -q tests/test_posttrain_eval.py tests/test_posttrain_selection.py tests/test_posttrain_subsets.py tests/test_posttrain_routes.py tests/test_posttrain_combine.py tests/test_posttrain_translation.py tests/test_posttrain_maime.py tests/test_posttrain_instructions.py tests/test_posttrain_instruction_worker.py tests/test_posttrain_instruction_sources.py tests/test_posttrain_lid.py tests/test_posttrain_model.py tests/test_posttrain_retention.py",
-    "latest_count": 324,
+    "latest_count": 328,
     "scoring_subsets_instructions_model_identity_native_routes_coverage": {
       "branches": 506,
       "percent": 100,
       "statements": 1673
     },
     "retention_routes_coverage": {
-      "statements": 369,
-      "branches": 102,
+      "statements": 382,
+      "branches": 106,
       "percent": 100,
-      "tests": 57
+      "tests": 61
     }
   },
-  "integration_commit": "c7f0b53eded5b898e784908f095fd432e3301be6",
-  "integration_tree": "2909394b9286323541a286dc1486ef6cf5e81442",
+  "integration_commit": "8d0d0473bd773b54cee5835ed1490a3e372ebfcf",
+  "integration_tree": "7dd41e4d06952733302b0843cb153802c361c05a",
   "patch_applies_cleanly": true,
   "patch_file": "taskboard.patch",
-  "patch_sha256": "06675fd1945b76ce6990c7e380898c4803941023b11fdf27a831dc2c2e710758",
+  "patch_sha256": "7ff597f2866d2dc7895bdea20a43832e0afc961b44959f01416515cb078aebb2",
   "qualification_ledgers": [
     "qualification/native-routes-20261217.json",
     "qualification/sampled-selection-20261217.json",
@@ -36,7 +36,7 @@
     "qualification/native-model-identity-20261217.json"
   ],
   "repository": "https://github.com/OpenEuroLLM/oellm-eval",
-  "reproduced_tree": "2909394b9286323541a286dc1486ef6cf5e81442",
+  "reproduced_tree": "7dd41e4d06952733302b0843cb153802c361c05a",
   "review": {
     "checkpoint_identity_review": {
       "artifact_scope": "full inference export bytes; path and timestamp independent; not weight-only equivalence or authenticated endpoint evidence",
@@ -65,7 +65,8 @@
     "Multilingual IF grading runs unmodified official strict checks offline with pinned CPU sources/resources. Production strict parity omits unused native aggregate bootstrap; paired uncertainty is owned by selection. Actual HTTP generation fixture, injected service failure and singleton-per-language production grading/export passed. GPU inference remains unqualified.",
     "Final-answer language annotations are an uncalibrated sanity diagnostic, not a selection floor. Native sampled candidates supply verified request/generation/problem evidence; numeric outputs abstain.",
     "Independent producers retain the same full HF export identity; composition refuses missing, tampered or conflicting identities. Local models are hashed only at run boundaries. Whole-directory byte identity includes sidecars; use clean inference exports. HTTP identity remains declared with runtime_model_verified false. Native alternate-artifact selectors remain unsupported until pinned.",
-    "Native retention preparation preserves lm-eval 0.4.12 prompts and native likelihood scoring on pinned Belebele en/fi and Global-MMLU-Lite en/de development windows. Real CPU TaskManager preparation passed. Dataset timestamp metadata matches native sample serialization. GPU results for this new route remain a separate qualification."
+    "Native retention preparation preserves lm-eval 0.4.12 prompts and native likelihood scoring on pinned Belebele en/fi and Global-MMLU-Lite en/de development windows. Real CPU TaskManager preparation passed. Dataset timestamp metadata matches native sample serialization. GPU results for this new route remain a separate qualification.",
+    "Real LUMI retention at c7f0b53 scored 64/64 real questions from four native multilingual subsets against the recovered dense capacity checkpoint, with zero infrastructure loss. That checkpoint retains synthetic training ancestry. Latest integration adds a one-command evaluate service with CPU boundary tests; direct GPU use of that convenience command is not yet separately recorded."
   ],
   "schema_version": 1,
   "scope": {
@@ -81,7 +82,8 @@
     "language_id_uncalibrated_diagnostic": true,
     "multilingual_instruction_cpu_grading": true,
     "native_cpu_grading_selection": true,
-    "release_approved": false
+    "release_approved": false,
+    "actual_lumi_retention_likelihood_inference": true
   },
   "source_provenance": [
     {
