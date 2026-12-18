@@ -1,5 +1,9 @@
 # Comparing execution environments
 
+For warnings about whether an authored run/site combination has matching reviewed
+evidence, use the [runtime qualification registry](REGISTRY.md). The numerical
+comparison below measures the named probes independently of that advisory index.
+
 Run the same retained probe in each container, then compare the worker receipts
 with an explicit policy:
 

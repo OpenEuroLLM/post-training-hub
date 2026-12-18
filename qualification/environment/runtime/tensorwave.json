@@ -1,0 +1,8 @@
+{
+  "cluster": "tensorwave",
+  "hardware": null,
+  "driver": null,
+  "container_sha256": null,
+  "environment_sha256": null,
+  "overlay_manifest_sha256": null
+}

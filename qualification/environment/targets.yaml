@@ -1,0 +1,37 @@
+schema_version: 1
+# These are intended authored combinations, not assertions about installed assets.
+# No private GPU evidence is imported until its exact scope and runtime are reviewed.
+evidence: []
+run_roots: [../../models]
+profile_roots:
+  - {path: ../../clusters, kind: site}
+  - {path: runtime, kind: runtime}
+  - {path: ../../models/prelude/next/sft, kind: native}
+targets:
+  - id: prelude-capacity-lumi
+    run: ../../models/prelude/next/sft/prelude-v01-scale/capacity.run.yaml
+    site: ../../clusters/lumi-prelude-capacity.json.example
+    runtime: runtime/lumi.json
+    architecture:
+      id: Prelude-9B
+      config: models/prelude-base.config.json
+    workload: null
+    capabilities: [sft_implementation, sft_capacity, sft_checkpoint_roundtrip, sft_optimizer_resume]
+  - id: prelude-scale-lumi
+    run: ../../models/prelude/next/sft/prelude-v01-scale/run.yaml
+    site: ../../clusters/lumi-prelude-scale.json.example
+    runtime: runtime/lumi.json
+    architecture:
+      id: Prelude-9B
+      config: models/prelude-base.config.json
+    workload: null
+    capabilities: [sft_implementation, sft_capacity, sft_checkpoint_roundtrip, sft_optimizer_resume]
+  - id: prelude-capacity-tensorwave
+    run: ../../models/prelude/next/sft/prelude-v01-scale/capacity.run.yaml
+    site: null
+    runtime: runtime/tensorwave.json
+    architecture:
+      id: Prelude-9B
+      config: models/prelude-base.config.json
+    workload: null
+    capabilities: [sft_implementation, sft_capacity, sft_checkpoint_roundtrip, sft_optimizer_resume]
