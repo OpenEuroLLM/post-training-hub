@@ -1,0 +1,1719 @@
+diff --git a/docs/parity-hidden-diagnostics.md b/docs/parity-hidden-diagnostics.md
+new file mode 100644
+index 0000000..beb0dcb
+--- /dev/null
++++ b/docs/parity-hidden-diagnostics.md
+@@ -0,0 +1,68 @@
++# Diagnose trainer/sampler numerical differences
++
++Use these helpers after a native parity capture with hidden observation enabled.
++They explain a failed comparison; they do not qualify a runtime or change its
++acceptance thresholds. Keep the failed capture and its original report.
++
++First join each scored token to its preceding hidden row:
++
++```bash
++uv run --no-sync python scripts/parity_diagnostics/hidden_join.py \
++  --plan /attempt/plan.json \
++  --journals /attempt/journals \
++  --hidden /attempt/journals/hidden \
++  --output /new/joined
++```
++
++The default cohort is all 114 fixed, 114 reloaded and 128 rollout targets.
++For a deliberately scoped capture, supply its complete counts explicitly, for
++example `--expected-targets '{"fixed":114,"reloaded":114}'`. Never choose counts
++or tokens by their observed error.
++
++The join requires observer records bound to native forward-start receipts. It
++checks exact token IDs and absolute positions: a target at position `t` uses
++hidden row `t-1`. Every declared sampler TP worker is required. Identical
++repeated forwards are retained; conflicting repeats stop the join. Cached
++prefixes may be absent only when every selected predecessor row remains.
++
++Then, on the machine holding the read-only checkpoint snapshots, score all
++joined rows through the same FP32 output head:
++
++```bash
++uv run --no-sync python scripts/parity_diagnostics/shared_head.py \
++  --plan /attempt/plan.json --joined /new/joined \
++  --output /new/shared-head.json --device cuda
++```
++
++`--device cpu` also works. Weights stay at their checkpoint paths; the helper
++verifies the index and selected shard hashes from the plan. It accepts a
++safetensors index or a single safetensors file and uses `lm_head.weight` and
++`model.norm.weight` by default. The current references support Qwen3's direct
++gamma RMSNorm, with the observed epsilon checked against the identified config.
++Tied, biased, scaled or softcapped output heads are unsupported.
++
++The report retains every target/rank/repeat score. Full-vocabulary normalization
++uses FP32 chunked logsumexp. It also compares explicit RMSNorm arithmetic
++variants using the captured input and original residual separately. A fused
++norm's returned residual may have less precision than its internal sum; it is
++never substituted for the original operands. These references do not reproduce
++every kernel's reduction order or prove the cause of a full-model difference.
++Reference outputs use the observed output dtype. Gamma variants show both the
++checkpoint values and values rounded to the operand dtype; the native gamma
++parameter dtype was not independently observed. The explicit FSDP Qwen3 wrapper
++class is supported. A native target logprob belongs
++to the completed request or trainer export and is repeated beside each associated
++hidden row, rather than presented as a separately measured score for each forward.
++Used checkpoint files are freshly hashed again after each phase is scored, so
++size and timestamp equality cannot substitute for content identity.
++
++CPU regression tests use authored tensors and tiny read-only checkpoints:
++
++```bash
++uv run --no-sync pytest scripts/parity_diagnostics \
++  --confcutdir=scripts/parity_diagnostics
++```
++
++The explicit test boundary avoids unrelated process-cleanup fixtures in the
++native training suite. CPU results establish consumer behavior only; GPU
++capture, kernel semantics and training qualification need separate evidence.
+diff --git a/scripts/parity_diagnostics/hidden_join.py b/scripts/parity_diagnostics/hidden_join.py
+new file mode 100644
+index 0000000..cffeb85
+--- /dev/null
++++ b/scripts/parity_diagnostics/hidden_join.py
+@@ -0,0 +1,547 @@
++"""Join complete parity cohorts to observed preceding-token norm rows on CPU."""
++
++import argparse
++import hashlib
++import json
++import math
++from collections import defaultdict
++from pathlib import Path
++
++import torch
++from safetensors.torch import load_file, save_file
++
++
++def require(condition, message):
++    if not condition:
++        raise ValueError(message)
++
++
++def digest(value):
++    return (
++        "sha256:"
++        + hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
++    )
++
++
++def file_digest(path):
++    with path.open("rb") as stream:
++        return "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest()
++
++
++def read_journal(path, plan, phase, role, engine):
++    records = [json.loads(line) for line in path.read_text().splitlines()]
++    require(bool(records), f"empty journal: {path}")
++    previous = None
++    for index, record in enumerate(records, 1):
++        require(record["schema_version"] == 1, "unsupported journal schema")
++        body = {k: v for k, v in record.items() if k != "receipt"}
++        require(
++            record["sequence"] == index and record["previous"] == previous and record["receipt"] == digest(body),
++            f"broken journal chain: {path}:{index}",
++        )
++        require(record["event"] != "failed", f"failed native capture: {path}:{index}")
++        previous = record["receipt"]
++    opened = records[0]
++    require(opened["event"] == "opened", "journal lacks opening identity")
++    for key, value in {"plan": digest(plan), "phase": phase, "role": role, "engine_id": engine}.items():
++        require(opened["payload"][key] == value, f"journal {key} identity differs")
++    return records
++
++
++def phase_bindings(plan, journals, phase):
++    spec = plan["phases"][phase]
++    checkpoint = digest(plan["checkpoints"][spec["checkpoint"]]["files"])
++    probes = {p["case_id"]: p for p in spec["probes"]}
++    require(len(probes) == len(spec["probes"]), "duplicate planned case")
++    bindings, cases, hashes = {}, {}, {}
++    sampler_path = journals / f"{phase}.sampler.sampler-0.jsonl"
++    sampler = read_journal(sampler_path, plan, phase, "sampler", "sampler-0")
++    hashes[str(sampler_path)] = file_digest(sampler_path)
++
++    def forward(record, rows):
++        context = record["payload"]["weight_context"]
++        require(
++            all(type(context[k]) is int for k in ("ack_sequence", "sequence_start", "sequence_end")),
++            "noninteger lifecycle sequence",
++        )
++        require(
++            1
++            <= context["ack_sequence"]
++            < context["sequence_start"]
++            < context["sequence_end"]
++            < record["sequence"]
++            <= len(rows),
++            "unordered native lifecycle",
++        )
++        start = rows[context["sequence_start"] - 1]
++        end = rows[context["sequence_end"] - 1]
++        ack = rows[context["ack_sequence"] - 1]
++        require(
++            start["event"] == "forward_start" and end["event"] == "forward_end" and ack["event"] == "loaded",
++            "missing native load/forward lifecycle",
++        )
++        require(end["payload"]["start_sequence"] == start["sequence"], "forward end binds another start")
++        require(
++            ack["payload"]["checkpoint"] == context["forward_checkpoint"] == checkpoint, "forward checkpoint differs"
++        )
++        require(
++            context["version_start"]
++            == context["version_end"]
++            == ack["payload"]["policy_version"]
++            == spec["policy_version"],
++            "forward policy changed",
++        )
++        require(start["payload"]["ack_sequence"] == ack["sequence"], "forward ack differs")
++        require(
++            not any(r["event"] in ("load_start", "loaded") for r in rows[ack["sequence"] : start["sequence"] - 1]),
++            "stale native load acknowledgment",
++        )
++        require(
++            start["payload"]["checkpoint"] == end["payload"]["checkpoint"] == checkpoint,
++            "forward endpoints checkpoint differs",
++        )
++        require(
++            start["payload"]["policy_version"] == end["payload"]["policy_version"] == spec["policy_version"],
++            "forward endpoints policy differs",
++        )
++        require(
++            not any(
++                r["event"] in ("loaded", "load_start", "forward_start")
++                for r in rows[start["sequence"] : end["sequence"] - 1]
++            ),
++            "overlapping load/forward",
++        )
++        return start, ack
++
++    sampler_records = [r for r in sampler if r["event"] == "sampler_record"]
++    require(len(sampler_records) == len(probes), "incomplete sampler cohort")
++    for record in sampler_records:
++        payload = record["payload"]
++        case = payload["case_id"]
++        require(case in probes and case not in cases, "missing/duplicate sampler case")
++        probe = probes[case]
++        tokens = payload["token_ids"]
++        require(all(type(t) is int and t >= 0 for t in tokens), "invalid sampler tokens")
++        require(spec["mode"] in ("fixed_score", "rollout"), "unsupported sampler mode")
++        if spec["mode"] == "fixed_score":
++            require(tokens == probe["prompt_token_ids"], "fixed token stream differs from plan")
++            comparison = probe["comparison_mask"]
++            loss_mask = probe["loss_mask"]
++        else:
++            prefix = probe["prompt_token_ids"]
++            require(
++                tokens[: len(prefix)] == prefix and len(tokens) > len(prefix), "rollout prompt/continuation differs"
++            )
++            comparison = loss_mask = [False] * len(prefix) + [True] * (len(tokens) - len(prefix))
++        require(
++            len(tokens) == len(comparison) == len(loss_mask) == len(payload["logprobs"]), "unaligned sampler fields"
++        )
++        require(all(type(m) is bool for m in comparison + loss_mask), "nonboolean sampler masks")
++        selected = [i for i, flag in enumerate(comparison) if flag]
++        require(selected and selected[0] > 0, "no preceding hidden row for target")
++        require(
++            all(loss_mask[i] and math.isfinite(payload["logprobs"][i]) for i in selected),
++            "invalid selected sampler logprob",
++        )
++        start, ack = forward(record, sampler)
++        require(
++            payload["request_receipt"] == start["receipt"] and start["payload"]["case_id"] == case,
++            "sampler request binding differs",
++        )
++        require(
++            start["payload"]["token_ids"] == probe["prompt_token_ids"] and start["payload"]["mode"] == spec["mode"],
++            "sampler forward prompt/mode differs",
++        )
++        sampling = payload["sampling_params"]
++        require(sampling == start["payload"]["sampling_params"], "sampler parameters changed")
++        require(
++            sampling["temperature"] == 1
++            and sampling["top_k"] in (0, -1)
++            and sampling["top_p"] == 1
++            and sampling["min_p"] == 0,
++            "warped sampler scores",
++        )
++        require(
++            sampling["repetition_penalty"] == 1
++            and sampling["frequency_penalty"] == sampling["presence_penalty"] == sampling["min_tokens"] == 0
++            and sampling["n"] == 1,
++            "warped or multiple sampler outputs",
++        )
++        require(
++            all(
++                not sampling[k]
++                for k in (
++                    "logit_bias",
++                    "allowed_token_ids",
++                    "bad_words",
++                    "structured_outputs",
++                    "extra_args",
++                    "thinking_token_budget",
++                    "repetition_detection",
++                    "stop",
++                    "logprob_token_ids",
++                )
++            ),
++            "custom sampler processor",
++        )
++        workers = ack["payload"]["workers"]
++        require(
++            sorted(w["rank"] for w in workers) == sorted(plan["sampler_worker_ranks"]),
++            "missing/duplicate sampler load rank",
++        )
++        forward_rows = sampler[start["sequence"] : payload["weight_context"]["sequence_end"] - 1]
++        for event in ("worker_state_start", "worker_state_end"):
++            states = [r for r in forward_rows if r["event"] == event]
++            require(
++                len(states) == 1
++                and sorted(states[0]["payload"]["workers"], key=lambda w: w["rank"])
++                == sorted(workers, key=lambda w: w["rank"]),
++                "sampler observed worker load identity differs",
++            )
++        expected_context = {
++            "forward_start_receipt": start["receipt"],
++            "forward_start_sequence": start["sequence"],
++            "plan": digest(plan),
++            "phase": phase,
++            "checkpoint": checkpoint,
++            "policy_version": spec["policy_version"],
++            "case_id": case,
++            "mode": spec["mode"],
++        }
++        bound = [r for r in forward_rows if r["event"] == "hidden_context_bound"]
++        expected_workers = [
++            {"rank": w["rank"], "generation": w["generation"], "forward_context": expected_context} for w in workers
++        ]
++        require(
++            len(bound) == 1
++            and sorted(bound[0]["payload"]["workers"], key=lambda w: w["rank"])
++            == sorted(expected_workers, key=lambda w: w["rank"]),
++            "missing/incorrect all-worker context binding",
++        )
++        after_record = sampler[record["sequence"] :]
++        clear = next(
++            (r for r in after_record if r["event"] in ("hidden_context_cleared", "forward_start", "load_start")), None
++        )
++        require(
++            clear is not None and clear["event"] == "hidden_context_cleared",
++            "sampler context not cleared before next operation",
++        )
++        require(
++            sorted(clear["payload"]["workers"], key=lambda w: w["rank"])
++            == sorted([{**w, "forward_context": None} for w in expected_workers], key=lambda w: w["rank"]),
++            "incomplete all-worker context clearing",
++        )
++        for worker in workers:
++            key = ("sampler", worker["rank"], start["receipt"])
++            require(key not in bindings, "sampler forward bound to multiple cases")
++            bindings[key] = {"case": case, "tokens": tokens, "identity": worker, "forward": start}
++        cases[case] = {
++            "tokens": tokens,
++            "mask": comparison,
++            "loss_mask": loss_mask,
++            "sampler_logprobs": payload["logprobs"],
++            "sampler_forward_receipt": start["receipt"],
++            "selected": selected,
++        }
++
++    for rank in plan["trainer_ranks"]:
++        path = journals / f"{phase}.trainer.trainer-{rank}.jsonl"
++        rows = read_journal(path, plan, phase, "trainer", f"trainer-{rank}")
++        hashes[str(path)] = file_digest(path)
++        for record in rows:
++            if record["event"] != "trainer_record":
++                continue
++            export = record["payload"]["export"]
++            case = export["env_name"]
++            require(case in cases and "trainer_rank" not in cases[case], "unknown/duplicate trainer case")
++            row = cases[case]
++            require(
++                len(export["trainer_logprobs"]) == len(record["payload"]["temperatures"]) == len(row["tokens"]),
++                "unaligned trainer score fields",
++            )
++            require(
++                export["token_ids"] == row["tokens"] and export["loss_mask"] == row["loss_mask"],
++                "trainer tokens/masks differ from retained sampler",
++            )
++            require(export["position_ids"] == list(range(len(row["tokens"]))), "trainer positions differ")
++            require(
++                all(math.isfinite(export["trainer_logprobs"][i]) for i in row["selected"]),
++                "nonfinite selected trainer score",
++            )
++            require(
++                all(x == 1.0 for x in record["payload"]["temperatures"]),
++                "shared raw head diagnostic requires temperature1",
++            )
++            start, ack = forward(record, rows)
++            require(
++                start["payload"]["sequence_lengths"] == [len(row["tokens"])], "trainer forward sequence length differs"
++            )
++            require(
++                start["payload"]["step"] == export["step"] and start["payload"]["micro_step"] == export["micro_step"],
++                "trainer forward location differs",
++            )
++            identity = {
++                "plan": digest(plan),
++                "phase": phase,
++                "checkpoint": checkpoint,
++                "engine_id": f"trainer-{rank}",
++                "policy_version": spec["policy_version"],
++                "loaded_receipt": ack["receipt"],
++            }
++            key = ("trainer", rank, start["receipt"])
++            require(key not in bindings, "trainer forward bound to multiple cases")
++            bindings[key] = {
++                "case": case,
++                "tokens": row["tokens"],
++                "identity": identity,
++                "forward": start,
++            }
++            row.update(
++                trainer_rank=rank, trainer_forward_receipt=start["receipt"], trainer_logprobs=export["trainer_logprobs"]
++            )
++    require(all("trainer_rank" in row for row in cases.values()), "missing trainer case")
++    return cases, bindings, hashes
++
++
++def join(plan, journals, hidden, *, expected_targets):
++    require(plan["schema_version"] == 1 and plan["kind"] == "prime_rl_parity_plan", "unsupported parity plan")
++    require(
++        isinstance(expected_targets, dict)
++        and expected_targets
++        and all(type(v) is int and v > 0 for v in expected_targets.values()),
++        "empty/invalid target cohort",
++    )
++    for key in ("trainer_ranks", "sampler_worker_ranks"):
++        require(
++            plan[key] and all(type(r) is int and r >= 0 for r in plan[key]) and len(plan[key]) == len(set(plan[key])),
++            "invalid rank declaration",
++        )
++    require(set(expected_targets) <= set(plan["phases"]), "unknown requested phase")
++    targets, vectors, hashes = [], {}, {}
++    duplicates = []
++    for phase, expected_count in expected_targets.items():
++        cases, bindings, journal_hashes = phase_bindings(plan, journals, phase)
++        hashes.update(journal_hashes)
++        require(
++            sum(len(c["selected"]) for c in cases.values()) == expected_count, f"{phase}: unexpected target cohort size"
++        )
++        candidates = defaultdict(list)
++        records = sorted((hidden / phase).glob("**/forward-*.json"))
++        require(records, f"{phase}: no hidden observations")
++        for path in records:
++            record = json.loads(path.read_text())
++            identity = record["identity"]
++            require(
++                record["schema_version"] == 1 and record["kind"] == "prime_rl_final_norm_observation",
++                "unsupported hidden observation",
++            )
++            manifest_path = path.parent / "observer.json"
++            manifest = json.loads(manifest_path.read_text())
++            require(
++                manifest["schema_version"] == 1
++                and manifest["attached"] is True
++                and manifest["require_context"] is True,
++                "unsupported/unbound hidden observer",
++            )
++            require(manifest["identity"] == identity, "observer identity changed")
++            require(
++                record["forward_completed"] is True
++                and record["model_output_returned"] is True
++                and record["capture_error"] is None,
++                f"incomplete hidden forward: {path}",
++            )
++            engine = identity.get("engine_id")
++            require(engine is None or engine.startswith("trainer-"), "unsupported observer engine")
++            role, rank = ("trainer", int(engine.split("-")[-1])) if engine else ("sampler", identity["rank"])
++            require(record["sampler"] == manifest["sampler"] == (role == "sampler"), "observer role differs")
++            context = record.get("forward_context")
++            require(
++                isinstance(context, dict) and "forward_start_receipt" in context, f"unbound hidden observation: {path}"
++            )
++            key = (role, rank, context["forward_start_receipt"])
++            require(key in bindings, f"unknown/stale hidden forward context: {path}")
++            binding = bindings[key]
++            case = binding["case"]
++            tokens = binding["tokens"]
++            start = binding["forward"]
++            for name, value in binding["identity"].items():
++                require(identity.get(name) == value, f"hidden load identity differs: {name}")
++            checkpoint = digest(plan["checkpoints"][plan["phases"][phase]["checkpoint"]]["files"])
++            version = plan["phases"][phase]["policy_version"]
++            require(
++                identity["checkpoint"] == checkpoint and identity["policy_version"] == version,
++                "hidden phase checkpoint/version differs",
++            )
++            for name, value in {
++                "plan": digest(plan),
++                "phase": phase,
++                "checkpoint": checkpoint,
++                "policy_version": version,
++                "forward_start_sequence": start["sequence"],
++            }.items():
++                require(context.get(name) == value, f"hidden forward context differs: {name}")
++            if role == "sampler":
++                require(
++                    context.get("case_id") == case and context.get("mode") == plan["phases"][phase]["mode"],
++                    "hidden sampler case/mode differs",
++                )
++            else:
++                require(
++                    context.get("step") == start["payload"]["step"]
++                    and context.get("micro_step") == start["payload"]["micro_step"],
++                    "hidden trainer microstep differs",
++                )
++            name = record["tensor_file"]
++            require(Path(name).name == name, "unsafe tensor filename")
++            tensor_path = path.parent / name
++            require(
++                file_digest(tensor_path).removeprefix("sha256:") == record["tensor_sha256"],
++                "hidden tensor hash differs",
++            )
++            tensors = load_file(tensor_path, device="cpu")
++            require(set(tensors) == set(record["tensors"]), "tensor manifest keys differ")
++            require(
++                set(tensors)
++                <= {"input_ids", "positions", "norm_input", "norm_output", "norm_residual", "norm_output_residual"},
++                "unknown observed tensor",
++            )
++            require({"input_ids", "positions", "norm_input", "norm_output"} <= set(tensors), "missing observed tensor")
++            width = tensors["norm_input"].shape[-1]
++            for name, value in tensors.items():
++                require(
++                    list(value.shape) == record["tensors"][name]["shape"]
++                    and str(value.dtype) == record["tensors"][name]["dtype"],
++                    "tensor shape/dtype differs",
++                )
++                if name.startswith("norm_"):
++                    require(
++                        value.is_floating_point() and value.shape[-1] == width and width > 0, "invalid norm width/dtype"
++                    )
++                    require(torch.isfinite(value).all().item(), "nonfinite hidden observation")
++                    require(value.shape[:-1] == tensors["input_ids"].shape, "norm operand rows misaligned")
++            require(
++                tensors["input_ids"].dtype in (torch.int32, torch.int64)
++                and tensors["positions"].dtype in (torch.int32, torch.int64),
++                "token/position arrays must contain integers",
++            )
++            ids = tensors["input_ids"].reshape(-1).tolist()
++            positions = tensors["positions"].reshape(-1).tolist()
++            require(len(ids) == len(positions) and ids, "invalid observed positions")
++            require(
++                positions == list(range(positions[0], positions[0] + len(positions))),
++                "noncontiguous single-request positions",
++            )
++            require(
++                all(
++                    type(pos) is int and 0 <= pos < len(tokens) and tok == tokens[pos]
++                    for tok, pos in zip(ids, positions, strict=True)
++                ),
++                "observed token/absolute position differs from bound case",
++            )
++            for operand in ["norm_input", "norm_output"]:
++                require(
++                    operand in tensors and tensors[operand].shape[:-1] == tensors["input_ids"].shape,
++                    "missing/misaligned norm operand",
++                )
++            by_position = {pos: index for index, pos in enumerate(positions)}
++            hashes[str(path)] = file_digest(path)
++            hashes[str(tensor_path)] = file_digest(tensor_path)
++            hashes[str(manifest_path)] = file_digest(manifest_path)
++            for target_position in cases[case]["selected"]:
++                if target_position - 1 not in by_position:
++                    continue
++                offset = by_position[target_position - 1]
++                instance_id = f"v{len(vectors):06d}"
++                selected = {
++                    name: value.reshape(-1, value.shape[-1])[offset].clone()
++                    for name, value in tensors.items()
++                    if name.startswith("norm_")
++                }
++                vectors[instance_id] = selected
++                candidates[(case, target_position, role, rank)].append(
++                    {
++                        "id": instance_id,
++                        "record": str(path),
++                        "sequence": record["sequence"],
++                        "flat_row": offset,
++                        "input_token_id": ids[offset],
++                        "absolute_position": target_position - 1,
++                        "forward_start_receipt": start["receipt"],
++                        "operands": list(selected),
++                        "norm_epsilon": identity["norm_epsilon"],
++                        "norm_class": identity["norm_class"],
++                        "source_layout": record.get("source_layout"),
++                    }
++                )
++        for case, row in cases.items():
++            for position in row["selected"]:
++                target = {
++                    "phase": phase,
++                    "case_id": case,
++                    "target_position": position,
++                    "target_token_id": row["tokens"][position],
++                    "sampler_logprob": row["sampler_logprobs"][position],
++                    "trainer_logprob": row["trainer_logprobs"][position],
++                    "instances": [],
++                }
++                for role, rank in [
++                    ("trainer", row["trainer_rank"]),
++                    *[("sampler", r) for r in plan["sampler_worker_ranks"]],
++                ]:
++                    matches = candidates[(case, position, role, rank)]
++                    require(matches, f"missing hidden target: {phase}/{case}/{position}/{role}-{rank}")
++                    if len(matches) > 1:
++                        duplicate = {
++                            "phase": phase,
++                            "case": case,
++                            "position": position,
++                            "role": role,
++                            "rank": rank,
++                            "instances": matches,
++                        }
++                        duplicates.append(duplicate)
++                        # Retain every identical repeat; never silently choose one.
++                        reference = vectors[matches[0]["id"]]
++                        require(
++                            all(
++                                set(vectors[m["id"]]) == set(reference)
++                                and all(torch.equal(vectors[m["id"]][name], value) for name, value in reference.items())
++                                for m in matches
++                            ),
++                            f"conflicting repeated hidden rows: {duplicate}",
++                        )
++                    target["instances"].extend({**m, "role": role, "rank": rank} for m in matches)
++                targets.append(target)
++    flat_vectors = {f"{key}.{name}": value for key, operands in vectors.items() for name, value in operands.items()}
++    return {
++        "schema_version": 1,
++        "kind": "prime_rl_hidden_join",
++        "status": "complete",
++        "simulation": plan["simulation"],
++        "plan": digest(plan),
++        "expected_targets": expected_targets,
++        "target_count": len(targets),
++        "targets": targets,
++        "identical_repeats_retained": duplicates,
++        "input_sha256": hashes,
++        "semantics": "Selected target token at absolute position t uses captured model-input row t-1. Every expected TP rank is retained; no rank averaging or worst-token selection. Same-request identical repeated rows are all retained; conflicting repeats fail.",
++    }, flat_vectors
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--plan", type=Path, required=True)
++    parser.add_argument("--journals", type=Path, required=True)
++    parser.add_argument("--hidden", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    parser.add_argument("--expected-targets", type=json.loads, default={"fixed": 114, "reloaded": 114, "rollout": 128})
++    args = parser.parse_args()
++    args.output.mkdir(parents=True, exist_ok=False)
++    plan = json.loads(args.plan.read_text())
++    report, vectors = join(plan, args.journals, args.hidden, expected_targets=args.expected_targets)
++    target = args.output / "selected-norm-rows.safetensors"
++    save_file(vectors, target)
++    report["selected_vectors_sha256"] = file_digest(target)
++    report["consumer_sha256"] = file_digest(Path(__file__))
++    (args.output / "join.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
++    print(json.dumps({"status": report["status"], "targets": report["target_count"], "vectors": len(vectors)}))
+diff --git a/scripts/parity_diagnostics/norm_references.py b/scripts/parity_diagnostics/norm_references.py
+new file mode 100644
+index 0000000..ca56afe
+--- /dev/null
++++ b/scripts/parity_diagnostics/norm_references.py
+@@ -0,0 +1,73 @@
++"""Explicit arithmetic counterfactuals on the same captured RMSNorm operands."""
++
++import math
++
++import torch
++from hidden_join import require
++
++
++@torch.inference_mode()
++def norm_references(hidden, residual, gamma, epsilon, *, output_dtype=None):
++    require(hidden.is_floating_point() and gamma.is_floating_point(), "nonfloating norm operand")
++    require(gamma.ndim == 1 and gamma.shape[0] == hidden.shape[-1], "norm gamma shape differs")
++    require(type(epsilon) in (float, int) and math.isfinite(epsilon) and epsilon > 0, "invalid norm epsilon")
++    require(torch.isfinite(hidden).all().item() and torch.isfinite(gamma).all().item(), "nonfinite norm operand")
++    dtype = hidden.dtype
++    output_dtype = output_dtype or dtype
++    if residual is None:
++        sums = {"no_residual": hidden.float()}
++    else:
++        require(
++            residual.shape == hidden.shape and residual.dtype == dtype and torch.isfinite(residual).all().item(),
++            "invalid norm residual",
++        )
++        exact_sum = hidden.float() + residual.float()
++        sums = {"operand_dtype_add": exact_sum.to(dtype).float(), "fp32_add": exact_sum}
++    results = {}
++
++    def gamma_variants(name, normalized):
++        results[name + "_operand_dtype_gamma"] = (normalized.to(dtype) * gamma.to(dtype)).to(output_dtype)
++        results[name + "_fp32_gamma"] = (normalized * gamma.float()).to(output_dtype)
++        results[name + "_rounded_normalized_checkpoint_gamma"] = (normalized.to(dtype) * gamma).to(output_dtype)
++        results[name + "_fp32_multiply_rounded_gamma"] = (normalized * gamma.to(dtype).float()).to(output_dtype)
++
++    for name, values in sums.items():
++        normalized = values * torch.rsqrt(values.square().mean(dim=-1, keepdim=True) + epsilon)
++        gamma_variants(name, normalized)
++    if residual is not None:
++        variance = sums["fp32_add"].square().mean(dim=-1, keepdim=True)
++        mixed = sums["operand_dtype_add"] * torch.rsqrt(variance + epsilon)
++        gamma_variants("fp32_variance_rounded_numerator", mixed)
++    return results
++
++
++def differences(observed, reference):
++    require(
++        observed.shape == reference.shape
++        and observed.dtype == reference.dtype
++        and torch.isfinite(observed).all().item()
++        and torch.isfinite(reference).all().item(),
++        "invalid norm comparison",
++    )
++    delta = (observed.float() - reference.float()).abs()
++    return {
++        "exact": torch.equal(observed, reference),
++        "max_abs": delta.max().item(),
++        "mean_abs": delta.mean().item(),
++        "different_elements": int((observed != reference).sum().item()),
++    }
++
++
++@torch.inference_mode()
++def compare_norm(operands, gamma, epsilon):
++    hidden = operands["norm_input"]
++    residual = operands.get("norm_residual")
++    references = norm_references(hidden, residual, gamma, epsilon, output_dtype=operands["norm_output"].dtype)
++    result = {"norm_output": {name: differences(operands["norm_output"], value) for name, value in references.items()}}
++    if "norm_output_residual" in operands:
++        require(residual is not None, "returned residual without original residual")
++        rounded_sum = (hidden.float() + residual.float()).to(hidden.dtype)
++        result["returned_residual_vs_operand_dtype_sum"] = differences(
++            operands["norm_output_residual"], rounded_sum.to(operands["norm_output_residual"].dtype)
++        )
++    return result
+diff --git a/scripts/parity_diagnostics/shared_head.py b/scripts/parity_diagnostics/shared_head.py
+new file mode 100644
+index 0000000..c0e8761
+--- /dev/null
++++ b/scripts/parity_diagnostics/shared_head.py
+@@ -0,0 +1,300 @@
++"""Score every joined norm-output row through one checkpoint's FP32 head."""
++
++import argparse
++import hashlib
++import json
++from pathlib import Path
++
++import torch
++from hidden_join import digest, file_digest, require
++from norm_references import compare_norm
++from safetensors import safe_open
++from safetensors.torch import load_file
++
++
++def checked_tensor_path(checkpoint, key, checked_files, *, head_key="lm_head.weight"):
++    root = Path(checkpoint["directory"]).resolve()
++    require(checkpoint["read_only"] is True and root.stat().st_mode & 0o222 == 0, "shared checkpoint must be read-only")
++    index = root / "model.safetensors.index.json"
++    if index.exists():
++        require(index.stat().st_mode & 0o222 == 0, "head index is writable")
++        require(file_digest(index) == checkpoint["files"]["model.safetensors.index.json"], "head index bytes differ")
++        mapping = json.loads(index.read_text())["weight_map"]
++        require(
++            key in mapping and head_key.removesuffix(".weight") + ".bias" not in mapping,
++            "missing tensor or unsupported biased head",
++        )
++        filename = mapping[key]
++    else:
++        members = [name for name in checkpoint["files"] if name.endswith(".safetensors")]
++        require(len(members) == 1, "unindexed multiple checkpoint files")
++        filename = members[0]
++    require(Path(filename).name == filename, "unsafe checkpoint path")
++    path = root / filename
++    require(path.stat().st_mode & 0o222 == 0, "checkpoint shard is writable")
++    fingerprint = (str(path), path.stat().st_size, path.stat().st_mtime_ns)
++    if fingerprint not in checked_files:
++        checked_files[fingerprint] = file_digest(path)
++    require(checked_files[fingerprint] == checkpoint["files"][filename], "shared tensor shard bytes differ")
++    return path, checked_files[fingerprint]
++
++
++def checked_model_config(checkpoint):
++    path = Path(checkpoint["directory"]) / "config.json"
++    require(
++        path.stat().st_mode & 0o222 == 0 and file_digest(path) == checkpoint["files"]["config.json"],
++        "model config differs or is writable",
++    )
++    config = json.loads(path.read_text())
++    require(config["model_type"] == "qwen3", "normalization references currently support Qwen3 only")
++    require(config["tie_word_embeddings"] is False, "tied shared head unsupported")
++    require(
++        all(config.get(k) in (None, 0) for k in ("final_logit_softcapping", "logit_softcapping")),
++        "softcapped shared head unsupported",
++    )
++    require(config.get("logit_scale") in (None, 1), "scaled shared head unsupported")
++    return config
++
++
++@torch.inference_mode()
++def logprobs_from_chunks(hidden, targets, *, vocab_size, read_weight, chunk_size=4096, device="cpu"):
++    require(hidden.ndim == 2 and len(targets) == hidden.shape[0], "hidden/target rows differ")
++    require(chunk_size > 0 and vocab_size > 0, "invalid vocabulary chunk")
++    require(all(type(t) is int and 0 <= t < vocab_size for t in targets), "target outside shared vocabulary")
++    require(torch.isfinite(hidden).all().item(), "nonfinite shared-head input")
++    hidden = hidden.to(device=device, dtype=torch.float32)
++    target_ids = torch.tensor(targets, dtype=torch.long, device=device)
++    chunk_logsum = []
++    selected = torch.full((len(targets),), torch.nan, dtype=torch.float32, device=device)
++    weight_digest = hashlib.sha256()
++    for start in range(0, vocab_size, chunk_size):
++        end = min(start + chunk_size, vocab_size)
++        original = read_weight(start, end).detach().to("cpu").contiguous()
++        require(
++            original.ndim == 2 and original.shape == (end - start, hidden.shape[1]), "shared head weight shape differs"
++        )
++        require(torch.isfinite(original).all().item(), "nonfinite shared head weight")
++        weight_digest.update(original.view(torch.uint8).numpy().tobytes())
++        weight = original.to(device=device, dtype=torch.float32)
++        with torch.autocast(device_type=torch.device(device).type, enabled=False):
++            logits = torch.nn.functional.linear(hidden, weight)
++        require(logits.dtype == torch.float32 and torch.isfinite(logits).all().item(), "invalid FP32 logits")
++        chunk_logsum.append(torch.logsumexp(logits, dim=-1))
++        selected_rows = (target_ids >= start) & (target_ids < end)
++        if selected_rows.any().item():
++            selected[selected_rows] = logits[selected_rows, target_ids[selected_rows] - start]
++    result = selected - torch.logsumexp(torch.stack(chunk_logsum), dim=0)
++    require(torch.isfinite(result).all().item(), "incomplete shared-head target scores")
++    return result.cpu(), weight_digest.hexdigest()
++
++
++def score(
++    plan, report, vectors, *, head_key="lm_head.weight", norm_key="model.norm.weight", chunk_size=4096, device="cpu"
++):
++    require(report["schema_version"] == 1 and report["kind"] == "prime_rl_hidden_join", "unsupported hidden join")
++    require(
++        report["status"] == "complete"
++        and report["plan"] == digest(plan)
++        and report["simulation"] == plan["simulation"],
++        "incomplete or foreign hidden join",
++    )
++    require(
++        len(report["targets"]) == report["target_count"] == sum(report["expected_targets"].values()),
++        "shared-head target count differs",
++    )
++    require(
++        set(t["phase"] for t in report["targets"]) == set(report["expected_targets"]), "unexpected shared-head phase"
++    )
++    target_keys = [(t["phase"], t["case_id"], t["target_position"]) for t in report["targets"]]
++    require(len(target_keys) == len(set(target_keys)), "duplicate shared-head target")
++    instance_ids = [i["id"] for t in report["targets"] for i in t["instances"]]
++    require(len(instance_ids) == len(set(instance_ids)), "duplicate shared-head instance")
++    require(
++        set(vectors)
++        == {i["id"] + "." + name for t in report["targets"] for i in t["instances"] for name in i["operands"]},
++        "shared-head selected operands differ",
++    )
++    require(head_key.endswith(".weight"), "shared head must identify a weight tensor")
++    sampler_mode = plan["runtime"]["sampler"]["effective_config"]["native_inference_config"]["vllm_extra"][
++        "logprobs_mode"
++    ]
++    require(sampler_mode == "raw_logprobs", "shared-head comparison requires native raw logprobs")
++    torch.set_float32_matmul_precision("highest")
++    require(torch.get_float32_matmul_precision() == "highest", "FP32 matmul precision policy differs")
++    outputs, heads, checked_files = [], {}, {}
++    for phase in report["expected_targets"]:
++        cohort = [t for t in report["targets"] if t["phase"] == phase]
++        require(len(cohort) == report["expected_targets"][phase], "shared-head cohort missing targets")
++        checkpoint = plan["checkpoints"][plan["phases"][phase]["checkpoint"]]
++        config = checked_model_config(checkpoint)
++        path, shard_digest = checked_tensor_path(checkpoint, head_key, checked_files, head_key=head_key)
++        norm_path, norm_digest = checked_tensor_path(checkpoint, norm_key, checked_files, head_key=head_key)
++        with safe_open(norm_path, framework="pt", device="cpu") as tensors:
++            require(norm_key in tensors.keys(), "missing norm gamma")
++            gamma = tensors.get_tensor(norm_key).to(device)
++        rows, target_ids, references = [], [], []
++        classes_by_role = {}
++        for target in cohort:
++            require(target["instances"], "target has no observed rows")
++            require(
++                {i["rank"] for i in target["instances"] if i["role"] == "sampler"} == set(plan["sampler_worker_ranks"]),
++                "target missing TP worker",
++            )
++            require(
++                len({i["rank"] for i in target["instances"] if i["role"] == "trainer"}) == 1,
++                "target missing/ambiguous trainer rank",
++            )
++            for instance in target["instances"]:
++                require(
++                    instance["role"] in ("trainer", "sampler")
++                    and instance["absolute_position"] == target["target_position"] - 1,
++                    "invalid shared-head row binding",
++                )
++                allowed = {
++                    "trainer": {
++                        "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
++                        "torch.distributed.fsdp._fully_shard._fully_shard.FSDPQwen3RMSNorm",
++                    },
++                    "sampler": {"vllm.model_executor.layers.layernorm.RMSNorm"},
++                }
++                require(instance["norm_class"] in allowed[instance["role"]], "unsupported norm class for role")
++                require(
++                    instance["norm_epsilon"] == config["rms_norm_eps"],
++                    "observed norm epsilon differs from identified config",
++                )
++                classes_by_role.setdefault(instance["role"], set()).add(
++                    (instance["norm_class"], instance["norm_epsilon"])
++                )
++                rows.append(vectors[instance["id"] + ".norm_output"])
++                target_ids.append(target["target_token_id"])
++                references.append((target, instance))
++        hidden = torch.stack(rows)
++        with safe_open(path, framework="pt", device="cpu") as tensors:
++            require(
++                head_key in tensors.keys() and head_key.removesuffix(".weight") + ".bias" not in tensors.keys(),
++                "missing shared head or unsupported bias",
++            )
++            head = tensors.get_slice(head_key)
++            shape = head.get_shape()
++            require(
++                shape == [config["vocab_size"], config["hidden_size"]] and shape[1] == hidden.shape[1],
++                "shared head dimensions differ from identified config",
++            )
++            values, raw_digest = logprobs_from_chunks(
++                hidden,
++                target_ids,
++                vocab_size=shape[0],
++                read_weight=lambda a, b: head[a:b],
++                chunk_size=chunk_size,
++                device=device,
++            )
++        heads[phase] = {
++            "checkpoint": digest(checkpoint["files"]),
++            "file_sha256": shard_digest,
++            "head_key": head_key,
++            "head_shape": shape,
++            "head_tensor_raw_sha256": raw_digest,
++            "rows_scored": len(rows),
++            "norm_key": norm_key,
++            "norm_file_sha256": norm_digest,
++            "norm_gamma_dtype": str(gamma.dtype),
++            "config_sha256": checkpoint["files"]["config.json"],
++            "norm_classes": {role: sorted(values) for role, values in classes_by_role.items()},
++            "native_gamma_dtype": "not_observed; checkpoint-gamma and operand-dtype-rounded-gamma references are both reported",
++        }
++        for (target, instance), value in zip(references, values.tolist(), strict=True):
++            operands = {name: vectors[instance["id"] + "." + name].to(device) for name in instance["operands"]}
++            outputs.append(
++                {
++                    "phase": phase,
++                    "case_id": target["case_id"],
++                    "target_position": target["target_position"],
++                    "target_token_id": target["target_token_id"],
++                    "role": instance["role"],
++                    "rank": instance["rank"],
++                    "instance_id": instance["id"],
++                    "shared_head_logprob": value,
++                    "native_target_logprob": target[
++                        "trainer_logprob" if instance["role"] == "trainer" else "sampler_logprob"
++                    ],
++                    "forward_start_receipt": instance["forward_start_receipt"],
++                    "norm_epsilon": instance["norm_epsilon"],
++                    "norm_class": instance["norm_class"],
++                    "source_layout": instance["source_layout"],
++                    "norm_reference_comparisons": compare_norm(operands, gamma, instance["norm_epsilon"]),
++                }
++            )
++        used = {path, norm_path, Path(checkpoint["directory"]) / "config.json"}
++        index = Path(checkpoint["directory"]) / "model.safetensors.index.json"
++        if index.exists():
++            used.add(index)
++        after_read = {p.name: file_digest(p) for p in used}
++        require(
++            all(p.stat().st_mode & 0o222 == 0 and after_read[p.name] == checkpoint["files"][p.name] for p in used),
++            "shared checkpoint changed during phase scoring",
++        )
++        heads[phase]["after_read_file_sha256"] = after_read
++    return {
++        "schema_version": 1,
++        "kind": "captured_norm_output_shared_fp32_head_diagnostic",
++        "simulation": report["simulation"],
++        "plan": report["plan"],
++        "target_count": report["target_count"],
++        "expected_targets": report["expected_targets"],
++        "torch": torch.__version__,
++        "rocm": torch.version.hip,
++        "cuda": torch.version.cuda,
++        "device_name": torch.cuda.get_device_name(torch.device(device))
++        if torch.device(device).type == "cuda"
++        else None,
++        "allow_tf32": torch.backends.cuda.matmul.allow_tf32,
++        "device": str(device),
++        "matmul_precision": torch.get_float32_matmul_precision(),
++        "vocab_chunk_size": chunk_size,
++        "heads": heads,
++        "native_logprob_context": {
++            "temperature": 1.0,
++            "sampler_mode": sampler_mode,
++            "scope": "One completed request/trainer-export score per target, repeated beside each associated hidden instance. No separate per-forward/repeat native logprob was observed.",
++        },
++        "rows": outputs,
++        "scope": "All joined target/rank/repeat instances use captured norm_output converted to FP32 and the same identified head within each phase. Full vocabulary normalization uses FP32 chunked logsumexp. Norm references compare the original captured operands with explicit arithmetic variants; returned residual never substitutes for either original operand. References do not reproduce every native kernel reduction or establish full-model causality. No native norm, residual sum, policy distribution or training threshold is changed. Descriptive counterfactual, not numerical qualification.",
++    }
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--plan", type=Path, required=True)
++    parser.add_argument("--joined", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    parser.add_argument("--device", default="cpu")
++    parser.add_argument("--vocab-chunk-size", type=int, default=4096)
++    parser.add_argument("--head-key", default="lm_head.weight")
++    parser.add_argument("--norm-key", default="model.norm.weight")
++    args = parser.parse_args()
++    report_path = args.joined / "join.json"
++    report = json.loads(report_path.read_text())
++    vector_path = args.joined / "selected-norm-rows.safetensors"
++    require(file_digest(vector_path) == report["selected_vectors_sha256"], "joined vectors changed")
++    vectors = load_file(vector_path, device="cpu")
++    result = score(
++        json.loads(args.plan.read_text()),
++        report,
++        vectors,
++        head_key=args.head_key,
++        norm_key=args.norm_key,
++        chunk_size=args.vocab_chunk_size,
++        device=args.device,
++    )
++    result["join_sha256"] = file_digest(report_path)
++    result["vectors_sha256"] = file_digest(vector_path)
++    result["scorer_sha256"] = file_digest(Path(__file__))
++    result["norm_reference_sha256"] = file_digest(Path(__file__).with_name("norm_references.py"))
++    with args.output.open("x") as stream:
++        json.dump(result, stream, indent=2, allow_nan=False)
++        stream.write("\n")
++    print(
++        json.dumps(
++            {"targets": result["target_count"], "scored_instances": len(result["rows"]), "device": result["device"]}
++        )
++    )
+diff --git a/scripts/parity_diagnostics/test_hidden_join.py b/scripts/parity_diagnostics/test_hidden_join.py
+new file mode 100644
+index 0000000..6743af2
+--- /dev/null
++++ b/scripts/parity_diagnostics/test_hidden_join.py
+@@ -0,0 +1,463 @@
++import hashlib
++import json
++import shutil
++
++import pytest
++import torch
++from hidden_join import digest, join
++from safetensors.torch import load_file, save_file
++
++
++class Journal:
++    def __init__(self, path, plan, phase, role, engine):
++        self.path = path
++        self.rows = []
++        self.add("opened", {"plan": digest(plan), "phase": phase, "role": role, "engine_id": engine})
++
++    def add(self, event, payload):
++        row = {
++            "schema_version": 1,
++            "sequence": len(self.rows) + 1,
++            "previous": self.rows[-1]["receipt"] if self.rows else None,
++            "event": event,
++            "payload": payload,
++        }
++        row["receipt"] = digest(row)
++        self.rows.append(row)
++        self.path.write_text("".join(json.dumps(r) + "\n" for r in self.rows))
++        if event == "sampler_record":
++            ack = next(r for r in self.rows if r["event"] == "loaded")
++            self.add(
++                "hidden_context_cleared",
++                {
++                    "workers": [
++                        {"rank": w["rank"], "generation": w["generation"], "forward_context": None}
++                        for w in ack["payload"]["workers"]
++                    ]
++                },
++            )
++        return row
++
++    def forward(self, identity, extra):
++        ack = next(r for r in self.rows if r["event"] == "loaded")
++        start = self.add(
++            "forward_start",
++            {
++                "checkpoint": identity["checkpoint"],
++                "policy_version": identity["policy_version"],
++                "ack_sequence": ack["sequence"],
++                **extra,
++            },
++        )
++        if "case_id" in extra:
++            context = {k: identity[k] for k in ("plan", "phase", "checkpoint", "policy_version")}
++            context.update(
++                forward_start_receipt=start["receipt"],
++                forward_start_sequence=start["sequence"],
++                case_id=extra["case_id"],
++                mode=extra["mode"],
++            )
++            self.add("worker_state_start", {"workers": ack["payload"]["workers"]})
++            self.add(
++                "hidden_context_bound",
++                {
++                    "workers": [
++                        {"rank": w["rank"], "generation": w["generation"], "forward_context": context}
++                        for w in ack["payload"]["workers"]
++                    ]
++                },
++            )
++            self.add("worker_state_end", {"workers": ack["payload"]["workers"]})
++        end = self.add(
++            "forward_end",
++            {
++                "checkpoint": identity["checkpoint"],
++                "policy_version": identity["policy_version"],
++                "start_sequence": start["sequence"],
++            },
++        )
++        context = {
++            "sequence_start": start["sequence"],
++            "sequence_end": end["sequence"],
++            "ack_sequence": ack["sequence"],
++            "forward_checkpoint": identity["checkpoint"],
++            "version_start": identity["policy_version"],
++            "version_end": identity["policy_version"],
++        }
++        return start, context
++
++
++def observation(directory, identity, context, tokens, positions, *, residual=False):
++    directory.mkdir(parents=True, exist_ok=True)
++    manifest = directory / "observer.json"
++    if not manifest.exists():
++        manifest.write_text(
++            json.dumps(
++                {
++                    "schema_version": 1,
++                    "identity": identity,
++                    "attached": True,
++                    "require_context": True,
++                    "sampler": "rank" in identity,
++                }
++            )
++        )
++    seq = len(list(directory.glob("forward-*.json"))) + 1
++    x = torch.tensor(
++        [[float(p), float(token), float(p + 1), float(-p)] for p, token in zip(positions, tokens)], dtype=torch.float32
++    )
++    tensors = {
++        "input_ids": torch.tensor(tokens),
++        "positions": torch.tensor(positions),
++        "norm_input": x,
++        "norm_output": x / 7,
++    }
++    if residual:
++        tensors["norm_residual"] = x / 9
++        tensors["norm_output_residual"] = x / 5
++    name = f"forward-{seq:06d}.safetensors"
++    target = directory / name
++    save_file(tensors, target)
++    record = {
++        "schema_version": 1,
++        "kind": "prime_rl_final_norm_observation",
++        "sampler": "rank" in identity,
++        "identity": identity,
++        "sequence": seq,
++        "forward_completed": True,
++        "model_output_returned": True,
++        "capture_error": None,
++        "forward_context": context,
++        "tensor_file": name,
++        "tensor_sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
++        "tensors": {k: {"shape": list(v.shape), "dtype": str(v.dtype)} for k, v in tensors.items()},
++    }
++    path = directory / f"forward-{seq:06d}.json"
++    path.write_text(json.dumps(record))
++    return path
++
++
++def fixture(root, *, full=False, checkpoint=None):
++    journals = root / "journals"
++    journals.mkdir()
++    hidden = root / "hidden"
++    cases = ["a", "b", "c", "d"] if full else ["a", "b"]
++    lengths = [30, 24, 38, 22] if full else [2, 2]
++    ranks = list(range(len(cases)))
++    phases = ["fixed", "reloaded", "rollout"] if full else ["fixed"]
++    plan = {
++        "schema_version": 1,
++        "kind": "prime_rl_parity_plan",
++        "runtime": {
++            "sampler": {
++                "effective_config": {"native_inference_config": {"vllm_extra": {"logprobs_mode": "raw_logprobs"}}}
++            }
++        },
++        "simulation": True,
++        "checkpoints": {"A": checkpoint or {"files": {"weights": "sha256:fixture"}}},
++        "sampler_worker_ranks": ranks,
++        "trainer_ranks": ranks,
++        "phases": {},
++    }
++    expected = {}
++    for phase in phases:
++        probes = []
++        for case, count in zip(cases, lengths):
++            tokens = [3, 10, 20, 4] + [i + 30 for i in range(count)]
++            probe = {"case_id": case, "prompt_token_ids": tokens if phase != "rollout" else tokens[:4]}
++            if phase != "rollout":
++                probe.update(loss_mask=[False] * 4 + [True] * count, comparison_mask=[False] * 4 + [True] * count)
++            probes.append(probe)
++        plan["phases"][phase] = {
++            "checkpoint": "A",
++            "policy_version": phases.index(phase),
++            "mode": "rollout" if phase == "rollout" else "fixed_score",
++            "probes": probes,
++        }
++        expected[phase] = len(cases) * 32 if phase == "rollout" else sum(lengths)
++    for phase in phases:
++        checkpoint = digest(plan["checkpoints"]["A"]["files"])
++        version = plan["phases"][phase]["policy_version"]
++        workers = [
++            {
++                "plan": digest(plan),
++                "phase": phase,
++                "checkpoint": checkpoint,
++                "policy_version": version,
++                "rank": rank,
++                "generation": 1,
++                "load_nonce": "sha256:fixture",
++                "norm_epsilon": 1e-6,
++                "norm_class": "vllm.model_executor.layers.layernorm.RMSNorm",
++            }
++            for rank in ranks
++        ]
++        sampler = Journal(journals / f"{phase}.sampler.sampler-0.jsonl", plan, phase, "sampler", "sampler-0")
++        sampler.add("loaded", {"checkpoint": checkpoint, "policy_version": version, "workers": workers})
++        for rank, (case, count) in enumerate(zip(cases, lengths)):
++            if phase == "rollout":
++                count = 32
++            tokens = [3, 10, 20, 4] + [i + 30 for i in range(count)]
++            mask = [False] * 4 + [True] * count
++            sampling = dict(
++                temperature=1,
++                top_k=-1,
++                top_p=1,
++                min_p=0,
++                repetition_penalty=1,
++                frequency_penalty=0,
++                presence_penalty=0,
++                min_tokens=0,
++                n=1,
++                logit_bias=None,
++                allowed_token_ids=None,
++                bad_words=None,
++                structured_outputs=None,
++                extra_args=None,
++                thinking_token_budget=None,
++                repetition_detection=None,
++                stop=None,
++                logprob_token_ids=None,
++            )
++            mode = plan["phases"][phase]["mode"]
++            start, ctx = sampler.forward(
++                workers[0],
++                {
++                    "case_id": case,
++                    "token_ids": tokens[:4] if phase == "rollout" else tokens,
++                    "sampling_params": sampling,
++                    "mode": mode,
++                },
++            )
++            sampler.add(
++                "sampler_record",
++                {
++                    "case_id": case,
++                    "token_ids": tokens,
++                    "logprobs": [None] * 4 + [-0.5] * count,
++                    "weight_context": ctx,
++                    "request_receipt": start["receipt"],
++                    "sampling_params": sampling,
++                },
++            )
++            fc = {
++                "forward_start_receipt": start["receipt"],
++                "forward_start_sequence": start["sequence"],
++                "plan": digest(plan),
++                "phase": phase,
++                "checkpoint": checkpoint,
++                "policy_version": version,
++                "case_id": case,
++                "mode": mode,
++            }
++            for worker in workers:
++                folder = hidden / phase / f"sampler-{worker['rank']}" / "generation-1"
++                if phase == "rollout":
++                    observation(folder, worker, fc, tokens[:4], list(range(4)), residual=True)
++                    for p in range(4, len(tokens) - 1):
++                        observation(folder, worker, fc, [tokens[p]], [p], residual=True)
++                else:
++                    # A cached prefix is absent but all selected predecessor rows remain.
++                    observation(folder, worker, fc, tokens[2:], list(range(2, len(tokens))), residual=True)
++            trainer = Journal(
++                journals / f"{phase}.trainer.trainer-{rank}.jsonl", plan, phase, "trainer", f"trainer-{rank}"
++            )
++            ack = trainer.add("loaded", {"checkpoint": checkpoint, "policy_version": version})
++            identity = {
++                "plan": digest(plan),
++                "phase": phase,
++                "checkpoint": checkpoint,
++                "policy_version": version,
++                "engine_id": f"trainer-{rank}",
++                "loaded_receipt": ack["receipt"],
++                "norm_epsilon": 1e-6,
++                "norm_class": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
++            }
++            start, ctx = trainer.forward(identity, {"step": 1, "micro_step": 0, "sequence_lengths": [len(tokens)]})
++            trainer.add(
++                "trainer_record",
++                {
++                    "export": {
++                        "env_name": case,
++                        "token_ids": tokens,
++                        "loss_mask": mask,
++                        "position_ids": list(range(len(tokens))),
++                        "trainer_logprobs": [-0.55] * len(tokens),
++                        "step": 1,
++                        "micro_step": 0,
++                    },
++                    "temperatures": [1.0] * len(tokens),
++                    "weight_context": ctx,
++                },
++            )
++            fc = {
++                "forward_start_receipt": start["receipt"],
++                "forward_start_sequence": start["sequence"],
++                "plan": digest(plan),
++                "phase": phase,
++                "checkpoint": checkpoint,
++                "policy_version": version,
++                "step": 1,
++                "micro_step": 0,
++            }
++            observation(hidden / phase / f"trainer-{rank}", identity, fc, tokens, list(range(len(tokens))))
++    return plan, journals, hidden, expected
++
++
++def test_complete_356_targets_all_tp_workers_and_preceding_rows(tmp_path):
++    plan, journals, hidden, expected = fixture(tmp_path, full=True)
++    result, vectors = join(plan, journals, hidden, expected_targets=expected)
++    assert result["target_count"] == 356 and expected == {"fixed": 114, "reloaded": 114, "rollout": 128}
++    assert all(len(t["instances"]) == 5 for t in result["targets"])
++    for target in result["targets"]:
++        for instance in target["instances"]:
++            assert instance["absolute_position"] == target["target_position"] - 1
++            assert vectors[instance["id"] + ".norm_input"][0].item() == target["target_position"] - 1
++
++
++def test_identical_tokens_at_same_positions_in_different_cases_are_bound(tmp_path):
++    plan, journals, hidden, expected = fixture(tmp_path)
++    result, _ = join(plan, journals, hidden, expected_targets=expected)
++    assert result["target_count"] == 4
++    assert (
++        len({i["forward_start_receipt"] for t in result["targets"] for i in t["instances"] if i["role"] == "sampler"})
++        == 2
++    )
++
++
++@pytest.mark.parametrize(
++    "fault",
++    [
++        "unbound",
++        "stale_receipt",
++        "case",
++        "load_nonce",
++        "incomplete",
++        "tensor_hash",
++        "nonfinite",
++        "wrong_position",
++        "missing_rank",
++        "journal_hash",
++        "target_count",
++    ],
++)
++def test_corruption_and_missing_evidence_fail(tmp_path, fault):
++    plan, journals, hidden, expected = fixture(tmp_path)
++    path = next((hidden / "fixed/sampler-0/generation-1").glob("forward-*.json"))
++    record = json.loads(path.read_text())
++    if fault == "unbound":
++        record["forward_context"] = None
++    elif fault == "stale_receipt":
++        record["forward_context"]["forward_start_receipt"] = "sha256:stale"
++    elif fault == "case":
++        record["forward_context"]["case_id"] = "b"
++    elif fault == "load_nonce":
++        record["identity"]["load_nonce"] = "sha256:other"
++    elif fault == "incomplete":
++        record["forward_completed"] = False
++    elif fault == "tensor_hash":
++        record["tensor_sha256"] = "0" * 64
++    elif fault in ["nonfinite", "wrong_position"]:
++        target = path.parent / record["tensor_file"]
++        tensors = load_file(target)
++        if fault == "nonfinite":
++            tensors["norm_output"][0, 0] = float("nan")
++        else:
++            tensors["positions"][0] += 1
++        save_file(tensors, target)
++        record["tensor_sha256"] = hashlib.sha256(target.read_bytes()).hexdigest()
++    elif fault == "missing_rank":
++        shutil.rmtree(hidden / "fixed/sampler-1")
++    elif fault == "journal_hash":
++        target = journals / "fixed.sampler.sampler-0.jsonl"
++        target.write_text(target.read_text().replace('"case_id": "a"', '"case_id": "x"'))
++    elif fault == "target_count":
++        expected["fixed"] += 1
++    path.write_text(json.dumps(record))
++    with pytest.raises(ValueError):
++        join(plan, journals, hidden, expected_targets=expected)
++
++
++@pytest.mark.parametrize("conflicting", [False, True])
++def test_repeat_forwards_retained_or_rejected_without_first_match(tmp_path, conflicting):
++    plan, journals, hidden, expected = fixture(tmp_path)
++    folder = hidden / "fixed/sampler-0/generation-1"
++    source = folder / "forward-000001.json"
++    record = json.loads(source.read_text())
++    tensors = load_file(folder / record["tensor_file"])
++    if conflicting:
++        tensors["norm_output"][1, 0] += 1
++    name = "forward-000003.safetensors"
++    save_file(tensors, folder / name)
++    record.update(sequence=3, tensor_file=name, tensor_sha256=hashlib.sha256((folder / name).read_bytes()).hexdigest())
++    (folder / "forward-000003.json").write_text(json.dumps(record))
++    if conflicting:
++        with pytest.raises(ValueError, match="conflicting repeated"):
++            join(plan, journals, hidden, expected_targets=expected)
++    else:
++        result, _ = join(plan, journals, hidden, expected_targets=expected)
++        assert len(result["identical_repeats_retained"]) == 2
++        assert sum(len(t["instances"]) for t in result["targets"]) == 14
++
++
++@pytest.mark.parametrize("fault", ["temperature", "worker_state", "bind", "clear"])
++def test_valid_hash_chain_with_wrong_native_provenance_fails(tmp_path, fault):
++    plan, journals, hidden, expected = fixture(tmp_path)
++    path = journals / "fixed.sampler.sampler-0.jsonl"
++    records = [json.loads(line) for line in path.read_text().splitlines()]
++    if fault == "temperature":
++        for record in records:
++            if record["event"] in ("forward_start", "sampler_record"):
++                record["payload"]["sampling_params"]["temperature"] = 0.5
++    else:
++        event = {"worker_state": "worker_state_end", "bind": "hidden_context_bound", "clear": "hidden_context_cleared"}[
++            fault
++        ]
++        target = next(record for record in records if record["event"] == event)
++        if fault == "worker_state":
++            target["payload"]["workers"][0]["load_nonce"] = "sha256:wrong"
++        elif fault == "bind":
++            target["payload"]["workers"][0]["forward_context"]["case_id"] = "wrong"
++        else:
++            target["payload"]["workers"][0]["forward_context"] = {"stale": True}
++    previous = None
++    receipts = {}
++
++    def update_receipts(value):
++        if isinstance(value, dict):
++            return {key: update_receipts(item) for key, item in value.items()}
++        if isinstance(value, list):
++            return [update_receipts(item) for item in value]
++        return receipts.get(value, value) if isinstance(value, str) else value
++
++    for record in records:
++        record["previous"] = previous
++        record["payload"] = update_receipts(record["payload"])
++        old_receipt = record.pop("receipt")
++        record["receipt"] = digest(record)
++        receipts[old_receipt] = record["receipt"]
++        previous = record["receipt"]
++    path.write_text("".join(json.dumps(record) + "\n" for record in records))
++    message = {
++        "temperature": "warped sampler",
++        "worker_state": "worker load identity",
++        "bind": "context binding",
++        "clear": "context clearing",
++    }[fault]
++    with pytest.raises(ValueError, match=message):
++        join(plan, journals, hidden, expected_targets=expected)
++
++
++def test_one_trainer_forward_cannot_bind_two_distinct_cases(tmp_path):
++    plan, journals, hidden, expected = fixture(tmp_path)
++    path = journals / "fixed.trainer.trainer-0.jsonl"
++    records = [json.loads(line) for line in path.read_text().splitlines()]
++    extra = json.loads(json.dumps(records[-1]))
++    extra.update(sequence=len(records) + 1, previous=records[-1]["receipt"])
++    extra["payload"]["export"]["env_name"] = "b"
++    extra.pop("receipt")
++    extra["receipt"] = digest(extra)
++    records.append(extra)
++    path.write_text("".join(json.dumps(record) + "\n" for record in records))
++    with pytest.raises(ValueError, match="trainer forward bound to multiple cases"):
++        join(plan, journals, hidden, expected_targets=expected)
+diff --git a/scripts/parity_diagnostics/test_shared_head.py b/scripts/parity_diagnostics/test_shared_head.py
+new file mode 100644
+index 0000000..eda807c
+--- /dev/null
++++ b/scripts/parity_diagnostics/test_shared_head.py
+@@ -0,0 +1,218 @@
++import json
++import os
++
++import pytest
++import shared_head
++import torch
++from hidden_join import digest, file_digest, join
++from norm_references import compare_norm, norm_references
++from safetensors.torch import save_file
++from shared_head import logprobs_from_chunks, score
++from test_hidden_join import fixture
++
++
++@pytest.mark.parametrize("dtype", [torch.float32, torch.bfloat16, torch.float16])
++@pytest.mark.parametrize("chunk", [1, 7, 64])
++def test_all_target_logprobs_against_full_fp32_reference(dtype, chunk):
++    generator = torch.Generator().manual_seed(912)
++    hidden = torch.randn(13, 8, generator=generator).to(dtype)
++    weights = torch.randn(61, 8, generator=generator).to(dtype)
++    targets = [0, 1, 6, 7, 8, 13, 27, 38, 45, 60, 10, 20, 30]
++    actual, fingerprint = logprobs_from_chunks(
++        hidden, targets, vocab_size=61, read_weight=lambda a, b: weights[a:b], chunk_size=chunk
++    )
++    expected = torch.log_softmax(hidden.float() @ weights.float().T, dim=-1)[torch.arange(13), targets]
++    torch.testing.assert_close(actual, expected, rtol=1e-6, atol=2e-6)
++    assert len(fingerprint) == 64
++
++
++@pytest.mark.parametrize("fault", ["target", "nan_hidden", "inf_weight", "shape"])
++def test_bad_shared_inputs_fail(fault):
++    hidden = torch.ones(2, 4)
++    weights = torch.ones(5, 4)
++    targets = [0, 4]
++    if fault == "target":
++        targets[-1] = 5
++    elif fault == "nan_hidden":
++        hidden[0, 1] = float("nan")
++    elif fault == "inf_weight":
++        weights[0, 0] = float("inf")
++    else:
++        weights = torch.ones(5, 3)
++    with pytest.raises(ValueError):
++        logprobs_from_chunks(hidden, targets, vocab_size=5, read_weight=lambda a, b: weights[a:b], chunk_size=2)
++
++
++def checkpoint(root, indexed, config_overrides=None):
++    root.mkdir()
++    weights = torch.randn(128, 4, generator=torch.Generator().manual_seed(61)).to(torch.bfloat16)
++    gamma = torch.tensor([1, 0.875, 1.5, 0.125], dtype=torch.bfloat16)
++    if indexed:
++        save_file({"lm_head.weight": weights}, root / "head.safetensors")
++        save_file({"model.norm.weight": gamma}, root / "norm.safetensors")
++        (root / "model.safetensors.index.json").write_text(
++            json.dumps({"weight_map": {"lm_head.weight": "head.safetensors", "model.norm.weight": "norm.safetensors"}})
++        )
++    else:
++        save_file({"lm_head.weight": weights, "model.norm.weight": gamma}, root / "model.safetensors")
++    config = {
++        "model_type": "qwen3",
++        "tie_word_embeddings": False,
++        "rms_norm_eps": 1e-6,
++        "vocab_size": 128,
++        "hidden_size": 4,
++    }
++    config.update(config_overrides or {})
++    (root / "config.json").write_text(json.dumps(config))
++    files = {p.name: file_digest(p) for p in root.iterdir()}
++    for p in root.iterdir():
++        p.chmod(0o444)
++    root.chmod(0o555)
++    return {"directory": str(root), "read_only": True, "files": files}, weights
++
++
++@pytest.mark.parametrize("indexed", [False, True])
++def test_full_cohort_joins_and_scores_with_identified_readonly_hf_head(tmp_path, indexed):
++    spec, weights = checkpoint(tmp_path / "checkpoint", indexed)
++    plan, journals, hidden, expected = fixture(tmp_path, full=True, checkpoint=spec)
++    report, vectors = join(plan, journals, hidden, expected_targets=expected)
++    result = score(plan, report, vectors, chunk_size=17)
++    assert result["target_count"] == 356 and len(result["rows"]) == 1780
++    for target, rows in zip(report["targets"], [result["rows"][i : i + 5] for i in range(0, 1780, 5)], strict=True):
++        for instance, row in zip(target["instances"], rows, strict=True):
++            expected_score = (vectors[instance["id"] + ".norm_output"].float() @ weights.float().T).log_softmax(-1)[
++                target["target_token_id"]
++            ]
++            assert abs(row["shared_head_logprob"] - expected_score.item()) < 3e-5
++            assert row["instance_id"] == instance["id"] and row["norm_reference_comparisons"]["norm_output"]
++
++
++@pytest.mark.parametrize(
++    "fault", ["shard_hash", "index_hash", "writable", "missing_rank", "duplicate_target", "missing_operand"]
++)
++def test_checkpoint_and_consumer_faults_fail(tmp_path, fault):
++    spec, _ = checkpoint(tmp_path / "checkpoint", indexed=True)
++    plan, journals, hidden, expected = fixture(tmp_path, checkpoint=spec)
++    report, vectors = join(plan, journals, hidden, expected_targets=expected)
++    if fault in ("shard_hash", "index_hash"):
++        name = "head.safetensors" if fault == "shard_hash" else "model.safetensors.index.json"
++        path = tmp_path / "checkpoint" / name
++        path.chmod(0o644)
++        if fault == "shard_hash":
++            path.parent.chmod(0o755)
++            save_file({"lm_head.weight": torch.ones(128, 4)}, path)
++            path.parent.chmod(0o555)
++        else:
++            path.write_text(path.read_text() + " ")
++        path.chmod(0o444)
++    elif fault == "writable":
++        (tmp_path / "checkpoint/head.safetensors").chmod(0o644)
++    elif fault == "missing_rank":
++        report["targets"][0]["instances"].pop()
++    elif fault == "duplicate_target":
++        report["targets"][1] = report["targets"][0]
++    else:
++        vectors.pop(next(iter(vectors)))
++    with pytest.raises(ValueError):
++        score(plan, report, vectors)
++
++
++def test_norm_counterfactuals_preserve_original_operands():
++    g = torch.Generator().manual_seed(71)
++    hidden = torch.randn(8, 4096, generator=g).to(torch.bfloat16)
++    residual = torch.randn(8, 4096, generator=g).to(torch.bfloat16)
++    gamma = torch.randn(4096, generator=g).to(torch.bfloat16)
++    original_hidden, original_residual = hidden.clone(), residual.clone()
++    refs = norm_references(hidden, residual, gamma, 1e-6)
++    assert len(refs) == 12
++    assert not torch.equal(refs["operand_dtype_add_fp32_gamma"], refs["fp32_add_operand_dtype_gamma"])
++    observed = {
++        "norm_input": hidden,
++        "norm_residual": residual,
++        "norm_output": refs["fp32_add_operand_dtype_gamma"],
++        "norm_output_residual": (hidden.float() + residual.float()).to(hidden.dtype),
++    }
++    result = compare_norm(observed, gamma, 1e-6)
++    assert result["norm_output"]["fp32_add_operand_dtype_gamma"]["exact"] is True
++    assert result["norm_output"]["operand_dtype_add_fp32_gamma"]["exact"] is False
++    assert result["returned_residual_vs_operand_dtype_sum"]["exact"] is True
++    assert torch.equal(hidden, original_hidden) and torch.equal(residual, original_residual)
++
++
++def test_bf16_activations_fp32_gamma_keep_observed_fp32_output():
++    hidden = torch.tensor([1.125, 0.75, -1.5, 2.25], dtype=torch.bfloat16)
++    gamma = torch.tensor([0.98765, 1.111, 0.9123, 0.88765], dtype=torch.float32)
++    normalized = hidden.float() * torch.rsqrt(hidden.float().square().mean() + 1e-6)
++    observed = normalized.to(torch.bfloat16) * gamma
++    result = compare_norm({"norm_input": hidden, "norm_output": observed}, gamma, 1e-6)
++    assert observed.dtype == torch.float32
++    assert result["norm_output"]["no_residual_rounded_normalized_checkpoint_gamma"]["exact"] is True
++    assert result["norm_output"]["no_residual_operand_dtype_gamma"]["exact"] is False
++
++
++@pytest.mark.parametrize(
++    "overrides",
++    [
++        {"model_type": "gemma"},
++        {"tie_word_embeddings": True},
++        {"final_logit_softcapping": 10},
++        {"logit_scale": 0.5},
++        {"rms_norm_eps": 1e-5},
++    ],
++)
++def test_identified_but_unsupported_or_misaligned_config_fails(tmp_path, overrides):
++    spec, _ = checkpoint(tmp_path / "checkpoint", indexed=True, config_overrides=overrides)
++    plan, journals, hidden, expected = fixture(tmp_path, checkpoint=spec)
++    report, vectors = join(plan, journals, hidden, expected_targets=expected)
++    with pytest.raises(ValueError):
++        score(plan, report, vectors)
++
++
++@pytest.mark.parametrize("fault", ["mode", "norm_class"])
++def test_processed_scores_and_unknown_norm_classes_fail(tmp_path, fault):
++    spec, _ = checkpoint(tmp_path / "checkpoint", indexed=True)
++    plan, journals, hidden, expected = fixture(tmp_path, checkpoint=spec)
++    report, vectors = join(plan, journals, hidden, expected_targets=expected)
++    if fault == "mode":
++        plan["runtime"]["sampler"]["effective_config"]["native_inference_config"]["vllm_extra"]["logprobs_mode"] = (
++            "processed_logprobs"
++        )
++        report["plan"] = digest(plan)
++    else:
++        report["targets"][0]["instances"][0]["norm_class"] = "unsupported.OffsetGammaNorm"
++    with pytest.raises(ValueError):
++        score(plan, report, vectors)
++
++
++def test_fsdp_qwen3_norm_class_supported_explicitly(tmp_path):
++    spec, _ = checkpoint(tmp_path / "checkpoint", indexed=True)
++    plan, journals, hidden, expected = fixture(tmp_path, checkpoint=spec)
++    report, vectors = join(plan, journals, hidden, expected_targets=expected)
++    for target in report["targets"]:
++        for instance in target["instances"]:
++            if instance["role"] == "trainer":
++                instance["norm_class"] = "torch.distributed.fsdp._fully_shard._fully_shard.FSDPQwen3RMSNorm"
++    assert len(score(plan, report, vectors)["rows"]) == 12
++
++
++def test_changed_shard_with_preserved_size_and_timestamp_is_rehashed_after_read(tmp_path, monkeypatch):
++    spec, _ = checkpoint(tmp_path / "checkpoint", indexed=True)
++    plan, journals, hidden, expected = fixture(tmp_path, checkpoint=spec)
++    report, vectors = join(plan, journals, hidden, expected_targets=expected)
++    original = shared_head.logprobs_from_chunks
++
++    def score_then_change(*args, **kwargs):
++        result = original(*args, **kwargs)
++        path = tmp_path / "checkpoint/head.safetensors"
++        stat = path.stat()
++        path.parent.chmod(0o755)
++        save_file({"lm_head.weight": torch.zeros(128, 4, dtype=torch.bfloat16)}, path)
++        path.chmod(0o444)
++        os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
++        path.parent.chmod(0o555)
++        assert path.stat().st_size == stat.st_size and path.stat().st_mtime_ns == stat.st_mtime_ns
++        return result
++
++    monkeypatch.setattr(shared_head, "logprobs_from_chunks", score_then_change)
++    with pytest.raises(ValueError, match="changed during phase scoring"):
++        score(plan, report, vectors)
+diff --git a/skills/training/SKILL.md b/skills/training/SKILL.md
+index 5a31b89..8d444e1 100644
+--- a/skills/training/SKILL.md
++++ b/skills/training/SKILL.md
+@@ -11,3 +11,9 @@ Two phases — start the run, then watch it.
+ - **Monitor a run** — see `monitor-run/SKILL.md` for the runbook: how to find the output dir, what to tail, which metrics to watch, and how to restart safely.
+ 
+ Both subskills assume the `configs` skill for config-loading mechanics.
++
++For a failed native trainer/sampler numerical comparison, see
++[`parity-hidden-diagnostics.md`](../../docs/parity-hidden-diagnostics.md).
++The diagnostic joins every selected token to its bound preceding hidden row
++and scores the captured outputs through a shared FP32 head. Preserve the failed
++qualification result; diagnostic agreement does not replace it.
