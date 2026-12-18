@@ -1,0 +1,484 @@
+{
+  "schema_version": 1,
+  "kind": "full_model_attention_diagnostic",
+  "date": "2026-12-18",
+  "site": "tensorwave",
+  "status": "failed_numerical_parity",
+  "simulation": false,
+  "actual_gpu_execution": true,
+  "runtime_qualified": false,
+  "scope": "Prelude 9B fixed/reloaded/rollout numerical probes plus layers 0/1 fixed-phase capture and replay; not ordinary RL or release quality",
+  "native_commit": "df06bf89cfdeb85494761312a837ff87f03c76fa",
+  "native_tree": "da5c2679fbc0d0d924f7986f6ef00c888904c9b9",
+  "variant": {
+    "trainer_gpus": 4,
+    "sampler_gpus": 1,
+    "sampler_tensor_parallelism": 1,
+    "trainer_attention": "flash_attention_2",
+    "sampler_attention": "TRITON_ATTN",
+    "sampler_model": "preserved-HF Qwen3",
+    "output_heads": "FP32",
+    "rms_norm_eps": 1e-06,
+    "learning_rate": 0,
+    "baseline": "baseline-20261218.json",
+    "baseline_is_separate_variant": true
+  },
+  "runtime": {
+    "image_sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+    "dependency_overlay_sha256": "594928d9a44b2e6f24e7d45c1477de56324d3d7080bf6495878e1f38f351322d",
+    "bundle_sha256": "02121a38bc25fbdc71542bf40e2e3a59d6c9ce74fa35c9c413af9519578616e1",
+    "torch": "2.11.0+rocm7.2",
+    "transformers": "5.14.1",
+    "vllm": "0.26.0+rocm722",
+    "flash_attention": "2.8.3.post1",
+    "native_source_files_verified": 2290,
+    "environment_manifest": "sha256:b2ec062c1e473df79d87c7f36638edcec087d7720827051cdf0ad1dca3298397",
+    "hardware": "AMD Instinct MI325X"
+  },
+  "inputs": {
+    "plan_sha256": "7a2ccbfe4b3c26770493a5638020bebb8e4ffec6183ad154ceb5d8d17f38374b",
+    "checkpoints": {
+      "A": {
+        "config.json": "sha256:d77003e1282ad033e557dd0ea1d04ca0412ae66ad874e7f96bd813d218501c87",
+        "model.safetensors": "sha256:58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847"
+      },
+      "B": {
+        "config.json": "sha256:3dc8656910bdb4325cfc9423c7328f5eb4f6123d04ae604a3c5cec3283d050b2",
+        "model.safetensors": "sha256:a8f4ac8771a85f52dfd2a778cff817c7b43e252c706df236ae3bf42c6c1a8596"
+      }
+    },
+    "checkpoint_roles": {
+      "A": "released Prelude v0.1",
+      "B": "independently trained TensorWave SFT step-4 export; not produced by zero-LR parity probes"
+    },
+    "tokenizer": "sha256:a76c295bbb6d11f893657b9fc2a782f73b22177bd5099918c4f7d33b367adb69",
+    "chat_template": "sha256:bf4017e976c7bc6edc9f69b0af80f033b656094e005cbf7e52838d2b92464a0d",
+    "cases": [
+      "english",
+      "finnish",
+      "math",
+      "code"
+    ],
+    "original_inputs_and_tolerances_preserved": true
+  },
+  "numerical_gate": {
+    "status": "failed",
+    "profile": "smoke",
+    "mean_abs_delta_limit": 0.02,
+    "p99_abs_delta_limit": 0.1,
+    "applies_to": [
+      "pooled",
+      "case",
+      "engine_pair"
+    ],
+    "all_three_pooled_results_pass": true,
+    "case_failures_override_pooled_pass": true,
+    "percentile": "nearest rank; per-case p99 equals the maximum at these sample sizes",
+    "engine_pair_failures_duplicate_case_outcomes": true,
+    "phases": {
+      "fixed": {
+        "status": "failed",
+        "metrics": {
+          "importance_ratio_max": 1.1163436922189591,
+          "importance_ratio_mean": 0.999690633348927,
+          "importance_ratio_min": 0.9162963350264341,
+          "importance_ratio_population_std": 0.02954833591502747,
+          "max_abs_delta": 0.11005878448486328,
+          "mean_abs_delta": 0.016920697604706346,
+          "mean_pointwise_k3_fp64": 0.00043381516942838283,
+          "p50_abs_delta": 0.0041155219078063965,
+          "p95_abs_delta": 0.07538318634033203,
+          "p99_abs_delta": 0.08741545677185059,
+          "signed_mean_delta": -0.000743181820501361,
+          "tokens": 114
+        },
+        "failures": [
+          {
+            "group": "finnish",
+            "limit": 0.02,
+            "metric": "mean_abs_delta",
+            "observed": 0.02581663996291657
+          },
+          {
+            "group": "math",
+            "limit": 0.1,
+            "metric": "p99_abs_delta",
+            "observed": 0.11005878448486328
+          },
+          {
+            "group": "trainer-1 / sampler-0",
+            "limit": 0.1,
+            "metric": "p99_abs_delta",
+            "observed": 0.11005878448486328
+          },
+          {
+            "group": "trainer-2 / sampler-0",
+            "limit": 0.02,
+            "metric": "mean_abs_delta",
+            "observed": 0.02581663996291657
+          }
+        ]
+      },
+      "reloaded": {
+        "status": "failed",
+        "metrics": {
+          "importance_ratio_max": 1.0856362220578197,
+          "importance_ratio_mean": 1.0002542843172155,
+          "importance_ratio_min": 0.8819460274115615,
+          "importance_ratio_population_std": 0.025975313564758257,
+          "max_abs_delta": 0.125624418258667,
+          "mean_abs_delta": 0.01490429005373204,
+          "mean_pointwise_k3_fp64": 0.0003388929542325906,
+          "p50_abs_delta": 0.005256831645965576,
+          "p95_abs_delta": 0.060272216796875,
+          "p99_abs_delta": 0.08216619491577148,
+          "signed_mean_delta": -8.460863701705086e-05,
+          "tokens": 114
+        },
+        "failures": [
+          {
+            "group": "finnish",
+            "limit": 0.02,
+            "metric": "mean_abs_delta",
+            "observed": 0.02384608006104827
+          },
+          {
+            "group": "math",
+            "limit": 0.1,
+            "metric": "p99_abs_delta",
+            "observed": 0.125624418258667
+          },
+          {
+            "group": "trainer-1 / sampler-0",
+            "limit": 0.1,
+            "metric": "p99_abs_delta",
+            "observed": 0.125624418258667
+          },
+          {
+            "group": "trainer-2 / sampler-0",
+            "limit": 0.02,
+            "metric": "mean_abs_delta",
+            "observed": 0.02384608006104827
+          }
+        ]
+      },
+      "rollout": {
+        "status": "failed",
+        "metrics": {
+          "importance_ratio_max": 1.1334705338952873,
+          "importance_ratio_mean": 1.0011466363855628,
+          "importance_ratio_min": 0.9300343791480795,
+          "importance_ratio_population_std": 0.02226481934205372,
+          "max_abs_delta": 0.12528419494628906,
+          "mean_abs_delta": 0.008077344468446768,
+          "mean_sampled_action_k3_fp64": 0.00024033479517225322,
+          "p50_abs_delta": 0.00011995155364274979,
+          "p95_abs_delta": 0.056874752044677734,
+          "p99_abs_delta": 0.09475743770599365,
+          "signed_mean_delta": 0.0009063015903905125,
+          "tokens": 128
+        },
+        "failures": [
+          {
+            "group": "finnish",
+            "limit": 0.1,
+            "metric": "p99_abs_delta",
+            "observed": 0.12528419494628906
+          },
+          {
+            "group": "trainer-2 / sampler-0",
+            "limit": 0.1,
+            "metric": "p99_abs_delta",
+            "observed": 0.12528419494628906
+          }
+        ]
+      }
+    },
+    "reload": {
+      "after": "reloaded",
+      "before": "fixed",
+      "changed_score_tokens": 114,
+      "load_receipts": "fresh"
+    },
+    "collector_exit_code": 0,
+    "checker_exit_code": 1,
+    "collected_artifacts_reproduced_exactly": 13,
+    "report_reproduced_byte_exactly": true,
+    "original_tolerances": {
+      "fixed": {
+        "limits": {
+          "max_abs_delta": 0.2,
+          "mean_abs_delta": 0.02,
+          "mean_pointwise_k3_fp64": 0.002,
+          "p99_abs_delta": 0.1
+        },
+        "logprob_floor": -100,
+        "min_cases": 4,
+        "min_tokens_per_case": 16,
+        "rationale": "Engineering tripwires for raw BF16 per-token logprob smoke only; no trajectory equivalence. Four authored cases provide sparse coverage; p99 is close to maximum and not a distribution-tail estimate. No postmeasurement widening.",
+        "review_reference": "Opus 5.5 high premeasurement review 2026-12-18; retained rereview.json"
+      },
+      "rollout": {
+        "limits": {
+          "max_abs_delta": 0.2,
+          "mean_abs_delta": 0.02,
+          "mean_sampled_action_k3_fp64": 0.002,
+          "p99_abs_delta": 0.1
+        },
+        "logprob_floor": -100,
+        "min_cases": 4,
+        "min_tokens_per_case": 16,
+        "rationale": "Engineering tripwires for raw BF16 per-token logprob smoke only; no trajectory equivalence. Four authored cases provide sparse coverage; p99 is close to maximum and not a distribution-tail estimate. No postmeasurement widening.",
+        "review_reference": "Opus 5.5 high premeasurement review 2026-12-18; retained rereview.json"
+      }
+    }
+  },
+  "capture": {
+    "step": "69493.5",
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "elapsed_seconds": 525.0948031069711,
+    "attention_observations": 16,
+    "fixed_phase_hidden_forwards": 8,
+    "layers": [
+      0,
+      1
+    ],
+    "attention_phase": "fixed",
+    "raw_attention_tensor_records": 16,
+    "raw_hidden_tensor_records": 148,
+    "native_journals": 15,
+    "timing_scope": "Outer capture launch including startup and supervision; not training throughput"
+  },
+  "replay": {
+    "step": "69493.8",
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "elapsed_seconds": 33.68616311205551,
+    "gpus": 1,
+    "observations": 16,
+    "calls": 32,
+    "all_native_outputs_byte_exact": true,
+    "repeated_result_json_identical": true,
+    "all_alternate_comparisons_completed": true,
+    "alternate_scope": "Same-runtime counterfactuals; alternative output tensors were not retained for opposite-engine byte comparison",
+    "whole_model_repeatability_tested": false,
+    "separate_live_library_sampling": false
+  },
+  "paired_actual_outputs": {
+    "scope": "Paired actual native attention outputs in the fixed phase; local arithmetic over captured BF16 values, not a CPU attention replay",
+    "arithmetic": "BF16/FP16 values converted exactly to float32 then float64; absolute/mean/RMS computed in float64. Exactness compares original contiguous bytes.",
+    "trainer_output_layout": "[1,S,H,D]",
+    "sampler_output_layout": "[N,H,D]",
+    "all_layer_0_captured_operands_byte_exact": true,
+    "layer_1_inputs_already_diverge": true,
+    "comparisons": [
+      {
+        "case": "code",
+        "layer": 0,
+        "output_elements": 4509696,
+        "different_output_elements": 326858,
+        "max_abs": 0.000244140625,
+        "mean_abs": 3.1523462114872806e-07,
+        "rms": 3.3370250243133794e-06
+      },
+      {
+        "case": "code",
+        "layer": 1,
+        "output_elements": 4509696,
+        "different_output_elements": 2452401,
+        "max_abs": 0.002685546875,
+        "mean_abs": 8.522728247241306e-06,
+        "rms": 2.3415046468992847e-05
+      },
+      {
+        "case": "english",
+        "layer": 0,
+        "output_elements": 4599808,
+        "different_output_elements": 351026,
+        "max_abs": 0.00048828125,
+        "mean_abs": 2.78058534170821e-07,
+        "rms": 4.316508590906507e-06
+      },
+      {
+        "case": "english",
+        "layer": 1,
+        "output_elements": 4599808,
+        "different_output_elements": 2666661,
+        "max_abs": 0.001953125,
+        "mean_abs": 8.209335786012982e-06,
+        "rms": 2.1690033038430502e-05
+      },
+      {
+        "case": "finnish",
+        "layer": 0,
+        "output_elements": 4517888,
+        "different_output_elements": 322630,
+        "max_abs": 0.00048828125,
+        "mean_abs": 3.362123240049529e-07,
+        "rms": 3.812800907810528e-06
+      },
+      {
+        "case": "finnish",
+        "layer": 1,
+        "output_elements": 4517888,
+        "different_output_elements": 2505862,
+        "max_abs": 0.00244140625,
+        "mean_abs": 9.39576866361451e-06,
+        "rms": 2.5962042291739165e-05
+      },
+      {
+        "case": "math",
+        "layer": 0,
+        "output_elements": 4546560,
+        "different_output_elements": 297861,
+        "max_abs": 0.000244140625,
+        "mean_abs": 2.826946192368517e-07,
+        "rms": 3.166296075557405e-06
+      },
+      {
+        "case": "math",
+        "layer": 1,
+        "output_elements": 4546560,
+        "different_output_elements": 2335191,
+        "max_abs": 0.001708984375,
+        "mean_abs": 7.1678574002346096e-06,
+        "rms": 1.9838588965433666e-05
+      }
+    ]
+  },
+  "single_key_causal_check": {
+    "scope": "First query in each fixed layer-0 complete causal sequence, comparing captured outputs to the sole allowed V row using explicit GQA head mapping",
+    "interpretation": "A single-key causal softmax is mathematically one. This direct tensor comparison observes disagreement with that single-value identity; it does not establish the arithmetic cause, a kernel defect or explain full-model score drift.",
+    "query_heads": 32,
+    "kv_heads": 8,
+    "head_dimension": 128,
+    "mapping": "kv_head = query_head // 4",
+    "sampler_equals_repeated_value_byte_exactly": true,
+    "trainer_different_elements": 20,
+    "elements_per_engine": 16384,
+    "trainer_differing_head_dimensions": [
+      123,
+      127
+    ],
+    "cases": [
+      {
+        "case": "code",
+        "trainer": {
+          "elements": 4096,
+          "different_elements": 5,
+          "max_abs": 6.103515625e-05,
+          "byte_exact": false
+        },
+        "sampler": {
+          "elements": 4096,
+          "different_elements": 0,
+          "max_abs": 0.0,
+          "byte_exact": true
+        }
+      },
+      {
+        "case": "english",
+        "trainer": {
+          "elements": 4096,
+          "different_elements": 10,
+          "max_abs": 0.0001220703125,
+          "byte_exact": false
+        },
+        "sampler": {
+          "elements": 4096,
+          "different_elements": 0,
+          "max_abs": 0.0,
+          "byte_exact": true
+        }
+      },
+      {
+        "case": "finnish",
+        "trainer": {
+          "elements": 4096,
+          "different_elements": 3,
+          "max_abs": 3.0517578125e-05,
+          "byte_exact": false
+        },
+        "sampler": {
+          "elements": 4096,
+          "different_elements": 0,
+          "max_abs": 0.0,
+          "byte_exact": true
+        }
+      },
+      {
+        "case": "math",
+        "trainer": {
+          "elements": 4096,
+          "different_elements": 2,
+          "max_abs": 1.52587890625e-05,
+          "byte_exact": false
+        },
+        "sampler": {
+          "elements": 4096,
+          "different_elements": 0,
+          "max_abs": 0.0,
+          "byte_exact": true
+        }
+      }
+    ],
+    "independent_method": "Safetensors header parsing, BF16 uint16 memory maps and NumPy without Torch/native helper imports"
+  },
+  "evidence": {
+    "capture_archive_sha256": "d9afe355e31c81b9b05c2aab8a1a2bd5b00e8175543fc38e0c4735edfc876167",
+    "capture_archive_bytes": 764905416,
+    "capture_manifest_files": 426,
+    "capture_archive_members": 427,
+    "replay_archive_sha256": "9eb533cd6a8983dde32c05faeda207c045b3378a0f792f00ec948f9807adc7b1",
+    "score_archive_sha256": "873edf4f0652ae06f767312928f2218e948d0d45849d9d8ab00ca097134e891c",
+    "inventory_sha256": "73cb74c39903190734e3f46370aedbecf3259765a4627766ecfc0f3d54e01190",
+    "native_source_pins": {
+      "attention_replay.py": "e1e60e91376078769f9b121a3f6dd43348c0c2909fc02e4d2abaa9dd0f08920b",
+      "attention_observer.py": "6d73a6e8bfd6e3ca3b811fdaa727be70fa778dd3b40a7c735b948cc0e39a7f9a",
+      "hidden_observer.py": "7c06e152f987686f7d8f71a62c44989a259d81142ebcd5338554570d11880d52",
+      "parity_capture.py": "dbece98a80c98434811e4c72371146d047a7638044fb32ae64322dc8c98e30b9"
+    },
+    "private_reports": {
+      "independent-parity-report.json": "b01bde545b04c9eef62cf88028a2839cc4d8c6e4322b393f64e285a740ad89fc",
+      "actual-attention-output-comparison.json": "fcd525ffd2a55f186e5dfe9d44b6afdb0e5e3abe56c9b886957b9f091bd0b099",
+      "first-token-value-comparison-v2.json": "f2f48aba8e1dca4bb2f489ccec50cf9162c37087421d4ddc71df94bc15927f3e",
+      "independent-full-model-score-audit.json": "c822243ff690f523874914306bf1e7ef0269029c09b81718957f104ff71a3ebc",
+      "independent-raw-capture-audit.json": "d2ccd2bdcea26e17849b5a382989678b68ea8b93834c93e3a9a6d76fd21ab077",
+      "independent-native-replay-audit.json": "5811bbb7dc8cac522542518b975b225c451e48caa396a937f143f2d6450a511e",
+      "independent-paired-output-review.json": "3d374d25d0e1dc81eecf26ba4f09e05907bd5264718283ecbbd3069699549825",
+      "independent-first-token-review.json": "97e06502cf7f3997684071f01830ec618f47fee2fa554cb04b859bf5af273f8c"
+    },
+    "storage": "Raw tensors, journals, logs, exact commands and full analysis retained privately. Checkpoint/broadcast weight payloads remain on site with identities; no model/data publication."
+  },
+  "review": {
+    "opus": "Opus 5.5 high scientific critique; original reply and explicit correction disposition retained",
+    "opus_review_sha256": "7928e81d3c61aa309108dc604ff2118d52abbfbf70743b3678eff4440b2f33bf",
+    "opus_disposition_sha256": "97e5281668e4744f10fee96cf032b5da626c2d51a6a5aaa7756064507ba1b519",
+    "neon": "Gemini 4 Neon high human documentation; factual qualification wording checked",
+    "neon_draft_sha256": "993b9a7ff9d84abce5acfda8bbd5a75ce1fdde05e1413612040c5c1d6a4bd5d2",
+    "independent_raw_audits": true
+  },
+  "cleanup": {
+    "owned_allocation": "69493",
+    "state": "CANCELLED",
+    "released_at": "2026-12-18T17:58:20Z",
+    "queue_empty_at_confirmation": true,
+    "postflight_samples_per_capture_and_replay": 3,
+    "matching_or_unclassified_workers": 0,
+    "scope": "Sampled process checks and scheduler terminal evidence; no destructor claim",
+    "retained_failed_attempt": "attention-hook-20261218.json"
+  },
+  "next_experiment": {
+    "status": "planned_not_executed",
+    "method": "A separately named attention intervention with same-engine whole-forward repeats and captured boundaries; preserve original gates and scientific inputs",
+    "requires_training_backward_support_for_training_qualification": true
+  },
+  "limits": [
+    "Only four short synthetic probes; the model and GPU computation are real.",
+    "First observed attention-output divergence does not establish attention as the sole cause of final log-probability drift.",
+    "Token-zero identity check does not establish the arithmetic mechanism or a kernel defect.",
+    "No ordinary RL optimization, historical RL-performance attribution, release-quality, full-context or cross-site-equivalence claim.",
+    "LUMI remains paused; no LUMI activity for this follow-up."
+  ]
+}

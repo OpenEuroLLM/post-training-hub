@@ -1,6 +1,6 @@
 # Prime-RL Native Attention Diagnostic (Advanced Troubleshooting)
 
-This optional diagnostic is for isolating attention-level parity failures, not for normal training workflows. Use it to investigate fixed-phase Prelude 9B TP1 divergences (where fixed, reloaded, and rollout parity checks currently fail) between the eager preserved-HF Qwen3 sampler (`TRITON_ATTN`) and the uncompiled HF trainer (`FA2`). Built on native candidate `b54dc46`, the diagnostic is reviewed with 116 CPU tests passing; GPU execution is still pending.
+This optional diagnostic isolates attention-level parity failures. Use it to investigate fixed-phase Prelude 9B TP1 divergences between the eager preserved-HF Qwen3 sampler (`TRITON_ATTN`) and the uncompiled HF trainer (`FA2`). The original diagnostic has 116 passing CPU tests. Its [assembled native candidate](PREPARED_RUNTIME.md), `df06bf8`, now completes TensorWave full-model capture and all 32 byte-exact native replays. **Fixed, reloaded and rollout numerical parity still fail.** The [measured results](../../qualification/prime_rl/tensorwave/ATTENTION_DIAGNOSTIC_20261218.md) separate successful diagnostics from model qualification.
 
 ## When to Use It
 

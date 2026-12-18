@@ -11,21 +11,29 @@ exit code 0 before the pause. Detailed matrix results remain uncollected and
 unaudited; the native TE matrix and training retry were not launched. Continue
 local implementation and review; LUMI access requires explicit resumption.
 
-TensorWave work continues under its existing authorization. The assembled
-`df06bf8` Prime-RL candidate passed actual frozen-runtime CPU preflight and
-independent review. Its first tiny GPU test passed trainer-side hook/replay
-checks, then failed on vLLM's temporary Unix-socket path length before sampler
-startup. A fresh attempt with the corrected site binding passed all tiny trainer
-and sampler hook checks and repeated byte-exact attention replays; independent
-review verified the raw tensors and process cleanup. Actual selected-data/reward
-CPU checks also pass. The failed attempt is retained. Full-model numerical
-qualification remains open. See the [TensorWave ledger](../qualification/prime_rl/tensorwave/README.md).
+The assembled `df06bf8` Prime-RL candidate completed TensorWave full-model
+capture, reload and attention replay. **All three numerical parity phases still
+fail the original per-case limits.** Direct comparison finds different layer-0
+attention outputs despite byte-identical captured inputs and cache values;
+layer-1 inputs already diverge. All 32 native kernel replays are byte-exact.
+Independent review verified the collected raw evidence and reproduced the failed
+score report. This identifies an observed divergence, not its sole cause or an
+explanation of historical RL performance. The
+[diagnostic](../qualification/prime_rl/tensorwave/ATTENTION_DIAGNOSTIC_20261218.md)
+retains exact metrics and evidence pins. Allocation 69493 was released at
+17:58:20 UTC; no TensorWave allocation remains owned by this work.
+
+Actual frozen-runtime CPU preflight, tiny trainer/sampler hook checks and selected
+data/reward checks also pass. The initial Unix-socket-path failure remains retained
+alongside the corrected site binding. See the
+[TensorWave ledger](../qualification/prime_rl/tensorwave/README.md).
 
 The [attention diagnostic](../integrations/prime-rl/ATTENTION_DIAGNOSTIC.md)
 is now retained as an exact native patch with Opus review and Neon's usage guide.
 Its 116 CPU tests pass, and an independent patch application reproduces the
-pinned source tree. Tiny TensorWave trainer and sampler capture/replay now pass;
-full-model diagnostic qualification remains open.
+pinned source tree. The assembled candidate's tiny and full-model TensorWave
+attention capture/replay now pass their diagnostic checks; full-model numerical
+qualification remains failed.
 
 The [assembled Prime-RL candidate](../integrations/prime-rl/PREPARED_RUNTIME.md)
 restores the combined preparer missing from the newer runtime branch and includes

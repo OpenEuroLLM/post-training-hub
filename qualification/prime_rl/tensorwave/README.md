@@ -5,6 +5,11 @@ checkpoint reload on TensorWave. **Numerical parity fails the unchanged limits.*
 This runtime is therefore not qualified for a trusted RL continuation, even
 though every native process completed successfully.
 
+The newer [TP1 attention diagnostic](ATTENTION_DIAGNOSTIC_20261218.md) captures
+their first observed divergence and reproduces all 32 native kernel replays exactly.
+Its three numerical phases also fail. The four-sampler-GPU results below remain
+the original baseline; the TP1 diagnostic is a separately identified variant.
+
 The baseline uses four trainer GPUs and four sampler GPUs, explicit FP32 output
 heads and the released model's epsilon (`1e-6`). The experimental HF norm variant
 is off. It compares the released Prelude v0.1 parent with the independently
@@ -88,3 +93,8 @@ The [real data/reward check](REWARD_READINESS_20261218.md) also passed in the
 frozen CPU runtime. Four selected training rows load, seven instruction bindings
 instantiate, and three handwritten reward probes match local execution exactly.
 The data remain experiment-only; this is preparation for RL, not a trained policy.
+
+The full-model diagnostic and raw collection are complete. Allocation 69493 was
+released at 17:58:20 UTC on 18 December, with successful steps and the original
+failed attempt retained. The next controlled attention experiment is being prepared
+locally; it has not run.
