@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_full_capture_raw_audit",
+  "status": "evidence_verified_numerical_gates_failed",
+  "native_commit": "c878cce3222f0640596a063d268b28286d7c7b81",
+  "simulation": false,
+  "actual_gpu_execution": true,
+  "numerical_qualification": false,
+  "ordinary_rl_qualification": false,
+  "collection_files": 439,
+  "hidden_tensor_records": 148,
+  "attention_tensor_records": 16,
+  "priority_files_exact": 276,
+  "archive_sha256": "bdb23e90fc9251e8dbf5bc0f80d79a6a58ce01b9570b372c8a3115fd72e49c5e",
+  "independent_integrity_audit_sha256": "ebce2ed06ea580dc1b47fc4c668b4391f5246cb31bbeb570baadb694706ae71c",
+  "independent_tensor_audit_sha256": "30b780ce78ebb7c71b10059c0de125cc23b5138b2ff604b4d8c29261333314ce",
+  "per_phase_result": {
+    "fixed": "failed_original_limits",
+    "reloaded": "failed_original_limits",
+    "rollout": "failed_original_limits"
+  },
+  "observed_divergence": "All four fixed cases retain identical layer-0 projection inputs, Q/K/V and consumed logical KV values, but different attention outputs. Layer-1 inputs already differ.",
+  "scope": "Complete retained capture raw-tensor integrity, token/context joins, finite consumed values and independently reproduced scores. This does not establish sole causality or qualify an intervention."
+}

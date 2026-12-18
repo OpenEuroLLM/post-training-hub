@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_matched_rpc_hook",
+  "status": "passed_with_scope",
+  "native_commit": "9cbb5eea2a33ca975a4b6d0e20e5b03b3ad71f9b",
+  "bundle_sha256": "d61c05d3452c612a7defbef2db5c0057fc879aad8d8a06257934af6e29dd9052",
+  "archive_sha256": "1db35eef3e4491df099ea45fff3e51540a9114a1b96778f3815be4e3de5fb552",
+  "scheduler_step": "69496.9",
+  "scheduler_terminal": "COMPLETED 0:0",
+  "actual_gpu_execution": true,
+  "simulation": true,
+  "synthetic_checkpoint": true,
+  "numerical_qualification": false,
+  "ordinary_rl_qualification": false,
+  "trainer_logits_gradients_rng_exact": true,
+  "sampler_tokens_logprobs_exact": true,
+  "repeated_exact_native_replays": 10,
+  "postflight_absent_samples": 3,
+  "known_pid_starttime_identities": 10,
+  "independent_hook_audit_sha256": "76d9044918d816e3231c7b556bbf38fb330b601b916bc1d8854cb4d3c96fa388",
+  "independent_postflight_audit_sha256": "ead6eaf3de22fe222b12ce98ee6d61ea884167ca73ecfefb091ff49596b63bda",
+  "scope": "Actual tiny GPU hook noninterference and repeated native replay, with sampled process disappearance. Synthetic context; no full-model RPC intervention or numerical parity qualification."
+}

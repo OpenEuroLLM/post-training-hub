@@ -111,4 +111,9 @@ controlled intervention attempt stopped at a metadata serialization error before
 producing a numerical result. The [RPC repair](../../../integrations/prime-rl/MATCHED_RPC_FIX.md)
 now passes local tests and the actual frozen-vLLM [CPU codec check](matched-rpc-cpu-20261218.json).
 The original and corrected source identities remain separate. Live worker
-execution, intervention results and the complete raw-tensor audit remain pending.
+execution and intervention results remain pending. The [complete baseline raw
+audit](matched-driver-raw-audit-20261218.json) now reproduces all original failures,
+and the [fresh tiny GPU hook](matched-rpc-hook-20261218.json) passes independent
+review. Separate [ordinary RL preparation](ordinary-diagnostic-cpu-20261218.json)
+verifies four selected rows, native prompt budgets and real CPU rewards in the
+frozen runtime; actual policy rollouts and updates remain untested.

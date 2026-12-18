@@ -40,20 +40,26 @@ source/sampling joins have dedicated regressions. Its corrected packet now passe
 [actual frozen-container CPU preflight](../qualification/prime_rl/tensorwave/matched-driver-cpu-20261218.json),
 independently audited: 26 imports, source/API/config checks and isolated signal
 forwarding. The original packet is retained as superseded after a signal-probe
-ownership fix. Allocation 69496 supplies one TensorWave node for at most 90
-minutes. The [tiny GPU hook](../qualification/prime_rl/tensorwave/matched-driver-hook-20261218.json)
+ownership fix. Allocation 69496 was released after its completed checks; the
+replacement TensorWave allocation 69499 provides one node for at most two hours. The [tiny GPU hook](../qualification/prime_rl/tensorwave/matched-driver-hook-20261218.json)
 now passes independent raw-tensor and postflight review: logits, gradients, random
 state and sampler outputs remain exact, with ten repeated exact native replays.
 This qualifies the synthetic hook check only. The
 [fresh full-model capture](../qualification/prime_rl/tensorwave/matched-driver-capture-20261218.json)
 completed all three phases; independent scoring from complete token journals
-reproduces failed per-case limits in every phase. Its raw-tensor audit is pending
-transfer. The first matched attempt then failed at an RPC metadata serialization
+reproduces failed per-case limits in every phase. The complete
+[raw-tensor audit](../qualification/prime_rl/tensorwave/matched-driver-raw-audit-20261218.json)
+now verifies 148 hidden and 16 attention records, reproducing the same failures.
+The first matched attempt then failed at an RPC metadata serialization
 boundary before any intervention result; the owned step was stopped and its
 evidence retained. The [metadata-only repair](../integrations/prime-rl/MATCHED_RPC_FIX.md)
 is committed at native `9cbb5ee`, with independent/Opus review and 195 passing
-CPU tests. Its actual frozen-vLLM codec check now passes independent audit;
-live worker and intervention results remain pending. Ordinary RL remains
+CPU tests. Its actual frozen-vLLM codec check now passes independent audit.
+The [fresh tiny GPU hook](../qualification/prime_rl/tensorwave/matched-rpc-hook-20261218.json)
+also passes independent review. Full-model worker and intervention results remain
+pending. [Ordinary RL preparation](../qualification/prime_rl/tensorwave/ordinary-diagnostic-cpu-20261218.json)
+passes in the actual frozen container with four selected rows, native prompts
+and real reward probes. Actual RL updates remain untested. Ordinary RL remains
 unqualified, and historical missing execution context remains unknown.
 
 Fresh [Terra/Luna decision trials](reviews/attention-decision-trials.md) against

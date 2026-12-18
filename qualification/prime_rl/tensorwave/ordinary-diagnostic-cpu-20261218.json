@@ -1,0 +1,43 @@
+{
+  "native_commit": "c878cce3222f0640596a063d268b28286d7c7b81",
+  "collection_sha256": "ee34277600a21eead03f9898a7ca049a31a9c233b3770de20a290a53eb794bfd",
+  "packet_sha256": "24bbdae0750b1230264fef590f751862ce3584b59e200148054f9ccd6315251b",
+  "manifest_sha256": "d41332b4f6edb0c07ab1502c072ab97912acbde16f671de7f2420ddee1802137",
+  "collection_files_verified": 66,
+  "packet_files_verified": 32,
+  "local_frozen_source_files_verified": 2298,
+  "reward_asset_files_rehashed_locally": 22,
+  "parent_content_sha256": "6faea77d5558f2d4f654fcf2293c87c3528ea74200bde35bab30286a8b0c83b1",
+  "native_instruction_classes_instantiated": 7,
+  "native_rewards_recomputed": {
+    "english_json": 0.9954270571470261,
+    "finnish_json": 0.75,
+    "invalid_json": 0.0
+  },
+  "native_cli_components_recomputed_equal": true,
+  "max_optimizer_updates": 7,
+  "optimization_dtype": "float32",
+  "reduce_dtype": "float32",
+  "signal_scope": "Observed frozen-container pinned uv to explicit Python SIGTERM forwarding only; no outer scheduler/container boundary proof",
+  "cpu_elapsed_seconds": 301.15596157778054,
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_ordinary_diagnostic_preparation",
+  "status": "passed_with_scope",
+  "actual_gpu_execution": false,
+  "simulation": false,
+  "numerical_qualification": false,
+  "ordinary_rl_qualification": false,
+  "release_eligible": false,
+  "selected_rows": 4,
+  "prompt_tokens": [
+    123,
+    99,
+    99,
+    96
+  ],
+  "completion_ceiling": 768,
+  "context": 2048,
+  "independent_audit_sha256": "9f6594a0340da4216e52a7b3c353dd10e038fc4aaf0bdb7dce8f1cb83ef28e21",
+  "scope": "Actual frozen-container data, prompt, reward and native configuration preparation, independently recomputed locally. No policy-generated reward, optimizer update, export or evaluation observed.",
+  "retention": "Selected real data and runtime packet remain private and experiment-only."
+}
