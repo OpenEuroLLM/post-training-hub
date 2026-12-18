@@ -4,6 +4,36 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+The new dated real-data SFT walkthrough completed on LUMI with Prelude 9.09B,
+eight ranks, four updates, and periodic/final inference exports at steps 2 and 4.
+Public collection completed and retained source, preparation, process and output
+identities. The two Phase 1 rows were selected after full-record Opus review;
+this is an experiment-only subset, not corpus admission. Independent export
+value checks, readback and subsequent evaluation are in progress.
+
+The [historical Prime-RL runtime investigation](../qualification/prime_rl/lumi/README.md)
+recovered successful LUMI executions and a compatible runtime candidate. Thirteen
+actual native modules import on CPUs, and the current GPU parity trial is running.
+Native RL reward resources and four reviewed English IFEval rows are prepared;
+rollout/update/export and reevaluation remain required before an end-to-end claim.
+The first runtime attempts exposed container home/path assumptions; failed
+attempts remain retained. Dependency packaging addresses slow Lustre imports.
+
+The [native retention screen](../qualification/lumi/retention/RESULTS.md) ran all
+64 items for the retained dense checkpoint and an independently bound base model.
+The dense checkpoint's separate native diagnostic evaluation also passed in the
+new allocation. These extend the earlier skipped evaluation below. Current
+likelihood validation additionally checks finite raw responses and count/flag
+agreement before accepting aggregate scores.
+
+Neon's refreshed entry READMEs now start with the real-data SFT walkthrough.
+`check` and `prepare` accept run directories, matching `run`. A real-source
+qualification-helper failure is corrected without changing retained receipts:
+unclassified training lineage remains `null` through readback/evaluation.
+The 124 qualification-helper tests pass. A proposed native-collection hash
+cache was rejected after Opus identified a Lustre timestamp risk; both byte
+inventory passes remain in place.
+
 The [runtime qualification index](../qualification/environment/REGISTRY.md) now
 checks intended SFT run/site combinations in CI and warns about missing,
 changed, failed or unknown coverage. It projects the actual native configuration,
