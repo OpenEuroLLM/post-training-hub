@@ -31,9 +31,10 @@ It is not a launch approval. The historical `resume_step = -1` remains unchanged
 reusing an output containing checkpoints makes native code select its latest
 checkpoint. Verify the intended state before any later launch or resume.
 
-This preparer does not assemble the combined native `RLConfig`, which can rewrite
-explicit weight-broadcast topology. Inference/judge configuration and site launch
-remain the next integration step. [CPU qualification](../../qualification/prime_rl/README.md)
+For a combined native `RLConfig`, use the separate
+[combined-run preparer](COMBINED_PREPARATION.md). It retains native site settings
+and rejects explicit values changed by native auto-setup. The component path
+above preserves independently launched historical configurations. [CPU qualification](../../qualification/prime_rl/README.md)
 exercises actual native behavior; no GPU run is claimed by this patch.
 
 The English IFEval loader recognizes Hugging Face `save_to_disk` directories as

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "kind": "native_combined_rl_preparer",
+  "native_base": "0e9771449a2c2c19342dc4d684cb95e122e55310",
+  "native_commit": "7e601714320fd603cb86aa33b800d373542671f7",
+  "native_tree": "1ab4e876b1bbc1ac7d666c408b64b657b722eeb1",
+  "patch_sha256": "sha256:643f5b1bd8b249564ba7150b6312c418164c84c0b2142412c136bb7831e23a0c",
+  "scope": "configuration preparation only; no processes, datasets or model assets opened",
+  "tests": {
+    "focused_passed": 75,
+    "new_module_statements": 92,
+    "new_module_branches": 48,
+    "statement_and_branch_percent": 100
+  },
+  "review": "Opus5.5high; findings and scoped dispositions retained with private evidence",
+  "pending": [
+    "GPU execution of prepared recipe",
+    "runtime and asset identity checks",
+    "complete native source/dependency closure",
+    "end-to-end launch and recovery ergonomics"
+  ]
+}
