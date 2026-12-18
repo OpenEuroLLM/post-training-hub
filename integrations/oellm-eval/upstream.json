@@ -1,7 +1,7 @@
 {
   "focused_tests": {
     "command": "python -m pytest -q tests/test_posttrain_eval.py tests/test_posttrain_selection.py tests/test_posttrain_subsets.py tests/test_posttrain_routes.py tests/test_posttrain_combine.py tests/test_posttrain_translation.py tests/test_posttrain_maime.py tests/test_posttrain_instructions.py tests/test_posttrain_instruction_worker.py tests/test_posttrain_instruction_sources.py tests/test_posttrain_lid.py tests/test_posttrain_model.py tests/test_posttrain_retention.py tests/test_posttrain_output_diagnostics.py tests/test_posttrain_ruler.py",
-    "latest_count": 408,
+    "latest_count": 421,
     "scoring_subsets_instructions_model_identity_native_routes_coverage": {
       "branches": 506,
       "percent": 100,
@@ -30,13 +30,19 @@
       "statements": 282,
       "branches": 46,
       "percent": 100
+    },
+    "cli_route_coverage": {
+      "statements": 302,
+      "branches": 90,
+      "percent": 100,
+      "tests": 93
     }
   },
-  "integration_commit": "7894a1cadfb58aec02354e92f4a959a6ed7771d6",
-  "integration_tree": "33fb26794ca48e14a813d41d20259776c593990d",
+  "integration_commit": "f4efa25c0f89b2f7f21e56ff200d9aeb7759dc79",
+  "integration_tree": "d0772ccafe5711c78230e0f831f76db99c79e52b",
   "patch_applies_cleanly": true,
   "patch_file": "taskboard.patch",
-  "patch_sha256": "4b1b2a2fdd2556c2f0b576a881b2fea77755287f43a55d5181d15eab50f98bde",
+  "patch_sha256": "3b89c6c0bafac0f0c95d3a2ccf31bd4b1c428f6b9f983cec57474d0f5eb55e4c",
   "qualification_ledgers": [
     "qualification/native-routes-20261217.json",
     "qualification/sampled-selection-20261217.json",
@@ -54,10 +60,11 @@
     "qualification/native-model-identity-20261217.json",
     "qualification/native-likelihoods-20261218.json",
     "qualification/output-diagnostics-20261218.json",
-    "qualification/ruler-native-20261218.json"
+    "qualification/ruler-native-20261218.json",
+    "qualification/native-cli-hooks-20261218.json"
   ],
   "repository": "https://github.com/OpenEuroLLM/oellm-eval",
-  "reproduced_tree": "33fb26794ca48e14a813d41d20259776c593990d",
+  "reproduced_tree": "d0772ccafe5711c78230e0f831f76db99c79e52b",
   "review": {
     "checkpoint_identity_review": {
       "artifact_scope": "full inference export bytes; path and timestamp independent; not weight-only equivalence or authenticated endpoint evidence",
@@ -96,6 +103,18 @@
         "fullmodel pin acrosspreflight",
         "explicit boolean BOS option transport"
       ]
+    },
+    "ruler_cli_followup": {
+      "verdict": "scoped_CPU_correction_approved",
+      "independent_tests": 13,
+      "actual_native_task_checks": {
+        "variants": 8,
+        "documents": 16,
+        "builtin_override_verified": true
+      },
+      "focused_route_retention_tests": 93,
+      "coverage_percent": 100,
+      "GPU_corrected_route": "not_run"
     }
   },
   "runtime_notes": [
@@ -110,7 +129,8 @@
     "The original real base completed the same 64-item retention screen with no infrastructure loss. Its tokenizer/template was rebuilt from original pinned inputs using native build_tokenizer plus the production consumer binding, without taking artifacts from the synthetic capacity checkpoint. Exact vocabulary/template and bounded token/render parity passed. Sampled subset preparation now also uses bounded heaps and optional explicit source budgets instead of prototype ceilings.",
     "Native MCQ normalization now rejects nonfinite raw/filtered likelihoods, malformed greedy flags and mismatched retained request/response counts. Native lm-eval CPU inference passed its actual serialized argument mapping and --samples file-path interface. All 128 retained LUMI base/capacity sample records pass the new checks. Logs stream from disk. GPU SFT execution of this convenience route is staged separately.",
     "Sampled output facts now expose empty, whitespace-only and captured single-token repetitions without changing benchmark grades or selection. Replaying original SFT output identified 70/192 AIME and 33/36 WMT repetitive whitespace completions; original receipts remain unchanged. GPU generation uses the original source revision, separate from this CPU diagnostic adapter.",
-    "Native RULER NIAH preparation freezes8variants with a reference tokenizer, exact native sources/scorer and English punkt resource pins. Independent CPU preparations reproduced every retained case; native TaskManager loaded/scored16reference rows and matched candidate preflight prompt construction. Everyday evaluate checks candidate token budgets and unchanged model identity before native transport. Actual new-routeGPU trial remains separately recorded."
+    "Native RULER NIAH preparation freezes8variants with a reference tokenizer, exact native sources/scorer and English punkt resource pins. Independent CPU preparations reproduced every retained case; native TaskManager loaded/scored16reference rows and matched candidate preflight prompt construction. Everyday evaluate checks candidate token budgets and unchanged model identity before native transport. Actual new-routeGPU trial remains separately recorded.",
+    "First RULER GPU smoke at 7894a1c generated 8 NIAH items but all native grades failed: direct-YAML CLI resolves !function hooks as strings. f4efa25 selects pinned named tasks with ambiguity guards; actual CPU CLI resolution and instantiated task scoring pass, including built-in-name override. No raw outputs survived pre-capture grader exceptions, so no rescoring or corrected GPU qualification is claimed."
   ],
   "schema_version": 1,
   "scope": {

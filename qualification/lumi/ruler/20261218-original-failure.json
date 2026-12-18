@@ -1,0 +1,66 @@
+{
+  "benchmarks": {
+    "niah_multikey_1-4096": {
+      "expected": 1,
+      "infra_loss_rate": 1.0,
+      "score": null,
+      "scored": 0
+    },
+    "niah_multikey_2-4096": {
+      "expected": 1,
+      "infra_loss_rate": 1.0,
+      "score": null,
+      "scored": 0
+    },
+    "niah_multikey_3-4096": {
+      "expected": 1,
+      "infra_loss_rate": 1.0,
+      "score": null,
+      "scored": 0
+    },
+    "niah_multiquery-4096": {
+      "expected": 1,
+      "infra_loss_rate": 1.0,
+      "score": null,
+      "scored": 0
+    },
+    "niah_multivalue-4096": {
+      "expected": 1,
+      "infra_loss_rate": 1.0,
+      "score": null,
+      "scored": 0
+    },
+    "niah_single_1-4096": {
+      "expected": 1,
+      "infra_loss_rate": 1.0,
+      "score": null,
+      "scored": 0
+    },
+    "niah_single_2-4096": {
+      "expected": 1,
+      "infra_loss_rate": 1.0,
+      "score": null,
+      "scored": 0
+    },
+    "niah_single_3-4096": {
+      "expected": 1,
+      "infra_loss_rate": 1.0,
+      "score": null,
+      "scored": 0
+    }
+  },
+  "elapsed_seconds": 376.45829463005066,
+  "experiment_only": true,
+  "model_identity": "sha256:3568ca959a7c43e169edb95efc50ab823155ecc57a07c4b01fff4fcb72bfc478",
+  "population_id": "sha256:a8f21f619a9338e3699f0dbdc4fbfa1c66bfe0d802b8acbdbec9a1cc06503f16",
+  "protocol_id": "sha256:bbc9b00a5bf8c3676774e0c2f95963e5bd2d2b7dca417f905d055ba3818e7418",
+  "release_eligible": false,
+  "scheduler": {
+    "SLURM_JOB_ID": "24599976",
+    "SLURM_STEP_ID": "33"
+  },
+  "scope": "One real GPU case in each of8nativeNIAH variants at nominal4096; not fullRULER or long-context capacity",
+  "source_commit": "7894a1cadfb58aec02354e92f4a959a6ed7771d6",
+  "status": "failed",
+  "training_simulation": null
+}

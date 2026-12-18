@@ -618,10 +618,10 @@ index 0000000..aa359f4
 +Freeze the comparison policy before viewing any candidate scores.
 diff --git a/docs/posttrain-ruler.md b/docs/posttrain-ruler.md
 new file mode 100644
-index 0000000..3a2b10a
+index 0000000..88a0c8a
 --- /dev/null
 +++ b/docs/posttrain-ruler.md
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,68 @@
 +# Check long-context retrieval with native RULER
 +
 +Prepare one shared NIAH population, then evaluate every checkpoint against it.
@@ -678,8 +678,10 @@ index 0000000..3a2b10a
 +prepared population.
 +
 +CPU qualification covers actual preparation, deterministic regeneration,
-+native task loading, reference scoring and prompt-length checks. GPU execution
-+of this new route remains pending. Use the separate runtime qualification before
++native task loading, reference scoring and prompt-length checks. The first GPU
++smoke reached generation in all eight variants but failed grading because the
++harness direct-YAML CLI dropped function hooks. The corrected named-task route
++passes instantiated CPU scoring; a new GPU run remains pending. Use the separate runtime qualification before
 +drawing conclusions about long-context model performance.
 +
 +`bind` is an advanced portable-authoring command; using its output through the
@@ -4991,10 +4993,10 @@ index 0000000..f69e155
 +    raise SystemExit(main())
 diff --git a/oellm/posttrain_routes.py b/oellm/posttrain_routes.py
 new file mode 100644
-index 0000000..a3f2585
+index 0000000..261db2b
 --- /dev/null
 +++ b/oellm/posttrain_routes.py
-@@ -0,0 +1,682 @@
+@@ -0,0 +1,706 @@
 +"""Run bounded native lm-eval tasks and retain their per-item scores.
 +
 +Task authors supply native YAML referring to local JSON/JSONL snapshots. This
@@ -5240,7 +5242,12 @@ index 0000000..a3f2585
 +        _need(
 +            isinstance(job.get("language"), str) and job["language"], "Declare language"
 +        )
-+        _need(isinstance(job.get("task"), str) and job["task"], "Declare native task")
++        _need(
++            isinstance(job.get("task"), str)
++            and re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", job["task"])
++            and not job["task"].endswith(".yaml"),
++            "Declare one literal native task name without path, glob or comma",
++        )
 +        _need(
 +            isinstance(job.get("metric"), str) and job["metric"], "Declare native metric"
 +        )
@@ -5251,6 +5258,21 @@ index 0000000..a3f2585
 +        task_path = Path(job["task_file"]).resolve()
 +        _need(file_identity(task_path) == job["task_sha256"], "Native task YAML changed")
 +        task = yaml.load(task_path.read_text(), Loader=_TaskLoader)
++        # Native named-task loading scans this directory. Refuse another local
++        # task/group/tag that could replace the explicitly pinned definition.
++        for sibling in task_path.parent.rglob("*.yaml"):
++            if sibling.resolve() == task_path:
++                continue
++            definition = yaml.load(sibling.read_text(), Loader=_TaskLoader)
++            _need(
++                isinstance(definition, dict)
++                and job["task"] not in (definition.get("task"), definition.get("group"))
++                and job["task"] not in (
++                    [definition["tag"]] if isinstance(definition.get("tag"), str)
++                    else definition.get("tag") or []
++                ),
++                "Ambiguous native task directory; use unique task, group and tag names",
++            )
 +        _need(
 +            job.get("code_files", {}) == _task_code(task_path, task),
 +            "Native task Python code changed or is unpinned; prepare a new request",
@@ -5340,8 +5362,12 @@ index 0000000..a3f2585
 +        request.get("backend", "hf"),
 +        "--model_args",
 +        json.dumps(arguments, separators=(",", ":")),
++        # The harness CLI's direct-YAML path loses callable !function hooks.
++        # Let TaskManager load the named task from its pinned input directory.
++        "--include_path",
++        str(Path(job["task_file"]).resolve().parent),
 +        "--tasks",
-+        str(Path(job["task_file"]).resolve()),
++        job["task"],
 +        "--num_fewshot",
 +        str(job["num_fewshot"]),
 +        "--samples",
@@ -11659,6 +11685,111 @@ index 0000000..7e9d71c
 +    parser.add_argument("--output", type=Path, required=True)
 +    args = parser.parse_args()
 +    qualify(args.source_root, args.output)
+diff --git a/qualification/native-cli-hooks-20261218.json b/qualification/native-cli-hooks-20261218.json
+new file mode 100644
+index 0000000..9d78bf4
+--- /dev/null
++++ b/qualification/native-cli-hooks-20261218.json
+@@ -0,0 +1,99 @@
++{
++  "custom_overrides_builtin_verified": true,
++  "scope": "CPU CLI task resolution and instantiated native task scoring",
++  "simulation": false,
++  "gpu_execution_qualified": false,
++  "cases": [
++    {
++      "task": "niah_single_1_4096",
++      "documents": 2,
++      "task_sha256": "sha256:f02add14f870081953d3154d7ef8d37f4e2875353fb67e818c10cf8550936c9a",
++      "custom_scorer_callable": true,
++      "positive_scores": 1.0,
++      "negative_scores": 0.0,
++      "aggregate": 0.5
++    },
++    {
++      "task": "niah_single_2_4096",
++      "documents": 2,
++      "task_sha256": "sha256:4707560ab495187c1c7b2fa52d8cbf7044436fe36a66fc6d7148aa04326d655f",
++      "custom_scorer_callable": true,
++      "positive_scores": 1.0,
++      "negative_scores": 0.0,
++      "aggregate": 0.5
++    },
++    {
++      "task": "niah_single_3_4096",
++      "documents": 2,
++      "task_sha256": "sha256:c4029774b979adaafefa0340515c2232fb18d4d61333112c33654073e2ea8ce4",
++      "custom_scorer_callable": true,
++      "positive_scores": 1.0,
++      "negative_scores": 0.0,
++      "aggregate": 0.5
++    },
++    {
++      "task": "niah_multikey_1_4096",
++      "documents": 2,
++      "task_sha256": "sha256:57e416272359900e672ad28d1f882b6beaa370d4ac99b008d4cae844602c4520",
++      "custom_scorer_callable": true,
++      "positive_scores": 1.0,
++      "negative_scores": 0.0,
++      "aggregate": 0.5
++    },
++    {
++      "task": "niah_multikey_2_4096",
++      "documents": 2,
++      "task_sha256": "sha256:35bf30e06a689744e9cda818c055659497a1470202eb5c0af8d7a221217c29c1",
++      "custom_scorer_callable": true,
++      "positive_scores": 1.0,
++      "negative_scores": 0.0,
++      "aggregate": 0.5
++    },
++    {
++      "task": "niah_multikey_3_4096",
++      "documents": 2,
++      "task_sha256": "sha256:f5bd5c4a5ed3caa7e46b65ce039e248f6df99f743fdbdda5271fd9051e7bb2aa",
++      "custom_scorer_callable": true,
++      "positive_scores": 1.0,
++      "negative_scores": 0.0,
++      "aggregate": 0.5
++    },
++    {
++      "task": "niah_multivalue_4096",
++      "documents": 2,
++      "task_sha256": "sha256:c76509c85da2a481dc964307042e7e24c8ab19135cd6fc4df00f982493367fec",
++      "custom_scorer_callable": true,
++      "positive_scores": 1.0,
++      "negative_scores": 0.0,
++      "aggregate": 0.5
++    },
++    {
++      "task": "niah_multiquery_4096",
++      "documents": 2,
++      "task_sha256": "sha256:f11f15928227f7011e7be292eaca265fdf6f4450cc0bd279b08345b1966630f8",
++      "custom_scorer_callable": true,
++      "positive_scores": 1.0,
++      "negative_scores": 0.0,
++      "aggregate": 0.5
++    }
++  ],
++  "original_failure": {
++    "native_custom_hook_callable": false,
++    "error": "'NoneType' object is not callable",
++    "scope": "Actual CLI task resolution and instantiated native process_results CPU reproduction"
++  },
++  "tests": {
++    "native_posttrain_suite": 421,
++    "focused_route_retention_tests": 93,
++    "focused_module_statements": 302,
++    "focused_module_branches": 90,
++    "statement_and_branch_coverage_percent": 100
++  },
++  "gpu_correction_verified": false,
++  "independent_review": {
++    "reviewer": "site review agent",
++    "verdict": "scoped CPU correction approved",
++    "independently_rerun_tests": 13,
++    "scope": "CLI custom-hook binding, name/collision guards, actual instantiated CPU scoring; no GPU qualification"
++  }
++}
 diff --git a/qualification/native-hook-20261217.json b/qualification/native-hook-20261217.json
 new file mode 100644
 index 0000000..b423d7f
@@ -11824,6 +11955,87 @@ index 0000000..8f93cdd
 +  }
 +}
 \ No newline at end of file
+diff --git a/qualification/native_hook_cli.py b/qualification/native_hook_cli.py
+new file mode 100644
+index 0000000..e37fdbe
+--- /dev/null
++++ b/qualification/native_hook_cli.py
+@@ -0,0 +1,75 @@
++"""CPU regression of native CLI task resolution and instantiated RULER scoring.
++
++Run with the retained RULER request and the site's eval-base dependencies. This
++loads no model, generates no completions and does not qualify GPU execution.
++"""
++import argparse
++import json
++import inspect
++import shutil
++import tempfile
++import yaml
++from pathlib import Path
++
++from lm_eval.config.evaluate_config import EvaluatorConfig
++from oellm import posttrain_routes as routes
++
++
++def check(request):
++    observations = []
++    for job in request['jobs']:
++        # Exercise the exact CLI task-selection fields emitted by our producer.
++        argv = routes.command(request, job, Path('/unused/samples'), '/unused/output')
++        cfg = EvaluatorConfig(
++            tasks=[argv[argv.index('--tasks') + 1]],
++            include_path=argv[argv.index('--include_path') + 1],
++        )
++        manager = cfg.process_tasks()
++        task = manager.load_task_or_group(cfg.tasks)[job['task']]
++        pinned = yaml.load(Path(job['task_file']).read_text(), Loader=routes._TaskLoader)
++        assert task.config.dataset_kwargs == pinned['dataset_kwargs']
++        assert task.config.doc_to_text == pinned['doc_to_text']
++        assert Path(inspect.getsourcefile(task.config.process_results)).resolve() == Path(job['task_file']).parent / 'common_utils.py'
++        assert callable(task.config.process_results)
++        assert callable(task.aggregation()[job['metric']])
++        scores = []
++        for doc in task.eval_docs:
++            positive = task.process_results(doc, [' '.join(doc['outputs'])])[job['metric']]
++            negative = task.process_results(doc, [''])[job['metric']]
++            assert positive == 1.0 and negative == 0.0
++            scores.extend([positive, negative])
++        assert task.aggregation()[job['metric']](scores) == 0.5
++        observations.append({'task': job['task'], 'documents': len(scores) // 2,
++                             'task_sha256': job['task_sha256'],
++                             'custom_scorer_callable': True,
++                             'positive_scores': 1.0, 'negative_scores': 0.0,
++                             'aggregate': 0.5})
++    # CLI includes built-in tasks; prove a pinned local task takes precedence.
++    from oellm.posttrain_ruler import _Dumper
++    with tempfile.TemporaryDirectory() as temporary:
++        root = Path(temporary)
++        job = request['jobs'][0]
++        task_path = Path(job['task_file'])
++        definition = yaml.load(task_path.read_text(), Loader=routes._TaskLoader)
++        definition['task'] = 'hellaswag'
++        (root / 'task.yaml').write_text(yaml.dump(definition, Dumper=_Dumper))
++        shutil.copy2(task_path.parent / 'common_utils.py', root / 'common_utils.py')
++        cfg = EvaluatorConfig(tasks=['hellaswag'], include_path=str(root))
++        manager = cfg.process_tasks()
++        custom = manager.load_task_or_group(cfg.tasks)['hellaswag']
++        assert custom.config.dataset_kwargs == definition['dataset_kwargs']
++        assert callable(custom.config.process_results)
++        assert Path(inspect.getsourcefile(custom.config.process_results)).resolve() == root / 'common_utils.py'
++        doc = custom.eval_docs[0]
++        assert custom.process_results(doc, [' '.join(doc['outputs'])])[job['metric']] == 1.0
++    return {'custom_overrides_builtin_verified': True, 'scope': 'CPU CLI task resolution and instantiated native task scoring',
++            'simulation': False, 'gpu_execution_qualified': False,
++            'cases': observations}
++
++
++if __name__ == '__main__':
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('request', type=Path)
++    parser.add_argument('--output', type=Path, required=True)
++    args = parser.parse_args()
++    routes._write(args.output, check(routes._json(args.request)))
 diff --git a/qualification/native_routes.py b/qualification/native_routes.py
 new file mode 100644
 index 0000000..78f9781
@@ -12219,10 +12431,10 @@ index 0000000..ac5a368
 +    qualify(parser.parse_args().output.resolve())
 diff --git a/qualification/ruler-native-20261218.json b/qualification/ruler-native-20261218.json
 new file mode 100644
-index 0000000..413933e
+index 0000000..98da070
 --- /dev/null
 +++ b/qualification/ruler-native-20261218.json
-@@ -0,0 +1,93 @@
+@@ -0,0 +1,104 @@
 +{
 +  "schema_version": 1,
 +  "scope": "Native RULER NIAH CPU preparation, source binding, prompt and scorer checks; actual GPU execution remains pending",
@@ -12314,7 +12526,18 @@ index 0000000..413933e
 +    "Candidate tokenizer prediction does not qualify actual backend tokenization for new model families",
 +    "Advanced bind plus generic routes bypasses the everyday candidate preflight",
 +    "No upstream publication or release approval"
-+  ]
++  ],
++  "gpu_followup": {
++    "status": "failed",
++    "native_commit": "7894a1cadfb58aec02354e92f4a959a6ed7771d6",
++    "scheduler_step": "24599976.33",
++    "scored_items": 0,
++    "expected_items": 8,
++    "cause": "Direct-YAML CLI loses custom callable hooks",
++    "response_capture": "Missing: grader crashed before native sample output persistence",
++    "corrected_cli_cpu_evidence": "qualification/native-cli-hooks-20261218.json",
++    "corrected_gpu_execution": "not_run"
++  }
 +}
 diff --git a/qualification/sampled-selection-20261217.json b/qualification/sampled-selection-20261217.json
 new file mode 100644
@@ -16349,10 +16572,10 @@ index 0000000..65e29b9
 +        diagnostics.verify([row], [raw])
 diff --git a/tests/test_posttrain_retention.py b/tests/test_posttrain_retention.py
 new file mode 100644
-index 0000000..a76bcb5
+index 0000000..4d455bf
 --- /dev/null
 +++ b/tests/test_posttrain_retention.py
-@@ -0,0 +1,312 @@
+@@ -0,0 +1,318 @@
 +"""Native templates, separate fewshot sources and portable frozen windows."""
 +
 +import copy
@@ -16606,7 +16829,13 @@ index 0000000..a76bcb5
 +    )
 +
 +    def producer(argv, **kwargs):
-+        task = yaml.safe_load(Path(argv[argv.index("--tasks") + 1]).read_text())
++        task = next(
++            definition
++            for path in Path(argv[argv.index("--include_path") + 1]).glob("*.yaml")
++            if (definition := yaml.safe_load(path.read_text()))["task"]
++            == argv[argv.index("--tasks") + 1]
++        )
++        assert task["task"] == argv[argv.index("--tasks") + 1]
 +        selected = json.loads(Path(argv[argv.index("--samples") + 1]).read_text())[
 +            task["task"]
 +        ]
@@ -16667,10 +16896,10 @@ index 0000000..a76bcb5
 +        )
 diff --git a/tests/test_posttrain_routes.py b/tests/test_posttrain_routes.py
 new file mode 100644
-index 0000000..3f942d0
+index 0000000..96cf680
 --- /dev/null
 +++ b/tests/test_posttrain_routes.py
-@@ -0,0 +1,625 @@
+@@ -0,0 +1,649 @@
 +"""Fixed subsets, native invocation and failures without model/data downloads."""
 +
 +import copy
@@ -16747,6 +16976,8 @@ index 0000000..3f942d0
 +    assert kwargs["env"]["PYTHONDONTWRITEBYTECODE"] == "1"
 +    assert argv[1:4] == ["-m", "lm_eval", "run"]
 +    assert "--limit" not in argv
++    assert argv[argv.index("--tasks") + 1] == "bounded"
++    assert Path(argv[argv.index("--include_path") + 1]).name == "task-inputs"
 +    assert json.loads(Path(argv[argv.index("--samples") + 1]).read_text()) == {
 +        "bounded": [0, 1]
 +    }
@@ -17296,6 +17527,28 @@ index 0000000..3f942d0
 +            routes._validate_likelihoods(row, {"output_type": "multiple_choice"}, False)
 +    else:
 +        routes._validate_likelihoods(row, {"output_type": "multiple_choice"}, False)
++
++
++@pytest.mark.parametrize("name", ["*", "bounded,other", "../bounded", "bounded.yaml", ""])
++def test_named_task_rejects_cli_patterns(route_request, name):
++    route_request["jobs"][0]["task"] = name
++    with pytest.raises(ValueError, match="literal native task"):
++        routes.validate_request(route_request)
++
++
++@pytest.mark.parametrize("definition", [{"task": "bounded"}, {"group": "bounded"}, {"tag": ["bounded"]}, {"tag": "bounded"}, ["invalid"]])
++def test_named_task_rejects_sibling_shadowing(route_request, definition):
++    task = Path(route_request["jobs"][0]["task_file"])
++    (task.parent / "shadow.yaml").write_text(yaml.safe_dump(definition))
++    with pytest.raises(ValueError, match="Ambiguous native task directory"):
++        routes.validate_request(route_request)
++
++
++@pytest.mark.parametrize("tag", [None, "mybounded", ["mybounded"]])
++def test_named_task_optional_tags_are_exact(route_request, tag):
++    task = Path(route_request["jobs"][0]["task_file"])
++    (task.parent / "other.yaml").write_text(yaml.safe_dump({"task": "other", "tag": tag}))
++    routes.validate_request(route_request)
 diff --git a/tests/test_posttrain_ruler.py b/tests/test_posttrain_ruler.py
 new file mode 100644
 index 0000000..405902b

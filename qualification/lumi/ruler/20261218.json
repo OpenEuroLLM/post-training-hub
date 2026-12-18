@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "status": "failed",
+  "scope": "Eight native NIAH variants, one GPU case each, nominal4096",
+  "simulation": null,
+  "actual_gpu_execution": true,
+  "release_eligible": false,
+  "scheduler": {
+    "job_id": "24599976",
+    "step_id": "33"
+  },
+  "source_commit": "7894a1cadfb58aec02354e92f4a959a6ed7771d6",
+  "native_process_exit_code": 1,
+  "elapsed_seconds": 397.4408586025238,
+  "expected_items": 8,
+  "scored_items": 0,
+  "infrastructure_loss_rate": 1.0,
+  "failure": "Direct YAML CLI selection left process_results and aggregation as string paths; all eight jobs failed after generation at the native grader",
+  "raw_generated_outputs_retained": false,
+  "rescoring_without_regeneration_possible": false,
+  "output_capture_gap": "Native lm-eval saves sample outputs after scoring; a custom-grader exception discarded the generated answers. No answers can be recovered from retained stdout/stderr.",
+  "evidence_archive": {
+    "name": "ruler-gpu-v1-failed-results.tar.gz",
+    "bytes": 176892,
+    "sha256": "d34b3d113f04a03f06bd883672ec5e050f61bcf97a21523168af0fc3ba32b619"
+  },
+  "correction": "Use native named task with include_path, reject ambiguous names; instantiated CPU task regression passes. GPU correction unqualified."
+}
