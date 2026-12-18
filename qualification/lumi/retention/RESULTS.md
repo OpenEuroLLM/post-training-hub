@@ -1,5 +1,13 @@
 # Real multilingual retention on LUMI
 
+The original real Prelude base also completed **64 of 64 questions**, with zero
+infrastructure loss, in 158 seconds: Belebele English 12/16, Finnish 12/16,
+Global-MMLU-Lite English 10/16 and German 9/16. Its independently rebuilt
+tokenizer/template passes exact vocabulary/template and bounded rendering checks.
+[`base-checkpoint.json`](base-checkpoint.json) retains its separate real lineage,
+the declared base/SFT EOS configuration difference and evidence identity. The
+real SFT/RL paired comparison is still pending.
+
 The recovered Prelude 9B dense-64K checkpoint completed four native likelihood
 tasks: **64 of 64 real questions scored, with no missing items or process
 failures**, in 235 seconds. This qualifies the stated evaluation path. The

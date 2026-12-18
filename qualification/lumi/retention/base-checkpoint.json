@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "status": "complete",
+  "real_gpu_execution": true,
+  "simulation": false,
+  "model_quality_claim": false,
+  "scope": "Four real native likelihood benchmark subsets; published base with independently rebuilt native tokenizer; not full matrix",
+  "model_identity": "sha256:fc06b0c58ba332c2a24a9227e1ca90783d7b6dc76e53e7813d054e23a6cfcd81",
+  "population_id": "sha256:8fef729ab65001cbb99b005460866da6a76f523a0a8ea0327d20a01c8d7dc9be",
+  "protocol_id": "sha256:743a2098316b06915755e913c4f2e3f3229a3212b572b71ab85b96a175b44a0d",
+  "source_commit": "c7f0b53",
+  "packages": {
+    "torch": "2.10.0+git8514f05",
+    "transformers": "5.12.0",
+    "lm_eval": "0.4.12",
+    "datasets": "5.0.0",
+    "tokenizers": "0.22.2"
+  },
+  "scheduler": {
+    "SLURM_JOB_ID": "24599976",
+    "SLURM_STEP_ID": "4",
+    "SLURM_STEP_GPUS": "0",
+    "ROCR_VISIBLE_DEVICES": "0"
+  },
+  "elapsed_seconds": 158.26094889640808,
+  "benchmarks": {
+    "belebele-en": {
+      "expected": 16,
+      "scored": 16,
+      "score": 0.75,
+      "infra_loss_rate": 0.0,
+      "process_succeeded": true
+    },
+    "belebele-fi": {
+      "expected": 16,
+      "scored": 16,
+      "score": 0.75,
+      "infra_loss_rate": 0.0,
+      "process_succeeded": true
+    },
+    "global-mmlu-lite-en": {
+      "expected": 16,
+      "scored": 16,
+      "score": 0.625,
+      "infra_loss_rate": 0.0,
+      "process_succeeded": true
+    },
+    "global-mmlu-lite-de": {
+      "expected": 16,
+      "scored": 16,
+      "score": 0.5625,
+      "infra_loss_rate": 0.0,
+      "process_succeeded": true
+    }
+  },
+  "reported_device_name": "",
+  "evidence_archive": {
+    "name": "base-retention-evidence.tar.gz",
+    "sha256": "6cf836a30477cc3dc29d7c96b4d0aaf11fc46e661079c2f03b71094ffd221943",
+    "bytes": 133964,
+    "storage": "retained private qualification artifacts",
+    "includes_model_weights": false
+  },
+  "release_eligible": false,
+  "full_matrix_complete": false,
+  "paired_comparison_complete": false,
+  "cross_environment_parity_qualified": false,
+  "baseline_setup": {
+    "original_model_weights_unchanged": true,
+    "tokenizer_built_from_original_pinned_sources": true,
+    "native_builder_then_production_consumer_binding": true,
+    "synthetic_descendant_artifacts_used_as_inputs": false,
+    "model_config_eos_token_id": 2,
+    "tokenizer_eos_token_id": 4,
+    "native_sft_model_config_eos_token_id": 4,
+    "likelihood_uses_generation_stops": false,
+    "parity_checks": [
+      "exact vocabulary",
+      "exact template",
+      "EOS and PAD IDs",
+      "bounded text token IDs",
+      "bounded chat rendered token IDs"
+    ],
+    "initial_failed_template_parity_attempt_preserved": true
+  }
+}

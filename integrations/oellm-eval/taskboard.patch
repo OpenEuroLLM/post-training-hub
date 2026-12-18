@@ -6241,10 +6241,10 @@ index 0000000..98cb259
 +    main()
 diff --git a/oellm/posttrain_subsets.py b/oellm/posttrain_subsets.py
 new file mode 100644
-index 0000000..4189511
+index 0000000..75f1fa7
 --- /dev/null
 +++ b/oellm/posttrain_subsets.py
-@@ -0,0 +1,230 @@
+@@ -0,0 +1,250 @@
 +"""Prepare fixed, language/tier-stratified subsets for sampled evaluations.
 +
 +Selection is deterministic over a declared bounded source window. The manifest
@@ -6254,6 +6254,7 @@ index 0000000..4189511
 +
 +import argparse
 +import hashlib
++import heapq
 +import itertools
 +import json
 +from collections import defaultdict
@@ -6262,17 +6263,30 @@ index 0000000..4189511
 +from oellm.posttrain_io import read_jsonl, save, sha, write_jsonl
 +
 +
-+def select_rows(rows, per_group, seed=0, maximum_rows=10000, maximum_bytes=16_000_000):
-+    if type(per_group) is not int or not 1 <= per_group <= 1000 or type(seed) is not int:
-+        raise ValueError("per_group must be 1..1000 and seed must be an integer")
-+    groups, seen, total = defaultdict(list), set(), 0
++class _LargestRankFirst:
++    """A bounded heap keeps the least preferred retained rank at its root."""
++
++    def __init__(self, rank, key, row):
++        self.order, self.row = (rank, key), row
++
++    def __lt__(self, other):
++        return self.order > other.order
++
++
++def select_rows(rows, per_group, seed=0, maximum_rows=None, maximum_bytes=None):
++    if type(per_group) is not int or per_group < 1 or type(seed) is not int:
++        raise ValueError("per_group must be positive and seed must be an integer")
++    for budget in (maximum_rows, maximum_bytes):
++        if budget is not None and (type(budget) is not int or budget < 1):
++            raise ValueError("Optional source budgets must be positive integers")
++    groups, counts, seen, total = defaultdict(list), defaultdict(int), set(), 0
 +    for index, row in enumerate(rows):
 +        raw = json.dumps(row, ensure_ascii=False, allow_nan=False).encode()
 +        total += len(raw)
-+        if index >= maximum_rows or total > maximum_bytes or len(raw) > 256_000:
-+            raise ValueError(
-+                "Source window exceeds the row/byte bound; reduce scan_limit"
-+            )
++        if (maximum_rows is not None and index >= maximum_rows) or (
++            maximum_bytes is not None and total > maximum_bytes
++        ):
++            raise ValueError("Source window exceeds the explicit row/byte budget")
 +        key = row["key"]
 +        if not isinstance(key, str) or not key or key in seen:
 +            raise ValueError("Missing or duplicate source problem key")
@@ -6286,20 +6300,26 @@ index 0000000..4189511
 +        rank = hashlib.sha256(
 +            json.dumps([seed, key], separators=(",", ":")).encode()
 +        ).hexdigest()
-+        groups[group].append((rank, key, row))
++        entry = _LargestRankFirst(rank, key, row)
++        heap = groups[group]
++        counts[group] += 1
++        if len(heap) < per_group:
++            heapq.heappush(heap, entry)
++        elif entry.order < heap[0].order:
++            heapq.heapreplace(heap, entry)
 +    if not groups:
 +        raise ValueError("No source problems")
 +    selected, strata = [], []
 +    for group, entries in sorted(groups.items(), key=lambda item: str(item[0])):
-+        chosen = sorted(entries)[:per_group]
-+        selected.extend(row for _, _, row in chosen)
++        chosen = sorted(entries, key=lambda entry: entry.order)
++        selected.extend(entry.row for entry in chosen)
 +        strata.append(
 +            {
 +                "benchmark": group[0],
 +                "language": group[1],
 +                "tier": group[2],
 +                **({"cohort": group[3]} if group[3] is not None else {}),
-+                "observed": len(entries),
++                "observed": counts[group],
 +                "selected": len(chosen),
 +                "requested": per_group,
 +            }
@@ -6405,8 +6425,8 @@ index 0000000..4189511
 +
 +    from oellm.posttrain_eval import load_suite
 +
-+    if type(scan_limit) is not int or not per_group <= scan_limit <= 1000:
-+        raise ValueError("scan_limit must be between per_group and 1000")
++    if type(scan_limit) is not int or scan_limit < per_group:
++        raise ValueError("scan_limit must be an integer at least per_group")
 +    suite = load_suite(suite_path)
 +    names = names or [
 +        name for name, spec in suite["benchmarks"].items() if spec["role"] == "dev"
@@ -16656,10 +16676,10 @@ index 0000000..b91724c
 +        select([left, right], policy())
 diff --git a/tests/test_posttrain_subsets.py b/tests/test_posttrain_subsets.py
 new file mode 100644
-index 0000000..8bface9
+index 0000000..f9b8d74
 --- /dev/null
 +++ b/tests/test_posttrain_subsets.py
-@@ -0,0 +1,243 @@
+@@ -0,0 +1,294 @@
 +import json
 +import runpy
 +import sys
@@ -16838,7 +16858,7 @@ index 0000000..8bface9
 +    prepare_subset(tmp_path / "prepared", None, ["aime_2025"], 2, 5, 464)
 +    assert observed == list(range(5))
 +    with pytest.raises(ValueError, match="scan_limit"):
-+        prepare_subset(tmp_path / "bad", None, ["aime_2025"], 2, 1001)
++        prepare_subset(tmp_path / "bad", None, ["aime_2025"], 2, 1)
 +    monkeypatch.setattr(
 +        sys,
 +        "argv",
@@ -16903,6 +16923,57 @@ index 0000000..8bface9
 +    )
 +    with pytest.raises(ValueError, match="development or sanity"):
 +        subset_prepared(source, tmp_path / "selected", 2)
++
++
++def test_long_context_source_rows_and_larger_explicit_subsets_are_supported():
++    import hashlib
++
++    source = [
++        {
++            "key": f"long/{index}",
++            "benchmark": "long",
++            "language": "en",
++            "prompt": "context" * (40000 if index == 0 else 1),
++        }
++        for index in range(1101)
++    ]
++    selected, strata = select_rows(iter(source), 1001, seed=464)
++    expected = sorted(
++        source,
++        key=lambda row: (
++            hashlib.sha256(
++                json.dumps([464, row["key"]], separators=(",", ":")).encode()
++            ).hexdigest(),
++            row["key"],
++        ),
++    )[:1001]
++    assert selected == sorted(expected, key=lambda row: row["key"])
++    assert strata[0]["observed"] == 1101 and strata[0]["selected"] == 1001
++    assert select_rows(reversed(source), 1001, 464)[0] == selected
++
++
++@pytest.mark.parametrize("budget", [0, -1, True, 1.5])
++def test_explicit_source_budget_is_validated(budget):
++    with pytest.raises(ValueError, match="budgets"):
++        select_rows(rows(), 2, maximum_rows=budget)
++
++
++def test_one_source_cannot_mix_revisions_in_a_round(tmp_path, monkeypatch):
++    from oellm.posttrain_subsets import prepare_subset
++
++    monkeypatch.setattr(
++        pe,
++        "load_suite",
++        lambda _: {
++            "benchmarks": {
++                "one": {"role": "dev", "dataset": "shared/source", "revision": "a" * 40},
++                "two": {"role": "dev", "dataset": "shared/source", "revision": "b" * 40},
++            }
++        },
++    )
++    with pytest.raises(ValueError, match="Conflicting revisions"):
++        prepare_subset(tmp_path / "mixed", None, ["one", "two"], 2, scan_limit=1101)
++    assert not (tmp_path / "mixed").exists()
 diff --git a/tests/test_posttrain_translation.py b/tests/test_posttrain_translation.py
 new file mode 100644
 index 0000000..f5fc242
