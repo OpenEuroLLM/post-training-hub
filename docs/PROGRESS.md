@@ -41,9 +41,12 @@ source/sampling joins have dedicated regressions. Its corrected packet now passe
 independently audited: 26 imports, source/API/config checks and isolated signal
 forwarding. The original packet is retained as superseded after a signal-probe
 ownership fix. Allocation 69496 supplies one TensorWave node for at most 90
-minutes; GPU hook, fresh baseline and intervention checks are pending. No GPU
-qualification follows from the CPU preflight. The fresh capture must supply
-execution context; historical missing facts remain unknown.
+minutes. The [tiny GPU hook](../qualification/prime_rl/tensorwave/matched-driver-hook-20261218.json)
+now passes independent raw-tensor and postflight review: logits, gradients, random
+state and sampler outputs remain exact, with ten repeated exact native replays.
+This qualifies the synthetic hook check only. The fresh full-model capture is
+running; intervention and ordinary RL qualification remain pending. Historical
+missing execution context remains unknown.
 
 Fresh [Terra/Luna decision trials](reviews/attention-decision-trials.md) against
 `fd1de38` both reject ordinary RL despite exact replays and passing pooled metrics.

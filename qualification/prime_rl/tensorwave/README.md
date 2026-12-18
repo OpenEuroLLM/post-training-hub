@@ -99,5 +99,9 @@ released at 17:58:20 UTC on 18 December, with successful steps and the original
 failed attempt retained. The next controlled attention experiment has passed
 [actual frozen-container CPU preflight](matched-driver-cpu-20261218.json) with
 native `c878cce`. Independent audit verified imports, exact runtime/source/API
-bindings and in-container signal forwarding. GPU execution of this candidate
-is still pending; the CPU result supplies no numerical qualification.
+bindings and in-container signal forwarding. The subsequent
+[tiny GPU hook check](matched-driver-hook-20261218.json) also passes independent
+raw-artifact review: logits, gradients, random state and sampler outputs remain
+exact, and ten native kernel replays repeat exactly. Three postflight observations
+find no matching or unclassified workers for its completed step. The fresh
+full-model baseline and controlled intervention remain separate checks.

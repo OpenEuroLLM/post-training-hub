@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_matched_driver_hook",
+  "status": "passed",
+  "native_commit": "c878cce3222f0640596a063d268b28286d7c7b81",
+  "bundle_sha256": "d61d8a0b6fb28b32620b7841ef115ec0f500527b5ecbc2f07cee08e546a0ed7f",
+  "scope": "Tiny actual FA2 trainer and preserved-HF/TRITON_ATTN sampler hook noninterference and repeated byte-exact kernel replay; synthetic context bypasses full real parity journal validation; not model parity qualification",
+  "simulation": true,
+  "synthetic_checkpoint": true,
+  "actual_gpu_execution": true,
+  "runtime_qualified": false,
+  "ordinary_rl_qualified": false,
+  "numerical_qualification": false,
+  "started_utc": "2026-12-18T20:09:31.900740Z",
+  "finished_utc": "2026-12-18T20:11:06.542385Z",
+  "elapsed_seconds": 94.63789042178541,
+  "scheduler_step": "69496.0",
+  "scheduler_terminal": "COMPLETED 0:0",
+  "trainer_logits_gradients_rng_exact": true,
+  "sampler_tokens_logprobs_exact": true,
+  "repeated_exact_native_replays": {
+    "trainer": 2,
+    "sampler": 8
+  },
+  "postflight": {
+    "known_pid_starttime_identities": 7,
+    "absent_samples": 3,
+    "scope": "Read-only sampled disappearance of exact step/PID-starttime identities and absence of unclassified processes, with successful scheduler terminal state. No destructor proof, cross-site library equivalence or allocation-release claim."
+  },
+  "archive_sha256": "ea819879a2e420bb9729baab913290bd0dbe6d76dbd3789cc9d63cc305f18aad",
+  "manifest_sha256": "2551a3d53f62b0c4c836a4c1ea563ac4b6f0e0d7815c5882384b90f2044f96ea",
+  "declared_evidence_files": 69,
+  "audit_sha256": "35c273d8043c731b00c3a14f091114d03f2de52ece67824ef2a39ef2bfe2a74d",
+  "postflight_audit_sha256": "6499f536799c4d6faaa11ad1e545c45209ebe1d4a7958a70fb5125a78818c0c5",
+  "retention": "Private raw hook tensors, replay results, process observations and source/runtime pins retained by campaign owner. Full Prelude capture and intervention are separate checks."
+}
