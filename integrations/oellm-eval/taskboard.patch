@@ -441,10 +441,10 @@ index 0000000..a6e1b57
 +scientific validity, or authenticated producer/runtime history.
 diff --git a/docs/posttrain-native-routes.md b/docs/posttrain-native-routes.md
 new file mode 100644
-index 0000000..a576e77
+index 0000000..ad247bf
 --- /dev/null
 +++ b/docs/posttrain-native-routes.md
-@@ -0,0 +1,130 @@
+@@ -0,0 +1,132 @@
 +# Native harness tasks in a selection round
 +
 +Use `posttrain_eval` for the sampled generation/grading route. For existing
@@ -455,6 +455,8 @@ index 0000000..a576e77
 +```bash
 +python -m oellm.posttrain_routes catalog
 +```
++
++For a prepared long-context retrieval subset, use [the RULER NIAH route](posttrain-ruler.md). It reuses these native boundaries and checks candidate token budgets before inference.
 +
 +## Prepare a bounded native case
 +
@@ -614,6 +616,78 @@ index 0000000..aa359f4
 +Taskboard slots. Translations can be correlated. A native zero score still needs
 +trace review before selection; missing work remains missing rather than zero.
 +Freeze the comparison policy before viewing any candidate scores.
+diff --git a/docs/posttrain-ruler.md b/docs/posttrain-ruler.md
+new file mode 100644
+index 0000000..3a2b10a
+--- /dev/null
++++ b/docs/posttrain-ruler.md
+@@ -0,0 +1,66 @@
++# Check long-context retrieval with native RULER
++
++Prepare one shared NIAH population, then evaluate every checkpoint against it.
++This route uses lm-eval's eight native needle-retrieval generators, prompts and
++scorers. It covers the NIAH portion of RULER; it does not represent the full
++benchmark or the full Taskboard long-context slot.
++
++Prepare inputs on a CPU machine with the site's `eval-base` dependencies. Use a
++local fast reference tokenizer and a retained JSON array of essay texts. Keep
++the essay acquisition provenance alongside that file. Set `NLTK_DATA` to the
++site's prepared resource directory; missing English `punkt_tab` resources fail
++before upstream can download anything.
++
++```sh
++python -m oellm.posttrain_ruler prepare \
++  --tokenizer /assets/reference-tokenizer \
++  --essay-source /retained/essays.json \
++  --contexts 4096 --items 2 --seed 464 \
++  --output /retained/ruler-round-01
++```
++
++`--items` selects the number of examples per variant and context. Native context
++choices are 4096, 8192, 16384, 32768, 65536 and 131072. The default two examples
++at 4096 are a rapid development check. The generator's timeout is an execution
++budget (`--timeout`, seconds per variant/context); failed preparation keeps its
++logs and never produces a completed population manifest.
++
++On an allocated GPU in the evaluation environment:
++
++```sh
++python -m oellm.posttrain_ruler evaluate \
++  --source /retained/ruler-round-01 \
++  --model /assets/checkpoint --candidate candidate-a --round-id round-01 \
++  --output /evidence/candidate-a-ruler
++```
++
++The command validates the frozen sources, measures inputs with the candidate's
++tokenizer, runs the native harness and writes `candidate.json` for the existing
++selection scorer. `--subset-items` chooses fewer cases from the retained
++population; use the same seed and subset for every compared checkpoint. Failed
++native work returns a failing exit status while retaining its per-item evidence.
++
++This route uses plain native prompts, no chat template, no added BOS, and 128
++output tokens. Candidate tokenization that exceeds a case's nominal context is
++refused before inference. It never trims a prompt to make a needle fit. Choose a
++new reference population if a different tokenizer needs a different budget.
++
++Nominal context is not a measured sequence length. The manifest and
++`lengths.json` retain the generator's own length alongside the measured input
++plus native answer prefix. Some native variants are substantially shorter than
++their nominal budget. `candidate-token-lengths.jsonl` records the candidate's
++measurements separately. Retained task code, resolved templates, source bytes,
++reference tokenizer semantics, native versions and NLTK tables identify the
++prepared population.
++
++CPU qualification covers actual preparation, deterministic regeneration,
++native task loading, reference scoring and prompt-length checks. GPU execution
++of this new route remains pending. Use the separate runtime qualification before
++drawing conclusions about long-context model performance.
++
++`bind` is an advanced portable-authoring command; using its output through the
++generic harness commands bypasses the candidate preflight. Use `evaluate` for
++the complete path. Preflight records a tokenizer prediction, not observed GPU
++tokenization: new model families or backends still need a runtime check, including
++any native behavior that forces BOS. The checked CPU path covers Prelude-compatible
++HF plain prompts. Model content is pinned across preflight and native execution.
 diff --git a/docs/posttrain-selection.md b/docs/posttrain-selection.md
 new file mode 100644
 index 0000000..7d2a341
@@ -4256,10 +4330,10 @@ index 0000000..23eb503
 +                )
 diff --git a/oellm/posttrain_model.py b/oellm/posttrain_model.py
 new file mode 100644
-index 0000000..7e4713f
+index 0000000..7b63e78
 --- /dev/null
 +++ b/oellm/posttrain_model.py
-@@ -0,0 +1,296 @@
+@@ -0,0 +1,301 @@
 +"""Content identity of a model artifact, independent of training or campaign state.
 +
 +An inventory proves retained bytes, not that an endpoint served those weights.
@@ -4436,7 +4510,12 @@ index 0000000..7e4713f
 +        "max_num_seqs",
 +        "enable_prefix_caching",
 +        "enforce_eager",
++        "add_bos_token",
 +    }
++    need(
++        type(case.get("model_args", {}).get("add_bos_token", False)) is bool,
++        "add_bos_token must be an explicit boolean",
++    )
 +    need(
 +        not set(case.get("model_args", {})) - runtime_args,
 +        "Unsupported model_args: export one complete HF artifact; alternate artifact/tokenizer/config selectors need separate pin support",
@@ -5598,6 +5677,481 @@ index 0000000..a3f2585
 +
 +if __name__ == "__main__":
 +    sys.exit(main())
+diff --git a/oellm/posttrain_ruler.py b/oellm/posttrain_ruler.py
+new file mode 100644
+index 0000000..7ee255c
+--- /dev/null
++++ b/oellm/posttrain_ruler.py
+@@ -0,0 +1,469 @@
++"""Freeze official RULER NIAH inputs once, then run the native harness on them.
++
++The reference tokenizer fixes the comparison population. Nominal length and
++measured plain-text input length are separate; this is the NIAH subset of RULER.
++"""
++
++import argparse
++import importlib.metadata
++import json
++import shutil
++import subprocess
++import sys
++from pathlib import Path
++
++import yaml
++
++from oellm import posttrain_routes as routes
++
++VARIANTS = {
++    "niah_single_1": ("repeat", "words", "numbers", {}),
++    "niah_single_2": ("essay", "words", "numbers", {}),
++    "niah_single_3": ("essay", "words", "uuids", {}),
++    "niah_multikey_1": ("essay", "words", "numbers", {"num_needle_k": 4}),
++    "niah_multikey_2": ("needle", "words", "numbers", {}),
++    "niah_multikey_3": ("needle", "uuids", "uuids", {}),
++    "niah_multivalue": ("essay", "words", "numbers", {"num_needle_v": 4}),
++    "niah_multiquery": ("essay", "words", "numbers", {"num_needle_q": 4}),
++}
++CONTEXTS = (4096, 8192, 16384, 32768, 65536, 131072)
++
++
++class _Dumper(yaml.SafeDumper):
++    """Keep native task-local scorer references as YAML function tags."""
++
++
++_Dumper.add_representer(
++    routes._TaskFunction,
++    lambda dumper, value: dumper.represent_scalar("!function", value),
++)
++
++
++def _generate(spec_path):
++    """Isolated native generator: its retry loop cannot trap the controller."""
++    import random
++
++    import nltk
++    import numpy as np
++
++    # Refuse missing resources before upstream can perform its import-time download.
++    punkt = Path(str(nltk.data.find("tokenizers/punkt_tab/english/")))
++    routes._need(punkt.is_dir(), "Use an unpacked, pinned English punkt_tab resource")
++    from lm_eval.api.task import maybe_delimit
++    from lm_eval.tasks.ruler import common_utils, niah_utils, prepare_niah
++    from transformers import AutoTokenizer
++
++    spec_path = Path(spec_path)
++    spec, output = routes._json(spec_path), spec_path.parent
++    random.seed(spec["seed"])
++    np.random.seed(spec["seed"])
++    tokenizer = AutoTokenizer.from_pretrained(
++        spec["tokenizer"], local_files_only=True, trust_remote_code=False
++    )
++    routes._need(
++        tokenizer.is_fast,
++        "Use a fast reference tokenizer with retained backend semantics",
++    )
++    kind, key, value, extra = VARIANTS[spec["variant"]]
++    haystack = (
++        " ".join(routes._json(spec["essay_source"])).split()
++        if kind == "essay"
++        else prepare_niah.get_haystack(kind)
++    )
++    rows = prepare_niah.generate_samples(
++        haystack,
++        TOKENIZER=tokenizer,
++        max_seq_length=spec["context"],
++        type_haystack=kind,
++        type_needle_k=key,
++        type_needle_v=value,
++        template=niah_utils.TEMPLATE,
++        num_samples=spec["items"],
++        random_seed=spec["seed"],
++        tokens_to_generate=128,
++        **extra,
++    )
++    routes._need(len(rows) == spec["items"], "Native generator omitted requested rows")
++    lengths = []
++    with (output / "test.jsonl").open("x") as stream:
++        for row in rows:
++            prompt = maybe_delimit(row["input"], row["gen_prefix"], delimiter=" ")
++            count = len(tokenizer.encode(prompt, add_special_tokens=False))
++            routes._need(
++                count + 128 <= spec["context"],
++                "Native generation prefix exceeds nominal context; retain this failed preparation",
++            )
++            routes._need(
++                common_utils.process_results(row, [" ".join(row["outputs"])])[
++                    str(spec["context"])
++                ]
++                == 1,
++                "Native reference answer failed its scorer",
++            )
++            lengths.append(
++                {
++                    "index": row["index"],
++                    "native_declared_length": row["length"],
++                    "plain_prompt_tokens": count,
++                    "generation_budget": 128,
++                }
++            )
++            stream.write(json.dumps(row, ensure_ascii=False) + "\n")
++    routes._write(output / "lengths.json", lengths)
++    runtime = {
++        "packages": {
++            name: importlib.metadata.version(name)
++            for name in [
++                "lm_eval",
++                "transformers",
++                "tokenizers",
++                "nltk",
++                "wonderwords",
++                "numpy",
++            ]
++        },
++        "native_source": {
++            Path(module.__file__).name: routes.file_identity(module.__file__)
++            for module in [common_utils, niah_utils, prepare_niah]
++        },
++        "word_list_identity": routes.identity(prepare_niah.WORDS),
++        "reference_vocabulary_identity": routes.identity(tokenizer.get_vocab()),
++        "reference_backend_identity": routes.identity(
++            tokenizer.backend_tokenizer.to_str()
++        ),
++        "reference_special_tokens": tokenizer.special_tokens_map,
++        "english_punkt_tables": {
++            path.name: routes.file_identity(path)
++            for path in sorted(punkt.iterdir())
++            if path.is_file()
++        },
++    }
++    routes._write(output / "runtime.json", runtime)
++
++
++def _freeze_template(task_root, variant, output):
++    """Resolve the native NIAH family's one shared base, retaining its raw bytes."""
++    original = task_root / f"{variant}.yaml"
++    base_path = task_root / "niah_single_1.yaml"
++    task = yaml.load(original.read_text(), Loader=routes._TaskLoader)
++    include = task.pop("include", None)
++    if include is not None:
++        routes._need(
++            include == "niah_single_1.yaml",
++            "Native NIAH inheritance changed; qualify the new task definition",
++        )
++        base = yaml.load(base_path.read_text(), Loader=routes._TaskLoader)
++        routes._need("include" not in base, "Native NIAH base inheritance changed")
++        task = {**base, **task}
++    shutil.copyfile(original, output / "native-original-template.yaml")
++    shutil.copyfile(base_path, output / "native-base-template.yaml")
++    (output / "native-template.yaml").write_text(
++        yaml.dump(task, Dumper=_Dumper, sort_keys=False)
++    )
++
++
++def retain(
++    output,
++    *,
++    tokenizer,
++    essay_source,
++    contexts=(4096,),
++    items=2,
++    seed=464,
++    timeout=300,
++    task_root=None,
++    runner=subprocess.run,
++):
++    """Generate a declared subset with native prompts/scoring and an execution budget."""
++    routes._need(type(items) is int and items > 0, "items must be positive")
++    routes._need(
++        type(seed) is int and 0 <= seed < 2**32, "seed must fit the native NumPy seed"
++    )
++    routes._need(type(timeout) is int and timeout > 0, "timeout must be positive")
++    routes._need(
++        contexts
++        and len(set(contexts)) == len(contexts)
++        and all(type(n) is int and n in CONTEXTS for n in contexts),
++        "Choose distinct native RULER context lengths",
++    )
++    tokenizer, essay_source = Path(tokenizer).resolve(), Path(essay_source).resolve()
++    routes._need(tokenizer.is_dir(), "Reference tokenizer must be a local directory")
++    essays = routes._json(essay_source)
++    routes._need(
++        isinstance(essays, list)
++        and essays
++        and all(isinstance(item, str) and item.strip() for item in essays),
++        "Essay source must be a retained JSON array of nonempty texts",
++    )
++    if task_root is None:
++        import lm_eval
++
++        task_root = Path(lm_eval.__file__).parent / "tasks/ruler"
++    task_root, output = Path(task_root), Path(output).resolve()
++    output.mkdir(parents=True, exist_ok=False)
++    shutil.copyfile(essay_source, output / "essays.json")
++    manifest = {
++        "schema_version": 1,
++        "population": "native-ruler-niah-development-subset",
++        "simulation": False,
++        "scope": "Native synthetic benchmark; NIAH only, not full RULER or model quality acceptance",
++        "reference_tokenizer": str(tokenizer),
++        "essay_sha256": routes.file_identity(output / "essays.json"),
++        "seed": seed,
++        "items_per_variant_context": items,
++        "contexts": list(contexts),
++        "length_semantics": "Nominal native context; measured plain input plus native generation prefix recorded separately, with 128 reserved output tokens. Candidate chat/BOS changes require separate runtime checks.",
++        "tasks": {},
++    }
++    for context in contexts:
++        for variant in VARIANTS:
++            name = f"{variant}-{context}"
++            directory = output / name
++            directory.mkdir()
++            _freeze_template(task_root, variant, directory)
++            shutil.copyfile(task_root / "common_utils.py", directory / "common_utils.py")
++            routes._write(
++                directory / "generation.json",
++                {
++                    "variant": variant,
++                    "context": context,
++                    "items": items,
++                    "seed": seed,
++                    "tokenizer": str(tokenizer),
++                    "essay_source": str(output / "essays.json"),
++                },
++            )
++            command = [
++                sys.executable,
++                "-B",
++                "-c",
++                "from oellm.posttrain_ruler import _generate; import sys; _generate(sys.argv[1])",
++                str(directory / "generation.json"),
++            ]
++            with (directory / "generation.log").open("x") as log:
++                completed = runner(
++                    command, stdout=log, stderr=subprocess.STDOUT, timeout=timeout
++                )
++            routes._need(
++                completed.returncode == 0,
++                "Native RULER generator failed; inspect retained generation.log",
++            )
++            runtime = routes._json(directory / "runtime.json")
++            routes._need(
++                runtime.get("native_source", {}).get("common_utils.py")
++                == routes.file_identity(directory / "common_utils.py"),
++                "Retained scorer differs from the generator's native reference check",
++            )
++            manifest.setdefault("native_runtime", runtime)
++            routes._need(
++                runtime == manifest["native_runtime"],
++                "Generator runtime or reference tokenizer changed across the frozen population",
++            )
++            lengths = routes._json(directory / "lengths.json")
++            routes._need(
++                len(lengths) == items, "Native length evidence omits requested rows"
++            )
++            manifest["tasks"][name] = {
++                "variant": variant,
++                "context": context,
++                "rows": items,
++                "files": {
++                    file: routes.file_identity(directory / file)
++                    for file in [
++                        "native-template.yaml",
++                        "native-original-template.yaml",
++                        "native-base-template.yaml",
++                        "common_utils.py",
++                        "test.jsonl",
++                        "lengths.json",
++                        "runtime.json",
++                    ]
++                },
++                "minimum_plain_prompt_tokens": min(
++                    row["plain_prompt_tokens"] for row in lengths
++                ),
++                "maximum_plain_prompt_tokens": max(
++                    row["plain_prompt_tokens"] for row in lengths
++                ),
++            }
++    routes._write(output / "manifest.json", manifest)
++    return manifest
++
++
++def bind(
++    source,
++    output,
++    *,
++    model,
++    candidate,
++    round_id,
++    subset_items=None,
++    seed=464,
++    simulation=False,
++):
++    """Reuse frozen native rows, templates and graders through the existing route."""
++    source, output = Path(source).resolve(), Path(output).resolve()
++    manifest = routes._json(source / "manifest.json")
++    routes._need(
++        manifest.get("population") == "native-ruler-niah-development-subset",
++        "Need frozen native RULER NIAH inputs",
++    )
++    items = (
++        manifest["items_per_variant_context"] if subset_items is None else subset_items
++    )
++    routes._need(
++        type(items) is int and 0 < items <= manifest["items_per_variant_context"],
++        "Subset exceeds the retained native population",
++    )
++    routes._need(
++        routes.file_identity(source / "essays.json") == manifest["essay_sha256"],
++        "Retained essay source changed",
++    )
++    output.mkdir(parents=True, exist_ok=False)
++    case = {
++        "schema_version": 1,
++        "candidate": candidate,
++        "round_id": round_id,
++        "protocol_id": "native-ruler-niah-frozen-development-v1",
++        "simulation": simulation,
++        "model": str(model),
++        "model_format": "hf",
++        "model_args": {
++            "dtype": "bfloat16",
++            "max_length": max(manifest["contexts"]),
++            "add_bos_token": False,
++        },
++        "backend": "hf",
++        "device": "cuda:0",
++        "batch_size": 1,
++        "subset_items": items,
++        "seed": seed,
++        "jobs": [],
++    }
++    for name, spec in manifest["tasks"].items():
++        directory = source / name
++        routes._need(
++            all(
++                routes.file_identity(directory / file) == expected
++                for file, expected in spec["files"].items()
++            ),
++            "Frozen native RULER source or grader changed",
++        )
++        task = yaml.load(
++            (directory / "native-template.yaml").read_text(), Loader=routes._TaskLoader
++        )
++        task.pop("custom_dataset")
++        task.pop("dataset_name", None)
++        task.update(
++            task=name.replace("-", "_"),
++            dataset_path="json",
++            dataset_kwargs={"data_files": {"test": str(directory / "test.jsonl")}},
++        )
++        task["metric_list"] = [
++            metric
++            for metric in task["metric_list"]
++            if metric["metric"] == str(spec["context"])
++        ]
++        routes._need(
++            len(task["metric_list"]) == 1, "Native task lacks the selected length metric"
++        )
++        bound = output / name
++        bound.mkdir()
++        shutil.copyfile(directory / "common_utils.py", bound / "common_utils.py")
++        path = bound / "task.yaml"
++        path.write_text(yaml.dump(task, Dumper=_Dumper, sort_keys=False))
++        case["jobs"].append(
++            {
++                "benchmark": name,
++                "role": "dev",
++                "language": "en",
++                "mode": "base",
++                "task_file": str(path),
++                "metric": str(spec["context"]),
++                "metric_unit": "fraction",
++                "num_fewshot": 0,
++            }
++        )
++    routes._write(output / "source-manifest.json", manifest)
++    routes._write(output / "case.json", case)
++    return case
++
++
++def _measure_candidate(source, model, output):
++    """Refuse target-tokenizer overflow before a native backend could truncate it."""
++    from lm_eval.api.task import maybe_delimit
++    from transformers import AutoTokenizer
++
++    tokenizer = AutoTokenizer.from_pretrained(
++        model, local_files_only=True, trust_remote_code=False
++    )
++    manifest = routes._json(Path(source) / "manifest.json")
++    with Path(output).open("x") as stream:
++        for name, spec in manifest["tasks"].items():
++            with (Path(source) / name / "test.jsonl").open() as rows:
++                for line in rows:
++                    row = json.loads(line)
++                    prompt = maybe_delimit(row["input"], row["gen_prefix"], delimiter=" ")
++                    count = len(tokenizer.encode(prompt, add_special_tokens=False))
++                    measurement = {
++                        "benchmark": name,
++                        "index": row["index"],
++                        "prompt_tokens": count,
++                        "generation_budget": 128,
++                        "nominal_context": spec["context"],
++                        "add_bos_token": False,
++                    }
++                    stream.write(json.dumps(measurement) + "\n")
++                    routes._need(
++                        count + 128 <= spec["context"],
++                        "Candidate tokenizer exceeds nominal context; choose a new reference population, never truncate these retained cases",
++                    )
++
++
++def evaluate(source, output, **choices):
++    """One native preparation/execution/normalization loop over frozen cases."""
++    output = Path(output).resolve()
++    output.mkdir(parents=True, exist_ok=False)
++    case = bind(source, output / "inputs", **choices)
++    model_pin = routes.posttrain_model.bind(case)
++    routes._write(output / "preflight-model.json", model_pin)
++    _measure_candidate(source, choices["model"], output / "candidate-token-lengths.jsonl")
++    routes._need(
++        routes.posttrain_model.bind(case) == model_pin,
++        "Model changed during candidate token preflight",
++    )
++    case["model_identity"] = model_pin["identity"]
++    request = routes.prepare(case)
++    routes._write(output / "request.json", request)
++    attempt = routes.run(request, output / "attempt")
++    candidate = routes.normalize(attempt)
++    routes._write(output / "candidate.json", candidate)
++    return candidate
++
++
++def main(argv=None):
++    parser = argparse.ArgumentParser(description=__doc__)
++    commands = parser.add_subparsers(dest="command", required=True)
++    prepare = commands.add_parser("prepare")
++    for name in ["output", "tokenizer", "essay-source"]:
++        prepare.add_argument("--" + name, required=True)
++    prepare.add_argument("--contexts", type=int, nargs="+", default=[4096])
++    prepare.add_argument("--items", type=int, default=2)
++    prepare.add_argument("--seed", type=int, default=464)
++    prepare.add_argument("--timeout", type=int, default=300)
++    for name in ["bind", "evaluate"]:
++        binding = commands.add_parser(name)
++        for field in ["source", "output", "model", "candidate", "round-id"]:
++            binding.add_argument("--" + field, required=True)
++        binding.add_argument("--subset-items", type=int)
++        binding.add_argument("--seed", type=int, default=464)
++        binding.add_argument("--simulation", action="store_true")
++    args = vars(parser.parse_args(argv))
++    operation = args.pop("command")
++    result = {"prepare": retain, "bind": bind, "evaluate": evaluate}[operation](**args)
++    print(json.dumps(result, indent=2))
++    return 1 if operation == "evaluate" and not result["process_succeeded"] else 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
 diff --git a/oellm/posttrain_selection.py b/oellm/posttrain_selection.py
 new file mode 100644
 index 0000000..98cb259
@@ -6902,7 +7456,7 @@ index 0000000..34d0407
 +}
 diff --git a/oellm/resources/posttrain-matrix.yaml b/oellm/resources/posttrain-matrix.yaml
 new file mode 100644
-index 0000000..3ef8bc9
+index 0000000..1746386
 --- /dev/null
 +++ b/oellm/resources/posttrain-matrix.yaml
 @@ -0,0 +1,114 @@
@@ -6998,10 +7552,10 @@ index 0000000..3ef8bc9
 +  - number: 13
 +    name: long_context_retention
 +    benchmarks: [ruler]
-+    route: lm_eval_ruler
++    route: posttrain_ruler
 +    samples: 1
-+    status: adapter_pending
-+    gap: Freeze task/length population and short generation cap with base prompts; retain generated cases and per-item scores.
++    status: bounded_native_niah_cpu_prepared
++    gap: Eight native NIAH variants have frozen inputs, explicit reference and candidate lengths, native scorer pins and CPU preparation checks. Full RULER variants, GPU inference, long-context scale and slot policy remain unqualified.
 +heldout:
 +  benchmarks: [hmmt_feb_2026, polymath_top]
 +  route: posttrain_eval
@@ -11663,6 +12217,105 @@ index 0000000..ac5a368
 +    parser = argparse.ArgumentParser(description=__doc__)
 +    parser.add_argument("--output", type=Path, required=True)
 +    qualify(parser.parse_args().output.resolve())
+diff --git a/qualification/ruler-native-20261218.json b/qualification/ruler-native-20261218.json
+new file mode 100644
+index 0000000..413933e
+--- /dev/null
++++ b/qualification/ruler-native-20261218.json
+@@ -0,0 +1,93 @@
++{
++  "schema_version": 1,
++  "scope": "Native RULER NIAH CPU preparation, source binding, prompt and scorer checks; actual GPU execution remains pending",
++  "source_sha256": {
++    "oellm/posttrain_ruler.py": "0a059c1e9081cc4b215d291ea75e49eea7d838553b67e1777007da814b6e400a",
++    "oellm/posttrain_model.py": "1795cc5218fd7b78a720c801115cf0f092bcb3c00729f6266e7866cfc1407a72",
++    "tests/test_posttrain_ruler.py": "a4d58e5ea278374475d015ab2f2d68c1f0f200923aad427d92ebf51ae2ef39db",
++    "tests/test_posttrain_model.py": "a2160797856e88813ef44e1a0e07732fdf01708f5787a8532dc23ab8dfbbfcd8"
++  },
++  "tests": {
++    "ruler_and_model_tests": 71,
++    "statements": 282,
++    "branches": 46,
++    "coverage_percent": 100,
++    "broad_posttrain_suite": 408
++  },
++  "actual_cpu": {
++    "variants": 8,
++    "items_per_variant": 2,
++    "nominal_context": 4096,
++    "native_reference_answers_scored": 16,
++    "native_rendered_prompts_matching_length_preflight": 16,
++    "deterministic_replay_all_eight_data_and_length_files_identical": true,
++    "reference_tokenizer_runtime": {
++      "packages": {
++        "lm_eval": "0.4.12",
++        "transformers": "5.2.0",
++        "tokenizers": "0.22.2",
++        "nltk": "3.10.4",
++        "wonderwords": "2.2.0",
++        "numpy": "2.5.5"
++      },
++      "native_source": {
++        "common_utils.py": "sha256:118b53890754ad5c2c6b29dc8a080889265e05ae0a6af5d0c764a8bd12db2933",
++        "niah_utils.py": "sha256:e553493ff4c85eea196b57898ca514b0b147e6bad5734296b1025e408c0167d7",
++        "prepare_niah.py": "sha256:5ef45981b8dccaaee5f4c29c52bdf5a1d9f091001f41e6abd35964cc3bcb5572"
++      },
++      "word_list_identity": "sha256:048d322e049d338543eddf85937cd4a54b9db1ab4bda46a043128b154463c51b",
++      "reference_vocabulary_identity": "sha256:c0ae53f5aa8e80bb8478883684feec084cf8564d3653928871f9e5a54e963e66",
++      "reference_backend_identity": "sha256:490a36aa094536fa86eba3bfc2194e128a4a95d09ee89e03bb3de2f5fe75f296",
++      "reference_special_tokens": {
++        "bos_token": "<bos>",
++        "eos_token": "<eos>",
++        "unk_token": "<unk>",
++        "pad_token": "<pad>"
++      },
++      "english_punkt_tables": {
++        "abbrev_types.txt": "sha256:92a3e070f43d9b4c5534758ca40ad7343b04e7e29bfe0c2eb658a39445a4f779",
++        "collocations.tab": "sha256:8e2da1225e4dd2cc9dba261ee231ccb134859e21b46006e7f472c5ee269af0cf",
++        "ortho_context.tab": "sha256:4bbcca25ed3d3f06c02402abf8419b9f033b8adc06e7b482eca4e45f81a5dc4c",
++        "sent_starters.txt": "sha256:f3f8535483e1dba487241b764945168123bca3209a9645e59acd1225dc76edac"
++      }
++    },
++    "minimum_measured_input_tokens": 2146,
++    "maximum_measured_input_tokens": 3917,
++    "generation_budget": 128,
++    "essay_source": {
++      "dataset": "baber/paul_graham_essays",
++      "revision": "792d672b77d1a67720f7e9820d646358fc18792e",
++      "rows": 8,
++      "original_acquisition_sha256": "b63c01ab7ae3351b0f5793c0b72ace52d88d3a25f7b10339694e7645aeb0ccd6",
++      "retained_text_array_sha256": "sha256:11fa5c8190d093647101ea85ba5e21822a80aef73d8e6efb5f2eee8566e3b635"
++    },
++    "native_request_sha256": "35864ef80789dd0f42832114ca0792af4dfd0dc0280fdf748c6f14dafd207dd8",
++    "manifest_sha256": "6b14144271bf6b329fc6e28c8c28e9149d52ad391bd8e420542246d4e3755da8"
++  },
++  "review": {
++    "initial_findings": [
++      "Candidate tokenizer could overflow nominal context before native truncation",
++      "Retained scorer was not joined to generator reference scorer"
++    ],
++    "fixed": [
++      "Everyday evaluate checks candidate plain token budgets with explicit no-BOS choice before native execution",
++      "Native scorer byte identity joined to generator runtime record",
++      "Complete model identity is pinned across preflight and passed into native execution",
++      "BOS option admitted only as explicit boolean"
++    ],
++    "independent_final_followup": "Accepted for stated CPU/Prelude-compatible HF base scope; reviewer independently reran71tests and checked source/context joins and artifact identity guards"
++  },
++  "failed_attempts": [
++    "Initial native resource lookup failed; preserved logs, no completed manifest",
++    "Initial template binding failed on optional dataset_name and inherited native fields; corrected explicit native NIAH template freezing, failures retained",
++    "A private preflight caller assembled the wrong local asset path; corrected caller succeeded without changing native evidence"
++  ],
++  "boundaries": [
++    "NIAH only, not complete RULER or Taskboard long-context slot",
++    "Nominal context does not imply measured input length",
++    "No GPU inference or model quality claim",
++    "Candidate tokenizer prediction does not qualify actual backend tokenization for new model families",
++    "Advanced bind plus generic routes bypasses the everyday candidate preflight",
++    "No upstream publication or release approval"
++  ]
++}
 diff --git a/qualification/sampled-selection-20261217.json b/qualification/sampled-selection-20261217.json
 new file mode 100644
 index 0000000..90e3328
@@ -15051,10 +15704,10 @@ index 0000000..5911af1
 +        ps.prepare_subset(tmp_path / "out", SUITE, ["maime_2025"], 2, 4, 464)
 diff --git a/tests/test_posttrain_model.py b/tests/test_posttrain_model.py
 new file mode 100644
-index 0000000..7b88544
+index 0000000..971f869
 --- /dev/null
 +++ b/tests/test_posttrain_model.py
-@@ -0,0 +1,429 @@
+@@ -0,0 +1,443 @@
 +"""Checkpoint identity survives route boundaries without claiming served-weight proof."""
 +
 +import copy
@@ -15082,6 +15735,20 @@ index 0000000..7b88544
 +    }.items():
 +        (root / name).write_text(content)
 +    return root
++
++
++def test_explicit_bos_policy_is_runtime_configuration(tmp_path):
++    root = artifact(tmp_path / "model")
++    for value in [True, False]:
++        assert (
++            model.bind({"model": str(root), "model_args": {"add_bos_token": value}})[
++                "identity"
++            ]
++            == model.inventory(root)["identity"]
++        )
++    for value in ["False", 0, None]:
++        with pytest.raises(ValueError, match="explicit boolean"):
++            model.bind({"model": str(root), "model_args": {"add_bos_token": value}})
 +
 +
 +def part(evidence, benchmark="math"):
@@ -16629,6 +17296,633 @@ index 0000000..3f942d0
 +            routes._validate_likelihoods(row, {"output_type": "multiple_choice"}, False)
 +    else:
 +        routes._validate_likelihoods(row, {"output_type": "multiple_choice"}, False)
+diff --git a/tests/test_posttrain_ruler.py b/tests/test_posttrain_ruler.py
+new file mode 100644
+index 0000000..405902b
+--- /dev/null
++++ b/tests/test_posttrain_ruler.py
+@@ -0,0 +1,621 @@
++"""Freeze native task/scorer semantics, deterministic cohorts and failure evidence."""
++
++import json
++import subprocess
++from pathlib import Path
++from types import SimpleNamespace
++
++import pytest
++import yaml
++
++from oellm import posttrain_routes as routes
++from oellm import posttrain_ruler as ruler
++
++
++@pytest.fixture
++def inputs(tmp_path):
++    tokenizer = tmp_path / "tokenizer"
++    tokenizer.mkdir()
++    essay = tmp_path / "essays.json"
++    essay.write_text('["A retained source sample."]')
++    tasks = tmp_path / "tasks/ruler"
++    tasks.mkdir(parents=True)
++    for name in ruler.VARIANTS:
++        (tasks / f"{name}.yaml").write_text(
++            'task: native\ndataset_path: ""\ndataset_name: ""\n'
++            "custom_dataset: !function niah_utils.native\n"
++            "output_type: generate_until\ntest_split: test\n"
++            'doc_to_text: "{{input}}"\ndoc_to_target: "{{outputs}}"\n'
++            'gen_prefix: "{{gen_prefix}}"\n'
++            "process_results: !function common_utils.process_results\n"
++            "metric_list:\n"
++            '  - metric: "4096"\n    aggregation: !function common_utils.aggregate_metrics\n'
++            '  - metric: "8192"\n    aggregation: !function common_utils.aggregate_metrics\n'
++            "generation_kwargs:\n  max_gen_toks: 128\n  do_sample: false\n"
++        )
++    # Native variants inherit their resolved prompt/scorer from single_1.
++    (tasks / "niah_single_2.yaml").write_text(
++        "task: second\ninclude: niah_single_1.yaml\ncustom_dataset: !function niah_utils.second\n"
++    )
++    # Actual native NIAH variants do not all declare dataset_name.
++    optional = tasks / "niah_multikey_3.yaml"
++    optional.write_text(optional.read_text().replace('dataset_name: ""\n', ""))
++    (tasks / "common_utils.py").write_text(
++        'def process_results(doc, results): return {"4096": 1.0}\ndef aggregate_metrics(rows): return sum(rows) / len(rows)\n'
++    )
++    calls = []
++
++    def runner(command, **options):
++        assert options["timeout"] == 17
++        assert options["stderr"] == subprocess.STDOUT
++        assert command[1:3] == ["-B", "-c"]
++        spec = routes._json(command[-1])
++        directory = Path(command[-1]).parent
++        calls.append(spec)
++        rows = [
++            {
++                "index": i,
++                "input": f"prompt{i}",
++                "outputs": ["answer"],
++                "gen_prefix": "prefix",
++                "max_length": spec["context"],
++            }
++            for i in range(spec["items"])
++        ]
++        (directory / "test.jsonl").write_text(
++            "".join(json.dumps(row) + "\n" for row in rows)
++        )
++        routes._write(
++            directory / "lengths.json",
++            [
++                {"plain_prompt_tokens": i + 20, "native_declared_length": i + 140}
++                for i in range(spec["items"])
++            ],
++        )
++        routes._write(
++            directory / "runtime.json",
++            {
++                "reference_backend_identity": "frozen",
++                "native_source": {
++                    "common_utils.py": routes.file_identity(tasks / "common_utils.py")
++                },
++            },
++        )
++        return SimpleNamespace(returncode=0)
++
++    return {
++        "tokenizer": tokenizer,
++        "essay_source": essay,
++        "task_root": tasks,
++        "runner": runner,
++        "timeout": 17,
++    }, calls
++
++
++def test_freeze_then_bind_preserves_native_prompt_prefix_and_scorer(inputs, tmp_path):
++    options, calls = inputs
++    source = tmp_path / "source"
++    manifest = ruler.retain(source, contexts=[4096, 8192], items=3, **options)
++    assert len(calls) == 16
++    assert {call["variant"] for call in calls} == set(ruler.VARIANTS)
++    assert all(call["seed"] == 464 for call in calls)
++    assert all(
++        task["maximum_plain_prompt_tokens"] == 22 for task in manifest["tasks"].values()
++    )
++    case = ruler.bind(
++        source,
++        tmp_path / "bound",
++        model="/model",
++        candidate="a",
++        round_id="round",
++        subset_items=2,
++    )
++    assert len(case["jobs"]) == 16 and case["model_args"]["max_length"] == 8192
++    for job in case["jobs"]:
++        task = yaml.load(Path(job["task_file"]).read_text(), Loader=routes._TaskLoader)
++        assert "custom_dataset" not in task and task["doc_to_text"] == "{{input}}"
++        assert (
++            task["gen_prefix"] == "{{gen_prefix}}"
++            and task["generation_kwargs"]["max_gen_toks"] == 128
++        )
++        assert isinstance(task["process_results"], routes._TaskFunction)
++        assert task["metric_list"][0]["metric"] == job["metric"]
++        assert (Path(job["task_file"]).parent / "common_utils.py").read_bytes() == (
++            options["task_root"] / "common_utils.py"
++        ).read_bytes()
++    # Two candidates must preserve identical input populations and protocols.
++    other = dict(case, candidate="b", model="/other")
++
++    def loader(task):
++        return [
++            json.loads(line)
++            for line in Path(
++                yaml.load(Path(task["task_file"]).read_text(), Loader=routes._TaskLoader)[
++                    "dataset_kwargs"
++                ]["data_files"]["test"]
++            )
++            .read_text()
++            .splitlines()
++        ]
++
++    left = routes.prepare(case, load_documents=loader)
++    right = routes.prepare(other, load_documents=loader)
++    assert left["population_id"] == right["population_id"]
++    assert routes.protocol_identity(left) == routes.protocol_identity(right)
++
++
++@pytest.mark.parametrize(
++    "changed",
++    [
++        "essays.json",
++        "niah_single_1-4096/test.jsonl",
++        "niah_single_1-4096/common_utils.py",
++    ],
++)
++def test_source_changes_block_rebinding(inputs, tmp_path, changed):
++    options, _ = inputs
++    source = tmp_path / "source"
++    ruler.retain(source, **options)
++    path = source / changed
++    path.write_text(path.read_text() + "\n")
++    with pytest.raises(ValueError, match="changed"):
++        ruler.bind(
++            source, tmp_path / "bound", model="/model", candidate="a", round_id="round"
++        )
++
++
++@pytest.mark.parametrize(
++    "choice",
++    [
++        {"items": 0},
++        {"items": True},
++        {"seed": -1},
++        {"seed": 2**32},
++        {"timeout": 0},
++        {"contexts": []},
++        {"contexts": [4096, 4096]},
++        {"contexts": [1234]},
++    ],
++)
++def test_invalid_scientific_or_execution_choices_fail_before_generation(
++    inputs, tmp_path, choice
++):
++    options, calls = inputs
++    with pytest.raises(ValueError):
++        ruler.retain(tmp_path / "source", **dict(options, **choice))
++    assert not calls
++
++
++@pytest.mark.parametrize("value", [{}, [], [""], [1]])
++def test_malformed_essay_sources_are_explicit(inputs, tmp_path, value):
++    options, _ = inputs
++    options["essay_source"].write_text(json.dumps(value))
++    with pytest.raises(ValueError, match="Essay source"):
++        ruler.retain(tmp_path / "source", **options)
++
++
++def test_missing_reference_tokenizer_is_not_downloaded(inputs, tmp_path):
++    options, _ = inputs
++    options["tokenizer"] = tmp_path / "absent"
++    with pytest.raises(ValueError, match="local directory"):
++        ruler.retain(tmp_path / "source", **options)
++
++
++@pytest.mark.parametrize(
++    "failure", ["timeout", "nonzero", "missing-lengths", "runtime-drift"]
++)
++def test_generator_failures_keep_logs_without_qualified_manifest(
++    inputs, tmp_path, failure
++):
++    options, calls = inputs
++    good = options["runner"]
++
++    def broken(command, **kwargs):
++        kwargs["stdout"].write("retained diagnostic\n")
++        if failure == "timeout":
++            raise subprocess.TimeoutExpired(command, 17)
++        if failure == "nonzero":
++            return SimpleNamespace(returncode=1)
++        result = good(command, **kwargs)
++        directory = Path(command[-1]).parent
++        if failure == "missing-lengths":
++            (directory / "lengths.json").write_text("[]")
++        elif len(calls) > 1:
++            (directory / "runtime.json").write_text(
++                '{"reference_backend_identity":"changed"}'
++            )
++        return result
++
++    source = tmp_path / "source"
++    with pytest.raises((ValueError, subprocess.TimeoutExpired)):
++        ruler.retain(source, **dict(options, runner=broken))
++    assert not (source / "manifest.json").exists()
++    assert "retained diagnostic" in next(source.glob("*/generation.log")).read_text()
++
++
++@pytest.mark.parametrize("fault", ["population", "oversample", "metric"])
++def test_bind_rejects_wrong_population_or_missing_metric(inputs, tmp_path, fault):
++    options, _ = inputs
++    source = tmp_path / "source"
++    manifest = ruler.retain(source, **options)
++    subset = None
++    if fault == "population":
++        manifest["population"] = "unrecognized"
++    elif fault == "oversample":
++        subset = 4
++    else:
++        path = source / "niah_single_1-4096/native-template.yaml"
++        task = yaml.load(path.read_text(), Loader=routes._TaskLoader)
++        task["metric_list"][0]["metric"] = "2048"
++        path.write_text(yaml.dump(task, Dumper=ruler._Dumper))
++        manifest["tasks"]["niah_single_1-4096"]["files"]["native-template.yaml"] = (
++            routes.file_identity(path)
++        )
++    (source / "manifest.json").write_text(json.dumps(manifest))
++    with pytest.raises(ValueError):
++        ruler.bind(
++            source,
++            tmp_path / "bound",
++            model="/model",
++            candidate="a",
++            round_id="round",
++            subset_items=subset,
++        )
++
++
++@pytest.fixture
++def generation_runtime(tmp_path, monkeypatch):
++    import sys
++
++    punkt = tmp_path / "punkt"
++    punkt.mkdir()
++    (punkt / "english.tab").write_text("native resource")
++    (punkt / "ignored-directory").mkdir()
++    output = tmp_path / "generated"
++    output.mkdir()
++    essays = tmp_path / "essays.json"
++    essays.write_text('["Native retained source."]')
++    spec = {
++        "variant": "niah_single_1",
++        "context": 4096,
++        "items": 2,
++        "seed": 464,
++        "tokenizer": "/reference",
++        "essay_source": str(essays),
++    }
++    path = output / "generation.json"
++    routes._write(path, spec)
++    controls = {"length": 30, "rows": 2, "score": 1, "fast": True, "calls": []}
++
++    class Tokenizer:
++        backend_tokenizer = SimpleNamespace(to_str=lambda: "backend semantics")
++        special_tokens_map = {"eos_token": "END"}
++
++        @property
++        def is_fast(self):
++            return controls["fast"]
++
++        def get_vocab(self):
++            return {"word": 1}
++
++        def encode(self, text, **kwargs):
++            assert text == "native input native prefix"
++            assert kwargs == {"add_special_tokens": False}
++            return [1] * controls["length"]
++
++    def load_tokenizer(path, **kwargs):
++        assert path == "/reference"
++        assert kwargs == {"local_files_only": True, "trust_remote_code": False}
++        return Tokenizer()
++
++    def generate(haystack, **kwargs):
++        controls["calls"].append((haystack, kwargs))
++        return [
++            {
++                "index": i,
++                "input": "native input",
++                "gen_prefix": "native prefix",
++                "outputs": ["native answer"],
++                "length": 150,
++                "max_length": 4096,
++            }
++            for i in range(controls["rows"])
++        ]
++
++    modules = {}
++    for name in ["common_utils", "niah_utils", "prepare_niah"]:
++        source = tmp_path / (name + ".py")
++        source.write_text("# native source bytes")
++        modules[name] = SimpleNamespace(__file__=str(source))
++    modules["common_utils"].process_results = lambda row, answers: {
++        "4096": controls["score"]
++    }
++    modules["niah_utils"].TEMPLATE = "native template"
++    modules["prepare_niah"].generate_samples = generate
++    modules["prepare_niah"].get_haystack = lambda name: "official " + name
++    modules["prepare_niah"].WORDS = ["native", "words"]
++    monkeypatch.setitem(
++        sys.modules,
++        "nltk",
++        SimpleNamespace(data=SimpleNamespace(find=lambda name: punkt)),
++    )
++    monkeypatch.setitem(
++        sys.modules,
++        "numpy",
++        SimpleNamespace(random=SimpleNamespace(seed=lambda seed: None)),
++    )
++    monkeypatch.setitem(
++        sys.modules,
++        "lm_eval.api.task",
++        SimpleNamespace(
++            maybe_delimit=lambda first, second, delimiter: first + delimiter + second
++        ),
++    )
++    monkeypatch.setitem(sys.modules, "lm_eval.tasks.ruler", SimpleNamespace(**modules))
++    monkeypatch.setitem(
++        sys.modules,
++        "transformers",
++        SimpleNamespace(AutoTokenizer=SimpleNamespace(from_pretrained=load_tokenizer)),
++    )
++    monkeypatch.setattr(ruler.importlib.metadata, "version", lambda name: "version")
++    return path, controls, punkt
++
++
++@pytest.mark.parametrize("variant", ["niah_single_1", "niah_single_2"])
++def test_native_generator_arguments_lengths_and_runtime_pins(generation_runtime, variant):
++    path, controls, _ = generation_runtime
++    spec = routes._json(path)
++    spec["variant"] = variant
++    path.write_text(json.dumps(spec))
++    ruler._generate(path)
++    haystack, args = controls["calls"][0]
++    assert haystack == (
++        "official repeat"
++        if variant == "niah_single_1"
++        else ["Native", "retained", "source."]
++    )
++    assert args["random_seed"] == 464 and args["tokens_to_generate"] == 128
++    assert args["template"] == "native template" and args["max_seq_length"] == 4096
++    lengths = routes._json(path.parent / "lengths.json")
++    assert len(lengths) == 2 and lengths[0]["plain_prompt_tokens"] == 30
++    assert lengths[0]["native_declared_length"] == 150
++    runtime = routes._json(path.parent / "runtime.json")
++    assert (
++        len(runtime["native_source"]) == 3 and len(runtime["english_punkt_tables"]) == 1
++    )
++
++
++@pytest.mark.parametrize(
++    "fault",
++    ["too-long", "missing-row", "wrong-score", "slow-tokenizer", "packed-resource"],
++)
++def test_native_generation_cannot_pass_incomplete_or_invalid_evidence(
++    generation_runtime, monkeypatch, fault
++):
++    path, controls, punkt = generation_runtime
++    if fault == "too-long":
++        controls["length"] = 4090
++    elif fault == "missing-row":
++        controls["rows"] = 1
++    elif fault == "wrong-score":
++        controls["score"] = 0
++    elif fault == "slow-tokenizer":
++        controls["fast"] = False
++    else:
++        monkeypatch.setattr(Path, "is_dir", lambda self: False)
++    with pytest.raises(ValueError):
++        ruler._generate(path)
++    assert not (path.parent / "runtime.json").exists()
++
++
++def test_native_task_discovery_and_cli(inputs, tmp_path, monkeypatch, capsys):
++    import runpy
++    import sys
++
++    options, calls = inputs
++    monkeypatch.setitem(
++        sys.modules, "lm_eval", SimpleNamespace(__file__=str(tmp_path / "__init__.py"))
++    )
++    without_root = dict(options)
++    without_root.pop("task_root")
++    source = tmp_path / "source"
++    ruler.retain(source, **without_root)
++    monkeypatch.setattr(
++        sys,
++        "argv",
++        [
++            "posttrain_ruler",
++            "bind",
++            "--source",
++            str(source),
++            "--output",
++            str(tmp_path / "bound"),
++            "--model",
++            "/model",
++            "--candidate",
++            "a",
++            "--round-id",
++            "round",
++        ],
++    )
++    monkeypatch.delitem(sys.modules, "oellm.posttrain_ruler")
++    with pytest.raises(SystemExit) as ended:
++        runpy.run_module("oellm.posttrain_ruler", run_name="__main__")
++    assert ended.value.code == 0
++    assert json.loads(capsys.readouterr().out)["candidate"] == "a"
++    called = []
++    monkeypatch.setattr(
++        ruler, "retain", lambda **kwargs: called.append(kwargs) or {"prepared": True}
++    )
++    assert (
++        ruler.main(
++            [
++                "prepare",
++                "--output",
++                "/output",
++                "--tokenizer",
++                "/reference",
++                "--essay-source",
++                "/essays",
++            ]
++        )
++        == 0
++    )
++    assert called[0]["items"] == 2
++    monkeypatch.setattr(ruler, "bind", lambda **kwargs: {"bound": True})
++    assert (
++        ruler.main(
++            [
++                "bind",
++                "--source",
++                "/source",
++                "--output",
++                "/output",
++                "--model",
++                "/model",
++                "--candidate",
++                "a",
++                "--round-id",
++                "round",
++            ]
++        )
++        == 0
++    )
++
++
++@pytest.mark.parametrize("fault", ["different-base", "nested-base"])
++def test_changed_native_inheritance_requires_qualification(inputs, tmp_path, fault):
++    options, _ = inputs
++    root = options["task_root"]
++    if fault == "different-base":
++        path = root / "niah_single_2.yaml"
++        path.write_text(path.read_text().replace("niah_single_1.yaml", "other.yaml"))
++    else:
++        path = root / "niah_single_1.yaml"
++        path.write_text(path.read_text() + "include: niah_single_1.yaml\n")
++    with pytest.raises(ValueError, match="inheritance"):
++        ruler.retain(tmp_path / "source", **options)
++
++
++def test_generator_and_retained_scorer_must_match(inputs, tmp_path):
++    options, _ = inputs
++    good = options["runner"]
++
++    def mismatch(command, **kwargs):
++        result = good(command, **kwargs)
++        runtime = Path(command[-1]).parent / "runtime.json"
++        value = routes._json(runtime)
++        value["native_source"]["common_utils.py"] = "sha256:changed"
++        runtime.write_text(json.dumps(value))
++        return result
++
++    with pytest.raises(ValueError, match="Retained scorer differs"):
++        ruler.retain(tmp_path / "source", **dict(options, runner=mismatch))
++
++
++def test_candidate_token_budget_preflight_retains_actual_lengths(
++    generation_runtime, tmp_path
++):
++    import shutil
++
++    path, controls, _ = generation_runtime
++    ruler._generate(path)
++    source = tmp_path / "source"
++    (source / "group").mkdir(parents=True)
++    shutil.copyfile(path.parent / "test.jsonl", source / "group/test.jsonl")
++    routes._write(source / "manifest.json", {"tasks": {"group": {"context": 4096}}})
++    output = tmp_path / "lengths.jsonl"
++    ruler._measure_candidate(source, "/reference", output)
++    rows = [json.loads(line) for line in output.read_text().splitlines()]
++    assert len(rows) == 2
++    assert rows[0]["prompt_tokens"] == 30 and rows[0]["add_bos_token"] is False
++    controls["length"] = 4090
++    bad = tmp_path / "overflow.jsonl"
++    with pytest.raises(ValueError, match="never truncate"):
++        ruler._measure_candidate(source, "/reference", bad)
++    assert json.loads(bad.read_text())["prompt_tokens"] == 4090
++
++
++@pytest.mark.parametrize("succeeded", [True, False])
++def test_evaluate_preflights_then_runs_native_boundaries(
++    inputs, tmp_path, monkeypatch, capsys, succeeded
++):
++    options, _ = inputs
++    source = tmp_path / "source"
++    ruler.retain(source, **options)
++    order = []
++
++    def measure(source, model, output):
++        order.append("measure")
++        output.write_text("verified input lengths\n")
++
++    def prepare(case):
++        assert order == ["measure"]
++        assert case["model_args"]["add_bos_token"] is False
++        assert case["model_identity"] == "sha256:" + "1" * 64
++        order.append("prepare")
++        return {"native": True}
++
++    def run(request, output):
++        assert request == {"native": True}
++        order.append("run")
++        return output
++
++    def normalize(output):
++        assert output.name == "attempt"
++        order.append("normalize")
++        return {"process_succeeded": succeeded}
++
++    monkeypatch.setattr(
++        routes.posttrain_model, "bind", lambda case: {"identity": "sha256:" + "1" * 64}
++    )
++    monkeypatch.setattr(ruler, "_measure_candidate", measure)
++    monkeypatch.setattr(routes, "prepare", prepare)
++    monkeypatch.setattr(routes, "run", run)
++    monkeypatch.setattr(routes, "normalize", normalize)
++    output = tmp_path / "evaluation"
++    code = ruler.main(
++        [
++            "evaluate",
++            "--source",
++            str(source),
++            "--output",
++            str(output),
++            "--model",
++            "/model",
++            "--candidate",
++            "a",
++            "--round-id",
++            "round",
++        ]
++    )
++    assert code == (0 if succeeded else 1)
++    assert order == ["measure", "prepare", "run", "normalize"]
++    assert routes._json(output / "candidate.json")["process_succeeded"] is succeeded
++    assert json.loads(capsys.readouterr().out)["process_succeeded"] is succeeded
++
++
++def test_model_edit_during_preflight_cannot_reach_execution(
++    inputs, tmp_path, monkeypatch
++):
++    options, _ = inputs
++    source = tmp_path / "source"
++    ruler.retain(source, **options)
++    models = iter([{"identity": "before"}, {"identity": "after"}])
++    monkeypatch.setattr(routes.posttrain_model, "bind", lambda case: next(models))
++    monkeypatch.setattr(ruler, "_measure_candidate", lambda *args: None)
++    monkeypatch.setattr(
++        routes,
++        "prepare",
++        lambda case: pytest.fail(
++            "Preparation must not continue with changed model files"
++        ),
++    )
++    with pytest.raises(ValueError, match="Model changed during"):
++        ruler.evaluate(
++            source,
++            tmp_path / "evaluation",
++            model="/model",
++            candidate="a",
++            round_id="round",
++        )
 diff --git a/tests/test_posttrain_selection.py b/tests/test_posttrain_selection.py
 new file mode 100644
 index 0000000..b91724c

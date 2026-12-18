@@ -1,7 +1,7 @@
 {
   "focused_tests": {
-    "command": "python -m pytest -q tests/test_posttrain_eval.py tests/test_posttrain_selection.py tests/test_posttrain_subsets.py tests/test_posttrain_routes.py tests/test_posttrain_combine.py tests/test_posttrain_translation.py tests/test_posttrain_maime.py tests/test_posttrain_instructions.py tests/test_posttrain_instruction_worker.py tests/test_posttrain_instruction_sources.py tests/test_posttrain_lid.py tests/test_posttrain_model.py tests/test_posttrain_retention.py tests/test_posttrain_output_diagnostics.py",
-    "latest_count": 368,
+    "command": "python -m pytest -q tests/test_posttrain_eval.py tests/test_posttrain_selection.py tests/test_posttrain_subsets.py tests/test_posttrain_routes.py tests/test_posttrain_combine.py tests/test_posttrain_translation.py tests/test_posttrain_maime.py tests/test_posttrain_instructions.py tests/test_posttrain_instruction_worker.py tests/test_posttrain_instruction_sources.py tests/test_posttrain_lid.py tests/test_posttrain_model.py tests/test_posttrain_retention.py tests/test_posttrain_output_diagnostics.py tests/test_posttrain_ruler.py",
+    "latest_count": 408,
     "scoring_subsets_instructions_model_identity_native_routes_coverage": {
       "branches": 506,
       "percent": 100,
@@ -24,13 +24,19 @@
       "statements": 36,
       "branches": 20,
       "percent": 100
+    },
+    "ruler_and_model": {
+      "tests": 71,
+      "statements": 282,
+      "branches": 46,
+      "percent": 100
     }
   },
-  "integration_commit": "3c319bbb242af2210038eeea3fdfa8d96ac4196b",
-  "integration_tree": "0038de79fbf78abc102d1943b896bb49e9066719",
+  "integration_commit": "7894a1cadfb58aec02354e92f4a959a6ed7771d6",
+  "integration_tree": "33fb26794ca48e14a813d41d20259776c593990d",
   "patch_applies_cleanly": true,
   "patch_file": "taskboard.patch",
-  "patch_sha256": "298f068a13280bbe8b9d3e5f4eb518b09bd8bc0998ba63e70b568d41c870ae0c",
+  "patch_sha256": "4b1b2a2fdd2556c2f0b576a881b2fea77755287f43a55d5181d15eab50f98bde",
   "qualification_ledgers": [
     "qualification/native-routes-20261217.json",
     "qualification/sampled-selection-20261217.json",
@@ -47,10 +53,11 @@
     "qualification/model-identity-20261217.json",
     "qualification/native-model-identity-20261217.json",
     "qualification/native-likelihoods-20261218.json",
-    "qualification/output-diagnostics-20261218.json"
+    "qualification/output-diagnostics-20261218.json",
+    "qualification/ruler-native-20261218.json"
   ],
   "repository": "https://github.com/OpenEuroLLM/oellm-eval",
-  "reproduced_tree": "0038de79fbf78abc102d1943b896bb49e9066719",
+  "reproduced_tree": "33fb26794ca48e14a813d41d20259776c593990d",
   "review": {
     "checkpoint_identity_review": {
       "artifact_scope": "full inference export bytes; path and timestamp independent; not weight-only equivalence or authenticated endpoint evidence",
@@ -78,6 +85,17 @@
       "independently_rerun_tests": 15,
       "scope": "Additive observed-output diagnostics, raw-generation reconciliation and separate denominators; no GPU model quality or benchmark admission claim",
       "nonblocking_followup": "Clarify single-token repetition warning prose as token-captured completions; structured denominator is already explicit."
+    },
+    "ruler_review": {
+      "verdict": "CPU_scope_accepted",
+      "independent_tests": 71,
+      "scope": "NativeNIAH CPU preparation and Prelude-compatible HFbase preflight; actualGPU and fullRULER remain separate",
+      "fixed": [
+        "candidate tokenoverflow guard",
+        "native scorer byte join",
+        "fullmodel pin acrosspreflight",
+        "explicit boolean BOS option transport"
+      ]
     }
   },
   "runtime_notes": [
@@ -91,7 +109,8 @@
     "Real LUMI retention at c7f0b53 scored 64/64 real questions from four native multilingual subsets against the recovered dense capacity checkpoint, with zero infrastructure loss. That checkpoint retains synthetic training ancestry. Latest integration adds a one-command evaluate service with CPU boundary tests; direct GPU use of that convenience command is not yet separately recorded.",
     "The original real base completed the same 64-item retention screen with no infrastructure loss. Its tokenizer/template was rebuilt from original pinned inputs using native build_tokenizer plus the production consumer binding, without taking artifacts from the synthetic capacity checkpoint. Exact vocabulary/template and bounded token/render parity passed. Sampled subset preparation now also uses bounded heaps and optional explicit source budgets instead of prototype ceilings.",
     "Native MCQ normalization now rejects nonfinite raw/filtered likelihoods, malformed greedy flags and mismatched retained request/response counts. Native lm-eval CPU inference passed its actual serialized argument mapping and --samples file-path interface. All 128 retained LUMI base/capacity sample records pass the new checks. Logs stream from disk. GPU SFT execution of this convenience route is staged separately.",
-    "Sampled output facts now expose empty, whitespace-only and captured single-token repetitions without changing benchmark grades or selection. Replaying original SFT output identified 70/192 AIME and 33/36 WMT repetitive whitespace completions; original receipts remain unchanged. GPU generation uses the original source revision, separate from this CPU diagnostic adapter."
+    "Sampled output facts now expose empty, whitespace-only and captured single-token repetitions without changing benchmark grades or selection. Replaying original SFT output identified 70/192 AIME and 33/36 WMT repetitive whitespace completions; original receipts remain unchanged. GPU generation uses the original source revision, separate from this CPU diagnostic adapter.",
+    "Native RULER NIAH preparation freezes8variants with a reference tokenizer, exact native sources/scorer and English punkt resource pins. Independent CPU preparations reproduced every retained case; native TaskManager loaded/scored16reference rows and matched candidate preflight prompt construction. Everyday evaluate checks candidate token budgets and unchanged model identity before native transport. Actual new-routeGPU trial remains separately recorded."
   ],
   "schema_version": 1,
   "scope": {

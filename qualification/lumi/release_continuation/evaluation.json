@@ -1,0 +1,398 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-18",
+  "status": "complete",
+  "source_commit": "3c319bbb242af2210038eeea3fdfa8d96ac4196b",
+  "selected_sft_export_step": 4,
+  "released_revision": "facb28df6367b7b60da08343903be29f6905f744",
+  "public_sft_collection_id": "sha256:874cefb1d689abb10ac451d796612093002388f8bee1f06445dc3fa615d878e2",
+  "runtime": {
+    "scheduler": {
+      "ROCR_VISIBLE_DEVICES": "0",
+      "SLURM_JOB_ID": "24599976",
+      "SLURM_STEP_GPUS": "1",
+      "SLURM_STEP_ID": "28"
+    },
+    "packages": {
+      "lm_eval": "0.4.12",
+      "math-verify": "0.9.0",
+      "sacrebleu": "2.6.0",
+      "tokenizers": "0.22.2",
+      "torch": "2.10.0+git8514f05",
+      "transformers": "5.12.0",
+      "vllm": "0.23.0+rocm723"
+    },
+    "process": {
+      "returncode": 0,
+      "elapsed_seconds": 778.0906445980072
+    }
+  },
+  "training_simulation": null,
+  "actual_gpu_execution": true,
+  "release_eligible": false,
+  "retention": {
+    "incumbent": {
+      "belebele-en": {
+        "expected": 16,
+        "infra_loss_rate": 0.0,
+        "score": 0.9375,
+        "scored": 16
+      },
+      "belebele-fi": {
+        "expected": 16,
+        "infra_loss_rate": 0.0,
+        "score": 0.875,
+        "scored": 16
+      },
+      "global-mmlu-lite-de": {
+        "expected": 16,
+        "infra_loss_rate": 0.0,
+        "score": 0.625,
+        "scored": 16
+      },
+      "global-mmlu-lite-en": {
+        "expected": 16,
+        "infra_loss_rate": 0.0,
+        "score": 0.625,
+        "scored": 16
+      }
+    },
+    "release-sft": {
+      "belebele-en": {
+        "expected": 16,
+        "infra_loss_rate": 0.0,
+        "score": 0.9375,
+        "scored": 16
+      },
+      "belebele-fi": {
+        "expected": 16,
+        "infra_loss_rate": 0.0,
+        "score": 0.8125,
+        "scored": 16
+      },
+      "global-mmlu-lite-de": {
+        "expected": 16,
+        "infra_loss_rate": 0.0,
+        "score": 0.625,
+        "scored": 16
+      },
+      "global-mmlu-lite-en": {
+        "expected": 16,
+        "infra_loss_rate": 0.0,
+        "score": 0.625,
+        "scored": 16
+      }
+    }
+  },
+  "selection": {
+    "incumbent": {
+      "comparison_count": 1,
+      "complete": true,
+      "promotions": [],
+      "release_approved": false,
+      "winner": "incumbent"
+    },
+    "original": {
+      "comparison_count": 1,
+      "complete": true,
+      "promotions": [],
+      "release_approved": false,
+      "winner": null
+    }
+  },
+  "cpu_selection_replay_exact": true,
+  "input_audits": {
+    "tokenizer": {
+      "incumbent": {
+        "special_tokens": "sha256:30cae86fd35b0c42745d8e03b8ad6e785877c91a78beea408987749ce2ae8400",
+        "template": "sha256:a6a5630487a13d3a904f4b2e48ed69d4b5af03861593f45eb2bfdb9e3baff01c",
+        "vocabulary": "sha256:c0ae53f5aa8e80bb8478883684feec084cf8564d3653928871f9e5a54e963e66"
+      },
+      "release-sft": {
+        "special_tokens": "sha256:30cae86fd35b0c42745d8e03b8ad6e785877c91a78beea408987749ce2ae8400",
+        "template": "sha256:bf4017e976c7bc6edc9f69b0af80f033b656094e005cbf7e52838d2b92464a0d",
+        "vocabulary": "sha256:c0ae53f5aa8e80bb8478883684feec084cf8564d3653928871f9e5a54e963e66"
+      }
+    },
+    "likelihood-input": {
+      "equal": true,
+      "groups": 64,
+      "identity": "sha256:da3b9e3205ce91fe39df3aa481e2580f739593b0e64ec3b862720fe94fa6eef8"
+    },
+    "generation-input": {
+      "equal": true,
+      "groups": 4,
+      "identity": "sha256:42774391cd690cfc91f19b72c581842da747cd0d2ec5aead5853d936a421585c",
+      "matches_released_sanity_prompts": true
+    }
+  },
+  "generation_sanity": {
+    "incumbent": {
+      "aime_2025/1": {
+        "token_count": 128,
+        "token_ids_sha256": "sha256:a15037847ad776e3ac1847f0c59e920ac07fc0fb763e02510a27b5aab7d89d83",
+        "last_token_id": 261395,
+        "finish_reason": "length",
+        "stop_reason": null
+      },
+      "wmt24pp/en->de_DE/no_think/19": {
+        "token_count": 11,
+        "token_ids_sha256": "sha256:59e76f6d2ee2a1c50ee398d9d708749a80ac8eb1505ffd0d217a3fd3df0e97ca",
+        "last_token_id": 4,
+        "finish_reason": "stop",
+        "stop_reason": null
+      },
+      "wmt24pp/en->fi_FI/no_think/11": {
+        "token_count": 8,
+        "token_ids_sha256": "sha256:b3185daf9d90267408ff42f70dc09f23f622affc82f91dfc017be930ea36b8a9",
+        "last_token_id": 4,
+        "finish_reason": "stop",
+        "stop_reason": null
+      },
+      "wmt24pp/en->fr_FR/no_think/19": {
+        "token_count": 11,
+        "token_ids_sha256": "sha256:7f097978198ce47d8ce77f2b08cee66c1f943590db519c862917a69a6dea778d",
+        "last_token_id": 4,
+        "finish_reason": "stop",
+        "stop_reason": null
+      }
+    },
+    "release-sft": {
+      "aime_2025/1": {
+        "token_count": 128,
+        "token_ids_sha256": "sha256:a15037847ad776e3ac1847f0c59e920ac07fc0fb763e02510a27b5aab7d89d83",
+        "last_token_id": 261395,
+        "finish_reason": "length",
+        "stop_reason": null
+      },
+      "wmt24pp/en->de_DE/no_think/19": {
+        "token_count": 11,
+        "token_ids_sha256": "sha256:59e76f6d2ee2a1c50ee398d9d708749a80ac8eb1505ffd0d217a3fd3df0e97ca",
+        "last_token_id": 4,
+        "finish_reason": "stop",
+        "stop_reason": null
+      },
+      "wmt24pp/en->fi_FI/no_think/11": {
+        "token_count": 8,
+        "token_ids_sha256": "sha256:b3185daf9d90267408ff42f70dc09f23f622affc82f91dfc017be930ea36b8a9",
+        "last_token_id": 4,
+        "finish_reason": "stop",
+        "stop_reason": null
+      },
+      "wmt24pp/en->fr_FR/no_think/19": {
+        "token_count": 11,
+        "token_ids_sha256": "sha256:7f097978198ce47d8ce77f2b08cee66c1f943590db519c862917a69a6dea778d",
+        "last_token_id": 4,
+        "finish_reason": "stop",
+        "stop_reason": null
+      }
+    }
+  },
+  "generation_summary": {
+    "incumbent": {
+      "aime_2025": {
+        "accuracy": 0.0,
+        "accuracy_at_budget": {},
+        "expected_completions": 1,
+        "flags": [
+          "score is exactly zero: review at least ten traces before reporting"
+        ],
+        "generation_diagnostics": {
+          "counts": {
+            "empty_text": 0,
+            "single_token_repetition": 0,
+            "whitespace_only": 0
+          },
+          "expected_completions": 1,
+          "observed_completions": 1,
+          "rates": {
+            "empty_text": 0.0,
+            "single_token_repetition": 0.0,
+            "whitespace_only": 0.0
+          },
+          "schema_version": 1,
+          "scope": "Diagnostics only; no change to grades, infrastructure classification or selection thresholds",
+          "single_token_repetition_definition": "At least two captured output tokens, all with the same token ID",
+          "token_capture_completions": 1,
+          "warnings": []
+        },
+        "infra_loss_rate": 0.0,
+        "mean_output_tokens": 128,
+        "mean_tokens_when_correct": null,
+        "median_output_tokens": 128,
+        "metric_unit": "fraction",
+        "problems": 1,
+        "process_succeeded": true,
+        "reportable": true,
+        "role": "sanity",
+        "samples": 1,
+        "scored_completions": 1,
+        "standard_error": null,
+        "truncation_rate": 1.0
+      },
+      "wmt24pp": {
+        "accuracy": 66.38055450965079,
+        "accuracy_at_budget": {},
+        "expected_completions": 3,
+        "flags": [],
+        "generation_diagnostics": {
+          "counts": {
+            "empty_text": 0,
+            "single_token_repetition": 0,
+            "whitespace_only": 0
+          },
+          "expected_completions": 3,
+          "observed_completions": 3,
+          "rates": {
+            "empty_text": 0.0,
+            "single_token_repetition": 0.0,
+            "whitespace_only": 0.0
+          },
+          "schema_version": 1,
+          "scope": "Diagnostics only; no change to grades, infrastructure classification or selection thresholds",
+          "single_token_repetition_definition": "At least two captured output tokens, all with the same token ID",
+          "token_capture_completions": 3,
+          "warnings": []
+        },
+        "group_by": "cohort",
+        "infra_loss_rate": 0.0,
+        "mean_output_tokens": 10,
+        "mean_tokens_when_correct": null,
+        "median_output_tokens": 11,
+        "metric_unit": "mean_sentence_chrfpp_0_100",
+        "mode": "no_think",
+        "problems": 3,
+        "process_succeeded": true,
+        "reportable": true,
+        "role": "sanity",
+        "samples": 1,
+        "scored_completions": 3,
+        "standard_error": 23.628540605376518,
+        "truncation_rate": 0.0
+      }
+    },
+    "release-sft": {
+      "aime_2025": {
+        "accuracy": 0.0,
+        "accuracy_at_budget": {},
+        "expected_completions": 1,
+        "flags": [
+          "score is exactly zero: review at least ten traces before reporting"
+        ],
+        "generation_diagnostics": {
+          "counts": {
+            "empty_text": 0,
+            "single_token_repetition": 0,
+            "whitespace_only": 0
+          },
+          "expected_completions": 1,
+          "observed_completions": 1,
+          "rates": {
+            "empty_text": 0.0,
+            "single_token_repetition": 0.0,
+            "whitespace_only": 0.0
+          },
+          "schema_version": 1,
+          "scope": "Diagnostics only; no change to grades, infrastructure classification or selection thresholds",
+          "single_token_repetition_definition": "At least two captured output tokens, all with the same token ID",
+          "token_capture_completions": 1,
+          "warnings": []
+        },
+        "infra_loss_rate": 0.0,
+        "mean_output_tokens": 128,
+        "mean_tokens_when_correct": null,
+        "median_output_tokens": 128,
+        "metric_unit": "fraction",
+        "problems": 1,
+        "process_succeeded": true,
+        "reportable": true,
+        "role": "sanity",
+        "samples": 1,
+        "scored_completions": 1,
+        "standard_error": null,
+        "truncation_rate": 1.0
+      },
+      "wmt24pp": {
+        "accuracy": 66.38055450965079,
+        "accuracy_at_budget": {},
+        "expected_completions": 3,
+        "flags": [],
+        "generation_diagnostics": {
+          "counts": {
+            "empty_text": 0,
+            "single_token_repetition": 0,
+            "whitespace_only": 0
+          },
+          "expected_completions": 3,
+          "observed_completions": 3,
+          "rates": {
+            "empty_text": 0.0,
+            "single_token_repetition": 0.0,
+            "whitespace_only": 0.0
+          },
+          "schema_version": 1,
+          "scope": "Diagnostics only; no change to grades, infrastructure classification or selection thresholds",
+          "single_token_repetition_definition": "At least two captured output tokens, all with the same token ID",
+          "token_capture_completions": 3,
+          "warnings": []
+        },
+        "group_by": "cohort",
+        "infra_loss_rate": 0.0,
+        "mean_output_tokens": 10,
+        "mean_tokens_when_correct": null,
+        "median_output_tokens": 11,
+        "metric_unit": "mean_sentence_chrfpp_0_100",
+        "mode": "no_think",
+        "problems": 3,
+        "process_succeeded": true,
+        "reportable": true,
+        "role": "sanity",
+        "samples": 1,
+        "scored_completions": 3,
+        "standard_error": 23.628540605376518,
+        "truncation_rate": 0.0
+      }
+    }
+  },
+  "retained_evidence": {
+    "archive": {
+      "bytes": 14999112,
+      "sha256": "sha256:d57c472f56b9d700fd22b36639a19483dff5dd27298bc2624b27ac4de37b7e22"
+    },
+    "summary": {
+      "bytes": 20378,
+      "sha256": "sha256:180be298b42cee42cc73faa380b490cc84920773ab9158ca48b0a93707a6a2da"
+    },
+    "parent_export": {
+      "bytes": 1765,
+      "sha256": "sha256:f4b8e19d2fa0bfa9e5d089eaccea4590158fe19b35afded6424e86d6b1ba4b35"
+    },
+    "source_manifest": {
+      "bytes": 85495,
+      "sha256": "sha256:8a2c53b86c4013808b92ffd315f37ad1e34f1e399ea8a8f6bd1464c2a187c20a"
+    },
+    "fixture_manifest": {
+      "bytes": 1922,
+      "sha256": "sha256:a4f6e157334bd79ca5ef6fec7f35dcd44f6dae896b25469ea0d3bc0446123f63"
+    }
+  },
+  "limits": [
+    "Four native language subsets,64questions per candidate; not full13slot release matrix",
+    "Four post-failure selected generation sanity prompts,128tokens each; not model-quality comparison",
+    "Tokenizer template source differs due training wrapper, while vocabulary/specials and exact rendered probe inputs agree",
+    "Math is unfinished at token cap and remains scored incorrect",
+    "Finite likelihoods and greedy token equality do not establish trainer/sampler numerical agreement"
+  ],
+  "native_candidate_identities": {
+    "incumbent": {
+      "model_identity": "sha256:ba0b437d2cbc84d39404ed016e18bf0329cb6ef6a25bf04cb8a110a8c056c103",
+      "protocol_id": "sha256:743a2098316b06915755e913c4f2e3f3229a3212b572b71ab85b96a175b44a0d",
+      "population_id": "sha256:8fef729ab65001cbb99b005460866da6a76f523a0a8ea0327d20a01c8d7dc9be"
+    },
+    "release-sft": {
+      "model_identity": "sha256:3568ca959a7c43e169edb95efc50ab823155ecc57a07c4b01fff4fcb72bfc478",
+      "protocol_id": "sha256:743a2098316b06915755e913c4f2e3f3229a3212b572b71ab85b96a175b44a0d",
+      "population_id": "sha256:8fef729ab65001cbb99b005460866da6a76f523a0a8ea0327d20a01c8d7dc9be"
+    }
+  }
+}
