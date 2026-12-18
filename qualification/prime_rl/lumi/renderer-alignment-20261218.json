@@ -156,6 +156,24 @@
     "UNQUALIFIED_DIAGNOSTIC-rlvr-v1-renderer-audit-v3.json": "953bfa7e215bd45adda9345da15df2aba8cb4b1c97141ca07ff81f264a68ed51",
     "renderer-audit-regressions.json": "f48ea10387ad8e48c39543a3b466d0812a6a68752e800956a358c6f2587ecaa4",
     "opus-renderer-audit-review-v2.md": "fd307ece5393ad5371ea96a97d0b230bca917f676d4d5ad4bbe0a8619328b52d",
-    "opus-renderer-audit-response-v2.json": "093fdb5a80cc831e1ade8a0e148c7492c7d8fa341b026e0287f0d5ca5b3c1518"
+    "opus-renderer-audit-response-v2.json": "093fdb5a80cc831e1ade8a0e148c7492c7d8fa341b026e0287f0d5ca5b3c1518",
+    "UNQUALIFIED_DIAGNOSTIC-rlvr-v1-packing-audit.json": "4db0879652bae1532c9ea00ac2abd6075239627a995a1cc8e7535fa972a339d4",
+    "audit_rl_packing.py": "251589280c46c91f1eeaa64d4e7725623474c57e897acf0833e7d1927bdcf142",
+    "native-packed-microbatches.tar": "e1fe18564eefb4c4fbadb19f1ef7a9c5848282e0fd2b7485a200550107a9a9bd"
+  },
+  "packing_followup": {
+    "counts": {
+      "microbatches": 16,
+      "packed_tokens": 21592,
+      "padding_positions_by_empty_env": 0,
+      "packed_id1_positions": 0,
+      "packed_dedicated_pad_positions": 0,
+      "fully_masked_dummy_microbatches": 0,
+      "real_sequences_exact_to_gpu_exports": 64,
+      "real_eos4_kept_supervised": 64,
+      "cpu_padding_checks_preserve_real_eos": 64
+    },
+    "source_path": "Native train.py passes CP size as pad_to_multiple_of; actual CP=1. Native pad_micro_batch uses ID1 with false masks, independent of tokenizer pad=EOS metadata. DataLoader tensor conversion copies loss_mask unchanged; trainer passes it to loss. TokenExporter trims empty-env masked tail and omits fully masked rows.",
+    "scope": "Raw producer MicroBatch artifacts are joined to actual GPU-path exports for all real sequences. GPU tensor dumps including excluded dummy/tail padding were not captured. Additional pad=3 checks execute actual native preparation/padding on CPU, not GPU."
   }
 }

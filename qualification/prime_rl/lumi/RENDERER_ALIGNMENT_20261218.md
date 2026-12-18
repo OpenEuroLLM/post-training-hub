@@ -43,6 +43,15 @@ the terminal generated EOS from padding in this cohort. The export's metadata
 change still requires an explicit compatibility decision, as recorded in the
 separate evaluation evidence.
 
+A follow-up audit read the eight original packed microbatch files. Their 16
+microbatches contain exactly the same 21,592 tokens as the 64 exported sequences,
+with no tail padding or dummy microbatches. All 64 real EOS tokens remain
+supervised. The native packer uses ID 1 with an explicit false loss mask when it
+does add padding; it does not consult the tokenizer's padding alias. Applying
+that native padding function to every retained sequence on CPU preserved its
+real EOS and masked the added tokens. This run used context parallelism 1 and
+did not exercise padding on GPUs.
+
 Enabled thinking, tools, multiple turns and truncation are **not exercised by
 these traces**. Matching this format also does not establish the internal model
 math, optimizer equivalence or live policy reload. The
