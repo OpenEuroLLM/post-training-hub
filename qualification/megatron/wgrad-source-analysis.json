@@ -1,0 +1,31 @@
+{
+  "scope": "Pinned source analysis and prepared isolated diagnostic; no GPU results",
+  "te_revision": "51e3bf61",
+  "split_accumulator_changes_bf16_dispatch": false,
+  "native_rocblas_fallback_present": false,
+  "compute_descriptor": "HIPBLAS_COMPUTE_32F",
+  "proposed_variant": "te-rocm-bf16-fp32-rocblas",
+  "variant_implemented_in_framework": false,
+  "sources": [
+    {
+      "url": "https://raw.githubusercontent.com/ROCm/TransformerEngine/51e3bf61/transformer_engine/common/gemm/rocm_gemm.cu",
+      "sha256": "765ba2443ab3d0fb03c9a51aea1944429a9329e85bc8ec7968069c0b303f3fc5"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/ROCm/TransformerEngine/51e3bf61/transformer_engine/pytorch/cpp_extensions/gemm.py",
+      "sha256": "e7d5a15a05364455e75b7ba430fd53cc8d98ed2c4bbf103eee6684a7deb9a4db"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/ROCm/TransformerEngine/51e3bf61/transformer_engine/common/CMakeLists.txt",
+      "sha256": "98b0d48ea2ca8d4e401772f1292bc23d81fe6221c34be8e888169b44bfaa097d"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/ROCm/rocBLAS/rocm-6.4.4/library/include/internal/rocblas-types.h",
+      "sha256": "9e2a27a9b1a7a5ee808169d14c0f45b330f03845ea26f4e391b292b632118624"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/ROCm/rocBLAS/rocm-6.4.4/library/include/internal/rocblas-functions.h",
+      "sha256": "936ce8199ba01a059cc0f3658092bb27a353ceaaaf68fe3c86d24cd9f598e8c2"
+    }
+  ]
+}

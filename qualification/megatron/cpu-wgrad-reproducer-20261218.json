@@ -1,0 +1,28 @@
+{
+  "scope": "CPU comparator faults and Python ABI arguments; no GPU execution or real rocBLAS ABI qualification",
+  "passed": true,
+  "cases": {
+    "exact_gradient": true,
+    "zero_gradient_rejected": true,
+    "wrong_sign_rejected": true,
+    "transposed_rejected": true,
+    "nan_rejected": true,
+    "infinity_rejected": true,
+    "wrong_beta_rejected": true,
+    "reduced_output_dtype_rejected": true,
+    "reduced_reference_dtype_rejected": true,
+    "broadcastable_shape_rejected": true,
+    "empty_rejected": true,
+    "nonfinite_reference_rejected": true,
+    "overflow_rejected_with_serializable_metrics": true,
+    "python_abi_arguments_accumulate_False": true,
+    "gemm_failure_propagated_and_handle_released_False": true,
+    "primary_gemm_failure_preserved_False": true,
+    "python_abi_arguments_accumulate_True": true,
+    "gemm_failure_propagated_and_handle_released_True": true,
+    "primary_gemm_failure_preserved_True": true
+  },
+  "torch": "2.10.0+cpu",
+  "probe_sha256": "e2c8587853c9d3c78e38f66b5eec11eaca70c52640d5089fde2145b0fe5b7f4e",
+  "reproducer_sha256": "eb131b301601af8ed0d06125c3c8044d2ecc5f27e20a99421ced61ae03925355"
+}

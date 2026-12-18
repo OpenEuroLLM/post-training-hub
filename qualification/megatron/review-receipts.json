@@ -45,5 +45,13 @@
     "response_model": "gemini-4-neon",
     "elapsed_seconds": 65.57768106460571,
     "response_sha256": "8f9274dcd5e4951819d6ec092b1b7c8de7bfcf005bc9f00f6e23b2d203f5e046"
+  },
+  "review-opus-wgrad": {
+    "requested_model": "claude-opus-5-5",
+    "requested_effort": "high",
+    "response_model": "claude-opus-5-5",
+    "stop_reason": "end_turn",
+    "elapsed_seconds": 94.5558180809021,
+    "response_sha256": "5a5c7d7ccf931c628675b578556ef9e7d15e5966b321b548a1c84a7958bddbf2"
   }
 }

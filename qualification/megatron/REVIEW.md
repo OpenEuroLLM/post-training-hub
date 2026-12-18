@@ -123,3 +123,22 @@ Gemini4Neon high rewrote the final README and RESULTS after the actual GPU
 outcomes. Its structure and editorial choices were adopted, with two factual
 clarifications: historical records declare epsilon, and the timed-out attempt
 reloaded/exported an already saved checkpoint.
+
+## Isolated weight-gradient diagnostic review
+
+Opus 5.5 high checked the [prepared reproducer](te_wgrad_reproducer.py) before
+GPU execution. It found the GEMM ABI, transpose, leading dimensions, scalar
+pointers, stream binding and FP32-reference mathematics correct. Its requested
+receipt fixes were applied: distinguish no-algorithm reproduction from numerical
+failure and other errors; retain loaded binary/library identities, rocBLAS
+component version, relevant environment and tensor alignment; avoid requiring TE
+package metadata for the direct rocBLAS call; preserve the original GEMM error
+when cleanup also fails; reject wrong shape/precision and non-finite comparisons;
+retain serialization failures instead of leaving a misleading started receipt.
+
+Its proposed requirement that the rocBLAS version start with `6.4` was not adopted:
+ROCm release versions and rocBLAS component versions are different identifiers.
+The probe records the actual version and library hashes within the pinned runtime.
+Nineteen CPU fault/argument cases pass, including cleanup failure and overflow.
+They do not qualify a real GPU ABI, binary provenance or the numerical kernel.
+The source analysis and proposed native dispatch variant are in [WGRAD.md](WGRAD.md).

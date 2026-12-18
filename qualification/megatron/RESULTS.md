@@ -33,6 +33,10 @@ The native run fails on the first backward pass—before any optimizer update—
 
 A compatible kernel path is required before native training performance or quality can be measured. Exact shapes, strides, and options are preserved in [lumi-native-training-failure-20261218.json](lumi-native-training-failure-20261218.json).
 
+The [isolated diagnostic](WGRAD.md) preserves BF16 inputs and FP32 gradients while
+testing TE and an explicit rocBLAS API call against a full CPU FP32 reference.
+It is prepared and CPU-reviewed; no result from that GPU diagnostic is claimed here.
+
 ## Run notes
 
 - **Checkpoint verification:** Earlier attempts resolved an overlong multiprocessing socket path (fixed with a short node-local `TMPDIR`) and an unconditional ModelOpt import during BF16 reload. The subsequent GPU reload/export run timed out during verification; a separate CPU run completed all 399 tensor and config checks, and both records are kept distinct.
