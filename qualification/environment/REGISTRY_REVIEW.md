@@ -82,7 +82,23 @@ confined to tests. These are CPU checks of the index and warning behavior; they
 are not new GPU execution, native evidence import, numerical parity or scientific
 qualification.
 
-The final focused suite passes **82 tests**, with **100% coverage of 221
-statements and 98 branches** in the registry module. Lint and the checked-in
-warning command also pass. This is not a replacement for the complete hub CPU
-qualification.
+## CI presentation follow-up
+
+Human output and GitHub annotations now group claims only when every field
+except capability is identical. Distinct evidence, limits, outcomes and reuse
+bases remain separate. The optional Markdown summary is used by CI; JSON retains
+all capability results. Root review checked grouping, scope preservation and
+workflow-command injection. Stable text prefixes, single-line diagnostics and
+escaped Markdown cover hostile target names and errors.
+
+The updated matcher/CLI suite passes **108 tests**, with **100% of 287 statements
+and 122 branches** covered. Root independently reran all 108 tests and inspected
+the shipped command: 17 machine results produce eight warning/summary rows
+(three intended targets and five discovery findings). All remain unknown;
+presentation changes grant no runtime coverage. The full frozen `bea67c7` audit
+does not include this later CLI-only follow-up.
+
+The original matcher slice passed **82 tests**, with **100% coverage of 221
+statements and 98 branches** in the registry module. The 108-test follow-up
+includes that unchanged matcher plus the CLI presentation cases. These focused
+checks do not replace the complete hub CPU qualification.
