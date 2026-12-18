@@ -5,8 +5,8 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 ## Current status
 
 **LUMI is paused at Jonathan's request.** Allocation 24608588 was cancelled
-at 16:24 UTC on 18 December; the queue is empty and both submitted steps are
-terminal. Runtime preparation and the direct rocBLAS matrix completed with
+at 16:24 UTC on 18 December; our queue was empty at cleanup and both submitted
+steps were terminal. Runtime preparation and the direct rocBLAS matrix completed with
 exit code 0 before the pause. Detailed matrix results remain uncollected and
 unaudited; the native TE matrix and training retry were not launched. Continue
 local implementation and review; LUMI access requires explicit resumption.
@@ -24,6 +24,14 @@ native CPU tests and fresh Terra/Luna mechanical authoring trials pass. Opus
 accepted their scientific handoffs; Luna's instruction-compliance and readiness
 caveats remain in the [trial ledger](reviews/prime-combined-authoring.md).
 No GPU qualification or deployment is inherited by this assembled source.
+
+Local restart review also closed a diagnostic report-write signal race and
+corrected the attention packet's spawn, source-root and GPU-selector checks.
+The private seven-update supervisor passes 38 CPU tests, including retained
+token/log replay and real subprocess interruption. Independent packet checks
+verify retained source and reject inconsistent selectors. These preparations
+remain bound to their original native candidates; using the assembled source
+requires new bindings. No site staging or execution occurred during the pause.
 
 The [ordinary RL observer](../integrations/prime-rl/ORDINARY_RL_OBSERVATION.md)
 now has 56 passing CPU checks and an independently reproduced source patch.

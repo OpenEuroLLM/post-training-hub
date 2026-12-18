@@ -128,7 +128,7 @@
     "requested_reasoning_effort": "high",
     "provider_model": "gemini-4-neon",
     "guide": "PREPARED_RUNTIME.md",
-    "guide_sha256": "0e0f4a7a37120fe5f8cb08440562670c586b442f172347c406234c66422f4b40",
+    "guide_sha256": "ef896a659bcfa7c7df3821365cd9aab2098e784f6e05ceaedc0676d23cef67e8",
     "response_sha256": "7b2fc991508e34362980e0ddd2d2f0b229e3c8c0e326cde33ac8da57d21fb500",
     "edits": "Reachable upstream cumulative-patch base and completed authoring status; no workflow expansion"
   }

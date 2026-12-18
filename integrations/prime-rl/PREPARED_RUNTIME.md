@@ -6,7 +6,7 @@ Candidate `df06bf8` unifies the reviewed combined-run preparer with the optional
 
 Apply [prepared-runtime.patch](prepared-runtime.patch) **once** to a clean upstream `bd555379` checkout (see [PREPARED_RUNTIME_PIN.json](PREPARED_RUNTIME_PIN.json) for full commit and tree hashes). Do not stack separate preparer, observer, or attention patches on top.
 
-All changed code and tests are byte-identical to their reviewed components. The only merge resolution was keeping both sections in `skills/configs/SKILL.md`.
+The newly combined code and tests are byte-identical to their reviewed components. The only merge resolution was keeping both sections in `skills/configs/SKILL.md`.
 
 ## Everyday use
 
