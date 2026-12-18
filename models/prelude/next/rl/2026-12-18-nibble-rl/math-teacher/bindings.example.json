@@ -1,0 +1,5 @@
+{
+  "POLICY_MODEL": "/private/pinned-prelude-sft-v0.1",
+  "ROLLOUT_URL": "http://rollout-host:8000/v1",
+  "DATA_MATH_EN": "/private/reviewed-train-split"
+}

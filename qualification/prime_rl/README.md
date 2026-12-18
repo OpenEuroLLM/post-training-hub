@@ -86,3 +86,27 @@ CPU test process. Actual judge/LID accuracy, complete real-data coverage,
 distributed runtime safety and GPU RL execution remain unqualified. In
 particular, Finnish sentence counting currently inherits the English tokenizer;
 switching it requires a reviewed protocol decision.
+
+## Nibbling adaptation
+
+The [dated Prelude experiment](../../models/prelude/next/rl/2026-12-18-nibble-rl/README.md)
+adds two native GRPO teacher configurations and a separate OPD student. Install
+the additional pinned loss-import dependencies in a separate CPU environment:
+
+```bash
+uv --no-config pip install --python "$PRIME_CPU_ENV/bin/python" \
+  -r qualification/prime_rl/requirements-nibble.txt
+PYTHONPATH="$PRIME_CHECKOUT/packages/prime-rl-configs/src:$PRIME_CHECKOUT/src" \
+  "$PRIME_CPU_ENV/bin/python" -m pytest qualification/prime_rl/test_nibble.py -q
+```
+
+The ten cases prepare all three native config pairs, verify fresh-start semantics,
+route synthetic student tokens to domain teachers, exercise action masks and
+hand-calculated CPU loss/reward properties, and reproduce the native teacher
+parser's wrong-token, short-response and nonfinite-value gaps. The teacher pool
+and response schema are explicit doubles; these are not server or GPU tests.
+Passing the gap reproductions does not approve those responses: real OPD remains
+blocked until the producer fix and HTTP/runtime qualification are complete.
+All 31 new and historical cases passed against verified loaded native bytes;
+[nibble-results.json](nibble-results.json) retains the pins, original environment
+mismatch and its correction, and Neon's documentation authorship.

@@ -1,0 +1,55 @@
+# Explicit 32K Prelude pilot; not the article's 256K run.
+batch_size = 128
+group_size = 8
+max_steps = 50
+max_off_policy_steps = 1
+seq_len = 32768
+oversampling_factor = 1.0
+seed = 301
+[model]
+name = "${POLICY_MODEL}"
+[model.client]
+base_url = ["${ROLLOUT_URL}"]
+[train.sampling]
+temperature = 1.0
+max_completion_tokens = 32768
+[renderer]
+name = "default"
+reasoning_parser = "think"
+tool_parser = "qwen3"
+enable_thinking = true
+[ckpt]
+interval = 10
+keep_last = 3
+[weight_broadcast]
+type = "filesystem"
+
+[algo]
+type = "grpo"
+# Prime's group-relative penalty: not the article's fixed price per token.
+[algo.length_penalty]
+type = "linear"
+num_output_tokens_weight = 0.05
+num_input_tokens_weight = 0.0
+num_turns_weight = 0.0
+# Count the full completion, unlike the historical think-only penalty.
+[algo.think_format_penalty]
+mode = "think"
+think_start_token_id = 18
+think_end_token_id = 17
+eos_token_ids = [4]
+prefill_think = false
+require_non_empty_answer = true
+zero_reward_on_violation = true
+
+[[train.env]]
+id = "math-env"
+name = "english-math"
+ratio = 1.0
+[train.env.args]
+dataset_name = "${DATA_MATH_EN}"
+dataset_subset = "default"
+question_key = "problem"
+answer_key = "answer"
+math_verify_max_workers = 8
+math_verify_timeout = 60

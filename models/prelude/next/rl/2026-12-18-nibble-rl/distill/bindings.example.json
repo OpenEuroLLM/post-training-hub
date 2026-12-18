@@ -1,0 +1,10 @@
+{
+  "POLICY_MODEL": "/private/pinned-prelude-sft-v0.1",
+  "ROLLOUT_URL": "http://student-host:8000/v1",
+  "DATA_MATH_EN": "/private/reviewed-math-train",
+  "DATA_IFEVAL_EN": "/private/reviewed-if-train",
+  "TEACHER_MATH_MODEL": "pinned-prelude-math-teacher",
+  "TEACHER_MATH_URL": "http://math-teacher-host:8000/v1",
+  "TEACHER_IF_MODEL": "pinned-prelude-if-teacher",
+  "TEACHER_IF_URL": "http://if-teacher-host:8000/v1"
+}

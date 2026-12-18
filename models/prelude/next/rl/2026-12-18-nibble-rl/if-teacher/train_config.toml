@@ -1,0 +1,34 @@
+# New Prelude adaptation; configuration-qualified only. See ../METHOD.md.
+max_steps = 50
+matmul_precision = "highest"
+[model]
+name = "${POLICY_MODEL}"
+seq_len = 32768
+optim_cpu_offload = false
+compile = "None"
+impl = "hf"
+attn = "flash_attention_2"
+ep = 1
+[model.ac]
+freq = 1
+[ckpt]
+interval = 10
+keep_last = 3
+keep_interval = 50
+weights_only = false
+# resume_step intentionally absent: a new experiment starts fresh.
+[optim]
+lr = 2e-6
+max_norm = 0.5
+[scheduler]
+type = "constant"
+[weight_broadcast]
+type = "filesystem"
+
+# Native GRPO settings; no claim of score-centering or clipped IS from the article.
+[loss]
+type = "default"
+kl_tau = 0.003
+dppo_mask_low = 0.2
+dppo_mask_high = 0.2
+adv_tau = 1.0

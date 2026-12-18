@@ -1,0 +1,102 @@
+{
+  "date_utc": "2026-12-18",
+  "scope": "native_config_reward_and_distillation_contract_CPU_only",
+  "simulation": true,
+  "gpu_used": false,
+  "native_owner_revision": "835192aaa92bed1fd12a5a85c902aafe34b6d4ae",
+  "native_upstream_revision": "bd555379e81a793870e87e2dfaff4bba43da90fc",
+  "tests": {
+    "passed": 31,
+    "failed": 0,
+    "skipped": 0,
+    "new_nibble_cases": 10,
+    "historical_regressions": 21
+  },
+  "test_files": {
+    "qualification/prime_rl/test_recipes.py": "3e0a3e7c422ea128edd6a6c4c1472f6522ea204f242333b6113237e2b877eb2a",
+    "qualification/prime_rl/test_rewards.py": "392ef90e34846021cdcaafe43ba22ae7e2f73bf93ef4f99db5273599fdab3739",
+    "qualification/prime_rl/test_nibble.py": "dff8939c2797c4f59b680890bc805724725b9c79c4560d0bdfd6fc71e3052cf5"
+  },
+  "config_files": {
+    "models/prelude/next/rl/2026-12-18-nibble-rl/distill/bindings.example.json": "6f108e29683d9303eff2f5595ae03d64c82ae239ed98d4ba889f5c8881bd5686",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/distill/orch_config.toml": "96acbb50cd41eaf2b7a566e0cc9bf9a64823c27649e5529e3540359bdaf20fd8",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/distill/train_config.toml": "cf967374dc012c9fd101cde84cb72395aed81732c8573384855f19adc25fa37b",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/if-teacher/bindings.example.json": "6ff32ccf5958fc4f0b555e1a3d85ebbe593a4d5c49685c37e50824d4de5a2764",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/if-teacher/orch_config.toml": "be1997d61b5e58c621a43da0d8d9bd1741d5858216fb9d41c6c12da875342c50",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/if-teacher/train_config.toml": "4a8bb0da23132fcc2db63c90b654c8e821af3fc8e3c7ea7130d066d5d49b37b2",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/math-teacher/bindings.example.json": "953e624d83bc39815ba21e3af317214cc977c910dd4db1e3f2cbbdba7c80a194",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/math-teacher/orch_config.toml": "aee4d873119aa13e4fedf76df0a8ebb1a7a680efc6e594e9d5d258116c912525",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/math-teacher/train_config.toml": "4a8bb0da23132fcc2db63c90b654c8e821af3fc8e3c7ea7130d066d5d49b37b2",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/provenance.json": "09953a0e9d5f970dafcfbe8ddf26e1580495f65679d2091274ba93bc28cace11"
+  },
+  "installed_source_checks": {
+    "prime_rl.configs.algorithm": {
+      "native_path": "packages/prime-rl-configs/src/prime_rl/configs/algorithm.py",
+      "sha256": "4e9cb824048cd8f77d6470031c226b68952bd1db2f3dd60ee27cbf31939aba9e",
+      "loaded_bytes_match_pinned_source": true
+    },
+    "prime_rl.utils.prepare_components": {
+      "native_path": "packages/prime-rl-configs/src/prime_rl/utils/prepare_components.py",
+      "sha256": "26155381ed78fe9bf5962cdb36cc0856fbee81f0d64e6bd57a59ff10f63e2f47",
+      "loaded_bytes_match_pinned_source": true
+    },
+    "prime_rl.orchestrator.algo.opd": {
+      "native_path": "src/prime_rl/orchestrator/algo/opd.py",
+      "sha256": "776fcecf14b2d00f061fed743828049d8e6605b47a651f2175ff8b05dd01f3e2",
+      "loaded_bytes_match_pinned_source": true
+    },
+    "prime_rl.orchestrator.algo.grpo": {
+      "native_path": "src/prime_rl/orchestrator/algo/grpo.py",
+      "sha256": "1129adf87eab0ffc368ba631240c76b33639e08b511cb8657cf456718fe59af5",
+      "loaded_bytes_match_pinned_source": true
+    },
+    "prime_rl.trainer.rl.loss": {
+      "native_path": "src/prime_rl/trainer/rl/loss.py",
+      "sha256": "102b14539a2aa7e4b807967f9c9caeaaa974373391a21602ce45b24414fb7863",
+      "loaded_bytes_match_pinned_source": true
+    },
+    "prime_rl.utils.client": {
+      "native_path": "src/prime_rl/utils/client.py",
+      "sha256": "ee9c3edd6a9c43dee10290a572cc76e1ed92240a65716feef487e531f763cc69",
+      "loaded_bytes_match_pinned_source": true
+    },
+    "dolci_ifeval_env.env": {
+      "native_path": "envs/dolci_ifeval_env/dolci_ifeval_env/env.py",
+      "sha256": "568d562614df9a1cd05e38dec72ab807d1ca2759891cb4f41e6e54412b1c4d09",
+      "loaded_bytes_match_pinned_source": true
+    },
+    "dolci_ifeval_env.utils": {
+      "native_path": "envs/dolci_ifeval_env/dolci_ifeval_env/utils.py",
+      "sha256": "045dafea2d02bf2d56d124015f86aeb92f15bbca597579802f4407d17cbecdc9",
+      "loaded_bytes_match_pinned_source": true
+    }
+  },
+  "extra_native_loss_dependencies": {
+    "beartype": "0.22.9",
+    "jaxtyping": "0.3.10",
+    "wadler-lindig": "0.1.8",
+    "torch": "2.10.0+cpu"
+  },
+  "junit_sha256": "1df5e8387a7f989ec9605d30625244f4e5bd2a41062c9de27db3d9e61e64689e",
+  "first_broader_attempt": {
+    "passed": 30,
+    "failed": 1,
+    "reason": "Local overlay initially referenced historical reward environment containing the pre-fix English IFEval loader; switched only new overlay to the previously qualified shipped-patch environment. Shared environments and source were unchanged.",
+    "retained_junit_sha256": "b0ba361a069ecbf024539948d000001ce20d0e61be85c623b0ae870b185423af"
+  },
+  "review": {
+    "model": "gemini-4-neon",
+    "requested_reasoning_effort": "high",
+    "purpose": "author human README and naming guide",
+    "prompt_sha256": "8ceb42cf1fa0a9585ff1e5b7e1095e5fb42070e4aa0ed0f62fe15f63daacd8fe",
+    "response_sha256": "4cc4fe2af8b2f699645659f4423d09bebe91f2e490274836eba59dc643be9253",
+    "disposition": "Adopted structure and omissions; clarified that stage bindings contain asset/endpoint locators and that ancestry notes do not require a new metadata schema."
+  },
+  "limitations": [
+    "Teacher pool and GPU response schema are doubles; no inference-server or GPU test.",
+    "Three parser-gap tests intentionally reproduce current native defects; real OPD remains blocked.",
+    "No trained teachers, model evaluation results, environment admission or exact article reproduction.",
+    "CPU setup reuses read-only qualified dependency packages and adds three pinned loss-import packages in an isolated environment.",
+    "Inherited torch.jit deprecation and native symbolic-math fork warnings remain."
+  ]
+}

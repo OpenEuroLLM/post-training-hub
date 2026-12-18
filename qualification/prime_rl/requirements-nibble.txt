@@ -1,0 +1,5 @@
+# Native reference-KL loss imports; versions match the pinned Prime lock.
+-r requirements-rewards.txt
+beartype==0.22.9
+jaxtyping==0.3.10
+wadler-lindig==0.1.8

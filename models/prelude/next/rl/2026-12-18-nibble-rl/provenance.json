@@ -1,0 +1,115 @@
+{
+  "authored_date_utc": "2026-12-18",
+  "run": "2026-12-18-nibble-rl",
+  "status": "native_configuration_and_synthetic_cpu_checks_only",
+  "article_exact_reproduction": false,
+  "gpu_execution": false,
+  "weight_or_task_archive_downloads": false,
+  "released_student_parent": {
+    "repository": "openeurollm/prelude-sft-v0.1",
+    "revision": "facb28df6367b7b60da08343903be29f6905f744"
+  },
+  "native_owner": {
+    "repository": "https://github.com/LumiOpen/prime-rl",
+    "base_revision": "bd555379e81a793870e87e2dfaff4bba43da90fc",
+    "local_integration_revision": "835192aaa92bed1fd12a5a85c902aafe34b6d4ae",
+    "local_integration_tree": "8840f0d30eb29fee268da43b30af05ffc0c9b42b",
+    "publication": "local_patch_not_submitted_upstream",
+    "patch_sha256": "2cf191151a2e3e721ca3a334ff59f698834a545c42e39de6b1aba4cfbdb5ecec",
+    "patch_reproduces_tree": true,
+    "submodules": {
+      "deps/pydantic-config": "4f5ae373582ceffdbf7e6bd1998c9ad568fcc1ad",
+      "deps/renderers": "bdb96b0c84a307e2b71c6a366c9d718c3ac7fe78",
+      "deps/verifiers": "1f457da17a0408ef062f2c11576e67d2cd66126a",
+      "deps/research-environments": "e40d32690f74f4cdefff9dec4cdb654d63a59170"
+    },
+    "qualification_scope": "native_cpu_configuration_sampler_data_and_reward_checks",
+    "runtime_qualification": false
+  },
+  "sources": [
+    {
+      "name": "article-refreshed",
+      "url": "https://labs.baseten.co/articles/nibbling-open-source-post-training",
+      "bytes": 453902,
+      "sha256": "61f66b53a6e8dc61d2077947f1c675f4c6d163354923961d76c46c8ad3f6b862"
+    },
+    {
+      "name": "miles-head",
+      "url": "https://api.github.com/repos/radixark/miles/commits/main",
+      "bytes": 60691,
+      "sha256": "3ce2e835a7e76ab539c7a2d63a10347413a4dbbc4ba3edb3f669fdf3b5d5a8d2",
+      "sha": "8c1b4fc5240216c9dcbf0dd02ab6291584a11c04"
+    },
+    {
+      "name": "prime-live-head",
+      "url": "https://api.github.com/repos/LumiOpen/prime-rl/commits/prelude",
+      "bytes": 45415,
+      "sha256": "f41e79a31c83f0a83ef15651eb09350ddf1c68241fc940333d95c0a80475fbeb",
+      "sha": "bd555379e81a793870e87e2dfaff4bba43da90fc"
+    },
+    {
+      "name": "model-info",
+      "url": "https://huggingface.co/api/models/baselabs/nibbling",
+      "bytes": 16483,
+      "sha256": "499a582d950c14c1085e7d3135f9fbf826b9551918b4a804467eab45a31b4449",
+      "sha": "4b271c9529b73ba3484acb405b89848383a62454",
+      "gated": "auto",
+      "disabled": false,
+      "id": "baselabs/nibbling"
+    },
+    {
+      "name": "environments-info",
+      "url": "https://huggingface.co/api/datasets/baselabs/nibbling-environments",
+      "bytes": 1485600,
+      "sha256": "29472cc065ff568d3c7e4932cbe47dd9bd4b667192edd168c86c997cea989690",
+      "sha": "1f90bb9aef6666fb26f723e45877530646db1b33",
+      "gated": "auto",
+      "disabled": false,
+      "id": "baselabs/nibbling-environments"
+    },
+    {
+      "name": "model-readme",
+      "url": "https://huggingface.co/baselabs/nibbling/raw/main/README.md",
+      "error": "HTTP Error 401: Unauthorized"
+    },
+    {
+      "name": "environments-readme",
+      "url": "https://huggingface.co/datasets/baselabs/nibbling-environments/raw/main/README.md",
+      "error": "HTTP Error 401: Unauthorized"
+    },
+    {
+      "name": "released-prelude-sft",
+      "repository": "openeurollm/prelude-sft-v0.1",
+      "revision": "facb28df6367b7b60da08343903be29f6905f744",
+      "requested_alias": "OpenEuroLLM/prelude-v0.1",
+      "metadata_sha256": "9aa4ea3fa82058be25b98af75d1f39d5af237321ad4a7340e6f2dade138a6b0f"
+    }
+  ],
+  "miles_source_files": [
+    {
+      "path": "docs/examples/on-policy-distillation.md",
+      "sha256": "54408f9addf8a5bebf1fdcd67c889330a50d3636c2324c106133abe3b8b030a3",
+      "bytes": 1232
+    },
+    {
+      "path": "docs/examples/infra-features/score-centering.md",
+      "sha256": "343e74df00d44580a584dfb93e9330d2222c457811a8cb1ab9aad16e2ab4f1d8",
+      "bytes": 16267
+    },
+    {
+      "path": "docs/models/thinkingmachines/inkling-2-small.md",
+      "sha256": "2befa1e40b93e1873d22e1af129a3c1570b654dc69ef51c60e10950a7f285e78",
+      "bytes": 8334
+    },
+    {
+      "path": "examples/on_policy_distillation/run-qwen3-8B-opd-multi-teacher.sh",
+      "sha256": "1a41e8a4d6183350d97449057c202387571b38252c9aa80cf52d14d2178f87ae",
+      "bytes": 6831
+    },
+    {
+      "path": "miles/utils/args/configs/on_policy_distillation.py",
+      "sha256": "d951ec3195172d2aa2001a4ef2933002b6e6e0b4381306b8e38409f2d1b2c652",
+      "bytes": 3698
+    }
+  ]
+}
