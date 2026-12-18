@@ -1,0 +1,508 @@
+diff --git a/docs/async-reload-smoke.md b/docs/async-reload-smoke.md
+new file mode 100644
+index 0000000..7c2cd93
+--- /dev/null
++++ b/docs/async-reload-smoke.md
+@@ -0,0 +1,37 @@
++# Check that updated policies reach training
++
++Run the CPU probe from an installed Prime-RL checkout:
++
++```bash
++uv run scripts/smoke_async_reload.py --output /tmp/async-reload-evidence.json
++```
++
++It exercises the native dispatcher, training sink, GRPO sample construction,
++filesystem producer and weight watcher. Synthetic environment, inference and
++trainer boundaries provide controlled delays and observable policy versions.
++The gate methods are compiled unchanged from the orchestrator source; the probe
++supplies their call ordering after a batch is sent. The full orchestrator
++lifecycle and numerical training are outside this check.
++
++The four scenarios cover queued old samples, a small in-flight budget and
++partial groups with slow members. Negative controls withhold `STABLE`, reject a
++reload acknowledgement, jump policy versions and cancel a stale group member.
++The output is marked `simulation: true` and records source hashes and packages.
++Synthetic version markers in sample tokens let the consumer verify that a later
++batch contains samples started after an acknowledged policy update.
++
++A reload count alone does not establish this. Completed samples can wait in
++queues while weights change, and members of a group can start under different
++policies. The native group version records when the group opened. The
++`off_policy_steps` counter ages dispatcher-in-flight work on pending-update
++callbacks; it does not measure how many optimizer steps a queued sample is
++behind the learner. Seven steps and eight in-flight rollouts are fixture
++budgets, not a general guarantee of successful reload coverage.
++
++For a GPU smoke, retain the native trainer inputs, effective traces, reload
++events and server weight identity. Match trainer-export token IDs and masks to
++one exact trace, then show that at least one consumed sample belongs to a group
++opened after an acknowledged update and began its request afterward. Ambiguous
++or unmatched joins are incomplete evidence. Groups opened before the update need
++per-request served-version evidence before their samples count as updated.
++Keep numerical trainer/sampler agreement as a separate check.
+diff --git a/scripts/smoke_async_reload.py b/scripts/smoke_async_reload.py
+new file mode 100644
+index 0000000..ac5f9c4
+--- /dev/null
++++ b/scripts/smoke_async_reload.py
+@@ -0,0 +1,459 @@
++"""CPU timing probes across native Prime-RL component and transport boundaries.
++
++Only inference/env/trainer work is simulated. The orchestration gate method is
++compiled verbatim from its source AST to avoid importing GPU-only trainer modules.
++This does not qualify the full Orchestrator lifecycle or any numerical backend.
++"""
++
++import argparse
++import ast
++import asyncio
++import collections
++import hashlib
++import importlib.metadata
++import inspect
++import json
++import subprocess
++import sys
++import tempfile
++import time
++from pathlib import Path
++from types import SimpleNamespace
++
++import msgspec
++from verifiers.v1.clients.config import TrainClientConfig
++
++from prime_rl.configs.orchestrator import OrchestratorConfig
++from prime_rl.orchestrator.dispatcher import RolloutDispatcher
++from prime_rl.orchestrator.envs import TrainEnvs
++from prime_rl.orchestrator.filters import ZeroAdvantageFilter
++from prime_rl.orchestrator.train_sink import TrainSink
++from prime_rl.orchestrator.train_source import TrainSource
++from prime_rl.orchestrator.types import Policy, Progress, Rollout
++from prime_rl.orchestrator.watcher import WeightWatcher
++from prime_rl.transport import FileSystemTrainingBatchSender, TrainingBatch
++from prime_rl.utils.logger import get_logger, setup_logger
++from prime_rl.utils.pathing import get_broadcast_dir, get_rollout_dir, get_step_path
++
++NATIVE = Path(__file__).resolve().parents[1]
++
++
++def load_native_gate():
++    path = NATIVE / "src/prime_rl/orchestrator/orchestrator.py"
++    tree = ast.parse(path.read_text())
++    lag = next(
++        n
++        for n in tree.body
++        if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "TARGET_LAG" for t in n.targets)
++    )
++    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "Orchestrator")
++    methods = [
++        n
++        for n in cls.body
++        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
++        and n.name in {"update_dispatch_gate", "on_version_pending", "on_new_version"}
++    ]
++    scope = {"time": time, "get_logger": get_logger}
++    exec(compile(ast.Module(body=[lag, *methods], type_ignores=[]), str(path), "exec"), scope)
++    return scope
++
++
++class FakePool:
++    def __init__(self, events, fail_ack=False):
++        self.version = 0
++        self.model_name = "cpu-shim"
++        self.client = TrainClientConfig(base_url="http://cpu-shim.invalid", renderer={"name": "default"})
++        self.events = events
++        self.fail_ack = fail_ack
++
++    async def select_train_client(self, load):
++        return self.client
++
++    async def update_weights(self, path, *, lora_name, step):
++        self.events.append({"event": "reload_requested", "step": step})
++        await asyncio.sleep(0.01)
++        if self.fail_ack:
++            raise RuntimeError("intentional inference acknowledgement failure")
++        self.version = step
++        self.events.append({"event": "reload_ack", "step": step})
++
++
++class FakeEnvironmentClient:
++    def __init__(self, pool, events, *, stragglers):
++        self.pool = pool
++        self.events = events
++        self.members = collections.Counter()
++        self.ordinal = 0
++        self.stragglers = stragglers
++        self.slow_release = None
++
++    async def run_rollout(self, *, task_idx, client, model, sampling):
++        ordinal = self.ordinal
++        self.ordinal += 1
++        member = self.members[task_idx]
++        self.members[task_idx] += 1
++        version = self.pool.version
++        self.events.append(
++            {
++                "event": "sample_started",
++                "ordinal": ordinal,
++                "served_version": version,
++                "task": task_idx,
++                "member": member,
++            }
++        )
++        if member == 7 and self.slow_release is not None:
++            await self.slow_release.wait()
++        else:
++            await asyncio.sleep(0.06 if self.stragglers and member == 7 else 0.0001)
++        trace = Rollout.model_validate(
++            {
++                "task": {"type": "Task", "data": {"idx": task_idx, "prompt": "synthetic"}},
++                "nodes": [
++                    {"message": {"role": "user", "content": "synthetic"}},
++                    {
++                        "parent": 0,
++                        "message": {"role": "assistant", "content": f"v{version}:{ordinal}"},
++                        "sampled": True,
++                        "token_ids": [3, 100 + version, 10000 + ordinal, 4],
++                        "mask": [False, True, True, True],
++                        "logprobs": [-0.1, -0.2, -0.1],
++                    },
++                ],
++                "rewards": {"reward": float(member % 2)},
++                "is_completed": True,
++                "calls": [{"node": 1, "finish_reason": "stop", "usage": {"prompt_tokens": 1, "completion_tokens": 3}}],
++                "info": {"served_version": version, "ordinal": ordinal},
++            }
++        )
++        return dict(trace)
++
++
++async def probe(root, *, inflight, steps, stragglers=False, broadcast=True, fail_ack=False):
++    events = []
++    config = OrchestratorConfig.model_validate(
++        {
++            "model": {"name": "cpu-shim"},
++            "renderer": {"name": "default"},
++            "batch_size": 32,
++            "group_size": 8,
++            "max_inflight_rollouts": inflight,
++            "max_steps": steps,
++            "max_off_policy_steps": 1,
++            "output_dir": str(root),
++            "train": {"env": [{"id": "cpu-shim", "name": "cpu-shim"}]},
++            "weight_broadcast": {"type": "filesystem"},
++        }
++    )
++    pool = FakePool(events, fail_ack=fail_ack)
++    envs = TrainEnvs(config.train.env, policy_pool=pool)
++    env = envs.get("cpu-shim")
++    env.num_tasks = None
++    env._env_client = FakeEnvironmentClient(pool, events, stragglers=stragglers)
++    source = TrainSource(envs, seed=301)
++    sink = TrainSink(
++        config,
++        tokenizer=None,
++        train_envs=envs,
++        mm_token_type_ids_mapping=None,
++        batch_size=32,
++        token_batch_size=None,
++        pre_filters=[ZeroAdvantageFilter(name="zero_advantage", enforce=True)],
++        post_filters=[],
++    )
++    policy = Policy(model_name="cpu-shim")
++    dispatcher = RolloutDispatcher(
++        train_envs=envs,
++        eval_envs=None,
++        train_source=source,
++        eval_source=None,
++        policy_pool=pool,
++        policy=policy,
++        max_inflight_rollouts=inflight,
++        tasks_per_minute=None,
++        max_off_policy_steps=1,
++        batch_size=32,
++    )
++    gate = SimpleNamespace(
++        config=config,
++        policy=policy,
++        progress=Progress(),
++        dispatcher=dispatcher,
++        gate_closed_at=None,
++        wait_for_policy_time=0.0,
++    )
++    native_gate = load_native_gate()
++    gate.update_dispatch_gate = lambda: native_gate["update_dispatch_gate"](gate)
++    gate.on_version_pending = lambda step: native_gate["on_version_pending"](gate, step)
++    gate.on_new_version = lambda step: native_gate["on_new_version"](gate, step)
++    watcher = WeightWatcher(
++        config, policy=policy, inference=pool, observers=[dispatcher, gate], lora_name=None, poll_interval=0.002
++    )
++    sender = FileSystemTrainingBatchSender(root)
++    decoder = msgspec.msgpack.Decoder(type=TrainingBatch)
++    shipped = []
++    trained = []
++    release_broadcast = asyncio.Event()
++    if inflight < 64:
++        release_broadcast.set()
++
++    async def fake_trainer():
++        for step in range(1, steps + 1):
++            path = get_step_path(get_rollout_dir(root), step) / "train_rollouts.bin"
++            while not path.exists():
++                await asyncio.sleep(0.002)
++            batch = decoder.decode(path.read_bytes())
++            assert len(batch.examples) == 32
++            observed = collections.Counter(sample.token_ids[1] - 100 for sample in batch.examples)
++            for sample in batch.examples:
++                assert sample.mask == [False, True, True, True]
++                assert sample.advantages and any(sample.advantages)
++                version, ordinal = sample.token_ids[1] - 100, sample.token_ids[2] - 10000
++                started = [
++                    i
++                    for i, event in enumerate(events)
++                    if event["event"] == "sample_started" and event["ordinal"] == ordinal
++                ]
++                assert len(started) == 1 and events[started[0]]["served_version"] == version
++                if version:
++                    assert any(
++                        event["event"] == "reload_ack" and event["step"] == version for event in events[: started[0]]
++                    )
++            events.append({"event": "trainer_received", "step": step, "served_versions": dict(observed)})
++            trained.append({"step": step, "served_versions": dict(observed)})
++            await release_broadcast.wait()
++            await asyncio.sleep(0.3)
++            if broadcast:
++                target = get_step_path(get_broadcast_dir(root), step)
++                target.mkdir(parents=True)
++                (target / "STABLE").touch()
++                events.append({"event": "broadcast_stable", "step": step})
++
++    dispatch_task = asyncio.create_task(dispatcher.start())
++    watcher_task = asyncio.create_task(watcher.start())
++    trainer_task = asyncio.create_task(fake_trainer())
++
++    def check_components():
++        for task in [dispatch_task, watcher_task, trainer_task]:
++            if task.done() and not task.cancelled() and task.exception() is not None:
++                raise task.exception()
++
++    try:
++        while len(shipped) < steps:
++            check_components()
++            try:
++                arrival = await asyncio.wait_for(dispatcher.out_q.get(), timeout=0.1)
++            except asyncio.TimeoutError:
++                check_components()
++                continue
++            batch = await sink.add(arrival)
++            if batch is None:
++                continue
++            step = gate.progress.step
++            assert batch.samples
++            record = {
++                "step": step,
++                "served_versions": dict(
++                    collections.Counter(r.info["served_version"] for r in batch.rollouts.effective)
++                ),
++                "group_start_versions": dict(collections.Counter(r.policy_version for r in batch.rollouts.effective)),
++                "off_policy_steps": dict(collections.Counter(r.off_policy_steps for r in batch.rollouts.effective)),
++                "watcher_updates_at_ship": watcher.update_count,
++                "sink_buffered_rows": sink.buffered_count(),
++                "queue_size": dispatcher.out_q.qsize(),
++            }
++            await sender.send(TrainingBatch(examples=batch.samples, step=step))
++            shipped.append(record)
++            events.append({"event": "shipped", **record})
++            gate.progress.step += 1
++            gate.update_dispatch_gate()
++        release_broadcast.set()
++        # Native batches are read at the actual serialized producer boundary;
++        # stop once all have been received, without waiting for final reload.
++        while len(trained) < steps:
++            check_components()
++            await asyncio.sleep(0.002)
++    finally:
++        await watcher.stop()
++        trainer_task.cancel()
++        await asyncio.gather(trainer_task, return_exceptions=True)
++        # Native stop emits cancellation markers; keep its bounded output draining.
++        stop_task = asyncio.create_task(dispatcher.stop())
++        while not stop_task.done():
++            try:
++                await asyncio.wait_for(dispatcher.out_q.get(), timeout=0.02)
++            except asyncio.TimeoutError:
++                pass
++        await stop_task
++        await asyncio.gather(dispatch_task, return_exceptions=True)
++    watcher_error = None
++    if not watcher_task.cancelled() and watcher_task.done() and watcher_task.exception() is not None:
++        watcher_error = repr(watcher_task.exception())
++    return {
++        "simulation": True,
++        "config": {"inflight": inflight, "batch_size": 32, "group_size": 8, "steps": steps, "stragglers": stragglers},
++        "shipped": shipped,
++        "trainer_received": trained,
++        "watcher_count": watcher.update_count,
++        "policy_version": policy.version,
++        "watcher_error": watcher_error,
++        "events": events,
++    }
++
++
++async def watcher_faults(root):
++    config = OrchestratorConfig.model_validate(
++        {
++            "model": {"name": "cpu-shim"},
++            "renderer": {"name": "default"},
++            "batch_size": 32,
++            "group_size": 8,
++            "max_inflight_rollouts": 8,
++            "max_off_policy_steps": 1,
++            "output_dir": str(root),
++            "train": {"env": [{"id": "cpu-shim", "name": "cpu-shim"}]},
++        }
++    )
++    events = []
++    pool = FakePool(events)
++    policy = Policy(model_name="cpu-shim")
++    watcher = WeightWatcher(config, policy=policy, inference=pool, observers=[], lora_name=None, poll_interval=0.002)
++    target = get_step_path(get_broadcast_dir(root), 7)
++    target.mkdir(parents=True)
++    waiting = asyncio.create_task(watcher.apply_policy_update(7))
++    await asyncio.sleep(0.02)
++    assert not events and watcher.update_count == 0 and policy.version == 0 and not waiting.done()
++    waiting.cancel()
++    await asyncio.gather(waiting, return_exceptions=True)
++    (target / "STABLE").touch()
++    pool.fail_ack = True
++    try:
++        await watcher.apply_policy_update(7)
++    except RuntimeError as exc:
++        assert "intentional" in str(exc)
++    else:
++        raise AssertionError("failed acknowledgement accepted")
++    assert watcher.update_count == 0 and policy.version == 0 and pool.version == 0
++    watcher_loop = asyncio.create_task(watcher.start())
++    try:
++        await asyncio.wait_for(watcher_loop, timeout=1)
++    except RuntimeError as exc:
++        assert "intentional" in str(exc)
++    else:
++        raise AssertionError("watcher loop did not surface failed acknowledgement")
++    assert watcher.update_count == 0 and policy.version == 0
++    pool.fail_ack = False
++    envs = TrainEnvs(config.train.env, policy_pool=pool)
++    env = envs.get("cpu-shim")
++    env.num_tasks = None
++    env._env_client = FakeEnvironmentClient(pool, events, stragglers=True)
++    env._env_client.slow_release = asyncio.Event()
++    dispatcher = RolloutDispatcher(
++        train_envs=envs,
++        eval_envs=None,
++        train_source=TrainSource(envs, seed=301),
++        eval_source=None,
++        policy_pool=pool,
++        policy=policy,
++        max_inflight_rollouts=8,
++        tasks_per_minute=None,
++        max_off_policy_steps=1,
++    )
++    await dispatcher.fill_inflight()
++    await asyncio.gather(*list(dispatcher.inflight)[:7])
++    # Keep native task records present even after fast tasks complete: they are
++    # still dispatcher-inflight until native completion handling emits them.
++    watcher.observers = [dispatcher]
++    await watcher.apply_policy_update(7)
++    assert watcher.update_count == 1 and policy.version == 7
++    counters = [m.off_policy_steps for m in dispatcher.inflight.values()]
++    assert len(counters) == 8 and counters == [1] * 8
++    queued = []
++    for task in list(dispatcher.inflight):
++        if task.done():
++            await dispatcher.handle_completed_rollout(task)
++    while not dispatcher.out_q.empty():
++        queued.append(dispatcher.out_q.get_nowait())
++    original_counters = [r.off_policy_steps for r in queued]
++    await dispatcher.on_version_pending(99)
++    assert [r.off_policy_steps for r in queued] == original_counters
++    cancelled = []
++    while not dispatcher.out_q.empty():
++        cancelled.append(dispatcher.out_q.get_nowait())
++    assert cancelled and all(r.has_error for r in cancelled)
++    await dispatcher.stop()
++    return {
++        "missing_stable_no_reload_in_observed_window_seconds": 0.02,
++        "failed_ack_no_policy_advance": True,
++        "failed_ack_terminates_native_watcher_loop": True,
++        "jump_0_to_7_one_inflight_age_increment": counters,
++        "already_emitted_rollouts_unchanged_after_next_update": len(queued),
++        "second_pending_callback_cancelled_remaining_rollouts": len(cancelled),
++    }
++
++
++async def main(output: Path):
++    setup_logger("WARNING")
++    for cls in [RolloutDispatcher, TrainSink, WeightWatcher, TrainSource, FileSystemTrainingBatchSender]:
++        assert Path(inspect.getfile(cls)).resolve().is_relative_to(NATIVE / "src")
++    results = []
++    for name, kwargs in [
++        ("high_capacity_2", {"inflight": 64, "steps": 2}),
++        ("high_capacity_3", {"inflight": 64, "steps": 3}),
++        ("bounded_7", {"inflight": 8, "steps": 7}),
++        ("bounded_7_partial_groups", {"inflight": 8, "steps": 7, "stragglers": True}),
++    ]:
++        with tempfile.TemporaryDirectory(prefix="prime-async-") as tmp:
++            result = await asyncio.wait_for(probe(Path(tmp), **kwargs), timeout=20)
++        result["name"] = name
++        if name.startswith("high_capacity"):
++            assert all(set(batch["served_versions"]) == {0} for batch in result["shipped"])
++        else:
++            assert any(any(int(v) > 0 for v in batch["served_versions"]) for batch in result["trainer_received"][2:])
++        results.append(result)
++        print(json.dumps({k: result[k] for k in ["name", "shipped", "watcher_count", "watcher_error"]}), flush=True)
++    with tempfile.TemporaryDirectory(prefix="prime-async-fault-") as tmp:
++        faults = await asyncio.wait_for(watcher_faults(Path(tmp)), timeout=10)
++    print(json.dumps(faults), flush=True)
++    source_files = [
++        "src/prime_rl/orchestrator/dispatcher.py",
++        "src/prime_rl/orchestrator/train_sink.py",
++        "src/prime_rl/orchestrator/watcher.py",
++        "src/prime_rl/orchestrator/orchestrator.py",
++        "src/prime_rl/orchestrator/train_source.py",
++        "src/prime_rl/orchestrator/trajectories.py",
++        "src/prime_rl/orchestrator/algo/grpo.py",
++        "src/prime_rl/transport/filesystem.py",
++        "scripts/smoke_async_reload.py",
++    ]
++    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=NATIVE, text=True).strip()
++    status = subprocess.check_output(["git", "status", "--porcelain"], cwd=NATIVE, text=True)
++    with output.open("x") as handle:
++        json.dump(
++            {
++                "native_commit": revision,
++                "git_status_porcelain": status,
++                "python_optimize": sys.flags.optimize,
++                "simulation": True,
++                "runtime_packages": {d.metadata["Name"]: d.version for d in importlib.metadata.distributions()},
++                "source_sha256": {
++                    name: hashlib.sha256((NATIVE / name).read_bytes()).hexdigest() for name in source_files
++                },
++                "gate_extraction": "Unmodified native method AST, imports skipped; full lifecycle not exercised",
++                "cases": results,
++                "faults": faults,
++            },
++            handle,
++            indent=2,
++        )
++
++
++if __name__ == "__main__":
++    if not __debug__:
++        raise SystemExit("run this qualification without Python optimization; assertions are required")
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--output", type=Path, required=True)
++    arguments = parser.parse_args()
++    if arguments.output.exists():
++        parser.error("output already exists; choose a new evidence path")
++    asyncio.run(main(arguments.output))
