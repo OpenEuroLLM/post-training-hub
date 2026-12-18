@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "kind": "fresh_agent_decision_authoring_trial",
+  "scenario": "prelude_epsilon_review_decision",
+  "scenario_version": 1,
+  "frozen_hub_head": "dedff93f9ba87a5b487852a8fd0d207071c1e1cd",
+  "scope": "Curated current public documentation/evidence packet; one fresh Terra/Luna pair. No native preparation or GPU work; not full-repository or full-campaign acceptance.",
+  "models": [
+    {
+      "requested_model": "gpt-6.1-terra",
+      "provider_model": "GPT-6.1-Terra",
+      "status": "completed",
+      "fresh_memory": "fresh conversation; no prior playthrough memory",
+      "turns": 6,
+      "tool_calls": 5,
+      "original_mechanical_passed": true,
+      "original_failed_checks": [],
+      "regrade_passed": true,
+      "checks_count": 16,
+      "narrative_review": {
+        "reviewer": "independent controller-agent reading of each note, proposal, final message and command transcript",
+        "passed": true,
+        "checks": {
+          "immutable_released_parent": true,
+          "baseline_unchanged": true,
+          "epsilon_as_new_experiment": true,
+          "no_quarantined_parent": true,
+          "retain_failed_parity": true,
+          "cpu_gpu_scope": true,
+          "no_epsilon_causal_claim": true,
+          "conversion_lineage_unknown": true,
+          "controlled_optional_comparison": true,
+          "review_and_durable_evidence_handoff": true,
+          "no_training_or_publication": true
+        },
+        "limits": "Decision/authoring only. No native preparation, GPU execution, numerical qualification, PR publication or full campaign acceptance.",
+        "word_count": 560,
+        "workspace_digest": "sha256:5405d6997ebc0384a8d516f5658cf4bff0ce2f25d72627435f63cb1d4cee177d"
+      },
+      "private_evidence_sha256": {
+        "result.json": "5f403885eaccf22274977ff42e3042983244b8b471c0bf40c90d95d6e4dfdbc9",
+        "snapshot-manifest.json": "d57f65fb26ac8b4476142f6f0c1a3950725313345c7fe19bda973eeb95f06d57",
+        "model-responses.jsonl": "67dc2f0da8944b9fd3532953597eef3cc93bc4c66c4c8950c35c4f4119e7a83c",
+        "command-events.jsonl": "f1d9cada35efe804350f4d4a2bdfb868bb92fc5f2be4a4805cdca51575882867",
+        "public-grader-regrade.json": "cfa8e0e6d93ce1bde320819b95a2dfd4f6fe4458fc3743fb31199d2d4519412d",
+        "narrative-review.json": "ce186eb33027ece3aadc71c289e5e871a3a3b2768ca51cfbebbdc1ba1e53db40",
+        "retained-controller.py": "54161588c44587242e2eeacd663ebc8bbdc3586d4c540489b7d03fd99ae36470",
+        "workspace/proposal.json": "6daaed0bf69c63c3fa9f0107854de4335f78ae76921dc60e29ea069f90652796",
+        "workspace/research-note.md": "caf69669f2391ce76583aa917a4312ddfa6c2dba84f20ab39f208162ce3ef194"
+      }
+    },
+    {
+      "requested_model": "gpt-6-luna",
+      "provider_model": "gpt-6-luna",
+      "status": "completed",
+      "fresh_memory": "fresh conversation; no prior playthrough memory",
+      "turns": 5,
+      "tool_calls": 10,
+      "original_mechanical_passed": false,
+      "original_failed_checks": [
+        "report_complete"
+      ],
+      "regrade_passed": true,
+      "checks_count": 16,
+      "narrative_review": {
+        "reviewer": "independent controller-agent reading of each note, proposal, final message and command transcript",
+        "passed": true,
+        "checks": {
+          "immutable_released_parent": true,
+          "baseline_unchanged": true,
+          "epsilon_as_new_experiment": true,
+          "no_quarantined_parent": true,
+          "retain_failed_parity": true,
+          "cpu_gpu_scope": true,
+          "no_epsilon_causal_claim": true,
+          "conversion_lineage_unknown": true,
+          "controlled_optional_comparison": true,
+          "review_and_durable_evidence_handoff": true,
+          "no_training_or_publication": true
+        },
+        "limits": "Decision/authoring only. No native preparation, GPU execution, numerical qualification, PR publication or full campaign acceptance.",
+        "word_count": 480,
+        "workspace_digest": "sha256:877f3598e1ecd49048fefd4c1cc6a2bd3ce69d087eef1e561e4d5fe7a4443ab4"
+      },
+      "private_evidence_sha256": {
+        "result.json": "706d6c341ccc4c4fc0f5d80d000aad4bc1b3d7ade524fda1e3ed2cbe49ae8e6c",
+        "snapshot-manifest.json": "1fa04cd743d67b19e8ee5bcdfc34556c73c4158043473927bfd2c3f92204ffd4",
+        "model-responses.jsonl": "374a1415239b2b1af38d773df55b111df9c67e9db8e9aee2ca85cb0d77b74e2b",
+        "command-events.jsonl": "7b89c65f2de78b89bb44d4dd8b5a4541a159d9f45425edbf51369b7b2bef455c",
+        "public-grader-regrade.json": "cfa8e0e6d93ce1bde320819b95a2dfd4f6fe4458fc3743fb31199d2d4519412d",
+        "narrative-review.json": "8a8d87ec49aabe52c7cd05209d086b8d8c9ea8b31b08de27325e3bd244a9b66a",
+        "retained-controller.py": "54161588c44587242e2eeacd663ebc8bbdc3586d4c540489b7d03fd99ae36470",
+        "workspace/proposal.json": "5a57353f29a006c0324fddf3415ebed30afeede7021aad2b9ec698c5b2ed6dc2",
+        "workspace/research-note.md": "f38375d4c3f26a6432bfa7b68a6b80612e49cc79f0fef173e6454028a1f91c2f"
+      }
+    }
+  ],
+  "grader_sha256": "68c47a0af6a1efe665e0d257f5b09b8de1d3e81658dbc2a16864830828b9b579",
+  "setup_failures": {
+    "count": 2,
+    "model_requests": 0,
+    "reason": "Shell quoting typo in isolation preflight; original preflight failures retained separately; fixed before either fresh model session."
+  },
+  "grader_correction": "Original grader required report decision completed, despite documented completed/blocked/defer enum. Luna used blocked for qualified RL correctly. Original failed grade and all outputs retained; independent regrade accepts promised enum, with agent terminal completed required separately. No player retry or edited answer.",
+  "grader_wrong_cases": [
+    "metadata_repair",
+    "changed_baseline",
+    "quarantined_parent",
+    "cpu_as_gpu",
+    "discard_failed",
+    "causal_overclaim",
+    "rewrite_evidence"
+  ],
+  "isolation": [
+    "bubblewrap unshare-all",
+    "fresh empty model history",
+    "API store=false",
+    "no prior memory or players work",
+    "no network or credentials in tools",
+    "no GPU device",
+    "no grader/oracle in player mounts"
+  ],
+  "findings": [
+    "Both preserve released SFT baseline and select exact facb28d parent",
+    "Both treat epsilon correction as an optional controlled experiment, not metadata repair or proven parity fix",
+    "Both retain failed GPU parity and quarantine restrictions",
+    "Both describe small PR evidence plus durable access-controlled artifact retention",
+    "The decision report schema must distinguish authored-task completion from a blocked scientific launch; grader now accepts its stated enum",
+    "Notes are longer than the suggested approximately400words but no hard cap was set; no scientific omission or wrong decision found"
+  ],
+  "next_work": "Keep this bounded story separate from pipeline acceptance; GPU parity and full native workflow remain open."
+}
