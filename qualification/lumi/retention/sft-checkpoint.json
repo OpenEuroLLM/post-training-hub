@@ -1,0 +1,120 @@
+{
+  "benchmarks": {
+    "belebele-en": {
+      "expected": 16,
+      "infra_loss_rate": 0.0,
+      "process_succeeded": true,
+      "score": 0.75,
+      "scored": 16
+    },
+    "belebele-fi": {
+      "expected": 16,
+      "infra_loss_rate": 0.0,
+      "process_succeeded": true,
+      "score": 0.8125,
+      "scored": 16
+    },
+    "global-mmlu-lite-de": {
+      "expected": 16,
+      "infra_loss_rate": 0.0,
+      "process_succeeded": true,
+      "score": 0.625,
+      "scored": 16
+    },
+    "global-mmlu-lite-en": {
+      "expected": 16,
+      "infra_loss_rate": 0.0,
+      "process_succeeded": true,
+      "score": 0.625,
+      "scored": 16
+    }
+  },
+  "collection_id": "sha256:a3d9efb1cfdedf4d68bef9eb12eea2e469958b4db6170e0115d29b8f2c383a9c",
+  "comparisons": {
+    "incumbent": {
+      "comparison_count": 1,
+      "complete": true,
+      "promotions": [],
+      "release_approved": false,
+      "winner": "incumbent"
+    },
+    "original": {
+      "comparison_count": 1,
+      "complete": true,
+      "promotions": [],
+      "release_approved": false,
+      "winner": null
+    }
+  },
+  "elapsed_seconds": 172.45905256271362,
+  "experiment_only": true,
+  "full_matrix_complete": false,
+  "model_identity": "sha256:1a799b80105d96c892a0ae32b351fa8d6c1111d6529d1200cb38a80bc6a247db",
+  "packages": {
+    "datasets": "5.0.0",
+    "lm_eval": "0.4.12",
+    "tokenizers": "0.22.2",
+    "torch": "2.10.0+git8514f05",
+    "transformers": "5.12.0"
+  },
+  "population_id": "sha256:8fef729ab65001cbb99b005460866da6a76f523a0a8ea0327d20a01c8d7dc9be",
+  "protocol_id": "sha256:743a2098316b06915755e913c4f2e3f3229a3212b572b71ab85b96a175b44a0d",
+  "real_gpu_execution": true,
+  "release_eligible": false,
+  "scheduler": {
+    "ROCR_VISIBLE_DEVICES": "0",
+    "SLURM_JOB_ID": "24599976",
+    "SLURM_STEP_GPUS": "0",
+    "SLURM_STEP_ID": "16"
+  },
+  "schema_version": 1,
+  "scope": "Observed SFT export to four real native likelihood subsets and two development selection rules; training producer classification remains unclassified",
+  "simulation": false,
+  "simulation_scope": "actual benchmark execution",
+  "source_commit": "9723c2e54d7de88443a1109f3d7b1cc205bd2dfb",
+  "source_files": {
+    "model": {
+      "bytes": 9571,
+      "sha256": "sha256:d200cfd7ddbff4417d343552b09fc251a2648f6ddf8f0a2654ad467e62b787ec"
+    },
+    "retention": {
+      "bytes": 9285,
+      "sha256": "sha256:3a9482da57357dc35fcd4855820c616ed36fffb8b30567677e7e9dcced73aa7d"
+    },
+    "routes": {
+      "bytes": 26132,
+      "sha256": "sha256:c553fdb1b326dd3b7cb140b575efe12342a9a4b50d11d2f2d4e1475ae30c0dcd"
+    },
+    "selection": {
+      "bytes": 31655,
+      "sha256": "sha256:31f0da8ab805af849d306c56186243dcc1df4e1cd190281a0bd1ef5aa3f171e9"
+    }
+  },
+  "status": "complete",
+  "training_simulation": null,
+  "model_quality_claim": false,
+  "paired_comparison_complete": true,
+  "cross_environment_parity_qualified": false,
+  "paired_input_audit": {
+    "exact_native_prompt_choice_groups_equal": true,
+    "groups": 64,
+    "input_identity": "sha256:da3b9e3205ce91fe39df3aa481e2580f739593b0e64ec3b862720fe94fa6eef8",
+    "schema_version": 1,
+    "scope": "Native base-mode rendered arguments; not cross-tokenizer numerical parity"
+  },
+  "selection_recomputed_on_cpu": true,
+  "evidence_archive": {
+    "name": "sft-retention-evidence.tar.gz",
+    "sha256": "8f5d37b2a0f94a52121fa1f21f4d6bf11bd7616d17ba30b4134c44b2a72b8216",
+    "bytes": 776921,
+    "storage": "retained private qualification artifacts",
+    "includes_model_weights": false
+  },
+  "failed_attempts": [
+    {
+      "attempt": "setup-v1",
+      "outcome": "Failed before native inference: qualifier passed a string to its Path-only source hashing helper. Preserved; corrected v2 is separate."
+    }
+  ],
+  "launch_elapsed_seconds": 193.29312252998352
+}

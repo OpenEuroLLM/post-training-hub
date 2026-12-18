@@ -105,8 +105,10 @@ Freeze either `selection-retention-original.json` (tournament rule) or
 before viewing scores. These runnable development policies exercise the two
 selection methods on one partial retention slot. They do not fill missing
 matrix slots or resolve the full policy proposals. The native route has
-[scored 64 real questions on LUMI](../qualification/lumi/retention/RESULTS.md);
-the recovered capacity checkpoint still carries synthetic training ancestry.
+[compared the base and actual SFT export on 64 real questions on LUMI](../qualification/lumi/retention/RESULTS.md).
+Both development policies completed without promoting the challenger. The separate
+capacity-checkpoint result retains synthetic training ancestry; the actual SFT
+producer retains its unclassified training marker and experiment-only status.
 
 ## Policies and selection rules
 

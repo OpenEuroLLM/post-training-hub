@@ -1,0 +1,90 @@
+{
+  "budget_interpretation": "Accuracy among retained completions finishing within budget; not a rerun with a shorter cap",
+  "candidate_ids": {
+    "incumbent": "sha256:14e5ffd52a66dd00762c89d8e1b6b314d441d49790c0090f2a517237a687db91",
+    "sft-step-4": "sha256:f11a14e4ab74ff5d074d8fef0811f0be3c42c291d316b95a4b9de43d6ce686cb"
+  },
+  "comparison_count": 1,
+  "comparisons": [
+    {
+      "left": "incumbent",
+      "points_left": 0.5,
+      "right": "sft-step-4",
+      "slots": {
+        "multilingual_retention_subset": {
+          "benchmarks": {
+            "belebele-en": {
+              "difference": 0.0,
+              "paired_standard_error": 0.0,
+              "questions": 16,
+              "weight": 0.25
+            },
+            "belebele-fi": {
+              "difference": -0.0625,
+              "paired_standard_error": 0.0625,
+              "questions": 16,
+              "weight": 0.25
+            },
+            "global-mmlu-lite-de": {
+              "difference": -0.0625,
+              "paired_standard_error": 0.0625,
+              "questions": 16,
+              "weight": 0.25
+            },
+            "global-mmlu-lite-en": {
+              "difference": 0.0,
+              "paired_standard_error": 0.0,
+              "questions": 16,
+              "weight": 0.25
+            }
+          },
+          "difference": -0.03125,
+          "outcome": "tie",
+          "paired_standard_error": 0.02209708691207961,
+          "points_left": 0.5,
+          "threshold": 0.043310290347676035
+        }
+      },
+      "status": "compared"
+    }
+  ],
+  "complete": true,
+  "efficiency": {
+    "frontier": [],
+    "points": {},
+    "purpose": "diagnostic, not an automatic promotion rule"
+  },
+  "eligibility": {
+    "incumbent": {
+      "eligible": true,
+      "floors": []
+    },
+    "sft-step-4": {
+      "eligible": true,
+      "floors": []
+    }
+  },
+  "mode": "tournament",
+  "multiplicity_control": "none; z applies to each pair and slot, not the whole round",
+  "policy_id": "sha256:3ffa7ccd467a6ecee66b9196b5e831e88a423a5af9a78ce4bb7cae10c0d61883",
+  "policy_status": "development_subset_only",
+  "population_id": "sha256:8fef729ab65001cbb99b005460866da6a76f523a0a8ea0327d20a01c8d7dc9be",
+  "promotion_rule": "mean slot points greater than 0.5; decisive losses in other slots are permitted",
+  "promotions": [],
+  "protocol_id": "sha256:743a2098316b06915755e913c4f2e3f3229a3212b572b71ab85b96a175b44a0d",
+  "ranking": [
+    "incumbent",
+    "sft-step-4"
+  ],
+  "release_approved": false,
+  "round_id": "lumi-e2e-20261218-retention-v1",
+  "schema_version": 1,
+  "scores": {
+    "incumbent": 0.5,
+    "sft-step-4": 0.5
+  },
+  "simulation": false,
+  "tie_reason": "Equal selection scores",
+  "uncertainty": "Question-paired, benchmark-stratified SE; questions within each benchmark and benchmark strata assumed independent; translated source items may be correlated",
+  "winner": null
+}
