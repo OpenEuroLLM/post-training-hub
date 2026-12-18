@@ -34,3 +34,19 @@ The integration result and numerical result remain separate. Even a completed
 diagnostic does not close the full-pipeline goal. After numerical qualification
 passes, the complete chain must run again with the qualified configuration.
 This exception is scoped to this diagnostic, not a default launch bypass.
+
+## Follow-up after observing the native asynchronous loop
+
+At 11:21 UTC the two-batch orchestrator had finished before the first trainer
+weight broadcast. Its rollouts all used policy version 0. This is insufficient
+to test an in-loop reload with the authored one-step off-policy window; a
+separate export reload would test a different path.
+
+Permit a fresh, separately retained **three-update diagnostic** if it fits the
+same 11:36 update cutoff. Start again from the original SFT parent, retain the
+one-step lag policy and all other scientific controls, and preserve the earlier
+run as inconclusive for in-loop reload. The first attempt must terminate before
+the new one launches. This changes the diagnostic horizon explicitly; it neither
+repairs the two-update evidence nor permits reuse of quarantined RL checkpoints.
+Require the actual later-batch policy identity and native reload acknowledgement;
+three steps alone still do not prove that reload occurred.
