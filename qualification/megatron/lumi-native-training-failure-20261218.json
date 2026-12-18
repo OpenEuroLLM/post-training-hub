@@ -1,0 +1,173 @@
+{
+  "scope": "Observed native Megatron first-backward failure; no optimizer update or performance qualification",
+  "simulation": false,
+  "slurm_step": "24606091.13",
+  "exit_code": 1,
+  "model_sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847",
+  "layout": {
+    "TP": 1,
+    "PP": 4,
+    "DP": 2,
+    "CP": 1
+  },
+  "context": 512,
+  "microbatch": 1,
+  "global_batch": 8,
+  "failures": [
+    {
+      "rank": 6,
+      "kind": "te-gemm-failure",
+      "step": 0,
+      "error": "Unable to find any suitable algorithms",
+      "args": [
+        {
+          "shape": [
+            512,
+            1,
+            12288
+          ],
+          "dtype": "torch.bfloat16",
+          "stride": [
+            12288,
+            12288,
+            1
+          ],
+          "device": "cuda:6"
+        },
+        {
+          "shape": [
+            512,
+            4096
+          ],
+          "dtype": "torch.bfloat16",
+          "stride": [
+            4096,
+            1
+          ],
+          "device": "cuda:6"
+        }
+      ],
+      "kwargs": {
+        "workspace": {
+          "shape": [
+            33554432
+          ],
+          "dtype": "torch.uint8",
+          "stride": [
+            1
+          ],
+          "device": "cuda:6"
+        },
+        "out_dtype": "torch.float32",
+        "quantization_params": null,
+        "accumulate": false,
+        "layout": "NT",
+        "out": {
+          "shape": [
+            4096,
+            12288
+          ],
+          "dtype": "torch.float32",
+          "stride": [
+            12288,
+            1
+          ],
+          "device": "cuda:6"
+        },
+        "bias": null,
+        "use_split_accumulator": true,
+        "grad": true,
+        "ub": null,
+        "ub_type": null,
+        "extra_output": null,
+        "bulk_overlap": false
+      }
+    },
+    {
+      "rank": 7,
+      "kind": "te-gemm-failure",
+      "step": 0,
+      "error": "Unable to find any suitable algorithms",
+      "args": [
+        {
+          "shape": [
+            512,
+            1,
+            12288
+          ],
+          "dtype": "torch.bfloat16",
+          "stride": [
+            12288,
+            12288,
+            1
+          ],
+          "device": "cuda:7"
+        },
+        {
+          "shape": [
+            512,
+            4096
+          ],
+          "dtype": "torch.bfloat16",
+          "stride": [
+            4096,
+            1
+          ],
+          "device": "cuda:7"
+        }
+      ],
+      "kwargs": {
+        "workspace": {
+          "shape": [
+            33554432
+          ],
+          "dtype": "torch.uint8",
+          "stride": [
+            1
+          ],
+          "device": "cuda:7"
+        },
+        "out_dtype": "torch.float32",
+        "quantization_params": null,
+        "accumulate": false,
+        "layout": "NT",
+        "out": {
+          "shape": [
+            4096,
+            12288
+          ],
+          "dtype": "torch.float32",
+          "stride": [
+            12288,
+            1
+          ],
+          "device": "cuda:7"
+        },
+        "bias": null,
+        "use_split_accumulator": true,
+        "grad": true,
+        "ub": null,
+        "ub_type": null,
+        "extra_output": null,
+        "bulk_overlap": false
+      }
+    }
+  ],
+  "interpretation": "MLP down-projection weight-gradient GEMM BF16xBF16 intoFP32; hipBLASLt returned no algorithm. This is not an odd-vocabulary head failure.",
+  "scientific_settings_changed": false,
+  "raw_rank_trace_sha256": {
+    "rank-0.jsonl": "ef22fb872de5f32583fe602cef7ad4c28577956fccb92a36e0dc71cefb79b527",
+    "rank-1.jsonl": "c592f548e72ade2ca008b930b672a595f6cbaaa083ca5a165d80bf319f2f445c",
+    "rank-2.jsonl": "f8e8732ebdc9e310d3f9eaf19ea6d4d079382abe67cd71659ca6c38f300a2efd",
+    "rank-3.jsonl": "a8493fdc7407cd53b18dbb2c87843c5ee4628de7f27da0f1b306179ce6b966ea",
+    "rank-4.jsonl": "7b88a28f728378407cdbd457d76be0b4009227e7d2d3ba0712f6b67c9a28fe31",
+    "rank-5.jsonl": "4a063e11f26abcf476849dbb38c4c989ef5a1a91144a03f1e91084b0045a19cc",
+    "rank-6.jsonl": "b3cacaa5a74b331d8f66301279f4adb5c29d386c99cec512f8eb45b4288fc270",
+    "rank-7.jsonl": "79353ba88f3eb9c83fdc387bf90963e1cc6cc439dd117baaad710aa31ceec387"
+  },
+  "backend_source": {
+    "url": "https://github.com/ROCm/TransformerEngine/blob/51e3bf61/transformer_engine/common/gemm/rocm_gemm.cu",
+    "downloaded_source_sha256": "765ba2443ab3d0fb03c9a51aea1944429a9329e85bc8ec7968069c0b303f3fc5"
+  },
+  "workaround_status": "No gradient-fusion, dtype, padding or vocabulary change authorized or applied."
+}

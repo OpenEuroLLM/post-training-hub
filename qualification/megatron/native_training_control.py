@@ -114,6 +114,40 @@ def main():
             "scope": "four native updates; first two instrumented, last two timing; kernel differences unresolved",
         }
     )
+    # Failure-only backend observation: keep the actual TE operation unchanged.
+    import transformer_engine.pytorch.module.linear as te_linear
+
+    original_gemm = te_linear.general_gemm
+
+    def describe(value):
+        if isinstance(value, torch.Tensor):
+            return {
+                "shape": list(value.shape),
+                "dtype": str(value.dtype),
+                "stride": list(value.stride()),
+                "device": str(value.device),
+            }
+        if isinstance(value, (str, int, float, bool)) or value is None:
+            return value
+        return str(value)
+
+    def observed_gemm(*args, **kwargs):
+        try:
+            return original_gemm(*args, **kwargs)
+        except RuntimeError as exc:
+            write(
+                {
+                    "kind": "te-gemm-failure",
+                    "step": state["step"],
+                    "error": str(exc),
+                    "args": [describe(x) for x in args],
+                    "kwargs": {key: describe(value) for key, value in kwargs.items()},
+                }
+            )
+            raise
+
+    te_linear.general_gemm = observed_gemm
+
     original_forward = GPTModel.forward
     signature = inspect.signature(original_forward)
 

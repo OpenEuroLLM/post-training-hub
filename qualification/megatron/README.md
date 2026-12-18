@@ -7,8 +7,9 @@ all 399 Prelude tensors byte for byte through conversion and HF-format disk
 readback. All six forward cases run, with measurable HF/Megatron differences:
 maximum target log-probability delta 0.281. **Numerical parity is not qualified.**
 Native checkpoint save/reload also preserves every tensor and the scientific
-configuration. Eight-GCD training is being tested; Megatron 64K training remains
-unmeasured.
+configuration. The eight-GCD TRL control completed four updates and export.
+Megatron reached backward, then failed in a Transformer Engine GEMM; its training
+performance and 64K support remain unmeasured.
 
 Three choices make the first comparison straightforward:
 
@@ -20,8 +21,7 @@ Three choices make the first comparison straightforward:
 - Keep all 262,145 vocabulary rows, including PAD. TP1 preserves them without
   introducing extra logits into the softmax.
 
-The next step is this bounded eight-GCD engineering control, including
-first-update gradient checks:
+The prepared comparison uses this bounded eight-GCD control:
 
 | Setting | TRL | Megatron |
 |---|---|---|
@@ -33,6 +33,11 @@ first-update gradient checks:
 | Planned optimizer | AdamW, constant LR; no weight decay | Same; runtime binding pending |
 | Rendering / packing | Already tokenized; one conversation per row | Same |
 | Liger | Off for the first control | Not used |
+
+The two measured TRL steps took about **1.62 seconds** each, with a **29.54 GiB**
+maximum allocated-memory peak per GCD. This short 512-token control establishes
+its own execution behavior; it is not a steady-state throughput result.
+See [the results](RESULTS.md) for scope and the native failure.
 
 See the [runtime commands](RUNTIME.md) to prepare the next allocation,
 [comparison contract](COMPARISON.md) for the scientific choices, and

@@ -1,0 +1,399 @@
+{
+  "scope": "Four actual TRL/DeepSpeed ZeRO3 updates on the released Prelude9B checkpoint, S512 globalbatch8; lasttwo steps measured; no steady-state throughput/modelquality/pretrainingequivalence claim",
+  "exit_code": 0,
+  "simulation": false,
+  "model_sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847",
+  "probe_sha256": "c0a10535913491cc5ff710077ec6fabce4c687ba329be06a323b99e0dcbf7067",
+  "rows_sha256": "df40da456579c13a15b5987a1aa7405e3d093834f2de74e086a94cc1ec7f97b6",
+  "actual_inputs_and_labels_match_frozen_rows": true,
+  "actual_global_supervised_denominators": {
+    "0": [
+      122,
+      122,
+      122,
+      122,
+      122,
+      122,
+      122,
+      122
+    ],
+    "1": [
+      124,
+      124,
+      124,
+      124,
+      124,
+      124,
+      124,
+      124
+    ]
+  },
+  "runtime_observations": {
+    "0": {
+      "kind": "actual-deepspeed-runtime",
+      "optimizer": "DeepSpeedZeroOptimizer_Stage3",
+      "communication_dtype": "torch.float32",
+      "gradient_accumulation_dtype": "torch.float32"
+    },
+    "1": {
+      "kind": "actual-deepspeed-runtime",
+      "optimizer": "DeepSpeedZeroOptimizer_Stage3",
+      "communication_dtype": "torch.float32",
+      "gradient_accumulation_dtype": "torch.float32"
+    },
+    "2": {
+      "kind": "actual-deepspeed-runtime",
+      "optimizer": "DeepSpeedZeroOptimizer_Stage3",
+      "communication_dtype": "torch.float32",
+      "gradient_accumulation_dtype": "torch.float32"
+    },
+    "3": {
+      "kind": "actual-deepspeed-runtime",
+      "optimizer": "DeepSpeedZeroOptimizer_Stage3",
+      "communication_dtype": "torch.float32",
+      "gradient_accumulation_dtype": "torch.float32"
+    },
+    "4": {
+      "kind": "actual-deepspeed-runtime",
+      "optimizer": "DeepSpeedZeroOptimizer_Stage3",
+      "communication_dtype": "torch.float32",
+      "gradient_accumulation_dtype": "torch.float32"
+    },
+    "5": {
+      "kind": "actual-deepspeed-runtime",
+      "optimizer": "DeepSpeedZeroOptimizer_Stage3",
+      "communication_dtype": "torch.float32",
+      "gradient_accumulation_dtype": "torch.float32"
+    },
+    "6": {
+      "kind": "actual-deepspeed-runtime",
+      "optimizer": "DeepSpeedZeroOptimizer_Stage3",
+      "communication_dtype": "torch.float32",
+      "gradient_accumulation_dtype": "torch.float32"
+    },
+    "7": {
+      "kind": "actual-deepspeed-runtime",
+      "optimizer": "DeepSpeedZeroOptimizer_Stage3",
+      "communication_dtype": "torch.float32",
+      "gradient_accumulation_dtype": "torch.float32"
+    }
+  },
+  "steps": [
+    {
+      "rank": 0,
+      "kind": "step-complete",
+      "step": 0,
+      "elapsed_seconds": 3.85075234802207,
+      "measured": false,
+      "peak_allocated_bytes": 23756075520,
+      "global_grad_norm": 67.36361352424154
+    },
+    {
+      "rank": 0,
+      "kind": "step-complete",
+      "step": 1,
+      "elapsed_seconds": 2.0409921050304547,
+      "measured": false,
+      "peak_allocated_bytes": 31714776064,
+      "global_grad_norm": 27.948664293413884
+    },
+    {
+      "rank": 0,
+      "kind": "step-complete",
+      "step": 2,
+      "elapsed_seconds": 1.6175507259904407,
+      "measured": true,
+      "peak_allocated_bytes": 31714775552,
+      "global_grad_norm": 25.836182329902396
+    },
+    {
+      "rank": 0,
+      "kind": "step-complete",
+      "step": 3,
+      "elapsed_seconds": 1.6183467300143093,
+      "measured": true,
+      "peak_allocated_bytes": 31714776064,
+      "global_grad_norm": 7.879741306002441
+    },
+    {
+      "rank": 1,
+      "kind": "step-complete",
+      "step": 0,
+      "elapsed_seconds": 3.850890966015868,
+      "measured": false,
+      "peak_allocated_bytes": 23756075520,
+      "global_grad_norm": 67.36361352424154
+    },
+    {
+      "rank": 1,
+      "kind": "step-complete",
+      "step": 1,
+      "elapsed_seconds": 2.0410458889673464,
+      "measured": false,
+      "peak_allocated_bytes": 31714776064,
+      "global_grad_norm": 27.948664293413884
+    },
+    {
+      "rank": 1,
+      "kind": "step-complete",
+      "step": 2,
+      "elapsed_seconds": 1.6179292610031553,
+      "measured": true,
+      "peak_allocated_bytes": 31714775552,
+      "global_grad_norm": 25.836182329902396
+    },
+    {
+      "rank": 1,
+      "kind": "step-complete",
+      "step": 3,
+      "elapsed_seconds": 1.6185953020467423,
+      "measured": true,
+      "peak_allocated_bytes": 31714776064,
+      "global_grad_norm": 7.879741306002441
+    },
+    {
+      "rank": 2,
+      "kind": "step-complete",
+      "step": 0,
+      "elapsed_seconds": 3.8512379189487547,
+      "measured": false,
+      "peak_allocated_bytes": 23756075520,
+      "global_grad_norm": 67.36361352424154
+    },
+    {
+      "rank": 2,
+      "kind": "step-complete",
+      "step": 1,
+      "elapsed_seconds": 2.041355618974194,
+      "measured": false,
+      "peak_allocated_bytes": 31714776064,
+      "global_grad_norm": 27.948664293413884
+    },
+    {
+      "rank": 2,
+      "kind": "step-complete",
+      "step": 2,
+      "elapsed_seconds": 1.6181994839571416,
+      "measured": true,
+      "peak_allocated_bytes": 31714775552,
+      "global_grad_norm": 25.836182329902396
+    },
+    {
+      "rank": 2,
+      "kind": "step-complete",
+      "step": 3,
+      "elapsed_seconds": 1.6188517690170556,
+      "measured": true,
+      "peak_allocated_bytes": 31714776064,
+      "global_grad_norm": 7.879741306002441
+    },
+    {
+      "rank": 3,
+      "kind": "step-complete",
+      "step": 0,
+      "elapsed_seconds": 3.8508156099705957,
+      "measured": false,
+      "peak_allocated_bytes": 23756075520,
+      "global_grad_norm": 67.36361352424154
+    },
+    {
+      "rank": 3,
+      "kind": "step-complete",
+      "step": 1,
+      "elapsed_seconds": 2.040619501960464,
+      "measured": false,
+      "peak_allocated_bytes": 31714776064,
+      "global_grad_norm": 27.948664293413884
+    },
+    {
+      "rank": 3,
+      "kind": "step-complete",
+      "step": 2,
+      "elapsed_seconds": 1.617395184992347,
+      "measured": true,
+      "peak_allocated_bytes": 31714775552,
+      "global_grad_norm": 25.836182329902396
+    },
+    {
+      "rank": 3,
+      "kind": "step-complete",
+      "step": 3,
+      "elapsed_seconds": 1.618043572991155,
+      "measured": true,
+      "peak_allocated_bytes": 31714776064,
+      "global_grad_norm": 7.879741306002441
+    },
+    {
+      "rank": 4,
+      "kind": "step-complete",
+      "step": 0,
+      "elapsed_seconds": 3.850261786021292,
+      "measured": false,
+      "peak_allocated_bytes": 23756075520,
+      "global_grad_norm": 67.36361352424154
+    },
+    {
+      "rank": 4,
+      "kind": "step-complete",
+      "step": 1,
+      "elapsed_seconds": 2.041372161009349,
+      "measured": false,
+      "peak_allocated_bytes": 31714776064,
+      "global_grad_norm": 27.948664293413884
+    },
+    {
+      "rank": 4,
+      "kind": "step-complete",
+      "step": 2,
+      "elapsed_seconds": 1.618259160022717,
+      "measured": true,
+      "peak_allocated_bytes": 31714775552,
+      "global_grad_norm": 25.836182329902396
+    },
+    {
+      "rank": 4,
+      "kind": "step-complete",
+      "step": 3,
+      "elapsed_seconds": 1.6189292090130039,
+      "measured": true,
+      "peak_allocated_bytes": 31714776064,
+      "global_grad_norm": 7.879741306002441
+    },
+    {
+      "rank": 5,
+      "kind": "step-complete",
+      "step": 0,
+      "elapsed_seconds": 3.850292265007738,
+      "measured": false,
+      "peak_allocated_bytes": 23756075520,
+      "global_grad_norm": 67.36361352424154
+    },
+    {
+      "rank": 5,
+      "kind": "step-complete",
+      "step": 1,
+      "elapsed_seconds": 2.0414013170520775,
+      "measured": false,
+      "peak_allocated_bytes": 31714776064,
+      "global_grad_norm": 27.948664293413884
+    },
+    {
+      "rank": 5,
+      "kind": "step-complete",
+      "step": 2,
+      "elapsed_seconds": 1.6184417040203698,
+      "measured": true,
+      "peak_allocated_bytes": 31714775552,
+      "global_grad_norm": 25.836182329902396
+    },
+    {
+      "rank": 5,
+      "kind": "step-complete",
+      "step": 3,
+      "elapsed_seconds": 1.6191242270288058,
+      "measured": true,
+      "peak_allocated_bytes": 31714776064,
+      "global_grad_norm": 7.879741306002441
+    },
+    {
+      "rank": 6,
+      "kind": "step-complete",
+      "step": 0,
+      "elapsed_seconds": 3.850479307991918,
+      "measured": false,
+      "peak_allocated_bytes": 23756075520,
+      "global_grad_norm": 67.36361352424154
+    },
+    {
+      "rank": 6,
+      "kind": "step-complete",
+      "step": 1,
+      "elapsed_seconds": 2.042729592008982,
+      "measured": false,
+      "peak_allocated_bytes": 31714776064,
+      "global_grad_norm": 27.948664293413884
+    },
+    {
+      "rank": 6,
+      "kind": "step-complete",
+      "step": 2,
+      "elapsed_seconds": 1.6197444880381227,
+      "measured": true,
+      "peak_allocated_bytes": 31714775552,
+      "global_grad_norm": 25.836182329902396
+    },
+    {
+      "rank": 6,
+      "kind": "step-complete",
+      "step": 3,
+      "elapsed_seconds": 1.620516907016281,
+      "measured": true,
+      "peak_allocated_bytes": 31714776064,
+      "global_grad_norm": 7.879741306002441
+    },
+    {
+      "rank": 7,
+      "kind": "step-complete",
+      "step": 0,
+      "elapsed_seconds": 3.8507611750392243,
+      "measured": false,
+      "peak_allocated_bytes": 23756075520,
+      "global_grad_norm": 67.36361352424154
+    },
+    {
+      "rank": 7,
+      "kind": "step-complete",
+      "step": 1,
+      "elapsed_seconds": 2.0406634969986044,
+      "measured": false,
+      "peak_allocated_bytes": 31714776064,
+      "global_grad_norm": 27.948664293413884
+    },
+    {
+      "rank": 7,
+      "kind": "step-complete",
+      "step": 2,
+      "elapsed_seconds": 1.6174651909968816,
+      "measured": true,
+      "peak_allocated_bytes": 31714775552,
+      "global_grad_norm": 25.836182329902396
+    },
+    {
+      "rank": 7,
+      "kind": "step-complete",
+      "step": 3,
+      "elapsed_seconds": 1.618111364019569,
+      "measured": true,
+      "peak_allocated_bytes": 31714776064,
+      "global_grad_norm": 7.879741306002441
+    }
+  ],
+  "measured_step_maxima": [
+    {
+      "step": 2,
+      "seconds_max": 1.6197444880381227,
+      "peak_allocated_bytes_max": 31714775552
+    },
+    {
+      "step": 3,
+      "seconds_max": 1.620516907016281,
+      "peak_allocated_bytes_max": 31714776064
+    }
+  ],
+  "timing_scope": "TRL callback starts after batch retrieval; includes native entropy/tokenaccuracy; model/tokenizer/checkpointload and finalexport excluded",
+  "configuration_scope": "BF16,SDPA,LigerOff,ZeRO3DP8,communicationoverlapOff,4updates2epochs; originalreleasedtemplate masks",
+  "final_hf_export_process_completed": true,
+  "final_hf_reload_verified": false,
+  "raw_rank_trace_sha256": {
+    "rank-0.jsonl": "425db3d5100ff300540463e92b9b29e5d70332c2d87395e95b4eb243ac8dae1f",
+    "rank-1.jsonl": "3a7388fb9213bc08e1a7591a46a843794b5a4c69e0dd1ca0bc1ff762072ecced",
+    "rank-2.jsonl": "c272ceb3bd1c525ab742ce9891d1034354c8705d4bfd325aae1852da36d3c410",
+    "rank-3.jsonl": "6012e7417058515831e1d2ba0af8b9219d1c1aa5482aaabff6ae35b47cd469c4",
+    "rank-4.jsonl": "0da88686fbe48a879831f9d0ebc2b178083342dba307571490976d06914668d8",
+    "rank-5.jsonl": "80daf5067aff52c2fc393e6b4c853793fc2f7752a3eabc37f64b0b9cfa0668b5",
+    "rank-6.jsonl": "13563187230cc8d7408550c90c56faca93c6fcd1e2c3adcc2b0765bebc0bbf0a",
+    "rank-7.jsonl": "62e8debc2a10ba887034da4fc6c1141293bdbfc18e61c73915525f619964859f"
+  },
+  "native_comparison_completed": false,
+  "native_blocker": "TEhipBLASLt weight-gradient GEMM reported no suitable algorithm before first update"
+}

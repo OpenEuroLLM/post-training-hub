@@ -43,7 +43,7 @@
     "common-rows-released.jsonl": "df40da456579c13a15b5987a1aa7405e3d093834f2de74e086a94cc1ec7f97b6",
     "common-rows-continuation.jsonl": "e7a7dca0e101c96d6bc64aca8b8ffe18cee80757401a4bc0526c2799e9eef0b1"
   },
-  "qualification": "CPU token/config/dataloader contracts; exact one-GCD conversion, six forwards, and native checkpoint save/reload verified; numerical parity and training performance pending",
+  "qualification": "CPUcontracts,exactconversion/nativecheckpointrecovery,currentforwardcases and bounded8GCDTRL4updates/export verified; nativefirstbackward blockedbyTEhipBLASLt; numerical parity and Megatron64K unqualified",
   "gpu_forward": {
     "result_sha256": "d0424ced7e589a29ad7effac77a44bd4df4647f3ce9671515252f58fbfb41b58",
     "checkpoint_sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847",
