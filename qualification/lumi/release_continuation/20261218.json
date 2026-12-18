@@ -1,0 +1,638 @@
+{
+  "schema_version": 1,
+  "kind": "lumi_released_prelude_sft_continuation_qualification",
+  "date": "2026-12-18",
+  "scope": "Released Prelude SFT parent, four-step low-learning-rate continuation, periodic/final inference tensor audit and final trainer-checkpoint GPU readback",
+  "simulation": null,
+  "runtime_qualified": false,
+  "observed_real_gpu_execution": true,
+  "admission": "experiment_only",
+  "release_eligible": false,
+  "hub_training_commit": "f703af7ca817d4785e5f25b59cf7015c47404360",
+  "run": "models/prelude/next/sft/2026-12-18-release-continuation",
+  "attempt_id": "8c7b9392cee346d180042d923644ddc2",
+  "handoff_id": "sha256:03cffd41cfc719ca8d511fa6c979ad76a126d81130aa2fd740ed72db8366cd65",
+  "collection_id": "sha256:874cefb1d689abb10ac451d796612093002388f8bee1f06445dc3fa615d878e2",
+  "parent": {
+    "repository": "openeurollm/prelude-sft-v0.1",
+    "revision": "facb28df6367b7b60da08343903be29f6905f744",
+    "weight_file": {
+      "bytes": 18187181568,
+      "sha256": "sha256:58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847"
+    },
+    "download_receipt": {
+      "sha256": "sha256:b7cba94de576419b991867f7cd32d00455e4c7f8ad0d743f5670723a53acb6db",
+      "bytes": 2287
+    },
+    "scope": "Fresh optimizer state initialized from released inference weights; not optimizer-state resume"
+  },
+  "science": {
+    "source": "Authored train.yaml bytes matched the frozen handoff and exact Git candidate",
+    "learning_rate": 1e-07,
+    "minimum_learning_rate": 2e-08,
+    "max_steps": 4,
+    "effective_batch_size": 8,
+    "configured_context": 65536,
+    "observed_input_lengths": [
+      441,
+      2021
+    ],
+    "data_selection": "models/prelude/next/sft/2026-12-18-release-continuation/data-selection.json"
+  },
+  "source": {
+    "native": {
+      "repository": "OpenEuroLLM/post-training",
+      "revision": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2"
+    },
+    "integration_patch": {
+      "bytes": 50421,
+      "sha256": "sha256:430f4fa12da9c83fe835bc68f87dd5eb53cac2e052d03c88eb4e2d9078d22421"
+    },
+    "authored_files": {
+      "model.yaml": {
+        "bytes": 443,
+        "sha256": "sha256:d224b8b8b339df8d7a91ec58d01a34811d25f704095534c67d2a49dd6e185aaa"
+      },
+      "run.yaml": {
+        "bytes": 234,
+        "sha256": "sha256:83584c443ae14a123ff772f50b76a43ef69def8d662f34789dc99cf607d5d639"
+      },
+      "source.yaml": {
+        "bytes": 343,
+        "sha256": "sha256:fe520bdbc184b544a0115975bc3e6d095abec4ee26380e78aa34ab01e7546416"
+      },
+      "train.yaml": {
+        "bytes": 2220,
+        "sha256": "sha256:4d84ad0e35d65f7f9a215c612d500d69f2ced2aa45926c79a1c4041af1527e16"
+      }
+    },
+    "declared_model": {
+      "chat_template": {
+        "path": "chat_template.jinja",
+        "repository": "openeurollm/prelude-sft-v0.1",
+        "revision": "facb28df6367b7b60da08343903be29f6905f744",
+        "sha256": "9c0479e87a6a3445c3b2a0c11827a3fa2604175874f297aca9efa92101a8cd56"
+      },
+      "kind": "model",
+      "repository": "openeurollm/prelude-sft-v0.1",
+      "revision": "facb28df6367b7b60da08343903be29f6905f744",
+      "schema_version": 1,
+      "tokenizer": {
+        "repository": "openeurollm/prelude-sft-v0.1",
+        "revision": "facb28df6367b7b60da08343903be29f6905f744"
+      }
+    },
+    "local_tokenizer_files": {
+      ".gitattributes": {
+        "bytes": 1570,
+        "sha256": "sha256:34448b82c17d60fec9b65b1f093c115ddbaadc04beb1b0140b6bfed2e012a930"
+      },
+      "README.md": {
+        "bytes": 3506,
+        "sha256": "sha256:dea9ec461242fbf79eb9bb402c43855ac3798d524d9a6183a3082f4baec7df52"
+      },
+      "chat_template.jinja": {
+        "bytes": 4725,
+        "sha256": "sha256:9c0479e87a6a3445c3b2a0c11827a3fa2604175874f297aca9efa92101a8cd56"
+      },
+      "config.json": {
+        "bytes": 1618,
+        "sha256": "sha256:d77003e1282ad033e557dd0ea1d04ca0412ae66ad874e7f96bd813d218501c87"
+      },
+      "download-receipt.json": {
+        "bytes": 2287,
+        "sha256": "sha256:b7cba94de576419b991867f7cd32d00455e4c7f8ad0d743f5670723a53acb6db"
+      },
+      "generation_config.json": {
+        "bytes": 168,
+        "sha256": "sha256:64cda63f60dd51c70d2695edd894b283fa779d12fb282cd17a97e654f874e7e2"
+      },
+      "model.safetensors": {
+        "bytes": 18187181568,
+        "sha256": "sha256:58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847"
+      },
+      "tokenizer.json": {
+        "bytes": 37807299,
+        "sha256": "sha256:5123f74b254340ffadc9218925030916e47058178967cdd7110b39b848db23fd"
+      },
+      "tokenizer_config.json": {
+        "bytes": 2484,
+        "sha256": "sha256:78ee919338af24a1d01e5f21e3ad542f102a90c99a017de7404abff063ae4fd8"
+      }
+    },
+    "effective_template": {
+      "bytes": 4709,
+      "sha256": "sha256:b60c00f0bd5b3b81a24fa7fd653a33cea6f1ac6b69c401c163abbfa5fe28068f"
+    }
+  },
+  "data": {
+    "schema_version": 1,
+    "purpose": "bounded real-data pipeline execution only",
+    "dataset": {
+      "repository": "OpenEuroLLM/prelude-v0.1-phase-1",
+      "revision": "54bbe51c9e63a6f7151bbc055dca95861f4c39f7",
+      "shard": "data/train-00000-of-00047.parquet",
+      "original_rows": 32
+    },
+    "quality_review": {
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "reviewed_rows": 6,
+      "selected_source_row_indices": [
+        5,
+        24
+      ],
+      "rejected_source_row_indices": [
+        7,
+        21,
+        27,
+        28
+      ],
+      "full_record_review": true,
+      "license_status": "row labels only; original rights and synthetic generator lineage unverified"
+    },
+    "selected_file": {
+      "sha256": "3043a03c3ce00a7477ec29bcaaf055c60c2c5eb4d46a905cceb486e285131fb4",
+      "bytes": 11825,
+      "rows": 2
+    },
+    "admission": "experiment_only",
+    "release_eligible": false,
+    "decision": "Retain original rows without editing answers; exclude reviewed rejects and unscreened non-allowlisted rows for this named runtime test. This does not admit the full source or establish held-out model quality."
+  },
+  "data_binding": {
+    "raw_source": {
+      "sha256": "sha256:3043a03c3ce00a7477ec29bcaaf055c60c2c5eb4d46a905cceb486e285131fb4",
+      "bytes": 11825
+    },
+    "source_provenance": {
+      "sha256": "sha256:d1615c966283b159e7b2d19791944114b1a1d0d36622f9ea9942944d7cc04d20",
+      "bytes": 509
+    },
+    "native_reference": {
+      "bytes": 1320,
+      "sha256": "sha256:36a3400cb09662081d11732c227cc70b7591c3bd2d14ce3dd282bf25df1e047e"
+    },
+    "selected_rows": [
+      5,
+      24
+    ],
+    "exact_native_tokens_masks_labels": true
+  },
+  "execution": {
+    "allocation": "24599976",
+    "partition": "dev-g",
+    "slurm_step_id": "25",
+    "training_nodes": 1,
+    "world_size": 8,
+    "strategy": "resident DeepSpeed ZeRO-3",
+    "dtype": "bfloat16",
+    "site_pins": {
+      "configuration": {
+        "bytes": 1353,
+        "sha256": "sha256:720080d7daf5ea988dc922c0b569135c02f5c5eef421eac6e9e4f854bf66b541"
+      },
+      "environment": {
+        "bytes": 1507,
+        "sha256": "sha256:e8bc830d0ee8d25bb79f8081aa16bffaf6098aa0ca2842defe07809d49c4b61e"
+      },
+      "image": {
+        "bytes": 10860466176,
+        "sha256": "sha256:9fbea2fc8e33cad8296fab8c5ef23c4cc285ce1f40f7d11310d97918ebf1db3c"
+      }
+    },
+    "runtime_versions": {
+      "accelerate": "1.14.0",
+      "deepspeed": "0.19.3",
+      "flash-attn": "2.8.3.post1",
+      "liger-kernel": "0.7.0",
+      "torch": "2.9.1+rocm7.2.4.lw.git39497456",
+      "transformers": "5.3.0",
+      "trl": "0.29.0"
+    },
+    "torch_build": {
+      "cuda": null,
+      "hip": "7.2.53211-97f5574fe2",
+      "version": "2.9.1+rocm7.2.4.git39497456"
+    },
+    "version_sources": {
+      "runtime_versions": "importlib distribution metadata",
+      "torch_build": "loaded torch version; differences preserved"
+    },
+    "configured_attention": "flash_attention_2",
+    "configured_liger": true,
+    "attention_kernel_execution": "not_observed",
+    "actual_environment_fully_verified": false,
+    "traces": [
+      {
+        "rank": 0,
+        "host": "nid007957",
+        "device": "cuda:0",
+        "trace": {
+          "sha256": "sha256:7aafe66ee8cd3472f3f55cd195ef32c7406415a17f6201db09febf07d098e7f3",
+          "bytes": 20559
+        },
+        "input_lengths": [
+          441,
+          441,
+          441,
+          2021
+        ],
+        "supervised_tokens": [
+          285,
+          285,
+          285,
+          1977
+        ],
+        "peak_allocated_bytes": 29815332864,
+        "peak_reserved_bytes": 33913044992,
+        "completed_microsteps": 4
+      },
+      {
+        "rank": 1,
+        "host": "nid007957",
+        "device": "cuda:1",
+        "trace": {
+          "sha256": "sha256:d5b0cf9e082226d1bd562f59f310a1d59a770f8d022ad56dd69d29d4026cba01",
+          "bytes": 20568
+        },
+        "input_lengths": [
+          2021,
+          2021,
+          2021,
+          441
+        ],
+        "supervised_tokens": [
+          1977,
+          1977,
+          1977,
+          285
+        ],
+        "peak_allocated_bytes": 29815332864,
+        "peak_reserved_bytes": 33913044992,
+        "completed_microsteps": 4
+      },
+      {
+        "rank": 2,
+        "host": "nid007957",
+        "device": "cuda:2",
+        "trace": {
+          "sha256": "sha256:fbde1f8aa7074c586388bf0a79b8f22c9acee174fe59163c977a74a12b4a6d20",
+          "bytes": 20559
+        },
+        "input_lengths": [
+          441,
+          441,
+          441,
+          2021
+        ],
+        "supervised_tokens": [
+          285,
+          285,
+          285,
+          1977
+        ],
+        "peak_allocated_bytes": 29815332864,
+        "peak_reserved_bytes": 33913044992,
+        "completed_microsteps": 4
+      },
+      {
+        "rank": 3,
+        "host": "nid007957",
+        "device": "cuda:3",
+        "trace": {
+          "sha256": "sha256:acc094ff4008f2771b138251d747a5a90c33fba18241fb45f498543c0f042442",
+          "bytes": 20572
+        },
+        "input_lengths": [
+          2021,
+          2021,
+          2021,
+          441
+        ],
+        "supervised_tokens": [
+          1977,
+          1977,
+          1977,
+          285
+        ],
+        "peak_allocated_bytes": 29815332864,
+        "peak_reserved_bytes": 33913044992,
+        "completed_microsteps": 4
+      },
+      {
+        "rank": 4,
+        "host": "nid007957",
+        "device": "cuda:4",
+        "trace": {
+          "sha256": "sha256:0afa57d69c0150d4ee176ebd6d3b49cc8308208aa4ca00b04652dadb874d4826",
+          "bytes": 20556
+        },
+        "input_lengths": [
+          441,
+          441,
+          441,
+          2021
+        ],
+        "supervised_tokens": [
+          285,
+          285,
+          285,
+          1977
+        ],
+        "peak_allocated_bytes": 29815332864,
+        "peak_reserved_bytes": 33913044992,
+        "completed_microsteps": 4
+      },
+      {
+        "rank": 5,
+        "host": "nid007957",
+        "device": "cuda:5",
+        "trace": {
+          "sha256": "sha256:0620502285e0c957b5af51a025a616441437a9d9d2589e053115a77164727f9f",
+          "bytes": 20569
+        },
+        "input_lengths": [
+          2021,
+          2021,
+          2021,
+          441
+        ],
+        "supervised_tokens": [
+          1977,
+          1977,
+          1977,
+          285
+        ],
+        "peak_allocated_bytes": 29815332864,
+        "peak_reserved_bytes": 33913044992,
+        "completed_microsteps": 4
+      },
+      {
+        "rank": 6,
+        "host": "nid007957",
+        "device": "cuda:6",
+        "trace": {
+          "sha256": "sha256:be91a67ee3729e355caa1f91b4daa2730074b98734f9c0deecdb578cbcad0d82",
+          "bytes": 20558
+        },
+        "input_lengths": [
+          441,
+          441,
+          441,
+          2021
+        ],
+        "supervised_tokens": [
+          285,
+          285,
+          285,
+          1977
+        ],
+        "peak_allocated_bytes": 29815332864,
+        "peak_reserved_bytes": 33913044992,
+        "completed_microsteps": 4
+      },
+      {
+        "rank": 7,
+        "host": "nid007957",
+        "device": "cuda:7",
+        "trace": {
+          "sha256": "sha256:20aa9e9989bff37ca89fb2cdef63a2a118a7883e20b9cb53dbe678080c71a156",
+          "bytes": 20569
+        },
+        "input_lengths": [
+          2021,
+          2021,
+          2021,
+          441
+        ],
+        "supervised_tokens": [
+          1977,
+          1977,
+          1977,
+          285
+        ],
+        "peak_allocated_bytes": 29815332864,
+        "peak_reserved_bytes": 33913044992,
+        "completed_microsteps": 4
+      }
+    ]
+  },
+  "preparation": {
+    "exact_tokens_masks_and_labels": true,
+    "examples": 2,
+    "kind": "native_preparation_check",
+    "reference_sha256": "36a3400cb09662081d11732c227cc70b7591c3bd2d14ce3dd282bf25df1e047e",
+    "schema_version": 1
+  },
+  "inference_exports": [
+    {
+      "step": 2,
+      "tensor_count": 399,
+      "elements": 9093567488,
+      "exact_fp32_cast": true,
+      "elapsed_seconds": 486.7931787967682,
+      "audit_report": {
+        "sha256": "sha256:5aedd349f89c4af0f7403979973227f603ebf50cd15b63d111c8c63250554738",
+        "bytes": 91476
+      },
+      "inference_files": {
+        "chat_template.jinja": {
+          "bytes": 4709,
+          "sha256": "sha256:b60c00f0bd5b3b81a24fa7fd653a33cea6f1ac6b69c401c163abbfa5fe28068f"
+        },
+        "config.json": {
+          "bytes": 1589,
+          "sha256": "sha256:2a726820c28d13177eabaa218358f24242b2c0e7f4774d9db4d0149daff978ba"
+        },
+        "generation_config.json": {
+          "bytes": 167,
+          "sha256": "sha256:abc66f7c50b1e269c5a59efa052cd7a8ae42c573970911eb037a496256437953"
+        },
+        "model.safetensors": {
+          "bytes": 18187181568,
+          "sha256": "sha256:a4ce1b6c8686f78d016a3bfd06c0792055d5e4cdec9235548a401bc0d475343b"
+        },
+        "tokenizer.json": {
+          "bytes": 37807299,
+          "sha256": "sha256:5123f74b254340ffadc9218925030916e47058178967cdd7110b39b848db23fd"
+        },
+        "tokenizer_config.json": {
+          "bytes": 2487,
+          "sha256": "sha256:075cbf3675c0087d1d2c36cd9cde3d96cd5c6e37527428447d16a4a233920347"
+        }
+      }
+    },
+    {
+      "step": 4,
+      "tensor_count": 399,
+      "elements": 9093567488,
+      "exact_fp32_cast": true,
+      "elapsed_seconds": 404.6978003978729,
+      "audit_report": {
+        "sha256": "sha256:f77ecec98fbf64d02823d087df1be0e316417e13a92b68f2ff09f501d4e8ccd5",
+        "bytes": 91476
+      },
+      "inference_files": {
+        "chat_template.jinja": {
+          "bytes": 4709,
+          "sha256": "sha256:b60c00f0bd5b3b81a24fa7fd653a33cea6f1ac6b69c401c163abbfa5fe28068f"
+        },
+        "config.json": {
+          "bytes": 1589,
+          "sha256": "sha256:2a726820c28d13177eabaa218358f24242b2c0e7f4774d9db4d0149daff978ba"
+        },
+        "generation_config.json": {
+          "bytes": 167,
+          "sha256": "sha256:abc66f7c50b1e269c5a59efa052cd7a8ae42c573970911eb037a496256437953"
+        },
+        "model.safetensors": {
+          "bytes": 18187181568,
+          "sha256": "sha256:50c770808a51fe80ce79e4a9b589008d08f366d46fdeeb3a373f5aba00cc2d45"
+        },
+        "tokenizer.json": {
+          "bytes": 37807299,
+          "sha256": "sha256:5123f74b254340ffadc9218925030916e47058178967cdd7110b39b848db23fd"
+        },
+        "tokenizer_config.json": {
+          "bytes": 2487,
+          "sha256": "sha256:075cbf3675c0087d1d2c36cd9cde3d96cd5c6e37527428447d16a4a233920347"
+        }
+      }
+    }
+  ],
+  "trainer_checkpoint_readback": {
+    "scope": "native_checkpoint_short_forward_roundtrip",
+    "global_step": 4,
+    "probe_token_count": 64,
+    "probe_dtype": "bfloat16",
+    "probe_attention": "sdpa",
+    "checkpoint_forward_finite": true,
+    "checkpoint_roundtrip_logits_exact": true,
+    "probe_input_sha256": "sha256:1198387c1a6ac30e02c6130b8f5c19d2ae207c3bfe77c1015270d8b846c1715b",
+    "logits_float32_sha256": "c46ccd302cd4fd838eae2f5711f8708f83e7727c847920533d8e4ab4dee75195",
+    "probe_memory_allocated_bytes": {
+      "load_forward_save_peak": 18274727936,
+      "reload_forward_peak": 18274727936
+    },
+    "scheduler": {
+      "ROCR_VISIBLE_DEVICES": "0",
+      "SLURM_JOB_ID": "24599976",
+      "SLURM_STEP_GPUS": "0",
+      "SLURM_STEP_ID": "31"
+    },
+    "artifact": "checkpoints/checkpoint-4/model.safetensors",
+    "logits_to_keep": 1,
+    "compared_positions": "last position of the 64-token input only",
+    "same_weight_bytes_as_step4_inference_export": true,
+    "same_weight_bytes_as_roundtrip_output": true,
+    "report": {
+      "sha256": "sha256:238a4c9fac9f7d5bce1aa6392ff822e9d4dc7afde920cd6dfbba37eb68f0d37a",
+      "bytes": 9806
+    }
+  },
+  "evaluation": {
+    "scope": "Paired parent/continuation evaluation and Prime-RL trainer/sampler parity are retained separately; no evaluation, parity or promotion claim made in this ledger"
+  },
+  "processes": {
+    "release-sft": {
+      "receipt": {
+        "sha256": "sha256:4d3d2e5a6f145750286e2a1e9ff07acb840de9b9a7abe89a29c7558a2c024552",
+        "bytes": 849
+      },
+      "returncode": 0,
+      "elapsed_seconds": 745.2661459445953
+    },
+    "release-export-audit-v1": {
+      "receipt": {
+        "sha256": "sha256:aea520099958a5a65fb83d2a911a93d13a7f7a1c20f5af4638db9bbd40e22c9b",
+        "bytes": 1655
+      },
+      "returncode": 0,
+      "elapsed_seconds": 1001.0338101387024,
+      "output_report": {
+        "sha256": "sha256:49c68ee2b0403a9d97331cfac247e5a4ee2015b6526ee2b2b46027e73c3ac255",
+        "bytes": 216217
+      }
+    },
+    "release-checkpoint-postflight-v1": {
+      "receipt": {
+        "sha256": "sha256:dda7fca68ef10dce2c87f1ecd9e6b6749f9b8a3c51c9cddddc6b90e3d733ba90",
+        "bytes": 2025
+      },
+      "returncode": 0,
+      "elapsed_seconds": 258.08596301078796,
+      "output_report": {
+        "sha256": "sha256:238a4c9fac9f7d5bce1aa6392ff822e9d4dc7afde920cd6dfbba37eb68f0d37a",
+        "bytes": 9806
+      }
+    }
+  },
+  "private_evidence": {
+    "archive": {
+      "sha256": "sha256:5a87f7ae51dcbd2594af54d7f2823cbce401b82c22aeb0247490a533af59597b",
+      "bytes": 47497644
+    },
+    "archive_manifest": {
+      "sha256": "sha256:4b22f2365e8284108ee31430e0438161ca0208dd51b388dc4c88b6d886c820d7",
+      "bytes": 99067
+    },
+    "file_count": 405,
+    "all_archive_members_rehashed": true,
+    "contains_weights": false,
+    "contains_restricted_source_rows": true,
+    "publication": "private only",
+    "collection_report": {
+      "sha256": "sha256:814195fcd33b38cb68ffbbadc46bda36d13c4676e15f3c550dd9233d4737d615",
+      "bytes": 72056
+    },
+    "retained_collection_control_count": 72,
+    "all_retained_collection_controls_rehashed": true,
+    "retained_run_controls_rehashed": 104,
+    "expected_run_files": 158,
+    "omitted_binary_run_files": 54,
+    "omitted_run_files_scope": "Model/optimizer/training binary artifacts excluded from the control archive; full identities remain in original collection",
+    "audit_source": {
+      "sha256": "sha256:5a4f797c98c49da2e5b54b970e313b2df80656692cb0446f09b96d4993a3790b",
+      "bytes": 3993
+    },
+    "audit_result": {
+      "sha256": "sha256:49c68ee2b0403a9d97331cfac247e5a4ee2015b6526ee2b2b46027e73c3ac255",
+      "bytes": 216217
+    },
+    "qualification_helpers": {
+      "controller.py": {
+        "sha256": "sha256:b6622aa8ef13e0230c2e0c1590a009c045804b0b4324eb02fb3b1a2ea750304d",
+        "bytes": 18187
+      },
+      "postflight.py": {
+        "sha256": "sha256:bbc6a606bd89998202538de222fa2d4f4f464909bb02eae87249932555995ed7",
+        "bytes": 12286
+      }
+    },
+    "qualification_helpers_bound_to": "Both audit and readback retain matching helper pins, also verified against exact hub Git source; audit helper pin occurs after Python import"
+  },
+  "retained_failures": [
+    {
+      "stage": "private launcher before public controller",
+      "interpreter": "Python 3.6",
+      "cause": "Private launcher imported Python syntax unsupported by login default; no public training attempt started",
+      "correction": "Retained failure note records explicit Python 3.11 rerun; actual outer-launcher interpreter was not separately captured by the public process receipt",
+      "receipt": {
+        "sha256": "sha256:489dad50e0434d73aec5963b669684f43b2bdd763f914cfe661cbfac57a7f09f",
+        "bytes": 470
+      }
+    }
+  ],
+  "limitations": [
+    "Two previously reviewed rows retain unresolved original rights and generator lineage; no corpus admission or model-quality claim.",
+    "Observed short-sequence training does not qualify the configured 64K capacity; separate full-context evidence remains independent.",
+    "Inference tensors match same-step reconstructed FP32 masters after BF16 cast; this audit does not execute inference forwards.",
+    "Readback loads the HF model.safetensors in trainer checkpoint-4, not ZeRO optimizer shards. Its bytes equal the step-4 inference export and roundtrip output; comparison covers only last-position logits for a 64-token BF16/SDPA input.",
+    "No training-versus-inference logit agreement, executed attention-kernel proof, cross-site parity or long-run stability established here.",
+    "Fresh continuation from released weights does not qualify optimizer/RNG/sampler restoration.",
+    "Producer simulation remains null and runtime_qualified remains false; real GPU observations are a separate scoped claim.",
+    "Complete dependency/driver/mount closure and inference-tokenizer semantic equivalence are not authenticated by this tensor audit.",
+    "Export template/config/generation-config/tokenizer-config bytes differ from the released package. The retained one-assistant-prefix@1 preparation policy transforms the template; semantic generation equivalence is a separate evaluation check."
+  ]
+}
