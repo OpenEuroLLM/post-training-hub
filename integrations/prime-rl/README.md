@@ -42,6 +42,10 @@ used in the current numerical investigation. Its CPU and synthetic GPU checks
 pass; full Prelude trainer/sampler parity remains failed. Keep its source and
 qualification separate from configuration preparation and historical recipes.
 
+The optional [ordinary RL observer](ORDINARY_RL_OBSERVATION.md) checks whether
+samples from a reloaded trainer broadcast reach the trainer. Its 56 CPU tests
+pass; live GPU integration and optimizer completion need separate evidence.
+
 The English IFEval loader recognizes Hugging Face `save_to_disk` directories as
 well as dataset repositories. All four English/Finnish single- and multi-turn
 IFEval loaders check their NLTK tokenizer assets before sampling. Missing or

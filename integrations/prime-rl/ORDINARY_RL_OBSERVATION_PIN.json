@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "kind": "ordinary_rl_sampler_to_trainer_observation",
+  "native_repository": "https://github.com/LumiOpen/prime-rl",
+  "base": "b277914b9ba20e2e7fb7457fcba6843a22be6a77",
+  "commit": "3b3409321a333250917f8cd68130ea2153441829",
+  "tree": "db8c20fda2f781904e29fc0ec1b74c1fab3affe3",
+  "patch": "ORDINARY_RL_OBSERVATION.patch",
+  "patch_sha256": "3e6e448e3d897183549ffa7a6f184c9c46261f847b3f96dff2d2a88c25d7abb8",
+  "exact_tree_recreated": true,
+  "default_enabled": false,
+  "gpu_integration_qualified": false,
+  "numerical_parity_qualified": false,
+  "source_sha256": {
+    "skills/configs/SKILL.md": "74ec64f35c38c225990efae13509f5ccbdf99341ea55a64181dc4228d419dadd",
+    "src/prime_rl/inference/vllm/serving_tokens.py": "acd7f84432d6e7efba26e1e537087b21f2b6990eb63e77695a1ffc5782546284",
+    "src/prime_rl/inference/vllm/worker/filesystem.py": "616734949bcc4f9eed42ffa48e64cfa0537b175af29d1d2d7eeee07be4ecaf70",
+    "src/prime_rl/trainer/rl/broadcast/filesystem.py": "ba8fd5898c162c2576cd123f96c456cf7dc2650afcb4dcef81c03829191d09c2",
+    "src/prime_rl/trainer/rl/token_export.py": "5a515c5970c1e633ce3e67438fe8b3dc78d81dc04bb4d1352a66ebea1f6c1055",
+    "src/prime_rl/transport/filesystem.py": "f94bb33e3b7ee505d66ceb68d1828219719c0162fa886f006d02ef2aaf1fd0dd",
+    "src/prime_rl/utils/rl_observation.py": "19f1032440e721bfc747272cc2ccafcb24eb841c8b06d5c2329bdd17bbcc3fdd",
+    "tests/unit/test_rl_observation.py": "909a94cdc912d45d9529998cdf3806cf9532033dbd5862081684a2f8be7e0c86"
+  },
+  "controls": {
+    "directory": "PRIME_RL_OBSERVATION_DIR",
+    "shared_launch_uuid": "PRIME_RL_OBSERVATION_ID",
+    "required_audit": "PRIME_RL_OBSERVATION_REQUIRED=1",
+    "trainer_token_exports": "trainer.enable_token_export=true"
+  },
+  "result_scope": {
+    "status": "observed_sampler_to_trainer_token_flow",
+    "count": "samples_from_observed_trainer_reload",
+    "completed_run": false,
+    "optimizer_steps_verified": false
+  },
+  "validation": {
+    "cpu_tests_passed": 56,
+    "observation_cases": 47,
+    "tokenizer_regressions": 9,
+    "real_training_batch_serialization": true,
+    "real_vllm_import": false,
+    "actual_gpu_execution": false,
+    "ruff": "passed",
+    "git_diff_check": "passed",
+    "independent_parent_check": {
+      "cpu_tests_passed": 56,
+      "patch_reconstructed_tree": "db8c20fda2f781904e29fc0ec1b74c1fab3affe3",
+      "evidence_sha256": {
+        "root-observation-tests.xml": "981a58c659fa47f29963903edee3543c5559410a8c4e2d0594c299dffe07a39f",
+        "root-observer-patch-verification.json": "f031af20005870ea5ce3184e787f5bae0f691cd304748e782f79fa65065d6a21"
+      }
+    }
+  },
+  "reviews": {
+    "correctness": {
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "completed_rounds": 2,
+      "first_verdict": "Request changes",
+      "second_verdict": "Ready as default-off experiment after fixing or documenting stale-directory risk",
+      "disposition": [
+        "Normalized paths and mask types; unsupported all-false shipped samples fail verification without crashing capture.",
+        "Reject duplicate requests, completions, exports and ambiguous physical generations.",
+        "Reject LoRA/speculation/KV transfer and unsupported inference topology.",
+        "Bind reload observations to same-run trainer broadcast full source content and path/step.",
+        "Move request observation into cleanup and remove unused rollout hook.",
+        "Narrow result to observed sampler-to-trainer token flow through backward."
+      ],
+      "post_review_fixes": [
+        "Configured TP size retained in worker and request receipts; exact rank set required.",
+        "Shared launch UUID on every receipt; verification requires expected UUID and rejects stale/mixed journals."
+      ],
+      "remaining_gpu_checks": [
+        "Actual vLLM request/RPC integration",
+        "Actual multi-rank token coverage",
+        "Asynchronous requests spanning reload fail closed; no scheduling alteration"
+      ]
+    },
+    "documentation": {
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "scope": "Authored concise usage document. Factual corrections add launch UUID, inconclusive wording and spanning-request behavior."
+    }
+  },
+  "evidence_sha256": {
+    "cpu-tests-v9.xml": "b7c738a28a7398f9c395e642a2572fce439bff38e36a235645f75753f152eac4",
+    "opus-v2/review.md": "f06bdae98a3d43d4052c3f2a2010e6dbbaea1b07d6a74c3805c606684fe76dcb",
+    "opus-v2/receipt.json": "225f1296a257556963a442247579dc071769f3833fdd84f25c0eaa31e9442561",
+    "opus-v3/review.md": "695eb4803efd8d966a9cdd77ff2f094159d6b278448d435c84eba299056286e2",
+    "opus-v3/receipt.json": "1f2f58f017869ff5da2ffad8bf33c13cbc153a89ea19b39cc659e10fa3fb3e92",
+    "opus-v3/reviewed-files.json": "2989493a371cca053efe94a67a9e8d98f535b6a5543fa87083990de96acbab78",
+    "opus-v3/reviewed-diff.patch": "f071ba0c674eeef00fe0141098503e4c56554439331b5935f14d20aac025cac4",
+    "review-disposition.md": "ecb8ad9e521acd260a501f2225499970bd7af9e7de3b8aec00c964374eab4ff1",
+    "neon-doc/document.md": "73c229592f7f223d76d8fd153431f9d027ee47569cfc67cd7d3a1fac8ee3eec9",
+    "neon-doc/receipt.json": "aa57463c4f4e600033ee25cf68e29d403c94e3a4c154de6a94c067dad1cb9f86"
+  },
+  "limits": [
+    "Observed prefix only; native process completion, optimizer updates, checkpoint acceptance and evaluation require separate evidence.",
+    "Full source hashes and sampled parameter changes do not establish full tensor equality or numerical parity.",
+    "KV-cache behavior remains unqualified.",
+    "One run, filesystem transport, local safetensors, whole untruncated single-turn sequences, inference DP1/PP1.",
+    "No LoRA, speculative decoding or KV transfer.",
+    "Hashes block initial worker RPC and add I/O on broadcasts/reloads.",
+    "Receipt hash chains provide consistency, not producer authentication.",
+    "Current full-model numerical gates remain failed; no RL candidate or scientific acceptance implied."
+  ]
+}
