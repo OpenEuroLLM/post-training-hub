@@ -75,8 +75,18 @@ Exact conversion mechanics and weight equivalence remain unverified; the
 released SFT baseline retains `1e-6`. The
 [offline capture comparison](../qualification/prime_rl/lumi/OFFLINE_PARITY_CONTROLS_20261218.md)
 finds exact trainer-score agreement at the selected positions across three
-launches, while sampler profiles differ. Direct normalization and hidden-vector
-observations are being prepared to locate the remaining discrepancy.
+launches, while sampler profiles differ. The
+[direct GPU normalization probe](../qualification/prime_rl/lumi/NORM_ARITHMETIC_20261218.md)
+now distinguishes contiguous versus strided arithmetic on eight synthetic cases,
+and tiny Qwen3 hook-on/off checks pass. These do not establish full-model causality;
+the separately pinned Prelude hidden-vector capture remains in progress.
+
+The corrected [RULER route](../qualification/lumi/ruler/RESULTS.md) completed all
+eight selected NIAH development cases at nominal 4K on LUMI, with retained raw
+responses and independently reproduced grades. Exact checkpoint, population and
+protocol identities match the earlier failed attempt. This closes that bounded
+GPU grading-path check; full RULER, longer contexts and the raw-output capture gap
+on grader exceptions remain separate unfinished work.
 
 Fresh Terra and Luna [combined-RL authoring trials](reviews/prime-combined-authoring.md)
 now pass scenario 3 mechanically and in independent transcript review. Earlier
