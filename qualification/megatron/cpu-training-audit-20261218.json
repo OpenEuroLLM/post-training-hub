@@ -67,7 +67,12 @@
           "kind": "te-gemm-failure"
         }
       ],
-      "numerical_parity_qualified": false
+      "numerical_parity_qualified": false,
+      "invocation_inputs": {
+        "checkpoint_receipt_sha256": "50051fd003125ced11f33b397ea84ddfe5483bd26fde6fae682085d10d3604ec",
+        "runtime_pins": null,
+        "note": "Historical failed observer predates the candidate; it remains failed, with source/metadata gaps explicit."
+      }
     }
   },
   "review": {
@@ -148,5 +153,14 @@
     "Only native query packed boundaries are observed; no complete attention-operand proof.",
     "Two measured S512 steps have different framework timing scopes; no throughput, 64K-capacity or model-quality claim.",
     "Native TE matrix and new training observer remain unrun; completed direct-matrix results remain remote and unaudited during LUMI pause."
-  ]
+  ],
+  "independent_confirmation": {
+    "auditor_sha256": "62ed3c27eb2c35b14c2214a87bcfd021f9d41d1cfa2f550b7d5bdd267f8eff94",
+    "tests_passed": 91,
+    "junit_sha256": "24bb8ea9ef633ec1fc4595f6c2a75d316fe79e0707d1c7e583963dca24de7d5d",
+    "statement_and_branch_percent": 100,
+    "both_retained_replay_result_hashes_match": true,
+    "gpu_execution": false,
+    "site_access": false
+  }
 }
