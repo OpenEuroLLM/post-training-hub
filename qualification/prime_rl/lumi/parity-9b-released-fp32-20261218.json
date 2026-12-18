@@ -13,6 +13,21 @@
   "decision": "Qualified RL remains blocked. A separately reviewed, quarantined two-update diagnostic may exercise the native integration with explicit abort rules; it cannot qualify the failed numerical profile or provide reusable descendants.",
   "evidence": {
     "bundle_file": "sha256:fc6a14194a399ba806635d034d46a49781a29dd1bab9da9d9f180a535d1f4de1",
+    "bundle_members": {
+      "bundle.json": "sha256:fc6a14194a399ba806635d034d46a49781a29dd1bab9da9d9f180a535d1f4de1",
+      "fixed-probes.json": "sha256:70fe2d36c8b62f3c8011f0f32a98f278efb5e38f51117559a6e81db119c4cd56",
+      "fixed-sampler.json": "sha256:75fecb38103f98e4829a22b1525b7f9a22705a06ad305b7b1bbab5a1092970eb",
+      "fixed-tolerance.json": "sha256:478b6977c348ed44690dd8088975a32b9cc7fc15d4da9d47b9478f0d34992a51",
+      "fixed-trainer.json": "sha256:7801df45d38612e308ff10dc254e1ef94d3396ee420e600898c308054c6fc096",
+      "reloaded-probes.json": "sha256:70fe2d36c8b62f3c8011f0f32a98f278efb5e38f51117559a6e81db119c4cd56",
+      "reloaded-sampler.json": "sha256:b6b0dda9ba8d9c9ba2edafb4b071b68728e916d398d681c80dbd9e582afd8902",
+      "reloaded-tolerance.json": "sha256:8491e5911a3e5ca427b97d59f113b6950117c6cc92992c161b4e63c695a41f81",
+      "reloaded-trainer.json": "sha256:d403e96f89511f5dce30ed1c2c7e6b992dbba101fc30da78c0574ae9599e59e5",
+      "rollout-probes.json": "sha256:9eca7486868a6bc7b4a1bc30a162836d87c584022186292e5cc00884e5dc754b",
+      "rollout-sampler.json": "sha256:2e6a19716e01eddfb339d1324a4cff2e784a82bad0886a6b2397f737047d35b9",
+      "rollout-tolerance.json": "sha256:8918966b0350b88d7810d410f6800474eb618a1a409386b1bdf410351ea9bac4",
+      "rollout-trainer.json": "sha256:52cf9a920c04fd8f1dfb8d96cc4a446d27b24849a65f1cc25a6def68e13fc497"
+    },
     "checker_report": "sha256:2a5f31891c97fdf32f1564220cbe8c8519c05f4098a183264f60f65b46ea3212",
     "plan": "sha256:9fe889c552141a0a15f17bcfff998936860e20e874c9ef6d5e3c9bcfaf79fc6b",
     "processes": "sha256:56b2c6b337af06a628c30b0b214b8088a110ac27c66c808a3966dbc354e6f316"
