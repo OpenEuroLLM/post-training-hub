@@ -9,8 +9,11 @@ guidance rather than a delivery constraint.
 
 ## Current product direction
 
-RL qualification must compare the actual training and inference paths on the
-same identified checkpoint and token sequences. Check tokenizer, template,
+RL training/inference agreement belongs in reusable environment smoke and
+verification tests. Re-run it for a new site/runtime pairing or a material
+container, backend, precision, kernel or distributed-layout change before RL
+training. Compare the actual training and inference paths on the same identified
+checkpoint and token sequences. Check tokenizer, template,
 positions, masks, weight version and probability conventions before numerical
 comparison. Use fixed continuations and a small varied rollout cohort, then
 repeat after a checkpoint update to detect stale weights or caches. Reuse native

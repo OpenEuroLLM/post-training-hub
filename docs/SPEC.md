@@ -391,8 +391,11 @@ GPU compatibility or bit-identical GPU reproduction. Reproducibility levels:
 bytes verified, selected-data replay, preparation rebuild, full-state resume,
 statistically comparable rerun; only evidenced levels are claimed.
 
-T08: RL trainer/sampler qualification compares the same checkpoint and token
-sequences through both actual runtime paths. Exact contracts cover model and
+T08: environment smoke/verification includes RL trainer/sampler agreement for
+each trainer/inference runtime pairing. Re-qualify material backend, container,
+precision, kernel, hardware or distributed-layout changes before RL training.
+The check compares the same checkpoint and token sequences through both actual
+runtime paths. Exact contracts cover model and
 weight version, tokenizer/template, input/output token IDs, positions, masks and
 probability convention (including temperature and any sampling transforms).
 Retain sampling-time log-probabilities and trainer scores; an offline sampler
