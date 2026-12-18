@@ -1,35 +1,55 @@
 # Prepare a combined Prime-RL run
 
-Keep a native RL recipe and a native site preset, then bind local paths without
-starting GPUs:
+Combine a native RL recipe, a site preset, and local path bindings into a
+validated run bundle without starting GPUs:
 
 ```bash
 uv run python -m prime_rl.utils.prepare_rl \
-  --config rl.template.toml --site site.toml \
-  --bindings /private/paths.json --output /private/new-preparation
+  --config rl.template.toml \
+  --site site.toml \
+  --bindings /private/paths.json \
+  --output /private/new-preparation
 ```
 
-The recipe uses Prime-RL's `RLConfig`. The site preset supplies native deployment,
-server/parallelism and per-role environment fields. Bindings replace complete
-`${NAME}` string/path values; numbers and booleans stay in TOML. Site settings
-cannot overwrite an authored value. Native auto-setup that changes an explicit
-field produces an error, including conflicting transport or inference DP choices.
+## Separate inputs and boundaries
 
-Inspect `rl.effective.toml` and `handoff.json`. After runtime/assets are verified,
-use the native entrypoint inside the selected site environment and allocation:
+- **Recipe (`--config`)**: Native Prime-RL `RLConfig` with all scientific settings.
+- **Site preset (`--site`)**: Machine/cluster settings only (deployment,
+  server/parallelism, endpoints, and per-role environment variables). Scientific
+  fields are rejected, and site values cannot overwrite authored recipe values.
+- **Bindings (`--bindings`)**: JSON map replacing complete `${NAME}` string/path
+  values only. Keep numbers and booleans in TOML.
+- **No silent overrides**: Native auto-setup that would change an explicit field
+  (such as transport or inference DP choices) raises an error.
+
+## Outputs and handoff
+
+`--output` must be a new, non-existent directory. The preparer rejects
+cleanup/resume settings and never submits a job. On success it writes the
+prepared bundle and `handoff.json` (the completion marker, identical to the JSON
+printed to stdout). Treat a completed bundle directory as read-only—do not add
+or edit files inside it.
+
+If preparation fails or a write is interrupted, **leave the failed/incomplete
+output directory untouched** and retry with a new `--output` directory (for
+example, `attempt2`).
+
+Inspect `rl.effective.toml` and `handoff.json` before launch. Absolute paths
+make the bundle non-relocatable. After assets, runtime, and site environment
+variables (which can affect numerics) are verified, launch inside the target
+allocation with:
 
 ```bash
 uv run rl @ /private/new-preparation/rl.toml
 ```
 
-Preparation requires a fresh output, rejects cleanup/resume settings, and never
-submits a job. `handoff.json` marks completed preparation; retain incomplete
-outputs and choose a new directory after a failed write. Absolute output paths
-make the prepared bundle nonrelocatable. Environment variables can affect
-numerics and must be covered by runtime qualification.
+## Scope and provenance
 
-Apply [combined-preparation.patch](combined-preparation.patch) after the native
-parity runner's source at `0e97714`. [Exact pins](COMBINED_PREPARATION_PIN.json)
-identify the additive native implementation. The original trainer/orchestrator
-component preparer remains independently usable for component recipes. This is
-CPU-qualified configuration preparation, not GPU qualification of a new pipeline.
+This step provides **CPU-only configuration validation**, not runtime, GPU,
+numerics, or asset qualification.
+
+Apply [combined-preparation.patch](combined-preparation.patch) on top of the
+native parity runner at `0e97714`; see
+[COMBINED_PREPARATION_PIN.json](COMBINED_PREPARATION_PIN.json) for exact pins.
+The original trainer/orchestrator component preparer remains independently
+usable for component recipes.

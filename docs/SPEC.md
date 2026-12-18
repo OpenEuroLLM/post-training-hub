@@ -121,6 +121,17 @@ There is no new executable composition schema or campaign-level override layer.
 Native components and artifact contracts remain the integration boundary, as in
 the small services/adapters approach of *Architecture Patterns with Python*.
 
+Prime-RL's optional combined preparer uses native `RLConfig` with a separate
+native site preset and complete-string path bindings. It does not introduce a
+hub training schema or scheduler controller. Site fields cannot replace authored
+values; native setup that rewrites an explicit setting fails before preparation.
+The fresh bundle retains authored, submitted and effective configurations with
+`handoff.json` written last. Preparation is configuration-only: it opens no model
+or data assets and launches no processes. A completed bundle stays unchanged;
+failed or superseded bundles remain alongside a newly prepared attempt. Review
+names the selected bundle explicitly rather than choosing the newest directory.
+See the [native combined interface](../integrations/prime-rl/COMBINED_PREPARATION.md).
+
 Cross-stage links must name an explicit input artifact, including its format and
 content identity. A run label, local path or global step does not identify model
 bytes. Prime-RL training-state checkpoints and its HF inference-weight exports
