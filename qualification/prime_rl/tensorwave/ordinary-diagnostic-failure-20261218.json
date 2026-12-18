@@ -1,0 +1,144 @@
+{
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_ordinary_diagnostic_failure",
+  "status": "failed",
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "simulation": false,
+  "actual_gpu_execution": true,
+  "native_commit": "c878cce3222f0640596a063d268b28286d7c7b81",
+  "wrapper_sha256": "68b5f04bb4178e67ebf46deb51041b6068dcbd2e2a4b52a34708d5462e5131f8",
+  "plan_sha256": "3bcf54c3758e0fd1e2ff34d771f5548000d1fc7a89ea27026d2d8fc1f507fa76",
+  "site": "tensorwave",
+  "scheduler_step": "69499.8",
+  "scheduler_state": "FAILED",
+  "scheduler_exit_code": "2:0",
+  "controller_returncode": 2,
+  "native_launcher_exit_code": 1,
+  "failure": {
+    "guard": "A completed request crossed physical load generations",
+    "guard_unchanged": true,
+    "completed_requests_crossing_generation": 3,
+    "observed_generation_transition": [
+      0,
+      1
+    ],
+    "interpretation": "Physical worker state changed between request-bracketing snapshots. The retained receipts do not locate individual token execution relative to the load; mixed-weight token generation is not established."
+  },
+  "recipe": {
+    "parent_content_sha256": "6faea77d5558f2d4f654fcf2293c87c3528ea74200bde35bab30286a8b0c83b1",
+    "selected_training_rows": 4,
+    "dataset_admission": "experiment_only",
+    "max_optimizer_updates": 7,
+    "context": 2048,
+    "completion_ceiling": 768,
+    "batch_size": 32,
+    "group_size": 8,
+    "max_inflight_rollouts": 8,
+    "max_off_policy_steps": 1,
+    "optimization_dtype": "float32",
+    "reduce_dtype": "float32",
+    "trainer_gpus": 4,
+    "sampler_gpus": 1,
+    "sampler_tp": 1,
+    "sampling_mode": "no_thinking"
+  },
+  "actual_roles": {
+    "fresh_probe_verified": true,
+    "diagnostic_matches_probe_uuid_mapping": true,
+    "sampler_physical_gpus": [
+      0
+    ],
+    "trainer_physical_gpus": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "role_overlap": false
+  },
+  "observed_flow": {
+    "journal_records": 214,
+    "event_counts": {
+      "request_started": 92,
+      "request_completed": 84,
+      "worker_initial_state": 1,
+      "worker_load_started": 1,
+      "worker_load_completed": 1,
+      "batch_sent": 1,
+      "batch_received": 1,
+      "trainer_tokens": 32,
+      "trainer_broadcast": 1
+    },
+    "same_run_broadcast_steps": [
+      1
+    ],
+    "physical_worker_loads_completed": 1,
+    "sampled_parameter_change_observed": true,
+    "broadcast_content_sha256": "5ec9cb1f9d5e2a310742ee7ca4cfb903fbf64aaa02e93aaf8a7e0cf16736dc0d",
+    "broadcast_manifest_files_joined": 5,
+    "token_export_records": 32,
+    "export_steps": [
+      1
+    ],
+    "supervised_tokens": 7444,
+    "consumed_samples_from_initial_parent_generation": 32,
+    "consumed_samples_from_observed_reload": 0,
+    "crossed_output_fingerprint_overlap": {
+      "sent_batches": 0,
+      "received_batches": 0,
+      "trainer_exports": 0
+    },
+    "prefix_verifier_status": "inconclusive_no_observed_trainer_reload",
+    "prefix_scope": "All 32 consumed sample identities join to stable generation-zero requests. Prefix verification does not override the failed complete-request guard or establish optimizer completion."
+  },
+  "observed_token_metrics": {
+    "scope": "Loss-contributing tokens from 32 step-1 export records; independently recomputed. These diagnostic gross bounds are not numerical qualification limits.",
+    "finite_supervised_scores_and_nonzero_advantages": true,
+    "max_abs_delta": 0.17838573455810547,
+    "maximum_per_sequence_mean_abs_delta": 0.01897816405757157,
+    "maximum_per_sequence_mean_k3": 0.0004070706240206121,
+    "unchanged_gross_abort_limits": {
+      "max_abs_delta_all_steps": 1.0,
+      "initial_per_sequence_mean_abs_delta": 0.1,
+      "initial_per_sequence_mean_k3": 0.02
+    },
+    "gross_token_abort_triggered": false
+  },
+  "cleanup": {
+    "direct_transport_and_container_reaped": true,
+    "observed_pid_starttime_identities": 49,
+    "postflight_absence_samples": 3,
+    "matching_or_unclassified_processes_in_postflight": 0,
+    "scope": "Actual exact-step failed accounting and sampled process absence; no injected cancellation claim."
+  },
+  "evidence": {
+    "archive_sha256": "2f34bd0d02983bac1c8507cf23f424458535625cb7e080e006e0809d7ffd0ee7",
+    "manifest_sha256": "97f9c2d488beb1fa819b7d73336b97f025dfaa1fb33d0a8beadede8e064d38d0",
+    "archived_files_independently_verified": 133,
+    "bulk_broadcast_shards_retained_on_site": 4,
+    "bulk_tensor_bytes_read_locally": false,
+    "symlink_metadata_records": 8,
+    "uncollected_symlink_targets": 0,
+    "missing_controls": [],
+    "independent_failure_audit_sha256": "956254d6e1a5330aa59a6b863170ec3de54ebfed5f1332c536931c076256d776",
+    "independent_supplement_sha256": "1387c13045dff0308d1786b1d9e3c852db6e4fd136592089ed57d6464094be0d",
+    "collection_recovery": "Original collection failed on WandB symlinks and was preserved. A separately reviewed collector retained link metadata and canonical owned logs without archiving or traversing symlinks; its fresh collection attempt passed transport verification.",
+    "collector_tests_passed": 40,
+    "retention": "Raw requests, data, runtime assets and detailed site controls remain private; complete pinned records are retained."
+  },
+  "acceptance": {
+    "seven_updates_completed": false,
+    "actual_optimizer_counters_read": false,
+    "optimizer_updates_verified": null,
+    "full_parameter_finiteness_verified": false,
+    "final_training_checkpoint_present": false,
+    "final_inference_export_present": false,
+    "export_and_evaluation_verified": false,
+    "ordinary_numerical_parity_qualified": false,
+    "release_eligible": false,
+    "publication_or_promotion_allowed": false,
+    "descendant_reuse_allowed": false,
+    "automatic_retry_authorized": false
+  },
+  "next_decision": "Review native pause/reload and request-observation boundaries against actual runtime source before authoring another experiment. Preserve the failed guard and its scope; no automatic retry or threshold change."
+}

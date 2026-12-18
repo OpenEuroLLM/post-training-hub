@@ -114,11 +114,15 @@ The original and corrected source identities remain separate. The [full-model
 intervention result](MATCHED_ATTENTION_RESULT_20261218.md) now passes independent
 evidence review: the next layer's input becomes exact in every case, but code's
 P99 regresses and final parity still fails. The full tensor audit ran on site;
-local bulk transport remains pending. The [complete baseline raw
+slow local bulk transport was deferred with partial bytes retained. The [complete baseline raw
 audit](matched-driver-raw-audit-20261218.json) now reproduces all original failures,
 and the [fresh tiny GPU hook](matched-rpc-hook-20261218.json) passes independent
 review. Separate [ordinary RL preparation](ordinary-diagnostic-cpu-20261218.json)
 verifies four selected rows, native prompt budgets and real CPU rewards in the
 frozen runtime. A fresh role probe verified sampler/trainer device separation
-and cleanup. The separate seven-update diagnostic is running; actual update
-and checkpoint results remain unverified.
+and cleanup. The [seven-update diagnostic](ordinary-diagnostic-failure-20261218.json)
+stopped at three requests observed across two physical weight-load generations.
+Independent review verifies that all 32 consumed samples came from stable
+generation-zero requests, and none matched those three outputs. Their token-level
+weight provenance remains unresolved. Cleanup completed and allocation 69499
+was released at 22:13:55 UTC.

@@ -51,7 +51,7 @@
       "p99_abs_delta": 0.1
     },
     "thresholds_changed": false,
-    "scope": "Original fixed-case engineering tripwires only; with 22–38 scored tokens, p99 equals the observed maximum, not a population tail estimate.",
+    "scope": "Original fixed-case engineering tripwires only; with 22\u201338 scored tokens, p99 equals the observed maximum, not a population tail estimate.",
     "arms": {
       "native": "N1; shadow and rollback A1/A2/A3 are byte-exact with native",
       "matched_layer0": "B1; B2 is a byte-exact repeat; only the first sampler decoder layer uses the matched attention output"
@@ -160,7 +160,7 @@
   "independent_verification": {
     "full_tensor_on_site_cpu_verification": true,
     "local_bulk_transport_verified": false,
-    "local_bulk_transport_status": "pending",
+    "local_bulk_transport_status": "deferred_partial_preserved",
     "audit_gpu_execution": false,
     "audit_scheduler_step": "69499.5",
     "audit_scheduler_terminal": "COMPLETED 0:0",
@@ -184,7 +184,8 @@
       "absolute": 1e-15,
       "gate_decisions": "exact"
     },
-    "scope": "Full retained raw-tensor integrity and independent CPU reassembly were verified on TensorWave. Compact receipts and scalar journal evidence were verified locally. The full compressed tensor archive has not yet completed local transport and verification."
+    "scope": "Full retained raw-tensor integrity and independent CPU reassembly were verified on TensorWave. Compact receipts and scalar journal evidence were verified locally. Slow full-archive transport was deliberately deferred; the complete site archive and partial local bytes remain retained, without a local bulk verification claim.",
+    "local_bulk_transport_receipt_sha256": "82c2862c56260fa9131df93d775becaa9689b1b6e5509615ae649600ce900f7b"
   },
   "interpretation": "Layer-zero attention contributes to the captured fixed-forward divergence. Matching its output makes layer-one input exact and lowers mean absolute score error in every case, but code fails the unchanged p99 limit. This does not identify a sole cause or repair full-model parity.",
   "scope": "Fixed-token forward diagnostic only; no backward pass, optimizer update, new RL rollout, ordinary-RL qualification or release qualification."

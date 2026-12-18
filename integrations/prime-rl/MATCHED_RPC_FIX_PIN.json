@@ -88,7 +88,7 @@
   },
   "live_diagnostic": {
     "record": "../../qualification/prime_rl/tensorwave/matched-rpc-result-20261218.json",
-    "sha256": "a3b3fbe49e2bbda6a3d8248742ae4730426cd3718a8a474d2213766f20d9a5af",
+    "sha256": "ce773f873a9dd150cdc82247586bd2eb0dd5551746150bc093d1684a01a7d19f",
     "actual_gpu_execution": true,
     "full_tensor_on_site_cpu_verification": true,
     "numerical_qualification": false,

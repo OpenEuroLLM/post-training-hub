@@ -61,13 +61,26 @@ has now completed and passed independent raw-tensor and score review. Matching
 only the first sampler attention operation makes the next layer's input exact
 in all four cases. Mean score error improves throughout, but code's P99 worsens
 and fails its unchanged limit. Full-model parity remains failed. The complete
-tensor audit ran on TensorWave CPUs; compact evidence is verified locally while
-bulk local transport remains pending. [Ordinary RL preparation](../qualification/prime_rl/tensorwave/ordinary-diagnostic-cpu-20261218.json)
+tensor audit ran on TensorWave CPUs; compact evidence is verified locally. Slow
+bulk local transport was deferred with the complete site archive and partial
+local bytes retained. [Ordinary RL preparation](../qualification/prime_rl/tensorwave/ordinary-diagnostic-cpu-20261218.json)
 passes in the actual frozen container with four selected rows, native prompts
 and real reward probes. Its fresh GPU role probe passed independent device and
-cleanup review. A separate seven-update diagnostic is running; completed updates
-and checkpoint results remain unverified. Ordinary RL remains
+cleanup review. The [seven-update diagnostic](../qualification/prime_rl/tensorwave/ordinary-diagnostic-failure-20261218.json)
+stopped at three completed requests whose observed physical load generation
+changed between their start and completion. Independent review verifies all 32
+consumed samples came from stable generation-zero requests; none came from the
+reload or matched the three crossed requests. This is a failed integration check;
+token-level attribution and optimizer counters remain unverified. Owned step 69499.8 is terminal and
+process postflight is clean. Allocation 69499 was released at 22:13:55 UTC.
+Ordinary RL remains
 unqualified, and historical missing execution context remains unknown.
+
+Fresh [Terra/Luna result-reading trials](reviews/matched-result-decision-trials.md)
+both preserve the failed qualification when the attractive mean improvement is
+followed by the code P99 regression. Their sequencing advice was overly cautious
+about separately authorized diagnostics and local artifact transfer; retain those
+usability caveats alongside the passing decision checks.
 
 Fresh [Terra/Luna decision trials](reviews/attention-decision-trials.md) against
 `fd1de38` both reject ordinary RL despite exact replays and passing pooled metrics.
