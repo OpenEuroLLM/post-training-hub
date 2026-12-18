@@ -1,0 +1,124 @@
+{
+  "alignment": "logp[i]=log p(token_ids[i]|token_ids[:i])",
+  "identity": {
+    "chat_template": "sha256:dae1a374ddaefa22ba8c71598ad98c02147631f5867f0ed3386ea06e5d8d8d4b",
+    "checkpoint": "sha256:59b774a5253e2bc8e357bdfc95e4f7a4b214734f6da65a9f53b40711a10ba16b",
+    "inputs": "sha256:c20ddfe5c32a9106413c81a5de1240f4f450c136917c1ea2ad32e1ada38e1950",
+    "policy_version": 4,
+    "tokenizer": "sha256:4cb33a1d114dd40b6c64ce0f12438cfca7ef2ec5f3d43b08788164d35b613d84"
+  },
+  "kind": "prime_rl_parity_capture",
+  "load_acknowledgments": [
+    {
+      "cache_policy_version": null,
+      "engine_id": "worker-0",
+      "loaded_checkpoint": "sha256:59b774a5253e2bc8e357bdfc95e4f7a4b214734f6da65a9f53b40711a10ba16b",
+      "policy_version": 4,
+      "receipt": "sha256:d4281a8f4a31c8f48a319ce5383a50a29dda1b9f785da8ec4d409c780f0b9128",
+      "requested_checkpoint": "sha256:59b774a5253e2bc8e357bdfc95e4f7a4b214734f6da65a9f53b40711a10ba16b",
+      "sequence": 3
+    }
+  ],
+  "mode": "fixed_score",
+  "records": [
+    {
+      "case_id": "prompt-0/sample-0",
+      "engine_id": "worker-0",
+      "generation": null,
+      "logprobs": [
+        null,
+        -0.2,
+        -0.5,
+        -1.0
+      ],
+      "loss_mask": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "position_ids": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "sampling_logprob_cast": "float64",
+      "sampling_logprobs": [
+        null,
+        -0.2,
+        -0.5,
+        -1.0
+      ],
+      "scoring": {
+        "normalization": "full_vocabulary",
+        "resolved_processors": {
+          "allowed_token_ids": null,
+          "bad_words": [],
+          "frequency_penalty": 0.0,
+          "guided_decoding": null,
+          "logit_bias": {},
+          "min_p": 0.0,
+          "min_tokens": 0,
+          "other_processors": [],
+          "presence_penalty": 0.0,
+          "repetition_penalty": 1.0,
+          "top_k": null,
+          "top_p": 1.0
+        },
+        "temperatures": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "token_ids": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "weight_context": {
+        "ack_sequence": 3,
+        "forward_checkpoint": "sha256:59b774a5253e2bc8e357bdfc95e4f7a4b214734f6da65a9f53b40711a10ba16b",
+        "sequence_end": 6,
+        "sequence_start": 5,
+        "version_end": 4,
+        "version_start": 4
+      }
+    }
+  ],
+  "role": "trainer",
+  "runtime": {
+    "capture_code": "sha256:9757f1dee60876cc8e85c0592588d97125a4185f7ec8f80bf2b8198ecce8fd2e",
+    "container": "sha256:f52bda605a42bd148b937018fb6fc4c8d2e3988bf5a8dc53d26799b40e5cc4ed",
+    "effective_config": {
+      "attention_backend": "synthetic",
+      "chunked_prefill": null,
+      "compile": null,
+      "cuda_graphs": null,
+      "distributed_layout": {
+        "processes": 1
+      },
+      "dtype": "float64",
+      "hardware": {
+        "kind": "cpu-fixture"
+      },
+      "kv_cache_dtype": null,
+      "logprob_kernel": "synthetic",
+      "prefix_caching": null,
+      "quantization": null,
+      "tp_size": 1
+    },
+    "engine": "synthetic-trainer",
+    "engine_ids": [
+      "worker-0"
+    ],
+    "environment_manifest": "sha256:63f79d16a39852dd58af9631d83fa875b0158a4f409e9ca0723ae8941cea480b",
+    "producer_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "site": "cpu-fixture"
+  },
+  "schema_version": 1,
+  "simulation": true
+}

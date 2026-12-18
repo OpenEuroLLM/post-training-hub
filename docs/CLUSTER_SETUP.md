@@ -48,3 +48,11 @@ The site wall time supplies each preparation, training and collection step's
 budget. Multi-day values use `D-HH:MM:SS`; the cluster enforces allocation limits.
 Plan CPU preparation/cache work before a long GPU allocation; the [real-scale
 runbook](MORNING_LUMI.md) records current preparation-reuse and runtime gaps.
+
+For RL, qualify the trainer and inference environment together. The reusable
+[RL environment smoke check](../qualification/prime_rl/parity/README.md) compares
+fixed scores, a checkpoint publish/reload, and tiny rollouts for the identified
+site, containers, hardware and distributed layout. Rerun it after changing those
+settings, then use the broader verification probes before promoting the profile.
+The local checker and CPU fixtures are available now; native GPU capture still
+requires producer instrumentation and does not follow from passing fixture tests.

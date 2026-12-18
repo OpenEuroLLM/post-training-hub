@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "case_id": "prompt-0/sample-0",
+      "comparison_mask": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "loss_mask": [
+        false,
+        true,
+        true,
+        true
+      ]
+    }
+  ],
+  "kind": "prime_rl_parity_probes",
+  "schema_version": 1
+}

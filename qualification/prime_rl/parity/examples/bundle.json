@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "kind": "prime_rl_environment_parity",
+  "profile": "smoke",
+  "pairs": {
+    "fixed": {
+      "trainer": "fixed-trainer.json",
+      "sampler": "fixed-sampler.json",
+      "probes": "fixed-probes.json",
+      "tolerance": "fixed-tolerance.json"
+    },
+    "reloaded": {
+      "trainer": "reloaded-trainer.json",
+      "sampler": "reloaded-sampler.json",
+      "probes": "reloaded-probes.json",
+      "tolerance": "reloaded-tolerance.json"
+    },
+    "rollout": {
+      "trainer": "rollout-trainer.json",
+      "sampler": "rollout-sampler.json",
+      "probes": "rollout-probes.json",
+      "tolerance": "rollout-tolerance.json"
+    }
+  },
+  "reload": {
+    "before": "fixed",
+    "after": "reloaded"
+  }
+}

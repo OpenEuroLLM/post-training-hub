@@ -1,0 +1,83 @@
+{
+  "kind": "prime_rl_parity_tolerance",
+  "limits": {
+    "max_abs_delta": 0.02,
+    "mean_abs_delta": 0.01,
+    "mean_sampled_action_k3_fp64": 0.001,
+    "p99_abs_delta": 0.02
+  },
+  "logprob_floor": -100,
+  "min_cases": 1,
+  "min_tokens_per_case": 3,
+  "rationale": "Synthetic arithmetic fixture only. These are not recommended runtime tolerances.",
+  "schema_version": 1,
+  "scope": {
+    "identity": {
+      "chat_template": "sha256:dae1a374ddaefa22ba8c71598ad98c02147631f5867f0ed3386ea06e5d8d8d4b",
+      "checkpoint": "sha256:60f1d5bf7bda246960ff6efb84b4130df39c2358b05b02d7a91d003c17f34753",
+      "inputs": "sha256:af54c0e8d4f8dc6200c57b89d6a1430b3b2a18ab928e13d568eb68210086dfe7",
+      "policy_version": 5,
+      "tokenizer": "sha256:4cb33a1d114dd40b6c64ce0f12438cfca7ef2ec5f3d43b08788164d35b613d84"
+    },
+    "mode": "rollout",
+    "probe_spec": "sha256:eb82fdf0056ec41eaf1da6dd75ce3627fddbc263e800ae6ef4367b88629c4118",
+    "sampler_runtime": {
+      "capture_code": "sha256:9757f1dee60876cc8e85c0592588d97125a4185f7ec8f80bf2b8198ecce8fd2e",
+      "container": "sha256:f52bda605a42bd148b937018fb6fc4c8d2e3988bf5a8dc53d26799b40e5cc4ed",
+      "effective_config": {
+        "attention_backend": "synthetic",
+        "chunked_prefill": null,
+        "compile": null,
+        "cuda_graphs": null,
+        "distributed_layout": {
+          "processes": 1
+        },
+        "dtype": "float64",
+        "hardware": {
+          "kind": "cpu-fixture"
+        },
+        "kv_cache_dtype": null,
+        "logprob_kernel": "synthetic",
+        "prefix_caching": null,
+        "quantization": null,
+        "tp_size": 1
+      },
+      "engine": "synthetic-sampler",
+      "engine_ids": [
+        "worker-0"
+      ],
+      "environment_manifest": "sha256:63f79d16a39852dd58af9631d83fa875b0158a4f409e9ca0723ae8941cea480b",
+      "producer_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "site": "cpu-fixture"
+    },
+    "trainer_runtime": {
+      "capture_code": "sha256:9757f1dee60876cc8e85c0592588d97125a4185f7ec8f80bf2b8198ecce8fd2e",
+      "container": "sha256:f52bda605a42bd148b937018fb6fc4c8d2e3988bf5a8dc53d26799b40e5cc4ed",
+      "effective_config": {
+        "attention_backend": "synthetic",
+        "chunked_prefill": null,
+        "compile": null,
+        "cuda_graphs": null,
+        "distributed_layout": {
+          "processes": 1
+        },
+        "dtype": "float64",
+        "hardware": {
+          "kind": "cpu-fixture"
+        },
+        "kv_cache_dtype": null,
+        "logprob_kernel": "synthetic",
+        "prefix_caching": null,
+        "quantization": null,
+        "tp_size": 1
+      },
+      "engine": "synthetic-trainer",
+      "engine_ids": [
+        "worker-0"
+      ],
+      "environment_manifest": "sha256:63f79d16a39852dd58af9631d83fa875b0158a4f409e9ca0723ae8941cea480b",
+      "producer_revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "site": "cpu-fixture"
+    }
+  }
+}

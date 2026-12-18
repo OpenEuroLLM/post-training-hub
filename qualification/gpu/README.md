@@ -5,6 +5,12 @@ research commands and one-time setup, use the [GPU guide](../../docs/GPU_WORKFLO
 Current results and remaining acceptance work live in
 [PROGRESS.md](../../docs/PROGRESS.md).
 
+RL environments also need the separate [trainer/inference parity smoke and
+verification checks](../prime_rl/parity/README.md). They compare actual native
+captures through fixed scoring, checkpoint reload and tiny rollouts, with scoped
+tolerances for each site/container/hardware/layout pair. The offline checker and
+CPU fault tests are implemented; a native GPU capture adapter is still required.
+
 Run the controller from an installed checkout on a suitable CPU host or allocation.
 It imports no model framework. The training and generation adapters run inside
 one existing, owned single-node allocation. Site and adapter files carry all
