@@ -1,0 +1,132 @@
+{
+  "actual_execution": "GPU, LUMI MI250X, four trainer ranks plus four sampler TP ranks",
+  "allocation": "24599976",
+  "capture_elapsed_seconds": 635.5996871389998,
+  "corrections": [
+    {
+      "detail": "Native final TokenExporter JSONL emits singular env_name; collector incorrectly required the internal env_names column. Fixed with actual native final-export integration test.",
+      "kind": "collector_schema"
+    },
+    {
+      "detail": "Request used a descriptive profile label instead of smoke|verification. Derived bundle changes only profile to smoke; original invalid report, bundle, plan, journals and unchanged tolerance policy retained.",
+      "kind": "report_metadata"
+    }
+  ],
+  "evidence_owner": "Jonathan / post-training reference qualification",
+  "kind": "native_prime_rl_parity_qualification",
+  "limitations": [
+    "Synthetic checkpoint/probe lineage remains visible despite actual GPU execution",
+    "Initial source archive had a long-name prefix packaging defect outside the 11 checked relevant files; whole-tree qualification not claimed",
+    "Retained dependency inventory and base image pinned; dependency tree was not yet a frozen mounted package",
+    "No live GPU tensor-byte authentication",
+    "Zero-LR forward captures precede optimizer execution",
+    "No 9B, long-context, scientific RL, cross-site equivalence or model-quality qualification"
+  ],
+  "metrics": {
+    "fixed": {
+      "importance_ratio_max": 1.0031396458741424,
+      "importance_ratio_mean": 1.0001089172565105,
+      "importance_ratio_min": 0.9973865387275167,
+      "importance_ratio_population_std": 0.0012871583420030152,
+      "max_abs_delta": 0.0031347274780273438,
+      "mean_abs_delta": 0.0010516350729423657,
+      "mean_pointwise_k3_fp64": 8.341673178403171e-07,
+      "p50_abs_delta": 0.0009393692016601562,
+      "p95_abs_delta": 0.0024166107177734375,
+      "p99_abs_delta": 0.0026760101318359375,
+      "signed_mean_delta": 0.00010808308919270833,
+      "tokens": 114
+    },
+    "reloaded": {
+      "importance_ratio_max": 1.006705733027995,
+      "importance_ratio_mean": 1.0005637254845057,
+      "importance_ratio_min": 0.9949411990373838,
+      "importance_ratio_population_std": 0.002092732599195097,
+      "max_abs_delta": 0.006683349609375,
+      "mean_abs_delta": 0.0018130519933867873,
+      "mean_pointwise_k3_fp64": 2.345934709647922e-06,
+      "p50_abs_delta": 0.001689910888671875,
+      "p95_abs_delta": 0.0038766860961914062,
+      "p99_abs_delta": 0.0055828094482421875,
+      "signed_mean_delta": 0.0005613795497961212,
+      "tokens": 114
+    },
+    "rollout": {
+      "importance_ratio_max": 1.005732693207714,
+      "importance_ratio_mean": 0.9999676099715628,
+      "importance_ratio_min": 0.9948140612788811,
+      "importance_ratio_population_std": 0.0019932559917469972,
+      "max_abs_delta": 0.0057163238525390625,
+      "mean_abs_delta": 0.0015970468521118164,
+      "mean_sampled_action_k3_fp64": 1.986950436993789e-06,
+      "p50_abs_delta": 0.0014142990112304688,
+      "p95_abs_delta": 0.003916740417480469,
+      "p99_abs_delta": 0.005341529846191406,
+      "signed_mean_delta": -3.437697887420654e-05,
+      "tokens": 128
+    }
+  },
+  "model": {
+    "checkpoint_change": "deterministic synthetic parameter perturbation; no scientific RL update",
+    "context": 256,
+    "kind": "synthetic Qwen3 fixture",
+    "parameters": 67437568,
+    "tokenizer": "identified Prelude SFT export tokenizer/template"
+  },
+  "native_commit": "9c66389ba102cc3abb25d614f1d1f6d1f6fa90f8",
+  "native_process_returncodes": {
+    "fixed": 0,
+    "reloaded": 0,
+    "rollout": 0,
+    "sampler": 0
+  },
+  "private_evidence_pins": {
+    "tiny-core-source-observed.json": "sha256:2a7911e7fa34a7cb07cf889f44eacf5598f39803b6385088b40c0b06d6d8616d",
+    "tiny-smoke-v3-bundle/profile-correction-receipt.json": "sha256:aedc979c475f344ff9087d60e6261b42c548cccfe2b9e5fff5e8e9d14fff176a",
+    "tiny-smoke-v3-report-v4.json": "sha256:ff3c61fd1ded6e7fd1a7050a7dcbb369e8c2b23422681306bc6ca1516c3573cf",
+    "tiny-smoke-v3/effective-configs.json": "sha256:b53ca3e5863b49af510dd9af6fbf2dd95144e9cd5f71a0f0d09aa676e32841dc",
+    "tiny-smoke-v3/journals/fixed.sampler.sampler-0.jsonl": "sha256:e0a8867a248811c453b750f87e31c3a379a1e36324fcf22fa06650016b7a1e04",
+    "tiny-smoke-v3/journals/fixed.trainer.trainer-0.jsonl": "sha256:52f9b1001c8786544c53d7cdc78ff65527198eac14a349a4ec2f4cde8b04cf83",
+    "tiny-smoke-v3/journals/fixed.trainer.trainer-1.jsonl": "sha256:7c04ebeb74d3f34ddc22b571b775246372e517ea1a3eac8f3155fd018760c0ec",
+    "tiny-smoke-v3/journals/fixed.trainer.trainer-2.jsonl": "sha256:c9dd3bd33135e420b9c4e0838199d5ba6aa4718882e3b1889280639a7c3f4ac2",
+    "tiny-smoke-v3/journals/fixed.trainer.trainer-3.jsonl": "sha256:f4714c5be0648328ed8e050c89f90e1fef4c3d5330210902de17665a2bd0a154",
+    "tiny-smoke-v3/journals/reloaded.sampler.sampler-0.jsonl": "sha256:9657e8a66a873eeda82a99a33508d619900658c0f14240356384dcec87791f7f",
+    "tiny-smoke-v3/journals/reloaded.trainer.trainer-0.jsonl": "sha256:bf4def2848736e96f128f2f928ae85b8b3fdf6523c47660849797ea34032668f",
+    "tiny-smoke-v3/journals/reloaded.trainer.trainer-1.jsonl": "sha256:f695af2dc3d9ddfecbece0f51949120d28bcf492fc2a60323a4cfcb97cddbac7",
+    "tiny-smoke-v3/journals/reloaded.trainer.trainer-2.jsonl": "sha256:99d65467ebb45b4ee565b1551c9fbe82ab61e2f771b3e3f0bb4fa621d93ae199",
+    "tiny-smoke-v3/journals/reloaded.trainer.trainer-3.jsonl": "sha256:7c0ade4d97f6556fbefd9e9bcc3022408491df874a45591b736d2856485b1853",
+    "tiny-smoke-v3/journals/rollout.sampler.sampler-0.jsonl": "sha256:eac2597a8e45d518a5a66a7cf1b74d30897933d074f05663031ac77a6fc827f2",
+    "tiny-smoke-v3/journals/rollout.trainer.trainer-0.jsonl": "sha256:1bd076a40b6200b644c07ac65709cee175b0024ab8e32cf895157fa1636a2ba0",
+    "tiny-smoke-v3/journals/rollout.trainer.trainer-1.jsonl": "sha256:e9a4f81d0784a3ed3f5f48030dadf443744c0d669179790b0b7fe131de784bce",
+    "tiny-smoke-v3/journals/rollout.trainer.trainer-2.jsonl": "sha256:277576b9451fced1f2195736b443be28c257e0904ba4f38463f35bc2523235af",
+    "tiny-smoke-v3/journals/rollout.trainer.trainer-3.jsonl": "sha256:4b85d2af7e11671887bd086988fab1f7c851d474d7e455207e0d091d1de6a23d",
+    "tiny-smoke-v3/plan.json": "sha256:7fecb752b42ec7e1569bbe453c5f3fa11ca5798789d42c0e864995d3b32781ea",
+    "tiny-smoke-v3/processes.json": "sha256:76758f4b2c5b39783a303055518d924b7501dfd171be2a1a84a9ba52ad7e2204"
+  },
+  "reload": {
+    "after": "reloaded",
+    "before": "fixed",
+    "changed_score_tokens": 114,
+    "load_receipts": "fresh"
+  },
+  "reporter_files": {
+    "qualification/prime_rl/parity/check.py": "sha256:201b5aa627929295e19e1e0db09f58b3a02089ce0d51653262508de8a2c6fdf9",
+    "qualification/prime_rl/parity/collect.py": "sha256:8c423d2b6a9625785117b7b1c672c3a5d2690729012e30dc03a56e0fb6daa217"
+  },
+  "schema_version": 1,
+  "simulation": true,
+  "source_verification": {
+    "entire_source_tree_verified": false,
+    "relevant_file_count": 11,
+    "status": "passed",
+    "timing": "post-execution byte check against named Git commit"
+  },
+  "status": "passed_scoped_with_report_metadata_correction",
+  "step": "24599976.11",
+  "tests": {
+    "collector_checker_branches": 90,
+    "collector_checker_plus_native_cpu_tests": 149,
+    "collector_checker_statements": 448,
+    "statement_and_branch_coverage_percent": 100
+  }
+}
