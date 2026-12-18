@@ -44,9 +44,14 @@ ownership fix. Allocation 69496 supplies one TensorWave node for at most 90
 minutes. The [tiny GPU hook](../qualification/prime_rl/tensorwave/matched-driver-hook-20261218.json)
 now passes independent raw-tensor and postflight review: logits, gradients, random
 state and sampler outputs remain exact, with ten repeated exact native replays.
-This qualifies the synthetic hook check only. The fresh full-model capture is
-running; intervention and ordinary RL qualification remain pending. Historical
-missing execution context remains unknown.
+This qualifies the synthetic hook check only. The
+[fresh full-model capture](../qualification/prime_rl/tensorwave/matched-driver-capture-20261218.json)
+completed all three phases; independent scoring from complete token journals
+reproduces failed per-case limits in every phase. Its raw-tensor audit is pending
+transfer. The first matched attempt then failed at an RPC metadata serialization
+boundary before any intervention result; the owned step was stopped and its
+evidence retained. A metadata-only repair is under review. Ordinary RL remains
+unqualified, and historical missing execution context remains unknown.
 
 Fresh [Terra/Luna decision trials](reviews/attention-decision-trials.md) against
 `fd1de38` both reject ordinary RL despite exact replays and passing pooled metrics.

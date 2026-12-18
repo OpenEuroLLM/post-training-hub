@@ -104,4 +104,9 @@ bindings and in-container signal forwarding. The subsequent
 raw-artifact review: logits, gradients, random state and sampler outputs remain
 exact, and ten native kernel replays repeat exactly. Three postflight observations
 find no matching or unclassified workers for its completed step. The fresh
-full-model baseline and controlled intervention remain separate checks.
+[full-model baseline](matched-driver-capture-20261218.json) completed all three
+phases. Independent token-journal scoring again fails the unchanged case limits;
+pooled statistics alone pass and must not override those failures. The first
+controlled intervention attempt stopped at a metadata serialization error before
+producing a numerical result. Its repair and the complete raw-tensor audit remain
+pending.
