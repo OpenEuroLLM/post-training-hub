@@ -165,8 +165,14 @@ def test_checked_in_warning_count_and_ci_summary(monkeypatch, capsys, tmp_path):
     path = tmp_path / "summary.md"
     assert invoke(monkeypatch, report, "--github", "--summary", str(path)) == 0
     out, _ = capsys.readouterr()
-    assert len(report["results"]) == 17
-    assert out.count("::warning") == 8  # Three intended targets plus five discovery warnings.
-    assert path.read_text().count("| unknown |") == 8
+    # New experiments add discovery warnings without changing the CLI contract.
+    # This empty evidence registry must retain every capability while grouping
+    # warnings once per intended or discovered target, regardless of repo size.
+    assert report["results"] and all(row["status"] == "unknown" for row in report["results"])
+    targets = {row["target"] for row in report["results"]}
+    assert {"prelude-capacity-lumi", "prelude-scale-lumi", "prelude-capacity-tensorwave"} <= targets
+    assert len(report["results"]) > len(targets)
+    assert out.count("::warning") == len(targets)
+    assert path.read_text().count("| unknown |") == len(targets)
     ci = (ROOT / ".github/workflows/ci.yml").read_text()
     assert '--github --summary "$GITHUB_STEP_SUMMARY"' in ci
