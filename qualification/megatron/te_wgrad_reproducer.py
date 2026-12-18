@@ -216,8 +216,8 @@ def main():
         }
         if args.variant.startswith("te-"):
             import inspect
-            import transformer_engine_torch
             from transformer_engine.pytorch.cpp_extensions import general_gemm
+            import transformer_engine_torch
 
             receipt["loaded_te"] = {
                 "extension_path": transformer_engine_torch.__file__,

@@ -6,6 +6,25 @@ BF16 inputs `[512,1,12288]` and `[512,4096]`, NT layout, FP32 output
 `[4096,12288]`, a 32 MiB workspace, `accumulate=false`, and
 `use_split_accumulator=true`. No optimizer update occurred.
 
+## Measured diagnostic result
+
+On LUMI MI250X, the isolated TE baseline reproduced the same no-algorithm error
+in step `24606091.17`. The direct rocBLAS variant in step `24606091.15` passed
+both overwrite and accumulation checks across all 50,331,648 gradient elements.
+Maximum absolute error against the CPU FP32 reference was `1.073e-6`, mean
+about `3.70e-8`. These are numerical checks, not throughput measurements.
+
+The explicit library was system rocBLAS `4.4.1.5566dabb` from ROCm 6.4.4;
+Torch's bundled rocBLAS was also mapped in that process. Both library identities
+are retained. The TE path used Torch's bundled hipBLASLt, and its loaded Python
+GEMM source exactly matches the inspected source below. Any proposed runtime
+change must preserve these distinctions and qualify its actual library bindings.
+
+The [complete result](lumi-wgrad-diagnostic-20261218.json) also retains the first
+baseline's diagnostic import failure. TE's Python package must load its extension
+before the probe imports that extension for hashing; correcting only this order
+enabled the successful reproduction. No installed TE or framework was patched.
+
 ## What the pinned source establishes
 
 At [ROCm/TransformerEngine `51e3bf61`](https://github.com/ROCm/TransformerEngine/blob/51e3bf61/transformer_engine/common/gemm/rocm_gemm.cu):
@@ -61,7 +80,7 @@ Its [receipt](cpu-wgrad-reproducer-20261218.json) does not qualify GPU execution
 
 ## Decision after the diagnostic
 
-If the direct rocBLAS variant passes, the candidate execution variant is
+The candidate execution variant is
 `te-rocm-bf16-fp32-rocblas`: an explicit upstream TE dispatch implementation
 retaining the existing gradient precision and accumulation semantics. That
 implementation belongs in the owning framework repository, with a pinned

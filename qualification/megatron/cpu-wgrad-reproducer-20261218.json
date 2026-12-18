@@ -24,5 +24,5 @@
   },
   "torch": "2.10.0+cpu",
   "probe_sha256": "e2c8587853c9d3c78e38f66b5eec11eaca70c52640d5089fde2145b0fe5b7f4e",
-  "reproducer_sha256": "eb131b301601af8ed0d06125c3c8044d2ecc5f27e20a99421ced61ae03925355"
+  "reproducer_sha256": "ec8075f90570fef8a4ccc2c63d3cd4e63a99223c8c12af3e60ccc6167a008dac"
 }

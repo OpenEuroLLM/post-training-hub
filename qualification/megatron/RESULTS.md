@@ -33,9 +33,11 @@ The native run fails on the first backward pass—before any optimizer update—
 
 A compatible kernel path is required before native training performance or quality can be measured. Exact shapes, strides, and options are preserved in [lumi-native-training-failure-20261218.json](lumi-native-training-failure-20261218.json).
 
-The [isolated diagnostic](WGRAD.md) preserves BF16 inputs and FP32 gradients while
-testing TE and an explicit rocBLAS API call against a full CPU FP32 reference.
-It is prepared and CPU-reviewed; no result from that GPU diagnostic is claimed here.
+The [isolated diagnostic](WGRAD.md) reproduced the TE failure on one MI250X GCD.
+An explicit rocBLAS call with the same BF16 inputs and FP32 gradients passed
+overwrite and accumulation checks against all 50,331,648 CPU FP32 reference
+elements (maximum absolute error `1.073e-6`). This identifies a working kernel
+alternative; no framework dispatch change or full-model training fix is qualified.
 
 ## Run notes
 

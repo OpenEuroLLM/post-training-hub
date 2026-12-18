@@ -1,0 +1,431 @@
+{
+  "schema_version": 1,
+  "simulation": false,
+  "scope": "Actual MI250X isolated synthetic BF16-to-FP32 weight-gradient GEMMs; no framework patch or model training",
+  "baseline_failure_reproduced": true,
+  "direct_rocblas_numerical_checks_passed": true,
+  "training_qualified": false,
+  "container_sha256": "f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716",
+  "attempts": [
+    {
+      "schema_version": 1,
+      "simulation": false,
+      "variant": "te-baseline",
+      "probe_sha256": "eb131b301601af8ed0d06125c3c8044d2ecc5f27e20a99421ced61ae03925355",
+      "passed": false,
+      "outcome": "other_error",
+      "training_qualified": false,
+      "scope": "synthetic isolated weight-gradient GEMM; no model or optimizer",
+      "slurm_job": "24606091",
+      "slurm_step": "15",
+      "shape": {
+        "A": [
+          512,
+          1,
+          12288
+        ],
+        "B": [
+          512,
+          4096
+        ],
+        "out": [
+          4096,
+          12288
+        ]
+      },
+      "input_dtype": "bfloat16",
+      "output_dtype": "float32",
+      "compute_dtype": "float32",
+      "layout": "NT",
+      "workspace_bytes": 33554432,
+      "use_split_accumulator": true,
+      "reference": "full CPU FP32 B.T @ A from exactly the same quantized BF16 inputs",
+      "tolerance_scope": "preregistered isolated synthetic GEMM only; not model forward/gradient parity",
+      "seed": 20261218,
+      "checks": [],
+      "limitations": [
+        "Synthetic inputs are not captured training activations; original pointer alignment is unknown",
+        "Normal-range inputs do not test BF16 subnormal handling",
+        "One shape and device do not qualify other GEMMs, concurrency or distributed training",
+        "Output hashes identify evidence; numerical qualification uses declared tolerances",
+        "A passing TE baseline means this standalone probe did not reproduce the training failure"
+      ],
+      "runtime": {
+        "torch": "2.9.1+rocm6.4",
+        "hip": "6.4.43484-123eb5128",
+        "device": "AMD Instinct MI250X",
+        "total_memory": 68702699520,
+        "gcn_architecture": "gfx90a:sramecc+:xnack-",
+        "transformer_engine": "2.4.0+51e3bf61",
+        "environment": {
+          "NVTE_LOG_GEMM_CONFIG": "1",
+          "NVTE_DEBUG": "1",
+          "NVTE_DEBUG_LEVEL": "1",
+          "ROCR_VISIBLE_DEVICES": "0"
+        }
+      },
+      "input_sha256": {
+        "A": "ef0e2fd51eeb647beca051b0938f2507474a8442eb47a5b4eaa33c74540f3e95",
+        "B": "f8729106fc79253eb9e634082d7329ca882705fc5ec857fc590d00732c8cf058"
+      },
+      "actual_tensors": {
+        "A": {
+          "shape": [
+            512,
+            1,
+            12288
+          ],
+          "stride": [
+            12288,
+            12288,
+            1
+          ],
+          "dtype": "torch.bfloat16",
+          "device": "cuda:0",
+          "pointer_modulo_256": 0
+        },
+        "B": {
+          "shape": [
+            512,
+            4096
+          ],
+          "stride": [
+            4096,
+            1
+          ],
+          "dtype": "torch.bfloat16",
+          "device": "cuda:0",
+          "pointer_modulo_256": 0
+        },
+        "out": {
+          "shape": [
+            4096,
+            12288
+          ],
+          "stride": [
+            12288,
+            1
+          ],
+          "dtype": "torch.float32",
+          "device": "cuda:0",
+          "pointer_modulo_256": 0
+        }
+      },
+      "error": {
+        "type": "ModuleNotFoundError",
+        "message": "No module named 'transformer_engine_torch'"
+      },
+      "mapped_gpu_libraries": [
+        {
+          "path": "/opt/venv/lib/python3.12/site-packages/torch/lib/libamdhip64.so",
+          "sha256": "4a1fe843addbd381726b3a409de48223b5ddbf93f9e3d42b0cbf3fee6df4d49a"
+        },
+        {
+          "path": "/opt/venv/lib/python3.12/site-packages/torch/lib/libhipblaslt.so",
+          "sha256": "de7412a411bcf744ec8f025118b17a79e6d01b1cfde8c24d15c42b8a95601548"
+        },
+        {
+          "path": "/opt/venv/lib/python3.12/site-packages/torch/lib/librocblas.so",
+          "sha256": "ee385c85281be8a62580f08856a6b0097dd2ec58f3856038ada48a38dda27aa4"
+        }
+      ],
+      "raw_receipt_sha256": "4ef24743f1f49b5d6bbbcf0fc2c7d1ebd77b63938469673c0194ad3dd9417b27",
+      "process_exit_code": 1,
+      "original_step": "24606091.15"
+    },
+    {
+      "schema_version": 1,
+      "simulation": false,
+      "variant": "rocblas-explicit",
+      "probe_sha256": "eb131b301601af8ed0d06125c3c8044d2ecc5f27e20a99421ced61ae03925355",
+      "passed": true,
+      "outcome": "passed",
+      "training_qualified": false,
+      "scope": "synthetic isolated weight-gradient GEMM; no model or optimizer",
+      "slurm_job": "24606091",
+      "slurm_step": "15",
+      "shape": {
+        "A": [
+          512,
+          1,
+          12288
+        ],
+        "B": [
+          512,
+          4096
+        ],
+        "out": [
+          4096,
+          12288
+        ]
+      },
+      "input_dtype": "bfloat16",
+      "output_dtype": "float32",
+      "compute_dtype": "float32",
+      "layout": "NT",
+      "workspace_bytes": null,
+      "use_split_accumulator": null,
+      "reference": "full CPU FP32 B.T @ A from exactly the same quantized BF16 inputs",
+      "tolerance_scope": "preregistered isolated synthetic GEMM only; not model forward/gradient parity",
+      "seed": 20261218,
+      "checks": [
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 50331648,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.706261608726891e-08,
+          "output_sha256": "d63f1497b04acf52bc92f3222e8bdab34b34161fac4fa144cfb651541a45cbbb",
+          "accumulate": false,
+          "elapsed_seconds": 0.5955452399794012,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 50331648,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.7026460120159754e-08,
+          "output_sha256": "6d0b69e0c85d60e82ae0461fe424982474ca8ce85dd938b168564764026e80f4",
+          "accumulate": true,
+          "elapsed_seconds": 0.0010618690284900367,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        }
+      ],
+      "limitations": [
+        "Synthetic inputs are not captured training activations; original pointer alignment is unknown",
+        "Normal-range inputs do not test BF16 subnormal handling",
+        "One shape and device do not qualify other GEMMs, concurrency or distributed training",
+        "Output hashes identify evidence; numerical qualification uses declared tolerances",
+        "A passing TE baseline means this standalone probe did not reproduce the training failure"
+      ],
+      "runtime": {
+        "torch": "2.9.1+rocm6.4",
+        "hip": "6.4.43484-123eb5128",
+        "device": "AMD Instinct MI250X",
+        "total_memory": 68702699520,
+        "gcn_architecture": "gfx90a:sramecc+:xnack-",
+        "transformer_engine": "2.4.0+51e3bf61",
+        "environment": {
+          "NVTE_LOG_GEMM_CONFIG": "1",
+          "NVTE_DEBUG": "1",
+          "NVTE_DEBUG_LEVEL": "1",
+          "ROCR_VISIBLE_DEVICES": "0"
+        }
+      },
+      "input_sha256": {
+        "A": "ef0e2fd51eeb647beca051b0938f2507474a8442eb47a5b4eaa33c74540f3e95",
+        "B": "f8729106fc79253eb9e634082d7329ca882705fc5ec857fc590d00732c8cf058"
+      },
+      "actual_tensors": {
+        "A": {
+          "shape": [
+            512,
+            1,
+            12288
+          ],
+          "stride": [
+            12288,
+            12288,
+            1
+          ],
+          "dtype": "torch.bfloat16",
+          "device": "cuda:0",
+          "pointer_modulo_256": 0
+        },
+        "B": {
+          "shape": [
+            512,
+            4096
+          ],
+          "stride": [
+            4096,
+            1
+          ],
+          "dtype": "torch.bfloat16",
+          "device": "cuda:0",
+          "pointer_modulo_256": 0
+        },
+        "out": {
+          "shape": [
+            4096,
+            12288
+          ],
+          "stride": [
+            12288,
+            1
+          ],
+          "dtype": "torch.float32",
+          "device": "cuda:0",
+          "pointer_modulo_256": 0
+        }
+      },
+      "rocblas_library": {
+        "path": "/opt/rocm-6.4.4/lib/librocblas.so.4.4.60404",
+        "sha256": "d67e2d558086b5e901569b20fb33075199cd1b2c34a9d30f24e7a50aa1462b0b",
+        "component_version": "4.4.1.5566dabb",
+        "version_note": "rocBLAS component versions do not equal ROCm release versions"
+      },
+      "mapped_gpu_libraries": [
+        {
+          "path": "/opt/rocm-6.4.4/lib/librocblas.so.4.4.60404",
+          "sha256": "d67e2d558086b5e901569b20fb33075199cd1b2c34a9d30f24e7a50aa1462b0b"
+        },
+        {
+          "path": "/opt/venv/lib/python3.12/site-packages/torch/lib/libamdhip64.so",
+          "sha256": "4a1fe843addbd381726b3a409de48223b5ddbf93f9e3d42b0cbf3fee6df4d49a"
+        },
+        {
+          "path": "/opt/venv/lib/python3.12/site-packages/torch/lib/libhipblaslt.so",
+          "sha256": "de7412a411bcf744ec8f025118b17a79e6d01b1cfde8c24d15c42b8a95601548"
+        },
+        {
+          "path": "/opt/venv/lib/python3.12/site-packages/torch/lib/librocblas.so",
+          "sha256": "ee385c85281be8a62580f08856a6b0097dd2ec58f3856038ada48a38dda27aa4"
+        }
+      ],
+      "raw_receipt_sha256": "f2a12b28d39864b8b9ab3ac34b79bb97ae8df6e3daaf1080d6547c7bf68a535a",
+      "process_exit_code": 0,
+      "original_step": "24606091.15"
+    },
+    {
+      "schema_version": 1,
+      "simulation": false,
+      "variant": "te-baseline",
+      "probe_sha256": "ec8075f90570fef8a4ccc2c63d3cd4e63a99223c8c12af3e60ccc6167a008dac",
+      "passed": false,
+      "outcome": "reproduced_no_algorithm",
+      "training_qualified": false,
+      "scope": "synthetic isolated weight-gradient GEMM; no model or optimizer",
+      "slurm_job": "24606091",
+      "slurm_step": "17",
+      "shape": {
+        "A": [
+          512,
+          1,
+          12288
+        ],
+        "B": [
+          512,
+          4096
+        ],
+        "out": [
+          4096,
+          12288
+        ]
+      },
+      "input_dtype": "bfloat16",
+      "output_dtype": "float32",
+      "compute_dtype": "float32",
+      "layout": "NT",
+      "workspace_bytes": 33554432,
+      "use_split_accumulator": true,
+      "reference": "full CPU FP32 B.T @ A from exactly the same quantized BF16 inputs",
+      "tolerance_scope": "preregistered isolated synthetic GEMM only; not model forward/gradient parity",
+      "seed": 20261218,
+      "checks": [],
+      "limitations": [
+        "Synthetic inputs are not captured training activations; original pointer alignment is unknown",
+        "Normal-range inputs do not test BF16 subnormal handling",
+        "One shape and device do not qualify other GEMMs, concurrency or distributed training",
+        "Output hashes identify evidence; numerical qualification uses declared tolerances",
+        "A passing TE baseline means this standalone probe did not reproduce the training failure"
+      ],
+      "runtime": {
+        "torch": "2.9.1+rocm6.4",
+        "hip": "6.4.43484-123eb5128",
+        "device": "AMD Instinct MI250X",
+        "total_memory": 68702699520,
+        "gcn_architecture": "gfx90a:sramecc+:xnack-",
+        "transformer_engine": "2.4.0+51e3bf61",
+        "environment": {
+          "NVTE_LOG_GEMM_CONFIG": "1",
+          "NVTE_DEBUG": "1",
+          "NVTE_DEBUG_LEVEL": "1",
+          "ROCR_VISIBLE_DEVICES": "0"
+        }
+      },
+      "input_sha256": {
+        "A": "ef0e2fd51eeb647beca051b0938f2507474a8442eb47a5b4eaa33c74540f3e95",
+        "B": "f8729106fc79253eb9e634082d7329ca882705fc5ec857fc590d00732c8cf058"
+      },
+      "actual_tensors": {
+        "A": {
+          "shape": [
+            512,
+            1,
+            12288
+          ],
+          "stride": [
+            12288,
+            12288,
+            1
+          ],
+          "dtype": "torch.bfloat16",
+          "device": "cuda:0",
+          "pointer_modulo_256": 0
+        },
+        "B": {
+          "shape": [
+            512,
+            4096
+          ],
+          "stride": [
+            4096,
+            1
+          ],
+          "dtype": "torch.bfloat16",
+          "device": "cuda:0",
+          "pointer_modulo_256": 0
+        },
+        "out": {
+          "shape": [
+            4096,
+            12288
+          ],
+          "stride": [
+            12288,
+            1
+          ],
+          "dtype": "torch.float32",
+          "device": "cuda:0",
+          "pointer_modulo_256": 0
+        }
+      },
+      "loaded_te": {
+        "extension_path": "/opt/venv/lib/python3.12/site-packages/transformer_engine/transformer_engine_torch.cpython-312-x86_64-linux-gnu.so",
+        "extension_sha256": "cd35077f3cc21ab6771a9d47d56870fef08a0cb41e435c4e9a321b1faf6956cc",
+        "gemm_python_path": "/opt/venv/lib/python3.12/site-packages/transformer_engine/pytorch/cpp_extensions/gemm.py",
+        "gemm_python_sha256": "e7d5a15a05364455e75b7ba430fd53cc8d98ed2c4bbf103eee6684a7deb9a4db"
+      },
+      "error": {
+        "type": "RuntimeError",
+        "message": "Unable to find any suitable algorithms"
+      },
+      "mapped_gpu_libraries": [
+        {
+          "path": "/opt/venv/lib/python3.12/site-packages/torch/lib/libamdhip64.so",
+          "sha256": "4a1fe843addbd381726b3a409de48223b5ddbf93f9e3d42b0cbf3fee6df4d49a"
+        },
+        {
+          "path": "/opt/venv/lib/python3.12/site-packages/torch/lib/libhipblaslt.so",
+          "sha256": "de7412a411bcf744ec8f025118b17a79e6d01b1cfde8c24d15c42b8a95601548"
+        },
+        {
+          "path": "/opt/venv/lib/python3.12/site-packages/torch/lib/librocblas.so",
+          "sha256": "ee385c85281be8a62580f08856a6b0097dd2ec58f3856038ada48a38dda27aa4"
+        }
+      ],
+      "raw_receipt_sha256": "b07b4268f3daf62ffe661c835e3bc210fb05fb7300f84c269430b2c1b8c0be0a",
+      "process_exit_code": 1,
+      "original_step": "24606091.17"
+    }
+  ],
+  "scheduler_note": "Both collecting shell steps completed0; individual processes and outcomes above retain failed baseline attempts. No throughput claim, including possible concurrent independent one-GCD work."
+}
