@@ -26,7 +26,7 @@ are reported as counterfactuals. One completed native request/export score is
 repeated beside its associated hidden instances; no per-forward native score is
 invented.
 
-Validation: **52 CPU tests pass**, including the complete 356-target,
+Validation: **53 CPU tests pass**, including the complete 356-target,
 1,780-instance fixture through both indexed and single-shard HF checkpoints.
 Faults cover stale receipts, repeated forward attribution, missing ranks,
 changed weights/config, sampler warping, incomplete context clearing and mixed
@@ -41,6 +41,10 @@ logprob scope. Independent root-agent review added fresh post-scoring hashes and
 an explicit FSDP Qwen3 norm class. A broad initial review exhausted its output budget without a
 verdict and is not counted as approval. Review dispositions and source/evidence
 hashes are retained in the [pin](../../integrations/prime-rl/HIDDEN_DIAGNOSTICS_PIN.json).
+
+The actual Torch 2.11 observer identified the generated FSDP norm class in
+`_fsdp_init`; the consumer explicitly accepts that class as well as the earlier
+`_fully_shard` location. Unknown classes print their identity and remain errors.
 
 Execution and the short runbook live in the native patch:
 [hidden-diagnostics.patch](../../integrations/prime-rl/hidden-diagnostics.patch).

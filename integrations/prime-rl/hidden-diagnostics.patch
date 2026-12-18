@@ -706,10 +706,10 @@ index 0000000..ca56afe
 +    return result
 diff --git a/scripts/parity_diagnostics/shared_head.py b/scripts/parity_diagnostics/shared_head.py
 new file mode 100644
-index 0000000..c0e8761
+index 0000000..3776e8f
 --- /dev/null
 +++ b/scripts/parity_diagnostics/shared_head.py
-@@ -0,0 +1,300 @@
+@@ -0,0 +1,304 @@
 +"""Score every joined norm-output row through one checkpoint's FP32 head."""
 +
 +import argparse
@@ -866,10 +866,14 @@ index 0000000..c0e8761
 +                    "trainer": {
 +                        "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
 +                        "torch.distributed.fsdp._fully_shard._fully_shard.FSDPQwen3RMSNorm",
++                        "torch.distributed.fsdp._fully_shard._fsdp_init.FSDPQwen3RMSNorm",
 +                    },
 +                    "sampler": {"vllm.model_executor.layers.layernorm.RMSNorm"},
 +                }
-+                require(instance["norm_class"] in allowed[instance["role"]], "unsupported norm class for role")
++                require(
++                    instance["norm_class"] in allowed[instance["role"]],
++                    f"unsupported {instance['role']} norm class {instance['norm_class']!r}; inspect the captured observer identity and native source before extending the explicit allowlist",
++                )
 +                require(
 +                    instance["norm_epsilon"] == config["rms_norm_eps"],
 +                    "observed norm epsilon differs from identified config",
@@ -1481,10 +1485,10 @@ index 0000000..6743af2
 +        join(plan, journals, hidden, expected_targets=expected)
 diff --git a/scripts/parity_diagnostics/test_shared_head.py b/scripts/parity_diagnostics/test_shared_head.py
 new file mode 100644
-index 0000000..eda807c
+index 0000000..960b786
 --- /dev/null
 +++ b/scripts/parity_diagnostics/test_shared_head.py
-@@ -0,0 +1,218 @@
+@@ -0,0 +1,219 @@
 +import json
 +import os
 +
@@ -1671,14 +1675,15 @@ index 0000000..eda807c
 +        score(plan, report, vectors)
 +
 +
-+def test_fsdp_qwen3_norm_class_supported_explicitly(tmp_path):
++@pytest.mark.parametrize("module", ["_fully_shard", "_fsdp_init"])
++def test_fsdp_qwen3_norm_class_supported_explicitly(tmp_path, module):
 +    spec, _ = checkpoint(tmp_path / "checkpoint", indexed=True)
 +    plan, journals, hidden, expected = fixture(tmp_path, checkpoint=spec)
 +    report, vectors = join(plan, journals, hidden, expected_targets=expected)
 +    for target in report["targets"]:
 +        for instance in target["instances"]:
 +            if instance["role"] == "trainer":
-+                instance["norm_class"] = "torch.distributed.fsdp._fully_shard._fully_shard.FSDPQwen3RMSNorm"
++                instance["norm_class"] = f"torch.distributed.fsdp._fully_shard.{module}.FSDPQwen3RMSNorm"
 +    assert len(score(plan, report, vectors)["rows"]) == 12
 +
 +
