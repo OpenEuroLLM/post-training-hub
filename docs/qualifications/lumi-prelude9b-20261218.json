@@ -1,0 +1,351 @@
+{
+  "schema_version": 1,
+  "kind": "native_prelude9b_gpu_qualification",
+  "date": "2026-12-18",
+  "site": "lumi",
+  "simulation": true,
+  "real_model": {
+    "repository": "openeurollm/prelude-base",
+    "revision": "d179f87eaad5cb96ac74d94fb9ef1ce40de5cee6",
+    "parameters": 9093567488,
+    "architecture_id": "Prelude-9B",
+    "tokenizer": {
+      "repository": "openeurollm/tokenizer-256k",
+      "revision": "94bae05cf351c4feb435d6a73c2aa8edfd88ae04"
+    },
+    "authored_architecture_config_sha256": "78144856440cc3df776f7375f281161e8c64edd407d39acae64fc8145e33dc33"
+  },
+  "runtime": {
+    "container_sha256": "9fbea2fc8e33cad8296fab8c5ef23c4cc285ce1f40f7d11310d97918ebf1db3c",
+    "packages": {
+      "accelerate": "1.14.0",
+      "deepspeed": "0.19.3",
+      "flash-attn": "2.8.3.post1",
+      "liger-kernel": "0.7.0",
+      "torch": "2.9.1+rocm7.2.4.lw.git39497456",
+      "transformers": "5.3.0",
+      "trl": "0.29.0"
+    },
+    "native_base_revision": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2"
+  },
+  "startup": {
+    "status": "passed",
+    "training_candidate": "752d51a017d8045d8928a35aed2bb64f76e6d87d",
+    "nodes": 1,
+    "gpus_per_node": 8,
+    "optimizer_steps": 16,
+    "science_variant": {
+      "gradient_checkpointing_kwargs.early_stop": true
+    },
+    "instrumentation": "debug.qualification_trace=true",
+    "actual_input_shape": [
+      1,
+      1808
+    ],
+    "packed_position_resets": 16,
+    "supervised_tokens_per_batch": 240,
+    "max_peak_training_allocated_bytes": 29747163648,
+    "completed_training_ranks": 8,
+    "public_collection_id": "sha256:d18c01866fe2656d7cf43fc35f1978a13b3be37732eb4ba8cccbb59cb866ae46",
+    "checkpoint_readback": {
+      "real_gpu_execution": true,
+      "checkpoint_forward_finite": true,
+      "checkpoint_roundtrip_logits_exact": true,
+      "probe_dtype": "bfloat16",
+      "probe_attention": "sdpa",
+      "probe_token_count": 64,
+      "global_step": 16,
+      "native_resume_fingerprints_verified": false
+    },
+    "readback_candidate": "15fe37474dd1a45ce19889205544c904ff69cc7f",
+    "native_evaluation": {
+      "status": "passed",
+      "model_identity": "sha256:e2d1b61b34ac49ac2a4d36dc1e3b839c9f4940613ff547d18350b7b1e852e649",
+      "items": 2,
+      "scores": [
+        1.0,
+        0.0
+      ],
+      "report_id": "sha256:05414b6d52f8b79bfad7caa3a46441e24c07f0c0577ca131e0d65ec1e9e061f1",
+      "request_id": "sha256:0e901593220abfa5c9c21547d79bddf4f2476318d9ba0e033bbaadd3e6f38a1c",
+      "packages": {
+        "datasets": "5.0.0",
+        "fsspec": "2026.4.0",
+        "lm_eval": "0.4.12",
+        "tokenizers": "0.22.2",
+        "torch": "2.10.0+git8514f05",
+        "transformers": "5.12.0"
+      },
+      "model_quality_claim": false
+    },
+    "evaluation_candidate": "222abb8bc896872afe2850537a0d082434d07325",
+    "integration_patch_sha256": "165c2bf28698bdba00e527daedf870ffc81337d8f2707d0cec1ce9ce99618ea3",
+    "checkpoint_model_config": {
+      "sha256": "2a726820c28d13177eabaa218358f24242b2c0e7f4774d9db4d0149daff978ba",
+      "differences_from_authored_architecture": {
+        "eos_token_id": {
+          "authored_present": true,
+          "authored": 2,
+          "checkpoint_present": true,
+          "checkpoint": 4
+        },
+        "rope_scaling": {
+          "authored_present": true,
+          "authored": null,
+          "checkpoint_present": false,
+          "checkpoint": null
+        },
+        "rope_theta": {
+          "authored_present": true,
+          "authored": 20000000,
+          "checkpoint_present": false,
+          "checkpoint": null
+        },
+        "transformers_version": {
+          "authored_present": true,
+          "authored": "5.12.1",
+          "checkpoint_present": true,
+          "checkpoint": "5.3.0"
+        },
+        "use_cache": {
+          "authored_present": true,
+          "authored": true,
+          "checkpoint_present": true,
+          "checkpoint": false
+        }
+      },
+      "note": "Recorded without automatic architecture equivalence: native training sets EOS/cache controls and Transformers serialization differs. Both configs retain rope_parameters.rope_theta=20000000."
+    }
+  },
+  "sparse_supervision_64k": {
+    "status": "passed_training_and_collection",
+    "candidate": "15fe37474dd1a45ce19889205544c904ff69cc7f",
+    "nodes": 1,
+    "gpus_per_node": 8,
+    "optimizer_steps": 6,
+    "public_collection_id": "sha256:b22c8b8a8a2c3ca0aa8ecc6ba1f43a54be7d50978cc511eba430b7567b45ec99",
+    "actual_input_shape": [
+      1,
+      65536
+    ],
+    "max_position": 65535,
+    "packed_position_resets": 1,
+    "supervised_tokens_per_example": 15,
+    "full_length_batches_per_rank": 6,
+    "observed_ranks": 8,
+    "peak_allocated_bytes": 52376089600,
+    "peak_reserved_bytes": 61041803264,
+    "rank0_training_microstep_host_seconds": [
+      132.14377719600452,
+      112.56873986800201,
+      112.86594165099086,
+      112.51869425794575,
+      112.88371420599287,
+      113.02656022500014
+    ],
+    "fixture": {
+      "sha256": "3cc846a0efabc4f9ce141b266b61292be8f34ec0238d92c034e2b1b4a4d5d911",
+      "bytes": 6860262
+    },
+    "native_resume_qualified": false,
+    "integration_patch_sha256": "165c2bf28698bdba00e527daedf870ffc81337d8f2707d0cec1ce9ce99618ea3"
+  },
+  "dense_supervision_two_node": {
+    "status": "passed_training_recovery_collection_and_short_checkpoint_roundtrip",
+    "candidate": "222abb8bc896872afe2850537a0d082434d07325",
+    "nodes": 2,
+    "gpus_per_node": 8,
+    "fixture": {
+      "sha256": "49360826caefeb521166ca92b2ffcb8bcee3c37d5c5fa48c19245c3240c2bd2c",
+      "bytes": 6860496
+    },
+    "tokens_per_example": 65536,
+    "assistant_mask_tokens_per_example": 65517,
+    "integration_patch_sha256": "dfa8418ada3905c4aef619e5d69bd5fb36a2a3726964bf94b25dd54f774841ba",
+    "real_gpu_execution": true,
+    "checkpoint_step": 2,
+    "final_step": 4,
+    "public_collection_id": "sha256:9a9571e77760ebf07fb5678897d47266ba3dd44d9a601d9e7427a4105538ef8a",
+    "native_resume_fingerprints_ranks": 16,
+    "checkpoint_parent_unchanged": true,
+    "source_unchanged": true,
+    "qualification_method": "canonical_path_continuation_after_retained_harness_failure",
+    "resumed_batches_per_rank": 2,
+    "parent_observed_loss_batches_per_rank": 3,
+    "parent_committed_checkpoint_step": 2,
+    "parent_extra_batch_committed": false,
+    "peak_training_allocated_bytes": 43282514432,
+    "peak_training_reserved_bytes": 46225424384,
+    "peak_scope": "Resumed training microsteps, all 16 ranks",
+    "checkpoint_model_config": {
+      "sha256": "2a726820c28d13177eabaa218358f24242b2c0e7f4774d9db4d0149daff978ba",
+      "differences_from_authored_architecture": {
+        "eos_token_id": {
+          "authored_present": true,
+          "authored": 2,
+          "checkpoint_present": true,
+          "checkpoint": 4
+        },
+        "rope_scaling": {
+          "authored_present": true,
+          "authored": null,
+          "checkpoint_present": false,
+          "checkpoint": null
+        },
+        "rope_theta": {
+          "authored_present": true,
+          "authored": 20000000,
+          "checkpoint_present": false,
+          "checkpoint": null
+        },
+        "transformers_version": {
+          "authored_present": true,
+          "authored": "5.12.1",
+          "checkpoint_present": true,
+          "checkpoint": "5.3.0"
+        },
+        "use_cache": {
+          "authored_present": true,
+          "authored": true,
+          "checkpoint_present": true,
+          "checkpoint": false
+        }
+      },
+      "note": "Recorded without automatic architecture equivalence: native training sets EOS/cache controls and Transformers serialization differs. Both configs retain rope_parameters.rope_theta=20000000."
+    },
+    "native_evaluation": {
+      "reason": "Insufficient remaining allocation budget",
+      "remaining_seconds": 177.8234920501709,
+      "status": "not_run"
+    },
+    "checkpoint_readback": {
+      "real_gpu_execution": true,
+      "checkpoint_forward_finite": true,
+      "checkpoint_roundtrip_logits_exact": true,
+      "probe_dtype": "bfloat16",
+      "probe_attention": "sdpa",
+      "probe_token_count": 64,
+      "global_step": 4,
+      "native_resume_fingerprints_verified": true,
+      "optimizer_fingerprints_ranks": 16,
+      "resumed_from_step": 2,
+      "resume_claim": "Native aggregate weight/optimizer fingerprints matched within native tolerances",
+      "visible_gpus": 1,
+      "elapsed_seconds": 293.2384469509125
+    },
+    "final_hf_weights_sha256": "sha256:cd134f93d50ccc387a0dc09cdd5af719e27392c446c8db2bcf2c87ae57a9e328",
+    "runtime_settings": {
+      "framework": "TRL",
+      "strategy": "resident DeepSpeed ZeRO-3",
+      "dtype": "bfloat16",
+      "attention": "flash_attention_2",
+      "liger": true,
+      "gradient_checkpointing": {
+        "use_reentrant": false,
+        "early_stop": true
+      },
+      "microbatch_per_device": 1,
+      "periodic_inference_export_callback": false
+    }
+  },
+  "retained_failures": [
+    "Original early_stop=false failed first backward with released ZeRO3 parameter shape; Liger-disabled-only also failed.",
+    "Earlier producer emitted empty optimizer fingerprints. Those runs remain unqualified for recovery; the corrected producer was qualified by the separate fresh dense trial.",
+    "A private capacity launcher initially invoked the Bash entrypoint as Python and failed before an attempt; corrected fresh launch retained separately.",
+    "The initial dense recovery controller rejected a scratch-path alias after checkpoint 2 was saved; this is a retained harness failure. The separate canonical public continuation preserves native source and parent evidence.",
+    "A private continuation wrapper refused an already-used trial output root before submitting work; the corrected wrapper uses ordinary public finish/resume/status calls."
+  ],
+  "limits": [
+    "Synthetic inputs and bounded schedules do not establish data quality, convergence or release eligibility.",
+    "Sparse-supervision64K does not qualify long-output training; dense-supervision evidence remains separate.",
+    "Host phase timing is unsynchronized; these are bounded diagnostic observations, not a performance benchmark.",
+    "Model/Liger callable observations do not establish exact low-level attention kernel execution.",
+    "No numerical cross-site equivalence or RL trainer/sampler agreement is claimed.",
+    "The dense final checkpoint was not evaluated because insufficient allocation time remained; startup evaluation is separate.",
+    "Native resume compares aggregate weight/optimizer fingerprints within tolerance; tensor-byte, in-memory scheduler/RNG and row-exact sampler restoration are unverified.",
+    "Postflight uses one GPU, SDPA and a 64-token prefix; full-context capacity comes from separate actual training traces.",
+    "The complete dataset/schedule and periodic inference-export callback remain unqualified."
+  ],
+  "release_eligible": false,
+  "raw_evidence": {
+    "startup-early-stop-control.tar.gz": {
+      "sha256": "932a44f164b603402575b9d45dc9c5bfb09e690d7d8a6700f5eba7cd9c04c1ec",
+      "bytes": 11858891
+    },
+    "lumi-startup-early-stop-summary.json": {
+      "sha256": "977841ac55d40e6a25f387739f8739b1b130affc0e815fbfe85f2c36fb734ccb",
+      "bytes": 21406
+    },
+    "lumi-startup-early-stop-postflight.json": {
+      "sha256": "aea6bf88c739fe1ec19802946a4a42f23cc94cf10216ab6144ebca9db86bc63f",
+      "bytes": 9793
+    },
+    "lumi-startup-early-stop-eval.json": {
+      "sha256": "d04a42c5acba4b7bc5a91a59419c316ead3b32c2342956b4735910ff2469e67d",
+      "bytes": 2401
+    },
+    "capacity15-control.tar.gz": {
+      "sha256": "ee3a8298710a51fbd520eba08278cf314cce3a9390995f4cb015b71815403b4b",
+      "bytes": 11943187
+    },
+    "lumi-capacity15-summary.json": {
+      "sha256": "b3f0b35b3d8ee4d66fccea517080346e1dc5927dcbdbf21e193557a8330ae7f9",
+      "bytes": 3491
+    },
+    "dense64k-final-controls-v1.tar.gz": {
+      "sha256": "df9b7e3536712ea66745d91408a77eedb896df08be1c993d54886590a04ff767",
+      "bytes": 31641089,
+      "files": 841
+    },
+    "dense64k-final-controls-v1.json": {
+      "sha256": "03db90d14f777cfa15df5edfab2141071feaf74846b2432632d24d7718957237",
+      "bytes": 138786
+    },
+    "lumi-dense64k-postflight.json": {
+      "sha256": "42cc46bb9e0927a449ef3c32b47460d1433850e1aa05ae453462abc9a940dfd3",
+      "bytes": 15357
+    },
+    "lumi-dense64k-postflight-process.json": {
+      "sha256": "03cd0c7c6bd11de9778a0d038ebf3aa97e96a24db0d1ccc3e95ea1542796872f",
+      "bytes": 1973
+    },
+    "lumi-dense64k-eval-skipped.json": {
+      "sha256": "2218356fb8fce0f9abcb42f9f5cc09aebb700ba714f8e2f644c43db3a2164da3",
+      "bytes": 124
+    },
+    "lumi-dense64k-continuation-result.json": {
+      "sha256": "d76701856ab69834023c7e7a5aa91c5811feba31356934d7b67824d52767033b",
+      "bytes": 1420
+    },
+    "lumi-dense64k-trace-summary.json": {
+      "sha256": "612d10844bcc319a0df70e7c5ede88b17ace249c4a4a0e4cb0395dfbdea9a0ea",
+      "bytes": 370620
+    },
+    "lumi-final-allocation-state.txt": {
+      "sha256": "eb1fd9a8f6684e641c3f18032de635d04382946ffa51c45dd78a04887764111a",
+      "bytes": 287
+    },
+    "finalize-lumi-ledger.py": {
+      "sha256": "b563f848af3c80b4a2bdaf894ac030e57370f3d569b86ac69481ef6936380237",
+      "bytes": 6587
+    }
+  },
+  "real_gpu_execution": true,
+  "resource_outcome": {
+    "allocation": "24597294",
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "ended_utc": "2026-12-18T08:16:12Z",
+    "release_method": "scheduled_boundary",
+    "queue_empty_observed": true
+  },
+  "independent_local_audit": {
+    "archive_manifest_and_hash": true,
+    "trace_byte_pins_and_events": true,
+    "all_ranks_and_hosts": true,
+    "actual_batch_shapes_and_supervision": true,
+    "recovery_postflight_collection_join": true,
+    "bulk_weight_optimizer_payloads_downloaded": false,
+    "small_rng_state_files_retained": true
+  }
+}

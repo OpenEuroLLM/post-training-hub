@@ -4,6 +4,62 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+The [runtime qualification index](../qualification/environment/REGISTRY.md) now
+checks intended SFT run/site combinations in CI and warns about missing,
+changed, failed or unknown coverage. It projects the actual native configuration,
+explicit model architecture, source/patch, runtime and workload; unknown settings
+remain material. Reviewed architecture reuse cannot qualify checkpoint recovery.
+The independently reviewed matcher and grouped CI output pass **108 tests**,
+covering **287 statements and 122 branches at 100%**. CI includes a concise
+summary table; the JSON result keeps each capability separate. Actual native
+receipt import, launch-time runtime drift verification and Prime-RL/evaluation
+projections remain pending. Checked-in site
+targets therefore retain their unknown status; past GPU trials are not silently
+imported as matching passes.
+
+The [RL parity capture adapter](../qualification/prime_rl/parity/NATIVE_CAPTURE.md)
+now observes native trainer exports, filesystem weight updates and sampler cache
+invalidation. Its checker/collector passes **145 offline tests** with **100% of
+707 statements and 134 branches**, plus six native CPU hook/exporter tests with
+GPU engines explicitly shimmed. This is not yet a one-command site smoke runner
+or a real GPU trainer/sampler numerical qualification.
+
+Real Prelude 9.09B completed sparse- and dense-supervision 64K training on
+[TensorWave](../qualification/tensorwave/native_interface/RESULTS.md). The dense
+test processed 65,517 supervised tokens per sequence on all eight devices; the
+largest allocated peak was **48.75 GiB**. A separate interrupted 2K run restored
+native weight/optimizer fingerprints on all eight ranks and completed step 16.
+Both its checkpoint and the dense 64K checkpoint passed public BF16 readback and
+native two-item evaluation. Allocation **69240** is released. Synthetic inputs,
+bounded schedules and short readback probes do not establish model quality,
+long-run stability or cross-site numerical agreement.
+
+LUMI has completed real 9.09B startup, checkpoint readback/native evaluation, and
+six sparse-supervision 64K updates on eight devices. The dense 64K two-node trial
+has now completed step 4 after restoring nonempty weight/optimizer fingerprints
+on all 16 ranks at checkpoint 2. Public collection, unchanged-parent evidence,
+source checks and final BF16 checkpoint readback passed. Its resumed training
+peak was **40.31 GiB allocated / 43.05 GiB reserved**. The final checkpoint's
+evaluation was skipped because insufficient allocation time remained; the
+earlier startup evaluation is separate. Allocation **24597294** completed at its
+scheduled 08:16:12 UTC boundary, with an empty queue afterward.
+[The scoped ledger](qualifications/lumi-prelude9b-20261218.json) retains exact
+inputs, traces, results and limitations. Earlier empty fingerprints remain
+invalid for recovery.
+The initial qualification controller also encountered a scratch-path alias;
+that failed harness result is retained, the corrected continuation is separate,
+and a full symlink-path lifecycle regression now covers the fix.
+
+Frozen candidate **`bea67c7` passed all 3,843 CPU tests**, covering **100% of
+13,249 statements and 4,604 branches** in 76 modules. Independent audits verified
+every test exactly once, all 781 tracked files unchanged, allowed exclusions,
+and regeneration of identical coverage from retained combined raw data.
+Coverage.py 7.18 removed the individual shard coverage files during reporting,
+so the additional raw-shard union audit is unavailable; its failed audit and
+retention reproducer remain recorded in [the ledger](qualifications/bea67c7.json).
+Later CLI presentation tests, focused parity, native-framework and cluster
+qualification retain their separate scopes.
+
 Frozen source-adapter candidate **`a719a7b` passed all 3,758 CPU tests** with
 **100% of 13,027 statements and 4,506 branches**. Its independent 22-check source,
 JUnit and coverage audit and executable-exclusion audit passed. The
@@ -15,7 +71,7 @@ on LUMI (two nodes, one GCD each, `a719a7b`) and TensorWave (one node, eight GPU
 `95c9698`): interruption, collection, resume, checkpoint GPU roundtrip and two-item
 native evaluation. Failed setup/evaluation attempts remain retained. These are
 workflow checks, not real-Prelude capacity, quality or numerical parity results.
-The real 9B startup and 64K capacity tests remain in progress.
+The real 9B trials above extend this earlier tiny-model scope.
 
 New native source policies and provenance are implemented and tested against all
 32 retained Phase 1 rows (31 prepare, one ambiguous tool result rejects). Optional
@@ -45,10 +101,9 @@ compatibility subset passes locally: **114 tests**. This repairs environment
 resolution; the original failing workflow remains retained.
 
 Jonathan resumed LUMI on 18 December and requested end-to-end testing on both
-LUMI and TensorWave. Live access, assets and runtimes are being refreshed before
-new owned allocations. Real Prelude 9B/64K capacity and all-device distributed
-training remain unqualified until tested; the bounded controller results above
-are separate.
+LUMI and TensorWave. The real-model results above follow that authorization;
+the full scientific schedule and cross-site numerical agreement remain separate
+from these bounded capacity and recovery checks.
 
 The prior overnight pause remains preserved: allocation **24590510** was
 cancelled after 8 minutes 28 seconds; its queue is empty. Public-interface trial
