@@ -190,6 +190,9 @@ def main():
 
         return norm
 
+    # The ordinary optimizer clip path computes its norm directly; chained
+    # optimizers may call get_grad_norm instead. Observe both native routes.
+    MegatronOptimizer.clip_grad_norm = wrap_norm(MegatronOptimizer.clip_grad_norm)
     MegatronOptimizer.get_grad_norm = wrap_norm(MegatronOptimizer.get_grad_norm)
     ChainedOptimizer.get_grad_norm = wrap_norm(ChainedOptimizer.get_grad_norm)
     original_pretrain = training_package.pretrain
