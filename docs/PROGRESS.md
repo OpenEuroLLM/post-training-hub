@@ -53,8 +53,22 @@ its full 9B check still fails tail limits. A separately authorized
 [quarantined diagnostic](PARITY_DIAGNOSTIC_DECISION.md) completed two native RL
 updates with real reward variation, finite gradients, nonzero advantages and
 weight export. Its asynchronous two-batch schedule did not exercise in-loop
-weight reload. Export auditing and reevaluation are pending; numerical
-qualification and a passing complete chain remain open.
+weight reload. Independent export auditing found finite weights and actual
+parameter changes, and [reevaluation](../qualification/prime_rl/lumi/UNQUALIFIED_RL_EVAL_20261218.md)
+completed 64 likelihood items and four generation probes. The first evaluation
+attempt rejected Prime-RL's changed pad-token metadata; a separate diagnostic
+attempt explicitly accepted that one difference. Both attempts remain retained.
+The export stays quarantined, with no promotion or descendant use. Numerical
+qualification and a passing complete chain remain open. Allocation **24599976**
+was released after the owned work completed; no new allocation is active.
+
+The [token and supervision audit](../qualification/prime_rl/lumi/RENDERER_ALIGNMENT_20261218.md)
+matches all 64 retained RL prompts against the released SFT template and checks
+the actual trained sequence IDs, positions and masks. This covers three distinct
+single-turn, nonthinking prompts; it does not establish packed-input semantics
+or the internal model math. The current investigation traces pretraining and
+conversion conventions and prepares direct layer observations to locate the
+remaining trainer/sampler discrepancy before changing scientific settings.
 
 Fresh Terra and Luna [combined-RL authoring trials](reviews/prime-combined-authoring.md)
 now pass scenario 3 mechanically and in independent transcript review. Earlier

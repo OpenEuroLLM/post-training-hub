@@ -9,6 +9,15 @@ guidance rather than a delivery constraint.
 
 ## Current product direction
 
+Check compatibility with Prelude's original training conventions as well as
+trainer/sampler agreement. Audit the released SFT tokenizer, rendering, supervision
+and stop/padding behavior against actual RL sequences, and trace architecture,
+RoPE and normalization conventions back to the identified pretraining/conversion
+sources. Equal model JSON or rendered text alone cannot establish equal model
+computation. Keep observed differences, historical-source gaps and proposed
+corrections separate; changing a released checkpoint's model semantics is an
+explicit experiment, never a silent metadata repair.
+
 18 December continuation: keep working until the full pipeline runs on LUMI.
 Close the real-data preparation, native SFT, periodic/final inference export,
 evaluation/scoring, Prime-RL rollout/reward/update/export, trainer/sampler parity
