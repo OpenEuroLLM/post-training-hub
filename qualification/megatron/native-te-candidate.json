@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "status": "CPU-reviewed candidate; GPU matrix and native training unqualified",
+  "repository": "https://github.com/ROCm/TransformerEngine",
+  "native_base_revision": "51e3bf61111d258927a41326939987dc86459230",
+  "source_revision": "e5930091c15984f8061aea8cc7aa923e30a762ed",
+  "patch_sha256": "46b0f0d377c26242c7d520323d51053c83d9301bfa540f3d581168c0159159b0",
+  "source_files": {
+    "transformer_engine/pytorch/cpp_extensions/gemm.py": "16643d7301790942c6a338e89ede8b3b4237192e5e3bc53328f62fc0a3f532ab",
+    "transformer_engine/pytorch/cpp_extensions/rocm_bf16_wgrad.py": "5106d59a09e5d0a49c561baf14d8bc824c093b1dd0c422a3fa0158569b0fbc75"
+  },
+  "original_gemm_sha256": "e7d5a15a05364455e75b7ba430fd53cc8d98ed2c4bbf103eee6684a7deb9a4db",
+  "original_extension_sha256": "cd35077f3cc21ab6771a9d47d56870fef08a0cb41e435c4e9a321b1faf6956cc",
+  "expected_hip_sha256": "4a1fe843addbd381726b3a409de48223b5ddbf93f9e3d42b0cbf3fee6df4d49a",
+  "expected_rocblas_sha256": "ee385c85281be8a62580f08856a6b0097dd2ec58f3856038ada48a38dda27aa4",
+  "container_sha256": "f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716",
+  "cpu_tests": 87,
+  "helper_statement_coverage_percent": 100,
+  "helper_branch_coverage_percent": 100,
+  "gpu_qualified_shapes_for_this_candidate": [],
+  "matrix": {
+    "context": 512,
+    "activation_ranks": [
+      2,
+      3
+    ],
+    "streams": [
+      "default",
+      "non-default"
+    ],
+    "accumulate_sequence": [
+      false,
+      true,
+      true
+    ],
+    "overwrite_initial_value": "NaN",
+    "accumulation_initial_value": 0.25,
+    "rtol": 0.0001,
+    "atol": 1e-05,
+    "projections": {
+      "fc2": [
+        12288,
+        4096,
+        512
+      ],
+      "fc1": [
+        4096,
+        24576,
+        512
+      ],
+      "qkv": [
+        4096,
+        6144,
+        512
+      ],
+      "attention": [
+        4096,
+        4096,
+        512
+      ]
+    }
+  },
+  "independent_parent_validation": {
+    "native_cpu_tests_passed": 87,
+    "reproducer_cpu_cases_passed": 37,
+    "exact_patch_tree": "846be47f0417aa657802a3eedb2995d11336221a",
+    "evidence_sha256": {
+      "root-te-tests.xml": "d4a1e1dac9d334df592ca43b5f03855c926518af71dfde73d80190dbe93e4f7c",
+      "root-te-patch-verification.json": "e41b276609ea63bad3c38bab8b33065990762de3755fa3f5cfd00500e3a84dce",
+      "root-wgrad-probe-tests.json": "37a96a2ebeb6ab12c4f8bd2699286da2adbb3f0e4e589820c37e92d2ca857c86"
+    }
+  }
+}

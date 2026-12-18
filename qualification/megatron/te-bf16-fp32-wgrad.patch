@@ -1,0 +1,907 @@
+diff --git a/tests/cpu/README.rocm_bf16_wgrad.md b/tests/cpu/README.rocm_bf16_wgrad.md
+new file mode 100644
+index 00000000..f399e890
+--- /dev/null
++++ b/tests/cpu/README.rocm_bf16_wgrad.md
+@@ -0,0 +1,64 @@
++# Experimental BF16 weight-gradient dispatch on ROCm
++
++This source-owned candidate keeps the existing TE attention, normalization and
++forward/input-gradient paths. It changes only explicitly selected, plain
++BF16-input/FP32-output weight-gradient GEMMs. It is off by default and has not
++been qualified in full-model training.
++
++Enable it with explicit environment settings prepared for the pinned runtime:
++
++```sh
++export NVTE_ROCM_BF16_WGRAD=1
++export NVTE_ROCM_BF16_WGRAD_LIBRARY=/opt/rocm/lib/librocblas.so
++export NVTE_ROCM_BF16_WGRAD_SHA256=THE_VERIFIED_LIBRARY_SHA256
++export NVTE_ROCM_BF16_WGRAD_SHAPES='[[12288,4096,512]]'
++export NVTE_ROCM_BF16_WGRAD_RUNTIME=PINNED_HIP_AND_TENSILE_JSON
++export ROCBLAS_TENSILE_LIBPATH=THE_PINNED_TENSILE_DIRECTORY
++```
++
++Shapes are column-major `[m,n,k]`: row-major output is `[n,m]`, activation rows
++are `[k,m]`, and incoming gradient rows are `[k,n]`. A 3-D contiguous operand
++may flatten its leading dimensions. Additional shapes require their own
++numerical qualification and an explicit allowlist edit. Configuration cannot
++change after initialization in the same process. No optimizer or gradient-dtype
++setting needs to change. The runtime JSON requires `hip_library_path`,
++`hip_library_sha256`, `tensile_directory`, and `tensile_sha256`. The Tensile digest
++is SHA256 over compact JSON pairs of each sorted relative filename and its SHA256;
++all directory files participate. The helper verifies the unique mapped HIP library
++before and after loading rocBLAS, requires exactly one mapped rocBLAS matching
++the pin, and verifies the explicit Tensile path and bytes. Use Torch’s already
++loaded rocBLAS and its matching kernel directory; do not load a second copy.
++Directory symlinks in the Tensile tree require an explicit resolved manifest.
++
++The selected operation uses the pinned `rocblas_gemm_ex` API, FP32 host alpha/beta,
++BF16 operands, FP32 output/computation, and explicitly disabled atomics. Status 7
++(performance degraded) counts as one completed enqueue and is retained. Other
++GEMM statuses poison the attempt: never retry or fall back after such an error,
++because output storage may already have changed. Other shapes, dtypes, tensor subclasses,
++noncontiguous or unaligned storage, fused bias/activation and communication-overlap
++requests retain existing TE dispatch. Selected graph-captured operations and
++invalid state/device/storage combinations fail explicitly.
++
++Calls stay asynchronous on the actual current PyTorch stream. Cached handles are
++scoped to a process, device and stream; tensors record their allocator lifetime on
++that stream. `bf16_wgrad_state()` identifies the pinned library, actual tensor
++signatures and successful enqueue counts. These counts do not prove completion.
++Call `close_bf16_wgrad()` after synchronization/validation to close resources and
++retain a cleanup receipt; process exit also attempts cleanup. Inherited native
++handles after `fork` cannot be used, observed or destroyed by the child.
++
++Use a separate source overlay and retain the installed TE binaries. Do not modify
++an installed environment or treat matching package versions as byte identity.
++The overlay must preserve every other installed Python file and use TE's existing
++source-with-installed-binaries loader. Record loaded Python and binary hashes,
++actual rocBLAS component version, mapped libraries and the source patch.
++
++CPU contract tests require only CPU PyTorch and pytest:
++
++```sh
++python -m pytest -q tests/cpu/test_rocm_bf16_wgrad.py
++```
++
++They test selection, native ABI arguments, state/resource faults, host concurrency
++and the real `general_gemm` function body with recorded native calls. They do not
++qualify GPU numerical behavior, GPU streams or the deployed binary/library closure.
+diff --git a/tests/cpu/test_rocm_bf16_wgrad.py b/tests/cpu/test_rocm_bf16_wgrad.py
+new file mode 100644
+index 00000000..9e55abf8
+--- /dev/null
++++ b/tests/cpu/test_rocm_bf16_wgrad.py
+@@ -0,0 +1,473 @@
++"""Fault tests of dispatch/lifetime/ABI contracts; never GPU qualification."""
++import ctypes
++from contextlib import nullcontext
++import hashlib
++import importlib.util
++import json
++from pathlib import Path
++from types import SimpleNamespace
++
++import pytest
++
++SOURCE = Path(__file__).parents[2] / "transformer_engine/pytorch/cpp_extensions/rocm_bf16_wgrad.py"
++spec = importlib.util.spec_from_file_location("rocm_wgrad_under_test", SOURCE)
++module = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(module)
++
++
++class Tensor:
++    def __init__(self, shape, pointer, dtype="bf16", device=0):
++        self.shape, self.pointer, self.dtype = shape, pointer, dtype
++        self.device = SimpleNamespace(index=device)
++        self.is_cuda, self.contiguous, self.recorded = True, True, []
++
++    @property
++    def ndim(self):
++        return len(self.shape)
++
++    def numel(self):
++        size = 1
++        for value in self.shape:
++            size *= value
++        return size
++
++    def element_size(self):
++        return 4 if self.dtype == "fp32" else 2
++
++    def data_ptr(self):
++        return self.pointer
++
++    def is_contiguous(self):
++        return self.contiguous
++
++    def stride(self):
++        result, value = [], 1
++        for dimension in reversed(self.shape):
++            result.insert(0, value)
++            value *= dimension
++        return tuple(result)
++
++    def record_stream(self, stream):
++        self.recorded.append(stream)
++
++
++class Function:
++    def __init__(self, implementation):
++        self.implementation, self.calls, self.status = implementation, [], 0
++
++    def __call__(self, *args):
++        self.calls.append(args)
++        if self.status:
++            return self.status
++        return self.implementation(*args)
++
++
++@pytest.fixture
++def runtime(monkeypatch, tmp_path):
++    monkeypatch.setattr(module, "_STATE", None)
++    for name in list(module.os.environ):
++        if name.startswith("NVTE_ROCM_BF16_WGRAD"):
++            monkeypatch.delenv(name)
++    path = tmp_path / "librocblas.so"
++    path.write_bytes(b"fake CPU ABI recorder; not a native library")
++    hip = tmp_path / "libamdhip64.so"
++    hip.write_bytes(b"fake HIP")
++    tensile = tmp_path / "tensile"
++    tensile.mkdir()
++    (tensile / "kernel.dat").write_bytes(b"fake kernel")
++    tree_entries = [["kernel.dat", hashlib.sha256(b"fake kernel").hexdigest()]]
++    pins = {"hip_library_path": str(hip), "hip_library_sha256": hashlib.sha256(hip.read_bytes()).hexdigest(),
++            "tensile_directory": str(tensile),
++            "tensile_sha256": hashlib.sha256(json.dumps(tree_entries, separators=(",", ":")).encode()).hexdigest()}
++    monkeypatch.setattr(module, "_mapped_hip_libraries", lambda: {str(hip)})
++    monkeypatch.setattr(module, "_mapped_rocblas_libraries", lambda: {str(path)})
++    monkeypatch.setenv("ROCBLAS_TENSILE_LIBPATH", str(tensile))
++    config = {
++        "NVTE_ROCM_BF16_WGRAD": "1",
++        "NVTE_ROCM_BF16_WGRAD_LIBRARY": str(path),
++        "NVTE_ROCM_BF16_WGRAD_SHA256": hashlib.sha256(path.read_bytes()).hexdigest(),
++        "NVTE_ROCM_BF16_WGRAD_SHAPES": "[[12288,4096,512]]",
++        "NVTE_ROCM_BF16_WGRAD_RUNTIME": json.dumps(pins),
++    }
++    for key, value in config.items():
++        monkeypatch.setenv(key, value)
++    stream = SimpleNamespace(cuda_stream=4096)
++    syncs = []
++    cuda = SimpleNamespace(current_device=lambda: 0, current_stream=lambda _: stream,
++                           is_current_stream_capturing=lambda: False,
++                           synchronize=lambda device: syncs.append(device),
++                           device=lambda _: nullcontext())
++    fake_torch = SimpleNamespace(Tensor=Tensor, bfloat16="bf16", float32="fp32",
++                                 version=SimpleNamespace(hip="6.4"), cuda=cuda)
++    monkeypatch.setattr(module, "torch", fake_torch)
++    serial = iter(range(1, 100))
++
++    def create(pointer):
++        ctypes.cast(pointer, ctypes.POINTER(ctypes.c_void_p))[0] = next(serial)
++        return 0
++
++    def version_size(pointer):
++        ctypes.cast(pointer, ctypes.POINTER(ctypes.c_size_t))[0] = 8
++        return 0
++
++    def version(buffer, _):
++        ctypes.memmove(buffer, b"4.4.1\0", 6)
++        return 0
++
++    lib = SimpleNamespace(**{
++        "rocblas_create_handle": Function(create),
++        "rocblas_get_version_string_size": Function(version_size),
++        "rocblas_get_version_string": Function(version),
++        **{name: Function(lambda *_: 0) for name in ["rocblas_destroy_handle", "rocblas_set_stream",
++                                                    "rocblas_set_pointer_mode", "rocblas_set_atomics_mode", "rocblas_gemm_ex"]},
++    })
++    loads = []
++    monkeypatch.setattr(module.ctypes, "CDLL", lambda path, mode: loads.append((path, mode)) or lib)
++    args = [Tensor((512, 1, 12288), 256), Tensor((512, 4096), 1 << 30)]
++    kwargs = dict(out_dtype="fp32", quantization_params=None, gelu=False, gelu_in=None,
++                  accumulate=False, layout="NT", out=Tensor((4096, 12288), 2 << 30, "fp32"),
++                  bias=None, grad=True, ub=None, ub_type=None, extra_output=None, bulk_overlap=False)
++    context = SimpleNamespace(config=config, lib=lib, torch=fake_torch, stream=stream,
++                              args=args, kwargs=kwargs, loads=loads, syncs=syncs, path=path,
++                              hip=hip, tensile=tensile, pins=pins)
++    yield context
++    # Fake statuses do not affect the host's actual GPU resources.
++    module._STATE = None
++
++
++def call(runtime, **overrides):
++    return module.try_bf16_wgrad(*runtime.args, **(runtime.kwargs | overrides))
++
++
++def test_default_off_never_loads_library(runtime, monkeypatch):
++    monkeypatch.delenv("NVTE_ROCM_BF16_WGRAD")
++    assert call(runtime) is None
++    assert not runtime.loads
++    assert module.bf16_wgrad_state() == {"initialized": False, "calls": []}
++    module.close_bf16_wgrad()
++    module._at_exit()
++
++
++@pytest.mark.parametrize("key,value", [
++    ("NVTE_ROCM_BF16_WGRAD", "true"), ("NVTE_ROCM_BF16_WGRAD_LIBRARY", "relative.so"),
++    ("NVTE_ROCM_BF16_WGRAD_SHA256", "A" * 64), ("NVTE_ROCM_BF16_WGRAD_SHAPES", "oops"),
++    ("NVTE_ROCM_BF16_WGRAD_SHAPES", "{}"), ("NVTE_ROCM_BF16_WGRAD_SHAPES", "[]"),
++    ("NVTE_ROCM_BF16_WGRAD_SHAPES", "[1]"), ("NVTE_ROCM_BF16_WGRAD_SHAPES", "[[1,2]]"),
++    ("NVTE_ROCM_BF16_WGRAD_SHAPES", "[[true,2,3]]"),
++    ("NVTE_ROCM_BF16_WGRAD_SHAPES", "[[0,2,3]]"),
++    ("NVTE_ROCM_BF16_WGRAD_SHAPES", "[[2147483648,2,3]]"),
++    ("NVTE_ROCM_BF16_WGRAD_RUNTIME", "oops"),
++    ("NVTE_ROCM_BF16_WGRAD_RUNTIME", "[]"),
++    ("NVTE_ROCM_BF16_WGRAD_RUNTIME", "{}"),
++])
++def test_bad_config(runtime, monkeypatch, key, value):
++    monkeypatch.setenv(key, value)
++    with pytest.raises(ValueError):
++        call(runtime)
++    assert not runtime.loads
++
++
++@pytest.mark.parametrize("key,value", [
++    ("layout", "TN"), ("grad", False), ("accumulate", 1), ("out_dtype", "bf16"),
++    ("quantization_params", object()), ("gelu", True), ("gelu_in", object()),
++    ("bias", object()), ("ub", object()), ("ub_type", 0),
++    ("extra_output", object()), ("bulk_overlap", True), ("out", None),
++])
++def test_unsupported_fusion_keeps_existing_dispatch(runtime, key, value):
++    assert call(runtime, **{key: value}) is None
++    assert not runtime.loads
++
++
++@pytest.mark.parametrize("target,attribute,value", [
++    (0, "dtype", "fp32"), (1, "dtype", "fp32"), (2, "dtype", "bf16"),
++    (0, "is_cuda", False), (1, "is_cuda", False), (2, "is_cuda", False),
++    (1, "device", SimpleNamespace(index=1)), (2, "device", SimpleNamespace(index=1)),
++    (0, "shape", (1, 1, 1, 12288)), (1, "shape", (4096,)), (2, "shape", (1, 4096, 12288)),
++    (0, "contiguous", False), (0, "shape", (512, 0)), (1, "shape", (512, 0)),
++    (1, "shape", (511, 4096)), (2, "shape", (12288, 4096)),
++    (0, "pointer", 257),
++])
++def test_unsupported_tensor_metadata(runtime, target, attribute, value):
++    tensors = [*runtime.args, runtime.kwargs["out"]]
++    setattr(tensors[target], attribute, value)
++    assert call(runtime) is None
++    assert not runtime.loads
++
++
++def test_unqualified_shape_not_enabled(runtime, monkeypatch):
++    monkeypatch.setenv("NVTE_ROCM_BF16_WGRAD_SHAPES", "[[4096,4096,512]]")
++    assert call(runtime) is None
++    assert not runtime.loads
++
++
++def test_full_abi_accumulation_lifetime_and_reuse(runtime):
++    for accumulate in [False, True]:
++        assert call(runtime, accumulate=accumulate) == (runtime.kwargs["out"], None, None, None)
++        args = runtime.lib.rocblas_gemm_ex.calls[-1]
++        assert len(args) == 24 and args[1:6] == (111, 112, 12288, 4096, 512)
++        assert ctypes.cast(args[6], ctypes.POINTER(ctypes.c_float)).contents.value == 1
++        assert args[7:13] == (256, 168, 12288, 1 << 30, 168, 4096)
++        assert ctypes.cast(args[13], ctypes.POINTER(ctypes.c_float)).contents.value == int(accumulate)
++        assert args[14:] == (2 << 30, 151, 12288, 2 << 30, 151, 12288, 151, 0, 0, 0)
++    assert len(runtime.loads) == 1 and len(runtime.lib.rocblas_create_handle.calls) == 1
++    assert not runtime.syncs  # No per-GEMM synchronization.
++    assert all(t.recorded == [runtime.stream, runtime.stream] for t in [*runtime.args, runtime.kwargs["out"]])
++    state = module.bf16_wgrad_state()
++    assert state["component_version"] == "4.4.1" and state["open_handles"] == 1
++    assert [entry["successful_enqueues"] for entry in state["calls"]] == [1, 1]
++    assert module._STATE["handles"][(0, 4096)]["stream"] is runtime.stream
++    module.close_bf16_wgrad()
++    assert runtime.syncs == [0] and module.bf16_wgrad_state()["open_handles"] == 0
++    call(runtime)
++    assert len(runtime.lib.rocblas_create_handle.calls) == 2
++
++
++def test_distinct_streams_and_devices(runtime):
++    call(runtime)
++    runtime.torch.cuda.current_stream = lambda _: SimpleNamespace(cuda_stream=8192)
++    call(runtime)
++    runtime.torch.cuda.current_device = lambda: 1
++    for tensor in [*runtime.args, runtime.kwargs["out"]]:
++        tensor.device = SimpleNamespace(index=1)
++    call(runtime)
++    assert module.bf16_wgrad_state()["open_handles"] == 3
++    module.close_bf16_wgrad()
++    assert runtime.syncs == [0, 1] and len(runtime.lib.rocblas_destroy_handle.calls) == 3
++
++
++@pytest.mark.parametrize("failure", ["non_rocm", "overlap", "current_device", "capture", "hash", "missing"])
++def test_invalid_execution_rejected(runtime, failure):
++    if failure == "non_rocm":
++        runtime.torch.version.hip = None
++    elif failure == "overlap":
++        runtime.kwargs["out"].pointer = 256
++    elif failure == "current_device":
++        runtime.torch.cuda.current_device = lambda: 1
++    elif failure == "capture":
++        runtime.torch.cuda.is_current_stream_capturing = lambda: True
++    elif failure == "hash":
++        runtime.path.write_bytes(b"mutated")
++    else:
++        runtime.path.unlink()
++    with pytest.raises((RuntimeError, ValueError, FileNotFoundError)):
++        call(runtime)
++    assert not runtime.loads
++
++
++@pytest.mark.parametrize("function", ["rocblas_get_version_string_size", "rocblas_get_version_string",
++                                       "rocblas_create_handle", "rocblas_set_pointer_mode",
++                                       "rocblas_set_stream", "rocblas_set_atomics_mode", "rocblas_gemm_ex"])
++def test_native_error_propagates(runtime, function):
++    getattr(runtime.lib, function).status = 9
++    with pytest.raises(RuntimeError, match="status 9"):
++        call(runtime)
++    assert module.bf16_wgrad_state()["calls"] == []
++    if function in ["rocblas_set_pointer_mode", "rocblas_set_stream", "rocblas_set_atomics_mode"]:
++        assert len(runtime.lib.rocblas_destroy_handle.calls) == 1
++
++
++def test_setup_and_cleanup_double_failure(runtime):
++    runtime.lib.rocblas_set_stream.status = 9
++    runtime.lib.rocblas_destroy_handle.status = 11
++    with pytest.raises(RuntimeError, match="status 9") as caught:
++        call(runtime)
++    assert "status 11" in " ".join(caught.value.__notes__)
++
++
++@pytest.mark.parametrize("change", ["disabled", "shape", "fork"])
++def test_configuration_frozen_after_initialization(runtime, monkeypatch, change):
++    call(runtime)
++    if change == "disabled":
++        monkeypatch.setenv("NVTE_ROCM_BF16_WGRAD", "0")
++    elif change == "shape":
++        monkeypatch.setenv("NVTE_ROCM_BF16_WGRAD_SHAPES", "[[1,1,1]]")
++    else:
++        monkeypatch.setattr(module.os, "getpid", lambda: -1)
++        with pytest.raises(RuntimeError, match="inherited"):
++            module.close_bf16_wgrad()
++        with pytest.raises(RuntimeError, match="inherited"):
++            module.bf16_wgrad_state()
++    with pytest.raises(RuntimeError, match="Cannot change"):
++        call(runtime)
++
++
++def test_close_reports_native_failure_and_retries(runtime):
++    call(runtime)
++    runtime.lib.rocblas_destroy_handle.status = 9
++    with pytest.raises(RuntimeError, match="cleanup failed"):
++        module.close_bf16_wgrad()
++    assert module.bf16_wgrad_state()["open_handles"] == 1
++    with pytest.warns(RuntimeWarning, match="teardown failed"):
++        module._at_exit()
++    runtime.lib.rocblas_destroy_handle.status = 0
++    module.close_bf16_wgrad()
++    assert module.bf16_wgrad_state()["open_handles"] == 0
++
++
++def test_close_synchronization_failure_keeps_handles(runtime):
++    call(runtime)
++    def fail(_):
++        raise RuntimeError("asynchronous kernel failure")
++    runtime.torch.cuda.synchronize = fail
++    with pytest.raises(RuntimeError, match="asynchronous"):
++        module.close_bf16_wgrad()
++    assert not runtime.lib.rocblas_destroy_handle.calls
++
++
++def test_hook_preserves_default_general_gemm_ast():
++    # Check the real owning API, not a duplicate test implementation. Its native
++    # dispatch body is byte-identical to the pinned base after removing the hook.
++    import subprocess
++    path = "transformer_engine/pytorch/cpp_extensions/gemm.py"
++    root = SOURCE.parents[3]
++    original = subprocess.check_output(["git", "show", "51e3bf61:" + path], cwd=root).decode()
++    modified = (root / path).read_text().replace("from .rocm_bf16_wgrad import try_bf16_wgrad\n", "")
++    start = modified.index("    alternate = try_bf16_wgrad(")
++    stop = modified.index('    assert layout in ("TN", "NN", "NT"),', start)
++    assert modified[:start] + modified[stop:] == original
++
++
++def test_concurrent_host_calls_share_one_stream_handle(runtime):
++    from concurrent.futures import ThreadPoolExecutor
++    with ThreadPoolExecutor(max_workers=8) as executor:
++        results = list(executor.map(lambda _: call(runtime), range(32)))
++    assert all(result[0] is runtime.kwargs["out"] for result in results)
++    assert len(runtime.loads) == 1 and len(runtime.lib.rocblas_create_handle.calls) == 1
++    assert module.bf16_wgrad_state()["calls"][0]["successful_enqueues"] == 32
++    module.close_bf16_wgrad()
++
++
++def test_actual_general_gemm_function_default_and_selected_dispatch(runtime, monkeypatch):
++    # Compile the unchanged real function body, replacing only external native
++    # dependencies. Importing the TE package itself requires a GPU extension.
++    import ast
++    path = SOURCE.with_name("gemm.py")
++    body = next(node for node in ast.parse(path.read_text()).body
++                if isinstance(node, ast.FunctionDef) and node.name == "general_gemm")
++    future = ast.ImportFrom(module="__future__", names=[ast.alias(name="annotations")], level=0)
++    executable = ast.fix_missing_locations(ast.Module(body=[future, body], type_ignores=[]))
++    native_calls = []
++    def native(*args, **kwargs):
++        native_calls.append((args, kwargs))
++        return ("native-result", None, None, None)
++    namespace = {"try_bf16_wgrad": module.try_bf16_wgrad, "torch": runtime.torch,
++                 "tex": SimpleNamespace(generic_gemm=native), "TE_DType": {"bf16": 6, "fp32": 4},
++                 "DebugQuantizer": type("DebugQuantizer", (), {}),
++                 "Float8BlockwiseQTensorBase": type("Float8BlockwiseQTensorBase", (), {})}
++    exec(compile(executable, str(path), "exec"), namespace)
++    workspace = SimpleNamespace(shape=(33554432,))
++    monkeypatch.setenv("NVTE_ROCM_BF16_WGRAD", "0")
++    assert namespace["general_gemm"](*runtime.args, workspace, **runtime.kwargs)[0] == "native-result"
++    assert len(native_calls) == 1 and not runtime.loads
++    monkeypatch.setenv("NVTE_ROCM_BF16_WGRAD", "1")
++    assert namespace["general_gemm"](*runtime.args, workspace, **runtime.kwargs)[0] is runtime.kwargs["out"]
++    assert len(native_calls) == 1
++    assert namespace["general_gemm"](*runtime.args, workspace, **(runtime.kwargs | {"layout": "NN"}))[0] == "native-result"
++    assert len(native_calls) == 2
++    runtime.lib.rocblas_gemm_ex.status = 9
++    before = len(runtime.lib.rocblas_gemm_ex.calls)
++    with pytest.raises(RuntimeError, match="never retry"):
++        namespace["general_gemm"](*runtime.args, workspace, **runtime.kwargs)
++    with pytest.raises(RuntimeError, match="poisoned"):
++        namespace["general_gemm"](*runtime.args, workspace, **runtime.kwargs)
++    assert len(native_calls) == 2
++    assert len(runtime.lib.rocblas_gemm_ex.calls) == before + 1
++
++
++def test_fork_resets_inherited_lock():
++    previous = module._LOCK
++    previous.acquire()
++    try:
++        module._after_fork()
++        assert module._LOCK is not previous
++        assert module._LOCK.acquire(blocking=False)
++        module._LOCK.release()
++    finally:
++        previous.release()
++
++
++@pytest.mark.parametrize("field,value", [("hip_library_path", "relative"), ("tensile_directory", "relative"), ("hip_library_sha256", "bad"), ("tensile_sha256", 1)])
++def test_bad_runtime_manifest(runtime, monkeypatch, field, value):
++    pins = runtime.pins | {field: value}
++    monkeypatch.setenv("NVTE_ROCM_BF16_WGRAD_RUNTIME", json.dumps(pins))
++    with pytest.raises(ValueError):
++        call(runtime)
++
++
++@pytest.mark.parametrize("fault", ["override", "kernel", "empty", "hip_bytes", "hip_multiple", "after_load"])
++def test_runtime_closure_mismatch(runtime, monkeypatch, fault):
++    if fault == "override":
++        monkeypatch.setenv("ROCBLAS_TENSILE_LIBPATH", "/unqualified")
++    elif fault == "kernel":
++        (runtime.tensile / "kernel.dat").write_bytes(b"changed")
++    elif fault == "empty":
++        (runtime.tensile / "kernel.dat").unlink()
++    elif fault == "hip_bytes":
++        runtime.hip.write_bytes(b"changed")
++    elif fault == "hip_multiple":
++        monkeypatch.setattr(module, "_mapped_hip_libraries", lambda: {str(runtime.hip), "/other/libamdhip64.so"})
++    else:
++        attempts = iter([{str(runtime.hip)}, {str(runtime.hip), "/other/libamdhip64.so"}])
++        monkeypatch.setattr(module, "_mapped_hip_libraries", lambda: next(attempts))
++    with pytest.raises(ValueError):
++        call(runtime)
++    assert not runtime.lib.rocblas_create_handle.calls
++
++
++def test_real_maps_parser(tmp_path, monkeypatch):
++    hip = tmp_path / "libamdhip64.so"
++    text = "ignored\n1-2 r--p 0 0 0 /other/lib.so\n" + f"1-2 r-xp 0 0 0 {hip}\n2-3 r--p 0 0 0 {hip}\n"
++    monkeypatch.setattr(Path, "read_text", lambda _: text)
++    assert module._mapped_hip_libraries() == {str(hip)}
++    assert module._mapped_rocblas_libraries() == set()
++    with pytest.raises(RuntimeError, match="deleted"):
++        module._library_paths(f"1-2 r-xp 0 0 0 {hip} (deleted)", "libamdhip64")
++
++
++def test_degraded_performance_is_one_completed_enqueue(runtime, caplog):
++    runtime.lib.rocblas_gemm_ex.status = 7
++    assert call(runtime)[0] is runtime.kwargs["out"]
++    assert len(runtime.lib.rocblas_gemm_ex.calls) == 1
++    assert module.bf16_wgrad_state()["calls"][0]["rocblas_status"] == 7
++    assert "degraded performance" in caplog.text
++    assert runtime.lib.rocblas_set_atomics_mode.calls[0][1] == 0
++
++
++def test_error_poison_prevents_retry(runtime):
++    runtime.lib.rocblas_gemm_ex.status = 9
++    with pytest.raises(RuntimeError, match="never retry"):
++        call(runtime)
++    with pytest.raises(RuntimeError, match="poisoned"):
++        call(runtime)
++    assert len(runtime.lib.rocblas_gemm_ex.calls) == 1
++    assert module.bf16_wgrad_state()["poisoned"] == 9
++    module.close_bf16_wgrad()
++
++
++def test_legacy_cleanup_keeps_original_error(runtime, monkeypatch, caplog):
++    class LegacyError(RuntimeError):
++        def __getattribute__(self, name):
++            if name == "add_note":
++                raise AttributeError(name)
++            return super().__getattribute__(name)
++    monkeypatch.setattr(module, "RuntimeError", LegacyError, raising=False)
++    runtime.lib.rocblas_set_stream.status = 9
++    runtime.lib.rocblas_destroy_handle.status = 11
++    with pytest.raises(RuntimeError, match="status 9"):
++        call(runtime)
++    assert "status 11" in caplog.text
++
++
++def test_second_rocblas_copy_rejected(runtime, monkeypatch):
++    monkeypatch.setattr(module, "_mapped_rocblas_libraries", lambda: {str(runtime.path), "/other/librocblas.so"})
++    with pytest.raises(ValueError, match="exactly one"):
++        call(runtime)
++    assert not runtime.lib.rocblas_create_handle.calls
++
++
++def test_directory_symlink_not_silently_omitted(runtime):
++    directory = runtime.tensile / "actual"
++    directory.mkdir()
++    (runtime.tensile / "link").symlink_to(directory, target_is_directory=True)
++    with pytest.raises(ValueError, match="directory symlinks"):
++        call(runtime)
+diff --git a/transformer_engine/pytorch/cpp_extensions/gemm.py b/transformer_engine/pytorch/cpp_extensions/gemm.py
+index ce4594df..ef797bea 100644
+--- a/transformer_engine/pytorch/cpp_extensions/gemm.py
++++ b/transformer_engine/pytorch/cpp_extensions/gemm.py
+@@ -8,6 +8,7 @@ from typing import Iterable, Optional, Tuple, Union, List
+ import os
+ import torch
+ import transformer_engine_torch as tex
++from .rocm_bf16_wgrad import try_bf16_wgrad
+ from ..constants import TE_DType
+ from ..utils import get_sm_count, _empty_tensor
+ 
+@@ -42,6 +43,15 @@ def general_gemm(
+ ) -> Iterable[Optional[torch.Tensor]]:
+     """GEMM supporting fp8 inputs."""
+ 
++    alternate = try_bf16_wgrad(
++        A, B, out_dtype=out_dtype, quantization_params=quantization_params,
++        gelu=gelu, gelu_in=gelu_in, accumulate=accumulate, layout=layout,
++        out=out, bias=bias, grad=grad, ub=ub, ub_type=ub_type,
++        extra_output=extra_output, bulk_overlap=bulk_overlap,
++    )
++    if alternate is not None:
++        return alternate
++
+     assert layout in ("TN", "NN", "NT"), f"GEMM layout {layout} not supported."
+     transa = layout[0] == "T"
+     transb = layout[1] == "T"
+diff --git a/transformer_engine/pytorch/cpp_extensions/rocm_bf16_wgrad.py b/transformer_engine/pytorch/cpp_extensions/rocm_bf16_wgrad.py
+new file mode 100644
+index 00000000..b6c1890c
+--- /dev/null
++++ b/transformer_engine/pytorch/cpp_extensions/rocm_bf16_wgrad.py
+@@ -0,0 +1,324 @@
++# Copyright (c) 2026, Advanced Micro Devices, Inc. All rights reserved.
++# See LICENSE for license information.
++"""Opt-in, explicitly pinned rocBLAS path for selected plain BF16/FP32 wgrads.
++
++Experimental: no default dispatch change. It preserves TE attention and norms.
++The caller must qualify every enabled (m,n,k) column-major signature. No FP8,
++bias, activation, communication overlap, graph capture or tensor subclasses.
++"""
++from __future__ import annotations
++
++import atexit
++import ctypes
++import hashlib
++import json
++import logging
++import os
++from pathlib import Path
++import re
++import threading
++import warnings
++
++import torch
++
++_LOCK = threading.RLock()
++_STATE = None
++
++
++def _after_fork():
++    # A lock held by a vanished parent thread must not prevent the PID guard.
++    # Keep parent-owned native state so every attempted reuse/close is rejected.
++    global _LOCK
++    _LOCK = threading.RLock()
++
++
++os.register_at_fork(after_in_child=_after_fork)
++
++
++def _configuration():
++    enabled = os.environ.get("NVTE_ROCM_BF16_WGRAD", "0")
++    if enabled not in ("0", "1"):
++        raise ValueError("NVTE_ROCM_BF16_WGRAD must be 0 or 1")
++    if enabled == "0":
++        return None
++    library = os.environ.get("NVTE_ROCM_BF16_WGRAD_LIBRARY", "")
++    digest = os.environ.get("NVTE_ROCM_BF16_WGRAD_SHA256", "")
++    if not Path(library).is_absolute() or not re.fullmatch("[0-9a-f]{64}", digest):
++        raise ValueError("Enabled BF16 wgrad requires an absolute LIBRARY and lowercase SHA256 pin")
++    try:
++        shapes = json.loads(os.environ.get("NVTE_ROCM_BF16_WGRAD_SHAPES", ""))
++    except (TypeError, ValueError) as exc:
++        raise ValueError("BF16 WGRAD_SHAPES must be a JSON list of [m,n,k] signatures") from exc
++    if not isinstance(shapes, list) or not shapes or any(
++        not isinstance(shape, list) or len(shape) != 3
++        or any(type(n) is not int or not 0 < n <= 2147483647 for n in shape)
++        for shape in shapes
++    ):
++        raise ValueError("BF16 WGRAD_SHAPES requires positive int32 [m,n,k] signatures")
++    try:
++        runtime = json.loads(os.environ.get("NVTE_ROCM_BF16_WGRAD_RUNTIME", ""))
++    except (TypeError, ValueError) as exc:
++        raise ValueError("BF16 WGRAD_RUNTIME requires pinned HIP and Tensile JSON") from exc
++    if (not isinstance(runtime, dict) or set(runtime) != {
++            "hip_library_path", "hip_library_sha256", "tensile_directory", "tensile_sha256"}
++            or any(not isinstance(value, str) for value in runtime.values())
++            or not Path(runtime["hip_library_path"]).is_absolute()
++            or not Path(runtime["tensile_directory"]).is_absolute()
++            or any(not re.fullmatch("[0-9a-f]{64}", runtime[key])
++                   for key in ("hip_library_sha256", "tensile_sha256"))):
++        raise ValueError("BF16 WGRAD_RUNTIME must pin absolute HIP/Tensile paths and SHA256 values")
++    return (library, digest, tuple(sorted(set(tuple(shape) for shape in shapes))),
++            json.dumps(runtime, sort_keys=True, separators=(",", ":")))
++
++
++def _check(code, operation):
++    if code:
++        raise RuntimeError(f"rocBLAS {operation} failed with status {code}")
++
++
++def _hash_file(path):
++    digest = hashlib.sha256()
++    with Path(path).open("rb") as stream:
++        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
++            digest.update(block)
++    return digest.hexdigest()
++
++
++def _tree_hash(path):
++    directory = Path(path).resolve(strict=True)
++    if any(item.is_symlink() and item.is_dir() for item in directory.rglob("*")):
++        raise ValueError("Tensile directory symlinks require an explicit resolved manifest")
++    files = [[str(item.relative_to(directory)), _hash_file(item)]
++             for item in sorted(directory.rglob("*")) if item.is_file()]
++    if not files:
++        raise ValueError("Tensile directory has no files")
++    return hashlib.sha256(json.dumps(files, separators=(",", ":")).encode()).hexdigest()
++
++
++def _library_paths(text, fragment):
++    result = set()
++    for line in text.splitlines():
++        fields = line.split(maxsplit=5)
++        if len(fields) == 6 and fragment in Path(fields[5]).name:
++            if fields[5].endswith(" (deleted)"):
++                raise RuntimeError("Mapped native library was deleted")
++            result.add(str(Path(fields[5]).resolve()))
++    return result
++
++
++def _mapped_hip_libraries():
++    return _library_paths(Path("/proc/self/maps").read_text(), "libamdhip64")
++
++
++def _mapped_rocblas_libraries():
++    return _library_paths(Path("/proc/self/maps").read_text(), "librocblas")
++
++
++def _verify_hip(runtime):
++    expected = str(Path(runtime["hip_library_path"]).resolve(strict=True))
++    if _mapped_hip_libraries() != {expected} or _hash_file(expected) != runtime["hip_library_sha256"]:
++        raise ValueError("Mapped HIP library does not match the unique pinned runtime")
++
++
++def _library(config):
++    path = Path(config[0]).resolve(strict=True)
++    digest = hashlib.sha256()
++    with path.open("rb") as stream:
++        for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
++            digest.update(block)
++    if digest.hexdigest() != config[1]:
++        raise ValueError("rocBLAS library bytes do not match NVTE_ROCM_BF16_WGRAD_SHA256")
++    runtime = json.loads(config[3])
++    if os.environ.get("ROCBLAS_TENSILE_LIBPATH") != runtime["tensile_directory"]:
++        raise ValueError("ROCBLAS_TENSILE_LIBPATH must explicitly match the pinned directory")
++    if _tree_hash(runtime["tensile_directory"]) != runtime["tensile_sha256"]:
++        raise ValueError("Tensile directory bytes do not match the runtime pin")
++    _verify_hip(runtime)
++    lib = ctypes.CDLL(str(path), mode=os.RTLD_LOCAL | os.RTLD_NOW)
++    _verify_hip(runtime)
++    if _mapped_rocblas_libraries() != {str(path)}:
++        raise ValueError("Expected exactly one mapped rocBLAS library matching the pin")
++    pointer, integer = ctypes.c_void_p, ctypes.c_int
++    signatures = {
++        "rocblas_create_handle": [ctypes.POINTER(pointer)],
++        "rocblas_destroy_handle": [pointer],
++        "rocblas_set_stream": [pointer, pointer],
++        "rocblas_set_pointer_mode": [pointer, integer],
++        "rocblas_set_atomics_mode": [pointer, integer],
++        "rocblas_get_version_string_size": [ctypes.POINTER(ctypes.c_size_t)],
++        "rocblas_get_version_string": [pointer, ctypes.c_size_t],
++        "rocblas_gemm_ex": [
++            pointer, integer, integer, integer, integer, integer, pointer, pointer,
++            integer, integer, pointer, integer, integer, pointer, pointer, integer,
++            integer, pointer, integer, integer, integer, integer, ctypes.c_int32,
++            ctypes.c_uint32,
++        ],
++    }
++    for name, signature in signatures.items():
++        function = getattr(lib, name)
++        function.argtypes, function.restype = signature, integer
++    length = ctypes.c_size_t()
++    _check(lib.rocblas_get_version_string_size(ctypes.byref(length)), "version size")
++    buffer = ctypes.create_string_buffer(length.value)
++    _check(lib.rocblas_get_version_string(buffer, length), "version")
++    return {"config": config, "pid": os.getpid(), "lib": lib, "path": str(path),
++            "version": buffer.value.decode("ascii"), "handles": {}, "calls": {},
++            "signatures": {}, "runtime": runtime, "poisoned": None,
++            "mapped_rocblas_libraries": sorted(_mapped_rocblas_libraries())}
++
++
++def _handle(state, device, stream):
++    key = (device, int(stream.cuda_stream))
++    if key not in state["handles"]:
++        handle = ctypes.c_void_p()
++        lib = state["lib"]
++        _check(lib.rocblas_create_handle(ctypes.byref(handle)), "create handle")
++        try:
++            _check(lib.rocblas_set_pointer_mode(handle, 0), "host pointer mode")
++            _check(lib.rocblas_set_stream(handle, key[1]), "set stream")
++            _check(lib.rocblas_set_atomics_mode(handle, 0), "disable atomics")
++        except BaseException as exc:
++            status = lib.rocblas_destroy_handle(handle)
++            if status:
++                message = f"Handle cleanup also failed with status {status}"
++                if hasattr(exc, "add_note"):
++                    exc.add_note(message)
++                else:
++                    logging.getLogger(__name__).warning(message)
++            raise
++        state["handles"][key] = {"handle": handle, "stream": stream}
++    return state["handles"][key]["handle"]
++
++
++def try_bf16_wgrad(A, B, *, out_dtype, quantization_params, gelu, gelu_in,
++                   accumulate, layout, out, bias, grad, ub, ub_type,
++                   extra_output, bulk_overlap):
++    """Return the ordinary TE four-tuple if selected; None keeps native dispatch.
++
++    Calls enqueue asynchronously on the actual PyTorch current stream. Handles
++    and rocBLAS workspace live until explicit synchronized close or process exit.
++    A process-local lock serializes host access; every device/stream has its own
++    handle. Input/output allocator lifetimes are recorded on that stream.
++    """
++    global _STATE
++    with _LOCK:
++        config = _configuration()
++        if _STATE is not None and (config != _STATE["config"] or os.getpid() != _STATE["pid"]):
++            raise RuntimeError("Cannot change rocBLAS wgrad configuration or reuse handles after fork")
++        if _STATE is not None and _STATE["poisoned"] is not None:
++            raise RuntimeError("rocBLAS wgrad attempt is poisoned; abort without retrying or falling back")
++        if config is None:
++            return None
++        if not torch.version.hip:
++            raise RuntimeError("Enabled rocBLAS wgrad requires ROCm")
++        if (layout != "NT" or grad is not True or type(accumulate) is not bool
++                or out_dtype != torch.float32 or quantization_params is not None
++                or gelu or gelu_in is not None or bias is not None or ub is not None
++                or ub_type is not None or extra_output is not None or bulk_overlap):
++            return None
++        if any(type(tensor) is not torch.Tensor for tensor in (A, B, out)):
++            return None
++        if (A.dtype != torch.bfloat16 or B.dtype != torch.bfloat16 or out.dtype != torch.float32
++                or not A.is_cuda or not B.is_cuda or not out.is_cuda
++                or A.device != B.device or A.device != out.device
++                or A.ndim not in (2, 3) or B.ndim not in (2, 3) or out.ndim != 2
++                or not all(tensor.is_contiguous() for tensor in (A, B, out))):
++            return None
++        m, n = A.shape[-1], B.shape[-1]
++        if m == 0 or n == 0:
++            return None
++        k = A.numel() // m
++        if B.numel() // n != k or tuple(out.shape) != (n, m) or (m, n, k) not in config[2]:
++            return None
++        if any(tensor.data_ptr() % 256 for tensor in (A, B, out)):
++            return None
++        begin, end = out.data_ptr(), out.data_ptr() + out.numel() * out.element_size()
++        if any(max(begin, tensor.data_ptr()) < min(end, tensor.data_ptr() + tensor.numel() * tensor.element_size())
++               for tensor in (A, B)):
++            raise ValueError("rocBLAS wgrad output must not overlap its input storage")
++        device = torch.cuda.current_device()
++        if A.device.index != device:
++            raise RuntimeError("rocBLAS wgrad tensor device differs from the current device")
++        if torch.cuda.is_current_stream_capturing():
++            raise RuntimeError("Experimental rocBLAS wgrad does not support graph capture")
++        stream = torch.cuda.current_stream(device)
++        if _STATE is None:
++            _STATE = _library(config)
++        handle = _handle(_STATE, device, stream)
++        for tensor in (A, B, out):
++            tensor.record_stream(stream)
++        alpha, beta = ctypes.c_float(1), ctypes.c_float(int(accumulate))
++        status = _STATE["lib"].rocblas_gemm_ex(
++            handle, 111, 112, m, n, k, ctypes.byref(alpha), A.data_ptr(), 168, m,
++            B.data_ptr(), 168, n, ctypes.byref(beta), out.data_ptr(), 151, m,
++            out.data_ptr(), 151, m, 151, 0, 0, 0,
++        )
++        if status not in (0, 7):
++            _STATE["poisoned"] = status
++            _check(status, "BF16/FP32 weight gradient; never retry or fall back")
++        if status == 7:
++            logging.getLogger(__name__).warning("rocBLAS GEMM completed with degraded performance (status 7)")
++        key = (device, int(stream.cuda_stream), m, n, k, accumulate,
++               tuple(A.shape), tuple(B.shape), tuple(out.shape),
++               tuple(A.stride()), tuple(B.stride()), tuple(out.stride()), status)
++        _STATE["signatures"][key] = {
++            name: {"shape": list(tensor.shape), "stride": list(tensor.stride()),
++                   "dtype": str(tensor.dtype), "pointer_modulo_256": tensor.data_ptr() % 256}
++            for name, tensor in (("A", A), ("B", B), ("out", out))
++        }
++        _STATE["calls"][key] = _STATE["calls"].get(key, 0) + 1
++        return out, None, None, None
++
++
++def bf16_wgrad_state():
++    """Read-only observation: identifies selected library and successful enqueues."""
++    with _LOCK:
++        if _STATE is None:
++            return {"initialized": False, "calls": []}
++        if os.getpid() != _STATE["pid"]:
++            raise RuntimeError("Cannot observe inherited rocBLAS state after fork")
++        return {"initialized": True, "pid": _STATE["pid"], "library": _STATE["path"],
++                "library_sha256": _STATE["config"][1], "component_version": _STATE["version"],
++                "shape_allowlist": _STATE["config"][2], "open_handles": len(_STATE["handles"]),
++                "runtime_pins": _STATE["runtime"], "mapped_rocblas_libraries": _STATE["mapped_rocblas_libraries"], "atomics_mode": 0, "poisoned": _STATE["poisoned"],
++                "calls": [{"device": key[0], "stream": key[1], "m": key[2], "n": key[3],
++                           "k": key[4], "accumulate": key[5], "successful_enqueues": count,
++                           "layout": "NT", "compute_datatype_argument": 151, "rocblas_status": key[-1],
++                           "tensors": _STATE["signatures"][key]}
++                          for key, count in sorted(_STATE["calls"].items())]}
++
++
++def close_bf16_wgrad():
++    """Synchronize all owned devices before releasing native handles/workspace."""
++    global _STATE
++    with _LOCK:
++        if _STATE is None:
++            return
++        if os.getpid() != _STATE["pid"]:
++            raise RuntimeError("Cannot close inherited rocBLAS handles after fork")
++        # Synchronize before releasing anything; a sync failure leaves handles
++        # intact for explicit diagnosis and process teardown.
++        for device in sorted({key[0] for key in _STATE["handles"]}):
++            torch.cuda.synchronize(device)
++        failures = []
++        for key, entry in list(_STATE["handles"].items()):
++            with torch.cuda.device(key[0]):
++                status = _STATE["lib"].rocblas_destroy_handle(entry["handle"])
++            if status:
++                failures.append((key, status))
++            else:
++                del _STATE["handles"][key]
++        if failures:
++            raise RuntimeError(f"rocBLAS handle cleanup failed: {failures}")
++        # Retain frozen configuration and call counts after close. New dispatch
++        # may reuse the same configuration and create fresh handles.
++
++
++def _at_exit():
++    try:
++        close_bf16_wgrad()
++    except Exception as exc:
++        warnings.warn(f"rocBLAS wgrad teardown failed: {exc}", RuntimeWarning)
++
++
++atexit.register(_at_exit)

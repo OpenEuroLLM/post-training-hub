@@ -16,7 +16,7 @@ Use this for bounded smoke runs once numerical prerequisites pass. It makes no m
 uv run python -m prime_rl.utils.rl_observation /private/new-observations
 ```
 
-Verification uses the launch UUID from `PRIME_RL_OBSERVATION_ID`; for offline collection, pass `--observation-id <uuid-from-launch>`. Reused or mixed launch identities fail.
+Verification uses the launch UUID from `PRIME_RL_OBSERVATION_ID`; for offline collection, pass `--observation-id <uuid-from-launch>`. Mixed journals or a UUID that differs from the requested launch fail.
 
 The verifier returns `0` when reload consumption is observed (`observed_sampler_to_trainer_token_flow`, `samples_from_observed_trainer_reload`), `2` when trainer-reload consumption cannot be established, and fails on missing, inconsistent, or ambiguous records.
 

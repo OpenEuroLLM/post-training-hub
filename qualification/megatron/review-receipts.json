@@ -53,5 +53,21 @@
     "stop_reason": "end_turn",
     "elapsed_seconds": 94.5558180809021,
     "response_sha256": "5a5c7d7ccf931c628675b578556ef9e7d15e5966b321b548a1c84a7958bddbf2"
+  },
+  "review-opus-native-fallback-fresh": {
+    "requested_model": "claude-opus-5-5",
+    "requested_effort": "high",
+    "response_model": "claude-opus-5-5",
+    "stop_reason": "end_turn",
+    "elapsed_seconds": 118.3891110420227,
+    "response_sha256": "ddbd9f3db14acca6cd899ab377ad98068b721ecb833b05e669a10aa40ea217e5"
+  },
+  "review-opus-native-fallback-final": {
+    "requested_model": "claude-opus-5-5",
+    "requested_effort": "high",
+    "response_model": "claude-opus-5-5",
+    "stop_reason": "end_turn",
+    "elapsed_seconds": 66.95273232460022,
+    "response_sha256": "fe22da9e2a9bb40c6c2ff9631b13f613932d13ba89346513f0109caa01768ac9"
   }
 }

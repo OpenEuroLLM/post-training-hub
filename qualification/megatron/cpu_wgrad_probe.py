@@ -60,57 +60,61 @@ def main():
         def __call__(self, *args):
             return self.callback(*args)
 
-    for accumulate in [False, True]:
-        calls = []
+    for projection, (m, n) in {"fc2": (12288, 4096), "fc1": (4096, 24576), "qkv": (4096, 6144), "attention": (4096, 4096)}.items():
+        for accumulate in [False, True]:
+            calls = []
 
-        def gemm(*call):
-            calls.append(call)
-            assert len(call) == 24
-            assert call[1:6] == (111, 112, 12288, 4096, 512)
-            assert ctypes.cast(call[6], ctypes.POINTER(ctypes.c_float)).contents.value == 1
-            assert call[7:13] == (1000, 168, 12288, 2000, 168, 4096)
-            assert ctypes.cast(call[13], ctypes.POINTER(ctypes.c_float)).contents.value == int(accumulate)
-            assert call[14:] == (3000, 151, 12288, 3000, 151, 12288, 151, 0, 0, 0)
-            return 0
+            def gemm(*call):
+                calls.append(call)
+                assert len(call) == 24
+                assert call[1:6] == (111, 112, m, n, 512)
+                assert ctypes.cast(call[6], ctypes.POINTER(ctypes.c_float)).contents.value == 1
+                assert call[7:13] == (1000, 168, m, 2000, 168, n)
+                assert ctypes.cast(call[13], ctypes.POINTER(ctypes.c_float)).contents.value == int(accumulate)
+                assert call[14:] == (3000, 151, m, 3000, 151, m, 151, 0, 0, 0)
+                return 0
 
-        lifecycle = []
-        fake = SimpleNamespace(
-            rocblas_create_handle=Function(lambda *_: 0),
-            rocblas_destroy_handle=Function(lambda *_: lifecycle.append("destroy") or 0),
-            rocblas_set_stream=Function(lambda *_: 0),
-            rocblas_set_pointer_mode=Function(lambda *_: 0),
-            rocblas_gemm_ex=Function(gemm),
-        )
-        def tensor(pointer):
-            return SimpleNamespace(data_ptr=lambda: pointer)
-        runtime = SimpleNamespace(cuda=SimpleNamespace(
-            current_stream=lambda: SimpleNamespace(cuda_stream=4321),
-            synchronize=lambda: lifecycle.append("sync"),
-        ))
-        with patch.object(probe.ctypes, "CDLL", return_value=fake):
-            probe.rocblas_wgrad(runtime, "/fake/library", tensor(1000), tensor(2000), tensor(3000), accumulate)
-        assert len(calls) == 1 and lifecycle == ["sync", "destroy"]
-        results[f"python_abi_arguments_accumulate_{accumulate}"] = True
-        fake.rocblas_gemm_ex = Function(lambda *_: 9)
-        lifecycle.clear()
-        with patch.object(probe.ctypes, "CDLL", return_value=fake):
-            try:
+            lifecycle = []
+            fake = SimpleNamespace(
+                rocblas_create_handle=Function(lambda *_: 0),
+                rocblas_destroy_handle=Function(lambda *_: lifecycle.append("destroy") or 0),
+                rocblas_set_stream=Function(lambda *_: 0),
+                rocblas_set_pointer_mode=Function(lambda *_: 0),
+                rocblas_set_atomics_mode=Function(lambda *_: 0),
+                rocblas_gemm_ex=Function(gemm),
+            )
+            def tensor(pointer):
+                shape = {1000: (512, 1, m), 2000: (512, n), 3000: (n, m)}[pointer]
+                import math
+                return SimpleNamespace(data_ptr=lambda: pointer, shape=shape, numel=lambda: math.prod(shape))
+            runtime = SimpleNamespace(cuda=SimpleNamespace(
+                current_stream=lambda: SimpleNamespace(cuda_stream=4321),
+                synchronize=lambda: lifecycle.append("sync"),
+            ))
+            with patch.object(probe.ctypes, "CDLL", return_value=fake):
                 probe.rocblas_wgrad(runtime, "/fake/library", tensor(1000), tensor(2000), tensor(3000), accumulate)
-            except RuntimeError as exc:
-                assert "status 9" in str(exc)
-            else:
-                raise AssertionError("rocBLAS failure ignored")
-        assert lifecycle == ["destroy"]
-        results[f"gemm_failure_propagated_and_handle_released_{accumulate}"] = True
-        fake.rocblas_destroy_handle = Function(lambda *_: 11)
-        with patch.object(probe.ctypes, "CDLL", return_value=fake):
-            try:
-                probe.rocblas_wgrad(runtime, "/fake/library", tensor(1000), tensor(2000), tensor(3000), accumulate)
-            except RuntimeError as exc:
-                assert "status 9" in str(exc) and "status 11" in " ".join(exc.__notes__)
-            else:
-                raise AssertionError("Primary GEMM failure masked by cleanup")
-        results[f"primary_gemm_failure_preserved_{accumulate}"] = True
+            assert len(calls) == 1 and lifecycle == ["sync", "destroy"]
+            results[f"python_abi_arguments_{projection}_accumulate_{accumulate}"] = True
+            fake.rocblas_gemm_ex = Function(lambda *_: 9)
+            lifecycle.clear()
+            with patch.object(probe.ctypes, "CDLL", return_value=fake):
+                try:
+                    probe.rocblas_wgrad(runtime, "/fake/library", tensor(1000), tensor(2000), tensor(3000), accumulate)
+                except RuntimeError as exc:
+                    assert "status 9" in str(exc)
+                else:
+                    raise AssertionError("rocBLAS failure ignored")
+            assert lifecycle == ["destroy"]
+            results[f"gemm_failure_propagated_and_handle_released_{projection}_{accumulate}"] = True
+            fake.rocblas_destroy_handle = Function(lambda *_: 11)
+            with patch.object(probe.ctypes, "CDLL", return_value=fake):
+                try:
+                    probe.rocblas_wgrad(runtime, "/fake/library", tensor(1000), tensor(2000), tensor(3000), accumulate)
+                except RuntimeError as exc:
+                    assert "status 9" in str(exc) and "status 11" in " ".join(exc.__notes__)
+                else:
+                    raise AssertionError("Primary GEMM failure masked by cleanup")
+            results[f"primary_gemm_failure_preserved_{projection}_{accumulate}"] = True
     receipt = {
         "scope": "CPU comparator faults and Python ABI arguments; no GPU execution or real rocBLAS ABI qualification",
         "passed": all(results.values()),
