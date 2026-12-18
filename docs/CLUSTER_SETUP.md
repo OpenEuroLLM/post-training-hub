@@ -56,3 +56,9 @@ site, containers, hardware and distributed layout. Rerun it after changing those
 settings, then use the broader verification probes before promoting the profile.
 The local checker and CPU fixtures are available now; native GPU capture still
 requires producer instrumentation and does not follow from passing fixture tests.
+
+When changing a training config or runtime profile, CI checks the
+[qualification registry](../qualification/environment/REGISTRY.md) and warns
+about missing, changed or failed coverage. It matches explicit model architecture,
+framework, site, runtime and workload scope. These are advisory checks of declared
+inputs; checking the actual installed runtime remains a separate step.
