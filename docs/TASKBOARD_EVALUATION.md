@@ -83,6 +83,21 @@ Each component must identify the same checkpoint bytes; matching candidate names
 are insufficient. The integration's `docs/posttrain-model-identity.md` explains
 local pins and the separate, unverified identity declaration for model endpoints.
 
+For a multilingual retention screen, the native integration now provides
+`python -m oellm.posttrain_retention retain --output round/sources --scan-limit 32`.
+It freezes real Belebele English/Finnish and Global-MMLU-Lite English/German
+windows using the installed native prompts and likelihood metrics. Follow
+`docs/posttrain-retention.md` in the integration to bind these portable inputs
+to each checkpoint and run 16 shared questions per language benchmark.
+Global-MMLU-Lite retains separate five-shot examples; Belebele is zero-shot.
+
+Freeze either `selection-retention-original.json` (tournament rule) or
+`selection-retention-incumbent.json` (incumbent rule with a practical margin)
+before viewing scores. These runnable development policies exercise the two
+selection methods on one partial retention slot. They do not fill missing
+matrix slots or resolve the full policy proposals. Native source preparation
+has passed on real data; GPU qualification remains separately recorded.
+
 ## Policies and selection rules
 
 Choose and freeze your policy before looking at candidate scores. The

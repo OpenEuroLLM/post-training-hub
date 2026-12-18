@@ -441,7 +441,7 @@ index 0000000..a6e1b57
 +scientific validity, or authenticated producer/runtime history.
 diff --git a/docs/posttrain-native-routes.md b/docs/posttrain-native-routes.md
 new file mode 100644
-index 0000000..cff09ee
+index 0000000..a576e77
 --- /dev/null
 +++ b/docs/posttrain-native-routes.md
 @@ -0,0 +1,130 @@
@@ -460,9 +460,9 @@ index 0000000..cff09ee
 +
 +Supply a resolved native task YAML whose `dataset_path: json` and `data_files`
 +refer to retained local JSON/JSONL snapshots. Keep native prompt/target/metric
-+definitions and any task-function dependencies pinned. This first route accepts
-+up to 2 MB per source file and selects at most 100 evaluation items per task;
-+it does not fetch full benchmark datasets.
++definitions and any task-function dependencies pinned. Choose an explicit positive subset size for each round; source hashes stream
++from disk and subset selection retains only the requested top-k documents.
++Preparation does not fetch full benchmark datasets.
 +
 +Write a case containing model and round choices. The example is a shape to fill
 +with an actual retained task, not a declaration of benchmark qualification:
@@ -510,9 +510,9 @@ index 0000000..cff09ee
 +held-out results.
 +
 +Keep the task YAML, native `!function` hooks and their lookup tables/templates in
-+a small dedicated input directory, with attempt outputs elsewhere. Preparation
-+pins the referenced modules and all local resources (at most 100 files / 2 MB,
-+with source data pinned separately). Changed or added resources, missing modules,
++a dedicated input directory, with attempt outputs elsewhere. Preparation
++pins the referenced modules and all local resources, with source data pinned
++separately. Changed or added resources, missing modules,
 +symlinks and stale Python bytecode block reuse. Function tags remain distinct
 +from literal prompt text in the protocol identity. Task execution suppresses
 +bytecode writes. Installed third-party dependencies still need runtime qualification.
@@ -575,6 +575,47 @@ index 0000000..cff09ee
 +aggregate with the per-item metrics. It downloads neither weights nor datasets.
 +The fixture remains marked simulated. Install the recorded runtime dependencies
 +before invoking it; missing dependencies fail the check.
+diff --git a/docs/posttrain-retention.md b/docs/posttrain-retention.md
+new file mode 100644
+index 0000000..1ac6d9f
+--- /dev/null
++++ b/docs/posttrain-retention.md
+@@ -0,0 +1,35 @@
++# A small multilingual retention round
++
++This development screen runs native likelihood-based multiple-choice scoring on
++Belebele (English/Finnish) and Global-MMLU-Lite (English/German). Freeze its inputs
++once, then use the same directory for every base, SFT and RL candidate.
++
++```sh
++python -m oellm.posttrain_retention retain --output round/sources --scan-limit 32
++python -m oellm.posttrain_retention bind --source round/sources \
++  --output round/incumbent-inputs --model /retained/base-export \
++  --candidate incumbent --round-id retention-01 --subset-items 16
++python -m oellm.posttrain_routes prepare round/incumbent-inputs/case.json \
++  --output round/incumbent-request.json
++python -m oellm.posttrain_routes run round/incumbent-request.json \
++  --output round/incumbent-attempt
++python -m oellm.posttrain_routes normalize round/incumbent-attempt \
++  --output round/incumbent-scores.json
++```
++
++Preparation and scoring run on CPU; `run` needs the site's native HF GPU runtime.
++Copy the portable `sources` directory to another site and bind it there. Keep
++all attempts, native likelihoods, requests, model inventories and source manifests.
++Use `--simulation` when a model has synthetic training ancestry.
++
++The source manifest records immutable dataset revisions and exact installed
++native task templates. Global-MMLU-Lite uses five examples from a separate dev
++window; Belebele is zero-shot. The native templates own prompts, targets and
++metrics. Dataset timestamp metadata is retained as text in JSON snapshots and
++hashed using the native harness's retained-sample representation.
++
++These hash-selected prefix windows are a quick regression screen. They do not
++represent the full benchmark, all language/category cohorts or all thirteen
++Taskboard slots. Translations can be correlated. A native zero score still needs
++trace review before selection; missing work remains missing rather than zero.
++Freeze the comparison policy before viewing any candidate scores.
 diff --git a/docs/posttrain-selection.md b/docs/posttrain-selection.md
 new file mode 100644
 index 0000000..51bb6ba
@@ -4486,12 +4527,246 @@ index 0000000..7e4713f
 +
 +if __name__ == "__main__":
 +    main()
+diff --git a/oellm/posttrain_retention.py b/oellm/posttrain_retention.py
+new file mode 100644
+index 0000000..b3ae217
+--- /dev/null
++++ b/oellm/posttrain_retention.py
+@@ -0,0 +1,228 @@
++"""Retain real multilingual MCQ windows using the installed native task templates.
++
++This is a development screen, not the entire Taskboard retention slot. Source
++windows and separate few-shot examples are frozen once and reused by every model.
++"""
++
++import argparse
++import datetime
++import importlib.metadata
++import itertools
++import json
++from pathlib import Path
++
++import yaml
++
++from oellm import posttrain_routes as routes
++
++TASKS = {
++    "belebele-en": ("belebele/_default_template_yaml", "eng_Latn", "en", 0),
++    "belebele-fi": ("belebele/_default_template_yaml", "fin_Latn", "fi", 0),
++    "global-mmlu-lite-en": ("global_mmlu/default/en/_en_template_yaml", "en", "en", 5),
++    "global-mmlu-lite-de": ("global_mmlu/default/de/_de_template_yaml", "de", "de", 5),
++}
++
++
++def _json_value(value):
++    if isinstance(value, (datetime.date, datetime.datetime)):
++        return value.isoformat()
++    raise TypeError(f"Unsupported native source value: {type(value).__name__}")
++
++
++def retain(output, *, scan_limit=32, task_root=None, loader=None, revision_for=None):
++    """Stream explicit source windows; retain native prompts/targets/metrics verbatim."""
++    routes._need(
++        type(scan_limit) is int and scan_limit >= 5, "scan_limit must be at least 5"
++    )
++    if task_root is None:
++        import lm_eval
++
++        task_root = Path(lm_eval.__file__).parent / "tasks"
++    if loader is None:
++        from datasets import load_dataset
++
++        loader = load_dataset
++    if revision_for is None:
++        from huggingface_hub import HfApi
++
++        def revision_for(name):
++            return HfApi().dataset_info(name).sha
++
++    output = Path(output)
++    output.mkdir(parents=True, exist_ok=False)
++    manifest = {
++        "schema_version": 1,
++        "population": "development-source-windows",
++        "scan_limit_per_split": scan_limit,
++        "harness_version": importlib.metadata.version("lm_eval"),
++        "serialization": "JSON; source date/datetime metadata uses ISO-8601 text",
++        "limitations": [
++            "Hash sampling within bounded prefixes is not an unbiased full benchmark estimate.",
++            "Global-MMLU-Lite mixes native categories; the full language/category slot is incomplete.",
++            "Translated items can be correlated; uncertainty needs separate calibration.",
++            "Belebele uses zero-shot; Global-MMLU-Lite uses five separate development examples.",
++        ],
++        "tasks": {},
++    }
++    revisions = {}
++    for name, (relative, config, language, fewshot) in TASKS.items():
++        source = Path(task_root) / relative
++        definition = yaml.safe_load(source.read_text())
++        routes._need("include" not in definition, "Supply a resolved native template")
++        dataset = definition["dataset_path"]
++        if dataset not in revisions:
++            revisions[dataset] = revision_for(dataset)
++        revision = revisions[dataset]
++        routes._need(
++            isinstance(revision, str)
++            and len(revision) == 40
++            and all(c in "0123456789abcdef" for c in revision),
++            "Dataset revisions must be immutable commits",
++        )
++        directory = output / name
++        directory.mkdir()
++        (directory / "native-template.yaml").write_bytes(source.read_bytes())
++        splits = {}
++        for split in ["test", "dev"] if fewshot else ["test"]:
++            rows = list(
++                itertools.islice(
++                    loader(
++                        dataset, config, split=split, revision=revision, streaming=True
++                    ),
++                    scan_limit,
++                )
++            )
++            routes._need(
++                len(rows) >= (fewshot if split == "dev" else 2),
++                f"Insufficient {name}/{split} rows",
++            )
++            path = directory / f"{split}.jsonl"
++            with path.open("x") as stream:
++                for row in rows:
++                    stream.write(
++                        json.dumps(
++                            row, ensure_ascii=False, allow_nan=False, default=_json_value
++                        )
++                        + "\n"
++                    )
++            splits[split] = {"rows": len(rows), "sha256": routes.file_identity(path)}
++        manifest["tasks"][name] = {
++            "dataset": dataset,
++            "revision": revision,
++            "config": config,
++            "language": language,
++            "num_fewshot": fewshot,
++            "native_template": relative,
++            "native_template_sha256": routes.file_identity(source),
++            "splits": splits,
++        }
++    routes._write(output / "manifest.json", manifest)
++    return manifest
++
++
++def bind(
++    source,
++    output,
++    *,
++    model,
++    candidate,
++    round_id,
++    subset_items=8,
++    seed=464,
++    simulation=False,
++):
++    """Bind portable retained inputs to a site without changing scientific bytes."""
++    source, output = Path(source).resolve(), Path(output).resolve()
++    manifest = routes._json(source / "manifest.json")
++    routes._need(
++        manifest["population"] == "development-source-windows",
++        "Not a development source window",
++    )
++    routes._need(
++        type(subset_items) is int and subset_items > 0, "subset_items must be positive"
++    )
++    output.mkdir(parents=True, exist_ok=False)
++    case = {
++        "schema_version": 1,
++        "candidate": candidate,
++        "round_id": round_id,
++        "protocol_id": "native-multilingual-retention-development-v1",
++        "simulation": simulation,
++        "model": str(model),
++        "model_format": "hf",
++        "model_args": {"dtype": "bfloat16", "max_length": 8192},
++        "backend": "hf",
++        "device": "cuda:0",
++        "batch_size": 1,
++        "subset_items": subset_items,
++        "seed": seed,
++        "jobs": [],
++    }
++    for name, spec in manifest["tasks"].items():
++        directory = source / name
++        template = directory / "native-template.yaml"
++        routes._need(
++            routes.file_identity(template) == spec["native_template_sha256"],
++            "Native template changed",
++        )
++        task = yaml.safe_load(template.read_text())
++        data_files = {}
++        for split, pin in spec["splits"].items():
++            path = directory / f"{split}.jsonl"
++            routes._need(
++                routes.file_identity(path) == pin["sha256"], "Retained source changed"
++            )
++            data_files[split] = str(path)
++        routes._need(
++            spec["splits"]["test"]["rows"] >= subset_items,
++            "Requested subset exceeds retained test window",
++        )
++        task.pop("dataset_name", None)
++        task.update(
++            task=name.replace("-", "_"),
++            dataset_path="json",
++            test_split="test",
++            dataset_kwargs={"data_files": data_files},
++        )
++        if not spec["num_fewshot"]:
++            task.pop("fewshot_split", None)
++            task.pop("fewshot_config", None)
++        path = output / f"{name}.yaml"
++        path.write_text(yaml.safe_dump(task, sort_keys=False, allow_unicode=True))
++        case["jobs"].append(
++            {
++                "benchmark": name,
++                "role": "dev",
++                "language": spec["language"],
++                "mode": "base",
++                "task_file": str(path),
++                "metric": "acc",
++                "metric_unit": "fraction",
++                "num_fewshot": spec["num_fewshot"],
++            }
++        )
++    routes._write(output / "source-manifest.json", manifest)
++    routes._write(output / "case.json", case)
++    return case
++
++
++def main(argv=None):
++    parser = argparse.ArgumentParser(description=__doc__)
++    subs = parser.add_subparsers(dest="command", required=True)
++    retain_parser = subs.add_parser("retain")
++    retain_parser.add_argument("--output", required=True)
++    retain_parser.add_argument("--scan-limit", type=int, default=32)
++    bind_parser = subs.add_parser("bind")
++    for name in ("source", "output", "model", "candidate", "round-id"):
++        bind_parser.add_argument(f"--{name}", required=True)
++    bind_parser.add_argument("--subset-items", type=int, default=8)
++    bind_parser.add_argument("--seed", type=int, default=464)
++    bind_parser.add_argument("--simulation", action="store_true")
++    args = vars(parser.parse_args(argv))
++    command = args.pop("command")
++    (retain if command == "retain" else bind)(**args)
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
 diff --git a/oellm/posttrain_routes.py b/oellm/posttrain_routes.py
 new file mode 100644
-index 0000000..07a2f94
+index 0000000..286c84c
 --- /dev/null
 +++ b/oellm/posttrain_routes.py
-@@ -0,0 +1,615 @@
+@@ -0,0 +1,624 @@
 +"""Run bounded native lm-eval tasks and retain their per-item scores.
 +
 +Task authors supply native YAML referring to local JSON/JSONL snapshots. This
@@ -4502,7 +4777,9 @@ index 0000000..07a2f94
 +
 +import argparse
 +import copy
++import datetime
 +import hashlib
++import heapq
 +import json
 +import math
 +import os
@@ -4529,6 +4806,14 @@ index 0000000..07a2f94
 +)
 +
 +
++def _native_json(value):
++    # datasets may infer timestamp metadata from JSON. Match lm-eval's retained
++    # sample representation, while refusing arbitrary unserializable objects.
++    if isinstance(value, (datetime.date, datetime.datetime)):
++        return str(value)
++    raise TypeError(f"Unsupported native document value: {type(value).__name__}")
++
++
 +def identity(value):
 +    return (
 +        "sha256:"
@@ -4539,13 +4824,15 @@ index 0000000..07a2f94
 +                separators=(",", ":"),
 +                ensure_ascii=False,
 +                allow_nan=False,
++                default=_native_json,
 +            ).encode()
 +        ).hexdigest()
 +    )
 +
 +
 +def file_identity(path):
-+    return "sha256:" + hashlib.sha256(Path(path).read_bytes()).hexdigest()
++    with Path(path).open("rb") as stream:
++        return "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest()
 +
 +
 +def _need(condition, message):
@@ -4611,10 +4898,6 @@ index 0000000..07a2f94
 +    }
 +    files = sorted(p for p in entries if not p.is_dir() and p not in excluded)
 +    _need(
-+        len(files) <= 100 and sum(p.stat().st_size for p in files) <= 2_000_000,
-+        "Put bounded task resources in their own directory (at most 100 files / 2 MB)",
-+    )
-+    _need(
 +        not any(p.is_symlink() for p in entries)
 +        and all(p.is_file() and p.resolve().is_relative_to(root) for p in files),
 +        "Native task code must be regular local files without symlinked paths",
@@ -4627,7 +4910,7 @@ index 0000000..07a2f94
 +    request = copy.deepcopy(case)
 +    request.setdefault("population_id", "pending")
 +    limit = request.pop("subset_items", 20)
-+    _need(type(limit) is int and 0 < limit <= 100, "subset_items must be 1–100")
++    _need(type(limit) is int and limit > 0, "subset_items must be a positive integer")
 +    for job in request["jobs"]:
 +        path = Path(job["task_file"]).resolve()
 +        task = yaml.load(path.read_text(), Loader=_TaskLoader)
@@ -4643,12 +4926,10 @@ index 0000000..07a2f94
 +        ]
 +        _need(
 +            all(
-+                isinstance(p, str)
-+                and Path(p).is_file()
-+                and Path(p).stat().st_size <= 2_000_000
++                isinstance(p, str) and Path(p).is_file() and not Path(p).is_symlink()
 +                for p in paths
 +            ),
-+            "Only bounded local task data files are supported",
++            "Only regular local task data files are supported",
 +        )
 +        job["data_files"] = {p: file_identity(p) for p in paths}
 +        job["samples"] = [
@@ -4665,26 +4946,29 @@ index 0000000..07a2f94
 +            prior_bytecode = sys.dont_write_bytecode
 +            try:
 +                sys.dont_write_bytecode = True
-+                documents = list(
-+                    manager.load_task_or_group([job["task"]])[job["task"]].eval_docs
-+                )
++                documents = manager.load_task_or_group([job["task"]])[
++                    job["task"]
++                ].eval_docs
 +            finally:
 +                sys.dont_write_bytecode = prior_bytecode
 +        else:
-+            documents = list(load_documents(job))
-+        _need(documents, "Native task has no evaluation documents")
-+        hashes = {index: identity(doc) for index, doc in enumerate(documents)}
-+        order = sorted(
-+            hashes,
-+            key=lambda index: identity([request.get("seed", 42), hashes[index], index]),
-+        )[:limit]
++            documents = load_documents(job)
++        # Keep only the requested top-k. A source iterator may be much larger
++        # than the final subset; never retain every document or hash in memory.
++        ranked = (
++            (identity([request.get("seed", 42), digest, index]), index, digest)
++            for index, doc in enumerate(documents)
++            for digest in [identity(doc)]
++        )
++        selected = heapq.nsmallest(limit, ranked)
++        _need(selected, "Native task has no evaluation documents")
 +        job["samples"] = [
 +            {
 +                "doc_id": index,
 +                "item_id": f"{job['benchmark']}/{index}",
-+                "document_sha256": hashes[index],
++                "document_sha256": digest,
 +            }
-+            for index in sorted(order)
++            for _, index, digest in sorted(selected, key=lambda entry: entry[1])
 +        ]
 +    request["population_id"] = population_identity(request)
 +    return validate_request(request)
@@ -4769,14 +5053,14 @@ index 0000000..07a2f94
 +        _need(set(referenced) == set(declared), "Task data files and pins differ")
 +        for path, pin in declared.items():
 +            _need(
-+                Path(path).is_file() and Path(path).stat().st_size <= 2_000_000,
-+                "Native subset file must exist and be at most 2 MB",
++                Path(path).is_file() and not Path(path).is_symlink(),
++                "Native subset file must exist and be a regular local file",
 +            )
 +            _need(file_identity(path) == pin, "Native subset bytes changed")
 +        samples = job.get("samples")
 +        _need(
-+            isinstance(samples, list) and 0 < len(samples) <= 100,
-+            "Native subset needs 1–100 explicitly selected items",
++            isinstance(samples, list) and len(samples) > 0,
++            "Native subset needs explicitly selected items",
 +        )
 +        ids, keys = set(), set()
 +        for sample in samples:
@@ -14890,12 +15174,204 @@ index 0000000..7b88544
 +        )["kind"]
 +        == "local_files"
 +    )
+diff --git a/tests/test_posttrain_retention.py b/tests/test_posttrain_retention.py
+new file mode 100644
+index 0000000..8a76df5
+--- /dev/null
++++ b/tests/test_posttrain_retention.py
+@@ -0,0 +1,186 @@
++"""Native templates, separate fewshot sources and portable frozen windows."""
++
++import copy
++from pathlib import Path
++
++import pytest
++import yaml
++
++from oellm import posttrain_retention as retention
++from oellm import posttrain_routes as routes
++
++
++@pytest.fixture
++def retained(tmp_path, monkeypatch):
++    root = tmp_path / "native"
++    monkeypatch.setattr(retention.importlib.metadata, "version", lambda _: "0.4.12")
++    for template, _, _, fewshot in retention.TASKS.values():
++        path = root / template
++        path.parent.mkdir(parents=True, exist_ok=True)
++        path.write_text(
++            yaml.safe_dump(
++                {
++                    "dataset_path": "source/mmlu" if fewshot else "source/belebele",
++                    "test_split": "test",
++                    "fewshot_split": "dev" if fewshot else "test",
++                    "doc_to_text": "{{question}}",
++                    "doc_to_target": "answer",
++                    "doc_to_choice": ["A", "B"],
++                    "output_type": "multiple_choice",
++                    "metric_list": [{"metric": "acc", "aggregation": "mean"}],
++                }
++            )
++        )
++    calls = []
++
++    def loader(dataset, config, **kwargs):
++        assert kwargs["streaming"] and kwargs["revision"] == "a" * 40
++        calls.append((dataset, config, kwargs["split"]))
++        for index in range(100):
++            yield {"question": f"{kwargs['split']}/{index}", "answer": "A"}
++
++    source = tmp_path / "source"
++    manifest = retention.retain(
++        source,
++        scan_limit=8,
++        task_root=root,
++        loader=loader,
++        revision_for=lambda _: "a" * 40,
++    )
++    return source, manifest, calls
++
++
++def test_native_sources_are_bounded_and_fewshots_separate(retained, tmp_path):
++    source, manifest, calls = retained
++    assert len(calls) == 6
++    assert all(
++        pin["rows"] == 8
++        for task in manifest["tasks"].values()
++        for pin in task["splits"].values()
++    )
++    case = retention.bind(
++        source,
++        tmp_path / "bound",
++        model="/model",
++        candidate="a",
++        round_id="round",
++        subset_items=6,
++    )
++    for job in case["jobs"]:
++        task = yaml.safe_load(Path(job["task_file"]).read_text())
++        assert task["doc_to_text"] == "{{question}}"
++        if job["num_fewshot"]:
++            assert task["fewshot_split"] == "dev"
++            assert set(task["dataset_kwargs"]["data_files"]) == {"test", "dev"}
++        else:
++            assert "fewshot_split" not in task
++    request = routes.prepare(case, load_documents=lambda _: ({"id": i} for i in range(8)))
++    other = copy.deepcopy(case)
++    other.update(candidate="b", model="/other")
++    paired = routes.prepare(other, load_documents=lambda _: ({"id": i} for i in range(8)))
++    assert routes.protocol_identity(request) == routes.protocol_identity(paired)
++    assert request["population_id"] == paired["population_id"]
++
++
++@pytest.mark.parametrize("fault", ["template", "data", "oversample"])
++def test_changed_sources_and_unavailable_populations_block(retained, tmp_path, fault):
++    source, _, _ = retained
++    if fault != "oversample":
++        file = (
++            source
++            / "belebele-en"
++            / ("native-template.yaml" if fault == "template" else "test.jsonl")
++        )
++        file.write_text(file.read_text() + "\n")
++    with pytest.raises(ValueError):
++        retention.bind(
++            source,
++            tmp_path / "bound",
++            model="/model",
++            candidate="a",
++            round_id="round",
++            subset_items=9 if fault == "oversample" else 4,
++        )
++
++
++def test_invalid_scan_budget_refused(tmp_path):
++    with pytest.raises(ValueError, match="scan_limit"):
++        retention.retain(tmp_path / "bad", scan_limit=4)
++
++
++def test_source_metadata_uses_explicit_isoformat():
++    import datetime
++
++    assert (
++        retention._json_value(datetime.datetime(2026, 12, 18, 8)) == "2026-12-18T08:00:00"
++    )
++    with pytest.raises(TypeError):
++        retention._json_value(object())
++
++
++def test_default_runtime_dependencies_and_cli(retained, tmp_path, monkeypatch):
++    import runpy
++    import shutil
++    import sys
++    from types import SimpleNamespace
++
++    shutil.copytree(tmp_path / "native", tmp_path / "tasks")
++    monkeypatch.setitem(
++        sys.modules, "lm_eval", SimpleNamespace(__file__=str(tmp_path / "__init__.py"))
++    )
++    monkeypatch.setitem(
++        sys.modules,
++        "datasets",
++        SimpleNamespace(
++            load_dataset=lambda *args, **kwargs: (
++                {"question": str(i), "answer": "A"} for i in range(8)
++            )
++        ),
++    )
++    monkeypatch.setitem(
++        sys.modules,
++        "huggingface_hub",
++        SimpleNamespace(
++            HfApi=lambda: SimpleNamespace(
++                dataset_info=lambda _: SimpleNamespace(sha="b" * 40)
++            )
++        ),
++    )
++    output = tmp_path / "default-sources"
++    assert retention.main(["retain", "--output", str(output), "--scan-limit", "8"]) == 0
++    assert (
++        retention.main(
++            [
++                "bind",
++                "--source",
++                str(output),
++                "--output",
++                str(tmp_path / "bound"),
++                "--model",
++                "/model",
++                "--candidate",
++                "incumbent",
++                "--round-id",
++                "r",
++            ]
++        )
++        == 0
++    )
++    monkeypatch.setattr(sys, "argv", ["retention", "--help"])
++    with pytest.raises(SystemExit):
++        runpy.run_module("oellm.posttrain_retention", run_name="__main__")
++
++
++@pytest.mark.parametrize("fault", ["revision", "include", "short"])
++def test_unfrozen_or_unsupported_sources_fail(retained, tmp_path, fault):
++    root = tmp_path / "native"
++    if fault == "include":
++        path = root / next(iter(retention.TASKS.values()))[0]
++        path.write_text(path.read_text() + "include: other.yaml\n")
++    with pytest.raises(ValueError):
++        retention.retain(
++            tmp_path / "invalid",
++            task_root=root,
++            loader=lambda *a, **k: [] if fault == "short" else [{"question": "a"}] * 8,
++            revision_for=lambda _: "main" if fault == "revision" else "a" * 40,
++        )
 diff --git a/tests/test_posttrain_routes.py b/tests/test_posttrain_routes.py
 new file mode 100644
-index 0000000..e9a744d
+index 0000000..eb5b6ab
 --- /dev/null
 +++ b/tests/test_posttrain_routes.py
-@@ -0,0 +1,506 @@
+@@ -0,0 +1,533 @@
 +"""Fixed subsets, native invocation and failures without model/data downloads."""
 +
 +import copy
@@ -15143,7 +15619,7 @@ index 0000000..e9a744d
 +    assert changed["population_id"] != left["population_id"]
 +
 +
-+@pytest.mark.parametrize("limit", [0, -1, 101, True])
++@pytest.mark.parametrize("limit", [0, -1, 1.5, True])
 +def test_preparation_refuses_bad_bound(route_request, limit):
 +    route_request["subset_items"] = limit
 +    with pytest.raises(ValueError, match="subset_items"):
@@ -15287,15 +15763,13 @@ index 0000000..e9a744d
 +        routes.run(route_request, task.parent / "attempt", runner=producer)
 +
 +
-+@pytest.mark.parametrize("fault", ["missing", "traversal", "oversized", "symlink"])
++@pytest.mark.parametrize("fault", ["missing", "traversal", "symlink"])
 +def test_unsafe_or_unavailable_native_task_code_rejected(route_request, tmp_path, fault):
 +    task = Path(route_request["jobs"][0]["task_file"])
 +    reference = "../outside.score" if fault == "traversal" else "utils.score"
 +    task.write_text(task.read_text() + f"process_results: !function {reference}\n")
 +    code = task.parent / "utils.py"
-+    if fault == "oversized":
-+        code.write_text("x" * 2_000_001)
-+    elif fault == "symlink":
++    if fault == "symlink":
 +        code.symlink_to(task)
 +    with pytest.raises(ValueError):
 +        routes.prepare(route_request, load_documents=lambda _: [{}])
@@ -15402,6 +15876,35 @@ index 0000000..e9a744d
 +    monkeypatch.setattr(sys, "argv", ["routes", "--help"])
 +    with pytest.raises(SystemExit):
 +        runpy.run_module("oellm.posttrain_routes", run_name="__main__")
++
++
++def test_large_explicit_subset_and_resources_keep_selection_and_pins(route_request):
++    task = Path(route_request["jobs"][0]["task_file"])
++    task.write_text(task.read_text() + "process_results: !function utils.score\n")
++    (task.parent / "utils.py").write_text("def score(*args): return {'acc': 1}\n")
++    (task.parent / "large-resource.txt").write_text("x" * 2_000_001)
++    data = task.parent / "data.jsonl"
++    data.write_text(json.dumps({"question": "x" * 2_000_001}) + "\n")
++    route_request["subset_items"] = 150
++    docs = [{"id": i} for i in range(501)]
++    prepared = routes.prepare(route_request, load_documents=lambda _: iter(docs))
++    expected = sorted(
++        range(len(docs)), key=lambda i: routes.identity([42, routes.identity(docs[i]), i])
++    )[:150]
++    assert [s["doc_id"] for s in prepared["jobs"][0]["samples"]] == sorted(expected)
++    assert "large-resource.txt" in prepared["jobs"][0]["code_files"]
++    routes.validate_request(prepared)
++
++
++def test_native_timestamp_matches_harness_sample_serialization():
++    import datetime
++
++    value = datetime.datetime(2026, 12, 18, 8, 0)
++    assert routes.identity({"metadata": value}) == routes.identity(
++        {"metadata": str(value)}
++    )
++    with pytest.raises(TypeError):
++        routes.identity({"unsupported": object()})
 diff --git a/tests/test_posttrain_selection.py b/tests/test_posttrain_selection.py
 new file mode 100644
 index 0000000..b91724c

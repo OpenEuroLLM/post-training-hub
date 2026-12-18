@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "status": "development_subset_only",
+  "source": "https://github.com/OpenEuroLLM/Taskboard/issues/464#issuecomment-7579082278",
+  "mode": "tournament",
+  "z": 1.96,
+  "infra_loss_limit": 0.1,
+  "token_tiebreak": false,
+  "slots": [
+    {
+      "name": "multilingual_retention_subset",
+      "benchmarks": {
+        "belebele-en": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        },
+        "belebele-fi": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        },
+        "global-mmlu-lite-en": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        },
+        "global-mmlu-lite-de": {
+          "weight": 1,
+          "direction": "higher",
+          "scale": 1,
+          "unit": "fraction"
+        }
+      },
+      "min_delta": 0,
+      "min_delta_unit": "normalized_score",
+      "score": "full"
+    }
+  ],
+  "scope": "Fixed native likelihood development subsets: Belebele English/Finnish and Global-MMLU-Lite English/German. Four language benchmarks in one partial retention slot; does not complete the 13-slot matrix or authorize release.",
+  "min_questions": 16
+}
