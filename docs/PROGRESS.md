@@ -4,7 +4,14 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
-The [dated real-data SFT walkthrough](../qualification/lumi/sft_export/RESULTS.md)
+The corrected [released-checkpoint continuation](../models/prelude/next/sft/2026-12-18-release-continuation/README.md)
+has completed four native SFT updates, step-2/step-4 inference export and public
+collection on LUMI. It starts from pinned released Prelude SFT v0.1, uses two
+reviewed Phase 1 rows and an explicit low learning rate of `1e-7`. Export tensor
+auditing, trainer-checkpoint readback and paired native evaluation are pending.
+This is a new bounded continuation, not a reproduction or quality claim.
+
+The earlier [base-model SFT walkthrough](../qualification/lumi/sft_export/RESULTS.md)
 completed on LUMI with Prelude 9.09B, eight ranks, four updates and inference
 exports at steps 2 and 4. Every exported tensor matches same-step reconstructed
 FP32 optimizer masters cast to BF16. Final trainer-checkpoint GPU readback passed; the final inference-export
@@ -17,20 +24,30 @@ The [native retention screen](../qualification/lumi/retention/RESULTS.md) comple
 and new SFT inference export. Exact rendered prompt groups match. SFT gains two
 correct answers over base but does not clear the frozen uncertainty rule; neither
 selection policy recommends promotion. Sampled AIME/WMT generation then exposed
-repetitive newline outputs and differing artifact stop-token settings. That round
-is retained; fixed-token backend probes are investigating the cause before
-broader generation scoring. Finite likelihood scores do not qualify generation.
+repetitive newline outputs and differing artifact stop-token settings. Four
+fixed-token probes per checkpoint reproduce the same greedy sequences in HF/SDPA
+and the original compiled vLLM, so these failures are not vLLM-only. The released
+v0.1 parent produces coherent responses in four separately retained probes,
+including a Finnish translation quality caveat. Its actual EOS is `[4]`.
+[Generation diagnostics](../qualification/lumi/generation/RESULTS.md) preserve
+both outcomes. Finite likelihood scores do not qualify generation, and greedy
+sequence agreement does not establish trainer/sampler numerical parity.
 
 The [Prime-RL runtime investigation](../qualification/prime_rl/lumi/README.md)
 recovered historical LUMI executions and froze a compatible runtime. Thirteen
 native CPU imports, full source inventory and dependency metadata checks pass.
 The earlier tiny-model GPU trainer/sampler parity check passed for its retained
-runtime, with a source-packaging caveat. Fresh Prelude 9B parity is running on
-the fully verified frozen bundle using SFT step-2 and step-4 inference exports.
-Native reward resources and four reviewed English IFEval rows are ready; real
+runtime, with a source-packaging caveat. Three full Prelude 9B profiles failed
+the unchanged numerical tolerances: FP32 sampler head with TP4, BF16 head with
+TP4, and BF16 head with TP1. All passed capture/reload integrity, which is a
+separate claim. The [retained parity results](../qualification/prime_rl/lumi/PARITY_9B_20261218.md)
+keep every failed profile. An explicit native FP32 trainer-head extension now
+passes reviewed CPU tests and small BF16/FP16 GPU value/gradient checks; full 9B
+qualification using released-parent and corrected-SFT exports is in progress.
+Native reward resources and four reviewed English IFEval rows are ready. Real
 rollout/update/export and reevaluation remain required for an end-to-end claim.
 
-Neon's refreshed entry READMEs now start with the real-data SFT walkthrough.
+Neon's refreshed entry READMEs now start with the released-SFT continuation.
 `check` and `prepare` accept run directories, matching `run`. A real-source
 qualification-helper failure is corrected without changing retained receipts:
 unclassified training lineage remains `null` through readback/evaluation.
