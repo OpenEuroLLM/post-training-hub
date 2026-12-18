@@ -15,3 +15,11 @@ Findings and disposition:
 The review suggested requiring `simulation` in every native handoff. The existing producer intentionally omits that field for real inputs; the harness follows that existing convention and preserves `true` wherever present. Changing the producer wire contract is outside this qualification change.
 
 Runtime assumptions remain separate: actual ZeRO checkpoint export, ROCm short-probe determinism, scheduler accounting latency and full-context memory need live qualification. CPU tests and this review do not supply it. See [scale notes](SCALE_NOTES.md).
+
+Live TensorWave follow-up found that the CPU fake used the multi-node receipt
+shape even for one node. The real single-node backend records `node_list`, with
+log index 0. The harness now accepts that native shape, checks it against the
+terminal host, and uses it to verify log membership. The fake now emits the real
+shape; one- and two-node mismatched-host regressions pass. All 68 harness tests
+pass. The original failed TensorWave attempt remains retained; this fix does not
+retroactively qualify it.

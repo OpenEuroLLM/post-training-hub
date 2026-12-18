@@ -126,6 +126,7 @@ def complete(p,failed):
     step='1' if failed else '2'
     terminal={'job_id':'42','step_id':step,'node_names':hosts,'state':'FAILED' if failed else 'COMPLETED'}
     receipt={'resources':{'nodes':nodes,'gpus':gpus},'scheduler':{'allocation_id':'42','step':{'step_id':step,'nodes':[{'node_id':i,'node_name':host} for i,host in enumerate(hosts)]}},'state':'cancelled' if failed else 'completed','exit_code':130 if failed else 0,'job_id':'fixture-'+step}
+    if nodes==1: receipt['scheduler']['step']={'step_id':step,'node_list':hosts[0]}
     save(p/'terminal.json',terminal);save(p/'training-receipt.json',receipt)
     logs={}
     for f in (p/'training-logs').iterdir():
@@ -274,6 +275,18 @@ def test_full_node_and_two_node_trial(public_trial, nodes, gpus):
     child = Path(result["resumed_attempt"])
     with pytest.raises(RuntimeError, match="topology"):
         controller.inspect_collection(child, "completed", nodes=nodes, gpus_per_node=gpus + 1)
+    receipt = controller.read(child / "training-receipt.json")
+    if nodes == 1:
+        receipt["scheduler"]["step"]["node_list"] = ""
+        (child / "training-receipt.json").write_text(json.dumps(receipt))
+        with pytest.raises(RuntimeError, match="observed host"):
+            controller.inspect_logs(child, nodes=nodes)
+        receipt["scheduler"]["step"]["node_list"] = "different-host"
+    else:
+        receipt["scheduler"]["step"]["nodes"][0]["node_name"] = "different-host"
+    (child / "training-receipt.json").write_text(json.dumps(receipt))
+    with pytest.raises(RuntimeError, match="different hosts"):
+        controller.inspect_logs(child, nodes=nodes)
 
 
 @pytest.mark.parametrize("key,value", [("nodes", True), ("gpus_per_node", 0),

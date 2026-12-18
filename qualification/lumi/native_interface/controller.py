@@ -128,8 +128,17 @@ def inspect_logs(attempt, marker=None, *, nodes=2):
     directory = attempt / "training-logs"
     require(Path(logs["directory"]) == directory, "Logs belong to another attempt.")
     receipt = read(attempt / "training-receipt.json")
+    step = receipt["scheduler"]["step"]
+    if nodes == 1:
+        require(isinstance(step.get("node_list"), str) and bool(step["node_list"]),
+                "Single-node receipt must identify its observed host.")
+        observed = [{"node_name": step["node_list"], "node_id": 0}]
+    else:
+        observed = step["nodes"]
+    require([node["node_name"] for node in observed] == read(attempt / "terminal.json")["node_names"],
+            "Worker logs and terminal observation identify different hosts.")
     expected = {f"{channel}-{node['node_name']}-{node['node_id']}.log"
-                for node in receipt["scheduler"]["step"]["nodes"] for channel in ("stdout", "stderr")}
+                for node in observed for channel in ("stdout", "stderr")}
     require(len(expected) == 2 * nodes and set(logs["files"]) == expected, "Logs must cover stdout/stderr on all observed nodes.")
     require(set(logs["files"]) == {path.name for path in directory.iterdir()}, "Worker log membership changed.")
     found = False
