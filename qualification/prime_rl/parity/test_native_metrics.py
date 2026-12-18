@@ -1,13 +1,15 @@
 """Optional native CPU integration; requires the explicit qualified Prime checkout/env."""
 import importlib
+import json
 import math
 import os
 from pathlib import Path
 
 import pytest
 
-from qualification.prime_rl.parity import check
+from qualification.prime_rl.parity import check, collect
 from qualification.prime_rl.parity.test_check import fixture
+from qualification.prime_rl.parity.test_collect import capture, completed, rewrite  # noqa: F401
 
 
 @pytest.fixture
@@ -66,3 +68,29 @@ def test_real_native_token_export_can_be_checked_without_using_grpo_mask(native,
             check.compare(trainer, sampler, probes, tolerance)
     else:
         assert check.compare(trainer, sampler, probes, tolerance)["status"] == "passed"
+
+
+def test_actual_sequence_export_assembles(native, completed, tmp_path):
+    """Exercise the final native JSONL boundary, not just its internal columns."""
+    import torch
+    from prime_rl.configs.trainer import DefaultLossConfig
+
+    _, exporter_module = native
+    plan, _, journals = completed
+    for phase in plan["phases"]:
+        logp = -1. if phase == "fixed" else -.5
+        loss_mask = [False, False, True] if phase == "rollout" else [False, True, True]
+        exporter = exporter_module.TokenExporter(tmp_path / phase, rank=0)
+        exporter.export(0, 0, {
+            "input_ids": torch.tensor([[1, 2, 3]]), "position_ids": torch.tensor([[0, 1, 2]]),
+            "loss_mask": torch.tensor([loss_mask]), "advantages": torch.ones((1, 3)),
+            "inference_logprobs": torch.tensor([[0., logp, logp]]), "env_names": ["probe"] * 3,
+        }, {"logprobs": torch.tensor([[0., logp, logp]]), "entropy": torch.ones((1, 3))},
+            [3], DefaultLossConfig())
+        record = json.loads(exporter._export_file(0, None).read_text())
+        assert record["env_name"] == "probe" and "env_names" not in record
+        rewrite(journals / f"{phase}.trainer.trainer-0.jsonl",
+                lambda rows: next(r for r in rows if r["event"] == "trainer_record")["payload"].update(export=record))
+        exporter.close()
+    artifacts = collect.assemble(plan, journals)
+    assert len(artifacts) == 13

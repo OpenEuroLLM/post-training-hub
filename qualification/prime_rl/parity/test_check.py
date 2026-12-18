@@ -65,7 +65,7 @@ def test_fixed_score_and_rollout_have_distinct_claims_and_metrics():
         inputs = fixture(mode)
         result = check.compare(*inputs)
         assert result["status"] == "passed" and result["simulation"] is True
-        assert result["evidence_scope"] == "CPU fixture contract only"
+        assert result["evidence_scope"] == "Synthetic lineage; actual execution requires separate evidence"
         assert result["metrics"][check.k3_name(mode)] == 0
         assert result["metrics"]["importance_ratio_mean"] == 1
         assert result["metrics"]["importance_ratio_population_std"] == 0

@@ -41,10 +41,10 @@ index 55d9f1e..ace6ac3 100644
      """Wrapper around vLLM's /v1/load_lora_adapter.
 diff --git a/src/prime_rl/utils/parity_smoke.py b/src/prime_rl/utils/parity_smoke.py
 new file mode 100644
-index 0000000..bd6b4b7
+index 0000000..e45f94d
 --- /dev/null
 +++ b/src/prime_rl/utils/parity_smoke.py
-@@ -0,0 +1,668 @@
+@@ -0,0 +1,670 @@
 +"""Run bounded native trainer/sampler probes inside an existing GPU allocation.
 +
 +The site supplies devices and runtime provenance. Native configuration classes,
@@ -203,6 +203,7 @@ index 0000000..bd6b4b7
 +    inference.setdefault("model", {})["name"] = checkpoints["A"]["directory"]
 +    inference.setdefault("vllm_extra", {})["tokenizer"] = tokenizer
 +    inference["server"] = {"host": "127.0.0.1", "port": request["port"]}
++    inference["output_dir"] = str(root / "sampler")
 +    inference["parallel"] = {"tp": len(request["devices"]["sampler"]), "dp": 1}
 +    infer = InferenceConfig.model_validate(inference)
 +    capture.require(
@@ -304,6 +305,7 @@ index 0000000..bd6b4b7
 +
 +
 +def validate_request(request):
++    capture.require(request["profile"] in ("smoke", "verification"), "profile must be smoke or verification")
 +    capture.require(
 +        request["schema_version"] == 1 and type(request["simulation"]) is bool,
 +        "require schema 1 and explicit simulation lineage",
@@ -715,10 +717,10 @@ index 0000000..bd6b4b7
 +    main()
 diff --git a/tests/unit/test_parity_smoke.py b/tests/unit/test_parity_smoke.py
 new file mode 100644
-index 0000000..071156e
+index 0000000..953e2e3
 --- /dev/null
 +++ b/tests/unit/test_parity_smoke.py
-@@ -0,0 +1,471 @@
+@@ -0,0 +1,474 @@
 +"""Native config/transport preparation and failed-process ownership on CPU."""
 +
 +import copy
@@ -793,7 +795,7 @@ index 0000000..071156e
 +        "completion_tokens": 32,
 +        "runtime": {role: copy.deepcopy(facts) for role in ("trainer", "sampler")},
 +        "simulation": True,
-+        "profile": "CPU TEST ONLY",
++        "profile": "smoke",
 +        "tolerances": {"fixed": tolerance, "rollout": rollout_tolerance},
 +        "timeout_seconds": 30,
 +        "seed": 42,
@@ -816,6 +818,7 @@ index 0000000..071156e
 +def test_native_preparation_uses_configs_and_isolated_readonly_copies(prepared):
 +    request, root, plan = prepared
 +    assert plan["simulation"] is True and len(plan["phases"]["fixed"]["probes"]) == 4
++    assert plan["runtime"]["sampler"]["effective_config"]["native_inference_config"]["output_dir"] == str(root / "sampler")
 +    effective = json.loads((root / "effective-configs.json").read_text())
 +    for phase, config in effective["trainers"].items():
 +        assert config["max_steps"] == 1 and config["optim"]["lr"] == 0
@@ -837,7 +840,7 @@ index 0000000..071156e
 +
 +@pytest.mark.parametrize(
 +    "change",
-+    ["overlap", "bad_devices", "bad_schema", "bad_port", "bad_budget", "missing_review", "nan", "insufficient_cases"],
++    ["overlap", "bad_devices", "bad_schema", "bad_profile", "bad_port", "bad_budget", "missing_review", "nan", "insufficient_cases"],
 +)
 +def test_invalid_request_fails_before_writing(request_data, tmp_path, change):
 +    if change == "overlap":
@@ -846,6 +849,8 @@ index 0000000..071156e
 +        request_data["devices"]["trainer"] = [True]
 +    elif change == "bad_schema":
 +        request_data["schema_version"] = 2
++    elif change == "bad_profile":
++        request_data["profile"] = "arbitrary-description"
 +    elif change == "bad_port":
 +        request_data["port"] = 1
 +    elif change == "bad_budget":

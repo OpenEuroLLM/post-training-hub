@@ -240,7 +240,7 @@ def compare(trainer, sampler, probes, tolerance):
                 for group, value in summaries for name, limit in tolerance["limits"].items() if value[name] > limit]
     simulation = trainer["simulation"] or sampler["simulation"]
     return {"schema_version": 1, "kind": "prime_rl_parity_report", "status": "failed" if failures else "passed",
-            "simulation": simulation, "evidence_scope": "CPU fixture contract only" if simulation else "identified native captures only",
+            "simulation": simulation, "evidence_scope": "Synthetic lineage; actual execution requires separate evidence" if simulation else "identified native captures only",
             "mode": trainer["mode"], "scope": tolerance["scope"], "limits": tolerance["limits"],
             "metric_definition": "delta=trainer_logp-sampler_logp; ratio=exp(delta); k3_fp64_recomputed=expm1(delta)-delta. Algebra follows Prime's mismatch diagnostic; fp64 recomputation is not its fp32 arithmetic. Fixed-score k3 is pointwise; rollout k3 is an empirical sampled-action diagnostic, never exact KL.",
             "aggregation": "Unweighted token pooling; nearest-rank percentiles; population standard deviation. Limits also apply per case and engine pair.",

@@ -175,7 +175,9 @@ def trainer_records(rows, engine, sampler, checkpoint, version):
         check.need(row["sequence"] > raw["weight_context"]["sequence_end"] and len(start["payload"]["sequence_lengths"]) == 1,
                    "Packed or unfinished trainer forward unsupported")
         case = value["env_name"]
-        check.need(case in by_case and all(name in ("", case) for name in value["env_names"]), "Missing unique native probe env_name")
+        # TokenExporter emits one env_name per sequence and removes the internal
+        # per-token env_names column when it slices the final JSONL record.
+        check.need(case in by_case, "Missing unique native probe env_name")
         other = by_case[case]
         check.need(value["token_ids"] == other["token_ids"] and value["position_ids"] == other["position_ids"]
                    and raw["temperatures"] == other["scoring"]["temperatures"], "Native trainer received different tokens/positions/temperatures")

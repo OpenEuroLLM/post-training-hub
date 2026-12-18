@@ -140,7 +140,7 @@ def completed(capture, tmp_path, monkeypatch):
         capture.trainer_forward_start(trainer, 0, 0, [3])
         context = capture.trainer_forward_end(trainer)
         loss_mask = probe.get("loss_mask", [False, False, True])
-        capture.trainer_export(trainer, {"step": 0, "micro_step": 0, "env_name": "probe", "env_names": ["probe"] * 3,
+        capture.trainer_export(trainer, {"step": 0, "micro_step": 0, "env_name": "probe",
                                 "token_ids": [1, 2, 3], "position_ids": [0, 1, 2], "loss_mask": loss_mask,
                                 "trainer_logprobs": [0., logp, logp], "inference_logprobs": [0., logp, logp]}, context, [1.] * 3)
         capture.trainer_optimizer(trainer, NS(param_groups=[{"lr": 0}]))

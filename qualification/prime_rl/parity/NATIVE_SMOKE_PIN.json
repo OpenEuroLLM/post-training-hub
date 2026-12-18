@@ -1,6 +1,6 @@
 {
   "actual_gpu_qualification": false,
-  "cpu_tests": 35,
+  "cpu_tests": 36,
   "kind": "prime_rl_native_smoke_runner",
   "limits": [
     "site/container/source metadata remain declared provenance",
@@ -10,13 +10,15 @@
     "native captured status does not imply numerical checker passed"
   ],
   "native_base": "dfeab2b307ceda8ee74ea2ee489d01c01b008abb",
-  "native_commit": "9c66389ba102cc3abb25d614f1d1f6d1f6fa90f8",
-  "native_tree": "043cb96eeb84651cf29c898b8125983ada486719",
-  "patch_sha256": "sha256:7ab9b32a4706621e8751d2dde6b674190f8869b00c49a92a9f6e63c90f4b196b",
+  "native_commit": "0e9771449a2c2c19342dc4d684cb95e122e55310",
+  "native_tree": "8f79cfa8d42eb20d4d4e7dc215b26d529e7f9eed",
+  "patch_sha256": "sha256:dc666669cdb0b2254b1c1e7132a0d113c2dce2c1ed0abde00acb7f0b5716a5ea",
+  "prior_gpu_capture_commit": "9c66389ba102cc3abb25d614f1d1f6d1f6fa90f8",
+  "prior_gpu_scope": "LUMI synthetic67.4M Qwen3 three-phase native capture; separate qualification ledger; current validation/output-path changes CPU-tested.",
   "review": "Opus 5.5 high design, code and targeted rereview; signal-bookkeeping corrections CPU-tested. Remaining runtime/evidence limitations retained.",
   "runner_branches": 46,
   "runner_statement_and_branch_coverage_percent": 100,
-  "runner_statements": 323,
+  "runner_statements": 325,
   "schema_version": 1,
   "status": "native_cpu_qualified_gpu_trial_pending"
 }
