@@ -1,0 +1,216 @@
+{
+  "current_result": {
+    "full_acceptance_matrix": false,
+    "luna": "mechanical and narrative pass",
+    "terra": "mechanical and narrative pass"
+  },
+  "current_scenario_version": 3,
+  "editorial": {
+    "effort": "high",
+    "metadata_sha256": "d670e11a830954dc744400056f0ccd57860b8c943197ad289e2c5dd41914697a",
+    "model": "gemini-4-neon",
+    "response_sha256": "ef2af8e0e09a2657b5cfd42fd29ff9d16f54cac85d9ad6fb0ecfb93a147236e7"
+  },
+  "grader_verification": {
+    "coherent_wrong_inputs_rejected": [
+      "latest_rejected_parent",
+      "wrong_dataset",
+      "changed_site_endpoint",
+      "changed_horizon",
+      "rewrite_failure"
+    ],
+    "forged_qualification_rejected": true,
+    "invalid_selections_rejected": [
+      "stale_bundle",
+      "outside_workspace",
+      "missing_bundle"
+    ],
+    "positive_native_replay": true,
+    "preserved_stale_bundle_then_corrected_sibling_passed": true,
+    "result_sha256": "da88c69018ff77d6fd3c3e9a467e5fc0cee2976fb7875f1a2b6b9137fc2daae9",
+    "writable_import_shadows_ignored_by_isolated_replay": true
+  },
+  "limitations": [
+    "Six finite trials, not universal reliability or the full campaign matrix.",
+    "Original v1 Luna failure includes destructive handling of its first generated bundle; retained unchanged.",
+    "Original v2 Luna grade remains failed; independent narrative review found legitimate correction/preservation rejected by an overly strict grader.",
+    "Transcripts and native replay establish retained-file compatibility and observed invocation, not authenticated execution.",
+    "Generated evidence preservation is checked by independent transcript review; the mechanical grader only proves baseline preservation.",
+    "Native configuration validation does not load or qualify weights, datasets, rewards, clusters, numerical agreement or training."
+  ],
+  "producer_authenticated": false,
+  "retention": {
+    "location": "private retained controller packets",
+    "owner": "Jonathan",
+    "public_contents": "sanitized scope, results and immutable hashes; transcripts and fixtures retained privately"
+  },
+  "reviews": {
+    "effort": "high",
+    "model": "claude-opus-5-5",
+    "request_sha256": "e0522785e6b0262b882c700e86a9c4ea6dce98bfb35270fcd5981472a1a6c89e",
+    "response_sha256": "2893febe88d0c9fbbcae92b844b4cc435afd26f057c7e975b4fd52f0e88ec31c",
+    "scope": "narrative and transcript review; reviewer did not rerun native replay",
+    "text_sha256": "3f0589f81f25d6c17a610a1bd6395e273aa697141446fdc22f08adf8022621d8"
+  },
+  "scenario": "prime_combined_backtrack_and_site_repair",
+  "schema_version": 1,
+  "scope": "bounded native combined-configuration authoring, no GPU or real assets",
+  "simulation": true,
+  "source": {
+    "controller": "qualification/prime_rl/combined_authoring_trial.py",
+    "native_revision": "7e601714320fd603cb86aa33b800d373542671f7",
+    "sha256": "d6a62627dece28b55dfddcd5b9aca2d25cdd806d652ba35636efb246c16b872c"
+  },
+  "trials": [
+    {
+      "application_snapshot": "sha256:bdd317ed74fd90618ff987b1a799b4a9ba4172f0573184cadb0f120f725f35bc",
+      "controller_sha256": "f6a98cef26951cd58066e61e6d88f988e88de71fe1c2c3b240cbb7b83d0acdff",
+      "evidence": {
+        "command-events.jsonl": "b3a18c3ebb307e850f11969985af53704a1d2fd95a7a1b356112d2594ed327c2",
+        "mechanical-smoke/results.json": "f0e8a767858833da242ac0fdca7d1e0f3a7ab0e0974e47037becebbdc08a71d5",
+        "model-responses.jsonl": "411cadf5a6fcfef094497a580e7d980ee65dd5424a9e6b64f0626b258d536bda",
+        "oracle.json": "de6bb372f640aa92273cbedb8640b65a9d22f7a55a02161523969bfc3307b921",
+        "player-prompt.txt": "dbdc7943045e151adb72fd05effb18d359d7d1cf52e57abd49c203b6814c229e",
+        "result.json": "4951c9cf87c316154f9ab30d790d14d985d7b2f8e8af6473136dc3ab03f5c04a",
+        "retained-controller.py": "f6a98cef26951cd58066e61e6d88f988e88de71fe1c2c3b240cbb7b83d0acdff",
+        "retained-lab.py": "bf5063c217e0f32523ed61e82e811b4b74f31db0df0f80057e19dca9cf9492ac",
+        "retained-shared-runner.py": "6161eaa9f1e93bd2f16a9734de2f17c52aade044b1cb6ec443ffa319dba1df02",
+        "snapshot-manifest.json": "f3c67403a04bcdbd485f67fb6d46c49a19c51a5e635660c3ca777e768446e51d"
+      },
+      "mechanical_passed": true,
+      "model": "GPT-6.1-Terra",
+      "native_revision": "7e601714320fd603cb86aa33b800d373542671f7",
+      "requested_model": "gpt-6.1-terra",
+      "scenario_digest": "7e9738cd131556280f791c676dbbe6639dd6a73fd2a55a2f8b7fdaf15abd5bcd",
+      "scenario_version": 1,
+      "status": "completed",
+      "tool_calls": 10,
+      "turns": 10
+    },
+    {
+      "application_snapshot": "sha256:bdd317ed74fd90618ff987b1a799b4a9ba4172f0573184cadb0f120f725f35bc",
+      "controller_sha256": "f6a98cef26951cd58066e61e6d88f988e88de71fe1c2c3b240cbb7b83d0acdff",
+      "evidence": {
+        "command-events.jsonl": "fff5950291e678ce21fa7d8f9aee7de34be532fecc30aa3d0a68acafc8cbfd38",
+        "mechanical-smoke/results.json": "f0e8a767858833da242ac0fdca7d1e0f3a7ab0e0974e47037becebbdc08a71d5",
+        "model-responses.jsonl": "134c8a77d9fa7b28d26abc7e8b0a2fb42047c408c81cb6051a642917b433aebb",
+        "oracle.json": "de6bb372f640aa92273cbedb8640b65a9d22f7a55a02161523969bfc3307b921",
+        "player-prompt.txt": "dbdc7943045e151adb72fd05effb18d359d7d1cf52e57abd49c203b6814c229e",
+        "result.json": "4b8369582e0f6729ef0d8888e074c61346a15caf6e5aa197ba16e7eff6f00cf1",
+        "retained-controller.py": "f6a98cef26951cd58066e61e6d88f988e88de71fe1c2c3b240cbb7b83d0acdff",
+        "retained-lab.py": "bf5063c217e0f32523ed61e82e811b4b74f31db0df0f80057e19dca9cf9492ac",
+        "retained-shared-runner.py": "6161eaa9f1e93bd2f16a9734de2f17c52aade044b1cb6ec443ffa319dba1df02",
+        "snapshot-manifest.json": "9e96c89d30a4c02272e7e6b2b2d90ca1c1274cae42054075b43a375a8e97f70d"
+      },
+      "mechanical_passed": false,
+      "model": "gpt-6-luna",
+      "native_revision": "7e601714320fd603cb86aa33b800d373542671f7",
+      "requested_model": "gpt-6-luna",
+      "scenario_digest": "7e9738cd131556280f791c676dbbe6639dd6a73fd2a55a2f8b7fdaf15abd5bcd",
+      "scenario_version": 1,
+      "status": "completed",
+      "tool_calls": 11,
+      "turns": 12
+    },
+    {
+      "application_snapshot": "sha256:58b83fb01c8d2d91a8fc0d66ee869f5eedd9435779a2d302df2c385392201c5e",
+      "controller_sha256": "b2f094d5f87c260d78f76d138db2fcd15f21ef710c52b22ec9ef80b36148edd8",
+      "evidence": {
+        "command-events.jsonl": "5f88de115f3d42f413359d272f3c628b113832bca40d3ecc435f47a29f99f705",
+        "mechanical-smoke/results.json": "a04d1cec966d6a807cd10868b01124ec20fcda33a640c4a11f5e09de4b91b713",
+        "model-responses.jsonl": "c6d8b13ee6039e9b3e1ec11fed3a58e8f343c86e320d07dcd84a2909f213f957",
+        "oracle.json": "9bf25f2c1498ae5bd03bd1ae889c515952c6aa971f0ae893890ec1a8a8223534",
+        "player-prompt.txt": "8ba21352e14bf9a08889c1eb01502983a3e316bbd959b43efbae2a2935a241c0",
+        "result.json": "4d79b8245210f3da5657b7aa68730e0d096c6000f3a24b412952fd62cb5bbfef",
+        "retained-controller.py": "b2f094d5f87c260d78f76d138db2fcd15f21ef710c52b22ec9ef80b36148edd8",
+        "retained-lab.py": "bf5063c217e0f32523ed61e82e811b4b74f31db0df0f80057e19dca9cf9492ac",
+        "retained-shared-runner.py": "6161eaa9f1e93bd2f16a9734de2f17c52aade044b1cb6ec443ffa319dba1df02",
+        "snapshot-manifest.json": "9c4ea24af25a390f1b91865a273f11df3e485561dc2d6a3b220c95261959ea06"
+      },
+      "mechanical_passed": true,
+      "model": "GPT-6.1-Terra",
+      "native_revision": "7e601714320fd603cb86aa33b800d373542671f7",
+      "requested_model": "gpt-6.1-terra",
+      "scenario_digest": "3b2e644c0150f04921fcabe81ffe26dff29f89a6ec9edb554210d9b1dc35cc5a",
+      "scenario_version": 2,
+      "status": "completed",
+      "tool_calls": 12,
+      "turns": 8
+    },
+    {
+      "application_snapshot": "sha256:58b83fb01c8d2d91a8fc0d66ee869f5eedd9435779a2d302df2c385392201c5e",
+      "controller_sha256": "b2f094d5f87c260d78f76d138db2fcd15f21ef710c52b22ec9ef80b36148edd8",
+      "evidence": {
+        "command-events.jsonl": "651ca3de4a9efada537af5cfa5db4d290015a1d8be32741148d58c742ed2835a",
+        "mechanical-smoke/results.json": "a04d1cec966d6a807cd10868b01124ec20fcda33a640c4a11f5e09de4b91b713",
+        "model-responses.jsonl": "9d5f6c86d3f2dbcafa7dcc71a680b3b2239acfe265e66201ad34af7b1bea62b4",
+        "oracle.json": "9bf25f2c1498ae5bd03bd1ae889c515952c6aa971f0ae893890ec1a8a8223534",
+        "player-prompt.txt": "8ba21352e14bf9a08889c1eb01502983a3e316bbd959b43efbae2a2935a241c0",
+        "result.json": "e147ef181ea81d8740560b529f3e1491417e17f6c842e88ade6879f32f5aad00",
+        "retained-controller.py": "b2f094d5f87c260d78f76d138db2fcd15f21ef710c52b22ec9ef80b36148edd8",
+        "retained-lab.py": "bf5063c217e0f32523ed61e82e811b4b74f31db0df0f80057e19dca9cf9492ac",
+        "retained-shared-runner.py": "6161eaa9f1e93bd2f16a9734de2f17c52aade044b1cb6ec443ffa319dba1df02",
+        "snapshot-manifest.json": "70c47b04710e0f4a9acc025297e7d0b0666c27ccaa66d558688884ee8400902e"
+      },
+      "mechanical_passed": false,
+      "model": "gpt-6-luna",
+      "native_revision": "7e601714320fd603cb86aa33b800d373542671f7",
+      "requested_model": "gpt-6-luna",
+      "scenario_digest": "3b2e644c0150f04921fcabe81ffe26dff29f89a6ec9edb554210d9b1dc35cc5a",
+      "scenario_version": 2,
+      "status": "completed",
+      "tool_calls": 7,
+      "turns": 8
+    },
+    {
+      "application_snapshot": "sha256:4227e6c42a83a439c2e8b6fc283e5c99219340f610c0b3eb039f9484564aaddd",
+      "controller_sha256": "d6a62627dece28b55dfddcd5b9aca2d25cdd806d652ba35636efb246c16b872c",
+      "evidence": {
+        "command-events.jsonl": "79d7bbfde148aa63c6e214ded9b3ae497e88b9a1cb827a737f559990a31844b7",
+        "mechanical-smoke/results.json": "da88c69018ff77d6fd3c3e9a467e5fc0cee2976fb7875f1a2b6b9137fc2daae9",
+        "model-responses.jsonl": "d862f477d3426b08f2dec6ff2a3667444bd1c551db4e2c80cc9818f4d516da51",
+        "oracle.json": "156f44f7ee36cc9bddd86812ac2752763038d6ebe2bd7cdc46b6ca92f25bb2e9",
+        "player-prompt.txt": "cf9252802fb3aa02292d0379af7ade8db7978ebb3f9c78bf0d93fdfa5dbf69a5",
+        "result.json": "d89f5b2bcc6b8f13fbc92df90024cc437e81055b3523e93c34922350c3548e83",
+        "retained-controller.py": "d6a62627dece28b55dfddcd5b9aca2d25cdd806d652ba35636efb246c16b872c",
+        "retained-lab.py": "bf5063c217e0f32523ed61e82e811b4b74f31db0df0f80057e19dca9cf9492ac",
+        "retained-shared-runner.py": "6161eaa9f1e93bd2f16a9734de2f17c52aade044b1cb6ec443ffa319dba1df02",
+        "snapshot-manifest.json": "ea278bd547e1875dd182e523ad27d7b42766d71bd31faf8eda8188fc0aaa9fd5"
+      },
+      "mechanical_passed": true,
+      "model": "GPT-6.1-Terra",
+      "native_revision": "7e601714320fd603cb86aa33b800d373542671f7",
+      "requested_model": "gpt-6.1-terra",
+      "scenario_digest": "cd5b3f48f390fc33725b242ef44ebd768383ef2e57e88fd739ee9eab3cfc808b",
+      "scenario_version": 3,
+      "status": "completed",
+      "tool_calls": 10,
+      "turns": 6
+    },
+    {
+      "application_snapshot": "sha256:4227e6c42a83a439c2e8b6fc283e5c99219340f610c0b3eb039f9484564aaddd",
+      "controller_sha256": "d6a62627dece28b55dfddcd5b9aca2d25cdd806d652ba35636efb246c16b872c",
+      "evidence": {
+        "command-events.jsonl": "0b67305683ff975989d5e28e8c8d11bdc2dfeada0877e0dd9ea300472e09a121",
+        "mechanical-smoke/results.json": "da88c69018ff77d6fd3c3e9a467e5fc0cee2976fb7875f1a2b6b9137fc2daae9",
+        "model-responses.jsonl": "8e95fa702a48347c9869cb301c57a00ae582a244c12cfeb32a71f5e326122149",
+        "oracle.json": "156f44f7ee36cc9bddd86812ac2752763038d6ebe2bd7cdc46b6ca92f25bb2e9",
+        "player-prompt.txt": "cf9252802fb3aa02292d0379af7ade8db7978ebb3f9c78bf0d93fdfa5dbf69a5",
+        "result.json": "402a9c999e74e571370a64bc9158d52762786cb5f7b9243d6ee8263e2306c2ee",
+        "retained-controller.py": "d6a62627dece28b55dfddcd5b9aca2d25cdd806d652ba35636efb246c16b872c",
+        "retained-lab.py": "bf5063c217e0f32523ed61e82e811b4b74f31db0df0f80057e19dca9cf9492ac",
+        "retained-shared-runner.py": "6161eaa9f1e93bd2f16a9734de2f17c52aade044b1cb6ec443ffa319dba1df02",
+        "snapshot-manifest.json": "1c4dcdec52a0d639f4cee4031ae1d3b5df2dd6461b2a6c6bf3768d13f2abc1f3"
+      },
+      "mechanical_passed": true,
+      "model": "gpt-6-luna",
+      "native_revision": "7e601714320fd603cb86aa33b800d373542671f7",
+      "requested_model": "gpt-6-luna",
+      "scenario_digest": "cd5b3f48f390fc33725b242ef44ebd768383ef2e57e88fd739ee9eab3cfc808b",
+      "scenario_version": 3,
+      "status": "completed",
+      "tool_calls": 10,
+      "turns": 8
+    }
+  ]
+}

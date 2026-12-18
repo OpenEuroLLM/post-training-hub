@@ -50,3 +50,12 @@ the new one launches. This changes the diagnostic horizon explicitly; it neither
 repairs the two-update evidence nor permits reuse of quarantined RL checkpoints.
 Require the actual later-batch policy identity and native reload acknowledgement;
 three steps alone still do not prove that reload occurred.
+
+At 11:26 UTC the two-update run completed. Source inspection and the retained
+trace showed that already queued/in-flight groups can fill a third batch before
+the dispatcher pause takes effect. The three-update variant is therefore
+**prepared but not launched**. Repeating it would not reliably establish the
+missing in-loop reload. Prioritize the completed export's audit and reevaluation;
+a later reload test needs a reviewed workload or producer control that actually
+exercises that boundary. The two-update diagnostic remains inconclusive for
+in-loop reload and failed for the separate fixed-probe numerical qualification.
