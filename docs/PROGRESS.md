@@ -4,6 +4,12 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+Frozen source-adapter candidate **`a719a7b` passed all 3,758 CPU tests** with
+**100% of 13,027 statements and 4,506 branches**. Its independent 22-check source,
+JUnit and coverage audit and executable-exclusion audit passed. The
+[ledger](qualifications/a719a7b.json) binds the exact source and retained evidence;
+later native tracing and RL changes have separate focused qualification.
+
 The 18 December public-interface trials now pass the bounded synthetic workflow
 on LUMI (two nodes, one GCD each, `a719a7b`) and TensorWave (one node, eight GPUs,
 `95c9698`): interruption, collection, resume, checkpoint GPU roundtrip and two-item
