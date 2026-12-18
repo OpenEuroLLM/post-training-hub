@@ -112,6 +112,25 @@
       "result_file": "../../qualification/prime_rl/lumi/parity-9b-hf-transformers-tp4-20261218.json",
       "result_sha256": "aa5c0ee9bcba955a6bf1de7ce2376e8fd58c06f9cf40026c86111e56e4346be1",
       "limits_changed": false
+    },
+    "full_tp1": {
+      "status": "failed",
+      "actual_gpu_execution": true,
+      "source_commit": "b277914b9ba20e2e7fb7457fcba6843a22be6a77",
+      "capture_step": "24606091.14",
+      "targets": 356,
+      "result_file": "../../qualification/prime_rl/lumi/parity-9b-hf-transformers-tp1-20261218.json",
+      "result_sha256": "42b58eb17e2aad08a34b1cdd7567e2bbf0c93e979d5c8d7f28297a42fa39baba",
+      "limits_changed": false,
+      "additional_source": {
+        "base": "6cabb25503b30ca366d4cbfd502587c7966b4c98",
+        "commit": "b277914b9ba20e2e7fb7457fcba6843a22be6a77",
+        "tree": "0086fdae2f64e97dc7b130db4755f15b51fbeb19",
+        "patch": "HF_TRANSFORMERS_TOKENIZER.patch",
+        "patch_sha256": "fc43cc7989e4b04b0a013196d682c3b888f34937c97b73e128957490d1f6ab8c",
+        "purpose": "Add previously reviewed tokenizer-preservation repair;99focusedCPUtests. Exact candidate source2283entries verified beforecapture.",
+        "exact_tree_recreated": true
+      }
     }
   },
   "reviews": {
@@ -141,7 +160,7 @@
     "neon-readme.md": "fd49fcbd69681f2abe3bb4b47c94b5e8dc87ac5794164f9ed0214b9289c4d2a4"
   },
   "pending": [
-    "Preserved-HF TP1 full-model control under unchanged limits",
+    "Discriminating same-operand attention/GEMM comparison",
     "Numerically qualified full RL chain"
   ],
   "scientific_scope": "Tiny synthetic GPU execution and CPU evidence qualify only their stated wiring/observer/scorer contracts. The backend is an explicit unqualified numerical experiment; it does not repair the released checkpoint or relax native parity gates."

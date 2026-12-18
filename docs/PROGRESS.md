@@ -99,7 +99,10 @@ failed. The subsequent [preserved-HF Transformers TP4 trial](../qualification/pr
 completed capture and reload but failed fixed/reloaded numerical checks; its
 sampled rollout phase passed. Full trainer arrays match the earlier norm trial,
 and independent raw-vector/shared-head analysis again locates discrepancies
-before final normalization. A TP1 control is prepared under unchanged limits.
+before final normalization. The TP1 control also fails all three phases under unchanged limits; complete
+trainer arrays remain identical, and common-head checks again retain the gap.
+The next diagnostic isolates actual attention and GEMM operations. Allocation
+24606091 was released after evidence collection.
 TensorWave's [frozen-runtime 9B baseline](../qualification/prime_rl/tensorwave/README.md)
 also completed capture and reload but failed numerical checks. Its owned
 allocation 69451 was released after collection; no qualified RL chain is claimed.

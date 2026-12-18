@@ -37,3 +37,25 @@ The next control uses the preserved-HF sampler on one GPU. That removes tensor-
 parallel reductions and changes the GEMM shapes; vLLM attention and ROCm kernel
 dispatch still differ from the trainer. No acceptance limits have changed. These
 present-day experiments do not establish the cause of historical RL performance.
+
+## Single-GPU sampler follow-up
+
+The [TP1 control](parity-9b-hf-transformers-tp1-20261218.json) completed capture
+and reload but failed all three phases under the original limits. Mean absolute
+log-probability errors were 0.014679 (fixed), 0.015561 (reloaded), and 0.011425
+(rollout). Fixed/reloaded tails and several per-case means fail, including the
+rollout English mean of 0.020806 against 0.02. Removing tensor parallelism is
+insufficient.
+
+The candidate additionally includes the reviewed tokenizer-preservation repair;
+its patch and source are pinned separately. All eight complete fixed/reloaded
+trainer arrays still match TP4 exactly, along with token IDs, positions and masks.
+All 712 final-norm instances match HF arithmetic. Independent checks match 1,424
+selected vectors to 148 original tensor files and verify 326 input hashes; a
+shared FP32 head again reproduces native scores within 0.000067 while retaining
+the cross-engine discrepancy. No limits changed and no qualified RL launch follows.
+
+The next diagnostic compares actual attention operands and kernel outputs.
+On MI250X, the frozen inference backends do not provide a verified configuration-
+only switch to the trainer's FlashAttention2 path. Native attention/GEMM differences
+need direct measurement before another full-model trial.

@@ -1,0 +1,604 @@
+{
+  "schema_version": 1,
+  "kind": "prelude_9b_preserved_hf_transformers_tp1_variant",
+  "simulation": false,
+  "status": "failed",
+  "runtime_qualified": false,
+  "experiment_only": true,
+  "native_commit": "b277914b9ba20e2e7fb7457fcba6843a22be6a77",
+  "cluster": "lumi",
+  "capture_step": "24606091.14",
+  "capture_step_status": "COMPLETED",
+  "capture_step_exit_code": "0:0",
+  "source_archive_sha256": "b9194f6e28849a29bcf04c7ad591c90fe630422d2a0c478a46fae74e6bf4dc77",
+  "source_entries_verified": 2283,
+  "numerical_limits_changed": false,
+  "configuration": {
+    "sampler_tp": 1,
+    "trainer_fsdp_ranks": 4,
+    "preserve_hf_qwen3_ops": true,
+    "enable_hf_qwen3_rms_norm": false,
+    "epsilon": 1e-06,
+    "head_precision": "FP32 both engines",
+    "USE_HUB_KERNELS": "NO before imports",
+    "additional_source_change": "Preserve existing tokenizer PAD/special tokens; explicit candidate, not a TP-only source-identical rerun."
+  },
+  "phases": {
+    "fixed": {
+      "status": "failed",
+      "metrics": {
+        "importance_ratio_max": 1.1253659510152805,
+        "importance_ratio_mean": 0.9979989007179799,
+        "importance_ratio_min": 0.880893822078067,
+        "importance_ratio_population_std": 0.027163867972482745,
+        "max_abs_delta": 0.12681818008422852,
+        "mean_abs_delta": 0.014679231709522898,
+        "mean_pointwise_k3_fp64": 0.00037755800765440115,
+        "p50_abs_delta": 0.004901468753814697,
+        "p95_abs_delta": 0.06199169158935547,
+        "p99_abs_delta": 0.11810827255249023,
+        "signed_mean_delta": -0.002378657289674473,
+        "tokens": 114
+      },
+      "case_metrics": [
+        {
+          "case_id": "code",
+          "importance_ratio_max": 1.046832290215501,
+          "importance_ratio_mean": 1.0001861149875044,
+          "importance_ratio_min": 0.9582958537009145,
+          "importance_ratio_population_std": 0.02005636279160237,
+          "max_abs_delta": 0.04576873779296875,
+          "mean_abs_delta": 0.015236835926771164,
+          "mean_pointwise_k3_fp64": 0.0002008776356317034,
+          "p50_abs_delta": 0.01109778881072998,
+          "p95_abs_delta": 0.042598724365234375,
+          "p99_abs_delta": 0.04576873779296875,
+          "signed_mean_delta": -1.4762648127295755e-05,
+          "tokens": 22
+        },
+        {
+          "case_id": "english",
+          "importance_ratio_max": 1.1253659510152805,
+          "importance_ratio_mean": 1.00491131521931,
+          "importance_ratio_min": 0.9556669710783094,
+          "importance_ratio_population_std": 0.0285818282874164,
+          "max_abs_delta": 0.11810827255249023,
+          "mean_abs_delta": 0.014593212294857948,
+          "mean_pointwise_k3_fp64": 0.00040061377934583696,
+          "p50_abs_delta": 0.00330352783203125,
+          "p95_abs_delta": 0.04534578323364258,
+          "p99_abs_delta": 0.11810827255249023,
+          "signed_mean_delta": 0.004510701439964275,
+          "tokens": 30
+        },
+        {
+          "case_id": "finnish",
+          "importance_ratio_max": 1.0480519697582376,
+          "importance_ratio_mean": 0.9978587125711939,
+          "importance_ratio_min": 0.9365541443599897,
+          "importance_ratio_population_std": 0.026391945681518623,
+          "max_abs_delta": 0.06554794311523438,
+          "mean_abs_delta": 0.018397799887073536,
+          "mean_pointwise_k3_fp64": 0.0003564069098656968,
+          "p50_abs_delta": 0.006933689117431641,
+          "p95_abs_delta": 0.06199169158935547,
+          "p99_abs_delta": 0.06554794311523438,
+          "signed_mean_delta": -0.002497694338671863,
+          "tokens": 24
+        },
+        {
+          "case_id": "math",
+          "importance_ratio_max": 1.0160275781823342,
+          "importance_ratio_mean": 0.9913639893114911,
+          "importance_ratio_min": 0.880893822078067,
+          "importance_ratio_population_std": 0.02848439148952756,
+          "max_abs_delta": 0.12681818008422852,
+          "mean_abs_delta": 0.012075748904240563,
+          "mean_pointwise_k3_fp64": 0.0004750033071461164,
+          "p50_abs_delta": 0.00037880055606365204,
+          "p95_abs_delta": 0.11549758911132812,
+          "p99_abs_delta": 0.12681818008422852,
+          "signed_mean_delta": -0.009111013995655077,
+          "tokens": 38
+        }
+      ],
+      "limits": {
+        "max_abs_delta": 0.2,
+        "mean_abs_delta": 0.02,
+        "mean_pointwise_k3_fp64": 0.002,
+        "p99_abs_delta": 0.1
+      },
+      "failures": [
+        {
+          "group": "all",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.11810827255249023
+        },
+        {
+          "group": "english",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.11810827255249023
+        },
+        {
+          "group": "math",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.12681818008422852
+        },
+        {
+          "group": "trainer-0 / sampler-0",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.11810827255249023
+        },
+        {
+          "group": "trainer-1 / sampler-0",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.12681818008422852
+        }
+      ]
+    },
+    "reloaded": {
+      "status": "failed",
+      "metrics": {
+        "importance_ratio_max": 1.1216142944741592,
+        "importance_ratio_mean": 0.9958751199830295,
+        "importance_ratio_min": 0.8394720715938189,
+        "importance_ratio_population_std": 0.029987233526223546,
+        "max_abs_delta": 0.17498207092285156,
+        "mean_abs_delta": 0.015561237132172672,
+        "mean_pointwise_k3_fp64": 0.00047415083564132383,
+        "p50_abs_delta": 0.004536330699920654,
+        "p95_abs_delta": 0.07799434661865234,
+        "p99_abs_delta": 0.11476898193359375,
+        "signed_mean_delta": -0.004599030852611912,
+        "tokens": 114
+      },
+      "case_metrics": [
+        {
+          "case_id": "code",
+          "importance_ratio_max": 1.0634422365832918,
+          "importance_ratio_mean": 0.9884744099058557,
+          "importance_ratio_min": 0.8394720715938189,
+          "importance_ratio_population_std": 0.03934200797691422,
+          "max_abs_delta": 0.17498207092285156,
+          "mean_abs_delta": 0.022876942360943012,
+          "mean_pointwise_k3_fp64": 0.0009112573623325901,
+          "p50_abs_delta": 0.008288010954856873,
+          "p95_abs_delta": 0.06151103973388672,
+          "p99_abs_delta": 0.17498207092285156,
+          "signed_mean_delta": -0.012436847456476906,
+          "tokens": 22
+        },
+        {
+          "case_id": "english",
+          "importance_ratio_max": 1.1216142944741592,
+          "importance_ratio_mean": 1.002701004524745,
+          "importance_ratio_min": 0.9249696557349568,
+          "importance_ratio_population_std": 0.029990094192428835,
+          "max_abs_delta": 0.11476898193359375,
+          "mean_abs_delta": 0.013696363301520856,
+          "mean_pointwise_k3_fp64": 0.00043691073566716487,
+          "p50_abs_delta": 0.0020508915185928345,
+          "p95_abs_delta": 0.07799434661865234,
+          "p99_abs_delta": 0.11476898193359375,
+          "signed_mean_delta": 0.002264093789077985,
+          "tokens": 30
+        },
+        {
+          "case_id": "finnish",
+          "importance_ratio_max": 1.0471667865632879,
+          "importance_ratio_mean": 0.9932664612375491,
+          "importance_ratio_min": 0.9216263038001014,
+          "importance_ratio_population_std": 0.034127830794525166,
+          "max_abs_delta": 0.08161544799804688,
+          "mean_abs_delta": 0.024200392654165626,
+          "mean_pointwise_k3_fp64": 0.0006257100563788347,
+          "p50_abs_delta": 0.012864112854003906,
+          "p95_abs_delta": 0.07929372787475586,
+          "p99_abs_delta": 0.08161544799804688,
+          "signed_mean_delta": -0.007359248818829656,
+          "tokens": 24
+        },
+        {
+          "case_id": "math",
+          "importance_ratio_max": 1.0201517626507672,
+          "importance_ratio_mean": 0.9964184593340262,
+          "importance_ratio_min": 0.9118798789343505,
+          "importance_ratio_population_std": 0.016818520080137695,
+          "max_abs_delta": 0.09224700927734375,
+          "mean_abs_delta": 0.007341788904772042,
+          "mean_pointwise_k3_fp64": 0.000154767628123341,
+          "p50_abs_delta": 0.0005383044481277466,
+          "p95_abs_delta": 0.0355374813079834,
+          "p99_abs_delta": 0.09224700927734375,
+          "signed_mean_delta": -0.003736308294097207,
+          "tokens": 38
+        }
+      ],
+      "limits": {
+        "max_abs_delta": 0.2,
+        "mean_abs_delta": 0.02,
+        "mean_pointwise_k3_fp64": 0.002,
+        "p99_abs_delta": 0.1
+      },
+      "failures": [
+        {
+          "group": "all",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.11476898193359375
+        },
+        {
+          "group": "code",
+          "limit": 0.02,
+          "metric": "mean_abs_delta",
+          "observed": 0.022876942360943012
+        },
+        {
+          "group": "code",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.17498207092285156
+        },
+        {
+          "group": "english",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.11476898193359375
+        },
+        {
+          "group": "finnish",
+          "limit": 0.02,
+          "metric": "mean_abs_delta",
+          "observed": 0.024200392654165626
+        },
+        {
+          "group": "trainer-0 / sampler-0",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.11476898193359375
+        },
+        {
+          "group": "trainer-2 / sampler-0",
+          "limit": 0.02,
+          "metric": "mean_abs_delta",
+          "observed": 0.024200392654165626
+        },
+        {
+          "group": "trainer-3 / sampler-0",
+          "limit": 0.02,
+          "metric": "mean_abs_delta",
+          "observed": 0.022876942360943012
+        },
+        {
+          "group": "trainer-3 / sampler-0",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.17498207092285156
+        }
+      ]
+    },
+    "rollout": {
+      "status": "failed",
+      "metrics": {
+        "importance_ratio_max": 1.0781949450980224,
+        "importance_ratio_mean": 0.9984826378042208,
+        "importance_ratio_min": 0.9081130237354481,
+        "importance_ratio_population_std": 0.02001418088050416,
+        "max_abs_delta": 0.09638643264770508,
+        "mean_abs_delta": 0.011424880683847505,
+        "mean_sampled_action_k3_fp64": 0.00020369678720089346,
+        "p50_abs_delta": 0.003965854644775391,
+        "p95_abs_delta": 0.04047834873199463,
+        "p99_abs_delta": 0.08041906356811523,
+        "signed_mean_delta": -0.0017210589829801393,
+        "tokens": 128
+      },
+      "case_metrics": [
+        {
+          "case_id": "code",
+          "importance_ratio_max": 1.053398393967922,
+          "importance_ratio_mean": 0.9995617353037392,
+          "importance_ratio_min": 0.9603299566475891,
+          "importance_ratio_population_std": 0.016079830070702426,
+          "max_abs_delta": 0.05202150344848633,
+          "mean_abs_delta": 0.010390034562988149,
+          "mean_sampled_action_k3_fp64": 0.00012875899794154958,
+          "p50_abs_delta": 0.008249521255493164,
+          "p95_abs_delta": 0.04047834873199463,
+          "p99_abs_delta": 0.05202150344848633,
+          "signed_mean_delta": -0.0005670236942023621,
+          "tokens": 32
+        },
+        {
+          "case_id": "english",
+          "importance_ratio_max": 1.0375275822308314,
+          "importance_ratio_mean": 0.9926778053440871,
+          "importance_ratio_min": 0.9081130237354481,
+          "importance_ratio_population_std": 0.02855857002451579,
+          "max_abs_delta": 0.09638643264770508,
+          "mean_abs_delta": 0.02080647741104258,
+          "mean_sampled_action_k3_fp64": 0.00045028512657567987,
+          "p50_abs_delta": 0.016500234603881836,
+          "p95_abs_delta": 0.08041906356811523,
+          "p99_abs_delta": 0.09638643264770508,
+          "signed_mean_delta": -0.007772479782488517,
+          "tokens": 32
+        },
+        {
+          "case_id": "finnish",
+          "importance_ratio_max": 1.0566323803961193,
+          "importance_ratio_mean": 0.9988486408917647,
+          "importance_ratio_min": 0.969843486185989,
+          "importance_ratio_population_std": 0.01698034030930863,
+          "max_abs_delta": 0.05508685111999512,
+          "mean_abs_delta": 0.011706608491294901,
+          "mean_sampled_action_k3_fp64": 0.00014352516404824683,
+          "p50_abs_delta": 0.007942289113998413,
+          "p95_abs_delta": 0.030620574951171875,
+          "p99_abs_delta": 0.05508685111999512,
+          "signed_mean_delta": -0.0012948842722835252,
+          "tokens": 32
+        },
+        {
+          "case_id": "math",
+          "importance_ratio_max": 1.0781949450980224,
+          "importance_ratio_mean": 1.002842369677292,
+          "importance_ratio_min": 0.9994781457427357,
+          "importance_ratio_population_std": 0.01363023036245285,
+          "max_abs_delta": 0.07528829574584961,
+          "mean_abs_delta": 0.002796402270064391,
+          "mean_sampled_action_k3_fp64": 9.221786023809758e-05,
+          "p50_abs_delta": 5.958470865152776e-06,
+          "p95_abs_delta": 0.00900357961654663,
+          "p99_abs_delta": 0.07528829574584961,
+          "signed_mean_delta": 0.0027501518170538475,
+          "tokens": 32
+        }
+      ],
+      "limits": {
+        "max_abs_delta": 0.2,
+        "mean_abs_delta": 0.02,
+        "mean_sampled_action_k3_fp64": 0.002,
+        "p99_abs_delta": 0.1
+      },
+      "failures": [
+        {
+          "group": "english",
+          "limit": 0.02,
+          "metric": "mean_abs_delta",
+          "observed": 0.02080647741104258
+        },
+        {
+          "group": "trainer-0 / sampler-0",
+          "limit": 0.02,
+          "metric": "mean_abs_delta",
+          "observed": 0.02080647741104258
+        }
+      ]
+    }
+  },
+  "reload": {
+    "after": "reloaded",
+    "before": "fixed",
+    "changed_score_tokens": 114,
+    "load_receipts": "fresh"
+  },
+  "hidden_analysis_status": "completed",
+  "evidence_sha256": {
+    "hf-transformers-tp1-request.json": "5bae9e9bd84006ba9b146bff92cc41d8b26955d5149188d9704c3fd3e544c2a7",
+    "hf-transformers-tp1-runtime.json": "e6b5b1df65b056861b29a951331c79b7f9306517c33ecf10411da22d684bcad2",
+    "run-hf-transformers-b277914.sh": "1038744fee2e0b6130be955066d662f14f8e20f01bc7a15f10891a52705e1f06",
+    "collected-tp1/plan.json": "9856feea14c85c7c19e04c210b053022ee9e39ad40994671f01f37c58ed1ebd6",
+    "tp1-report-v1/report.json": "c0fd00dce6114850f895bd1982842676acad4e9cae7b84f0bf222e592a66c95b",
+    "tp1-independent-scored-audit-v1.json": "99e21ac0786cc6b923b8a3053a39d0ece124e8acc36768244859f2dfd3021146",
+    "tp1-raw-byte-audit-v1.json": "fe12bd14682ee24790b02d7c4319d0e1e8ce62cb740d93f9e966e5ce19a87d4c",
+    "tp1-trainer-stability-v1.json": "9536de91702c0ab35d74922adaba1795f39b69f9434f67d632ed2f1b426c8173",
+    "audit-tp1-analysis.py": "4b55536d7da9491274077b0055ab08a62d8bc74d08d87e5dccbf90874b458acd",
+    "verify_tp1_raw_selected.py": "ffa245882505e96f0f6a0302b9c7c9e776728cc29873bce5a938da6357a42bed",
+    "hf-transformers-tp1-analysis-v1/scored.json": "64c896b798d067b351e86224d64207bc5676e8df48e4bdb174aa6d295d931a6b",
+    "hf-transformers-tp1-analysis-v1/joined/join.json": "1c14d02ff69a3660a8c455fceff7f608e3d25cb7d6c5f3b23228ec1a1b5995ca"
+  },
+  "interpretation": "Native capture and reload complete, but all three phases fail original per-case/tail gates. Removing sampler TP reductions is insufficient; attention and runtime GEMM remain distinct. No qualified RL launch follows.",
+  "controller_elapsed_seconds": 850.6743311882019,
+  "capture_step_elapsed_seconds": 851,
+  "analysis_step": "24606091.16",
+  "hidden_analysis": {
+    "targets": 356,
+    "instances": 712,
+    "selected_vectors": 1424,
+    "verified_native_journals": 15,
+    "norm_classes": {
+      "trainer/torch.distributed.fsdp._fully_shard._fsdp_init.FSDPQwen3RMSNorm": 356,
+      "sampler/transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm": 356
+    },
+    "norm_reference_exact_rows": {
+      "fixed/trainer/no_residual_operand_dtype_gamma": 114,
+      "fixed/trainer/no_residual_fp32_gamma": 0,
+      "fixed/trainer/no_residual_rounded_normalized_checkpoint_gamma": 114,
+      "fixed/trainer/no_residual_fp32_multiply_rounded_gamma": 0,
+      "fixed/sampler/no_residual_operand_dtype_gamma": 114,
+      "fixed/sampler/no_residual_fp32_gamma": 0,
+      "fixed/sampler/no_residual_rounded_normalized_checkpoint_gamma": 114,
+      "fixed/sampler/no_residual_fp32_multiply_rounded_gamma": 0,
+      "reloaded/trainer/no_residual_operand_dtype_gamma": 114,
+      "reloaded/trainer/no_residual_fp32_gamma": 0,
+      "reloaded/trainer/no_residual_rounded_normalized_checkpoint_gamma": 114,
+      "reloaded/trainer/no_residual_fp32_multiply_rounded_gamma": 0,
+      "reloaded/sampler/no_residual_operand_dtype_gamma": 114,
+      "reloaded/sampler/no_residual_fp32_gamma": 0,
+      "reloaded/sampler/no_residual_rounded_normalized_checkpoint_gamma": 114,
+      "reloaded/sampler/no_residual_fp32_multiply_rounded_gamma": 0,
+      "rollout/trainer/no_residual_operand_dtype_gamma": 128,
+      "rollout/trainer/no_residual_fp32_gamma": 0,
+      "rollout/trainer/no_residual_rounded_normalized_checkpoint_gamma": 128,
+      "rollout/trainer/no_residual_fp32_multiply_rounded_gamma": 0,
+      "rollout/sampler/no_residual_operand_dtype_gamma": 128,
+      "rollout/sampler/no_residual_fp32_gamma": 0,
+      "rollout/sampler/no_residual_rounded_normalized_checkpoint_gamma": 128,
+      "rollout/sampler/no_residual_fp32_multiply_rounded_gamma": 0
+    },
+    "shared_head_vs_native": {
+      "fixed/trainer": {
+        "count": 114,
+        "mean": 8.265177408854166e-06,
+        "max": 6.67572021484375e-05,
+        "p99_linear": 5.76400756835938e-05
+      },
+      "fixed/sampler": {
+        "count": 114,
+        "mean": 8.978275377956921e-06,
+        "max": 6.4849853515625e-05,
+        "p99_linear": 4.843235015869143e-05
+      },
+      "reloaded/trainer": {
+        "count": 114,
+        "mean": 8.649993361088268e-06,
+        "max": 6.29425048828125e-05,
+        "p99_linear": 4.57763671875e-05
+      },
+      "reloaded/sampler": {
+        "count": 114,
+        "mean": 8.999372080883436e-06,
+        "max": 6.461143493652344e-05,
+        "p99_linear": 5.021572113037112e-05
+      },
+      "rollout/trainer": {
+        "count": 128,
+        "mean": 8.009374141693115e-06,
+        "max": 4.57763671875e-05,
+        "p99_linear": 4.04167175292969e-05
+      },
+      "rollout/sampler": {
+        "count": 128,
+        "mean": 7.178606466595738e-06,
+        "max": 4.1484832763671875e-05,
+        "p99_linear": 3.543496131896974e-05
+      }
+    },
+    "common_head_absolute_target_delta": {
+      "fixed/0": {
+        "count": 114,
+        "mean": 0.014675976937277275,
+        "max": 0.12677574157714844,
+        "p99_linear": 0.11779151916503908
+      },
+      "reloaded/0": {
+        "count": 114,
+        "mean": 0.015560200339869448,
+        "max": 0.17498207092285156,
+        "p99_linear": 0.11182785034179699
+      },
+      "rollout/0": {
+        "count": 128,
+        "mean": 0.01142282783985138,
+        "max": 0.09636306762695312,
+        "p99_linear": 0.07900598526000979
+      }
+    },
+    "raw_byte_audit": {
+      "schema_version": 1,
+      "kind": "independent_raw_hidden_to_selected_byte_audit",
+      "simulation": false,
+      "input_files_sha256_verified": 326,
+      "raw_tensor_files_reopened_for_selected_rows": 148,
+      "instances_verified": 712,
+      "operand_vectors_byte_equal": 1424,
+      "input_ids_and_positions_verified": 712,
+      "method": "Independent standard-library safetensors header/byte-offset reader; every selected BF16 row byte-for-byte against original capture, plus original ID/position. All join input file digests verified.",
+      "script_sha256": "ffa245882505e96f0f6a0302b9c7c9e776728cc29873bce5a938da6357a42bed"
+    },
+    "scope": "All selected final-norm rows match HF arithmetic. Common FP32 head reproduces native scores within0.000067; gaps remain before final normalization. Descriptive common-head p99 uses linear interpolation, original acceptance remains nearest-rank."
+  },
+  "trainer_stability_vs_tp4": {
+    "fixed": {
+      "english": {
+        "identical_fields": [
+          "token_ids",
+          "position_ids",
+          "loss_mask",
+          "trainer_logprobs"
+        ],
+        "positions": 1123
+      },
+      "math": {
+        "identical_fields": [
+          "token_ids",
+          "position_ids",
+          "loss_mask",
+          "trainer_logprobs"
+        ],
+        "positions": 1110
+      },
+      "finnish": {
+        "identical_fields": [
+          "token_ids",
+          "position_ids",
+          "loss_mask",
+          "trainer_logprobs"
+        ],
+        "positions": 1103
+      },
+      "code": {
+        "identical_fields": [
+          "token_ids",
+          "position_ids",
+          "loss_mask",
+          "trainer_logprobs"
+        ],
+        "positions": 1101
+      }
+    },
+    "reloaded": {
+      "english": {
+        "identical_fields": [
+          "token_ids",
+          "position_ids",
+          "loss_mask",
+          "trainer_logprobs"
+        ],
+        "positions": 1123
+      },
+      "math": {
+        "identical_fields": [
+          "token_ids",
+          "position_ids",
+          "loss_mask",
+          "trainer_logprobs"
+        ],
+        "positions": 1110
+      },
+      "finnish": {
+        "identical_fields": [
+          "token_ids",
+          "position_ids",
+          "loss_mask",
+          "trainer_logprobs"
+        ],
+        "positions": 1103
+      },
+      "code": {
+        "identical_fields": [
+          "token_ids",
+          "position_ids",
+          "loss_mask",
+          "trainer_logprobs"
+        ],
+        "positions": 1101
+      }
+    }
+  },
+  "trainer_stability_scope": "All four complete fixed/reloaded sequences,4437positions perphase, match tokens, positions, loss masks and trainerlogprobs exactly; no claim of all unobserved arithmetic being unchanged.",
+  "control_archive": {
+    "bytes": 350773910,
+    "files": 356,
+    "sha256": "aa3465b3bcad6ba82d976e27ae555771259b970f9a72a1c28101d713646c2dd2",
+    "remote_local_byte_digest_match": true,
+    "archive_attempt": "24606091.18 created complete archive but failed receipt hashing on nodePython lackinghashlib.file_digest; .19 sha256sum pluslocalPython3.12 independently verify finished archive. Original failure retained."
+  },
+  "allocation_released": true
+}
