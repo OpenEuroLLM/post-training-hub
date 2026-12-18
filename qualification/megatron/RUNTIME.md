@@ -39,7 +39,9 @@ python verify_hf_roundtrip.py --source "$released_model" \
 
 The native example uses an absolute tolerance of 0.1. The separate verifier
 requires exact dtype, shape, key set and tensor values, with per-tensor hashes.
-Its CPU fault tests cover changed weights, dtype changes and missing tensors.
+The [CPU fault checks](cpu-roundtrip-verifier-20261218.json) cover changed
+weights/dtypes, missing or extra tensors, signed-zero changes, scientific config
+drift, and equivalent single-file versus sharded checkpoints.
 
 For a disk checkpoint reload, repeat the native command with
 `--megatron-load-path "$evidence/megatron"`, a fresh output directory, and run the

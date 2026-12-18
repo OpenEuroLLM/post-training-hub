@@ -1,0 +1,17 @@
+{
+  "scope": "CPU serialized checkpoint verifier fault injection; no model execution",
+  "passed": true,
+  "cases": {
+    "exact_scalar_and_vector": true,
+    "changed_weight_rejected": true,
+    "changed_dtype_rejected": true,
+    "missing_key_rejected": true,
+    "unexpected_key_rejected": true,
+    "negative_zero_rejected": true,
+    "epsilon_drift_rejected": true,
+    "single_to_sharded_exact": true
+  },
+  "torch": "2.10.0+cpu",
+  "probe_sha256": "2f8ae8f13793e756d086284487790f35f5b0f33e5a42194006dcaa788a449a2c",
+  "verifier_sha256": "0301e15c5fa9ed736f35061bf689bdc01af04d9149d978dc839c7d4dd6dc902d"
+}
