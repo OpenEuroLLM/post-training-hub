@@ -23,9 +23,11 @@ producer tracing now records per-rank runtime, actual loss inputs and phase
 memory, with explicit limits; enable it on a new run for capacity qualification.
 
 The [dated RL proposal](../models/prelude/next/rl/2026-12-18-nibble-rl/README.md)
-has three native CPU-prepared components and a Neon-written human guide. Native
-loss differences and a reproduced teacher-response parser defect remain explicit;
-producer corrections and trainer/sampler parity qualification are underway.
+has three native CPU-prepared components and a Neon-written human guide. The additive native
+distillation patch now fixes teacher-response parsing and exposes independently
+validated reference-KL controls; 97 native and 33 recipe/reward CPU tests pass.
+Native-default and beta-0.2 variants remain separate. Real teacher services, GPU
+RL and trainer/sampler numerical agreement still require qualification.
 
 TensorWave exposed an unnecessarily restrictive hub `fsspec>=2026.9` floor that
 conflicted with native `datasets==5.0`. The floor is now `>=2026.4`; all 41 actual
