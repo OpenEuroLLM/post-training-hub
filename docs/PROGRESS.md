@@ -4,7 +4,22 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
-LUMI is stopped for the night at Jonathan's request. Allocation **24590510** was
+Internal experiments now use dates plus descriptive tags; public release versions
+remain independent. The next RL investigation is a dated Nibbling adaptation
+starting from released Prelude v0.1, with retained historical RL comparators.
+
+The GitHub CPU job for `c48da51` passed 3,745 tests at 100% coverage, then failed
+before its Transformers 5.2 compatibility tests because that environment's lock
+file omitted the new `ijson` dependency. The lock is refreshed and the exact
+compatibility subset passes locally: **114 tests**. This repairs environment
+resolution; the original failing workflow remains retained.
+
+Jonathan resumed LUMI on 18 December and requested end-to-end testing on both
+LUMI and TensorWave. Live access, assets and runtimes are being refreshed before
+new owned allocations. Real Prelude 9B/64K capacity, all-device distributed
+training and the new public-controller GPU path remain unqualified until tested.
+
+The prior overnight pause remains preserved: allocation **24590510** was
 cancelled after 8 minutes 28 seconds; its queue is empty. Public-interface trial
 01 found a qualification-harness manifest-read race, now covered by a regression.
 Trial 02 reached native preprocessing and distributed startup before the user

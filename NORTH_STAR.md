@@ -9,7 +9,30 @@ guidance rather than a delivery constraint.
 
 ## Current product direction
 
-Current direction, 17 December evening: stop LUMI for the night and continue
+Naming decision, 18 December: use UTC dates plus descriptive tags for new internal
+experiments, for example `2026-12-18-nibble-rl`. Public release versions such as
+`v0.1` identify released artifacts independently of experiment ordering. Keep
+historical SFT v3 and RL Run 3 names as explicit aliases, preserve their original
+records, and record checkpoint ancestry by immutable identity. Dates provide
+browsing order; they do not imply lineage, scientific priority or release status.
+
+Explore the Nibbling RL methods from Baseten starting from the released Prelude
+v0.1 checkpoint. Compare against the retained Prelude RL variants using the same
+held-out evaluation choices; record exact settings and differences from the
+article. Prefer Prime-RL where it supports the method. Keep unsupported trainer,
+teacher, environment and hardware features explicit rather than calling an
+adaptation an exact reproduction.
+
+Current direction, 18 December: resume LUMI testing and get the same end-to-end
+workflow working on LUMI and TensorWave. Refresh live scheduler/runtime/assets;
+exercise public preparation, training, recovery, collection, checkpoint loading
+and native evaluation. Measure real Prelude 9B/64K fit and performance rather
+than assuming FSDP or ZeRO-3 is suitable. Keep native science separate from site
+settings, use one owned allocation per active site, and retain comparable inputs
+and environment evidence. Context reductions or strategy changes are explicit
+variants. This supersedes the overnight execution pause below.
+
+Prior direction, 17 December evening: stop LUMI for the night and continue
 locally. Allocation 24590510 was cancelled and its queue is empty; the interrupted
 new-interface trial remains incomplete. Do not resume cluster work without a new
 instruction. Remove prototype restrictions such as tiny input files, row counts
@@ -30,7 +53,7 @@ This preparation does not authorize restarting LUMI tonight.
 ## Prior decisions and retained milestones
 
 The entries below record earlier instructions and results. Current execution
-permission is the local-only instruction above.
+permission is the 18 December two-site testing instruction above.
 
 Usability correction, 17 December: the everyday SFT loop is **edit a run → run it
 → inspect or resume its attempt**. The public command owns preparation, native

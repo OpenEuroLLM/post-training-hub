@@ -4,12 +4,14 @@ Read `NORTH_STAR.md`, `docs/SPEC.md`, and `docs/PROGRESS.md` when starting or
 reorienting. Current instructions below supersede historical execution permissions
 recorded in progress notes or inherited chat history.
 
-**Current execution status, 17 December evening: LOCAL WORK ONLY.** Jonathan
-stopped LUMI for the night. Owned allocation 24590510 is cancelled and the queue
-is empty. His later request is to prepare locally for a full real-scale Prelude
-training test **in the morning**; it does not restart LUMI tonight. No SSH probes,
-allocations or GPU work until he explicitly resumes it. Retain the interrupted
-new-interface trial as incomplete.
+**Current execution status, 18 December: LUMI AND TENSORWAVE TESTING AUTHORIZED.**
+Jonathan explicitly resumed LUMI and requested end-to-end workflows on both
+clusters. Refresh live access, scheduler, assets and runtime before acting. Use
+one centrally owned, bounded allocation per active site, write only in dedicated
+user workspaces, and release resources when testing ends. Measure Prelude 9B/64K
+capacity with the proposed ZeRO-3 profile; any changed context or strategy is an
+explicit experiment. The prior overnight pause and cancelled allocation 24590510
+remain historical evidence; their incomplete trial is not a new success.
 
 Remove tiny prototype input/output caps from actual training workflows. Keep
 bounded test fixtures and explicit user-selected subsets. Stream data and evidence

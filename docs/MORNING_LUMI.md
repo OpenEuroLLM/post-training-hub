@@ -4,9 +4,9 @@ Qualify the [Stage 1 scale candidate](../models/prelude/next/sft/prelude-v01-sca
 
 ## Status and operating rules
 
-- **LUMI is stopped for the night (17 December).** Resume remote execution only after renewed instruction.
+- **LUMI testing resumed by instruction on 18 December.** Refresh live access, assets and scheduler state; the same end-to-end workflow is also being prepared on TensorWave.
 - **Current qualification state:** The prior [two-node result](../qualification/lumi/two_node/RESULTS.md) used a tiny synthetic model (1 GCD/node) and does not qualify 9B weights, 64K sequences, ZeRO-3, or the new public controller. Public-interface trial 01 failed on a harness read race (now fixed) and trial 02 was stopped for the night; neither is a completed qualification. **No 8-node production launch is authorized.**
-- **Allocation discipline:** One operator owns allocation creation and cleanup. Keep at most one owned allocation active at a time, and leave other users' jobs and scratch files alone.
+- **Allocation discipline:** One operator owns allocation creation and cleanup. Keep at most one owned allocation per active site, and leave other users' jobs and scratch files alone.
 
 ## 1. Before reserving GPUs
 
