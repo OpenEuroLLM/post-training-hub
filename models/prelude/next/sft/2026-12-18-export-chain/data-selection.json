@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "purpose": "bounded real-data pipeline execution only",
+  "dataset": {
+    "repository": "OpenEuroLLM/prelude-v0.1-phase-1",
+    "revision": "54bbe51c9e63a6f7151bbc055dca95861f4c39f7",
+    "shard": "data/train-00000-of-00047.parquet",
+    "original_rows": 32
+  },
+  "quality_review": {
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "reviewed_rows": 6,
+    "selected_source_row_indices": [
+      5,
+      24
+    ],
+    "rejected_source_row_indices": [
+      7,
+      21,
+      27,
+      28
+    ],
+    "full_record_review": true,
+    "license_status": "row labels only; original rights and synthetic generator lineage unverified"
+  },
+  "selected_file": {
+    "sha256": "3043a03c3ce00a7477ec29bcaaf055c60c2c5eb4d46a905cceb486e285131fb4",
+    "bytes": 11825,
+    "rows": 2
+  },
+  "admission": "experiment_only",
+  "release_eligible": false,
+  "decision": "Retain original rows without editing answers; exclude reviewed rejects and unscreened non-allowlisted rows for this named runtime test. This does not admit the full source or establish held-out model quality.",
+  "reviews": {
+    "row-05": {
+      "request_sha256": "f6cdbcd346f20350a13b29bf2862333c7f66f8d4450d8c61b57518c6a3ea6994",
+      "response_sha256": "6ad3ac7ef75f5c7ce48ac537d259e2306fc1e1d4d8193b608c91fb97a224fe60",
+      "disposition": "accept_for_bounded_test"
+    },
+    "row-07": {
+      "request_sha256": "2229775b25e1ed27f582cb5378befe379e6cfc5766f66b149d5b59025e5e3ba0",
+      "response_sha256": "e42d6c83a55b93891e03994bd3ebd3028ba71989f9a19f078c3e1eec4fb3d72f",
+      "disposition": "reject"
+    },
+    "row-21": {
+      "request_sha256": "784958fa38b105c23af980eb355885aeca83f64e3ef2e3d998ecc8be16db4056",
+      "response_sha256": "535bc450fcbf8e6f78f0fc5aedcc772a88003865e8f57572b38708462fe51575",
+      "disposition": "reject"
+    },
+    "row-24": {
+      "request_sha256": "4f2577c38f700670fa09b411ba1602c51afc34d6570afec7a75761cf80ce1b29",
+      "response_sha256": "9dc38dc89bc211e93616cbc27a5077b805c7430b468813ad3a0541cdbe9c9183",
+      "disposition": "accept_for_bounded_test"
+    },
+    "row-27": {
+      "request_sha256": "62e2920fba3bda5da540a711a6e1059af1d6995bc9e2f9aab16588d95ef76974",
+      "response_sha256": "85be277f8e3bc7144d2577509d4a94cbc165f795a311442c4b5b56e2659eadca",
+      "disposition": "reject"
+    },
+    "row-28": {
+      "request_sha256": "9298377ec58cadaf0a61c6fac442c53e5018a1db90f1d6526d4c563f7b06a5ee",
+      "response_sha256": "b2216de6521a325968605fe932f20857f7564b2e22072d657f6f7854f8cc50f9",
+      "disposition": "reject"
+    }
+  },
+  "license_policy_sha256": "d6b0682d86ccccee571f8245690fd1065dd993a2bcef90cd9d8ad1f6cbbedbef"
+}
