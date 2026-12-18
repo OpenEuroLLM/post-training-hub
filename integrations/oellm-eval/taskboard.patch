@@ -4784,10 +4784,10 @@ index 0000000..f69e155
 +    raise SystemExit(main())
 diff --git a/oellm/posttrain_routes.py b/oellm/posttrain_routes.py
 new file mode 100644
-index 0000000..286c84c
+index 0000000..a3f2585
 --- /dev/null
 +++ b/oellm/posttrain_routes.py
-@@ -0,0 +1,624 @@
+@@ -0,0 +1,682 @@
 +"""Run bounded native lm-eval tasks and retain their per-item scores.
 +
 +Task authors supply native YAML referring to local JSON/JSONL snapshots. This
@@ -5138,7 +5138,7 @@ index 0000000..286c84c
 +        "--num_fewshot",
 +        str(job["num_fewshot"]),
 +        "--samples",
-+        sample_file.read_text(),
++        str(sample_file.resolve()),
 +        "--log_samples",
 +        "--output_path",
 +        str(output),
@@ -5283,6 +5283,61 @@ index 0000000..286c84c
 +    return output
 +
 +
++def _validate_likelihoods(row, task, simulation):
++    """A finite accuracy can conceal NaN logits; inspect retained MCQ responses."""
++    if task.get("output_type") != "multiple_choice":
++        return
++    raw, filtered = row.get("resps"), row.get("filtered_resps")
++    if simulation and raw is None and filtered is None:
++        return  # Explicit scalar-only CPU fixtures remain supported.
++    _need(
++        isinstance(raw, list)
++        and raw
++        and isinstance(filtered, list)
++        and len(raw) == len(filtered),
++        "Native MCQ responses are missing or malformed",
++    )
++    arguments = row.get("arguments")
++    _need(
++        isinstance(arguments, (list, dict)) and len(arguments) == len(raw),
++        "Native MCQ likelihood count differs from retained request arguments",
++    )
++    if isinstance(arguments, dict):
++        _need(
++            set(arguments) == {f"gen_args_{i}" for i in range(len(raw))}
++            and all(
++                isinstance(value, dict) and set(value) == {"arg_0", "arg_1"}
++                for value in arguments.values()
++            ),
++            "Native MCQ retained request arguments are malformed",
++        )
++    pairs = []
++    for repeats in raw:
++        _need(isinstance(repeats, list) and repeats, "Native MCQ repetitions are missing")
++        pairs.extend(repeats)
++    pairs.extend(filtered)
++    for pair in pairs:
++        _need(
++            isinstance(pair, list) and len(pair) == 2,
++            "Native MCQ likelihood response must be a score/greedy pair",
++        )
++        _need(
++            type(pair[1]) is bool
++            or type(pair[1]) is str
++            and pair[1] in ("True", "False"),
++            "Native MCQ greedy flag is malformed",
++        )
++        score = pair[0]
++        try:
++            finite = type(score) in (int, float, str) and math.isfinite(float(score))
++        except (ValueError, OverflowError):
++            finite = False
++        _need(
++            finite,
++            "Nonfinite or invalid native MCQ likelihood; scalar accuracy is insufficient",
++        )
++
++
 +def normalize(output):
 +    """Retain native per-item metrics; missing work stays infrastructure loss."""
 +    output = Path(output)
@@ -5315,30 +5370,33 @@ index 0000000..286c84c
 +            status == attempt["jobs"][index] and status["benchmark"] == job["benchmark"],
 +            "Process/attempt job mismatch",
 +        )
++        task = yaml.load(Path(job["task_file"]).read_text(), Loader=_TaskLoader)
 +        expected = {s["doc_id"]: s for s in job["samples"]}
 +        values, seen = {}, set()
 +        for path in sorted((root / "outputs").rglob("samples_*.jsonl")):
 +            files[str(path.relative_to(output))] = file_identity(path)
-+            for line in path.read_text().splitlines():
-+                if not line.strip():
-+                    continue
-+                row = json.loads(line)
-+                doc_id = row["doc_id"]
-+                _need(
-+                    type(doc_id) is int and doc_id in expected and doc_id not in seen,
-+                    "Unexpected or duplicate native sample",
-+                )
-+                seen.add(doc_id)
-+                _need(
-+                    identity(row["doc"]) == expected[doc_id]["document_sha256"],
-+                    "Native document differs from the fixed subset",
-+                )
-+                value = row.get(job["metric"])
-+                _need(
-+                    type(value) in (float, int) and math.isfinite(value),
-+                    "Missing/nonfinite per-item native metric; do not infer from aggregates",
-+                )
-+                values[expected[doc_id]["item_id"]] = value
++            with path.open() as stream:
++                for line in stream:
++                    if not line.strip():
++                        continue
++                    row = json.loads(line)
++                    doc_id = row["doc_id"]
++                    _need(
++                        type(doc_id) is int and doc_id in expected and doc_id not in seen,
++                        "Unexpected or duplicate native sample",
++                    )
++                    seen.add(doc_id)
++                    _need(
++                        identity(row["doc"]) == expected[doc_id]["document_sha256"],
++                        "Native document differs from the fixed subset",
++                    )
++                    _validate_likelihoods(row, task, request["simulation"])
++                    value = row.get(job["metric"])
++                    _need(
++                        type(value) in (float, int) and math.isfinite(value),
++                        "Missing/nonfinite per-item native metric; do not infer from aggregates",
++                    )
++                    values[expected[doc_id]["item_id"]] = value
 +        total = len(expected)
 +        benchmarks[job["benchmark"]] = {
 +            "role": job["role"],
@@ -10979,6 +11037,54 @@ index 0000000..8ec87b9
 +  }
 +}
 \ No newline at end of file
+diff --git a/qualification/native-likelihoods-20261218.json b/qualification/native-likelihoods-20261218.json
+new file mode 100644
+index 0000000..d7e9519
+--- /dev/null
++++ b/qualification/native-likelihoods-20261218.json
+@@ -0,0 +1,42 @@
++{
++  "schema_version": 1,
++  "simulation": true,
++  "status": "passed",
++  "boundary": "real CPU lm-eval task loading, model inference and per-item metric collection",
++  "items": 2,
++  "native_task_code_pinned": [
++    "scorer.py"
++  ],
++  "request_id": "sha256:ada86be3003fab899dd76fab7585e0a650ba3d514b8e349ce40f045ed48d4382",
++  "report_id": "sha256:bf614f5113454bb4186e7dcd242e15da61ef9659890eeb03d3d3dd3195d66569",
++  "source": {
++    "routes": "sha256:c553fdb1b326dd3b7cb140b575efe12342a9a4b50d11d2f2d4e1475ae30c0dcd",
++    "qualifier": "sha256:adec2bc04b110077400ad5303e5f816b521d888ac91b36653c4ab22452327879"
++  },
++  "packages": {
++    "lm_eval": "0.4.12",
++    "torch": "2.10.0+cpu",
++    "transformers": "5.2.0",
++    "tokenizers": "0.22.2",
++    "datasets": "5.2.0"
++  },
++  "scope": "Real native CPU CLI loading/inference with synthetic fixture, plus offline strict response validation of retained actual LUMI outputs",
++  "real_lumi_records_rechecked": {
++    "dense_capacity": 64,
++    "original_base": 64
++  },
++  "all_retained_likelihoods_finite": true,
++  "checks": [
++    "native samples file-path argument accepted",
++    "streamed sample-file normalization",
++    "raw and filtered MCQ likelihoods finite",
++    "native logged request/response counts match",
++    "greedy flags well formed",
++    "huge numeric response values fail predictably"
++  ],
++  "regression_notes": [
++    "A finite native scalar accuracy can hide nonfinite likelihoods.",
++    "The first request-count guard assumed unsanitized argument lists; retained real logs exposed native gen_args_N mappings before deployment."
++  ],
++  "native_execution_commit": "9723c2e54d7de88443a1109f3d7b1cc205bd2dfb"
++}
 diff --git a/qualification/native-model-identity-20261217.json b/qualification/native-model-identity-20261217.json
 new file mode 100644
 index 0000000..ac4a3af
@@ -15217,10 +15323,10 @@ index 0000000..7b88544
 +    )
 diff --git a/tests/test_posttrain_retention.py b/tests/test_posttrain_retention.py
 new file mode 100644
-index 0000000..fd46a74
+index 0000000..a76bcb5
 --- /dev/null
 +++ b/tests/test_posttrain_retention.py
-@@ -0,0 +1,310 @@
+@@ -0,0 +1,312 @@
 +"""Native templates, separate fewshot sources and portable frozen windows."""
 +
 +import copy
@@ -15475,7 +15581,9 @@ index 0000000..fd46a74
 +
 +    def producer(argv, **kwargs):
 +        task = yaml.safe_load(Path(argv[argv.index("--tasks") + 1]).read_text())
-+        selected = json.loads(argv[argv.index("--samples") + 1])[task["task"]]
++        selected = json.loads(Path(argv[argv.index("--samples") + 1]).read_text())[
++            task["task"]
++        ]
 +        rows = [
 +            json.loads(line)
 +            for line in Path(task["dataset_kwargs"]["data_files"]["test"])
@@ -15533,10 +15641,10 @@ index 0000000..fd46a74
 +        )
 diff --git a/tests/test_posttrain_routes.py b/tests/test_posttrain_routes.py
 new file mode 100644
-index 0000000..eb5b6ab
+index 0000000..3f942d0
 --- /dev/null
 +++ b/tests/test_posttrain_routes.py
-@@ -0,0 +1,533 @@
+@@ -0,0 +1,625 @@
 +"""Fixed subsets, native invocation and failures without model/data downloads."""
 +
 +import copy
@@ -15613,7 +15721,9 @@ index 0000000..eb5b6ab
 +    assert kwargs["env"]["PYTHONDONTWRITEBYTECODE"] == "1"
 +    assert argv[1:4] == ["-m", "lm_eval", "run"]
 +    assert "--limit" not in argv
-+    assert json.loads(argv[argv.index("--samples") + 1]) == {"bounded": [0, 1]}
++    assert json.loads(Path(argv[argv.index("--samples") + 1]).read_text()) == {
++        "bounded": [0, 1]
++    }
 +    root = Path(argv[argv.index("--output_path") + 1])
 +    root.mkdir()
 +    rows = [
@@ -16070,6 +16180,96 @@ index 0000000..eb5b6ab
 +    )
 +    with pytest.raises(TypeError):
 +        routes.identity({"unsupported": object()})
++
++
++@pytest.mark.parametrize(
++    "value",
++    [float("nan"), float("inf"), "-inf", "NaN", "not-a-number", True, {}, 10**1000],
++)
++def test_nonfinite_likelihood_cannot_hide_behind_finite_accuracy(
++    route_request, tmp_path, value
++):
++    out = routes.run(route_request, tmp_path / "out", runner=producer)
++    path = out / "job-000/outputs/samples_bounded_1.jsonl"
++    rows = [json.loads(line) for line in path.read_text().splitlines()]
++    for row in rows:
++        row.update(
++            resps=[[[value, False]]],
++            filtered_resps=[[-1.0, False]],
++            arguments=[["prompt", "A"]],
++        )
++    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
++    with pytest.raises(ValueError, match="likelihood"):
++        routes.normalize(out)
++
++
++@pytest.mark.parametrize("fault", ["absent", "shape", "repeat", "pair"])
++def test_real_native_mcq_requires_response_evidence(fault):
++    row = {
++        "resps": [[[-1.0, False]]],
++        "filtered_resps": [[-1.0, False]],
++        "arguments": [["prompt", "A"]],
++    }
++    if fault == "absent":
++        row = {}
++    elif fault == "shape":
++        row["filtered_resps"] = []
++    elif fault == "repeat":
++        row["resps"] = [[]]
++    else:
++        row["resps"] = [[[-1.0]]]
++    with pytest.raises(ValueError):
++        routes._validate_likelihoods(row, {"output_type": "multiple_choice"}, False)
++
++
++def test_native_logged_string_scores_and_non_mcq_outputs():
++    routes._validate_likelihoods(
++        {
++            "resps": [[["-1.25", "False"]]],
++            "filtered_resps": [["-1.25", "False"]],
++            "arguments": [["prompt", "A"]],
++        },
++        {"output_type": "multiple_choice"},
++        False,
++    )
++    routes._validate_likelihoods(
++        {"resps": [["text"]]}, {"output_type": "generate_until"}, False
++    )
++
++
++@pytest.mark.parametrize("fault", ["arguments", "greedy", "numeric_greedy"])
++def test_malformed_native_mcq_request_or_flags_fail(fault):
++    row = {
++        "resps": [[[-1.0, False]]],
++        "filtered_resps": [[-1.0, False]],
++        "arguments": [["prompt", "A"]],
++    }
++    if fault == "arguments":
++        row["arguments"].append(["prompt", "B"])
++    elif fault == "greedy":
++        row["filtered_resps"][0][1] = "perhaps"
++    else:
++        row["resps"][0][0][1] = 1
++    with pytest.raises(ValueError):
++        routes._validate_likelihoods(row, {"output_type": "multiple_choice"}, False)
++
++
++@pytest.mark.parametrize("fault", [None, "index", "shape"])
++def test_native_harness_logged_argument_mapping(fault):
++    row = {
++        "resps": [[["-1.25", "False"]]],
++        "filtered_resps": [["-1.25", "False"]],
++        "arguments": {"gen_args_0": {"arg_0": "context", "arg_1": "A"}},
++    }
++    if fault == "index":
++        row["arguments"] = {"wrong": {"arg_0": "context", "arg_1": "A"}}
++    elif fault == "shape":
++        row["arguments"]["gen_args_0"].pop("arg_1")
++    if fault:
++        with pytest.raises(ValueError, match="arguments"):
++            routes._validate_likelihoods(row, {"output_type": "multiple_choice"}, False)
++    else:
++        routes._validate_likelihoods(row, {"output_type": "multiple_choice"}, False)
 diff --git a/tests/test_posttrain_selection.py b/tests/test_posttrain_selection.py
 new file mode 100644
 index 0000000..b91724c

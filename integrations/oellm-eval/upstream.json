@@ -1,17 +1,17 @@
 {
   "focused_tests": {
     "command": "python -m pytest -q tests/test_posttrain_eval.py tests/test_posttrain_selection.py tests/test_posttrain_subsets.py tests/test_posttrain_routes.py tests/test_posttrain_combine.py tests/test_posttrain_translation.py tests/test_posttrain_maime.py tests/test_posttrain_instructions.py tests/test_posttrain_instruction_worker.py tests/test_posttrain_instruction_sources.py tests/test_posttrain_lid.py tests/test_posttrain_model.py tests/test_posttrain_retention.py",
-    "latest_count": 334,
+    "latest_count": 353,
     "scoring_subsets_instructions_model_identity_native_routes_coverage": {
       "branches": 506,
       "percent": 100,
       "statements": 1673
     },
     "retention_routes_coverage": {
-      "statements": 382,
-      "branches": 106,
+      "statements": 410,
+      "branches": 116,
       "percent": 100,
-      "tests": 61
+      "tests": 80
     },
     "sampled_subset_coverage": {
       "statements": 129,
@@ -20,11 +20,11 @@
       "tests": 51
     }
   },
-  "integration_commit": "4243689e4cb7710ed75e8e3c7f2fd56a9a396e95",
-  "integration_tree": "ac5648defdd2691ef3d80975a0d063f104d8d84a",
+  "integration_commit": "6612a4dab1b3a1a9518a59dcc209ac1497709549",
+  "integration_tree": "b9f60d1c3787ac326ca9247e1b41bc264c63b418",
   "patch_applies_cleanly": true,
   "patch_file": "taskboard.patch",
-  "patch_sha256": "643d1892ebc96752b5799743129dfe8c5ba12cae849ddc5280650a555ed67c1e",
+  "patch_sha256": "7e8a7809d665f75559b7eb0df7e1ac04999eddb68df729aff653020fe5a14264",
   "qualification_ledgers": [
     "qualification/native-routes-20261217.json",
     "qualification/sampled-selection-20261217.json",
@@ -39,10 +39,11 @@
     "qualification/language-id-20261217.json",
     "qualification/model-identity-original-failure-20261217.json",
     "qualification/model-identity-20261217.json",
-    "qualification/native-model-identity-20261217.json"
+    "qualification/native-model-identity-20261217.json",
+    "qualification/native-likelihoods-20261218.json"
   ],
   "repository": "https://github.com/OpenEuroLLM/oellm-eval",
-  "reproduced_tree": "ac5648defdd2691ef3d80975a0d063f104d8d84a",
+  "reproduced_tree": "b9f60d1c3787ac326ca9247e1b41bc264c63b418",
   "review": {
     "checkpoint_identity_review": {
       "artifact_scope": "full inference export bytes; path and timestamp independent; not weight-only equivalence or authenticated endpoint evidence",
@@ -73,7 +74,8 @@
     "Independent producers retain the same full HF export identity; composition refuses missing, tampered or conflicting identities. Local models are hashed only at run boundaries. Whole-directory byte identity includes sidecars; use clean inference exports. HTTP identity remains declared with runtime_model_verified false. Native alternate-artifact selectors remain unsupported until pinned.",
     "Native retention preparation preserves lm-eval 0.4.12 prompts and native likelihood scoring on pinned Belebele en/fi and Global-MMLU-Lite en/de development windows. Real CPU TaskManager preparation passed. Dataset timestamp metadata matches native sample serialization. GPU results for this new route remain a separate qualification.",
     "Real LUMI retention at c7f0b53 scored 64/64 real questions from four native multilingual subsets against the recovered dense capacity checkpoint, with zero infrastructure loss. That checkpoint retains synthetic training ancestry. Latest integration adds a one-command evaluate service with CPU boundary tests; direct GPU use of that convenience command is not yet separately recorded.",
-    "The original real base completed the same 64-item retention screen with no infrastructure loss. Its tokenizer/template was rebuilt from original pinned inputs using native build_tokenizer plus the production consumer binding, without taking artifacts from the synthetic capacity checkpoint. Exact vocabulary/template and bounded token/render parity passed. Sampled subset preparation now also uses bounded heaps and optional explicit source budgets instead of prototype ceilings."
+    "The original real base completed the same 64-item retention screen with no infrastructure loss. Its tokenizer/template was rebuilt from original pinned inputs using native build_tokenizer plus the production consumer binding, without taking artifacts from the synthetic capacity checkpoint. Exact vocabulary/template and bounded token/render parity passed. Sampled subset preparation now also uses bounded heaps and optional explicit source budgets instead of prototype ceilings.",
+    "Native MCQ normalization now rejects nonfinite raw/filtered likelihoods, malformed greedy flags and mismatched retained request/response counts. Native lm-eval CPU inference passed its actual serialized argument mapping and --samples file-path interface. All 128 retained LUMI base/capacity sample records pass the new checks. Logs stream from disk. GPU SFT execution of this convenience route is staged separately."
   ],
   "schema_version": 1,
   "scope": {
