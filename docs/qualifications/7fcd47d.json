@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "kind": "cpu_qualification",
+  "candidate": "7fcd47d182702f71330a66126fe1ed825ab89fab",
+  "tree": "31f113c2cab0fc8bc0294c288ea3c52fff36e1b2",
+  "status": "passed",
+  "scope": "Every default tests/ CPU test on one frozen source. Additional qualification/ suites, native frameworks, live-agent trials and GPUs have separate evidence.",
+  "collected": 3870,
+  "passed": 3870,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 0,
+  "workers": 4,
+  "every_collected_node_exactly_once": true,
+  "source_bytes_unchanged": true,
+  "all_tracked_files_match_candidate": true,
+  "tracked_files": 804,
+  "complete_git_tracked_inventory": true,
+  "worktree_clean": true,
+  "modules": 76,
+  "coverage": {
+    "covered_lines": 13251,
+    "num_statements": 13251,
+    "percent_covered": 100.0,
+    "percent_covered_display": "100",
+    "missing_lines": 0,
+    "excluded_lines": 11,
+    "percent_statements_covered": 100.0,
+    "percent_statements_covered_display": "100",
+    "num_branches": 4606,
+    "num_partial_branches": 0,
+    "covered_branches": 4606,
+    "missing_branches": 0,
+    "percent_branches_covered": 100.0,
+    "percent_branches_covered_display": "100"
+  },
+  "independent_audits": {
+    "source_junit_and_coverage": {
+      "passed": true,
+      "checks": 22,
+      "auditor_sha256": "8b86bbe4f8d0214454a5987fb3979ea03bf8ae944f37ee809cb5c5b6077855ed"
+    },
+    "raw_shard_union_and_recomputation": {
+      "passed": true,
+      "checks": {
+        "source_inventory_digest": true,
+        "test_identity_plugin_digest": true,
+        "all_raw_files_have_branch_arcs": true,
+        "combined_file_set_matches_shards": true,
+        "combined_arcs_exactly_shard_union": true,
+        "combined_lines_exactly_shard_union": true,
+        "coverage_totals_recomputed_from_raw": true,
+        "per_file_coverage_recomputed_from_raw": true,
+        "each_module_full_statement_and_branch_coverage": true
+      },
+      "auditor_sha256": "3612be5fc9e224ff4a55ff09f9e82a9eb40f3d8cad80fa78d1aa85e4938940a4"
+    },
+    "retention_and_inventory": {
+      "passed": true,
+      "checks": {
+        "complete_git_tracked_inventory": true,
+        "raw_inputs_byte_identical_after_audits": true,
+        "retained_shard_hashes_and_sizes_match": true,
+        "each_retained_shard_equals_original": true
+      }
+    },
+    "exclusions": {
+      "passed": true,
+      "scope": "All 11 excluded lines are Protocol ellipsis declarations or adjacent blanks; no executable implementation exclusions, source pragmas or custom exclusion rules."
+    }
+  },
+  "raw_shards_retained": true,
+  "raw_inputs_unchanged_by_audits": true,
+  "shards": [
+    {
+      "shard": 0,
+      "tests": 968,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 1018.143
+    },
+    {
+      "shard": 1,
+      "tests": 968,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 1350.267
+    },
+    {
+      "shard": 2,
+      "tests": 967,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 986.652
+    },
+    {
+      "shard": 3,
+      "tests": 967,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 913.679
+    }
+  ],
+  "runner_provenance": {
+    "reported_runner": "retained-runner-next.py",
+    "current_copy_sha256": "6e8e5ff5af291205f5e33ea84ea86cc7a1e629457b10b9b4aa3048b52c0444e0",
+    "execution_binding": "Launcher path supplied by session handoff; no launch-time runner checksum retained",
+    "not_claimed": "Independent proof that these exact runner bytes executed"
+  },
+  "prior_failed_candidate": {
+    "candidate": "48a6d3ec205fa81912dc24d952d023077ea0bef9",
+    "status": "failed",
+    "tests": 3870,
+    "failed": 1,
+    "failed_node": "tests/test_qualification_registry_cli.py::test_checked_in_warning_count_and_ci_summary",
+    "reason": "The growing experiment inventory produced 18 rows while the test hardcoded 17. The corrected test checks intended targets, capability retention and one warning per target without fixing inventory size.",
+    "original_evidence_preserved": true,
+    "summary_sha256": "ba4a4c3f5d553bf03b6d64abdd4f417070038d5fbb295f52f21d312cc3a21161",
+    "junit_sha256": "ac181884fc482a58e48450fdb06630887a0684bbc403917debf763f438ec5df2"
+  },
+  "limitations": [
+    "This is the default tests/ suite, not every CI job or every qualification/ suite.",
+    "Coverage describes the 76 src/prelude_hub Python modules; native integrations and qualification helpers require their separate checks.",
+    "Results apply to this exact candidate and CPU environment; later changes, GPU execution, scientific model quality and release acceptance are not inferred.",
+    "The reported launcher path comes from the session handoff. Its current bytes are retained, but no launch-time runner checksum independently binds those bytes to execution."
+  ],
+  "raw_artifacts": {
+    "summary.json": "d08ab0a49985e80f4f7b485a90dd2cbbebcb031165e4577e4fbcbbdbe7be2555",
+    "plan.json": "6a906173195a609b063a3843d9f3162c9582a4a8caee20d3fca326c3627dca32",
+    "collection.txt": "726b72ab798063b14c2f49d6dc7e4cb03c3cacb8e190b954e44af223f7e213f9",
+    "environment.json": "098ac6dc2ab5ea17582c4c0dd4f898b5f65a1f7e466a830debf8134eb929ca4f",
+    "qualification_audit.py": "6b11d6a05ad98e06746f0c1042e9407b2e4d2231c323350d2a410a11861c3e98",
+    "source-before.json": "4f4ed1108191022e5a9fa8b56464b51c8e2eb04985ee3e8149c98beff6063303",
+    "source-after.json": "4f4ed1108191022e5a9fa8b56464b51c8e2eb04985ee3e8149c98beff6063303",
+    ".coverage": "0c4b42394bd64a5441d8d9706d022d86e4804e5bc50b28d47543fd89410613ca",
+    "coverage.json": "50c40254574f82123602692c5ed95bc1c343c046993716a556eb42b9099a1050",
+    "coverage-recomputed.json": "92a5e63c9498ffca591f83e4572c80f597c361dabe080265074affd127beeee5",
+    "junit-audit.json": "89b39fbc0d1c881527751b878177fbe2cf903b0be0bf106d2ea0e0eddedf51b1",
+    "coverage-source-audit.json": "491f43286993bcf7e7e19c949686c5f33fd1449e7d1aef7f9223698924f5183e",
+    "independent-audit.json": "045a20b4d980047abeea1bd2249304b5bc91acd0d16e7492e3153ddf2d9590c7",
+    "raw-coverage-audit.json": "75e4a24876ced43ebb7cb316f146fbf606f76fcfae00546321733aedcb70966f",
+    "exclusion-audit.json": "869a7ee36d0e4f2e6474709298ed619d1959a8d3be643688f516c3263b7af275",
+    "retention-and-inventory-audit.json": "f1e92e87cd0e069ac547b7135545a08cd4ac0fa82a191742c264cfac73a7c00c",
+    "raw-shards.json": "45c60d066fd7faebd3f0b514eba3cdf766321f6a99ce6dee4844ebcc29046f07",
+    "audit-tool-pins.json": "3a7c15dbd136c87725c9711ccbce060d3d988b62cb1d15240b50c02855ce48de",
+    "runner-provenance.json": "b3595d674236a12f4e9d54b6eebd33ce4a9a4cc87cf8c1ba7a88f0496206dfa0",
+    "reported-runner-copy.py": "6e8e5ff5af291205f5e33ea84ea86cc7a1e629457b10b9b4aa3048b52c0444e0",
+    "shard0.json": "0a8c2f660cf34b7590b818b61697fd636f36863447e7bf927524d45289314e67",
+    "shard0.xml": "aaa3b0625e5d63108f81f15b5482b24857cfe867219d69feddbe094681bce2e9",
+    "shard0.txt": "d78dd9f841fb0637590b330ad7e3b96ac3dbbf25cb7c476ea165c3d5285d3298",
+    "shard1.json": "b871c876d252d4a36f4a91723a7488b003158ef97b8bbab88387ffe788752806",
+    "shard1.xml": "9a61fc2fa0c2dd937607cc2b7736f8a073399f3c19e0ab990dce7b6b820ca88a",
+    "shard1.txt": "72dd79fd577a8f3baeedf51dde9f62ce1f3c907b61c3848aff189802cd89be1c",
+    "shard2.json": "9ce520d7642ba99440d2273362b119045edfc864c72350af9e61a5de14a56c47",
+    "shard2.xml": "0f9595dd0a8f37ec513f61b02df2cf87cd928d03fead5a48e6b5c3eec1bacc76",
+    "shard2.txt": "5bb57a448574c7943298239324cbc6e8591d10e5be9a3d0d3959b4554375dffd",
+    "shard3.json": "5ed7f5d987e19e9d2fbc652d614491d08e60358934680d36bc53c5a72798065d",
+    "shard3.xml": "f3f907c127bf35731b46b5d6515c332b0f574df221903c3f269213ce5e3c373e",
+    "shard3.txt": "4233e84a6a04e2e7d2505638108559fd3239038e0f3f3d9f87de7e907edce5a4",
+    "raw-shards/shard0.coverage": "19c193156c9824e18511b16eba0c8a67f2dc9ade39ee4afb4d2634bd5428a5b2",
+    "raw-shards/shard1.coverage": "42bf785ac06099384d91f0dca1974f1054b88736c0d4b940870753fdbb7f5826",
+    "raw-shards/shard2.coverage": "d311d4a6b2ebd62971daf41efb176e17ad4a7daa3b71bdd8b0eda9466a2f0d79",
+    "raw-shards/shard3.coverage": "61c40e01c467029dab9d2937f618b1df21296892bdbf6ab1c05f578fd09d03d3"
+  },
+  "claim": "All 3,870 collected tests ran exactly once and passed on 7fcd47d. All 804 tracked files match the candidate. Coverage is 100% of 13,251 statements and 4,606 branches across all 76 package modules; independent audits verified exclusions, every raw shard and exact line/arc unions, and reproduced identical per-file coverage from combined raw data."
+}
