@@ -21,7 +21,11 @@ DeepSpeed GPU collective or a cluster.
 
 Opus 5.5 high reviewed the change and found no blocking issue for the declared
 resident ZeRO-3/BF16/Qwen3 case. It requested actual rank participation, complete
-reload, timing, and weight-value checks. Those runtime checks remain pending.
+reload, timing, and weight-value checks. The [LUMI run](../lumi/sft_export/RESULTS.md) now completes eight-rank
+periodic/final exports and checks every tensor against reconstructed same-step
+FP32 masters cast to BF16. The trainer checkpoint passes a short GPU readback;
+the final inference export completes a likelihood screen. Dedicated gather-rank
+instrumentation and training/inference logit agreement remain unverified.
 The first review response exhausted its output budget without a verdict; the
 separate completed review is retained privately. Atomic live publication,
 unbound non-Accelerate use, other ZeRO stages and PEFT remain separate scope;

@@ -4,27 +4,31 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
-The new dated real-data SFT walkthrough completed on LUMI with Prelude 9.09B,
-eight ranks, four updates, and periodic/final inference exports at steps 2 and 4.
-Public collection completed and retained source, preparation, process and output
-identities. The two Phase 1 rows were selected after full-record Opus review;
-this is an experiment-only subset, not corpus admission. Independent export
-value checks, readback and subsequent evaluation are in progress.
+The [dated real-data SFT walkthrough](../qualification/lumi/sft_export/RESULTS.md)
+completed on LUMI with Prelude 9.09B, eight ranks, four updates and inference
+exports at steps 2 and 4. Every exported tensor matches same-step reconstructed
+FP32 optimizer masters cast to BF16. Final trainer-checkpoint GPU readback passed; the final inference-export
+likelihood screen completed without recommending promotion. These are separate checks.
+Actual training lengths were 441 and 2,021 tokens. Two reviewed Phase 1 rows
+remain experiment-only; the source corpus is not admitted.
 
-The [historical Prime-RL runtime investigation](../qualification/prime_rl/lumi/README.md)
-recovered successful LUMI executions and a compatible runtime candidate. Thirteen
-actual native modules import on CPUs, and the current GPU parity trial is running.
-Native RL reward resources and four reviewed English IFEval rows are prepared;
-rollout/update/export and reevaluation remain required before an end-to-end claim.
-The first runtime attempts exposed container home/path assumptions; failed
-attempts remain retained. Dependency packaging addresses slow Lustre imports.
+The [native retention screen](../qualification/lumi/retention/RESULTS.md) completed
+64 items each for the retained dense checkpoint, independently bound base model
+and new SFT inference export. Exact rendered prompt groups match. SFT gains two
+correct answers over base but does not clear the frozen uncertainty rule; neither
+selection policy recommends promotion. Sampled AIME/WMT generation then exposed
+repetitive newline outputs and differing artifact stop-token settings. That round
+is retained; fixed-token backend probes are investigating the cause before
+broader generation scoring. Finite likelihood scores do not qualify generation.
 
-The [native retention screen](../qualification/lumi/retention/RESULTS.md) ran all
-64 items for the retained dense checkpoint and an independently bound base model.
-The dense checkpoint's separate native diagnostic evaluation also passed in the
-new allocation. These extend the earlier skipped evaluation below. Current
-likelihood validation additionally checks finite raw responses and count/flag
-agreement before accepting aggregate scores.
+The [Prime-RL runtime investigation](../qualification/prime_rl/lumi/README.md)
+recovered historical LUMI executions and froze a compatible runtime. Thirteen
+native CPU imports, full source inventory and dependency metadata checks pass.
+The earlier tiny-model GPU trainer/sampler parity check passed for its retained
+runtime, with a source-packaging caveat. Fresh Prelude 9B parity is running on
+the fully verified frozen bundle using SFT step-2 and step-4 inference exports.
+Native reward resources and four reviewed English IFEval rows are ready; real
+rollout/update/export and reevaluation remain required for an end-to-end claim.
 
 Neon's refreshed entry READMEs now start with the real-data SFT walkthrough.
 `check` and `prepare` accept run directories, matching `run`. A real-source
@@ -48,11 +52,11 @@ targets therefore retain their unknown status; past GPU trials are not silently
 imported as matching passes.
 
 The [RL parity capture adapter](../qualification/prime_rl/parity/NATIVE_CAPTURE.md)
-now observes native trainer exports, filesystem weight updates and sampler cache
-invalidation. Its checker/collector passes **145 offline tests** with **100% of
-707 statements and 134 branches**, plus six native CPU hook/exporter tests with
-GPU engines explicitly shimmed. This is not yet a one-command site smoke runner
-or a real GPU trainer/sampler numerical qualification.
+observes native trainer exports, filesystem weight updates and sampler cache
+invalidation. Its collector now passes 149 offline tests at 100% of 448 statements
+and 90 branches; the native runner passes 36 tests at 100% of 325 statements and
+46 branches. Real tiny-model GPU measurements pass their predeclared thresholds.
+Those checks do not qualify Prelude 9B or a changed frozen runtime.
 
 Real Prelude 9.09B completed sparse- and dense-supervision 64K training on
 [TensorWave](../qualification/tensorwave/native_interface/RESULTS.md). The dense
@@ -79,6 +83,8 @@ invalid for recovery.
 The initial qualification controller also encountered a scratch-path alias;
 that failed harness result is retained, the corrected continuation is separate,
 and a full symlink-path lifecycle regression now covers the fix.
+
+Frozen candidate **`7fcd47d` passed all 3,870 default CPU tests**, covering **100% of 13,251 statements and 4,606 branches** in all 76 package modules. Independent audits verified every collected test exactly once, all 804 tracked files against Git, allowed exclusions, retained raw-shard line/arc unions, and identical coverage regenerated from the combined raw data. The [qualification ledger](qualifications/7fcd47d.json) preserves the earlier `48a6d3e` failure caused by a fixed experiment-count assertion and records the launcher-provenance limitation. Additional CI/qualification suites, later changes, native frameworks, live-agent trials and GPU results retain their separate scopes.
 
 Frozen candidate **`bea67c7` passed all 3,843 CPU tests**, covering **100% of
 13,249 statements and 4,604 branches** in 76 modules. Independent audits verified

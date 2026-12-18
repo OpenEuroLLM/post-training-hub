@@ -30,7 +30,7 @@ To exercise real 9.09B SFT and checkpoint export, run [`sft/2026-12-18-export-ch
   --allocation "$SLURM_JOB_ID"
 ```
 
-This bounded 4-step walkthrough completed on LUMI (with inference exports at steps 2 and 4 on 2 reviewed Phase 1 rows under experiment-only license disposition; independent export readback and eval are still pending). Its data review is scoped to that experiment; it does not approve a training corpus.
+This bounded 4-step walkthrough completed on LUMI (with inference exports at steps 2 and 4 on 2 reviewed Phase 1 rows under experiment-only license disposition; [export weight audit and trainer-checkpoint readback passed; likelihood evaluation completed](../../../qualification/lumi/sft_export/RESULTS.md); repetitive sampled generation is under investigation). Its data review is scoped to that experiment; it does not approve a training corpus.
 
 ## Authoring a new SFT experiment
 
@@ -51,5 +51,5 @@ Pass either the run directory or `run.yaml` to `./hub sft run` (and to `check`/`
 ## Scale candidate, RL, and next steps
 
 - **Stage 1 scale candidate:** [`sft/prelude-v01-scale/`](sft/prelude-v01-scale/README.md) holds the full-budget proposal and staged probes. Dense 64K training, recovery, and readback passed on 1-node TensorWave and 2-node LUMI; the full scientific schedule is not yet qualified.
-- **RL:** Authored separately under `rl/`, starting with [`rl/2026-12-18-nibble-rl/`](rl/2026-12-18-nibble-rl/README.md). Historical LUMI RL is recovered and 13 current CPU imports pass; GPU parity, reward, update, and export are still in progress.
+- **RL:** Authored separately under `rl/`, starting with [`rl/2026-12-18-nibble-rl/`](rl/2026-12-18-nibble-rl/README.md). A frozen LUMI runtime passes 13 CPU imports. Tiny-model GPU parity passed; Prelude 9B parity, RL updates, export, and reevaluation remain in progress.
 - **Evaluation, PRs, and reference:** Evaluate exported checkpoints separately with `oellm-eval`. See [Collaboration](../../../docs/COLLABORATION.md) for the branch, PR, and evidence loop; [Native integration](../../../docs/NATIVE_INTEGRATION.md) and [Reference](../../../docs/REFERENCE.md) for lower-level CLI (`check`/`prepare`/`collect`); and [`models/prelude/v0.1/`](../v0.1/README.md) for historical recipes.

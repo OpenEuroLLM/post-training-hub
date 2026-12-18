@@ -23,8 +23,8 @@ From a checkout with an active Slurm allocation (`SLURM_JOB_ID`), a private bind
 
 ## Current status
 
-- **SFT:** `2026-12-18-export-chain` completed on 9.09B on LUMI (4 steps, exports at 2 and 4; independent readback/eval pending). Dense 64K training, recovery, and readback passed on 1-node TensorWave and 2-node LUMI; the full scientific schedule is not yet qualified.
-- **RL:** Native RL is authored separately. Historical LUMI RL is recovered and 13 CPU imports pass; GPU parity, reward, update, and export are still in progress.
+- **SFT:** `2026-12-18-export-chain` completed on 9.09B on LUMI (4 steps, exports at 2 and 4; [weight audit and checkpoint readback passed; likelihood screen completed](qualification/lumi/sft_export/RESULTS.md); repetitive sampled generation is under investigation). Dense 64K training, recovery, and readback passed on 1-node TensorWave and 2-node LUMI; the full scientific schedule is not yet qualified.
+- **RL:** Native RL is authored separately. A frozen LUMI runtime passes 13 CPU imports. Tiny-model GPU parity passed; Prelude 9B parity, RL updates, export, and reevaluation remain in progress.
 
 ## Where to go next
 
