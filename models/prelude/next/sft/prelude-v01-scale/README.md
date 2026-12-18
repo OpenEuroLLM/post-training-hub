@@ -30,6 +30,7 @@ Derived from [`s1-23b-fp5.yaml`](../../../v0.1/configs/s1-23b-fp5.yaml) and [`st
 
 - **Preserved:** BF16, FlashAttention 2, Liger, microbatch 1, packing, nonreentrant gradient checkpointing, AdamW (0.9/0.95, epsilon 1e-8, no weight decay), LR 2e-5, cosine floor 4e-6, 3% warmup, and seed 42.
 - **ZeRO-3 replaces FSDP2:** A memory-driven candidate (communication overlap disabled, no CPU offload) that still requires LUMI qualification.
+- **Checkpoint recomputation:** `early_stop: true` matches the native DeepSpeed path. Carrying over FSDP's `false` setting caused first-backward failures on both sites; the corrected TensorWave startup trained through step 16. [Diagnosis and regression](../../../../../qualification/native/ZERO3_CHECKPOINTING.md). Save/resume, 64K and larger topologies remain separate gates.
 - **Thinking conditioning disabled:** The native probabilistic transform would alter the hub's prepared token/mask reference. This differs from the historical `.5` default-mode omission policy and needs a scientific decision.
 - **5,572-step budget, not an exact epoch:** Prefix expansion, conditioning, and data selection change the effective token population; an exact epoch requires a finalized dataset and native packing accounting.
 - **Checkpoint cadence:** Proposed full checkpoints every 50 steps (retaining 2) and inference exports every 1,000 steps; measure save time, disk use, and step time before freezing for a full run.

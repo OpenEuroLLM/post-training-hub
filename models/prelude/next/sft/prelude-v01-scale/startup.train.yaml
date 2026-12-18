@@ -26,7 +26,7 @@ training:
     use_reentrant: false
     determinism_check: default
     debug: false
-    early_stop: false
+    early_stop: true
     selective: false
     selective_save_modules: []
   use_liger_kernel: true

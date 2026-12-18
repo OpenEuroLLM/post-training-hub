@@ -1,0 +1,84 @@
+{
+  "date_utc": "2026-12-18",
+  "scope": "CPU_synthetic_DeepSpeed_hook_order_model_and_actual_native_config_loader",
+  "gpu_execution_by_this_test": false,
+  "tests_passed": 2,
+  "native_base": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2",
+  "junit_sha256": "e8964d497e2ccfa2f11f23b556d4b2759dafc2bba7633eb01200e0a0da671388",
+  "test_sha256": "235ddb8f3841dd44805d45f409a19b4f6ab06732318b1ccb187702d7f209946c",
+  "configs": {
+    "models/prelude/next/sft/prelude-v01-scale/capacity.train.yaml": "2505d6a90366a2db05c61b9d64630210be7858453d8ae9f9ee499f1a5f373a90",
+    "models/prelude/next/sft/prelude-v01-scale/distributed.train.yaml": "5999aa1fdb3450740211eb9f05ac45b7defbd860c5dfbbc3934111f3b88e93d0",
+    "models/prelude/next/sft/prelude-v01-scale/startup.train.yaml": "2e89936404879bd96c7ffa549984962a9910950f6491a95cba145b444126c9c2",
+    "models/prelude/next/sft/prelude-v01-scale/train.yaml": "5bd12dd3024e628e9c064f002f4b6629aa065e5691227a7fe2cd9fd68a631bb6"
+  },
+  "review": {
+    "model": "claude-opus-5-5",
+    "requested_reasoning_effort": "high",
+    "prompt_sha256": "12c5ef2e5c94a9593a248806b74096048849b56a9e97ef37f3f987e2b186f6be",
+    "response_sha256": "f6548c01699551c9cfb2fb658e1049743f860c393749a4a199692de4192c41b4",
+    "disposition": "ZERO3_CHECKPOINTING.md; source coordinator confirmed, runtime numerical/long-run bookkeeping checks pending"
+  },
+  "source_pins": {
+    "liger-monkey_patch.py": {
+      "url": "https://raw.githubusercontent.com/linkedin/Liger-Kernel/v0.7.0/src/liger_kernel/transformers/monkey_patch.py",
+      "sha256": "d2a719c3b4fc66d1439beec62bad1008fa8bf312044b0a0580b659e2594fddf7",
+      "bytes": 135783
+    },
+    "liger-swiglu.py": {
+      "url": "https://raw.githubusercontent.com/linkedin/Liger-Kernel/v0.7.0/src/liger_kernel/transformers/swiglu.py",
+      "sha256": "5ba238e060c4f62b48a20c0f913c579b9d25621197c91ecfe82b9acccc367c6f",
+      "bytes": 6716
+    },
+    "liger-ops-swiglu.py": {
+      "url": "https://raw.githubusercontent.com/linkedin/Liger-Kernel/v0.7.0/src/liger_kernel/ops/swiglu.py",
+      "sha256": "0fb9dde2efcb227c2c2113420dd63bee5aa74f3f3e5b9749ae9100b7ccc43bf0",
+      "bytes": 3033
+    },
+    "liger-qwen3.py": {
+      "url": "https://raw.githubusercontent.com/linkedin/Liger-Kernel/v0.7.0/src/liger_kernel/transformers/model/qwen3.py",
+      "sha256": "d5fbe2a159aae42459488b9377bbae2deb7e7ed8bd79edebf1e2e26ef7cd4dc4",
+      "bytes": 5769
+    },
+    "deepspeed-parameter_offload.py": {
+      "url": "https://raw.githubusercontent.com/deepspeedai/DeepSpeed/v0.19.3/deepspeed/runtime/zero/parameter_offload.py",
+      "sha256": "b305fe3736114d44a6e373470162e3fbe5383107854031bdf4e1b56c31762a5a",
+      "bytes": 30174
+    },
+    "deepspeed-linear.py": {
+      "url": "https://raw.githubusercontent.com/deepspeedai/DeepSpeed/v0.19.3/deepspeed/runtime/zero/linear.py",
+      "sha256": "daa7ccac37761da2770dfcf1572ccbc6af5e5b153da48965f990938e6ecfabae",
+      "bytes": 8198
+    },
+    "deepspeed-partition_parameters.py": {
+      "url": "https://raw.githubusercontent.com/deepspeedai/DeepSpeed/v0.19.3/deepspeed/runtime/zero/partition_parameters.py",
+      "sha256": "8b3c65d20fada0fc85c3685615b0da65247f4e8739313ca1de01b1a3102f2500",
+      "bytes": 117349
+    },
+    "transformers-qwen3.py": {
+      "url": "https://raw.githubusercontent.com/huggingface/transformers/v5.3.0/src/transformers/models/qwen3/modeling_qwen3.py",
+      "sha256": "797f86011625b2094753627e93a9369071bb6546f26547da89bb78c9a0eca338",
+      "bytes": 24094
+    },
+    "torch-checkpoint.py": {
+      "url": "https://raw.githubusercontent.com/pytorch/pytorch/v2.9.1/torch/utils/checkpoint.py",
+      "sha256": "431b229da53972d79bed7e5dbfb6ace2922fff30192ea103208f484e59490f23",
+      "bytes": 68879
+    },
+    "deepspeed-0.18.6-partitioned_param_coordinator.py": {
+      "url": "https://raw.githubusercontent.com/deepspeedai/DeepSpeed/v0.18.6/deepspeed/runtime/zero/partitioned_param_coordinator.py",
+      "sha256": "71d9a72dc5b39c50e910fdb89e9264ad0960875a5046bd98289ac0cecb23944c",
+      "bytes": 31944
+    },
+    "deepspeed-0.19.3-partitioned_param_coordinator.py": {
+      "url": "https://raw.githubusercontent.com/deepspeedai/DeepSpeed/v0.19.3/deepspeed/runtime/zero/partitioned_param_coordinator.py",
+      "sha256": "713e599e080317d66e889a6bfa785764c5513f46678b6c3ab6eda307993a89f6",
+      "bytes": 35437
+    }
+  },
+  "limitations": [
+    "Synthetic CPU hook-order model is not actual DeepSpeed execution.",
+    "Actual site failure and TensorWave early-stop success are separately retained runtime observations.",
+    "LUMI correction, valid resume fingerprints, gradient parity, long-run bookkeeping and64K/multi-node qualification pending."
+  ]
+}
