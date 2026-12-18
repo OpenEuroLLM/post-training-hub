@@ -1,0 +1,397 @@
+{
+  "abort_controls": {
+    "max_supervised_abs_delta_all_steps": 1.0,
+    "mean_abs_delta_initial_step": 0.1,
+    "mean_k3_initial_step": 0.02,
+    "meaning": "Operational gross-error bounds only, separate from unchanged strict qualification limits; two-update diagnostics stay unqualified regardless of results.",
+    "native_all_filtered_guard": true,
+    "nonfinite_loss_gradient_or_supervised_token": true,
+    "unknown_or_out_of_range_policy_version": true
+  },
+  "consumption_caveat": {
+    "checkpoint1_native_progress": {
+      "step": 1,
+      "total_samples": 0,
+      "total_tokens": 0
+    },
+    "checkpoint2_native_progress": {
+      "step": 2,
+      "total_samples": 4,
+      "total_tokens": 12688
+    },
+    "evidence": "Exact inputs emitted by trace-token-report-v2.json; native progress fields independently read from optimizer-counters.json.",
+    "explanation": "Native intermediate save precedes counter updates, and token accounting estimates from first microbatch length and local microbatch count. These counters do not establish exact consumed-token/sample totals.",
+    "independent_export_input_tokens": 21592,
+    "independent_export_supervised_tokens": 14536
+  },
+  "controls": {
+    "batch_size": 32,
+    "ckpt_interval": 1,
+    "context": 2048,
+    "cosine_horizon": 2,
+    "cosine_min_lr": 1.5e-07,
+    "eos_token_ids": [
+      4
+    ],
+    "full_state_and_hf_exports": true,
+    "group_size": 8,
+    "max_completion_tokens": 768,
+    "max_inflight_rollouts": 64,
+    "max_off_policy_steps": 1,
+    "offline_metrics_only": true,
+    "optimizer_updates": 2,
+    "oversampling_factor": 2.0,
+    "peak_lr": 4e-07,
+    "real_language_reward_weight": 0.25,
+    "reasoning_mode": "no-thinking",
+    "sampler_attention": "TRITON_ATTN",
+    "sampler_tp": 4,
+    "teacher": null,
+    "trainer_attention": "flash_attention_2",
+    "trainer_gcds": 4,
+    "trainer_sampler_fp32_heads": true,
+    "zero_advantage_filter_enforced": true
+  },
+  "data": {
+    "admission": "experiment-only license override; not release eligible",
+    "component": "hamishivi/IF_multi_constraints_upto5_filtered",
+    "review": "Opus5.5 high representative review; native instruction and language-reward preflight",
+    "selected_ids": [
+      51565,
+      51569,
+      51570,
+      51574
+    ],
+    "selected_rows": 4,
+    "source": "allenai/Dolci-Think-RL-7B"
+  },
+  "descendant_reuse": false,
+  "evidence": {
+    "UNQUALIFIED_DIAGNOSTIC-rlvr-v1-audit-regressions.json": "sha256:86218f3e452b4cbf250ad33564c23a67b670c2bfa6faf05e5636afd9a81072b1",
+    "UNQUALIFIED_DIAGNOSTIC-rlvr-v1-decision.json": "sha256:43c454514bec0c31a6a662eeb1a883f05444d80eb5da44501c7da0fc0b6f7eb0",
+    "UNQUALIFIED_DIAGNOSTIC-rlvr-v1-lineage.json": "sha256:b7addade30496a1623e385854a963f49d9e382306a56435448d4aca62b0c4b36",
+    "UNQUALIFIED_DIAGNOSTIC-rlvr-v1-numeric-values.json": "sha256:ebf844883fb05b9492a71fb8d5676c22e13f48ae8ff362b4c13488320256af3b",
+    "UNQUALIFIED_DIAGNOSTIC-rlvr-v1-offline-metrics.json": "sha256:452b72d59dbf8ca0b4ed72740a7375ab8c1637535c47366516ae57ba17276888",
+    "UNQUALIFIED_DIAGNOSTIC-rlvr-v1-optimizer-counters.json": "sha256:9c7ff85ca973d18fce28c61c19f6f271bda3005472d27a6bbe0cafc8866f4dcc",
+    "UNQUALIFIED_DIAGNOSTIC-rlvr-v1-supervisor.json": "sha256:ecab6fd62b22c846dd7f78eca0fab88fe51c86b244ae6882381d9fc44af646cb",
+    "UNQUALIFIED_DIAGNOSTIC-rlvr-v1-trace-token-report-v2.json": "sha256:d2be7d7c617a672bc72faac667d35bcec7b5838d0526134ce7e5e5f890e87057",
+    "UNQUALIFIED_DIAGNOSTIC-rlvr-v1-trace-token-report.json": "sha256:3888b3504db1c507fb08d6646aa7f6e337e3ccaf467306e72b84875d2a26b3d3",
+    "UNQUALIFIED_DIAGNOSTIC-rlvr-v1-verification-supplement.json": "sha256:038d66a655c65351f36b398ee20ced74544073be274821d03859e682b4ec593c",
+    "UNQUALIFIED_DIAGNOSTIC-rlvr-v1.effective.json": "sha256:fae07825b45f546f965f5366de7527b2d80ee1967a8cc6e2f325baab6866e4e5",
+    "UNQUALIFIED_DIAGNOSTIC-rlvr-v1.toml": "sha256:2612aad8f4932c89335f4136f833a2de028a4500302c24bc1af419f806fea970",
+    "extract_offline_metrics.py": "sha256:eb4b85914d760c70bcc766fd430b82e4f5f3ad876b4eb18ff2b73fa053e709d3",
+    "opus-unqualified-rl-review.md": "sha256:fdcd5f8332462f7d776e42cdc840db01154029ce53dd968d734c1747bd9568cb",
+    "read_rl_optimizer_counters.py": "sha256:7f6c05ec9070fd775b4a26f0fc4bdab0592df91a2dec14d98fcd195d207f3393",
+    "summarize_unqualified_rl.py": "sha256:ac1d56ffad3099e588c48a1645c3cd1d5c57303c2e2e42e080024d78480ae171",
+    "summarize_unqualified_rl_v2.py": "sha256:c193857fd72ae09dde414f3422b60bc60e1267bcf0ba940ac4077c721ec71dee",
+    "supervise_unqualified.py": "sha256:682ef4a41a0f400cd332b52b458ead26117f628e83a6444431602da3b48f3697",
+    "verify_rl_values.py": "sha256:61686755f0e04686b2d9bbcf4e8d401e7ff543e27f5d5f12c9dff4e94457b584"
+  },
+  "execution": {
+    "actual_gpu_execution": true,
+    "note": "simulation:false inside raw numeric/process receipts describes real computation, not ancestry.",
+    "shimmed": false
+  },
+  "kind": "prime_rl_lumi_bounded_native_integration_diagnostic",
+  "learning_rate_evidence": {
+    "basis": "Pinned trainer calls optimizer.step, then scheduler.step, then records current_lr; native DCP scheduler starts base_lrs 4e-7, T_max 2, final last_epoch 2. Logged minimum is next-step rate, not an additional applied update.",
+    "inferred_applied_rates": [
+      4e-07,
+      2.75e-07
+    ],
+    "logged_post_scheduler_rates": [
+      2.75e-07,
+      1.5e-07
+    ]
+  },
+  "limitations": [
+    "Failed strict preflight preserved; no threshold relaxation.",
+    "No descendant training or release promotion from this quarantined artifact.",
+    "No within-loop sampler reload; whole end-to-end acceptance remains incomplete.",
+    "No 64K, convergence, throughput recommendation or validated MI250 MFU claim.",
+    "Optimizer counter extraction reads selected owned native DCP values; it is not a full-state resume or tensor equivalence audit."
+  ],
+  "lineage": {
+    "descendant_simulation": null,
+    "parent": "released Prelude SFT v0.1 -> four-update bounded SFT continuation -> this two-update quarantined RL export",
+    "parent_simulation": null,
+    "reason": "Parent SFT lineage contains an explicit unknown simulation classification; actual computation does not resolve ancestry."
+  },
+  "native_filter_metrics": {
+    "note": "Native finalized batch/filter windows differ from append-only arrival-window trace counts.",
+    "step1_zero_advantage_dropped_rate": 0.42857142857142855,
+    "step2_zero_advantage_dropped_rate": 0
+  },
+  "native_source_commit": "c6fd7af920b6eb73fbff6964b82cb5d850f11ce1",
+  "node": "nid007956",
+  "optimizer_counters": {
+    "1": {
+      "all_equal_step": 1,
+      "count": 399,
+      "metadata_sha256": "6ef562a33c2c604a22d791b809a0f87b27d540694a3ff7ff876b498d754caa3c"
+    },
+    "2": {
+      "all_equal_step": 2,
+      "count": 399,
+      "metadata_sha256": "1e96dbbcb1db494c272f4e836b623e55f5d6057ea30bdd96c5f5dfbdc603ee46"
+    }
+  },
+  "optimizer_parameter_coverage": {
+    "1": {
+      "all_counters_equal_step": true,
+      "distinct_optimizer_parameter_keys": 399,
+      "exactly_matches_export_parameter_keys": true
+    },
+    "2": {
+      "all_counters_equal_step": true,
+      "distinct_optimizer_parameter_keys": 399,
+      "exactly_matches_export_parameter_keys": true
+    }
+  },
+  "outcomes": {
+    "changed_weights": "293 tensors and 56,677,007 values changed, a lower bound at BF16 export precision.",
+    "live_sampler_reload": "not observed: watcher update_count and policy_version remained 0",
+    "native_hf_export": "stable final weights/step_2",
+    "nonzero_advantages": "all 14,536 supervised tokens",
+    "optimizer_updates": "all 399 native optimizer counters equal 1/2 at matching checkpoints",
+    "real_rewards": "observed nonconstant rewards; effective means 0.8679780168458819 and 0.45432251171829796",
+    "reevaluation": "separate quarantined export/load/evaluation evidence pending in evaluation qualification"
+  },
+  "preflight": "parity-9b-released-fp32-20261218.json",
+  "preflight_sha256": "sha256:e36aa4e2ffef9058bd9ef47311adceab2ac9e8a5a36c8f26407bc6535fe57064",
+  "preflight_status": "failed original unchanged limits",
+  "prepared_followup": {
+    "reason": "Native backlog could still finish before reload; review and CPU proof of explicit bounded-concurrency profile needed before further GPU work.",
+    "status": "not_launched",
+    "variant": "3 updates with final-only checkpointing, same original SFT parent"
+  },
+  "process": {
+    "abort_reason": null,
+    "descendant_reuse": false,
+    "elapsed_seconds": 596.2939658164978,
+    "native_exit_code": 0,
+    "note": "Process completion is not integration acceptance; independent checkpoint/reload/metric checks required.",
+    "observations": {
+      "token_records": 64,
+      "trace_records": 245
+    },
+    "qualification": "UNQUALIFIED_DIAGNOSTIC",
+    "release_eligible": false,
+    "schema_version": 1,
+    "simulation": false
+  },
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "release_eligible": false,
+  "reload_evidence": {
+    "gate_behavior": "Source inspection at c6fd7af of update_dispatch_gate/finalize_train_batch; observed third candidate ready before first stable broadcast.",
+    "timestamps": "Native trainer.log/orchestrator.log hashed inside trace-token-report-v2.json",
+    "watcher_counters": "offline-metrics.json, native watcher/update_count and watcher/policy_version remain 0 in all retained rows"
+  },
+  "reload_limitation": "The asynchronous orchestrator shipped both batches and stopped 11:20:28 before first stable broadcast 11:20:46. A third candidate batch was already ready 11:20:26. Dispatcher gating does not drain buffered arrivals, so merely extending to 3 steps cannot guarantee reload.",
+  "reviews": {
+    "correctness": {
+      "findings": {
+        "1_bijection": "Fresh v2 report proves all 64 unique one-to-one trace covers.",
+        "2_nan": "Explicit finite trace score check; fresh report passed and six positive/fault CPU cases passed.",
+        "3_preflight_pin": "Added exact preserved failure ledger hash.",
+        "4_dtype": "All 399 dtype pairs BF16 to BF16 verified; export precision limitation recorded.",
+        "5_provenance": "Added exact input-token sums and provenance/inference labels for version/counter/timestamp fields.",
+        "6_parity_scope": "Both steps labeled descriptive only; original strict failure stands.",
+        "7_counter_coverage": "399 distinct optimizer parameter keys exactly equal exported keys at each checkpoint."
+      },
+      "model": "Opus 5.5 high",
+      "response_sha256": "sha256:9740d3913a0bd7834240200e7331212899c639d515710cc02a33f07c1f4bdd6e",
+      "status": "reviewed with CPU-only corrections"
+    },
+    "readability": {
+      "disposition": "Adopted rewrite and omitted LR/progress implementation details from human note; retained those facts in the ledger. Corrected end-to-end wording because live reload was absent, and preserved inherited unknown simulation classification.",
+      "model": "Gemini 4 Neon high",
+      "response_sha256": "sha256:ad0251d008a3c5b62aacad2f5baf30f28d7e22b0d3e7509f4d297b901276a55c"
+    }
+  },
+  "runtime_manifest": "sha256:33937ac70e8e8396fc7b648be87089d260e76b6331267dfdbe6db505304daea0",
+  "schema_version": 1,
+  "scope": "Real bounded data, native reward/filter/optimizer/export plumbing only. No model-quality, convergence, release, full-scale or environment-parity claim.",
+  "simulation": null,
+  "site": "lumi",
+  "slurm_step": "24599976.32",
+  "status": "inconclusive_live_reload",
+  "step_metrics": {
+    "1": {
+      "loss/mean": 0.027804262936115265,
+      "optim/grad_norm": 1.2597712278366089,
+      "optim/lr": 2.75e-07,
+      "optim/zero_grad_ratio": 0.11807294189929962,
+      "perf/peak_memory": 49.16796875,
+      "time/broadcast_weights": 37.005009754999264,
+      "time/forward_backward": 8.278784889000235,
+      "time/save_ckpt": 122.02864857300119,
+      "time/step": 195.2392204050011
+    },
+    "2": {
+      "loss/mean": 0.0020944199059158564,
+      "optim/grad_norm": 0.4202021062374115,
+      "optim/lr": 1.5e-07,
+      "optim/zero_grad_ratio": 0.11679279059171677,
+      "perf/peak_memory": 56.17578125,
+      "time/broadcast_weights": 44.451895807000255,
+      "time/forward_backward": 8.641496894999364,
+      "time/save_ckpt": 0,
+      "time/step": 54.91190636600004
+    }
+  },
+  "step_metrics_notes": {
+    "final_save": "Step 2 time/save_ckpt is 0 because its final DCP/HF save occurs after the loop; terminal logs identify that final save.",
+    "memory": "Native rank-0 torch.cuda.max_memory_reserved reporting; no per-rank maximum inventory."
+  },
+  "tensor_comparison": {
+    "after_files": {
+      "model-00001-of-00004.safetensors": "sha256:552afb9402f7aa2947b27e0779db53f9222e00d34d06828cd2a182f93b0f0583",
+      "model-00002-of-00004.safetensors": "sha256:bbc84136da919c6b17f16f836b1cb4d2a7f75645202dc53bd4dfa33eb27a0299",
+      "model-00003-of-00004.safetensors": "sha256:b87f81dd441d22573001b5150b87a564537de79461db138544e99f5a2797f6af",
+      "model-00004-of-00004.safetensors": "sha256:d6b370d81840deb823829c8e44cc499dc67cc1bd2065d469d98d706e209eb547"
+    },
+    "before_files": {
+      "model.safetensors": "sha256:50c770808a51fe80ce79e4a9b589008d08f366d46fdeeb3a373f5aba00cc2d45"
+    },
+    "changed_elements": 56677007,
+    "changed_tensors": 293,
+    "comparison_dtype": "float32",
+    "dtype_pairs": [
+      {
+        "after": "torch.bfloat16",
+        "before": "torch.bfloat16",
+        "tensors": 399
+      }
+    ],
+    "elements": 9093567488,
+    "maximum_absolute_delta": 9.5367431640625e-07,
+    "precision_limit": "Changed values are a lower bound at BF16 export precision; unchanged exported tensors do not imply zero underlying optimizer updates.",
+    "schema_version": 1,
+    "scope": "native_hf_export_numeric_change",
+    "simulation": false,
+    "status": "changed",
+    "tensors": 399
+  },
+  "token_join": {
+    "exact_sequences": 64,
+    "fields": [
+      "token_ids",
+      "loss_mask",
+      "sampled inference logprobs"
+    ],
+    "logprob_transport_absolute_tolerance": 1e-06,
+    "note": "Step 1 is matched-version descriptive only; neither step qualifies parity. Step 2 includes real off-policy changes; strict preflight failure stands.",
+    "one_to_one_effective_trace_coverage": true,
+    "rollout_policy_versions": {
+      "0": 64
+    },
+    "trainer_weight_versions_basis": "Inferred from pinned native loop order, verified optimizer counters and unchanged sampler version; not a live parameter-byte authentication.",
+    "trainer_weight_versions_before_update": {
+      "1": 0,
+      "2": 1
+    }
+  },
+  "token_metrics": {
+    "1": {
+      "advantage_max": 0.17254924774169922,
+      "advantage_min": -0.8597803115844727,
+      "input_tokens": 5437,
+      "max_abs_delta": 0.11249327659606934,
+      "mean_abs_delta": 0.005112444378747316,
+      "mean_sampled_action_k3": 0.00010180637025822231,
+      "nonzero_advantage_tokens": 1501,
+      "note": "Both steps are descriptive only, not qualifying parity tests. Step1 matches declared weight versions; step2 includes genuine off-policy weight changes.",
+      "p99_abs_delta": 0.06614422798156738,
+      "records_by_rank": {
+        "0": 9,
+        "1": 10,
+        "2": 7,
+        "3": 6
+      },
+      "sequences": 32,
+      "supervised_tokens": 1501
+    },
+    "2": {
+      "advantage_max": 0.31035304069519043,
+      "advantage_min": -0.3209063708782196,
+      "input_tokens": 16155,
+      "max_abs_delta": 0.5385017395019531,
+      "mean_abs_delta": 0.01644973225061901,
+      "mean_sampled_action_k3": 0.0003940849837513407,
+      "nonzero_advantage_tokens": 13035,
+      "note": "Both steps are descriptive only, not qualifying parity tests. Step1 matches declared weight versions; step2 includes genuine off-policy weight changes.",
+      "p99_abs_delta": 0.10172128677368164,
+      "records_by_rank": {
+        "0": 8,
+        "1": 8,
+        "2": 6,
+        "3": 10
+      },
+      "sequences": 32,
+      "supervised_tokens": 13035
+    }
+  },
+  "trace_windows": {
+    "run_default/rollouts/step_1/train/all/traces.jsonl": {
+      "completed": 73,
+      "errors": 0,
+      "policy_version_counts": {
+        "0": 73
+      },
+      "reward_max": 1.0,
+      "reward_mean": 0.44197928231872924,
+      "reward_min": 0.0,
+      "rows": 73,
+      "unique_ids": 73
+    },
+    "run_default/rollouts/step_1/train/effective/traces.jsonl": {
+      "completed": 32,
+      "errors": 0,
+      "policy_version_counts": {
+        "0": 32
+      },
+      "reward_max": 1.0,
+      "reward_mean": 0.8679780168458819,
+      "reward_min": 0.0,
+      "rows": 32,
+      "unique_ids": 32
+    },
+    "run_default/rollouts/step_2/train/all/traces.jsonl": {
+      "completed": 83,
+      "errors": 0,
+      "policy_version_counts": {
+        "0": 83
+      },
+      "reward_max": 1.0,
+      "reward_mean": 0.49572625729333925,
+      "reward_min": 0.0,
+      "rows": 83,
+      "unique_ids": 83
+    },
+    "run_default/rollouts/step_2/train/effective/traces.jsonl": {
+      "completed": 32,
+      "errors": 0,
+      "policy_version_counts": {
+        "0": 32
+      },
+      "reward_max": 0.9544737339019775,
+      "reward_mean": 0.45432251171829796,
+      "reward_min": 0.0,
+      "rows": 32,
+      "unique_ids": 32
+    },
+    "run_default/rollouts/step_3/train/all/traces.jsonl": {
+      "completed": 25,
+      "errors": 0,
+      "policy_version_counts": {
+        "0": 25
+      },
+      "reward_max": 1.0,
+      "reward_mean": 0.33482400576273597,
+      "reward_min": 0.0,
+      "rows": 25,
+      "unique_ids": 25
+    }
+  }
+}
