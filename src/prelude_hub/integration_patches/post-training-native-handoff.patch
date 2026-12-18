@@ -60,6 +60,86 @@ index 28b7929..d03cbaf 100644
  
  
  def main() -> None:
+diff --git a/scripts/train.py b/scripts/train.py
+index 68d29e9..167401f 100644
+--- a/scripts/train.py
++++ b/scripts/train.py
+@@ -46,6 +46,7 @@ import re
+ import struct
+ import sys
+ import zipfile
++from contextlib import nullcontext
+ from pathlib import Path
+ 
+ # Ensure the project root is on ``sys.path`` so that ``post_training`` is
+@@ -316,31 +317,43 @@ def main() -> None:
+     frozen_path = run_dir / "config.yaml"
+     config.save(frozen_path)
+ 
+-    # ── Build trainer & launch ──────────────────────────────────────
+-    trainer = build_trainer(config, run_dir)
+-    _print_tokenized_samples(trainer)
++    if config.debug.qualification_trace:
++        from post_training.utils.qualification_trace import QualificationTrace
+ 
+-    if tokenize_only:
+-        logger.info("--tokenize-only set — exiting after trainer initialization.")
+-        return
+-
+-    # Auto-resume from the latest complete checkpoint if one exists.
+-    checkpoints_dir = run_dir / "checkpoints"
+-    # The job scripts export WORLD_SIZE (nodes x GPUs for each node).
+-    world_size = int(os.environ["WORLD_SIZE"]) if os.environ.get("WORLD_SIZE") else None
+-    resume_from = (
+-        _last_complete_checkpoint(checkpoints_dir, world_size) if checkpoints_dir.exists() else None
+-    )
+-    if resume_from:
+-        logger.info("Resuming from checkpoint: %s", resume_from)
+-
+-    train_result = trainer.train(resume_from_checkpoint=resume_from)
+-    logger.info("Training complete.")
+-
+-    # ── Log metrics ─────────────────────────────────────────────────
+-    metrics = train_result.metrics
+-    trainer.log_metrics("train", metrics)
+-    trainer.save_metrics("train", metrics)
++        trace_context = QualificationTrace(config, run_dir)
++    else:
++        trace_context = nullcontext(None)
++    with trace_context as trace:
++        # ── Build trainer & launch ──────────────────────────────────────
++        with trace.phase("trainer_build") if trace is not None else nullcontext():
++            trainer = build_trainer(config, run_dir)
++        if trace is not None:
++            trace.attach(trainer)
++        _print_tokenized_samples(trainer)
++
++        if tokenize_only:
++            logger.info("--tokenize-only set — exiting after trainer initialization.")
++            return
++
++        # Auto-resume from the latest complete checkpoint if one exists.
++        checkpoints_dir = run_dir / "checkpoints"
++        # The job scripts export WORLD_SIZE (nodes x GPUs for each node).
++        world_size = int(os.environ["WORLD_SIZE"]) if os.environ.get("WORLD_SIZE") else None
++        resume_from = (
++            _last_complete_checkpoint(checkpoints_dir, world_size) if checkpoints_dir.exists() else None
++        )
++        if resume_from:
++            logger.info("Resuming from checkpoint: %s", resume_from)
++
++        if trace is not None:
++            trace.start_training(resume_from)
++        train_result = trainer.train(resume_from_checkpoint=resume_from)
++        logger.info("Training complete.")
++
++        # ── Log metrics ─────────────────────────────────────────────────
++        metrics = train_result.metrics
++        trainer.log_metrics("train", metrics)
++        trainer.save_metrics("train", metrics)
+ 
+ 
+ if __name__ == "__main__":
 diff --git a/src/post_training/backend.py b/src/post_training/backend.py
 index 028f341..c4a76e6 100644
 --- a/src/post_training/backend.py
@@ -90,7 +170,7 @@ index 028f341..c4a76e6 100644
          if config.container is not None and config.container.image:
              if not config.container.bind_mounts:
 diff --git a/src/post_training/config.py b/src/post_training/config.py
-index 3c7775e..71b27cc 100644
+index 3c7775e..5603beb 100644
 --- a/src/post_training/config.py
 +++ b/src/post_training/config.py
 @@ -224,6 +224,12 @@ class DataConfig:
@@ -115,6 +195,15 @@ index 3c7775e..71b27cc 100644
      bind_mounts: list[str] = field(default_factory=list)
      env_file: str | None = None
      path: str = "/usr/local/bin:/usr/bin:/bin"
+@@ -328,6 +336,8 @@ class DebugConfig:
+     # Fingerprint weights + optimizer state at each save and verify them after a
+     # resume (see post_training/callbacks/resume_check.py).
+     resume_check: bool = False
++    # Per-rank native boundary evidence; opt-in and not a throughput benchmark.
++    qualification_trace: bool = False
+ 
+ 
+ @dataclass
 diff --git a/src/post_training/data/preparation_check.py b/src/post_training/data/preparation_check.py
 new file mode 100644
 index 0000000..35c64e2
@@ -281,7 +370,7 @@ index 0000000..35c64e2
 +        path.write_text(json.dumps(result, sort_keys=True) + "\n")
 +    return result
 diff --git a/src/post_training/methods/common.py b/src/post_training/methods/common.py
-index 4859cd4..6267b8f 100644
+index 4859cd4..7ea86c5 100644
 --- a/src/post_training/methods/common.py
 +++ b/src/post_training/methods/common.py
 @@ -54,7 +54,14 @@ def build_tokenizer(config: PostTrainingConfig) -> AutoTokenizer:
@@ -300,6 +389,16 @@ index 4859cd4..6267b8f 100644
      tokenizer.chat_template = template_str
      logger.info("Chat template set to '%s'.", config.data.chat_template)
  
+@@ -373,7 +380,8 @@ def build_callbacks(config: PostTrainingConfig, run_dir: Path) -> list:
+ 
+     callbacks.append(ThroughputCallback())
+     callbacks.append(MFUCallback())
+-    callbacks.append(GpuMemoryCallback())
++    if not config.debug.qualification_trace:
++        callbacks.append(GpuMemoryCallback())
+     callbacks.append(CheckpointPermissionsCallback())
+ 
+     steps = config.checkpointing.inference_checkpoint_steps
 diff --git a/src/post_training/methods/sft.py b/src/post_training/methods/sft.py
 index 3fcd0ef..ab20361 100644
 --- a/src/post_training/methods/sft.py
@@ -433,3 +532,228 @@ index 32ee04e..7695bf8 100644
          bind_mounts=config.container.bind_mounts,
          env_file=config.container.env_file,
          container_path=config.container.path,
+diff --git a/src/post_training/utils/qualification_trace.py b/src/post_training/utils/qualification_trace.py
+new file mode 100644
+index 0000000..15db848
+--- /dev/null
++++ b/src/post_training/utils/qualification_trace.py
+@@ -0,0 +1,219 @@
++"""Opt-in observations at native training boundaries; never a training implementation.
++
++Host timings are unsynchronized. Only scalar batch reductions cross to the CPU.
++Allocator peaks exclude allocations outside PyTorch; retain free-device snapshots
++alongside them. Missing device/kernel observations never establish capacity.
++"""
++import importlib.metadata
++import json
++import os
++import socket
++import time
++import uuid
++from contextlib import contextmanager
++from functools import wraps
++from pathlib import Path
++
++import torch
++
++
++def _version(name):
++    try:
++        return importlib.metadata.version(name)
++    except importlib.metadata.PackageNotFoundError:
++        return None
++
++
++def _callable(value):
++    return {"module": getattr(value, "__module__", None),
++            "qualname": getattr(value, "__qualname__", type(value).__qualname__)}
++
++
++class QualificationTrace:
++    def __init__(self, config, run_dir):
++        self.rank = int(os.environ.get("RANK", "0"))
++        self.attempt = uuid.uuid4().hex
++        root = Path(run_dir) / "qualification-trace"
++        root.mkdir(exist_ok=True)
++        self.stream = (root / f"rank-{self.rank}-{self.attempt}.jsonl").open("x")
++        self.active = None
++        self.microstep = 0
++        self.training_started = False
++        self.hooks = []
++        self.restore = []
++        self.emit("runtime", hostname=socket.gethostname(), rank=self.rank,
++            local_rank=os.environ.get("LOCAL_RANK"), world_size=os.environ.get("WORLD_SIZE"),
++            scheduler={key: os.environ.get(key) for key in ("SLURM_JOB_ID", "SLURM_STEP_ID", "SLURM_RESTART_COUNT")},
++            visible_devices={key: os.environ.get(key) for key in ("CUDA_VISIBLE_DEVICES", "HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES")},
++            versions={name: _version(name) for name in ("torch", "transformers", "trl", "accelerate", "deepspeed", "flash-attn", "liger-kernel")},
++            torch_build={"version": torch.__version__, "cuda": torch.version.cuda, "hip": torch.version.hip},
++            configured={"image": config.container.image if config.container is not None else None, "dtype": config.model.dtype,
++                        "attention": config.model.attn_implementation,
++                        "liger": config.training.use_liger_kernel},
++            timing="host_elapsed_unsynchronized", attention_kernel_execution="not_observed",
++            memory=self.memory())
++
++    def emit(self, event, **facts):
++        value = {"schema_version": 1, "event": event, "attempt": self.attempt,
++                 "rank": self.rank, "microstep": self.microstep,
++                 "monotonic_seconds": time.monotonic(), **facts}
++        self.stream.write(json.dumps(value, sort_keys=True, allow_nan=False) + "\n")
++        self.stream.flush()
++
++    def memory(self):
++        if not torch.cuda.is_available():
++            return {"status": "no_cuda_device"}
++        if not torch.cuda.is_initialized():
++            return {"status": "not_initialized"}
++        try:
++            device = torch.cuda.current_device()
++            free, total = torch.cuda.mem_get_info(device)
++            return {"status": "observed", "device_index": device,
++                    "device_name": torch.cuda.get_device_name(device),
++                    "free_bytes": free, "total_bytes": total,
++                    "allocated_bytes": torch.cuda.memory_allocated(device),
++                    "reserved_bytes": torch.cuda.memory_reserved(device),
++                    "peak_allocated_bytes": torch.cuda.max_memory_allocated(device),
++                    "peak_reserved_bytes": torch.cuda.max_memory_reserved(device)}
++        except Exception as error:
++            return {"status": "observation_failed", "error_type": type(error).__name__, "error": str(error)}
++
++    def begin(self, name, **facts):
++        if self.active is not None:
++            raise RuntimeError("Qualification trace phases must not overlap")
++        before = self.memory()
++        reset = before["status"] == "observed"
++        if reset:
++            torch.cuda.reset_peak_memory_stats(before["device_index"])
++        self.active = (name, time.monotonic())
++        self.emit("phase_begin", phase=name, peak_reset=reset, memory=before, **facts)
++
++    def end(self, error=None):
++        if self.active is None:
++            return
++        name, start = self.active
++        self.active = None
++        self.emit("phase_end", phase=name, elapsed_seconds=time.monotonic() - start,
++                  status="failed" if error is not None else "completed", memory=self.memory(),
++                  error_type=type(error).__name__ if error is not None else None,
++                  error=str(error) if error is not None else None)
++
++    @contextmanager
++    def phase(self, name):
++        self.begin(name)
++        try:
++            yield
++        except BaseException as error:
++            self.end(error)
++            raise
++        else:
++            self.end()
++
++    def batch(self, inputs):
++        ids = inputs.get("input_ids")
++        labels = inputs.get("labels")
++        attention = inputs.get("attention_mask")
++        positions = inputs.get("position_ids")
++        self.emit("loss_batch", input_shape=list(ids.shape) if ids is not None else None,
++            input_device=str(ids.device) if ids is not None else None,
++            input_dtype=str(ids.dtype) if ids is not None else None,
++            input_tokens=int(ids.numel()) if ids is not None else None,
++            nonpadding_tokens=int(attention.sum().item()) if attention is not None else None,
++            label_nonignored_tokens=int((labels != -100).sum().item()) if labels is not None else None,
++            causal_shift_supervised_tokens=int((labels[..., 1:] != -100).sum().item()) if labels is not None else None,
++            position_zero_count=int((positions == 0).sum().item()) if positions is not None else None,
++            max_position=int(positions.max().item()) if positions is not None and positions.numel() else None,
++            memory=self.memory())
++
++    def replace(self, owner, name, wrapper):
++        original = getattr(owner, name)
++        self.restore.append((owner, name, original))
++        setattr(owner, name, wraps(original)(wrapper(original)))
++
++    def attach(self, trainer):
++        self.emit("trainer_ready", process_index=trainer.accelerator.process_index,
++                  local_process_index=trainer.accelerator.local_process_index,
++                  distributed_type=str(trainer.accelerator.distributed_type),
++                  device=str(trainer.accelerator.device), memory=self.memory())
++
++        def compute_loss(original):
++            def call(model, inputs, *args, **kwargs):
++                self.batch(inputs)
++                return original(model, inputs, *args, **kwargs)
++            return call
++
++        def step(original):
++            def call(*args, **kwargs):
++                self.microstep += 1
++                with self.phase("training_microstep"):
++                    return original(*args, **kwargs)
++            return call
++
++        def phase_wrapper(phase):
++            def decorate(original):
++                def call(*args, **kwargs):
++                    with self.phase(phase):
++                        return original(*args, **kwargs)
++                return call
++            return decorate
++
++        def train_begin(original):
++            def call(*args, **kwargs):
++                try:
++                    result = original(*args, **kwargs)
++                except BaseException as error:
++                    self.end(error)
++                    raise
++                self.end()
++                return result
++            return call
++
++        self.replace(trainer, "compute_loss", compute_loss)
++        self.replace(trainer, "training_step", step)
++        self.replace(trainer, "_save_checkpoint", phase_wrapper("trainer_checkpoint_save"))
++        self.replace(trainer.callback_handler, "on_train_begin", train_begin)
++        self.replace(trainer.callback_handler, "on_save", phase_wrapper("checkpoint_callbacks"))
++        self.replace(trainer.callback_handler, "on_step_end", phase_wrapper("step_end_callbacks"))
++        observed = set()
++
++        def forward_observed(label):
++            def hook(module, args, kwargs):
++                if label in observed:
++                    return
++                observed.add(label)
++                parameter = next(module.parameters(), None)
++                self.emit("forward_hook", scope=label, implementation=_callable(module.forward),
++                    module_class=type(module).__module__ + "." + type(module).__qualname__,
++                    parameter_dtype=str(parameter.dtype) if parameter is not None else None,
++                    configured_attention=getattr(getattr(module, "config", None), "_attn_implementation", None),
++                    skip_logits=kwargs.get("skip_logits"),
++                    attention_kernel_execution="not_observed")
++            return hook
++
++        self.hooks.append(trainer.model.register_forward_pre_hook(forward_observed("model"), with_kwargs=True))
++        attention_module = next((module for module in trainer.model.modules()
++                                 if "Attention" in type(module).__name__), None)
++        if attention_module is not None:
++            self.hooks.append(attention_module.register_forward_pre_hook(forward_observed("first_attention_module"), with_kwargs=True))
++
++    def start_training(self, checkpoint):
++        self.training_started = True
++        self.begin("startup_or_restore", checkpoint=checkpoint)
++
++    def __enter__(self):
++        return self
++
++    def __exit__(self, error_type, error, traceback):
++        try:
++            self.end(error)
++            self.emit("terminal", status="failed" if error is not None else "completed",
++                      training_started=self.training_started, memory=self.memory(),
++                      error_type=error_type.__name__ if error_type is not None else None,
++                      error=str(error) if error is not None else None)
++        finally:
++            for hook in self.hooks:
++                hook.remove()
++            for owner, name, original in reversed(self.restore):
++                setattr(owner, name, original)
++            self.stream.close()
++        return False
