@@ -17,6 +17,24 @@ reference uses the existing model/tokenizer/template pin document; the owner
 identifies the native repository and immutable revision. Both file references
 must resolve inside this run directory. Native science stays in native YAML.
 
+Schema 2 additionally requires a confined authored `source` reference. Its
+`conversation_source` schema 1 declares an adapter, explicit column mappings and
+optional distinct retained-metadata `identity_fields`. Native input mappings
+cannot omit fields. Source namespaces preserve original locator keys.
+Preparation streams `source-policy.json`, `source-records.jsonl` (raw/canonical
+identities, metadata, languages and half-open example ranges), and
+`source-provenance.json` (content pins, row count, `admission: not_assessed`).
+Collection validates and retains all three. The native preparation-reference
+schema 2 stays unchanged. Source choices join authored snapshots and resume
+identity; site bindings supply paths. Parsing success grants no dataset admission
+and never repairs ambiguous tool associations. See [source authoring](SOURCE_INTERFACE.md).
+
+New internal runs use a UTC date and descriptive tags in their name, such as
+`2026-12-18-nibble-rl`. Public release versions independently identify released
+artifacts. Preserve historical aliases; dates order browsing but do not establish
+checkpoint ancestry. New executions of unchanged science remain attempts of the
+same run; changing science creates a separately named run.
+
 The everyday command is `./hub sft run RUN --bindings PROFILE --data JSONL
 --allocation JOB_ID`. A run directory or its `run.yaml` is accepted. The service
 creates an independent attempt below the bound output root and sequences native
