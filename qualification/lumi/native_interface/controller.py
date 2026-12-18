@@ -96,7 +96,7 @@ def inspect_collection(attempt, expected_status, *, nodes=2, gpus_per_node=1, si
     report = read(Path(result["collection"]) / "report.json")
     require(report["collection_id"] == result["collection_id"] == identity(
         {key: value for key, value in report.items() if key != "collection_id"}), "Collection identity differs.")
-    require(report["status"] == expected_status and report.get("simulation", False) is simulation
+    require("simulation" in report and report["status"] == expected_status and report["simulation"] is simulation
             and report["release_eligible"] is False, "Unexpected collection outcome or scope.")
     require(report["native_frozen_source_matches"] is True
             and report["attempt_workers"]["terminal_step_verified"] is True, "Missing source or worker terminal verification.")
@@ -164,7 +164,7 @@ class Trial:
         self.final_step = positive(self.fixture.get("final_step", 2 * self.step), "final_step")
         require(self.final_step > self.step, "Final step must follow the interrupted checkpoint.")
         self.simulation = self.fixture.get("simulation", True)
-        require(type(self.simulation) is bool, "simulation must be a boolean.")
+        require(self.simulation is None or type(self.simulation) is bool, "simulation must be a boolean or null (unclassified).")
         self.timeout = positive(timeout if timeout is not None else self.fixture.get("timeout_seconds", 780), "timeout_seconds")
         self.drain_timeout = positive(drain_timeout if drain_timeout is not None else self.fixture.get("drain_timeout_seconds", 180), "drain_timeout_seconds")
         self.bindings = Path(self.fixture.get("bindings", root / "bindings.json"))

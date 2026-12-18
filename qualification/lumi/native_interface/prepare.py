@@ -91,9 +91,9 @@ def configured(root, run, bindings, *, checkpoint_step, final_step, nodes, gpus_
         output = (bindings.parent / output).resolve()
     if not run.exists() or list((output / ".hub-sft-attempts").glob("*")):
         raise ValueError("Use an existing authored run and a fresh output root.")
-    simulation = values.get("simulation", False)
-    if type(simulation) is not bool:
-        raise ValueError("simulation must be a boolean.")
+    simulation = values.get("simulation")
+    if simulation is not None and type(simulation) is not bool:
+        raise ValueError("simulation must be a boolean or null (unclassified).")
     validate_schedule(run, checkpoint_step, final_step)
     root.mkdir(parents=True, exist_ok=False)
     write(root / "fixture.json", {"run": str(run.resolve()), "bindings": str(bindings.resolve()),

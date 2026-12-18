@@ -50,7 +50,8 @@ def prepare_export(postflight, collection, output):
             and report["attempt_workers"]["all_nodes_completed"] is True,
             "Parent training needs complete native source and terminal-worker evidence.")
     require(proof["handoff_id"] == report["handoff_id"], "Postflight names a different handoff.")
-    require(type(proof["simulation"]) is bool and type(report.get("simulation")) is bool
+    require("simulation" in report and (proof["simulation"] is None or type(proof["simulation"]) is bool)
+            and (report["simulation"] is None or type(report["simulation"]) is bool)
             and proof["simulation"] is report["simulation"],
             "Training source classification differs.")
     step = positive(proof["global_step"], "global_step")

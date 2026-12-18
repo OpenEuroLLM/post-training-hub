@@ -320,12 +320,13 @@ def test_invalid_fixture_fails_before_creating_evidence(public_trial, key, value
     assert not public_trial.evidence.exists()
 
 
-def test_existing_scientific_run_stays_unchanged(tmp_path):
+@pytest.mark.parametrize("simulation", [True, None])
+def test_existing_scientific_run_stays_unchanged(tmp_path, simulation):
     run, bindings = tmp_path / "run", tmp_path / "bindings.json"
     run.mkdir()
     (run / "run.yaml").write_text("native_config: train.yaml\n")
     (run / "train.yaml").write_text(json.dumps({"training": {"max_steps": 6}, "checkpointing": {"save_steps": 3, "save_total_limit": 2}, "debug": {"resume_check": True}}))
-    bindings.write_text(json.dumps({"output_root": "outputs", "simulation": True}))
+    bindings.write_text(json.dumps({"output_root": "outputs", **({"simulation": simulation} if simulation else {})}))
     before = controller.inventory(run), controller.pin(bindings)
     root = tmp_path / "trial"
     prepare.configured(root, run, bindings, checkpoint_step=3, final_step=6,
@@ -333,6 +334,7 @@ def test_existing_scientific_run_stays_unchanged(tmp_path):
     trial = controller.Trial(tmp_path / "hub", root, "42", {})
     assert trial.output_root == tmp_path / "outputs" and trial.world_size == 16
     assert trial.timeout == 3600 and trial.drain_timeout == 600
+    assert trial.simulation is simulation
     assert (controller.inventory(run), controller.pin(bindings)) == before
     attempts = tmp_path / "outputs/.hub-sft-attempts/prior"
     attempts.mkdir(parents=True)

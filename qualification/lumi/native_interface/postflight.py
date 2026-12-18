@@ -72,8 +72,8 @@ def inspect_attempt(attempt, resume_step, probe_tokens):
     nodes = positive(config["slurm"]["num_nodes"], "nodes")
     gpus = positive(config["slurm"]["gpus_per_node"], "gpus_per_node")
     world_size = nodes * gpus
-    simulation = manifest.get("simulation", False)
-    require(type(simulation) is bool, "Handoff simulation must be boolean.")
+    simulation = manifest.get("simulation")
+    require(simulation is None or type(simulation) is bool, "Handoff simulation must be boolean or unclassified.")
     report, receipt, terminal = inspect_collection(attempt, "completed", nodes=nodes,
                                                   gpus_per_node=gpus, simulation=simulation)
     require(report["handoff_id"] == manifest["handoff_id"] and report["run_directory"] == manifest["run_directory"],

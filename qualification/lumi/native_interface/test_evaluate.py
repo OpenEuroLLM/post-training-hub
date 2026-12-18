@@ -64,6 +64,18 @@ def test_export_binds_public_source_without_copying_optimizer_state(evidence):
     assert provenance["resume_claim"] == "No restoration check is performed by this evaluator."
 
 
+def test_evaluation_export_preserves_unclassified_training(evidence):
+    evidence.proof["simulation"] = evidence.report["simulation"] = None
+    evidence.report["collection_id"] = controller.identity({k: v for k, v in evidence.report.items() if k != "collection_id"})
+    evidence.proof["collection_id"] = evidence.report["collection_id"]
+    write(evidence.collection, evidence.report)
+    write(evidence.postflight, evidence.proof)
+    _, proof = evaluate.prepare_export(evidence.postflight, evidence.collection, evidence.output)
+    assert proof["simulation"] is None
+    provenance = controller.read(evidence.output / "export-provenance.json")
+    assert provenance["training_simulation"] is None
+
+
 @pytest.mark.parametrize("change", [
     "schema", "scope", "gpu", "finite", "roundtrip", "dtype", "collection_id", "handoff",
     "simulation", "step", "checkpoint", "checkpoint_inventory", "failed_parent", "source_mismatch",

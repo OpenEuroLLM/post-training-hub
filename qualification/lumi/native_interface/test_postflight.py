@@ -127,6 +127,31 @@ def test_postflight_binds_checkpoint_reference_and_new_logs(completed_attempt):
     assert "full-context capacity" in evidence["unverified"]
 
 
+@pytest.mark.parametrize("classification", [None, False])
+def test_postflight_preserves_nullable_source_classification(completed_attempt, classification):
+    attempt, _ = completed_attempt
+    manifest_path = attempt / "handoff/manifest.json"
+    manifest = controller.read(manifest_path)
+    if classification is None:
+        del manifest["simulation"]
+    else:
+        manifest["simulation"] = classification
+    manifest["handoff_id"] = controller.identity({k: v for k, v in manifest.items() if k != "handoff_id"})
+    manifest_path.write_text(json.dumps(manifest))
+    result = controller.read(attempt / "result.json")
+    collection = Path(result["collection"])
+    (collection / "handoff/manifest.json").write_bytes(manifest_path.read_bytes())
+    report = controller.read(collection / "report.json")
+    report.update(handoff_id=manifest["handoff_id"], simulation=classification)
+    report["retained_files"]["handoff/manifest.json"] = controller.pin(manifest_path)
+    report["collection_id"] = controller.identity({k: v for k, v in report.items() if k != "collection_id"})
+    (collection / "report.json").write_text(json.dumps(report))
+    result["collection_id"] = report["collection_id"]
+    (attempt / "result.json").write_text(json.dumps(result))
+    _, _, proof = postflight.inspect_attempt(attempt, 100, 8)
+    assert proof["simulation"] is classification and proof["release_eligible"] is False
+
+
 @pytest.mark.parametrize("change", ["checkpoint", "preparation", "log", "handoff", "missing_rank"])
 def test_postflight_refuses_changed_evidence(completed_attempt, change):
     attempt, run = completed_attempt
