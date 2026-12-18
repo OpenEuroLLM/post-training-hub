@@ -22,6 +22,25 @@ scope. A TRL capacity test or cross-container numerical probe does not substitut
 for a TRL–Megatron comparison. Native frameworks own training implementations;
 the hub owns recipes, site bindings and the comparison evidence.
 
+Decision boundary, 18 December: TRL remains the current SFT implementation.
+Getting the current tooling working reliably has priority. Implement and benchmark
+Megatron as an alternative; adopting the pretraining framework for SFT is a broader
+team decision, not an approved replacement. Keep that option separate from the
+required pretraining-to-SFT validation below.
+
+Validate the pretraining-to-SFT handoff across actual frameworks: identify source
+checkpoint, conversion code and configuration, preserve declared architecture and
+numerical settings, verify converted weights, and compare identical token IDs,
+positions and attention boundaries through source and destination forwards before
+an update. Separately verify chat rendering, assistant supervision and training
+loss behavior. Record exact invariants, numerical tolerances and unsupported or
+unobserved behavior explicitly. A current Megatron roundtrip configured from an
+HF export does not reconstruct the historical pretraining runtime. Capture the
+historical epsilon discrepancy and possible RL training/inference mismatch for
+the Prelude v0.1 retrospective, distinguishing measured facts from suspected
+performance effects. Do not silently change released semantics or claim that a
+failed numerical smoke gate proves the cause of mixed historical RL results.
+
 Check compatibility with Prelude's original training conventions as well as
 trainer/sampler agreement. Audit the released SFT tokenizer, rendering, supervision
 and stop/padding behavior against actual RL sequences, and trace architecture,

@@ -238,6 +238,30 @@ retained evidence and a policy-defined pass/warn disposition. The model home's
 `release/requirements.yaml` records these requirements; it is not an implemented
 release validator or an approval receipt.
 
+### Pretraining-to-SFT framework validation
+
+TRL remains the current SFT implementation. Megatron is an alternative under
+implementation and comparison; framework adoption requires a separate team
+decision. Validation of the handoff applies to both paths.
+
+A handoff comparison identifies the source checkpoint and its recorded training
+configuration, converter revision and options, destination checkpoint and runtime,
+and the exact probe cohort. Verify weight conversion and numerical configuration
+separately: byte-exact weights cannot compensate for changed normalization,
+RoPE, vocabulary or architectural semantics. An intentional change produces an
+explicit experiment, not a passing unchanged-handoff claim.
+
+Compare the same token IDs, positions, sequence/attention boundaries and selected
+output positions before any optimizer update. Retain per-token forward outputs,
+precision/kernel/parallel-layout settings, original tolerances and the scope of
+observed results. Check target SFT rendering, shifted labels, assistant/EOS/tool
+masks, padding, packing and loss reduction separately. Gradient/update checks
+extend training qualification without substituting for the source/destination
+forward comparison. Missing historical source/runtime evidence remains unknown;
+reconstructing Megatron from the destination HF configuration does not prove
+historical-pretraining equivalence. Numerical failure is not by itself evidence
+of a downstream quality regression or historical RL failure.
+
 ## 1. Authoring and layout
 
 `hub init DIRECTORY` creates a working campaign copied from the packaged Prelude
