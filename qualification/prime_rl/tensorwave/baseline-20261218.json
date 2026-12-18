@@ -1,0 +1,566 @@
+{
+  "comparison": {
+    "integrity": "Full native observer journals accepted; before/after same-sampler continuity and fresh load receipts checked",
+    "local_replay": "All13assembled artifacts and complete numerical report reproduce exactly",
+    "pairs": {
+      "fixed": {
+        "case_metrics": [
+          {
+            "case_id": "code",
+            "importance_ratio_max": 1.064004746751734,
+            "importance_ratio_mean": 1.0015890203777664,
+            "importance_ratio_min": 0.9431874115919252,
+            "importance_ratio_population_std": 0.026606344479338545,
+            "max_abs_delta": 0.062039852142333984,
+            "mean_abs_delta": 0.01867168362845074,
+            "mean_pointwise_k3_fp64": 0.0003542434446816705,
+            "p50_abs_delta": 0.008382648229598999,
+            "p95_abs_delta": 0.05849027633666992,
+            "p99_abs_delta": 0.062039852142333984,
+            "signed_mean_delta": 0.0012347769330848348,
+            "tokens": 22
+          },
+          {
+            "case_id": "english",
+            "importance_ratio_max": 1.0572948877639734,
+            "importance_ratio_mean": 1.0045071439128286,
+            "importance_ratio_min": 0.9912002925058901,
+            "importance_ratio_population_std": 0.013385842539694524,
+            "max_abs_delta": 0.055713653564453125,
+            "mean_abs_delta": 0.006777906366429913,
+            "mean_pointwise_k3_fp64": 9.702205614436466e-05,
+            "p50_abs_delta": 0.0012888908386230469,
+            "p95_abs_delta": 0.03581559658050537,
+            "p99_abs_delta": 0.055713653564453125,
+            "signed_mean_delta": 0.004410121856684175,
+            "tokens": 30
+          },
+          {
+            "case_id": "finnish",
+            "importance_ratio_max": 1.1247044975814802,
+            "importance_ratio_mean": 1.0036456694692277,
+            "importance_ratio_min": 0.88042727799914,
+            "importance_ratio_population_std": 0.05267400670402737,
+            "max_abs_delta": 0.1273479461669922,
+            "mean_abs_delta": 0.034781376171546675,
+            "mean_pointwise_k3_fp64": 0.0013679490212875158,
+            "p50_abs_delta": 0.016493067145347595,
+            "p95_abs_delta": 0.11752033233642578,
+            "p99_abs_delta": 0.1273479461669922,
+            "signed_mean_delta": 0.002277720447940131,
+            "tokens": 24
+          },
+          {
+            "case_id": "math",
+            "importance_ratio_max": 1.0277327825526283,
+            "importance_ratio_mean": 0.998551754738138,
+            "importance_ratio_min": 0.945178740879554,
+            "importance_ratio_population_std": 0.013624793555208053,
+            "max_abs_delta": 0.0563812255859375,
+            "mean_abs_delta": 0.007086006003144001,
+            "mean_pointwise_k3_fp64": 9.5355621589275e-05,
+            "p50_abs_delta": 0.0004475582391023636,
+            "p95_abs_delta": 0.027803897857666016,
+            "p99_abs_delta": 0.0563812255859375,
+            "signed_mean_delta": -0.0015436008834512904,
+            "tokens": 38
+          }
+        ],
+        "failures": [
+          {
+            "group": "all",
+            "limit": 0.1,
+            "metric": "p99_abs_delta",
+            "observed": 0.11752033233642578
+          },
+          {
+            "group": "finnish",
+            "limit": 0.02,
+            "metric": "mean_abs_delta",
+            "observed": 0.034781376171546675
+          },
+          {
+            "group": "finnish",
+            "limit": 0.1,
+            "metric": "p99_abs_delta",
+            "observed": 0.1273479461669922
+          },
+          {
+            "group": "trainer-2 / sampler-0",
+            "limit": 0.02,
+            "metric": "mean_abs_delta",
+            "observed": 0.034781376171546675
+          },
+          {
+            "group": "trainer-2 / sampler-0",
+            "limit": 0.1,
+            "metric": "p99_abs_delta",
+            "observed": 0.1273479461669922
+          }
+        ],
+        "limits": {
+          "max_abs_delta": 0.2,
+          "mean_abs_delta": 0.02,
+          "mean_pointwise_k3_fp64": 0.002,
+          "p99_abs_delta": 0.1
+        },
+        "metrics": {
+          "importance_ratio_max": 1.1247044975814802,
+          "importance_ratio_mean": 1.0017775045000563,
+          "importance_ratio_min": 0.88042727799914,
+          "importance_ratio_population_std": 0.028912451250747442,
+          "max_abs_delta": 0.1273479461669922,
+          "mean_abs_delta": 0.015071363921538648,
+          "mean_pointwise_k3_fp64": 0.00041366936490018003,
+          "p50_abs_delta": 0.006809033453464508,
+          "p95_abs_delta": 0.062039852142333984,
+          "p99_abs_delta": 0.11752033233642578,
+          "signed_mean_delta": 0.0013638351351561908,
+          "tokens": 114
+        },
+        "mode": "fixed_score",
+        "status": "failed",
+        "tolerance_preregistration": "not_verified",
+        "transport": "exact_after_declared_cast"
+      },
+      "reloaded": {
+        "case_metrics": [
+          {
+            "case_id": "code",
+            "importance_ratio_max": 1.1122545101954828,
+            "importance_ratio_mean": 1.0100772391619854,
+            "importance_ratio_min": 0.9515086902799823,
+            "importance_ratio_population_std": 0.034665809949122134,
+            "max_abs_delta": 0.10638904571533203,
+            "mean_abs_delta": 0.021528158336877823,
+            "mean_pointwise_k3_fp64": 0.0006230067754180899,
+            "p50_abs_delta": 0.009711816906929016,
+            "p95_abs_delta": 0.08105659484863281,
+            "p99_abs_delta": 0.10638904571533203,
+            "signed_mean_delta": 0.009454232386567375,
+            "tokens": 22
+          },
+          {
+            "case_id": "english",
+            "importance_ratio_max": 1.0337819434311881,
+            "importance_ratio_mean": 0.9952512511616225,
+            "importance_ratio_min": 0.9216069675135722,
+            "importance_ratio_population_std": 0.0228216164101841,
+            "max_abs_delta": 0.08163642883300781,
+            "mean_abs_delta": 0.013266383733328743,
+            "mean_pointwise_k3_fp64": 0.00027947610665202794,
+            "p50_abs_delta": 0.0011622905731201172,
+            "p95_abs_delta": 0.05205202102661133,
+            "p99_abs_delta": 0.08163642883300781,
+            "signed_mean_delta": -0.005028224945029554,
+            "tokens": 30
+          },
+          {
+            "case_id": "finnish",
+            "importance_ratio_max": 1.1284250579217971,
+            "importance_ratio_mean": 1.0090923067398205,
+            "importance_ratio_min": 0.9315319789712663,
+            "importance_ratio_population_std": 0.04349748130269849,
+            "max_abs_delta": 0.12082290649414062,
+            "mean_abs_delta": 0.026714553047592442,
+            "mean_pointwise_k3_fp64": 0.0009445105119134764,
+            "p50_abs_delta": 0.005833566188812256,
+            "p95_abs_delta": 0.1067342758178711,
+            "p99_abs_delta": 0.12082290649414062,
+            "signed_mean_delta": 0.008147796227907142,
+            "tokens": 24
+          },
+          {
+            "case_id": "math",
+            "importance_ratio_max": 1.0246886292818538,
+            "importance_ratio_mean": 0.9993061661435807,
+            "importance_ratio_min": 0.9506626618510912,
+            "importance_ratio_population_std": 0.013391513883584123,
+            "max_abs_delta": 0.050595998764038086,
+            "mean_abs_delta": 0.006756871226427488,
+            "mean_pointwise_k3_fp64": 9.135478885222448e-05,
+            "p50_abs_delta": 0.00060310959815979,
+            "p95_abs_delta": 0.03801393508911133,
+            "p99_abs_delta": 0.050595998764038086,
+            "signed_mean_delta": -0.0007851886452714863,
+            "tokens": 38
+          }
+        ],
+        "failures": [
+          {
+            "group": "all",
+            "limit": 0.1,
+            "metric": "p99_abs_delta",
+            "observed": 0.1067342758178711
+          },
+          {
+            "group": "code",
+            "limit": 0.02,
+            "metric": "mean_abs_delta",
+            "observed": 0.021528158336877823
+          },
+          {
+            "group": "code",
+            "limit": 0.1,
+            "metric": "p99_abs_delta",
+            "observed": 0.10638904571533203
+          },
+          {
+            "group": "finnish",
+            "limit": 0.02,
+            "metric": "mean_abs_delta",
+            "observed": 0.026714553047592442
+          },
+          {
+            "group": "finnish",
+            "limit": 0.1,
+            "metric": "p99_abs_delta",
+            "observed": 0.12082290649414062
+          },
+          {
+            "group": "trainer-2 / sampler-0",
+            "limit": 0.02,
+            "metric": "mean_abs_delta",
+            "observed": 0.026714553047592442
+          },
+          {
+            "group": "trainer-2 / sampler-0",
+            "limit": 0.1,
+            "metric": "p99_abs_delta",
+            "observed": 0.12082290649414062
+          },
+          {
+            "group": "trainer-3 / sampler-0",
+            "limit": 0.02,
+            "metric": "mean_abs_delta",
+            "observed": 0.021528158336877823
+          },
+          {
+            "group": "trainer-3 / sampler-0",
+            "limit": 0.1,
+            "metric": "p99_abs_delta",
+            "observed": 0.10638904571533203
+          }
+        ],
+        "limits": {
+          "max_abs_delta": 0.2,
+          "mean_abs_delta": 0.02,
+          "mean_pointwise_k3_fp64": 0.002,
+          "p99_abs_delta": 0.1
+        },
+        "metrics": {
+          "importance_ratio_max": 1.1284250579217971,
+          "importance_ratio_mean": 1.0023779515054747,
+          "importance_ratio_min": 0.9216069675135722,
+          "importance_ratio_population_std": 0.02940258224671038,
+          "max_abs_delta": 0.12082290649414062,
+          "mean_abs_delta": 0.015522117325944189,
+          "mean_pointwise_k3_fp64": 0.0004230716361497086,
+          "p50_abs_delta": 0.0031850486993789673,
+          "p95_abs_delta": 0.07092475891113281,
+          "p99_abs_delta": 0.1067342758178711,
+          "signed_mean_delta": 0.001954879869325005,
+          "tokens": 114
+        },
+        "mode": "fixed_score",
+        "status": "failed",
+        "tolerance_preregistration": "not_verified",
+        "transport": "exact_after_declared_cast"
+      },
+      "rollout": {
+        "case_metrics": [
+          {
+            "case_id": "code",
+            "importance_ratio_max": 1.0563857787229471,
+            "importance_ratio_mean": 0.9969265188590202,
+            "importance_ratio_min": 0.9291499565440019,
+            "importance_ratio_population_std": 0.020918994487054646,
+            "max_abs_delta": 0.07348513603210449,
+            "mean_abs_delta": 0.012017399498290615,
+            "mean_sampled_action_k3_fp64": 0.0002270880720446912,
+            "p50_abs_delta": 0.0028719305992126465,
+            "p95_abs_delta": 0.05485343933105469,
+            "p99_abs_delta": 0.07348513603210449,
+            "signed_mean_delta": -0.0033005692130245734,
+            "tokens": 32
+          },
+          {
+            "case_id": "english",
+            "importance_ratio_max": 1.0465093779877308,
+            "importance_ratio_mean": 0.9964906757909917,
+            "importance_ratio_min": 0.9350534865359783,
+            "importance_ratio_population_std": 0.021773096988171193,
+            "max_abs_delta": 0.06715154647827148,
+            "mean_abs_delta": 0.013136830833445856,
+            "mean_sampled_action_k3_fp64": 0.00024733521882772217,
+            "p50_abs_delta": 0.004808902740478516,
+            "p95_abs_delta": 0.06367683410644531,
+            "p99_abs_delta": 0.06715154647827148,
+            "signed_mean_delta": -0.0037566594278359844,
+            "tokens": 32
+          },
+          {
+            "case_id": "finnish",
+            "importance_ratio_max": 1.1312035949337493,
+            "importance_ratio_mean": 1.0039141383777515,
+            "importance_ratio_min": 0.9921021103764383,
+            "importance_ratio_population_std": 0.022905769647140133,
+            "max_abs_delta": 0.12328219413757324,
+            "mean_abs_delta": 0.0042196578239099836,
+            "mean_sampled_action_k3_fp64": 0.00024857154033912555,
+            "p50_abs_delta": 1.2064527254551649e-05,
+            "p95_abs_delta": 0.0079292431473732,
+            "p99_abs_delta": 0.12328219413757324,
+            "signed_mean_delta": 0.0036655668374123707,
+            "tokens": 32
+          },
+          {
+            "case_id": "math",
+            "importance_ratio_max": 1.0289612419328007,
+            "importance_ratio_mean": 1.0016845209255445,
+            "importance_ratio_min": 0.9999530503372158,
+            "importance_ratio_population_std": 0.0055282081714373285,
+            "max_abs_delta": 0.028549790382385254,
+            "mean_abs_delta": 0.001671538117225424,
+            "mean_sampled_action_k3_fp64": 1.642406826101883e-05,
+            "p50_abs_delta": 1.1617783457040787e-05,
+            "p95_abs_delta": 0.013252973556518555,
+            "p99_abs_delta": 0.028549790382385254,
+            "signed_mean_delta": 0.0016680968572835297,
+            "tokens": 32
+          }
+        ],
+        "failures": [
+          {
+            "group": "finnish",
+            "limit": 0.1,
+            "metric": "p99_abs_delta",
+            "observed": 0.12328219413757324
+          },
+          {
+            "group": "trainer-2 / sampler-0",
+            "limit": 0.1,
+            "metric": "p99_abs_delta",
+            "observed": 0.12328219413757324
+          }
+        ],
+        "limits": {
+          "max_abs_delta": 0.2,
+          "mean_abs_delta": 0.02,
+          "mean_sampled_action_k3_fp64": 0.002,
+          "p99_abs_delta": 0.1
+        },
+        "metrics": {
+          "importance_ratio_max": 1.1312035949337493,
+          "importance_ratio_mean": 0.999753963488327,
+          "importance_ratio_min": 0.9291499565440019,
+          "importance_ratio_population_std": 0.019407376486639653,
+          "max_abs_delta": 0.12328219413757324,
+          "mean_abs_delta": 0.00776135656821797,
+          "mean_sampled_action_k3_fp64": 0.00018485472486813945,
+          "p50_abs_delta": 0.0003243163228034973,
+          "p95_abs_delta": 0.04546022415161133,
+          "p99_abs_delta": 0.07348513603210449,
+          "signed_mean_delta": -0.00043089123654116435,
+          "tokens": 128
+        },
+        "mode": "rollout",
+        "status": "failed",
+        "tolerance_preregistration": "not_verified",
+        "transport": "exact_after_declared_cast"
+      }
+    },
+    "reload": {
+      "after": "reloaded",
+      "before": "fixed",
+      "changed_score_tokens": 114,
+      "load_receipts": "fresh"
+    },
+    "status": "failed"
+  },
+  "date": "2026-12-18",
+  "evidence": {
+    "archive": {
+      "bytes": 19236322,
+      "sha256": "sha256:191c5b6814159c600890c2739e21b5e6ca533ab9f52b403a2438da505bcae274"
+    },
+    "archive_manifest": {
+      "bytes": 782265,
+      "sha256": "sha256:262631ec417900a407e10f03ee902c711966a51fc5d902b10c0f08e707fe3df8"
+    },
+    "bulk_payloads": "571model/hidden/dependency tensor or image files remain onTensorWave; native hidden metadata and journals are archived",
+    "cpu_junit": {
+      "bytes": 21590,
+      "sha256": "sha256:d0d0f65a9412947bf9f181f00417ed314c65bf4e123d043caf80e7d6abb91dc1"
+    },
+    "files_verified": 3038,
+    "independent_replay": {
+      "bytes": 346,
+      "sha256": "sha256:af6d1411a4b5356c6e32df3f48274d17e5a9b8c5afe2366a87f0f74bf7c3aa15"
+    },
+    "native_processes": {
+      "bytes": 2949,
+      "sha256": "sha256:f83e53e71eabdad6696abce8eaa806236a142f1a4e97ba78864249ac25206f0c"
+    },
+    "owner": "Jonathan; dedicated task-private local packet and TensorWave workspace",
+    "plan": {
+      "bytes": 597065,
+      "sha256": "sha256:9dfe1bc283dddae92db30487de550d52293cd5f7f63ab5326a4de4f3c059d2b1"
+    },
+    "raw_numerical_report": {
+      "bytes": 152714,
+      "sha256": "sha256:bf33545caa212fb0bfcdf27ba605a8438a6c00ae0164b6d20b8c237db67b3f5e"
+    },
+    "scheduler": {
+      "bytes": 44,
+      "sha256": "sha256:5c9cda019afbdf53e1ae78610b63025d84d50b17324c2430d68c42ce960e5c5e"
+    }
+  },
+  "execution": {
+    "all_four_native_processes_exit_zero": true,
+    "allocation": "69451",
+    "controller_seconds": 458.7335719191469,
+    "exit_code": "0:0",
+    "native_seconds": 447.9549831794575,
+    "release_approved": false,
+    "release_eligible": false,
+    "scheduler_seconds": 464,
+    "simulation": false,
+    "state": "COMPLETED",
+    "step": "6",
+    "training_simulation": null
+  },
+  "hub_collector": {
+    "archive_sha256": "6088487ffd29888296127e706eacd45a88ab1d15c751c37a74e2c2f9a1873257",
+    "commit": "1e3f652c4f0441357eb022b8f8bf2d9fb3874b4f",
+    "files": {
+      "qualification/prime_rl/parity/check.py": "201b5aa627929295e19e1e0db09f58b3a02089ce0d51653262508de8a2c6fdf9",
+      "qualification/prime_rl/parity/collect.py": "196d42f75851ac2774f4d7be4d661a33a72feadcb18a83c940d3e2e99f6a406b"
+    }
+  },
+  "limits": [
+    "Numerical qualification fails unchanged pooled and per-case limits; do not promote this into a trustedRLchain",
+    "Four synthetic parity cases and short continuations, not release quality or64Kcapacity",
+    "Native optimizer executes at zero learning rate; no reward-learning or model-improvement claim",
+    "Load acknowledgments, changed sampler scores and journal integrity do not prove equality of every hidden tensor or every possible checkpoint transfer",
+    "TWvLLM0.26.0/Transformers5.14.1 differs from LUMIvLLM0.26.1/Transformers5.6.2; no cross-site equivalence claim",
+    "Hidden tensors are retained; no full common-head/hidden-vector analysis is claimed here"
+  ],
+  "native_source": {
+    "commit": "0eab9a2a27e1095954e8665d32a48d94486c0533",
+    "source_manifest": {
+      "bytes": 621360,
+      "sha256": "sha256:846bff2332aa9c512c94659c4e48c9ec2d27590962153dd45760a324c37f6d10"
+    },
+    "verified_files": 2277
+  },
+  "request": {
+    "baseline_parent_revision": "facb28df6367b7b60da08343903be29f6905f744",
+    "baseline_parent_weights_sha256": "sha256:58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847",
+    "capture_hidden_vectors": true,
+    "completion_tokens": 32,
+    "context_ceiling": 2048,
+    "epsilon": 1e-06,
+    "heads": "Explicit FP32 trainer and sampler output projection",
+    "learning_rate": 0,
+    "norm_variant": false,
+    "original_policy": {
+      "fixed": {
+        "limits": {
+          "max_abs_delta": 0.2,
+          "mean_abs_delta": 0.02,
+          "mean_pointwise_k3_fp64": 0.002,
+          "p99_abs_delta": 0.1
+        },
+        "logprob_floor": -100,
+        "min_cases": 4,
+        "min_tokens_per_case": 16,
+        "rationale": "Engineering tripwires for raw BF16 per-token logprob smoke only; no trajectory equivalence. Four authored cases provide sparse coverage; p99 is close to maximum and not a distribution-tail estimate. No postmeasurement widening.",
+        "review_reference": "Opus 5.5 high premeasurement review 2026-12-18; retained rereview.json"
+      },
+      "rollout": {
+        "limits": {
+          "max_abs_delta": 0.2,
+          "mean_abs_delta": 0.02,
+          "mean_sampled_action_k3_fp64": 0.002,
+          "p99_abs_delta": 0.1
+        },
+        "logprob_floor": -100,
+        "min_cases": 4,
+        "min_tokens_per_case": 16,
+        "rationale": "Engineering tripwires for raw BF16 per-token logprob smoke only; no trajectory equivalence. Four authored cases provide sparse coverage; p99 is close to maximum and not a distribution-tail estimate. No postmeasurement widening.",
+        "review_reference": "Opus 5.5 high premeasurement review 2026-12-18; retained rereview.json"
+      }
+    },
+    "pin": {
+      "bytes": 28081,
+      "sha256": "sha256:f4ceb298b240a7a7535546383c3fea69ed3ab056a02d76d353512e0aa5d242ae"
+    },
+    "preparation_seconds": 420.7093842648901,
+    "reloaded_tw_step4_weights_sha256": "sha256:a8f4ac8771a85f52dfd2a778cff817c7b43e252c706df236ae3bf42c6c1a8596",
+    "same_cases_tolerances_and_layout_as_lumi_observer": true,
+    "sampler_tp": 4,
+    "trainer_ranks": 4
+  },
+  "retained_failures": [
+    "Earlier evaluatorvLLM0.23lacks native scale_out serving API; no compatibilityshim applied",
+    "Initial mixed site import reached unrelated container Mamba code and failed its GPUquery onCPU; isolated interpreter fixes composition",
+    "First native CPUtest run144passed/8failed because emptyROCRvisibility contradicted mocked scheduler fixtures; corrected noROCm CPUharness152passed",
+    "Additional unmodified native serving test fails collection: test imports obsolete serve.disagg path, production uses scale_out; actual GPUendpoint succeeds",
+    "Source-extraction/path and transientSSH failures remain in agent tool history; extraction recovery note and launch scripts are archived"
+  ],
+  "runtime": {
+    "cpu_import_seconds": 76.93416699487716,
+    "cpu_imports_passed": 15,
+    "cpu_test_seconds": 51.37529924791306,
+    "cpu_tests": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "tests": 152
+    },
+    "device": {
+      "architecture": "gfx942:sramecc+:xnack-",
+      "bytes": 274861129728,
+      "name": "AMD Instinct MI325X"
+    },
+    "devices": 8,
+    "image": {
+      "previously_verified_image_bytes": 12872732672,
+      "sha256": "sha256:bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1"
+    },
+    "interpreter": "Empty standard venv scaffold without pip or implicit system sites; all dependencies from frozen overlay; child interpreter isolation verified",
+    "manifest": {
+      "bytes": 2462,
+      "sha256": "sha256:f8f86a0ca67e644b6daa85b81c19e7bcab5c61bc873936ac98e8bbe1f73eb6f2"
+    },
+    "overlay": {
+      "bytes": 7489146880,
+      "sha256": "sha256:594928d9a44b2e6f24e7d45c1477de56324d3d7080bf6495878e1f38f351322d"
+    },
+    "overlay_files": 91839,
+    "package_count": 369,
+    "python_version": "3.12.3",
+    "scheduler": {
+      "CUDA_VISIBLE_DEVICES": null,
+      "HIP_VISIBLE_DEVICES": null,
+      "ROCR_VISIBLE_DEVICES": "0,1,2,3,4,5,6,7",
+      "SLURM_JOB_ID": "69451",
+      "SLURM_STEP_GPUS": "0,1,2,3,4,5,6,7",
+      "SLURM_STEP_ID": "6"
+    },
+    "selected_versions": {
+      "flash_attn": "2.8.3.post1",
+      "torch": "2.11.0+rocm7.2",
+      "torchao": "0.17.0+git02105d46c",
+      "transformers": "5.14.1",
+      "triton": "3.6.0",
+      "triton-rocm": "3.6.0",
+      "vllm": "0.26.0+rocm722"
+    },
+    "torch_hip": "7.2.26015"
+  },
+  "schema_version": 1,
+  "site": "tensorwave",
+  "status": "native_capture_complete_numerical_parity_failed"
+}

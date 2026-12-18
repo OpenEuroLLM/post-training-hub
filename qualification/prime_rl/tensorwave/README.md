@@ -1,0 +1,61 @@
+# Prime-RL on TensorWave
+
+Prelude 9B now runs through native trainer scoring, sampler generation and a
+checkpoint reload on TensorWave. **Numerical parity fails the unchanged limits.**
+This runtime is therefore not qualified for a trusted RL continuation, even
+though every native process completed successfully.
+
+The baseline uses four trainer GPUs and four sampler GPUs, explicit FP32 output
+heads and the released model's epsilon (`1e-6`). The experimental HF norm variant
+is off. It compares the released Prelude v0.1 parent with the independently
+trained [TensorWave SFT export](../../tensorwave/release_continuation/RESULTS.md),
+using the original LUMI cases and tolerances.
+
+| Capture | Tokens | Mean absolute difference | Maximum | P99 |
+|---|---:|---:|---:|---:|
+| Released parent, fixed continuations | 114 | 0.01507 | 0.12735 | 0.11752 |
+| SFT export after reload, fixed continuations | 114 | 0.01552 | 0.12082 | 0.10673 |
+| SFT export, sampled continuations | 128 | 0.00776 | 0.12328 | 0.07349 |
+
+The same limits apply to pooled tokens, individual cases and trainer/sampler
+pairs. The mean limit is 0.02 and the P99 limit is 0.1. Finnish fails both in the
+fixed captures; the reloaded code case also exceeds them. The rollout's pooled
+values pass, but its Finnish P99 is 0.12328 and fails. No limit was widened.
+
+The native collector accepts all observer journals and the same-process reload
+chain. All 114 fixed sampler scores change after loading the SFT export, and
+fresh load receipts are present. The three trainer phases execute native
+optimizer steps at zero learning rate; this checks the scoring path without
+claiming useful RL learning. The whole capture took 458.73 seconds, with a
+464-second scheduler step.
+
+## The retained runtime
+
+The initial evaluator image's vLLM 0.23 lacks Prime-RL's current serving API.
+We instead froze an existing TensorWave Prime-RL dependency tree into a read-only
+7.49 GB overlay, keeping native source `0eab9a2` separate. Its stack contains
+PyTorch 2.11.0 with ROCm 7.2, vLLM 0.26.0, Transformers 5.14.1 and FlashAttention
+2.8.3.post1. The container is the pinned Primus 26.2 image already used for SFT.
+
+An empty Python interpreter environment keeps implicit container packages and
+editable-install hooks out of both the controller and its children. This resolved
+an import failure caused by an unrelated Mamba package inspecting GPU properties
+during a CPU check. All 15 checked native modules import from their intended
+locations, and 152 native CPU observer, parity and FP32-head tests pass against
+the frozen snapshot.
+
+A separate, unchanged native serving test still imports an obsolete vLLM module
+path and fails collection on 0.26. Production code uses the current path and the
+actual GPU endpoint completed this capture. The test gap remains explicit.
+
+The [machine-readable ledger](baseline-20261218.json) records exact runtime and
+source identities, every numerical failure, process evidence and retained setup
+failures. Its private control packet contains 3,038 independently verified files.
+Local replay regenerates all 13 collected artifacts and the numerical report
+exactly. Model weights, dependency images and full hidden tensors remain on site;
+their controls and raw token journals are archived.
+
+These four short synthetic cases do not establish release quality, full-context
+capacity or equivalence with LUMI's different runtime. The completed
+[SFT–export–evaluation path](../../tensorwave/release_continuation/RESULTS.md)
+and this failed numerical qualification remain separate results.
