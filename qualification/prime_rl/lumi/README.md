@@ -1,10 +1,12 @@
 # Prime-RL on LUMI
 
-The retained LUMI runtime is a viable candidate for Prelude: **all 13 checked
-native modules import successfully**, including the trainer, orchestrator,
-inference server, token scoring and filesystem weight reload. GPU execution and
-trainer/sampler agreement remain unqualified. The exact evidence is in
-[`runtime-20261218.json`](runtime-20261218.json).
+The LUMI runtime now has an owned, read-only dependency snapshot. **All 13 checked
+native modules import successfully from the frozen runtime**, including the
+trainer, orchestrator, inference server, token scoring and filesystem weight
+reload. The check verifies 366 package records and all 2,271 source entries
+against pinned Git revisions. GPU agreement for this exact snapshot is the next
+gate. See the [frozen runtime receipt](runtime-frozen-20261218.json); the
+[earlier retained-environment receipt](runtime-20261218.json) remains separate.
 
 The candidate uses Torch 2.11, Transformers 5.6.2 and Triton 3.6, matching the
 pinned Prelude requirements. Its vLLM 0.26 and FlashAttention 2.8.3 builds come
@@ -31,13 +33,17 @@ Two earlier runs provide useful context:
   That setup uses Torch 2.13 and vLLM 0.32 with a different Prime revision. It is
   a separate successful setup, not the runtime selected for Prelude here.
 
-For the next qualification, freeze the retained dependencies in an owned,
-read-only package and rerun imports from that package. Then use the
+Use the
 [native parity runner](../parity/NATIVE_CAPTURE.md) to check the same checkpoint
 and tokens before and after an optimizer update. Preserve the allocation's
 device visibility, bind LUMI's resolved `/pfs` paths, and put MIOpen/comgr caches
 on node-local storage. Use the identified runtime rather than a mutable
 `latest` image alias.
+
+The source check caught a packaging defect before qualification: an earlier
+derived tar archive kept old paths in its extended headers. The replacement
+comes directly from Git archives and checks every tracked file and symlink.
+Failed packages and probes remain in private attempt evidence.
 
 An end-to-end pass additionally needs real, reviewed data preparation; SFT with
 periodic and final inference exports; identified evaluation inputs and scores;

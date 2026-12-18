@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-18T09:59:58.365126+00:00",
+  "status": "frozen-runtime-import-compatible",
+  "scope": "CPU source, dependency snapshot, and import checks only; GPU qualification is separate",
+  "source": {
+    "repository": "https://github.com/LumiOpen/prime-rl",
+    "native_commit": "0e9771449a2c2c19342dc4d684cb95e122e55310",
+    "archive_sha256": "bdde5d6aaeb2c9e952ed37c6982a780cba20a03835ebf874313b35fe307d569b",
+    "tracked_entries_verified": 2271,
+    "verification": "Every tracked archived file or symlink matched its Git blob; every extracted tracked file or symlink matched the archive",
+    "components": [
+      {
+        "component": "native",
+        "commit": "0e9771449a2c2c19342dc4d684cb95e122e55310",
+        "tracked_entries": 545
+      },
+      {
+        "component": "deps/verifiers",
+        "commit": "1f457da17a0408ef062f2c11576e67d2cd66126a",
+        "tracked_entries": 541
+      },
+      {
+        "component": "deps/renderers",
+        "commit": "bdb96b0c84a307e2b71c6a366c9d718c3ac7fe78",
+        "tracked_entries": 72
+      },
+      {
+        "component": "deps/pydantic-config",
+        "commit": "4f5ae373582ceffdbf7e6bd1998c9ad568fcc1ad",
+        "tracked_entries": 31
+      },
+      {
+        "component": "deps/research-environments",
+        "commit": "e40d32690f74f4cdefff9dec4cdb654d63a59170",
+        "tracked_entries": 1082
+      }
+    ]
+  },
+  "runtime": {
+    "container": "lumi-multitorch-full-u24r72f21m50t211-20261028_090706.sif",
+    "container_sha256": "3ebb506cd91e1160744bd9a6933bd918638e6080543eec2090fca821aead0cb6",
+    "dependency_snapshot_sha256": "de18698f189289126091abedd216b21fbeae1a7d5f2184e1de6bf8d5c29154ff",
+    "dependency_snapshot_size_bytes": 7495155712,
+    "dependency_snapshot_format": "read-only SquashFS overlay",
+    "retained_metadata_manifest_sha256": "f55ab98f6ec3f49af7f332a7653be06a064b48639f859408cf59e4c8bcd628fb",
+    "retained_metadata_comparison": "Same decoded-text hashing used by original manifest; raw byte hashes retained separately",
+    "frozen_raw_metadata_files": 1119,
+    "frozen_raw_metadata_manifest_sha256": "f72f6061731f11feff7c5f845cfef386aa361eb7475eb338ad93cc122e018557",
+    "editable_install_hooks": "excluded; exact source and submodules supplied explicitly",
+    "versions": {
+      "torch": "2.11.0+rocm7.2",
+      "transformers": "5.6.2",
+      "vllm": "0.26.1.dev0+g568afb3a1.d20260916.rocm702",
+      "flash-attn": "2.8.3.post1",
+      "triton-rocm": "3.6.0"
+    },
+    "snapshot_package_metadata_records": 366
+  },
+  "cpu_import_probe": {
+    "log_sha256": "5bdcd5e9f4f06e8a235e0e6499b413fe0e0d3e647d4201f7e334c18db1962ce2",
+    "passed_modules": [
+      "torch",
+      "flash_attn",
+      "vllm",
+      "prime_rl.configs.rl",
+      "prime_rl.entrypoints.rl",
+      "prime_rl.inference.vllm.server",
+      "prime_rl.inference.vllm.serving_tokens",
+      "prime_rl.inference.vllm.worker.filesystem",
+      "prime_rl.trainer.model",
+      "prime_rl.trainer.rl.train",
+      "prime_rl.orchestrator.orchestrator",
+      "verifiers",
+      "reverse_text_v1"
+    ],
+    "failed_modules": [],
+    "origins_verified": {
+      "torch_flash_attention_vllm": "owned dependency overlay",
+      "native_and_verifiers": "exact identified source bundle"
+    },
+    "mutable_dependency_source_on_import_path": false,
+    "observed_module_import_seconds": 68.38523350993637,
+    "timing_scope": "One CPU import run; excludes snapshot verification and source/metadata checks",
+    "observed_warnings": [
+      "No GPU driver on login node; Triton GPU paths disabled during import",
+      "TorchAO CUDA-only extension load warnings; no quantized execution tested"
+    ]
+  },
+  "launch_wrappers": {
+    "parity_sha256": "865827da34663893973cf48a6a61af1ab01689f78f48c0c28ac234c31943a420",
+    "rewards_sha256": "eb572a2518e9fc9575d01ac3815832fcd109e35073cac0669e8b1b4d8ae2ac7b",
+    "controls": [
+      "require an existing Slurm allocation",
+      "verify dependency snapshot SHA-256 before launch",
+      "preserve assigned GPU visibility",
+      "explicit owned container home and working directory",
+      "node-local MIOpen/comgr caches",
+      "no dependency synchronization"
+    ]
+  },
+  "failed_predecessors": [
+    {
+      "stage": "snapshot_permissions",
+      "outcome": "incomplete earlier package retained but unused; rebuilt with explicit readable file and directory modes"
+    },
+    {
+      "stage": "source_archive_completeness",
+      "outcome": "derived prior bundle retained old paths in tar PAX headers; replaced by fresh Git archives and complete Git-blob inventory checks"
+    },
+    {
+      "stage": "metadata_checker",
+      "outcome": "first frozen check compared raw bytes with original normalized-text digests; corrected comparison and separately retained raw-byte hashes"
+    }
+  ],
+  "remaining_gates": [
+    "GPU parity for this exact frozen runtime, including weight reload",
+    "Native RL rollout/reward/update/export and reevaluation",
+    "Full Taskboard evaluation coverage",
+    "Release-quality and full-schedule qualification"
+  ],
+  "reward_cpu_probe": {
+    "status": "passed",
+    "log_sha256": "c9d2c3e583015f6bd548aaada47ee871fdd6d3a10179a91be449e6296815ff32",
+    "native_source": "0e9771449a2c2c19342dc4d684cb95e122e55310",
+    "ifeval_english_and_finnish_tokenizers": "passed",
+    "nltk_resource_commit": "550b6625bcef1f2abff2ff770a5a0d272c9c6b2a",
+    "nltk_selected_archive_sha256": "c2a68224a98b7eae62da406a6f72b35061487750e572400c3ce9ee6b9ea69d5d",
+    "extra_binding_wheel_sha256": "11ef7af2a4431c76d2226e47334e86b9c4a78a98f6cb68b1ce9a1fc20e04c904",
+    "language_model_sha256": "7e69ec5451bc261cc7844e49e4792a85d7f09c06789ec800fc4a44aec362764e",
+    "wrong_language_reward_from_one_at_weight_0_25": 0.75,
+    "limitation": "Synthetic English/Finnish probes verify resource execution, not detector quality or RL"
+  }
+}
