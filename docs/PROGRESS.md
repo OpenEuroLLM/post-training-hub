@@ -4,6 +4,21 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+**LUMI is paused at Jonathan's request.** Allocation 24608588 was cancelled
+at 16:24 UTC on 18 December; the queue is empty and both submitted steps are
+terminal. Runtime preparation and the direct rocBLAS matrix completed with
+exit code 0 before the pause. Detailed matrix results remain uncollected and
+unaudited; the native TE matrix and training retry were not launched. Continue
+local implementation and review; LUMI access requires explicit resumption.
+
+The [ordinary RL observer](../integrations/prime-rl/ORDINARY_RL_OBSERVATION.md)
+now has 56 passing CPU checks and an independently reproduced source patch.
+It joins same-run weight broadcasts, observed sampler reloads and trainer token
+consumption. Live integration and optimizer completion remain separate checks.
+The [TE fallback candidate](../qualification/megatron/native-te-candidate.json)
+passes 87 native CPU tests and 37 diagnostic checks; four training-observer
+tests cover mask capture and timing boundaries. GPU qualification is still open.
+
 The corrected [released-checkpoint continuation](../models/prelude/next/sft/2026-12-18-release-continuation/README.md)
 has completed four native SFT updates, step-2/step-4 inference export and public
 collection on LUMI. It starts from pinned released Prelude SFT v0.1, uses two

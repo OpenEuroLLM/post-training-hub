@@ -4,9 +4,13 @@ Read `NORTH_STAR.md`, `docs/SPEC.md`, and `docs/PROGRESS.md` when starting or
 reorienting. Current instructions below supersede historical execution permissions
 recorded in progress notes or inherited chat history.
 
-**Current execution status, 18 December: LUMI AND TENSORWAVE TESTING AUTHORIZED.**
-Jonathan explicitly resumed LUMI and requested end-to-end workflows on both
-clusters. Refresh live access, scheduler, assets and runtime before acting. Use
+**Current execution status, 18 December: LUMI PAUSED; OTHER WORK MAY CONTINUE.**
+Jonathan paused LUMI work until he returns. Do not access, stage files, request
+allocations or run work on LUMI until he explicitly resumes it. Owned allocation
+24608588 was cancelled at the pause; retain its completed and uncollected evidence.
+Continue local implementation, reviews and restart preparation. Earlier TensorWave
+authorization remains in place. For authorized sites, refresh live access,
+scheduler, assets and runtime before acting. Use
 one centrally owned, bounded allocation per active site, write only in dedicated
 user workspaces, and release resources when testing ends. Measure Prelude 9B/64K
 capacity with the proposed ZeRO-3 profile; any changed context or strategy is an
