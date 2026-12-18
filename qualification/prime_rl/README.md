@@ -90,7 +90,8 @@ switching it requires a reviewed protocol decision.
 ## Nibbling adaptation
 
 The [dated Prelude experiment](../../models/prelude/next/rl/2026-12-18-nibble-rl/README.md)
-adds two native GRPO teacher configurations and a separate OPD student. Install
+adds two native GRPO teacher configurations and two separate OPD variants. Apply
+both [native patches](../../integrations/prime-rl/README.md#distillation-extension), then install
 the additional pinned loss-import dependencies in a separate CPU environment:
 
 ```bash
@@ -100,13 +101,17 @@ PYTHONPATH="$PRIME_CHECKOUT/packages/prime-rl-configs/src:$PRIME_CHECKOUT/src" \
   "$PRIME_CPU_ENV/bin/python" -m pytest qualification/prime_rl/test_nibble.py -q
 ```
 
-The ten cases prepare all three native config pairs, verify fresh-start semantics,
-route synthetic student tokens to domain teachers, exercise action masks and
-hand-calculated CPU loss/reward properties, and reproduce the native teacher
-parser's wrong-token, short-response and nonfinite-value gaps. The teacher pool
-and response schema are explicit doubles; these are not server or GPU tests.
-Passing the gap reproductions does not approve those responses: real OPD remains
-blocked until the producer fix and HTTP/runtime qualification are complete.
-All 31 new and historical cases passed against verified loaded native bytes;
-[nibble-results.json](nibble-results.json) retains the pins, original environment
-mismatch and its correction, and Neon's documentation authorship.
+The current cases prepare all four native config pairs, verify fresh-start
+semantics, route synthetic student tokens to domain teachers, exercise action
+masks and loss/reward properties, and check that malformed teacher scores fail
+before reference targets are installed. The native extension's own tests cover
+HTTP parsing, configurable loss dispatch and hand-calculated gradients, including
+combined cap/mask/penalty behavior. Local HTTP servers return synthetic responses;
+neither suite performs model serving or GPU work.
+
+[distillation-results.json](distillation-results.json) records the current
+extension's qualification. The initial 31-case result remains preserved in
+[nibble-results.json](nibble-results.json): it documents the old parser defects,
+the original environment correction and Neon's documentation authorship against
+the original producer and recipe hashes. It is historical evidence, not the
+qualification of the repaired extension.

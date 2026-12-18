@@ -4,9 +4,8 @@ import asyncio
 import json
 import math
 from pathlib import Path
-import sys
 import tomllib
-from types import SimpleNamespace, ModuleType
+from types import SimpleNamespace
 
 import pytest
 import torch
@@ -26,7 +25,7 @@ from prime_rl.utils.prepare_components import prepare
 RUN = Path(__file__).resolve().parents[2] / "models/prelude/next/rl/2026-12-18-nibble-rl"
 
 
-@pytest.mark.parametrize("name", ["math-teacher", "if-teacher", "distill"])
+@pytest.mark.parametrize("name", ["math-teacher", "if-teacher", "distill", "distill-beta02"])
 def test_native_config_prepares_fresh_run_without_launch(name, tmp_path):
     root = RUN / name
     output = tmp_path / name
@@ -43,7 +42,11 @@ def test_native_config_prepares_fresh_run_without_launch(name, tmp_path):
     assert orch.max_off_policy_steps == 1 and orch.batch_size == 128 and orch.group_size == 8
     assert sum(env.ratio for env in orch.train.env) == pytest.approx(1)
     assert not trainer.ckpt.skip_gather_master_weights and trainer.ckpt.weights is not None
-    if name == "distill":
+    if name.startswith("distill"):
+        assert trainer.ref_kl.beta == (0.2 if name == "distill-beta02" else 1.0)
+        assert trainer.ref_kl.mismatch_kl_coef == (0.0 if name == "distill-beta02" else 1e-3)
+        assert trainer.ref_kl.probability_drop_threshold == (None if name == "distill-beta02" else 0.2)
+        assert trainer.ref_kl.importance_ratio_cap is None
         assert len(orch.train.env) == 2
         assert all(env.algo.type == "opd" for env in orch.train.env)
         assert len({env.algo.teacher.name for env in orch.train.env}) == 2
@@ -97,6 +100,21 @@ def test_native_opd_fixed_regularizer_is_not_an_article_beta_setting():
     assert current.grad.item() == pytest.approx(2e-3 * math.log(0.5))
 
 
+def test_native_teacher_rejection_propagates_without_installing_reference_scores():
+    class Pool(StaticInferencePool):
+        def __init__(self):
+            pass
+        async def score(self, token_ids):
+            raise ValueError("Teacher prompt_logprobs missing requested token")
+    algo = OPDAlgorithm(OPDAlgoConfig(teacher={"name": "teacher", "base_url": ["http://fixture.invalid/v1"]}), None)
+    algo.teacher_pool = Pool()
+    sample = TrainingSample(token_ids=[4, 7], mask=[False, True],
+        logprobs=[0.0, -1.0], temperatures=[1.0, 1.0], env_name="math")
+    with pytest.raises(ValueError, match="Teacher prompt_logprobs"):
+        asyncio.run(algo.finalize_rollout(SimpleNamespace(samples=[sample])))
+    assert sample.ref_logprobs is None
+
+
 def test_native_opd_zero_signal_and_non_action_tokens():
     current = torch.tensor([-1.0, -2.0], requires_grad=True)
     inputs = LossInputs(trainer_logprobs=current, inference_logprobs=current.detach().clone(),
@@ -125,31 +143,21 @@ def test_native_length_penalty_is_group_relative_not_absolute_token_cost():
 
 
 @pytest.mark.parametrize("kind", ["wrong_token", "short", "nonfinite"])
-def test_observed_native_teacher_parser_gap_blocks_real_opd(monkeypatch, kind):
-    """Reproduce current defects; passing this test does not accept those responses."""
+def test_native_teacher_parser_selects_requested_token_and_rejects_invalid_responses(kind):
+    """Exercise the repaired producer boundary; actual model inference stays unqualified."""
     response = {"prompt_logprobs": [None, {"999": {"logprob": -0.1}, "7": {"logprob": -2.0}}]}
     if kind == "short":
         response = {"prompt_logprobs": [None]}
     elif kind == "nonfinite":
         response = {"prompt_logprobs": [None, {"7": {"logprob": float("nan")}}]}
-    # Stub only the GPU package's response schema; exercise Prime's actual request/parser function.
-    module = ModuleType("vllm.entrypoints.scale_out.token_in_token_out.protocol")
-    class Response:
-        @staticmethod
-        def model_validate_json(raw):
-            return SimpleNamespace(**json.loads(raw))
-    module.GenerateResponse = Response
-    monkeypatch.setitem(sys.modules, module.__name__, module)
     class Client:
         base_url = "http://teacher.invalid/v1"
         async def post(self, url, *, cast_to, body):
             assert url == "http://teacher.invalid/inference/v1/generate"
             assert body["token_ids"] == [4, 7] and body["sampling_params"]["prompt_logprobs"] == 1
             return SimpleNamespace(content=json.dumps(response))
-    observed = asyncio.run(prefill_logprobs(Client(), "teacher", [4, 7]))
     if kind == "wrong_token":
-        assert observed == [0.0, -0.1] and observed[1] != -2.0
-    elif kind == "short":
-        assert len(observed) != 2
+        assert asyncio.run(prefill_logprobs(Client(), "teacher", [4, 7])) == [0.0, -2.0]
     else:
-        assert not math.isfinite(observed[1])
+        with pytest.raises(ValueError, match="Teacher"):
+            asyncio.run(prefill_logprobs(Client(), "teacher", [4, 7]))

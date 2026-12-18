@@ -13,7 +13,8 @@ Use the same frozen held-out items, scoring revision, decoding protocol and fail
 | Run 3c | `run3c_j67483`, local110/global410 | Halted branch from Run 2; do not relabel as 3d |
 | Run 3d | `run3d_j67615`, local150/global450 | Selected historical RL lineage, separate from the SFT release |
 | New math/IF teachers | Explicit HF exports from this experiment's two teacher runs | Not trained |
-| New distilled student | Explicit HF export from this experiment's `distill/` run, initialized from released SFT | Not trained; OPD contract gap blocks real execution |
+| New OPD control | Explicit HF export from `distill/`, initialized from released SFT | Not trained; native default loss settings |
+| New β = 0.2 student | Explicit HF export from `distill-beta02/`, initialized from released SFT | Not trained; corrected native parser/loss pass CPU/local-HTTP tests, real teacher/runtime qualification pending |
 
 Global step alone is ambiguous across the Run 3 branches. Resolve each candidate to its run, local step, model-content identity and original config/data/runtime evidence. Leave unavailable checkpoints as unavailable rather than reconstructing them from a neighboring run. The [historical run map](../../../v0.1/rlvr/RUN_HISTORY.md) owns the retained fork relationships.
 

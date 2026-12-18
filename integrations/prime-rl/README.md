@@ -51,3 +51,26 @@ the tokenizer review and the limits of this correction.
 The [source-equivalence record](configuration-source-equivalence.json) confirms
 that the original Terra/Luna authoring trial's 14 native configuration files are
 unchanged. Those retained trials do not qualify reward-model inference or GPU RL.
+
+## Distillation extension
+
+The [Nibbling-inspired Prelude experiment](../../models/prelude/next/rl/2026-12-18-nibble-rl/README.md)
+uses an additional native patch, `distillation.patch`. Apply it **after**
+`component-preparation.patch`. Its exact base, resulting tree and checksum are in
+[distillation-upstream.json](distillation-upstream.json); the original patch and
+its historical qualification remain unchanged.
+
+This extension selects the requested token's teacher score and rejects malformed
+responses. It also adds independent `[ref_kl]` settings to the standalone trainer
+config (`[trainer.ref_kl]` in a combined config): signal scale `beta`, optional
+importance-weight cap, probability-drop mask and mismatch penalty. Defaults
+preserve the existing objective. The `distill/` recipe retains those defaults;
+`distill-beta02/` explicitly selects beta 0.2 with no cap, mask or extra penalty.
+
+The same native preparer above works with either variant. CPU algebra, gradients,
+real-client/local-HTTP requests and historical recipe/reward checks passed;
+[distillation-results.json](../../qualification/prime_rl/distillation-results.json)
+records the exact evidence and [review dispositions](../../docs/reviews/prime-distillation.md).
+Actual teacher services, trained teacher exports and GPU trainer/sampler agreement
+still need qualification. This remains a local integration patch, not an upstream
+release or an exact reproduction of the article.

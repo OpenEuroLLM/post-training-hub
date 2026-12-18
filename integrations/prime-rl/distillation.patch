@@ -1,0 +1,685 @@
+diff --git a/docs/algorithms.md b/docs/algorithms.md
+index eb114e58caff2eca29ca08d053a3c774edda645b..ffc1af833564b0630d7f0083936717fe739cae34 100644
+--- a/docs/algorithms.md
++++ b/docs/algorithms.md
+@@ -214,7 +214,49 @@ The knobs (under `[trainer.loss]` with `type = "default"`):
+ | `adv_tau` | 1.0 | Temperature on the advantage term. Set to 0 to drop the policy-gradient term, leaving only the KL regularizer. |
+ | `kl_tau` | 1e-3 | Temperature on the KL regularizer. Set to 0 to disable. |
+ 
+-Set `[trainer.loss] type = "default"` and configure via the knobs above. The `ce` and `ref_kl` components are fixed and unaffected by `[trainer.loss]`.
++Set `[trainer.loss] type = "default"` and configure via the knobs above. The `ce` and `ref_kl` components are unaffected by `[trainer.loss]`.
++
++### Reference-KL loss
++
++OPD and OPSD use `[trainer.ref_kl]`, independently of `[trainer.loss]`:
++
++| Setting | Default | Meaning |
++|---|---|---|
++| `beta` | 1.0 | Scale of `stop_gradient(log p_teacher - log p_trainer)` |
++| `mismatch_kl_coef` | 0.001 | Coefficient of squared trainer/sampler log-probability mismatch |
++| `probability_drop_threshold` | 0.2 | Drop PG tokens whose trainer probability decreases by more than this amount; `"None"` disables |
++| `importance_ratio_cap` | `"None"` | Optional upper bound on the importance weight |
++
++The cap truncates the estimator's weight while retaining a policy-gradient signal
++above the cap. It is not a differentiable clipping region with zero gradient.
++The mismatch penalty remains independent of the probability-drop mask. The
++component still uses the global count of its action tokens as its denominator.
++A positive cap below 1 also downweights on-policy tokens; choose it only when
++that is the intended estimator. Native token exports retain the uncapped ratio
++and trainer/inference log probabilities for diagnosing drift. Their generic
++`is_masked` field follows `[trainer.loss]`; use the `ref_kl/is_masked` loss metric
++for this component's probability-drop mask.
++
++For example, a scaled teacher signal with no extra mismatch penalty or mask:
++
++```toml
++[trainer.ref_kl]
++beta = 0.2
++mismatch_kl_coef = 0.0
++probability_drop_threshold = "None"
++importance_ratio_cap = "None"
++```
++
++The teacher endpoint must return `prompt_logprobs` aligned to the exact requested
++token IDs. The client selects each requested token's entry rather than another
++top-k token, and rejects missing positions, missing token IDs and nonfinite or
++positive log probabilities. A null/empty entry is accepted only at position zero,
++where an unscored leading token becomes `0.0`; a supplied leading score is checked
++normally. The client does not insert/drop BOS tokens or translate vocabularies.
++Verify teacher/student tokenizer identity and serving behavior before training.
++Malformed teacher responses propagate out of rollout finalization and stop the
++orchestrator loop with forced cleanup. They are not dropped as ordinary task
++errors or replaced with zero-valued teacher scores.
+ 
+ ### Custom Loss
+ 
+diff --git a/packages/prime-rl-configs/src/prime_rl/configs/trainer.py b/packages/prime-rl-configs/src/prime_rl/configs/trainer.py
+index d24039a1b4c257c0f77498ba54e82c37d0f9f4dd..2ab137a94b03355210db9ce199a92e6d4532a4dd 100644
+--- a/packages/prime-rl-configs/src/prime_rl/configs/trainer.py
++++ b/packages/prime-rl-configs/src/prime_rl/configs/trainer.py
+@@ -487,6 +487,20 @@ class CustomLossConfig(BaseConfig):
+ LossConfig: TypeAlias = Annotated[DefaultLossConfig | IPOLossConfig | CustomLossConfig, Field(discriminator="type")]
+ 
+ 
++class RefKLLossConfig(BaseConfig):
++    beta: float = Field(1.0, ge=0, allow_inf_nan=False)
++    """Scale of the detached teacher-minus-trainer log-probability signal."""
++
++    mismatch_kl_coef: float = Field(1e-3, ge=0, allow_inf_nan=False)
++    """Coefficient of the squared trainer-minus-sampler log-probability penalty."""
++
++    probability_drop_threshold: float | None = Field(0.2, ge=0, allow_inf_nan=False)
++    """Mask PG tokens when trainer probability falls this far below sampler probability; None disables the mask."""
++
++    importance_ratio_cap: float | None = Field(None, gt=0, allow_inf_nan=False)
++    """Optional upper bound on the importance weight in the PG estimator, not a zero-gradient clipping region."""
++
++
+ class FakeDataLoaderConfig(BaseConfig):
+     batch_size: int = Field(2, ge=1)
+     """Batch size of the fake data loader."""
+@@ -550,7 +564,10 @@ class TrainerConfig(BaseConfig):
+     data: DataLoaderConfig = DataLoaderConfig()
+ 
+     loss: LossConfig = DefaultLossConfig()
+-    """Loss config for the rl loss component (see ``setup_rl_loss_fn``). The ce / ref_kl components are fixed and do not read this."""
++    """Loss config for the rl loss component (see ``setup_rl_loss_fn``). The ce / ref_kl components do not read this."""
++
++    ref_kl: RefKLLossConfig = RefKLLossConfig()
++    """Reference-KL component settings for OPD/OPSD; independent of the rl component's loss configuration."""
+ 
+     optim: OptimizerConfig = AdamWConfig()
+ 
+diff --git a/skills/configs/SKILL.md b/skills/configs/SKILL.md
+index ef68613dea80a08d30a5c62b761dfa9ca10f2baf..2ef674062a5e5301698b4414a988339ff0c61fe0 100644
+--- a/skills/configs/SKILL.md
++++ b/skills/configs/SKILL.md
+@@ -71,6 +71,15 @@ CLI: `--orchestrator.train.env.0.taskset.id reverse-text-v1`.
+ 
+ **Algorithms** — `[orchestrator.algo] type = "grpo" | "max_rl" | "opd" | "opsd" | "sft" | "echo"` — the type names the algorithm (credit assignment + loss routing, fused), and each type's class defaults are its vetted setting; any other key you set is your own assembly (e.g. `[orchestrator.algo.roles.user] alpha = 0.1` for echo — setting any echo role replaces the whole role table). There is no preset layer, and no config hook that points at user code — a new algorithm is a named class in the repo (subclass `Algorithm`, register it). Per-env override: `[orchestrator.train.env.algo] type = "opd"` (the env assembles its own algorithm). prime-rl only hosts the trainable policy; frozen models are inline external endpoints on the algorithm, named where the model is used — `[orchestrator.algo.teacher]` for opd (the frozen model scored against), `[orchestrator.algo.sampling.source]` for sft (the model it samples from), each with `name` + `base_url`. There is no shared `teacher` slot. opsd declares no model — it self-distills against the live policy. See `docs/algorithms.md`.
+ 
++**Reference-KL controls** — `[trainer.ref_kl]` configures OPD/OPSD separately from
++`[trainer.loss]`, which only configures the `rl` component. Defaults are `beta = 1.0`,
++`mismatch_kl_coef = 0.001`, `probability_drop_threshold = 0.2`, and an uncapped
++importance ratio. Set an optional threshold/cap to `"None"` to disable it. A ratio
++cap truncates the policy-gradient weight; it does not zero gradients above the
++cap. Teacher scoring needs one validated log probability for each requested token,
++in the same order. Only an unscored first token may use a null/empty entry, which
++becomes zero; BOS insertion and tokenizer compatibility must agree across servers.
++
+ **`BaseModel | None` fields** — bare flag enables defaults; nested override enables and sets:
+ 
+ ```bash
+diff --git a/src/prime_rl/trainer/rl/loss.py b/src/prime_rl/trainer/rl/loss.py
+index 7d9dcce88b8fc27ca5e3d486ce1bd26fd2e7ff2a..1dfedea00fd57e1a1d74760663ea0ed865a1ed90 100644
+--- a/src/prime_rl/trainer/rl/loss.py
++++ b/src/prime_rl/trainer/rl/loss.py
+@@ -1,3 +1,4 @@
++import math
+ from dataclasses import dataclass, field
+ from typing import Any, Callable
+ 
+@@ -6,7 +7,7 @@ from beartype import beartype as typechecker
+ from jaxtyping import Bool, Float, Int, jaxtyped
+ from torch import Tensor
+ 
+-from prime_rl.configs.trainer import CustomLossConfig, DefaultLossConfig, IPOLossConfig, LossConfig
++from prime_rl.configs.trainer import CustomLossConfig, DefaultLossConfig, IPOLossConfig, LossConfig, RefKLLossConfig
+ from prime_rl.utils.utils import import_object
+ 
+ 
+@@ -196,15 +197,15 @@ def ipo_loss_fn(inputs: LossInputs, loss_config: IPOLossConfig) -> LossOutputs:
+     return LossOutputs(loss=loss, metrics=metrics)
+ 
+ 
+-def ref_kl_loss_fn(inputs: LossInputs) -> LossOutputs:
++def ref_kl_loss_fn(inputs: LossInputs, config: RefKLLossConfig | None = None) -> LossOutputs:
+     """
+     Ref-KL loss type (on-policy distillation): the reverse KL to the reference
+     model is the per-token policy-gradient signal, with the importance ratio
+-    correcting trainer/inference mismatch and staleness. A one-sided trust
+-    region drops tokens whose trainer probability fell more than 0.2 below the
+-    inference probability; a squared-log-ratio term regularizes drift. Scalar
++    correcting trainer/inference mismatch and staleness. An optional one-sided
++    probability-drop mask and squared-log-ratio penalty control drift. Scalar
+     advantages are not read — ref_kl algorithms ship none.
+     """
++    config = RefKLLossConfig() if config is None else config
+     trainer_logprobs = inputs.trainer_logprobs
+     inference_logprobs = inputs.inference_logprobs
+     ref_logprobs = inputs.ref_logprobs
+@@ -218,15 +219,24 @@ def ref_kl_loss_fn(inputs: LossInputs) -> LossOutputs:
+     )
+ 
+     probs_diff = torch.exp(trainer_logprobs) - torch.exp(inference_logprobs)
+-    is_masked = probs_diff < -0.2
++    is_masked = (
++        torch.zeros_like(loss_mask)
++        if config.probability_drop_threshold is None
++        else probs_diff < -config.probability_drop_threshold
++    )
+     drop_mask = loss_mask & is_masked
+     keep_mask = loss_mask & ~is_masked
+ 
+     ref_kl = ref_logprobs - trainer_logprobs
+ 
+-    pg_loss = keep_mask * ref_kl.detach() * importance_ratio
++    if config.importance_ratio_cap is not None:
++        # Cap the estimator's weight while retaining its policy-gradient signal
++        # above the cap. Clamping the differentiable ratio would zero that gradient.
++        weight = torch.exp(log_importance_ratio.clamp(max=math.log(config.importance_ratio_cap))).detach()
++        importance_ratio = weight * (trainer_logprobs - trainer_logprobs.detach() + 1)
++    pg_loss = keep_mask * (config.beta * ref_kl.detach()) * importance_ratio
+     kl_loss = loss_mask * log_importance_ratio**2
+-    per_token_loss = -pg_loss + 1e-3 * kl_loss
++    per_token_loss = -pg_loss + config.mismatch_kl_coef * kl_loss
+     if inputs.loss_weights is not None:
+         per_token_loss = per_token_loss * inputs.loss_weights
+     loss = per_token_loss.sum()
+@@ -263,7 +273,7 @@ def setup_rl_loss_fn(loss_config: LossConfig) -> LossFn:
+     """Build the loss fn for the rl component from ``trainer.loss``:
+     ``default_loss_fn`` (``DefaultLossConfig``), ``ipo_loss_fn``
+     (``IPOLossConfig``), or the imported function (``CustomLossConfig``).
+-    The ce / ref_kl loss types are fixed and unaffected by ``trainer.loss``."""
++    The ce / ref_kl loss types are unaffected by ``trainer.loss``."""
+     if isinstance(loss_config, CustomLossConfig):
+         custom_fn = import_object(loss_config.import_path)
+         kwargs = loss_config.kwargs
+@@ -295,6 +305,8 @@ def compute_loss(
+     rl_scale: int,
+     ce_scale: int,
+     ref_kl_scale: int,
++    *,
++    ref_kl_config: RefKLLossConfig,
+ ) -> tuple[Float[Tensor, ""], dict[str, Any]]:
+     """
+     Compute loss for packed sequences (batch size = 1, multiple sequences packed along sequence dimension).
+@@ -326,12 +338,16 @@ def compute_loss(
+         rl_scale: Global rl-token count normalizing the rl component
+         ce_scale: Global ce-token count normalizing the ce component
+         ref_kl_scale: Global ref_kl-token count normalizing the ref_kl component
++        ref_kl_config: Independent reference-KL component settings
+ 
+     Returns:
+         Tuple of (scaled_loss, aggregated_metrics)
+     """
+     all_metrics: dict[str, list[Tensor]] = {}
+ 
++    def reference_loss(inputs: LossInputs) -> LossOutputs:
++        return ref_kl_loss_fn(inputs, ref_kl_config)
++
+     n = len(trainer_logprobs)
+     if ref_logprobs is None:
+         ref_logprobs = [None] * n
+@@ -389,7 +405,7 @@ def compute_loss(
+         if ref_kl_w is not None:
+             ref_kl_mask = ref_kl_w != 0
+             if bool(ref_kl_mask.any()):
+-                ref_kl_loss = ref_kl_loss + run_loss_fn(ref_kl_loss_fn, make_inputs(ref_kl_mask, ref_kl_w))
++                ref_kl_loss = ref_kl_loss + run_loss_fn(reference_loss, make_inputs(ref_kl_mask, ref_kl_w))
+ 
+     scaled_loss = rl_loss / rl_scale + ce_loss / ce_scale + ref_kl_loss / ref_kl_scale
+ 
+diff --git a/src/prime_rl/trainer/rl/train.py b/src/prime_rl/trainer/rl/train.py
+index dde92c3f49c2860e726103dfbcdf7ba88caa0cd3..a4125c9b58384fb58805faf4a0480e919847c604 100644
+--- a/src/prime_rl/trainer/rl/train.py
++++ b/src/prime_rl/trainer/rl/train.py
+@@ -463,6 +463,7 @@ def train(config: TrainerConfig):
+                 rl_scale=rl_scale,
+                 ce_scale=ce_scale,
+                 ref_kl_scale=ref_kl_scale,
++                ref_kl_config=config.ref_kl,
+             )
+ 
+             # Backward pass
+diff --git a/src/prime_rl/utils/client.py b/src/prime_rl/utils/client.py
+index 119ae2620c2a8870bfc28bba9c77f78fe5af6832..6468916646a39f512243b9d405504e727a27ea1b 100644
+--- a/src/prime_rl/utils/client.py
++++ b/src/prime_rl/utils/client.py
+@@ -1,6 +1,8 @@
+ from __future__ import annotations
+ 
+ import asyncio
++import json
++import math
+ import os
+ from collections.abc import Mapping
+ from itertools import cycle
+@@ -572,8 +574,9 @@ async def prefill_logprobs(openai: AsyncOpenAI, model: str, token_ids: list[int]
+     """Prefill-score ``token_ids`` under ``model`` via ``/inference/v1/generate``
+     + ``prompt_logprobs`` (the prime-rl server-side extension in
+     ``inference/vllm/serving_tokens.py``). Returns one logprob per token (0.0 for
+-    the leading token, which has no preceding context)."""
+-    from vllm.entrypoints.scale_out.token_in_token_out.protocol import GenerateResponse
++    an unscored leading token, which has no preceding context)."""
++    if not token_ids or any(type(token) is not int or token < 0 for token in token_ids):
++        raise ValueError("Teacher scoring needs nonempty nonnegative integer token IDs")
+ 
+     # `/inference/v1/generate` is mounted at server root, not under `/v1`: pass an
+     # absolute URL so the SDK skips the base-url merge. vLLM's `GenerateResponse`
+@@ -590,15 +593,29 @@ async def prefill_logprobs(openai: AsyncOpenAI, model: str, token_ids: list[int]
+             "sampling_params": {"max_tokens": 1, "temperature": 1.0, "top_p": 1.0, "prompt_logprobs": 1},
+         },
+     )
+-    response = GenerateResponse.model_validate_json(http_response.content)
+-    # `prompt_logprobs[i]` is a `{token_id: Logprob}` dict, or `None` for the
+-    # leading token (no preceding context). Flatten to `list[float]`.
++    response = json.loads(http_response.content)
++    if not isinstance(response, dict):
++        raise ValueError("Teacher scoring response must be a JSON object")
++    return parse_prompt_logprobs(response.get("prompt_logprobs"), token_ids)
++
++
++def parse_prompt_logprobs(entries: object, token_ids: list[int]) -> list[float]:
++    """Extract each requested token's probability, never a competing top-k token."""
++    if not isinstance(entries, list) or len(entries) != len(token_ids):
++        raise ValueError("Teacher prompt_logprobs must contain exactly one entry per input token")
+     flat: list[float] = []
+-    for entry in response.prompt_logprobs or []:
+-        if not entry:
++    for position, (entry, token_id) in enumerate(zip(entries, token_ids, strict=True)):
++        if position == 0 and (entry is None or entry == {}):
+             flat.append(0.0)
+             continue
+-        first = next(iter(entry.values()))
+-        lp = first.logprob if hasattr(first, "logprob") else first.get("logprob")
+-        flat.append(float(lp) if lp is not None else 0.0)
++        # JSON object keys are strings; no numeric/string coercion of probabilities.
++        if not isinstance(entry, dict) or str(token_id) not in entry:
++            raise ValueError(f"Teacher prompt_logprobs missing token {token_id} at position {position}")
++        value = entry[str(token_id)]
++        probability = value.get("logprob") if isinstance(value, dict) else None
++        if type(probability) not in (int, float) or not math.isfinite(probability) or probability > 0:
++            raise ValueError(
++                f"Teacher logprob for token {token_id} at position {position} must be finite and nonpositive"
++            )
++        flat.append(float(probability))
+     return flat
+diff --git a/tests/unit/orchestrator/test_prefill_logprobs.py b/tests/unit/orchestrator/test_prefill_logprobs.py
+index fe552b38c02a13bc2648ea3f6069ff5a84af09cd..8586f9d9ccf5495d59e55517e07214a18cf44ec2 100644
+--- a/tests/unit/orchestrator/test_prefill_logprobs.py
++++ b/tests/unit/orchestrator/test_prefill_logprobs.py
+@@ -1,9 +1,14 @@
+ import asyncio
+ import json
++import math
++from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
++from threading import Thread
+ 
+ import httpx
++import pytest
++from openai import AsyncOpenAI
+ 
+-from prime_rl.utils.client import prefill_logprobs
++from prime_rl.utils.client import parse_prompt_logprobs, prefill_logprobs
+ 
+ 
+ class _FakeOpenAIClient:
+@@ -35,7 +40,7 @@ def test_prefill_logprobs_uses_inference_generate():
+                 "request_id": "gen-test",
+                 "choices": [],
+                 # Upstream wire shape: list[dict[token_id, Logprob] | None]
+-                "prompt_logprobs": [None, {"11": {"logprob": -0.7}}, {"12": {"logprob": -0.3}}],
++                "prompt_logprobs": [None, {"11": {"logprob": -0.1}, "2": {"logprob": -0.7}}, {"3": {"logprob": -0.3}}],
+                 "kv_transfer_params": None,
+             }
+         )
+@@ -60,3 +65,108 @@ def test_prefill_logprobs_uses_inference_generate():
+         ]
+ 
+     asyncio.run(_run())
++
++
++@pytest.mark.parametrize(
++    "entry",
++    [
++        None,
++        {},
++        [],
++        {"8": {"logprob": -1.0}},
++        {"7": {}},
++        {"7": None},
++        {"7": {"logprob": True}},
++        {"7": {"logprob": "-1.0"}},
++        {"7": {"logprob": float("nan")}},
++        {"7": {"logprob": float("inf")}},
++        {"7": {"logprob": float("-inf")}},
++        {"7": {"logprob": 0.1}},
++    ],
++)
++def test_teacher_scores_reject_missing_wrong_or_invalid_probabilities(entry):
++    with pytest.raises(ValueError, match="Teacher"):
++        parse_prompt_logprobs([None, entry], [4, 7])
++
++
++@pytest.mark.parametrize("entries", [None, {}, [], [None], [None, None, None]])
++def test_teacher_scores_require_exact_requested_positions(entries):
++    with pytest.raises(ValueError, match="exactly one entry"):
++        parse_prompt_logprobs(entries, [4, 7])
++
++
++@pytest.mark.parametrize("leading", [None, {}, {"4": {"logprob": -2}}])
++def test_unscored_leading_position_has_explicit_zero_semantics(leading):
++    result = parse_prompt_logprobs([leading, {"7": {"logprob": -1}}], [4, 7])
++    assert result == ([0.0, -1.0] if not leading else [-2.0, -1.0])
++    assert all(math.isfinite(value) for value in result)
++
++
++@pytest.mark.parametrize("tokens", [[], [True], [-1], [1.5]])
++def test_invalid_input_token_ids_fail_before_request(tokens):
++    client = _FakeOpenAIClient({})
++    with pytest.raises(ValueError, match="token IDs"):
++        asyncio.run(prefill_logprobs(client, "teacher", tokens))
++    assert client.calls == []
++
++
++@pytest.fixture
++def teacher_server():
++    requests, responses = [], []
++
++    class Handler(BaseHTTPRequestHandler):
++        def do_POST(self):
++            requests.append((self.path, json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
++            body = json.dumps(responses.pop(0)).encode()
++            self.send_response(200)
++            self.send_header("Content-Type", "application/json")
++            self.send_header("Content-Length", str(len(body)))
++            self.end_headers()
++            self.wfile.write(body)
++
++        def log_message(self, *args):
++            pass
++
++    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
++    thread = Thread(target=server.serve_forever, daemon=True)
++    thread.start()
++    try:
++        yield f"http://127.0.0.1:{server.server_port}/v1", requests, responses
++    finally:
++        server.shutdown()
++        thread.join()
++        server.server_close()
++
++
++@pytest.mark.parametrize("malformed", [False, True])
++def test_teacher_http_roundtrip_uses_real_sdk_and_strict_response_contract(teacher_server, malformed):
++    url, requests, responses = teacher_server
++    responses.append({"prompt_logprobs": [None, {"99": {"logprob": -0.1}, "7": {"logprob": -2.0}}]})
++    if malformed:
++        responses[0]["prompt_logprobs"].pop()
++
++    async def call():
++        async with AsyncOpenAI(base_url=url, api_key="synthetic", max_retries=0) as client:
++            return await prefill_logprobs(client, "frozen-teacher", [4, 7])
++
++    if malformed:
++        with pytest.raises(ValueError, match="exactly one entry"):
++            asyncio.run(call())
++    else:
++        assert asyncio.run(call()) == [0.0, -2.0]
++    assert requests == [
++        (
++            "/inference/v1/generate",
++            {
++                "model": "frozen-teacher",
++                "token_ids": [4, 7],
++                "sampling_params": {"max_tokens": 1, "temperature": 1.0, "top_p": 1.0, "prompt_logprobs": 1},
++            },
++        )
++    ]
++
++
++def test_teacher_error_envelope_never_becomes_an_empty_score():
++    for response in ([], {"error": "teacher unavailable"}):
++        with pytest.raises(ValueError, match="Teacher"):
++            asyncio.run(prefill_logprobs(_FakeOpenAIClient(response), "teacher", [4, 7]))
+diff --git a/tests/unit/train/rl/test_loss.py b/tests/unit/train/rl/test_loss.py
+index 84d1c7d4aec68d8be08ee768ed6ac5ffa2cde61a..bdc9adf76cbb3e39ddf2b754560f079d46920ec6 100644
+--- a/tests/unit/train/rl/test_loss.py
++++ b/tests/unit/train/rl/test_loss.py
+@@ -1,7 +1,7 @@
+ import pytest
+ import torch
+ 
+-from prime_rl.configs.trainer import CustomLossConfig, DefaultLossConfig
++from prime_rl.configs.trainer import CustomLossConfig, DefaultLossConfig, RefKLLossConfig
+ from prime_rl.trainer.rl.loss import LossInputs, LossOutputs, compute_entropy, compute_loss, setup_rl_loss_fn
+ 
+ pytestmark = [pytest.mark.gpu]
+@@ -28,6 +28,7 @@ def test_grpo_loss():
+         rl_scale=1,
+         ce_scale=1,
+         ref_kl_scale=1,
++        ref_kl_config=RefKLLossConfig(),
+     )
+     assert loss.shape == ()
+ 
+@@ -53,6 +54,7 @@ def test_gspo_loss():
+         rl_scale=1,
+         ce_scale=1,
+         ref_kl_scale=1,
++        ref_kl_config=RefKLLossConfig(),
+     )
+     assert loss.shape == ()
+ 
+@@ -107,6 +109,7 @@ def test_ce_component_matches_masked_nll():
+         rl_scale=1,
+         ce_scale=2,
+         ref_kl_scale=1,
++        ref_kl_config=RefKLLossConfig(),
+     )
+ 
+     # loss = -sum(member logprobs) / ce_scale = -(-0.1 - 0.2) / 2 = 0.15
+@@ -138,6 +141,7 @@ def test_ce_component_applies_weights():
+         rl_scale=1,
+         ce_scale=1,
+         ref_kl_scale=1,
++        ref_kl_config=RefKLLossConfig(),
+     )
+ 
+     # loss = 0.1 * (0.1 + 0.2) = 0.03
+@@ -165,6 +169,7 @@ def test_explicit_rl_weights_match_absent_stream():
+         rl_scale=1,
+         ce_scale=1,
+         ref_kl_scale=1,
++        ref_kl_config=RefKLLossConfig(),
+     )
+     loss_absent, _ = compute_loss(rl_weights=None, **kwargs)
+     loss_explicit, _ = compute_loss(rl_weights=[torch.ones(50, dtype=torch.float32).cuda()], **kwargs)
+@@ -202,6 +207,7 @@ def test_disjoint_components_in_one_sequence():
+         rl_scale=1,
+         ce_scale=1,
+         ref_kl_scale=1,
++        ref_kl_config=RefKLLossConfig(),
+     )
+ 
+     assert loss.shape == ()
+@@ -234,6 +240,7 @@ def test_empty_components_keep_backward_valid():
+         rl_scale=1,
+         ce_scale=1,
+         ref_kl_scale=1,
++        ref_kl_config=RefKLLossConfig(),
+     )
+ 
+     assert torch.equal(loss, torch.zeros_like(loss))
+@@ -266,6 +273,7 @@ def test_overlapping_components_sum():
+         rl_scale=4,
+         ce_scale=8,
+         ref_kl_scale=1,
++        ref_kl_config=RefKLLossConfig(),
+     )
+     rl_only, _ = compute_loss(rl_weights=None, ce_weights=None, **kwargs)
+     ce_only, _ = compute_loss(rl_weights=[torch.zeros(n, dtype=torch.float32).cuda()], ce_weights=ce_weights, **kwargs)
+diff --git a/tests/unit/train/rl/test_ref_kl_cpu.py b/tests/unit/train/rl/test_ref_kl_cpu.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..a7b66d3a018ecd51705cb837470a1bdff1900f5a
+--- /dev/null
++++ b/tests/unit/train/rl/test_ref_kl_cpu.py
+@@ -0,0 +1,167 @@
++"""CPU algebra and gradients for the independently configured reference-KL component."""
++
++import math
++import tomllib
++
++import pytest
++import tomli_w
++import torch
++
++from prime_rl.configs.trainer import DefaultLossConfig, RefKLLossConfig, TrainerConfig
++from prime_rl.trainer.rl.loss import LossInputs, compute_loss, ref_kl_loss_fn, setup_rl_loss_fn
++from prime_rl.utils.config import to_toml_dict
++
++
++def inputs(trainer, sampler, teacher, mask=None, weights=None):
++    return LossInputs(
++        trainer_logprobs=torch.tensor(trainer, dtype=torch.float64, requires_grad=True),
++        inference_logprobs=torch.tensor(sampler, dtype=torch.float64),
++        ref_logprobs=torch.tensor(teacher, dtype=torch.float64),
++        advantages=torch.full((len(trainer),), 999.0, dtype=torch.float64),
++        loss_mask=torch.tensor(mask if mask is not None else [True] * len(trainer)),
++        loss_weights=torch.tensor(weights, dtype=torch.float64) if weights is not None else None,
++    )
++
++
++def test_default_values_and_gradients_match_the_retained_native_equation():
++    value = inputs(
++        [-3, -1, -4, -2],
++        [-0.3, -2, -2, -1],
++        [-1, -0.5, -2, -3],
++        mask=[True, True, False, True],
++        weights=[0.7, 1.0, 0.0, 2.0],
++    )
++    t = value.trainer_logprobs.detach().clone().requires_grad_()
++    s, r, m = value.inference_logprobs, value.ref_logprobs, value.loss_mask
++    keep = m & ~((t.exp() - s.exp()) < -0.2)
++    expected = ((-(keep * (r - t).detach() * (t - s).exp()) + 1e-3 * (m * (t - s) ** 2)) * value.loss_weights).sum()
++    expected.backward()
++    actual = ref_kl_loss_fn(value)
++    actual.loss.backward()
++    assert torch.equal(actual.loss, expected)
++    assert torch.equal(value.trainer_logprobs.grad, t.grad)
++
++
++def test_beta_point_two_matches_hand_calculated_on_policy_signal():
++    # Two on-policy action tokens: teacher/current ratios 2 and 1/2.
++    value = inputs([math.log(0.25), math.log(0.5)], [math.log(0.25), math.log(0.5)], [math.log(0.5), math.log(0.25)])
++    config = RefKLLossConfig(beta=0.2, mismatch_kl_coef=0, probability_drop_threshold=None)
++    result = ref_kl_loss_fn(value, config)
++    result.loss.backward()
++    assert result.loss.item() == pytest.approx(0.0, abs=1e-15)
++    assert value.trainer_logprobs.grad.tolist() == pytest.approx([-0.2 * math.log(2), 0.2 * math.log(2)])
++
++
++@pytest.mark.parametrize("ratio", [0.5, 2.0, 4.0])
++def test_truncated_importance_weight_retains_gradient_at_and_above_cap(ratio):
++    # Live probability .2, teacher .4; sampler controls the independent IS ratio.
++    value = inputs([math.log(0.2)], [math.log(0.2 / ratio)], [math.log(0.4)])
++    config = RefKLLossConfig(beta=0.2, mismatch_kl_coef=0, probability_drop_threshold=None, importance_ratio_cap=2)
++    result = ref_kl_loss_fn(value, config)
++    result.loss.backward()
++    expected = -0.2 * math.log(2) * min(ratio, 2)
++    assert result.loss.item() == pytest.approx(expected)
++    assert value.trainer_logprobs.grad.item() == pytest.approx(expected)
++
++
++def test_probability_mask_and_mismatch_penalty_are_independent():
++    value = inputs([math.log(0.1)], [math.log(0.5)], [math.log(0.4)])
++    masked = ref_kl_loss_fn(value, RefKLLossConfig(beta=0.2, mismatch_kl_coef=0.03))
++    assert masked.loss.item() == pytest.approx(0.03 * math.log(0.2) ** 2)
++    unmasked = ref_kl_loss_fn(value, RefKLLossConfig(beta=0.2, mismatch_kl_coef=0, probability_drop_threshold=None))
++    assert unmasked.loss.item() == pytest.approx(-0.2 * math.log(4) * 0.2)
++
++
++def test_cap_mask_mismatch_and_component_weights_have_independent_gradients():
++    # First token loses its PG term; second exceeds the ratio cap; third is
++    # outside the component; fourth is below the cap with a non-unit weight.
++    trainer = [math.log(p) for p in (0.1, 0.4, 0.2, 0.2)]
++    sampler = [math.log(p) for p in (0.5, 0.1, 0.1, 0.4)]
++    teacher = [math.log(p) for p in (0.4, 0.8, 0.4, 0.4)]
++    weights, mask = [0.7, 2.0, 3.0, 0.5], [True, True, False, True]
++    value = inputs(trainer, sampler, teacher, mask=mask, weights=weights)
++    config = RefKLLossConfig(beta=0.2, mismatch_kl_coef=0.03, importance_ratio_cap=2)
++    result = ref_kl_loss_fn(value, config)
++    result.loss.backward()
++    expected_loss, expected_gradient = 0.0, []
++    for t, s, r, w, member in zip(trainer, sampler, teacher, weights, mask, strict=True):
++        delta = t - s
++        keep = member and math.exp(t) - math.exp(s) >= -0.2
++        pg = -0.2 * (r - t) * min(math.exp(delta), 2) if keep else 0.0
++        expected_loss += w * (pg + (0.03 * delta**2 if member else 0.0))
++        expected_gradient.append(w * (pg + (0.06 * delta if member else 0.0)))
++    assert result.loss.item() == pytest.approx(expected_loss)
++    assert value.trainer_logprobs.grad.tolist() == pytest.approx(expected_gradient)
++    assert value.trainer_logprobs.grad[0].item() == pytest.approx(0.7 * 0.06 * math.log(0.2))
++    assert value.trainer_logprobs.grad[2].item() == 0.0
++
++
++def test_inactive_large_cap_preserves_loss_and_gradient():
++    args = ([-2.0, -1.0, -4.0], [-1.0, -3.0, -2.0], [-1.0, -0.5, -3.0])
++    losses, gradients = [], []
++    for cap in (None, 1e6):
++        value = inputs(*args, weights=[0.3, 2.0, 0.5])
++        loss = ref_kl_loss_fn(value, RefKLLossConfig(beta=0.2, importance_ratio_cap=cap)).loss
++        loss.backward()
++        losses.append(loss.detach())
++        gradients.append(value.trainer_logprobs.grad)
++    torch.testing.assert_close(losses[0], losses[1], rtol=0, atol=0)
++    torch.testing.assert_close(gradients[0], gradients[1], rtol=0, atol=0)
++
++
++def test_actual_component_dispatch_consumes_reference_settings_and_global_denominator():
++    value = inputs([math.log(0.25), math.log(0.25), math.log(0.25)], [math.log(0.25)] * 3, [math.log(0.5)] * 3)
++    loss, _ = compute_loss(
++        trainer_logprobs=[value.trainer_logprobs],
++        inference_logprobs=[value.inference_logprobs],
++        ref_logprobs=[value.ref_logprobs],
++        advantages=[value.advantages],
++        loss_mask=[torch.tensor([False, True, True])],
++        rl_weights=[torch.zeros(3)],
++        ce_weights=None,
++        ref_kl_weights=[torch.tensor([0.0, 1.0, 1.0])],
++        rl_loss_fn=setup_rl_loss_fn(DefaultLossConfig(kl_tau=999)),
++        rl_scale=1,
++        ce_scale=1,
++        ref_kl_scale=2,
++        ref_kl_config=RefKLLossConfig(beta=0.2, mismatch_kl_coef=0, probability_drop_threshold=None),
++    )
++    loss.backward()
++    assert loss.item() == pytest.approx(-0.2 * math.log(2))
++    assert value.trainer_logprobs.grad.tolist() == pytest.approx([0.0, -0.1 * math.log(2), -0.1 * math.log(2)])
++
++
++@pytest.mark.parametrize(
++    "field,value",
++    [
++        ("beta", -1),
++        ("beta", float("nan")),
++        ("beta", float("inf")),
++        ("mismatch_kl_coef", -1),
++        ("mismatch_kl_coef", float("nan")),
++        ("probability_drop_threshold", -1),
++        ("probability_drop_threshold", float("inf")),
++        ("importance_ratio_cap", 0),
++        ("importance_ratio_cap", float("nan")),
++        ("importance_ratio_cap", float("inf")),
++    ],
++)
++def test_reference_config_rejects_invalid_coefficients(field, value):
++    with pytest.raises(ValueError):
++        RefKLLossConfig(**{field: value})
++
++
++def test_opt_in_configuration_roundtrips_explicit_disabled_controls():
++    config = TrainerConfig(
++        ref_kl=RefKLLossConfig(beta=0.2, mismatch_kl_coef=0, probability_drop_threshold=None, importance_ratio_cap=None)
++    )
++    text = tomli_w.dumps(to_toml_dict(config))
++    assert 'probability_drop_threshold = "None"' in text
++    assert TrainerConfig.model_validate(tomllib.loads(text)).ref_kl == config.ref_kl
++
++
++def test_equal_teacher_policy_and_sampler_has_zero_signal():
++    value = inputs([-1, -2], [-1, -2], [-1, -2])
++    loss = ref_kl_loss_fn(value, RefKLLossConfig(beta=0.2, mismatch_kl_coef=0, probability_drop_threshold=None)).loss
++    loss.backward()
++    assert loss.item() == 0 and torch.equal(value.trainer_logprobs.grad, torch.zeros(2, dtype=torch.float64))

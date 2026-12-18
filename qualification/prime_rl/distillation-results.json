@@ -1,0 +1,159 @@
+{
+  "date_utc": "2026-12-18",
+  "scope": "real_native_CPU_with_synthetic_inputs_and_real_HTTP_client_to_local_synthetic_server",
+  "gpu_used": false,
+  "teacher_model_served": false,
+  "native_owner": {
+    "repository": "https://github.com/LumiOpen/prime-rl",
+    "base_revision": "835192aaa92bed1fd12a5a85c902aafe34b6d4ae",
+    "base_tree": "8840f0d30eb29fee268da43b30af05ffc0c9b42b",
+    "required_previous_patch": "component-preparation.patch",
+    "required_previous_metadata": "upstream.json",
+    "local_integration_revision": "a77e8bf36b8ffc0e3b55849eb1fbea8f03ab902c",
+    "local_integration_tree": "007c4ba41eb731a09323932df08608a69f4b9d98",
+    "publication": "local_patch_not_submitted_upstream",
+    "patch_sha256": "dda76a63844fcdaeab4782babcda5b7186e4b7158fd4700f7c5db7b350d97a30",
+    "patch_reproduces_tree": true,
+    "submodules": "unchanged; pinned by upstream.json",
+    "qualification_scope": "native_CPU_loss_parser_configuration_and_local_HTTP_only",
+    "runtime_qualification": false,
+    "patch_chain_reproduces_tree": true
+  },
+  "qualification": {
+    "native_working_source": {
+      "tests": 97,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "e6164bc6eed83bb229002a5fdf2c94aea28cb86aecdecf565ca4233184591be3"
+    },
+    "hub_working_source": {
+      "tests": 33,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "0cb7037e16bcb994fe03aa7f1a3d62c2c410b0b30eff38fc576f1952b19f14d4"
+    },
+    "native_shipped_patch": {
+      "tests": 97,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "d64bb50adb53871e09e146d9caf25190ff2881ab336f85bf6afc38feb456d2e2"
+    },
+    "hub_shipped_patch": {
+      "tests": 33,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "04d3b167aae908c0b812ef73914b9c208034723517279c3b08f4544d257fd166"
+    }
+  },
+  "tests": {
+    "native_cases": 97,
+    "hub_cases": 33,
+    "historical_recipe_reward_cases": 21,
+    "nibble_cases": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "test_files": {
+    "qualification/prime_rl/test_nibble.py": "d51189aebe9e7260a43369618baf131c0b22f1be3b4a9e7d4a7ab039eafdbfef",
+    "qualification/prime_rl/test_recipes.py": "3e0a3e7c422ea128edd6a6c4c1472f6522ea204f242333b6113237e2b877eb2a",
+    "qualification/prime_rl/test_rewards.py": "392ef90e34846021cdcaafe43ba22ae7e2f73bf93ef4f99db5273599fdab3739"
+  },
+  "native_test_files": {
+    "tests/unit/orchestrator/test_prefill_logprobs.py": "ec97cd7f34ae6ab0fb0506aa97ffd27dac7592d0e04cd14f21bb5cdb30ea26dd",
+    "tests/unit/train/rl/test_ref_kl_cpu.py": "baa6e105dd98c196c078328f7be4f4c6603bf6b62db98a630f8862b7948d3587",
+    "tests/unit/test_prepare_components.py": "e7dafc6d32eac4354d815dc5a03cfe1e2281d0392c15b4ca0251b21e61650682"
+  },
+  "config_files": {
+    "models/prelude/next/rl/2026-12-18-nibble-rl/distill/bindings.example.json": "6f108e29683d9303eff2f5595ae03d64c82ae239ed98d4ba889f5c8881bd5686",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/distill/orch_config.toml": "96acbb50cd41eaf2b7a566e0cc9bf9a64823c27649e5529e3540359bdaf20fd8",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/distill/train_config.toml": "cf967374dc012c9fd101cde84cb72395aed81732c8573384855f19adc25fa37b",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/distill-beta02/bindings.example.json": "6f108e29683d9303eff2f5595ae03d64c82ae239ed98d4ba889f5c8881bd5686",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/distill-beta02/orch_config.toml": "96acbb50cd41eaf2b7a566e0cc9bf9a64823c27649e5529e3540359bdaf20fd8",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/distill-beta02/train_config.toml": "c5a94635cdec0b3786d4a67b4ffc9c744a09c85eee9dea51329c7361990fca61",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/if-teacher/bindings.example.json": "6ff32ccf5958fc4f0b555e1a3d85ebbe593a4d5c49685c37e50824d4de5a2764",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/if-teacher/orch_config.toml": "be1997d61b5e58c621a43da0d8d9bd1741d5858216fb9d41c6c12da875342c50",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/if-teacher/train_config.toml": "4a8bb0da23132fcc2db63c90b654c8e821af3fc8e3c7ea7130d066d5d49b37b2",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/math-teacher/bindings.example.json": "953e624d83bc39815ba21e3af317214cc977c910dd4db1e3f2cbbdba7c80a194",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/math-teacher/orch_config.toml": "aee4d873119aa13e4fedf76df0a8ebb1a7a680efc6e594e9d5d258116c912525",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/math-teacher/train_config.toml": "4a8bb0da23132fcc2db63c90b654c8e821af3fc8e3c7ea7130d066d5d49b37b2",
+    "models/prelude/next/rl/2026-12-18-nibble-rl/provenance.json": "794d49f2bfbaac28dc324b43dad82c4ad42ba1ba65dd8ad6195cb6a85a19bf0c"
+  },
+  "installed_source_checks": {
+    "prime_rl.configs.trainer": {
+      "native_path": "packages/prime-rl-configs/src/prime_rl/configs/trainer.py",
+      "sha256": "7b8b9d48f04ffe35aaa7ac11b075bd9bd5da783967009390ec7740c21ce1133c",
+      "loaded_bytes_match_shipped_patch": true
+    },
+    "prime_rl.utils.prepare_components": {
+      "native_path": "packages/prime-rl-configs/src/prime_rl/utils/prepare_components.py",
+      "sha256": "26155381ed78fe9bf5962cdb36cc0856fbee81f0d64e6bd57a59ff10f63e2f47",
+      "loaded_bytes_match_shipped_patch": true
+    },
+    "prime_rl.orchestrator.algo.opd": {
+      "native_path": "src/prime_rl/orchestrator/algo/opd.py",
+      "sha256": "776fcecf14b2d00f061fed743828049d8e6605b47a651f2175ff8b05dd01f3e2",
+      "loaded_bytes_match_shipped_patch": true
+    },
+    "prime_rl.orchestrator.algo.grpo": {
+      "native_path": "src/prime_rl/orchestrator/algo/grpo.py",
+      "sha256": "1129adf87eab0ffc368ba631240c76b33639e08b511cb8657cf456718fe59af5",
+      "loaded_bytes_match_shipped_patch": true
+    },
+    "prime_rl.trainer.rl.loss": {
+      "native_path": "src/prime_rl/trainer/rl/loss.py",
+      "sha256": "6d6bba9cbdfebb39911432f74347428130495f11ab555c7719610442f043fcb6",
+      "loaded_bytes_match_shipped_patch": true
+    },
+    "prime_rl.utils.client": {
+      "native_path": "src/prime_rl/utils/client.py",
+      "sha256": "b171da9d02c7e42e1455a2845b40b5fc1506aa772eee9f2185d8b95d7ca1032b",
+      "loaded_bytes_match_shipped_patch": true
+    },
+    "dolci_ifeval_env.env": {
+      "native_path": "envs/dolci_ifeval_env/dolci_ifeval_env/env.py",
+      "sha256": "568d562614df9a1cd05e38dec72ab807d1ca2759891cb4f41e6e54412b1c4d09",
+      "loaded_bytes_match_shipped_patch": true
+    },
+    "dolci_ifeval_env.utils": {
+      "native_path": "envs/dolci_ifeval_env/dolci_ifeval_env/utils.py",
+      "sha256": "045dafea2d02bf2d56d124015f86aeb92f15bbca597579802f4407d17cbecdc9",
+      "loaded_bytes_match_shipped_patch": true
+    }
+  },
+  "extra_native_loss_dependencies": {
+    "beartype": "0.22.9",
+    "jaxtyping": "0.3.10",
+    "wadler-lindig": "0.1.8",
+    "torch": "2.10.0+cpu"
+  },
+  "review": {
+    "model": "claude-opus-5-5",
+    "requested_reasoning_effort": "high",
+    "verdict": "no_blocking_correctness_bug; hardening_and_test_gaps_addressed",
+    "prompt_sha256": "f42543093ecd6a3d63e29e3b3de43ce11724353e0472f29153bc1e80ceacb2f7",
+    "response_sha256": "421cfb85e741df7e4bb0def59abf5a7ba9436071ba44adc611ddb0a5757bd984",
+    "disposition": "docs/reviews/prime-distillation.md",
+    "disposition_sha256": "5435512590164b86ce10c014e6e866347f8ceeb7673fc60f3ac66ee8aeb8a37b"
+  },
+  "preserved_original_evidence": {
+    "integration": "integrations/prime-rl/upstream.json",
+    "integration_sha256": "55a04ae233886374251d5dd337dac737bcde3a6358c0d62d2afa6db1067ff515",
+    "qualification": "qualification/prime_rl/nibble-results.json",
+    "qualification_sha256": "b469b20c5a77cccdc42bebe15c5c5733ce16015e03b766c5b16b6b516cc48044"
+  },
+  "limitations": [
+    "Synthetic teacher responses: no real vLLM service or model teacher inference.",
+    "No trained teachers, task admission, quality results or article-exact reproduction.",
+    "Actual train.py wiring was inspected and made explicit; GPU trainer execution remains unqualified.",
+    "Modified existing GPU tests were not executed on this CPU host.",
+    "Teacher rejection propagation verified at native algorithm finalization and inspected through orchestrator cleanup; live cleanup remains untested.",
+    "Native token export generic is_masked follows GRPO config; reference loss has its own ref_kl/is_masked metric.",
+    "CPU dependencies reused read-only from previously qualified integration with isolated extra loss-import dependencies.",
+    "Inherited torch.jit and symbolic-math fork deprecation warnings remain."
+  ]
+}

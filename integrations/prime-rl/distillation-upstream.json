@@ -1,0 +1,16 @@
+{
+  "repository": "https://github.com/LumiOpen/prime-rl",
+  "base_revision": "835192aaa92bed1fd12a5a85c902aafe34b6d4ae",
+  "base_tree": "8840f0d30eb29fee268da43b30af05ffc0c9b42b",
+  "required_previous_patch": "component-preparation.patch",
+  "required_previous_metadata": "upstream.json",
+  "local_integration_revision": "a77e8bf36b8ffc0e3b55849eb1fbea8f03ab902c",
+  "local_integration_tree": "007c4ba41eb731a09323932df08608a69f4b9d98",
+  "publication": "local_patch_not_submitted_upstream",
+  "patch_sha256": "dda76a63844fcdaeab4782babcda5b7186e4b7158fd4700f7c5db7b350d97a30",
+  "patch_reproduces_tree": true,
+  "submodules": "unchanged; pinned by upstream.json",
+  "qualification_scope": "native_CPU_loss_parser_configuration_and_local_HTTP_only",
+  "runtime_qualification": false,
+  "patch_chain_reproduces_tree": true
+}

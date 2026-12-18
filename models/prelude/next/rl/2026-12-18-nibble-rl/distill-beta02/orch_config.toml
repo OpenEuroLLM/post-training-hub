@@ -1,0 +1,62 @@
+# Explicit 32K Prelude pilot; not the article's 256K run.
+batch_size = 128
+group_size = 8
+max_steps = 50
+max_off_policy_steps = 1
+seq_len = 32768
+oversampling_factor = 1.0
+seed = 301
+[model]
+name = "${POLICY_MODEL}"
+[model.client]
+base_url = ["${ROLLOUT_URL}"]
+[train.sampling]
+temperature = 1.0
+max_completion_tokens = 32768
+[renderer]
+name = "default"
+reasoning_parser = "think"
+tool_parser = "qwen3"
+enable_thinking = true
+[ckpt]
+interval = 10
+keep_last = 3
+[weight_broadcast]
+type = "filesystem"
+
+# Each environment scores its own student rollouts with its frozen teacher.
+
+[[train.env]]
+id = "math-env"
+name = "english-math"
+ratio = 0.5
+[train.env.args]
+dataset_name = "${DATA_MATH_EN}"
+dataset_subset = "default"
+question_key = "problem"
+answer_key = "answer"
+math_verify_max_workers = 8
+math_verify_timeout = 60
+
+[train.env.algo]
+type = "opd"
+[train.env.algo.teacher]
+name = "${TEACHER_MATH_MODEL}"
+base_url = ["${TEACHER_MATH_URL}"]
+
+[[train.env]]
+id = "dolci-ifeval-env"
+name = "ifeval-en"
+ratio = 0.5
+[train.env.args]
+dataset_name = "${DATA_IFEVAL_EN}"
+reasoning_model = true
+system_prompt = ""
+language_reward_weight = 0.0
+language_reward_scope = "answer"
+
+[train.env.algo]
+type = "opd"
+[train.env.algo.teacher]
+name = "${TEACHER_IF_MODEL}"
+base_url = ["${TEACHER_IF_URL}"]
