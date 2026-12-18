@@ -12,6 +12,12 @@ from LUMI's retained MI250X environment. They differ from the TensorWave wheels;
 matching Python package versions alone does not establish kernel or numerical
 equivalence. The dated container and its SHA-256 are recorded in the report.
 
+The [reward prerequisites](reward-runtime-20261218.json) also pass CPU checks:
+pinned English/Finnish Punkt resources satisfy native IFEval startup, and the
+real fastText model applies the configured 0.25 language penalty. The retained
+environment needed its missing fastText binding added separately. These checks
+verify resource availability and reward execution, not detector quality or RL.
+
 Two earlier runs provide useful context:
 
 - LUMI job **22139272** reached step 500 with OLMo3-7B at 4K, using four trainer

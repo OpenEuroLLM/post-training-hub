@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "scope": "CPU native reward prerequisites; no rollout or GPU training qualification",
+  "date": "2026-12-18",
+  "nltk": {
+    "version": "3.9.4",
+    "native_source": "52c307bb727bd6185887b61ab031320aa9a070d7",
+    "native_require_ifeval_tokenizers": "passed",
+    "english_sentence_tokenization": "passed",
+    "finnish_sentence_tokenization": "passed",
+    "resource_repository": "https://github.com/nltk/nltk_data",
+    "resource_commit": "550b6625bcef1f2abff2ff770a5a0d272c9c6b2a",
+    "upstream_archive_sha256": "e57f64187974277726a3417ca6f181ec5403676c717672eef6a748a7b20e0106",
+    "selected_languages": [
+      "english",
+      "finnish"
+    ],
+    "selected_archive_sha256": "c2a68224a98b7eae62da406a6f72b35061487750e572400c3ce9ee6b9ea69d5d",
+    "probe_log_sha256": "20c62549034c8caaa24350a363c1c603c6925fca27d3ab310dcfff4cd9821bed"
+  },
+  "language_reward": {
+    "native_source": "9c66389ba102cc3abb25d614f1d1f6d1f6fa90f8",
+    "binding_package": "fasttext-predict",
+    "binding_version": "0.9.2.4",
+    "binding_wheel_sha256": "11ef7af2a4431c76d2226e47334e86b9c4a78a98f6cb68b1ce9a1fc20e04c904",
+    "model_url": "https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.bin",
+    "model_sha256": "7e69ec5451bc261cc7844e49e4792a85d7f09c06789ec800fc4a44aec362764e",
+    "weight": 0.25,
+    "scope": "answer",
+    "english_detection": [
+      "en",
+      0.9925650358200073
+    ],
+    "finnish_detection": [
+      "fi",
+      0.9999852180480957
+    ],
+    "wrong_language_score": 0.0,
+    "wrong_language_reward_from_one": 0.75,
+    "probe_log_sha256": "85438b0f4dca27162370cee8ba09c55f58d2769d9ada68c6706a37f13b303f23"
+  },
+  "limitations": [
+    "Two clear synthetic language examples verify binding/model execution and penalty plumbing only; they do not calibrate language detection",
+    "The retained historical environment lacked fasttext; the first failed preflight remains retained",
+    "Weights, scopes and default training precision were not changed",
+    "The added binding must be included in the effective runtime identity for RLVR"
+  ]
+}
