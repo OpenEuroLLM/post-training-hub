@@ -1,0 +1,178 @@
+{
+  "schema_version": 1,
+  "kind": "two_site_public_workflow_qualification",
+  "date": "2026-12-18",
+  "status": "passed_with_retained_failed_attempts",
+  "scope": "Actual bounded GPU training lifecycle, checkpoint roundtrip and two-item native evaluation using a random tiny model and synthetic conversations. Different schedules/topologies; no cross-site numerical equivalence comparison.",
+  "sites": {
+    "lumi": {
+      "candidate": "a719a7bd3f042511555382a2d27e779937143caf",
+      "simulation": true,
+      "topology": {
+        "nodes": 2,
+        "gpus_per_node": 1,
+        "ranks": 2
+      },
+      "interrupted_checkpoint": 100,
+      "final_step": 200,
+      "public_commands": [
+        "run",
+        "status",
+        "finish",
+        "resume"
+      ],
+      "collection_id": "sha256:1808a9b34947b4b5e896a5c1197b8dd028c34b8972e478ab7f4a0cf7f07cb1e6",
+      "native_resume_check": "resume_check PASSED at step 100: weights and optimizer state match on all 2 ranks.",
+      "parent_checkpoint_unchanged": true,
+      "source_unchanged": true,
+      "checkpoint_probe": {
+        "real_gpu_execution": true,
+        "checkpoint_forward_finite": true,
+        "checkpoint_roundtrip_logits_exact": true,
+        "probe_dtype": "bfloat16",
+        "probe_attention": "sdpa",
+        "probe_token_count": 31,
+        "logits_to_keep": 1,
+        "device": "AMD Radeon Graphics",
+        "torch_version": "2.9.1+rocm7.2.4.git39497456",
+        "transformers_version": "5.3.0",
+        "hip_version": "7.2.53211-97f5574fe2"
+      },
+      "evaluation": {
+        "status": "passed",
+        "real_gpu_execution": true,
+        "items": 2,
+        "model_identity": "sha256:4fc7fc8338c00bbd5eb991d93174b6c2b9f0c008083dc99747ad496ac0b6570b",
+        "model_evidence_kind": "local_files",
+        "report_id": "sha256:f792d18ea9a04efce2789b9a3d2948c38c6c30327308afc62d3c9b5fbffd3d28",
+        "packages": {
+          "datasets": "5.0.0",
+          "lm_eval": "0.4.12",
+          "tokenizers": "0.22.2",
+          "torch": "2.10.0+git8514f05",
+          "transformers": "5.12.0"
+        },
+        "model_quality_claim": false,
+        "cross_environment_parity": false,
+        "runtime_model_authenticated": false
+      },
+      "raw_artifacts": {
+        "interface-evidence/result.json": {
+          "sha256": "f1d60fca36ec8eaddb5fdd0fc17a5d7f38adca80a39bd53acc8dd91df6f60936",
+          "bytes": 1482
+        },
+        "postflight.json": {
+          "sha256": "0365e3fca92d4880fb03218748f4a802685016028b1b700db33d7c5e904ef144",
+          "bytes": 5067
+        },
+        "qualification.json": {
+          "sha256": "851b47261cc9329d5912b515933ad20ed26f7475713c5ef4722823c24145a318",
+          "bytes": 1771
+        }
+      }
+    },
+    "tensorwave": {
+      "candidate": "95c9698ac8fa755ee64b704157e203af5e0b77dc",
+      "simulation": true,
+      "topology": {
+        "nodes": 1,
+        "gpus_per_node": 8,
+        "ranks": 8
+      },
+      "interrupted_checkpoint": 1000,
+      "final_step": 2000,
+      "public_commands": [
+        "run",
+        "status",
+        "finish",
+        "resume"
+      ],
+      "collection_id": "sha256:25723dbd1a6b3c2ed6fc5486d1b8e1f5ccb9616125abd70f2cca7c975eac4142",
+      "native_resume_check": "resume_check PASSED at step 1000: weights and optimizer state match on all 8 ranks.",
+      "parent_checkpoint_unchanged": true,
+      "source_unchanged": true,
+      "checkpoint_probe": {
+        "real_gpu_execution": true,
+        "checkpoint_forward_finite": true,
+        "checkpoint_roundtrip_logits_exact": true,
+        "probe_dtype": "bfloat16",
+        "probe_attention": "sdpa",
+        "probe_token_count": 31,
+        "logits_to_keep": 1,
+        "device": "AMD Instinct MI325X",
+        "torch_version": "2.10.0a0+git449b176",
+        "transformers_version": "5.2.0",
+        "hip_version": "7.2.26015"
+      },
+      "evaluation": {
+        "status": "passed",
+        "real_gpu_execution": true,
+        "items": 2,
+        "model_identity": "sha256:8655d2e1d8323eff988f4560faa9f28ef771e042902b106d3429153646a770e2",
+        "model_evidence_kind": "local_files",
+        "report_id": "sha256:94fc90f27e5a535917b550ccefc17089b9bc0ee3df5d5cb889a1ed6e8cc7ef15",
+        "packages": {
+          "datasets": "5.0.0",
+          "lm_eval": "0.4.12",
+          "tokenizers": "0.22.2",
+          "torch": "2.10.0a0+git449b176",
+          "transformers": "5.2.0"
+        },
+        "model_quality_claim": false,
+        "cross_environment_parity": false,
+        "runtime_model_authenticated": false
+      },
+      "raw_artifacts": {
+        "tiny03-result.json": {
+          "sha256": "89f3c8a790c59bffcee2eff2b876f221d58ffc139dfcd04cad9272f5bfdbea2d",
+          "bytes": 1435
+        },
+        "tiny03-postflight.json": {
+          "sha256": "a8099c640ca2fb0284b8fb50160e4c8f75211754339b7835b5aa31d84d83bcbd",
+          "bytes": 6789
+        },
+        "tiny03-native-eval.json": {
+          "sha256": "0dc1143de93d3cdfc41e85af93506faa664ddff5d101d6e6490880caaf8f886b",
+          "bytes": 1776
+        }
+      }
+    }
+  },
+  "evaluation_source": "be2a9fe73ce5eafe0d866be47ffe55c4bd768b1f",
+  "retained_failures": [
+    {
+      "site": "lumi",
+      "stage": "evaluation first attempt",
+      "reason": "Test launcher applied library path outside the container; host libdrm required unavailable container GLIBC. Corrected launcher uses explicit in-container environment; second attempt passed."
+    },
+    {
+      "site": "tensorwave",
+      "stage": "first training attempt",
+      "reason": "Site omitted native HUGGINGFACE_HUB_CACHE alias; corrected new site profile."
+    },
+    {
+      "site": "tensorwave",
+      "stage": "second lifecycle trial",
+      "reason": "Harness assumed multi-node receipt shape for one node;95c9698 adds real-shape regression and observed-host check."
+    },
+    {
+      "site": "tensorwave",
+      "stage": "first evaluation attempt",
+      "reason": "Reused evaluator overlay lacked dependencies supplied by LUMI base; separate pinned evaluator-only addition used for second attempt."
+    }
+  ],
+  "runtime_caveats": [
+    "Original TensorWave training runtime had a declared fsspec/datasets dependency conflict despite passing this workflow. New immutable native2 runtime and relaxed tested hub floor correct it for subsequent trials.",
+    "LUMI evaluator returned an empty GPU device name; retain that unknown name rather than infer a model. Its actual CUDA execution and scheduler-bound step succeeded."
+  ],
+  "unqualified": [
+    "real9Bstartup_or64Kcapacity",
+    "training_changed_parameters_independently_of_loading_cast",
+    "exact_tensor_RNG_sampler_restoration",
+    "trainer_sampler_numerical_agreement",
+    "full_evaluation_matrix",
+    "model_quality",
+    "release_readiness"
+  ],
+  "real9b_followup": "Both sites subsequently failed the first backward in the proposed ZeRO3/Liger2K recipe with a0-vs12288 tensor mismatch. This is retained separately and is not an OOM or successful capacity result."
+}
