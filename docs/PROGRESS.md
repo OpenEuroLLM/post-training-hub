@@ -80,15 +80,23 @@ The [reload-boundary review](../qualification/prime_rl/tensorwave/RELOAD_BOUNDAR
 confirms that frozen vLLM's `keep` mode freezes requests across weight updates;
 the current snapshots cannot distinguish mixed-token execution from observer
 boundary timing. Opus and independent source review support an explicit native
-`request_drain` candidate under T09. Local implementation is in progress in a
-separate native worktree; the asynchronous default and existing failure guards
-stay unchanged. No new GPU qualification is claimed.
+`request_drain` candidate under T09. The local implementation passes focused CPU
+checks in a separate native worktree; final independent integration review is
+pending. The asynchronous default and existing failure guards stay unchanged.
+No new GPU qualification is claimed.
 
 Fresh [Terra/Luna result-reading trials](reviews/matched-result-decision-trials.md)
 both preserve the failed qualification when the attractive mean improvement is
 followed by the code P99 regression. Their sequencing advice was overly cautious
 about separately authorized diagnostics and local artifact transfer; retain those
 usability caveats alongside the passing decision checks.
+
+The [fresh trials with the shorter reload handoff](reviews/request-consistency-user-trials.md)
+both preserve those decisions without requiring full local tensor transfer before
+diagnostics. Terra explicitly allows separately authorized, quarantined diagnostics;
+Luna's ordering of candidate validation remains ambiguous. Both read the short
+note without opening the full spec, so that note is the tested user interface.
+These are two evidence-reading trials, not an end-to-end reliability claim.
 
 Fresh [Terra/Luna decision trials](reviews/attention-decision-trials.md) against
 `fd1de38` both reject ordinary RL despite exact replays and passing pooled metrics.
