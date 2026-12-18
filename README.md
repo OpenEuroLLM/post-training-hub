@@ -25,9 +25,9 @@ From a checkout with an active Slurm allocation (`SLURM_JOB_ID`), a private bind
 
 ## Current status
 
-- **SFT walkthrough (`2026-12-18-release-continuation`):** 4 training steps and step 2/4 exports completed; collection, audit, and generation eval are currently pending. The released v0.1 parent passes HF/vLLM generation sanity across all 4 prompts (with a Finnish translation quality caveat). Detailed logs and prior export findings live in [SFT export results](qualification/lumi/sft_export/RESULTS.md).
+- **SFT walkthrough (`2026-12-18-release-continuation`):** Training, collection, exact export audit, checkpoint readback, and paired evaluation completed. The 64-item screen and four generation probes per checkpoint retain the released incumbent. See [SFT results](qualification/lumi/release_continuation/RESULTS.md) and [evaluation](qualification/lumi/release_continuation/EVALUATION.md).
 - **Full Stage 1 SFT (`prelude-v01-scale`):** Dense 64K training, recovery, and readback passed on 1-node TensorWave and 2-node LUMI; the full scientific schedule is not yet qualified.
-- **Native Prime-RL (`2026-12-18-bounded-ifeval`):** Uses the native preparer and direct entrypoint with a separate site config. Config preparation passes, but RL training is **blocked** on 9B trainer/sampler numerical parity (failed across 3 variants; an explicit FP32 trainer head is CPU-tested and awaiting GPU qualification—see [9B parity results](qualification/prime_rl/lumi/PARITY_9B_20261218.md)).
+- **Native Prime-RL (`2026-12-18-bounded-ifeval`):** A separately labeled diagnostic completed two real updates and exported weights. Qualification remains **blocked** by 9B trainer/sampler parity failures across four profiles; in-loop reload and final reevaluation remain open. See [parity results](qualification/prime_rl/lumi/PARITY_9B_20261218.md) and the [diagnostic scope](docs/PARITY_DIAGNOSTIC_DECISION.md).
 
 ## Where to go next
 

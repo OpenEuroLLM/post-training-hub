@@ -30,7 +30,7 @@ To verify the 9.09B SFT and export path, run [`sft/2026-12-18-release-continuati
   --allocation "$SLURM_JOB_ID"
 ```
 
-This is a 4-step **continued-SFT runtime walkthrough** starting from the exact pinned released Prelude SFT v0.1 checkpoint (2 reviewed Phase 1 rows, low LR `1e-7`)—not a reproduction of original training or a model improvement. Training and step 2/4 exports have completed, with collection, audit, and eval currently pending; the released parent matches across HF and vLLM on all 4 sanity prompts (natural EOS on translation, with a Finnish quality caveat). It supersedes `2026-12-18-export-chain`, which passed weight export checks but degenerated to repeated newlines on both HF and vLLM and is not a usable RL parent ([export ledger](../../../qualification/lumi/sft_export/RESULTS.md)).
+This is a 4-step **continued-SFT runtime walkthrough** starting from the pinned released Prelude SFT v0.1 checkpoint (2 reviewed Phase 1 rows, low LR `1e-7`). Training, collection, exact export audit, checkpoint readback and paired evaluation completed. The evaluation retains the released incumbent; this is not a model-improvement claim. See [SFT results](../../../qualification/lumi/release_continuation/RESULTS.md) and [evaluation](../../../qualification/lumi/release_continuation/EVALUATION.md). The earlier base-model walkthrough's repeated-newline failure remains in its [own ledger](../../../qualification/lumi/sft_export/RESULTS.md).
 
 ## Authoring a new SFT experiment
 
@@ -51,5 +51,5 @@ Pass either the run directory or `run.yaml` to `./hub sft run` (and to `check`/`
 ## Full-scale SFT, RL, and references
 
 - **Full Stage 1 SFT:** [`sft/prelude-v01-scale/`](sft/prelude-v01-scale/README.md) holds the full-budget Stage 1 recipe and staged probes. Dense 64K training, recovery, and readback passed on 1-node TensorWave and 2-node LUMI; the full scientific schedule is not yet qualified.
-- **Native Prime-RL (blocked):** [`rl/2026-12-18-bounded-ifeval/`](rl/2026-12-18-bounded-ifeval/README.md) uses Prime-RL's native combined preparer and direct entrypoint with a separate site config. Config preparation works, but RL training is blocked by 9B trainer/sampler numerical parity failures across 3 variants; an explicit FP32 trainer head is CPU-tested and awaiting GPU qualification ([parity ledger](../../../qualification/prime_rl/lumi/PARITY_9B_20261218.md)).
+- **Native Prime-RL (qualification blocked):** [`rl/2026-12-18-bounded-ifeval/`](rl/2026-12-18-bounded-ifeval/README.md) uses the native preparer and entrypoint with a separate site config. A quarantined diagnostic completed two real updates and exported weights. Four 9B parity profiles failed; in-loop reload and final reevaluation remain open ([parity ledger](../../../qualification/prime_rl/lumi/PARITY_9B_20261218.md)).
 - **Evaluation, workflow, and history:** Evaluate exported checkpoints separately with `oellm-eval`. See [Collaboration](../../../docs/COLLABORATION.md), [Native integration](../../../docs/NATIVE_INTEGRATION.md), [Reference](../../../docs/REFERENCE.md), and [`models/prelude/v0.1/`](../v0.1/README.md).

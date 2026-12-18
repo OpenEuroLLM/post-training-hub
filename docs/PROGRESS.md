@@ -8,7 +8,12 @@ The corrected [released-checkpoint continuation](../models/prelude/next/sft/2026
 has completed four native SFT updates, step-2/step-4 inference export and public
 collection on LUMI. It starts from pinned released Prelude SFT v0.1, uses two
 reviewed Phase 1 rows and an explicit low learning rate of `1e-7`. Export tensor
-auditing, trainer-checkpoint readback and paired native evaluation are pending.
+auditing, trainer-checkpoint readback and paired native evaluation completed.
+Both exports match reconstructed same-step FP32 masters cast to BF16, and the
+final checkpoint passes a last-position readback check on a 64-token input.
+The [SFT ledger](../qualification/lumi/release_continuation/RESULTS.md) and
+[paired evaluation](../qualification/lumi/release_continuation/EVALUATION.md)
+retain separate scopes; neither selection policy recommends promotion.
 This is a new bounded continuation, not a reproduction or quality claim.
 
 The earlier [base-model SFT walkthrough](../qualification/lumi/sft_export/RESULTS.md)
@@ -37,15 +42,25 @@ The [Prime-RL runtime investigation](../qualification/prime_rl/lumi/README.md)
 recovered historical LUMI executions and froze a compatible runtime. Thirteen
 native CPU imports, full source inventory and dependency metadata checks pass.
 The earlier tiny-model GPU trainer/sampler parity check passed for its retained
-runtime, with a source-packaging caveat. Three full Prelude 9B profiles failed
+runtime, with a source-packaging caveat. Four full Prelude 9B profiles failed
 the unchanged numerical tolerances: FP32 sampler head with TP4, BF16 head with
-TP4, and BF16 head with TP1. All passed capture/reload integrity, which is a
+TP4, BF16 head with TP1, and FP32 trainer/sampler heads using the released
+parent and corrected SFT export. All passed capture/reload integrity, which is a
 separate claim. The [retained parity results](../qualification/prime_rl/lumi/PARITY_9B_20261218.md)
 keep every failed profile. An explicit native FP32 trainer-head extension now
-passes reviewed CPU tests and small BF16/FP16 GPU value/gradient checks; full 9B
-qualification using released-parent and corrected-SFT exports is in progress.
-Native reward resources and four reviewed English IFEval rows are ready. Real
-rollout/update/export and reevaluation remain required for an end-to-end claim.
+passes reviewed CPU tests and small BF16/FP16 GPU value/gradient checks, but
+its full 9B check still fails tail limits. A separately authorized
+[quarantined diagnostic](PARITY_DIAGNOSTIC_DECISION.md) completed two native RL
+updates with real reward variation, finite gradients, nonzero advantages and
+weight export. Its asynchronous two-batch schedule did not exercise in-loop
+weight reload. Export auditing and reevaluation are pending; numerical
+qualification and a passing complete chain remain open.
+
+Fresh Terra and Luna [combined-RL authoring trials](reviews/prime-combined-authoring.md)
+now pass scenario 3 mechanically and in independent transcript review. Earlier
+Luna failures exposed redundant stdout capture, ambiguous note placement and a
+grader that rejected honest preservation of a superseded bundle. All original
+outcomes remain retained; the improved interface names the selected bundle.
 
 Neon's refreshed entry READMEs now start with the released-SFT continuation.
 `check` and `prepare` accept run directories, matching `run`. A real-source
