@@ -4,11 +4,12 @@ This guide covers the opt-in capture adapter for Prime-RL environment parity. Fo
 
 ## Status & Scope
 
-This is currently a **capture adapter and offline collector**, not a completed GPU smoke workflow:
+The capture adapter now has a [native smoke runner](NATIVE_SMOKE.md) that prepares
+the plan and drives trainer/sampler processes inside an existing allocation:
 
 - **Verified:** CPU fake-engine tests and native HTTP-hook/exporter tests pass.
 - **Not yet qualified:** End-to-end GPU capture.
-- **Not yet built:** A one-command site smoke runner or automatic plan builder. Practical control integration is the next step—researchers should eventually run a single site qualification command rather than hand-authoring plans or journals.
+- **Runner verified on CPU:** Native configuration/transport preparation and process ownership tests pass. Actual GPU/API and numerical qualification remain pending.
 
 ## Applying & Enabling
 

@@ -1,0 +1,22 @@
+{
+  "actual_gpu_qualification": false,
+  "cpu_tests": 35,
+  "kind": "prime_rl_native_smoke_runner",
+  "limits": [
+    "site/container/source metadata remain declared provenance",
+    "captures precede native zero-LR optimizer step; no post-step frozen-weight assertion",
+    "no live tensor-byte authentication",
+    "initial scope: one node, ROCm, HF FSDP, CP1/EP1, eager trainer/sampler, filesystem updates, single-sequence packed bins",
+    "native captured status does not imply numerical checker passed"
+  ],
+  "native_base": "dfeab2b307ceda8ee74ea2ee489d01c01b008abb",
+  "native_commit": "52c307bb727bd6185887b61ab031320aa9a070d7",
+  "native_tree": "f09c87f02c4c6dee0399996d571943beece664a3",
+  "patch_sha256": "sha256:10caddded8e97e0824348c3c40874abc718ac51cd4c7436949aa5a0e26771e80",
+  "review": "Opus 5.5 high design and code reviews; ownership fixes tested after review.",
+  "runner_branches": 46,
+  "runner_statement_and_branch_coverage_percent": 100,
+  "runner_statements": 313,
+  "schema_version": 1,
+  "status": "native_cpu_qualified_gpu_trial_pending"
+}
