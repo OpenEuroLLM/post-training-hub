@@ -324,7 +324,7 @@ D10: inventory every Prelude dataset, including rejected candidates. Sampling
 has per-source row and byte limits and never falls back to a full download.
 Record blocked/gated/deleted/unsupported sources rather than inventing samples.
 
-## 4. Plans and execution environments (P01–P07)
+## 4. Plans and execution environments (P01–P08)
 
 P01: author a short hypothesis, baseline, treatment and allowed_diffs. Resolve
 base model, data build, training recipe, suite, tokenizer/template, code and
@@ -363,6 +363,27 @@ drift beyond tolerance fails it. Container/package/device differences remain in
 the report even on a pass. Its policy and full inputs have immutable identities.
 This qualifies only the named probes. Exact token/mask parity, model loading and
 full training/evaluation portability need their own retained evidence.
+
+P08: reusable qualification matches a framework, explicit model-architecture
+definition, cluster/hardware, complete runtime composition and relevant effective
+settings. Keep the exact tested checkpoint and workload in evidence; an
+architecture-level reuse claim needs explicit scope. A versioned native adapter
+projects real authored configuration rather than trusting a duplicate summary.
+Retain unknown runtime/configuration keys conservatively. Exclude only documented
+operational or check-specific scientific settings; loader paths, kernel controls,
+precision, parallelism and supervision semantics are material. A base container
+hash alone does not cover overlays, host libraries or drivers.
+
+CI checks proposed configurations against concise, retained evidence manifests,
+reporting matched, failed, changed, missing or unknown coverage for each required
+capability. Include the matching scope or specific differences in the warning.
+Untested authoring remains possible; a warning is not a launch authorization or
+release approval. CPU fixtures cannot grant real-runtime coverage. Keep known
+failures until explicitly resolved and retain previous records. CI can compare
+declared inputs only: checking observed runtime drift before using a qualification
+remains a separate launch-time requirement. No secret values enter public
+manifests or CI diagnostics. Raw evidence stays in identified artifacts; Git
+retains its identities, scope, results and review context.
 
 ## 5. Training, lineage and RL (T01–T08)
 

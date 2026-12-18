@@ -32,7 +32,7 @@ jobs:
       - name: Offline RL environment parity contracts
         env:
           CUDA_VISIBLE_DEVICES: ''
-        run: uv run python -m pytest qualification/prime_rl/parity/test_check.py --cov=qualification.prime_rl.parity.check --cov-branch --cov-report=term-missing --cov-fail-under=100
+        run: uv run python -m pytest qualification/prime_rl/parity/test_check.py qualification/prime_rl/parity/test_collect.py --cov=qualification.prime_rl.parity.check --cov=qualification.prime_rl.parity.collect --cov=native_parity_capture --cov-branch --cov-report=term-missing --cov-fail-under=100
       - name: Offline cluster lifecycle and checkpoint evidence contracts
         env:
           HF_HUB_OFFLINE: '1'

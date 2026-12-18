@@ -9,6 +9,20 @@ guidance rather than a delivery constraint.
 
 ## Current product direction
 
+Environment qualification belongs to a combination of framework, authored model
+architecture, runtime/container, cluster and effective execution settings. Keep
+concise, versioned evidence manifests so CI can warn when a proposed configuration
+has no matching validation, including new architectures, images or parallelism.
+Use explicit internal model definitions rather than guessing architecture from a
+checkpoint name. Retain the exact test checkpoint separately from any reviewed
+architecture-level reuse claim. Distinguish untested, failed and changed setups;
+passing a small probe qualifies its stated scope only. Account for overlays,
+libraries, host drivers and resolved settings. Unknown numerical/runtime settings
+must not be silently ignored; keep clearly operational settings separate so paths
+and job names do not cause needless requalification. CI checks declared inputs;
+launch-time verification must detect differences in the actual runtime. This is a
+warning for exploratory authoring, not a reason to prevent new experiments.
+
 RL training/inference agreement belongs in reusable environment smoke and
 verification tests. Re-run it for a new site/runtime pairing or a material
 container, backend, precision, kernel or distributed-layout change before RL
