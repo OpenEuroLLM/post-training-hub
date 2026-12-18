@@ -1,0 +1,41 @@
+{
+  "scope": "actual native loss_func and CE helpers CPU execution with import/global dependencies isolated; source-reviewed schedule/global reduction, no distributed forward/backward",
+  "uneven_token_counts": {
+    "microbatch_loss_sums": [
+      1.0,
+      9.0
+    ],
+    "microbatch_supervised_tokens": [
+      1,
+      3
+    ],
+    "default_mean_of_means": 2.0,
+    "global_supervised_token_mean": 2.5
+  },
+  "padded_vocab": {
+    "original_logits": [
+      [
+        2.0,
+        1.0,
+        0.0
+      ]
+    ],
+    "extra_zero_logit": [
+      [
+        2.0,
+        1.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "original_ce": 0.40760594606399536,
+    "padded_ce": 0.4938117265701294,
+    "native_matches_transformers_original_ce": true,
+    "added_zero_row_changes_denominator": true
+  },
+  "source_sha256": {
+    "pretrain_gpt.py": "417187747164860754f95b3faa21bb1416bd78e92fc3a966b85a1733efb6a631",
+    "cross_entropy.py": "6165711be6446d75a7b10cac479bfb6bc0bdb80cf1c95bd2c4cff728902f6ff6",
+    "cpu_loss_probe.py": "c5c513c66c0bbd3ebfe53d8c32c81ba0f927c3626e452b7e30e2e764f2d7177b"
+  }
+}

@@ -1,0 +1,149 @@
+[
+  {
+    "id": "single",
+    "messages": [
+      {
+        "role": "user",
+        "content": "What is 2 + 2?"
+      },
+      {
+        "role": "assistant",
+        "content": "4.",
+        "supervise": true
+      }
+    ]
+  },
+  {
+    "id": "system_unicode",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Vastaa lyhyesti."
+      },
+      {
+        "role": "user",
+        "content": "Mitä kuuluu? Привет!"
+      },
+      {
+        "role": "assistant",
+        "content": "Hyvää, kiitos! Здравствуйте.",
+        "supervise": true
+      }
+    ]
+  },
+  {
+    "id": "multiturn",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Name a number."
+      },
+      {
+        "role": "assistant",
+        "content": "Seven.",
+        "supervise": true
+      },
+      {
+        "role": "user",
+        "content": "Double it."
+      },
+      {
+        "role": "assistant",
+        "content": "Fourteen.",
+        "supervise": true
+      }
+    ]
+  },
+  {
+    "id": "reasoning",
+    "messages": [
+      {
+        "role": "user",
+        "content": "What is 3 times 4?"
+      },
+      {
+        "role": "assistant",
+        "content": "12.",
+        "supervise": true,
+        "reasoning_content": "Three groups of four make twelve."
+      }
+    ]
+  },
+  {
+    "id": "tool_roundtrip",
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "weather",
+          "description": "Return weather for a city.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "city": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "city"
+            ]
+          }
+        }
+      }
+    ],
+    "messages": [
+      {
+        "role": "user",
+        "content": "Weather in Helsinki?"
+      },
+      {
+        "role": "assistant",
+        "content": "",
+        "supervise": true,
+        "tool_calls": [
+          {
+            "type": "function",
+            "function": {
+              "name": "weather",
+              "arguments": {
+                "city": "Helsinki"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "content": "{\"temperature_c\": -2}"
+      },
+      {
+        "role": "assistant",
+        "content": "It is -2 degrees Celsius.",
+        "supervise": true
+      }
+    ]
+  },
+  {
+    "id": "selective_supervision",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Name a number."
+      },
+      {
+        "role": "assistant",
+        "content": "Seven.",
+        "supervise": false
+      },
+      {
+        "role": "user",
+        "content": "Double it."
+      },
+      {
+        "role": "assistant",
+        "content": "Fourteen.",
+        "supervise": true
+      }
+    ]
+  }
+]

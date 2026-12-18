@@ -1,0 +1,42 @@
+{
+  "review-neon": {
+    "requested_model": "gemini-4-neon",
+    "requested_effort": "high",
+    "response_model": "gemini-4-neon",
+    "elapsed_seconds": 79.52976202964783,
+    "request_sha256": "ec016cf844866927100f5cf5ee090bb417cbca33b5274db4326b6f1a3cc3c8c5",
+    "response_sha256": "d866f6c28af7c1c2fb5382eec5e70bfd8f354512e49bbd59399678d13351c0dd"
+  },
+  "review-opus-followup": {
+    "requested_model": "claude-opus-5-5",
+    "requested_effort": "high",
+    "response_model": "claude-opus-5-5",
+    "stop_reason": "end_turn",
+    "elapsed_seconds": 57.67262578010559,
+    "response_sha256": "39436bb10af1b6afd04438bd5318bc78c627d4de95df1b56fcc0fa0e455c6ef5"
+  },
+  "review-opus-corrected": {
+    "requested_model": "claude-opus-5-5",
+    "requested_effort": "high",
+    "response_model": "claude-opus-5-5",
+    "stop_reason": "end_turn",
+    "elapsed_seconds": 124.46177768707275,
+    "response_sha256": "a3012882340b7e58ce4b43dfeee6af072d4f64f94321baf7d1b231bc84721a21"
+  },
+  "review-opus-gpu-launch": {
+    "requested_model": "claude-opus-5-5",
+    "requested_effort": "high",
+    "response_model": "claude-opus-5-5",
+    "stop_reason": "end_turn",
+    "elapsed_seconds": 122.89394998550415,
+    "response_sha256": "4e0246e14734b1db2fe2a11686add70e55aa17a416382e78610739498c3ba7a0"
+  },
+  "review-opus-training-followup": {
+    "requested_model": "claude-opus-5-5",
+    "requested_effort": "high",
+    "response_model": "claude-opus-5-5",
+    "stop_reason": "end_turn",
+    "elapsed_seconds": 56.372495889663696,
+    "response_sha256": "37d8f0d7bb7e87ff902d1f5e623f90ffb8277d9a62eb0919b220e8063741f98b"
+  }
+}

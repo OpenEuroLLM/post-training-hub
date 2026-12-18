@@ -1,0 +1,65 @@
+{
+  "source_repositories": {
+    "team_sft": {
+      "repository": "LumiOpen/model-factory-projects",
+      "revision": "74d1dcff4bd53ba33b0f2747f9c12c0e809eaf60"
+    },
+    "megatron": {
+      "repository": "NVIDIA/Megatron-LM",
+      "base": "6c910959b27df154d7adbba80f041bd73ed24260",
+      "vendor_patch_sha256": "93979f1426ebf85e8183de2474a28e207fd72f87fc27849c08a9984c93d03c02"
+    },
+    "bridge": {
+      "repository": "jmokoistinen/Megatron-Bridge",
+      "revision": "f6c7a064ce97964c8874fdf646b83ca5d4823b62"
+    }
+  },
+  "source_bundle_sha256": "8dd4d82533a6c7710b70cc68c5524fe2cd1f8aa91e35e2fa80e9ad7607c1c0a7",
+  "released_tokenizer": {
+    "repository": "OpenEuroLLM/prelude-v0.1",
+    "revision": "facb28df6367b7b60da08343903be29f6905f744",
+    "source_url": "https://huggingface.co/OpenEuroLLM/prelude-v0.1/resolve/facb28df6367b7b60da08343903be29f6905f744/tokenizer.json",
+    "tokenizer_sha256": "5123f74b254340ffadc9218925030916e47058178967cdd7110b39b848db23fd",
+    "config_template_source": "retained original released assets; existing renderer audit identifies their hashes"
+  },
+  "image": {
+    "filename": "laif-rocm-6.4.4-pytorch-2.9.1-te-2.4.0-fa-2.8.0-triton-3.2.0.sif",
+    "sha256": "f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716",
+    "bytes": 13510094848
+  },
+  "overlay": {
+    "archive_sha256": "17da7aaf99d8e0cb92db91eaaf7c4d5c612ab9c50322768d02fc6c6e161aad8a",
+    "manifest_sha256": "7f0d978880aef064fc2c74ea56ec38658ad3182eabe966bc940f6a40b078b313",
+    "packages": {
+      "hydra-core": "1.3.2",
+      "omegaconf": "2.3.0",
+      "antlr4-python3-runtime": "4.9.3",
+      "huggingface_hub": "1.5.0",
+      "transformers": "5.3.0"
+    },
+    "gpu_libraries_replaced": false
+  },
+  "frozen_controls": {
+    "common-rows-released.jsonl": "df40da456579c13a15b5987a1aa7405e3d093834f2de74e086a94cc1ec7f97b6",
+    "common-rows-continuation.jsonl": "e7a7dca0e101c96d6bc64aca8b8ffe18cee80757401a4bc0526c2799e9eef0b1"
+  },
+  "qualification": "CPU tokenizer/config/full native dataset builder and actual TRL dataloader; one-GCD exact399tensor conversion+HFreadback and six forward cases completed; numerical parity and training pending",
+  "gpu_forward": {
+    "result_sha256": "d0424ced7e589a29ad7effac77a44bd4df4647f3ce9671515252f58fbfb41b58",
+    "checkpoint_sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847",
+    "slurm_step": "24606091.1",
+    "exit_code": 0,
+    "attention_backend_observed": "TE FlashAttention2.8.0.post2;HF SDPA",
+    "numerical_parity_qualified": false
+  },
+  "bridge_readback_patch": {
+    "patch_sha256": "2b7256c102f88f5e628df10e91765e84714c5e176097b5758c8a29866ce290f5",
+    "patched_file_sha256": "bb332f4a64a3d8a792f1088ecbd4d186013cf3dcd8a600d6f3d796fc4a1f641c",
+    "scope": "make ModelOpt import conditional on actual optional restore; CPU gate passed; GPU checkpoint readback pending"
+  },
+  "trl_overlay": {
+    "version": "0.29.0",
+    "archive_sha256": "b833c97cae848f1b490c4a8ee9a62aaf2015f770b5f70b10bc3bb3ed22e14b02",
+    "gpu_libraries_replaced": false
+  }
+}

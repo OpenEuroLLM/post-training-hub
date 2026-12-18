@@ -1,0 +1,20 @@
+--- a/megatron/core/tokenizers/text/libraries/sft_tokenizer.py
++++ b/megatron/core/tokenizers/text/libraries/sft_tokenizer.py
+@@ -149,7 +149,7 @@
+                 has_bos=False,
+                 has_system_role=True,
+             )
+-        elif prompt_format == "default":
++        elif prompt_format in ("default", "generation-mask"):
+             self._prompt_config = PromptConfig(
+                 assistant_prefix_len=0,
+                 pad_token_id=(
+@@ -241,7 +241,7 @@
+         # {% generation %} markers via return_assistant_tokens_mask, because its render
+         # is context-dependent (reasoning history, multi-turn tool grouping) and cannot
+         # be reconstructed by the per-turn re-tokenization path used below.
+-        if self._prompt_format in ("qwen3p5-tools", "qwen3p5-tools-nothink", "llama3p1-reasoning-tools"):
++        if self._prompt_format in ("generation-mask", "qwen3p5-tools", "qwen3p5-tools-nothink", "llama3p1-reasoning-tools"):
+             return self._tokenize_conversation_with_generation_mask(
+                 conversation, return_target, add_generation_prompt, tools
+             )

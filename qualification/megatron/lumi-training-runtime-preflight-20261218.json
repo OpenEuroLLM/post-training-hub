@@ -1,0 +1,12 @@
+{
+  "optional_import_passed": true,
+  "modelopt_restore_still_requires_dependency": true,
+  "trl": "0.29.0",
+  "transformers": "5.3.0",
+  "deepspeed": "0.18.6",
+  "fused_adam_module": "<task-workspace>/cpu-cache/torch_extensions/py312_cpu/fused_adam/fused_adam.so",
+  "patch_sha256": "2b7256c102f88f5e628df10e91765e84714c5e176097b5758c8a29866ce290f5",
+  "scope": "GPU-hidden dependency and optional-import check; FusedAdam execution on ROCm remains untested",
+  "raw_result_sha256": "c50b202f0342ec9d9cbb045e7307c88e62f330516d282887847bbe699fd14350",
+  "projection": "task workspace normalized and explicit CPU-only scope added"
+}

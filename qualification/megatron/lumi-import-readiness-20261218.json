@@ -1,0 +1,48 @@
+{
+  "scope": "native imports with CUDA/HIP/ROCR devices hidden; no model execution",
+  "python": "3.12.3 (main, Jan 22 2026, 20:57:42) [GCC 13.3.0]",
+  "packages": {
+    "torch": "2.9.1+rocm6.4",
+    "transformers": "5.3.0",
+    "megatron-core": "0.15.0rc0+lumi_aif_c913367",
+    "transformer-engine": "2.4.0+51e3bf61",
+    "flash-attn": "2.8.0.post2",
+    "apex": "1.9.0+lumi_aif_gfx90a_e37ed12"
+  },
+  "imports": {
+    "torch": {
+      "ok": true,
+      "file": "/opt/venv/lib/python3.12/site-packages/torch/__init__.py"
+    },
+    "transformer_engine.pytorch": {
+      "ok": true,
+      "file": "/opt/venv/lib/python3.12/site-packages/transformer_engine/pytorch/__init__.py"
+    },
+    "megatron.core": {
+      "ok": true,
+      "file": "<task-workspace>/megatron-native/megatron/core/__init__.py"
+    },
+    "megatron.training.datasets.packed_sft_dataset": {
+      "ok": true,
+      "file": "<task-workspace>/megatron-native/megatron/training/datasets/packed_sft_dataset.py"
+    },
+    "megatron.core.tokenizers.text.libraries.sft_tokenizer": {
+      "ok": true,
+      "file": "<task-workspace>/megatron-native/megatron/core/tokenizers/text/libraries/sft_tokenizer.py"
+    },
+    "megatron.bridge.models.qwen.qwen3_bridge": {
+      "ok": true,
+      "file": "<task-workspace>/megatron-bridge/src/megatron/bridge/models/qwen/qwen3_bridge.py"
+    }
+  },
+  "source_files": {
+    "pretrain_gpt.py": "417187747164860754f95b3faa21bb1416bd78e92fc3a966b85a1733efb6a631",
+    "megatron/core/tokenizers/text/libraries/sft_tokenizer.py": "cecdf2e8b2383f39bae82243ac47e01e4f5d31cf66c68ac4864b41578329db77",
+    "megatron/training/datasets/packed_sft_dataset.py": "7142a92effb9aca1c3308e73c5ceb89d7f53f9e0ac635c3fa9c338b533494028"
+  },
+  "team_te_recipe_imports_ready": true,
+  "evidence_form": "Public projection: task workspace paths normalized and inaccurate old scope wording corrected; raw receipt preserved privately.",
+  "raw_receipt_sha256": "490c70ddaaef2d79c45e7e5453bff7aeca3281fd79193387894de8bd7eda8ae7",
+  "image_sha256": "f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716",
+  "overlay_archive_sha256": "17da7aaf99d8e0cb92db91eaaf7c4d5c612ab9c50322768d02fc6c6e161aad8a"
+}

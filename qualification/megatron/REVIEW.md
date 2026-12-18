@@ -1,0 +1,100 @@
+# Independent review outcomes
+
+Opus 5.5 high reviewed correctness in four substantive rounds. Gemini 4 Neon
+high reviewed presentation and usability. [Receipts](review-receipts.json)
+identify each response and its hash; full gateway responses remain in private
+evidence. An earlier Opus request produced no visible answer and is not counted
+as approval. The outcome is a conditional experiment plan, not GPU parity or
+training qualification.
+
+## Changes made
+
+| Finding | Disposition |
+|---|---|
+| F1: released tokenizer identity was inferred | Fetched the pinned released tokenizer independently; exact bytes match. Receipt is in provenance. |
+| F2: projected evidence and ambiguous source hashes | Publish unchanged CPU results, uniquely name source hashes, and verify the exact base-plus-patch bytes. |
+| F3: circular supervision oracle | Added authored decoded supervised spans for six cases under both rules. Continuation multiturn expectation follows its declared template policy. The corresponding encoded token spans now match exactly too; token IDs and masks are retained. |
+| F4: explicit packing branch untested | Executed the actual dataset single-span branch on all 32 frozen rows. This does not qualify multi-conversation or context-parallel packing. |
+| F5: preparation/runtime versions differ | Pinned Transformers 5.3 in the image overlay; actual native imports, provider, argument and tokenizer construction passed. |
+| F6: empty/truncated examples and scope | Retained observed silent truncation/empty objectives and worker exception behavior; require explicit preparation accounting. |
+| P1/B4: fixed order and sample identity | Frozen order and global token counts retained. Repeated token rows require dataset-index tracing during distributed execution. |
+| P2: physical vocabulary | TP1, divisor1 and no padding in native config/tokenizer; GPU diagnostic asserts both physical embedding/head shapes. |
+| P3: epsilon and HF identity | Pinned original model; provider and actual norm-module checks in the GPU diagnostic. Historical pretraining epsilon remains a separate question. |
+| P4/B1: global loss denominator | Native CPU loss probe demonstrates unequal-token weighting. First-update pre-clip gradient norm and fixed tensor gradients are required; Adam loss alone is insufficient. |
+| P5/B5: optimizer/reduction agreement | Explicit proposed Adam settings and FP32 native gradients. DeepSpeed reduction/accumulation and actual optimizer groups still require runtime binding. |
+| P6: optimizer memory | Proposed native distributed optimizer; memory fit remains unmeasured. |
+| P7: padding and timing scope | Both controls use fixed 512-token rows. No throughput claim from CPU or forward-only probes. |
+| B5: TRL preparation was collator-only | Actual CPU SFTTrainer now consumes all16 pretokenized conversational rows, forbids rendering, and verifies actual dataloader labels and sequential sample indices. |
+| B6: template choice unclear | First control explicitly tests the released template. Continuation supervision is a separate named fixture. |
+| C4: verifier missed config drift | Serialized verifier checks scientific config fields as well as tensors. CPU fault tests reject changed norm epsilon, values, dtype and missing keys, including scalar tensors. |
+
+## GPU prelaunch review
+
+The probe now uses explicit torchrun/model-parallel initialization, checks the
+source checkpoint's BF16 storage before model work, hashes the actual shards,
+and compares exported tensor bytes against the immutable files. It saves and
+reads back each HF-format converted tensor. The same six cases receive HF and
+native forward passes with a shared log-probability estimator. HF and native
+memory peaks, runtime norm modules, attention settings and failure artifacts are
+retained. Numerical tolerances have not been declared qualified.
+
+Opus's suggested Gemma epsilon/tied-embedding failures do not apply: the pinned
+model is Qwen3, whose HF norms expose `variance_epsilon`, and its input/output
+weights are untied. The source provider already initialized distributed state
+implicitly; explicit initialization makes that contract visible. Actual TE
+backend selection must be read from the retained NVTE debug log, rather than
+inferred from the provider's `auto` setting.
+
+An exact roundtrip cannot prove correct QKV/gate ordering: a symmetric mapping
+bug can roundtrip exactly. Forward results must gate further comparison. The
+probe's HF-tensor disk readback is distinct from native Megatron checkpoint
+save/reload, which remains pending after a site TMPDIR/socket-path failure.
+
+## Remaining training gates
+
+- Full native JSONL builder passed 32 samples from 16 frozen rows, including
+  repeating indices and even/odd DP2 sampler order. Actual distributed input
+  traces remain.
+- Capture actual distributed model inputs, labels, positions, boundaries and
+  dataset indices. Keep explicit single-span boundaries intact through the
+  native packed-batch path; do not infer correctness from dataset output alone.
+- Bind and inspect actual TRL/DeepSpeed reduction dtype and optimizer groups.
+- Compare the global supervised denominator and pre-update gradient evidence.
+- Qualify native serialized checkpoint reload and establish numerical tolerance
+  before comparing eight-GCD updates, memory or timings.
+
+Neon's recommendation was to keep the README short, put commands in RUNTIME,
+and move scientific caveats and hashes into their own evidence. That structure
+has been adopted; the human entrypoint does not repeat this review ledger.
+
+## Engineering timing review
+
+Opus's additional review found no optimizer hyperparameter mismatch, but required
+actual loss denominators, fail-fast norm hooks, sampler ordinals, explicit boundary
+observations, hash binding and timer fixes. The prepared scripts now retain native
+loss sums/counts, account for chained optimizers, reject missing norm observations,
+verify sampler ordinals, remove native level-1 timer barriers, and reset memory
+peaks for measured steps. Target-mask alignment was already qualified and is
+asserted again at launch, including the ignored final shift slot.
+
+The control is explicitly an engineering measurement with unresolved numerical
+differences. It uses four updates, two instrumented and two measured, no
+communication overlap, PP4 with four microbatches versus ZeRO3 DP8, native TRL
+entropy/accuracy overhead, and different attention kernels. Native timing includes
+batch acquisition; the TRL callback starts after it. DeepSpeed's FP32 communication
+setting does not establish FP32 accumulation under ZeRO3; observe the actual
+optimizer and dtype rather than claiming equivalence from configuration.
+
+The original training-review request returned no visible answer; the substantive
+follow-up is retained and counted. No training run has passed yet.
+
+## Native checkpoint recovery
+
+Attempt1 failed because the site TMPDIR made Python multiprocessing socket paths
+too long. Attempt2 used a short node-local TMPDIR and saved the native distributed
+checkpoint successfully. Its reload failed because Bridge eagerly imports
+`nvidia-modelopt` while checking an ordinary BF16 checkpoint for optional state.
+The explicit [optional-import patch](bridge-optional-modelopt.patch) moves that
+import into actual ModelOpt restoration. A GPU-hidden check confirms that the
+no-state query works and restoring ModelOpt still requires the dependency. The
+original Bridge tree remains unchanged; the corrected source is a separate copy.
