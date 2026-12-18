@@ -9,6 +9,19 @@ guidance rather than a delivery constraint.
 
 ## Current product direction
 
+Deliver working SFT and RL pipelines on both LUMI and TensorWave, including
+initial LUMI performance optimization and a measured TRL–Megatron SFT comparison.
+Inspect the LumiOpen Megatron branch used for Poro 3 for its assistant-masking
+fixes. Compare actual token IDs, shifted labels, assistant/EOS/tool supervision,
+padding, packing boundaries and loss normalization before interpreting runtime
+differences. Record unresolved scientific differences as decisions about expected
+behavior; do not silently alter supervision to make a backend run. Separate
+like-for-like measurements from each backend's tuned configuration, and retain
+context, effective batch, supervised-token counts, device count, memory and timing
+scope. A TRL capacity test or cross-container numerical probe does not substitute
+for a TRL–Megatron comparison. Native frameworks own training implementations;
+the hub owns recipes, site bindings and the comparison evidence.
+
 Check compatibility with Prelude's original training conventions as well as
 trainer/sampler agreement. Audit the released SFT tokenizer, rendering, supervision
 and stop/padding behavior against actual RL sequences, and trace architecture,

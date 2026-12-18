@@ -1,0 +1,300 @@
+{
+  "schema_version": 1,
+  "kind": "prelude_9b_observed_norm_shared_head_diagnostic",
+  "simulation": false,
+  "runtime_qualified": false,
+  "experiment_only": true,
+  "capture_native_commit": "0289f72d0cea7899df10bd2a0072e97d872410d4",
+  "analysis_native_commit": "242b8cb202e198cd39e5948c90b0fb9ebbbfa364",
+  "cluster": "lumi",
+  "allocation": "24604493",
+  "steps": {
+    "capture": "24604493.6",
+    "join": "24604493.7",
+    "shared_head": "24604493.8"
+  },
+  "process_returncodes": {
+    "capture": 0,
+    "join": 0,
+    "shared_head": 0
+  },
+  "coverage": {
+    "targets": 356,
+    "instances": 1780,
+    "vectors": 6408,
+    "sampler_tp_ranks": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "native_journals_verified": 15,
+    "raw_hidden_files_independently_reopened": 0,
+    "all_tp_operands_identical_per_target": true
+  },
+  "runtime": {
+    "torch": "2.11.0+rocm7.2",
+    "rocm": "7.2.26015",
+    "device_name": "AMD Instinct MI250X",
+    "allow_tf32": false,
+    "device": "cuda",
+    "matmul_precision": "highest",
+    "vocab_chunk_size": 4096
+  },
+  "phases": {
+    "fixed": {
+      "targets": 114,
+      "native_mean_absolute_logprob_delta": 0.015383524008620154,
+      "native_max_absolute_logprob_delta": 0.21085166931152344,
+      "common_head_by_sampler_rank": {
+        "0": {
+          "count": 114,
+          "mean": 0.015381336212158203,
+          "max": 0.2108621597290039
+        },
+        "1": {
+          "count": 114,
+          "mean": 0.015381654103597006,
+          "max": 0.2108621597290039
+        },
+        "2": {
+          "count": 114,
+          "mean": 0.015381654103597006,
+          "max": 0.2108621597290039
+        },
+        "3": {
+          "count": 114,
+          "mean": 0.015381670834725364,
+          "max": 0.2108621597290039
+        }
+      },
+      "common_head_vs_own_native": {
+        "trainer": {
+          "count": 114,
+          "mean": 8.198252895422148e-06,
+          "max": 5.91278076171875e-05
+        },
+        "sampler": {
+          "count": 456,
+          "mean": 8.742206294922844e-06,
+          "max": 4.9591064453125e-05
+        }
+      },
+      "trainer_hf_norm_exact_rows": 114,
+      "sampler_rounded_add_fp32_gamma_exact_rows": 452,
+      "sampler_rows": 456
+    },
+    "reloaded": {
+      "targets": 114,
+      "native_mean_absolute_logprob_delta": 0.016728253152043755,
+      "native_max_absolute_logprob_delta": 0.1847400665283203,
+      "common_head_by_sampler_rank": {
+        "0": {
+          "count": 114,
+          "mean": 0.016726368351986532,
+          "max": 0.1847209930419922
+        },
+        "1": {
+          "count": 114,
+          "mean": 0.01672641854537161,
+          "max": 0.1847209930419922
+        },
+        "2": {
+          "count": 114,
+          "mean": 0.01672641854537161,
+          "max": 0.1847209930419922
+        },
+        "3": {
+          "count": 114,
+          "mean": 0.016726435276499967,
+          "max": 0.1847209930419922
+        }
+      },
+      "common_head_vs_own_native": {
+        "trainer": {
+          "count": 114,
+          "mean": 8.549606590940242e-06,
+          "max": 5.91278076171875e-05
+        },
+        "sampler": {
+          "count": 456,
+          "mean": 7.786017816039947e-06,
+          "max": 4.100799560546875e-05
+        }
+      },
+      "trainer_hf_norm_exact_rows": 114,
+      "sampler_rounded_add_fp32_gamma_exact_rows": 456,
+      "sampler_rows": 456
+    },
+    "rollout": {
+      "targets": 128,
+      "native_mean_absolute_logprob_delta": 0.012463807662586035,
+      "native_max_absolute_logprob_delta": 0.10539734363555908,
+      "common_head_by_sampler_rank": {
+        "0": {
+          "count": 128,
+          "mean": 0.01246441900730133,
+          "max": 0.10538101196289062
+        },
+        "1": {
+          "count": 128,
+          "mean": 0.01246441900730133,
+          "max": 0.10538101196289062
+        },
+        "2": {
+          "count": 128,
+          "mean": 0.01246441900730133,
+          "max": 0.10538101196289062
+        },
+        "3": {
+          "count": 128,
+          "mean": 0.01246441900730133,
+          "max": 0.10538101196289062
+        }
+      },
+      "common_head_vs_own_native": {
+        "trainer": {
+          "count": 128,
+          "mean": 8.210539817810059e-06,
+          "max": 8.7738037109375e-05
+        },
+        "sampler": {
+          "count": 512,
+          "mean": 7.115349946573701e-06,
+          "max": 5.1021575927734375e-05
+        }
+      },
+      "trainer_hf_norm_exact_rows": 128,
+      "sampler_rounded_add_fp32_gamma_exact_rows": 508,
+      "sampler_rows": 512
+    }
+  },
+  "heads": {
+    "fixed": {
+      "checkpoint": "sha256:794a53ee6c723e69dbe7d2d741ad3fef0b5999e831857d6af861d91d70896639",
+      "file_sha256": "sha256:58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847",
+      "head_key": "lm_head.weight",
+      "head_shape": [
+        262145,
+        4096
+      ],
+      "head_tensor_raw_sha256": "b46d4defff123ca8f2b7de9599e49a0e7282451da1135e0e07891370bd2b7e1a",
+      "rows_scored": 570,
+      "norm_key": "model.norm.weight",
+      "norm_file_sha256": "sha256:58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847",
+      "norm_gamma_dtype": "torch.bfloat16",
+      "config_sha256": "sha256:d77003e1282ad033e557dd0ea1d04ca0412ae66ad874e7f96bd813d218501c87",
+      "norm_classes": {
+        "trainer": [
+          [
+            "torch.distributed.fsdp._fully_shard._fsdp_init.FSDPQwen3RMSNorm",
+            1e-06
+          ]
+        ],
+        "sampler": [
+          [
+            "vllm.model_executor.layers.layernorm.RMSNorm",
+            1e-06
+          ]
+        ]
+      },
+      "native_gamma_dtype": "not_observed; checkpoint-gamma and operand-dtype-rounded-gamma references are both reported",
+      "after_read_file_sha256": {
+        "config.json": "sha256:d77003e1282ad033e557dd0ea1d04ca0412ae66ad874e7f96bd813d218501c87",
+        "model.safetensors": "sha256:58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847"
+      }
+    },
+    "reloaded": {
+      "checkpoint": "sha256:0fabe7096f94698a42e3a59bbd5ca63719d1ace6fb0f27b6f9067b36de6dd080",
+      "file_sha256": "sha256:50c770808a51fe80ce79e4a9b589008d08f366d46fdeeb3a373f5aba00cc2d45",
+      "head_key": "lm_head.weight",
+      "head_shape": [
+        262145,
+        4096
+      ],
+      "head_tensor_raw_sha256": "08c1a5053558e7bf90c6fd534116dc6da6c016390fe1b3ce37e49aa347ac666d",
+      "rows_scored": 570,
+      "norm_key": "model.norm.weight",
+      "norm_file_sha256": "sha256:50c770808a51fe80ce79e4a9b589008d08f366d46fdeeb3a373f5aba00cc2d45",
+      "norm_gamma_dtype": "torch.bfloat16",
+      "config_sha256": "sha256:2a726820c28d13177eabaa218358f24242b2c0e7f4774d9db4d0149daff978ba",
+      "norm_classes": {
+        "trainer": [
+          [
+            "torch.distributed.fsdp._fully_shard._fsdp_init.FSDPQwen3RMSNorm",
+            1e-06
+          ]
+        ],
+        "sampler": [
+          [
+            "vllm.model_executor.layers.layernorm.RMSNorm",
+            1e-06
+          ]
+        ]
+      },
+      "native_gamma_dtype": "not_observed; checkpoint-gamma and operand-dtype-rounded-gamma references are both reported",
+      "after_read_file_sha256": {
+        "config.json": "sha256:2a726820c28d13177eabaa218358f24242b2c0e7f4774d9db4d0149daff978ba",
+        "model.safetensors": "sha256:50c770808a51fe80ce79e4a9b589008d08f366d46fdeeb3a373f5aba00cc2d45"
+      }
+    },
+    "rollout": {
+      "checkpoint": "sha256:0fabe7096f94698a42e3a59bbd5ca63719d1ace6fb0f27b6f9067b36de6dd080",
+      "file_sha256": "sha256:50c770808a51fe80ce79e4a9b589008d08f366d46fdeeb3a373f5aba00cc2d45",
+      "head_key": "lm_head.weight",
+      "head_shape": [
+        262145,
+        4096
+      ],
+      "head_tensor_raw_sha256": "08c1a5053558e7bf90c6fd534116dc6da6c016390fe1b3ce37e49aa347ac666d",
+      "rows_scored": 640,
+      "norm_key": "model.norm.weight",
+      "norm_file_sha256": "sha256:50c770808a51fe80ce79e4a9b589008d08f366d46fdeeb3a373f5aba00cc2d45",
+      "norm_gamma_dtype": "torch.bfloat16",
+      "config_sha256": "sha256:2a726820c28d13177eabaa218358f24242b2c0e7f4774d9db4d0149daff978ba",
+      "norm_classes": {
+        "trainer": [
+          [
+            "torch.distributed.fsdp._fully_shard._fsdp_init.FSDPQwen3RMSNorm",
+            1e-06
+          ]
+        ],
+        "sampler": [
+          [
+            "vllm.model_executor.layers.layernorm.RMSNorm",
+            1e-06
+          ]
+        ]
+      },
+      "native_gamma_dtype": "not_observed; checkpoint-gamma and operand-dtype-rounded-gamma references are both reported",
+      "after_read_file_sha256": {
+        "config.json": "sha256:2a726820c28d13177eabaa218358f24242b2c0e7f4774d9db4d0149daff978ba",
+        "model.safetensors": "sha256:50c770808a51fe80ce79e4a9b589008d08f366d46fdeeb3a373f5aba00cc2d45"
+      }
+    }
+  },
+  "evidence": {
+    "plan": "sha256:8c37988cc4867e70873f869c6aae97630fed0e95b2c443f9dac5a99198bd5bfe",
+    "join": "sha256:d4aced51679842b98f04dfb02045b88e6c654f371bb44160385feae7b314b88e",
+    "vectors": "sha256:064f1887d643e0c2ad7b858d1b5a5aaa0e2e097fca25dd927e73d1946108efb2",
+    "scored": "sha256:99a2a2714b56ecdf57ec77bfdbfb415a54faa4d095d9054b1b3abc1d57270e1b",
+    "independent_audit": "sha256:981b941f3bdd6230ddb6472a0c71991297a24a7b145250555b2c26517d76877e",
+    "independent_auditor": "sha256:6aed6f1d7f2392544948b2bd1f05a774050699f821a8cf4a4f5aa3d1ee02c565",
+    "capture_runtime": "sha256:25a2d063a064e7ca9321eaf4059c3f4577943598bd0a8ef9e2d28c9c476ea1fa"
+  },
+  "findings": [
+    "The common FP32 head reproduces each native path with maximum absolute logprob difference below 0.000088 across all1780instances. The cross-engine discrepancy remains essentially unchanged.",
+    "Every356trainer norm row exactly matches HF cast-before-gamma arithmetic.1416of1424sampler rows exactly match BF16-rounded residual addition with FP32 gamma multiplication; remaining8rows each differ in one BF16element from that reference.",
+    "All4sampler TP ranks have identical captured operands per target; common-head batched GEMM scores can differ slightly between equal rows. Per-rank results are retained without averaging.",
+    "Differences are already present before the final norm. This observation does not isolate earlier normalization from attention, rotary or other computation."
+  ],
+  "next_experiment": "Explicit sampler HF-compatible Qwen3 RMSNorm arithmetic, preserving weights,epsilon1e-6,trainer and thresholds; qualify synthetic GPU behavior then repeat complete native parity cohort.",
+  "limits": [
+    "Diagnostic localization, not passing native numerical qualification or model-quality evidence.",
+    "No exact historical pretraining normalization-kernel claim.",
+    "Checkpoint gamma is BF16; native live gamma dtype was not captured.",
+    "Shared head does not authenticate every live head shard byte at reload.",
+    "Native norm references may differ by reduction rounding; do not label all near matches exact.",
+    "Raw hidden artifacts retained onsite; this independent audit currently verifies selected vectors and native journals, not all raw tensor files."
+  ]
+}

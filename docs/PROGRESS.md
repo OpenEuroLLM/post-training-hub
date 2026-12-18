@@ -78,8 +78,13 @@ finds exact trainer-score agreement at the selected positions across three
 launches, while sampler profiles differ. The
 [direct GPU normalization probe](../qualification/prime_rl/lumi/NORM_ARITHMETIC_20261218.md)
 now distinguishes contiguous versus strided arithmetic on eight synthetic cases,
-and tiny Qwen3 hook-on/off checks pass. These do not establish full-model causality;
-the separately pinned Prelude hidden-vector capture remains in progress.
+and tiny Qwen3 hook-on/off checks pass. The full Prelude capture and
+[common-head analysis](../qualification/prime_rl/lumi/HIDDEN_SHARED_HEAD_20261218.md)
+now cover all 356 targets and 1,780 trainer/sampler instances. A common FP32 head
+reproduces native scores within `0.000088`, while the cross-engine discrepancy
+remains. Actual final norm outputs confirm different cast ordering, and differences
+already exist before that norm. An explicit sampler arithmetic variant is the
+next controlled experiment; native numerical qualification remains failed.
 
 The corrected [RULER route](../qualification/lumi/ruler/RESULTS.md) completed all
 eight selected NIAH development cases at nominal 4K on LUMI, with retained raw
