@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "kind": "native_attention_hook_qualification",
+  "site": "tensorwave",
+  "date": "2026-12-18",
+  "status": "passed",
+  "simulation": true,
+  "actual_gpu_execution": true,
+  "synthetic_checkpoint": true,
+  "runtime_qualified": false,
+  "scope": "Tiny actual FA2 trainer and preserved-HF/TRITON_ATTN sampler hook noninterference and repeated byte-exact kernel replay; synthetic context bypasses full real parity journal validation; not model parity qualification",
+  "native_commit": "df06bf89cfdeb85494761312a837ff87f03c76fa",
+  "runtime": {
+    "image_sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+    "dependency_overlay_sha256": "594928d9a44b2e6f24e7d45c1477de56324d3d7080bf6495878e1f38f351322d",
+    "bundle_sha256": "02121a38bc25fbdc71542bf40e2e3a59d6c9ce74fa35c9c413af9519578616e1"
+  },
+  "checks": {
+    "trainer_logits_gradients_rng_exact": true,
+    "sampler_tokens_logprobs_exact": true,
+    "trainer_attention_calls": 2,
+    "sampler_attention_calls": 8,
+    "native_kernel_replays_per_call": 2,
+    "all_native_replays_byte_exact": true,
+    "repeated_alternate_comparisons_equal": true,
+    "alternate_scope": "Same-runtime counterfactual on identical captured operands; not full engine numerical equivalence",
+    "observer_sha256": "6d73a6e8bfd6e3ca3b811fdaa727be70fa778dd3b40a7c735b948cc0e39a7f9a",
+    "probe_sha256": "1a13a6e608d42e15f4111ce037980900b2c69723f94a3e4cdfa42f278a7d5517"
+  },
+  "process": {
+    "slurm_step": "69493.2",
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "elapsed_seconds": 90.10960622876883,
+    "gpus": 1
+  },
+  "observations": {
+    "loaded_library_hashes": 24,
+    "tracked_process_identities": 12,
+    "postflight_samples": 3,
+    "postflight_matching_workers": 0,
+    "postflight_unclassified_processes": 0,
+    "observer_v2_sha256": "32e797d47959dc695bd9f5e8a2e757bfffd19d6a6dc92bb2565bd5aee462bcea",
+    "scope": "Sampled process identities, Slurm terminal status and library mappings; no assertion about every destructor"
+  },
+  "retained_failed_attempt": {
+    "slurm_step": "69493.0",
+    "state": "FAILED",
+    "exit_code": "1:0",
+    "elapsed_seconds": 65.37598215509206,
+    "failure": "vLLM Unix socket path exceeded 107 characters before sampler model startup",
+    "partial_evidence": "Trainer hook noninterference and both repeated native attention replays passed",
+    "correction": "Each attempt/mode binds its own temporary directory at short container path /tmp/prime; native source, science and probe code unchanged",
+    "regression_tests": 4,
+    "evidence_archive_sha256": "86945be316126935dc176e0806f82c05ff0b6b32de57c63834ce3d724c9defa7"
+  },
+  "evidence": {
+    "cpu_archive_sha256": "444b2d5c0e4e1dac490e90b032625c48ffa63e7229897db62bf4fc2ed266a4cc",
+    "hook_archive_sha256": "a1c112ace96189e65e205fc75f8a0da811588b21b53db8e12a85046cdf7ef04f",
+    "process_observations_archive_sha256": "2b4456bdd53c16b1a441c660b0e6d7f3985737b9db7d0bf36194f1a1cc713586",
+    "independent_cpu_audit_sha256": "14130041c57a2dab06b3b51f4e0cbe6fae96345b1936e60944e447210b1c1613",
+    "independent_hook_audit_sha256": "51c2f55500d4d1275348468cc37a0f9b262a7581d89877f24f6c442d947aead0",
+    "independent_hook_audit_source_sha256": "501171bfcf66f1e9e7fecef090cfca385867e684d7c7ed4b02361e177a541329",
+    "storage": "Full tensors, synthetic model, commands and logs retained privately"
+  },
+  "qualification_boundary": {
+    "prelude_numerical_parity": false,
+    "ordinary_rl_training": false,
+    "full_model_capture": "separate pending diagnostic",
+    "unchanged_failed_baseline": "baseline-20261218.json"
+  }
+}

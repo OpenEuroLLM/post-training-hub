@@ -74,8 +74,17 @@ pathname limit. The 65-second step failed with exit 1; its raw tensors, logs and
 failed status are retained. Three postflight observations found no remaining
 workers belonging to that step.
 
-The retry changes the site binding to expose its own temporary directory through
-a short container path. It leaves native source, model settings and numerical
-limits unchanged. Sampler hooks, full-model capture and numerical qualification
-remain pending for this candidate. The original failed baseline above still
-applies.
+The corrected site binding exposes each attempt's temporary directory through
+a short container path. The fresh retry completed: trainer logits, gradients and
+random state stayed exact; sampler tokens and log probabilities stayed exact;
+all two trainer and eight sampler attention captures replayed byte-for-byte twice.
+Independent review verified raw tensors, source pins and terminal process evidence.
+Three postflight samples found no remaining workers or unknown process identities.
+The [hook ledger](attention-hook-20261218.json) preserves both attempts and their
+scope: a tiny synthetic model on real GPUs. Full Prelude numerical qualification
+remains separate, and the original failed baseline above still applies.
+
+The [real data/reward check](REWARD_READINESS_20261218.md) also passed in the
+frozen CPU runtime. Four selected training rows load, seven instruction bindings
+instantiate, and three handwritten reward probes match local execution exactly.
+The data remain experiment-only; this is preparation for RL, not a trained policy.

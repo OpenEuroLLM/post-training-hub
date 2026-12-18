@@ -1,0 +1,303 @@
+{
+  "schema_version": 1,
+  "kind": "native_cpu_reward_readiness",
+  "date": "2026-12-18",
+  "site": "tensorwave",
+  "status": "passed",
+  "simulation": false,
+  "scope": "CPU-only native dataset loading and selected reward-unit probes in the frozen TensorWave runtime",
+  "process": {
+    "started_utc": "2026-12-18T17:30:19.839327Z",
+    "finished_utc": "2026-12-18T17:31:30.842124Z",
+    "returncode": 0,
+    "elapsed_seconds": 71.0014916099608,
+    "gpu_execution": false,
+    "scheduler_used": false
+  },
+  "execution": {
+    "native_replays": 1,
+    "allocation_requested": false,
+    "gpu_visible": false,
+    "gpu_initialized": false,
+    "isolation": "Read-only dependency overlay, isolated Python, clean container environment, no ROCm device binding, empty GPU selectors, private resource/cache directories",
+    "private_paths_and_users_omitted": true
+  },
+  "runtime": {
+    "native_repository": "https://github.com/LumiOpen/prime-rl",
+    "native_commit": "df06bf89cfdeb85494761312a837ff87f03c76fa",
+    "native_patch_guide": "../../../integrations/prime-rl/PREPARED_RUNTIME.md",
+    "source_manifest_sha256": "207ed5d1231ea5aeaaea9182992d4c7994e4e3fee4a0587b6f89942365892e6a",
+    "verified_native_files": 2290,
+    "image": {
+      "name": "primus_v26.2_moefix.sif",
+      "sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+      "bytes": 12872732672
+    },
+    "dependency_overlay": {
+      "sha256": "594928d9a44b2e6f24e7d45c1477de56324d3d7080bf6495878e1f38f351322d",
+      "bytes": 7489146880
+    },
+    "uv_sha256": "144d6cf48bc4dfda52cc48b42320bbfac5562a2da10c856a8a6ce9b3e8ad1b2e",
+    "python_version": "3.12.3",
+    "interpreter_scaffold_verified": true,
+    "child_interpreter_identity_verified": true,
+    "packages": {
+      "datasets": "4.6.1",
+      "pyarrow": "24.0.0",
+      "nltk": "3.9.4",
+      "fasttext-predict": "0.9.2.4",
+      "verifiers": "0.2.2.dev6"
+    },
+    "native_reward_modules": {
+      "dolci_ifeval_env.env": {
+        "sha256": "568d562614df9a1cd05e38dec72ab807d1ca2759891cb4f41e6e54412b1c4d09"
+      },
+      "dolci_ifeval_env.utils": {
+        "sha256": "045dafea2d02bf2d56d124015f86aeb92f15bbca597579802f4407d17cbecdc9"
+      },
+      "language_reward": {
+        "sha256": "b8a30247fc080e62a14de6e2b6ab3acbd5ad415706423170899308ca4a228a93"
+      }
+    }
+  },
+  "data": {
+    "dataset": "allenai/Dolci-Think-RL-7B",
+    "split": "train",
+    "component": "hamishivi/IF_multi_constraints_upto5_filtered",
+    "retained_source_rows": 16,
+    "selected_rows": 4,
+    "selected_language": "English",
+    "selected_rows_unchanged": true,
+    "source_response_sha256": "7c4b69862f03759df3fc77134145141c0e95c46fa624d805119774fabde92189",
+    "retained_16rows_sha256": "7b7a047fcd92c024cbd00264f911e74c7e76834d246fe8c16bce4797876bf5a4",
+    "selected_4rows_sha256": "6a753366f7ec49eab0bc1269626648e1e799a42c516ce760dfb34ad2028bd9a0",
+    "independently_recorded_repository_revision": "0fb6466d31ef3a9dd16985ef635e6429e05a6491",
+    "dataset_server_revision_attested": false,
+    "provenance_note": "The dataset-server response is byte-pinned; the separately recorded repository revision does not attest that response.",
+    "native_arrow_roundtrip_exact": true,
+    "native_environment_rows": 4,
+    "native_example_to_source_identity_mapping_retained": true,
+    "instruction_bindings_instantiated": 7,
+    "instruction_ids": [
+      "detectable_format:json_format",
+      "count:counting_composition",
+      "length_constraints:nth_paragraph_first_word",
+      "keywords:word_once",
+      "last_word:last_word_answer",
+      "detectable_format:json_format",
+      "detectable_format:sentence_hyphens"
+    ],
+    "all_binding_rewards_exercised": false,
+    "reward_probe_source_rows": 1,
+    "train_eval_loader_rows_overlap": true,
+    "heldout_evaluation": false,
+    "admission": {
+      "eligibility": "experiment_only",
+      "release_eligible": false,
+      "component_license": "unknown",
+      "override": "Existing diagnostic subset override only; no final-training admission",
+      "scope": "Runtime readiness does not establish dataset quality, full component/language review or license approval",
+      "review_disposition_sha256": "1a79e5c729ed66b3a737b63ea0ff424de18456488c9f1d736819fe0c3c43f5ea"
+    }
+  },
+  "resources": {
+    "fasttext": {
+      "model": "lid.176.bin",
+      "source_url": "https://dl.fbaipublicfiles.com/fasttext/supervised-models/lid.176.bin",
+      "sha256": "7e69ec5451bc261cc7844e49e4792a85d7f09c06789ec800fc4a44aec362764e",
+      "bytes": 131266198,
+      "synthetic": false
+    },
+    "nltk": {
+      "repository": "https://github.com/nltk/nltk_data",
+      "commit": "550b6625bcef1f2abff2ff770a5a0d272c9c6b2a",
+      "upstream_archive_sha256": "e57f64187974277726a3417ca6f181ec5403676c717672eef6a748a7b20e0106",
+      "selected_archive": {
+        "sha256": "c2a68224a98b7eae62da406a6f72b35061487750e572400c3ce9ee6b9ea69d5d",
+        "bytes": 1454080
+      },
+      "selected_manifest": {
+        "sha256": "ed9b8726ccf37b896c14dd61bbc7aa8a0c31803c1e8f01423ecba972e0ef86a6",
+        "bytes": 1666
+      },
+      "languages": [
+        "english",
+        "finnish"
+      ],
+      "verified_resource_files": 9,
+      "synthetic": false
+    }
+  },
+  "reward_unit_checks": {
+    "candidate_origin": "Three handwritten completions for the first selected JSON-format prompt; no policy generation",
+    "system_prompt": "",
+    "reasoning_model": false,
+    "language_reward_weight": 0.25,
+    "language_reward_scope": "answer",
+    "scores": {
+      "english_json": 0.9954270571470261,
+      "finnish_json": 0.75,
+      "invalid_json": 0.0
+    },
+    "english_and_finnish_detected": true,
+    "wrong_language_base1_score": 0.75,
+    "original_training_prompts_and_constraints_unchanged": true
+  },
+  "local_comparison": {
+    "status": "passed",
+    "local_packages": {
+      "datasets": "5.2.0",
+      "pyarrow": "26.0.1",
+      "nltk": "3.10.4",
+      "fasttext-predict": "0.9.2.4",
+      "verifiers": "0.2.2.dev6"
+    },
+    "tensorwave_packages": {
+      "datasets": "4.6.1",
+      "pyarrow": "24.0.0",
+      "nltk": "3.9.4",
+      "fasttext-predict": "0.9.2.4",
+      "verifiers": "0.2.2.dev6"
+    },
+    "logical_rows_exactly_equal": true,
+    "native_rewards_and_states_exactly_equal": true,
+    "native_reward_source_hashes_equal": true,
+    "nltk_resource_hashes_equal": true,
+    "cross_version_arrow_byte_identity_required": false,
+    "comparison_report": {
+      "sha256": "e50269cda4e5f39ddbeb78ca222f40568db7a631b47910af1ff42e0853dd8fa5",
+      "bytes": 2652
+    }
+  },
+  "retained_failures": [
+    {
+      "phase": "Initial site transfer",
+      "status": "timed_out",
+      "timeout_seconds": 180,
+      "partial_bytes": 110453760,
+      "native_execution_started": false,
+      "recovery": "Resume only the owned partial transfer with rsync --append-verify; verify every full input/control SHA256 before the single fresh native replay",
+      "failure_receipt": {
+        "sha256": "927da4b2fff5ab6ba63a4b8d4eab7cffddb80c8f73750a3f061e97d8424e6c50",
+        "bytes": 164
+      },
+      "original_staging_script": {
+        "sha256": "de5b8ab9ef9ff380cdb60cf9a83a7814afda4d334b666d2b77030e626325fe49",
+        "bytes": 3266
+      },
+      "recovery_script": {
+        "sha256": "f04ab22477fdde9660cf7fe00284d2b0d9ab1adb762fde8b8e48360a4483cb6f",
+        "bytes": 4214
+      }
+    },
+    {
+      "phase": "Earlier local resource preparation",
+      "status": "failed",
+      "reason": "Local NLTK 3.10.4 rejected group-writable resource files",
+      "recovery": "Fresh private resource directory created with umask 077; model/resource bytes and native reward implementation unchanged",
+      "preparation_report": {
+        "sha256": "30fc2550c15d0cffef778c55a7a195b19a20b2722ec69612c2c8499abb0d0a60",
+        "bytes": 4814
+      }
+    }
+  ],
+  "evidence": {
+    "storage": "Full control packet, raw rows, Arrow data and logs retained privately; this ledger contains only sanitized facts and hashes",
+    "collection_archive": {
+      "sha256": "5dbde8f529d735c0551393c4b1994776822bbb9338d985918cb003f8305f0a73",
+      "bytes": 3655680
+    },
+    "collection_manifest": {
+      "sha256": "a09ae85451f5ec06d2709ed23037874652212ef1d06540a7a1cd86befdf00176",
+      "bytes": 6053
+    },
+    "verified_collected_files": 34,
+    "complete_stdout_stderr_retained": true,
+    "input_packet": {
+      "sha256": "ee30b421eed80e270da4438c2f2aeeeaafc4429d6f60dab04c927db7515e8a61",
+      "bytes": 133376000
+    },
+    "reports": {
+      "asset-manifest.json": {
+        "sha256": "d05309f3891f6ef39cfd4fe473130625fcf2efc41d783c784ee9fb5145413aaa",
+        "bytes": 5287
+      },
+      "site.json": {
+        "sha256": "89eebb9aaaa833f5a199a4acd81eb3d902fcebfdc1ffa9ca714e558c254bf7ae",
+        "bytes": 2038
+      },
+      "input-verification.json": {
+        "sha256": "d998cefd91c7421d15ab079182d32caf639ec85088840dbe710f7d6e9b3850ae",
+        "bytes": 2766
+      },
+      "runtime-verification.json": {
+        "sha256": "e3b7c7e9d3d92dfaa4b83cc3f0eda213a2dfdb2a180ccfe10d1ab660fa0b805a",
+        "bytes": 1839
+      },
+      "command.json": {
+        "sha256": "8850f57855d5faa91c41403425a53101c0bc695d69de77057ee1e39a50c0acc4",
+        "bytes": 3257
+      },
+      "process.json": {
+        "sha256": "e369bc67b017cb6114687f6eaf01a2460edf3d115f5c1b6267e9c2d2eed568fa",
+        "bytes": 685
+      },
+      "cpu-worker.json": {
+        "sha256": "2f54f1166c051d7a3ac91f23d5b35d5f71e6c8947ec3fe6e8aac300b7cea98de",
+        "bytes": 7310
+      },
+      "prepared-rewards/preparation.json": {
+        "sha256": "88403bbede83f5a6e4493166727a7566a2494796fc4c32c0a1b748b4d8fc26d9",
+        "bytes": 6472
+      },
+      "cpu.stdout.log": {
+        "sha256": "88403bbede83f5a6e4493166727a7566a2494796fc4c32c0a1b748b4d8fc26d9",
+        "bytes": 6472
+      },
+      "cpu.stderr.log": {
+        "sha256": "ba8eb833e151a6689af36b732fb9d92bf4738ce0d0400aadfcecb5979cc109db",
+        "bytes": 559
+      }
+    },
+    "control_scripts": {
+      "prepare_native_reward.py": {
+        "sha256": "142fc265eca1f3965886ed0b8953058bdfb89f0ff9832c21f3172d9eb09e0adf",
+        "bytes": 6990
+      },
+      "run_cpu.py": {
+        "sha256": "756ed3861fc5de79696500aeb1e2c1de9c2eee9ebec428c3782fd803f507233a",
+        "bytes": 7556
+      },
+      "cpu_worker.py": {
+        "sha256": "c23ce691d3517d1969db2d67ac66969f487fec08035d27fea1ef04de81d1f20f",
+        "bytes": 3975
+      }
+    },
+    "verification_scope": "retained_bytes_and_claims_consistency",
+    "producer_authenticated": false
+  },
+  "qualification_boundary": {
+    "model_generation": false,
+    "optimizer_updates": false,
+    "heldout_evaluation": false,
+    "release_readiness": false,
+    "numerical_qualification": "Existing failed TensorWave baseline remains failed; this CPU replay adds no trainer/sampler numerical qualification",
+    "numerical_baseline": "baseline-20261218.json",
+    "ordinary_rl_launch_authorized_by_this_result": false,
+    "remaining": [
+      "Bind and verify the selected checkpoint and tokenizer",
+      "Check actual rendered prompt lengths against total context and completion budgets",
+      "Resolve numerical qualification or record a separately authorized diagnostic decision"
+    ]
+  },
+  "documentation_review": {
+    "requested_model": "gemini-4-neon",
+    "requested_effort": "high",
+    "response_model": "gemini-4-neon",
+    "finish_reason": "stop",
+    "request_sha256": "c893f4f9e91a2acbc0d64ec749de6e135d7fc8f548d866ea2f7efde24180d9ee",
+    "response_sha256": "b743420fecca677ca5834b875c4b4aa282f862a7ab5b569deb41f1e4939b92d9",
+    "editorial_guidance": "Led with verified CPU plumbing readiness and clear scope boundaries; moved exact commit hashes, library versions, file counts, timings, and transfer-recovery details to the linked ledger to keep the public note concise and approachable.",
+    "disposition": "Adopted; corrected minor-version characterization, clarified incomplete binding coverage and unchanged failed numerical qualification, and added required list spacing."
+  }
+}

@@ -15,14 +15,17 @@ TensorWave work continues under its existing authorization. The assembled
 `df06bf8` Prime-RL candidate passed actual frozen-runtime CPU preflight and
 independent review. Its first tiny GPU test passed trainer-side hook/replay
 checks, then failed on vLLM's temporary Unix-socket path length before sampler
-startup. The failed attempt and process cleanup evidence are retained; a fresh
-site-binding correction is being tested. See the [TensorWave ledger](../qualification/prime_rl/tensorwave/README.md).
+startup. A fresh attempt with the corrected site binding passed all tiny trainer
+and sampler hook checks and repeated byte-exact attention replays; independent
+review verified the raw tensors and process cleanup. Actual selected-data/reward
+CPU checks also pass. The failed attempt is retained. Full-model numerical
+qualification remains open. See the [TensorWave ledger](../qualification/prime_rl/tensorwave/README.md).
 
 The [attention diagnostic](../integrations/prime-rl/ATTENTION_DIAGNOSTIC.md)
 is now retained as an exact native patch with Opus review and Neon's usage guide.
 Its 116 CPU tests pass, and an independent patch application reproduces the
-pinned source tree. Tiny TensorWave trainer capture/replay has now passed as
-partial evidence; complete sampler and full-model diagnostic qualification remain open.
+pinned source tree. Tiny TensorWave trainer and sampler capture/replay now pass;
+full-model diagnostic qualification remains open.
 
 The [assembled Prime-RL candidate](../integrations/prime-rl/PREPARED_RUNTIME.md)
 restores the combined preparer missing from the newer runtime branch and includes

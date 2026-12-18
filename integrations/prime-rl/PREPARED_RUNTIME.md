@@ -18,5 +18,5 @@ This candidate is under runtime qualification; it is not an upstream merge or de
 
 - **Verified:** 247 focused native CPU tests pass.
 - **Authoring:** Fresh Terra/Luna trials pass mechanical and narrative review; [the ledger](../../docs/reviews/prime-combined-authoring.md) retains Luna’s instruction-compliance caveats.
-- **TensorWave:** Actual frozen-container imports, source/API checks, native configuration and signal forwarding pass. The first tiny GPU diagnostic passed trainer-side checks but could not start vLLM because its temporary socket path was too long. The failed attempt is retained while the site binding is corrected.
+- **TensorWave:** Actual frozen-container preflight, tiny GPU hook noninterference and repeated byte-exact attention replay pass. A socket-path failure was corrected in the site binding and remains in the ledger. Real selected-data loading and reward-unit checks also pass.
 - **Qualification:** Full-model numerical gates remain failed, historical pins are preserved, and LUMI stays paused until explicitly resumed. See the [TensorWave ledger](../../qualification/prime_rl/tensorwave/README.md).
