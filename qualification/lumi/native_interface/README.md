@@ -1,6 +1,6 @@
 # Public SFT interface qualification
 
-This bounded trial exercises `./hub sft run`, `status`, `finish`, and `resume` on two physical LUMI nodes. It uses the retained tiny random Qwen3 model and two synthetic conversations. The controller needs only Python 3.11's standard library; workers use the native training image. It never creates or releases an allocation.
+This trial exercises `./hub sft run`, `status`, `finish`, and `resume` in a caller-owned allocation. The default fixture uses two nodes, a tiny random Qwen3 model and synthetic conversations. Existing recipes can use their declared topology, including one or two nodes with eight GCDs each. The controller needs only Python 3.11's standard library; workers use the native training image. It never creates or releases an allocation.
 
 First commit the complete candidate. On the development host, retain its exact source inventory outside the checkout, then transfer that Git archive and inventory to the dedicated cluster workspace:
 
@@ -36,3 +36,34 @@ uv run --locked pytest -q qualification/lumi/native_interface --no-cov
 ```
 
 These tests use a fake public CLI with real local subprocesses and SIGINT, including inherited ignored signals, missing rank files, edited source/evidence, duplicate hosts and delayed accounting. They do not qualify LUMI.
+
+## Qualify an existing recipe
+
+Use a fresh output root in private bindings. This setup only writes the trial description; it leaves the authored run and bindings unchanged. Declare the recipe's actual first checkpoint, final target and site topology:
+
+```bash
+python3.11 "$HUB/qualification/lumi/native_interface/prepare.py" configured \
+  --root "$TRIAL" \
+  --run "$HUB/models/prelude/next/sft/prelude-v01-scale/capacity.run.yaml" \
+  --bindings "$BINDINGS" \
+  --checkpoint-step 3 --final-step 6 --nodes 1 --gpus-per-node 8 \
+  --timeout-seconds 3600 --drain-timeout-seconds 600
+```
+
+Then run the same controller command above. For `distributed.run.yaml`, use a separate trial, fresh output root and two-node bindings, with `--nodes 2`. The controller waits for all 8 or 16 rank fingerprints, requires all requested physical hosts and finalized node logs, and keeps the original failed attempt. Missed interruption timing remains a failed qualification. Choose command and drain budgets that fit within the owned allocation; CLI `--timeout` and `--drain-timeout` override trial defaults.
+
+The setup helper needs PyYAML and checks that the checkpoint interval, final target, retention and resume-check setting match this trial before writing its descriptor. The running controller remains standard-library only. Synthetic lineage comes from bindings and is preserved in the result. Scheduler resource requests alone do not establish GPU execution; the controller explicitly leaves that verification open. None of these fixtures establishes a 64K memory result unless native runtime observations show actual 65,536-token batches.
+
+## Check that the trained checkpoint loads
+
+After a successful resumed attempt, run this worker in the native image with **one GPU visible**:
+
+```bash
+python3 "$HUB/qualification/lumi/native_interface/postflight.py" \
+  --attempt "$RESUMED_ATTEMPT" --resume-step 3 \
+  --probe-tokens 64 --output "$POSTFLIGHT_OUTPUT"
+```
+
+The postflight checks collection and checkpoint identities, the complete preparation-sidecar pin, every rank's optimizer fingerprint, and the restoration marker in the resumed attempt's finalized logs. It rejects missing or unexpected checkpoint keys and verifies the loaded dtype and attention setting. It probes only the chosen short prefix with `logits_to_keep=1`, saves the model, frees it, then reloads and compares logits exactly. A backend that ignores the one-position request fails. The output directory must be new, outside the original run/attempt, and needs enough space for another model export.
+
+This short probe has its own recorded BF16/SDPA settings. It verifies load/save compatibility; it does not measure training memory or 64K attention. A ZeRO checkpoint without independently loadable HF weights fails here and requires a native export step. Use the identified export and a frozen native evaluation case for the next evaluation stage. See [scale qualification notes](SCALE_NOTES.md) for the remaining runtime measurements and native export gap.

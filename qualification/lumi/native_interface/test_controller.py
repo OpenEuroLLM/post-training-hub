@@ -6,6 +6,7 @@ from pathlib import Path
 import signal
 import subprocess
 import sys
+import runpy
 
 import pytest
 
@@ -36,9 +37,9 @@ def test_setup_separates_inputs_and_site(tmp_path):
     from prelude_hub.sft_run import check_sft_run
     assert check_sft_run(root / "sft/run.yaml")["status"] == "authored_plan"
     with pytest.raises(ValueError, match="interval"):
-        prepare.inputs(tmp_path / "invalid", retained, site, 1)
-    site.write_text('{"slurm":{"num_nodes":1,"gpus_per_node":1}}')
-    with pytest.raises(ValueError, match="two nodes"):
+        prepare.inputs(tmp_path / "invalid", retained, site, 0)
+    site.write_text('{"slurm":{"num_nodes":0,"gpus_per_node":1}}')
+    with pytest.raises(ValueError, match="positive integer"):
         prepare.inputs(tmp_path / "invalid", retained, site)
 
 
@@ -75,6 +76,8 @@ def test_checkpoint_waits_for_each_complete_rank(tmp_path):
     assert not controller.checkpoint_ready(tmp_path, 100)
     (directory / "rank1.json").write_text('[{"state":[2]}]')
     assert controller.checkpoint_ready(tmp_path, 100)
+    (directory / "rank1.json").write_text('[7]')
+    assert not controller.checkpoint_ready(tmp_path, 100)
 
 
 def test_partial_manifest_remains_pending_until_actual_training_submission(tmp_path):
@@ -96,6 +99,10 @@ FAKE = r'''
 import hashlib,json,os,signal,sys,time
 from pathlib import Path
 root=Path(__file__).parent.parent/'trial'
+fixture=json.loads((root/'fixture.json').read_text())
+nodes=fixture.get('nodes',2);gpus=fixture.get('gpus_per_node',1);world=nodes*gpus
+step=fixture['checkpoint_step'];final_step=fixture.get('final_step',2*step)
+hosts=[chr(97+i) for i in range(nodes)]
 args=sys.argv[1:]
 action=args[2]
 target=Path(args[3])
@@ -107,7 +114,7 @@ def identity(v):
 def checkpoint(n):
     p=root/'outputs/native/checkpoints'/('checkpoint-'+str(n))
     save(p/'trainer_state.json',{'global_step':n})
-    for rank in range(2): save(p/'resume_check'/('rank'+str(rank)+'.json'),[{'state':[1]}])
+    for rank in range(world): save(p/'resume_check'/('rank'+str(rank)+'.json'),[{'state':[1]}])
 def result(p):
     v=json.loads((p/'result.json').read_text())
     v.update(attempt=str(p),parent=str(root/'outputs/.hub-sft-attempts/first') if p.name=='second' else None,controller_active=False)
@@ -117,8 +124,8 @@ def emit(v,code=0):
     sys.exit(code)
 def complete(p,failed):
     step='1' if failed else '2'
-    terminal={'job_id':'42','step_id':step,'node_names':['a','b'],'state':'FAILED' if failed else 'COMPLETED'}
-    receipt={'resources':{'nodes':2,'gpus':1},'scheduler':{'allocation_id':'42','step':{'step_id':step,'nodes':[{'node_id':0,'node_name':'a'},{'node_id':1,'node_name':'b'}]}},'state':'cancelled' if failed else 'completed','exit_code':130 if failed else 0,'job_id':'fixture-'+step}
+    terminal={'job_id':'42','step_id':step,'node_names':hosts,'state':'FAILED' if failed else 'COMPLETED'}
+    receipt={'resources':{'nodes':nodes,'gpus':gpus},'scheduler':{'allocation_id':'42','step':{'step_id':step,'nodes':[{'node_id':i,'node_name':host} for i,host in enumerate(hosts)]}},'state':'cancelled' if failed else 'completed','exit_code':130 if failed else 0,'job_id':'fixture-'+step}
     save(p/'terminal.json',terminal);save(p/'training-receipt.json',receipt)
     logs={}
     for f in (p/'training-logs').iterdir():
@@ -142,15 +149,14 @@ def begin(name):
         (root/'prepare-complete').write_text('yes')
     save(p/'handoff/manifest.json',{'run_directory':str(root/'outputs/native')})
     (p/'training-logs').mkdir()
-    (p/'training-logs/stdout-a-0.log').write_text('live training\n')
-    (p/'training-logs/stderr-a-0.log').write_text('')
-    (p/'training-logs/stdout-b-1.log').write_text('live training\n')
-    (p/'training-logs/stderr-b-1.log').write_text('')
+    for i,host in enumerate(hosts):
+        (p/f'training-logs/stdout-{host}-{i}.log').write_text('live training\n')
+        (p/f'training-logs/stderr-{host}-{i}.log').write_text('')
     return p
 if action=='run':
     p=begin('first')
     signal.signal(signal.SIGINT,lambda *a:complete(p,True))
-    checkpoint(100)
+    checkpoint(step)
     save(p/'training-submission.json',{'job_id':'fixture-first'})
     while True: time.sleep(.01)
 elif action=='status':
@@ -158,9 +164,9 @@ elif action=='status':
     emit({'controller_active':True,'status':'incomplete'})
 elif action=='finish':emit(result(target),1 if result(target)['status']=='failed' else 0)
 elif action=='resume':
-    p=begin('second');checkpoint(200)
+    p=begin('second');checkpoint(final_step)
     with (p/'training-logs/stdout-a-0.log').open('a') as stream:
-        stream.write('resume_check PASSED at step 100: weights and optimizer state match on all 2 ranks.\n')
+        stream.write(f'resume_check PASSED at step {step}: weights and optimizer state match on all {world} ranks.\n')
     complete(p,False)
 else:raise ValueError(action)
 '''
@@ -186,6 +192,7 @@ def test_public_workflow_uses_real_process_sigint_and_new_logs(public_trial):
     finally:
         signal.signal(signal.SIGINT, prior)
     assert result["status"] == "completed" and result["distinct_physical_hosts"] == ["a", "b"]
+    assert result["gpu_execution_verified"] is False and "real_gpu_execution" not in result
     commands = [controller.read(path)[3] for path in sorted(public_trial.evidence.glob("*.command.json"))]
     assert commands == ["run", "status", "finish", "resume", "status"]
     assert controller.read(public_trial.evidence / "interruption.json")["signal"] == "SIGINT"
@@ -248,3 +255,224 @@ def test_pending_accounting_retries_finish_only(public_trial, monkeypatch):
     assert calls == ["finish"]
     with pytest.raises(RuntimeError, match="Public command failed"):
         public_trial.settle(Path("attempt"), {"ok": False, "error": {"code": "PREPARE_FAILED"}})
+
+
+@pytest.mark.parametrize("nodes,gpus", [(1, 8), (2, 8)])
+def test_full_node_and_two_node_trial(public_trial, nodes, gpus):
+    public_trial.evidence.rmdir()
+    fixture = {"nodes": nodes, "gpus_per_node": gpus, "checkpoint_step": 3,
+               "final_step": 7, "timeout_seconds": 5, "drain_timeout_seconds": 4}
+    (public_trial.root / "fixture.json").write_text(json.dumps(fixture))
+    trial = controller.Trial(public_trial.hub, public_trial.root, "42", public_trial.source)
+    result = trial.run()
+    assert result["world_size"] == nodes * gpus and result["final_step"] == 7
+    assert result["drain_timeout_seconds"] == 4
+    assert len(result["distinct_physical_hosts"]) == nodes
+    checkpoint = public_trial.root / "outputs/native/checkpoints/checkpoint-7"
+    (checkpoint / "resume_check" / f"rank{nodes * gpus - 1}.json").unlink()
+    assert not controller.checkpoint_ready(checkpoint, 7, nodes * gpus)
+    child = Path(result["resumed_attempt"])
+    with pytest.raises(RuntimeError, match="topology"):
+        controller.inspect_collection(child, "completed", nodes=nodes, gpus_per_node=gpus + 1)
+
+
+@pytest.mark.parametrize("key,value", [("nodes", True), ("gpus_per_node", 0),
+                                      ("checkpoint_step", -1), ("final_step", 100),
+                                      ("timeout_seconds", 0), ("simulation", "false")])
+def test_invalid_fixture_fails_before_creating_evidence(public_trial, key, value):
+    public_trial.evidence.rmdir()
+    fixture = {"checkpoint_step": 100, key: value}
+    (public_trial.root / "fixture.json").write_text(json.dumps(fixture))
+    with pytest.raises(RuntimeError):
+        controller.Trial(public_trial.hub, public_trial.root, "42", public_trial.source)
+    assert not public_trial.evidence.exists()
+
+
+def test_existing_scientific_run_stays_unchanged(tmp_path):
+    run, bindings = tmp_path / "run", tmp_path / "bindings.json"
+    run.mkdir()
+    (run / "run.yaml").write_text("native_config: train.yaml\n")
+    (run / "train.yaml").write_text(json.dumps({"training": {"max_steps": 6}, "checkpointing": {"save_steps": 3, "save_total_limit": 2}, "debug": {"resume_check": True}}))
+    bindings.write_text(json.dumps({"output_root": "outputs", "simulation": True}))
+    before = controller.inventory(run), controller.pin(bindings)
+    root = tmp_path / "trial"
+    prepare.configured(root, run, bindings, checkpoint_step=3, final_step=6,
+                       nodes=2, gpus_per_node=8, timeout_seconds=3600, drain_timeout_seconds=600)
+    trial = controller.Trial(tmp_path / "hub", root, "42", {})
+    assert trial.output_root == tmp_path / "outputs" and trial.world_size == 16
+    assert trial.timeout == 3600 and trial.drain_timeout == 600
+    assert (controller.inventory(run), controller.pin(bindings)) == before
+    attempts = tmp_path / "outputs/.hub-sft-attempts/prior"
+    attempts.mkdir(parents=True)
+    with pytest.raises(ValueError, match="fresh output"):
+        prepare.configured(tmp_path / "another", run, bindings, checkpoint_step=3,
+                           final_step=6, nodes=2, gpus_per_node=8)
+
+
+def test_tiny_fixture_can_exercise_eight_gpus(tmp_path):
+    retained = tmp_path / "retained"
+    fixture = retained / "work/native-smoke-final"
+    fixture.mkdir(parents=True)
+    (fixture / "fixture.json").write_text(json.dumps({"source_commit": "a" * 40}))
+    site = tmp_path / "site.json"
+    site.write_text('{"slurm":{"num_nodes":1,"gpus_per_node":8}}')
+    root = tmp_path / "trial"
+    prepare.inputs(root, retained, site, 3)
+    assert controller.read(root / "sft/train.yaml")["training"]["effective_batch_size"] == 8
+    assert controller.read(root / "fixture.json")["final_step"] == 6
+
+
+def test_setup_cli_preserves_old_and_configured_entrypoints(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(prepare, "freeze", lambda *args: calls.append(("source", args)))
+    monkeypatch.setattr(prepare, "inputs", lambda *args: calls.append(("inputs", args)))
+    monkeypatch.setattr(prepare, "configured", lambda *args, **kwargs: calls.append(("configured", args, kwargs)))
+    variants = [
+        ["source", "--hub", str(tmp_path), "--output", str(tmp_path / "pins")],
+        ["inputs", "--root", str(tmp_path / "trial"), "--retained", str(tmp_path), "--site", str(tmp_path / "site")],
+        ["configured", "--root", str(tmp_path / "trial"), "--run", str(tmp_path / "run"),
+         "--bindings", str(tmp_path / "bindings"), "--checkpoint-step", "3", "--final-step", "6",
+         "--nodes", "2", "--gpus-per-node", "8", "--timeout-seconds", "3600", "--drain-timeout-seconds", "600"]]
+    for argv in variants:
+        monkeypatch.setattr(sys, "argv", ["prepare.py", *argv])
+        prepare.main()
+    assert [call[0] for call in calls] == ["source", "inputs", "configured"]
+    assert calls[-1][2]["drain_timeout_seconds"] == 600
+
+
+def test_controller_cli_budget_overrides(tmp_path, monkeypatch, capsys):
+    pins = tmp_path / "pins.json"
+    pins.write_text('{"commit":"test"}')
+    seen = []
+    class Trial:
+        def __init__(self, *args, **kwargs):
+            seen.append((args, kwargs))
+        def run(self):
+            return {"status": "completed"}
+    monkeypatch.setattr(controller, "Trial", Trial)
+    monkeypatch.setattr(sys, "argv", ["controller.py", "--hub", str(tmp_path), "--root", str(tmp_path),
+        "--source-pins", str(pins), "--allocation", "42", "--timeout", "3600", "--drain-timeout", "600"])
+    controller.main()
+    assert seen[0][1] == {"timeout": 3600, "drain_timeout": 600}
+    assert json.loads(capsys.readouterr().out)["status"] == "completed"
+
+
+@pytest.mark.parametrize("name", ["prepare", "controller"])
+def test_scripts_are_directly_executable(name, monkeypatch):
+    monkeypatch.setattr(sys, "argv", [name + ".py", "--help"])
+    with pytest.raises(SystemExit) as exit:
+        runpy.run_path(str(Path(__file__).with_name(name + ".py")), run_name="__main__")
+    assert exit.value.code == 0
+
+
+def test_checkpoint_deadline_interrupts_only_owned_cli(public_trial):
+    executable = public_trial.hub / "hub"
+    executable.write_text(executable.read_text().replace("    checkpoint(step)", "    pass"))
+    public_trial.timeout = 1
+    with pytest.raises(RuntimeError, match="deadline elapsed"):
+        public_trial.run()
+    first = public_trial.output_root / ".hub-sft-attempts/first"
+    assert controller.read(first / "training-receipt.json")["state"] == "cancelled"
+    assert not (public_trial.evidence / "result.json").exists()
+
+
+def test_early_process_exit_never_becomes_a_success(public_trial):
+    executable = public_trial.hub / "hub"
+    executable.write_text(executable.read_text().replace("    checkpoint(step)", "    sys.exit(99)"))
+    with pytest.raises(RuntimeError, match="Run stopped"):
+        public_trial.run()
+    assert not (public_trial.evidence / "result.json").exists()
+
+
+def test_pending_accounting_budget_exhaustion_does_not_relaunch(public_trial, monkeypatch):
+    pending = {"ok": False, "error": {"code": "SFT_ACCOUNTING_PENDING"}}
+    calls = []
+    monkeypatch.setattr(controller.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(public_trial, "command", lambda action, path: (calls.append(action) or 1, pending))
+    with pytest.raises(RuntimeError, match="Accounting remains pending"):
+        public_trial.settle(Path("attempt"), pending)
+    assert calls == ["finish"] * 13
+
+
+@pytest.mark.parametrize("change", ["final_step", "simulation", "absolute_output"])
+def test_configured_input_validation_precedes_writing(tmp_path, change):
+    run = tmp_path / "run"
+    run.mkdir()
+    (run / "run.yaml").write_text("native_config: train.yaml\n")
+    (run / "train.yaml").write_text(json.dumps({"training": {"max_steps": 6}, "checkpointing": {"save_steps": 3, "save_total_limit": 2}, "debug": {"resume_check": True}}))
+    bindings = tmp_path / "bindings.json"
+    bindings.write_text(json.dumps({"output_root": str(tmp_path / "outputs"),
+                                   "simulation": "false" if change == "simulation" else False}))
+    root = tmp_path / "trial"
+    kwargs = {"checkpoint_step": 3, "final_step": 3 if change == "final_step" else 6,
+              "nodes": 1, "gpus_per_node": 8}
+    if change != "absolute_output":
+        with pytest.raises(ValueError):
+            prepare.configured(root, run, bindings, **kwargs)
+        assert not root.exists()
+    else:
+        prepare.configured(root, run, bindings, **kwargs)
+        assert controller.read(root / "fixture.json")["output_root"] == str(tmp_path / "outputs")
+
+
+@pytest.mark.parametrize("change", ["target", "interval", "retention", "debug", "escape", "unlimited"])
+def test_configured_schedule_preflight(tmp_path, change):
+    run = tmp_path / "run.yaml"
+    run.write_text("native_config: train.yaml\n")
+    native = {"training": {"max_steps": 6}, "checkpointing": {"save_steps": 3, "save_total_limit": 2},
+              "debug": {"resume_check": True}}
+    if change == "target":
+        native["training"]["max_steps"] = 9
+    elif change == "interval":
+        native["checkpointing"]["save_steps"] = 2
+    elif change == "retention":
+        native["checkpointing"]["save_total_limit"] = 1
+    elif change == "debug":
+        native["debug"]["resume_check"] = False
+    elif change == "escape":
+        run.write_text("native_config: ../outside.yaml\n")
+    else:
+        native["checkpointing"]["save_total_limit"] = None
+    (tmp_path / "train.yaml").write_text(json.dumps(native))
+    if change == "unlimited":
+        prepare.validate_schedule(run, 3, 6)
+    else:
+        with pytest.raises(ValueError):
+            prepare.validate_schedule(run, 3, 6)
+
+
+def test_source_archive_and_checkout_have_explicit_membership(tmp_path):
+    hub = tmp_path / "hub"
+    hub.mkdir()
+    subprocess.run(["git", "init", str(hub)], check=True, capture_output=True)
+    (hub / ".gitignore").write_text(".venv/\n")
+    (hub / "source.py").write_text("pass\n")
+    subprocess.run(["git", "-C", str(hub), "add", "."], check=True)
+    subprocess.run(["git", "-C", str(hub), "-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
+                    "commit", "-m", "Synthetic source"], check=True, capture_output=True)
+    (hub / ".venv").mkdir()
+    (hub / ".venv/ignored").write_text("local runtime")
+    pins = tmp_path / "pins.json"
+    prepare.freeze(hub, pins)
+    manifest = controller.read(pins)
+    controller.verify_source(hub, manifest)
+    with pytest.raises(RuntimeError, match="commit differs"):
+        controller.verify_source(hub, {**manifest, "commit": "a" * 40})
+    archive = tmp_path / "archive"
+    archive.mkdir()
+    for name in manifest["files"]:
+        (archive / name).write_bytes((hub / name).read_bytes())
+    controller.verify_source(archive, manifest)
+    (archive / "extra").touch()
+    with pytest.raises(RuntimeError, match="membership"):
+        controller.verify_source(archive, manifest)
+
+
+def test_drain_timeout_preserves_observed_exit_without_second_interrupt(public_trial):
+    executable = public_trial.hub / "hub"
+    executable.write_text(executable.read_text().replace("def complete(p,failed):", "def complete(p,failed):\n    time.sleep(1.2)"))
+    public_trial.drain_timeout = 1
+    with pytest.raises(subprocess.TimeoutExpired):
+        public_trial.run()
+    assert controller.read(public_trial.evidence / "00-run.exit.json")["exit_code"] == 1
+    assert not (public_trial.evidence / "result.json").exists()
