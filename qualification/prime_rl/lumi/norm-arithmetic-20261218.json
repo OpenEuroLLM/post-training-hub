@@ -1,0 +1,658 @@
+{
+  "schema_version": 1,
+  "status": "scoped_native_arithmetic_and_hook_observations",
+  "simulation": true,
+  "input_origin": "authored_synthetic",
+  "execution_simulation": false,
+  "actual_gpu_execution": true,
+  "runtime_qualified": false,
+  "allocation": "24604493",
+  "node": "nid007966",
+  "native_commit": "63e050dfb6ec454575c4073e26932cc1833ee2a9",
+  "container_sha256": "3ebb506cd91e1160744bd9a6933bd918638e6080543eec2090fca821aead0cb6",
+  "dependencies_sha256": "de18698f189289126091abedd216b21fbeae1a7d5f2184e1de6bf8d5c29154ff",
+  "runtime_bytes_rehashed": true,
+  "runtime_verification_receipt_sha256": "501d69b210921461a100548945d11c25b9e816a494cf679713a870e7213a95c1",
+  "norm_probe": {
+    "torch": "2.11.0+rocm7.2",
+    "rocm": "7.2.26015",
+    "vllm": "0.26.1.dev0+g568afb3a1.d20260916",
+    "device": "AMD Instinct MI250X",
+    "script_sha256": "9abb2fc5f9025f68900f153958135d2ca7a29143efff7483f4dbd7e13a078e24",
+    "registered_implementation": {
+      "provider": "vllm_c",
+      "supported": true,
+      "inplace": true,
+      "callable": "fused_add_rms_norm"
+    },
+    "native_source": {
+      "path": "/opt/prime-deps/vllm/kernels/vllm_c.py",
+      "sha256": "0378b09036a3d544b264a52a4951e87539b593f176fe3a1a672ffd1370404a3e"
+    },
+    "ir_source": {
+      "path": "/opt/prime-deps/vllm/ir/ops/layernorm.py",
+      "sha256": "d8e4380ca97d2c719836a7e15fb410a73d354b15d79fc54275b573bbb1c06910"
+    },
+    "compiled_extension": {
+      "path": "/opt/prime-deps/vllm/_C.abi3.so",
+      "sha256": "d47d93925debe9bc0a468dc622294511bf43b4e2a3302180718b035d46ce8976"
+    },
+    "interpretation": "Width128 is a fused-add stress case, not a Q/K norm test. Reduction/rsqrt differences may prevent exact reference equality; comparisons alone do not prove full-model causality.",
+    "cases": [
+      {
+        "case": "width-128-seeded-contiguous",
+        "width": 128,
+        "layout": "contiguous",
+        "epsilon": 1e-06,
+        "operand_dtype": "torch.bfloat16",
+        "observed_layout": {
+          "hidden_contiguous": true,
+          "residual_contiguous": true,
+          "ndim": 2
+        },
+        "inplace_aliases_verified": true,
+        "input_sha256": {
+          "hidden_input": "d558945e5b9a0e49b4b463b9e0b9ad209b7b250bdd63fb0cde00d198beb28484",
+          "residual_input": "78e9bf47a53ba5121b91cee371da1f03bde7a3ddaab33ce8891fe521c5415c1f",
+          "gamma": "5b49a556632ac70826f31d52d7874726c253508cf6e9cf20d93d95eceb16f44d"
+        },
+        "called_function": "vllm.kernels.vllm_c.fused_add_rms_norm",
+        "source_selected_path": "torch.ops._C.fused_add_rms_norm",
+        "normalized_output_comparisons": {
+          "bf16_add_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 0.001099422574043274,
+            "different_elements": 253
+          },
+          "bf16_add_fp32_gamma": {
+            "exact": true,
+            "max_abs": 0.0,
+            "mean_abs": 0.0,
+            "different_elements": 0
+          },
+          "fp32_add_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 0.0015903860330581665,
+            "different_elements": 345
+          },
+          "fp32_add_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 0.001245260238647461,
+            "different_elements": 255
+          },
+          "fp32_variance_bf16_numerator_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 0.001151159405708313,
+            "different_elements": 259
+          },
+          "fp32_variance_bf16_numerator_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 0.00018233060836791992,
+            "different_elements": 41
+          }
+        },
+        "returned_residual_comparison": {
+          "exact": true,
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "different_elements": 0
+        },
+        "tensor_file": "width-128-seeded-contiguous.safetensors",
+        "tensor_sha256": "4ec8ddec42ed87c9d080e3b0d2695a95add50df8489f0fc4394f023e6c068bf3"
+      },
+      {
+        "case": "width-128-seeded-strided",
+        "width": 128,
+        "layout": "strided",
+        "epsilon": 1e-06,
+        "operand_dtype": "torch.bfloat16",
+        "observed_layout": {
+          "hidden_contiguous": false,
+          "residual_contiguous": false,
+          "ndim": 2
+        },
+        "inplace_aliases_verified": true,
+        "input_sha256": {
+          "hidden_input": "d558945e5b9a0e49b4b463b9e0b9ad209b7b250bdd63fb0cde00d198beb28484",
+          "residual_input": "78e9bf47a53ba5121b91cee371da1f03bde7a3ddaab33ce8891fe521c5415c1f",
+          "gamma": "5b49a556632ac70826f31d52d7874726c253508cf6e9cf20d93d95eceb16f44d"
+        },
+        "called_function": "vllm.kernels.vllm_c.fused_add_rms_norm",
+        "source_selected_path": "IR native fallback then copy",
+        "normalized_output_comparisons": {
+          "bf16_add_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.03125,
+            "mean_abs": 0.0010550618171691895,
+            "different_elements": 204
+          },
+          "bf16_add_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 0.0015903860330581665,
+            "different_elements": 345
+          },
+          "fp32_add_bf16_gamma": {
+            "exact": true,
+            "max_abs": 0.0,
+            "mean_abs": 0.0,
+            "different_elements": 0
+          },
+          "fp32_add_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 0.0011314302682876587,
+            "different_elements": 259
+          },
+          "fp32_variance_bf16_numerator_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.03125,
+            "mean_abs": 0.0010429024696350098,
+            "different_elements": 192
+          },
+          "fp32_variance_bf16_numerator_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 0.0015687495470046997,
+            "different_elements": 343
+          }
+        },
+        "returned_residual_comparison": {
+          "exact": true,
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "different_elements": 0
+        },
+        "tensor_file": "width-128-seeded-strided.safetensors",
+        "tensor_sha256": "45e5e50128f5460682ef5fc6d6e904384b4332459bfbb433119cdac268e7a86c"
+      },
+      {
+        "case": "width-128-addition_boundaries-contiguous",
+        "width": 128,
+        "layout": "contiguous",
+        "epsilon": 1e-06,
+        "operand_dtype": "torch.bfloat16",
+        "observed_layout": {
+          "hidden_contiguous": true,
+          "residual_contiguous": true,
+          "ndim": 2
+        },
+        "inplace_aliases_verified": true,
+        "input_sha256": {
+          "hidden_input": "bf8ae90daeeb6f049f0ea92acf714ecf48502bfb6459d8e777631aa5be85950a",
+          "residual_input": "3eb5b4de3ce93c2b28a961ebd49f526254bca15eb3fd1cbc702a1926fed948bd",
+          "gamma": "641b88395744a5c4552e2ff4e61a5bfb88a4eaeb89e64d5de336b66747dfafaf"
+        },
+        "called_function": "vllm.kernels.vllm_c.fused_add_rms_norm",
+        "source_selected_path": "torch.ops._C.fused_add_rms_norm",
+        "normalized_output_comparisons": {
+          "bf16_add_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.0078125,
+            "mean_abs": 0.00026702880859375,
+            "different_elements": 57
+          },
+          "bf16_add_fp32_gamma": {
+            "exact": true,
+            "max_abs": 0.0,
+            "mean_abs": 0.0,
+            "different_elements": 0
+          },
+          "fp32_add_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 0.001194000244140625,
+            "different_elements": 227
+          },
+          "fp32_add_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.0078125,
+            "mean_abs": 0.00142669677734375,
+            "different_elements": 292
+          },
+          "fp32_variance_bf16_numerator_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.0078125,
+            "mean_abs": 0.00026702880859375,
+            "different_elements": 57
+          },
+          "fp32_variance_bf16_numerator_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.0078125,
+            "mean_abs": 2.6702880859375e-05,
+            "different_elements": 6
+          }
+        },
+        "returned_residual_comparison": {
+          "exact": true,
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "different_elements": 0
+        },
+        "tensor_file": "width-128-addition_boundaries-contiguous.safetensors",
+        "tensor_sha256": "e68e6defe236b1688d88adb7e4868eb7133fdcade77f70a24aca5de4da26e9e9"
+      },
+      {
+        "case": "width-128-addition_boundaries-strided",
+        "width": 128,
+        "layout": "strided",
+        "epsilon": 1e-06,
+        "operand_dtype": "torch.bfloat16",
+        "observed_layout": {
+          "hidden_contiguous": false,
+          "residual_contiguous": false,
+          "ndim": 2
+        },
+        "inplace_aliases_verified": true,
+        "input_sha256": {
+          "hidden_input": "bf8ae90daeeb6f049f0ea92acf714ecf48502bfb6459d8e777631aa5be85950a",
+          "residual_input": "3eb5b4de3ce93c2b28a961ebd49f526254bca15eb3fd1cbc702a1926fed948bd",
+          "gamma": "641b88395744a5c4552e2ff4e61a5bfb88a4eaeb89e64d5de336b66747dfafaf"
+        },
+        "called_function": "vllm.kernels.vllm_c.fused_add_rms_norm",
+        "source_selected_path": "IR native fallback then copy",
+        "normalized_output_comparisons": {
+          "bf16_add_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 0.001018524169921875,
+            "different_elements": 190
+          },
+          "bf16_add_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 0.001194000244140625,
+            "different_elements": 227
+          },
+          "fp32_add_bf16_gamma": {
+            "exact": true,
+            "max_abs": 0.0,
+            "mean_abs": 0.0,
+            "different_elements": 0
+          },
+          "fp32_add_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.0078125,
+            "mean_abs": 0.0012359619140625,
+            "different_elements": 244
+          },
+          "fp32_variance_bf16_numerator_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 0.001018524169921875,
+            "different_elements": 190
+          },
+          "fp32_variance_bf16_numerator_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 0.00119781494140625,
+            "different_elements": 227
+          }
+        },
+        "returned_residual_comparison": {
+          "exact": true,
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "different_elements": 0
+        },
+        "tensor_file": "width-128-addition_boundaries-strided.safetensors",
+        "tensor_sha256": "153879bfe9930d7333c6bfbbc046fd8f69e87f781383eb5594901b833373f020"
+      },
+      {
+        "case": "width-4096-seeded-contiguous",
+        "width": 4096,
+        "layout": "contiguous",
+        "epsilon": 1e-06,
+        "operand_dtype": "torch.bfloat16",
+        "observed_layout": {
+          "hidden_contiguous": true,
+          "residual_contiguous": true,
+          "ndim": 2
+        },
+        "inplace_aliases_verified": true,
+        "input_sha256": {
+          "hidden_input": "b4f75deeb1bca107ed38681ba5b5cecf26d3996600961e40f5410ab3441248cb",
+          "residual_input": "e87054da2e0e9ee771ed3d4e6d0ab15454d2feb9b3ca22f65875903d9e0b48d6",
+          "gamma": "6ae192965d01b0e3e3b765b9508b400fa424e7c03a1e8610e1c5ff32fb104e65"
+        },
+        "called_function": "vllm.kernels.vllm_c.fused_add_rms_norm",
+        "source_selected_path": "torch.ops._C.fused_add_rms_norm",
+        "normalized_output_comparisons": {
+          "bf16_add_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.03125,
+            "mean_abs": 0.0010965261608362198,
+            "different_elements": 8320
+          },
+          "bf16_add_fp32_gamma": {
+            "exact": true,
+            "max_abs": 0.0,
+            "mean_abs": 0.0,
+            "different_elements": 0
+          },
+          "fp32_add_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.03125,
+            "mean_abs": 0.0015359106473624706,
+            "different_elements": 11090
+          },
+          "fp32_add_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.03125,
+            "mean_abs": 0.0011007636785507202,
+            "different_elements": 7292
+          },
+          "fp32_variance_bf16_numerator_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.03125,
+            "mean_abs": 0.0010953308083117008,
+            "different_elements": 8323
+          },
+          "fp32_variance_bf16_numerator_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 4.0481798350811005e-05,
+            "different_elements": 298
+          }
+        },
+        "returned_residual_comparison": {
+          "exact": true,
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "different_elements": 0
+        },
+        "tensor_file": "width-4096-seeded-contiguous.safetensors",
+        "tensor_sha256": "f6b99e068c8036c149033839208dc4fedb02d451a48cf59309a0e76237f09469"
+      },
+      {
+        "case": "width-4096-seeded-strided",
+        "width": 4096,
+        "layout": "strided",
+        "epsilon": 1e-06,
+        "operand_dtype": "torch.bfloat16",
+        "observed_layout": {
+          "hidden_contiguous": false,
+          "residual_contiguous": false,
+          "ndim": 2
+        },
+        "inplace_aliases_verified": true,
+        "input_sha256": {
+          "hidden_input": "b4f75deeb1bca107ed38681ba5b5cecf26d3996600961e40f5410ab3441248cb",
+          "residual_input": "e87054da2e0e9ee771ed3d4e6d0ab15454d2feb9b3ca22f65875903d9e0b48d6",
+          "gamma": "6ae192965d01b0e3e3b765b9508b400fa424e7c03a1e8610e1c5ff32fb104e65"
+        },
+        "called_function": "vllm.kernels.vllm_c.fused_add_rms_norm",
+        "source_selected_path": "IR native fallback then copy",
+        "normalized_output_comparisons": {
+          "bf16_add_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.03125,
+            "mean_abs": 0.001091166865080595,
+            "different_elements": 6382
+          },
+          "bf16_add_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.03125,
+            "mean_abs": 0.0015359106473624706,
+            "different_elements": 11090
+          },
+          "fp32_add_bf16_gamma": {
+            "exact": true,
+            "max_abs": 0.0,
+            "mean_abs": 0.0,
+            "different_elements": 0
+          },
+          "fp32_add_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.03125,
+            "mean_abs": 0.001121628563851118,
+            "different_elements": 8413
+          },
+          "fp32_variance_bf16_numerator_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.03125,
+            "mean_abs": 0.0010859323665499687,
+            "different_elements": 6303
+          },
+          "fp32_variance_bf16_numerator_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.03125,
+            "mean_abs": 0.0015350119210779667,
+            "different_elements": 11074
+          }
+        },
+        "returned_residual_comparison": {
+          "exact": true,
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "different_elements": 0
+        },
+        "tensor_file": "width-4096-seeded-strided.safetensors",
+        "tensor_sha256": "0efec4fe3e5772852b7ee039372c056006595d3fa419e0f0efbb447f1c1e4ce1"
+      },
+      {
+        "case": "width-4096-addition_boundaries-contiguous",
+        "width": 4096,
+        "layout": "contiguous",
+        "epsilon": 1e-06,
+        "operand_dtype": "torch.bfloat16",
+        "observed_layout": {
+          "hidden_contiguous": true,
+          "residual_contiguous": true,
+          "ndim": 2
+        },
+        "inplace_aliases_verified": true,
+        "input_sha256": {
+          "hidden_input": "f69e1253502a3f59ee960737b0acbddfd3f163fec7245594d6a492754fe49561",
+          "residual_input": "ee8e58d7eda9f4e1424b7054384c92c0603586e929084545a825a096ecc36ed5",
+          "gamma": "d2f75c15d1a5652f93acb4f65f2ca9ff637df1a278d284066803a36249761977"
+        },
+        "called_function": "vllm.kernels.vllm_c.fused_add_rms_norm",
+        "source_selected_path": "torch.ops._C.fused_add_rms_norm",
+        "normalized_output_comparisons": {
+          "bf16_add_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.0078125,
+            "mean_abs": 0.0002893209457397461,
+            "different_elements": 1829
+          },
+          "bf16_add_fp32_gamma": {
+            "exact": true,
+            "max_abs": 0.0,
+            "mean_abs": 0.0,
+            "different_elements": 0
+          },
+          "fp32_add_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 0.0012454092502593994,
+            "different_elements": 7396
+          },
+          "fp32_add_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.0078125,
+            "mean_abs": 0.001408308744430542,
+            "different_elements": 8914
+          },
+          "fp32_variance_bf16_numerator_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.0078125,
+            "mean_abs": 0.0002893209457397461,
+            "different_elements": 1829
+          },
+          "fp32_variance_bf16_numerator_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.0078125,
+            "mean_abs": 2.1159648895263672e-05,
+            "different_elements": 138
+          }
+        },
+        "returned_residual_comparison": {
+          "exact": true,
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "different_elements": 0
+        },
+        "tensor_file": "width-4096-addition_boundaries-contiguous.safetensors",
+        "tensor_sha256": "a96f68ef1a9a6bf59d30a052279b5f29166ffbbdd72cdf2decee09148c8ca24a"
+      },
+      {
+        "case": "width-4096-addition_boundaries-strided",
+        "width": 4096,
+        "layout": "strided",
+        "epsilon": 1e-06,
+        "operand_dtype": "torch.bfloat16",
+        "observed_layout": {
+          "hidden_contiguous": false,
+          "residual_contiguous": false,
+          "ndim": 2
+        },
+        "inplace_aliases_verified": true,
+        "input_sha256": {
+          "hidden_input": "f69e1253502a3f59ee960737b0acbddfd3f163fec7245594d6a492754fe49561",
+          "residual_input": "ee8e58d7eda9f4e1424b7054384c92c0603586e929084545a825a096ecc36ed5",
+          "gamma": "d2f75c15d1a5652f93acb4f65f2ca9ff637df1a278d284066803a36249761977"
+        },
+        "called_function": "vllm.kernels.vllm_c.fused_add_rms_norm",
+        "source_selected_path": "IR native fallback then copy",
+        "normalized_output_comparisons": {
+          "bf16_add_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 0.0010650455951690674,
+            "different_elements": 6151
+          },
+          "bf16_add_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 0.0012454092502593994,
+            "different_elements": 7396
+          },
+          "fp32_add_bf16_gamma": {
+            "exact": true,
+            "max_abs": 0.0,
+            "mean_abs": 0.0,
+            "different_elements": 0
+          },
+          "fp32_add_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.0078125,
+            "mean_abs": 0.0012760758399963379,
+            "different_elements": 7619
+          },
+          "fp32_variance_bf16_numerator_bf16_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 0.0010650455951690674,
+            "different_elements": 6151
+          },
+          "fp32_variance_bf16_numerator_fp32_gamma": {
+            "exact": false,
+            "max_abs": 0.015625,
+            "mean_abs": 0.0012570321559906006,
+            "different_elements": 7470
+          }
+        },
+        "returned_residual_comparison": {
+          "exact": true,
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "different_elements": 0
+        },
+        "tensor_file": "width-4096-addition_boundaries-strided.safetensors",
+        "tensor_sha256": "2c133e93407d6283ae1c94060391060ffd4bfdb7471a5b3cf932db9895a39945"
+      }
+    ]
+  },
+  "hook_probe": {
+    "schema_version": 1,
+    "status": "passed",
+    "actual_gpu_execution": true,
+    "simulation": true,
+    "input_origin": "authored_synthetic",
+    "execution_simulation": false,
+    "runtime_qualified": false,
+    "scope": "Tiny synthetic HF Qwen3 logits/gradients and explicit vllm_c fused norm hook equivalence; provider forced only in probe; not full9B observation, runtime provider-selection, parity or training qualification",
+    "torch": "2.11.0+rocm7.2",
+    "rocm": "7.2.26015",
+    "transformers": "5.6.2",
+    "vllm": "0.26.1.dev0+g568afb3a1.d20260916",
+    "native_provider": "vllm.kernels.vllm_c.fused_add_rms_norm; explicit probe dispatch, in-place aliases checked",
+    "native_source_sha256": "0378b09036a3d544b264a52a4951e87539b593f176fe3a1a672ffd1370404a3e",
+    "device": "AMD Instinct MI250X",
+    "observer_sha256": "601571ada30a496a87f12d452726272212819626030c8c784357b14a1125f7e6",
+    "script_sha256": "9c74ef69f123ed460805178235121b046623f9c50cb4b92e66998043eaaf4452",
+    "hf_logits_exact": true,
+    "hf_gradients_exact": true,
+    "unhooked_baselines_exact": true,
+    "hf_normalized_hidden_capture_exact": true,
+    "vllm_norm_outputs_exact": true,
+    "vllm_prenorm_inputs_exact": true,
+    "cpu_and_gpu_rng_exact": true
+  },
+  "attempts": [
+    {
+      "name": "norm-v1",
+      "slurm_step": "24604493.0",
+      "returncode": 1,
+      "started_utc": "2026-12-18T12:21:04.575956+00:00",
+      "elapsed_seconds": 43.38760668132454,
+      "process_receipt_sha256": "ade2eea1059e376f185ca2bebdb5683ce1d1e9a5ad7f2e8c03850218b70ee564",
+      "failure": "Diagnostic compared registered implementation object with its underlying function; stopped before norm arithmetic."
+    },
+    {
+      "name": "hook-v1",
+      "slurm_step": "24604493.1",
+      "returncode": 1,
+      "started_utc": "2026-12-18T12:23:00.317806+00:00",
+      "elapsed_seconds": 59.74567788653076,
+      "process_receipt_sha256": "9b197ffa3b373197429662cb1869f0dda9623f40333da17d6e0dee501b2ac48a",
+      "failure": "Diagnostic constructed native CustomOp without vLLM configuration context; no complete hook acceptance receipt."
+    },
+    {
+      "name": "norm-v2",
+      "slurm_step": "24604493.2",
+      "returncode": 0,
+      "started_utc": "2026-12-18T12:26:28.040684+00:00",
+      "elapsed_seconds": 42.09830426052213,
+      "process_receipt_sha256": "2fb60fe7f51e09f80936d0210c14c11375f56932e95ebe844485c31f7f9a714c"
+    },
+    {
+      "name": "hook-v3",
+      "slurm_step": "24604493.4",
+      "returncode": 0,
+      "started_utc": "2026-12-18T12:30:22.487299+00:00",
+      "elapsed_seconds": 55.56883490644395,
+      "process_receipt_sha256": "eaf0f3b4929f011f5b7f0512b3bc77c845b543dd1df4823cac6780fcffefb122"
+    }
+  ],
+  "limits": [
+    "Direct selected provider calls on synthetic operands; no observation of actual full9B dispatch yet.",
+    "Arithmetic matches reported for eight cases at epsilon1e-6. Width128 fused-add case is not Q/K normalization coverage.",
+    "Hook equivalence uses tiny random Qwen3 and explicit native provider, not full9B or automatic provider selection.",
+    "Historical pretraining epsilon/export mismatch remains separate. No model settings or qualification tolerances changed."
+  ],
+  "raw_report_sha256": {
+    "norm-v2": "2120cf23b89d39e76a4ac645ac08c2922b4a1f4ff0742e22474e7aa4dd1295e8",
+    "hook-v3": "9c05acd4455f1d9952f0a2641195f1b8959b6f3c25f1a4dc1a2431b981000291"
+  },
+  "source_archive_sha256": "e67adb92534d10b525764d275676fbdcb4b6606c34c562ca0426130537143488",
+  "staged_native_files_verified": 2274,
+  "independent_review": {
+    "norm": {
+      "receipt_sha256": "ce19d5c45ed37ca931c0c9a578e34aa4cfc1d8ac09ab19d8074b3bb50a28ef5d",
+      "note": "Retained tensors/source/identity checked independently; GPU assertion results are scoped to the pinned script and complete receipt."
+    },
+    "hook": {
+      "receipt_sha256": "71b514e44f5441ac3c37eafae8103072416ee8909b5643cf941f656157b7aee8",
+      "note": "Retained tensors/source/identity checked independently; GPU assertion results are scoped to the pinned script and complete receipt."
+    }
+  },
+  "private_control_archive_sha256": "7590cc21371f686cd8021ae125af82b5f7e7cfd335bd6f8692eb849690a04e6b",
+  "private_evidence_label": "lumi-parity-diagnosis-20261218T121511Z/kernel-hook-controls-v1.tar.gz"
+}
