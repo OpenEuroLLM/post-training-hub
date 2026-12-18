@@ -126,3 +126,229 @@ index ed617c8..d07a900 100644
  def test_new_run_directory_is_writable_for_the_group(tmp_path, run):
      """The job can run as a different Unix user; the caller's umask (022 here) must not matter."""
      config_path = _write_config(tmp_path)
+diff --git a/tests/test_zero3_resume_check.py b/tests/test_zero3_resume_check.py
+new file mode 100644
+index 0000000..ede3a30
+--- /dev/null
++++ b/tests/test_zero3_resume_check.py
+@@ -0,0 +1,220 @@
++"""Real CPU AdamW state with the resident ZeRO-3 subgroup ownership contract."""
++
++import json
++from types import SimpleNamespace
++
++import pytest
++import torch
++
++from post_training.callbacks.resume_check import (
++    ResumeCheckCallback,
++    _compare,
++    _fingerprint,
++    _partition_stats,
++)
++
++
++def trainer_zero3():
++    torch.manual_seed(7)
++    model = torch.nn.Sequential(
++        torch.nn.Linear(4, 3, bias=False), torch.nn.Linear(4, 3, bias=False)
++    ).to(torch.bfloat16)
++    masters = [p.detach().float().flatten().clone().requires_grad_() for p in model.parameters()]
++    base = torch.optim.AdamW(masters, lr=0.01)
++    for _ in range(2):
++        sum(p.square().sum() for p in masters).backward()
++        base.step()
++        base.zero_grad()
++    members = list(model.parameters())
++    for i, (parameter, master) in enumerate(zip(members, masters)):
++        parameter.ds_id = i
++        parameter.ds_shape = parameter.shape
++        parameter.ds_tensor = master.detach().to(torch.bfloat16).clone()
++        parameter.data = torch.empty(0, dtype=torch.bfloat16)
++    stage3 = SimpleNamespace(
++        optimizer=base,
++        fp32_partitioned_groups_flat=masters,
++        fp16_partitioned_groups_flat=[p.ds_tensor for p in members],
++        fp16_groups=[[p] for p in members],
++        groups_padding=[[0], [0]],
++        sub_group_to_group_id={0: 0, 1: 0},
++        partition_count=1,
++        offload_optimizer=False,
++        swap_optimizer=False,
++    )
++    for group in base.param_groups:
++        group["params"] = []
++    accelerator = SimpleNamespace(device="cpu", reduce=lambda value, reduction: value)
++    return SimpleNamespace(
++        model=model, optimizer=SimpleNamespace(optimizer=stage3), accelerator=accelerator
++    )
++
++
++def save_callback(tmp_path, trainer):
++    args = SimpleNamespace(output_dir=str(tmp_path), process_index=0, world_size=1)
++    state = SimpleNamespace(global_step=2, is_world_process_zero=True)
++    callback = ResumeCheckCallback()
++    callback.bind_trainer(trainer)
++    callback.on_save(args, state, None)
++    return callback, args, state
++
++
++def test_real_optimizer_serialization_restores_distinct_master_objects_with_empty_param_groups(
++    tmp_path,
++):
++    trainer = trainer_zero3()
++    callback, args, state = save_callback(tmp_path, trainer)
++    stage3 = trainer.optimizer.optimizer
++    saved_fingerprint = json.loads((tmp_path / "checkpoint-2/resume_check/rank0.json").read_text())
++    assert len(saved_fingerprint) == 2 and all(row["state"] for row in saved_fingerprint)
++    assert all(not group["params"] for group in stage3.optimizer.param_groups)
++    # Same ownership operation as native Stage3 _rigid_state_dict, in a CPU fixture.
++    for i, master in enumerate(stage3.fp32_partitioned_groups_flat):
++        stage3.optimizer.param_groups[stage3.sub_group_to_group_id[i]]["params"].append(master)
++    checkpoint = tmp_path / "optimizer.pt"
++    torch.save(
++        {
++            "optimizer": stage3.optimizer.state_dict(),
++            "masters": stage3.fp32_partitioned_groups_flat,
++        },
++        checkpoint,
++    )
++    for group in stage3.optimizer.param_groups:
++        group["params"] = []
++    restored = trainer_zero3()
++    target = restored.optimizer.optimizer
++    payload = torch.load(checkpoint, weights_only=True)
++    for i, master in enumerate(target.fp32_partitioned_groups_flat):
++        master.data.copy_(payload["masters"][i])
++        target.fp16_partitioned_groups_flat[i].copy_(master.detach())
++        target.optimizer.param_groups[target.sub_group_to_group_id[i]]["params"].append(master)
++        assert master is not stage3.fp32_partitioned_groups_flat[i]
++    target.optimizer.load_state_dict(payload["optimizer"])
++    for group in target.optimizer.param_groups:
++        group["params"] = []
++    callback.bind_trainer(restored)
++    callback.on_train_begin(args, state, None)
++    assert _compare(saved_fingerprint, _fingerprint(restored)) == []
++    assert all(not group["params"] for group in target.optimizer.param_groups)
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        "master",
++        "model",
++        "moment",
++        "step",
++        "layout",
++        "group",
++        "dtype",
++        "extra_state",
++        "swapped_state",
++        "fresh_state",
++    ],
++)
++def test_each_restoration_component_is_checked(tmp_path, change):
++    trainer = trainer_zero3()
++    callback, args, state = save_callback(tmp_path, trainer)
++    z = trainer.optimizer.optimizer
++    master = z.fp32_partitioned_groups_flat[0]
++    if change == "master":
++        master.data.add_(1)
++    elif change == "model":
++        z.fp16_partitioned_groups_flat[0].add_(1)
++    elif change == "moment":
++        z.optimizer.state[master]["exp_avg"].mul_(2)
++    elif change == "step":
++        z.optimizer.state[master]["step"].add_(1)
++    elif change == "layout":
++        z.fp16_groups[0][0].ds_id += 10
++    elif change == "group":
++        z.optimizer.param_groups[0]["lr"] *= 2
++    elif change == "dtype":
++        z.optimizer.state[master]["exp_avg"] = z.optimizer.state[master]["exp_avg"].double()
++    elif change == "extra_state":
++        z.optimizer.state[master]["extra"] = 1
++    elif change == "swapped_state":
++        other = z.fp32_partitioned_groups_flat[1]
++        z.optimizer.state[master], z.optimizer.state[other] = (
++            z.optimizer.state[other],
++            z.optimizer.state[master],
++        )
++    else:
++        for value in z.optimizer.state[master].values():
++            value.zero_()
++    with pytest.raises(RuntimeError, match="resume_check FAILED"):
++        callback.on_train_begin(args, state, None)
++
++
++@pytest.mark.parametrize(
++    "fault",
++    [
++        "empty",
++        "offload",
++        "swap",
++        "no_state",
++        "unknown_parameter",
++        "model_size",
++        "nonfinite",
++        "orphan_state",
++    ],
++)
++def test_unsupported_or_empty_stage3_state_fails_closed(fault):
++    trainer = trainer_zero3()
++    z = trainer.optimizer.optimizer
++    if fault == "empty":
++        z.fp32_partitioned_groups_flat = []
++    elif fault == "offload":
++        z.offload_optimizer = True
++    elif fault == "swap":
++        z.swap_optimizer = True
++    elif fault == "no_state":
++        z.optimizer.state.clear()
++    elif fault == "unknown_parameter":
++        trainer.model = torch.nn.Linear(4, 3)
++    elif fault == "model_size":
++        z.fp16_partitioned_groups_flat[0] = torch.empty(0)
++    elif fault == "nonfinite":
++        z.fp32_partitioned_groups_flat[0].data[0] = float("nan")
++    else:
++        z.optimizer.state[torch.tensor([1.0])] = {"step": 2}
++    with pytest.raises(ValueError, match="resume_check"):
++        _fingerprint(trainer)
++
++
++def test_empty_saved_and_loaded_fingerprints_are_never_success():
++    assert _compare([], []) == ["empty fingerprint cannot verify weights or optimizer restoration"]
++    trainer = SimpleNamespace(optimizer=SimpleNamespace(param_groups=[]))
++    with pytest.raises(ValueError, match="empty fingerprint"):
++        _fingerprint(trainer)
++
++
++def test_partition_statistics_visit_all_chunks_without_changing_values():
++    values = torch.arange(1_048_583, dtype=torch.float32) / 10
++    actual = _partition_stats(values)
++    expected = {"sum": values.double().sum().item(), "sq": values.double().square().sum().item()}
++    assert actual == pytest.approx(expected, rel=1e-12)
++
++
++def test_tiny_nonzero_moment_changes_are_not_hidden_by_absolute_tolerance():
++    row = {
++        "kind": "deepspeed_zero3_resident_v1",
++        "numel": 1,
++        "param": {"sum": 1.0, "sq": 1.0},
++        "state": {"moment": {"sum": 1e-20, "sq": 1e-40}},
++    }
++    changed = json.loads(json.dumps(row))
++    changed["state"]["moment"]["sq"] *= 2
++    assert _compare([row], [changed])
++
++
++def test_local_layout_error_still_reaches_failure_collective(tmp_path):
++    trainer = trainer_zero3()
++    callback, args, state = save_callback(tmp_path, trainer)
++    trainer.optimizer.optimizer.groups_padding = []
++    reductions = []
++    trainer.accelerator.reduce = lambda value, reduction: reductions.append(value.item()) or value
++    with pytest.raises(RuntimeError, match="resume_check FAILED"):
++        callback.on_train_begin(args, state, None)
++    assert reductions == [1]

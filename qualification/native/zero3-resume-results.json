@@ -1,0 +1,53 @@
+{
+  "date_utc": "2026-12-18",
+  "scope": "native_CPU_AdamW_serialization_and_resident_Stage3_ownership_contract; GPU_resume_pending",
+  "native_repository": "https://github.com/OpenEuroLLM/post-training",
+  "native_base_revision": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2",
+  "patched_tree": "4ce2db8345a595772dd550aa03c5ccb9f41f55e6",
+  "production_patch_sha256": "dfa8418ada3905c4aef619e5d69bd5fb36a2a3726964bf94b25dd54f774841ba",
+  "previous_production_patch_sha256": "165c2bf28698bdba00e527daedf870ffc81337d8f2707d0cec1ce9ce99618ea3",
+  "prior_production_changes_preserved": true,
+  "callback_sha256": "f6570f2b4f4145997ed22e20cd77eb79b2a38543fd42519261a1b84caa1ceb49",
+  "native_test_sha256": "f653463054d9ea64f3c0f273e57fccaf66a06a02a554bf352587f7004f49c672",
+  "tests_patch_sha256": "dd01bc6dfc99966d5f116afa1e4bbab3883311aaffba1383ec364a3fc91c1161",
+  "native_tests": {
+    "passed": 31,
+    "original_callback_regressions": 8,
+    "new_stage3_cases": 23,
+    "failures": 0,
+    "skipped": 0
+  },
+  "shipped_patch_check": {
+    "test": "qualification/native/test_zero3_resume_patch.py",
+    "passed": 1,
+    "nested_native_cases_passed": 31,
+    "junit_sha256": "7d409310a4204bbac8857314a8f313ea5d880cd6fb0b4a9090cfb4441db212c2"
+  },
+  "working_source_junit_sha256": "9af900c92a63a61f727a4cf1e3fd58e935b1f1ff302fad2e69ebd5af11e4d3dc",
+  "actual_checkpoint_schema": {
+    "source": "TensorWave actual Prelude9B checkpoint16 rank0 optimizer state; mmap metadata only",
+    "deepspeed": "0.18.6",
+    "partition_count": 8,
+    "master_group_lengths": [
+      1002476160,
+      134219776
+    ],
+    "optimizer_groups": 1,
+    "step": 16,
+    "private_schema_sha256": "6bcdf51aed654dcbe0bea1cd40abb220a4169a18a56f2772eb0488d84615fe46"
+  },
+  "review": {
+    "model": "claude-opus-5-5",
+    "requested_reasoning_effort": "high",
+    "verdict": "no_blocking_defect; essential_hardening_addressed",
+    "prompt_sha256": "e4b6e52f082756fe90cf228f29f2dcd178c25b7bf7c9f88c229d81b4c82a12ba",
+    "response_sha256": "3d4adf986fc309e08181e03b8dc58717761f181230012aa944a0df1bfe811081",
+    "disposition": "qualification/native/ZERO3_RESUME.md"
+  },
+  "limitations": [
+    "Real DeepSpeed distributed save/load/next-update remains pending new pinned candidate.",
+    "CPU fixtures use real AdamW and synthetic Stage3 ownership, not an installed DeepSpeed engine.",
+    "Aggregate statistics are not tensor-byte proofs or scheduler/RNG/sampler restoration.",
+    "Offloaded/swapped optimizer state explicitly unsupported; old empty records stay invalid."
+  ]
+}

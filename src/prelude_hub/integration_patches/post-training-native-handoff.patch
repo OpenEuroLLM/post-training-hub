@@ -169,6 +169,233 @@ index 028f341..c4a76e6 100644
          # Container validation (only when container.image is set)
          if config.container is not None and config.container.image:
              if not config.container.bind_mounts:
+diff --git a/src/post_training/callbacks/resume_check.py b/src/post_training/callbacks/resume_check.py
+index a6ba479..995273d 100644
+--- a/src/post_training/callbacks/resume_check.py
++++ b/src/post_training/callbacks/resume_check.py
+@@ -43,9 +43,129 @@ def _stats(t: torch.Tensor) -> dict[str, float]:
+     return {"sum": t.sum().item(), "sq": t.square().sum().item()}
+ 
+ 
++def _partition_stats(t: torch.Tensor) -> dict[str, float]:
++    """Reduce resident flat shards without a full-size float64 temporary."""
++    if not torch.is_tensor(t) or t.ndim != 1 or not t.numel() or not t.is_contiguous():
++        raise ValueError("resume_check requires nonempty resident contiguous ZeRO-3 partitions")
++    sums, squares = [], []
++    for chunk in t.detach().split(1_048_576):
++        chunk = chunk.double()
++        sums.append(chunk.sum().item())
++        squares.append(chunk.square().sum().item())
++    result = {"sum": math.fsum(sums), "sq": math.fsum(squares)}
++    if not all(math.isfinite(value) for value in result.values()):
++        raise ValueError("resume_check found nonfinite ZeRO-3 tensor statistics")
++    return result
++
++
++def _group_value(value: Any) -> Any:
++    if torch.is_tensor(value) and value.numel() == 1:
++        value = value.item()
++    if value is None or isinstance(value, (str, bool, int)):
++        return value
++    if isinstance(value, float) and math.isfinite(value):
++        return value
++    if isinstance(value, (tuple, list)):
++        return [_group_value(item) for item in value]
++    raise ValueError("resume_check cannot represent this optimizer group setting")
++
++
++def _zero3_fingerprint(trainer: Any, optimizer: Any) -> list[dict[str, Any]]:
++    """Read ZeRO-3's resident master shards and their base-optimizer state.
++
++    Stage 3 clears base param_groups between steps. Its own flat subgroup order
++    is the association used by _set_fp32_optimizer_param_groups when saving.
++    Do not mutate those groups or invoke state_dict merely to inspect them.
++    """
++    if getattr(optimizer, "offload_optimizer", False) or getattr(
++        optimizer, "swap_optimizer", False
++    ):
++        raise ValueError(
++            "resume_check does not support offloaded or swapped ZeRO-3 optimizer state"
++        )
++    masters = optimizer.fp32_partitioned_groups_flat
++    models = optimizer.fp16_partitioned_groups_flat
++    members = optimizer.fp16_groups
++    if not masters or not len(masters) == len(models) == len(members):
++        raise ValueError("resume_check found incomplete ZeRO-3 subgroup membership")
++    names = {id(parameter): name for name, parameter in trainer.model.named_parameters()}
++    base = optimizer.optimizer
++    if set(base.state) != set(masters):
++        raise ValueError("resume_check found missing or orphaned ZeRO-3 optimizer state")
++    out = []
++    for subgroup, (master, model, parameters) in enumerate(zip(masters, models, members)):
++        group_id = optimizer.sub_group_to_group_id[subgroup]
++        layout = []
++        for parameter in parameters:
++            if id(parameter) not in names:
++                raise ValueError("resume_check cannot associate a ZeRO-3 parameter with the model")
++            layout.append(
++                {
++                    "name": names[id(parameter)],
++                    "ds_id": parameter.ds_id,
++                    "shape": list(parameter.ds_shape),
++                    "partition_numel": parameter.ds_tensor.numel(),
++                }
++            )
++        if not layout or sum(row["partition_numel"] for row in layout) != master.numel():
++            raise ValueError("resume_check found inconsistent ZeRO-3 parameter partitions")
++        if model is None or model.numel() != master.numel():
++            raise ValueError("resume_check found inconsistent ZeRO-3 model/master partitions")
++        state = base.state.get(master, {})
++        if not state:
++            raise ValueError("resume_check found no optimizer state for a ZeRO-3 master partition")
++        entry = {
++            "kind": "deepspeed_zero3_resident_v1",
++            "subgroup": subgroup,
++            "group": group_id,
++            "partition_count": optimizer.partition_count,
++            "layout": layout,
++            "padding": list(optimizer.groups_padding[subgroup]),
++            "master_dtype": str(master.dtype),
++            "model_dtype": str(model.dtype),
++            "optimizer_group": {
++                key: _group_value(value)
++                for key, value in base.param_groups[group_id].items()
++                if key != "params"
++            },
++            "numel": master.numel(),
++            "param": _partition_stats(master),
++            "model_param": _partition_stats(model),
++            "state": {},
++            "state_layout": {},
++        }
++        for key, value in state.items():
++            if torch.is_tensor(value):
++                entry["state_layout"][key] = {"shape": list(value.shape), "dtype": str(value.dtype)}
++                if value.numel() == 1:
++                    stats = {"value": _group_value(value)}
++                else:
++                    if value.shape != master.shape:
++                        raise ValueError(
++                            "resume_check found unsupported ZeRO-3 optimizer tensor shape"
++                        )
++                    stats = _partition_stats(value)
++                entry["state"][key] = stats
++            else:
++                if not isinstance(value, (int, float)) or isinstance(value, bool):
++                    raise ValueError("resume_check found unsupported ZeRO-3 optimizer scalar state")
++                entry["state"][key] = {"value": _group_value(value)}
++        out.append(entry)
++    return out
++
++
+ def _fingerprint(trainer: Any) -> list[dict[str, Any]]:
+     """Fingerprint every parameter the optimizer holds, in optimizer order."""
+-    optimizer = getattr(trainer.optimizer, "optimizer", trainer.optimizer)
++    optimizer = trainer.optimizer
++    seen = set()
++    while optimizer is not None and id(optimizer) not in seen:
++        seen.add(id(optimizer))
++        if hasattr(optimizer, "fp32_partitioned_groups_flat"):
++            return _zero3_fingerprint(trainer, optimizer)
++        inner = getattr(optimizer, "optimizer", None)
++        if inner is None:
++            break
++        optimizer = inner
+     out = []
+     for group in optimizer.param_groups:
+         for p in group["params"]:
+@@ -58,32 +178,66 @@ def _fingerprint(trainer: Any) -> list[dict[str, Any]]:
+                 else:
+                     entry["state"][key] = {"value": float(value)}
+             out.append(entry)
++    if not out:
++        raise ValueError(
++            "resume_check found no optimizer parameters; refusing an empty fingerprint"
++        )
+     return out
+ 
+ 
+-def _close(a: float, b: float) -> bool:
+-    return math.isclose(a, b, rel_tol=_REL_TOL, abs_tol=1e-12)
++def _close(a: float, b: float, *, abs_tol: float = 1e-12) -> bool:
++    return math.isclose(a, b, rel_tol=_REL_TOL, abs_tol=abs_tol)
+ 
+ 
+ def _compare(saved: list[dict], loaded: list[dict]) -> list[str]:
+     """Return one line per difference between the saved and loaded fingerprints."""
++    if not saved or not loaded:
++        return ["empty fingerprint cannot verify weights or optimizer restoration"]
+     if len(saved) != len(loaded):
+         return [f"parameter count differs: saved {len(saved)}, loaded {len(loaded)}"]
+     problems = []
+     for i, (old, new) in enumerate(zip(saved, loaded)):
++        metadata = (
++            "kind",
++            "subgroup",
++            "group",
++            "partition_count",
++            "layout",
++            "padding",
++            "master_dtype",
++            "model_dtype",
++            "optimizer_group",
++            "state_layout",
++        )
++        changed = [key for key in metadata if old.get(key) != new.get(key)]
++        if changed:
++            problems.append(f"param {i}: partition metadata differs: {changed}")
++            continue
++        absolute = 0.0 if old.get("kind") == "deepspeed_zero3_resident_v1" else 1e-12
+         if old["numel"] != new["numel"]:
+             problems.append(
+                 f"param {i}: local numel {old['numel']} -> {new['numel']} (layout changed)"
+             )
+             continue
+-        if not all(_close(old["param"][k], new["param"][k]) for k in old["param"]):
++        if not all(
++            _close(old["param"][k], new["param"][k], abs_tol=absolute) for k in old["param"]
++        ):
+             problems.append(f"param {i}: weights differ ({old['param']} -> {new['param']})")
++        if "model_param" in old and not all(
++            _close(old["model_param"][key], new["model_param"][key], abs_tol=absolute)
++            for key in old["model_param"]
++        ):
++            problems.append(f"param {i}: low-precision model weights differ")
+         missing = sorted(set(old["state"]) - set(new["state"]))
+         if missing:
+             problems.append(f"param {i}: optimizer state missing {missing}")
++        unexpected = sorted(set(new["state"]) - set(old["state"]))
++        if unexpected:
++            problems.append(f"param {i}: optimizer state added {unexpected}")
+         for key in sorted(set(old["state"]) & set(new["state"])):
+-            if not all(
+-                _close(old["state"][key][k], new["state"][key][k]) for k in old["state"][key]
++            if set(old["state"][key]) != set(new["state"][key]) or not all(
++                _close(old["state"][key][k], new["state"][key][k], abs_tol=absolute)
++                for k in old["state"][key]
+             ):
+                 problems.append(
+                     f"param {i}: optimizer {key} differs ({old['state'][key]} -> {new['state'][key]})"
+@@ -122,10 +276,15 @@ class ResumeCheckCallback(TrainerCallback):
+         if state.global_step == 0:
+             return
+         path = self._rank_file(args, state.global_step)
+-        if not path.exists():
+-            problems = [f"no fingerprint at {path}; was phase 1 run with debug.resume_check?"]
+-        else:
+-            problems = _compare(json.loads(path.read_text()), _fingerprint(self.trainer))
++        try:
++            if not path.exists():
++                problems = [f"no fingerprint at {path}; was phase 1 run with debug.resume_check?"]
++            else:
++                problems = _compare(json.loads(path.read_text()), _fingerprint(self.trainer))
++        except Exception as error:
++            # Every rank must reach the failure reduction, including local
++            # evidence I/O and unsupported runtime-layout failures.
++            problems = [f"cannot verify fingerprint: {error}"]
+ 
+         for line in problems[:20]:
+             logger.error("resume_check rank %d: %s", args.process_index, line)
 diff --git a/src/post_training/config.py b/src/post_training/config.py
 index 3c7775e..5603beb 100644
 --- a/src/post_training/config.py
