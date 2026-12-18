@@ -171,6 +171,95 @@ def test_native_journals_assemble_and_check(completed, tmp_path):
     assert len(collect.assemble(plan, root)) == 13
 
 
+@pytest.fixture
+def observer_journal(tmp_path):
+    plan = {"capture_hidden_vectors": True, "simulation": True,
+            "phases": {"fixed": {"mode": "fixed_score"}},
+            "runtime": {"sampler": {"capture_code": "synthetic-observer"}}}
+    workers = [{"rank": rank, "generation": 1} for rank in (0, 1)]
+    rows = []
+
+    def append(event, payload):
+        row = {"schema_version": 1, "sequence": len(rows) + 1, "previous": rows[-1]["receipt"] if rows else None,
+               "event": event, "payload": payload}
+        row["receipt"] = check.digest(row)
+        rows.append(row)
+        return row
+
+    append("opened", {"plan": check.digest(plan), "phase": "fixed", "role": "sampler", "engine_id": "sampler-0",
+                      "simulation": True, "capture_code": "synthetic-observer"})
+    append("load_start", {})
+    append("loaded", {"workers": workers})
+    forward = append("forward_start", {"case_id": "probe", "checkpoint": "A", "policy_version": 0, "ack_sequence": 3})
+    append("worker_state_start", {"workers": workers})
+    binding = {"forward_start_receipt": forward["receipt"], "forward_start_sequence": 4,
+               "plan": check.digest(plan), "phase": "fixed", "checkpoint": "A", "policy_version": 0,
+               "case_id": "probe", "mode": "fixed_score"}
+    append("hidden_context_bound", {"workers": [{**worker, "forward_context": binding} for worker in workers]})
+    append("worker_state_end", {"workers": workers})
+    append("forward_end", {"start_sequence": 4, "checkpoint": "A", "policy_version": 0})
+    append("sampler_record", {})
+    append("hidden_context_cleared", {"workers": [{**worker, "forward_context": None} for worker in workers]})
+    path = tmp_path / "observer.jsonl"
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    return plan, path
+
+
+def test_observer_events_preserve_raw_journal_and_context(observer_journal):
+    plan, path = observer_journal
+    before = path.read_bytes()
+    rows = collect.read_journal(path, plan, "fixed", "sampler", "sampler-0")
+    value = {"sequence_start": 4, "sequence_end": 8, "ack_sequence": 3, "forward_checkpoint": "A",
+             "version_start": 0, "version_end": 0}
+    assert collect.context(rows, value, "A", 0) == rows[3]
+    assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("fault", ["missing-bind", "duplicate-bind", "missing-clear", "duplicate-clear", "early-clear",
+                                  "partial-bind", "wrong-case", "wrong-phase", "stale-generation", "partial-clear",
+                                  "uncleared-forward", "uncleared-phase", "late-bind", "disabled", "nonboolean", "broken-chain"])
+def test_observer_binding_faults_reject(observer_journal, fault):
+    plan, path = observer_journal
+
+    def mutate(rows):
+        if fault == "missing-bind":
+            del rows[5]
+        elif fault == "duplicate-bind":
+            rows.insert(6, copy.deepcopy(rows[5]))
+        elif fault == "missing-clear":
+            rows.pop()
+        elif fault == "duplicate-clear":
+            rows.append(copy.deepcopy(rows[-1]))
+        elif fault == "early-clear":
+            rows.insert(6, rows.pop())
+        elif fault == "partial-bind":
+            rows[5]["payload"]["workers"].pop()
+        elif fault in ("wrong-case", "wrong-phase"):
+            key = "case_id" if fault == "wrong-case" else "phase"
+            rows[5]["payload"]["workers"][0]["forward_context"][key] = "wrong"
+        elif fault == "stale-generation":
+            rows[5]["payload"]["workers"][0]["generation"] = 0
+        elif fault == "partial-clear":
+            rows[-1]["payload"]["workers"].pop()
+        elif fault == "uncleared-forward":
+            rows[-1] = copy.deepcopy(rows[3])
+        elif fault == "uncleared-phase":
+            rows[-1] = {**rows[-1], "event": "phase_closed", "payload": {}}
+        elif fault == "late-bind":
+            rows[5], rows[6] = rows[6], rows[5]
+        elif fault in ("disabled", "nonboolean"):
+            plan["capture_hidden_vectors"] = False if fault == "disabled" else "true"
+            rows[0]["payload"]["plan"] = check.digest(plan)
+
+    rewrite(path, mutate)
+    if fault == "broken-chain":
+        path.write_text(path.read_text().replace('"case_id": "probe"', '"case_id": "wrong"', 1))
+    with pytest.raises(check.ParityError):
+        rows = collect.read_journal(path, plan, "fixed", "sampler", "sampler-0")
+        collect.context(rows, {"sequence_start": 4, "sequence_end": 8, "ack_sequence": 3, "forward_checkpoint": "A",
+                               "version_start": 0, "version_end": 0}, "A", 0)
+
+
 @pytest.mark.parametrize("role,event,key,value", [
     ("sampler", "opened", "capture_code", "wrong"),
     ("sampler", "loaded", "cache_reset", False),

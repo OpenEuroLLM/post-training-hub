@@ -1,5 +1,5 @@
 {
-  "actual_gpu_execution": false,
+  "actual_gpu_execution": true,
   "archive": {
     "name": "source-0eab9a2-full.tar",
     "sha256": "45fb3abdd6fc37569df0632b919d92007a12d9c63779c80410e387458172dbb0",
@@ -32,6 +32,41 @@
     ],
     "tracked_files_verified": 2277
   },
+  "collector_validation": {
+    "actual_native_metrics_tests_passed": 4,
+    "collector_checker_tests_passed": 162,
+    "commands": [
+      "uv run --no-sync python -m pytest qualification/prime_rl/parity/test_collect.py qualification/prime_rl/parity/test_check.py",
+      "PRIME_CHECKOUT=<native-checkout> uv run python -m pytest qualification/prime_rl/parity/test_native_metrics.py"
+    ],
+    "new_observer_regressions": 17,
+    "peer_review": {
+      "reviewer": "coordinating agent",
+      "verdict": "No actionable defect found. Explicit binding/clear state checks and exact event order preserve forward/load guarantees; full original journals remain hashed. Hidden tensor qualification remains separate."
+    },
+    "prior_test_setup_failures": [
+      "Initial pytest entrypoint lacked the repository import path. Retried through python -m pytest.",
+      "The optional native metrics cases needed PRIME_CHECKOUT and the existing qualified native CPU environment; the unprovisioned reward environment lacked beartype. Four cases passed in the qualified environment."
+    ],
+    "real_baseline_replay": {
+      "native_commit": "0289f72d0cea7899df10bd2a0072e97d872410d4",
+      "reload_changed_score_tokens": 114,
+      "report_sha256": "dc2355fb4e600852f5cf0de76c09ad65e6b17955e4e613d0337a3015e2684812",
+      "simulation": false,
+      "status": "failed",
+      "tokens": {
+        "fixed": 114,
+        "reloaded": 114,
+        "rollout": 128
+      }
+    },
+    "ruff": "passed",
+    "scope": "Compatibility with the two observer journal events; original receipts, chain order and worker/request bindings are checked. Hidden tensors remain separately qualified by the exact join.",
+    "source_sha256": {
+      "qualification/prime_rl/parity/collect.py": "196d42f75851ac2774f4d7be4d661a33a72feadcb18a83c940d3e2e99f6a406b",
+      "qualification/prime_rl/parity/test_collect.py": "590097c02b746766b9c6a27e5ab36042bccf6785bb86a84fcffd669737de6821"
+    }
+  },
   "compatibility": {
     "architecture": "Qwen3ForCausalLM",
     "compilation_mode": "NONE",
@@ -63,10 +98,45 @@
   },
   "default_enabled": false,
   "evidence_sha256": {
+    "collector-checker-tests-v3.xml": "f053d67aaf9ba8e431f62f3c257ae182eaf5fb0d923077e9ef41e0d9f2decd95",
+    "native-gpu-probe-independent-audit.json": "74d299309d27b0413928b932c84550328c33660d86b2db1ff9652b128adc1da3",
+    "native-gpu-probe-sacct.txt": "69f48fe384c0df0f15deae587e71d9ff53106b418ab25aa45192d092041a2eeb",
+    "native-gpu-probe-v1.json": "988f80dcd84c527bacd68213c0a1a056dea1f9f515f0cf6256d2aacd4a31707b",
+    "native-metrics-tests-v3.xml": "30e214941fc9fbd097084e7f3dfcd5f903384ab3451bad04d760686c6ab122bb",
     "native-tests.log": "de30450de4929653f25a054a7384ed287dd76ef4df71144b43f1b4ee72f5c8ef",
     "native-tests.xml": "21bad3bcd02ed37f11086e6cd5bcf716fba91d6abd852f03e41da6ce15e865de",
     "opus-hf-qwen3-norm-response-v2.json": "affa86e5aa25b6e6883d72b336f3fc11a8f487053f28b6bbed5e393ea35efa22",
     "opus-hf-qwen3-norm-review-v2.md": "fef79ce7e85577e2335f82fd24d9e19d7d0c26250a435c128b0d772a962b8548"
+  },
+  "gpu_norm_probe": {
+    "artifact_sha256": "988f80dcd84c527bacd68213c0a1a056dea1f9f515f0cf6256d2aacd4a31707b",
+    "base_image_sha256": "3ebb506cd91e1160744bd9a6933bd918638e6080543eec2090fca821aead0cb6",
+    "baseline_cases": 4,
+    "baseline_residual_different": 2,
+    "baseline_residual_max_abs_delta": 0.03125,
+    "dependencies_squashfs_sha256": "de18698f189289126091abedd216b21fbeae1a7d5f2184e1de6bf8d5c29154ff",
+    "enabled_cases": 8,
+    "enabled_exact_matches": 8,
+    "native_commit": "0eab9a2a27e1095954e8665d32a48d94486c0533",
+    "prior_preflight": "Login Python 3.6 source verifier lacked Path.readlink; staging helper used os.readlink. This happened before GPU launch; experiment source and archive remained unchanged.",
+    "runtime": {
+      "device": "AMD Instinct MI250X",
+      "torch": "2.11.0+rocm7.2",
+      "transformers": "5.6.2",
+      "vllm": "0.26.1.dev0+g568afb3a1.d20260916"
+    },
+    "runtime_qualified_scope": "Standalone vLLM RMSNorm dispatch only. Full worker/model parity remains pending.",
+    "scheduler_exit_code": "0:0",
+    "scheduler_status": "COMPLETED",
+    "scope": "Independent artifact/source/matrix/accounting checks of the retained native probe, not a separate GPU rerun.",
+    "slurm_step": "24604493.9",
+    "source_archive_sha256": "45fb3abdd6fc37569df0632b919d92007a12d9c63779c80410e387458172dbb0",
+    "source_hashes_verified": {
+      "hf": "fbdcfeeb1b54135ca67ba7df924da92f4b264e1252b517eea2de989289ebaeab",
+      "patch": "0d9168221e770824d468be268b28c82e2feb47bf06477fff3abfc0b3c8eb8f5e",
+      "vllm": "3460eba01758849027bb59b8592626406e33ab25b23d2def729bb0ec42afce67"
+    },
+    "status": "passed"
   },
   "kind": "experimental_hf_qwen3_sampler_norm",
   "native_base": "0289f72d0cea7899df10bd2a0072e97d872410d4",
@@ -77,7 +147,6 @@
   "patch_recreates_exact_tree": true,
   "patch_sha256": "6a37abc8576366b5527c3d581bc0eb8fd7659d136622f794ea5375a55c29546b",
   "pending": [
-    "Actual native GPU arithmetic probe",
     "Actual worker/model coverage and full 9B strict parity at unchanged tolerances"
   ],
   "prerequisite": "HIDDEN_OBSERVER_PIN.json",

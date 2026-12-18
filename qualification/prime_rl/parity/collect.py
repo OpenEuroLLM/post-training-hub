@@ -24,12 +24,15 @@ def read_journal(path, plan, phase, role, engine):
                and header["engine_id"] == engine and header["simulation"] == plan["simulation"]
                and header["capture_code"] == plan["runtime"][role]["capture_code"], "Native journal does not bind this plan/runtime")
     check.need(len([r for r in rows if r["event"] == "loaded"]) == 1, "Require exactly one native load per phase")
-    validate_order(rows, role)
+    validate_order(rows, role, plan)
     return rows
 
 
-def validate_order(rows, role):
+def validate_order(rows, role, plan):
     state, record_count = "opened", 0
+    hidden = plan.get("capture_hidden_vectors", False)
+    check.need(type(hidden) is bool, "capture_hidden_vectors must be boolean")
+    bound_workers, forward, loaded = None, None, None
     for row in rows[1:]:
         event = row["event"]
         if event == "load_start":
@@ -38,16 +41,40 @@ def validate_order(rows, role):
         elif event == "loaded":
             check.need(state == "loading", "Native load completion without load start")
             state = "ready"
+            loaded = row
         elif event == "forward_start":
             check.need(state == "ready" or (state == "scored" and record_count > 0), "Overlapping or unfinished native forward")
+            check.need(bound_workers is None, "Observer context was not cleared before the next forward")
             state, record_count = "forward", 0
+            forward = row
         elif event in ("worker_state_start", "worker_state_end"):
             check.need(role == "sampler" and state == "forward", "Worker-state observation outside native decode")
+        elif event == "hidden_context_bound":
+            check.need(hidden and role == "sampler" and state == "forward" and bound_workers is None,
+                       "Unexpected observer context binding")
+            phase = rows[0]["payload"]["phase"]
+            expected_context = {"forward_start_receipt": forward["receipt"], "forward_start_sequence": forward["sequence"],
+                                "plan": check.digest(plan), "phase": phase, "checkpoint": forward["payload"]["checkpoint"],
+                                "policy_version": forward["payload"]["policy_version"], "case_id": forward["payload"]["case_id"],
+                                "mode": plan["phases"][phase]["mode"]}
+            bound_workers = [{"rank": w["rank"], "generation": w["generation"], "forward_context": expected_context}
+                             for w in loaded["payload"]["workers"]]
+            check.need(sorted(row["payload"]["workers"], key=lambda w: w["rank"])
+                       == sorted(bound_workers, key=lambda w: w["rank"]), "Observer binding differs from the native request/workers")
+        elif event == "hidden_context_cleared":
+            check.need(role == "sampler" and state == "scored" and record_count > 0 and bound_workers is not None,
+                       "Unexpected observer context clearing")
+            expected = [{**w, "forward_context": None} for w in bound_workers]
+            check.need(sorted(row["payload"]["workers"], key=lambda w: w["rank"])
+                       == sorted(expected, key=lambda w: w["rank"]), "Incomplete observer context clearing")
+            bound_workers = None
         elif event == "phase_closed":
             check.need(role == "sampler" and state == "scored" and record_count > 0, "Premature phase close")
+            check.need(bound_workers is None, "Observer context was not cleared before phase close")
             state = "sealed"
         elif event == "forward_end":
             check.need(state == "forward", "Native forward completion without start")
+            check.need(not hidden or role != "sampler" or bound_workers is not None, "Missing observer context binding")
             state = "scored"
         elif event == role + "_record":
             check.need(state == "scored", "Native token export outside completed forward")
@@ -62,6 +89,7 @@ def validate_order(rows, role):
             state = "finished"
         else:
             raise check.ParityError("Unknown native journal event: " + event)
+    check.need(bound_workers is None, "Native capture ended with an active observer context")
     check.need((role == "sampler" and state in ("scored", "sealed") and record_count > 0) or (role == "trainer" and state == "finished"),
                "Unfinished native capture operation")
 
@@ -83,8 +111,11 @@ def context(rows, value, checkpoint, version):
                "Record does not bind actual native forward boundaries")
     if rows[0]["payload"]["role"] == "sampler":
         observations = rows[start["sequence"]:end["sequence"] - 1]
-        check.need([r["event"] for r in observations] == ["worker_state_start", "worker_state_end"]
-                   and all(r["payload"]["workers"] == ack["payload"]["workers"] for r in observations),
+        events = [r["event"] for r in observations]
+        check.need(events in (["worker_state_start", "worker_state_end"],
+                             ["worker_state_start", "hidden_context_bound", "worker_state_end"])
+                   and all(r["payload"]["workers"] == ack["payload"]["workers"] for r in observations
+                           if r["event"] != "hidden_context_bound"),
                    "Actual worker weights changed during native decode")
     return start
 
