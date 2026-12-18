@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "kind": "native_matched_attention_rpc_metadata_fix",
+  "status": "cpu_and_frozen_codec_verified_live_worker_pending",
+  "actual_gpu_execution": false,
+  "runtime_qualified": false,
+  "default_enabled": false,
+  "native_repository": "https://github.com/LumiOpen/prime-rl",
+  "native_base": "c878cce3222f0640596a063d268b28286d7c7b81",
+  "native_commit": "9cbb5eea2a33ca975a4b6d0e20e5b03b3ad71f9b",
+  "native_tree": "9327b62d30738cf7a466502779f33e1c8d7cdb37",
+  "patch": "matched-rpc-fix.patch",
+  "patch_sha256": "45e5da47f9f41fa53608100329e160fe3b78c0bffba9bb921f2c06491ccaf31c",
+  "exact_tree_recreated": true,
+  "apply_after": [
+    "prepared-runtime.patch",
+    "matched-attention-core.patch",
+    "matched-attention-driver.patch"
+  ],
+  "source_sha256": {
+    "src/prime_rl/utils/matched_attention_rpc.py": "98af9bf9929d714c2710d071be4c7ae8b03c40039c4274bea938b9b3d87104ad",
+    "src/prime_rl/inference/vllm/worker/matched_attention.py": "87889f62e52ae5765b33cfc1a94301612a09ae479857f7d33d6bd7103e21dfcf",
+    "tests/unit/test_matched_attention_rpc.py": "dcec0ec0ece4177b21a301d2e9dd97bd28408b9e9d739ee52fc091ee52de6e76",
+    "skills/training/start-run/SKILL.md": "0878f477581a92f71933bfbcbcb88eb07991a504ebdde5c0f6a346763da5969a"
+  },
+  "unchanged_source_sha256": {
+    "src/prime_rl/trainer/model.py": "401c4d112e82e0eed0500165ab569e65d0f66d98dc96920282ed74d2b749642d",
+    "src/prime_rl/trainer/parallel_dims.py": "cdb64696c5ea527c97bdeec0402621fb9ea4c1fe6076439635e1888ad67372f9",
+    "src/prime_rl/trainer/rl/loss.py": "6d6bba9cbdfebb39911432f74347428130495f11ab555c7719610442f043fcb6",
+    "src/prime_rl/trainer/models/layers/lm_head.py": "14aa1fd281e2b5c71d7cd20587ef5a0555ee8956b5af2c4baad163845cc53f41",
+    "src/prime_rl/trainer/rl/train.py": "71ea0fa19f2a4c212ba1779ec4ebd7366ba83a9a802792ac437499a631f861d1",
+    "src/prime_rl/inference/patches.py": "05adefb9d652712761c31d68027bbc64ffb59376b03335e40211bedcea0f1fa1",
+    "src/prime_rl/inference/hf_transformers_ops.py": "9eb355dd8fc20b03e5944964384f05e50663e51f2bcd49d2c0a157147dc30a3b",
+    "src/prime_rl/inference/vllm/worker/weight_transfer.py": "c0f9fb1f0e74f413775ae0f923bfb98f206be2ab2f043d82692815168774014d",
+    "src/prime_rl/utils/attention_observer.py": "be449a9ab9c1dfa88d87cc5f8dbdfac069f0b1281cd3a77eb3b781110aa8273d",
+    "src/prime_rl/utils/hidden_observer.py": "3adb534f5e3be666c6e2c95344a28e16142871dded1ab798aa01de42e3b61867",
+    "src/prime_rl/utils/parity_capture.py": "c0b4aef1d62a43442086e4a1edbe27307db0ba2fd196ea8719a68e340714fd97",
+    "src/prime_rl/utils/parity_smoke.py": "b99c639cc0f47824f4c2971856034272fe6c0e108af0a7b483a5ef363f594527",
+    "src/prime_rl/utils/matched_attention_driver.py": "04a767710f3c058dcd540b6838e210e4fa2243e9e8cb351c93837ec7648c4e1c",
+    "src/prime_rl/utils/matched_attention_live.py": "340526f809a60192f8e3feef60066ce9f8cd9ff522d6b3a72ff880781f3b390a",
+    "src/prime_rl/utils/matched_attention_probe.py": "5f0a641a8753f95db9de11c19fee1a031422b0452910cdaa07df51c090112e2d",
+    "src/prime_rl/utils/rl_observation.py": "19f1032440e721bfc747272cc2ccafcb24eb841c8b06d5c2329bdd17bbcc3fdd",
+    "src/prime_rl/utils/attention_replay.py": "e1e60e91376078769f9b121a3f6dd43348c0c2909fc02e4d2abaa9dd0f08920b",
+    "src/prime_rl/inference/vllm/worker/filesystem.py": "616734949bcc4f9eed42ffa48e64cfa0537b175af29d1d2d7eeee07be4ecaf70",
+    "src/prime_rl/trainer/rl/token_export.py": "5a515c5970c1e633ce3e67438fe8b3dc78d81dc04bb4d1352a66ebea1f6c1055",
+    "src/prime_rl/transport/filesystem.py": "f94bb33e3b7ee505d66ceb68d1828219719c0162fa886f006d02ef2aaf1fd0dd",
+    "src/prime_rl/entrypoints/rl.py": "0687fa071cc0b99fc8e586b709ed702fe4e45ec6e4b3aa748d6bd90767aa0edb"
+  },
+  "validation": {
+    "cpu_tests_passed": 195,
+    "rpc_cases": 8,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "junit_sha256": "abd5001b028d0ff0460c9fc3a357028aae88e5bb53ec8a4750987a7af48cfccf",
+    "test_log_sha256": "0047e19548a9913c40d5670104f60276bc5c37923515dcbb1d5ce5c7c3fb411c",
+    "format_lint": "ruff format and check passed; git diff --check passed",
+    "exact_tree_method": "Separate temporary Git index: read c878 base, apply packaged patch, write tree; require exact 9cbb tree",
+    "cpu_scope": "Strict local msgspec metadata and existing CPU diagnostic controls; actual frozen vLLM codec and worker execution are separate gates"
+  },
+  "review": {
+    "independent_receipt_sha256": "8efee4ed86388e54046da93f87d68e572232d9248feefa43d631c5148ff0f5d7",
+    "verdict": "accepted_for_root_commit_and_fresh_frozen_runtime_verification",
+    "opus_model": "claude-opus-5-5",
+    "opus_effort": "high",
+    "opus_receipt_sha256": "f803d1c9a76e613d359915b8ee1eedbf2591d5b2a8766b45fde40870b21d64ab",
+    "opus_review_sha256": "1641801018873d54d6035501b075d8bdae2949b7ff350c34d480e18b5c3ec45b",
+    "complete": true,
+    "disposition": "../../docs/reviews/matched-rpc-fix.md"
+  },
+  "scope": [
+    "Normalize returned metadata at all four diagnostic worker RPC boundaries",
+    "Preserve underlying string content, integer mapping keys and worker internal state",
+    "Reject unsupported objects, tensors and nonfinite floats; no pickle fallback",
+    "Keep all mathematical source, ordinary observers, thresholds and matched control logic unchanged"
+  ],
+  "pending": [
+    "Fresh matched worker RPC and diagnostic GPU execution",
+    "Independent complete raw-evidence audit",
+    "Ordinary fixed/reloaded/rollout numerical parity and RL update/export qualification"
+  ],
+  "original_capture_identity": "Retain the actual original producer commit/runtime/plan; a corrected driver is a separate current-source identity",
+  "execution_status": "Local packaging only; LUMI paused; TensorWave runtime qualification recorded separately",
+  "frozen_runtime_cpu": {
+    "record": "../../qualification/prime_rl/tensorwave/matched-rpc-cpu-20261218.json",
+    "sha256": "8b79d820defcc18442cd20b52147a825a66c6768c6f7c25d29c7c7cc174818d2",
+    "strict_codec_passed": true,
+    "actual_gpu_execution": false
+  }
+}

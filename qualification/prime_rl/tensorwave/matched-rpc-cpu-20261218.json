@@ -1,0 +1,72 @@
+{
+  "native_commit": "9cbb5eea2a33ca975a4b6d0e20e5b03b3ad71f9b",
+  "native_tree": "9327b62d30738cf7a466502779f33e1c8d7cdb37",
+  "packet_sha256": "2188f42f79e94c9731f180e783b190afd769190b933a515d8fa000939a95ea30",
+  "bundle_sha256": "d61c05d3452c612a7defbef2db5c0057fc879aad8d8a06257934af6e29dd9052",
+  "archive_sha256": "4e265a535f20d46adac0d2f2112d4a04f1a6cf23bb8c0220c79f4b44a05ca3b5",
+  "returncode": 0,
+  "module_imports": 26,
+  "native_module_hashes_against_manifest": 22,
+  "runtime_source_checks_reported": 13,
+  "retained_math_sources_git_and_runtime_verified": 8,
+  "packages": {
+    "pydantic": "2.13.4",
+    "safetensors": "0.8.0",
+    "torch": "2.11.0+rocm7.2",
+    "transformers": "5.14.1",
+    "triton": "3.6.0",
+    "vllm": "0.26.0+rocm722",
+    "flash_attn": "2.8.3.post1"
+  },
+  "native_optimizer_and_reduction_dtype": "float32",
+  "uv_python_sigterm_verified": true,
+  "cpu_command_has_no_rocm_and_four_empty_selectors": true,
+  "limitations": [
+    "Four dependency entrypoint hashes are retained with the frozen overlay; no runtime imports were repeated locally.",
+    "Runtime image, overlay, scaffold and complete staged-source validation are proved by the pinned wrapper path and successful actual execution; the auditor made no site calls.",
+    "Tiny Qwen3 module construction is CPU structure validation only; no model forward was executed.",
+    "In-container SIGTERM forwarding does not qualify Slurm/Apptainer host-boundary shutdown.",
+    "No GPU hook, attention kernel, checkpoint reload, numerical parity, optimizer update, reward startup or release qualification follows."
+  ],
+  "nonfatal_log_observations": [
+    "Optional torchao CUDA extensions failed to load during ROCm/CPU preflight; retained log shows both failures.",
+    "torchao emitted an invalid-escape SyntaxWarning.",
+    "FLA reported CPU fallback with all GPU selectors empty."
+  ],
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_matched_rpc_cpu_preflight",
+  "status": "passed_with_scope",
+  "actual_gpu_execution": false,
+  "simulation": false,
+  "numerical_qualification": false,
+  "ordinary_rl_qualification": false,
+  "started_utc": "2026-12-18T21:17:28.888393Z",
+  "finished_utc": "2026-12-18T21:20:47.949436Z",
+  "independent_audit_sha256": "3bce0936c8f803d145136d843c4e36db16767db1e28c7544c46aaa0b4951a546",
+  "scope": "Actual frozen-container CPU preflight and strict vLLM metadata codec only; no live worker/GPU/numerical or ordinary RL qualification.",
+  "strict_rpc_codec": {
+    "status": "passed",
+    "codec_sha256": "d75c17a098231b2398cbdb7da6f9983e5b9229c0ba138b2874934d45fafd1f28",
+    "helper_sha256": "98af9bf9929d714c2710d071be4c7ae8b03c40039c4274bea938b9b3d87104ad",
+    "vllm_version": "0.26.0+rocm722",
+    "msgspec_version": "0.21.1",
+    "actual_torch_version_type": "torch.torch_version.TorchVersion",
+    "torch_version_value": "2.11.0+rocm7.2",
+    "decoded_torch_type": "str",
+    "decoded_capability_type": "list",
+    "integer_mapping_keys_preserved": true,
+    "input_objects_unchanged": true,
+    "insecure_serialization": false,
+    "actual_gpu_execution": false,
+    "scope": "Actual frozen vLLM metadata codec on representative four RPC responses; no live worker or GPU execution"
+  },
+  "original_capture": {
+    "native_commit": "c878cce3222f0640596a063d268b28286d7c7b81",
+    "bundle_sha256": "d61d8a0b6fb28b32620b7841ef115ec0f500527b5ecbc2f07cee08e546a0ed7f",
+    "inventory_sha256": "b41105dee3c1d680d7a89acbda0458b98e59055b30b21d3e0b8e360661115f4f",
+    "evidence_files_verified": 439,
+    "consumed_parent_weight_bytes": 18187181568,
+    "unused_weights_reverified": false
+  },
+  "retention": "Private actual-container packet and independent audit retained by campaign owner; source patch and pins in integrations/prime-rl."
+}

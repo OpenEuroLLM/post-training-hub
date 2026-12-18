@@ -108,5 +108,7 @@ find no matching or unclassified workers for its completed step. The fresh
 phases. Independent token-journal scoring again fails the unchanged case limits;
 pooled statistics alone pass and must not override those failures. The first
 controlled intervention attempt stopped at a metadata serialization error before
-producing a numerical result. Its repair and the complete raw-tensor audit remain
-pending.
+producing a numerical result. The [RPC repair](../../../integrations/prime-rl/MATCHED_RPC_FIX.md)
+now passes local tests and the actual frozen-vLLM [CPU codec check](matched-rpc-cpu-20261218.json).
+The original and corrected source identities remain separate. Live worker
+execution, intervention results and the complete raw-tensor audit remain pending.

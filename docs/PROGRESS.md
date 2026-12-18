@@ -50,7 +50,10 @@ completed all three phases; independent scoring from complete token journals
 reproduces failed per-case limits in every phase. Its raw-tensor audit is pending
 transfer. The first matched attempt then failed at an RPC metadata serialization
 boundary before any intervention result; the owned step was stopped and its
-evidence retained. A metadata-only repair is under review. Ordinary RL remains
+evidence retained. The [metadata-only repair](../integrations/prime-rl/MATCHED_RPC_FIX.md)
+is committed at native `9cbb5ee`, with independent/Opus review and 195 passing
+CPU tests. Its actual frozen-vLLM codec check now passes independent audit;
+live worker and intervention results remain pending. Ordinary RL remains
 unqualified, and historical missing execution context remains unknown.
 
 Fresh [Terra/Luna decision trials](reviews/attention-decision-trials.md) against
