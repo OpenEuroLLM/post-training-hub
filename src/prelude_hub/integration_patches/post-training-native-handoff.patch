@@ -169,6 +169,75 @@ index 028f341..c4a76e6 100644
          # Container validation (only when container.image is set)
          if config.container is not None and config.container.image:
              if not config.container.bind_mounts:
+diff --git a/src/post_training/callbacks/inference_checkpoint.py b/src/post_training/callbacks/inference_checkpoint.py
+index 7fd0a83..8186756 100644
+--- a/src/post_training/callbacks/inference_checkpoint.py
++++ b/src/post_training/callbacks/inference_checkpoint.py
+@@ -9,6 +9,7 @@ from __future__ import annotations
+ 
+ import logging
+ import os
++from collections.abc import Mapping
+ from pathlib import Path
+ from typing import Any
+ 
+@@ -38,7 +39,7 @@ class InferenceCheckpointCallback(TrainerCallback):
+     def __init__(self, save_steps: int, output_dir: str | Path) -> None:
+         self.save_steps = save_steps
+         self.output_dir = Path(output_dir)
+-        # Set by ``bind_trainer`` once the trainer exists. Under FSDP the
++        # Set by ``bind_trainer`` once the trainer exists. Under FSDP or ZeRO-3 the
+         # ``model`` passed to callbacks holds only this rank's shards, so the
+         # full weights must be gathered through the trainer's accelerator.
+         self.trainer: Any = None
+@@ -72,22 +73,34 @@ class InferenceCheckpointCallback(TrainerCallback):
+             return
+ 
+         trainer = self.trainer
+-        if trainer is None and os.environ.get("ACCELERATE_USE_FSDP", "false").lower() == "true":
++        if trainer is None and any(
++            os.environ.get(name, "false").lower() == "true"
++            for name in ("ACCELERATE_USE_FSDP", "ACCELERATE_USE_DEEPSPEED")
++        ):
+             raise RuntimeError(
+-                "InferenceCheckpointCallback needs bind_trainer() under FSDP to gather the "
++                "InferenceCheckpointCallback needs bind_trainer() under FSDP/DeepSpeed to gather the "
+                 "sharded weights."
+             )
+         fsdp = trainer is not None and trainer.is_fsdp_enabled
++        deepspeed = trainer is not None and getattr(trainer, "is_deepspeed_enabled", False)
++        sharded = fsdp or deepspeed
+         state_dict = None
+-        if fsdp:
++        if sharded:
+             # A collective: every rank must join, so this runs before the rank-0 check.
+             # Only rank 0 receives the full (CPU) state dict.
+-            state_dict = trainer.accelerator.get_state_dict(trainer.model)
++            # DeepSpeed needs the prepared engine, not the callback's shard model.
++            gathered_model = trainer.deepspeed if deepspeed else trainer.model
++            if gathered_model is None:
++                raise RuntimeError("Inference checkpoint needs the initialized sharded trainer engine.")
++            state_dict = trainer.accelerator.get_state_dict(gathered_model)
+ 
+         # Only save on the main process.
+         if not state.is_world_process_zero:
+             return
+ 
++        if sharded and (not isinstance(state_dict, Mapping) or not state_dict):
++            raise RuntimeError("Inference checkpoint rank 0 did not receive a full state dictionary.")
++
+         save_path = self.output_dir / f"step-{state.global_step}"
+         save_path.mkdir(parents=True, exist_ok=True)
+ 
+@@ -97,7 +110,7 @@ class InferenceCheckpointCallback(TrainerCallback):
+             save_path,
+         )
+ 
+-        if fsdp:
++        if sharded:
+             unwrapped = trainer.accelerator.unwrap_model(trainer.model)
+             unwrapped.save_pretrained(save_path, state_dict=state_dict)
+         elif model is not None:
 diff --git a/src/post_training/callbacks/resume_check.py b/src/post_training/callbacks/resume_check.py
 index a6ba479..995273d 100644
 --- a/src/post_training/callbacks/resume_check.py

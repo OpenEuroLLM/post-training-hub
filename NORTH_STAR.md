@@ -9,6 +9,15 @@ guidance rather than a delivery constraint.
 
 ## Current product direction
 
+18 December continuation: keep working until the full pipeline runs on LUMI.
+Close the real-data preparation, native SFT, periodic/final inference export,
+evaluation/scoring, Prime-RL rollout/reward/update/export, trainer/sampler parity
+and reevaluation path using explicit bounded subsets and identified artifacts.
+Preserve the existing two-node/64K qualification while exercising the complete
+campaign and its human/agent workflow. Recover earlier successful LUMI Prime-RL
+jobs, source and containers as a baseline, then verify compatibility with the
+current stack. A historical successful run is evidence for its own versions.
+
 Environment qualification belongs to a combination of framework, authored model
 architecture, runtime/container, cluster and effective execution settings. Keep
 concise, versioned evidence manifests so CI can warn when a proposed configuration

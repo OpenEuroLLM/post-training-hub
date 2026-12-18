@@ -352,3 +352,135 @@ index 0000000..ede3a30
 +    with pytest.raises(RuntimeError, match="resume_check FAILED"):
 +        callback.on_train_begin(args, state, None)
 +    assert reductions == [1]
+diff --git a/tests/test_zero3_inference_checkpoint.py b/tests/test_zero3_inference_checkpoint.py
+new file mode 100644
+index 0000000..16b7c16
+--- /dev/null
++++ b/tests/test_zero3_inference_checkpoint.py
+@@ -0,0 +1,126 @@
++"""CPU contract tests; actual multi-rank ZeRO-3 export is qualified separately."""
++from types import SimpleNamespace
++from pathlib import Path
++
++import pytest
++import torch
++from transformers import AutoModelForCausalLM, Qwen3Config, Qwen3ForCausalLM
++
++from post_training.callbacks.inference_checkpoint import InferenceCheckpointCallback
++
++
++class Model:
++    def __init__(self):
++        self.saved = []
++
++    def save_pretrained(self, path, **kwargs):
++        self.saved.append((Path(path), kwargs))
++
++
++class Accelerator:
++    def __init__(self, engine, unwrapped, state):
++        self.engine, self.unwrapped, self.state = engine, unwrapped, state
++        self.calls = []
++
++    def get_state_dict(self, model):
++        assert model is self.engine, "DeepSpeed consolidation must receive its actual engine"
++        self.calls.append("gather")
++        return self.state
++
++    def unwrap_model(self, model):
++        self.calls.append("unwrap")
++        return self.unwrapped
++
++
++def setup(tmp_path, *, step=2, last=5, rank_zero=True, state=None):
++    model = Model()
++    engine = object()
++    accelerator = Accelerator(engine, model, {"weight": torch.ones(2)} if state is None else state)
++    trainer = SimpleNamespace(is_fsdp_enabled=False, is_deepspeed_enabled=True,
++                              deepspeed=engine, model=object(), accelerator=accelerator)
++    callback = InferenceCheckpointCallback(2, tmp_path)
++    callback.bind_trainer(trainer)
++    return callback, trainer, model, SimpleNamespace(global_step=step, max_steps=last,
++                                                    is_world_process_zero=rank_zero)
++
++
++@pytest.mark.parametrize("rank_zero", [True, False])
++@pytest.mark.parametrize("step", [2, 5])
++def test_all_zero3_ranks_consolidate_at_periodic_and_final_steps(tmp_path, rank_zero, step):
++    callback, trainer, full_model, state = setup(tmp_path, rank_zero=rank_zero, step=step)
++    stale_callback_model = Model()
++    tokenizer = Model()
++    callback.on_step_end(None, state, None, model=stale_callback_model, processing_class=tokenizer)
++    assert trainer.accelerator.calls == (["gather", "unwrap"] if rank_zero else ["gather"])
++    assert stale_callback_model.saved == []
++    assert len(full_model.saved) == len(tokenizer.saved) == int(rank_zero)
++    if rank_zero:
++        assert full_model.saved[0][0] == tmp_path / f"step-{step}"
++        assert full_model.saved[0][1]["state_dict"] is trainer.accelerator.state
++    else:
++        assert not list(tmp_path.iterdir())
++
++
++@pytest.mark.parametrize("step,interval", [(0, 2), (1, 2), (5, 0), (5, -1)])
++def test_no_collectives_when_export_is_not_due(tmp_path, step, interval):
++    callback, trainer, model, state = setup(tmp_path, step=step)
++    callback.save_steps = interval
++    callback.on_step_end(None, state, None, model=model)
++    assert trainer.accelerator.calls == [] and model.saved == []
++    assert not list(tmp_path.iterdir())
++
++
++@pytest.mark.parametrize("key", ["ACCELERATE_USE_DEEPSPEED", "ACCELERATE_USE_FSDP"])
++def test_unbound_distributed_callback_cannot_save_shards(tmp_path, monkeypatch, key):
++    monkeypatch.setenv(key, "TRUE")
++    callback, _, model, state = setup(tmp_path)
++    callback.trainer = None
++    with pytest.raises(RuntimeError, match="bind_trainer"):
++        callback.on_step_end(None, state, None, model=model)
++    assert model.saved == [] and not list(tmp_path.iterdir())
++
++
++def test_missing_prepared_engine_fails_before_export(tmp_path):
++    callback, trainer, model, state = setup(tmp_path)
++    trainer.deepspeed = None
++    with pytest.raises(RuntimeError, match="initialized"):
++        callback.on_step_end(None, state, None, model=model)
++    assert model.saved == [] and not list(tmp_path.iterdir())
++
++
++@pytest.mark.parametrize("gathered", [None, {}, []])
++def test_rank_zero_refuses_missing_gather_instead_of_saving_partition(tmp_path, gathered):
++    callback, trainer, model, state = setup(tmp_path)
++    trainer.accelerator.state = gathered
++    with pytest.raises(RuntimeError, match="full state dictionary"):
++        callback.on_step_end(None, state, None, model=model)
++    assert model.saved == [] and not list(tmp_path.iterdir())
++
++
++def test_nonzero_rank_accepts_collective_without_returned_state(tmp_path):
++    callback, trainer, model, state = setup(tmp_path, rank_zero=False)
++    trainer.accelerator.state = None
++    callback.on_step_end(None, state, None, model=model)
++    assert trainer.accelerator.calls == ["gather"] and not list(tmp_path.iterdir())
++
++
++def test_actual_cpu_qwen_export_loads_gathered_values_not_callback_model(tmp_path):
++    torch.manual_seed(11)
++    cfg = Qwen3Config(vocab_size=32, hidden_size=16, intermediate_size=32, num_hidden_layers=1,
++                     num_attention_heads=2, num_key_value_heads=1, head_dim=8, max_position_embeddings=128)
++    full = Qwen3ForCausalLM(cfg).eval()
++    expected = {k: v.detach().clone() for k, v in full.state_dict().items()}
++    tokens = torch.tensor([[1, 2, 3]])
++    with torch.no_grad():
++        logits = full(tokens).logits.clone()
++        for parameter in full.parameters():
++            parameter.zero_()
++    callback, trainer, _, state = setup(tmp_path)
++    trainer.accelerator.unwrapped = full
++    trainer.accelerator.state = expected
++    callback.on_step_end(None, state, None, model=Model())
++    loaded = AutoModelForCausalLM.from_pretrained(tmp_path / "step-2", local_files_only=True).eval()
++    assert all(torch.equal(value, loaded.state_dict()[key]) for key, value in expected.items())
++    with torch.no_grad():
++        assert torch.equal(logits, loaded(tokens).logits)
++    assert not list((tmp_path / "step-2").glob("*optim*"))
