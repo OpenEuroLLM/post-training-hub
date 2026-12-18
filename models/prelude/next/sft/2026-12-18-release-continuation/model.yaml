@@ -1,0 +1,12 @@
+schema_version: 1
+kind: model
+repository: openeurollm/prelude-sft-v0.1
+revision: facb28df6367b7b60da08343903be29f6905f744
+tokenizer:
+  repository: openeurollm/prelude-sft-v0.1
+  revision: facb28df6367b7b60da08343903be29f6905f744
+chat_template:
+  repository: openeurollm/prelude-sft-v0.1
+  revision: facb28df6367b7b60da08343903be29f6905f744
+  path: chat_template.jinja
+  sha256: 9c0479e87a6a3445c3b2a0c11827a3fa2604175874f297aca9efa92101a8cd56
