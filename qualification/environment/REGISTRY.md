@@ -11,7 +11,9 @@ uv run python qualification/environment/check_registry.py \
   --targets qualification/environment/targets.yaml
 ```
 
-Use `--json` for machine output or `--github` for GitHub warnings. Qualification issues warn and exit `0`; malformed manifests or configs exit `2`. Existing numerical smoke checks stay separate.
+Use `--json` for machine output or `--github` for GitHub warnings. Qualification issues warn and exit `0`; invalid inputs or an unwritable summary file exit `2`. Existing numerical smoke checks stay separate.
+
+Human output and GitHub warnings group capabilities with identical claims, including evidence and limits. JSON keeps one result per capability. CI also shows a summary table; use `--summary FILE` to append the same table locally. Combining `--json --github` keeps stdout as JSON and sends warnings to stderr.
 
 ## Statuses
 
