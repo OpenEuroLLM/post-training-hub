@@ -58,6 +58,10 @@ isolates a contributing difference but does not repair full-model parity.
 The [prepared runtime candidate](PREPARED_RUNTIME.md) combines preparation and
 both diagnostics in one reproducible patch against a pinned upstream checkout.
 
+The opt-in [request-consistent reload mode](REQUEST_CONSISTENCY.md) adds a whole-request
+barrier and verified reload evidence. Its CPU checks and portable reconstruction
+pass; actual GPU/cache behavior is unqualified and the async default is unchanged.
+
 The English IFEval loader recognizes Hugging Face `save_to_disk` directories as
 well as dataset repositories. All four English/Finnish single- and multi-turn
 IFEval loaders check their NLTK tokenizer assets before sampling. Missing or

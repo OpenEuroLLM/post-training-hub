@@ -80,10 +80,16 @@ The [reload-boundary review](../qualification/prime_rl/tensorwave/RELOAD_BOUNDAR
 confirms that frozen vLLM's `keep` mode freezes requests across weight updates;
 the current snapshots cannot distinguish mixed-token execution from observer
 boundary timing. Opus and independent source review support an explicit native
-`request_drain` candidate under T09. The local implementation passes focused CPU
-checks in a separate native worktree; final independent integration review is
-pending. The asynchronous default and existing failure guards stay unchanged.
-No new GPU qualification is claimed.
+`request_drain` candidate under T09. The [native implementation](../integrations/prime-rl/REQUEST_CONSISTENCY.md)
+is now retained at `d09e3f0`, with strict request/reload evidence, required runtime
+journals, full-engine recovery and bounded read-only reconciliation. Opus found
+evidence gaps that were corrected and independently verified. All **220 CPU
+checks** pass from a clean reconstruction of the retained patch chain: 126 focused
+native cases, 67 independent cases and 27 existing preparation cases. Lint and
+format checks pass. The [review](reviews/request-consistency.md) retains source,
+test and usability limits. The asynchronous default and existing failure guards
+stay unchanged. Actual vLLM/GPU/cache behavior remains unqualified; no site work
+was performed for this candidate. Numerical parity still fails separately.
 
 Fresh [Terra/Luna result-reading trials](reviews/matched-result-decision-trials.md)
 both preserve the failed qualification when the attractive mean improvement is

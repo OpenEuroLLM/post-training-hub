@@ -1,0 +1,2754 @@
+diff --git a/docs/advanced.md b/docs/advanced.md
+index ee5abdd..284e2e6 100644
+--- a/docs/advanced.md
++++ b/docs/advanced.md
+@@ -166,3 +166,76 @@ For expert mismatch investigation—not normal training—an opt-in fixed-forwar
+ The driver remains separate from ordinary parity capture. Start with the [request example](../examples/diagnostics/matched-attention-request.json), replacing its paths, source commit, plan hash, seed and allocated device IDs with those of a fresh enriched-observer parity capture. Clear `PRIME_RL_PARITY_PLAN`, `PRIME_RL_PARITY_OUTPUT`, and `PRIME_RL_PARITY_PHASE`, then run `prime_rl.utils.matched_attention_driver` (`prepare`, `run`, or `collect`; `trainer`/`sampler` are internal child modes) with a new output directory. Historical captures lack execution-context and decoder-layer-one fields, blocking attribution; leave them untouched.
+ 
+ CPU tests exercise the diagnostic contracts; native GPU dispatch remains unvalidated. `controls_stable` confirms repeatability only, `original_pipeline_interpretation_qualified` gates original-path attribution, and TensorWave full-model gates remain failed—none of this qualifies optimizers or ordinary RL.
++
++## Request-Consistent Filesystem Reloads
++
++Use this opt-in mode when a diagnostic requires each complete generation request
++to use one physical weight generation:
++
++```toml
++[inference]
++weight_update_consistency = "request_drain"
++request_drain_timeout_s = 300
++```
++
++The RL entrypoint derives the orchestrator client protocol from this one setting
++and selects filesystem broadcast when none is specified. Conflicting client or
++broadcast settings fail validation. For separately launched components, explicitly
++set the same mode on the server and `model.client.weight_update_consistency` in
++the orchestrator. The client checks server mode and engine lifetime before use.
++
++Requests remain concurrent. A reload closes admission, lets admitted requests
++finish while the engine continues running, pauses the empty engine, loads the
++checkpoint, validates every worker's completion, clears the prefix cache with an
++acknowledgment, and resumes. `GET /consistent/status` reports the engine lifetime,
++generation, active operation and any terminal failure. The client uses the atomic
++`POST /consistent/reload` protocol; it never falls back to legacy pause/resume.
++
++Initial support is one static inference replica and API frontend, DP1/PP1,
++filesystem full weights from a local checkpoint, and unquantized dense Qwen2,
++Qwen3, Llama, Mistral, Gemma or Gemma2 text models. Token generation must be
++nonstreaming. LoRA, speculation, KV transfer/offload, elastic pools, chat
++completion/evaluation and prefill scoring are rejected. Use a separate frozen
++endpoint for evaluation. Other generating/admin routes and websocket requests
++are blocked so they cannot bypass the request gate.
++
++Keep the initial model directory immutable from engine construction onward and
++each broadcast directory immutable for its entire load. Workers compare target
++tensor keys/shapes with the initial checkpoint, hash the source files, synchronize
++their device before acknowledging completion, and recheck the source bytes.
++These receipts identify completed load operations; they are not full
++tensor-equality measurements.
++Every TP worker currently hashes the full shared checkpoint around validation
++and loading, and the client hashes it too. This favors diagnostic verification
++over reload throughput; its filesystem cost has not been measured. Preserve the
++byte checks until any optimization is separately measured and reviewed.
++
++If an admitted request exits without terminal engine output, or a load/cache
++reset fails, the server closes admission permanently. Restart the **full engine**
++from a known complete checkpoint with a new run identity; restarting only the API
++frontend is rejected by worker ownership checks. A drain timeout before any engine
++mutation returns `not_started`; the client fails that attempt without changing its
++mode or replaying an ambiguous mutation.
++Choose environment/request deadlines that allow generation and the measured drain
++and reload time. Ordinary rollout cancellation, timeout or shutdown can therefore
++stop this diagnostic. The client reconciles a lost POST response in a separate
++bounded read-only window, including a request not yet registered by the server;
++it retains the engine/reload identity and never resends that mutation.
++
++This mode adds drain-tail latency and changes batching, RNG scheduling and rollout
++trajectories. The asynchronous default remains available. The mode appears in
++resolved configs, request observation receipts and reload receipts. Per-request
++consistency does not imply multi-turn consistency, numerical parity, successful
++training or release eligibility. Preserve the independent numerical guards and
++qualification evidence. CPU tests cover the native protocol with simulated
++engines; physical GPU/cache behavior still needs validation in a separately
++authorized GPU diagnostic. That diagnostic supplies the runtime evidence.
++The runtime requires retained observation journals with
++`PRIME_RL_OBSERVATION_DIR`, a fresh UUID in `PRIME_RL_OBSERVATION_ID`, and
++`PRIME_RL_OBSERVATION_REQUIRED=1`. Config authoring and dry-run preparation remain
++independent of those runtime variables. The final observer audit verifies the
++initial engine binding, every physical load and cache acknowledgment, and every
++started/completed request. Finish admitted requests before this final audit;
++an actively generating prefix is not closed evidence. Keep the separate live
++generation-crossing guard active during sampling. Never drop unfinished or failed
++observations to make the final audit pass.
+diff --git a/packages/prime-rl-configs/src/prime_rl/configs/inference.py b/packages/prime-rl-configs/src/prime_rl/configs/inference.py
+index e005632..8b22637 100644
+--- a/packages/prime-rl-configs/src/prime_rl/configs/inference.py
++++ b/packages/prime-rl-configs/src/prime_rl/configs/inference.py
+@@ -398,6 +398,12 @@ class InferenceConfig(BaseConfig):
+ 
+     weight_broadcast: WeightBroadcastConfig = WeightBroadcastConfig()
+ 
++    weight_update_consistency: Literal["async", "request_drain"] = "async"
++    """Keep asynchronous reloads, or drain complete requests before an atomic filesystem reload. Request draining changes scheduling; it does not establish numerical parity."""
++
++    request_drain_timeout_s: float = Field(300.0, gt=0)
++    """Maximum time to drain admitted requests before a request-consistent reload."""
++
+     kv_cache_offload: KVCacheOffloadConfig | None = None
+     """KV cache offload for inference workers, as composable CPU/disk tiers. Discriminated on ``type``: ``native`` (vLLM ``OffloadingConnector``/``TieringOffloadingSpec``, self-contained) or ``mooncake`` (per-node Mooncake distributed store). Disaggregated P/D combines the chosen connector with NIXL through ``MultiConnector``."""
+ 
+@@ -576,6 +582,30 @@ class InferenceConfig(BaseConfig):
+             "kv_connector_extra_config": {"connectors": connectors},
+         }
+ 
++    @model_validator(mode="after")
++    def validate_request_consistency(self):
++        if self.weight_update_consistency != "request_drain":
++            return self
++        if (
++            self.weight_broadcast.type != "filesystem"
++            or self.parallel.dp != 1
++            or self.api_server_count != 1
++            or self.data_parallel_size_local not in (None, 1)
++            or self.deployment.type != "single_node"
++            or self.enable_lora
++            or self.quantization
++            or self.enable_expert_parallel
++            or self.enable_eplb
++            or self.enable_dbo
++            or self.use_pd_kv_transfer
++            or self.kv_cache_offload
++        ):
++            raise ValueError(
++                "request_drain requires one API/replica, DP1, filesystem full weights, unquantized dense text, without LoRA or KV transfer"
++            )
++        validate_request_drain_args(self.to_vllm(), self.vllm_extra)
++        return self
++
+     def to_vllm(self) -> Namespace:
+         """Convert InferenceConfig to vLLM-compatible Namespace."""
+         namespace = Namespace()
+@@ -611,6 +641,8 @@ class InferenceConfig(BaseConfig):
+             "enable_eplb": "enable_eplb",
+             "enable_dbo": "enable_dbo",
+             "seed": "seed",
++            "weight_update_consistency": "weight_update_consistency",
++            "request_drain_timeout_s": "request_drain_timeout_s",
+         }
+ 
+         for config_key, vllm_key in to_vllm.items():
+@@ -671,3 +703,32 @@ class InferenceConfig(BaseConfig):
+                 delattr(namespace, "rope_scaling")
+ 
+         return namespace
++
++
++def validate_request_drain_args(namespace: Namespace, overrides: dict | None = None) -> None:
++    """Validate final engine arguments as well as the authored native configuration."""
++    values = {**vars(namespace), **(overrides or {})}
++    for field, expected in (("data_parallel_size", 1), ("pipeline_parallel_size", 1), ("api_server_count", 1)):
++        if values.get(field, expected) != expected:
++            raise ValueError(f"request_drain requires {field}={expected}")
++    if values.get("data_parallel_size_local") not in (None, 1):
++        raise ValueError("request_drain requires a single local replica")
++    forbidden = (
++        "headless",
++        "enable_lora",
++        "quantization",
++        "speculative_config",
++        "kv_transfer_config",
++        "enable_expert_parallel",
++        "enable_eplb",
++        "enable_dbo",
++        "enable_return_routed_experts",
++        "enable_sleep_mode",
++        "enable_prompt_embeds",
++        "enable_mm_embeds",
++    )
++    for field in forbidden:
++        if values.get(field):
++            raise ValueError(f"request_drain does not support {field}")
++    if values.get("weight_update_consistency", "request_drain") != "request_drain":
++        raise ValueError("vLLM overrides cannot change native weight_update_consistency")
+diff --git a/packages/prime-rl-configs/src/prime_rl/configs/rl.py b/packages/prime-rl-configs/src/prime_rl/configs/rl.py
+index 2ce967e..8915054 100644
+--- a/packages/prime-rl-configs/src/prime_rl/configs/rl.py
++++ b/packages/prime-rl-configs/src/prime_rl/configs/rl.py
+@@ -349,7 +349,11 @@ class RLConfig(BaseConfig):
+         server is configured (NCCL requires a running inference pool).
+         """
+         if self.weight_broadcast is None:
+-            if self.trainer.model.lora is not None or self.inference is None:
++            if (
++                self.trainer.model.lora is not None
++                or self.inference is None
++                or self.inference.weight_update_consistency == "request_drain"
++            ):
+                 self.weight_broadcast = SharedWeightBroadcastConfig(type="filesystem")
+             else:
+                 self.weight_broadcast = SharedWeightBroadcastConfig()
+@@ -764,3 +768,31 @@ class RLConfig(BaseConfig):
+         return self
+ 
+     ### Warnings
++
++    @model_validator(mode="after")
++    def setup_request_consistency(self):
++        client = self.orchestrator.model.client
++        if self.inference is not None:
++            mode = self.inference.weight_update_consistency
++            if client.weight_update_consistency is not None and client.weight_update_consistency != mode:
++                raise ValueError("orchestrator client and inference weight_update_consistency differ")
++            client.weight_update_consistency = mode
++            self.inference.validate_request_consistency()
++        if client.weight_update_consistency == "request_drain":
++            client.validate_request_consistency()
++            if (
++                client.is_elastic
++                or client.router_url
++                or len(client.base_url) != 1
++                or client.dp_rank_count != 1
++                or (client.admin_base_url is not None and len(client.admin_base_url) != 1)
++                or self.orchestrator.weight_broadcast.type != "filesystem"
++                or self.trainer.model.lora is not None
++                or (self.deployment.type == "multi_node" and self.deployment.num_infer_replicas != 1)
++            ):
++                raise ValueError("request_drain requires one static filesystem inference replica without LoRA")
++            if self.orchestrator.eval is not None:
++                raise ValueError(
++                    "request_drain supports token training requests; use a separate frozen endpoint for chat evaluation"
++                )
++        return self
+diff --git a/packages/prime-rl-configs/src/prime_rl/configs/shared.py b/packages/prime-rl-configs/src/prime_rl/configs/shared.py
+index 860736d..d315072 100644
+--- a/packages/prime-rl-configs/src/prime_rl/configs/shared.py
++++ b/packages/prime-rl-configs/src/prime_rl/configs/shared.py
+@@ -120,6 +120,9 @@ class ElasticConfig(BaseConfig):
+ 
+ 
+ class ClientConfig(BaseConfig):
++    weight_update_consistency: Literal["async", "request_drain"] | None = None
++    """Derived from inference.weight_update_consistency by RLConfig. Set explicitly for a separately launched request-consistent server."""
++
+     wait_for_ready_timeout: int = 1800
+     """Seconds to wait at startup for the inference pool to become ready. Applies to both the static health check and elastic DNS-based discovery."""
+ 
+@@ -158,6 +161,22 @@ class ClientConfig(BaseConfig):
+         """Check if elastic mode is enabled."""
+         return self.elastic is not None
+ 
++    def validate_request_consistency(self) -> None:
++        if self.weight_update_consistency != "request_drain":
++            return
++        if (
++            self.is_elastic
++            or self.router_url
++            or self.dp_rank_count != 1
++            or len(self.base_url) != 1
++            or (self.admin_base_url is not None and len(self.admin_base_url) != 1)
++        ):
++            raise ValueError("request_drain requires one direct static inference endpoint")
++        if self.admin_base_url is not None:
++            normalize = lambda url: url.rstrip("/").removesuffix("/v1")
++            if normalize(self.admin_base_url[0]) != normalize(self.base_url[0]):
++                raise ValueError("request_drain generation and admin URLs must address the same direct endpoint")
++
+ 
+ class LogConfig(BaseConfig):
+     level: str = Field(default_factory=lambda: os.environ.get("PRIME_LOG_LEVEL", "info"))
+diff --git a/skills/training/start-run/SKILL.md b/skills/training/start-run/SKILL.md
+index a8f04fa..8556de3 100644
+--- a/skills/training/start-run/SKILL.md
++++ b/skills/training/start-run/SKILL.md
+@@ -76,6 +76,19 @@ uv run sft @ examples/basic/reverse-text/sft.toml --dry-run
+ 
+ ## `inference` — vLLM server
+ 
++For a filesystem diagnostic that requires one physical weight generation per
++request, set `inference.weight_update_consistency = "request_drain"` in the RL
++config. The combined config derives the client protocol and rejects conflicting
++settings. Read the [request-consistent reload contract](../../../docs/advanced.md#request-consistent-filesystem-reloads)
++before using it: support is deliberately restricted, cancellation without terminal
++output requires a fresh full engine, and passing this protocol does not establish
++numerical parity. Do not repair a failed attempt by relaxing its generation guard
++or changing dtypes. Preserve failed evidence and start a new engine/run identity.
++The runtime requires a writable `PRIME_RL_OBSERVATION_DIR`, fresh UUID
++`PRIME_RL_OBSERVATION_ID`, and `PRIME_RL_OBSERVATION_REQUIRED=1`; config authoring
++does not. Finish admitted requests before the strict final observer audit. Its
++closed-evidence checks must not replace the separate live crossing guard.
++
+ OpenAI-compatible API plus prime-rl custom endpoints (`/update_weights`, `/load_lora_adapter`, `/init_broadcaster`). Always use this entrypoint — never `vllm serve` directly.
+ 
+ ```bash
+diff --git a/src/prime_rl/inference/request_consistency.py b/src/prime_rl/inference/request_consistency.py
+new file mode 100644
+index 0000000..e3c481c
+--- /dev/null
++++ b/src/prime_rl/inference/request_consistency.py
+@@ -0,0 +1,264 @@
++"""Native serving adapters for the opt-in complete-request reload contract."""
++
++import json
++from dataclasses import asdict
++from pathlib import Path
++
++from prime_rl.utils.request_consistency import ReloadRequest
++from prime_rl.utils.rl_observation import (
++    audit,
++    checkpoint_manifest,
++    emit,
++    require_request_consistency_observation,
++    unchanged_manifest,
++    validate_workers,
++)
++
++
++def checkpoint_schema(path):
++    from safetensors import safe_open
++
++    schema = {}
++    locations = {}
++    for shard in sorted(Path(path).glob("*.safetensors")):
++        with safe_open(shard, framework="pt", device="cpu") as tensors:
++            for name in tensors.keys():
++                if name in schema:
++                    raise ValueError(f"Duplicate checkpoint tensor: {name}")
++                schema[name] = tensors.get_slice(name).get_shape()
++                locations[name] = shard.name
++    if not schema:
++        raise ValueError("Request-consistent checkpoint has no tensors")
++    index = Path(path) / "model.safetensors.index.json"
++    if index.exists() and json.loads(index.read_text()).get("weight_map") != locations:
++        raise ValueError("Checkpoint index does not match its tensor-to-shard mapping")
++    return schema
++
++
++def validate_worker_support(worker):
++    config = worker.vllm_config
++    parallel = config.parallel_config
++    model = config.model_config
++    hf = model.hf_config
++    dense_types = {"qwen3", "qwen2", "llama", "mistral", "gemma", "gemma2"}
++    if (
++        parallel.data_parallel_size != 1
++        or parallel.pipeline_parallel_size != 1
++        or config.lora_config
++        or config.speculative_config
++        or config.kv_transfer_config
++        or model.quantization
++        or getattr(hf, "quantization_config", None)
++        or hf.model_type not in dense_types
++        or any(getattr(hf, field, 0) for field in ("num_experts", "num_local_experts", "n_routed_experts"))
++    ):
++        raise ValueError(
++            "request_drain requires an unquantized dense text model, DP1/PP1, without LoRA/speculation/KV transfer"
++        )
++
++
++def worker_consistency_state(worker):
++    validate_worker_support(worker)
++    state = getattr(worker, "_request_consistency_state", None)
++    if state is None:
++        worker.request_consistency_synchronize()
++        source = checkpoint_manifest(worker.model_runner.model_config.model)
++        worker._request_consistency_schema = checkpoint_schema(source["directory"])
++        unchanged_manifest(source)
++        state = {
++            "rank": worker.rank,
++            "tensor_parallel_size": worker.vllm_config.parallel_config.tensor_parallel_size,
++            "generation": 0,
++            "checkpoint_sha256": source["content_sha256"],
++            "weight_dir": source["directory"],
++            "reload_id": None,
++            "owner": None,
++            "complete": True,
++        }
++        worker._request_consistency_state = state
++    if state["complete"] is not True:
++        raise RuntimeError("Incomplete request-consistent load; restart the full engine")
++    return dict(state)
++
++
++def bind_worker(worker, owner):
++    before = worker_consistency_state(worker)
++    if before["owner"] is not None or before["generation"] != 0:
++        raise RuntimeError("Worker already belongs to an API lifetime; restart the full engine")
++    if not isinstance(owner, str) or not owner:
++        raise ValueError("Missing API lifetime identity")
++    worker._request_consistency_state = {**before, "owner": owner}
++    return dict(worker._request_consistency_state)
++
++
++def reload_worker(worker, payload, owner):
++    request = ReloadRequest(**payload)
++    before = worker_consistency_state(worker)
++    if before["owner"] != owner or owner is None:
++        raise ValueError("Worker belongs to a different API lifetime")
++    if before["generation"] != request.expected_generation:
++        raise ValueError("Worker generation differs from the requested predecessor")
++    manifest = checkpoint_manifest(request.weight_dir)
++    if manifest["content_sha256"] != request.checkpoint_sha256:
++        raise ValueError("Worker checkpoint bytes differ from the reload identity")
++    if checkpoint_schema(request.weight_dir) != worker._request_consistency_schema:
++        raise ValueError("Reload tensor keys/shapes differ from the complete initial checkpoint")
++    unchanged_manifest(manifest)
++    worker._request_consistency_state = {**before, "complete": False}
++    worker.update_weights_from_path(request.weight_dir)
++    worker.request_consistency_synchronize()
++    unchanged_manifest(manifest)
++    state = {
++        **before,
++        "generation": request.expected_generation + 1,
++        "checkpoint_sha256": request.checkpoint_sha256,
++        "weight_dir": manifest["directory"],
++        "reload_id": request.reload_id,
++        "complete": True,
++    }
++    worker._request_consistency_state = state
++    return dict(state)
++
++
++def validate_worker_states(states, *, generation, request=None, owner=None):
++    if not isinstance(states, list) or not states:
++        raise ValueError("Missing physical worker completion states")
++    sizes = {row["tensor_parallel_size"] for row in states}
++    if len(sizes) != 1 or sizes != {len(states)} or {row["rank"] for row in states} != set(range(len(states))):
++        raise ValueError("Physical completion states do not cover all tensor-parallel ranks")
++    if any(row["complete"] is not True or row["generation"] != generation for row in states):
++        raise ValueError("Workers disagree on the completed physical generation")
++    if len({row["checkpoint_sha256"] for row in states}) != 1:
++        raise ValueError("Workers disagree on the loaded checkpoint")
++    if owner is not None and any(row["owner"] != owner for row in states):
++        raise ValueError("Workers belong to a different API lifetime")
++    if request is not None:
++        if any(
++            row["checkpoint_sha256"] != request.checkpoint_sha256
++            or row["weight_dir"] != str(Path(request.weight_dir).resolve())
++            or row["reload_id"] != request.reload_id
++            for row in states
++        ):
++            raise ValueError("Physical completion states do not bind this reload")
++    return generation
++
++
++class VllmReloadPort:
++    def __init__(self, engine, owner):
++        self.engine = engine
++        self.owner = owner
++
++    async def initialize(self):
++        require_request_consistency_observation()
++        states = await self.engine.collective_rpc("request_consistency_bind", args=(self.owner,))
++        validate_worker_states(states, generation=0, owner=self.owner)
++        self._require_empty_frontend()
++        observed = await self._observed_workers(states)
++        self.previous_reload_receipt = audit(
++            lambda: emit(
++                "request_consistency_initialized",
++                weight_update_consistency="request_drain",
++                engine_id=self.owner,
++                workers=states,
++                observed_workers=observed,
++            )
++        )
++
++    async def _observed_workers(self, physical):
++        observed = await self.engine.collective_rpc("rl_observation_state")
++        if validate_workers(observed) != len(physical):
++            raise ValueError("Observed worker set differs from the physical engine")
++        by_rank = {worker["rank"]: worker for worker in physical}
++        for worker in observed:
++            bound = by_rank[worker["rank"]]
++            if (
++                worker["generation"] != bound["generation"]
++                or worker["checkpoint"]["content_sha256"] != bound["checkpoint_sha256"]
++                or worker["checkpoint"]["directory"] != bound["weight_dir"]
++                or not worker.get("receipt")
++            ):
++                raise ValueError("Observed worker does not bind the completed physical state")
++        return observed
++
++    def _require_empty_frontend(self):
++        requests = self.engine.output_processor.request_states
++        if not isinstance(requests, dict) or requests:
++            raise RuntimeError("Unexpected engine requests outside request-consistency leases")
++
++    async def fence(self):
++        self._require_empty_frontend()
++        await self.engine.pause_generation(mode="wait", clear_cache=False)
++        self._require_empty_frontend()
++
++    async def load(self, request):
++        states = await self.engine.collective_rpc(
++            "request_consistent_update_weights", args=(asdict(request), self.owner)
++        )
++        generation = validate_worker_states(
++            states, generation=request.expected_generation + 1, request=request, owner=self.owner
++        )
++        observed = await self._observed_workers(states)
++        self.completed_load = {
++            "request": asdict(request),
++            "workers": states,
++            "observed_workers": observed,
++            "generation": generation,
++        }
++        return generation
++
++    async def reset_cache(self):
++        self.cache_reset_ack = await self.engine.reset_prefix_cache(reset_running_requests=False, reset_connector=True)
++        return self.cache_reset_ack
++
++    async def resume(self):
++        await self.engine.resume_generation()
++        self.previous_reload_receipt = audit(
++            lambda: emit(
++                "request_consistent_reload_completed",
++                weight_update_consistency="request_drain",
++                engine_id=self.owner,
++                previous_reload_receipt=self.previous_reload_receipt,
++                cache_reset=self.cache_reset_ack,
++                **self.completed_load,
++            )
++        )
++
++
++def validate_token_request(request, lora_request=None):
++    if (
++        request.stream
++        or request.features
++        or lora_request is not None
++        or getattr(request, "kv_transfer_params", None) is not None
++    ):
++        raise ValueError("request_drain supports only nonstreaming text requests without LoRA or KV transfer")
++
++
++class RequestConsistencyRoutes:
++    """Default-deny prevents upstream generating/admin routes bypassing the gate."""
++
++    ALLOWED = {
++        ("GET", "/health"),
++        ("GET", "/liveness"),
++        ("GET", "/v1/models"),
++        ("GET", "/metrics"),
++        ("GET", "/consistent/status"),
++        ("POST", "/inference/v1/generate"),
++        ("POST", "/consistent/reload"),
++    }
++
++    def __init__(self, app):
++        self.app = app
++
++    async def __call__(self, scope, receive, send):
++        if scope["type"] == "websocket":
++            await send({"type": "websocket.close", "code": 1008})
++            return
++        if scope["type"] == "http" and (scope["method"], scope["path"]) not in self.ALLOWED:
++            body = json.dumps({"error": "Endpoint is unsupported with request_drain consistency"}).encode()
++            await send(
++                {"type": "http.response.start", "status": 409, "headers": [(b"content-type", b"application/json")]}
++            )
++            await send({"type": "http.response.body", "body": body})
++            return
++        await self.app(scope, receive, send)
+diff --git a/src/prime_rl/inference/vllm/server.py b/src/prime_rl/inference/vllm/server.py
+index 38b7647..2f51c67 100644
+--- a/src/prime_rl/inference/vllm/server.py
++++ b/src/prime_rl/inference/vllm/server.py
+@@ -3,7 +3,7 @@ from argparse import Namespace
+ from typing import Any
+ 
+ import uvloop
+-from fastapi import APIRouter, Request
++from fastapi import APIRouter, HTTPException, Request
+ from fastapi.responses import JSONResponse
+ from starlette.datastructures import State
+ from vllm.engine.protocol import EngineClient
+@@ -15,7 +15,7 @@ from vllm.entrypoints.serve.lora.protocol import LoadLoRAAdapterRequest
+ from vllm.logger import init_logger
+ from vllm.utils.argparse_utils import FlexibleArgumentParser
+ 
+-from prime_rl.configs.inference import InferenceConfig
++from prime_rl.configs.inference import InferenceConfig, validate_request_drain_args
+ from prime_rl.utils.logger import get_logger
+ from prime_rl.utils.parity_capture import digest, reload_sampler, require, settings
+ 
+@@ -58,6 +58,40 @@ logger = init_logger("vllm.entrypoints.openai.api_server")
+ router = APIRouter()
+ 
+ 
++@router.get("/consistent/status")
++async def consistency_status(request: Request, reload_id: str | None = None):
++    gate = getattr(request.app.state, "request_consistency", None)
++    if gate is None:
++        return {"mode": "async"}
++    return {**gate.status(reload_id), "engine_id": request.app.state.consistency_engine_id}
++
++
++@router.post("/consistent/reload")
++async def consistent_reload(request: Request):
++    from prime_rl.utils.request_consistency import ConsistencyPoisoned, InvalidReload, ReloadConflict, ReloadRequest
++
++    gate = getattr(request.app.state, "request_consistency", None)
++    if gate is None:
++        raise HTTPException(409, "Server is not configured for request_drain")
++    data = await request.json()
++    if not isinstance(data, dict) or data.pop("engine_id", None) != request.app.state.consistency_engine_id:
++        raise HTTPException(409, "Reload targets a different engine lifetime")
++    try:
++        result = await gate.reload(ReloadRequest(**data))
++        return {
++            **result,
++            "mode": "request_drain",
++            "state": gate.status()["state"],
++            "engine_id": request.app.state.consistency_engine_id,
++        }
++    except (InvalidReload, TypeError) as error:
++        raise HTTPException(422, str(error)) from error
++    except ReloadConflict as error:
++        raise HTTPException(409, str(error)) from error
++    except ConsistencyPoisoned as error:
++        raise HTTPException(503, str(error)) from error
++
++
+ def engine_client(request: Request) -> EngineClient:
+     return request.app.state.engine_client
+ 
+@@ -102,7 +136,9 @@ async def update_weights(request: Request):
+ async def parity_update_weights(request: Request):
+     selected = settings()
+     data = await request.json()
+-    require(selected is not None and data.get("plan") == digest(selected[0]), "weight update belongs to another parity plan")
++    require(
++        selected is not None and data.get("plan") == digest(selected[0]), "weight update belongs to another parity plan"
++    )
+     return await update_weights(request)
+ 
+ 
+@@ -183,6 +219,19 @@ async def custom_init_app_state(
+     await init_app_state(engine_client, state, args, supported_tasks)
+ 
+     state.liveness_timeout_seconds = args.liveness_timeout_seconds
++    if getattr(args, "weight_update_consistency", "async") == "request_drain":
++        import uuid
++
++        from prime_rl.inference.request_consistency import VllmReloadPort
++        from prime_rl.utils.request_consistency import RequestConsistency
++
++        if settings() is not None:
++            raise ValueError("request_drain cannot share an engine with isolated parity capture")
++        state.consistency_engine_id = str(uuid.uuid4())
++        port = VllmReloadPort(engine_client, state.consistency_engine_id)
++        await port.initialize()
++        state.request_consistency = RequestConsistency(port, args.request_drain_timeout_s)
++        logger.info("Request-consistent inference engine initialized: %s", state.consistency_engine_id)
+ 
+     # Swap in our ServingTokens subclass for /inference/v1/generate so the
+     # X-data-parallel-rank header and routed_experts response field — both
+@@ -193,6 +242,8 @@ async def custom_init_app_state(
+         upstream = state.serving_tokens
+         prime_serving = object.__new__(PrimeRlServingTokens)
+         prime_serving.__dict__.update(upstream.__dict__)
++        prime_serving.request_consistency = getattr(state, "request_consistency", None)
++        prime_serving.consistency_engine_id = getattr(state, "consistency_engine_id", None)
+         state.serving_tokens = prime_serving
+ 
+ 
+@@ -208,6 +259,10 @@ def custom_build_app(args: Namespace, supported_tasks: tuple, model_config=None)
+     """
+     app = _original_build_app(args, supported_tasks, model_config)
+     app.include_router(router)
++    if getattr(args, "weight_update_consistency", "async") == "request_drain":
++        from prime_rl.inference.request_consistency import RequestConsistencyRoutes
++
++        app.add_middleware(RequestConsistencyRoutes)
+     return app
+ 
+ 
+@@ -235,8 +290,10 @@ def resolve_server_args(config: InferenceConfig, vllm_extra: dict[str, Any] | No
+     if vllm_extra:
+         for key, value in vllm_extra.items():
+             if key == "additional_config" and (config.enable_hf_qwen3_rms_norm or config.preserve_hf_qwen3_ops):
+-                for name, enabled in (("hf_qwen3_rms_norm", config.enable_hf_qwen3_rms_norm),
+-                                      ("preserve_hf_qwen3_ops", config.preserve_hf_qwen3_ops)):
++                for name, enabled in (
++                    ("hf_qwen3_rms_norm", config.enable_hf_qwen3_rms_norm),
++                    ("preserve_hf_qwen3_ops", config.preserve_hf_qwen3_ops),
++                ):
+                     if enabled and value.get(name, True) is not True:
+                         raise ValueError(f"vllm_extra cannot disable {name}")
+                 value = {**getattr(namespace, "additional_config", {}), **value}
+@@ -247,6 +304,10 @@ def resolve_server_args(config: InferenceConfig, vllm_extra: dict[str, Any] | No
+     args = parser.parse_args(args=[], namespace=namespace)
+     assert args is not None
+     validate_parsed_serve_args(args)
++    if config.weight_update_consistency == "request_drain":
++        validate_request_drain_args(args)
++    elif getattr(args, "weight_update_consistency", "async") != "async":
++        raise ValueError("Select request_drain in native configuration, not vllm_extra")
+ 
+     # Set the worker extension class based on the broadcast backend
+     args.worker_extension_cls = WORKER_EXTENSION_CLS[config.weight_broadcast.type]
+diff --git a/src/prime_rl/inference/vllm/serving_tokens.py b/src/prime_rl/inference/vllm/serving_tokens.py
+index fa7379d..db2fbf9 100644
+--- a/src/prime_rl/inference/vllm/serving_tokens.py
++++ b/src/prime_rl/inference/vllm/serving_tokens.py
+@@ -27,6 +27,7 @@ delegates to upstream so we track future vLLM changes for free.
+ from __future__ import annotations
+ 
+ from collections.abc import AsyncGenerator, AsyncIterable
++from contextlib import nullcontext
+ from functools import cached_property
+ from typing import Any
+ 
+@@ -192,6 +193,14 @@ class PrimeRlServingTokens(ServingTokens):
+ 
+         lora_request = self._maybe_get_adapters(request, supports_default_mm_loras=True)
+         model_name = self.models.model_name(lora_request)
++        gate = getattr(self, "request_consistency", None)
++        if gate is not None:
++            from prime_rl.inference.request_consistency import validate_token_request
++
++            try:
++                validate_token_request(request, lora_request)
++            except ValueError as error:
++                return self.create_error_response(str(error))
+ 
+         request_id = f"generate-tokens-{self._base_request_id(raw_request, request.request_id)}"
+         request_metadata = RequestResponseMetadata(request_id=request_id)
+@@ -283,38 +292,53 @@ class PrimeRlServingTokens(ServingTokens):
+         parity_journal = await sampler_begin(self.engine_client, request, raw_request, sampling_params, lora_request)
+ 
+         try:
+-            observation_context = await request_started(self.engine_client, request, request_id, lora_request)
+-            result_generator = self.engine_client.generate(
+-                engine_input,
+-                sampling_params,
+-                request_id,
+-                lora_request=lora_request,
+-                trace_headers=trace_headers,
+-                priority=request.priority,
+-                data_parallel_rank=self._get_data_parallel_rank(raw_request),
+-            )
++            async with gate.request() if gate is not None else nullcontext(None) as lease:
++                consistency = (
++                    None
++                    if gate is None
++                    else {
++                        "weight_update_consistency": "request_drain",
++                        "consistency_generation": gate.status()["current_generation"],
++                        "consistency_engine_id": self.consistency_engine_id,
++                    }
++                )
++                observation_context = await request_started(
++                    self.engine_client, request, request_id, lora_request, consistency=consistency
++                )
++                result_generator = self.engine_client.generate(
++                    engine_input,
++                    sampling_params,
++                    request_id,
++                    lora_request=lora_request,
++                    trace_headers=trace_headers,
++                    priority=request.priority,
++                    data_parallel_rank=self._get_data_parallel_rank(raw_request),
++                )
+ 
+-            if request.stream:
+-                # Streaming path: defer to upstream — prime-RL's renderer client
+-                # only consumes the full response, so adding routed_experts to the
+-                # streaming choice schema is unnecessary churn.
+-                return self.serve_tokens_stream_generator(
++                if request.stream:
++                    # Streaming path: defer to upstream — prime-RL's renderer client
++                    # only consumes the full response, so adding routed_experts to the
++                    # streaming choice schema is unnecessary churn.
++                    return self.serve_tokens_stream_generator(
++                        request,
++                        result_generator,
++                        request_id,
++                        model_name,
++                        request_metadata,
++                    )
++
++                if lease is not None:
++                    lease.mark_submitted()
++                return await self.serve_tokens_full_generator(
+                     request,
+                     result_generator,
+                     request_id,
+                     model_name,
+                     request_metadata,
++                    parity_journal=parity_journal,
++                    observation_context=observation_context,
++                    request_lease=lease,
+                 )
+-
+-            return await self.serve_tokens_full_generator(
+-                request,
+-                result_generator,
+-                request_id,
+-                model_name,
+-                request_metadata,
+-                parity_journal=parity_journal,
+-                observation_context=observation_context,
+-            )
+         except BaseException as error:
+             if parity_journal is not None:
+                 parity_journal.fail(error)
+@@ -333,6 +357,7 @@ class PrimeRlServingTokens(ServingTokens):
+         request_metadata: RequestResponseMetadata,
+         parity_journal=None,
+         observation_context=None,
++        request_lease=None,
+     ) -> ErrorResponse | GenerateResponse:
+         # Capture routed_experts as vLLM streams request outputs, then post-process
+         # the final response into our GenerateResponse subclass so the encoded
+@@ -357,6 +382,13 @@ class PrimeRlServingTokens(ServingTokens):
+             request, result_generator, request_id, model_name, request_metadata
+         )
+ 
++        if (
++            request_lease is not None
++            and final_capture.final_res is not None
++            and final_capture.final_res.finished is True
++        ):
++            request_lease.mark_terminal()
++
+         if not isinstance(response, GenerateResponse):
+             if parity_journal is not None:
+                 parity_journal.fail("native generation returned an error response")
+diff --git a/src/prime_rl/inference/vllm/worker/filesystem.py b/src/prime_rl/inference/vllm/worker/filesystem.py
+index 6e0f16f..369be9a 100644
+--- a/src/prime_rl/inference/vllm/worker/filesystem.py
++++ b/src/prime_rl/inference/vllm/worker/filesystem.py
+@@ -34,6 +34,26 @@ class FileSystemWeightUpdateWorker(Worker):
+         """No-op RPC used by the API server liveness endpoint."""
+         return None
+ 
++    def request_consistency_state(self) -> dict:
++        from prime_rl.inference.request_consistency import worker_consistency_state
++
++        return worker_consistency_state(self)
++
++    def request_consistency_synchronize(self) -> None:
++        import torch
++
++        torch.cuda.synchronize(self.device)
++
++    def request_consistency_bind(self, owner: str) -> dict:
++        from prime_rl.inference.request_consistency import bind_worker
++
++        return bind_worker(self, owner)
++
++    def request_consistent_update_weights(self, payload: dict, owner: str) -> dict:
++        from prime_rl.inference.request_consistency import reload_worker
++
++        return reload_worker(self, payload, owner)
++
+     def update_weights_from_path(
+         self, weight_path: str, capture_phase: str | None = None, load_nonce: str | None = None
+     ) -> dict | None:
+diff --git a/src/prime_rl/utils/client.py b/src/prime_rl/utils/client.py
+index 6468916..411b379 100644
+--- a/src/prime_rl/utils/client.py
++++ b/src/prime_rl/utils/client.py
+@@ -139,6 +139,21 @@ class StaticInferencePool:
+         )
+         self._eval_clients = setup_clients(client_config, client_type=eval_client_type)
+         self._admin_clients = setup_admin_clients(client_config)
++        self._consistency = None
++        if client_config.weight_update_consistency == "request_drain":
++            client_config.validate_request_consistency()
++            from prime_rl.utils.request_consistency_client import RequestConsistencyClient
++
++            if (
++                client_config.is_elastic
++                or client_config.router_url
++                or client_config.dp_rank_count != 1
++                or len(client_config.base_url) != 1
++                or len(self._admin_clients) != 1
++                or train_client_type != "renderer"
++            ):
++                raise ValueError("request_drain requires one static token-generation client and one admin endpoint")
++            self._consistency = RequestConsistencyClient(self._admin_clients[0])
+         self._skip_model_check = client_config.skip_model_check
+         self._wait_for_ready_timeout = client_config.wait_for_ready_timeout
+         self._eval_cycle = cycle(self._eval_clients)
+@@ -161,6 +176,8 @@ class StaticInferencePool:
+         return self._eval_clients
+ 
+     async def get_eval_client(self) -> vf.ClientConfig:
++        if self._consistency is not None:
++            raise ValueError("request_drain does not serve chat evaluation; use a separate frozen endpoint")
+         return next(self._eval_cycle)
+ 
+     async def select_train_client(self, load: Mapping[ClientIdentity, int]) -> vf.ClientConfig:
+@@ -173,13 +190,22 @@ class StaticInferencePool:
+             self._admin_clients, timeout=timeout if timeout is not None else self._wait_for_ready_timeout
+         )
+         await maybe_check_has_model(self._admin_clients, model_name, skip_model_check=self._skip_model_check)
++        if self._consistency is not None:
++            await self._consistency.initialize()
+ 
+     async def update_weights(self, weight_dir: Path | None, lora_name: str | None = None, step: int = 0) -> None:
++        if self._consistency is not None:
++            if weight_dir is None or lora_name is not None:
++                raise ValueError("request_drain requires a complete filesystem checkpoint without LoRA")
++            await self._consistency.reload(weight_dir, step)
++            return
+         await update_weights(self._admin_clients, weight_dir, lora_name=lora_name, step=step)
+ 
+     async def score(self, token_ids: list[int]) -> list[float]:
+         """Prefill-score ``token_ids`` under this pool's model (one logprob per
+         token, 0.0 for the leading token). Delegates to the shared scorer."""
++        if self._consistency is not None:
++            raise ValueError("request_drain does not serve prefill scoring; use a separate frozen endpoint")
+         return await self._scorer.score(self.train_clients, self.model_name, token_ids)
+ 
+     async def stop(self) -> None:
+@@ -196,6 +222,8 @@ async def setup_inference_pool(
+ ) -> InferencePool:
+     """Create an inference pool from config (static or elastic)."""
+     if client_config.is_elastic:
++        if client_config.weight_update_consistency == "request_drain":
++            raise ValueError("request_drain does not support elastic inference pools")
+         from prime_rl.utils.elastic import ElasticInferencePool
+ 
+         return await ElasticInferencePool.from_config(
+@@ -348,8 +376,8 @@ def _is_retryable_admin_error(exception: BaseException) -> bool:
+ # Per-attempt read timeout for admin ops, overridable per call. The admin
+ # AsyncClient uses `timeout=None`, so without this a stuck server would hang the
+ # weight update forever: the read timeout converts a hang into a TimeoutException
+-# that tenacity retries. Sized for `/pause`, which drains in-flight requests
+-# (mode="keep") and so can legitimately take a while.
++# that tenacity retries. `/pause` freezes requests using mode="keep";
++# it waits for in-flight engine work, not whole-request completion.
+ ADMIN_TIMEOUT_S = 300.0
+ # `/update_weights` runs a collective NCCL receive across all DP workers, which
+ # can take longer than the other admin ops.
+@@ -377,7 +405,7 @@ async def _admin_post(client: AsyncClient, path: str, *, timeout_s: float = ADMI
+ 
+ 
+ async def _pause_engines(admin_clients: list[AsyncClient], *, step: int) -> None:
+-    """Pause all inference engines, waiting for in-flight requests to drain."""
++    """Freeze inference requests while in-flight engine work settles."""
+     logger = get_logger()
+     logger.info(f"Updating policy in-flight to v{step}")
+     await asyncio.gather(
+@@ -405,7 +433,7 @@ async def update_weights(
+ ) -> None:
+     """Update weights on static inference servers.
+ 
+-    Pauses all engines first to drain in-flight requests, then performs the
++    Freezes requests on all engines, then performs the
+     weight update, then resumes. This ensures all DP workers are idle and can
+     participate in the collective weight transfer.
+ 
+diff --git a/src/prime_rl/utils/request_consistency.py b/src/prime_rl/utils/request_consistency.py
+new file mode 100644
+index 0000000..d609d6c
+--- /dev/null
++++ b/src/prime_rl/utils/request_consistency.py
+@@ -0,0 +1,240 @@
++"""Opt-in request leases and server-owned filesystem reload transactions.
++
++One event loop and one API frontend own this service. The engine adapter must
++prove its physical load and cache acknowledgments; this module owns ordering.
++A poisoned service requires a fresh engine loaded from a complete checkpoint.
++"""
++
++import asyncio
++import copy
++import math
++from contextlib import asynccontextmanager
++from dataclasses import asdict, dataclass
++from typing import Protocol
++
++
++class ConsistencyPoisoned(RuntimeError):
++    """Engine state is ambiguous; an API-only restart is not recovery."""
++
++
++class ReloadConflict(ValueError):
++    """A reload identity, payload or expected generation conflicts."""
++
++
++class InvalidReload(ValueError):
++    """The requested operation is not a complete immutable identity."""
++
++
++@dataclass(frozen=True)
++class ReloadRequest:
++    reload_id: str
++    weight_dir: str
++    checkpoint_sha256: str
++    step: int
++    expected_generation: int
++
++    def __post_init__(self):
++        for name in ("reload_id", "weight_dir"):
++            value = getattr(self, name)
++            if type(value) is not str or not value.strip():
++                raise InvalidReload(f"{name} must be a nonempty string")
++        if (
++            type(self.checkpoint_sha256) is not str
++            or len(self.checkpoint_sha256) != 64
++            or any(c not in "0123456789abcdef" for c in self.checkpoint_sha256)
++        ):
++            raise InvalidReload("checkpoint_sha256 must be a lowercase SHA256 digest")
++        if any(type(v) is not int or v < 0 for v in (self.step, self.expected_generation)):
++            raise InvalidReload("step and expected_generation must be nonnegative integers")
++
++
++class ReloadPort(Protocol):
++    async def fence(self) -> None:
++        """Prove no unexpected engine requests remain and pause it."""
++
++    async def load(self, request: ReloadRequest) -> int:
++        """Validate all physical completion receipts; return their generation."""
++
++    async def reset_cache(self) -> bool:
++        """Acknowledge complete invalidation of the supported request caches."""
++
++    async def resume(self) -> None:
++        """Resume the engine after the completed load and cache reset."""
++
++
++class RequestLease:
++    def __init__(self):
++        self._submitted = False
++        self._terminal = False
++        self._closed = False
++
++    def mark_submitted(self) -> None:
++        """Call before the first operation that may submit work to the engine."""
++        if self._closed or self._submitted:
++            raise RuntimeError("Request lease was already submitted or closed")
++        self._submitted = True
++
++    def mark_terminal(self) -> None:
++        """Call only after observing native terminal output, never on abort enqueue."""
++        if self._closed or not self._submitted or self._terminal:
++            raise RuntimeError("Request lease has no outstanding submitted request")
++        self._terminal = True
++
++
++@dataclass
++class _Operation:
++    request: ReloadRequest
++    task: asyncio.Task | None = None
++    result: dict | None = None
++
++
++class RequestConsistency:
++    def __init__(self, port: ReloadPort, drain_timeout_s: float):
++        if isinstance(drain_timeout_s, bool) or not math.isfinite(drain_timeout_s) or drain_timeout_s <= 0:
++            raise ValueError("drain_timeout_s must be finite and positive")
++        self._port = port
++        self._drain_timeout_s = drain_timeout_s
++        self._condition = asyncio.Condition()
++        self._readers = 0
++        self._generation = 0
++        self._state = "open"
++        self._failure: str | None = None
++        self._active: str | None = None
++        self._operations: dict[str, _Operation] = {}
++        self._cleanups: set[asyncio.Task] = set()
++
++    def _check_healthy(self):
++        if self._failure is not None:
++            raise ConsistencyPoisoned(self._failure)
++
++    def _poison(self, reason):
++        if self._failure is None:
++            self._failure = reason + "; restart the full engine from a complete checkpoint"
++        self._state = "poisoned"
++        self._condition.notify_all()
++
++    @asynccontextmanager
++    async def request(self):
++        async with self._condition:
++            while self._active is not None:
++                self._check_healthy()
++                await self._condition.wait()
++            self._check_healthy()
++            lease = RequestLease()
++            self._readers += 1
++        returned = False
++        try:
++            yield lease
++            returned = True
++        finally:
++            # Cleanup owns its task so repeated client cancellation cannot leak a
++            # reader or permit a reload before an ambiguous request poisons it.
++            cleanup = asyncio.create_task(self._release(lease))
++            self._cleanups.add(cleanup)
++            cleanup.add_done_callback(self._cleanups.discard)
++            await asyncio.shield(cleanup)
++            if returned and lease._submitted and not lease._terminal:
++                self._check_healthy()
++
++    async def _release(self, lease):
++        async with self._condition:
++            lease._closed = True
++            if lease._submitted and not lease._terminal:
++                self._poison("Submitted request exited without observed native terminal output")
++            self._readers -= 1
++            self._condition.notify_all()
++
++    async def reload(self, request: ReloadRequest) -> dict:
++        if not isinstance(request, ReloadRequest):
++            raise InvalidReload("Supply a ReloadRequest")
++        async with self._condition:
++            self._check_healthy()
++            operation = self._operations.get(request.reload_id)
++            if operation is not None:
++                if operation.request != request:
++                    raise ReloadConflict("Reload ID already belongs to a different payload")
++            else:
++                self._check_healthy()
++                if self._active is not None:
++                    raise ReloadConflict("Another reload is still active")
++                if request.expected_generation != self._generation:
++                    raise ReloadConflict("Expected generation differs from the current engine generation")
++                operation = _Operation(request)
++                self._operations[request.reload_id] = operation
++                self._active = request.reload_id
++                self._state = "draining"
++                operation.task = asyncio.create_task(self._run(operation))
++            task = operation.task
++        result = await asyncio.shield(task)
++        if result["status"] == "failed":
++            raise ConsistencyPoisoned(result["error"])
++        return {**copy.deepcopy(result), "current_generation": self._generation}
++
++    def status(self, reload_id: str | None = None) -> dict:
++        operation = self._operations.get(reload_id if reload_id is not None else self._active)
++        return {
++            "mode": "request_drain",
++            "state": self._state,
++            "current_generation": self._generation,
++            "active_requests": self._readers,
++            "active_reload_id": self._active,
++            "error": self._failure,
++            "operation": None
++            if operation is None
++            else {
++                "request": asdict(operation.request),
++                "result": copy.deepcopy(operation.result),
++            },
++        }
++
++    async def _drain(self) -> bool:
++        try:
++            async with asyncio.timeout(self._drain_timeout_s):
++                async with self._condition:
++                    while self._readers:
++                        self._check_healthy()
++                        await self._condition.wait()
++                    self._check_healthy()
++                    self._state = "fencing"
++            return True
++        except TimeoutError:
++            return False
++
++    async def _finish(self, operation, status, **extra):
++        async with self._condition:
++            result = {
++                **asdict(operation.request),
++                "status": status,
++                "generation_before": operation.request.expected_generation,
++                "generation_after": self._generation,
++                **extra,
++            }
++            operation.result = result
++            self._active = None
++            if self._failure is None:
++                self._state = "open"
++            self._condition.notify_all()
++            return result
++
++    async def _run(self, operation):
++        try:
++            if not await self._drain():
++                async with self._condition:
++                    self._check_healthy()
++                return await self._finish(operation, "not_started", reason="drain_timeout")
++            await self._port.fence()
++            self._state = "loading"
++            generation = await self._port.load(operation.request)
++            if type(generation) is not int or generation != operation.request.expected_generation + 1:
++                raise ValueError("Physical load generation does not match the requested transition")
++            self._state = "resetting"
++            if await self._port.reset_cache() is not True:
++                raise ValueError("Engine did not acknowledge cache invalidation")
++            self._state = "resuming"
++            await self._port.resume()
++            self._generation = generation
++            return await self._finish(operation, "completed")
++        except (Exception, asyncio.CancelledError) as error:
++            async with self._condition:
++                self._poison(f"Reload failed during {self._state}: {type(error).__name__}: {error}")
++            return await self._finish(operation, "failed", error=self._failure)
+diff --git a/src/prime_rl/utils/request_consistency_client.py b/src/prime_rl/utils/request_consistency_client.py
+new file mode 100644
+index 0000000..8aa3cad
+--- /dev/null
++++ b/src/prime_rl/utils/request_consistency_client.py
+@@ -0,0 +1,114 @@
++"""Explicit client protocol for a single request-consistent native server."""
++
++import asyncio
++import math
++import time
++import uuid
++from dataclasses import asdict
++from pathlib import Path
++
++import httpx
++
++from prime_rl.utils.request_consistency import ReloadRequest
++from prime_rl.utils.rl_observation import checkpoint_manifest
++
++
++class RequestConsistencyClient:
++    def __init__(self, client, timeout_s=720.0, reconciliation_timeout_s=300.0):
++        self.client = client
++        self.timeout_s = timeout_s
++        if any(
++            isinstance(value, bool) or not math.isfinite(value) or value <= 0
++            for value in (timeout_s, reconciliation_timeout_s)
++        ):
++            raise ValueError("Reload and reconciliation timeouts must be positive")
++        self.reconciliation_timeout_s = reconciliation_timeout_s
++        self.engine_id = None
++        self.generation = None
++        self.last_reload = None
++
++    async def initialize(self):
++        response = await self.client.get("/consistent/status", timeout=30.0)
++        response.raise_for_status()
++        state = response.json()
++        if state.get("mode") != "request_drain" or state.get("state") != "open" or state.get("current_generation") != 0:
++            raise ValueError("Expected a fresh request_drain server; native client/server modes or generations differ")
++        uuid.UUID(state["engine_id"])
++        self.engine_id = state["engine_id"]
++        self.generation = 0
++
++    async def reload(self, weight_dir, step):
++        if self.engine_id is None:
++            raise RuntimeError("Request-consistent server readiness was not checked")
++        source = await asyncio.to_thread(checkpoint_manifest, weight_dir)
++        request = ReloadRequest(
++            uuid.uuid4().hex, str(Path(weight_dir).resolve()), source["content_sha256"], step, self.generation
++        )
++        payload = {**asdict(request), "engine_id": self.engine_id}
++        self.last_reload = dict(payload)
++        try:
++            response = await self.client.post("/consistent/reload", json=payload, timeout=self.timeout_s)
++            response.raise_for_status()
++            result = response.json()
++        except httpx.TransportError:
++            # Read-only reconciliation; never replay an ambiguous mutation.
++            try:
++                async with asyncio.timeout(self.reconciliation_timeout_s):
++                    result = await self._wait_for_result(request, time.monotonic() + self.reconciliation_timeout_s)
++            except TimeoutError as error:
++                raise TimeoutError(
++                    f"Unresolved reload {request.reload_id} on engine {self.engine_id}; "
++                    f"inspect /consistent/status?reload_id={request.reload_id}"
++                ) from error
++        except httpx.HTTPStatusError as error:
++            raise RuntimeError(
++                f"Reload {request.reload_id} on engine {self.engine_id} failed: {error.response.text}"
++            ) from error
++        if (
++            result.get("engine_id") != self.engine_id
++            or result.get("mode") != "request_drain"
++            or result.get("state") != "open"
++            or any(result.get(key) != value for key, value in asdict(request).items())
++            or result.get("status") != "completed"
++            or result.get("generation_after") != self.generation + 1
++            or result.get("current_generation") != self.generation + 1
++        ):
++            raise RuntimeError(f"Request-consistent reload did not complete for this identity: {result}")
++        self.generation += 1
++
++    async def _wait_for_result(self, request, deadline):
++        identity = f"reload {request.reload_id} on engine {self.engine_id}"
++        while True:
++            remaining = deadline - time.monotonic()
++            if remaining <= 0:
++                raise TimeoutError(f"Unresolved {identity}; inspect /consistent/status?reload_id={request.reload_id}")
++            try:
++                response = await self.client.get(
++                    "/consistent/status", params={"reload_id": request.reload_id}, timeout=min(30.0, remaining)
++                )
++            except httpx.TransportError:
++                await asyncio.sleep(min(0.2, max(0, deadline - time.monotonic())))
++                continue
++            response.raise_for_status()
++            state = response.json()
++            operation = state.get("operation")
++            if state.get("engine_id") != self.engine_id or state.get("mode") != "request_drain":
++                raise RuntimeError(f"Ambiguous transport failure for {identity}; inspect /consistent/status")
++            if state.get("state") == "poisoned" or state.get("error"):
++                raise RuntimeError(f"Unhealthy server during reconciliation of {identity}: {state.get('error')}")
++            if operation is None:
++                await asyncio.sleep(min(0.2, max(0, deadline - time.monotonic())))
++                continue
++            if operation.get("request") != asdict(request):
++                raise RuntimeError("Reload status belongs to another operation")
++            if operation["result"] is not None:
++                return {
++                    **operation["result"],
++                    "current_generation": state["current_generation"],
++                    "engine_id": state["engine_id"],
++                    "mode": state["mode"],
++                    "state": state["state"],
++                }
++            if time.monotonic() >= deadline:
++                raise TimeoutError(f"Unresolved {identity}; inspect /consistent/status?reload_id={request.reload_id}")
++            await asyncio.sleep(0.2)
+diff --git a/src/prime_rl/utils/rl_observation.py b/src/prime_rl/utils/rl_observation.py
+index 10e5ec0..0d9094d 100644
+--- a/src/prime_rl/utils/rl_observation.py
++++ b/src/prime_rl/utils/rl_observation.py
+@@ -27,6 +27,15 @@ def enabled():
+     return bool(os.environ.get(ENV))
+ 
+ 
++def require_request_consistency_observation():
++    if not enabled() or os.environ.get("PRIME_RL_OBSERVATION_REQUIRED") != "1":
++        raise ObservationError("request_drain requires PRIME_RL_OBSERVATION_DIR and PRIME_RL_OBSERVATION_REQUIRED=1")
++    try:
++        uuid.UUID(os.environ[ID_ENV])
++    except (KeyError, ValueError) as error:
++        raise ObservationError("request_drain requires a fresh PRIME_RL_OBSERVATION_ID UUID") from error
++
++
+ def digest(value):
+     return hashlib.sha256(
+         json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+@@ -315,7 +324,9 @@ def validate_workers(workers):
+     return size
+ 
+ 
+-async def request_started(engine, request, request_id, lora_request=None):
++async def request_started(engine, request, request_id, lora_request=None, *, consistency=None):
++    if consistency is not None:
++        require_request_consistency_observation()
+     if not enabled():
+         return None
+     try:
+@@ -332,6 +343,12 @@ async def request_started(engine, request, request_id, lora_request=None):
+             "prompt_token_ids": list(request.token_ids),
+             "cache_salt": request.cache_salt,
+         }
++        if consistency is not None:
++            if consistency["weight_update_consistency"] != "request_drain" or any(
++                w["generation"] != consistency["consistency_generation"] for w in workers
++            ):
++                raise ValueError("Request consistency lease differs from physical worker generations")
++            context.update(consistency)
+         context["receipt"] = emit("request_started", **context)
+         return context
+     except Exception as error:
+@@ -366,6 +383,11 @@ async def request_completed(engine, context, output):
+             workers=workers,
+             stable_worker_generations=stable,
+             samples=samples,
++            **{
++                key: context[key]
++                for key in ("weight_update_consistency", "consistency_generation", "consistency_engine_id")
++                if key in context
++            },
+         )
+     except Exception as error:
+         audit(lambda error=error: _raise(error))
+@@ -398,6 +420,157 @@ def read_journals(directory):
+     return rows
+ 
+ 
++def verify_consistency_chain(rows):
++    """Validate the retained API lifetime and acknowledged physical reload chain."""
++    initial = [row for row in rows if row["event"] == "request_consistency_initialized"]
++    if len(initial) != 1:
++        raise ValueError("request_drain requires exactly one retained initial engine binding")
++    first = initial[0]
++    engine_id = first["payload"]["engine_id"]
++    uuid.UUID(engine_id)
++    if first["payload"].get("weight_update_consistency") != "request_drain":
++        raise ValueError("Initial engine binding has a different consistency mode")
++    states = first["payload"]["workers"]
++    size = validate_workers(states)
++    if (
++        any(w.get("complete") is not True or w["generation"] != 0 or w.get("owner") != engine_id for w in states)
++        or len({w["checkpoint_sha256"] for w in states}) != 1
++    ):
++        raise ValueError("Initial physical workers disagree on generation, owner or checkpoint")
++    generations = {0: (first, {w["rank"]: w for w in states})}
++    reloads = sorted(
++        (row for row in rows if row["event"] == "request_consistent_reload_completed"),
++        key=lambda row: row["payload"]["generation"],
++    )
++    previous, reload_ids = first, set()
++    for generation, row in enumerate(reloads, 1):
++        payload = row["payload"]
++        request = payload["request"]
++        workers = payload["workers"]
++        if (
++            payload.get("engine_id") != engine_id
++            or payload.get("weight_update_consistency") != "request_drain"
++            or payload.get("previous_reload_receipt") != previous["receipt"]
++            or payload.get("cache_reset") is not True
++            or payload["generation"] != generation
++            or request["expected_generation"] != generation - 1
++            or request["reload_id"] in reload_ids
++            or (row["host"], row["pid"]) != (first["host"], first["pid"])
++            or row["sequence"] <= previous["sequence"]
++            or validate_workers(workers) != size
++        ):
++            raise ValueError("Incomplete or inconsistent request_drain reload/cache chain")
++        for worker in workers:
++            if (
++                worker.get("complete") is not True
++                or worker["generation"] != generation
++                or worker.get("owner") != engine_id
++                or worker["reload_id"] != request["reload_id"]
++                or worker["checkpoint_sha256"] != request["checkpoint_sha256"]
++                or Path(worker["weight_dir"]) != Path(request["weight_dir"]).resolve()
++            ):
++                raise ValueError("Physical worker does not bind its completed reload")
++        generations[generation] = row, {w["rank"]: w for w in workers}
++        reload_ids.add(request["reload_id"])
++        previous = row
++    by_receipt = {row["receipt"]: row for row in rows}
++    observed_generations = {}
++    for generation, (phase, workers) in generations.items():
++        observed = phase["payload"].get("observed_workers", [])
++        if validate_workers(observed) != size:
++            raise ValueError("Physical engine binding lacks complete observed worker identities")
++        observed_generations[generation] = {w["rank"]: w for w in observed}
++        for rank, physical in workers.items():
++            event = "worker_initial_state" if generation == 0 else "worker_load_completed"
++            state = observed_generations[generation][rank]
++            match = by_receipt.get(state.get("receipt"))
++            if (
++                match is None
++                or match["event"] != event
++                or state["generation"] != generation
++                or state["checkpoint"]["content_sha256"] != physical["checkpoint_sha256"]
++                or Path(state["checkpoint"]["directory"]) != Path(physical["weight_dir"])
++                or any(match["payload"].get(key) != value for key, value in state.items() if key != "receipt")
++            ):
++                raise ValueError("Physical reload chain lacks matching observed worker load evidence")
++    if any(row["event"] == "worker_load_failed" for row in rows):
++        raise ValueError("request_drain retains a failed physical load")
++    expected_initial = {w["receipt"] for w in observed_generations[0].values()}
++    expected_loads = {
++        w["receipt"] for generation, workers in observed_generations.items() if generation > 0 for w in workers.values()
++    }
++    if {row["receipt"] for row in rows if row["event"] == "worker_initial_state"} != expected_initial or {
++        row["receipt"] for row in rows if row["event"] == "worker_load_completed"
++    } != expected_loads:
++        raise ValueError("request_drain retains orphan or unacknowledged physical worker states")
++    starts_by_nonce = {}
++    for row in rows:
++        if row["event"] == "worker_load_started":
++            key = row["payload"]["rank"], row["payload"]["nonce"]
++            if key in starts_by_nonce:
++                raise ValueError("Duplicate physical load start nonce")
++            starts_by_nonce[key] = row
++    completed_nonces = set()
++    for receipt in expected_loads:
++        payload = by_receipt[receipt]["payload"]
++        key = payload["rank"], payload["nonce"]
++        start = starts_by_nonce.get(key)
++        if (
++            key in completed_nonces
++            or start is None
++            or start["payload"]["previous"] != observed_generations[payload["generation"] - 1][payload["rank"]]
++            or start["payload"]["checkpoint"] != payload["checkpoint"]
++        ):
++            raise ValueError("Physical load completion does not join its predecessor and start nonce")
++        completed_nonces.add(key)
++    if completed_nonces != starts_by_nonce.keys():
++        raise ValueError("request_drain retains an incomplete physical load")
++    starts = {row["receipt"]: row for row in rows if row["event"] == "request_started"}
++    completions = [row for row in rows if row["event"] == "request_completed"]
++    if len(completions) != len(starts) or {row["payload"]["start_receipt"] for row in completions} != starts.keys():
++        raise ValueError("request_drain has missing or duplicate completed request observations")
++    for row in completions:
++        payload = row["payload"]
++        start = starts[payload["start_receipt"]]
++        generation = payload.get("consistency_generation")
++        if (
++            payload.get("stable_worker_generations") is not True
++            or start["payload"]["workers"] != payload["workers"]
++            or type(generation) is not int
++            or generation not in generations
++        ):
++            raise ValueError("request_drain request crossed or lacks a physical generation")
++        phase, physical = generations[generation]
++        for candidate in (start, row):
++            if (
++                (candidate["host"], candidate["pid"]) != (first["host"], first["pid"])
++                or candidate["sequence"] <= phase["sequence"]
++                or candidate["payload"].get("consistency_engine_id") != engine_id
++                or candidate["payload"].get("weight_update_consistency") != "request_drain"
++                or candidate["payload"].get("consistency_generation") != generation
++            ):
++                raise ValueError("Request does not follow its acknowledged engine generation")
++        if generation + 1 in generations and row["sequence"] >= generations[generation + 1][0]["sequence"]:
++            raise ValueError("Request completion crosses an acknowledged reload")
++        for worker in payload["workers"]:
++            expected = physical.get(worker["rank"])
++            if (
++                expected is None
++                or worker["generation"] != generation
++                or worker["checkpoint"]["content_sha256"] != expected["checkpoint_sha256"]
++                or worker != observed_generations[generation][worker["rank"]]
++            ):
++                raise ValueError("Request snapshot differs from its acknowledged physical generation")
++    return {
++        "engine_id": engine_id,
++        "initial_receipt": first["receipt"],
++        "reload_receipts": [row["receipt"] for row in reloads],
++        "generations": sorted(generations),
++        "completed_requests": len(completions),
++        "scope": "retained closed request interval; unknown journal tails and whole-run completion are not established",
++    }
++
++
+ def verify(directory, observation_id=None):
+     """Join an observed single-run prefix; this does not establish run completion."""
+     from collections import Counter, defaultdict
+@@ -410,6 +583,22 @@ def verify(directory, observation_id=None):
+     requests, sent, received, consumed = defaultdict(list), {}, {}, defaultdict(Counter)
+     run_ids, request_ids, completed_starts, exported_sequences = set(), set(), set(), set()
+     broadcasts = {}
++    modes = {
++        row["payload"].get("weight_update_consistency", "async") for row in rows if row["event"] == "request_started"
++    }
++    if len(modes) > 1 or not modes <= {"async", "request_drain"}:
++        raise ValueError("Observation journals mix request consistency modes")
++    strict_events = any(
++        row["event"] in {"request_consistency_initialized", "request_consistent_reload_completed"} for row in rows
++    )
++    consistency_summary = None
++    if strict_events and modes - {"request_drain"}:
++        raise ValueError("Observation journals mix request consistency modes")
++    if modes == {"request_drain"} or strict_events:
++        engines = {row["payload"].get("consistency_engine_id") for row in rows if row["event"] == "request_started"}
++        if len(engines) > 1 or not all(isinstance(value, str) and value for value in engines):
++            raise ValueError("Observation journals mix request consistency engine lifetimes")
++        consistency_summary = verify_consistency_chain(rows)
+     for row in rows:
+         event, payload = row["event"], row["payload"]
+         if event == "request_started":
+@@ -439,6 +628,12 @@ def verify(directory, observation_id=None):
+                 raise ValueError("request completion has no matching start")
+             if not payload["stable_worker_generations"] or start["payload"]["workers"] != payload["workers"]:
+                 continue
++            for field in ("weight_update_consistency", "consistency_generation", "consistency_engine_id"):
++                if start["payload"].get(field) != payload.get(field):
++                    raise ValueError("Request consistency metadata changed inside its lease")
++            if payload.get("weight_update_consistency") == "request_drain":
++                if any(w["generation"] != payload["consistency_generation"] for w in payload["workers"]):
++                    raise ValueError("Request lease generation differs from physical worker state")
+             workers = payload["workers"]
+             if validate_workers(workers) != start["payload"]["tensor_parallel_size"]:
+                 raise ValueError("request TP size differs from its worker states")
+@@ -525,6 +720,8 @@ def verify(directory, observation_id=None):
+     return {
+         "schema_version": 1,
+         "status": "observed_sampler_to_trainer_token_flow" if updated else "inconclusive_no_observed_trainer_reload",
++        "weight_update_consistency": "request_drain" if consistency_summary is not None else "async",
++        "request_consistency": consistency_summary,
+         "samples_from_observed_trainer_reload": updated,
+         "completed_run": False,
+         "optimizer_steps_verified": False,
+diff --git a/tests/unit/inference/test_request_consistency_integration.py b/tests/unit/inference/test_request_consistency_integration.py
+new file mode 100644
+index 0000000..00f38ad
+--- /dev/null
++++ b/tests/unit/inference/test_request_consistency_integration.py
+@@ -0,0 +1,536 @@
++"""CPU integration of native serving code, queued engines and filesystem manifests."""
++
++import ast
++import asyncio
++import json
++import uuid
++from contextlib import nullcontext
++from functools import cached_property
++from pathlib import Path
++from types import SimpleNamespace as NS
++
++import httpx
++import pytest
++
++from prime_rl.configs.inference import InferenceConfig, validate_request_drain_args
++from prime_rl.configs.shared import ClientConfig
++from prime_rl.inference.request_consistency import (
++    RequestConsistencyRoutes,
++    VllmReloadPort,
++    bind_worker,
++    checkpoint_schema,
++    reload_worker,
++    validate_token_request,
++    validate_worker_states,
++    worker_consistency_state,
++)
++from prime_rl.utils import rl_observation as obs
++from prime_rl.utils.request_consistency import ConsistencyPoisoned, ReloadRequest, RequestConsistency
++from prime_rl.utils.request_consistency_client import RequestConsistencyClient
++
++
++@pytest.fixture(autouse=True)
++def strict_journal(tmp_path, monkeypatch):
++    monkeypatch.setenv(obs.ENV, str(tmp_path / "observations"))
++    monkeypatch.setenv(obs.ID_ENV, str(uuid.uuid4()))
++    monkeypatch.setenv("PRIME_RL_OBSERVATION_REQUIRED", "1")
++
++
++def checkpoint(tmp_path, name, value):
++    import torch
++    from safetensors.torch import save_file
++
++    path = tmp_path / name
++    path.mkdir()
++    save_file({"weight": torch.full((2, 3), float(sum(value)))}, str(path / "model.safetensors"))
++    (path / "config.json").write_text('{"model_type":"qwen3"}')
++    return path
++
++
++def worker(path):
++    import torch
++    from safetensors.torch import load_file
++
++    config = NS(
++        parallel_config=NS(data_parallel_size=1, pipeline_parallel_size=1, tensor_parallel_size=1),
++        model_config=NS(quantization=None, hf_config=NS(model_type="qwen3")),
++        lora_config=None,
++        speculative_config=None,
++        kv_transfer_config=None,
++    )
++    model = torch.nn.Linear(3, 2, bias=False)
++    model.load_state_dict(load_file(path / "model.safetensors"))
++    value = NS(rank=0, vllm_config=config, model_runner=NS(model_config=NS(model=str(path)), model=model))
++
++    def load(path):
++        with obs.observe_reload(value, path, model):
++            model.load_state_dict(load_file(Path(path) / "model.safetensors"))
++
++    value.update_weights_from_path = load
++    value.request_consistency_synchronize = lambda: None
++    return value
++
++
++def test_native_config_defaults_and_strict_overrides():
++    assert InferenceConfig().weight_update_consistency == "async"
++    assert ClientConfig().weight_update_consistency is None
++    config = InferenceConfig(weight_update_consistency="request_drain")
++    assert config.to_vllm().weight_update_consistency == "request_drain"
++    for override in (
++        {"pipeline_parallel_size": 2},
++        {"speculative_config": {"method": "ngram"}},
++        {"api_server_count": 2},
++        {"headless": True},
++        {"quantization": "fp8"},
++        {"kv_transfer_config": {"kv_connector": "test"}},
++        {"weight_update_consistency": "async"},
++    ):
++        with pytest.raises(ValueError):
++            validate_request_drain_args(config.to_vllm(), override)
++    for kwargs in (
++        {"enable_lora": True},
++        {"parallel": {"dp": 2}},
++        {"quantization": "mxfp8"},
++        {"weight_broadcast": {"type": "nccl"}},
++        {"deployment": {"type": "multi_node"}},
++    ):
++        with pytest.raises(ValueError):
++            InferenceConfig(weight_update_consistency="request_drain", **kwargs)
++    with pytest.raises(ValueError, match="same direct endpoint"):
++        ClientConfig(
++            weight_update_consistency="request_drain", admin_base_url=["http://different:8000"]
++        ).validate_request_consistency()
++
++
++def test_combined_config_derives_one_mode_and_rejects_disagreement():
++    from prime_rl.configs.rl import RLConfig
++
++    source = {"trainer": {}, "orchestrator": {}, "inference": {"weight_update_consistency": "request_drain"}}
++    config = RLConfig.model_validate(source)
++    assert config.orchestrator.model.client.weight_update_consistency == "request_drain"
++    assert config.weight_broadcast.type == config.inference.weight_broadcast.type == "filesystem"
++    assert config.trainer.weight_broadcast.type == config.orchestrator.weight_broadcast.type == "filesystem"
++    source["orchestrator"] = {"model": {"client": {"weight_update_consistency": "async"}}}
++    with pytest.raises(ValueError, match="differ"):
++        RLConfig.model_validate(source)
++    source["orchestrator"] = {"eval": {"env": [{"id": "reverse-text"}]}}
++    with pytest.raises(ValueError, match="separate frozen"):
++        RLConfig.model_validate(source)
++
++
++def test_worker_binding_prevents_api_only_recovery(tmp_path):
++    source = checkpoint(tmp_path, "base", b"base")
++    value = worker(source)
++    state = bind_worker(value, "first")
++    assert state["generation"] == 0
++    with pytest.raises(RuntimeError, match="restart the full engine"):
++        bind_worker(value, "second")
++    with pytest.raises(RuntimeError, match="restart the full engine"):
++        bind_worker(value, "first")
++
++
++def test_worker_reload_binds_bytes_owner_and_poison(tmp_path):
++    source, target = checkpoint(tmp_path, "base", b"base"), checkpoint(tmp_path, "target", b"target")
++    value = worker(source)
++    bind_worker(value, "frontend")
++    request = ReloadRequest("load", str(target), obs.checkpoint_manifest(target)["content_sha256"], 1, 0)
++    payload = vars(request)
++    with pytest.raises(ValueError, match="different API"):
++        reload_worker(value, payload, "other")
++    completed = reload_worker(value, payload, "frontend")
++    assert validate_worker_states([completed], generation=1, request=request, owner="frontend") == 1
++    request2 = ReloadRequest("failed", str(target), request.checkpoint_sha256, 2, 1)
++
++    def fail(path):
++        raise RuntimeError("partial load")
++
++    value.update_weights_from_path = fail
++    with pytest.raises(RuntimeError, match="partial load"):
++        reload_worker(value, vars(request2), "frontend")
++    with pytest.raises(RuntimeError, match="Incomplete"):
++        worker_consistency_state(value)
++
++
++def test_device_completion_failure_leaves_worker_incomplete(tmp_path):
++    source, target = checkpoint(tmp_path, "base", b"base"), checkpoint(tmp_path, "target", b"target")
++    value = worker(source)
++    bind_worker(value, "frontend")
++    request = ReloadRequest("load", str(target), obs.checkpoint_manifest(target)["content_sha256"], 1, 0)
++
++    def fail():
++        raise RuntimeError("device completion failed")
++
++    value.request_consistency_synchronize = fail
++    with pytest.raises(RuntimeError, match="device completion"):
++        reload_worker(value, vars(request), "frontend")
++    with pytest.raises(RuntimeError, match="Incomplete"):
++        worker_consistency_state(value)
++
++
++def test_incomplete_checkpoint_rejected_before_mutation(tmp_path):
++    import torch
++    from safetensors.torch import save_file
++
++    source, target = checkpoint(tmp_path, "base", b"base"), checkpoint(tmp_path, "target", b"target")
++    value = worker(source)
++    bind_worker(value, "frontend")
++    save_file({"unexpected": torch.zeros(2, 3)}, str(target / "model.safetensors"))
++    request = ReloadRequest("load", str(target), obs.checkpoint_manifest(target)["content_sha256"], 1, 0)
++
++    def no_load(path):
++        pytest.fail("incomplete checkpoint reached model mutation")
++
++    value.update_weights_from_path = no_load
++    with pytest.raises(ValueError, match="keys/shapes"):
++        reload_worker(value, vars(request), "frontend")
++    assert worker_consistency_state(value)["generation"] == 0
++
++
++def test_checkpoint_index_cannot_hide_a_present_shard(tmp_path):
++    source = checkpoint(tmp_path, "indexed", b"base")
++    index = source / "model.safetensors.index.json"
++    index.write_text(json.dumps({"weight_map": {"weight": "model.safetensors"}}))
++    assert checkpoint_schema(source) == {"weight": [2, 3]}
++    index.write_text(json.dumps({"weight_map": {}}))
++    with pytest.raises(ValueError, match="tensor-to-shard"):
++        checkpoint_schema(source)
++
++
++def test_actual_port_orders_fence_load_reset_and_never_resumes_failed_reset(tmp_path):
++    async def run():
++        value = worker(checkpoint(tmp_path, "base", b"base"))
++        target = checkpoint(tmp_path, "target", b"target")
++        events = []
++
++        class Engine:
++            output_processor = NS(request_states={})
++
++            async def collective_rpc(self, method, args=()):
++                events.append(method)
++                if method == "request_consistency_bind":
++                    return [bind_worker(value, *args)]
++                if method == "rl_observation_state":
++                    return [obs.worker_state(value)]
++                return [reload_worker(value, *args)]
++
++            async def pause_generation(self, **kwargs):
++                assert kwargs == {"mode": "wait", "clear_cache": False}
++                events.append("pause")
++
++            async def reset_prefix_cache(self, **kwargs):
++                assert kwargs == {"reset_running_requests": False, "reset_connector": True}
++                events.append("reset")
++                return False
++
++            async def resume_generation(self):
++                events.append("resume")
++
++        port = VllmReloadPort(Engine(), "frontend")
++        await port.initialize()
++        gate = RequestConsistency(port, 1)
++        request = ReloadRequest("load", str(target), obs.checkpoint_manifest(target)["content_sha256"], 1, 0)
++        with pytest.raises(ConsistencyPoisoned, match="cache invalidation"):
++            await gate.reload(request)
++        assert events == [
++            "request_consistency_bind",
++            "rl_observation_state",
++            "pause",
++            "request_consistent_update_weights",
++            "rl_observation_state",
++            "reset",
++        ]
++        assert gate.status()["state"] == "poisoned"
++
++    asyncio.run(run())
++
++
++def test_route_default_deny_including_websockets():
++    async def run():
++        reached, messages = [], []
++
++        async def app(scope, receive, send):
++            reached.append((scope["method"], scope["path"]))
++
++        async def send(message):
++            messages.append(message)
++
++        router = RequestConsistencyRoutes(app)
++        for path in ("/v1/chat/completions", "/pause", "/resume", "/update_weights", "/unknown"):
++            await router({"type": "http", "method": "POST", "path": path}, None, send)
++        await router({"type": "websocket", "path": "/anything"}, None, send)
++        assert not reached
++        assert messages[-1] == {"type": "websocket.close", "code": 1008}
++        await router({"type": "http", "method": "POST", "path": "/inference/v1/generate"}, None, send)
++        assert reached == [("POST", "/inference/v1/generate")]
++
++    asyncio.run(run())
++
++
++@pytest.mark.parametrize("poisoned", [False, True])
++def test_client_reconciles_transport_without_replaying_mutation(tmp_path, poisoned):
++    async def run():
++        target = checkpoint(tmp_path, "target", b"target")
++        identity, posts, operation = str(uuid.uuid4()), [], {}
++
++        def handler(request):
++            if request.method == "POST":
++                payload = json.loads(request.content)
++                posts.append(payload)
++                operation.update({key: value for key, value in payload.items() if key != "engine_id"})
++                raise httpx.ReadError("response lost", request=request)
++            state = {"mode": "request_drain", "engine_id": identity, "state": "open", "current_generation": 0}
++            if operation:
++                state["current_generation"] = 1
++                if poisoned:
++                    state["state"] = "poisoned"
++                    state["error"] = "a later request exited without terminal output"
++                state["operation"] = {
++                    "request": dict(operation),
++                    "result": {**operation, "status": "completed", "generation_before": 0, "generation_after": 1},
++                }
++            return httpx.Response(200, json=state)
++
++        async with httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://native") as client:
++            protocol = RequestConsistencyClient(client)
++            await protocol.initialize()
++            if poisoned:
++                with pytest.raises(RuntimeError, match="Unhealthy server"):
++                    await protocol.reload(target, 1)
++                assert protocol.generation == 0
++            else:
++                await protocol.reload(target, 1)
++                assert protocol.generation == 1
++            assert protocol.last_reload["engine_id"] == identity
++        assert len(posts) == 1
++
++    asyncio.run(run())
++
++
++def test_client_rejects_mode_mismatch():
++    async def run():
++        async with httpx.AsyncClient(
++            transport=httpx.MockTransport(lambda request: httpx.Response(200, json={"mode": "async"})),
++            base_url="http://native",
++        ) as client:
++            with pytest.raises(ValueError, match="modes"):
++                await RequestConsistencyClient(client).initialize()
++
++    asyncio.run(run())
++
++
++def native_serving_class():
++    """Compile exact native methods; only vLLM types/engine are CPU substitutes."""
++    source = Path(__file__).parents[3] / "src/prime_rl/inference/vllm/serving_tokens.py"
++    tree = ast.parse(source.read_text())
++    names = {"PrimeRlServingTokens", "_FinalOutputCapture"}
++    module = ast.Module(
++        body=[ast.ImportFrom(module="__future__", names=[ast.alias(name="annotations")], level=0)]
++        + [node for node in tree.body if isinstance(node, ast.ClassDef) and node.name in names],
++        type_ignores=[],
++    )
++
++    class Response:
++        pass
++
++    class Parent:
++        async def _check_model(self, request):
++            return None
++
++        def _maybe_get_adapters(self, request, **kwargs):
++            return None
++
++        def _base_request_id(self, raw, request_id):
++            return request_id
++
++        def _log_inputs(self, *args, **kwargs):
++            pass
++
++        def _get_data_parallel_rank(self, raw):
++            return None
++
++        def create_error_response(self, message):
++            return NS(error=message)
++
++        async def serve_tokens_full_generator(self, request, generator, *args):
++            async for output in generator:
++                pass
++            return Response()
++
++    async def client_set(raw):
++        return True
++
++    namespace = {
++        "ServingTokens": Parent,
++        "cached_property": cached_property,
++        "nullcontext": nullcontext,
++        "GenerateResponse": Response,
++        "PrimeRlGenerateResponse": Response,
++        "RequestResponseMetadata": NS,
++        "_client_set_max_tokens": client_set,
++        "request_started": obs.request_started,
++        "request_completed": obs.request_completed,
++        "_build_usage": lambda output: None,
++    }
++    exec(compile(ast.fix_missing_locations(module), str(source), "exec"), namespace)
++    return namespace["PrimeRlServingTokens"]
++
++
++@pytest.mark.parametrize("outcome", ["terminal", "cancel", "unfinished"])
++def test_exact_native_generation_holds_lease_until_terminal_output(outcome, tmp_path):
++    async def run():
++        events, release, admitted = [], asyncio.Event(), asyncio.Event()
++
++        class Port:
++            async def fence(self):
++                events.append("fence")
++
++            async def load(self, request):
++                events.append("load")
++                return 1
++
++            async def reset_cache(self):
++                events.append("reset")
++                return True
++
++            async def resume(self):
++                events.append("resume")
++
++        gate = RequestConsistency(Port(), 1)
++        value = worker(checkpoint(tmp_path, "base", b"base"))
++
++        class Engine:
++            errored = False
++
++            async def collective_rpc(self, method):
++                assert method == "rl_observation_state"
++                return [obs.worker_state(value)]
++
++            async def generate(self, *args, **kwargs):
++                admitted.set()
++                await release.wait()
++                yield NS(finished=outcome != "unfinished", outputs=[])
++
++        serving = object.__new__(native_serving_class())
++        serving.engine_client = Engine()
++        serving.request_consistency = gate
++        serving.consistency_engine_id = "frontend"
++        serving.model_config = NS(enable_return_routed_experts=False)
++        serving.models = NS(model_name=lambda lora: "model")
++        serving.force_no_detokenize = False
++
++        async def render(request, **kwargs):
++            return [{"prompt_token_ids": request.token_ids}]
++
++        serving.online_renderer = NS(preprocess_completion=render)
++        request = NS(
++            token_ids=[1],
++            request_id="one",
++            features=None,
++            stream=False,
++            kv_transfer_params=None,
++            sampling_params=NS(),
++            priority=0,
++            cache_salt="0",
++        )
++        task = asyncio.create_task(serving.serve_tokens(request))
++        await asyncio.wait_for(admitted.wait(), 1)
++        reload = asyncio.create_task(gate.reload(ReloadRequest("id", "/model", "a" * 64, 1, 0)))
++        await asyncio.sleep(0)
++        assert not events
++        if outcome == "cancel":
++            task.cancel()
++            with pytest.raises(asyncio.CancelledError):
++                await task
++            with pytest.raises(ConsistencyPoisoned):
++                await reload
++            assert not events
++        else:
++            release.set()
++            if outcome == "unfinished":
++                with pytest.raises(ConsistencyPoisoned):
++                    await task
++                with pytest.raises(ConsistencyPoisoned):
++                    await reload
++                assert not events
++            else:
++                await task
++                assert (await reload)["generation_after"] == 1
++                assert events == ["fence", "load", "reset", "resume"]
++
++    asyncio.run(run())
++
++
++def test_request_rejection_is_independent_of_observation():
++    for field in ("stream", "features", "kv_transfer_params"):
++        request = NS(stream=False, features=None, kv_transfer_params=None)
++        setattr(request, field, True)
++        with pytest.raises(ValueError):
++            validate_token_request(request)
++
++
++@pytest.mark.parametrize("mixed", ["mode", "engine"])
++def test_observer_rejects_mixed_consistency_contracts(tmp_path, monkeypatch, mixed):
++    monkeypatch.setenv(obs.ENV, str(tmp_path))
++    monkeypatch.setenv(obs.ID_ENV, str(uuid.uuid4()))
++    obs.emit(
++        "request_started", request_id="first", weight_update_consistency="request_drain", consistency_engine_id="first"
++    )
++    obs.emit(
++        "request_started",
++        request_id="second",
++        weight_update_consistency="async" if mixed == "mode" else "request_drain",
++        consistency_engine_id="second",
++    )
++    with pytest.raises(ValueError, match="mix request consistency"):
++        obs.verify(tmp_path)
++
++
++def test_request_drain_runtime_requires_strict_journals_before_worker_binding(monkeypatch):
++    monkeypatch.delenv("PRIME_RL_OBSERVATION_REQUIRED", raising=False)
++
++    class Engine:
++        async def collective_rpc(self, *args, **kwargs):
++            pytest.fail("engine binding must not occur without required receipts")
++
++    with pytest.raises(obs.ObservationError, match="REQUIRED"):
++        asyncio.run(VllmReloadPort(Engine(), str(uuid.uuid4())).initialize())
++
++
++def test_reconciliation_waits_for_registration_after_a_full_post_timeout(tmp_path):
++    async def run():
++        target = checkpoint(tmp_path, "target", b"target")
++        identity, requests, payload, polls = str(uuid.uuid4()), [], {}, []
++
++        async def handle(request):
++            if request.method == "POST":
++                requests.append(request)
++                payload.update(json.loads(request.content))
++                await asyncio.sleep(0.02)
++                raise httpx.ReadTimeout("original POST timed out", request=request)
++            state = {"mode": "request_drain", "engine_id": identity, "state": "open", "current_generation": 0}
++            if payload:
++                polls.append(request)
++                if len(polls) == 1:
++                    state["operation"] = None
++                else:
++                    operation = {key: value for key, value in payload.items() if key != "engine_id"}
++                    state["current_generation"] = 1
++                    state["operation"] = {
++                        "request": operation,
++                        "result": {**operation, "status": "completed", "generation_after": 1},
++                    }
++            return httpx.Response(200, json=state)
++
++        async with httpx.AsyncClient(transport=httpx.MockTransport(handle), base_url="http://native") as client:
++            protocol = RequestConsistencyClient(client, timeout_s=0.01, reconciliation_timeout_s=1)
++            await protocol.initialize()
++            await protocol.reload(target, 1)
++        assert len(requests) == 1 and len(polls) == 2
++
++    asyncio.run(run())
++
++
++@pytest.mark.parametrize("timeout", [float("nan"), float("inf"), 0.0, -1.0])
++def test_nonfinite_or_nonpositive_reconciliation_budget_rejected(timeout):
++    with pytest.raises(ValueError):
++        RequestConsistencyClient(None, reconciliation_timeout_s=timeout)
+diff --git a/tests/unit/test_request_consistency.py b/tests/unit/test_request_consistency.py
+new file mode 100644
+index 0000000..2d07025
+--- /dev/null
++++ b/tests/unit/test_request_consistency.py
+@@ -0,0 +1,501 @@
++"""Independent queued token/KV simulator for the opt-in request barrier."""
++
++import asyncio
++from dataclasses import replace
++
++import pytest
++
++from prime_rl.utils.request_consistency import (
++    ConsistencyPoisoned,
++    InvalidReload,
++    ReloadConflict,
++    ReloadRequest,
++    RequestConsistency,
++)
++
++
++def operation(identity="reload-1", generation=0):
++    return ReloadRequest(identity, "/complete/checkpoint", "a" * 64, generation + 1, generation)
++
++
++async def turns(count=5):
++    for _ in range(count):
++        await asyncio.sleep(0)
++
++
++class QueuedEngine:
++    """Model token and KV producers independently of service call ordering."""
++
++    def __init__(self):
++        self.generation = 0
++        self.jobs = {}
++        self.completed = []
++        self.cache = {}
++        self.paused = None
++        self.events = []
++        self.fail = None
++        self.loading = asyncio.Event()
++        self.allow_load = asyncio.Event()
++        self.allow_load.set()
++        self.deliver = asyncio.Event()
++        self.deliver.set()
++        self.max_concurrent = 0
++
++    async def generate(self, name, state="waiting", length=4, prompt="same"):
++        future = asyncio.get_running_loop().create_future()
++        record = {
++            "name": name,
++            "state": state,
++            "tokens": [],
++            "kv": [],
++            "length": length,
++            "prompt": prompt,
++            "future": future,
++        }
++        self.jobs[name] = record
++        self.max_concurrent = max(self.max_concurrent, len(self.jobs))
++        # Cancellation of the frontend does not establish native cancellation.
++        await asyncio.shield(future)
++        await self.deliver.wait()
++        return record
++
++    def tick(self):
++        if self.paused == "keep":
++            return
++        for name, row in list(self.jobs.items()):
++            if row["state"] != "running":
++                if self.paused == "wait":
++                    continue
++                row["state"] = "running"
++            if not row["kv"]:
++                row["kv"] = list(self.cache.setdefault(row["prompt"], [self.generation]))
++            row["tokens"].append(self.generation)
++            row["kv"].append(self.generation)
++            if len(row["tokens"]) == row["length"]:
++                self.jobs.pop(name)
++                self.completed.append(row)
++                row["future"].set_result(None)
++
++    async def fence(self):
++        self.events.append("fence")
++        if self.jobs or self.fail == "fence":
++            raise RuntimeError("engine still has work")
++        self.paused = "wait"
++
++    async def load(self, request):
++        self.events.append("load")
++        self.loading.set()
++        await self.allow_load.wait()
++        # A failure may happen after a physical mutation.
++        self.generation += 1
++        if self.fail == "load":
++            raise RuntimeError("partial load")
++        return self.generation + 1 if self.fail == "generation" else self.generation
++
++    async def reset_cache(self):
++        self.events.append("reset")
++        if self.fail == "reset":
++            return False
++        self.cache.clear()
++        return True
++
++    async def resume(self):
++        self.events.append("resume")
++        if self.fail == "resume":
++            raise RuntimeError("resume failed")
++        self.paused = None
++
++
++def assert_single_generation(records):
++    for row in records:
++        assert len(set(row["tokens"] + row["kv"])) == 1, row
++
++
++async def request(gate, engine, name, state="waiting", length=4):
++    async with gate.request() as lease:
++        lease.mark_submitted()
++        row = await engine.generate(name, state, length)
++        lease.mark_terminal()
++        await turns(2)  # Completion snapshot remains protected after terminal output.
++        return row
++
++
++async def advance_until(engine, *tasks):
++    async with asyncio.timeout(2):
++        while not all(task.done() for task in tasks):
++            engine.tick()
++            await turns()
++    return await asyncio.gather(*tasks)
++
++
++def test_drain_waiting_running_preempted_and_delayed_final_output():
++    async def scenario():
++        engine = QueuedEngine()
++        gate = RequestConsistency(engine, 1)
++        old = [
++            asyncio.create_task(request(gate, engine, name, state))
++            for name, state in (("running", "running"), ("waiting", "waiting"), ("preempted", "preempted"))
++        ]
++        await turns()
++        engine.tick()
++        engine.jobs["preempted"]["state"] = "preempted"
++        reload = asyncio.create_task(gate.reload(operation()))
++        await turns()
++        new = asyncio.create_task(request(gate, engine, "new"))
++        await turns()
++        assert gate.status()["state"] == "draining" and "new" not in engine.jobs
++        assert engine.events == [] and engine.paused is None
++        engine.deliver.clear()
++        for _ in range(4):
++            engine.tick()
++            await turns()
++        assert not engine.jobs and engine.events == []
++        assert not reload.done()  # Native completion is not the final observer snapshot.
++        engine.deliver.set()
++        await advance_until(engine, *old, reload, new)
++        assert_single_generation(engine.completed)
++        assert all(set(row["tokens"] + row["kv"]) == {0} for row in engine.completed if row["name"] != "new")
++        assert set(engine.completed[-1]["tokens"] + engine.completed[-1]["kv"]) == {1}
++        assert engine.max_concurrent == 3
++        assert engine.events == ["fence", "load", "reset", "resume"]
++        assert gate.status()["current_generation"] == 1
++
++    asyncio.run(scenario())
++
++
++def test_writer_preference_survives_continuing_reader_arrivals():
++    async def scenario():
++        engine = QueuedEngine()
++        gate = RequestConsistency(engine, 1)
++        first = asyncio.create_task(request(gate, engine, "first", length=2))
++        await turns()
++        writer = asyncio.create_task(gate.reload(operation()))
++        await turns()
++        later = [asyncio.create_task(request(gate, engine, f"late-{n}")) for n in range(12)]
++        await turns()
++        assert list(engine.jobs) == ["first"]
++        await advance_until(engine, first, writer, *later)
++        assert_single_generation(engine.completed)
++        assert all(set(row["tokens"]) == {1} for row in engine.completed[1:])
++
++    asyncio.run(scenario())
++
++
++@pytest.mark.parametrize("mode", ["wait", "snapshot_only", "early_release"])
++def test_independent_queue_oracle_catches_incomplete_request_mutants(mode):
++    async def scenario():
++        engine = QueuedEngine()
++        tasks = [
++            asyncio.create_task(engine.generate("running", "running")),
++            asyncio.create_task(engine.generate("preempted", "preempted")),
++        ]
++        await turns()
++        engine.tick()
++        engine.jobs["preempted"]["state"] = "preempted"
++        if mode == "wait":
++            engine.paused = "wait"
++            for _ in range(4):
++                engine.tick()
++            assert "preempted" in engine.jobs
++        # All mutants load without a whole-request lease. Even successful cache
++        # reset cannot remove already-produced output or live per-request KV.
++        engine.generation += 1
++        engine.cache.clear()
++        engine.paused = None
++        await advance_until(engine, *tasks)
++        with pytest.raises(AssertionError):
++            assert_single_generation(engine.completed)
++
++    asyncio.run(scenario())
++
++
++@pytest.mark.parametrize("failure", ["fence", "load", "generation", "reset", "resume"])
++def test_failure_poisons_admission_and_all_reload_ids_without_recovery(failure):
++    async def scenario():
++        engine = QueuedEngine()
++        engine.fail = failure
++        gate = RequestConsistency(engine, 1)
++        with pytest.raises(ConsistencyPoisoned):
++            await gate.reload(operation())
++        assert gate.status()["state"] == "poisoned"
++        assert gate.status()["current_generation"] == 0
++        if failure != "resume":
++            assert "resume" not in engine.events
++        for identity in ("reload-1", "different"):
++            with pytest.raises(ConsistencyPoisoned):
++                await gate.reload(operation(identity))
++        with pytest.raises(ConsistencyPoisoned):
++            async with gate.request():
++                pytest.fail("poisoned service admitted a request")
++        assert gate.status("reload-1")["operation"]["result"]["status"] == "failed"
++
++    asyncio.run(scenario())
++
++
++def test_reset_is_required_even_when_logical_cache_salt_repeats():
++    async def scenario():
++        engine = QueuedEngine()
++        gate = RequestConsistency(engine, 1)
++        old = asyncio.create_task(request(gate, engine, "old"))
++        await advance_until(engine, old)
++        await gate.reload(operation())
++        new = asyncio.create_task(request(gate, engine, "new"))
++        await advance_until(engine, new)
++        assert_single_generation(engine.completed)
++        assert engine.completed[-1]["kv"] == [1] * 5
++
++    asyncio.run(scenario())
++
++
++@pytest.mark.parametrize("mutant", ["skip_reset", "ignore_failed_reset"])
++def test_independent_cache_oracle_rejects_reset_mutants(mutant):
++    async def scenario():
++        engine = QueuedEngine()
++        old = asyncio.create_task(engine.generate("old"))
++        await advance_until(engine, old)
++        engine.generation += 1
++        if mutant == "ignore_failed_reset":
++            engine.fail = "reset"
++            assert await engine.reset_cache() is False
++        new = asyncio.create_task(engine.generate("new"))
++        await advance_until(engine, new)
++        with pytest.raises(AssertionError):
++            assert_single_generation(engine.completed)
++
++    asyncio.run(scenario())
++
++
++def test_drain_timeout_never_mutates_and_same_id_replays_not_started():
++    async def scenario():
++        engine = QueuedEngine()
++        gate = RequestConsistency(engine, 0.02)
++        async with gate.request():
++            result = await gate.reload(operation())
++            assert result["status"] == "not_started"
++            assert result["generation_after"] == 0 and not engine.events
++            assert await gate.reload(operation()) == result
++            async with gate.request():
++                pass
++        assert (await gate.reload(operation("retry")))["status"] == "completed"
++        assert engine.events.count("load") == 1
++
++    asyncio.run(scenario())
++
++
++def test_admin_disconnect_same_id_attach_conflicts_and_old_result_generation():
++    async def scenario():
++        engine = QueuedEngine()
++        engine.allow_load.clear()
++        gate = RequestConsistency(engine, 1)
++        first = asyncio.create_task(gate.reload(operation()))
++        await engine.loading.wait()
++        first.cancel()
++        with pytest.raises(asyncio.CancelledError):
++            await first
++        retry = asyncio.create_task(gate.reload(operation()))
++        with pytest.raises(ReloadConflict):
++            await gate.reload(operation("different"))
++        for field, value in (
++            ("weight_dir", "/other"),
++            ("checkpoint_sha256", "b" * 64),
++            ("step", 3),
++            ("expected_generation", 9),
++        ):
++            with pytest.raises(ReloadConflict):
++                await gate.reload(replace(operation(), **{field: value}))
++        engine.allow_load.set()
++        assert (await retry)["generation_after"] == 1
++        assert engine.events.count("load") == 1
++        await gate.reload(operation("next", 1))
++        replay = await gate.reload(operation())
++        assert replay["generation_after"] == 1 and replay["current_generation"] == 2
++        replay["status"] = "fabricated"
++        assert gate.status("reload-1")["operation"]["result"]["status"] == "completed"
++        with pytest.raises(ReloadConflict):
++            await gate.reload(operation("stale"))
++
++    asyncio.run(scenario())
++
++
++def test_cancel_before_admission_and_before_submit_is_safe():
++    async def scenario():
++        engine = QueuedEngine()
++        engine.allow_load.clear()
++        gate = RequestConsistency(engine, 1)
++        writer = asyncio.create_task(gate.reload(operation()))
++        await engine.loading.wait()
++        waiting = asyncio.create_task(request(gate, engine, "waiting"))
++        await turns()
++        waiting.cancel()
++        with pytest.raises(asyncio.CancelledError):
++            await waiting
++        assert gate.status()["active_requests"] == 0
++        engine.allow_load.set()
++        await writer
++        with pytest.raises(ValueError):
++            async with gate.request():
++                raise ValueError("rejected before submission")
++        assert gate.status()["state"] == "open"
++
++    asyncio.run(scenario())
++
++
++@pytest.mark.parametrize("kind", ["cancel", "error", "missing_terminal"])
++def test_submitted_exit_without_terminal_poisons_even_after_abort_enqueue(kind):
++    async def scenario():
++        engine = QueuedEngine()
++        gate = RequestConsistency(engine, 1)
++        ready = asyncio.Event()
++
++        async def ambiguous():
++            async with gate.request() as lease:
++                lease.mark_submitted()
++                ready.set()
++                if kind == "error":
++                    raise ValueError("error response after possible submission")
++                if kind == "missing_terminal":
++                    return
++                await asyncio.Event().wait()
++
++        task = asyncio.create_task(ambiguous())
++        await ready.wait()
++        if kind == "cancel":
++            # An acknowledged enqueue does not acknowledge engine termination.
++            engine.events.append("abort_enqueued")
++            task.cancel()
++        with pytest.raises((asyncio.CancelledError, ValueError, ConsistencyPoisoned)):
++            await task
++        assert gate.status()["state"] == "poisoned"
++        assert gate.status()["active_requests"] == 0
++        with pytest.raises(ConsistencyPoisoned):
++            await gate.reload(operation())
++        assert "load" not in engine.events
++
++    asyncio.run(scenario())
++
++
++def test_cancel_after_observed_terminal_still_finishes_lease_cleanup():
++    async def scenario():
++        gate = RequestConsistency(QueuedEngine(), 1)
++        ready = asyncio.Event()
++
++        async def complete():
++            async with gate.request() as lease:
++                lease.mark_submitted()
++                lease.mark_terminal()
++                ready.set()
++                await asyncio.Event().wait()
++
++        task = asyncio.create_task(complete())
++        await ready.wait()
++        task.cancel()
++        with pytest.raises(asyncio.CancelledError):
++            await task
++        assert gate.status()["state"] == "open" and gate.status()["active_requests"] == 0
++        assert (await gate.reload(operation()))["status"] == "completed"
++
++    asyncio.run(scenario())
++
++
++def test_ambiguous_reader_poisons_draining_writer_and_completed_id_replay():
++    async def scenario():
++        engine = QueuedEngine()
++        gate = RequestConsistency(engine, 1)
++        await gate.reload(operation())
++        with pytest.raises(ConsistencyPoisoned):
++            async with gate.request() as lease:
++                lease.mark_submitted()
++                writer = asyncio.create_task(gate.reload(operation("next", 1)))
++                await turns()
++        with pytest.raises(ConsistencyPoisoned):
++            await writer
++        with pytest.raises(ConsistencyPoisoned):
++            await gate.reload(operation())
++        assert gate.status("reload-1")["operation"]["result"]["status"] == "completed"
++        assert engine.events.count("load") == 1
++
++    asyncio.run(scenario())
++
++
++@pytest.mark.parametrize(
++    "field,value",
++    [("reload_id", ""), ("weight_dir", " "), ("checkpoint_sha256", "bad"), ("step", -1), ("expected_generation", True)],
++)
++def test_incomplete_operation_identity_is_rejected(field, value):
++    with pytest.raises(InvalidReload):
++        replace(operation(), **{field: value})
++
++
++@pytest.mark.parametrize("timeout", [0, -1, float("inf"), float("nan"), True])
++def test_invalid_drain_budget_is_rejected(timeout):
++    with pytest.raises(ValueError):
++        RequestConsistency(QueuedEngine(), timeout)
++
++
++def test_lease_cannot_report_terminal_before_submission_or_be_reused():
++    async def scenario():
++        gate = RequestConsistency(QueuedEngine(), 1)
++        async with gate.request() as lease:
++            with pytest.raises(RuntimeError):
++                lease.mark_terminal()
++            lease.mark_submitted()
++            lease.mark_terminal()
++            with pytest.raises(RuntimeError):
++                lease.mark_terminal()
++            with pytest.raises(RuntimeError):
++                lease.mark_submitted()
++        with pytest.raises(RuntimeError):
++            lease.mark_submitted()
++        with pytest.raises(RuntimeError):
++            lease.mark_terminal()
++        assert gate.status()["state"] == "open"
++        with pytest.raises(InvalidReload):
++            await gate.reload({"reload_id": "unbound"})
++
++    asyncio.run(scenario())
++
++
++@pytest.mark.parametrize("mutation", ["skip_reset", "ignore_reset_failure", "resume_after_failed_load"])
++def test_actual_core_mutants_fail_the_same_engine_evidence_oracle(monkeypatch, mutation):
++    import inspect
++    import sys
++    import types
++
++    from prime_rl.utils import request_consistency as original
++
++    source = inspect.getsource(original)
++    if mutation == "skip_reset":
++        before, after = "if await self._port.reset_cache() is not True:", "if False:"
++    elif mutation == "ignore_reset_failure":
++        before, after = "if await self._port.reset_cache() is not True:", "if await self._port.reset_cache() is None:"
++    else:
++        before = "except (Exception, asyncio.CancelledError) as error:\n"
++        after = before + "            await self._port.resume()\n"
++    assert source.count(before) == 1
++    variant = types.ModuleType("request_consistency_mutant")
++    monkeypatch.setitem(sys.modules, variant.__name__, variant)
++    exec(compile(source.replace(before, after), "<request-consistency-mutant>", "exec"), variant.__dict__)
++
++    async def contract(module):
++        engine = QueuedEngine()
++        gate = module.RequestConsistency(engine, 1)
++        old = asyncio.create_task(request(gate, engine, "old"))
++        await advance_until(engine, old)
++        op = module.ReloadRequest("reload", "/complete/checkpoint", "a" * 64, 1, 0)
++        if mutation in {"ignore_reset_failure", "resume_after_failed_load"}:
++            engine.fail = "reset" if mutation == "ignore_reset_failure" else "load"
++            try:
++                await gate.reload(op)
++            except module.ConsistencyPoisoned:
++                pass
++            assert gate.status()["state"] == "poisoned"
++            assert "resume" not in engine.events
++        else:
++            await gate.reload(op)
++            new = asyncio.create_task(request(gate, engine, "new"))
++            await advance_until(engine, new)
++            assert_single_generation(engine.completed)
++
++    asyncio.run(contract(original))
++    with pytest.raises(AssertionError):
++        asyncio.run(contract(variant))
+diff --git a/tests/unit/test_rl_observation.py b/tests/unit/test_rl_observation.py
+index fb33dee..cbc7f61 100644
+--- a/tests/unit/test_rl_observation.py
++++ b/tests/unit/test_rl_observation.py
+@@ -90,7 +90,7 @@ def record_batch(step, samples):
+         )
+ 
+ 
+-def record_request(worker, s, identity="r1", change_during_request=False):
++def record_request(worker, s, identity="r1", change_during_request=False, consistency=None):
+     class Engine:
+         async def collective_rpc(self, method):
+             assert method == "rl_observation_state"
+@@ -99,7 +99,7 @@ def record_request(worker, s, identity="r1", change_during_request=False):
+     async def run():
+         engine = Engine()
+         request = SimpleNamespace(stream=False, features=None, token_ids=s.token_ids[:2], cache_salt="1")
+-        context = await obs.request_started(engine, request, identity)
++        context = await obs.request_started(engine, request, identity, consistency=consistency)
+         if change_during_request:
+             worker._prime_rl_observation = {**worker._prime_rl_observation, "generation": 999}
+         result = SimpleNamespace(
+@@ -539,3 +539,113 @@ def test_previous_run_cannot_verify_as_new_or_unspecified_run(observed, monkeypa
+     monkeypatch.delenv(obs.ID_ENV)
+     with pytest.raises(ValueError, match="launch identity"):
+         obs.verify(observed)
++
++
++@pytest.mark.parametrize(
++    "defect",
++    [
++        None,
++        "missing_initial",
++        "cache_false",
++        "wrong_owner",
++        "missing_completion",
++        "unstable",
++        "missing_mode",
++        "wrong_worker_binding",
++        "reload_gap",
++        "orphan_completion",
++        "failed_load",
++        "orphan_start",
++    ],
++)
++def test_strict_observer_requires_closed_acknowledged_engine_chain(observed, tmp_path, monkeypatch, defect):
++    monkeypatch.setenv("PRIME_RL_OBSERVATION_REQUIRED", "1")
++    worker, model, _ = model_worker(tmp_path)
++    engine = str(uuid.uuid4())
++    initial = copy.deepcopy(obs.worker_state(worker))
++
++    def physical(state, reload_id):
++        return {
++            "rank": state["rank"],
++            "tensor_parallel_size": 1,
++            "generation": state["generation"],
++            "checkpoint_sha256": state["checkpoint"]["content_sha256"],
++            "weight_dir": state["checkpoint"]["directory"],
++            "reload_id": reload_id,
++            "complete": True,
++            "owner": engine,
++        }
++
++    bound = physical(initial, None)
++    if defect == "wrong_owner":
++        bound["owner"] = str(uuid.uuid4())
++    observed_initial = copy.deepcopy(initial)
++    if defect == "wrong_worker_binding":
++        observed_initial["receipt"] = "unknown"
++    previous = "missing"
++    if defect != "missing_initial":
++        previous = obs.emit(
++            "request_consistency_initialized",
++            engine_id=engine,
++            weight_update_consistency="request_drain",
++            workers=[bound],
++            observed_workers=[observed_initial],
++        )
++    reload_broadcast(worker, model, 1)
++    loaded = copy.deepcopy(obs.worker_state(worker))
++    reload_receipt = obs.emit(
++        "request_consistent_reload_completed",
++        engine_id=engine,
++        weight_update_consistency="request_drain",
++        previous_reload_receipt=previous,
++        generation=2 if defect == "reload_gap" else 1,
++        cache_reset=defect != "cache_false",
++        workers=[physical(loaded, "load1")],
++        observed_workers=[loaded],
++        request={
++            "reload_id": "load1",
++            "expected_generation": 0,
++            "step": 1,
++            "weight_dir": loaded["checkpoint"]["directory"],
++            "checkpoint_sha256": loaded["checkpoint"]["content_sha256"],
++        },
++    )
++    consistency = {
++        "weight_update_consistency": "request_drain",
++        "consistency_generation": 1,
++        "consistency_engine_id": engine,
++    }
++    s = sample()
++    record_request(worker, s, consistency=None if defect == "missing_mode" else consistency)
++    record_batch(1, [s])
++    if defect in {"missing_completion", "unstable"}:
++        start = obs.emit(
++            "request_started", request_id="unshipped", workers=[loaded], tensor_parallel_size=1, **consistency
++        )
++        if defect == "unstable":
++            obs.emit(
++                "request_completed",
++                request_id="unshipped",
++                start_receipt=start,
++                workers=[loaded],
++                samples=[],
++                stable_worker_generations=False,
++                **consistency,
++            )
++    if defect == "orphan_completion":
++        reload_broadcast(worker, model, 2)
++    if defect == "failed_load":
++        obs.emit("worker_load_failed", rank=0, nonce="failed", error="partial_load")
++    if defect == "orphan_start":
++        obs.emit("worker_load_started", rank=0, nonce="incomplete", previous=loaded, checkpoint=loaded["checkpoint"])
++    if defect is None:
++        result = obs.verify(observed)
++        assert result["samples_from_observed_trainer_reload"] == 1
++        assert result["weight_update_consistency"] == "request_drain"
++        assert result["request_consistency"]["engine_id"] == engine
++        assert result["request_consistency"]["initial_receipt"] == previous
++        assert result["request_consistency"]["reload_receipts"] == [reload_receipt]
++        assert result["completed_run"] is False and result["optimizer_steps_verified"] is False
++    else:
++        with pytest.raises(ValueError):
++            obs.verify(observed)

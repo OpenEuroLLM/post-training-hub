@@ -537,6 +537,15 @@ token and KV provenance independently of the gate; faulty barrier variants must
 fail those checks. Actual runtime qualification remains separate. This is a
 candidate contract, not a claim that the current GPU pipeline satisfies it.
 
+The [native candidate](../integrations/prime-rl/REQUEST_CONSISTENCY.md) requires
+strict journals at runtime while keeping configuration preparation independent
+of runtime variables. Its final audit checks a retained closed interval: every
+observed start completes, and initial state, physical loads and actual cache
+acknowledgments form one identified engine chain. Known orphan or failed loads
+cannot be excluded because training consumed no samples from them. The report
+retains the mode and chain identities. This audit is separate from the live
+crossing guard and does not establish unknown journal tails or run completion.
+
 ## 6. Evaluation and decisions (E01–E08)
 
 E01: retain submitted, resolved, and runtime-effective layers; import never
