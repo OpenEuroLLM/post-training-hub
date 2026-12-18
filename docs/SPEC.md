@@ -441,7 +441,7 @@ Prefer a controlled worker environment over inheriting arbitrary login-shell
 state. Automatic capture/import and launch-time comparison remain implementation
 work beyond the currently qualified advisory SFT registry.
 
-## 5. Training, lineage and RL (T01–T08)
+## 5. Training, lineage and RL (T01–T09)
 
 T01: training receives frozen lock and prepared examples; checkpoints bind
 input IDs, sampler/order, mask receipt, committed steps and parent checkpoint(s).
@@ -497,7 +497,45 @@ physical placement and unused cache bytes for audit. Numerical limits remain
 unchanged. Simulated callbacks cross the same evidence boundary with simulation
 visible and native callback qualification false. The
 [native driver pin](../integrations/prime-rl/MATCHED_ATTENTION_DRIVER_PIN.json)
-identifies its focused CPU checks and remaining GPU validation.
+identifies its focused CPU checks. The [corrected TensorWave diagnostic](../qualification/prime_rl/tensorwave/MATCHED_ATTENTION_RESULT_20261218.md)
+has separate actual GPU evidence; full-model parity remains failed.
+
+T09: request-level policy consistency is an explicit native inference protocol,
+separate from numerical parity and the permitted lag between sampling and training.
+The asynchronous default remains available. An opt-in `request_drain` candidate
+must satisfy the following before it can qualify that narrower guarantee:
+
+- Close admission before a reload can begin. Concurrent admitted requests hold
+  leases across the start observation, native generation, confirmed terminal
+  output and completion observation. Drain them while the engine keeps scheduling
+  queued and preempted requests; pausing vLLM with `keep` or `wait` alone is not a
+  whole-request barrier.
+- A server-owned transaction binds its ID to the target content, requested step
+  and expected generation. Identical retries observe the same transaction;
+  conflicting payloads or concurrent writers cannot apply another load. An HTTP
+  timeout must not cancel an in-progress physical update or imply completion.
+- After draining, verify the supported engine fence, completed physical load and
+  acknowledged cache invalidation before reopening admission. A partial load,
+  failed reset, or submitted request whose terminal state is unknown closes the
+  service. Enqueuing an abort is not terminal proof. Recovery requires a fresh
+  engine initialized from a known complete checkpoint, not an API-only restart.
+- Validate the initial support boundary in native configuration: one API frontend
+  and inference replica, filesystem full-weight transfer, dense nonstreaming
+  generation, no LoRA, speculation, KV transfer, elastic serving or alternate
+  bypass routes. Derive the client protocol from the same authored choice; site
+  templates supply resources and paths, not another consistency policy.
+- Retain protocol, physical generation, transaction and cache receipts with the
+  experiment. Reject mixed protocol evidence under one observation identity.
+  A protocol change creates an explicit experiment because it changes scheduling,
+  possible trajectories and performance. It does not qualify the asynchronous
+  baseline, multi-turn trajectory consistency, optimizer completion or release.
+
+Independent CPU schedules must cover concurrent readers, queued/preempted work,
+writer preference, delayed output, cancellation, admin disconnect/retry, partial
+loads, cache-reset failure, drain timeouts and bypass rejection. Track simulated
+token and KV provenance independently of the gate; faulty barrier variants must
+fail those checks. Actual runtime qualification remains separate. This is a
+candidate contract, not a claim that the current GPU pipeline satisfies it.
 
 ## 6. Evaluation and decisions (E01–E08)
 

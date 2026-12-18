@@ -126,3 +126,7 @@ Independent review verifies that all 32 consumed samples came from stable
 generation-zero requests, and none matched those three outputs. Their token-level
 weight provenance remains unresolved. Cleanup completed and allocation 69499
 was released at 22:13:55 UTC.
+
+The [reload-boundary note](RELOAD_BOUNDARY_20261218.md) explains the observed
+failure and the proposed opt-in request-drain protocol. The asynchronous default
+stays unchanged; the new protocol still needs implementation and qualification.

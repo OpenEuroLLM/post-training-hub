@@ -76,6 +76,14 @@ process postflight is clean. Allocation 69499 was released at 22:13:55 UTC.
 Ordinary RL remains
 unqualified, and historical missing execution context remains unknown.
 
+The [reload-boundary review](../qualification/prime_rl/tensorwave/RELOAD_BOUNDARY_20261218.md)
+confirms that frozen vLLM's `keep` mode freezes requests across weight updates;
+the current snapshots cannot distinguish mixed-token execution from observer
+boundary timing. Opus and independent source review support an explicit native
+`request_drain` candidate under T09. Local implementation is in progress in a
+separate native worktree; the asynchronous default and existing failure guards
+stay unchanged. No new GPU qualification is claimed.
+
 Fresh [Terra/Luna result-reading trials](reviews/matched-result-decision-trials.md)
 both preserve the failed qualification when the attractive mean improvement is
 followed by the code P99 regression. Their sequencing advice was overly cautious
