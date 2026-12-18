@@ -23,3 +23,10 @@ terminal host, and uses it to verify log membership. The fake now emits the real
 shape; one- and two-node mismatched-host regressions pass. All 68 harness tests
 pass. The original failed TensorWave attempt remains retained; this fix does not
 retroactively qualify it.
+
+The later independent review of fresh-attempt postflight found that omitting
+resume verification also omitted the saved trainer-step check. It now always
+checks that counter. The worker also revalidates the complete attempt, checkpoint
+and its own source after GPU execution; changed source or evidence cannot receive
+a success report. Four new regressions cover the mismatched step, changed
+checkpoint bytes, replaced collection identity and edited worker source.

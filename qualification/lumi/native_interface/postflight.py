@@ -91,6 +91,9 @@ def inspect_attempt(attempt, resume_step, probe_tokens):
     prefix = str(checkpoint.relative_to(run)) + "/"
     expected = {name.removeprefix(prefix): value for name, value in report["files"].items() if name.startswith(prefix)}
     require(expected and inventory(checkpoint) == expected, "Checkpoint membership or bytes differ from the collection.")
+    trainer_step = read(checkpoint / "trainer_state.json").get("global_step")
+    require(type(trainer_step) is int and trainer_step == step,
+            "Saved trainer step differs from the final checkpoint target.")
     if resume_step is not None:
         require(checkpoint_ready(checkpoint, step, world_size), "Final checkpoint lacks complete per-rank optimizer fingerprints.")
         require(checkpoint_ready(run / "checkpoints" / f"checkpoint-{resume_step}", resume_step, world_size),
@@ -177,6 +180,8 @@ def main():
     args = parser.parse_args()
     output = args.output.resolve()
     require(not output.exists(), "Choose a new postflight output directory.")
+    sources = {"worker_pin": Path(__file__), "controller_pin": Path(__file__).with_name("controller.py")}
+    source_pins = {name: pin(path) for name, path in sources.items()}
     checkpoint, tokens, evidence = inspect_attempt(args.attempt.resolve(), args.resume_step, args.probe_tokens)
     require(not output.is_relative_to(checkpoint.parent.parent)
             and not output.is_relative_to(args.attempt.resolve()),
@@ -187,8 +192,12 @@ def main():
     from transformers import AutoModelForCausalLM
     result = {**evidence, **roundtrip(checkpoint, tokens, output, torch=torch, model_class=AutoModelForCausalLM),
               "transformers_version": importlib.metadata.version("transformers"),
-              "worker_pin": pin(Path(__file__)), "controller_pin": pin(Path(__file__).with_name("controller.py")),
+              **source_pins,
               "scheduler": {key: os.environ[key] for key in ("SLURM_JOB_ID", "SLURM_STEP_ID", "SLURM_STEP_GPUS", "ROCR_VISIBLE_DEVICES") if key in os.environ}}
+    require(inspect_attempt(args.attempt.resolve(), args.resume_step, args.probe_tokens)
+            == (checkpoint, tokens, evidence), "Postflight inputs changed during the GPU roundtrip.")
+    require({name: pin(path) for name, path in sources.items()} == source_pins,
+            "Postflight source changed during the GPU roundtrip.")
     save(output / "postflight.json", result)
     print(json.dumps(result, indent=2, sort_keys=True), flush=True)
 

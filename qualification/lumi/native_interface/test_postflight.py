@@ -292,3 +292,60 @@ def test_plain_roundtrip_does_not_claim_optimizer_restoration(completed_attempt,
     # Explicit recovery qualification remains strict, even if plain loading is allowed.
     with pytest.raises(RuntimeError, match='fingerprints|resumed handoff'):
         postflight.inspect_attempt(attempt, 100, 8)
+
+
+def test_plain_roundtrip_requires_saved_trainer_step(completed_attempt):
+    attempt, run = completed_attempt
+    path = run / 'checkpoints/checkpoint-200/trainer_state.json'
+    trainer = controller.read(path)
+    trainer['global_step'] = 17
+    path.write_text(json.dumps(trainer))
+    result = controller.read(attempt / 'result.json')
+    report_path = Path(result['collection']) / 'report.json'
+    report = controller.read(report_path)
+    report['files'] = controller.inventory(run)
+    report['collection_id'] = controller.identity({k: v for k, v in report.items() if k != 'collection_id'})
+    report_path.write_text(json.dumps(report))
+    result['collection_id'] = report['collection_id']
+    (attempt / 'result.json').write_text(json.dumps(result))
+    with pytest.raises(RuntimeError, match='Saved trainer step'):
+        postflight.inspect_attempt(attempt, None, 8)
+
+
+@pytest.mark.parametrize('change', ['checkpoint_bytes', 'collection_identity', 'worker_source'])
+def test_changed_source_during_forward_never_publishes_success(completed_attempt, tmp_path, monkeypatch, change):
+    attempt, run = completed_attempt
+    output = tmp_path / 'postflight-output'
+    torch, model, _ = fake_runtime(tokens=range(8))
+    monkeypatch.setitem(sys.modules, 'torch', torch)
+    monkeypatch.setitem(sys.modules, 'transformers', SimpleNamespace(AutoModelForCausalLM=model))
+    original = postflight.roundtrip
+    worker = tmp_path / 'postflight.py'
+    worker.write_text('initial worker source')
+    (tmp_path / 'controller.py').write_text('initial controller source')
+    monkeypatch.setattr(postflight, '__file__', str(worker))
+
+    def racing_roundtrip(*args, **kwargs):
+        result = original(*args, **kwargs)
+        if change == 'checkpoint_bytes':
+            with (run / 'checkpoints/checkpoint-200/trainer_state.json').open('a') as stream:
+                stream.write('\n')
+        elif change == 'worker_source':
+            worker.write_text('changed worker source')
+        else:
+            saved = controller.read(attempt / 'result.json')
+            path = Path(saved['collection']) / 'report.json'
+            report = controller.read(path)
+            report['review_note'] = 'Changed after GPU load'
+            report['collection_id'] = controller.identity({k: v for k, v in report.items() if k != 'collection_id'})
+            path.write_text(json.dumps(report))
+            saved['collection_id'] = report['collection_id']
+            (attempt / 'result.json').write_text(json.dumps(saved))
+        return result
+
+    monkeypatch.setattr(postflight, 'roundtrip', racing_roundtrip)
+    monkeypatch.setattr(sys, 'argv', ['postflight.py', '--attempt', str(attempt),
+                                    '--output', str(output), '--probe-tokens', '8'])
+    with pytest.raises(RuntimeError, match='bytes differ|inputs changed|source changed'):
+        postflight.main()
+    assert (output / 'inputs.json').exists() and not (output / 'postflight.json').exists()
