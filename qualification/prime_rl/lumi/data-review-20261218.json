@@ -1,0 +1,58 @@
+{
+  "documentation_editor": "Gemini 4 Neon, default provider effort",
+  "eligibility": "experiment_only",
+  "kind": "bounded_rlvr_dataset_review",
+  "license_review": "unresolved component and upstream source terms; documented diagnostic override",
+  "limitations": [
+    "bounded sequential sample does not estimate corpus quality rates",
+    "datasets-server response is content-pinned without revision attestation",
+    "no blanket contamination clearance",
+    "no model quality or completed GPU RL claim"
+  ],
+  "private_evidence_owner": "Jonathan / post-training reference qualification",
+  "private_evidence_pins": {
+    "dataset-review-disposition.json": "sha256:1a79e5c729ed66b3a737b63ea0ff424de18456488c9f1d736819fe0c3c43f5ea",
+    "dataset-review.json": "sha256:5feef99c78ed19ed1f17537e0d2cabf6ecb814a14d85d279490c74ef169009ef",
+    "dolci-ifeval-16.jsonl": "sha256:7b7a047fcd92c024cbd00264f911e74c7e76834d246fe8c16bce4797876bf5a4",
+    "dolci-ifeval-response.json": "sha256:7c4b69862f03759df3fc77134145141c0e95c46fa624d805119774fabde92189",
+    "dolci-ifeval-selected4.jsonl": "sha256:6a753366f7ec49eab0bc1269626648e1e799a42c516ce760dfb34ad2028bd9a0",
+    "prepare_rl_selected-v2.py": "sha256:2c25b7777f7f1380ff0c1a072b871c2e76609cbd3c3e2ee3e7f38ab62c37a450"
+  },
+  "release_eligible": false,
+  "review": {
+    "effort": "high",
+    "findings": {
+      "completion_budget_infeasible": 2,
+      "contradictory": 6,
+      "feasible": 5,
+      "fragile": 3
+    },
+    "model": "claude-opus-5-5",
+    "rows": 16,
+    "selected_english_rows": 4
+  },
+  "schema_version": 1,
+  "simulation": false,
+  "source": {
+    "component": "hamishivi/IF_multi_constraints_upto5_filtered",
+    "observed_revision": "0fb6466d31ef3a9dd16985ef635e6429e05a6491",
+    "repository": "allenai/Dolci-Think-RL-7B",
+    "response_revision_attested": false,
+    "split": "train"
+  },
+  "status": "native_cpu_preflight_passed_gpu_training_pending",
+  "validation": {
+    "initial_batch_encoding_key_count_diagnostic": "invalid; retained and superseded",
+    "language_reward_weight": 0.25,
+    "native_json_constraint_negative": 0.0,
+    "native_json_constraint_positive": 1.0,
+    "prompt_token_lengths": [
+      123,
+      99,
+      99,
+      96
+    ],
+    "selected_constraint_instances": 7,
+    "unknown_ids": 0
+  }
+}
