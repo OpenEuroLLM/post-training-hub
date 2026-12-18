@@ -48,7 +48,7 @@ inferred from the provider's `auto` setting.
 An exact roundtrip cannot prove correct QKV/gate ordering: a symmetric mapping
 bug can roundtrip exactly. Forward results must gate further comparison. The
 probe's HF-tensor disk readback is distinct from native Megatron checkpoint
-save/reload, which remains pending after a site TMPDIR/socket-path failure.
+save/reload, which subsequently passed through the independently verified recovery below.
 
 ## Remaining training gates
 
@@ -98,3 +98,14 @@ The explicit [optional-import patch](bridge-optional-modelopt.patch) moves that
 import into actual ModelOpt restoration. A GPU-hidden check confirms that the
 no-state query works and restoring ModelOpt still requires the dependency. The
 original Bridge tree remains unchanged; the corrected source is a separate copy.
+
+After the optional-import fix, attempt3 loaded the native checkpoint and exported
+the full model successfully. Its CPU verification phase reached the step timeout.
+An independent CPU-only continuation then passed all399 byte comparisons, found
+no scientific config differences, and hashed every native checkpoint file. The
+original timeout remains recorded; the continuation is its own successful check.
+
+The first eight-GCD training attempt initialized TP1/PP4/DP2 successfully, then
+failed because native sample-count calculation divides by `eval_interval=None`
+even with `eval_iters=0`. The next attempt explicitly sets interval4 with zero
+evaluation iterations. This is a launcher/configuration correction.

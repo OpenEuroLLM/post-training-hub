@@ -94,3 +94,12 @@ under `/tmp`). The first native checkpoint attempt failed because multiprocessin
 Unix socket paths exceeded the operating-system limit inside a deeply nested
 scratch directory. The failed attempt is retained; retry changes only this site
 setting, not weights or training code.
+
+The [native checkpoint recovery](lumi-checkpoint-readback-20261218.json) passed
+with the optional ModelOpt import patch. It retains the GPU-step timeout and
+successful independent CPU continuation separately. Plain BF16 loading does not
+need ModelOpt; restoring actual ModelOpt state still requires that package.
+
+For a no-evaluation native training control, set both `--eval-iters 0` and an
+explicit nonzero `--eval-interval`. The source's sample-count calculation still
+uses the interval when the number of evaluation iterations is zero.

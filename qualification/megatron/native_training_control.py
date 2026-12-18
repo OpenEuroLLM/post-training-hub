@@ -60,6 +60,8 @@ def main():
         "--num-workers",
         "0",
         "--no-barrier-with-level-1-timing",
+        "--eval-interval",
+        "4",
         "--eval-iters",
         "0",
         "--log-interval",
