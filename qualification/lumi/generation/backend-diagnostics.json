@@ -1,0 +1,459 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-18",
+  "site": "LUMI",
+  "scope": "Observed failure triage and released-checkpoint generation sanity; not numerical parity or benchmark acceptance",
+  "release_approved": false,
+  "sampled_sft": {
+    "native_generation_commit": "9723c2e54d7de88443a1109f3d7b1cc205bd2dfb",
+    "diagnostics_commit": "3c319bbb242af2210038eeea3fdfa8d96ac4196b",
+    "training_simulation": null,
+    "generation_simulation": false,
+    "max_new_tokens": 1024,
+    "diagnostics": {
+      "aime_2025": {
+        "schema_version": 1,
+        "expected_completions": 192,
+        "observed_completions": 192,
+        "token_capture_completions": 192,
+        "counts": {
+          "empty_text": 0,
+          "whitespace_only": 70,
+          "single_token_repetition": 70
+        },
+        "rates": {
+          "empty_text": 0.0,
+          "whitespace_only": 0.3645833333333333,
+          "single_token_repetition": 0.3645833333333333
+        },
+        "single_token_repetition_definition": "At least two captured output tokens, all with the same token ID",
+        "warnings": [
+          "whitespace_only: 70/192 observed completions; inspect retained traces",
+          "single_token_repetition: 70/192 observed completions; inspect retained traces"
+        ],
+        "scope": "Diagnostics only; no change to grades, infrastructure classification or selection thresholds"
+      },
+      "wmt24pp": {
+        "schema_version": 1,
+        "expected_completions": 36,
+        "observed_completions": 36,
+        "token_capture_completions": 36,
+        "counts": {
+          "empty_text": 0,
+          "whitespace_only": 33,
+          "single_token_repetition": 33
+        },
+        "rates": {
+          "empty_text": 0.0,
+          "whitespace_only": 0.9166666666666666,
+          "single_token_repetition": 0.9166666666666666
+        },
+        "single_token_repetition_definition": "At least two captured output tokens, all with the same token ID",
+        "warnings": [
+          "whitespace_only: 33/36 observed completions; inspect retained traces",
+          "single_token_repetition: 33/36 observed completions; inspect retained traces"
+        ],
+        "scope": "Diagnostics only; no change to grades, infrastructure classification or selection thresholds"
+      }
+    },
+    "source_generation_sha256": "15653fbebbfe0e3baa0bfedf1f3b526a1b94ae0cb6eb79521662b7f099bd1d14",
+    "original_receipts_modified": false
+  },
+  "fixed_token_diagnostics": {
+    "settings": {
+      "schema_version": 1,
+      "profile": "fixed-token-greedy-backend-diagnostic-v1",
+      "eos_token_ids": [
+        4,
+        2
+      ],
+      "max_new_tokens": 64,
+      "paired_inputs": "exact retained prompt token IDs; no retokenization or BOS insertion"
+    },
+    "process": {
+      "returncode": 0,
+      "elapsed_seconds": 354.55828762054443
+    },
+    "runtime": {
+      "hf": {
+        "attention_implementation": "sdpa"
+      },
+      "vllm": {
+        "attention_backend": "auto; observed implementation in process log",
+        "enforce_eager": false,
+        "generation_config": "vllm",
+        "ignore_eos": true,
+        "logprobs_mode": "raw_logprobs",
+        "stop_token_ids": [
+          4,
+          2
+        ]
+      }
+    },
+    "packages": {
+      "tokenizers": "0.22.2",
+      "torch": "2.10.0+git8514f05",
+      "transformers": "5.12.0",
+      "vllm": "0.23.0+rocm723"
+    },
+    "comparisons": {
+      "base": [
+        {
+          "key": "aime_2025/1",
+          "input_id": "sha256:51193ca81dff0745de7fdd85e6618402e1adfadbcf8508ab31960c7c4c90b92c",
+          "greedy_ids_equal": true,
+          "hf_length": 64,
+          "vllm_length": 64,
+          "hf_top1": "261469",
+          "vllm_top1": "261469",
+          "max_abs_first_logprob_difference": 0.3111133575439453,
+          "hf_whitespace_only": false,
+          "vllm_whitespace_only": false,
+          "matching_positions": 64
+        },
+        {
+          "key": "aime_2025/12",
+          "input_id": "sha256:39f37de7840f2a6598c0ca4c68828cfd058f53e083c3b5bc08f48620faa6cda3",
+          "greedy_ids_equal": true,
+          "hf_length": 64,
+          "vllm_length": 64,
+          "hf_top1": "261469",
+          "vllm_top1": "261469",
+          "max_abs_first_logprob_difference": 0.12356090545654297,
+          "hf_whitespace_only": false,
+          "vllm_whitespace_only": false,
+          "matching_positions": 64
+        },
+        {
+          "key": "wmt24pp/en->de_DE/no_think/14",
+          "input_id": "sha256:8faf846ce45e9dabdb5d6c845c904f5501d98dba236a4afa86aa9892341884f5",
+          "greedy_ids_equal": true,
+          "hf_length": 1,
+          "vllm_length": 1,
+          "hf_top1": "2",
+          "vllm_top1": "2",
+          "max_abs_first_logprob_difference": 0.1291799545288086,
+          "hf_whitespace_only": false,
+          "vllm_whitespace_only": true,
+          "matching_positions": 1
+        },
+        {
+          "key": "wmt24pp/en->de_DE/no_think/10",
+          "input_id": "sha256:d66489295f70d1f0792112895ca9995e873200aed4ba2c4224c712d260815990",
+          "greedy_ids_equal": true,
+          "hf_length": 1,
+          "vllm_length": 1,
+          "hf_top1": "2",
+          "vllm_top1": "2",
+          "max_abs_first_logprob_difference": 0.22789478302001953,
+          "hf_whitespace_only": false,
+          "vllm_whitespace_only": true,
+          "matching_positions": 1
+        }
+      ],
+      "sft": [
+        {
+          "key": "aime_2025/1",
+          "input_id": "sha256:51193ca81dff0745de7fdd85e6618402e1adfadbcf8508ab31960c7c4c90b92c",
+          "greedy_ids_equal": true,
+          "hf_length": 64,
+          "vllm_length": 64,
+          "hf_top1": "123",
+          "vllm_top1": "123",
+          "max_abs_first_logprob_difference": 0.18683671951293945,
+          "hf_whitespace_only": true,
+          "vllm_whitespace_only": true,
+          "matching_positions": 64
+        },
+        {
+          "key": "aime_2025/12",
+          "input_id": "sha256:39f37de7840f2a6598c0ca4c68828cfd058f53e083c3b5bc08f48620faa6cda3",
+          "greedy_ids_equal": true,
+          "hf_length": 64,
+          "vllm_length": 64,
+          "hf_top1": "123",
+          "vllm_top1": "123",
+          "max_abs_first_logprob_difference": 0.1613759994506836,
+          "hf_whitespace_only": true,
+          "vllm_whitespace_only": true,
+          "matching_positions": 64
+        },
+        {
+          "key": "wmt24pp/en->de_DE/no_think/14",
+          "input_id": "sha256:8faf846ce45e9dabdb5d6c845c904f5501d98dba236a4afa86aa9892341884f5",
+          "greedy_ids_equal": true,
+          "hf_length": 64,
+          "vllm_length": 64,
+          "hf_top1": "123",
+          "vllm_top1": "123",
+          "max_abs_first_logprob_difference": 0.18598556518554688,
+          "hf_whitespace_only": true,
+          "vllm_whitespace_only": true,
+          "matching_positions": 64
+        },
+        {
+          "key": "wmt24pp/en->de_DE/no_think/10",
+          "input_id": "sha256:d66489295f70d1f0792112895ca9995e873200aed4ba2c4224c712d260815990",
+          "greedy_ids_equal": true,
+          "hf_length": 64,
+          "vllm_length": 64,
+          "hf_top1": "63014",
+          "vllm_top1": "63014",
+          "max_abs_first_logprob_difference": 0.11458539962768555,
+          "hf_whitespace_only": false,
+          "vllm_whitespace_only": false,
+          "matching_positions": 64
+        }
+      ]
+    },
+    "first_step_hf_full_logits_and_vllm_returned_logprobs_finite": true,
+    "model_inventory_unchanged": true,
+    "input_contract": "Identical retained prompt token IDs; no retokenization or BOS insertion; EOS IDs explicitly [4,2] in both backends"
+  },
+  "tokenizer_audit": {
+    "base_vs_sft": {
+      "vocab_equal": true,
+      "vocab_differences": {},
+      "template_equal": true,
+      "special_tokens_map_equal": true
+    },
+    "original_vs_sft": {
+      "vocab_equal": false,
+      "vocab_differences": {
+        "<unused_5>": [
+          18,
+          null
+        ],
+        "<unused_2>": [
+          15,
+          null
+        ],
+        "<tools>": [
+          null,
+          13
+        ],
+        "<|im_end|>": [
+          null,
+          4
+        ],
+        "<think>": [
+          null,
+          18
+        ],
+        "<unused_1>": [
+          14,
+          null
+        ],
+        "<end_of_turn>": [
+          4,
+          null
+        ],
+        "</think>": [
+          null,
+          17
+        ],
+        "<unused_3>": [
+          16,
+          null
+        ],
+        "<unused_0>": [
+          13,
+          null
+        ],
+        "<|im_start|>": [
+          null,
+          3
+        ],
+        "</tools>": [
+          null,
+          14
+        ],
+        "<tool_response>": [
+          null,
+          15
+        ],
+        "</tool_response>": [
+          null,
+          16
+        ],
+        "<start_of_turn>": [
+          3,
+          null
+        ],
+        "<unused_4>": [
+          17,
+          null
+        ]
+      },
+      "template_equal": false,
+      "special_tokens_map_equal": false
+    },
+    "source_controls_sha256": {
+      "bytes": 4096,
+      "sha256": "sha256:cf010c54db182911b12b2deb3d6ce1d014bc38de4f744539c66535e21e95e8b2"
+    }
+  },
+  "released_sanity": {
+    "revision": "facb28df6367b7b60da08343903be29f6905f744",
+    "weight_sha256": "sha256:58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847",
+    "settings": {
+      "cohort": "One retained AIME question and shortest retained WMT prompt per de/fi/fr; diagnostic-only selection after failing prior tiny-model screen",
+      "eos_token_ids": [
+        4
+      ],
+      "generation_policy": "Greedy, native released EOS4 and native model template; no model/config edits",
+      "max_new_tokens": 128,
+      "model_revision": "facb28df6367b7b60da08343903be29f6905f744",
+      "profile": "released-native-template-sanity-v1",
+      "schema_version": 1
+    },
+    "process": {
+      "returncode": 0,
+      "elapsed_seconds": 216.878493309021
+    },
+    "runtime": {
+      "hf": {
+        "attention_implementation": "sdpa"
+      },
+      "vllm": {
+        "attention_backend": "auto; observed implementation in process log",
+        "enforce_eager": false,
+        "generation_config": "vllm",
+        "ignore_eos": true,
+        "logprobs_mode": "raw_logprobs",
+        "stop_token_ids": [
+          4
+        ]
+      }
+    },
+    "packages": {
+      "tokenizers": "0.22.2",
+      "torch": "2.10.0+git8514f05",
+      "transformers": "5.12.0",
+      "vllm": "0.23.0+rocm723"
+    },
+    "comparisons": [
+      {
+        "key": "aime_2025/1",
+        "input_id": "sha256:51193ca81dff0745de7fdd85e6618402e1adfadbcf8508ab31960c7c4c90b92c",
+        "greedy_ids_equal": true,
+        "hf_length": 128,
+        "vllm_length": 128,
+        "hf_top1": "18",
+        "vllm_top1": "18",
+        "max_abs_first_logprob_difference": 0.1875,
+        "requested_enable_thinking": true,
+        "vllm_finish_reason": "length",
+        "vllm_stop_reason": null
+      },
+      {
+        "key": "wmt24pp/en->de_DE/no_think/19",
+        "input_id": "sha256:6b2388b5f992618cd40846376f57b1332e3cab366756eba688f309e6c2976e24",
+        "greedy_ids_equal": true,
+        "hf_length": 11,
+        "vllm_length": 11,
+        "hf_top1": "3551",
+        "vllm_top1": "3551",
+        "max_abs_first_logprob_difference": 0.12498760223388672,
+        "requested_enable_thinking": false,
+        "vllm_finish_reason": "stop",
+        "vllm_stop_reason": 4
+      },
+      {
+        "key": "wmt24pp/en->fi_FI/no_think/11",
+        "input_id": "sha256:29954008944a0a3bf1aa0d7b64014338952f07fed8daf903c4a6ed23e21bbcd6",
+        "greedy_ids_equal": true,
+        "hf_length": 8,
+        "vllm_length": 8,
+        "hf_top1": "12283",
+        "vllm_top1": "12283",
+        "max_abs_first_logprob_difference": 0.1079871654510498,
+        "requested_enable_thinking": false,
+        "vllm_finish_reason": "stop",
+        "vllm_stop_reason": 4
+      },
+      {
+        "key": "wmt24pp/en->fr_FR/no_think/19",
+        "input_id": "sha256:c0de08eea0eb934fbc20aa83538392782cd901670d4096c027619a0d1231bd06",
+        "greedy_ids_equal": true,
+        "hf_length": 11,
+        "vllm_length": 11,
+        "hf_top1": "2956",
+        "vllm_top1": "2956",
+        "max_abs_first_logprob_difference": 0.24419808387756348,
+        "requested_enable_thinking": false,
+        "vllm_finish_reason": "stop",
+        "vllm_stop_reason": 4
+      }
+    ],
+    "first_step_hf_full_logits_and_vllm_returned_logprobs_finite": true,
+    "model_inventory_unchanged": true,
+    "observations": [
+      "AIME reasoning prefix is meaningful but the 128-token diagnostic ends before an answer",
+      "German and French translation probes terminate at EOS4",
+      "Finnish translation terminates at EOS4 but contains English words"
+    ],
+    "selection_scope": "Post-failure diagnostic selection: one retained AIME item and shortest retained translation prompt per language; cannot be used as a benchmark quality comparison"
+  },
+  "private_evidence": {
+    "sampled-interrupted-evidence.tar.gz": {
+      "bytes": 1791060,
+      "sha256": "sha256:be9716937a36098b4eaf3006ea14d4d989451b9816deb87816d10b9ed0cb0e19"
+    },
+    "inference-diagnostic-evidence.tar.gz": {
+      "bytes": 8991739,
+      "sha256": "sha256:80cc9fc46c42d2e1dd8ff94aa53f52f3879189af0ae7c13192a008cbbdf4f82b"
+    },
+    "tokenizer-controls.tar.gz": {
+      "bytes": 25096719,
+      "sha256": "sha256:732fa51cbeced63dbb0f3a2eb67e327c75bcf4f169fbcf34072614c46177aec1"
+    },
+    "released-sanity-v1-results.tar.gz": {
+      "bytes": 49958927,
+      "sha256": "sha256:c124c1d4566e168888567a48981b52f3925ac0923b2c5e4dd26d98ebd81a6a58"
+    }
+  },
+  "probe_source": {
+    "fixed_token": {
+      "probe.py": {
+        "bytes": 4858,
+        "sha256": "sha256:603d4804778493a316f18c1ec296916c9c489f03d6083c651077d19775f0d35a"
+      },
+      "worker.py": {
+        "bytes": 2418,
+        "sha256": "sha256:11a8b26f7f967db3a3359ca21e643e79733f0726cfb725eb83283bdcb3080a84"
+      },
+      "launch.py": {
+        "bytes": 1571,
+        "sha256": "sha256:0fbf39bcf489273b4b9e5c3c1fbce508e7d2a08828fae04d6c3eb81f2f219547"
+      },
+      "settings.json": {
+        "bytes": 601,
+        "sha256": "sha256:f0cd3b80362785fcae44222b29445027c38e6128a74fdc302418876aec02dc99"
+      }
+    },
+    "released": {
+      "probe.py": {
+        "bytes": 4857,
+        "sha256": "sha256:35e095f83ef2574fdf1f216488013dc7e1664fc8ed999f64a5847bc603b50440"
+      },
+      "worker.py": {
+        "bytes": 3333,
+        "sha256": "sha256:5bb415de2a5d47ac5241b0e885ad17d4e709710b7c921dbcaf8b55c37e696563"
+      },
+      "launch.py": {
+        "bytes": 1571,
+        "sha256": "sha256:0fbf39bcf489273b4b9e5c3c1fbce508e7d2a08828fae04d6c3eb81f2f219547"
+      },
+      "settings.json": {
+        "bytes": 615,
+        "sha256": "sha256:38b9e6623a9b95c61606bad0d85458e337e25be5c7d2d8e9c97e0b81d1f6741c"
+      }
+    }
+  },
+  "next_decisions": [
+    "The four-update base-model walkthrough export is not an RL parent or quality candidate",
+    "Continue bounded native integration using the separately pinned released model as an explicit new experiment",
+    "Keep scientific retention/generation scores distinct from likelihood finiteness, token equality and trainer/sampler tolerance checks"
+  ]
+}

@@ -616,10 +616,10 @@ index 0000000..aa359f4
 +Freeze the comparison policy before viewing any candidate scores.
 diff --git a/docs/posttrain-selection.md b/docs/posttrain-selection.md
 new file mode 100644
-index 0000000..51bb6ba
+index 0000000..7d2a341
 --- /dev/null
 +++ b/docs/posttrain-selection.md
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,138 @@
 +# Compare post-training checkpoints
 +
 +The Taskboard #464 implementation uses the existing sampled `posttrain_eval`
@@ -738,6 +738,26 @@ index 0000000..51bb6ba
 +
 +The older `posttrain_eval compare` command intersects shared items for exploratory
 +report comparison. It is not the strict Taskboard selection path above.
++
++## Inspect generated answers before choosing a checkpoint
++
++Sampled reports now show counts and rates for empty text, outputs containing only
++whitespace, and outputs made entirely from one repeated token. Truncation remains
++reported separately. These are observations, not new score penalties or release
++thresholds. A missing completion remains infrastructure loss; a completed but
++useless answer keeps its benchmark outcome.
++
++Each `grades.jsonl` item retains its diagnostic facts. Reports reconcile them
++with the original generation bytes. Repetition needs `save_token_ids: true`;
++without captured IDs its rate is unknown. Denominators distinguish expected
++completions, observed outputs, and available token captures. Older receipts stay
++readable without invented diagnostics.
++
++A zero aggregate still requires a retained trace review before selection. If
++answers are blank, looping, or truncated, inspect the prompts, tokenizer and stop
++settings before increasing the budget. Preserve the original attempt and name a
++new diagnostic profile for changed controls. Finite likelihoods and a successful
++process do not establish useful generation.
 diff --git a/docs/posttrain-translation.md b/docs/posttrain-translation.md
 new file mode 100644
 index 0000000..be65a7b
@@ -933,10 +953,10 @@ index 0000000..c8cddb9
 +    raise SystemExit(main())
 diff --git a/oellm/posttrain_eval.py b/oellm/posttrain_eval.py
 new file mode 100644
-index 0000000..b0534cd
+index 0000000..0bcfeb1
 --- /dev/null
 +++ b/oellm/posttrain_eval.py
-@@ -0,0 +1,1391 @@
+@@ -0,0 +1,1402 @@
 +"""Post-training evaluation for reasoning models: sampled avg@k with budget curves.
 +
 +Stages, each run where it belongs:
@@ -976,7 +996,7 @@ index 0000000..b0534cd
 +from importlib.metadata import version
 +from pathlib import Path
 +
-+from oellm import posttrain_model
++from oellm import posttrain_model, posttrain_output_diagnostics
 +from oellm.posttrain_io import read_jsonl, save, sha, write_jsonl
 +
 +SUITE_PATH = Path(__file__).parent / "resources" / "posttrain-suite.yaml"
@@ -1948,7 +1968,11 @@ index 0000000..b0534cd
 +
 +
 +def grader_identities(case, names, custom):
-+    identities = {"posttrain_eval_sha256": sha(Path(__file__)), "custom": custom}
++    identities = {
++        "posttrain_eval_sha256": sha(Path(__file__)),
++        "output_diagnostics_sha256": sha(Path(posttrain_output_diagnostics.__file__)),
++        "custom": custom,
++    }
 +    if custom:
 +        identities["scope"] = "injected graders; simulated qualification only"
 +        return identities
@@ -2019,8 +2043,9 @@ index 0000000..b0534cd
 +    for request in requests:
 +        problem = problems[request["key"]]
 +        for sample in range(request["params"]["n"]):
++            generation = generations.get((request["key"], sample))
 +            verdict = classify(
-+                problem, generations.get((request["key"], sample)), graders, think_end
++                problem, generation, graders, think_end
 +            )
 +            rows.append(
 +                dict(
@@ -2029,6 +2054,7 @@ index 0000000..b0534cd
 +                    language=request["language"],
 +                    cohort=problem.get("meta", {}).get("cohort", request["language"]),
 +                    sample=sample,
++                    generation_diagnostics=posttrain_output_diagnostics.observe(generation),
 +                    **verdict,
 +                )
 +            )
@@ -2122,6 +2148,10 @@ index 0000000..b0534cd
 +    if follows:
 +        summary["instruction_level_accuracy"] = statistics.mean(follows)
 +    summary["flags"] = flags
++    diagnostics = posttrain_output_diagnostics.summarize(rows)
++    if diagnostics is not None:
++        summary["generation_diagnostics"] = diagnostics
++        summary["flags"].extend(diagnostics["warnings"])
 +    return summary
 +
 +
@@ -2139,6 +2169,7 @@ index 0000000..b0534cd
 +    suite = json.loads((root / "suite.json").read_text())
 +    generation = json.loads((root / "generation-complete.json").read_text())
 +    rows = read_jsonl(root / "grades.jsonl")
++    posttrain_output_diagnostics.verify(rows, read_jsonl(root / "generations.jsonl"))
 +    out = {
 +        "model_name": case["model_name"],
 +        "model": case["model"],
@@ -4525,6 +4556,103 @@ index 0000000..7e4713f
 +
 +if __name__ == "__main__":
 +    main()
+diff --git a/oellm/posttrain_output_diagnostics.py b/oellm/posttrain_output_diagnostics.py
+new file mode 100644
+index 0000000..d632ca5
+--- /dev/null
++++ b/oellm/posttrain_output_diagnostics.py
+@@ -0,0 +1,91 @@
++"""Observed output facts, independent of benchmark grades and admission policy."""
++
++from collections import Counter
++from itertools import groupby
++
++
++def observe(generation):
++    """Keep absent output/captured tokens distinct from a measured zero rate."""
++    if generation is None:
++        return None
++    text, count = generation["text"], generation["num_tokens"]
++    if not isinstance(text, str) or type(count) is not int or count < 0:
++        raise ValueError("Generation diagnostics need text and a nonnegative token count")
++    tokens = generation.get("token_ids")
++    if tokens is not None and (
++        not isinstance(tokens, list)
++        or len(tokens) != count
++        or any(type(token) is not int or token < 0 for token in tokens)
++    ):
++        raise ValueError("Captured token IDs disagree with the generation token count")
++    repeated, longest, dominant = None, None, None
++    if tokens is not None:
++        repeated = len(tokens) > 1 and len(set(tokens)) == 1
++        longest = max((sum(1 for _ in group) for _, group in groupby(tokens)), default=0)
++        dominant = max(Counter(tokens).values(), default=0)
++    return {
++        "schema_version": 1,
++        "empty_text": text == "",
++        "whitespace_only": text != "" and not text.strip(),
++        "output_tokens": count,
++        "token_ids_available": tokens is not None,
++        "single_token_repetition": repeated,
++        "longest_identical_token_run": longest,
++        "most_frequent_token_count": dominant,
++    }
++
++
++def summarize(rows):
++    """Rates use explicit observed-output/token-capture denominators; no thresholds."""
++    if not any("generation_diagnostics" in row for row in rows):
++        return None  # Preserve reports made before diagnostic capture existed.
++    observed = [
++        row["generation_diagnostics"]
++        for row in rows
++        if row.get("generation_diagnostics") is not None
++    ]
++    captured = [item for item in observed if item["token_ids_available"]]
++    counts = {
++        "empty_text": sum(item["empty_text"] for item in observed),
++        "whitespace_only": sum(item["whitespace_only"] for item in observed),
++        "single_token_repetition": sum(
++            item["single_token_repetition"] for item in captured
++        ),
++    }
++    warnings = []
++    for name in ("empty_text", "whitespace_only", "single_token_repetition"):
++        if counts[name]:
++            denominator = (
++                len(captured) if name == "single_token_repetition" else len(observed)
++            )
++            warnings.append(
++                f"{name}: {counts[name]}/{denominator} observed completions; inspect retained traces"
++            )
++    return {
++        "schema_version": 1,
++        "expected_completions": len(rows),
++        "observed_completions": len(observed),
++        "token_capture_completions": len(captured),
++        "counts": counts,
++        "rates": {
++            name: counts[name] / denominator if denominator else None
++            for name, denominator in (
++                ("empty_text", len(observed)),
++                ("whitespace_only", len(observed)),
++                ("single_token_repetition", len(captured)),
++            )
++        },
++        "single_token_repetition_definition": "At least two captured output tokens, all with the same token ID",
++        "warnings": warnings,
++        "scope": "Diagnostics only; no change to grades, infrastructure classification or selection thresholds",
++    }
++
++
++def verify(rows, generations):
++    """Reconcile new per-item facts with raw generations; retain legacy semantics."""
++    if any("generation_diagnostics" in row for row in rows):
++        observed = {(item["key"], item["sample"]): item for item in generations}
++        for row in rows:
++            expected = observe(observed.get((row["key"], row["sample"])))
++            if row.get("generation_diagnostics") != expected:
++                raise ValueError("Generation diagnostics differ from retained output")
 diff --git a/oellm/posttrain_retention.py b/oellm/posttrain_retention.py
 new file mode 100644
 index 0000000..f69e155
@@ -11302,6 +11430,41 @@ index 0000000..78f9781
 +            "Usage: PYTHONPATH=. python qualification/native_routes.py NEW_OUTPUT_DIR"
 +        )
 +    print(json.dumps(qualify(sys.argv[1]), indent=2))
+diff --git a/qualification/output-diagnostics-20261218.json b/qualification/output-diagnostics-20261218.json
+new file mode 100644
+index 0000000..ddec702
+--- /dev/null
++++ b/qualification/output-diagnostics-20261218.json
+@@ -0,0 +1,29 @@
++{
++  "schema_version": 1,
++  "scope": "Native sampled output diagnostics; grades, infrastructure classes and selection thresholds unchanged",
++  "tests": {
++    "posttrain_suite": 368,
++    "focused": 145,
++    "new_module_statements": 36,
++    "new_module_branches": 20,
++    "new_module_statement_and_branch_coverage_percent": 100
++  },
++  "source_sha256": {
++    "oellm/posttrain_eval.py": "cc1f6749f9f1848eea5241d53064a71436562b5a2a69468df0600f3bdf0aa56a",
++    "oellm/posttrain_output_diagnostics.py": "274975192da7e39a33acc5b62b9489bf799b6123536e4b4444fda20a8dd8cd12",
++    "tests/test_posttrain_output_diagnostics.py": "27c0026920bfd944f552f5176e8881267d0ef46efc24bb01ec99ca9466877432"
++  },
++  "actual_retained_generation_replay": {
++    "source_code_commit": "9723c2e54d7de88443a1109f3d7b1cc205bd2dfb",
++    "candidate": "four-update runtime SFT walkthrough",
++    "training_simulation": null,
++    "aime_completions": 192,
++    "aime_whitespace_and_single_token_repeat": 70,
++    "wmt_completions": 36,
++    "wmt_whitespace_and_single_token_repeat": 33,
++    "original_receipts_modified": false,
++    "benchmark_quality_claim": false
++  },
++  "independent_review": "pending; reviewer occupied with trainer/sampler numerical investigation",
++  "release_approved": false
++}
 diff --git a/qualification/posttrain_selection.py b/qualification/posttrain_selection.py
 new file mode 100644
 index 0000000..ac5a368
@@ -15321,6 +15484,202 @@ index 0000000..7b88544
 +        )["kind"]
 +        == "local_files"
 +    )
+diff --git a/tests/test_posttrain_output_diagnostics.py b/tests/test_posttrain_output_diagnostics.py
+new file mode 100644
+index 0000000..65e29b9
+--- /dev/null
++++ b/tests/test_posttrain_output_diagnostics.py
+@@ -0,0 +1,190 @@
++"""Output diagnostics preserve scores while exposing the real newline incident."""
++
++import json
++from pathlib import Path
++
++import pytest
++from test_posttrain_eval import FakeTokenizer, fake_loader
++
++from oellm import posttrain_eval as evaluation
++from oellm import posttrain_output_diagnostics as diagnostics
++from oellm.posttrain_io import read_jsonl, write_jsonl
++
++
++def generation(text="ok", tokens=(1, 2, 3)):
++    return {"text": text, "num_tokens": len(tokens), "token_ids": list(tokens)}
++
++
++def test_missing_empty_whitespace_and_single_token_are_distinct():
++    assert diagnostics.observe(None) is None
++    empty = diagnostics.observe(generation("", ()))
++    whitespace = diagnostics.observe(generation("\n" * 1024, (123,) * 1024))
++    single = diagnostics.observe(generation("\n", (123,)))
++    assert empty["empty_text"] and not empty["whitespace_only"]
++    assert not empty["single_token_repetition"]
++    assert empty["longest_identical_token_run"] == 0
++    assert whitespace["whitespace_only"] and not whitespace["empty_text"]
++    assert whitespace["single_token_repetition"]
++    assert whitespace["longest_identical_token_run"] == 1024
++    assert not single["single_token_repetition"]
++    assert single["longest_identical_token_run"] == 1
++
++
++def test_runs_differ_from_frequency_and_token_capture_can_be_absent():
++    mixed = diagnostics.observe(generation("A useful response", (1, 1, 2, 2, 2, 3, 1, 1)))
++    assert mixed["longest_identical_token_run"] == 3
++    assert mixed["most_frequent_token_count"] == 4
++    assert not mixed["single_token_repetition"]
++    unknown = diagnostics.observe({"text": "hello", "num_tokens": 8})
++    assert not unknown["token_ids_available"]
++    assert unknown["single_token_repetition"] is None
++    assert unknown["longest_identical_token_run"] is None
++    assert unknown["most_frequent_token_count"] is None
++
++
++@pytest.mark.parametrize(
++    "value",
++    [
++        {"text": None, "num_tokens": 0},
++        {"text": "", "num_tokens": True},
++        {"text": "", "num_tokens": -1},
++        {"text": "", "num_tokens": 1.5},
++        {"text": "x", "num_tokens": 1, "token_ids": "3"},
++        {"text": "x", "num_tokens": 1, "token_ids": []},
++        {"text": "x", "num_tokens": 1, "token_ids": [True]},
++        {"text": "x", "num_tokens": 1, "token_ids": [-1]},
++        {"text": "x", "num_tokens": 1, "token_ids": [1.0]},
++    ],
++)
++def test_malformed_capture_cannot_produce_trustworthy_diagnostics(value):
++    with pytest.raises(ValueError):
++        diagnostics.observe(value)
++
++
++def test_denominators_use_observed_outputs_and_actual_token_captures():
++    rows = [
++        {"generation_diagnostics": diagnostics.observe(generation("\n\n", (123, 123)))},
++        {"generation_diagnostics": diagnostics.observe(generation("", ()))},
++        {
++            "generation_diagnostics": diagnostics.observe(
++                {"text": "hello", "num_tokens": 8}
++            )
++        },
++        {"generation_diagnostics": None},
++    ]
++    result = diagnostics.summarize(rows)
++    assert result["expected_completions"] == 4
++    assert result["observed_completions"] == 3
++    assert result["token_capture_completions"] == 2
++    assert result["rates"] == {
++        "empty_text": 1 / 3,
++        "whitespace_only": 1 / 3,
++        "single_token_repetition": 1 / 2,
++    }
++    assert len(result["warnings"]) == 3
++    assert all("inspect retained traces" in warning for warning in result["warnings"])
++
++
++def test_absent_capture_is_unknown_and_legacy_reports_are_not_rewritten():
++    assert diagnostics.summarize([]) is None
++    assert diagnostics.summarize([{"outcome": "correct"}]) is None
++    missing = diagnostics.summarize([{"generation_diagnostics": None}])
++    assert all(rate is None for rate in missing["rates"].values())
++    assert missing["warnings"] == []
++    no_tokens = diagnostics.summarize(
++        [{"generation_diagnostics": diagnostics.observe({"text": "hi", "num_tokens": 2})}]
++    )
++    assert no_tokens["rates"]["single_token_repetition"] is None
++    assert no_tokens["rates"]["whitespace_only"] == 0
++
++
++def test_native_pipeline_pins_per_item_diagnostics_without_changing_grades(
++    tmp_path, capsys
++):
++    evaluation.write_problems(
++        tmp_path / "problems", evaluation.load_suite(), ["aime_2026"], fake_loader, {}
++    )
++    case = {
++        "schema": 1,
++        "model": "unused",
++        "simulation": True,
++        "model_identity": "sha256:" + "f" * 64,
++        "model_name": "fixture",
++        "problems": str(tmp_path / "problems"),
++        "output": str(tmp_path / "output"),
++        "context_length": 70000,
++        "dp": 1,
++        "tp": 1,
++        "benchmarks": ["aime_2026"],
++    }
++
++    def engine(case, requests, destination):
++        rows = []
++        for index, request in enumerate(requests):
++            for sample in range(16):
++                if index == 0 and sample == 3:
++                    continue
++                row = {
++                    "key": request["key"],
++                    "sample": sample,
++                    "text": r"\boxed{2}" if index == 0 else r"\boxed{4}",
++                    "num_tokens": 8,
++                    "finish_reason": "stop",
++                    "stop_reason": None,
++                    "worker": 0,
++                }
++                if index == 0 and sample < 3:
++                    row["token_ids"] = list(range(8))
++                    if sample == 1:
++                        row.update(
++                            text="\n" * 8, token_ids=[123] * 8, finish_reason="length"
++                        )
++                    if sample == 2:
++                        row.update(text="", token_ids=[], num_tokens=0)
++                rows.append(row)
++        write_jsonl(Path(destination) / "worker-0.jsonl", rows)
++
++    evaluation.generate(case, run_engine=engine, tokenizer=FakeTokenizer())
++    evaluation.grade(case)
++    report = evaluation.report(case)["benchmarks"]["aime_2026"]
++    rows = read_jsonl(tmp_path / "output/grades.jsonl")
++    legacy = evaluation.summarize(
++        [{k: v for k, v in row.items() if k != "generation_diagnostics"} for row in rows],
++        [],
++        0.1,
++    )
++    for key in (
++        "accuracy",
++        "infra_loss_rate",
++        "truncation_rate",
++        "scored_completions",
++        "mean_output_tokens",
++    ):
++        assert report[key] == legacy[key]
++    assert report["infra_loss_rate"] == 1 / 32
++    assert report["truncation_rate"] == 1 / 31
++    assert report["generation_diagnostics"]["observed_completions"] == 31
++    assert report["generation_diagnostics"]["counts"] == {
++        "empty_text": 1,
++        "whitespace_only": 1,
++        "single_token_repetition": 1,
++    }
++    assert report["generation_diagnostics"]["rates"]["single_token_repetition"] == 1 / 3
++    receipt = json.loads((tmp_path / "output/grades-complete.json").read_text())
++    assert receipt["grader_identities"]["output_diagnostics_sha256"] == evaluation.sha(
++        Path(diagnostics.__file__)
++    )
++    assert "whitespace_only: 1/31" in capsys.readouterr().out
++
++
++def test_diagnostic_receipts_reconcile_raw_outputs_and_accept_legacy():
++    raw = {**generation("\n\n", (123, 123)), "key": "one", "sample": 0}
++    row = {"key": "one", "sample": 0, "generation_diagnostics": diagnostics.observe(raw)}
++    diagnostics.verify([row], [raw])
++    diagnostics.verify([{"key": "one", "sample": 0}], [raw])
++    diagnostics.verify(
++        [{"key": "missing", "sample": 0, "generation_diagnostics": None}], []
++    )
++    row["generation_diagnostics"]["whitespace_only"] = False
++    with pytest.raises(ValueError, match="differ from retained"):
++        diagnostics.verify([row], [raw])
 diff --git a/tests/test_posttrain_retention.py b/tests/test_posttrain_retention.py
 new file mode 100644
 index 0000000..a76bcb5
