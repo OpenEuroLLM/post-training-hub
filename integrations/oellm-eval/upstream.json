@@ -130,7 +130,8 @@
     "Native MCQ normalization now rejects nonfinite raw/filtered likelihoods, malformed greedy flags and mismatched retained request/response counts. Native lm-eval CPU inference passed its actual serialized argument mapping and --samples file-path interface. All 128 retained LUMI base/capacity sample records pass the new checks. Logs stream from disk. GPU SFT execution of this convenience route is staged separately.",
     "Sampled output facts now expose empty, whitespace-only and captured single-token repetitions without changing benchmark grades or selection. Replaying original SFT output identified 70/192 AIME and 33/36 WMT repetitive whitespace completions; original receipts remain unchanged. GPU generation uses the original source revision, separate from this CPU diagnostic adapter.",
     "Native RULER NIAH preparation freezes8variants with a reference tokenizer, exact native sources/scorer and English punkt resource pins. Independent CPU preparations reproduced every retained case; native TaskManager loaded/scored16reference rows and matched candidate preflight prompt construction. Everyday evaluate checks candidate token budgets and unchanged model identity before native transport. Actual new-routeGPU trial remains separately recorded.",
-    "First RULER GPU smoke at 7894a1c generated 8 NIAH items but all native grades failed: direct-YAML CLI resolves !function hooks as strings. f4efa25 selects pinned named tasks with ambiguity guards; actual CPU CLI resolution and instantiated task scoring pass, including built-in-name override. No raw outputs survived pre-capture grader exceptions, so no rescoring or corrected GPU qualification is claimed."
+    "First RULER GPU smoke at 7894a1c generated 8 NIAH items but all native grades failed: direct-YAML CLI resolves !function hooks as strings. f4efa25 selects pinned named tasks with ambiguity guards; actual CPU CLI resolution and instantiated task scoring pass, including built-in-name override. No raw outputs survived pre-capture grader exceptions, so no rescoring or corrected GPU qualification is claimed.",
+    "Corrected RULER route at f4efa25 passed Slurm 24604493.3: the same eight selected NIAH cases, model identity, scientific protocol and population as the failed attempt. All eight native grades were 1.0 with zero infrastructure loss; complete raw responses survived and independent CPU regrading matched. Actual-container CLI preflight checked all 16 retained documents. Prompt lengths 2146\u20133917 plus a 128-token generation budget fit nominal 4096; this is not full RULER or 64K capacity. Original failed responses remain unavailable and EV-17 stays open."
   ],
   "schema_version": 1,
   "scope": {
@@ -147,7 +148,8 @@
     "multilingual_instruction_cpu_grading": true,
     "native_cpu_grading_selection": true,
     "release_approved": false,
-    "actual_lumi_retention_likelihood_inference": true
+    "actual_lumi_retention_likelihood_inference": true,
+    "actual_lumi_ruler_niah_inference_and_grading": true
   },
   "source_provenance": [
     {
@@ -169,5 +171,18 @@
     "state": "OPEN",
     "url": "https://github.com/OpenEuroLLM/Taskboard/issues/464"
   },
-  "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce"
+  "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce",
+  "ruler_gpu_followup": {
+    "date": "2026-12-18",
+    "source_commit": "f4efa25c0f89b2f7f21e56ff200d9aeb7759dc79",
+    "scheduler_step": "24604493.3",
+    "status": "passed_bounded_native_NIAH",
+    "selected_cases": 8,
+    "retained_population": 16,
+    "nominal_context": 4096,
+    "raw_responses_retained": 8,
+    "independent_cpu_regrade_matches": 8,
+    "ledger": "../../qualification/lumi/ruler/20261218-v2.json",
+    "prior_CPU_review_and_failed_GPU_records_preserved": true
+  }
 }

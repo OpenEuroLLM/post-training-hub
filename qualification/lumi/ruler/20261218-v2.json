@@ -1,0 +1,240 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "scope": "Same eight selected native NIAH items from the retained 16-document development population at nominal4096; not full RULER, long-context capacity or model-quality acceptance.",
+  "simulation": null,
+  "benchmark_source_simulation": false,
+  "actual_gpu_execution": true,
+  "release_eligible": false,
+  "experiment_only": true,
+  "scheduler": {
+    "job_id": "24604493",
+    "step_id": "3",
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "elapsed_seconds": 474,
+    "requested_gpus": 1,
+    "requested_cpus_per_task": 7,
+    "observed_alloc_tres": "cpu=14,gres/gpu:mi250=1,mem=120G,node=1",
+    "slurm_time_cap_seconds": 600
+  },
+  "source_commit": "f4efa25c0f89b2f7f21e56ff200d9aeb7759dc79",
+  "native_archive_sha256": "9390a54367ea5f9aa5eda47cd5f9c2574abc47e0280748816dcb8a29dc85c69e",
+  "native_process_exit_code": 0,
+  "controller_elapsed_seconds": 473.5343415737152,
+  "worker_elapsed_seconds": 469.70912647247314,
+  "runtime": {
+    "device_count": 1,
+    "device_memory_bytes": 68702699520,
+    "device_name": "",
+    "hip": "7.2.53211",
+    "packages": {
+      "datasets": "5.0.0",
+      "lm_eval": "0.4.12",
+      "torch": "2.10.0+git8514f05",
+      "transformers": "5.12.0"
+    },
+    "python": "3.12.13 (main, Mar  4 2026, 09:23:07) [GCC 11.4.0]"
+  },
+  "model": {
+    "label": "Four-update continuation of released Prelude SFT, step-4",
+    "identity": "sha256:3568ca959a7c43e169edb95efc50ab823155ecc57a07c4b01fff4fcb72bfc478",
+    "released_parent_revision": "facb28df6367b7b60da08343903be29f6905f744",
+    "training_simulation": null,
+    "before_after_full_manifest_matches": true,
+    "preflight_manifest_sha256": "d38dc294b05d2b5529ac6ecd3bdc0285a63ea3885688f7480a84a19d67297d93",
+    "execution_manifest_sha256": "d38dc294b05d2b5529ac6ecd3bdc0285a63ea3885688f7480a84a19d67297d93"
+  },
+  "protocol_id": "sha256:bbc9b00a5bf8c3676774e0c2f95963e5bd2d2b7dca417f905d055ba3818e7418",
+  "population_id": "sha256:a8f21f619a9338e3699f0dbdc4fbfa1c66bfe0d802b8acbdbec9a1cc06503f16",
+  "same_model_protocol_population_as_original": true,
+  "selection": {
+    "seed": 464,
+    "variants": 8,
+    "retained_documents": 16,
+    "selected_per_variant": 1,
+    "expected_items": 8,
+    "scored_items": 8,
+    "infrastructure_loss_rate": 0.0,
+    "nominal_context": 4096,
+    "generation_budget": 128,
+    "candidate_prompt_tokens_all_retained": {
+      "minimum": 2146,
+      "maximum": 3917
+    },
+    "all_candidate_prompts_with_generation_budget_fit": true
+  },
+  "benchmarks": {
+    "niah_multikey_1-4096": {
+      "expected": 1,
+      "infra_loss_rate": 0.0,
+      "score": 1.0,
+      "scored": 1
+    },
+    "niah_multikey_2-4096": {
+      "expected": 1,
+      "infra_loss_rate": 0.0,
+      "score": 1.0,
+      "scored": 1
+    },
+    "niah_multikey_3-4096": {
+      "expected": 1,
+      "infra_loss_rate": 0.0,
+      "score": 1.0,
+      "scored": 1
+    },
+    "niah_multiquery-4096": {
+      "expected": 1,
+      "infra_loss_rate": 0.0,
+      "score": 1.0,
+      "scored": 1
+    },
+    "niah_multivalue-4096": {
+      "expected": 1,
+      "infra_loss_rate": 0.0,
+      "score": 1.0,
+      "scored": 1
+    },
+    "niah_single_1-4096": {
+      "expected": 1,
+      "infra_loss_rate": 0.0,
+      "score": 1.0,
+      "scored": 1
+    },
+    "niah_single_2-4096": {
+      "expected": 1,
+      "infra_loss_rate": 0.0,
+      "score": 1.0,
+      "scored": 1
+    },
+    "niah_single_3-4096": {
+      "expected": 1,
+      "infra_loss_rate": 0.0,
+      "score": 1.0,
+      "scored": 1
+    }
+  },
+  "actual_container_cli_preflight": {
+    "tasks": 8,
+    "documents": 16,
+    "custom_overrides_builtin_verified": true,
+    "positive_negative_and_aggregate_checks_passed": true,
+    "receipt_sha256": "60369d39e5d9c5068465431654458ab021f03e25504ad5b676b744d087b19103"
+  },
+  "raw_generated_outputs_retained": true,
+  "independent_cpu_regrade": {
+    "status": "passed",
+    "items": 8,
+    "native_scores_match": true,
+    "receipt_sha256": "09e1b08cf087cb830baa6ff851764c047fdb48a4868be9a134bfc5d1c9852796",
+    "verifier_sha256": "e7cbb083dc50df220b16582f795ba61c106abae08b3ad6be3f75d0b03a2f7b36",
+    "per_item_evidence": [
+      {
+        "benchmark": "niah_single_1-4096",
+        "doc_id": 1,
+        "score": 1.0,
+        "response_characters": 436,
+        "raw_response_sha256": "3d794b59a3477cb2b45e2361e58bf2a09c09c70810ba95759befeac8f3e08cb6",
+        "sample_file_sha256": "sha256:503a7291a9112759fa339f1dd518cc1f37c31a00897d0e601cc8dcb57e4ecd94",
+        "native_grade_matches": true
+      },
+      {
+        "benchmark": "niah_single_2-4096",
+        "doc_id": 0,
+        "score": 1.0,
+        "response_characters": 447,
+        "raw_response_sha256": "6c78ff717f49ab479291f3b5424e001aa77854a36aef2f5817ce86ddce4c587e",
+        "sample_file_sha256": "sha256:a7649603883862be34245e55f8dac6dd62061c61a1198927031e58ced74a6a36",
+        "native_grade_matches": true
+      },
+      {
+        "benchmark": "niah_single_3-4096",
+        "doc_id": 1,
+        "score": 1.0,
+        "response_characters": 306,
+        "raw_response_sha256": "9ed31f78957b506f52fcf314825bf85cd18a38df56d7f45f63cd00949fd76605",
+        "sample_file_sha256": "sha256:6e65d666512f1814a2fcf4fc550bd6d673baf955884d337ebb5d07c89a1a1193",
+        "native_grade_matches": true
+      },
+      {
+        "benchmark": "niah_multikey_1-4096",
+        "doc_id": 1,
+        "score": 1.0,
+        "response_characters": 482,
+        "raw_response_sha256": "ff91403361c2f9395c7dc112c78affe50fc637c934d7b34de984316b8c1f0579",
+        "sample_file_sha256": "sha256:573149c9e69fcba27cc67dbc644bf891f0c11d17dffe6b222b15339e191e1555",
+        "native_grade_matches": true
+      },
+      {
+        "benchmark": "niah_multikey_2-4096",
+        "doc_id": 1,
+        "score": 1.0,
+        "response_characters": 492,
+        "raw_response_sha256": "1d4ac9b08900336879bedea817228dcdd8c690fe7a00a223509c11db5fe37bc6",
+        "sample_file_sha256": "sha256:549caf3532d0930996e4b470899c9abb57dafbe9f184972b873e14ccdfb82ade",
+        "native_grade_matches": true
+      },
+      {
+        "benchmark": "niah_multikey_3-4096",
+        "doc_id": 1,
+        "score": 1.0,
+        "response_characters": 243,
+        "raw_response_sha256": "92d1af8d5b5e9c188af8ad257d8f386775217cdcf002eaef3dc0a1c60fc20ac4",
+        "sample_file_sha256": "sha256:bb76cf8a2ee30501dcd4cb73b949b9f9c402a91310498504148e8f98912c7ad8",
+        "native_grade_matches": true
+      },
+      {
+        "benchmark": "niah_multivalue-4096",
+        "doc_id": 0,
+        "score": 1.0,
+        "response_characters": 309,
+        "raw_response_sha256": "f98465c30cfcdd12234ad9af3b492f00e96038c3e0c7c56ce08f50c28ff34660",
+        "sample_file_sha256": "sha256:72c9acf437ffca3a07d3bb006d5695fea402bf73ab45a93046af90fe76172094",
+        "native_grade_matches": true
+      },
+      {
+        "benchmark": "niah_multiquery-4096",
+        "doc_id": 1,
+        "score": 1.0,
+        "response_characters": 216,
+        "raw_response_sha256": "2cc8d8d6d93862860b94d158903b2e981f26152d456c345a16f88be86460f506",
+        "sample_file_sha256": "sha256:9f4ea968c1ed80d2bad332f52d240a80f86ff49a14904de6e70ccf855fe0e3ce",
+        "native_grade_matches": true
+      }
+    ]
+  },
+  "original_failure": {
+    "ledger": "20261218.json",
+    "scheduler_step": "24599976.33",
+    "source_commit": "7894a1cadfb58aec02354e92f4a959a6ed7771d6",
+    "status": "failed",
+    "scored_items": 0,
+    "raw_generated_outputs_retained": false,
+    "unchanged": true
+  },
+  "evidence_archive": {
+    "name": "ruler-gpu-v2-results.tar.gz",
+    "bytes": 920268,
+    "sha256": "728c764080039ff9d1efc429bb816db3b25bc07e314f14f9bbf0b5f3c2019500",
+    "transferred_file_hashes_verified": true,
+    "manifested_files": 191,
+    "archive_files": 192
+  },
+  "remaining_limits": [
+    "Eight NIAH development items do not establish full RULER coverage or long-context capacity.",
+    "Original failed-attempt responses remain unrecoverable; EV-17 pre-grading response capture remains open.",
+    "Matching identities and package observations do not qualify cross-container numerical equivalence.",
+    "Training simulation ancestry remains unknown; no release eligibility is granted."
+  ],
+  "independent_review": {
+    "reviewer": "site_review_18",
+    "verdict": "approved_with_count_label_correction_applied",
+    "manifest_entries_verified": 191,
+    "archive_files_verified": 192,
+    "native_git_source_files_verified": 468,
+    "raw_response_grades_reproduced": 8,
+    "model_cohort_protocol_identity_matches": true,
+    "scope_and_original_failure_preserved": true,
+    "receipt_sha256": "78f3609e0beb1dacff3eb62d9bf4a92c4fbc1344484438c342ac1a1170fdc8ea"
+  }
+}
