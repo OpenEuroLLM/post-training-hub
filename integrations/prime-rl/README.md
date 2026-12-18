@@ -37,6 +37,11 @@ and rejects explicit values changed by native auto-setup. The component path
 above preserves independently launched historical configurations. [CPU qualification](../../qualification/prime_rl/README.md)
 exercises actual native behavior; no GPU run is claimed by this patch.
 
+The separate [FP32 trainer-head extension](FP32_HEAD.md) retains the exact code
+used in the current numerical investigation. Its CPU and synthetic GPU checks
+pass; full Prelude trainer/sampler parity remains failed. Keep its source and
+qualification separate from configuration preparation and historical recipes.
+
 The English IFEval loader recognizes Hugging Face `save_to_disk` directories as
 well as dataset repositories. All four English/Finnish single- and multi-turn
 IFEval loaders check their NLTK tokenizer assets before sampling. Missing or

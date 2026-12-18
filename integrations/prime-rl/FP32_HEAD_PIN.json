@@ -1,0 +1,97 @@
+{
+  "combined_preparer_integration": {
+    "actual_assets_opened": false,
+    "combined_tree": "a14ed566c115af668a04b64c167d665e9e4bcc38",
+    "explicit_trainer_and_sampler_fp32_flags_preserved": true,
+    "gpu_execution": false,
+    "handoff_sha256": "49d7842fe9fd4ec9b19152aa83d83d6f65e69c82a733ac14a8fef40b2777558b",
+    "head_commit": "c6fd7af920b6eb73fbff6964b82cb5d850f11ce1",
+    "matmul_precision": "highest",
+    "preparer_commit": "7e601714320fd603cb86aa33b800d373542671f7",
+    "result": "native CPU preparation passed"
+  },
+  "combined_preparer_patch_apply_check": {
+    "checked_only": true,
+    "result": "",
+    "returncode": 0
+  },
+  "cpu": {
+    "qualification_receipt_sha256": "2e3ba199d2789c25503fba93c5da410b9a0f27c15204f7f0add0434fc1e68956",
+    "result": "passed",
+    "tests": 85
+  },
+  "default_optimization_and_reduce_dtypes": "unchanged",
+  "exact_tree_recreated": true,
+  "full_model_parity": "failed; see qualification/prime_rl/lumi/parity-9b-released-fp32-20261218.json",
+  "kind": "native_fp32_head_extension",
+  "native_base": "0e9771449a2c2c19342dc4d684cb95e122e55310",
+  "native_commit": "c6fd7af920b6eb73fbff6964b82cb5d850f11ce1",
+  "native_tree": "c75492f91c4e39cf025ab433bf8d92e10492159c",
+  "patch_sha256": "sha256:c43284534681914e3e9bf38e5c96f6a1b613ef0269287b358319c7132ea042bf",
+  "review": {
+    "effort": "high",
+    "first_response": "incomplete-max_tokens; retained, not approval",
+    "model": "claude-opus-5-5",
+    "prestage_conditions": {
+      "S1": "Parent IEEE precision inheritance checked; adversarial test added",
+      "S2": "Real unmocked backend API read passed with warnings treated as errors; required process-global flags temporarily set and restored only by test",
+      "S3": "SFT entrypoint supports fused branch at lines273ff; no disabling override; obsolete docstring removed"
+    },
+    "second_response": "end_turn; conditional approval for separate GPU staging",
+    "staging_conditions": {
+      "V1": "Both RL line118 before152 and SFT line91 before144 set precision before setup_model",
+      "V2": "Installed-head invariant moved to end of setup_model after wrappers and source loading; subsequent CP helper has no head replacement"
+    }
+  },
+  "schema_version": 1,
+  "scope": "Opt-in arithmetic extension; CPU and synthetic GPU qualification do not qualify full-model trainer/sampler agreement or RL science.",
+  "source_sha256": {
+    "packages/prime-rl-configs/src/prime_rl/configs/trainer.py": "065c7ffd302f8cc2b2cb543f5a8d07b4d665eea02c6fa402a398fc3fbec35d7c",
+    "skills/configs/SKILL.md": "2742d78ff4e15d320c45ef9ffc38fb975d4d60735407d275d7ea0615b44c34b2",
+    "src/prime_rl/trainer/model.py": "92de2158b45632af8908091c774b1e3ae0a368c6077d6ace7c7d3d6dc27e5953",
+    "src/prime_rl/trainer/models/layers/lm_head.py": "14aa1fd281e2b5c71d7cd20587ef5a0555ee8956b5af2c4baad163845cc53f41",
+    "tests/unit/train/rl/test_fp32_lm_head.py": "f5aee3df7daeb0db29512906c6b458e3c97565c8cbfb50a25621558d523fb532"
+  },
+  "synthetic_gpu": {
+    "actual_gpu_execution": true,
+    "cases": [
+      {
+        "hidden_gradient_norm": 6.909336090087891,
+        "hidden_max_abs_gradient_error": 1.9073486328125e-06,
+        "max_abs_logprob_error": 9.5367431640625e-07,
+        "operand_dtype": "torch.bfloat16",
+        "optimizer_changed_weight_elements": 999,
+        "output_dtype": "torch.float32",
+        "weight_gradient_norm": 7.184378147125244,
+        "weight_max_abs_gradient_error": 3.814697265625e-06
+      },
+      {
+        "hidden_gradient_norm": 6.822901725769043,
+        "hidden_max_abs_gradient_error": 0.0,
+        "max_abs_logprob_error": 9.5367431640625e-07,
+        "operand_dtype": "torch.float16",
+        "optimizer_changed_weight_elements": 5558,
+        "output_dtype": "torch.float32",
+        "weight_gradient_norm": 7.746459007263184,
+        "weight_max_abs_gradient_error": 3.814697265625e-06
+      }
+    ],
+    "device": "AMD Instinct MI250X",
+    "full_model_memory_fit_qualified": false,
+    "head_module_sha256": "14aa1fd281e2b5c71d7cd20587ef5a0555ee8956b5af2c4baad163845cc53f41",
+    "receipt_bytes": 1938,
+    "receipt_sha256": "2e6532e020a18f9abe5df7c675eb4dfc6d6d285e8d2ac5262b38fd012d30684d",
+    "rocm": "7.2.26015",
+    "scope": "Synthetic isolated native FP32 LM-head forward/backward and optimizer smoke, not real-policy RL or environment parity",
+    "simulation": true,
+    "status": "passed",
+    "tolerances": {
+      "gradient_atol": 2e-07,
+      "gradient_rtol": "max(1e-5,2*dtype epsilon)",
+      "logprob_atol": 4e-06,
+      "logprob_rtol": 1e-06
+    },
+    "torch": "2.11.0+rocm7.2",
+    "trainer_sampler_parity_qualified": false
+  }
+}
