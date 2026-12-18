@@ -38,5 +38,12 @@
     "stop_reason": "end_turn",
     "elapsed_seconds": 56.372495889663696,
     "response_sha256": "37d8f0d7bb7e87ff902d1f5e623f90ffb8277d9a62eb0919b220e8063741f98b"
+  },
+  "review-neon-results": {
+    "requested_model": "gemini-4-neon",
+    "requested_effort": "high",
+    "response_model": "gemini-4-neon",
+    "elapsed_seconds": 65.57768106460571,
+    "response_sha256": "8f9274dcd5e4951819d6ec092b1b7c8de7bfcf005bc9f00f6e23b2d203f5e046"
   }
 }

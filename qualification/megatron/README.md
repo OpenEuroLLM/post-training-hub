@@ -1,45 +1,32 @@
-# Comparing Prelude SFT in TRL and Megatron
+# Prelude SFT: TRL vs. Megatron
 
-This evaluates Megatron as an alternative to the current TRL SFT path.
+TRL is the current SFT path for the released 9.09B Prelude checkpoint. This work evaluates native Megatron as an alternative; no adoption decision has been made.
 
-The CPU token/mask and native loss-reduction checks pass. The actual LUMI run preserves
-all 399 Prelude tensors byte for byte through conversion and HF-format disk
-readback. All six forward cases run, with measurable HF/Megatron differences:
-maximum target log-probability delta 0.281. **Numerical parity is not qualified.**
-Native checkpoint save/reload also preserves every tensor and the scientific
-configuration. The eight-GCD TRL control completed four updates and export.
-Megatron reached backward, then failed in a Transformer Engine GEMM; its training
-performance and 64K support remain unmeasured.
+## Current status
 
-Three choices make the first comparison straightforward:
+- **Verified:** CPU masking and actual dataloader checks pass. HF↔Megatron conversion preserves all 399 tensors byte for byte, including the physical 262,145 vocabulary and 145 RMSNorm epsilons (`1e-6`). Native checkpoint save, reload, and export also pass byte-exact verification.
+- **TRL control complete:** An eight-GCD control run finished four updates and final HF export. The two measured 512-token steps took **1.62 s** each with **29.54 GiB** peak allocated memory per GCD.
+- **Open numerical delta:** All six forward test cases run, with a maximum target log-probability delta of `0.281` against HF. Numerical parity is not yet qualified.
+- **Native training blocked:** The eight-GCD Megatron control reshards, loads data, and completes forward, then fails in the first backward pass on a ROCm/TE `hipBLASLt` GEMM error in the MLP down-projection weight gradient (not the odd vocabulary or LM head). Native training speed and 64K support remain unmeasured.
 
-- Start with the released Prelude template's supervision. The stock Megatron chat formats differ;
-  a small opt-in preparation patch passes all 12 authored cases. The control consumes frozen
-  token rows, so it does not use the patch or render conversations again.
-- Start with one conversation per row and global per-token loss. This avoids
-  treating chat stops as document boundaries or weighting short answers more.
-- Keep all 262,145 vocabulary rows, including PAD. TP1 preserves them without
-  introducing extra logits into the softmax.
+## Eight-GCD control setup
 
-The prepared comparison uses this bounded eight-GCD control:
+Both paths use the same released checkpoint, frozen pre-tokenized rows (one conversation per row), and global supervised-token mean loss, keeping all 262,145 vocabulary rows intact:
 
 | Setting | TRL | Megatron |
-|---|---|---|
-| Checkpoint and data | Same identified Prelude export and frozen rows | Same |
-| Parallelism | ZeRO-3, DP8 | TP1, PP4, DP2; distributed optimizer |
+| --- | --- | --- |
+| Parallelism | ZeRO-3, DP8 | TP1, PP4, DP2 (distributed optimizer) |
 | Context / global batch | 512 / 8 | 512 / 8 |
 | Microbatch / accumulation | 1 / 1 | 1 / 4 pipeline microbatches |
-| Loss | Global supervised-token mean | Same |
-| Planned optimizer | AdamW, constant LR; no weight decay | Same; runtime binding pending |
-| Rendering / packing | Already tokenized; one conversation per row | Same |
-| Liger | Off for the first control | Not used |
+| Optimizer | AdamW, constant LR, no weight decay | Same (runtime binding pending) |
+| Precision / attention | BF16, SDPA, Liger off | BF16 |
 
-The two measured TRL steps took about **1.62 seconds** each, with a **29.54 GiB**
-maximum allocated-memory peak per GCD. This short 512-token control establishes
-its own execution behavior; it is not a steady-state throughput result.
-See [the results](RESULTS.md) for scope and the native failure.
+This short 512-token control verifies execution behavior; it is not a steady-state throughput or quality benchmark.
 
-See the [runtime commands](RUNTIME.md) to prepare the next allocation,
-[comparison contract](COMPARISON.md) for the scientific choices, and
-[review outcomes](REVIEW.md) for the independent checks. Exact versions and hashes
-are in [provenance.json](provenance.json).
+## Documentation
+
+- [RESULTS.md](RESULTS.md) — LUMI run outcomes, TRL timing/memory details, and the native GEMM blocker
+- [COMPARISON.md](COMPARISON.md) — scientific choices and comparison contract
+- [RUNTIME.md](RUNTIME.md) — commands and environment setup for the next allocation
+- [REVIEW.md](REVIEW.md) — independent review outcomes
+- [provenance.json](provenance.json) — exact versions, commits, and artifact hashes

@@ -68,8 +68,10 @@ The first training control is [proposed-control.json](proposed-control.json).
 Replace its named path placeholders with identified staged inputs. Its arguments
 and full native dataset builder passed actual CPU validation. The engineering
 timing scripts use four updates: two instrumented updates, then two timed updates,
-with checkpoint I/O outside those times. They are under review and have not run.
-Distributed updates, training fit and numerical agreement remain pending.
+with checkpoint I/O outside those times. TRL completed them and exported its model.
+Native Megatron reached backward but its TE GEMM failed before the first update;
+see [the retained results](RESULTS.md). Native update/performance agreement remains
+unqualified.
 
 ## Repeating the CPU mask checks
 

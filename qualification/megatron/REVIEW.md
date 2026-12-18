@@ -86,7 +86,9 @@ setting does not establish FP32 accumulation under ZeRO3; observe the actual
 optimizer and dtype rather than claiming equivalence from configuration.
 
 The original training-review request returned no visible answer; the substantive
-follow-up is retained and counted. No training run has passed yet.
+follow-up is retained and counted. The subsequent TRL control completed four updates and export; the native
+control failed in its first TE weight-gradient GEMM. Exact observations and the
+separate failed attempts are in [RESULTS.md](RESULTS.md).
 
 ## Native checkpoint recovery
 
@@ -109,3 +111,15 @@ The first eight-GCD training attempt initialized TP1/PP4/DP2 successfully, then
 failed because native sample-count calculation divides by `eval_interval=None`
 even with `eval_iters=0`. The next attempt explicitly sets interval4 with zero
 evaluation iterations. This is a launcher/configuration correction.
+
+The observation-only native repeat identified the failure precisely: MLP
+down-projection weight gradients with BF16 operands, FP32 output, NT layout
+and a32MiB workspace. The earlier odd-vocabulary-head hypothesis was rejected.
+TRL's actual runtime reports FP32 communication and accumulation dtype attributes;
+these observations supersede assumptions from configuration/source review alone
+without establishing full native/TRL gradient equivalence.
+
+Gemini4Neon high rewrote the final README and RESULTS after the actual GPU
+outcomes. Its structure and editorial choices were adopted, with two factual
+clarifications: historical records declare epsilon, and the timed-out attempt
+reloaded/exported an already saved checkpoint.

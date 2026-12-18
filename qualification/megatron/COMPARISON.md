@@ -67,8 +67,10 @@ supervised-token count. It requires summed gradient collectives.
 TRL's corresponding path uses `num_items_in_batch` and
 `average_tokens_across_devices=True`. The [native CPU loss control](cpu-loss-conformance-20261218.json)
 shows why unequal answer lengths matter: mean-of-means 2.0 versus token mean 2.5.
-Actual distributed denominator values and DeepSpeed world-size compensation
-remain part of the GPU control.
+The actual TRL run retained global supervised denominators122 and124 on every
+rank, with input/label equality independently checked. Native training reached
+backward but failed in its TE weight-gradient GEMM before an update, so native
+distributed gradient normalization is not qualified.
 
 The [proposed control](proposed-control.json) fixes AdamW betas/epsilon, constant
 LR, clipping and zero weight decay in both engines. Liger starts disabled.
@@ -76,7 +78,9 @@ Megatron's native argument validation selects BF16 parameters with FP32 main
 gradients and accumulation/reduction. Compare actual optimizer groups, reduction
 dtypes, pre-clip gradient norms, fixed gradient tensor subsets and updates before
 interpreting timings. Two Adam steps can hide scalar gradient-normalization errors.
-DeepSpeed runtime bindings and distributed batch/gradient traces remain blockers.
+The actual DeepSpeed optimizer reports FP32 communication and accumulation
+dtype attributes. This is an observed runtime property, not proof of gradient
+equivalence with the native backend. Native backward remains blocked.
 
 ## Vocabulary and model computation
 
