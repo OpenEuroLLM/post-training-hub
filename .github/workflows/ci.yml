@@ -22,7 +22,7 @@ jobs:
       - name: Install the locked CPU environment
         run: uv sync --locked --group dev --python /usr/bin/python3.12
       - name: Lint
-        run: uv run ruff check src tests scripts qualification/gpu qualification/native qualification/prime_rl/parity
+        run: uv run ruff check src tests scripts qualification/gpu qualification/native qualification/prime_rl/parity qualification/lumi/native_interface
       - name: Offline contract and sandbox qualification
         env:
           HF_HUB_OFFLINE: '1'
@@ -33,6 +33,12 @@ jobs:
         env:
           CUDA_VISIBLE_DEVICES: ''
         run: uv run python -m pytest qualification/prime_rl/parity/test_check.py --cov=qualification.prime_rl.parity.check --cov-branch --cov-report=term-missing --cov-fail-under=100
+      - name: Offline cluster lifecycle and checkpoint evidence contracts
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+          CUDA_VISIBLE_DEVICES: ''
+        run: uv run python -m pytest qualification/lumi/native_interface -q --no-cov
       - name: Transformers 5.2 native contract compatibility
         env:
           HF_HUB_OFFLINE: '1'
