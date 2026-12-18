@@ -1,0 +1,739 @@
+diff --git a/packages/prime-rl-configs/src/prime_rl/configs/inference.py b/packages/prime-rl-configs/src/prime_rl/configs/inference.py
+index b03a7e6..e005632 100644
+--- a/packages/prime-rl-configs/src/prime_rl/configs/inference.py
++++ b/packages/prime-rl-configs/src/prime_rl/configs/inference.py
+@@ -416,6 +416,9 @@ class InferenceConfig(BaseConfig):
+     enable_hf_qwen3_rms_norm: bool = False
+     """Experimental HF cast-before-gamma RMSNorm arithmetic for all sampler Qwen3 norms, including Q/K. Requires eager unquantized BF16 dense Qwen3. Leaves epsilon, weights and trainer arithmetic unchanged; requires native parity qualification."""
+ 
++    preserve_hf_qwen3_ops: bool = False
++    """Experimental Transformers-backend path retaining HF Qwen3 norm, GLU and RoPE operations while vLLM supplies attention and individual parallel linears. Requires model_impl=transformers in vllm_extra and eager, unquantized BF16. No numerical-equivalence claim."""
++
+     vllm_extra: dict[str, Any] = {}
+     """Extra arguments forwarded to vLLM. Applied as attributes on the vLLM namespace after config translation."""
+ 
+@@ -635,6 +638,10 @@ class InferenceConfig(BaseConfig):
+             existing = getattr(namespace, "additional_config", None) or {}
+             existing["hf_qwen3_rms_norm"] = True
+             rsetattr(namespace, "additional_config", existing)
++        if self.preserve_hf_qwen3_ops:
++            existing = getattr(namespace, "additional_config", None) or {}
++            existing["preserve_hf_qwen3_ops"] = True
++            rsetattr(namespace, "additional_config", existing)
+ 
+         # Remove chat_template if not set (vLLM doesn't accept None)
+         if namespace.chat_template is None:
+diff --git a/scripts/parity_diagnostics/hf_transformers_probe.py b/scripts/parity_diagnostics/hf_transformers_probe.py
+new file mode 100644
+index 0000000..ba113cf
+--- /dev/null
++++ b/scripts/parity_diagnostics/hf_transformers_probe.py
+@@ -0,0 +1,143 @@
++"""Tiny actual vLLM backend forward; start with USE_HUB_KERNELS=NO on an allocated GPU."""
++
++import argparse
++import hashlib
++import inspect
++import json
++import os
++from pathlib import Path
++
++import torch
++import transformers
++import vllm
++from transformers import Qwen3Config, Qwen3ForCausalLM
++from vllm import LLM, SamplingParams
++
++
++def main():
++    from prime_rl.inference.hf_transformers_ops import validate_hf_kernel_policy
++
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--output-dir", type=Path, required=True)
++    parser.add_argument("--tensor-parallel-size", type=int, choices=(1, 2, 4), default=1)
++    args = parser.parse_args()
++    validate_hf_kernel_policy()
++    if not torch.cuda.is_available():
++        raise RuntimeError("This probe requires an allocated CUDA/ROCm GPU")
++    args.output_dir.mkdir(parents=True, exist_ok=False)
++    model_dir = args.output_dir / "model"
++    torch.manual_seed(9127)
++    cfg = Qwen3Config(
++        vocab_size=128,
++        hidden_size=512,
++        intermediate_size=1024,
++        num_hidden_layers=2,
++        num_attention_heads=4,
++        num_key_value_heads=4,
++        head_dim=128,
++        max_position_embeddings=128,
++        rms_norm_eps=1e-6,
++        bos_token_id=1,
++        eos_token_id=2,
++        pad_token_id=0,
++        tie_word_embeddings=False,
++    )
++    model = Qwen3ForCausalLM(cfg).to(torch.bfloat16).eval()
++    model.save_pretrained(model_dir)
++    del model
++    llm = LLM(
++        model=str(model_dir),
++        skip_tokenizer_init=True,
++        model_impl="transformers",
++        dtype="bfloat16",
++        enforce_eager=True,
++        tensor_parallel_size=args.tensor_parallel_size,
++        max_model_len=64,
++        max_num_seqs=2,
++        max_num_batched_tokens=64,
++        gpu_memory_utilization=0.2,
++        kv_cache_memory_bytes=67108864,
++        enable_prefix_caching=False,
++        enable_chunked_prefill=False,
++        attention_backend="TRITON_ATTN",
++        logprobs_mode="raw_logprobs",
++        additional_config={"preserve_hf_qwen3_ops": True},
++        worker_extension_cls="prime_rl.inference.vllm.worker.hf_transformers_probe.HFTransformersProbeWorker",
++    )
++    inventory = llm.collective_rpc("inspect_preserved_hf_operations", args=(str(args.output_dir / "hidden"),))
++    outputs = llm.generate(
++        [{"prompt_token_ids": [1, 13, 7, 6]}],
++        SamplingParams(temperature=0, max_tokens=4, logprobs=1, prompt_logprobs=1, ignore_eos=True),
++        use_tqdm=False,
++    )
++    closed = llm.collective_rpc("close_hf_probe_observer")
++    completion = outputs[0].outputs[0]
++    assert len(completion.token_ids) == 4
++    assert all(
++        torch.isfinite(torch.tensor(value.logprob)) for values in completion.logprobs for value in values.values()
++    )
++    observations = []
++    for path in sorted((args.output_dir / "hidden").glob("rank-*/forward-*.json")):
++        row = json.loads(path.read_text())
++        assert row["forward_completed"] is True and row["capture_error"] is None
++        assert row["row_layout"] == "outer_flat_tokens_inner_singleton_batch"
++        assert row["identity"]["norm_class"] == "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm"
++        observations.append(
++            {
++                "file": str(path.relative_to(args.output_dir)),
++                "tensor_sha256": row["tensor_sha256"],
++                "input_shape": row["tensors"]["input_ids"]["shape"],
++                "norm_shape": row["tensors"]["norm_output"]["shape"],
++            }
++        )
++    from safetensors.torch import load_file
++
++    expected_ids = [[1, 13, 7, 6]] + [[token] for token in completion.token_ids[:-1]]
++    expected_positions = [[0, 1, 2, 3], [4], [5], [6]]
++    ranks = {row["rank"] for row in inventory}
++    assert ranks == set(range(args.tensor_parallel_size)), ranks
++    for rank in ranks:
++        paths = sorted((args.output_dir / "hidden" / f"rank-{rank}").glob("forward-*.json"))
++        assert len(paths) == 4, (rank, len(paths))
++        for path, ids, positions in zip(paths, expected_ids, expected_positions, strict=True):
++            row = json.loads(path.read_text())
++            tensors = load_file(path.with_suffix(".safetensors"))
++            assert tensors["input_ids"].tolist() == [ids]
++            assert tensors["positions"].tolist() == [positions]
++            assert list(tensors["norm_output"].shape) == [1, len(ids), cfg.hidden_size]
++            assert row["source_layout"]["input_ids"]["shape"] == [len(ids)]
++    assert observations
++    from prime_rl.inference import hf_transformers_ops
++    from prime_rl.utils.hidden_observer import HiddenObserver
++
++    result = {
++        "schema": "prime-rl.hf-transformers-backend-probe.v1",
++        "status": "passed",
++        "simulation": True,
++        "actual_gpu_execution": True,
++        "synthetic_checkpoint": True,
++        "tensor_parallel_size": args.tensor_parallel_size,
++        "scope": "Synthetic two-layer checkpoint: backend startup, preserved HF modules, parallel linears, actual prefill/decode and observer row mapping. No full-model parity qualification.",
++        "torch": torch.__version__,
++        "transformers": transformers.__version__,
++        "vllm": vllm.__version__,
++        "use_hub_kernels": os.environ["USE_HUB_KERNELS"],
++        "device": torch.cuda.get_device_name(),
++        "inventory": inventory,
++        "observer_closed": closed,
++        "generated_token_ids": list(completion.token_ids),
++        "observations": observations,
++        "sources": {
++            "patch": hashlib.sha256(Path(hf_transformers_ops.__file__).read_bytes()).hexdigest(),
++            "observer": hashlib.sha256(Path(inspect.getfile(HiddenObserver)).read_bytes()).hexdigest(),
++        },
++        "checkpoint_files": {
++            p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in model_dir.iterdir() if p.is_file()
++        },
++    }
++    (args.output_dir / "result.json").write_text(json.dumps(result, indent=2) + "\n")
++    print(json.dumps(result, indent=2))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/parity_diagnostics/tests/test_hf_transformers_ops.py b/scripts/parity_diagnostics/tests/test_hf_transformers_ops.py
+new file mode 100644
+index 0000000..62d98e4
+--- /dev/null
++++ b/scripts/parity_diagnostics/tests/test_hf_transformers_ops.py
+@@ -0,0 +1,207 @@
++import json
++from types import SimpleNamespace as NS
++
++import pytest
++import torch
++from safetensors.torch import load_file
++from transformers import Qwen3Config
++from transformers.models.qwen3.modeling_qwen3 import Qwen3MLP, Qwen3Model, Qwen3RMSNorm
++
++from prime_rl.inference.hf_transformers_ops import inspect_hf_qwen3_modules, validate_transformers_qwen3
++from prime_rl.utils.hidden_observer import HiddenObserver
++
++
++@pytest.fixture(autouse=True)
++def disable_hub_kernels(monkeypatch):
++    monkeypatch.setenv("USE_HUB_KERNELS", "NO")
++
++
++def configuration():
++    return NS(
++        model_config=NS(
++            model_impl="transformers",
++            hf_config=NS(
++                model_type="qwen3", architectures=["Qwen3ForCausalLM"], num_attention_heads=4, num_key_value_heads=2
++            ),
++            dtype=torch.bfloat16,
++            enforce_eager=True,
++            quantization=None,
++        ),
++        compilation_config=NS(mode=0),
++        load_config=NS(load_format="auto"),
++        quant_config=None,
++        lora_config=None,
++        speculative_config=None,
++        parallel_config=NS(pipeline_parallel_size=1, tensor_parallel_size=1, data_parallel_size=1),
++        additional_config={},
++    )
++
++
++def model():
++    config = Qwen3Config(
++        vocab_size=64,
++        hidden_size=32,
++        intermediate_size=64,
++        num_hidden_layers=2,
++        num_attention_heads=4,
++        num_key_value_heads=2,
++        head_dim=8,
++    )
++    return Qwen3Model(config).to(torch.bfloat16)
++
++
++def test_actual_hf_module_inventory():
++    actual = model()
++    inventory = inspect_hf_qwen3_modules(actual, 2)
++    assert len(inventory) == 16
++    assert sum(name.endswith(("layernorm", "q_norm", "k_norm")) or name == "norm" for name in inventory) == 9
++    assert type(actual.layers[0].mlp) is Qwen3MLP
++    assert type(actual.norm) is Qwen3RMSNorm
++    validate_transformers_qwen3(configuration())
++
++
++@pytest.mark.parametrize("mutation", ["norm", "mlp", "missing_layer"])
++def test_replaced_operations_reject(mutation):
++    actual = model()
++    if mutation == "norm":
++        actual.norm = torch.nn.RMSNorm(32)
++    elif mutation == "mlp":
++        actual.layers[0].mlp = torch.nn.Identity()
++    else:
++        del actual.layers[-1]
++    with pytest.raises(ValueError, match="replaced or is missing"):
++        inspect_hf_qwen3_modules(actual, 2)
++
++
++@pytest.mark.parametrize(
++    "mutation",
++    [
++        "backend",
++        "moe",
++        "architecture",
++        "dtype",
++        "eager",
++        "compile",
++        "loader",
++        "quant",
++        "lora",
++        "speculative",
++        "pipeline",
++        "norm_patch",
++    ],
++)
++def test_unsupported_configuration_rejects(mutation):
++    c = configuration()
++    if mutation == "backend":
++        c.model_config.model_impl = "vllm"
++    elif mutation == "moe":
++        c.model_config.hf_config.model_type = "qwen3_moe"
++    elif mutation == "architecture":
++        c.model_config.hf_config.architectures = ["OtherModel"]
++    elif mutation == "dtype":
++        c.model_config.dtype = torch.float32
++    elif mutation == "eager":
++        c.model_config.enforce_eager = False
++    elif mutation == "compile":
++        c.compilation_config.mode = 3
++    elif mutation == "loader":
++        c.load_config.load_format = "custom"
++    elif mutation == "quant":
++        c.quant_config = object()
++    elif mutation == "lora":
++        c.lora_config = object()
++    elif mutation == "speculative":
++        c.speculative_config = object()
++    elif mutation == "pipeline":
++        c.parallel_config.pipeline_parallel_size = 2
++    else:
++        c.additional_config["hf_qwen3_rms_norm"] = True
++    with pytest.raises(ValueError):
++        validate_transformers_qwen3(c)
++
++
++def test_hub_kernel_policy_rejects_missing_or_late_disable(monkeypatch):
++    from transformers.integrations import hub_kernels
++
++    monkeypatch.delenv("USE_HUB_KERNELS")
++    with pytest.raises(ValueError, match="before importing"):
++        validate_transformers_qwen3(configuration())
++    monkeypatch.setenv("USE_HUB_KERNELS", "NO")
++    monkeypatch.setattr(hub_kernels, "_kernels_enabled", True)
++    with pytest.raises(ValueError, match="enabled at import"):
++        inspect_hf_qwen3_modules(model(), 2)
++
++
++@pytest.mark.parametrize("name", ["norm", "layers.0.mlp", "layers.0.self_attn", "layers.0"])
++def test_same_class_with_replaced_forward_rejects(name):
++    from types import MethodType
++
++    actual = model()
++    module = actual.get_submodule(name)
++    module.forward = MethodType(lambda self, x: x, module)
++    with pytest.raises(ValueError, match="forward was replaced"):
++        inspect_hf_qwen3_modules(actual, 2)
++
++
++def test_class_level_forward_replacement_rejects(monkeypatch):
++    actual = model()
++    monkeypatch.setattr(Qwen3MLP, "forward", lambda self, x: x)
++    with pytest.raises(ValueError, match="class level"):
++        inspect_hf_qwen3_modules(actual, 2)
++
++
++@pytest.mark.parametrize("tp,dp", [(4, 1), (1, 2)])
++def test_unsupported_parallelism_rejects(tp, dp):
++    config = configuration()
++    config.parallel_config.tensor_parallel_size = tp
++    config.parallel_config.data_parallel_size = dp
++    with pytest.raises(ValueError, match="requires"):
++        validate_transformers_qwen3(config)
++
++
++class Wrapper(torch.nn.Module):
++    def __init__(self, repeats=1, missing_token=False):
++        super().__init__()
++        self.model = model()
++        self.repeats, self.missing_token = repeats, missing_token
++
++    def forward(self, input_ids, positions):
++        ids = input_ids[:-1] if self.missing_token else input_ids
++        return self.model.norm(self.model.embed_tokens(ids)[None].repeat(self.repeats, 1, 1))
++
++
++@pytest.mark.parametrize("kwargs", [False, True])
++def test_singleton_batch_capture_keeps_every_token_and_raw_norm_row(tmp_path, kwargs):
++    actual = Wrapper()
++    ids, positions = torch.tensor([1, 3, 7]), torch.tensor([80, 81, 82])
++    expected = actual(ids, positions)
++    observer = HiddenObserver(actual, tmp_path / "capture", {}, sampler=True)
++    observed = actual(input_ids=ids, positions=positions) if kwargs else actual(ids, positions)
++    observer.close()
++    metadata = json.loads((tmp_path / "capture/forward-000001.json").read_text())
++    tensors = load_file(tmp_path / "capture/forward-000001.safetensors")
++    assert metadata["row_layout"] == "outer_flat_tokens_inner_singleton_batch"
++    assert metadata["source_layout"]["input_ids"]["shape"] == [3]
++    assert metadata["source_layout"]["norm_input"]["shape"] == [1, 3, 32]
++    assert tensors["input_ids"].shape == tensors["positions"].shape == (1, 3)
++    assert torch.equal(tensors["input_ids"][0], ids)
++    assert torch.equal(tensors["positions"][0], positions)
++    assert torch.equal(tensors["norm_output"], expected)
++    assert torch.equal(observed, expected)
++
++
++@pytest.mark.parametrize("repeats,missing_token", [(2, False), (1, True)])
++def test_ambiguous_batch_or_token_count_rejects(tmp_path, repeats, missing_token):
++    actual = Wrapper(repeats, missing_token)
++    observer = HiddenObserver(actual, tmp_path / "capture", {}, sampler=True)
++    with pytest.raises(ValueError, match="align exactly"):
++        actual(torch.tensor([1, 3, 7]), torch.tensor([80, 81, 82]))
++    observer.close()
++
++
++def test_explicit_config_default_unchanged():
++    from prime_rl.configs.inference import InferenceConfig
++
++    assert "preserve_hf_qwen3_ops" not in InferenceConfig().to_vllm().additional_config
++    enabled = InferenceConfig(preserve_hf_qwen3_ops=True)
++    assert enabled.to_vllm().additional_config["preserve_hf_qwen3_ops"] is True
+diff --git a/skills/configs/SKILL.md b/skills/configs/SKILL.md
+index e3645fe..bc61639 100644
+--- a/skills/configs/SKILL.md
++++ b/skills/configs/SKILL.md
+@@ -91,6 +91,24 @@ In TOML, an empty section header (`[ckpt]`) does the same.
+ 
+ ## Trainer LM-head precision
+ 
++For a separate eager diagnostic using HF model operations in vLLM, set
++`inference.preserve_hf_qwen3_ops = true`, `inference.model.enforce_eager = true`,
++and `inference.vllm_extra.model_impl = "transformers"`. Keep
++`inference.enable_hf_qwen3_rms_norm = false`. This bypasses the Transformers
++backend's constructor-time norm/GLU/QKV fusion while retaining individual
++parallel linears, vLLM attention and the configured head. It supports only
++unquantized BF16 dense Qwen3, PP1, no LoRA/speculation and compilation mode NONE.
++Defaults are unchanged. A tiny actual backend forward must precede a full-model
++comparison; neither this option nor the plain Transformers backend implies HF
++numerical equivalence. The observer records its exact singleton-batch row mapping.
++Start every worker process with `USE_HUB_KERNELS=NO` before importing Transformers;
++the diagnostic rejects enabled hub kernels and replaced norm/MLP forwards.
++Use a standard loader (`auto`, `safetensors`, `pt`) or `dummy`.
++Use Prime's inference server or the supplied probe, which install and verify the
++worker patch. DP must be 1, and TP must divide both query and KV head counts.
++Run `scripts/parity_diagnostics/hf_transformers_probe.py --output-dir <fresh-dir>
++--tensor-parallel-size <tp>` at the intended TP before a full-model capture.
++
+ For a controlled Qwen3 norm experiment, set
+ `inference.enable_hf_qwen3_rms_norm = true` and `inference.model.enforce_eager = true`.
+ This applies HF cast-before-gamma arithmetic to every sampler RMSNorm (including
+diff --git a/src/prime_rl/inference/hf_transformers_ops.py b/src/prime_rl/inference/hf_transformers_ops.py
+new file mode 100644
+index 0000000..47ecda5
+--- /dev/null
++++ b/src/prime_rl/inference/hf_transformers_ops.py
+@@ -0,0 +1,168 @@
++"""Opt-in unfused HF Qwen3 operations inside vLLM's Transformers backend."""
++
++import inspect
++import logging
++import os
++from contextvars import ContextVar
++from pathlib import Path
++
++import torch
++from transformers.models.qwen3.modeling_qwen3 import Qwen3Attention, Qwen3DecoderLayer, Qwen3MLP, Qwen3RMSNorm
++
++_PRISTINE_FORWARDS = {
++    cls: (cls.forward, cls.forward.__code__) for cls in (Qwen3RMSNorm, Qwen3MLP, Qwen3Attention, Qwen3DecoderLayer)
++}
++
++
++def validate_transformers_qwen3(config):
++    model = config.model_config
++    if model.model_impl != "transformers" or model.hf_config.model_type != "qwen3":
++        raise ValueError("Preserving HF operations requires the Transformers backend and dense Qwen3")
++    if model.hf_config.architectures != ["Qwen3ForCausalLM"]:
++        raise ValueError("Preserving HF operations supports only Qwen3ForCausalLM")
++    if model.dtype != torch.bfloat16 or not model.enforce_eager or config.compilation_config.mode != 0:
++        raise ValueError("Preserving HF operations requires eager BF16 with compilation mode NONE")
++    if config.load_config.load_format not in ("auto", "safetensors", "pt", "dummy"):
++        raise ValueError("Preserving HF operations requires a standard or dummy model loader")
++    if model.quantization is not None or config.quant_config is not None:
++        raise ValueError("Preserving HF operations does not support quantization")
++    if config.lora_config is not None or config.speculative_config is not None:
++        raise ValueError("Preserving HF operations does not support LoRA or speculative decoding")
++    if config.parallel_config.pipeline_parallel_size != 1:
++        raise ValueError("Preserving HF operations requires pipeline_parallel_size=1")
++    if config.parallel_config.data_parallel_size != 1:
++        raise ValueError("Preserving HF operations requires data_parallel_size=1")
++    tp = config.parallel_config.tensor_parallel_size
++    if tp < 1 or model.hf_config.num_attention_heads % tp or model.hf_config.num_key_value_heads % tp:
++        raise ValueError("Preserving HF operations requires TP to divide both query and KV head counts")
++    if (config.additional_config or {}).get("hf_qwen3_rms_norm", False):
++        raise ValueError("Use preserved HF operations without the separate native RMSNorm arithmetic patch")
++    validate_hf_kernel_policy()
++
++
++def validate_hf_kernel_policy():
++    from transformers.integrations import hub_kernels
++
++    if os.environ.get("USE_HUB_KERNELS", "").upper() != "NO":
++        raise ValueError("Preserving HF operations requires USE_HUB_KERNELS=NO before importing Transformers")
++    enabled = hub_kernels._kernels_enabled
++    kernels_enabled = enabled() if callable(enabled) else enabled
++    if kernels_enabled:
++        raise ValueError("HF hub kernels were enabled at import; restart with USE_HUB_KERNELS=NO")
++
++
++def inspect_hf_qwen3_modules(model, num_layers):
++    """Require actual HF operation classes before and after parallel rewiring."""
++    from transformers.activations import ACT2FN
++    from transformers.models.qwen3 import modeling_qwen3
++    from transformers.models.qwen3.modeling_qwen3 import (
++        Qwen3Attention,
++        Qwen3MLP,
++        Qwen3Model,
++        Qwen3RMSNorm,
++        Qwen3RotaryEmbedding,
++    )
++
++    validate_hf_kernel_policy()
++    for cls, (original, code) in _PRISTINE_FORWARDS.items():
++        if cls.forward is not original or cls.forward.__code__ is not code:
++            raise ValueError(f"HF operation forward was replaced at class level: {cls.__name__}")
++    if type(model) is not Qwen3Model:
++        raise ValueError("Preserving HF operations requires an actual HF Qwen3Model")
++    expected = {"norm": Qwen3RMSNorm, "rotary_emb": Qwen3RotaryEmbedding}
++    for index in range(num_layers):
++        prefix = f"layers.{index}"
++        expected.update(
++            {
++                prefix: Qwen3DecoderLayer,
++                f"{prefix}.input_layernorm": Qwen3RMSNorm,
++                f"{prefix}.post_attention_layernorm": Qwen3RMSNorm,
++                f"{prefix}.self_attn": Qwen3Attention,
++                f"{prefix}.self_attn.q_norm": Qwen3RMSNorm,
++                f"{prefix}.self_attn.k_norm": Qwen3RMSNorm,
++                f"{prefix}.mlp": Qwen3MLP,
++            }
++        )
++    actual = dict(model.named_modules())
++    for name, expected_type in expected.items():
++        if name not in actual or type(actual[name]) is not expected_type:
++            raise ValueError(f"HF operation was replaced or is missing: {name}")
++        if expected_type in (Qwen3RMSNorm, Qwen3MLP, Qwen3Attention, Qwen3DecoderLayer):
++            forward = actual[name].forward
++            # Newer HF releases wrap attention for keyword deprecation. Norm
++            # and GLU forwards must remain direct, without kernel wrappers.
++            source_forward = (
++                inspect.unwrap(forward) if expected_type in (Qwen3Attention, Qwen3DecoderLayer) else forward
++            )
++            if (
++                getattr(forward, "__func__", None) is not expected_type.forward
++                or Path(inspect.getfile(source_forward)).resolve() != Path(modeling_qwen3.__file__).resolve()
++            ):
++                raise ValueError(f"HF operation forward was replaced: {name}")
++    if model.config.hidden_act != "silu" or any(
++        type(layer.mlp.act_fn) is not type(ACT2FN["silu"]) for layer in model.layers
++    ):
++        raise ValueError("Preserving HF operations requires the original HF SiLU activation")
++    return {name: type(actual[name]).__module__ + "." + type(actual[name]).__qualname__ for name in expected}
++
++
++def monkey_patch_hf_qwen3_transformers_ops():
++    from vllm.model_executor.model_loader.base_loader import BaseModelLoader
++    from vllm.model_executor.models.transformers.base import Base
++    from vllm.model_executor.models.transformers.fuser import Fusers
++
++    if getattr(Fusers.__init__, "_prime_preserve_hf_qwen3", False):
++        return
++    original_init = Fusers.__init__
++    original_replace = Base.recursive_replace
++    original_load = BaseModelLoader.load_model
++    loading_config = ContextVar("prime_preserve_hf_qwen3_config", default=None)
++
++    def patched_init(self, model, model_config):
++        config = loading_config.get()
++        if config is None:
++            return original_init(self, model, model_config)
++        validate_transformers_qwen3(config)
++        inspect_hf_qwen3_modules(model, model_config.hf_config.num_hidden_layers)
++        # Empty fuser registry bypasses norm/GLU/QKV graph rewrites. Base still
++        # replaces individual linear layers using the HF tensor-parallel plan.
++        self.model_config = model_config
++        self.data = {}
++
++    def patched_replace(self):
++        config = loading_config.get()
++        enabled = config is not None
++        if enabled:
++            validate_transformers_qwen3(config)
++        original_replace(self)
++        if enabled:
++            classes = inspect_hf_qwen3_modules(self.model, self.text_config.num_hidden_layers)
++            self._prime_preserved_hf_qwen3_modules = classes
++            logging.getLogger(__name__).warning(
++                "Preserved %d HF Qwen3 operations; vLLM attention and parallel linears remain active", len(classes)
++            )
++
++    patched_init._prime_preserve_hf_qwen3 = True
++    Fusers.__init__ = patched_init
++    Base.recursive_replace = patched_replace
++
++    def patched_load(self, vllm_config, model_config, prefix=""):
++        enabled = (vllm_config.additional_config or {}).get("preserve_hf_qwen3_ops", False)
++        if enabled:
++            validate_transformers_qwen3(vllm_config)
++        token = loading_config.set(vllm_config if enabled else None)
++        try:
++            model = original_load(self, vllm_config, model_config, prefix)
++        finally:
++            loading_config.reset(token)
++        if enabled and not getattr(model, "_prime_preserved_hf_qwen3_modules", None):
++            raise ValueError("HF operations were requested but the Transformers backend did not verify them")
++        if (
++            enabled
++            and inspect_hf_qwen3_modules(model.model, model.text_config.num_hidden_layers)
++            != model._prime_preserved_hf_qwen3_modules
++        ):
++            raise ValueError("HF operations changed during model loading")
++        return model
++
++    BaseModelLoader.load_model = patched_load
+diff --git a/src/prime_rl/inference/vllm/server.py b/src/prime_rl/inference/vllm/server.py
+index 2cb840b..b23654d 100644
+--- a/src/prime_rl/inference/vllm/server.py
++++ b/src/prime_rl/inference/vllm/server.py
+@@ -242,9 +242,11 @@ def server(config: InferenceConfig, vllm_extra: dict[str, Any] | None = None):
+     namespace = config.to_vllm()
+     if vllm_extra:
+         for key, value in vllm_extra.items():
+-            if key == "additional_config" and config.enable_hf_qwen3_rms_norm:
+-                if value.get("hf_qwen3_rms_norm", True) is not True:
+-                    raise ValueError("vllm_extra cannot disable enable_hf_qwen3_rms_norm")
++            if key == "additional_config" and (config.enable_hf_qwen3_rms_norm or config.preserve_hf_qwen3_ops):
++                for name, enabled in (("hf_qwen3_rms_norm", config.enable_hf_qwen3_rms_norm),
++                                      ("preserve_hf_qwen3_ops", config.preserve_hf_qwen3_ops)):
++                    if enabled and value.get(name, True) is not True:
++                        raise ValueError(f"vllm_extra cannot disable {name}")
+                 value = {**getattr(namespace, "additional_config", {}), **value}
+             setattr(namespace, key, value)
+ 
+diff --git a/src/prime_rl/inference/vllm/worker/__init__.py b/src/prime_rl/inference/vllm/worker/__init__.py
+index 55736d4..d07245f 100644
+--- a/src/prime_rl/inference/vllm/worker/__init__.py
++++ b/src/prime_rl/inference/vllm/worker/__init__.py
+@@ -2,6 +2,7 @@ import logging
+ import os
+ 
+ from prime_rl.inference.hf_qwen3_norm import monkey_patch_hf_qwen3_rms_norm
++from prime_rl.inference.hf_transformers_ops import monkey_patch_hf_qwen3_transformers_ops
+ from prime_rl.inference.patches import (
+     monkey_patch_fp32_lm_head,
+     monkey_patch_fp32_router_logits,
+@@ -27,3 +28,4 @@ monkey_patch_fp32_lm_head()
+ monkey_patch_fp32_router_logits()
+ 
+ monkey_patch_hf_qwen3_rms_norm()
++monkey_patch_hf_qwen3_transformers_ops()
+diff --git a/src/prime_rl/inference/vllm/worker/hf_transformers_probe.py b/src/prime_rl/inference/vllm/worker/hf_transformers_probe.py
+new file mode 100644
+index 0000000..c13b9ee
+--- /dev/null
++++ b/src/prime_rl/inference/vllm/worker/hf_transformers_probe.py
+@@ -0,0 +1,75 @@
++"""Named worker RPCs for the synthetic Transformers-backend diagnostic."""
++
++from pathlib import Path
++
++from prime_rl.inference.hf_transformers_ops import inspect_hf_qwen3_modules
++from prime_rl.inference.vllm.worker.filesystem import FileSystemWeightUpdateWorker
++from prime_rl.utils.hidden_observer import HiddenObserver
++
++
++class HFTransformersProbeWorker(FileSystemWeightUpdateWorker):
++    def inspect_preserved_hf_operations(self, capture_root):
++        from vllm.model_executor.layers.attention import Attention
++        from vllm.model_executor.layers.linear import ColumnParallelLinear, RowParallelLinear
++
++        model = self.model_runner.model
++        layers = model.text_config.num_hidden_layers
++        classes = inspect_hf_qwen3_modules(model.model, layers)
++        assert model._prime_preserved_hf_qwen3_modules == classes
++        cfg = model.text_config
++        tp = self.vllm_config.parallel_config.tensor_parallel_size
++        heads, kv_heads = cfg.num_attention_heads // tp, cfg.num_key_value_heads // tp
++        expected = {
++            "self_attn.q_proj": ColumnParallelLinear,
++            "self_attn.k_proj": ColumnParallelLinear,
++            "self_attn.v_proj": ColumnParallelLinear,
++            "self_attn.o_proj": RowParallelLinear,
++            "mlp.gate_proj": ColumnParallelLinear,
++            "mlp.up_proj": ColumnParallelLinear,
++            "mlp.down_proj": RowParallelLinear,
++        }
++        shapes = {
++            "self_attn.q_proj": (heads * cfg.head_dim, cfg.hidden_size),
++            "self_attn.k_proj": (kv_heads * cfg.head_dim, cfg.hidden_size),
++            "self_attn.v_proj": (kv_heads * cfg.head_dim, cfg.hidden_size),
++            "self_attn.o_proj": (cfg.hidden_size, heads * cfg.head_dim),
++            "mlp.gate_proj": (cfg.intermediate_size // tp, cfg.hidden_size),
++            "mlp.up_proj": (cfg.intermediate_size // tp, cfg.hidden_size),
++            "mlp.down_proj": (cfg.hidden_size, cfg.intermediate_size // tp),
++        }
++        linears = {}
++        attention = {}
++        assert set(model.attention_instances) == set(range(layers))
++        for index in range(layers):
++            assert model.model.layers[index].self_attn.config._attn_implementation == "vllm"
++            paged = model.attention_instances[index]
++            assert type(paged) is Attention
++            assert self.vllm_config.compilation_config.static_forward_context[f"{index}.attn"] is paged
++            assert paged.num_heads == heads and paged.num_kv_heads == kv_heads
++            attention[index] = {
++                "class": type(paged).__name__,
++                "num_heads": paged.num_heads,
++                "num_kv_heads": paged.num_kv_heads,
++            }
++            for suffix, cls in expected.items():
++                name = f"layers.{index}.{suffix}"
++                module = model.model.get_submodule(name)
++                assert type(module) is cls, (name, type(module), cls)
++                assert module.tp_size == tp and module.return_bias is False
++                assert tuple(module.weight.shape) == shapes[suffix], (name, module.weight.shape, shapes[suffix])
++                if cls is ColumnParallelLinear:
++                    assert module.gather_output is False
++                else:
++                    assert module.input_is_parallel is True and module.reduce_results is True
++                linears[name] = {"class": type(module).__name__, "weight_shape": list(module.weight.shape)}
++        self._prime_transformers_probe_observer = HiddenObserver(
++            model,
++            Path(capture_root) / f"rank-{self.rank}",
++            {"rank": self.rank, "scope": "tiny backend probe"},
++            sampler=True,
++        )
++        return {"rank": self.rank, "hf_modules": classes, "parallel_linears": linears, "vllm_attention": attention}
++
++    def close_hf_probe_observer(self):
++        self._prime_transformers_probe_observer.close()
++        return {"rank": self.rank, "closed": True}
+diff --git a/src/prime_rl/utils/hidden_observer.py b/src/prime_rl/utils/hidden_observer.py
+index a423a65..58ac85d 100644
+--- a/src/prime_rl/utils/hidden_observer.py
++++ b/src/prime_rl/utils/hidden_observer.py
+@@ -136,8 +136,17 @@ class HiddenObserver:
+         self.sequence += 1
+         complete = output is not None and "norm_input" in tensors and "norm_output" in tensors
+         error = None
++        row_layout = "unchanged"
+         if complete:
+             ids_shape = tensors["input_ids"].shape
++            names = [name for name in ("norm_input", "norm_output", "norm_residual", "norm_output_residual") if name in tensors]
++            if self.sampler and len(ids_shape) == 1 and all(tensors[name].shape[:-1] == (1, *ids_shape) for name in names):
++                # The Transformers backend wraps a flat token stream in one
++                # batch dimension. Preserve norm snapshots and every token row.
++                tensors["input_ids"] = tensors["input_ids"].unsqueeze(0)
++                tensors["positions"] = tensors["positions"].unsqueeze(0)
++                ids_shape = tensors["input_ids"].shape
++                row_layout = "outer_flat_tokens_inner_singleton_batch"
+             for name in ["norm_input", "norm_output", "norm_residual", "norm_output_residual"]:
+                 if name in tensors and tensors[name].shape[:-1] != ids_shape:
+                     error = "Final norm rows do not align exactly with observed token IDs and positions"
+@@ -162,7 +171,8 @@ class HiddenObserver:
+             "tensor_sha256": hashlib.sha256(payload).hexdigest(),
+             "tensors": {key: {"shape": list(value.shape), "dtype": str(value.dtype)} for key, value in tensors.items()},
+             "source_layout": source_layout,
+-            "layout_scope": "Original tensor layout before snapshot or position-row broadcast; serialized tensors are contiguous CPU copies. Layout alone does not identify the executed kernel.",
++            "row_layout": row_layout,
++            "layout_scope": "Original tensor layout before snapshot, position-row broadcast or copied ID/position singleton-batch promotion; serialized tensors are contiguous CPU copies. Layout alone does not identify the executed kernel.",
+             "semantics": "Input-token row positions, before next-token shift. Delta, residual, returned residual and normalized output remain separate. A fused norm may normalize a higher-precision sum than its returned residual; no sum or norm is recomputed.",
+             "scope": "Diagnostic only; match observed token IDs/positions to a unique retained probe before comparing vectors.",
+             "completion_scope": "Model returned and observed rows align; does not certify subsequent hooks, backward, optimizer or step completion.",

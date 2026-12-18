@@ -1,0 +1,210 @@
+{
+  "schema": "prime-rl.hf-transformers-backend-probe.v1",
+  "status": "passed",
+  "simulation": true,
+  "actual_gpu_execution": true,
+  "synthetic_checkpoint": true,
+  "tensor_parallel_size": 1,
+  "scope": "Synthetic two-layer checkpoint: backend startup, preserved HF modules, parallel linears, actual prefill/decode and observer row mapping. No full-model parity qualification.",
+  "torch": "2.11.0+rocm7.2",
+  "transformers": "5.6.2",
+  "vllm": "0.26.1.dev0+g568afb3a1.d20260916",
+  "use_hub_kernels": "NO",
+  "device": "AMD Instinct MI250X",
+  "inventory": [
+    {
+      "rank": 0,
+      "hf_modules": {
+        "norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "rotary_emb": "transformers.models.qwen3.modeling_qwen3.Qwen3RotaryEmbedding",
+        "layers.0.input_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.post_attention_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.self_attn": "transformers.models.qwen3.modeling_qwen3.Qwen3Attention",
+        "layers.0.self_attn.q_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.self_attn.k_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.mlp": "transformers.models.qwen3.modeling_qwen3.Qwen3MLP",
+        "layers.1.input_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.post_attention_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.self_attn": "transformers.models.qwen3.modeling_qwen3.Qwen3Attention",
+        "layers.1.self_attn.q_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.self_attn.k_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.mlp": "transformers.models.qwen3.modeling_qwen3.Qwen3MLP"
+      },
+      "parallel_linears": {
+        "layers.0.self_attn.q_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            512,
+            512
+          ]
+        },
+        "layers.0.self_attn.k_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            512,
+            512
+          ]
+        },
+        "layers.0.self_attn.v_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            512,
+            512
+          ]
+        },
+        "layers.0.self_attn.o_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            512
+          ]
+        },
+        "layers.0.mlp.gate_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            1024,
+            512
+          ]
+        },
+        "layers.0.mlp.up_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            1024,
+            512
+          ]
+        },
+        "layers.0.mlp.down_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            1024
+          ]
+        },
+        "layers.1.self_attn.q_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            512,
+            512
+          ]
+        },
+        "layers.1.self_attn.k_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            512,
+            512
+          ]
+        },
+        "layers.1.self_attn.v_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            512,
+            512
+          ]
+        },
+        "layers.1.self_attn.o_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            512
+          ]
+        },
+        "layers.1.mlp.gate_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            1024,
+            512
+          ]
+        },
+        "layers.1.mlp.up_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            1024,
+            512
+          ]
+        },
+        "layers.1.mlp.down_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            1024
+          ]
+        }
+      }
+    }
+  ],
+  "observer_closed": [
+    {
+      "rank": 0,
+      "closed": true
+    }
+  ],
+  "generated_token_ids": [
+    88,
+    0,
+    86,
+    86
+  ],
+  "observations": [
+    {
+      "file": "hidden/rank-0/forward-000001.json",
+      "tensor_sha256": "635801709cb3e919226868d82c66899413fca44a316e5822d1f989c5db9c3ae8",
+      "input_shape": [
+        1,
+        4
+      ],
+      "norm_shape": [
+        1,
+        4,
+        512
+      ]
+    },
+    {
+      "file": "hidden/rank-0/forward-000002.json",
+      "tensor_sha256": "ce7d762d17e88d05c08628cd4f01921fed8fbe0913310481bc5c8872e448b82b",
+      "input_shape": [
+        1,
+        1
+      ],
+      "norm_shape": [
+        1,
+        1,
+        512
+      ]
+    },
+    {
+      "file": "hidden/rank-0/forward-000003.json",
+      "tensor_sha256": "9b52b72972dffd72acfa757dac03291ad98d136a84392324ff0370b9d49ce7be",
+      "input_shape": [
+        1,
+        1
+      ],
+      "norm_shape": [
+        1,
+        1,
+        512
+      ]
+    },
+    {
+      "file": "hidden/rank-0/forward-000004.json",
+      "tensor_sha256": "569515eb7a696c81eed5bbc16b57c7c1c0312754fbdfa511f80b565d3d651f07",
+      "input_shape": [
+        1,
+        1
+      ],
+      "norm_shape": [
+        1,
+        1,
+        512
+      ]
+    }
+  ],
+  "sources": {
+    "patch": "e5bfe583ebd7483e753d718177c9d44cd7f03de4f2dc9804c5dd87e5d146aeb9",
+    "observer": "bdba647ccac5c64fe1804abdff9fa71fa427298c5599396ae77009dd0677e234"
+  },
+  "checkpoint_files": {
+    "model.safetensors": "17544e7f8803ff8cf3fd4df7fac36547029339f4f32e2bbb24ed1fc36b6cc131",
+    "config.json": "b40c1ae848fcf65a59b0147451cf0d97ae1eef2b776143bd13933cb8aad9c099",
+    "generation_config.json": "2768a1d0e39c19952fed7b7828ad46713f51082682082b427bb1e4c52788844b"
+  }
+}

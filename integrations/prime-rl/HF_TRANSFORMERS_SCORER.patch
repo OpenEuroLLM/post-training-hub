@@ -1,0 +1,159 @@
+diff --git a/scripts/parity_diagnostics/shared_head.py b/scripts/parity_diagnostics/shared_head.py
+index 3776e8f..9de6320 100644
+--- a/scripts/parity_diagnostics/shared_head.py
++++ b/scripts/parity_diagnostics/shared_head.py
+@@ -156,12 +156,20 @@ def score(
+                         "torch.distributed.fsdp._fully_shard._fully_shard.FSDPQwen3RMSNorm",
+                         "torch.distributed.fsdp._fully_shard._fsdp_init.FSDPQwen3RMSNorm",
+                     },
+-                    "sampler": {"vllm.model_executor.layers.layernorm.RMSNorm"},
++                    "sampler": {
++                        "vllm.model_executor.layers.layernorm.RMSNorm",
++                        "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
++                    },
+                 }
+                 require(
+                     instance["norm_class"] in allowed[instance["role"]],
+                     f"unsupported {instance['role']} norm class {instance['norm_class']!r}; inspect the captured observer identity and native source before extending the explicit allowlist",
+                 )
++                if instance["norm_class"] == "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm":
++                    require(
++                        not {"norm_residual", "norm_output_residual"}.intersection(instance["operands"]),
++                        "HF Qwen3RMSNorm receives one input and does not return a residual",
++                    )
+                 require(
+                     instance["norm_epsilon"] == config["rms_norm_eps"],
+                     "observed norm epsilon differs from identified config",
+diff --git a/scripts/parity_diagnostics/test_hidden_join.py b/scripts/parity_diagnostics/test_hidden_join.py
+index 6743af2..568d489 100644
+--- a/scripts/parity_diagnostics/test_hidden_join.py
++++ b/scripts/parity_diagnostics/test_hidden_join.py
+@@ -87,7 +87,7 @@ class Journal:
+         return start, context
+ 
+ 
+-def observation(directory, identity, context, tokens, positions, *, residual=False):
++def observation(directory, identity, context, tokens, positions, *, residual=False, singleton_batch=False):
+     directory.mkdir(parents=True, exist_ok=True)
+     manifest = directory / "observer.json"
+     if not manifest.exists():
+@@ -115,6 +115,11 @@ def observation(directory, identity, context, tokens, positions, *, residual=Fal
+     if residual:
+         tensors["norm_residual"] = x / 9
+         tensors["norm_output_residual"] = x / 5
++    source_layout = {name: {"shape": list(value.shape)} for name, value in tensors.items()}
++    if singleton_batch:
++        tensors = {name: value.unsqueeze(0) for name, value in tensors.items()}
++        for name in ("norm_input", "norm_output"):
++            source_layout[name]["shape"] = list(tensors[name].shape)
+     name = f"forward-{seq:06d}.safetensors"
+     target = directory / name
+     save_file(tensors, target)
+@@ -131,13 +136,15 @@ def observation(directory, identity, context, tokens, positions, *, residual=Fal
+         "tensor_file": name,
+         "tensor_sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
+         "tensors": {k: {"shape": list(v.shape), "dtype": str(v.dtype)} for k, v in tensors.items()},
++        "source_layout": source_layout,
++        "row_layout": "outer_flat_tokens_inner_singleton_batch" if singleton_batch else "unchanged",
+     }
+     path = directory / f"forward-{seq:06d}.json"
+     path.write_text(json.dumps(record))
+     return path
+ 
+ 
+-def fixture(root, *, full=False, checkpoint=None):
++def fixture(root, *, full=False, checkpoint=None, sampler_hf=False):
+     journals = root / "journals"
+     journals.mkdir()
+     hidden = root / "hidden"
+@@ -188,7 +195,11 @@ def fixture(root, *, full=False, checkpoint=None):
+                 "generation": 1,
+                 "load_nonce": "sha256:fixture",
+                 "norm_epsilon": 1e-6,
+-                "norm_class": "vllm.model_executor.layers.layernorm.RMSNorm",
++                "norm_class": (
++                    "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm"
++                    if sampler_hf
++                    else "vllm.model_executor.layers.layernorm.RMSNorm"
++                ),
+             }
+             for rank in ranks
+         ]
+@@ -253,12 +264,30 @@ def fixture(root, *, full=False, checkpoint=None):
+             for worker in workers:
+                 folder = hidden / phase / f"sampler-{worker['rank']}" / "generation-1"
+                 if phase == "rollout":
+-                    observation(folder, worker, fc, tokens[:4], list(range(4)), residual=True)
++                    observation(
++                        folder,
++                        worker,
++                        fc,
++                        tokens[:4],
++                        list(range(4)),
++                        residual=not sampler_hf,
++                        singleton_batch=sampler_hf,
++                    )
+                     for p in range(4, len(tokens) - 1):
+-                        observation(folder, worker, fc, [tokens[p]], [p], residual=True)
++                        observation(
++                            folder, worker, fc, [tokens[p]], [p], residual=not sampler_hf, singleton_batch=sampler_hf
++                        )
+                 else:
+                     # A cached prefix is absent but all selected predecessor rows remain.
+-                    observation(folder, worker, fc, tokens[2:], list(range(2, len(tokens))), residual=True)
++                    observation(
++                        folder,
++                        worker,
++                        fc,
++                        tokens[2:],
++                        list(range(2, len(tokens))),
++                        residual=not sampler_hf,
++                        singleton_batch=sampler_hf,
++                    )
+             trainer = Journal(
+                 journals / f"{phase}.trainer.trainer-{rank}.jsonl", plan, phase, "trainer", f"trainer-{rank}"
+             )
+diff --git a/scripts/parity_diagnostics/test_shared_head.py b/scripts/parity_diagnostics/test_shared_head.py
+index 960b786..01a2138 100644
+--- a/scripts/parity_diagnostics/test_shared_head.py
++++ b/scripts/parity_diagnostics/test_shared_head.py
+@@ -72,9 +72,10 @@ def checkpoint(root, indexed, config_overrides=None):
+ 
+ 
+ @pytest.mark.parametrize("indexed", [False, True])
+-def test_full_cohort_joins_and_scores_with_identified_readonly_hf_head(tmp_path, indexed):
++@pytest.mark.parametrize("sampler_hf", [False, True])
++def test_full_cohort_joins_and_scores_with_identified_readonly_hf_head(tmp_path, indexed, sampler_hf):
+     spec, weights = checkpoint(tmp_path / "checkpoint", indexed)
+-    plan, journals, hidden, expected = fixture(tmp_path, full=True, checkpoint=spec)
++    plan, journals, hidden, expected = fixture(tmp_path, full=True, checkpoint=spec, sampler_hf=sampler_hf)
+     report, vectors = join(plan, journals, hidden, expected_targets=expected)
+     result = score(plan, report, vectors, chunk_size=17)
+     assert result["target_count"] == 356 and len(result["rows"]) == 1780
+@@ -85,6 +86,26 @@ def test_full_cohort_joins_and_scores_with_identified_readonly_hf_head(tmp_path,
+             ]
+             assert abs(row["shared_head_logprob"] - expected_score.item()) < 3e-5
+             assert row["instance_id"] == instance["id"] and row["norm_reference_comparisons"]["norm_output"]
++            if sampler_hf and instance["role"] == "sampler":
++                assert set(instance["operands"]) == {"norm_input", "norm_output"}
++                assert len(instance["source_layout"]["input_ids"]["shape"]) == 1
++                assert len(instance["source_layout"]["norm_output"]["shape"]) == 3
++                comparisons = row["norm_reference_comparisons"]
++                assert set(comparisons) == {"norm_output"}
++                assert len(comparisons["norm_output"]) == 4
++                assert all(name.startswith("no_residual_") for name in comparisons["norm_output"])
++
++
++def test_hf_sampler_norm_with_residual_operands_rejects(tmp_path):
++    spec, _ = checkpoint(tmp_path / "checkpoint", indexed=True)
++    plan, journals, hidden, expected = fixture(tmp_path, checkpoint=spec)
++    report, vectors = join(plan, journals, hidden, expected_targets=expected)
++    for target in report["targets"]:
++        for instance in target["instances"]:
++            if instance["role"] == "sampler":
++                instance["norm_class"] = "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm"
++    with pytest.raises(ValueError, match="does not return a residual"):
++        score(plan, report, vectors)
+ 
+ 
+ @pytest.mark.parametrize(

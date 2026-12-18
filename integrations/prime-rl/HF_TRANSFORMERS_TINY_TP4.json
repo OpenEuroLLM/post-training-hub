@@ -1,0 +1,791 @@
+{
+  "schema": "prime-rl.hf-transformers-backend-probe.v1",
+  "status": "passed",
+  "simulation": true,
+  "actual_gpu_execution": true,
+  "synthetic_checkpoint": true,
+  "tensor_parallel_size": 4,
+  "scope": "Synthetic two-layer checkpoint: backend startup, preserved HF modules, parallel linears, actual prefill/decode and observer row mapping. No full-model parity qualification.",
+  "torch": "2.11.0+rocm7.2",
+  "transformers": "5.6.2",
+  "vllm": "0.26.1.dev0+g568afb3a1.d20260916",
+  "use_hub_kernels": "NO",
+  "device": "AMD Instinct MI250X",
+  "inventory": [
+    {
+      "rank": 0,
+      "hf_modules": {
+        "norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "rotary_emb": "transformers.models.qwen3.modeling_qwen3.Qwen3RotaryEmbedding",
+        "layers.0": "transformers.models.qwen3.modeling_qwen3.Qwen3DecoderLayer",
+        "layers.0.input_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.post_attention_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.self_attn": "transformers.models.qwen3.modeling_qwen3.Qwen3Attention",
+        "layers.0.self_attn.q_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.self_attn.k_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.mlp": "transformers.models.qwen3.modeling_qwen3.Qwen3MLP",
+        "layers.1": "transformers.models.qwen3.modeling_qwen3.Qwen3DecoderLayer",
+        "layers.1.input_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.post_attention_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.self_attn": "transformers.models.qwen3.modeling_qwen3.Qwen3Attention",
+        "layers.1.self_attn.q_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.self_attn.k_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.mlp": "transformers.models.qwen3.modeling_qwen3.Qwen3MLP"
+      },
+      "parallel_linears": {
+        "layers.0.self_attn.q_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.0.self_attn.k_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.0.self_attn.v_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.0.self_attn.o_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            128
+          ]
+        },
+        "layers.0.mlp.gate_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            256,
+            512
+          ]
+        },
+        "layers.0.mlp.up_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            256,
+            512
+          ]
+        },
+        "layers.0.mlp.down_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            256
+          ]
+        },
+        "layers.1.self_attn.q_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.1.self_attn.k_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.1.self_attn.v_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.1.self_attn.o_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            128
+          ]
+        },
+        "layers.1.mlp.gate_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            256,
+            512
+          ]
+        },
+        "layers.1.mlp.up_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            256,
+            512
+          ]
+        },
+        "layers.1.mlp.down_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            256
+          ]
+        }
+      },
+      "vllm_attention": {
+        "0": {
+          "class": "Attention",
+          "num_heads": 1,
+          "num_kv_heads": 1
+        },
+        "1": {
+          "class": "Attention",
+          "num_heads": 1,
+          "num_kv_heads": 1
+        }
+      }
+    },
+    {
+      "rank": 1,
+      "hf_modules": {
+        "norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "rotary_emb": "transformers.models.qwen3.modeling_qwen3.Qwen3RotaryEmbedding",
+        "layers.0": "transformers.models.qwen3.modeling_qwen3.Qwen3DecoderLayer",
+        "layers.0.input_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.post_attention_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.self_attn": "transformers.models.qwen3.modeling_qwen3.Qwen3Attention",
+        "layers.0.self_attn.q_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.self_attn.k_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.mlp": "transformers.models.qwen3.modeling_qwen3.Qwen3MLP",
+        "layers.1": "transformers.models.qwen3.modeling_qwen3.Qwen3DecoderLayer",
+        "layers.1.input_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.post_attention_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.self_attn": "transformers.models.qwen3.modeling_qwen3.Qwen3Attention",
+        "layers.1.self_attn.q_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.self_attn.k_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.mlp": "transformers.models.qwen3.modeling_qwen3.Qwen3MLP"
+      },
+      "parallel_linears": {
+        "layers.0.self_attn.q_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.0.self_attn.k_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.0.self_attn.v_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.0.self_attn.o_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            128
+          ]
+        },
+        "layers.0.mlp.gate_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            256,
+            512
+          ]
+        },
+        "layers.0.mlp.up_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            256,
+            512
+          ]
+        },
+        "layers.0.mlp.down_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            256
+          ]
+        },
+        "layers.1.self_attn.q_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.1.self_attn.k_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.1.self_attn.v_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.1.self_attn.o_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            128
+          ]
+        },
+        "layers.1.mlp.gate_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            256,
+            512
+          ]
+        },
+        "layers.1.mlp.up_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            256,
+            512
+          ]
+        },
+        "layers.1.mlp.down_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            256
+          ]
+        }
+      },
+      "vllm_attention": {
+        "0": {
+          "class": "Attention",
+          "num_heads": 1,
+          "num_kv_heads": 1
+        },
+        "1": {
+          "class": "Attention",
+          "num_heads": 1,
+          "num_kv_heads": 1
+        }
+      }
+    },
+    {
+      "rank": 2,
+      "hf_modules": {
+        "norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "rotary_emb": "transformers.models.qwen3.modeling_qwen3.Qwen3RotaryEmbedding",
+        "layers.0": "transformers.models.qwen3.modeling_qwen3.Qwen3DecoderLayer",
+        "layers.0.input_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.post_attention_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.self_attn": "transformers.models.qwen3.modeling_qwen3.Qwen3Attention",
+        "layers.0.self_attn.q_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.self_attn.k_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.mlp": "transformers.models.qwen3.modeling_qwen3.Qwen3MLP",
+        "layers.1": "transformers.models.qwen3.modeling_qwen3.Qwen3DecoderLayer",
+        "layers.1.input_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.post_attention_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.self_attn": "transformers.models.qwen3.modeling_qwen3.Qwen3Attention",
+        "layers.1.self_attn.q_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.self_attn.k_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.mlp": "transformers.models.qwen3.modeling_qwen3.Qwen3MLP"
+      },
+      "parallel_linears": {
+        "layers.0.self_attn.q_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.0.self_attn.k_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.0.self_attn.v_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.0.self_attn.o_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            128
+          ]
+        },
+        "layers.0.mlp.gate_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            256,
+            512
+          ]
+        },
+        "layers.0.mlp.up_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            256,
+            512
+          ]
+        },
+        "layers.0.mlp.down_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            256
+          ]
+        },
+        "layers.1.self_attn.q_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.1.self_attn.k_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.1.self_attn.v_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.1.self_attn.o_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            128
+          ]
+        },
+        "layers.1.mlp.gate_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            256,
+            512
+          ]
+        },
+        "layers.1.mlp.up_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            256,
+            512
+          ]
+        },
+        "layers.1.mlp.down_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            256
+          ]
+        }
+      },
+      "vllm_attention": {
+        "0": {
+          "class": "Attention",
+          "num_heads": 1,
+          "num_kv_heads": 1
+        },
+        "1": {
+          "class": "Attention",
+          "num_heads": 1,
+          "num_kv_heads": 1
+        }
+      }
+    },
+    {
+      "rank": 3,
+      "hf_modules": {
+        "norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "rotary_emb": "transformers.models.qwen3.modeling_qwen3.Qwen3RotaryEmbedding",
+        "layers.0": "transformers.models.qwen3.modeling_qwen3.Qwen3DecoderLayer",
+        "layers.0.input_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.post_attention_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.self_attn": "transformers.models.qwen3.modeling_qwen3.Qwen3Attention",
+        "layers.0.self_attn.q_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.self_attn.k_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.0.mlp": "transformers.models.qwen3.modeling_qwen3.Qwen3MLP",
+        "layers.1": "transformers.models.qwen3.modeling_qwen3.Qwen3DecoderLayer",
+        "layers.1.input_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.post_attention_layernorm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.self_attn": "transformers.models.qwen3.modeling_qwen3.Qwen3Attention",
+        "layers.1.self_attn.q_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.self_attn.k_norm": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+        "layers.1.mlp": "transformers.models.qwen3.modeling_qwen3.Qwen3MLP"
+      },
+      "parallel_linears": {
+        "layers.0.self_attn.q_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.0.self_attn.k_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.0.self_attn.v_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.0.self_attn.o_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            128
+          ]
+        },
+        "layers.0.mlp.gate_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            256,
+            512
+          ]
+        },
+        "layers.0.mlp.up_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            256,
+            512
+          ]
+        },
+        "layers.0.mlp.down_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            256
+          ]
+        },
+        "layers.1.self_attn.q_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.1.self_attn.k_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.1.self_attn.v_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            128,
+            512
+          ]
+        },
+        "layers.1.self_attn.o_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            128
+          ]
+        },
+        "layers.1.mlp.gate_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            256,
+            512
+          ]
+        },
+        "layers.1.mlp.up_proj": {
+          "class": "ColumnParallelLinear",
+          "weight_shape": [
+            256,
+            512
+          ]
+        },
+        "layers.1.mlp.down_proj": {
+          "class": "RowParallelLinear",
+          "weight_shape": [
+            512,
+            256
+          ]
+        }
+      },
+      "vllm_attention": {
+        "0": {
+          "class": "Attention",
+          "num_heads": 1,
+          "num_kv_heads": 1
+        },
+        "1": {
+          "class": "Attention",
+          "num_heads": 1,
+          "num_kv_heads": 1
+        }
+      }
+    }
+  ],
+  "observer_closed": [
+    {
+      "rank": 0,
+      "closed": true
+    },
+    {
+      "rank": 1,
+      "closed": true
+    },
+    {
+      "rank": 2,
+      "closed": true
+    },
+    {
+      "rank": 3,
+      "closed": true
+    }
+  ],
+  "generated_token_ids": [
+    88,
+    0,
+    86,
+    86
+  ],
+  "observations": [
+    {
+      "file": "hidden/rank-0/forward-000001.json",
+      "tensor_sha256": "3e923c01286c374af21df0601ecf5043418453e263b74fbb18b9b23c98e17f8f",
+      "input_shape": [
+        1,
+        4
+      ],
+      "norm_shape": [
+        1,
+        4,
+        512
+      ]
+    },
+    {
+      "file": "hidden/rank-0/forward-000002.json",
+      "tensor_sha256": "bea544a0fb123c78e03d800258b67ed785fccc7d978b9a34ebb41aa4285215e4",
+      "input_shape": [
+        1,
+        1
+      ],
+      "norm_shape": [
+        1,
+        1,
+        512
+      ]
+    },
+    {
+      "file": "hidden/rank-0/forward-000003.json",
+      "tensor_sha256": "571ca54960d9046a10afa60f160542e3d4c1bd3c698c4fe5a2fc7d7f84b665ad",
+      "input_shape": [
+        1,
+        1
+      ],
+      "norm_shape": [
+        1,
+        1,
+        512
+      ]
+    },
+    {
+      "file": "hidden/rank-0/forward-000004.json",
+      "tensor_sha256": "1fdb5f2a61bcaa2c74aa64d51536b4c528cc593c35cb98ccee76b1ed07b070d6",
+      "input_shape": [
+        1,
+        1
+      ],
+      "norm_shape": [
+        1,
+        1,
+        512
+      ]
+    },
+    {
+      "file": "hidden/rank-1/forward-000001.json",
+      "tensor_sha256": "3e923c01286c374af21df0601ecf5043418453e263b74fbb18b9b23c98e17f8f",
+      "input_shape": [
+        1,
+        4
+      ],
+      "norm_shape": [
+        1,
+        4,
+        512
+      ]
+    },
+    {
+      "file": "hidden/rank-1/forward-000002.json",
+      "tensor_sha256": "bea544a0fb123c78e03d800258b67ed785fccc7d978b9a34ebb41aa4285215e4",
+      "input_shape": [
+        1,
+        1
+      ],
+      "norm_shape": [
+        1,
+        1,
+        512
+      ]
+    },
+    {
+      "file": "hidden/rank-1/forward-000003.json",
+      "tensor_sha256": "571ca54960d9046a10afa60f160542e3d4c1bd3c698c4fe5a2fc7d7f84b665ad",
+      "input_shape": [
+        1,
+        1
+      ],
+      "norm_shape": [
+        1,
+        1,
+        512
+      ]
+    },
+    {
+      "file": "hidden/rank-1/forward-000004.json",
+      "tensor_sha256": "1fdb5f2a61bcaa2c74aa64d51536b4c528cc593c35cb98ccee76b1ed07b070d6",
+      "input_shape": [
+        1,
+        1
+      ],
+      "norm_shape": [
+        1,
+        1,
+        512
+      ]
+    },
+    {
+      "file": "hidden/rank-2/forward-000001.json",
+      "tensor_sha256": "3e923c01286c374af21df0601ecf5043418453e263b74fbb18b9b23c98e17f8f",
+      "input_shape": [
+        1,
+        4
+      ],
+      "norm_shape": [
+        1,
+        4,
+        512
+      ]
+    },
+    {
+      "file": "hidden/rank-2/forward-000002.json",
+      "tensor_sha256": "bea544a0fb123c78e03d800258b67ed785fccc7d978b9a34ebb41aa4285215e4",
+      "input_shape": [
+        1,
+        1
+      ],
+      "norm_shape": [
+        1,
+        1,
+        512
+      ]
+    },
+    {
+      "file": "hidden/rank-2/forward-000003.json",
+      "tensor_sha256": "571ca54960d9046a10afa60f160542e3d4c1bd3c698c4fe5a2fc7d7f84b665ad",
+      "input_shape": [
+        1,
+        1
+      ],
+      "norm_shape": [
+        1,
+        1,
+        512
+      ]
+    },
+    {
+      "file": "hidden/rank-2/forward-000004.json",
+      "tensor_sha256": "1fdb5f2a61bcaa2c74aa64d51536b4c528cc593c35cb98ccee76b1ed07b070d6",
+      "input_shape": [
+        1,
+        1
+      ],
+      "norm_shape": [
+        1,
+        1,
+        512
+      ]
+    },
+    {
+      "file": "hidden/rank-3/forward-000001.json",
+      "tensor_sha256": "3e923c01286c374af21df0601ecf5043418453e263b74fbb18b9b23c98e17f8f",
+      "input_shape": [
+        1,
+        4
+      ],
+      "norm_shape": [
+        1,
+        4,
+        512
+      ]
+    },
+    {
+      "file": "hidden/rank-3/forward-000002.json",
+      "tensor_sha256": "bea544a0fb123c78e03d800258b67ed785fccc7d978b9a34ebb41aa4285215e4",
+      "input_shape": [
+        1,
+        1
+      ],
+      "norm_shape": [
+        1,
+        1,
+        512
+      ]
+    },
+    {
+      "file": "hidden/rank-3/forward-000003.json",
+      "tensor_sha256": "571ca54960d9046a10afa60f160542e3d4c1bd3c698c4fe5a2fc7d7f84b665ad",
+      "input_shape": [
+        1,
+        1
+      ],
+      "norm_shape": [
+        1,
+        1,
+        512
+      ]
+    },
+    {
+      "file": "hidden/rank-3/forward-000004.json",
+      "tensor_sha256": "1fdb5f2a61bcaa2c74aa64d51536b4c528cc593c35cb98ccee76b1ed07b070d6",
+      "input_shape": [
+        1,
+        1
+      ],
+      "norm_shape": [
+        1,
+        1,
+        512
+      ]
+    }
+  ],
+  "sources": {
+    "patch": "9eb355dd8fc20b03e5944964384f05e50663e51f2bcd49d2c0a157147dc30a3b",
+    "observer": "bdba647ccac5c64fe1804abdff9fa71fa427298c5599396ae77009dd0677e234"
+  },
+  "checkpoint_files": {
+    "model.safetensors": "17544e7f8803ff8cf3fd4df7fac36547029339f4f32e2bbb24ed1fc36b6cc131",
+    "config.json": "b40c1ae848fcf65a59b0147451cf0d97ae1eef2b776143bd13933cb8aad9c099",
+    "generation_config.json": "2768a1d0e39c19952fed7b7828ad46713f51082682082b427bb1e4c52788844b"
+  }
+}

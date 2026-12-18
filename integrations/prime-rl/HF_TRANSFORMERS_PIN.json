@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "kind": "preserved_hf_qwen3_transformers_backend_experiment",
+  "default_enabled": false,
+  "production_adopted": false,
+  "full_model_parity_qualified": false,
+  "native_repository": "https://github.com/LumiOpen/prime-rl",
+  "backend": {
+    "base": "0eab9a2a27e1095954e8665d32a48d94486c0533",
+    "commit": "6cabb25503b30ca366d4cbfd502587c7966b4c98",
+    "tree": "22b682614220adc3f4dde20edc00bbabc2226fb7",
+    "patch": "HF_TRANSFORMERS_BACKEND.patch",
+    "patch_sha256": "733af654db39c2809c69ed961c661a9a35faae9fd6aec14bdaca77f472920069",
+    "exact_tree_recreated": true,
+    "source_sha256": {
+      "packages/prime-rl-configs/src/prime_rl/configs/inference.py": "cdbb96d928d2fade951c73ba0cfaea07f3e93d0fea390eb610a666f46ea0e17c",
+      "scripts/parity_diagnostics/hf_transformers_probe.py": "d022d2fa3fcf44b3661b655f067daa617b085e6c3a31669edc5036b593d29c79",
+      "scripts/parity_diagnostics/tests/test_hf_transformers_ops.py": "f5d446a1d6062b37ce17629003b68809ad91c5ec1801167390d36be6759432af",
+      "skills/configs/SKILL.md": "290e2d2557d6eac5d1ec60c7381b5213a6f1e2f15fb5f9a1b2e6d770047ddd1f",
+      "src/prime_rl/inference/hf_transformers_ops.py": "9eb355dd8fc20b03e5944964384f05e50663e51f2bcd49d2c0a157147dc30a3b",
+      "src/prime_rl/inference/vllm/server.py": "715b0d2fbc42dcbcc0089a770229064a1a6023c672929dea1b6888e0ad7863e0",
+      "src/prime_rl/inference/vllm/worker/__init__.py": "2ec647fe2811c64ff2452672036ea628dc79b3152f6900fbad3a36e165595d64",
+      "src/prime_rl/inference/vllm/worker/hf_transformers_probe.py": "31366ef01ab258ab954baf5ad7fb037e9f2f0cc8acc3d671c13c92e1d281cf7b",
+      "src/prime_rl/utils/hidden_observer.py": "bdba647ccac5c64fe1804abdff9fa71fa427298c5599396ae77009dd0677e234"
+    }
+  },
+  "scorer": {
+    "base": "242b8cb202e198cd39e5948c90b0fb9ebbbfa364",
+    "commit": "f39886c93dc3cc2c9b7f6b989d1ac03a6f0ae081",
+    "tree": "d661cfbac0ddd29976d8acb19f89836ecff7c965",
+    "patch": "HF_TRANSFORMERS_SCORER.patch",
+    "patch_sha256": "d99c9ca8b71d12741fcebc25b6801b250133fde93ff9b6d5a67babd09aa158b7",
+    "exact_tree_recreated": true,
+    "source_sha256": {
+      "scripts/parity_diagnostics/shared_head.py": "256d602bc210bd0577b0fc06162ee4e39217123c5f870bb4c7c4902c24a04696",
+      "scripts/parity_diagnostics/test_hidden_join.py": "5f85f97446a8daeb85c5697384d3292618f363b41652f17bf2f703aea6422c9b",
+      "scripts/parity_diagnostics/test_shared_head.py": "5068f95f8c3fc1de09fb5b5833ee4e795aa0a6920d7090b9f5327feb1b5a7fab"
+    }
+  },
+  "source_archive": {
+    "sha256": "b45b3c7b3454d379ed878f6e4d4619d05072ef9c0f03df047f00f846074e764c",
+    "tracked_files_verified": 2281
+  },
+  "behavior": "Bypass vLLM Transformers constructor norm/GLU/QKV fusers. Retain original HF operation forwards, independent vLLM parallel linears, paged attention and configured LM head. Preserve norm tensors; only copied ID/position arrays gain an exact singleton batch dimension when required.",
+  "constraints": [
+    "dense Qwen3ForCausalLM",
+    "eager BF16 with compilation mode NONE",
+    "standard or dummy loader",
+    "no quantization, LoRA or speculation",
+    "DP1 and PP1",
+    "TP divides query and KV head counts",
+    "USE_HUB_KERNELS=NO before importing Transformers",
+    "Prime server or supplied installed-worker probe"
+  ],
+  "runtime_binding": {
+    "variable": "USE_HUB_KERNELS",
+    "value": "NO",
+    "scope": "parent, trainer and sampler processes",
+    "initialization_order_gap": "Observed source: trainer/rl/train.py imports prime_rl._compat first; _compat.py imports Transformers hub_kernels. trainer/model.py later calls os.environ.setdefault(USE_HUB_KERNELS,NO). Installed Transformers5.6.2 caches the environment at import, so the later default does not establish the earlier cached state.",
+    "trainer_source_and_scientific_config_changed": false,
+    "all_trainer_arithmetic_unchanged_proven": false,
+    "interpretation": "This explicit environment binding is an experiment setting. Compare old/new trainer scores and captured norm rows before making a controlled-arithmetic claim. No trainer change was made here."
+  },
+  "validation": {
+    "cpu": {
+      "backend_tests": 90,
+      "backend_commit": "6cabb25503b30ca366d4cbfd502587c7966b4c98",
+      "scorer_tests": 56,
+      "scorer_commit": "f39886c93dc3cc2c9b7f6b989d1ac03a6f0ae081",
+      "scorer_full_fixture_targets": 356,
+      "scorer_full_fixture_instances": 1780,
+      "scorer_layouts": [
+        "indexed_safetensors",
+        "single_safetensors"
+      ],
+      "sampler_norm_paths": [
+        "native_residual",
+        "HF_no_residual_singleton_batch"
+      ],
+      "parity_thresholds_changed": false
+    },
+    "tiny_tp1": {
+      "status": "passed",
+      "simulation": true,
+      "synthetic_checkpoint": true,
+      "actual_gpu_execution": true,
+      "source_commit": "32dbac2109c8b1866809a8d41630d2f51dcfc8f1",
+      "slurm_step": "24606091.3",
+      "result_file": "HF_TRANSFORMERS_TINY_TP1.json",
+      "result_sha256": "0ec07bc1e158a0531fae6bc2d0b8e3eb3cf9c2a93f0ce5d46bc466027a262149",
+      "forward_captures": 4,
+      "scope": "Synthetic two-layer checkpoint: backend startup, preserved HF modules, parallel linears, actual prefill/decode and observer row mapping. No full-model parity qualification."
+    },
+    "tiny_tp4": {
+      "status": "passed",
+      "simulation": true,
+      "synthetic_checkpoint": true,
+      "actual_gpu_execution": true,
+      "source_commit": "6cabb25503b30ca366d4cbfd502587c7966b4c98",
+      "slurm_step": "24606091.5",
+      "result_file": "HF_TRANSFORMERS_TINY_TP4.json",
+      "result_sha256": "746101a569de17dd88a53a778ca39395d113a1d9435ad149a7798c8f3a235048",
+      "forward_captures": 16,
+      "scope": "Actual synthetic2layerTP4 prefill/decode, all4workers, exact token/position rows, precise parallel-linear shard shapes/flags and paged-attention registration; no full-model numerical parity qualification."
+    }
+  },
+  "reviews": {
+    "correctness": {
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "rounds": 2,
+      "first_verdict": "Request changes before tiny probe; concrete startup and observation gaps addressed in32dbac2.",
+      "second_verdict": "Ready for first tiny probe with three assertion additions; shard shapes/paged attention/decoder checks added in6cabb25.",
+      "limits": "No blanket empty-hook requirement: stock HF and intentional observer hooks are outside the claimed mutation guard. No claim arbitrary direct vLLM entrypoints install the patch."
+    },
+    "documentation": {
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "response_model": "gemini-4-neon",
+      "scope": "Human-facing HF_TRANSFORMERS.md authored by Neon and accepted without editorial expansion."
+    }
+  },
+  "evidence_sha256": {
+    "cpu-tests-final.xml": "921c919d79710e29d8eaa19c37b64424105d2db9d0394f3807e8019cf63dd8c1",
+    "scorer-tests-v1.xml": "af8b146d10bdebbfd93320a39d08d9b7005c85a188b2afb1ee94f36bc959af05",
+    "opus-backend-review-v1.md": "ec72d6e4baa8bd46363ce89490994101616bb872a7b767dbffdcc75061948419",
+    "opus-backend-review-v2.md": "a84e3212adb0d84a90af1e0e22ae4d116f5b39538122a20c93e8eb5923523e3e",
+    "review-disposition-v1.md": "f039297be4056f90091d79d624752f6bfef53ee723b5fb8db4a6b90a9dd6cb43",
+    "neon-readme-request.json": "7e8863f7aa05bb7348b709d1b3a026367ca704236e31f7430595169bb338b160",
+    "neon-readme-response.json": "d3da078c45553f6d379bcb8c0cd48add95c05ce519a9b3095ca6eca132addb44",
+    "neon-readme.md": "fd49fcbd69681f2abe3bb4b47c94b5e8dc87ac5794164f9ed0214b9289c4d2a4"
+  },
+  "pending": [
+    "Full Prelude9B fixed/reloaded/rollout capture under original gates (running separately)",
+    "Shared-head analysis and old/new trainer stability comparison"
+  ],
+  "scientific_scope": "Tiny synthetic GPU execution and CPU evidence qualify only their stated wiring/observer/scorer contracts. The backend is an explicit unqualified numerical experiment; it does not repair the released checkpoint or relax native parity gates."
+}
