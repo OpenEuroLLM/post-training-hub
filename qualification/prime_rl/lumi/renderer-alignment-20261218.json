@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "status": "scoped_interface_alignment_observed",
+  "run_classification": "UNQUALIFIED_DIAGNOSTIC",
+  "simulation": null,
+  "released_repository": "openeurollm/prelude-sft-v0.1",
+  "released_revision": "facb28df6367b7b60da08343903be29f6905f744",
+  "native_commit": "c6fd7af920b6eb73fbff6964b82cb5d850f11ce1",
+  "audit_transformers_version": "5.27.0",
+  "python_optimize": 0,
+  "native_renderer_config": {
+    "name": "default",
+    "tool_parser": "qwen3",
+    "reasoning_parser": "think",
+    "enable_thinking": false,
+    "source": "retained configs/orchestrator.toml; direct renderer client also logged by orchestrator"
+  },
+  "observation_method": {
+    "native_artifacts": "Retained environment Trace node token IDs/masks/call usage and trainer token exports from the actual GPU run. No independent inference-server per-token wire journal was captured.",
+    "cpu_reconstruction": "Local Transformers rerender using exact released tokenizer JSON and original released tokenizer config/template, compared with corrected continuation controls."
+  },
+  "tokenizer_json_sha256": "5123f74b254340ffadc9218925030916e47058178967cdd7110b39b848db23fd",
+  "released_template_sha256": "9c0479e87a6a3445c3b2a0c11827a3fa2604175874f297aca9efa92101a8cd56",
+  "continuation_template_sha256": "b60c00f0bd5b3b81a24fa7fd653a33cea6f1ac6b69c401c163abbfa5fe28068f",
+  "template_diff": [
+    "--- released",
+    "+++ continuation",
+    "@@ -78,7 +78,7 @@",
+    "         {{- '<|im_end|>' }}",
+    "         {%- endset %}",
+    "         {{- '<|im_start|>' + message.role + '\\n' }}",
+    "-        {%- if loop.index0 > ns.last_query_index %}",
+    "+        {%- if message.supervise %}",
+    "             {%- generation %}{{- assistant_body -}}{%- endgeneration %}",
+    "         {%- else %}",
+    "             {{- assistant_body }}"
+  ],
+  "template_change": "Measured only assistant generation-mask predicate change. Rendered tokens and SFT assistant masks agree on this cohort when assistant supervise=true; unannotated continuation messages are intentionally not SFT supervised.",
+  "tokenizer_config_changes_released_to_continuation": {
+    "tokenizer_class": {
+      "released": "LlamaTokenizer",
+      "continuation": "TokenizersBackend"
+    }
+  },
+  "tokenizer_config_changes_continuation_to_rl": {
+    "pad_token": {
+      "continuation": "<pad>",
+      "rl": "<|im_end|>"
+    }
+  },
+  "counts": {
+    "sequences": 64,
+    "released_prompt_exact": 64,
+    "continuation_prompt_exact": 64,
+    "trace_export_mask_exact": 64,
+    "positions_exact": 64,
+    "rl_mask_contiguous_generated_suffix": 64,
+    "last_token_supervised": 64,
+    "has_bos": 0,
+    "has_base_eos": 0,
+    "has_dedicated_pad": 0,
+    "generated_think_delimiter": 0,
+    "generated_tool_delimiter": 0,
+    "tool_calls": 0,
+    "reasoning_content": 0,
+    "full_sft_rerender_equals_actual_plus_newline": 60,
+    "full_sft_rerender_decoded_text_exact": 64,
+    "rerender_differences_only_ordinary_completion_tokens": 64,
+    "sft_masks_equal_with_explicit_assistant_supervision": 64,
+    "finish_stop": 64,
+    "final_eos4_supervised": 64,
+    "exactly_one_retained_completion_eos4": 64
+  },
+  "unique_prompts": 3,
+  "native_source_evidence": {
+    "pad_alias": "src/prime_rl/trainer/model.py:747 at native_commit; tokenizer.pad_token_id = tokenizer.eos_token_id"
+  },
+  "limits": {
+    "context": 2048,
+    "completion": 768
+  },
+  "observed_lengths": {
+    "prompt_tokens": {
+      "min": 96,
+      "max": 123
+    },
+    "completion_tokens": {
+      "min": 20,
+      "max": 669
+    },
+    "total_tokens": {
+      "min": 143,
+      "max": 765
+    }
+  },
+  "interpretation": [
+    "All 64 sampled prompts match released SFT nonthinking generation format exactly, including masked empty thinking block.",
+    "RL supervises only sampled completion tokens and generated EOS. SFT supervises authored assistant bodies, potentially including thinking delimiters. Different objectives intentionally have different mask scopes.",
+    "No BOS1, base EOS2 or dedicated pad262144 occurs in this cohort. EOS4 at completion end is sampled and supervised, not padding.",
+    "Every retained completion ends with EOS4 and finish_reason stop below both limits; no truncation is observed in this cohort.",
+    "No tool/multiturn or enabled-thinking rollout is covered by these actual 64 traces. Matching template bytes do not qualify those execution paths.",
+    "Four retained completions use alternate BPE segmentations: differences localize to ordinary completion tokens, with no special tokens in differing spans and identical decoded text. Trainer exports preserve retained trace IDs; no independent sampler wire token journal was captured. Retokenization would break trace-token/logprob alignment.",
+    "Prime trainer unconditionally aliases pad to EOS in exported tokenizer metadata; observed token/mask alignment does not justify silently accepting this metadata change.",
+    "This scoped data-interface audit does not resolve failed trainer/sampler numerical parity or missing asynchronous policy reload."
+  ],
+  "actual_gpu_execution": true,
+  "qualification": "scoped retained-token interface audit; numerical parity remains failed",
+  "release_eligible": false,
+  "observed_native_artifacts": [
+    "64 effective traces matched one-to-one to64 trainer exports across2 updates",
+    "3 unique prompts represented in64 effective traces, from4 reviewed source rows",
+    "64 contiguous completion masks; token positions0..N-1; prompt/answer usage lengths match trace spans",
+    "64 completions end in exactly one EOS4 and report finish_reason=stop",
+    "No BOS1, baseEOS2 or dedicated pad262144 in retained sequences",
+    "No sampled thinking/tool delimiter, tool call or reasoning content; one assistant turn per trace"
+  ],
+  "cpu_reconstruction": [
+    "64 actual retained prompts match original released template and tokenizer config and corrected continuation controls exactly",
+    "64 decoded full message renders match retained text plus the template terminal newline",
+    "60 full token rerenders exact;4 differ only in ordinary completion BPE segmentation",
+    "64 released/current assistant masks agree when supervise=true; SFT covers6 empty-thinking-prefix tokens that are unsampled/masked inRL"
+  ],
+  "review": {
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "initial_verdict": "approve after fixes; no high severity findings",
+    "fixes": [
+      "Label GPU artifacts versus local CPU reconstruction",
+      "Measure template diff and explicit assistant mask equivalence",
+      "Load and hash original released tokenizer config",
+      "Localize noncanonical segmentation differences and reject special-token ambiguity",
+      "Limit token-preservation claim to retained trace/export identity; no independent sampler wire journal",
+      "Verify special IDs; summarize EOS counts; cite native pad alias source; record optimize=0 and3 unique prompts"
+    ]
+  },
+  "fault_checks": [
+    {
+      "fault": "prompt",
+      "rejected": true
+    },
+    {
+      "fault": "export_mask",
+      "rejected": true
+    },
+    {
+      "fault": "positions",
+      "rejected": true
+    },
+    {
+      "fault": "completion_special_token",
+      "rejected": true
+    }
+  ],
+  "private_evidence_sha256": {
+    "audit_rl_renderer.py": "7f1ddde574e7e19c789eb3b8dca6bce9040fc6ab68a088c25b3f3482fc11f019",
+    "UNQUALIFIED_DIAGNOSTIC-rlvr-v1-renderer-audit-v3.json": "953bfa7e215bd45adda9345da15df2aba8cb4b1c97141ca07ff81f264a68ed51",
+    "renderer-audit-regressions.json": "f48ea10387ad8e48c39543a3b466d0812a6a68752e800956a358c6f2587ecaa4",
+    "opus-renderer-audit-review-v2.md": "fd307ece5393ad5371ea96a97d0b230bca917f676d4d5ad4bbe0a8619328b52d",
+    "opus-renderer-audit-response-v2.json": "093fdb5a80cc831e1ade8a0e148c7492c7d8fa341b026e0287f0d5ca5b3c1518"
+  }
+}
