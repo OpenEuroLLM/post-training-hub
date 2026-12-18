@@ -70,7 +70,15 @@
     "effort": "high",
     "followup": "bounded_correctness_accepted_with_verified_conditions",
     "initial": "withheld_approval",
-    "native_task_code_disposition": "Typed native protocol preserves function tags; all bounded task-local resources pinned; bytecode refused; helper/resource changes fail closed"
+    "native_task_code_disposition": "Typed native protocol preserves function tags; all bounded task-local resources pinned; bytecode refused; helper/resource changes fail closed",
+    "output_diagnostics_review": {
+      "integration_commit": "3c319bbb242af2210038eeea3fdfa8d96ac4196b",
+      "reviewer": "independent site review agent",
+      "verdict": "no_blocking_findings",
+      "independently_rerun_tests": 15,
+      "scope": "Additive observed-output diagnostics, raw-generation reconciliation and separate denominators; no GPU model quality or benchmark admission claim",
+      "nonblocking_followup": "Clarify single-token repetition warning prose as token-captured completions; structured denominator is already explicit."
+    }
   },
   "runtime_notes": [
     "Real LUMI generation pins48488fe; subsequent CPU grading pinsab25185. They retain separate receipts and do not establish full current integration runtime qualification.",
