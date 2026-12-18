@@ -1,0 +1,137 @@
+{
+  "asset_comparison": {
+    "directory_identity_difference": "LUMI includes local download-receipt.json; TensorWave keeps this receipt outside the model directory",
+    "lumi_extra_files": {
+      "download-receipt.json": {
+        "bytes": 2287,
+        "sha256": "b7cba94de576419b991867f7cd32d00455e4c7f8ad0d743f5670723a53acb6db"
+      }
+    },
+    "published_file_pins": {
+      ".gitattributes": {
+        "bytes": 1570,
+        "sha256": "34448b82c17d60fec9b65b1f093c115ddbaadc04beb1b0140b6bfed2e012a930"
+      },
+      "README.md": {
+        "bytes": 3506,
+        "sha256": "dea9ec461242fbf79eb9bb402c43855ac3798d524d9a6183a3082f4baec7df52"
+      },
+      "chat_template.jinja": {
+        "bytes": 4725,
+        "sha256": "9c0479e87a6a3445c3b2a0c11827a3fa2604175874f297aca9efa92101a8cd56"
+      },
+      "config.json": {
+        "bytes": 1618,
+        "sha256": "d77003e1282ad033e557dd0ea1d04ca0412ae66ad874e7f96bd813d218501c87"
+      },
+      "generation_config.json": {
+        "bytes": 168,
+        "sha256": "64cda63f60dd51c70d2695edd894b283fa779d12fb282cd17a97e654f874e7e2"
+      },
+      "model.safetensors": {
+        "bytes": 18187181568,
+        "sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847"
+      },
+      "tokenizer.json": {
+        "bytes": 37807299,
+        "sha256": "5123f74b254340ffadc9218925030916e47058178967cdd7110b39b848db23fd"
+      },
+      "tokenizer_config.json": {
+        "bytes": 2484,
+        "sha256": "78ee919338af24a1d01e5f21e3ad542f102a90c99a017de7404abff063ae4fd8"
+      }
+    },
+    "published_files_equal": 8
+  },
+  "candidate_identities": {
+    "lumi": {
+      "model_identity": "sha256:ba0b437d2cbc84d39404ed016e18bf0329cb6ef6a25bf04cb8a110a8c056c103",
+      "population_id": "sha256:23325860f9ce65d501a0e15971ef86b25b8b6e21c0bddaa970df55c9f3141613",
+      "protocol_id": "sha256:9469682757969dc45bf396569e3315fc0d2458cdd0fa085c48fd482868dabf3b"
+    },
+    "tensorwave": {
+      "model_identity": "sha256:f1d2445ea7ce3d7e5ddbec73ead2f56ed1c53e11c9c9f81616474262e341d15e",
+      "population_id": "sha256:23325860f9ce65d501a0e15971ef86b25b8b6e21c0bddaa970df55c9f3141613",
+      "protocol_id": "sha256:9469682757969dc45bf396569e3315fc0d2458cdd0fa085c48fd482868dabf3b"
+    }
+  },
+  "generation": [
+    {
+      "equal_token_ids": true,
+      "key": "aime_2025/1",
+      "lumi_finish": "length",
+      "lumi_token_ids_sha256": "sha256:a15037847ad776e3ac1847f0c59e920ac07fc0fb763e02510a27b5aab7d89d83",
+      "lumi_tokens": 128,
+      "shared_prefix_tokens": 128,
+      "tensorwave_finish": "length",
+      "tensorwave_token_ids_sha256": "sha256:a15037847ad776e3ac1847f0c59e920ac07fc0fb763e02510a27b5aab7d89d83",
+      "tensorwave_tokens": 128
+    },
+    {
+      "equal_token_ids": true,
+      "key": "wmt24pp/en->de_DE/no_think/19",
+      "lumi_finish": "stop",
+      "lumi_token_ids_sha256": "sha256:59e76f6d2ee2a1c50ee398d9d708749a80ac8eb1505ffd0d217a3fd3df0e97ca",
+      "lumi_tokens": 11,
+      "shared_prefix_tokens": 11,
+      "tensorwave_finish": "stop",
+      "tensorwave_token_ids_sha256": "sha256:59e76f6d2ee2a1c50ee398d9d708749a80ac8eb1505ffd0d217a3fd3df0e97ca",
+      "tensorwave_tokens": 11
+    },
+    {
+      "equal_token_ids": false,
+      "key": "wmt24pp/en->fi_FI/no_think/11",
+      "lumi_finish": "stop",
+      "lumi_token_ids_sha256": "sha256:b3185daf9d90267408ff42f70dc09f23f622affc82f91dfc017be930ea36b8a9",
+      "lumi_tokens": 8,
+      "shared_prefix_tokens": 7,
+      "tensorwave_finish": "stop",
+      "tensorwave_token_ids_sha256": "sha256:5eecac13acbee0b67e44e3e10b1a2cf49853ae1db19fa0558da4d2fca36b8110",
+      "tensorwave_tokens": 58
+    },
+    {
+      "equal_token_ids": true,
+      "key": "wmt24pp/en->fr_FR/no_think/19",
+      "lumi_finish": "stop",
+      "lumi_token_ids_sha256": "sha256:7f097978198ce47d8ce77f2b08cee66c1f943590db519c862917a69a6dea778d",
+      "lumi_tokens": 11,
+      "shared_prefix_tokens": 11,
+      "tensorwave_finish": "stop",
+      "tensorwave_token_ids_sha256": "sha256:7f097978198ce47d8ce77f2b08cee66c1f943590db519c862917a69a6dea778d",
+      "tensorwave_tokens": 11
+    }
+  ],
+  "input_audits_equal": {
+    "generation": {
+      "equal": true,
+      "groups": 4,
+      "identity": "sha256:42774391cd690cfc91f19b72c581842da747cd0d2ec5aead5853d936a421585c",
+      "matches_released_sanity_prompts": true
+    },
+    "likelihood": {
+      "equal": true,
+      "groups": 64,
+      "identity": "sha256:da3b9e3205ce91fe39df3aa481e2580f739593b0e64ec3b862720fe94fa6eef8"
+    }
+  },
+  "likelihood": {
+    "choices": 256,
+    "exact_scores": 80,
+    "groups": 64,
+    "max_absolute_score_delta": 0.25,
+    "mean_absolute_score_delta": 0.048005759716033936,
+    "same_argmax_groups": 64,
+    "same_correctness_groups": 64
+  },
+  "limitations": [
+    "Site hardware, native eval source, PyTorch, Transformers and vLLM versions differ; attribution to one cause is unsupported",
+    "Generated continuations differ, so aggregate accuracy agreement is not numerical/runtime equivalence",
+    "New SFT exports differ by site and are excluded from this same-checkpoint comparison"
+  ],
+  "retained_per_item_evidence": {
+    "bytes": 58565,
+    "sha256": "sha256:8584cc7cc5384cca0926b4bf1427febb2a5f55b8caaabd0135c06b10b11caf61"
+  },
+  "schema_version": 1,
+  "scope": "Same released checkpoint, explicit retained cohorts; descriptive differences only; no numerical-equivalence tolerance or quality claim"
+}
