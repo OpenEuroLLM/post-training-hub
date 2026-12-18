@@ -1,21 +1,23 @@
 # OpenEuroLLM Post-Training Hub
 
-A lightweight hub for post-training experiments. Native SFT and RL configs live in small, dated directories under `models/`. Domain trainers run the jobs; `./hub sft` handles SFT launch, recovery, and run evidence.
+A lightweight hub for post-training experiments. Actual SFT and RL recipes live in small, dated directories under `models/`; offline CPU fixtures and tiny tests stay separate. `./hub sft` handles SFT launch, recovery, and run evidence, while Prime-RL runs through its native entrypoint.
 
-## Run SFT on a cluster
+## Quickstart: run SFT on a cluster
 
 From a checkout with an active Slurm allocation (`SLURM_JOB_ID`), a private bindings preset for your cluster and local model assets, and a reviewed Prelude Phase 1 JSONL subset:
 
 ```bash
-./hub sft run models/prelude/next/sft/2026-12-18-export-chain \
+./hub sft run models/prelude/next/sft/2026-12-18-release-continuation \
   --bindings /private/prelude-lumi.json \
   --data /private/reviewed.jsonl \
   --allocation "$SLURM_JOB_ID"
 ```
 
-`2026-12-18-export-chain` is a four-step walkthrough of the actual 9.09B stack; the full Stage 1 candidate is separate. `./hub` runs on system Python 3.11+ with no cluster virtualenv or `uv sync`, and never downloads assets, reserves allocations, or uploads outputs.
+`2026-12-18-release-continuation` is a 4-step continued-SFT runtime walkthrough starting from the pinned released Prelude SFT v0.1 checkpoint (low LR `1e-7`, 2 reviewed rows). It exercises the 9.09B training and export path—it is not a reproduction of original training or a model improvement. The full Stage 1 recipe lives separately in [`models/prelude/next/sft/prelude-v01-scale/`](models/prelude/next/sft/prelude-v01-scale/README.md).
 
-## Track and recover runs
+`./hub` runs on system Python 3.11+ with no virtualenv or `uv sync`, and never downloads assets, reserves allocations, or uploads outputs.
+
+## Track and recover SFT runs
 
 - **Check progress and logs:** `./hub sft status <attempt-dir>`
 - **Resume an interrupted run:** `./hub sft resume <attempt-dir> --allocation "$SLURM_JOB_ID"`
@@ -23,15 +25,17 @@ From a checkout with an active Slurm allocation (`SLURM_JOB_ID`), a private bind
 
 ## Current status
 
-- **SFT:** `2026-12-18-export-chain` completed on 9.09B on LUMI (4 steps, exports at 2 and 4; [weight audit and checkpoint readback passed; likelihood screen completed](qualification/lumi/sft_export/RESULTS.md); repetitive sampled generation is under investigation). Dense 64K training, recovery, and readback passed on 1-node TensorWave and 2-node LUMI; the full scientific schedule is not yet qualified.
-- **RL:** Native RL is authored separately. A frozen LUMI runtime passes 13 CPU imports. Tiny-model GPU parity passed; Prelude 9B parity, RL updates, export, and reevaluation remain in progress.
+- **SFT walkthrough (`2026-12-18-release-continuation`):** 4 training steps and step 2/4 exports completed; collection, audit, and generation eval are currently pending. The released v0.1 parent passes HF/vLLM generation sanity across all 4 prompts (with a Finnish translation quality caveat). Detailed logs and prior export findings live in [SFT export results](qualification/lumi/sft_export/RESULTS.md).
+- **Full Stage 1 SFT (`prelude-v01-scale`):** Dense 64K training, recovery, and readback passed on 1-node TensorWave and 2-node LUMI; the full scientific schedule is not yet qualified.
+- **Native Prime-RL (`2026-12-18-bounded-ifeval`):** Uses the native preparer and direct entrypoint with a separate site config. Config preparation passes, but RL training is **blocked** on 9B trainer/sampler numerical parity (failed across 3 variants; an explicit FP32 trainer head is CPU-tested and awaiting GPU qualification—see [9B parity results](qualification/prime_rl/lumi/PARITY_9B_20261218.md)).
 
 ## Where to go next
 
 - **Authoring Prelude experiments:** [Prelude next guide](models/prelude/next/README.md)
+- **Full Stage 1 SFT recipe:** [Prelude Stage 1 scale candidate](models/prelude/next/sft/prelude-v01-scale/README.md)
+- **Native Prime-RL recipe (blocked on parity):** [Bounded IFEval RL](models/prelude/next/rl/2026-12-18-bounded-ifeval/README.md)
 - **First time on a cluster:** [Cluster setup](docs/CLUSTER_SETUP.md)
-- **Full Stage 1 SFT candidate:** [Prelude Stage 1 scale candidate](models/prelude/next/sft/prelude-v01-scale/README.md)
+- **Offline CPU fixtures and tiny tests:** [CPU workflow](docs/CPU_WORKFLOW.md)
 - **PR and evidence workflow:** [Collaboration](docs/COLLABORATION.md)
-- **Offline CPU walkthrough:** [CPU workflow](docs/CPU_WORKFLOW.md)
 - **Historical Prelude v0.1 and RLVR:** [models/prelude/v0.1](models/prelude/v0.1/README.md)
 - **CLI reference (`check`/`prepare`/`collect`):** [Reference](docs/REFERENCE.md)
