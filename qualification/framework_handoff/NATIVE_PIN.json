@@ -1,0 +1,15 @@
+{
+  "repository": "https://github.com/OpenEuroLLM/post-training",
+  "base_revision": "339208268e72b41289832d3da540bc651f51413a",
+  "local_revision": "94d128de29fc82024f2543c7071230eb7cf1531c",
+  "patch": "native-observation.patch",
+  "patch_sha256": "sha256:f65cb068c0d8956479504f60af129c61be9027b4adebdf725df91b996d33cab7",
+  "ownership": "post-training; opt-in observation only, not integrated into default training",
+  "validation": {
+    "native_cpu_tests": 18,
+    "statement_coverage": 100,
+    "branch_coverage": 100,
+    "torch": "2.10.0+cpu",
+    "gpu_execution": false
+  }
+}

@@ -1,0 +1,270 @@
+diff --git a/src/post_training/utils/framework_handoff.py b/src/post_training/utils/framework_handoff.py
+new file mode 100644
+index 0000000..a7c6885
+--- /dev/null
++++ b/src/post_training/utils/framework_handoff.py
+@@ -0,0 +1,133 @@
++"""Opt-in serialization of already executed native model/loss/gradient tensors.
++
++This helper neither runs a model nor reconstructs distributed gradients. Call it
++at the native loss/backward boundary with full logical, unscaled, pre-clip
++gradients. Missing observations belong in the consumer's incomplete report;
++never replace them with configuration or expected tensors.
++"""
++
++from __future__ import annotations
++
++import hashlib
++import itertools
++import math
++
++
++def logical_tensor_inventory(state):
++    """Hash every supplied logical tensor, including dtype and shape.
++
++    The caller must supply the complete independently reconstructed logical state,
++    not a local FSDP/TP shard. This operation copies one tensor at a time to CPU.
++    """
++    import torch
++
++    result = {}
++    for name, tensor in sorted(state.items()):
++        if not isinstance(name, str) or not name or not isinstance(tensor, torch.Tensor):
++            raise ValueError("Expected named logical tensors")
++        value = tensor.detach().cpu().contiguous()
++        raw = value.reshape(-1).view(torch.uint8).numpy().tobytes()
++        result[name] = {
++            "shape": list(value.shape),
++            "dtype": str(value.dtype),
++            "sha256": "sha256:" + hashlib.sha256(raw).hexdigest(),
++        }
++    if not result:
++        raise ValueError("Complete logical state must not be empty")
++    return result
++
++
++def observe_case(
++    case_id,
++    *,
++    input_ids,
++    target_ids,
++    position_ids,
++    loss_mask,
++    attention_allowed,
++    loss_denominator,
++    target_logprobs,
++    loss,
++    logical_gradients,
++):
++    """Return actual tensors in the small cross-framework comparison vocabulary.
++
++    Inputs/targets/positions/mask/logprobs are one-dimensional and aligned to the
++    same output positions. ``target_ids[i]`` is the target predicted at input
++    position i (already shifted by the caller's native loss), before replacing
++    ignored labels with -100. Retain actual continuation IDs; the loss_mask records
++    native ignored-label selection. Never fabricate a replacement token. Attention is the
++    actual resolved boolean S×S relation: True means a query may see that key.
++    ``loss_denominator`` is the actual global reduction divisor, not local count.
++    This explicit diagnostic capture may synchronize a device; ordinary training
++    should leave it disabled. Call independently for each case and framework.
++    """
++    import torch
++
++    if not isinstance(case_id, str) or not case_id:
++        raise ValueError("case_id required")
++    vectors = {
++        "token_ids": input_ids,
++        "target_ids": target_ids,
++        "position_ids": position_ids,
++        "loss_mask": loss_mask,
++        "target_logprobs": target_logprobs,
++    }
++    size = input_ids.numel()
++    if not size or any(value.ndim != 1 or value.numel() != size for value in vectors.values()):
++        raise ValueError("Require aligned nonempty one-dimensional tensors")
++    if any(value.dtype != torch.int64 for value in (input_ids, target_ids, position_ids)):
++        raise ValueError("Tokens, targets and positions must be int64")
++    if (
++        loss_mask.dtype != torch.bool
++        or attention_allowed.dtype != torch.bool
++        or list(attention_allowed.shape) != [size, size]
++    ):
++        raise ValueError("Require actual boolean supervision and attention relation")
++    if isinstance(loss_denominator, torch.Tensor):
++        if loss_denominator.numel() != 1:
++            raise ValueError("Require scalar native loss divisor")
++        loss_denominator = loss_denominator.detach().cpu().item()
++    if (
++        type(loss_denominator) not in (int, float)
++        or not math.isfinite(loss_denominator)
++        or loss_denominator <= 0
++    ):
++        raise ValueError("Require actual positive loss divisor")
++    if loss.numel() != 1 or not logical_gradients:
++        raise ValueError("Require scalar native loss and named logical gradients")
++    batch = {
++        key: value.detach().cpu().tolist()
++        for key, value in vectors.items()
++        if key != "target_logprobs"
++    }
++    batch.update(
++        attention_allowed=attention_allowed.detach().cpu().tolist(),
++        loss_denominator=loss_denominator,
++    )
++    gradients, coordinates = [], []
++    for name, value in sorted(logical_gradients.items()):
++        if not isinstance(name, str) or not name or value is None or not value.numel():
++            raise ValueError("Missing logical pre-clip gradient")
++        raw = value.detach().cpu().reshape(-1).tolist()
++        gradients.extend(raw)
++        coordinates.extend(
++            f"{case_id}/{name}[{','.join(map(str, index))}]"
++            for index in itertools.product(*(range(size) for size in value.shape))
++        )
++    numeric = {
++        "target_logprobs": {
++            "coordinates": [f"{case_id}/output[{index}]" for index in range(size)],
++            "values": target_logprobs.detach().cpu().tolist(),
++        },
++        "loss": {"coordinates": [f"{case_id}/native_loss"], "values": [float(loss.detach().cpu())]},
++        "gradients": {"coordinates": coordinates, "values": gradients},
++    }
++    if any(not math.isfinite(value) for metric in numeric.values() for value in metric["values"]):
++        raise ValueError("Nonfinite native observation")
++    return {
++        "case_id": case_id,
++        "batch": batch,
++        "numerics": numeric,
++        "gradient_scope": "full_logical_pre_clip_unscaled",
++    }
+diff --git a/tests/test_framework_handoff.py b/tests/test_framework_handoff.py
+new file mode 100644
+index 0000000..6c1de4f
+--- /dev/null
++++ b/tests/test_framework_handoff.py
+@@ -0,0 +1,125 @@
++"""Actual CPU tensors exercise the optional producer without a trainer shim."""
++
++from importlib.util import module_from_spec, spec_from_file_location
++from pathlib import Path
++
++import pytest
++import torch
++
++spec = spec_from_file_location(
++    "native_handoff", Path(__file__).parents[1] / "src/post_training/utils/framework_handoff.py"
++)
++producer = module_from_spec(spec)
++spec.loader.exec_module(producer)
++
++
++def observation():
++    torch.manual_seed(7)
++    head = torch.nn.Linear(3, 5, bias=False)
++    hidden = torch.tensor([[1.0, 0.0, 1.0], [0.0, 1.0, 1.0]])
++    targets = torch.tensor([2, 3])
++    scores = head(hidden).log_softmax(-1).gather(1, targets[:, None]).squeeze(1)
++    loss = -scores.sum() / 2
++    loss.backward()
++    return dict(
++        input_ids=torch.tensor([1, 2]),
++        target_ids=targets,
++        position_ids=torch.tensor([0, 1]),
++        loss_mask=torch.tensor([True, True]),
++        attention_allowed=torch.tensor([[True, False], [True, True]]),
++        loss_denominator=2,
++        target_logprobs=scores,
++        loss=loss,
++        logical_gradients={"head.weight": head.weight.grad},
++    )
++
++
++def test_native_values_and_logical_inventory():
++    data = observation()
++    result = producer.observe_case("case", **data)
++    assert result["batch"]["token_ids"] == [1, 2]
++    assert result["batch"]["target_ids"] == [2, 3]
++    assert result["numerics"]["loss"]["values"][0] == pytest.approx(
++        -sum(result["numerics"]["target_logprobs"]["values"]) / 2
++    )
++    assert (
++        result["numerics"]["gradients"]["values"]
++        == data["logical_gradients"]["head.weight"].flatten().tolist()
++    )
++    tensors = {"scalar": torch.tensor(3.0), "bf16": torch.tensor([1.0, 2.0], dtype=torch.bfloat16)}
++    first = producer.logical_tensor_inventory(tensors)
++    assert first["scalar"]["shape"] == []
++    tensors["bf16"][0] = 2
++    assert first["bf16"]["sha256"] != producer.logical_tensor_inventory(tensors)["bf16"]["sha256"]
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        "case",
++        "empty",
++        "shape",
++        "dtype",
++        "mask",
++        "attention",
++        "divisor",
++        "loss",
++        "no_gradients",
++        "missing_gradient",
++        "empty_gradient",
++        "name",
++        "nonfinite",
++    ],
++)
++def test_invalid_observations(change):
++    data = observation()
++    case = "case"
++    if change == "case":
++        case = ""
++    elif change == "empty":
++        data["input_ids"] = torch.tensor([], dtype=torch.int64)
++    elif change == "shape":
++        data["target_ids"] = torch.tensor([[2, 3]])
++    elif change == "dtype":
++        data["position_ids"] = data["position_ids"].float()
++    elif change == "mask":
++        data["loss_mask"] = data["loss_mask"].int()
++    elif change == "attention":
++        data["attention_allowed"] = torch.ones(2, 3, dtype=torch.bool)
++    elif change == "divisor":
++        data["loss_denominator"] = 0
++    elif change == "loss":
++        data["loss"] = torch.ones(2)
++    elif change == "no_gradients":
++        data["logical_gradients"] = {}
++    elif change == "missing_gradient":
++        data["logical_gradients"]["head.weight"] = None
++    elif change == "empty_gradient":
++        data["logical_gradients"]["head.weight"] = torch.tensor([])
++    elif change == "name":
++        data["logical_gradients"] = {"": torch.ones(1)}
++    else:
++        data["target_logprobs"] = torch.tensor([float("nan"), 0.0])
++    with pytest.raises(ValueError):
++        producer.observe_case(case, **data)
++
++
++@pytest.mark.parametrize("state", [{}, {"": torch.ones(1)}, {"weight": [1]}])
++def test_invalid_inventory(state):
++    with pytest.raises(ValueError):
++        producer.logical_tensor_inventory(state)
++
++
++def test_scalar_tensor_divisor_and_gradient_shape_coordinates():
++    data = observation()
++    data["loss_denominator"] = torch.tensor(2)
++    result = producer.observe_case("case", **data)
++    assert result["batch"]["loss_denominator"] == 2
++    assert result["numerics"]["gradients"]["coordinates"][0] == "case/head.weight[0,0]"
++    data["logical_gradients"] = {"scalar": torch.tensor(1.0)}
++    assert producer.observe_case("case", **data)["numerics"]["gradients"]["coordinates"] == [
++        "case/scalar[]"
++    ]
++    data["loss_denominator"] = torch.tensor([1, 2])
++    with pytest.raises(ValueError, match="scalar native loss divisor"):
++        producer.observe_case("case", **data)

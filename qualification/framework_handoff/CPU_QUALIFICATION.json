@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "scope": "local checker and optional native tensor serializer",
+  "checker_tests": 100,
+  "native_tensor_tests": 18,
+  "patch_integration_tests": 1,
+  "statement_coverage_percent": 100,
+  "branch_coverage_percent": 100,
+  "review": {
+    "requested_model": "claude-opus-5-5",
+    "effort": "high",
+    "response_model": "claude-opus-5-5",
+    "stop_reason": "end_turn",
+    "response_sha256": "d773abed652fb72ef31623b65004acbde46db064897bcd92b9c28c13f2bf14f2",
+    "disposition": "REVIEW.md"
+  },
+  "files": {
+    "check.py": "sha256:370d499955a55f74ac5e3f14c35451e7fbcac6efd2141fe15d34bd87645dbfd9",
+    "test_check.py": "sha256:431074e236e6ea80763dee9c24954e0b02979f980c002f30cea8ff2c34416319",
+    "test_native.py": "sha256:3be2092092c7e9359edf0d82ba9766d5f49711c94904d68ecf13fd17528f0271",
+    "native-observation.patch": "sha256:f65cb068c0d8956479504f60af129c61be9027b4adebdf725df91b996d33cab7"
+  },
+  "historical_pretraining_qualified": false,
+  "gpu_qualified": false,
+  "default_training_integration": false
+}
