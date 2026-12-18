@@ -136,7 +136,9 @@ def _configuration(bindings, data):
         value[key] = str((bindings.parent / value[key]).resolve())
     _need(Path(value["train_data"]).is_file() and Path(value["train_data"]).suffix == ".jsonl",
           "Choose an existing conversational JSONL data file.", value["train_data"])
-    _need(Path(value["output_root"]).is_dir(), "Create the bound output_root before running.", value["output_root"])
+    output_root = Path(value["output_root"])
+    _need(not output_root.exists() or output_root.is_dir(),
+          "The bound output_root is a file; choose a directory or a new path.", output_root)
     site = load_mapping(value["site_config"])
     _need(set(site) == {"container", "slurm"} and all(isinstance(site[key], dict) for key in site),
           "Use the existing native container/slurm site file.")

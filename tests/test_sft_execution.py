@@ -115,6 +115,33 @@ def test_one_command_prepares_trains_collects_and_keeps_site_separate(execution)
         service.resume_sft(attempt, "99")
 
 
+def test_fresh_nested_output_root_runs_and_keeps_attempts_independent(execution, tmp_path):
+    path, binding, state = execution
+    output_root = tmp_path / "new-team-output" / "prelude" / "runs"
+    profile = yaml.safe_load(binding.read_text())
+    profile["output_root"] = str(output_root.relative_to(binding.parent))
+    write_yaml(binding, profile)
+    assert not output_root.parent.exists()
+
+    first = service.run_sft(path, binding, "42")
+    original = (Path(first["attempt"]) / "result.json").read_bytes()
+    second = service.run_sft(path, binding, "42")
+
+    assert first["status"] == second["status"] == "completed"
+    assert first["simulation"] is second["simulation"] is True
+    assert first["attempt"] != second["attempt"]
+    assert first["run_directory"] != second["run_directory"]
+    assert len(state["calls"]) == 6
+    for result in (first, second):
+        attempt = Path(result["attempt"])
+        assert attempt.parent == output_root / ".hub-sft-attempts"
+        assert Path(result["run_directory"]).parent == output_root
+        assert (attempt / "handoff/manifest.json").is_file()
+        assert (attempt / "process-result.json").is_file()
+        assert service.status_sft(attempt)["status"] == "completed"
+    assert (Path(first["attempt"]) / "result.json").read_bytes() == original
+
+
 def test_resume_uses_retained_authoring_and_keeps_original_attempt(execution):
     path, binding, state = execution
     state["train_exit"] = 75
@@ -228,6 +255,26 @@ def test_missing_data_fails_before_worker_submission(execution):
     with pytest.raises(HubError, match="existing conversational JSONL"):
         service.run_sft(path, binding, "42", data=binding.parent / "absent.jsonl")
     assert not state["calls"]
+
+
+@pytest.mark.parametrize("invalid", ["data", "site"])
+def test_fresh_output_root_is_not_created_before_input_validation(execution, tmp_path, invalid):
+    path, binding, state = execution
+    output_root = tmp_path / "uncreated" / "runs"
+    profile = yaml.safe_load(binding.read_text())
+    profile["output_root"] = str(output_root)
+    if invalid == "data":
+        profile["train_data"] = "absent.jsonl"
+    else:
+        site = tmp_path / "site.yaml"
+        config = yaml.safe_load(site.read_text())
+        config["container"]["image"] = "absent.sif"
+        write_yaml(site, config)
+    write_yaml(binding, profile)
+    with pytest.raises(HubError):
+        service.run_sft(path, binding, "42")
+    assert not state["calls"]
+    assert not output_root.parent.exists()
 
 
 @pytest.mark.parametrize("relative", ["training-receipt.json", "terminal.json", "process-result.json",
@@ -382,15 +429,19 @@ def test_worker_cli_success_and_module_entry(tmp_path, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize("key,value", [("schema_version", 1), ("schema_version", True),
-    ("simulation", False), ("continuation", "resume"), ("train_data", ""), ("output_root", "missing")])
+    ("simulation", False), ("continuation", "resume"), ("train_data", ""), ("output_root", "existing-file")])
 def test_invalid_profiles_fail_before_native_work(execution, key, value):
     path, binding, state = execution
     profile = yaml.safe_load(binding.read_text())
     profile[key] = value
+    if key == "output_root":
+        (binding.parent / value).write_text("existing user file\n")
     write_yaml(binding, profile)
     with pytest.raises(HubError):
         service.run_sft(path, binding, "42")
     assert not state["calls"]
+    if key == "output_root":
+        assert (binding.parent / value).read_text() == "existing user file\n"
 
 
 @pytest.mark.parametrize("field,value", [("modules", ["module"]), ("mem", "all"),
