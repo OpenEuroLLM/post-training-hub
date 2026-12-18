@@ -25,6 +25,7 @@ This short 512-token control verifies execution behavior; it is not a steady-sta
 
 ## Documentation
 
+- [AUDIT.md](AUDIT.md) — local log verification and the exact restart boundary while LUMI is paused
 - [RESULTS.md](RESULTS.md) — LUMI run outcomes, TRL timing/memory details, and the native GEMM blocker
 - [COMPARISON.md](COMPARISON.md) — scientific choices and comparison contract
 - [RUNTIME.md](RUNTIME.md) — commands and environment setup for the next allocation

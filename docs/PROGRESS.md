@@ -41,6 +41,15 @@ The [TE fallback candidate](../qualification/megatron/native-te-candidate.json)
 passes 87 native CPU tests and 37 diagnostic checks; four training-observer
 tests cover mask capture and timing boundaries. GPU qualification is still open.
 
+The independent [SFT control auditor](../qualification/megatron/AUDIT.md) passes
+91 CPU tests at 100% statement and branch coverage. Replaying retained raw logs
+reproduces TRL's supervised-token denominators of 122/124 and measured steps of
+1.6197/1.6205 seconds. The earlier native run remains failed, preserving both
+GEMM errors and withholding timing results. Future-native fault fixtures remain
+synthetic; optimizer counters, per-bucket collectives and numerical equivalence
+are outside the observed scope. This is preparation for the comparison, not a
+completed TRL–Megatron performance result.
+
 The corrected [released-checkpoint continuation](../models/prelude/next/sft/2026-12-18-release-continuation/README.md)
 has completed four native SFT updates, step-2/step-4 inference export and public
 collection on LUMI. It starts from pinned released Prelude SFT v0.1, uses two

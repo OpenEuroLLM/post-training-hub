@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "scope": "CPU-only independent audit of fixed eight-rank S512 control logs; synthetic future-native fault testing, no new GPU work",
+  "source_files": {
+    "audit_training_logs.py": "62ed3c27eb2c35b14c2214a87bcfd021f9d41d1cfa2f550b7d5bdd267f8eff94",
+    "test_training_log_audit.py": "2c13a4ff117b9a567f4606caf618b8fe365bd6e4853925e2e58ebdba9be0f75f",
+    "native_training_control.py": "1bb48376a1bba972b91c403a96d22ce0ef012268d96331c360ffd8708da96ad7"
+  },
+  "tests": {
+    "passed": 91,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "statements": 286,
+    "covered_statements": 286,
+    "branches": 98,
+    "covered_branches": 98,
+    "junit_sha256": "cc3bc46755b482cb6f3ae22681336f747a703a61bb26aafb3b62ec8e6805313e",
+    "coverage_json_sha256": "1f4d4bf36562f780f639384d2092d93161c9b8873352eaabb02adc649d87e638",
+    "command": "python -m pytest qualification/megatron/test_training_log_audit.py -q --cov=audit_training_logs --cov-branch --cov-fail-under=100",
+    "fixture_simulation": true
+  },
+  "retained_log_replays": {
+    "trl": {
+      "status": "observed_scope_pass",
+      "simulation": false,
+      "input_receipt": "lumi-trl-training-control-20261218.json",
+      "input_receipt_sha256": "4806128607391e3da51eb9f6d15636d873f21a396fc7c5c83e48ea623cfb2f34",
+      "result_sha256": "a940be4fbbf7330775e54d13a6c1037a9173ec3026a7ee11b5b2a6e230120cbd",
+      "global_supervised_denominators": [
+        122,
+        124
+      ],
+      "measured_step_maxima": [
+        {
+          "step": 2,
+          "seconds_max": 1.6197444880381227,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 3,
+          "seconds_max": 1.620516907016281,
+          "peak_allocated_bytes_max": 31714776064
+        }
+      ],
+      "observed_failures": [],
+      "numerical_parity_qualified": false
+    },
+    "native": {
+      "status": "failed",
+      "simulation": false,
+      "input_receipt": "lumi-native-training-failure-20261218.json",
+      "input_receipt_sha256": "703f4a8bcab3b1743ce5301fe751ee9524a6a0d6ed325033ccdb1f7ba86358ee",
+      "result_sha256": "fabfc589bc2f514cba6d1b321e436878ec3171700bd37c061da0a644fc7c0257",
+      "global_supervised_denominators": [
+        122,
+        124
+      ],
+      "measured_step_maxima": [],
+      "observed_failures": [
+        {
+          "rank": 6,
+          "kind": "te-gemm-failure"
+        },
+        {
+          "rank": 7,
+          "kind": "te-gemm-failure"
+        }
+      ],
+      "numerical_parity_qualified": false
+    }
+  },
+  "review": {
+    "requested_model": "claude-opus-5-5",
+    "requested_effort": "high",
+    "response_model": "claude-opus-5-5",
+    "stop_reason": "end_turn",
+    "elapsed_seconds": 213.2985851764679,
+    "response_sha256": "ab1e4fcd55621284dc3c63da8bc0915594cb4722f847dc8991bd1b7b7b014def",
+    "review_sha256": "0750e1e5f9d450e1c4e358660753290c8d5c39de72c72190f3b84927c7f1d100",
+    "disposition": "Concrete auditor findings fixed; limitations retained below; this is not reviewer approval or GPU qualification",
+    "findings": [
+      {
+        "numbers": [
+          1,
+          6,
+          8
+        ],
+        "action": "Fixed: failure dominates malformed/missing/hash-inconsistent evidence; empty optimizer shard groups allowed when rank has parameters; nested malformed JSON handled. Fault tests retained."
+      },
+      {
+        "numbers": [
+          2
+        ],
+        "action": "Retain observer limitation: failure-only hook covers TE linear namespace; other failures must be captured by nonzero process termination. No observer change during pause."
+      },
+      {
+        "numbers": [
+          3
+        ],
+        "action": "Not adopted: pinned packed-SFT get_batch explicitly iterates middle stages and returns PackedSeqParams there; retained native-v3 rank2 has actual sampler and packed-boundary records. Ordinary nonpacked upstream behavior does not describe this source."
+      },
+      {
+        "numbers": [
+          4,
+          5
+        ],
+        "action": "Added finite returned norm check and explicit limits: native update completion is trainer-reported, not observed optimizer counter advance; actual scale and DDP flags are checked, individual bucket pre-scaling/collectives remain unobserved."
+      },
+      {
+        "numbers": [
+          7
+        ],
+        "action": "Explicit successful process exit remains sufficient for the retained legacy receipt; supplied scheduler termination state must be COMPLETED. Missing exit is incomplete. Do not infer scheduler success from missing state."
+      },
+      {
+        "numbers": [
+          9
+        ],
+        "action": "Not adopted: pinned helper deliberately retains frozen configuration/calls after close and removes handles; exact state comparison is valid for this source."
+      },
+      {
+        "numbers": [
+          10,
+          11
+        ],
+        "action": "Indices are independently checked against original sampler indices and expected data order; middle-stage token IDs remain unobserved. Container digest explicitly described as receipt-claimed."
+      },
+      {
+        "numbers": [
+          12,
+          13
+        ],
+        "action": "Integer or float binary mask values are acceptable with exact dtype metadata and booleans rejected. Runtime remains pinned Python3.12; observer unchanged."
+      }
+    ],
+    "additional_dispositions": [
+      "TRL no longer loads the native candidate manifest.",
+      "Fallback-specific native scope is explicit. Exact argv spelling is intentional for this frozen engineering recipe; changed producers require a reviewed contract update.",
+      "Gradient shard values retained for finite checks only; no reconstructed gradient comparison claimed.",
+      "Added every-rank faults and corruption/failure preservation cases."
+    ]
+  },
+  "limitations": [
+    "No native optimizer update has been qualified by this auditor.",
+    "TRL retained traces lack independent dataset IDs, positions/boundaries and observed optimizer parameter groups.",
+    "Scalar norms and local shard samples do not establish numerical gradient parity.",
+    "Only native query packed boundaries are observed; no complete attention-operand proof.",
+    "Two measured S512 steps have different framework timing scopes; no throughput, 64K-capacity or model-quality claim.",
+    "Native TE matrix and new training observer remain unrun; completed direct-matrix results remain remote and unaudited during LUMI pause."
+  ]
+}
