@@ -92,3 +92,37 @@ to recommend its performance or qualify model gradients.
 Do not substitute BF16 gradient storage, disable gradient fusion, pad vocabulary,
 or switch the optimizer to bypass this error. Those change the scientific or
 numerical experiment and require their own decision and qualification.
+
+## Source-owned candidate and next matrix
+
+The [candidate descriptor](native-te-candidate.json) pins an opt-in change to
+ROCm/TransformerEngine, retained as [a source patch](te-bf16-fp32-wgrad.patch).
+Installed environments remain unchanged. The candidate keeps existing attention,
+normalization and precision, with an explicit allowlist for weight-gradient
+signatures and pinned native libraries. Its 87 CPU tests pass; GPU qualification
+is still pending.
+
+The candidate uses **Torch’s bundled rocBLAS and its matching Tensile directory**
+to keep one rocBLAS copy in the process. The system-library result above does not
+qualify this candidate. First run the direct API matrix, then the real native TE
+entry point on those same qualified cells:
+
+| Projection | Row-major FP32 gradient | Status before the next matrix |
+| --- | --- | --- |
+| MLP down (`fc2`) | 4,096 × 12,288 | Actual TE failure; system rocBLAS passed separately |
+| MLP up (`fc1`) | 24,576 × 4,096 | Derived from the pinned model configuration |
+| QKV (`qkv`) | 6,144 × 4,096 | Derived from the pinned model configuration |
+| Attention output (`attention`) | 4,096 × 4,096 | Derived from the pinned model configuration |
+
+All use K=512, exact BF16 inputs, FP32 computation/output, and the same CPU
+reference tolerance. `--projection`, `--activation-rank`, and `--stream` select a
+cell in `te_wgrad_reproducer.py`; `--variant te-native-opt-in` additionally verifies
+actual dispatch counts and closed handles. Extra shapes are enabled only after
+their retained direct GPU checks pass. The vocabulary head remains unchanged in
+its native Apex path.
+
+The native four-update retry additionally records effective optimizer groups,
+actual applied loss masks, actual gradient scaling and reduction settings during
+the first two instrumented steps, plus norm epsilons and per-rank final native
+dispatch/cleanup receipts. The last two timed steps retain their timing scope.
+Local gradient-shard samples are not reconstructed logical HF gradients.

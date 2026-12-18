@@ -142,3 +142,34 @@ The probe records the actual version and library hashes within the pinned runtim
 Nineteen CPU fault/argument cases pass, including cleanup failure and overflow.
 They do not qualify a real GPU ABI, binary provenance or the numerical kernel.
 The source analysis and proposed native dispatch variant are in [WGRAD.md](WGRAD.md).
+
+## Opt-in native TE candidate
+
+Opus 5.5 high found the native candidate’s GEMM mapping, ABI and default dispatch
+correct. The scoped follow-up required unique library binding because the initial
+isolated test loaded a system rocBLAS alongside Torch’s different bundled copy.
+The candidate now uses Torch’s already-loaded rocBLAS and matching Tensile tree;
+that distinct runtime still requires its own GPU matrix. A guard rejects multiple
+rocBLAS copies, verifies the unique pinned HIP mapping before and after load, and
+checks all files in the explicitly selected Tensile directory. Directory symlinks
+that would escape the manifest traversal are rejected.
+
+Other findings were addressed: atomics are explicitly disabled; status 7 retains
+a completed/degraded enqueue; other statuses poison the attempt so neither the
+helper nor the real TE caller can retry or fall back. Cleanup preserves the
+original error on Python 3.10 as well as 3.11+. Tensor shapes, strides, dtypes,
+stream/device, library pins and native statuses are retained per signature.
+
+The final source candidate has 87 passing CPU tests and 100% statement/branch
+coverage of its new helper. Its real `general_gemm` function body is tested with
+recorded native calls, including exception propagation without fallback. The GPU
+matrix must cover all four explicitly proposed projection shapes, 2D/3D inputs,
+default/non-default streams, NaN overwrite, repeated nonzero accumulation and
+resource cleanup before the model retry. No candidate GPU result is claimed yet.
+
+An optional file-descriptor loading change was not adopted: the test uses library
+and kernel files inside the pinned read-only container. The complete runtime pins
+and actual mapped paths remain required. The review’s suggestion to guarantee
+unchanged output after a native error is not a valid BLAS guarantee; instead, the
+attempt is poisoned and aborted because an error may follow a partial write.
+Initial review requests without visible conclusions were not counted as approval.
