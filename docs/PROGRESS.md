@@ -21,7 +21,7 @@ score report. This identifies an observed divergence, not its sole cause or an
 explanation of historical RL performance. The
 [diagnostic](../qualification/prime_rl/tensorwave/ATTENTION_DIAGNOSTIC_20261218.md)
 retains exact metrics and evidence pins. Allocation 69493 was released at
-17:58:20 UTC; no TensorWave allocation remains owned by this work.
+17:58:20 UTC. A later bounded TensorWave allocation is recorded below.
 
 Actual frozen-runtime CPU preflight, tiny trainer/sampler hook checks and selected
 data/reward checks also pass. The initial Unix-socket-path failure remains retained
@@ -36,9 +36,14 @@ unchanged. The [review](reviews/matched-attention-driver.md) records Opus findin
 independent checks and Neon's concise guide. Real CPU wrapper/core artifacts now
 cross the collector with simulation visible and native qualification false.
 Process shutdown, duplicate-attempt ownership, cache comparisons and original
-source/sampling joins have dedicated regressions. This candidate is not deployed
-or GPU-qualified. A fresh ordinary capture must supply the execution context
-needed to interpret an intervention; historical missing facts remain unknown.
+source/sampling joins have dedicated regressions. Its corrected packet now passes
+[actual frozen-container CPU preflight](../qualification/prime_rl/tensorwave/matched-driver-cpu-20261218.json),
+independently audited: 26 imports, source/API/config checks and isolated signal
+forwarding. The original packet is retained as superseded after a signal-probe
+ownership fix. Allocation 69496 supplies one TensorWave node for at most 90
+minutes; GPU hook, fresh baseline and intervention checks are pending. No GPU
+qualification follows from the CPU preflight. The fresh capture must supply
+execution context; historical missing facts remain unknown.
 
 Fresh [Terra/Luna decision trials](reviews/attention-decision-trials.md) against
 `fd1de38` both reject ordinary RL despite exact replays and passing pooled metrics.

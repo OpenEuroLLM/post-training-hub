@@ -1,0 +1,50 @@
+{
+  "native_commit": "c878cce3222f0640596a063d268b28286d7c7b81",
+  "native_tree": "c8c067548c44f45730d21f960911079334f00e04",
+  "packet_sha256": "89896c82c29730ce109ac84af58232a8bdcaad1134bd0de850324358166bb331",
+  "bundle_sha256": "d61d8a0b6fb28b32620b7841ef115ec0f500527b5ecbc2f07cee08e546a0ed7f",
+  "archive_sha256": "df3737fabdf263d6d24aca567f25c26a7af660fdf0285eccd393f2d3964a0078",
+  "module_imports": 26,
+  "native_module_hashes_against_manifest": 22,
+  "runtime_source_checks_reported": 13,
+  "retained_math_sources_git_and_runtime_verified": 8,
+  "exact_api_parameter_lists_verified": 6,
+  "required_api_parameter_subsets_verified": 9,
+  "packages": {
+    "pydantic": "2.13.4",
+    "safetensors": "0.8.0",
+    "torch": "2.11.0+rocm7.2",
+    "transformers": "5.14.1",
+    "triton": "3.6.0",
+    "vllm": "0.26.0+rocm722",
+    "flash_attn": "2.8.3.post1"
+  },
+  "native_optimizer_and_reduction_dtype": "float32",
+  "cpu_command_has_no_rocm_and_four_empty_selectors": true,
+  "isolated_parent_child_interpreter": true,
+  "uv_python_sigterm_verified": true,
+  "limitations": [
+    "Four dependency entrypoint hashes are retained with the frozen overlay; no runtime imports were repeated locally.",
+    "Runtime image, overlay, scaffold and complete staged-source validation are proved by the pinned wrapper path and successful actual execution; the auditor made no site calls.",
+    "Tiny Qwen3 module construction is CPU structure validation only; no model forward was executed.",
+    "In-container SIGTERM forwarding does not qualify Slurm/Apptainer host-boundary shutdown.",
+    "No GPU hook, attention kernel, checkpoint reload, numerical parity, optimizer update, reward startup or release qualification follows."
+  ],
+  "nonfatal_log_observations": [
+    "Optional torchao CUDA extensions failed to load during ROCm/CPU preflight; retained log shows both failures.",
+    "torchao emitted an invalid-escape SyntaxWarning.",
+    "FLA reported CPU fallback with all GPU selectors empty."
+  ],
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_matched_driver_cpu_preflight",
+  "status": "passed_with_scope",
+  "actual_gpu_execution": false,
+  "simulation": false,
+  "numerical_qualification": false,
+  "ordinary_rl_qualification": false,
+  "started_utc": "2026-12-18T19:56:22Z",
+  "finished_utc": "2026-12-18T19:59:05Z",
+  "independent_audit_sha256": "c8b1c577e4ab6146e4cf4c885d2b3bd033ceda437ea06b58b07ed69c4fa1d316",
+  "scope": "Actual frozen-container imports, source/API/configuration checks, tiny CPU model structure, and in-container signal forwarding. No GPU kernels or real-model computation.",
+  "retention": "Private actual-container CPU archive and independent audit retained by campaign owner; source patch and pins are in integrations/prime-rl."
+}

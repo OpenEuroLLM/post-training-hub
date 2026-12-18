@@ -96,5 +96,8 @@ The data remain experiment-only; this is preparation for RL, not a trained polic
 
 The full-model diagnostic and raw collection are complete. Allocation 69493 was
 released at 17:58:20 UTC on 18 December, with successful steps and the original
-failed attempt retained. The next controlled attention experiment is being prepared
-locally; it has not run.
+failed attempt retained. The next controlled attention experiment has passed
+[actual frozen-container CPU preflight](matched-driver-cpu-20261218.json) with
+native `c878cce`. Independent audit verified imports, exact runtime/source/API
+bindings and in-container signal forwarding. GPU execution of this candidate
+is still pending; the CPU result supplies no numerical qualification.
