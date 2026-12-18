@@ -1,0 +1,114 @@
+{
+  "actual_gpu_execution": false,
+  "archive": {
+    "name": "source-0eab9a2-full.tar",
+    "sha256": "45fb3abdd6fc37569df0632b919d92007a12d9c63779c80410e387458172dbb0",
+    "sources": [
+      {
+        "commit": "0eab9a2a27e1095954e8665d32a48d94486c0533",
+        "path": "source-0eab9a2/",
+        "tracked_files_verified": 551
+      },
+      {
+        "commit": "1f457da17a0408ef062f2c11576e67d2cd66126a",
+        "path": "source-0eab9a2/deps/verifiers/",
+        "tracked_files_verified": 541
+      },
+      {
+        "commit": "bdb96b0c84a307e2b71c6a366c9d718c3ac7fe78",
+        "path": "source-0eab9a2/deps/renderers/",
+        "tracked_files_verified": 72
+      },
+      {
+        "commit": "4f5ae373582ceffdbf7e6bd1998c9ad568fcc1ad",
+        "path": "source-0eab9a2/deps/pydantic-config/",
+        "tracked_files_verified": 31
+      },
+      {
+        "commit": "e40d32690f74f4cdefff9dec4cdb654d63a59170",
+        "path": "source-0eab9a2/deps/research-environments/",
+        "tracked_files_verified": 1082
+      }
+    ],
+    "tracked_files_verified": 2277
+  },
+  "compatibility": {
+    "architecture": "Qwen3ForCausalLM",
+    "compilation_mode": "NONE",
+    "dtype": "bfloat16",
+    "enforce_eager": true,
+    "load_formats": [
+      "auto",
+      "safetensors",
+      "pt",
+      "dummy"
+    ],
+    "lora": false,
+    "model_type": "qwen3",
+    "pipeline_parallel_size": 1,
+    "quantization": false,
+    "speculative_decoding": false,
+    "tensor_parallelism": true
+  },
+  "cpu": {
+    "command": "uv run --no-sync pytest --confcutdir=scripts/parity_diagnostics/tests scripts/parity_diagnostics/tests/test_hf_qwen3_norm.py",
+    "coverage_scope": "Focused pure arithmetic/configuration checks, not the native full test suite, worker startup or GPU qualification.",
+    "native_commit": "0eab9a2a27e1095954e8665d32a48d94486c0533",
+    "reference": "transformers.models.qwen3.modeling_qwen3.Qwen3RMSNorm",
+    "status": "passed",
+    "tests": 34,
+    "torch": "2.10.0+cpu",
+    "transformers": "5.27.0",
+    "warning": "pytest-asyncio fixture-scope deprecation; no failures, errors or skips"
+  },
+  "default_enabled": false,
+  "evidence_sha256": {
+    "native-tests.log": "de30450de4929653f25a054a7384ed287dd76ef4df71144b43f1b4ee72f5c8ef",
+    "native-tests.xml": "21bad3bcd02ed37f11086e6cd5bcf716fba91d6abd852f03e41da6ce15e865de",
+    "opus-hf-qwen3-norm-response-v2.json": "affa86e5aa25b6e6883d72b336f3fc11a8f487053f28b6bbed5e393ea35efa22",
+    "opus-hf-qwen3-norm-review-v2.md": "fef79ce7e85577e2335f82fd24d9e19d7d0c26250a435c128b0d772a962b8548"
+  },
+  "kind": "experimental_hf_qwen3_sampler_norm",
+  "native_base": "0289f72d0cea7899df10bd2a0072e97d872410d4",
+  "native_commit": "0eab9a2a27e1095954e8665d32a48d94486c0533",
+  "native_repository": "https://github.com/LumiOpen/prime-rl",
+  "native_tree": "b1498981b943775cda422e9279e6d3ac65e12ba8",
+  "patch": "hf-qwen3-norm.patch",
+  "patch_recreates_exact_tree": true,
+  "patch_sha256": "6a37abc8576366b5527c3d581bc0eb8fd7659d136622f794ea5375a55c29546b",
+  "pending": [
+    "Actual native GPU arithmetic probe",
+    "Actual worker/model coverage and full 9B strict parity at unchanged tolerances"
+  ],
+  "prerequisite": "HIDDEN_OBSERVER_PIN.json",
+  "review": {
+    "dispositions": [
+      "Explicit compilation can bypass enforce_eager; reject compilation_config.mode != NONE.",
+      "Reject alternate loader modes to retain the all-norm coverage check.",
+      "Enabled native probe runs first; disabled baseline uses contiguous inputs only.",
+      "Real worker/model integration remains pending the parent-owned full capture.",
+      "Previous native capture independently identifies the trainer HF FSDP Qwen3 norm; no trainer settings were changed.",
+      "Probe retains the patch source hash alongside native HF/vLLM source hashes."
+    ],
+    "effort": "high",
+    "fixes": [
+      "Require compilation_config.mode=NONE even with enforce_eager",
+      "Whitelist model loader modes with known coverage hook",
+      "Run enabled GPU probe first and skip unsupported baseline stride2"
+    ],
+    "model": "claude-opus-5-5",
+    "verdict": "Conditional acceptance; required guard/probe fixes applied after review."
+  },
+  "runtime_qualified": false,
+  "schema_version": 1,
+  "scope": "Experimental eager BF16 dense Qwen3 sampler RMSNorm arithmetic, all 4L+1 norms including Q/K; epsilon, weights and trainer remain unchanged.",
+  "source_sha256": {
+    "packages/prime-rl-configs/src/prime_rl/configs/inference.py": "60d313c3a18c6a60d4eb326d41411b8f96e8029e40c4767bcfe4291bfae9e3fa",
+    "scripts/parity_diagnostics/hf_qwen3_norm_probe.py": "e194316081e30689cf4d6ca458d720b905debbbe2e16d0746d6963d11a4a1afa",
+    "scripts/parity_diagnostics/tests/test_hf_qwen3_norm.py": "5c609d5d858ae6283ccd384dab75d226a0e7cfc2d036b419f642abb52236fa56",
+    "skills/configs/SKILL.md": "3593ca0b90eb1b5712f1459e6c219f02a293c3445fe93f4ca206baeea22cf7b3",
+    "src/prime_rl/inference/hf_qwen3_norm.py": "0d9168221e770824d468be268b28c82e2feb47bf06477fff3abfc0b3c8eb8f5e",
+    "src/prime_rl/inference/vllm/server.py": "a7d072db76632b581bb92270228b7a73883e591a8d2cc78ff78b8c6f66c5de4d",
+    "src/prime_rl/inference/vllm/worker/__init__.py": "bbddbbdc5a56de195c535e9652351c85d11cf09e28a58e1acf51b57aafe421ed"
+  }
+}
