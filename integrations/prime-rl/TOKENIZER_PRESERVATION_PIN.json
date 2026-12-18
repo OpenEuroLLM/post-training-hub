@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "kind": "native_tokenizer_preservation_patch",
+  "native_base": "0eab9a2a27e1095954e8665d32a48d94486c0533",
+  "native_commit": "ad8fc4fa967623a112aa60e39233a9b24bfb542e",
+  "native_tree": "3eedaa2f0970b1500774a13decd21d8f6e61a86e",
+  "patch_sha256": "24db5e027f0b080baa96757fb8676bddc696085122ebeef95dd9aa944a8a31f5",
+  "reconstructed_tree_verified": true,
+  "actual_gpu_execution": false,
+  "validation": {
+    "cpu_tests_passed": 9,
+    "ci_collection": {
+      "tests": 9,
+      "default_conftest": true,
+      "ephemeral_dependency": "psutil==7.2.2"
+    },
+    "focused_command": "PYTHONPATH=src:packages/prime-rl-configs/src uv run python -m pytest --confcutdir=tests/unit tests/unit/test_tokenizer_export.py -q",
+    "ruff": "passed",
+    "reviewer": "Opus5.5 high",
+    "review_verdict": "Approve after scoped special-token caller audit and default-conftest collection; both completed",
+    "retained_failed_checks": [
+      "Initial default-conftest collection lacked psutil; ephemeral overlay resolved it.",
+      "Added-token metadata key requirement failed under Transformers5.6; corrected to verify serialized tokenizer.json records."
+    ]
+  },
+  "caller_scope": {
+    "rl_padding": "fixedID1; loss_maskFalse; no tokenizer pad read",
+    "sft_padding": "fixedID0; loss_maskFalse; no tokenizer pad read",
+    "model_generation_config": "model_config and GenerationConfig.from_model_config; no tokenizer read",
+    "renderer": "DefaultRenderer strips all_special_tokens from parsed response text; preserved PAD restores parent membership and can change reward-visible text when PAD occurs",
+    "orchestrator": "same setup helper already used; only import moved"
+  },
+  "evidence": {
+    "PAD_REPAIR_AUDIT.md": "ccf3feb417545c548c7f1420b3d8bb2647789c7314fb74e70cda8f1fa072f2ac",
+    "opus-tokenizer-padding-review-v2.md": "90ded723ce702b2c55cc564895f204ef2ec1f4980168853b9df31f53775fd115",
+    "opus-tokenizer-padding-review-v3.md": "c81838842c0302cc0b98613e320d32a0b6ac81303eee92b340405c65e5977613"
+  },
+  "qualification": "CPU setup/serialization and scoped caller audit only. Next native RL export must pass original model/tokenizer checks and reevaluation; quarantined prior outputs remain excluded."
+}
