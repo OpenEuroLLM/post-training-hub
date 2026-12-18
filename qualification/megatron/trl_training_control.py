@@ -196,6 +196,7 @@ def main():
     write(
         {
             "kind": "launch",
+            "probe_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
             "config": config.to_dict(),
             "rows_sha256": rows_sha,
             "identified_model_sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847",

@@ -99,6 +99,7 @@ def main():
     write(
         {
             "kind": "launch",
+            "probe_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
             "rank": rank,
             "argv": sys.argv,
             "rows_sha256": rows_sha,
