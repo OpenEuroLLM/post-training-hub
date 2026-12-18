@@ -6,6 +6,24 @@ earlier approved checkpoint, paired its dataset, changed only the requested
 trainer learning rate, repaired a site preset and prepared a fresh review bundle.
 Neither claimed that synthetic inputs or configuration validation qualified GPUs.
 
+The same scenario now passes on the assembled native runtime `df06bf8`, with
+fresh Terra and Luna sessions and 247 focused native CPU tests. This regression
+found that the newer runtime branch had omitted the combined preparer. The
+[assembled candidate](../../integrations/prime-rl/PREPARED_RUNTIME.md) restores it
+and retains both optional diagnostics. Source, sandbox and handoff hashes match;
+the original component pin in the copied docs does not identify the newer trial's
+source. The ledger retains both the missing-module failure and corrected trials.
+
+Opus accepted both new scientific-task narratives. Luna used bare `python` for
+four edits/checks despite the requested `uv` form, and omitted some launch-readiness
+details; its actual native preparation used `uv`. These remain instruction and
+handoff caveats, not perfect-compliance claims. Neon's documentation correction
+distinguishes immutable prepared files from native `run/` outputs and requires a
+fresh preparation with real bindings after fixture exercises. Recipe details stay
+in the ledger: ordinary single-run training uses `trainer.optim.lr`, while
+`orchestrator.optim` belongs to native multi-run training; checkpoint saving mode
+does not determine fresh weight initialization.
+
 This is a bounded authoring trial, not the complete campaign acceptance matrix.
 The [ledger](prime-combined-authoring.json) retains exact controller, application,
 native source, model, transcript, result and review identities.
@@ -43,7 +61,7 @@ native CPU configuration dependencies:
 
 ```bash
 PYTHONPATH=src uv run python qualification/prime_rl/combined_authoring_trial.py \
-  --prime /path/to/prime-rl --prime-revision 7e60171 \
+  --prime /path/to/prime-rl --prime-revision df06bf8 \
   --venv /path/to/prime-cpu-environment \
   --model gpt-6-luna --output /private/fresh-trial
 ```

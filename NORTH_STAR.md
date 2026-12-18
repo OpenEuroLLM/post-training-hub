@@ -56,7 +56,7 @@ computation. Keep observed differences, historical-source gaps and proposed
 corrections separate; changing a released checkpoint's model semantics is an
 explicit experiment, never a silent metadata repair.
 
-18 December continuation: keep working until the full pipeline runs on LUMI.
+Earlier 18 December objective (LUMI execution is now paused): deliver the full pipeline on LUMI.
 Close the real-data preparation, native SFT, periodic/final inference export,
 evaluation/scoring, Prime-RL rollout/reward/update/export, trainer/sampler parity
 and reevaluation path using explicit bounded subsets and identified artifacts.
@@ -106,7 +106,7 @@ article. Prefer Prime-RL where it supports the method. Keep unsupported trainer,
 teacher, environment and hardware features explicit rather than calling an
 adaptation an exact reproduction.
 
-Current direction, 18 December: resume LUMI testing and get the same end-to-end
+Earlier direction, 18 December (superseded by the pause): resume LUMI testing and get the same end-to-end
 workflow working on LUMI and TensorWave. Refresh live scheduler/runtime/assets;
 exercise public preparation, training, recovery, collection, checkpoint loading
 and native evaluation. Measure real Prelude 9B/64K fit and performance rather
@@ -135,8 +135,8 @@ This preparation does not authorize restarting LUMI tonight.
 
 ## Prior decisions and retained milestones
 
-The entries below record earlier instructions and results. Current execution
-permission is the 18 December two-site testing instruction above.
+The entries below record earlier instructions and results. The execution status
+at the top of this document controls permission; LUMI is currently paused.
 
 Usability correction, 17 December: the everyday SFT loop is **edit a run → run it
 → inspect or resume its attempt**. The public command owns preparation, native

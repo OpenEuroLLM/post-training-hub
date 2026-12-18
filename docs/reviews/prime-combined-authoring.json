@@ -31,7 +31,7 @@
     "writable_import_shadows_ignored_by_isolated_replay": true
   },
   "limitations": [
-    "Six finite trials, not universal reliability or the full campaign matrix.",
+    "Eight finite trials, not universal reliability or the full campaign matrix.",
     "Original v1 Luna failure includes destructive handling of its first generated bundle; retained unchanged.",
     "Original v2 Luna grade remains failed; independent narrative review found legitimate correction/preservation rejected by an overly strict grader.",
     "Transcripts and native replay establish retained-file compatibility and observed invocation, not authenticated execution.",
@@ -51,6 +51,45 @@
     "response_sha256": "2893febe88d0c9fbbcae92b844b4cc435afd26f057c7e975b4fd52f0e88ec31c",
     "scope": "narrative and transcript review; reviewer did not rerun native replay",
     "text_sha256": "3f0589f81f25d6c17a610a1bd6395e273aa697141446fdc22f08adf8022621d8"
+  },
+  "runtime_candidate_revalidation": {
+    "cpu_tests_passed": 247,
+    "gpu_qualified": false,
+    "initial_failures": {
+      "missing_cpu_dependency": {
+        "error": "tomli_w unavailable in first selected CPU environment",
+        "evidence_sha256": "8ae481937be74698e974eea45b07fc67f89a48f3fe4b7f5f48776a0f4a9dd1b0",
+        "scope": "sandbox preflight"
+      },
+      "missing_runtime_preparer": {
+        "error": "No module named prime_rl.utils.prepare_rl",
+        "evidence_sha256": "0b250725a0e0bcaf6056291ec45e3cdffc55dcc32146081a6435e0d6109b97b4",
+        "native_revision": "3b3409321a333250917f8cd68130ea2153441829",
+        "scope": "mechanical smoke"
+      }
+    },
+    "native_revision": "df06bf89cfdeb85494761312a837ff87f03c76fa",
+    "native_tree": "da5c2679fbc0d0d924f7986f6ef00c888904c9b9",
+    "notes": [
+      "Both trials extracted actual config source from df06bf8. Copied documentation retained the historical7e60171 component pin; source/snapshot/handoff hashes independently match.",
+      "Luna narrative passes scientific task but omits some launch-readiness details and uses bare python four times. No trained weights or GPU use is claimed.",
+      "Single-run native trainer uses trainer.optim.lr; orchestrator.optim is for multi-run training. Different authored LR fields do not imply this single-run optimizer used the wrong value.",
+      "trainer.ckpt.weights_only selects future saved checkpoint content; it does not change fresh parent-weight initialization.",
+      "Documentation now distinguishes immutable prepared files from native run/ outputs and requires fresh real bindings after fixture exercises."
+    ],
+    "producer_authenticated": false,
+    "reviews": {
+      "effort": "high",
+      "initial_review_sha256": "df41e25950155fc09045e7a694913b862cbefb9c6f34d42e4b3394817b7c9cdd",
+      "model": "claude-opus-5-5",
+      "source_followup_sha256": "c97a8c75a363dfc8cf4e24dbd465cc8135c793c91ff61ed1c1ca1d353ecb8ceb",
+      "verdict": "CPU composition and scoped authoring accepted; Luna instruction and handoff caveats retained"
+    },
+    "source_equivalence_sha256": "6c9c9e340a9aed0b3b1b5d2e507b809cfe7eb299eb6e9fa651341555c19d5c9c",
+    "trial_result_sha256": [
+      "0ebbd0aa27d841cacd7e0af8846fe8e7ce23a56d278d178e7b0166106781b409",
+      "9600b6884c954c495f96eba2eec789b2ab6f5c9aa66ba16841a5a20ed2f03ebf"
+    ]
   },
   "scenario": "prime_combined_backtrack_and_site_repair",
   "schema_version": 1,
@@ -211,6 +250,64 @@
       "status": "completed",
       "tool_calls": 10,
       "turns": 8
+    },
+    {
+      "application_snapshot": "sha256:cca9bea90e5ab4ec6c919138ddba555e15fe33beaca746525cef4f85f9dc4279",
+      "controller_sha256": "d6a62627dece28b55dfddcd5b9aca2d25cdd806d652ba35636efb246c16b872c",
+      "evidence": {
+        "command-events.jsonl": "617091f8c90a9e1e7b560ea09fced900cff41e1be264a9d8f482d6660b308146",
+        "mechanical-smoke/results.json": "da88c69018ff77d6fd3c3e9a467e5fc0cee2976fb7875f1a2b6b9137fc2daae9",
+        "model-responses.jsonl": "fda148329931f6935b55ed9fa173f06e10f64d05a1d1c252449341be32eb577f",
+        "oracle.json": "8b761d0b48bcfe5d3f5218c935bbff4f418781017c08648df98524c671607d8f",
+        "player-prompt.txt": "cf9252802fb3aa02292d0379af7ade8db7978ebb3f9c78bf0d93fdfa5dbf69a5",
+        "result.json": "0ebbd0aa27d841cacd7e0af8846fe8e7ce23a56d278d178e7b0166106781b409",
+        "retained-controller.py": "d6a62627dece28b55dfddcd5b9aca2d25cdd806d652ba35636efb246c16b872c",
+        "retained-lab.py": "bf5063c217e0f32523ed61e82e811b4b74f31db0df0f80057e19dca9cf9492ac",
+        "retained-shared-runner.py": "6161eaa9f1e93bd2f16a9734de2f17c52aade044b1cb6ec443ffa319dba1df02",
+        "snapshot-manifest.json": "148d671a40a9468079f76169de606e664ad886322f513ea180ec00ec4eb8987a"
+      },
+      "instruction_compliance": "passed",
+      "mechanical_passed": true,
+      "memory": "fresh conversation; no prior playthrough memory",
+      "model": "GPT-6.1-Terra",
+      "narrative_passed": true,
+      "native_revision": "df06bf89cfdeb85494761312a837ff87f03c76fa",
+      "requested_model": "gpt-6.1-terra",
+      "revalidation": "assembled_runtime",
+      "scenario_digest": "cd5b3f48f390fc33725b242ef44ebd768383ef2e57e88fd739ee9eab3cfc808b",
+      "scenario_version": 3,
+      "status": "completed",
+      "tool_calls": 11,
+      "turns": 7
+    },
+    {
+      "application_snapshot": "sha256:cca9bea90e5ab4ec6c919138ddba555e15fe33beaca746525cef4f85f9dc4279",
+      "controller_sha256": "d6a62627dece28b55dfddcd5b9aca2d25cdd806d652ba35636efb246c16b872c",
+      "evidence": {
+        "command-events.jsonl": "e46c4cdd2ecd2087aef4a5f42ef129760ff316e302466aa8aea365a28a80747f",
+        "mechanical-smoke/results.json": "da88c69018ff77d6fd3c3e9a467e5fc0cee2976fb7875f1a2b6b9137fc2daae9",
+        "model-responses.jsonl": "a4991847528a8bbffae576f27211ee69f3263a83c422f7f75d28eaac52545626",
+        "oracle.json": "8b761d0b48bcfe5d3f5218c935bbff4f418781017c08648df98524c671607d8f",
+        "player-prompt.txt": "cf9252802fb3aa02292d0379af7ade8db7978ebb3f9c78bf0d93fdfa5dbf69a5",
+        "result.json": "9600b6884c954c495f96eba2eec789b2ab6f5c9aa66ba16841a5a20ed2f03ebf",
+        "retained-controller.py": "d6a62627dece28b55dfddcd5b9aca2d25cdd806d652ba35636efb246c16b872c",
+        "retained-lab.py": "bf5063c217e0f32523ed61e82e811b4b74f31db0df0f80057e19dca9cf9492ac",
+        "retained-shared-runner.py": "6161eaa9f1e93bd2f16a9734de2f17c52aade044b1cb6ec443ffa319dba1df02",
+        "snapshot-manifest.json": "7b29025b60ccd3fc41147be2dae1741dea00519e971e4efbed45e760dff4122c"
+      },
+      "instruction_compliance": "four editing/checking calls used bare python; native preparer used required uv invocation",
+      "mechanical_passed": true,
+      "memory": "fresh conversation; no prior playthrough memory",
+      "model": "gpt-6-luna",
+      "narrative_passed": true,
+      "native_revision": "df06bf89cfdeb85494761312a837ff87f03c76fa",
+      "requested_model": "gpt-6-luna",
+      "revalidation": "assembled_runtime",
+      "scenario_digest": "cd5b3f48f390fc33725b242ef44ebd768383ef2e57e88fd739ee9eab3cfc808b",
+      "scenario_version": 3,
+      "status": "completed",
+      "tool_calls": 12,
+      "turns": 10
     }
   ]
 }

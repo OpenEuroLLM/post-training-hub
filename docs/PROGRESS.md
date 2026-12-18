@@ -16,6 +16,15 @@ is now retained as an exact native patch with Opus review and Neon's usage guide
 Its 116 CPU tests pass, and an independent patch application reproduces the
 pinned source tree. Actual GPU capture and byte-exact replay remain untested.
 
+The [assembled Prime-RL candidate](../integrations/prime-rl/PREPARED_RUNTIME.md)
+restores the combined preparer missing from the newer runtime branch and includes
+both reviewed diagnostics. A single cumulative patch reproduces its exact tree
+from reachable upstream `bd555379`, preserving dependency pins. All 247 focused
+native CPU tests and fresh Terra/Luna mechanical authoring trials pass. Opus
+accepted their scientific handoffs; Luna's instruction-compliance and readiness
+caveats remain in the [trial ledger](reviews/prime-combined-authoring.md).
+No GPU qualification or deployment is inherited by this assembled source.
+
 The [ordinary RL observer](../integrations/prime-rl/ORDINARY_RL_OBSERVATION.md)
 now has 56 passing CPU checks and an independently reproduced source patch.
 It joins same-run weight broadcasts, observed sampler reloads and trainer token

@@ -127,8 +127,9 @@ hub training schema or scheduler controller. Site fields cannot replace authored
 values; native setup that rewrites an explicit setting fails before preparation.
 The fresh bundle retains authored, submitted and effective configurations with
 `handoff.json` written last. Preparation is configuration-only: it opens no model
-or data assets and launches no processes. A completed bundle stays unchanged;
-failed or superseded bundles remain alongside a newly prepared attempt. Review
+or data assets and launches no processes. Prepared files stay unchanged; native
+launch writes runtime outputs under the bundle's `run/` directory.
+Failed or superseded bundles remain alongside a newly prepared attempt. Review
 names the selected bundle explicitly rather than choosing the newest directory.
 See the [native combined interface](../integrations/prime-rl/COMBINED_PREPARATION.md).
 

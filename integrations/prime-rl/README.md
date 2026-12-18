@@ -50,6 +50,9 @@ For numerical failures, the [attention diagnostic](ATTENTION_DIAGNOSTIC.md)
 captures actual operands and requires exact native replay before comparing
 kernels. Its CPU checks pass; GPU execution is pending.
 
+The [prepared runtime candidate](PREPARED_RUNTIME.md) combines preparation and
+both diagnostics in one reproducible patch against a pinned upstream checkout.
+
 The English IFEval loader recognizes Hugging Face `save_to_disk` directories as
 well as dataset repositories. All four English/Finnish single- and multi-turn
 IFEval loaders check their NLTK tokenizer assets before sampling. Missing or
