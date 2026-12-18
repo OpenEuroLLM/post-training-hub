@@ -1,42 +1,38 @@
 # A small, real Prelude RLVR run
 
-This recipe adapts historical Run 3d to two optimizer updates on four reviewed
-English IFEval prompts. It uses native Prime-RL rewards, fastText language shaping,
-GRPO training, checkpoint export and filesystem weight reloads.
+A bounded native Prime-RL recipe that adapts historical Run 3d to two GRPO optimizer updates on four English IFEval prompts, exercising native rewards, fastText language shaping, checkpoint export, and filesystem weight reloads.
 
-**Execution is blocked by the current 9B trainer/sampler parity failures.** The
-recipe passes native configuration preparation; it has not completed RL training.
-The [parity results](../../../../../qualification/prime_rl/lumi/PARITY_9B_20261218.md)
-record the failed profiles and ongoing diagnostics.
+> **Blocked on 9B parity:** Config preparation passes, but actual RL training is blocked by current 9B trainer/sampler parity failures. See the [parity results](../../../../../qualification/prime_rl/lumi/PARITY_9B_20261218.md) for failed profiles and ongoing diagnostics.
+>
+> **Experiment-only:** The four-row dataset's [quality review](../../../../../qualification/prime_rl/lumi/DATA_REVIEW_20261218.md) restricts it to experiments. Neither this run nor its descendants may become release candidates.
 
-Choose an identified SFT export and the reviewed four-row Arrow dataset in a
-private copy of `bindings.example.json`. The dataset's
-[quality review](../../../../../qualification/prime_rl/lumi/DATA_REVIEW_20261218.md)
-is experiment-only; this run and its descendants cannot become release candidates.
+## Prepare and run
 
-Use the pinned [native combined preparer](../../../../../integrations/prime-rl/COMBINED_PREPARATION.md)
-from the hub root:
+1. Copy `bindings.example.json` to a private file pointing to an identified SFT export and the reviewed four-row Arrow dataset.
+2. From the hub root, render the run config with the [native combined preparer](../../../../../integrations/prime-rl/COMBINED_PREPARATION.md):
 
-```bash
-python -m prime_rl.utils.prepare_rl \
-  --config models/prelude/next/rl/2026-12-18-bounded-ifeval/rl.template.toml \
-  --site clusters/prime-lumi-tp4.toml.example \
-  --bindings /private/paths.json --output /private/new-rl-attempt
-```
+   ```bash
+   python -m prime_rl.utils.prepare_rl \
+     --config models/prelude/next/rl/2026-12-18-bounded-ifeval/rl.template.toml \
+     --site clusters/prime-lumi-tp4.toml.example \
+     --bindings /private/paths.json --output /private/new-rl-attempt
+   ```
 
-After qualifying the selected runtime and checkpoint, the native launch command
-inside that runtime is `python -m prime_rl.entrypoints.rl @ /private/new-rl-attempt/rl.toml`.
-The site owns its Slurm allocation, container and launch budget. Science remains in
-`rl.template.toml`; the site preset supplies the four-trainer/four-sampler layout,
-local service address and device masks. Keep the whole private attempt for review.
+3. Once parity is resolved and your runtime and checkpoint are qualified, launch inside the site runtime:
 
-The bounded variant uses context 2048, completion budget 768, batch 32 and groups
-of eight. It preserves Run 3d's learning rate, loss coefficients, sample mixer and
-zero-advantage filter. It selects no-thinking responses, no teacher, no format or
-length penalty, warmup zero and checkpoints every step. These are explicit
-changes from the historical campaign, not a replay of its training result.
+   ```bash
+   python -m prime_rl.entrypoints.rl @ /private/new-rl-attempt/rl.toml
+   ```
 
-A successful attempt needs real reward variation, nonzero gradients, two optimizer
-updates, numeric weight changes, an acknowledged sampler reload and reevaluation
-of the identified export. Zero-advantage filtering must remain enabled; repeated
-zero-reward batches are a failed experiment to diagnose.
+Training settings live in `rl.template.toml`; the site preset supplies cluster layout and device masks, while site setup supplies the Slurm allocation and container. Keep the full private attempt directory for review.
+
+## What this variant tests
+
+This is a small diagnostic adaptation of Run 3d, not a replay of its training result:
+
+- **Kept from Run 3d:** learning rate, loss coefficients, sample mixer, and zero-advantage filtering.
+- **Scaled down for fast turnaround:** 2048 context, 768 completion budget, batch size 32, group size 8, zero warmup, and checkpoints every step (without thinking, a teacher, or format/length penalties).
+
+## What counts as a passing run
+
+A valid run shows real reward variation, nonzero gradients, two optimizer updates with numeric weight changes, an acknowledged sampler reload, and re-evaluation of the exported checkpoint. Keep zero-advantage filtering enabled—repeated zero-reward batches need diagnosis.

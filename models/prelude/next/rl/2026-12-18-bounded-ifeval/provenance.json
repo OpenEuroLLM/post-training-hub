@@ -30,5 +30,11 @@
   "evidence": {
     "configuration_handoff": "sha256:1d616d2835b49d04bddf066588c079053179bc7d2c99cbc439da2e9631dd0447",
     "private_validated_v4": "sha256:022b601ba0cd47291fed44560f53bf1cce72159ffe514b943f682a9efc64563e"
+  },
+  "documentation_review": {
+    "model": "Gemini 4 Neon",
+    "effort": "high",
+    "response_sha256": "sha256:3188ec633e6c172ba2429ef53a96d59e8cc2650d818a57e120a72d857309b947",
+    "disposition": "Adopted structure and editorial omissions; corrected teacher wording, separated native site preset from allocation/container setup, and avoided asserting all zero rewards imply an implementation bug."
   }
 }
