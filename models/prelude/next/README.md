@@ -22,16 +22,16 @@ Each SFT run directory contains three files:
 | `model.yaml` | Base model, tokenizer, and chat template pins |
 | `train.yaml` | Native training settings (edit hyperparameters here; baseline is 2 steps) |
 
-Copy `sft/baseline/`, set a distinct `name` in `run.yaml`, and edit `train.yaml`:
+Copy `sft/baseline/`, use a [date plus descriptive tags](NAMING.md) for the directory and `name` in `run.yaml`, and edit `train.yaml`:
 
 ```bash
-cp -r models/prelude/next/sft/baseline models/prelude/next/sft/my-run
+cp -r models/prelude/next/sft/baseline models/prelude/next/sft/2026-12-18-new-mix
 ```
 
 Launch the run (passing either the run directory or `run.yaml`):
 
 ```bash
-./hub sft run models/prelude/next/sft/my-run \
+./hub sft run models/prelude/next/sft/2026-12-18-new-mix \
   --bindings /private/prelude-lumi.json \
   --data /private/reviewed.jsonl \
   --allocation "$SLURM_JOB_ID"
@@ -55,6 +55,7 @@ Verify the printed model, dataset, and site summary at startup—both `--binding
 
 ## Next steps
 
+- **RL:** The [dated Nibbling adaptation](rl/2026-12-18-nibble-rl/README.md) starts from released SFT v0.1 and has independently prepared teacher and distillation configs. Native CPU validation is complete; GPU qualification is pending.
 - **Evaluation:** These SFT commands never reserve allocations, auto-evaluate, or upload outputs. Evaluate collected checkpoints separately with `oellm-eval`.
 - **PR review:** Commit your run directory (`run.yaml`, `model.yaml`, `train.yaml`) and keep private bindings and datasets outside Git ([Collaboration](../../../docs/COLLABORATION.md)).
 - **Advanced CLI:** Installed `uv run hub` supports YAML bindings and lower-level `check`/`prepare`/`collect` commands ([Native integration](../../../docs/NATIVE_INTEGRATION.md), [Reference](../../../docs/REFERENCE.md)).
