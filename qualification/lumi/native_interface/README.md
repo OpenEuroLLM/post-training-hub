@@ -69,3 +69,20 @@ The postflight checks collection and checkpoint identities, the complete prepara
 For a resumed attempt, add `--resume-step 3` with its actual parent checkpoint step to also verify native restoration evidence. This requires nonempty optimizer fingerprints on every rank at both checkpoints and the restoration marker in the new attempt's logs. Without this option the report explicitly makes no optimizer-restoration claim, even when the attempt was resumed. A successful weight roundtrip cannot substitute for recovery qualification.
 
 This short probe has its own recorded BF16/SDPA settings. It verifies load/save compatibility; it does not measure training memory or 64K attention. A ZeRO checkpoint without independently loadable HF weights fails here and requires a native export step. Use the identified export and a frozen native evaluation case for the next evaluation stage. See [scale qualification notes](SCALE_NOTES.md) for the remaining runtime measurements and native export gap.
+
+For a short native evaluation of that verified export, use a pinned `oellm-eval`
+installation with `lm_eval` in a one-GPU evaluation runtime:
+
+```bash
+python3 "$HUB/qualification/lumi/native_interface/evaluate.py" \
+  --postflight "$POSTFLIGHT_OUTPUT/postflight.json" \
+  --collection "$COLLECTION/report.json" \
+  --round-id "$ROUND_ID" --output "$EVALUATION_OUTPUT"
+```
+
+The worker binds checkpoint weights and tokenizer files to the collected evidence,
+then runs two explicit local multiple-choice items through the native evaluator.
+It checks per-item scores against the native aggregate and retains source and
+model identities. Receipt or source changes during evaluation fail the check.
+The result remains a synthetic diagnostic even when training used real data;
+use the campaign's actual evaluation cases to measure quality.
