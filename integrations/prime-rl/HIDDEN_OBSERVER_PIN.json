@@ -1,0 +1,122 @@
+{
+  "archive": {
+    "name": "source-0289f72-full.tar",
+    "sha256": "bdb498178362126b369b36135967176934ddc66d0cbfff1fdd6d9c77c5c6ded1",
+    "sources": [
+      {
+        "commit": "0289f72d0cea7899df10bd2a0072e97d872410d4",
+        "path": "source-0289f72/",
+        "tracked_files_verified": 548
+      },
+      {
+        "commit": "1f457da17a0408ef062f2c11576e67d2cd66126a",
+        "path": "source-0289f72/deps/verifiers/",
+        "tracked_files_verified": 541
+      },
+      {
+        "commit": "bdb96b0c84a307e2b71c6a366c9d718c3ac7fe78",
+        "path": "source-0289f72/deps/renderers/",
+        "tracked_files_verified": 72
+      },
+      {
+        "commit": "4f5ae373582ceffdbf7e6bd1998c9ad568fcc1ad",
+        "path": "source-0289f72/deps/pydantic-config/",
+        "tracked_files_verified": 31
+      },
+      {
+        "commit": "e40d32690f74f4cdefff9dec4cdb654d63a59170",
+        "path": "source-0289f72/deps/research-environments/",
+        "tracked_files_verified": 1082
+      }
+    ],
+    "tracked_files_verified": 2274
+  },
+  "cpu": {
+    "coverage_scope": "Focused observer and parity request tests; not a full native repository suite or GPU qualification.",
+    "native_commit": "0289f72d0cea7899df10bd2a0072e97d872410d4",
+    "pytest_argument": "--noconftest",
+    "ruff": "passed",
+    "status": "passed",
+    "test_paths": [
+      "tests/unit/test_hidden_observer.py",
+      "tests/unit/test_parity_smoke.py"
+    ],
+    "tests": 67,
+    "warning": "Existing runpy module-import warning; pytest-asyncio fixture-scope deprecation also emitted."
+  },
+  "exact_tree_recreated": true,
+  "full_model_gpu_qualification": {
+    "native_commit": "0289f72d0cea7899df10bd2a0072e97d872410d4",
+    "reason": "Separate full-model capture outcomes and source identity must be assessed in retained qualification evidence.",
+    "runtime_qualified": false,
+    "status": "not_claimed_by_this_integration_pin"
+  },
+  "kind": "native_final_norm_observer",
+  "native_base": "c6fd7af920b6eb73fbff6964b82cb5d850f11ce1",
+  "native_commit": "0289f72d0cea7899df10bd2a0072e97d872410d4",
+  "native_tree": "218424d8324b4ec2e813da3202bb9d0fa1983fc5",
+  "patch_sha256": "5306e1cc5be93ea063acbc2107c558bb7447260f1967deada01a4d91e607d8ae",
+  "review": {
+    "effort": "high",
+    "findings_addressed": [
+      "Journal.begin refuses a new operation while worker context cleanup remains pending.",
+      "Cleanup resets the same bound context identity only.",
+      "Real journal/load acknowledgment produces worker-accepted forward context; next request rejected until cleanup completes.",
+      "Trainer forward-end explicitly checks an active forward."
+    ],
+    "first_context_attempt": "max_tokens; no written answer, retained as incomplete",
+    "followup_commit": "0289f72d0cea7899df10bd2a0072e97d872410d4",
+    "independent_agent_review": "Agreed with lifecycle guard; accepted for bounded serial GPU qualification; no further review round.",
+    "model": "claude-opus-5-5",
+    "review_sha256": "b946f0efe13c27c24489a7a49dfb3d83dbc6cf700cf1cd6363498dbc466179b5",
+    "reviewed_commit": "ba724675b593108db3df11f01949027f0dcdd16e",
+    "second_context_attempt": "end_turn",
+    "verdict": "No blocking findings for serial controlled qualification; ready for bounded GPU qualification."
+  },
+  "schema_version": 1,
+  "scope": "Opt-in diagnostic observation only; no training precision, model semantics, numerical tolerances or release eligibility change.",
+  "source_sha256": {
+    "skills/configs/SKILL.md": "d1d1c8afa78455b567f7853ef2fa3656a39aaea4f9af8461e27816ebed4533a0",
+    "src/prime_rl/inference/vllm/serving_tokens.py": "56cc23b48ba27a55325dc97379ff855586fb379d1b59ee44a95a69e84032bd28",
+    "src/prime_rl/inference/vllm/worker/filesystem.py": "418b79752c203406fb73adf45f509a3c2b7f81d243f586151387f6d86a86ab0f",
+    "src/prime_rl/utils/hidden_observer.py": "21a789ac1d1833274e9c9f48003e1362756ab8585319a0a617c1d50a23db4132",
+    "src/prime_rl/utils/parity_capture.py": "a9130872d3dcbb49a60eef0240695f0acb49d94b87afe74f394d4b6444a6d41c",
+    "src/prime_rl/utils/parity_smoke.py": "456d6dd538f638c5c356036e8ed02cb6e64dd405cc2b5098ace0525f41b61afe",
+    "tests/unit/test_hidden_observer.py": "5268b41295621085959a698594db093b91894da2b1819eae6f90035b797655fe",
+    "tests/unit/test_parity_smoke.py": "d2f54d48bf424829943a5746d72eb467a58cb03787c0d652109af87ddccbebb4"
+  },
+  "tiny_gpu": {
+    "independent_verification_sha256": "71b514e44f5441ac3c37eafae8103072416ee8909b5643cf941f656157b7aee8",
+    "native_commit": "63e050dfb6ec454575c4073e26932cc1833ee2a9",
+    "receipt_sha256": "9c05acd4455f1d9952f0a2641195f1b8959b6f3c25f1a4dc1a2431b981000291",
+    "result": {
+      "actual_gpu_execution": true,
+      "cpu_and_gpu_rng_exact": true,
+      "device": "AMD Instinct MI250X",
+      "execution_simulation": false,
+      "hf_gradients_exact": true,
+      "hf_logits_exact": true,
+      "hf_normalized_hidden_capture_exact": true,
+      "input_origin": "authored_synthetic",
+      "native_provider": "vllm.kernels.vllm_c.fused_add_rms_norm; explicit probe dispatch, in-place aliases checked",
+      "native_source_sha256": "0378b09036a3d544b264a52a4951e87539b593f176fe3a1a672ffd1370404a3e",
+      "observer_sha256": "601571ada30a496a87f12d452726272212819626030c8c784357b14a1125f7e6",
+      "rocm": "7.2.26015",
+      "runtime_qualified": false,
+      "schema_version": 1,
+      "scope": "Tiny synthetic HF Qwen3 logits/gradients and explicit vllm_c fused norm hook equivalence; provider forced only in probe; not full9B observation, runtime provider-selection, parity or training qualification",
+      "script_sha256": "9c74ef69f123ed460805178235121b046623f9c50cb4b92e66998043eaaf4452",
+      "simulation": true,
+      "status": "passed",
+      "torch": "2.11.0+rocm7.2",
+      "transformers": "5.6.2",
+      "unhooked_baselines_exact": true,
+      "vllm": "0.26.1.dev0+g568afb3a1.d20260916",
+      "vllm_norm_outputs_exact": true,
+      "vllm_prenorm_inputs_exact": true
+    },
+    "scope": "Frozen63e tiny synthetic GPU hook probe; does not qualify later context/layout integration or actual9B parity.",
+    "script": "hidden-observer-gpu-smoke.py",
+    "script_sha256": "9c74ef69f123ed460805178235121b046623f9c50cb4b92e66998043eaaf4452"
+  }
+}

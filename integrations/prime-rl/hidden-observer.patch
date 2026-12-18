@@ -1,0 +1,1053 @@
+diff --git a/skills/configs/SKILL.md b/skills/configs/SKILL.md
+index b557dfb..217af01 100644
+--- a/skills/configs/SKILL.md
++++ b/skills/configs/SKILL.md
+@@ -121,6 +121,25 @@ Token-chunk intermediates and backend workspace add to these figures. FP32
+ backward GEMMs may substantially slow training; measure peak memory and step
+ time on the real model before scaling.
+ 
++For a bounded parity diagnosis, the parity request can set
++`"capture_hidden_vectors": true`. The default is false. This requires eager
++sampler execution with compilation mode NONE, an uncompiled trainer, explicit token positions and a model
++with `model.model.norm`. Every observed root forward writes CPU copies of the
++final norm's input, optional residual and output beside the parity receipts.
++The observer never replaces tensors or recomputes model values. Captures can be
++large and synchronously copy from the device, so use this only for focused
++probes. Before comparison, bind captured token IDs and positions to a unique
++retained probe; rows precede the next-token shift. Hook-on/off equivalence must
++be qualified on the actual GPU runtime. Captures alone do not qualify parity.
++The controlled sampler runs one request at a time. Every worker acknowledges the
++same journal forward-start receipt before generation; each capture snapshots that
++context separately from its load identity. Trainer captures bind the receipt,
++step and microstep. A capture without that required context fails immediately.
++Keep repeated forwards and cache suffixes distinct when joining observations.
++`source_layout` records each original tensor's shape, stride, contiguity, dtype
++and device before copying. Saved tensors are contiguous CPU values; their layout
++must not be used to infer the original layout or which kernel executed.
++
+ ## RL trainer token exports
+ 
+ For rollout debugging, enable trainer-side token export with `trainer.enable_token_export = true` (or `--enable-token-export` when running the trainer entrypoint directly). It writes one JSONL record per exported sequence. Single-run/fallback exports go under `output_dir/token_exports/step_<step>/rank_<rank>.jsonl`; multi-run trainer exports with packer metadata go under the owning run directory, `output_dir/<run_id>/token_exports/step_<run_step>/rank_<rank>.jsonl`. Each record stores aligned per-token arrays for token ids, loss mask, component weight streams (rl/ce/ref_kl), advantages, entropy, mismatch KL, inference/trainer logprobs, importance ratios, probability deltas, and masking diagnostics. It does not decode token text in the trainer.
+diff --git a/src/prime_rl/inference/vllm/serving_tokens.py b/src/prime_rl/inference/vllm/serving_tokens.py
+index 82b6217..e7166e2 100644
+--- a/src/prime_rl/inference/vllm/serving_tokens.py
++++ b/src/prime_rl/inference/vllm/serving_tokens.py
+@@ -311,6 +311,10 @@ class PrimeRlServingTokens(ServingTokens):
+             if parity_journal is not None:
+                 parity_journal.fail(error)
+             raise
++        finally:
++            from prime_rl.utils.parity_capture import sampler_cleanup
++
++            await sampler_cleanup(self.engine_client, parity_journal)
+ 
+     async def serve_tokens_full_generator(  # type: ignore[override]
+         self,
+diff --git a/src/prime_rl/inference/vllm/worker/filesystem.py b/src/prime_rl/inference/vllm/worker/filesystem.py
+index 2dbae67..60538f5 100644
+--- a/src/prime_rl/inference/vllm/worker/filesystem.py
++++ b/src/prime_rl/inference/vllm/worker/filesystem.py
+@@ -4,7 +4,13 @@ from torch.nn import Module
+ from vllm.model_executor.model_loader import DefaultModelLoader, get_model_loader
+ 
+ from prime_rl.inference.vllm.worker.weight_transfer import load_weights_checkpoint_layerwise
+-from prime_rl.utils.parity_capture import worker_load_complete, worker_load_start, worker_state
++from prime_rl.utils.parity_capture import (
++    worker_hidden_context,
++    worker_invalidate_capture,
++    worker_load_complete,
++    worker_load_start,
++    worker_state,
++)
+ 
+ # This is to get type hints for the Worker class but not actually extend it at runtime as this is required by vLLM worker extension
+ if TYPE_CHECKING:
+@@ -28,9 +34,8 @@ class FileSystemWeightUpdateWorker(Worker):
+ 
+     def update_weights_from_path(self, weight_path: str, capture_phase: str | None = None, load_nonce: str | None = None) -> dict | None:
+         """Update weights from a specified path in shared filesystem containing a HF-compatible checkpoint."""
++        worker_invalidate_capture(self)
+         capture = worker_load_start(weight_path, capture_phase, load_nonce)
+-        if capture is not None:
+-            self._prime_parity_state = None
+         # Get vLLM model runner and model
+         # When enforce_eager=True, model isn't wrapped by torch.compile so no .runnable attr
+         model_runner = self.model_runner
+@@ -61,3 +66,6 @@ class FileSystemWeightUpdateWorker(Worker):
+ 
+     def parity_weight_state(self) -> dict:
+         return worker_state(self)
++
++    def parity_hidden_context(self, context: dict, clear: bool = False) -> dict:
++        return worker_hidden_context(self, context, clear)
+diff --git a/src/prime_rl/utils/hidden_observer.py b/src/prime_rl/utils/hidden_observer.py
+new file mode 100644
+index 0000000..a423a65
+--- /dev/null
++++ b/src/prime_rl/utils/hidden_observer.py
+@@ -0,0 +1,174 @@
++"""Opt-in final-norm tensors for parity diagnosis; hooks never replace model values."""
++
++import hashlib
++import json
++from pathlib import Path
++
++import torch
++from safetensors.torch import save
++
++
++def _snapshot(value):
++    if not isinstance(value, torch.Tensor):
++        raise ValueError("Hidden observer requires tensor inputs and explicit token positions")
++    return value.detach().to("cpu").clone().contiguous()
++
++
++def _layout(value):
++    if not isinstance(value, torch.Tensor):
++        raise ValueError("Hidden observer requires tensor inputs and explicit token positions")
++    return {
++        "shape": list(value.shape),
++        "stride": list(value.stride()),
++        "is_contiguous": value.is_contiguous(),
++        "dtype": str(value.dtype),
++        "device": str(value.device),
++    }
++
++
++class HiddenObserver:
++    def __init__(self, model, directory, identity, *, sampler=False, require_context=False):
++        norm = getattr(getattr(model, "model", None), "norm", None)
++        if not isinstance(norm, torch.nn.Module):
++            raise ValueError("Hidden observer requires model.model.norm")
++        self.directory = Path(directory)
++        identity = {
++            **identity,
++            "model_class": type(model).__module__ + "." + type(model).__qualname__,
++            "norm_class": type(norm).__module__ + "." + type(norm).__qualname__,
++            "norm_epsilon": getattr(norm, "variance_epsilon", getattr(norm, "eps", None)),
++            "observer_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
++        }
++        self.identity = json.loads(json.dumps(identity, allow_nan=False))
++        self.directory.mkdir(parents=True, exist_ok=False)
++        with (self.directory / "observer.json").open("x") as stream:
++            json.dump(
++                {
++                    "schema_version": 1,
++                    "identity": self.identity,
++                    "attached": True,
++                    "sampler": sampler,
++                    "require_context": require_context,
++                },
++                stream,
++                indent=2,
++            )
++            stream.write("\n")
++        self.sampler = sampler
++        self.require_context = require_context
++        self.context = None
++        self.active_context = None
++        self.active = None
++        self.source_layout = None
++        self.sequence = 0
++        self.handles = [
++            model.register_forward_pre_hook(self._begin, with_kwargs=True),
++            norm.register_forward_pre_hook(self._before_norm, with_kwargs=True),
++            norm.register_forward_hook(self._after_norm, with_kwargs=True),
++            model.register_forward_hook(self._finish, with_kwargs=True, always_call=True),
++        ]
++
++    def close(self):
++        for handle in self.handles:
++            handle.remove()
++        self.handles.clear()
++
++    def set_context(self, context):
++        if self.active is not None or self.context is not None:
++            raise ValueError("Hidden observer context requires an idle, unbound model")
++        if not isinstance(context, dict) or not isinstance(context.get("forward_start_receipt"), str):
++            raise ValueError("Hidden observer context requires a journal forward-start receipt")
++        self.context = json.loads(json.dumps(context, allow_nan=False))
++
++    def clear_context(self, receipt):
++        if self.active is not None:
++            raise ValueError("Cannot clear hidden observer context during a model forward")
++        if self.context is not None and self.context["forward_start_receipt"] != receipt:
++            raise ValueError("Cannot clear a different hidden observer request")
++        self.context = None
++
++    def _begin(self, module, args, kwargs):
++        if self.active is not None:
++            raise ValueError("Hidden observer requires serial, non-nested model forwards")
++        if self.require_context and self.context is None:
++            raise ValueError("Hidden observer requires a bound journal forward context")
++        ids = kwargs.get("input_ids", args[0] if args else None)
++        positions = kwargs.get("position_ids", kwargs.get("positions"))
++        if positions is None and self.sampler and len(args) > 1:
++            positions = args[1]
++        source_layout = {"input_ids": _layout(ids), "positions": _layout(positions)}
++        ids, positions = _snapshot(ids), _snapshot(positions)
++        if positions.shape != ids.shape:
++            if ids.ndim != 2 or positions.ndim != 2 or positions.shape != (1, ids.shape[1]):
++                raise ValueError("Positions must match token IDs; only a shared complete batch row may broadcast")
++            positions = positions.expand_as(ids).clone().contiguous()
++        self.active = {"input_ids": ids, "positions": positions}
++        self.source_layout = source_layout
++        self.active_context = json.loads(json.dumps(self.context, allow_nan=False))
++
++    def _capture(self, name, value):
++        self.source_layout[name] = _layout(value)
++        self.active[name] = _snapshot(value)
++
++    def _before_norm(self, module, args, kwargs):
++        if self.active is None or "norm_input" in self.active:
++            raise ValueError("Hidden observer requires one final norm per model forward")
++        hidden = kwargs.get("x", kwargs.get("hidden_states", args[0] if args else None))
++        residual = kwargs.get("residual", args[1] if len(args) > 1 else None)
++        self._capture("norm_input", hidden)
++        if residual is not None:
++            self._capture("norm_residual", residual)
++
++    def _after_norm(self, module, args, kwargs, output):
++        if self.active is None:
++            raise ValueError("Final norm output has no observed model forward")
++        normalized = output[0] if isinstance(output, tuple) else output
++        self._capture("norm_output", normalized)
++        if isinstance(output, tuple) and len(output) > 1 and output[1] is not None:
++            self._capture("norm_output_residual", output[1])
++
++    def _finish(self, module, args, kwargs, output):
++        tensors, self.active = self.active, None
++        context, self.active_context = self.active_context, None
++        source_layout, self.source_layout = self.source_layout, None
++        if tensors is None:
++            return
++        self.sequence += 1
++        complete = output is not None and "norm_input" in tensors and "norm_output" in tensors
++        error = None
++        if complete:
++            ids_shape = tensors["input_ids"].shape
++            for name in ["norm_input", "norm_output", "norm_residual", "norm_output_residual"]:
++                if name in tensors and tensors[name].shape[:-1] != ids_shape:
++                    error = "Final norm rows do not align exactly with observed token IDs and positions"
++                    complete = False
++        elif output is not None:
++            error = "Successful model forward did not produce a complete final norm observation"
++        payload = save(tensors)
++        name = f"forward-{self.sequence:06d}"
++        with (self.directory / f"{name}.safetensors").open("xb") as stream:
++            stream.write(payload)
++        record = {
++            "schema_version": 1,
++            "kind": "prime_rl_final_norm_observation",
++            "identity": self.identity,
++            "forward_context": context,
++            "sampler": self.sampler,
++            "sequence": self.sequence,
++            "forward_completed": complete,
++            "model_output_returned": output is not None,
++            "capture_error": error,
++            "tensor_file": f"{name}.safetensors",
++            "tensor_sha256": hashlib.sha256(payload).hexdigest(),
++            "tensors": {key: {"shape": list(value.shape), "dtype": str(value.dtype)} for key, value in tensors.items()},
++            "source_layout": source_layout,
++            "layout_scope": "Original tensor layout before snapshot or position-row broadcast; serialized tensors are contiguous CPU copies. Layout alone does not identify the executed kernel.",
++            "semantics": "Input-token row positions, before next-token shift. Delta, residual, returned residual and normalized output remain separate. A fused norm may normalize a higher-precision sum than its returned residual; no sum or norm is recomputed.",
++            "scope": "Diagnostic only; match observed token IDs/positions to a unique retained probe before comparing vectors.",
++            "completion_scope": "Model returned and observed rows align; does not certify subsequent hooks, backward, optimizer or step completion.",
++        }
++        with (self.directory / f"{name}.json").open("x") as stream:
++            json.dump(record, stream, indent=2, allow_nan=False)
++            stream.write("\n")
++        if error is not None:
++            raise ValueError(error)
+diff --git a/src/prime_rl/utils/parity_capture.py b/src/prime_rl/utils/parity_capture.py
+index 7eb25cd..22e9bad 100644
+--- a/src/prime_rl/utils/parity_capture.py
++++ b/src/prime_rl/utils/parity_capture.py
+@@ -44,6 +44,7 @@ def settings():
+         )
+     phase = os.environ["PRIME_RL_PARITY_PHASE"]
+     require(phase in plan["phases"], "unknown phase")
++    hidden_vectors_enabled(plan)
+     return plan, phase
+ 
+ 
+@@ -110,7 +111,16 @@ def worker_load_start(path, capture_phase=None, load_nonce=None):
+     return {"checkpoint": verified_checkpoint(plan, phase, path), "phase": phase, "load_nonce": load_nonce}
+ 
+ 
++def worker_invalidate_capture(worker):
++    previous = getattr(worker, "_prime_hidden_observer", None)
++    worker._prime_hidden_observer = None
++    if previous is not None:
++        previous.close()
++    worker._prime_parity_state = None
++
++
+ def worker_load_complete(worker, path, before):
++    worker_invalidate_capture(worker)
+     if before is None:
+         return None
+     plan, _ = settings()
+@@ -167,10 +177,35 @@ def worker_load_complete(worker, path, before):
+         "load_nonce": before["load_nonce"],
+         "generation": worker._prime_parity_generation,
+     }
++    observer = None
++    if hidden_vectors_enabled(plan):
++        require(native["enforce_eager"], "hidden-vector observation requires the reviewed eager sampler path")
++        mode = getattr(getattr(config, "compilation_config", None), "mode", None)
++        native["compilation_mode"] = getattr(mode, "value", mode)
++        require(native["compilation_mode"] == 0, "hidden-vector observation requires sampler compilation mode NONE")
++        from prime_rl.utils.hidden_observer import HiddenObserver
++
++        model = worker.model_runner.model
++        model = getattr(model, "runnable", model)
++        directory = (
++            Path(os.environ["PRIME_RL_PARITY_OUTPUT"])
++            / "hidden"
++            / phase
++            / f"sampler-{worker.rank}"
++            / f"generation-{result['generation']}"
++        )
++        observer = HiddenObserver(model, directory, result, sampler=True, require_context=True)
++    worker._prime_hidden_observer = observer
+     worker._prime_parity_state = result
+     return result
+ 
+ 
++def hidden_vectors_enabled(plan):
++    enabled = plan.get("capture_hidden_vectors", False)
++    require(type(enabled) is bool, "capture_hidden_vectors must be boolean")
++    return enabled
++
++
+ def worker_state(worker):
+     require(
+         settings() is not None and getattr(worker, "_prime_parity_state", None) is not None,
+@@ -179,6 +214,63 @@ def worker_state(worker):
+     return dict(worker._prime_parity_state)
+ 
+ 
++def worker_hidden_context(worker, context, clear=False):
++    require(type(clear) is bool, "hidden context clear flag must be boolean")
++    state = worker_state(worker)
++    observer = getattr(worker, "_prime_hidden_observer", None)
++    require(observer is not None, "worker has no hidden observer")
++    require(
++        all(context.get(key) == state[key] for key in ("phase", "checkpoint", "policy_version", "plan")),
++        "hidden context differs from acknowledged load",
++    )
++    if clear:
++        observer.clear_context(context["forward_start_receipt"])
++    else:
++        observer.set_context(context)
++    return {"rank": worker.rank, "generation": state["generation"], "forward_context": observer.context}
++
++
++def forward_observation_context(journal, **details):
++    require(journal.active and journal.active["event"] == "forward_start", "hidden observation needs active forward")
++    return {
++        "forward_start_receipt": journal.active["receipt"],
++        "forward_start_sequence": journal.active["sequence"],
++        "plan": digest(journal.plan),
++        "phase": journal.phase,
++        "checkpoint": journal.ack["payload"]["checkpoint"],
++        "policy_version": journal.spec["policy_version"],
++        **details,
++    }
++
++
++async def sampler_hidden_context(engine, journal, *, clear=False):
++    if not hidden_vectors_enabled(journal.plan):
++        return
++    context = journal._hidden_context
++    observed = await engine.collective_rpc("parity_hidden_context", args=(context, clear))
++    expected = [
++        {"rank": worker["rank"], "generation": worker["generation"], "forward_context": None if clear else context}
++        for worker in journal.ack["payload"]["workers"]
++    ]
++    require(sorted(observed, key=lambda item: item["rank"]) == sorted(expected, key=lambda item: item["rank"]),
++            "not all sampler workers acknowledged the same hidden context")
++    journal.emit("hidden_context_cleared" if clear else "hidden_context_bound", {"workers": observed})
++    if clear:
++        require(journal._hidden_context is context, "sampler hidden context changed during cleanup")
++        journal._hidden_context = None
++
++
++async def sampler_cleanup(engine, journal):
++    if journal is not None and getattr(journal, "_hidden_context", None) is not None:
++        already_failed = journal.failed
++        try:
++            await sampler_hidden_context(engine, journal, clear=True)
++        except BaseException as error:
++            journal.fail(error)
++            if not already_failed:
++                raise
++
++
+ class Journal:
+     def __init__(self, plan, phase, role, engine, prior_phase=None):
+         self.plan, self.phase, self.role, self.engine = plan, phase, role, engine
+@@ -225,7 +317,7 @@ class Journal:
+     def begin(self, operation, payload):
+         with self.lock:
+             require(
+-                not self.failed and self.active is None,
++                not self.failed and self.active is None and getattr(self, "_hidden_context", None) is None,
+                 "concurrent or previously failed operation; use an isolated process",
+             )
+             self.active = self.emit(operation + "_start", payload)
+@@ -424,6 +516,14 @@ async def sampler_begin(engine, request, raw_request, params, lora):
+         {"case_id": case, "token_ids": request.token_ids, "sampling_params": observed, "mode": journal.spec["mode"]}
+     )
+     await observe_workers(engine, journal, "worker_state_start")
++    if hidden_vectors_enabled(journal.plan):
++        journal._hidden_context = forward_observation_context(journal, case_id=case, mode=journal.spec["mode"])
++        try:
++            await sampler_hidden_context(engine, journal)
++        except BaseException as error:
++            journal.fail(error)
++            await sampler_cleanup(engine, journal)
++            raise
+     return journal
+ 
+ 
+@@ -516,6 +616,8 @@ def trainer_start(config, world):
+ def trainer_loaded(journal, config, model):
+     if journal is None:
+         return
++    if hidden_vectors_enabled(journal.plan):
++        require(config.model.compile is None, "hidden-vector observation requires the reviewed uncompiled trainer path")
+     checkpoint = verified_checkpoint(journal.plan, journal.phase, config.model.name)
+     require(checkpoint == journal.active["payload"]["checkpoint"], "checkpoint changed during trainer load")
+     journal.loaded(
+@@ -527,16 +629,42 @@ def trainer_loaded(journal, config, model):
+             "native_model_config": {k: v for k, v in config.model_dump(mode="json")["model"].items() if k != "name"},
+         },
+     )
++    if hidden_vectors_enabled(journal.plan):
++        from prime_rl.utils.hidden_observer import HiddenObserver
++
++        directory = Path(os.environ["PRIME_RL_PARITY_OUTPUT"]) / "hidden" / journal.phase / journal.engine
++        journal._hidden_observer = HiddenObserver(
++            model,
++            directory,
++            {
++                "plan": digest(journal.plan),
++                "phase": journal.phase,
++                "checkpoint": checkpoint,
++                "engine_id": journal.engine,
++                "policy_version": journal.spec["policy_version"],
++                "loaded_receipt": journal.ack["receipt"],
++            },
++            require_context=True,
++        )
+ 
+ 
+ def trainer_forward_start(journal, step, micro_step, sequence_lengths):
+     if journal is not None:
+         require(len(sequence_lengths) == 1, "packed multi-sequence probes unsupported by initial capture")
+         journal.start_forward({"step": step, "micro_step": micro_step, "sequence_lengths": sequence_lengths})
++        observer = getattr(journal, "_hidden_observer", None)
++        if observer is not None:
++            observer.set_context(forward_observation_context(journal, step=step, micro_step=micro_step))
+ 
+ 
+ def trainer_forward_end(journal):
+-    return None if journal is None else journal.end_forward()
++    if journal is None:
++        return None
++    require(journal.active and journal.active["event"] == "forward_start", "forward completion without start")
++    observer = getattr(journal, "_hidden_observer", None)
++    if observer is not None:
++        observer.clear_context(journal.active["receipt"])
++    return journal.end_forward()
+ 
+ 
+ def trainer_optimizer(journal, optimizer):
+diff --git a/src/prime_rl/utils/parity_smoke.py b/src/prime_rl/utils/parity_smoke.py
+index e45f94d..d21cfa2 100644
+--- a/src/prime_rl/utils/parity_smoke.py
++++ b/src/prime_rl/utils/parity_smoke.py
+@@ -258,6 +258,7 @@ def runtime_profiles(provenance, trainer, inference, devices):
+ 
+ 
+ def validate_request(request):
++    capture.hidden_vectors_enabled(request)
+     capture.require(request["profile"] in ("smoke", "verification"), "profile must be smoke or verification")
+     capture.require(
+         request["schema_version"] == 1 and type(request["simulation"]) is bool,
+@@ -353,6 +354,8 @@ def prepare(request, output):
+         "chat_template": capture.digest(template),
+         "phases": {},
+     }
++    if capture.hidden_vectors_enabled(request):
++        plan["capture_hidden_vectors"] = True
+     for phase in ("fixed", "reloaded", "rollout"):
+         plan["phases"][phase] = {
+             "checkpoint": "A" if phase == "fixed" else "B",
+diff --git a/tests/unit/test_hidden_observer.py b/tests/unit/test_hidden_observer.py
+new file mode 100644
+index 0000000..5bc3dd4
+--- /dev/null
++++ b/tests/unit/test_hidden_observer.py
+@@ -0,0 +1,527 @@
++import asyncio
++import hashlib
++import json
++from types import SimpleNamespace as NS
++
++import pytest
++import torch
++from safetensors.torch import load_file
++
++from prime_rl.utils import parity_capture as capture
++from prime_rl.utils.hidden_observer import HiddenObserver
++from prime_rl.utils.parity_capture import hidden_vectors_enabled
++
++
++class Backbone(torch.nn.Module):
++    def __init__(self):
++        super().__init__()
++        self.embed = torch.nn.Embedding(17, 8)
++        self.norm = torch.nn.RMSNorm(8)
++
++    def forward(self, ids):
++        return self.norm(self.embed(ids))
++
++
++class Policy(torch.nn.Module):
++    def __init__(self):
++        super().__init__()
++        self.model = Backbone()
++        self.head = torch.nn.Linear(8, 17)
++
++    def forward(self, input_ids, position_ids=None):
++        return self.head(self.model(input_ids))
++
++
++def read_capture(root, number=1):
++    metadata = json.loads((root / f"forward-{number:06d}.json").read_text())
++    path = root / metadata["tensor_file"]
++    assert hashlib.sha256(path.read_bytes()).hexdigest() == metadata["tensor_sha256"]
++    return metadata, load_file(path)
++
++
++def test_hooks_preserve_exact_outputs_gradients_and_rng(tmp_path):
++    torch.manual_seed(12)
++    model = Policy()
++    ids = torch.tensor([[1, 7, 3, 9]])
++    positions = torch.arange(4).unsqueeze(0)
++    baseline = model(ids, position_ids=positions)
++    baseline_hidden = model.model(ids).detach().clone()
++    baseline.square().sum().backward()
++    baseline_gradients = {name: p.grad.clone() for name, p in model.named_parameters()}
++    model.zero_grad()
++    observer = HiddenObserver(model, tmp_path / "capture", {"checkpoint": "A"})
++    rng = torch.get_rng_state().clone()
++    actual = model(ids, position_ids=positions)
++    actual.square().sum().backward()
++    assert torch.equal(torch.get_rng_state(), rng)
++    assert torch.equal(baseline, actual)
++    for name, parameter in model.named_parameters():
++        assert torch.equal(parameter.grad, baseline_gradients[name])
++    metadata, tensors = read_capture(tmp_path / "capture")
++    assert metadata["forward_completed"] is True
++    assert metadata["identity"]["checkpoint"] == "A"
++    assert torch.equal(tensors["input_ids"], ids)
++    assert torch.equal(tensors["positions"], positions)
++    assert torch.equal(tensors["norm_input"], model.model.embed(ids).detach())
++    assert torch.equal(tensors["norm_output"], baseline_hidden)
++    # No view into caller storage and no autograd graph is retained by the capture.
++    ids.fill_(0)
++    assert tensors["input_ids"][0, 0] == 1
++    assert not any(value.requires_grad for value in tensors.values())
++    observer.close()
++    model(torch.ones_like(ids), position_ids=positions)
++    assert len(list((tmp_path / "capture").glob("forward-*.json"))) == 1
++
++
++class ResidualNorm(torch.nn.Module):
++    def forward(self, x, residual):
++        residual.add_(x)
++        x.copy_(residual / 2)
++        return x, residual
++
++
++class Sampler(torch.nn.Module):
++    def __init__(self):
++        super().__init__()
++        self.model = torch.nn.Module()
++        self.model.norm = ResidualNorm()
++
++    def forward(self, input_ids, positions):
++        hidden = input_ids.float().unsqueeze(-1).expand(-1, 3).clone()
++        residual = torch.full_like(hidden, 3)
++        return self.model.norm(hidden, residual)[0]
++
++
++def test_sampler_residual_inputs_are_saved_before_inplace_norm(tmp_path):
++    model = Sampler()
++    ids, positions = torch.tensor([4, 7, 9]), torch.tensor([100, 101, 102])
++    baseline = model(ids, positions)
++    observer = HiddenObserver(model, tmp_path / "capture", {"rank": 2}, sampler=True)
++    actual = model(ids, positions)
++    metadata, tensors = read_capture(tmp_path / "capture")
++    assert torch.equal(actual, baseline)
++    assert torch.equal(tensors["norm_input"][:, 0], ids.float())
++    assert torch.equal(tensors["norm_residual"], torch.full((3, 3), 3.0))
++    assert torch.equal(tensors["norm_output"], actual)
++    assert torch.equal(tensors["norm_output_residual"], actual * 2)
++    assert torch.equal(tensors["positions"], positions)
++    assert metadata["tensors"]["norm_input"]["shape"] == [3, 3]
++    observer.close()
++
++
++def test_original_strided_layout_survives_contiguous_cpu_snapshot(tmp_path):
++    model = Sampler()
++    hidden = torch.arange(18, dtype=torch.bfloat16).reshape(3, 6)[:, ::2]
++    residual = torch.full((3, 6), 3, dtype=torch.bfloat16)[:, ::2]
++    model.forward = lambda input_ids, positions: model.model.norm(hidden, residual)[0]
++    observer = HiddenObserver(model, tmp_path / "strided", {}, sampler=True)
++    ids, positions = torch.tensor([4, 7, 9]), torch.tensor([100, 101, 102])
++    model(ids, positions)
++    record, tensors = read_capture(tmp_path / "strided")
++    for name in ("norm_input", "norm_residual", "norm_output", "norm_output_residual"):
++        assert record["source_layout"][name] == {
++            "shape": [3, 3],
++            "stride": [6, 2],
++            "is_contiguous": False,
++            "dtype": "torch.bfloat16",
++            "device": "cpu",
++        }
++        assert tensors[name].is_contiguous()
++    assert record["source_layout"]["input_ids"]["is_contiguous"] is True
++    assert record["source_layout"]["positions"]["stride"] == [1]
++    assert record["source_layout"]["norm_input"]["stride"] != list(tensors["norm_input"].stride())
++    observer.close()
++
++
++def test_positions_broadcast_over_batch_without_guessing_offsets(tmp_path):
++    model = Policy()
++    observer = HiddenObserver(model, tmp_path / "capture", {})
++    ids, positions = torch.tensor([[1, 2], [3, 4]]), torch.tensor([[0, 1]])
++    model(ids, position_ids=positions)
++    _, tensors = read_capture(tmp_path / "capture")
++    assert torch.equal(tensors["positions"], positions.expand(2, 2))
++    observer.close()
++
++
++def test_missing_explicit_positions_refused(tmp_path):
++    model = Policy()
++    observer = HiddenObserver(model, tmp_path / "capture", {})
++    with pytest.raises(ValueError, match="explicit token positions"):
++        model(torch.tensor([[1, 2]]))
++    assert observer.active is None
++    observer.close()
++
++
++def test_capture_directory_never_overwrites_previous_evidence(tmp_path):
++    with pytest.raises(FileExistsError):
++        HiddenObserver(Policy(), tmp_path, {})
++
++
++def test_missing_final_norm_is_explicit(tmp_path):
++    with pytest.raises(ValueError, match="model.model.norm"):
++        HiddenObserver(torch.nn.Identity(), tmp_path / "capture", {})
++
++
++def test_original_forward_exception_survives_and_failed_capture_is_marked(tmp_path):
++    model = Policy()
++    observer = HiddenObserver(model, tmp_path / "capture", {})
++    original = model.head.forward
++    model.head.forward = lambda hidden: (_ for _ in ()).throw(RuntimeError("original forward failure"))
++    with pytest.raises(RuntimeError, match="original forward failure"):
++        model(torch.tensor([[1, 2]]), position_ids=torch.tensor([[0, 1]]))
++    metadata, tensors = read_capture(tmp_path / "capture")
++    assert metadata["forward_completed"] is False
++    assert "norm_output" in tensors
++    assert observer.active is None
++    model.head.forward = original
++    model(torch.tensor([[1, 2]]), position_ids=torch.tensor([[0, 1]]))
++    assert read_capture(tmp_path / "capture", 2)[0]["forward_completed"] is True
++    observer.close()
++
++
++def test_bad_norm_shape_is_not_silently_aligned(tmp_path):
++    model = Policy()
++    model.model.norm = torch.nn.Flatten(0, 1)
++    observer = HiddenObserver(model, tmp_path / "capture", {})
++    with pytest.raises(ValueError, match="align exactly"):
++        model(torch.tensor([[1, 2]]), position_ids=torch.tensor([[0, 1]]))
++    record, _ = read_capture(tmp_path / "capture")
++    assert record["forward_completed"] is False
++    assert "align exactly" in record["capture_error"]
++    observer.close()
++
++
++@pytest.mark.parametrize("positions", [torch.tensor(1), torch.tensor([1]), torch.tensor([[1]])])
++def test_position_broadcast_never_fabricates_sequence_positions(tmp_path, positions):
++    model = Policy()
++    observer = HiddenObserver(model, tmp_path / "capture", {})
++    with pytest.raises(ValueError, match="only a shared complete batch row"):
++        model(torch.tensor([[1, 2]]), position_ids=positions)
++    observer.close()
++
++
++def test_identity_is_frozen_and_invalid_identity_fails_before_attach(tmp_path):
++    model = Policy()
++    with pytest.raises(TypeError):
++        HiddenObserver(model, tmp_path / "invalid", {"path": tmp_path})
++    assert not (tmp_path / "invalid").exists()
++    identity = {"checkpoint": {"digest": "original"}}
++    observer = HiddenObserver(model, tmp_path / "capture", identity)
++    identity["checkpoint"]["digest"] = "changed"
++    model(torch.tensor([[1, 2]]), position_ids=torch.tensor([[0, 1]]))
++    assert read_capture(tmp_path / "capture")[0]["identity"]["checkpoint"]["digest"] == "original"
++    assert json.loads((tmp_path / "capture/observer.json").read_text())["attached"] is True
++    observer.close()
++
++
++def test_successful_model_cannot_skip_final_norm_observation(tmp_path):
++    model = Policy()
++    model.forward = lambda input_ids, position_ids: model.head(model.model.embed(input_ids))
++    observer = HiddenObserver(model, tmp_path / "capture", {})
++    with pytest.raises(ValueError, match="complete final norm observation"):
++        model(torch.tensor([[1, 2]]), position_ids=torch.tensor([[0, 1]]))
++    assert read_capture(tmp_path / "capture")[0]["forward_completed"] is False
++    observer.close()
++
++
++@pytest.mark.parametrize("value", [None, 1, "true"])
++def test_hidden_vector_flag_requires_boolean(value):
++    with pytest.raises(ValueError, match="must be boolean"):
++        hidden_vectors_enabled({"capture_hidden_vectors": value})
++
++
++def test_hidden_observer_is_disabled_by_default():
++    assert hidden_vectors_enabled({}) is False
++    assert hidden_vectors_enabled({"capture_hidden_vectors": True}) is True
++
++
++def test_native_qwen3_bf16_hooks_preserve_logits_gradients_and_rng(tmp_path):
++    from transformers import AutoModelForCausalLM, Qwen3Config
++
++    torch.manual_seed(1256)
++    config = Qwen3Config(
++        vocab_size=257,
++        hidden_size=64,
++        intermediate_size=128,
++        num_hidden_layers=2,
++        num_attention_heads=4,
++        num_key_value_heads=2,
++        head_dim=16,
++        attention_dropout=0.0,
++        use_cache=False,
++        rms_norm_eps=1e-6,
++        rope_parameters={"rope_type": "default", "rope_theta": 20000000},
++    )
++    config._attn_implementation = "eager"
++    model = AutoModelForCausalLM.from_config(config, dtype=torch.bfloat16)
++    expected_inv_freq = 1.0 / (20000000 ** (torch.arange(0, 16, 2, dtype=torch.float32) / 16))
++    assert torch.equal(model.model.rotary_emb.inv_freq, expected_inv_freq)
++    ids = torch.tensor([[1, 4, 9, 252, 6, 7, 256, 124]])
++    positions = torch.arange(ids.shape[1]).unsqueeze(0) + 1090
++    baseline = model(ids, position_ids=positions).logits
++    baseline.float().square().mean().backward()
++    gradients = {name: parameter.grad.clone() for name, parameter in model.named_parameters()}
++    model.zero_grad(set_to_none=True)
++    observer = HiddenObserver(model, tmp_path / "qwen3", {"scope": "synthetic CPU hook mechanics"})
++    rng = torch.get_rng_state().clone()
++    actual = model(ids, position_ids=positions).logits
++    actual.float().square().mean().backward()
++    assert torch.equal(baseline, actual)
++    assert all(torch.equal(parameter.grad, gradients[name]) for name, parameter in model.named_parameters())
++    assert torch.equal(rng, torch.get_rng_state())
++    record, tensors = read_capture(tmp_path / "qwen3")
++    assert record["identity"]["norm_epsilon"] == 1e-6
++    assert torch.equal(tensors["positions"], positions)
++    assert tensors["norm_output"].dtype == torch.bfloat16
++    observer.close()
++
++
++def parity_assets(tmp_path, monkeypatch):
++    checkpoint = tmp_path / "checkpoint"
++    checkpoint.mkdir()
++    (checkpoint / "config.json").write_text("{}")
++    (checkpoint / "model.safetensors").write_bytes(b"CPU attach-path fixture; not model weights")
++    files = {p.name: capture.file_digest(p) for p in checkpoint.iterdir()}
++    for path in [*checkpoint.iterdir(), checkpoint]:
++        path.chmod(0o555 if path.is_dir() else 0o444)
++    tokenizer = tmp_path / "tokenizer"
++    tokenizer.mkdir()
++    (tokenizer / "tokenizer_config.json").write_text(json.dumps({"chat_template": "fixture"}))
++    tokenizer_files = {"tokenizer_config.json": capture.file_digest(tokenizer / "tokenizer_config.json")}
++    plan = {
++        "schema_version": 1,
++        "kind": "prime_rl_parity_plan",
++        "simulation": True,
++        "capture_hidden_vectors": True,
++        "phases": {phase: {"checkpoint": "A", "policy_version": 0} for phase in ("fixed", "reloaded", "rollout")},
++        "checkpoints": {"A": {"directory": str(checkpoint), "files": files, "read_only": True}},
++        "tokenizer_asset": {"directory": str(tokenizer), "files": tokenizer_files},
++        "tokenizer": capture.digest(tokenizer_files),
++        "chat_template": capture.digest("fixture"),
++        "sampler_worker_ranks": [0],
++        "trainer_ranks": [0, 1, 2, 3],
++        "runtime": {
++            "sampler": {
++                "effective_config": {
++                    "dtype": "torch.bfloat16",
++                    "quantization": None,
++                    "tp_size": 1,
++                    "prefix_caching": True,
++                    "kv_cache_dtype": "auto",
++                }
++            }
++        },
++    }
++    plan_path = tmp_path / "plan.json"
++    plan_path.write_text(json.dumps(plan))
++    monkeypatch.setenv("PRIME_RL_PARITY_PLAN", str(plan_path))
++    monkeypatch.setenv("PRIME_RL_PARITY_PHASE", "fixed")
++    monkeypatch.setenv("PRIME_RL_PARITY_OUTPUT", str(tmp_path / "output"))
++    return plan, plan_path, checkpoint, tokenizer
++
++
++def test_native_trainer_attach_uses_distinct_rank_journals(tmp_path, monkeypatch):
++    _, _, checkpoint, tokenizer = parity_assets(tmp_path, monkeypatch)
++    model_config = {"name": str(checkpoint), "compile": None}
++    config = NS(
++        max_concurrent_runs=1,
++        max_steps=1,
++        enable_token_export=True,
++        optim=NS(lr=0),
++        model=NS(**model_config, cp=1, lora=None, debug=NS(random_init=False)),
++        weight_broadcast=NS(type="filesystem"),
++        ckpt=None,
++        tokenizer=NS(name=str(tokenizer)),
++        model_dump=lambda **kwargs: {"model": model_config},
++    )
++    for rank in range(4):
++        model = Policy()
++        journal = capture.trainer_start(config, NS(rank=rank))
++        capture.trainer_loaded(journal, config, model)
++        capture.trainer_forward_start(journal, 1, 0, [2])
++        expected_receipt = journal.active["receipt"]
++        model(torch.tensor([[1, 2]]), position_ids=torch.tensor([[0, 1]]))
++        capture.trainer_forward_end(journal)
++        path = tmp_path / f"output/hidden/fixed/trainer-{rank}"
++        record, _ = read_capture(path)
++        assert record["identity"]["engine_id"] == f"trainer-{rank}"
++        assert record["identity"]["loaded_receipt"] == journal.ack["receipt"]
++        assert record["forward_context"]["forward_start_receipt"] == expected_receipt
++        assert record["forward_context"]["step"] == 1
++        assert record["forward_context"]["micro_step"] == 0
++        assert journal._hidden_observer.context is None
++        journal._hidden_observer.close()
++        journal.file.close()
++
++
++def test_native_sampler_attach_reload_disable_and_failure_state(tmp_path, monkeypatch):
++    plan, plan_path, checkpoint, tokenizer = parity_assets(tmp_path, monkeypatch)
++    model = Sampler()
++    worker = NS(
++        rank=0,
++        model_runner=NS(model=model),
++        load_config=NS(load_format="safetensors"),
++        vllm_config=NS(
++            model_config=NS(
++                tokenizer=str(tokenizer),
++                dtype=torch.bfloat16,
++                quantization=None,
++                logprobs_mode="raw_logprobs",
++                enforce_eager=True,
++                logits_processors=None,
++            ),
++            parallel_config=NS(data_parallel_size=1, pipeline_parallel_size=1, tensor_parallel_size=1),
++            cache_config=NS(enable_prefix_caching=True, cache_dtype="auto"),
++            compilation_config=NS(mode=0),
++            speculative_config=None,
++            lora_config=None,
++            kv_transfer_config=None,
++        ),
++    )
++    for generation in (1, 2):
++        journal = capture.Journal(plan, "fixed", "sampler", f"sampler-fixture-{generation}")
++        started = journal.begin("load", {"path": str(checkpoint)})
++        before = capture.worker_load_start(str(checkpoint), "fixed", started["receipt"])
++        result = capture.worker_load_complete(worker, str(checkpoint), before)
++        journal.loaded(before["checkpoint"], {"workers": [result]})
++        journal.start_forward({"case_id": "fixture"})
++        context = capture.forward_observation_context(journal, case_id="fixture", mode="fixed_score")
++        journal._hidden_context = context
++        assert capture.worker_hidden_context(worker, context)["forward_context"] == context
++        model(input_ids=torch.tensor([1, 2]), positions=torch.tensor([1024, 1025]))
++        journal.end_forward()
++        with pytest.raises(ValueError, match="concurrent or previously failed"):
++            journal.start_forward({"case_id": "too-early"})
++
++        async def rpc(method, args):
++            assert method == "parity_hidden_context"
++            return [capture.worker_hidden_context(worker, *args)]
++
++        asyncio.run(capture.sampler_cleanup(NS(collective_rpc=rpc), journal))
++        assert worker._prime_hidden_observer.context is None and journal._hidden_context is None
++        journal.start_forward({"case_id": "next-request"})
++        journal.end_forward()
++        journal.file.close()
++        record, _ = read_capture(tmp_path / f"output/hidden/fixed/sampler-0/generation-{generation}")
++        assert record["identity"]["generation"] == generation
++        assert record["forward_context"] == context
++        assert capture.worker_state(worker) == result
++    prior = worker._prime_hidden_observer
++    (tmp_path / "output/hidden/fixed/sampler-0/generation-3").mkdir()
++    with pytest.raises(FileExistsError):
++        capture.worker_load_complete(worker, str(checkpoint), before)
++    assert not prior.handles and worker._prime_hidden_observer is None
++    model(input_ids=torch.tensor([1, 2]), positions=torch.tensor([1024, 1025]))
++    assert len(list((tmp_path / "output/hidden/fixed/sampler-0/generation-2").glob("forward-*.json"))) == 1
++    with pytest.raises(ValueError, match="no acknowledged"):
++        capture.worker_state(worker)
++
++    plan["capture_hidden_vectors"] = False
++    plan_path.write_text(json.dumps(plan))
++    capture.worker_load_complete(worker, str(checkpoint), before)
++    assert worker._prime_hidden_observer is None and not prior.handles
++    plan["capture_hidden_vectors"] = True
++    plan_path.write_text(json.dumps(plan))
++    worker.vllm_config.model_config.enforce_eager = False
++    with pytest.raises(ValueError, match="eager sampler"):
++        capture.worker_load_complete(worker, str(checkpoint), before)
++    with pytest.raises(ValueError, match="no acknowledged"):
++        capture.worker_state(worker)
++    worker.vllm_config.model_config.enforce_eager = True
++    worker.vllm_config.compilation_config.mode = 1
++    with pytest.raises(ValueError, match="compilation mode NONE"):
++        capture.worker_load_complete(worker, str(checkpoint), before)
++    worker.vllm_config.compilation_config.mode = 0
++    capture.worker_load_complete(worker, str(checkpoint), before)
++    prior = worker._prime_hidden_observer
++    capture.worker_invalidate_capture(worker)
++    assert not prior.handles and worker._prime_hidden_observer is None
++    with pytest.raises(ValueError, match="no acknowledged"):
++        capture.worker_state(worker)
++    model(input_ids=torch.tensor([1, 2]), positions=torch.tensor([1024, 1025]))
++    capture.worker_load_complete(worker, str(checkpoint), before)
++    prior = worker._prime_hidden_observer
++    capture.worker_load_complete(worker, str(checkpoint), None)
++    assert worker._prime_hidden_observer is None and not prior.handles
++    with pytest.raises(ValueError, match="no acknowledged"):
++        capture.worker_state(worker)
++
++
++def test_context_snapshot_and_single_flight_are_required(tmp_path):
++    model = Policy()
++    observer = HiddenObserver(model, tmp_path / "context", {}, require_context=True)
++    ids, positions = torch.tensor([[1, 2]]), torch.tensor([[0, 1]])
++    with pytest.raises(ValueError, match="bound journal"):
++        model(ids, position_ids=positions)
++    context = {"forward_start_receipt": "sha256:request-1", "nested": {"case": "original"}}
++    observer.set_context(context)
++    context["nested"]["case"] = "changed"
++    with pytest.raises(ValueError, match="idle, unbound"):
++        observer.set_context(context)
++    with pytest.raises(ValueError, match="different hidden observer request"):
++        observer.clear_context("sha256:other-request")
++    model(ids, position_ids=positions)
++    model(ids, position_ids=positions)
++    for number in (1, 2):
++        assert read_capture(tmp_path / "context", number)[0]["forward_context"]["nested"]["case"] == "original"
++    observer.clear_context("sha256:request-1")
++    assert observer.context is None
++    observer.close()
++
++
++@pytest.mark.parametrize("fault", [None, "missing_worker", "wrong_receipt"])
++def test_all_sampler_workers_must_acknowledge_identical_context(fault):
++    context = {"forward_start_receipt": "sha256:request", "case_id": "english"}
++    events = []
++    journal = NS(
++        plan={"capture_hidden_vectors": True},
++        _hidden_context=context,
++        failed=False,
++        ack={"payload": {"workers": [{"rank": rank, "generation": 2} for rank in range(4)]}},
++        emit=lambda event, payload: events.append((event, payload)),
++    )
++
++    async def rpc(method, args):
++        assert method == "parity_hidden_context"
++        sent, clear = args
++        values = [
++            {"rank": rank, "generation": 2, "forward_context": None if clear else dict(sent)} for rank in range(4)
++        ]
++        if fault == "missing_worker":
++            values.pop()
++        elif fault == "wrong_receipt":
++            values[0]["forward_context"] = {"forward_start_receipt": "sha256:other"}
++        return values
++
++    engine = NS(collective_rpc=rpc)
++    if fault is not None:
++        with pytest.raises(ValueError, match="not all sampler workers"):
++            asyncio.run(capture.sampler_hidden_context(engine, journal))
++        assert not events
++    else:
++        asyncio.run(capture.sampler_hidden_context(engine, journal))
++        asyncio.run(capture.sampler_hidden_context(engine, journal, clear=True))
++        assert journal._hidden_context is None
++        assert [event for event, _ in events] == ["hidden_context_bound", "hidden_context_cleared"]
++
++
++@pytest.mark.parametrize("already_failed", [False, True])
++def test_context_cleanup_preserves_original_failure_and_marks_cleanup_failure(already_failed):
++    failures = []
++    journal = NS(
++        plan={"capture_hidden_vectors": True},
++        _hidden_context={"forward_start_receipt": "sha256:request"},
++        failed=already_failed,
++        fail=failures.append,
++    )
++
++    async def rpc(method, args):
++        raise RuntimeError("context cleanup failed")
++
++    if already_failed:
++        asyncio.run(capture.sampler_cleanup(NS(collective_rpc=rpc), journal))
++    else:
++        with pytest.raises(RuntimeError, match="context cleanup failed"):
++            asyncio.run(capture.sampler_cleanup(NS(collective_rpc=rpc), journal))
++    assert len(failures) == 1
++    assert journal._hidden_context is not None
+diff --git a/tests/unit/test_parity_smoke.py b/tests/unit/test_parity_smoke.py
+index 953e2e3..f55d451 100644
+--- a/tests/unit/test_parity_smoke.py
++++ b/tests/unit/test_parity_smoke.py
+@@ -143,6 +143,26 @@ def test_invalid_request_fails_before_writing(request_data, tmp_path, change):
+     assert not (tmp_path / "out").exists()
+ 
+ 
++def test_hidden_observer_request_is_propagated_without_changing_science(request_data, tmp_path):
++    request = copy.deepcopy(request_data)
++    request["capture_hidden_vectors"] = True
++    plan = smoke.prepare(request, tmp_path / "observed")
++    assert plan["capture_hidden_vectors"] is True
++    assert all(
++        phase["tolerance"] == request["tolerances"]["rollout" if key == "rollout" else "fixed"]
++        for key, phase in plan["phases"].items()
++    )
++
++
++@pytest.mark.parametrize("value", [None, 1, "true"])
++def test_hidden_observer_request_requires_boolean_before_writes(request_data, tmp_path, value):
++    request = copy.deepcopy(request_data)
++    request["capture_hidden_vectors"] = value
++    with pytest.raises(ValueError, match="must be boolean"):
++        smoke.prepare(request, tmp_path / "invalid-hidden")
++    assert not (tmp_path / "invalid-hidden").exists()
++
++
+ @pytest.mark.parametrize("change", ["short", "duplicate", "count", "budget", "empty_continuation"])
+ def test_probe_coverage_and_single_sequence_packing(request_data, change):
+     cases = request_data["cases"]
