@@ -37,6 +37,6 @@ Journals are written automatically at actual load, export, and forward boundarie
 `collect.py` does not run GPUs. Once journals exist, run from the hub root:
 
 ```bash
-python -m qualification.prime_rl.parity.collect /private/plan.json /private/journals --output /private/new-bundle
-python qualification/prime_rl/parity/check.py /private/new-bundle/bundle.json --output /private/new-report.json
+uv run python -m qualification.prime_rl.parity.collect /private/plan.json /private/journals --output /private/new-bundle
+uv run python -m qualification.prime_rl.parity.check /private/new-bundle/bundle.json --output /private/new-report.json
 ```

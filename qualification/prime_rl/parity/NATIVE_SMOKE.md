@@ -11,8 +11,8 @@ module is `prime_rl.utils.parity_smoke`:
 
 ```bash
 python -m prime_rl.utils.parity_smoke --request /private/request.json --output /private/new-smoke
-python -m qualification.prime_rl.parity.collect /private/new-smoke/plan.json /private/new-smoke/journals --output /private/new-bundle
-python qualification/prime_rl/parity/check.py /private/new-bundle/bundle.json --output /private/new-report.json
+uv run python -m qualification.prime_rl.parity.collect /private/new-smoke/plan.json /private/new-smoke/journals --output /private/new-bundle
+uv run python -m qualification.prime_rl.parity.check /private/new-bundle/bundle.json --output /private/new-report.json
 ```
 
 Run the first command in the qualified site runtime. Run collection and checking

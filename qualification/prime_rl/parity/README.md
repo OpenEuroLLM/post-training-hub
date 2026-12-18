@@ -16,17 +16,17 @@ The runtime producer API owns capture. Prime's native token exporter emits token
 
 ## Quick Start
 
-Run the checker on a capture bundle (writes a new report and refuses to overwrite existing files):
+From the hub root, run the checker on a capture bundle (writes a new report and refuses to overwrite existing files):
 
 ```bash
-python qualification/prime_rl/parity/check.py /path/to/capture-bundle/bundle.json \
+uv run python -m qualification.prime_rl.parity.check /path/to/capture-bundle/bundle.json \
   --output /path/to/new-report.json
 ```
 
 To exercise the CLI with the synthetic fixture (`simulation: true`):
 
 ```bash
-python qualification/prime_rl/parity/check.py qualification/prime_rl/parity/examples/bundle.json \
+uv run python -m qualification.prime_rl.parity.check qualification/prime_rl/parity/examples/bundle.json \
   --output /tmp/parity-report.json
 ```
 
