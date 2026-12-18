@@ -1,0 +1,146 @@
+# Bounded, experiment-only Run 3d adaptation. Runtime qualification is pending.
+max_steps = 2
+seq_len = 2048
+
+[trainer]
+matmul_precision = "highest"
+enable_token_export = true
+
+[trainer.model]
+name = "${POLICY_MODEL}"
+seq_len = 2048
+attn = "flash_attention_2"
+compile = "None"
+optim_cpu_offload = false
+fsdp_cpu_offload = false
+impl = "hf"
+ep = 1
+cp = 1
+optimization_dtype = "float32"
+reduce_dtype = "float32"
+fused_lm_head_token_chunk_size = 1024
+
+[trainer.model.ac]
+freq = 1
+
+[trainer.loss]
+type = "default"
+dppo_mask_low = 0.2
+dppo_mask_high = 0.2
+adv_tau = 1.0
+kl_tau = 0.003
+
+[trainer.optim]
+lr = 4e-07
+weight_decay = 0.01
+max_norm = 0.5
+type = "adamw"
+betas1 = 0.9
+betas2 = 0.999
+
+[trainer.scheduler]
+type = "cosine"
+warmup_steps = 0
+min_lr = 1.5e-07
+
+[trainer.ckpt]
+interval = 1
+keep_last = 2
+weights_only = false
+
+[trainer.ckpt.weights]
+save_sharded = true
+save_format = "safetensors"
+
+[orchestrator]
+batch_size = 32
+group_size = 8
+max_off_policy_steps = 1
+oversampling_factor = 2.0
+seed = 301
+pre_batch_filters = [
+    { type = "gibberish", enforce = false, token_id_threshold = 100000, logprob_offset = 2.0 },
+    { type = "repetition", enforce = false, window = 3000, prob_threshold = 0.99 },
+    { type = "zero_advantage", enforce = true },
+]
+post_batch_filters = [
+    { type = "gibberish", enforce = false, token_id_threshold = 100000, logprob_offset = 2.0 },
+    { type = "repetition", enforce = false, window = 3000, prob_threshold = 0.99 },
+    { type = "zero_advantage", enforce = true },
+]
+
+[orchestrator.algo]
+type = "grpo"
+
+[orchestrator.model]
+name = "${POLICY_MODEL}"
+
+[orchestrator.renderer]
+name = "default"
+tool_parser = "qwen3"
+reasoning_parser = "think"
+enable_thinking = false
+
+[orchestrator.ckpt]
+interval = 1
+keep_last = 2
+wait_for_weights_timeout = 900
+
+[orchestrator.sample_mixer]
+enabled = true
+inflight_headroom = 1.25
+batch_slack = 0.0
+
+[orchestrator.optim]
+lr = 4e-07
+
+[orchestrator.train.sampling]
+temperature = 1.0
+max_completion_tokens = 768
+
+[orchestrator.train.sampling.extra_body.chat_template_kwargs]
+enable_thinking = false
+
+[[orchestrator.train.env]]
+id = "dolci-ifeval-env"
+name = "ifeval-en"
+ratio = 1.0
+
+[orchestrator.train.env.args]
+dataset_name = "${DATASET}"
+num_train_examples = 4
+num_eval_examples = 4
+reasoning_model = false
+system_prompt = ""
+language_reward_weight = 0.25
+language_reward_scope = "answer"
+
+[inference]
+enable_prefix_caching = true
+gpu_memory_utilization = 0.8
+enable_fp32_lm_head = false
+
+[inference.model]
+name = "${POLICY_MODEL}"
+trust_remote_code = false
+dtype = "bfloat16"
+max_model_len = 2048
+enforce_eager = true
+tool_call_parser = "None"
+reasoning_parser = "None"
+
+[inference.vllm_extra]
+attention_backend = "TRITON_ATTN"
+enable_chunked_prefill = true
+logprobs_mode = "raw_logprobs"
+generation_config = "vllm"
+
+[inference.vllm_extra.override_generation_config]
+eos_token_id = [
+    4,
+    4,
+    2,
+]
+
+[weight_broadcast]
+type = "filesystem"

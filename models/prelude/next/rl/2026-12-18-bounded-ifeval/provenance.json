@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "status": "native_config_validated_gpu_blocked_by_parity",
+  "simulation": false,
+  "experiment_only": true,
+  "release_eligible": false,
+  "historical_ancestor": "Prelude RL Run 3d j67615",
+  "parent_selection": "Explicit identified SFT export bound through POLICY_MODEL; no implicit latest checkpoint",
+  "native_runtime_commit": "0e9771449a2c2c19342dc4d684cb95e122e55310",
+  "native_preparer_commit": "7e601714320fd603cb86aa33b800d373542671f7",
+  "data_review": "../../../../../qualification/prime_rl/lumi/data-review-20261218.json",
+  "qualification": "Exact native effective-config agreement with private validated v4 after normalizing model, dataset and output paths; no model or dataset loaded by this preparation",
+  "changes": {
+    "optimizer_updates": "150 \u2192 2",
+    "warmup_steps": "10 \u2192 0",
+    "context": "32768 \u2192 2048",
+    "completion_budget": "32768 \u2192 768",
+    "batch_size": "1024 \u2192 32; group size 8 retained",
+    "environment": "Historical nine-environment mixture \u2192 four selected English IFEval rows",
+    "thinking": "No-thinking rendering and reasoning_model=false; format and length penalties absent",
+    "transport": "Filesystem rather than historical NCCL",
+    "checkpoints": "Every update, retain two full-state checkpoints and HF exports",
+    "sampler_head": "Explicit BF16 output for the failed diagnostic profile; cannot launch until a qualified setting is chosen"
+  },
+  "files": {
+    "models/prelude/next/rl/2026-12-18-bounded-ifeval/rl.template.toml": "sha256:2d35f2e9ab527ec7e3eaa03a212990485d81a56a22c377b75c1ba14a0167bdb1",
+    "models/prelude/next/rl/2026-12-18-bounded-ifeval/bindings.example.json": "sha256:2b26bdd2171d55d2c618c565e3d31ce7f495c7371e542544b183d6b36f3eac90",
+    "clusters/prime-lumi-tp4.toml.example": "sha256:1e879f9d052b5dae94fb126ba293bb7ac7bdbf2b656732a419e0525ffe8de033"
+  },
+  "evidence": {
+    "configuration_handoff": "sha256:1d616d2835b49d04bddf066588c079053179bc7d2c99cbc439da2e9631dd0447",
+    "private_validated_v4": "sha256:022b601ba0cd47291fed44560f53bf1cce72159ffe514b943f682a9efc64563e"
+  }
+}

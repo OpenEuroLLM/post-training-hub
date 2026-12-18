@@ -1,0 +1,27 @@
+# Native Prime-RL fields for one full LUMI node; qualify every numerical runtime.
+[deployment]
+gpus_per_node = 8
+type = "single_node"
+num_train_gpus = 4
+num_infer_gpus = 4
+
+[inference.parallel]
+tp = 4
+dp = 1
+
+[inference.server]
+host = "127.0.0.1"
+port = 18681
+
+[inference.env_vars]
+HIP_VISIBLE_DEVICES = "0,1,2,3"
+GPU_DEVICE_ORDINAL = "0,1,2,3"
+
+[trainer.env_vars]
+HIP_VISIBLE_DEVICES = "0,1,2,3"
+GPU_DEVICE_ORDINAL = "0,1,2,3"
+
+[orchestrator.model.client]
+base_url = [
+    "http://127.0.0.1:18681/v1",
+]
