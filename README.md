@@ -27,7 +27,7 @@ From a checkout with an active Slurm allocation (`SLURM_JOB_ID`), a private bind
 
 - **SFT walkthrough (`2026-12-18-release-continuation`):** Training, collection, exact export audit, checkpoint readback, and paired evaluation completed. The 64-item screen and four generation probes per checkpoint retain the released incumbent. See [SFT results](qualification/lumi/release_continuation/RESULTS.md) and [evaluation](qualification/lumi/release_continuation/EVALUATION.md).
 - **Full Stage 1 SFT (`prelude-v01-scale`):** Dense 64K training, recovery, and readback passed on 1-node TensorWave and 2-node LUMI; the full scientific schedule is not yet qualified.
-- **Native Prime-RL (`2026-12-18-bounded-ifeval`):** A separately labeled diagnostic completed two real updates, audited weight export, and reevaluation. Qualification remains **blocked** by 9B trainer/sampler parity failures across four profiles; in-loop reload remains unproven. See [parity results](qualification/prime_rl/lumi/PARITY_9B_20261218.md) and [diagnostic evaluation](qualification/prime_rl/lumi/UNQUALIFIED_RL_EVAL_20261218.md).
+- **Native Prime-RL (`2026-12-18-bounded-ifeval`):** A separately labeled diagnostic completed two real updates, audited weight export, and reevaluation. Qualification remains **blocked** by 9B trainer/sampler parity failures across five profiles; in-loop reload remains unproven. See [parity results](qualification/prime_rl/lumi/PARITY_9B_20261218.md) and [diagnostic evaluation](qualification/prime_rl/lumi/UNQUALIFIED_RL_EVAL_20261218.md).
 
 ## Where to go next
 

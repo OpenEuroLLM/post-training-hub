@@ -1,0 +1,434 @@
+{
+  "schema_version": 1,
+  "kind": "prelude_9b_hf_qwen3_norm_controlled_variant",
+  "simulation": false,
+  "status": "failed",
+  "runtime_qualified": false,
+  "experiment_only": true,
+  "native_commit": "0eab9a2a27e1095954e8665d32a48d94486c0533",
+  "cluster": "lumi",
+  "allocation": "24604493",
+  "capture_step": "24604493.12",
+  "capture_step_status": "COMPLETED",
+  "capture_step_exit_code": "0:0",
+  "capture_step_elapsed_seconds": 879,
+  "join_step": "24604493.13",
+  "native_process_returncodes": {
+    "sampler": 0,
+    "fixed": 0,
+    "reloaded": 0,
+    "rollout": 0
+  },
+  "effective_arithmetic": "All145Qwen3 RMSNorms per sampler TP worker use HF cast-before-gamma; all4worker loader guards passed. Trainer unchanged.",
+  "controls_unchanged": [
+    "CheckpointA/B bytes",
+    "epsilon1e-6",
+    "four authored fixed cases",
+    "FP32trainer and sampler heads",
+    "attention backends and TP/FSDP topology",
+    "native acceptance limits"
+  ],
+  "heads_or_weights_changed": false,
+  "checkpoints": {
+    "A": {
+      "files": {
+        "config.json": "sha256:d77003e1282ad033e557dd0ea1d04ca0412ae66ad874e7f96bd813d218501c87",
+        "model.safetensors": "sha256:58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847"
+      }
+    },
+    "B": {
+      "files": {
+        "config.json": "sha256:2a726820c28d13177eabaa218358f24242b2c0e7f4774d9db4d0149daff978ba",
+        "model.safetensors": "sha256:50c770808a51fe80ce79e4a9b589008d08f366d46fdeeb3a373f5aba00cc2d45"
+      }
+    }
+  },
+  "phases": {
+    "fixed": {
+      "status": "failed",
+      "metrics": {
+        "importance_ratio_max": 1.2207649525911086,
+        "importance_ratio_mean": 1.005002153889731,
+        "importance_ratio_min": 0.9042013243652718,
+        "importance_ratio_population_std": 0.03411953290454706,
+        "max_abs_delta": 0.1994776725769043,
+        "mean_abs_delta": 0.015804791063266366,
+        "mean_pointwise_k3_fp64": 0.000557539857382126,
+        "p50_abs_delta": 0.0048683881759643555,
+        "p95_abs_delta": 0.0720062255859375,
+        "p99_abs_delta": 0.13742637634277344,
+        "signed_mean_delta": 0.004444614032348781,
+        "tokens": 114
+      },
+      "case_metrics": [
+        {
+          "case_id": "code",
+          "importance_ratio_max": 1.0648787742941506,
+          "importance_ratio_mean": 1.0102043212496223,
+          "importance_ratio_min": 0.9851804057052688,
+          "importance_ratio_population_std": 0.02092586328676173,
+          "max_abs_delta": 0.06286096572875977,
+          "mean_abs_delta": 0.015035798942500895,
+          "mean_pointwise_k3_fp64": 0.00026284527573441923,
+          "p50_abs_delta": 0.007798194885253906,
+          "p95_abs_delta": 0.048392295837402344,
+          "p99_abs_delta": 0.06286096572875977,
+          "signed_mean_delta": 0.009941475973887877,
+          "tokens": 22
+        },
+        {
+          "case_id": "english",
+          "importance_ratio_max": 1.2207649525911086,
+          "importance_ratio_mean": 1.006050779992599,
+          "importance_ratio_min": 0.9681791443073573,
+          "importance_ratio_population_std": 0.04235866980231921,
+          "max_abs_delta": 0.1994776725769043,
+          "mean_abs_delta": 0.015303039656525167,
+          "mean_pointwise_k3_fp64": 0.0008130007278339839,
+          "p50_abs_delta": 0.0030078887939453125,
+          "p95_abs_delta": 0.03625011444091797,
+          "p99_abs_delta": 0.1994776725769043,
+          "signed_mean_delta": 0.00523777926476517,
+          "tokens": 30
+        },
+        {
+          "case_id": "finnish",
+          "importance_ratio_max": 1.147317233171807,
+          "importance_ratio_mean": 1.0130670563974975,
+          "importance_ratio_min": 0.9295738336102477,
+          "importance_ratio_population_std": 0.04661798088601215,
+          "max_abs_delta": 0.13742637634277344,
+          "mean_abs_delta": 0.029846433239678543,
+          "mean_pointwise_k3_fp64": 0.001117859629193858,
+          "p50_abs_delta": 0.01025688648223877,
+          "p95_abs_delta": 0.09703922271728516,
+          "p99_abs_delta": 0.13742637634277344,
+          "signed_mean_delta": 0.011949196768303713,
+          "tokens": 24
+        },
+        {
+          "case_id": "math",
+          "importance_ratio_max": 1.0185952894824017,
+          "importance_ratio_mean": 0.996068887437361,
+          "importance_ratio_min": 0.9042013243652718,
+          "importance_ratio_population_std": 0.01767494737721263,
+          "max_abs_delta": 0.10070323944091797,
+          "mean_abs_delta": 0.007777710974455419,
+          "mean_pointwise_k3_fp64": 0.00017258670367718514,
+          "p50_abs_delta": 0.0007003061473369598,
+          "p95_abs_delta": 0.02777242660522461,
+          "p99_abs_delta": 0.10070323944091797,
+          "signed_mean_delta": -0.004103699266316222,
+          "tokens": 38
+        }
+      ],
+      "limits": {
+        "max_abs_delta": 0.2,
+        "mean_abs_delta": 0.02,
+        "mean_pointwise_k3_fp64": 0.002,
+        "p99_abs_delta": 0.1
+      },
+      "failures": [
+        {
+          "group": "all",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.13742637634277344
+        },
+        {
+          "group": "english",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.1994776725769043
+        },
+        {
+          "group": "finnish",
+          "limit": 0.02,
+          "metric": "mean_abs_delta",
+          "observed": 0.029846433239678543
+        },
+        {
+          "group": "finnish",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.13742637634277344
+        },
+        {
+          "group": "math",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.10070323944091797
+        },
+        {
+          "group": "trainer-0 / sampler-0",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.1994776725769043
+        },
+        {
+          "group": "trainer-1 / sampler-0",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.10070323944091797
+        },
+        {
+          "group": "trainer-2 / sampler-0",
+          "limit": 0.02,
+          "metric": "mean_abs_delta",
+          "observed": 0.029846433239678543
+        },
+        {
+          "group": "trainer-2 / sampler-0",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.13742637634277344
+        }
+      ]
+    },
+    "reloaded": {
+      "status": "failed",
+      "metrics": {
+        "importance_ratio_max": 1.139766179167619,
+        "importance_ratio_mean": 0.9995110274643014,
+        "importance_ratio_min": 0.9198964345643456,
+        "importance_ratio_population_std": 0.027650260050418384,
+        "max_abs_delta": 0.13082313537597656,
+        "mean_abs_delta": 0.014797554435637338,
+        "mean_pointwise_k3_fp64": 0.0003796479035910051,
+        "p50_abs_delta": 0.0034782737493515015,
+        "p95_abs_delta": 0.06893682479858398,
+        "p99_abs_delta": 0.08349418640136719,
+        "signed_mean_delta": -0.0008686204392895952,
+        "tokens": 114
+      },
+      "case_metrics": [
+        {
+          "case_id": "code",
+          "importance_ratio_max": 1.025602247702324,
+          "importance_ratio_mean": 0.9953245388437925,
+          "importance_ratio_min": 0.9198964345643456,
+          "importance_ratio_population_std": 0.02536635461198055,
+          "max_abs_delta": 0.08349418640136719,
+          "mean_abs_delta": 0.01617491753263907,
+          "mean_pointwise_k3_fp64": 0.00034533643511019463,
+          "p50_abs_delta": 0.004895687103271484,
+          "p95_abs_delta": 0.06527233123779297,
+          "p99_abs_delta": 0.08349418640136719,
+          "signed_mean_delta": -0.005020797591317783,
+          "tokens": 22
+        },
+        {
+          "case_id": "english",
+          "importance_ratio_max": 1.0713685230880916,
+          "importance_ratio_mean": 1.0057342383358683,
+          "importance_ratio_min": 0.9247853110681029,
+          "importance_ratio_population_std": 0.025811098441433596,
+          "max_abs_delta": 0.07819366455078125,
+          "mean_abs_delta": 0.015126648783916608,
+          "mean_pointwise_k3_fp64": 0.0003479721478707962,
+          "p50_abs_delta": 0.0005148053169250488,
+          "p95_abs_delta": 0.06893682479858398,
+          "p99_abs_delta": 0.07819366455078125,
+          "signed_mean_delta": 0.005386266187997535,
+          "tokens": 30
+        },
+        {
+          "case_id": "finnish",
+          "importance_ratio_max": 1.139766179167619,
+          "importance_ratio_mean": 1.0024903238131486,
+          "importance_ratio_min": 0.9393682691759228,
+          "importance_ratio_population_std": 0.03964201316653073,
+          "max_abs_delta": 0.13082313537597656,
+          "mean_abs_delta": 0.0232331173416848,
+          "mean_pointwise_k3_fp64": 0.0007549155272053775,
+          "p50_abs_delta": 0.006663277745246887,
+          "p95_abs_delta": 0.07565140724182129,
+          "p99_abs_delta": 0.13082313537597656,
+          "signed_mean_delta": 0.0017354082859431703,
+          "tokens": 24
+        },
+        {
+          "case_id": "math",
+          "importance_ratio_max": 1.0308862537752315,
+          "importance_ratio_mean": 0.9951400619677714,
+          "importance_ratio_min": 0.9203206980263374,
+          "importance_ratio_population_std": 0.01836233770606875,
+          "max_abs_delta": 0.08303308486938477,
+          "mean_abs_delta": 0.008412598427017465,
+          "mean_pointwise_k3_fp64": 0.00018750848283940406,
+          "p50_abs_delta": 0.00047150999307632446,
+          "p95_abs_delta": 0.06222414970397949,
+          "p99_abs_delta": 0.08303308486938477,
+          "signed_mean_delta": -0.00504744651506802,
+          "tokens": 38
+        }
+      ],
+      "limits": {
+        "max_abs_delta": 0.2,
+        "mean_abs_delta": 0.02,
+        "mean_pointwise_k3_fp64": 0.002,
+        "p99_abs_delta": 0.1
+      },
+      "failures": [
+        {
+          "group": "finnish",
+          "limit": 0.02,
+          "metric": "mean_abs_delta",
+          "observed": 0.0232331173416848
+        },
+        {
+          "group": "finnish",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.13082313537597656
+        },
+        {
+          "group": "trainer-2 / sampler-0",
+          "limit": 0.02,
+          "metric": "mean_abs_delta",
+          "observed": 0.0232331173416848
+        },
+        {
+          "group": "trainer-2 / sampler-0",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.13082313537597656
+        }
+      ]
+    },
+    "rollout": {
+      "status": "failed",
+      "metrics": {
+        "importance_ratio_max": 1.0577956346935138,
+        "importance_ratio_mean": 0.9968833046415676,
+        "importance_ratio_min": 0.8955922718217636,
+        "importance_ratio_population_std": 0.020412513972096293,
+        "max_abs_delta": 0.11027002334594727,
+        "mean_abs_delta": 0.012465558098625706,
+        "mean_sampled_action_k3_fp64": 0.00021813941580367977,
+        "p50_abs_delta": 0.0058220624923706055,
+        "p95_abs_delta": 0.04301309585571289,
+        "p99_abs_delta": 0.07179927825927734,
+        "signed_mean_delta": -0.0033348347742361284,
+        "tokens": 128
+      },
+      "case_metrics": [
+        {
+          "case_id": "code",
+          "importance_ratio_max": 1.0577956346935138,
+          "importance_ratio_mean": 0.9970199326208518,
+          "importance_ratio_min": 0.9396024515192049,
+          "importance_ratio_population_std": 0.022547986150583524,
+          "max_abs_delta": 0.06229841709136963,
+          "mean_abs_delta": 0.015430689196819003,
+          "mean_sampled_action_k3_fp64": 0.00025951303957349716,
+          "p50_abs_delta": 0.00872802734375,
+          "p95_abs_delta": 0.05618715286254883,
+          "p99_abs_delta": 0.06229841709136963,
+          "signed_mean_delta": -0.0032395804187217436,
+          "tokens": 32
+        },
+        {
+          "case_id": "english",
+          "importance_ratio_max": 1.03086487092508,
+          "importance_ratio_mean": 0.9945226146317653,
+          "importance_ratio_min": 0.8955922718217636,
+          "importance_ratio_population_std": 0.026952438021767194,
+          "max_abs_delta": 0.11027002334594727,
+          "mean_abs_delta": 0.019776859171997785,
+          "mean_sampled_action_k3_fp64": 0.0003929200732416144,
+          "p50_abs_delta": 0.014233231544494629,
+          "p95_abs_delta": 0.04432511329650879,
+          "p99_abs_delta": 0.11027002334594727,
+          "signed_mean_delta": -0.0058703054414763756,
+          "tokens": 32
+        },
+        {
+          "case_id": "finnish",
+          "importance_ratio_max": 1.0272516551281665,
+          "importance_ratio_mean": 0.9947177770241286,
+          "importance_ratio_min": 0.9307176923388442,
+          "importance_ratio_population_std": 0.019310047443164353,
+          "max_abs_delta": 0.07179927825927734,
+          "mean_abs_delta": 0.013316174732608488,
+          "mean_sampled_action_k3_fp64": 0.00020490788804076557,
+          "p50_abs_delta": 0.00732305645942688,
+          "p95_abs_delta": 0.04103374481201172,
+          "p99_abs_delta": 0.07179927825927734,
+          "signed_mean_delta": -0.005487130863912171,
+          "tokens": 32
+        },
+        {
+          "case_id": "math",
+          "importance_ratio_max": 1.0307552600602556,
+          "importance_ratio_mean": 1.0012728942895246,
+          "importance_ratio_min": 0.9987947907744437,
+          "importance_ratio_population_std": 0.005423084727006626,
+          "max_abs_delta": 0.03029179573059082,
+          "mean_abs_delta": 0.00133850929307755,
+          "mean_sampled_action_k3_fp64": 1.5216662358841997e-05,
+          "p50_abs_delta": 7.980437658261508e-06,
+          "p95_abs_delta": 0.00486813485622406,
+          "p99_abs_delta": 0.03029179573059082,
+          "signed_mean_delta": 0.0012576776271657764,
+          "tokens": 32
+        }
+      ],
+      "limits": {
+        "max_abs_delta": 0.2,
+        "mean_abs_delta": 0.02,
+        "mean_sampled_action_k3_fp64": 0.002,
+        "p99_abs_delta": 0.1
+      },
+      "failures": [
+        {
+          "group": "english",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.11027002334594727
+        },
+        {
+          "group": "trainer-0 / sampler-0",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.11027002334594727
+        }
+      ]
+    }
+  },
+  "reload": {
+    "after": "reloaded",
+    "before": "fixed",
+    "changed_score_tokens": 114,
+    "load_receipts": "fresh"
+  },
+  "hidden_join": {
+    "targets": 356,
+    "expected_targets": {
+      "fixed": 114,
+      "reloaded": 114,
+      "rollout": 128
+    },
+    "instances": 1780,
+    "vectors": 6408,
+    "consumer_sha256": "sha256:4015eecc7b349cda1153eb25c741c1b74b5e52256808daa6baeaeabc13354a95",
+    "shared_head_scoring": "pending for this variant; previous baseline scored separately"
+  },
+  "evidence": {
+    "plan": "sha256:c9bd6f2f6f18ffbc0af1ebe44a496d4bf8f55a09cb11b05b734d37f4ced3ef98",
+    "processes": "sha256:eeb66841997a6e154161b94eafbc507b83f05eaa41817c309314a857e51abd36",
+    "effective_configs": "sha256:d67dcac665deb8510fe7aa6c7db7ac2a3601c1c9634822947858a7bae58e2276",
+    "sampler_log": "sha256:fae818df0fbf619cb482cf98f47200cd2cd8b065f6de4d140cdfda95a331e1fe",
+    "report": "sha256:c8fa0ce9872faabe4dc0aa136ead9f479a2ab5ad3f634a811975e0507b3ad9c5",
+    "join": "sha256:43d9f9788241d9071e61cd53f4013005574505eed982005c359e46c4b63d9ea4",
+    "controls_archive": "sha256:244e45de5a5c758de58423e1f130595351b0c5f69299e15eae05735471da8feb",
+    "runtime_manifest": "sha256:85b819a7692a33e22f33e187367993603693afad20e36743af2c108de9706a05"
+  },
+  "decision": "Do not adopt norm-only variant as qualified or change original limits. Investigate remaining operator/backend differences, including native Transformers model reuse, before another controlled GPU test.",
+  "interpretation": [
+    "Standalone arithmetic alignment passed, but it does not resolve full-model parity.",
+    "Pooled reloaded/rollout metrics improve in some respects, while per-case failures persist and fixed Finnish errors worsen.",
+    "Fixed cohort is comparable to prior capture. Rollout continuations may differ after changing sampler arithmetic; pooled rollout differences are not a paired fixed-token causal estimate.",
+    "Historical pretraining epsilon and executed kernel precision remain separate questions."
+  ]
+}

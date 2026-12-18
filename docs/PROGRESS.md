@@ -45,7 +45,10 @@ The earlier tiny-model GPU trainer/sampler parity check passed for its retained
 runtime, with a source-packaging caveat. Four full Prelude 9B profiles failed
 the unchanged numerical tolerances: FP32 sampler head with TP4, BF16 head with
 TP4, BF16 head with TP1, and FP32 trainer/sampler heads using the released
-parent and corrected SFT export. All passed capture/reload integrity, which is a
+parent and corrected SFT export. A fifth
+[HF-compatible sampler norm variant](../qualification/prime_rl/lumi/HF_NORM_VARIANT_20261218.md)
+also fails the original per-case limits despite passing its isolated GPU checks.
+All passed capture/reload integrity, which is a
 separate claim. The [retained parity results](../qualification/prime_rl/lumi/PARITY_9B_20261218.md)
 keep every failed profile. An explicit native FP32 trainer-head extension now
 passes reviewed CPU tests and small BF16/FP16 GPU value/gradient checks, but
@@ -83,8 +86,10 @@ and tiny Qwen3 hook-on/off checks pass. The full Prelude capture and
 now cover all 356 targets and 1,780 trainer/sampler instances. A common FP32 head
 reproduces native scores within `0.000088`, while the cross-engine discrepancy
 remains. Actual final norm outputs confirm different cast ordering, and differences
-already exist before that norm. An explicit sampler arithmetic variant is the
-next controlled experiment; native numerical qualification remains failed.
+already exist before that norm. Matching sampler norm arithmetic alone did not
+resolve the complete-model discrepancy; native numerical qualification remains
+failed. Reusing HF model computation through vLLM's Transformers backend is being
+investigated before another controlled trial.
 
 The corrected [RULER route](../qualification/lumi/ruler/RESULTS.md) completed all
 eight selected NIAH development cases at nominal 4K on LUMI, with retained raw

@@ -3,8 +3,9 @@
 This opt-in native patch tests whether matching Hugging Face's Qwen3 norm
 arithmetic improves trainer/sampler agreement. It changes every sampler RMSNorm,
 including Q/K norms. Checkpoint epsilon, weights, trainer settings and parity
-tolerances remain unchanged. The isolated LUMI norm probe passed; **full-model
-trainer/sampler qualification remains pending.**
+tolerances remain unchanged. The isolated LUMI norm probe passed; **the full-model
+trial failed the original parity limits.** See the
+[actual result](../../qualification/prime_rl/lumi/HF_NORM_VARIANT_20261218.md).
 
 Apply [hf-qwen3-norm.patch](hf-qwen3-norm.patch) to native `0289f72`, after the
 [hidden-observer extension](HIDDEN_OBSERVER.md). It recreates `0eab9a2` exactly.
@@ -68,5 +69,5 @@ failed numerical result. Hidden tensors still require the separate exact join.
 
 Opus 5.5 high confirmed the arithmetic and gave conditional acceptance. Its
 required compilation guard, loader restriction and probe-order fixes are
-included. Actual worker coverage and full-model numerical qualification remain
-separate pending checks; the existing failed parity evidence is preserved.
+included. All four actual sampler workers confirmed 145 patched norms each.
+Full-model numerical qualification still fails; all prior evidence is preserved.

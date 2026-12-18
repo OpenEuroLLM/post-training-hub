@@ -108,6 +108,15 @@
     "opus-hf-qwen3-norm-response-v2.json": "affa86e5aa25b6e6883d72b336f3fc11a8f487053f28b6bbed5e393ea35efa22",
     "opus-hf-qwen3-norm-review-v2.md": "fef79ce7e85577e2335f82fd24d9e19d7d0c26250a435c128b0d772a962b8548"
   },
+  "full_model_probe": {
+    "capture_step": "24604493.12",
+    "ledger": "../../qualification/prime_rl/lumi/parity-9b-hf-norm-20261218.json",
+    "report_sha256": "sha256:c8fa0ce9872faabe4dc0aa136ead9f479a2ab5ad3f634a811975e0507b3ad9c5",
+    "runtime_qualified": false,
+    "status": "failed",
+    "targets": 356,
+    "unchanged_limits": true
+  },
   "gpu_norm_probe": {
     "artifact_sha256": "988f80dcd84c527bacd68213c0a1a056dea1f9f515f0cf6256d2aacd4a31707b",
     "base_image_sha256": "3ebb506cd91e1160744bd9a6933bd918638e6080543eec2090fca821aead0cb6",
@@ -147,7 +156,7 @@
   "patch_recreates_exact_tree": true,
   "patch_sha256": "6a37abc8576366b5527c3d581bc0eb8fd7659d136622f794ea5375a55c29546b",
   "pending": [
-    "Actual worker/model coverage and full 9B strict parity at unchanged tolerances"
+    "Passing full9B trainer/sampler numerical qualification; norm-only variant does not resolve the discrepancy"
   ],
   "prerequisite": "HIDDEN_OBSERVER_PIN.json",
   "review": {
