@@ -48,7 +48,10 @@ pass; live GPU integration and optimizer completion need separate evidence.
 
 For numerical failures, the [attention diagnostic](ATTENTION_DIAGNOSTIC.md)
 captures actual operands and requires exact native replay before comparing
-kernels. Its CPU checks pass; GPU execution is pending.
+kernels. [TensorWave capture and replay passed](../../qualification/prime_rl/tensorwave/ATTENTION_DIAGNOSTIC_20261218.md);
+full-model numerical parity still fails. The separate
+[matched-attention driver](MATCHED_ATTENTION_DRIVER.md) prepares a controlled
+layer-zero intervention; its native GPU validation is pending.
 
 The [prepared runtime candidate](PREPARED_RUNTIME.md) combines preparation and
 both diagnostics in one reproducible patch against a pinned upstream checkout.

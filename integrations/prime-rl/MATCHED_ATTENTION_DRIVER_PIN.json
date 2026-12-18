@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "kind": "native_matched_attention_driver",
+  "status": "cpu_verified_gpu_pending",
+  "actual_gpu_execution": false,
+  "runtime_qualified": false,
+  "default_enabled": false,
+  "runtime_deployed": false,
+  "native_repository": "https://github.com/LumiOpen/prime-rl",
+  "native_base": "e4f562a7514d77dc5f4e527656df5ae712d35583",
+  "native_commit": "c878cce3222f0640596a063d268b28286d7c7b81",
+  "native_tree": "c8c067548c44f45730d21f960911079334f00e04",
+  "patch": "matched-attention-driver.patch",
+  "patch_sha256": "191b98ffd178e5fa8726702983e8b19ff0c7917a15e84b9183c0c431372ef641",
+  "exact_tree_recreated": true,
+  "apply_after": [
+    "prepared-runtime.patch",
+    "matched-attention-core.patch"
+  ],
+  "source_sha256": {
+    "docs/advanced.md": "696ef9046fb95e069ae3f0e1cbd9b99c3c67478de008c36315e2bcde9f48e65f",
+    "examples/diagnostics/matched-attention-request.json": "15e0e909f778508218fd41bc4ccaf1fe6e9c100eb45c66de52bf0d402168849d",
+    "skills/training/start-run/SKILL.md": "9e93285a79c18e3db43aaa447db7baf30958fae5dd26a017e469002667eec944",
+    "src/prime_rl/inference/vllm/server.py": "561d820702a1a94b34e15f334a87038882b9ae913b81f344ccacdb1a2b4c2d93",
+    "src/prime_rl/inference/vllm/worker/matched_attention.py": "0cbce48c56e8a821eb835f4a765822d4fd57ac44efa8cf231581907afad88732",
+    "src/prime_rl/utils/attention_observer.py": "be449a9ab9c1dfa88d87cc5f8dbdfac069f0b1281cd3a77eb3b781110aa8273d",
+    "src/prime_rl/utils/hidden_observer.py": "3adb534f5e3be666c6e2c95344a28e16142871dded1ab798aa01de42e3b61867",
+    "src/prime_rl/utils/matched_attention_driver.py": "04a767710f3c058dcd540b6838e210e4fa2243e9e8cb351c93837ec7648c4e1c",
+    "src/prime_rl/utils/matched_attention_live.py": "340526f809a60192f8e3feef60066ce9f8cd9ff522d6b3a72ff880781f3b390a",
+    "src/prime_rl/utils/parity_capture.py": "c0b4aef1d62a43442086e4a1edbe27307db0ba2fd196ea8719a68e340714fd97",
+    "src/prime_rl/utils/parity_smoke.py": "b99c639cc0f47824f4c2971856034272fe6c0e108af0a7b483a5ef363f594527",
+    "tests/unit/test_hidden_observer.py": "fa0fec8f721a831a7b2e428e9763905dcb4e83e5ca56222a1248a79ab3cb9bf2",
+    "tests/unit/test_matched_attention_driver.py": "212f3792a219c07a4adb827c5745192a5f5b2dcf0abe4906850059ed7a4cc16c",
+    "tests/unit/test_matched_attention_live.py": "86188c97f58e13c0cac7a29e45b16abec7ef8d0edcca51cfe357138b1ec22956",
+    "tests/unit/test_parity_smoke.py": "25bb4150f8362dc8d369679551822cff7f2816f052957342d40d51a0f1bf5cc4"
+  },
+  "validation": {
+    "cpu_tests_passed": 436,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "by_module": {
+      "tests.unit.test_attention_replay": 48,
+      "tests.unit.test_hidden_observer": 27,
+      "tests.unit.test_matched_attention_driver": 75,
+      "tests.unit.test_matched_attention_live": 46,
+      "tests.unit.test_matched_attention_probe": 66,
+      "tests.unit.test_parity_smoke": 52,
+      "tests.unit.test_prepare_components": 48,
+      "tests.unit.test_prepare_rl": 27,
+      "tests.unit.test_rl_observation": 47
+    },
+    "junit_sha256": "cb33e10dbbe10152e487d012807fb774b3f12935c3389a83d619f98e299497d8",
+    "test_log_sha256": "422b4e60ba00771801a4333b9c5830d8700bfa23812d0ffb513a87af731a4e9c",
+    "ruff": "passed",
+    "git_diff_check": "passed",
+    "independent_final_delta_passed": 20,
+    "command": "PYTHONPATH=src:packages/prime-rl-configs/src uv run python -m pytest --noconftest tests/unit/test_matched_attention_driver.py tests/unit/test_matched_attention_live.py tests/unit/test_matched_attention_probe.py tests/unit/test_attention_replay.py tests/unit/test_hidden_observer.py tests/unit/test_parity_smoke.py tests/unit/test_rl_observation.py tests/unit/test_prepare_rl.py tests/unit/test_prepare_components.py -q",
+    "cpu_scope": "Native CPU code and explicitly simulated kernel/process boundaries; no imported GPU worker or native GPU dispatch qualification",
+    "retained_initial_attempt": {
+      "outcome": "test collection failed: config package source missing from test PYTHONPATH",
+      "log_sha256": "296f4d6ec4fe6cfe0132369829f8648870c7ca88beb6b108034528684d4656e7",
+      "correction": "Include both native source roots; no production code changed to repair test invocation"
+    },
+    "historical_prepare_only": {
+      "passed": true,
+      "original_native_commit": "df06bf89cfdeb85494761312a837ff87f03c76fa",
+      "gpu_execution": false,
+      "historical_context_qualified": false,
+      "receipt_sha256": "1903ddedb48bb323c92a587f8d9326bfb6dbd60a65684eed1422004f0e51ec55",
+      "scope": "Exact c878cce candidate; real retained capture layout, source and sampling inputs; no GPU execution or historical context qualification"
+    }
+  },
+  "review": {
+    "independent_receipt_sha256": "2ddc6a7f1177354eab1b53d0ada08b55c28a54244c4345419cb16be657262048",
+    "verdict": "accepted_for_local_diagnostic_packaging_only",
+    "opus_model": "claude-opus-5-5",
+    "opus_effort": "high",
+    "complete_targeted_review": true,
+    "opus_receipt_sha256": "914a9e1f2ae9bbd07108879f3faefd3dccfcc1b0b77ac430e06f1e6a4593f3e4",
+    "opus_review_sha256": "81b03ac71f7e290c5a096c5376df459ac19e4bc88638fb3770cb8c4ed3db1f3d",
+    "prior_incomplete_reviews_retained": true,
+    "disposition": "../../docs/reviews/matched-attention-driver.md",
+    "disposition_sha256": "1b13f0e55dda1375e70c60bed226d488f91a4104b05e0c6b4aead37e774228cc",
+    "plan_sha256": "1d3b60912aff63253d395f4f32096d87dea387e5dcf869f6d7358e2d20853881",
+    "plan_amendment_sha256": "267de11a81f359a87202a607bd82e55ba5c6b2a5ec810ed97ebab5fd21f0851c",
+    "cache_counterexample_before_sha256": "5b5ce0b671da8d1f2603254e028072e6308f7720043a3e99e6c958d87c964e29",
+    "cache_counterexample_after_sha256": "98719d7d13e3cf2cddf91d298bfae2cd5d54c746faeb2065ceff9d36cff76488",
+    "kv_update_order_source_review_sha256": "f7cc645f129d50423bee19cadbe4bc6329a4d781957c8b4378b7e24504742fbf",
+    "fa2_dispatch_source_review_sha256": "b9aa2617ef06ab6ceeeb0381755f29503337107563936180032893524e0432b5"
+  },
+  "documentation": {
+    "model": "gemini-4-neon",
+    "reasoning_effort": "high",
+    "guide": "MATCHED_ATTENTION_DRIVER.md",
+    "guide_sha256": "21f45d185f984a0eb876686972a979ef17ee1720b8bce256c538d1b5a0b6e468",
+    "response_sha256": "d8fea06b9de839263b8aed45bb87888462343f4337fdd0c5434406e891fb3410",
+    "disposition": "Keep advanced diagnostics out of everyday README; added request example and corrected native-local references/review status"
+  },
+  "original_source_evidence": {
+    "file": "../../qualification/prime_rl/tensorwave/attention-diagnostic-20261218.json",
+    "sha256": "22c4a92ed715bc42cd84e3f1a81246eb5b53007e046dd909dd168d537774db3d",
+    "native_commit": "df06bf89cfdeb85494761312a837ff87f03c76fa",
+    "source_files_verified": 2290,
+    "bundle_sha256": "02121a38bc25fbdc71542bf40e2e3a59d6c9ce74fa35c9c413af9519578616e1",
+    "capture_archive_sha256": "d9afe355e31c81b9b05c2aab8a1a2bd5b00e8175543fc38e0c4735edfc876167",
+    "independent_raw_capture_audit_sha256": "d2ccd2bdcea26e17849b5a382989678b68ea8b93834c93e3a9a6d76fd21ab077",
+    "scope": "Retained independent source/runtime audit accompanies declared producer revision; it does not supply missing historical execution-context fields"
+  },
+  "scope": [
+    "Fixed-only protocol separate from ordinary three-phase parity",
+    "Fresh ordinary-path context required; historical unknown stays unknown",
+    "Original FP32 optimization/reduction, BF16 computation and numerical thresholds preserved",
+    "One owned attempt, same loaded sampler, cache/request/receipt joins and rollback",
+    "Raw cache and output provenance retained separately from logical consumed-value comparisons",
+    "Honest simulated callback evidence crosses real assembly with native qualification false"
+  ],
+  "pending": [
+    "Fresh enriched ordinary baseline in the pinned GPU runtime",
+    "Native FSDP repetition/reshard, installed worker API, FA2/Triton dispatch and output-buffer checks",
+    "Intervention controls and ordinary-path equivalence on actual GPUs",
+    "Complete numerical parity and ordinary backward/update/export qualification"
+  ],
+  "current_runtime": "PREPARED_RUNTIME_PIN.json remains df06bf8; no qualification inherited by this additive candidate",
+  "execution_status": "LUMI paused; this candidate used local CPU work only"
+}

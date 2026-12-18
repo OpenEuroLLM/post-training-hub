@@ -28,11 +28,17 @@ data/reward checks also pass. The initial Unix-socket-path failure remains retai
 alongside the corrected site binding. See the
 [TensorWave ledger](../qualification/prime_rl/tensorwave/README.md).
 
-A separate [layer-zero diagnostic core](../integrations/prime-rl/MATCHED_ATTENTION_CORE.md)
-now passes 141 independently reproduced CPU tests. It checks the exact operands,
-scored positions, output selection and repeat controls needed for the next
-experiment. The additive patch reproduces native tree `b8adeab`; it is not
-deployed, and the native driver and GPU validation remain pending.
+A separate [fixed-forward diagnostic driver](../integrations/prime-rl/MATCHED_ATTENTION_DRIVER.md)
+is now implemented at native `c878cce`, with **436 passing CPU tests** across its
+contracts and existing preparation, observation and parity regressions. Its
+additive patch reproduces tree `c8c0675`; the accepted layer-zero core remains
+unchanged. The [review](reviews/matched-attention-driver.md) records Opus findings,
+independent checks and Neon's concise guide. Real CPU wrapper/core artifacts now
+cross the collector with simulation visible and native qualification false.
+Process shutdown, duplicate-attempt ownership, cache comparisons and original
+source/sampling joins have dedicated regressions. This candidate is not deployed
+or GPU-qualified. A fresh ordinary capture must supply the execution context
+needed to interpret an intervention; historical missing facts remain unknown.
 
 Fresh [Terra/Luna decision trials](reviews/attention-decision-trials.md) against
 `fd1de38` both reject ordinary RL despite exact replays and passing pooled metrics.

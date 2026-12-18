@@ -485,6 +485,20 @@ must not be called exact distribution KL. Intentional old-policy rollouts during
 RL are separately versioned and measured against their declared lag policy.
 CPU faults and shims qualify the checker, not numerical GPU agreement.
 
+An optional native fixed-forward intervention diagnostic uses a separate plan and
+result from the three-phase parity qualification. It retains native, alternative
+and consumed outputs separately and compares repeated trainer, native sampler,
+shadow, intervention and rollback forwards on identified inputs. Interpretation
+requires unchanged loaded weights, request/cache joins, stable controls and an
+observed match to the ordinary trainer and sampler paths. Missing execution
+context requires a fresh ordinary capture; historical records stay unchanged.
+Repeat comparisons use validated consumed logical KV values while retaining raw
+physical placement and unused cache bytes for audit. Numerical limits remain
+unchanged. Simulated callbacks cross the same evidence boundary with simulation
+visible and native callback qualification false. The
+[native driver pin](../integrations/prime-rl/MATCHED_ATTENTION_DRIVER_PIN.json)
+identifies its focused CPU checks and remaining GPU validation.
+
 ## 6. Evaluation and decisions (E01–E08)
 
 E01: retain submitted, resolved, and runtime-effective layers; import never
