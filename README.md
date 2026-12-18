@@ -1,37 +1,37 @@
 # OpenEuroLLM Post-Training Hub
 
-This repository keeps post-training run configurations—model pins and native training settings—in small YAML files under `models/`, while domain trainers handle execution.
+A lightweight hub for post-training experiments. Native SFT and RL configs live in small, dated directories under `models/`. Domain trainers run the jobs; `./hub sft` handles SFT launch, recovery, and run evidence.
 
-## Everyday SFT run
+## Run SFT on a cluster
 
-From a checkout on a cluster with an active Slurm allocation (`SLURM_JOB_ID`), a private JSON bindings preset, and a reviewed `.jsonl` dataset:
+From a checkout with an active Slurm allocation (`SLURM_JOB_ID`), a private bindings preset for your cluster and local model assets, and a reviewed Prelude Phase 1 JSONL subset:
 
 ```bash
-./hub sft run models/prelude/next/sft/baseline \
+./hub sft run models/prelude/next/sft/2026-12-18-export-chain \
   --bindings /private/prelude-lumi.json \
   --data /private/reviewed.jsonl \
   --allocation "$SLURM_JOB_ID"
 ```
 
-`./hub` runs with system Python 3.11+—no `uv sync` or virtualenv is needed on the cluster, and the native container supplies training dependencies.
+`2026-12-18-export-chain` is a four-step walkthrough of the actual 9.09B stack; the full Stage 1 candidate is separate. `./hub` runs on system Python 3.11+ with no cluster virtualenv or `uv sync`, and never downloads assets, reserves allocations, or uploads outputs.
 
-`run` validates your inputs, creates a fresh attempt directory, launches the native trainer on your allocation, waits for completion, and retains logs, metrics, and checkpoint locations. Check the printed model, dataset, and site paths at startup: your bindings preset selects local model assets as well as site settings, and nothing is downloaded automatically.
-
-## Status and recovery
+## Track and recover runs
 
 - **Check progress and logs:** `./hub sft status <attempt-dir>`
-- **Resume an interrupted run:** `./hub sft resume <attempt-dir> --allocation "$SLURM_JOB_ID"` (creates a new attempt using the original science, data, site, and world size)
-- **Finish delayed collection:** `./hub sft finish <attempt-dir> --allocation "$SLURM_JOB_ID"` (observes and collects only; never launches training; inspect manually if a hard-killed controller left missing process evidence)
+- **Resume an interrupted run:** `./hub sft resume <attempt-dir> --allocation "$SLURM_JOB_ID"`
+- **Collect delayed outputs:** `./hub sft finish <attempt-dir> --allocation "$SLURM_JOB_ID"`
 
-## Scope
+## Current status
 
-The training path streams UTF-8 JSONL inputs without fixed row-count or file-size caps, rejecting over-context assistant prefixes rather than silently truncating them. The `baseline` recipe is a 2-step fixture; the [real-scale Prelude candidate](models/prelude/next/sft/prelude-v01-scale/README.md) is separate and not yet GPU-qualified. These SFT commands never reserve Slurm allocations, auto-evaluate checkpoints, or upload outputs.
+- **SFT:** `2026-12-18-export-chain` completed on 9.09B on LUMI (4 steps, exports at 2 and 4; independent readback/eval pending). Dense 64K training, recovery, and readback passed on 1-node TensorWave and 2-node LUMI; the full scientific schedule is not yet qualified.
+- **RL:** Native RL is authored separately. Historical LUMI RL is recovered and 13 CPU imports pass; GPU parity, reward, update, and export are still in progress.
 
 ## Where to go next
 
-- **First time on a cluster?** [Cluster setup](docs/CLUSTER_SETUP.md)
-- **Authoring experiments, resuming, and PR review:** [Prelude next guide](models/prelude/next/README.md)
-- **Real-scale Prelude candidate:** [Prelude Stage 1 scale candidate](models/prelude/next/sft/prelude-v01-scale/README.md)
-- **Historical Prelude v0.1 and RLVR:** [models/prelude/v0.1](models/prelude/v0.1/README.md)
+- **Authoring Prelude experiments:** [Prelude next guide](models/prelude/next/README.md)
+- **First time on a cluster:** [Cluster setup](docs/CLUSTER_SETUP.md)
+- **Full Stage 1 SFT candidate:** [Prelude Stage 1 scale candidate](models/prelude/next/sft/prelude-v01-scale/README.md)
+- **PR and evidence workflow:** [Collaboration](docs/COLLABORATION.md)
 - **Offline CPU walkthrough:** [CPU workflow](docs/CPU_WORKFLOW.md)
-- **Reference and lower-level CLI (`check`/`prepare`/`collect`):** [Reference](docs/REFERENCE.md)
+- **Historical Prelude v0.1 and RLVR:** [models/prelude/v0.1](models/prelude/v0.1/README.md)
+- **CLI reference (`check`/`prepare`/`collect`):** [Reference](docs/REFERENCE.md)

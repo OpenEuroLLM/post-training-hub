@@ -1,62 +1,55 @@
 # Prelude: next
 
-Start new SFT experiments from [`sft/baseline/`](sft/baseline/run.yaml) (a 2-step fixture). You do not need to configure RLVR, evaluation, or release campaigns to run SFT. For real-scale work, see the [Stage 1 scale candidate](sft/prelude-v01-scale/README.md) and [LUMI qualification runbook](../../../docs/MORNING_LUMI.md).
+Post-training experiments for the next Prelude line live here as dated, tagged directories (`YYYY-MM-DD-tag`; see [NAMING.md](NAMING.md)). Native SFT and RL configs are authored separately—you do not need RL, evaluation, or release wiring to run SFT.
 
-## Before you start
-
-To run on a cluster, you need:
+## Prerequisites
 
 - An active Slurm allocation (`SLURM_JOB_ID`).
-- A private JSON bindings preset pointing to your local model assets, site paths, container, and scheduler settings ([Cluster setup](../../../docs/CLUSTER_SETUP.md)). Assets are never auto-downloaded.
-- A reviewed UTF-8 conversational `.jsonl` dataset. Preparation streams records without fixed row or file-size caps (memory scales with the largest record) and rejects over-context assistant prefixes rather than silently truncating them.
+- A private bindings JSON pointing to your cluster paths, container, and local model assets ([Cluster setup](../../../docs/CLUSTER_SETUP.md)). Assets are never auto-downloaded.
+- A local reviewed UTF-8 JSONL dataset matching the run’s `source.yaml`. The example below uses a Prelude Phase 1 subset; [source authoring](../../../docs/SOURCE_INTERFACE.md) covers other formats.
 
-`./hub` uses system Python 3.11+ stdlib; the native container provides training dependencies, so no `uv sync` or virtualenv is needed on the cluster.
+`./hub` runs with system Python 3.11+ on the cluster (the native container supplies training dependencies, so no virtualenv or `uv sync` is needed).
 
-## Authoring and running an experiment
+## SFT layout and quickstart
 
-Each SFT run directory contains three files:
+Each SFT directory keeps the run and its inputs together:
 
-| File | What it controls |
+| File | Controls |
 |---|---|
-| `run.yaml` | Run name, owner, and native trainer refs |
+| `run.yaml` | Experiment name, owner, and native trainer refs |
 | `model.yaml` | Base model, tokenizer, and chat template pins |
-| `train.yaml` | Native training settings (edit hyperparameters here; baseline is 2 steps) |
+| `train.yaml` | Native training hyperparameters |
+| `source.yaml` | Input format and field mapping for schema-2 runs |
 
-Copy `sft/baseline/`, use a [date plus descriptive tags](NAMING.md) for the directory and `name` in `run.yaml`, and edit `train.yaml`:
-
-```bash
-cp -r models/prelude/next/sft/baseline models/prelude/next/sft/2026-12-18-new-mix
-```
-
-Launch the run (passing either the run directory or `run.yaml`):
+To exercise real 9.09B SFT and checkpoint export, run [`sft/2026-12-18-export-chain/`](sft/2026-12-18-export-chain/run.yaml) against your local reviewed data:
 
 ```bash
-./hub sft run models/prelude/next/sft/2026-12-18-new-mix \
+./hub sft run models/prelude/next/sft/2026-12-18-export-chain \
   --bindings /private/prelude-lumi.json \
   --data /private/reviewed.jsonl \
   --allocation "$SLURM_JOB_ID"
 ```
 
-Verify the printed model, dataset, and site summary at startup—both `--bindings` and `--data` are scientific inputs.
+This bounded 4-step walkthrough completed on LUMI (with inference exports at steps 2 and 4 on 2 reviewed Phase 1 rows under experiment-only license disposition; independent export readback and eval are still pending). Its data review is scoped to that experiment; it does not approve a training corpus.
 
-## Status, resuming, and finishing
+## Authoring a new SFT experiment
 
-- **Check status and logs:** `./hub sft status <attempt-dir>`
-- **Resume an interrupted run:**
-  ```bash
-  ./hub sft resume <attempt-dir> --allocation "$SLURM_JOB_ID"
-  ```
-  `resume` creates a new attempt preserving the original run's science, dataset, site, and world size. Do not edit continuation fields in your bindings file. If you change hyperparameters, data, or parent weights, start a new run directory instead.
-- **Finish delayed collection:**
-  ```bash
-  ./hub sft finish <attempt-dir> --allocation "$SLURM_JOB_ID"
-  ```
-  `finish` only observes the original step and collects outputs; it never launches training. If the controller was hard-killed before recording process evidence, inspect the step manually before recovering.
+Copy a working run directory, give it a dated tag, update `name` in `run.yaml`, and edit `train.yaml`. If you change the data, update `source.yaml` and replace the copied `data-selection.json` with [your own data review](../../../docs/DATASET_REVIEW.md):
 
-## Next steps
+```bash
+cp -r models/prelude/next/sft/2026-12-18-export-chain models/prelude/next/sft/2026-12-18-new-mix
+```
 
-- **RL:** The [dated Nibbling adaptation](rl/2026-12-18-nibble-rl/README.md) starts from released SFT v0.1 and has independently prepared teacher and distillation configs. Native CPU validation is complete; GPU qualification is pending.
-- **Evaluation:** These SFT commands never reserve allocations, auto-evaluate, or upload outputs. Evaluate collected checkpoints separately with `oellm-eval`.
-- **PR review:** Commit your run directory (`run.yaml`, `model.yaml`, `train.yaml`) and keep private bindings and datasets outside Git ([Collaboration](../../../docs/COLLABORATION.md)).
-- **Advanced CLI:** Installed `uv run hub` supports YAML bindings and lower-level `check`/`prepare`/`collect` commands ([Native integration](../../../docs/NATIVE_INTEGRATION.md), [Reference](../../../docs/REFERENCE.md)).
-- **Prior results and legacy paths:** A tiny synthetic two-node LUMI baseline passed separately ([results](../../../qualification/lumi/two_node/RESULTS.md)); real-scale and public-interface GPU qualification are tracked in the [LUMI runbook](../../../docs/MORNING_LUMI.md). Historical Prelude v0.1 and RLVR recipes live under [`models/prelude/v0.1/`](../v0.1/README.md).
+Pass either the run directory or `run.yaml` to `./hub sft run` (and to `check`/`prepare` when using the lower-level CLI). Check the printed model, dataset, and site paths at startup.
+
+## Status, resume, and finish
+
+- **Status and logs:** `./hub sft status <attempt-dir>`
+- **Resume an interrupted run:** `./hub sft resume <attempt-dir> --allocation "$SLURM_JOB_ID"` (creates a new attempt with the original science, data, site, and topology; start a new run directory if you change inputs or hyperparameters)
+- **Finish delayed collection:** `./hub sft finish <attempt-dir> --allocation "$SLURM_JOB_ID"` (collects outputs from the existing step without launching training)
+
+## Scale candidate, RL, and next steps
+
+- **Stage 1 scale candidate:** [`sft/prelude-v01-scale/`](sft/prelude-v01-scale/README.md) holds the full-budget proposal and staged probes. Dense 64K training, recovery, and readback passed on 1-node TensorWave and 2-node LUMI; the full scientific schedule is not yet qualified.
+- **RL:** Authored separately under `rl/`, starting with [`rl/2026-12-18-nibble-rl/`](rl/2026-12-18-nibble-rl/README.md). Historical LUMI RL is recovered and 13 current CPU imports pass; GPU parity, reward, update, and export are still in progress.
+- **Evaluation, PRs, and reference:** Evaluate exported checkpoints separately with `oellm-eval`. See [Collaboration](../../../docs/COLLABORATION.md) for the branch, PR, and evidence loop; [Native integration](../../../docs/NATIVE_INTEGRATION.md) and [Reference](../../../docs/REFERENCE.md) for lower-level CLI (`check`/`prepare`/`collect`); and [`models/prelude/v0.1/`](../v0.1/README.md) for historical recipes.
