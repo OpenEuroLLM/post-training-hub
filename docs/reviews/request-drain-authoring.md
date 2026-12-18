@@ -23,5 +23,15 @@ Pre-trial offline checks passed native replay, 13 negatives, sibling preservatio
 
 Existing `combined_authoring_trial` replay and `agent_lab` isolation were reused through a private scenario adapter (not yet in the public runner). Each actor ran in a separate networkless `bubblewrap` workspace with fresh one-message initial history, `store: false`, host-side model calls, read-only frozen code and a writable synthetic fixture workspace, and no credentials, GPUs, or oracle access. Replay proves file compatibility and observed invocation, not cryptographic producer authentication.
 
+A subsequent [public scenario](../../qualification/prime_rl/request_drain_authoring_trial.py)
+now reuses that runner. Its `--help` lists the explicit native checkout, revision,
+CPU environment and fresh output directory; `--smoke-only` needs no model calls.
+The portable version passes 57 focused tests and actual native preparation/replay
+with 16 negative controls, preserved recovery, import isolation and fresh shared
+UUIDs. It requires byte-identical observation IDs across roles and agreement with
+the selected effective bundle. These mechanical checks do not inherit the private
+trials' live grades; independent reading still assesses the player's handoff and
+command history.
+
 - **Source pins**: Hub `dc54f28a984ce2133c58d1971005871bf5a4cd1f` · Native `d09e3f0b34f504327f93b6d98423de1dd0fed720`
 - **Private SHA-256 receipts**: Root review `1ef8752ef7aba8765811b3a4e48eddb3de80f9c481a6055986bbd73e327809e3` · Controller `72cd40b46404e4140cea72df7118fdcca8eb65261634206e1f377fc0ba6bf43c` · Grader regression `c980521f3ec55f7dedf90f5488072ec92bc39834f6ebc544eaea5348e96e0946`
