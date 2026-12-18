@@ -17,6 +17,8 @@ def _need(condition, message, location):
 
 def _run(path):
     path = Path(path)
+    if path.is_dir():
+        path = path / "run.yaml"
     path = path.parent.resolve() / path.name
     authored, authored_pin = load_pinned_mapping(path)
     names = {"schema_version", "kind", "name", "model", "owner", "native_config"}

@@ -33,8 +33,10 @@ def standalone(native):
     return root / "run.yaml", binding, output
 
 
-def test_independent_run_needs_only_three_authored_files(standalone, tmp_path, capsys, monkeypatch):
+@pytest.mark.parametrize("use_directory", [False, True])
+def test_independent_run_needs_only_three_authored_files(standalone, tmp_path, capsys, monkeypatch, use_directory):
     path, binding, output = standalone
+    argument = path.parent if use_directory else path
     # Remove all campaign machinery, including its native file: the run must
     # remain usable in isolation, not merely redirect to the old front door.
     home = path.parents[2]
@@ -43,7 +45,7 @@ def test_independent_run_needs_only_three_authored_files(standalone, tmp_path, c
     for folder in ("configs", "experiments", "release"):
         shutil.rmtree(home / folder)
     monkeypatch.chdir(tmp_path)
-    assert main(["sft", "check", str(path)]) == 0
+    assert main(["sft", "check", str(argument)]) == 0
     printed = capsys.readouterr().out
     assert "SFT run:" in printed and "Campaign:" not in printed
     assert "native producer validates" in printed and "No training" not in printed
@@ -51,7 +53,7 @@ def test_independent_run_needs_only_three_authored_files(standalone, tmp_path, c
     assert result["kind"] == "sft_run" and result["status"] == "authored_plan"
     assert result["ready_for_training"] is result["ready_for_release"] is False
     assert result["files"] == {name: file_entry(path.parent / name) for name in ("run.yaml", "model.yaml", "train.yaml")}
-    assert main(["sft", "prepare", str(path), "--bindings", str(binding), "--output", str(output)]) == 0
+    assert main(["sft", "prepare", str(argument), "--bindings", str(binding), "--output", str(output)]) == 0
     printed = capsys.readouterr().out
     assert "SFT run:" in printed and "No training or submission performed" in printed
     assert not (tmp_path / ".hub").exists()
