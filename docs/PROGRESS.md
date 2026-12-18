@@ -60,15 +60,23 @@ attempt rejected Prime-RL's changed pad-token metadata; a separate diagnostic
 attempt explicitly accepted that one difference. Both attempts remain retained.
 The export stays quarantined, with no promotion or descendant use. Numerical
 qualification and a passing complete chain remain open. Allocation **24599976**
-was released after the owned work completed; no new allocation is active.
+was released after the owned work completed.
 
 The [token and supervision audit](../qualification/prime_rl/lumi/RENDERER_ALIGNMENT_20261218.md)
 matches all 64 retained RL prompts against the released SFT template and checks
 the actual trained sequence IDs, positions and masks. This covers three distinct
-single-turn, nonthinking prompts; it does not establish packed-input semantics
-or the internal model math. The current investigation traces pretraining and
-conversion conventions and prepares direct layer observations to locate the
-remaining trainer/sampler discrepancy before changing scientific settings.
+single-turn, nonthinking prompts. The original 16 packed microbatches also match
+all 64 exported sequences, with no padding in this cohort and every real EOS
+supervised. Padded GPU execution and the internal model math remain separate.
+The [pretraining compatibility audit](../qualification/prime_rl/lumi/PRETRAINING_CONTRACT_20261218.md)
+found epsilon `1e-5` in the retained 256K training arguments and independent
+TensorBoard log, versus `1e-6` in its corresponding local/published HF config.
+Exact conversion mechanics and weight equivalence remain unverified; the
+released SFT baseline retains `1e-6`. The
+[offline capture comparison](../qualification/prime_rl/lumi/OFFLINE_PARITY_CONTROLS_20261218.md)
+finds exact trainer-score agreement at the selected positions across three
+launches, while sampler profiles differ. Direct normalization and hidden-vector
+observations are being prepared to locate the remaining discrepancy.
 
 Fresh Terra and Luna [combined-RL authoring trials](reviews/prime-combined-authoring.md)
 now pass scenario 3 mechanically and in independent transcript review. Earlier
