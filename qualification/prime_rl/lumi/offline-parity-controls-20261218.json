@@ -1,0 +1,1116 @@
+{
+  "schema_version": 2,
+  "kind": "retained_parity_cross_profile_analysis",
+  "simulation": false,
+  "scope": "Offline comparison of retained fixed-continuation GPU captures on original base-model SFT exports. No new GPU execution or qualification. Same checkpoint, tokens, positions, probability convention and selected mask verified per comparison.",
+  "quantile": "nearest_rank; for these short per-case cohorts p99 equals maximum; globally it is second-largest of114. These selected probes do not estimate a population tail.",
+  "unit": "natural-log probability (nats), not distribution KL",
+  "limitations": "Single sampler capture per profile/phase; configuration effects cannot be separated from run-to-run variability. Trainer exact equality is limited to the selected positions in these three launches. Both A(step2) and B(step4) are exports of the earlier base-model SFT walkthrough; neither is the released-SFT continuation.",
+  "comparisons": [
+    {
+      "changed_runtime_fields": [
+        {
+          "field": ".effective_config.native_trainer_config.tokenizer.name",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        }
+      ],
+      "left": "prelude9b-parity-v2-bundle",
+      "right": "prelude9b-parity-bf16-v3-bundle",
+      "phase": "fixed",
+      "role": "trainer",
+      "identity": {
+        "chat_template": "sha256:bf4017e976c7bc6edc9f69b0af80f033b656094e005cbf7e52838d2b92464a0d",
+        "checkpoint": "sha256:991a74e1e94662b5df49549bcbce6c6334a9546fd93693de6956114f21da837b",
+        "inputs": "sha256:c39a2eca849ec3a9eb29bfe55ab693ca5d30367b9c94e374ba6804fd7aa11ede",
+        "policy_version": 0,
+        "tokenizer": "sha256:415f15d5a0d212d3ae523900dffcc9f86997dd0192b0613a04fc02a171a0231f"
+      },
+      "global": {
+        "count": 114,
+        "mean_abs": 0.0,
+        "signed_mean_right_minus_left": 0.0,
+        "p99_nearest_rank": 0.0,
+        "max_abs": 0.0,
+        "exactly_equal_count": 114
+      },
+      "cases": {
+        "code": {
+          "count": 22,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 22
+        },
+        "english": {
+          "count": 30,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 30
+        },
+        "finnish": {
+          "count": 24,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 24
+        },
+        "math": {
+          "count": 38,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 38
+        }
+      }
+    },
+    {
+      "changed_runtime_fields": [
+        {
+          "field": ".effective_config.native_inference_config.enable_fp32_lm_head",
+          "left": true,
+          "right": false
+        },
+        {
+          "field": ".effective_config.native_inference_config.model.name",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        },
+        {
+          "field": ".effective_config.native_inference_config.output_dir",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        },
+        {
+          "field": ".effective_config.native_inference_config.vllm_extra.tokenizer",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        }
+      ],
+      "left": "prelude9b-parity-v2-bundle",
+      "right": "prelude9b-parity-bf16-v3-bundle",
+      "phase": "fixed",
+      "role": "sampler",
+      "identity": {
+        "chat_template": "sha256:bf4017e976c7bc6edc9f69b0af80f033b656094e005cbf7e52838d2b92464a0d",
+        "checkpoint": "sha256:991a74e1e94662b5df49549bcbce6c6334a9546fd93693de6956114f21da837b",
+        "inputs": "sha256:c39a2eca849ec3a9eb29bfe55ab693ca5d30367b9c94e374ba6804fd7aa11ede",
+        "policy_version": 0,
+        "tokenizer": "sha256:415f15d5a0d212d3ae523900dffcc9f86997dd0192b0613a04fc02a171a0231f"
+      },
+      "global": {
+        "count": 114,
+        "mean_abs": 0.014108570404412029,
+        "signed_mean_right_minus_left": 0.0007679916978527775,
+        "p99_nearest_rank": 0.05378246307373047,
+        "max_abs": 0.0637359619140625,
+        "exactly_equal_count": 0
+      },
+      "cases": {
+        "code": {
+          "count": 22,
+          "mean_abs": 0.01385267282074148,
+          "signed_mean_right_minus_left": 0.004215069115161896,
+          "p99_nearest_rank": 0.04708290100097656,
+          "max_abs": 0.04708290100097656,
+          "exactly_equal_count": 0
+        },
+        "english": {
+          "count": 30,
+          "mean_abs": 0.009979745245072991,
+          "signed_mean_right_minus_left": -0.0038064815065202615,
+          "p99_nearest_rank": 0.049651384353637695,
+          "max_abs": 0.049651384353637695,
+          "exactly_equal_count": 0
+        },
+        "finnish": {
+          "count": 24,
+          "mean_abs": 0.021371150001262624,
+          "signed_mean_right_minus_left": -0.0020345153752714396,
+          "p99_nearest_rank": 0.05378246307373047,
+          "max_abs": 0.05378246307373047,
+          "exactly_equal_count": 0
+        },
+        "math": {
+          "count": 38,
+          "mean_abs": 0.012929428070109631,
+          "signed_mean_right_minus_left": 0.004153745979573087,
+          "p99_nearest_rank": 0.0637359619140625,
+          "max_abs": 0.0637359619140625,
+          "exactly_equal_count": 0
+        }
+      }
+    },
+    {
+      "changed_runtime_fields": [
+        {
+          "field": ".effective_config.native_trainer_config.tokenizer.name",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        }
+      ],
+      "left": "prelude9b-parity-v2-bundle",
+      "right": "prelude9b-parity-bf16-v3-bundle",
+      "phase": "reloaded",
+      "role": "trainer",
+      "identity": {
+        "chat_template": "sha256:bf4017e976c7bc6edc9f69b0af80f033b656094e005cbf7e52838d2b92464a0d",
+        "checkpoint": "sha256:3f4a3782a16dce03717fb11f8d92853458d9271d93edc0d2fa62992ad476326a",
+        "inputs": "sha256:c39a2eca849ec3a9eb29bfe55ab693ca5d30367b9c94e374ba6804fd7aa11ede",
+        "policy_version": 1,
+        "tokenizer": "sha256:415f15d5a0d212d3ae523900dffcc9f86997dd0192b0613a04fc02a171a0231f"
+      },
+      "global": {
+        "count": 114,
+        "mean_abs": 0.0,
+        "signed_mean_right_minus_left": 0.0,
+        "p99_nearest_rank": 0.0,
+        "max_abs": 0.0,
+        "exactly_equal_count": 114
+      },
+      "cases": {
+        "code": {
+          "count": 22,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 22
+        },
+        "english": {
+          "count": 30,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 30
+        },
+        "finnish": {
+          "count": 24,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 24
+        },
+        "math": {
+          "count": 38,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 38
+        }
+      }
+    },
+    {
+      "changed_runtime_fields": [
+        {
+          "field": ".effective_config.native_inference_config.enable_fp32_lm_head",
+          "left": true,
+          "right": false
+        },
+        {
+          "field": ".effective_config.native_inference_config.model.name",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        },
+        {
+          "field": ".effective_config.native_inference_config.output_dir",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        },
+        {
+          "field": ".effective_config.native_inference_config.vllm_extra.tokenizer",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        }
+      ],
+      "left": "prelude9b-parity-v2-bundle",
+      "right": "prelude9b-parity-bf16-v3-bundle",
+      "phase": "reloaded",
+      "role": "sampler",
+      "identity": {
+        "chat_template": "sha256:bf4017e976c7bc6edc9f69b0af80f033b656094e005cbf7e52838d2b92464a0d",
+        "checkpoint": "sha256:3f4a3782a16dce03717fb11f8d92853458d9271d93edc0d2fa62992ad476326a",
+        "inputs": "sha256:c39a2eca849ec3a9eb29bfe55ab693ca5d30367b9c94e374ba6804fd7aa11ede",
+        "policy_version": 1,
+        "tokenizer": "sha256:415f15d5a0d212d3ae523900dffcc9f86997dd0192b0613a04fc02a171a0231f"
+      },
+      "global": {
+        "count": 114,
+        "mean_abs": 0.015836850589390418,
+        "signed_mean_right_minus_left": -0.0008294280059839876,
+        "p99_nearest_rank": 0.09296655654907227,
+        "max_abs": 0.09483146667480469,
+        "exactly_equal_count": 0
+      },
+      "cases": {
+        "code": {
+          "count": 22,
+          "mean_abs": 0.013571783222935417,
+          "signed_mean_right_minus_left": 0.001772147010673176,
+          "p99_nearest_rank": 0.045645713806152344,
+          "max_abs": 0.045645713806152344,
+          "exactly_equal_count": 0
+        },
+        "english": {
+          "count": 30,
+          "mean_abs": 0.015032603671230996,
+          "signed_mean_right_minus_left": 0.0050338247849140315,
+          "p99_nearest_rank": 0.05781078338623047,
+          "max_abs": 0.05781078338623047,
+          "exactly_equal_count": 0
+        },
+        "finnish": {
+          "count": 24,
+          "mean_abs": 0.023807885629745822,
+          "signed_mean_right_minus_left": -0.009349861997179687,
+          "p99_nearest_rank": 0.09296655654907227,
+          "max_abs": 0.09296655654907227,
+          "exactly_equal_count": 0
+        },
+        "math": {
+          "count": 38,
+          "mean_abs": 0.012748799237765764,
+          "signed_mean_right_minus_left": -0.0015831600666340244,
+          "p99_nearest_rank": 0.09483146667480469,
+          "max_abs": 0.09483146667480469,
+          "exactly_equal_count": 0
+        }
+      }
+    },
+    {
+      "changed_runtime_fields": [
+        {
+          "field": ".effective_config.native_trainer_config.tokenizer.name",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        }
+      ],
+      "left": "prelude9b-parity-bf16-v3-bundle",
+      "right": "prelude9b-parity-bf16-tp1-v4-bundle",
+      "phase": "fixed",
+      "role": "trainer",
+      "identity": {
+        "chat_template": "sha256:bf4017e976c7bc6edc9f69b0af80f033b656094e005cbf7e52838d2b92464a0d",
+        "checkpoint": "sha256:991a74e1e94662b5df49549bcbce6c6334a9546fd93693de6956114f21da837b",
+        "inputs": "sha256:c39a2eca849ec3a9eb29bfe55ab693ca5d30367b9c94e374ba6804fd7aa11ede",
+        "policy_version": 0,
+        "tokenizer": "sha256:415f15d5a0d212d3ae523900dffcc9f86997dd0192b0613a04fc02a171a0231f"
+      },
+      "global": {
+        "count": 114,
+        "mean_abs": 0.0,
+        "signed_mean_right_minus_left": 0.0,
+        "p99_nearest_rank": 0.0,
+        "max_abs": 0.0,
+        "exactly_equal_count": 114
+      },
+      "cases": {
+        "code": {
+          "count": 22,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 22
+        },
+        "english": {
+          "count": 30,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 30
+        },
+        "finnish": {
+          "count": 24,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 24
+        },
+        "math": {
+          "count": 38,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 38
+        }
+      }
+    },
+    {
+      "changed_runtime_fields": [
+        {
+          "field": ".effective_config.distributed_layout.processes",
+          "left": 4,
+          "right": 1
+        },
+        {
+          "field": ".effective_config.native_inference_config.model.name",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        },
+        {
+          "field": ".effective_config.native_inference_config.output_dir",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        },
+        {
+          "field": ".effective_config.native_inference_config.parallel.tp",
+          "left": 4,
+          "right": 1
+        },
+        {
+          "field": ".effective_config.native_inference_config.vllm_extra.tokenizer",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        },
+        {
+          "field": ".effective_config.tp_size",
+          "left": 4,
+          "right": 1
+        }
+      ],
+      "left": "prelude9b-parity-bf16-v3-bundle",
+      "right": "prelude9b-parity-bf16-tp1-v4-bundle",
+      "phase": "fixed",
+      "role": "sampler",
+      "identity": {
+        "chat_template": "sha256:bf4017e976c7bc6edc9f69b0af80f033b656094e005cbf7e52838d2b92464a0d",
+        "checkpoint": "sha256:991a74e1e94662b5df49549bcbce6c6334a9546fd93693de6956114f21da837b",
+        "inputs": "sha256:c39a2eca849ec3a9eb29bfe55ab693ca5d30367b9c94e374ba6804fd7aa11ede",
+        "policy_version": 0,
+        "tokenizer": "sha256:415f15d5a0d212d3ae523900dffcc9f86997dd0192b0613a04fc02a171a0231f"
+      },
+      "global": {
+        "count": 114,
+        "mean_abs": 0.02452535164928505,
+        "signed_mean_right_minus_left": -0.004625426650786642,
+        "p99_nearest_rank": 0.11739730834960938,
+        "max_abs": 0.1260843276977539,
+        "exactly_equal_count": 0
+      },
+      "cases": {
+        "code": {
+          "count": 22,
+          "mean_abs": 0.03536451066082174,
+          "signed_mean_right_minus_left": -0.007467338307337327,
+          "p99_nearest_rank": 0.10397911071777344,
+          "max_abs": 0.10397911071777344,
+          "exactly_equal_count": 0
+        },
+        "english": {
+          "count": 30,
+          "mean_abs": 0.02141359817663518,
+          "signed_mean_right_minus_left": 0.006529612647136673,
+          "p99_nearest_rank": 0.1260843276977539,
+          "max_abs": 0.1260843276977539,
+          "exactly_equal_count": 0
+        },
+        "finnish": {
+          "count": 24,
+          "mean_abs": 0.03100601094774902,
+          "signed_mean_right_minus_left": -0.0025904016414036355,
+          "p99_nearest_rank": 0.11601018905639648,
+          "max_abs": 0.11601018905639648,
+          "exactly_equal_count": 0
+        },
+        "math": {
+          "count": 38,
+          "mean_abs": 0.01661364856408909,
+          "signed_mean_right_minus_left": -0.01307199830128076,
+          "p99_nearest_rank": 0.11739730834960938,
+          "max_abs": 0.11739730834960938,
+          "exactly_equal_count": 0
+        }
+      }
+    },
+    {
+      "changed_runtime_fields": [
+        {
+          "field": ".effective_config.native_trainer_config.tokenizer.name",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        }
+      ],
+      "left": "prelude9b-parity-bf16-v3-bundle",
+      "right": "prelude9b-parity-bf16-tp1-v4-bundle",
+      "phase": "reloaded",
+      "role": "trainer",
+      "identity": {
+        "chat_template": "sha256:bf4017e976c7bc6edc9f69b0af80f033b656094e005cbf7e52838d2b92464a0d",
+        "checkpoint": "sha256:3f4a3782a16dce03717fb11f8d92853458d9271d93edc0d2fa62992ad476326a",
+        "inputs": "sha256:c39a2eca849ec3a9eb29bfe55ab693ca5d30367b9c94e374ba6804fd7aa11ede",
+        "policy_version": 1,
+        "tokenizer": "sha256:415f15d5a0d212d3ae523900dffcc9f86997dd0192b0613a04fc02a171a0231f"
+      },
+      "global": {
+        "count": 114,
+        "mean_abs": 0.0,
+        "signed_mean_right_minus_left": 0.0,
+        "p99_nearest_rank": 0.0,
+        "max_abs": 0.0,
+        "exactly_equal_count": 114
+      },
+      "cases": {
+        "code": {
+          "count": 22,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 22
+        },
+        "english": {
+          "count": 30,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 30
+        },
+        "finnish": {
+          "count": 24,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 24
+        },
+        "math": {
+          "count": 38,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 38
+        }
+      }
+    },
+    {
+      "changed_runtime_fields": [
+        {
+          "field": ".effective_config.distributed_layout.processes",
+          "left": 4,
+          "right": 1
+        },
+        {
+          "field": ".effective_config.native_inference_config.model.name",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        },
+        {
+          "field": ".effective_config.native_inference_config.output_dir",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        },
+        {
+          "field": ".effective_config.native_inference_config.parallel.tp",
+          "left": 4,
+          "right": 1
+        },
+        {
+          "field": ".effective_config.native_inference_config.vllm_extra.tokenizer",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        },
+        {
+          "field": ".effective_config.tp_size",
+          "left": 4,
+          "right": 1
+        }
+      ],
+      "left": "prelude9b-parity-bf16-v3-bundle",
+      "right": "prelude9b-parity-bf16-tp1-v4-bundle",
+      "phase": "reloaded",
+      "role": "sampler",
+      "identity": {
+        "chat_template": "sha256:bf4017e976c7bc6edc9f69b0af80f033b656094e005cbf7e52838d2b92464a0d",
+        "checkpoint": "sha256:3f4a3782a16dce03717fb11f8d92853458d9271d93edc0d2fa62992ad476326a",
+        "inputs": "sha256:c39a2eca849ec3a9eb29bfe55ab693ca5d30367b9c94e374ba6804fd7aa11ede",
+        "policy_version": 1,
+        "tokenizer": "sha256:415f15d5a0d212d3ae523900dffcc9f86997dd0192b0613a04fc02a171a0231f"
+      },
+      "global": {
+        "count": 114,
+        "mean_abs": 0.02402888616013929,
+        "signed_mean_right_minus_left": -7.652327379522224e-05,
+        "p99_nearest_rank": 0.1450023651123047,
+        "max_abs": 0.1575632095336914,
+        "exactly_equal_count": 0
+      },
+      "cases": {
+        "code": {
+          "count": 22,
+          "mean_abs": 0.028413234786553818,
+          "signed_mean_right_minus_left": -0.010327485474673185,
+          "p99_nearest_rank": 0.1325855255126953,
+          "max_abs": 0.1325855255126953,
+          "exactly_equal_count": 0
+        },
+        "english": {
+          "count": 30,
+          "mean_abs": 0.02591399460992155,
+          "signed_mean_right_minus_left": -0.009154206128247704,
+          "p99_nearest_rank": 0.1450023651123047,
+          "max_abs": 0.1450023651123047,
+          "exactly_equal_count": 0
+        },
+        "finnish": {
+          "count": 24,
+          "mean_abs": 0.03155728961185863,
+          "signed_mean_right_minus_left": 0.02189473338269939,
+          "p99_nearest_rank": 0.11602640151977539,
+          "max_abs": 0.11602640151977539,
+          "exactly_equal_count": 0
+        },
+        "math": {
+          "count": 38,
+          "mean_abs": 0.015247554420248458,
+          "signed_mean_right_minus_left": -0.0008517471080841986,
+          "p99_nearest_rank": 0.1575632095336914,
+          "max_abs": 0.1575632095336914,
+          "exactly_equal_count": 0
+        }
+      }
+    },
+    {
+      "changed_runtime_fields": [
+        {
+          "field": ".effective_config.native_trainer_config.tokenizer.name",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        }
+      ],
+      "left": "prelude9b-parity-v2-bundle",
+      "right": "prelude9b-parity-bf16-tp1-v4-bundle",
+      "phase": "fixed",
+      "role": "trainer",
+      "identity": {
+        "chat_template": "sha256:bf4017e976c7bc6edc9f69b0af80f033b656094e005cbf7e52838d2b92464a0d",
+        "checkpoint": "sha256:991a74e1e94662b5df49549bcbce6c6334a9546fd93693de6956114f21da837b",
+        "inputs": "sha256:c39a2eca849ec3a9eb29bfe55ab693ca5d30367b9c94e374ba6804fd7aa11ede",
+        "policy_version": 0,
+        "tokenizer": "sha256:415f15d5a0d212d3ae523900dffcc9f86997dd0192b0613a04fc02a171a0231f"
+      },
+      "global": {
+        "count": 114,
+        "mean_abs": 0.0,
+        "signed_mean_right_minus_left": 0.0,
+        "p99_nearest_rank": 0.0,
+        "max_abs": 0.0,
+        "exactly_equal_count": 114
+      },
+      "cases": {
+        "code": {
+          "count": 22,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 22
+        },
+        "english": {
+          "count": 30,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 30
+        },
+        "finnish": {
+          "count": 24,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 24
+        },
+        "math": {
+          "count": 38,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 38
+        }
+      }
+    },
+    {
+      "changed_runtime_fields": [
+        {
+          "field": ".effective_config.distributed_layout.processes",
+          "left": 4,
+          "right": 1
+        },
+        {
+          "field": ".effective_config.native_inference_config.enable_fp32_lm_head",
+          "left": true,
+          "right": false
+        },
+        {
+          "field": ".effective_config.native_inference_config.model.name",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        },
+        {
+          "field": ".effective_config.native_inference_config.output_dir",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        },
+        {
+          "field": ".effective_config.native_inference_config.parallel.tp",
+          "left": 4,
+          "right": 1
+        },
+        {
+          "field": ".effective_config.native_inference_config.vllm_extra.tokenizer",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        },
+        {
+          "field": ".effective_config.tp_size",
+          "left": 4,
+          "right": 1
+        }
+      ],
+      "left": "prelude9b-parity-v2-bundle",
+      "right": "prelude9b-parity-bf16-tp1-v4-bundle",
+      "phase": "fixed",
+      "role": "sampler",
+      "identity": {
+        "chat_template": "sha256:bf4017e976c7bc6edc9f69b0af80f033b656094e005cbf7e52838d2b92464a0d",
+        "checkpoint": "sha256:991a74e1e94662b5df49549bcbce6c6334a9546fd93693de6956114f21da837b",
+        "inputs": "sha256:c39a2eca849ec3a9eb29bfe55ab693ca5d30367b9c94e374ba6804fd7aa11ede",
+        "policy_version": 0,
+        "tokenizer": "sha256:415f15d5a0d212d3ae523900dffcc9f86997dd0192b0613a04fc02a171a0231f"
+      },
+      "global": {
+        "count": 114,
+        "mean_abs": 0.02243863876496458,
+        "signed_mean_right_minus_left": -0.003857434952933864,
+        "p99_nearest_rank": 0.09995460510253906,
+        "max_abs": 0.12549328804016113,
+        "exactly_equal_count": 0
+      },
+      "cases": {
+        "code": {
+          "count": 22,
+          "mean_abs": 0.03386823291128332,
+          "signed_mean_right_minus_left": -0.0032522691921754317,
+          "p99_nearest_rank": 0.09995460510253906,
+          "max_abs": 0.09995460510253906,
+          "exactly_equal_count": 0
+        },
+        "english": {
+          "count": 30,
+          "mean_abs": 0.019314946682425217,
+          "signed_mean_right_minus_left": 0.002723131140616412,
+          "p99_nearest_rank": 0.08039557933807373,
+          "max_abs": 0.08039557933807373,
+          "exactly_equal_count": 0
+        },
+        "finnish": {
+          "count": 24,
+          "mean_abs": 0.03073673431451122,
+          "signed_mean_right_minus_left": -0.004624917016675075,
+          "p99_nearest_rank": 0.12549328804016113,
+          "max_abs": 0.12549328804016113,
+          "exactly_equal_count": 0
+        },
+        "math": {
+          "count": 38,
+          "mean_abs": 0.013046675556229036,
+          "signed_mean_right_minus_left": -0.008918252321707672,
+          "p99_nearest_rank": 0.0957791805267334,
+          "max_abs": 0.0957791805267334,
+          "exactly_equal_count": 0
+        }
+      }
+    },
+    {
+      "changed_runtime_fields": [
+        {
+          "field": ".effective_config.native_trainer_config.tokenizer.name",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        }
+      ],
+      "left": "prelude9b-parity-v2-bundle",
+      "right": "prelude9b-parity-bf16-tp1-v4-bundle",
+      "phase": "reloaded",
+      "role": "trainer",
+      "identity": {
+        "chat_template": "sha256:bf4017e976c7bc6edc9f69b0af80f033b656094e005cbf7e52838d2b92464a0d",
+        "checkpoint": "sha256:3f4a3782a16dce03717fb11f8d92853458d9271d93edc0d2fa62992ad476326a",
+        "inputs": "sha256:c39a2eca849ec3a9eb29bfe55ab693ca5d30367b9c94e374ba6804fd7aa11ede",
+        "policy_version": 1,
+        "tokenizer": "sha256:415f15d5a0d212d3ae523900dffcc9f86997dd0192b0613a04fc02a171a0231f"
+      },
+      "global": {
+        "count": 114,
+        "mean_abs": 0.0,
+        "signed_mean_right_minus_left": 0.0,
+        "p99_nearest_rank": 0.0,
+        "max_abs": 0.0,
+        "exactly_equal_count": 114
+      },
+      "cases": {
+        "code": {
+          "count": 22,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 22
+        },
+        "english": {
+          "count": 30,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 30
+        },
+        "finnish": {
+          "count": 24,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 24
+        },
+        "math": {
+          "count": 38,
+          "mean_abs": 0.0,
+          "signed_mean_right_minus_left": 0.0,
+          "p99_nearest_rank": 0.0,
+          "max_abs": 0.0,
+          "exactly_equal_count": 38
+        }
+      }
+    },
+    {
+      "changed_runtime_fields": [
+        {
+          "field": ".effective_config.distributed_layout.processes",
+          "left": 4,
+          "right": 1
+        },
+        {
+          "field": ".effective_config.native_inference_config.enable_fp32_lm_head",
+          "left": true,
+          "right": false
+        },
+        {
+          "field": ".effective_config.native_inference_config.model.name",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        },
+        {
+          "field": ".effective_config.native_inference_config.output_dir",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        },
+        {
+          "field": ".effective_config.native_inference_config.parallel.tp",
+          "left": 4,
+          "right": 1
+        },
+        {
+          "field": ".effective_config.native_inference_config.vllm_extra.tokenizer",
+          "left": "<bound run locator>",
+          "right": "<different bound run locator>"
+        },
+        {
+          "field": ".effective_config.tp_size",
+          "left": 4,
+          "right": 1
+        }
+      ],
+      "left": "prelude9b-parity-v2-bundle",
+      "right": "prelude9b-parity-bf16-tp1-v4-bundle",
+      "phase": "reloaded",
+      "role": "sampler",
+      "identity": {
+        "chat_template": "sha256:bf4017e976c7bc6edc9f69b0af80f033b656094e005cbf7e52838d2b92464a0d",
+        "checkpoint": "sha256:3f4a3782a16dce03717fb11f8d92853458d9271d93edc0d2fa62992ad476326a",
+        "inputs": "sha256:c39a2eca849ec3a9eb29bfe55ab693ca5d30367b9c94e374ba6804fd7aa11ede",
+        "policy_version": 1,
+        "tokenizer": "sha256:415f15d5a0d212d3ae523900dffcc9f86997dd0192b0613a04fc02a171a0231f"
+      },
+      "global": {
+        "count": 114,
+        "mean_abs": 0.02020327273752181,
+        "signed_mean_right_minus_left": -0.0009059512797792099,
+        "p99_nearest_rank": 0.13255882263183594,
+        "max_abs": 0.13921189308166504,
+        "exactly_equal_count": 0
+      },
+      "cases": {
+        "code": {
+          "count": 22,
+          "mean_abs": 0.021360477940602737,
+          "signed_mean_right_minus_left": -0.008555338464000008,
+          "p99_nearest_rank": 0.11946868896484375,
+          "max_abs": 0.11946868896484375,
+          "exactly_equal_count": 0
+        },
+        "english": {
+          "count": 30,
+          "mean_abs": 0.021433136460836978,
+          "signed_mean_right_minus_left": -0.004120381343333672,
+          "p99_nearest_rank": 0.13255882263183594,
+          "max_abs": 0.13255882263183594,
+          "exactly_equal_count": 0
+        },
+        "finnish": {
+          "count": 24,
+          "mean_abs": 0.026533626252785325,
+          "signed_mean_right_minus_left": 0.012544871385519704,
+          "p99_nearest_rank": 0.09521102905273438,
+          "max_abs": 0.09521102905273438,
+          "exactly_equal_count": 0
+        },
+        "math": {
+          "count": 38,
+          "mean_abs": 0.01456424877611234,
+          "signed_mean_right_minus_left": -0.002434907174718223,
+          "p99_nearest_rank": 0.13921189308166504,
+          "max_abs": 0.13921189308166504,
+          "exactly_equal_count": 0
+        }
+      }
+    }
+  ],
+  "sources": {
+    "prelude9b-parity-v2-bundle/fixed-trainer.json": "sha256:14a17dc7d5bb9f5e0afa461131381df4e46f9e1d3acdb35b1015240d95c454e7",
+    "prelude9b-parity-bf16-v3-bundle/fixed-trainer.json": "sha256:79696aa7c7dd1a2466b7c7cfb7b238926213cd7fe020573fa047aa2ee901204a",
+    "prelude9b-parity-v2-bundle/fixed-probes.json": "sha256:70fe2d36c8b62f3c8011f0f32a98f278efb5e38f51117559a6e81db119c4cd56",
+    "prelude9b-parity-bf16-v3-bundle/fixed-probes.json": "sha256:70fe2d36c8b62f3c8011f0f32a98f278efb5e38f51117559a6e81db119c4cd56",
+    "prelude9b-parity-v2-bundle/fixed-sampler.json": "sha256:b0cb5256f4bbb0177f06f519c56ae5f05aa2341e1826b8d0cf659a7a51eb8f91",
+    "prelude9b-parity-bf16-v3-bundle/fixed-sampler.json": "sha256:82f34be03237b5236d18a346aff04927a36944e55051fb088f16746304941743",
+    "prelude9b-parity-v2-bundle/reloaded-trainer.json": "sha256:5b5dff347f158105fc436e5961f960d44100bc29e5f98044095722248f4299c3",
+    "prelude9b-parity-bf16-v3-bundle/reloaded-trainer.json": "sha256:38ad5ac4ead9cc7f18ec8541986d7292ef99182ebef3e8ce2db21f5271c19dad",
+    "prelude9b-parity-v2-bundle/reloaded-probes.json": "sha256:70fe2d36c8b62f3c8011f0f32a98f278efb5e38f51117559a6e81db119c4cd56",
+    "prelude9b-parity-bf16-v3-bundle/reloaded-probes.json": "sha256:70fe2d36c8b62f3c8011f0f32a98f278efb5e38f51117559a6e81db119c4cd56",
+    "prelude9b-parity-v2-bundle/reloaded-sampler.json": "sha256:4b6f166323ee972b75d2c82c8c70bafd31a19fd63f52f51b5c1cdaf5ce4b4415",
+    "prelude9b-parity-bf16-v3-bundle/reloaded-sampler.json": "sha256:f59c955e81a553666c063763e939e773a9c4665204dcff5cf255e645cbbbc2a3",
+    "prelude9b-parity-bf16-tp1-v4-bundle/fixed-trainer.json": "sha256:36c69614d5ba82939b251a6a31f21b6a13c4ff4df963f551ec0b1361eb36310b",
+    "prelude9b-parity-bf16-tp1-v4-bundle/fixed-probes.json": "sha256:70fe2d36c8b62f3c8011f0f32a98f278efb5e38f51117559a6e81db119c4cd56",
+    "prelude9b-parity-bf16-tp1-v4-bundle/fixed-sampler.json": "sha256:047027ff24533801042906ed228e9b6d4ac03ac2e62344c1ef36d5c147a4189a",
+    "prelude9b-parity-bf16-tp1-v4-bundle/reloaded-trainer.json": "sha256:c5d99222d8425ca0a26b8a00cf417bdc0d777e2457fc69c702813c9377fb11b0",
+    "prelude9b-parity-bf16-tp1-v4-bundle/reloaded-probes.json": "sha256:70fe2d36c8b62f3c8011f0f32a98f278efb5e38f51117559a6e81db119c4cd56",
+    "prelude9b-parity-bf16-tp1-v4-bundle/reloaded-sampler.json": "sha256:1672c210c20df9cf754791a7524c74827bbec0739cb27ce52ec084f405014065"
+  },
+  "helper_sha256": "sha256:c1e79bb0885fefdd7b13219183c70e57e44568bee96c2d8fd705222087e50abd",
+  "retained_launch_evidence": [
+    {
+      "capture": "prelude9b-parity-v2",
+      "processes_sha256": "9c60f5639ab2627023d4aa319588a419bfbfbe8686fde3569f8d702f495ca984",
+      "trainer_launches": [
+        {
+          "phase": "fixed",
+          "pid": 11932,
+          "returncode": 0,
+          "log_sha256": "sha256:220e51e9c772bb843fc6a15633f91828978f27785ea73597dd659ba988b644a7",
+          "ranks": [
+            {
+              "rank": 0,
+              "pid": 11942,
+              "journal_sha256": "8fd8aecff091405b037c2b885f33e56c97fac4ab6d9cae94324b661bda1913f5"
+            },
+            {
+              "rank": 1,
+              "pid": 11943,
+              "journal_sha256": "210d8ffc7d1b39c60cb4682c529549eb7c3554f7e77968d052446226d70fea8e"
+            },
+            {
+              "rank": 2,
+              "pid": 11944,
+              "journal_sha256": "ee80145f1f8116a33dafb4eeaaab963fa860abf0d36f2f48432ea8edd8ebe23f"
+            },
+            {
+              "rank": 3,
+              "pid": 11945,
+              "journal_sha256": "b4b113fa479a25413c73263a1e6e391f74312a19f0b759e8d45201c560155b89"
+            }
+          ]
+        },
+        {
+          "phase": "reloaded",
+          "pid": 29020,
+          "returncode": 0,
+          "log_sha256": "sha256:55ba67438e256cdded4cb428b7d4e3c63b44203f453aa239e81c65cb4b60db43",
+          "ranks": [
+            {
+              "rank": 0,
+              "pid": 29030,
+              "journal_sha256": "00e414f04dbaa112663c802c4faf4b74cb109556e369779a302ba4544466cd49"
+            },
+            {
+              "rank": 1,
+              "pid": 29031,
+              "journal_sha256": "183518dd1170e7246ed526e456563a75e956207a66b9d16969769c690053f2df"
+            },
+            {
+              "rank": 2,
+              "pid": 29032,
+              "journal_sha256": "d5f309b0fe67f3d2eca7a8926b5546e5f5830c03237ad9eb016ade05b0e0901e"
+            },
+            {
+              "rank": 3,
+              "pid": 29033,
+              "journal_sha256": "ab2a1e407ad431ba472af6af1a3cb9561927931aa97ce53bfd71e9902fcbc3fd"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "capture": "prelude9b-parity-bf16-v3",
+      "processes_sha256": "1a4b4b6ad4e206737029cd66922596a40430eee82f91ae3b75edeee8f718b0d2",
+      "trainer_launches": [
+        {
+          "phase": "fixed",
+          "pid": 30386,
+          "returncode": 0,
+          "log_sha256": "sha256:0e5b684e636fdcd866712bb67a26f0fe9e84864918a07d08ee6f92dce5b6438a",
+          "ranks": [
+            {
+              "rank": 0,
+              "pid": 30395,
+              "journal_sha256": "146d1fa151afd789b8d82c202bec7c7a566715cd8c6183538c773d1474182b0a"
+            },
+            {
+              "rank": 1,
+              "pid": 30396,
+              "journal_sha256": "abbb228e5c694c8b59da6faa754aa8fd2dcd0bef45c2e80454dfd3dad76215ff"
+            },
+            {
+              "rank": 2,
+              "pid": 30397,
+              "journal_sha256": "66fc3d279902e8cb7181c565bd06258df4e0355682acaa84c9c43aabbc55b505"
+            },
+            {
+              "rank": 3,
+              "pid": 30398,
+              "journal_sha256": "cbd0147ce22f7a33a09e25353fd287d09d7a22b9a5edc98612dc9aa603ab755f"
+            }
+          ]
+        },
+        {
+          "phase": "reloaded",
+          "pid": 30668,
+          "returncode": 0,
+          "log_sha256": "sha256:ea5fe50fbb47be0fc771485b0a3b521f7d378b9978864ee9eea7a905f49c55a0",
+          "ranks": [
+            {
+              "rank": 0,
+              "pid": 30677,
+              "journal_sha256": "176330b37d589addb3792dc9bdb2e818e3e5c9065e4e3a54def277abaf116d09"
+            },
+            {
+              "rank": 1,
+              "pid": 30678,
+              "journal_sha256": "3f6391f5fef9a0d606f97d4855681779906b05824a491279b081463e8e489cd1"
+            },
+            {
+              "rank": 2,
+              "pid": 30679,
+              "journal_sha256": "b6824623d395be76556d47ecc1a9f15418346876ead44928a4465ed792f9248d"
+            },
+            {
+              "rank": 3,
+              "pid": 30680,
+              "journal_sha256": "9e4281b30d178c27e009f2a6b20a530e2e27f65454e9d8e890f13ff7eb2509b5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "capture": "prelude9b-parity-bf16-tp1-v4",
+      "processes_sha256": "3320e0953d10de8a689b47cfc2931aa20f568e6e7437bf2fd6423b222c7c710a",
+      "trainer_launches": [
+        {
+          "phase": "fixed",
+          "pid": 31473,
+          "returncode": 0,
+          "log_sha256": "sha256:0fcccf636d3ecc3508de60ee3de5bc997121f3487590e7913af02e3e1d729380",
+          "ranks": [
+            {
+              "rank": 0,
+              "pid": 31482,
+              "journal_sha256": "ca51813bd3f7d5beebcde6610e82b232a802f72b77d2ef424527c5860707396f"
+            },
+            {
+              "rank": 1,
+              "pid": 31483,
+              "journal_sha256": "69d92b9556e1f6399d4ddb39cdab957a0ff00434c917dd6792559e8480caa248"
+            },
+            {
+              "rank": 2,
+              "pid": 31484,
+              "journal_sha256": "9e862cbf46716e8d33a05d1aed46b0e3929909a3cf210e6d1e96bea86471ed3f"
+            },
+            {
+              "rank": 3,
+              "pid": 31485,
+              "journal_sha256": "69d1d1ca5391b643b517e3d178219721eff3779a692a76cacb3a652993e60eb6"
+            }
+          ]
+        },
+        {
+          "phase": "reloaded",
+          "pid": 31747,
+          "returncode": 0,
+          "log_sha256": "sha256:d2b8613295cfcdda66960832e4c3b82b50bbb19b64fd2912a793486687e6bdae",
+          "ranks": [
+            {
+              "rank": 0,
+              "pid": 31757,
+              "journal_sha256": "d050dc74b702ff62d2e9f988fdb4ad49b08168c94ab2210af700b7db446438cf"
+            },
+            {
+              "rank": 1,
+              "pid": 31758,
+              "journal_sha256": "358ff640ac11d81834ca2dcbe4a2269efd32e04a3403959d96990013f3a9a66a"
+            },
+            {
+              "rank": 2,
+              "pid": 31759,
+              "journal_sha256": "b9b063f9d1872014872c1ddc95ea391e36ea7e16ce95ec5af3bc6d3bcdbef776"
+            },
+            {
+              "rank": 3,
+              "pid": 31760,
+              "journal_sha256": "4142c3c3f6db4117aeed6ced6a38b4f9cb3cda41413b89671399e4bad3c4f3eb"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "review": {
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "review_sha256": "a800fa59e7345353f453f0663e967e0e3bb41cdd69d0b25ff6812cac72642d42",
+    "disposition": [
+      "Added runtime difference allowlist, four-case/114-token assertions, signed means and explicit scope.",
+      "Retained process exits, distinct native launch PIDs, matching log hashes and all-rank forward/export journals support three executed trainer captures, not duplicated scores.",
+      "Single sampler captures cannot separate configuration effects from run-to-run variability; no attribution or ranking of causes claimed.",
+      "Nearest-rank p99 is defined for small cohorts; reviewer suggestion that it is undefined was not adopted. It equals per-case maximum here and is not a population-tail estimate.",
+      "Both A and B are different exports from the same earlier base-model SFT walkthrough. Reviewer interpreted original as singular; clarified identities without changing lineage."
+    ]
+  }
+}
