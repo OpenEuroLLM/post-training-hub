@@ -46,6 +46,10 @@ The optional [ordinary RL observer](ORDINARY_RL_OBSERVATION.md) checks whether
 samples from a reloaded trainer broadcast reach the trainer. Its 56 CPU tests
 pass; live GPU integration and optimizer completion need separate evidence.
 
+For numerical failures, the [attention diagnostic](ATTENTION_DIAGNOSTIC.md)
+captures actual operands and requires exact native replay before comparing
+kernels. Its CPU checks pass; GPU execution is pending.
+
 The English IFEval loader recognizes Hugging Face `save_to_disk` directories as
 well as dataset repositories. All four English/Finnish single- and multi-turn
 IFEval loaders check their NLTK tokenizer assets before sampling. Missing or

@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "kind": "native_attention_operand_diagnostic",
+  "status": "prepared_local_only",
+  "default_enabled": false,
+  "production_adopted": false,
+  "actual_gpu_execution": false,
+  "full_model_parity_qualified": false,
+  "execution_permission": "LUMI paused until explicit user resumption",
+  "native_repository": "https://github.com/LumiOpen/prime-rl",
+  "native_base": "b277914b9ba20e2e7fb7457fcba6843a22be6a77",
+  "native_commit": "b54dc46ecce4f21df11403902625b050d36de60e",
+  "native_tree": "e4ca502a2bec7d30dcfc15353132dae8c6d3f56e",
+  "patch": "attention-operand.patch",
+  "patch_sha256": "4b7ddcc1e4f6d1aca74763b87ab61022d03d679872b985325d2884a3dd28191e",
+  "exact_tree_recreated": true,
+  "source_sha256": {
+    "skills/configs/SKILL.md": "15cf4e84dd603d087cb40de67a2d35f5d3bb8f0f35c70bdbcc188beb2de85e81",
+    "src/prime_rl/utils/attention_observer.py": "6d73a6e8bfd6e3ca3b811fdaa727be70fa778dd3b40a7c735b948cc0e39a7f9a",
+    "src/prime_rl/utils/attention_replay.py": "e1e60e91376078769f9b121a3f6dd43348c0c2909fc02e4d2abaa9dd0f08920b",
+    "src/prime_rl/utils/hidden_observer.py": "7c06e152f987686f7d8f71a62c44989a259d81142ebcd5338554570d11880d52",
+    "src/prime_rl/utils/parity_capture.py": "dbece98a80c98434811e4c72371146d047a7638044fb32ae64322dc8c98e30b9",
+    "src/prime_rl/utils/parity_smoke.py": "e0e6217cca928be0a41a8554b742fb6abd741c6f2bb7df3e7cdd450216320795",
+    "tests/unit/test_attention_replay.py": "4944006484052dea10e033387b687ef0d8ee625ad53ba5b93e84780666aaf186",
+    "tests/unit/test_parity_smoke.py": "da6170b62ae2fb263197107348320a6834074a7c304c798432e2dc176e8fc5fe"
+  },
+  "source_archive": {
+    "sha256": "029d7ec2db0e87f88c49bb0b054e692fee50c7518ec54db4a0dbef55c86a78f3",
+    "tracked_files_verified": 2286,
+    "dependency_source_files_unchanged": 1726,
+    "dependency_commits": [
+      "1f457da17a0408ef062f2c11576e67d2cd66126a",
+      "bdb96b0c84a307e2b71c6a366c9d718c3ac7fe78",
+      "4f5ae373582ceffdbf7e6bd1998c9ad568fcc1ad",
+      "e40d32690f74f4cdefff9dec4cdb654d63a59170"
+    ]
+  },
+  "frozen_runtime": {
+    "base_image_sha256": "3ebb506cd91e1160744bd9a6933bd918638e6080543eec2090fca821aead0cb6",
+    "dependencies_squashfs_sha256": "de18698f189289126091abedd216b21fbeae1a7d5f2184e1de6bf8d5c29154ff",
+    "dependencies_changed": false
+  },
+  "validation": {
+    "cpu_tests_passed": 116,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "junit_sha256": "5c2868bf6486345d3e1f355079032938713aacff3ba1a3ef0be4ab273fba4cef",
+    "ruff_check": "passed",
+    "ruff_format": "passed",
+    "patch_tree_reconstruction": "passed",
+    "gpu_probe_scripts": "prepared and syntax checked; not executed",
+    "restart_binding_checks": "Native role mapping matches numeric and UUID scheduler subsets; five missing/conflicting subset cases rejected",
+    "native_request_and_config_validation": "passed",
+    "original_checkpoint_cases_seed_thresholds_preserved": true,
+    "bundle_local_check_sha256": "c72e81f52e7e0895131b8ef73b8f2661c5e5c44b755c703450c5faf293b05670"
+  },
+  "review": {
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "stop_reason": "end_turn",
+    "verdict": "No source-supported blocker for bounded GPU diagnostic; not full-model qualification",
+    "review_file": "ATTENTION_OPERAND_REVIEW.md",
+    "review_sha256": "d0fac66c8689fb926860fec9f7fec517c8d1e5ba1786e0f6d78c03e7793e6452",
+    "original_response_sha256": "2a3cede39913fbffa262f886f07c311cb6132ac548ecc44d9a663e00b633b6cb",
+    "visible_original_review_sha256": "7ece96e9244cb09ba6a16f7158b1701069a1a260cb85127c12ffe74b547193e6",
+    "optional_followups": "All three implemented with focused regression checks"
+  },
+  "documentation": {
+    "model": "gemini-4-neon",
+    "effort": "high",
+    "file": "ATTENTION_DIAGNOSTIC.md",
+    "sha256": "38096a1ca9d441241667437122238e5f86c7b05ae262b85af5c2f4ba252673c4",
+    "editorial_scope": "Concise advanced-use guide authored by Neon; only request-phase wording and links corrected"
+  },
+  "scope": "Fixed layers0/1, sampler TP1 TRITON_ATTN and trainer FA2. Exact native replay gates same-runtime kernel counterfactuals; full cached-prefix values compared when paired, provenance remains explicitly unjoined.",
+  "pending": [
+    "Explicit user authorization to resume LUMI",
+    "Fresh allocation and live asset/runtime/device refresh",
+    "Prepared tiny actual GPU hook and repeated replay control",
+    "Real Prelude capture and independent tensor/journal/replay audit",
+    "Numerically qualified RL pipeline; original failures remain"
+  ]
+}

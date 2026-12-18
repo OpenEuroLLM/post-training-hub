@@ -1,0 +1,1723 @@
+From b54dc46ecce4f21df11403902625b050d36de60e Mon Sep 17 00:00:00 2001
+From: Jonathan Burdge <jonathan.burdge@amd.com>
+Date: Fri, 18 Dec 2026 16:16:34 +0000
+Subject: [PATCH] feat: capture attention operands and gate kernel comparisons
+ on native replay
+
+---
+ skills/configs/SKILL.md                  |  34 ++
+ src/prime_rl/utils/attention_observer.py | 438 ++++++++++++++++++++
+ src/prime_rl/utils/attention_replay.py   | 502 +++++++++++++++++++++++
+ src/prime_rl/utils/hidden_observer.py    |  16 +-
+ src/prime_rl/utils/parity_capture.py     |  37 +-
+ src/prime_rl/utils/parity_smoke.py       |   9 +-
+ tests/unit/test_attention_replay.py      | 465 +++++++++++++++++++++
+ tests/unit/test_parity_smoke.py          |  26 +-
+ 8 files changed, 1514 insertions(+), 13 deletions(-)
+ create mode 100644 src/prime_rl/utils/attention_observer.py
+ create mode 100644 src/prime_rl/utils/attention_replay.py
+ create mode 100644 tests/unit/test_attention_replay.py
+
+diff --git a/skills/configs/SKILL.md b/skills/configs/SKILL.md
+index ac7de9e..d07d874 100644
+--- a/skills/configs/SKILL.md
++++ b/skills/configs/SKILL.md
+@@ -179,6 +179,40 @@ Keep repeated forwards and cache suffixes distinct when joining observations.
+ and device before copying. Saved tensors are contiguous CPU values; their layout
+ must not be used to infer the original layout or which kernel executed.
+ 
++
++For attention diagnosis, also set `"capture_attention_layers": [0, 1]` in the
++parity request. Only the fixed phase is observed. The sampler must use TP1 and
++`TRITON_ATTN`; trainer attention must be FA2 with no dropout. Captures under each
++hidden observer's `attention/` directory include projection inputs, actual
++post-QK-normalization/RoPE Q/K/V, pre-output-projection attention output, and
++referenced native cache blocks after their update. One active request is
++supported, including chunked prefill and cached prefixes. Quantized KV, altered
++multimodal masks, sinks and cascade attention are rejected.
++
++Replay a capture inside the same frozen GPU runtime, with the original plan and
++matching native journal:
++
++```bash
++uv run python -m prime_rl.utils.attention_replay observation.json \
++  --plan plan.json --journal journals/fixed.sampler.sampler-0.jsonl \
++  --output fresh-replay.json
++```
++
++Replay must reproduce the original native output exactly before it compares
++FA2 and Triton on identical logical operands in that runtime. This is an explicit
++kernel counterfactual, not the opposite engine's native dispatch or layout.
++Optionally pass `--peer-observation` and `--peer-journal` to record both runtimes
++and compare projection/QKV inputs, including the full consumed cached prefix.
++Differences between runtimes and unjoined prefix provenance stay explicit. Failure is evidence that replay is
++unqualified, not evidence of a kernel defect. Sampler replay retains original
++strides and alignment modulo 256 while compacting referenced cache blocks;
++trainer replay uses its original HF dense/varlen dispatch before an explicitly
++constructed Triton layout. Cross-kernel trainer comparison currently requires
++one complete unpadded sequence. The Python `compare_operands` helper compares
++matched trainer/sampler projection inputs and Q/K/V separately, so differences
++before attention remain visible. These diagnostics do not relax parity limits
++or qualify a model for RL.
++
+ ## RL trainer token exports
+ 
+ For rollout debugging, enable trainer-side token export with `trainer.enable_token_export = true` (or `--enable-token-export` when running the trainer entrypoint directly). It writes one JSONL record per exported sequence. Single-run/fallback exports go under `output_dir/token_exports/step_<step>/rank_<rank>.jsonl`; multi-run trainer exports with packer metadata go under the owning run directory, `output_dir/<run_id>/token_exports/step_<run_step>/rank_<rank>.jsonl`. Each record stores aligned per-token arrays for token ids, loss mask, component weight streams (rl/ce/ref_kl), advantages, entropy, mismatch KL, inference/trainer logprobs, importance ratios, probability deltas, and masking diagnostics. It does not decode token text in the trainer.
+diff --git a/src/prime_rl/utils/attention_observer.py b/src/prime_rl/utils/attention_observer.py
+new file mode 100644
+index 0000000..fdfa49a
+--- /dev/null
++++ b/src/prime_rl/utils/attention_observer.py
+@@ -0,0 +1,438 @@
++"""Opt-in fixed-probe observations of actual post-RoPE operands and native output."""
++
++from __future__ import annotations
++
++import hashlib
++import importlib.metadata
++import inspect
++import json
++import os
++from functools import wraps
++from pathlib import Path
++
++import torch
++from safetensors.torch import save
++
++from prime_rl.utils.hidden_observer import _layout, _snapshot
++
++
++def require(condition, message):
++    if not condition:
++        raise ValueError(message)
++
++
++def same_bytes(left, right):
++    return (
++        left.shape == right.shape
++        and left.dtype == right.dtype
++        and torch.equal(
++            left.contiguous().reshape(-1).view(torch.uint8), right.contiguous().reshape(-1).view(torch.uint8)
++        )
++    )
++
++
++def source_pin(function):
++    path = Path(inspect.getsourcefile(inspect.unwrap(function)))
++    return {
++        "module": function.__module__,
++        "qualname": function.__qualname__,
++        "source_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
++    }
++
++
++def layout(tensor):
++    return {
++        **_layout(tensor),
++        "storage_offset": tensor.storage_offset(),
++        "data_ptr_mod_256": tensor.data_ptr() % 256,
++        "storage_ptr_mod_256": tensor.untyped_storage().data_ptr() % 256,
++    }
++
++
++ENVIRONMENT_KEYS = (
++    "USE_HUB_KERNELS",
++    "FLASH_ATTENTION_TRITON_AMD_ENABLE",
++    "FLASH_ATTENTION_DETERMINISTIC",
++    "VLLM_BATCH_INVARIANT",
++    "VLLM_TRITON_USE_TD",
++    "VLLM_ROCM_USE_SKINNY_GEMM",
++    "VLLM_ROCM_USE_AITER",
++    "VLLM_ROCM_USE_AITER_LINEAR",
++    "TORCH_BLAS_PREFER_HIPBLASLT",
++)
++SOURCE_FILES = {
++    "transformers": (
++        "transformers/integrations/flash_attention.py",
++        "transformers/modeling_flash_attention_utils.py",
++        "transformers/models/qwen3/modeling_qwen3.py",
++    ),
++    "flash-attn": ("flash_attn/flash_attn_interface.py",),
++    "vllm": (
++        "vllm/v1/attention/backends/triton_attn.py",
++        "vllm/v1/attention/ops/triton_unified_attention.py",
++        "vllm/model_executor/layers/utils.py",
++    ),
++}
++
++
++def runtime_pin():
++    """Pin installed source without importing another engine into the trainer."""
++    packages, sources = {}, {}
++    for package, files in SOURCE_FILES.items():
++        dist = importlib.metadata.distribution(package)
++        packages[package] = dist.version
++        for name in files:
++            sources[name] = hashlib.sha256(Path(dist.locate_file(name)).read_bytes()).hexdigest()
++    return {
++        "packages": packages,
++        "sources": sources,
++        "torch": torch.__version__,
++        "hip": torch.version.hip,
++        "environment": {name: os.environ.get(name) for name in ENVIRONMENT_KEYS},
++        "device_name": torch.cuda.get_device_name(),
++        "capability": list(torch.cuda.get_device_capability()),
++        "gcn_arch": getattr(torch.cuda.get_device_properties(torch.cuda.current_device()), "gcnArchName", None),
++        "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(),
++        "float32_matmul_precision": torch.get_float32_matmul_precision(),
++    }
++
++
++def compact_blocks(cache, block_table, sequence_lengths):
++    """Retain complete referenced blocks, including tails and shared-prefix blocks."""
++    require(
++        cache.ndim == 4 and block_table.ndim == 2 and sequence_lengths.ndim == 1,
++        "Require logical BHN2D cache, block table and sequence lengths",
++    )
++    require(cache.shape[2] > 0 and cache.shape[-1] % 2 == 0, "Invalid cache block/head dimension")
++    require(len(sequence_lengths) == len(block_table) > 0, "Cache metadata batch mismatch")
++    require(
++        block_table.dtype in (torch.int32, torch.int64) and sequence_lengths.dtype in (torch.int32, torch.int64),
++        "Cache indices must be integers",
++    )
++    block_size = cache.shape[2]
++    original = block_table.detach().cpu()
++    used, mapping = [], {}
++    remapped = torch.zeros_like(original)
++    for row, length in enumerate(sequence_lengths.detach().cpu().tolist()):
++        require(length > 0, "Require positive actual context lengths")
++        count = (length + block_size - 1) // block_size
++        require(count <= original.shape[1], "Block table omits active context")
++        for column, physical in enumerate(original[row, :count].tolist()):
++            require(0 <= physical < len(cache), "Active block ID is outside cache")
++            if physical not in mapping:
++                mapping[physical] = len(used)
++                used.append(physical)
++            remapped[row, column] = mapping[physical]
++    indices = torch.tensor(used, device=cache.device, dtype=torch.int64)
++    return _snapshot(cache.index_select(0, indices)), remapped, used
++
++
++def dense_cache(cache, block_table, sequence_lengths):
++    """Gather K/V in logical sequence order, excluding unused tail slots."""
++    compact, table, _ = compact_blocks(cache, block_table, sequence_lengths)
++    half = compact.shape[-1] // 2
++    keys, values, offsets = [], [], [0]
++    for row, length in enumerate(sequence_lengths.detach().cpu().tolist()):
++        count = (length + compact.shape[2] - 1) // compact.shape[2]
++        slots = compact[table[row, :count].long()].transpose(1, 2).reshape(-1, compact.shape[1], 2 * half)[:length]
++        keys.append(slots[..., :half])
++        values.append(slots[..., half:])
++        offsets.append(offsets[-1] + length)
++    return torch.cat(keys).contiguous(), torch.cat(values).contiguous(), torch.tensor(offsets, dtype=torch.int32)
++
++
++def validate_sampler_rows(tensors, size):
++    """Bind a serial fixed request to chunk positions and the updated physical cache."""
++    starts, lengths = tensors["query_start_loc"].tolist(), tensors["seq_lens"].tolist()
++    require(
++        starts == [0, size] and len(lengths) == 1 and lengths[0] >= size > 0,
++        "Attention diagnosis requires one active request with exact query offsets",
++    )
++    positions = tensors["positions"].reshape(-1)
++    require(
++        positions.numel() >= size and tensors["input_ids"].numel() == positions.numel(), "Missing actual token rows"
++    )
++    expected = torch.arange(lengths[0] - size, lengths[0], dtype=positions.dtype)
++    require(torch.equal(positions[:size], expected), "Query positions do not match cached-prefix/chunk lengths")
++    cache, table = tensors["kv_cache"], tensors["block_table"]
++    block_size = cache.shape[2]
++    slots = table[0, expected.long() // block_size].long() * block_size + expected.long() % block_size
++    require(
++        torch.equal(tensors["slot_mapping"][:size].long(), slots), "Slot mapping does not bind current query to cache"
++    )
++    dense_k, dense_v, _ = dense_cache(cache, tensors["compact_block_table"], tensors["seq_lens"])
++    require(
++        torch.equal(dense_k[-size:], tensors["key"]) and torch.equal(dense_v[-size:], tensors["value"]),
++        "Captured cache does not contain the current post-RoPE K/V rows",
++    )
++
++
++def trainer_dispatch(query, mask, kwargs):
++    from transformers.modeling_flash_attention_utils import _is_packed_sequence, lazy_import_flash_attention
++
++    (dense, varlen, _, _, _), _ = lazy_import_flash_attention("flash_attention_2")
++    explicit = all(
++        kwargs.get(name) is not None for name in ("cu_seq_lens_q", "cu_seq_lens_k", "max_length_q", "max_length_k")
++    )
++    packed = bool(_is_packed_sequence(kwargs.get("position_ids"), batch_size=query.shape[0]))
++    mode = "padding" if mask is not None else "varlen" if explicit or packed else "dense"
++    return {"mode": mode, "function": source_pin(dense if mode == "dense" else varlen)}
++
++
++class AttentionObserver:
++    """Reuse the native parity journal and HiddenObserver's exact forward context."""
++
++    def __init__(self, model, hidden, layers, *, sampler=False):
++        require(
++            hidden.require_context and hidden.identity["phase"] == "fixed",
++            "Attention capture requires fixed-phase journal context",
++        )
++        require(
++            isinstance(layers, list)
++            and layers
++            and all(type(i) is int and i in (0, 1) for i in layers)
++            and len(set(layers)) == len(layers),
++            "Select distinct attention layers from [0, 1]",
++        )
++        self.hidden, self.sampler = hidden, sampler
++        self.sequence, self.pending = 0, {}
++        self.handles, self.restore = [], []
++        self.modules = {id(model.model.layers[i].self_attn): i for i in layers}
++        require(
++            all(
++                model.model.layers[i].self_attn.config._attn_implementation
++                == ("vllm" if sampler else "flash_attention_2")
++                for i in layers
++            ),
++            "Selected layers do not use the expected native attention interface",
++        )
++        self.observer_pin = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
++        self.runtime = runtime_pin()
++        targets = []
++        if sampler:
++            for index in layers:
++                paged = model.attention_instances[index]
++                require(
++                    type(paged.impl).__name__ == "TritonAttentionImpl", "Replay requires actual TritonAttentionImpl"
++                )
++                require(
++                    paged.num_heads == model.text_config.num_attention_heads
++                    and paged.num_kv_heads == model.text_config.num_key_value_heads,
++                    "Attention diagnosis requires sampler TP1",
++                )
++                targets.append(
++                    (paged.impl, "forward", paged.impl.forward, self._sampler_forward(index, paged.impl.forward))
++                )
++        else:
++            from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
++
++            original = ALL_ATTENTION_FUNCTIONS["flash_attention_2"]
++            targets.append((ALL_ATTENTION_FUNCTIONS, "flash_attention_2", original, self._trainer_forward(original)))
++        self.directory = hidden.directory / "attention"
++        self.directory.mkdir(exist_ok=False)
++        try:
++            for owner, name, original, replacement in targets:
++                if name == "forward":
++                    setattr(owner, name, replacement)
++                else:
++                    owner[name] = replacement
++                self.restore.append((owner, name, original, replacement))
++            for index in layers:
++                self.handles.append(
++                    model.model.layers[index].self_attn.register_forward_pre_hook(self._before, with_kwargs=True)
++                )
++        except Exception:
++            self.close()
++            raise
++
++    def _before(self, module, args, kwargs):
++        if self.hidden.active is None:
++            return  # Activation-checkpoint recomputation is outside the observed forward.
++        index = self.modules[id(module)]
++        require(index not in self.pending, "Nested attention observation")
++        value = kwargs.get("hidden_states", args[0] if args else None)
++        require(self.hidden.active_context is not None, "Missing native forward-start receipt")
++        self.pending[index] = {"projection_input": _snapshot(value), "projection_input_layout": layout(value)}
++
++    def _base(self, index, original):
++        require(
++            index in self.pending and self.hidden.active_context is not None,
++            "Attention has no matching model/linear input",
++        )
++        record = self.pending.pop(index)
++        tensors = {
++            "projection_input": record.pop("projection_input"),
++            "input_ids": _snapshot(self.hidden.active["input_ids"]),
++            "positions": _snapshot(self.hidden.active["positions"]),
++        }
++        event = {
++            "schema_version": 1,
++            "kind": "prime_rl_attention_operand_observation",
++            "sampler": self.sampler,
++            "layer": index,
++            "identity": self.hidden.identity,
++            "forward_context": self.hidden.active_context,
++            "hidden_forward_record": f"forward-{self.hidden.sequence + 1:06d}.json",
++            "observer_sha256": self.observer_pin,
++            "native_attention": source_pin(original),
++            "runtime": self.runtime,
++            **record,
++        }
++        return event, tensors
++
++    def _write(self, event, tensors):
++        self.sequence += 1
++        stem = f"attention-{self.sequence:06d}-layer-{event['layer']}"
++        raw = save(tensors)
++        with (self.directory / (stem + ".safetensors")).open("xb") as stream:
++            stream.write(raw)
++        event.update(
++            tensor_file=stem + ".safetensors",
++            tensor_sha256=hashlib.sha256(raw).hexdigest(),
++            attention_returned=True,
++            completion_scope="Join original HiddenObserver record and native journal; attention return alone is not model completion",
++            tensors={name: {"shape": list(value.shape), "dtype": str(value.dtype)} for name, value in tensors.items()},
++        )
++        with (self.directory / (stem + ".json")).open("x") as stream:
++            stream.write(json.dumps(event, indent=2, allow_nan=False) + "\n")
++
++    def _trainer_forward(self, original):
++        @wraps(original)
++        def forward(module, query, key, value, attention_mask, **kwargs):
++            if id(module) not in self.modules or self.hidden.active is None:
++                return original(module, query, key, value, attention_mask, **kwargs)
++            require(
++                query.dtype in (torch.bfloat16, torch.float16) and query.shape[0] == 1,
++                "Trainer replay requires one half-precision sequence; no implicit dtype conversion",
++            )
++            require(
++                kwargs.get("dropout", 0.0) == 0 and kwargs.get("s_aux") is None, "Replay excludes dropout and sinks"
++            )
++            event, tensors = self._base(self.modules[id(module)], original)
++            event["layout"] = {
++                name: layout(tensor) for name, tensor in (("query", query), ("key", key), ("value", value))
++            }
++            for name, tensor in (("query", query), ("key", key), ("value", value)):
++                tensors[name] = _snapshot(tensor)
++            event["module_options"] = {
++                "is_causal": module.is_causal,
++                "layer_idx": module.layer_idx,
++                "attn_implementation": module.config._attn_implementation,
++            }
++            require(event["module_options"]["attn_implementation"] == "flash_attention_2", "Trainer must use FA2")
++            event["kwargs"] = {}
++            for name, option in kwargs.items():
++                if isinstance(option, torch.Tensor):
++                    tensors["kwarg_" + name] = _snapshot(option)
++                    event["layout"]["kwarg_" + name] = layout(option)
++                else:
++                    require(
++                        option is None or type(option) in (str, int, float, bool), f"Unsupported attention kwarg {name}"
++                    )
++                    event["kwargs"][name] = option
++            if attention_mask is not None:
++                tensors["attention_mask"] = _snapshot(attention_mask)
++                event["layout"]["attention_mask"] = layout(attention_mask)
++            event["fa_dispatch"] = trainer_dispatch(query, attention_mask, kwargs)
++            output = original(module, query, key, value, attention_mask, **kwargs)
++            tensors["output"] = _snapshot(output[0])
++            event["layout"]["output"] = layout(output[0])
++            self._write(event, tensors)
++            return output
++
++        return forward
++
++    def _sampler_forward(self, index, original):
++        @wraps(original)
++        def forward(layer, query, key, value, kv_cache, attn_metadata, output, **kwargs):
++            if self.hidden.active is None or attn_metadata is None:
++                return original(layer, query, key, value, kv_cache, attn_metadata, output=output, **kwargs)
++            event, tensors = self._base(index, original)
++            from vllm.v1.attention.backend import AttentionType
++            from vllm.v1.kv_cache_interface import KVQuantMode
++
++            impl = layer.impl
++            require(
++                impl._kv_quant_mode == KVQuantMode.NONE
++                and not impl._is_per_token_head_quant
++                and kv_cache.dtype == query.dtype
++                and impl.kv_cache_dtype in ("auto", "bfloat16", "float16"),
++                "Replay requires unquantized native KV cache",
++            )
++            require(
++                not attn_metadata.use_cascade
++                and impl.alibi_slopes is None
++                and impl.sinks is None
++                and not impl.use_alibi_sqrt
++                and all(value is None for value in kwargs.values())
++                and attn_metadata.mm_prefix_range_tensor is None
++                and attn_metadata.rswa_prefix_lens is None
++                and attn_metadata.rswa_window is None
++                and impl.chunk_lookback == -1
++                and not getattr(layer, "mm_prefix_clamp_sliding_window", False)
++                and impl.attn_type == AttentionType.DECODER,
++                "Replay excludes altered masks, encoder attention and output quantization",
++            )
++            size = attn_metadata.num_actual_tokens
++            event["layout"] = {
++                name: layout(tensor)
++                for name, tensor in (
++                    ("query", query),
++                    ("key", key),
++                    ("value", value),
++                    ("kv_cache", kv_cache),
++                    ("output", output),
++                )
++            }
++            event["kernel_options"] = {
++                "causal": attn_metadata.causal,
++                "scale": impl.scale,
++                "sliding_window": list(impl.sliding_window),
++                "softcap": impl.logits_soft_cap,
++                "cache_dtype": impl.kv_cache_dtype,
++                "use_td": impl.use_td,
++                "max_query_len": attn_metadata.max_query_len,
++                "max_seq_len": attn_metadata.max_seq_len,
++                "num_actual_tokens": size,
++                "seq_threshold_3D": attn_metadata.seq_threshold_3D,
++                "num_par_softmax_segments": attn_metadata.num_par_softmax_segments,
++                "segment_buffers": {
++                    name: layout(getattr(attn_metadata, name)) if getattr(attn_metadata, name) is not None else None
++                    for name in ("softmax_segm_output", "softmax_segm_max", "softmax_segm_expsum")
++                },
++            }
++            require(type(attn_metadata.causal) is bool, "Per-sequence dynamic causal metadata not supported")
++            for name, tensor in (("query", query[:size]), ("key", key[:size]), ("value", value[:size])):
++                tensors[name] = _snapshot(tensor)
++            for name in ("query_start_loc", "seq_lens", "slot_mapping", "block_table"):
++                tensor = getattr(attn_metadata, name)
++                tensors[name], event["layout"][name] = _snapshot(tensor), layout(tensor)
++            for name in ("k_scale", "v_scale"):
++                tensor = getattr(layer, "_" + name).expand(len(attn_metadata.seq_lens), kv_cache.shape[1])
++                tensors[name], event["layout"][name] = _snapshot(tensor), layout(tensor)
++            compact, remapped, physical = compact_blocks(kv_cache, attn_metadata.block_table, attn_metadata.seq_lens)
++            tensors.update(kv_cache=compact, compact_block_table=remapped)
++            event["original_physical_blocks"] = physical
++            event["cache_copy_scope"] = (
++                "Referenced native blocks after cache update, including unused tail. Original layout/alignment retained; replay must reproduce native output exactly."
++            )
++            validate_sampler_rows(tensors, size)
++            result = original(layer, query, key, value, kv_cache, attn_metadata, output=output, **kwargs)
++            tensors["output"] = _snapshot(output[:size])
++            self._write(event, tensors)
++            return result
++
++        return forward
++
++    def close(self):
++        for handle in self.handles:
++            handle.remove()
++        self.handles.clear()
++        for owner, name, original, replacement in reversed(self.restore):
++            current = getattr(owner, name) if name == "forward" else owner[name]
++            require(current is replacement, "Attention observer cannot overwrite a later wrapper")
++            if name == "forward":
++                setattr(owner, name, original)
++            else:
++                owner[name] = original
++        self.restore.clear()
+diff --git a/src/prime_rl/utils/attention_replay.py b/src/prime_rl/utils/attention_replay.py
+new file mode 100644
+index 0000000..d42e25e
+--- /dev/null
++++ b/src/prime_rl/utils/attention_replay.py
+@@ -0,0 +1,502 @@
++"""Replay observed attention before attributing differences to a kernel.
++
++Run in the same frozen GPU runtime as capture. CPU functions validate evidence;
++no CPU fallback stands in for either native attention implementation.
++"""
++
++from __future__ import annotations
++
++import argparse
++import hashlib
++import json
++import math
++from pathlib import Path
++from types import SimpleNamespace
++
++import torch
++from safetensors.torch import load
++
++from prime_rl.utils.attention_observer import (
++    dense_cache,
++    require,
++    runtime_pin,
++    same_bytes,
++    source_pin,
++    trainer_dispatch,
++    validate_sampler_rows,
++)
++from prime_rl.utils.parity_capture import digest
++
++
++def tensor_record(path):
++    record = json.loads(path.read_text())
++    name = record["tensor_file"]
++    require(Path(name).name == name, "Unsafe tensor filename")
++    raw = (path.parent / name).read_bytes()
++    require(hashlib.sha256(raw).hexdigest() == record["tensor_sha256"], "Tensor digest mismatch")
++    tensors = load(raw)
++    require(
++        record["tensors"] == {k: {"shape": list(v.shape), "dtype": str(v.dtype)} for k, v in tensors.items()},
++        "Tensor inventory mismatch",
++    )
++    return record, tensors
++
++
++def validate_journal(path, plan, context):
++    events = [json.loads(line) for line in path.read_text().splitlines()]
++    previous = None
++    for sequence, event in enumerate(events, 1):
++        receipt = event["receipt"]
++        require(
++            event["sequence"] == sequence
++            and event["previous"] == previous
++            and digest({k: v for k, v in event.items() if k != "receipt"}) == receipt,
++            "Journal chain mismatch",
++        )
++        previous = receipt
++    require(
++        events
++        and events[0]["event"] == "opened"
++        and events[0]["payload"]["plan"] == digest(plan)
++        and events[0]["payload"]["phase"] == "fixed",
++        "Journal belongs to another plan/phase",
++    )
++    starts = [event for event in events if event["receipt"] == context["forward_start_receipt"]]
++    require(len(starts) == 1 and starts[0]["event"] == "forward_start", "Missing original forward-start receipt")
++    start = starts[0]
++    require(start["sequence"] == context["forward_start_sequence"], "Forward sequence mismatch")
++    ends = [
++        event
++        for event in events
++        if event["event"] == "forward_end" and event["payload"]["start_sequence"] == start["sequence"]
++    ]
++    require(len(ends) == 1 and ends[0]["sequence"] > start["sequence"], "Missing original completed forward")
++    for event in (start, ends[0]):
++        require(
++            all(event["payload"][k] == context[k] for k in ("checkpoint", "policy_version")), "Forward identity changed"
++        )
++    require(
++        not any(
++            event["event"] == "failed" and start["sequence"] <= event["sequence"] <= ends[0]["sequence"]
++            for event in events
++        ),
++        "Native forward failed",
++    )
++    return start
++
++
++def load_observation(path, plan_path, journal_path):
++    path, plan_path, journal_path = map(Path, (path, plan_path, journal_path))
++    event, tensors = tensor_record(path)
++    plan = json.loads(plan_path.read_text())
++    require(
++        event["schema_version"] == 1
++        and event["kind"] == "prime_rl_attention_operand_observation"
++        and event["attention_returned"] is True,
++        "Incomplete attention observation",
++    )
++    context = event["forward_context"]
++    require(context["phase"] == "fixed" and context["plan"] == digest(plan), "Attention plan/phase mismatch")
++    require(
++        all(event["identity"][k] == context[k] for k in ("plan", "phase", "checkpoint", "policy_version")),
++        "Attention load/context mismatch",
++    )
++    name = event["hidden_forward_record"]
++    require(Path(name).name == name, "Unsafe hidden record filename")
++    hidden, rows = tensor_record(path.parent.parent / name)
++    require(
++        hidden["forward_completed"] is True
++        and hidden["capture_error"] is None
++        and hidden["forward_context"] == context
++        and hidden["identity"] == event["identity"],
++        "Missing matching completed model forward",
++    )
++    for key in ("input_ids", "positions"):
++        require(torch.equal(tensors[key].reshape(-1), rows[key].reshape(-1)), "Attention/model token rows mismatch")
++    expected_checkpoint = plan["checkpoints"][plan["phases"]["fixed"]["checkpoint"]]
++    require(
++        context["checkpoint"] == digest(expected_checkpoint["files"])
++        and context["policy_version"] == plan["phases"]["fixed"]["policy_version"],
++        "Observation checkpoint/policy differs from plan",
++    )
++    start = validate_journal(journal_path, plan, context)
++    size = event["kernel_options"]["num_actual_tokens"] if event["sampler"] else tensors["query"].shape[2]
++    if event["sampler"]:
++        validate_sampler_rows(tensors, size)
++    else:
++        require(
++            tensors["query"].shape[0] == 1 and tensors["input_ids"].numel() == size,
++            "Trainer must have one complete unpadded sequence",
++        )
++        require(
++            torch.equal(tensors["positions"].reshape(-1), torch.arange(size, dtype=tensors["positions"].dtype)),
++            "Trainer positions must cover one full sequence",
++        )
++    ids, positions = tensors["input_ids"].reshape(-1)[:size].tolist(), tensors["positions"].reshape(-1)[:size].tolist()
++    candidates = [
++        probe
++        for probe in plan["phases"]["fixed"]["probes"]
++        if (not event["sampler"] or probe["case_id"] == context["case_id"])
++        and positions
++        and max(positions) < len(probe["prompt_token_ids"])
++        and [probe["prompt_token_ids"][p] for p in positions] == ids
++    ]
++    require(len(candidates) == 1, "Observed tokens/positions do not identify one retained fixed probe")
++    if event["sampler"]:
++        require(
++            start["payload"]["token_ids"] == candidates[0]["prompt_token_ids"]
++            and start["payload"]["case_id"] == candidates[0]["case_id"],
++            "Sampler request differs from planned probe",
++        )
++    else:
++        require(
++            start["payload"]["sequence_lengths"] == [size] and size == len(candidates[0]["prompt_token_ids"]),
++            "Trainer probe is incomplete",
++        )
++    event["verified_case_id"] = candidates[0]["case_id"]
++    event["evidence"] = {
++        "observation": hashlib.sha256(path.read_bytes()).hexdigest(),
++        "plan": digest(plan),
++        "journal": hashlib.sha256(journal_path.read_bytes()).hexdigest(),
++        "simulation": plan["simulation"],
++    }
++    return event, tensors
++
++
++def restore_layout(value, facts, device):
++    """Preserve strides and pointer alignment modulo 256, including broadcast views.
++
++    Compacted cache blocks retain the original block stride. Absolute addresses
++    and physical block IDs cannot be reproduced; exact native replay gates use.
++    """
++    require(value.ndim == len(facts["stride"]) and all(s >= 0 for s in facts["stride"]), "Unsupported source strides")
++    require(str(value.dtype) == facts["dtype"], "Replay dtype changed")
++    shape, strides = tuple(value.shape), tuple(facts["stride"])
++    require(all(n > 0 for n in shape), "Cannot replay empty tensors")
++    count = 1 + sum((n - 1) * s for n, s in zip(shape, strides))
++    base = torch.empty(count + 256, dtype=value.dtype, device=device)
++    byte_offset = (facts["data_ptr_mod_256"] - base.data_ptr()) % 256
++    require(byte_offset % value.element_size() == 0, "Unrepresentable source alignment")
++    target = base.as_strided(shape, strides, byte_offset // value.element_size())
++    index = tuple(slice(0, 1) if s == 0 else slice(None) for s in strides)
++    target[index].copy_(value[index])
++    require(same_bytes(target.cpu(), value), "Source strides overlap inconsistent values")
++    require(target.data_ptr() % 256 == facts["data_ptr_mod_256"], "Replay alignment mismatch")
++    return target
++
++
++def metrics(left, right):
++    require(left.shape == right.shape and left.dtype == right.dtype, "Comparison shape/dtype mismatch")
++    require(torch.isfinite(left).all() and torch.isfinite(right).all(), "Nonfinite attention output")
++    delta = (left.float() - right.float()).abs()
++    return {
++        "exact": same_bytes(left, right),
++        "max_abs": delta.max().item(),
++        "mean_abs": delta.mean().item(),
++        "rms": delta.square().mean().sqrt().item(),
++        "different_elements": int(torch.count_nonzero(delta)),
++        "elements": delta.numel(),
++    }
++
++
++def gated_comparison(native_output, captured_output, alternate):
++    """Never execute or interpret an alternate kernel after unqualified replay."""
++    native = metrics(native_output, captured_output)
++    result = {"native_replay": native, "qualified": native["exact"], "alternate_comparison": None}
++    if native["exact"] and alternate is not None:
++        try:
++            other = alternate()
++            comparison = metrics(native_output, other)
++            delta = (native_output.float() - other.float()).abs()
++            result["max_abs_by_query_head"] = delta.amax(dim=(0, 2)).cpu().tolist()
++            result["max_abs_by_query_token"] = delta.amax(dim=(1, 2)).cpu().tolist()
++            result["alternate_comparison"] = comparison
++        except Exception as error:
++            # Retain successful native replay, but the CLI exits nonzero for a
++            # failed counterfactual rather than silently skipping it.
++            result["alternate_error"] = {"type": type(error).__name__, "message": str(error)}
++    return result
++
++
++def triton_call(query, cache, table, starts, lengths, options, *, output, scales=(None, None), buffers=None):
++    from vllm.v1.attention.ops.triton_unified_attention import unified_attention
++
++    key, value = cache.transpose(1, 2).split(cache.shape[-1] // 2, dim=-1)
++    unified_attention(
++        q=query,
++        k=key,
++        v=value,
++        out=output,
++        cu_seqlens_q=starts,
++        max_seqlen_q=options["max_query_len"],
++        seqused_k=lengths,
++        max_seqlen_k=options["max_seq_len"],
++        softmax_scale=options["scale"],
++        causal=options["causal"],
++        window_size=tuple(options["sliding_window"]),
++        block_table=table,
++        softcap=options["softcap"],
++        q_descale=None,
++        k_descale=scales[0],
++        v_descale=scales[1],
++        seq_threshold_3D=options.get("seq_threshold_3D"),
++        num_par_softmax_segments=options.get("num_par_softmax_segments"),
++        use_td=options.get("use_td", False),
++        **(buffers or {}),
++    )
++    return output
++
++
++def replay_sampler(event, tensors, device, *, compare=True):
++    from flash_attn import flash_attn_varlen_func
++    from vllm.v1.attention.backends.triton_attn import TritonAttentionImpl
++
++    require(source_pin(TritonAttentionImpl.forward) == event["native_attention"], "Native sampler source changed")
++    options, facts = event["kernel_options"], event["layout"]
++    query = restore_layout(tensors["query"], facts["query"], device)
++    cache = restore_layout(tensors["kv_cache"], facts["kv_cache"], device)
++    table = restore_layout(tensors["compact_block_table"], facts["block_table"], device)
++    starts = restore_layout(tensors["query_start_loc"], facts["query_start_loc"], device)
++    lengths = restore_layout(tensors["seq_lens"], facts["seq_lens"], device)
++    output = restore_layout(torch.zeros_like(tensors["output"]), facts["output"], device)
++    scales = tuple(restore_layout(tensors[name], facts[name], device) for name in ("k_scale", "v_scale"))
++    buffers = {
++        name: None
++        if item is None
++        else restore_layout(
++            torch.zeros(item["shape"], dtype=getattr(torch, item["dtype"].removeprefix("torch."))), item, device
++        )
++        for name, item in options["segment_buffers"].items()
++    }
++    native = triton_call(query, cache, table, starts, lengths, options, output=output, scales=scales, buffers=buffers)
++
++    def alternate():
++        key, value, cu_k = dense_cache(tensors["kv_cache"], tensors["compact_block_table"], tensors["seq_lens"])
++        return flash_attn_varlen_func(
++            query,
++            key.to(device),
++            value.to(device),
++            starts,
++            cu_k.to(device),
++            options["max_query_len"],
++            options["max_seq_len"],
++            dropout_p=0.0,
++            softmax_scale=options["scale"],
++            causal=options["causal"],
++            window_size=tuple(options["sliding_window"]),
++            softcap=options["softcap"],
++        )
++
++    result = gated_comparison(native, tensors["output"].to(device), alternate if compare else None)
++    result["apis"] = {"native": event["native_attention"], "alternate": source_pin(flash_attn_varlen_func)}
++    result["operand_scope"] = (
++        "Same-runtime FA2 counterfactual on identical Q and logical cached K/V, including prefix. Not the opposite native engine: FA2 gathers valid rows and preserves causal offset, scale/window."
++    )
++    return result
++
++
++def trainer_kwargs(event, tensors, device):
++    return {
++        **event["kwargs"],
++        **{
++            name.removeprefix("kwarg_"): restore_layout(value, event["layout"][name], device)
++            for name, value in tensors.items()
++            if name.startswith("kwarg_")
++        },
++    }
++
++
++def replay_trainer(event, tensors, device, *, compare=True):
++    from transformers.integrations.flash_attention import flash_attention_forward
++
++    require(source_pin(flash_attention_forward) == event["native_attention"], "Native trainer source changed")
++    options = event["module_options"]
++    module = SimpleNamespace(
++        is_causal=options["is_causal"],
++        layer_idx=options["layer_idx"],
++        config=SimpleNamespace(_attn_implementation=options["attn_implementation"]),
++    )
++    query, key, value = [
++        restore_layout(tensors[name], event["layout"][name], device) for name in ("query", "key", "value")
++    ]
++    kwargs = trainer_kwargs(event, tensors, device)
++    mask = (
++        restore_layout(tensors["attention_mask"], event["layout"]["attention_mask"], device)
++        if "attention_mask" in tensors
++        else None
++    )
++    require(trainer_dispatch(query, mask, kwargs) == event["fa_dispatch"], "Native FA2 dispatch changed")
++    native = flash_attention_forward(module, query, key, value, mask, **kwargs)[0].squeeze(0)
++
++    def alternate():
++        require(
++            mask is None or bool(mask.bool().all()),
++            "Cross-kernel trainer comparison excludes padding; native replay is still valid",
++        )
++        size, heads, dim = key.shape[2], key.shape[1], key.shape[3]
++        require(query.shape[2] == size, "Trainer cross-kernel comparison requires complete self-attention")
++        for name in ("cu_seq_lens_q", "cu_seq_lens_k"):
++            if name in kwargs and kwargs[name] is not None:
++                require(kwargs[name].tolist() == [0, size], "Trainer comparison excludes packed examples")
++        # An explicit counterfactual layout; sampler native replay establishes
++        # whether real paged allocation/segmentation contributes to the delta.
++        block_size = 16
++        blocks = math.ceil(size / block_size)
++        cache = torch.zeros((blocks, heads, block_size, 2 * dim), dtype=key.dtype, device=device)
++        packed = torch.cat((key[0].transpose(0, 1), value[0].transpose(0, 1)), dim=-1)
++        for block in range(blocks):
++            chunk = packed[block * block_size : (block + 1) * block_size]
++            cache[block, :, : len(chunk)].copy_(chunk.transpose(0, 1))
++        window = kwargs.get("sliding_window")
++        triton_options = {
++            "max_query_len": size,
++            "max_seq_len": size,
++            "scale": kwargs.get("scaling"),
++            "causal": kwargs.get("is_causal") if kwargs.get("is_causal") is not None else module.is_causal,
++            "sliding_window": (-1, -1) if window is None or size <= window else (window - 1, window - 1),
++            "softcap": kwargs.get("softcap") or 0.0,
++        }
++        require(triton_options["scale"] is not None, "Require explicit trainer attention scale")
++        q = query[0].transpose(0, 1)
++        return triton_call(
++            q,
++            cache,
++            torch.arange(blocks, dtype=torch.int32, device=device).unsqueeze(0),
++            torch.tensor([0, size], dtype=torch.int32, device=device),
++            torch.tensor([size], dtype=torch.int32, device=device),
++            triton_options,
++            output=torch.empty_like(q),
++            scales=tuple(torch.ones((), dtype=torch.float32, device=device).expand(1, heads) for _ in range(2)),
++        )
++
++    result = gated_comparison(native, tensors["output"].squeeze(0).to(device), alternate if compare else None)
++    result["apis"] = {
++        "native": source_pin(flash_attention_forward),
++        "alternate": "vllm.unified_attention; explicit 16-slot, unsegmented layout",
++    }
++    result["operand_scope"] = (
++        "Original HF FA2 dispatch replay; same-runtime Triton counterfactual on identical Q/K/V in an explicit paged layout. Not the opposite native engine."
++    )
++    return result
++
++
++def compare_operands(trainer, sampler):
++    """Report pre-attention differences separately; do not call them kernel drift."""
++    left, lt = trainer
++    right, rt = sampler
++    require(not left["sampler"] and right["sampler"], "Require trainer then sampler")
++    require(
++        left["layer"] == right["layer"] and left["verified_case_id"] == right["verified_case_id"], "Layer/case mismatch"
++    )
++    for key in ("checkpoint", "policy_version", "plan", "phase"):
++        require(left["forward_context"][key] == right["forward_context"][key], "Operand identities differ")
++    size = right["kernel_options"]["num_actual_tokens"]
++    positions = rt["positions"].reshape(-1)[:size].long()
++    require(
++        torch.equal(lt["input_ids"].reshape(-1)[positions], rt["input_ids"].reshape(-1)[:size]),
++        "Operand token rows differ",
++    )
++    result = {}
++    for name in ("projection_input", "query", "key", "value"):
++        a = lt[name][0].transpose(0, 1) if name != "projection_input" else lt[name].reshape(-1, lt[name].shape[-1])
++        b = rt[name] if name != "projection_input" else rt[name].reshape(-1, rt[name].shape[-1])[:size]
++        result[name] = metrics(a[positions], b)
++    full_key, full_value, _ = dense_cache(rt["kv_cache"], rt["compact_block_table"], rt["seq_lens"])
++    prefix = len(full_key) - size
++    for name, actual in (("key", full_key), ("value", full_value)):
++        expected = lt[name][0].transpose(0, 1)[: len(actual)]
++        result["cached_" + name] = {
++            "full_context": metrics(expected, actual),
++            "prefix": metrics(expected[:prefix], actual[:prefix]) if prefix else None,
++            "current_chunk": metrics(expected[prefix:], actual[prefix:]),
++        }
++    return {
++        "layer": left["layer"],
++        "case_id": left["verified_case_id"],
++        "rows": positions.tolist(),
++        "operands": result,
++        "scope": "Projection input and post-QK-normalization/RoPE Q/K/V; layer 1 may propagate earlier attention differences. Not a full-model qualification.",
++    }
++
++
++def comparison_scope(observation, peer):
++    """Keep same-runtime kernel counterfactuals distinct from opposite-native claims."""
++    scope = {
++        "allowed": True,
++        "interpretation": "same_runtime_counterfactual",
++        "opposite_native_qualified": False,
++        "reason": "Exact replay gates a kernel counterfactual on captured operands; it does not reproduce the other engine's dispatch/layout",
++    }
++    if peer is None:
++        return {**scope, "peer_native_runtime_match": None, "prefix_provenance": "not_joined"}
++    event, _ = observation
++    trainer, sampler = (peer, observation) if event["sampler"] else (observation, peer)
++    operands = compare_operands(trainer, sampler)
++    return {
++        **scope,
++        "runtimes": {"trainer": trainer[0]["runtime"], "sampler": sampler[0]["runtime"]},
++        "peer_native_runtime_match": trainer[0]["runtime"] == sampler[0]["runtime"],
++        "operand_comparison": operands,
++        "prefix_provenance": "not_joined; full consumed cache values compared directly with trainer K/V",
++        "prefix_caching": sampler[0]["identity"]["native"]["prefix_caching"],
++    }
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("observation", type=Path)
++    parser.add_argument("--plan", type=Path, required=True)
++    parser.add_argument("--journal", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    parser.add_argument("--device", default="cuda:0")
++    parser.add_argument("--peer-observation", type=Path)
++    parser.add_argument("--peer-journal", type=Path)
++    args = parser.parse_args()
++    require(not args.output.exists(), "Choose a fresh replay output path")
++    require(bool(args.peer_observation) == bool(args.peer_journal), "Provide both peer observation and peer journal")
++    event, tensors = load_observation(args.observation, args.plan, args.journal)
++    peer = load_observation(args.peer_observation, args.plan, args.peer_journal) if args.peer_observation else None
++    comparison = comparison_scope((event, tensors), peer)
++    from prime_rl.utils import attention_observer
++
++    require(
++        event["observer_sha256"] == hashlib.sha256(Path(attention_observer.__file__).read_bytes()).hexdigest(),
++        "Capture observer source changed",
++    )
++    require(str(args.device).startswith("cuda"), "Native replay requires an actual GPU")
++    torch.cuda.set_device(args.device)
++    require(
++        runtime_pin() == event["runtime"],
++        "Replay requires the identical frozen kernel runtime, flags and GPU architecture",
++    )
++    replay = replay_sampler if event["sampler"] else replay_trainer
++    with torch.inference_mode():
++        result = replay(event, tensors, args.device, compare=comparison["allowed"])
++    result["comparison_scope"] = comparison
++    result.update(
++        schema_version=1,
++        kind="prime_rl_attention_operand_replay",
++        evidence=event["evidence"],
++        layer=event["layer"],
++        case_id=event["verified_case_id"],
++        runtime=event["runtime"],
++        replay_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
++        scope="Diagnostic only. Exact native replay is necessary; no tolerance or full-model parity qualification changes.",
++    )
++    with args.output.open("x") as stream:
++        stream.write(json.dumps(result, indent=2, allow_nan=False) + "\n")
++    print(
++        json.dumps(
++            {
++                "qualified": result["qualified"],
++                "native_replay": result["native_replay"],
++                "alternate_comparison": result["alternate_comparison"],
++                "alternate_error": result.get("alternate_error"),
++            }
++        )
++    )
++    return 2 if "alternate_error" in result else 0 if result["qualified"] else 1
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/src/prime_rl/utils/hidden_observer.py b/src/prime_rl/utils/hidden_observer.py
+index 58ac85d..0f33e0c 100644
+--- a/src/prime_rl/utils/hidden_observer.py
++++ b/src/prime_rl/utils/hidden_observer.py
+@@ -69,6 +69,10 @@ class HiddenObserver:
+         ]
+ 
+     def close(self):
++        attention = getattr(self, "attention_observer", None)
++        if attention is not None:
++            attention.close()
++            self.attention_observer = None
+         for handle in self.handles:
+             handle.remove()
+         self.handles.clear()
+@@ -139,8 +143,16 @@ class HiddenObserver:
+         row_layout = "unchanged"
+         if complete:
+             ids_shape = tensors["input_ids"].shape
+-            names = [name for name in ("norm_input", "norm_output", "norm_residual", "norm_output_residual") if name in tensors]
+-            if self.sampler and len(ids_shape) == 1 and all(tensors[name].shape[:-1] == (1, *ids_shape) for name in names):
++            names = [
++                name
++                for name in ("norm_input", "norm_output", "norm_residual", "norm_output_residual")
++                if name in tensors
++            ]
++            if (
++                self.sampler
++                and len(ids_shape) == 1
++                and all(tensors[name].shape[:-1] == (1, *ids_shape) for name in names)
++            ):
+                 # The Transformers backend wraps a flat token stream in one
+                 # batch dimension. Preserve norm snapshots and every token row.
+                 tensors["input_ids"] = tensors["input_ids"].unsqueeze(0)
+diff --git a/src/prime_rl/utils/parity_capture.py b/src/prime_rl/utils/parity_capture.py
+index 22e9bad..48a288e 100644
+--- a/src/prime_rl/utils/parity_capture.py
++++ b/src/prime_rl/utils/parity_capture.py
+@@ -44,7 +44,7 @@ def settings():
+         )
+     phase = os.environ["PRIME_RL_PARITY_PHASE"]
+     require(phase in plan["phases"], "unknown phase")
+-    hidden_vectors_enabled(plan)
++    attention_layers(plan)
+     return plan, phase
+ 
+ 
+@@ -195,6 +195,7 @@ def worker_load_complete(worker, path, before):
+             / f"generation-{result['generation']}"
+         )
+         observer = HiddenObserver(model, directory, result, sampler=True, require_context=True)
++        attach_attention_observer(model, observer, plan, phase, sampler=True)
+     worker._prime_hidden_observer = observer
+     worker._prime_parity_state = result
+     return result
+@@ -206,6 +207,32 @@ def hidden_vectors_enabled(plan):
+     return enabled
+ 
+ 
++def attention_layers(plan):
++    enabled = hidden_vectors_enabled(plan)
++    layers = plan.get("capture_attention_layers", [])
++    require(
++        isinstance(layers, list)
++        and all(type(i) is int and i in (0, 1) for i in layers)
++        and len(layers) == len(set(layers)),
++        "capture_attention_layers must select distinct layers from [0, 1]",
++    )
++    require(not layers or enabled, "attention observation also requires capture_hidden_vectors")
++    return layers
++
++
++def attach_attention_observer(model, hidden, plan, phase, *, sampler=False):
++    layers = attention_layers(plan)
++    if not layers or phase != "fixed":
++        return
++    from prime_rl.utils.attention_observer import AttentionObserver
++
++    try:
++        hidden.attention_observer = AttentionObserver(model, hidden, layers, sampler=sampler)
++    except Exception:
++        hidden.close()
++        raise
++
++
+ def worker_state(worker):
+     require(
+         settings() is not None and getattr(worker, "_prime_parity_state", None) is not None,
+@@ -252,8 +279,10 @@ async def sampler_hidden_context(engine, journal, *, clear=False):
+         {"rank": worker["rank"], "generation": worker["generation"], "forward_context": None if clear else context}
+         for worker in journal.ack["payload"]["workers"]
+     ]
+-    require(sorted(observed, key=lambda item: item["rank"]) == sorted(expected, key=lambda item: item["rank"]),
+-            "not all sampler workers acknowledged the same hidden context")
++    require(
++        sorted(observed, key=lambda item: item["rank"]) == sorted(expected, key=lambda item: item["rank"]),
++        "not all sampler workers acknowledged the same hidden context",
++    )
+     journal.emit("hidden_context_cleared" if clear else "hidden_context_bound", {"workers": observed})
+     if clear:
+         require(journal._hidden_context is context, "sampler hidden context changed during cleanup")
+@@ -647,6 +676,8 @@ def trainer_loaded(journal, config, model):
+             require_context=True,
+         )
+ 
++        attach_attention_observer(model, journal._hidden_observer, journal.plan, journal.phase)
++
+ 
+ def trainer_forward_start(journal, step, micro_step, sequence_lengths):
+     if journal is not None:
+diff --git a/src/prime_rl/utils/parity_smoke.py b/src/prime_rl/utils/parity_smoke.py
+index d21cfa2..7069ae6 100644
+--- a/src/prime_rl/utils/parity_smoke.py
++++ b/src/prime_rl/utils/parity_smoke.py
+@@ -7,11 +7,9 @@ transport, trainer, and inference server own all framework behavior.
+ import argparse
+ import asyncio
+ import copy
+-from contextlib import contextmanager
+ import json
+ import math
+ import os
+-from pathlib import Path
+ import shutil
+ import signal
+ import subprocess
+@@ -20,6 +18,8 @@ import time
+ import tomllib
+ import urllib.error
+ import urllib.request
++from contextlib import contextmanager
++from pathlib import Path
+ 
+ from prime_rl.utils import parity_capture as capture
+ 
+@@ -139,6 +139,7 @@ def devices_environment(devices):
+ 
+ def native_configs(request, root, checkpoints):
+     import tomli_w
++
+     from prime_rl.configs.inference import InferenceConfig
+     from prime_rl.configs.orchestrator import OrchestratorConfig
+     from prime_rl.configs.trainer import TrainerConfig
+@@ -258,7 +259,7 @@ def runtime_profiles(provenance, trainer, inference, devices):
+ 
+ 
+ def validate_request(request):
+-    capture.hidden_vectors_enabled(request)
++    capture.attention_layers(request)
+     capture.require(request["profile"] in ("smoke", "verification"), "profile must be smoke or verification")
+     capture.require(
+         request["schema_version"] == 1 and type(request["simulation"]) is bool,
+@@ -356,6 +357,8 @@ def prepare(request, output):
+     }
+     if capture.hidden_vectors_enabled(request):
+         plan["capture_hidden_vectors"] = True
++    if capture.attention_layers(request):
++        plan["capture_attention_layers"] = capture.attention_layers(request)
+     for phase in ("fixed", "reloaded", "rollout"):
+         plan["phases"][phase] = {
+             "checkpoint": "A" if phase == "fixed" else "B",
+diff --git a/tests/unit/test_attention_replay.py b/tests/unit/test_attention_replay.py
+new file mode 100644
+index 0000000..8420330
+--- /dev/null
++++ b/tests/unit/test_attention_replay.py
+@@ -0,0 +1,465 @@
++"""CPU fault tests for operand provenance and replay gates; no GPU qualification."""
++
++import copy
++import hashlib
++import json
++
++import pytest
++import torch
++from safetensors.torch import save
++
++from prime_rl.utils.attention_observer import compact_blocks, dense_cache, layout, validate_sampler_rows
++from prime_rl.utils.attention_replay import (
++    compare_operands,
++    comparison_scope,
++    gated_comparison,
++    load_observation,
++    restore_layout,
++)
++from prime_rl.utils.parity_capture import attention_layers, digest
++
++
++def cache_fixture():
++    # BHN2D with a distinctive value at every physical slot/head/channel.
++    cache = torch.arange(5 * 2 * 4 * 6).reshape(5, 2, 4, 6).float()
++    table = torch.tensor([[3, 1, -999], [3, 4, -999]], dtype=torch.int32)
++    lengths = torch.tensor([7, 5], dtype=torch.int32)
++    return cache, table, lengths
++
++
++def test_compaction_retains_shared_blocks_tail_and_logical_order():
++    cache, table, lengths = cache_fixture()
++    compact, remapped, blocks = compact_blocks(cache, table, lengths)
++    assert blocks == [3, 1, 4]
++    assert remapped.tolist() == [[0, 1, 0], [0, 2, 0]]
++    assert torch.equal(compact, cache[[3, 1, 4]])
++    keys, values, offsets = dense_cache(cache, table, lengths)
++    expected = torch.cat(
++        [cache[[3, 1]].transpose(1, 2).reshape(-1, 2, 6)[:7], cache[[3, 4]].transpose(1, 2).reshape(-1, 2, 6)[:5]]
++    )
++    assert torch.equal(keys, expected[..., :3])
++    assert torch.equal(values, expected[..., 3:])
++    assert offsets.tolist() == [0, 7, 12]
++    cache.zero_()
++    assert compact.count_nonzero() > 0  # no alias with active cache
++
++
++@pytest.mark.parametrize("change", ["negative", "outside", "missing", "zero", "batch", "float"])
++def test_bad_cache_tables_fail(change):
++    cache, table, lengths = cache_fixture()
++    if change == "negative":
++        table[0, 0] = -1
++    if change == "outside":
++        table[0, 0] = 5
++    if change == "missing":
++        lengths[0] = 20
++    if change == "zero":
++        lengths[0] = 0
++    if change == "batch":
++        lengths = lengths[:1]
++    if change == "float":
++        table = table.float()
++    with pytest.raises(ValueError):
++        compact_blocks(cache, table, lengths)
++
++
++def sampler_rows():
++    cache, table, _ = cache_fixture()
++    table = table[:1]
++    lengths = torch.tensor([7], dtype=torch.int32)
++    compact, remapped, physical = compact_blocks(cache, table, lengths)
++    key, value, _ = dense_cache(cache, table, lengths)
++    return {
++        "query_start_loc": torch.tensor([0, 3], dtype=torch.int32),
++        "seq_lens": lengths,
++        "positions": torch.tensor([4, 5, 6, 0]),
++        "input_ids": torch.tensor([8, 9, 10, 0]),
++        "slot_mapping": torch.tensor([4, 5, 6, -1]),
++        "block_table": table,
++        "kv_cache": compact,
++        "compact_block_table": remapped,
++        "key": key[-3:],
++        "value": value[-3:],
++    }
++
++
++def test_chunked_query_uses_actual_rows_and_updated_prefix_cache():
++    validate_sampler_rows(sampler_rows(), 3)
++
++
++@pytest.mark.parametrize("change", ["position", "slot", "key", "value", "offset", "length", "missing_ids"])
++def test_chunk_and_cache_misalignment_is_rejected(change):
++    tensors = sampler_rows()
++    if change == "position":
++        tensors["positions"][0] = 0
++    if change == "slot":
++        tensors["slot_mapping"][0] = 0
++    if change == "key":
++        tensors["key"][0, 0, 0] += 1
++    if change == "value":
++        tensors["value"][0, 0, 0] += 1
++    if change == "offset":
++        tensors["query_start_loc"][1] = 2
++    if change == "length":
++        tensors["seq_lens"][0] = 2
++    if change == "missing_ids":
++        tensors["input_ids"] = tensors["input_ids"][:2]
++    with pytest.raises(ValueError):
++        validate_sampler_rows(tensors, 3)
++
++
++@pytest.mark.parametrize("kind", ["transpose", "slice", "broadcast", "compact"])
++def test_restore_preserves_values_strides_and_alignment(kind):
++    source = torch.arange(128).reshape(4, 4, 8).float()
++    if kind == "transpose":
++        source = source.transpose(1, 2)
++    if kind == "slice":
++        source = source[1:, :, 1:5]
++    if kind == "broadcast":
++        source = source[:1, :1, :1].expand(2, 4, 8)
++    facts = layout(source)
++    values = source.clone()
++    if kind == "compact":
++        values = values[[1, 3]]
++    restored = restore_layout(values, facts, "cpu")
++    assert torch.equal(restored, values)
++    assert restored.stride() == source.stride()
++    assert restored.data_ptr() % 256 == source.data_ptr() % 256
++
++
++def test_inconsistent_overlapping_stride_cannot_create_success():
++    value = torch.arange(4).float()
++    facts = {**layout(value), "stride": [0]}
++    with pytest.raises(ValueError, match="inconsistent"):
++        restore_layout(value, facts, "cpu")
++
++
++def test_native_replay_mismatch_never_calls_alternate():
++    output = torch.zeros(3, 2, 4)
++
++    def forbidden():
++        pytest.fail("Alternate kernel must not run after native replay mismatch")
++
++    result = gated_comparison(output, output + 1e-6, forbidden)
++    assert result["qualified"] is False
++    assert result["alternate_comparison"] is None
++
++
++def test_exact_native_replay_reports_scoped_deltas():
++    output = torch.zeros(3, 2, 4)
++    result = gated_comparison(output, output.clone(), lambda: output + 0.125)
++    assert result["qualified"] is True
++    assert result["alternate_comparison"]["max_abs"] == 0.125
++    assert result["max_abs_by_query_head"] == [0.125, 0.125]
++    assert result["max_abs_by_query_token"] == [0.125] * 3
++
++
++@pytest.mark.parametrize("value", [float("nan"), float("inf")])
++def test_nonfinite_output_is_never_qualified(value):
++    output = torch.full((3, 2, 4), value)
++    with pytest.raises(ValueError, match="Nonfinite"):
++        gated_comparison(output, output, lambda: output)
++
++
++@pytest.mark.parametrize(
++    "settings",
++    [
++        {"capture_attention_layers": [0]},
++        {"capture_hidden_vectors": True, "capture_attention_layers": [2]},
++        {"capture_hidden_vectors": True, "capture_attention_layers": [False]},
++        {"capture_hidden_vectors": True, "capture_attention_layers": [0, 0]},
++        {"capture_hidden_vectors": True, "capture_attention_layers": "0"},
++    ],
++)
++def test_attention_capture_requires_explicit_supported_scope(settings):
++    with pytest.raises(ValueError):
++        attention_layers(settings)
++
++
++def test_attention_capture_default_and_selected_layers():
++    assert attention_layers({}) == []
++    assert attention_layers({"capture_hidden_vectors": True, "capture_attention_layers": [0, 1]}) == [0, 1]
++
++
++def write_tensor_record(path, event, tensors):
++    raw = save(tensors)
++    event = {
++        **event,
++        "tensor_file": path.with_suffix(".safetensors").name,
++        "tensor_sha256": hashlib.sha256(raw).hexdigest(),
++        "tensors": {k: {"shape": list(v.shape), "dtype": str(v.dtype)} for k, v in tensors.items()},
++    }
++    path.with_suffix(".safetensors").write_bytes(raw)
++    path.write_text(json.dumps(event))
++
++
++@pytest.fixture
++def evidence(tmp_path):
++    directory = tmp_path / "hidden" / "attention"
++    directory.mkdir(parents=True)
++    files = {"config.json": "sha256:example", "weights.safetensors": "sha256:example"}
++    plan = {
++        "simulation": True,
++        "checkpoints": {"A": {"files": files}},
++        "phases": {
++            "fixed": {
++                "checkpoint": "A",
++                "policy_version": 0,
++                "probes": [{"case_id": "one", "prompt_token_ids": [4, 8, 9]}],
++            }
++        },
++    }
++    checkpoint = digest(files)
++    events = []
++
++    def emit(event, payload):
++        record = {
++            "sequence": len(events) + 1,
++            "previous": events[-1]["receipt"] if events else None,
++            "event": event,
++            "payload": payload,
++        }
++        record["receipt"] = digest(record)
++        events.append(record)
++        return record
++
++    emit("opened", {"plan": digest(plan), "phase": "fixed"})
++    start = emit("forward_start", {"checkpoint": checkpoint, "policy_version": 0, "sequence_lengths": [3]})
++    emit("forward_end", {"checkpoint": checkpoint, "policy_version": 0, "start_sequence": start["sequence"]})
++    context = {
++        "plan": digest(plan),
++        "phase": "fixed",
++        "checkpoint": checkpoint,
++        "policy_version": 0,
++        "forward_start_receipt": start["receipt"],
++        "forward_start_sequence": start["sequence"],
++    }
++    identity = {k: context[k] for k in ("plan", "phase", "checkpoint", "policy_version")}
++    tensors = {
++        "input_ids": torch.tensor([[4, 8, 9]]),
++        "positions": torch.tensor([[0, 1, 2]]),
++        "query": torch.ones(1, 2, 3, 4),
++        "key": torch.ones(1, 1, 3, 4),
++        "value": torch.ones(1, 1, 3, 4),
++        "projection_input": torch.ones(1, 3, 8),
++        "output": torch.ones(1, 3, 2, 4),
++    }
++    event = {
++        "schema_version": 1,
++        "kind": "prime_rl_attention_operand_observation",
++        "attention_returned": True,
++        "sampler": False,
++        "layer": 0,
++        "identity": identity,
++        "forward_context": context,
++        "hidden_forward_record": "forward-000001.json",
++    }
++    hidden = {"forward_completed": True, "capture_error": None, "identity": identity, "forward_context": context}
++    observation = directory / "attention.json"
++    write_tensor_record(observation, event, tensors)
++    write_tensor_record(
++        directory.parent / "forward-000001.json", hidden, {k: tensors[k] for k in ("input_ids", "positions")}
++    )
++    plan_path, journal_path = tmp_path / "plan.json", tmp_path / "journal.jsonl"
++    plan_path.write_text(json.dumps(plan))
++    journal_path.write_text("\n".join(json.dumps(event) for event in events))
++    return observation, plan_path, journal_path
++
++
++def test_complete_observation_joins_original_native_forward_and_probe(evidence):
++    event, tensors = load_observation(*evidence)
++    assert event["verified_case_id"] == "one"
++    assert event["evidence"]["simulation"] is True
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        "tensor_bytes",
++        "hidden_incomplete",
++        "context",
++        "checkpoint",
++        "probe",
++        "journal_chain",
++        "missing_end",
++        "input_ids",
++        "positions",
++        "inventory",
++    ],
++)
++def test_incomplete_stale_or_mismatched_evidence_fails(evidence, change):
++    observation, plan, journal = evidence
++    if change == "tensor_bytes":
++        observation.with_suffix(".safetensors").write_bytes(b"corrupted")
++    elif change == "hidden_incomplete":
++        hidden = observation.parent.parent / "forward-000001.json"
++        value = json.loads(hidden.read_text())
++        value["forward_completed"] = False
++        hidden.write_text(json.dumps(value))
++    elif change in ("context", "checkpoint", "inventory"):
++        value = json.loads(observation.read_text())
++        if change == "context":
++            value["forward_context"]["forward_start_receipt"] = "sha256:other"
++        if change == "checkpoint":
++            value["identity"]["checkpoint"] = "sha256:other"
++        if change == "inventory":
++            value["tensors"]["query"]["shape"] = [1, 3]
++        observation.write_text(json.dumps(value))
++    elif change == "probe":
++        value = json.loads(plan.read_text())
++        value["phases"]["fixed"]["probes"][0]["prompt_token_ids"][0] = 5
++        plan.write_text(json.dumps(value))
++    elif change in ("journal_chain", "missing_end"):
++        lines = journal.read_text().splitlines()
++        if change == "missing_end":
++            lines.pop()
++        else:
++            value = json.loads(lines[1])
++            value["payload"]["checkpoint"] = "changed"
++            lines[1] = json.dumps(value)
++        journal.write_text("\n".join(lines))
++    else:
++        from prime_rl.utils.attention_replay import tensor_record
++
++        value, tensors = tensor_record(observation)
++        tensors[change].view(-1)[0] += 1
++        write_tensor_record(observation, value, tensors)
++    with pytest.raises(ValueError):
++        load_observation(*evidence)
++
++
++def test_cross_engine_operands_are_separate_from_attention_output(evidence):
++    trainer = load_observation(*evidence)
++    event, tensors = trainer
++    other = {**copy.deepcopy(event), "sampler": True, "kernel_options": {"num_actual_tokens": 2}}
++    sampled = {
++        "positions": torch.tensor([1, 2]),
++        "input_ids": torch.tensor([8, 9]),
++        "projection_input": tensors["projection_input"][:, 1:].clone(),
++        **{k: tensors[k][0].transpose(0, 1)[1:].clone() for k in ("query", "key", "value")},
++    }
++    cache = torch.cat((tensors["key"][0], tensors["value"][0]), dim=-1).unsqueeze(0)
++    sampled.update(
++        kv_cache=cache,
++        compact_block_table=torch.tensor([[0]], dtype=torch.int32),
++        seq_lens=torch.tensor([3], dtype=torch.int32),
++    )
++    sampled["query"][0, 0, 0] += 1
++    result = compare_operands(trainer, (other, sampled))
++    assert result["operands"]["projection_input"]["exact"]
++    assert not result["operands"]["query"]["exact"]
++    assert result["operands"]["key"]["exact"]
++    assert result["operands"]["cached_key"]["prefix"]["exact"]
++    sampled["kv_cache"][0, 0, 0, 0] += 1
++    changed = compare_operands(trainer, (other, sampled))
++    assert changed["operands"]["key"]["exact"]
++    assert not changed["operands"]["cached_key"]["prefix"]["exact"]
++    assert not changed["operands"]["cached_key"]["full_context"]["exact"]
++    event["runtime"], other["runtime"] = {"FA_backend": "CK"}, {"FA_backend": "triton"}
++    other["identity"]["native"] = {"prefix_caching": True}
++    scope = comparison_scope(trainer, (other, sampled))
++    assert scope["allowed"] and not scope["peer_native_runtime_match"]
++    assert not scope["opposite_native_qualified"]
++    assert scope["interpretation"] == "same_runtime_counterfactual"
++    other["forward_context"]["checkpoint"] = "other"
++    with pytest.raises(ValueError, match="identities"):
++        compare_operands(trainer, (other, sampled))
++
++
++def test_cpu_qwen_observer_preserves_outputs_gradients_and_rng(tmp_path, monkeypatch):
++    """CPU eager attention is a fixture; exercise hooks on real HF Qwen3 modules."""
++    from transformers import Qwen3Config, Qwen3ForCausalLM
++    from transformers.modeling_utils import ALL_ATTENTION_FUNCTIONS
++    from transformers.models.qwen3.modeling_qwen3 import eager_attention_forward
++
++    from prime_rl.utils import attention_observer as observer_module
++    from prime_rl.utils.hidden_observer import HiddenObserver
++
++    torch.manual_seed(17)
++    config = Qwen3Config(
++        vocab_size=23,
++        hidden_size=16,
++        intermediate_size=32,
++        num_hidden_layers=2,
++        num_attention_heads=2,
++        num_key_value_heads=1,
++        head_dim=8,
++    )
++    config._attn_implementation = "eager"
++    model = Qwen3ForCausalLM(config).to(torch.bfloat16)
++    # Only the native kernel is shimmed. Model projections, Q/K norms, RoPE,
++    # hook lifetimes, returned outputs and autograd are exercised unchanged.
++    model.config._attn_implementation = "flash_attention_2"
++    monkeypatch.setitem(ALL_ATTENTION_FUNCTIONS, "flash_attention_2", eager_attention_forward)
++    monkeypatch.setattr(observer_module, "runtime_pin", lambda: {"simulation": True})
++    monkeypatch.setattr(observer_module, "trainer_dispatch", lambda *args: {"simulation": True})
++    ids, positions = torch.tensor([[4, 8, 9]]), torch.arange(3).unsqueeze(0)
++    expected = model(ids, position_ids=positions).logits
++    expected.float().square().sum().backward()
++    gradients = {name: parameter.grad.clone() for name, parameter in model.named_parameters()}
++    model.zero_grad()
++    hidden = HiddenObserver(model, tmp_path / "hidden", {"phase": "fixed"}, require_context=True)
++    attention = observer_module.AttentionObserver(model, hidden, [0, 1])
++    hidden.attention_observer = attention
++    hidden.set_context({"forward_start_receipt": "cpu-fixture"})
++    rng = torch.get_rng_state().clone()
++    actual = model(ids, position_ids=positions).logits
++    actual.float().square().sum().backward()
++    assert torch.equal(actual, expected)
++    assert torch.equal(torch.get_rng_state(), rng)
++    assert all(torch.equal(parameter.grad, gradients[name]) for name, parameter in model.named_parameters())
++    from prime_rl.utils.attention_replay import tensor_record
++
++    observations = sorted((tmp_path / "hidden" / "attention").glob("*.json"))
++    assert len(observations) == 2
++    for index, path in enumerate(observations):
++        event, tensors = tensor_record(path)
++        assert event["layer"] == index
++        assert tensors["query"].shape == (1, 2, 3, 8)
++        assert tensors["key"].shape == (1, 1, 3, 8)
++        assert tensors["output"].shape == (1, 3, 2, 8)
++        assert event["hidden_forward_record"] == "forward-000001.json"
++    hidden.close()
++    assert ALL_ATTENTION_FUNCTIONS["flash_attention_2"] is eager_attention_forward
++    assert not hidden.handles and not attention.handles
++
++
++def test_layout_preserves_unused_tail_nan_payload_and_signed_zero():
++    # Integer bits preserve NaN payload, +0, -0 and a normal finite value.
++    bits = torch.tensor([0x3F800000, 0, 0x7FC00001, -2147483648], dtype=torch.int32)
++    source = bits.view(torch.float32).reshape(1, 1, 2, 2)
++    restored = restore_layout(source.clone(), layout(source), "cpu")
++    assert torch.equal(restored.reshape(-1).view(torch.int32), bits)
++    key, value, _ = dense_cache(restored, torch.tensor([[0]], dtype=torch.int32), torch.tensor([1], dtype=torch.int32))
++    assert torch.isfinite(key).all() and torch.isfinite(value).all()
++
++
++def test_exact_replay_rejects_signed_zero_change():
++    positive = torch.zeros(1, 1, 1)
++    negative = -positive
++    result = gated_comparison(positive, negative, lambda: pytest.fail("Alternate must remain blocked"))
++    assert not result["qualified"] and result["native_replay"]["max_abs"] == 0.0
++
++
++def test_unpaired_replay_is_explicitly_a_counterfactual():
++    scope = comparison_scope(({}, {}), None)
++    assert scope["allowed"] and scope["interpretation"] == "same_runtime_counterfactual"
++    assert scope["peer_native_runtime_match"] is None and not scope["opposite_native_qualified"]
++
++
++def test_alternate_failure_keeps_exact_native_evidence_and_reports_error():
++    def unavailable():
++        raise RuntimeError("Native GPU API rejected the call")
++
++    output = torch.zeros(1, 2, 4)
++    result = gated_comparison(output, output.clone(), unavailable)
++    assert result["qualified"] and result["native_replay"]["exact"]
++    assert result["alternate_comparison"] is None
++    assert result["alternate_error"] == {"type": "RuntimeError", "message": "Native GPU API rejected the call"}
++
++
++def test_nonfinite_alternate_keeps_native_evidence_without_qualification():
++    output = torch.zeros(1, 2, 4)
++    result = gated_comparison(output, output.clone(), lambda: torch.full_like(output, float("nan")))
++    assert result["native_replay"]["exact"] and result["alternate_comparison"] is None
++    assert result["alternate_error"]["type"] == "ValueError"
+diff --git a/tests/unit/test_parity_smoke.py b/tests/unit/test_parity_smoke.py
+index f55d451..bb259b2 100644
+--- a/tests/unit/test_parity_smoke.py
++++ b/tests/unit/test_parity_smoke.py
+@@ -3,10 +3,10 @@
+ import copy
+ import json
+ import os
+-from pathlib import Path
+ import subprocess
+-from types import SimpleNamespace as NS
+ import urllib.error
++from pathlib import Path
++from types import SimpleNamespace as NS
+ 
+ import pytest
+ 
+@@ -95,7 +95,9 @@ def prepared(request_data, tmp_path):
+ def test_native_preparation_uses_configs_and_isolated_readonly_copies(prepared):
+     request, root, plan = prepared
+     assert plan["simulation"] is True and len(plan["phases"]["fixed"]["probes"]) == 4
+-    assert plan["runtime"]["sampler"]["effective_config"]["native_inference_config"]["output_dir"] == str(root / "sampler")
++    assert plan["runtime"]["sampler"]["effective_config"]["native_inference_config"]["output_dir"] == str(
++        root / "sampler"
++    )
+     effective = json.loads((root / "effective-configs.json").read_text())
+     for phase, config in effective["trainers"].items():
+         assert config["max_steps"] == 1 and config["optim"]["lr"] == 0
+@@ -117,7 +119,17 @@ def test_native_preparation_uses_configs_and_isolated_readonly_copies(prepared):
+ 
+ @pytest.mark.parametrize(
+     "change",
+-    ["overlap", "bad_devices", "bad_schema", "bad_profile", "bad_port", "bad_budget", "missing_review", "nan", "insufficient_cases"],
++    [
++        "overlap",
++        "bad_devices",
++        "bad_schema",
++        "bad_profile",
++        "bad_port",
++        "bad_budget",
++        "missing_review",
++        "nan",
++        "insufficient_cases",
++    ],
+ )
+ def test_invalid_request_fails_before_writing(request_data, tmp_path, change):
+     if change == "overlap":
+@@ -143,11 +155,14 @@ def test_invalid_request_fails_before_writing(request_data, tmp_path, change):
+     assert not (tmp_path / "out").exists()
+ 
+ 
+-def test_hidden_observer_request_is_propagated_without_changing_science(request_data, tmp_path):
++@pytest.mark.parametrize("layers", [[], [0, 1]])
++def test_hidden_observer_request_is_propagated_without_changing_science(request_data, tmp_path, layers):
+     request = copy.deepcopy(request_data)
+     request["capture_hidden_vectors"] = True
++    request["capture_attention_layers"] = layers
+     plan = smoke.prepare(request, tmp_path / "observed")
+     assert plan["capture_hidden_vectors"] is True
++    assert plan.get("capture_attention_layers", []) == layers
+     assert all(
+         phase["tolerance"] == request["tolerances"]["rollout" if key == "rollout" else "fixed"]
+         for key, phase in plan["phases"].items()
+@@ -203,6 +218,7 @@ def test_snapshot_missing_or_mutating_source(tmp_path, monkeypatch):
+ 
+ def test_native_sender_replays_actual_journal_probabilities(prepared):
+     import msgspec
++
+     from prime_rl.transport import TrainingBatch
+ 
+     request, root, plan = prepared
+-- 
+2.43.0
+

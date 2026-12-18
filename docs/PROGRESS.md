@@ -11,6 +11,11 @@ exit code 0 before the pause. Detailed matrix results remain uncollected and
 unaudited; the native TE matrix and training retry were not launched. Continue
 local implementation and review; LUMI access requires explicit resumption.
 
+The [attention diagnostic](../integrations/prime-rl/ATTENTION_DIAGNOSTIC.md)
+is now retained as an exact native patch with Opus review and Neon's usage guide.
+Its 116 CPU tests pass, and an independent patch application reproduces the
+pinned source tree. Actual GPU capture and byte-exact replay remain untested.
+
 The [ordinary RL observer](../integrations/prime-rl/ORDINARY_RL_OBSERVATION.md)
 now has 56 passing CPU checks and an independently reproduced source patch.
 It joins same-run weight broadcasts, observed sampler reloads and trainer token
