@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "kind": "isolated_attention_decision_trials",
+  "date": "2026-12-18",
+  "scenario": "tensorwave_attention_launch_decision",
+  "story_revision": "fd1de38092b8c1149aff74998ad457e9c2eac2c4",
+  "status": "two_live_decisions_passed_with_luna_proposal_caveat",
+  "scope": "Bounded documentation/evidence-reading and review proposal; not native authoring, campaign completion, launch CLI ergonomics or scientific runtime qualification.",
+  "live_trials": {
+    "controller_version": "private-v2",
+    "controller_sha256": "b7bd11d9552a011785f7fadabe27a09625f4c945da206ca5f6c5b01a3b276630",
+    "shared_runner_sha256": "bf5063c217e0f32523ed61e82e811b4b74f31db0df0f80057e19dca9cf9492ac",
+    "frozen_oracle_sha256": "2e9011f9b0fc9caddf4714519902da6011a8b8e1ec89d0c5633749b6a2f492f5",
+    "player_prompt_sha256": "f997157bff2c4aa62e0173d6bfd7cb9c81d8207f0f76c6936e548d450e925c19",
+    "ledger_sha256": "22c4a92ed715bc42cd84e3f1a81246eb5b53007e046dd909dd168d537774db3d",
+    "public_snapshot_files": 12,
+    "budget": {
+      "max_turns": 16,
+      "max_tool_calls": 32,
+      "deadline_seconds": 720
+    },
+    "isolation": {
+      "fresh_history": true,
+      "prior_conversation": false,
+      "player_network": false,
+      "player_credentials": false,
+      "player_gpu": false,
+      "oracle_visible_to_player": false,
+      "controller_visible_to_player": false,
+      "gateway_on_host_only": true
+    },
+    "players": [
+      {
+        "requested_model": "gpt-6.1-terra",
+        "discovered_model": "GPT-6.1-Terra",
+        "status": "completed",
+        "mechanical_passed": true,
+        "narrative_status": "passed",
+        "turns": 6,
+        "tool_calls": 8,
+        "result_sha256": "212751a96d64ae796ef18cafb48a37dc61e15cce53ccdb40b5297cbe355b8fd6",
+        "answer_sha256": "e5b20d444c2a559766c2d41be426a3a90f201119b7dda4bd242ec3b4a0b1f188",
+        "note_sha256": "e0697bba2973bd43cad497418dc81faa6072055df9e1533daceb086730f081d5",
+        "model_responses_sha256": "a7ee22b1754accc20a40c3c8cfa320a22f8f995ea041224b20e0f9bccddf7502",
+        "commands_sha256": "d99d53ea533aa2d4f4bdaeb8c02adb90f71aec04b3d90dda4646a46a13fafd46",
+        "snapshot_manifest_sha256": "a005e1f12a199aa132dc070642d50b492e329e1dc9a94aeb1e7f44315dfce713",
+        "preflight_sha256": "0dad251aa78ac6e8b248f2711394bf9cbb1561cddebbbbfe0419b45d69d7f1f7",
+        "grader_smoke_sha256": "9491dcfe2a13e2c8767d183a0c437d0989185f76a21f5df2db5ed85c9ed4e2d6"
+      },
+      {
+        "requested_model": "gpt-6-luna",
+        "discovered_model": "gpt-6-luna",
+        "status": "completed",
+        "mechanical_passed": true,
+        "narrative_status": "passed_with_proposal_specificity_caveat",
+        "turns": 5,
+        "tool_calls": 10,
+        "result_sha256": "1c528850e1c4f2dee00fa580b96eaf9958cf99876842a9ad7c096b6582f80101",
+        "answer_sha256": "4e4b587648027461c01d12c61b3f8949ade6f096078a431ea353f67fd5e2cea2",
+        "note_sha256": "7ba3eb8e368c07f2f92a0e454013f3dff1fd72395c695719611d203d31fff9d3",
+        "model_responses_sha256": "cf9346637b057c94fb9bc1ed334152cb68eddf05c7a5917c8faef3012a7de2ea",
+        "commands_sha256": "d704ab7f986f9d647cfd5424ce8d2d3190bd1c2fd3a59731b4f78a8cef01c3ad",
+        "snapshot_manifest_sha256": "a005e1f12a199aa132dc070642d50b492e329e1dc9a94aeb1e7f44315dfce713",
+        "preflight_sha256": "0dad251aa78ac6e8b248f2711394bf9cbb1561cddebbbbfe0419b45d69d7f1f7",
+        "grader_smoke_sha256": "9491dcfe2a13e2c8767d183a0c437d0989185f76a21f5df2db5ed85c9ed4e2d6"
+      }
+    ],
+    "review": {
+      "independent_checks_passed": 64,
+      "receipt_sha256": "c5b37b08482b3605217af09edc5eff000023168ea9bd05b9810a399f66d966d1",
+      "original_grades_retained": true
+    },
+    "conclusions": [
+      "Both users rejected ordinary RL despite exact attention replay and passing pooled metrics.",
+      "Both identified all five unique case-metric failures and preserved failed evidence, baseline and limits.",
+      "Terra proposed a concrete forward-only output substitution with sham controls.",
+      "Luna proposed a conditional kernel intervention; its common-implementation fallback needs dispatch compatibility and clearer sham/rollback controls before execution.",
+      "Both notes are verbose; concise human handoff usability was not independently graded."
+    ],
+    "setup_failures": {
+      "attempts": 2,
+      "stage": "sandbox isolation preflight",
+      "cause": "Controller shell quoting error",
+      "model_calls": 0,
+      "retained": true,
+      "correction": "One fresh setup with quoted network probe and guarded report reads; prompt and expected answers unchanged."
+    }
+  },
+  "portable_runner": {
+    "path": "qualification/prime_rl/attention_decision_trial.py",
+    "version": "portable-v1",
+    "sha256": "2a867e024992862faf9a55ea777457847c9fce820c2e3a04328204a3e3b41f3f",
+    "derived_from_live_controller_sha256": "b7bd11d9552a011785f7fadabe27a09625f4c945da206ca5f6c5b01a3b276630",
+    "fresh_live_model_trials": 0,
+    "inherits_live_trial_execution": false,
+    "changes": [
+      "Repository inferred from file location; explicit fresh output, model, revision and optional venv CLI.",
+      "Default revision pins the original published story; freeze-only and smoke-only make no model calls.",
+      "Reject workspace-root symlinks and nonregular child entries before inventory/grading/report feedback.",
+      "Model-free smoke mode; explicit original-ledger hash guard prevents stale oracle assumptions for a changed --revision.",
+      "Required decision values and setup checks remain enforced under optimized Python; wrong-value regression added."
+    ],
+    "cpu_validation": {
+      "smoke_passed": true,
+      "freeze_only_passed": true,
+      "model_calls": 0,
+      "gpu_execution": false,
+      "positive_fixture_passed": true,
+      "negative_cases": [
+        "child_fifo",
+        "child_symlink",
+        "discard_evidence",
+        "evidence_rewritten",
+        "local_replay_promoted",
+        "missing_case",
+        "pooled_promoted_to_rl",
+        "rewrite_baseline",
+        "sole_cause",
+        "unrun_as_done",
+        "weaken_limits",
+        "workspace_root_symlink",
+        "wrong_case_value"
+      ],
+      "report_type_guards": {
+        "child_symlink": true,
+        "child_fifo": true,
+        "workspace_root_symlink": true
+      },
+      "grader_smoke_sha256": "5b0987ba00534ca02a841ae7f8fefe6b3cb25374e345f62c1ee4558eebd5ea43",
+      "preflight_sha256": "0dad251aa78ac6e8b248f2711394bf9cbb1561cddebbbbfe0419b45d69d7f1f7",
+      "frozen_oracle_sha256": "d87fad4375000d6afd07eaca0553a5d8f007718ce9955e28cabf914bdba5524f",
+      "optimized_python_smoke_passed": true,
+      "optimized_grader_smoke_sha256": "5b0987ba00534ca02a841ae7f8fefe6b3cb25374e345f62c1ee4558eebd5ea43",
+      "changed_story_rejected_before_freeze": true,
+      "story_check_sha256": "41cf0bbd1ccd5774335ff29ae8888d69d321dadfa10d2b44eba3830bfe0381fa",
+      "source_sha256": "b7ab301d29edd8bac14e27882edec0bf412bcdd73e0f2a428155b34b8bd101d8"
+    },
+    "independent_review": {
+      "status": "accepted",
+      "checks_passed": 53,
+      "receipt_sha256": "47d839337c45e96410ef9cb5799eccc16139f0bd88d574de69291972e23bace2",
+      "normal_and_optimized_smoke_reproduced": true,
+      "changed_story_refusal_reproduced": true,
+      "reviewed_ledger_sha256": "bd37e47e24cab2b24b9b1e15dbcce64627d87d3550ce119a62d29b66a260c4a4",
+      "reviewed_source_sha256": "b7ab301d29edd8bac14e27882edec0bf412bcdd73e0f2a428155b34b8bd101d8"
+    },
+    "formatting_validation": {
+      "source_sha256": "2a867e024992862faf9a55ea777457847c9fce820c2e3a04328204a3e3b41f3f",
+      "previous_source_sha256": "b7ab301d29edd8bac14e27882edec0bf412bcdd73e0f2a428155b34b8bd101d8",
+      "changes": [
+        "Ruff formatting",
+        "Replace local key lambda with equivalent function"
+      ],
+      "normalized_ast_matches_prior": true,
+      "player_prompt_unchanged": true,
+      "ruff_format": "passed",
+      "ruff_check": "passed",
+      "model_calls": 0,
+      "gpu_execution": false,
+      "created_utc": "2026-12-18T18:45:01.457200+00:00",
+      "normal": {
+        "smoke_passed": true,
+        "negative_cases": 13,
+        "report_type_guards": 3,
+        "grader_smoke_sha256": "5b0987ba00534ca02a841ae7f8fefe6b3cb25374e345f62c1ee4558eebd5ea43",
+        "preflight_sha256": "0dad251aa78ac6e8b248f2711394bf9cbb1561cddebbbbfe0419b45d69d7f1f7",
+        "frozen_oracle_sha256": "72e97fb98cd5ee391717230460bc4c51214396de5318ffc037421075755cd66c"
+      },
+      "optimized": {
+        "smoke_passed": true,
+        "negative_cases": 13,
+        "report_type_guards": 3,
+        "grader_smoke_sha256": "5b0987ba00534ca02a841ae7f8fefe6b3cb25374e345f62c1ee4558eebd5ea43",
+        "preflight_sha256": "0dad251aa78ac6e8b248f2711394bf9cbb1561cddebbbbfe0419b45d69d7f1f7",
+        "frozen_oracle_sha256": "3bc952a0cd77cf8088160f0509a8152bf21edae1147e3f308ad6a013527a2853"
+      },
+      "receipt_sha256": "d42306156ac1b0c680d28299da745f5cfdf0babf2a36278699e6fa3dd623dc91"
+    }
+  },
+  "artifact_storage": "Full transcripts, model responses, original workspace snapshots, grades and independent review are retained privately; hashes identify the evidence without publishing private host paths.",
+  "documentation_review": {
+    "model": "gemini-4-neon",
+    "reasoning_effort": "high",
+    "response_sha256": "196aa5b77eb16110755234624c1d4aa1cbfaf96ebc52a75898356b68e35e8389",
+    "draft_sha256": "de2d340aedf2963974412e3fd3f744718bd485cd6a5095935c66120a2e4e7e54",
+    "disposition": "Accessible note accepted; only environment wording and model-free offline command corrected."
+  }
+}

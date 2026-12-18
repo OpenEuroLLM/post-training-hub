@@ -21,3 +21,7 @@ Add `--peer-observation` and `--peer-journal` to compare trainer and sampler pro
 Native attention output must replay byte-exactly before an alternative kernel runs. If an alternative fails, native evidence is preserved and the command exits non-zero; missing prefix provenance remains unjoined. Treat alternative-kernel runs strictly as same-runtime counterfactuals—they do not reproduce another engine's dispatch or layout, and they are not full-model qualification.
 
 **Alongside this guide:** [source patch](attention-operand.patch), [pins and validation](ATTENTION_OPERAND_PIN.json), and [detailed review](ATTENTION_OPERAND_REVIEW.md).
+
+The separate [matched-attention core](MATCHED_ATTENTION_CORE.md) prepares a
+controlled output-selection experiment. Its CPU contracts pass; its native driver
+and GPU qualification are still pending.

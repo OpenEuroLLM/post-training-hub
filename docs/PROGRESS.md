@@ -28,6 +28,18 @@ data/reward checks also pass. The initial Unix-socket-path failure remains retai
 alongside the corrected site binding. See the
 [TensorWave ledger](../qualification/prime_rl/tensorwave/README.md).
 
+A separate [layer-zero diagnostic core](../integrations/prime-rl/MATCHED_ATTENTION_CORE.md)
+now passes 141 independently reproduced CPU tests. It checks the exact operands,
+scored positions, output selection and repeat controls needed for the next
+experiment. The additive patch reproduces native tree `b8adeab`; it is not
+deployed, and the native driver and GPU validation remain pending.
+
+Fresh [Terra/Luna decision trials](reviews/attention-decision-trials.md) against
+`fd1de38` both reject ordinary RL despite exact replays and passing pooled metrics.
+Luna's proposed intervention still needs implementation detail. The reusable
+story runner has separate offline grader/isolation checks; those do not inherit
+the original private controller's live executions.
+
 The [attention diagnostic](../integrations/prime-rl/ATTENTION_DIAGNOSTIC.md)
 is now retained as an exact native patch with Opus review and Neon's usage guide.
 Its 116 CPU tests pass, and an independent patch application reproduces the

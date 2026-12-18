@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "kind": "native_matched_attention_core",
+  "status": "cpu_verified_driver_pending",
+  "actual_gpu_execution": false,
+  "runtime_qualified": false,
+  "default_enabled": false,
+  "runtime_deployed": false,
+  "native_base": "df06bf89cfdeb85494761312a837ff87f03c76fa",
+  "native_commit": "e4f562a7514d77dc5f4e527656df5ae712d35583",
+  "native_tree": "b8adeab45972cc395bc3f84f0d7567a06c842892",
+  "patch": "matched-attention-core.patch",
+  "patch_sha256": "a2056833894c16e9941563ba88e93ea004c43b0107fd21416241bee3cb3b81d6",
+  "exact_tree_recreated": true,
+  "source_sha256": {
+    "docs/advanced.md": "3946d5cd4c7a542f77b0efaad96b5984027b99ad8a17916ab4b5a58e5a7cad0a",
+    "src/prime_rl/utils/matched_attention_probe.py": "5f0a641a8753f95db9de11c19fee1a031422b0452910cdaa07df51c090112e2d",
+    "tests/unit/test_matched_attention_probe.py": "5c4c2f969b30bfb78d0db2da310ae6d1671d4b1056e49578828ec67279edd8e6"
+  },
+  "validation": {
+    "focused_cpu_tests_passed": 141,
+    "core_tests": 66,
+    "existing_attention_hidden_tests": 75,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "junit_sha256": "422aa24f92d5691a40a36be57a88d872a2a5b3d4041161f1b3ec0d3d7d67b7f9",
+    "test_log_sha256": "c8769a41a92c5ac154c7c5bc71a949e9f1eb00928f176035eaf0fb6dcf958bd5",
+    "ruff": "passed",
+    "independent_focused_rerun": "passed",
+    "callbacks": "synthetic; no native GPU kernel qualification",
+    "independent_review_sha256": "16b8d5208ac223611196520ac6a049dfcf22fdf4c548b314b8be7a3b9b2ef369"
+  },
+  "scope": [
+    "Explicit layer-zero output selection; no import-time hooks or training-default changes",
+    "Full token/position, scored-position and retained-tensor identity checks",
+    "Native, alternative and selected outputs retained separately with original output layout/alias",
+    "Rejected options, mutated inputs, differing outputs, failed persistence and interruptions remain failed",
+    "After native output is captured, attempt restoration on later failure; unsuccessful restoration stays explicit"
+  ],
+  "review_fixes": [
+    "Compare all captured tensors, including extra boundaries",
+    "Bind each logprob to a scored token position",
+    "Check trainer and sampler full positions and BF16 outputs",
+    "Reject unknown kernel and tensor options",
+    "Retain output-selection state and restore native output after persistence failure"
+  ],
+  "pending": [
+    "Native driver with exact callback source/dispatch and loaded runtime/request bindings",
+    "Layer-zero wrapper installation and exception/signal teardown",
+    "Same-sampler cache resets, chronological full-forward repeat/shadow/intervention/rollback controls",
+    "Actual GPU import/dispatch/output validation and independent interpretation",
+    "Complete fixed/reloaded/rollout parity plus ordinary optimizer/export qualification"
+  ],
+  "current_runtime": "PREPARED_RUNTIME_PIN.json remains the separately exercised df06bf8 source; this additive core is not deployed",
+  "unchanged_failed_numerical_gate": "../../qualification/prime_rl/tensorwave/attention-diagnostic-20261218.json",
+  "execution_status": "LUMI paused; this candidate used local CPU work only",
+  "documentation": {
+    "model": "gemini-4-neon",
+    "reasoning_effort": "high",
+    "file": "MATCHED_ATTENTION_CORE.md",
+    "sha256": "50632a8c71d3ececeb0b29d7bcbfa3c2ea513f64e65211f1279c40b2b41ff55d",
+    "response_sha256": "858229f9ce3e134ad7e7cd9566ba55d1ce098957cdf2ae011214f73510655f6d",
+    "disposition": "Concise advanced-use note accepted unchanged; no launcher or GPU qualification claim"
+  }
+}
