@@ -385,6 +385,26 @@ remains a separate launch-time requirement. No secret values enter public
 manifests or CI diagnostics. Raw evidence stays in identified artifacts; Git
 retains its identities, scope, results and review context.
 
+The intended authoring loop is configuration change → CI coverage warning →
+targeted native smoke run → generated evidence manifest in the same PR. Authors
+should not copy runtime inventories by hand. Native worker observations must be
+captured after container/environment setup and framework defaults are resolved,
+with every participating rank accounted for. An environment-script content hash
+and an observed-runtime fingerprint are distinct facts. The latter must cover
+actual packages, host bindings and effective settings before existing evidence
+can be reused; an unavailable fact stays unknown. Keep producer/consumer roles
+distinct when training, checkpoint readback, evaluation or RL sampling use
+different runtimes, kernels or distributed layouts. A short SDPA checkpoint
+probe cannot substitute for full-context FlashAttention training evidence.
+
+Environment classification is a versioned site/adapter policy. Record material
+non-secret settings and identify documented operational exclusions. Credentials
+stay outside public snapshots and content hashes. Unclassified variables require
+classification before claiming runtime coverage, without printing their values.
+Prefer a controlled worker environment over inheriting arbitrary login-shell
+state. Automatic capture/import and launch-time comparison remain implementation
+work beyond the currently qualified advisory SFT registry.
+
 ## 5. Training, lineage and RL (T01–T08)
 
 T01: training receives frozen lock and prepared examples; checkpoints bind
