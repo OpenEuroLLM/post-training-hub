@@ -9,6 +9,16 @@ guidance rather than a delivery constraint.
 
 ## Current product direction
 
+RL qualification must compare the actual training and inference paths on the
+same identified checkpoint and token sequences. Check tokenizer, template,
+positions, masks, weight version and probability conventions before numerical
+comparison. Use fixed continuations and a small varied rollout cohort, then
+repeat after a checkpoint update to detect stale weights or caches. Reuse native
+mismatch metrics and retain per-token evidence with explicit scoped tolerances.
+CPU fixtures must inject contract and synchronization failures; only actual
+runtime measurements can qualify GPU trainer/sampler agreement. This is a
+preflight and ongoing diagnostic, not a requirement for a large rollout campaign.
+
 Naming decision, 18 December: use UTC dates plus descriptive tags for new internal
 experiments, for example `2026-12-18-nibble-rl`. Public release versions such as
 `v0.1` identify released artifacts independently of experiment ordering. Keep

@@ -4,6 +4,28 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+The 18 December public-interface trials now pass the bounded synthetic workflow
+on LUMI (two nodes, one GCD each, `a719a7b`) and TensorWave (one node, eight GPUs,
+`95c9698`): interruption, collection, resume, checkpoint GPU roundtrip and two-item
+native evaluation. Failed setup/evaluation attempts remain retained. These are
+workflow checks, not real-Prelude capacity, quality or numerical parity results.
+The real 9B startup and 64K capacity tests remain in progress.
+
+New native source policies and provenance are implemented and tested against all
+32 retained Phase 1 rows (31 prepare, one ambiguous tool result rejects). Optional
+producer tracing now records per-rank runtime, actual loss inputs and phase
+memory, with explicit limits; enable it on a new run for capacity qualification.
+
+The [dated RL proposal](../models/prelude/next/rl/2026-12-18-nibble-rl/README.md)
+has three native CPU-prepared components and a Neon-written human guide. Native
+loss differences and a reproduced teacher-response parser defect remain explicit;
+producer corrections and trainer/sampler parity qualification are underway.
+
+TensorWave exposed an unnecessarily restrictive hub `fsspec>=2026.9` floor that
+conflicted with native `datasets==5.0`. The floor is now `>=2026.4`; all 41 actual
+sampling tests pass with 2026.4. Native runtime versions remain separately pinned,
+and the original conflicting environment is retained rather than relabeled.
+
 Internal experiments now use dates plus descriptive tags; public release versions
 remain independent. The next RL investigation is a dated Nibbling adaptation
 starting from released Prelude v0.1, with retained historical RL comparators.
@@ -16,8 +38,9 @@ resolution; the original failing workflow remains retained.
 
 Jonathan resumed LUMI on 18 December and requested end-to-end testing on both
 LUMI and TensorWave. Live access, assets and runtimes are being refreshed before
-new owned allocations. Real Prelude 9B/64K capacity, all-device distributed
-training and the new public-controller GPU path remain unqualified until tested.
+new owned allocations. Real Prelude 9B/64K capacity and all-device distributed
+training remain unqualified until tested; the bounded controller results above
+are separate.
 
 The prior overnight pause remains preserved: allocation **24590510** was
 cancelled after 8 minutes 28 seconds; its queue is empty. Public-interface trial

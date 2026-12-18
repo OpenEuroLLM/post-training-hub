@@ -364,7 +364,7 @@ the report even on a pass. Its policy and full inputs have immutable identities.
 This qualifies only the named probes. Exact token/mask parity, model loading and
 full training/evaluation portability need their own retained evidence.
 
-## 5. Training, lineage and RL (T01–T07)
+## 5. Training, lineage and RL (T01–T08)
 
 T01: training receives frozen lock and prepared examples; checkpoints bind
 input IDs, sampler/order, mask receipt, committed steps and parent checkpoint(s).
@@ -390,6 +390,20 @@ T07: simulation receipts cannot establish convergence, benchmark quality,
 GPU compatibility or bit-identical GPU reproduction. Reproducibility levels:
 bytes verified, selected-data replay, preparation rebuild, full-state resume,
 statistically comparable rerun; only evidenced levels are claimed.
+
+T08: RL trainer/sampler qualification compares the same checkpoint and token
+sequences through both actual runtime paths. Exact contracts cover model and
+weight version, tokenizer/template, input/output token IDs, positions, masks and
+probability convention (including temperature and any sampling transforms).
+Retain sampling-time log-probabilities and trainer scores; an offline sampler
+rescore alone does not qualify cached autoregressive decoding. Use fixed
+continuations and a small varied rollout cohort, plus a checkpoint update probe
+that verifies the sampler's new weight version and clears or isolates stale
+caches. Numerical thresholds are explicit and scoped to that runtime/protocol;
+retain per-token errors, tails and importance-ratio diagnostics. Sampled estimates
+must not be called exact distribution KL. Intentional old-policy rollouts during
+RL are separately versioned and measured against their declared lag policy.
+CPU faults and shims qualify the checker, not numerical GPU agreement.
 
 ## 6. Evaluation and decisions (E01–E08)
 
