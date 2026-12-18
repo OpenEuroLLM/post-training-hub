@@ -40,7 +40,9 @@ The next controlled experiment is an explicit HF-compatible Qwen3 sampler norm
 variant, keeping the released weights, epsilon `1e-6`, trainer and acceptance
 limits unchanged. It is not a correction to the historical pretraining lineage.
 
-The independent audit verifies the selected vectors and all 15 native journal
-chains. The complete raw hidden captures remain retained on LUMI; independent
-reopening of every original tensor is a separate check. The common-head result
-also does not prove byte identity of every live head shard during reload.
+Independent audits verify all 15 native journal chains and all 1,151 capture
+input-file hashes. A separate safetensors byte reader reopens the 556 original
+tensor files and matches every one of the 6,408 selected operand rows, including
+their original token IDs and positions. Complete raw captures are retained
+locally and on LUMI. The common-head result does not prove byte identity of every
+live head shard during reload.

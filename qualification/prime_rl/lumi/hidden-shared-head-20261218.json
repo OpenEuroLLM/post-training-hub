@@ -29,8 +29,10 @@
       3
     ],
     "native_journals_verified": 15,
-    "raw_hidden_files_independently_reopened": 0,
-    "all_tp_operands_identical_per_target": true
+    "raw_hidden_files_independently_reopened": 556,
+    "all_tp_operands_identical_per_target": true,
+    "all_input_file_digests_verified": 1151,
+    "selected_operand_rows_byte_verified": 6408
   },
   "runtime": {
     "torch": "2.11.0+rocm7.2",
@@ -280,7 +282,9 @@
     "scored": "sha256:99a2a2714b56ecdf57ec77bfdbfb415a54faa4d095d9054b1b3abc1d57270e1b",
     "independent_audit": "sha256:981b941f3bdd6230ddb6472a0c71991297a24a7b145250555b2c26517d76877e",
     "independent_auditor": "sha256:6aed6f1d7f2392544948b2bd1f05a774050699f821a8cf4a4f5aa3d1ee02c565",
-    "capture_runtime": "sha256:25a2d063a064e7ca9321eaf4059c3f4577943598bd0a8ef9e2d28c9c476ea1fa"
+    "capture_runtime": "sha256:25a2d063a064e7ca9321eaf4059c3f4577943598bd0a8ef9e2d28c9c476ea1fa",
+    "raw_capture_byte_audit": "sha256:8b27fd366d18b7e2cd00a261aea8a41205812f803dfdaaae4e5ebc0dce403083",
+    "raw_hidden_archive": "sha256:4575437d8c68efec5a4d6283ac644b2edf983f7dc1b5982cf4b1a9299ea1540b"
   },
   "findings": [
     "The common FP32 head reproduces each native path with maximum absolute logprob difference below 0.000088 across all1780instances. The cross-engine discrepancy remains essentially unchanged.",
@@ -295,6 +299,6 @@
     "Checkpoint gamma is BF16; native live gamma dtype was not captured.",
     "Shared head does not authenticate every live head shard byte at reload.",
     "Native norm references may differ by reduction rounding; do not label all near matches exact.",
-    "Raw hidden artifacts retained onsite; this independent audit currently verifies selected vectors and native journals, not all raw tensor files."
+    "Complete raw hidden capture retained locally and onsite. Independent byte reader verifies all selected rows and original IDs/positions; no independent complete-model rerun is implied."
   ]
 }
