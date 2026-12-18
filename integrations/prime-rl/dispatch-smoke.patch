@@ -1,0 +1,290 @@
+diff --git a/scripts/rl_readiness/dispatch_probe.py b/scripts/rl_readiness/dispatch_probe.py
+new file mode 100644
+index 0000000..f9e0a48
+--- /dev/null
++++ b/scripts/rl_readiness/dispatch_probe.py
+@@ -0,0 +1,229 @@
++"""CPU scheduling experiment with native dispatcher, sink, gate and weight watcher.
++
++The environment and weight loader are synthetic. This proves a bounded queue
++profile exercises a policy update; it does not qualify rewards or GPU training.
++"""
++
++import argparse
++import asyncio
++import hashlib
++import inspect
++import json
++from collections import Counter
++from pathlib import Path
++from tempfile import TemporaryDirectory
++from types import SimpleNamespace as NS
++
++from prime_rl.orchestrator.dispatcher import RolloutDispatcher
++from prime_rl.orchestrator.orchestrator import Orchestrator
++from prime_rl.orchestrator.train_sink import TrainSink
++from prime_rl.orchestrator.train_source import TrainSource
++from prime_rl.orchestrator.types import Policy, Progress
++from prime_rl.orchestrator.watcher import WeightWatcher
++from prime_rl.utils.pathing import get_broadcast_dir, get_step_path
++
++
++class SyntheticPool:
++    model_name = "synthetic"
++
++    def __init__(self):
++        self.updated_steps = []
++
++    async def select_train_client(self, load):
++        return None
++
++    async def update_weights(self, weights_path, *, lora_name, step):
++        assert (weights_path / "STABLE").exists()
++        self.updated_steps.append(step)
++
++
++class SyntheticEnvironment:
++    name = "synthetic"
++    num_tasks = 4
++    requires_group_scoring = False
++    config = NS(group_size=8, ratio=1.0)
++    sampling_args = {"temperature": 1.0}
++
++    def __init__(self, pool):
++        self.sampler = NS(samples_from_live_policy=True, pool=pool)
++        self.algorithm = self
++
++    async def run_rollout(self, *, task_idx, **kwargs):
++        await asyncio.sleep(0)
++        return NS(
++            has_error=False,
++            num_turns=1,
++            task=NS(data=NS(idx=task_idx)),
++            samples=[NS(token_ids=[1, 3, 4], temperatures=None)],
++            is_filtered=False,
++            is_trainable=True,
++            filter_results={},
++            num_total_tokens=3,
++            reward=float(task_idx),
++        )
++
++    async def finalize_group(self, rollouts):
++        pass
++
++
++class SyntheticEnvironments:
++    def __init__(self, environment):
++        self.environment = environment
++
++    def __iter__(self):
++        return iter([self.environment])
++
++    def get(self, name):
++        assert name == self.environment.name
++        return self.environment
++
++
++class PretokenizedSink(TrainSink):
++    async def process_rollout(self, rollout):
++        # Synthetic environment already supplies the token payload. Grouping,
++        # batching, queueing and policy transitions remain native code.
++        for sample in rollout.samples:
++            sample.probe_policy_version = rollout.policy_version
++
++
++async def exercise(max_inflight, output_dir, *, ship_delay=0.03):
++    policy = Policy(model_name="synthetic")
++    pool = SyntheticPool()
++    envs = SyntheticEnvironments(SyntheticEnvironment(pool))
++    config = NS(sample_mixer=None, weight_broadcast=NS(type="filesystem"), max_steps=3, output_dir=output_dir)
++    sink = PretokenizedSink(
++        config,
++        tokenizer=None,
++        train_envs=envs,
++        mm_token_type_ids_mapping=None,
++        batch_size=32,
++        token_batch_size=None,
++        pre_filters=[],
++        post_filters=[],
++    )
++    dispatcher = RolloutDispatcher(
++        train_envs=envs,
++        eval_envs=None,
++        train_source=TrainSource(envs, seed=301),
++        eval_source=None,
++        policy_pool=pool,
++        policy=policy,
++        max_inflight_rollouts=max_inflight,
++        tasks_per_minute=None,
++        max_off_policy_steps=1,
++        batch_size=32,
++    )
++    orchestrator = Orchestrator.__new__(Orchestrator)
++    orchestrator.config, orchestrator.policy = config, policy
++    orchestrator.progress, orchestrator.dispatcher = Progress(), dispatcher
++    orchestrator.gate_closed_at, orchestrator.wait_for_policy_time = None, 0.0
++    watcher = WeightWatcher(config, policy=policy, inference=pool, observers=[dispatcher, orchestrator], lora_name=None)
++    second, third = asyncio.Event(), asyncio.Event()
++    batches = []
++
++    async def consume():
++        while len(batches) < 3:
++            rollout = await dispatcher.out_q.get()
++            batch = await sink.add(rollout)
++            if batch is None:
++                continue
++            batches.append(dict(Counter(sample.probe_policy_version for sample in batch.samples)))
++            assert len(batch.samples) == 32
++            # Native shipping awaits trace I/O and the sender before advancing
++            # progress and closing the dispatch gate.
++            await asyncio.sleep(ship_delay)
++            orchestrator.progress.step += 1
++            orchestrator.update_dispatch_gate()
++            if len(batches) == 2:
++                second.set()
++            if len(batches) == 3:
++                third.set()
++
++    def snapshot():
++        return {
++            "batches": len(batches),
++            "policy_version": policy.version,
++            "queue": dispatcher.out_q.qsize(),
++            "inflight": dispatcher.inflight_train_count,
++            "pending_sink": len(sink.pending_batch),
++            "incomplete_sink_groups": len(sink.pending_groups),
++            "unscheduled_group_rollouts": sum(group.rollouts_to_schedule for group in dispatcher.groups.values()),
++            "gate_open": dispatcher.dispatch_allowed.is_set(),
++        }
++
++    async def await_third_or_quiescence():
++        while not third.is_set():
++            for task in (producer, consumer):
++                if task.done():
++                    task.result()
++            state = snapshot()
++            if (
++                state["batches"] == 2
++                and not state["gate_open"]
++                and state["queue"] == state["inflight"] == state["incomplete_sink_groups"] == 0
++                and state["unscheduled_group_rollouts"] == 0
++                and state["pending_sink"] < 32
++            ):
++                return True, state
++            await asyncio.sleep(0)
++        return False, snapshot()
++
++    producer = asyncio.create_task(dispatcher.start())
++    consumer = asyncio.create_task(consume())
++    try:
++        try:
++            await asyncio.wait_for(second.wait(), 5)
++        except TimeoutError:
++            for task in (producer, consumer):
++                if task.done():
++                    task.result()
++            raise
++        needs_update, before = await asyncio.wait_for(await_third_or_quiescence(), 5)
++        if needs_update:
++            weights = get_step_path(get_broadcast_dir(output_dir), 1)
++            weights.mkdir(parents=True)
++            (weights / "STABLE").touch()
++            await asyncio.wait_for(watcher.apply_policy_update(1), 5)
++            await asyncio.wait_for(third.wait(), 5)
++        await consumer
++        return {
++            "simulation": True,
++            "max_inflight_rollouts": max_inflight,
++            "group_size": 8,
++            "batch_size": 32,
++            "ship_delay_seconds": ship_delay,
++            "before_update": before,
++            "third_batch_required_update": needs_update,
++            "batches_policy_versions": batches,
++            "weight_loader_steps": pool.updated_steps,
++            "watcher": watcher.gauges(),
++        }
++    finally:
++        consumer.cancel()
++        await asyncio.gather(consumer, return_exceptions=True)
++        await dispatcher.stop()
++        await asyncio.gather(producer, return_exceptions=True)
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--output", type=Path, required=True)
++    args = parser.parse_args()
++    with TemporaryDirectory() as directory:
++        root = Path(directory)
++        results = [asyncio.run(exercise(limit, root / str(limit))) for limit in (64, 8)]
++    assert results[0]["third_batch_required_update"] is False
++    assert results[1]["third_batch_required_update"] is True
++    assert results[1]["weight_loader_steps"] == [1]
++    assert results[1]["batches_policy_versions"][2].get(1, 0) > 0
++    sources = {
++        cls.__name__: hashlib.sha256(Path(inspect.getfile(cls)).read_bytes()).hexdigest()
++        for cls in (Orchestrator, RolloutDispatcher, TrainSink, TrainSource, WeightWatcher)
++    }
++    with args.output.open("x") as stream:
++        json.dump({"simulation": True, "sources": sources, "runs": results}, stream, indent=2)
++        stream.write("\n")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/skills/training/start-run/SKILL.md b/skills/training/start-run/SKILL.md
+index 98f43b2..75c7ad9 100644
+--- a/skills/training/start-run/SKILL.md
++++ b/skills/training/start-run/SKILL.md
+@@ -48,6 +48,14 @@ uv run rl @ examples/basic/reverse-text/rl.toml --dry-run
+   sentence/word tokenizers during construction. Provision pinned Punkt assets in
+   the runtime image or through `NLTK_DATA`; missing or corrupt assets fail before
+   sampling, and loaders never download them automatically.
++- A short asynchronous smoke can finish entirely on queued old-policy rollouts.
++  Check the policy versions of the samples actually shipped to training, as well
++  as the weight watcher's update count. The CPU scheduling probe
++  `uv run python scripts/rl_readiness/dispatch_probe.py --output /private/new.json`
++  exercises native dispatch, grouping and notification with fake environment and
++  weight loading. Its single-environment filesystem profile uses batch 32, group
++  8, maximum inflight 8 and three batches; the third batch requires an update.
++  This does not qualify physical GPU weight reload, polling or real rewards.
+ 
+ ## `sft` — SFT training
+ 
+diff --git a/tests/unit/orchestrator/test_dispatch_smoke_schedule.py b/tests/unit/orchestrator/test_dispatch_smoke_schedule.py
+new file mode 100644
+index 0000000..c964072
+--- /dev/null
++++ b/tests/unit/orchestrator/test_dispatch_smoke_schedule.py
+@@ -0,0 +1,30 @@
++import asyncio
++
++import pytest
++
++from scripts.rl_readiness.dispatch_probe import exercise
++
++
++@pytest.mark.parametrize("ship_delay", [0.0, 0.01, 0.03, 0.3])
++def test_bounded_third_batch_consumes_reloaded_policy(tmp_path, ship_delay):
++    result = asyncio.run(exercise(8, tmp_path, ship_delay=ship_delay))
++    assert result["third_batch_required_update"] is True
++    assert result["before_update"]["batches"] == 2
++    assert result["before_update"]["policy_version"] == 0
++    assert result["before_update"]["gate_open"] is False
++    assert result["before_update"]["queue"] == result["before_update"]["inflight"] == 0
++    assert result["before_update"]["pending_sink"] < 32
++    assert result["before_update"]["incomplete_sink_groups"] == 0
++    assert result["before_update"]["unscheduled_group_rollouts"] == 0
++    assert result["weight_loader_steps"] == [1]
++    assert result["watcher"]["watcher/update_count"] == 1
++    assert result["batches_policy_versions"][2].get(1, 0) > 0
++    assert all(sum(batch.values()) == 32 for batch in result["batches_policy_versions"])
++
++
++@pytest.mark.parametrize("ship_delay", [0.03, 0.3])
++def test_wide_queue_can_finish_three_batches_without_reload(tmp_path, ship_delay):
++    result = asyncio.run(exercise(64, tmp_path, ship_delay=ship_delay))
++    assert result["third_batch_required_update"] is False
++    assert result["weight_loader_steps"] == []
++    assert result["batches_policy_versions"] == [{0: 32}, {0: 32}, {0: 32}]

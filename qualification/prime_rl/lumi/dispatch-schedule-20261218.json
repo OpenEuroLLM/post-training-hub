@@ -1,0 +1,98 @@
+{
+  "simulation": true,
+  "sources": {
+    "Orchestrator": "b4cf9d784900c26ce99ff1135b368bba87d539f89440e785a850620ab5485c65",
+    "RolloutDispatcher": "e55dfb07b6a6f8f064c2e3069f3a7c9fde6fb2b58999c2c88500807952d4fda1",
+    "TrainSink": "d1c60aa444ea8f571cefcdc8245cc3c8c535a2fcb8be82e74dc3a3879cb2294a",
+    "TrainSource": "86d70857e9f9ab6e2e944150f7d4e2bea70a78720bc8cdb0c28b91f2b4741d9d",
+    "WeightWatcher": "0b21c958c9effc2c3e26c37029909cb3e4cfe5ce3c6d1e5e6cfa84d7b6277809"
+  },
+  "runs": [
+    {
+      "simulation": true,
+      "max_inflight_rollouts": 64,
+      "group_size": 8,
+      "batch_size": 32,
+      "ship_delay_seconds": 0.03,
+      "before_update": {
+        "batches": 3,
+        "policy_version": 0,
+        "queue": 64,
+        "inflight": 3,
+        "pending_sink": 0,
+        "incomplete_sink_groups": 4,
+        "unscheduled_group_rollouts": 0,
+        "gate_open": false
+      },
+      "third_batch_required_update": false,
+      "batches_policy_versions": [
+        {
+          "0": 32
+        },
+        {
+          "0": 32
+        },
+        {
+          "0": 32
+        }
+      ],
+      "weight_loader_steps": [],
+      "watcher": {
+        "watcher/policy_version": 0.0,
+        "watcher/update_count": 0.0,
+        "watcher/last_update_weights_time": 0.0,
+        "watcher/last_wait_for_ckpt_time": 0.0
+      }
+    },
+    {
+      "simulation": true,
+      "max_inflight_rollouts": 8,
+      "group_size": 8,
+      "batch_size": 32,
+      "ship_delay_seconds": 0.03,
+      "before_update": {
+        "batches": 2,
+        "policy_version": 0,
+        "queue": 0,
+        "inflight": 0,
+        "pending_sink": 16,
+        "incomplete_sink_groups": 0,
+        "unscheduled_group_rollouts": 0,
+        "gate_open": false
+      },
+      "third_batch_required_update": true,
+      "batches_policy_versions": [
+        {
+          "0": 32
+        },
+        {
+          "0": 32
+        },
+        {
+          "0": 16,
+          "1": 16
+        }
+      ],
+      "weight_loader_steps": [
+        1
+      ],
+      "watcher": {
+        "watcher/policy_version": 1.0,
+        "watcher/update_count": 1.0,
+        "watcher/last_update_weights_time": 2.19736248254776e-05,
+        "watcher/last_wait_for_ckpt_time": 0.0
+      }
+    }
+  ],
+  "schema_version": 1,
+  "kind": "native_dispatch_filesystem_reload_schedule_smoke",
+  "native_commit": "8ff5f833d5f24eafc9a1463889097304b49d9b1c",
+  "cpu_tests_passed": 6,
+  "scope": "Actual dispatcher, train source/sink, orchestrator gate and weight-watcher notification; synthetic environment, pretokenized samples and weight loader. No physical reload, polling, reward or GPU qualification.",
+  "review_disposition": [
+    "Independent source-bridge review found timeout-based classification; replaced by closed-gate quiescence with no queued/inflight/incomplete/unscheduled work and less than one pending batch.",
+    "Shipping delay now precedes progress/gate updates, matching native I/O ordering. Tests cover zero,10ms,30ms,300ms narrow-queue delays and30ms/300ms wide-queue controls.",
+    "Policy versions are counted from actual shipped sample payloads, not the broader rollout observation window."
+  ],
+  "retained_result_sha256": "885e0362fdb09ab0279c8d5bc0e2216eac1a40b5c0de2c2c47374752f6ea7161"
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "native_base": "ad8fc4fa967623a112aa60e39233a9b24bfb542e",
+  "native_commit": "8ff5f833d5f24eafc9a1463889097304b49d9b1c",
+  "native_tree": "bcfb5f1d8b0aa13f48d02e3c051470426e335cd2",
+  "patch_sha256": "6fc5dadda147dd8f64f16d494930d8d610990415a7a9311f83be3d50cd94d8ca",
+  "reconstructed_tree_verified": true,
+  "cpu_tests_passed": 6,
+  "actual_gpu_execution": false,
+  "simulation": true,
+  "test_command": "uv run python -m pytest tests/unit/orchestrator/test_dispatch_smoke_schedule.py",
+  "scope": "Actual dispatcher, train source/sink, orchestrator gate and weight-watcher notification; synthetic environment, pretokenized samples and weight loader. No physical reload, polling, reward or GPU qualification."
+}

@@ -37,6 +37,12 @@ batch was already ready before the first broadcast completed—a three-update
 follow-up was not launched. The next test needs an explicit concurrency profile
 and a CPU check proving that later batches wait for updated weights.
 
+The [native scheduling probe](../../../integrations/prime-rl/DISPATCH_SMOKE.md)
+now supplies that CPU check for one environment: batch 32, group 8, maximum
+inflight 8 and three batches. Six cases pass, including slow shipping and a
+wide-queue negative control. Physical GPU reload remains untested by that probe;
+the original diagnostic above remains quarantined.
+
 ## Numerical parity and scope limits
 
 Because the second update trained on policy-version-0 samples against already
