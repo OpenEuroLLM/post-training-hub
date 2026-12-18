@@ -16,6 +16,13 @@ The [SFT ledger](../qualification/lumi/release_continuation/RESULTS.md) and
 retain separate scopes; neither selection policy recommends promotion.
 This is a new bounded continuation, not a reproduction or quality claim.
 
+The matching [TensorWave continuation](../qualification/tensorwave/release_continuation/RESULTS.md)
+also completed training, both exact export audits, checkpoint readback and paired
+evaluation. Same-parent cross-site comparisons agree on all 64 likelihood answer
+choices, but individual scores differ and one Finnish greedy completion diverges.
+Cross-site numerical equivalence remains unqualified; exact model bytes and
+matching aggregate accuracy alone do not establish it.
+
 The earlier [base-model SFT walkthrough](../qualification/lumi/sft_export/RESULTS.md)
 completed on LUMI with Prelude 9.09B, eight ranks, four updates and inference
 exports at steps 2 and 4. Every exported tensor matches same-step reconstructed

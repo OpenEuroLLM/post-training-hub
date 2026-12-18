@@ -412,7 +412,178 @@
     "instances": 1780,
     "vectors": 6408,
     "consumer_sha256": "sha256:4015eecc7b349cda1153eb25c741c1b74b5e52256808daa6baeaeabc13354a95",
-    "shared_head_scoring": "pending for this variant; previous baseline scored separately"
+    "shared_head_scoring": "completed; all selected rows and native journals independently checked locally",
+    "shared_head_step": "24606091.0",
+    "shared_head_step_status": "COMPLETED",
+    "shared_head_step_exit_code": "0:0",
+    "shared_head_elapsed_seconds": 154,
+    "verified_native_journals": 15,
+    "raw_hidden_files_independently_reopened": 0,
+    "scope": "Variant audit verifies selected vectors, join, native journal chains and scorer rows; it does not repeat the baseline original-tensor byte audit.",
+    "trainer_exact_hf_norm_rows": 356,
+    "sampler_exact_hf_norm_rows": 1424,
+    "common_head_by_phase_and_sampler_rank": {
+      "fixed/0": {
+        "count": 114,
+        "mean": 0.015803228344833643,
+        "max": 0.19948482513427734,
+        "p99_linear": 0.13268684387207047
+      },
+      "fixed/1": {
+        "count": 114,
+        "mean": 0.015803312000475432,
+        "max": 0.19948482513427734,
+        "p99_linear": 0.13268684387207047
+      },
+      "fixed/2": {
+        "count": 114,
+        "mean": 0.015803312000475432,
+        "max": 0.19948482513427734,
+        "p99_linear": 0.13268684387207047
+      },
+      "fixed/3": {
+        "count": 114,
+        "mean": 0.015803295269347074,
+        "max": 0.19948482513427734,
+        "p99_linear": 0.13268684387207047
+      },
+      "reloaded/0": {
+        "count": 114,
+        "mean": 0.01479599768655342,
+        "max": 0.13079452514648438,
+        "p99_linear": 0.08340000152587891
+      },
+      "reloaded/1": {
+        "count": 114,
+        "mean": 0.01479607297663103,
+        "max": 0.13079452514648438,
+        "p99_linear": 0.08340000152587891
+      },
+      "reloaded/2": {
+        "count": 114,
+        "mean": 0.01479607297663103,
+        "max": 0.13079452514648438,
+        "p99_linear": 0.08340000152587891
+      },
+      "reloaded/3": {
+        "count": 114,
+        "mean": 0.014796039514374314,
+        "max": 0.13079452514648438,
+        "p99_linear": 0.08340000152587891
+      },
+      "rollout/0": {
+        "count": 128,
+        "mean": 0.012465864419937134,
+        "max": 0.11024856567382812,
+        "p99_linear": 0.06925163269042972
+      },
+      "rollout/1": {
+        "count": 128,
+        "mean": 0.01246584951877594,
+        "max": 0.11024856567382812,
+        "p99_linear": 0.06925163269042972
+      },
+      "rollout/2": {
+        "count": 128,
+        "mean": 0.012465804815292358,
+        "max": 0.11024856567382812,
+        "p99_linear": 0.06925163269042972
+      },
+      "rollout/3": {
+        "count": 128,
+        "mean": 0.012465804815292358,
+        "max": 0.11024856567382812,
+        "p99_linear": 0.06925163269042972
+      }
+    },
+    "shared_head_vs_own_native": {
+      "fixed/trainer": {
+        "count": 114,
+        "mean": 8.198252895422148e-06,
+        "max": 5.91278076171875e-05,
+        "p99_linear": 5.142211914062507e-05
+      },
+      "fixed/sampler": {
+        "count": 456,
+        "mean": 8.251975502884179e-06,
+        "max": 5.3882598876953125e-05,
+        "p99_linear": 4.494190216064453e-05
+      },
+      "reloaded/trainer": {
+        "count": 114,
+        "mean": 8.549606590940242e-06,
+        "max": 5.91278076171875e-05,
+        "p99_linear": 4.57763671875e-05
+      },
+      "reloaded/sampler": {
+        "count": 456,
+        "mean": 9.178149763069915e-06,
+        "max": 6.175041198730469e-05,
+        "p99_linear": 5.5789947509765625e-05
+      },
+      "rollout/trainer": {
+        "count": 128,
+        "mean": 7.160007953643799e-06,
+        "max": 5.53131103515625e-05,
+        "p99_linear": 3.685951232910158e-05
+      },
+      "rollout/sampler": {
+        "count": 512,
+        "mean": 6.449513648476568e-06,
+        "max": 3.62396240234375e-05,
+        "p99_linear": 3.4332275390625e-05
+      }
+    },
+    "norm_reference_exact_rows": {
+      "fixed/trainer/no_residual_operand_dtype_gamma": 114,
+      "fixed/trainer/no_residual_fp32_gamma": 0,
+      "fixed/trainer/no_residual_rounded_normalized_checkpoint_gamma": 114,
+      "fixed/trainer/no_residual_fp32_multiply_rounded_gamma": 0,
+      "fixed/sampler/operand_dtype_add_operand_dtype_gamma": 456,
+      "fixed/sampler/operand_dtype_add_fp32_gamma": 0,
+      "fixed/sampler/operand_dtype_add_rounded_normalized_checkpoint_gamma": 456,
+      "fixed/sampler/operand_dtype_add_fp32_multiply_rounded_gamma": 0,
+      "fixed/sampler/fp32_add_operand_dtype_gamma": 0,
+      "fixed/sampler/fp32_add_fp32_gamma": 0,
+      "fixed/sampler/fp32_add_rounded_normalized_checkpoint_gamma": 0,
+      "fixed/sampler/fp32_add_fp32_multiply_rounded_gamma": 0,
+      "fixed/sampler/fp32_variance_rounded_numerator_operand_dtype_gamma": 76,
+      "fixed/sampler/fp32_variance_rounded_numerator_fp32_gamma": 0,
+      "fixed/sampler/fp32_variance_rounded_numerator_rounded_normalized_checkpoint_gamma": 76,
+      "fixed/sampler/fp32_variance_rounded_numerator_fp32_multiply_rounded_gamma": 0,
+      "reloaded/trainer/no_residual_operand_dtype_gamma": 114,
+      "reloaded/trainer/no_residual_fp32_gamma": 0,
+      "reloaded/trainer/no_residual_rounded_normalized_checkpoint_gamma": 114,
+      "reloaded/trainer/no_residual_fp32_multiply_rounded_gamma": 0,
+      "reloaded/sampler/operand_dtype_add_operand_dtype_gamma": 456,
+      "reloaded/sampler/operand_dtype_add_fp32_gamma": 0,
+      "reloaded/sampler/operand_dtype_add_rounded_normalized_checkpoint_gamma": 456,
+      "reloaded/sampler/operand_dtype_add_fp32_multiply_rounded_gamma": 0,
+      "reloaded/sampler/fp32_add_operand_dtype_gamma": 0,
+      "reloaded/sampler/fp32_add_fp32_gamma": 0,
+      "reloaded/sampler/fp32_add_rounded_normalized_checkpoint_gamma": 0,
+      "reloaded/sampler/fp32_add_fp32_multiply_rounded_gamma": 0,
+      "reloaded/sampler/fp32_variance_rounded_numerator_operand_dtype_gamma": 72,
+      "reloaded/sampler/fp32_variance_rounded_numerator_fp32_gamma": 0,
+      "reloaded/sampler/fp32_variance_rounded_numerator_rounded_normalized_checkpoint_gamma": 72,
+      "reloaded/sampler/fp32_variance_rounded_numerator_fp32_multiply_rounded_gamma": 0,
+      "rollout/trainer/no_residual_operand_dtype_gamma": 128,
+      "rollout/trainer/no_residual_fp32_gamma": 0,
+      "rollout/trainer/no_residual_rounded_normalized_checkpoint_gamma": 128,
+      "rollout/trainer/no_residual_fp32_multiply_rounded_gamma": 0,
+      "rollout/sampler/operand_dtype_add_operand_dtype_gamma": 512,
+      "rollout/sampler/operand_dtype_add_fp32_gamma": 0,
+      "rollout/sampler/operand_dtype_add_rounded_normalized_checkpoint_gamma": 512,
+      "rollout/sampler/operand_dtype_add_fp32_multiply_rounded_gamma": 0,
+      "rollout/sampler/fp32_add_operand_dtype_gamma": 0,
+      "rollout/sampler/fp32_add_fp32_gamma": 0,
+      "rollout/sampler/fp32_add_rounded_normalized_checkpoint_gamma": 0,
+      "rollout/sampler/fp32_add_fp32_multiply_rounded_gamma": 0,
+      "rollout/sampler/fp32_variance_rounded_numerator_operand_dtype_gamma": 84,
+      "rollout/sampler/fp32_variance_rounded_numerator_fp32_gamma": 0,
+      "rollout/sampler/fp32_variance_rounded_numerator_rounded_normalized_checkpoint_gamma": 84,
+      "rollout/sampler/fp32_variance_rounded_numerator_fp32_multiply_rounded_gamma": 0
+    }
   },
   "evidence": {
     "plan": "sha256:c9bd6f2f6f18ffbc0af1ebe44a496d4bf8f55a09cb11b05b734d37f4ced3ef98",
@@ -422,13 +593,17 @@
     "report": "sha256:c8fa0ce9872faabe4dc0aa136ead9f479a2ab5ad3f634a811975e0507b3ad9c5",
     "join": "sha256:43d9f9788241d9071e61cd53f4013005574505eed982005c359e46c4b63d9ea4",
     "controls_archive": "sha256:244e45de5a5c758de58423e1f130595351b0c5f69299e15eae05735471da8feb",
-    "runtime_manifest": "sha256:85b819a7692a33e22f33e187367993603693afad20e36743af2c108de9706a05"
+    "runtime_manifest": "sha256:85b819a7692a33e22f33e187367993603693afad20e36743af2c108de9706a05",
+    "shared_head": "sha256:a5d1b172fd17652692f71b7fb961392320313332068a21579070c67b81dd5d7f",
+    "shared_head_independent_audit": "sha256:5f09c975d245993ec46381b1fd2da07433d345296288b7a36ee42ab37bfcb278",
+    "shared_head_selected_vectors": "sha256:e56ccf67ee61398aa1f296e1b189fcbca3bc2b53a17a25b22adb58b0f2c46f79"
   },
   "decision": "Do not adopt norm-only variant as qualified or change original limits. Investigate remaining operator/backend differences, including native Transformers model reuse, before another controlled GPU test.",
   "interpretation": [
     "Standalone arithmetic alignment passed, but it does not resolve full-model parity.",
     "Pooled reloaded/rollout metrics improve in some respects, while per-case failures persist and fixed Finnish errors worsen.",
     "Fixed cohort is comparable to prior capture. Rollout continuations may differ after changing sampler arithmetic; pooled rollout differences are not a paired fixed-token causal estimate.",
-    "Historical pretraining epsilon and executed kernel precision remain separate questions."
+    "Historical pretraining epsilon and executed kernel precision remain separate questions.",
+    "All356trainer and1424sampler norm rows exactly match the intended HF arithmetic, but common-head rescoring retains essentially the same cross-engine discrepancy; remaining differences enter before final normalization."
   ]
 }

@@ -23,7 +23,15 @@ fixed-token estimate of the change's effect.
 
 The eight-case standalone GPU probe still establishes that the opt-in norm
 operation matches HF. It does not establish that the other model operations
-match. The next investigation is whether vLLM's Transformers model backend can
+match. Full-model capture now confirms that all 356 trainer and 1,424 sampler
+norm rows match the intended HF arithmetic exactly. Rescoring through one common
+FP32 output head reproduces each native score within `0.000062`, while leaving
+essentially the same cross-engine discrepancy. The remaining differences are
+already present before final normalization. The local audit checked all selected
+vectors and 15 native journals; it did not repeat the earlier baseline's audit
+against every original tensor file.
+
+The next investigation is whether vLLM's Transformers model backend can
 reuse more of the trainer's model computation, including activation and rotary
 operations. Support and numerical behavior must be checked before another trial.
 No acceptance limits were relaxed and no qualified RL run follows this failure.
