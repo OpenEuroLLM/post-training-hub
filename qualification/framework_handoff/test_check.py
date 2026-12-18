@@ -480,3 +480,32 @@ def test_review_vocabulary_removal_keeps_unaffected_gradient_checks():
 def test_review_duplicate_json_keys_rejected():
     with pytest.raises(check.ContractError, match="duplicate JSON key"):
         json.loads('{"epsilon":1e-5,"epsilon":1e-6}', object_pairs_hook=check.unique_json_object)
+
+
+@pytest.mark.parametrize(
+    "scenario", ["epsilon_change", "historical_unknown", "current_source_missing"]
+)
+def test_user_cli_names_scope_simulation_and_actionable_issue(scenario, tmp_path, capsys):
+    request, source, destination = fixture()
+    if scenario == "epsilon_change":
+        destination["semantics"]["norm_eps"]["norm"] = 1e-6
+        expected_issue = {"status": "failed", "field": "destination.semantics.norm_eps"}
+    elif scenario == "historical_unknown":
+        request["source"]["anchor_kind"] = source["identity"]["anchor_kind"] = "unknown"
+        request["source"]["origin_record"] = source["identity"]["origin_record"] = None
+        expected_issue = {"status": "incomplete", "field": "historical_source"}
+    else:
+        request["scope"] = "current_checkpoint_control"
+        expected_issue = {"status": "incomplete", "field": "source"}
+    source["request"] = destination["request"] = check.digest(request)
+    argv = []
+    for label, value in (("request", request), ("source", source), ("destination", destination)):
+        if label == "source" and scenario == "current_source_missing":
+            continue
+        path = tmp_path / (label + ".json")
+        path.write_text(json.dumps(value))
+        argv.extend(["--" + label, str(path)])
+    assert check.main([*argv, "--output", str(tmp_path / "report.json")]) == 1
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["scope"] == request["scope"] and summary["simulation"] is True
+    assert expected_issue in summary["issues"]

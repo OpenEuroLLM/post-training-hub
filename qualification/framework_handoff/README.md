@@ -16,6 +16,8 @@ The output is `passed`, `failed`, `changed` or `incomplete`. Exit codes are 0 fo
 a scoped pass, 1 for an unqualified result and 2 for malformed inputs. An omitted
 capture remains incomplete. Existing output files are never replaced.
 `statuses` retains every applicable outcome beneath the headline status.
+The CLI summary identifies scope, simulation, and the fields needing attention;
+the report retains exact expected and observed values.
 
 ## What to capture
 

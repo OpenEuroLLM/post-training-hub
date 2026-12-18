@@ -567,7 +567,13 @@ def main(argv=None):
             {
                 "status": report["status"],
                 "qualified": report["qualified"],
+                "scope": report["scope"],
+                "simulation": report["simulation"],
                 "execution_scopes": report["execution_scopes"],
+                "issues": [
+                    {"status": finding["status"], "field": finding["field"]}
+                    for finding in report["findings"]
+                ],
                 "output": str(args.output),
             }
         )

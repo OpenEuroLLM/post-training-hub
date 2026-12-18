@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "scope": "local checker and optional native tensor serializer",
-  "checker_tests": 100,
+  "checker_tests": 103,
   "native_tensor_tests": 18,
   "patch_integration_tests": 1,
   "statement_coverage_percent": 100,
@@ -15,8 +15,8 @@
     "disposition": "REVIEW.md"
   },
   "files": {
-    "check.py": "sha256:370d499955a55f74ac5e3f14c35451e7fbcac6efd2141fe15d34bd87645dbfd9",
-    "test_check.py": "sha256:431074e236e6ea80763dee9c24954e0b02979f980c002f30cea8ff2c34416319",
+    "check.py": "sha256:b0bdf9e81db23917acf38ebe2ef0c8894e95f676b5075942604b61990c3becae",
+    "test_check.py": "sha256:73eb9feda30e1dcce741870a4bdedc32d5d1214f2e491f42270526fa32a533c9",
     "test_native.py": "sha256:3be2092092c7e9359edf0d82ba9766d5f49711c94904d68ecf13fd17528f0271",
     "native-observation.patch": "sha256:f65cb068c0d8956479504f60af129c61be9027b4adebdf725df91b996d33cab7"
   },

@@ -31,3 +31,13 @@ checks pass. Full-project and GPU qualification are separate evidence.
 The native helper stays opt-in and is not installed into ordinary training.
 Historical runtime recovery, native hooks, logical distributed-gradient
 reconstruction and reviewed numerical limits remain necessary before real use.
+
+## User-path follow-up
+
+Exercising the real CLI with synthetic epsilon-change and unknown-source records
+found that the summary hid the failing field and historical/current scope. The
+summary now names scope, simulation and issue fields, with exact values retained
+in the report. Three CLI regressions bring the checker suite to **103 tests**,
+still at 100% statement and branch coverage. Unknown historical origins and
+missing current-control source captures remain incomplete; no historical
+qualification was added.
