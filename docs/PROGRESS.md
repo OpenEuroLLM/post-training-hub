@@ -104,6 +104,16 @@ Luna's ordering of candidate validation remains ambiguous. Both read the short
 note without opening the full spec, so that note is the tested user interface.
 These are two evidence-reading trials, not an end-to-end reliability claim.
 
+The subsequent [native configuration-authoring trials](reviews/request-drain-authoring.md)
+exercise actual preparation with fresh Terra and Luna sandboxes. Independent
+review accepts both core outcomes: they repair misplaced site policy and a
+conflicting client mode, preserve prior attempts, and select a fresh bundle.
+Luna's original failed mechanical grade remains retained; its only extra site
+change was a valid shared observation UUID, which exposed an overly strict
+grader predicate. A separate corrected predicate rejects 13 negative controls.
+Both trials retain utility-command and handoff-length caveats. This evidence
+qualifies the stated CPU authoring workflow, not a runtime or GPU pipeline.
+
 Fresh [Terra/Luna decision trials](reviews/attention-decision-trials.md) against
 `fd1de38` both reject ordinary RL despite exact replays and passing pooled metrics.
 Luna's proposed intervention still needs implementation detail. The reusable
