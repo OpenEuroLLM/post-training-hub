@@ -56,13 +56,17 @@ def reference_tokens(handoff, manifest, probe_tokens):
 
 def inspect_attempt(attempt, resume_step, probe_tokens):
     """Bind the probe to collected public-worker evidence and the frozen recipe."""
-    positive(resume_step, "resume_step")
+    if resume_step is not None:
+        positive(resume_step, "resume_step")
     handoff = attempt / "handoff"
     manifest = read(handoff / "manifest.json")
     require(manifest["handoff_id"] == identity({key: value for key, value in manifest.items() if key != "handoff_id"}),
             "Handoff identity differs.")
-    require(manifest["schema_version"] == 2 and manifest["continuation"] == "resume"
-            and manifest["parent_handoff_id"], "Probe requires a public resumed handoff.")
+    require(manifest["schema_version"] == 2 and manifest["continuation"] in {"fresh", "resume"},
+            "Probe requires a public native handoff.")
+    if resume_step is not None:
+        require(manifest["continuation"] == "resume" and manifest["parent_handoff_id"],
+                "Resume verification requires a public resumed handoff.")
     import yaml
     config = yaml.safe_load(pinned(handoff, "config.yaml", manifest["files"]["config.yaml"]).read_text())
     nodes = positive(config["slurm"]["num_nodes"], "nodes")
@@ -76,18 +80,21 @@ def inspect_attempt(attempt, resume_step, probe_tokens):
             "Collection belongs to a different handoff or native run.")
     require(report["retained_files"]["handoff/manifest.json"] == pin(handoff / "manifest.json"),
             "Collected handoff manifest differs.")
-    wanted = f"resume_check PASSED at step {resume_step}: weights and optimizer state match on all {world_size} ranks."
+    wanted = (f"resume_check PASSED at step {resume_step}: weights and optimizer state match on all {world_size} ranks."
+              if resume_step is not None else None)
     inspect_logs(attempt, wanted, nodes=nodes)
     run = Path(manifest["run_directory"])
     step = positive(config["training"]["max_steps"], "max_steps")
-    require(step > resume_step, "Final target must follow the resume checkpoint.")
+    if resume_step is not None:
+        require(step > resume_step, "Final target must follow the resume checkpoint.")
     checkpoint = run / "checkpoints" / f"checkpoint-{step}"
     prefix = str(checkpoint.relative_to(run)) + "/"
     expected = {name.removeprefix(prefix): value for name, value in report["files"].items() if name.startswith(prefix)}
     require(expected and inventory(checkpoint) == expected, "Checkpoint membership or bytes differ from the collection.")
-    require(checkpoint_ready(checkpoint, step, world_size), "Final checkpoint lacks complete per-rank optimizer fingerprints.")
-    require(checkpoint_ready(run / "checkpoints" / f"checkpoint-{resume_step}", resume_step, world_size),
-            "Original resume checkpoint lacks complete per-rank optimizer fingerprints.")
+    if resume_step is not None:
+        require(checkpoint_ready(checkpoint, step, world_size), "Final checkpoint lacks complete per-rank optimizer fingerprints.")
+        require(checkpoint_ready(run / "checkpoints" / f"checkpoint-{resume_step}", resume_step, world_size),
+                "Original resume checkpoint lacks complete per-rank optimizer fingerprints.")
     prep = read(pinned(run, "preparation-check.json", report["files"]["preparation-check.json"]))
     tokens, reference_pin = reference_tokens(handoff, manifest, probe_tokens)
     require(prep["exact_tokens_masks_and_labels"] is True
@@ -102,10 +109,13 @@ def inspect_attempt(attempt, resume_step, probe_tokens):
         "exact_native_tokens_masks_labels": True, "preparation_pin": reference_pin,
         "probe_token_limit": probe_tokens, "probe_token_count": len(tokens),
         "probe_input_sha256": identity(tokens), "native_resume_check": wanted,
-        "optimizer_fingerprints_ranks": world_size,
-        "resume_claim": "Native aggregate weight/optimizer fingerprints matched within native tolerances",
+        "optimizer_fingerprints_ranks": world_size if resume_step is not None else 0,
+        "native_resume_fingerprints_verified": resume_step is not None,
+        "resume_claim": ("Native aggregate weight/optimizer fingerprints matched within native tolerances"
+                         if resume_step is not None else None),
         "unverified": ["tensor-byte restoration", "in-memory scheduler/RNG/sampler restoration",
-                       "training changed model parameters", "full-context capacity", "quality", "cross-cluster parity"]}
+                       "training changed model parameters", "full-context capacity", "quality", "cross-cluster parity"]
+                      + (["weight/optimizer restoration not requested"] if resume_step is None else [])}
     return checkpoint, tokens, evidence
 
 
@@ -162,7 +172,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--attempt", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--resume-step", type=int, required=True)
+    parser.add_argument("--resume-step", type=int, help="Also require nonempty native restoration fingerprints and new resume logs")
     parser.add_argument("--probe-tokens", type=int, default=64)
     args = parser.parse_args()
     output = args.output.resolve()

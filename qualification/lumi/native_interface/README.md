@@ -56,14 +56,16 @@ The setup helper needs PyYAML and checks that the checkpoint interval, final tar
 
 ## Check that the trained checkpoint loads
 
-After a successful resumed attempt, run this worker in the native image with **one GPU visible**:
+After a completed attempt, run this worker in the native image with **one GPU visible**:
 
 ```bash
 python3 "$HUB/qualification/lumi/native_interface/postflight.py" \
-  --attempt "$RESUMED_ATTEMPT" --resume-step 3 \
+  --attempt "$ATTEMPT" \
   --probe-tokens 64 --output "$POSTFLIGHT_OUTPUT"
 ```
 
-The postflight checks collection and checkpoint identities, the complete preparation-sidecar pin, every rank's optimizer fingerprint, and the restoration marker in the resumed attempt's finalized logs. It rejects missing or unexpected checkpoint keys and verifies the loaded dtype and attention setting. It probes only the chosen short prefix with `logits_to_keep=1`, saves the model, frees it, then reloads and compares logits exactly. A backend that ignores the one-position request fails. The output directory must be new, outside the original run/attempt, and needs enough space for another model export.
+The postflight checks collection and checkpoint identities, the complete preparation-sidecar pin, and finalized worker logs. It rejects missing or unexpected checkpoint keys and verifies the loaded dtype and attention setting. It probes only the chosen short prefix with `logits_to_keep=1`, saves the model, frees it, then reloads and compares logits exactly. A backend that ignores the one-position request fails. The output directory must be new, outside the original run/attempt, and needs enough space for another model export.
+
+For a resumed attempt, add `--resume-step 3` with its actual parent checkpoint step to also verify native restoration evidence. This requires nonempty optimizer fingerprints on every rank at both checkpoints and the restoration marker in the new attempt's logs. Without this option the report explicitly makes no optimizer-restoration claim, even when the attempt was resumed. A successful weight roundtrip cannot substitute for recovery qualification.
 
 This short probe has its own recorded BF16/SDPA settings. It verifies load/save compatibility; it does not measure training memory or 64K attention. A ZeRO checkpoint without independently loadable HF weights fails here and requires a native export step. Use the identified export and a frozen native evaluation case for the next evaluation stage. See [scale qualification notes](SCALE_NOTES.md) for the remaining runtime measurements and native export gap.

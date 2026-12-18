@@ -258,3 +258,37 @@ def test_postflight_direct_entrypoint(monkeypatch):
     with pytest.raises(SystemExit) as exit:
         runpy.run_path(str(Path(__file__).with_name("postflight.py")), run_name="__main__")
     assert exit.value.code == 0
+
+
+@pytest.mark.parametrize("continuation", ["fresh", "resume"])
+def test_plain_roundtrip_does_not_claim_optimizer_restoration(completed_attempt, continuation):
+    attempt, run = completed_attempt
+    handoff = attempt / 'handoff'
+    manifest = controller.read(handoff / 'manifest.json')
+    manifest['continuation'] = continuation
+    manifest['parent_handoff_id'] = 'first' if continuation == 'resume' else None
+    manifest['handoff_id'] = controller.identity({k: v for k, v in manifest.items() if k != 'handoff_id'})
+    (handoff / 'manifest.json').write_text(json.dumps(manifest))
+    for step in (100, 200):
+        for path in (run / f'checkpoints/checkpoint-{step}/resume_check').glob('*.json'):
+            path.write_text('[]')
+    result = controller.read(attempt / 'result.json')
+    collection = Path(result['collection'])
+    (collection / 'handoff/manifest.json').write_bytes((handoff / 'manifest.json').read_bytes())
+    report = controller.read(collection / 'report.json')
+    report.update(handoff_id=manifest['handoff_id'], parent_handoff_id=manifest['parent_handoff_id'],
+                  files=controller.inventory(run),
+                  retained_files={'handoff/manifest.json': controller.pin(handoff / 'manifest.json')})
+    report['collection_id'] = controller.identity({k: v for k, v in report.items() if k != 'collection_id'})
+    (collection / 'report.json').write_text(json.dumps(report))
+    result['collection_id'] = report['collection_id']
+    (attempt / 'result.json').write_text(json.dumps(result))
+    checkpoint, tokens, evidence = postflight.inspect_attempt(attempt, None, 8)
+    assert checkpoint.name == 'checkpoint-200' and tokens == list(range(8))
+    assert evidence['native_resume_fingerprints_verified'] is False
+    assert evidence['resume_claim'] is None and evidence['native_resume_check'] is None
+    assert evidence['optimizer_fingerprints_ranks'] == 0
+    assert 'weight/optimizer restoration not requested' in evidence['unverified']
+    # Explicit recovery qualification remains strict, even if plain loading is allowed.
+    with pytest.raises(RuntimeError, match='fingerprints|resumed handoff'):
+        postflight.inspect_attempt(attempt, 100, 8)
