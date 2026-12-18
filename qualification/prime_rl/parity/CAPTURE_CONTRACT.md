@@ -1,10 +1,11 @@
 # Native capture contract
 
-This is an offline evidence format and checker. Native producer instrumentation
-must capture the observations below. The current helper wraps Prime token-export
-arrays; it does not collect sampler traces, interrogate running engines or publish
-weights. The [synthetic bundle](examples/bundle.json) is an executable schema
-example, permanently marked `simulation: true`.
+The offline checker consumes identified native captures. The optional
+[native adapter](NATIVE_CAPTURE.md) now instruments Prime's filesystem reload,
+worker state, sampler generation, trainer forward and token-export boundaries.
+Its narrow CPU qualification does not qualify a GPU runtime or provide a site
+smoke runner. The [synthetic bundle](examples/bundle.json) remains an executable
+schema example, permanently marked `simulation: true`.
 
 ## Capture at the producer boundary
 
@@ -122,3 +123,57 @@ PRIME_CHECKOUT=/path/to/patched/prime-rl PYTHONPATH=. \
 
 These tests establish the capture contract and native-array compatibility;
 they do not establish real trainer/sampler or cross-cluster parity.
+
+
+## Native adapter restrictions
+
+The additive patch is pinned separately in `NATIVE_CAPTURE_PIN.json`; it does not
+replace the earlier Prime integration patch. Three environment variables enable
+it only for isolated qualification. Ordinary Prime behavior remains unchanged
+when `PRIME_RL_PARITY_PLAN` is absent.
+
+The current native route supports a single vLLM DP/PP engine group, filesystem
+updates, safetensors loading (`auto` or `safetensors`) and temperature 1 text
+probes. Every TP worker acknowledges the actual load with its rank, generation
+counter and the server load nonce. Native worker configuration must match the
+reviewed runtime, all worker receipts must agree, and successful prefix/connector
+cache invalidation follows loading. State RPCs bracket native generation;
+a changed or missing worker state rejects the capture. Use a dedicated server
+with no other clients or out-of-band weight mutation. This observes the native
+load path; it does not hash live GPU tensors or authenticate a malicious producer.
+
+Checkpoint manifests must enumerate all config/index/safetensors files. Their
+files and directories must have read-only permission bits, and the source is
+hashed before and after loading. The adapter does not assert a read-only mount;
+root or an owner can still override those bits. This is an immutable-snapshot
+operating convention; it does not
+prove which bytes an adversary temporarily substituted inside the loader.
+Prepare a dedicated snapshot rather than changing permissions on shared assets.
+Tokenizer members and the effective template are also content-checked. Site,
+container, environment and code revision remain declared provenance backed by
+retained artifacts; selected resolved native configuration is cross-checked.
+
+One native lr=0 trainer step runs separately for each phase. The actual optimizer
+still executes after all captured forwards; the receipt does not claim that no
+optimizer call occurred. Resume, random initialization, LoRA, CP and packed
+multi-sequence microbatches are refused. Native `env_name` carries the unique
+probe ID; it never alters model text. The collector compares real exported
+positions and masks to the independently selected probe policy. Single-sequence
+right padding may be removed by Prime's existing exporter; this is not packed
+attention qualification.
+
+The sampler process stays alive across fixed A, fixed B and rollout B. A phase
+change creates a new journal linked to its predecessor; each event is flushed
+and fsynced. The collector checks the event state machine, forward boundaries,
+worker observations, identical worker host/PID/rank sets and consecutive load
+generations across phases, phase links, independent case sets and native float32
+probability transport. Missing/failed/unfinished operations remain invalid.
+Sampler journal mutation runs on one API event-loop thread. Abrupt trainer
+failures may leave an unfinished journal, which cannot establish success.
+
+The plan declares reviewed numerical limits and a review reference before
+collection. The collector binds those unchanged limits to the captured scope;
+it never estimates, relaxes or approves thresholds from observed differences.
+Review timing is still not authenticated. `collect.py` only assembles evidence.
+The site runner must still orchestrate real probe requests, feed their native
+TrainingSamples into the existing trainer, and retain process-exit evidence.

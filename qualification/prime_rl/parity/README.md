@@ -2,7 +2,7 @@
 
 Reusable RL environment verification for each site, trainer, inference engine, container, hardware, and distributed-layout combination. Use this to qualify an environment—not as an experiment-specific workflow.
 
-> **Current status:** This directory provides the standalone stdlib offline checker, capture contract, native token-export helper (`trainer_record_from_prime_export`), and CPU tests. It does **not** include a working GPU collector yet. Native GPU capture adapters still need wiring; review any capture/callback collector code before accepting real evidence.
+> **Current status:** The offline checker and optional [native capture adapter](NATIVE_CAPTURE.md) pass CPU contract and native boundary tests. GPU capture and the one-command site smoke runner are still pending. The adapter writes its own journals; researchers should not manufacture capture evidence.
 
 ## What a Bundle Verifies
 

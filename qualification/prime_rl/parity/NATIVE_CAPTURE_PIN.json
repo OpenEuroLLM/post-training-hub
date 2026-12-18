@@ -1,0 +1,91 @@
+{
+  "kind": "prime_rl_native_parity_capture_qualification",
+  "limitations": [
+    "read-only permission bits are an operating convention, not a read-only mount or adversarial byte-stream attestation",
+    "loaded tensor identity and absence of arbitrary out-of-band mutation remain producer assertions",
+    "site/container/environment/producer revision are declared provenance backed by retained external artifacts",
+    "no automatic tolerance approval or calibration; profile review timing unauthenticated"
+  ],
+  "native": {
+    "base_commit": "a77e8bf36b8ffc0e3b55849eb1fbea8f03ab902c",
+    "commit": "dfeab2b307ceda8ee74ea2ee489d01c01b008abb",
+    "index_reconstruction_tree": "d7bea3d72432629b25ed9765a805a00f38a122cd",
+    "patch": "native-capture.patch",
+    "patch_sha256": "sha256:d8c3f79422f53276d3be98a53d7619f7e67a09cab92e4888a6ac4358974aa509",
+    "source_files": {
+      "src/prime_rl/inference/vllm/server.py": "sha256:e938288d74ce4a6e6de31624ea81b52362a1e7bd651d8a459d9380527fd11706",
+      "src/prime_rl/inference/vllm/serving_tokens.py": "sha256:aff4a6f757b4f833063416e1c20677b250b255fee98e4d8e198f12b9e61a55d9",
+      "src/prime_rl/inference/vllm/worker/filesystem.py": "sha256:6078afbf5de923031772adbfe34d1b03f2fda9ec326aa968dba10d8215b5d663",
+      "src/prime_rl/trainer/rl/token_export.py": "sha256:2d10c4bcec6be614340caf11b09c3eab355da60ffbe1dd954e40b56b94b737b3",
+      "src/prime_rl/trainer/rl/train.py": "sha256:71ea0fa19f2a4c212ba1779ec4ebd7366ba83a9a802792ac437499a631f861d1",
+      "src/prime_rl/utils/parity_capture.py": "sha256:cce26d67e90833c66a5069eb412f8277a2f4b2796ebe63c9bcd86fedc6533324"
+    },
+    "tree": "d7bea3d72432629b25ed9765a805a00f38a122cd"
+  },
+  "native_cpu": {
+    "actual_gpu_forward": false,
+    "actual_vllm_process": false,
+    "junit_sha256": "sha256:2da64ae6a16ed477b5f117707fb30ea056ecdbdbc8f01e9bf4786c40d215c804",
+    "scope": [
+      "actual native filesystem worker hook around a shimmed weight loader",
+      "exact HTTP endpoint AST with FastAPI TestClient",
+      "exact native serving method AST with a shimmed upstream response/engine, success and decode failure",
+      "actual native Torch CPU TokenExporter",
+      "actual native probability-ratio/mismatch metric algebra"
+    ],
+    "tests": 6,
+    "warnings": [
+      "pytest-asyncio loop-scope default",
+      "Starlette AnyIO alias deprecation",
+      "Torch JIT deprecation"
+    ]
+  },
+  "offline": {
+    "branch_coverage": 100,
+    "branches": 134,
+    "coverage_sha256": "sha256:116abc8d42a654a1a0823c2f9b64654cdab14a255a63a8732098929579d4e97f",
+    "junit_sha256": "sha256:aa95b4e757134f4a693713d549baa012fd6374748a62a8923f748c79ed41a798",
+    "new_capture_tests": 48,
+    "scope": [
+      "existing checker",
+      "collector",
+      "exact additive-patch journal helper"
+    ],
+    "statement_coverage": 100,
+    "statements": 707,
+    "tests": 145
+  },
+  "pending": [
+    "site smoke runner and automatic plan builder",
+    "actual GPU capture on each target site/runtime",
+    "broader packing/CP/nonunit-temperature and alternative transfer qualification"
+  ],
+  "reviews": {
+    "final_fix_disposition": "REVIEW.md; final targeted fixes tested, no additional Opus approval claimed",
+    "neon_default_effort_guide": "sha256:5de0be8dc57cd811b5c3c64c7dc985e2e6d242a283efb657225528cd2c66c569",
+    "opus_5_5_high": [
+      "sha256:478e8665b93ae22232bbf421ebb90af828f614c53bec81c02cac5b36cc3a2b10",
+      "sha256:0ec034350ca028c5d4c4122202767cf2fe8430f8e08f2e554bfeef6ae8751f79"
+    ],
+    "timed_out_full_review_seconds": 180
+  },
+  "schema_version": 1,
+  "status": "cpu_qualified_adapter_gpu_capture_and_site_runner_pending",
+  "supported_native_scope": {
+    "packed_multi_sequence_probes": false,
+    "sampler_dp": 1,
+    "sampler_pp": 1,
+    "sampler_tp": "all declared ranks acknowledged and observed",
+    "temperature": 1,
+    "trainer_cp": 1,
+    "trainer_lr": 0,
+    "trainer_steps": 1,
+    "weight_format": "safetensors via auto/safetensors loader",
+    "weight_transfer": "filesystem"
+  },
+  "upstream": {
+    "branch": "prelude",
+    "observed_commit": "bd555379e81a793870e87e2dfaff4bba43da90fc",
+    "repository": "https://github.com/LumiOpen/prime-rl"
+  }
+}
