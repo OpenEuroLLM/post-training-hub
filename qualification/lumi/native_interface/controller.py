@@ -171,6 +171,7 @@ class Trial:
         self.sft = Path(self.fixture.get("run", root / "sft"))
         self.output_root = Path(self.fixture.get("output_root", root / "outputs"))
         require(all(path.is_absolute() for path in (self.bindings, self.sft, self.output_root)), "Fixture paths must be absolute.")
+        self.output_root = self.output_root.resolve()
         require(not list((self.output_root / ".hub-sft-attempts").glob("*")), "Use a fresh output root with no earlier attempts.")
         self.evidence = root / "interface-evidence"
         self.evidence.mkdir(exist_ok=False)

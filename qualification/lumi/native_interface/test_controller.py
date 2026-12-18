@@ -209,6 +209,24 @@ def test_partial_manifest_does_not_interrupt_preparation(public_trial):
     assert (public_trial.root / "prepare-complete").read_text() == "yes"
 
 
+def test_configured_output_alias_preserves_logs_and_resume_parent(public_trial, tmp_path):
+    public_trial.evidence.rmdir()
+    alias = tmp_path / "scratch-alias"
+    alias.symlink_to(public_trial.root, target_is_directory=True)
+    fixture = {"output_root": str(alias / "outputs"), "nodes": 2, "gpus_per_node": 8,
+               "checkpoint_step": 2, "final_step": 4, "timeout_seconds": 5}
+    (public_trial.root / "fixture.json").write_text(json.dumps(fixture))
+    trial = controller.Trial(public_trial.hub, public_trial.root, "42", public_trial.source)
+    result = trial.run()
+    assert result["status"] == "completed" and result["world_size"] == 16
+    assert trial.output_root == public_trial.root / "outputs"
+    assert Path(result["first_attempt"]).parent == trial.output_root / ".hub-sft-attempts"
+    assert Path(result["resumed_attempt"]).parent == trial.output_root / ".hub-sft-attempts"
+    assert result["checkpoint_parent_unchanged"] is True
+    commands = [controller.read(path)[3] for path in sorted(trial.evidence.glob("*.command.json"))]
+    assert commands == ["run", "status", "finish", "resume", "status"]
+
+
 def test_a_successful_old_stdout_cannot_replace_new_worker_logs(public_trial):
     result = public_trial.run()
     child = Path(result["resumed_attempt"])
@@ -291,7 +309,8 @@ def test_full_node_and_two_node_trial(public_trial, nodes, gpus):
 
 @pytest.mark.parametrize("key,value", [("nodes", True), ("gpus_per_node", 0),
                                       ("checkpoint_step", -1), ("final_step", 100),
-                                      ("timeout_seconds", 0), ("simulation", "false")])
+                                      ("timeout_seconds", 0), ("simulation", "false"),
+                                      ("output_root", "relative")])
 def test_invalid_fixture_fails_before_creating_evidence(public_trial, key, value):
     public_trial.evidence.rmdir()
     fixture = {"checkpoint_step": 100, key: value}
