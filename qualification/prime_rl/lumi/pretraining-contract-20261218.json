@@ -1,0 +1,426 @@
+{
+  "schema_version": 1,
+  "kind": "prelude_pretraining_contract_audit",
+  "date": "2026-12-18",
+  "status": "historical_epsilon_mismatch_observed_exact_conversion_unverified",
+  "scope": "Metadata and source inspection only; no GPU execution, weight loading or numerical qualification.",
+  "decision": "Preserve released SFT semantics. Treat any epsilon change as an explicitly named experiment.",
+  "early_pretraining": {
+    "url": "https://github.com/OpenEuroLLM/Taskboard/issues/308#issuecomment-4707932706",
+    "retained_comment_sha256": "c0e1c15d71ef5efc2056fa082437b47b4481f930d0ad910bc04a0bd5786d7355",
+    "evidence_kind": "posted_actual_argument_dump",
+    "norm_epsilon": 1e-05,
+    "qk_layernorm": true,
+    "fp32_residual_connection": false,
+    "bf16": true,
+    "rotary_base": 100000,
+    "rotary_interleaved": false,
+    "attention_softmax_in_fp32": true
+  },
+  "long_context_checkpoint": {
+    "run": "prelude-anneal300b-256k-rope20m-cont",
+    "iteration": 500,
+    "evidence_kind": "saved_Megatron_arguments_corroborated_by_TensorBoard",
+    "common_pt_bytes": 41639,
+    "common_pt_sha256": "8c4ebcf82e1e8194933653df80e55b733a4f07e53f73afe76e511ff0398550b5",
+    "pickle_member": "common/data.pkl",
+    "pickle_member_sha256": "a25caa9bdd84b73256a3e685889255e397a6c18f4db27ae4dbcfb34e2c7bb4f4",
+    "inspection": "Static pickle opcode inspection with pickletools; no unpickling. ZIP has no tensor storage members.",
+    "arguments": {
+      "tensor_model_parallel_size": 2,
+      "pipeline_model_parallel_size": 2,
+      "context_parallel_size": 16,
+      "bf16": true,
+      "num_layers": 36,
+      "hidden_size": 4096,
+      "num_attention_heads": 32,
+      "num_query_groups": 8,
+      "ffn_hidden_size": 12288,
+      "kv_channels": 128,
+      "hidden_dropout": 0.0,
+      "attention_dropout": 0.0,
+      "fp32_residual_connection": false,
+      "layernorm_epsilon": 1e-05,
+      "add_bias_linear": false,
+      "add_qkv_bias": false,
+      "rotary_interleaved": false,
+      "normalization": "RMSNorm",
+      "qk_layernorm": true,
+      "qk_l2_norm": false,
+      "transformer_impl": "transformer_engine",
+      "max_position_embeddings": 262144,
+      "rotary_base": 20000000,
+      "rotary_percent": 1.0,
+      "rotary_seq_len_interpolation_factor": null,
+      "use_rope_scaling": false,
+      "untie_embeddings_and_output_weights": true,
+      "attention_softmax_in_fp32": false,
+      "seq_length": 262144,
+      "reset_position_ids": false,
+      "reset_attention_mask": false,
+      "packed_pretrain": true,
+      "rotary_scaling_factor": 1.0
+    },
+    "argument_pickle_positions": {
+      "tensor_model_parallel_size": {
+        "key_byte_offset": 47,
+        "value_byte_offset": 80,
+        "value_opcode": "BININT1"
+      },
+      "pipeline_model_parallel_size": {
+        "key_byte_offset": 126,
+        "value_byte_offset": 161,
+        "value_opcode": "BININT1"
+      },
+      "context_parallel_size": {
+        "key_byte_offset": 188,
+        "value_byte_offset": 216,
+        "value_opcode": "BININT1"
+      },
+      "bf16": {
+        "key_byte_offset": 491,
+        "value_byte_offset": 502,
+        "value_opcode": "NEWTRUE"
+      },
+      "num_layers": {
+        "key_byte_offset": 1243,
+        "value_byte_offset": 1260,
+        "value_opcode": "BININT1"
+      },
+      "hidden_size": {
+        "key_byte_offset": 1412,
+        "value_byte_offset": 1430,
+        "value_opcode": "BININT2"
+      },
+      "num_attention_heads": {
+        "key_byte_offset": 1433,
+        "value_byte_offset": 1459,
+        "value_opcode": "BININT1"
+      },
+      "num_query_groups": {
+        "key_byte_offset": 1573,
+        "value_byte_offset": 1596,
+        "value_opcode": "BININT1"
+      },
+      "ffn_hidden_size": {
+        "key_byte_offset": 1598,
+        "value_byte_offset": 1620,
+        "value_opcode": "BININT2"
+      },
+      "kv_channels": {
+        "key_byte_offset": 1623,
+        "value_byte_offset": 1641,
+        "value_opcode": "BININT1"
+      },
+      "hidden_dropout": {
+        "key_byte_offset": 1643,
+        "value_byte_offset": 1664,
+        "value_opcode": "BINFLOAT"
+      },
+      "attention_dropout": {
+        "key_byte_offset": 1673,
+        "value_byte_offset": 1697,
+        "value_opcode": "BINFLOAT"
+      },
+      "fp32_residual_connection": {
+        "key_byte_offset": 1706,
+        "value_byte_offset": 1737,
+        "value_opcode": "NEWFALSE"
+      },
+      "layernorm_epsilon": {
+        "key_byte_offset": 1786,
+        "value_byte_offset": 1810,
+        "value_opcode": "BINFLOAT"
+      },
+      "add_bias_linear": {
+        "key_byte_offset": 1856,
+        "value_byte_offset": 1878,
+        "value_opcode": "NEWFALSE"
+      },
+      "add_qkv_bias": {
+        "key_byte_offset": 1879,
+        "value_byte_offset": 1898,
+        "value_opcode": "NEWFALSE"
+      },
+      "rotary_interleaved": {
+        "key_byte_offset": 1967,
+        "value_byte_offset": 1992,
+        "value_opcode": "NEWFALSE"
+      },
+      "normalization": {
+        "key_byte_offset": 1993,
+        "value_byte_offset": 2013,
+        "value_opcode": "BINUNICODE"
+      },
+      "qk_layernorm": {
+        "key_byte_offset": 2027,
+        "value_byte_offset": 2046,
+        "value_opcode": "NEWTRUE"
+      },
+      "qk_l2_norm": {
+        "key_byte_offset": 2047,
+        "value_byte_offset": 2064,
+        "value_opcode": "NEWFALSE"
+      },
+      "transformer_impl": {
+        "key_byte_offset": 5080,
+        "value_byte_offset": 5103,
+        "value_opcode": "BINUNICODE"
+      },
+      "max_position_embeddings": {
+        "key_byte_offset": 5362,
+        "value_byte_offset": 5392,
+        "value_opcode": "BININT"
+      },
+      "rotary_base": {
+        "key_byte_offset": 5555,
+        "value_byte_offset": 5573,
+        "value_opcode": "BININT"
+      },
+      "rotary_percent": {
+        "key_byte_offset": 5578,
+        "value_byte_offset": 5599,
+        "value_opcode": "BINFLOAT"
+      },
+      "rotary_seq_len_interpolation_factor": {
+        "key_byte_offset": 5608,
+        "value_byte_offset": 5650,
+        "value_opcode": "NONE"
+      },
+      "use_rope_scaling": {
+        "key_byte_offset": 5651,
+        "value_byte_offset": 5674,
+        "value_opcode": "NEWFALSE"
+      },
+      "untie_embeddings_and_output_weights": {
+        "key_byte_offset": 5910,
+        "value_byte_offset": 5952,
+        "value_opcode": "NEWTRUE"
+      },
+      "attention_softmax_in_fp32": {
+        "key_byte_offset": 12373,
+        "value_byte_offset": 12408,
+        "value_opcode": "NEWFALSE"
+      },
+      "seq_length": {
+        "key_byte_offset": 31299,
+        "value_byte_offset": 31319,
+        "value_opcode": "BININT"
+      },
+      "reset_position_ids": {
+        "key_byte_offset": 31500,
+        "value_byte_offset": 31528,
+        "value_opcode": "NEWFALSE"
+      },
+      "reset_attention_mask": {
+        "key_byte_offset": 31529,
+        "value_byte_offset": 31559,
+        "value_opcode": "NEWFALSE"
+      },
+      "packed_pretrain": {
+        "key_byte_offset": 31786,
+        "value_byte_offset": 31811,
+        "value_opcode": "NEWTRUE"
+      },
+      "rotary_scaling_factor": {
+        "key_byte_offset": 34549,
+        "value_byte_offset": 34580,
+        "value_opcode": "BINFLOAT"
+      }
+    },
+    "tensorboard": {
+      "job_id": "22095287",
+      "bytes": 428761,
+      "sha256": "aed146ddbf934cc33e81705635dbbcdb0f04e10a51250fef9895b6a778648047",
+      "argument_event_step": 0,
+      "first_selected_wall_time": 1789585661.8222013,
+      "corroborated_fields": [
+        "attention_softmax_in_fp32",
+        "bf16",
+        "fp32_residual_connection",
+        "layernorm_epsilon",
+        "max_position_embeddings",
+        "normalization",
+        "packed_pretrain",
+        "qk_layernorm",
+        "reset_attention_mask",
+        "reset_position_ids",
+        "rotary_base",
+        "rotary_interleaved",
+        "rotary_percent",
+        "rotary_scaling_factor",
+        "rotary_seq_len_interpolation_factor",
+        "seq_length",
+        "transformer_impl",
+        "use_rope_scaling"
+      ]
+    }
+  },
+  "export_relationship": {
+    "evidence_kind": "public_path_mapping_and_exact_config_match",
+    "mapping_url": "https://github.com/OpenEuroLLM/notebooks/blob/be38d1655337988fb57b4eb8e60acbd7da9a7c72/prelude-evals-pre-post-annealing/export_results.py#L34",
+    "mapping_source_sha256": "daedd527a46a34f1b1b32c84179d466c871ce2045948728c71b986d2b9bfd78a",
+    "local_export_label": "prelude-anneal300b-256k-rope20m-cont/iter_0500",
+    "local_config_sha256": "12d8286a76614532e3e4e90269e847028da3cb039ab59939820ec62ee79adcec",
+    "matches_hf_revision": "90cf5a0583fb538d9064a8abbc5ed0769b6ef181",
+    "exact_conversion_receipt_verified": false,
+    "weight_equivalence_verified": false
+  },
+  "hf_config_history": [
+    {
+      "label": "prelude-base/pre-anneal",
+      "repository": "openeurollm/prelude-base",
+      "revision": "cfd208a204dad51e1959d81d7a57e1d21b860ce2",
+      "url": "https://huggingface.co/openeurollm/prelude-base/blob/cfd208a204dad51e1959d81d7a57e1d21b860ce2/config.json",
+      "config_sha256": "7053f40fd4df7a117e855a019c2f20a2f87bd21e67d82a10e1ef88839b2cb025",
+      "rms_norm_eps": 1e-05,
+      "rope_theta": 100000,
+      "evidence_kind": "HF_config_declaration"
+    },
+    {
+      "label": "prelude-base/post-anneal",
+      "repository": "openeurollm/prelude-base",
+      "revision": "87fcd6ea1c131b38ae795661d49126f910ea5ff8",
+      "url": "https://huggingface.co/openeurollm/prelude-base/blob/87fcd6ea1c131b38ae795661d49126f910ea5ff8/config.json",
+      "config_sha256": "7053f40fd4df7a117e855a019c2f20a2f87bd21e67d82a10e1ef88839b2cb025",
+      "rms_norm_eps": 1e-05,
+      "rope_theta": 100000,
+      "evidence_kind": "HF_config_declaration"
+    },
+    {
+      "label": "prelude-anneal300b-256k-rope20m-cont",
+      "repository": "openeurollm/prelude-anneal300b-256k-rope20m-cont",
+      "revision": "90cf5a0583fb538d9064a8abbc5ed0769b6ef181",
+      "url": "https://huggingface.co/openeurollm/prelude-anneal300b-256k-rope20m-cont/blob/90cf5a0583fb538d9064a8abbc5ed0769b6ef181/config.json",
+      "config_sha256": "12d8286a76614532e3e4e90269e847028da3cb039ab59939820ec62ee79adcec",
+      "rms_norm_eps": 1e-06,
+      "rope_theta": 20000000,
+      "evidence_kind": "HF_config_declaration"
+    },
+    {
+      "label": "prelude-base/campaign-pin",
+      "repository": "openeurollm/prelude-base",
+      "revision": "d179f87eaad5cb96ac74d94fb9ef1ce40de5cee6",
+      "url": "https://huggingface.co/openeurollm/prelude-base/blob/d179f87eaad5cb96ac74d94fb9ef1ce40de5cee6/config.json",
+      "config_sha256": "78144856440cc3df776f7375f281161e8c64edd407d39acae64fc8145e33dc33",
+      "rms_norm_eps": 1e-06,
+      "rope_theta": 20000000,
+      "evidence_kind": "HF_config_declaration"
+    },
+    {
+      "label": "prelude-v0.1/released",
+      "repository": "openeurollm/prelude-sft-v0.1",
+      "revision": "facb28df6367b7b60da08343903be29f6905f744",
+      "url": "https://huggingface.co/openeurollm/prelude-sft-v0.1/blob/facb28df6367b7b60da08343903be29f6905f744/config.json",
+      "config_sha256": "d77003e1282ad033e557dd0ea1d04ca0412ae66ad874e7f96bd813d218501c87",
+      "rms_norm_eps": 1e-06,
+      "rope_theta": 20000000,
+      "evidence_kind": "HF_config_declaration",
+      "requested_alias": "openeurollm/prelude-v0.1",
+      "canonical_repository_verified": "2026-12-18 anonymous HF API redirect and immutable revision response"
+    }
+  ],
+  "retained_long_context_checkouts": {
+    "NVIDIA-Megatron-LM": {
+      "observed_head": "b359462c12858cedd2238a22eca0dca7aa6b8872",
+      "historical_execution_pin_verified": false
+    },
+    "Megatron-Bridge-LUMI": {
+      "observed_head": "1ebec5c49ff2b3070f59682dd6263b0c13eef9a5",
+      "historical_execution_pin_verified": false
+    },
+    "Megatron-Bridge-utils": {
+      "observed_head": "a84d4d4f8b1c03c08a139ae35271d6b211ab5afa",
+      "historical_execution_pin_verified": false
+    }
+  },
+  "retained_long_context_source_hashes": [
+    {
+      "path": "Megatron-Bridge-utils/megatron-to-hf.sh",
+      "sha256": "2c0e92bebc9295cdfee4e8fa7d81d560079968fe872bbdc29240fe9c818df2c2"
+    },
+    {
+      "path": "Megatron-Bridge-utils/export_custom_tokenizer_standalone.py",
+      "sha256": "d1d201094393f21097bd101df516ba84e388041ed2c5dc8135e635fa59d0ada1"
+    },
+    {
+      "path": "Megatron-Bridge-LUMI/src/megatron/bridge/models/qwen/qwen3_bridge.py",
+      "sha256": "a86f46fa394b04eb7ac17ad7cee788121da5a04e63fe14ce2855f54e02c1c38d"
+    },
+    {
+      "path": "NVIDIA-Megatron-LM/megatron/core/fusions/fused_bias_dropout.py",
+      "sha256": "7687ea130f7f0244113719345f404925e35e13198b6ccf938e52c9b1ad2a42a3"
+    },
+    {
+      "path": "NVIDIA-Megatron-LM/megatron/core/transformer/transformer_layer.py",
+      "sha256": "de013c16b5a5d2dcf27d7713f0a1581b1565e64d0696c694014858269ba29f39"
+    },
+    {
+      "path": "NVIDIA-Megatron-LM/megatron/core/extensions/transformer_engine.py",
+      "sha256": "01e1bbb57ed99c793f81d8505b49088c39c5624378923fe0f362a9769ee9c425"
+    },
+    {
+      "path": "NVIDIA-Megatron-LM/megatron/core/transformer/attention.py",
+      "sha256": "cd49dcea8a447a96772743a73cf38d350b77713dde13767e4ffbad5464d7e23b"
+    }
+  ],
+  "current_runtime_inspection": {
+    "evidence_kind": "frozen_Prime_runtime_CPU_resolved_modules_and_retained_logs",
+    "native_semantics_sha256": "30fb39f2e70b59227a685aa03c4a160c259707468a128bf12488ec380c942177",
+    "hf_qwen3_sha256": "fbdcfeeb1b54135ca67ba7df924da92f4b264e1252b517eea2de989289ebaeab",
+    "vllm_qwen3_sha256": "44b1ebbb85a9701cdf754af554af2952f3a9a25d94da219d8ecfd0b7b01dda21",
+    "q_norm": {
+      "class": "Qwen3RMSNorm",
+      "epsilon": 1e-06,
+      "weight_shape": [
+        128
+      ]
+    },
+    "k_norm": {
+      "class": "Qwen3RMSNorm",
+      "epsilon": 1e-06,
+      "weight_shape": [
+        128
+      ]
+    },
+    "final_norm": {
+      "class": "Qwen3RMSNorm",
+      "epsilon": 1e-06
+    },
+    "actual_gpu_norm_dispatch_observed": false,
+    "actual_gpu_norm_cast_order_observed": false
+  },
+  "open_questions": [
+    "Recover exact conversion invocation/config and prove source-to-export weight identity; source directories and matching JSON do not establish that.",
+    "Determine whether the epsilon discrepancy was intentional, and measure its effect on the identified pretraining checkpoint in a separate experiment.",
+    "Observe actual GPU residual/norm dispatch, operand casts and rotary cache state before attributing trainer/sampler parity failures.",
+    "Historical container/library closure and executed kernels are not established by the retained current source checkouts.",
+    "Verify historical tokenization and packed attention independently; later 10T documentation does not establish this earlier 300B run."
+  ],
+  "claims_not_made": [
+    "No correction to released model settings",
+    "No causal explanation of trainer/sampler parity failure",
+    "No model quality or release qualification",
+    "No verified equivalence between historical and current model weights"
+  ],
+  "supplemental_current_conversion_source": {
+    "repository": "OpenEuroLLM/megatron-to-hf",
+    "revision": "56b94d50c1ad9952214d7e2f7e6db96df4512337",
+    "path": "src/convert_checkpoint.py",
+    "sha256": "fbce5d8ff4a565a39570e8ed86fc8bb22f782ad0d95706b4514b2dd9ec055be1",
+    "historical_execution_pin_verified": false
+  },
+  "review": {
+    "reviewer": "site_review_18",
+    "scope": "Current runtime/source distinction, hashes and limitations; historical facts rely on separate metadata verification.",
+    "result": "No blockers within reviewed scope."
+  },
+  "validation": {
+    "metadata_opcode_values_verified": 33,
+    "independent_tensorboard_fields_verified": 18,
+    "immutable_hf_config_download_hashes_verified": 5,
+    "local_export_and_hf_config_byte_match": true,
+    "private_absolute_paths_absent": true,
+    "test_scope": "Evidence consistency checks only; no production implementation changed."
+  }
+}
