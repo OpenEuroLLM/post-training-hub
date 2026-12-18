@@ -44,6 +44,6 @@ updated trainer weights, its mismatch figures include off-policy drift and are
 not a matched-weight parity check. The [numerical parity failures](PARITY_9B_20261218.md)
 and limits remain unresolved.
 
-A separate quarantined evaluation checks only that the exported checkpoint loads
-and generates retained outputs. Neither check establishes a quality improvement,
+The [separate quarantined evaluation](UNQUALIFIED_RL_EVAL_20261218.md) completed
+64 likelihood items and four generation probes, with retained native outputs. Neither check establishes a quality improvement,
 a reusable RL environment, or 64K training readiness.

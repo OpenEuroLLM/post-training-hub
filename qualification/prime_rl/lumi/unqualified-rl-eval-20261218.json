@@ -1,0 +1,164 @@
+{
+  "actual_gpu_execution": true,
+  "classification": "UNQUALIFIED_DIAGNOSTIC",
+  "elapsed_seconds": 332.97450733184814,
+  "eligible_for_parent_reuse": false,
+  "input_protocol_id": "sha256:743a2098316b06915755e913c4f2e3f3229a3212b572b71ab85b96a175b44a0d",
+  "model_identity": "sha256:b43a8971e7edfa2f543758325ad07965d3fdf7c0600393f257cacfa023836d52",
+  "model_quality_comparison_permitted": false,
+  "native_config_sha256": "2612aad8f4932c89335f4136f833a2de028a4500302c24bc1af419f806fea970",
+  "native_training_commit": "c6fd7af920b6eb73fbff6964b82cb5d850f11ce1",
+  "population_id": "sha256:8fef729ab65001cbb99b005460866da6a76f523a0a8ea0327d20a01c8d7dc9be",
+  "reason": "Real Prelude9B trainer/sampler preflight failed; integration-only export, not valid for scientific comparison or parent reuse",
+  "release_eligible": false,
+  "retention_completed_items": 64,
+  "sampled_completed_items": 4,
+  "schema_version": 1,
+  "scope": "Quarantined export loading, input identity, native generation/scoring and artifact collection only; no scientific improvement inference or child reuse",
+  "selection_policy_applied": false,
+  "status": "complete",
+  "training_simulation": null,
+  "simulation": null,
+  "execution_simulation": false,
+  "scheduler": {
+    "job_id": "24599976",
+    "step_id": "38",
+    "node": "nid007957",
+    "gpus": 1
+  },
+  "native_evaluation_commit": "3c319bbb242af2210038eeea3fdfa8d96ac4196b",
+  "process": {
+    "returncode": 0,
+    "elapsed_seconds": 370.81004667282104
+  },
+  "infra_loss_rate": 0.0,
+  "first_attempt": {
+    "step_id": "37",
+    "status": "preflight_failed",
+    "elapsed_seconds": 39.367008686065674,
+    "reason": "Native Prime-RL export aliases pad token to im_end; initial strict special-token identity check rejected it before evaluation"
+  },
+  "pad_exception": {
+    "classification": "UNQUALIFIED_DIAGNOSTIC",
+    "likelihood_batch_size": 1,
+    "native_export_pad_change": {
+      "child": "<|im_end|>",
+      "parent": "<pad>"
+    },
+    "numerical_equivalence_claim": false,
+    "padding_side": "right",
+    "scope": "Actual exported tokenizer padding and attention-mask example; harness internal masks are not captured",
+    "tokenizer_example": {
+      "attention_mask": [
+        [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "input_ids": [
+        [
+          261418,
+          4,
+          4,
+          4,
+          4
+        ],
+        [
+          261418,
+          85603,
+          8066,
+          47091,
+          36667
+        ]
+      ]
+    }
+  },
+  "input_audit": {
+    "classification": "UNQUALIFIED_DIAGNOSTIC",
+    "exact_input_groups": 64,
+    "identity": "sha256:da3b9e3205ce91fe39df3aa481e2580f739593b0e64ec3b862720fe94fa6eef8",
+    "selection_policy_applied": false
+  },
+  "artifact_records": {
+    "settings.json": {
+      "bytes": 4073,
+      "sha256": "sha256:e7d4076ec179d5c506f7db6ff46c6bf38e0dd4f54edb069652a6472bb90ef681"
+    },
+    "classification.json": {
+      "bytes": 4661,
+      "sha256": "sha256:ec66f7b70f85494a8989c3ebe580f402c3918d24192dc164d6a54c86d14ca8a7"
+    },
+    "retention/candidate.json": {
+      "bytes": 16943,
+      "sha256": "sha256:ee87d9c79c65ed736c918a4fa800c530e5021c73fdcbf7572f8af128c1340686"
+    },
+    "sampled-candidate.json": {
+      "bytes": 13268,
+      "sha256": "sha256:ea1c141917576414a4d958b1677f8128c6eeb2dd1b000a311fe789b37c157975"
+    },
+    "input-audit.json": {
+      "bytes": 203,
+      "sha256": "sha256:c698a9d93493c1134227525fd99829b6c4b5f7906c8ee615cd5d8f867ed8615f"
+    },
+    "padding-observation.json": {
+      "bytes": 741,
+      "sha256": "sha256:16243bb2a295084d169af224ee9717a704549d8662bab713b9b25bc6151ada4e"
+    },
+    "summary.json": {
+      "bytes": 1177,
+      "sha256": "sha256:346664150aca46638add717a19b797dfbed3b1195408b5d60d4de5b9fa3a3141"
+    },
+    "generate-process.json": {
+      "bytes": 377,
+      "sha256": "sha256:0258a4ef3a5b97602d7b86a5ec41fede5a53a98ce993e586b7aad637f2b5c1b1"
+    },
+    "grade-process.json": {
+      "bytes": 376,
+      "sha256": "sha256:5afaa80918e476c940b017a4f85ce787270a1a05ce77f436d2e581480b53d689"
+    },
+    "report-process.json": {
+      "bytes": 376,
+      "sha256": "sha256:7d5f3a76971c21cadf45cc31dc29d25b4249d4b0239cfd433743e857a2debfc2"
+    }
+  },
+  "private_archives": {
+    "UNQUALIFIED_DIAGNOSTIC-rl-eval-v1-results.tar.gz": {
+      "bytes": 6732627,
+      "sha256": "sha256:e6e0cdcc5ac3c6d99d76a54b4ed5aef9335995ac5b00feb92aa5cdbf6315720c"
+    },
+    "UNQUALIFIED_DIAGNOSTIC-rl-eval-v2-results.tar.gz": {
+      "bytes": 6740002,
+      "sha256": "sha256:02ce103643e8b30e33c703e45b2892f5616d9b86a9b1642fcae4d6abd7877bb0"
+    }
+  },
+  "scope_limitations": [
+    "The parent training simulation ancestry is unknown and remains null; actual execution does not erase that gap.",
+    "All 64 likelihood prompt/choice groups and four rendered generation token arrays match the retained SFT inputs.",
+    "The native export alone changes pad token from <pad> to <|im_end|>; assets were not rewritten. EOS remains4 and the vocabulary identity matches.",
+    "The actual exported tokenizer padding and attention-mask example is retained. Harness internal runtime masks were not captured, so numerical equivalence is not claimed.",
+    "Trainer/sampler parity still fails, and in-loop sampler reload is unproven. The export cannot be promoted, reused as a parent or used for a scientific quality comparison."
+  ],
+  "local_collection_verification": {
+    "retained_native_samples": 64,
+    "raw_and_filtered_likelihood_validation": "passed native validator",
+    "cross_route_model_identity": "equal",
+    "all_infrastructure_loss_rates": 0.0,
+    "selection_policy_executed": false
+  },
+  "independent_review": {
+    "verdict": "quarantined evaluation evidence scope approved",
+    "artifact_records_hashed": 10,
+    "private_archives_hashed": 2,
+    "checks": "All recorded hashes match; no selection, parity qualification, promotion or model-quality claim; original pad failure and unknown simulation ancestry retained"
+  }
+}
