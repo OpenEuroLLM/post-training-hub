@@ -2,7 +2,7 @@
 
 This diagnostic isolates Prelude 9B trainer/sampler logprob drift. Norm-only HF arithmetic did not close the parity gap, and stock vLLM `model_impl="transformers"` still fuses HF norms, GLU, and QKV ops. Setting `preserve_hf_qwen3_ops = true` bypasses those fusions—retaining Hugging Face norms, GLU, RoPE, and QKV control while using vLLM for parallel linear layers and PagedAttention.
 
-**Status:** Diagnostic only, not a production backend. Tiny synthetic 2-layer TP1 and TP4 probes passed on LUMI; the full Prelude 9B parity capture is running and remains unverified.
+**Status:** Diagnostic only, not a production backend. Tiny synthetic 2-layer TP1 and TP4 probes passed on LUMI; the full Prelude 9B TP4 capture completed but **failed the original numerical limits** on fixed and reloaded tokens. The sampled rollout phase passed. See the [full-model result](../../qualification/prime_rl/lumi/HF_TRANSFORMERS_20261218.md).
 
 ## Configuration
 

@@ -95,8 +95,21 @@ reproduces native scores within `0.000088`, while the cross-engine discrepancy
 remains. Actual final norm outputs confirm different cast ordering, and differences
 already exist before that norm. Matching sampler norm arithmetic alone did not
 resolve the complete-model discrepancy; native numerical qualification remains
-failed. Reusing HF model computation through vLLM's Transformers backend is being
-investigated before another controlled trial.
+failed. The subsequent [preserved-HF Transformers TP4 trial](../qualification/prime_rl/lumi/HF_TRANSFORMERS_20261218.md)
+completed capture and reload but failed fixed/reloaded numerical checks; its
+sampled rollout phase passed. Full trainer arrays match the earlier norm trial,
+and independent raw-vector/shared-head analysis again locates discrepancies
+before final normalization. A TP1 control is prepared under unchanged limits.
+TensorWave's [frozen-runtime 9B baseline](../qualification/prime_rl/tensorwave/README.md)
+also completed capture and reload but failed numerical checks. Its owned
+allocation 69451 was released after collection; no qualified RL chain is claimed.
+
+Pretraining-to-SFT handoff validation is now required. TRL remains the current SFT
+implementation; Megatron is an implementation and benchmarking alternative whose
+adoption requires a separate team decision. The historical RMSNorm epsilon
+configuration discrepancy and possible RL mismatch are being traced for the
+Prelude v0.1 retrospective, with historical facts separated from current-stack
+measurements and unproven performance effects.
 
 The corrected [RULER route](../qualification/lumi/ruler/RESULTS.md) completed all
 eight selected NIAH development cases at nominal 4K on LUMI, with retained raw

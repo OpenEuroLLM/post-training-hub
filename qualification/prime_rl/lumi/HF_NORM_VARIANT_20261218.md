@@ -31,7 +31,7 @@ already present before final normalization. The local audit checked all selected
 vectors and 15 native journals; it did not repeat the earlier baseline's audit
 against every original tensor file.
 
-The next investigation is whether vLLM's Transformers model backend can
-reuse more of the trainer's model computation, including activation and rotary
-operations. Support and numerical behavior must be checked before another trial.
+The subsequent [preserved-HF Transformers backend trial](HF_TRANSFORMERS_20261218.md)
+reused more trainer operations, including activation and rotary control, but
+also failed the fixed and reloaded numerical checks.
 No acceptance limits were relaxed and no qualified RL run follows this failure.

@@ -102,6 +102,16 @@
       "result_sha256": "746101a569de17dd88a53a778ca39395d113a1d9435ad149a7798c8f3a235048",
       "forward_captures": 16,
       "scope": "Actual synthetic2layerTP4 prefill/decode, all4workers, exact token/position rows, precise parallel-linear shard shapes/flags and paged-attention registration; no full-model numerical parity qualification."
+    },
+    "full_tp4": {
+      "status": "failed",
+      "actual_gpu_execution": true,
+      "source_commit": "6cabb25503b30ca366d4cbfd502587c7966b4c98",
+      "capture_step": "24606091.6",
+      "targets": 356,
+      "result_file": "../../qualification/prime_rl/lumi/parity-9b-hf-transformers-tp4-20261218.json",
+      "result_sha256": "aa5c0ee9bcba955a6bf1de7ce2376e8fd58c06f9cf40026c86111e56e4346be1",
+      "limits_changed": false
     }
   },
   "reviews": {
@@ -131,8 +141,8 @@
     "neon-readme.md": "fd49fcbd69681f2abe3bb4b47c94b5e8dc87ac5794164f9ed0214b9289c4d2a4"
   },
   "pending": [
-    "Full Prelude9B fixed/reloaded/rollout capture under original gates (running separately)",
-    "Shared-head analysis and old/new trainer stability comparison"
+    "Preserved-HF TP1 full-model control under unchanged limits",
+    "Numerically qualified full RL chain"
   ],
   "scientific_scope": "Tiny synthetic GPU execution and CPU evidence qualify only their stated wiring/observer/scorer contracts. The backend is an explicit unqualified numerical experiment; it does not repair the released checkpoint or relax native parity gates."
 }
