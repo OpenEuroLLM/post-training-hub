@@ -59,3 +59,23 @@ These four short synthetic cases do not establish release quality, full-context
 capacity or equivalence with LUMI's different runtime. The completed
 [SFT–export–evaluation path](../../tensorwave/release_continuation/RESULTS.md)
 and this failed numerical qualification remain separate results.
+
+## Testing the assembled runtime
+
+Candidate `df06bf8` passed actual CPU preflight in the same frozen TensorWave
+container: 22 module imports, pinned source/API and package checks, native
+configuration, and signal forwarding. An independent reviewer verified the
+collected controls and successful process exit.
+
+Its first tiny GPU diagnostic passed trainer hook checks and repeated byte-exact
+replay of both observed attention layers. vLLM then failed before loading the
+sampler: the long scratch-based temporary path exceeded Linux's Unix-socket
+pathname limit. The 65-second step failed with exit 1; its raw tensors, logs and
+failed status are retained. Three postflight observations found no remaining
+workers belonging to that step.
+
+The retry changes the site binding to expose its own temporary directory through
+a short container path. It leaves native source, model settings and numerical
+limits unchanged. Sampler hooks, full-model capture and numerical qualification
+remain pending for this candidate. The original failed baseline above still
+applies.

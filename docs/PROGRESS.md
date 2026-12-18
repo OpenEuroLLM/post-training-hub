@@ -11,10 +11,18 @@ exit code 0 before the pause. Detailed matrix results remain uncollected and
 unaudited; the native TE matrix and training retry were not launched. Continue
 local implementation and review; LUMI access requires explicit resumption.
 
+TensorWave work continues under its existing authorization. The assembled
+`df06bf8` Prime-RL candidate passed actual frozen-runtime CPU preflight and
+independent review. Its first tiny GPU test passed trainer-side hook/replay
+checks, then failed on vLLM's temporary Unix-socket path length before sampler
+startup. The failed attempt and process cleanup evidence are retained; a fresh
+site-binding correction is being tested. See the [TensorWave ledger](../qualification/prime_rl/tensorwave/README.md).
+
 The [attention diagnostic](../integrations/prime-rl/ATTENTION_DIAGNOSTIC.md)
 is now retained as an exact native patch with Opus review and Neon's usage guide.
 Its 116 CPU tests pass, and an independent patch application reproduces the
-pinned source tree. Actual GPU capture and byte-exact replay remain untested.
+pinned source tree. Tiny TensorWave trainer capture/replay has now passed as
+partial evidence; complete sampler and full-model diagnostic qualification remain open.
 
 The [assembled Prime-RL candidate](../integrations/prime-rl/PREPARED_RUNTIME.md)
 restores the combined preparer missing from the newer runtime branch and includes
@@ -23,7 +31,7 @@ from reachable upstream `bd555379`, preserving dependency pins. All 247 focused
 native CPU tests and fresh Terra/Luna mechanical authoring trials pass. Opus
 accepted their scientific handoffs; Luna's instruction-compliance and readiness
 caveats remain in the [trial ledger](reviews/prime-combined-authoring.md).
-No GPU qualification or deployment is inherited by this assembled source.
+No prior GPU qualification or deployment is inherited by this assembled source.
 
 Local restart review also closed a diagnostic report-write signal race and
 corrected the attention packet's spawn, source-root and GPU-selector checks.
@@ -31,7 +39,8 @@ The private seven-update supervisor passes 38 CPU tests, including retained
 token/log replay and real subprocess interruption. Independent packet checks
 verify retained source and reject inconsistent selectors. These preparations
 remain bound to their original native candidates; using the assembled source
-requires new bindings. No site staging or execution occurred during the pause.
+requires new bindings. LUMI has not been accessed during its pause; TensorWave's
+separately authorized runtime work is recorded above.
 
 The [ordinary RL observer](../integrations/prime-rl/ORDINARY_RL_OBSERVATION.md)
 now has 56 passing CPU checks and an independently reproduced source patch.

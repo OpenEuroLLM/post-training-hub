@@ -14,8 +14,9 @@ The `prepare_rl` CLI is unchanged—follow the [combined-run preparation guide](
 
 ## Current status
 
-This is a local CPU source composition, not an upstream merge or deployment release:
+This candidate is under runtime qualification; it is not an upstream merge or deployment release:
 
 - **Verified:** 247 focused native CPU tests pass.
 - **Authoring:** Fresh Terra/Luna trials pass mechanical and narrative review; [the ledger](../../docs/reviews/prime-combined-authoring.md) retains Luna’s instruction-compliance caveats.
-- **Unchanged:** No GPU runs on this candidate, model numerical gates remain failed, historical pins are preserved, and LUMI stays paused until explicitly resumed.
+- **TensorWave:** Actual frozen-container imports, source/API checks, native configuration and signal forwarding pass. The first tiny GPU diagnostic passed trainer-side checks but could not start vLLM because its temporary socket path was too long. The failed attempt is retained while the site binding is corrected.
+- **Qualification:** Full-model numerical gates remain failed, historical pins are preserved, and LUMI stays paused until explicitly resumed. See the [TensorWave ledger](../../qualification/prime_rl/tensorwave/README.md).
