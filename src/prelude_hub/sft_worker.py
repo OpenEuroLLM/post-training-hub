@@ -27,7 +27,7 @@ def execute(request):
             _write(authored / name, raw)
         # Preserve legal lexical references such as sub/../model.yaml.
         descriptor = load_mapping(authored / original.name)
-        for key in ("model", "native_config"):
+        for key in ("model", "native_config", *(("source",) if "source" in descriptor else ())):
             (authored / descriptor[key]).parent.mkdir(parents=True, exist_ok=True)
         if _run(authored / original.name)[2] != pins:
             raise HubError("SFT_INPUT_CHANGED", "Authored snapshot differs from its validated inputs.")

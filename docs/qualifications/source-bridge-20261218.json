@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "kind": "native_source_bridge_compatibility_probe",
+  "date": "2026-12-18",
+  "scope": "CPU preparation of each retained original Phase 1 row independently. No new download, row repair, implicit exclusion, dataset admission, model weights, trainer, packing or GPU qualification.",
+  "source": {
+    "repository": "OpenEuroLLM/prelude-v0.1-phase-1",
+    "revision": "54bbe51c9e63a6f7151bbc055dca95861f4c39f7",
+    "shard_path": "data/train-00000-of-00047.parquet"
+  },
+  "subset_pin": {
+    "sha256": "sha256:ca88fce42178ca92a74d9d42bbd2c5e77d7fdedd7dcd480e0e8a7a6bee7f4763",
+    "bytes": 354538
+  },
+  "subset_selection": {
+    "shard": 0,
+    "start_row": 0,
+    "stop_row_exclusive": 32,
+    "components": 5,
+    "languages": 7
+  },
+  "source_policy": {
+    "schema_version": 1,
+    "kind": "conversation_source",
+    "adapter": "dolci",
+    "mapping": {
+      "rename": {
+        "lang": "language"
+      },
+      "retain": {
+        "source": "source",
+        "n_tokens": "n_tokens",
+        "upstream_dataset": "upstream_dataset",
+        "upstream_subset": "upstream_subset",
+        "upstream_revision": "upstream_revision",
+        "license": "license"
+      }
+    },
+    "identity_fields": [
+      "upstream_dataset",
+      "upstream_revision"
+    ]
+  },
+  "runtime": {
+    "transformers": "5.2.0",
+    "tokenizers": "0.22.2",
+    "jinja2": "3.1.6"
+  },
+  "status_counts": {
+    "passed": 31,
+    "rejected": 1
+  },
+  "successful_totals": {
+    "example_count": 31,
+    "input_tokens": 107308,
+    "supervised_tokens": 79022
+  },
+  "rejections": [
+    {
+      "row_index": 17,
+      "code": "data.tool_association",
+      "message": "Legacy result cannot be associated unambiguously with one call."
+    }
+  ],
+  "verified_for_each_success": [
+    "original source locator key",
+    "component/revision identity namespace",
+    "canonical raw-row digest",
+    "all explicitly retained metadata fields",
+    "declared language",
+    "half-open example range",
+    "admission remains not_assessed",
+    "actual Prelude rendering and assistant supervision",
+    "native conversational-export parity"
+  ],
+  "reference_contract": "native_preparation_reference schema 2 unchanged; source provenance is retained beside it",
+  "raw_probe_result_pin": {
+    "bytes": 95458,
+    "sha256": "sha256:ada30dbe187d527bd685ffd0866e2df68e731a4b26bf2d4bb55649ebc21a6868"
+  },
+  "probe_script_pin": {
+    "bytes": 4309,
+    "sha256": "sha256:340f9b6f4a48b722fdfe104dc2362dff8f687bdd3b42c516628fe57e5b2f0450"
+  },
+  "implementation_pins": {
+    "src/prelude_hub/data.py": {
+      "bytes": 41707,
+      "sha256": "sha256:5cff8eaf1ecee967c59482ecac3cd14fdea5483fa46605123642df6b2ff17568"
+    },
+    "src/prelude_hub/native_data.py": {
+      "bytes": 8885,
+      "sha256": "sha256:d042cc6059ba80c68fc6c7a91082c4b88984caa45c249b27076562b8b171f498"
+    },
+    "src/prelude_hub/native_handoff.py": {
+      "bytes": 20687,
+      "sha256": "sha256:eeac7f4f54ade00b07dedb0e2d3c7bcbd8d48893688bb0d26a72d9a369d588f2"
+    },
+    "src/prelude_hub/native_training.py": {
+      "bytes": 33615,
+      "sha256": "sha256:e863ba480f54a91c66d3f0edc1377f3eccfcd9d1e6e9d1c90b05df814bb30044"
+    },
+    "src/prelude_hub/sft_run.py": {
+      "bytes": 3675,
+      "sha256": "sha256:a6b484b7c7a47271fb6c045c0d5a04a4cbfab75deb8b7240c62c15c8da998bb1"
+    },
+    "src/prelude_hub/sft_worker.py": {
+      "bytes": 2454,
+      "sha256": "sha256:d02a9fcad5878e33b064c71abfeb8f1891ec6126648e87734fcda55705a92d75"
+    }
+  },
+  "admission": "not_assessed",
+  "ready_for_training": false,
+  "ready_for_release": false,
+  "local_validation": {
+    "tests_passed": 602,
+    "new_source_tests": 60,
+    "changed_modules_statement_coverage_percent": 100,
+    "changed_modules_branch_coverage_percent": 100,
+    "ruff": "passed",
+    "whole_repository_qualification": "pending_parent_run",
+    "modules": [
+      "src/prelude_hub/data.py",
+      "src/prelude_hub/native_data.py",
+      "src/prelude_hub/native_handoff.py",
+      "src/prelude_hub/native_training.py",
+      "src/prelude_hub/sft_run.py",
+      "src/prelude_hub/sft_worker.py"
+    ]
+  }
+}

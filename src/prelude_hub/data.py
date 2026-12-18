@@ -387,6 +387,7 @@ def iter_canonicalize(
     file: str = "<memory>",
     mapping: dict | None = None,
     seen_ids=None,
+    identity_fields=(),
 ):
     """Apply a named v1 adapter plus explicit column dispositions.
 
@@ -394,7 +395,7 @@ def iter_canonicalize(
     omit {source: reason}. These operate before adapter validation and are part
     of each row's provenance. No unknown field is silently accepted.
     """
-    if adapter not in {"openai", "sharegpt", "alpaca", "prompt-response", "dolci", "text"}:
+    if not isinstance(adapter, str) or adapter not in {"openai", "sharegpt", "alpaca", "prompt-response", "dolci", "text"}:
         _fail("data.adapter", "Unknown adapter: " + str(adapter), file)
     mapping = copy.deepcopy(mapping or {})
     _fields(_object(mapping, "mapping"), {"rename", "retain", "omit", "dimensions"}, set(), "mapping")
@@ -407,6 +408,11 @@ def iter_canonicalize(
     if len(set(assigned)) != len(assigned):
         _fail("data.mapping", "A field has multiple dispositions.", "mapping")
     dimensions = validate_dimensions(mapping.get("dimensions", {}), set(dispositions["retain"].values()))
+    if (not isinstance(identity_fields, (list, tuple))
+            or any(not isinstance(key, str) or not key for key in identity_fields)
+            or len(set(identity_fields)) != len(identity_fields)
+            or not set(identity_fields) <= set(dispositions["retain"].values())):
+        _fail("data.identity", "Identity fields must name distinct explicitly retained metadata fields.", "identity_fields")
     ids = set() if seen_ids is None else seen_ids
     for index, raw in enumerate(rows):
         loc = f"{file}:{index + 1}"
@@ -542,7 +548,10 @@ def iter_canonicalize(
         source_key = row.get("id", str(index))
         if not isinstance(source_key, (str, int)) or isinstance(source_key, bool):
             _fail("data.id", "Source ID must be text or an integer.", loc + ".id")
-        record_id = digest({"source_id": source_id, "source_key": str(source_key)})
+        namespace = {key: _text(metadata.get(key), loc + ".metadata." + key, empty=False)
+                     for key in identity_fields}
+        record_id = digest({"source_id": source_id, "source_key": str(source_key),
+                            **({"namespace": namespace} if identity_fields else {})})
         if record_id in ids:
             _fail("data.duplicate_id", "Duplicate source record ID.", loc + ".id")
         ids.add(record_id)
@@ -563,6 +572,7 @@ def iter_canonicalize(
                 "messages": normalized,
                 "tools": tools,
                 "metadata": metadata,
+                **({"identity_namespace": namespace} if identity_fields else {}),
                 **({"dimensions": source_dimensions(dimensions, metadata, loc)} if dimensions else {}),
                 **languages,
             }

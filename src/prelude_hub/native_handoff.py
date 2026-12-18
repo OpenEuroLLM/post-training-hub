@@ -177,7 +177,8 @@ def prepare_native_sft(authored_inputs, bindings, output):
     site_pins = {"configuration": file_entry(paths["site_config"]), "image": file_entry(image_path), "environment": file_entry(env_path)}
     patch_bytes = _read_regular(PATCH)
     patch_pin = {"bytes": len(patch_bytes), "sha256": bytes_digest(patch_bytes)}
-    with prepare_data(paths, config, documents["model"]["chat_template"]["sha256"]) as data:
+    source_options = {"source_policy": documents["source"]} if "source" in documents else {}
+    with prepare_data(paths, config, documents["model"]["chat_template"]["sha256"], **source_options) as data:
         data_files = data.files()
         parent = _verify_handoff(previous) if previous else None
         if parent:

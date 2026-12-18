@@ -1,6 +1,6 @@
 """Stream the native SFT handoff without an in-memory dataset or row quota."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 import hashlib
 import json
@@ -9,9 +9,10 @@ import sqlite3
 from tempfile import TemporaryDirectory
 
 from .consumer import bind_prelude, export_prelude_example, iter_prelude_examples, prelude_receipt
+from .config import fields
 from .data import iter_canonicalize
 from .errors import HubError
-from .identity import bytes_digest, canonical_json
+from .identity import bytes_digest, canonical_json, digest
 from .pinned_files import file_entry
 from .store import _file_metadata, _read_regular, _write
 
@@ -80,11 +81,29 @@ class PreparedData:
         return {p.name: file_entry(p) for p in self.directory.iterdir()}
 
 
+def validate_source_policy(value):
+    """Validate authored source semantics independently of site/path bindings."""
+    required = {"schema_version", "kind", "adapter", "mapping"}
+    fields(value, required | {"identity_fields"}, required, "source")
+    if (type(value["schema_version"]) is not int or value["schema_version"] != 1
+            or value["kind"] != "conversation_source"):
+        raise HubError("SFT_SOURCE", "Use schema_version: 1 and kind: conversation_source.", "source")
+    mapping = value["mapping"]
+    if not isinstance(mapping, dict) or mapping.get("omit"):
+        raise HubError("SFT_SOURCE", "Explicitly retain or rename source fields; omission is unsupported for native source provenance.", "source.mapping")
+    policy = {**value, "identity_fields": value.get("identity_fields", [])}
+    # Reuse the canonicalizer's policy validation without inventing a second schema.
+    list(iter_canonicalize([], value["adapter"], mapping=mapping,
+                           identity_fields=policy["identity_fields"]))
+    return json.loads(canonical_json(policy))
+
+
 @contextmanager
-def prepare_data(paths, config, template_hash):
+def prepare_data(paths, config, template_hash, *, source_policy=None):
     """Retain exact source/export/reference bytes; keep only one conversation in RAM."""
     from transformers import AutoTokenizer
 
+    policy = validate_source_policy(source_policy) if source_policy is not None else None
     with TemporaryDirectory(prefix=".sft-data-", dir=paths["output_root"]) as temporary:
         root = Path(temporary)
         source = root / "source.jsonl"
@@ -99,11 +118,23 @@ def prepare_data(paths, config, template_hash):
         connection = sqlite3.connect(root / "record-ids.sqlite")
         try:
             ids = RecordIds(connection)
-            rows = iter_canonicalize(_rows(source, paths["train_data"]),
-                source_id=source_metadata["sha256"], file=str(paths["train_data"]), seen_ids=ids)
-            with (root / "prepared.jsonl").open("xb") as exported, (root / "preparation-examples.jsonl").open("xb") as references:
+            current = {}
+
+            def source_rows():
+                for row in _rows(source, paths["train_data"]):
+                    if policy is not None:
+                        current["digest"] = digest(row)
+                    yield row
+
+            rows = iter_canonicalize(source_rows(),
+                source_id=source_metadata["sha256"], file=str(paths["train_data"]), seen_ids=ids,
+                **({"adapter": policy["adapter"], "mapping": policy["mapping"],
+                    "identity_fields": policy["identity_fields"]} if policy is not None else {}))
+            provenance_context = (root / "source-records.jsonl").open("xb") if policy is not None else nullcontext()
+            with (root / "prepared.jsonl").open("xb") as exported, (root / "preparation-examples.jsonl").open("xb") as references, provenance_context as provenance:
                 for record in rows:
                     records.add(record)
+                    start = examples.count
                     for example in iter_prelude_examples((record,), tokenizer, binding,
                             max_tokens=config["sft"].get("max_seq_length")):
                         row = export_prelude_example(record, example, tokenizer)
@@ -112,6 +143,12 @@ def prepare_data(paths, config, template_hash):
                         examples.add(example)
                         input_tokens += len(example["input_ids"])
                         supervised_tokens += sum(example["assistant_masks"])
+                    if policy is not None:
+                        facts = {key: value for key, value in record.items()
+                                 if key not in {"messages", "tools", "mapping"}}
+                        facts.update(source_row_digest=current["digest"],
+                                     example_range={"start": start, "stop": examples.count})
+                        provenance.write(canonical_json(facts) + b"\n")
         finally:
             connection.close()
         (root / "record-ids.sqlite").unlink()
@@ -126,6 +163,19 @@ def prepare_data(paths, config, template_hash):
             "examples_file": "preparation-examples.jsonl",
             "examples_pin": file_entry(root / "preparation-examples.jsonl"),
             "example_count": examples.count, "receipt": receipt}
+        if policy is not None:
+            _write(root / "source-policy.json", canonical_json(policy))
+            provenance = {
+                "schema_version": 1, "kind": "native_source_provenance",
+                "policy_file": "source-policy.json",
+                "policy_pin": file_entry(root / "source-policy.json"),
+                "records_file": "source-records.jsonl",
+                "records_pin": file_entry(root / "source-records.jsonl"),
+                "record_count": records.count,
+                "raw_source_pin": {"bytes": source_metadata["size"], "sha256": source_metadata["sha256"]},
+                "admission": "not_assessed",
+            }
+            _write(root / "source-provenance.json", canonical_json(provenance))
         for name, raw in {"upstream-template.jinja": upstream,
                          "effective-template.jinja": tokenizer.chat_template.encode(),
                          "preparation.json": canonical_json(reference)}.items():

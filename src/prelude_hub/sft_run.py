@@ -7,6 +7,7 @@ from .campaign import _native_config
 from .config import fields, load_pinned_mapping
 from .errors import HubError
 from .native_handoff import prepare_native_sft, validate_sft_profile
+from .native_data import validate_source_policy
 
 
 def _need(condition, message, location):
@@ -19,20 +20,22 @@ def _run(path):
     path = path.parent.resolve() / path.name
     authored, authored_pin = load_pinned_mapping(path)
     names = {"schema_version", "kind", "name", "model", "owner", "native_config"}
+    if authored.get("schema_version") == 2:
+        names.add("source")
     fields(authored, names, names, str(path))
-    _need(type(authored["schema_version"]) is int and authored["schema_version"] == 1
-          and authored["kind"] == "sft_run", "Use schema_version: 1 and kind: sft_run.", path)
+    _need(type(authored["schema_version"]) is int and authored["schema_version"] in {1, 2}
+          and authored["kind"] == "sft_run", "Use schema_version: 1 or 2 and kind: sft_run.", path)
     _need(isinstance(authored["name"], str) and bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", authored["name"])),
           "Use a simple nonempty run name.", path)
     pins, targets, values = {path.name: authored_pin}, {}, {}
-    for key in ("model", "native_config"):
+    for key in ("model", "native_config", *(("source",) if "source" in authored else ())):
         reference = authored[key]
         _need(isinstance(reference, str) and reference and not Path(reference).is_absolute(),
               "Use a relative file path inside this run directory.", key)
         target = path.parent / reference
         resolved = target.resolve()
         _need(resolved.is_relative_to(path.parent), "Run references must stay inside this run directory.", reference)
-        _need(resolved != path and resolved not in targets.values(), "Run, model and native config must be separate files.", reference)
+        _need(resolved != path and resolved not in targets.values(), "Run references must identify separate files.", reference)
         targets[key] = resolved
         values[key], pins[resolved.relative_to(path.parent).as_posix()] = load_pinned_mapping(target)
     model = values["model"]
@@ -43,6 +46,8 @@ def _run(path):
         "training": {"schema_version": 2, "kind": "training_plan", "owner": authored["owner"],
                      "native_config": authored["native_config"], "config": values["native_config"]},
     }
+    if "source" in values:
+        documents["source"] = validate_source_policy(values["source"])
     return authored, documents, pins
 
 

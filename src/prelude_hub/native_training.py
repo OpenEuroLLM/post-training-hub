@@ -629,6 +629,34 @@ def collect_training(
                     name,
                 )
                 retained["handoff/" + name] = pin
+            source_files = {"source-provenance.json", "source-policy.json", "source-records.jsonl"}
+            _need(not source_files.intersection(manifest["files"]) or source_files <= manifest["files"].keys(),
+                  "Source provenance requires its policy, records and control file together.", handoff)
+            if "source-provenance.json" in manifest["files"]:
+                provenance = _json(handoff / "source-provenance.json")
+                required = {"schema_version", "kind", "policy_file", "policy_pin",
+                            "records_file", "records_pin", "record_count", "raw_source_pin", "admission"}
+                _need(
+                    set(provenance) == required
+                    and type(provenance["schema_version"]) is int and provenance["schema_version"] == 1
+                    and provenance["kind"] == "native_source_provenance"
+                    and provenance["policy_file"] == "source-policy.json"
+                    and provenance["records_file"] == "source-records.jsonl"
+                    and type(provenance["record_count"]) is int and provenance["record_count"] > 0
+                    and provenance["raw_source_pin"] == manifest["files"].get("source.jsonl")
+                    and provenance["admission"] == "not_assessed",
+                    "Source provenance must retain the source identity, explicit policy and unassessed admission.",
+                    handoff,
+                )
+                for name, pin in (("source-provenance.json", manifest["files"]["source-provenance.json"]),
+                                  (provenance["policy_file"], provenance["policy_pin"]),
+                                  (provenance["records_file"], provenance["records_pin"])):
+                    _need(isinstance(pin, dict) and pin == manifest["files"].get(name),
+                          "Source provenance references must match their handoff content pins.", name)
+                    copied = _file_metadata(handoff / name, stage / "handoff" / name)
+                    _need(copied == {"sha256": pin["sha256"], "size": pin["bytes"]},
+                          "Copied source provenance differs from its original content pin.", name)
+                    retained["handoff/" + name] = pin
             _need(
                 load_mapping(stage / "handoff/config.yaml") == submitted
                 and _json(stage / "handoff/manifest.json") == manifest,
