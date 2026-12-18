@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_matched_attention_result",
+  "date": "2026-12-18",
+  "status": "diagnostic_verified_numerical_qualification_failed",
+  "simulation": false,
+  "actual_gpu_execution": true,
+  "numerical_qualification": false,
+  "ordinary_rl_qualification": false,
+  "native_repository": "https://github.com/LumiOpen/prime-rl",
+  "native_commit": "9cbb5eea2a33ca975a4b6d0e20e5b03b3ad71f9b",
+  "native_tree": "9327b62d30738cf7a466502779f33e1c8d7cdb37",
+  "native_source_record": "../../../integrations/prime-rl/MATCHED_RPC_FIX_PIN.json",
+  "native_patch_sha256": "45e5da47f9f41fa53608100329e160fe3b78c0bffba9bb921f2c06491ccaf31c",
+  "bundle_sha256": "d61c05d3452c612a7defbef2db5c0057fc879aad8d8a06257934af6e29dd9052",
+  "scheduler_step": "69499.0",
+  "scheduler_terminal": "COMPLETED 0:0",
+  "original_capture": {
+    "native_commit": "c878cce3222f0640596a063d268b28286d7c7b81",
+    "bundle_sha256": "d61d8a0b6fb28b32620b7841ef115ec0f500527b5ecbc2f07cee08e546a0ed7f",
+    "manifest_sha256": "b41105dee3c1d680d7a89acbda0458b98e59055b30b21d3e0b8e360661115f4f",
+    "plan_sha256": "df0422c27adb255cfd4d7e38ae2dc77dcff9a3b159b9767c0e17b4caa9edc71e",
+    "qualification_record": "matched-driver-raw-audit-20261218.json",
+    "numerical_phase_results": {
+      "fixed": "failed_original_limits",
+      "reloaded": "failed_original_limits",
+      "rollout": "failed_original_limits"
+    },
+    "original_parity_unchanged": true
+  },
+  "raw_result_sha256": "89254f6be18e06ace9361c4ac6feee83d3464c550106c0cc506667f32a270c41",
+  "recomputed_result_sha256": "bd0896490d913dae81b723527f650022a367666487b2ffa59180a07768cf91e0",
+  "raw_evidence_manifest_sha256": "550fa6e83d343bc6a4eaeb9050255001a041158958d3f6a104b123826003452f",
+  "controls": {
+    "status": "controls_stable",
+    "original_pipeline_interpretation_qualified": true,
+    "trainer_repeat_byte_exact_all_cases": true,
+    "sampler_native_shadow_rollback_byte_exact_all_cases": true,
+    "sampler_matched_repeat_byte_exact_all_cases": true,
+    "trainer_and_sampler_original_contexts_matched_all_cases": true,
+    "matched_layer1_input_byte_exact_with_trainer_all_cases": true,
+    "forward_count": 36,
+    "cases": 4
+  },
+  "scoring": {
+    "definition": "delta = trainer logp - sampler logp; absolute errors over the original comparison mask; pointwise k3 = expm1(delta) - delta in FP64; nearest-rank p99",
+    "limits": {
+      "max_abs_delta": 0.2,
+      "mean_abs_delta": 0.02,
+      "mean_pointwise_k3_fp64": 0.002,
+      "p99_abs_delta": 0.1
+    },
+    "thresholds_changed": false,
+    "scope": "Original fixed-case engineering tripwires only; with 22–38 scored tokens, p99 equals the observed maximum, not a population tail estimate.",
+    "arms": {
+      "native": "N1; shadow and rollback A1/A2/A3 are byte-exact with native",
+      "matched_layer0": "B1; B2 is a byte-exact repeat; only the first sampler decoder layer uses the matched attention output"
+    }
+  },
+  "case_results": {
+    "english": {
+      "scored_tokens": 30,
+      "native": {
+        "mean_abs_delta": 0.011281613883329555,
+        "p99_abs_delta": 0.08224105834960938,
+        "max_abs_delta": 0.08224105834960938,
+        "mean_pointwise_k3_fp64": 0.00022208315326331974,
+        "passed": true,
+        "failures": []
+      },
+      "matched_layer0": {
+        "mean_abs_delta": 0.010265207474973673,
+        "p99_abs_delta": 0.06613683700561523,
+        "max_abs_delta": 0.06613683700561523,
+        "mean_pointwise_k3_fp64": 0.00018643727185996284,
+        "passed": true,
+        "failures": []
+      },
+      "matched_layer1_input_byte_exact_with_trainer": true
+    },
+    "finnish": {
+      "scored_tokens": 24,
+      "native": {
+        "mean_abs_delta": 0.02581663996291657,
+        "p99_abs_delta": 0.07702350616455078,
+        "max_abs_delta": 0.07702350616455078,
+        "mean_pointwise_k3_fp64": 0.0006384168615850534,
+        "passed": false,
+        "failures": [
+          {
+            "limit": 0.02,
+            "metric": "mean_abs_delta",
+            "observed": 0.02581663996291657
+          }
+        ]
+      },
+      "matched_layer0": {
+        "mean_abs_delta": 0.018111134103188913,
+        "p99_abs_delta": 0.07143115997314453,
+        "max_abs_delta": 0.07143115997314453,
+        "mean_pointwise_k3_fp64": 0.0003733806774526981,
+        "passed": true,
+        "failures": []
+      },
+      "matched_layer1_input_byte_exact_with_trainer": true
+    },
+    "math": {
+      "scored_tokens": 38,
+      "native": {
+        "mean_abs_delta": 0.016092606545977394,
+        "p99_abs_delta": 0.11005878448486328,
+        "max_abs_delta": 0.11005878448486328,
+        "mean_pointwise_k3_fp64": 0.0005231181385438776,
+        "passed": false,
+        "failures": [
+          {
+            "limit": 0.1,
+            "metric": "p99_abs_delta",
+            "observed": 0.11005878448486328
+          }
+        ]
+      },
+      "matched_layer0": {
+        "mean_abs_delta": 0.013879166745219232,
+        "p99_abs_delta": 0.09909200668334961,
+        "max_abs_delta": 0.09909200668334961,
+        "mean_pointwise_k3_fp64": 0.00042797190436013926,
+        "passed": true,
+        "failures": []
+      },
+      "matched_layer1_input_byte_exact_with_trainer": true
+    },
+    "code": {
+      "scored_tokens": 22,
+      "native": {
+        "mean_abs_delta": 0.01633603193543174,
+        "p99_abs_delta": 0.07395744323730469,
+        "max_abs_delta": 0.07395744323730469,
+        "mean_pointwise_k3_fp64": 0.0003450882170103373,
+        "passed": true,
+        "failures": []
+      },
+      "matched_layer0": {
+        "mean_abs_delta": 0.014931040392680601,
+        "p99_abs_delta": 0.10699844360351562,
+        "max_abs_delta": 0.10699844360351562,
+        "mean_pointwise_k3_fp64": 0.0003976987902982896,
+        "passed": false,
+        "failures": [
+          {
+            "limit": 0.1,
+            "metric": "p99_abs_delta",
+            "observed": 0.10699844360351562
+          }
+        ]
+      },
+      "matched_layer1_input_byte_exact_with_trainer": true
+    }
+  },
+  "independent_verification": {
+    "full_tensor_on_site_cpu_verification": true,
+    "local_bulk_transport_verified": false,
+    "local_bulk_transport_status": "pending",
+    "audit_gpu_execution": false,
+    "audit_scheduler_step": "69499.5",
+    "audit_scheduler_terminal": "COMPLETED 0:0",
+    "audit_elapsed_seconds": 81,
+    "current_files_rehashed_on_site": 517,
+    "original_files_rehashed_on_site": 439,
+    "forwards_reassembled_exactly": 36,
+    "core_tensor_checks": 20,
+    "local_compact_files_verified": 338,
+    "local_journal_score_joins": 36,
+    "local_independent_scalar_checks": 12,
+    "auditor_payload_manifest_sha256": "1fae1f66c5a9cc3b6f31ee1ecfd2e5bbe9e8be4dcaf3f45e870901a8d6f77b9a",
+    "site_audit_summary_sha256": "3fa7fc7c3cd9e97f191f246f980b9bdc351822a9d6d5dc6bdcf6ccd2d672abf9",
+    "site_audit_receipt_sha256": "3e4058604eaa443721fe1c0669ee1919ee87c2d0dafbc219540f66c7ca1368cc",
+    "independent_review_receipt_sha256": "8f605b543f0d6666cbe6dad4a09c3c4a5c60925301570ac9eae84d910ab686a8",
+    "local_scalar_audit_receipt_sha256": "f5bbff565bb81c589a4f19df9a236167a43b34e93eff7adcefe442c09ccc30ab",
+    "compact_audit_archive_sha256": "ed262e306ce742b6a406344908b5a72a875957805fd9d71a50e9220c08a46c14",
+    "compact_audit_manifest_sha256": "8b6e469dcbd584dd72195f122dd6e89d1323d48b455f8afe7d71c8228eef3831",
+    "numeric_recomputation_tolerance": {
+      "relative": 1e-12,
+      "absolute": 1e-15,
+      "gate_decisions": "exact"
+    },
+    "scope": "Full retained raw-tensor integrity and independent CPU reassembly were verified on TensorWave. Compact receipts and scalar journal evidence were verified locally. The full compressed tensor archive has not yet completed local transport and verification."
+  },
+  "interpretation": "Layer-zero attention contributes to the captured fixed-forward divergence. Matching its output makes layer-one input exact and lowers mean absolute score error in every case, but code fails the unchanged p99 limit. This does not identify a sole cause or repair full-model parity.",
+  "scope": "Fixed-token forward diagnostic only; no backward pass, optimizer update, new RL rollout, ordinary-RL qualification or release qualification."
+}
