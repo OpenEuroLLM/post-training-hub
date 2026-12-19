@@ -260,7 +260,12 @@
       "sha256": "f8fcf566adc656d730845bb67a22617c06bd131fc3b7bb2bf55a65731f3257aa",
       "bytes": 964
     },
-    "negative_grader_cases_per_scenario": 6
+    "negative_grader_cases_by_scenario": {
+      "prepared-parent-changed": 5,
+      "prepared-recovery": 6,
+      "prepared-selection": 6,
+      "prepared-stale-export": 6
+    }
   },
   "observed_friction": [
     "Luna recovery pre-created a postrun leaf output; the freshness error enabled a new output without retraining.",
