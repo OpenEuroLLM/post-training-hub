@@ -91,7 +91,9 @@
     "reward_raw_log_sha256": "3ac832b578b19eedb124a2d8abcf03448de3f5fe3b2323d680208b33ac725e0b",
     "runtime_review_sha256": "523fd77d9d8ee6231ad88e04365c313784006efa03d9b5aee2a1e5372466cd1c",
     "asset_review_sha256": "ae8a54bb265f9d75d4dcfd12eec53900ba16b6372e2839df531f845863a6b282",
-    "accepted_preparation_binding_sha256": "25cd6276ba91697ea0be42e20837c8d0d10b28e2e27bb8de3d41797e8faa9795"
+    "original_archive_collection_binding_sha256": "25cd6276ba91697ea0be42e20837c8d0d10b28e2e27bb8de3d41797e8faa9795",
+    "reviewed_cpu_collection_manifest_sha256": "c5131253029fe226ff103a9dd4b17d88c02444946b97730c4a1f44739e083dae",
+    "collection_renderer_review_sha256": "7b3ea4973ec87dc6c6c2a3eefa0741cf26f9fbc37853407056c25617db9e7c46"
   },
   "limits": [
     "Model-weight verification is supported by actual site CPU-read receipts; reviewers did not redownload the parent weights.",
@@ -103,5 +105,7 @@
   ],
   "actual_gpu_execution": false,
   "ordinary_numerical_parity_qualified": false,
-  "release_qualified": false
+  "release_qualified": false,
+  "integration_correction": "The first CPU binding named a binary evidence archive where the GPU wrapper expects a JSON files-map manifest. It remains retained. A separately reviewed additive renderer emits the matching85-file manifest and preserves both original archives and exact final summaries. Root must bind the accepted reviews explicitly; this does not authorize GPU execution.",
+  "supersedes_summary_sha256": "1a6ea99a06dc5b73ebb1d64c268ea175aff1cc6ceaa19f964a656d61d97ba0e0"
 }

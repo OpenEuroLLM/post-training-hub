@@ -33,6 +33,8 @@ An unwritten failure record cannot be recovered from an otherwise valid prefix.
 Runtime recording errors remain failed, and complete execution still requires
 durable closure and its acknowledgement. Synchronous journal flushing can stall
 on slow storage; process supervision remains necessary. Fresh runtime CPU and GPU
-checks are required for this source. The original sampler results, failed reload,
+checks now include [fresh CPU validation](../../qualification/prime_rl/tensorwave/request-drain-poison-v3-cpu-20261219.json)
+and the [actual malformed-load GPU control](../../qualification/prime_rl/tensorwave/request-drain-poison-v3-failed-load-20261219.json).
+Both native verifiers reject the recorded poison; no physical mutation is claimed. The original sampler results, failed reload,
 and `d931075` CPU results keep their own identities. Numerical parity still fails;
 no optimizer, export, evaluation or release qualification is claimed here.

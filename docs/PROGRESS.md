@@ -151,8 +151,11 @@ its original wrapper bookkeeping failure and scheduler reconciliation are retain
 The [first GPU attempt](../qualification/prime_rl/tensorwave/request-drain-poison-v2-startup-failure-20261219.json)
 passes its model-free app/device checks but stops before server startup: the
 private cache observer retained an older native file hash. The failed attempt
-and clean process exit are preserved. A narrow pin correction and install-path
-regression are being reviewed; no negative-control result is claimed.
+and clean process exit are preserved. The narrow correction passes 129 tests,
+independent review and [fresh container CPU checks](../qualification/prime_rl/tensorwave/request-drain-poison-v3-cpu-20261219.json).
+The [fresh malformed-load GPU control](../qualification/prime_rl/tensorwave/request-drain-poison-v3-failed-load-20261219.json)
+now verifies actual durable poisoning and both native verifiers rejecting the
+engine. Schema rejection precedes physical mutation; full RL remains unqualified.
 Allocation 69501 was released at 02:13:52 UTC on 19 December, with its queue empty
 and every numeric step terminal. Complete RL
 shutdown, optimizer/export/evaluation and numerical qualification remain pending.

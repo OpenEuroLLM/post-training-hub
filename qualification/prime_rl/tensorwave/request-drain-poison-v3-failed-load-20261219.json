@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_request_drain_poison_v3_failed_load",
+  "status": "negative_control_verified",
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "execution_simulation": false,
+  "synthetic_checkpoint": true,
+  "site": "tensorwave",
+  "protocol": "request_drain",
+  "native_commit": "1d524660653065775b007bae53f09e24196da7c5",
+  "verified": {
+    "actual_native_server_and_gpu_worker": true,
+    "corrected_usage_tap_installed": true,
+    "native_initial_worker_and_cpu_checkpoint_join": true,
+    "retained_client_reload_matches_cpu_bound_malformed_checkpoint": true,
+    "durable_poison_matches_client_request_and_status": true,
+    "native_interval_and_terminal_verifiers_reject_for_poison": true,
+    "generation_requests_admitted": 0,
+    "physical_loads_started": 0,
+    "physical_loads_completed": 0,
+    "native_event_counts": {
+      "request_consistency_initialized": 1,
+      "request_consistency_poisoned": 1,
+      "worker_initial_state": 1
+    },
+    "poisoned_acknowledged_generation": 0,
+    "failed_reload_http_status": 503,
+    "reader_rejection_http_status": 500,
+    "later_reload_rejection_http_status": 503,
+    "guarded_http_denials": 12,
+    "websocket_denial_status": 403,
+    "stream_denial_status": 400
+  },
+  "negative_control": {
+    "operation": "reload",
+    "phase": "loading",
+    "poison_receipt": "b51c37250d008cf3e929b4fb302bce1d93a846def9b206f132fdf3157799e163",
+    "checkpoint_sha256": "051941fb996ca40a8173339a6266c22fc1cabe96aa7a5ed8e512956bc710fb5a",
+    "expected_generation": 0,
+    "requested_step": 1,
+    "malformed_removed_tensor": "lm_head.weight",
+    "native_rejections": {
+      "interval": "request_drain retains a poisoned engine lifetime",
+      "terminal": "request_drain retains a poisoned engine lifetime"
+    },
+    "scope": "Checkpoint schema rejection occurs before physical weight mutation. Durable poisoning is verified; partial-load failure is unexercised."
+  },
+  "evidence": {
+    "packet_sha256": "78d96b5ea35a1716befe1a00b7658d9f8b7da37f5fec33ce96a9437be817d123",
+    "supplement_sha256": "5df57a409e08d4a85b35905d386b488c159690ce99d3f2a2f698f85d8f577e8b",
+    "accepted_cpu_result_sha256": "ee3e0cef28df4be44f73ed1a734a1e2f10c666648f0babfadb84a37385df5ab4",
+    "archive_sha256": "0e64a56ea3dfc2c250f8f2207b1e5b33bd839ec6105b56ca33e27d1839d219ec",
+    "result_sha256": "a607e9bd50b0466ca67de5ffd9afb67836ca69520a014bdcd350d40f33ab1da9",
+    "role_sha256": "3470dff2f6031b4ee0569b32bfc74ac5cda906afa3ab6cf896c844edcddfc92e",
+    "step_sha256": "44168f1ea34771932c8431b38b3ae7728e99d0e1ae3021d754f29104aadb5acc",
+    "usage_tap_sha256": "7a0b8b4989be9808b4a9e8cd9838cf32f14d63abc02061515b27aa5e42c10174",
+    "tap_installation_sha256": "8e2da9479dfa2fe8ca88f479b95fb33a3c42dd8e67bf948477eaba815758edac",
+    "server_log_sha256": "6c852c82966580e35529733e898a626b40af52d0ed3beb957204ffe76adc8d68",
+    "client_log_sha256": "8c302e285204efcd8db35543f807fe8cf03a8883a3de4174e1e84dd8ae1c41f6",
+    "raw_postflight_sha256": "e85eec51639ac8021d657204956a69b43321535ea8b81f7d53c11bce64b17c74",
+    "independent_audit_sha256": "dfdc9c61b1f161a41799bfd58fd38c0c4c7cb9610520fac7635c9a1868464f8c",
+    "native_journal_sha256": [
+      "d27e62d4da9199207d25ad1c491971e03cf2cc03cb3a57fd2f455ca956a03c83",
+      "cc50a1155f834a255d7bd673354ea5dc0ff3df5d14f16ef4bd03589dfc2db4d9"
+    ],
+    "archive_files_verified": 54
+  },
+  "cleanup": {
+    "scheduler_state": "COMPLETED",
+    "scheduler_exit_code": "0:0",
+    "direct_children_reaped": true,
+    "raw_postflight_samples": 3,
+    "matching_process_counts": [
+      0,
+      0,
+      0
+    ],
+    "scope": "Exact terminal step plus sampled same-UID process absence."
+  },
+  "ordinary_numerical_parity_qualified": false,
+  "whole_run_completion_qualified": false,
+  "training_execution": false,
+  "release_qualified": false,
+  "original_failures_preserved": true,
+  "prior_startup_failure": "request-drain-poison-v2-startup-failure-20261219.json"
+}
