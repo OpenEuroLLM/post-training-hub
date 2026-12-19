@@ -1,0 +1,90 @@
+{
+  "decision": "accepted_actual_d931_cpu_asset_reward_prompt_and_config_preparation_only",
+  "archive_sha256": "15be1fc4c00924616b9d29517203105cc7358e883ebf4da300ba45cd642fc8a3",
+  "archive_files_verified": 64,
+  "native_result_sha256": "5d2a1b83922048c53c0097cf6d65e9b098d50522f99637aa1f6a51b390e33b6f",
+  "native_commit": "d93107566d22facd7e112789ed70987c37bef8d1",
+  "accepted_runtime_summary_sha256": "e682b698a4fcd8311ca20dcc442d2eef3696447793ed93553e39effdf8d3404f",
+  "accepted_runtime_result_sha256": "72c2cafd5ff8dc90c55688a4df89dd4a574e919c432ca1c4106d0810d3ae8544",
+  "scheduler": [
+    "69501.20",
+    "COMPLETED",
+    "0:0",
+    "tus1-p15-g47"
+  ],
+  "direct_child_reaped": true,
+  "direct_child_exit_code": 0,
+  "postflight_samples": 3,
+  "postflight_process_counts": [
+    0,
+    0,
+    0
+  ],
+  "live_process_samples": 86,
+  "elapsed_step_seconds": 89.78190422058105,
+  "asset_files_verified_by_actual_cpu_reads": 27,
+  "parent_content_sha256": "6faea77d5558f2d4f654fcf2293c87c3528ea74200bde35bab30286a8b0c83b1",
+  "parent_model_sha256": "a8f4ac8771a85f52dfd2a778cff817c7b43e252c706df236ae3bf42c6c1a8596",
+  "parent_model_bytes": 18187181568,
+  "selected_source_rows": [
+    51565,
+    51569,
+    51570,
+    51574
+  ],
+  "source_sha256": "6a753366f7ec49eab0bc1269626648e1e799a42c516ce760dfb34ad2028bd9a0",
+  "raw_subset_sha256": "7b7a047fcd92c024cbd00264f911e74c7e76834d246fe8c16bce4797876bf5a4",
+  "prompt_token_counts": [
+    123,
+    99,
+    99,
+    96
+  ],
+  "context_length": 2048,
+  "completion_ceiling": 768,
+  "reward_registry_entries": 7,
+  "reward_fixture_scores": {
+    "english_json": 0.9954270571470261,
+    "finnish_json": 0.75,
+    "invalid_json": 0.0
+  },
+  "reward_fixtures_scope": "Handwritten candidate answers only; original real training prompts/constraints are unchanged. No policy generation or training.",
+  "dataset_eligibility": "experiment_only",
+  "heldout_evaluation": false,
+  "gpu_execution": false,
+  "numerical_parity_qualified": false,
+  "release_eligible": false,
+  "prepared_max_updates": 7,
+  "native_request_drain_seconds": 300,
+  "optimization_dtype": "float32",
+  "reduce_dtype": "float32",
+  "config_matches_frozen_preview_byte_for_byte": true,
+  "reward_raw_log_sha256": "a985b068030aa245ce670f50ee0595373bd5b2d0a657ac97931dffad8be464d8",
+  "reward_raw_log_verified_receipt_sha256": "34dfb7bd7b29a0a276813d1dfec98233d1b4036fc66a3bbe394dae4184012d7a",
+  "cpu_container_command_sha256": "ae6878c7c5fdbc7024b35169814da439dbf9b10278d44264b4a7c9ae5580e6c8",
+  "cpu_container_command_verified_receipt_sha256": "81f6d5f4b0c4e84df2028f4cac36e5ee591252353ac13200b47b7535725ca5e0",
+  "cpu_container_command_matches_frozen_renderer": true,
+  "reward_child_receipt_returncode": null,
+  "reward_child_receipt_limit": "The frozen adapter retained start_owned metadata without updating its child returncode. Success is supported by the actual nonoptimized wait_owned==0 assertion, exact fresh reward result and raw log, top-level exit and Slurm cleanup; the null field is not repaired or called a direct child-exit receipt.",
+  "collection_gaps": [
+    "Reward subprocess raw log fetched and hash-verified separately after archive collection",
+    "Ordinary CPU container command fetched and hash-verified separately; runtime/ command in archive belongs to preceding runtime step"
+  ],
+  "not_established": [
+    "Policy-generated rewards",
+    "GPU/native terminal-close behavior",
+    "Optimizer updates/export/evaluation",
+    "Ordinary numerical qualification",
+    "Applicability to later native source changes"
+  ],
+  "schema_version": 1,
+  "status": "passed_cpu_preparation_only",
+  "site": "tensorwave",
+  "native_source_commit": "d93107566d22facd7e112789ed70987c37bef8d1",
+  "private_review_sha256": "b39cc816eee28fb9eddc79b9692a5d86497f7937eedf8eae845d40f09930c8af",
+  "launch_authorized": false,
+  "production_descendant_reuse_allowed": false,
+  "ordinary_baseline_parity": "failed_unchanged",
+  "scope": "Actual CPU asset reads, native handwritten reward fixtures, prompt budgets and prepared configuration; no GPU execution, training, policy generation, export, evaluation or release qualification.",
+  "asset_verification_limit": "Actual site CPU reads are retained hash receipts; the reviewer checked those receipts and local retained bounded inputs, not a second local download of model weights."
+}

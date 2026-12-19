@@ -156,6 +156,12 @@ The earlier shutdown source `d931075` now passes [actual container CPU checks](.
 including the complete orchestrator, dispatcher and watcher imports, native
 interfaces and 71 bootstrap source pins. These results remain bound to `d931075`;
 they do not automatically qualify the later poison fix or actual terminal execution.
+Its [actual asset and reward preparation](../qualification/prime_rl/tensorwave/d931-assets-cpu-20261219.json)
+also passes independent review: 27 asset hashes, four selected prompts, seven
+reward bindings and the exact prepared configuration. The reward child’s saved
+exit field is null; the retained raw log, successful wait assertion and outer
+process evidence support preparation only. Missing archive sidecars were fetched
+and hash-verified separately. No policy generation or training is claimed.
 
 Fresh [Terra/Luna result-reading trials](reviews/matched-result-decision-trials.md)
 both preserve the failed qualification when the attractive mean improvement is

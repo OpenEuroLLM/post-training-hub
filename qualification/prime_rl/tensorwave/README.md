@@ -161,5 +161,9 @@ The [durable poison fix](../../../docs/reviews/request-consistency-poison.md)
 at `1d52466` passes 271 focused CPU checks, Opus and independent review. Fresh
 runtime validation remains pending. The earlier `d931075` shutdown candidate
 passes [actual container CPU imports and interfaces](d931-runtime-cpu-20261219.json).
+Its [asset, prompt and reward preparation](d931-assets-cpu-20261219.json) also
+passes independent review, with a missing reward-child exit field and separately
+collected raw control logs retained as evidence limits. These are CPU preparation
+results for that exact source, not training or policy-generated reward results.
 Allocation 69501 was released at 02:13:52 UTC on 19 December; all its numeric
 steps are terminal and the owned queue is empty. LUMI remains paused.
