@@ -247,6 +247,53 @@ def validate_completion(args, completion=None):
     return completion, iteration, hashlib.sha256(marker).hexdigest()
 
 
+def training_evidence(args, completion):
+    """Bind producer lineage and traces; the separate auditor owns their contents."""
+    if (
+        type(completion.get("world_size")) is not int
+        or completion["world_size"] != 8
+        or completion.get("layout") != {"TP": 1, "PP": 4, "DP": 2, "CP": 1}
+        or any(type(value) is not int for value in completion["layout"].values())
+        or completion.get("te_mode") not in ("stock", "lumi-bf16-wgrad")
+        or not isinstance(completion.get("te_runtime_observations"), list)
+    ):
+        raise ValueError("Native completion must identify its eight-rank layout and TE mode.")
+    if completion["te_mode"] == "stock" and completion["te_runtime_observations"]:
+        raise ValueError("Stock TE completion cannot contain fallback observations.")
+    traces = completion.get("rank_traces")
+    if not isinstance(traces, dict) or set(traces) != {str(rank) for rank in range(8)}:
+        raise ValueError("Native completion must pin all eight rank traces.")
+    for rank, record in traces.items():
+        expected = args.training_complete.resolve().parent / f"rank-{rank}.jsonl"
+        if record.get("path") != str(expected):
+            raise ValueError("Rank trace is outside its identified training attempt.")
+    records = {
+        "parent_conversion": completion["parent_checkpoint_receipt"],
+        **{f"rank-{rank}": record for rank, record in traces.items()},
+    }
+    for record in records.values():
+        path = Path(record["path"])
+        if (
+            set(record) != {"path", "sha256", "bytes"}
+            or not path.is_absolute()
+            or path.is_symlink()
+            or type(record["bytes"]) is not int
+            or record["bytes"] <= 0
+            or file_hash(path) != record["sha256"]
+            or path.stat().st_size != record["bytes"]
+        ):
+            raise ValueError("Pinned training lineage or trace file is missing or changed.")
+    parent = json.loads(Path(records["parent_conversion"]["path"]).read_text())
+    if (
+        parent.get("passed") is not True
+        or parent.get("source_weight_shards")
+        != {"model.safetensors": completion["source_model"]["weight_sha256"]}
+        or type(parent.get("simulation", False)) is not bool
+    ):
+        raise ValueError("Parent conversion does not identify the original HF model.")
+    return parent, records
+
+
 def run(args, *, launcher=launch_export, verifier=verify_exports):
     args.output.mkdir(parents=True, exist_ok=False)
     result = {
@@ -267,6 +314,9 @@ def run(args, *, launcher=launch_export, verifier=verify_exports):
         result["training_complete"] = completion
         result["training_complete_sha256"] = hashlib.sha256(receipt_raw).hexdigest()
         completion, iteration, marker_sha256 = validate_completion(args, completion)
+        parent_conversion, evidence_records = training_evidence(args, completion)
+        result["parent_conversion"] = parent_conversion
+        result["simulation"] |= parent_conversion.get("simulation", False)
         roots = {
             "checkpoint": args.checkpoint,
             "parent": args.hf_model,
@@ -296,6 +346,14 @@ def run(args, *, launcher=launch_export, verifier=verify_exports):
                     "provenance.json",
                 )
             }
+            snapshot["training_evidence"] = {
+                name: {
+                    "path": record["path"],
+                    "sha256": file_hash(Path(record["path"])),
+                    "bytes": Path(record["path"]).stat().st_size,
+                }
+                for name, record in evidence_records.items()
+            }
             return snapshot
 
         baseline = snapshots()
@@ -306,6 +364,7 @@ def run(args, *, launcher=launch_export, verifier=verify_exports):
             or baseline["checkpoint"]["latest_checkpointed_iteration.txt"]["sha256"]
             != marker_sha256
             or baseline["observed_training_sources"] != completion["observed_sources"]
+            or baseline["training_evidence"] != evidence_records
         ):
             raise ValueError(
                 "Identified inputs changed between completion validation and baseline hashing."

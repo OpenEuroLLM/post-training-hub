@@ -72,6 +72,24 @@ def args(tmp_path):
             },
         },
     )
+    complete = json.loads(producer.read_text())
+    complete.update(
+        world_size=8,
+        layout={"TP": 1, "PP": 4, "DP": 2, "CP": 1},
+        te_mode="stock",
+        te_runtime_observations=[],
+        rank_traces={},
+    )
+    for rank in range(8):
+        path = tmp_path / f"rank-{rank}.jsonl"
+        path.write_text('{"simulation":true}\n')
+        complete["rank_traces"][str(rank)] = {
+            "path": str(path),
+            "sha256": probe.file_hash(path),
+            "bytes": path.stat().st_size,
+        }
+    bind_parent_conversion(producer, complete)
+    probe.write_json(producer, complete)
     return SimpleNamespace(
         checkpoint=checkpoint,
         hf_model=parent,
@@ -82,6 +100,25 @@ def args(tmp_path):
         steps=4,
         simulation=True,
     )
+
+
+def bind_parent_conversion(producer, complete, **changes):
+    path = producer.parent / "parent-conversion.json"
+    probe.write_json(
+        path,
+        {
+            "passed": True,
+            "source_weight_shards": {
+                "model.safetensors": complete["source_model"]["weight_sha256"]
+            },
+            **changes,
+        },
+    )
+    complete["parent_checkpoint_receipt"] = {
+        "path": str(path),
+        "sha256": probe.file_hash(path),
+        "bytes": path.stat().st_size,
+    }
 
 
 def fake_export(argv, directory):
@@ -143,6 +180,7 @@ def test_two_fresh_native_workers_with_framework_shims(args, monkeypatch, declar
     completion["source_model"]["weight_sha256"] = probe.file_hash(
         args.hf_model / "model.safetensors"
     )
+    bind_parent_conversion(args.training_complete, completion)
     probe.write_json(args.training_complete, completion)
     # The worker prepends the native tree; only its fresh process imports this
     # fake Torch. The controller retains actual CPU Torch for tensor validation.
@@ -412,6 +450,129 @@ def test_explicit_other_iteration(args):
     completion["completed_steps"] = completion["checkpoint"]["iteration"] = 7
     probe.write_json(args.training_complete, completion)
     assert probe.validate_completion(args)[1].name == "iter_0000007"
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "world_type",
+        "world",
+        "layout",
+        "layout_type",
+        "mode",
+        "fallback_type",
+        "stock_fallback",
+        "rank_set",
+        "rank_path",
+        "parent_relative",
+        "pin_keys",
+        "pin_hash",
+        "pin_size",
+        "pin_size_type",
+        "pin_empty",
+        "symlink",
+        "parent_failed",
+        "parent_model",
+        "parent_simulation",
+    ],
+)
+def test_training_lineage_and_trace_contract(args, fault):
+    complete = json.loads(args.training_complete.read_text())
+    parent = complete["parent_checkpoint_receipt"]
+    if fault == "world_type":
+        complete["world_size"] = "8"
+    elif fault == "world":
+        complete["world_size"] = 1
+    elif fault == "layout":
+        complete["layout"]["PP"] = 2
+    elif fault == "layout_type":
+        complete["layout"]["TP"] = True
+    elif fault == "mode":
+        complete["te_mode"] = "unknown"
+    elif fault == "fallback_type":
+        complete["te_runtime_observations"] = {}
+    elif fault == "stock_fallback":
+        complete["te_runtime_observations"] = [{"kind": "te-wgrad-initial-state"}]
+    elif fault == "rank_set":
+        complete["rank_traces"].pop("7")
+    elif fault == "rank_path":
+        complete["rank_traces"]["0"]["path"] = "/different-attempt/rank-0.jsonl"
+    elif fault == "parent_relative":
+        parent["path"] = "parent-conversion.json"
+    elif fault == "pin_keys":
+        parent["extra"] = "unexpected"
+    elif fault == "pin_hash":
+        parent["sha256"] = "f" * 64
+    elif fault == "pin_size":
+        parent["bytes"] += 1
+    elif fault == "pin_size_type":
+        parent["bytes"] = True
+    elif fault == "pin_empty":
+        parent["bytes"] = 0
+    elif fault == "symlink":
+        path = Path(parent["path"])
+        original = path.with_suffix(".original")
+        path.rename(original)
+        path.symlink_to(original)
+    elif fault == "parent_failed":
+        bind_parent_conversion(args.training_complete, complete, passed=False)
+    elif fault == "parent_model":
+        bind_parent_conversion(args.training_complete, complete, source_weight_shards={})
+    else:
+        bind_parent_conversion(args.training_complete, complete, simulation="true")
+    probe.write_json(args.training_complete, complete)
+    result = probe.run(args, launcher=fake_export, verifier=verify)
+    assert not result["passed"] and not result["exports"]
+
+
+def test_parent_simulation_propagates(args, monkeypatch):
+    complete = json.loads(args.training_complete.read_text())
+    complete["simulation"] = False
+    bind_parent_conversion(args.training_complete, complete, simulation=True)
+    probe.write_json(args.training_complete, complete)
+    monkeypatch.setattr(probe.subprocess, "run", lambda *a, **kw: SimpleNamespace(returncode=1))
+    result = probe.run(args)
+    assert result["simulation"] and not result["passed"]
+
+
+@pytest.mark.parametrize("phase", ["before_baseline", "during_export"])
+def test_pinned_rank_trace_cannot_change(args, monkeypatch, phase):
+    trace = args.training_complete.parent / "rank-0.jsonl"
+
+    def mutate():
+        trace.write_text('{"changed":true}\n')
+
+    if phase == "before_baseline":
+        original = probe.training_evidence
+
+        def evidence(*a):
+            result = original(*a)
+            mutate()
+            return result
+
+        monkeypatch.setattr(probe, "training_evidence", evidence)
+
+    def launcher(argv, directory):
+        fake_export(argv, directory)
+        if phase == "during_export":
+            mutate()
+        return 0
+
+    result = probe.run(args, launcher=launcher, verifier=verify)
+    assert not result["passed"] and "changed" in result["failure"]["message"]
+
+
+def test_readback_retains_fallback_without_qualifying_it(args):
+    complete = json.loads(args.training_complete.read_text())
+    complete["te_mode"] = "lumi-bf16-wgrad"
+    complete["te_runtime_observations"] = [{"kind": "te-wgrad-initial-state", "native_state": {}}]
+    probe.write_json(args.training_complete, complete)
+    result = probe.run(args, launcher=fake_export, verifier=verify)
+    assert result["passed"] and result["simulation"]
+    assert (
+        result["training_complete"]["te_runtime_observations"]
+        == complete["te_runtime_observations"]
+    )
 
 
 @pytest.mark.parametrize("phase", ["export", "verification", "receipt", "observed_source"])
