@@ -106,7 +106,8 @@ def records(framework, counts=(2, 0, 2)):
                                         for name in ('cu_seqlens_q', 'cu_seqlens_kv', 'cu_seqlens_q_padded', 'cu_seqlens_kv_padded')},
                             norm_eps={'norm': 1e-6})
                         if pp == 3:
-                            add('actual-applied-loss-mask', row_index=index, mask=[row['loss_mask'][1:]])
+                            add('actual-applied-loss-mask', row_index=index,
+                                mask=[[float(value) for value in row['loss_mask'][1:]]])
                     add('actual-optimizer-groups', groups=groups())
             add('actual-global-preclip-norm',value=0.5,gradient_parity_qualified=False,written_after_timer=True)
             if framework=='megatron':
@@ -534,3 +535,35 @@ def test_worker_native_scientific_bindings(tmp_path, option, value):
             argv += [option, value]
     change_json(case['worker_exit'], change)
     assert audit.audit_run(**case)['status'] == 'incomplete'
+
+
+def test_native_fp32_mask_serialization_passes():
+    traces, completion = records('megatron')
+    mask = event(traces, 'actual-applied-loss-mask', rank=6)['mask'][0]
+    assert set(mask) == {0.0, 1.0} and all(type(value) is float for value in mask)
+    assert audit.audit_records(traces, completion, ROWS, 'megatron')['completed_steps'] == 4
+
+
+@pytest.mark.parametrize('value', [False, True, 1, 0.5, -1.0, 2.0, float('nan')])
+def test_native_mask_requires_exact_binary_values(value):
+    traces, completion = records('megatron')
+    event(traces, 'actual-applied-loss-mask', rank=6)['mask'][0][0] = value
+    with pytest.raises(ValueError, match='Applied native mask'):
+        audit.audit_records(traces, completion, ROWS, 'megatron')
+
+
+def test_integer_binary_mask_fixtures_remain_supported():
+    traces, completion = records('megatron')
+    for events in traces.values():
+        for value in events:
+            if value['kind'] == 'actual-applied-loss-mask':
+                value['mask'] = [[int(element) for element in value['mask'][0]]]
+    assert audit.audit_records(traces, completion, ROWS, 'megatron')['completed_steps'] == 4
+
+
+@pytest.mark.parametrize('field', ['input_ids', 'labels'])
+def test_float_masks_do_not_admit_wrong_native_tokens(field):
+    traces, completion = records('megatron')
+    event(traces, 'actual-native-model-input', rank=6)[field][0][0] += 1
+    with pytest.raises(ValueError, match='Native stage inputs'):
+        audit.audit_records(traces, completion, ROWS, 'megatron')

@@ -192,7 +192,10 @@ def native_diagnostic(events, step, rows, denominator):
         require(bool(event["norm_eps"]) and all(same(value, 1e-6) for value in event["norm_eps"].values()), "Native normalization differs")
     masks = select(events, "actual-applied-loss-mask", 4 if pp == 3 else 0, step)
     for index, mask in zip(indices, masks):
-        subset(mask, {"row_index": index, "mask": [rows[index]["loss_mask"][1:]]}, "Applied native mask")
+        # The native FP32 loss mask serializes as JSON floats. Keep strict
+        # element equality: coercing observations would admit bools/fractions.
+        expected_mask = [float(value) for value in rows[index]["loss_mask"][1:]]
+        subset(mask, {"row_index": index, "mask": [expected_mask]}, "Applied native mask")
     (groups,) = select(events, "actual-optimizer-groups", 1, step)
     optimizer(groups)
     return layout
