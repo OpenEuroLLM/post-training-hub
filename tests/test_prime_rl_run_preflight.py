@@ -39,8 +39,14 @@ def test_allocation_refusal_before_claim_preserves_preparation_for_retry(prepare
 
     with monkeypatch.context() as patch:
         patch.setattr(entry.SlurmAllocationBackend, "_control", refuse)
-        with pytest.raises(HubError, match="insufficient time|end time|Slurm control command failed"):
+        with pytest.raises(HubError, match="insufficient time|end time|Slurm control command failed") as caught:
             slurm_run(prepared)
+        assert caught.value.location == str(root)
+        assert "Preparation was not claimed" in caught.value.hint
+        assert "rerun this same PREP" in caught.value.hint
+        assert "remaining time exceeds training.timeout_seconds" in caught.value.hint
+        assert "fresh" not in str(caught.value)
+        assert caught.value.code == ("slurm_control" if fault == "control_exception" else "PRIME_POSTRUN_INPUT")
     assert len(requests) == 1
     assert {path.name: path.read_bytes() for path in root.iterdir()} == before
     assert not (root / "execution").exists()
@@ -60,8 +66,10 @@ def test_allocation_budget_is_rechecked_immediately_before_execution(prepared, t
         return SimpleNamespace(returncode=0, stderr="", stdout="EndTime=" + deadline)
 
     monkeypatch.setattr(entry.SlurmAllocationBackend, "_control", expires_after_preflight)
-    with pytest.raises(HubError, match="insufficient time"):
+    with pytest.raises(HubError, match="insufficient time") as caught:
         slurm_run(prepared)
+    assert "choose a fresh output directory" in caught.value.hint
+    assert "not claimed" not in str(caught.value)
     assert len(requests) == 2
     execution = prepared["prepared"] / "execution"
     assert execution.is_dir()

@@ -90,7 +90,12 @@ def _run(prepared, bindings, allocation):
     entry._verify(pins, roots)
     backend = (SlurmAllocationBackend(site, allocation, controller_environment=profile["controller_environment"])
                if allocation is not None else SlurmShimBackend(site) if site.scheduler == "slurm-shim" else LocalBackend(site))
-    entry._check_allocation_time(backend, job)
+    try:
+        entry._check_allocation_time(backend, job)
+    except HubError as error:
+        raise HubError(error.code, error.message, str(prepared),
+                       "Preparation was not claimed. Resolve the allocation check above, then rerun this same PREP "
+                       "with an allocation whose remaining time exceeds training.timeout_seconds.") from error
     execution = prepared / "execution"
     execution.mkdir()  # Atomic ownership: a second controller cannot reuse this preparation.
     manifest = {"kind": "native_prime_run_inputs", "simulation": simulation, "qualification": "unassessed",

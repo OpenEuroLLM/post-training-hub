@@ -245,7 +245,7 @@ def _check_allocation_time(backend, job):
         except ValueError as exc:
             raise HubError("PRIME_POSTRUN_INPUT", "Slurm allocation end time is not a timestamp.") from exc
         _need((end - datetime.now(timezone.utc)).total_seconds() > job.timeout_seconds,
-              "Allocation has insufficient time for this stage and shutdown; use a fresh output with sufficient allocation time.")
+              "Allocation has insufficient time for this stage and shutdown.")
 
 
 class _CheckedBackend:
