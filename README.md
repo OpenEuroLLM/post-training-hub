@@ -27,7 +27,7 @@ From a checkout with an active Slurm allocation (`SLURM_JOB_ID`), a private bind
 
 - **SFT walkthrough (`2026-12-18-release-continuation`):** Training, collection, exact export audit, checkpoint readback, and paired evaluation completed. The 64-item screen and four generation probes per checkpoint retain the released incumbent. See [SFT results](qualification/lumi/release_continuation/RESULTS.md) and [evaluation](qualification/lumi/release_continuation/EVALUATION.md).
 - **Full Stage 1 SFT (`prelude-v01-scale`):** Dense 64K training, recovery, and readback passed on 1-node TensorWave and 2-node LUMI; the full scientific schedule is not yet qualified.
-- **Native Prime-RL:** **Unqualified.** The separate full-Prelude FP32 reference passed parity, and its seven-update ordinary run and checkpoint audit now pass on TensorWave. Final sampler verification and evaluation remain pending. The bounded BF16 recipe and earlier failed runs retain their classifications. See [TensorWave status](qualification/prime_rl/tensorwave/README.md) and [LUMI diagnostic evaluation](qualification/prime_rl/lumi/UNQUALIFIED_RL_EVAL_20261218.md). LUMI work is paused.
+- **Native Prime-RL:** The bounded Prelude 9B FP32 diagnostic completes parity, seven training updates, checkpoint audit, sampler reload and 64-item evaluation on TensorWave. Independent reviews passed. The BF16 recipe and full release workflow remain unqualified. See [TensorWave results](qualification/prime_rl/tensorwave/README.md). LUMI work is paused.
 
 ## Where to go next
 

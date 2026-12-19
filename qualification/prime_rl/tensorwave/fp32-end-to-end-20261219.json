@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "kind": "tensorwave_fp32_bounded_end_to_end_diagnostic",
+  "date_utc": "2026-12-19",
+  "status": "complete_independently_reviewed_bounded_diagnostic",
+  "classification": "UNQUALIFIED_DIAGNOSTIC",
+  "simulation": false,
+  "native_commit": "2198155f5e3e4fb9a28d822bcbfa19f8ac834304",
+  "native_evaluator_commit": "a9ddeebe5b03e104ace2aa57274496280d614040",
+  "scope": "Full Prelude 9B FP32 reference: seven native RL updates on four retained English source rows, final checkpoint audit, explicit sampler reload/readback and 64-item development retention evaluation.",
+  "ordinary": {
+    "scheduler_step": "69509.4",
+    "scheduler_state": "COMPLETED",
+    "native_exit_code": 0,
+    "optimizer_updates": 7,
+    "elapsed_native_seconds": 2157.342180967331,
+    "original_numerical_guards_retained": true,
+    "detailed_ledger": "fp32-ordinary-checkpoint-20261219.json"
+  },
+  "postrun": {
+    "audit": {
+      "scheduler_step": "69509.9",
+      "scheduler_state": "COMPLETED",
+      "scheduler_exit_code": {
+        "status": 0,
+        "signal": 0
+      },
+      "terminal_sha256": "51ab97d13836f493d6e95251fbc6c6fdc47815e5a4d6a1a314c1fc1614d24955",
+      "execution_sha256": "4941a1a0fc79f0d1920818ec3f346ec5479c678b887f9edbe7b5e05199165ad7",
+      "model_tensors": 399,
+      "optimizer_moment_tensors": 798,
+      "optimizer_counters": 399,
+      "all_optimizer_counters_equal": 7,
+      "model_export_equal": true
+    },
+    "readback": {
+      "scheduler_step": "69509.10",
+      "scheduler_state": "COMPLETED",
+      "scheduler_exit_code": {
+        "status": 0,
+        "signal": 0
+      },
+      "terminal_sha256": "8f28aa197bd151936644edb654e26d3685e8a0575a887ef6fb367a0a787aec40",
+      "execution_sha256": "cec7b0e12a22f6f40b347a84d4ccf8fa64b4203f4881c134ad51b6ae37e19864",
+      "generation": 1,
+      "scope": "post_update_fp32",
+      "model_tensors": 399,
+      "model_elements": 9093567488,
+      "explicit_reload": true
+    },
+    "evaluation": {
+      "scheduler_step": "69509.11",
+      "scheduler_state": "COMPLETED",
+      "scheduler_exit_code": {
+        "status": 0,
+        "signal": 0
+      },
+      "terminal_sha256": "2329df47d444b4d48d6d9657f5241c1ea673c99e91f851092b7ead2a34468872",
+      "execution_sha256": "7569a79da7cf004fc8ade21f4b79e3a3592a61641f82557a55888b9b14f5531c"
+    }
+  },
+  "evaluation": {
+    "items": 64,
+    "finite_choice_likelihoods": 256,
+    "model_args": {
+      "dtype": "bfloat16",
+      "max_length": 8192
+    },
+    "population_id": "sha256:8fef729ab65001cbb99b005460866da6a76f523a0a8ea0327d20a01c8d7dc9be",
+    "protocol_id": "sha256:743a2098316b06915755e913c4f2e3f3229a3212b572b71ab85b96a175b44a0d",
+    "model_identity": "sha256:903f8054cab3ce096398e09a1104063e63d2f6435fbda4beb4841970206c6b3b",
+    "native_arguments_id": "sha256:da3b9e3205ce91fe39df3aa481e2580f739593b0e64ec3b862720fe94fa6eef8",
+    "runtime_model_verified": false,
+    "role": "development",
+    "scores": {
+      "belebele-en": {
+        "items": 16,
+        "correct": 15.0,
+        "accuracy": 0.9375,
+        "metric": "acc",
+        "mode": "base"
+      },
+      "belebele-fi": {
+        "items": 16,
+        "correct": 14.0,
+        "accuracy": 0.875,
+        "metric": "acc",
+        "mode": "base"
+      },
+      "global-mmlu-lite-en": {
+        "items": 16,
+        "correct": 10.0,
+        "accuracy": 0.625,
+        "metric": "acc",
+        "mode": "base"
+      },
+      "global-mmlu-lite-de": {
+        "items": 16,
+        "correct": 10.0,
+        "accuracy": 0.625,
+        "metric": "acc",
+        "mode": "base"
+      }
+    }
+  },
+  "evidence": {
+    "archive_sha256": "a0068971155567f25cd1505564a25277b7eef01c223394969f467138aa998274",
+    "collection_manifest_sha256": "cf596f3f4e0e6ebada8c8e4705dd119495b38765a773b3e986ddcf9a62a07590",
+    "included_files": 296,
+    "omitted_entries": 341,
+    "postrun_result_sha256": "52bba302bc04237b725f448f29ffda9ac974a38cac749255a578c0da7a74befe",
+    "candidate_sha256": "89ef9c97962979a6f252d86158fecf8da4075bbe9cdbd3d068061f9d96359dec",
+    "request_sha256": "7715bcee198237cf39db4aa0cb263289d519256876dd7088c61073db722004e8",
+    "sampler_report_sha256": "85e2998987e9a742fcc7090241b89f4fc1d9771d741c48c83af10b6a0b247d80",
+    "bulk_tensor_files_hashed_on_site": 29,
+    "bulk_tensor_bytes_left_on_site": 218253991016
+  },
+  "independent_review": {
+    "evaluation_review_sha256": "af5e33c8ed1f5d159c97099209ddf064e557473f2da04046c14b5ed1d9a5dbc4",
+    "evaluation_commands_review_sha256": "33eaa296944533ad7a64662eb4886ada074df51c49183d4b86c4e04d7b1111c6",
+    "sampler_review_status": "accepted_scoped_retained_evidence",
+    "bulk_tensor_reread_locally": false,
+    "producer_authenticated": false,
+    "sampler_review_sha256": "f8640812d188115eaee02f1ff93ba1335a9a8f9a207fe7368919111c15e8fee5",
+    "evaluation_review_status": "accepted_scoped_retained_evidence",
+    "native_ordinary_observer_reproduced": true,
+    "unchanged_interim_control_files": 11,
+    "readback_generations_verified": [
+      0,
+      1
+    ],
+    "independently_recomputed_item_scores": 64
+  },
+  "resources": {
+    "allocation": "69509",
+    "released_at_utc": "2026-12-19T08:48:31+00:00",
+    "release_receipt_sha256": "2f4fe147862cd24fa0506b16dc3b226fb4dab2d69a50b90845330d265df34487"
+  },
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "limitations": [
+    "This qualifies the completed bounded diagnostic workflow, not the BF16 recipe, full RL schedule, 64K RL, LUMI or a release.",
+    "The four-task 64-item development screen is not the full evaluation matrix or held-out quality evidence. No parent comparison or quality improvement is claimed.",
+    "FP32 sampler readback does not verify the separate BF16 evaluator's loaded runtime weights; runtime_model_verified remains false.",
+    "Local independent reviewers verify retained reports, inventories and native normalization; bulk tensors remain on site and producer execution is not authenticated.",
+    "Earlier BF16 failures and startup failures retain their original classifications.",
+    "The separate digest-sharing optimization candidate was not used; no speedup is measured here."
+  ],
+  "related": {
+    "same_weight_parity": "fp32-parity-20261219.json",
+    "retained_startup_failure": "fp32-ordinary-startup-failure-20261219.json",
+    "postrun_contract": "../../../integrations/prime-rl/POSTRUN.md"
+  }
+}

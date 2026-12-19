@@ -16,7 +16,10 @@ and 15 independent checks passing for the original audit/evaluation handoff.
 The [final sampler stage review](../../docs/reviews/final-sampler-readback.md)
 includes CPU subprocess, fake-Slurm and native-producer integration checks.
 Its [pinned native command](FINAL_SAMPLER_READBACK_PIN.json) owns the engine and
-cleanup; actual GPU readback remains unqualified.
+cleanup. The subsequent [TensorWave FP32 diagnostic](../../qualification/prime_rl/tensorwave/fp32-end-to-end-20261219.json)
+completed the actual audit, sampler reload and evaluation chain with independent
+review. Its bounded diagnostic scope and evaluator runtime-identity limitation
+remain explicit; this does not qualify the BF16 recipe or a release.
 
 The training inputs are the retained decision, native TOML, supervisor report,
 execution receipt and exact Slurm terminal observation. The execution receipt's

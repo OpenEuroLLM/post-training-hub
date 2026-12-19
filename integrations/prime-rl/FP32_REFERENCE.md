@@ -27,13 +27,14 @@ preservation, checkpoint inspection and bounded process cleanup. The assembled
 native `2198155` now also passes the independently reviewed TensorWave
 [tiny arithmetic probe](../../qualification/prime_rl/tensorwave/fp32-tiny-gpu-20261219.json)
 and [full Prelude parity probe](../../qualification/prime_rl/tensorwave/fp32-parity-20261219.json),
-including changed-checkpoint reload. These results qualify their named runtime
-and bounded cases; successful ordinary RL and its final checkpoint audit remain
-pending.
+including changed-checkpoint reload. The subsequent [bounded end-to-end run](../../qualification/prime_rl/tensorwave/fp32-end-to-end-20261219.json)
+completed seven RL updates, checkpoint audit, final sampler reload/readback and
+64-item evaluation. These results cover their named runtime and bounded cases;
+the BF16 recipe and release workflow remain unqualified.
 
 The additive [complete sampler readback](EXACT_SAMPLER_READBACK.md) now covers
-initial parent loading and fenced FP32 updates. Its CPU review is complete;
-the final postrun sampler reload/readback remains pending.
+initial parent loading and fenced FP32 updates. Independent review accepted both
+the CPU checks and the actual final FP32 postrun reload/readback above.
 
 After a successful native terminal result, the [postrun adapter](POSTRUN.md)
 hands the selected checkpoint to the native auditor and evaluator. Missing

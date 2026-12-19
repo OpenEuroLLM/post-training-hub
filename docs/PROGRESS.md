@@ -4,9 +4,9 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
-The [full Prelude FP32 parity probe](../qualification/prime_rl/tensorwave/fp32-parity-20261219.json) now passes fixed, reloaded and rollout checks on TensorWave at every original case and engine limit. Independent replay reproduces the report exactly; all native processes and Slurm step 69509.2 completed. The largest token log-probability difference is 0.00017834. This qualifies the bounded probe and runtime only. The earlier BF16 failures and the first optional-observer failure remain retained; the [ordinary run and checkpoint audit](../qualification/prime_rl/tensorwave/fp32-ordinary-checkpoint-20261219.json) now pass their scoped checks, while final sampler verification and evaluation remain pending. The [tiny sampler arithmetic probe](../qualification/prime_rl/tensorwave/fp32-tiny-gpu-20261219.json) has its own independent tensor audit.
+The [full Prelude FP32 parity probe](../qualification/prime_rl/tensorwave/fp32-parity-20261219.json) now passes fixed, reloaded and rollout checks on TensorWave at every original case and engine limit. Independent replay reproduces the report exactly; all native processes and Slurm step 69509.2 completed. The largest token log-probability difference is 0.00017834. This qualifies the bounded probe and runtime only. The earlier BF16 failures and the first optional-observer failure remain retained; the [bounded end-to-end diagnostic](../qualification/prime_rl/tensorwave/fp32-end-to-end-20261219.json) now completes seven RL updates, checkpoint audit, final sampler reload/readback and 64-item evaluation. Independent reviewers verified all 296 collected files, replayed the native ordinary observer and independently recomputed every evaluation score. Allocation 69509 was released at 08:48:31 UTC. The result remains diagnostic, with release/reuse false and the evaluator's runtime model identity unverified. The [tiny sampler arithmetic probe](../qualification/prime_rl/tensorwave/fp32-tiny-gpu-20261219.json) has its own independent tensor audit.
 
-The assembled native `2198155` now passes its own [frozen TensorWave CPU preflight](../qualification/prime_rl/tensorwave/fp32-final-cpu-20261219.json): 2,333 source/submodule files, 15 runtime source pins, native configuration and real four-row reward checks. Eleven independent audit checks passed. A separate actual-container CPU check also imports the final sampler producer. The reviewed [native evaluator timeout extension](../integrations/oellm-eval/RETENTION_TIMEOUT.md) preserves task identities and failed-process semantics. Its [actual-container CPU preflight](../qualification/prime_rl/tensorwave/fp32-evaluator-cpu-20261219.json) now reproduces all 64 retained likelihood requests with exact dependency/source pins and an explicit interpreter; GPU evaluation remains pending.
+The assembled native `2198155` now passes its own [frozen TensorWave CPU preflight](../qualification/prime_rl/tensorwave/fp32-final-cpu-20261219.json): 2,333 source/submodule files, 15 runtime source pins, native configuration and real four-row reward checks. Eleven independent audit checks passed. A separate actual-container CPU check also imports the final sampler producer. The reviewed [native evaluator timeout extension](../integrations/oellm-eval/RETENTION_TIMEOUT.md) preserves task identities and failed-process semantics. Its [actual-container CPU preflight](../qualification/prime_rl/tensorwave/fp32-evaluator-cpu-20261219.json) now reproduces all 64 retained likelihood requests with exact dependency/source pins and an explicit interpreter. The later GPU evaluation completed on that retained cohort and explicit BF16/8192 protocol.
 
 Fresh [Terra and Luna decision trials](reviews/fp32-startup-decision-20261219.json)
 each pass 28/28 checks on the distinction between scoped FP32 parity and incomplete
@@ -28,8 +28,8 @@ stale or broken journals, incomplete cleanup and missing FP32 stage inputs.
 All 100 focused tests pass with full statement and branch coverage of the postrun
 module. Independent review also passed a 16-case native-producer/Hub-consumer
 workflow and found a corrected path-containment bug. The assembled native suite
-passes 536 CPU checks. The actual checkpoint audit has passed its scoped review; final sampler
-verification and evaluation remain pending. Diagnostic restrictions are unchanged.
+passes 536 CPU checks. The actual checkpoint audit, final sampler readback and
+evaluation now have separate passing evidence above. Diagnostic restrictions are unchanged.
 
 **LUMI is paused at Jonathan's request.** Allocation 24608588 was cancelled
 at 16:24 UTC on 18 December; our queue was empty at cleanup and both submitted
@@ -61,15 +61,16 @@ trainer/sampler precision and filesystem transfers, and checks packed boundaries
 runtime operations, exact exports and postrun evidence. Its worker arithmetic
 screen has independent reference/control review, and Neon wrote the native guide.
 The assembled source has the separate GPU arithmetic and parity results above;
-final postrun readback remains pending. None of the BF16 failures has been regraded.
+the final postrun chain has now completed as recorded above. None of the BF16
+failures has been regraded.
 
 The [native diagnostic lifecycle helper](../integrations/prime-rl/DIAGNOSTIC_SUPERVISION.md)
 now preserves failed and inconclusive stops through bounded final collection and
 owned-process cleanup. Independent and Opus review found and corrected timer,
 process-identity and live-thread edge cases. All 30 CPU process tests pass. An
 interrupted launch with no retained process handle stays an explicit unknown
-ownership/failed-cleanup case. This source change has not been exercised on a
-cluster and does not change the previous TensorWave failure.
+ownership/failed-cleanup case. The later assembled FP32 source has completed the
+scoped site run above; the previous TensorWave failure remains unchanged.
 
 The new [two-rank CPU gradient comparison](../qualification/megatron/GRADIENTS.md)
 extends the existing TRL/Megatron scalar-loss checks. Pinned native loss and

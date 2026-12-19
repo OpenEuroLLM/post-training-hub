@@ -1,12 +1,19 @@
 # Prime-RL on TensorWave
 
-**Current status (19 December): not yet qualified for end-to-end RL training.**
-A separate full-Prelude 9B [FP32 reference diagnostic](../../../integrations/prime-rl/FP32_REFERENCE.md)
-passed all three trainer/sampler parity phases and original numerical gates on
-TensorWave. Its [seven-update ordinary retry and checkpoint audit](fp32-ordinary-checkpoint-20261219.json)
-now pass: native and Slurm exit zero, clean shutdown, all 399 saved optimizer
-counters equal seven, and the FP32 inference export matches the saved model.
-Final sampler verification and reevaluation remain pending.
+**Current status (19 December): the bounded FP32 diagnostic completes end to end.**
+The full Prelude 9B [reference](../../../integrations/prime-rl/FP32_REFERENCE.md)
+passed parity, seven native RL updates, checkpoint audit, explicit sampler reload
+and 64-item evaluation. Independent reviewers reproduced the evidence joins and
+every evaluation score. The [complete result](fp32-end-to-end-20261219.json)
+retains exact source, runtime, artifact and review identities. Allocation `69509`
+was released after the work finished.
+
+This remains `UNQUALIFIED_DIAGNOSTIC`: it does not qualify the BF16 recipe,
+64K RL, LUMI or a release. Evaluation used its explicit BF16/8192 protocol;
+the FP32 sampler audit does not verify the evaluator's loaded runtime weights
+(`runtime_model_verified: false`). The 64 development items are a workflow screen,
+not evidence of improvement over the parent. Release eligibility and descendant
+reuse remain false.
 
 The first seven-update ordinary native RL attempt (`69509.3`) stopped during
 sampler startup: the monitor required trainer and orchestrator logs before
@@ -43,16 +50,18 @@ The full Prelude 9B retry (`69509.2`, native `2198155`) passed all three parity
 phases and all original numerical gates ([reviewed evidence](fp32-parity-20261219.json))
 using eager HF training and the preserved
 HF operations/Triton sampler. Across four cases and 356 scored tokens, the
-maximum absolute log-probability difference was `0.000178337`. This is a separate
-FP32 reference diagnostic: it does not establish universal parity across future
-containers or profiles, qualify the earlier BF16 recipe, or establish production
-readiness or end-to-end RL completion.
+maximum absolute log-probability difference was `0.000178337`. The parity probe
+alone does not establish universal parity across future containers or profiles,
+qualify the earlier BF16 recipe, or establish production readiness or end-to-end
+RL completion. The subsequent run above has its own completion evidence.
 
-Separately, retained evaluator-container CPU preparation passed package, module,
-and source checks and reconstructed the 64 retained likelihood-request groups;
-no new model has been evaluated yet. The successful ordinary retry used a longer
-bounded startup allowance and unchanged numerical guards; the original failure
-remains retained.
+The [ordinary run and checkpoint audit](fp32-ordinary-checkpoint-20261219.json)
+verified all 399 optimizer counters at seven and exact saved-model/export equality.
+The final sampler then verified all 399 persistent model tensors after explicit
+reload. Evaluation completed all four 16-item tasks, and independent replay
+reproduced their scores from 256 finite choice likelihoods. The successful retry
+used a longer bounded startup allowance and unchanged numerical guards; the
+original failure remains retained.
 
 ## Historical parity baseline (18 December)
 
