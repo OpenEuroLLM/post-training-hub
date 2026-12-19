@@ -15,7 +15,7 @@ By default, this prints a short human-readable summary.
 - Add `--json` to print the sanitized diagnostic JSON report to stdout.
 - Add `--output NEW_REPORT.json` to save that JSON report atomically to a new file **outside** the collection directory (existing files are never overwritten, and the collection stays unchanged).
 
-Exit `0` covers both complete and incomplete observations; exit `2` means invalid arguments, unreadable collection data, or an invalid output path.
+Exit `0` covers both complete and incomplete observations; exit `2` means invalid arguments, invalid or unreadable collection data, or an invalid output path.
 
 ## Reading the result
 

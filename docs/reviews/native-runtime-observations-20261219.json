@@ -147,7 +147,8 @@
   },
   "final_disposition_sha256": "93171fa9bbc5d024e6a7d038dd91f04fd2e84c68a47d75d6f30766edf4d10c4c",
   "full_cpu_qualification": {
-    "status": "pending_separate_ledger",
+    "status": "passed_separate_ledger",
+    "ledger": "docs/qualifications/eb9d62a.json",
     "claimed_by_this_review": false
   },
   "boundaries": {

@@ -8,11 +8,23 @@ The [local SFT observation reviewer](../qualification/environment/OBSERVATIONS.m
 checks retained collection controls and attributes native records to the exact
 scheduler step, restart and ranks. It preserves incomplete observations, earlier
 traces and failed training outcomes without granting runtime or registry
-qualification. Candidate `eb9d62a` passes **228 focused checks**; the new reviewer
-and CLI each have full statement and branch coverage. Independent native-emitter
-and CLI scenarios pass. [Opus accepted the bounded correction](reviews/native-runtime-observations-20261219.json);
-full CPU qualification is in progress. Neon authored the guide and reviewed the
-CLI wording. This slice is local only; **LUMI remains paused**.
+qualification. Frozen candidate `eb9d62a` passes the [full CPU qualification](qualifications/eb9d62a.json):
+**4,652 tests**, with **100% statement and branch coverage** across 80 package modules.
+Independent audit verified every test exactly once, all 1,157 tracked files and
+the six raw coverage files. The new reviewer and CLI also pass their focused
+checks with complete coverage; 51 independent correction and workflow checks
+pass. [Opus accepted the bounded correction](reviews/native-runtime-observations-20261219.json);
+Neon authored the guide and reviewed the CLI wording. This slice is local only;
+**LUMI remains paused**. Automatic registry qualification and live runtime drift
+comparison remain open under ENV-04.
+
+[Fresh Terra and Luna trials](reviews/native-runtime-observation-actors-20261219.json)
+both passed one assisted synthetic story on this candidate. Each preserved the
+original collection and existing output, saved a new report, found the missing
+current-rank observation and excluded four historical traces. Independent review
+verified their fresh sessions, retained tool histories and decisions to withhold
+runtime and release qualification. Overwrite-refusal recovery was tested by the
+scripted check; the actors chose fresh paths directly.
 
 The [TensorWave matched comparison](../qualification/megatron/TENSORWAVE.md) now
 completes **32 updates in both TRL and Megatron** on eight MI325 GPUs. Independent
@@ -130,7 +142,7 @@ exit code 0 before the pause. Detailed matrix results remain uncollected and
 unaudited; the native TE matrix and training retry were not launched. Continue
 local implementation and review; LUMI access requires explicit resumption.
 
-The latest [full Hub CPU qualification at `8980766`](qualifications/8980766.json)
+The preceding [full Hub CPU qualification at `8980766`](qualifications/8980766.json)
 passed all **4,532 tests**, covering **14,233 statements and 4,852 branches**
 across 79 package modules. Root independently verified every test exactly once,
 all 1,124 tracked files against Git, and the exact union of six raw coverage
