@@ -19,3 +19,17 @@ Apply [request-consistency-shutdown.patch](request-consistency-shutdown.patch) *
 ```bash
 git apply "$PATCH_DIR/request-consistency-shutdown.patch"
 ```
+
+## Failure recording
+
+The subsequent `1d52466` fix records the first poisoned-engine failure, including
+schema rejection before any physical load. Both interval and terminal verifiers
+reject that record. If recording itself fails, status reports
+`poison_record_error`; a missing record never proves health. Native closure and
+acknowledgement remain separately required.
+
+Apply [request-consistency-poison.patch](request-consistency-poison.patch) only
+after the shutdown patch, on the exact `d931075` tree. No settings change is needed.
+It passes 271 focused CPU tests, Opus and independent review; fresh GPU validation
+is pending. See the [review](../../docs/reviews/request-consistency-poison.md) and
+[source pin](REQUEST_CONSISTENCY_POISON_PIN.json).

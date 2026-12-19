@@ -105,8 +105,9 @@ poisons admission after schema rejection, before physical loading, but native
 verifier can accept the remaining initialized-only journal; `d931075`'s full
 terminal verifier correctly rejects its missing closure. Our Prime-RL integration
 owns a durable server failure callback and explicit verifier rejection, including
-recorder failures and zero-request cases. Implementation and review are pending;
-the original failed reload and positive sampler results remain separate.
+recorder failures and zero-request cases. The [native fix](reviews/request-consistency-poison.md)
+at `1d52466` passes 271 focused tests, Opus and independent review. Fresh runtime
+checks remain pending; original failures and positive results remain separate.
 
 ## Environment qualification
 

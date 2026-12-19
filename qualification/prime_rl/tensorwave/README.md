@@ -156,3 +156,10 @@ failure record is being added; full RL and numerical qualification remain pendin
 The [client-disconnect control](request-drain-v4-disconnect-20261219.json) also
 poisons admission; its incomplete native request remains visible and correctly
 fails strict interval verification.
+
+The [durable poison fix](../../../docs/reviews/request-consistency-poison.md)
+at `1d52466` passes 271 focused CPU checks, Opus and independent review. Fresh
+runtime validation remains pending. The earlier `d931075` shutdown candidate
+passes [actual container CPU imports and interfaces](d931-runtime-cpu-20261219.json).
+Allocation 69501 was released at 02:13:52 UTC on 19 December; all its numeric
+steps are terminal and the owned queue is empty. LUMI remains paused.

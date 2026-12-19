@@ -142,12 +142,20 @@ The [malformed-load control](../qualification/prime_rl/tensorwave/request-drain-
 correctly poisons admission, but exposes a native evidence gap: schema rejection
 precedes physical-load observation, leaving no failed-operation event. The interval
 verifier accepts that initial-only journal; the newer full-terminal verifier
-correctly rejects its missing closure. A native failure-recording fix is in
-progress. Allocation 69501 provides the bounded TensorWave node. Complete RL
+correctly rejects its missing closure. The [native failure-recording fix](reviews/request-consistency-poison.md)
+at `1d52466` passes 271 focused CPU tests, Opus and independent review; its patch
+reconstructs the committed tree. Fresh runtime validation remains pending.
+Allocation 69501 was released at 02:13:52 UTC on 19 December, with its queue empty
+and every numeric step terminal. Complete RL
 shutdown, optimizer/export/evaluation and numerical qualification remain pending.
 The separate [client-disconnect control](../qualification/prime_rl/tensorwave/request-drain-v4-disconnect-20261219.json)
 also closes admission. Its unmatched native request start is preserved and the
 strict interval verifier correctly rejects it; no terminal output is invented.
+
+The earlier shutdown source `d931075` now passes [actual container CPU checks](../qualification/prime_rl/tensorwave/d931-runtime-cpu-20261219.json),
+including the complete orchestrator, dispatcher and watcher imports, native
+interfaces and 71 bootstrap source pins. These results remain bound to `d931075`;
+they do not automatically qualify the later poison fix or actual terminal execution.
 
 Fresh [Terra/Luna result-reading trials](reviews/matched-result-decision-trials.md)
 both preserve the failed qualification when the attractive mean improvement is

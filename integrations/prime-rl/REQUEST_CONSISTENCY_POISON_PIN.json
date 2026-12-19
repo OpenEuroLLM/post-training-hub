@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "base_pin": "REQUEST_CONSISTENCY_SHUTDOWN_PIN.json",
+  "base_commit": "d93107566d22facd7e112789ed70987c37bef8d1",
+  "native_commit": "1d524660653065775b007bae53f09e24196da7c5",
+  "native_tree": "02a5e074ecb303fedb958cdb911837d2d65cf08d",
+  "patch": "request-consistency-poison.patch",
+  "patch_sha256": "eb565727aee195d630a3519d20c33a501a8eb46942ec1f7c4b1a53d3da50472e",
+  "source_archive_sha256": "96bd4e86913cd9bfcfd4de01359b2dbd5a8dbe2572355f4f41ebbd52f559615b",
+  "source_manifest_sha256": "f44741795e939f06e37d8c7637c0cd7e6e4bca29b223fbe80cbdbb5c3de2a4de",
+  "changed_files_sha256": {
+    "docs/advanced.md": "a3831d77e87480169ddc69f6d3ecfa87d7ce7bfd91e82e8981aa0d404b870624",
+    "skills/training/start-run/SKILL.md": "c894b92e6ab32020d3aea3711f1a0dfc38b918b5ba34a14b622fd6f4723cb722",
+    "src/prime_rl/inference/request_consistency.py": "5331cf0cad48b880ec31a506a0b819b1c7a878e3ce532d54e58ed5e41fabb344",
+    "src/prime_rl/inference/vllm/server.py": "1decf32ad44632e4eae8421a952938598a0bb09e76e77be2f7fea9fb163dc7b7",
+    "src/prime_rl/inference/vllm/serving_tokens.py": "b7da9f61d1fabc0107df9e79084845c57246d22d999ec2d1a1433c73920ad3f9",
+    "src/prime_rl/utils/request_consistency.py": "1c2c0a6da9357053ec2c8d416a3cd3dfdfc83528a5d7eb3cb43e4f64693448af",
+    "src/prime_rl/utils/rl_observation.py": "f13a744109fa0e91f020ac6a4f92d2701e2c3e192c6223205ea7e09f712ff94a",
+    "tests/unit/inference/test_request_consistency_integration.py": "2f9b253501a2a9b10907563dc640ef617221592b8c6eb908c8ee89254f7a3f34",
+    "tests/unit/test_request_consistency.py": "449fbcd81be814e2d3a5591dd0c271db176d78d21a50d56c924a8f21cfb27573",
+    "tests/unit/test_request_drain_shutdown.py": "8aae7def93776740cd35904c6f2ac68bd8efdc28ed308e2d59ceec7310ffa678"
+  },
+  "validation": {
+    "native_focused_tests_passed": 271,
+    "native_focused_tests_log_sha256": "bdf657dcc8e90517f717774436ca17785a02dbdf768bca3247e174117c085794",
+    "native_test_command_receipt_sha256": "300b6c0f445e08de86d9544f7382c4557ce8585b98821afb6933d2b4b3e7a80f",
+    "independent_focused_tests_passed": 271,
+    "counts_are_overlapping_rechecks": true,
+    "opus_verdict": "ACCEPT source/CPU scope",
+    "opus_review_receipt_sha256": "57a0baf2720709ff7dab6b50a733958953066cbd6031132af569286a29cee3e9",
+    "independent_review_sha256": "9f12f6f52acbaa551204ba88d1ccd7f6be9b694715d6519bb922bfbc9e41b792",
+    "neon_editorial_receipt_sha256": "773acc3cd2753f1ed3ede6375d2c043e65353b3426f870467602c32187879b05",
+    "root_reconstruction_sha256": "c79e89e341ce73c43b25b908880eb25f9db97506f40aaaac62781f9958d52456",
+    "optional_catalogue": {
+      "baseline_failed": 40,
+      "baseline_passed": 59,
+      "candidate_same_failed_nodes": true,
+      "receipt_sha256": "5ba7fb00cea07096821511cb1d191903a63e7f5a9df86e19831798914bfb577c",
+      "not_claimed_green": true
+    }
+  },
+  "scope": "Native durable first-poison evidence for request_drain; independent source/CPU qualification only",
+  "event": "request_consistency_poisoned",
+  "event_generation": "last acknowledged generation; no claim of physical partial mutation",
+  "limitations": [
+    "A poison record that cannot be written may be absent; runtime remains failed and lacks valid completion. A prefix never proves unknown tails.",
+    "Durable poison/closure fsync is synchronous; a blocked filesystem call is not interrupted by asyncio timers.",
+    "Process-terminating BaseException may leave a stale active-reader count, but admission was already poisoned.",
+    "Actual new runtime imports, malformed-load GPU poison receipt and ambiguous disconnect receipt still require fresh execution.",
+    "Native83 healthy A/B/A supports only explicitly reviewed unchanged infrastructure; no new terminal/optimizer/export/release qualification."
+  ],
+  "numerical_or_scheduling_settings_changed": false,
+  "new_user_configuration": false,
+  "actual_gpu_validation": false,
+  "numerical_parity_qualified": false,
+  "release_qualified": false,
+  "upstream_pushed": false
+}

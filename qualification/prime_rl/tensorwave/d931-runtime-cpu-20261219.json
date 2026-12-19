@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "id": "tensorwave-d931-runtime-cpu-20261219",
+  "status": "passed_cpu_runtime_preparation",
+  "native_commit": "d93107566d22facd7e112789ed70987c37bef8d1",
+  "scope": "Actual frozen-container CPU imports, native request/config interfaces and shutdown API signatures; no GPU or training execution.",
+  "runtime": {
+    "container_sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+    "dependencies_sha256": "594928d9a44b2e6f24e7d45c1477de56324d3d7080bf6495878e1f38f351322d",
+    "packages": {
+      "torch": "2.11.0+rocm7.2",
+      "vllm": "0.26.0+rocm722",
+      "transformers": "5.14.1",
+      "fastapi": "0.136.3"
+    }
+  },
+  "checks": {
+    "imported_modules": 19,
+    "native_modules": 15,
+    "full_orchestrator_dispatcher_watcher_imports": true,
+    "bootstrap_source_files": 71,
+    "native_config_roundtrip": true,
+    "terminal_close_interfaces_available": true,
+    "native_success_cleanup_seconds": 300,
+    "gpu_passthrough": false,
+    "gpu_selectors_empty": true,
+    "direct_child_exit_code": 0,
+    "scheduler_state": "COMPLETED",
+    "scheduler_exit_code": "0:0",
+    "postflight_samples": 3,
+    "postflight_process_counts": [
+      0,
+      0,
+      0
+    ]
+  },
+  "evidence": {
+    "archive_sha256": "c8a4d3022164d4b51199e0458708f571a38f2d6ea605df9dd589b1225a05f52b",
+    "native_result_sha256": "72c2cafd5ff8dc90c55688a4df89dd4a574e919c432ca1c4106d0810d3ae8544",
+    "accepted_root_summary_sha256": "e682b698a4fcd8311ca20dcc442d2eef3696447793ed93553e39effdf8d3404f",
+    "independent_review_sha256": "5a30d05cf21aa21a7f588d9e893d67d0782e4848eba4ef6889ced66750c0880c"
+  },
+  "retained_observations": [
+    "Torchao optional extension-load warnings and a SyntaxWarning remain in the original process log. These CPU checks do not qualify optional GPU kernels.",
+    "One final live sample could not read the known child PID. The child was subsequently reaped successfully, and all three postflight samples had no processes or unclassified entries."
+  ],
+  "next_step": "Separate real-parent/data/reward CPU preparation using the accepted runtime-summary hash.",
+  "not_established": [
+    "Native terminal close execution",
+    "Device-dependent app/parser readiness",
+    "GPU training or ordinary numerical parity",
+    "Optimizer completion, export or evaluation",
+    "Automatic applicability to later native source changes"
+  ],
+  "ordinary_numerical_parity_qualified": false,
+  "release_eligible": false
+}

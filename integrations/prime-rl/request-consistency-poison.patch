@@ -1,0 +1,666 @@
+diff --git a/docs/advanced.md b/docs/advanced.md
+index 284e2e6..4977550 100644
+--- a/docs/advanced.md
++++ b/docs/advanced.md
+@@ -216,6 +216,17 @@ from a known complete checkpoint with a new run identity; restarting only the AP
+ frontend is rejected by worker ownership checks. A drain timeout before any engine
+ mutation returns `not_started`; the client fails that attempt without changing its
+ mode or replaying an ambiguous mutation.
++
++The server durably records its first poison as `request_consistency_poisoned` with
++engine, generation, operation-phase, and request metadata; schema validation can
++poison the engine before any physical load starts. Both retained interval and
++terminal verifiers reject poison even when no requests or loads began. Recorder
++failure also poisons the engine, fails the operation, and reports
++`poison_record_error` on `GET /consistent/status`; a missing record never proves
++health. Treat `/consistent/status` as operational diagnosis only, not evidence
++that admission closed; native terminal closure and acknowledgment are separately
++required.
++
+ Choose environment/request deadlines that allow generation and the measured drain
+ and reload time. Ordinary rollout cancellation, timeout or shutdown can therefore
+ stop this diagnostic. The client reconciles a lost POST response in a separate
+diff --git a/skills/training/start-run/SKILL.md b/skills/training/start-run/SKILL.md
+index fd43a39..7466c10 100644
+--- a/skills/training/start-run/SKILL.md
++++ b/skills/training/start-run/SKILL.md
+@@ -111,6 +111,12 @@ Verify retained attempts using their pinned source version. The sampler-only
+ Never append closure records to historical evidence. Off-policy cancellation during
+ the terminal tail fails the attempt and must remain visible in its results.
+ 
++A retained `request_consistency_poisoned` record fails interval and terminal
++verification even before requests or loads start. `poison_record_error` on
++`GET /consistent/status` means failure recording was incomplete. Use status for
++diagnosis only, never closure proof, and never treat a missing poison record as
++proof of health.
++
+ OpenAI-compatible API plus prime-rl custom endpoints (`/update_weights`, `/load_lora_adapter`, `/init_broadcaster`). Always use this entrypoint — never `vllm serve` directly.
+ 
+ ```bash
+diff --git a/src/prime_rl/inference/request_consistency.py b/src/prime_rl/inference/request_consistency.py
+index 7f7c630..77a3c2e 100644
+--- a/src/prime_rl/inference/request_consistency.py
++++ b/src/prime_rl/inference/request_consistency.py
+@@ -204,6 +204,23 @@ class VllmReloadPort:
+             )
+         )
+ 
++    def record_poison(self, *, generation, operation, phase, request, reason):
++        require_request_consistency_observation()
++        return audit(
++            lambda: emit(
++                "request_consistency_poisoned",
++                _durable=True,
++                weight_update_consistency="request_drain",
++                engine_id=self.owner,
++                generation=generation,
++                previous_reload_receipt=self.previous_reload_receipt,
++                operation=operation,
++                phase=phase,
++                request=request,
++                reason=reason,
++            )
++        )
++
+     async def load(self, request):
+         states = await self.engine.collective_rpc(
+             "request_consistent_update_weights", args=(asdict(request), self.owner)
+diff --git a/src/prime_rl/inference/vllm/server.py b/src/prime_rl/inference/vllm/server.py
+index 9bd0429..4be775b 100644
+--- a/src/prime_rl/inference/vllm/server.py
++++ b/src/prime_rl/inference/vllm/server.py
+@@ -257,7 +257,9 @@ async def custom_init_app_state(
+         state.consistency_engine_id = str(uuid.uuid4())
+         port = VllmReloadPort(engine_client, state.consistency_engine_id)
+         await port.initialize()
+-        state.request_consistency = RequestConsistency(port, args.request_drain_timeout_s, on_close=port.record_close)
++        state.request_consistency = RequestConsistency(
++            port, args.request_drain_timeout_s, on_close=port.record_close, on_poison=port.record_poison
++        )
+         logger.info("Request-consistent inference engine initialized: %s", state.consistency_engine_id)
+ 
+     # Swap in our ServingTokens subclass for /inference/v1/generate so the
+diff --git a/src/prime_rl/inference/vllm/serving_tokens.py b/src/prime_rl/inference/vllm/serving_tokens.py
+index db2fbf9..27e449a 100644
+--- a/src/prime_rl/inference/vllm/serving_tokens.py
++++ b/src/prime_rl/inference/vllm/serving_tokens.py
+@@ -292,7 +292,7 @@ class PrimeRlServingTokens(ServingTokens):
+         parity_journal = await sampler_begin(self.engine_client, request, raw_request, sampling_params, lora_request)
+ 
+         try:
+-            async with gate.request() if gate is not None else nullcontext(None) as lease:
++            async with gate.request(request_id=request_id) if gate is not None else nullcontext(None) as lease:
+                 consistency = (
+                     None
+                     if gate is None
+diff --git a/src/prime_rl/utils/request_consistency.py b/src/prime_rl/utils/request_consistency.py
+index d599b74..3ffc829 100644
+--- a/src/prime_rl/utils/request_consistency.py
++++ b/src/prime_rl/utils/request_consistency.py
+@@ -69,7 +69,8 @@ class ReloadPort(Protocol):
+ 
+ 
+ class RequestLease:
+-    def __init__(self):
++    def __init__(self, request_id=None):
++        self.request_id = request_id
+         self._submitted = False
+         self._terminal = False
+         self._closed = False
+@@ -95,7 +96,13 @@ class _Operation:
+ 
+ 
+ class RequestConsistency:
+-    def __init__(self, port: ReloadPort, drain_timeout_s: float, on_close: Callable | None = None):
++    def __init__(
++        self,
++        port: ReloadPort,
++        drain_timeout_s: float,
++        on_close: Callable | None = None,
++        on_poison: Callable | None = None,
++    ):
+         if isinstance(drain_timeout_s, bool) or not math.isfinite(drain_timeout_s) or drain_timeout_s <= 0:
+             raise ValueError("drain_timeout_s must be finite and positive")
+         self._port = port
+@@ -109,6 +116,9 @@ class RequestConsistency:
+         self._operations: dict[str, _Operation] = {}
+         self._cleanups: set[asyncio.Task] = set()
+         self._on_close = on_close
++        self._on_poison = on_poison
++        self._poison_receipt: str | None = None
++        self._poison_record_error: str | None = None
+         self._closed = False
+         self._close_request: dict | None = None
+         self._close_task: asyncio.Task | None = None
+@@ -123,20 +133,37 @@ class RequestConsistency:
+         if self._closed:
+             raise ConsistencyClosed("Request-consistent engine admission is permanently closed")
+ 
+-    def _poison(self, reason):
+-        if self._failure is None:
++    def _poison(self, reason, *, operation, phase, request=None):
++        first = self._failure is None
++        if first:
+             self._failure = reason + "; restart the full engine from a complete checkpoint"
+         self._state = "poisoned"
+         self._condition.notify_all()
++        if first and self._on_poison is not None:
++            try:
++                receipt = self._on_poison(
++                    generation=self._generation,
++                    operation=operation,
++                    phase=phase,
++                    request=request,
++                    reason=reason,
++                )
++                if not isinstance(receipt, str) or not receipt:
++                    raise ValueError("Native poison observer did not retain a failure receipt")
++                self._poison_receipt = receipt
++            except (Exception, asyncio.CancelledError) as error:
++                # Admission stays poisoned even when its required journal is unavailable.
++                self._poison_record_error = f"{type(error).__name__}: {error}"
++                self._failure += "; poison observation failed: " + self._poison_record_error
+ 
+     @asynccontextmanager
+-    async def request(self):
++    async def request(self, request_id=None):
+         async with self._condition:
+             while self._active is not None:
+                 self._check_admission()
+                 await self._condition.wait()
+             self._check_admission()
+-            lease = RequestLease()
++            lease = RequestLease(request_id)
+             self._readers += 1
+         returned = False
+         try:
+@@ -156,7 +183,12 @@ class RequestConsistency:
+         async with self._condition:
+             lease._closed = True
+             if lease._submitted and not lease._terminal:
+-                self._poison("Submitted request exited without observed native terminal output")
++                self._poison(
++                    "Submitted request exited without observed native terminal output",
++                    operation="request",
++                    phase="awaiting_terminal",
++                    request={"request_id": lease.request_id},
++                )
+             self._readers -= 1
+             self._condition.notify_all()
+ 
+@@ -195,6 +227,8 @@ class RequestConsistency:
+             "active_requests": self._readers,
+             "active_reload_id": self._active,
+             "error": self._failure,
++            "poison_receipt": self._poison_receipt,
++            "poison_record_error": self._poison_record_error,
+             "close_operation": None
+             if self._close_request is None or self._close_request["close_id"] != close_id
+             else {"request": copy.deepcopy(self._close_request), "result": copy.deepcopy(self._close_result)},
+@@ -233,6 +267,7 @@ class RequestConsistency:
+         return copy.deepcopy(result)
+ 
+     async def _run_close(self):
++        phase = "draining"
+         try:
+             async with asyncio.timeout(self._drain_timeout_s):
+                 async with self._condition:
+@@ -240,7 +275,9 @@ class RequestConsistency:
+                         self._check_healthy()
+                         await self._condition.wait()
+                     self._check_healthy()
++                phase = "fencing"
+                 await self._port.fence()
++                phase = "recording"
+                 receipt = self._on_close(self._close_request["close_id"], self._generation)
+                 if not isinstance(receipt, str) or not receipt:
+                     raise ValueError("Native terminal observer did not retain a closure receipt")
+@@ -255,7 +292,12 @@ class RequestConsistency:
+                     }
+         except (Exception, asyncio.CancelledError) as error:
+             async with self._condition:
+-                self._poison(f"Terminal close failed: {type(error).__name__}: {error}")
++                self._poison(
++                    f"Terminal close failed: {type(error).__name__}: {error}",
++                    operation="close",
++                    phase=phase,
++                    request=dict(self._close_request),
++                )
+                 self._close_result = {**self._close_request, "status": "failed", "error": self._failure}
+         return copy.deepcopy(self._close_result)
+ 
+@@ -308,5 +350,10 @@ class RequestConsistency:
+             return await self._finish(operation, "completed")
+         except (Exception, asyncio.CancelledError) as error:
+             async with self._condition:
+-                self._poison(f"Reload failed during {self._state}: {type(error).__name__}: {error}")
++                self._poison(
++                    f"Reload failed during {self._state}: {type(error).__name__}: {error}",
++                    operation="reload",
++                    phase=self._state,
++                    request=asdict(operation.request),
++                )
+             return await self._finish(operation, "failed", error=self._failure)
+diff --git a/src/prime_rl/utils/rl_observation.py b/src/prime_rl/utils/rl_observation.py
+index 8733038..a203355 100644
+--- a/src/prime_rl/utils/rl_observation.py
++++ b/src/prime_rl/utils/rl_observation.py
+@@ -433,6 +433,8 @@ def read_journals(directory):
+ 
+ def verify_consistency_chain(rows):
+     """Validate the retained API lifetime and acknowledged physical reload chain."""
++    if any(row["event"] == "request_consistency_poisoned" for row in rows):
++        raise ValueError("request_drain retains a poisoned engine lifetime")
+     initial = [row for row in rows if row["event"] == "request_consistency_initialized"]
+     if len(initial) != 1:
+         raise ValueError("request_drain requires exactly one retained initial engine binding")
+@@ -584,6 +586,8 @@ def verify_consistency_chain(rows):
+ 
+ def verify_terminal_consistency(rows, consistency=None):
+     """Require a durable native API terminal receipt; optimizer completion is separate."""
++    if any(row["event"] == "request_consistency_poisoned" for row in rows):
++        raise ValueError("request_drain retains a poisoned engine lifetime")
+     consistency = verify_consistency_chain(rows) if consistency is None else consistency
+     closed = [row for row in rows if row["event"] == "request_consistency_closed"]
+     if len(closed) != 1:
+diff --git a/tests/unit/inference/test_request_consistency_integration.py b/tests/unit/inference/test_request_consistency_integration.py
+index bcfa606..1c5d89e 100644
+--- a/tests/unit/inference/test_request_consistency_integration.py
++++ b/tests/unit/inference/test_request_consistency_integration.py
+@@ -71,6 +71,42 @@ def worker(path):
+     return value
+ 
+ 
++async def initialize_native_app(engine, mode):
++    source = Path(__file__).parents[3] / "src/prime_rl/inference/vllm/server.py"
++    node = next(
++        node
++        for node in ast.parse(source.read_text()).body
++        if isinstance(node, ast.AsyncFunctionDef) and node.name == "custom_init_app_state"
++    )
++
++    async def upstream(engine, state, args, tasks):
++        state.serving_tokens = None
++        state.upstream_initialized = True
++
++    namespace = {
++        "init_app_state": upstream,
++        "settings": lambda: None,
++        "logger": NS(info=lambda *args: None),
++        "EngineClient": object,
++        "State": NS,
++        "Namespace": NS,
++    }
++    exec(compile(ast.Module(body=[node], type_ignores=[]), str(source), "exec"), namespace)
++    state = NS()
++    args = NS(liveness_timeout_seconds=10, request_drain_timeout_s=1)
++    if mode is not None:
++        args.weight_update_consistency = mode
++    await namespace["custom_init_app_state"](engine, state, args, ())
++    assert state.upstream_initialized and state.liveness_timeout_seconds == 10
++    return state
++
++
++@pytest.mark.parametrize("mode", [None, "async"])
++def test_native_app_initialization_keeps_default_and_async_without_consistency_callbacks(mode):
++    state = asyncio.run(initialize_native_app(object(), mode))
++    assert not hasattr(state, "request_consistency") and not hasattr(state, "consistency_engine_id")
++
++
+ def test_native_config_defaults_and_strict_overrides():
+     assert InferenceConfig().weight_update_consistency == "async"
+     assert ClientConfig().weight_update_consistency is None
+@@ -271,6 +307,151 @@ def test_actual_port_orders_fence_load_reset_and_never_resumes_failed_reset(tmp_
+     asyncio.run(run())
+ 
+ 
++@pytest.mark.parametrize("failure", ["schema", "fence", "load", "reset", "resume", "completion_record"])
++@pytest.mark.parametrize("successful_reload", [False, True])
++def test_durable_api_poison_rejects_interval_even_without_requests_or_physical_loads(
++    tmp_path,
++    monkeypatch,
++    failure,
++    successful_reload,
++):
++    import torch
++    from safetensors.torch import save_file
++
++    async def run():
++        value = worker(checkpoint(tmp_path, "base", b"base"))
++        target = checkpoint(tmp_path, "target", b"target")
++        events, syncs = [], []
++        actual_fsync = obs.os.fsync
++
++        def durable(fd):
++            syncs.append(fd)
++            actual_fsync(fd)
++
++        monkeypatch.setattr(obs.os, "fsync", durable)
++
++        class Engine:
++            output_processor = NS(request_states={})
++            failure = None
++
++            async def collective_rpc(self, method, args=()):
++                if method == "request_consistency_bind":
++                    return [bind_worker(value, *args)]
++                if method == "rl_observation_state":
++                    return [obs.worker_state(value)]
++                assert method == "request_consistent_update_weights"
++                return [reload_worker(value, *args)]
++
++            async def pause_generation(self, **kwargs):
++                events.append("fence")
++                if self.failure == "fence":
++                    raise RuntimeError("fence failed")
++
++            async def reset_prefix_cache(self, **kwargs):
++                events.append("reset")
++                return self.failure != "reset"
++
++            async def resume_generation(self):
++                events.append("resume")
++                if self.failure == "resume":
++                    raise RuntimeError("resume failed")
++                if self.failure == "completion_record":
++
++                    def fail_write(data):
++                        raise OSError("completion journal unavailable")
++
++                    monkeypatch.setattr(obs._writer[1], "write", fail_write)
++
++        engine = Engine()
++        state = await initialize_native_app(engine, "request_drain")
++        gate, owner = state.request_consistency, state.consistency_engine_id
++        port = gate._port
++        if successful_reload:
++            request = ReloadRequest("successful", str(target), obs.checkpoint_manifest(target)["content_sha256"], 1, 0)
++            assert (await gate.reload(request))["status"] == "completed"
++        prior = obs.verify_consistency_chain(obs.read_journals(tmp_path / "observations"))
++        previous = port.previous_reload_receipt
++        engine.failure = failure
++        if failure == "schema":
++            target = checkpoint(tmp_path, "incomplete", b"target")
++            save_file({"unexpected": torch.zeros(2, 3)}, str(target / "model.safetensors"))
++        if failure == "load":
++
++            def fail_load(path):
++                with obs.observe_reload(value, path, value.model_runner.model):
++                    raise RuntimeError("physical load failed")
++
++            value.update_weights_from_path = fail_load
++        before = obs.read_journals(tmp_path / "observations")
++        request = ReloadRequest(
++            "failed",
++            str(target),
++            obs.checkpoint_manifest(target)["content_sha256"],
++            2 if successful_reload else 1,
++            int(successful_reload),
++        )
++        with pytest.raises(ConsistencyPoisoned):
++            await gate.reload(request)
++        rows = obs.read_journals(tmp_path / "observations")
++        failures = [row for row in rows if row["event"] == "request_consistency_poisoned"]
++        if failure == "completion_record":
++            assert not failures
++            status = gate.status(reload_id="failed")
++            assert status["state"] == "poisoned" and status["poison_receipt"] is None
++            assert "completion journal unavailable" in status["poison_record_error"]
++            assert status["current_generation"] == int(successful_reload)
++            assert status["operation"]["result"]["status"] == "failed"
++            assert port.previous_reload_receipt == previous
++            assert "resume" in events
++            assert not any(row["event"] == "request_consistent_reload_completed" for row in rows[len(before) :])
++            with pytest.raises(ValueError, match="orphan or unacknowledged"):
++                obs.verify_consistency_chain(rows)
++            with pytest.raises(ConsistencyPoisoned):
++                await gate.close(str(uuid.uuid4()), int(successful_reload))
++            return
++        assert len(failures) == 1
++        row = failures[0]
++        assert row["payload"] == {
++            "weight_update_consistency": "request_drain",
++            "engine_id": owner,
++            "generation": int(successful_reload),
++            "previous_reload_receipt": previous,
++            "operation": "reload",
++            "phase": {
++                "schema": "loading",
++                "fence": "fencing",
++                "load": "loading",
++                "reset": "resetting",
++                "resume": "resuming",
++            }[failure],
++            "request": vars(request),
++            "reason": row["payload"]["reason"],
++        }
++        assert row["payload"]["reason"]
++        assert len(syncs) == 2
++        assert gate.status()["poison_receipt"] == row["receipt"]
++        assert gate.status()["poison_record_error"] is None
++        assert not any(row["event"] == "request_started" for row in rows)
++        if failure in {"schema", "fence"}:
++            assert [row for row in rows[len(before) :] if row["event"].startswith("worker_load_")] == []
++            assert worker_consistency_state(value)["generation"] == int(successful_reload)
++        for verifier in (
++            lambda: obs.verify_consistency_chain(rows),
++            lambda: obs.verify_terminal_consistency(rows),
++            lambda: obs.verify_terminal_consistency(rows, prior),
++        ):
++            with pytest.raises(ValueError, match="poisoned engine"):
++                verifier()
++        with pytest.raises(ConsistencyPoisoned):
++            await gate.reload(request)
++        with pytest.raises(ConsistencyPoisoned):
++            await gate.close(str(uuid.uuid4()), int(successful_reload))
++        assert len(obs.read_journals(tmp_path / "observations")) == len(rows)
++        assert gate.status()["state"] == "poisoned"
++
++    asyncio.run(run())
++
++
+ def test_route_default_deny_including_websockets():
+     async def run():
+         reached, messages = [], []
+@@ -406,6 +587,7 @@ def native_serving_class():
+ def test_exact_native_generation_holds_lease_until_terminal_output(outcome, tmp_path):
+     async def run():
+         events, release, admitted = [], asyncio.Event(), asyncio.Event()
++        generated_ids = []
+ 
+         class Port:
+             async def fence(self):
+@@ -422,7 +604,9 @@ def test_exact_native_generation_holds_lease_until_terminal_output(outcome, tmp_
+             async def resume(self):
+                 events.append("resume")
+ 
+-        gate = RequestConsistency(Port(), 1)
++        journal = VllmReloadPort(None, str(uuid.uuid4()))
++        journal.previous_reload_receipt = "a" * 64
++        gate = RequestConsistency(Port(), 1, on_poison=journal.record_poison)
+         value = worker(checkpoint(tmp_path, "base", b"base"))
+ 
+         class Engine:
+@@ -433,6 +617,7 @@ def test_exact_native_generation_holds_lease_until_terminal_output(outcome, tmp_
+                 return [obs.worker_state(value)]
+ 
+             async def generate(self, *args, **kwargs):
++                generated_ids.append(args[2])
+                 admitted.set()
+                 await release.wait()
+                 yield NS(finished=outcome != "unfinished", outputs=[])
+@@ -440,7 +625,7 @@ def test_exact_native_generation_holds_lease_until_terminal_output(outcome, tmp_
+         serving = object.__new__(native_serving_class())
+         serving.engine_client = Engine()
+         serving.request_consistency = gate
+-        serving.consistency_engine_id = "frontend"
++        serving.consistency_engine_id = journal.owner
+         serving.model_config = NS(enable_return_routed_experts=False)
+         serving.models = NS(model_name=lambda lora: "model")
+         serving.force_no_detokenize = False
+@@ -483,6 +668,16 @@ def test_exact_native_generation_holds_lease_until_terminal_output(outcome, tmp_
+                 await task
+                 assert (await reload)["generation_after"] == 1
+                 assert events == ["fence", "load", "reset", "resume"]
++        rows = obs.read_journals(tmp_path / "observations")
++        poisons = [row for row in rows if row["event"] == "request_consistency_poisoned"]
++        if outcome == "terminal":
++            assert not poisons
++        else:
++            assert len(poisons) == 1
++            assert poisons[0]["payload"]["request"] == {"request_id": generated_ids[0]}
++            starts = [row for row in rows if row["event"] == "request_started"]
++            assert len(starts) == 1 and starts[0]["payload"]["request_id"] == generated_ids[0]
++            assert generated_ids == ["generate-tokens-one"]
+ 
+     asyncio.run(run())
+ 
+diff --git a/tests/unit/test_request_consistency.py b/tests/unit/test_request_consistency.py
+index 45700f7..53d6f2f 100644
+--- a/tests/unit/test_request_consistency.py
++++ b/tests/unit/test_request_consistency.py
+@@ -469,7 +469,7 @@ def test_actual_core_mutants_fail_the_same_engine_evidence_oracle(monkeypatch, m
+     elif mutation == "ignore_reset_failure":
+         before, after = "if await self._port.reset_cache() is not True:", "if await self._port.reset_cache() is None:"
+     else:
+-        before = 'except (Exception, asyncio.CancelledError) as error:\n            async with self._condition:\n                self._poison(f"Reload failed'
++        before = 'except (Exception, asyncio.CancelledError) as error:\n            async with self._condition:\n                self._poison(\n                    f"Reload failed'
+         after = before.replace(
+             "            async with", "            await self._port.resume()\n            async with"
+         )
+diff --git a/tests/unit/test_request_drain_shutdown.py b/tests/unit/test_request_drain_shutdown.py
+index 4e100b8..ea61f37 100644
+--- a/tests/unit/test_request_drain_shutdown.py
++++ b/tests/unit/test_request_drain_shutdown.py
+@@ -148,6 +148,131 @@ def test_native_closure_journal_fsync_precedes_ack_and_failure_poisoned(tmp_path
+     asyncio.run(scenario())
+ 
+ 
++@pytest.mark.parametrize("failure", ["request", "close_timeout", "close_fence", "close_record"])
++def test_terminal_uncertainty_records_one_durable_poison_with_original_identity(tmp_path, monkeypatch, failure):
++    monkeypatch.setenv(obs.ENV, str(tmp_path))
++    monkeypatch.setenv(obs.ID_ENV, str(uuid.uuid4()))
++    monkeypatch.setenv("PRIME_RL_OBSERVATION_REQUIRED", "1")
++
++    async def scenario():
++        engine = QueuedEngine()
++        port = VllmReloadPort(None, str(uuid.uuid4()))
++        port.previous_reload_receipt = "b" * 64
++
++        def close(*args):
++            if failure == "close_record":
++                raise OSError("closure unavailable")
++            return port.record_close(*args)
++
++        gate = RequestConsistency(engine, 0.01, on_close=close, on_poison=port.record_poison)
++        entered = asyncio.Event()
++
++        async def pending(identity):
++            async with gate.request(request_id=identity) as lease:
++                lease.mark_submitted()
++                entered.set()
++                await asyncio.Event().wait()
++
++        active = None
++        close_id = str(uuid.uuid4())
++        if failure in {"request", "close_timeout"}:
++            active = asyncio.create_task(pending("admitted-request"))
++            await entered.wait()
++        if failure == "request":
++            active.cancel()
++            with pytest.raises(asyncio.CancelledError):
++                await active
++        else:
++            if failure == "close_fence":
++                engine.fail = "fence"
++            with pytest.raises(ConsistencyPoisoned):
++                await gate.close(close_id, 0)
++        if active is not None and not active.done():
++            active.cancel()
++            with pytest.raises(asyncio.CancelledError):
++                await active
++        rows = obs.read_journals(tmp_path)
++        assert len(rows) == 1
++        poison = rows[0]
++        assert poison["event"] == "request_consistency_poisoned"
++        assert poison["payload"]["engine_id"] == port.owner
++        assert poison["payload"]["previous_reload_receipt"] == "b" * 64
++        assert poison["payload"]["generation"] == 0
++        assert (
++            poison["payload"]["phase"]
++            == {
++                "request": "awaiting_terminal",
++                "close_timeout": "draining",
++                "close_fence": "fencing",
++                "close_record": "recording",
++            }[failure]
++        )
++        assert poison["payload"]["request"] == (
++            {"request_id": "admitted-request"}
++            if failure == "request"
++            else {"close_id": close_id, "expected_generation": 0}
++        )
++        assert gate.status()["poison_receipt"] == poison["receipt"]
++        assert gate.status()["active_requests"] == 0
++        with pytest.raises(ConsistencyPoisoned):
++            async with gate.request():
++                pytest.fail("poison reopened admission")
++        with pytest.raises(ConsistencyPoisoned):
++            await gate.close(close_id, 0)
++        assert "load" not in engine.events and "resume" not in engine.events
++
++    asyncio.run(scenario())
++
++
++@pytest.mark.parametrize("recorder_failure", ["raise", "none", "cancel", "fsync"])
++def test_poison_recorder_failure_stays_closed_without_success_receipt(tmp_path, monkeypatch, recorder_failure):
++    monkeypatch.setenv(obs.ENV, str(tmp_path))
++    monkeypatch.setenv(obs.ID_ENV, str(uuid.uuid4()))
++    monkeypatch.setenv("PRIME_RL_OBSERVATION_REQUIRED", "1")
++
++    async def scenario():
++        engine = QueuedEngine()
++        engine.fail = "fence"
++        calls = []
++        port = VllmReloadPort(None, str(uuid.uuid4()))
++        port.previous_reload_receipt = "c" * 64
++
++        def fail_sync(fd):
++            raise OSError("poison fsync failed")
++
++        def recorder(**kwargs):
++            calls.append(kwargs)
++            assert gate.status()["state"] == "poisoned"
++            if recorder_failure == "raise":
++                raise OSError("poison recorder failed")
++            if recorder_failure == "cancel":
++                raise asyncio.CancelledError()
++            if recorder_failure == "fsync":
++                monkeypatch.setattr(obs.os, "fsync", fail_sync)
++                return port.record_poison(**kwargs)
++            return None
++
++        gate = RequestConsistency(engine, 1, on_close=port.record_close, on_poison=recorder)
++        with pytest.raises(ConsistencyPoisoned, match="poison observation failed"):
++            await gate.reload(operation())
++        status = gate.status(reload_id="reload-1")
++        assert status["operation"]["result"]["status"] == "failed"
++        assert status["state"] == "poisoned" and status["poison_receipt"] is None
++        assert status["poison_record_error"]
++        with pytest.raises(ConsistencyPoisoned):
++            await gate.close(str(uuid.uuid4()), 0)
++        with pytest.raises(ConsistencyPoisoned):
++            async with gate.request():
++                pytest.fail("recorder failure reopened admission")
++        assert len(calls) == 1
++        assert engine.events == ["fence"]
++        if recorder_failure == "fsync":
++            with pytest.raises(ValueError, match="poisoned engine"):
++                obs.verify_consistency_chain(obs.read_journals(tmp_path))
++
++    asyncio.run(scenario())
++
++
+ def native_app(gate):
+     router = APIRouter()
+     source = (Path(__file__).parents[2] / "src/prime_rl/inference/vllm/server.py").read_text()

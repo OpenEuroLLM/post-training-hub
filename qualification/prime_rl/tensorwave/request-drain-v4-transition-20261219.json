@@ -19,12 +19,24 @@
     "separate_transition_engine": true,
     "same_allocation_node_and_physical_gpu": true,
     "normalized_inference_configs_identical": true,
-    "transition": ["A", "B", "A"],
-    "physical_generations": [0, 1, 2],
+    "transition": [
+      "A",
+      "B",
+      "A"
+    ],
+    "physical_generations": [
+      0,
+      1,
+      2
+    ],
     "physical_loads_started_and_completed": 2,
     "transition_completed_requests": 19,
     "all_three_attempts_completed_requests": 33,
-    "queued_cohort": {"admitted": 3, "running": 1, "waiting": 2},
+    "queued_cohort": {
+      "admitted": 3,
+      "running": 1,
+      "waiting": 2
+    },
     "old_cohort_completed_before_physical_load": true,
     "late_request_sent_while_old_work_remained": true,
     "late_native_request_started_after_reload_acknowledgement": true,
@@ -93,5 +105,16 @@
   "whole_run_completion_qualified": false,
   "ordinary_numerical_parity_qualified": false,
   "training_execution": false,
-  "release_qualified": false
+  "release_qualified": false,
+  "allocation_cleanup": {
+    "status": "released",
+    "finished_utc": "2026-12-19T02:13:52.104651+00:00",
+    "raw_receipt_sha256": "d46cd7cce012c09d928ba537c3b9b785b48fdc9c6e81692a63de2d1e5dcea8a0",
+    "owned_identity_verified_before_cancel": true,
+    "numeric_steps_active_before_cancel": false,
+    "allocation_terminal_state": "CANCELLED",
+    "allocation_queue_empty": true,
+    "all_numeric_steps_terminal": true,
+    "scope": "The owned allocation only; other allocations were not modified."
+  }
 }
