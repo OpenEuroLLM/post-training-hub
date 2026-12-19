@@ -1,0 +1,1324 @@
+diff --git a/docs/training.md b/docs/training.md
+index ce2baca..7dc2ad0 100644
+--- a/docs/training.md
++++ b/docs/training.md
+@@ -242,6 +242,8 @@ uv run rl @ rl.toml --max-steps 10 --ckpt
+ uv run rl @ rl.toml --max-steps 20 --ckpt.resume-step 10
+ ```
+ 
++For completed full-finetune runs, the [CPU checkpoint audit](../scripts/parity_diagnostics/checkpoint_audit/README.md) checks saved AdamW state and compares the DCP model with its HF export. Check the supported format before running it.
++
+ ### Serving Checkpoints
+ 
+ HF-compatible weight snapshots are written under `<output_dir>/weights/step_N/` whenever a full checkpoint runs (or you can write weights-only via `--ckpt.weights-only` for cheaper snapshots). Upload directly:
+diff --git a/scripts/parity_diagnostics/checkpoint_audit/README.md b/scripts/parity_diagnostics/checkpoint_audit/README.md
+new file mode 100644
+index 0000000..a3edf4f
+--- /dev/null
++++ b/scripts/parity_diagnostics/checkpoint_audit/README.md
+@@ -0,0 +1,63 @@
++# Audit a checkpoint on CPU
++
++Check that a completed training checkpoint has consistent AdamW state and that its
++HF export matches the saved model. This reads local files; it needs no GPU,
++scheduler, model download or running inference server.
++
++Run after training has stopped, using immutable inputs and a new output directory:
++
++```bash
++uv run python scripts/parity_diagnostics/checkpoint_audit/audit_tensors.py \
++  --checkpoint outputs/run/checkpoints/step_7/trainer \
++  --export outputs/run/weights/step_7 \
++  --config outputs/run/configs/rl.toml \
++  --output audits/run-step-7
++```
++
++`report.json` contains the outcome, input hashes, runtime versions and counts.
++`tensor-records.jsonl` contains each tensor's result. A failed audit returns a
++nonzero exit code and retains available records. Existing output directories are
++never overwritten.
++
++The audit checks complete saved DCP chunk coverage, model and optimizer-moment
++finiteness, optimizer counters, progress and scheduler state. It compares every
++model tensor with its HF export, byte for byte after the native BF16 cast,
++including signed zero. It hashes all input files and loads one logical tensor at
++a time; allow memory for the largest tensor and its exported/cast copies.
++
++Supported inputs are single-run, non-resumed AdamW checkpoints with a no-warmup
++cosine schedule, an untied HF model trained in FP32, and a stable BF16 safetensors
++export at the configured final step. Every saved model tensor must have optimizer
++state. LoRA, frozen saved tensors, persistent buffers, renamed parameters, tied
++embeddings and other dtype conversions are rejected. Unsupported formats need an
++explicit audit implementation.
++
++A passing report verifies these saved artifacts. It does not establish successful
++process cleanup, trainer/sampler numerical agreement, evaluation quality or release
++eligibility; reports retain `UNQUALIFIED_DIAGNOSTIC` and disable descendant reuse.
++
++For a faster counter-only readback:
++
++```bash
++uv run python scripts/parity_diagnostics/checkpoint_audit/inspect_optimizer.py \
++  --checkpoint outputs/run/checkpoints/step_7/trainer \
++  --config outputs/run/configs/rl.toml \
++  --output audits/run-step-7-counters.json
++```
++
++Create the output parent first. This smaller check covers declared optimizer
++counters, progress and scheduler values; use the full audit to check tensors and
++model-to-optimizer coverage.
++
++The tools require Python 3.12, PyTorch and safetensors. To use an existing CPU
++Python environment without installing the full training stack, replace `uv run
++python` with `uv run --no-project --python /path/to/python python`.
++
++Run the CPU tests from the repository root:
++
++```bash
++uv run python -m pytest --noconftest scripts/parity_diagnostics/checkpoint_audit -q
++```
++
++Tests create tiny checkpoints, including an actual two-process Gloo/DTensor DCP
++save, and check corruption, missing state, unsupported formats and failed reports.
+diff --git a/scripts/parity_diagnostics/checkpoint_audit/audit_tensors.py b/scripts/parity_diagnostics/checkpoint_audit/audit_tensors.py
+new file mode 100644
+index 0000000..5c2610c
+--- /dev/null
++++ b/scripts/parity_diagnostics/checkpoint_audit/audit_tensors.py
+@@ -0,0 +1,410 @@
++"""Read owned native DCP tensors and compare the final HF export, one tensor at a time.
++
++Supported: Prime-RL 1d52466, untied HF models, AdamW, FP32 model/moments,
++BF16 safetensors export with unchanged parameter names. Every saved model tensor
++must be an optimizer parameter. Persistent buffers and frozen saved tensors need
++a separate typed audit and are unsupported here. No conversion is invented.
++Run after independent terminal checks, with immutable checkpoint/config/export.
++"""
++
++import argparse
++import hashlib
++import json
++import math
++import sys
++import tomllib
++import warnings
++from collections import Counter
++from pathlib import Path
++
++import safetensors
++import torch
++from inspect_optimizer import inspect as inspect_counters
++from safetensors import safe_open
++from torch.distributed.checkpoint import CheckpointException, DefaultLoadPlanner, FileSystemReader, load
++from torch.distributed.checkpoint.metadata import TensorStorageMetadata
++
++CHUNK_ELEMENTS = 4 * 1024 * 1024
++MODEL = "app.model."
++OPTIMIZER = "app.optimizers.state."
++
++
++def need(condition, message):
++    if not condition:
++        raise ValueError(message)
++
++
++def read_json(path):
++    def unique(pairs):
++        result = {}
++        for key, value in pairs:
++            need(key not in result, "Duplicate JSON key: " + key)
++            result[key] = value
++        return result
++
++    return json.loads(Path(path).read_bytes(), object_pairs_hook=unique)
++
++
++def stamp(path):
++    value = path.stat()
++    return (value.st_dev, value.st_ino, value.st_mode, value.st_size, value.st_mtime_ns, value.st_ctime_ns)
++
++
++def inventory(root):
++    root = Path(root)
++    entries = sorted(root.rglob("*"))
++    need(all(not path.is_symlink() for path in entries), "Symlinked audit inputs unsupported")
++    files, stamps = {}, {}
++    for path in entries:
++        if path.is_dir():
++            continue
++        need(path.is_file(), "Non-regular audit input")
++        before = stamp(path)
++        with path.open("rb") as stream:
++            sha = hashlib.file_digest(stream, "sha256").hexdigest()
++        need(stamp(path) == before, "Input changed while hashing: " + str(path))
++        files[path.relative_to(root).as_posix()] = {"sha256": sha, "bytes": before[3]}
++        stamps[path] = before
++    need(bool(files), "Empty audit input directory")
++    return files, stamps
++
++
++def check_stamps(root, files, stamps):
++    entries = list(root.rglob("*"))
++    need(all(not path.is_symlink() for path in entries), "Symlink added during audit")
++    current = sorted(path.relative_to(root).as_posix() for path in entries if not path.is_dir())
++    need(current == sorted(files), "Input directory membership changed during audit")
++    need(
++        all(not path.is_symlink() and stamp(path) == value for path, value in stamps.items()),
++        "Input changed during audit",
++    )
++
++
++def hf_keys(export):
++    shards = sorted(export.glob("*.safetensors"))
++    need(bool(shards), "No native HF safetensors export")
++    index_path = export / "model.safetensors.index.json"
++    if index_path.exists():
++        index = read_json(index_path)
++        expected = index["weight_map"]
++        need(isinstance(expected, dict) and bool(expected), "Empty HF index")
++        need(
++            all(
++                isinstance(name, str) and isinstance(path, str) and Path(path).name == path
++                for name, path in expected.items()
++            ),
++            "HF shard path unsupported",
++        )
++        need(set(expected.values()) == {path.name for path in shards}, "HF shard population differs from index")
++    else:
++        need([path.name for path in shards] == ["model.safetensors"], "Unindexed native HF shards")
++        expected = None
++    observed = {}
++    for path in shards:
++        with safe_open(path, framework="pt", device="cpu") as source:
++            for name in source.keys():
++                need(name not in observed, "Duplicate HF tensor: " + name)
++                observed[name] = path.name
++    need(expected is None or expected == observed, "HF index does not exactly describe shard tensors")
++    return observed
++
++
++def validate_chunk_coverage(metadata):
++    keys = metadata.state_dict_metadata
++    need({index.fqn for index in metadata.storage_data} == set(keys), "DCP metadata/storage key population differs")
++    chunks_total = 0
++    for key, spec in keys.items():
++        if not isinstance(spec, TensorStorageMetadata):
++            continue
++        shape = tuple(spec.size)
++        need(all(type(size) is int and size > 0 for size in shape), "Empty/invalid tensor shape: " + key)
++        chunks = spec.chunks
++        need(bool(chunks), "Tensor has no saved chunks: " + key)
++        offsets = []
++        for chunk in chunks:
++            start, size = tuple(chunk.offsets), tuple(chunk.sizes)
++            need(
++                len(start) == len(size) == len(shape)
++                and all(type(value) is int and value >= 0 for value in start)
++                and all(type(value) is int and value > 0 for value in size)
++                and all(offset + length <= bound for offset, length, bound in zip(start, size, shape)),
++                "Invalid/out-of-bounds saved chunk: " + key,
++            )
++            offsets.append(start)
++        need(len(set(offsets)) == len(offsets), "Duplicate saved chunk: " + key)
++        for position, left in enumerate(chunks):
++            for right in chunks[position + 1 :]:
++                overlaps = all(
++                    max(a, b) < min(a + x, b + y)
++                    for a, b, x, y in zip(left.offsets, right.offsets, left.sizes, right.sizes)
++                )
++                need(not overlaps, "Overlapping saved chunks: " + key)
++        need(
++            sum(math.prod(chunk.sizes) for chunk in chunks) == math.prod(shape),
++            "Saved chunks do not cover full tensor: " + key,
++        )
++        stored = [index for index in metadata.storage_data if index.fqn == key]
++        need(
++            len(stored) == len(chunks)
++            and all(index.offset is not None for index in stored)
++            and {tuple(index.offset) for index in stored} == set(offsets),
++            "Saved chunks/storage offsets differ: " + key,
++        )
++        chunks_total += len(chunks)
++    return chunks_total
++
++
++def load_one(checkpoint, metadata, key):
++    spec = metadata.state_dict_metadata[key]
++    state = {key: torch.full(spec.size, float("nan"), dtype=spec.properties.dtype, device="cpu")}
++    with warnings.catch_warnings():
++        warnings.filterwarnings("ignore", message="torch.distributed is disabled, unavailable or uninitialized.*")
++        load(
++            state,
++            storage_reader=FileSystemReader(checkpoint),
++            no_dist=True,
++            planner=DefaultLoadPlanner(flatten_state_dict=False),
++        )
++    need(set(state) == {key}, "Selective DCP load returned extra state")
++    value = state[key]
++    need(isinstance(value, torch.Tensor), "Native DCP value is not a tensor: " + key)
++    need(
++        value.device.type == "cpu"
++        and value.is_contiguous()
++        and tuple(value.shape) == tuple(spec.size)
++        and value.dtype == spec.properties.dtype,
++        "Native DCP tensor differs from saved metadata: " + key,
++    )
++    return value
++
++
++def tensor_blocks(value):
++    flat = value.reshape(-1)
++    for start in range(0, flat.numel(), CHUNK_ELEMENTS):
++        yield flat[start : start + CHUNK_ELEMENTS]
++
++
++def bytes_view(value):
++    return memoryview(value.reshape(-1).view(torch.uint8).numpy())
++
++
++def tensor_summary(value):
++    digest, nonfinite = hashlib.sha256(), 0
++    for block in tensor_blocks(value):
++        digest.update(bytes_view(block))
++        nonfinite += int((~torch.isfinite(block)).sum().item())
++    return {
++        "shape": list(value.shape),
++        "dtype": str(value.dtype),
++        "elements": value.numel(),
++        "nonfinite_elements": nonfinite,
++        "contiguous_tensor_bytes_sha256": digest.hexdigest(),
++    }
++
++
++def compare_bf16(trainer, exported):
++    need(exported.dtype == torch.bfloat16, "Unsupported HF dtype; expected actual BF16 export")
++    need(trainer.shape == exported.shape, "HF tensor shape differs from DCP")
++    cast_hash, different_bytes, cast_nonfinite = hashlib.sha256(), 0, 0
++    for source, target in zip(tensor_blocks(trainer), tensor_blocks(exported), strict=True):
++        cast = source.to(torch.bfloat16)
++        cast_hash.update(bytes_view(cast))
++        cast_nonfinite += int((~torch.isfinite(cast)).sum().item())
++        different_bytes += int((cast.view(torch.uint8) != target.view(torch.uint8)).sum().item())
++    return {
++        "comparison": "exact_contiguous_bytes_after_native_bfloat16_cast",
++        "equal": different_bytes == 0,
++        "different_bytes": different_bytes,
++        "cast_nonfinite_elements": cast_nonfinite,
++        "cast_tensor_bytes_sha256": cast_hash.hexdigest(),
++    }
++
++
++def audit(checkpoint, export, config_path, emit):
++    checkpoint, export, config_path = (Path(p).resolve() for p in (checkpoint, export, config_path))
++    config_stamp = stamp(config_path)
++    config_bytes = config_path.read_bytes()
++    trainer = tomllib.loads(config_bytes.decode())["trainer"]
++    need(
++        trainer["model"]["impl"] == "hf" and not trainer["model"].get("lora"),
++        "Unsupported native implementation or LoRA conversion",
++    )
++    need(trainer["model"]["optimization_dtype"] == "float32", "Expected authored FP32 optimization")
++    need(
++        trainer["ckpt"]["weights"]["save_format"] == "safetensors"
++        and not trainer["ckpt"]["weights"].get("save_adapter_separately", False),
++        "Unsupported HF weight format or adapter export",
++    )
++    need(export.name == checkpoint.parent.name, "DCP/export step directories differ")
++    need((export / "STABLE").is_file(), "HF export is not STABLE")
++    checkpoint_files, checkpoint_stamps = inventory(checkpoint)
++    export_files, export_stamps = inventory(export)
++    model_config = read_json(export / "config.json")
++    need(
++        model_config.get("tie_word_embeddings") is False,
++        "Tied/unknown embeddings require explicit native conversion audit",
++    )
++    counters = inspect_counters(checkpoint, config_path)
++    metadata = FileSystemReader(checkpoint).read_metadata()
++    chunk_count = validate_chunk_coverage(metadata)
++    keys = metadata.state_dict_metadata
++    model_keys = {key for key in keys if key.startswith(MODEL)}
++    need(bool(model_keys), "No DCP model tensors")
++    parameters = {
++        row["key"].removeprefix(OPTIMIZER).removesuffix(".step")
++        for row in counters["records"]
++        if row["key"].startswith(OPTIMIZER) and row["key"].endswith(".step")
++    }
++    moments = {OPTIMIZER + name + suffix for name in parameters for suffix in (".exp_avg", ".exp_avg_sq")}
++    step_keys = {OPTIMIZER + name + ".step" for name in parameters}
++    optimizer_keys = {key for key in keys if key.startswith(OPTIMIZER)}
++    need(optimizer_keys == moments | step_keys, "Unsupported/missing/extra native AdamW tensor state")
++    need(
++        {MODEL + name for name in parameters} == model_keys,
++        "Optimizer membership must exactly cover saved model tensors; "
++        "missing optimizer state, persistent buffers and frozen saved tensors are unsupported",
++    )
++    need(
++        {key for key, value in keys.items() if isinstance(value, TensorStorageMetadata)}
++        == model_keys | moments | step_keys,
++        "Unexpected native checkpoint tensor namespace",
++    )
++    hf_map = hf_keys(export)
++    need(
++        {key.removeprefix(MODEL) for key in model_keys} == set(hf_map),
++        "Unsupported DCP/HF key conversion: missing="
++        + repr(sorted({key.removeprefix(MODEL) for key in model_keys} - set(hf_map)))
++        + " extra="
++        + repr(sorted(set(hf_map) - {key.removeprefix(MODEL) for key in model_keys})),
++    )
++    for key in model_keys | moments:
++        spec = keys[key]
++        need(
++            isinstance(spec, TensorStorageMetadata) and spec.properties.dtype == torch.float32,
++            "Unsupported DCP model/moment dtype: " + key,
++        )
++        if key in moments:
++            model_key = MODEL + key.removeprefix(OPTIMIZER).rsplit(".", 1)[0]
++            need(spec.size == keys[model_key].size, "Optimizer moment shape mismatch: " + key)
++    counts, layouts, failed = Counter(), Counter(), []
++    for key in sorted(model_keys):
++        value = load_one(checkpoint, metadata, key)
++        name = key.removeprefix(MODEL)
++        with safe_open(export / hf_map[name], framework="pt", device="cpu") as source:
++            exported = source.get_tensor(name)
++            row = {
++                "key": key,
++                "hf_key": name,
++                "hf_shard": hf_map[name],
++                "saved_dcp_chunks": len(keys[key].chunks),
++                "dcp": tensor_summary(value),
++                "hf": tensor_summary(exported),
++                **compare_bf16(value, exported),
++            }
++        row["passed"] = (
++            row["equal"]
++            and row["cast_nonfinite_elements"] == 0
++            and row["dcp"]["nonfinite_elements"] == row["hf"]["nonfinite_elements"] == 0
++        )
++        if not row["passed"]:
++            failed.append(key)
++        counts["model_tensors"] += 1
++        counts["model_elements"] += value.numel()
++        layouts["model:" + str(value.dtype) + ":" + repr(list(value.shape))] += 1
++        layouts["hf:" + str(exported.dtype) + ":" + repr(list(exported.shape))] += 1
++        emit(row)
++        del value, exported
++    for key in sorted(moments):
++        value = load_one(checkpoint, metadata, key)
++        row = {"key": key, "saved_dcp_chunks": len(keys[key].chunks), "dcp": tensor_summary(value)}
++        row["passed"] = row["dcp"]["nonfinite_elements"] == 0
++        if not row["passed"]:
++            failed.append(key)
++        counts["moment_tensors"] += 1
++        counts["moment_elements"] += value.numel()
++        layouts["moment:" + str(value.dtype) + ":" + repr(list(value.shape))] += 1
++        emit(row)
++        del value
++    check_stamps(checkpoint, checkpoint_files, checkpoint_stamps)
++    check_stamps(export, export_files, export_stamps)
++    need(
++        stamp(config_path) == config_stamp and config_path.read_bytes() == config_bytes,
++        "Authored config changed during audit",
++    )
++    return {
++        "status": "passed" if not failed else "failed",
++        "failed_tensors": failed,
++        "classification": "UNQUALIFIED_DIAGNOSTIC",
++        "counts": dict(counts),
++        "dtype_shape_counts": dict(layouts),
++        "optimizer_counters": counters,
++        "saved_tensor_chunks_verified": chunk_count,
++        "all_saved_model_tensors_have_optimizer_state": True,
++        "checkpoint_files": checkpoint_files,
++        "hf_export_files": export_files,
++        "config_sha256": hashlib.sha256(config_bytes).hexdigest(),
++        "torch_version": torch.__version__,
++        "safetensors_version": safetensors.__version__,
++        "host_byteorder": sys.byteorder,
++        "native_semantics_commit": "1d524660653065775b007bae53f09e24196da7c5",
++        "scope": "Complete model/moment finiteness and same-name HF BF16-cast byte checks, with outcomes in per-tensor records; native saved counters checked separately inside this report. Public DCP selective loading compatibility observed only for this inspection runtime. No native execution authentication, terminal shutdown, forward equivalence, tokenizer semantics or numerical trainer/sampler qualification.",
++        "release_eligible": False,
++        "descendant_reuse_allowed": False,
++    }
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    for name in ("checkpoint", "export", "config", "output"):
++        parser.add_argument("--" + name, type=Path, required=True)
++    args = parser.parse_args()
++    need(
++        not args.output.resolve().is_relative_to(args.checkpoint.resolve())
++        and not args.output.resolve().is_relative_to(args.export.resolve()),
++        "Keep audit outside model artifacts",
++    )
++    args.output.mkdir(parents=True, exist_ok=False)
++    record_count = 0
++    with (args.output / "tensor-records.jsonl").open("x") as records:
++
++        def emit(row):
++            nonlocal record_count
++            records.write(json.dumps(row, sort_keys=True, allow_nan=False) + "\n")
++            records.flush()
++            record_count += 1
++
++        try:
++            report = audit(args.checkpoint, args.export, args.config, emit)
++        except (Exception, CheckpointException) as error:
++            report = {
++                "status": "failed",
++                "error_type": type(error).__name__,
++                "error": str(error),
++                "completed_tensor_records": record_count,
++                "classification": "UNQUALIFIED_DIAGNOSTIC",
++                "release_eligible": False,
++                "descendant_reuse_allowed": False,
++            }
++    report["inspector_sha256"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
++    report["counter_inspector_sha256"] = hashlib.sha256(
++        Path(__file__).with_name("inspect_optimizer.py").read_bytes()
++    ).hexdigest()
++    with (args.output / "tensor-records.jsonl").open("rb") as stream:
++        report["tensor_records_sha256"] = hashlib.file_digest(stream, "sha256").hexdigest()
++    with (args.output / "report.json").open("x") as stream:
++        json.dump(report, stream, indent=2, allow_nan=False)
++        stream.write("\n")
++    print(
++        json.dumps(
++            {
++                key: value
++                for key, value in report.items()
++                if key not in {"optimizer_counters", "checkpoint_files", "hf_export_files", "dtype_shape_counts"}
++            }
++        )
++    )
++    return 0 if report["status"] == "passed" else 1
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/scripts/parity_diagnostics/checkpoint_audit/cpu_sharded_dcp_fixture.py b/scripts/parity_diagnostics/checkpoint_audit/cpu_sharded_dcp_fixture.py
+new file mode 100644
+index 0000000..f9580d0
+--- /dev/null
++++ b/scripts/parity_diagnostics/checkpoint_audit/cpu_sharded_dcp_fixture.py
+@@ -0,0 +1,13 @@
++"""Tiny two-process CPU DTensor/DCP producer for the local audit test."""
++
++import sys
++from pathlib import Path
++
++import torch.distributed as dist
++from test_audit_tensors import fixture
++
++dist.init_process_group("gloo")
++try:
++    fixture(Path(sys.argv[1]), distributed=True, sharded=True)
++finally:
++    dist.destroy_process_group()
+diff --git a/scripts/parity_diagnostics/checkpoint_audit/inspect_optimizer.py b/scripts/parity_diagnostics/checkpoint_audit/inspect_optimizer.py
+new file mode 100644
+index 0000000..2a8504f
+--- /dev/null
++++ b/scripts/parity_diagnostics/checkpoint_audit/inspect_optimizer.py
+@@ -0,0 +1,169 @@
++"""Inspect an owned Prime-RL AdamW DCP checkpoint without loading model tensors.
++
++This is counter/scheduler readback, not authentication or numerical qualification.
++Use only after the native process has stopped and the checkpoint is immutable.
++"""
++
++import argparse
++import hashlib
++import io
++import json
++import re
++import tomllib
++from pathlib import Path
++
++import torch
++from torch.distributed.checkpoint import FileSystemReader
++
++
++def need(condition, message):
++    if not condition:
++        raise ValueError(message)
++
++
++def sha(path):
++    with Path(path).open("rb") as stream:
++        return hashlib.file_digest(stream, "sha256").hexdigest()
++
++
++def inspect(checkpoint, config_path):
++    checkpoint, config_path = Path(checkpoint).resolve(), Path(config_path)
++    config = tomllib.loads(config_path.read_text())
++    trainer = config["trainer"]
++    steps = trainer["max_steps"]
++    need(type(steps) is int and steps > 0 and config["max_steps"] == steps, "Invalid update horizon")
++    need(trainer.get("max_concurrent_runs", 1) == 1, "Only single-run checkpoints supported")
++    need(trainer["optim"]["type"] == "adamw", "Only native AdamW counters supported")
++    need(trainer["ckpt"].get("resume_step") is None, "Resumed optimizer baseline requires a separate audit")
++    need(
++        trainer["scheduler"]["type"] == "cosine" and trainer["scheduler"]["warmup_steps"] == 0,
++        "This readback expects the authored no-warmup cosine schedule",
++    )
++    need(checkpoint.name == "trainer" and checkpoint.parent.name == f"step_{steps}", "Wrong final checkpoint path")
++    metadata_hash = sha(checkpoint / ".metadata")
++    metadata = FileSystemReader(checkpoint).read_metadata()
++    records, selected = [], {}
++    for index, info in metadata.storage_data.items():
++        relative = Path(info.relative_path)
++        path = checkpoint / relative
++        need(
++            not relative.is_absolute()
++            and ".." not in relative.parts
++            and not path.is_symlink()
++            and path.is_file()
++            and path.resolve().is_relative_to(checkpoint),
++            "Invalid/missing DCP storage file",
++        )
++        need(
++            type(info.offset) is int
++            and type(info.length) is int
++            and info.offset >= 0
++            and info.length > 0
++            and info.offset + info.length <= path.stat().st_size,
++            "Truncated/invalid DCP storage range",
++        )
++        name = index.fqn
++        counter = name.startswith("app.optimizers.state.") and name.endswith(".step")
++        if not (
++            counter
++            or name.startswith("app.progress.")
++            or name.startswith("app.scheduler.")
++            or name.startswith("app.optimizers.param_groups.")
++        ):
++            continue
++        need(name not in selected, "Unsupported duplicated scalar chunks")
++        with path.open("rb") as stream:
++            stream.seek(info.offset)
++            raw = stream.read(info.length)
++        need(len(raw) == info.length, "Truncated DCP scalar")
++        value = torch.load(io.BytesIO(raw), map_location="cpu", weights_only=True)
++        if isinstance(value, torch.Tensor):
++            need(value.numel() == 1, "Non-scalar optimizer counter")
++            value = value.item()
++        selected[name] = value
++        records.append(
++            {
++                "key": name,
++                "value": value,
++                "storage_file": relative.as_posix(),
++                "offset": info.offset,
++                "length": info.length,
++                "bytes_sha256": hashlib.sha256(raw).hexdigest(),
++            }
++        )
++    need(sha(checkpoint / ".metadata") == metadata_hash, "Checkpoint metadata changed during inspection")
++    counters = {
++        name.removeprefix("app.optimizers.state.").removesuffix(".step"): value
++        for name, value in selected.items()
++        if name.startswith("app.optimizers.state.") and name.endswith(".step")
++    }
++    groups = {
++        name: value
++        for name, value in selected.items()
++        if re.fullmatch(r"app\.optimizers\.param_groups\.\d+\.params", name)
++    }
++    need(bool(groups), "No native optimizer parameter groups")
++    need(
++        all(
++            isinstance(values, list) and values and all(isinstance(p, str) for p in values)
++            for values in groups.values()
++        ),
++        "Invalid native optimizer parameter groups",
++    )
++    parameters = [name for values in groups.values() for name in values]
++    need(len(parameters) == len(set(parameters)), "Duplicate optimizer parameter membership")
++    need(set(counters) == set(parameters), "Optimizer counters do not cover all parameter groups")
++    need(
++        all(type(value) in (int, float) and value == steps for value in counters.values()), "Optimizer counter mismatch"
++    )
++    need(selected.get("app.progress.step") == steps, "Progress step mismatch")
++    lr, min_lr = trainer["optim"]["lr"], trainer["scheduler"]["min_lr"]
++    expected = {
++        "T_max": steps,
++        "eta_min": min_lr,
++        "last_epoch": steps,
++        "_step_count": steps + 1,
++        "base_lrs": [lr] * len(groups),
++        "_last_lr": [min_lr] * len(groups),
++    }
++    for key, value in expected.items():
++        need(selected.get("app.scheduler." + key) == value, "Scheduler mismatch: " + key)
++    for name in groups:
++        prefix = name.removesuffix("params")
++        need(
++            selected.get(prefix + "lr") == min_lr and selected.get(prefix + "initial_lr") == lr,
++            "Optimizer learning rate mismatch",
++        )
++    return {
++        "classification": "UNQUALIFIED_DIAGNOSTIC",
++        "expected_updates": steps,
++        "optimizer_counter_count": len(counters),
++        "all_optimizer_counters_equal": steps,
++        "all_declared_optimizer_parameters_covered": True,
++        "full_checkpoint_stable_marker_present": (checkpoint.parent / "STABLE").is_file(),
++        "metadata_sha256": metadata_hash,
++        "config_sha256": sha(config_path),
++        "native_torch_version": torch.__version__,
++        "records": records,
++        "scope": "Native saved counters, progress and scheduler only; every referenced storage range exists. Single-run native DCP save does not write STABLE; require separate trainer/process terminal evidence. No full tensor content, finiteness, DCP-to-HF equivalence, terminal shutdown, producer authentication or numerical qualification.",
++        "release_eligible": False,
++        "descendant_reuse_allowed": False,
++    }
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--checkpoint", type=Path, required=True)
++    parser.add_argument("--config", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    args = parser.parse_args()
++    report = inspect(args.checkpoint, args.config)
++    report["inspector_sha256"] = sha(__file__)
++    with args.output.open("x") as stream:
++        json.dump(report, stream, indent=2, allow_nan=False)
++        stream.write("\n")
++    print(json.dumps({key: value for key, value in report.items() if key != "records"}))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/parity_diagnostics/checkpoint_audit/test_audit_tensors.py b/scripts/parity_diagnostics/checkpoint_audit/test_audit_tensors.py
+new file mode 100644
+index 0000000..4d1d897
+--- /dev/null
++++ b/scripts/parity_diagnostics/checkpoint_audit/test_audit_tensors.py
+@@ -0,0 +1,379 @@
++import json
++import pickle
++import subprocess
++import sys
++from pathlib import Path
++
++import audit_tensors
++import pytest
++import torch
++from safetensors.torch import save_file
++from torch.distributed.checkpoint import save
++from torch.distributed.checkpoint.metadata import ChunkStorageMetadata, MetadataIndex
++from torch.distributed.checkpoint.state_dict import get_state_dict
++
++
++def fixture(
++    tmp_path, change_state=lambda app: None, change_export=lambda values: None, sharded=False, distributed=False
++):
++    torch.manual_seed(1)
++    model = torch.nn.Linear(3, 2)
++    optimizer = torch.optim.AdamW(model.parameters(), lr=4e-7)
++    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=7, eta_min=1.5e-7)
++    for _ in range(7):
++        model(torch.ones(1, 3)).sum().backward()
++        optimizer.step()
++        optimizer.zero_grad()
++        scheduler.step()
++    weights, optimizers = get_state_dict(model, [optimizer])
++    exported = {key: value.to(torch.bfloat16).clone() for key, value in weights.items()}
++    app = {"model": weights, "optimizers": optimizers, "scheduler": scheduler.state_dict(), "progress": {"step": 7}}
++    change_state(app)
++    change_export(exported)
++    if distributed:
++        from torch.distributed.device_mesh import init_device_mesh
++        from torch.distributed.tensor import Shard, distribute_tensor
++
++        mesh = init_device_mesh("cpu", (torch.distributed.get_world_size(),))
++        for name, value in app["model"].items():
++            app["model"][name] = distribute_tensor(value, mesh, [Shard(0)])
++        for state in app["optimizers"]["state"].values():
++            for name in ("exp_avg", "exp_avg_sq"):
++                state[name] = distribute_tensor(state[name], mesh, [Shard(0)])
++    checkpoint = tmp_path / "checkpoints/step_7/trainer"
++    save({"app": app}, checkpoint_id=checkpoint)
++    export = tmp_path / "weights/step_7"
++    config = tmp_path / "rl.toml"
++    if distributed and torch.distributed.get_rank() != 0:
++        return checkpoint, export, config
++    export.mkdir(parents=True)
++    if sharded:
++        mapping = {}
++        for index, (name, value) in enumerate(exported.items(), 1):
++            filename = f"model-{index:05d}-of-{len(exported):05d}.safetensors"
++            save_file({name: value}, export / filename)
++            mapping[name] = filename
++        (export / "model.safetensors.index.json").write_text(json.dumps({"weight_map": mapping}))
++    else:
++        save_file(exported, export / "model.safetensors")
++    (export / "STABLE").touch()
++    (export / "config.json").write_text(json.dumps({"tie_word_embeddings": False, "model_type": "cpu-fixture"}))
++    config.write_text("""max_steps = 7
++[trainer]
++max_steps = 7
++[trainer.model]
++impl = "hf"
++optimization_dtype = "float32"
++[trainer.optim]
++type = "adamw"
++lr = 4e-7
++[trainer.ckpt]
++weights_only = false
++[trainer.ckpt.weights]
++save_format = "safetensors"
++save_adapter_separately = false
++[trainer.scheduler]
++type = "cosine"
++warmup_steps = 0
++min_lr = 1.5e-7
++""")
++    return checkpoint, export, config
++
++
++@pytest.mark.parametrize("sharded", [False, True])
++def test_real_dcp_exact_export_complete_moments_and_selective_reads(tmp_path, monkeypatch, sharded):
++    checkpoint, export, config = fixture(tmp_path, sharded=sharded)
++    read_keys = []
++    original = audit_tensors.load_one
++
++    def observed(*args):
++        read_keys.append(args[2])
++        return original(*args)
++
++    monkeypatch.setattr(audit_tensors, "load_one", observed)
++    rows = []
++    report = audit_tensors.audit(checkpoint, export, config, rows.append)
++    assert report["status"] == "passed"
++    assert report["counts"] == {"model_tensors": 2, "model_elements": 8, "moment_tensors": 4, "moment_elements": 16}
++    assert len(read_keys) == len(set(read_keys)) == len(rows) == 6
++    assert all(name.startswith(("app.model.", "app.optimizers.state.")) for name in read_keys)
++    assert all(row["passed"] for row in rows)
++    assert all(row["comparison"] == "exact_contiguous_bytes_after_native_bfloat16_cast" for row in rows if "hf" in row)
++    assert report["release_eligible"] is report["descendant_reuse_allowed"] is False
++
++
++@pytest.mark.parametrize("fault", ["model_nan", "model_inf", "exp_avg_nan", "exp_avg_sq_inf", "cast_overflow"])
++def test_nonfinite_model_moments_and_casts_fail(tmp_path, fault):
++    def change(app):
++        if fault.startswith("model_"):
++            app["model"]["weight"][0, 0] = float(fault.removeprefix("model_"))
++        elif fault == "cast_overflow":
++            app["model"]["weight"][0, 0] = torch.finfo(torch.float32).max
++        else:
++            key, value = fault.rsplit("_", 1)
++            app["optimizers"]["state"]["weight"][key][0, 0] = float(value)
++
++    checkpoint, export, config = fixture(tmp_path, change_state=change)
++    rows = []
++    report = audit_tensors.audit(checkpoint, export, config, rows.append)
++    assert report["status"] == "failed"
++    assert report["failed_tensors"]
++    assert len(rows) == 6
++
++
++def test_signed_zero_is_a_real_byte_difference(tmp_path):
++    def change(app):
++        app["model"]["weight"][0, 0] = -0.0
++
++    def hf(values):
++        values["weight"][0, 0] = 0.0
++
++    args = fixture(tmp_path, change_state=change, change_export=hf)
++    rows = []
++    report = audit_tensors.audit(*args, rows.append)
++    row = next(row for row in rows if row["key"] == "app.model.weight")
++    assert row["different_bytes"] == 1
++    assert report["status"] == "failed"
++
++
++@pytest.mark.parametrize("fault", ["wrong_value", "hf_nan", "missing_key", "extra_key", "wrong_shape", "wrong_dtype"])
++def test_bad_hf_payload_refused(tmp_path, fault):
++    def change(values):
++        if fault == "wrong_value":
++            values["weight"][0, 0] += 1
++        elif fault == "hf_nan":
++            values["weight"][0, 0] = float("nan")
++        elif fault == "missing_key":
++            del values["bias"]
++        elif fault == "extra_key":
++            values["extra"] = torch.ones(1, dtype=torch.bfloat16)
++        elif fault == "wrong_shape":
++            values["weight"] = values["weight"].flatten()
++        else:
++            values["weight"] = values["weight"].float()
++
++    args = fixture(tmp_path, change_export=change)
++    if fault in {"wrong_value", "hf_nan"}:
++        assert audit_tensors.audit(*args, lambda row: None)["status"] == "failed"
++    else:
++        with pytest.raises(ValueError):
++            audit_tensors.audit(*args, lambda row: None)
++
++
++@pytest.mark.parametrize("fault", ["missing_moment", "extra_moment", "moment_shape", "moment_dtype", "foreign_tensor"])
++def test_unexpected_dcp_state_refused(tmp_path, fault):
++    def change(app):
++        state = app["optimizers"]["state"]["weight"]
++        if fault == "missing_moment":
++            del state["exp_avg"]
++        elif fault == "extra_moment":
++            state["max_exp_avg_sq"] = state["exp_avg_sq"].clone()
++        elif fault == "moment_shape":
++            state["exp_avg"] = state["exp_avg"].flatten()
++        elif fault == "moment_dtype":
++            state["exp_avg"] = state["exp_avg"].bfloat16()
++        else:
++            app["foreign"] = torch.ones(1)
++
++    args = fixture(tmp_path, change_state=change)
++    with pytest.raises(ValueError):
++        audit_tensors.audit(*args, lambda row: None)
++
++
++@pytest.mark.parametrize(
++    "fault", ["missing_stable", "tied_weights", "wrong_index", "missing_shard", "duplicate_tensor"]
++)
++def test_hf_artifact_layout_refused(tmp_path, fault):
++    checkpoint, export, config = fixture(tmp_path, sharded=True)
++    if fault == "missing_stable":
++        (export / "STABLE").unlink()
++    elif fault == "tied_weights":
++        (export / "config.json").write_text('{"tie_word_embeddings":true}')
++    elif fault == "wrong_index":
++        (export / "model.safetensors.index.json").write_text(
++            '{"weight_map":{"foreign":"model-00001-of-00002.safetensors","bias":"model-00002-of-00002.safetensors"}}'
++        )
++    elif fault == "missing_shard":
++        next(export.glob("*.safetensors")).unlink()
++    else:
++        save_file({"weight": torch.zeros(2, 3, dtype=torch.bfloat16)}, export / "model-00002-of-00002.safetensors")
++    with pytest.raises(ValueError):
++        audit_tensors.audit(checkpoint, export, config, lambda row: None)
++
++
++def test_changed_inputs_detected_after_tensor_read(tmp_path):
++    checkpoint, export, config = fixture(tmp_path)
++    changed = False
++
++    def emit(row):
++        nonlocal changed
++        if not changed:
++            with (export / "config.json").open("a") as stream:
++                stream.write("\n")
++            changed = True
++
++    with pytest.raises(ValueError, match="changed during audit"):
++        audit_tensors.audit(checkpoint, export, config, emit)
++
++
++def test_failed_cli_preserves_complete_tensor_records(tmp_path):
++    def change(app):
++        app["optimizers"]["state"]["weight"]["exp_avg"][0, 0] = float("nan")
++
++    checkpoint, export, config = fixture(tmp_path, change_state=change)
++    output = tmp_path / "audit"
++    result = subprocess.run(
++        [
++            sys.executable,
++            "-B",
++            str(Path(audit_tensors.__file__)),
++            "--checkpoint",
++            str(checkpoint),
++            "--export",
++            str(export),
++            "--config",
++            str(config),
++            "--output",
++            str(output),
++        ],
++        capture_output=True,
++        text=True,
++    )
++    assert result.returncode == 1, result.stderr
++    report = json.loads((output / "report.json").read_text())
++    assert report["status"] == "failed"
++    assert report["failed_tensors"] == ["app.optimizers.state.weight.exp_avg"]
++    assert len((output / "tensor-records.jsonl").read_text().splitlines()) == 6
++
++
++def test_actual_two_rank_cpu_dcp_reconstructs_exact_hf_export(tmp_path):
++    worker = Path(__file__).with_name("cpu_sharded_dcp_fixture.py")
++    result = subprocess.run(
++        [
++            sys.executable,
++            "-B",
++            "-m",
++            "torch.distributed.run",
++            "--standalone",
++            "--nproc_per_node=2",
++            str(worker),
++            str(tmp_path),
++        ],
++        capture_output=True,
++        text=True,
++        timeout=60,
++    )
++    assert result.returncode == 0, result.stdout + result.stderr
++    checkpoint = tmp_path / "checkpoints/step_7/trainer"
++    metadata = audit_tensors.FileSystemReader(checkpoint).read_metadata()
++    assert len(metadata.state_dict_metadata["app.model.weight"].chunks) == 2
++    rows = []
++    report = audit_tensors.audit(checkpoint, tmp_path / "weights/step_7", tmp_path / "rl.toml", rows.append)
++    assert report["status"] == "passed"
++    assert len(rows) == 6 and all(row["passed"] for row in rows)
++
++
++def test_native_corrupt_moment_error_retains_failed_report(tmp_path):
++    checkpoint, export, config = fixture(tmp_path)
++    metadata = audit_tensors.FileSystemReader(checkpoint).read_metadata()
++    storage = next(
++        info for index, info in metadata.storage_data.items() if index.fqn == "app.optimizers.state.weight.exp_avg"
++    )
++    with (checkpoint / storage.relative_path).open("r+b") as stream:
++        stream.seek(storage.offset)
++        stream.write(b"\x00" * storage.length)
++    output = tmp_path / "audit-corrupt"
++    result = subprocess.run(
++        [
++            sys.executable,
++            "-B",
++            str(Path(audit_tensors.__file__)),
++            "--checkpoint",
++            str(checkpoint),
++            "--export",
++            str(export),
++            "--config",
++            str(config),
++            "--output",
++            str(output),
++        ],
++        capture_output=True,
++        text=True,
++    )
++    assert result.returncode == 1, result.stderr
++    report = json.loads((output / "report.json").read_text())
++    assert report["status"] == "failed"
++    assert report["error_type"] == "CheckpointException"
++    assert report["completed_tensor_records"] == 4
++    assert len((output / "tensor-records.jsonl").read_text().splitlines()) == 4
++
++
++@pytest.mark.parametrize(
++    "key",
++    [
++        "app.model.weight",
++        "app.optimizers.state.weight.exp_avg",
++        "app.optimizers.state.weight.exp_avg_sq",
++        "app.optimizers.state.weight.step",
++    ],
++)
++def test_real_dcp_missing_all_chunk_and_storage_records_refused(tmp_path, key):
++    args = fixture(tmp_path)
++    checkpoint = args[0]
++    metadata = audit_tensors.FileSystemReader(checkpoint).read_metadata()
++    metadata.state_dict_metadata[key].chunks.clear()
++    metadata.storage_data = {index: value for index, value in metadata.storage_data.items() if index.fqn != key}
++    (checkpoint / ".metadata").write_bytes(pickle.dumps(metadata))
++    with pytest.raises(ValueError):
++        audit_tensors.audit(*args, lambda row: None)
++
++
++@pytest.mark.parametrize(
++    "fault",
++    [
++        "no_chunks",
++        "hole",
++        "overlap",
++        "out_of_bounds",
++        "duplicate",
++        "dimensions",
++        "missing_storage",
++        "extra_storage",
++        "wrong_offset",
++        "missing_offset",
++    ],
++)
++def test_real_dcp_malformed_chunk_geometry_or_storage_refused(tmp_path, fault):
++    args = fixture(tmp_path)
++    checkpoint = args[0]
++    metadata = audit_tensors.FileSystemReader(checkpoint).read_metadata()
++    key = "app.optimizers.state.weight.exp_avg"
++    spec = metadata.state_dict_metadata[key]
++    index, storage = next((index, value) for index, value in metadata.storage_data.items() if index.fqn == key)
++    if fault == "no_chunks":
++        spec.chunks.clear()
++    elif fault == "hole":
++        spec.chunks[0].sizes = torch.Size([1, 3])
++    elif fault == "overlap":
++        spec.chunks = [
++            ChunkStorageMetadata(torch.Size([0, 0]), torch.Size([2, 2])),
++            ChunkStorageMetadata(torch.Size([1, 1]), torch.Size([1, 2])),
++        ]
++        metadata.storage_data[MetadataIndex(key, [1, 1])] = storage
++    elif fault == "out_of_bounds":
++        spec.chunks[0].sizes = torch.Size([3, 3])
++    elif fault == "duplicate":
++        spec.chunks.append(spec.chunks[0])
++    elif fault == "dimensions":
++        spec.chunks[0].sizes = torch.Size([6])
++        spec.chunks[0].offsets = torch.Size([0])
++    elif fault == "missing_storage":
++        del metadata.storage_data[index]
++    elif fault == "extra_storage":
++        metadata.storage_data[MetadataIndex(key, [1, 0])] = storage
++    else:
++        del metadata.storage_data[index]
++        metadata.storage_data[MetadataIndex(key, [1, 0] if fault == "wrong_offset" else None)] = storage
++    (checkpoint / ".metadata").write_bytes(pickle.dumps(metadata))
++    with pytest.raises(ValueError):
++        audit_tensors.audit(*args, lambda row: None)
+diff --git a/scripts/parity_diagnostics/checkpoint_audit/test_inspect_optimizer.py b/scripts/parity_diagnostics/checkpoint_audit/test_inspect_optimizer.py
+new file mode 100644
+index 0000000..5fa94ea
+--- /dev/null
++++ b/scripts/parity_diagnostics/checkpoint_audit/test_inspect_optimizer.py
+@@ -0,0 +1,108 @@
++"""Real tiny CPU DCP files exercise the scalar reader and its refusal paths."""
++
++import pytest
++import torch
++from inspect_optimizer import inspect
++from torch.distributed.checkpoint import save
++from torch.distributed.checkpoint.state_dict import get_state_dict
++
++
++def checkpoint(tmp_path, change=lambda state: None):
++    model = torch.nn.Linear(2, 2)
++    optimizer = torch.optim.AdamW(model.parameters(), lr=4e-7)
++    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=7, eta_min=1.5e-7)
++    for _ in range(7):
++        model(torch.ones(1, 2)).sum().backward()
++        optimizer.step()
++        optimizer.zero_grad()
++        scheduler.step()
++    weights, optimizers = get_state_dict(model, [optimizer])
++    state = {
++        "app": {
++            "model": weights,
++            "optimizers": optimizers,
++            "scheduler": scheduler.state_dict(),
++            "progress": {"step": 7},
++        }
++    }
++    change(state)
++    target = tmp_path / "checkpoints" / "step_7" / "trainer"
++    save(state, checkpoint_id=target)
++    config = tmp_path / "rl.toml"
++    config.write_text("""max_steps = 7
++[trainer]
++max_steps = 7
++[trainer.optim]
++type = "adamw"
++lr = 4e-7
++[trainer.ckpt]
++weights_only = false
++[trainer.scheduler]
++type = "cosine"
++warmup_steps = 0
++min_lr = 1.5e-7
++""")
++    return target, config
++
++
++def test_seven_actual_cpu_updates_and_no_model_tensor_read(tmp_path):
++    target, config = checkpoint(tmp_path)
++    report = inspect(target, config)
++    assert report["all_optimizer_counters_equal"] == 7
++    assert report["optimizer_counter_count"] == 2
++    assert report["all_declared_optimizer_parameters_covered"] is True
++    assert report["full_checkpoint_stable_marker_present"] is False
++    assert not any(row["key"].startswith("app.model.") for row in report["records"])
++    assert report["classification"] == "UNQUALIFIED_DIAGNOSTIC"
++    assert report["release_eligible"] is report["descendant_reuse_allowed"] is False
++
++
++@pytest.mark.parametrize("value", [6.0, 8.0, float("nan"), float("inf"), torch.tensor([7.0, 7.0])])
++def test_partial_nonfinite_and_nonscalar_counter_refused(tmp_path, value):
++    def change(state):
++        state["app"]["optimizers"]["state"]["weight"]["step"] = torch.as_tensor(value)
++
++    target, config = checkpoint(tmp_path, change)
++    with pytest.raises(ValueError, match="counter"):
++        inspect(target, config)
++
++
++@pytest.mark.parametrize(
++    "fault", ["counter_missing", "extra_counter", "member_missing", "duplicated_member", "scheduler", "progress"]
++)
++def test_inconsistent_saved_state_refused(tmp_path, fault):
++    def change(state):
++        app = state["app"]
++        optimizers = app["optimizers"]
++        if fault == "counter_missing":
++            del optimizers["state"]["bias"]["step"]
++        elif fault == "extra_counter":
++            optimizers["state"]["foreign"] = {"step": torch.tensor(7.0)}
++        elif fault == "member_missing":
++            optimizers["param_groups"][0]["params"].remove("bias")
++        elif fault == "duplicated_member":
++            optimizers["param_groups"][0]["params"].append("bias")
++        elif fault == "scheduler":
++            app["scheduler"]["last_epoch"] = 6
++        elif fault == "progress":
++            app["progress"]["step"] = 6
++
++    target, config = checkpoint(tmp_path, change)
++    with pytest.raises(ValueError):
++        inspect(target, config)
++
++
++@pytest.mark.parametrize("fault", ["missing_shard", "partial_shard", "missing_metadata"])
++def test_incomplete_checkpoint_refused(tmp_path, fault):
++    target, config = checkpoint(tmp_path)
++    if fault == "missing_metadata":
++        (target / ".metadata").unlink()
++    else:
++        shard = next(target.glob("*.distcp"))
++        if fault == "missing_shard":
++            shard.unlink()
++        else:
++            with shard.open("r+b") as stream:
++                stream.truncate(shard.stat().st_size - 1)
++    with pytest.raises((ValueError, FileNotFoundError)):
++        inspect(target, config)
+diff --git a/scripts/parity_diagnostics/checkpoint_audit/test_optimizer_coverage.py b/scripts/parity_diagnostics/checkpoint_audit/test_optimizer_coverage.py
+new file mode 100644
+index 0000000..fd09704
+--- /dev/null
++++ b/scripts/parity_diagnostics/checkpoint_audit/test_optimizer_coverage.py
+@@ -0,0 +1,35 @@
++"""A finite exported tensor does not establish that the optimizer trained it."""
++
++import audit_tensors
++import pytest
++import torch
++from test_audit_tensors import fixture
++
++
++def test_omitted_parameter_with_valid_remaining_counters_is_rejected(tmp_path):
++    def omit_bias(app):
++        del app["optimizers"]["state"]["bias"]
++        app["optimizers"]["param_groups"][0]["params"].remove("bias")
++
++    args = fixture(tmp_path, change_state=omit_bias)
++    with pytest.raises(ValueError, match="Optimizer membership must exactly cover"):
++        audit_tensors.audit(*args, lambda row: None)
++
++
++def test_persistent_buffer_requires_a_separate_typed_audit(tmp_path):
++    def add_buffer(app):
++        app["model"]["persistent_buffer"] = torch.ones(2)
++
++    def export_buffer(values):
++        values["persistent_buffer"] = torch.ones(2, dtype=torch.bfloat16)
++
++    args = fixture(tmp_path, change_state=add_buffer, change_export=export_buffer)
++    with pytest.raises(ValueError, match="persistent buffers and frozen saved tensors are unsupported"):
++        audit_tensors.audit(*args, lambda row: None)
++
++
++def test_success_explicitly_states_model_optimizer_coverage(tmp_path):
++    result = audit_tensors.audit(*fixture(tmp_path), lambda row: None)
++    assert result["all_saved_model_tensors_have_optimizer_state"] is True
++    assert result["release_eligible"] is False
++    assert result["descendant_reuse_allowed"] is False
+diff --git a/scripts/parity_diagnostics/checkpoint_audit/test_saved_chunks.py b/scripts/parity_diagnostics/checkpoint_audit/test_saved_chunks.py
+new file mode 100644
+index 0000000..ad17d69
+--- /dev/null
++++ b/scripts/parity_diagnostics/checkpoint_audit/test_saved_chunks.py
+@@ -0,0 +1,67 @@
++import pickle
++
++import audit_tensors
++import pytest
++import torch
++from test_audit_tensors import fixture
++from torch.distributed.checkpoint import FileSystemReader
++from torch.distributed.checkpoint.metadata import ChunkStorageMetadata, MetadataIndex
++
++
++def test_original_real_missing_moment_reproduction_is_now_refused(tmp_path):
++    checkpoint, export, config = fixture(tmp_path)
++    path = checkpoint / ".metadata"
++    with path.open("rb") as stream:
++        metadata = pickle.load(stream)
++    key = "app.optimizers.state.weight.exp_avg"
++    metadata.state_dict_metadata[key].chunks = []
++    metadata.storage_data = {index: value for index, value in metadata.storage_data.items() if index.fqn != key}
++    with path.open("wb") as stream:
++        pickle.dump(metadata, stream)
++    with pytest.raises(ValueError, match="metadata/storage key population differs|no saved chunks"):
++        audit_tensors.audit(checkpoint, export, config, lambda row: None)
++
++
++def test_native_no_write_cannot_report_finite_tensors(tmp_path, monkeypatch):
++    args = fixture(tmp_path)
++    monkeypatch.setattr(audit_tensors, "load", lambda *args, **kwargs: None)
++    rows = []
++    report = audit_tensors.audit(*args, rows.append)
++    assert report["status"] == "failed"
++    assert len(report["failed_tensors"]) == len(rows) == 6
++    assert all(row["dcp"]["nonfinite_elements"] == row["dcp"]["elements"] for row in rows)
++
++
++def test_general_three_dimensional_chunk_partition_is_supported(tmp_path):
++    checkpoint, _, _ = fixture(tmp_path)
++    metadata = FileSystemReader(checkpoint).read_metadata()
++    key = "app.optimizers.state.weight.exp_avg"
++    spec = metadata.state_dict_metadata[key]
++    old = next(value for index, value in metadata.storage_data.items() if index.fqn == key)
++    metadata.storage_data = {index: value for index, value in metadata.storage_data.items() if index.fqn != key}
++    spec.size = torch.Size([4, 3, 6])
++    spec.chunks = [
++        ChunkStorageMetadata(offsets=torch.Size([a, 0, b]), sizes=torch.Size([2, 3, 3])) for a in (0, 2) for b in (0, 3)
++    ]
++    for number, chunk in enumerate(spec.chunks):
++        metadata.storage_data[MetadataIndex(key, chunk.offsets, number)] = old
++    assert audit_tensors.validate_chunk_coverage(metadata) > 4
++    spec.chunks[0].sizes = torch.Size([2, 3, 4])
++    with pytest.raises(ValueError, match="Overlapping saved chunks"):
++        audit_tensors.validate_chunk_coverage(metadata)
++
++
++def test_late_directory_symlink_is_refused_even_without_extra_files(tmp_path):
++    checkpoint, export, config = fixture(tmp_path)
++    empty = tmp_path / "empty"
++    empty.mkdir()
++    changed = False
++
++    def emit(row):
++        nonlocal changed
++        if not changed:
++            (export / "late-empty-directory").symlink_to(empty, target_is_directory=True)
++            changed = True
++
++    with pytest.raises(ValueError, match="Symlink added during audit"):
++        audit_tensors.audit(checkpoint, export, config, emit)
+diff --git a/skills/training/monitor-run/SKILL.md b/skills/training/monitor-run/SKILL.md
+index 83a0fde..a980194 100644
+--- a/skills/training/monitor-run/SKILL.md
++++ b/skills/training/monitor-run/SKILL.md
+@@ -36,6 +36,14 @@ Default cadence: **1 hour** (researcher can override). At each check-in:
+ 
+ In W&B, each project auto-gets an **"overview" saved view** (train / eval / stability / performance sections) on its first run — use it for a quick check instead of the auto-generated default workspace.
+ 
++### Inspecting a completed checkpoint
++
++After the training processes have stopped and the checkpoint is immutable, use the
++[CPU checkpoint audit](../../../scripts/parity_diagnostics/checkpoint_audit/README.md)
++to check supported AdamW DCP checkpoints and their HF exports. Retain the report
++and per-tensor records; a passing artifact audit does not establish training or
++trainer/sampler numerical qualification.
++
+ ### Restarting a run
+ 
+ **Never restart unless the researcher explicitly asked.** Confirm the exact restart command and the conditions that warrant one.

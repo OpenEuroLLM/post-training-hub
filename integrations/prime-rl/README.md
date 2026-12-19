@@ -46,6 +46,11 @@ The optional [ordinary RL observer](ORDINARY_RL_OBSERVATION.md) checks whether
 samples from a reloaded trainer broadcast reach the trainer. Its 56 CPU tests
 pass; live GPU integration and optimizer completion need separate evidence.
 
+After training stops, the native [CPU checkpoint audit](CHECKPOINT_AUDIT.md)
+checks supported saved optimizer state and HF exports. Its 64 CPU tests include
+missing-state failures and distributed checkpoint reconstruction. Artifact
+checks remain separate from successful training and numerical qualification.
+
 For numerical failures, the [attention diagnostic](ATTENTION_DIAGNOSTIC.md)
 captures actual operands and requires exact native replay before comparing
 kernels. [TensorWave capture and replay passed](../../qualification/prime_rl/tensorwave/ATTENTION_DIAGNOSTIC_20261218.md);

@@ -28,6 +28,13 @@ counter measures dispatcher activity, not the consumed policy-version gap.
 Neither observation changes the failed result or the separate same-weight
 parity failures.
 
+The [CPU checkpoint auditor](../integrations/prime-rl/CHECKPOINT_AUDIT.md) is now a
+reusable native tool, with 64 passing CPU checks and successful CLI execution
+outside its checkout. It rejects a model tensor missing from optimizer state,
+checks complete saved chunks, and compares the HF export against the saved model.
+The helper correction passed independent and Opus review. It has not audited
+an actual site checkpoint from this failed attempt.
+
 The assembled `df06bf8` Prime-RL candidate completed TensorWave full-model
 capture, reload and attention replay. **All three numerical parity phases still
 fail the original per-case limits.** Direct comparison finds different layer-0
