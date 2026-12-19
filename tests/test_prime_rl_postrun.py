@@ -463,3 +463,13 @@ def test_evaluation_cannot_rewrite_accepted_readback(readback_case, target):
     with pytest.raises(HubError, match="changed"):
         postrun.run_postrun(**readback_case["options"])
     assert not (readback_case["options"]["output"] / "result.json").exists()
+
+
+def test_readback_retention_rejects_lexical_parent_traversal(tmp_path):
+    root = tmp_path / "readback"
+    root.mkdir()
+    outside = tmp_path / "outside.json"
+    outside.write_text("{}")
+    pin = {"path": str(root / ".." / outside.name), "sha256": bytes_digest(outside.read_bytes())[7:]}
+    with pytest.raises(HubError, match="inside"):
+        postrun._retained(root, pin)

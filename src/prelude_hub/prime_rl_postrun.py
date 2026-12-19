@@ -130,7 +130,7 @@ def _native_digest(value):
 
 def _retained(root, pin):
     path = Path(pin["path"])
-    _need(path.is_absolute() and path.is_relative_to(root)
+    _need(path.is_absolute() and path == path.resolve() and path.is_relative_to(root.resolve())
           and all(not item.is_symlink() for item in (path, *path.parents)),
           "Sampler readback evidence must remain inside its fresh output directory.")
     entry = file_entry(path)

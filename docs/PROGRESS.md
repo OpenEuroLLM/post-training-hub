@@ -8,7 +8,7 @@ A required final sampler-readback stage now connects FP32 postrun checkpoint
 audit to evaluation through the existing execution port. Its local subprocess
 and fake-Slurm tests reject wrong source/generation, altered tensor records,
 stale or broken journals, incomplete cleanup and missing FP32 stage inputs.
-All 99 focused tests pass with full statement and branch coverage of the postrun
+All 100 focused tests pass with full statement and branch coverage of the postrun
 module. Native GPU execution and final independent integration review remain
 pending; evaluator runtime verification and diagnostic restrictions are unchanged.
 
