@@ -90,6 +90,12 @@ def _split(stage, argv):
     return argv[:candidates[0]], argv[candidates[0]:]
 
 
+def _container_destination(value):
+    _need(Path(value).is_absolute() and value == os.path.normpath(value) and not value.startswith("//"),
+          "Use a canonical absolute container destination: one leading slash, no '.', '..', repeated or trailing separators: " + value)
+    return Path(value)
+
+
 def _runtime_files(prefix, interpreter, manifest, stage_directory):
     _need(prefix and Path(prefix[0]).is_absolute(), "Runtime command needs an explicit executable.")
     _need(not any("=" not in token and Path(token).name in {"apptainer", "singularity"} for token in prefix[1:]),
@@ -132,12 +138,14 @@ def _runtime_files(prefix, interpreter, manifest, stage_directory):
                     for binding in value.split(","):
                         paths = binding.split(":")
                         _need(1 <= len(paths) <= 3 and all(Path(path).is_absolute() for path in paths[:2]), "Use absolute container bind paths.")
-                        binds.append((Path(os.path.normpath(paths[1] if len(paths) > 1 else paths[0])), Path(paths[0])))
+                        binds.append((_container_destination(paths[1] if len(paths) > 1 else paths[0]), Path(paths[0])))
                         if option == "--home":
                             fresh_home = Path(stage_directory) / "runtime/home"
                             _need(len(paths) == 2 and Path(paths[0]).resolve() == fresh_home.resolve(),
                                   "Container --home must explicitly bind this fresh stage's runtime/home to an absolute target.")
                             homes.append(paths[1])
+                else:
+                    _container_destination(value)  # --pwd is also in the container namespace.
             index += 1
         _need(index < len(prefix) and Path(prefix[index]).is_absolute(), "Container image needs an explicit absolute path.")
         _owned(prefix[index], manifest)
@@ -217,12 +225,18 @@ def _environment(stage, directory, inherited, simulation, *, expected_environmen
         _need(len([value for value in assigned.split(",") if value]) == (0 if stage == "audit" else 1),
               "Audit uses zero GPUs; readback and evaluation require one assigned GPU.")
         _need(stage == "audit" or any(selectors.values()), "GPU stage lacks inherited scheduler visibility.")
+    overwritten = {*_cache_environment(directory), "PYTHONDONTWRITEBYTECODE", "PYTHONNOUSERSITE", "HUB_POSTRUN_INPUTS_SHA256"} - {"HOME"}
     for key in inherited:
         _need(not any(key == prefix + name for prefix in ("APPTAINERENV_", "SINGULARITYENV_") for name in (*_SELECTORS, "SLURM_JOB_ID", "SLURM_STEP_ID")),
               "Preconfigured container variables cannot replace scheduler visibility.")
-        _need(key not in {prefix + name for prefix in ("APPTAINER_", "SINGULARITY_") for name in ("BIND", "BINDPATH", "HOME", "MOUNT")}
-              and key not in {"APPTAINERENV_HOME", "SINGULARITYENV_HOME"},
-              "Inherited container home/mount settings are unsupported; declare explicit runtime bindings: " + key)
+        if key.startswith(("APPTAINER_", "SINGULARITY_")):
+            # Host image-tool cache/temp locations do not qualify any inner training cache.
+            _need(key.split("_", 1)[1] in {"CACHEDIR", "TMPDIR"},
+                  "Unsupported inherited container setting " + key + "; declare supported settings explicitly in the runtime profile.")
+            _need(Path(inherited[key]).is_absolute(), "Inherited container image cache/temp paths must be absolute: " + key)
+        if key.startswith(("APPTAINERENV_", "SINGULARITYENV_")):
+            _need(key.split("ENV_", 1)[1] in overwritten,
+                  "Unsupported inherited container forwarding " + key + "; declare supported settings explicitly in the runtime profile.")
     environment = dict(inherited)
     dynamic = {key: value for key, value in inherited.items() if key.startswith("SLURM_") or key in _SELECTORS}
     if stage == "audit":

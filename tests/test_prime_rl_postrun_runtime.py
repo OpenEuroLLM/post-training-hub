@@ -494,6 +494,10 @@ def test_outer_runtime_can_be_executed_with_plain_python_and_fresh_inputs(
     "APPTAINER_BIND", "APPTAINER_BINDPATH", "APPTAINER_HOME", "APPTAINER_MOUNT",
     "SINGULARITY_BIND", "SINGULARITY_BINDPATH", "SINGULARITY_HOME", "SINGULARITY_MOUNT",
     "APPTAINERENV_HOME", "SINGULARITYENV_HOME",
+    *(prefix + suffix for prefix in ("APPTAINER_", "SINGULARITY_") for suffix in (
+        "FUSESPEC", "OVERLAY", "NO_HOME", "NO_MOUNT", "SCRATCH", "WORKDIR", "CONTAIN", "CONTAINALL", "ENV_FILE", "UNKNOWN_FUTURE_KNOB")),
+    *(prefix + suffix for prefix in ("APPTAINERENV_", "SINGULARITYENV_") for suffix in (
+        "PATH", "PREPEND_PATH", "APPEND_PATH", "LD_PRELOAD", "PYTHONPATH", "SLURM_STEP_GPUS", "FUSESPEC")),
 ])
 @pytest.mark.parametrize("value", ["", "/shared:/home"])
 def test_inherited_container_mount_settings_fail_before_runtime_execution(bound_runtime, tmp_path, monkeypatch, key, value):
@@ -504,9 +508,38 @@ def test_inherited_container_mount_settings_fail_before_runtime_execution(bound_
     args.argv = ["--", sys.executable, "-B", *args.argv[1:]]
     monkeypatch.setenv(key, value)
     monkeypatch.setattr(runtime.subprocess, "run", lambda *args, **kwargs: pytest.fail("runtime must not launch"))
-    with pytest.raises(ValueError, match="Inherited container home/mount"):
+    with pytest.raises(ValueError, match="Unsupported inherited container") as failure:
         runtime.execute(args)
+    assert key in str(failure.value) and "runtime profile" in str(failure.value)
     assert not (directory / "runtime/launch.json").exists()
+
+
+@pytest.mark.parametrize("prefix", ["APPTAINER_", "SINGULARITY_"])
+@pytest.mark.parametrize("name", ["CACHEDIR", "TMPDIR"])
+def test_container_image_cache_and_temp_are_host_settings_only(tmp_path, prefix, name):
+    key = prefix + name
+    inherited = {"HUB_POSTRUN_INPUTS_SHA256": "sha256:" + "a" * 64, key: "/shared/image-tool-state"}
+    environment, report = runtime._environment("audit", tmp_path, inherited, True)
+    assert environment[key] == "/shared/image-tool-state"
+    assert environment["TMPDIR"] == str(tmp_path / "tmp")
+    assert environment["APPTAINERENV_HF_HOME"] == str(tmp_path / "cache/huggingface")
+    assert "/shared/image-tool-state" not in report["expected_cache_environment"].values()
+    inherited[key] = "relative/image-cache"
+    with pytest.raises(ValueError, match="paths must be absolute"):
+        runtime._environment("audit", tmp_path, inherited, True)
+
+
+@pytest.mark.parametrize("prefix", ["APPTAINERENV_", "SINGULARITYENV_"])
+@pytest.mark.parametrize("name", [*runtime._CACHE_NAMES, "TMPDIR", "VLLM_RPC_BASE_PATH", "PYTHONDONTWRITEBYTECODE", "PYTHONNOUSERSITE", "HUB_POSTRUN_INPUTS_SHA256"])
+def test_only_adapter_controlled_forwarding_is_inherited_and_overwritten(tmp_path, prefix, name):
+    inherited = {"SLURM_JOB_ID": "42", "SLURM_STEP_ID": "2", "SLURM_STEP_GPUS": "5",
+                 "ROCR_VISIBLE_DEVICES": "5", "HIP_VISIBLE_DEVICES": "0", "HUB_POSTRUN_INPUTS_SHA256": "sha256:" + "a" * 64,
+                 prefix + name: "stale-value-must-not-reach-inner-runtime"}
+    environment, report = runtime._environment("readback", tmp_path, inherited, False)
+    assert environment[prefix + name] == environment[name] != "stale-value-must-not-reach-inner-runtime"
+    assert environment[prefix + "ROCR_VISIBLE_DEVICES"] == "5"
+    assert environment[prefix + "HIP_VISIBLE_DEVICES"] == "0"
+    assert report["device_identity_verified"] is False
 
 
 def test_standalone_runtime_main_keeps_native_nonzero_exit(bound_runtime, tmp_path, monkeypatch):
@@ -674,7 +707,7 @@ def test_descendant_mounts_cannot_replace_fresh_state_with_shared_directories(bo
     prefix = [str(container), "exec", "--home", f"{fresh / 'home'}:{aliases / 'home'}",
               "--bind", ",".join(binds), str(image), sys.executable]
     manifest = {"pins": bound_runtime["profile"]["pinned_files"], "source_roots": bound_runtime["profile"]["source_roots"]}
-    with pytest.raises(ValueError, match="bind escapes"):
+    with pytest.raises(ValueError, match="canonical absolute" if ".." in target else "bind escapes"):
         runtime._runtime_files(prefix, sys.executable, manifest, directory)
 
 
@@ -709,7 +742,10 @@ def test_ancestor_mounts_must_preserve_the_corresponding_fresh_host_path(bound_r
               "--bind", f"{fresh / alias}:{parent / alias},{parent_source}:{target}",
               str(image), sys.executable]
     manifest = {"pins": bound_runtime["profile"]["pinned_files"], "source_roots": bound_runtime["profile"]["source_roots"]}
-    if consistent:
+    if normalized:
+        with pytest.raises(ValueError, match="canonical absolute"):
+            runtime._runtime_files(prefix, sys.executable, manifest, directory)
+    elif consistent:
         assert runtime._runtime_files(prefix, sys.executable, manifest, directory)["HOME"] == str(home_target)
     else:
         with pytest.raises(ValueError, match="ancestor bind shadows"):
@@ -726,6 +762,21 @@ def test_nonfresh_parent_alias_is_allowed_only_when_its_mapping_is_truthful(boun
               str(image), sys.executable]
     manifest = {"pins": bound_runtime["profile"]["pinned_files"], "source_roots": bound_runtime["profile"]["source_roots"]}
     assert runtime._runtime_files(prefix, sys.executable, manifest, directory)["HOME"] == str(parent / "runtime/home")
+
+
+@pytest.mark.parametrize("option", ["--bind", "--home", "--pwd"])
+@pytest.mark.parametrize("target", ["//home", "/home/../home", "/home/./u", "/home//u", "/home/u/"])
+def test_noncanonical_container_destinations_fail_before_mount_mapping(bound_runtime, tmp_path, option, target):
+    container, _, image, _ = fake_container(bound_runtime, tmp_path)
+    directory = tmp_path / "stage"
+    prefix = [str(container), "exec"]
+    if option != "--home":
+        prefix += ["--home", f"{directory / 'runtime/home'}:/home/u"]
+    value = f"{directory / 'runtime/home'}:{target}" if option == "--home" else f"/shared:{target}" if option == "--bind" else target
+    prefix += [option, value, str(image), sys.executable]
+    manifest = {"pins": bound_runtime["profile"]["pinned_files"], "source_roots": bound_runtime["profile"]["source_roots"]}
+    with pytest.raises(ValueError, match="canonical absolute"):
+        runtime._runtime_files(prefix, sys.executable, manifest, directory)
 
 
 def test_combined_result_explicitly_binds_every_runtime_proof(bound_runtime):
