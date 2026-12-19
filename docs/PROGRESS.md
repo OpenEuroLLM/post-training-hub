@@ -24,10 +24,15 @@ workflow guide.
 Earlier frozen candidate `afbbe9b` passes **4,807 CPU tests**, covering **14,821
 statements and 5,018 branches** completely. That run predates the acceptance and
 agent-lab corrections; the final combined candidate still needs full qualification.
-The new parent-selection, failure/recovery and stale-export scenarios pass scripted
-sandbox checks. A hidden-controller symlink escape was reproduced using temporary
-fixtures and corrected before live actor trials. Fresh Terra/Luna trials remain
-pending. **LUMI remains paused; no site work occurred in this slice.**
+All [six fresh Terra/Luna trials](reviews/prepared-cli-actors-20261219.json) on
+`ef43820` pass independent mechanical and narrative review: both models select
+the requested parent, recover from failed training, and reject a changed export.
+Failed attempts remain intact. The hidden-controller symlink and legacy-endpoint
+escapes were corrected before any live actor ran. Luna recovered from pre-creating
+a postrun output directory; Neon clarified that the output path must not exist yet.
+These are guided synthetic CPU workflows, not GPU or general agent qualification.
+The full CPU suite on this combined candidate is in progress.
+**LUMI remains paused; no site work occurred in this slice.**
 
 The [TensorWave activation diagnostic](../qualification/megatron/ACTIVATIONS.md)
 now preserves raw observations from the existing full Prelude BF16 forward probe.

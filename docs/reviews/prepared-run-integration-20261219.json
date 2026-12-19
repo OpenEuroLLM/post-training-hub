@@ -34,8 +34,8 @@
       "S3": "Reviewer retracted: scheduler controls already force TZ=UTC.",
       "S4": "Native startup still validates device demand; profile capacity must be checked before the bounded trial.",
       "artifact_join": "Compare native completion inventories with native audit inventories; explicit mutation tests prevent substitution between load and audit.",
-      "N1": "Follow-up in progress: check allocation time before claiming preparation, and again at launch.",
-      "N2": "Follow-up in progress: concise operator timeout-margin help."
+      "N1": "Closed: preclaim allocation check leaves preparation untouched; authoritative prelaunch check remains.",
+      "N2": "Closed: CLI help names timeout margin; unclaimed preparation errors explicitly permit reusing PREP."
     }
   },
   "focused_cpu": {
@@ -122,13 +122,66 @@
     ]
   },
   "actor_trials": {
-    "new_prepared_stories_launched": false,
-    "status": "scripted scenarios and containment corrections passed; fresh model trials pending"
+    "candidate": "ef4382066a1a2c4305aaa7858ae4897494b083c3",
+    "new_prepared_stories_launched": true,
+    "status": "six_fresh_guided_cpu_trials_passed_independent_mechanical_and_narrative_review",
+    "record": "prepared-cli-actors-20261219.json"
   },
   "remaining": [
-    "Fresh Terra/Luna trials on the combined corrected source.",
-    "Complete CPU qualification of final combined candidate.",
+    "Complete CPU qualification of final combined candidate ef43820 is in progress.",
     "Connected actual SFT-export to RL to evaluation GPU trial.",
     "LUMI remains paused."
-  ]
+  ],
+  "allocation_followup_review": {
+    "reviewed_commit": "81bd2c2f055c0f2d6c1534b86257da86f1c5e755",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "outcome": "accepted_for_local_integration_no_must_fix_findings",
+    "receipt": {
+      "sha256": "8c082fa96fe24d4d73dff76c640371b051befb40b99779655a38ebd871e62e33",
+      "bytes": 1069
+    },
+    "review": {
+      "sha256": "5256a71303308922445dbfae8c9bcfa558cdc8efb7bc9a86bd4fc747f3b579a6",
+      "bytes": 6346
+    },
+    "optional_wording_fixes_commit": "ef4382066a1a2c4305aaa7858ae4897494b083c3",
+    "focused_tests_passed": 202,
+    "disposition": {
+      "sha256": "d48085f1a1b7620fb6903102e1cb7365ada65fa5fee88caafaad6e4fdf370d2a",
+      "bytes": 2797
+    }
+  },
+  "final_public_cli_replay": {
+    "hub_candidate": "ef4382066a1a2c4305aaa7858ae4897494b083c3",
+    "native_candidate": "e17d962d3cbc5c0ddb789415fb3b93dae160540c",
+    "simulation": true,
+    "entrypoint": "./hub prime-rl run --json",
+    "cases": [
+      {
+        "case": "success",
+        "cli_exit": 0,
+        "native_status": "completed"
+      },
+      {
+        "case": "missing_step",
+        "cli_exit": 2,
+        "native_status": "failed",
+        "worker_exit": 0
+      }
+    ],
+    "source_manifest": {
+      "sha256": "3172a29e2f9f3cca3ce2e0ce47773ff070ec5d9919e482378d1d6aa87219d173",
+      "bytes": 326044
+    },
+    "audit": {
+      "sha256": "9d1851f523d618f110cda653a974058b9ec2f860ac6403e644e57600757bbf1b",
+      "bytes": 5756
+    },
+    "secondary_review": {
+      "sha256": "ea239fa44fa8cc6c257cb878294329719c92ece438ab84d9be101a702b762cec",
+      "bytes": 6321
+    },
+    "limits": "Actual native preparation/supervision/completion and Hub CLI/runtime adapter, with opaque fixture artifacts and an explicit GPU-worker shim emitting optimizer/save events. No tensor audit, sampler readback, evaluation or GPU qualification. No consumed trainer reload; qualification remains unassessed."
+  }
 }

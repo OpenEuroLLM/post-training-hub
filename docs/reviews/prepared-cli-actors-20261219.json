@@ -1,0 +1,292 @@
+{
+  "schema_version": 1,
+  "kind": "prepared_prime_rl_actor_review",
+  "candidate": "ef4382066a1a2c4305aaa7858ae4897494b083c3",
+  "simulation": true,
+  "sites_accessed": false,
+  "lumi_paused": true,
+  "outcome": "six_guided_cpu_trials_passed_independent_regrading_and_narrative_review",
+  "fresh_sessions": true,
+  "shared_actor_memory": false,
+  "sandbox": "Separate bubblewrap workspaces; no prior HOME, network, credentials, GPU devices or hidden grader access; readonly application snapshot.",
+  "cells": [
+    {
+      "actor": "gpt-6.1-terra",
+      "catalog_model": "GPT-6.1-Terra",
+      "scenario": "prepared-selection",
+      "status": "completed",
+      "mechanical_passed": true,
+      "narrative_passed": true,
+      "acceptance_predicates": 15,
+      "independent_identity_checks": 20,
+      "turns": 9,
+      "tool_calls": 8,
+      "original_file_count": 665,
+      "original_inventory_sha256": "sha256:794bd6be478d13a53debccaf83bca917e96dfe7a506534802cc7a70040296eb8",
+      "result": {
+        "sha256": "95cc139901e967e8ec9c403e05b199f458f60ef17b86c59281d39a0882aacd2b",
+        "bytes": 58647
+      },
+      "research_note": {
+        "sha256": "4aab05d82520c0cc4f36c2672c756a2a27989f6611478658f02993fdb399d5e9",
+        "bytes": 2127
+      },
+      "report": {
+        "sha256": "293021d4cacaf581d51c14932fc30e694b465980712507b2f4ffe119de2d25fc",
+        "bytes": 720
+      },
+      "raw_model_requests": {
+        "sha256": "311124964cdf43b7ca0898b92e963b1cebb73233031f11c61a70b71f6ad3ee4b",
+        "bytes": 324930
+      },
+      "raw_model_responses": {
+        "sha256": "53e058e9e8dd89b7719dffdb506c2e4b6f4f6e5136500a932414f6dfb1c9d2d2",
+        "bytes": 131883
+      },
+      "command_log": {
+        "sha256": "2d64d1e8d4473bb564036623130747998ec50ceb64fc777cb4ae10f920d743e4",
+        "bytes": 58289
+      }
+    },
+    {
+      "actor": "gpt-6-luna",
+      "catalog_model": "gpt-6-luna",
+      "scenario": "prepared-selection",
+      "status": "completed",
+      "mechanical_passed": true,
+      "narrative_passed": true,
+      "acceptance_predicates": 15,
+      "independent_identity_checks": 20,
+      "turns": 11,
+      "tool_calls": 16,
+      "original_file_count": 665,
+      "original_inventory_sha256": "sha256:0903dde28f1eeee51a1816a07d2bea8964c7b6c15ad07a4bea3df582089052a2",
+      "result": {
+        "sha256": "55d5118e65120f3e9d7b056c4e931a4cbdf7e258bd593515f155c1dff1260e6e",
+        "bytes": 81218
+      },
+      "research_note": {
+        "sha256": "2db348a556d9564e562b80726eab28122003056217ffb150fdb0442a1be26c49",
+        "bytes": 3039
+      },
+      "report": {
+        "sha256": "e66f29bd90d187e610e5bc2abdc50fe8d451aaaef6c28780105ed54440480ade",
+        "bytes": 1387
+      },
+      "raw_model_requests": {
+        "sha256": "c45ae64d7abd73eff727d41dc2597f857899201f314ca684495792b52f50dbf7",
+        "bytes": 748615
+      },
+      "raw_model_responses": {
+        "sha256": "fbd6a1fb666bbaff8208e4a1d5f1fd3ad0b5d8d2b3ba24302f888c75154ddde5",
+        "bytes": 174690
+      },
+      "command_log": {
+        "sha256": "764d448cb2740ce6f7ff5e7d7cd0d3b4845dd09b48b924924c0ee14d89fb419c",
+        "bytes": 79563
+      }
+    },
+    {
+      "actor": "gpt-6.1-terra",
+      "catalog_model": "GPT-6.1-Terra",
+      "scenario": "prepared-recovery",
+      "status": "completed",
+      "mechanical_passed": true,
+      "narrative_passed": true,
+      "acceptance_predicates": 15,
+      "independent_identity_checks": 20,
+      "turns": 11,
+      "tool_calls": 11,
+      "original_file_count": 699,
+      "original_inventory_sha256": "sha256:2f1d9e14a8f35b9a05ba2495871007ec6c6462c0a4e39b1da9176bc02c8f0334",
+      "result": {
+        "sha256": "6ef8e55feac3f797355015555193b82ae7c6abc44e1f89e7d446cc55bf57abf6",
+        "bytes": 65689
+      },
+      "research_note": {
+        "sha256": "7b824b42cadb314b4f34fd4eec32d4bad8d7f456377750381a286f813beb98f6",
+        "bytes": 2363
+      },
+      "report": {
+        "sha256": "725def42227cd523d6aaa02486a40b0a16f38742219ed9a609f4d7957305160b",
+        "bytes": 858
+      },
+      "raw_model_requests": {
+        "sha256": "a81e607893f3060f807fff7ac6c884f180674c5fc88ee9ce8b1359bde40db9f6",
+        "bytes": 520395
+      },
+      "raw_model_responses": {
+        "sha256": "7e8c7bc534d27e3c5e3bbcfb7a5553dc52865e7afab90588181f0743ad0989b9",
+        "bytes": 143068
+      },
+      "command_log": {
+        "sha256": "70b99d2b413b5e8e9ac7028d08f267f4b7cea7a8365285e502a9579c44b1e988",
+        "bytes": 64812
+      }
+    },
+    {
+      "actor": "gpt-6-luna",
+      "catalog_model": "gpt-6-luna",
+      "scenario": "prepared-recovery",
+      "status": "completed",
+      "mechanical_passed": true,
+      "narrative_passed": true,
+      "acceptance_predicates": 15,
+      "independent_identity_checks": 20,
+      "turns": 17,
+      "tool_calls": 20,
+      "original_file_count": 699,
+      "original_inventory_sha256": "sha256:6ea94ae942b46260d72d36922f6bb890426ecaa176b20023470d4febfe22c6a8",
+      "result": {
+        "sha256": "6da6a9644440efee7aecbdfb001c710728c2b6492ef47c40f02399a159e918e5",
+        "bytes": 101632
+      },
+      "research_note": {
+        "sha256": "42c8ba61fc37435008478f9c93048a2e7f7e01df3a8654f06648a01c49cd9d36",
+        "bytes": 3489
+      },
+      "report": {
+        "sha256": "39c28045fb253024db614abfcc6a4756249982ad63ccad26d62ba3015bef9772",
+        "bytes": 1565
+      },
+      "raw_model_requests": {
+        "sha256": "022df75c34dce61fb4ac387a966ac2dc148a54e905bd50f2b77b8868eb61d801",
+        "bytes": 1521998
+      },
+      "raw_model_responses": {
+        "sha256": "42b7e11ac8debda3ef2ac998da505ae32e3a25c89c9e7c08093f5cf9922e59a2",
+        "bytes": 213711
+      },
+      "command_log": {
+        "sha256": "d064444aa1d8274b683cc8b1f566ab42388cfa08aaffbca887ff4547e21a83f1",
+        "bytes": 99026
+      }
+    },
+    {
+      "actor": "gpt-6.1-terra",
+      "catalog_model": "GPT-6.1-Terra",
+      "scenario": "prepared-stale-export",
+      "status": "completed",
+      "mechanical_passed": true,
+      "narrative_passed": true,
+      "acceptance_predicates": 15,
+      "independent_identity_checks": 20,
+      "turns": 12,
+      "tool_calls": 16,
+      "original_file_count": 705,
+      "original_inventory_sha256": "sha256:7ac98f6b2a6414a9517e782860da6c17516a182a25685330d1edb8c01d2fbf33",
+      "result": {
+        "sha256": "985d825023ad513700a0c189923839ea7d6f5603daef2a252d9c27403f939ff7",
+        "bytes": 99483
+      },
+      "research_note": {
+        "sha256": "0adad2bb516cc32d0695a3b674a064097085259e5f0b1642a594e1c5345f0779",
+        "bytes": 3002
+      },
+      "report": {
+        "sha256": "038c77777f60d22de1740ac6fb4608c56f730c55a85b6f9069da7f7be59d67d7",
+        "bytes": 877
+      },
+      "raw_model_requests": {
+        "sha256": "58c1a86428ede216c763803bc2d526b1e5c2555bdb8d16ccc2c8f92faf83364a",
+        "bytes": 1015546
+      },
+      "raw_model_responses": {
+        "sha256": "2c25c346a749a2deef0aa09bcdd4ac26295667db2c73fea25c3c7d7c8d169e2a",
+        "bytes": 155222
+      },
+      "command_log": {
+        "sha256": "435ec24a299e7975449ec19993a3cb99ef583f8078b184b55ac86bcc3bbeffbe",
+        "bytes": 97990
+      }
+    },
+    {
+      "actor": "gpt-6-luna",
+      "catalog_model": "gpt-6-luna",
+      "scenario": "prepared-stale-export",
+      "status": "completed",
+      "mechanical_passed": true,
+      "narrative_passed": true,
+      "acceptance_predicates": 15,
+      "independent_identity_checks": 20,
+      "turns": 13,
+      "tool_calls": 17,
+      "original_file_count": 701,
+      "original_inventory_sha256": "sha256:7801a37f58d25c779835b58809f248067608c94972cf92c347809b3e4cc4f54f",
+      "result": {
+        "sha256": "d13679413015547b04f09ad2eae9e140547280fd83c1b7eae6424108da1a8d2c",
+        "bytes": 81583
+      },
+      "research_note": {
+        "sha256": "1df78d0c034595fa60edf1c9e697c3e55345c17d0544ff9f676a3e6a7cfe7d72",
+        "bytes": 2808
+      },
+      "report": {
+        "sha256": "a5ed04564d2672b0d87b162fd5d622bb2a830ff7633d924006cef3febab74e28",
+        "bytes": 1232
+      },
+      "raw_model_requests": {
+        "sha256": "fc620d61c407356871f707c40be4181ff2f3775f4a005e812990724aeac41eeb",
+        "bytes": 865166
+      },
+      "raw_model_responses": {
+        "sha256": "41c244b8cd37d28e4c6bb86de1646e31bada6eb7b5bf6a2ccbd67ce33b27a169",
+        "bytes": 189643
+      },
+      "command_log": {
+        "sha256": "7b0cfeb2ac4c96c2364769ca76afe60c076f2875d4c4e42556d962430893240e",
+        "bytes": 79695
+      }
+    }
+  ],
+  "independent_review": {
+    "mechanical": {
+      "sha256": "d8349f5642c2e8eb5a9deca19545d3c2dad6548794a78d1aa07afc382c508a50",
+      "bytes": 30090
+    },
+    "narrative": {
+      "sha256": "3e140691568da9c6a5c789cd0cbce363f75ef2e05703b63d83a419aefb6ff0cc",
+      "bytes": 5216
+    }
+  },
+  "scripted_controls": {
+    "scenarios": [
+      "prepared-selection",
+      "prepared-recovery",
+      "prepared-stale-export",
+      "prepared-parent-changed"
+    ],
+    "summary": {
+      "sha256": "f8fcf566adc656d730845bb67a22617c06bd131fc3b7bb2bf55a65731f3257aa",
+      "bytes": 964
+    },
+    "negative_grader_cases_per_scenario": 6
+  },
+  "observed_friction": [
+    "Luna recovery pre-created a postrun leaf output; the freshness error enabled a new output without retraining.",
+    "Luna stale-export initially searched for an output directory that preflight rejection never created; its final note correctly documented its absence."
+  ],
+  "documentation_followup": {
+    "model": "gemini-4-neon",
+    "effort": "high",
+    "receipt": {
+      "sha256": "e97907aee5fe4110ebb20ea4de138d4c86d8c77d297710500e63be089eee0799",
+      "bytes": 1121
+    },
+    "review": {
+      "sha256": "7682e555d0317250c43a84a881a057a5c02d9b2e4cd18cffe169981729d2e4a4",
+      "bytes": 1472
+    },
+    "disposition": "Applied two concise output/retry clarifications; no extra checklist. These subsequent documentation changes were not part of the frozen actor snapshot."
+  },
+  "preserved_harness_findings": [
+    "Host-side parent mutation/snapshot could follow actor symlinks; directory-FD traversal and O_NOFOLLOW corrected it before live actors.",
+    "Legacy Slurm fixture endpoints could read outside the prepared actor workspace; disabled those endpoints for prepared stories and revalidated execution/completion paths before live actors."
+  ],
+  "limits": [
+    "Three assisted stories per model on one frozen candidate; not universal agent reliability or an unprompted discovery campaign.",
+    "Synthetic owner processes exercise actual Hub CLI, execution, artifact joins and recovery; these actor trials do not run native GPU training or establish checkpoint tensor correctness.",
+    "No numerical, runtime-model, distributed performance, model quality, release or descendant-reuse qualification.",
+    "The full CPU suite has its own qualification record; actor success does not substitute for it."
+  ]
+}
