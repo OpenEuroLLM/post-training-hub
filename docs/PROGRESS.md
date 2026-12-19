@@ -86,15 +86,16 @@ exit code 0 before the pause. Detailed matrix results remain uncollected and
 unaudited; the native TE matrix and training retry were not launched. Continue
 local implementation and review; LUMI access requires explicit resumption.
 
-The frozen [Hub CPU qualification at `65ee0ba`](qualifications/65ee0ba.json)
-passed all **3,990 tests**, covering **13,379 statements and 4,626 branches**
-across 77 package modules. Independent audit checked every test exactly once,
-all 1,066 tracked files against Git, and the exact union of six retained raw
-coverage databases. No implementation is excluded from coverage. The shared
-dependency environment's versions stayed unchanged; it is not a hermetic snapshot.
-The later postrun readback changes have their own complete focused coverage;
-this full-suite result belongs to its frozen candidate. Native patches, fresh
-agent trials and GPU qualification retain separate evidence.
+The latest [full Hub CPU qualification at `be399d5`](qualifications/be399d5.json)
+passed all **4,473 tests**, covering **14,202 statements and 4,846 branches**
+across 79 package modules. The audit verified every test exactly once, all
+1,114 tracked files against Git, and the exact union of six retained raw coverage
+databases. No implementation is excluded. Source, tests, scripts, build and lock
+files are byte-identical in the separately staged `4052c26` checkpoint; its four
+changes are documentation only. Dependency versions stayed unchanged in the
+shared environment, which is not a hermetic snapshot. The [earlier full
+qualification](qualifications/65ee0ba.json), native checks, agent trials and site
+execution keep their own frozen identities and scope.
 
 The [frozen TensorWave CPU preflight](../qualification/prime_rl/tensorwave/fp32-reference-cpu-20261219.json)
 passed at native `6d3c9f2`: all 2,330 native/submodule files, retained framework

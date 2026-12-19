@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "kind": "cpu_qualification",
+  "candidate": "be399d54444512fb567d61fd217448c40a7b7e07",
+  "tree": "eaec2a496a85fdd401f04bfcd716ca13357c45fa",
+  "status": "passed",
+  "scope": "Every default tests/ CPU test on frozen Hub source. Native framework tests, additional qualification suites, fresh agent trials and actual site/GPU execution have separate evidence.",
+  "collected": 4473,
+  "passed": 4473,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 0,
+  "workers": 6,
+  "every_collected_node_exactly_once": true,
+  "tracked_files": 1114,
+  "source_bytes_unchanged": true,
+  "all_tracked_files_match_candidate": true,
+  "worktree_clean": true,
+  "modules": 79,
+  "coverage": {
+    "covered_lines": 14202,
+    "num_statements": 14202,
+    "percent_covered": 100.0,
+    "percent_covered_display": "100",
+    "missing_lines": 0,
+    "excluded_lines": 11,
+    "percent_statements_covered": 100.0,
+    "percent_statements_covered_display": "100",
+    "num_branches": 4846,
+    "num_partial_branches": 0,
+    "covered_branches": 4846,
+    "missing_branches": 0,
+    "percent_branches_covered": 100.0,
+    "percent_branches_covered_display": "100"
+  },
+  "coverage_exclusions": "Five empty Protocol ellipsis declarations and six adjacent blank lines from coverage defaults; no implementation or custom exclusions.",
+  "shards": [
+    {
+      "shard": 0,
+      "tests": 746,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 754.434
+    },
+    {
+      "shard": 1,
+      "tests": 746,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 874.13
+    },
+    {
+      "shard": 2,
+      "tests": 746,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 730.52
+    },
+    {
+      "shard": 3,
+      "tests": 745,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 984.135
+    },
+    {
+      "shard": 4,
+      "tests": 745,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 849.252
+    },
+    {
+      "shard": 5,
+      "tests": 745,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 761.853
+    }
+  ],
+  "independent_audit": {
+    "passed": true,
+    "auditor_sha256": "2b12298190088ae01b4d62e901c3c73e05ed4d49f64e55b5c5921139d000d2b3",
+    "result_sha256": "a717dca8e675c9e34e69737b1ba3de7876b25d05c93b9133f4573a556e0cbe18",
+    "review_sha256": "bb2b937ab5915d8a37d09b60952f4e44d2663f0d49f40db426cb17f617fc9c9a",
+    "raw_coverage_union_recomputed": true,
+    "source_and_git_blob_identities_verified": true,
+    "package_versions_unchanged": true
+  },
+  "evidence_sha256": {
+    "summary.json": "0ebbf81d7321e9fb51f148f6ac4d587f002e729fc345f9fe7026575ca2a6da28",
+    "plan.json": "bd416e1aa25f07ff5b80aee1e125ee43b3979fdb3a82f8756b272c39d1f7be89",
+    "source-before.json": "ffc453ae8ca85427574bbdf034f25b9d26071b9b60bdf31f087a77bae671e3f0",
+    "source-after.json": "ffc453ae8ca85427574bbdf034f25b9d26071b9b60bdf31f087a77bae671e3f0",
+    "environment.json": "098ac6dc2ab5ea17582c4c0dd4f898b5f65a1f7e466a830debf8134eb929ca4f",
+    "environment-after.json": "098ac6dc2ab5ea17582c4c0dd4f898b5f65a1f7e466a830debf8134eb929ca4f",
+    "junit-audit.json": "5fd2e11eabd966261d19d635d2d7e54f1f7b50d9bec705d5c25bd062c27a3b26",
+    "coverage-source-audit.json": "06ec028043465d5f3e95a3a3cfc53bd788548b97bb93e2796e07e486eb38fc98",
+    "coverage.json": "fb990ec8d609f38e5043f8f51f4f5dad562433c18e9920a7c7c7fbd2586dd3bc",
+    "raw-shards.json": "d922227f7adb9d337a7b04ed77dc21b3a3b7d40f20414a58f2e6fb5857d8ec73"
+  },
+  "runner_sha256": "e7e7a024a0a4a18efde11a2c8dc2355ce5c6fb80fd9bb0588e041644628c4424",
+  "runner_provenance_sha256": "2c4914bcf6224639939843ba2abbcb9e786b45a5d5d696a168a2c05d800c7fa8",
+  "live_shard_process_audit_sha256": "6aa5338eaf17bc47a97c51ba96eb205798f4e2841b7699467af280a6679e7558",
+  "raw_coverage": {
+    "raw-shards/shard0.coverage": {
+      "sha256": "8db0155889a8d5ee460f014f86e6b4a1761ba0f970880a51fae459e5e82c6cd2",
+      "bytes": 864256
+    },
+    "raw-shards/shard1.coverage": {
+      "sha256": "5f5b99517a8b67abb316f9712ca34a810921896c8486879d796988246b6c2f31",
+      "bytes": 856064
+    },
+    "raw-shards/shard2.coverage": {
+      "sha256": "42071bef5b64189e7b7a795169769aef4893b204a6ca0d23a149ede091d3a35c",
+      "bytes": 851968
+    },
+    "raw-shards/shard3.coverage": {
+      "sha256": "e15f47016386d975e5070d8d699ab46aa7b102611d29100785c63a5cdc6430ab",
+      "bytes": 856064
+    },
+    "raw-shards/shard4.coverage": {
+      "sha256": "7dfba72992bc9365fa22dbdaedead3c4f7955e115184e5290682b388f3f88a57",
+      "bytes": 880640
+    },
+    "raw-shards/shard5.coverage": {
+      "sha256": "f2a1416608100d6e138a0fbb63ad79857d79d9989d04d67bd0d32f2439f897bd",
+      "bytes": 839680
+    }
+  },
+  "later_checkpoint_comparison": {
+    "checkpoint": "4052c262b594d76435ceffad8c9832fb810629ae",
+    "qualification_candidate_unchanged": true,
+    "protected_file_count": 404,
+    "source_tests_scripts_build_and_lock_bytes_and_modes_identical": true,
+    "only_changed_paths": [
+      "docs/PROGRESS.md",
+      "docs/SPEC.md",
+      "docs/reviews/postrun-worker-launcher-20261219.json",
+      "integrations/prime-rl/POSTRUN.md"
+    ],
+    "evidence_sha256": "e4b45888140e4b4f3787e14befcd93d030f712bb61217a42fc651fdf9635bde7"
+  },
+  "separate_site_candidate": "4052c262b594d76435ceffad8c9832fb810629ae",
+  "limits": [
+    "Frozen source uses a shared dependency environment with unchanged recorded versions; this is not a hermetic dependency snapshot.",
+    "One complete six-shard run; no full-suite restart or repetition.",
+    "This CPU qualification remains labeled be399d5. The separate site candidate remains 4052c26; later ledger-only documentation commits do not relabel either freeze.",
+    "The four-file documentation comparison verifies Git content, not remote staged bytes or site execution.",
+    "No GPU, cluster, scientific accuracy or general agent reliability qualification follows from CPU success."
+  ]
+}
