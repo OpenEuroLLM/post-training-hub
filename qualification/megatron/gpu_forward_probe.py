@@ -33,6 +33,8 @@ def main() -> None:
     parser.add_argument("--rows", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--row-count", type=int, default=6)
+    parser.add_argument("--activation-trace", action="store_true",
+                        help="Retain baseline activation tensors; no extra forward passes or kernel changes.")
     args = parser.parse_args()
     if args.row_count < 6:
         parser.error("--row-count must cover all six authored conversation cases")
@@ -47,10 +49,12 @@ def main() -> None:
     from transformers import AutoModelForCausalLM
     from megatron.bridge import AutoBridge
     from verify_hf_roundtrip import weight_map
+    from activation_trace import activation_trace
 
     if os.environ.get("WORLD_SIZE") != "1" or torch.cuda.device_count() != 1:
         raise RuntimeError("Launch with torchrun, exactly one process and allocated visible GCD.")
     args.output.mkdir(parents=True, exist_ok=False)
+    trace_output = args.output / "activation-traces" if args.activation_trace else None
     rows = [json.loads(line) for line in args.rows.read_text().splitlines()][: args.row_count]
     if len(rows) != args.row_count or len({r["source_case"] for r in rows}) != 6:
         raise ValueError("Requested frozen rows must cover all six conversation cases.")
@@ -82,6 +86,7 @@ def main() -> None:
         "conversion": [],
         "forwards": [],
         "native_checkpoint_readback_executed": False,
+        "activation_trace": bool(args.activation_trace),
     }
 
     def record(stage):
@@ -140,7 +145,8 @@ def main() -> None:
     with torch.no_grad():
         for index, row in enumerate(rows):
             ids, targets, mask, labels, positions = inputs(row)
-            out = hf(input_ids=ids, position_ids=positions, labels=labels, use_cache=False)
+            with activation_trace(trace_output, "hf", hf, row, index):
+                out = hf(input_ids=ids, position_ids=positions, labels=labels, use_cache=False)
             values, logp = selected(out.logits, targets, mask)
             hf_results.append((values, logp, float(out.loss)))
             torch.save(
@@ -253,11 +259,13 @@ def main() -> None:
     with torch.no_grad():
         for index, row in enumerate(rows):
             ids, targets, mask, labels, positions = inputs(row)
-            logits = native(input_ids=ids, position_ids=positions, attention_mask=None)
+            with activation_trace(trace_output, "megatron", native, row, index):
+                logits = native(input_ids=ids, position_ids=positions, attention_mask=None)
             values, logp = selected(logits, targets, mask)
-            native_losses = native(
-                input_ids=ids, position_ids=positions, attention_mask=None, labels=targets
-            )
+            with activation_trace(trace_output, "megatron", native, row, index, "loss"):
+                native_losses = native(
+                    input_ids=ids, position_ids=positions, attention_mask=None, labels=targets
+                )
             assert native_losses.shape == mask.shape
             native_loss = float((native_losses.float() * mask).sum() / mask.sum())
             hf_values, hf_logp, hf_loss = hf_results[index]
@@ -306,6 +314,13 @@ def main() -> None:
         if "DotProductAttention" in type(module).__name__
     }
     result["peak_allocated_bytes"] = torch.cuda.max_memory_allocated()
+    if trace_output is not None:
+        result["activation_trace_manifests"] = {
+            str(path.relative_to(args.output)): file_hash(path)
+            for path in sorted(trace_output.glob("*/manifest.json"))
+        }
+        if len(result["activation_trace_manifests"]) != len(rows) * 3:
+            raise ValueError("Each row needs HF logits, native logits and native loss activation traces.")
     result["completed"] = True
     record("forward-diagnostic-complete")
     if torch.distributed.is_initialized():
