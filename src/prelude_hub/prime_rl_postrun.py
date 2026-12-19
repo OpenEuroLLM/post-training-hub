@@ -398,15 +398,15 @@ def _stage_progress(name, job, output):
                   f"{location}")
 
 
-def run_postrun(*, decision_path, config_path, supervisor_path, training_receipt_path,
-                terminal_path, output, audit_job: JobSpec, evaluation_job: JobSpec,
-                audit_backend: ExecutionBackend, evaluation_backend: ExecutionBackend,
-                readback_job: JobSpec | None = None, readback_backend: ExecutionBackend | None = None):
-    """Run owner CLIs in order, retaining independent receipts and diagnostic scope.
-
-    Jobs use the native audit and retention entrypoints. Container, resource and
-    allocation choices stay in their existing execution backends and JobSpecs.
-    """
+def load_training(*, training_receipt_path, terminal_path=None, decision_path=None, config_path=None,
+                  supervisor_path=None, completion_path=None):
+    """Read one native completion contract, retaining the historical diagnostic reader."""
+    if completion_path is not None:
+        from .prime_rl_completion import load_completion
+        _need(Path(completion_path).name == "run-completion.json"
+              and decision_path is config_path is supervisor_path is None,
+              "Ordinary completion cannot be combined with diagnostic control records.")
+        return load_completion(Path(completion_path).parent, training_receipt_path, terminal_path)
     decision, decision_pin = _read(decision_path)
     config_raw = Path(config_path).read_bytes()
     config, config_pin = tomllib.loads(config_raw.decode()), bytes_digest(config_raw)
@@ -420,6 +420,25 @@ def run_postrun(*, decision_path, config_path, supervisor_path, training_receipt
     for option, path in (("--decision", decision_path), ("--config", config_path), ("--report", supervisor_path)):
         _need(_argument(receipt["argv"], option, receipt["cwd"]) == Path(path).resolve(),
               "Executed native control command differs from retained inputs/report.")
+    return {"config": config, "config_path": Path(config_path), "config_pin": config_pin,
+            "selected": selected, "observation_id": decision["expected_verification_id"],
+            "simulation": simulation, "source_root": Path(decision.get("native_source_root", "")),
+            "inference": None, "pins": {str(Path(path)): file_entry(Path(path)) for path in
+                (decision_path, config_path, supervisor_path, training_receipt_path, terminal_path) if path is not None},
+            "summary": {"classification": "UNQUALIFIED_DIAGNOSTIC", "training_supervisor_sha256": report_pin,
+                        "training_receipt_sha256": receipt_pin, "decision_sha256": decision_pin}}
+
+
+def run_postrun(*, training_receipt_path, terminal_path, output, audit_job: JobSpec, evaluation_job: JobSpec,
+                audit_backend: ExecutionBackend, evaluation_backend: ExecutionBackend,
+                decision_path=None, config_path=None, supervisor_path=None, completion_path=None,
+                readback_job: JobSpec | None = None, readback_backend: ExecutionBackend | None = None):
+    """Run the native audit, readback and evaluator after either completion contract."""
+    training = load_training(decision_path=decision_path, config_path=config_path, supervisor_path=supervisor_path,
+                             completion_path=completion_path, training_receipt_path=training_receipt_path,
+                             terminal_path=terminal_path)
+    config, config_path, config_pin = training["config"], training["config_path"], training["config_pin"]
+    selected, simulation = training["selected"], training["simulation"]
     output = Path(output).resolve()
     audit_output, eval_output = output / "audit", output / "evaluation"
     fp32 = config.get("trainer", {}).get("model", {}).get("compute_dtype") == "float32"
@@ -445,17 +464,20 @@ def run_postrun(*, decision_path, config_path, supervisor_path, training_receipt
             _need(_argument(job.argv, option, job.cwd) == Path(path).resolve(),
                   f"Postrun {option} differs from the selected native attempt.")
     output.mkdir(parents=True, exist_ok=False)
-    summary = {"classification": "UNQUALIFIED_DIAGNOSTIC", "release_eligible": False,
-               "descendant_reuse_allowed": False, "simulation": simulation,
-               "training_supervisor_sha256": report_pin, "training_receipt_sha256": receipt_pin,
-               "config_sha256": config_pin, "decision_sha256": decision_pin,
+    summary = {**training["summary"], "release_eligible": False,
+               "descendant_reuse_allowed": False, "simulation": simulation, "config_sha256": config_pin,
                "checkpoint": str(selected["checkpoint"]), "export": str(selected["export"]),
                "optimizer_updates": selected["updates"], "status": "started"}
     _save(output / "handoff.json", summary)
     _progress(f"[postrun] checkpoint={selected['checkpoint']}; export={selected['export']}; "
               f"output={output}; simulation={simulation}")
 
+    def verify_training():
+        for path, expected in training["pins"].items():
+            _need(file_entry(Path(path)) == expected, "Native training completion evidence changed.")
+
     def execute(name, backend, job):
+        verify_training()
         stage_receipt = backend.run(job)
         _save(output / f"{name}-execution.json", stage_receipt)
         stage_terminal = None
@@ -468,6 +490,7 @@ def run_postrun(*, decision_path, config_path, supervisor_path, training_receipt
               and stage_receipt.get("input_ids") == list(job.input_ids)
               and all(stage_receipt.get("resources", {}).get(key) == value for key, value in job.resources.items()),
               "Execution receipt changed its native command, directory, inputs or requested resources.")
+        verify_training()
         return stage_receipt
 
     with _stage_progress("audit", audit_job, output):
@@ -487,7 +510,7 @@ def run_postrun(*, decision_path, config_path, supervisor_path, training_receipt
             readback, readback_pin = _read(output / "readback/report.json")
             readback_evidence = require_sampler_readback(
                 readback, output / "readback", selected, files, config_sha256=readback_config_pin,
-                training_observation=decision["expected_verification_id"],
+                training_observation=training["observation_id"],
                 execution_receipt=readback_execution,
             )
             _need(bytes_digest(readback_config.read_bytes()) == readback_config_pin,
@@ -514,5 +537,6 @@ def run_postrun(*, decision_path, config_path, supervisor_path, training_receipt
                        protocol_id=candidate["protocol_id"], population_id=candidate["population_id"],
                        evaluation_model_args=request["model_args"],
                        runtime_model_verified=candidate.get("runtime_model_verified"))
+        verify_training()
         _save(output / "result.json", summary)
     return summary

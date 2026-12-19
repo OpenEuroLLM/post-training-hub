@@ -10,7 +10,6 @@ import math
 import os
 from pathlib import Path
 import re
-import tomllib
 
 from .errors import HubError
 from .execution import JobSpec, LocalBackend, Site, SlurmAllocationBackend, SlurmShimBackend, _bound
@@ -119,14 +118,14 @@ def _positive(value, name):
           "Timeouts must be finite positive seconds.", name)
 
 
-def _profile(path, *, readback):
+def _profile(path, *, readback, training=False):
     profile, pin = _json(path)
     required = {"schema_version", "site", "controller_environment", "pinned_files", "source_roots", "stages"}
     _fields(profile, required, required, str(path))
     _need(type(profile["schema_version"]) is int and profile["schema_version"] == 1, "Use operational profile schema_version: 1.")
     site = Site.from_dict(profile["site"], base=Path(path).parent)
-    roles = _ROLES if readback else _ROLES - {"readback"}
-    _fields(profile["stages"], _ROLES, roles, "stages")
+    roles = {"training"} if training else _ROLES if readback else _ROLES - {"readback"}
+    _fields(profile["stages"], _ROLES | {"training"}, roles, "stages")
     for role, spec in profile["stages"].items():
         required = {"argv_prefix", "resources", "timeout_seconds"}
         if role != "audit":
@@ -188,14 +187,16 @@ def _verify_runtime(directory, role, interpreter, expected_hash, simulation, wor
     _need(report.get("cache_environment") == launch["binding"]["expected_cache_environment"]
           and report.get("user_site_disabled") is True, "Runtime HOME/cache/tmp or user-site proof differs from the launch bindings.", directory)
     required = {"evaluation": {"oellm.posttrain_retention"}, "audit": {"script", "inspect_optimizer"},
-                "readback": {"script", "prime_rl.utils.sampler_readback"}}[role]
+                "readback": {"script", "prime_rl.utils.sampler_readback"},
+                "training": {"prime_rl.utils.run_prepared"}}[role]
     origins = report.get("owner_origins", {})
     _need(set(origins) == required and all(_owned(value["path"], manifest) == value for value in origins.values()),
           "Runtime owner origins do not match the complete retained source pins.", directory)
     chain = report.get("import_chain", {})
     verify_import_chain(chain, manifest)
     expected_chain = {"evaluation": {"oellm", "oellm.posttrain_retention"}, "audit": {"inspect_optimizer"},
-                      "readback": {"prime_rl", "prime_rl.utils", "prime_rl.utils.sampler_readback"}}[role]
+                      "readback": {"prime_rl", "prime_rl.utils", "prime_rl.utils.sampler_readback"},
+                      "training": {"prime_rl", "prime_rl.utils", "prime_rl.utils.run_prepared"}}[role]
     _need(set(chain) == expected_chain, "Runtime import chain omits an owner package.", directory)
     verify_owner_origins(role, origins, chain, manifest)
     _save(directory / "runtime-verification.json", {"interpreter_source_verified": True, "device_identity_verified": False,
@@ -236,10 +237,11 @@ def _runtime_failure(directory, receipt):
 
 class _CheckedBackend:
     """Retain raw receipts even when a post-execution input check rejects them."""
-    def __init__(self, backend, pins, roots, directory, interpreter=None, interpreter_sha256=None, worker_launcher=None):
+    def __init__(self, backend, pins, roots, directory, interpreter=None, interpreter_sha256=None, worker_launcher=None, failure_output=None):
         self.backend, self.pins, self.roots, self.directory = backend, pins, roots, directory
         self.interpreter, self.interpreter_sha256 = interpreter, interpreter_sha256
         self.worker_launcher = worker_launcher
+        self.failure_output = failure_output
         self.terminal = None
         self.proofs = {}
 
@@ -272,7 +274,7 @@ class _CheckedBackend:
                 _verify(self.pins, self.roots)
         except (HubError, OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
             _save(self.directory / "failure.json", {"error": str(exc), "backend": receipt.get("backend"), **failure_details})
-            output = self.directory.parent.parent / "postrun"
+            output = self.failure_output or self.directory.parent.parent / "postrun"
             _save(output / f"{self.directory.name}-execution.json", receipt)
             if self.terminal is not None:
                 _save(output / f"{self.directory.name}-terminal.json", self.terminal[1])
@@ -289,7 +291,8 @@ def _owner_roots(source, roots, roles):
     selected = {}
     if "audit" in roles:
         selected["audit"] = str(source / "scripts/parity_diagnostics/checkpoint_audit")
-    for role, name, candidates in (("readback", "prime_rl/utils/sampler_readback.py", [source]),
+    for role, name, candidates in (("training", "prime_rl/utils/run_prepared.py", [source]),
+                                    ("readback", "prime_rl/utils/sampler_readback.py", [source]),
                                     ("evaluation", "oellm/posttrain_retention.py", [Path(root) for root in roots])):
         if role not in roles:
             continue
@@ -308,28 +311,26 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
     """
     service._progress("[postrun] checking retained attempt and runtime inputs")
     attempt, bindings, evaluation_options = map(lambda value: Path(value).resolve(), (attempt, bindings, evaluation_options))
-    _need(attempt.is_dir() and attempt.parent.name == "attempts", "Use ROOT/attempts/NAME from the retained reference layout.", attempt)
-    execution = attempt.parent.parent / "execution" / attempt.name
-    paths = {"decision_path": attempt / "ordinary-bound/decision.AUTHORIZED.json", "config_path": attempt / "configs/rl.toml",
-             "supervisor_path": attempt / "ordinary-supervisor.json", "training_receipt_path": execution / "receipt.json"}
-    values, pins = {}, {}
-    for key, path in paths.items():
-        raw, pins[str(path)] = _read(path)
-        values[key] = tomllib.loads(raw.decode()) if key == "config_path" else json.loads(raw)
-    receipt = values["training_receipt_path"]
+    ordinary = (attempt / "handoff.json").exists() or (attempt / "run-completion.json").exists()
+    _need(attempt.is_dir() and (ordinary or attempt.parent.name == "attempts"),
+          "Select a native prepared run, or ROOT/attempts/NAME from the retained diagnostic layout.", attempt)
+    execution = attempt / "execution" if ordinary else attempt.parent.parent / "execution" / attempt.name
+    paths = ({"completion_path": attempt / "run-completion.json"} if ordinary else
+             {"decision_path": attempt / "ordinary-bound/decision.AUTHORIZED.json", "config_path": attempt / "configs/rl.toml",
+              "supervisor_path": attempt / "ordinary-supervisor.json"})
+    paths["training_receipt_path"] = execution / "receipt.json"
+    receipt, _ = _json(paths["training_receipt_path"])
     paths["terminal_path"] = execution / "terminal.json" if receipt.get("backend") == "slurm-allocation" else None
-    terminal = None
-    if paths["terminal_path"] is not None:
-        terminal, pins[str(paths["terminal_path"])] = _json(paths["terminal_path"])
-    simulation = receipt.get("simulation")
-    _need(type(simulation) is bool, "Training receipt must preserve an explicit simulation scope.")
-    selected = service.require_training(values["decision_path"], values["config_path"], values["supervisor_path"], receipt,
-        decision_sha256=pins[str(paths["decision_path"])]["sha256"], config_sha256=pins[str(paths["config_path"])]["sha256"],
-        simulation=simulation, terminal=terminal)
-    for option, key in (("--decision", "decision_path"), ("--config", "config_path"), ("--report", "supervisor_path")):
-        _need(service._argument(receipt["argv"], option, receipt["cwd"]) == paths[key], "Executed training control differs from the reference attempt layout.", key)
-    fp32 = values["config_path"].get("trainer", {}).get("model", {}).get("compute_dtype") == "float32"
-    inference = Path(inference).resolve() if inference is not None else attempt / "configs/final-readback.toml" if fp32 else None
+    training = service.load_training(**paths)
+    pins = dict(training["pins"])
+    selected, simulation = training["selected"], training["simulation"]
+    config_path = training["config_path"]
+    fp32 = training["config"].get("trainer", {}).get("model", {}).get("compute_dtype") == "float32"
+    _need(not ordinary or inference is None,
+          "Prepared runs use the native producer's readback configuration; omit --inference.")
+    default_inference = training["inference"] if ordinary else attempt / "configs/final-readback.toml"
+    inference = Path(inference).resolve() if inference is not None else default_inference if fp32 else None
+    _need(not fp32 or inference is not None, "FP32 prepared runs need the native producer's supported readback configuration.")
     if inference is not None:
         _, pins[str(inference)] = _read(inference)
     profile, pins[str(bindings)], site, roles = _profile(bindings, readback=inference is not None)
@@ -338,8 +339,8 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
     eval_argv, pins[str(evaluation_options)], eval_source, original_options = _options(evaluation_options)
     roots = dict(profile["source_roots"])
     _merge_pins(roots, {str(eval_source): _inventory(eval_source)}, eval_source)
-    source = Path(values["decision_path"].get("native_source_root", ""))
-    _need(source.is_absolute() and str(source) in roots, "The decision's native_source_root needs a complete pinned source inventory.")
+    source = training["source_root"]
+    _need(source.is_absolute() and str(source) in roots, "The executed native source needs a complete pinned source inventory.")
     native_paths = {"audit": source / "scripts/parity_diagnostics/checkpoint_audit/audit_tensors.py",
                     "readback": source / "scripts/parity_diagnostics/sampler_readback.py"}
     _need(all(path.is_file() for role, path in native_paths.items() if role in roles), "Pinned native audit/readback entrypoint is missing.", source)
@@ -381,7 +382,7 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
     postrun = output / "postrun"
     commands = {
         "audit": (str(native_paths["audit"]), "--checkpoint", str(selected["checkpoint"]), "--export", str(selected["export"]),
-                  "--config", str(paths["config_path"]), "--output", str(postrun / "audit")),
+                  "--config", str(config_path), "--output", str(postrun / "audit")),
         "evaluation": ("-m", "oellm.posttrain_retention", "evaluate", *eval_argv, "--model", str(selected["export"]),
                        "--output", str(postrun / "evaluation"), "--timeout-seconds", str(profile["stages"]["evaluation"]["native_timeout_seconds"]),
                        *(("--simulation",) if simulation else ())),
@@ -411,7 +412,8 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
         backends[role] = _CheckedBackend(backend, pins, roots, directory, interpreter, interpreter_hash, launcher)
     _verify(pins, roots)
     fresh_directory(site.work_root, output)
-    manifest = {"kind": "native_prime_postrun_inputs", "simulation": simulation, "classification": "UNQUALIFIED_DIAGNOSTIC",
+    manifest = {"kind": "native_prime_postrun_inputs", "simulation": simulation,
+                **({"qualification": "unassessed"} if ordinary else {"classification": "UNQUALIFIED_DIAGNOSTIC"}),
                 "attempt": str(attempt), "pins": pins, "source_roots": roots, "export_inventory": export_files, "allocation": allocation,
                 "bindings": profile, "evaluation_options": original_options, "adapter_source": controller_pins,
                 "worker_launchers": {role: backend.worker_launcher for role, backend in backends.items()},

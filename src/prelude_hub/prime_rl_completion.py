@@ -1,0 +1,170 @@
+"""Consume native prepared-run completion without constructing diagnostic records."""
+import json
+from pathlib import Path
+import re
+import tomllib
+
+from .identity import bytes_digest
+from .native_config_io import _pairs
+from .pinned_files import _safe_name, file_entry
+from .store import _read_regular
+from . import prime_rl_postrun as service
+
+
+def _need(condition, message):
+    service._need(condition, message)
+
+
+def load_completion(prepared, training_receipt_path, terminal_path=None):
+    """Validate native control identities; tensor/optimizer audit remains a stage."""
+    prepared = Path(prepared).resolve()
+    pins = {}
+
+    def read(path, *, toml=False):
+        path = Path(path)
+        raw = _read_regular(path)
+        pins[str(path)] = {"sha256": bytes_digest(raw), "bytes": len(raw)}
+        return tomllib.loads(raw.decode()) if toml else json.loads(raw, object_pairs_hook=_pairs)
+
+    def pinned(record, *, toml=False):
+        path = Path(record["path"])
+        _need(path.is_absolute() and path == path.resolve() and path.is_relative_to(prepared),
+              "Native completion control files must remain in the selected preparation.")
+        value = read(path, toml=toml)
+        _need(pins[str(path)] == {"sha256": "sha256:" + record["sha256"], "bytes": record["bytes"]},
+              "Native completion references a changed control file.")
+        return value
+
+    def inventory(record):
+        files = record["files"]
+        _need(isinstance(files, dict) and bool(files)
+              and all(_safe_name(name) and isinstance(entry, dict)
+                      and set(entry) == {"sha256", "bytes"}
+                      and isinstance(entry["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
+                      and type(entry["bytes"]) is int and entry["bytes"] >= 0
+                      for name, entry in files.items()), "Native file inventory is incomplete or unsafe.")
+        _need(service._native_digest(files) == record["content_sha256"], "Native file inventory identity differs.")
+        return files
+
+    completion_path = prepared / "run-completion.json"
+    completion = read(completion_path)
+    _need(completion.get("schema_version") == 1 and completion.get("kind") == "prime_rl_run_completion"
+          and completion.get("status") == "completed" and completion.get("failure") is None,
+          "Prepared native run has no successful completion; retain the failed attempt and prepare a new run.")
+    _need(completion.get("qualification") == "unassessed"
+          and all(completion.get(key) is False for key in ("qualified", "release_eligible", "descendant_reuse",
+                                                          "optimizer_completion_verified", "export_and_evaluation_verified")),
+          "Native process completion must remain separate from qualification and artifact audit.")
+    bundle = completion["prepared"]
+    _need(Path(bundle["directory"]) == prepared and Path(bundle["run_dir"]) == prepared / "run",
+          "Completion belongs to another prepared run.")
+    handoff = pinned(bundle["handoff"])
+    submitted = pinned(bundle["submitted_config"], toml=True)
+    config = pinned(bundle["effective_config"], toml=True)
+    for role, name in (("handoff", "handoff.json"), ("submitted_config", "rl.toml"), ("effective_config", "rl.effective.toml")):
+        _need(Path(bundle[role]["path"]) == prepared / name, "Prepared configuration paths differ from the native contract.")
+    _need(handoff.get("schema_version") == 1 and handoff.get("scope") == "configuration_only"
+          and handoff.get("status") == "native_combined_config_validated"
+          and handoff.get("run_dir") == bundle["run_dir"] and handoff.get("files") == bundle["files"],
+          "Completion does not bind the selected native preparation.")
+    for name, expected in bundle["files"].items():
+        _need(_safe_name(name), "Unsafe native preparation file name.")
+        entry = file_entry(prepared / name)
+        _need(entry["sha256"] == "sha256:" + expected, "Native preparation changed after execution.")
+        pins[str(prepared / name)] = entry
+    parent = completion["parent"]
+    inventory(parent)
+    _need("parent.json" in bundle["files"], "Native preparation must pin its selected parent before launch.")
+    parent_pin = read(prepared / "parent.json")
+    _need(all(parent_pin.get(key) == parent[key] for key in ("directory", "files", "content_sha256")),
+          "Completed training selected a different parent from preparation.")
+    for component in ("trainer", "orchestrator", "inference"):
+        _need(Path(config[component]["model"]["name"]).resolve() == Path(parent["directory"]),
+              "Trainer, orchestrator and sampler must retain the pinned prepared parent.")
+    source = completion["source"]
+    _need(Path(source["checkout"]).is_absolute()
+          and service._native_digest({"files": source["files"], "submodules": source["submodules"]}) == source["content_sha256"],
+          "Native source snapshot identity differs.")
+    for name, expected in source["files"].items():
+        _need(_safe_name(name), "Unsafe native source file name.")
+        path = Path(source["checkout"]) / name
+        entry = file_entry(path)
+        _need(entry == {"sha256": "sha256:" + expected["sha256"], "bytes": expected["bytes"]},
+              "Native source changed after training; retain and use the executed source snapshot.")
+        pins[str(path)] = entry
+    configured = completion["configured"]
+    steps, ranks = configured["max_steps"], configured["trainer_ranks"]
+    _need(type(steps) is int and steps > 0 and config["orchestrator"]["max_steps"] == config["trainer"]["max_steps"] == steps
+          and type(config["deployment"]["num_train_gpus"]) is int
+          and ranks == list(range(config["deployment"]["num_train_gpus"])) and bool(ranks)
+          and all(type(rank) is int for rank in ranks)
+          and Path(configured["parent_directory"]) == Path(parent["directory"])
+          and Path(config["output_dir"]) == Path(submitted["output_dir"]) == prepared / "run",
+          "Completed update horizon, rank population or output differs from native configuration.")
+    updates = completion["updates"]
+    receipts = updates["receipts"]
+    _need(updates["status"] == "observed_optimizer_steps" and updates["steps"] == steps and updates["ranks"] == ranks
+          and {(r["rank"], r["step"]) for r in receipts} == {(rank, step) for rank in ranks for step in range(1, steps + 1)}
+          and len(receipts) == len(ranks) * steps
+          and all(type(r["rank"]) is type(r["step"]) is int for r in receipts)
+          and all(isinstance(r["receipt"], str) and re.fullmatch(r"[0-9a-f]{64}", r["receipt"]) for r in receipts),
+          "Native completion lacks the full configured optimizer-step population.")
+    saves = completion["final_saves"]
+    _need(len(saves) == len(ranks) and {r["rank"] for r in saves} == set(ranks)
+          and all(type(r["rank"]) is type(r["step"]) is int and r["step"] == steps and all(isinstance(r[key], str) and re.fullmatch(r"[0-9a-f]{64}", r[key])
+                  for key in ("checkpoint_receipt", "export_receipt")) for r in saves),
+          "Native completion lacks a final checkpoint/export save for every trainer rank.")
+    selected = {"checkpoint": prepared / "run/checkpoints" / f"step_{steps}/trainer",
+                "export": prepared / "run/weights" / f"step_{steps}", "updates": steps}
+    for role in ("checkpoint", "export"):
+        artifact = completion["artifacts"][role]
+        _need(Path(configured[role + "_path"]) == Path(artifact["directory"]) == selected[role],
+              "Completed artifact is not the selected run's final update.")
+        service._require_files(selected[role], inventory(artifact))
+    journals = completion["observation_journals"]
+    _need(Path(journals["directory"]) == Path(completion["observation_directory"])
+          and Path(journals["directory"]).resolve().is_relative_to(prepared), "Training journal directory belongs to another run.")
+    service._require_files(Path(journals["directory"]), inventory(journals))
+    for name, entry in journals["files"].items():
+        pins[str(Path(journals["directory"]) / name)] = {**entry, "sha256": "sha256:" + entry["sha256"]}
+    lifecycle = pinned(completion["lifecycle"])
+    observation = completion["observation"]
+    binding = {"prepared_handoff_sha256": bundle["handoff"]["sha256"],
+               "submitted_config_sha256": bundle["submitted_config"]["sha256"],
+               "effective_config_sha256": bundle["effective_config"]["sha256"],
+               "source_content_sha256": source["content_sha256"], "parent_content_sha256": parent["content_sha256"],
+               "observation_id": completion["observation_id"]}
+    _need(lifecycle.get("binding") == binding and lifecycle.get("observation") == observation
+          and lifecycle.get("outcome") == "awaiting_independent_completion_checks"
+          and type(lifecycle.get("native_exit_code")) is int and lifecycle["native_exit_code"] == 0
+          and lifecycle.get("owned_processes_stopped") is True
+          and lifecycle.get("cleanup_error") is None and lifecycle.get("final_drain_error") is None,
+          "Native completion lacks bound successful shutdown and collection.")
+    command = lifecycle["native_command"]
+    _need(len(command) == 5 and command[1:4] == ["-m", "prime_rl.entrypoints.rl", "@"]
+          and Path(command[4]) == prepared / "rl.toml", "Native supervised command selected another configuration.")
+    consistency = observation.get("request_consistency", {})
+    _need(observation.get("status") == "observed_sampler_to_trainer_token_flow"
+          and observation.get("weight_update_consistency") == "request_drain"
+          and all(isinstance(consistency.get(key), str) and re.fullmatch(r"[0-9a-f]{64}", consistency[key])
+                  for key in ("terminal_closure_receipt", "terminal_acknowledgement_receipt")),
+          "Native run lacks request-drain terminal closure and acknowledgement.")
+    receipt = read(training_receipt_path)
+    terminal = read(terminal_path) if terminal_path is not None else None
+    simulation = receipt.get("simulation")
+    _need(type(simulation) is bool, "Training execution must preserve its simulation scope.")
+    service.require_execution(receipt, simulation=simulation, terminal=terminal)
+    marker = "prime_rl.utils.run_prepared"
+    argv = receipt["argv"]
+    _need(argv.count(marker) == 1 and argv[argv.index(marker) - 1] == "-m"
+          and Path(argv[argv.index(marker) + 1]).resolve() == prepared
+          and {"sha256:" + bundle[key]["sha256"] for key in ("handoff", "submitted_config", "effective_config")} <= set(receipt["input_ids"]),
+          "Execution receipt does not identify the completed prepared run.")
+    inference = pinned(completion["readback_config"], toml=True) if completion.get("readback_config") else None
+    return {"config": config, "config_path": Path(bundle["effective_config"]["path"]),
+            "config_pin": "sha256:" + bundle["effective_config"]["sha256"], "selected": selected,
+            "observation_id": completion["observation_id"], "simulation": simulation, "pins": pins,
+            "source_root": Path(source["checkout"]), "inference": Path(completion["readback_config"]["path"]) if inference is not None else None,
+            "summary": {"qualification": "unassessed", "training_completion_sha256": pins[str(completion_path)]["sha256"],
+                        "training_receipt_sha256": pins[str(Path(training_receipt_path))]["sha256"],
+                        "parent": parent, "native_source": source["content_sha256"]}}

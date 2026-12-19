@@ -65,8 +65,8 @@ class Parser(argparse.ArgumentParser):
 
 
 def parser():
-    root = Parser(prog=launcher(), formatter_class=argparse.RawDescriptionHelpFormatter, description="Run native SFT or inspect a completed native RL diagnostic.",
-        epilog=command_text("Start: hub sft run --help\nAfter native RL: hub prime-rl postrun --help\nMore workflows: hub --help-all (installed hub environment)"))
+    root = Parser(prog=launcher(), formatter_class=argparse.RawDescriptionHelpFormatter, description="Run native SFT or Prime-RL and inspect the retained results.",
+        epilog=command_text("SFT: hub sft run --help\nPrime-RL: hub prime-rl run --help\nAfter native RL: hub prime-rl postrun --help\nMore workflows: hub --help-all (installed hub environment)"))
     root.add_argument("--workspace", type=Path, default=Path.cwd(), help="Resolve command paths from this directory")
     root.add_argument("--allocation", help="Existing owned Slurm allocation; no new nodes are requested")
     root.add_argument("--json", action="store_true", help="One JSON result on stdout; progress on stderr")
@@ -85,22 +85,31 @@ def parser():
         command = actions.add_parser(name, help=description, description=description,
             epilog="Supply a current --allocation JOB_ID for resume or finish. Status needs no allocation.")
         command.add_argument("path", type=Path, help="Attempt directory printed by run")
-    prime = commands.add_parser("prime-rl", help="Audit and evaluate a completed native RL diagnostic")
+    prime = commands.add_parser("prime-rl", help="Run prepared native RL, then audit and evaluate its export")
     prime_actions = prime.add_subparsers(dest="action", required=True)
+    run = prime_actions.add_parser("run", help="Execute one fresh native prepared run",
+        epilog="For Slurm, supply --allocation JOB_ID. A prepared bundle is single-use; keep failed attempts and prepare a fresh directory to retry.")
+    run.add_argument("path", type=Path, metavar="PREP", help="Fresh native preparation with its selected parent pinned")
+    run.add_argument("--bindings", type=Path, required=True, help="Operator's runtime/site profile, including a training stage")
     postrun = prime_actions.add_parser("postrun", help="Audit, reload and evaluate the explicitly selected final export",
-        epilog="For Slurm, supply --allocation JOB_ID anywhere. Uses retained diagnostic attempts; never trains or resumes. Keep failed outputs and choose a fresh --output to retry.")
-    postrun.add_argument("path", type=Path, metavar="ATTEMPT", help="Completed native diagnostic attempt directory")
+        epilog="For Slurm, supply --allocation JOB_ID anywhere. Uses a completed prepared run or retained diagnostic attempt; never trains or resumes. Keep failed outputs and choose a fresh --output to retry.")
+    postrun.add_argument("path", type=Path, metavar="ATTEMPT", help="Completed prepared run or retained diagnostic attempt")
     postrun.add_argument("--bindings", type=Path, required=True, help="Operator's runtime/site profile")
     postrun.add_argument("--evaluation-options", type=Path, required=True, help="JSON list of native retention evaluation arguments")
-    postrun.add_argument("--inference", type=Path, help="Explicit native inference TOML; defaults to the retained final-readback.toml")
+    postrun.add_argument("--inference", type=Path, help="Historical diagnostics only: explicit inference TOML; prepared runs use native-derived readback")
     postrun.add_argument("--output", type=Path, required=True, help="New evidence directory; existing outputs are never overwritten")
     return root
 
 
 def summary(result):
+    if result.get("kind") == "native_prime_run":
+        return (f"Prime-RL run: {result['status']}\nPrepared run: {result['prepared']}\n"
+                f"Evidence: {result['execution']}\nQualification: {result['qualification']}\nSimulation: {result['simulation']}")
     if result.get("kind") == "native_prime_postrun":
+        qualification = (f"Qualification: {result['qualification']}" if "qualification" in result
+                         else f"Classification: {result['classification']}")
         return (f"Prime-RL postrun: {result['status']}\nEvidence: {result['result_path']}\n"
-                f"Classification: {result['classification']}\nSimulation: {result['simulation']}")
+                f"{qualification}\nSimulation: {result['simulation']}")
     lines = ["SFT attempt: " + str(result["status"]), "Attempt: " + str(result["attempt"])]
     if result.get("phase"):
         lines.append("Phase: " + str(result["phase"]))
@@ -124,9 +133,13 @@ def main(argv=None):
         options, rest = normalized(values)
         args = parser().parse_args(options + (rest or ["--help"]))
         if args.command == "prime-rl":
-            from .prime_rl_postrun_entrypoint import run_native_postrun
-
-            result = run_native_postrun(args.workspace / args.path,
+            if args.action == "run":
+                from .prime_rl_run import run_prepared
+                result = run_prepared(args.workspace / args.path, bindings=args.workspace / args.bindings,
+                                      allocation=args.allocation)
+            else:
+                from .prime_rl_postrun_entrypoint import run_native_postrun
+                result = run_native_postrun(args.workspace / args.path,
                                         bindings=args.workspace / args.bindings,
                                         evaluation_options=args.workspace / args.evaluation_options,
                                         output=args.workspace / args.output,
