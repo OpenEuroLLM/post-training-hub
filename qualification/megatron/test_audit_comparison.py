@@ -92,7 +92,9 @@ def records(framework, counts=(2, 0, 2)):
                         query_shape=[1, 32, 512, 128], key_shape=[1, 8, 512, 128], value_shape=[1, 8, 512, 128])
                     add('actual-optimizer-groups', groups=groups(), wrapper='DeepSpeedZeroOptimizer_Stage3',
                         communication_dtype='torch.float32', accumulation_dtype='torch.float32',
-                        dp_world_size=8, gradient_predivide_factor=1.0, postscale_gradients=True)
+                        dp_world_size=8, gradient_predivide_factor=1.0, postscale_gradients=True,
+                        observation_scope='inside-base-optimizer-step', expected_subgroup_steps=1, subgroup_steps=1,
+                        subgroup_group_indices=[0], subgroup_parameter_elements=[9])
                 else:
                     add('actual-native-layout', data_parallel_rank=dp, pipeline_rank=pp,
                         data_parallel_ranks=[2 * pp, 2 * pp + 1], pipeline_ranks=list(range(dp, 8, 2)))
@@ -567,3 +569,84 @@ def test_float_masks_do_not_admit_wrong_native_tokens(field):
     event(traces, 'actual-native-model-input', rank=6)[field][0][0] += 1
     with pytest.raises(ValueError, match='Native stage inputs'):
         audit.audit_records(traces, completion, ROWS, 'megatron')
+
+
+def test_trl_applied_subgroups_can_share_an_optimizer_group():
+    traces, completion = records('trl')
+    for events in traces.values():
+        for value in events:
+            if value['kind'] == 'actual-optimizer-groups':
+                value.update(groups=groups() + groups(), expected_subgroup_steps=2, subgroup_steps=2,
+                             subgroup_group_indices=[0, 0], subgroup_parameter_elements=[9, 9])
+    assert audit.audit_records(traces, completion, ROWS, 'trl')['completed_steps'] == 4
+
+
+def test_actual_trl_observer_output_passes_consumer_after_json_serialization():
+    class Parameter:
+        dtype = 'torch.float32'
+
+        def __init__(self, elements):
+            self.elements = elements
+
+        def numel(self):
+            return self.elements
+
+    flat_parameters = [Parameter(size) for size in (9, 6, 5)]
+    mapping = {0: 0, 1: 1, 2: 0}
+    settings = dict(lr=1e-5, betas=(0.9, 0.999), eps=1e-8, weight_decay=0.0)
+    base = SimpleNamespace(param_groups=[dict(settings, params=[]), dict(settings, params=[])], step=lambda: None)
+    zero = SimpleNamespace(optimizer=base, fp32_partitioned_groups_flat=flat_parameters,
+                           fp16_groups=[[], [], []], sub_group_to_group_id=mapping, offload_optimizer=False)
+    with comparison_trl.applied_optimizer_groups(zero) as observed:
+        for index, parameter in enumerate(flat_parameters):
+            group = base.param_groups[mapping[index]]
+            group['params'] = [parameter]
+            base.step()
+            group['params'] = []
+    payload = json.loads(json.dumps(observed))
+    assert payload['subgroup_group_indices'] == [0, 1, 0]
+    assert payload['subgroup_parameter_elements'] == [9, 6, 5]
+    traces, completion = records('trl')
+    for events in traces.values():
+        for value in events:
+            if value['kind'] == 'actual-optimizer-groups':
+                value.update(payload)
+    assert audit.audit_records(traces, completion, ROWS, 'trl')['completed_steps'] == 4
+
+
+@pytest.mark.parametrize('field,value', [
+    ('observation_scope', 'before-engine-step'), ('expected_subgroup_steps', True),
+    ('expected_subgroup_steps', 0), ('expected_subgroup_steps', 2), ('subgroup_steps', 0),
+    ('subgroup_steps', True), ('subgroup_group_indices', []), ('subgroup_group_indices', [True]),
+    ('subgroup_group_indices', [-1]), ('subgroup_parameter_elements', []),
+    ('subgroup_parameter_elements', [0]), ('subgroup_parameter_elements', [True]),
+    ('subgroup_parameter_elements', [8]), ('groups', []),
+])
+def test_trl_missing_or_malformed_applied_subgroup_evidence_rejected(field, value):
+    traces, completion = records('trl')
+    event(traces, 'actual-optimizer-groups')[field] = value
+    with pytest.raises(ValueError):
+        audit.audit_records(traces, completion, ROWS, 'trl')
+
+
+@pytest.mark.parametrize('field,value', [('parameter_count', 0), ('parameter_count', 2),
+                                       ('parameter_elements', 0), ('parameter_dtypes', ['torch.bfloat16'])])
+def test_trl_applied_subgroup_must_observe_one_nonempty_fp32_partition(field, value):
+    traces, completion = records('trl')
+    event(traces, 'actual-optimizer-groups')['groups'][0][field] = value
+    with pytest.raises(ValueError):
+        audit.audit_records(traces, completion, ROWS, 'trl')
+
+
+def test_trl_duplicate_unaccounted_subgroup_rejected():
+    traces, completion = records('trl')
+    event(traces, 'actual-optimizer-groups')['groups'].extend(groups())
+    with pytest.raises(ValueError, match='subgroup count'):
+        audit.audit_records(traces, completion, ROWS, 'trl')
+
+
+def test_trl_missing_applied_optimizer_event_rejected():
+    traces, completion = records('trl')
+    traces[0].remove(event(traces, 'actual-optimizer-groups'))
+    with pytest.raises(ValueError):
+        audit.audit_records(traces, completion, ROWS, 'trl')

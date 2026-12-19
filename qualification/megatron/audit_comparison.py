@@ -168,6 +168,18 @@ def trl_diagnostic(events, step, rank, rows, denominator):
         require(all(event[key][-2:] == [512, 128] for key in ("query_shape", "key_shape", "value_shape")), "Observed attention shape differs")
     (groups,) = select(events, "actual-optimizer-groups", 1, step)
     optimizer(groups)
+    subset(groups, {"observation_scope": "inside-base-optimizer-step"}, "Applied ZeRO-3 subgroup observation")
+    count = groups["expected_subgroup_steps"]
+    require(type(count) is int and count > 0 and same(groups["subgroup_steps"], count)
+            and len(groups["groups"]) == count, "Applied ZeRO-3 subgroup count differs")
+    indices, elements = groups["subgroup_group_indices"], groups["subgroup_parameter_elements"]
+    require(isinstance(indices, list) and isinstance(elements, list) and len(indices) == len(elements) == count,
+            "Applied ZeRO-3 subgroup population absent")
+    for group, index, size in zip(groups["groups"], indices, elements, strict=True):
+        require(type(index) is int and index >= 0 and type(size) is int and size > 0,
+                "Invalid applied ZeRO-3 subgroup mapping/population")
+        subset(group, {"parameter_count": 1, "parameter_elements": size, "parameter_dtypes": ["torch.float32"]},
+               "Applied ZeRO-3 FP32 partition differs")
     subset(groups, {"wrapper": "DeepSpeedZeroOptimizer_Stage3", "communication_dtype": "torch.float32",
                     "accumulation_dtype": "torch.float32", "dp_world_size": 8,
                     "gradient_predivide_factor": 1.0, "postscale_gradients": True}, "Actual DeepSpeed runtime")
