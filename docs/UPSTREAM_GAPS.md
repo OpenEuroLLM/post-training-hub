@@ -73,6 +73,7 @@ Jonathan's proposed amendments and the release-policy decisions are distinct.
 
 | EV-16 | Native `lm-eval` direct-YAML CLI resolution turns custom `!function` hooks into strings. All eight real LUMI NIAH jobs generated but failed grading. | Native evaluator integration: select the pinned named task through `include_path`, reject ambiguous names, and test instantiated task scoring through CLI resolution. | Corrected native route passed on LUMI: the same eight selected cases all generated and scored, with zero infrastructure loss, retained raw responses and matching independent CPU grades. [RULER evidence](../qualification/lumi/ruler/RESULTS.md) preserves the original failure. Full RULER and long-context capacity remain separate. |
 | EV-17 | Native harness sample files are saved after grading. A custom-grader exception discarded generated answers in the RULER attempt, preventing CPU-only rescoring. | Harness/evaluator owner: persist identified raw responses before scoring, then expose resumable grading with new linked evidence. | Observed capture gap; no raw responses survive this attempt and no rescoring claim is possible. |
+| EV-18 | The retention CLI at `a9ddeeb` constructs its native request from source/candidate/round/subset/seed flags and fixes BF16/8192. It does not consume a separately authored complete request or automatically inherit FP32 from an RL checkpoint. | `oellm-eval` owns any future request-driven interface and selectable numerical protocol. Hub passes existing native flags and retains the effective request rather than constructing a competing protocol schema. | Explicit capability boundary, not a demonstrated scoring defect. The [actual TensorWave evaluation](../qualification/prime_rl/tensorwave/fp32-end-to-end-20261219.json) used BF16/8192; the [public postrun guide](PRIME_RL_POSTRUN.md) keeps scientific choices separate from site budgets. No upstream feature request has been filed. |
 
 ## Prime-RL
 
@@ -119,6 +120,16 @@ versions in reports. A strict consumed-version lag bound would be a separate
 scientific policy and needs its own implementation and tests; do not silently
 reinterpret the existing setting or attribute the failed step-5 token to this
 earlier age-2 population.
+
+RL-16: the Hub's new public postrun command supports the retained reference
+diagnostic layout, not an arbitrary native `prepare_rl` bundle. The native
+`2198155` diagnostic supplies the supervisor, request-drain closure and audited
+update horizon needed for this handoff; a prepared launch alone does not establish
+completed training. Hub integration owns this current input-layout limitation.
+A broader native completion contract needs agreed producer evidence before the
+command can accept ordinary prepared runs. Keep explicit attempt selection and
+P01–P03 checks; do not discover a latest checkpoint or manufacture missing
+closure records. [Current contract](../integrations/prime-rl/POSTRUN.md#public-assembly-contract).
 
 ## Environment qualification
 
