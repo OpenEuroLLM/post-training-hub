@@ -210,7 +210,8 @@ def evaluate(sandbox, state, transcript):
         shells = {row['response']['id']: row['request']['command'] for row in events if row['request']['kind'] == 'shell_start'}
         results = {row['request']['id']: row['request']['result'] for row in events if row['request']['kind'] == 'shell_complete'}
         checks['actual_commands_join_transcript'] = all(any(item.get('command') == shells[start['shell_id']] and
-            item.get('result') == results.get(start['shell_id']) for item in transcript) for start in starts.values())
+            item.get('result') == results.get(start['shell_id']) for item in transcript)
+            for start in starts.values() if start['selected'] is not None)
         runs = [(key,row['selected']) for key,row in starts.items() if row['selected'] and row['selected'].get('action') == 'run']
         posts = [(key,row['selected']) for key,row in starts.items() if row['selected'] and row['selected'].get('action') == 'postrun']
         checks['public_native_run_observed'] = bool(training) and all(any(selected['attempt']==row['prepared'] and

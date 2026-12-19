@@ -27,6 +27,8 @@ def prepared_campaign(tmp_path, request, monkeypatch):
 
         monkeypatch.setattr(socket.socket, 'connect', connect)
         sandbox = replace(sandbox, fixture_socket=port)
+        # The runner's isolation/help preflight happens before actor history.
+        assert sandbox.run('./hub prime-rl postrun --help')['exit_code'] == 0
         state.update(boundary_events=control.events, failed_snapshots=control.failed_snapshot,
                      produced_snapshots=control.produced_snapshots, cli_snapshots=control.cli_snapshots)
         transcript = trial.scripted_smoke(sandbox, state)
