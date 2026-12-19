@@ -1018,3 +1018,23 @@ Passing fake-backed contracts does not qualify upstream software or a GPU site.
 Final tiny-model and Prelude GPU trials must run the reviewed candidate and retain
 their own outcomes. LUMI, distributed execution, scientific model quality and
 producer authentication remain outside the attained scope.
+
+## Prime-RL diagnostic postrun handoff
+
+P01: the prepared native RL diagnostic may hand off to artifact inspection only
+with a successful native shutdown report, exact execution/configuration/decision
+bindings, native request-drain terminal closure and acknowledgement, and matching
+scheduler terminal evidence for real execution. Unknown exit, ownership or final
+collection blocks the handoff. The selected final DCP checkpoint and HF export
+must belong to the executed run and its authored update horizon.
+
+P02: the hub's narrow postrun service uses the existing execution port to run the
+native Prime-RL checkpoint auditor followed by native `oellm-eval` retention.
+Audit failure blocks evaluation. Configuration, saved counters, complete artifact
+inventories and tensor-record identity bind the stages. Evaluation must retain
+the same model identity, native request and all requested benchmarks/items.
+Scoring, protocol construction and model loading remain evaluator responsibilities.
+Simulation and diagnostic restrictions propagate; `runtime_model_verified` is
+retained without promotion. See [the integration API](../integrations/prime-rl/POSTRUN.md)
+and `tests/test_prime_rl_postrun.py` for CPU process and failure coverage. These
+checks do not establish actual site training or evaluation qualification.

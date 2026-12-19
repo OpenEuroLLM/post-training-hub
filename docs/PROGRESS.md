@@ -920,3 +920,17 @@ Historical baselines, earlier matrix runs, and review records live in their dedi
 - **Live trials and acceptance plan:** [`AGENT_RESULTS.md`](AGENT_RESULTS.md), [`AGENT_RESULTS.json`](AGENT_RESULTS.json), [`ACCEPTANCE_PLAN.md`](ACCEPTANCE_PLAN.md), and [`reviews/live-matrix-v9-disposition.md`](reviews/live-matrix-v9-disposition.md)
 - **Independent reviews:** [`REVIEWS.md`](REVIEWS.md)
 - **Sample coverage and consumer check:** [`SAMPLE_COVERAGE.md`](SAMPLE_COVERAGE.md) and [`PRELUDE_CONSUMER.md`](PRELUDE_CONSUMER.md)
+
+## Native RL postrun handoff, local candidate
+
+The narrow [postrun adapter](../integrations/prime-rl/POSTRUN.md) now joins the
+native terminal report, native checkpoint auditor and native retention evaluator
+through the existing execution port. Its 51 CPU checks pass with complete
+statement and branch coverage of the new module. Real local subprocesses and the
+existing fake-Slurm boundary exercise success, failed tails, unknown exits,
+missing closure, incorrect step/config/model identity, audit failures and omitted
+evaluation items. A separate real seven-update CPU AdamW/DCP checkpoint passes
+the native auditor through the service; its training terminal and evaluator are
+simulated. No GPU/site completion or scientific qualification follows from these
+checks. The evaluator's explicit BF16 protocol and runtime-model uncertainty are
+retained for FP32-export candidates as well.
