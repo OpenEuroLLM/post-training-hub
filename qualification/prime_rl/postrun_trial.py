@@ -220,7 +220,8 @@ def setup(repo, revision, venv, root, scenario, *, working_tree=False):
         shutil.copytree(repo / 'src/prelude_hub', export / 'src/prelude_hub', dirs_exist_ok=True)
         shutil.copy2(repo / 'hub', export / 'hub')
     app = lab.snapshot_application(export, root)
-    native = app / 'native'; native.mkdir()
+    native = app / 'native'
+    native.mkdir()
     for name in ('postrun_fixture.py', 'postrun_boundary.py'):
         raw = ((repo / 'qualification/prime_rl' / name).read_bytes() if working_tree else
                subprocess.check_output(['git', 'show', commit + ':qualification/prime_rl/' + name], cwd=repo))
@@ -230,17 +231,21 @@ def setup(repo, revision, venv, root, scenario, *, working_tree=False):
     for role, name in [('audit', 'scripts/parity_diagnostics/checkpoint_audit/audit_tensors.py'),
                        ('readback', 'scripts/parity_diagnostics/sampler_readback.py'),
                        ('evaluation', 'oellm/posttrain_retention.py')]:
-        target = native / name; target.parent.mkdir(parents=True, exist_ok=True)
+        target = native / name
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(f'from postrun_fixture import run_stage\nrun_stage({role!r})\n')
     for name in ('srun', 'scontrol', 'sacct', 'scancel'):
         path = app / 'bin' / name
         path.write_text(f'#!/bin/sh\nexec /venv/bin/python /app/native/postrun_boundary.py {name} "$@"\n')
         path.chmod(0o755)
-    workspace = root / 'workspace'; workspace.mkdir()
-    (workspace / 'hub').write_bytes((export / 'hub').read_bytes()); (workspace / 'hub').chmod(0o755)
+    workspace = root / 'workspace'
+    workspace.mkdir()
+    (workspace / 'hub').write_bytes((export / 'hub').read_bytes())
+    (workspace / 'hub').chmod(0o755)
     shutil.copy2(app / 'README.md', workspace / 'README.md')
     shutil.copytree(app / 'docs', workspace / 'docs')
-    target = workspace / 'integrations/prime-rl'; target.mkdir(parents=True)
+    target = workspace / 'integrations/prime-rl'
+    target.mkdir(parents=True)
     for name in ('POSTRUN.md',):
         shutil.copy2(export / 'integrations/prime-rl' / name, target / name)
     sandbox = PostrunSandbox(app, workspace, venv, timeout=60, output_limit=24000)
@@ -448,7 +453,8 @@ def main():
             gateway = Gateway(args.model, base_url=args.base_url, timeout=150)
             def deadline(*_):
                 raise TimeoutError('Trial exceeded 1200 seconds; partial evidence retained')
-            signal.signal(signal.SIGALRM, deadline); signal.alarm(1200)
+            signal.signal(signal.SIGALRM, deadline)
+            signal.alarm(1200)
             try:
                 result = lab.run_agent(sandbox, state, gateway, max_turns=40, max_tool_calls=30, _history=None)
             finally:
