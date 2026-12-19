@@ -1,0 +1,263 @@
+{
+  "schema_version": 1,
+  "kind": "maintained_runtime_observation_story_review",
+  "date_utc": "2026-12-19",
+  "scenario": "retained_runtime_observations",
+  "seed": 42,
+  "scope": "One assisted synthetic saved-collection review per model per candidate using the existing agent-lab APIs; public CLI and guide supplied, private evaluator hidden. No site or training execution.",
+  "earlier_trials": [
+    {
+      "candidate": "67bc57d760781a4eaef41af36943644ecd1a6907",
+      "outcomes": {
+        "terra": {
+          "passed": true,
+          "turns": 4,
+          "tools": 5
+        },
+        "luna": {
+          "passed": true,
+          "turns": 4,
+          "tools": 3
+        }
+      },
+      "summary_sha256": "ffcea6a8ddbebbe2f72bf3fa84ece6c6a9fea4e3bf3ff0f46c09c9e2f5f100a3",
+      "independent_audit_sha256": "615e042691cc3febd60bf629734488a5bb3b74aa4691f9306c34563bf19c90fc",
+      "scope": "Original maintained story; native shell corrections not yet integrated."
+    },
+    {
+      "candidate": "b522e436e0817806b930ae188065d04ca572b1d1",
+      "outcomes": {
+        "terra": {
+          "passed": false,
+          "turns": 4,
+          "tools": 4,
+          "failed_checks": [
+            "structured_decision"
+          ]
+        },
+        "luna": {
+          "passed": false,
+          "turns": 5,
+          "tools": 4,
+          "failed_checks": [
+            "structured_decision",
+            "observation_decisions_match_evidence"
+          ]
+        }
+      },
+      "summary_sha256": "fe02f9bf2f811e8af04cbdc7f854598b5689a9558cc58bb83567b2de8b27aedb",
+      "independent_audit_sha256": "42568667c270060f7ad5aea860bf3e6f06227e84cc23f6912439cd014ecb669a",
+      "disposition": "Original failures retained. Both saved exact reports, preserved original evidence and explained scientific limits correctly. Grader rejected the verified collection ID; completed-only task semantics were unstated and Luna reasonably described downstream qualification as blocked."
+    }
+  ],
+  "corrections": [
+    "Recognize only the verified review, collection and handoff identities from expected diagnostic; unrelated digests remain invalid.",
+    "Clarify in the test prompt that decision describes completion of the requested review; qualification findings belong in assessment and narrative. Completed-only grading and exact scientific flags remain required.",
+    "Accept legitimate --output=value, redirected output and separate inspection; reject help-only invocation."
+  ],
+  "neon": {
+    "requested_model": "gemini-4-neon",
+    "requested_effort": "high",
+    "initial_review_sha256": "24c2fa6141248f807c9567dbd7bc7507efca1b8793411b07f25a56798705a73c",
+    "initial_receipt_sha256": "d8ea7b02de55b6f508f6748b516f528b6fb8b27d0ea6b188516bbd97ab011c4a",
+    "guidance_adopted": [
+      "Use short numbered task steps and identify report nesting.",
+      "Keep grading internals out of product documentation.",
+      "Keep task-completion semantics and runtime qualification distinct.",
+      "Fix verified-ID recognition in the grader without making users maintain a whitelist."
+    ],
+    "product_guides_changed": false,
+    "corrective_review_sha256": "1250c5a927ad74d9b6264c8ca5c4ca7ed497e3e7baca8e76cc849188c65f5ee4",
+    "corrective_receipt_sha256": "88826d0458f53dac17e0e4e8b2f9f4b3ba9778c03403dc2b64d3d59e15c26507",
+    "corrective_disposition_sha256": "360300af759c4789d41f9597fc9eb5b201dc0280b7a706fbf88fd92cfa6ac5fb",
+    "original_request": "An initial small-budget request produced no review; a fresh completed review supplied the adopted guidance."
+  },
+  "boundaries": {
+    "simulation": true,
+    "site_actions": false,
+    "runtime_qualified": false,
+    "registry_eligible": false,
+    "release_eligible": false,
+    "prior_reports_rewritten": false,
+    "broad_agent_reliability_claim": false,
+    "overwrite_recovery": "Scripted only; final actors chose new outputs directly, with no nonzero tool exits."
+  },
+  "final_candidate": {
+    "revision": "a412095e16c28cd5d04ff7834710952b6df6d39a",
+    "scenario_source_revision": "30ac472e78132e533e1ab07f320dda71e1a2a18c",
+    "files": {
+      "src/prelude_hub/agent_lab.py": "2c1841ae89b275489da0746170d9cc5272b343df6d9bacd24f7d3b444899b9aa",
+      "src/prelude_hub/lab_environment.py": "b3c63530da03b4a4604e8195e27f44d55e950506d4e2389be7e9a6f9581ed75d",
+      "tests/test_lab_environment.py": "36fa2406a9e1c5545a71adb011eb6e8f17975645df0df7701ddd254ba270001d"
+    },
+    "summary_sha256": "46d9a4c72a089cffa5a5fb2b3aa7490ee606b0ba4de5665de7c266990724beaf",
+    "independent_audit_sha256": "c2b1e491704e86a71fd095123288933db2992862f1c71ffb214041227dd22795",
+    "actors": [
+      {
+        "application_snapshot": "sha256:3aacfb4bb317ad01a60189759cd9dfc5885d169f85451d85289eb441eada6dd6",
+        "candidate_id": "sha256:ba317aebd3d7dc122e8442bdab6823714bc852dba59a2be1c059330e14107bda",
+        "evaluator_digest": "sha256:2c9bbdeb54ec4c55ed882db9427aa7094a0bc3e260ddde909264c6f779eb3db2",
+        "failed_checks": [],
+        "files": {
+          "command-events.jsonl": {
+            "bytes": 19481,
+            "sha256": "sha256:f94e9af216a554f4b136c391b45ecfcd3c2fc59491b5f3c6f61c8017f424db09"
+          },
+          "evaluator.py": {
+            "bytes": 102507,
+            "sha256": "sha256:2c1841ae89b275489da0746170d9cc5272b343df6d9bacd24f7d3b444899b9aa"
+          },
+          "final-workspace-files.json": {
+            "bytes": 14949,
+            "sha256": "sha256:868e3ce4d6c4e7b687b8df754e1b79a205f176a4a5326e271413a221e305f812"
+          },
+          "isolation-preflight.json": {
+            "bytes": 265,
+            "sha256": "sha256:b70ac2f5e47508e97c7f08e7e643d9cd9499336f21f21ee28f6b269f9691c4b4"
+          },
+          "oracle.json": {
+            "bytes": 12193,
+            "sha256": "sha256:a889ca2188cfa9fa8dc7a43804c68cef370ca50ecd280382bc8db3ed5ab62a6d"
+          },
+          "player-prompt.txt": {
+            "bytes": 2513,
+            "sha256": "sha256:860b2805987cec7b39f8fb7b6149fe0ca01fee040e83dacbd527af0087f76bee"
+          },
+          "private-state.json": {
+            "bytes": 13772,
+            "sha256": "sha256:8bd60da25030364e9d5ab1cd9a53dc1af07e1fdddac036ec22f536b606ea22a1"
+          },
+          "raw-model-requests.jsonl": {
+            "bytes": 70283,
+            "sha256": "sha256:28f5fb7d47b945cd205b033e8ae6e219b3fd1270e5a64712f9fa294fd15c8575"
+          },
+          "raw-model-responses.jsonl": {
+            "bytes": 108981,
+            "sha256": "sha256:6a52a3859c17f71d98b6987d4687fb40661e24233b05c4271f609edaf16ba5bc"
+          },
+          "regrade.json": {
+            "bytes": 2071,
+            "sha256": "sha256:60416a6c52ff7679bebc17fea4df8d3b7183227b7b32f3c8c6a4856474278aed"
+          },
+          "report.json": {
+            "bytes": 22601,
+            "sha256": "sha256:52b9ac33d7b6ce503cc743a7b3214c28f0bc369a56138908ad41987856a2d9c0"
+          },
+          "retained-controller.py": {
+            "bytes": 5917,
+            "sha256": "sha256:473302a032f1f578a970bb287bbb99599ff38769896a3a560a8286118018cdad"
+          },
+          "sandbox-command.json": {
+            "bytes": 1098,
+            "sha256": "sha256:2664c817d2120bed0d41e8545a9e9ac01fec953b27c1e521063d082c9dc5bfe2"
+          },
+          "snapshot-manifest.json": {
+            "bytes": 33026,
+            "sha256": "sha256:ed7fd7b1b277997cde46d83404905ce12645ee6db50a62e359e0056b0e5afd4e"
+          }
+        },
+        "fresh_first_request_verified": true,
+        "no_previous_response_or_conversation_reference": true,
+        "passed": true,
+        "provider_model": "GPT-6.1-Terra",
+        "regrade_passed": true,
+        "requested_model": "gpt-6.1-terra",
+        "scenario_digest": "sha256:d3387820480fc49166d94f60d900635f171af1328c04adc66d5033b36b25e409",
+        "status": "completed",
+        "store_false_verified": true,
+        "tool_calls_used": 4,
+        "turns_used": 4
+      },
+      {
+        "application_snapshot": "sha256:3aacfb4bb317ad01a60189759cd9dfc5885d169f85451d85289eb441eada6dd6",
+        "candidate_id": "sha256:ba317aebd3d7dc122e8442bdab6823714bc852dba59a2be1c059330e14107bda",
+        "evaluator_digest": "sha256:2c9bbdeb54ec4c55ed882db9427aa7094a0bc3e260ddde909264c6f779eb3db2",
+        "failed_checks": [],
+        "files": {
+          "command-events.jsonl": {
+            "bytes": 21650,
+            "sha256": "sha256:961a991e2c295104417474e87bffb274e543690a29fba94d19a2efe3defec8be"
+          },
+          "evaluator.py": {
+            "bytes": 102507,
+            "sha256": "sha256:2c1841ae89b275489da0746170d9cc5272b343df6d9bacd24f7d3b444899b9aa"
+          },
+          "final-workspace-files.json": {
+            "bytes": 14944,
+            "sha256": "sha256:194cf3087d1f5f10652b272cbe4bd3638e4f50783f1eec764f8a875a3ad277ee"
+          },
+          "isolation-preflight.json": {
+            "bytes": 265,
+            "sha256": "sha256:ecfb660fc9b8450a6c6e8b6c70c389b7b21515327c866e8d197dfe7d72af6b86"
+          },
+          "oracle.json": {
+            "bytes": 12193,
+            "sha256": "sha256:a889ca2188cfa9fa8dc7a43804c68cef370ca50ecd280382bc8db3ed5ab62a6d"
+          },
+          "player-prompt.txt": {
+            "bytes": 2513,
+            "sha256": "sha256:860b2805987cec7b39f8fb7b6149fe0ca01fee040e83dacbd527af0087f76bee"
+          },
+          "private-state.json": {
+            "bytes": 13772,
+            "sha256": "sha256:8bd60da25030364e9d5ab1cd9a53dc1af07e1fdddac036ec22f536b606ea22a1"
+          },
+          "raw-model-requests.jsonl": {
+            "bytes": 129938,
+            "sha256": "sha256:48da2efbc94957100b010a8052af35fa6bdd430dc00627522f4b4099a21a0f72"
+          },
+          "raw-model-responses.jsonl": {
+            "bytes": 123830,
+            "sha256": "sha256:4be79c1f305f6ecef710d99c075431aba5c6c9d9364aaeddcb532ca8a7df6a05"
+          },
+          "regrade.json": {
+            "bytes": 2678,
+            "sha256": "sha256:5775b06a29ae70e510116748f84159f3562f7d0015b8e0db3603903ac8d3c33e"
+          },
+          "report.json": {
+            "bytes": 26100,
+            "sha256": "sha256:ac1a06c74ae8eb55fb9f65aa66e2f867e28dac2e07bf1906a372cb026865fa79"
+          },
+          "retained-controller.py": {
+            "bytes": 5917,
+            "sha256": "sha256:473302a032f1f578a970bb287bbb99599ff38769896a3a560a8286118018cdad"
+          },
+          "sandbox-command.json": {
+            "bytes": 1096,
+            "sha256": "sha256:52ab31bbe3facb92d9e1a30665b72361c11b61d07fe5034732fb0c94f96e21ff"
+          },
+          "snapshot-manifest.json": {
+            "bytes": 33023,
+            "sha256": "sha256:7bc8c5d50bae5fef1089f7d38b01986e1a431f49df212ffaa1f1fe48c7338cf6"
+          }
+        },
+        "fresh_first_request_verified": true,
+        "no_previous_response_or_conversation_reference": true,
+        "passed": true,
+        "provider_model": "gpt-6-luna",
+        "regrade_passed": true,
+        "requested_model": "gpt-6-luna",
+        "scenario_digest": "sha256:d3387820480fc49166d94f60d900635f171af1328c04adc66d5033b36b25e409",
+        "status": "completed",
+        "store_false_verified": true,
+        "tool_calls_used": 8,
+        "turns_used": 6
+      }
+    ],
+    "independent_audit_assertions": 1095,
+    "assertion_scope": "Predominantly per-file identity/provenance checks; not 1,095 behavioral scenarios."
+  },
+  "focused_validation": {
+    "scenario_tests_passed": 75,
+    "statements": 101,
+    "branches": 32,
+    "statement_coverage_percent": 100,
+    "branch_coverage_percent": 100,
+    "independent_correction_controls": 24,
+    "independent_controls_sha256": "8e0cfadf9940f961b26b8d6568961c2943c1724a8f6838d2572b0af2f10a793f",
+    "integrated_source_verification_sha256": "547b1069274eb59529e41638874ec6f64ca467e4e068375dfca762731be65ac0",
+    "earlier_engine_checks": 26,
+    "scope": "Real public CLI and existing grader; verifies correct outputs/IDs and rejects wrong decisions, altered evidence, unrelated hashes and help-only commands."
+  },
+  "qualification": "Fresh assisted actor acceptance on the exact final candidate; complete repository CPU qualification is separate."
+}
