@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/OpenEuroLLM/oellm-eval",
+  "base_pin": "upstream.json",
+  "base_commit": "f4efa25c0f89b2f7f21e56ff200d9aeb7759dc79",
+  "base_tree": "d0772ccafe5711c78230e0f831f76db99c79e52b",
+  "native_commit": "a9ddeebe5b03e104ace2aa57274496280d614040",
+  "native_tree": "e080b325e5f009a423be6e2e06807d3e0762b627",
+  "patch": "retention-timeout.patch",
+  "patch_sha256": "b891527c862ba0be105b7b10aeb004d8971603a6b38cac695bf3445c737b6418",
+  "changed_files_sha256": {
+    "oellm/posttrain_retention.py": "18cdedccdab2023b8cf36593dacda95b7cdc77892b6df45ca65d537f22a1d1ac",
+    "tests/test_posttrain_retention.py": "84c965c75df6c6436b653f32371cbc790a8e9fd0010b5608345ae0b603486097"
+  },
+  "scope": "Additive native retention CLI per-task timeout; evaluation science and normalization unchanged.",
+  "default_timeout_seconds": 3600,
+  "scientific_protocol_changed": false,
+  "runtime_model_verified": false,
+  "validation": {
+    "review": "accepted_cpu_source_scope",
+    "repository_tests_passed": 134,
+    "independent_cli_and_failure_checks_passed": 12,
+    "repository_junit_sha256": "cc36ea567f8d1d37de4ec5dc09ee928bdd82d23086b566d5211dcce7c536e985",
+    "independent_junit_sha256": "0a9bbd7edbbcf592dd56b625b383bffe1dc84d78d642a292d6c2ffc35f8d90d1",
+    "independent_review_sha256": "287250a3ee742d35196db9196c82e3bf1e98abddaaa93a937108d976032194f5",
+    "exact_tree_reconstructed": true,
+    "retained_argument_check": {
+      "author": "evaluator implementation agent",
+      "reviewer_replayed_author_harness_offline": true,
+      "harness_version": "0.4.12",
+      "selected_items": 64,
+      "timeout_seconds": 300,
+      "population_id": "sha256:8fef729ab65001cbb99b005460866da6a76f523a0a8ea0327d20a01c8d7dc9be",
+      "protocol_id": "sha256:743a2098316b06915755e913c4f2e3f3229a3212b572b71ab85b96a175b44a0d",
+      "native_arguments_id": "sha256:da3b9e3205ce91fe39df3aa481e2580f739593b0e64ec3b862720fe94fa6eef8",
+      "historical_wrapper_equivalent": true,
+      "report_sha256": "5c7d804c0a311b6b87c330f35d7da88f4892c91664b0865f50f78a019cf43353",
+      "replay_manifest_sha256": "e811aa8ff2698e02a125030d38e5bce22c46ad1c61a272d02e2b633d74a4c67e"
+    }
+  },
+  "actual_site_execution": false,
+  "gpu_qualified": false,
+  "release_qualified": false,
+  "upstream_pushed": false,
+  "limits": [
+    "134 repository tests overlap the author's focused suite; the 12 private checks are additional.",
+    "Retained-argument replay checks preparation only; synthetic model/process fixtures establish no GPU or model-quality evidence.",
+    "Per-task timeout is distinct from the whole-phase execution budget; failed or incomplete tasks remain ineligible for a successful evaluation.",
+    "Private source rows, runtime bindings and raw evidence are not published in this directory."
+  ]
+}

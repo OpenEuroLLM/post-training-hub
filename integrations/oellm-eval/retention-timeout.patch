@@ -1,0 +1,118 @@
+diff --git a/oellm/posttrain_retention.py b/oellm/posttrain_retention.py
+index f69e1555cde194b85b7b6cd910fa8ddcb243ef62..ecde7ac31a1b14f447d06f342671143a16b7fecd 100644
+--- a/oellm/posttrain_retention.py
++++ b/oellm/posttrain_retention.py
+@@ -9,6 +9,7 @@ import datetime
+ import importlib.metadata
+ import itertools
+ import json
++import math
+ from pathlib import Path
+ 
+ import yaml
+@@ -130,8 +131,15 @@ def bind(
+     subset_items=8,
+     seed=464,
+     simulation=False,
++    timeout_seconds=3600,
+ ):
+     """Bind portable retained inputs to a site without changing scientific bytes."""
++    routes._need(
++        type(timeout_seconds) in (int, float)
++        and math.isfinite(timeout_seconds)
++        and timeout_seconds > 0,
++        "timeout_seconds must be finite and positive",
++    )
+     source, output = Path(source).resolve(), Path(output).resolve()
+     manifest = routes._json(source / "manifest.json")
+     routes._need(
+@@ -156,6 +164,7 @@ def bind(
+         "batch_size": 1,
+         "subset_items": subset_items,
+         "seed": seed,
++        "timeout_seconds": timeout_seconds,
+         "jobs": [],
+     }
+     for name, spec in manifest["tasks"].items():
+@@ -232,6 +241,12 @@ def main(argv=None):
+         bind_parser.add_argument("--subset-items", type=int, default=16)
+         bind_parser.add_argument("--seed", type=int, default=464)
+         bind_parser.add_argument("--simulation", action="store_true")
++        bind_parser.add_argument(
++            "--timeout-seconds",
++            type=float,
++            default=3600,
++            help="Wall-clock limit per native task process (default: 3600).",
++        )
+     args = vars(parser.parse_args(argv))
+     command = args.pop("command")
+     result = {"retain": retain, "bind": bind, "evaluate": evaluate}[command](**args)
+diff --git a/tests/test_posttrain_retention.py b/tests/test_posttrain_retention.py
+index 4d455bf4bedc5bc8da3a5b08afdc153ea18f3bbc..c1d042636ae0e94c417a1d11f8c9c815bee9b192 100644
+--- a/tests/test_posttrain_retention.py
++++ b/tests/test_posttrain_retention.py
+@@ -225,8 +225,9 @@ def test_changed_fewshot_window_changes_protocol_even_with_same_test_items(
+ 
+ 
+ @pytest.mark.parametrize("outcome", ["complete", "missing", "failed"])
++@pytest.mark.parametrize("timeout", [None, 300])
+ def test_one_command_preserves_native_outputs_and_failure_exit(
+-    retained, tmp_path, monkeypatch, outcome
++    retained, tmp_path, monkeypatch, outcome, timeout
+ ):
+     import json
+     from types import SimpleNamespace
+@@ -251,6 +252,7 @@ def test_one_command_preserves_native_outputs_and_failure_exit(
+     )
+ 
+     def producer(argv, **kwargs):
++        assert kwargs["timeout"] == (3600 if timeout is None else timeout)
+         task = next(
+             definition
+             for path in Path(argv[argv.index("--include_path") + 1]).glob("*.yaml")
+@@ -300,9 +302,25 @@ def test_one_command_preserves_native_outputs_and_failure_exit(
+             "4",
+             "--simulation",
+         ]
++        + ([] if timeout is None else ["--timeout-seconds", str(timeout)])
+     )
+     assert code == (0 if outcome == "complete" else 1)
+     candidate = json.loads((output / "candidate.json").read_text())
++    case = json.loads((output / "inputs/case.json").read_text())
++    request = json.loads((output / "request.json").read_text())
++    assert (
++        case["timeout_seconds"]
++        == request["timeout_seconds"]
++        == (3600 if timeout is None else timeout)
++    )
++    # The former site wrapper added this operational limit after binding.
++    historical_case = copy.deepcopy(case)
++    historical_case["timeout_seconds"] = 300
++    historical_request = routes.prepare(historical_case)
++    assert routes.protocol_identity(request) == routes.protocol_identity(
++        historical_request
++    )
++    assert request["population_id"] == historical_request["population_id"]
+     assert candidate["simulation"] and len(candidate["benchmarks"]) == 4
+     assert (output / "request.json").is_file() and (
+         output / "attempt/model-artifact.json"
+@@ -316,3 +334,19 @@ def test_one_command_preserves_native_outputs_and_failure_exit(
+             round_id="r",
+             simulation=True,
+         )
++
++
++@pytest.mark.parametrize("timeout", [0, -1, float("nan"), float("inf"), True, "300"])
++def test_invalid_timeout_refused_before_binding(retained, tmp_path, timeout):
++    source, _, _ = retained
++    output = tmp_path / "bound"
++    with pytest.raises(ValueError, match="timeout_seconds must be finite and positive"):
++        retention.bind(
++            source,
++            output,
++            model="/model",
++            candidate="a",
++            round_id="r",
++            timeout_seconds=timeout,
++        )
++    assert not output.exists()

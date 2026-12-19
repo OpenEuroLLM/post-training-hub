@@ -48,3 +48,8 @@ integration's `docs/posttrain-model-identity.md` explains pinning that artifact
 across routes, reuse of Prime-RL's native HF export, and the separate status of
 endpoint declarations. Composition refuses missing or inconsistent checkpoint
 identities, even when candidate labels match.
+
+An optional [retention timeout update](RETENTION_TIMEOUT.md) exposes the existing
+per-task process limit as `--timeout-seconds` on native `bind` and `evaluate`.
+Apply its small patch after `taskboard.patch`; the default and scientific controls
+are unchanged. Its CPU review does not add GPU qualification.
