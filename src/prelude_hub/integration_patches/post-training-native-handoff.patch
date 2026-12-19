@@ -748,7 +748,7 @@ index 0000fdc..ac29dfb 100644
        --deepspeed_multinode_launcher {{ deepspeed_multinode_launcher }} \
  {% endif -%}
 diff --git a/src/post_training/slurm/launch_trl_container.sh.jinja b/src/post_training/slurm/launch_trl_container.sh.jinja
-index ba00890..a3f27f6 100644
+index ba00890..8a245b3 100644
 --- a/src/post_training/slurm/launch_trl_container.sh.jinja
 +++ b/src/post_training/slurm/launch_trl_container.sh.jinja
 @@ -20,10 +20,49 @@ set -euo pipefail
@@ -803,8 +803,34 @@ index ba00890..a3f27f6 100644
      exit 1
  fi
  
-@@ -45,13 +84,14 @@ module load {{ mod }}
+@@ -31,27 +70,40 @@ fi
+ # writable for the group.
+ umask 002
+ 
++# Site setup may change shell options or IFS. Restore launcher semantics without
++# hiding a setup failure that disabled errexit before returning.
++post_training_restore_shell() {
++    local post_training_setup_status=$?
++    set -euo pipefail
++    IFS=$' \t\n'
++    return "$post_training_setup_status"
++}
++
+ {% if modules %}
+ # ── Environment modules ────────────────────────────────────────────────────
+ {% if module_purge %}
+ module purge
++post_training_restore_shell
+ {% endif %}
+ {% for mod in modules %}
+ module load {{ mod }}
++post_training_restore_shell
+ {% endfor %}
+ {% endif %}
+ 
+ # ── Source cluster environment ────────────────────────────────────────────
  {% if env_file %}source "{{ env_file }}"{% endif %}
++post_training_restore_shell
  
  # ── Distributed setup ─────────────────────────────────────────────────────
 -MASTER_ADDR=$(scontrol show hostnames "$SLURM_STEP_NODELIST" | head -n 1)
@@ -821,7 +847,7 @@ index ba00890..a3f27f6 100644
  
  # NCCL tuning for multi-node stability
  export NCCL_IB_TIMEOUT=120
-@@ -61,12 +101,12 @@ export NCCL_DEBUG=WARN
+@@ -61,12 +113,12 @@ export NCCL_DEBUG=WARN
  unset CUDA_DEVICE_MAX_CONNECTIONS
  export OMP_NUM_THREADS=1
  
@@ -838,7 +864,7 @@ index ba00890..a3f27f6 100644
      echo "MASTER_ADDR:MASTER_PORT = ${MASTER_ADDR}:${MASTER_PORT}"
      echo "Config: {{ config_path }}"
      echo "Container: {{ container_image }}"
-@@ -74,11 +114,15 @@ if [ "$SLURM_NODEID" -eq 0 ]; then
+@@ -74,11 +126,15 @@ if [ "$SLURM_NODEID" -eq 0 ]; then
  fi
  
  # ── Launch inside Singularity container ───────────────────────────────────
@@ -855,7 +881,7 @@ index ba00890..a3f27f6 100644
      # A login shell can set the umask again.
      umask 002
  
-@@ -86,9 +130,10 @@ exec singularity exec --nv \
+@@ -86,9 +142,10 @@ exec singularity exec --nv \
      export PATH=\"{{ container_path }}\"
      export PYTHONPATH=\"{{ run_dir }}/src\"
      export PYTHONNOUSERSITE=1
@@ -867,7 +893,7 @@ index ba00890..a3f27f6 100644
      export NPROC_PER_NODE=${GPUS_PER_NODE}
  
      # Forward HF cache paths from host env (offline mode is controlled by train.py via config)
-@@ -110,7 +155,8 @@ exec singularity exec --nv \
+@@ -110,7 +167,8 @@ exec singularity exec --nv \
        --main_process_port $MASTER_PORT \
        --mixed_precision {{ mixed_precision }} \
        --dynamo_backend {{ dynamo_backend }} \
@@ -877,7 +903,7 @@ index ba00890..a3f27f6 100644
        --use_deepspeed \
        --deepspeed_multinode_launcher {{ deepspeed_multinode_launcher }} \
  {% endif -%}
-@@ -135,4 +181,6 @@ exec singularity exec --nv \
+@@ -135,4 +193,6 @@ exec singularity exec --nv \
        --max_restarts 0 \
        --role \$(hostname -s): \
        scripts/train.py --config \"{{ config_path }}\"{% if tokenize_only %} --tokenize-only{% endif %}

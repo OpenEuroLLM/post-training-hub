@@ -152,10 +152,13 @@ ENV-04 producer follow-up: source inspection and CPU reproductions found two
 launch-boundary defects: the Hub guard could claim restart zero without exporting
 it, and native site/container setup could replace scheduler identity or topology.
 Fresh guarded launches now export the claim's resolved restart and stop before
-claiming or starting a child if that fails. Native integration `fbb39f5` captures
+claiming or starting a child if that fails. Native integration `41ebb4e` captures
 identity before site setup and restores it inside the container using positional
-arguments. The shipped production and companion-test patches carry this narrow
-change against pinned upstream `dc94ffc`; 96 native launch/render tests and 58 Hub
+arguments. It also restores shell settings after each site/module action while
+retaining setup failures; independent review reproduced absent-field injection
+with empty IFS and ignored setup/hostname failures with disabled error handling.
+The shipped production and companion-test patches carry this narrow
+change against pinned upstream `dc94ffc`; 110 native launch/render tests and 58 Hub
 guard tests pass locally. Direct native launches without a restart observation
 still emit an absent value, which remains unattributed. Old attempts, frozen
 resume sources and evidence stay unchanged. These CPU checks establish launch

@@ -455,8 +455,11 @@ Fresh guarded launches export the restart value used in their worker claim
 (the guard's existing missing/empty default is zero), failing before any claim or
 native child if export fails. The native launcher captures scheduler identity and
 one-task-per-node topology before site setup, derives the distributed layout from
-that snapshot, and restores it inside the container after login setup. A direct
-native launch preserves an absent restart as absent; an explicitly empty or
+that snapshot, and restores it inside the container after login setup. A site
+setup command cannot leave changed shell options or word splitting behind: the
+launcher restores its shell settings after each module/site action while retaining
+that action's failure status. A direct native launch preserves an absent restart
+as absent; an explicitly empty or
 noncanonical value fails. This is consistency across launch boundaries, not
 scheduler authentication: terminal evidence must independently agree. Existing
 attempts and their frozen resume source are not rewritten by this correction.

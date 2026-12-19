@@ -486,10 +486,10 @@ index 0000000..16b7c16
 +    assert not list((tmp_path / "step-2").glob("*optim*"))
 diff --git a/tests/test_launch_identity.py b/tests/test_launch_identity.py
 new file mode 100644
-index 0000000..92f85c9
+index 0000000..e37cceb
 --- /dev/null
 +++ b/tests/test_launch_identity.py
-@@ -0,0 +1,173 @@
+@@ -0,0 +1,218 @@
 +"""Actual native launcher and trace emitter with CPU container/Slurm shims."""
 +
 +import json
@@ -521,7 +521,8 @@ index 0000000..92f85c9
 +
 +
 +def run_case(tmp_path, *, runtime='singularity', image='override', site='overwrite',
-+             step=None, modules=False, login=True):
++             step=None, modules=False, login=True, site_shell='', module_shell='',
++             resolve_fail=None, readonly_name=None):
 +    """Never invoke a real scheduler/container/GPU; retain the emitted trace."""
 +    stubs = tmp_path / 'bin'
 +    stubs.mkdir()
@@ -532,9 +533,12 @@ index 0000000..92f85c9
 +                    ignore=shutil.ignore_patterns('__pycache__'))
 +    captured = tmp_path / 'captured.json'
 +    node_request = tmp_path / 'node-request.txt'
-+    executable(stubs / 'scontrol',
++    executable(stubs / 'scontrol', 'exit 41\n' if resolve_fail == 'scontrol' else
 +               f'printf "%s\\n" "$3" > {shlex.quote(str(node_request))}\necho node0\n')
-+    executable(stubs / 'getent', 'echo "127.0.0.1 node0"\n')
++    executable(stubs / 'getent', 'exit 42\n' if resolve_fail == 'getent' else 'echo "127.0.0.1 node0"\n')
++    login_prefix = 'export ' + ' '.join(shlex.quote(k + '=' + v) for k, v in FORGED.items()) + ';\n'
++    if readonly_name:
++        login_prefix += 'readonly ' + readonly_name + '\n'
 +    executable(stubs / runtime, f'''
 +import os, sys
 +command = sys.argv[sys.argv.index('/synthetic/image.sif') + 1:]
@@ -547,7 +551,7 @@ index 0000000..92f85c9
 +# Emulate the image's login-profile effects, without reading host profiles.
 +script = command[2]
 +if {login!r}:
-+    script = {('export ' + ' '.join(shlex.quote(k + '=' + v) for k, v in FORGED.items()) + ';\n')!r} + script
++    script = {login_prefix!r} + script
 +os.execve('/bin/bash', ['bash', '--noprofile', '--norc', '-c', script, *command[3:]], environment)
 +''', python=True)
 +    executable(stubs / 'accelerate', f'''
@@ -577,7 +581,7 @@ index 0000000..92f85c9
 +    elif site == 'prefix':
 +        site_code += 'export ' + ' '.join(shlex.quote(prefix + k + '=' + v)
 +            for prefix in ('APPTAINERENV_', 'SINGULARITYENV_') for k, v in FORGED.items()) + '\n'
-+    env_file.write_text(site_code)
++    env_file.write_text(site_code + site_shell + '\n')
 +    context = dict(num_nodes=2, gpus_per_node=2, modules=['synthetic'] if modules else [],
 +        module_purge=modules, env_file=str(env_file), container_runtime=runtime,
 +        container_gpu_flag='--rocm', bind_mounts=[], container_image='/synthetic/image.sif',
@@ -591,7 +595,8 @@ index 0000000..92f85c9
 +    environment = {'PATH': f'{stubs}:/usr/bin:/bin', 'HOME': str(tmp_path),
 +                   **(STEP if step is None else step)}
 +    if modules:
-+        environment['BASH_FUNC_module%%'] = '() { export SLURM_JOB_ID=888 SLURM_NODEID=0 SLURM_STEP_NODELIST=foreign; }'
++        body = 'export SLURM_JOB_ID=888 SLURM_NODEID=0 SLURM_STEP_NODELIST=foreign'
++        environment['BASH_FUNC_module%%'] = '() { ' + body + ('; ' + module_shell if module_shell else '') + '; }'
 +    result = subprocess.run(['/bin/bash', str(launcher)], env=environment,
 +                            capture_output=True, text=True, timeout=20)
 +    return result, json.loads(captured.read_text()) if captured.exists() else None, node_request
@@ -663,3 +668,43 @@ index 0000000..92f85c9
 +    assert node_request.read_text() == value + '\n'
 +    assert record['environment']['SLURM_STEP_NODELIST'] == value
 +    assert record['environment']['SLURMD_NODENAME'] == value
++
++
++@pytest.mark.parametrize('stage', ['module', 'site'])
++@pytest.mark.parametrize('ifs', ['', ':', '\n'])
++def test_changed_ifs_cannot_invent_missing_restart(tmp_path, stage, ifs):
++    step = {key: value for key, value in STEP.items() if key != 'SLURM_RESTART_COUNT'}
++    options = {'modules': True, 'module_shell': 'IFS=' + shlex.quote(ifs)} if stage == 'module' else {
++        'site_shell': 'IFS=' + shlex.quote(ifs)}
++    result, record, _ = run_case(tmp_path, step=step, **options)
++    assert result.returncode == 0, result.stderr
++    assert record['trace']['scheduler']['SLURM_RESTART_COUNT'] is None
++    assert record['environment']['SLURM_HET_SIZE'] is None
++
++
++@pytest.mark.parametrize('stage', ['module', 'site'])
++@pytest.mark.parametrize('resolver', ['scontrol', 'getent'])
++def test_disabled_errexit_cannot_ignore_resolution_failure(tmp_path, stage, resolver):
++    options = {'modules': True, 'module_shell': 'set +euo pipefail'} if stage == 'module' else {
++        'site_shell': 'set +euo pipefail'}
++    result, record, _ = run_case(tmp_path, resolve_fail=resolver, **options)
++    assert result.returncode != 0
++    assert record is None
++
++
++@pytest.mark.parametrize('stage', ['module', 'site'])
++def test_setup_failure_is_preserved_after_restoring_shell_options(tmp_path, stage):
++    options = {'modules': True, 'module_shell': 'set +euo pipefail; false'} if stage == 'module' else {
++        'site_shell': 'set +euo pipefail; false'}
++    result, record, node_request = run_case(tmp_path, **options)
++    assert result.returncode != 0
++    assert record is None and not node_request.exists()
++
++
++@pytest.mark.parametrize('field', ['SLURM_JOB_ID', 'SLURM_RESTART_COUNT'])
++def test_readonly_inner_identity_aborts_before_emitting_trace(tmp_path, field):
++    step = {key: value for key, value in STEP.items() if key != 'SLURM_RESTART_COUNT'}
++    result, record, _ = run_case(tmp_path, step=step, readonly_name=field)
++    assert result.returncode != 0
++    assert 'readonly variable' in result.stderr
++    assert record is None
