@@ -1083,10 +1083,17 @@ P05: real public postrun stages require the stateless runtime adapter's inner
 interpreter and native-source proof. Host paths cannot stand in for the declared
 container interpreter; check its bytes in that namespace. Bind executed script
 or module origins and package parents to complete source inventories, preserving
-native script sibling imports. Freeze the generated input manifest and retain
+native script sibling imports. An explicit worker-launcher declaration binds only
+the top-level container executable in that worker namespace. Keep it separate
+from shared/controller file pins, verify its bytes before and after native
+execution, and validate both retained proofs against the authored stage binding.
+Missing, conflicting or changed launcher evidence blocks completion. Freeze the
+generated input manifest and retain
 all successful stage proof files through later stages and final publication.
 Preserve raw execution and scheduler terminal evidence before rejecting a failed
-native process or invalid runtime proof. The authoritative assembly result binds
+runtime process or invalid runtime proof. Failure reports distinguish the outer
+adapter from the launched container/runtime process; its exit alone does not
+prove that the native owner started. The authoritative assembly result binds
 the native result and these proofs by content; missing or changed proof blocks it.
 
 Fresh home/cache/tmp paths remain fresh after applying container binds. Retain

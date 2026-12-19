@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "kind": "postrun_worker_launcher_namespace_review",
+  "date_utc": "2026-12-19",
+  "status": "source_cpu_accepted_actual_site_pending",
+  "candidate": "be399d54444512fb567d61fd217448c40a7b7e07",
+  "author_candidate": "b0a796d20cf723a16d4cb12bfdc522d8949ffa6b",
+  "trigger": "TensorWave worker preflight 69510.0 found different Apptainer binaries at the same absolute path on the login and compute nodes. Both report 1.4.5. No native stage or model ran; allocation released.",
+  "site_evidence": "qualification/prime_rl/tensorwave/public-cli-preflight-20261219.json",
+  "contract": [
+    "Optional --worker-launcher-sha256 declares only the canonical top-level worker Apptainer/Singularity binary.",
+    "Shared source/image/overlay/UV/controller-Python checks remain unchanged.",
+    "Immutable per-role input binding is checked against before/after worker proofs in launch.json and exit.json, retained through final result.",
+    "No flag keeps the shared-binary verification contract; adapter options require full names.",
+    "Raw runtime subprocess exits survive post-execution launcher verification errors; runtime success with changed launcher cannot complete. The subprocess exit alone does not prove the native owner started."
+  ],
+  "cpu": {
+    "tests_passed": 619,
+    "statements": 1061,
+    "covered_statements": 1061,
+    "branches": 280,
+    "covered_branches": 280,
+    "receipt_sha256": "0745c0b63e54e802e960234576baa15e018236ab335a921032aa248fb0b0ca50",
+    "source_sha256": {
+      "src/prelude_hub/native_cli.py": "8b264d3dab514f4338b0aa3e2067a1558b802fc1a1f1f2fe13083d6604ff76bb",
+      "src/prelude_hub/prime_rl_postrun.py": "ad07e36db0fef91c35f264dabcf2c741c2debfe0b2a323fe7a95ca1e8ca4429d",
+      "src/prelude_hub/prime_rl_postrun_entrypoint.py": "3d9b57752a5fa5512d60e7ca0958c4b5126ad43665258d44c5a95f8d399eda08",
+      "src/prelude_hub/prime_rl_postrun_runtime.py": "140c8f37067b3355896e6949a7525993ad0a57a50c08397aca84166d753445fc"
+    }
+  },
+  "author": {
+    "tests_passed_per_environment": 474,
+    "environments": 2,
+    "receipt_sha256": "bdd983f7910fd872cfa2442936469c7e7ec8fa6b9b63d3e153f143f259d03336"
+  },
+  "independent": {
+    "checks_passed": 23,
+    "independently_authored": 21,
+    "compatibility_checks": 2,
+    "receipt_sha256": "b4faa636f75854d7e319b3ccff997ecdf4cb2cbf3155513550c3312b0ceda932",
+    "scope": "CPU worker-boundary processes; launcher absent on controller, with incorrect/mutated/deleted launcher and conflicting/tampered proof checks."
+  },
+  "opus": {
+    "requested_model": "claude-opus-5-5",
+    "requested_effort": "high",
+    "returned_model": "claude-opus-5-5",
+    "complete": true,
+    "finish_reason": "end_turn",
+    "request_sha256": "096ad4cf3d6068a46e5dd0428ccc985fa151bdd267a914ccc5e59135a74a187b",
+    "response_sha256": "5f48803ed9007e150040d264ea875d729c8893ddf5293865e765d925af4c2039",
+    "review_sha256": "d32ba2f09c155c6c91b0be758b3d38faf996f1bdc8b64afef0288be2cf73f8c8"
+  },
+  "opus_verdict": "No blockers in the narrow follow-up source/CPU scope. Root combined suite subsequently passed all619 tests. Actual container/GPU/site qualification remains separate.",
+  "findings": {
+    "F1": "Fixed and independently reproduced: retain the raw runtime subprocess exit through Python 3.11/3.12 symlink-loop RuntimeError and other post-observation exceptions.",
+    "F2": "Fixed: report outer adapter and runtime child statuses separately, including missing/malformed child records and launcher verification errors. Container/inner-bootstrap failures do not establish native owner execution; native_outcome_verified remains false.",
+    "F3": "Fixed: normalize leading doubled slashes lexically and reject worker-resolved shared pin/root aliases without resolving the launcher on the controller.",
+    "F4": "Documented: use complete adapter option names; abbreviations now reject. Retained supplied profiles use full names.",
+    "F5": "Strengthened and independently replayed: an audit hook rejects any controller open of launcher bytes, and collector fault cases match specific rejection messages.",
+    "F6": "Accepted scope limitation: path-based checks are not adversarial execution authentication or a complete loader/dependency attestation."
+  },
+  "limits": [
+    "No new-code actual container or GPU qualification.",
+    "Earlier actor trials qualify frozen 6916bf6 and their stated stories only.",
+    "Earlier TensorWave service diagnostic keeps its original execution source and scope.",
+    "LUMI remains paused; no allocation is held during these local corrections."
+  ],
+  "initial_candidate": "221cd927c8db4ba8b1499ea59263fa68f4f39965",
+  "initial_author_candidate": "ef1ed1f4ba0ba26b37b221c843307741fa338a5d",
+  "initial_cpu": {
+    "tests_passed": 601,
+    "statements": 1031,
+    "covered_statements": 1031,
+    "branches": 270,
+    "covered_branches": 270,
+    "receipt_sha256": "2c353714d6b98ba07a3965b1a53a873601d003067aadedb9a5fc11378fb686d6",
+    "source_sha256": {
+      "src/prelude_hub/native_cli.py": "8b264d3dab514f4338b0aa3e2067a1558b802fc1a1f1f2fe13083d6604ff76bb",
+      "src/prelude_hub/prime_rl_postrun.py": "ad07e36db0fef91c35f264dabcf2c741c2debfe0b2a323fe7a95ca1e8ca4429d",
+      "src/prelude_hub/prime_rl_postrun_entrypoint.py": "3260ab92ffb985631b1a605b4e207c04a1009b33233140b996931d4b7a334f51",
+      "src/prelude_hub/prime_rl_postrun_runtime.py": "088662abc603246c63d412457c9a8697b6deef9e2a08795a35570043cb2d7d88"
+    }
+  },
+  "followup_author": {
+    "tests_passed_per_environment": 492,
+    "environments": 2,
+    "statements": 682,
+    "branches": 194,
+    "receipt_sha256": "0c9a365438c1186c8827df10a8c54fff73d5447b59eb73e1e89726f91d495f81"
+  },
+  "followup_independent": {
+    "checks_passed": 40,
+    "new_cases": 19,
+    "retained_cases": 21,
+    "receipt_sha256": "e56878cb9f23ffff2f97c7c34abe946f5430e3de3ffb98ba53ff46b5cca0f015",
+    "before_fix_counterexamples_retained": 7,
+    "scope": "Real CPU subprocesses; no actual container launcher, model, GPU or site qualification."
+  },
+  "opus_followup": {
+    "requested_model": "claude-opus-5-5",
+    "requested_effort": "high",
+    "returned_model": "claude-opus-5-5",
+    "complete": true,
+    "finish_reason": "end_turn",
+    "packet_sha256": "cb09cb0254047d86e7e85ab9ef41a93ad64015ecec041c182dd6a87a21c894fd",
+    "request_sha256": "95c57b3e413ac91eee695a09744dc83125aa649bf2da34c3ed33e99161ba61af",
+    "response_sha256": "372914e7051148e6d4031b10b06a65754e07850d4d3999dfdaa023e755670999",
+    "review_sha256": "195f6d49d533ef7ead2f988fbbd4b6211a39fc7465b9518ed135c211121f56c5"
+  },
+  "followup_optional_findings": {
+    "summary_precedence": "Deferred: simultaneous shared-pin or terminal failure can take precedence over the runtime-exit summary; original receipt and child-exit evidence remain retained.",
+    "adapter_label": "Deferred: broad adapter failure label includes scheduler termination after child exit0; the actual adapter state is preserved.",
+    "bootstrap_hint": "Deferred: presence of runtime.json could be a diagnostic hint, but is not proof the native owner started.",
+    "audit_hook_hygiene": "Deferred: hooks remain inert after tests; independent probes additionally verify controller behavior. No universal adversarial read-attestation claim.",
+    "relative_keys": "Already rejected by operational profile validation; lexical helper alone does not define public profile acceptance.",
+    "inode_aliases": "Accepted path-based scope limitation; hardlink/bind alias and complete loader/helper attestation are outside this correction.",
+    "error_detail": "Deferred: launcher error and conflict remain in retained exit/failure records; direct stderr could add more context."
+  },
+  "review_binding_note": "The narrow Opus packet pins its operator excerpt independently; the combined root receipt separately binds all four production modules. Original review/source receipts remain unchanged."
+}

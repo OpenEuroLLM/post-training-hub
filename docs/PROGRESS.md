@@ -40,8 +40,13 @@ stopped before launching a container or loading a model. The compute node's
 Apptainer binary differs from the login host's pinned binary, although both report
 version 1.4.5. Sources, images, interpreters, retained model export and evaluation
 files passed their preceding checks. Allocation 69510 was released and its steps
-are terminal. A local correction is separating worker-launcher identity from
-controller-tool identity; the original failed preflight remains recorded.
+are terminal. The [worker-launcher correction](reviews/postrun-worker-launcher-20261219.json)
+now passes **619 combined CPU tests** with full coverage of **1,061 statements
+and 280 branches**, plus **40 independent checks**. It declares worker identity
+separately, checks it before and after execution, and preserves failures without
+claiming the native tool ran when container startup failed. Opus accepted the
+initial approach and the follow-up corrections with no blockers. The original failed preflight remains recorded;
+this correction has not yet run on a compute node.
 
 The preceding [progress review](reviews/postrun-stage-progress-20261219.json)
 passed 119 focused tests with full module coverage and 12 independent cases,

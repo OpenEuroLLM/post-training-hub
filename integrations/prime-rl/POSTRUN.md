@@ -187,10 +187,19 @@ argv prefix. Start with an absolute host Python executable, optionally `-B`,
 then the shipped adapter; host environment wrappers are unsupported. The adapter
 receives `--stage`, `--stage-directory
 {stage_directory}`, `--interpreter` and `--interpreter-sha256`, then `--` and the
-container/runtime argv ending at that inner interpreter (optionally `-B`). Hub
+container/runtime argv ending at that inner interpreter (optionally `-B`). Use
+the full adapter option names; abbreviations are rejected. Hub
 appends the native owner command. Images, read-only overlays, host executables
 and source trees need retained pins. The inner interpreter is checked inside its
 own namespace; a host binary at the same path is not a substitute.
+
+Login and compute nodes can also have different container-launcher builds at the
+same path. Use `--worker-launcher-sha256 SHA256` to declare the exact top-level
+Apptainer/Singularity binary expected on the worker. Keep that declaration
+separate from shared file pins; the worker verifies it before and after the
+runtime process, and the collected launch/exit proofs bind it to the authored
+stage. Retain login-host observations separately when preparing the profile.
+Profiles without this flag keep the shared-binary verification contract.
 
 Singularity/Apptainer prefixes must include exactly one explicit fresh home bind:
 `--home {stage_directory}/runtime/home:/CONTAINER_HOME`. Its source must be the
@@ -231,8 +240,11 @@ exit behavior. The bootstrap compares each
 forwarded scheduler/device variable with its own original value. It does not
 equate physical ROCr indices with logical HIP indices: `ROCR_VISIBLE_DEVICES=5`
 and `HIP_VISIBLE_DEVICES=0` can be a valid pair. Device UUID identity remains
-unverified. Failed native processes retain their original exit and scheduler
-terminal evidence as well as logs.
+unverified. Failed processes retain their original exit and scheduler terminal
+evidence as well as logs. Failure reports distinguish the outer adapter's exit
+from the launched runtime's exit and any launcher verification error. A runtime
+exit alone cannot establish that the native owner started: container startup or
+the inner bootstrap can fail first.
 
 The combined result retains `native_result`, per-stage `runtime_proofs`,
 `runtime_provenance_verified` and `device_identity_verified`. Runtime provenance
