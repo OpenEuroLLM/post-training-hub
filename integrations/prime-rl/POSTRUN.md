@@ -71,7 +71,11 @@ configuration, final optimizer counters, tensor-record stream and complete model
 and checkpoint inventories. The evaluator must then return the exact audited
 model inventory and all requested benchmarks and items. Its candidate receipt
 binds the retained native request, declared protocol and population; scoring and
-normalization remain native evaluator responsibilities.
+normalization remain native evaluator responsibilities. The effective protocol
+is computed by native normalization, not independently reconstructed by the
+hub. Its explicit SHA256 identity is retained for comparison with predeclared
+controls; the prepared population ID must match the candidate. Missing IDs or
+null/nonfinite per-item scores block completion.
 
 `runtime_model_verified: false` is retained as the evaluator's distinction between
 artifact identity and proof of loaded runtime weights. It is not renamed or

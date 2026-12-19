@@ -6,6 +6,7 @@ reports and the existing execution port; it does not qualify numerical parity.
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 import re
 import tomllib
@@ -129,7 +130,12 @@ def require_evaluation(candidate, audited_files, request, *, simulation):
     benchmarks = candidate.get("benchmarks") or {}
     jobs = request.get("jobs") or []
     receipt = candidate.get("evidence") or {}
-    _need(receipt.get("request_id") == digest(request)
+    _need(all(isinstance(value.get(key), str) and value[key]
+              for value in (candidate, request) for key in ("candidate", "round_id", "protocol_id", "population_id"))
+          and all(re.fullmatch(r"sha256:[0-9a-f]{64}", candidate[key])
+                  for key in ("protocol_id", "population_id"))
+          and candidate["population_id"] == request["population_id"]
+          and receipt.get("request_id") == digest(request)
           and receipt.get("declared_protocol_id") == request.get("protocol_id")
           and receipt.get("declared_population_id") == request.get("population_id")
           and candidate.get("candidate") == request.get("candidate")
@@ -147,6 +153,8 @@ def require_evaluation(candidate, audited_files, request, *, simulation):
         _need(bool(ids) and len(set(ids)) == len(ids)
               and value.get("expected_problem_ids") == ids
               and set(value.get("per_problem", {}).get("full", {})) == set(ids)
+              and all(type(score) in (int, float) and math.isfinite(score)
+                      for score in value["per_problem"]["full"].values())
               and value.get("item_hashes") == {sample["item_id"]: sample["document_sha256"]
                                                for sample in job["samples"]},
               "Native evaluation omitted or changed requested item evidence.")
@@ -214,7 +222,11 @@ def run_postrun(*, decision_path, config_path, supervisor_path, training_receipt
             stage_terminal = backend.terminal_step(stage_receipt["job_id"])
             _save(output / f"{name}-terminal.json", stage_terminal)
         require_execution(stage_receipt, simulation=simulation, terminal=stage_terminal)
-        _need(stage_receipt.get("argv") == list(job.argv), "Execution receipt changed its native command.")
+        _need(stage_receipt.get("argv") == list(job.argv)
+              and Path(stage_receipt["cwd"]).resolve() == Path(job.cwd).resolve()
+              and stage_receipt.get("input_ids") == list(job.input_ids)
+              and all(stage_receipt.get("resources", {}).get(key) == value for key, value in job.resources.items()),
+              "Execution receipt changed its native command, directory, inputs or requested resources.")
 
     execute("audit", audit_backend, audit_job)
     audit, audit_pin = _read(audit_output / "report.json")
@@ -232,6 +244,7 @@ def run_postrun(*, decision_path, config_path, supervisor_path, training_receipt
     _need(Path(request["model"]).resolve() == selected["export"].resolve(), "Evaluator request selected another export.")
     summary.update(status="complete", audit_sha256=audit_pin, candidate_sha256=candidate_pin,
                    request_sha256=request_pin, model_identity=model_identity,
+                   protocol_id=candidate["protocol_id"], population_id=candidate["population_id"],
                    evaluation_model_args=request["model_args"],
                    runtime_model_verified=candidate.get("runtime_model_verified"))
     _save(output / "result.json", summary)

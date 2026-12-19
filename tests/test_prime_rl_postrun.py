@@ -90,10 +90,11 @@ sys.exit(payload.get('exit_code', 0))
                                             "item_hashes": {"item-1": "sha256:" + "d" * 64}}}}
     request = {"model": str(export), "model_args": {"dtype": "bfloat16"}, "simulation": True,
                "candidate": "fixture", "round_id": "fixture-round", "protocol_id": "fixture-protocol",
-               "population_id": "fixture-population",
+               "population_id": "sha256:" + "e" * 64,
                "jobs": [{"benchmark": "fixture", "samples": [{"item_id": "item-1",
                                                                "document_sha256": "sha256:" + "d" * 64}]}]}
-    candidate.update(candidate="fixture", round_id="fixture-round", evidence={
+    candidate.update(candidate="fixture", round_id="fixture-round", protocol_id="sha256:" + "f" * 64,
+                     population_id=request["population_id"], evidence={
         "request_id": digest(request), "declared_protocol_id": request["protocol_id"],
         "declared_population_id": request["population_id"]})
     audit_payload, eval_payload = tmp_path / "audit-payload.json", tmp_path / "eval-payload.json"
@@ -315,3 +316,47 @@ def test_native_request_completeness_cannot_be_erased(case, fault):
         candidate["evidence"]["request_id"] = "sha256:" + "f" * 64
     with pytest.raises(HubError):
         postrun.require_evaluation(candidate, case["audit"]["hf_export_files"], request, simulation=True)
+
+
+@pytest.mark.parametrize("field", ["candidate", "round_id", "protocol_id", "population_id"])
+def test_omitted_matching_identity_fields_are_not_proof(case, field):
+    candidate, request = deepcopy(case["candidate"]), deepcopy(case["request"])
+    candidate.pop(field)
+    request.pop(field)
+    candidate["evidence"]["request_id"] = digest(request)
+    if field in {"protocol_id", "population_id"}:
+        candidate["evidence"].pop("declared_" + field)
+    with pytest.raises(HubError):
+        postrun.require_evaluation(candidate, case["audit"]["hf_export_files"], request, simulation=True)
+
+
+@pytest.mark.parametrize("value", [None, True, "1.0", float("nan"), float("inf")])
+def test_incomplete_native_item_metrics_rejected(case, value):
+    candidate = deepcopy(case["candidate"])
+    candidate["benchmarks"]["fixture"]["per_problem"]["full"]["item-1"] = value
+    with pytest.raises(HubError):
+        postrun.require_evaluation(candidate, case["audit"]["hf_export_files"], case["request"], simulation=True)
+
+
+@pytest.mark.parametrize("field", ["cwd", "input_ids", "resources"])
+def test_stage_receipt_must_preserve_authored_job_inputs(case, field):
+    from dataclasses import replace
+
+    class ChangedReceipt(LocalBackend):
+        def run(self, job):
+            receipt = super().run(job)
+            if field == "cwd":
+                receipt[field] = "/another-directory"
+            elif field == "input_ids":
+                receipt[field] = ["sha256:" + "0" * 64]
+            else:
+                receipt[field]["cpus"] += 1
+                from prelude_hub.execution_evidence import observed_allocation
+                receipt["allocation"] = observed_allocation(receipt)
+            return receipt
+
+    case["options"]["audit_job"] = replace(case["options"]["audit_job"], resources={"cpus": 1})
+    case["options"]["audit_backend"] = ChangedReceipt()
+    with pytest.raises(HubError):
+        postrun.run_postrun(**case["options"])
+    assert not (case["options"]["output"] / "evaluation").exists()

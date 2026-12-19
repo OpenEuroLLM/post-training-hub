@@ -925,7 +925,7 @@ Historical baselines, earlier matrix runs, and review records live in their dedi
 
 The narrow [postrun adapter](../integrations/prime-rl/POSTRUN.md) now joins the
 native terminal report, native checkpoint auditor and native retention evaluator
-through the existing execution port. Its 51 CPU checks pass with complete
+through the existing execution port. Its 63 CPU checks pass with complete
 statement and branch coverage of the new module. Real local subprocesses and the
 existing fake-Slurm boundary exercise success, failed tails, unknown exits,
 missing closure, incorrect step/config/model identity, audit failures and omitted
