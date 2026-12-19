@@ -101,6 +101,23 @@ def test_workers_cannot_join_an_attempt_with_a_different_restart(multiple):
     assert os.readlink(Path(manifest["execution_directory"]) / "claimed-step") == "42.3.r2"
 
 
+def test_restart_export_failure_stops_before_claim_or_native_child(multiple, tmp_path):
+    _, result, manifest = multiple
+    startup = tmp_path / "startup.sh"
+    startup.write_text("readonly SLURM_RESTART_COUNT=''\n")
+    boundary = tmp_path / "must-not-run.sh"
+    boundary.write_text('touch "' + str(tmp_path / "child-started") + '"\n')
+    argv = [*result["argv"][:-1], str(boundary)]
+    outcome = subprocess.run(argv, env=worker_environment(0, BASH_ENV=str(startup)),
+                             check=False, capture_output=True, text=True)
+    assert outcome.returncode == 76
+    assert "readonly variable" in outcome.stderr
+    assert not (tmp_path / "child-started").exists()
+    execution = Path(manifest["execution_directory"])
+    assert not (execution / "claimed-step").is_symlink()
+    assert not (execution / "claimed-node-0").exists()
+
+
 @pytest.mark.parametrize("changes", [
     {"SLURM_JOB_ID": ""}, {"SLURM_STEP_ID": "batch"}, {"SLURM_NODEID": "x"},
     {"SLURM_NODEID": "00", "SLURM_PROCID": "00"},

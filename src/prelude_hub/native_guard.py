@@ -23,7 +23,7 @@ exec 9<"$lock" || exit 76
 flock --shared --nonblock --conflict-exit-code 73 9 || exit 73
 [ "$(cat -- "$pointer")" = "${execution##*/}" ] || exit 75
 [ ! -e "$execution/collected.json" ] || exit 75
-export SLURM_RESTART_COUNT="$worker_restart"
+export SLURM_RESTART_COUNT="$worker_restart" || exit 76
 step="$SLURM_JOB_ID.$SLURM_STEP_ID.r$worker_restart"
 ln -sT -- "$step" "$execution/claimed-step" 2>/dev/null || :
 [ -L "$execution/claimed-step" ] \

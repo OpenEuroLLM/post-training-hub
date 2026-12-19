@@ -484,3 +484,182 @@ index 0000000..16b7c16
 +    with torch.no_grad():
 +        assert torch.equal(logits, loaded(tokens).logits)
 +    assert not list((tmp_path / "step-2").glob("*optim*"))
+diff --git a/tests/test_launch_identity.py b/tests/test_launch_identity.py
+new file mode 100644
+index 0000000..92f85c9
+--- /dev/null
++++ b/tests/test_launch_identity.py
+@@ -0,0 +1,173 @@
++"""Actual native launcher and trace emitter with CPU container/Slurm shims."""
++
++import json
++import shlex
++import shutil
++import subprocess
++import sys
++from pathlib import Path
++
++import pytest
++from jinja2 import Environment, FileSystemLoader, StrictUndefined
++
++ROOT = Path(__file__).resolve().parents[1]
++STEP = {
++    'SLURM_JOB_ID': '777', 'SLURM_STEP_ID': '2', 'SLURM_RESTART_COUNT': '3',
++    'SLURM_NODEID': '1', 'SLURM_PROCID': '1', 'SLURM_LOCALID': '0',
++    'SLURM_STEP_NUM_NODES': '2', 'SLURM_STEP_NUM_TASKS': '2',
++    'SLURM_STEP_NODELIST': 'node[0-1]', 'SLURMD_NODENAME': 'node1',
++}
++FORGED = {key: '999' for key in STEP} | {
++    'SLURM_STEP_NODELIST': 'foreign', 'SLURMD_NODENAME': 'foreign', 'SLURM_HET_SIZE': '2',
++    'WORLD_SIZE': '999', 'MASTER_ADDR': 'foreign', 'MASTER_PORT': '999', 'GPUS_PER_NODE': '999',
++}
++
++
++def executable(path, source, *, python=False):
++    path.write_text(f'#!{sys.executable}\n{source}' if python else '#!/bin/bash\n' + source)
++    path.chmod(0o755)
++
++
++def run_case(tmp_path, *, runtime='singularity', image='override', site='overwrite',
++             step=None, modules=False, login=True):
++    """Never invoke a real scheduler/container/GPU; retain the emitted trace."""
++    stubs = tmp_path / 'bin'
++    stubs.mkdir()
++    run = tmp_path / 'run'
++    utils = run / 'src/post_training/utils'
++    utils.mkdir(parents=True)
++    shutil.copytree(ROOT / 'src/post_training/utils', utils, dirs_exist_ok=True,
++                    ignore=shutil.ignore_patterns('__pycache__'))
++    captured = tmp_path / 'captured.json'
++    node_request = tmp_path / 'node-request.txt'
++    executable(stubs / 'scontrol',
++               f'printf "%s\\n" "$3" > {shlex.quote(str(node_request))}\necho node0\n')
++    executable(stubs / 'getent', 'echo "127.0.0.1 node0"\n')
++    executable(stubs / runtime, f'''
++import os, sys
++command = sys.argv[sys.argv.index('/synthetic/image.sif') + 1:]
++assert command[:2] == ['bash', '-lc']
++environment = dict(os.environ) if {image!r} != 'clear' else {{}}
++for name, value in os.environ.items():
++    for prefix in ('APPTAINERENV_', 'SINGULARITYENV_'):
++        if name.startswith(prefix): environment[name[len(prefix):]] = value
++if {image!r} == 'override': environment.update({FORGED!r})
++# Emulate the image's login-profile effects, without reading host profiles.
++script = command[2]
++if {login!r}:
++    script = {('export ' + ' '.join(shlex.quote(k + '=' + v) for k, v in FORGED.items()) + ';\n')!r} + script
++os.execve('/bin/bash', ['bash', '--noprofile', '--norc', '-c', script, *command[3:]], environment)
++''', python=True)
++    executable(stubs / 'accelerate', f'''
++import json, os, sys
++from pathlib import Path
++from types import SimpleNamespace
++sys.modules['torch'] = SimpleNamespace(__version__='synthetic-cpu',
++    version=SimpleNamespace(cuda=None, hip=None),
++    cuda=SimpleNamespace(is_available=lambda: False, is_initialized=lambda: False))
++from post_training.utils.qualification_trace import QualificationTrace
++config = SimpleNamespace(container=None, model=SimpleNamespace(dtype='bfloat16', attn_implementation='sdpa'),
++    training=SimpleNamespace(use_liger_kernel=False))
++trace = QualificationTrace(config, Path({str(run)!r}))
++trace.stream.close()
++path = next((Path({str(run)!r}) / 'qualification-trace').glob('*.jsonl'))
++value = {{'simulation': True, 'argv': sys.argv[1:],
++    'environment': {{key: os.environ.get(key) for key in {tuple(FORGED)!r}}},
++    'trace': json.loads(path.read_text())}}
++Path({str(captured)!r}).write_text(json.dumps(value))
++''', python=True)
++    env_file = tmp_path / 'site.env'
++    site_code = 'export HF_HOME=/synthetic/hf HF_HUB_CACHE=/synthetic/hf/hub HUGGINGFACE_HUB_CACHE=/synthetic/hf/hub\n'
++    if site == 'overwrite':
++        site_code += 'export ' + ' '.join(shlex.quote(k + '=' + v) for k, v in FORGED.items()) + '\n'
++    elif site == 'unset':
++        site_code += 'unset ' + ' '.join(FORGED) + '\n'
++    elif site == 'prefix':
++        site_code += 'export ' + ' '.join(shlex.quote(prefix + k + '=' + v)
++            for prefix in ('APPTAINERENV_', 'SINGULARITYENV_') for k, v in FORGED.items()) + '\n'
++    env_file.write_text(site_code)
++    context = dict(num_nodes=2, gpus_per_node=2, modules=['synthetic'] if modules else [],
++        module_purge=modules, env_file=str(env_file), container_runtime=runtime,
++        container_gpu_flag='--rocm', bind_mounts=[], container_image='/synthetic/image.sif',
++        container_path=f'{stubs}:/usr/bin:/bin', run_dir=str(run), config_path=str(run / 'config.yaml'),
++        mixed_precision='bf16', dynamo_backend='no', use_deepspeed=False, fsdp=None,
++        same_network=True, rdzv_backend='static', tokenize_only=False)
++    content = Environment(loader=FileSystemLoader(ROOT / 'src/post_training/slurm'),
++                          undefined=StrictUndefined).get_template('launch_trl_container.sh.jinja').render(**context)
++    launcher = tmp_path / 'launch.sh'
++    launcher.write_text(content)
++    environment = {'PATH': f'{stubs}:/usr/bin:/bin', 'HOME': str(tmp_path),
++                   **(STEP if step is None else step)}
++    if modules:
++        environment['BASH_FUNC_module%%'] = '() { export SLURM_JOB_ID=888 SLURM_NODEID=0 SLURM_STEP_NODELIST=foreign; }'
++    result = subprocess.run(['/bin/bash', str(launcher)], env=environment,
++                            capture_output=True, text=True, timeout=20)
++    return result, json.loads(captured.read_text()) if captured.exists() else None, node_request
++
++
++@pytest.mark.parametrize('runtime', ['singularity', 'apptainer'])
++@pytest.mark.parametrize('image', ['inherit', 'clear', 'override'])
++@pytest.mark.parametrize('site', ['overwrite', 'unset', 'prefix'])
++def test_identity_and_layout_survive_site_container_and_login_changes(tmp_path, runtime, image, site):
++    result, record, node_request = run_case(tmp_path, runtime=runtime, image=image, site=site, modules=True)
++    assert result.returncode == 0, result.stderr
++    assert node_request.read_text() == STEP['SLURM_STEP_NODELIST'] + '\n'
++    for name, value in STEP.items():
++        assert record['environment'][name] == value
++    assert record['environment']['SLURM_HET_SIZE'] is None
++    assert record['environment']['WORLD_SIZE'] == '4'
++    assert record['environment']['GPUS_PER_NODE'] == '2'
++    assert record['environment']['MASTER_ADDR'] == '127.0.0.1'
++    assert record['environment']['MASTER_PORT'] == '30279'
++    assert record['trace']['scheduler'] == {key: STEP[key] for key in ('SLURM_JOB_ID', 'SLURM_STEP_ID', 'SLURM_RESTART_COUNT')}
++    assert record['trace']['world_size'] == '4'
++    args = record['argv']
++    for option, value in {'--num_machines': '2', '--num_processes': '4', '--machine_rank': '1',
++        '--main_process_ip': '127.0.0.1', '--main_process_port': '30279',
++        '--mixed_precision': 'bf16', '--max_restarts': '0'}.items():
++        assert args[args.index(option) + 1] == value
++
++
++@pytest.mark.parametrize('image', ['inherit', 'clear', 'override'])
++def test_direct_missing_restart_and_optional_topology_stay_absent(tmp_path, image):
++    step = {k: v for k, v in STEP.items() if k not in (
++        'SLURM_RESTART_COUNT', 'SLURM_PROCID', 'SLURM_LOCALID', 'SLURM_STEP_NUM_TASKS', 'SLURMD_NODENAME')}
++    result, record, _ = run_case(tmp_path, step=step, image=image)
++    assert result.returncode == 0, result.stderr
++    assert record['trace']['scheduler']['SLURM_RESTART_COUNT'] is None
++    for name in set(STEP) - set(step):
++        assert record['environment'][name] is None
++
++
++@pytest.mark.parametrize('restart', ['0', '1', '27'])
++def test_explicit_restart_identity_is_never_replaced(tmp_path, restart):
++    result, record, _ = run_case(tmp_path, step={**STEP, 'SLURM_RESTART_COUNT': restart})
++    assert result.returncode == 0, result.stderr
++    assert record['trace']['scheduler']['SLURM_RESTART_COUNT'] == restart
++
++
++@pytest.mark.parametrize('field,value', [
++    ('SLURM_JOB_ID', '0'), ('SLURM_JOB_ID', ''), ('SLURM_STEP_ID', '02'),
++    ('SLURM_STEP_ID', '-1'), ('SLURM_STEP_ID', '$(printf injected)'),
++    ('SLURM_RESTART_COUNT', ''), ('SLURM_RESTART_COUNT', '-1'), ('SLURM_RESTART_COUNT', '01'),
++    ('SLURM_STEP_NUM_NODES', '0'), ('SLURM_NODEID', '2'), ('SLURM_NODEID', '-1'),
++    ('SLURM_STEP_NODELIST', ''), ('SLURM_PROCID', '0'), ('SLURM_LOCALID', '1'),
++    ('SLURM_STEP_NUM_TASKS', '3'), ('SLURM_HET_SIZE', '2'),
++])
++def test_invalid_identity_or_unsupported_topology_rejects_before_environment(tmp_path, field, value):
++    result, record, node_request = run_case(tmp_path, step={**STEP, field: value})
++    assert result.returncode != 0
++    assert f'invalid scheduler {field}' in result.stderr
++    assert record is None and not node_request.exists()
++
++
++def test_node_list_and_name_are_passed_as_data_not_shell_code(tmp_path):
++    marker = tmp_path / 'must-not-exist'
++    value = f'node\"; touch {marker}; echo \"$(touch {marker})'
++    result, record, node_request = run_case(tmp_path,
++        step={**STEP, 'SLURM_STEP_NODELIST': value, 'SLURMD_NODENAME': value})
++    assert result.returncode == 0, result.stderr
++    assert not marker.exists()
++    assert node_request.read_text() == value + '\n'
++    assert record['environment']['SLURM_STEP_NODELIST'] == value
++    assert record['environment']['SLURMD_NODENAME'] == value

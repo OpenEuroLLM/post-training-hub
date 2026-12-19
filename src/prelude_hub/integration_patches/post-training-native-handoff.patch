@@ -748,10 +748,97 @@ index 0000fdc..ac29dfb 100644
        --deepspeed_multinode_launcher {{ deepspeed_multinode_launcher }} \
  {% endif -%}
 diff --git a/src/post_training/slurm/launch_trl_container.sh.jinja b/src/post_training/slurm/launch_trl_container.sh.jinja
-index ba00890..1796d06 100644
+index ba00890..a3f27f6 100644
 --- a/src/post_training/slurm/launch_trl_container.sh.jinja
 +++ b/src/post_training/slurm/launch_trl_container.sh.jinja
-@@ -74,7 +74,7 @@ if [ "$SLURM_NODEID" -eq 0 ]; then
+@@ -20,10 +20,49 @@ set -euo pipefail
+ 
+ : "${SLURM_STEP_NUM_NODES:?launch.sh must run in an srun step (one task for each node)}"
+ 
++# Capture scheduler identity before modules or site scripts can change it.
++# A direct launch with no restart observation keeps it absent; an outer guard
++# may explicitly supply its resolved value. Never infer a restart here.
++post_training_decimal() { case "$1" in ''|*[!0-9]*|0[0-9]*) return 1;; esac; }
++post_training_invalid() {
++    echo "launch.sh: invalid scheduler $1; use one task per node in one srun step." >&2
++    exit 1
++}
++for post_training_key in SLURM_JOB_ID SLURM_STEP_ID SLURM_STEP_NUM_NODES SLURM_NODEID; do
++    post_training_decimal "${!post_training_key-}" || post_training_invalid "$post_training_key"
++done
++[ "$SLURM_JOB_ID" -gt 0 ] || post_training_invalid SLURM_JOB_ID
++[ "$SLURM_STEP_NUM_NODES" -gt 0 ] || post_training_invalid SLURM_STEP_NUM_NODES
++[ "$SLURM_NODEID" -lt "$SLURM_STEP_NUM_NODES" ] || post_training_invalid SLURM_NODEID
++[ -n "${SLURM_STEP_NODELIST-}" ] || post_training_invalid SLURM_STEP_NODELIST
++[ -z "${SLURM_HET_SIZE-}" ] || post_training_invalid SLURM_HET_SIZE
++for post_training_key in SLURM_RESTART_COUNT SLURM_PROCID SLURM_LOCALID SLURM_STEP_NUM_TASKS; do
++    if [[ -v "$post_training_key" ]]; then
++        post_training_decimal "${!post_training_key}" || post_training_invalid "$post_training_key"
++    fi
++done
++[ "${SLURM_PROCID-$SLURM_NODEID}" = "$SLURM_NODEID" ] || post_training_invalid SLURM_PROCID
++[ "${SLURM_LOCALID-0}" = 0 ] || post_training_invalid SLURM_LOCALID
++[ "${SLURM_STEP_NUM_TASKS-$SLURM_STEP_NUM_NODES}" = "$SLURM_STEP_NUM_NODES" ] || post_training_invalid SLURM_STEP_NUM_TASKS
++
++post_training_step_names=(SLURM_JOB_ID SLURM_STEP_ID SLURM_RESTART_COUNT SLURM_NODEID
++    SLURM_PROCID SLURM_LOCALID SLURM_STEP_NUM_NODES SLURM_STEP_NUM_TASKS
++    SLURM_STEP_NODELIST SLURMD_NODENAME SLURM_HET_SIZE)
++declare -A post_training_step
++post_training_step_env=()
++for post_training_key in "${post_training_step_names[@]}"; do
++    if [[ -v "$post_training_key" ]]; then
++        post_training_step[$post_training_key]=${!post_training_key}
++        post_training_step_env+=("$post_training_key=${!post_training_key}")
++    fi
++done
++readonly -A post_training_step
++readonly -a post_training_step_names post_training_step_env
++
+ # The gradient accumulation and the checkpoints are valid for one world size only.
+ EXPECTED_NODES={{ num_nodes }}
+-if [ "$SLURM_STEP_NUM_NODES" -ne "$EXPECTED_NODES" ]; then
+-    echo "launch.sh: the step has $SLURM_STEP_NUM_NODES node(s), but the config expects $EXPECTED_NODES." >&2
++if [ "${post_training_step[SLURM_STEP_NUM_NODES]}" -ne "$EXPECTED_NODES" ]; then
++    echo "launch.sh: the step has ${post_training_step[SLURM_STEP_NUM_NODES]} node(s), but the config expects $EXPECTED_NODES." >&2
+     exit 1
+ fi
+ 
+@@ -45,13 +84,14 @@ module load {{ mod }}
+ {% if env_file %}source "{{ env_file }}"{% endif %}
+ 
+ # ── Distributed setup ─────────────────────────────────────────────────────
+-MASTER_ADDR=$(scontrol show hostnames "$SLURM_STEP_NODELIST" | head -n 1)
++MASTER_ADDR=$(scontrol show hostnames "${post_training_step[SLURM_STEP_NODELIST]}" | head -n 1)
+ MASTER_ADDR=$(getent hosts "$MASTER_ADDR" | awk '{print $1}')
+ export MASTER_ADDR
+ # The step ID changes the port for each step of the same allocation.
+-export MASTER_PORT=$((29500 + (SLURM_JOB_ID + SLURM_STEP_ID) % 2000))
++export MASTER_PORT=$((29500 + (post_training_step[SLURM_JOB_ID] + post_training_step[SLURM_STEP_ID]) % 2000))
+ export GPUS_PER_NODE={{ gpus_per_node }}
+-export WORLD_SIZE=$(( SLURM_STEP_NUM_NODES * GPUS_PER_NODE ))
++export WORLD_SIZE=$(( post_training_step[SLURM_STEP_NUM_NODES] * GPUS_PER_NODE ))
++readonly MASTER_ADDR MASTER_PORT GPUS_PER_NODE WORLD_SIZE
+ 
+ # NCCL tuning for multi-node stability
+ export NCCL_IB_TIMEOUT=120
+@@ -61,12 +101,12 @@ export NCCL_DEBUG=WARN
+ unset CUDA_DEVICE_MAX_CONNECTIONS
+ export OMP_NUM_THREADS=1
+ 
+-if [ "$SLURM_NODEID" -eq 0 ]; then
++if [ "${post_training_step[SLURM_NODEID]}" -eq 0 ]; then
+     echo "=========================================="
+     echo "Step started at: $(date)"
+-    echo "Job ID: $SLURM_JOB_ID  Step ID: $SLURM_STEP_ID"
+-    echo "Nodes: $SLURM_STEP_NUM_NODES x $GPUS_PER_NODE GPUs (WORLD_SIZE=$WORLD_SIZE)"
+-    echo "Step nodes: $SLURM_STEP_NODELIST"
++    echo "Job ID: ${post_training_step[SLURM_JOB_ID]}  Step ID: ${post_training_step[SLURM_STEP_ID]}"
++    echo "Nodes: ${post_training_step[SLURM_STEP_NUM_NODES]} x $GPUS_PER_NODE GPUs (WORLD_SIZE=$WORLD_SIZE)"
++    echo "Step nodes: ${post_training_step[SLURM_STEP_NODELIST]}"
+     echo "MASTER_ADDR:MASTER_PORT = ${MASTER_ADDR}:${MASTER_PORT}"
+     echo "Config: {{ config_path }}"
+     echo "Container: {{ container_image }}"
+@@ -74,11 +114,15 @@ if [ "$SLURM_NODEID" -eq 0 ]; then
  fi
  
  # ── Launch inside Singularity container ───────────────────────────────────
@@ -760,15 +847,27 @@ index ba00890..1796d06 100644
  {% for mount in bind_mounts %}  --bind "{{ mount }}" \
  {% endfor %}  "{{ container_image }}" \
    bash -lc "
-@@ -86,6 +86,7 @@ exec singularity exec --nv \
+     set -e
++    # Image and login environments cannot replace the captured scheduler step.
++    # Absent fields must stay absent, even if a container supplied a value.
++    unset ${post_training_step_names[*]}
++    export \"\$@\"
+     # A login shell can set the umask again.
+     umask 002
+ 
+@@ -86,9 +130,10 @@ exec singularity exec --nv \
      export PATH=\"{{ container_path }}\"
      export PYTHONPATH=\"{{ run_dir }}/src\"
      export PYTHONNOUSERSITE=1
 +    export PYTHONDONTWRITEBYTECODE=1
  
      export NODE_RANK=\"\$SLURM_NODEID\"
-     export NNODES=\"${SLURM_STEP_NUM_NODES}\"
-@@ -110,7 +111,8 @@ exec singularity exec --nv \
+-    export NNODES=\"${SLURM_STEP_NUM_NODES}\"
++    export NNODES=\"${post_training_step[SLURM_STEP_NUM_NODES]}\"
+     export NPROC_PER_NODE=${GPUS_PER_NODE}
+ 
+     # Forward HF cache paths from host env (offline mode is controlled by train.py via config)
+@@ -110,7 +155,8 @@ exec singularity exec --nv \
        --main_process_port $MASTER_PORT \
        --mixed_precision {{ mixed_precision }} \
        --dynamo_backend {{ dynamo_backend }} \
@@ -778,6 +877,14 @@ index ba00890..1796d06 100644
        --use_deepspeed \
        --deepspeed_multinode_launcher {{ deepspeed_multinode_launcher }} \
  {% endif -%}
+@@ -135,4 +181,6 @@ exec singularity exec --nv \
+       --max_restarts 0 \
+       --role \$(hostname -s): \
+       scripts/train.py --config \"{{ config_path }}\"{% if tokenize_only %} --tokenize-only{% endif %}
+-  "
++  " post-training-launch "${post_training_step_env[@]}" \
++    "MASTER_ADDR=$MASTER_ADDR" "MASTER_PORT=$MASTER_PORT" \
++    "WORLD_SIZE=$WORLD_SIZE" "GPUS_PER_NODE=$GPUS_PER_NODE"
 diff --git a/src/post_training/slurm/launcher.py b/src/post_training/slurm/launcher.py
 index 32ee04e..7695bf8 100644
 --- a/src/post_training/slurm/launcher.py
