@@ -112,7 +112,7 @@ def test_fresh_preflight_uses_public_cli_and_retains_corrected_bindings(packet, 
     assert supplied['training']['command'] == ['python', '-m', 'prelude_hub.gpu_worker']
     assert not (sandbox.app / 'src/prelude_hub/lab_gpu.py').exists()
     assert not (sandbox.app / 'src/prelude_hub/agent_lab.py').exists()
-    assert len(lab_matrix.required_cells([42])) == 44
+    assert not set(gpu.SCENARIOS) & {cell['scenario'] for cell in lab_matrix.required_cells([42])}
     assert not set(gpu.SCENARIOS) & set(lab.STANDALONE_SCENARIOS)
     isolation = sandbox.run("test ! -e /dev/kfd && test ! -e /dev/dri && test ! -e /home/agent/.codex && test -z \"$AMD_API_KEY$OPENAI_API_KEY\" && test ! -e /app/tests")
     assert isolation['exit_code'] == 0
