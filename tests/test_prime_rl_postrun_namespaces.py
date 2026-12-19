@@ -110,7 +110,7 @@ def test_single_root_namespace_does_not_require_companion_declarations(split_run
     assert chain["prime_rl"]["namespace"] == [str(split_runtime["namespace_source"] / "prime_rl")]
 
 
-@pytest.mark.parametrize("fault", ["missing", "unretained", "mutated", "source_path", "not_editable", "primary_package", "companion_name", "companion_package", "missing_key", "wrong_type", "redirect_metadata", "redirect_root"])
+@pytest.mark.parametrize("fault", ["missing", "unretained", "mutated", "source_path", "not_editable", "nonboolean_editable", "primary_package", "companion_name", "companion_package", "missing_key", "wrong_type", "redirect_metadata", "redirect_root"])
 def test_split_namespace_requires_pinned_selected_package_declarations(split_runtime, monkeypatch, fault):
     native, companion = split_runtime["native"], split_runtime["namespace_companion"]
     retained = manifest(split_runtime)
@@ -137,10 +137,10 @@ def test_split_namespace_requires_pinned_selected_package_declarations(split_run
         (companion / "src").symlink_to("redirected")
         expected = "root redirects"
     else:
-        if fault in {"source_path", "not_editable", "primary_package"}:
+        if fault in {"source_path", "not_editable", "nonboolean_editable", "primary_package"}:
             path = native / "pyproject.toml"
             replacements = {"source_path": ('packages/prime-rl-configs', 'packages/unrelated'),
-                            "not_editable": ('true', 'false'), "primary_package": ('src/prime_rl', 'other/prime_rl')}
+                            "not_editable": ('true', 'false'), "nonboolean_editable": ('true', '1'), "primary_package": ('src/prime_rl', 'other/prime_rl')}
             old, new = replacements[fault]
             path.write_text(PRIMARY.replace(old, new))
         else:

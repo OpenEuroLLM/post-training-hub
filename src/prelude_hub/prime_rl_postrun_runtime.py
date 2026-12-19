@@ -360,8 +360,9 @@ def _prime_namespace_companion(native, owner, manifest):
         documents.append(tomllib.loads(path.read_text()))
     primary, config = documents
     try:
-        declared = (primary["tool"]["uv"]["sources"]["prime-rl-configs"]
-                    == {"path": "packages/prime-rl-configs", "editable": True}
+        binding = primary["tool"]["uv"]["sources"]["prime-rl-configs"]
+        declared = (binding == {"path": "packages/prime-rl-configs", "editable": True}
+                    and binding["editable"] is True
                     and primary["tool"]["hatch"]["build"]["targets"]["wheel"]["packages"]
                     == [(owner.relative_to(native) / "prime_rl").as_posix()]
                     and config["project"]["name"] == "prime-rl-configs"
