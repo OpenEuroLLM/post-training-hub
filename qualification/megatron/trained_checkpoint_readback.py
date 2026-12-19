@@ -155,8 +155,9 @@ def launch_export(argv, directory):
             ).returncode
 
 
-def validate_completion(args):
-    completion = json.loads(args.training_complete.read_text())
+def validate_completion(args, completion=None):
+    if completion is None:
+        completion = json.loads(args.training_complete.read_text())
     checkpoint = args.checkpoint.resolve()
     if (
         completion.get("schema_version") != 1
@@ -179,7 +180,8 @@ def validate_completion(args):
         raise ValueError(
             "Training completion must identify the expected updates, checkpoint and parent/source pins."
         )
-    if (checkpoint / "latest_checkpointed_iteration.txt").read_text().strip() != str(args.steps):
+    marker = (checkpoint / "latest_checkpointed_iteration.txt").read_bytes()
+    if marker.decode().strip() != str(args.steps):
         raise ValueError("Checkpoint latest marker does not identify the expected iteration.")
     iteration = checkpoint / f"iter_{args.steps:07d}"
     if not iteration.is_dir() or iteration.is_symlink():
@@ -196,7 +198,7 @@ def validate_completion(args):
             or path.stat().st_size != record["bytes"]
         ):
             raise ValueError("Training source changed since completion.")
-    return completion, iteration
+    return completion, iteration, hashlib.sha256(marker).hexdigest()
 
 
 def run(args, *, launcher=launch_export, verifier=verify_exports):
@@ -211,9 +213,14 @@ def run(args, *, launcher=launch_export, verifier=verify_exports):
         "exports": [],
     }
     try:
-        completion, iteration = validate_completion(args)
-        result["simulation"] |= completion["simulation"]
+        receipt_raw = args.training_complete.read_bytes()
+        completion = json.loads(receipt_raw)
+        result["simulation"] |= (
+            isinstance(completion, dict) and completion.get("simulation") is True
+        )
         result["training_complete"] = completion
+        result["training_complete_sha256"] = hashlib.sha256(receipt_raw).hexdigest()
+        completion, iteration, marker_sha256 = validate_completion(args, completion)
         roots = {
             "checkpoint": args.checkpoint,
             "parent": args.hf_model,
@@ -238,15 +245,27 @@ def run(args, *, launcher=launch_export, verifier=verify_exports):
 
         baseline = snapshots()
         result["input_files"] = baseline
+        if (
+            baseline["parent"]["model.safetensors"]["sha256"]
+            != completion["source_model"]["weight_sha256"]
+            or baseline["checkpoint"]["latest_checkpointed_iteration.txt"]["sha256"]
+            != marker_sha256
+            or baseline["observed_training_sources"] != completion["observed_sources"]
+        ):
+            raise ValueError(
+                "Identified inputs changed between completion validation and baseline hashing."
+            )
         result["probe_sha256"] = file_hash(Path(__file__))
         worker = Path(__file__).with_name("native_hf_export.py")
         result["worker_sha256"] = file_hash(worker)
         result["tensor_verifier_sha256"] = file_hash(
             Path(__file__).with_name("verify_hf_roundtrip.py")
         )
-        result["training_complete_sha256"] = file_hash(args.training_complete)
         for number in (1, 2):
-            if snapshots() != baseline:
+            if (
+                snapshots() != baseline
+                or file_hash(args.training_complete) != result["training_complete_sha256"]
+            ):
                 raise ValueError("Identified inputs changed before native export.")
             attempt = args.output / f"export-{number}"
             attempt.mkdir()
@@ -261,6 +280,7 @@ def run(args, *, launcher=launch_export, verifier=verify_exports):
                 str(args.hf_model.resolve()),
                 "--checkpoint",
                 str(iteration),
+                *(["--simulation"] if result["simulation"] else []),
                 "--output",
                 str((attempt / "hf").resolve()),
             ]

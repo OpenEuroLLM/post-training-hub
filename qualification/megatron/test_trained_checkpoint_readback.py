@@ -79,6 +79,7 @@ def args(tmp_path):
         bridge=bridge,
         output=tmp_path / "readback",
         steps=4,
+        simulation=True,
     )
 
 
@@ -151,6 +152,10 @@ def test_two_fresh_native_workers_with_framework_shims(args, monkeypatch):
     assert records[0]["pid"] != records[1]["pid"]
     assert all(row["checkpoint"].endswith("iter_0000004") for row in records)
     assert all(row["simulation"] for row in records)
+    assert all(
+        json.loads((args.output / f"export-{i}/hf/native-export.json").read_text())["simulation"]
+        for i in (1, 2)
+    )
 
 
 @pytest.mark.parametrize(
@@ -391,6 +396,60 @@ def test_before_export_mutation(args, monkeypatch):
     monkeypatch.setattr(probe, "inventory", inventory)
     result = probe.run(args, launcher=fake_export)
     assert not result["passed"] and "before" in result["failure"]["message"]
+
+
+@pytest.mark.parametrize("mutation", ["parent", "marker", "observed_source", "receipt"])
+def test_baseline_remains_bound_to_validated_inputs(args, monkeypatch, mutation):
+    original = probe.validate_completion
+
+    def validate(*pos):
+        result = original(*pos)
+        if mutation == "parent":
+            model(args.hf_model, 3.0)
+        elif mutation == "marker":
+            (args.checkpoint / "latest_checkpointed_iteration.txt").write_text("5")
+        elif mutation == "observed_source":
+            (args.megatron / "source.py").write_text("changed before initial inventory")
+        else:
+            args.training_complete.write_text("{}")
+        return result
+
+    monkeypatch.setattr(probe, "validate_completion", validate)
+    result = probe.run(args, launcher=fake_export, verifier=verify)
+    assert not result["passed"] and not result["exports"]
+    assert "changed" in result["failure"]["message"]
+
+
+def test_invalid_producer_preserves_simulation(args):
+    completion = json.loads(args.training_complete.read_text())
+    completion["status"] = "failed"
+    probe.write_json(args.training_complete, completion)
+    result = probe.run(args)
+    assert not result["passed"] and result["simulation"]
+    assert result["training_complete"] == completion
+
+
+def test_non_object_producer_fails(args):
+    probe.write_json(args.training_complete, [])
+    result = probe.run(args)
+    assert not result["passed"] and result["training_complete"] == []
+
+
+def test_real_producer_does_not_set_worker_simulation(args, monkeypatch):
+    completion = json.loads(args.training_complete.read_text())
+    completion["simulation"] = False
+    probe.write_json(args.training_complete, completion)
+    # Preserve default adapter identities; intercept only subprocess invocation.
+    invoked = []
+
+    def subprocess_run(argv, **kwargs):
+        invoked.append(argv)
+        return SimpleNamespace(returncode=1)
+
+    monkeypatch.setattr(probe.subprocess, "run", subprocess_run)
+    result = probe.run(args)
+    assert not result["passed"] and not result["simulation"]
+    assert "--simulation" not in invoked[0]
 
 
 def test_failed_child_preserved(args):

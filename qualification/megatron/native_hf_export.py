@@ -51,7 +51,7 @@ def export(args):
         json.dumps(
             {
                 "schema_version": 1,
-                "simulation": False,
+                "simulation": args.simulation,
                 "checkpoint": str(args.checkpoint.resolve()),
                 "module_origins": {name: str(path) for name, path in origins.items()},
             },
@@ -65,6 +65,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("megatron", "bridge", "hf-model", "checkpoint", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--simulation", action="store_true")
     args = parser.parse_args(argv)
     if args.output.exists():
         raise ValueError("Native export output must be new.")
