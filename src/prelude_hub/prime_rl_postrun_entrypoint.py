@@ -65,7 +65,7 @@ def _save(path, value):
         stream.write("\n")
 
 
-def _inventory(root, *, links=False):
+def _inventory(root, *, links=False, source_roots=()):
     root = Path(root)
     _need(root.is_dir() and not root.is_symlink(), "Expected a retained directory, not a symlink.", root)
     entries = sorted(root.rglob("*"))
@@ -74,6 +74,12 @@ def _inventory(root, *, links=False):
         name = path.relative_to(root).as_posix()
         if path.is_symlink():
             _need(links, "Symbolic links are not supported for model or evaluation inputs.", path)
+            try:
+                resolved = path.resolve(strict=True)
+            except (OSError, RuntimeError) as exc:
+                raise HubError("PRIME_POSTRUN_INPUT", "Source symlink target is missing or cyclic.", str(path)) from exc
+            _need(any(resolved.is_relative_to(Path(allowed).resolve()) for allowed in (root, *source_roots)),
+                  "Source symlink escapes the completely inventoried source directories.", path)
             target = os.readlink(path)
             raw = os.fsencode(target)
             result[name] = {"kind": "symlink", "target": target, "sha256": bytes_digest(raw), "bytes": len(raw)}
@@ -87,7 +93,7 @@ def _verify(pins, roots):
     for name, expected in pins.items():
         _need(file_entry(Path(name)) == expected, "Pinned input changed.", name)
     for name, expected in roots.items():
-        _need(_inventory(Path(name), links=True) == expected, "Source or input directory changed.", name)
+        _need(_inventory(Path(name), links=True, source_roots=roots) == expected, "Source or input directory changed.", name)
 
 
 def _options(path):

@@ -349,7 +349,7 @@ def test_options_must_be_json_and_source_inventories_pin_symlink_bytes(assembled
     entry._verify({}, {str(root): inventory})
     (root / "link").unlink()
     (root / "link").symlink_to("different")
-    with pytest.raises(HubError, match="changed"):
+    with pytest.raises(HubError, match="missing or cyclic"):
         entry._verify({}, {str(root): inventory})
 
 
@@ -607,3 +607,22 @@ def test_profile_evaluation_source_pin_is_preserved_across_resnapshot(assembled,
     with pytest.raises(HubError, match="pins disagree"):
         run(assembled)
     assert not assembled["output"].exists()
+
+
+def test_source_symlinks_require_complete_target_inventory(tmp_path):
+    source, other = tmp_path / "source", tmp_path / "other"
+    source.mkdir()
+    other.mkdir()
+    target = other / "imported.py"
+    target.write_text("VERSION = 1")
+    (source / "module.py").symlink_to(target)
+    with pytest.raises(HubError, match="escapes"):
+        entry._inventory(source, links=True)
+    roots = {
+        str(source): entry._inventory(source, links=True, source_roots=[other]),
+        str(other): entry._inventory(other),
+    }
+    entry._verify({}, roots)
+    target.write_text("VERSION = 2")
+    with pytest.raises(HubError, match="directory changed"):
+        entry._verify({}, roots)
