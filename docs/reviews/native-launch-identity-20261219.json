@@ -44,7 +44,7 @@
     "source_files_equal": 103,
     "earlier_integration_checks": 43,
     "additional_shell_checks": 6,
-    "earlier_scope": "Earlier guard b5c4889 with final native launcher; not reassigned to later export-error correction.",
+    "earlier_scope": "Earlier guard b5c4889 with native fbb39f5 (template 63e0faf); these results are not reassigned to the later guard export-error correction or native 41ebb4e shell correction.",
     "final_export_failure_audit_sha256": "0f7873e9c65670715cd6e1cee497455db4777f11e173cd9347a303cca8440ab6",
     "consumer_integration_scope": "Actual native template and QualificationTrace with synthetic scheduler/container/Torch; collector worker helper and saved collection review, not full collect_training assembly.",
     "observer_scope": "Independent integration used optional native observer additions in fbb39f5; exact shipped QualificationTrace header tests separately verified by native overlay JUnit.",
