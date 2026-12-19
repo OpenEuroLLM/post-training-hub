@@ -35,6 +35,14 @@ runtime corrections or GPU execution. The first matrix's original **3 passes
 and 1 grader failure** remain unchanged. The corrected grader counts protected
 CLI completions while allowing auxiliary logs beside outputs.
 
+The first [TensorWave worker preflight for this command](../qualification/prime_rl/tensorwave/public-cli-preflight-20261219.json)
+stopped before launching a container or loading a model. The compute node's
+Apptainer binary differs from the login host's pinned binary, although both report
+version 1.4.5. Sources, images, interpreters, retained model export and evaluation
+files passed their preceding checks. Allocation 69510 was released and its steps
+are terminal. A local correction is separating worker-launcher identity from
+controller-tool identity; the original failed preflight remains recorded.
+
 The preceding [progress review](reviews/postrun-stage-progress-20261219.json)
 passed 119 focused tests with full module coverage and 12 independent cases,
 including disconnected output streams and unchanged failure behavior.

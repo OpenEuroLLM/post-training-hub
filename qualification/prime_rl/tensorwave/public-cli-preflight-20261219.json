@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "kind": "public_prime_rl_postrun_worker_preflight",
+  "date_utc": "2026-12-19",
+  "status": "failed_before_native_execution",
+  "hub_commit": "33d714ce175a9953766f87dccea480e5a3577a97",
+  "runtime_source_commit": "d5215ed3bb61f5556e76c27b205f01777562ccbc",
+  "native_prime_commit": "2198155f5e3e4fb9a28d822bcbfa19f8ac834304",
+  "evaluator_commit": "a9ddeebe5b03e104ace2aa57274496280d614040",
+  "site": "tensorwave",
+  "lumi_access": false,
+  "new_training": false,
+  "new_public_postrun_executed": false,
+  "gpu_kernel_executed": false,
+  "model_loaded": false,
+  "profile_sha256": "9956d1cb783fb375e1c0f13868d295eb45a534a23138d0a32da4d905dcd1cca9",
+  "evaluation_options_sha256": "b4f52ccefa1ea17727d2c073974e13ba9f7efa3876d5e256417b6f70cbfcc1c2",
+  "preflight_passes": {
+    "original_control_hashes": true,
+    "source_file_counts": {
+      "hub": 1112,
+      "prime": 2333,
+      "evaluator": 468
+    },
+    "original_image_overlay_hashes": true,
+    "inner_interpreter_cpu_probes": true,
+    "profile_and_prefix_live_checks": true,
+    "profile_checks_elapsed_seconds": 312.0343356509693,
+    "retained_export_identity": "sha256:903f8054cab3ce096398e09a1104063e63d2f6435fbda4beb4841970206c6b3b",
+    "export_hash_elapsed_seconds": 80.77105816267431,
+    "retained_evaluation_source_files_verified": 11,
+    "cohort_ids_recomputed": false
+  },
+  "worker_failure": {
+    "step": "69510.0",
+    "before_container_launch": true,
+    "field": "runtime launcher binary",
+    "path": "/usr/bin/apptainer",
+    "controller": {
+      "version": "1.4.5",
+      "bytes": 46823760,
+      "sha256": "652109ecc69fca13689df4adbc38f8c7f33576b1a3288b2f637d3e79d547cc09"
+    },
+    "worker": {
+      "version": "1.4.5",
+      "bytes": 47990488,
+      "sha256": "70056674ae640d197bd209804e730982da62363d7258221e026522dd14f806b3"
+    },
+    "interpretation": "The runtime guard rejected a real namespace mismatch. The profile assumed the login-host binary also identified the compute-node launcher. Different bytes alone do not establish a functional or numerical difference."
+  },
+  "allocation": {
+    "job_id": "69510",
+    "nodes": 1,
+    "gpus": 1,
+    "cpus": 16,
+    "memory_mb": 131072,
+    "maximum_minutes": 90,
+    "state": "CANCELLED by owner",
+    "start_utc": "2026-12-19T11:19:11Z",
+    "end_utc": "2026-12-19T11:23:14Z",
+    "release_returncode": 0,
+    "owned_steps_terminal": true,
+    "unrelated_jobs_untouched": true
+  },
+  "next_step": "Add explicit worker-launcher identity to the narrow runtime contract, with CPU and independent review, then prepare a fresh profile/source/output before another bounded site trial. Do not relax the worker check.",
+  "evidence_sha256": {
+    "staging.json": "e55f3f7cf7a86ebebe2c3506c6efa1dccf8d7139bbe77c5a8c92d7c36b466b05",
+    "refresh-v2.stdout": "95d1b9ac5ac9dec34110a4e23db2093c2c037abe225a84cd9a73d090b2e3baeb",
+    "live-runtime-facts.json": "1a3b844bc1bf6b9ef6dd913d1c5ed86be992fa74b23a7c106a340d994a213c11",
+    "profile-staging.json": "886ab45323834a67b490f00f84a3abab5387aa10f271c4ae4b5a7a88bf182c36",
+    "export-verification.stdout": "30fb62918840896a2075c7729d6d52724e6b21dcdccd12ae750962f203bce723",
+    "cohort-verification.stdout": "8f2c84088336e8b5f4db60e5afc51d35f984aea45610881011ab84637dbb8517",
+    "profile-validation.log": "1a30c7da64c07505bde1f01515f0fd2490b1155eb8d9cb29aeef9be892455efe",
+    "allocation-submission.stdout": "00f0bc472dae7647aa4cb022c674378dd82351c0dce2d6ee2999996fb7ddda2b",
+    "worker-preflight.stdout": "8937e3ec6b58baa85c38906671e7bec987a98743932898643b6f30e94e5238ff",
+    "worker-identity-release.stdout": "925ece24db6006bd382cefa67a35f9303717ad01e3ce6a6508362a15c0c0fad7",
+    "allocation-terminal.txt": "7e9aad784dde40b0a45f8bf6d58ecb0292c88ed967173d22b82ff6269e78679d"
+  },
+  "independent_profile_review_sha256": "f1cf134a5d5490a386f61308aa414e816c1ea17881b380269709673580f3049f",
+  "limits": [
+    "This preflight does not qualify the public postrun command on GPUs.",
+    "The earlier independently reviewed TensorWave service diagnostic retains its original execution source and scope.",
+    "LUMI remains paused.",
+    "No native checkpoint audit, sampler readback or evaluation ran in this allocation."
+  ]
+}
