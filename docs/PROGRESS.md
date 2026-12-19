@@ -10,19 +10,29 @@ attempt, operator bindings and separate native evaluation options. It derives
 checkpoint and update identities, shows progress on stderr and preserves failed
 outputs for a fresh retry without retraining. Its CLI and assembly have focused
 CPU tests, and the runtime adapter now verifies the inner interpreter/native
-source and retains their proof through final publication. Independent workflow
-acceptance and actual GPU qualification of this new command are still in progress. The earlier TensorWave
+source and retains their proof through final publication. Four fresh Terra/Luna
+workflow trials passed independent review at their frozen source; actual GPU
+qualification of this new command remains pending. The earlier TensorWave
 result below belongs to the underlying service, not this CLI. [Neon authored the
 human guide](reviews/postrun-cli-neon-20261219.json); detailed bindings remain in
 the integration reference.
 
-The [runtime review](reviews/postrun-runtime-20261219.json) now passes 29 focused
-checks after the independent and Opus findings were corrected. The integrated
-CPU suite passes all **376 tests**, with full statement and branch coverage of
-the CLI, assembly, runtime adapter and postrun service. Opus's final source recheck
-is pending. The sandbox grader seals outputs at each actual CLI completion; its
-24 independent checks reject the reported receipt rewrites and launcher bypasses.
-Fresh Terra/Luna workflow trials and actual runtime qualification remain separate.
+The [runtime review](reviews/postrun-runtime-20261219.json) records **430 passing
+CPU tests** at `b73295c`, with full coverage of **954 statements and 244 branches**
+across the CLI, assembly, runtime adapter and postrun service. Independent mount
+checks pass; Opus identified a further inherited-container-setting and ambiguous
+path correction, which is under review. Actual container and GPU behavior remain
+unqualified by these checks.
+
+The [fresh postrun actor trials](reviews/postrun-cli-actors-20261219.json) at
+`6916bf6` each pass **19/19** checks: Terra and Luna both select the correct attempt
+and recover into a fresh output without retraining or rewriting evidence.
+Independent review replayed every grade and passed **92 provenance, history and
+isolation checks**, plus all four narratives. These are two assisted synthetic
+stories per model, with fresh memoryless sessions; they do not qualify later
+runtime corrections or GPU execution. The first matrix's original **3 passes
+and 1 grader failure** remain unchanged. The corrected grader counts protected
+CLI completions while allowing auxiliary logs beside outputs.
 
 The preceding [progress review](reviews/postrun-stage-progress-20261219.json)
 passed 119 focused tests with full module coverage and 12 independent cases,

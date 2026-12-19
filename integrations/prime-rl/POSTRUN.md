@@ -3,8 +3,9 @@
 Start with the [postrun command guide](../../docs/PRIME_RL_POSTRUN.md) for the
 everyday interface. The public command assembles this service from a completed
 reference diagnostic attempt; arbitrary native preparation bundles are not yet
-supported. Its runtime adapter has focused CPU coverage; independent CLI
-acceptance and actual runtime qualification remain in progress.
+supported. Its runtime adapter has focused CPU coverage; four fresh, simulated
+CLI workflow trials passed independent review. Actual runtime qualification
+remains pending.
 The actual TensorWave service diagnostic below does not qualify the new command.
 
 `prelude_hub.prime_rl_postrun.run_postrun` joins Prime-RL's terminal report,

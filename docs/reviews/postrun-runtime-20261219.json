@@ -3,7 +3,7 @@
   "kind": "native_postrun_runtime_review",
   "date_utc": "2026-12-19",
   "reviewed_source": "9b6cf8d1260f8c6e0cf6a933169114980547d0ec",
-  "status": "accepted_independent_cpu_scope_final_opus_recheck_pending",
+  "status": "cpu_scope_passes_final_ambient_and_path_correction_pending",
   "independent_review": {
     "checks_passed": 13,
     "selected_author_compatibility_checks_passed": 2,
@@ -85,6 +85,76 @@
     "independent_checks_passed": 24,
     "receipt_sha256": "b9268491470a1880e418858c8180ad8d6a9d3715ab14d8b1bf02cfa722863d63",
     "runtime_source_review_separate": true,
-    "actor_trials": "not_yet_run"
+    "actor_trials": "Four fresh corrected-grader trials accepted at 6916bf6; see postrun-cli-actors-20261219.json. Original first-matrix grader failure retained."
+  },
+  "later_cpu_qualification": [
+    {
+      "candidate": "6916bf6",
+      "tests_passed": 397,
+      "statements": 950,
+      "covered_statements": 950,
+      "branches": 242,
+      "covered_branches": 242,
+      "receipt_sha256": "885ee598a20657f58a4f20e3b9b9ddbddd280c3e63369bbf421d0f58abd666c5"
+    },
+    {
+      "candidate": "b73295ca31f42c09398e5606dc50647c211c232c",
+      "tests_passed": 430,
+      "statements": 954,
+      "covered_statements": 954,
+      "branches": 244,
+      "covered_branches": 244,
+      "receipt_sha256": "e2f29492cf2a62d61a6e8e149e171b423fb6e176d889471664d741993e9f10f5"
+    }
+  ],
+  "subsequent_opus_reviews": [
+    {
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "returned_model": "claude-opus-5-5",
+      "complete": false,
+      "finish_reason": "max_tokens",
+      "request_sha256": "f54ef216e7d6fdf0f78dccdcddfdfac161d1aa502c52e13d6dae5262cae27d21",
+      "response_sha256": "de6baa6f9298427d2fad96b1dcf37b2208c0670c4d8a94c71393481c7e63b4bc",
+      "review_sha256": "384d11be9051011a89937a3aab445535010df9c9eda38e457a7c970430031d0e",
+      "scope": "Full corrected source request",
+      "verdict": "Incomplete response retained; partial findings B1/B2 led to corrections. No acceptance claimed.",
+      "receipt_sha256": "92114a7e2110d4db39fe54b903140114b9871e7ad7a148f171da4e7e90a468cb"
+    },
+    {
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "returned_model": "claude-opus-5-5",
+      "complete": true,
+      "finish_reason": "end_turn",
+      "request_sha256": "4799d14c390912a90103351e7e1989b51764675e024ee039cb56f1ade8d7d0e6",
+      "response_sha256": "0eddac4332cf9108b9784ec71defad81bb914ee54999806d4d6f8bbd7e93212d",
+      "review_sha256": "58d217f1644a189b35cc0ffeb6ea8578ce729591840c7c1af6ad6602872a0ac5",
+      "scope": "Narrow B1 host launcher and B2 mount paths",
+      "verdict": "B1 accepted. B2 shared ancestor counterexample reproduced and corrected.",
+      "receipt_sha256": "8849ad7d4027b56fef595473e641b7c14e8bb0f69db42b9964415c4bfaeb4a54"
+    },
+    {
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "returned_model": "claude-opus-5-5",
+      "complete": true,
+      "finish_reason": "end_turn",
+      "request_sha256": "590adf0a5036f5ca9a386b063ecce20297b2544b8994bdef1460b512c9d6690c",
+      "response_sha256": "56e8538ff82a4a2a470e42532d488e90c658a579f26118d7fb5afaf3617a09ca",
+      "review_sha256": "222e98a146006d30cd04287312c7c1e8d145353ec43d43bb8b05977574afdf68",
+      "scope": "Narrow B2 ancestor mapping and inherited runtime settings",
+      "verdict": "Ancestor mapping accepted; // destination and ambient FUSESPEC counterexamples reproduced; correction pending.",
+      "receipt_sha256": "5c6c0c25c49ed3ef3e6f38e60815252a1c003d2ff5c4fc01a469e1c546a3e7c4"
+    }
+  ],
+  "ancestor_independent_review": {
+    "candidate": "b73295ca31f42c09398e5606dc50647c211c232c",
+    "author_candidate": "0b93363fa594439e4af7e6004bff6d27c3013f13",
+    "checks_passed": 24,
+    "independently_written": 22,
+    "selected_author_checks": 2,
+    "receipt_sha256": "85f3b0f27ec074e8613b88495bd06f64107f692af767d18e2c994ac9d72f458b",
+    "scope": "Supported static path mappings and CPU bootstrap; subsequent ambiguous-target and broader ambient-setting corrections have separate evidence."
   }
 }
