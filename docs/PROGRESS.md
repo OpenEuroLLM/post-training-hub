@@ -11,6 +11,15 @@ exit code 0 before the pause. Detailed matrix results remain uncollected and
 unaudited; the native TE matrix and training retry were not launched. Continue
 local implementation and review; LUMI access requires explicit resumption.
 
+The frozen [Hub CPU qualification at `65ee0ba`](qualifications/65ee0ba.json)
+passed all **3,990 tests**, covering **13,379 statements and 4,626 branches**
+across 77 package modules. Independent audit checked every test exactly once,
+all 1,066 tracked files against Git, and the exact union of six retained raw
+coverage databases. No implementation is excluded from coverage. The shared
+dependency environment's versions stayed unchanged; it is not a hermetic snapshot.
+Current Hub application/test inputs match that candidate. Later native patches,
+fresh agent trials and GPU qualification retain separate evidence.
+
 A separately named [native FP32 reference candidate](../integrations/prime-rl/FP32_REFERENCE.md)
 now passes 408 combined CPU checks. It keeps BF16 defaults, requires compatible
 trainer/sampler precision and filesystem transfers, and checks packed boundaries,
