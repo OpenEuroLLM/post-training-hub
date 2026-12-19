@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "kind": "matched_training_control_cpu_tests",
+  "tests_passed": 66,
+  "statements": 491,
+  "branches": 80,
+  "statement_coverage_percent": 100,
+  "branch_coverage_percent": 100,
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.10.0+cpu",
+    "trl": "0.29.0",
+    "transformers": "5.3.0",
+    "accelerate": "1.12.0"
+  },
+  "source_files": {
+    "comparison_control.py": "97fb1b3cd370f1ec74d0309148cc0e803b03812e6e7133b4ab708641a9a31446",
+    "comparison_trl.py": "acc2206fa2a969a701b6e200bb6784b0b80f71a594a8ea304686ac84ef70c5d6",
+    "comparison_native.py": "cc96c48106d61eba34bdd4d98a15955e322966850a86500e621b09870d637ae7",
+    "test_comparison_control.py": "4016cab3f4cfc9e453f44e99859362b730b78cd4057f43b6ae259f7258350d3c",
+    "test_comparison_trl.py": "739ae3d8be42adbc203f4dcd489302aa5f6b3c769280cabb760a9976355effe0",
+    "test_comparison_native.py": "d4dc9daa435d70c963e340c6cab913aa5d30d3063c2cd2c817fc9fceabf6b570",
+    "MATCHED_CONTROL.md": "aebfe986a33564dea0ded1d4809f1bf0219482ba27d233b92a0a6a8b84d938c0"
+  },
+  "command": "python -m pytest qualification/megatron/test_comparison_control.py qualification/megatron/test_comparison_trl.py qualification/megatron/test_comparison_native.py -q --cov=comparison_control --cov=comparison_trl --cov=comparison_native --cov-branch --cov-report=term-missing --cov-fail-under=100",
+  "real_cpu_boundary": "The actual retained TRL DataCollatorForLanguageModeling processes all16 identified rows; shifted labels and stable IDs are checked. Framework launch/update boundaries use test doubles.",
+  "gpu_training_qualified": false,
+  "numerical_parity_qualified": false,
+  "gradient_parity_qualified": false,
+  "scope": "CPU observation/timing/identity/closure contracts, not native GPU execution or throughput qualification."
+}
