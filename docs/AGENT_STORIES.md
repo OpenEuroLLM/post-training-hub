@@ -16,6 +16,7 @@ guide, CLI and schema help, but not these notes, test code or the evaluator.
 | Private review handoff | Author prepares evidence; an independent fresh reviewer imports and reruns | Only packet/report transferred; both imported locks run in new attempts and their new evaluations are compared |
 | Dataset exception | Explore a multilingual mix containing a Llama-derived component | Full component/language evidence preserved; explicit override remains experiment-only; final training is blocked |
 | Technical report export | Regenerate table data from corrected comparisons in two modes | Every export byte recomputed from retained evidence; failed attempts retained; protocols separated; synthetic telemetry, missing measurements and privacy preserved |
+| Retained runtime observations (`retained_runtime_observations`) | Review a saved SFT collection containing current and earlier traces | New diagnostic preserves originals, identifies missing current-rank evidence, and keeps training completion separate from runtime and release qualification |
 
 Run an opt-in campaign with the configured gateway:
 
