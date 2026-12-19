@@ -5,7 +5,15 @@
   "actual_gpu_execution": true,
   "lumi_access": false,
   "allocation": "69513",
-  "allocation_cleanup": "pending_at_recording",
+  "allocation_cleanup": {
+    "released": true,
+    "observed_utc": "2026-12-19T17:44:47.576384+00:00",
+    "terminal_steps": 15,
+    "owned_controllers_alive": false,
+    "owned_queue_empty": true,
+    "unrelated_jobs_untouched": true,
+    "receipt_sha256": "a88fa40e21de9ffc799a9ce3e91003ba792eb9eacd08a525829388b6d523745d"
+  },
   "model_weight_sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847",
   "model_semantics": "Released Prelude weights, physical vocabulary262145 and RMSNorm epsilon1e-6 unchanged.",
   "data_scope": "Six authored conversation cases in frozen synthetic token fixtures; no full datasets.",
@@ -235,7 +243,7 @@
     "setting": "AITER_JIT_DIR=<fresh-attempt>/cache/aiter",
     "scope": "Supported runtime cache setting; no training flags changed. Cold compilation does not establish identical binary bytes.",
     "validation": "16 successful concurrent custom-cache calls; original race reproduced with seven of eight failures; native file-lock contention and injected failure tested.",
-    "gpu_retry": "in_progress",
+    "gpu_retry": "Native control32-02 completed32updates; see tensorwave-training-control-20261219.json",
     "evidence": {
       "runtime-aiter-core.py": "0111f1cb51230124de6f227fac2faa157b85d3e3e4bcc1f6d614d839e4100110",
       "runtime-aiter-file_baton.py": "a10c34a50c69cb0b07d60fa620d39b443ee884c58c14bdacfadaae4dcf4389ca",

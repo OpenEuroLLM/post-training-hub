@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "kind": "human_documentation_review",
+  "requested_model": "gemini-4-neon",
+  "actual_model": "gemini-4-neon",
+  "requested_effort": "high",
+  "finish_reason": "stop",
+  "request_sha256": "31f27db2f0c10b4b830ddeba3b0b1871c61c32401da2940a7a447b0fe826fc74",
+  "response_sha256": "caea34640dd4688610932dea06b17a4a1376bf455bc2dace2f1f926bb0339c79",
+  "integrated_revision": "d97bf41c5c48b33c953b9840713ad575370122c2",
+  "files": [
+    "qualification/megatron/README.md",
+    "qualification/megatron/TENSORWAVE.md"
+  ],
+  "disposition": "Neon structure and guidance adopted with factual precision and final readback-status update.",
+  "evidence": {
+    "EDITORIAL_GUIDANCE.md": "ab4d5a080abe030de723d1c0ed6a7a76de3ac2b31ed11cc7bcf7396d2b84f0b9",
+    "factual-adjustments.json": "e5abb18667e9196cbb1f46ca1ec2d6d33f7c80433ce6feeb98b320abdf341b3c",
+    "validation.json": "f4c42a56ce940097ab6198adc3f4f2d7808637f4f7919cec262b371246b0c0d2"
+  },
+  "scope": "Human-facing documentation; no code or numerical qualification implied."
+}

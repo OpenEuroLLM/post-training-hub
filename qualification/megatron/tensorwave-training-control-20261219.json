@@ -1,0 +1,570 @@
+{
+  "schema_version": 1,
+  "kind": "tensorwave_matched_training_control",
+  "status": "bounded_training_and_native_readback_completed",
+  "actual_gpu_execution": true,
+  "simulation": false,
+  "lumi_access": false,
+  "allocation": "69513",
+  "allocation_cleanup": {
+    "released": true,
+    "observed_utc": "2026-12-19T17:44:47.576384+00:00",
+    "terminal_steps": 15,
+    "owned_controllers_alive": false,
+    "owned_queue_empty": true,
+    "unrelated_jobs_untouched": true,
+    "receipt_sha256": "a88fa40e21de9ffc799a9ce3e91003ba792eb9eacd08a525829388b6d523745d"
+  },
+  "scientific_control": {
+    "sequence_length": 512,
+    "global_batch": 8,
+    "precision": "bfloat16",
+    "optimizer": "AdamW",
+    "learning_rate": 1e-05,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "epsilon": 1e-08,
+    "weight_decay": 0.0,
+    "clip_grad": 1.0,
+    "loss_normalization": "global_supervised_token_mean",
+    "dropout": 0.0,
+    "architecture": {
+      "model_type": "qwen3",
+      "vocab_size": 262145,
+      "hidden_size": 4096,
+      "intermediate_size": 12288,
+      "num_hidden_layers": 36,
+      "num_attention_heads": 32,
+      "num_key_value_heads": 8,
+      "head_dim": 128,
+      "hidden_act": "silu",
+      "rms_norm_eps": 1e-06,
+      "max_position_embeddings": 262144,
+      "tie_word_embeddings": false,
+      "attention_bias": false,
+      "attention_dropout": 0.0,
+      "use_sliding_window": false,
+      "sliding_window": null,
+      "rope_parameters": {
+        "rope_theta": 20000000,
+        "rope_type": "default"
+      }
+    }
+  },
+  "population": {
+    "model_sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847",
+    "rows_sha256": "df40da456579c13a15b5987a1aa7405e3d093834f2de74e086a94cc1ec7f97b6",
+    "supervised_denominators": [
+      122,
+      124
+    ]
+  },
+  "step_windows": {
+    "diagnostic": 2,
+    "warmup": 10,
+    "measured": 20
+  },
+  "timing_scope": "Synchronize before acquisition of the update's batches; include acquisition, supervised-token counting, forward/backward, clipping, optimizer and scheduler bookkeeping; synchronize before stop. Exclude initialization, external logging and checkpoint/export. Cross-rank MAX aggregation is after stopping. TRL includes in-step entropy/token accuracy but excludes its later logging/loss gather; Megatron includes train_step loss reduction and native timers. Accelerate look-ahead can shift collation cost between updates. These scopes are not identical end-to-end timings.",
+  "ratio_trl_seconds_over_megatron_seconds": 1.4994908283515251,
+  "controls": {
+    "trl": {
+      "attempt": "control-trl-32-03",
+      "driver": "driver-v5",
+      "hub_revision": "374a824e76d67be0be624c684efa2ed6285a0d9d",
+      "layout": {
+        "TP": 1,
+        "PP": 1,
+        "DP": 8,
+        "CP": 1,
+        "zero_stage": 3
+      },
+      "completed_steps": 32,
+      "terminal": {
+        "step": "13",
+        "state": "COMPLETED",
+        "exit_code": {
+          "status": 0,
+          "signal": 0
+        }
+      },
+      "median_rank_max_seconds": 0.6738431444391608,
+      "minimum_rank_max_seconds": 0.6681806864216924,
+      "maximum_rank_max_seconds": 0.6780755026265979,
+      "measured_step_maxima": [
+        {
+          "step": 12,
+          "seconds_max": 0.672169684432447,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 13,
+          "seconds_max": 0.6780755026265979,
+          "peak_allocated_bytes_max": 31714776064
+        },
+        {
+          "step": 14,
+          "seconds_max": 0.6739508537575603,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 15,
+          "seconds_max": 0.6693196939304471,
+          "peak_allocated_bytes_max": 31714776064
+        },
+        {
+          "step": 16,
+          "seconds_max": 0.6714980266988277,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 17,
+          "seconds_max": 0.6696224864572287,
+          "peak_allocated_bytes_max": 31714776064
+        },
+        {
+          "step": 18,
+          "seconds_max": 0.6724323993548751,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 19,
+          "seconds_max": 0.6739390222355723,
+          "peak_allocated_bytes_max": 31714776064
+        },
+        {
+          "step": 20,
+          "seconds_max": 0.6745224464684725,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 21,
+          "seconds_max": 0.6746536074206233,
+          "peak_allocated_bytes_max": 31714776064
+        },
+        {
+          "step": 22,
+          "seconds_max": 0.6759892925620079,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 23,
+          "seconds_max": 0.669433088041842,
+          "peak_allocated_bytes_max": 31714776064
+        },
+        {
+          "step": 24,
+          "seconds_max": 0.6745868287980556,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 25,
+          "seconds_max": 0.6721998676657677,
+          "peak_allocated_bytes_max": 31714776064
+        },
+        {
+          "step": 26,
+          "seconds_max": 0.6681806864216924,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 27,
+          "seconds_max": 0.673980669118464,
+          "peak_allocated_bytes_max": 31714776064
+        },
+        {
+          "step": 28,
+          "seconds_max": 0.6724438052624464,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 29,
+          "seconds_max": 0.6762861413881183,
+          "peak_allocated_bytes_max": 31714776064
+        },
+        {
+          "step": 30,
+          "seconds_max": 0.6760956281796098,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 31,
+          "seconds_max": 0.6737472666427493,
+          "peak_allocated_bytes_max": 31714776064
+        }
+      ],
+      "peak_allocated_gib_max": 29.536686897277832,
+      "image_sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+      "launcher_sha256": "70056674ae640d197bd209804e730982da62363d7258221e026522dd14f806b3",
+      "worker_sha256": "8800abae244d40bdb6f3e914f4f445bdf39b5ae8e83822d711c76c5ab3480855",
+      "observed_sources": {
+        "trainer": {
+          "sha256": "dbfbefc89345b5f84c8a0225b110b27d4dd043fadb3ff39b366e0b6b4237c6c3",
+          "bytes": 74628
+        },
+        "trainer_batch": {
+          "sha256": "060eda6fcd587e79caeca7c3f246ea7bab1af410479c9776584470b8f4ac48a8",
+          "bytes": 215309
+        },
+        "trainer_count": {
+          "sha256": "060eda6fcd587e79caeca7c3f246ea7bab1af410479c9776584470b8f4ac48a8",
+          "bytes": 215309
+        },
+        "accelerate_backward": {
+          "sha256": "82dfa3c0ea4eb51b3a378b2886e48ed88df1d6a2e83bab986239cfacaa7a664e",
+          "bytes": 14796
+        },
+        "deepspeed_step": {
+          "sha256": "c20ff4a4de5c3efb04dac05a92e26b254aaf579ee815659f84073b8b9e917de1",
+          "bytes": 215799
+        },
+        "rotary": {
+          "sha256": "f22c21a037c4b26a431112138fa66a5108c5e9cfe4c9169e732c1d15ea7a8406",
+          "bytes": 6402
+        },
+        "collator": {
+          "sha256": "dbfbefc89345b5f84c8a0225b110b27d4dd043fadb3ff39b366e0b6b4237c6c3",
+          "bytes": 74628
+        },
+        "causal_loss": {
+          "sha256": "3df3438f0cb80cb7b903d6d06f522839756f4ca9301a02d793748ae099c27d9f",
+          "bytes": 7061
+        },
+        "trl_pad": {
+          "sha256": "e1a6acd42c169f731056bb02b14f0096008c6def977822f325c1a7bf1f645d1f",
+          "bytes": 46583
+        },
+        "comparison_trl": {
+          "sha256": "c2ee75c1a015ae18ddd2b245e8126fa8eac231c7facb561413f6bee4d356db52",
+          "bytes": 17519
+        },
+        "comparison_control": {
+          "sha256": "2d49dfb96050a61d87f68ec8036b61aa808f07965463fb0edfedc6a6f9243213",
+          "bytes": 12179
+        },
+        "deepspeed_optimizer": {
+          "sha256": "e2a7c74e1f2140f86a2e8b5a482123a2f7af0f90d8fc510efbece07b8bb129a9",
+          "bytes": 161731
+        }
+      },
+      "runtime_variant": {
+        "te_mode": "stock",
+        "aiter_jit_cache": "fresh per-attempt native AITER_JIT_DIR"
+      },
+      "archive": "53f27259cef196c851c484e94eb22047f03bcead7bd515996508dff496058ad5",
+      "verified_files": 29,
+      "completion_sha256": "d0c96b7be4529c8512558e81f46efc643eec34d0c620d73ebe8471be91a4270b",
+      "receipt_sha256": "af67bb52c3d1654b11c042438f6666edef7eb93c97eab715573a3c7fd266383c",
+      "worker_exit_sha256": "6ca5b08c8a628c8a988cc0808979547bc787fddb6ebf27e5fa73513c58c874af",
+      "terminal_sha256": "991729c51befac7c66e4cd20ca52dbf2e96e022e6e8e4bab17af190474a3860c"
+    },
+    "megatron": {
+      "attempt": "control-native-32-02",
+      "driver": "driver-v4",
+      "hub_revision": "705f9d268c45ac4af6b8d76dce39c899d0ec0648",
+      "layout": {
+        "TP": 1,
+        "PP": 4,
+        "DP": 2,
+        "CP": 1
+      },
+      "completed_steps": 32,
+      "terminal": {
+        "step": "10",
+        "state": "COMPLETED",
+        "exit_code": {
+          "status": 0,
+          "signal": 0
+        }
+      },
+      "median_rank_max_seconds": 0.44938130443915725,
+      "minimum_rank_max_seconds": 0.4468047907575965,
+      "maximum_rank_max_seconds": 0.9747542291879654,
+      "measured_step_maxima": [
+        {
+          "step": 12,
+          "seconds_max": 0.4519472997635603,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 13,
+          "seconds_max": 0.45184565149247646,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 14,
+          "seconds_max": 0.44832323864102364,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 15,
+          "seconds_max": 0.44994551222771406,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 16,
+          "seconds_max": 0.44769304245710373,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 17,
+          "seconds_max": 0.4481258038431406,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 18,
+          "seconds_max": 0.45113932620733976,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 19,
+          "seconds_max": 0.44881709665060043,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 20,
+          "seconds_max": 0.4479332957416773,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 21,
+          "seconds_max": 0.4514976581558585,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 22,
+          "seconds_max": 0.4468047907575965,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 23,
+          "seconds_max": 0.4475480541586876,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 24,
+          "seconds_max": 0.45266127213835716,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 25,
+          "seconds_max": 0.4484388642013073,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 26,
+          "seconds_max": 0.44851056206971407,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 27,
+          "seconds_max": 0.4486876893788576,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 28,
+          "seconds_max": 0.45122085232287645,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 29,
+          "seconds_max": 0.9572237869724631,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 30,
+          "seconds_max": 0.45117922220379114,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 31,
+          "seconds_max": 0.9747542291879654,
+          "peak_allocated_bytes_max": 38199742976
+        }
+      ],
+      "peak_allocated_gib_max": 35.57628297805786,
+      "image_sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+      "launcher_sha256": "70056674ae640d197bd209804e730982da62363d7258221e026522dd14f806b3",
+      "worker_sha256": "8800abae244d40bdb6f3e914f4f445bdf39b5ae8e83822d711c76c5ab3480855",
+      "observed_sources": {
+        "native_step": {
+          "sha256": "ae846173a9aefb1ee941433054533f9b0db215b1125e248637d1e948578657a2",
+          "bytes": 167052
+        },
+        "native_pretrain": {
+          "sha256": "ae846173a9aefb1ee941433054533f9b0db215b1125e248637d1e948578657a2",
+          "bytes": 167052
+        },
+        "native_forward": {
+          "sha256": "3f173aace1186ceb3b110edb498fa72b00406d45ddbec3c02880a03b3c390b97",
+          "bytes": 37376
+        },
+        "native_scale": {
+          "sha256": "5fe4e6acd6ed5b02c95118ed903eae0ac9cf3fb88bba629d7dc3525616dbe1d2",
+          "bytes": 30623
+        },
+        "native_sampler": {
+          "sha256": "3c0f6d729be4abb74662d3c9933249738b9c8f7ba06877bd20595fe40a546a84",
+          "bytes": 14168
+        },
+        "comparison_native": {
+          "sha256": "24083ef4cbe9b2e5535ea07d846666697933574b0c8dc4c0fc01a5bf562d08f4",
+          "bytes": 17136
+        },
+        "comparison_control": {
+          "sha256": "2d49dfb96050a61d87f68ec8036b61aa808f07965463fb0edfedc6a6f9243213",
+          "bytes": 12179
+        },
+        "native_low_level_dataset": {
+          "sha256": "7142a92effb9aca1c3308e73c5ceb89d7f53f9e0ac635c3fa9c338b533494028",
+          "bytes": 6762
+        },
+        "native_schedule": {
+          "sha256": "6231f6e8fb6d4484515bd0391b5c6fe2323cb7b0176300a66a54416dba243a64",
+          "bytes": 104050
+        },
+        "native_finalize_grads": {
+          "sha256": "ea1569279231040ba44d08848e6b1384188e07f00f20a46a28d7bdd3a932dee8",
+          "bytes": 21051
+        },
+        "te_linear": {
+          "sha256": "a9f080e3f839e9ca1346e472a6519be3f5a8f5c0d9c6a13d3b409c9175995ab4",
+          "bytes": 6505
+        },
+        "te_extension": {
+          "sha256": "9f80bda053ab5ebcc85847848fabd984d0bf9e9bd25049229d8d327c53ca0d8d",
+          "bytes": 2115128
+        },
+        "native_entrypoint": {
+          "sha256": "417187747164860754f95b3faa21bb1416bd78e92fc3a966b85a1733efb6a631",
+          "bytes": 19001
+        },
+        "native_optimizer": {
+          "sha256": "11731ea990d9e702d57457b1be68e4d0fe1acb3776d5f06f56d6484c2da66e47",
+          "bytes": 60430
+        }
+      },
+      "runtime_variant": {
+        "te_mode": "stock",
+        "aiter_jit_cache": "fresh per-attempt native AITER_JIT_DIR"
+      },
+      "archive": "6d58c0bb9a1ac863f0dd8f36bfbd961eebbe210111c046a5d1850b8e5d281278",
+      "verified_files": 27,
+      "completion_sha256": "6c845b6d5c513f696e48ae73614f4fa391009b95f680a11e6d704a6b2167a09d",
+      "receipt_sha256": "f1544175ee208d96a260ba7a87e0d522fe769b454231400d732ef627d6a4578e",
+      "worker_exit_sha256": "b1e52577b4bcf49837340875d841e807fd8e28f9ff54379aada74f7456205975",
+      "terminal_sha256": "3050813c5bc241b973eb95b26852923308227dfba36daa9e8fc2321fec036adb"
+    }
+  },
+  "qualification": {
+    "mask_and_normalization_observations_passed": true,
+    "native_serialized_checkpoint_readback_passed": true,
+    "numerical_parity": false,
+    "mapped_gradient_parity": false,
+    "optimizer_rng_resume": false,
+    "model_quality": false,
+    "release": false,
+    "full_scale_performance_ranking": false
+  },
+  "interpretation": [
+    "One MI325 node;16 repeated synthetic rows, context512, global batch8, BF16.",
+    "Native TP1/PP4/DP2 and TRL ZeRO-3/DP8 differ in layout. Native reduced-loss metrics are inside timing; later TRL logging/gathering is outside.",
+    "Initialization, export and auditing are outside update timing. Twenty measurements do not establish steady-state or64K throughput.",
+    "The prior six-case HF/Megatron forward difference remains unqualified; maximum target log-probability delta0.31199169158935547.",
+    "AITER fused-RoPE warnings do not prove actual HF kernel dispatch or explain the forward difference."
+  ],
+  "native_readback": {
+    "attempt": "readback-native-32-03",
+    "status": "passed",
+    "hub_revision": "374a824e76d67be0be624c684efa2ed6285a0d9d",
+    "trained_iteration": 32,
+    "successful_fresh_exports": 2,
+    "exact_matching_tensors": 399,
+    "changed_tensors_from_parent": 353,
+    "finite_tensor_checks": 1197,
+    "physical_vocabulary_rows": 262145,
+    "full_export_config_equal": true,
+    "parent_scientific_config_differences": {},
+    "terminal": {
+      "step": "14",
+      "state": "COMPLETED",
+      "exit_code": {
+        "status": 0,
+        "signal": 0
+      }
+    },
+    "archive_sha256": "24be84e04acdd9a7d3cea3d3429b9f45a656cd9e0603e96015c20398759d102b",
+    "verified_files": 33,
+    "result_sha256": "63b852e68fb6ce3e5a185ad4fb66481d105866d9382a05c7faea09b303dc0827",
+    "receipt_sha256": "ffcc612c32938f9af6d0f1ae67d8414a9d1bd45ad30c49725a037aada422e76d",
+    "worker_exit_sha256": "7753b592d26589a2fe0c643616ab43acf2a35d278a4de981acaeb2b9a7a88174",
+    "terminal_sha256": "0f89ef81ae4335ad8df0c7c8210b863f66545e17f174b6fdeb963cbd9aefe35e",
+    "scope": "serialized trained-checkpoint readback only; no forward, optimizer/RNG resume, quality or release claim",
+    "local_tensor_replay": false,
+    "local_review_scope": "Retained producer tensor/config identities and child/process consistency; full checkpoints and exports remain at the site.",
+    "artifact_supplement": {
+      "files": 2,
+      "kind": "chat templates omitted by initial collector suffix selection",
+      "manifest_sha256": "e83b85c2946c6164a871d3d7e77bda9bafcd183b8a9d3692db84f726eef644ac",
+      "original_collection_unchanged": true,
+      "gpu_use": false
+    }
+  },
+  "retained_failures": [
+    {
+      "attempt": "control-native-32-01",
+      "step": "9",
+      "state": "FAILED",
+      "exit_code": {
+        "status": 1,
+        "signal": 0
+      },
+      "explanation": "Default AITER cache copy raced at startup before training.",
+      "archive_sha256": "a3679fc8b8b00f18758cbf40b2967438ba908fe623cb08808fdb07988398a6d1"
+    },
+    {
+      "attempt": "control-trl-32-02",
+      "step": "11",
+      "state": "FAILED",
+      "exit_code": {
+        "status": 1,
+        "signal": 0
+      },
+      "explanation": "Observer inspected temporarily empty ZeRO-3 groups before their actual update.",
+      "archive_sha256": "6c8453f0b45818acb22df7a2fb883f7db0cd538d42f54623c677fea499a84787"
+    },
+    {
+      "attempt": "readback-native-32-02",
+      "step": "12",
+      "state": "FAILED",
+      "exit_code": {
+        "status": 1,
+        "signal": 0
+      },
+      "explanation": "Strict Bridge export required embedding-sharing metadata missing from native TransformerConfig.",
+      "archive_sha256": "7516729e639aa84766586cc0130189ae263072c64798922d5ce03e071f685113"
+    }
+  ],
+  "evidence": {
+    "native-control-audit-01.json": "f0146dce87fc25699d75b2edd4dbe5bce9f587660efc0f49a17f4c002b4beaa3",
+    "native-control-audit-root-03.json": "239a8356e3a2ba43441f39340ce1aace289d69db5c9f54340ec1eef8edd8b554",
+    "trl-control-audit-01.json": "e76e8a8300b717359b160998ab2ee2010e4c040d5014159d758cd4aaa69f92c3",
+    "paired-control-audit-01.json": "6324d232c910e66b9fbb2593fd9c5ca22f9584f352f0ca281afe911cf4f90cc3",
+    "matched32-independent-trace-review.json": "6ff18b5526869434f7d30749d5dbb65bdeb8a59777af2e824518374bfdba8a20",
+    "matched32-driver-identities.json": "4e52b90bd5b4716e2720b8feb85771793b50187a0e369b125ae896988abe8670",
+    "assembled-corrected-runtime.xml": "b7bf3fbcd26886e4f3387f71caf4cac7ca0e4f7d8af7787f662e12e96c67f4e9",
+    "readback-native-32-03-independent-audit-02.json": "c339b72cf1ebf46ad3a3598f82fe9086b4897cdc6cb3e4fbcf45facc082ead10",
+    "readback-native-32-03-independent-audit.json": "96ea07bda3fdfcb82fa6185d413bc40ac05d120e630f2bf3aea31391a73bc8d0"
+  },
+  "human_guide": "TENSORWAVE.md",
+  "source_reviews": "../../docs/reviews/megatron-runtime-corrections-20261219.json",
+  "retained_auditor_failure": "Original native-control-audit-01 rejected float masks against integer-only expectations; corrected exact-value audit preserves the original failure.",
+  "full_model_downloaded": false,
+  "fixture_data": true,
+  "observed_optimizer_parameter_elements": 9093567488,
+  "cpu_validation": {
+    "source_revision": "374a824e76d67be0be624c684efa2ed6285a0d9d",
+    "tests_passed": 394
+  }
+}

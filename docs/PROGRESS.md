@@ -4,34 +4,29 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
-TensorWave's [comparison prerequisites](../qualification/megatron/tensorwave-smokes-20261219.json)
-passed isolated optimizer and stock-TE checks plus native checkpoint conversion
-and reload, with 399 reported tensors preserved exactly. Independent replay of
-six forward cases confirms a maximum HF–Megatron token log-probability difference
-of **0.31199**; numerical parity remains unqualified. The first eight-rank control
-failed during AITER cache initialization before training. The corrected native
-attempt completed 32 updates and passed all eight rank-trace checks. A separate
-readback attempt failed during HF export; checkpoint readback remains pending.
-TRL's first attempt stopped before its first optimizer update because our
-observer inspected ZeRO-3's temporarily empty parameter groups. Both failures
-remain retained while their adapter corrections are tested.
+The [TensorWave matched comparison](../qualification/megatron/TENSORWAVE.md) now
+completes **32 updates in both TRL and Megatron** on eight MI325 GPUs. Independent
+review checked all 512 rank-update records, actual rows/masks/denominators,
+optimizer populations and execution bindings. Median rank-maximum update times
+are **0.674 s for TRL** and **0.449 s for Megatron** over 20 measured updates.
+These are short 512-token fixture measurements with different layouts and metric
+costs; they do not establish a production performance ranking or 64K scaling.
 
-The new [matched TRL–Megatron controls](../qualification/megatron/MATCHED_CONTROL.md)
-retain explicit diagnostic, warmup and measurement windows, stable row identities,
-actual supervision and optimizer observations, and synchronized per-update timing
-across eight ranks. The corrected comparison, readback and independent auditor
-passed **318 CPU tests** at `705f9d2`, including actual-row, normalization,
-parent-conversion and all-rank evidence checks. TensorWave runtime validation is in progress; these tests do not
-establish native GPU training, numerical parity or a performance ranking.
-The [trained-readback tool](../qualification/megatron/TRAINED_READBACK.md) now passes
-**121 CPU tests**, including
-child-runtime, complete-export, tokenizer-input and source-binding failure checks.
-Its first trained GPU checkpoint test remains pending. The prior
-[Opus review](reviews/megatron-readback-20261219.json) covers the earlier readback;
-the [corrective review ledger](reviews/megatron-controls-20261219.json) records
-Opus's accepted observation slice and independent checks, with no full combined
-or GPU qualification implied.
-Neon revised both operator guides; TRL remains the current SFT implementation.
+The trained native checkpoint passed two fresh reloads and HF exports: **399
+matching tensors**, **353 changed from the parent**, finite weights and unchanged
+scientific configuration. The local independent audit verified retained files,
+source bytes and reported tensor consistency; full model weights remain at the
+site. Forward/gradient parity, optimizer/RNG resume and model quality remain
+separate. The prior six-case forward difference (**0.31199** maximum target
+log-probability delta) is unchanged. TRL remains the current SFT implementation.
+
+The assembled corrections pass **394 CPU tests** at `374a824`.
+[Opus's scoped review](reviews/megatron-runtime-corrections-20261219.json) accepted
+the adapter fixes; Neon authored the current human-facing results and overview.
+The original AITER startup, ZeRO-3 observation and native export failures remain
+in the [evidence ledger](../qualification/megatron/tensorwave-training-control-20261219.json).
+TensorWave allocation **69513 was released at 17:44:47 UTC**; all 15 steps are
+terminal and owned controllers have stopped. **LUMI remains strictly paused.**
 
 The [`hub prime-rl postrun` command](PRIME_RL_POSTRUN.md) now completes on
 TensorWave at frozen Hub `2acc9ec`: checkpoint audit, explicit FP32 sampler
