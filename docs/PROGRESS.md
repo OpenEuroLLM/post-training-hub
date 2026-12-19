@@ -155,7 +155,13 @@ and clean process exit are preserved. The narrow correction passes 129 tests,
 independent review and [fresh container CPU checks](../qualification/prime_rl/tensorwave/request-drain-poison-v3-cpu-20261219.json).
 The [fresh malformed-load GPU control](../qualification/prime_rl/tensorwave/request-drain-poison-v3-failed-load-20261219.json)
 now verifies actual durable poisoning and both native verifiers rejecting the
-engine. Schema rejection precedes physical mutation; full RL remains unqualified.
+engine. Schema rejection precedes physical mutation. The [fresh client-disconnect
+control](../qualification/prime_rl/tensorwave/request-drain-poison-v3-disconnect-20261219.json)
+also passes: native admission, cancellation, durable poison and strict rejection
+are joined to the actual request. Full RL remains unqualified. Allocation 69502
+was released at 03:10:03 UTC with its queue empty and numeric steps terminal;
+its five-device role probe completed but still awaits collection and review.
+The full diagnostic admission window expired; no budgets were shortened.
 Allocation 69501 was released at 02:13:52 UTC on 19 December, with its queue empty
 and every numeric step terminal. Complete RL
 shutdown, optimizer/export/evaluation and numerical qualification remain pending.

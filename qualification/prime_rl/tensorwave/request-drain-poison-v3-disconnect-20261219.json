@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_request_drain_poison_v3_disconnect",
+  "status": "negative_control_verified",
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "execution_simulation": false,
+  "synthetic_checkpoint": true,
+  "site": "tensorwave",
+  "protocol": "request_drain",
+  "native_commit": "1d524660653065775b007bae53f09e24196da7c5",
+  "verified": {
+    "actual_native_server_and_gpu_worker": true,
+    "corrected_usage_tap_installed": true,
+    "client_send_native_start_and_poison_request_identity_joined": true,
+    "native_initial_worker_and_cpu_checkpoint_join": true,
+    "durable_poison_matches_status": true,
+    "native_interval_and_terminal_verifiers_reject_for_poison": true,
+    "actual_http_client_task_cancelled_after_native_admission": true,
+    "native_event_counts": {
+      "request_consistency_initialized": 1,
+      "request_started": 1,
+      "request_consistency_poisoned": 1,
+      "worker_initial_state": 1
+    },
+    "poisoned_acknowledged_generation": 0,
+    "reader_rejection_http_status": 500,
+    "guarded_http_denials": 12,
+    "websocket_denial_status": 403,
+    "stream_denial_status": 400
+  },
+  "negative_control": {
+    "operation": "request",
+    "phase": "awaiting_terminal",
+    "poison_receipt": "2dd2030c9349311f8487b83ff5c61d4f9342413352a9b841910084f45a3d0f2b",
+    "native_rejections": {
+      "interval": "request_drain retains a poisoned engine lifetime",
+      "terminal": "request_drain retains a poisoned engine lifetime"
+    },
+    "admitted_requests": 1,
+    "completed_requests": 0,
+    "scope": "Actual client task cancellation after an observed native request admission. No native terminal output was observed; durable poisoning and later reader rejection are verified. Wire-level cancellation timing, in-progress administrative disconnect and full engine closure are unexercised."
+  },
+  "evidence": {
+    "packet_sha256": "78d96b5ea35a1716befe1a00b7658d9f8b7da37f5fec33ce96a9437be817d123",
+    "supplement_sha256": "5df57a409e08d4a85b35905d386b488c159690ce99d3f2a2f698f85d8f577e8b",
+    "accepted_cpu_result_sha256": "ee3e0cef28df4be44f73ed1a734a1e2f10c666648f0babfadb84a37385df5ab4",
+    "archive_sha256": "ccf735b1d5ac519ec0d6eb85645013223489c44d47c5ef6b61b31d89b2ab0c39",
+    "result_sha256": "df78a34a5bd6231a1d3fe0ac2d9854394766ba3848f918d26ab5a10b32044eb6",
+    "role_sha256": "cedde6a0daf98dbae9f861d6df3357b20e2f11c68de52a27aa94987b56c9d31b",
+    "step_sha256": "9b019fd8edb02431f4d7bbd388961bcdf82771102950aaa6edb29233244ea3cc",
+    "usage_tap_sha256": "7a0b8b4989be9808b4a9e8cd9838cf32f14d63abc02061515b27aa5e42c10174",
+    "tap_installation_sha256": "2fac5d3d4978f8f5a0f7c3738195cd201a7d2de4ea4b8f586c9c57b75be85df2",
+    "server_log_sha256": "ae3d02d46887596caad01b0d7a2eaa151458edaad2a3c4d6b01187a65e20b3ab",
+    "client_log_sha256": "1c70d7dd26e982803fecb012717ec2d1301cf21412b028ba45ece690d4e58763",
+    "raw_postflight_sha256": "3693c430cef44a32117bdd3db3074eee184e014a198a0851feb504ca11da8837",
+    "independent_audit_sha256": "81eccd150e601af337f260cc1c70ad905e0a220fc441d54a83d9c5ea6d56f654",
+    "native_journal_sha256": [
+      "6804aef4e47ffee60ee8e6608aec62432bc780812b7a502eb1a33a1fa06c00ef",
+      "b1c86cc4aae7b2c47270ab30b5945a37ee641f5948d3602d92783abeb7cccdff"
+    ],
+    "archive_files_verified": 54,
+    "combined_protocol_acceptance_sha256": "0bbef2eb049069ebace70f3f8ac34533c7d4ef35ca656ace5eae43797bc7b05f"
+  },
+  "cleanup": {
+    "scheduler_state": "COMPLETED",
+    "scheduler_exit_code": "0:0",
+    "direct_children_reaped": true,
+    "raw_postflight_samples": 3,
+    "matching_process_counts": [
+      0,
+      0,
+      0
+    ],
+    "scope": "Exact terminal step plus sampled same-UID process absence."
+  },
+  "ordinary_numerical_parity_qualified": false,
+  "whole_run_completion_qualified": false,
+  "training_execution": false,
+  "release_qualified": false,
+  "original_failures_preserved": true
+}

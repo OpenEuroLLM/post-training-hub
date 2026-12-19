@@ -165,7 +165,11 @@ stops before server startup at a stale diagnostic source pin. Its failure is
 retained. The corrected packet passes [fresh CPU checks](request-drain-poison-v3-cpu-20261219.json)
 and the [actual malformed-load control](request-drain-poison-v3-failed-load-20261219.json):
 durable poison now binds the failed request, and both native verifiers reject it.
-This does not qualify full training or numerical parity. The earlier `d931075` shutdown candidate
+The [actual client-disconnect control](request-drain-poison-v3-disconnect-20261219.json)
+also verifies durable poison joined to the admitted request and rejection by
+both native verifiers. This does not qualify full training or numerical parity.
+Allocation 69502 was released at 03:10:03 UTC; the completed five-device role
+probe still awaits collection and independent review. The earlier `d931075` shutdown candidate
 passes [actual container CPU imports and interfaces](d931-runtime-cpu-20261219.json).
 Its [asset, prompt and reward preparation](d931-assets-cpu-20261219.json) also
 passes independent review, with a missing reward-child exit field and separately

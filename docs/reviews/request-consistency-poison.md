@@ -35,6 +35,8 @@ durable closure and its acknowledgement. Synchronous journal flushing can stall
 on slow storage; process supervision remains necessary. Fresh runtime CPU and GPU
 checks now include [fresh CPU validation](../../qualification/prime_rl/tensorwave/request-drain-poison-v3-cpu-20261219.json)
 and the [actual malformed-load GPU control](../../qualification/prime_rl/tensorwave/request-drain-poison-v3-failed-load-20261219.json).
-Both native verifiers reject the recorded poison; no physical mutation is claimed. The original sampler results, failed reload,
+The [actual client-disconnect control](../../qualification/prime_rl/tensorwave/request-drain-poison-v3-disconnect-20261219.json)
+also passes independent review. Both native verifiers reject each recorded poison;
+no physical mutation or full-run closure is claimed. The original sampler results, failed reload,
 and `d931075` CPU results keep their own identities. Numerical parity still fails;
 no optimizer, export, evaluation or release qualification is claimed here.

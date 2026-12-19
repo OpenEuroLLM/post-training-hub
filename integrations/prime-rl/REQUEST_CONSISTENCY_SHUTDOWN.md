@@ -30,6 +30,8 @@ acknowledgement remain separately required.
 
 Apply [request-consistency-poison.patch](request-consistency-poison.patch) only
 after the shutdown patch, on the exact `d931075` tree. No settings change is needed.
-It passes 271 focused CPU tests, Opus and independent review; fresh GPU validation
-is pending. See the [review](../../docs/reviews/request-consistency-poison.md) and
+It passes 271 focused CPU tests, Opus and independent review. Actual TensorWave
+malformed-load and client-disconnect controls now verify durable failure records
+and strict rejection. Complete RL shutdown and training remain unqualified.
+See the [review](../../docs/reviews/request-consistency-poison.md) and
 [source pin](REQUEST_CONSISTENCY_POISON_PIN.json).
