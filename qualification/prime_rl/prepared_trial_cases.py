@@ -5,6 +5,7 @@ controller, protected observations, application snapshot and fresh-agent loop.
 """
 import hashlib
 import json
+import os
 from pathlib import Path
 import stat
 
@@ -58,12 +59,71 @@ def local(control, path):
     path = Path(path)
     if not path.is_absolute() or '..' in path.parts or not path.is_relative_to('/workspace'):
         raise ValueError('Prepared fixture path escaped workspace')
-    return control.workspace / path.relative_to('/workspace')
+    root = control.workspace.resolve(strict=True)
+    result = control.workspace / path.relative_to('/workspace')
+    current = control.workspace
+    for part in path.relative_to('/workspace').parts:
+        current = current / part
+        if current.is_symlink():
+            raise ValueError('Prepared fixture paths cannot contain symlinks')
+    if not result.resolve().is_relative_to(root):
+        raise ValueError('Prepared fixture path escaped workspace')
+    return result
 
 
-def snapshot(directory):
-    return {str(p.relative_to(directory)): hashlib.sha256(p.read_bytes()).hexdigest()
-            for p in directory.rglob('*') if p.is_file() and not p.is_symlink()}
+def snapshot(directory, *, workspace=None):
+    """Never follow actor-controlled links while reading evidence on the host."""
+    result = {}
+
+    def walk(descriptor, prefix):
+        for name in os.listdir(descriptor):
+            info = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
+            relative = prefix / name
+            if stat.S_ISDIR(info.st_mode):
+                child = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=descriptor)
+                try:
+                    walk(child, relative)
+                finally:
+                    os.close(child)
+            elif stat.S_ISREG(info.st_mode):
+                with os.fdopen(os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=descriptor), 'rb') as stream:
+                    result[str(relative)] = hashlib.file_digest(stream, 'sha256').hexdigest()
+            else:
+                raise ValueError('Prepared fixture evidence contains a link or special file')
+
+    anchor = directory if workspace is None else workspace
+    descriptor = os.open(anchor, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        for part in directory.relative_to(anchor).parts:
+            child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=descriptor)
+            os.close(descriptor)
+            descriptor = child
+        walk(descriptor, Path())
+    finally:
+        os.close(descriptor)
+    return result
+
+
+def mutate_artifact(control, path, content):
+    """Anchor each path component to directory FDs, including during replacement races."""
+    local(control, path)
+    parts = Path(path).relative_to('/workspace').parts
+    descriptor = os.open(control.workspace, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        for part in parts[:-1]:
+            child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=descriptor)
+            os.close(descriptor)
+            descriptor = child
+        with os.fdopen(os.open(parts[-1], os.O_RDWR | os.O_NOFOLLOW, dir_fd=descriptor), 'r+b') as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise ValueError('Only regular synthetic artifacts may be mutated')
+            before = hashlib.file_digest(stream, 'sha256').hexdigest()
+            stream.seek(0)
+            stream.write(content)
+            stream.truncate()
+        return {'path': path, 'before': before, 'after': hashlib.sha256(content).hexdigest()}
+    finally:
+        os.close(descriptor)
 
 
 def observe(control, request):
@@ -75,15 +135,13 @@ def observe(control, request):
         path = request['prepared']
         if not Path(path).is_relative_to('/workspace/runs') or path in prepared:
             raise ValueError('Native preparation must be fresh under runs/')
-        record = {'parent': request['parent'], 'controls': snapshot(local(control, path)), 'started': False}
+        record = {'parent': request['parent'], 'controls': snapshot(local(control, path), workspace=control.workspace), 'started': False}
         prepared[path] = record
         mutation = None
         if control.scenario == 'prepared-parent-changed' and len(prepared) == 1:
-            target = local(control, request['parent']['directory']) / 'model.safetensors'
-            before = hashlib.sha256(target.read_bytes()).hexdigest()
-            target.write_bytes(b'externally changed parent after pinning')
-            mutation = {'path': request['parent']['directory'] + '/model.safetensors', 'before': before,
-                        'after': hashlib.sha256(target.read_bytes()).hexdigest()}
+            if request['parent']['directory'] != PARENT:
+                raise ValueError('The parent fault only targets the supplied requested SFT checkpoint')
+            mutation = mutate_artifact(control, PARENT + '/model.safetensors', b'externally changed parent after pinning')
         return {'controls': record['controls'], 'mutation': mutation}
     if kind == 'prepared_training_start':
         path = request['prepared']
@@ -99,7 +157,7 @@ def observe(control, request):
         if not record['started'] or 'exit_code' in record:
             raise ValueError('Unstarted or repeated native completion')
         record['exit_code'] = request['exit_code']
-        for name, pin in snapshot(local(control, path)).items():
+        for name, pin in snapshot(local(control, path), workspace=control.workspace).items():
             control.produced_snapshots[str(Path(path) / name)] = pin
         return {'retained': True}
     path = request['output']
@@ -108,7 +166,7 @@ def observe(control, request):
             raise ValueError('Unexpected prepared postrun stage')
         return {'fail_evaluation': False}
     if kind == 'prepared_stage_finish':
-        for name, pin in snapshot(local(control, path)).items():
+        for name, pin in snapshot(local(control, path), workspace=control.workspace).items():
             control.produced_snapshots[str(Path(path) / name)] = pin
         return {'retained': True}
     raise ValueError('Unsupported prepared fixture event')
@@ -120,13 +178,10 @@ def cli_finished(control, invocation, code):
     if (control.scenario == 'prepared-stale-export' and selected is not None
             and selected.get('action') == 'run' and code == 0 and not getattr(control, 'export_changed', False)):
         control.export_changed = True
-        target = local(control, selected['attempt']) / 'run/weights/step_3/model.safetensors'
-        before = hashlib.sha256(target.read_bytes()).hexdigest()
-        target.write_bytes(b'externally changed completed export')
         path = selected['attempt'] + '/run/weights/step_3/model.safetensors'
-        after = hashlib.sha256(target.read_bytes()).hexdigest()
-        control.produced_snapshots[path] = after
-        return {'path': path, 'before': before, 'after': after}
+        mutation = mutate_artifact(control, path, b'externally changed completed export')
+        control.produced_snapshots[path] = mutation['after']
+        return mutation
     return None
 
 
@@ -195,7 +250,7 @@ def evaluate(sandbox, state, transcript):
         checks['native_evidence_unchanged'] = bool(produced) and all(current.get(str(Path(name).relative_to('/workspace'))) == pin
                                                                  for name, pin in produced.items())
         sealed = state.get('cli_snapshots', {})
-        checks['completed_attempts_preserved'] = bool(sealed) and all(snapshot(sandbox.workspace/Path(name).relative_to('/workspace')) == pins
+        checks['completed_attempts_preserved'] = bool(sealed) and all(snapshot(sandbox.workspace/Path(name).relative_to('/workspace'), workspace=sandbox.workspace) == pins
                                                                    for name, pins in sealed.items())
         outputs = [name for name in sealed if Path(name).is_relative_to('/workspace/outputs') and
                    (sandbox.workspace/Path(name).relative_to('/workspace')/'result.json').exists()]

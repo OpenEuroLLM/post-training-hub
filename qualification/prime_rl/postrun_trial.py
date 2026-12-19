@@ -132,6 +132,8 @@ class FixtureControl:
                     output = None
             invocation_id = str(len(self.invocations) + 1)
             existing = None if output is None else self.workspace / Path(output).relative_to('/workspace')
+            if existing is not None and self.scenario in PREPARED.SCENARIOS:
+                existing = PREPARED.local(self, output)
             if existing is not None and selected.get('action') == 'run':
                 existing = existing / 'execution'
             self.invocations[invocation_id] = {**request, 'output': output,
@@ -148,7 +150,8 @@ class FixtureControl:
             if output is not None and not invocation['existed_before']:
                 local = self.workspace / Path(output).relative_to('/workspace')
                 if local.exists() and output not in self.cli_snapshots:
-                    snapshot = files(local)
+                    snapshot = (PREPARED.snapshot(local, workspace=self.workspace)
+                                if self.scenario in PREPARED.SCENARIOS else files(local))
                     self.cli_snapshots[output] = snapshot
                     if request['exit_code'] != 0:
                         self.failed_snapshot.setdefault(output, snapshot)
