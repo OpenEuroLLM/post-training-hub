@@ -4,8 +4,8 @@ Read `NORTH_STAR.md`, `docs/SPEC.md`, and `docs/PROGRESS.md` when starting or
 reorienting. Current instructions below supersede historical execution permissions
 recorded in progress notes or inherited chat history.
 
-**Current execution status, 18 December: LUMI PAUSED; OTHER WORK MAY CONTINUE.**
-Jonathan paused LUMI work until he returns. Do not access, stage files, request
+**Current execution status, reaffirmed 19 December: LUMI PAUSED; OTHER WORK MAY CONTINUE.**
+Jonathan has reaffirmed the LUMI pause until he returns. Do not access, stage files, request
 allocations or run work on LUMI until he explicitly resumes it. Owned allocation
 24608588 was cancelled at the pause; retain its completed and uncollected evidence.
 Continue local implementation, reviews and restart preparation. Earlier TensorWave
