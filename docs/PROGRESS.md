@@ -4,6 +4,27 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+The [TensorWave activation diagnostic](../qualification/megatron/ACTIVATIONS.md)
+now preserves raw observations from the existing full Prelude BF16 forward probe.
+Both six-case passes completed on the same GPU; an independent CPU checker
+verified exact traced/untraced output bytes, all 18 trace files and 11 loaded
+Python source files. Embeddings and first-layer inputs match exactly. The first
+compared difference appears across the native fused input-normalization and QKV
+projection interval, with maximum query-projection difference **0.0009765625**.
+This does not distinguish normalization from matrix multiplication or establish
+a cause for the final **0.31199** target log-probability difference. Numerical
+and gradient parity remain open. The observer passes **20 CPU tests**, with full
+statement and branch coverage; Opus accepted the bounded diagnostic. Allocation
+**69514 was released at 20:37:56 UTC**. LUMI remains paused.
+
+The workflow review also confirmed that the successful real-data SFT and FP32 RL
+diagnostics started from the released checkpoint independently. A connected
+SFT-export → RL → evaluation run remains untested. Native Prime-RL preparation
+and launch already exist; a reusable native completion record is needed for Hub
+postrun to consume an ordinary prepared run instead of its diagnostic-specific
+layout. Neon's guide corrections now distinguish the completed FP32/public-CLI
+checks and bounded RULER route from the remaining BF16 and evaluation gaps.
+
 The [native launch identity correction](reviews/native-launch-identity-20261219.json)
 keeps job, step, restart and node layout consistent through worker ownership,
 site setup and container startup. Setup failures now retain their exit status.

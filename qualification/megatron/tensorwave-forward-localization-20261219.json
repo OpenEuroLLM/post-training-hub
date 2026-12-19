@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "kind": "tensorwave_forward_localization",
+  "date": "2026-12-19",
+  "status": "bounded_observer_and_activation_diagnostic_complete",
+  "simulation": false,
+  "source": {
+    "executed_hub_revision": "f9f8b5c65e228f6217dcc8a3da0d4e2478ae61d2",
+    "published_observer_commit": "12727a1",
+    "probe": {
+      "sha256": "2c88f325b3c7684e467ab548c5f549388f6f61bde85a9dee88cc09226da96135",
+      "bytes": 15547
+    },
+    "observer": {
+      "sha256": "a964f377a3eca2637d05b025f11d4f7ae1556df47501a427abedeb23f6dcd840",
+      "bytes": 13148
+    },
+    "model_repository": "OpenEuroLLM/prelude-v0.1",
+    "model_revision": "facb28df6367b7b60da08343903be29f6905f744",
+    "model_config_sha256": "d77003e1282ad033e557dd0ea1d04ca0412ae66ad874e7f96bd813d218501c87",
+    "rows_sha256": "df40da456579c13a15b5987a1aa7405e3d093834f2de74e086a94cc1ec7f97b6",
+    "native_source_revisions_reference": {
+      "path": "provenance.json",
+      "fields": [
+        "source_repositories",
+        "source_bundle_sha256"
+      ],
+      "scope": "Repository revisions and source bundle only; current TensorWave runtime pins are recorded separately here."
+    }
+  },
+  "runtime": {
+    "device": "AMD Instinct MI325X",
+    "torch": "2.10.0a0+git449b176",
+    "torch_hip": "7.2.26015",
+    "transformers": "5.3.0",
+    "hf_attention_implementation": "sdpa",
+    "native_attention_backend_config": "AttnBackend.auto",
+    "image_sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+    "image_bytes": 12872732672,
+    "worker_launcher_sha256": "70056674ae640d197bd209804e730982da62363d7258221e026522dd14f806b3"
+  },
+  "control": {
+    "precision": "BF16",
+    "model_parameters": 9093567488,
+    "physical_vocabulary": 262145,
+    "context_length": 512,
+    "cases": 6,
+    "supervised_targets": 97,
+    "layout": "single device, TP1/PP1/DP1, sequence-first native attention, one causal span per row",
+    "training_updates": 0,
+    "released_model_semantics_changed": false,
+    "comparison": "same source and device; default probe followed by the optional observation flag",
+    "input_kind": "Synthetic pretokenized chat fixtures",
+    "trace_selection": "All non-PAD input positions; padding remains in the actual full causal forward."
+  },
+  "execution": {
+    "allocation": "69514",
+    "baseline_step": "69514.0",
+    "observed_step": "69514.1",
+    "baseline_terminal": {
+      "sha256": "5fd85990fd742b77cfd4258976af6c05dc07d25177a191490cd281f0443a8680",
+      "bytes": 385
+    },
+    "observed_terminal": {
+      "sha256": "d3f5c26577a5e762af94340fe1d107c65875db1209bd6c40e96c664e785bf94f",
+      "bytes": 385
+    },
+    "both_completed_exit_zero": true,
+    "baseline_inputs_unchanged": true,
+    "observed_inputs_unchanged": true,
+    "allocation_released": true,
+    "release_utc": "2026-12-19T20:37:56.117613+00:00",
+    "lumi_access": false
+  },
+  "results": {
+    "exact_source_and_export_tensors": 399,
+    "all_on_off_final_tensor_bytes_equal": true,
+    "all_on_off_final_scalars_equal": true,
+    "native_logits_and_loss_all_layer_tensor_bytes_equal": true,
+    "complete_trace_manifests": 18,
+    "actual_python_source_files_rechecked": 11,
+    "embedding_and_first_layer_inputs_exact": true,
+    "first_compared_nonexact_boundary": "layer.0.q_proj",
+    "layer0_q_projection_max_abs_delta": 0.0009765625,
+    "maximum_target_log_probability_delta": 0.31199169158935547,
+    "interpretation": "The first observed difference is across the native fused input-normalization and QKV-projection interval. These captures do not distinguish normalization from matrix multiplication, prove a sole cause, or define a scientific acceptance threshold."
+  },
+  "verification": {
+    "cpu_tests": 20,
+    "observer_statements": 182,
+    "observer_branches": 66,
+    "observer_statement_coverage_percent": 100,
+    "observer_branch_coverage_percent": 100,
+    "independent_all_layer_cpu_checker": {
+      "sha256": "f5f6ae6405ceac69d19b29d7ea5c7a5de181043189a6372938e2bfb21311bf04",
+      "bytes": 9867
+    },
+    "independent_all_layer_report": {
+      "sha256": "68ddcf91aaac19978ee4011090557733970ba10e316942d266bc8be8e491c2f4",
+      "bytes": 21224
+    },
+    "all_layer_replay_location": "TensorWave CPU container, with GPU visibility empty; no allocation or GPU used",
+    "root_analysis": {
+      "sha256": "8e18f6f38e3c24561d26ed1cd0d37b74ec25545a392fb55a9dd81c057d7ea450",
+      "bytes": 1359567
+    },
+    "opus_model": "claude-opus-5-5",
+    "opus_effort": "high",
+    "opus_review": {
+      "sha256": "28450e84d32732b277f651ad9c7cf8b251baf1076add8d8927af757b1d77dbc6",
+      "bytes": 8338
+    },
+    "opus_outcome": "accepted for bounded observer diagnostic, with exact on/off, source-binding and axis checks required",
+    "independent_source_review": {
+      "sha256": "fcb289550b9bed6f830057a3517d0905c7741433b4cbb3237ca67f15210fc661",
+      "bytes": 4254
+    },
+    "independent_local_layer0_report": {
+      "sha256": "3a5796c929576e141c6c00c9ecc1c268d7098608ca1ccfb57db1c0c9ba006107",
+      "bytes": 38201
+    },
+    "independent_local_boundary_comparisons": 84,
+    "local_all_layer_raw_replay": false,
+    "independent_local_layer0_checker": {
+      "sha256": "68bc87ff705fba382dbae3f6c3110bd2f4fe07d4c8239b934fda7238f790bf94",
+      "bytes": 8729
+    }
+  },
+  "retention": {
+    "baseline_result": {
+      "sha256": "e1f85ee68ba3f3c9efc2a7d90079d9dd1344525a0dcde6aaffece785385d5a40",
+      "bytes": 239152
+    },
+    "observed_result": {
+      "sha256": "97ff613239c2d4e4d3ae6f7e106420b5e60558fec188f7e5def3a6d13a2898a3",
+      "bytes": 241481
+    },
+    "localization_collection": "176db96156e0e72da8aa3ba6eaaacf644c9b03436734cca8c1f366cf006af612",
+    "full_raw_trace_archive": {
+      "sha256": "1bceb1c8f98d201580163c3f22a3dfd4cbfdcbafae8dbadefb37f56230dec455",
+      "bytes": 2908036873,
+      "location": "retained TensorWave experiment workspace"
+    },
+    "local_raw_scope": "All control files and original trace manifests, plus explicitly derived first-layer tensors for all 18 passes. Full all-layer arrays remain onsite.",
+    "baseline_transfer": "Original 120-second transfer timeout and partial archive retained; recovery into a new file verified the complete archive hash.",
+    "trace_transfer": "Bulk copy deliberately interrupted after preserving the complete onsite archive and partial local copy; independent all-layer verification ran at the site on CPU."
+  },
+  "qualification": {
+    "numerical_parity": false,
+    "gradient_parity": false,
+    "packed_training_or_pipeline_parallelism": false,
+    "performance": false,
+    "registry": false,
+    "release": false,
+    "limitations": [
+      "Python attention calls observed; actual GPU kernel dispatch and effective native attention scale not established.",
+      "Descriptive first nonexact captured boundary, without a scientific divergence threshold or causal attribution.",
+      "Traced elapsed time and peak memory include observation overhead; they are not benchmark results.",
+      "No optimizer update, full training schedule, representative training corpus, or 64K qualification."
+    ]
+  }
+}
