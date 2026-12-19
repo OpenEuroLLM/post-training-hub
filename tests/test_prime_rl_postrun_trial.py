@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import shutil
 import shlex
+import socket
 import sys
 
 import pytest
@@ -16,21 +17,38 @@ spec = importlib.util.spec_from_file_location('postrun_trial', SOURCE)
 trial = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = trial
 spec.loader.exec_module(trial)
+_LOCAL_CONNECT = socket.socket.connect
 
 
 @pytest.fixture(params=['selection', 'recovery'])
-def prepared_trial(tmp_path, request):
+def prepared_trial(tmp_path, request, monkeypatch):
     if not shutil.which('bwrap'):
         pytest.fail('bubblewrap is required; never substitute unconfined actor execution')
     root = tmp_path / request.param
     sandbox, state = trial.setup(ROOT, 'HEAD', Path(sys.prefix), root, request.param, working_tree=True)
-    with trial.fixture_server(root, sandbox.workspace, request.param) as (socket, control):
-        sandbox = replace(sandbox, fixture_socket=socket)
+    with trial.fixture_server(root, sandbox.workspace, request.param) as (fixture_socket, control):
+        denied_connect = socket.socket.connect
+
+        def fixture_connect(connection, address):
+            if connection.family == socket.AF_UNIX and address == str(fixture_socket):
+                return _LOCAL_CONNECT(connection, address)
+            return denied_connect(connection, address)
+
+        monkeypatch.setattr(socket.socket, 'connect', fixture_connect)
+        sandbox = replace(sandbox, fixture_socket=fixture_socket)
         state['boundary_events'] = control.events
         state['failed_snapshots'] = control.failed_snapshot
         state['produced_snapshots'] = control.produced_snapshots
         state['cli_snapshots'] = control.cli_snapshots
         yield sandbox, state, control
+
+
+def test_only_fixture_socket_is_allowed_by_offline_guard(prepared_trial):
+    for family, address in ((socket.AF_INET, ('127.0.0.1', 9)),
+                            (socket.AF_UNIX, '/tmp/not-the-private-fixture.sock')):
+        with socket.socket(family, socket.SOCK_STREAM) as connection:
+            with pytest.raises(AssertionError, match='Default tests are offline'):
+                connection.connect(address)
 
 
 @pytest.fixture
