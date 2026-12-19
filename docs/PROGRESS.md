@@ -4,7 +4,7 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
-The [full Prelude FP32 parity probe](../qualification/prime_rl/tensorwave/fp32-parity-20261219.json) now passes fixed, reloaded and rollout checks on TensorWave at every original case and engine limit. Independent replay reproduces the report exactly; all native processes and Slurm step 69509.2 completed. The largest token log-probability difference is 0.00017834. This qualifies the bounded probe and runtime only. The earlier BF16 failures and the first optional-observer failure remain retained; ordinary RL completion and postrun are still pending. The [tiny sampler arithmetic probe](../qualification/prime_rl/tensorwave/fp32-tiny-gpu-20261219.json) has its own independent tensor audit.
+The [full Prelude FP32 parity probe](../qualification/prime_rl/tensorwave/fp32-parity-20261219.json) now passes fixed, reloaded and rollout checks on TensorWave at every original case and engine limit. Independent replay reproduces the report exactly; all native processes and Slurm step 69509.2 completed. The largest token log-probability difference is 0.00017834. This qualifies the bounded probe and runtime only. The earlier BF16 failures and the first optional-observer failure remain retained; the [ordinary run and checkpoint audit](../qualification/prime_rl/tensorwave/fp32-ordinary-checkpoint-20261219.json) now pass their scoped checks, while final sampler verification and evaluation remain pending. The [tiny sampler arithmetic probe](../qualification/prime_rl/tensorwave/fp32-tiny-gpu-20261219.json) has its own independent tensor audit.
 
 The assembled native `2198155` now passes its own [frozen TensorWave CPU preflight](../qualification/prime_rl/tensorwave/fp32-final-cpu-20261219.json): 2,333 source/submodule files, 15 runtime source pins, native configuration and real four-row reward checks. Eleven independent audit checks passed. A separate actual-container CPU check also imports the final sampler producer. The reviewed [native evaluator timeout extension](../integrations/oellm-eval/RETENTION_TIMEOUT.md) preserves task identities and failed-process semantics. Its [actual-container CPU preflight](../qualification/prime_rl/tensorwave/fp32-evaluator-cpu-20261219.json) now reproduces all 64 retained likelihood requests with exact dependency/source pins and an explicit interpreter; GPU evaluation remains pending.
 
@@ -28,8 +28,8 @@ stale or broken journals, incomplete cleanup and missing FP32 stage inputs.
 All 100 focused tests pass with full statement and branch coverage of the postrun
 module. Independent review also passed a 16-case native-producer/Hub-consumer
 workflow and found a corrected path-containment bug. The assembled native suite
-passes 536 CPU checks. The actual final checkpoint audit, sampler readback and
-evaluation chain remains pending; diagnostic restrictions are unchanged.
+passes 536 CPU checks. The actual checkpoint audit has passed its scoped review; final sampler
+verification and evaluation remain pending. Diagnostic restrictions are unchanged.
 
 **LUMI is paused at Jonathan's request.** Allocation 24608588 was cancelled
 at 16:24 UTC on 18 December; our queue was empty at cleanup and both submitted

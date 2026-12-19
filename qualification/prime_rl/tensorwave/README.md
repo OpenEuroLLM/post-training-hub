@@ -3,11 +3,15 @@
 **Current status (19 December): not yet qualified for end-to-end RL training.**
 A separate full-Prelude 9B [FP32 reference diagnostic](../../../integrations/prime-rl/FP32_REFERENCE.md)
 passed all three trainer/sampler parity phases and original numerical gates on
-TensorWave. The first seven-update ordinary native RL attempt (`69509.3`) stopped during
+TensorWave. Its [seven-update ordinary retry and checkpoint audit](fp32-ordinary-checkpoint-20261219.json)
+now pass: native and Slurm exit zero, clean shutdown, all 399 saved optimizer
+counters equal seven, and the FP32 inference export matches the saved model.
+Final sampler verification and reevaluation remain pending.
+
+The first seven-update ordinary native RL attempt (`69509.3`) stopped during
 sampler startup: the monitor required trainer and orchestrator logs before
 inference initialization had finished. The [startup failure](fp32-ordinary-startup-failure-20261219.json)
-and successful owned-process cleanup are retained. Training,
-final checkpoint audit, final sampler readback and reevaluation remain incomplete.
+and successful owned-process cleanup are retained.
 
 Prior BF16 parity failures and the earlier BF16 ordinary RL attempt retain their
 failed classifications, and the bounded BF16 recipe remains unqualified. That
@@ -46,8 +50,9 @@ readiness or end-to-end RL completion.
 
 Separately, retained evaluator-container CPU preparation passed package, module,
 and source checks and reconstructed the 64 retained likelihood-request groups;
-no new model has been evaluated yet. A fresh ordinary RL attempt has launched
-with a longer bounded startup allowance and unchanged numerical guards.
+no new model has been evaluated yet. The successful ordinary retry used a longer
+bounded startup allowance and unchanged numerical guards; the original failure
+remains retained.
 
 ## Historical parity baseline (18 December)
 

@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "kind": "tensorwave_fp32_ordinary_and_checkpoint_audit",
+  "status": "passed_scoped_process_and_artifact_checks",
+  "date_utc": "2026-12-19",
+  "native_commit": "2198155f5e3e4fb9a28d822bcbfa19f8ac834304",
+  "simulation": false,
+  "actual_gpu_execution": true,
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "scope": "Seven-update full Prelude FP32 diagnostic with four retained English source rows; native/process closure and final saved model/optimizer/export audit.",
+  "ordinary": {
+    "scheduler_step": "69509.4",
+    "scheduler_state": "COMPLETED",
+    "scheduler_exit_code": {
+      "status": 0,
+      "signal": 0
+    },
+    "native_exit_code": 0,
+    "elapsed_native_seconds": 2157.342180967331,
+    "owned_processes_stopped": true,
+    "cleanup_error": null,
+    "final_drain_error": null,
+    "configured_updates": 7,
+    "token_metric_entries": 224,
+    "original_numerical_guards_retained": true
+  },
+  "checkpoint_audit": {
+    "scheduler_step": "69509.9",
+    "scheduler_state": "COMPLETED",
+    "scheduler_exit_code": {
+      "status": 0,
+      "signal": 0
+    },
+    "status": "passed",
+    "failed_tensors": [],
+    "counts": {
+      "model_tensors": 399,
+      "model_elements": 9093567488,
+      "moment_tensors": 798,
+      "moment_elements": 18187134976
+    },
+    "export_dtype": "float32",
+    "optimizer_counter_count": 399,
+    "all_optimizer_counters_equal": 7,
+    "all_saved_model_tensors_have_optimizer_state": true,
+    "tensor_records": 1197
+  },
+  "evidence": {
+    "ordinary_supervisor_sha256": "cc445713bee0f79aeff5818fc9027c31b2b376f0b83db2f3c3d9c4371f11497d",
+    "ordinary_terminal_sha256": "ceae38301d4d8be4b03aab955ba8f2022074971a60e893b7ad008f3139bae7a1",
+    "native_audit_report_sha256": "d39692c3b06aee993901b6d43244ac769c7c73ec4c36b0a5724bb3c35afe9a38",
+    "native_audit_tensor_records_sha256": "656ef5019881e1f27d2242d95e2364e676e594c4e4a5d6a9d5ed02922e2b5ca5",
+    "audit_terminal_sha256": "51ab97d13836f493d6e95251fbc6c6fdc47815e5a4d6a1a314c1fc1614d24955",
+    "independent_audit_review_sha256": "6834be2b496885e8fdf9595c03e112ce377843372f1a39e13a3ee17cd160fc45",
+    "root_postrun_gate_review_sha256": "6770244fca11b003544ba0deeb3efd3620c9507b32188eec19f97fb2e1ecedfe",
+    "prior_startup_failure": "fp32-ordinary-startup-failure-20261219.json",
+    "scoped_same_weight_parity": "fp32-parity-20261219.json"
+  },
+  "independent_review": {
+    "status": "ACCEPTED_SCOPED_RETAINED_AUDIT_EVIDENCE",
+    "tensor_stream_and_report_consistency_verified": true,
+    "config_process_and_scheduler_joins_verified": true,
+    "bulk_checkpoint_reread_by_local_reviewer": false,
+    "producer_authenticated": false
+  },
+  "final_sampler_readback_verified": false,
+  "retention_evaluation_verified": false,
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "limitations": [
+    "The final sampler readback and retention evaluation are separate stages and remain outside this completed scope.",
+    "Native audit ran against actual checkpoint/export bytes on site. Local review verifies retained reports, source hashes and execution joins; it does not independently reread bulk tensors or authenticate the producer.",
+    "Ordinary asynchronous policy comparisons are not same-weight numerical parity; the separately linked fixed/reload/rollout probe owns that result.",
+    "This bounded FP32 diagnostic does not qualify the BF16 recipe, 64K RL, release quality or LUMI."
+  ]
+}
