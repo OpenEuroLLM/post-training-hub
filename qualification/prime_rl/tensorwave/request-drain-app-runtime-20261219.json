@@ -93,5 +93,15 @@
   "ordinary_numerical_parity_qualified": false,
   "training_execution": false,
   "release_qualified": false,
-  "next_check": "Freeze new fixed-input, matched-cache-regime controls before rerunning; retain the original failed gate and unchanged ordinary numerical thresholds."
+  "next_check": "Freeze new fixed-input, matched-cache-regime controls before rerunning; retain the original failed gate and unchanged ordinary numerical thresholds.",
+  "allocation_cleanup": {
+    "status": "released",
+    "finished_utc": "2026-12-19T01:00:01.173013+00:00",
+    "raw_receipt_sha256": "7eb8099c4325c84e07c8623de2d9580c70ae4d52ac89824824620e0baca8b42f",
+    "owned_identity_verified_before_cancel": true,
+    "numeric_steps_active_before_cancel": false,
+    "allocation_terminal_state": "CANCELLED",
+    "allocation_queue_empty": true,
+    "scope": "The owned allocation only; other users or allocations were not modified."
+  }
 }

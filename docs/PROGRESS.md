@@ -109,7 +109,9 @@ Two real 768-token generations complete. The overall reference attempt still
 any reload. Independent review accepts the app checks and the two generation-zero
 request records, while preserving the failed exact-output comparison. New
 fixed-input, matched-cache-regime controls are being prepared; reload behavior,
-ordinary numerical parity and RL shutdown remain unqualified. LUMI remains paused.
+ordinary numerical parity and RL shutdown remain unqualified. The owned TensorWave
+allocation was released at 01:00:01 UTC on 19 December, with its queue empty and
+all numeric steps terminal. Local review continues; LUMI remains paused.
 
 Fresh [Terra/Luna result-reading trials](reviews/matched-result-decision-trials.md)
 both preserve the failed qualification when the attractive mean improvement is
