@@ -206,7 +206,7 @@ def _cache_assignments(prefix, stage_directory, binds):
             _need(Path(value).is_absolute(), "Cache/home/tmp overrides must use explicit absolute paths.")
             if key == "UV_CACHE_DIR" and _offline_uv(prefix):
                 continue  # Explicit shared dependency cache; this is not an immutable-cache claim.
-            path = Path(value)
+            path = _container_destination(value)
             for target, source in sorted(binds, key=lambda pair: len(str(pair[0])), reverse=True):
                 if path.is_relative_to(target):
                     path = source / path.relative_to(target)

@@ -433,6 +433,26 @@ def test_cache_override_cannot_escape_fresh_stage(tmp_path, key):
         runtime._cache_assignments([key + "=relative"], tmp_path, [])
 
 
+@pytest.mark.parametrize("key", [*runtime._CACHE_NAMES, "HOME", "TMPDIR", "VLLM_RPC_BASE_PATH"])
+def test_cache_overrides_cannot_cross_mount_roots_with_parent_components(tmp_path, key):
+    bucket = "home" if key == "HOME" else "tmp" if key in {"TMPDIR", "VLLM_RPC_BASE_PATH"} else "cache"
+    binds = [(Path("/fresh-alias"), tmp_path / "runtime" / bucket / "nested")]
+    with pytest.raises(ValueError, match="canonical absolute"):
+        runtime._cache_assignments([key + "=/fresh-alias/../scratch/shared"], tmp_path, binds)
+    runtime._cache_assignments([key + "=/fresh-alias/items"], tmp_path, binds)
+
+
+def test_reviewed_cache_parent_counterexample_is_rejected_by_full_runtime_parser(bound_runtime, tmp_path):
+    container, _, image, _ = fake_container(bound_runtime, tmp_path)
+    directory = tmp_path / "stage"
+    prefix = [str(container), "exec", "--home", f"{directory / 'runtime/home'}:/home/u",
+              "--bind", f"{directory / 'runtime/cache/huggingface'}:/hf", "--bind", "/scratch:/scratch",
+              str(image), "env", "HF_HOME=/hf/../scratch/shared", sys.executable]
+    manifest = {"pins": bound_runtime["profile"]["pinned_files"], "source_roots": bound_runtime["profile"]["source_roots"]}
+    with pytest.raises(ValueError, match="canonical absolute"):
+        runtime._runtime_files(prefix, sys.executable, manifest, directory)
+
+
 @pytest.mark.parametrize(
     "change",
     [
@@ -1038,5 +1058,6 @@ def test_shared_uv_cache_requires_a_real_offline_uv_contract(tmp_path):
     for prefix in (
         ["UV_CACHE_DIR=/shared/cache", "/bin/uv", "run", "--offline", "/bin/python"],
         ["UV_CACHE_DIR=/shared/cache", "UV_OFFLINE=1"],
+        ["UV_CACHE_DIR=/shared/cache/../offline-cache", "UV_OFFLINE=1"],
     ):
         runtime._cache_assignments(prefix, tmp_path, [])
