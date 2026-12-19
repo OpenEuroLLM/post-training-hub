@@ -523,6 +523,16 @@ def test_inference_override_and_missing_native_fp32_readback_are_rejected(tmp_pa
     with pytest.raises(HubError, match="omit --inference"):
         postrun(case, inference=case["prepared"] / "final-readback.toml")
     mutate(case, lambda report: report.update(readback_config=None))
+    with pytest.raises(HubError, match="Accepted training evidence changed"):
+        postrun(case)
+    # A simulated upstream omission with a matching acceptance marker must still
+    # fail the independent FP32 postrun capability check.
+    accepted_path = case["prepared"] / "execution/result.json"
+    accepted = json.loads(accepted_path.read_text())
+    completion_path = case["prepared"] / "run-completion.json"
+    from prelude_hub.pinned_files import file_entry
+    accepted["completion"] = {"path": str(completion_path), **file_entry(completion_path)}
+    save(accepted_path, accepted)
     with pytest.raises(HubError, match="producer's supported readback"):
         postrun(case)
     assert not case["output"].exists()

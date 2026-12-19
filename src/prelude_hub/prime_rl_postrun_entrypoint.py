@@ -303,6 +303,39 @@ def _owner_roots(source, roots, roles):
     return selected
 
 
+def _completed_run(attempt, training):
+    """Native completion cannot override the Hub's failed or unfinished run checks."""
+    execution = attempt / "execution"
+    failure = execution / "failure.json"
+    _need(not (failure.exists() or failure.is_symlink()),
+          "Hub rejected this training attempt. Preserve it and prepare a fresh run.", failure)
+    accepted, accepted_pin = _json(execution / "result.json")
+    _need(accepted.get("kind") == "native_prime_run" and accepted.get("status") == "completed"
+          and accepted.get("prepared") == str(attempt) and accepted.get("execution") == str(execution)
+          and accepted.get("simulation") is training["simulation"]
+          and accepted.get("qualification") == "unassessed"
+          and accepted.get("release_eligible") is False and accepted.get("descendant_reuse_allowed") is False,
+          "Hub training acceptance is incomplete or refers to another attempt.", execution / "result.json")
+    pins = {str(execution / "result.json"): accepted_pin}
+    for key, path in (("completion", attempt / "run-completion.json"), ("inputs", attempt / "inputs.json"),
+                      ("receipt", execution / "receipt.json")):
+        pin = file_entry(path)
+        _need(accepted.get(key) == {"path": str(path), **pin},
+              "Accepted training evidence changed after the Hub run completed.", path)
+        pins[str(path)] = pin
+    proofs = accepted.get("runtime_proofs")
+    _need(isinstance(proofs, dict) and accepted.get("runtime_provenance_verified") is bool(proofs)
+          and (training["simulation"] or bool(proofs)),
+          "Real training requires the accepted runtime provenance proofs.", execution / "result.json")
+    if proofs:
+        expected = {str(execution / "training" / name) for name in
+                    ("runtime/runtime.json", "runtime/launch.json", "runtime/exit.json", "runtime-verification.json")}
+        _need(set(proofs) == expected, "Accepted training runtime proof set is incomplete.", execution)
+        _verify(proofs, {})
+        _merge_pins(pins, proofs, execution)
+    _merge_pins(training["pins"], pins, execution)
+
+
 def _run_native_postrun(attempt, *, bindings, evaluation_options, output, allocation=None, inference=None):
     """Run the retained reference attempt's native postrun using frozen inputs.
 
@@ -322,6 +355,8 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
     receipt, _ = _json(paths["training_receipt_path"])
     paths["terminal_path"] = execution / "terminal.json" if receipt.get("backend") == "slurm-allocation" else None
     training = service.load_training(**paths)
+    if ordinary:
+        _completed_run(attempt, training)
     pins = dict(training["pins"])
     selected, simulation = training["selected"], training["simulation"]
     config_path = training["config_path"]

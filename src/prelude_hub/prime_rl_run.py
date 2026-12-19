@@ -117,14 +117,19 @@ def _run(prepared, bindings, allocation):
         service.require_execution(receipt, simulation=simulation,
                                   terminal=checked.terminal[1] if checked.terminal is not None else None)
         entry._need(receipt.get("argv") == list(job.argv) and receipt.get("input_ids") == list(job.input_ids)
-                    and Path(receipt["cwd"]) == directory, "Training receipt differs from the submitted native run.")
+                    and Path(receipt["cwd"]) == directory
+                    and all(receipt.get("resources", {}).get(key) == value for key, value in job.resources.items()),
+                    "Training receipt differs from the submitted native run or requested resources.")
         training = service.load_training(completion_path=prepared / "run-completion.json",
                                          training_receipt_path=execution / "receipt.json", terminal_path=terminal_path)
         entry._verify(pins, roots)
         result = {"kind": "native_prime_run", "status": "completed", "qualification": "unassessed", "simulation": simulation,
                   "prepared": str(prepared), "execution": str(execution),
                   "completion": {"path": str(prepared / "run-completion.json"), **file_entry(prepared / "run-completion.json")},
+                  "inputs": {"path": str(prepared / "inputs.json"), **manifest_pin},
+                  "receipt": {"path": str(execution / "receipt.json"), **file_entry(execution / "receipt.json")},
                   "optimizer_updates_observed": training["selected"]["updates"],
+                  "training_observation_status": training["summary"]["training_observation_status"],
                   "optimizer_checkpoint_audit_completed": False, "release_eligible": False, "descendant_reuse_allowed": False,
                   "runtime_proofs": checked.proofs, "runtime_provenance_verified": bool(checked.proofs),
                   "device_identity_verified": False}

@@ -104,7 +104,8 @@ def parser():
 def summary(result):
     if result.get("kind") == "native_prime_run":
         return (f"Prime-RL run: {result['status']}\nPrepared run: {result['prepared']}\n"
-                f"Evidence: {result['execution']}\nQualification: {result['qualification']}\nSimulation: {result['simulation']}")
+                f"Evidence: {result['execution']}\nTraining observation: {result['training_observation_status']}\n"
+                f"Qualification: {result['qualification']}\nSimulation: {result['simulation']}")
     if result.get("kind") == "native_prime_postrun":
         qualification = (f"Qualification: {result['qualification']}" if "qualification" in result
                          else f"Classification: {result['classification']}")

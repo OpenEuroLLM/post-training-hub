@@ -1221,6 +1221,10 @@ Native `PREP/run-completion.json` starts as a failed reservation and therefore
 exists for failed runs as well; its existence alone does not confirm completion.
 On a successful native run its status is `completed`, and Hub writes
 `PREP/execution/result.json` only after all Hub checks pass. These attest run
+acceptance separately from native completion: ordinary postrun rejects a retained
+Hub failure or missing acceptance and verifies its bound completion, input
+manifest, execution receipt and runtime proofs throughout the downstream stages.
+These records attest run
 and lifecycle completion only, not audited optimizer tensor counters, export
 correspondence, model quality or release eligibility (tensor/export audit and
 evaluation remain P04 `postrun` responsibilities). Observed update events
