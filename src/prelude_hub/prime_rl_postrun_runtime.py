@@ -58,6 +58,9 @@ def deferred_interpreter(prefix, stage):
     if not scripts:
         return None
     _need(len(scripts) == 1 and _sha(prefix[scripts[0]]) == _sha(__file__), "Use the pinned shipped runtime adapter.")
+    host = prefix[:scripts[0]]
+    _need(host and Path(host[0]).is_absolute() and re.fullmatch(r"python(?:\d+(?:\.\d+)*)?", Path(host[0]).name)
+          and host[1:] in ([], ["-B"]), "Start the runtime adapter with absolute Python and optional -B only; no host wrappers or environment overrides.")
     args = _parser().parse_args(prefix[scripts[0] + 1:])
     _need(args.stage == stage and args.stage_directory == "{stage_directory}" and not args.inside,
           "Runtime stage and fresh stage-directory placeholder must match the assembled job.")
@@ -89,6 +92,8 @@ def _split(stage, argv):
 
 def _runtime_files(prefix, interpreter, manifest, stage_directory):
     _need(prefix and Path(prefix[0]).is_absolute(), "Runtime command needs an explicit executable.")
+    _need(not any("=" not in token and Path(token).name in {"apptainer", "singularity"} for token in prefix[1:]),
+          "Nested container launchers are unsupported; apptainer/singularity must be the runtime executable.")
     _owned(prefix[0], manifest)
     tail = prefix[:-1] if prefix[-1:] == ["-B"] else prefix
     _need(tail[-1:] == [interpreter], "Runtime prefix must end at the declared Python interpreter, optionally followed by -B.")
@@ -127,7 +132,7 @@ def _runtime_files(prefix, interpreter, manifest, stage_directory):
                     for binding in value.split(","):
                         paths = binding.split(":")
                         _need(1 <= len(paths) <= 3 and all(Path(path).is_absolute() for path in paths[:2]), "Use absolute container bind paths.")
-                        binds.append((Path(paths[1] if len(paths) > 1 else paths[0]), Path(paths[0])))
+                        binds.append((Path(os.path.normpath(paths[1] if len(paths) > 1 else paths[0])), Path(paths[0])))
                         if option == "--home":
                             fresh_home = Path(stage_directory) / "runtime/home"
                             _need(len(paths) == 2 and Path(paths[0]).resolve() == fresh_home.resolve(),
@@ -137,6 +142,7 @@ def _runtime_files(prefix, interpreter, manifest, stage_directory):
         _need(index < len(prefix) and Path(prefix[index]).is_absolute(), "Container image needs an explicit absolute path.")
         _owned(prefix[index], manifest)
         _need(len(homes) == 1, "Container execution requires exactly one explicit fresh --home source:target binding.")
+    _fresh_binds(binds, stage_directory)
     _need(all(not token.startswith("PYTHONNOUSERSITE=") or token == "PYTHONNOUSERSITE=1" for token in prefix),
           "Native interpreter startup requires PYTHONNOUSERSITE=1.")
     _cache_assignments(prefix, stage_directory, binds)
@@ -150,6 +156,21 @@ def _runtime_files(prefix, interpreter, manifest, stage_directory):
     expected.update({key: value for token in prefix for key, equal, value in [token.partition("=")]
                      if equal and key in expected})
     return expected
+
+
+def _fresh_binds(binds, stage_directory):
+    fresh = (Path(stage_directory) / "runtime").resolve()
+    roots = [fresh / name for name in ("home", "cache", "tmp")]
+    protected = list(roots)
+    for target, source in binds:
+        source = source.resolve()
+        if source.is_relative_to(fresh):
+            protected.append(target)
+        else:
+            protected.extend(target / root.relative_to(source) for root in roots if root.is_relative_to(source))
+    for target, source in binds:
+        _need(not any(target.is_relative_to(root) for root in protected) or source.resolve().is_relative_to(fresh),
+              "Container bind escapes this fresh stage's home/cache/tmp: " + str(target))
 
 
 def _cache_environment(directory):

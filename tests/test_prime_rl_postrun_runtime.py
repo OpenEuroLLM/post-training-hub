@@ -61,7 +61,12 @@ def bound_runtime(assembled):
     return assembled
 
 
-def test_real_cpu_bootstrap_records_and_requires_interpreter_and_owner_source_proof(bound_runtime):
+@pytest.mark.parametrize("host_bytecode_flag", [False, True])
+def test_real_cpu_bootstrap_records_and_requires_interpreter_and_owner_source_proof(bound_runtime, host_bytecode_flag):
+    if host_bytecode_flag:
+        for spec in bound_runtime["profile"]["stages"].values():
+            spec["argv_prefix"].insert(1, "-B")
+        save(bound_runtime["bindings"], bound_runtime["profile"])
     result = run(bound_runtime)
     assert result["status"] == "complete" and result["simulation"] is True
     for role in entry._ROLES:
@@ -158,6 +163,26 @@ def test_runtime_prefix_declares_namespace_and_rejects_double_container_owner(bo
     save(bound_runtime["bindings"], bound_runtime["profile"])
     with pytest.raises(HubError, match="ownership"):
         run(bound_runtime, allocation="42")
+    assert not bound_runtime["output"].exists()
+
+
+@pytest.mark.parametrize("host", [
+    ["/usr/bin/env", "ROCR_VISIBLE_DEVICES=3", sys.executable],
+    ["/usr/bin/env", "-u", "ROCR_VISIBLE_DEVICES", sys.executable],
+    [sys.executable, "-I"],
+    ["/usr/bin/env"],
+    ["python"],
+    [],
+])
+def test_host_wrappers_are_rejected_before_assembly_or_selector_capture(bound_runtime, host):
+    prefix = bound_runtime["profile"]["stages"]["audit"]["argv_prefix"]
+    changed = [*host, *prefix[1:]]
+    with pytest.raises(ValueError, match="absolute Python"):
+        runtime.deferred_interpreter(changed, "audit")
+    bound_runtime["profile"]["stages"]["audit"]["argv_prefix"] = changed
+    save(bound_runtime["bindings"], bound_runtime["profile"])
+    with pytest.raises(HubError):
+        run(bound_runtime)
     assert not bound_runtime["output"].exists()
 
 
@@ -590,6 +615,64 @@ def test_container_cannot_mount_shared_storage_over_automatic_fresh_cache(bound_
     }
     with pytest.raises(ValueError, match="escapes"):
         runtime._runtime_files(prefix, sys.executable, manifest, directory)
+
+
+@pytest.mark.parametrize("launcher", ["apptainer", "singularity"])
+def test_env_cannot_hide_nested_container_home_bind_or_overlay_options(bound_runtime, tmp_path, launcher):
+    container, _, image, overlay = fake_container(bound_runtime, tmp_path)
+    nested = container.with_name(launcher)
+    if nested != container:
+        nested.write_bytes(container.read_bytes())
+    env = Path("/usr/bin/env").resolve()
+    pins = bound_runtime["profile"]["pinned_files"]
+    pins[str(env)] = file_entry(env)
+    pins[str(nested)] = file_entry(nested)
+    directory = tmp_path / "stage"
+    prefix = [str(env), "PROFILE=retained", str(nested), "exec",
+              "--home", "/shared/home:" + str(directory / "runtime/home"),
+              "--bind", "/shared/cache:" + str(directory / "runtime/cache"),
+              "--overlay", str(overlay) + ":rw", str(image), sys.executable]
+    manifest = {"pins": pins, "source_roots": bound_runtime["profile"]["source_roots"]}
+    with pytest.raises(ValueError, match="Nested container"):
+        runtime._runtime_files(prefix, sys.executable, manifest, directory)
+
+
+@pytest.mark.parametrize("target", [
+    "runtime/home/.config/vendor", "runtime/cache/unknown/nested", "runtime/tmp/work",
+    "alias/home/.config/vendor", "alias/cache/unknown/nested", "alias/tmp/work",
+    "alias/parent/runtime/cache/unknown/nested", "alias/parent/runtime/tmp/work",
+    "alias/tmp/../home/.config/vendor",
+])
+def test_descendant_mounts_cannot_replace_fresh_state_with_shared_directories(bound_runtime, tmp_path, target):
+    container, _, image, _ = fake_container(bound_runtime, tmp_path)
+    directory = tmp_path / "stage"
+    fresh = directory / "runtime"
+    aliases = tmp_path / "alias"
+    destination = tmp_path / target if target.startswith("alias/") else directory / target
+    binds = [f"{fresh / 'home'}:{aliases / 'home'}", f"{fresh / 'cache'}:{aliases / 'cache'}",
+             f"{fresh / 'tmp'}:{aliases / 'tmp'}", f"{directory}:{aliases / 'parent'}",
+             f"{tmp_path / 'shared'}:{destination}"]
+    prefix = [str(container), "exec", "--home", f"{fresh / 'home'}:{aliases / 'home'}",
+              "--bind", ",".join(binds), str(image), sys.executable]
+    manifest = {"pins": bound_runtime["profile"]["pinned_files"], "source_roots": bound_runtime["profile"]["source_roots"]}
+    with pytest.raises(ValueError, match="bind escapes"):
+        runtime._runtime_files(prefix, sys.executable, manifest, directory)
+
+
+def test_parent_mounts_fresh_child_mounts_and_assignment_paths_stay_supported(bound_runtime, tmp_path):
+    container, _, image, _ = fake_container(bound_runtime, tmp_path)
+    directory = tmp_path / "shared_silo/fresh-stage"
+    fresh = directory / "runtime"
+    prefix = [str(container), "exec", "--home", f"{fresh / 'home'}:/home/fixture",
+              "--bind", ",".join([
+                  f"{tmp_path / 'shared_silo'}:{tmp_path / 'shared_silo'}",
+                  f"{fresh / 'tmp'}:/hub-tmp", f"{fresh / 'tmp/worker'}:/hub-tmp/worker",
+                  f"{fresh / 'cache/hf'}:{fresh / 'cache/huggingface/data'}",
+              ]), str(image), "env", "TMPDIR=/hub-tmp", "DATA=/some/apptainer",
+              "OTHER=/some/singularity", sys.executable]
+    manifest = {"pins": bound_runtime["profile"]["pinned_files"], "source_roots": bound_runtime["profile"]["source_roots"]}
+    expected = runtime._runtime_files(prefix, sys.executable, manifest, directory)
+    assert expected["TMPDIR"] == "/hub-tmp" and expected["HOME"] == "/home/fixture"
 
 
 def test_combined_result_explicitly_binds_every_runtime_proof(bound_runtime):
