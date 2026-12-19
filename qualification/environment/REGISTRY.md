@@ -39,4 +39,6 @@ The checker loads your `run.yaml`, model/train/site configs, runtime declaration
 
 Evidence records are reviewed assertions, not live CI checks. Automatic receipt import and launch-time runtime verification remain pending. Inspect native receipts before recording them, keep private logs and secrets out of Git, and bundle target, config, and evidence changes in one PR. Keep failed records; clear a failure only with an explicit `resolves` reference on a passing rerun.
 
+To inspect retained native SFT runtime observations locally without changing qualification status, see [OBSERVATIONS.md](OBSERVATIONS.md).
+
 See the [projection and matcher](../../src/prelude_hub/qualification_registry.py) and [contract tests](../../tests/test_qualification_registry.py) for the exact rules and evidence schema.
