@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "kind": "tensorwave_evaluator_cpu_preflight",
+  "status": "passed_with_explicit_interpreter_amendment",
+  "date_utc": "2026-12-19",
+  "native_commit": "a9ddeebe5b03e104ace2aa57274496280d614040",
+  "native_pin": "../../../integrations/oellm-eval/RETENTION_TIMEOUT_PIN.json",
+  "scope": "Actual TensorWave container CPU imports, exact source/runtime/input checks and reconstruction of retained likelihood requests; no model loading or scoring.",
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "source_counts": {
+    "native_files": 468,
+    "extra_files": 217,
+    "grader_files": 1770,
+    "retained_files": 11
+  },
+  "source_counts_rechecked_after_preparation": true,
+  "runtime": {
+    "python_version": "3.12.13 (main, Mar  4 2026, 09:23:07) [GCC 11.4.0]",
+    "interpreter": "/usr/bin/python3",
+    "interpreter_resolved": "/usr/bin/python3.12",
+    "interpreter_sha256": "185be5c01624944b5c422a8d1e4995a7df010036a99c9f9d84a80a09ae1bd72d",
+    "image": {
+      "bytes": 10730774528,
+      "sha256": "bd4953c87416ea28d946240b3487542cc5ca83657a88ce2f4b9fc6a1a80a25ee"
+    },
+    "overlay": {
+      "bytes": 20824064,
+      "sha256": "94dd15d6088d4d018d68fe7f5af03586a00c8f9178f2d0b8b93b4ac42f5e0af4"
+    },
+    "uv": {
+      "bytes": 61335552,
+      "sha256": "144d6cf48bc4dfda52cc48b42320bbfac5562a2da10c856a8a6ce9b3e8ad1b2e"
+    },
+    "packages": {
+      "lm_eval": "0.4.12",
+      "math-verify": "0.9.0",
+      "sacrebleu": "2.6.0",
+      "tokenizers": "0.22.2",
+      "torch": "2.11.0+gitd0c8b1f",
+      "transformers": "5.12.1",
+      "vllm": "0.23.1rc1.dev424+g3f5a1e173.rocm723",
+      "latex2sympy2_extended": "1.11.0",
+      "antlr4-python3-runtime": "4.13.2",
+      "sympy": "1.14.0",
+      "mpmath": "1.3.0"
+    },
+    "package_versions_and_selected_module_origins_verified": true
+  },
+  "cohort": {
+    "selected_items": 64,
+    "items_per_task": 16,
+    "tasks": [
+      "belebele-en",
+      "belebele-fi",
+      "global-mmlu-lite-en",
+      "global-mmlu-lite-de"
+    ],
+    "population_id": "sha256:8fef729ab65001cbb99b005460866da6a76f523a0a8ea0327d20a01c8d7dc9be",
+    "protocol_id": "sha256:743a2098316b06915755e913c4f2e3f3229a3212b572b71ab85b96a175b44a0d",
+    "native_arguments_id": "sha256:da3b9e3205ce91fe39df3aa481e2580f739593b0e64ec3b862720fe94fa6eef8",
+    "cli_operation": "bind",
+    "timeout_seconds": 300.0,
+    "scientific_controls_changed": false,
+    "model_opened": false
+  },
+  "initial_attempt": {
+    "status": "failed",
+    "returncode": 1,
+    "python_version": "3.14.6",
+    "failure": "Five evaluator files were missing from their intended directory after a root staging repack retained old PAX paths. The ambiguous python3 selector also chose Python 3.14.6 rather than the intended container interpreter.",
+    "result_sha256": "2e995ba156ff598c365d9e345dadf1bd6c163d730fffbbe6eb88a9181d211ff8",
+    "original_failure_preserved": true
+  },
+  "correction": {
+    "exact_evaluator_files_relocated": 5,
+    "collision_with_original_prime_files": false,
+    "prime_source_population_restored": 2333,
+    "original_prime_files_changed": false,
+    "prime_source_hashes_reverified_by_producer": true,
+    "reviewer_reconstructed_exact_repaired_evaluator_archive": true,
+    "receipt_sha256": "f46e65bf7d15b1a614fc4a78457ed1b27403911817bfe91703d770e78d6ca6a5"
+  },
+  "interpreter_amendment": {
+    "source_binding_sha256": "efcd703193a0dc81acfff9b76f1c76203fcf66c822ceb3d9bf9c5d5ffd3c06f0",
+    "receipt_sha256": "508caacead83efa4b9ceff03560a1401a956ef6b40858abfd7dd22aa7c8c1c8e",
+    "effective_cpu_command_sha256": "695149f273456ffe8d33fcdb6e8e2c272e5d577f9d08b552628bb65eeee60075",
+    "only_command_changes": [
+      "Explicit /usr/bin/python3 in both uv --python and invoked executable",
+      "Fresh retry output directory"
+    ],
+    "required_for_later_evaluation": "Carry this explicit interpreter binding forward; the original ambiguous python3 command is not qualified by this retry."
+  },
+  "evidence": {
+    "binding_manifest_sha256": "858431b9e47ade9f7cc8cf6ecfa15570169771ec22d4d7fd7a20cd5222a3e722",
+    "helper_manifest_sha256": "1201963854f3891798bb2dd7034f74eae6a468ea231bedf50713385b93a4dbb2",
+    "helper_sha256": "b84a5b7b7022d6216fac9f78bd4243d289029af0c2775ddb7dad5d6e4752deb7",
+    "native_source_manifest_sha256": "915580e10b6672c9bbcfa97ce124d9303d08c4f990b22bcfd4c6f1e65d566951",
+    "grader_manifest_sha256": "570ff5524e19a861882879cda714c0e1dbd9ac049b17fd44b0d515413e87f400",
+    "runtime_manifest_sha256": "631dd2e0bae2922f129fa7c7d833754bf451c58b66b203c542a92ed58756719a",
+    "retained_source_manifest_sha256": "cc7940855f2c363d509eb03e5c45d0e8ac9d72c24793e32e7c2327c11996a13d",
+    "result_sha256": "c8d8660020bf2aa9c1e22b800cb2e313922add557bc15336882c422b6eb23412",
+    "process_sha256": "4df77ec3da1c60699eaf297d69780fd742de31195937b83787afccaa1508eb4e",
+    "request_sha256": "0c18ea8b979cd08448c596b20a79ee59617e122e49cbb29c3c718bfbb1565ffd",
+    "collection_manifest_sha256": "1a0d999fa6df270baee94f82f2e193bf6cfd30a27075c3c6d5b7e5ae875288d1",
+    "transport_archive_sha256": "07f65d2e2039eb419d6fa5cb571995d3fba00455d4510cefd03d6291e050b098",
+    "collected_files_verified": 19
+  },
+  "independent_review": {
+    "status": "accepted_corrected_cpu_runtime_cohort_scope",
+    "manifest_sha256": "1132391cec22bfdd1dedf727bbf3121cfbaf337d39fd597d7e9598c9540d4d05",
+    "audit_result_sha256": "9ad3110bdc6346e898ebb92c5aba3701a1560ff3382e7f04a14b3625c6650d2b",
+    "selected_samples_match_independent_local_replay": true,
+    "source_stage_correction_and_interpreter_amendment_verified": true,
+    "site_calls_by_reviewer": false,
+    "producer_authenticated": false
+  },
+  "gpu_execution": false,
+  "model_execution": false,
+  "runtime_model_verified": false,
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "remaining": [
+    "Actual final-checkpoint loading and native inference/scoring through the amended interpreter binding",
+    "Separate GPU/runtime qualification and complete training, audit and final sampler-readback prerequisites"
+  ],
+  "evidence_limits": [
+    "Source/runtime inventories were observed by the site producer; independent review verifies retained bytes and consistency, not execution attestation.",
+    "Successful CPU cohort preparation establishes no model-quality, GPU or release claim.",
+    "Raw paths, commands, source rows and private runtime artifacts remain outside Git."
+  ]
+}
