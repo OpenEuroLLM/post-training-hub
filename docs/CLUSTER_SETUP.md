@@ -22,7 +22,10 @@ are absolute. Create `output_root` before running.
 The site's `env_file` is the team's trusted shell environment file, sourced by
 the native launcher and preparation worker. Put writable caches in the owned
 project directory and provide the short `/hub-tmp` bind shown in the example.
-Set the container's actual interpreter search path. Keep credentials out of
+Set the container's actual interpreter search path, and prefer an explicit
+in-container interpreter path (such as `/usr/bin/python3`) over bare `python3`
+so host-managed interpreters cannot be selected in place of the image's
+Python. Keep credentials out of
 tracked profiles. [Native integration](NATIVE_INTEGRATION.md) has the detailed
 input and runtime requirements.
 

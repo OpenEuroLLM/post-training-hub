@@ -27,13 +27,13 @@ From a checkout with an active Slurm allocation (`SLURM_JOB_ID`), a private bind
 
 - **SFT walkthrough (`2026-12-18-release-continuation`):** Training, collection, exact export audit, checkpoint readback, and paired evaluation completed. The 64-item screen and four generation probes per checkpoint retain the released incumbent. See [SFT results](qualification/lumi/release_continuation/RESULTS.md) and [evaluation](qualification/lumi/release_continuation/EVALUATION.md).
 - **Full Stage 1 SFT (`prelude-v01-scale`):** Dense 64K training, recovery, and readback passed on 1-node TensorWave and 2-node LUMI; the full scientific schedule is not yet qualified.
-- **Native Prime-RL:** **Unqualified / blocked.** Trainer/sampler numerical parity still fails. The latest TensorWave attempt stopped during step 5 at its fixed log-probability limit; complete training, shutdown and checkpoint evaluation remain unqualified. Earlier reload probes and the two-update LUMI diagnostic retain their separate results. See [TensorWave status](qualification/prime_rl/tensorwave/README.md) and [LUMI diagnostic evaluation](qualification/prime_rl/lumi/UNQUALIFIED_RL_EVAL_20261218.md). LUMI work is paused.
+- **Native Prime-RL:** **Unqualified.** A separate full-Prelude FP32 reference diagnostic passed all three trainer/sampler parity phases on TensorWave, but its first ordinary RL launch stopped during startup; a fresh attempt is being prepared. End-to-end RL training, checkpoint audit, and evaluation are not yet complete, and the bounded BF16 recipe and earlier failed runs remain unqualified. See [TensorWave status](qualification/prime_rl/tensorwave/README.md) and [LUMI diagnostic evaluation](qualification/prime_rl/lumi/UNQUALIFIED_RL_EVAL_20261218.md). LUMI work is paused.
 
 ## Where to go next
 
 - **Authoring Prelude experiments:** [Prelude next guide](models/prelude/next/README.md)
 - **Full Stage 1 SFT recipe:** [Prelude Stage 1 scale candidate](models/prelude/next/sft/prelude-v01-scale/README.md)
-- **Native Prime-RL recipe (blocked on parity):** [Bounded IFEval RL](models/prelude/next/rl/2026-12-18-bounded-ifeval/README.md)
+- **Native Prime-RL recipe (unqualified):** [Bounded IFEval RL](models/prelude/next/rl/2026-12-18-bounded-ifeval/README.md)
 - **First time on a cluster:** [Cluster setup](docs/CLUSTER_SETUP.md)
 - **Offline CPU fixtures and tiny tests:** [CPU workflow](docs/CPU_WORKFLOW.md)
 - **PR and evidence workflow:** [Collaboration](docs/COLLABORATION.md)

@@ -1,30 +1,52 @@
 # Prime-RL on TensorWave
 
-**Current status (19 December): not qualified for RL training.** Trainer/sampler
-numerical parity still fails. The latest ordinary RL attempt reached step 5
-before breaching its fixed log-probability limit (`1.075 > 1.0`), with incomplete
-requests and no native terminal closure. The offending token compares sampler
-policy 3 with trainer policy 4, so this measurement cannot separate policy drift
-from numerical disagreement. The attempt remains failed; no checkpoint audit or
-evaluation ran, and its outputs cannot be promoted or reused for descendant
-training. Earlier reload and fault-injection probes passed their own scopes.
-See the [failure ledger](ordinary-native1d-failure-20261219.json). LUMI is paused.
+**Current status (19 December): not yet qualified for end-to-end RL training.**
+A separate full-Prelude 9B [FP32 reference diagnostic](../../../integrations/prime-rl/FP32_REFERENCE.md)
+passed all three trainer/sampler parity phases and original numerical gates on
+TensorWave. The first seven-update ordinary native RL attempt (`69509.3`) stopped during
+sampler startup: the monitor required trainer and orchestrator logs before
+inference initialization had finished. Owned-process cleanup succeeded. Training,
+final checkpoint audit, final sampler readback and reevaluation remain incomplete.
+
+Prior BF16 parity failures and the earlier BF16 ordinary RL attempt retain their
+failed classifications, and the bounded BF16 recipe remains unqualified. That
+earlier ordinary RL attempt reached step 5 before breaching its fixed
+log-probability limit (`1.075 > 1.0`), with incomplete requests and no native
+terminal closure, while comparing sampler policy 3 with trainer policy 4 (so
+policy drift cannot be separated from numerical disagreement); no checkpoint
+audit or evaluation ran, and its outputs cannot be promoted or reused for
+descendant training. See the [failure ledger](ordinary-native1d-failure-20261219.json).
+Earlier reload and fault-injection probes passed their own scopes. LUMI is paused.
 
 ## FP32 reference diagnostic (19 December)
 
 The assembled `2198155` [frozen CPU checks](fp32-final-cpu-20261219.json) and
-[actual tiny MI325X probe](fp32-tiny-gpu-20261219.json) now pass independent review.
+[actual tiny MI325X probe](fp32-tiny-gpu-20261219.json) pass independent review.
 All five adversarial arithmetic cases meet their original FP32 bound, including
-the native decode/prefill linear path and Triton attention. Four captured forwards
-match checkpoint embeddings, positions and generated tokens. This is a synthetic
-two-layer model; full Prelude parity remains unqualified.
+the native decode/prefill linear path and Triton attention, and four captured
+forwards match checkpoint embeddings, positions and generated tokens. That probe
+verified a synthetic two-layer model ahead of the full-model runs below.
 
 The first full-model attempt (`69509.1`) failed before trainer scoring because
 its optional raw-attention observer requires FlashAttention, while this diagnostic
-uses eager attention. The failure is retained. An independently reviewed retry
-omits that optional capture, retaining hidden vectors and every numerical gate.
-Its CPU check preserves logits, gradients, weights and RNG exactly. No attention
-operand/replay evidence will be claimed for that retry.
+uses eager attention. That failure is retained. An independently reviewed retry
+omitted that optional capture while keeping hidden vectors and every numerical
+gate; its CPU check preserves logits, gradients, weights and RNG exactly, and no
+attention operand/replay evidence is claimed for it.
+
+The full Prelude 9B retry (`69509.2`, native `2198155`) passed all three parity
+phases and all original numerical gates ([reviewed evidence](fp32-parity-20261219.json))
+using eager HF training and the preserved
+HF operations/Triton sampler. Across four cases and 356 scored tokens, the
+maximum absolute log-probability difference was `0.000178337`. This is a separate
+FP32 reference diagnostic: it does not establish universal parity across future
+containers or profiles, qualify the earlier BF16 recipe, or establish production
+readiness or end-to-end RL completion.
+
+Separately, retained evaluator-container CPU preparation passed package, module,
+and source checks and reconstructed the 64 retained likelihood-request groups;
+no new model has been evaluated yet. A fresh ordinary RL attempt is being
+prepared with a longer bounded startup allowance and unchanged numerical guards.
 
 ## Historical parity baseline (18 December)
 
