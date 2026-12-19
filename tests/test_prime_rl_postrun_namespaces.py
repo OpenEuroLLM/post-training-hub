@@ -3,6 +3,8 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import sys
+import subprocess
+import venv
 from unittest.mock import patch
 
 import pytest
@@ -48,13 +50,14 @@ def split_runtime(bound_runtime):
     wrapper = native / "scripts/parity_diagnostics/sampler_readback.py"
     wrapper.write_text("from prime_rl.utils.sampler_readback import FLAG\nassert FLAG == ('selected config wheel', 17)\n" + wrapper.read_text())
     bound_runtime["profile"]["site"]["environment"]["PYTHONPATH"] = ":".join(map(str, (source, companion / "src", native)))
-    # These stdlib-only workers must not inherit another editable Prime from
-    # the test runner's virtualenv. Real foreign namespace rejection has its own cases.
-    python = str(Path(sys.executable).resolve())
+    # Keep synthetic namespace workers independent of runner and global installs.
+    worker_environment = native.parent / "namespace-worker-python"
+    venv.EnvBuilder(with_pip=False, system_site_packages=False, symlinks=True).create(worker_environment)
+    python = str(worker_environment / "bin/python")
     for spec in bound_runtime["profile"]["stages"].values():
         spec["argv_prefix"] = [python if value == sys.executable else value for value in spec["argv_prefix"]]
     repin(bound_runtime)
-    bound_runtime.update(namespace_source=source, namespace_companion=companion)
+    bound_runtime.update(namespace_source=source, namespace_companion=companion, namespace_worker=worker_environment)
     return bound_runtime
 
 
@@ -85,6 +88,25 @@ def test_public_postrun_preserves_both_selected_namespace_contributions(split_ru
         assert set(proof["import_chain"][name]["namespace"]) == expected
     assert proof["owner_origins"]["prime_rl.utils.sampler_readback"]["path"] == str(split_runtime["namespace_source"] / "prime_rl/utils/sampler_readback.py")
     assert result["runtime_proofs"]["readback"][str(directory / "runtime/runtime.json")] == file_entry(directory / "runtime/runtime.json")
+
+
+def test_synthetic_worker_isolated_but_foreign_pth_contribution_still_rejected(split_runtime, tmp_path):
+    worker = split_runtime["namespace_worker"]
+    observed = json.loads(subprocess.check_output(
+        [str(worker / "bin/python"), "-c", "import json,site,sys; print(json.dumps({'paths':sys.path,'user_site':site.ENABLE_USER_SITE}))"], text=True))
+    assert observed["user_site"] is False
+    assert all(Path(value).is_relative_to(worker) for value in observed["paths"] if "site-packages" in value)
+    foreign = tmp_path / "foreign-editable"
+    (foreign / "prime_rl/utils").mkdir(parents=True)
+    (foreign / "prime_rl/utils/foreign.py").write_text("raise AssertionError('must not import')\n")
+    sites = list(worker.glob("lib/python*/site-packages"))
+    assert len(sites) == 1
+    (sites[0] / "foreign-prime.pth").write_text(str(foreign) + "\n")
+    with pytest.raises(HubError, match="Runtime process for readback exited 2"):
+        run(split_runtime)
+    receipt = json.loads((split_runtime["output"] / "execution/readback/receipt.json").read_text())
+    assert "Namespace package path lies outside the completely pinned source roots" in receipt["stderr"]
+    assert not (split_runtime["output"] / "execution/evaluation/receipt.json").exists()
 
 
 def test_native_readback_failure_blocks_evaluation_and_fresh_retry_preserves_failure(split_runtime):
