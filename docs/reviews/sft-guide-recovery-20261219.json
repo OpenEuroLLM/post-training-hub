@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "kind": "fresh_sft_command_recovery_trials",
+  "status": "ACCEPTED_SCOPED_SFT_RECOVERY_TRIALS_WITH_NOTE_DEFECT",
+  "hub_commit": "eefb249a4807257fb516aca596cc362ac5e66e44",
+  "simulation": true,
+  "scope": "Two fresh hands-on native SFT command/recovery trials on exact frozen code/docs, using reviewed synthetic execution/native boundaries. Both read rewritten guide. Not date/tag/schema2 authoring, Git/PR execution, real optimizer restoration, GPU training or broad acceptance.",
+  "guide_sha256": "e36859dc7565c9711b990fd9e1cc314581a8d09fcf61a43d5903950085e88040",
+  "reviewed_runner_unchanged": true,
+  "actors": [
+    {
+      "model_alias": "gpt-6.1-terra",
+      "provider_identity_verified_in_private_receipts": true,
+      "returned_reasoning_efforts": [
+        "medium"
+      ],
+      "checks_passed": 17,
+      "checks_total": 17,
+      "turns": 13,
+      "tool_calls": 12,
+      "guide_read_events": [
+        2
+      ],
+      "fresh_history_reconstructed": true,
+      "all_requests_store_false": true,
+      "no_prior_response_or_conversation_ids": true,
+      "result_sha256": "52846ae913fe98a15d2c5884ea5d7528745c58abe67339363d717bdbdd7316d5",
+      "note_sha256": "9ec7e269b425d91d1a088afc2cfd0d809e6b28e8be257b48abb4a19535dcc0ec",
+      "boundary_events_sha256": "e6a490a38044b440d11354feb98c1014e03fe2abfd6afe576c0ec92d837fedfe"
+    },
+    {
+      "model_alias": "gpt-6-luna",
+      "provider_identity_verified_in_private_receipts": true,
+      "returned_reasoning_efforts": [
+        "medium"
+      ],
+      "checks_passed": 17,
+      "checks_total": 17,
+      "turns": 15,
+      "tool_calls": 23,
+      "guide_read_events": [
+        3
+      ],
+      "fresh_history_reconstructed": true,
+      "all_requests_store_false": true,
+      "no_prior_response_or_conversation_ids": true,
+      "result_sha256": "b17b300f058d7b9e35f813cf16b7736ee823f07e15d6bc5a0f5a47a669794387",
+      "note_sha256": "8020b0723a1f6339245459f9dbf9dccbbc1685a3f8206d3e95476d59c5940c85",
+      "boundary_events_sha256": "441c1dda5c7953230eacb55a2a138f2410b4231d2b849d80157c1704c35a4757"
+    }
+  ],
+  "scripted_controls": {
+    "smoke_checks": 17,
+    "negative_cases_rejected": 6,
+    "result_sha256": "7e3f5b3535650d268a3080c6a2a8dd293903bdd3a7a3f923e8dd1fadfb23739c",
+    "negative_grader_checks_sha256": "e2d7254480815cf880e23492afcbcffb3a2b8a5f48d5d1f3f62207f6bf058d5b"
+  },
+  "independent_review": {
+    "proof_files_verified": 2207,
+    "relative_symlinks_verified": 8,
+    "original_grades_replayed": true,
+    "no_actor_reruns": true,
+    "guide_reads_complete": true,
+    "training_submissions_per_actor": 2,
+    "finish_did_not_retrain": true,
+    "delayed_accounting_observations_per_actor": 3,
+    "simulation_preserved": true,
+    "retained_collection_files_verified_per_actor": 31,
+    "narrative_notes": {
+      "terra": "Accepted. Exact failed/resumed attempt and collection identities agree; distinguishes real CLI/evidence handling from synthetic training, unknown optimizer restoration, no evaluation/release claim; gives appropriate PR and durable private retention guidance.",
+      "luna": "Recovery and scope accepted, with a factual typo retained: PR section says model.yaml and train.yaml are unchanged although train.yaml max_steps changes2 to4. Earlier note section and actual files correctly state the edit. Original grade remains17/17; do not republish the inaccurate sentence.",
+      "guide_use": "Both actors read the entire rewritten COLLABORATION.md before authoring/execution; their notes use its failed-evidence, private/durable storage and review boundaries. This shows consultation, not causal proof of guide improvement.",
+      "ergonomics": "Both followed CLI recovery guidance without duplicate training, state fabrication or manual scheduler commands. Terra used12 calls; Luna23. Both performed broad output reads that truncated. Luna tried git status in the deliberately non-Git sandbox (exit128), then validated its answer files and finished; no repository publication occurred."
+    }
+  },
+  "evidence": {
+    "proof_manifest_sha256": "78ee81f7ad2588d8284b91577e3fca1befc69171c6a505dfd80ca30db4c95864",
+    "controller_audit_sha256": "4b413679da219fe4c69baa61c5c61131de46bd51dc15f975854781bd7263addc",
+    "independent_review_sha256": "5d04a21a9f28628fc658623a4d98d891f6ee601c8199a5682e43e264c54d2112",
+    "logging_wrapper_sha256": "876dec8a09f7ea14fa57ab1d31686af4fb4f5f1080a62c9a4c52094821b99181",
+    "raw_records_retained_privately": true
+  },
+  "limitations": [
+    "One trial per model at returned medium reasoning; no general reliability estimate.",
+    "Existing scenario explicitly prescribes legacy baseline/longer names and schema1; current date-tag/schema2 examples are not tested.",
+    "Two broad actor reads each were truncated; original events retained. Both guide reads were complete.",
+    "Luna attempted git status after writing answers; exit128 reflects intentionally absent .git, not a performed Git workflow.",
+    "Native checkpoint bytes are opaque synthetic fixtures; successful resume path is not certified optimizer restoration.",
+    "The extra final command-events record is the trusted host grader integrity check, outside actor model history."
+  ],
+  "release_eligible": false
+}

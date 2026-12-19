@@ -14,6 +14,13 @@ ordinary RL. Independent review verified fresh histories, sandbox isolation and
 the original grades. Two minor Luna wording observations remain recorded. These
 are assisted evidence-reading trials, not complete workflow acceptance.
 
+Both models also pass the [17-check hands-on SFT recovery trial](reviews/sft-guide-recovery-20261219.json)
+after reading Neon's revised collaboration guide. They retain the failed attempt,
+use `finish` without retraining, and resume into a fresh attempt. Independent
+review verified the synthetic execution boundaries and records Luna's one
+reporting typo without changing its original grade. GPU, optimizer restoration,
+new run-schema authoring and GitHub publication remain outside this trial.
+
 A required final sampler-readback stage now connects FP32 postrun checkpoint
 audit to evaluation through the existing execution port. Its local subprocess
 and fake-Slurm tests reject wrong source/generation, altered tensor records,
