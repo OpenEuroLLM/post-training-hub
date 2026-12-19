@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "base_pin": "REQUEST_CONSISTENCY_PIN.json",
+  "base_commit": "d09e3f0b34f504327f93b6d98423de1dd0fed720",
+  "native_commit": "83f469e18859949ed3fa683c8a71b2140176d0eb",
+  "native_tree": "dc2ebbf5ebba36a370760e80b400e1dd643242dc",
+  "patch": "request-consistency-app-hook.patch",
+  "patch_sha256": "a7bbb03edda71014ae9c3ebe9f269c7f51f288d1b3630b8b17ff277da06ae15c",
+  "source_archive_sha256": "09ef42122a0bed0c00b0c3e067443d09ddf89227e3bcf12b97132eb58be7cb32",
+  "source_manifest_sha256": "1b59163f3ef6f2d2a35bd7e6178fb96f059ac4db0b9500bd50e343195e81a626",
+  "changed_files": [
+    "skills/training/start-run/SKILL.md",
+    "src/prime_rl/inference/vllm/server.py",
+    "tests/unit/inference/test_request_consistency_app.py"
+  ],
+  "other_source_files_unchanged": true,
+  "validation": {
+    "native_focused_tests_passed": 129,
+    "new_author_app_cases_included": 3,
+    "additional_independent_app_cases_passed": 3,
+    "exact_frozen_framework_files_compared": 4,
+    "independent_review_sha256": "ea6d6e284cded658ae60e8419ea8446ec540f594791964afb8e7f8df94b7a547",
+    "opus_review_sha256": "4f5221fc735244cd7b9d009435b897db7e24a90283c5305550eb8eede8e9dc05",
+    "opus_verdict": "conditional_accept_no_code_blocker",
+    "root_reconstruction_sha256": "014b596392421457b49b0b65d911d76ca0144d1c9cfb6a3f787430ecb9b60ba9"
+  },
+  "runtime_qualification": "pending fresh actual runtime app and sampler checks",
+  "scope": "App construction through upstream middleware hook. No model/numerical/observer/scientific settings changed; asynchronous default unchanged.",
+  "remaining": [
+    "Actual frozen native GPU role preflight",
+    "Inspect/hash bootstrap implementation and record middleware chain; guard exactly once and no uninspected short-circuit outer layer",
+    "Actual native strict endpoint allow/deny probes including SageMaker endpoints and websocket",
+    "Actual native GPU sampler qualification"
+  ]
+}

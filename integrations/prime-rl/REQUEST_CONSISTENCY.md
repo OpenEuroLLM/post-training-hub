@@ -6,6 +6,11 @@ This opt-in native mode is designed to keep each completed generation request on
 
 ## Configuration
 
+For the current runtime, also apply the [app-construction fix](REQUEST_CONSISTENCY_APP_FIX.md)
+at `83f469e` after this candidate. The actual device preflight caught a late
+middleware-registration failure before model loading. The fix uses vLLM's
+supported construction hook; its fresh runtime validation remains pending.
+
 Enable the mode in your native TOML and run it through the usual [combined prepare_rl workflow](COMBINED_PREPARATION.md):
 
 ```toml

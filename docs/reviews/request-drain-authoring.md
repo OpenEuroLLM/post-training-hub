@@ -35,3 +35,19 @@ command history.
 
 - **Source pins**: Hub `dc54f28a984ce2133c58d1971005871bf5a4cd1f` · Native `d09e3f0b34f504327f93b6d98423de1dd0fed720`
 - **Private SHA-256 receipts**: Root review `1ef8752ef7aba8765811b3a4e48eddb3de80f9c481a6055986bbd73e327809e3` · Controller `72cd40b46404e4140cea72df7118fdcca8eb65261634206e1f377fc0ba6bf43c` · Grader regression `c980521f3ec55f7dedf90f5488072ec92bc39834f6ebc544eaea5348e96e0946`
+
+## Public-Runner Trials (19 December 2026)
+
+Fresh trials ran through the actual public runner on **19 December 2026** on clean Hub source (native unchanged). These are distinct runs—not a private regrade (Luna's original **`false`** stands) or inherited from mechanical smoke—using the public `4e-7` learning rate (`3e-7` privately). Each ran in a separate networkless, credential-free sandbox with frozen source, fresh single-message history (`store: false`, no prior memory/IDs), and a passing 16-negative pre-call native smoke check.
+
+- **Terra** (`gpt-6.1-terra`, MEDIUM effort): 9 turns, 12 tool calls, 542-word note; 18/18 checks passed.
+- **Luna** (`gpt-6-luna`, MEDIUM effort): 10 turns, 10 tool calls, 641-word note; 18/18 checks passed.
+
+Both executed native preparation with `uv` and had zero grader errors. Independent root review rehashed all indexed evidence/original bytes and verified exact science/bindings, valid shared site UUIDs, matching selected effective identities, fresh histories, commands, and notes before accepting both outcomes. Both notes properly separated config-only prep, strict closed-interval audits versus live guards, read-only interrupted-reload reconciliation, and full fresh-engine recovery.
+
+Friction persisted: Terra fixed a failing read-only verification assertion without changing authored files; Luna made three bare-Python utility calls despite requested `uv`; and both notes ran long. Luna's phrase "qualified environment" before future diagnostics is ambiguous—review notes the wording without reading it as a numerical-parity gate.
+
+This remains bounded CPU authoring evidence only—no GPUs, installs, or site actions, and not runtime/cache/numerical parity, site qualification, completed training, PR execution, or a reliability claim. Original grades and raw evidence remain untouched and private.
+
+- **Public-run source pin**: Hub `4673dc4a9447a4f9ef9c944bc16908edbe5d12ac` (native unchanged)
+- **Private SHA-256 receipts**: Evidence index `2430c5b1f333dac3cbd3eb700e02201ad4a6b3db32c4efc1c956b6e251b2801d` · Root review `629d25e54349a27ab99c053bd0611d8cb1dd8b764a86d8d44247fb320b62d83b`

@@ -88,8 +88,20 @@ checks** pass from a clean reconstruction of the retained patch chain: 126 focus
 native cases, 67 independent cases and 27 existing preparation cases. Lint and
 format checks pass. The [review](reviews/request-consistency.md) retains source,
 test and usability limits. The asynchronous default and existing failure guards
-stay unchanged. Actual vLLM/GPU/cache behavior remains unqualified; no site work
-was performed for this candidate. Numerical parity still fails separately.
+stay unchanged. Actual vLLM/GPU/cache behavior remains unqualified. Numerical
+parity still fails separately.
+
+The subsequent [TensorWave preflights](../qualification/prime_rl/tensorwave/request-drain-preflight-20261219.json)
+now include actual frozen-container CPU execution. Imports, native configuration,
+request schema and API checks pass; device-dependent app construction moved to
+the model-free GPU preflight. That preflight exposed a native adapter bug:
+the installed vLLM builder finalizes middleware before the adapter adds its guard.
+It failed before starting the sampler, with terminal and clean process evidence.
+The [native app fix](../integrations/prime-rl/REQUEST_CONSISTENCY_APP_FIX.md) at
+`83f469e` passes 129 focused checks and three additional independent app cases;
+the retained patch reconstructs its exact tree. Opus found no code blocker but
+requires actual middleware-chain and route checks before serving qualification.
+Fresh runtime validation is pending. LUMI remains paused.
 
 Fresh [Terra/Luna result-reading trials](reviews/matched-result-decision-trials.md)
 both preserve the failed qualification when the attractive mean improvement is
@@ -113,6 +125,11 @@ change was a valid shared observation UUID, which exposed an overly strict
 grader predicate. A separate corrected predicate rejects 13 negative controls.
 Both trials retain utility-command and handoff-length caveats. This evidence
 qualifies the stated CPU authoring workflow, not a runtime or GPU pipeline.
+The scenario is now available through the public runner. Fresh Terra and Luna
+runs on `4673dc4` each pass all 18 original mechanical checks and independent
+artifact/narrative review; earlier grades and remaining usability caveats stay
+retained. The portable runner also passes 57 focused tests and real native CPU
+preparation/replay with 16 negative controls.
 
 Fresh [Terra/Luna decision trials](reviews/attention-decision-trials.md) against
 `fd1de38` both reject ordinary RL despite exact replays and passing pooled metrics.
