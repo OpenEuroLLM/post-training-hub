@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "scope": "Native RL terminal \u2192 checkpoint audit \u2192 retention evaluation handoff; no site or scientific qualification.",
+  "reviewed_native_candidate": "fb08901918da9fd8c2b472447839d9bf7a48abd9",
+  "source_sha256": {
+    "src/prelude_hub/prime_rl_postrun.py": "da89bc5a5702de3f439a930e0d06ea588ab421eb914efc40957e0e1ba0bfcc33",
+    "tests/test_prime_rl_postrun.py": "ea3c2a06ed0bb092b88e207782382871fce26aa5ffa3c60a44d6609ca6b82241",
+    "integrations/prime-rl/POSTRUN.md": "0f38d5fd9a082a591cabe98bc7606866098b27bef33d9484d156c62a6bb5d34f"
+  },
+  "independent_review_sha256": "274cad1b599419f40951d23e0a3f18263e4c271771607d4876bb1c2ac24f1de2",
+  "conclusion": "ACCEPT corrected narrow postrun handoff; original F1/F2/F3 resolved for stated native-owner contract",
+  "initial_findings": [
+    "Missing declaration pairs compared equal and allowed incomplete candidate identity.",
+    "Null item metrics could be counted as complete.",
+    "Stage receipts could omit the prepared cwd and input identity binding."
+  ],
+  "resolved": [
+    "Missing candidate/round/declared protocol/population and missing/malformed effective IDs fail. Effective population must equal prepared request population.",
+    "Null or nonnumeric/nonfinite item metrics fail; item keys/hashes and benchmark coverage remain joined.",
+    "Stage argv, resolved cwd, input_ids and explicitly requested resources bind the prepared JobSpec. Failed audit never starts evaluation."
+  ],
+  "scope_boundaries": [
+    "Effective protocol identity is constructed by native normalize(); the hub validates presence/shape and retains it for comparison with separately predeclared control pins. This does not independently reconstruct native YAML/protocol semantics.",
+    "The explicit BF16 retention evaluation protocol and runtime_model_verified=False are retained; no FP32 evaluation or numerical parity is claimed.",
+    "Synthetic subprocess evidence remains simulation=True and cannot qualify a site or release.",
+    "Existing failed-training gates, audit configuration/counters/stream checks, exact checkpoint/export inventories, and Slurm terminal joins remain intact."
+  ],
+  "validation": {
+    "repository_cpu_tests": 63,
+    "independent_correction_checks": 15,
+    "test_counts_overlap_rechecks": true,
+    "root_first_party_statements": 128,
+    "root_first_party_branches": 20,
+    "root_first_party_coverage_percent": 100
+  },
+  "actual_site_execution": false,
+  "release_qualified": false
+}
