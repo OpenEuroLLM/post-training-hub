@@ -1088,29 +1088,50 @@ blocks the final result. This sampler evidence does not promote the evaluator's
 
 P04: `hub prime-rl postrun ATTEMPT --bindings PROFILE --evaluation-options OPTIONS
 --output NEW_DIRECTORY [--allocation JOB_ID] [--inference TOML]` is the lightweight
-public interface over P01–P03. It accepts the explicit retained reference layout
-`ROOT/attempts/NAME` and its matching `ROOT/execution/NAME`; it does not discover
-the latest run or accept an arbitrary native preparation bundle. Existing training
-evidence determines the final step, checkpoint, export and simulation scope.
-FP32 defaults to retained `configs/final-readback.toml`. No simulation override
-or training/resume action exists in this command.
+public interface over P01–P03 and P06. It accepts either a completed prepared
+bundle (`PREP`) with its retained execution receipt and Slurm terminal evidence
+where required, plus native `run-completion.json` in `completed` status under P06,
+or the explicit retained
+historical reference layout `ROOT/attempts/NAME` with matching
+`ROOT/execution/NAME`. It does not discover the latest run, and it rejects
+incomplete/failed bundles or bare checkpoint folders without successful
+completion. Existing training/completion evidence determines the actual
+configured final update count (never a fixed step), final DCP checkpoint, HF
+export, configuration, pinned parent-to-child-to-evaluation identity and
+simulation scope. For prepared FP32 bundles, readback uses
+`PREP/final-readback.toml` created and validated by `run_prepared` preflight
+immediately before training and `--inference` is rejected; for retained
+historical diagnostic attempts, FP32 defaults to retained
+`configs/final-readback.toml` and `--inference` remains accepted. BF16
+completions currently omit readback without dtype or precision edits. No
+simulation override or training/resume action exists in this command.
 
-Operational bindings reuse `Site` and provide pinned runtime files, complete
-source inventories, per-stage argv prefixes, resources and timeouts. The only
-prefix substitution is `{stage_directory}`; shell text and native scientific
-selectors are rejected. Native evaluation choices stay a separate JSON argv
-list, with `--source`, `--candidate`, `--round-id`, `--subset-items` and `--seed`
-exactly once. Model/output identities are derived. Relative source paths resolve
-from the evaluation-options file. Scientific settings and scoring remain native.
+Operational bindings are operator-supplied, reuse `Site`, and provide pinned
+runtime files, complete source inventories, and per-stage `argv_prefix`,
+`resources` and `timeout_seconds` (with `native_timeout_seconds` for `training`,
+`readback` and `evaluation`, allowing `training` to coexist with postrun stages
+in one profile). The only prefix substitution is `{stage_directory}`; shell text
+and native scientific selectors are rejected. Native evaluation choices stay a
+separate JSON argv list, with `--source`, `--candidate`, `--round-id`,
+`--subset-items` and `--seed` exactly once. Model/output/timeout arguments are
+derived. Relative source paths resolve from the evaluation-options file.
+Scientific settings and scoring remain native; existing retention evaluates
+BF16/8192 and retains `runtime_model_verified: false`.
 
 Reserve the new output atomically, outside retained input/source/artifact trees.
 Retain input pins, generated jobs and per-stage receipts even after a stage fails.
 Conflicting pins, incomplete source-link coverage or changes across a stage fail
-closed. Check live Slurm allocation time before each stage. A retry uses a fresh
-output and reruns audit, readback and evaluation without retraining. Only complete
-handoff writes the authoritative `NEW_DIRECTORY/result.json`, binding the native
+closed. Check live Slurm allocation time before each stage; cluster runs require
+an existing owned `--allocation JOB_ID` and never allocate or release nodes.
+A retry uses the same successful `PREP` (or diagnostic attempt), preserves the
+failed output, chooses a fresh `--output` and reruns audit, readback and
+evaluation without retraining or evaluation-only resume. Only complete handoff
+writes the authoritative `NEW_DIRECTORY/result.json`, binding the native
 `postrun/result.json` and runtime proofs; stderr progress cannot alter evidence or
-JSON stdout. Focused traceability: `tests/test_prime_rl_postrun_entrypoint.py`,
+JSON stdout. Ordinary prepared results leave qualification unassessed with
+release and descendant reuse false; historical diagnostic attempts preserve
+`UNQUALIFIED_DIAGNOSTIC` with release and reuse false. Focused traceability:
+`tests/test_prime_rl_postrun_entrypoint.py`, `tests/test_prime_rl_prepared.py`,
 `tests/test_native_cli.py` and the P01–P03 service tests. CPU passage alone does
 not qualify this interface on a real runtime.
 
@@ -1143,7 +1164,7 @@ mapping. Reject inherited container options except explicit supported host
 image-cache/temp locations and forwarding fields the adapter overwrites.
 These source checks do not attest actual site mount defaults or container
 symlinks. Prime imports must come from
-the selected decision source and evaluator imports from one unambiguous retained
+the selected native source and evaluator imports from one unambiguous retained
 owner. Prime's config wheel may contribute namespace paths from the selected
 repository when both pinned package declarations identify it. Retain the selected
 base namespace path and exact native leaf; reject unrelated pinned roots, redirected
@@ -1158,3 +1179,61 @@ fixtures may omit runtime proofs and must preserve that absence explicitly.
 Traceability: `tests/test_prime_rl_postrun_runtime.py`,
 `tests/test_prime_rl_postrun_namespaces.py` and P04 tests; real container and GPU
 qualification remain separate.
+
+P06: ordinary native Prime-RL preparation and Hub run execution split ownership
+cleanly across a non-relocatable prepared bundle (`PREP`). In the native Prime-RL
+environment, `uv run python -m prime_rl.utils.prepare_rl --config recipe.toml
+--site site.toml --bindings paths.json --pin-parent --output PREP` creates and
+pins a fresh executable parent/config bundle addressed by one absolute path
+across native and Hub checkouts. Default `prepare_rl` without `--pin-parent`
+remains offline configuration-only. `--pin-parent` selects one exact local parent
+directory for trainer, inference and orchestrator and automatically inventories
+parent bytes without hand-authored hashes; native `paths.json` supplies asset
+substitutions only and is distinct from Hub's operator runtime profile.
+`prepare_rl` does not generate `final-readback.toml`. Supported ordinary scope is
+explicitly bounded to one fresh managed single-node full-model trainer with
+finite authored `max_steps`, filesystem `request_drain`, full DCP checkpoint and
+safetensors HF export; multi-node RL, resume, LoRA and NCCL broadcast are
+unsupported by this route.
+
+`hub prime-rl run PREP --bindings PROFILE [--allocation JOB_ID]` consumes the
+operator-supplied profile's `training` stage (`argv_prefix`, `resources`,
+`timeout_seconds` and `native_timeout_seconds`) under P05 runtime-adapter
+provenance checks for real runs. `native_timeout_seconds` budgets native launch
+and supervision, while `timeout_seconds` provides total stage headroom including
+evidence drain/cleanup and streamed checkpoint collection. Cluster runs require
+an existing owned Slurm allocation and neither allocate nor release nodes; local
+CPU fixtures omit `--allocation` and remain simulated with no simulation override
+for real runs. `run` atomically claims `PREP/execution`, making every prepared
+bundle single-use. Hub owns execution receipts, raw logs and Slurm terminal
+records under `PREP/execution`; native `run_prepared` owns preflight, RL launch,
+process shutdown, pinned parent and source checks, observed per-rank
+`optimizer.step` completion events and final-save completion. For FP32 trainer
+configurations, `run_prepared` preflight creates and validates
+`PREP/final-readback.toml` immediately before launching training, failing early
+on unsupported readback settings. Native source inventory covers `src/`,
+`packages/`, `pyproject.toml`, `uv.lock` and optional Git identity; installed
+dependencies, container layers and actual runtime source origins are retained
+and checked separately, and source inventory alone is not loaded-model or
+numerical proof.
+
+Native `PREP/run-completion.json` starts as a failed reservation and therefore
+exists for failed runs as well; its existence alone does not confirm completion.
+On a successful native run its status is `completed`, and Hub writes
+`PREP/execution/result.json` only after all Hub checks pass. These attest run
+and lifecycle completion only, not audited optimizer tensor counters, export
+correspondence, model quality or release eligibility (tensor/export audit and
+evaluation remain P04 `postrun` responsibilities). Observed update events
+confirm `optimizer.step` completion on every configured rank but do not
+substitute for postrun checkpoint audit. Preserve `training_observation_status`,
+including `inconclusive_no_observed_trainer_reload` when no sampled batch used an
+observed trainer reload; operational completion does not turn that into a reload
+success. Failures after claiming `PREP/execution`
+retain `PREP/execution/failure.json` alongside raw logs, receipts and any native
+`run-completion.json` reservation/failure record, and `postrun` refuses bundles
+without successful completion. Retrying training preserves the failed `PREP`,
+fixes inputs and prepares a brand-new `PREP`; attempted bundles cannot be reused.
+`run` streams progress to stderr and supports `--json` without altering evidence.
+Traceability: `tests/test_prime_rl_prepared.py`, `tests/prepared_rl_fixture.py`
+and `tests/test_native_cli.py`; this prepared-bundle route is CPU-tested and a
+real GPU trial remains pending.

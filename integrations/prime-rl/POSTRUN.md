@@ -1,25 +1,34 @@
 # From native shutdown to an evaluated checkpoint
 
-Start with the [postrun command guide](../../docs/PRIME_RL_POSTRUN.md) for the
-everyday interface. The public command assembles this service from a completed
-reference diagnostic attempt; arbitrary native preparation bundles are not yet
-supported. Its runtime adapter has focused CPU coverage; four fresh, simulated
-CLI workflow trials passed independent review. An [earlier compute-node
+Start with the [Prime-RL workflow guide](../../docs/PRIME_RL_POSTRUN.md) for
+the everyday interface. The public CLI supports both executing fresh
+`--pin-parent` prepared bundles (`./hub prime-rl run`) and running postrun
+(`./hub prime-rl postrun`) against either a completed prepared bundle or a
+retained historical reference diagnostic attempt. The prepared-bundle route is
+CPU-tested; a real GPU trial for this route is still pending, and LUMI is paused
+for this work. Its runtime adapter has focused CPU coverage. Four fresh,
+simulated CLI workflow trials of the older diagnostic route passed independent
+review. Against that
+diagnostic layout, an [earlier compute-node
 attempt](../../qualification/prime_rl/tensorwave/public-cli-readback-failure-20261219.json)
-passed audit but failed its readback source check before evaluation. A later
-[TensorWave public-CLI run](../../qualification/prime_rl/tensorwave/public-cli-completion-20261219.json)
+passed audit but failed its readback source check before evaluation, and a
+later [TensorWave public-CLI run](../../qualification/prime_rl/tensorwave/public-cli-completion-20261219.json)
 (Hub `2acc9ec`, invoked as `python -B -m prelude_hub prime-rl postrun`; the
 `./hub` shell launcher was not executed) completed checkpoint audit, explicit
 FP32 final sampler reload/readback, and 64-item development evaluation on the
-existing seven-update checkpoint with no new training. It remains
-`UNQUALIFIED_DIAGNOSTIC` with release and reuse false, BF16/8192 evaluation,
-and `runtime_model_verified: false` (see the scope limits below).
+existing seven-update checkpoint with no new training. That historical
+diagnostic run remains `UNQUALIFIED_DIAGNOSTIC` with release and reuse false,
+BF16/8192 evaluation, and `runtime_model_verified: false` (see the scope limits
+below).
 
-`prelude_hub.prime_rl_postrun.run_postrun` joins Prime-RL's terminal report,
-checkpoint audit, final sampler readback, and `oellm-eval` retention evaluation.
-It is a small integration API for a prepared diagnostic.
-There is no new run descriptor or scheduler. It uses existing `JobSpec` objects
-and local or allocation-bound Slurm execution backends.
+`prelude_hub.prime_rl_postrun.run_postrun` joins Prime-RL's terminal completion
+evidence, checkpoint audit, final sampler readback, and `oellm-eval` retention
+evaluation. It is a small integration API supporting both completed prepared
+runs (via `completion_path`, assembled in the public assembly section below) and
+retained reference diagnostic attempts (via `decision_path` and retained
+diagnostic inputs). There is no new run descriptor or scheduler. It uses
+existing `JobSpec` objects and local or allocation-bound Slurm execution
+backends.
 
 The service reports the selected checkpoint/output, stage starts, elapsed time,
 validated outcomes and log or receipt locations on stderr. Progress is separate
@@ -41,17 +50,22 @@ completed the actual audit, sampler reload and evaluation chain with independent
 review. Its bounded diagnostic scope and evaluator runtime-identity limitation
 remain explicit; this does not qualify the BF16 recipe or a release.
 
-The training inputs are the retained decision, native TOML, supervisor report,
-execution receipt and exact Slurm terminal observation. The execution receipt's
-`argv` identifies the authored command; `executed_argv` retains the execution
-wrapper. Its input IDs must include the SHA256 identities of the decision and
-native configuration. The command explicitly names `--decision`, `--config` and
-`--report`. The supervisor binds those input hashes and the observation ID.
+For the retained **diagnostic layout**, the training inputs are the retained
+decision, native TOML, supervisor report, execution receipt and exact Slurm
+terminal observation. The execution receipt's `argv` identifies the authored
+command; `executed_argv` retains the execution wrapper. Its input IDs must
+include the SHA256 identities of the decision and native configuration. The
+command explicitly names `--decision`, `--config` and `--report`. The
+supervisor binds those input hashes and the observation ID. For completed
+**prepared bundles**, the public assembly route passes `completion_path`
+(`PREP/run-completion.json` in `completed` status) alongside the Hub execution
+receipt and Slurm terminal observation (see Public assembly contract below).
 
 Before starting postrun processes, the handoff requires:
 
 - Native and wrapper exit code 0, stopped owned processes and successful final
-  collection, with the existing diagnostic classification preserved.
+  collection, with the existing diagnostic classification preserved for
+  diagnostic attempts.
 - Native `request_drain` closure and acknowledgement receipts. Token exports
   alone do not establish completion of the final optimizer update.
 - Exact scheduler job, step, restart and host identities for real execution.
@@ -78,8 +92,9 @@ uv run python -m oellm.posttrain_retention evaluate \
 
 Use the pinned owner environments for these commands. Site images, resources,
 timeouts and the existing allocation belong in the execution backends and jobs.
-`step_7` is an example: the service derives the final step from the existing
-decision and configuration. All native output directories must be new.
+`step_7` is an example: the service derives the final step from native
+completion for prepared runs, or from the retained decision and configuration
+for the diagnostic layout. All native output directories must be new.
 
 The sampler stage is required when the training configuration declares
 `trainer.model.compute_dtype="float32"`. Supply the native FP32 TP1
@@ -90,7 +105,8 @@ Its `JobSpec.input_ids` must include the inference file's byte SHA256 and
 `digest({"format": "hf", "files": export_inventory})`, using the native
 auditor's complete export inventory. BF16 workflows may omit this stage.
 
-Pass those prepared jobs to the service:
+Diagnostic-layout API example (the prepared-bundle `completion_path` route is
+assembled in the public assembly section below):
 
 ```python
 from prelude_hub.prime_rl_postrun import run_postrun
@@ -139,37 +155,122 @@ same-weight numerical parity test.
 
 Each stage retains its own process receipt and, on Slurm, terminal observation.
 `result.json` exists only after the complete handoff passes. On failure, keep the
-original diagnostic and any stage receipts; absence of `result.json` is not a
-successful handoff. Even a complete result remains `UNQUALIFIED_DIAGNOSTIC`, with
-release eligibility and descendant reuse false. Runtime acceptance and any policy
-decision to reuse an artifact require their own reviewed evidence.
+original attempt and any stage receipts; absence of `result.json` is not a
+successful handoff. For historical reference diagnostic attempts, a complete
+result remains `UNQUALIFIED_DIAGNOSTIC`; for ordinary prepared runs,
+qualification remains unassessed. In both cases, release eligibility and
+descendant reuse remain false, and runtime acceptance or any policy decision to
+reuse an artifact requires its own reviewed evidence.
 
 ## Public assembly contract
 
+The lightweight `./hub prime-rl` commands (`run` and `postrun`) run on Python
+3.11+ without controller-side training dependencies, stream stage progress to
+`stderr`, and support `--json` output on `stdout`. On clusters, both require an
+existing owned Slurm allocation (`--allocation JOB_ID`); neither allocates nor
+releases nodes. Local CPU fixtures omit `--allocation` and remain simulated,
+with no simulation override for real runs.
+
+### Native preparation and `./hub prime-rl run`
+
+In the Prime-RL checkout's own environment, native preparation runs as:
+
+```bash
+uv run python -m prime_rl.utils.prepare_rl \
+  --config recipe.toml --site site.toml --bindings paths.json \
+  --pin-parent --output PREP
+```
+
+Default `prepare_rl` without `--pin-parent` remains offline configuration-only.
+`--pin-parent` creates and pins the executable parent/config bundle: it locks one
+exact local parent directory across trainer, inference, and orchestrator and
+automatically inventories parent bytes without hand-authored hashes. `paths.json`
+supplies native asset substitutions only—it is distinct from Hub's operator
+runtime profile (`runtime.json`). `PREP` must be a new, non-relocatable directory
+addressed by one absolute path across native and Hub checkouts. `prepare_rl`
+does not generate `final-readback.toml`.
+
+Supported scope for this route is one fresh managed single-node full-model
+trainer with finite authored `max_steps`, filesystem `request_drain`, full DCP
+checkpoint, and safetensors HF export. Multi-node RL, resume, LoRA, and NCCL
+broadcast are not supported yet.
+
+`./hub prime-rl run PREP --bindings runtime.json [--allocation JOB_ID]`
+atomically claims `PREP/execution`, making each prepared bundle single-use. Hub
+owns execution receipts, logs, and Slurm terminal records under `PREP/execution`;
+native `run_prepared` owns preflight, RL launch, process shutdown, pinned parent
+and source checks, observed per-rank `optimizer.step` completion events, and
+final-save completion. For FP32 trainer configs, `run_prepared` preflight creates
+and validates `PREP/final-readback.toml` immediately before launching training,
+failing early on unsupported readback settings. Native source inventory covers
+`src/`, `packages/`, `pyproject.toml`, `uv.lock`, and optional Git identity;
+installed dependencies, container layers, and runtime source origins are retained
+and checked separately, and source inventory alone is not loaded-model or
+numerical proof.
+
+Native `PREP/run-completion.json` starts as a failed reservation and therefore
+exists for failed runs as well; its existence alone does not confirm completion.
+On a successful native run its status becomes `completed`, and Hub writes
+`PREP/execution/result.json` only after all Hub checks pass. These files attest
+run and lifecycle completion only—not audited optimizer tensor counters, export
+correspondence, or model quality. Failures after claiming `PREP/execution` retain
+`PREP/execution/failure.json` alongside raw logs, receipts, and any native
+`run-completion.json` reservation or failure record. To retry training, preserve
+the failed `PREP`, fix inputs, prepare a fresh `PREP`, and run it.
+
+### Postrun inputs and `./hub prime-rl postrun`
+
 `run_native_postrun(attempt, bindings=..., evaluation_options=..., output=...,
-allocation=..., inference=...)` in `prime_rl_postrun_entrypoint` assembles the
-existing jobs and backends. The lightweight `./hub prime-rl postrun` command
-exposes it on Python 3.11+ without controller-side training dependencies.
+allocation=..., inference=...)` in `prime_rl_postrun_entrypoint` and
+`./hub prime-rl postrun` assemble `run_postrun` for either:
 
-An explicit `ROOT/attempts/NAME` retains `configs/rl.toml`,
-`ordinary-bound/decision.AUTHORIZED.json` and `ordinary-supervisor.json`.
-`ROOT/execution/NAME` retains the training `receipt.json` and, for Slurm,
-`terminal.json`. FP32 defaults to the attempt's `configs/final-readback.toml`;
-an explicit `--inference` selects another retained native TOML. There is no
-search for a latest run or automatic selection of an incomplete attempt.
+- A **completed prepared bundle (`PREP`)** containing its retained execution
+  receipt and Slurm terminal evidence where required, plus native `PREP/run-completion.json` with
+  `status == "completed"` (passed via `completion_path`). A bare checkpoint
+  folder or failed/incomplete bundle is rejected. Final update count (the
+  recipe's actual configured `max_steps`, never a fixed seven), final DCP
+  checkpoint, HF export, config, and pinned parent-to-child-to-evaluation
+  identity derive directly from native completion. Prepared FP32 runs use
+  `PREP/final-readback.toml` created and validated by `run_prepared` preflight,
+  and reject `--inference`. BF16 completions currently omit readback without
+  dtype or precision edits.
+- A **retained historical diagnostic attempt**: an explicit `ROOT/attempts/NAME`
+  retaining `configs/rl.toml`, `ordinary-bound/decision.AUTHORIZED.json`, and
+  `ordinary-supervisor.json`, paired with `ROOT/execution/NAME` retaining
+  training `receipt.json` and (on Slurm) `terminal.json`. FP32 defaults to
+  retained `configs/final-readback.toml`; `--inference` selects another retained
+  native TOML only for this diagnostic layout.
 
-The schema-1 operational profile has `site` (the existing `Site` mapping),
-`controller_environment`, `pinned_files`, `source_roots` and `stages`, alongside
-`schema_version`. Each stage supplies an argv prefix, resources and total
-timeout; readback and evaluation additionally supply a shorter native timeout.
-Prefixes accept only `{stage_directory}` substitution, with no shell commands
-or native scientific selectors. File pins contain SHA256 and byte counts;
-source roots contain complete relative inventories, including symlink targets
-confined to fully inventoried roots. Conflicting input pins are rejected.
+Neither mode searches for a latest run or selects an incomplete attempt.
+Observed training update events confirm per-rank `optimizer.step` completion,
+while tensor counters and export correspondence still require the native
+checkpoint audit in `postrun`. The ordinary summary preserves
+`training_observation_status`, including `inconclusive_no_observed_trainer_reload`
+when no sampled batch consumed an observed trainer reload. Operational completion
+does not promote that observation to successful reload evidence.
+
+### Operator operational profile (`runtime.json`)
+
+Operators author and supply `runtime.json` (Hub does not generate it
+automatically). The schema-1 operational profile has `site` (the existing `Site`
+mapping), `controller_environment`, `pinned_files`, `source_roots`, and `stages`,
+alongside `schema_version`. A single profile may declare `training` alongside
+`audit`, `readback`, and `evaluation`. Each stage supplies `argv_prefix`,
+`resources`, and `timeout_seconds`; `training`, `readback`, and `evaluation`
+additionally supply `native_timeout_seconds`. For `training`,
+`native_timeout_seconds` budgets native launch and supervision; size
+`timeout_seconds` with extra headroom for evidence drain/cleanup (~30s) and
+streamed checkpoint collection. Prefixes accept only `{stage_directory}`
+substitution, with no shell commands or native scientific selectors. File pins
+contain SHA256 and byte counts; source roots contain complete relative
+inventories, including symlink targets confined to fully inventoried roots.
+Conflicting input pins are rejected.
 
 `controller_environment` configures the Slurm client and accepts only the
 execution backend's scheduler-related settings. Python startup and offline
 settings belong in the CLI process environment or explicit worker prefix.
+
+### Evaluation options and postrun output
 
 Evaluation choices remain a JSON argv list of existing native flags:
 `--source`, `--candidate`, `--round-id`, `--subset-items` and `--seed`, each once.
@@ -177,15 +278,17 @@ The source resolves relative to that options file. The service supplies model,
 output and timeout arguments; it does not create another scientific schema or
 change native scoring. The current evaluator still fixes BF16/8192 explicitly.
 
-The command reserves a fresh output directory containing frozen `inputs.json`,
+`postrun` reserves a fresh output directory containing frozen `inputs.json`,
 `jobs.json`, per-stage `execution/` evidence and the service's `postrun/` results.
 Inputs and source inventories are checked before and after execution; raw
 receipts survive a failed post-execution check. Slurm's live allocation end time
-must leave the full stage budget available before launch. Retrying requires a
-new output and reruns the postrun stages; training is never submitted by this
-command. The authoritative `NEW_DIRECTORY/result.json` binds the unchanged
-native `postrun/result.json` and the runtime-proof files. It is written only after
-all checks pass; a native-only result does not establish combined completion.
+must leave the full stage budget available before launch. Retrying uses the same
+successful `PREP` (or diagnostic attempt), preserves the failed output, chooses
+a new `--output`, and reruns audit, readback, and evaluation from scratch;
+`postrun` never retrains and cannot resume only evaluation. The authoritative
+`NEW_DIRECTORY/result.json` binds the unchanged native `postrun/result.json` and
+the runtime-proof files. It is written only after all checks pass; a native-only
+result does not establish combined completion.
 
 ## Runtime adapter
 
@@ -240,7 +343,7 @@ mount defaults and container-internal symlinks still need runtime qualification.
 
 The inner bootstrap checks the interpreter and native import origins, including
 parent packages and the checkpoint auditor's sibling helper. It compares each
-Prime-RL origin with the decision's selected source; the evaluator must resolve
+Prime-RL origin with the selected native source; the evaluator must resolve
 to one unambiguous retained owner tree. A different pinned checkout is not an
 interchangeable owner. Native exceptions retain their original traceback and
 exit behavior. The bootstrap compares each
