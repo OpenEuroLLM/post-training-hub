@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "kind": "native_postrun_cli_cpu_qualification",
+  "date_utc": "2026-12-19",
+  "candidate": "2302248ca174200f010b1ee484a044b54031c582",
+  "status": "focused_cpu_passed_runtime_and_actor_acceptance_pending",
+  "tests_passed": 276,
+  "coverage": {
+    "modules": [
+      "prelude_hub.native_cli",
+      "prelude_hub.prime_rl_postrun_entrypoint",
+      "prelude_hub.prime_rl_postrun"
+    ],
+    "statements": 592,
+    "covered_statements": 592,
+    "branches": 130,
+    "covered_branches": 130
+  },
+  "evidence": {
+    "receipt_sha256": "d24b872fce46a0a9b7c6ed0bffc7e56b04cb50f18f9369a6accb853f7f0bfa28",
+    "junit.xml": "099cf9cf9c18c6f0b99bb72e1e723be7f591332417176531067e684e2701da96",
+    "coverage.json": "67b0ea80a76eb28e08a9c5fb7a3616032f686967db278e712d7e93651e33dc47",
+    ".coverage": "1c8dfa9004b04206c945f15f2424821e4f1842f0cbbc1c01c37f289ab72c7f36"
+  },
+  "source_sha256": {
+    "src/prelude_hub/prime_rl_postrun_entrypoint.py": "726f01505ee37b85c400419850ac45ea630450fa633cc1fe82401a5623f4a8b2",
+    "src/prelude_hub/prime_rl_postrun.py": "ad07e36db0fef91c35f264dabcf2c741c2debfe0b2a323fe7a95ca1e8ca4429d",
+    "src/prelude_hub/native_cli.py": "8b264d3dab514f4338b0aa3e2067a1558b802fc1a1f1f2fe13083d6604ff76bb",
+    "qualification/prime_rl/postrun_boundary.py": "d96f017117315ff3d894c3c7bbd682b66ed34f32afa498ec2cccfc0e7d3a2076",
+    "qualification/prime_rl/postrun_fixture.py": "98e0542d9862af515a38199106fa733e0b348a10cb89156321a974b1434f7709",
+    "qualification/prime_rl/postrun_trial.py": "16d79ba81125357af8849bfbca38431cac22c542fa82d27198785da08527823a",
+    "tests/test_prime_rl_postrun.py": "b9b62bcc70cb73ac68e0e7f44cc27a628b5ea57d34b8817a93f1c864a90c1a6f",
+    "tests/test_prime_rl_postrun_entrypoint.py": "ac5460f77f005786e206efc9097bc0c0dce850d9853cae2fb226667c8e2cdc03",
+    "tests/test_prime_rl_postrun_trial.py": "a904e0a9d565ddc9b48faa53aabf5baad587343b25a6537dff1c7ff411eba1fb",
+    "tests/test_native_cli.py": "3572e02efd7a810b985c5d2a721437d284f266d1b43a32fed1d44d1cf5d04e11"
+  },
+  "trial_stories": [
+    "Explicit completed-attempt selection despite a misleading incomplete attempt.",
+    "Preserved evaluation failure followed by a fresh full postrun retry without retraining."
+  ],
+  "checks": "Real CLI subprocesses, existing fake-Slurm boundary, protected native CPU fixture producers, artifact consumer gates and negative grader checks.",
+  "limits": [
+    "Synthetic producer and scheduler evidence remains simulation:true.",
+    "No Terra/Luna actors have been run on this interface yet.",
+    "No real site/runtime qualification of the new CLI follows from this result.",
+    "Runtime adapter is under separate implementation and independent review.",
+    "The earlier bounded TensorWave FP32 diagnostic retains its original service/native execution pins.",
+    "LUMI is paused and no sites were accessed for these checks."
+  ],
+  "followup": {
+    "commit": "2e7d8d4",
+    "change": "Six semicolon-separated setup statements split for readability; Ruff passes, no semantic change."
+  }
+}
