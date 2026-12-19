@@ -1,14 +1,22 @@
 # Prime-RL on TensorWave
 
-Prelude 9B now runs through native trainer scoring, sampler generation and a
-checkpoint reload on TensorWave. **Numerical parity fails the unchanged limits.**
-This runtime is therefore not qualified for a trusted RL continuation, even
-though every native process completed successfully.
+**Current status (19 December): not qualified for RL training.** Trainer/sampler
+numerical parity still fails. The latest ordinary RL attempt reached step 5
+before breaching its fixed log-probability limit (`1.075 > 1.0`), with incomplete
+requests and no native terminal closure. The offending token compares sampler
+policy 3 with trainer policy 4, so this measurement cannot separate policy drift
+from numerical disagreement. The attempt remains failed; no checkpoint audit or
+evaluation ran, and its outputs cannot be promoted or reused for descendant
+training. Earlier reload and fault-injection probes passed their own scopes.
+See the [failure ledger](ordinary-native1d-failure-20261219.json). LUMI is paused.
 
-The newer [TP1 attention diagnostic](ATTENTION_DIAGNOSTIC_20261218.md) captures
-their first observed divergence and reproduces all 32 native kernel replays exactly.
-Its three numerical phases also fail. The four-sampler-GPU results below remain
-the original baseline; the TP1 diagnostic is a separately identified variant.
+## Historical parity baseline (18 December)
+
+In this earlier zero-learning-rate capture, every native process completed
+trainer scoring, sampler generation and a checkpoint reload, but **numerical
+parity failed the unchanged limits**. The separately identified
+[TP1 attention diagnostic](ATTENTION_DIAGNOSTIC_20261218.md) reproduces all 32
+native kernel replays exactly and also fails all three numerical phases.
 
 The baseline uses four trainer GPUs and four sampler GPUs, explicit FP32 output
 heads and the released model's epsilon (`1e-6`). The experimental HF norm variant

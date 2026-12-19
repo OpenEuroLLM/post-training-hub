@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_native_request_drain_diagnostic_failure",
+  "status": "failed",
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "simulation": false,
+  "actual_gpu_execution": true,
+  "native_commit": "1d524660653065775b007bae53f09e24196da7c5",
+  "site": "tensorwave",
+  "scheduler_step": "69503.8",
+  "scheduler_state": "FAILED",
+  "scheduler_exit_code": "2:0",
+  "failure": {
+    "guard": "Supervised absolute trainer/sampler log-probability difference exceeded the frozen gross bound",
+    "limit": 1.0,
+    "observed": 1.0753135681152344,
+    "observed_at_trainer_step": 5,
+    "guard_unchanged": true,
+    "supervisor_cleanup_error": "OSError: [Errno 22] Invalid argument",
+    "native_exit_code": null,
+    "cleanup_syscall_or_pid_known": false
+  },
+  "observed_progress": {
+    "authored_optimizer_target": 7,
+    "native_completed_step_logs": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "observed_broadcast_steps": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "token_export_steps": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "export_records": 160,
+    "saved_optimizer_counters_verified": false,
+    "scope": "Logs and broadcasts show progress through step 4. Step 5 was interrupted; forward/backward exports do not establish a completed optimizer update.",
+    "supervised_tokens": 47192
+  },
+  "request_consistency": {
+    "journal_chain_rows_verified": 622,
+    "request_starts": 221,
+    "request_completions": 216,
+    "uncompleted_requests": 5,
+    "physical_loads_completed": 3,
+    "native_interval_verifier": "rejected",
+    "native_terminal_verifier": "rejected",
+    "terminal_closure_present": false,
+    "scope": "Interrupted tail remains incomplete; valid journal hashes do not establish complete request consistency or graceful shutdown."
+  },
+  "cleanup": {
+    "direct_transport_and_container_reaped": true,
+    "postflight_absence_samples": 3,
+    "postflight_matching_process_counts": [
+      0,
+      0,
+      0
+    ],
+    "allocation_released": true,
+    "allocation_release_utc": "2026-12-19T04:21:12.976944+00:00",
+    "allocation_queue_empty": true,
+    "all_numeric_steps_terminal": true,
+    "scope": "Later scheduler termination and sampled process absence do not repair the supervisor cleanup error or prove graceful native shutdown."
+  },
+  "evidence": {
+    "archive_sha256": "1c38b2c1451fd9ba161c0eb64d80a9679b7a24964bab43f349e8c0b8e621da7b",
+    "manifest_sha256": "322f0186efa90f2e80fe68566d8d48a0b543e20122bb01fc20b7b206475711fa",
+    "collected_files_independently_verified": 390,
+    "bulk_files_retained_on_site": 8,
+    "plan_sha256": "cf2ed7fe8817a10134aca7f12bd3d31702755197642bee5c2865bd8c186f583e",
+    "independent_failure_review_sha256": "77eeae7e30311c615a101afb43ef3b92bb590e9f593a40d78a96e15a3bae84da",
+    "allocation_release_transport_sha256": "23dee6a9efb876c01318db5a3ebe1c0d37fd8141534e3bee5ddbd3bda1029923",
+    "control_sha256": {
+      "diagnostic-launch.json": "9172e15b6b673e931da80fb7fa630d52509f3f9a359dc0b0ee534a1cc13e88aa",
+      "diagnostic-step.json": "7b60072e5c9ad4b449bdc518942c9cee28b4f7c47f3b4ae894ff0afe2f791e77",
+      "diagnostic-result.json": "56355483b649a8575d48312ddb872760853bc4f4cde4c1e0fa6d42d1df3a8d5c",
+      "diagnostic-supervisor.json": "fa343ed4a35ac4c3d3f2d7f38380636bdb8f9d3c1f0a095323646e4d08fdffd9",
+      "diagnostic-terminal.json": "1b7e753692c5a14fea8cbb662f3de2f93a7bc4429461c2e4e5a9feecf3377439",
+      "diagnostic-postflight.jsonl": "beeaf877a32b1214e3789fa68a373cf0a5204150e271331f50a7e3e28bc2250c",
+      "diagnostic-postflight.jsonl.summary.json": "cbae3a66dc0f785d2fd8a0fe5c7f3cd13d0bf0885e424402433262a9498e16ad"
+    },
+    "retention": "Raw requests, token sequences, runtime paths and site controls remain private. Bulk tensor contents were not read locally.",
+    "token_forensic_analysis_sha256": "7d5a18411fb404406916aea32bdd5daccdb81b5edc246c6de466c31d22d44a50",
+    "independent_token_join_review_sha256": "32ae331b2a3013975996015e00c9a1d6b71aaade59851c54bac893acea560ae7"
+  },
+  "acceptance": {
+    "seven_updates_completed": false,
+    "checkpoint_qualified": false,
+    "export_and_evaluation_verified": false,
+    "ordinary_numerical_parity_qualified": false,
+    "release_eligible": false,
+    "descendant_reuse_allowed": false,
+    "failure_regraded": false,
+    "automatic_retry_performed": false
+  },
+  "next_step": "Repair the diagnostic cleanup and checkpoint audit locally. Preserve independent same-weight parity tests and report actual policy age separately; any changed lag policy or stop rule is a new explicitly named experiment.",
+  "token_analysis": {
+    "tokens_exceeding_gross_bound": 1,
+    "max_abs_delta": 1.0753135681152344,
+    "sampler_policy_version": 3,
+    "trainer_pre_update_policy_version": 4,
+    "observed_update_age": 1,
+    "same_weight_comparison": false,
+    "interpretation": "This token compares sampler policy 3 with trainer policy 4. The retained evidence cannot separate policy drift from numerical disagreement; it neither explains the sole cause nor changes the failed outcome.",
+    "authored_max_off_policy_steps": 1,
+    "maximum_observed_update_age": 2,
+    "samples_with_update_age_2": 7,
+    "lag_semantics": "The native setting counts pending updates for dispatcher in-flight work, not the difference between sampled and consumed policy versions. Seven step-3 samples used policy 0 against trainer policy 2. Retain this distinction when authoring a lag policy.",
+    "physical_weight_evidence_limit": "Policy labels join native source ordering, broadcast manifests and sampled worker parameter observations; full sampler/trainer tensor equality and saved optimizer completion are not verified."
+  }
+}

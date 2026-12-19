@@ -11,6 +11,23 @@ exit code 0 before the pause. Detailed matrix results remain uncollected and
 unaudited; the native TE matrix and training retry were not launched. Continue
 local implementation and review; LUMI access requires explicit resumption.
 
+The fresh TensorWave [request-drain RL diagnostic](../qualification/prime_rl/tensorwave/ordinary-native1d-failure-20261219.json)
+failed its unchanged log-probability guard during step 5. Logs and broadcasts
+show progress through step 4; the seven-update target, final checkpoint and
+evaluation remain unverified. Independent review checked all 390 collected files,
+the failed scheduler step and three subsequent clean process observations.
+Five requests lack completion and native terminal closure is absent; the
+request-consistency verifiers correctly reject this interrupted attempt.
+A separate supervisor cleanup error remains retained. Allocation 69503 was
+released at 04:21:12 UTC on 19 December. Local analysis and regression tests
+continue; the failed outputs have not been passed to evaluation or reused.
+The single token that crossed the gross bound joins sampler policy 3 to trainer
+policy 4, so it cannot isolate numerical error from policy drift. Seven earlier
+samples were two updates old despite `max_off_policy_steps=1`: that native
+counter measures dispatcher activity, not the consumed policy-version gap.
+Neither observation changes the failed result or the separate same-weight
+parity failures.
+
 The assembled `df06bf8` Prime-RL candidate completed TensorWave full-model
 capture, reload and attention replay. **All three numerical parity phases still
 fail the original per-case limits.** Direct comparison finds different layer-0
