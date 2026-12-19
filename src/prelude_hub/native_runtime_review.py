@@ -292,8 +292,8 @@ def _review(root):
         "gaps": sorted(gaps, key=canonical_json),
         "current_attempt": sorted(current, key=lambda item: (item["rank"], item["trace_sha256"])),
         "scheduler_attempt_sha256": digest(attempt) if attempt is not None else None,
-        "excluded_attempts": len(excluded), "excluded_trace_sha256": sorted(excluded),
-        "unattributed_attempts": len(unattributed), "unattributed_trace_sha256": sorted(unattributed),
+        "excluded_traces": len(excluded), "excluded_trace_sha256": sorted(excluded),
+        "unattributed_traces": len(unattributed), "unattributed_trace_sha256": sorted(unattributed),
         "qualification_gaps": list(QUALIFICATION_GAPS), "simulation": simulation,
         "runtime_qualified": False, "registry_eligible": False, "release_eligible": False,
     }

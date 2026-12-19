@@ -438,8 +438,30 @@ non-secret settings and identify documented operational exclusions. Credentials
 stay outside public snapshots and content hashes. Unclassified variables require
 classification before claiming runtime coverage, without printing their values.
 Prefer a controlled worker environment over inheriting arbitrary login-shell
-state. Automatic capture/import and launch-time comparison remain implementation
-work beyond the currently qualified advisory SFT registry.
+state. Automatic qualification import and launch-time comparison remain
+implementation work beyond the advisory SFT registry.
+
+The local `qualification/environment/review_native.py COLLECTION` command reviews
+retained native SFT observations without accessing a site. It verifies the consumed
+collection controls, handoff and process bindings before attributing traces to the exact scheduler
+job, step and restart. Expected ranks come from the retained launch configuration;
+native trace UUIDs identify individual ranks, not one shared attempt. Earlier and
+unattributed traces remain counted, never silently selected as current evidence.
+Missing ranks, stages or execution bindings remain explicit gaps.
+This review does not replay checkpoint tensors or the complete native source
+inventory. An absent restart counter remains unattributed; it is not assumed zero.
+
+`observations_complete` means coverage of the native attachment and first-training-
+microstep observations only. Neither stage proves an optimizer update. The report
+retains content references and controlled gap codes without copying raw native
+values, private paths or hostnames. Simulation remains visible. Runtime
+qualification, registry eligibility and release eligibility stay false, even
+with complete observation coverage. Library statistics, configured kernels and
+package labels do not establish actual loaded bytes or executed operators.
+Malformed or changed retained evidence fails; missing supported observations
+produce an incomplete diagnostic. The command exits 0 for a reviewed diagnostic
+and 2 for invalid evidence or an I/O error. Optional report output is a new file
+outside the immutable collection; existing files cannot be overwritten.
 
 ## 5. Training, lineage and RL (T01–T09)
 

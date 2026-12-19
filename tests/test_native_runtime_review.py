@@ -153,7 +153,7 @@ def test_historical_attempts_never_fill_current_rank_or_stage(retained):
     current.unlink()
     resign(retained)
     result = review.review_collection(retained)
-    assert result['excluded_attempts'] == 6
+    assert result['excluded_traces'] == 6
     assert len(result['excluded_trace_sha256']) == 6
     assert result['observed_ranks'] == [0]
     assert code_set(result) == {'rank_missing'}
@@ -173,7 +173,7 @@ def test_missing_receipt_and_legacy_receipt_do_not_guess(retained):
     resign(retained)
     result = review.review_collection(retained)
     assert code_set(result) == {'terminal_scheduler_binding_missing', 'unattributed_traces', 'rank_missing'}
-    assert result['unattributed_attempts'] == 2
+    assert result['unattributed_traces'] == 2
     process.unlink()
     resign(retained)
     assert review.review_collection(retained)['process_receipt_sha256'] is None
@@ -235,7 +235,7 @@ def test_unattributed_trace_is_unknown(retained, mutation):
     write_rows(path, values)
     resign(retained)
     report = review.review_collection(retained)
-    assert report['unattributed_attempts'] == 1
+    assert report['unattributed_traces'] == 1
     assert code_set(report) == {'unattributed_traces', 'rank_missing'}
 
 
