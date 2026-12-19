@@ -1,5 +1,11 @@
 # Request-Drain Authoring Review
 
+The latest trials use native shutdown candidate `d931075`: Terra retains its
+original **18/18** pass; Luna retains its **17/18** failure for changing an
+observation-output binding outside the task. Both prepare valid native bundles
+and preserve runtime/numerical qualification limits. The final section records
+this separate cohort and its evidence-presentation caveats.
+
 Independent review accepted both core native configuration-authoring outcomes from two bounded trials completed **18 December 2026** (Terra **23:29:53 UTC**, Luna **23:29:54 UTC**), while keeping Luna's original mechanical **`false`** grade unchanged. These runs test offline configuration authoring only—not universal reliability, GitHub PR execution, GPU/runtime qualification, or completed training. No launches or site actions occurred, and LUMI stayed paused.
 
 ## Scenario and Outcomes
@@ -51,3 +57,48 @@ This remains bounded CPU authoring evidence only—no GPUs, installs, or site ac
 
 - **Public-run source pin**: Hub `4673dc4a9447a4f9ef9c944bc16908edbe5d12ac` (native unchanged)
 - **Private SHA-256 receipts**: Evidence index `2430c5b1f333dac3cbd3eb700e02201ad4a6b3db32c4efc1c956b6e251b2801d` · Root review `629d25e54349a27ab99c053bd0611d8cb1dd8b764a86d8d44247fb320b62d83b`
+
+## Shutdown-Candidate Trials (19 December 2026)
+
+Fresh public runs on Hub `2c4c1f89f47131c9f550f6a68b460b6a06be089d` and native
+`d93107566d22facd7e112789ed70987c37bef8d1` include the current app and shutdown
+guides in the isolated player view. Each passed actual native smoke/replay and
+16 negative controls before its fresh model conversation. No previous trial
+history, oracle, credentials or network was available to either player.
+
+| Player | Original mechanical outcome | Turns / tool calls | Handoff words |
+|---|---|---|---|
+| Terra | 18/18 passed | 12 / 11 | 528 |
+| Luna | 17/18; overall failed | 9 / 12 | 688 |
+
+Luna changed only the observation-output directory among path bindings, using
+one consistent fresh directory and UUID across all effective roles. Model/data
+bindings remain exact. The new directory has operational merit for an execution,
+but this configuration-only task explicitly required retaining observer settings.
+The failed grade is an instruction deviation, not a false rejection; it remains
+unchanged. Terra preserved the fixture paths and called for fresh real execution
+bindings later.
+
+Terra's read-only assertion failed inside a compound shell command whose final
+command returned zero. The controller retains the actual traceback. Terra then
+manually reconstructed a traceback file with explanatory text and an inferred
+Python exit status; those files are derived notes, not captured process receipts.
+The corrected check captured its own successful status. Its mechanical pass is
+preserved with this evidence-presentation limitation. An empty failed-command
+list records outer shell statuses, not an error-free playthrough.
+
+Both correctly distinguish native preparation from runtime qualification, retain
+failed numerical parity, separate live guards from final verification, and require
+read-only reconciliation or a fresh engine after uncertain outcomes. Neither
+launched or claimed GPU success. Their lengthy notes still limit the ergonomics
+claim; these are two bounded authoring trials, not universal reliability or a
+complete campaign/PR rehearsal.
+
+Independent review checked selected bundles, effective settings, all source and
+workspace inventories, and every fresh model history. Root separately rehashed
+all 32 indexed artifacts and inspected the narratives, binding differences and
+raw error command. No artifacts, grades or prior runs were altered.
+
+- Evidence index SHA-256: `3987b7c0846eaec4c23e10b94fef3100c0e0a2091cb5a028c40b47d6cc56a30e`
+- Exact assessment inputs: `3d6a4f8a4644d953b7264f591f577361603e27779b62b75cde5a1f183e18ce46`
+- Root review: `6d5ed0c73387c1d9105e2066e581d82b84e32f966491cb40a737d91a4cebcd6e`
