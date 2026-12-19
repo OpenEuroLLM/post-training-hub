@@ -1,0 +1,471 @@
+{
+  "schema_version": 1,
+  "kind": "tensorwave_fp32_full_model_parity",
+  "status": "passed",
+  "date_utc": "2026-12-19",
+  "native_commit": "2198155f5e3e4fb9a28d822bcbfa19f8ac834304",
+  "native_tree": "6d57be7c615ead9509e92ca3d51ba8d64ac0da20",
+  "simulation": false,
+  "actual_gpu_execution": true,
+  "scope": "Bounded full Prelude checkpoint trainer/sampler fixed-score, changed-checkpoint reload and sampled-rollout token parity on the named TensorWave FP32 runtime.",
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "scoped_parity_gate_passed": true,
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "runtime": {
+    "device": "AMD Instinct MI325X",
+    "nodes": 1,
+    "trainer_devices": 4,
+    "sampler_devices": 1,
+    "container_sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+    "dependency_overlay_sha256": "594928d9a44b2e6f24e7d45c1477de56324d3d7080bf6495878e1f38f351322d",
+    "packages": {
+      "pydantic": "2.13.4",
+      "safetensors": "0.8.0",
+      "torch": "2.11.0+rocm7.2",
+      "transformers": "5.14.1",
+      "triton": "3.6.0",
+      "vllm": "0.26.0+rocm722",
+      "flash_attn": "2.8.3.post1"
+    },
+    "trainer": {
+      "engine": "prime-rl-trainer",
+      "engine_ids": [
+        "trainer-0",
+        "trainer-1",
+        "trainer-2",
+        "trainer-3"
+      ],
+      "capture_code": "sha256:89d192be4e1d0542ac63f1ef213342f6c95687bfa7d42f49ee3795206f2f6b16",
+      "environment_manifest": "sha256:3f5dfa2491818d86fbfaab2025ad7f1eef5ef3e9d56f7c3052364ba03d3d671f",
+      "effective_config": {
+        "attention_backend": "eager",
+        "dtype": "torch.float32",
+        "distributed_layout": {
+          "nodes": 1,
+          "processes": 4
+        },
+        "tp_size": 1,
+        "compile": false,
+        "cuda_graphs": false,
+        "chunked_prefill": false,
+        "prefix_caching": false,
+        "quantization": null,
+        "kv_cache_dtype": null,
+        "logprob_kernel": "native_fused_lm_head",
+        "seq_len": 2048,
+        "learning_rate": 0.0
+      }
+    },
+    "sampler": {
+      "engine": "prime-rl-vllm",
+      "engine_ids": [
+        "sampler-0"
+      ],
+      "capture_code": "sha256:89d192be4e1d0542ac63f1ef213342f6c95687bfa7d42f49ee3795206f2f6b16",
+      "environment_manifest": "sha256:3f5dfa2491818d86fbfaab2025ad7f1eef5ef3e9d56f7c3052364ba03d3d671f",
+      "effective_config": {
+        "attention_backend": "TRITON_ATTN",
+        "dtype": "torch.float32",
+        "distributed_layout": {
+          "nodes": 1,
+          "processes": 1
+        },
+        "tp_size": 1,
+        "compile": false,
+        "cuda_graphs": false,
+        "chunked_prefill": false,
+        "prefix_caching": false,
+        "quantization": null,
+        "kv_cache_dtype": "auto",
+        "logprob_kernel": "native_vllm_raw_logprobs",
+        "max_model_len": 2048,
+        "model_impl": "transformers",
+        "preserve_hf_qwen3_ops": true,
+        "TRITON_F32_DEFAULT": "ieee",
+        "VLLM_FLOAT32_MATMUL_PRECISION": "highest"
+      }
+    }
+  },
+  "scheduler_terminal": {
+    "allocation": "69509",
+    "step": "2",
+    "state": "COMPLETED",
+    "exit_code": {
+      "status": 0,
+      "signal": 0
+    },
+    "ended_at": "2026-12-19T07:10:36+00:00",
+    "proctrack": "proctrack/cgroup"
+  },
+  "native_processes": [
+    {
+      "name": "sampler",
+      "role": "sampler",
+      "returncode": 0,
+      "log_sha256": "sha256:3bb20433bfe19225e6956f50fb234e7af9da7fbdd9e5bdeff07b94b922f697d3"
+    },
+    {
+      "name": "fixed",
+      "role": "trainer",
+      "returncode": 0,
+      "log_sha256": "sha256:fdc34514fa2a75350e89383c69e9d58339a8637fecf620a8386cba658fe870b4"
+    },
+    {
+      "name": "reloaded",
+      "role": "trainer",
+      "returncode": 0,
+      "log_sha256": "sha256:0630f7d1845a72b466c84017064a4235c7cb2fdd4adbebbc3de73c132387d4a3"
+    },
+    {
+      "name": "rollout",
+      "role": "trainer",
+      "returncode": 0,
+      "log_sha256": "sha256:ec4cb757493d81d81a9c8b5ea1f0d68bade35d9accb5c45d058317a03bbb4fd9"
+    }
+  ],
+  "elapsed_native_seconds": 512.4787243353203,
+  "cohort": {
+    "cases": [
+      "english",
+      "finnish",
+      "math",
+      "code"
+    ],
+    "minimum_cases": 4,
+    "minimum_tokens_per_case": 16,
+    "logprob_floor": -100,
+    "rollout_completion_tokens_per_case": 32,
+    "seed": 42
+  },
+  "tolerance_policy": {
+    "original_limits_retained": true,
+    "postmeasurement_widening": false,
+    "scope": "Retained engineering tripwires originally reviewed for BF16 smoke; no newly calibrated universal FP32 tolerance.",
+    "machine_report_preregistration": "not_verified",
+    "independent_retained_controls_comparison": "passed"
+  },
+  "phases": {
+    "fixed": {
+      "status": "passed",
+      "mode": "fixed_score",
+      "identity": {
+        "chat_template": "sha256:a6a5630487a13d3a904f4b2e48ed69d4b5af03861593f45eb2bfdb9e3baff01c",
+        "checkpoint": "sha256:794a53ee6c723e69dbe7d2d741ad3fef0b5999e831857d6af861d91d70896639",
+        "inputs": "sha256:c39a2eca849ec3a9eb29bfe55ab693ca5d30367b9c94e374ba6804fd7aa11ede",
+        "policy_version": 0,
+        "tokenizer": "sha256:20e0551af1dbe824aa81b601a6c5909b5170004f529ee0e56dde33416a0f4055"
+      },
+      "probe_spec": "sha256:9d98875ac554f1af725cd2eab6430144c3aa5b0c8b4076277c807e3ebb2bd926",
+      "input_pins": {
+        "probes": "sha256:70fe2d36c8b62f3c8011f0f32a98f278efb5e38f51117559a6e81db119c4cd56",
+        "sampler": "sha256:e7063565dd9d6a56fa86869e07ee9b864bd9a0c660139559674c4e396324d574",
+        "tolerance": "sha256:5bf8528006ae8ebd7416bcff1917ccfa814d7a67bc2bdb3a97857d43843d2ff5",
+        "trainer": "sha256:555bf59343804f10b8e7d82200d490501017672ac7d5352841cb063bff246342"
+      },
+      "metrics": {
+        "importance_ratio_max": 1.0000572220961061,
+        "importance_ratio_mean": 0.9999995191396213,
+        "importance_ratio_min": 0.9999027299507646,
+        "importance_ratio_population_std": 1.7157512270432388e-05,
+        "max_abs_delta": 9.72747802734375e-05,
+        "mean_abs_delta": 9.559799524906434e-06,
+        "mean_pointwise_k3_fp64": 1.4730736150433352e-10,
+        "p50_abs_delta": 3.337860107421875e-06,
+        "p95_abs_delta": 3.93986701965332e-05,
+        "p99_abs_delta": 5.7220458984375e-05,
+        "signed_mean_delta": -4.810076860482232e-07,
+        "tokens": 114
+      },
+      "limits": {
+        "max_abs_delta": 0.2,
+        "mean_abs_delta": 0.02,
+        "mean_pointwise_k3_fp64": 0.002,
+        "p99_abs_delta": 0.1
+      },
+      "margin_below_limit": {
+        "max_abs_delta": 0.19990272521972657,
+        "mean_abs_delta": 0.019990440200475093,
+        "mean_pointwise_k3_fp64": 0.0019999998526926384,
+        "p99_abs_delta": 0.09994277954101563
+      },
+      "case_metrics": [
+        {
+          "case_id": "code",
+          "tokens": 22,
+          "mean_abs_delta": 6.622550162402066e-06,
+          "p99_abs_delta": 1.9073486328125e-05,
+          "max_abs_delta": 1.9073486328125e-05,
+          "mean_pointwise_k3_fp64": 4.2224165520659684e-11,
+          "failures": []
+        },
+        {
+          "case_id": "english",
+          "tokens": 30,
+          "mean_abs_delta": 1.1393076662595074e-05,
+          "p99_abs_delta": 4.4345855712890625e-05,
+          "max_abs_delta": 4.4345855712890625e-05,
+          "mean_pointwise_k3_fp64": 1.5583262474260862e-10,
+          "failures": []
+        },
+        {
+          "case_id": "finnish",
+          "tokens": 24,
+          "mean_abs_delta": 8.27806070446968e-06,
+          "p99_abs_delta": 2.574920654296875e-05,
+          "max_abs_delta": 2.574920654296875e-05,
+          "mean_pointwise_k3_fp64": 6.020741012780931e-11,
+          "failures": []
+        },
+        {
+          "case_id": "math",
+          "tokens": 38,
+          "mean_abs_delta": 1.0622507512667462e-05,
+          "p99_abs_delta": 9.72747802734375e-05,
+          "max_abs_delta": 9.72747802734375e-05,
+          "mean_pointwise_k3_fp64": 2.564250259129954e-10,
+          "failures": []
+        }
+      ],
+      "engine_pairs_checked": 4,
+      "all_engine_pairs_passed": true,
+      "failures": []
+    },
+    "reloaded": {
+      "status": "passed",
+      "mode": "fixed_score",
+      "identity": {
+        "chat_template": "sha256:a6a5630487a13d3a904f4b2e48ed69d4b5af03861593f45eb2bfdb9e3baff01c",
+        "checkpoint": "sha256:279c41af685da0c0bec09c6d0c2a25d43b474e5ff2dc406185b70ace696ccd7b",
+        "inputs": "sha256:c39a2eca849ec3a9eb29bfe55ab693ca5d30367b9c94e374ba6804fd7aa11ede",
+        "policy_version": 1,
+        "tokenizer": "sha256:20e0551af1dbe824aa81b601a6c5909b5170004f529ee0e56dde33416a0f4055"
+      },
+      "probe_spec": "sha256:9d98875ac554f1af725cd2eab6430144c3aa5b0c8b4076277c807e3ebb2bd926",
+      "input_pins": {
+        "probes": "sha256:70fe2d36c8b62f3c8011f0f32a98f278efb5e38f51117559a6e81db119c4cd56",
+        "sampler": "sha256:974ddcf6a697a3ac878df42c2ca00a268f6e5f5c75bef592f7e70bae7241a5c6",
+        "tolerance": "sha256:59e64a731988a5c9650189502c62e42f66c0139fb2a61c519227238422b181c4",
+        "trainer": "sha256:56bc20cc3c5dbfa6c0a3620e66034b34ada71fdb4d0f3c6fad6ecf067728179a"
+      },
+      "metrics": {
+        "importance_ratio_max": 1.0000743893634312,
+        "importance_ratio_mean": 1.0000005006931967,
+        "importance_ratio_min": 0.9999487413192643,
+        "importance_ratio_population_std": 1.69677373446003e-05,
+        "max_abs_delta": 7.43865966796875e-05,
+        "mean_abs_delta": 9.865170189489921e-06,
+        "mean_pointwise_k3_fp64": 1.440756153738454e-10,
+        "p50_abs_delta": 3.814697265625e-06,
+        "p95_abs_delta": 4.1961669921875e-05,
+        "p99_abs_delta": 6.449222564697266e-05,
+        "signed_mean_delta": 5.005491211226112e-07,
+        "tokens": 114
+      },
+      "limits": {
+        "max_abs_delta": 0.2,
+        "mean_abs_delta": 0.02,
+        "mean_pointwise_k3_fp64": 0.002,
+        "p99_abs_delta": 0.1
+      },
+      "margin_below_limit": {
+        "max_abs_delta": 0.19992561340332032,
+        "mean_abs_delta": 0.01999013482981051,
+        "mean_pointwise_k3_fp64": 0.0019999998559243845,
+        "p99_abs_delta": 0.09993550777435303
+      },
+      "case_metrics": [
+        {
+          "case_id": "code",
+          "tokens": 22,
+          "mean_abs_delta": 9.301372549750589e-06,
+          "p99_abs_delta": 4.1961669921875e-05,
+          "max_abs_delta": 4.1961669921875e-05,
+          "mean_pointwise_k3_fp64": 7.93957495467166e-11,
+          "failures": []
+        },
+        {
+          "case_id": "english",
+          "tokens": 30,
+          "mean_abs_delta": 8.315348532050848e-06,
+          "p99_abs_delta": 5.125999450683594e-05,
+          "max_abs_delta": 5.125999450683594e-05,
+          "mean_pointwise_k3_fp64": 1.0583884337545188e-10,
+          "failures": []
+        },
+        {
+          "case_id": "finnish",
+          "tokens": 24,
+          "mean_abs_delta": 1.3417564332485199e-05,
+          "p99_abs_delta": 7.43865966796875e-05,
+          "max_abs_delta": 7.43865966796875e-05,
+          "mean_pointwise_k3_fp64": 2.3727620562092554e-10,
+          "failures": []
+        },
+        {
+          "case_id": "math",
+          "tokens": 38,
+          "mean_abs_delta": 9.171505409635996e-06,
+          "p99_abs_delta": 6.449222564697266e-05,
+          "max_abs_delta": 6.449222564697266e-05,
+          "mean_pointwise_k3_fp64": 1.5284524806381168e-10,
+          "failures": []
+        }
+      ],
+      "engine_pairs_checked": 4,
+      "all_engine_pairs_passed": true,
+      "failures": []
+    },
+    "rollout": {
+      "status": "passed",
+      "mode": "rollout",
+      "identity": {
+        "chat_template": "sha256:a6a5630487a13d3a904f4b2e48ed69d4b5af03861593f45eb2bfdb9e3baff01c",
+        "checkpoint": "sha256:279c41af685da0c0bec09c6d0c2a25d43b474e5ff2dc406185b70ace696ccd7b",
+        "inputs": "sha256:a1843c0f39b0b984d7b482fc1329268f2fe628ec43d511956f1f16fb7c8bab1b",
+        "policy_version": 1,
+        "tokenizer": "sha256:20e0551af1dbe824aa81b601a6c5909b5170004f529ee0e56dde33416a0f4055"
+      },
+      "probe_spec": "sha256:d8e1a7daba17dd414e3a784a58bc8a4bf471c57519610346970d7de5905b4fdd",
+      "input_pins": {
+        "probes": "sha256:9eca7486868a6bc7b4a1bc30a162836d87c584022186292e5cc00884e5dc754b",
+        "sampler": "sha256:bedf3c1d94d239af2146af46dc34d12d2bcb0b3bf613aa15269febed690b4e1c",
+        "tolerance": "sha256:80007d140eec88ebc0cda89547941bbe052b2f8b4c9d1246d40bb474176d5b57",
+        "trainer": "sha256:065c3787953e5b4f9de40beaa42417aab30a6fea9f5ec94b041ec76561de36ca"
+      },
+      "metrics": {
+        "importance_ratio_max": 1.000043869980814,
+        "importance_ratio_mean": 0.9999975309054836,
+        "importance_ratio_min": 0.9998216788039469,
+        "importance_ratio_population_std": 1.9602957952723727e-05,
+        "max_abs_delta": 0.00017833709716796875,
+        "mean_abs_delta": 6.1995954538929254e-06,
+        "mean_sampled_action_k3_fp64": 1.9520206103577983e-10,
+        "p50_abs_delta": 7.190392352640629e-07,
+        "p95_abs_delta": 4.2438507080078125e-05,
+        "p99_abs_delta": 5.1021575927734375e-05,
+        "signed_mean_delta": -2.469289718476375e-06,
+        "tokens": 128
+      },
+      "limits": {
+        "max_abs_delta": 0.2,
+        "mean_abs_delta": 0.02,
+        "mean_sampled_action_k3_fp64": 0.002,
+        "p99_abs_delta": 0.1
+      },
+      "margin_below_limit": {
+        "max_abs_delta": 0.19982166290283204,
+        "mean_abs_delta": 0.019993800404546107,
+        "mean_sampled_action_k3_fp64": 0.001999999804797939,
+        "p99_abs_delta": 0.09994897842407227
+      },
+      "case_metrics": [
+        {
+          "case_id": "code",
+          "tokens": 32,
+          "mean_abs_delta": 1.0562297120486619e-05,
+          "p99_abs_delta": 4.601478576660156e-05,
+          "max_abs_delta": 4.601478576660156e-05,
+          "mean_sampled_action_k3_fp64": 1.667417368545453e-10,
+          "failures": []
+        },
+        {
+          "case_id": "english",
+          "tokens": 32,
+          "mean_abs_delta": 1.0183862286794465e-05,
+          "p99_abs_delta": 0.00017833709716796875,
+          "max_abs_delta": 0.00017833709716796875,
+          "mean_sampled_action_k3_fp64": 5.553927774834821e-10,
+          "failures": []
+        },
+        {
+          "case_id": "finnish",
+          "tokens": 32,
+          "mean_abs_delta": 2.1533377321247826e-06,
+          "p99_abs_delta": 5.1021575927734375e-05,
+          "max_abs_delta": 5.1021575927734375e-05,
+          "mean_sampled_action_k3_fp64": 4.105308051756572e-11,
+          "failures": []
+        },
+        {
+          "case_id": "math",
+          "tokens": 32,
+          "mean_abs_delta": 1.8988846761658351e-06,
+          "p99_abs_delta": 3.3020973205566406e-05,
+          "max_abs_delta": 3.3020973205566406e-05,
+          "mean_sampled_action_k3_fp64": 1.7620649287526164e-11,
+          "failures": []
+        }
+      ],
+      "engine_pairs_checked": 4,
+      "all_engine_pairs_passed": true,
+      "failures": []
+    }
+  },
+  "reload": {
+    "after": "reloaded",
+    "before": "fixed",
+    "changed_score_tokens": 96,
+    "load_receipts": "fresh"
+  },
+  "native_token_export_records_exactly_joined": 12,
+  "evidence": {
+    "collection_entries_verified": 236,
+    "collection_archive_sha256": "cf37724452dd0fb4eadf10ada74f562229af2b34df599f29f4f9f6978e2531dc",
+    "collection_manifest_sha256": "2a9dea7378a944d5f571a7f821de2e32492a557eeb31ed24a75c7953bc0fd301",
+    "source_manifest_sha256": "03b4ed9961b281c3c3e74323126e7d96e1901c988fe5344e5d4cc6b255fb6d84",
+    "runtime_binding_sha256": "3f5dfa2491818d86fbfaab2025ad7f1eef5ef3e9d56f7c3052364ba03d3d671f",
+    "runtime_receipt_sha256": "e00096dd5747a992b269966b57f80031d774a13b1de5e4710519672e590c897d",
+    "runtime_wrapper_sha256": "8d0050a5fb4961b85811ffce7aad5512551d96ed190cc2f6f8dbb08c44cb19a7",
+    "effective_configs_sha256": "e8f73d4419f6f1490edc105e5812b540857ebcd8bb0755066555eec254274902",
+    "processes_sha256": "7f9b1c50c9d993c652a248e17a78342564df966b8d87f6f0666f3d38a749af92",
+    "terminal_sha256": "dee2a2946ba654fb073edd3071f5cec7803ec2288e86089666d90c6599252bc5",
+    "request_file_sha256": "534cb1f58df4f933588eb8d14f61d42969b468cafcd254c319b1bdbd27e8c6ef",
+    "request_serialized_no_newline_sha256": "b8fd8e72cf3e874326408006f4e6f13c83e88370a4a25e7e6159063e2c706009",
+    "parity_bundle_sha256": "fc6a14194a399ba806635d034d46a49781a29dd1bab9da9d9f180a535d1f4de1",
+    "parity_report_sha256": "37189a32f4efabb94c096abe3ad1db14e51879fd8dae9ede16df6a6eecff2c12",
+    "independent_audit_sha256": "27c86327015a00beac84a63cdd02969192783d8614d15e5769c273d11e288bd6",
+    "independent_review_manifest_sha256": "1cc757d2d6262a105b0962efc6fc983a535fc40ea0005e3afb3b7630a08c9af1",
+    "independent_review_text_sha256": "bfcb28beb96e40f79a07320c488fd5fbfd6c161b0ddb0fc53e6653ed85db803b"
+  },
+  "independent_review": {
+    "status": "ACCEPTED_SCOPED_FP32_PARITY",
+    "replayed_with_hub_collect_and_check": true,
+    "report_byte_identical": true,
+    "all_original_limits_retained": true,
+    "all_phases_cases_engines_pass": true,
+    "native_and_scheduler_closure_accepted": true,
+    "site_calls_by_reviewer": false,
+    "producer_authenticated": false
+  },
+  "prior_failed_attempt": {
+    "step": "69509.1",
+    "state": "FAILED",
+    "exit_code": {
+      "status": 1,
+      "signal": 0
+    },
+    "failure": "Optional flash-only attention observer rejected the eager FP32 trainer: Selected layers do not use the expected native attention interface.",
+    "original_failure_preserved": true,
+    "collection_entries": 56,
+    "collection_archive_sha256": "3f14dbb6e6e5737008a52b955bb2586a801bdc705d0a60f239d66fc0e0866a75",
+    "terminal_sha256": "f3c655b58af4021feea0902b3b7bff7c8d52d2d2f101c302dfadbbfb7707920c",
+    "correction": "Remove optional attention observer only; retain model computation, scientific inputs, cases and numerical limits. Use fresh output/cache locators.",
+    "retry_review_sha256": "1c31f346d5fd8562e2f1609fa21b2263d3a8c5b9bc915ab3ddff54340124b74c"
+  },
+  "earlier_bf16_failures_changed": false,
+  "raw_attention_tensor_equality_verified": false,
+  "raw_hidden_tensor_equality_verified": false,
+  "ordinary_rl_completion_verified": false,
+  "remaining": [
+    "Ordinary nonzero-learning-rate RL with request-drain shutdown and native/scheduler completion.",
+    "Final checkpoint audit, exact sampler readback, and retention evaluation."
+  ],
+  "limitations": [
+    "Sparse short-context probes do not establish 64K operation, sustained stability, full training or release quality.",
+    "The hidden-vector flag remains enabled, but this compact collection has no raw hidden tensor binaries; no internal-activation equality is claimed.",
+    "Source/runtime facts are producer assertions checked against retained hashes, not authenticated execution attestation.",
+    "Fixed-score k3 is pointwise and rollout k3 is an empirical sampled-action diagnostic; neither is exact distribution KL.",
+    "Raw samples, commands and private runtime paths remain outside Git."
+  ]
+}
