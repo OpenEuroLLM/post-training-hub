@@ -2,7 +2,7 @@
 
 `./hub prime-rl postrun` audits, reloads (when applicable), and evaluates the final export from a completed native Prime-RL diagnostic attempt into a fresh evidence directory.
 
-> **Current status:** The CLI and its runtime adapter pass focused CPU tests; four fresh Terra/Luna workflow trials have passed independent review. **This new CLI is not yet GPU-qualified.** Do not confuse it with the earlier bounded TensorWave FP32 diagnostic, which ran through the underlying postrun service rather than this command. LUMI remains paused—do not connect or run work there. Even a passing postrun produces `UNQUALIFIED_DIAGNOSTIC` evidence and does not qualify a recipe or release.
+> **Current status:** The earlier bounded TensorWave FP32 diagnostic completed through the underlying postrun service. The new CLI passed checkpoint audit on a compute node, but stopped during sampler readback; evaluation never launched. Local reproduction identified a verifier incompatibility with Prime’s split package layout. The fix is being tested locally; see the [TensorWave ledger](../qualification/prime_rl/tensorwave/README.md). The next site attempt needs a fresh output directory, without retraining. LUMI remains paused. A passing postrun is diagnostic evidence, not production or release qualification.
 
 ## Before you run
 

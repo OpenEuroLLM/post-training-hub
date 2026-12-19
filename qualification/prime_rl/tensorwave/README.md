@@ -30,6 +30,17 @@ audit or evaluation ran, and its outputs cannot be promoted or reused for
 descendant training. See the [failure ledger](ordinary-native1d-failure-20261219.json).
 Earlier reload and fault-injection probes passed their own scopes. LUMI is paused.
 
+**Public postrun CLI:** The subsequent compute-node attempt (`69511`, Hub
+`4052c26`) passed checkpoint audit but stopped during sampler readback, before
+evaluation. Independent review verified the [retained failure and allocation
+release](public-cli-readback-failure-20261219.json). Local reproduction identifies
+a verifier incompatibility with Prime's split package layout; the correction is
+being tested locally. A site retry must use a fresh output directory and preserve
+the failed evidence, without retraining. The earlier [worker-launcher preflight
+failure](public-cli-preflight-20261219.json) also remains recorded. The new CLI is
+not yet GPU-qualified; the completed underlying-service diagnostic keeps its
+separate scope above.
+
 ## FP32 reference diagnostic (19 December)
 
 The assembled `2198155` [frozen CPU checks](fp32-final-cpu-20261219.json) and

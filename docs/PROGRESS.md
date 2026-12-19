@@ -4,18 +4,15 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
-The new [`hub prime-rl postrun` command](PRIME_RL_POSTRUN.md) assembles checkpoint
-audit, sampler readback and evaluation from an explicit completed diagnostic
-attempt, operator bindings and separate native evaluation options. It derives
-checkpoint and update identities, shows progress on stderr and preserves failed
-outputs for a fresh retry without retraining. Its CLI and assembly have focused
-CPU tests, and the runtime adapter now verifies the inner interpreter/native
-source and retains their proof through final publication. Four fresh Terra/Luna
-workflow trials passed independent review at their frozen source; actual GPU
-qualification of this new command remains pending. The earlier TensorWave
-result below belongs to the underlying service, not this CLI. [Neon authored the
-human guide](reviews/postrun-cli-neon-20261219.json); detailed bindings remain in
-the integration reference.
+The [`hub prime-rl postrun` command](PRIME_RL_POSTRUN.md) passed checkpoint audit
+on TensorWave, but sampler readback stopped at a runtime source check; evaluation
+never launched. Independent review verified the retained failure packet and
+allocation release. Local reproduction identifies a verifier incompatibility with
+Prime's split package layout; a narrow correction and regression tests are in
+progress. The [failure ledger](../qualification/prime_rl/tensorwave/public-cli-readback-failure-20261219.json)
+retains the exact source and evidence. This new CLI remains unqualified on GPUs;
+the earlier bounded FP32 diagnostic below completed through the underlying service.
+LUMI remains paused, reaffirmed by Jonathan on 19 December.
 
 The [runtime review](reviews/postrun-runtime-20261219.json) records **570 passing
 CPU tests** at `d5215ed`, with full coverage of **963 statements and 248 branches**
@@ -45,14 +42,14 @@ now passes **619 combined CPU tests** with full coverage of **1,061 statements
 and 280 branches**, plus **40 independent checks**. It declares worker identity
 separately, checks it before and after execution, and preserves failures without
 claiming the native tool ran when container startup failed. Opus accepted the
-initial approach and the follow-up corrections with no blockers. The original failed preflight remains recorded;
-this correction has not yet run on a compute node.
+initial approach and the follow-up corrections with no blockers. The original failed preflight remains recorded. The later `4052c26` attempt passed
+worker preflight and checkpoint audit before the separate readback failure above.
 
 The [preparation progress follow-up](reviews/postrun-preparation-progress-20261219.json)
 adds three stderr messages before slow runtime and checkpoint checks. It passes
 472 focused tests with complete entrypoint coverage and two independent failure
 checks. Verification logic, runtime commands and JSON results are unchanged;
-the running TensorWave candidate remains frozen at `4052c26`.
+the completed TensorWave attempt used the frozen `4052c26` candidate.
 
 The preceding [progress review](reviews/postrun-stage-progress-20261219.json)
 passed 119 focused tests with full module coverage and 12 independent cases,

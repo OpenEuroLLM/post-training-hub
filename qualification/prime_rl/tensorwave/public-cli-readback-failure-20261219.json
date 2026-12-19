@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "kind": "public_prime_rl_postrun_compute_node_attempt",
+  "date_utc": "2026-12-19",
+  "status": "checkpoint_audit_passed_readback_bootstrap_failed",
+  "hub_commit": "4052c262b594d76435ceffad8c9832fb810629ae",
+  "full_hub_cpu_qualification_commit": "be399d54444512fb567d61fd217448c40a7b7e07",
+  "native_prime_commit": "2198155f5e3e4fb9a28d822bcbfa19f8ac834304",
+  "evaluator_commit": "a9ddeebe5b03e104ace2aa57274496280d614040",
+  "site": "tensorwave",
+  "lumi_access": false,
+  "new_training": false,
+  "simulation": false,
+  "public_cli_invoked": true,
+  "controller_exit_code": 2,
+  "classification": "UNQUALIFIED_DIAGNOSTIC",
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "device_identity_verified": false,
+  "runtime_model_verified": false,
+  "authoritative_combined_result_present": false,
+  "retained_previous_preflight": "public-cli-preflight-20261219.json",
+  "earlier_service_diagnostic": "fp32-end-to-end-20261219.json",
+  "inputs": {
+    "profile": {
+      "sha256": "4f7cf7a9d7724decfb1b2f6ff1a7e26d019abc96014b658f3b1f69c26b9f7bcb",
+      "bytes": 1145963
+    },
+    "evaluation_options": {
+      "sha256": "b4f52ccefa1ea17727d2c073974e13ba9f7efa3876d5e256417b6f70cbfcc1c2",
+      "bytes": 291
+    },
+    "selected_export_identity": "sha256:903f8054cab3ce096398e09a1104063e63d2f6435fbda4beb4841970206c6b3b",
+    "retained_optimizer_updates": 7,
+    "config_sha256": "sha256:c40886e8a8eccfee170cd196fbb6609a1996366f95855ed60baa051520a86d69",
+    "decision_sha256": "sha256:56cd2f874bd9c99a11c6ff2e8d075b5450cfed54a38f6a5ae8ea589093de5e25",
+    "training_supervisor_sha256": "sha256:cc445713bee0f79aeff5818fc9027c31b2b376f0b83db2f3c3d9c4371f11497d",
+    "training_receipt_sha256": "sha256:75e5b0f49c0dde8839fafa3fc47f6aa49d14ae0037d7ea546e3cb39a554b1f37"
+  },
+  "preflight": {
+    "step": "69511.0",
+    "state": "COMPLETED",
+    "exit_code": 0,
+    "scope": "Worker launcher, container/interpreter/source/mount bindings and one scalar GPU operation in each native runtime; no native sampler or evaluator model execution.",
+    "scalar_gpu_stages": [
+      "readback",
+      "evaluation"
+    ],
+    "reported_devices_per_stage": 1,
+    "reported_gfx_architecture": "gfx942",
+    "reported_device_bytes": 274861129728,
+    "evaluator_device_name": "",
+    "worker_launcher_sha256": "70056674ae640d197bd209804e730982da62363d7258221e026522dd14f806b3",
+    "worker_launcher_checked_before_and_after": true
+  },
+  "checkpoint_audit": {
+    "step": "69511.1",
+    "state": "COMPLETED",
+    "exit_code": 0,
+    "service_validation_passed": true,
+    "native_step_start_utc": "2026-12-19T12:34:54Z",
+    "native_step_end_utc": "2026-12-19T12:44:10Z",
+    "report": {
+      "sha256": "d39692c3b06aee993901b6d43244ac769c7c73ec4c36b0a5724bb3c35afe9a38",
+      "bytes": 154552
+    },
+    "tensor_records": {
+      "sha256": "656ef5019881e1f27d2242d95e2364e676e594c4e4a5d6a9d5ed02922e2b5ca5",
+      "bytes": 585853
+    },
+    "independent_record_recomputation": {
+      "tensor_records": 1197,
+      "model_tensors": 399,
+      "model_elements": 9093567488,
+      "moment_tensors": 798,
+      "moment_elements": 18187134976,
+      "model_moment_chunks_summed_from_records": 4788,
+      "auditor_reported_total_tensor_chunks": 5187,
+      "total_minus_model_moment_chunks": 399,
+      "full_metadata_chunk_geometry_independently_revalidated": false,
+      "optimizer_step_counters": 399,
+      "all_optimizer_steps": 7,
+      "audit_report_byte_identical_to_retained": true,
+      "tensor_record_sha256": "656ef5019881e1f27d2242d95e2364e676e594c4e4a5d6a9d5ed02922e2b5ca5",
+      "export_model_identity": "sha256:903f8054cab3ce096398e09a1104063e63d2f6435fbda4beb4841970206c6b3b"
+    },
+    "optimizer_counter_records": 423,
+    "full_checkpoint_stable_marker_present": false,
+    "scope": "The native auditor loaded checkpoint tensors on site. Independent review recomputed retained record counts, shapes, finiteness/equality flags and hashes, counter coverage and storage ranges; it did not reload or rehash the checkpoint payload locally."
+  },
+  "readback": {
+    "step": "69511.2",
+    "state": "FAILED",
+    "adapter_exit_code": 2,
+    "runtime_exit_code": 2,
+    "failure_attribution": "runtime_process",
+    "native_outcome_verified": false,
+    "error": "Native postrun runtime: Native namespace differs from its selected owner source.",
+    "successful_runtime_report_present": false,
+    "native_readback_report_present": false
+  },
+  "evaluation": {
+    "launched": false,
+    "report_present": false
+  },
+  "diagnosis": {
+    "scope": "Local reproduction from pinned native source and explicit retained import paths; the failed container did not retain its import-chain report.",
+    "finding": "Prime deliberately splits prime_rl and prime_rl.utils between src and packages/prime-rl-configs/src. The generic import-chain check accepts both pinned contributions, but the selected-owner check requires one physical root and reproduces the exact failure.",
+    "report": {
+      "sha256": "bf79301b861df5f797082c1c4bbebe735beaa488fb518b86c375b19e2f298444",
+      "bytes": 5732
+    },
+    "actual_container_import_chain_captured": false,
+    "fix_gpu_qualified": false
+  },
+  "allocation": {
+    "job_id": "69511",
+    "state": "CANCELLED by owner",
+    "cancelled_at_utc": "2026-12-19T13:01:18Z",
+    "batch_and_extern_terminal_at_utc": "2026-12-19T13:01:19Z",
+    "owned_queue_empty_observed_at_utc": "2026-12-19T13:01:22.284879Z",
+    "release_returncode": 0,
+    "all_recorded_steps_terminal": true,
+    "scope": "Recorded Slurm terminal/cgroup observations and queue state; no new node process inspection by reviewer."
+  },
+  "independent_review": {
+    "verdict": "accepted_evidence_for_partial_execution_with_preserved_failure",
+    "remote_calls": false,
+    "gpu_use": false,
+    "receipt": {
+      "sha256": "037e3fb366c8916f0e8976ea083188084f5e7d53940851a850a36e899ba99265",
+      "bytes": 18638
+    },
+    "script": {
+      "sha256": "f43e5265efa4e2e19e3f7268213b54f3273c32ff44a0c73b2eb8e2674f7f33e3",
+      "bytes": 18691
+    },
+    "profile_review": {
+      "sha256": "1fcdc805103d1cb4a258573296ce269cc1aa2bf8465bfc23d06edd5a704c8bcb",
+      "bytes": 10134
+    },
+    "hub_files_verified_against_frozen_git": 1115,
+    "terminal_archive": {
+      "sha256": "58a280b15e395d82a22cd5f11e59d662cf54f045522d97eae02a78024d8f905c",
+      "bytes": 1480567
+    },
+    "archive_integrity_verified": true,
+    "archive_files": 80,
+    "archive_directories": 24,
+    "archive_payload_bytes": 6465735,
+    "missing_requested_paths": [],
+    "unsupported_entries": [],
+    "excluded_payloads": [
+      "Runtime scratch home/cache/tmp directories",
+      "Hub source retained in the separate frozen source archive"
+    ],
+    "harness_correction": "The first reviewer assertion incorrectly equated model/moment-only record chunks with all metadata tensor chunks. It stopped before report publication; the corrected audit distinguishes independently summed record counts from the native auditor's total and does not claim independent metadata geometry validation."
+  },
+  "evidence": {
+    "public-cli-controller/invocation.json": {
+      "sha256": "db94bbe20de2cf8be67790c5ee53afb16e2d9a49331ee375f3650ba5ce325091",
+      "bytes": 1425
+    },
+    "public-cli-controller/exit.json": {
+      "sha256": "8c6d01c51b9a7ec2f6cbb528a66dccc976e8df32879eab3324b4d3f31091533d",
+      "bytes": 170
+    },
+    "preflight-v2-worker-01/worker/worker-result.json": {
+      "sha256": "a4b1d095ea3ef413704f7cad7d5801d553fc49c5f0772d12e4e82e0d7947e9ce",
+      "bytes": 6870
+    },
+    "allocation/release.json": {
+      "sha256": "5debf6099e1d87bf0618a95ce2bbb1049a66989137762f85364ed5d248f4120d",
+      "bytes": 3917
+    },
+    "outputs/postrun-01/inputs.json": {
+      "sha256": "ccafa1c160ab99d3cbc604d00180b656a51a6e5967458b1f0b4ef8bbcdc12b61",
+      "bytes": 2377629
+    },
+    "outputs/postrun-01/jobs.json": {
+      "sha256": "071bc5dd51aa9ccc1a5680ce6f96710d1c857ba67b025ee710a9fe35dbd9047c",
+      "bytes": 45525
+    },
+    "outputs/postrun-01/postrun/handoff.json": {
+      "sha256": "0e216ac6b628141dac4ec90e2dd9a87042551a3d972c42d8e00ff566cb54799b",
+      "bytes": 908
+    },
+    "outputs/postrun-01/execution/audit/receipt.json": {
+      "sha256": "8cdc4342b6eea71bb589fe47ee97da77c8d218b59c1c37e81fd7c7ed68b18248",
+      "bytes": 20091
+    },
+    "outputs/postrun-01/execution/audit/terminal.json": {
+      "sha256": "6352c1e9b1815b93c4b028eb3fff2ef91cab50b5124aedbe4cb4375b6f474ce3",
+      "bytes": 385
+    },
+    "outputs/postrun-01/execution/audit/runtime-verification.json": {
+      "sha256": "a309141395808042bef85c7a0f60b0c33a1c3b3539bf407a8cfb2c5a35bc3bd1",
+      "bytes": 416
+    },
+    "outputs/postrun-01/execution/audit/runtime/runtime.json": {
+      "sha256": "6762d5c5ee3215ee5ed8e3f0dfd1b28ff4e7f53fd89aa9406c7b864ae0486c75",
+      "bytes": 4324
+    },
+    "outputs/postrun-01/execution/readback/receipt.json": {
+      "sha256": "bf0ea832880dcc1226cee9bc82a881619e11ddbb334d436ee7497887f14dcb0d",
+      "bytes": 20152
+    },
+    "outputs/postrun-01/execution/readback/terminal.json": {
+      "sha256": "3b00dc1f854940dfa9f1d089c87beadf38cc688f98e05ef013e11b99e5d514ce",
+      "bytes": 382
+    },
+    "outputs/postrun-01/execution/readback/failure.json": {
+      "sha256": "c04985cdb4cc6727919d2be408951304fea8973ddea6b3404e74a7fbbdb9de16",
+      "bytes": 895
+    },
+    "outputs/postrun-01/execution/readback/runtime/exit.json": {
+      "sha256": "b06a2987fa17960be79f8648725fc38e5ce8e5f33f8169c3f26de7e849da5fb8",
+      "bytes": 287
+    }
+  },
+  "next_step": "Review the bounded namespace compatibility correction locally, then retry the public CLI into a fresh output without retraining. Retain this failure and the earlier launcher preflight unchanged.",
+  "limits": [
+    "No new full CPU qualification is claimed for the site commit.",
+    "No inference/readback model ran through the native owner; no evaluation or authoritative combined result exists.",
+    "Tensor and optimizer conclusions are independently recomputed from retained auditor records and compared with the prior exact report; the large checkpoint was not copied or rehashed locally.",
+    "Model/moment records sum to 4,788 saved chunks; the auditor reports 5,187 total chunks. The 399-chunk difference is consistent with 399 optimizer-step tensors. Checkpoint metadata/chunk geometry is not retained locally, so full chunk coverage was not independently revalidated.",
+    "Preflight host mount stat comparisons were executed by the frozen probe but host-stat records were not separately retained for local remeasurement.",
+    "The scalar evaluator device name remains empty and device identity remains unverified.",
+    "Final report preserves the earlier numerical parity failures and release/reuse prohibition."
+  ]
+}
