@@ -4,6 +4,15 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+The connected TensorWave trial now passes its [actual-container CPU preflight](reviews/sft-parent-semantics-20261219.json):
+current native imports and configurations, tokenizer probes and four real reward
+rows with local FastText/Punkt resources. Independent review checked 475 evidence
+predicates. Two private observer failures remain retained. The selected SFT
+export requires `supervise` annotations for HF assistant masks; current Prime-RL
+uses sampled-completion masks. This export-consumer gap is tracked as PT-13.
+The connected GPU smoke and ordinary training-to-evaluation result remain pending.
+**LUMI remains paused.**
+
 The ordinary [prepare → run → postrun workflow](PRIME_RL_POSTRUN.md) now
 requires Hub's accepted training record independently of native completion.
 Failed, unfinished or changed evidence cannot enter postrun. Allocation refusal

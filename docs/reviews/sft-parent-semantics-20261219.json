@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "kind": "selected_sft_parent_consumer_semantics",
+  "date_utc": "2026-12-19",
+  "status": "accepted_for_bounded_raw_token_smoke_and_sampled_mask_rl_scope",
+  "hub_candidate": "ef4382066a1a2c4305aaa7858ae4897494b083c3",
+  "native_candidate": "e17d962d3cbc5c0ddb789415fb3b93dae160540c",
+  "scope": "Actual-container CPU metadata, tokenizer, native configuration/import and real reward-resource checks for these two identified artifacts. No policy model was loaded and no numerical parity was measured. Two failed private observer attempts remain retained; the corrected third attempt passed and was independently joined to the scoped semantic review.",
+  "parents": {
+    "A": {
+      "role": "released Prelude v0.1",
+      "metadata_sha256": {
+        "chat_template.jinja": "9c0479e87a6a3445c3b2a0c11827a3fa2604175874f297aca9efa92101a8cd56",
+        "config.json": "d77003e1282ad033e557dd0ea1d04ca0412ae66ad874e7f96bd813d218501c87",
+        "generation_config.json": "64cda63f60dd51c70d2695edd894b283fa779d12fb282cd17a97e654f874e7e2",
+        "tokenizer.json": "5123f74b254340ffadc9218925030916e47058178967cdd7110b39b848db23fd",
+        "tokenizer_config.json": "78ee919338af24a1d01e5f21e3ad542f102a90c99a017de7404abff063ae4fd8"
+      },
+      "weights_sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847",
+      "tensor_count": 399,
+      "storage_dtypes": {
+        "BF16": 399
+      }
+    },
+    "B": {
+      "role": "retained four-update SFT continuation export selected as the new RL parent",
+      "metadata_sha256": {
+        "chat_template.jinja": "b60c00f0bd5b3b81a24fa7fd653a33cea6f1ac6b69c401c163abbfa5fe28068f",
+        "config.json": "3dc8656910bdb4325cfc9423c7328f5eb4f6123d04ae604a3c5cec3283d050b2",
+        "generation_config.json": "d76521138a1adffd9342261af53bbd6126190ac7174e9689cefdf7ffac356010",
+        "tokenizer.json": "5123f74b254340ffadc9218925030916e47058178967cdd7110b39b848db23fd",
+        "tokenizer_config.json": "075cbf3675c0087d1d2c36cd9cde3d96cd5c6e37527428447d16a4a233920347"
+      },
+      "weights_sha256": "a8f4ac8771a85f52dfd2a778cff817c7b43e252c706df236ae3bf42c6c1a8596",
+      "tensor_count": 399,
+      "storage_dtypes": {
+        "BF16": 399
+      }
+    }
+  },
+  "runtime_versions": {
+    "torch": "2.11.0+rocm7.2",
+    "transformers": "5.14.1",
+    "vllm": "0.26.0+rocm722",
+    "triton": "3.6.0",
+    "tokenizers": "0.22.2"
+  },
+  "observations": {
+    "normalized_model_config_differences": [
+      "artifact path",
+      "use_cache: A=true, B=false"
+    ],
+    "other_metadata_differences": [
+      "A has redundant torch_dtype=bfloat16; both declare dtype=bfloat16.",
+      "Stored Transformers version differs; current normalized model configuration has no further difference.",
+      "Tokenizer classes differ: LlamaTokenizer versus TokenizersBackend; tokenizer.json bytes match."
+    ],
+    "raw_probe_token_ids_equal": true,
+    "fixed_compared_tokens": [
+      30,
+      24,
+      38,
+      22
+    ],
+    "rendered_chat_token_cases_equal": 8,
+    "assistant_mask_cases": [
+      {
+        "case": "completed assistant without supervise",
+        "A_tokens": 9,
+        "B_tokens": 0
+      },
+      {
+        "case": "completed assistant with supervise=true",
+        "A_tokens": 9,
+        "B_tokens": 9
+      },
+      {
+        "case": "tested mixed-turn history with final assistant supervise=true",
+        "A_tokens": 10,
+        "B_tokens": 10
+      }
+    ],
+    "template_difference": "A marks assistant bodies after the last user query; B marks them only when message.supervise is truthy. The observed rendered token IDs match, but assistant-target semantics do not."
+  },
+  "consumer_disposition": {
+    "raw_token_smoke": "Uses explicit token IDs and comparison masks with the selected tokenizer; it does not obtain loss masks from HF generation blocks.",
+    "ordinary_grpo": "DefaultRenderer requests token IDs with return_dict=false. Verifiers marks generated completion tokens; trace_to_samples transfers those masks to TrainingSample.mask and trainer loss_mask. It does not consume HF assistant masks.",
+    "generic_assistant_only_sft": "This selected export requires supervision annotations for HF assistant masks. Unannotated role/content messages can produce zero supervised targets; downstream failure behavior depends on the consumer.",
+    "cache": "Native training forces use_cache=false. The observed pinned vLLM Transformers Base forward explicitly passes use_cache=False, so the serialized A/B flag does not change that selected HF forward. This does not disable vLLM paged KV caching or qualify other inference backends.",
+    "parent_modified": false
+  },
+  "source_pins": {
+    "prime_rl_revision": "e17d962d3cbc5c0ddb789415fb3b93dae160540c",
+    "renderers_revision": "bdb96b0c84a307e2b71c6a366c9d718c3ac7fe78",
+    "verifiers_revision": "1f457da17a0408ef062f2c11576e67d2cd66126a",
+    "native_and_dependency_files": {
+      "deps/renderers/renderers/default.py": "0870a6fb68183d175c0da64b961f7e40ab7fd075bdf26cd708c7a5ea2374210e",
+      "deps/verifiers/verifiers/clients/renderer_client.py": "0b7954a0164edb8bac2700c5903fb85111f3d2cd6ae10fa41b5ac90e3cc606c7",
+      "deps/verifiers/verifiers/v1/graph.py": "31f0c87d9c40145f56912a0cf26afb29277d23de5c42f4e0d480fbdcc587008a",
+      "deps/verifiers/verifiers/v1/trace.py": "711a01339027ac33ab218b41964a95217e9d5709084ba54e1aaef3b13fc0a943",
+      "src/prime_rl/orchestrator/trajectories.py": "b0ca503f1022b910a7caebf9b6375c4e5851d6a1ae5b7c5ed031152d2f78adc5",
+      "src/prime_rl/trainer/batch.py": "819a6012f434816c72f2160d1ce9f83a70fb5e16269728ec671774683a60ab25"
+    },
+    "vllm_model_executor_models_transformers_base_py": {
+      "sha256": "dcb271a875daa9f7d31493c6d528dca98e59e8d31f2fda3d2b9610deaf7330e1",
+      "observed_use_cache_override_line": 642
+    },
+    "vllm_model_executor_models_transformers_utils_py": {
+      "sha256": "3ff6e1c97d3e98a6658f27d17cef191eda2088402456bb9b2454309f17c60797"
+    }
+  },
+  "retained_observer_failures": [
+    {
+      "attempt": "cpu-01",
+      "result_sha256": "30754693ed6c7106fc99e9604486851e98d88f7e13c032ccd44140bd02ccffa0",
+      "result_bytes": 279287,
+      "status": "failed",
+      "error": "TypeError: Object of type BatchEncoding is not JSON serializable",
+      "cause": "The private observer assumed apply_chat_template returned a JSON-serializable list; current Transformers returned BatchEncoding.",
+      "completed_scope": "Metadata, normalized configuration and raw probe token checks.",
+      "correction": "Explicit return_dict=false in a fresh observer attempt; native DefaultRenderer already uses that setting."
+    },
+    {
+      "attempt": "cpu-02",
+      "result_sha256": "3c3b5ef2943d8a3bca0d3ef4bb151b321878ed1e13ce1bd7346ddcf04c8c4a5c",
+      "result_bytes": 308658,
+      "status": "failed",
+      "error": "ValueError: Unexpected reward implementation",
+      "cause": "The private observer reward-function selector did not match the installed environment.",
+      "completed_scope": "Metadata, token/rendering comparisons, assistant-mask cases and pinned vLLM cache-source inspection.",
+      "remaining": "This attempt did not complete resource/reward checks; the separate cpu-03 receipt completes them without rewriting either failure."
+    }
+  ],
+  "followup": {
+    "id": "PT-13",
+    "owner": "Native post-training export/template contract; Hub records supported consumers.",
+    "action": "Distinguish an annotated training template from the advertised default export contract, or require annotations and reject unsupported consumers. Any changed template becomes a new identified artifact; preserve this retained parent.",
+    "upstream_report_published": false
+  },
+  "limits": [
+    "These observations concern one retained SFT export, not all post-training exports or a general upstream defect.",
+    "The two failed observer attempts remain failed; completed individual checks do not establish a successful full preflight.",
+    "Actual GPU smoke, ordinary prepared-run completion, checkpoint audit, sampler readback and evaluation remain separate gates.",
+    "No general tokenizer, assistant-mask, cache, model-quality or release equivalence is claimed."
+  ],
+  "related_records": [
+    "../../qualification/tensorwave/release_continuation/RESULTS.md",
+    "prepared-run-integration-20261219.json",
+    "../qualifications/ef43820.json"
+  ],
+  "lumi_paused": true,
+  "completed_cpu_preflight": {
+    "attempt": "cpu-03",
+    "original_status": "passed_cpu_checks_pending_sampler_cache_review",
+    "result_sha256": "766312d23f7459db89bdf8c94b94bfeb666ca8f2d29b1d7021be4804f7c25dc4",
+    "result_bytes": 311019,
+    "independent_review_sha256": "8f5c8ef0b1f3600296b384aad3422dc6fccb164e33d510d806669ad37431c2da",
+    "independent_review_bytes": 24115,
+    "owned_module_origins": 172,
+    "real_reward_rows": 4,
+    "fasttext_and_punkt_loaded": true,
+    "gpu_execution": false,
+    "policy_numerical_measurements": false,
+    "semantic_review_join": "Scoped cache/mask disposition is separate; the original result status was not rewritten."
+  }
+}
