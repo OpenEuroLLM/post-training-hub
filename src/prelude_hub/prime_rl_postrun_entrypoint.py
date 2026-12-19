@@ -12,11 +12,11 @@ from pathlib import Path
 import re
 import tomllib
 
-from .config import fields, load_pinned_mapping
 from .errors import HubError
 from .execution import JobSpec, LocalBackend, Site, SlurmAllocationBackend, _bound
 from .execution_logs import fresh_directory, owned_path
-from .identity import bytes_digest, digest
+from .identity import bytes_digest, canonical_json, digest
+from .native_config_io import _pairs
 from .pinned_files import file_entry
 from . import prime_rl_postrun as service
 from .store import _read_regular
@@ -32,6 +32,18 @@ def _need(condition, message, location="postrun entrypoint"):
                        "Retain the original attempt; correct the named input and choose a fresh output directory.")
 
 
+def _fields(value, allowed, required, location):
+    _need(isinstance(value, dict), "Expected a mapping.", location)
+    _need(not (set(value) - allowed or required - set(value)),
+          f"Unknown fields: {sorted(set(value) - allowed)}; missing fields: {sorted(required - set(value))}.", location)
+
+
+def _merge_pins(target, additions, location):
+    _need(all(key not in target or target[key] == value for key, value in additions.items()),
+          "Overlapping retained input pins disagree; do not replace the original scientific input identity.", location)
+    target.update(additions)
+
+
 def _read(path):
     raw = _read_regular(Path(path))
     return raw, {"sha256": bytes_digest(raw), "bytes": len(raw)}
@@ -40,7 +52,9 @@ def _read(path):
 def _json(path):
     raw, pin = _read(path)
     try:
-        return json.loads(raw), pin
+        value = json.loads(raw, object_pairs_hook=_pairs)
+        canonical_json(value)
+        return value, pin
     except (ValueError, UnicodeError) as exc:
         raise HubError("PRIME_POSTRUN_INPUT", "Expected a retained JSON document.", str(path)) from exc
 
@@ -100,18 +114,18 @@ def _positive(value, name):
 
 
 def _profile(path, *, readback):
-    profile, pin = load_pinned_mapping(path)
+    profile, pin = _json(path)
     required = {"schema_version", "site", "controller_environment", "pinned_files", "source_roots", "stages"}
-    fields(profile, required, required, str(path))
+    _fields(profile, required, required, str(path))
     _need(type(profile["schema_version"]) is int and profile["schema_version"] == 1, "Use operational profile schema_version: 1.")
     site = Site.from_dict(profile["site"], base=Path(path).parent)
     roles = _ROLES if readback else _ROLES - {"readback"}
-    fields(profile["stages"], _ROLES, roles, "stages")
+    _fields(profile["stages"], _ROLES, roles, "stages")
     for role, spec in profile["stages"].items():
         required = {"argv_prefix", "resources", "timeout_seconds"}
         if role != "audit":
             required.add("native_timeout_seconds")
-        fields(spec, required, required, role)
+        _fields(spec, required, required, role)
         prefix = spec["argv_prefix"]
         _need(isinstance(prefix, list) and prefix and all(isinstance(arg, str) and arg
               and not any(char in arg for char in "\n\x00") for arg in prefix), "Use an explicit argv prefix, not shell text.", role)
@@ -199,13 +213,13 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
     _need(site.scheduler == "slurm" or simulation, "Real native evidence cannot run through a local or shim backend.")
     eval_argv, pins[str(evaluation_options)], eval_source, original_options = _options(evaluation_options)
     roots = dict(profile["source_roots"])
-    roots[str(eval_source)] = _inventory(eval_source)
+    _merge_pins(roots, {str(eval_source): _inventory(eval_source)}, eval_source)
     source = Path(values["decision_path"].get("native_source_root", ""))
     _need(source.is_absolute() and str(source) in roots, "The decision's native_source_root needs a complete pinned source inventory.")
     native_paths = {"audit": source / "scripts/parity_diagnostics/checkpoint_audit/audit_tensors.py",
                     "readback": source / "scripts/parity_diagnostics/sampler_readback.py"}
     _need(all(path.is_file() for role, path in native_paths.items() if role in roles), "Pinned native audit/readback entrypoint is missing.", source)
-    pins.update(profile["pinned_files"])
+    _merge_pins(pins, profile["pinned_files"], bindings)
     for role in roles:
         prefix = profile["stages"][role]["argv_prefix"]
         _need(Path(prefix[0]).is_file(), "Runtime executable is missing.", prefix[0])

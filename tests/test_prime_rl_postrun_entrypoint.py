@@ -547,3 +547,63 @@ def test_output_cannot_modify_pinned_source_data_or_model_directories(assembled,
     with pytest.raises(HubError, match="outside the retained"):
         run(assembled, output=directory / "postrun-output")
     assert not (directory / "postrun-output").exists()
+
+
+def test_lightweight_controller_import_and_profile_parse_need_no_site_packages(assembled):
+    import subprocess
+
+    code = (
+        "import sys; from prelude_hub.prime_rl_postrun_entrypoint import _profile; "
+        '_profile(sys.argv[1],readback=True); assert "yaml" not in sys.modules'
+    )
+    result = subprocess.run(
+        [sys.executable, "-S", "-c", code, str(assembled["bindings"])],
+        env={"PYTHONPATH": str(Path(entry.__file__).parents[1])},
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize(
+    "content", ['{"schema_version":1,"schema_version":2}', '{"value":NaN}', '{"value":1e400}', "[]"]
+)
+def test_profile_json_rejects_duplicate_nonfinite_or_nonobject_data(assembled, content):
+    assembled["bindings"].write_text(content)
+    with pytest.raises(HubError):
+        run(assembled)
+    assert not assembled["output"].exists()
+
+
+def test_profile_cannot_replace_scientific_pins_captured_before_profile_load(
+    assembled, monkeypatch
+):
+    original = entry._profile
+
+    def changed(path, **kwargs):
+        profile, pin, site, roles = original(path, **kwargs)
+        assembled["inference"].write_text("# mutated between input read and profile load")
+        profile["pinned_files"][str(assembled["inference"])] = file_entry(assembled["inference"])
+        return profile, pin, site, roles
+
+    monkeypatch.setattr(entry, "_profile", changed)
+    with pytest.raises(HubError, match="pins disagree"):
+        run(assembled)
+    assert not assembled["output"].exists()
+
+
+def test_profile_evaluation_source_pin_is_preserved_across_resnapshot(assembled, monkeypatch):
+    profile = assembled["profile"]
+    profile["source_roots"][str(assembled["source"])] = entry._inventory(assembled["source"])
+    save(assembled["bindings"], profile)
+    original = entry._profile
+
+    def changed(path, **kwargs):
+        result = original(path, **kwargs)
+        (assembled["source"] / "manifest.json").write_text('{"changed":true}')
+        return result
+
+    monkeypatch.setattr(entry, "_profile", changed)
+    with pytest.raises(HubError, match="pins disagree"):
+        run(assembled)
+    assert not assembled["output"].exists()
