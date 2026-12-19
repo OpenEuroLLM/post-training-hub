@@ -9,9 +9,12 @@ passed isolated optimizer and stock-TE checks plus native checkpoint conversion
 and reload, with 399 reported tensors preserved exactly. Independent replay of
 six forward cases confirms a maximum HF–Megatron token log-probability difference
 of **0.31199**; numerical parity remains unqualified. The first eight-rank control
-failed during AITER cache initialization before training. A fresh attempt uses
-the supported per-attempt cache setting after concurrent CPU reproduction and
-independent source review. Actual training and checkpoint readback remain pending.
+failed during AITER cache initialization before training. The corrected native
+attempt completed 32 updates and passed all eight rank-trace checks. A separate
+readback attempt failed during HF export; checkpoint readback remains pending.
+TRL's first attempt stopped before its first optimizer update because our
+observer inspected ZeRO-3's temporarily empty parameter groups. Both failures
+remain retained while their adapter corrections are tested.
 
 The new [matched TRL–Megatron controls](../qualification/megatron/MATCHED_CONTROL.md)
 retain explicit diagnostic, warmup and measurement windows, stable row identities,
@@ -25,7 +28,9 @@ The [trained-readback tool](../qualification/megatron/TRAINED_READBACK.md) now p
 child-runtime, complete-export, tokenizer-input and source-binding failure checks.
 Its first trained GPU checkpoint test remains pending. The prior
 [Opus review](reviews/megatron-readback-20261219.json) covers the earlier readback;
-review of the corrected assembled controls and auditor is in progress.
+the [corrective review ledger](reviews/megatron-controls-20261219.json) records
+Opus's accepted observation slice and independent checks, with no full combined
+or GPU qualification implied.
 Neon revised both operator guides; TRL remains the current SFT implementation.
 
 The [`hub prime-rl postrun` command](PRIME_RL_POSTRUN.md) now completes on
