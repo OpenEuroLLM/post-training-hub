@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "kind": "postrun_preparation_progress_review",
+  "date_utc": "2026-12-19",
+  "candidate": "80180b902b829c06e29e45bb7dd83632190c83bf",
+  "author_candidate": "87e3d1fc8a22dffe4d7debf94022fd50e00d217d",
+  "status": "accepted_observational_cpu_change",
+  "change": "Exactly three service._progress calls before retained/runtime validation, selected export inventory and assembled job/runtime preflight.",
+  "source": [
+    {
+      "git_path": "src/prelude_hub/prime_rl_postrun_entrypoint.py",
+      "sha256": "5e9af873aa9c7747fbdaa703bc48eb7f88a40ce0510f8cf57c10359a014fb9b5",
+      "bytes": 30059
+    },
+    {
+      "git_path": "tests/test_prime_rl_postrun_entrypoint_progress.py",
+      "sha256": "c9e46386aa5668a1ab9acbd9ce6bba1b26448cf6527b1aa1ece277ea3f8797b9",
+      "bytes": 4424
+    }
+  ],
+  "verification_and_runtime_commands_unchanged": true,
+  "author": {
+    "tests_passed": 472,
+    "new_tests": 10,
+    "statements": 336,
+    "branches": 78,
+    "coverage_percent": 100,
+    "receipt_sha256": "eb2171c1e0f99ff5ff91123e57881583b06e09808fd67cc752c75a44d45ab6d0"
+  },
+  "independent": {
+    "additional_cli_failure_cases": 2,
+    "production_ast_comparison": "identical after removing exactly the three progress calls",
+    "receipt_sha256": "6fa192da1d5da6253ec9e27277439c4832b9605a0e95c666343b79bfc328b615"
+  },
+  "root_checks": {
+    "new_tests_passed": 10,
+    "ruff": "passed"
+  },
+  "retained_intermediate_results": [
+    "Initial invocation imported the unchanged shared editable root source; two missing-progress tests failed and eight stream checks passed. This is not candidate qualification.",
+    "All 10 new progress checks passed against explicit candidate PYTHONPATH.",
+    "423 tests passed but module coverage gate was95.41% because the existing worker-launcher test file was omitted; retained unchanged.",
+    "Final 472-test affected-module selection passes with full entrypoint coverage."
+  ],
+  "scope": "Concise stderr messages before slow validation. No checks, inputs, runtime commands or result schemas changed. Full CPU qualification remains be399d5; actual site execution remains4052c26. No new GPU qualification follows from this change."
+}

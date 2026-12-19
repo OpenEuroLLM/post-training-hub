@@ -48,6 +48,12 @@ claiming the native tool ran when container startup failed. Opus accepted the
 initial approach and the follow-up corrections with no blockers. The original failed preflight remains recorded;
 this correction has not yet run on a compute node.
 
+The [preparation progress follow-up](reviews/postrun-preparation-progress-20261219.json)
+adds three stderr messages before slow runtime and checkpoint checks. It passes
+472 focused tests with complete entrypoint coverage and two independent failure
+checks. Verification logic, runtime commands and JSON results are unchanged;
+the running TensorWave candidate remains frozen at `4052c26`.
+
 The preceding [progress review](reviews/postrun-stage-progress-20261219.json)
 passed 119 focused tests with full module coverage and 12 independent cases,
 including disconnected output streams and unchanged failure behavior.
