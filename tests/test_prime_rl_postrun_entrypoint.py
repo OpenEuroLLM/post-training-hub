@@ -626,3 +626,11 @@ def test_source_symlinks_require_complete_target_inventory(tmp_path):
     target.write_text("VERSION = 2")
     with pytest.raises(HubError, match="directory changed"):
         entry._verify({}, roots)
+
+
+def test_explicit_slurm_shim_executes_its_rendered_script(assembled):
+    assembled["profile"]["site"]["scheduler"] = "slurm-shim"
+    save(assembled["bindings"], assembled["profile"])
+    result = run(assembled)
+    assert result["simulation"] is True
+    assert list((assembled["output"] / "execution/audit").glob("submission-*.sh"))

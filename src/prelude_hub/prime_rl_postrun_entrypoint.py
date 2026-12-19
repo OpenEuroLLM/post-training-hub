@@ -13,7 +13,7 @@ import re
 import tomllib
 
 from .errors import HubError
-from .execution import JobSpec, LocalBackend, Site, SlurmAllocationBackend, _bound
+from .execution import JobSpec, LocalBackend, Site, SlurmAllocationBackend, SlurmShimBackend, _bound
 from .execution_logs import fresh_directory, owned_path
 from .identity import bytes_digest, canonical_json, digest
 from .native_config_io import _pairs
@@ -154,10 +154,43 @@ def _profile(path, *, readback):
     return profile, pin, site, roles
 
 
+def _runtime(prefix, role):
+    from .prime_rl_postrun_runtime import deferred_interpreter
+    try:
+        return deferred_interpreter(prefix, role)
+    except (ValueError, SystemExit) as exc:
+        raise HubError("PRIME_POSTRUN_INPUT", "Invalid pinned native runtime adapter prefix.", role) from exc
+
+
+def _verify_runtime(directory, role, interpreter, expected_hash, simulation):
+    from .prime_rl_postrun_runtime import _owned, verify_import_chain
+    manifest = json.loads((directory.parent.parent / "inputs.json").read_text())
+    report, pin = _json(directory / "runtime/runtime.json")
+    completed, _ = _json(directory / "runtime/exit.json")
+    _need(report.get("simulation") is simulation and completed.get("simulation") is simulation
+          and completed.get("exit_code") == 0 and report.get("device_identity_verified") is False
+          and report.get("interpreter_sha256") == expected_hash.removeprefix("sha256:")
+          and report.get("declared_interpreter") == interpreter,
+          "Runtime interpreter/source verification is incomplete or refers to another execution.", directory)
+    required = {"evaluation": {"oellm.posttrain_retention"}, "audit": {"script", "inspect_optimizer"},
+                "readback": {"script", "prime_rl.utils.sampler_readback"}}[role]
+    origins = report.get("owner_origins", {})
+    _need(set(origins) == required and all(_owned(value["path"], manifest) == value for value in origins.values()),
+          "Runtime owner origins do not match the complete retained source pins.", directory)
+    chain = report.get("import_chain", {})
+    verify_import_chain(chain, manifest)
+    expected_chain = {"evaluation": {"oellm", "oellm.posttrain_retention"}, "audit": {"inspect_optimizer"},
+                      "readback": {"prime_rl", "prime_rl.utils", "prime_rl.utils.sampler_readback"}}[role]
+    _need(set(chain) == expected_chain, "Runtime import chain omits an owner package.", directory)
+    _save(directory / "runtime-verification.json", {"interpreter_source_verified": True, "device_identity_verified": False,
+          "simulation": simulation, "report": {"path": str(directory / "runtime/runtime.json"), **pin}})
+
+
 class _CheckedBackend:
     """Retain raw receipts even when a post-execution input check rejects them."""
-    def __init__(self, backend, pins, roots, directory):
+    def __init__(self, backend, pins, roots, directory, interpreter=None, interpreter_sha256=None):
         self.backend, self.pins, self.roots, self.directory = backend, pins, roots, directory
+        self.interpreter, self.interpreter_sha256 = interpreter, interpreter_sha256
 
     def run(self, job):
         _verify(self.pins, self.roots)
@@ -174,6 +207,8 @@ class _CheckedBackend:
         receipt = self.backend.run(job)
         _save(self.directory / "receipt.json", receipt)
         _verify(self.pins, self.roots)
+        if self.interpreter is not None:
+            _verify_runtime(self.directory, self.directory.name, self.interpreter, self.interpreter_sha256, job.simulation)
         return receipt
 
     def terminal_step(self, job_id):
@@ -226,10 +261,20 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
                     "readback": source / "scripts/parity_diagnostics/sampler_readback.py"}
     _need(all(path.is_file() for role, path in native_paths.items() if role in roles), "Pinned native audit/readback entrypoint is missing.", source)
     _merge_pins(pins, profile["pinned_files"], bindings)
+    controller_pins = {str(path): file_entry(path) for path in sorted(Path(__file__).parent.glob("*.py"))}
+    _merge_pins(pins, controller_pins, __file__)
+    _need("HUB_POSTRUN_INPUTS_SHA256" not in site.environment, "The generated input-manifest identity belongs to the controller.")
+    deferred = {}
     for role in roles:
         prefix = profile["stages"][role]["argv_prefix"]
+        deferred[role] = _runtime(prefix, role)
+        _need(simulation or deferred[role] is not None, "Real postrun stages require the pinned runtime adapter and inner interpreter/source proof.", role)
+        _need(deferred[role] is None or site.container is None, "Choose container ownership in the runtime adapter; Site.container cannot wrap it again.", role)
         _need(Path(prefix[0]).is_file(), "Runtime executable is missing.", prefix[0])
-        for token in prefix:
+        boundary = prefix.index("--") if "--" in prefix else len(prefix)
+        for index, token in enumerate(prefix):
+            if token == deferred[role] and (index > boundary or index and prefix[index - 1] == "--interpreter"):
+                continue
             path = Path(token)
             if path.is_absolute() and path.is_file():
                 path = path.resolve()
@@ -254,7 +299,7 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
     if inference is not None:
         commands["readback"] = (str(native_paths["readback"]), "--config", str(inference), "--export", str(selected["export"]),
             "--step", str(selected["updates"]), "--output", str(postrun / "readback"), "--timeout-seconds", str(profile["stages"]["readback"]["native_timeout_seconds"]))
-    backend = SlurmAllocationBackend(site, allocation, controller_environment=profile["controller_environment"]) if allocation is not None else LocalBackend(site)
+    backend = SlurmAllocationBackend(site, allocation, controller_environment=profile["controller_environment"]) if allocation is not None else SlurmShimBackend(site) if site.scheduler == "slurm-shim" else LocalBackend(site)
     jobs, backends = {}, {}
     for role in sorted(roles):
         spec = profile["stages"][role]
@@ -267,13 +312,22 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
         _need(site.scheduler == "slurm" or not (resources["gpus"] or site.modules or site.container),
               "Local and shim profiles require CPU resources without modules or containers.", role)
         jobs[role] = job
-        backends[role] = _CheckedBackend(backend, pins, roots, directory)
+        interpreter = deferred[role]
+        interpreter_hash = prefix[prefix.index("--interpreter-sha256") + 1] if interpreter is not None else None
+        if interpreter is not None:
+            from .prime_rl_postrun_runtime import _runtime_files
+            _runtime_files(list(prefix[prefix.index("--") + 1:]), interpreter, {"pins": pins, "source_roots": roots}, directory)
+        backends[role] = _CheckedBackend(backend, pins, roots, directory, interpreter, interpreter_hash)
     _verify(pins, roots)
     fresh_directory(site.work_root, output)
     manifest = {"kind": "native_prime_postrun_inputs", "simulation": simulation, "classification": "UNQUALIFIED_DIAGNOSTIC",
                 "attempt": str(attempt), "pins": pins, "source_roots": roots, "export_inventory": export_files, "allocation": allocation,
-                "bindings": profile, "evaluation_options": original_options}
+                "bindings": profile, "evaluation_options": original_options, "adapter_source": controller_pins}
     _save(output / "inputs.json", manifest)
+    pins[str(output / "inputs.json")] = file_entry(output / "inputs.json")
+    input_id = pins[str(output / "inputs.json")]["sha256"]
+    jobs = {role: replace(job, env={**job.env, "HUB_POSTRUN_INPUTS_SHA256": input_id}, input_ids=(*job.input_ids, input_id))
+            for role, job in jobs.items()}
     for job in jobs.values():
         job.cwd.mkdir(parents=True)
     _save(output / "jobs.json", {role: asdict(job) for role, job in jobs.items()})
