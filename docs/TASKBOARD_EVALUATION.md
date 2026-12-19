@@ -153,7 +153,8 @@ Implementation status below is separate from site runtime qualification:
 | mAIME | Bounded sampled route | Danish/Finnish sources, avg@16 and Math-Verify; a reviewed 2026 source flaw is explicitly quarantined. |
 | Multilingual instruction following | Bounded official routes | Multi-IF T3 in five languages and M-IFEval in three; official CPU grader parity qualified, inference remains a separate step. |
 | Language ID | Diagnostic ready | Pinned final-answer detector with explicit abstentions and language/mode groups; calibration still required for floors. |
-| Code, chat, tools, RULER | Not yet wired | Native adapters or population/metric mappings remain incomplete. |
+| RULER (NIAH subset) | Bounded native route | Existing [LUMI run](../qualification/lumi/ruler/20261218-v2.json) scored 1.0 on all 8 selected NIAH cases (from 16 retained documents, nominal 4096, independently regraded); full RULER and 64K context capacity remain open. |
+| Code, chat, tools | Not yet wired | Native adapters or population/metric mappings remain incomplete. |
 
 For translation, use `oellm/resources/posttrain-translation-suite.yaml` and the
 integration’s `docs/posttrain-translation.md`, then compare with

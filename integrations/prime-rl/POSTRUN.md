@@ -4,11 +4,16 @@ Start with the [postrun command guide](../../docs/PRIME_RL_POSTRUN.md) for the
 everyday interface. The public command assembles this service from a completed
 reference diagnostic attempt; arbitrary native preparation bundles are not yet
 supported. Its runtime adapter has focused CPU coverage; four fresh, simulated
-CLI workflow trials passed independent review. The [first compute-node
+CLI workflow trials passed independent review. An [earlier compute-node
 attempt](../../qualification/prime_rl/tensorwave/public-cli-readback-failure-20261219.json)
-passed audit but failed its readback source check before evaluation; actual runtime
-qualification remains pending.
-The actual TensorWave service diagnostic below does not qualify the new command.
+passed audit but failed its readback source check before evaluation. A later
+[TensorWave public-CLI run](../../qualification/prime_rl/tensorwave/public-cli-completion-20261219.json)
+(Hub `2acc9ec`, invoked as `python -B -m prelude_hub prime-rl postrun`; the
+`./hub` shell launcher was not executed) completed checkpoint audit, explicit
+FP32 final sampler reload/readback, and 64-item development evaluation on the
+existing seven-update checkpoint with no new training. It remains
+`UNQUALIFIED_DIAGNOSTIC` with release and reuse false, BF16/8192 evaluation,
+and `runtime_model_verified: false` (see the scope limits below).
 
 `prelude_hub.prime_rl_postrun.run_postrun` joins Prime-RL's terminal report,
 checkpoint audit, final sampler readback, and `oellm-eval` retention evaluation.

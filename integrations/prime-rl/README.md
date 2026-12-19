@@ -38,34 +38,49 @@ above preserves independently launched historical configurations. [CPU qualifica
 exercises actual native behavior; no GPU run is claimed by this patch.
 
 The separate [FP32 trainer-head extension](FP32_HEAD.md) retains the exact code
-used in the current numerical investigation. Its CPU and synthetic GPU checks
-pass; full Prelude trainer/sampler parity remains failed. Keep its source and
+used in the earlier BF16 numerical investigation. Its CPU and synthetic GPU
+checks pass; BF16 full Prelude trainer/sampler parity remains failed (see the
+later scoped full-model FP32 diagnostic below). Keep its source and
 qualification separate from configuration preparation and historical recipes.
 
 The optional [ordinary RL observer](ORDINARY_RL_OBSERVATION.md) checks whether
 samples from a reloaded trainer broadcast reach the trainer. Its 56 CPU tests
-pass; live GPU integration and optimizer completion need separate evidence.
+pass. On TensorWave, a separate bounded [seven-update FP32 end-to-end RL
+diagnostic](../../qualification/prime_rl/tensorwave/fp32-end-to-end-20261219.json)
+completed native optimizer updates, checkpoint audit, explicit 399-tensor FP32
+sampler readback, and a 64-item BF16 development retention evaluation. It
+remains `UNQUALIFIED_DIAGNOSTIC` (release and reuse false), does not qualify
+BF16 or full-schedule RL, and its FP32 sampler readback does not verify the
+separate evaluator's loaded runtime weights (`runtime_model_verified: false`).
 
 After training stops, the native [CPU checkpoint audit](CHECKPOINT_AUDIT.md)
 checks supported saved optimizer state and HF exports. Its 64 CPU tests include
 missing-state failures and distributed checkpoint reconstruction. Artifact
 checks remain separate from successful training and numerical qualification.
 
-For numerical failures, the [attention diagnostic](ATTENTION_DIAGNOSTIC.md)
+For BF16 numerical failures, the [attention diagnostic](ATTENTION_DIAGNOSTIC.md)
 captures actual operands and requires exact native replay before comparing
 kernels. [TensorWave capture and replay passed](../../qualification/prime_rl/tensorwave/ATTENTION_DIAGNOSTIC_20261218.md);
-full-model numerical parity still fails. The separate
+BF16 full-model numerical parity remains failed. The separate
 [matched-attention driver](MATCHED_ATTENTION_DRIVER.md) prepares a controlled
-layer-zero intervention. Its corrected GPU diagnostic now completes on TensorWave
+layer-zero intervention. Its corrected GPU diagnostic completed on TensorWave
 with independently verified evidence; the [result](../../qualification/prime_rl/tensorwave/MATCHED_ATTENTION_RESULT_20261218.md)
-isolates a contributing difference but does not repair full-model parity.
+isolates a contributing difference but does not repair BF16 full-model parity.
+A later opt-in full 9B [FP32 parity diagnostic](../../qualification/prime_rl/tensorwave/fp32-parity-20261219.json)
+on TensorWave (context 2048, four trainer devices, one sampler device, retained
+runtime settings) passed the scoped fixed-score, changed-checkpoint reload, and
+sampled-rollout token parity gates. It remains `UNQUALIFIED_DIAGNOSTIC`
+(release and reuse false) and does not repair earlier BF16 failures or qualify
+64K or production training.
 
 The [prepared runtime candidate](PREPARED_RUNTIME.md) combines preparation and
 both diagnostics in one reproducible patch against a pinned upstream checkout.
 
 The opt-in [request-consistent reload mode](REQUEST_CONSISTENCY.md) adds a whole-request
 barrier and verified reload evidence. Its CPU checks and portable reconstruction
-pass; actual GPU/cache behavior is unqualified and the async default is unchanged.
+pass, and its GPU reload and cache-reset path ran in the bounded TensorWave
+FP32 diagnostics above; broader and BF16 GPU behavior remains unqualified and
+the async default is unchanged.
 
 The English IFEval loader recognizes Hugging Face `save_to_disk` directories as
 well as dataset repositories. All four English/Finnish single- and multi-turn
