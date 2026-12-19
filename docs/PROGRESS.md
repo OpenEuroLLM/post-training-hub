@@ -113,6 +113,18 @@ ordinary numerical parity and RL shutdown remain unqualified. The owned TensorWa
 allocation was released at 01:00:01 UTC on 19 December, with its queue empty and
 all numeric steps terminal. Local review continues; LUMI remains paused.
 
+The [native shutdown fix](../integrations/prime-rl/REQUEST_CONSISTENCY_SHUTDOWN.md)
+at `d931075` now passes **209 focused CPU checks**, Opus 5.5 high review and
+independent review. It finishes admitted rollout tails, joins submitted reloads,
+and requires durable server closure plus an orchestrator acknowledgement before
+normal cleanup. Missing evidence and strict teardown failures cannot report
+success. The additive patch independently reconstructs its committed tree; Neon
+authored the short operator guide. The [review](reviews/request-consistency-shutdown.md)
+retains corrected races, tested scope and remaining limits. Fresh native CPU
+preparation of the seven-update configuration preserves its selected data and
+scientific settings. Actual runtime, optimizer/export/evaluation and numerical
+qualification remain outstanding; scheduling is an explicit new experiment.
+
 Fresh [Terra/Luna result-reading trials](reviews/matched-result-decision-trials.md)
 both preserve the failed qualification when the attractive mean improvement is
 followed by the code P99 regression. Their sequencing advice was overly cautious

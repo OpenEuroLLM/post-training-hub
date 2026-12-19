@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "base_pin": "REQUEST_CONSISTENCY_APP_FIX_PIN.json",
+  "base_commit": "83f469e18859949ed3fa683c8a71b2140176d0eb",
+  "native_commit": "d93107566d22facd7e112789ed70987c37bef8d1",
+  "native_tree": "74753d6a8b9b282fa6f058bdd6bac6149c901e23",
+  "patch_sha256": "9f87957e7274b940c11dcfad41ac25602a84df1d6672cda1b8e5da3603c2087d",
+  "source_archive_sha256": "aaa85a51cae43624032cddd4dd7355ba8f3bf91180c2df0a6ae3ecffb1796f02",
+  "source_manifest_sha256": "1dd61bad5b15bb53ae6dbec7dc226e4fda2dc9043494dee21d01ee57ae354ed7",
+  "patch": "request-consistency-shutdown.patch",
+  "changed_files": [
+    "packages/prime-rl-configs/src/prime_rl/configs/orchestrator.py",
+    "packages/prime-rl-configs/src/prime_rl/configs/rl.py",
+    "packages/prime-rl-configs/src/prime_rl/configs/shared.py",
+    "skills/training/start-run/SKILL.md",
+    "src/prime_rl/inference/request_consistency.py",
+    "src/prime_rl/inference/vllm/server.py",
+    "src/prime_rl/orchestrator/dispatcher.py",
+    "src/prime_rl/orchestrator/orchestrator.py",
+    "src/prime_rl/orchestrator/watcher.py",
+    "src/prime_rl/utils/client.py",
+    "src/prime_rl/utils/request_consistency.py",
+    "src/prime_rl/utils/request_consistency_client.py",
+    "src/prime_rl/utils/rl_observation.py",
+    "tests/unit/inference/test_request_consistency_integration.py",
+    "tests/unit/test_request_consistency.py",
+    "tests/unit/test_rl_observation.py",
+    "tests/unit/test_request_drain_shutdown.py"
+  ],
+  "validation": {
+    "native_focused_tests_passed": 209,
+    "native_focused_tests_log_sha256": "36090497728812dacce4e4df0d3fdd211d32bfdbc6f15f06d6d361cddc59be20",
+    "independent_tests": {
+      "focused_lifecycle_and_observation": 110,
+      "final_logging_delta_subset": 6,
+      "counts_are_overlapping_rechecks": true
+    },
+    "opus_verdict": "accept",
+    "opus_implementation_review_sha256": "913013711338feb2f613d38b7642be07aa2645a776fb8d9fef9c1f59c01eaa98",
+    "opus_final_delta_review_sha256": "e5311e6053721a513d1fd3f1390f68e5727601d199e763d88ce067306f860f32",
+    "independent_review_sha256": "759dae7d54835e8fc98baf7b900333ca3f1d0a262f863f9eeb0542fe2a5255a4",
+    "independent_final_delta_review_sha256": "f1ea6472311873a9bdc0a03385701f56808bf98875ff46ff7c243f458ec523a2",
+    "root_reconstruction_sha256": "c2bf70a38eba8b8cb39a1a203d669e3cf8f03e9f8ad30879279779a93229d1ad",
+    "scope": "CPU native configuration, real FastAPI/client boundaries, state machines and extracted orchestrator methods. No GPU or full RL qualification."
+  },
+  "terminal_budget": {
+    "field": "inference.request_drain_timeout_s",
+    "default_seconds": 300,
+    "covers": "final shipment through dispatcher tail, watcher join and native closure acknowledgement",
+    "existing_post_ack_cleanup_seconds": 300,
+    "failure_cleanup": "Remaining terminal budget; strict forced exit is nonzero",
+    "execution_budget": "Include both terminal and cleanup bounds plus training, checkpoint and collection time in the execution plan."
+  },
+  "scope": "Opt-in native request-drain lifecycle. Finish admitted tail, join submitted reload, close policy admission, retain durable server receipt and orchestrator acknowledgement before normal cleanup. No final reload or fresh physical weight readback; asynchronous default unchanged.",
+  "runtime_qualification": "Pending fresh frozen-runtime and complete RL execution; no prior sampler result is inherited.",
+  "numerical_parity_qualified": false,
+  "optimizer_completion_qualified": false,
+  "release_qualified": false,
+  "known_limits": [
+    "request_drain changes scheduling; new descendant experiment, not comparable as identical async trajectory.",
+    "Successful terminal path joins submitted reload; failed deadline cleanup may cancel its client while server transaction stays shielded.",
+    "Strict watcher failures are joined at terminal phase; proactive pre-final watcher health monitoring remains follow-up.",
+    "Standalone/async unused timeout validation remains follow-up; nested None is needed for managed inheritance.",
+    "Generate after permanent close rejects admission but ConsistencyClosed currently maps to HTTP500.",
+    "Terminal fsync is synchronous; task deadlines cannot interrupt a blocked filesystem syscall.",
+    "Off-policy cancellation during tail fails attempt and retains markers.",
+    "Logger is Loguru and exposes exception(); JSON sink is queued, so forced-exit tail log durability is not a journal proof.",
+    "Full RL verifier requires native closure and a distinct orchestrator acknowledgement, not optimizer/export/release success.",
+    "Frozen83 evidence is verified with83 code; narrower sampler-chain prefix audits remain non-terminal."
+  ]
+}

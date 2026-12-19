@@ -14,6 +14,11 @@ passes device, app and route checks, but fails the no-reload cold/warm output
 comparison. Reload/cache qualification remains pending while fixed-input controls
 are prepared.
 
+For complete RL runs, the subsequent [shutdown fix](REQUEST_CONSISTENCY_SHUTDOWN.md)
+at `d931075` makes native entrypoints finish admitted work and retain terminal
+closure before normal cleanup. It passes CPU review; actual GPU lifecycle
+validation remains pending.
+
 Enable the mode in your native TOML and run it through the usual [combined prepare_rl workflow](COMBINED_PREPARATION.md):
 
 ```toml

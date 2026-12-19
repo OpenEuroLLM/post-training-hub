@@ -24,12 +24,11 @@
     "opus_verdict": "conditional_accept_no_code_blocker",
     "root_reconstruction_sha256": "014b596392421457b49b0b65d911d76ca0144d1c9cfb6a3f787430ecb9b60ba9"
   },
-  "runtime_qualification": "pending fresh actual runtime app and sampler checks",
+  "runtime_qualification": "Actual corrected app/device/route checks accepted on the frozen TensorWave runtime; overall no-reload reference gate failed. Reload/cache qualification remains pending.",
   "scope": "App construction through upstream middleware hook. No model/numerical/observer/scientific settings changed; asynchronous default unchanged.",
   "remaining": [
-    "Actual frozen native GPU role preflight",
-    "Inspect/hash bootstrap implementation and record middleware chain; guard exactly once and no uninspected short-circuit outer layer",
-    "Actual native strict endpoint allow/deny probes including SageMaker endpoints and websocket",
-    "Actual native GPU sampler qualification"
-  ]
+    "Fixed-input same-cache-regime sampler controls",
+    "Actual native GPU reload/cache qualification"
+  ],
+  "runtime_evidence": "../../qualification/prime_rl/tensorwave/request-drain-app-runtime-20261219.json"
 }
