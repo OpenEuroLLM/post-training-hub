@@ -11,6 +11,14 @@ exit code 0 before the pause. Detailed matrix results remain uncollected and
 unaudited; the native TE matrix and training retry were not launched. Continue
 local implementation and review; LUMI access requires explicit resumption.
 
+The [native diagnostic lifecycle helper](../integrations/prime-rl/DIAGNOSTIC_SUPERVISION.md)
+now preserves failed and inconclusive stops through bounded final collection and
+owned-process cleanup. Independent and Opus review found and corrected timer,
+process-identity and live-thread edge cases. All 30 CPU process tests pass. An
+interrupted launch with no retained process handle stays an explicit unknown
+ownership/failed-cleanup case. This source change has not been exercised on a
+cluster and does not change the previous TensorWave failure.
+
 The new [two-rank CPU gradient comparison](../qualification/megatron/GRADIENTS.md)
 extends the existing TRL/Megatron scalar-loss checks. Pinned native loss and
 normalization functions match an independent global-token objective despite

@@ -1,0 +1,960 @@
+diff --git a/scripts/parity_diagnostics/SUPERVISION.md b/scripts/parity_diagnostics/SUPERVISION.md
+new file mode 100644
+index 0000000..57f2ffc
+--- /dev/null
++++ b/scripts/parity_diagnostics/SUPERVISION.md
+@@ -0,0 +1,60 @@
++# Bound a native diagnostic run
++
++`prime_rl.utils.diagnostic_supervision.supervise` owns the local process lifetime
++and report. The caller supplies its scientific inspector and already prepared
++native command, configuration hash and absolute deadline. It does not choose
++training settings, acceptance thresholds, allocation policy or a retry.
++
++```python
++from prime_rl.utils.diagnostic_supervision import Incomplete, Stop, supervise
++
++report = supervise(
++    native_command,
++    inspector,  # scan(final=False), scan(final=True), and a metrics list
++    absolute_deadline_seconds,
++    new_report_path,
++    native_config_path,
++    native_config_sha256,
++    env=prepared_environment,
++    binding=prepared_binding,
++    final_drain_timeout_seconds=30,
++)
++```
++
++Call this from the main thread on Linux with pidfd support. There must be no
++existing process alarm. The report path is reserved before launch. Ownership is
++tracked with an inherited random marker and PID start times; cleanup signals only
++verified owned processes through pidfds. One target's syscall failure is retained
++and does not skip other independently verified targets. Unexpected process-table
++read failures remain cleanup failures, including unreadable identities or markers
++for known owned processes. Unreadable unrelated processes may be skipped. A
++descriptor-close failure retains the preceding signal/read failure separately.
++There is no numeric-PID signal fallback.
++
++The native deadline covers training and child shutdown. After a
++stop, cleanup runs before final collection. The live and terminal scans share a separate
++bounded collection budget; a collection timeout cannot erase an earlier
++scientific failure or prevent writing the terminal report. Original signal
++handlers are restored. Choose a final-drain budget that fits the allocation's
++remaining collection time.
++
++Zombie thread-group leaders with live worker threads still count as running.
++If launch is interrupted before `Popen` returns its handle, marker-based cleanup
++may recover post-exec children, but pre-exec ownership remains unknown. The report
++records a cleanup failure and never claims that all owned processes stopped.
++Independently inspect and clean the scheduler step in that case; unrelated new
++children of the supervisor are never adopted as owned.
++
++A zero native exit, stopped owned processes and completed observation are only
++permission to perform independent completion checks. Token exports are produced
++before `optimizer.step`; they do not establish the final update. Run the
++[checkpoint audit](checkpoint_audit/README.md) only after independently successful
++terminal evidence, then evaluate that exact audited export with the evaluator's
++native API. Audit, evaluation and release eligibility remain separate. A null
++native exit code means unknown, including when cleanup failed before reaping.
++
++CPU regression tests (no training conftest):
++
++```bash
++uv run python -m pytest --noconftest -q tests/unit/test_diagnostic_supervision.py
++```
+diff --git a/skills/training/monitor-run/SKILL.md b/skills/training/monitor-run/SKILL.md
+index a980194..921bb08 100644
+--- a/skills/training/monitor-run/SKILL.md
++++ b/skills/training/monitor-run/SKILL.md
+@@ -186,3 +186,13 @@ PRIME-RL::Launcher
+ ```
+ 
+ For multi-node runs, trainer and inference processes are on separate nodes — use `srun` or `ssh` to inspect them.
++
++### Bounded diagnostic supervision
++
++For a predeclared diagnostic, use
++[`diagnostic_supervision.supervise`](../../../scripts/parity_diagnostics/SUPERVISION.md)
++with the prepared inspector and native command. Keep scientific thresholds in the
++inspector. Reserve time for cleanup and bounded final collection inside the
++allocation. A failed or incomplete terminal report blocks checkpoint handoff;
++retain unknown exit codes and the original scientific failure even if cleanup or
++collection also fails. A token export alone does not prove an optimizer update.
+diff --git a/src/prime_rl/utils/diagnostic_supervision.py b/src/prime_rl/utils/diagnostic_supervision.py
+new file mode 100644
+index 0000000..916877d
+--- /dev/null
++++ b/src/prime_rl/utils/diagnostic_supervision.py
+@@ -0,0 +1,363 @@
++"""Linux process lifecycle for native diagnostic runs; callers own scientific checks.
++
++Call from the main thread. The inspector supplies ``scan(final=False)`` and
++``metrics``; this module neither selects numerical thresholds nor qualifies runs.
++"""
++
++import hashlib
++import json
++import math
++import os
++import signal
++import subprocess
++import tempfile
++import time
++import traceback
++import uuid
++from pathlib import Path
++
++
++class Stop(RuntimeError):
++    def __init__(self, reason, outcome="failed"):
++        super().__init__(reason)
++        self.outcome = outcome
++
++
++class Incomplete(Stop):
++    """Missing terminal evidence after an interrupted attempt."""
++
++
++class FinalDrainTimeout(Stop):
++    """Final evidence collection exceeded its operational budget."""
++
++
++def sha(path):
++    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
++
++
++def process_snapshot(required=()):
++    result = {}
++    paths = set(Path("/proc").glob("[0-9]*/stat")) | {Path(f"/proc/{pid}/stat") for pid in required}
++    for path in paths:
++        try:
++            fields = path.read_text().rsplit(") ", 1)[1].split()
++            result[int(path.parent.name)] = (int(fields[1]), int(fields[19]), fields[0])
++        except (FileNotFoundError, ProcessLookupError):
++            continue
++        except PermissionError as error:
++            if int(path.parent.name) in required:
++                raise PermissionError(
++                    error.errno, f"Reading owned process identity {path}: {error.strerror}"
++                ) from error
++        except OSError as error:
++            raise OSError(error.errno, f"Reading process identity {path}: {error.strerror}") from error
++    return result
++
++
++def live_thread_group(pid, state):
++    if state != "Z":
++        return True
++    try:
++        return any(path.name != str(pid) for path in Path(f"/proc/{pid}/task").iterdir())
++    except (FileNotFoundError, ProcessLookupError):
++        return False
++
++
++class OwnedProcesses:
++    """Track PID start times so cleanup cannot signal a reused unrelated PID."""
++
++    def __init__(self, root_pid, ownership_id):
++        self.root_pid = root_pid
++        self.ownership_marker = f"PRIME_RL_SUPERVISOR_ID={ownership_id}".encode()
++        self.known = {}
++        self.cleanup_pids = set()
++        self.cleanup_events = []
++        self.refresh()
++
++    def refresh(self):
++        required = set(self.known) | ({self.root_pid} if self.root_pid is not None else set())
++        snapshot = process_snapshot(required)
++        if self.root_pid in snapshot and self.root_pid not in self.known:
++            self.known[self.root_pid] = snapshot[self.root_pid][1]
++        roots = {pid for pid, start in self.known.items() if pid in snapshot and snapshot[pid][1] == start}
++        # Components can start separate sessions and outlive a parent between polls.
++        for pid in snapshot:
++            try:
++                path = Path(f"/proc/{pid}/environ")
++                if path.stat().st_uid == os.getuid() and self.ownership_marker in path.read_bytes().split(b"\0"):
++                    roots.add(pid)
++            except (FileNotFoundError, ProcessLookupError):
++                continue
++            except PermissionError as error:
++                if pid in roots:
++                    raise PermissionError(
++                        error.errno, f"Reading owned process marker {path}: {error.strerror}"
++                    ) from error
++            except OSError as error:
++                raise OSError(error.errno, f"Reading ownership marker {path}: {error.strerror}") from error
++        while True:
++            children = {pid for pid, (parent, _, _) in snapshot.items() if parent in roots}
++            if children <= roots:
++                break
++            roots |= children
++        for pid in roots:
++            self.known[pid] = snapshot[pid][1]
++        return {pid for pid in roots if live_thread_group(pid, snapshot[pid][2])}
++
++    def terminate(self, timeout=20):
++        signaled = self.cleanup_pids
++        failures = {}
++
++        def retain_failure(operation, pid, sig, error):
++            key = (operation, pid, self.known[pid], int(sig), error.errno)
++            if key not in failures:
++                event = {
++                    "operation": operation,
++                    "pid": pid,
++                    "starttime_ticks": self.known[pid],
++                    "signal": int(sig),
++                    "outcome": "failed",
++                    "errno": error.errno,
++                    "error_type": type(error).__name__,
++                    "error": str(error),
++                }
++                failures[key] = event
++                self.cleanup_events.append(event)
++
++        until = time.monotonic() + timeout
++        while active := self.refresh():
++            sig = signal.SIGTERM if time.monotonic() < until else signal.SIGKILL
++            for pid in active:
++                if sig == signal.SIGTERM and pid in signaled:
++                    continue
++                operation = "pidfd_open"
++                try:
++                    descriptor = os.pidfd_open(pid)
++                    try:
++                        operation = "recheck_process_identity"
++                        current = process_snapshot({pid}).get(pid)
++                        if current is not None and current[1] == self.known[pid]:
++                            operation = "pidfd_send_signal"
++                            signal.pidfd_send_signal(descriptor, sig)
++                            signaled.add(pid)
++                            self.cleanup_events.append(
++                                {
++                                    "operation": operation,
++                                    "pid": pid,
++                                    "starttime_ticks": self.known[pid],
++                                    "signal": int(sig),
++                                    "outcome": "sent",
++                                }
++                            )
++                    except ProcessLookupError:
++                        pass
++                    except OSError as error:
++                        retain_failure(operation, pid, sig, error)
++                    finally:
++                        try:
++                            os.close(descriptor)
++                        except OSError as error:
++                            retain_failure("pidfd_close", pid, sig, error)
++                except ProcessLookupError:
++                    pass
++                except OSError as error:
++                    # A per-target failure must not prevent cleanup of other
++                    # independently verified owned processes. It never becomes
++                    # success, even if that target exits by another mechanism.
++                    retain_failure(operation, pid, sig, error)
++            if time.monotonic() >= until + 5:
++                raise Stop(
++                    "Owned native processes survived cleanup; per-target failures=" + repr(list(failures.values()))
++                )
++            time.sleep(0.05)
++        if failures:
++            raise Stop("Owned-process cleanup had syscall failures: " + repr(list(failures.values())))
++        return sorted(signaled)
++
++
++def supervise(
++    command,
++    inspector,
++    deadline,
++    report_path,
++    config_path,
++    config_sha256,
++    env=None,
++    poll_interval=1,
++    shutdown_grace=30,
++    binding=None,
++    final_drain_timeout_seconds=30,
++):
++    report_path = Path(report_path)
++    if not math.isfinite(final_drain_timeout_seconds) or final_drain_timeout_seconds <= 0:
++        raise ValueError("Final drain timeout must be finite and positive")
++    if signal.getitimer(signal.ITIMER_REAL)[0]:
++        raise Stop("Supervisor cannot replace an existing process alarm")
++    # Reserve the exact report before launching any native work.
++    stream = report_path.open("x")
++    stream.write('{"status":"supervisor_started"}\n')
++    stream.flush()
++    started = time.time()
++    ownership_id = str(uuid.uuid4())
++    process = owned = None
++    outcome, reason, observation_result = (
++        "awaiting_independent_completion_checks",
++        None,
++        None,
++    )
++    cleanup_pids, cleanup_error, cleanup_traceback = [], None, None
++    owned_processes_stopped = None
++    interrupted_once = False
++    previous_handlers = {
++        sig: signal.getsignal(sig) for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT, signal.SIGALRM)
++    }
++
++    def interrupted(sig, frame):
++        nonlocal interrupted_once
++        if interrupted_once:
++            return
++        interrupted_once = True
++        if sig == signal.SIGALRM:
++            raise Stop("Predeclared absolute cutoff reached", "inconclusive_budget_exhausted")
++        raise Stop(f"Supervisor interrupted by signal {sig}")
++
++    def preserve_failure(error):
++        nonlocal outcome, reason
++        new_reason = f"{type(error).__name__}: {error}"
++        if outcome == "awaiting_independent_completion_checks" or (
++            not isinstance(error, Incomplete) and (not isinstance(error, Stop) or error.outcome.startswith("failed"))
++        ):
++            outcome = error.outcome if isinstance(error, Stop) else "failed"
++            reason = new_reason if reason is None else reason + " | " + new_reason
++
++    try:
++        for sig in previous_handlers:
++            signal.signal(sig, interrupted)
++        signal.setitimer(signal.ITIMER_REAL, max(0.001, deadline - time.time()))
++        process_env = dict(os.environ if env is None else env, PRIME_RL_SUPERVISOR_ID=ownership_id)
++        process = subprocess.Popen(command, env=process_env, start_new_session=True)
++        owned = OwnedProcesses(process.pid, ownership_id)
++        while process.poll() is None:
++            owned.refresh()
++            if sha(config_path) != config_sha256:
++                raise Stop("Authored config changed while native processes were running")
++            inspector.scan()
++            time.sleep(poll_interval)
++        # Read terminal guard/numeric evidence before assigning a lingering-child cause.
++        inspector.scan()
++        grace_end = min(deadline, time.time() + shutdown_grace)
++        while owned.refresh() and time.time() < grace_end:
++            inspector.scan()
++            time.sleep(min(poll_interval, 0.1))
++        if owned.refresh():
++            raise Stop("Native parent exited while owned child processes remained after grace")
++        owned_processes_stopped = True
++        if sha(config_path) != config_sha256:
++            raise Stop("Authored config changed before final collection")
++        if process.returncode != 0:
++            raise Stop(f"Native launcher exited {process.returncode}")
++        interrupted_once = True
++    except BaseException as error:
++        interrupted_once = True
++        signal.setitimer(signal.ITIMER_REAL, 0)
++        for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
++            signal.signal(sig, signal.SIG_IGN)
++        reason = f"{type(error).__name__}: {error}"
++        outcome = error.outcome if isinstance(error, Stop) else "failed"
++        try:
++            # The marker can recover post-exec children. A pre-exec child may
++            # not yet have it, so a lost Popen handle cannot prove full cleanup.
++            if owned is None:
++                owned = OwnedProcesses(None if process is None else process.pid, ownership_id)
++            cleanup_pids = owned.terminate()
++            if process is not None:
++                process.wait(timeout=5)
++            else:
++                raise Stop("Native launch handle unavailable; pre-exec process ownership remains unknown")
++            owned_processes_stopped = True
++        except BaseException as error:
++            cleanup_error = f"{type(error).__name__}: {error}"
++            cleanup_traceback = traceback.format_exc()
++            if owned is not None:
++                cleanup_pids = sorted(owned.cleanup_pids)
++            outcome = "failed"
++            reason += " | cleanup: " + cleanup_error
++    finally:
++        interrupted_once = True
++        for sig in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
++            signal.signal(sig, signal.SIG_IGN)
++        signal.setitimer(signal.ITIMER_REAL, 0)
++
++        def drain_expired(sig, frame):
++            raise FinalDrainTimeout("Final evidence drain exceeded its declared timeout")
++
++        signal.signal(signal.SIGALRM, drain_expired)
++        try:
++            signal.setitimer(signal.ITIMER_REAL, final_drain_timeout_seconds)
++            try:
++                # One shared budget covers both scans and their error handling.
++                try:
++                    inspector.scan()
++                except FinalDrainTimeout:
++                    raise
++                except Exception as error:
++                    preserve_failure(error)
++                observation_result = inspector.scan(final=True)
++                final_drain_error = None
++                if (
++                    outcome == "awaiting_independent_completion_checks"
++                    and observation_result["samples_from_observed_trainer_reload"] == 0
++                ):
++                    outcome = "inconclusive_no_observed_reload"
++            except Exception as error:
++                final_drain_error = f"{type(error).__name__}: {error}"
++                preserve_failure(error)
++            finally:
++                signal.setitimer(signal.ITIMER_REAL, 0)
++        except FinalDrainTimeout as error:
++            # A one-shot alarm may arrive while handling another scan failure
++            # or entering the timer-disabling finally block.
++            signal.setitimer(signal.ITIMER_REAL, 0)
++            final_drain_error = f"{type(error).__name__}: {error}"
++            preserve_failure(error)
++        report = {
++            "schema_version": 1,
++            "qualification": "UNQUALIFIED_DIAGNOSTIC",
++            "outcome": outcome,
++            "reason": reason,
++            "native_exit_code": None if process is None else process.returncode,
++            "elapsed_seconds": time.time() - started,
++            "final_drain_error": final_drain_error,
++            "final_drain_timeout_seconds": final_drain_timeout_seconds,
++            "owned_processes_stopped": owned_processes_stopped,
++            "cleanup_pids": cleanup_pids,
++            "cleanup_error": cleanup_error,
++            "cleanup_traceback": cleanup_traceback,
++            "cleanup_events": [] if owned is None else owned.cleanup_events,
++            "supervisor_ownership_id": ownership_id,
++            "token_metrics": inspector.metrics,
++            "observation": observation_result,
++            "binding": binding,
++            "optimizer_completion_verified": False,
++            "export_and_evaluation_verified": False,
++            "release_eligible": False,
++            "descendant_reuse": False,
++        }
++        try:
++            with tempfile.NamedTemporaryFile(
++                mode="w",
++                dir=report_path.parent,
++                prefix=".supervisor-report-",
++                delete=False,
++            ) as final_stream:
++                json.dump(report, final_stream, indent=2)
++                final_stream.write("\n")
++                final_stream.flush()
++                os.fsync(final_stream.fileno())
++                temporary_report = final_stream.name
++            os.replace(temporary_report, report_path)
++        finally:
++            stream.close()
++            for sig, previous in previous_handlers.items():
++                signal.signal(sig, previous)
++    return report
+diff --git a/tests/unit/test_diagnostic_supervision.py b/tests/unit/test_diagnostic_supervision.py
+new file mode 100644
+index 0000000..c7f3314
+--- /dev/null
++++ b/tests/unit/test_diagnostic_supervision.py
+@@ -0,0 +1,501 @@
++"""Real CPU processes exercise deadline, final collection and owned cleanup."""
++
++import errno
++import json
++import os
++import signal
++import subprocess
++import sys
++import threading
++import time
++from pathlib import Path
++
++import pytest
++
++from prime_rl.utils import diagnostic_supervision as supervision
++
++
++class Inspector:
++    def __init__(self):
++        self.metrics = []
++
++    def scan(self, final=False):
++        if final:
++            return {"samples_from_observed_trainer_reload": 1}
++
++
++def run(tmp_path, inspector=None, command=None, deadline_seconds=3):
++    config = tmp_path / "config.toml"
++    config.write_text("max_steps=7\n")
++    return supervision.supervise(
++        command or [sys.executable, "-c", "pass"],
++        inspector or Inspector(),
++        time.time() + deadline_seconds,
++        tmp_path / "report.json",
++        config,
++        supervision.sha(config),
++        poll_interval=0.01,
++        final_drain_timeout_seconds=0.1,
++    )
++
++
++def test_complete_native_lifetime_retains_separate_qualification(tmp_path):
++    report = run(tmp_path)
++    assert report["outcome"] == "awaiting_independent_completion_checks"
++    assert report["native_exit_code"] == 0
++    assert report["owned_processes_stopped"] is True
++    assert report["final_drain_error"] is None
++    assert report["optimizer_completion_verified"] is False
++    assert report["export_and_evaluation_verified"] is False
++    assert report["release_eligible"] is False
++    assert json.loads((tmp_path / "report.json").read_text()) == report
++
++
++@pytest.mark.parametrize("final_only", [False, True])
++def test_slow_collection_is_bounded_before_and_after_deadline(tmp_path, final_only):
++    class SlowInspector(Inspector):
++        def scan(self, final=False):
++            if not final_only or final:
++                time.sleep(10)
++            return super().scan(final)
++
++    previous = signal.getsignal(signal.SIGALRM)
++    started = time.monotonic()
++    report = run(tmp_path, SlowInspector(), deadline_seconds=0.3)
++    assert time.monotonic() - started < 3
++    assert report["outcome"] == "failed"
++    if not final_only:
++        assert "cutoff" in report["reason"]
++    assert "FinalDrainTimeout" in report["final_drain_error"]
++    assert report["owned_processes_stopped"] is True
++    assert signal.getitimer(signal.ITIMER_REAL)[0] == 0
++    assert signal.getsignal(signal.SIGALRM) is previous
++    assert json.loads((tmp_path / "report.json").read_text()) == report
++
++
++def test_scientific_stop_survives_slow_final_drain_and_cleans_child(tmp_path):
++    class FailedInspector(Inspector):
++        calls = 0
++
++        def scan(self, final=False):
++            self.calls += 1
++            if self.calls == 1:
++                raise supervision.Stop("fixed scientific limit exceeded")
++            time.sleep(10)
++
++    started = time.monotonic()
++    report = run(tmp_path, FailedInspector(), [sys.executable, "-c", "import time; time.sleep(30)"])
++    assert time.monotonic() - started < 3
++    assert report["outcome"] == "failed"
++    assert "fixed scientific limit exceeded" in report["reason"]
++    assert "FinalDrainTimeout" in report["reason"]
++    assert report["native_exit_code"] == -signal.SIGTERM
++    assert report["cleanup_pids"]
++    assert report["owned_processes_stopped"] is True
++    assert not any(Path(f"/proc/{pid}").exists() for pid in report["cleanup_pids"])
++
++
++def test_one_final_budget_covers_both_scans(tmp_path):
++    class SlowAfterStop(Inspector):
++        calls = 0
++
++        def scan(self, final=False):
++            self.calls += 1
++            if self.calls == 1:
++                raise supervision.Stop("primary failure")
++            time.sleep(0.07)
++            return super().scan(final)
++
++    report = run(tmp_path, SlowAfterStop())
++    assert "FinalDrainTimeout" in report["final_drain_error"]
++    assert "primary failure" in report["reason"]
++
++
++def test_late_scientific_failure_cannot_improve_a_budget_stop(tmp_path):
++    class LateFailure(Inspector):
++        calls = 0
++
++        def scan(self, final=False):
++            self.calls += 1
++            if self.calls == 1:
++                raise supervision.Stop("no remaining budget", "inconclusive_budget_exhausted")
++            raise supervision.Stop("late nonfinite token")
++
++    report = run(tmp_path, LateFailure())
++    assert report["outcome"] == "failed"
++    assert "late nonfinite token" in report["reason"]
++
++
++def test_existing_report_blocks_launch(tmp_path):
++    report = tmp_path / "report.json"
++    report.write_text("retained\n")
++    with pytest.raises(FileExistsError):
++        run(tmp_path, command=["must-not-launch"])
++    assert report.read_text() == "retained\n"
++
++
++@pytest.mark.parametrize("timeout", [0, -1, float("nan"), float("inf")])
++def test_invalid_drain_timeout_blocks_launch(tmp_path, timeout):
++    with pytest.raises(ValueError, match="finite and positive"):
++        supervision.supervise(
++            ["must-not-launch"],
++            Inspector(),
++            time.time() + 5,
++            tmp_path / "report.json",
++            tmp_path / "missing-config",
++            "missing",
++            final_drain_timeout_seconds=timeout,
++        )
++    assert not (tmp_path / "report.json").exists()
++
++
++def test_signals_during_final_collection_preserve_report(tmp_path):
++    class SignalInspector(Inspector):
++        final_scans = 0
++
++        def scan(self, final=False):
++            if final:
++                self.final_scans += 1
++                if self.final_scans == 1:
++                    os.kill(os.getpid(), signal.SIGTERM)
++                    os.kill(os.getpid(), signal.SIGHUP)
++            return super().scan(final)
++
++    report = run(tmp_path, SignalInspector())
++    assert report["outcome"] == "awaiting_independent_completion_checks"
++    assert json.loads((tmp_path / "report.json").read_text()) == report
++
++
++def start_time(pid):
++    return int(Path(f"/proc/{pid}/stat").read_text().rsplit(") ", 1)[1].split()[19])
++
++
++def test_real_nonleader_pidfd_error_does_not_skip_other_owned_child():
++    ready, stop = threading.Event(), threading.Event()
++    tids = []
++
++    def thread():
++        tids.append(threading.get_native_id())
++        ready.set()
++        stop.wait(10)
++
++    worker = threading.Thread(target=thread)
++    worker.start()
++    assert ready.wait(2)
++    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(20)"])
++    try:
++        target = tids[0]
++        with pytest.raises(OSError) as failure:
++            os.pidfd_open(target)
++        assert failure.value.errno == errno.EINVAL
++        owned = supervision.OwnedProcesses.__new__(supervision.OwnedProcesses)
++        owned.known = {pid: start_time(pid) for pid in [target, child.pid]}
++        owned.cleanup_pids = set()
++        owned.cleanup_events = []
++        calls = iter([[target, child.pid], []])
++        owned.refresh = lambda: next(calls)
++        with pytest.raises(supervision.Stop, match="syscall failures"):
++            owned.terminate(timeout=1)
++        assert child.wait(timeout=2) == -signal.SIGTERM
++        assert child.pid in owned.cleanup_pids
++        assert any(row["pid"] == target and row.get("errno") == errno.EINVAL for row in owned.cleanup_events)
++    finally:
++        stop.set()
++        worker.join(2)
++        if child.poll() is None:
++            child.terminate()
++        child.wait(timeout=2)
++
++
++def test_reused_pid_is_not_signaled():
++    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(20)"])
++    try:
++        owned = supervision.OwnedProcesses.__new__(supervision.OwnedProcesses)
++        owned.known = {child.pid: start_time(child.pid) - 1}
++        owned.cleanup_pids = set()
++        owned.cleanup_events = []
++        calls = iter([[child.pid], []])
++        owned.refresh = lambda: next(calls)
++        assert owned.terminate(timeout=1) == []
++        assert child.poll() is None
++    finally:
++        child.terminate()
++        child.wait(timeout=2)
++
++
++def test_cleanup_error_keeps_unknown_native_exit_and_primary_failure(tmp_path, monkeypatch):
++    original = supervision.OwnedProcesses.terminate
++
++    def fail_after_cleanup(owned):
++        original(owned, timeout=1)
++        raise OSError(errno.EINVAL, "retained cleanup failure")
++
++    class FailedInspector(Inspector):
++        def scan(self, final=False):
++            raise supervision.Stop("primary scientific failure")
++
++    monkeypatch.setattr(supervision.OwnedProcesses, "terminate", fail_after_cleanup)
++    report = run(tmp_path, FailedInspector(), [sys.executable, "-c", "import time; time.sleep(30)"])
++    assert report["outcome"] == "failed"
++    assert "primary scientific failure" in report["reason"]
++    assert "Errno 22" in report["cleanup_error"]
++    assert report["native_exit_code"] is None
++    assert report["owned_processes_stopped"] is None
++    assert report["cleanup_events"]
++    for pid in report["cleanup_pids"]:
++        try:
++            os.waitpid(pid, 0)
++        except ChildProcessError:
++            pass
++
++
++def test_unknown_process_read_error_retains_path_and_errno(monkeypatch):
++    owner = supervision.OwnedProcesses.__new__(supervision.OwnedProcesses)
++    owner.root_pid = None
++    owner.ownership_marker = b"absent-marker"
++    owner.known = {}
++    target = os.getpid()
++    monkeypatch.setattr(supervision, "process_snapshot", lambda required=(): {target: (1, start_time(target), "S")})
++    original = Path.read_bytes
++
++    def fail(path):
++        if str(path) == f"/proc/{target}/environ":
++            raise OSError(errno.EINVAL, "injected proc read failure")
++        return original(path)
++
++    monkeypatch.setattr(Path, "read_bytes", fail)
++    with pytest.raises(OSError, match=f"/proc/{target}/environ") as failure:
++        owner.refresh()
++    assert failure.value.errno == errno.EINVAL
++    assert owner.known == {}
++
++
++@pytest.mark.parametrize("known", [False, True])
++def test_unreadable_known_process_identity_is_not_a_clean_exit(monkeypatch, known):
++    target = os.getpid()
++    original = Path.read_text
++
++    def unreadable(path, *args, **kwargs):
++        if str(path) == f"/proc/{target}/stat":
++            raise PermissionError(errno.EACCES, "unreadable stat")
++        return original(path, *args, **kwargs)
++
++    monkeypatch.setattr(Path, "read_text", unreadable)
++    if known:
++        with pytest.raises(PermissionError, match="owned process identity"):
++            supervision.process_snapshot({target})
++    else:
++        assert target not in supervision.process_snapshot()
++
++
++@pytest.mark.parametrize("known", [False, True])
++def test_unreadable_known_process_marker_is_not_a_clean_exit(monkeypatch, known):
++    target = os.getpid()
++    owner = supervision.OwnedProcesses.__new__(supervision.OwnedProcesses)
++    owner.root_pid = target if known else None
++    owner.known = {target: start_time(target)} if known else {}
++    owner.ownership_marker = b"absent-marker"
++    monkeypatch.setattr(supervision, "process_snapshot", lambda required=(): {target: (1, start_time(target), "S")})
++    original = Path.read_bytes
++
++    def unreadable(path):
++        if str(path) == f"/proc/{target}/environ":
++            raise PermissionError(errno.EACCES, "unreadable environ")
++        return original(path)
++
++    monkeypatch.setattr(Path, "read_bytes", unreadable)
++    if known:
++        with pytest.raises(PermissionError, match="owned process marker"):
++            owner.refresh()
++    else:
++        assert owner.refresh() == set()
++
++
++def test_pidfd_close_cannot_mask_primary_send_error(monkeypatch):
++    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(10)"])
++    try:
++        owner = supervision.OwnedProcesses.__new__(supervision.OwnedProcesses)
++        owner.known = {child.pid: start_time(child.pid)}
++        owner.cleanup_pids = set()
++        owner.cleanup_events = []
++        calls = iter([[child.pid], []])
++        owner.refresh = lambda: next(calls)
++        close = os.close
++
++        def bad_send(*args):
++            raise OSError(errno.EINVAL, "send failed")
++
++        def bad_close(fd):
++            close(fd)
++            raise OSError(errno.EIO, "close failed")
++
++        with monkeypatch.context() as patch:
++            patch.setattr(signal, "pidfd_send_signal", bad_send)
++            patch.setattr(os, "close", bad_close)
++            with pytest.raises(supervision.Stop, match="syscall failures"):
++                owner.terminate(timeout=0.1)
++        assert [(row["operation"], row["errno"]) for row in owner.cleanup_events] == [
++            ("pidfd_send_signal", errno.EINVAL),
++            ("pidfd_close", errno.EIO),
++        ]
++        assert child.poll() is None
++    finally:
++        child.terminate()
++        child.wait(timeout=2)
++
++
++def test_late_alarm_during_failure_formatting_preserves_report_and_handlers(tmp_path):
++    class SlowFailure(supervision.Stop):
++        def __str__(self):
++            time.sleep(1)
++            return "late failure"
++
++    class LateInspector(Inspector):
++        def scan(self, final=False):
++            if final:
++                raise SlowFailure("deferred failure formatting")
++            return super().scan(final)
++
++    signals = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT, signal.SIGALRM)
++    previous = {sig: signal.getsignal(sig) for sig in signals}
++    started = time.monotonic()
++    report = run(tmp_path, LateInspector())
++    assert time.monotonic() - started < 3
++    assert "FinalDrainTimeout" in report["final_drain_error"]
++    assert report["outcome"] == "failed"
++    assert json.loads((tmp_path / "report.json").read_text()) == report
++    assert {sig: signal.getsignal(sig) for sig in signals} == previous
++    assert signal.getitimer(signal.ITIMER_REAL)[0] == 0
++
++
++@pytest.mark.parametrize("incomplete", [False, True])
++def test_first_final_collection_stop_is_not_lost(tmp_path, incomplete):
++    class DrainInspector(Inspector):
++        def scan(self, final=False):
++            if not final and getattr(signal.getsignal(signal.SIGALRM), "__name__", None) == "drain_expired":
++                if incomplete:
++                    raise supervision.Incomplete("missing evidence")
++                raise supervision.Stop("retained inconclusive stop", "inconclusive_fixture")
++            return super().scan(final)
++
++    report = run(tmp_path, DrainInspector())
++    assert report["outcome"] == ("failed" if incomplete else "inconclusive_fixture")
++    assert ("missing evidence" if incomplete else "retained inconclusive stop") in report["reason"]
++    assert report["observation"]["samples_from_observed_trainer_reload"] == 1
++
++
++@pytest.mark.parametrize("first", [0, 1])
++def test_one_final_observation_controls_the_reported_outcome(tmp_path, first):
++    class ChangingInspector(Inspector):
++        final_scans = 0
++
++        def scan(self, final=False):
++            if final:
++                self.final_scans += 1
++                return {"samples_from_observed_trainer_reload": first if self.final_scans == 1 else 1 - first}
++
++    inspector = ChangingInspector()
++    report = run(tmp_path, inspector)
++    assert inspector.final_scans == 1
++    assert report["observation"]["samples_from_observed_trainer_reload"] == first
++    assert report["outcome"] == (
++        "awaiting_independent_completion_checks" if first else "inconclusive_no_observed_reload"
++    )
++
++
++def test_zombie_leader_with_live_thread_is_owned_and_terminated():
++    code = (
++        "import ctypes,threading,time; "
++        "threading.Thread(target=lambda:time.sleep(20)).start(); "
++        "ctypes.CDLL(None).pthread_exit(None)"
++    )
++    child = subprocess.Popen([sys.executable, "-c", code])
++    try:
++        until = time.monotonic() + 3
++        while time.monotonic() < until:
++            state = supervision.process_snapshot().get(child.pid)
++            if state and state[2] == "Z":
++                break
++            assert child.poll() is None
++            time.sleep(0.01)
++        else:
++            pytest.fail("Fixture did not produce its zombie thread-group leader before deadline")
++        owned = supervision.OwnedProcesses(child.pid, "cpu-live-thread-fixture")
++        assert child.pid in owned.refresh()
++        assert child.pid in owned.terminate(timeout=0.3)
++        assert child.wait(timeout=2) == -signal.SIGTERM
++    finally:
++        if child.poll() is None:
++            child.kill()
++        child.wait(timeout=2)
++
++
++def test_lost_preexec_launch_handle_keeps_cleanup_unknown(tmp_path, monkeypatch):
++    children = []
++
++    def interrupted_popen(*args, **kwargs):
++        pid = os.fork()
++        if pid == 0:
++            time.sleep(10)
++            os._exit(0)
++        children.append(pid)
++        raise supervision.Stop("launch interrupted before Popen returned")
++
++    monkeypatch.setattr(subprocess, "Popen", interrupted_popen)
++    try:
++        report = run(tmp_path)
++        assert report["outcome"] == "failed"
++        assert report["native_exit_code"] is None
++        assert report["owned_processes_stopped"] is None
++        assert "pre-exec process ownership remains unknown" in report["cleanup_error"]
++        assert children[0] not in report["cleanup_pids"]
++    finally:
++        for pid in children:
++            os.kill(pid, signal.SIGKILL)
++            os.waitpid(pid, 0)
++
++
++def test_alarm_arriving_while_disabling_drain_timer_cannot_escape(tmp_path, monkeypatch):
++    original = signal.setitimer
++    delivered = False
++    previous = signal.getsignal(signal.SIGALRM)
++
++    def at_boundary(timer, seconds, *args):
++        nonlocal delivered
++        handler = signal.getsignal(signal.SIGALRM)
++        if seconds == 0 and getattr(handler, "__name__", None) == "drain_expired" and not delivered:
++            delivered = True
++            signal.raise_signal(signal.SIGALRM)
++        return original(timer, seconds, *args)
++
++    monkeypatch.setattr(signal, "setitimer", at_boundary)
++    report = run(tmp_path)
++    assert delivered
++    assert "FinalDrainTimeout" in report["final_drain_error"]
++    assert report["outcome"] == "failed"
++    assert json.loads((tmp_path / "report.json").read_text()) == report
++    assert signal.getsignal(signal.SIGALRM) is previous
++    assert signal.getitimer(signal.ITIMER_REAL)[0] == 0
++
++
++def test_immediate_alarm_while_arming_drain_preserves_report(tmp_path, monkeypatch):
++    original = signal.setitimer
++    delivered = False
++    previous = signal.getsignal(signal.SIGALRM)
++
++    def at_arming(timer, seconds, *args):
++        nonlocal delivered
++        handler = signal.getsignal(signal.SIGALRM)
++        if seconds > 0 and getattr(handler, "__name__", None) == "drain_expired" and not delivered:
++            delivered = True
++            signal.raise_signal(signal.SIGALRM)
++        return original(timer, seconds, *args)
++
++    monkeypatch.setattr(signal, "setitimer", at_arming)
++    report = run(tmp_path)
++    assert delivered
++    assert "FinalDrainTimeout" in report["final_drain_error"]
++    assert report["outcome"] == "failed"
++    assert json.loads((tmp_path / "report.json").read_text()) == report
++    assert signal.getsignal(signal.SIGALRM) is previous
++    assert signal.getitimer(signal.ITIMER_REAL)[0] == 0
