@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "kind": "postrun_stage_progress_review",
+  "date_utc": "2026-12-19",
+  "candidate": "7105e1aeca5823a58678e9fc91bfe9a0dedc55bd",
+  "original_candidate": "a5ba6976857845195bc6416897da1f611cf8b5ae",
+  "status": "accepted_cpu_source_scope",
+  "source_sha256": {
+    "src/prelude_hub/prime_rl_postrun.py": "ad07e36db0fef91c35f264dabcf2c741c2debfe0b2a323fe7a95ca1e8ca4429d",
+    "tests/test_prime_rl_postrun.py": "b9b62bcc70cb73ac68e0e7f44cc27a628b5ea57d34b8817a93f1c864a90c1a6f"
+  },
+  "behavior": "Stderr identifies the selected checkpoint/output and each stage start, elapsed time, evidence-check result or failure, and log/receipt location. Missing or disconnected stderr cannot corrupt stdout or change results.",
+  "validation": {
+    "focused_tests_passed": 119,
+    "statements": 252,
+    "covered_statements": 252,
+    "branches": 42,
+    "covered_branches": 42,
+    "independent_cases_passed": 12,
+    "existing_functions_with_preserved_logic": 15,
+    "author_receipt_sha256": "1aab6b3765bda0b1f42109173499348c990917579f4963bccfe7723a67b32680",
+    "independent_receipt_sha256": "886538bef8f73e811850d9a8bd057c2f422e3583bc9cc5d3368e573f7eb3876f"
+  },
+  "finding_and_resolution": {
+    "original_issue": "Direct stderr printing could redirect to stdout, mask a backend exception or raise after result.json was complete.",
+    "original_independent_reproduction_sha256": "87f9c2e6bf2f562c78a7f95b98807db9679dbf0bf52292fe4ba1f440ecfc700e",
+    "correction": "One output helper skips absent stderr and catches only OSError/ValueError while writing/flushing. Validation, backend and result-save failures remain outside that catch.",
+    "original_failed_reproduction_preserved": true
+  },
+  "limits": [
+    "No native scientific settings, result schemas, scheduling order or execution guards changed.",
+    "No site or GPU execution of this progress addition; the earlier TensorWave diagnostic retains its exact executed source pins.",
+    "Thin public postrun CLI remains proposed; no new workflow descriptor, retry or resumability is introduced.",
+    "Ruff was unavailable in the isolated test environment; no lint pass is claimed."
+  ]
+}

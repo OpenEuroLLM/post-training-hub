@@ -6,6 +6,11 @@ It is a small integration API for a prepared diagnostic.
 There is no new run descriptor or scheduler. It uses existing `JobSpec` objects
 and local or allocation-bound Slurm execution backends.
 
+The service reports the selected checkpoint/output, stage starts, elapsed time,
+validated outcomes and log or receipt locations on stderr. Progress is separate
+from returned evidence and leaves stdout available for JSON; unavailable stderr
+does not change the result. See the [CPU review](../../docs/reviews/postrun-stage-progress-20261219.json).
+
 The current implementation has CPU subprocess and fake-Slurm coverage. A local
 seven-update AdamW checkpoint has also passed the real native DCP auditor through
 this service, followed by a simulated evaluator. Ordinary RL terminal evidence

@@ -7,9 +7,12 @@ from __future__ import annotations
 
 import json
 import math
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 import re
+import sys
+from time import monotonic
 import tomllib
 
 from .errors import HubError
@@ -365,6 +368,36 @@ def _require_files(root, expected):
     _need(bool(actual) and actual == expected, "Selected checkpoint or export changed after native audit.")
 
 
+def _progress(message):
+    """Progress is observational, including when stderr is absent or disconnected."""
+    stream = sys.stderr
+    if stream is None:
+        return
+    try:
+        stream.write(message + "\n")
+        stream.flush()
+    except (OSError, ValueError):
+        pass
+
+
+@contextmanager
+def _stage_progress(name, job, output):
+    """Report execution and validation together; process exit alone is insufficient."""
+    started = monotonic()
+    location = (f"logs={job.log_directory}" if job.log_directory is not None
+                else f"receipt={output / (name + '-execution.json')}")
+    _progress(f"[postrun] {name} starting; {location}")
+    try:
+        yield
+    except BaseException as error:
+        _progress(f"[postrun] {name} failed after {monotonic() - started:.1f}s "
+                  f"({type(error).__name__}); {location}")
+        raise
+    else:
+        _progress(f"[postrun] {name} evidence checks passed after {monotonic() - started:.1f}s; "
+                  f"{location}")
+
+
 def run_postrun(*, decision_path, config_path, supervisor_path, training_receipt_path,
                 terminal_path, output, audit_job: JobSpec, evaluation_job: JobSpec,
                 audit_backend: ExecutionBackend, evaluation_backend: ExecutionBackend,
@@ -419,6 +452,8 @@ def run_postrun(*, decision_path, config_path, supervisor_path, training_receipt
                "checkpoint": str(selected["checkpoint"]), "export": str(selected["export"]),
                "optimizer_updates": selected["updates"], "status": "started"}
     _save(output / "handoff.json", summary)
+    _progress(f"[postrun] checkpoint={selected['checkpoint']}; export={selected['export']}; "
+              f"output={output}; simulation={simulation}")
 
     def execute(name, backend, job):
         stage_receipt = backend.run(job)
@@ -435,44 +470,49 @@ def run_postrun(*, decision_path, config_path, supervisor_path, training_receipt
               "Execution receipt changed its native command, directory, inputs or requested resources.")
         return stage_receipt
 
-    execute("audit", audit_backend, audit_job)
-    audit, audit_pin = _read(audit_output / "report.json")
-    files = require_audit(audit, config_sha256=config_pin, updates=selected["updates"])
-    _need(file_entry(audit_output / "tensor-records.jsonl")["sha256"]
-          == "sha256:" + audit["tensor_records_sha256"], "Native tensor record stream changed.")
-    _require_files(selected["checkpoint"], audit["checkpoint_files"])
-    _require_files(selected["export"], files)
-    _need(bytes_digest(Path(config_path).read_bytes()) == config_pin, "Audited configuration changed.")
-    if readback_job is not None:
-        _need(digest({"format": "hf", "files": files}) in readback_job.input_ids,
-              "Sampler readback job must pin the audited HF export identity.")
-        readback_execution = execute("readback", readback_backend, readback_job)
-        readback, readback_pin = _read(output / "readback/report.json")
-        readback_evidence = require_sampler_readback(
-            readback, output / "readback", selected, files, config_sha256=readback_config_pin,
-            training_observation=decision["expected_verification_id"],
-            execution_receipt=readback_execution,
-        )
-        _need(bytes_digest(readback_config.read_bytes()) == readback_config_pin,
-              "Sampler readback configuration changed during execution.")
+    with _stage_progress("audit", audit_job, output):
+        execute("audit", audit_backend, audit_job)
+        audit, audit_pin = _read(audit_output / "report.json")
+        files = require_audit(audit, config_sha256=config_pin, updates=selected["updates"])
+        _need(file_entry(audit_output / "tensor-records.jsonl")["sha256"]
+              == "sha256:" + audit["tensor_records_sha256"], "Native tensor record stream changed.")
+        _require_files(selected["checkpoint"], audit["checkpoint_files"])
         _require_files(selected["export"], files)
-        summary.update(sampler_readback_sha256=readback_pin, sampler_readback=readback_evidence)
-    execute("evaluation", evaluation_backend, evaluation_job)
-    candidate, candidate_pin = _read(eval_output / "candidate.json")
-    request, request_pin = _read(eval_output / "request.json")
-    model_identity = require_evaluation(candidate, files, request, simulation=simulation)
-    _require_files(selected["export"], files)
+        _need(bytes_digest(Path(config_path).read_bytes()) == config_pin, "Audited configuration changed.")
     if readback_job is not None:
-        _need(_read(output / "readback/report.json")[1] == readback_pin,
-              "Sampler readback report changed during evaluation.")
-        for pin in [readback["effective_config"], readback["supervisor"], readback["initial_report"],
-                    readback["worker_report"], *readback["journals"]]:
-            _retained(output / "readback", pin)
-    _need(Path(request["model"]).resolve() == selected["export"].resolve(), "Evaluator request selected another export.")
-    summary.update(status="complete", audit_sha256=audit_pin, candidate_sha256=candidate_pin,
-                   request_sha256=request_pin, model_identity=model_identity,
-                   protocol_id=candidate["protocol_id"], population_id=candidate["population_id"],
-                   evaluation_model_args=request["model_args"],
-                   runtime_model_verified=candidate.get("runtime_model_verified"))
-    _save(output / "result.json", summary)
+        with _stage_progress("readback", readback_job, output):
+            _need(digest({"format": "hf", "files": files}) in readback_job.input_ids,
+                  "Sampler readback job must pin the audited HF export identity.")
+            readback_execution = execute("readback", readback_backend, readback_job)
+            readback, readback_pin = _read(output / "readback/report.json")
+            readback_evidence = require_sampler_readback(
+                readback, output / "readback", selected, files, config_sha256=readback_config_pin,
+                training_observation=decision["expected_verification_id"],
+                execution_receipt=readback_execution,
+            )
+            _need(bytes_digest(readback_config.read_bytes()) == readback_config_pin,
+                  "Sampler readback configuration changed during execution.")
+            _require_files(selected["export"], files)
+            summary.update(sampler_readback_sha256=readback_pin, sampler_readback=readback_evidence)
+    else:
+        _progress("[postrun] readback skipped; not requested and FP32 readback is not required")
+    with _stage_progress("evaluation", evaluation_job, output):
+        execute("evaluation", evaluation_backend, evaluation_job)
+        candidate, candidate_pin = _read(eval_output / "candidate.json")
+        request, request_pin = _read(eval_output / "request.json")
+        model_identity = require_evaluation(candidate, files, request, simulation=simulation)
+        _require_files(selected["export"], files)
+        if readback_job is not None:
+            _need(_read(output / "readback/report.json")[1] == readback_pin,
+                  "Sampler readback report changed during evaluation.")
+            for pin in [readback["effective_config"], readback["supervisor"], readback["initial_report"],
+                        readback["worker_report"], *readback["journals"]]:
+                _retained(output / "readback", pin)
+        _need(Path(request["model"]).resolve() == selected["export"].resolve(), "Evaluator request selected another export.")
+        summary.update(status="complete", audit_sha256=audit_pin, candidate_sha256=candidate_pin,
+                       request_sha256=request_pin, model_identity=model_identity,
+                       protocol_id=candidate["protocol_id"], population_id=candidate["population_id"],
+                       evaluation_model_args=request["model_args"],
+                       runtime_model_verified=candidate.get("runtime_model_verified"))
+        _save(output / "result.json", summary)
     return summary

@@ -1,5 +1,7 @@
 """CPU subprocess handoffs; training/evaluation payloads remain simulated."""
 from copy import deepcopy
+from dataclasses import replace
+import io
 import json
 from pathlib import Path
 import sys
@@ -370,10 +372,9 @@ def test_stage_receipt_must_preserve_authored_job_inputs(case, field):
     assert not (case["options"]["output"] / "evaluation").exists()
 
 
-@pytest.fixture
-def readback_case(case, tmp_path):
+def set_compute_dtype(case, dtype):
     config = case["options"]["config_path"]
-    config.write_text(config.read_text() + '\n[trainer.model]\ncompute_dtype = "float32"\n')
+    config.write_text(config.read_text() + f'\n[trainer.model]\ncompute_dtype = "{dtype}"\n')
     config_pin = bytes_digest(config.read_bytes())
     case["decision"]["config_sha256"] = config_pin[7:]
     save(case["options"]["decision_path"], case["decision"])
@@ -385,6 +386,11 @@ def readback_case(case, tmp_path):
     payload = json.loads(case["audit_payload"].read_text())
     payload["files"][str(case["options"]["output"] / "audit/report.json")]["config_sha256"] = config_pin[7:]
     save(case["audit_payload"], payload)
+
+
+@pytest.fixture
+def readback_case(case, tmp_path):
+    set_compute_dtype(case, "float32")
     inference = tmp_path / "inference.toml"
     inference.write_text("# synthetic native FP32 inference configuration\n")
     spec = {"output": str(case["options"]["output"] / "readback"), "export": str(case["export"]),
@@ -473,3 +479,209 @@ def test_readback_retention_rejects_lexical_parent_traversal(tmp_path):
     pin = {"path": str(root / ".." / outside.name), "sha256": bytes_digest(outside.read_bytes())[7:]}
     with pytest.raises(HubError, match="inside"):
         postrun._retained(root, pin)
+
+
+def test_fp32_progress_reports_checked_stages_without_changing_stdout(readback_case, capsys, monkeypatch):
+    ticks = iter([10, 11.5, 20, 22, 30, 33])
+    monkeypatch.setattr(postrun, "monotonic", lambda: next(ticks))
+    result = postrun.run_postrun(**readback_case["options"])
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    lines = captured.err.splitlines()
+    output = readback_case["options"]["output"]
+    assert str(readback_case["checkpoint"]) in lines[0]
+    assert str(readback_case["export"]) in lines[0]
+    assert f"output={output}; simulation=True" in lines[0]
+    for index, (name, elapsed) in enumerate([("audit", "1.5"), ("readback", "2.0"), ("evaluation", "3.0")]):
+        assert lines[1 + index * 2] == f"[postrun] {name} starting; receipt={output / (name + '-execution.json')}"
+        assert lines[2 + index * 2] == (f"[postrun] {name} evidence checks passed after {elapsed}s; "
+                                         f"receipt={output / (name + '-execution.json')}")
+    assert len(lines) == 7
+    assert "--payload" not in captured.err and "item-1" not in captured.err
+    # A caller can still emit the returned JSON on stdout without progress contaminating it.
+    print(json.dumps(result))
+    assert json.loads(capsys.readouterr().out) == result
+    assert result["release_eligible"] is result["descendant_reuse_allowed"] is False
+    assert result["runtime_model_verified"] is False
+
+
+def test_bf16_progress_marks_unrequested_readback_skipped(case, capsys):
+    set_compute_dtype(case, "bfloat16")
+    postrun.run_postrun(**case["options"])
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "readback skipped; not requested and FP32 readback is not required" in captured.err
+    assert "readback starting" not in captured.err
+    assert "readback evidence checks passed" not in captured.err
+    assert not (case["options"]["output"] / "readback-execution.json").exists()
+
+
+@pytest.mark.parametrize("stage", ["audit", "readback", "evaluation"])
+def test_zero_exit_invalid_evidence_reports_failure_and_retains_attempt(readback_case, capsys, stage):
+    options = readback_case["options"]
+    if stage == "readback":
+        path = readback_case["readback_payload"]
+        payload = json.loads(path.read_text())
+        payload["fault"] = "resident_bytes"
+    else:
+        path = readback_case["audit_payload" if stage == "audit" else "eval_payload"]
+        payload = json.loads(path.read_text())
+        name = "report.json" if stage == "audit" else "candidate.json"
+        value = payload["files"][str(options["output"] / stage / name)]
+        value["status" if stage == "audit" else "process_succeeded"] = "failed" if stage == "audit" else False
+    save(path, payload)
+    with pytest.raises(HubError):
+        postrun.run_postrun(**options)
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert f"{stage} starting" in captured.err and f"{stage} failed after " in captured.err
+    assert f"{stage} evidence checks passed" not in captured.err
+    assert "(HubError)" in captured.err
+    output = options["output"]
+    assert json.loads((output / f"{stage}-execution.json").read_text())["exit_code"] == 0
+    assert (output / "handoff.json").exists() and not (output / "result.json").exists()
+    if stage != "evaluation":
+        assert "evaluation starting" not in captured.err
+        assert not (output / "evaluation-execution.json").exists()
+
+
+@pytest.mark.parametrize("failure", [RuntimeError("private payload should stay out of progress"), KeyboardInterrupt()])
+def test_backend_exception_is_reraised_unchanged_with_stage_and_log_location(case, capsys, failure):
+    output = case["options"]["output"]
+    logs = output / "audit-logs"
+    case["options"]["audit_job"] = replace(case["options"]["audit_job"], log_directory=logs)
+
+    class FailingBackend:
+        def run(self, job):
+            assert job.log_directory == logs
+            raise failure
+
+    case["options"]["audit_backend"] = FailingBackend()
+    with pytest.raises(type(failure)) as error:
+        postrun.run_postrun(**case["options"])
+    assert error.value is failure
+    captured = capsys.readouterr()
+    assert captured.out == "" and captured.err.count(f"logs={logs}") == 2
+    assert "audit failed after " in captured.err
+    assert f"({type(failure).__name__})" in captured.err
+    assert "private payload" not in captured.err
+    assert "audit evidence checks passed" not in captured.err
+    assert "evaluation starting" not in captured.err
+    assert (output / "handoff.json").exists()
+    assert not (output / "audit-execution.json").exists()
+    assert not (output / "result.json").exists()
+
+
+@pytest.mark.parametrize("fault", ["none", "closed", "write", "flush"])
+def test_unavailable_stderr_cannot_abort_postrun_or_leak_to_stdout(case, capsys, monkeypatch, fault):
+    class BrokenStream(io.StringIO):
+        def write(self, value):
+            if fault == "write":
+                raise BrokenPipeError("write disconnected")
+            return super().write(value)
+
+        def flush(self):
+            if fault == "flush":
+                raise OSError("flush disconnected")
+            return super().flush()
+
+    stream = None if fault == "none" else BrokenStream()
+    if fault == "closed":
+        stream.close()
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "stderr", stream)
+        result = postrun.run_postrun(**case["options"])
+    assert capsys.readouterr().out == ""
+    output = case["options"]["output"]
+    assert json.loads((output / "result.json").read_text()) == result
+    assert result["status"] == "complete"
+    assert (output / "audit-execution.json").is_file()
+    assert (output / "evaluation-execution.json").is_file()
+
+
+@pytest.mark.parametrize("operation", ["write", "flush"])
+@pytest.mark.parametrize("failure", [RuntimeError("original backend failure"), KeyboardInterrupt()])
+def test_failure_progress_io_cannot_replace_backend_exception(case, capsys, monkeypatch, operation, failure):
+    class BrokenFailureStream(io.StringIO):
+        def write(self, value):
+            self.reporting_failure = "failed after" in value
+            if operation == "write" and self.reporting_failure:
+                raise BrokenPipeError("failure progress disconnected")
+            return super().write(value)
+
+        def flush(self):
+            if operation == "flush" and self.reporting_failure:
+                raise BrokenPipeError("failure progress disconnected")
+            return super().flush()
+
+    class FailingBackend:
+        def run(self, job):
+            raise failure
+
+    case["options"]["audit_backend"] = FailingBackend()
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "stderr", BrokenFailureStream())
+        with pytest.raises(type(failure)) as caught:
+            postrun.run_postrun(**case["options"])
+    assert caught.value is failure
+    assert capsys.readouterr().out == ""
+    output = case["options"]["output"]
+    assert (output / "handoff.json").is_file()
+    assert not (output / "audit-execution.json").exists()
+    assert not (output / "evaluation-execution.json").exists()
+    assert not (output / "result.json").exists()
+
+
+@pytest.mark.parametrize("operation", ["write", "flush"])
+def test_final_progress_io_cannot_invalidate_completed_result(readback_case, capsys, monkeypatch, operation):
+    class BrokenSuccessStream(io.StringIO):
+        def write(self, value):
+            self.reporting_success = "evaluation evidence checks passed" in value
+            if operation == "write" and self.reporting_success:
+                raise BrokenPipeError("final progress disconnected")
+            return super().write(value)
+
+        def flush(self):
+            if operation == "flush" and self.reporting_success:
+                raise ValueError("final progress stream closed")
+            return super().flush()
+
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "stderr", BrokenSuccessStream())
+        result = postrun.run_postrun(**readback_case["options"])
+    assert capsys.readouterr().out == ""
+    output = readback_case["options"]["output"]
+    assert json.loads((output / "result.json").read_text()) == result
+    assert result["status"] == "complete"
+    assert result["release_eligible"] is result["descendant_reuse_allowed"] is False
+    assert result["runtime_model_verified"] is False
+
+
+def test_missing_stderr_does_not_suppress_validation_failure(case, capsys, monkeypatch):
+    payload = json.loads(case["audit_payload"].read_text())
+    output = case["options"]["output"]
+    payload["files"][str(output / "audit/report.json")]["status"] = "failed"
+    save(case["audit_payload"], payload)
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "stderr", None)
+        with pytest.raises(HubError, match="artifact audit failed"):
+            postrun.run_postrun(**case["options"])
+    assert capsys.readouterr().out == ""
+    assert json.loads((output / "audit-execution.json").read_text())["exit_code"] == 0
+    assert not (output / "evaluation-execution.json").exists()
+    assert not (output / "result.json").exists()
+
+
+def test_unexpected_progress_error_is_not_swallowed(case, monkeypatch):
+    failure = RuntimeError("unexpected output implementation error")
+
+    class UnexpectedStream(io.StringIO):
+        def write(self, value):
+            raise failure
+
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "stderr", UnexpectedStream())
+        with pytest.raises(RuntimeError) as caught:
+            postrun.run_postrun(**case["options"])
+    assert caught.value is failure
+    assert not (case["options"]["output"] / "audit-execution.json").exists()

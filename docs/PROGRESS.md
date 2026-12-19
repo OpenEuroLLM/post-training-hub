@@ -4,6 +4,12 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+Postrun now shows stage progress and log or receipt locations on stderr.
+The [local review](reviews/postrun-stage-progress-20261219.json) passed 119 focused
+tests with full module coverage and 12 independent cases, including disconnected
+output streams and unchanged failure behavior. This is a usability change over
+the existing integration API; the thin public CLI remains proposed.
+
 The [full Prelude FP32 parity probe](../qualification/prime_rl/tensorwave/fp32-parity-20261219.json) now passes fixed, reloaded and rollout checks on TensorWave at every original case and engine limit. Independent replay reproduces the report exactly; all native processes and Slurm step 69509.2 completed. The largest token log-probability difference is 0.00017834. This qualifies the bounded probe and runtime only. The earlier BF16 failures and the first optional-observer failure remain retained; the [bounded end-to-end diagnostic](../qualification/prime_rl/tensorwave/fp32-end-to-end-20261219.json) now completes seven RL updates, checkpoint audit, final sampler reload/readback and 64-item evaluation. Independent reviewers verified all 296 collected files, replayed the native ordinary observer and independently recomputed every evaluation score. Allocation 69509 was released at 08:48:31 UTC. The result remains diagnostic, with release/reuse false and the evaluator's runtime model identity unverified. The [tiny sampler arithmetic probe](../qualification/prime_rl/tensorwave/fp32-tiny-gpu-20261219.json) has its own independent tensor audit.
 
 The assembled native `2198155` now passes its own [frozen TensorWave CPU preflight](../qualification/prime_rl/tensorwave/fp32-final-cpu-20261219.json): 2,333 source/submodule files, 15 runtime source pins, native configuration and real four-row reward checks. Eleven independent audit checks passed. A separate actual-container CPU check also imports the final sampler producer. The reviewed [native evaluator timeout extension](../integrations/oellm-eval/RETENTION_TIMEOUT.md) preserves task identities and failed-process semantics. Its [actual-container CPU preflight](../qualification/prime_rl/tensorwave/fp32-evaluator-cpu-20261219.json) now reproduces all 64 retained likelihood requests with exact dependency/source pins and an explicit interpreter. The later GPU evaluation completed on that retained cohort and explicit BF16/8192 protocol.
