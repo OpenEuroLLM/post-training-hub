@@ -29,7 +29,7 @@ def human(report):
              + " (not runtime-qualified)",
              "Training outcome: " + plain(report["training_status"])
              + f" (exit {exit_code if exit_code is not None else 'unknown'})",
-             f"Ranks with both stages: {len(report['complete_ranks'])}/"
+             f"Ranks with usable observations: {len(report['complete_ranks'])}/"
              + (str(expected) if expected is not None else "unknown")
              + f" ({len(report['observed_ranks'])} ranks observed)",
              f"Earlier traces excluded: {report['excluded_traces']}; "

@@ -33,7 +33,7 @@ def report(**changes):
 def test_human_output_separates_coverage_from_qualification():
     text = cli.human(report())
     assert text.startswith("Retained runtime observations: complete (not runtime-qualified)\n")
-    assert "Ranks with both stages: 2/2 (2 ranks observed)" in text
+    assert "Ranks with usable observations: 2/2 (2 ranks observed)" in text
     assert "Training outcome: failed (exit 1)" in text
     assert "Earlier traces excluded: 1; unattributed traces: 0" in text
     assert "Simulation: true" in text and text.endswith(cli.ADVISORY)

@@ -19,7 +19,7 @@ Exit `0` covers both complete and incomplete observations; exit `2` means invali
 
 ## Reading the result
 
-- **Completeness:** `complete` (`observations_complete`) means every expected rank in the current attempt recorded both required stages: `trainer_attached_before_training` and `after_first_training_microstep`.
+- **Completeness:** `complete` (`observations_complete`) means every expected rank in the current attempt has attributable, supported records at both required stages: `trainer_attached_before_training` and `after_first_training_microstep`.
 - **Missing stages and gaps:** `incomplete` (`observations_incomplete`) means current-attempt evidence is missing, unsupported, or ambiguous—not automatically that training failed. Earlier attempts are excluded from coverage and unattributed traces are counted separately.
 - **Not qualification:** Complete observations only show saved stage coverage. The simulation marker records synthetic lineage; it does not by itself tell you whether GPUs were used. The review does **not** qualify a runtime, grant registry or release eligibility, or clear separate producer qualification gaps. For advisory runtime qualification checks, see [REGISTRY.md](REGISTRY.md).
 
