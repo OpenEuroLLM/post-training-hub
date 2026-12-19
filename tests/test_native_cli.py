@@ -249,7 +249,7 @@ def test_prime_postrun_dispatch_uses_explicit_paths(tmp_path, monkeypatch, capsy
 
     calls = []
     expected = {'kind': 'native_prime_postrun', 'status': 'complete',
-                'result_path': str(tmp_path / 'new evidence/postrun/result.json'),
+                'result_path': str(tmp_path / 'new evidence/result.json'),
                 'classification': 'UNQUALIFIED_DIAGNOSTIC', 'simulation': allocation is None,
                 'release_eligible': False, 'descendant_reuse_allowed': False}
 

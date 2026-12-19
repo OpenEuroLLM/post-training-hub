@@ -3,7 +3,8 @@
 Start with the [postrun command guide](../../docs/PRIME_RL_POSTRUN.md) for the
 everyday interface. The public command assembles this service from a completed
 reference diagnostic attempt; arbitrary native preparation bundles are not yet
-supported. Its runtime adapter and independent CLI acceptance are in progress.
+supported. Its runtime adapter has focused CPU coverage; independent CLI
+acceptance and actual runtime qualification remain in progress.
 The actual TensorWave service diagnostic below does not qualify the new command.
 
 `prelude_hub.prime_rl_postrun.run_postrun` joins Prime-RL's terminal report,
@@ -170,4 +171,40 @@ Inputs and source inventories are checked before and after execution; raw
 receipts survive a failed post-execution check. Slurm's live allocation end time
 must leave the full stage budget available before launch. Retrying requires a
 new output and reruns the postrun stages; training is never submitted by this
-command. Final `postrun/result.json` exists only after every required check passes.
+command. The authoritative `NEW_DIRECTORY/result.json` binds the unchanged
+native `postrun/result.json` and the runtime-proof files. It is written only after
+all checks pass; a native-only result does not establish combined completion.
+
+## Runtime adapter
+
+Real stages use the shipped `prime_rl_postrun_runtime.py` through their operational
+argv prefix. The host interpreter invokes it with `--stage`, `--stage-directory
+{stage_directory}`, `--interpreter` and `--interpreter-sha256`, then `--` and the
+container/runtime argv ending at that inner interpreter (optionally `-B`). Hub
+appends the native owner command. Images, read-only overlays, host executables
+and source trees need retained pins. The inner interpreter is checked inside its
+own namespace; a host binary at the same path is not a substitute.
+
+The adapter creates fresh `runtime/home`, `runtime/cache` and `runtime/tmp` below
+each stage directory. Container binds and explicit cache settings must preserve
+that separation. A short container bind such as
+`{stage_directory}/runtime/tmp:/hub-tmp` supports long host output paths; set
+`TMPDIR` and `VLLM_RPC_BASE_PATH` to `/hub-tmp` in the explicit runtime argv.
+An explicitly declared shared UV dependency cache requires offline operation.
+The adapter does not install dependencies or change native TOML.
+
+The inner bootstrap checks the interpreter and native import origins, including
+parent packages and the checkpoint auditor's sibling helper. It compares each
+forwarded scheduler/device variable with its own original value. It does not
+equate physical ROCr indices with logical HIP indices: `ROCR_VISIBLE_DEVICES=5`
+and `HIP_VISIBLE_DEVICES=0` can be a valid pair. Device UUID identity remains
+unverified. Failed native processes retain their original exit and scheduler
+terminal evidence as well as logs.
+
+The combined result retains `native_result`, per-stage `runtime_proofs`,
+`runtime_provenance_verified` and `device_identity_verified`. Runtime provenance
+here means interpreter, native source origins and pinned runtime inputs; it is
+not a claim of loaded model weights, full dependency equivalence or numerical
+agreement. The evaluator's `runtime_model_verified` remains unchanged. Direct
+CPU fixture prefixes remain supported with simulation visible, empty runtime
+proofs and `runtime_provenance_verified: false`.

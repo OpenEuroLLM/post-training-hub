@@ -9,8 +9,9 @@ audit, sampler readback and evaluation from an explicit completed diagnostic
 attempt, operator bindings and separate native evaluation options. It derives
 checkpoint and update identities, shows progress on stderr and preserves failed
 outputs for a fresh retry without retraining. Its CLI and assembly have focused
-CPU tests; the runtime adapter, independent workflow acceptance and actual GPU
-qualification of this new command are still in progress. The earlier TensorWave
+CPU tests, and the runtime adapter now verifies the inner interpreter/native
+source and retains their proof through final publication. Independent workflow
+acceptance and actual GPU qualification of this new command are still in progress. The earlier TensorWave
 result below belongs to the underlying service, not this CLI. [Neon authored the
 human guide](reviews/postrun-cli-neon-20261219.json); detailed bindings remain in
 the integration reference.

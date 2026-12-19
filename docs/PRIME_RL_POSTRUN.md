@@ -2,7 +2,7 @@
 
 `./hub prime-rl postrun` audits, reloads (when applicable), and evaluates the final export from a completed native Prime-RL diagnostic attempt into a fresh evidence directory.
 
-> **Current status:** This CLI entrypoint is implemented and passes focused CPU tests, while its native runtime wrapper and independent CLI acceptance are still in progress. **This new CLI is not yet GPU-qualified.** Do not confuse it with the earlier bounded TensorWave FP32 diagnostic, which ran through the underlying postrun service rather than this command. LUMI remains paused—do not connect or run work there. Even a passing postrun produces `UNQUALIFIED_DIAGNOSTIC` evidence and does not qualify a recipe or release.
+> **Current status:** The CLI and its runtime adapter pass focused CPU tests; independent workflow acceptance is still in progress. **This new CLI is not yet GPU-qualified.** Do not confuse it with the earlier bounded TensorWave FP32 diagnostic, which ran through the underlying postrun service rather than this command. LUMI remains paused—do not connect or run work there. Even a passing postrun produces `UNQUALIFIED_DIAGNOSTIC` evidence and does not qualify a recipe or release.
 
 ## Before you run
 
@@ -60,7 +60,7 @@ Example (**development screen** using a 16-item subset and UTC date/tag):
 ## Reading progress, results, and retrying
 
 - **Progress & summary:** stage progress streams to `stderr`. When everything succeeds, `stdout` prints the status, classification, simulation flag, and the single result path (`--json` emits the same summary as JSON).
-- **One passing result file:** `NEW_DIRECTORY/postrun/result.json` is written **only after all stages pass**. If it is absent, the postrun did not complete.
+- **One passing result file:** `NEW_DIRECTORY/result.json` is written **only after all stages pass**. If it is absent, the postrun did not complete.
 - **On failure:** keep `NEW_DIRECTORY`—stage logs and receipts are preserved for diagnosis. Never edit old receipts or relax validation gates.
 - **To retry:** fix the underlying issue, choose a **fresh `--output` directory**, and run the command again. Retrying reruns audit, readback, and evaluation from scratch; this command never retrains and cannot resume only evaluation.
 

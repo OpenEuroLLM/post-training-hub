@@ -1073,7 +1073,28 @@ Retain input pins, generated jobs and per-stage receipts even after a stage fail
 Conflicting pins, incomplete source-link coverage or changes across a stage fail
 closed. Check live Slurm allocation time before each stage. A retry uses a fresh
 output and reruns audit, readback and evaluation without retraining. Only complete
-handoff writes `postrun/result.json`; stderr progress cannot alter evidence or
+handoff writes the authoritative `NEW_DIRECTORY/result.json`, binding the native
+`postrun/result.json` and runtime proofs; stderr progress cannot alter evidence or
 JSON stdout. Focused traceability: `tests/test_prime_rl_postrun_entrypoint.py`,
 `tests/test_native_cli.py` and the P01–P03 service tests. CPU passage alone does
 not qualify this interface on a real runtime.
+
+P05: real public postrun stages require the stateless runtime adapter's inner
+interpreter and native-source proof. Host paths cannot stand in for the declared
+container interpreter; check its bytes in that namespace. Bind executed script
+or module origins and package parents to complete source inventories, preserving
+native script sibling imports. Freeze the generated input manifest and retain
+all successful stage proof files through later stages and final publication.
+Preserve raw execution and scheduler terminal evidence before rejecting a failed
+native process or invalid runtime proof. The authoritative assembly result binds
+the native result and these proofs by content; missing or changed proof blocks it.
+
+Fresh home/cache/tmp paths remain fresh after applying container binds. Retain
+explicit offline dependency-cache choices, and support short container tmp/RPC
+aliases without limiting host path length. Runtime wrappers cannot replace
+scheduler/device bindings; compare the same variable across the boundary without
+conflating ROCr's physical mask with HIP's logical mask. Runtime-input/source
+verification is not device UUID, loaded-model or numerical verification. CPU
+fixtures may omit runtime proofs and must preserve that absence explicitly.
+Traceability: `tests/test_prime_rl_postrun_runtime.py` plus P04 tests; real
+container and GPU qualification remain separate.
