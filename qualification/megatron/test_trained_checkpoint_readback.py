@@ -1,0 +1,537 @@
+"""CPU contract tests; native framework/process calls are explicitly shimmed."""
+
+import contextlib
+import json
+from pathlib import Path
+import runpy
+import shutil
+import sys
+from types import ModuleType, SimpleNamespace
+
+import pytest
+import torch
+from safetensors.torch import save_file
+
+import native_hf_export as worker
+import trained_checkpoint_readback as probe
+
+
+def model(root, value=1.0, *, dtype=torch.bfloat16, vocab=4, extra=None):
+    root.mkdir(parents=True, exist_ok=True)
+    config = {"model_type": "llama", "vocab_size": vocab, "dtype": "bfloat16", "rms_norm_eps": 1e-6}
+    probe.write_json(root / "config.json", config)
+    weights = {
+        name: torch.full((vocab, 2), value, dtype=dtype)
+        for name in ("model.embed_tokens.weight", "lm_head.weight")
+    }
+    weights.update(extra or {})
+    save_file(weights, root / "model.safetensors")
+    return root
+
+
+def verify(parent, first, second):
+    return probe.verify_exports(parent, first, second, expected_keys=2, expected_vocab=4)
+
+
+@pytest.fixture
+def args(tmp_path):
+    parent = model(tmp_path / "parent")
+    checkpoint = tmp_path / "native-final"
+    (checkpoint / "iter_0000004").mkdir(parents=True)
+    (checkpoint / "latest_checkpointed_iteration.txt").write_text("4\n")
+    (checkpoint / "iter_0000004/weights.distcp").write_bytes(b"native checkpoint fixture")
+    megatron, bridge = tmp_path / "megatron", tmp_path / "bridge"
+    for root in (megatron, bridge):
+        root.mkdir()
+        (root / "source.py").write_text("# synthetic framework source\n")
+    producer = tmp_path / "training-complete.json"
+    source = megatron / "source.py"
+    probe.write_json(
+        producer,
+        {
+            "schema_version": 1,
+            "kind": "megatron_comparison_training",
+            "status": "completed",
+            "completed_steps": 4,
+            "simulation": True,
+            "checkpoint": {"path": str(checkpoint), "iteration": 4},
+            "source_model": {
+                "path": str(parent),
+                "weight_sha256": probe.file_hash(parent / "model.safetensors"),
+            },
+            "source_revisions": json.loads(
+                Path(probe.__file__).with_name("provenance.json").read_text()
+            )["source_repositories"],
+            "observed_sources": {
+                "native": {
+                    "path": str(source),
+                    "sha256": probe.file_hash(source),
+                    "bytes": source.stat().st_size,
+                }
+            },
+        },
+    )
+    return SimpleNamespace(
+        checkpoint=checkpoint,
+        hf_model=parent,
+        training_complete=producer,
+        megatron=megatron,
+        bridge=bridge,
+        output=tmp_path / "readback",
+        steps=4,
+    )
+
+
+def fake_export(argv, directory):
+    assert "iter_0000004" in argv[argv.index("--checkpoint") + 1]
+    model(Path(argv[-1]), 2.0)
+    return 0
+
+
+def test_complete_readback(args):
+    result = probe.run(args, launcher=fake_export, verifier=verify)
+    assert result["passed"] and result["simulation"]
+    assert len(result["exports"]) == 2
+    assert result["verification"]["changed_from_parent"] == [
+        "lm_head.weight",
+        "model.embed_tokens.weight",
+    ]
+    assert result["verification"]["trained_exports"]["passed"]
+    assert not result["verification"]["parent_comparison"]["passed"]
+    assert "requires separate successful terminal" in result["terminal_execution"]
+    assert json.loads((args.output / "result.json").read_text()) == result
+    with pytest.raises(FileExistsError):
+        probe.run(args, launcher=fake_export)
+
+
+def test_two_fresh_native_workers_with_framework_shims(args, monkeypatch):
+    """Exercise real subprocess workers, shimming only the imported native APIs."""
+    extra = {f"layer.{i}": torch.ones(1, dtype=torch.bfloat16) for i in range(397)}
+    model(args.hf_model, vocab=262145, extra=extra)
+    trained = model(args.output.parent / "trained-fixture", 2.0, vocab=262145, extra=extra)
+    completion = json.loads(args.training_complete.read_text())
+    completion["source_model"]["weight_sha256"] = probe.file_hash(
+        args.hf_model / "model.safetensors"
+    )
+    probe.write_json(args.training_complete, completion)
+    # The worker prepends the native tree; only its fresh process imports this
+    # fake Torch. The controller retains actual CPU Torch for tensor validation.
+    files = {
+        args.megatron
+        / "torch.py": "from types import SimpleNamespace\nbfloat16 = 'bfloat16'\ncuda = SimpleNamespace(device_count=lambda: 1)\n",
+        args.megatron / "megatron/core/__init__.py": "# explicit framework shim\n",
+        args.bridge / "src/megatron/bridge/__init__.py": (
+            "import json, os, shutil\nfrom pathlib import Path\n"
+            "class AutoBridge:\n"
+            " @classmethod\n"
+            " def from_hf_pretrained(cls, *a, **kw): return cls()\n"
+            " def save_hf_pretrained(self, models, output, strict):\n"
+            "  assert strict and models['model_type'] == 'gpt'\n"
+            "  shutil.copytree(os.environ['TEST_TRAINED_FIXTURE'], output)\n"
+            "  Path(output, 'shim-load.json').write_text(json.dumps(models))\n"
+        ),
+        args.bridge / "src/megatron/bridge/training/model_load_save.py": (
+            "import os\nfrom contextlib import nullcontext\n"
+            "def temporary_distributed_context(backend):\n"
+            " assert backend == 'nccl'\n return nullcontext()\n"
+            "def load_megatron_model(checkpoint, **kwargs):\n"
+            " assert kwargs['skip_temp_dist_context']\n"
+            " return dict(kwargs, checkpoint=checkpoint, pid=os.getpid(), simulation=True)\n"
+        ),
+    }
+    for path, content in files.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+    monkeypatch.setenv("TEST_TRAINED_FIXTURE", str(trained))
+    result = probe.run(args)
+    assert result["passed"] and result["simulation"]
+    records = [
+        json.loads((args.output / f"export-{i}/hf/shim-load.json").read_text()) for i in (1, 2)
+    ]
+    assert records[0]["pid"] != records[1]["pid"]
+    assert all(row["checkpoint"].endswith("iter_0000004") for row in records)
+    assert all(row["simulation"] for row in records)
+
+
+@pytest.mark.parametrize(
+    "defect",
+    ["stale", "nan", "inf", "different", "dtype", "shape", "config", "missing", "extra", "vocab"],
+)
+def test_tensor_failures(tmp_path, defect):
+    parent = model(tmp_path / "parent")
+    first, second = model(tmp_path / "first", 2), model(tmp_path / "second", 2)
+    if defect == "stale":
+        model(first)
+        model(second)
+    elif defect in ("nan", "inf"):
+        model(first, float(defect))
+        model(second, float(defect))
+    elif defect == "different":
+        model(second, 3)
+    elif defect == "dtype":
+        model(first, 2, dtype=torch.float32)
+        model(second, 2, dtype=torch.float32)
+    elif defect == "shape":
+        model(first, 2, vocab=3)
+        model(second, 2, vocab=3)
+    elif defect == "config":
+        for root in (first, second):
+            config = json.loads((root / "config.json").read_text())
+            config["rms_norm_eps"] = 1e-5
+            probe.write_json(root / "config.json", config)
+    elif defect == "missing":
+        for root in (first, second):
+            save_file(
+                {"lm_head.weight": torch.ones(4, 2, dtype=torch.bfloat16)},
+                root / "model.safetensors",
+            )
+    elif defect == "extra":
+        for root in (first, second):
+            model(root, 2, extra={"extra": torch.ones(1)})
+    else:
+        for root in (parent, first, second):
+            config = json.loads((root / "config.json").read_text())
+            config["vocab_size"] = 5
+            probe.write_json(root / "config.json", config)
+    assert not verify(parent, first, second)["passed"]
+
+
+def test_wrong_expected_contract(tmp_path):
+    parent, first, second = [
+        model(tmp_path / name, value) for name, value in (("p", 1), ("a", 2), ("b", 2))
+    ]
+    assert not probe.verify_exports(parent, first, second)["passed"]
+    for root in (parent, first, second):
+        save_file(
+            {"lm_head.weight": torch.tensor(1.0), "model.embed_tokens.weight": torch.tensor(1.0)},
+            root / "model.safetensors",
+        )
+    assert not verify(parent, first, second)["passed"]
+
+
+@pytest.mark.parametrize(
+    "shard", ["../outside.safetensors", "/tmp/outside.safetensors", "model.bin", "link.safetensors"]
+)
+def test_unsafe_shards(tmp_path, shard):
+    root = model(tmp_path / "model")
+    (root / "link.safetensors").symlink_to(root / "model.safetensors")
+    probe.write_json(root / "model.safetensors.index.json", {"weight_map": {"weight": shard}})
+    with pytest.raises(ValueError, match="Unsafe"):
+        probe.safe_weights(root)
+
+
+def test_empty_shards(tmp_path):
+    probe.write_json(tmp_path / "model.safetensors.index.json", {"weight_map": {}})
+    with pytest.raises(ValueError, match="contain tensors"):
+        probe.safe_weights(tmp_path)
+
+
+def test_sharded_exports_and_wrong_index(tmp_path):
+    parent, first, second = [
+        model(tmp_path / name, value) for name, value in (("p", 1), ("a", 2), ("b", 2))
+    ]
+    for root in (first, second):
+        mapping = {}
+        for i, name in enumerate(("lm_head.weight", "model.embed_tokens.weight")):
+            shard = f"model-{i}.safetensors"
+            save_file({name: torch.full((4, 2), 2.0, dtype=torch.bfloat16)}, root / shard)
+            mapping[name] = shard
+        (root / "model.safetensors").unlink()
+        probe.write_json(root / "model.safetensors.index.json", {"weight_map": mapping})
+    assert verify(parent, first, second)["passed"]
+    mapping["extra"] = "model-0.safetensors"
+    probe.write_json(first / "model.safetensors.index.json", {"weight_map": mapping})
+    with pytest.raises(ValueError, match="does not match"):
+        probe.safe_weights(first)
+
+
+def test_inventory(tmp_path):
+    with pytest.raises(ValueError, match="Empty"):
+        probe.inventory(tmp_path)
+    (tmp_path / "source.py").write_text("actual source")
+    (tmp_path / "nested").mkdir()
+    (tmp_path / "nested/data.bin").write_bytes(b"data")
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git/ignored.py").write_text("ignored")
+    (tmp_path / "__pycache__").mkdir()
+    (tmp_path / "__pycache__/ignored.py").write_text("ignored")
+    (tmp_path / "CLAUDE.md").symlink_to("AGENTS.md")
+    (tmp_path / "skills").symlink_to("nonexistent-directory")
+    assert list(probe.inventory(tmp_path, source=True)) == ["source.py"]
+    with pytest.raises(ValueError, match="Symlink"):
+        probe.inventory(tmp_path)
+    (tmp_path / "link.py").symlink_to("source.py")
+    with pytest.raises(ValueError, match="Symlink"):
+        probe.inventory(tmp_path, source=True)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("schema_version", 2),
+        ("kind", "other"),
+        ("status", "failed"),
+        ("completed_steps", 3),
+        ("completed_steps", True),
+        ("simulation", "false"),
+        ("checkpoint", {"path": "/wrong", "iteration": 4}),
+        ("source_model", {"path": "/wrong"}),
+        ("source_revisions", {}),
+        ("observed_sources", {}),
+        ("observed_sources", []),
+    ],
+)
+def test_completion_failures(args, field, value):
+    completion = json.loads(args.training_complete.read_text())
+    completion[field] = value
+    probe.write_json(args.training_complete, completion)
+    result = probe.run(args)
+    assert not result["passed"] and not result["exports"]
+
+
+@pytest.mark.parametrize(
+    "defect",
+    [
+        "weight",
+        "marker",
+        "iteration",
+        "symlink",
+        "source_hash",
+        "source_size",
+        "source_relative",
+        "source_symlink",
+        "steps_zero",
+        "steps_bool",
+    ],
+)
+def test_identity_failures(args, defect):
+    completion = json.loads(args.training_complete.read_text())
+    if defect == "weight":
+        completion["source_model"]["weight_sha256"] = "0" * 64
+    elif defect == "marker":
+        (args.checkpoint / "latest_checkpointed_iteration.txt").write_text("5")
+    elif defect in ("iteration", "symlink"):
+        iteration = args.checkpoint / "iter_0000004"
+        iteration.rename(args.checkpoint / "other")
+        if defect == "symlink":
+            iteration.symlink_to("other", target_is_directory=True)
+    elif defect == "source_hash":
+        completion["observed_sources"]["native"]["sha256"] = "f" * 64
+    elif defect == "source_size":
+        completion["observed_sources"]["native"]["bytes"] += 1
+    elif defect == "source_relative":
+        completion["observed_sources"]["native"]["path"] = "source.py"
+    elif defect == "source_symlink":
+        link = args.megatron / "link.py"
+        link.symlink_to("source.py")
+        completion["observed_sources"]["native"]["path"] = str(link)
+    elif defect == "steps_zero":
+        args.steps = 0
+    else:
+        args.steps = True
+    probe.write_json(args.training_complete, completion)
+    with pytest.raises(ValueError):
+        probe.validate_completion(args)
+
+
+def test_explicit_other_iteration(args):
+    args.steps = 7
+    (args.checkpoint / "iter_0000004").rename(args.checkpoint / "iter_0000007")
+    (args.checkpoint / "latest_checkpointed_iteration.txt").write_text("7")
+    completion = json.loads(args.training_complete.read_text())
+    completion["completed_steps"] = completion["checkpoint"]["iteration"] = 7
+    probe.write_json(args.training_complete, completion)
+    assert probe.validate_completion(args)[1].name == "iter_0000007"
+
+
+@pytest.mark.parametrize("phase", ["export", "verification", "receipt", "observed_source"])
+def test_mutation(args, phase):
+    if phase == "observed_source":
+        external = args.output.parent / "training-control.py"
+        external.write_text("external observed producer source")
+        completion = json.loads(args.training_complete.read_text())
+        completion["observed_sources"]["external"] = {
+            "path": str(external),
+            "sha256": probe.file_hash(external),
+            "bytes": external.stat().st_size,
+        }
+        probe.write_json(args.training_complete, completion)
+
+    def launch(argv, directory):
+        code = fake_export(argv, directory)
+        if phase == "export":
+            (args.checkpoint / "iter_0000004/weights.distcp").write_bytes(b"mutated")
+        return code
+
+    def verifier(*paths):
+        if phase == "verification":
+            (args.bridge / "source.py").write_text("changed source")
+        if phase == "receipt":
+            args.training_complete.write_text("{}")
+        if phase == "observed_source":
+            external.write_text("changed external producer source")
+        return verify(*paths)
+
+    result = probe.run(args, launcher=launch, verifier=verifier)
+    assert not result["passed"] and "changed" in result["failure"]["message"]
+
+
+def test_before_export_mutation(args, monkeypatch):
+    original = probe.inventory
+    calls = 0
+
+    def inventory(root, **kwargs):
+        nonlocal calls
+        calls += 1
+        result = original(root, **kwargs)
+        if calls == 5:
+            result = {"changed": {}}
+        return result
+
+    monkeypatch.setattr(probe, "inventory", inventory)
+    result = probe.run(args, launcher=fake_export)
+    assert not result["passed"] and "before" in result["failure"]["message"]
+
+
+def test_failed_child_preserved(args):
+    result = probe.run(args, launcher=lambda *_: 17)
+    assert not result["passed"] and result["exports"][0]["exit_code"] == 17
+    assert len(result["exports"]) == 1
+    assert json.loads((args.output / "export-1/invocation.json").read_text())["exit_code"] == 17
+
+
+def test_stale_exports_return_failed(args):
+    def launch(argv, _):
+        shutil.copytree(args.hf_model, Path(argv[-1]))
+        return 0
+
+    result = probe.run(args, launcher=launch, verifier=verify)
+    assert not result["passed"] and "failure" not in result
+
+
+def test_launch_retains_output_and_scrubs_distributed_env(tmp_path, monkeypatch):
+    for key in (
+        "MASTER_ADDR",
+        "MASTER_PORT",
+        "RANK",
+        "WORLD_SIZE",
+        "LOCAL_RANK",
+        "LOCAL_WORLD_SIZE",
+    ):
+        monkeypatch.setenv(key, "stale")
+    code = "import os,sys; print(os.environ.get('RANK')); print('diagnostic',file=sys.stderr); sys.exit(7)"
+    assert probe.launch_export([sys.executable, "-c", code], tmp_path) == 7
+    assert (tmp_path / "stdout.log").read_text() == "None\n"
+    assert (tmp_path / "stderr.log").read_text() == "diagnostic\n"
+
+
+def test_probe_main(args, monkeypatch, capsys):
+    argv = [
+        str(item)
+        for key in ("checkpoint", "hf_model", "training_complete", "megatron", "bridge", "output")
+        for item in ("--" + key.replace("_", "-"), getattr(args, key))
+    ]
+    monkeypatch.setattr(probe, "run", lambda _: {"passed": True, "simulation": True})
+    assert probe.main(argv) == 0
+    assert json.loads(capsys.readouterr().out)["simulation"]
+    monkeypatch.setattr(probe, "run", lambda _: {"passed": False, "simulation": False})
+    assert probe.main(argv) == 1
+
+
+@pytest.fixture
+def native_modules(args, monkeypatch):
+    events = []
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    m = ModuleType("megatron")
+    core = ModuleType("megatron.core")
+    core.__file__ = str(args.megatron / "megatron/core/__init__.py")
+    bridge = ModuleType("megatron.bridge")
+    training = ModuleType("megatron.bridge.training")
+    loader = ModuleType("megatron.bridge.training.model_load_save")
+    loader.__file__ = str(args.bridge / "src/megatron/bridge/training/model_load_save.py")
+
+    @contextlib.contextmanager
+    def context(**kwargs):
+        events.append(("context", kwargs))
+        yield
+        events.append(("cleanup", {}))
+
+    def load(*pos, **kwargs):
+        events.append(("load", pos, kwargs))
+        return "trained native model"
+
+    def save(models, output, **kwargs):
+        events.append(("save", models, kwargs))
+        output.mkdir()
+
+    def from_hf(*pos, **kwargs):
+        events.append(("from_hf", pos, kwargs))
+        return SimpleNamespace(save_hf_pretrained=save)
+
+    loader.temporary_distributed_context = context
+    loader.load_megatron_model = load
+    bridge.AutoBridge = SimpleNamespace(from_hf_pretrained=from_hf)
+    m.core = core
+    m.bridge = bridge
+    training.model_load_save = loader
+    for module in (m, core, bridge, training, loader):
+        monkeypatch.setitem(sys.modules, module.__name__, module)
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
+    return events, core, loader
+
+
+def test_native_loader_contract(args, native_modules):
+    events, _, _ = native_modules
+    args.checkpoint = args.checkpoint / "iter_0000004"
+    worker.export(args)
+    assert [x[0] for x in events] == ["from_hf", "context", "load", "save", "cleanup"]
+    assert events[0][2] == {"torch_dtype": torch.bfloat16, "trust_remote_code": False}
+    assert events[1][1] == {"backend": "nccl"}
+    assert events[2][1] == (str(args.checkpoint),)
+    assert events[2][2] == {
+        "model_type": "gpt",
+        "skip_temp_dist_context": True,
+        "mp_overrides": {
+            "tensor_model_parallel_size": 1,
+            "pipeline_model_parallel_size": 1,
+            "context_parallel_size": 1,
+            "params_dtype": torch.bfloat16,
+            "pipeline_dtype": torch.bfloat16,
+        },
+    }
+    assert events[3][1:] == ("trained native model", {"strict": True})
+    assert json.loads((args.output / "native-export.json").read_text())["checkpoint"] == str(
+        args.checkpoint
+    )
+
+
+@pytest.mark.parametrize("fault", ["no_gpu", "two_gpu", "core_origin", "bridge_origin"])
+def test_native_worker_refuses_wrong_runtime(args, native_modules, monkeypatch, fault):
+    events, core, loader = native_modules
+    if fault in ("no_gpu", "two_gpu"):
+        monkeypatch.setattr(torch.cuda, "device_count", lambda: 0 if fault == "no_gpu" else 2)
+    elif fault == "core_origin":
+        core.__file__ = "/unrelated/megatron/core.py"
+    else:
+        loader.__file__ = "/unrelated/bridge/loader.py"
+    with pytest.raises(ValueError):
+        worker.export(args)
+    assert events == []
+
+
+def test_worker_main(args, native_modules):
+    argv = [
+        str(item)
+        for key in ("megatron", "bridge", "hf_model", "checkpoint", "output")
+        for item in ("--" + key.replace("_", "-"), getattr(args, key))
+    ]
+    assert worker.main(argv) == 0
+    with pytest.raises(ValueError, match="must be new"):
+        worker.main(argv)
+
+
+@pytest.mark.parametrize("script", [worker, probe])
+def test_script_help(script, monkeypatch):
+    monkeypatch.setattr(sys, "argv", [script.__file__, "--help"])
+    with pytest.raises(SystemExit, match="0"):
+        runpy.run_path(script.__file__, run_name="__main__")

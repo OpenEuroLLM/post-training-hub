@@ -1,0 +1,306 @@
+"""Check two fresh HF exports of one completed native Prelude training checkpoint.
+
+This verifies serialized readback, not numerical forward equivalence, optimizer
+resume, quality, or release readiness. Original-parent roundtrip checks stay in
+gpu_checkpoint_probe.py.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import traceback
+
+from verify_hf_roundtrip import compare, weight_map
+
+
+def file_hash(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def write_json(path, value):
+    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+
+
+def inventory(root, *, source=False):
+    """Hash every retained checkpoint file, or Python source in a framework tree."""
+    records = {}
+    for path in sorted(root.rglob("*")):
+        if source and (".git" in path.parts or "__pycache__" in path.parts or path.suffix != ".py"):
+            continue
+        if path.is_symlink():
+            raise ValueError(f"Symlink in identified input: {path}")
+        if path.is_file() and (not source or path.suffix == ".py"):
+            records[str(path.relative_to(root))] = {
+                "sha256": file_hash(path),
+                "bytes": path.stat().st_size,
+            }
+    if not records:
+        raise ValueError(f"Empty identified input: {root}")
+    return records
+
+
+def safe_weights(root):
+    from safetensors import safe_open
+
+    mapping = weight_map(root)
+    if not mapping:
+        raise ValueError("HF weights must contain tensors.")
+    for shard in mapping.values():
+        path = root / shard
+        if (
+            Path(shard).is_absolute()
+            or not path.resolve().is_relative_to(root.resolve())
+            or path.is_symlink()
+            or path.suffix != ".safetensors"
+        ):
+            raise ValueError(f"Unsafe HF shard reference: {shard}")
+    for shard in set(mapping.values()):
+        with safe_open(root / shard, framework="pt", device="cpu") as stream:
+            if set(stream.keys()) != {name for name, value in mapping.items() if value == shard}:
+                raise ValueError(f"HF index does not match shard tensors: {shard}")
+    return mapping
+
+
+def verify_exports(parent, first, second, *, expected_keys=399, expected_vocab=262145):
+    import torch
+    from safetensors import safe_open
+
+    torch.set_num_threads(4)
+    maps = [safe_weights(path) for path in (parent, first, second)]
+    pair = compare(first, second)
+    ancestry = compare(parent, first)
+    finite = []
+    for root, mapping in zip((parent, first, second), maps):
+        for name, shard in sorted(mapping.items()):
+            with safe_open(root / shard, framework="pt", device="cpu") as stream:
+                tensor = stream.get_tensor(name)
+                finite.append(
+                    {
+                        "export": str(root),
+                        "name": name,
+                        "finite": bool(torch.isfinite(tensor).all()),
+                    }
+                )
+    physical_vocab = []
+    for root, mapping in zip((parent, first, second), maps):
+        shapes = {}
+        for name in ("model.embed_tokens.weight", "lm_head.weight"):
+            if name in mapping:
+                with safe_open(root / mapping[name], framework="pt", device="cpu") as stream:
+                    shapes[name] = list(stream.get_slice(name).get_shape())
+        physical_vocab.append({"export": str(root), "shapes": shapes})
+    changed = [row["name"] for row in ancestry["tensors"] if not row["exact"]]
+    same_layout = all(
+        row["source_shape"] == row["exported_shape"]
+        and row["source_dtype"] == row["exported_dtype"]
+        for row in ancestry["tensors"]
+    )
+    valid_vocab = all(
+        json.loads((root / "config.json").read_text()).get("vocab_size") == expected_vocab
+        for root in (parent, first, second)
+    ) and all(
+        len(row["shapes"]) == 2
+        and all(shape and shape[0] == expected_vocab for shape in row["shapes"].values())
+        for row in physical_vocab
+    )
+    passed = (
+        pair["passed"]
+        and len(maps[0]) == expected_keys
+        and not ancestry["config_differences"]
+        and not ancestry["missing_keys"]
+        and not ancestry["unexpected_keys"]
+        and same_layout
+        and bool(changed)
+        and valid_vocab
+        and all(row["finite"] for row in finite)
+    )
+    return {
+        "passed": passed,
+        "trained_exports": pair,
+        "parent_comparison": ancestry,
+        "changed_from_parent": changed,
+        "finite_tensors": finite,
+        "physical_vocab": physical_vocab,
+        "expected_tensor_count": expected_keys,
+        "expected_vocab_size": expected_vocab,
+    }
+
+
+def launch_export(argv, directory):
+    env = os.environ.copy()
+    # The child owns a new single-rank context, independent of a previous launcher.
+    for name in (
+        "MASTER_ADDR",
+        "MASTER_PORT",
+        "RANK",
+        "WORLD_SIZE",
+        "LOCAL_RANK",
+        "LOCAL_WORLD_SIZE",
+    ):
+        env.pop(name, None)
+    with (directory / "stdout.log").open("wb") as stdout:
+        with (directory / "stderr.log").open("wb") as stderr:
+            return subprocess.run(
+                argv, stdout=stdout, stderr=stderr, env=env, check=False
+            ).returncode
+
+
+def validate_completion(args):
+    completion = json.loads(args.training_complete.read_text())
+    checkpoint = args.checkpoint.resolve()
+    if (
+        completion.get("schema_version") != 1
+        or completion.get("kind") != "megatron_comparison_training"
+        or completion.get("status") != "completed"
+        or type(args.steps) is not int
+        or args.steps <= 0
+        or type(completion.get("completed_steps")) is not int
+        or completion.get("completed_steps") != args.steps
+        or completion.get("checkpoint") != {"path": str(checkpoint), "iteration": args.steps}
+        or completion.get("source_model", {}).get("path") != str(args.hf_model.resolve())
+        or completion.get("source_model", {}).get("weight_sha256")
+        != file_hash(args.hf_model / "model.safetensors")
+        or completion.get("source_revisions")
+        != json.loads(Path(__file__).with_name("provenance.json").read_text())[
+            "source_repositories"
+        ]
+        or type(completion.get("simulation")) is not bool
+    ):
+        raise ValueError(
+            "Training completion must identify the expected updates, checkpoint and parent/source pins."
+        )
+    if (checkpoint / "latest_checkpointed_iteration.txt").read_text().strip() != str(args.steps):
+        raise ValueError("Checkpoint latest marker does not identify the expected iteration.")
+    iteration = checkpoint / f"iter_{args.steps:07d}"
+    if not iteration.is_dir() or iteration.is_symlink():
+        raise ValueError("Explicit native checkpoint iteration is missing or is a symlink.")
+    observed = completion.get("observed_sources")
+    if not isinstance(observed, dict) or not observed:
+        raise ValueError("Training completion must retain observed source files.")
+    for record in observed.values():
+        path = Path(record["path"])
+        if (
+            not path.is_absolute()
+            or path.is_symlink()
+            or file_hash(path) != record["sha256"]
+            or path.stat().st_size != record["bytes"]
+        ):
+            raise ValueError("Training source changed since completion.")
+    return completion, iteration
+
+
+def run(args, *, launcher=launch_export, verifier=verify_exports):
+    args.output.mkdir(parents=True, exist_ok=False)
+    result = {
+        "schema_version": 1,
+        "kind": "trained_megatron_readback",
+        "passed": False,
+        "simulation": launcher is not launch_export or verifier is not verify_exports,
+        "scope": "serialized trained-checkpoint readback only; no forward, optimizer/RNG resume, quality or release claim",
+        "terminal_execution": "requires separate successful terminal receipt; producer record alone is not terminal evidence",
+        "exports": [],
+    }
+    try:
+        completion, iteration = validate_completion(args)
+        result["simulation"] |= completion["simulation"]
+        result["training_complete"] = completion
+        roots = {
+            "checkpoint": args.checkpoint,
+            "parent": args.hf_model,
+            "megatron": args.megatron,
+            "bridge": args.bridge,
+        }
+
+        def snapshots():
+            snapshot = {
+                name: inventory(root, source=name in ("megatron", "bridge"))
+                for name, root in roots.items()
+            }
+            snapshot["observed_training_sources"] = {
+                name: {
+                    "path": record["path"],
+                    "sha256": file_hash(Path(record["path"])),
+                    "bytes": Path(record["path"]).stat().st_size,
+                }
+                for name, record in completion["observed_sources"].items()
+            }
+            return snapshot
+
+        baseline = snapshots()
+        result["input_files"] = baseline
+        result["probe_sha256"] = file_hash(Path(__file__))
+        worker = Path(__file__).with_name("native_hf_export.py")
+        result["worker_sha256"] = file_hash(worker)
+        result["tensor_verifier_sha256"] = file_hash(
+            Path(__file__).with_name("verify_hf_roundtrip.py")
+        )
+        result["training_complete_sha256"] = file_hash(args.training_complete)
+        for number in (1, 2):
+            if snapshots() != baseline:
+                raise ValueError("Identified inputs changed before native export.")
+            attempt = args.output / f"export-{number}"
+            attempt.mkdir()
+            argv = [
+                sys.executable,
+                str(worker),
+                "--megatron",
+                str(args.megatron.resolve()),
+                "--bridge",
+                str(args.bridge.resolve()),
+                "--hf-model",
+                str(args.hf_model.resolve()),
+                "--checkpoint",
+                str(iteration),
+                "--output",
+                str((attempt / "hf").resolve()),
+            ]
+            record = {"argv": argv, "exit_code": None}
+            result["exports"].append(record)
+            write_json(attempt / "invocation.json", record)
+            record["exit_code"] = launcher(argv, attempt)
+            write_json(attempt / "invocation.json", record)
+            if record["exit_code"] != 0:
+                raise ValueError(f"Native export {number} failed with exit {record['exit_code']}.")
+            if snapshots() != baseline:
+                raise ValueError("Identified inputs changed during native export.")
+        result["verification"] = verifier(
+            args.hf_model, args.output / "export-1/hf", args.output / "export-2/hf"
+        )
+        if (
+            snapshots() != baseline
+            or file_hash(args.training_complete) != result["training_complete_sha256"]
+        ):
+            raise ValueError("Identified inputs changed during verification.")
+        result["passed"] = result["verification"]["passed"]
+    except Exception as exc:
+        result["failure"] = {
+            "exception": type(exc).__name__,
+            "message": str(exc),
+            "traceback": traceback.format_exc(),
+        }
+    write_json(args.output / "result.json", result)
+    return result
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("checkpoint", "hf-model", "training-complete", "megatron", "bridge", "output"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--steps", type=int, default=4)
+    result = run(parser.parse_args(argv))
+    print(json.dumps({"passed": result["passed"], "simulation": result["simulation"]}))
+    return 0 if result["passed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
