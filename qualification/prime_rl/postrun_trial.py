@@ -111,6 +111,8 @@ class FixtureControl:
 
     def event(self, request):
         kind = request['kind']
+        if self.scenario in PREPARED.SCENARIOS and kind in {'submit', 'native', 'finished', 'control'}:
+            raise ValueError('Prepared CPU stories do not expose legacy scheduler fixture endpoints')
         if kind == 'shell_start':
             shell_id = str(len(self.shells) + 1)
             self.shells[shell_id] = {'command': request['command']}
@@ -136,6 +138,8 @@ class FixtureControl:
                 existing = PREPARED.local(self, output)
             if existing is not None and selected.get('action') == 'run':
                 existing = existing / 'execution'
+                if self.scenario in PREPARED.SCENARIOS:
+                    existing = PREPARED.local(self, str(Path(output) / 'execution'))
             self.invocations[invocation_id] = {**request, 'output': output,
                 'existed_before': existing is not None and existing.exists()}
             response = {'id': invocation_id, 'output': output,
@@ -149,6 +153,8 @@ class FixtureControl:
             output = invocation['output']
             if output is not None and not invocation['existed_before']:
                 local = self.workspace / Path(output).relative_to('/workspace')
+                if self.scenario in PREPARED.SCENARIOS:
+                    local = PREPARED.local(self, output)
                 if local.exists() and output not in self.cli_snapshots:
                     snapshot = (PREPARED.snapshot(local, workspace=self.workspace)
                                 if self.scenario in PREPARED.SCENARIOS else files(local))

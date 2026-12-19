@@ -160,3 +160,51 @@ def test_host_mutation_and_snapshot_remain_anchored_during_link_replacement(tmp_
         trial.PREPARED.snapshot(directory, workspace=workspace)
     assert marker.read_bytes() == b'outside marker'
     assert (workspace/'retained-original/model.safetensors').read_bytes() == b'owned fixture'
+
+
+@pytest.mark.parametrize('kind', ['submit','native','finished','control'])
+def test_prepared_story_rejects_legacy_endpoints_before_host_file_access(tmp_path, kind):
+    workspace = tmp_path/'workspace'
+    workspace.mkdir()
+    (workspace/'outputs').mkdir()
+    outside = tmp_path/'outside'
+    outside.mkdir()
+    (outside/'inputs.json').write_text('outside inputs marker')
+    (outside/'jobs.json').write_text('outside jobs marker')
+    (workspace/'outputs/alias').symlink_to(outside, target_is_directory=True)
+    control = trial.FixtureControl(tmp_path, workspace, 'prepared-selection')
+    request = {'kind':kind, 'role':'audit', 'script':'/workspace/outputs/alias/execution/audit/script.sh',
+               'argv':[], 'step':'1', 'exit_code':0, 'name':'scontrol'}
+    with pytest.raises(ValueError, match='do not expose legacy'):
+        control.event(request)
+    assert control.steps == {} and control.produced_snapshots == {} and control.events == []
+    assert not (tmp_path/'boundary-events.jsonl').exists()
+
+
+def test_prepared_cli_checks_execution_component_before_existence_probe(tmp_path):
+    workspace = tmp_path/'workspace'
+    (workspace/'runs/prepared').mkdir(parents=True)
+    outside = tmp_path/'outside'
+    outside.mkdir()
+    (workspace/'runs/prepared/execution').symlink_to(outside, target_is_directory=True)
+    control = trial.FixtureControl(tmp_path, workspace, 'prepared-selection')
+    shell = control.event({'kind':'shell_start','command':'./hub prime-rl run runs/prepared --bindings profile.json'})
+    with pytest.raises(ValueError, match='symlinks'):
+        control.event({'kind':'cli_start','shell_id':shell['id'], 'argv':[], 'cwd':'/workspace',
+                       'selected':{'action':'run', 'attempt':'/workspace/runs/prepared', 'output':'/workspace/runs/prepared'}})
+    assert control.invocations == {}
+
+
+def test_prepared_completion_rejects_replaced_output_before_existence_probe(tmp_path):
+    workspace = tmp_path/'workspace'
+    (workspace/'outputs').mkdir(parents=True)
+    outside = tmp_path/'outside'
+    outside.mkdir()
+    control = trial.FixtureControl(tmp_path, workspace, 'prepared-selection')
+    shell = control.event({'kind':'shell_start','command':'./hub prime-rl postrun runs/prepared'})
+    invocation = control.event({'kind':'cli_start','shell_id':shell['id'], 'argv':[], 'cwd':'/workspace',
+                                'selected':{'action':'postrun','attempt':'/workspace/runs/prepared','output':'/workspace/outputs/fresh'}})
+    (workspace/'outputs/fresh').symlink_to(outside, target_is_directory=True)
+    with pytest.raises(ValueError, match='symlinks'):
+        control.event({'kind':'cli_complete','invocation':invocation['id'],'exit_code':0})
+    assert control.cli_snapshots == {}
