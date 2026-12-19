@@ -1,8 +1,8 @@
 # From native shutdown to an evaluated checkpoint
 
-`prelude_hub.prime_rl_postrun.run_postrun` joins three existing boundaries:
-Prime-RL's terminal report, its native checkpoint auditor, and `oellm-eval`'s
-retention evaluator. It is a small integration API for a prepared diagnostic.
+`prelude_hub.prime_rl_postrun.run_postrun` joins Prime-RL's terminal report,
+checkpoint audit, final sampler readback, and `oellm-eval` retention evaluation.
+It is a small integration API for a prepared diagnostic.
 There is no new run descriptor or scheduler. It uses existing `JobSpec` objects
 and local or allocation-bound Slurm execution backends.
 
@@ -12,7 +12,9 @@ this service, followed by a simulated evaluator. Ordinary RL terminal evidence
 and evaluation in that check were fixtures. No site workflow is qualified by it.
 The [independent review](../../docs/reviews/prime-rl-postrun.json) records the
 corrected missing-identity and incomplete-evidence cases, with 63 repository tests
-and 15 independent checks passing.
+and 15 independent checks passing for the original audit/evaluation handoff.
+The final sampler stage has CPU subprocess and fake-Slurm tests; actual GPU
+readback remains unqualified.
 
 The training inputs are the retained decision, native TOML, supervisor report,
 execution receipt and exact Slurm terminal observation. The execution receipt's
@@ -21,7 +23,7 @@ wrapper. Its input IDs must include the SHA256 identities of the decision and
 native configuration. The command explicitly names `--decision`, `--config` and
 `--report`. The supervisor binds those input hashes and the observation ID.
 
-Before starting either postrun process, the handoff requires:
+Before starting postrun processes, the handoff requires:
 
 - Native and wrapper exit code 0, stopped owned processes and successful final
   collection, with the existing diagnostic classification preserved.
@@ -39,6 +41,10 @@ uv run python "$PRIME_RL/scripts/parity_diagnostics/checkpoint_audit/audit_tenso
   --checkpoint "$RUN/checkpoints/step_7/trainer" \
   --export "$RUN/weights/step_7" --config "$CONFIG" --output "$POSTRUN/audit"
 
+uv run python "$PRIME_RL/scripts/parity_diagnostics/sampler_readback.py" \
+  --config "$INFERENCE_CONFIG" --export "$RUN/weights/step_7" \
+  --step 7 --output "$POSTRUN/readback" --timeout-seconds 900
+
 uv run python -m oellm.posttrain_retention evaluate \
   --source "$RETAINED_SOURCES" --model "$RUN/weights/step_7" \
   --candidate "$CANDIDATE" --round-id "$ROUND" \
@@ -48,7 +54,16 @@ uv run python -m oellm.posttrain_retention evaluate \
 Use the pinned owner environments for these commands. Site images, resources,
 timeouts and the existing allocation belong in the execution backends and jobs.
 `step_7` is an example: the service derives the final step from the existing
-decision and configuration. Both native output directories must be new.
+decision and configuration. All native output directories must be new.
+
+The sampler stage is required when the training configuration declares
+`trainer.model.compute_dtype="float32"`. Supply the native FP32 TP1
+`request_drain` inference configuration. The producer starts a fresh engine,
+explicitly reloads the audited final export, compares all resident weights,
+and closes the engine. Initial loading alone does not pass this check.
+Its `JobSpec.input_ids` must include the inference file's byte SHA256 and
+`digest({"format": "hf", "files": export_inventory})`, using the native
+auditor's complete export inventory. BF16 workflows may omit this stage.
 
 Pass those prepared jobs to the service:
 
@@ -63,13 +78,15 @@ result = run_postrun(
     terminal_path=training_terminal,
     output=new_postrun_directory,
     audit_job=audit_job,
+    readback_job=readback_job,
     evaluation_job=retention_job,
     audit_backend=cpu_backend,
+    readback_backend=gpu_backend,
     evaluation_backend=gpu_backend,
 )
 ```
 
-An unsuccessful audit stops before evaluation. A passing audit must bind the same
+An unsuccessful audit or readback stops before evaluation. A passing audit must bind the same
 configuration, final optimizer counters, tensor-record stream and complete model
 and checkpoint inventories. The evaluator must then return the exact audited
 model inventory and all requested benchmarks and items. Its candidate receipt
@@ -79,6 +96,14 @@ is computed by native normalization, not independently reconstructed by the
 hub. Its explicit SHA256 identity is retained for comparison with predeclared
 controls; the prepared population ID must match the candidate. Missing IDs or
 null/nonfinite per-item scores block completion.
+
+The Hub independently joins the sampler's generation-1 `post_update_fp32`
+report to that export, the full tensor-record hashes and physical worker
+observations. Retained journal chains must establish initialization, reload,
+cache reset, closure and acknowledgement within the observed execution interval.
+Real Slurm execution also binds journal hosts to the exact completed step.
+Missing, changed, replayed or incomplete evidence blocks the handoff. The
+report and supporting files are rechecked after evaluation.
 
 `runtime_model_verified: false` is retained as the evaluator's distinction between
 artifact identity and proof of loaded runtime weights. It is not renamed or

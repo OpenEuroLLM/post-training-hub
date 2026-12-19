@@ -1,6 +1,7 @@
 """CPU subprocess handoffs; training/evaluation payloads remain simulated."""
 from copy import deepcopy
 import json
+from pathlib import Path
 import sys
 
 import pytest
@@ -243,10 +244,12 @@ def test_nested_empty_markers_and_missing_artifact(case, tmp_path):
         postrun._require_files(tmp_path / "missing", {})
 
 
-def test_actual_fake_slurm_steps_reuse_terminal_observation(case, cluster, monkeypatch):
+@pytest.mark.parametrize("readback", [False, True])
+def test_actual_fake_slurm_steps_reuse_terminal_observation(request, cluster, monkeypatch, readback):
     from types import SimpleNamespace
     from test_execution_gpu_slurm import facts
 
+    case = request.getfixturevalue("readback_case" if readback else "case")
     (cluster.site.work_root / "scontrol.out").write_text(facts(Restarts="0"))
     control = cluster._control
 
@@ -261,6 +264,11 @@ def test_actual_fake_slurm_steps_reuse_terminal_observation(case, cluster, monke
 
     monkeypatch.setattr(cluster, "_control", observe)
     case["options"].update(audit_backend=cluster, evaluation_backend=cluster)
+    if readback:
+        case["options"]["readback_backend"] = cluster
+        payload = json.loads(case["readback_payload"].read_text())
+        payload["host"] = "nodeA"
+        save(case["readback_payload"], payload)
     result = postrun.run_postrun(**case["options"])
     assert result["simulation"] is True
     output = case["options"]["output"]
@@ -360,3 +368,98 @@ def test_stage_receipt_must_preserve_authored_job_inputs(case, field):
     with pytest.raises(HubError):
         postrun.run_postrun(**case["options"])
     assert not (case["options"]["output"] / "evaluation").exists()
+
+
+@pytest.fixture
+def readback_case(case, tmp_path):
+    config = case["options"]["config_path"]
+    config.write_text(config.read_text() + '\n[trainer.model]\ncompute_dtype = "float32"\n')
+    config_pin = bytes_digest(config.read_bytes())
+    case["decision"]["config_sha256"] = config_pin[7:]
+    save(case["options"]["decision_path"], case["decision"])
+    decision_pin = bytes_digest(case["options"]["decision_path"].read_bytes())
+    case["report"]["binding"].update(config_sha256=config_pin[7:], decision_sha256=decision_pin[7:])
+    save(case["options"]["supervisor_path"], case["report"])
+    case["receipt"]["input_ids"] = [decision_pin, config_pin]
+    save(case["options"]["training_receipt_path"], case["receipt"])
+    payload = json.loads(case["audit_payload"].read_text())
+    payload["files"][str(case["options"]["output"] / "audit/report.json")]["config_sha256"] = config_pin[7:]
+    save(case["audit_payload"], payload)
+    inference = tmp_path / "inference.toml"
+    inference.write_text("# synthetic native FP32 inference configuration\n")
+    spec = {"output": str(case["options"]["output"] / "readback"), "export": str(case["export"]),
+            "config": str(inference), "training_observation": case["decision"]["expected_verification_id"]}
+    spec_path = tmp_path / "readback-payload.json"
+    save(spec_path, spec)
+    producer = tmp_path / "readback-producer.py"
+    producer.write_text(f"import json,sys\nsys.path.insert(0, {str(Path(__file__).parent)!r})\n"
+                        "from readback_fixture import materialize\n"
+                        "materialize(json.load(open(sys.argv[1])))\n")
+    readback_job = JobSpec((sys.executable, str(producer), str(spec_path), "--config", str(inference),
+                           "--export", str(case["export"]), "--step", "7", "--output", spec["output"]), tmp_path,
+                          input_ids=(bytes_digest(inference.read_bytes()), case["candidate"]["model_identity"]))
+    case["options"].update(readback_job=readback_job, readback_backend=LocalBackend())
+    case.update(readback_payload=spec_path, inference=inference)
+    return case
+
+
+def test_fp32_real_subprocess_stage_precedes_evaluation_and_keeps_scope(readback_case):
+    result = postrun.run_postrun(**readback_case["options"])
+    assert result["sampler_readback"]["generation"] == 1
+    assert result["sampler_readback"]["step"] == 7
+    assert result["sampler_readback"]["scope"] == "post_update_fp32"
+    assert result["runtime_model_verified"] is False
+    assert result["release_eligible"] is result["descendant_reuse_allowed"] is False
+    out = readback_case["options"]["output"]
+    assert (out / "readback-execution.json").is_file()
+    assert (out / "evaluation-execution.json").stat().st_mtime_ns >= (out / "readback-execution.json").stat().st_mtime_ns
+
+
+@pytest.mark.parametrize("fault", ["resident_bytes", "generation", "physical_load", "scope", "dtype", "omitted_tensor",
+    "tensor_stream", "after_state", "worker_pid", "cache_reset", "physical_observation", "old_process_time", "journal_chain",
+    "missing_ack", "cleanup", "native_command", "step", "changed_pin", "source", "reused_lifetime", "effective_config",
+    "observation_uuid", "duplicate_journal", "reload_request", "outside_evidence", "missing_worker_report", "malformed_report"])
+def test_readback_faults_retain_attempt_and_block_evaluation(readback_case, fault):
+    path = readback_case["readback_payload"]
+    payload = json.loads(path.read_text())
+    payload["fault"] = fault
+    save(path, payload)
+    with pytest.raises(HubError):
+        postrun.run_postrun(**readback_case["options"])
+    output = readback_case["options"]["output"]
+    assert (output / "readback-execution.json").is_file()
+    assert not (output / "evaluation").exists()
+    assert not (output / "result.json").exists()
+
+
+@pytest.mark.parametrize("fault", ["missing_job", "missing_backend", "step", "config_pin", "export_pin"])
+def test_fp32_cannot_skip_or_redirect_readback(readback_case, fault):
+    from dataclasses import replace
+
+    options = readback_case["options"]
+    if fault == "missing_job":
+        options.pop("readback_job")
+        options.pop("readback_backend")
+    elif fault == "missing_backend":
+        options.pop("readback_backend")
+    elif fault == "step":
+        argv = list(options["readback_job"].argv)
+        argv[argv.index("--step") + 1] = "6"
+        options["readback_job"] = replace(options["readback_job"], argv=tuple(argv))
+    else:
+        ids = options["readback_job"].input_ids
+        options["readback_job"] = replace(options["readback_job"], input_ids=(ids[1 if fault == "config_pin" else 0],))
+    with pytest.raises(HubError):
+        postrun.run_postrun(**options)
+    assert not (options["output"] / "evaluation").exists()
+
+
+@pytest.mark.parametrize("target", ["report", "journal"])
+def test_evaluation_cannot_rewrite_accepted_readback(readback_case, target):
+    payload = json.loads(readback_case["eval_payload"].read_text())
+    name = "report.json" if target == "report" else "observations.jsonl"
+    payload["files"][str(readback_case["options"]["output"] / "readback" / name)] = "{}"
+    save(readback_case["eval_payload"], payload)
+    with pytest.raises(HubError, match="changed"):
+        postrun.run_postrun(**readback_case["options"])
+    assert not (readback_case["options"]["output"] / "result.json").exists()

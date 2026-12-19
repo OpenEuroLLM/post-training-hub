@@ -1029,8 +1029,9 @@ collection blocks the handoff. The selected final DCP checkpoint and HF export
 must belong to the executed run and its authored update horizon.
 
 P02: the hub's narrow postrun service uses the existing execution port to run the
-native Prime-RL checkpoint auditor followed by native `oellm-eval` retention.
-Audit failure blocks evaluation. Configuration, saved counters, complete artifact
+native Prime-RL checkpoint auditor, a selected native sampler-readback job, and
+native `oellm-eval` retention. Audit or readback failure blocks evaluation.
+Configuration, saved counters, complete artifact
 inventories and tensor-record identity bind the stages. Evaluation must retain
 the same model identity, native request and all requested benchmarks/items.
 Scoring, protocol construction and model loading remain evaluator responsibilities.
@@ -1038,3 +1039,14 @@ Simulation and diagnostic restrictions propagate; `runtime_model_verified` is
 retained without promotion. See [the integration API](../integrations/prime-rl/POSTRUN.md)
 and `tests/test_prime_rl_postrun.py` for CPU process and failure coverage. These
 checks do not establish actual site training or evaluation qualification.
+
+P03: authored FP32 trainer compute requires the sampler-readback stage; omission
+cannot silently skip it. The native producer owns a fresh TP1 engine and an
+explicit reload of the audited final HF export. The hub independently joins the
+generation-1 `post_update_fp32` report, complete tensor identities, physical load
+state, process journals, cache reset and terminal acknowledgement. Source files,
+step and inference configuration must match the selected job. Retained journal
+times and real Slurm hosts bind the evidence to that completed execution.
+Successful cleanup is required before evaluation; changed supporting evidence
+blocks the final result. This sampler evidence does not promote the evaluator's
+`runtime_model_verified` field or diagnostic/release eligibility.

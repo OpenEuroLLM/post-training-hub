@@ -4,6 +4,14 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+A required final sampler-readback stage now connects FP32 postrun checkpoint
+audit to evaluation through the existing execution port. Its local subprocess
+and fake-Slurm tests reject wrong source/generation, altered tensor records,
+stale or broken journals, incomplete cleanup and missing FP32 stage inputs.
+All 99 focused tests pass with full statement and branch coverage of the postrun
+module. Native GPU execution and final independent integration review remain
+pending; evaluator runtime verification and diagnostic restrictions are unchanged.
+
 **LUMI is paused at Jonathan's request.** Allocation 24608588 was cancelled
 at 16:24 UTC on 18 December; our queue was empty at cleanup and both submitted
 steps were terminal. Runtime preparation and the direct rocBLAS matrix completed with

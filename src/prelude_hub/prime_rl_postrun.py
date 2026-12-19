@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import math
+from datetime import datetime
 from pathlib import Path
 import re
 import tomllib
@@ -35,12 +36,16 @@ def _save(path, value):
         stream.write("\n")
 
 
-def _argument(argv, name, cwd):
+def _value(argv, name):
     _need(isinstance(argv, (list, tuple)) and argv.count(name) == 1,
           f"Native command must name exactly one {name}.")
     index = argv.index(name) + 1
     _need(index < len(argv) and not argv[index].startswith("--"), f"Missing native {name} argument.")
-    return (Path(cwd) / argv[index]).resolve()
+    return argv[index]
+
+
+def _argument(argv, name, cwd):
+    return (Path(cwd) / _value(argv, name)).resolve()
 
 
 def require_execution(receipt, *, simulation, terminal=None):
@@ -119,6 +124,192 @@ def require_audit(report, *, config_sha256, updates):
     return report["hf_export_files"]
 
 
+def _native_digest(value):
+    return bytes_digest(json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode())[7:]
+
+
+def _retained(root, pin):
+    path = Path(pin["path"])
+    _need(path.is_absolute() and path.is_relative_to(root)
+          and all(not item.is_symlink() for item in (path, *path.parents)),
+          "Sampler readback evidence must remain inside its fresh output directory.")
+    entry = file_entry(path)
+    raw = path.read_bytes()
+    _need(entry["sha256"] == bytes_digest(raw) == "sha256:" + pin["sha256"]
+          and ("bytes" not in pin or pin["bytes"] == len(raw)), "Sampler readback evidence changed.")
+    return raw
+
+
+def require_sampler_readback(report, root, selected, audited_files, *, config_sha256, training_observation,
+                            execution_receipt):
+    """Join the native full-weight report and closed diagnostic engine lifetime."""
+    try:
+        return _join_sampler_readback(report, root, selected, audited_files, config_sha256=config_sha256,
+                                      training_observation=training_observation, execution_receipt=execution_receipt)
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError) as error:
+        raise HubError("PRIME_POSTRUN", "Malformed native sampler readback evidence.",
+                       hint="Retain the original report and journals; require complete native producer output.") from error
+
+
+def _join_sampler_readback(report, root, selected, audited_files, *, config_sha256, training_observation,
+                           execution_receipt):
+    _need(type(report.get("schema_version")) is int and report["schema_version"] == 1
+          and report.get("kind") == "prime_rl_final_sampler_readback"
+          and report.get("status") == "passed" and report.get("classification") == "UNQUALIFIED_DIAGNOSTIC"
+          and report.get("release_eligible") is False and report.get("descendant_reuse_allowed") is False
+          and report.get("export_directory") == str(selected["export"].resolve())
+          and type(report.get("step")) is int and report["step"] == selected["updates"]
+          and report.get("config_sha256") == config_sha256[7:],
+          "Sampler readback does not bind the selected diagnostic, configuration and final step.")
+    for key in ("observation_id", "engine_id"):
+        _need(isinstance(report.get(key), str)
+              and re.fullmatch(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", report[key]),
+              "Sampler readback requires fresh native observation and engine identities.")
+    _need(report["observation_id"] != training_observation, "Sampler readback reused the training lifetime.")
+    effective = _retained(root, report["effective_config"])
+    _need(bytes_digest(effective)[7:] == report["effective_config_sha256"],
+          "Effective sampler configuration identity differs.")
+    supervisor = json.loads(_retained(root, report["supervisor"]))
+    binding = supervisor.get("binding") or {}
+    _need(supervisor.get("outcome") == "awaiting_independent_completion_checks"
+          and type(supervisor.get("native_exit_code")) is int and supervisor["native_exit_code"] == 0
+          and supervisor.get("owned_processes_stopped") is True
+          and supervisor.get("cleanup_error") is None and supervisor.get("final_drain_error") is None
+          and supervisor.get("qualification") == "UNQUALIFIED_DIAGNOSTIC"
+          and supervisor.get("release_eligible") is False and supervisor.get("descendant_reuse") is False
+          and all(binding.get(key) == report[key] for key in
+                  ("config_sha256", "effective_config_sha256", "observation_id", "step")),
+          "Sampler readback lacks successful bound native shutdown and cleanup.")
+    command = supervisor.get("native_command", [])
+    _need(command.count("--native-operation") == 1
+          and _argument(command, "--config", root) == Path(report["effective_config"]["path"])
+          and _argument(command, "--export", root) == selected["export"].resolve()
+          and _argument(command, "--output", root) == root and _value(command, "--step") == str(selected["updates"]),
+          "Supervised native sampler command differs from the retained readback.")
+    source_files = {name: entry for name, entry in audited_files.items()
+                    if Path(name).parent == Path(".")
+                    and (Path(name).suffix == ".safetensors" or name in {"config.json", "model.safetensors.index.json"})}
+    manifest = report["checkpoint_manifest"]
+    manifest_files = {name: {key: entry[key] for key in ("sha256", "bytes")}
+                      for name, entry in manifest["files"].items()}
+    checkpoint_sha = _native_digest(source_files)
+    _need(bool(source_files) and manifest_files == source_files
+          and manifest["directory"] == str(selected["export"].resolve())
+          and manifest["content_sha256"] == binding.get("checkpoint_sha256") == checkpoint_sha,
+          "Sampler readback source is not the audited export.")
+    workers = []
+    for key, scope, generation in (("initial_report", "released_parent_upcast", 0),
+                                   ("worker_report", "post_update_fp32", 1)):
+        worker = json.loads(_retained(root, report[key]))
+        state = worker.get("before") or {}
+        _need(_native_digest(worker) == report[key]["content_sha256"]
+              and worker.get("status") == "passed" and worker.get("scope") == scope
+              and worker.get("artifact_kind") == "hf_export" and worker.get("comparison_dtype") == "float32"
+              and worker.get("checkpoint") == manifest and worker.get("after") == state
+              and type(state.get("generation")) is int and state["generation"] == generation
+              and state.get("complete") is True and state.get("owner") == report["engine_id"]
+              and state.get("rank") == 0 and state.get("tensor_parallel_size") == 1
+              and state.get("weight_dir") == manifest["directory"] and state.get("checkpoint_sha256") == checkpoint_sha
+              and worker.get("physical_load") == {"generation": generation, "complete": True},
+              "Sampler report does not establish the completed physical load and exact source equality.")
+        tensors = worker["tensors"]
+        names = [row["name"] for row in tensors]
+        _need(bool(tensors) and type(worker["tensor_count"]) is int
+              and len(names) == len(set(names)) == worker["tensor_count"]
+              and set(names) == set(worker["expected_tensor_schema"])
+              and _native_digest(tensors) == worker["tensor_records_sha256"]
+              and all(row["resident_name"] == row["name"]
+                      and row["shape"] == worker["expected_tensor_schema"][row["name"]]
+                      and row["resident_dtype"] == "F32" and row["source_dtype"] == "F32"
+                      and isinstance(row["source_sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", row["source_sha256"])
+                      and row["source_sha256"] == row["expected_fp32_sha256"] == row["resident_fp32_sha256"]
+                      for row in tensors), "Sampler tensor records omit weights or change the audited FP32 bytes.")
+        workers.append(worker)
+    request = report["reload_request"]
+    _need(request.get("expected_generation") == 0 and type(request.get("step")) is int
+          and request["step"] == selected["updates"] and request.get("checkpoint_sha256") == checkpoint_sha
+          and request.get("weight_dir") == manifest["directory"]
+          and isinstance(request.get("reload_id"), str) and bool(request["reload_id"])
+          and workers[0]["before"].get("reload_id") is None
+          and workers[1]["before"].get("reload_id") == request["reload_id"],
+          "Sampler readback did not reload the audited final update from generation zero.")
+    rows = {}
+    started, finished = (datetime.fromisoformat(execution_receipt[key]).timestamp() * 1e9
+                         for key in ("started_at", "finished_at"))
+    step = execution_receipt.get("scheduler", {}).get("step")
+    hosts = ({node["node_name"] for node in step["nodes"]} if step and "nodes" in step
+             else {step["node_list"]} if step else None)
+    journal_paths = [pin["path"] for pin in report["journals"]]
+    _need(bool(journal_paths) and len(set(journal_paths)) == len(journal_paths),
+          "Sampler readback needs distinct retained process journals.")
+    for pin in report["journals"]:
+        previous, process, clock = None, None, -1
+        for sequence, raw in enumerate(_retained(root, pin).splitlines()):
+            row = json.loads(raw)
+            identity = (row["host"], row["pid"])
+            _need(row["observation_id"] == report["observation_id"] and row["schema_version"] == 1
+                  and row["sequence"] == sequence and row["previous"] == previous
+                  and type(row["monotonic_ns"]) is int and row["monotonic_ns"] > clock
+                  and type(row["time_ns"]) is int and started <= row["time_ns"] <= finished
+                  and (hosts is None or row["host"] in hosts)
+                  and (process is None or process == identity)
+                  and row["receipt"] == _native_digest({k: v for k, v in row.items() if k != "receipt"})
+                  and row["receipt"] not in rows
+                  and row["event"] not in {"request_consistency_poisoned", "worker_load_failed"},
+                  "Sampler journal has a broken process chain, changed identity or failed lifetime.")
+            rows[row["receipt"]] = row
+            previous, process, clock = row["receipt"], identity, row["monotonic_ns"]
+    events = {}
+    for event in ("request_consistency_initialized", "request_consistent_reload_completed",
+                  "request_consistency_closed", "sampler_readback_close_acknowledged"):
+        matches = [row for row in rows.values() if row["event"] == event]
+        _need(len(matches) == 1, "Sampler readback requires exactly one initialization, reload, closure and acknowledgement.")
+        events[event] = matches[0]
+    initial, reload, closed, ack = events.values()
+    for row, worker, key in ((initial, workers[0], "initial_report"), (reload, workers[1], "worker_report")):
+        payload = row["payload"]
+        exact = payload["exact_weight_readback"]
+        _need(payload["engine_id"] == report["engine_id"]
+              and payload["weight_update_consistency"] == "request_drain"
+              and payload["workers"] == [worker["before"]]
+              and exact == {"report": report[key]["path"], "report_content_sha256": report[key]["content_sha256"],
+                            "scope": worker["scope"], "artifact_kind": "hf_export",
+                            "generation": worker["before"]["generation"], "checkpoint_sha256": checkpoint_sha},
+              "Sampler journal does not identify the retained full-weight report.")
+        observed = payload["observed_workers"]
+        _need(len(observed) == 1 and observed[0]["receipt"] in rows,
+              "Sampler journal omits its physical worker observation.")
+        physical = rows[observed[0]["receipt"]]
+        _need(physical["event"] == ("worker_initial_state" if key == "initial_report" else "worker_load_completed")
+              and (physical["host"], physical["pid"]) == (worker["host"], worker["pid"])
+              and all(physical["payload"].get(k) == v for k, v in observed[0].items() if k != "receipt")
+              and observed[0]["generation"] == worker["before"]["generation"]
+              and observed[0]["rank"] == 0 and observed[0]["tensor_parallel_size"] == 1
+              and observed[0]["checkpoint"] == manifest,
+              "Sampler report belongs to another physical worker or checkpoint generation.")
+    closure = report["closure"]
+    _need(reload["payload"]["request"] == request and reload["payload"]["generation"] == 1
+          and reload["payload"]["cache_reset"] is True
+          and reload["payload"]["previous_reload_receipt"] == initial["receipt"]
+          and closed["payload"] == {"weight_update_consistency": "request_drain", "engine_id": report["engine_id"],
+                                    "close_id": closure["close_id"], "generation": 1,
+                                    "previous_reload_receipt": reload["receipt"]}
+          and closure == {"close_id": closure["close_id"], "expected_generation": 1, "status": "closed",
+                          "generation": 1, "closure_receipt": closed["receipt"]}
+          and ack["receipt"] == report["acknowledgement_receipt"]
+          and ack["payload"] == {"engine_id": report["engine_id"], "generation": 1,
+                                "closure_receipt": closed["receipt"], "reload_id": request["reload_id"],
+                                "worker_report_content_sha256": report["worker_report"]["content_sha256"],
+                                "checkpoint_sha256": checkpoint_sha}
+          and len({(row["host"], row["pid"]) for row in events.values()}) == 1
+          and [row["sequence"] for row in events.values()] == sorted(row["sequence"] for row in events.values()),
+          "Sampler readback lacks the exact completed reload, terminal closure and acknowledgement.")
+    return {"checkpoint_sha256": checkpoint_sha, "generation": 1, "scope": "post_update_fp32",
+            "artifact_kind": "hf_export", "step": selected["updates"], "engine_id": report["engine_id"],
+            "observation_id": report["observation_id"], "worker_report": report["worker_report"],
+            "closure_receipt": closed["receipt"], "acknowledgement_receipt": ack["receipt"]}
+
+
 def require_evaluation(candidate, audited_files, request, *, simulation):
     evidence = candidate.get("model_evidence") or {}
     identity = digest({"format": "hf", "files": audited_files})
@@ -176,7 +367,8 @@ def _require_files(root, expected):
 
 def run_postrun(*, decision_path, config_path, supervisor_path, training_receipt_path,
                 terminal_path, output, audit_job: JobSpec, evaluation_job: JobSpec,
-                audit_backend: ExecutionBackend, evaluation_backend: ExecutionBackend):
+                audit_backend: ExecutionBackend, evaluation_backend: ExecutionBackend,
+                readback_job: JobSpec | None = None, readback_backend: ExecutionBackend | None = None):
     """Run owner CLIs in order, retaining independent receipts and diagnostic scope.
 
     Jobs use the native audit and retention entrypoints. Container, resource and
@@ -197,6 +389,20 @@ def run_postrun(*, decision_path, config_path, supervisor_path, training_receipt
               "Executed native control command differs from retained inputs/report.")
     output = Path(output).resolve()
     audit_output, eval_output = output / "audit", output / "evaluation"
+    fp32 = config.get("trainer", {}).get("model", {}).get("compute_dtype") == "float32"
+    _need((readback_job is None) == (readback_backend is None)
+          and (not fp32 or readback_job is not None),
+          "FP32 diagnostics require a native sampler readback job and execution backend.")
+    if readback_job is not None:
+        readback_job.validate()
+        readback_config = _argument(readback_job.argv, "--config", readback_job.cwd)
+        readback_config_pin = bytes_digest(readback_config.read_bytes())
+        _need(readback_job.simulation is simulation
+              and _argument(readback_job.argv, "--export", readback_job.cwd) == selected["export"].resolve()
+              and _argument(readback_job.argv, "--output", readback_job.cwd) == output / "readback"
+              and _value(readback_job.argv, "--step") == str(selected["updates"])
+              and readback_config_pin in readback_job.input_ids,
+              "Sampler readback command must pin its configuration and select the final export, step and output.")
     for job, paths in ((audit_job, {"--checkpoint": selected["checkpoint"], "--export": selected["export"],
                                    "--config": config_path, "--output": audit_output}),
                        (evaluation_job, {"--model": selected["export"], "--output": eval_output})):
@@ -227,6 +433,7 @@ def run_postrun(*, decision_path, config_path, supervisor_path, training_receipt
               and stage_receipt.get("input_ids") == list(job.input_ids)
               and all(stage_receipt.get("resources", {}).get(key) == value for key, value in job.resources.items()),
               "Execution receipt changed its native command, directory, inputs or requested resources.")
+        return stage_receipt
 
     execute("audit", audit_backend, audit_job)
     audit, audit_pin = _read(audit_output / "report.json")
@@ -236,11 +443,31 @@ def run_postrun(*, decision_path, config_path, supervisor_path, training_receipt
     _require_files(selected["checkpoint"], audit["checkpoint_files"])
     _require_files(selected["export"], files)
     _need(bytes_digest(Path(config_path).read_bytes()) == config_pin, "Audited configuration changed.")
+    if readback_job is not None:
+        _need(digest({"format": "hf", "files": files}) in readback_job.input_ids,
+              "Sampler readback job must pin the audited HF export identity.")
+        readback_execution = execute("readback", readback_backend, readback_job)
+        readback, readback_pin = _read(output / "readback/report.json")
+        readback_evidence = require_sampler_readback(
+            readback, output / "readback", selected, files, config_sha256=readback_config_pin,
+            training_observation=decision["expected_verification_id"],
+            execution_receipt=readback_execution,
+        )
+        _need(bytes_digest(readback_config.read_bytes()) == readback_config_pin,
+              "Sampler readback configuration changed during execution.")
+        _require_files(selected["export"], files)
+        summary.update(sampler_readback_sha256=readback_pin, sampler_readback=readback_evidence)
     execute("evaluation", evaluation_backend, evaluation_job)
     candidate, candidate_pin = _read(eval_output / "candidate.json")
     request, request_pin = _read(eval_output / "request.json")
     model_identity = require_evaluation(candidate, files, request, simulation=simulation)
     _require_files(selected["export"], files)
+    if readback_job is not None:
+        _need(_read(output / "readback/report.json")[1] == readback_pin,
+              "Sampler readback report changed during evaluation.")
+        for pin in [readback["effective_config"], readback["supervisor"], readback["initial_report"],
+                    readback["worker_report"], *readback["journals"]]:
+            _retained(output / "readback", pin)
     _need(Path(request["model"]).resolve() == selected["export"].resolve(), "Evaluator request selected another export.")
     summary.update(status="complete", audit_sha256=audit_pin, candidate_sha256=candidate_pin,
                    request_sha256=request_pin, model_identity=model_identity,
