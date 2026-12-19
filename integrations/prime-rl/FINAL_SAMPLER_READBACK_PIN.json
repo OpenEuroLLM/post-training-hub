@@ -34,11 +34,14 @@
     "exact_tree_reconstructed": true,
     "ruff_check_passed": true,
     "ruff_format_passed": true,
-    "arithmetic_extension_independent_review": "Pending final verdict; 33 repository CPU cases passed independently.",
+    "arithmetic_extension_independent_review": "Accepted for CPU/source scope; actual GPU dispatch remains pending.",
     "neon_model": "gemini-4-neon",
     "neon_requested_effort": "high",
     "neon_receipt_sha256": "7e8b58e4079463a3e8897c78ce0e7d78039ba4be0b134808d8a6cad372ad4d8a",
-    "neon_rewrite_sha256": "d18118f3160e27cbef634da5bbee2afbbc77a2b324d06840e42ee54cc5bf0296"
+    "neon_rewrite_sha256": "d18118f3160e27cbef634da5bbee2afbbc77a2b324d06840e42ee54cc5bf0296",
+    "arithmetic_review_sha256": "83ed49829a9bfbc400043531ea6a7e40f4bdcc09c4799bff8fb47a8edd3e3e3e",
+    "independent_arithmetic_cases": 9,
+    "independent_transport_tests": 8
   },
   "precision_policy_changed": false,
   "ordinary_consumed_reload_requirement_preserved": true,

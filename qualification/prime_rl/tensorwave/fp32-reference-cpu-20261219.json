@@ -39,7 +39,7 @@
   "gpu_execution": false,
   "allocation_requested": false,
   "lumi_access": false,
-  "independently_audited": false,
+  "independently_audited": true,
   "qualification": "UNQUALIFIED_DIAGNOSTIC",
   "release_eligible": false,
   "descendant_reuse_allowed": false,
@@ -48,5 +48,12 @@
     "Full-model trainer/sampler parity at unchanged limits",
     "Ordinary seven-update RL with shutdown, final audit/readback and retention evaluation",
     "Final producer and Hub-stage successor integration/review"
+  ],
+  "independent_review_sha256": "3d039c69ead88a2d7ace8d8144a161b0d6a828c961ea87ea597d32b4a7be26f6",
+  "independent_audit_checks": 7,
+  "evidence_limits": [
+    "Frozen-container execution applies to native6d3c9f2, not the later source successor.",
+    "Generated reward files have producer hashes; their14payload files were not copied into this compact collection.",
+    "Original reward receipt includes historical static pending notes; original bytes are preserved."
   ]
 }
