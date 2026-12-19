@@ -10,9 +10,9 @@ scheduler step, restart and ranks. It preserves incomplete observations, earlier
 traces and failed training outcomes without granting runtime or registry
 qualification. Candidate `eb9d62a` passes **228 focused checks**; the new reviewer
 and CLI each have full statement and branch coverage. Independent native-emitter
-and CLI scenarios pass. Full CPU qualification and the final scoped Opus follow-up
-are in progress. Neon authored the guide and reviewed the CLI wording. This slice
-is local only; **LUMI remains paused**.
+and CLI scenarios pass. [Opus accepted the bounded correction](reviews/native-runtime-observations-20261219.json);
+full CPU qualification is in progress. Neon authored the guide and reviewed the
+CLI wording. This slice is local only; **LUMI remains paused**.
 
 The [TensorWave matched comparison](../qualification/megatron/TENSORWAVE.md) now
 completes **32 updates in both TRL and Megatron** on eight MI325 GPUs. Independent
