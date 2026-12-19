@@ -78,6 +78,17 @@ def verify_exports(parent, first, second, *, expected_keys=399, expected_vocab=2
     torch.set_num_threads(4)
     maps = [safe_weights(path) for path in (parent, first, second)]
     pair = compare(first, second)
+    full_config_equal = json.loads((first / "config.json").read_text()) == json.loads(
+        (second / "config.json").read_text()
+    )
+    artifacts = [
+        {
+            name: info
+            for name, info in inventory(root).items()
+            if not name.endswith(".safetensors") and name != "native-export.json"
+        }
+        for root in (first, second)
+    ]
     ancestry = compare(parent, first)
     finite = []
     for root, mapping in zip((parent, first, second), maps):
@@ -115,6 +126,8 @@ def verify_exports(parent, first, second, *, expected_keys=399, expected_vocab=2
     )
     passed = (
         pair["passed"]
+        and full_config_equal
+        and artifacts[0] == artifacts[1]
         and len(maps[0]) == expected_keys
         and not ancestry["config_differences"]
         and not ancestry["missing_keys"]
@@ -127,6 +140,8 @@ def verify_exports(parent, first, second, *, expected_keys=399, expected_vocab=2
     return {
         "passed": passed,
         "trained_exports": pair,
+        "full_export_config_equal": full_config_equal,
+        "export_artifacts": artifacts,
         "parent_comparison": ancestry,
         "changed_from_parent": changed,
         "finite_tensors": finite,
@@ -153,6 +168,37 @@ def launch_export(argv, directory):
             return subprocess.run(
                 argv, stdout=stdout, stderr=stderr, env=env, check=False
             ).returncode
+
+
+def export_record(path, args, iteration, simulation):
+    record = json.loads(path.read_text())
+    if (
+        record.get("schema_version") != 1
+        or record.get("simulation") is not simulation
+        or record.get("checkpoint") != str(iteration)
+    ):
+        raise ValueError("Native export record disagrees on checkpoint or simulation.")
+    for name, root in (("megatron_core", args.megatron), ("bridge_loader", args.bridge)):
+        origin = Path(record["module_origins"][name])
+        if not origin.is_absolute() or not origin.resolve().is_relative_to(root.resolve()):
+            raise ValueError("Native export record has an unexpected module origin.")
+    runtime = record["runtime"]
+    torch_origin = Path(runtime["torch_origin"])
+    shadowed = any(
+        torch_origin.resolve().is_relative_to(root.resolve())
+        for root in (args.megatron, args.bridge)
+    )
+    if (
+        not torch_origin.is_absolute()
+        or not runtime["torch_version"]
+        or not runtime["device_name"]
+        or runtime["source_shadowed_torch"] is not shadowed
+        or (not simulation and (shadowed or not (runtime["hip"] or runtime["cuda"])))
+    ):
+        raise ValueError("Native export runtime evidence is missing or inconsistent.")
+    if not record["tokenizer"]["config"] or not record["tokenizer"]["inputs"]:
+        raise ValueError("Native export tokenizer evidence is missing.")
+    return record
 
 
 def validate_completion(args, completion=None):
@@ -241,6 +287,15 @@ def run(args, *, launcher=launch_export, verifier=verify_exports):
                 }
                 for name, record in completion["observed_sources"].items()
             }
+            snapshot["harness"] = {
+                name: file_hash(Path(__file__).with_name(name))
+                for name in (
+                    "trained_checkpoint_readback.py",
+                    "native_hf_export.py",
+                    "verify_hf_roundtrip.py",
+                    "provenance.json",
+                )
+            }
             return snapshot
 
         baseline = snapshots()
@@ -256,6 +311,10 @@ def run(args, *, launcher=launch_export, verifier=verify_exports):
                 "Identified inputs changed between completion validation and baseline hashing."
             )
         result["probe_sha256"] = file_hash(Path(__file__))
+        result["provenance_sha256"] = baseline["harness"]["provenance.json"]
+        result["source_revision_scope"] = (
+            "Declared repository references only; enclosing complete source-bundle verification is required. Inventories identify actual files, not repository authentication."
+        )
         worker = Path(__file__).with_name("native_hf_export.py")
         result["worker_sha256"] = file_hash(worker)
         result["tensor_verifier_sha256"] = file_hash(
@@ -291,6 +350,15 @@ def run(args, *, launcher=launch_export, verifier=verify_exports):
             write_json(attempt / "invocation.json", record)
             if record["exit_code"] != 0:
                 raise ValueError(f"Native export {number} failed with exit {record['exit_code']}.")
+            record["native_export"] = export_record(
+                attempt / "hf/native-export.json", args, iteration, result["simulation"]
+            )
+            if (
+                number == 2
+                and record["native_export"]["tokenizer"]
+                != result["exports"][0]["native_export"]["tokenizer"]
+            ):
+                raise ValueError("Native tokenizer inputs differ between independent exports.")
             if snapshots() != baseline:
                 raise ValueError("Identified inputs changed during native export.")
         result["verification"] = verifier(

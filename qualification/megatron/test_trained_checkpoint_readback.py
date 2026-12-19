@@ -1,6 +1,7 @@
 """CPU contract tests; native framework/process calls are explicitly shimmed."""
 
 import contextlib
+from dataclasses import dataclass
 import json
 from pathlib import Path
 import runpy
@@ -86,7 +87,33 @@ def args(tmp_path):
 def fake_export(argv, directory):
     assert "iter_0000004" in argv[argv.index("--checkpoint") + 1]
     model(Path(argv[-1]), 2.0)
+    fake_record(argv)
     return 0
+
+
+def fake_record(argv):
+    def value(name):
+        return argv[argv.index("--" + name) + 1]
+
+    record = {
+        "schema_version": 1,
+        "checkpoint": value("checkpoint"),
+        "simulation": "--simulation" in argv,
+        "module_origins": {
+            "megatron_core": str(Path(value("megatron")) / "core.py"),
+            "bridge_loader": str(Path(value("bridge")) / "loader.py"),
+        },
+        "runtime": {
+            "torch_origin": str(Path(torch.__file__).resolve()),
+            "torch_version": "fixture",
+            "device_name": "simulated GPU",
+            "hip": None,
+            "cuda": None,
+            "source_shadowed_torch": False,
+        },
+        "tokenizer": {"config": {"type": "synthetic"}, "inputs": {"fixture": "explicit shim"}},
+    }
+    probe.write_json(Path(value("output")) / "native-export.json", record)
 
 
 def test_complete_readback(args):
@@ -105,12 +132,14 @@ def test_complete_readback(args):
         probe.run(args, launcher=fake_export)
 
 
-def test_two_fresh_native_workers_with_framework_shims(args, monkeypatch):
+@pytest.mark.parametrize("declared_simulation", [True, False])
+def test_two_fresh_native_workers_with_framework_shims(args, monkeypatch, declared_simulation):
     """Exercise real subprocess workers, shimming only the imported native APIs."""
     extra = {f"layer.{i}": torch.ones(1, dtype=torch.bfloat16) for i in range(397)}
     model(args.hf_model, vocab=262145, extra=extra)
     trained = model(args.output.parent / "trained-fixture", 2.0, vocab=262145, extra=extra)
     completion = json.loads(args.training_complete.read_text())
+    completion["simulation"] = declared_simulation
     completion["source_model"]["weight_sha256"] = probe.file_hash(
         args.hf_model / "model.safetensors"
     )
@@ -119,7 +148,7 @@ def test_two_fresh_native_workers_with_framework_shims(args, monkeypatch):
     # fake Torch. The controller retains actual CPU Torch for tensor validation.
     files = {
         args.megatron
-        / "torch.py": "from types import SimpleNamespace\nbfloat16 = 'bfloat16'\ncuda = SimpleNamespace(device_count=lambda: 1)\n",
+        / "torch.py": "from types import SimpleNamespace\nbfloat16 = 'bfloat16'\n__version__='simulation'\nversion=SimpleNamespace(hip=None,cuda=None)\ncuda = SimpleNamespace(device_count=lambda: 1,get_device_name=lambda _: 'CPU framework shim')\n",
         args.megatron / "megatron/core/__init__.py": "# explicit framework shim\n",
         args.bridge / "src/megatron/bridge/__init__.py": (
             "import json, os, shutil\nfrom pathlib import Path\n"
@@ -129,7 +158,7 @@ def test_two_fresh_native_workers_with_framework_shims(args, monkeypatch):
             " def save_hf_pretrained(self, models, output, strict):\n"
             "  assert strict and models['model_type'] == 'gpt'\n"
             "  shutil.copytree(os.environ['TEST_TRAINED_FIXTURE'], output)\n"
-            "  Path(output, 'shim-load.json').write_text(json.dumps(models))\n"
+            "  Path(output).parent.joinpath('shim-load.json').write_text(json.dumps(models))\n"
         ),
         args.bridge / "src/megatron/bridge/training/model_load_save.py": (
             "import os\nfrom contextlib import nullcontext\n"
@@ -138,6 +167,14 @@ def test_two_fresh_native_workers_with_framework_shims(args, monkeypatch):
             "def load_megatron_model(checkpoint, **kwargs):\n"
             " assert kwargs['skip_temp_dist_context']\n"
             " return dict(kwargs, checkpoint=checkpoint, pid=os.getpid(), simulation=True)\n"
+            "def load_model_config(checkpoint):\n"
+            " from types import SimpleNamespace\n"
+            " return None,SimpleNamespace(tokenizer_model=os.environ['TEST_TRAINED_FIXTURE'])\n"
+        ),
+        args.bridge / "src/megatron/bridge/training/mlm_compat/arguments.py": (
+            "from dataclasses import dataclass\n"
+            "@dataclass\nclass Config:\n tokenizer_model: str\n tokenizer_type: str='HuggingFaceTokenizer'\n"
+            "def _tokenizer_config_from_args(args): return Config(args.tokenizer_model)\n"
         ),
     }
     for path, content in files.items():
@@ -145,10 +182,12 @@ def test_two_fresh_native_workers_with_framework_shims(args, monkeypatch):
         path.write_text(content)
     monkeypatch.setenv("TEST_TRAINED_FIXTURE", str(trained))
     result = probe.run(args)
+    if not declared_simulation:
+        assert not result["passed"] and result["exports"][0]["exit_code"] != 0
+        assert "Torch is shadowed" in (args.output / "export-1/stderr.log").read_text()
+        return
     assert result["passed"] and result["simulation"]
-    records = [
-        json.loads((args.output / f"export-{i}/hf/shim-load.json").read_text()) for i in (1, 2)
-    ]
+    records = [json.loads((args.output / f"export-{i}/shim-load.json").read_text()) for i in (1, 2)]
     assert records[0]["pid"] != records[1]["pid"]
     assert all(row["checkpoint"].endswith("iter_0000004") for row in records)
     assert all(row["simulation"] for row in records)
@@ -212,6 +251,32 @@ def test_wrong_expected_contract(tmp_path):
             root / "model.safetensors",
         )
     assert not verify(parent, first, second)["passed"]
+
+
+@pytest.mark.parametrize("artifact", ["config.json", "generation_config.json", "tokenizer.json"])
+def test_full_export_artifact_equality(tmp_path, artifact):
+    parent, first, second = [
+        model(tmp_path / name, value) for name, value in (("p", 1), ("a", 2), ("b", 2))
+    ]
+    if artifact == "config.json":
+        config = json.loads((second / artifact).read_text())
+        config["eos_token_id"] = 12
+        probe.write_json(second / artifact, config)
+    else:
+        (second / artifact).write_text('{"fixture": true}')
+    result = verify(parent, first, second)
+    assert result["trained_exports"]["passed"] and not result["passed"]
+
+
+def test_parent_operational_config_is_not_export_identity(tmp_path):
+    parent, first, second = [
+        model(tmp_path / name, value) for name, value in (("p", 1), ("a", 2), ("b", 2))
+    ]
+    for root in (first, second):
+        config = json.loads((root / "config.json").read_text())
+        config["_name_or_path"] = "same-export-location"
+        probe.write_json(root / "config.json", config)
+    assert verify(parent, first, second)["passed"]
 
 
 @pytest.mark.parametrize(
@@ -452,6 +517,152 @@ def test_real_producer_does_not_set_worker_simulation(args, monkeypatch):
     assert "--simulation" not in invoked[0]
 
 
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "schema",
+        "checkpoint",
+        "simulation",
+        "relative_origin",
+        "foreign_origin",
+        "missing_runtime",
+        "relative_torch",
+        "torch_version",
+        "device_name",
+        "shadow_flag",
+        "no_tokenizer",
+    ],
+)
+def test_child_evidence_is_consumed(args, fault):
+    def launch(argv, directory):
+        fake_export(argv, directory)
+        path = Path(argv[-1]) / "native-export.json"
+        record = json.loads(path.read_text())
+        if fault == "schema":
+            record["schema_version"] = 2
+        elif fault == "checkpoint":
+            record["checkpoint"] = str(args.checkpoint / "iter_0000005")
+        elif fault == "simulation":
+            record["simulation"] = False
+        elif fault == "relative_origin":
+            record["module_origins"]["megatron_core"] = "core.py"
+        elif fault == "foreign_origin":
+            record["module_origins"]["bridge_loader"] = "/unrelated/loader.py"
+        elif fault == "missing_runtime":
+            del record["runtime"]
+        elif fault == "relative_torch":
+            record["runtime"]["torch_origin"] = "torch.py"
+        elif fault == "torch_version":
+            record["runtime"]["torch_version"] = ""
+        elif fault == "device_name":
+            record["runtime"]["device_name"] = ""
+        elif fault == "shadow_flag":
+            record["runtime"]["source_shadowed_torch"] = True
+        else:
+            record["tokenizer"]["config"] = {}
+        probe.write_json(path, record)
+        return 0
+
+    result = probe.run(args, launcher=launch, verifier=verify)
+    assert not result["passed"] and len(result["exports"]) == 1
+
+
+@pytest.mark.parametrize("fault", ["no_gpu", "shadowed"])
+def test_real_child_record_requires_actual_gpu_runtime(args, fault):
+    args.output.mkdir()
+    argv = []
+    for name in ("checkpoint", "megatron", "bridge", "output"):
+        argv += ["--" + name, str(getattr(args, name))]
+    fake_record(argv)
+    path = args.output / "native-export.json"
+    record = json.loads(path.read_text())
+    record["runtime"]["hip"] = "synthetic-test-runtime"
+    if fault == "shadowed":
+        record["runtime"]["torch_origin"] = str(args.megatron / "torch.py")
+        record["runtime"]["source_shadowed_torch"] = True
+    else:
+        record["runtime"]["hip"] = None
+    probe.write_json(path, record)
+    with pytest.raises(ValueError, match="runtime"):
+        probe.export_record(path, args, args.checkpoint, False)
+    record["runtime"].update(
+        torch_origin=str(Path(torch.__file__).resolve()),
+        source_shadowed_torch=False,
+        hip="synthetic-test-runtime",
+    )
+    probe.write_json(path, record)
+    assert probe.export_record(path, args, args.checkpoint, False) == record
+
+
+def test_tokenizer_differs_between_exports(args):
+    def launch(argv, directory):
+        fake_export(argv, directory)
+        path = Path(argv[-1]) / "native-export.json"
+        record = json.loads(path.read_text())
+        record["tokenizer"]["config"]["attempt"] = directory.name
+        probe.write_json(path, record)
+        return 0
+
+    result = probe.run(args, launcher=launch, verifier=verify)
+    assert not result["passed"] and "tokenizer inputs differ" in result["failure"]["message"]
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "native_hf_export.py",
+        "provenance.json",
+        "verify_hf_roundtrip.py",
+        "trained_checkpoint_readback.py",
+    ],
+)
+def test_harness_mutations_are_detected(args, monkeypatch, name):
+    original = probe.file_hash
+
+    def launch(argv, directory):
+        fake_export(argv, directory)
+        monkeypatch.setattr(
+            probe,
+            "file_hash",
+            lambda path: "changed" if Path(path).name == name else original(path),
+        )
+        return 0
+
+    result = probe.run(args, launcher=launch, verifier=verify)
+    assert not result["passed"] and "changed during" in result["failure"]["message"]
+
+
+@pytest.mark.parametrize("mode", ["directory", "file", "no_args", "no_assets", "missing_assets"])
+def test_native_tokenizer_config_and_asset_pins(args, monkeypatch, mode):
+    @dataclass
+    class Config:
+        tokenizer_type: str = "HuggingFaceTokenizer"
+        tokenizer_model: object = None
+        vocab_file: object = None
+        merge_file: object = None
+
+    config = Config(tokenizer_model=args.hf_model)
+    if mode == "file":
+        config = Config(vocab_file=args.hf_model / "config.json")
+    if mode == "no_assets":
+        config = Config()
+    if mode == "missing_assets":
+        config.tokenizer_model = args.hf_model / "missing"
+    module = ModuleType("megatron.bridge.training.mlm_compat.arguments")
+    module._tokenizer_config_from_args = lambda _: config
+    monkeypatch.setitem(sys.modules, module.__name__, module)
+    loader = SimpleNamespace(
+        load_model_config=lambda _: (None, None if mode == "no_args" else SimpleNamespace())
+    )
+    if mode in ("directory", "file"):
+        record = worker.tokenizer_inputs(loader, args.checkpoint)
+        assert record["config"]["tokenizer_type"] == "HuggingFaceTokenizer"
+        assert record["inputs"]
+    else:
+        with pytest.raises((ValueError, FileNotFoundError)):
+            worker.tokenizer_inputs(loader, args.checkpoint)
+
+
 def test_failed_child_preserved(args):
     result = probe.run(args, launcher=lambda *_: 17)
     assert not result["passed"] and result["exports"][0]["exit_code"] == 17
@@ -462,6 +673,7 @@ def test_failed_child_preserved(args):
 def test_stale_exports_return_failed(args):
     def launch(argv, _):
         shutil.copytree(args.hf_model, Path(argv[-1]))
+        fake_record(argv)
         return 0
 
     result = probe.run(args, launcher=launch, verifier=verify)
@@ -536,6 +748,12 @@ def native_modules(args, monkeypatch):
     for module in (m, core, bridge, training, loader):
         monkeypatch.setitem(sys.modules, module.__name__, module)
     monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
+    monkeypatch.setattr(torch.cuda, "get_device_name", lambda _: "CPU framework shim")
+    monkeypatch.setattr(
+        worker,
+        "tokenizer_inputs",
+        lambda *_: {"config": {"type": "synthetic"}, "inputs": {"fixture": "shim"}},
+    )
     return events, core, loader
 
 
@@ -578,12 +796,37 @@ def test_native_worker_refuses_wrong_runtime(args, native_modules, monkeypatch, 
     assert events == []
 
 
+@pytest.mark.parametrize("fault", ["shadowed", "cpu_runtime", "tokenizer_mutation"])
+def test_native_worker_checks_runtime_and_tokenizer(args, native_modules, monkeypatch, fault):
+    if fault == "shadowed":
+        args.simulation = False
+        monkeypatch.setattr(torch, "__file__", str(args.megatron / "torch.py"))
+    elif fault == "cpu_runtime":
+        args.simulation = False
+    else:
+        records = iter(
+            [{"config": {"version": 1}, "inputs": {}}, {"config": {"version": 2}, "inputs": {}}]
+        )
+        monkeypatch.setattr(worker, "tokenizer_inputs", lambda *_: next(records))
+    with pytest.raises(ValueError):
+        worker.export(args)
+
+
+def test_native_worker_real_runtime_path_is_distinct(args, native_modules, monkeypatch):
+    args.simulation = False
+    monkeypatch.setattr(torch.version, "hip", "CPU-test-mocked-runtime")
+    worker.export(args)
+    record = json.loads((args.output / "native-export.json").read_text())
+    assert record["runtime"]["hip"] == "CPU-test-mocked-runtime"
+
+
 def test_worker_main(args, native_modules):
     argv = [
         str(item)
         for key in ("megatron", "bridge", "hf_model", "checkpoint", "output")
         for item in ("--" + key.replace("_", "-"), getattr(args, key))
     ]
+    argv.append("--simulation")
     assert worker.main(argv) == 0
     with pytest.raises(ValueError, match="must be new"):
         worker.main(argv)
