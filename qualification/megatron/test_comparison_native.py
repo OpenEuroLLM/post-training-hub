@@ -12,7 +12,7 @@ import torch
 
 import comparison_native as n
 from comparison_control import MODEL_SHA, file_pin
-from test_comparison_control import ROWS, Device, recorder
+from test_comparison_control import ROWS, Device, fill_rank_traces, recorder
 from test_comparison_trl import args as trl_args
 
 
@@ -53,10 +53,12 @@ def test_arguments_and_checkpoint_identity(tmp_path, monkeypatch):
     assert values[values.index("--pipeline-model-parallel-size") + 1] == "4"
     assert values[values.index("--save") + 1] == str(selected.output / "native-final")
     assert "TOKENIZER_DIRECTORY" not in values
-    for fault in ("receipt", "empty", "bytes", "escape", "source"):
+    for fault in ("receipt", "truthy", "empty", "bytes", "escape", "source"):
         bad = copy.deepcopy(receipt)
         if fault == "receipt":
             bad["passed"] = False
+        if fault == "truthy":
+            bad["passed"] = "true"
         if fault == "empty":
             bad["native_checkpoint_files"] = {}
         if fault == "bytes":
@@ -173,9 +175,19 @@ class Sampler:
             yield [self.start + micro * 2 + self.data_parallel_rank]
 
 
+class LowLevelDataset:
+    def __init__(self):
+        self.dataset = copy.deepcopy(ROWS)
+    def __getitem__(self, index):
+        row = self.dataset[index]
+        return {key: row[key] for key in ("tokens", "loss_mask", "cu_seqlens", "cu_seqlens_padded")}
+
+
 def dependencies(pp_rank=3, dp_rank=0):
-    state = NS(step=0, steps=4, skip=0, exit=False, norm=True, observations=True, fractional=False, mask=True)
+    state = NS(step=0, steps=4, skip=0, exit=False, norm=True, observations=True, fractional=False, mask=True,
+               changed_epoch=False, changed_id=False)
     gpt, ddp, optimizer = GPT(), DDP(), Optimizer()
+    low_level = LowLevelDataset()
     parallel = NS(get_data_parallel_world_size=lambda: 2, get_pipeline_model_parallel_world_size=lambda: 4,
                   get_tensor_model_parallel_world_size=lambda: 1, get_context_parallel_world_size=lambda: 1,
                   get_data_parallel_rank=lambda: dp_rank, get_pipeline_model_parallel_rank=lambda: pp_rank,
@@ -184,6 +196,11 @@ def dependencies(pp_rank=3, dp_rank=0):
 
     def actual_forward(iterator, model):
         index = next(iterator)[0] % 16
+        if state.changed_epoch and state.step >= 2 and index in (0, 4):
+            index = 4 - index
+        if state.changed_id:
+            low_level.dataset[index]["id"] = "wrong-id"
+        low_level[index]
         bound = bound_inputs(index, pp_rank)
         output = model.forward(**bound)
         mask = torch.tensor([ROWS[index]["loss_mask"][1:]], dtype=torch.float32)
@@ -213,6 +230,7 @@ def dependencies(pp_rank=3, dp_rank=0):
             training.train_step(forward, iter(Sampler(state.step * 8, dp_rank)), gpt, optimizer)
     return NS(training=training, package=NS(pretrain=pretrain), parallel=parallel, torch=fake_torch,
               GPT=GPT, DDP=DDP, Sampler=Sampler, state=state, optimizer=optimizer, actual_forward=actual_forward,
+              LowLevelDataset=LowLevelDataset, schedule=train_step, finalize_grads=train_step,
               te_linear=NS(general_gemm=loss_function), te_extension=NS(__file__=__file__))
 
 
@@ -231,17 +249,21 @@ def test_hooks_acquisition_update_scheduler_and_observations(tmp_path, pp_rank, 
     assert len([event for event in rec.events if event["kind"] == "step-complete"]) == 4
     assert "native_optimizer" in sources
     assert len([event for event in rec.events if event["kind"] == "actual-applied-loss-mask"]) == (8 if pp_rank == 3 else 0)
+    assert len([event for event in rec.events if event["kind"] == "actual-dataset-row"]) == 16
+    assert len([event for event in rec.events if event["kind"] == "actual-global-preclip-norm"]) == 4
 
 
 def test_native_sampler_exhaustion_retains_all_actual_indices(tmp_path):
     rec = recorder(tmp_path, "megatron")
     rec.begin()
     with n.hooks(rec, dependencies(), {}):
-        assert list(Sampler(0, 0)) == [[0], [2], [4], [6]]
+        dataset = LowLevelDataset()
+        for indices in Sampler(0, 0):
+            dataset[indices[0]]
     assert rec.sample_ids == [0, 2, 4, 6]
 
 
-@pytest.mark.parametrize("fault", ["layout", "sampler", "skip", "exit", "optimizer", "norm", "observation", "fractional", "mask"])
+@pytest.mark.parametrize("fault", ["layout", "sampler", "skip", "exit", "optimizer", "norm", "observation", "fractional", "mask", "epoch-mapping", "row-id"])
 def test_native_hook_faults_fail_closed(tmp_path, fault):
     rec = recorder(tmp_path, "megatron")
     deps = dependencies()
@@ -263,6 +285,10 @@ def test_native_hook_faults_fail_closed(tmp_path, fault):
         deps.state.fractional = True
     if fault == "mask":
         deps.state.mask = False
+    if fault == "epoch-mapping":
+        deps.state.changed_epoch = True
+    if fault == "row-id":
+        deps.state.changed_id = True
     with pytest.raises(ValueError), n.hooks(rec, deps, {}):
         deps.package.pretrain(forward_step_func=deps.actual_forward)
     assert not (tmp_path / "training-complete.json").exists()
@@ -319,11 +345,12 @@ def test_native_run_completion_and_final_checkpoint(tmp_path, monkeypatch, rank)
         final.mkdir()
         (final / "latest_checkpointed_iteration.txt").write_text("4")
     deps.run_path = execute
+    deps.torch.distributed.barrier = lambda: fill_rank_traces(selected.output)
     monkeypatch.setenv("RANK", str(rank))
     monkeypatch.setenv("WORLD_SIZE", "8")
     monkeypatch.delenv("NVTE_ROCM_BF16_WGRAD", raising=False)
     monkeypatch.setattr(n, "file_pin", weight_pin)
-    monkeypatch.setattr(n, "verify_known_sources", lambda sources: None)
+    monkeypatch.setattr(n, "verify_known_sources", lambda sources, group: None)
     monkeypatch.setattr(n, "rank_max", lambda torch, elapsed, peak: [elapsed, peak])
     n.run(selected, deps)
     completed = selected.output / "training-complete.json"
@@ -332,6 +359,8 @@ def test_native_run_completion_and_final_checkpoint(tmp_path, monkeypatch, rank)
         value = json.loads(completed.read_text())
         assert value["checkpoint"]["iteration"] == value["completed_steps"] == 4
         assert value["kind"] == "megatron_comparison_training" and value["simulation"] is False
+        assert value["parent_checkpoint_receipt"]["sha256"] == file_pin(selected.checkpoint_receipt)["sha256"]
+        assert value["te_mode"] == "stock" and value["te_runtime_observations"] == []
 
 
 @pytest.mark.parametrize("fault", ["world", "early", "checkpoint"])
@@ -346,11 +375,12 @@ def test_native_run_never_completes_partial_training(tmp_path, monkeypatch, faul
         final.mkdir()
         (final / "latest_checkpointed_iteration.txt").write_text("3")
     deps.run_path = execute
+    deps.torch.distributed.barrier = lambda: fill_rank_traces(selected.output)
     monkeypatch.setenv("RANK", "0")
     monkeypatch.setenv("WORLD_SIZE", "7" if fault == "world" else "8")
     monkeypatch.delenv("NVTE_ROCM_BF16_WGRAD", raising=False)
     monkeypatch.setattr(n, "file_pin", weight_pin)
-    monkeypatch.setattr(n, "verify_known_sources", lambda sources: None)
+    monkeypatch.setattr(n, "verify_known_sources", lambda sources, group: None)
     monkeypatch.setattr(n, "rank_max", lambda torch, elapsed, peak: [elapsed, peak])
     with pytest.raises(ValueError):
         n.run(selected, deps)
@@ -364,6 +394,9 @@ def test_cli_imports_and_help(monkeypatch):
         "megatron.core.models.gpt": {"GPTModel": GPT}, "megatron.core.distributed": {},
         "megatron.core.distributed.distributed_data_parallel": {"DistributedDataParallel": DDP},
         "megatron.training.datasets": {}, "megatron.training.datasets.data_samplers": {"MegatronPretrainingSampler": Sampler},
+        "megatron.training.datasets.packed_sft_dataset": {"PackedSFTLowLevelDataset": LowLevelDataset},
+        "megatron.core.pipeline_parallel": {}, "megatron.core.pipeline_parallel.schedules": {"forward_step": loss_function},
+        "megatron.core.distributed.finalize_model_grads": {"finalize_model_grads": loss_function},
         "transformer_engine": {}, "transformer_engine.pytorch": {}, "transformer_engine.pytorch.module": {},
         "transformer_engine.pytorch.module.linear": {}, "transformer_engine_torch": {}}
     for name, attributes in imports.items():

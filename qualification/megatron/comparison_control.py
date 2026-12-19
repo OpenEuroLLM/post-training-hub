@@ -17,7 +17,9 @@ TIMING = ("Synchronize before acquisition of the update's batches; include acqui
           "supervised-token counting, forward/backward, clipping, optimizer and scheduler "
           "bookkeeping; synchronize before stop. Exclude initialization, external logging "
           "and checkpoint/export. Cross-rank MAX aggregation is after stopping. "
-          "Framework-native metric costs remain included.")
+          "TRL includes in-step entropy/token accuracy but excludes its later logging/loss gather; "
+          "Megatron includes train_step loss reduction and native timers. Accelerate look-ahead "
+          "can shift collation cost between updates. These scopes are not identical end-to-end timings.")
 
 
 def need(condition, message):
@@ -43,13 +45,13 @@ def source_pin(value):
     return {"path": str(path), **file_pin(path)}
 
 
-def verify_known_sources(sources):
+def verify_known_sources(sources, group):
     pins = json.loads((Path(__file__).parent / "gradient-source-pins.json").read_text())
-    for group in pins.values():
-        for relative, expected in group.items():
-            for observed in sources.values():
-                if observed["path"].endswith("/" + relative):
-                    need(observed["sha256"] == expected, "Known training source changed: " + relative)
+    for relative, expected in pins[group].items():
+        matches = {(observed["path"], observed["sha256"]) for observed in sources.values()
+                   if observed["path"].endswith("/" + relative)}
+        need(len(matches) == 1, "Require one observed source file for " + relative)
+        need(next(iter(matches))[1] == expected, "Known training source changed: " + relative)
 
 
 @contextmanager
@@ -129,6 +131,7 @@ class Recorder:
         self.step, self.started, self.updates = 0, None, 0
         self.native_dp_rank = None
         self.pending, self.sample_ids, self.events = [], [], []
+        self.after_timer, self.raw_loss = [], None
         self.path = self.output / f"rank-{rank}.jsonl"
         self.path.touch(exist_ok=False)
 
@@ -161,6 +164,7 @@ class Recorder:
         self.device.synchronize()
         self.device.reset_peak_memory_stats()
         self.sample_ids = []
+        self.after_timer, self.raw_loss = [], None
         self.started = self.clock()
 
     def consume(self, indices):
@@ -177,7 +181,6 @@ class Recorder:
         self.device.synchronize()
         elapsed = self.clock() - self.started
         peak = self.device.max_memory_allocated()
-        max_elapsed, max_peak = self.aggregate(elapsed, peak)
         if self.framework == "trl":
             expected = [self.step * 8 % 16 + self.rank]
         else:
@@ -187,6 +190,10 @@ class Recorder:
         need(self.updates == self.step + 1, "Missing, repeated or skipped native optimizer update.")
         need(math.isfinite(elapsed) and elapsed > 0 and type(peak) is int and peak > 0,
              "Invalid actual duration or memory observation.")
+        for observe in self.after_timer:
+            observe()
+        self.after_timer.clear()
+        max_elapsed, max_peak = self.aggregate(elapsed, peak)
         need(math.isfinite(max_elapsed) and max_elapsed >= elapsed and max_peak >= peak,
              "Invalid cross-rank maximum duration or memory.")
         self.record("step-complete", elapsed_seconds=elapsed, peak_allocated_bytes=peak,
@@ -224,6 +231,18 @@ def completion(recorder, args, sources, checkpoint):
             "source_revisions": json.loads((Path(__file__).parent / "provenance.json").read_text())["source_repositories"],
             "source_revision_scope": "Declared preserved snapshot references; observed_sources identifies the actual imported files. Site bundle verification remains required.",
             "observed_sources": sources, "rows_sha256": ROWS_SHA, "timing_scope": TIMING,
+            "world_size": 8,
+            "layout": {"TP": 1, "PP": 4, "DP": 2, "CP": 1} if recorder.framework == "megatron"
+                      else {"TP": 1, "PP": 1, "DP": 8, "CP": 1, "zero_stage": 3},
+            "rank_traces": {str(rank): {"path": str((recorder.output / f"rank-{rank}.jsonl").resolve()),
+                                        **file_pin(recorder.output / f"rank-{rank}.jsonl")} for rank in range(8)},
             "step_windows": dict(zip(("diagnostic", "warmup", "measured"), recorder.counts)),
             "numerical_parity_qualified": False, "gradient_parity_qualified": False,
             "scope": "Engineering execution; configured measurement window does not by itself establish steady state or numerical parity."}
+
+
+def observe_norm(recorder, value):
+    value = float(value)
+    need(math.isfinite(value), "Actual optimizer gradient norm is nonfinite.")
+    recorder.record("actual-global-preclip-norm", value=value, written_after_timer=True,
+                    gradient_parity_qualified=False)

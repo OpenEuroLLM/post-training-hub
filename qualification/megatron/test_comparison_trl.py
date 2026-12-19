@@ -12,7 +12,7 @@ from trl.trainer.sft_trainer import DataCollatorForLanguageModeling
 
 import comparison_trl as t
 from comparison_control import MODEL_SHA
-from test_comparison_control import ROWS, Device, recorder
+from test_comparison_control import ROWS, Device, fill_rank_traces, recorder
 
 
 def args(tmp_path):
@@ -23,9 +23,10 @@ def args(tmp_path):
 
 
 def model():
+    from transformers.loss.loss_utils import ForCausalLMLoss
     config = NS(vocab_size=262145, rms_norm_eps=1e-6, rope_parameters={"rope_theta": 20000000},
                 attention_dropout=0.0, to_dict=lambda: {"model_type": "qwen3"})
-    return NS(config=config, named_modules=lambda: [("rms", NS(variance_epsilon=1e-6))],
+    return NS(config=config, loss_function=ForCausalLMLoss, named_modules=lambda: [("rms", NS(variance_epsilon=1e-6))],
               parameters=lambda: [torch.ones(2, dtype=torch.bfloat16)])
 
 
@@ -59,6 +60,9 @@ class Optimizer:
         self.optimizer = NS(param_groups=[group])
         self.communication_data_type = self.gradient_accumulation_dtype = torch.float32
         self._global_grad_norm = 1.0
+        self.dp_process_group = object()
+        self.gradient_predivide_factor = 1.0
+        self.postscale_gradients = True
 
 
 class Rotary:
@@ -84,7 +88,7 @@ def test_hooks_real_engine_boundary_and_no_observations_in_measured_window(tmp_p
     observations, sources = {"rotary": 0, "attention": 0}, {}
     functional = NS(scaled_dot_product_attention=sdpa)
     original = Engine.step
-    with t.hooks(rec, Engine, Rotary, functional, observations, sources):
+    with t.hooks(rec, Engine, Rotary, functional, observations, sources, NS(get_world_size=lambda group: 8)):
         rec.begin()
         assert Engine().step() == "native-update"
         assert rec.updates == 1
@@ -103,7 +107,7 @@ def test_hooks_real_engine_boundary_and_no_observations_in_measured_window(tmp_p
 def test_hooks_reject_skip_and_wrong_precision(tmp_path):
     rec = recorder(tmp_path)
     rec.begin()
-    with t.hooks(rec, Engine, Rotary, NS(scaled_dot_product_attention=sdpa), {"rotary": 0, "attention": 0}, {}):
+    with t.hooks(rec, Engine, Rotary, NS(scaled_dot_product_attention=sdpa), {"rotary": 0, "attention": 0}, {}, NS(get_world_size=lambda group: 8)):
         engine = Engine()
         engine.skip = True
         with pytest.raises(ValueError, match="non-skipped"):
@@ -113,8 +117,10 @@ def test_hooks_reject_skip_and_wrong_precision(tmp_path):
             engine.step()
         engine = Engine()
         engine.optimizer._global_grad_norm = float("nan")
+        engine.step()
+        rec.consume([0])
         with pytest.raises(ValueError, match="norm"):
-            engine.step()
+            rec.finish()
 
 
 def test_attention_positions_and_model_failures(tmp_path):
@@ -147,6 +153,7 @@ def test_attention_positions_and_model_failures(tmp_path):
 class Config:
     def __init__(self, **kwargs):
         self.kwargs = kwargs
+        self.__dict__.update(kwargs)
     def to_dict(self):
         return self.kwargs
 
@@ -156,6 +163,9 @@ class Trainer:
     export = True
     def __init__(self, **kwargs):
         self.model, self.kwargs, self.state = model(), kwargs, NS(global_step=0)
+        self.args = kwargs["args"]
+        self.model_accepts_loss_kwargs = True
+        self.accelerator = NS(num_processes=8)
     def get_batch_samples(self, *args, **kwargs):
         index = self.state.global_step * 8 % 16 + int(os.environ["RANK"])
         return [self.kwargs["data_collator"]([self.kwargs["train_dataset"][index]])], sum(
@@ -166,8 +176,13 @@ class Trainer:
         assert "hub_row_indices" not in inputs
         Rotary().forward(None, torch.arange(512).unsqueeze(0))
         self.functional.scaled_dot_product_attention(*attention_inputs(), is_causal=True)
+        loss = self.compute_loss(engine, inputs, num_items_in_batch=num_items_in_batch)
         engine.step()  # Engine runs here, before nominal Trainer optimizer callbacks.
-        return torch.tensor(0.5)
+        return loss
+    def compute_loss(self, engine, inputs, return_outputs=False, num_items_in_batch=None):
+        loss = self.model.loss_function(torch.ones(1, 2, 3), torch.tensor([[1, 2]]), 3,
+                                        num_items_in_batch=num_items_in_batch) * 8
+        return (loss, {}) if return_outputs else loss
     def train(self):
         engine = Engine()
         for _ in range(self.kwargs["args"].kwargs["max_steps"]):
@@ -189,11 +204,12 @@ class Trainer:
 def dependencies(monkeypatch):
     functional = NS(scaled_dot_product_attention=sdpa)
     monkeypatch.setattr(Trainer, "functional", functional, raising=False)
-    fake_torch = NS(cuda=Device(), nn=NS(functional=functional), distributed=NS(barrier=lambda: None))
+    fake_torch = NS(cuda=Device(), nn=NS(functional=functional), distributed=NS(barrier=lambda: None, get_world_size=lambda group: 8))
     dataset = NS(from_list=lambda values: values)
     tokenizer = NS(from_pretrained=lambda *a, **kw: NS(pad_token_id=262144))
     monkeypatch.setattr(t, "rank_max", lambda torch, elapsed, peak: [elapsed, peak])
     monkeypatch.setattr(t, "file_pin", lambda path: {"sha256": MODEL_SHA})
+    monkeypatch.setattr(t, "verify_known_sources", lambda sources, group: None)
     return (fake_torch, dataset, tokenizer, object, Config, Trainer, DataCollatorForLanguageModeling,
             Engine, Rotary, EngineWrapper)
 
@@ -203,7 +219,9 @@ def test_run_actual_boundaries_save_and_completion(tmp_path, monkeypatch, rank):
     monkeypatch.setenv("RANK", str(rank))
     monkeypatch.setenv("WORLD_SIZE", "8")
     selected = args(tmp_path)
-    t.run(selected, *dependencies(monkeypatch))
+    deps = dependencies(monkeypatch)
+    deps[0].distributed.barrier = lambda: fill_rank_traces(selected.output)
+    t.run(selected, *deps)
     events = [json.loads(line) for line in (selected.output / f"rank-{rank}.jsonl").read_text().splitlines()]
     steps = [event for event in events if event["kind"] == "step-complete"]
     assert len(steps) == 4 and [s["measured"] for s in steps] == [False, False, True, True]
@@ -265,3 +283,66 @@ def test_cli_imports_and_help(monkeypatch):
     with pytest.raises(SystemExit) as exc:
         runpy.run_path(t.__file__, run_name="__main__")
     assert exc.value.code == 0
+
+
+def test_actual_retained_normalization_sources_are_all_required():
+    from transformers import Trainer as NativeTrainer
+    from transformers.loss.loss_utils import ForCausalLMLoss
+    from trl import SFTTrainer
+    from trl.trainer.utils import pad
+    from comparison_control import source_pin, verify_known_sources
+    sources = {name: source_pin(value) for name, value in {
+        'trainer': NativeTrainer, 'sft': SFTTrainer, 'loss': ForCausalLMLoss, 'pad': pad}.items()}
+    verify_known_sources(sources, 'python_packages')
+
+
+def test_actual_causal_loss_denominator_and_rescale(tmp_path):
+    rec = recorder(tmp_path)
+    subject = model()
+    original = subject.loss_function
+    with t.loss_hook(rec, subject):
+        for count in (None, 1, rec.denominator + 0.1):
+            with pytest.raises(ValueError, match='global supervised-token denominator'):
+                subject.loss_function(torch.ones(1, 2, 3), torch.tensor([[1, 2]]), 3, num_items_in_batch=count)
+        value = subject.loss_function(torch.ones(1, 2, 3), torch.tensor([[1, 2]]), 3,
+                                      num_items_in_batch=rec.denominator)
+        assert rec.raw_loss == float(value)
+        with pytest.raises(ValueError, match='nonfinite'):
+            subject.loss_function(torch.full((1, 2, 3), float('nan')), torch.tensor([[1, 2]]), 3,
+                                  num_items_in_batch=rec.denominator)
+        rec.step = 2
+        subject.loss_function(torch.ones(1, 2, 3), torch.tensor([[1, 2]]), 3)
+    assert subject.loss_function is original
+    class Base:
+        def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
+            return (torch.tensor(2.0), {}) if return_outputs else torch.tensor(2.0)
+    trainer = t.trainer_type(Base, rec)()
+    rec.step, rec.raw_loss = 0, 0.25
+    assert trainer.compute_loss(None, {}, return_outputs=True)[0] == 2
+    for raw in (None, 1.0):
+        rec.raw_loss = raw
+        with pytest.raises(ValueError, match='rescale'):
+            trainer.compute_loss(None, {})
+
+
+def test_deepspeed_dp_averaging_and_measured_nonfinite_guard(tmp_path):
+    rec = recorder(tmp_path)
+    observations = {'rotary': 0, 'attention': 0}
+    with t.hooks(rec, Engine, Rotary, NS(scaled_dot_product_attention=sdpa), observations, {},
+                 NS(get_world_size=lambda group: 8)):
+        rec.begin()
+        for field, value in [('postscale_gradients', False), ('gradient_predivide_factor', 2.0)]:
+            engine = Engine()
+            setattr(engine.optimizer, field, value)
+            with pytest.raises(ValueError, match='DP8'):
+                engine.step()
+        rec.started = None
+        rec.step = rec.updates = 2
+        rec.begin()
+        rec.consume([0])
+        engine = Engine()
+        engine.optimizer._global_grad_norm = float('nan')
+        engine.step()
+        with pytest.raises(ValueError, match='nonfinite'):
+            rec.finish()
+    assert not any(event['kind'] == 'step-complete' for event in rec.events)

@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "kind": "matched_training_control_corrective_cpu_tests",
+  "tests_passed": 71,
+  "statements": 538,
+  "branches": 72,
+  "statement_coverage_percent": 100,
+  "branch_coverage_percent": 100,
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.10.0+cpu",
+    "trl": "0.29.0",
+    "transformers": "5.3.0",
+    "accelerate": "1.12.0"
+  },
+  "source_files": {
+    "comparison_control.py": "2d49dfb96050a61d87f68ec8036b61aa808f07965463fb0edfedc6a6f9243213",
+    "comparison_trl.py": "f918ce5c6c1cfc8a16d9652cc0e88fef9761cddc411cac33e7e0a8f253becb99",
+    "comparison_native.py": "24083ef4cbe9b2e5535ea07d846666697933574b0c8dc4c0fc01a5bf562d08f4",
+    "test_comparison_control.py": "2900ea210779361e9446fbc25168b9b1390ebdcaac0f6c3a4a6c2af0f0db59d5",
+    "test_comparison_trl.py": "3a9457310da516f7d400601bcee615cb2fed217a7941ae8b6029042f287c9b53",
+    "test_comparison_native.py": "843d579194bdfaf18c4f77d8b457715e75ce309fe3baf1c09314f44d6ee5c4a4",
+    "MATCHED_CONTROL.md": "dc9107cb91af55dd27090bb23de71e451054b36cb472cdd45fcf616487d23ae9",
+    "CONTROL_REVIEW.md": "8eaa44f76149d2c39b681723f0529e433ae4425cf2d0b01cba1070018f5eb132"
+  },
+  "command": "python -m pytest qualification/megatron/test_comparison_control.py qualification/megatron/test_comparison_trl.py qualification/megatron/test_comparison_native.py -q --cov=comparison_control --cov=comparison_trl --cov=comparison_native --cov-branch --cov-report=term-missing --cov-fail-under=100",
+  "real_cpu_boundaries": [
+    "Actual retained TRL collator on all16 identified rows; shifted labels and stable metadata checked.",
+    "All required Transformers/TRL normalization source pins checked against actual retained imports.",
+    "Retained native dataset methods replayed on actual CPU Torch/HF datasets for256 physical-row observations across two DP-rank layouts/32updates each; changed second-epoch mapping rejected. Megatron constructor/type dependencies supplied; not full native import/runtime."
+  ],
+  "native_dataset_source_sha256": "7142a92effb9aca1c3308e73c5ceb89d7f53f9e0ac635c3fa9c338b533494028",
+  "native_dataset_replay_sha256": "e2ceb1280a424223ca8166d9097c7b555bea9f952a435df44fb75d9b0998ffa0",
+  "gpu_training_qualified": false,
+  "numerical_parity_qualified": false,
+  "gradient_parity_qualified": false,
+  "scope": "Corrective observation/normalization/identity/closure contracts; fresh independent review and actual native GPU execution remain required."
+}

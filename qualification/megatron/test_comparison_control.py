@@ -40,6 +40,13 @@ def consume(rec):
     rec.consume(indices)
 
 
+def fill_rank_traces(output):
+    for rank in range(8):
+        path = output / f"rank-{rank}.jsonl"
+        if not path.exists():
+            path.write_text('{"test_double": true}\n')
+
+
 def test_pins_and_exclusive_writes(tmp_path):
     path = tmp_path / "one.json"
     c.write_new(path, {"ok": True})
@@ -60,11 +67,20 @@ def test_pins_and_exclusive_writes(tmp_path):
 
 def test_source_binding():
     pins = json.loads(Path(c.__file__).with_name("gradient-source-pins.json").read_text())
-    expected = pins["megatron"]["pretrain_gpt.py"]
-    c.verify_known_sources({"native": {"path": "/vendor/pretrain_gpt.py", "sha256": expected},
-                            "unrelated": {"path": "/vendor/other.py", "sha256": "0" * 64}})
-    with pytest.raises(ValueError, match="Known training source changed"):
-        c.verify_known_sources({"native": {"path": "/vendor/pretrain_gpt.py", "sha256": "0" * 64}})
+    for group, expected in pins.items():
+        sources = {name: {"path": "/vendor/" + name, "sha256": digest} for name, digest in expected.items()}
+        c.verify_known_sources(sources, group)
+        key = next(iter(sources))
+        with pytest.raises(ValueError, match="Require one"):
+            c.verify_known_sources({k: v for k, v in sources.items() if k != key}, group)
+        bad = copy.deepcopy(sources)
+        bad[key]["sha256"] = "0" * 64
+        with pytest.raises(ValueError, match="Known training source changed"):
+            c.verify_known_sources(bad, group)
+        bad = copy.deepcopy(sources)
+        bad["duplicate"] = {**sources[key], "path": "/duplicate/" + key}
+        with pytest.raises(ValueError, match="Require one"):
+            c.verify_known_sources(bad, group)
 
 
 @pytest.mark.parametrize("mutation", ["hash", "count", "mask", "duplicate"])
@@ -120,9 +136,13 @@ def test_longer_windows_sampling_and_completion(tmp_path, framework):
     assert [e["phase"] for e in events] == ["diagnostic"] * 2 + ["warmup"] * 3 + ["measured"] * 5
     assert all(e["max_rank_elapsed_seconds"] == 2 and e["elapsed_seconds"] == 1 for e in events)
     assert rec.device.calls[:4] == ["sync", "reset", "sync", "peak"]
+    with pytest.raises(FileNotFoundError):
+        c.completion(rec, NS(hf_model=tmp_path), {}, {"iteration": 10})
+    fill_rank_traces(tmp_path)
     receipt = c.completion(rec, NS(hf_model=tmp_path), {}, {"iteration": 10})
     assert receipt["completed_steps"] == 10 and not receipt["gradient_parity_qualified"]
     assert receipt["step_windows"] == {"diagnostic": 2, "warmup": 3, "measured": 5}
+    assert set(receipt["rank_traces"]) == set(map(str, range(8))) and receipt["world_size"] == 8
     with pytest.raises(ValueError):
         rec.begin()
     with pytest.raises(FileExistsError):

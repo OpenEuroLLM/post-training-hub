@@ -5,13 +5,14 @@ Launch with torchrun on eight ranks. See MATCHED_CONTROL.md for explicit windows
 from contextlib import ExitStack, contextmanager
 import argparse
 import functools
+import inspect
 import json
 import math
 import os
 from pathlib import Path
 
 from comparison_control import (MODEL_SHA, TIMING, Recorder, add_windows, completion, cpu,
-                                file_pin, load_rows, need, optimizer_groups, rank_max,
+                                file_pin, load_rows, need, observe_norm, optimizer_groups, rank_max,
                                 replaced, source_pin, verify_known_sources, verify_trl_batch, windows, write_new)
 
 
@@ -70,6 +71,18 @@ def trainer_type(base, recorder):
                 need(math.isfinite(loss), "Nonfinite actual TRL loss.")
                 recorder.record("loss", value=loss)
             return value
+
+        def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
+            value = super().compute_loss(model, inputs, return_outputs=return_outputs,
+                                         num_items_in_batch=num_items_in_batch)
+            if recorder.diagnostic:
+                actual = float(value[0] if return_outputs else value)
+                need(recorder.raw_loss is not None
+                     and math.isclose(actual, recorder.raw_loss * 8, rel_tol=1e-6, abs_tol=1e-7),
+                     "Actual Trainer loss rescale differs from DP8 compensation.")
+                recorder.record("actual-trainer-loss-rescale", factor=8, raw_loss=recorder.raw_loss,
+                                rescaled_loss=actual)
+            return value
     return ObservedTrainer
 
 
@@ -105,7 +118,7 @@ def observe_attention(recorder, args, kwargs):
 
 
 @contextmanager
-def hooks(recorder, engine_class, rotary_class, functional, observations, sources):
+def hooks(recorder, engine_class, rotary_class, functional, observations, sources, distributed):
     step, rotary, attention = engine_class.step, rotary_class.forward, functional.scaled_dot_product_attention
 
     @functools.wraps(step)
@@ -116,18 +129,21 @@ def hooks(recorder, engine_class, rotary_class, functional, observations, source
             need(str(optimizer.communication_data_type) == "torch.float32"
                  and str(optimizer.gradient_accumulation_dtype) == "torch.float32",
                  "DeepSpeed reduction/accumulation must use FP32.")
+            need(distributed.get_world_size(optimizer.dp_process_group) == 8
+                 and optimizer.gradient_predivide_factor == 1.0 and optimizer.postscale_gradients is True,
+                 "DeepSpeed must use the observed DP8 postscaled averaging convention.")
             sources["deepspeed_optimizer"] = source_pin(type(optimizer))
             recorder.record("actual-optimizer-groups", groups=optimizer_groups(optimizer.optimizer),
                             wrapper=type(optimizer).__name__, communication_dtype=str(optimizer.communication_data_type),
-                            accumulation_dtype=str(optimizer.gradient_accumulation_dtype))
+                            accumulation_dtype=str(optimizer.gradient_accumulation_dtype), dp_world_size=8,
+                            gradient_predivide_factor=optimizer.gradient_predivide_factor,
+                            postscale_gradients=optimizer.postscale_gradients)
         result = step(engine, *args, **kwargs)  # Native clipping/update/scheduler lives here.
         need(engine.global_steps == before + 1 and engine.skipped_steps == skipped,
              "DeepSpeed did not perform exactly one non-skipped update.")
         recorder.updated()
-        if recorder.diagnostic:
-            norm = float(engine.optimizer._global_grad_norm)
-            need(math.isfinite(norm), "DeepSpeed gradient norm is nonfinite.")
-            recorder.record("actual-global-preclip-norm", value=norm, gradient_parity_qualified=False)
+        norm = engine.optimizer._global_grad_norm
+        recorder.after_timer.append(lambda: observe_norm(recorder, norm))
         return result
 
     @functools.wraps(rotary)
@@ -147,6 +163,29 @@ def hooks(recorder, engine_class, rotary_class, functional, observations, source
         stack.enter_context(replaced(engine_class, "step", engine_step))
         stack.enter_context(replaced(rotary_class, "forward", resolved))
         stack.enter_context(replaced(functional, "scaled_dot_product_attention", sdpa))
+        yield
+
+
+@contextmanager
+def loss_hook(recorder, model):
+    original = model.loss_function
+    signature = inspect.signature(original)
+
+    @functools.wraps(original)
+    def loss(*args, **kwargs):
+        if recorder.diagnostic:
+            count = signature.bind(*args, **kwargs).arguments.get("num_items_in_batch")
+            need(count is not None and float(count) == recorder.denominator,
+                 "Actual causal loss did not receive the global supervised-token denominator.")
+        value = original(*args, **kwargs)
+        if recorder.diagnostic:
+            recorder.raw_loss = float(value.detach())
+            need(math.isfinite(recorder.raw_loss), "Actual causal loss is nonfinite.")
+            recorder.record("actual-causal-loss", global_supervised_denominator=float(count),
+                            value=recorder.raw_loss)
+        return value
+
+    with replaced(model, "loss_function", loss):
         yield
 
 
@@ -192,18 +231,25 @@ def run(args, torch, Dataset, AutoTokenizer, TrainerCallback, SFTConfig, SFTTrai
         data_collator=identified_collator(DataCollator(pad_token_id=tokenizer.pad_token_id,
                                                      completion_only_loss=False)),
         args=config, callbacks=[callback_type(TrainerCallback, recorder, observations)()])
+    need(trainer.model_accepts_loss_kwargs and trainer.args.average_tokens_across_devices
+         and trainer.accelerator.num_processes == 8, "Actual Trainer loss normalization configuration drifted.")
+    from transformers.loss.loss_utils import ForCausalLMLoss
+    from trl.trainer.utils import pad
+    need(trainer.model.loss_function is ForCausalLMLoss, "Expected the native causal LM loss function.")
     sources = {name: source_pin(value) for name, value in {
         "trainer": SFTTrainer, "trainer_batch": SFTTrainer.get_batch_samples,
         "trainer_count": SFTTrainer._get_num_items_in_batch,
         "accelerate_backward": EngineWrapper.backward, "deepspeed_step": Engine.step,
         "rotary": Rotary.forward, "collator": DataCollator,
+        "causal_loss": trainer.model.loss_function, "trl_pad": pad,
         "comparison_trl": run, "comparison_control": Recorder}.items()}
-    verify_known_sources(sources)
+    verify_known_sources(sources, "python_packages")
     recorder.record("launch", config=config.to_dict(), actual_model=model_observation(trainer.model),
                     observed_sources=sources.copy(), timing_scope=TIMING, counts=list(counts),
                     gradient_parity_qualified=False, numerical_parity_qualified=False)
     recorder.flush()
-    with hooks(recorder, Engine, Rotary, torch.nn.functional, observations, sources):
+    with loss_hook(recorder, trainer.model), hooks(
+            recorder, Engine, Rotary, torch.nn.functional, observations, sources, torch.distributed):
         result = trainer.train()
     recorder.completed()
     recorder.record("train-complete", metrics=result.metrics)

@@ -52,6 +52,23 @@ If you run 32 updates, pass `--steps 32` during [trained checkpoint readback](TR
 - **Outputs**: Each run retains per-rank JSONL traces, `training-complete.json`, and a weights-only export (`hf-final/` for TRL, `native-final/` for Megatron). Optimizer and RNG resume are not qualified here.
 - **Next action**: `training-complete.json` alone does not prove scheduler success. Once the enclosing execution adapter confirms a clean terminal exit, verify `native-final/` with [TRAINED_READBACK.md](TRAINED_READBACK.md).
 
+Audit each collected run with its enclosing execution evidence, then compare the two audited reports:
+
+```bash
+python audit_comparison.py run --framework trl --run TRL_COLLECTED \
+  --execution-receipt RECEIPT.json --terminal TERMINAL.json \
+  --worker-exit WORKER_EXIT.json --output TRL_AUDIT.json
+
+python audit_comparison.py run --framework megatron --run NATIVE_COLLECTED \
+  --execution-receipt RECEIPT.json --terminal TERMINAL.json \
+  --worker-exit WORKER_EXIT.json --output NATIVE_AUDIT.json
+
+python audit_comparison.py compare --trl TRL_AUDIT.json \
+  --megatron NATIVE_AUDIT.json --output COMPARISON.json
+```
+
+The auditor checks the stock-TE control's actual rows, supervision counts, all eight rank traces, timing maxima and runtime bindings. Checkpoint readback, numerical parity and model quality remain separate checks. The [corrective review](CONTROL_REVIEW.md) explains the observed-row and normalization checks.
+
 ## Harness checks
 
 From the repository root, CPU contract tests (`pytest qualification/megatron/test_comparison_*.py`) have passed for the harness itself; actual native GPU qualification is separate. Source pins live in [provenance.json](provenance.json).

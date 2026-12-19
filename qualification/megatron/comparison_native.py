@@ -16,13 +16,13 @@ import sys
 from types import SimpleNamespace
 
 from comparison_control import (MODEL_SHA, TIMING, Recorder, add_windows, completion, cpu,
-                                file_pin, load_rows, need, optimizer_groups, rank_max,
+                                file_pin, load_rows, need, observe_norm, optimizer_groups, rank_max,
                                 replaced, source_pin, verify_known_sources, windows, write_new)
 
 
 def checkpoint_source(args, rank):
     receipt = json.loads(args.checkpoint_receipt.read_text())
-    need(receipt["passed"] and Path(receipt["checkpoint_path"]).resolve() == args.checkpoint.resolve()
+    need(receipt["passed"] is True and Path(receipt["checkpoint_path"]).resolve() == args.checkpoint.resolve()
          and receipt["source_weight_shards"] == {"model.safetensors": MODEL_SHA},
          "Converted native checkpoint does not identify the control source.")
     need(bool(receipt["native_checkpoint_files"]), "Native conversion receipt contains no files.")
@@ -91,7 +91,14 @@ def observe_scaling(recorder, model, factor):
          "Native global token normalization or FP32 sum reduction drifted.")
     recorder.record("actual-gradient-scaling", scaling_factor=float(factor),
                     expected_global_supervised_denominator=recorder.denominator,
-                    grad_reduce_in_fp32=True, average_in_collective=False)
+                    grad_reduce_in_fp32=True, average_in_collective=False, written_after_timer=True)
+
+
+def observe_loss(recorder, row_index, loss_sum, count):
+    need(float(count) == sum(recorder.rows[row_index]["loss_mask"][1:])
+         and math.isfinite(float(loss_sum)), "Native loss count/finiteness drifted.")
+    recorder.record("actual-native-loss", row_index=row_index, loss_sum=float(loss_sum),
+                    supervised_tokens=int(count), written_after_timer=True)
 
 
 @contextmanager
@@ -100,13 +107,22 @@ def hooks(recorder, deps, sources):
     original_step, original_pretrain = training.train_step, package.pretrain
     original_forward, signature = deps.GPT.forward, inspect.signature(deps.GPT.forward)
     original_sample, original_scale = deps.Sampler.__iter__, deps.DDP.scale_gradients
+    original_row = deps.LowLevelDataset.__getitem__
     observed = {"model": 0, "loss": 0, "scaling": 0}
 
     def sample(self):
         need(self.data_parallel_rank == recorder.native_dp_rank, "Sampler DP rank differs from runtime.")
         for indices in original_sample(self):
-            recorder.consume([int(i) % len(recorder.rows) for i in indices])
+            recorder.record("actual-sampler-indices", indices=[int(i) for i in indices])
             yield indices
+
+    def dataset_row(self, index):
+        row = original_row(self, index)
+        actual_id = self.dataset[index]["id"]
+        recorder.consume([int(index)])
+        need(actual_id == recorder.rows[int(index)]["id"], "Actual low-level row identity drifted.")
+        recorder.record("actual-dataset-row", physical_row_index=int(index), sample_id=actual_id)
+        return row
 
     @functools.wraps(original_forward)
     def forward(self, *args, **kwargs):
@@ -117,9 +133,8 @@ def hooks(recorder, deps, sources):
         return original_forward(self, *args, **kwargs)
 
     def scaling(self, factor):
-        if recorder.diagnostic:
-            observe_scaling(recorder, self, factor)
-            observed["scaling"] += 1
+        recorder.after_timer.append(lambda: observe_scaling(recorder, self, factor))
+        observed["scaling"] += 1
         return original_scale(self, factor)
 
     def pretrain(*args, **kwargs):
@@ -137,11 +152,9 @@ def hooks(recorder, deps, sources):
                          "Applied native shifted loss mask drifted.")
                     recorder.record("actual-applied-loss-mask", row_index=row_index, mask=cpu(mask))
                 values = loss_fn(*largs, **lkwargs)
-                if recorder.diagnostic:
-                    need(float(values[1]) == sum(recorder.rows[row_index]["loss_mask"][1:])
-                         and math.isfinite(float(values[0])), "Native loss count/finiteness drifted.")
-                    recorder.record("actual-native-loss", loss_sum=float(values[0]), supervised_tokens=int(values[1]))
-                    observed["loss"] += 1
+                loss_sum, count = values[0].detach(), values[1]
+                recorder.after_timer.append(lambda: observe_loss(recorder, row_index, loss_sum, count))
+                observed["loss"] += 1
                 return values
             return output, loss
 
@@ -174,9 +187,7 @@ def hooks(recorder, deps, sources):
             result = original_update(*uargs, **ukwargs)
             need(result[0], "Native optimizer skipped its update.")
             recorder.updated()
-            if recorder.diagnostic:
-                need(math.isfinite(float(result[1])), "Native gradient norm is nonfinite.")
-                recorder.record("actual-global-preclip-norm", value=float(result[1]), gradient_parity_qualified=False)
+            recorder.after_timer.append(lambda: observe_norm(recorder, result[1]))
             return result
 
         recorder.begin()
@@ -184,17 +195,17 @@ def hooks(recorder, deps, sources):
         with replaced(optimizer, "step", update):
             result = original_step(*args, **kwargs)
         need(result[1] == 0 and not result[3] and result[4] in (None, 0), "Native step skipped or requested exit.")
-        if recorder.diagnostic:
-            need(observed == {"model": 4, "scaling": 1,
-                              "loss": 4 if parallel.get_pipeline_model_parallel_rank() == 3 else 0},
-                 "Native model/mask/global normalization observations did not execute as expected.")
+        need(observed == {"model": 4 if recorder.diagnostic else 0, "scaling": 1,
+                          "loss": 4 if parallel.get_pipeline_model_parallel_rank() == 3 else 0},
+             "Native model/mask/global normalization observations did not execute as expected.")
         recorder.finish()
         return result
 
     with ExitStack() as stack:
         for owner, name, replacement in ((training, "train_step", step), (package, "pretrain", pretrain),
                                         (deps.GPT, "forward", forward), (deps.Sampler, "__iter__", sample),
-                                        (deps.DDP, "scale_gradients", scaling)):
+                                        (deps.DDP, "scale_gradients", scaling),
+                                        (deps.LowLevelDataset, "__getitem__", dataset_row)):
             stack.enter_context(replaced(owner, name, replacement))
         yield
 
@@ -240,12 +251,14 @@ def run(args, deps):
         "native_step": deps.training.train_step, "native_pretrain": deps.package.pretrain,
         "native_forward": deps.GPT.forward, "native_scale": deps.DDP.scale_gradients,
         "native_sampler": deps.Sampler, "comparison_native": run, "comparison_control": Recorder,
+        "native_low_level_dataset": deps.LowLevelDataset, "native_schedule": deps.schedule,
+        "native_finalize_grads": deps.finalize_grads,
         "te_linear": deps.te_linear.general_gemm}.items()}
     sources["te_extension"] = {"path": str(Path(deps.te_extension.__file__).resolve()),
                                **file_pin(deps.te_extension.__file__)}
     argv = native_arguments(args)
     sources["native_entrypoint"] = {"path": str(Path(argv[0]).resolve()), **file_pin(argv[0])}
-    verify_known_sources(sources)
+    verify_known_sources(sources, "megatron")
     recorder.record("launch", argv=argv, observed_sources=sources.copy(), timing_scope=TIMING,
                     counts=list(counts), checkpoint_receipt=receipt, te_mode=args.te_mode,
                     gradient_parity_qualified=False, numerical_parity_qualified=False)
@@ -258,8 +271,11 @@ def run(args, deps):
         checkpoint = args.output / "native-final"
         need(int((checkpoint / "latest_checkpointed_iteration.txt").read_text()) == recorder.step,
              "Native final checkpoint iteration differs from completed training.")
-        write_new(args.output / "training-complete.json", completion(recorder, args, sources,
-                  {"path": str(checkpoint.resolve()), "iteration": recorder.step}))
+        value = completion(recorder, args, sources,
+                           {"path": str(checkpoint.resolve()), "iteration": recorder.step})
+        value.update(parent_checkpoint_receipt=receipt, te_mode=args.te_mode,
+                     te_runtime_observations=[event for event in recorder.events if event["kind"].startswith("te-wgrad-")])
+        write_new(args.output / "training-complete.json", value)
 
 
 def main():
@@ -277,10 +293,14 @@ def main():
     from megatron.core.models.gpt import GPTModel
     from megatron.core.distributed.distributed_data_parallel import DistributedDataParallel
     from megatron.training.datasets.data_samplers import MegatronPretrainingSampler
+    from megatron.training.datasets.packed_sft_dataset import PackedSFTLowLevelDataset
+    from megatron.core.pipeline_parallel.schedules import forward_step
+    from megatron.core.distributed.finalize_model_grads import finalize_model_grads
     import transformer_engine.pytorch.module.linear as te_linear
     import transformer_engine_torch
     run(args, SimpleNamespace(torch=torch, training=training, package=package, parallel=parallel_state,
         GPT=GPTModel, DDP=DistributedDataParallel, Sampler=MegatronPretrainingSampler,
+        LowLevelDataset=PackedSFTLowLevelDataset, schedule=forward_step, finalize_grads=finalize_model_grads,
         te_linear=te_linear, te_extension=transformer_engine_torch, run_path=runpy.run_path))
 
 
