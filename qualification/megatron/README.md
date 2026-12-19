@@ -16,6 +16,7 @@ TRL is the current SFT stack for the released 9.09B Prelude checkpoint. This dir
 - [TENSORWAVE.md](TENSORWAVE.md) — 8× MI325 matched control results, what they establish, and what remains open
 - [MATCHED_CONTROL.md](MATCHED_CONTROL.md) — procedure and auditing steps for the matched TRL/Megatron control
 - [TRAINED_READBACK.md](TRAINED_READBACK.md) — repeatable HF export check for a trained native checkpoint
+- [ACTIVATIONS.md](ACTIVATIONS.md) — single-MI325X forward activation localization (exact through layer-0 input; first compared non-exact boundary at `layer.0.q_proj`; [evidence](tensorwave-forward-localization-20261219.json))
 - [tensorwave-training-control-20261219.json](tensorwave-training-control-20261219.json) — compact evidence ledger (exact metrics, attempts, hashes, and source pins)
 
 ### Shared design and baseline checks
