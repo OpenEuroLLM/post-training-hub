@@ -1,0 +1,317 @@
+"""CPU subprocess handoffs; training/evaluation payloads remain simulated."""
+from copy import deepcopy
+import json
+import sys
+
+import pytest
+
+from prelude_hub.errors import HubError
+from test_execution_gpu_slurm import cluster as cluster_fixture
+from prelude_hub.execution import JobSpec, LocalBackend
+from prelude_hub.identity import bytes_digest, digest
+from prelude_hub import prime_rl_postrun as postrun
+
+
+def save(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value))
+
+
+def native_files(path):
+    return {p.relative_to(path).as_posix(): {"sha256": bytes_digest(p.read_bytes())[7:], "bytes": p.stat().st_size}
+            for p in path.rglob("*") if p.is_file()}
+
+
+@pytest.fixture
+def cluster(tmp_path):
+    return cluster_fixture.__wrapped__(tmp_path)
+
+
+@pytest.fixture
+def case(tmp_path):
+    root = tmp_path / "run"
+    config = tmp_path / "rl.toml"
+    config.write_text(f'output_dir = "{root}"\nmax_steps = 7\n[trainer]\nmax_steps = 7\n')
+    config_pin = bytes_digest(config.read_bytes())
+    decision = {"config_sha256": config_pin[7:], "expected_verification_id": "fixture-observation",
+                "run_directory": str(root), "max_optimizer_updates": 7}
+    decision_path = tmp_path / "decision.json"
+    save(decision_path, decision)
+    decision_pin = bytes_digest(decision_path.read_bytes())
+    report = {"binding": {"decision_sha256": decision_pin[7:], "config_sha256": config_pin[7:],
+                          "observation_id": "fixture-observation"},
+              "outcome": "awaiting_independent_completion_checks", "native_exit_code": 0,
+              "owned_processes_stopped": True, "cleanup_error": None, "final_drain_error": None,
+              "qualification": "UNQUALIFIED_DIAGNOSTIC", "release_eligible": False, "descendant_reuse": False,
+              "observation": {"weight_update_consistency": "request_drain",
+                              "status": "observed_sampler_to_trainer_token_flow",
+                              "request_consistency": {"terminal_closure_receipt": "a" * 64,
+                                                      "terminal_acknowledgement_receipt": "b" * 64}}}
+    producer = tmp_path / "producer.py"
+    producer.write_text('''import json, pathlib, sys
+payload = json.loads(pathlib.Path(sys.argv[sys.argv.index('--payload') + 1]).read_text())
+for name, value in payload['files'].items():
+    path = pathlib.Path(name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(value if isinstance(value, str) else json.dumps(value))
+sys.exit(payload.get('exit_code', 0))
+''')
+    supervisor = tmp_path / "supervisor.json"
+    payload = tmp_path / "training-payload.json"
+    save(payload, {"files": {str(supervisor): report}})
+    training_argv = (sys.executable, str(producer), "--payload", str(payload), "--decision", str(decision_path),
+                     "--config", str(config), "--report", str(supervisor))
+    receipt = LocalBackend().run(JobSpec(training_argv, tmp_path, input_ids=(decision_pin, config_pin)))
+    receipt_path = tmp_path / "training-receipt.json"
+    save(receipt_path, receipt)
+    checkpoint, export = root / "checkpoints/step_7/trainer", root / "weights/step_7"
+    checkpoint.mkdir(parents=True)
+    export.mkdir(parents=True)
+    (checkpoint / "checkpoint.bin").write_bytes(b"synthetic checkpoint")
+    (export / "model.safetensors").write_bytes(b"synthetic weights")
+    (export / "STABLE").touch()
+    files = native_files(export)
+    output = tmp_path / "postrun"
+    tensor_records = "{\"fixture\": true}\n"
+    audit = {"status": "passed", "failed_tensors": [], "config_sha256": config_pin[7:],
+             "all_saved_model_tensors_have_optimizer_state": True, "classification": "UNQUALIFIED_DIAGNOSTIC",
+             "release_eligible": False, "descendant_reuse_allowed": False,
+             "optimizer_counters": {"expected_updates": 7, "all_optimizer_counters_equal": 7,
+                                    "all_declared_optimizer_parameters_covered": True},
+             "hf_export_files": files, "checkpoint_files": native_files(checkpoint),
+             "tensor_records_sha256": bytes_digest(tensor_records.encode())[7:]}
+    model_identity = digest({"format": "hf", "files": files})
+    candidate = {"simulation": True, "process_succeeded": True, "model_identity": model_identity,
+                 "model_evidence": {"identity": model_identity, "kind": "local_files", "format": "hf", "files": files},
+                 "runtime_model_verified": False,
+                 "benchmarks": {"fixture": {"process_succeeded": True, "infra_loss_rate": 0,
+                                            "expected_problem_ids": ["item-1"],
+                                            "per_problem": {"full": {"item-1": 1.0}},
+                                            "item_hashes": {"item-1": "sha256:" + "d" * 64}}}}
+    request = {"model": str(export), "model_args": {"dtype": "bfloat16"}, "simulation": True,
+               "candidate": "fixture", "round_id": "fixture-round", "protocol_id": "fixture-protocol",
+               "population_id": "fixture-population",
+               "jobs": [{"benchmark": "fixture", "samples": [{"item_id": "item-1",
+                                                               "document_sha256": "sha256:" + "d" * 64}]}]}
+    candidate.update(candidate="fixture", round_id="fixture-round", evidence={
+        "request_id": digest(request), "declared_protocol_id": request["protocol_id"],
+        "declared_population_id": request["population_id"]})
+    audit_payload, eval_payload = tmp_path / "audit-payload.json", tmp_path / "eval-payload.json"
+    save(audit_payload, {"files": {str(output / "audit/report.json"): audit,
+                                   str(output / "audit/tensor-records.jsonl"): tensor_records}})
+    save(eval_payload, {"files": {str(output / "evaluation/candidate.json"): candidate,
+                                  str(output / "evaluation/request.json"): request}})
+    audit_job = JobSpec((sys.executable, str(producer), "--payload", str(audit_payload),
+                        "--checkpoint", str(checkpoint), "--export", str(export), "--config", str(config),
+                        "--output", str(output / "audit")), tmp_path)
+    eval_job = JobSpec((sys.executable, str(producer), "--payload", str(eval_payload), "--model", str(export),
+                       "--output", str(output / "evaluation")), tmp_path)
+    options = dict(decision_path=decision_path, config_path=config, supervisor_path=supervisor,
+                   training_receipt_path=receipt_path, terminal_path=None, output=output,
+                   audit_job=audit_job, evaluation_job=eval_job,
+                   audit_backend=LocalBackend(), evaluation_backend=LocalBackend())
+    return {"options": options, "audit": audit, "candidate": candidate, "report": report, "receipt": receipt,
+            "decision": decision, "config": {"output_dir": str(root), "max_steps": 7, "trainer": {"max_steps": 7}},
+            "audit_payload": audit_payload, "eval_payload": eval_payload, "request": request, "checkpoint": checkpoint, "export": export,
+            "pins": {"config_sha256": config_pin, "decision_sha256": decision_pin}, "producer": producer}
+
+
+def training_gate(case, **changes):
+    return postrun.require_training(case["decision"], case["config"], case["report"], case["receipt"],
+                                    **case["pins"], simulation=True, **changes)
+
+
+def test_actual_subprocess_sequence_keeps_simulation_and_runtime_uncertainty(case):
+    result = postrun.run_postrun(**case["options"])
+    assert result["status"] == "complete"
+    assert result["simulation"] is True
+    assert result["runtime_model_verified"] is False
+    assert result["evaluation_model_args"] == {"dtype": "bfloat16"}
+    assert result["release_eligible"] is result["descendant_reuse_allowed"] is False
+    output = case["options"]["output"]
+    assert json.loads((output / "audit-execution.json").read_text())["exit_code"] == 0
+    assert json.loads((output / "evaluation-execution.json").read_text())["exit_code"] == 0
+    assert json.loads((output / "result.json").read_text()) == result
+
+
+@pytest.mark.parametrize("field,value", [("native_exit_code", None), ("native_exit_code", False),
+    ("outcome", "failed"), ("owned_processes_stopped", None), ("cleanup_error", "unknown syscall"),
+    ("final_drain_error", "timeout"), ("release_eligible", True)])
+def test_failed_native_tail_blocks_both_subprocesses(case, field, value):
+    case["report"][field] = value
+    save(case["options"]["supervisor_path"], case["report"])
+    with pytest.raises(HubError, match="shutdown"):
+        postrun.run_postrun(**case["options"])
+    assert not case["options"]["output"].exists()
+
+
+@pytest.mark.parametrize("fault", ["binding", "config", "horizon", "closure", "ack", "checkpoint_root", "scope"])
+def test_training_identity_and_closure_are_required(case, fault):
+    if fault == "binding":
+        case["report"]["binding"]["decision_sha256"] = "changed"
+    elif fault == "config":
+        case["config"]["output_dir"] += "-different"
+    elif fault == "horizon":
+        case["decision"]["max_optimizer_updates"] = 6
+    elif fault in {"closure", "ack"}:
+        key = "terminal_closure_receipt" if fault == "closure" else "terminal_acknowledgement_receipt"
+        case["report"]["observation"]["request_consistency"].pop(key)
+    elif fault == "checkpoint_root":
+        case["config"]["trainer"]["ckpt"] = {"output_dir": "/different"}
+    else:
+        case["receipt"]["simulation"] = False
+    with pytest.raises(HubError):
+        training_gate(case)
+
+
+@pytest.mark.parametrize("field,value", [("exit_code", None), ("exit_code", 1), ("state", "timed_out"),
+                                          ("missing_outputs", ["missing"]), ("schema_version", 1)])
+def test_process_failures_are_not_training_success(case, field, value):
+    case["receipt"][field] = value
+    with pytest.raises(HubError, match="process evidence"):
+        training_gate(case)
+
+
+@pytest.mark.parametrize("stage", ["audit", "evaluation"])
+def test_native_nonzero_stops_handoff_with_receipt(case, stage):
+    path = case["audit_payload"] if stage == "audit" else case["eval_payload"]
+    payload = json.loads(path.read_text())
+    payload["exit_code"] = 2
+    save(path, payload)
+    with pytest.raises(HubError, match="process evidence"):
+        postrun.run_postrun(**case["options"])
+    output = case["options"]["output"]
+    assert json.loads((output / f"{stage}-execution.json").read_text())["exit_code"] == 2
+    assert not (output / "result.json").exists()
+    if stage == "audit":
+        assert not (output / "evaluation").exists()
+
+
+@pytest.mark.parametrize("fault", ["status", "config", "counter", "stream", "checkpoint", "export", "symlink"])
+def test_invalid_audit_blocks_evaluation(case, fault):
+    path = case["audit_payload"]
+    payload = json.loads(path.read_text())
+    audit = payload["files"][str(case["options"]["output"] / "audit/report.json")]
+    if fault == "status":
+        audit["status"] = "failed"
+    elif fault == "config":
+        audit["config_sha256"] = "different"
+    elif fault == "counter":
+        audit["optimizer_counters"]["all_optimizer_counters_equal"] = 6
+    elif fault == "stream":
+        audit["tensor_records_sha256"] = "c" * 64
+    elif fault in {"checkpoint", "export"}:
+        (case[fault] / "extra").write_text("changed")
+    else:
+        (case["export"] / "link").symlink_to(case["export"] / "STABLE")
+    save(path, payload)
+    with pytest.raises(HubError):
+        postrun.run_postrun(**case["options"])
+    assert not (case["options"]["output"] / "evaluation").exists()
+
+
+@pytest.mark.parametrize("fault", ["model", "failure", "missing", "identity", "scope"])
+def test_evaluation_binds_exact_audited_files(case, fault):
+    candidate = deepcopy(case["candidate"])
+    if fault == "model":
+        candidate["model_evidence"]["files"]["STABLE"]["bytes"] = 1
+    elif fault == "failure":
+        candidate["process_succeeded"] = False
+    elif fault == "missing":
+        candidate["benchmarks"]["fixture"]["infra_loss_rate"] = 0.1
+    elif fault == "identity":
+        candidate["model_identity"] = "sha256:" + "c" * 64
+    else:
+        candidate["simulation"] = False
+    with pytest.raises(HubError):
+        postrun.require_evaluation(candidate, case["audit"]["hf_export_files"], case["request"], simulation=True)
+
+
+@pytest.mark.parametrize("argv", [[], ["--model"], ["--model", "--output"], ["--model", "x", "--model", "y"]])
+def test_missing_or_duplicate_native_selector_is_rejected(argv, tmp_path):
+    with pytest.raises(HubError):
+        postrun._argument(argv, "--model", tmp_path)
+
+
+def test_nested_empty_markers_and_missing_artifact(case, tmp_path):
+    nested = case["export"] / "nested"
+    nested.mkdir()
+    (nested / "marker").touch()
+    postrun._require_files(case["export"], native_files(case["export"]))
+    with pytest.raises(HubError, match="retained directory"):
+        postrun._require_files(tmp_path / "missing", {})
+
+
+def test_actual_fake_slurm_steps_reuse_terminal_observation(case, cluster, monkeypatch):
+    from types import SimpleNamespace
+    from test_execution_gpu_slurm import facts
+
+    (cluster.site.work_root / "scontrol.out").write_text(facts(Restarts="0"))
+    control = cluster._control
+
+    def observe(argv):
+        if argv[0] == "sacct":
+            return SimpleNamespace(returncode=0, stderr="", stdout="42.3|COMPLETED|0:0|2026-12-19T12:00:00|nodeA|1|1\n")
+        if argv == ["scontrol", "show", "hostnames", "nodeA"]:
+            return SimpleNamespace(returncode=0, stderr="", stdout="nodeA\n")
+        if argv == ["scontrol", "show", "config"]:
+            return SimpleNamespace(returncode=0, stderr="", stdout="ProctrackType = proctrack/cgroup\n")
+        return control(argv)
+
+    monkeypatch.setattr(cluster, "_control", observe)
+    case["options"].update(audit_backend=cluster, evaluation_backend=cluster)
+    result = postrun.run_postrun(**case["options"])
+    assert result["simulation"] is True
+    output = case["options"]["output"]
+    receipt = json.loads((output / "audit-execution.json").read_text())
+    terminal = json.loads((output / "audit-terminal.json").read_text())
+    for key, value in [("job_id", "43"), ("step_id", "4"), ("restart_count", 1), ("node_names", ["other"]),
+                       ("state", "FAILED")]:
+        with pytest.raises(HubError):
+            postrun.require_execution(receipt, simulation=True, terminal={**terminal, key: value})
+    assert (output / "evaluation-terminal.json").is_file()
+
+
+@pytest.mark.parametrize("fault", ["training_command", "postrun_command", "scope", "missing_scope", "request"])
+def test_command_and_scope_bindings_fail_explicitly(case, fault):
+    from dataclasses import replace
+
+    if fault == "training_command":
+        case["receipt"]["argv"][-1] += "-other"
+        save(case["options"]["training_receipt_path"], case["receipt"])
+    elif fault == "postrun_command":
+        job = case["options"]["evaluation_job"]
+        case["options"]["evaluation_job"] = replace(job, argv=(*job.argv[:-1], "/wrong-output"))
+    elif fault == "scope":
+        case["options"]["audit_job"] = replace(case["options"]["audit_job"], simulation=False)
+    elif fault == "missing_scope":
+        case["receipt"].pop("simulation")
+        save(case["options"]["training_receipt_path"], case["receipt"])
+    else:
+        payload = json.loads(case["eval_payload"].read_text())
+        payload["files"][str(case["options"]["output"] / "evaluation/request.json")]["model"] = "/different"
+        save(case["eval_payload"], payload)
+    with pytest.raises(HubError):
+        postrun.run_postrun(**case["options"])
+    assert not (case["options"]["output"] / "result.json").exists()
+
+
+@pytest.mark.parametrize("fault", ["benchmark", "zero_items", "missing_item", "doc_hash", "protocol", "request"])
+def test_native_request_completeness_cannot_be_erased(case, fault):
+    candidate, request = deepcopy(case["candidate"]), deepcopy(case["request"])
+    if fault == "benchmark":
+        candidate["benchmarks"] = {}
+    elif fault == "zero_items":
+        request["jobs"][0]["samples"] = []
+        candidate["evidence"]["request_id"] = digest(request)
+        candidate["benchmarks"]["fixture"].update(expected_problem_ids=[], per_problem={"full": {}}, item_hashes={})
+    elif fault == "missing_item":
+        candidate["benchmarks"]["fixture"]["per_problem"]["full"] = {}
+    elif fault == "doc_hash":
+        candidate["benchmarks"]["fixture"]["item_hashes"]["item-1"] = "sha256:" + "f" * 64
+    elif fault == "protocol":
+        candidate["evidence"]["declared_protocol_id"] = "different"
+    else:
+        candidate["evidence"]["request_id"] = "sha256:" + "f" * 64
+    with pytest.raises(HubError):
+        postrun.require_evaluation(candidate, case["audit"]["hf_export_files"], request, simulation=True)
