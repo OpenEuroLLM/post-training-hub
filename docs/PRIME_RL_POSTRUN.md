@@ -51,7 +51,7 @@ For FP32 trainer configs, run preflight derives and validates `PREP/final-readba
 `postrun` reads the final checkpoint, HF export, config, and step count directly from the completed `PREP` bundle, then runs checkpoint audit, FP32 sampler readback, and `oellm-eval`.
 
 - **Readback:** FP32 runs use the readback config derived during run preflight. BF16 runs currently omit readback. (`--inference` is only for historical diagnostic attempts.)
-- **Output:** use a brand-new directory beside `PREP`, outside source, checkpoint, and export trees. `NEW_DIRECTORY/result.json` is written only after every stage passes.
+- **Output:** pass a path beside `PREP` that does not exist yet (do not pre-create it), outside source, checkpoint, and export trees. It is created only after input checks pass; `NEW_DIRECTORY/result.json` is written only after every stage passes.
 - **Progress:** both `run` and `postrun` stream stage progress to `stderr`, print a concise summary to `stdout`, and accept `--json`.
 
 ## Authoring `retention.args.json`
@@ -73,7 +73,7 @@ The current evaluator runs in BF16/8192 (`runtime_model_verified: false`). A pas
 ## Retrying after a failure
 
 - **If training fails (`run`):** each `PREP` bundle is single-use. Keep the failed `PREP` intact for diagnosis, fix your inputs, prepare a **new `PREP`**, and run it.
-- **If postrun fails (`postrun`):** keep both `PREP` and the failed output directory, fix the issue, pick a **new `--output`**, and rerun `postrun`. It never retrains and always reruns all postrun stages from scratch.
+- **If postrun fails (`postrun`):** keep `PREP` and any created output directory, fix the issue, pick a **new `--output`**, and rerun `postrun`. It never retrains and always reruns all postrun stages from scratch.
 
 For review, link your local parent directory, `PREP`, and `NEW_DIRECTORY/result.json`.
 
