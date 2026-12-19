@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "kind": "tensorwave_fp32_reference_cpu_preflight",
+  "status": "passed",
+  "native_commit": "6d3c9f2586736d3355267925fc67e3e15d0180cd",
+  "native_tree": "9b29b70f5c3c69900ce62cd52824ab9c12bf386e",
+  "source_files_verified": 2330,
+  "git_submodules": 4,
+  "packages": {
+    "pydantic": "2.13.4",
+    "safetensors": "0.8.0",
+    "torch": "2.11.0+rocm7.2",
+    "transformers": "5.14.1",
+    "triton": "3.6.0",
+    "vllm": "0.26.0+rocm722",
+    "flash_attn": "2.8.3.post1"
+  },
+  "runtime_source_files_verified": 13,
+  "asset_refresh": {
+    "files_verified": 37,
+    "receipt_sha256": "2f9aeaa3ba9e40b513a9676e78c3494cdd2dc01df48a572377b7ee9fc3de63bd",
+    "image_sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+    "dependency_overlay_sha256": "594928d9a44b2e6f24e7d45c1477de56324d3d7080bf6495878e1f38f351322d"
+  },
+  "native_config_sha256": "eeaf2ae0da2f232397140ce43163ce839fd1c65627af8cb4a45b56aef772e717",
+  "source_manifest_sha256": "3883c3bed7a10957bb6134932ff926dae89b0261a5f7570f640717da6d8ac075",
+  "runtime_receipt_sha256": "954d4d74671cb2ccdbd5bf7599b573083a9c206af4ff00337a1ad293036a40dd",
+  "native_rewards": {
+    "status": "passed",
+    "rows": 4,
+    "arrow_roundtrip_exact": true,
+    "dataset_eligibility": "experiment_only",
+    "heldout_evaluation": false,
+    "receipt_sha256": "c091ee4a14c7b4863d8c5483f10055214bf2ba7733f20003cfb49fc6c7f1aed0"
+  },
+  "transport_archive_sha256": "32462efb7a44bededac337079a5dced47cba07dc42c663248385c4448a16e626",
+  "transport_members_verified": 10,
+  "scope": "Actual frozen TensorWave container with accelerator visibility explicitly empty. Complete native source/submodule inventory, retained framework-source hashes, package versions, effective configuration, selected input/reward checks.",
+  "gpu_execution": false,
+  "allocation_requested": false,
+  "lumi_access": false,
+  "independently_audited": false,
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "remaining": [
+    "Actual GPU arithmetic and native linear dispatch",
+    "Full-model trainer/sampler parity at unchanged limits",
+    "Ordinary seven-update RL with shutdown, final audit/readback and retention evaluation",
+    "Final producer and Hub-stage successor integration/review"
+  ]
+}
