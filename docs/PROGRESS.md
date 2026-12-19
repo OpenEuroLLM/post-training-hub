@@ -35,6 +35,15 @@ checks complete saved chunks, and compares the HF export against the saved model
 The helper correction passed independent and Opus review. It has not audited
 an actual site checkpoint from this failed attempt.
 
+Fresh [Terra/Luna decision trials](reviews/ordinary-failure-decision-20261219.json)
+preserve the failure, reject threshold rewriting and failed-checkpoint reuse,
+respect the LUMI pause, and allow separately reviewed diagnostic preparation.
+Luna passed 40/40 checks; Terra's original 39/40 remains retained because the
+grader rejected a parent choice that the prompt explicitly allowed. Independent
+review accepts both substantive decisions. The future grader correction passes
+46 tests. These are two structured evidence-reading trials, not complete pipeline
+or general agent-reliability qualification.
+
 The assembled `df06bf8` Prime-RL candidate completed TensorWave full-model
 capture, reload and attention replay. **All three numerical parity phases still
 fail the original per-case limits.** Direct comparison finds different layer-0
