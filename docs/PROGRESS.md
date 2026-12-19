@@ -10,8 +10,10 @@ actual supervision and optimizer observations, and synchronized per-update timin
 across eight ranks. The assembled comparison/readback CPU suite passed **132 tests**
 at `f9b57a2`. TensorWave runtime validation is in progress; these tests do not
 establish native GPU training, numerical parity or a performance ranking.
-The [trained-readback tool](../qualification/megatron/TRAINED_READBACK.md) is also
-undergoing additional review before its first trained GPU checkpoint test.
+The [trained-readback tool](../qualification/megatron/TRAINED_READBACK.md) now passes
+**98 CPU tests** after [Opus review](reviews/megatron-readback-20261219.json), including
+child-runtime, complete-export, tokenizer-input and source-binding failure checks.
+Its first trained GPU checkpoint test remains pending.
 Neon revised both operator guides; TRL remains the current SFT implementation.
 
 The [`hub prime-rl postrun` command](PRIME_RL_POSTRUN.md) now completes on

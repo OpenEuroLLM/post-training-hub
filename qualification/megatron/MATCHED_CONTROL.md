@@ -48,7 +48,7 @@ If you run 32 updates, pass `--steps 32` during [trained checkpoint readback](TR
 
 ## Reading the results
 
-- **Wall-time observation**: Use the per-update **MAX** duration across all 8 ranks (not rank 0 or the mean). Each step timer wraps batch acquisition/token counting, forward/backward/update, and scheduler bookkeeping with device synchronization at both ends. Native framework metrics remain inside the timer; initialization, export, evidence writes, and MAX aggregation sit outside it.
+- **Wall-time observation**: Use the per-update **MAX** duration across all 8 ranks (not rank 0 or the mean). Each step timer wraps batch acquisition/token counting, forward/backward/update, and scheduler bookkeeping with device synchronization at both ends. Initialization, export, evidence writes, and MAX aggregation sit outside the timer. Framework-specific metric work differs: native reduced-loss metrics are included, while TRL Trainer logging is excluded. Keep that difference visible when interpreting timings.
 - **Outputs**: Each run retains per-rank JSONL traces, `training-complete.json`, and a weights-only export (`hf-final/` for TRL, `native-final/` for Megatron). Optimizer and RNG resume are not qualified here.
 - **Next action**: `training-complete.json` alone does not prove scheduler success. Once the enclosing execution adapter confirms a clean terminal exit, verify `native-final/` with [TRAINED_READBACK.md](TRAINED_READBACK.md).
 

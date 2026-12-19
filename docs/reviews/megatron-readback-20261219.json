@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "kind": "trained_megatron_readback_review",
+  "reviewed_author_revision": "c0641d2c532eed4edd748af712d4c934d0a5467c",
+  "integrated_revision": "44b67161f2887273143f8741f2b26999f10b6b1c",
+  "source_files": {
+    "qualification/megatron/native_hf_export.py": "5f9a96649a87492dd699d656237021d74ca9f1c08613593d35deeebdd2b07993",
+    "qualification/megatron/trained_checkpoint_readback.py": "ec63021c7685d0344fa464c7bf7fa5de88ba283ce201b68844ad87d3196366ec",
+    "qualification/megatron/test_trained_checkpoint_readback.py": "177534ab465ad36d2b43f8a96c2f45253932425c0bf4979e5766364522086dcf"
+  },
+  "validation": {
+    "root_cpu_tests": 98,
+    "author_statement_coverage": {
+      "covered": 239,
+      "total": 239
+    },
+    "author_branch_coverage": {
+      "covered": 102,
+      "total": 102
+    },
+    "gpu_execution": false
+  },
+  "reviews": [
+    {
+      "attempt": "opus-readback-01",
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "returned_model": "claude-opus-5-5",
+      "status": "incomplete_or_wrong_model",
+      "complete": false,
+      "finish_reason": "max_tokens",
+      "request_sha256": "d49a3efeb41d9a82aaf7c5a3f99ef8673d1ec55e23fb044a5fe63df9bb16c4dc",
+      "response_sha256": "a0b9e85da9c8602ef369f46f79097e5359bd811943aea6dd2c2fbd7afad4434f",
+      "review_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    {
+      "attempt": "opus-readback-02",
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "returned_model": "claude-opus-5-5",
+      "status": "complete",
+      "complete": true,
+      "finish_reason": "end_turn",
+      "request_sha256": "0401ca08259ad04ed73ad9d43fa411a7162c9c6edf607a189e637d151b52667c",
+      "response_sha256": "e26df47263ac4f0fb28217f42a34ca796e3d5bb2cdaae3834b27d62fcf5ac10b",
+      "review_sha256": "feffa8124d22561fc95cf689f389657a25ccf18d0a400b4dbc5ab7b4b235fc17"
+    },
+    {
+      "attempt": "opus-readback-03",
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "returned_model": "claude-opus-5-5",
+      "status": "complete",
+      "complete": true,
+      "finish_reason": "end_turn",
+      "request_sha256": "cd6d729af765586460eead728d1a6c55d7f483b15251c0b3d61ae29a3ba1172e",
+      "response_sha256": "846e678e4340b525a1c799a4a57b93cffdf1bf090030b15aa728f05fb79128ad",
+      "review_sha256": "49f3aa8f4de38034204e5b8ba3f986ebdec4ed913fd5b7210a4264f07a00cb2f"
+    }
+  ],
+  "disposition": "Opus approved bounded CPU-tested integration after the earlier changes-required review. GPU readback remains unqualified.",
+  "resolved_findings": [
+    "Bind validated producer inputs to initial inventories and preserve simulation on failure.",
+    "Validate each child native-export record and capture actual native/runtime identities.",
+    "Compare complete trained-export configs/artifacts, while retaining the separate scientific parent comparison.",
+    "Pin harness/provenance inputs across reloads.",
+    "Observe native saved tokenizer configuration and local asset bytes before and after export."
+  ],
+  "limits": [
+    "Complete source-bundle verification belongs to the enclosing execution adapter; repository provenance is not authenticated by a worker self-report.",
+    "Native saved tokenizer assets are retained; this does not establish separate equality with the released-tokenizer pin.",
+    "Interruptions can leave partial evidence without a final JSON; they cannot establish success.",
+    "No native-key-consumption, forward-equivalence, optimizer/RNG-resume, model-quality or release qualification."
+  ]
+}
