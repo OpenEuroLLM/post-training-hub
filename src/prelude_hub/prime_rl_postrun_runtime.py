@@ -347,6 +347,33 @@ def _module_origin(name, manifest):
     return spec.origin, chain
 
 
+def _prime_namespace_companion(native, owner, manifest):
+    """Recognize Prime's declared config wheel, never an arbitrary pinned source."""
+    companion = native / "packages/prime-rl-configs"
+    documents = []
+    for directory in (native, companion):
+        path = directory / "pyproject.toml"
+        _need(path.is_file(), "Split Prime namespace requires its retained package declarations.")
+        record = _owned(path, manifest)
+        _need(Path(record["path"]) == path and directory.resolve() == directory,
+              "Split Prime namespace declaration redirects away from its selected source.")
+        documents.append(tomllib.loads(path.read_text()))
+    primary, config = documents
+    try:
+        declared = (primary["tool"]["uv"]["sources"]["prime-rl-configs"]
+                    == {"path": "packages/prime-rl-configs", "editable": True}
+                    and primary["tool"]["hatch"]["build"]["targets"]["wheel"]["packages"]
+                    == [(owner.relative_to(native) / "prime_rl").as_posix()]
+                    and config["project"]["name"] == "prime-rl-configs"
+                    and config["tool"]["hatch"]["build"]["targets"]["wheel"]["packages"] == ["src/prime_rl"])
+    except (KeyError, TypeError):
+        declared = False
+    _need(declared, "Selected Prime source does not declare the expected split namespace packages.")
+    root = companion / "src"
+    _need(root.resolve() == root, "Split Prime namespace root redirects away from its selected source.")
+    return root
+
+
 def verify_owner_origins(stage, origins, chain, manifest):
     native = Path(manifest["native_source_root"])
     owner = Path(manifest["owner_roots"][stage])
@@ -357,11 +384,17 @@ def verify_owner_origins(stage, origins, chain, manifest):
         expected["script"] = native / "scripts/parity_diagnostics" / script
     _need(set(origins) == set(expected) and all(Path(origins[name]["path"]).resolve() == path.resolve()
           for name, path in expected.items()), "Native owner origins differ from the selected decision/evaluator source.")
+    companion = None
     for name, record in chain.items():
         path = owner / name.replace(".", "/")
         if "namespace" in record:
-            _need(all(Path(value).resolve() == path.resolve() for value in record["namespace"]),
+            observed = {Path(value).resolve() for value in record["namespace"]}
+            additional = observed - {path.resolve()}
+            expected_companion = native / "packages/prime-rl-configs/src" / name.replace(".", "/")
+            _need(path.resolve() in observed and (not additional or stage == "readback" and additional == {expected_companion}),
                   "Native namespace differs from its selected owner source.")
+            if additional and companion is None:
+                companion = _prime_namespace_companion(native, owner, manifest)
         else:
             target = path.with_suffix(".py") if name == module else path / "__init__.py"
             _need(Path(record["path"]).resolve() == target.resolve(), "Native package chain mixes selected and unrelated source roots.")

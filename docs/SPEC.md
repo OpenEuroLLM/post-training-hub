@@ -1109,12 +1109,17 @@ image-cache/temp locations and forwarding fields the adapter overwrites.
 These source checks do not attest actual site mount defaults or container
 symlinks. Prime imports must come from
 the selected decision source and evaluator imports from one unambiguous retained
-owner. Reject different pinned owners before their package initializers run.
-Preserve native exception tracebacks and script/module import semantics.
+owner. Prime's config wheel may contribute namespace paths from the selected
+repository when both pinned package declarations identify it. Retain the selected
+base namespace path and exact native leaf; reject unrelated pinned roots, redirected
+companions and replacement package initializers. Reject different pinned owners
+before their package initializers run. Preserve native exception tracebacks and
+script/module import semantics.
 Runtime wrappers cannot replace
 scheduler/device bindings; compare the same variable across the boundary without
 conflating ROCr's physical mask with HIP's logical mask. Runtime-input/source
 verification is not device UUID, loaded-model or numerical verification. CPU
 fixtures may omit runtime proofs and must preserve that absence explicitly.
-Traceability: `tests/test_prime_rl_postrun_runtime.py` plus P04 tests; real
-container and GPU qualification remain separate.
+Traceability: `tests/test_prime_rl_postrun_runtime.py`,
+`tests/test_prime_rl_postrun_namespaces.py` and P04 tests; real container and GPU
+qualification remain separate.
