@@ -2,7 +2,7 @@
 
 Reusable RL environment verification for each site, trainer, inference engine, container, hardware, and distributed-layout combination. Use this to qualify an environment—not as an experiment-specific workflow.
 
-> **Current status:** The offline checker and optional [native capture adapter](NATIVE_CAPTURE.md) pass CPU contract and native boundary tests. GPU capture and the one-command site smoke runner are still pending. The adapter writes its own journals; researchers should not manufacture capture evidence.
+> **Current status:** The offline checker, [native capture adapter](NATIVE_CAPTURE.md), and [smoke runner](NATIVE_SMOKE.md) pass CPU tests and have retained GPU evidence from one bounded diagnostic: TensorWave FP32 fixed-score, reload, and rollout parity on full Prelude 9B (`UNQUALIFIED_DIAGNOSTIC`; see [fp32-parity-20261219.json](../tensorwave/fp32-parity-20261219.json) and [TensorWave status](../tensorwave/README.md)). Existing BF16 failures remain, LUMI is paused, and this does not qualify BF16, 64K RL, release, or other runtime revisions. The ordinary prepared route (`prepare_rl` -> `prime-rl run` -> postrun) is CPU-qualified, with its connected GPU trial still pending. The adapter writes its own journals; researchers should not manufacture capture evidence.
 
 ## What a Bundle Verifies
 
@@ -63,5 +63,5 @@ Integration tests against the real CPU Prime exporter and metrics require an exi
 ## Related Docs
 
 - [CAPTURE_CONTRACT.md](./CAPTURE_CONTRACT.md) — full bundle schema and contract rules
-- [Prime Qualification Setup](../README.md) — qualified Prime environment setup
+- [Prime RL Qualification](../README.md) — qualification status and setup
 - [Cluster Setup](../../../docs/CLUSTER_SETUP.md) — cluster configuration

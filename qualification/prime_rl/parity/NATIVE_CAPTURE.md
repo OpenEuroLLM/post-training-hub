@@ -4,12 +4,12 @@ This guide covers the opt-in capture adapter for Prime-RL environment parity. Fo
 
 ## Status & Scope
 
-The capture adapter now has a [native smoke runner](NATIVE_SMOKE.md) that prepares
+The capture adapter has a [native smoke runner](NATIVE_SMOKE.md) that prepares
 the plan and drives trainer/sampler processes inside an existing allocation:
 
-- **Verified:** CPU fake-engine tests and native HTTP-hook/exporter tests pass.
-- **Not yet qualified:** End-to-end GPU capture.
-- **Runner verified on CPU:** Native configuration/transport preparation and process ownership tests pass. Actual GPU/API and numerical qualification remain pending.
+- **Verified on CPU:** Fake-engine, native HTTP-hook/exporter, configuration/transport, and process-ownership tests pass on the pinned CPU patch baselines.
+- **Retained GPU diagnostic:** End-to-end GPU capture via the smoke runner passed a bounded TensorWave FP32 fixed-score, reload, and rollout parity check on full Prelude 9B (`UNQUALIFIED_DIAGNOSTIC` on a later TensorWave native revision; see [fp32-parity-20261219.json](../tensorwave/fp32-parity-20261219.json) and [TensorWave status](../tensorwave/README.md)).
+- **Still unqualified / pending:** Existing BF16 failures remain, LUMI is paused, and this diagnostic does not qualify BF16, 64K RL, release, or other runtime revisions. The ordinary prepared route (`prepare_rl` -> `prime-rl run` -> postrun) is CPU-qualified, with its connected GPU trial still pending.
 
 ## Applying & Enabling
 
