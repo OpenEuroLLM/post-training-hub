@@ -1,0 +1,273 @@
+"""Assemble existing native postrun commands in an explicit operational profile.
+
+This is a filesystem/subprocess adapter, not a new scientific workflow. Native
+owners still select, audit, read back and evaluate their own artifacts.
+"""
+from dataclasses import asdict, replace
+from datetime import datetime, timezone
+import json
+import math
+import os
+from pathlib import Path
+import re
+import tomllib
+
+from .config import fields, load_pinned_mapping
+from .errors import HubError
+from .execution import JobSpec, LocalBackend, Site, SlurmAllocationBackend, _bound
+from .execution_logs import fresh_directory, owned_path
+from .identity import bytes_digest, digest
+from .pinned_files import file_entry
+from . import prime_rl_postrun as service
+from .store import _read_regular
+
+_ROLES = {"audit", "readback", "evaluation"}
+_OPTIONS = {"--source", "--candidate", "--round-id", "--subset-items", "--seed"}
+_NATIVE_FLAGS = _OPTIONS | {"--model", "--output", "--config", "--checkpoint", "--export", "--step", "--simulation", "--timeout-seconds"}
+
+
+def _need(condition, message, location="postrun entrypoint"):
+    if not condition:
+        raise HubError("PRIME_POSTRUN_INPUT", message, str(location),
+                       "Retain the original attempt; correct the named input and choose a fresh output directory.")
+
+
+def _read(path):
+    raw = _read_regular(Path(path))
+    return raw, {"sha256": bytes_digest(raw), "bytes": len(raw)}
+
+
+def _json(path):
+    raw, pin = _read(path)
+    try:
+        return json.loads(raw), pin
+    except (ValueError, UnicodeError) as exc:
+        raise HubError("PRIME_POSTRUN_INPUT", "Expected a retained JSON document.", str(path)) from exc
+
+
+def _save(path, value):
+    with Path(path).open("x") as stream:
+        json.dump(value, stream, indent=2, allow_nan=False, default=str)
+        stream.write("\n")
+
+
+def _inventory(root, *, links=False):
+    root = Path(root)
+    _need(root.is_dir() and not root.is_symlink(), "Expected a retained directory, not a symlink.", root)
+    entries = sorted(root.rglob("*"))
+    result = {}
+    for path in entries:
+        name = path.relative_to(root).as_posix()
+        if path.is_symlink():
+            _need(links, "Symbolic links are not supported for model or evaluation inputs.", path)
+            target = os.readlink(path)
+            raw = os.fsencode(target)
+            result[name] = {"kind": "symlink", "target": target, "sha256": bytes_digest(raw), "bytes": len(raw)}
+        elif not path.is_dir():
+            result[name] = file_entry(path)
+    _need(result and entries == sorted(root.rglob("*")), "Input directory is empty or changed during inventory.", root)
+    return result
+
+
+def _verify(pins, roots):
+    for name, expected in pins.items():
+        _need(file_entry(Path(name)) == expected, "Pinned input changed.", name)
+    for name, expected in roots.items():
+        _need(_inventory(Path(name), links=True) == expected, "Source or input directory changed.", name)
+
+
+def _options(path):
+    argv, pin = _json(path)
+    _need(isinstance(argv, list) and len(argv) == 2 * len(_OPTIONS)
+          and all(isinstance(value, str) and value and not any(c in value for c in "\n\x00") for value in argv),
+          "Evaluation options must be a JSON argv list with source, candidate, round-id, subset-items and seed.", path)
+    _need(set(argv[::2]) == _OPTIONS and all(not value.startswith("--") for value in argv[1::2]),
+          "Use each supported native evaluation option exactly once; model, output and timeouts are assembled separately.", path)
+    choices = dict(zip(argv[::2], argv[1::2], strict=True))
+    _need(re.fullmatch(r"[0-9]+", choices["--subset-items"]) and int(choices["--subset-items"]) > 0
+          and re.fullmatch(r"-?[0-9]+", choices["--seed"]), "Subset-items must be positive and seed must be an integer.", path)
+    source = (Path(path).parent / choices["--source"]).resolve()
+    _need(source.is_dir(), "Retained evaluation source directory is missing.", source)
+    original = list(argv)
+    argv = list(argv)
+    argv[argv.index("--source") + 1] = str(source)
+    return argv, pin, source, original
+
+
+def _positive(value, name):
+    _need(type(value) in (int, float) and math.isfinite(value) and value > 0,
+          "Timeouts must be finite positive seconds.", name)
+
+
+def _profile(path, *, readback):
+    profile, pin = load_pinned_mapping(path)
+    required = {"schema_version", "site", "controller_environment", "pinned_files", "source_roots", "stages"}
+    fields(profile, required, required, str(path))
+    _need(type(profile["schema_version"]) is int and profile["schema_version"] == 1, "Use operational profile schema_version: 1.")
+    site = Site.from_dict(profile["site"], base=Path(path).parent)
+    roles = _ROLES if readback else _ROLES - {"readback"}
+    fields(profile["stages"], _ROLES, roles, "stages")
+    for role, spec in profile["stages"].items():
+        required = {"argv_prefix", "resources", "timeout_seconds"}
+        if role != "audit":
+            required.add("native_timeout_seconds")
+        fields(spec, required, required, role)
+        prefix = spec["argv_prefix"]
+        _need(isinstance(prefix, list) and prefix and all(isinstance(arg, str) and arg
+              and not any(char in arg for char in "\n\x00") for arg in prefix), "Use an explicit argv prefix, not shell text.", role)
+        _need(not any(arg.split("=", 1)[0] in _NATIVE_FLAGS for arg in prefix)
+              and not any(Path(arg).name in {"sh", "bash", "dash", "zsh", "fish"} for arg in prefix)
+              and "-c" not in prefix, "Runtime prefixes cannot contain shell commands or native scientific selectors.", role)
+        _need(Path(prefix[0]).is_absolute(), "Runtime prefixes need an absolute executable path.", role)
+        for arg in prefix:
+            rest = arg.replace("{stage_directory}", "")
+            _need("{" not in rest and "}" not in rest, "Only {stage_directory} is supported in runtime prefixes.", role)
+        _positive(spec["timeout_seconds"], role)
+        if role != "audit":
+            _positive(spec["native_timeout_seconds"], role)
+            _need(spec["native_timeout_seconds"] < spec["timeout_seconds"], "Native timeout must leave time for stage shutdown and evidence.", role)
+    for key in ("pinned_files", "source_roots"):
+        value = profile[key]
+        _need(isinstance(value, dict) and value and all(isinstance(name, str) and Path(name).is_absolute() for name in value),
+              "Supply explicit absolute input pins and complete source directory inventories.", key)
+    _verify(profile["pinned_files"], profile["source_roots"])
+    return profile, pin, site, roles
+
+
+class _CheckedBackend:
+    """Retain raw receipts even when a post-execution input check rejects them."""
+    def __init__(self, backend, pins, roots, directory):
+        self.backend, self.pins, self.roots, self.directory = backend, pins, roots, directory
+
+    def run(self, job):
+        _verify(self.pins, self.roots)
+        if isinstance(self.backend, SlurmAllocationBackend):
+            observed = self.backend._control(["scontrol", "--oneliner", "show", "job", self.backend.allocation_id])
+            found = re.findall(r"(?:^|\s)EndTime=(\S+)", observed.stdout)
+            _need(observed.returncode == 0 and len(found) == 1, "Live allocation end time is unavailable; do not launch an unbounded stage.")
+            try:
+                end = datetime.fromisoformat(found[0]).replace(tzinfo=timezone.utc)
+            except ValueError as exc:
+                raise HubError("PRIME_POSTRUN_INPUT", "Slurm allocation end time is not a timestamp.") from exc
+            _need((end - datetime.now(timezone.utc)).total_seconds() > job.timeout_seconds,
+                  "Allocation has insufficient time for this stage and shutdown; use a fresh output with sufficient allocation time.")
+        receipt = self.backend.run(job)
+        _save(self.directory / "receipt.json", receipt)
+        _verify(self.pins, self.roots)
+        return receipt
+
+    def terminal_step(self, job_id):
+        terminal = self.backend.terminal_step(job_id)
+        _save(self.directory / "terminal.json", terminal)
+        _verify(self.pins, self.roots)
+        return terminal
+
+
+def _run_native_postrun(attempt, *, bindings, evaluation_options, output, allocation=None, inference=None):
+    """Run the retained reference attempt's native postrun using frozen inputs.
+
+    ``output`` is a new evidence directory. Retrying means choosing another new
+    directory and rerunning all stages; this function does not retrain or resume.
+    """
+    attempt, bindings, evaluation_options = map(lambda value: Path(value).resolve(), (attempt, bindings, evaluation_options))
+    _need(attempt.is_dir() and attempt.parent.name == "attempts", "Use ROOT/attempts/NAME from the retained reference layout.", attempt)
+    execution = attempt.parent.parent / "execution" / attempt.name
+    paths = {"decision_path": attempt / "ordinary-bound/decision.AUTHORIZED.json", "config_path": attempt / "configs/rl.toml",
+             "supervisor_path": attempt / "ordinary-supervisor.json", "training_receipt_path": execution / "receipt.json"}
+    values, pins = {}, {}
+    for key, path in paths.items():
+        raw, pins[str(path)] = _read(path)
+        values[key] = tomllib.loads(raw.decode()) if key == "config_path" else json.loads(raw)
+    receipt = values["training_receipt_path"]
+    paths["terminal_path"] = execution / "terminal.json" if receipt.get("backend") == "slurm-allocation" else None
+    terminal = None
+    if paths["terminal_path"] is not None:
+        terminal, pins[str(paths["terminal_path"])] = _json(paths["terminal_path"])
+    simulation = receipt.get("simulation")
+    _need(type(simulation) is bool, "Training receipt must preserve an explicit simulation scope.")
+    selected = service.require_training(values["decision_path"], values["config_path"], values["supervisor_path"], receipt,
+        decision_sha256=pins[str(paths["decision_path"])]["sha256"], config_sha256=pins[str(paths["config_path"])]["sha256"],
+        simulation=simulation, terminal=terminal)
+    for option, key in (("--decision", "decision_path"), ("--config", "config_path"), ("--report", "supervisor_path")):
+        _need(service._argument(receipt["argv"], option, receipt["cwd"]) == paths[key], "Executed training control differs from the reference attempt layout.", key)
+    fp32 = values["config_path"].get("trainer", {}).get("model", {}).get("compute_dtype") == "float32"
+    inference = Path(inference).resolve() if inference is not None else attempt / "configs/final-readback.toml" if fp32 else None
+    if inference is not None:
+        _, pins[str(inference)] = _read(inference)
+    profile, pins[str(bindings)], site, roles = _profile(bindings, readback=inference is not None)
+    _need((site.scheduler == "slurm") == (allocation is not None), "Supply --allocation only for a Slurm site; it must name an existing owned allocation.")
+    _need(site.scheduler == "slurm" or simulation, "Real native evidence cannot run through a local or shim backend.")
+    eval_argv, pins[str(evaluation_options)], eval_source, original_options = _options(evaluation_options)
+    roots = dict(profile["source_roots"])
+    roots[str(eval_source)] = _inventory(eval_source)
+    source = Path(values["decision_path"].get("native_source_root", ""))
+    _need(source.is_absolute() and str(source) in roots, "The decision's native_source_root needs a complete pinned source inventory.")
+    native_paths = {"audit": source / "scripts/parity_diagnostics/checkpoint_audit/audit_tensors.py",
+                    "readback": source / "scripts/parity_diagnostics/sampler_readback.py"}
+    _need(all(path.is_file() for role, path in native_paths.items() if role in roles), "Pinned native audit/readback entrypoint is missing.", source)
+    pins.update(profile["pinned_files"])
+    for role in roles:
+        prefix = profile["stages"][role]["argv_prefix"]
+        _need(Path(prefix[0]).is_file(), "Runtime executable is missing.", prefix[0])
+        for token in prefix:
+            path = Path(token)
+            if path.is_absolute() and path.is_file():
+                path = path.resolve()
+                covered = str(path) in pins or any(path.is_relative_to(Path(root))
+                    and path.relative_to(Path(root)).as_posix() in inventory for root, inventory in roots.items())
+                _need(covered, "Runtime executable/adapter must have a retained input pin.", path)
+    files = _inventory(selected["export"])
+    export_files = {name: {**entry, "sha256": entry["sha256"].removeprefix("sha256:")} for name, entry in files.items()}
+    model_id = digest({"format": "hf", "files": export_files})
+    output = owned_path(site.work_root, output)
+    _need(output.parent.is_dir() and not output.exists(), "Output must be fresh with an existing parent.", output)
+    _need(not any(output.is_relative_to(Path(root).resolve()) for root in (*roots, str(selected["export"]), str(selected["checkpoint"]))),
+          "Keep postrun output outside the retained source, evaluation data, checkpoint and export directories.", output)
+    postrun = output / "postrun"
+    commands = {
+        "audit": (str(native_paths["audit"]), "--checkpoint", str(selected["checkpoint"]), "--export", str(selected["export"]),
+                  "--config", str(paths["config_path"]), "--output", str(postrun / "audit")),
+        "evaluation": ("-m", "oellm.posttrain_retention", "evaluate", *eval_argv, "--model", str(selected["export"]),
+                       "--output", str(postrun / "evaluation"), "--timeout-seconds", str(profile["stages"]["evaluation"]["native_timeout_seconds"]),
+                       *(("--simulation",) if simulation else ())),
+    }
+    if inference is not None:
+        commands["readback"] = (str(native_paths["readback"]), "--config", str(inference), "--export", str(selected["export"]),
+            "--step", str(selected["updates"]), "--output", str(postrun / "readback"), "--timeout-seconds", str(profile["stages"]["readback"]["native_timeout_seconds"]))
+    backend = SlurmAllocationBackend(site, allocation, controller_environment=profile["controller_environment"]) if allocation is not None else LocalBackend(site)
+    jobs, backends = {}, {}
+    for role in sorted(roles):
+        spec = profile["stages"][role]
+        directory = output / "execution" / role
+        prefix = tuple(arg.replace("{stage_directory}", str(directory)) for arg in spec["argv_prefix"])
+        job = JobSpec((*prefix, *commands[role]), directory, env={"PYTHONDONTWRITEBYTECODE": "1"}, resources=spec["resources"],
+                      timeout_seconds=spec["timeout_seconds"], input_ids=tuple(sorted({entry["sha256"] for entry in pins.values()} | {digest(roots), model_id})),
+                      simulation=simulation, log_directory=directory / "logs" if allocation is not None else None)
+        _, resources = _bound(replace(job, cwd=site.work_root), site)
+        _need(site.scheduler == "slurm" or not (resources["gpus"] or site.modules or site.container),
+              "Local and shim profiles require CPU resources without modules or containers.", role)
+        jobs[role] = job
+        backends[role] = _CheckedBackend(backend, pins, roots, directory)
+    _verify(pins, roots)
+    fresh_directory(site.work_root, output)
+    manifest = {"kind": "native_prime_postrun_inputs", "simulation": simulation, "classification": "UNQUALIFIED_DIAGNOSTIC",
+                "attempt": str(attempt), "pins": pins, "source_roots": roots, "export_inventory": export_files, "allocation": allocation,
+                "bindings": profile, "evaluation_options": original_options}
+    _save(output / "inputs.json", manifest)
+    for job in jobs.values():
+        job.cwd.mkdir(parents=True)
+    _save(output / "jobs.json", {role: asdict(job) for role, job in jobs.items()})
+    result = service.run_postrun(**paths, output=postrun, audit_job=jobs["audit"], evaluation_job=jobs["evaluation"],
+                                audit_backend=backends["audit"], evaluation_backend=backends["evaluation"],
+                                readback_job=jobs.get("readback"), readback_backend=backends.get("readback"))
+    return {**result, "kind": "native_prime_postrun", "output": str(output), "result_path": str(postrun / "result.json")}
+
+
+def run_native_postrun(attempt, *, bindings, evaluation_options, output, allocation=None, inference=None):
+    """Assemble and execute native postrun, retaining failure evidence in a fresh output."""
+    try:
+        return _run_native_postrun(attempt, bindings=bindings, evaluation_options=evaluation_options,
+                                   output=output, allocation=allocation, inference=inference)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        raise HubError("PRIME_POSTRUN_INPUT", f"Cannot assemble retained native postrun: {exc}", str(attempt),
+                       "Check the retained control files and operational profile; preserve any reserved output before retrying.") from exc
