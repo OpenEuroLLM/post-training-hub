@@ -30,3 +30,7 @@ buffers and other unsupported layouts fail explicitly. A passing artifact audit
 does not establish training completion, trainer/sampler agreement or release
 eligibility. The failed TensorWave attempt remains failed and was not audited
 with this tool.
+
+For an explicitly configured FP32 reference experiment, use the extended
+[FP32 candidate](FP32_REFERENCE.md). Its auditor checks exact FP32 tensor bytes
+and consistent export metadata; it preserves the BF16 checks described here.

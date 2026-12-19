@@ -11,6 +11,14 @@ exit code 0 before the pause. Detailed matrix results remain uncollected and
 unaudited; the native TE matrix and training retry were not launched. Continue
 local implementation and review; LUMI access requires explicit resumption.
 
+A separately named [native FP32 reference candidate](../integrations/prime-rl/FP32_REFERENCE.md)
+now passes 408 combined CPU checks. It keeps BF16 defaults, requires compatible
+trainer/sampler precision and filesystem transfers, and checks packed boundaries,
+runtime operations, exact exports and postrun evidence. Its worker arithmetic
+screen has independent reference/control review, and Neon wrote the native guide.
+Actual GPU arithmetic, full-model parity and post-update readback remain pending;
+none of the existing BF16 failures has been regraded.
+
 The [native diagnostic lifecycle helper](../integrations/prime-rl/DIAGNOSTIC_SUPERVISION.md)
 now preserves failed and inconclusive stops through bounded final collection and
 owned-process cleanup. Independent and Opus review found and corrected timer,

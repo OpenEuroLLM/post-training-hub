@@ -1,0 +1,2203 @@
+diff --git a/examples/diagnostics/fp32-reference/README.md b/examples/diagnostics/fp32-reference/README.md
+new file mode 100644
+index 0000000..ae71d1a
+--- /dev/null
++++ b/examples/diagnostics/fp32-reference/README.md
+@@ -0,0 +1,20 @@
++# Dense Qwen3 FP32 Reference
++
++A slow, separately named numerical reference for dense Qwen3—not a 64k training configuration. It pairs an eager trainer with a preserved-HF vLLM `TRITON_ATTN` sampler while keeping the model, tokenizer, epsilon, and scientific thresholds unchanged.
++
++## Configuration
++
++Compose the `trainer.toml` and `inference.toml` overlays with your existing native configs and bind `${MODEL}`. A single trainer `compute_dtype` field controls both native compute and export precision.
++
++Initial FP32 weight transfer supports **filesystem only**; NCCL transfer is currently excluded.
++
++## Before Launch
++
++- **All processes:** set `USE_HUB_KERNELS=NO` and use a fresh Triton cache for this experiment.
++- **Sampler workers:** set `VLLM_FLOAT32_MATMUL_PRECISION=highest` and `TRITON_F32_DEFAULT=ieee`.
++
++## Current Status
++
++- **Unverified on GPU:** No GPU run of this candidate has completed yet. Passing CPU checks do not establish GPU precision or accuracy.
++- **Baseline qualification:** Before treating this as a numerical baseline, collect worker-side IEEE arithmetic proof and verify post-update weight readback on GPU.
++- **Prior results:** Existing BF16 failures remain valid and should be kept separate.
+diff --git a/examples/diagnostics/fp32-reference/inference.toml b/examples/diagnostics/fp32-reference/inference.toml
+new file mode 100644
+index 0000000..a44029e
+--- /dev/null
++++ b/examples/diagnostics/fp32-reference/inference.toml
+@@ -0,0 +1,24 @@
++preserve_hf_qwen3_ops = true
++enable_hf_qwen3_rms_norm = false
++enable_fp32_lm_head = false
++enable_prefix_caching = false
++
++[model]
++name = "${MODEL}"
++dtype = "float32"
++enforce_eager = true
++
++[parallel]
++tp = 1
++dp = 1
++
++[env_vars]
++USE_HUB_KERNELS = "NO"
++VLLM_FLOAT32_MATMUL_PRECISION = "highest"
++TRITON_F32_DEFAULT = "ieee"
++
++[vllm_extra]
++model_impl = "transformers"
++attention_backend = "TRITON_ATTN"
++enable_chunked_prefill = false
++logprobs_mode = "raw_logprobs"
+diff --git a/examples/diagnostics/fp32-reference/trainer.toml b/examples/diagnostics/fp32-reference/trainer.toml
+new file mode 100644
+index 0000000..5c70540
+--- /dev/null
++++ b/examples/diagnostics/fp32-reference/trainer.toml
+@@ -0,0 +1,16 @@
++matmul_precision = "highest"
++max_concurrent_runs = 1
++enable_router_replay = false
++
++[weight_broadcast]
++type = "filesystem"
++
++[model]
++name = "${MODEL}"
++compute_dtype = "float32"
++attn = "eager"
++impl = "hf"
++compile = "None"
++ep = 1
++cp = 1
++enable_fp32_lm_head = true
+diff --git a/packages/prime-rl-configs/src/prime_rl/configs/inference.py b/packages/prime-rl-configs/src/prime_rl/configs/inference.py
+index 8b22637..d852e5b 100644
+--- a/packages/prime-rl-configs/src/prime_rl/configs/inference.py
++++ b/packages/prime-rl-configs/src/prime_rl/configs/inference.py
+@@ -423,7 +423,19 @@ class InferenceConfig(BaseConfig):
+     """Experimental HF cast-before-gamma RMSNorm arithmetic for all sampler Qwen3 norms, including Q/K. Requires eager unquantized BF16 dense Qwen3. Leaves epsilon, weights and trainer arithmetic unchanged; requires native parity qualification."""
+ 
+     preserve_hf_qwen3_ops: bool = False
+-    """Experimental Transformers-backend path retaining HF Qwen3 norm, GLU and RoPE operations while vLLM supplies attention and individual parallel linears. Requires model_impl=transformers in vllm_extra and eager, unquantized BF16. No numerical-equivalence claim."""
++    """Experimental Transformers-backend path retaining HF Qwen3 norm, GLU and RoPE operations while vLLM supplies attention and individual parallel linears. Requires model_impl=transformers in vllm_extra and eager, unquantized BF16/FP32. FP32 requires the native head, highest PyTorch matmul precision and TRITON_F32_DEFAULT=ieee. No numerical-equivalence claim."""
++
++    @model_validator(mode="after")
++    def validate_preserved_fp32(self):
++        if self.preserve_hf_qwen3_ops and self.model.dtype == "float32":
++            if self.enable_fp32_lm_head or not self.model.enforce_eager:
++                raise ValueError("FP32 preserved HF operations require eager execution and enable_fp32_lm_head=false")
++            if (
++                self.vllm_extra.get("attention_backend") != "TRITON_ATTN"
++                or self.vllm_extra.get("kv_cache_dtype", "auto") != "auto"
++            ):
++                raise ValueError("FP32 preserved HF operations require TRITON_ATTN and unquantized auto KV-cache dtype")
++        return self
+ 
+     vllm_extra: dict[str, Any] = {}
+     """Extra arguments forwarded to vLLM. Applied as attributes on the vLLM namespace after config translation."""
+diff --git a/packages/prime-rl-configs/src/prime_rl/configs/rl.py b/packages/prime-rl-configs/src/prime_rl/configs/rl.py
+index 1698dd0..1e3fda2 100644
+--- a/packages/prime-rl-configs/src/prime_rl/configs/rl.py
++++ b/packages/prime-rl-configs/src/prime_rl/configs/rl.py
+@@ -185,6 +185,19 @@ DeploymentConfig: TypeAlias = Annotated[
+ 
+ 
+ class RLConfig(BaseConfig):
++    @model_validator(mode="after")
++    def validate_fp32_sampler(self):
++        if self.trainer is not None and self.trainer.model.compute_dtype == "float32":
++            if (
++                self.inference is None
++                or self.inference.model.dtype != "float32"
++                or not self.inference.preserve_hf_qwen3_ops
++            ):
++                raise ValueError("float32 trainer compute requires a float32 sampler with preserved HF operations")
++            if self.weight_broadcast is None or self.weight_broadcast.type != "filesystem":
++                raise ValueError("float32 compute currently requires filesystem weight transfer")
++        return self
++
+     trainer: TrainerConfig
+ 
+     orchestrator: OrchestratorConfig
+diff --git a/packages/prime-rl-configs/src/prime_rl/configs/sft.py b/packages/prime-rl-configs/src/prime_rl/configs/sft.py
+index 5429988..0c5f14c 100644
+--- a/packages/prime-rl-configs/src/prime_rl/configs/sft.py
++++ b/packages/prime-rl-configs/src/prime_rl/configs/sft.py
+@@ -166,6 +166,12 @@ SFTDeploymentConfig: TypeAlias = Annotated[
+ 
+ 
+ class SFTConfig(BaseConfig):
++    @model_validator(mode="after")
++    def validate_fp32_execution(self):
++        if self.model.compute_dtype == "float32" and self.matmul_precision != "highest":
++            raise ValueError("float32 compute requires matmul_precision='highest'")
++        return self
++
+     model: ModelConfig = ModelConfig()
+ 
+     env_vars: EnvVars = {}
+diff --git a/packages/prime-rl-configs/src/prime_rl/configs/trainer.py b/packages/prime-rl-configs/src/prime_rl/configs/trainer.py
+index 27e0005..0f1f813 100644
+--- a/packages/prime-rl-configs/src/prime_rl/configs/trainer.py
++++ b/packages/prime-rl-configs/src/prime_rl/configs/trainer.py
+@@ -18,7 +18,7 @@ from prime_rl.utils.config import BaseConfig
+ 
+ # -- Shared trainer configs (used by both SFT and RL trainers) --
+ 
+-AttnImplementation: TypeAlias = Literal["flash_attention_2", "flash_attention_3", "flash_attention_4", "auto"]
++AttnImplementation: TypeAlias = Literal["flash_attention_2", "flash_attention_3", "flash_attention_4", "auto", "eager"]
+ EPCommBackend: TypeAlias = Literal["torch", "deepep"]
+ 
+ 
+@@ -201,6 +201,9 @@ class ModelConfig(BaseModelConfig):
+     optimization_dtype: Literal["bfloat16", "float32"] = "float32"
+     """dtype for model optimization."""
+ 
++    compute_dtype: Literal["bfloat16", "float32"] = "bfloat16"
++    """Forward/backward parameter dtype, also used for inference weight exports and broadcasts. Explicit float32 requires the uncompiled HF eager Qwen3 path; optimizer and reduction precision are configured separately."""
++
+     reduce_dtype: Literal["bfloat16", "float32"] = "float32"
+     """dtype for gradient/parameter reductions."""
+ 
+@@ -230,6 +233,25 @@ class ModelConfig(BaseModelConfig):
+     enable_fp32_lm_head: bool = False
+     """Opt into FP32 fused LM-head logits and gradient accumulation, casting final gradients to the input dtypes. Requires an unquantized, non-softcapped fused head. GPU BF16/FP16 projection requires native torch.mm(out_dtype=float32); unsupported runtimes fail rather than change precision. CPU reference execution upcasts operands. Optimization and reduction dtypes are unchanged."""
+ 
++    @model_validator(mode="after")
++    def validate_compute_precision(self):
++        if self.attn == "eager" and self.compute_dtype != "float32":
++            raise ValueError("model.attn='eager' requires explicit model.compute_dtype='float32'")
++        if self.compute_dtype == "float32":
++            if self.attn != "eager" or self.impl != "hf" or self.compile is not None:
++                raise ValueError("float32 compute requires model.attn='eager', impl='hf' and compile=None")
++            if (
++                self.cp != 1
++                or self.ep != 1
++                or self.lora is not None
++                or self.vlm is not None
++                or self.quantization is not None
++            ):
++                raise ValueError("float32 compute requires CP1/EP1 and no LoRA, VLM or quantization")
++            if self.optimization_dtype != "float32" or self.reduce_dtype != "float32":
++                raise ValueError("float32 compute requires explicitly compatible float32 optimization/reduction")
++        return self
++
+     @model_validator(mode="after")
+     def fp32_lm_head_requires_fused_unquantized(self):
+         if self.enable_fp32_lm_head:
+@@ -569,6 +591,15 @@ WeightBroadcastConfig: TypeAlias = Annotated[
+ 
+ 
+ class TrainerConfig(BaseConfig):
++    @model_validator(mode="after")
++    def validate_fp32_execution(self):
++        if self.model.compute_dtype == "float32":
++            if self.matmul_precision != "highest" or self.max_concurrent_runs != 1:
++                raise ValueError("float32 compute requires matmul_precision='highest' and max_concurrent_runs=1")
++            if self.weight_broadcast.type != "filesystem":
++                raise ValueError("float32 compute currently requires filesystem weight transfer")
++        return self
++
+     model: ModelConfig = ModelConfig()
+ 
+     tokenizer: TokenizerConfig = TokenizerConfig()
+diff --git a/scripts/parity_diagnostics/FP32_ARITHMETIC.md b/scripts/parity_diagnostics/FP32_ARITHMETIC.md
+new file mode 100644
+index 0000000..911ae65
+--- /dev/null
++++ b/scripts/parity_diagnostics/FP32_ARITHMETIC.md
+@@ -0,0 +1,83 @@
++# FP32 arithmetic screen
++
++`prime_rl.utils.fp32_arithmetic_probe.run_fp32_arithmetic_probe(layer, directory)`
++runs inside the native FP32 ROCm worker on an actual model attention layer. It
++executes PyTorch FP32 GEMM and the installed `TritonAttentionImpl.forward`, with
++fresh synthetic FP32 KV storage and the native metadata API. A dispatch witness
++requires exactly one call to the frozen unified-attention entrypoint per case.
++It does not change model parameters, math settings or the model's KV cache.
++
++The worker must already select highest PyTorch FP32 precision without TF32 and
++`TRITON_F32_DEFAULT=ieee`. The probe checks the reviewed backend/kernel source
++hashes and records the installed compiler, native compiler binary and softmax
++helper hashes. The caller must bind these to its actual runtime/container and
++start with the declared fresh Triton cache; a matching version label alone is
++insufficient. Run this while the worker is idle, before starting inference.
++
++The directory must be new. It retains all synthetic inputs, FP64 references,
++emulated controls and actual outputs in `tensors.safetensors`, plus metrics and
++source/runtime identity in `report.json`. Use a sibling directory of the hidden
++observer, such as `fp32-arithmetic-rank-N`, so the observer keeps its own fresh
++output directory.
++
++## Screen v2 and its scope
++
++The versioned policy is `fp32-adversarial-arithmetic-v2`. Each actual result must
++be finite and within **32 FP32 epsilon = 3.814697265625e-6 absolute error** of its
++FP64 reference. Each associated emulated TF32 control must differ from that
++reference by at least **64 times this bound**. The GEMM, QK-resolution and
++PV-resolution cases must all pass. This is an arithmetic screen, not a replacement
++for the existing full-model scientific parity limits.
++
++The GEMM uses `64 × 1024` and `1024 × 64` operands to exercise a substantial
++reduction dimension. Its dyadic products and partial sums remain exactly
++representable in FP32; the alternating-sign result is ±0.125. Emulated TF32
++operand rounding removes the perturbation and returns zero. This probes the
++selected PyTorch GEMM dispatch for that geometry, not every model projection.
++
++The deterministic cohort uses four causal query/key positions, grouped attention
++heads and values near ±1. The QK case alternates `1 + 2^-12` and `1` in queries,
++and ±1 in keys. For head sizes 16–128, every product and any dot-product partial
++sum are exactly representable in FP32: they are multiples of `2^-12` with
++magnitude below 129. The frozen kernel forms that dot product before multiplying
++by the attention scale. There is no accumulation-rounding error in that specific
++dot product. The remaining scale, four-element exponential/normalization and PV
++operations have a well-conditioned absolute output scale; the 32-epsilon budget
++is a conservative screen for their rounding and operation-order differences.
++It does not assert a universal error theorem for GPU transcendental instructions.
++
++The independent scalar reference for this case is `1`, `tanh(a)`,
++`(2*exp(a)-exp(-a))/(2*exp(a)+exp(-a))`, `tanh(a)`, with
++`a = head_size/2 * 2^-12 * scale`. The separate PV case has zero logits and values
++alternating `1 + 2^-12` and `-1`; its outputs are `1 + 2^-12`, `2^-13`,
++`(1 + 2*2^-12)/3`, `2^-13`. CPU tests check these closed forms independently of
++the tensor reference.
++
++Nearest-even rounding to a ten-bit mantissa removes the QK perturbation. Its
++control deviation is at least about `4.88e-4` over the tested head sizes. The PV
++control separately rounds the unnormalized exponential operand and values,
++then divides by the unchanged row normalizer, matching the frozen kernel's
++operation order for this single-tile cohort. Its maximum
++separation is exactly `2^-12`, or 64 screening bounds. These are **emulated
++operand-rounding controls**, not measurements of a GPU TF32 kernel. Passing does
++not identify the compiler instruction sequence, exclude every compensated
++reduced-precision algorithm, or establish full-model numerical parity.
++
++The first draft used `2^-20`. CPU SDPA with head size 128 produced an error of
++`2.0539924228679673e-6` on the QK case, so that draft failed. Its source, actual
++CPU outputs and reproduction are retained separately. V2 permits expected FP32
++operation-order differences while retaining a large margin against the explicit
++controls. The revision predates any actual GPU execution of this probe. A failure
++means **insufficient arithmetic evidence under this screen**, not proof that
++TF32 caused the discrepancy. Independently review this argument and the actual
++frozen operation order before using it for site acceptance.
++
++CPU validation:
++
++```bash
++uv run python -m pytest --noconftest -q tests/unit/test_fp32_arithmetic_probe.py
++```
++
++These tests cover references and control sensitivity. The real worker entrypoint
++rejects a CPU-only host. GPU/compiler arithmetic results remain pending until
++that entrypoint has actually run in the selected runtime.
+diff --git a/scripts/parity_diagnostics/checkpoint_audit/README.md b/scripts/parity_diagnostics/checkpoint_audit/README.md
+index a3edf4f..71c5621 100644
+--- a/scripts/parity_diagnostics/checkpoint_audit/README.md
++++ b/scripts/parity_diagnostics/checkpoint_audit/README.md
+@@ -21,13 +21,22 @@ never overwritten.
+ 
+ The audit checks complete saved DCP chunk coverage, model and optimizer-moment
+ finiteness, optimizer counters, progress and scheduler state. It compares every
+-model tensor with its HF export, byte for byte after the native BF16 cast,
+-including signed zero. It hashes all input files and loads one logical tensor at
+-a time; allow memory for the largest tensor and its exported/cast copies.
++model tensor with its HF export, byte for byte at the configured export dtype,
++including signed zero. `trainer.model.compute_dtype` selects both native compute
++and export precision: absent or `bfloat16` checks the native BF16 cast; explicit
++`float32` checks the original FP32 bytes. The auditor never infers precision from
++the export or accepts a BF16 roundtrip as exact FP32. It hashes all input files and
++loads one logical tensor at a time; allow memory for the largest tensor and its
++exported/cast copies.
++
++FP32 exports must also declare `float32` in their HF dtype metadata, without a
++conflicting alias. The sampler must still request FP32 explicitly: vLLM's `auto`
++policy can select reduced precision even with FP32 metadata.
+ 
+ Supported inputs are single-run, non-resumed AdamW checkpoints with a no-warmup
+-cosine schedule, an untied HF model trained in FP32, and a stable BF16 safetensors
+-export at the configured final step. Every saved model tensor must have optimizer
++cosine schedule, an untied HF model with FP32 optimization state, and a stable BF16
++or explicitly configured FP32 safetensors export at the configured final step.
++Every saved model tensor must have optimizer
+ state. LoRA, frozen saved tensors, persistent buffers, renamed parameters, tied
+ embeddings and other dtype conversions are rejected. Unsupported formats need an
+ explicit audit implementation.
+diff --git a/scripts/parity_diagnostics/checkpoint_audit/audit_tensors.py b/scripts/parity_diagnostics/checkpoint_audit/audit_tensors.py
+index 5c2610c..0164248 100644
+--- a/scripts/parity_diagnostics/checkpoint_audit/audit_tensors.py
++++ b/scripts/parity_diagnostics/checkpoint_audit/audit_tensors.py
+@@ -1,7 +1,9 @@
+ """Read owned native DCP tensors and compare the final HF export, one tensor at a time.
+ 
+-Supported: Prime-RL 1d52466, untied HF models, AdamW, FP32 model/moments,
+-BF16 safetensors export with unchanged parameter names. Every saved model tensor
++Supported: Prime-RL AdamW DCP layout, untied HF models, FP32 model/moments,
++BF16 or explicitly configured FP32 exports with unchanged parameter names. The
++export dtype follows trainer.model.compute_dtype (native default: bfloat16),
++never the tensor payload. Every saved model tensor
+ must be an optimizer parameter. Persistent buffers and frozen saved tensors need
+ a separate typed audit and are unsupported here. No conversion is invented.
+ Run after independent terminal checks, with immutable checkpoint/config/export.
+@@ -202,17 +204,21 @@ def tensor_summary(value):
+     }
+ 
+ 
+-def compare_bf16(trainer, exported):
+-    need(exported.dtype == torch.bfloat16, "Unsupported HF dtype; expected actual BF16 export")
++def compare_export(trainer, exported, expected_dtype):
++    need(exported.dtype == expected_dtype, "HF dtype differs from authored compute/export dtype")
+     need(trainer.shape == exported.shape, "HF tensor shape differs from DCP")
+     cast_hash, different_bytes, cast_nonfinite = hashlib.sha256(), 0, 0
+     for source, target in zip(tensor_blocks(trainer), tensor_blocks(exported), strict=True):
+-        cast = source.to(torch.bfloat16)
++        cast = source.to(expected_dtype)
+         cast_hash.update(bytes_view(cast))
+         cast_nonfinite += int((~torch.isfinite(cast)).sum().item())
+         different_bytes += int((cast.view(torch.uint8) != target.view(torch.uint8)).sum().item())
+     return {
+-        "comparison": "exact_contiguous_bytes_after_native_bfloat16_cast",
++        "comparison": (
++            "exact_contiguous_bytes_native_float32"
++            if expected_dtype == torch.float32
++            else "exact_contiguous_bytes_after_native_bfloat16_cast"
++        ),
+         "equal": different_bytes == 0,
+         "different_bytes": different_bytes,
+         "cast_nonfinite_elements": cast_nonfinite,
+@@ -230,6 +236,12 @@ def audit(checkpoint, export, config_path, emit):
+         "Unsupported native implementation or LoRA conversion",
+     )
+     need(trainer["model"]["optimization_dtype"] == "float32", "Expected authored FP32 optimization")
++    export_dtype_name = trainer["model"].get("compute_dtype", "bfloat16")
++    need(
++        isinstance(export_dtype_name, str) and export_dtype_name in {"bfloat16", "float32"},
++        "Unsupported authored compute/export dtype",
++    )
++    export_dtype = getattr(torch, export_dtype_name)
+     need(
+         trainer["ckpt"]["weights"]["save_format"] == "safetensors"
+         and not trainer["ckpt"]["weights"].get("save_adapter_separately", False),
+@@ -240,6 +252,12 @@ def audit(checkpoint, export, config_path, emit):
+     checkpoint_files, checkpoint_stamps = inventory(checkpoint)
+     export_files, export_stamps = inventory(export)
+     model_config = read_json(export / "config.json")
++    if export_dtype_name == "float32":
++        dtype_fields = [model_config[key] for key in ("dtype", "torch_dtype") if key in model_config]
++        need(
++            bool(dtype_fields) and all(value == "float32" for value in dtype_fields),
++            "FP32 HF export metadata must explicitly declare float32",
++        )
+     need(
+         model_config.get("tie_word_embeddings") is False,
+         "Tied/unknown embeddings require explicit native conversion audit",
+@@ -299,7 +317,7 @@ def audit(checkpoint, export, config_path, emit):
+                 "saved_dcp_chunks": len(keys[key].chunks),
+                 "dcp": tensor_summary(value),
+                 "hf": tensor_summary(exported),
+-                **compare_bf16(value, exported),
++                **compare_export(value, exported, export_dtype),
+             }
+         row["passed"] = (
+             row["equal"]
+@@ -346,8 +364,10 @@ def audit(checkpoint, export, config_path, emit):
+         "torch_version": torch.__version__,
+         "safetensors_version": safetensors.__version__,
+         "host_byteorder": sys.byteorder,
+-        "native_semantics_commit": "1d524660653065775b007bae53f09e24196da7c5",
+-        "scope": "Complete model/moment finiteness and same-name HF BF16-cast byte checks, with outcomes in per-tensor records; native saved counters checked separately inside this report. Public DCP selective loading compatibility observed only for this inspection runtime. No native execution authentication, terminal shutdown, forward equivalence, tokenizer semantics or numerical trainer/sampler qualification.",
++        "native_layout_base_commit": "1d524660653065775b007bae53f09e24196da7c5",
++        "export_dtype": export_dtype_name,
++        "export_policy": "trainer.model.compute_dtype; absent means bfloat16",
++        "scope": "Complete model/moment finiteness and same-name HF byte checks at the authored compute/export dtype, with outcomes in per-tensor records; native saved counters checked separately inside this report. Public DCP selective loading compatibility observed only for this inspection runtime. No native execution authentication, terminal shutdown, forward equivalence, tokenizer semantics or numerical trainer/sampler qualification.",
+         "release_eligible": False,
+         "descendant_reuse_allowed": False,
+     }
+diff --git a/scripts/parity_diagnostics/checkpoint_audit/test_fp32_export.py b/scripts/parity_diagnostics/checkpoint_audit/test_fp32_export.py
+new file mode 100644
+index 0000000..3741da9
+--- /dev/null
++++ b/scripts/parity_diagnostics/checkpoint_audit/test_fp32_export.py
+@@ -0,0 +1,133 @@
++"""FP32 exports must preserve saved updates, not just BF16-rounded weights."""
++
++import json
++
++import audit_tensors
++import pytest
++import torch
++from safetensors.torch import save_file
++from test_audit_tensors import fixture
++
++
++def fp32_fixture(tmp_path, declaration='"float32"', change_state=lambda app: None):
++    checkpoint, export, config = fixture(tmp_path, change_state=change_state)
++    if declaration is not None:
++        config.write_text(
++            config.read_text().replace("[trainer.model]\n", f"[trainer.model]\ncompute_dtype = {declaration}\n")
++        )
++    metadata = audit_tensors.FileSystemReader(checkpoint).read_metadata()
++    weights = {
++        key.removeprefix(audit_tensors.MODEL): audit_tensors.load_one(checkpoint, metadata, key)
++        for key in metadata.state_dict_metadata
++        if key.startswith(audit_tensors.MODEL)
++    }
++    save_file(weights, export / "model.safetensors")
++    export_config = json.loads((export / "config.json").read_text())
++    export_config["dtype"] = "float32"
++    (export / "config.json").write_text(json.dumps(export_config))
++    return checkpoint, export, config, weights
++
++
++def test_explicit_fp32_export_matches_actual_dcp_bytes(tmp_path):
++    checkpoint, export, config, weights = fp32_fixture(tmp_path)
++    assert any(not torch.equal(value, value.bfloat16().float()) for value in weights.values())
++    rows = []
++    report = audit_tensors.audit(checkpoint, export, config, rows.append)
++    assert report["status"] == "passed"
++    assert report["export_dtype"] == "float32"
++    assert report["export_policy"] == "trainer.model.compute_dtype; absent means bfloat16"
++    assert report["release_eligible"] is report["descendant_reuse_allowed"] is False
++    assert len(rows) == 6 and all(row["passed"] for row in rows)
++    assert all(row["comparison"] == "exact_contiguous_bytes_native_float32" for row in rows if "hf" in row)
++
++
++@pytest.mark.parametrize("declaration", [None, '"bfloat16"'])
++def test_fp32_export_requires_explicit_declaration(tmp_path, declaration):
++    checkpoint, export, config, _ = fp32_fixture(tmp_path, declaration)
++    with pytest.raises(ValueError, match="HF dtype differs"):
++        audit_tensors.audit(checkpoint, export, config, lambda row: None)
++
++
++def test_declared_fp32_refuses_bf16_export(tmp_path):
++    checkpoint, export, config, weights = fp32_fixture(tmp_path)
++    save_file({name: value.bfloat16() for name, value in weights.items()}, export / "model.safetensors")
++    with pytest.raises(ValueError, match="HF dtype differs"):
++        audit_tensors.audit(checkpoint, export, config, lambda row: None)
++
++
++@pytest.mark.parametrize("fault", ["bf16_roundtrip", "sub_bf16_update", "signed_zero", "nan", "inf"])
++def test_fp32_precision_corruption_retains_failed_tensor(tmp_path, fault):
++    def change(app):
++        if fault == "signed_zero":
++            app["model"]["weight"][0, 0] = -0.0
++
++    checkpoint, export, config, weights = fp32_fixture(tmp_path, change_state=change)
++    if fault == "bf16_roundtrip":
++        weights = {name: value.bfloat16().float() for name, value in weights.items()}
++    elif fault == "sub_bf16_update":
++        before = weights["weight"][0, 0].clone()
++        weights["weight"][0, 0] = torch.nextafter(before, torch.tensor(float("inf")))
++        assert weights["weight"][0, 0] != before
++        assert weights["weight"][0, 0].bfloat16() == before.bfloat16()
++    elif fault == "signed_zero":
++        weights["weight"][0, 0] = 0.0
++    else:
++        weights["weight"][0, 0] = float(fault)
++    save_file(weights, export / "model.safetensors")
++    rows = []
++    report = audit_tensors.audit(checkpoint, export, config, rows.append)
++    assert report["status"] == "failed"
++    assert "app.model.weight" in report["failed_tensors"]
++    row = next(row for row in rows if row["key"] == "app.model.weight")
++    assert row["different_bytes"] > 0
++    assert len(rows) == 6
++
++
++@pytest.mark.parametrize("nonfinite", [float("nan"), float("inf")])
++def test_matching_nonfinite_fp32_model_and_export_still_fail(tmp_path, nonfinite):
++    def change(app):
++        app["model"]["weight"][0, 0] = nonfinite
++
++    checkpoint, export, config, _ = fp32_fixture(tmp_path, change_state=change)
++    rows = []
++    report = audit_tensors.audit(checkpoint, export, config, rows.append)
++    assert report["status"] == "failed"
++    row = next(row for row in rows if row["key"] == "app.model.weight")
++    assert row["equal"] and row["dcp"]["nonfinite_elements"] == row["hf"]["nonfinite_elements"] == 1
++    assert not row["passed"]
++
++
++@pytest.mark.parametrize("declaration", ['"float16"', '"FLOAT32"', "32", "true", "[]", '{dtype = "float32"}'])
++def test_malformed_or_unsupported_compute_dtype_refused(tmp_path, declaration):
++    checkpoint, export, config, _ = fp32_fixture(tmp_path, declaration)
++    with pytest.raises(ValueError, match="Unsupported authored compute/export dtype"):
++        audit_tensors.audit(checkpoint, export, config, lambda row: None)
++
++
++def test_explicit_bf16_keeps_native_cast_contract(tmp_path):
++    checkpoint, export, config = fixture(tmp_path)
++    config.write_text(config.read_text().replace("[trainer.model]\n", '[trainer.model]\ncompute_dtype = "bfloat16"\n'))
++    report = audit_tensors.audit(checkpoint, export, config, lambda row: None)
++    assert report["status"] == "passed" and report["export_dtype"] == "bfloat16"
++
++
++@pytest.mark.parametrize(
++    "fields,accepted",
++    [
++        ({"dtype": "float32"}, True),
++        ({"torch_dtype": "float32"}, True),
++        ({"dtype": "float32", "torch_dtype": "float32"}, True),
++        ({}, False),
++        ({"dtype": "bfloat16"}, False),
++        ({"dtype": "float32", "torch_dtype": "bfloat16"}, False),
++        ({"dtype": None}, False),
++    ],
++)
++def test_fp32_export_metadata_must_preserve_auto_reload_precision(tmp_path, fields, accepted):
++    checkpoint, export, config, _ = fp32_fixture(tmp_path)
++    (export / "config.json").write_text(json.dumps({"tie_word_embeddings": False, **fields}))
++    if accepted:
++        assert audit_tensors.audit(checkpoint, export, config, lambda row: None)["status"] == "passed"
++    else:
++        with pytest.raises(ValueError, match="metadata must explicitly declare float32"):
++            audit_tensors.audit(checkpoint, export, config, lambda row: None)
+diff --git a/scripts/parity_diagnostics/hf_transformers_probe.py b/scripts/parity_diagnostics/hf_transformers_probe.py
+index ba113cf..7567fe8 100644
+--- a/scripts/parity_diagnostics/hf_transformers_probe.py
++++ b/scripts/parity_diagnostics/hf_transformers_probe.py
+@@ -20,10 +20,19 @@ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--output-dir", type=Path, required=True)
+     parser.add_argument("--tensor-parallel-size", type=int, choices=(1, 2, 4), default=1)
++    parser.add_argument("--dtype", choices=("bfloat16", "float32"), default="bfloat16")
+     args = parser.parse_args()
+     validate_hf_kernel_policy()
+     if not torch.cuda.is_available():
+         raise RuntimeError("This probe requires an allocated CUDA/ROCm GPU")
++    if args.dtype == "float32":
++        cache_path = os.environ.get("TRITON_CACHE_DIR")
++        if not cache_path:
++            raise ValueError("FP32 probe requires a fresh TRITON_CACHE_DIR")
++        cache = Path(cache_path)
++        cache.mkdir(parents=True, exist_ok=True)
++        if any(cache.iterdir()):
++            raise ValueError("FP32 probe requires an empty TRITON_CACHE_DIR")
+     args.output_dir.mkdir(parents=True, exist_ok=False)
+     model_dir = args.output_dir / "model"
+     torch.manual_seed(9127)
+@@ -42,14 +51,14 @@ def main():
+         pad_token_id=0,
+         tie_word_embeddings=False,
+     )
+-    model = Qwen3ForCausalLM(cfg).to(torch.bfloat16).eval()
++    model = Qwen3ForCausalLM(cfg).to(getattr(torch, args.dtype)).eval()
+     model.save_pretrained(model_dir)
+     del model
+     llm = LLM(
+         model=str(model_dir),
+         skip_tokenizer_init=True,
+         model_impl="transformers",
+-        dtype="bfloat16",
++        dtype=args.dtype,
+         enforce_eager=True,
+         tensor_parallel_size=args.tensor_parallel_size,
+         max_model_len=64,
+@@ -117,6 +126,7 @@ def main():
+         "actual_gpu_execution": True,
+         "synthetic_checkpoint": True,
+         "tensor_parallel_size": args.tensor_parallel_size,
++        "dtype": args.dtype,
+         "scope": "Synthetic two-layer checkpoint: backend startup, preserved HF modules, parallel linears, actual prefill/decode and observer row mapping. No full-model parity qualification.",
+         "torch": torch.__version__,
+         "transformers": transformers.__version__,
+diff --git a/scripts/parity_diagnostics/tests/test_hf_transformers_ops.py b/scripts/parity_diagnostics/tests/test_hf_transformers_ops.py
+index 62d98e4..16722fe 100644
+--- a/scripts/parity_diagnostics/tests/test_hf_transformers_ops.py
++++ b/scripts/parity_diagnostics/tests/test_hf_transformers_ops.py
+@@ -60,6 +60,34 @@ def test_actual_hf_module_inventory():
+     validate_transformers_qwen3(configuration())
+ 
+ 
++def test_explicit_fp32_preserves_actual_hf_modules(monkeypatch):
++    monkeypatch.setenv("TRITON_F32_DEFAULT", "ieee")
++    c = configuration()
++    c.model_config.dtype = torch.float32
++    previous = torch.get_float32_matmul_precision()
++    try:
++        torch.set_float32_matmul_precision("highest")
++        validate_transformers_qwen3(c)
++        inspect_hf_qwen3_modules(model().float(), 2)
++        c.additional_config["fp32_lm_head"] = True
++        with pytest.raises(ValueError, match="native FP32 head"):
++            validate_transformers_qwen3(c)
++        c.additional_config.clear()
++        monkeypatch.setenv("TRITON_F32_DEFAULT", "tf32")
++        with pytest.raises(ValueError, match="TRITON_F32_DEFAULT"):
++            validate_transformers_qwen3(c)
++        monkeypatch.setenv("TRITON_F32_DEFAULT", "ieee")
++        torch.set_float32_matmul_precision("high")
++        with pytest.raises(ValueError, match="highest"):
++            validate_transformers_qwen3(c)
++        torch.set_float32_matmul_precision("highest")
++        monkeypatch.setenv("HIPBLASLT_ALLOW_TF32", "1")
++        with pytest.raises(ValueError, match="TF32 environment"):
++            validate_transformers_qwen3(c)
++    finally:
++        torch.set_float32_matmul_precision(previous)
++
++
+ @pytest.mark.parametrize("mutation", ["norm", "mlp", "missing_layer"])
+ def test_replaced_operations_reject(mutation):
+     actual = model()
+@@ -99,7 +127,7 @@ def test_unsupported_configuration_rejects(mutation):
+     elif mutation == "architecture":
+         c.model_config.hf_config.architectures = ["OtherModel"]
+     elif mutation == "dtype":
+-        c.model_config.dtype = torch.float32
++        c.model_config.dtype = torch.float16
+     elif mutation == "eager":
+         c.model_config.enforce_eager = False
+     elif mutation == "compile":
+diff --git a/skills/configs/SKILL.md b/skills/configs/SKILL.md
+index a9ddc79..a71e22d 100644
+--- a/skills/configs/SKILL.md
++++ b/skills/configs/SKILL.md
+@@ -182,7 +182,7 @@ and `inference.vllm_extra.model_impl = "transformers"`. Keep
+ `inference.enable_hf_qwen3_rms_norm = false`. This bypasses the Transformers
+ backend's constructor-time norm/GLU/QKV fusion while retaining individual
+ parallel linears, vLLM attention and the configured head. It supports only
+-unquantized BF16 dense Qwen3, PP1, no LoRA/speculation and compilation mode NONE.
++unquantized BF16/FP32 dense Qwen3, PP1, no LoRA/speculation and compilation mode NONE.
+ Defaults are unchanged. A tiny actual backend forward must precede a full-model
+ comparison; neither this option nor the plain Transformers backend implies HF
+ numerical equivalence. The observer records its exact singleton-batch row mapping.
+@@ -194,6 +194,28 @@ worker patch. DP must be 1, and TP must divide both query and KV head counts.
+ Run `scripts/parity_diagnostics/hf_transformers_probe.py --output-dir <fresh-dir>
+ --tensor-parallel-size <tp>` at the intended TP before a full-model capture.
+ 
++For an explicitly separate FP32 baseline, set trainer `model.compute_dtype="float32"`,
++`model.attn="eager"`, `model.impl="hf"`, `model.compile="None"`, `model.ep=1`,
++`matmul_precision="highest"` and `max_concurrent_runs=1`. Keep the already-compatible
++FP32 optimization/reduction settings unchanged. This supports dense Qwen3, CP1,
++no LoRA/quantization/VLM. Native inference exports and filesystem weight broadcasts use the
++declared compute dtype, so FP32 updates survive a reload. Full-state checkpoints
++retain their optimizer precision. BF16 remains the default.
++
++Set sampler `model.dtype="float32"`, preserved HF operations and
++`enable_fp32_lm_head=false` (the ordinary head is already FP32). Start workers with
++`USE_HUB_KERNELS=NO`, `VLLM_FLOAT32_MATMUL_PRECISION=highest` and
++`TRITON_F32_DEFAULT=ieee`; Torch's matmul setting alone does not constrain Triton.
++The initial reference requires filesystem transfer and the pinned ROCm
++`TRITON_ATTN` backend. Use a fresh `TRITON_CACHE_DIR` for each qualification
++attempt and retain the actual worker/compiler settings. Run the probe above with
++`--dtype float32`; it also captures the actual worker's GEMM and attention arithmetic
++checks described in `scripts/parity_diagnostics/FP32_ARITHMETIC.md`. Eager trainer
++attention uses dense quadratic masks and is a correctness baseline, not a
++long-context performance recommendation. Qualify fixed inputs, cached decoding
++and post-update reloads before accepting numerical agreement. CPU checks alone
++do not qualify a GPU runtime or an asynchronous policy-version comparison.
++
+ For a controlled Qwen3 norm experiment, set
+ `inference.enable_hf_qwen3_rms_norm = true` and `inference.model.enforce_eager = true`.
+ This applies HF cast-before-gamma arithmetic to every sampler RMSNorm (including
+diff --git a/src/prime_rl/inference/hf_transformers_ops.py b/src/prime_rl/inference/hf_transformers_ops.py
+index 47ecda5..045956e 100644
+--- a/src/prime_rl/inference/hf_transformers_ops.py
++++ b/src/prime_rl/inference/hf_transformers_ops.py
+@@ -1,5 +1,6 @@
+ """Opt-in unfused HF Qwen3 operations inside vLLM's Transformers backend."""
+ 
++import hashlib
+ import inspect
+ import logging
+ import os
+@@ -14,14 +15,199 @@ _PRISTINE_FORWARDS = {
+ }
+ 
+ 
++def fp32_runtime_policy():
++    """Inspect effective math controls without changing process-wide precision."""
++    validate_hf_kernel_policy()
++    policy = {
++        "matmul_precision": torch.get_float32_matmul_precision(),
++        "allow_tf32": torch.backends.cuda.matmul.allow_tf32,
++        "cudnn_allow_tf32": torch.backends.cudnn.allow_tf32,
++        "use_hub_kernels": os.environ.get("USE_HUB_KERNELS"),
++        "hipblaslt_allow_tf32": os.environ.get("HIPBLASLT_ALLOW_TF32"),
++        "nvidia_tf32_override": os.environ.get("NVIDIA_TF32_OVERRIDE"),
++        "fp32_precision": getattr(torch.backends.cuda.matmul, "fp32_precision", "ieee"),
++        "parent_fp32_precision": getattr(torch.backends, "fp32_precision", "ieee"),
++        "cuda_fp32_precision": getattr(torch.backends.cuda, "fp32_precision", "none"),
++    }
++    if policy["matmul_precision"] != "highest" or policy["allow_tf32"]:
++        raise ValueError("FP32 compute requires effective highest PyTorch matmul precision without TF32")
++    if policy["fp32_precision"] not in ("ieee", "none") or (
++        policy["fp32_precision"] == "none"
++        and any(policy[name] not in ("ieee", "none") for name in ("parent_fp32_precision", "cuda_fp32_precision"))
++    ):
++        raise ValueError("FP32 compute requires IEEE backend precision")
++    if any(policy[name] not in (None, "0") for name in ("hipblaslt_allow_tf32", "nvidia_tf32_override")):
++        raise ValueError("FP32 compute rejects TF32 environment overrides")
++    return policy
++
++
++def validate_fp32_forward(model, position_ids, mm_kwargs=None):
++    if not hasattr(model, "_prime_fp32_runtime"):
++        return False
++    if model.config.use_cache or mm_kwargs:
++        raise ValueError("FP32 eager training requires cache-free text packing without an attention-mask override")
++    if torch.is_autocast_enabled("cuda") or torch.is_autocast_enabled("cpu"):
++        raise ValueError("FP32 compute does not support autocast")
++    from prime_rl.utils.sequence import validate_eager_packed_positions
++
++    fp32_runtime_policy()
++    validate_eager_packed_positions(position_ids)
++    return True
++
++
++def fp32_trainer_runtime(model):
++    """Inspect the actual tree, including native FSDP/checkpoint wrappers."""
++    from torch.distributed.fsdp import FSDPModule
++
++    if model.config._attn_implementation != "eager":
++        raise ValueError("FP32 trainer requires actual eager attention")
++    if any(value.dtype != torch.float32 for value in model.parameters()) or any(
++        value.dtype != torch.float32 for value in model.buffers() if value.is_floating_point()
++    ):
++        raise ValueError("FP32 trainer found non-FP32 parameters or floating buffers")
++    policies = {}
++    for name, module in model.named_modules():
++        if isinstance(module, FSDPModule):
++            policy = module._get_fsdp_state()._mp_policy
++            if (
++                policy.param_dtype != torch.float32
++                or policy.reduce_dtype != torch.float32
++                or policy.output_dtype not in (None, torch.float32)
++            ):
++                raise ValueError("FP32 trainer FSDP compute/output dtype differs")
++            policies[name] = {
++                "param_dtype": str(policy.param_dtype),
++                "reduce_dtype": str(policy.reduce_dtype),
++                "output_dtype": str(policy.output_dtype),
++            }
++    classes = (Qwen3Attention, Qwen3DecoderLayer, Qwen3MLP, Qwen3RMSNorm)
++    modules = {name: module for name, module in model.named_modules() if isinstance(module, classes)}
++    if any("forward" in module.__dict__ for module in modules.values()):
++        raise ValueError("FP32 trainer has an instance-level HF forward override")
++    count = model.config.num_hidden_layers
++    expected = (count, count, count, 4 * count + 1)
++    if tuple(sum(isinstance(module, cls) for module in modules.values()) for cls in classes) != expected:
++        raise ValueError("FP32 trainer no longer contains the expected HF Qwen3 operations")
++    for cls, (original, code) in _PRISTINE_FORWARDS.items():
++        if cls.forward is not original or cls.forward.__code__ is not code:
++            raise ValueError("FP32 trainer HF class forward was replaced")
++    if any(
++        module.variance_epsilon != model.config.rms_norm_eps
++        for module in modules.values()
++        if isinstance(module, Qwen3RMSNorm)
++    ):
++        raise ValueError("FP32 trainer RMSNorm epsilon differs from model config")
++    return {
++        "precision": fp32_runtime_policy(),
++        "modules": {
++            name: type(module).__module__ + "." + type(module).__qualname__ for name, module in modules.items()
++        },
++        "rms_norm_eps": model.config.rms_norm_eps,
++        "fsdp_policies": policies,
++    }
++
++
++def fp32_sampler_runtime(worker):
++    """Inspect the loaded worker, shared by the probe and native load capture."""
++    config, model = worker.vllm_config, worker.model_runner.model
++    if torch.version.hip is None or config.model_config.dtype != torch.float32:
++        raise ValueError("The FP32 sampler reference requires ROCm and FP32 model dtype")
++    import triton.backends.amd.compiler
++    import triton.language.core
++    from vllm import envs
++    from vllm._aiter_ops import rocm_aiter_ops
++    from vllm.model_executor.layers import linear, vocab_parallel_embedding
++    from vllm.model_executor.layers import utils as linear_utils
++    from vllm.v1.attention.backends import triton_attn
++    from vllm.v1.attention.ops import triton_unified_attention
++
++    validate_transformers_qwen3(config)
++    if not (config.additional_config or {}).get("preserve_hf_qwen3_ops", False):
++        raise ValueError("FP32 sampler requires preserved HF operations")
++    if config.cache_config.cache_dtype != "auto":
++        raise ValueError("FP32 sampler requires unquantized auto KV cache")
++    if envs.VLLM_BATCH_INVARIANT or rocm_aiter_ops.is_tgemm_enabled():
++        raise ValueError("FP32 sampler requires ordinary ROCm GEMM without AITER tuned or batch-invariant GEMM")
++    if linear_utils.dispatch_unquantized_gemm() is not linear_utils.rocm_unquantized_gemm:
++        raise ValueError("FP32 sampler linear dispatch differs from the ROCm reference")
++    methods = {}
++    for name, module in model.named_modules():
++        expected = (
++            linear.UnquantizedLinearMethod
++            if isinstance(module, linear.LinearBase)
++            else (
++                vocab_parallel_embedding.UnquantizedEmbeddingMethod
++                if isinstance(module, vocab_parallel_embedding.VocabParallelEmbedding)
++                else None
++            )
++        )
++        if expected is not None:
++            if type(module.quant_method) is not expected:
++                raise ValueError("FP32 sampler has a nonstandard linear method")
++            methods[name] = type(module.quant_method).__module__ + "." + type(module.quant_method).__qualname__
++    if any(value.dtype != torch.float32 for value in model.parameters()) or any(
++        value.dtype != torch.float32 for value in model.buffers() if value.is_floating_point()
++    ):
++        raise ValueError("FP32 sampler found non-FP32 parameters or floating buffers")
++    if set(model.attention_instances) != set(range(model.text_config.num_hidden_layers)) or any(
++        type(paged.impl) is not triton_attn.TritonAttentionImpl
++        or getattr(paged.impl.forward, "__func__", None) is not triton_attn.TritonAttentionImpl.forward
++        or paged.impl.attn_type != triton_attn.AttentionType.DECODER
++        for paged in model.attention_instances.values()
++    ):
++        raise ValueError("FP32 sampler did not select native Triton attention on every layer")
++    if triton_attn.unified_attention is not triton_unified_attention.unified_attention:
++        raise ValueError("FP32 sampler unified attention dispatch was replaced")
++    return {
++        "precision": fp32_runtime_policy(),
++        "hf_modules": inspect_hf_qwen3_modules(model.model, model.text_config.num_hidden_layers),
++        "rms_norm_eps": model.text_config.rms_norm_eps,
++        "triton_f32_default": os.environ.get("TRITON_F32_DEFAULT"),
++        "triton_cache_dir": os.environ.get("TRITON_CACHE_DIR"),
++        "kv_cache_dtype": config.cache_config.cache_dtype,
++        "attention_dispatch": "TritonAttentionImpl.forward -> unified_attention (decoder)",
++        "linear_dispatch": {
++            "function": linear_utils.rocm_unquantized_gemm.__module__
++            + "."
++            + linear_utils.rocm_unquantized_gemm.__qualname__,
++            "methods": methods,
++            "source_sha256": hashlib.sha256(Path(inspect.getfile(linear_utils)).read_bytes()).hexdigest(),
++            "skinny_enabled": envs.VLLM_ROCM_USE_SKINNY_GEMM,
++            "aiter_triton_gemm_enabled": rocm_aiter_ops.is_triton_gemm_enabled(),
++            "fp32_path": "The pinned ROCm implementation dtype-gates skinny/AITER Triton GEMM to FP16/BF16; FP32 uses torch.nn.functional.linear",
++        },
++        "attention_source": {
++            name: hashlib.sha256(Path(inspect.getfile(module)).read_bytes()).hexdigest()
++            for name, module in (
++                ("amd.compiler", triton.backends.amd.compiler),
++                ("language.core", triton.language.core),
++                ("vllm.triton_attn", triton_attn),
++                ("vllm.triton_unified_attention", triton_unified_attention),
++            )
++        },
++    }
++
++
+ def validate_transformers_qwen3(config):
+     model = config.model_config
+     if model.model_impl != "transformers" or model.hf_config.model_type != "qwen3":
+         raise ValueError("Preserving HF operations requires the Transformers backend and dense Qwen3")
+     if model.hf_config.architectures != ["Qwen3ForCausalLM"]:
+         raise ValueError("Preserving HF operations supports only Qwen3ForCausalLM")
+-    if model.dtype != torch.bfloat16 or not model.enforce_eager or config.compilation_config.mode != 0:
+-        raise ValueError("Preserving HF operations requires eager BF16 with compilation mode NONE")
++    if (
++        model.dtype not in (torch.bfloat16, torch.float32)
++        or not model.enforce_eager
++        or config.compilation_config.mode != 0
++    ):
++        raise ValueError("Preserving HF operations requires eager BF16/FP32 with compilation mode NONE")
++    if model.dtype == torch.float32:
++        fp32_runtime_policy()
++        if os.environ.get("TRITON_F32_DEFAULT") != "ieee":
++            raise ValueError(
++                "FP32 preserved HF operations require highest PyTorch matmul precision and TRITON_F32_DEFAULT=ieee"
++            )
++        if (config.additional_config or {}).get("fp32_lm_head", False):
++            raise ValueError("FP32 models use the native FP32 head; set enable_fp32_lm_head=false")
+     if config.load_config.load_format not in ("auto", "safetensors", "pt", "dummy"):
+         raise ValueError("Preserving HF operations requires a standard or dummy model loader")
+     if model.quantization is not None or config.quant_config is not None:
+diff --git a/src/prime_rl/inference/vllm/worker/filesystem.py b/src/prime_rl/inference/vllm/worker/filesystem.py
+index 369be9a..e4aa647 100644
+--- a/src/prime_rl/inference/vllm/worker/filesystem.py
++++ b/src/prime_rl/inference/vllm/worker/filesystem.py
+@@ -87,6 +87,14 @@ class FileSystemWeightUpdateWorker(Worker):
+                 self.model_runner.model_config,
+                 self.vllm_config,
+             )
++            if str(self.vllm_config.model_config.dtype) == "torch.float32" and (
++                self.vllm_config.additional_config or {}
++            ).get("preserve_hf_qwen3_ops", False):
++                from prime_rl.inference.hf_transformers_ops import fp32_sampler_runtime
++                from prime_rl.utils.logger import get_logger
++
++                self._prime_fp32_runtime = fp32_sampler_runtime(self)
++                get_logger().info(f"FP32 sampler after weight load: {self._prime_fp32_runtime}")
+         return worker_load_complete(self, weight_path, capture)
+ 
+     def rl_observation_state(self) -> dict | None:
+diff --git a/src/prime_rl/inference/vllm/worker/hf_transformers_probe.py b/src/prime_rl/inference/vllm/worker/hf_transformers_probe.py
+index c13b9ee..6204e6a 100644
+--- a/src/prime_rl/inference/vllm/worker/hf_transformers_probe.py
++++ b/src/prime_rl/inference/vllm/worker/hf_transformers_probe.py
+@@ -1,8 +1,11 @@
+ """Named worker RPCs for the synthetic Transformers-backend diagnostic."""
+ 
++import os
+ from pathlib import Path
+ 
+-from prime_rl.inference.hf_transformers_ops import inspect_hf_qwen3_modules
++import torch
++
++from prime_rl.inference.hf_transformers_ops import fp32_sampler_runtime, inspect_hf_qwen3_modules
+ from prime_rl.inference.vllm.worker.filesystem import FileSystemWeightUpdateWorker
+ from prime_rl.utils.hidden_observer import HiddenObserver
+ 
+@@ -13,6 +16,19 @@ class HFTransformersProbeWorker(FileSystemWeightUpdateWorker):
+         from vllm.model_executor.layers.linear import ColumnParallelLinear, RowParallelLinear
+ 
+         model = self.model_runner.model
++        dtype = self.vllm_config.model_config.dtype
++        precision = {
++            "model_dtype": str(dtype),
++            "torch_matmul_precision": torch.get_float32_matmul_precision(),
++            "triton_f32_default": os.environ.get("TRITON_F32_DEFAULT"),
++            "kv_cache_dtype": self.vllm_config.cache_config.cache_dtype,
++            "parameter_dtypes": sorted({str(value.dtype) for value in model.parameters()}),
++            "floating_buffer_dtypes": {
++                name: str(value.dtype) for name, value in model.named_buffers() if value.is_floating_point()
++            },
++        }
++        if dtype == torch.float32:
++            precision = fp32_sampler_runtime(self)
+         layers = model.text_config.num_hidden_layers
+         classes = inspect_hf_qwen3_modules(model.model, layers)
+         assert model._prime_preserved_hf_qwen3_modules == classes
+@@ -48,6 +64,7 @@ class HFTransformersProbeWorker(FileSystemWeightUpdateWorker):
+             assert paged.num_heads == heads and paged.num_kv_heads == kv_heads
+             attention[index] = {
+                 "class": type(paged).__name__,
++                "implementation": type(paged.impl).__module__ + "." + type(paged.impl).__qualname__,
+                 "num_heads": paged.num_heads,
+                 "num_kv_heads": paged.num_kv_heads,
+             }
+@@ -62,13 +79,26 @@ class HFTransformersProbeWorker(FileSystemWeightUpdateWorker):
+                 else:
+                     assert module.input_is_parallel is True and module.reduce_results is True
+                 linears[name] = {"class": type(module).__name__, "weight_shape": list(module.weight.shape)}
++        if dtype == torch.float32:
++            from prime_rl.utils.fp32_arithmetic_probe import run_fp32_arithmetic_probe
++
++            precision["arithmetic_probe"] = run_fp32_arithmetic_probe(
++                model.attention_instances[0], Path(capture_root) / f"fp32-arithmetic-rank-{self.rank}"
++            )
+         self._prime_transformers_probe_observer = HiddenObserver(
+             model,
+             Path(capture_root) / f"rank-{self.rank}",
+             {"rank": self.rank, "scope": "tiny backend probe"},
+             sampler=True,
+         )
+-        return {"rank": self.rank, "hf_modules": classes, "parallel_linears": linears, "vllm_attention": attention}
++        return {
++            "rank": self.rank,
++            "hf_modules": classes,
++            "parallel_linears": linears,
++            "vllm_attention": attention,
++            "precision": precision,
++            "rms_norm_eps": cfg.rms_norm_eps,
++        }
+ 
+     def close_hf_probe_observer(self):
+         self._prime_transformers_probe_observer.close()
+diff --git a/src/prime_rl/trainer/ckpt.py b/src/prime_rl/trainer/ckpt.py
+index 2828d23..6faa3d0 100644
+--- a/src/prime_rl/trainer/ckpt.py
++++ b/src/prime_rl/trainer/ckpt.py
+@@ -331,8 +331,10 @@ class WeightCheckpointManager:
+         keep_last: int | None = None,
+         keep_interval: int | None = None,
+         resume_step: int | None = None,
++        dtype: torch.dtype = torch.bfloat16,
+     ):
+         self.weights_dir = get_weights_dir(output_dir)
++        self.dtype = dtype
+         self.config = config
+         self.lora_config = lora_config
+         self.logger = get_logger()
+@@ -395,7 +397,14 @@ class WeightCheckpointManager:
+                 save_state_dict(state_dict, path, self.config.save_format, self.config.save_sharded)
+ 
+                 # Save model config, generation arguments and tokenizer
+-                model.config.save_pretrained(path)
++                if self.dtype == torch.float32:
++                    from copy import deepcopy
++
++                    export_config = deepcopy(model.config)
++                    export_config.dtype = self.dtype
++                    export_config.save_pretrained(path)
++                else:
++                    model.config.save_pretrained(path)
+                 if model.generation_config:
+                     # training sets use_cache=False which can conflict with
+                     # cache_implementation — save with use_cache=True without
+@@ -446,7 +455,7 @@ class WeightCheckpointManager:
+         # Gather all weights on master rank
+         self.logger.debug("Gathering weights on master rank for weight checkpoint")
+         start_time = time.perf_counter()
+-        state_dict = gather_weights_on_master(model, self.world.is_master, dtype=torch.bfloat16)
++        state_dict = gather_weights_on_master(model, self.world.is_master, dtype=self.dtype)
+         self.logger.debug(f"Gathered weights on master rank in {time.perf_counter() - start_time:.2f} seconds")
+ 
+         # Remove tied weight keys to match original model format
+@@ -518,7 +527,10 @@ class WeightCheckpointManager:
+ 
+ 
+ def setup_ckpt_managers(
+-    output_dir: Path, ckpt_config: CheckpointConfig | None, lora_config: LoRAConfig | None = None
++    output_dir: Path,
++    ckpt_config: CheckpointConfig | None,
++    lora_config: LoRAConfig | None = None,
++    dtype: torch.dtype = torch.bfloat16,
+ ) -> tuple[CheckpointManager | None, WeightCheckpointManager | None]:
+     if ckpt_config is None:
+         return None, None
+@@ -532,6 +544,7 @@ def setup_ckpt_managers(
+             keep_last=ckpt_config.keep_last,
+             keep_interval=ckpt_config.keep_interval,
+             resume_step=ckpt_config.resume_step,
++            dtype=dtype,
+         )
+     else:
+         weight_ckpt_manager = None
+diff --git a/src/prime_rl/trainer/model.py b/src/prime_rl/trainer/model.py
+index 1883d5f..e5ec6fa 100644
+--- a/src/prime_rl/trainer/model.py
++++ b/src/prime_rl/trainer/model.py
+@@ -553,6 +553,10 @@ def get_model(
+         ),
+     )
+     model_config.use_cache = False
++    if config.compute_dtype == "float32" and (
++        model_config.model_type != "qwen3" or model_config.architectures != ["Qwen3ForCausalLM"]
++    ):
++        raise ValueError("float32 compute currently supports dense HF Qwen3ForCausalLM")
+     is_vlm_arch = is_vlm_architecture(model_config)
+ 
+     if is_vlm_training:
+@@ -749,7 +753,9 @@ def setup_processor(config: ModelConfig):
+ 
+ 
+ def setup_fsdp(model: nn.Module, config: ModelConfig, parallel_dims: ParallelDims):
+-    mp_policy = MixedPrecisionPolicy(param_dtype=torch.bfloat16, reduce_dtype=DTYPE_MAP[config.reduce_dtype])
++    mp_policy = MixedPrecisionPolicy(
++        param_dtype=DTYPE_MAP[config.compute_dtype], reduce_dtype=DTYPE_MAP[config.reduce_dtype]
++    )
+     offload_policy: OffloadPolicy = CPUOffloadPolicy(pin_memory=True) if config.fsdp_cpu_offload else OffloadPolicy()
+ 
+     fsdp_config = {
+@@ -1354,6 +1360,11 @@ def setup_model(
+     _reset_runtime_moe_buffers(model)
+     if config.enable_fp32_lm_head and not (isinstance(model.lm_head, FusedOutputLinear) and model.lm_head.fp32_output):
+         raise RuntimeError("enable_fp32_lm_head did not retain an FP32 fused LM head after model setup")
++    if config.compute_dtype == "float32":
++        from prime_rl.inference.hf_transformers_ops import fp32_trainer_runtime
++
++        model._prime_fp32_runtime = fp32_trainer_runtime(model)
++        logger.info(f"FP32 trainer after setup: {model._prime_fp32_runtime}")
+     return model
+ 
+ 
+@@ -1382,6 +1393,11 @@ def forward(
+         "labels": labels,
+         "temperature": temperature,
+     }
++    if hasattr(model, "_prime_fp32_runtime"):
++        from prime_rl.inference.hf_transformers_ops import validate_fp32_forward
++
++        validate_fp32_forward(model, position_ids, mm_kwargs)
++        kwargs["use_cache"] = False
+ 
+     if mm_kwargs:
+         # Forward the per-model multimodal tensors verbatim, plus the
+diff --git a/src/prime_rl/trainer/rl/broadcast/__init__.py b/src/prime_rl/trainer/rl/broadcast/__init__.py
+index e419bda..223f77e 100644
+--- a/src/prime_rl/trainer/rl/broadcast/__init__.py
++++ b/src/prime_rl/trainer/rl/broadcast/__init__.py
+@@ -9,11 +9,16 @@ from prime_rl.trainer.rl.broadcast.nccl import NCCLWeightBroadcast
+ 
+ 
+ def setup_weight_broadcast(
+-    output_dir: Path, config: WeightBroadcastConfig, lora_config: LoRAConfig | None = None
++    output_dir: Path,
++    config: WeightBroadcastConfig,
++    lora_config: LoRAConfig | None = None,
++    dtype: torch.dtype = torch.bfloat16,
+ ) -> WeightBroadcast:
+     if config.type == "nccl":
++        if dtype != torch.bfloat16:
++            raise ValueError("Explicit FP32 weight transfer currently requires filesystem transport")
+         return NCCLWeightBroadcast(output_dir, config, torch.cuda.current_device())
+     elif config.type == "filesystem":
+-        return FileSystemWeightBroadcast(output_dir, config, lora_config)
++        return FileSystemWeightBroadcast(output_dir, config, lora_config, dtype=dtype)
+     else:
+         raise ValueError(f"Invalid weight broadcast type: {config.type}")
+diff --git a/src/prime_rl/trainer/rl/broadcast/filesystem.py b/src/prime_rl/trainer/rl/broadcast/filesystem.py
+index 6a5601f..9d33dba 100644
+--- a/src/prime_rl/trainer/rl/broadcast/filesystem.py
++++ b/src/prime_rl/trainer/rl/broadcast/filesystem.py
+@@ -3,6 +3,7 @@ import time
+ from pathlib import Path
+ from typing import Literal
+ 
++import torch
+ import torch.nn as nn
+ from torch.distributed.tensor import DTensor
+ 
+@@ -25,10 +26,15 @@ class FileSystemWeightBroadcast(WeightBroadcast):
+     """Broadcast weights into the inference engine via shared filesystem."""
+ 
+     def __init__(
+-        self, output_dir: Path, config: FileSystemWeightBroadcastConfig, lora_config: LoRAConfig | None = None
++        self,
++        output_dir: Path,
++        config: FileSystemWeightBroadcastConfig,
++        lora_config: LoRAConfig | None = None,
++        dtype: torch.dtype = torch.bfloat16,
+     ):
+         super().__init__(output_dir, lora_config)
+         self.save_format: Literal["safetensors", "torch"] = config.save_format
++        self.dtype = dtype
+         self.save_sharded = config.save_sharded if lora_config is None else False
+         self.world = get_world()
+         self.multi_run_manager = get_multi_run_manager()
+@@ -43,7 +49,7 @@ class FileSystemWeightBroadcast(WeightBroadcast):
+         adapter_only = self.lora_config is not None
+ 
+         if not adapter_only:
+-            state_dict = gather_weights_on_master(model, is_master=self.world.is_master)
++            state_dict = gather_weights_on_master(model, is_master=self.world.is_master, dtype=self.dtype)
+             if isinstance(model, PreTrainedModelPrimeRL) and model.is_prime_state_dict(state_dict):
+                 model.convert_to_hf(state_dict)
+             else:
+diff --git a/src/prime_rl/trainer/rl/train.py b/src/prime_rl/trainer/rl/train.py
+index 1c8438a..ce9046e 100644
+--- a/src/prime_rl/trainer/rl/train.py
++++ b/src/prime_rl/trainer/rl/train.py
+@@ -36,7 +36,14 @@ from prime_rl.trainer.rl.loss import (
+     shift_tensor_right,
+ )
+ from prime_rl.trainer.rl.token_export import setup_token_exporter
+-from prime_rl.utils.parity_capture import (trainer_start, trainer_loaded, trainer_forward_start, trainer_forward_end, trainer_optimizer, trainer_optimizer_complete)
++from prime_rl.utils.parity_capture import (
++    trainer_start,
++    trainer_loaded,
++    trainer_forward_start,
++    trainer_forward_end,
++    trainer_optimizer,
++    trainer_optimizer_complete,
++)
+ from prime_rl.trainer.model import (
+     forward,
+     setup_tokenizer,
+@@ -133,7 +140,9 @@ def train(config: TrainerConfig):
+     if config.max_concurrent_runs == 1:
+         # Set up checkpoint manager for single-run
+         logger.info(f"Initializing checkpoint managers ({config.ckpt})")
+-        ckpt_manager, weight_ckpt_manager = setup_ckpt_managers(config.output_dir, config.ckpt, config.model.lora)
++        ckpt_manager, weight_ckpt_manager = setup_ckpt_managers(
++            config.output_dir, config.ckpt, config.model.lora, dtype=getattr(torch, config.model.compute_dtype)
++        )
+ 
+         if config.ckpt and config.ckpt.resume_step is not None and ckpt_manager is not None:
+             if config.ckpt.resume_step == -1:
+@@ -189,7 +198,12 @@ def train(config: TrainerConfig):
+         logger.info("Skipping weight broadcast setup (fake data mode)")
+     else:
+         logger.info(f"Initializing weight broadcast ({config.weight_broadcast})")
+-        weight_broadcast = setup_weight_broadcast(config.output_dir, config.weight_broadcast, config.model.lora)
++        weight_broadcast = setup_weight_broadcast(
++            config.output_dir,
++            config.weight_broadcast,
++            config.model.lora,
++            dtype=getattr(torch, config.model.compute_dtype),
++        )
+ 
+     if parallel_dims.cp_enabled:
+         cp_group = parallel_dims.world_mesh["cp"].get_group()
+diff --git a/src/prime_rl/trainer/sft/train.py b/src/prime_rl/trainer/sft/train.py
+index 1f2784b..7963d4c 100644
+--- a/src/prime_rl/trainer/sft/train.py
++++ b/src/prime_rl/trainer/sft/train.py
+@@ -129,7 +129,9 @@ def train(config: SFTConfig):
+ 
+     # Set up checkpoint manager
+     logger.info(f"Initializing checkpoint managers ({config.ckpt})")
+-    ckpt_manager, weight_ckpt_manager = setup_ckpt_managers(config.output_dir, config.ckpt, config.model.lora)
++    ckpt_manager, weight_ckpt_manager = setup_ckpt_managers(
++        config.output_dir, config.ckpt, config.model.lora, dtype=getattr(torch, config.model.compute_dtype)
++    )
+ 
+     checkpoint_step = None
+     if config.ckpt and config.ckpt.resume_step is not None and ckpt_manager is not None:
+diff --git a/src/prime_rl/trainer/weights.py b/src/prime_rl/trainer/weights.py
+index 8d0ff56..9cd0d57 100644
+--- a/src/prime_rl/trainer/weights.py
++++ b/src/prime_rl/trainer/weights.py
+@@ -1,7 +1,7 @@
+ import json
+ import warnings
+ from pathlib import Path
+-from typing import Literal, cast
++from typing import Literal
+ 
+ import torch
+ from huggingface_hub import split_torch_state_dict_into_shards
+@@ -19,9 +19,6 @@ from transformers.utils import (
+     WEIGHTS_NAME,
+ )
+ 
+-from prime_rl.trainer.lora import (
+-    clean_lora_state_dict,
+-)
+ from prime_rl.utils.logger import get_logger
+ 
+ 
+@@ -115,9 +112,11 @@ def gather_weights_on_master(
+ 
+         cpu_state = {}
+         for key, value in model.state_dict().items():
++            if value.is_floating_point() and (isinstance(value, DTensor) or dtype == torch.float32):
++                value = value.to(dtype)
+             if isinstance(value, DTensor):
+                 # only gather after the downcast to dtype as it will be faster
+-                value = cast(DTensor, value.to(dtype)).full_tensor()
++                value = value.full_tensor()
+ 
+             if is_master:
+                 key = get_fqns(model, key)
+@@ -129,6 +128,8 @@ def gather_weights_on_master(
+ 
+     # Always clean up the state dict for HF compatibility
+     if any(".base_layer." in key or "lora_A" in key or "lora_B" in key for key in cpu_state.keys()):
++        from prime_rl.trainer.lora import clean_lora_state_dict
++
+         cpu_state = clean_lora_state_dict(cpu_state)
+ 
+     return cpu_state
+diff --git a/src/prime_rl/utils/fp32_arithmetic_probe.py b/src/prime_rl/utils/fp32_arithmetic_probe.py
+new file mode 100644
+index 0000000..6a09bf4
+--- /dev/null
++++ b/src/prime_rl/utils/fp32_arithmetic_probe.py
+@@ -0,0 +1,295 @@
++"""In-worker FP32 arithmetic checks against deterministic FP64 references.
++
++The GPU entrypoint uses the worker's actual frozen TritonAttentionImpl.forward.
++CPU helpers establish reference and TF32-control sensitivity only.
++"""
++
++import hashlib
++import inspect
++import json
++import math
++import os
++from pathlib import Path
++
++import torch
++
++POLICY = "fp32-adversarial-arithmetic-v2"
++ABSOLUTE_ERROR_LIMIT = 32 * 2**-23
++MIN_CONTROL_ERROR = 64 * ABSOLUTE_ERROR_LIMIT
++FROZEN_SOURCES = {
++    "backend": "20b4dd5f8c15cd2d6f9598268368f5fc572f2c980eb75327c5992100c49ff3ed",
++    "kernel": "992a2bc892e2e2b43fbd3c8163816ccf7e97ced56cb542bd827adb0ddb2df9fa",
++    "softmax_helpers": "8c730611e7b3c5fb7579ec7846d56a2ab7e348ce06b39136da22072ecc363c95",
++}
++
++
++def need(condition, message):
++    if not condition:
++        raise ValueError(message)
++
++
++def round_tf32(value):
++    """Round finite FP32 operands to a 10-bit mantissa, nearest-even."""
++    need(value.dtype == torch.float32 and torch.isfinite(value).all().item(), "TF32 control needs finite FP32 input")
++    bits = value.contiguous().view(torch.int32)
++    return ((bits + 0xFFF + ((bits >> 13) & 1)) & -8192).view(torch.float32)
++
++
++def gemm_inputs():
++    left = torch.ones(64, 1024, dtype=torch.float32)
++    left[:, ::2] += 2**-12
++    left[1::2] *= -1
++    right = torch.ones(1024, 64, dtype=torch.float32)
++    right[1::2] = -1
++    right[:, 1::2] *= -1
++    return left, right
++
++
++def attention_inputs(head_size, num_heads, num_kv_heads, case):
++    need(type(head_size) is int and head_size >= 16 and head_size % 2 == 0, "Use an even head size of at least 16")
++    need(
++        type(num_heads) is int
++        and type(num_kv_heads) is int
++        and num_kv_heads > 0
++        and num_heads >= num_kv_heads
++        and num_heads % num_kv_heads == 0,
++        "Invalid grouped attention heads",
++    )
++    need(case in {"qk_resolution", "pv_resolution"}, "Unknown arithmetic attention case")
++    q = torch.zeros(4, num_heads, head_size, dtype=torch.float32)
++    k = torch.zeros(4, num_kv_heads, head_size, dtype=torch.float32)
++    v = torch.ones(4, num_kv_heads, head_size, dtype=torch.float32)
++    v[1::2] = -1
++    if case == "qk_resolution":
++        q.fill_(1)
++        q[:, :, ::2] += 2**-12
++        k.fill_(1)
++        k[:, :, 1::2] = -1
++        k[1::2] *= -1
++    else:
++        v[::2] += 2**-12
++    return q, k, v
++
++
++def attention_reference(q, k, v, scale, *, reduced_stage=None):
++    """Causal prefill reference; controls quantize only the named GEMM operands."""
++    need(reduced_stage in {None, "qk", "pv"}, "Unknown reduced-precision control")
++    if reduced_stage == "qk":
++        q, k = round_tf32(q), round_tf32(k)
++    repeat = q.shape[1] // k.shape[1]
++    query = q.double().transpose(0, 1)
++    key = k.double().repeat_interleave(repeat, dim=1).transpose(0, 1)
++    value = v.double().repeat_interleave(repeat, dim=1).transpose(0, 1)
++    scores = (query @ key.transpose(-2, -1)) * scale
++    causal = torch.ones(q.shape[0], k.shape[0], dtype=torch.bool, device=q.device).triu(1)
++    scores.masked_fill_(causal, -math.inf)
++    if reduced_stage == "pv":
++        exponent = torch.exp(scores - scores.amax(dim=-1, keepdim=True))
++        normalizer = exponent.sum(dim=-1, keepdim=True)
++        exponent = round_tf32(exponent.float()).double()
++        value = round_tf32(value.float()).double()
++        result = (exponent @ value) / normalizer
++    else:
++        result = torch.softmax(scores, dim=-1) @ value
++    return result.transpose(0, 1).contiguous()
++
++
++def assess(actual, reference, control):
++    need(actual.shape == reference.shape == control.shape, "Arithmetic output shapes differ")
++    need(reference.dtype == torch.float64 and torch.isfinite(reference).all().item(), "Reference must be finite FP64")
++    need(torch.isfinite(control).all().item(), "Reduced-precision control must be finite")
++    finite = torch.isfinite(actual).all().item()
++    error = (actual.double() - reference).abs().max().item() if finite else None
++    control_error = (control.double() - reference).abs().max().item()
++    return {
++        "passed": finite and error <= ABSOLUTE_ERROR_LIMIT and control_error >= MIN_CONTROL_ERROR,
++        "finite": finite,
++        "max_absolute_error": error,
++        "absolute_error_limit": ABSOLUTE_ERROR_LIMIT,
++        "control_max_absolute_error": control_error,
++        "minimum_control_error": MIN_CONTROL_ERROR,
++    }
++
++
++def _source(module):
++    path = Path(inspect.getfile(module))
++    with path.open("rb") as stream:
++        return {"path": str(path), "sha256": hashlib.file_digest(stream, "sha256").hexdigest()}
++
++
++def _metadata(module, query, key):
++    device = query.device
++    return module.TritonAttentionMetadata(
++        num_actual_tokens=query.shape[0],
++        max_query_len=query.shape[0],
++        query_start_loc=torch.tensor([0, query.shape[0]], dtype=torch.int32, device=device),
++        max_seq_len=key.shape[0],
++        seq_lens=torch.tensor([key.shape[0]], dtype=torch.int32, device=device),
++        block_table=torch.tensor([[0]], dtype=torch.int32, device=device),
++        slot_mapping=torch.arange(key.shape[0], dtype=torch.int64, device=device),
++        seq_threshold_3D=0,
++        num_par_softmax_segments=0,
++        softmax_segm_output=None,
++        softmax_segm_max=None,
++        softmax_segm_expsum=None,
++        causal=True,
++        use_cascade=False,
++        common_prefix_len=0,
++        cu_prefix_query_lens=None,
++        prefix_kv_lens=None,
++        suffix_kv_lens=None,
++    )
++
++
++def run_fp32_arithmetic_probe(attention_layer, output_directory):
++    """Call inside the FP32 worker on an actual layer; never changes math policy."""
++    need(torch.cuda.is_available() and torch.version.hip is not None, "Actual ROCm GPU worker required")
++    need(
++        torch.get_float32_matmul_precision() == "highest" and not torch.backends.cuda.matmul.allow_tf32,
++        "Worker must already select highest FP32 matmul without TF32",
++    )
++    need(os.environ.get("TRITON_F32_DEFAULT") == "ieee", "Worker must already select IEEE Triton arithmetic")
++    import triton
++    import triton._C.libtriton as native_compiler
++    import triton.backends.amd.compiler as compiler
++    from safetensors.torch import save_file
++    from vllm.v1.attention.backends import triton_attn
++    from vllm.v1.attention.ops import triton_attention_helpers, triton_unified_attention
++
++    impl = attention_layer.impl
++    need(
++        type(impl) is triton_attn.TritonAttentionImpl,
++        "Probe requires the worker's native Triton attention implementation",
++    )
++    need(
++        getattr(impl.forward, "__func__", None) is triton_attn.TritonAttentionImpl.forward,
++        "Native attention method has been replaced",
++    )
++    need(
++        impl.attn_type == triton_attn.AttentionType.DECODER
++        and impl.kv_cache_dtype == "auto"
++        and impl.alibi_slopes is None
++        and impl.sliding_window == (-1, -1)
++        and impl.logits_soft_cap == 0
++        and impl.sinks is None
++        and impl.chunk_lookback == -1
++        and not impl.use_td,
++        "Arithmetic probe supports plain unquantized causal Triton attention only",
++    )
++    sources = {
++        "backend": _source(triton_attn),
++        "kernel": _source(triton_unified_attention),
++        "compiler": _source(compiler),
++        "native_compiler": _source(native_compiler),
++        "softmax_helpers": _source(triton_attention_helpers),
++    }
++    need(
++        all(sources[name]["sha256"] == pin for name, pin in FROZEN_SOURCES.items()),
++        "Arithmetic probe API differs from the reviewed frozen Triton attention source",
++    )
++    need(
++        triton_attn.unified_attention is triton_unified_attention.unified_attention,
++        "Native attention dispatch has an unexpected wrapper",
++    )
++    device = attention_layer._k_scale.device
++    need(device.type == "cuda", "Actual worker attention layer must reside on the GPU")
++    directory = Path(output_directory)
++    directory.mkdir(parents=True, exist_ok=False)
++    report = {
++        "schema_version": 1,
++        "status": "started",
++        "gpu_executed": False,
++        "policy": POLICY,
++        "torch_version": torch.__version__,
++        "hip_version": torch.version.hip,
++        "triton_version": triton.__version__,
++        "sources": sources,
++        "device": str(device),
++        "device_name": torch.cuda.get_device_name(device),
++        "triton_cache_dir": os.environ.get("TRITON_CACHE_DIR"),
++        "cases": {},
++        "scope": "Synthetic IEEE-sensitive GEMM and frozen native causal attention arithmetic; not full-model parity or qualification.",
++        "model_parity_qualified": False,
++    }
++    tensors = {}
++    try:
++        with torch.no_grad():
++            left, right = gemm_inputs()
++            reference = left.double() @ right.double()
++            control = round_tf32(left).double() @ round_tf32(right).double()
++            actual = (left.to(device) @ right.to(device)).cpu()
++            report["gpu_executed"] = True
++            need(actual.dtype == torch.float32, "Worker GEMM did not produce FP32 output")
++            report["cases"]["gemm"] = assess(actual, reference, control)
++            tensors.update(
++                {
++                    "gemm.left": left,
++                    "gemm.right": right,
++                    "gemm.reference": reference,
++                    "gemm.control": control,
++                    "gemm.actual": actual,
++                }
++            )
++            for case, stage in (("qk_resolution", "qk"), ("pv_resolution", "pv")):
++                q, k, v = attention_inputs(impl.head_size, impl.num_heads, impl.num_kv_heads, case)
++                reference = attention_reference(q, k, v, impl.scale)
++                control = attention_reference(q, k, v, impl.scale, reduced_stage=stage)
++                query, key, value = (tensor.to(device) for tensor in (q, k, v))
++                cache = torch.zeros(1, impl.num_kv_heads, 16, 2 * impl.head_size, dtype=torch.float32, device=device)
++                cache[0, :, : key.shape[0], : impl.head_size] = key.transpose(0, 1)
++                cache[0, :, : value.shape[0], impl.head_size :] = value.transpose(0, 1)
++                output = torch.full_like(query, math.nan)
++                metadata = _metadata(triton_attn, query, key)
++                calls = []
++                native = triton_attn.unified_attention
++
++                def witnessed(*args, **kwargs):
++                    calls.append(1)
++                    return native(*args, **kwargs)
++
++                triton_attn.unified_attention = witnessed
++                try:
++                    returned = impl.forward(attention_layer, query, key, value, cache, metadata, output)
++                finally:
++                    need(triton_attn.unified_attention is witnessed, "Another owner changed the probe dispatch witness")
++                    triton_attn.unified_attention = native
++                torch.cuda.synchronize(device)
++                need(
++                    returned is output and len(calls) == 1,
++                    "Native forward did not execute exactly one unified attention call",
++                )
++                actual = output.cpu()
++                report["cases"][case] = {
++                    **assess(actual, reference, control),
++                    "native_dispatch_calls": len(calls),
++                    "num_heads": impl.num_heads,
++                    "num_kv_heads": impl.num_kv_heads,
++                    "head_size": impl.head_size,
++                    "scale": impl.scale,
++                }
++                tensors.update(
++                    {
++                        f"{case}.{name}": tensor
++                        for name, tensor in (
++                            ("q", q),
++                            ("k", k),
++                            ("v", v),
++                            ("reference", reference),
++                            ("control", control),
++                            ("actual", actual),
++                        )
++                    }
++                )
++        report["status"] = "passed" if all(case["passed"] for case in report["cases"].values()) else "failed"
++    except Exception as error:
++        report.update(status="error", error=f"{type(error).__name__}: {error}")
++        raise
++    finally:
++        save_file(tensors, directory / "tensors.safetensors")
++        report["tensors_sha256"] = hashlib.sha256((directory / "tensors.safetensors").read_bytes()).hexdigest()
++        (directory / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
++    need(
++        report["status"] == "passed",
++        "Insufficient arithmetic evidence under the declared screen; retain probe evidence",
++    )
++    return report
+diff --git a/src/prime_rl/utils/parity_capture.py b/src/prime_rl/utils/parity_capture.py
+index 7df2484..7cce515 100644
+--- a/src/prime_rl/utils/parity_capture.py
++++ b/src/prime_rl/utils/parity_capture.py
+@@ -160,6 +160,10 @@ def validate_worker_runtime(worker, plan, *, require_eager=False):
+         mode = getattr(getattr(config, "compilation_config", None), "mode", None)
+         native["compilation_mode"] = getattr(mode, "value", mode)
+         require(native["compilation_mode"] == 0, "hidden-vector observation requires sampler compilation mode NONE")
++    if native["dtype"] == "torch.float32":
++        from prime_rl.inference.hf_transformers_ops import fp32_sampler_runtime
++
++        native["fp32_runtime"] = fp32_sampler_runtime(worker)
+     return native
+ 
+ 
+@@ -652,6 +656,10 @@ def trainer_start(config, world):
+ def trainer_loaded(journal, config, model):
+     if journal is None:
+         return
++    if getattr(config.model, "compute_dtype", "bfloat16") == "float32":
++        from prime_rl.inference.hf_transformers_ops import fp32_trainer_runtime
++
++        model._prime_fp32_runtime = fp32_trainer_runtime(model)
+     if hidden_vectors_enabled(journal.plan):
+         require(config.model.compile is None, "hidden-vector observation requires the reviewed uncompiled trainer path")
+     checkpoint = verified_checkpoint(journal.plan, journal.phase, config.model.name)
+@@ -663,6 +671,11 @@ def trainer_loaded(journal, config, model):
+             "cache_reset": None,
+             "model_class": type(model).__module__ + "." + type(model).__qualname__,
+             "native_model_config": {k: v for k, v in config.model_dump(mode="json")["model"].items() if k != "name"},
++            **(
++                {"fp32_runtime": model._prime_fp32_runtime}
++                if getattr(config.model, "compute_dtype", "bfloat16") == "float32"
++                else {}
++            ),
+         },
+     )
+     if hidden_vectors_enabled(journal.plan):
+diff --git a/src/prime_rl/utils/parity_smoke.py b/src/prime_rl/utils/parity_smoke.py
+index 18d24cc..951e287 100644
+--- a/src/prime_rl/utils/parity_smoke.py
++++ b/src/prime_rl/utils/parity_smoke.py
+@@ -204,6 +204,15 @@ def runtime_profiles(provenance, trainer, inference, devices):
+     result = {}
+     model = trainer["model"]
+     extra = inference["vllm_extra"]
++    if model.get("compute_dtype", "bfloat16") == "float32":
++        capture.require(
++            inference["model"]["dtype"] == "float32"
++            and inference["preserve_hf_qwen3_ops"]
++            and not inference["enable_fp32_lm_head"]
++            and extra["attention_backend"] == "TRITON_ATTN"
++            and extra.get("kv_cache_dtype", "auto") == "auto",
++            "FP32 capture requires a preserved-HF FP32 sampler, native head, TRITON_ATTN and auto KV-cache dtype",
++        )
+     capture.require(
+         model["impl"] == "hf" and model["ep"] == 1, "initial smoke qualifies the native HF FSDP path with explicit EP1"
+     )
+@@ -228,7 +237,8 @@ def runtime_profiles(provenance, trainer, inference, devices):
+         )
+         capture.require(facts["hardware"] and isinstance(facts["hardware"], dict), "identify runtime hardware")
+         effective = {
+-            "dtype": "torch.bfloat16" if role == "trainer" else "torch." + inference["model"]["dtype"],
++            "dtype": "torch."
++            + (model.get("compute_dtype", "bfloat16") if role == "trainer" else inference["model"]["dtype"]),
+             "quantization": model["quantization"] if role == "trainer" else inference["quantization"],
+             "kv_cache_dtype": None if role == "trainer" else extra.get("kv_cache_dtype", "auto"),
+             "attention_backend": model["attn"] if role == "trainer" else extra["attention_backend"],
+diff --git a/src/prime_rl/utils/sequence.py b/src/prime_rl/utils/sequence.py
+index 9ef20f5..5157d53 100644
+--- a/src/prime_rl/utils/sequence.py
++++ b/src/prime_rl/utils/sequence.py
+@@ -3,6 +3,17 @@ from __future__ import annotations
+ import torch
+ 
+ 
++def validate_eager_packed_positions(position_ids: torch.Tensor) -> None:
++    """Require identical zero-reset document boundaries in HF eager and FA2."""
++    if position_ids.ndim != 2 or position_ids.shape[0] != 1 or position_ids.shape[1] == 0:
++        raise ValueError("FP32 eager packing requires one nonempty flattened token row")
++    if position_ids.dtype not in (torch.int32, torch.int64):
++        raise ValueError("FP32 eager positions must be integers")
++    valid = (position_ids[:, 1:] == 0) | (position_ids[:, 1:] == position_ids[:, :-1] + 1)
++    if position_ids[0, 0].item() != 0 or not bool(valid.all()):
++        raise ValueError("FP32 eager documents must start at zero and contain contiguous positions")
++
++
+ def get_cu_seqlens_from_position_ids(position_ids: torch.Tensor) -> tuple[torch.Tensor, int]:
+     """Build local-relative cumulative sequence lengths from packed position ids.
+ 
+diff --git a/tests/unit/test_fp32_arithmetic_probe.py b/tests/unit/test_fp32_arithmetic_probe.py
+new file mode 100644
+index 0000000..5c9ed08
+--- /dev/null
++++ b/tests/unit/test_fp32_arithmetic_probe.py
+@@ -0,0 +1,136 @@
++"""CPU reference/control sensitivity; these tests do not qualify GPU arithmetic."""
++
++import math
++
++import pytest
++import torch
++
++from prime_rl.utils import fp32_arithmetic_probe as probe
++
++
++def test_gemm_fp64_reference_rejects_tf32_operand_control():
++    left, right = probe.gemm_inputs()
++    assert left.shape == (64, 1024) and right.shape == (1024, 64)
++    reference = left.double() @ right.double()
++    control = probe.round_tf32(left).double() @ probe.round_tf32(right).double()
++    result = probe.assess(left @ right, reference, control)
++    assert result["passed"]
++    assert result["max_absolute_error"] == 0
++    assert result["control_max_absolute_error"] >= probe.MIN_CONTROL_ERROR
++    assert not probe.assess(control, reference, control)["passed"]
++
++
++@pytest.mark.parametrize("head_size,num_heads,num_kv_heads", [(16, 1, 1), (64, 4, 2), (128, 16, 4)])
++@pytest.mark.parametrize("case,stage", [("qk_resolution", "qk"), ("pv_resolution", "pv")])
++def test_fp32_attention_reference_and_reduced_controls_are_sensitive(head_size, num_heads, num_kv_heads, case, stage):
++    q, k, v = probe.attention_inputs(head_size, num_heads, num_kv_heads, case)
++    scale = head_size**-0.5
++    reference = probe.attention_reference(q, k, v, scale)
++    control = probe.attention_reference(q, k, v, scale, reduced_stage=stage)
++    query = q.transpose(0, 1)
++    key = k.repeat_interleave(num_heads // num_kv_heads, dim=1).transpose(0, 1)
++    value = v.repeat_interleave(num_heads // num_kv_heads, dim=1).transpose(0, 1)
++    scores = (query @ key.transpose(-2, -1)) * scale
++    scores.masked_fill_(torch.ones(4, 4, dtype=torch.bool).triu(1), -math.inf)
++    actual = (torch.softmax(scores, dim=-1) @ value).transpose(0, 1)
++    result = probe.assess(actual, reference, control)
++    assert result["passed"], result
++    assert not probe.assess(control, reference, control)["passed"]
++
++
++def test_tf32_rounding_uses_nearest_even_and_preserves_sign():
++    value = torch.tensor([1.0, 1 + 2**-12, 1 + 2**-11, 1 + 3 * 2**-11, -1 - 2**-12], dtype=torch.float32)
++    expected = torch.tensor([1.0, 1.0, 1.0, 1 + 2**-9, -1.0], dtype=torch.float32)
++    assert torch.equal(probe.round_tf32(value), expected)
++
++
++@pytest.mark.parametrize("value", [torch.tensor([float("nan")]), torch.tensor([float("inf")]), torch.ones(1).double()])
++def test_reduced_control_rejects_invalid_input(value):
++    with pytest.raises(ValueError, match="finite FP32"):
++        probe.round_tf32(value)
++
++
++@pytest.mark.parametrize(
++    "fault", ["shape", "reference_dtype", "reference_nan", "control_nan", "actual_nan", "weak_control"]
++)
++def test_reference_and_control_failures_cannot_pass(fault):
++    reference = torch.tensor([1.0], dtype=torch.float64)
++    actual, control = torch.tensor([1.0]), torch.tensor([1.1], dtype=torch.float64)
++    if fault == "shape":
++        actual = torch.ones(2)
++    elif fault == "reference_dtype":
++        reference = reference.float()
++    elif fault == "reference_nan":
++        reference.fill_(float("nan"))
++    elif fault == "control_nan":
++        control.fill_(float("nan"))
++    elif fault == "actual_nan":
++        actual.fill_(float("nan"))
++    else:
++        control = reference.clone()
++    if fault in {"actual_nan", "weak_control"}:
++        assert not probe.assess(actual, reference, control)["passed"]
++    else:
++        with pytest.raises(ValueError):
++            probe.assess(actual, reference, control)
++
++
++@pytest.mark.parametrize(
++    "arguments",
++    [(15, 1, 1, "qk_resolution"), (16, 3, 2, "qk_resolution"), (16, 1, 0, "qk_resolution"), (16, 1, 1, "unknown")],
++)
++def test_unsupported_attention_case_rejected(arguments):
++    with pytest.raises(ValueError):
++        probe.attention_inputs(*arguments)
++
++
++def test_unknown_attention_control_rejected():
++    q, k, v = probe.attention_inputs(16, 1, 1, "qk_resolution")
++    with pytest.raises(ValueError, match="Unknown reduced"):
++        probe.attention_reference(q, k, v, 0.25, reduced_stage="other")
++
++
++def test_cpu_run_cannot_claim_actual_worker_proof(tmp_path):
++    if torch.cuda.is_available():
++        pytest.skip("This negative control targets the CPU-only development environment")
++    with pytest.raises(ValueError, match="Actual ROCm"):
++        probe.run_fp32_arithmetic_probe(None, tmp_path / "must-not-exist")
++    assert not (tmp_path / "must-not-exist").exists()
++
++
++@pytest.mark.parametrize("case", ["qk_resolution", "pv_resolution"])
++def test_attention_reference_matches_independent_closed_form(case):
++    q, k, v = probe.attention_inputs(128, 4, 2, case)
++    scale, epsilon = 128**-0.5, 2**-12
++    reference = probe.attention_reference(q, k, v, scale)
++    if case == "qk_resolution":
++        a = 64 * epsilon * scale
++        expected = [1, math.tanh(a), (2 * math.exp(a) - math.exp(-a)) / (2 * math.exp(a) + math.exp(-a)), math.tanh(a)]
++    else:
++        expected = [1 + epsilon, epsilon / 2, (1 + 2 * epsilon) / 3, epsilon / 2]
++    for row, value in enumerate(expected):
++        assert (reference[row] - value).abs().max().item() < 1e-15
++
++
++def test_v2_screen_allows_cpu_sdpa_operation_order_rounding():
++    q, k, v = probe.attention_inputs(128, 16, 4, "qk_resolution")
++    reference = probe.attention_reference(q, k, v, 128**-0.5)
++    control = probe.attention_reference(q, k, v, 128**-0.5, reduced_stage="qk")
++    actual = torch.nn.functional.scaled_dot_product_attention(
++        q.transpose(0, 1),
++        k.repeat_interleave(4, dim=1).transpose(0, 1),
++        v.repeat_interleave(4, dim=1).transpose(0, 1),
++        is_causal=True,
++        scale=128**-0.5,
++    ).transpose(0, 1)
++    assert probe.POLICY == "fp32-adversarial-arithmetic-v2"
++    assert probe.assess(actual, reference, control)["passed"]
++
++
++def test_pv_control_rounds_native_unnormalized_operand_before_division():
++    q, k, v = probe.attention_inputs(128, 4, 2, "pv_resolution")
++    control = probe.attention_reference(q, k, v, 128**-0.5, reduced_stage="pv")
++    for row, expected in enumerate([1, 0, 1 / 3, 0]):
++        assert (control[row] - expected).abs().max().item() < 1e-15
++    reference = probe.attention_reference(q, k, v, 128**-0.5)
++    assert (control - reference).abs().max().item() == 2**-12
+diff --git a/tests/unit/test_hidden_observer.py b/tests/unit/test_hidden_observer.py
+index c40133a..610de7b 100644
+--- a/tests/unit/test_hidden_observer.py
++++ b/tests/unit/test_hidden_observer.py
+@@ -384,6 +384,17 @@ def test_native_sampler_attach_reload_disable_and_failure_state(tmp_path, monkey
+         native = capture.validate_worker_runtime(worker, plan, require_eager=True)
+         assert native["compilation_mode"] == 0 and native["tp_size"] == 1
+         assert not hasattr(worker, "_prime_parity_generation")
++    with monkeypatch.context() as fp32:
++        from prime_rl.inference import hf_transformers_ops
++
++        seen = []
++        fp32.setattr(worker.vllm_config.model_config, "dtype", torch.float32)
++        fp32.setitem(plan["runtime"]["sampler"]["effective_config"], "dtype", "torch.float32")
++        fp32.setattr(
++            hf_transformers_ops, "fp32_sampler_runtime", lambda actual: seen.append(actual) or {"rank": actual.rank}
++        )
++        native = capture.validate_worker_runtime(worker, plan, require_eager=True)
++        assert seen == [worker] and native["fp32_runtime"] == {"rank": worker.rank}
+     for generation in (1, 2):
+         journal = capture.Journal(plan, "fixed", "sampler", f"sampler-fixture-{generation}")
+         started = journal.begin("load", {"path": str(checkpoint)})
+diff --git a/tests/unit/test_parity_smoke.py b/tests/unit/test_parity_smoke.py
+index 8da8ec1..875cfaf 100644
+--- a/tests/unit/test_parity_smoke.py
++++ b/tests/unit/test_parity_smoke.py
+@@ -646,6 +646,7 @@ def test_shared_server_argument_translation_preserves_enabled_model_operations(s
+     config = NS(
+         enable_hf_qwen3_rms_norm=setting == "enable_hf_qwen3_rms_norm",
+         preserve_hf_qwen3_ops=setting == "preserve_hf_qwen3_ops",
++        weight_update_consistency="legacy",
+         weight_broadcast=NS(type="filesystem"),
+         to_vllm=lambda: NS(additional_config={feature: True}, model="parent"),
+     )
+@@ -679,3 +680,26 @@ def test_main_and_template_in_tokenizer_config(request_data, tmp_path, monkeypat
+     monkeypatch.setattr(smoke, "run", lambda request, root, plan: plan["prepared"])
+     monkeypatch.setattr(sys, "argv", sys.argv[:-1])
+     smoke.main()
++
++
++def test_fp32_native_preparation_records_declared_compute(request_data, tmp_path):
++    trainer = Path(request_data["trainer"])
++    trainer.write_text(
++        'matmul_precision="highest"\nenable_router_replay=false\n'
++        + trainer.read_text().replace('attn="flash_attention_2"', 'attn="eager"\ncompute_dtype="float32"')
++    )
++    inference = Path(request_data["inference"])
++    inference.write_text(
++        "preserve_hf_qwen3_ops=true\nenable_fp32_lm_head=false\n"
++        + inference.read_text().replace('dtype="bfloat16"', 'dtype="float32"')
++    )
++    output = tmp_path / "fp32"
++    plan = smoke.prepare(request_data, output)
++    try:
++        for role in ("trainer", "sampler"):
++            assert plan["runtime"][role]["effective_config"]["dtype"] == "torch.float32"
++        model = plan["runtime"]["trainer"]["effective_config"]["native_model_config"]
++        assert model["compute_dtype"] == model["optimization_dtype"] == model["reduce_dtype"] == "float32"
++        assert model["attn"] == "eager"
++    finally:
++        restore_permissions(output)
+diff --git a/tests/unit/train/rl/test_fp32_compute.py b/tests/unit/train/rl/test_fp32_compute.py
+new file mode 100644
+index 0000000..ca0c8e7
+--- /dev/null
++++ b/tests/unit/train/rl/test_fp32_compute.py
+@@ -0,0 +1,324 @@
++"""Actual CPU Qwen3 packing/gradients and weight transport; no GPU qualification."""
++
++import importlib.util
++from pathlib import Path
++
++import pytest
++import torch
++from pydantic import ValidationError
++from torch.distributed.device_mesh import init_device_mesh
++from torch.distributed.tensor import Replicate, distribute_tensor
++from transformers import Qwen3Config, Qwen3ForCausalLM
++
++from prime_rl.configs.trainer import ModelConfig, TrainerConfig
++from prime_rl.trainer.weights import gather_weights_on_master, load_state_dict, save_state_dict
++from prime_rl.utils.sequence import validate_eager_packed_positions
++
++_spec = importlib.util.spec_from_file_location(
++    "native_fp32_compute_head", Path(__file__).resolve().parents[4] / "src/prime_rl/trainer/models/layers/lm_head.py"
++)
++head = importlib.util.module_from_spec(_spec)
++_spec.loader.exec_module(head)
++
++
++@pytest.fixture(autouse=True)
++def cpu_thread():
++    previous = torch.get_num_threads()
++    torch.set_num_threads(1)
++    yield
++    torch.set_num_threads(previous)
++
++
++def fp32_config(**changes):
++    return dict(compute_dtype="float32", attn="eager", impl="hf", compile=None, ep=1) | changes
++
++
++def test_compute_defaults_and_explicit_reference():
++    assert ModelConfig().compute_dtype == "bfloat16"
++    actual = TrainerConfig(
++        model=fp32_config(), matmul_precision="highest", max_concurrent_runs=1, enable_router_replay=False
++    )
++    assert actual.model.optimization_dtype == actual.model.reduce_dtype == actual.model.compute_dtype == "float32"
++
++
++@pytest.mark.parametrize(
++    "changes",
++    [
++        {"attn": "flash_attention_2"},
++        {"attn": "sdpa"},
++        {"impl": "auto"},
++        {"compile": {}},
++        {"cp": 2},
++        {"ep": "auto"},
++        {"lora": {}},
++        {"optimization_dtype": "bfloat16"},
++        {"reduce_dtype": "bfloat16"},
++    ],
++)
++def test_rejects_unsupported_compute(changes):
++    with pytest.raises(ValidationError):
++        ModelConfig(**fp32_config(**changes))
++
++
++@pytest.mark.parametrize(
++    "changes",
++    [
++        {"matmul_precision": "high"},
++        {"max_concurrent_runs": 2},
++        {"weight_broadcast": {"type": "nccl", "quantize_in_weight_transfer": True}},
++    ],
++)
++def test_rejects_incompatible_execution(changes):
++    with pytest.raises(ValidationError):
++        TrainerConfig(
++            **(
++                dict(model=fp32_config(), matmul_precision="highest", max_concurrent_runs=1, enable_router_replay=False)
++                | changes
++            )
++        )
++
++
++def tiny_qwen():
++    torch.manual_seed(341)
++    cfg = Qwen3Config(
++        vocab_size=67,
++        hidden_size=32,
++        intermediate_size=64,
++        num_hidden_layers=2,
++        num_attention_heads=4,
++        num_key_value_heads=2,
++        head_dim=8,
++        rms_norm_eps=1e-6,
++        pad_token_id=0,
++        use_cache=False,
++        attention_dropout=0.0,
++        tie_word_embeddings=False,
++    )
++    cfg._attn_implementation = "eager"
++    return Qwen3ForCausalLM(cfg).float()
++
++
++@pytest.mark.parametrize("fp32_head", [False, True])
++@pytest.mark.parametrize("padding_reset", [False, True])
++def test_packed_values_and_all_gradients_match_independent_documents(fp32_head, padding_reset):
++    last_start = 0
++    packed, separate = tiny_qwen(), tiny_qwen()
++    head.inject_prime_lm_head(packed, chunk_size=3, fp32_output=fp32_head)
++    head.inject_prime_lm_head(separate, chunk_size=3, fp32_output=fp32_head)
++    # Includes a singleton, three real documents, and native-style reset-position padding.
++    docs = [[1, 4, 8, 12], [7], [2], [19, 5, 31]]
++    starts = [0, 0, 0, last_start]
++    padding_start = 0 if padding_reset else last_start + len(docs[-1])
++    positions = [list(range(start, start + len(doc))) for start, doc in zip(starts, docs, strict=True)]
++    ids = torch.tensor([sum(docs, []) + [0, 0]])
++    pos = torch.tensor([sum(positions, []) + [padding_start, padding_start + 1]])
++    labels = torch.tensor([[4, 8, 12, 0, 0, 0, 5, 31, 0, 0, 0]])
++    mask = torch.tensor([[True, False, True, False, False, False, True, True, False, False, False]])
++    temp = torch.ones_like(ids, dtype=torch.float32)
++    validate_eager_packed_positions(pos)
++    result = packed(input_ids=ids, position_ids=pos, labels=labels, temperature=temp)
++    loss = -(result["logprobs"] * mask).sum()
++    loss.backward()
++    offset = 0
++    expected_loss = torch.zeros(())
++    for doc, doc_positions in zip(docs, positions, strict=True):
++        end = offset + len(doc)
++        out = separate(
++            input_ids=torch.tensor([doc]),
++            position_ids=torch.tensor([doc_positions]),
++            labels=labels[:, offset:end],
++            temperature=temp[:, offset:end],
++        )
++        torch.testing.assert_close(result["logprobs"][:, offset:end], out["logprobs"], rtol=1e-6, atol=2e-6)
++        expected_loss = expected_loss - (out["logprobs"] * mask[:, offset:end]).sum()
++        offset = end
++    expected_loss.backward()
++    torch.testing.assert_close(loss, expected_loss, rtol=1e-6, atol=2e-6)
++    for (name, actual), (expected_name, expected) in zip(
++        packed.named_parameters(), separate.named_parameters(), strict=True
++    ):
++        assert name == expected_name
++        assert actual.dtype == expected.dtype == torch.float32
++        torch.testing.assert_close(actual.grad, expected.grad, rtol=2e-5, atol=2e-6, msg=name)
++    # Changes in earlier documents and padding cannot leak into later real documents.
++    changed = ids.clone()
++    changed[:, :4] = torch.tensor([3, 22, 45, 16])
++    changed[:, -2:] = torch.tensor([15, 27])
++    other = packed(input_ids=changed, position_ids=pos, labels=labels, temperature=temp)
++    torch.testing.assert_close(result["logprobs"][:, 4:9], other["logprobs"][:, 4:9], rtol=0, atol=0)
++
++
++@pytest.fixture
++def process_group(tmp_path):
++    torch.distributed.init_process_group("gloo", init_method=(tmp_path / "rendezvous").as_uri(), rank=0, world_size=1)
++    yield
++    torch.distributed.destroy_process_group()
++
++
++@pytest.mark.parametrize("distributed", [False, True])
++@pytest.mark.parametrize("dtype", [torch.bfloat16, torch.float32])
++def test_native_gather_export_and_reload_preserve_declared_precision(process_group, tmp_path, dtype, distributed):
++    model = torch.nn.Linear(3, 2, bias=False)
++    values = torch.tensor([[1.0001, 2.001, -0.33331], [0.00017, 4.009, 1.23457]])
++    model.weight = torch.nn.Parameter(values.clone())
++    model.register_buffer("counter", torch.tensor([3], dtype=torch.int64))
++    correction = torch.tensor([1.0001, -0.33331], dtype=torch.float32)
++    model.register_buffer("correction", correction.clone())
++    if distributed:
++        mesh = init_device_mesh("cpu", (1,))
++        model.weight = torch.nn.Parameter(distribute_tensor(model.weight, mesh, [Replicate()]))
++    initial = gather_weights_on_master(model, True, dtype=dtype)
++    expected_dtype = dtype if distributed else torch.float32
++    assert initial["weight"].dtype == expected_dtype
++    torch.testing.assert_close(initial["weight"], values.to(expected_dtype), rtol=0, atol=0)
++    assert initial["correction"].dtype == torch.float32
++    assert torch.equal(initial["correction"].view(torch.int32), correction.view(torch.int32))
++    assert initial["counter"].dtype == torch.int64
++    with torch.no_grad():
++        model.weight.add_(0.0001)
++    state = gather_weights_on_master(model, True, dtype=dtype)
++    save_state_dict(state, tmp_path, save_format="safetensors", save_sharded=False)
++    reloaded = load_state_dict(tmp_path)
++    torch.testing.assert_close(reloaded["weight"], (values + 0.0001).to(expected_dtype), rtol=0, atol=0)
++    if dtype == torch.float32:
++        assert torch.equal(reloaded["weight"].view(torch.int32), (values + 0.0001).view(torch.int32))
++        assert not torch.equal(reloaded["weight"], reloaded["weight"].bfloat16().float())
++
++
++@pytest.mark.parametrize(
++    "changes",
++    [
++        {"enable_fp32_lm_head": True},
++        {"model": {"dtype": "float32", "enforce_eager": False}},
++        {"vllm_extra": {"attention_backend": "ROCM_ATTN"}},
++        {"vllm_extra": {"attention_backend": "TRITON_ATTN", "kv_cache_dtype": "bfloat16"}},
++    ],
++)
++def test_fp32_sampler_rejects_low_precision_or_incompatible_paths(changes):
++    from prime_rl.configs.inference import InferenceConfig
++
++    config = dict(
++        preserve_hf_qwen3_ops=True,
++        enable_fp32_lm_head=False,
++        model={"dtype": "float32", "enforce_eager": True},
++        vllm_extra={"attention_backend": "TRITON_ATTN", "model_impl": "transformers"},
++    )
++    assert InferenceConfig(**config).model.dtype == "float32"
++    with pytest.raises(ValidationError):
++        InferenceConfig(**(config | changes))
++
++
++@pytest.mark.parametrize("inference", [None, {"model": {"dtype": "bfloat16"}}])
++def test_combined_run_rejects_mismatched_sampler_precision(inference):
++    from prime_rl.configs.rl import RLConfig
++
++    trainer = dict(model=fp32_config(), matmul_precision="highest", max_concurrent_runs=1, enable_router_replay=False)
++    with pytest.raises(ValidationError, match="float32 sampler"):
++        RLConfig(
++            trainer=trainer,
++            orchestrator={},
++            inference=inference,
++            weight_broadcast={"type": "filesystem"},
++        )
++
++
++@pytest.mark.parametrize("positions", [[[11, 12]], [[0, 1, 11, 12]], [[0, 2]], [[0, -1]], [[0], [0]]])
++def test_eager_rejects_boundaries_that_differ_from_fa2(positions):
++    with pytest.raises(ValueError):
++        validate_eager_packed_positions(torch.tensor(positions))
++
++
++def test_eager_and_frozen_fa2_helpers_agree_on_singletons_and_padding():
++    from transformers.masking_utils import find_packed_sequence_indices
++    from transformers.modeling_flash_attention_utils import prepare_fa_kwargs_from_position_ids
++
++    positions = torch.tensor([[0, 1, 0, 0, 0, 1, 2, 0, 1]])
++    validate_eager_packed_positions(positions)
++    segments = find_packed_sequence_indices(positions)[0]
++    eager_starts = torch.cat(
++        [torch.tensor([0]), (segments[1:] != segments[:-1]).nonzero().flatten() + 1, torch.tensor([positions.numel()])]
++    )
++    (cu_q, cu_k), _ = prepare_fa_kwargs_from_position_ids(positions)
++    assert eager_starts.tolist() == cu_q.tolist() == cu_k.tolist()
++
++
++def test_actual_checkpoint_wrapped_trainer_inventory_and_autocast_guard():
++    from torch.distributed.algorithms._checkpoint.checkpoint_wrapper import checkpoint_wrapper
++
++    from prime_rl.inference.hf_transformers_ops import fp32_trainer_runtime, validate_fp32_forward
++
++    model = tiny_qwen()
++    head.inject_prime_lm_head(model, chunk_size=3, fp32_output=True)
++    for index in range(len(model.model.layers)):
++        model.model.layers[index] = checkpoint_wrapper(model.model.layers[index])
++    model._prime_fp32_runtime = fp32_trainer_runtime(model)
++    assert any("_checkpoint_wrapped_module" in name for name in model._prime_fp32_runtime["modules"])
++    assert model._prime_fp32_runtime["rms_norm_eps"] == 1e-6
++    positions = torch.tensor([[0, 1, 0, 0]])
++    assert validate_fp32_forward(model, positions)
++    with torch.autocast("cpu", dtype=torch.bfloat16), pytest.raises(ValueError, match="autocast"):
++        validate_fp32_forward(model, positions)
++    model.model.layers[0]._checkpoint_wrapped_module.mlp = torch.nn.Identity()
++    with pytest.raises(ValueError, match="expected HF Qwen3"):
++        fp32_trainer_runtime(model)
++
++
++def test_bf16_eager_models_do_not_activate_explicit_fp32_guard():
++    from prime_rl.inference.hf_transformers_ops import validate_fp32_forward
++
++    model = tiny_qwen().bfloat16()
++    model.config.use_cache = True
++    with torch.autocast("cpu", dtype=torch.bfloat16):
++        assert validate_fp32_forward(model, torch.tensor([[12, 13]]), {"attention_mask": torch.ones(1, 2)}) is False
++
++
++def test_fp32_combined_run_requires_explicit_filesystem_transport():
++    from prime_rl.configs.rl import RLConfig
++
++    trainer = dict(model=fp32_config(), matmul_precision="highest", max_concurrent_runs=1, enable_router_replay=False)
++    inference = dict(
++        preserve_hf_qwen3_ops=True,
++        enable_fp32_lm_head=False,
++        model={"dtype": "float32", "enforce_eager": True},
++        vllm_extra={"attention_backend": "TRITON_ATTN", "model_impl": "transformers"},
++    )
++    with pytest.raises(ValidationError, match="filesystem"):
++        RLConfig(trainer=trainer, orchestrator={}, inference=inference)
++    actual = RLConfig(trainer=trainer, orchestrator={}, inference=inference, weight_broadcast={"type": "filesystem"})
++    assert actual.trainer.model.compute_dtype == actual.inference.model.dtype == "float32"
++    assert actual.trainer.weight_broadcast.type == "filesystem"
++
++
++@pytest.mark.parametrize("mutation", ["parameter", "buffer", "attention"])
++def test_trainer_inventory_rejects_lower_precision_or_other_attention(mutation):
++    from prime_rl.inference.hf_transformers_ops import fp32_trainer_runtime
++
++    model = tiny_qwen()
++    if mutation == "parameter":
++        model.model.embed_tokens.weight = torch.nn.Parameter(model.model.embed_tokens.weight.bfloat16())
++    elif mutation == "buffer":
++        model.register_buffer("unexpected_low_precision", torch.zeros(1, dtype=torch.bfloat16))
++    else:
++        model.config._attn_implementation = "sdpa"
++    with pytest.raises(ValueError):
++        fp32_trainer_runtime(model)
++
++
++def test_actual_fsdp_policy_is_verified_on_cpu(process_group):
++    from torch.distributed.fsdp import MixedPrecisionPolicy, fully_shard
++
++    from prime_rl.inference.hf_transformers_ops import fp32_trainer_runtime
++
++    model = tiny_qwen()
++    fully_shard(
++        model.model.layers[0],
++        mesh=init_device_mesh("cpu", (1,)),
++        mp_policy=MixedPrecisionPolicy(param_dtype=torch.float32, reduce_dtype=torch.float32),
++    )
++    report = fp32_trainer_runtime(model)
++    assert report["fsdp_policies"]["model.layers.0"]["param_dtype"] == "torch.float32"
++    model.model.layers[0]._get_fsdp_state()._mp_policy = MixedPrecisionPolicy(
++        param_dtype=torch.bfloat16, reduce_dtype=torch.float32
++    )
++    with pytest.raises(ValueError, match="FSDP compute"):
++        fp32_trainer_runtime(model)
