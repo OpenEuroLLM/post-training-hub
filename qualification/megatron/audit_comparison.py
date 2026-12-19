@@ -13,7 +13,7 @@ import re
 import statistics
 import sys
 
-from audit_training_logs import EvidenceError, number, parse, require, same, select, subset
+from audit_training_logs import number, parse, require, same, select, subset
 from comparison_control import MODEL_SHA, ROWS_SHA, TIMING
 
 ARCHITECTURE = {"model_type": "qwen3", "vocab_size": 262145, "hidden_size": 4096,
