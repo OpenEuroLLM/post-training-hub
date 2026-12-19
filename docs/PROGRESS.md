@@ -148,7 +148,11 @@ reconstructs the committed tree. Its [fresh actual container CPU preflight](../q
 now passes independent review, including complete affected imports and native
 interfaces. A separate same-invocation check confirms assertions are enabled;
 its original wrapper bookkeeping failure and scheduler reconciliation are retained.
-GPU failure controls remain pending.
+The [first GPU attempt](../qualification/prime_rl/tensorwave/request-drain-poison-v2-startup-failure-20261219.json)
+passes its model-free app/device checks but stops before server startup: the
+private cache observer retained an older native file hash. The failed attempt
+and clean process exit are preserved. A narrow pin correction and install-path
+regression are being reviewed; no negative-control result is claimed.
 Allocation 69501 was released at 02:13:52 UTC on 19 December, with its queue empty
 and every numeric step terminal. Complete RL
 shutdown, optimizer/export/evaluation and numerical qualification remain pending.

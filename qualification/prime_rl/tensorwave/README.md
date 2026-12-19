@@ -160,7 +160,9 @@ fails strict interval verification.
 The [durable poison fix](../../../docs/reviews/request-consistency-poison.md)
 at `1d52466` passes 271 focused CPU checks, Opus and independent review. Its
 [fresh container CPU preflight](request-drain-poison-cpu-20261219.json) also passes
-independent review. GPU failure-control validation remains pending. The earlier `d931075` shutdown candidate
+independent review. The [first GPU attempt](request-drain-poison-v2-startup-failure-20261219.json)
+stops before server startup at a stale diagnostic source pin. Its failure is
+retained while a narrow correction is reviewed. The earlier `d931075` shutdown candidate
 passes [actual container CPU imports and interfaces](d931-runtime-cpu-20261219.json).
 Its [asset, prompt and reward preparation](d931-assets-cpu-20261219.json) also
 passes independent review, with a missing reward-child exit field and separately
