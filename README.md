@@ -1,6 +1,6 @@
 # OpenEuroLLM Post-Training Hub
 
-A lightweight hub for post-training experiments. Actual SFT and RL recipes live in small, dated directories under `models/`; offline CPU fixtures and tiny tests stay separate. `./hub sft` handles SFT launch, recovery, and run evidence, while Prime-RL runs through its native entrypoint.
+A lightweight hub for post-training experiments. Actual SFT and RL recipes live in small, dated directories under `models/`; offline CPU fixtures and tiny tests stay separate. `./hub sft` handles SFT launch, recovery, and run evidence, while `./hub prime-rl` runs and audits natively prepared Prime-RL bundles.
 
 ## Quickstart: run SFT on a cluster
 
@@ -34,7 +34,7 @@ From a checkout with an active Slurm allocation (`SLURM_JOB_ID`), a private bind
 - **Authoring Prelude experiments:** [Prelude next guide](models/prelude/next/README.md)
 - **Full Stage 1 SFT recipe:** [Prelude Stage 1 scale candidate](models/prelude/next/sft/prelude-v01-scale/README.md)
 - **Native Prime-RL recipe (unqualified):** [Bounded IFEval RL](models/prelude/next/rl/2026-12-18-bounded-ifeval/README.md)
-- **Native Prime-RL postrun CLI (bounded TensorWave FP32 diagnostic completed):** [Prime-RL postrun guide](docs/PRIME_RL_POSTRUN.md)
+- **Native Prime-RL CLI (`./hub prime-rl run` / `postrun`; prepared-bundle GPU trial pending):** [Running native Prime-RL](docs/PRIME_RL_POSTRUN.md)
 - **First time on a cluster:** [Cluster setup](docs/CLUSTER_SETUP.md)
 - **Offline CPU fixtures and tiny tests:** [CPU workflow](docs/CPU_WORKFLOW.md)
 - **PR and evidence workflow:** [Collaboration](docs/COLLABORATION.md)
