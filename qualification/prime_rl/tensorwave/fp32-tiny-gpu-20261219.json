@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "kind": "tensorwave_fp32_tiny_gpu_probe",
+  "status": "passed",
+  "native_commit": "2198155f5e3e4fb9a28d822bcbfa19f8ac834304",
+  "native_tree": "6d57be7c615ead9509e92ca3d51ba8d64ac0da20",
+  "simulation": true,
+  "actual_gpu_execution": true,
+  "synthetic_checkpoint": true,
+  "dtype": "float32",
+  "device": "AMD Instinct MI325X",
+  "tensor_parallel_size": 1,
+  "allocation": "69509",
+  "step": "0",
+  "scheduler_terminal": {
+    "state": "COMPLETED",
+    "exit_code": 0,
+    "proctrack": "proctrack/cgroup",
+    "ended_at": "2026-12-19T06:48:46+00:00"
+  },
+  "arithmetic_policy": "fp32-adversarial-arithmetic-v2",
+  "arithmetic_cases": {
+    "gemm": {
+      "passed": true,
+      "finite": true,
+      "max_absolute_error": 0.0,
+      "absolute_error_limit": 3.814697265625e-06,
+      "control_max_absolute_error": 0.125,
+      "minimum_control_error": 0.000244140625
+    },
+    "native_linear_m1": {
+      "passed": true,
+      "finite": true,
+      "max_absolute_error": 0.0,
+      "absolute_error_limit": 3.814697265625e-06,
+      "control_max_absolute_error": 0.125,
+      "minimum_control_error": 0.000244140625,
+      "m": 1,
+      "n": 64,
+      "k": 1024,
+      "live_layer_class": "vllm.model_executor.layers.linear.ColumnParallelLinear",
+      "method_class": "vllm.model_executor.layers.linear.UnquantizedLinearMethod",
+      "native_dispatch_calls": [
+        "vllm.model_executor.layers.utils.rocm_unquantized_gemm"
+      ],
+      "weight_scope": "private synthetic weights; live model weights are unchanged"
+    },
+    "native_linear_m4": {
+      "passed": true,
+      "finite": true,
+      "max_absolute_error": 0.0,
+      "absolute_error_limit": 3.814697265625e-06,
+      "control_max_absolute_error": 0.125,
+      "minimum_control_error": 0.000244140625,
+      "m": 4,
+      "n": 64,
+      "k": 1024,
+      "live_layer_class": "vllm.model_executor.layers.linear.ColumnParallelLinear",
+      "method_class": "vllm.model_executor.layers.linear.UnquantizedLinearMethod",
+      "native_dispatch_calls": [
+        "vllm.model_executor.layers.utils.rocm_unquantized_gemm"
+      ],
+      "weight_scope": "private synthetic weights; live model weights are unchanged"
+    },
+    "qk_resolution": {
+      "passed": true,
+      "finite": true,
+      "max_absolute_error": 1.91280382089154e-08,
+      "absolute_error_limit": 3.814697265625e-06,
+      "control_max_absolute_error": 0.0013810670539463055,
+      "minimum_control_error": 0.000244140625,
+      "native_dispatch_calls": 1,
+      "num_heads": 4,
+      "num_kv_heads": 4,
+      "head_size": 128,
+      "scale": 0.08838834764831845
+    },
+    "pv_resolution": {
+      "passed": true,
+      "finite": true,
+      "max_absolute_error": 5.551115123125783e-17,
+      "absolute_error_limit": 3.814697265625e-06,
+      "control_max_absolute_error": 0.000244140625,
+      "minimum_control_error": 0.000244140625,
+      "native_dispatch_calls": 1,
+      "num_heads": 4,
+      "num_kv_heads": 4,
+      "head_size": 128,
+      "scale": 0.08838834764831845
+    }
+  },
+  "observed_forwards": 4,
+  "generated_token_ids": [
+    88,
+    0,
+    86,
+    86
+  ],
+  "evidence": {
+    "files": 36,
+    "archive_sha256": "1c6093dbdd346644ebd85ee64aec2e7ae1cad735f8187cd8b1e416e3bb85ed0d",
+    "collection_sha256": "d7e94674c716208017a4f19fb01496783e6909991ac90cbf391d91cc14aaffbd",
+    "result_sha256": "4259c44fc3ebe5c2a72bd608f48310990b5b0e3e23be7f2801855ee2efc27638",
+    "terminal_sha256": "d3c0bf399248ec4e97cee79478deef8f53c8c97db9cb22059e104ba4ba3d8e60",
+    "independent_review_sha256": "17b84ae9f3417f0d10dbb6e351a039d94ebcc2023e3839680850f927a28de6b2",
+    "independent_audit_groups": 7
+  },
+  "scope": "Actual tiny two-layer FP32 sampler startup, prefill/decode, native linear dispatch and IEEE-sensitive GEMM/attention arithmetic. Synthetic checkpoint ancestry stays visible.",
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "model_parity_qualified": false,
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "setup_failure_retained": {
+    "phase": "controller_before_gpu_submission",
+    "reason": "Host Python 3.10 lacks tomllib",
+    "correction": "Explicit pinned Python 3.12.11 for host controller and runtime wrapper; native container interpreter unchanged"
+  },
+  "limitations": [
+    "Synthetic cases do not qualify full Prelude, distributed training or final checkpoint readback.",
+    "Observed ROCm matrix paths and shapes are a finite screen, not an exhaustive numerical equivalence proof.",
+    "Evaluator runtime weights remain unverified.",
+    "LUMI was not accessed."
+  ]
+}

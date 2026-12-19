@@ -10,6 +10,22 @@ evaluation ran, and its outputs cannot be promoted or reused for descendant
 training. Earlier reload and fault-injection probes passed their own scopes.
 See the [failure ledger](ordinary-native1d-failure-20261219.json). LUMI is paused.
 
+## FP32 reference diagnostic (19 December)
+
+The assembled `2198155` [frozen CPU checks](fp32-final-cpu-20261219.json) and
+[actual tiny MI325X probe](fp32-tiny-gpu-20261219.json) now pass independent review.
+All five adversarial arithmetic cases meet their original FP32 bound, including
+the native decode/prefill linear path and Triton attention. Four captured forwards
+match checkpoint embeddings, positions and generated tokens. This is a synthetic
+two-layer model; full Prelude parity remains unqualified.
+
+The first full-model attempt (`69509.1`) failed before trainer scoring because
+its optional raw-attention observer requires FlashAttention, while this diagnostic
+uses eager attention. The failure is retained. An independently reviewed retry
+omits that optional capture, retaining hidden vectors and every numerical gate.
+Its CPU check preserves logits, gradients, weights and RNG exactly. No attention
+operand/replay evidence will be claimed for that retry.
+
 ## Historical parity baseline (18 December)
 
 In this earlier zero-learning-rate capture, every native process completed
