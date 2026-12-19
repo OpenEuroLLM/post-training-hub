@@ -1,0 +1,958 @@
+diff --git a/scripts/parity_diagnostics/READBACK.md b/scripts/parity_diagnostics/READBACK.md
+new file mode 100644
+index 0000000..01f7312
+--- /dev/null
++++ b/scripts/parity_diagnostics/READBACK.md
+@@ -0,0 +1,54 @@
++# Compare the sampler's complete loaded weights
++
++The FP32 diagnostic can compare every loaded Qwen3 weight with its safetensors
++source. Enable it in the inference process environment:
++
++```toml
++[inference.env_vars]
++PRIME_RL_EXACT_WEIGHT_READBACK_DIR = "/absolute/fresh/readbacks"
++PRIME_RL_EXACT_RELOAD_ARTIFACT_KIND = "filesystem_broadcast"
++```
++
++Use the FP32 reference configuration, `request_drain`, TP1/DP1/PP1 and filesystem
++safetensors broadcasts. The initial check runs before serving; every reload check
++runs while admission is closed and the engine is paused. Failed checks poison the
++reload and prevent generation from resuming. Existing required observation journals
++link the full reports under `<directory>/<engine-id>/generation-<N>/report.json`.
++`report_content_sha256` is the canonical JSON content digest, not the formatted
++file's byte hash.
++
++Generation zero permits an exact BF16-to-FP32 upcast of the released parent.
++Post-update checks require original FP32 source tensors and FP32 resident bytes.
++Broadcasts use their existing `STABLE` marker and the actual model's schema;
++they do not need or invent an HF configuration file. An `hf_export` reload also
++requires FP32 dtype metadata. The source kind and conversion are retained in each
++report.
++
++Comparison covers the complete independent dense-Qwen3 parameter schema, with
++identical HF names and explicit TP1 vocabulary padding. Padding must contain
++positive FP32 zero. Tied weights, biases, aliases, renamed/partitioned tensors,
++nonfinite values and unsupported payloads fail. Nonpersistent derived buffers are
++outside this checkpoint-weight comparison. Transfers use bounded chunks, with
++per-tensor source and resident hashes, a second complete resident pass, immutable
++source checks, and a physical-load lock and generation check around the operation.
++
++For the final step, first verify training shutdown and pass the native checkpoint
++audit. Then start a **fresh** diagnostic inference process with the audited export
++as its model, a new observation UUID/directory, a new readback directory, and
++`PRIME_RL_EXACT_RELOAD_ARTIFACT_KIND="hf_export"`. Use the existing
++`RequestConsistencyClient` to initialize, explicitly reload that same export with
++the final update number, and close the diagnostic engine. Retain generation 1's
++`post_update_fp32` report and join its checkpoint identity to the auditor. Initial
++loading alone is not this final reload check. Never reopen or append to the
++training sampler's closed lifetime.
++
++This proves equality to the selected source. The checkpoint auditor separately
++proves that the source matches the saved training update. Numerical parity,
++evaluation quality, process cleanup and release eligibility remain separate checks.
++
++CPU checks:
++
++```bash
++uv run python -m pytest --noconftest -q tests/unit/test_exact_weight_readback.py \
++  tests/unit/inference/test_request_consistency_integration.py
++```
+diff --git a/skills/training/start-run/SKILL.md b/skills/training/start-run/SKILL.md
+index 7466c10..f8d65e3 100644
+--- a/skills/training/start-run/SKILL.md
++++ b/skills/training/start-run/SKILL.md
+@@ -117,6 +117,13 @@ verification even before requests or loads start. `poison_record_error` on
+ diagnosis only, never closure proof, and never treat a missing poison record as
+ proof of health.
+ 
++For a TP1 FP32 diagnostic, use the [complete sampler readback](../../../scripts/parity_diagnostics/READBACK.md)
++to compare every weight after each fenced load. Initial BF16 parent upcasts and
++post-update FP32 proofs have different scopes. Broadcasts omit HF metadata;
++final HF exports must retain it. Check the audited final export by explicitly
++reloading it into a fresh diagnostic engine after training has stopped, never by
++reopening the training sampler's closed lifetime.
++
+ OpenAI-compatible API plus prime-rl custom endpoints (`/update_weights`, `/load_lora_adapter`, `/init_broadcaster`). Always use this entrypoint — never `vllm serve` directly.
+ 
+ ```bash
+diff --git a/src/prime_rl/inference/exact_weight_readback.py b/src/prime_rl/inference/exact_weight_readback.py
+new file mode 100644
+index 0000000..f9d7339
+--- /dev/null
++++ b/src/prime_rl/inference/exact_weight_readback.py
+@@ -0,0 +1,110 @@
++"""Worker-side exact readback for a paused request-drain transaction."""
++
++import json
++import os
++import socket
++from pathlib import Path
++
++from prime_rl.utils.exact_weight_readback import compare_weights, require, validate_load_binding, weight_lock
++from prime_rl.utils.matched_attention_rpc import plain_metadata
++
++
++def _compare_worker(worker, expected, scope, artifact_kind):
++    from vllm.model_executor.layers.vocab_parallel_embedding import VocabParallelEmbedding
++
++    from prime_rl.inference.hf_transformers_ops import fp32_sampler_runtime
++    from prime_rl.inference.request_consistency import worker_consistency_state
++
++    with weight_lock(worker):
++        parallel = worker.vllm_config.parallel_config
++        require(
++            parallel.tensor_parallel_size == parallel.data_parallel_size == parallel.pipeline_parallel_size == 1,
++            "requires TP1/DP1/PP1",
++        )
++        before = worker_consistency_state(worker)
++        physical = dict(worker.__dict__.setdefault("_prime_physical_load", {"generation": 0, "complete": True}))
++        validate_load_binding(before, expected, physical, scope)
++        worker.request_consistency_synchronize()
++        runtime = fp32_sampler_runtime(worker)
++        model = worker.model_runner.model
++        padding = {}
++        vocab = model.text_config.vocab_size
++        for name in ("model.embed_tokens", "lm_head"):
++            module = model.get_submodule(name)
++            require(isinstance(module, VocabParallelEmbedding), "unsupported vocabulary module " + name)
++            require(
++                module.tp_size == 1 and module.num_embeddings == module.org_vocab_size == vocab,
++                "added vocabulary or partitioned embedding",
++            )
++            size = module.padding_size
++            require(type(size) is int and size > 0, "invalid native vocabulary padding")
++            padded = ((vocab + size - 1) // size) * size
++            require(
++                module.org_vocab_size_padded == module.num_embeddings_padded == padded
++                and module.num_embeddings_per_partition == padded,
++                "vocabulary padding metadata differs",
++            )
++            padding[name + ".weight"] = padded - vocab
++        tensors = model.state_dict(keep_vars=True)
++        require(
++            len({tensor.data_ptr() for tensor in tensors.values()}) == len(tensors), "aliased/tied weights unsupported"
++        )
++        result = {
++            "status": "failed",
++            "scope": scope,
++            "before": before,
++            "physical_load": physical,
++            "host": socket.gethostname(),
++            "pid": os.getpid(),
++            "rank": worker.rank,
++        }
++        comparison = compare_weights(
++            before["weight_dir"],
++            tensors,
++            scope=scope,
++            padding=padding,
++            artifact_kind=artifact_kind,
++            model_config=model.text_config.to_dict(),
++        )
++        require(
++            comparison["checkpoint"]["content_sha256"] == before["checkpoint_sha256"],
++            "comparison selected a different checkpoint",
++        )
++        worker.request_consistency_synchronize()
++        after = worker_consistency_state(worker)
++        require(
++            after == before and worker._prime_physical_load == physical,
++            "physical load generation changed during readback",
++        )
++        require(
++            {name: id(value) for name, value in model.state_dict(keep_vars=True).items()}
++            == {name: id(value) for name, value in tensors.items()},
++            "resident tensor population changed",
++        )
++        result.update(comparison, before=before, after=after, runtime=runtime)
++        return result
++
++
++def readback_worker(worker, expected, scope, output_dir, artifact_kind):
++    output = Path(output_dir)
++    output.mkdir(parents=True, exist_ok=False)
++    result = {
++        "status": "failed",
++        "scope": scope,
++        "artifact_kind": artifact_kind,
++        "expected": expected,
++        "host": socket.gethostname(),
++        "pid": os.getpid(),
++    }
++    try:
++        result = plain_metadata(_compare_worker(worker, expected, scope, artifact_kind))
++    except Exception as error:
++        result["error"] = f"{type(error).__name__}: {error}"
++        raise
++    finally:
++        with (output / "report.json").open("x") as stream:
++            json.dump(result, stream, indent=2, allow_nan=False)
++            stream.write("\n")
++            stream.flush()
++            os.fsync(stream.fileno())
++    return result
+diff --git a/src/prime_rl/inference/request_consistency.py b/src/prime_rl/inference/request_consistency.py
+index 77a3c2e..cd0fd6a 100644
+--- a/src/prime_rl/inference/request_consistency.py
++++ b/src/prime_rl/inference/request_consistency.py
+@@ -1,6 +1,7 @@
+ """Native serving adapters for the opt-in complete-request reload contract."""
+ 
+ import json
++import os
+ from dataclasses import asdict
+ from pathlib import Path
+ 
+@@ -8,6 +9,7 @@ from prime_rl.utils.request_consistency import ReloadRequest
+ from prime_rl.utils.rl_observation import (
+     audit,
+     checkpoint_manifest,
++    digest,
+     emit,
+     require_request_consistency_observation,
+     unchanged_manifest,
+@@ -147,23 +149,62 @@ class VllmReloadPort:
+     def __init__(self, engine, owner):
+         self.engine = engine
+         self.owner = owner
++        self.exact_readback_dir = os.environ.get("PRIME_RL_EXACT_WEIGHT_READBACK_DIR")
++        self.exact_reload_artifact = os.environ.get("PRIME_RL_EXACT_RELOAD_ARTIFACT_KIND", "filesystem_broadcast")
++        if self.exact_readback_dir and self.exact_reload_artifact not in {"filesystem_broadcast", "hf_export"}:
++            raise ValueError("Exact readback requires an explicit supported artifact kind")
+ 
+     async def initialize(self):
+         require_request_consistency_observation()
+         states = await self.engine.collective_rpc("request_consistency_bind", args=(self.owner,))
+         validate_worker_states(states, generation=0, owner=self.owner)
+         self._require_empty_frontend()
++        exact = None
++        if self.exact_readback_dir:
++            await self.fence()
++            exact = await self._exact_readback(states, "released_parent_upcast", "hf_export")
++            await self.engine.resume_generation()
+         observed = await self._observed_workers(states)
+         self.previous_reload_receipt = audit(
+             lambda: emit(
+                 "request_consistency_initialized",
++                _durable=exact is not None,
+                 weight_update_consistency="request_drain",
+                 engine_id=self.owner,
+                 workers=states,
+                 observed_workers=observed,
++                exact_weight_readback=exact,
+             )
+         )
+ 
++    async def _exact_readback(self, states, scope, artifact_kind):
++        if len(states) != 1:
++            raise ValueError("Exact weight readback requires TP1")
++        self._require_empty_frontend()
++        state = states[0]
++        output = str(Path(self.exact_readback_dir) / self.owner / f"generation-{state['generation']}")
++        reports = await self.engine.collective_rpc(
++            "request_consistency_exact_readback", args=(state, scope, output, artifact_kind)
++        )
++        if (
++            len(reports) != 1
++            or reports[0]["status"] != "passed"
++            or reports[0]["before"] != state
++            or reports[0]["after"] != state
++            or reports[0]["scope"] != scope
++            or reports[0]["artifact_kind"] != artifact_kind
++        ):
++            raise ValueError("Exact weight readback does not bind the completed load")
++        self._require_empty_frontend()
++        return {
++            "report": str(Path(output) / "report.json"),
++            "report_content_sha256": digest(reports[0]),
++            "scope": scope,
++            "artifact_kind": artifact_kind,
++            "generation": state["generation"],
++            "checkpoint_sha256": state["checkpoint_sha256"],
++        }
++
+     async def _observed_workers(self, physical):
+         observed = await self.engine.collective_rpc("rl_observation_state")
+         if validate_workers(observed) != len(physical):
+@@ -229,11 +270,17 @@ class VllmReloadPort:
+             states, generation=request.expected_generation + 1, request=request, owner=self.owner
+         )
+         observed = await self._observed_workers(states)
++        exact = (
++            await self._exact_readback(states, "post_update_fp32", self.exact_reload_artifact)
++            if self.exact_readback_dir
++            else None
++        )
+         self.completed_load = {
+             "request": asdict(request),
+             "workers": states,
+             "observed_workers": observed,
+             "generation": generation,
++            "exact_weight_readback": exact,
+         }
+         return generation
+ 
+diff --git a/src/prime_rl/inference/vllm/worker/filesystem.py b/src/prime_rl/inference/vllm/worker/filesystem.py
+index e4aa647..669e293 100644
+--- a/src/prime_rl/inference/vllm/worker/filesystem.py
++++ b/src/prime_rl/inference/vllm/worker/filesystem.py
+@@ -51,13 +51,30 @@ class FileSystemWeightUpdateWorker(Worker):
+ 
+     def request_consistent_update_weights(self, payload: dict, owner: str) -> dict:
+         from prime_rl.inference.request_consistency import reload_worker
++        from prime_rl.utils.exact_weight_readback import weight_lock
+ 
+-        return reload_worker(self, payload, owner)
++        with weight_lock(self):
++            return reload_worker(self, payload, owner)
++
++    def request_consistency_exact_readback(
++        self, expected: dict, scope: str, output_dir: str, artifact_kind: str
++    ) -> dict:
++        from prime_rl.inference.exact_weight_readback import readback_worker
++
++        return readback_worker(self, expected, scope, output_dir, artifact_kind)
+ 
+     def update_weights_from_path(
+         self, weight_path: str, capture_phase: str | None = None, load_nonce: str | None = None
+     ) -> dict | None:
+         """Update weights from a specified path in shared filesystem containing a HF-compatible checkpoint."""
++        from prime_rl.utils.exact_weight_readback import physical_reload
++
++        with physical_reload(self):
++            return self._update_weights_from_path(weight_path, capture_phase, load_nonce)
++
++    def _update_weights_from_path(
++        self, weight_path: str, capture_phase: str | None = None, load_nonce: str | None = None
++    ) -> dict | None:
+         worker_invalidate_capture(self)
+         capture = worker_load_start(weight_path, capture_phase, load_nonce)
+         # Get vLLM model runner and model
+diff --git a/src/prime_rl/utils/exact_weight_readback.py b/src/prime_rl/utils/exact_weight_readback.py
+new file mode 100644
+index 0000000..0d6af6d
+--- /dev/null
++++ b/src/prime_rl/utils/exact_weight_readback.py
+@@ -0,0 +1,280 @@
++"""Complete TP1 dense-Qwen3 resident-weight comparison, independent of vLLM imports."""
++
++import hashlib
++import json
++import math
++import sys
++import threading
++from contextlib import contextmanager
++from pathlib import Path
++
++import torch
++from safetensors import safe_open
++
++from prime_rl.utils.rl_observation import checkpoint_manifest, digest
++
++CHUNK_BYTES = 8 * 1024 * 1024
++VOCAB_NAMES = {"model.embed_tokens.weight", "lm_head.weight"}
++
++
++def require(condition, message):
++    if not condition:
++        raise ValueError("Exact weight readback: " + message)
++
++
++def weight_lock(worker):
++    # Worker RPCs may run on different threads; setdefault retains one shared lock.
++    return worker.__dict__.setdefault("_prime_weight_lock", threading.RLock())
++
++
++def validate_load_binding(before, expected, physical, scope):
++    require(
++        before == expected and before.get("owner") is not None and before.get("complete") is True,
++        "physical request-drain state differs",
++    )
++    require(type(before.get("generation")) is int and before["generation"] >= 0, "invalid physical generation")
++    require(
++        scope == ("released_parent_upcast" if before["generation"] == 0 else "post_update_fp32"),
++        "source scope differs from the physical generation",
++    )
++    require(physical == {"generation": before["generation"], "complete": True}, "untracked or incomplete physical load")
++
++
++@contextmanager
++def physical_reload(worker):
++    """Invalidate before any load; failure can never resurrect an earlier receipt."""
++    with weight_lock(worker):
++        previous = worker.__dict__.get("_prime_physical_load", {"generation": 0, "complete": True})
++        state = {"generation": previous["generation"] + 1, "complete": False}
++        worker._prime_physical_load = state
++        yield
++        worker._prime_physical_load = {**state, "complete": True}
++
++
++def qwen3_schema(config):
++    """Declare supported HF checkpoint names/shapes without inferring missing weights."""
++    require(
++        config.get("model_type") == "qwen3" and config.get("architectures") == ["Qwen3ForCausalLM"],
++        "expected dense Qwen3ForCausalLM",
++    )
++    require(
++        not config.get("tie_word_embeddings", False) and not config.get("attention_bias", False),
++        "tied weights and attention biases are unsupported",
++    )
++    require(
++        not any(config.get(key, 0) for key in ("num_experts", "num_local_experts", "n_routed_experts")),
++        "MoE weights are unsupported",
++    )
++    fields = (
++        "hidden_size",
++        "intermediate_size",
++        "num_hidden_layers",
++        "num_attention_heads",
++        "num_key_value_heads",
++        "head_dim",
++        "vocab_size",
++    )
++    require(
++        all(type(config.get(key)) is int and config[key] > 0 for key in fields), "missing positive model dimensions"
++    )
++    h, m, layers, heads, kv, d, vocab = (config[key] for key in fields)
++    result = {"model.embed_tokens.weight": [vocab, h], "model.norm.weight": [h], "lm_head.weight": [vocab, h]}
++    per_layer = {
++        "input_layernorm.weight": [h],
++        "post_attention_layernorm.weight": [h],
++        "self_attn.q_proj.weight": [heads * d, h],
++        "self_attn.k_proj.weight": [kv * d, h],
++        "self_attn.v_proj.weight": [kv * d, h],
++        "self_attn.o_proj.weight": [h, heads * d],
++        "self_attn.q_norm.weight": [d],
++        "self_attn.k_norm.weight": [d],
++        "mlp.gate_proj.weight": [m, h],
++        "mlp.up_proj.weight": [m, h],
++        "mlp.down_proj.weight": [h, m],
++    }
++    for layer in range(layers):
++        result.update({f"model.layers.{layer}.{key}": shape for key, shape in per_layer.items()})
++    return result
++
++
++def tensor_identity(tensor):
++    return (id(tensor), tensor.data_ptr(), tensor._version, tuple(tensor.shape), tensor.stride(), str(tensor.dtype))
++
++
++def raw_bytes(tensor):
++    require(tensor.is_contiguous(), "noncontiguous chunk")
++    return tensor.view(torch.uint8).numpy().tobytes()
++
++
++def compare_weights(
++    checkpoint,
++    tensors,
++    *,
++    scope,
++    padding,
++    chunk_bytes=CHUNK_BYTES,
++    artifact_kind="hf_export",
++    model_config=None,
++):
++    """Compare all source elements plus declared zero vocabulary padding in bounded chunks.
++
++    Caller holds the physical-load lock and has paused the engine. A second full
++    resident pass and tensor versions also catch in-place writes during traversal.
++    Nonpersistent derived buffers are outside the checkpoint-weight population.
++    """
++    require(sys.byteorder == "little", "only little-endian FP32 byte representation is supported")
++    require(scope in {"released_parent_upcast", "post_update_fp32"}, "unknown source scope")
++    require(artifact_kind in {"hf_export", "filesystem_broadcast"}, "unknown artifact kind")
++    require(scope != "released_parent_upcast" or artifact_kind == "hf_export", "parent requires an HF artifact")
++    require(type(chunk_bytes) is int and chunk_bytes >= 4, "invalid chunk size")
++    root = Path(checkpoint).resolve()
++    require(
++        not any(root.glob("*.pt")) and not any(root.glob("*.bin")) and not any(root.glob("*.pth")),
++        "torch payloads need a supported streaming reader",
++    )
++    before = checkpoint_manifest(root)
++    stable = None
++    if artifact_kind == "filesystem_broadcast":
++        require(model_config is not None, "broadcast needs the actual runtime model schema")
++        require(not (root / "config.json").exists(), "broadcast must not masquerade as an HF export")
++        marker = root / "STABLE"
++        stamp = marker.stat()
++        stable = {
++            "bytes": marker.read_bytes().hex(),
++            "stat": [stamp.st_dev, stamp.st_ino, stamp.st_size, stamp.st_mtime_ns, stamp.st_ctime_ns],
++        }
++        config = model_config
++    else:
++        config = json.loads((root / "config.json").read_text())
++    if scope == "post_update_fp32" and artifact_kind == "hf_export":
++        declared = [config[key] for key in ("torch_dtype", "dtype") if key in config]
++        require(declared and all(value == "float32" for value in declared), "post-update metadata is not FP32")
++    expected = qwen3_schema(config)
++    if model_config is not None:
++        require(expected == qwen3_schema(model_config), "source and actual model schemas differ")
++    require(set(tensors) == set(expected), "resident name population differs from dense Qwen3 schema")
++    require(set(padding) <= VOCAB_NAMES, "padding only supports named vocabulary tensors")
++    locations, dtypes = {}, {}
++    for shard in sorted(root.glob("*.safetensors")):
++        with safe_open(shard, framework="pt", device="cpu") as source:
++            for name in source.keys():
++                require(name not in locations, "duplicate checkpoint tensor " + name)
++                require(name in expected, "unexpected checkpoint tensor " + name)
++                view = source.get_slice(name)
++                require(view.get_shape() == expected[name], "checkpoint shape differs for " + name)
++                dtype = view.get_dtype()
++                require(
++                    dtype in ({"BF16", "F32"} if scope == "released_parent_upcast" else {"F32"}),
++                    "source dtype is unsupported for this scope: " + name,
++                )
++                locations[name], dtypes[name] = shard.name, dtype
++    require(set(locations) == set(expected), "checkpoint name population is incomplete")
++    index = root / "model.safetensors.index.json"
++    if index.exists():
++        require(json.loads(index.read_text()).get("weight_map") == locations, "checkpoint index differs")
++    versions = {}
++    for name, tensor in tensors.items():
++        rows = padding.get(name, 0)
++        require(type(rows) is int and rows >= 0, "invalid padding rows")
++        shape = expected[name].copy()
++        shape[0] += rows
++        require(
++            list(tensor.shape) == shape and tensor.dtype == torch.float32 and tensor.is_contiguous(),
++            "resident shape/dtype/layout differs for " + name,
++        )
++        versions[name] = tensor_identity(tensor)
++    records = []
++    for name in sorted(expected):
++        shape = expected[name]
++        row_elements = math.prod(shape[1:])
++        require(row_elements * 4 <= chunk_bytes, "one tensor row exceeds chunk budget")
++        rows_per_chunk = max(1, chunk_bytes // (4 * row_elements))
++        source_raw, expected_fp32, resident_fp32 = (hashlib.sha256() for _ in range(3))
++        tensor = tensors[name]
++        with safe_open(root / locations[name], framework="pt", device="cpu") as source:
++            view = source.get_slice(name)
++            for start in range(0, shape[0], rows_per_chunk):
++                end = min(shape[0], start + rows_per_chunk)
++                value = view[start:end]
++                wanted = value.to(torch.float32)
++                actual = tensor[start:end].detach().cpu()
++                require(
++                    torch.isfinite(wanted).all().item() and torch.isfinite(actual).all().item(),
++                    "nonfinite tensor " + name,
++                )
++                wanted_bytes, actual_bytes = raw_bytes(wanted), raw_bytes(actual)
++                require(wanted_bytes == actual_bytes, f"FP32 bytes differ for {name} rows {start}:{end}")
++                source_raw.update(raw_bytes(value))
++                expected_fp32.update(wanted_bytes)
++                resident_fp32.update(actual_bytes)
++        padded = hashlib.sha256()
++        for start in range(shape[0], tensor.shape[0], rows_per_chunk):
++            actual = tensor[start : start + rows_per_chunk].detach().cpu()
++            content = raw_bytes(actual)
++            require(content == bytes(len(content)), "nonzero vocabulary padding for " + name)
++            padded.update(content)
++        records.append(
++            {
++                "name": name,
++                "resident_name": name,
++                "shape": shape,
++                "resident_shape": list(tensor.shape),
++                "elements": math.prod(shape),
++                "source_dtype": dtypes[name],
++                "resident_dtype": "F32",
++                "source_sha256": source_raw.hexdigest(),
++                "expected_fp32_sha256": expected_fp32.hexdigest(),
++                "resident_fp32_sha256": resident_fp32.hexdigest(),
++                "padding_rows": padding.get(name, 0),
++                "padding_bytes": padding.get(name, 0) * row_elements * 4,
++                "padding_sha256": padded.hexdigest(),
++                "mapping": "identical HF name; TP1 contiguous rows; trailing vocabulary rows are positive FP32 zero",
++            }
++        )
++    for row in records:
++        tensor = tensors[row["name"]]
++        require(tensor_identity(tensor) == versions[row["name"]], "resident tensor identity/version changed")
++        sha = hashlib.sha256()
++        flat = tensor.detach().view(-1)
++        limit = row["elements"]
++        for start in range(0, limit, chunk_bytes // 4):
++            sha.update(raw_bytes(flat[start : min(limit, start + chunk_bytes // 4)].cpu()))
++        require(sha.hexdigest() == row["resident_fp32_sha256"], "resident tensor changed during readback")
++        padded = hashlib.sha256()
++        for start in range(limit, flat.numel(), chunk_bytes // 4):
++            padded.update(raw_bytes(flat[start : start + chunk_bytes // 4].cpu()))
++        require(padded.hexdigest() == row["padding_sha256"], "resident padding changed during readback")
++        require(tensor_identity(tensor) == versions[row["name"]], "resident tensor mutated during second pass")
++    require(checkpoint_manifest(root) == before, "checkpoint changed during readback")
++    if stable is not None:
++        stamp = marker.stat()
++        require(
++            stable
++            == {
++                "bytes": marker.read_bytes().hex(),
++                "stat": [stamp.st_dev, stamp.st_ino, stamp.st_size, stamp.st_mtime_ns, stamp.st_ctime_ns],
++            },
++            "broadcast STABLE marker changed",
++        )
++    return {
++        "schema_version": 1,
++        "status": "passed",
++        "scope": scope,
++        "artifact_kind": artifact_kind,
++        "checkpoint": before,
++        "stable_marker": stable,
++        "model_config_sha256": digest(config),
++        "expected_tensor_schema": expected,
++        "comparison_dtype": "float32",
++        "conversion": "exact BF16-to-FP32 upcast or FP32 identity"
++        if scope == "released_parent_upcast"
++        else "FP32 identity only",
++        "tensor_count": len(records),
++        "elements": sum(row["elements"] for row in records),
++        "fp32_bytes": sum(row["elements"] * 4 for row in records),
++        "padding_bytes": sum(row["padding_bytes"] for row in records),
++        "chunk_bytes": chunk_bytes,
++        "tensor_records_sha256": digest(records),
++        "tensors": records,
++        "population": "all persistent checkpoint weights; nonpersistent derived buffers excluded",
++    }
+diff --git a/tests/unit/inference/test_request_consistency_integration.py b/tests/unit/inference/test_request_consistency_integration.py
+index 1c5d89e..232dbe6 100644
+--- a/tests/unit/inference/test_request_consistency_integration.py
++++ b/tests/unit/inference/test_request_consistency_integration.py
+@@ -307,6 +307,83 @@ def test_actual_port_orders_fence_load_reset_and_never_resumes_failed_reset(tmp_
+     asyncio.run(run())
+ 
+ 
++@pytest.mark.parametrize("fail_readback", [False, True])
++def test_exact_readback_is_fenced_and_failure_prevents_resume(tmp_path, monkeypatch, fail_readback):
++    monkeypatch.setenv("PRIME_RL_EXACT_WEIGHT_READBACK_DIR", str(tmp_path / "readback"))
++
++    async def run():
++        value = worker(checkpoint(tmp_path, "base", b"base"))
++        target = checkpoint(tmp_path, "target", b"target")
++        events = []
++
++        class Engine:
++            output_processor = NS(request_states={})
++            paused = False
++
++            async def collective_rpc(self, method, args=()):
++                if method == "request_consistency_bind":
++                    return [bind_worker(value, *args)]
++                if method == "rl_observation_state":
++                    return [obs.worker_state(value)]
++                if method == "request_consistency_exact_readback":
++                    expected, scope, output, kind = args
++                    assert self.paused
++                    assert expected == worker_consistency_state(value)
++                    assert output.endswith(f"frontend/generation-{expected['generation']}")
++                    if expected["generation"] == 0:
++                        assert scope == "released_parent_upcast" and kind == "hf_export"
++                    else:
++                        assert scope == "post_update_fp32" and kind == "filesystem_broadcast"
++                        if fail_readback:
++                            raise ValueError("FP32 bytes differ")
++                    events.append("readback")
++                    return [
++                        {
++                            "status": "passed",
++                            "before": expected,
++                            "after": expected,
++                            "scope": scope,
++                            "artifact_kind": kind,
++                        }
++                    ]
++                assert self.paused
++                events.append("load")
++                return [reload_worker(value, *args)]
++
++            async def pause_generation(self, **kwargs):
++                self.paused = True
++                events.append("fence")
++
++            async def reset_prefix_cache(self, **kwargs):
++                events.append("reset")
++                return True
++
++            async def resume_generation(self):
++                self.paused = False
++                events.append("resume")
++
++        engine = Engine()
++        port = VllmReloadPort(engine, "frontend")
++        await port.initialize()
++        assert events == ["fence", "readback", "resume"]
++        initial = obs.read_journals(tmp_path / "observations")
++        linked = next(row for row in initial if row["event"] == "request_consistency_initialized")
++        assert linked["payload"]["exact_weight_readback"]["scope"] == "released_parent_upcast"
++        events.clear()
++        gate = RequestConsistency(port, 1)
++        request = ReloadRequest("load", str(target), obs.checkpoint_manifest(target)["content_sha256"], 1, 0)
++        if fail_readback:
++            with pytest.raises(ConsistencyPoisoned, match="FP32 bytes differ"):
++                await gate.reload(request)
++            assert events == ["fence", "load"] and engine.paused
++        else:
++            assert (await gate.reload(request))["status"] == "completed"
++            assert events == ["fence", "load", "readback", "reset", "resume"]
++            assert port.completed_load["exact_weight_readback"]["scope"] == "post_update_fp32"
++
++    asyncio.run(run())
++
++
+ @pytest.mark.parametrize("failure", ["schema", "fence", "load", "reset", "resume", "completion_record"])
+ @pytest.mark.parametrize("successful_reload", [False, True])
+ def test_durable_api_poison_rejects_interval_even_without_requests_or_physical_loads(
+diff --git a/tests/unit/test_exact_weight_readback.py b/tests/unit/test_exact_weight_readback.py
+new file mode 100644
+index 0000000..217ee5f
+--- /dev/null
++++ b/tests/unit/test_exact_weight_readback.py
+@@ -0,0 +1,247 @@
++"""Complete CPU weight populations, including differences missed by scalar samples."""
++
++import json
++import threading
++from types import SimpleNamespace
++
++import pytest
++import torch
++from safetensors.torch import save_file
++
++from prime_rl.utils import exact_weight_readback as readback
++
++
++@pytest.fixture
++def weights(tmp_path):
++    config = {
++        "model_type": "qwen3",
++        "architectures": ["Qwen3ForCausalLM"],
++        "hidden_size": 8,
++        "intermediate_size": 16,
++        "num_hidden_layers": 2,
++        "num_attention_heads": 2,
++        "num_key_value_heads": 1,
++        "head_dim": 4,
++        "vocab_size": 19,
++        "tie_word_embeddings": False,
++        "torch_dtype": "float32",
++    }
++    (tmp_path / "config.json").write_text(json.dumps(config))
++    tensors = {
++        name: (torch.arange(torch.tensor(shape).prod().item(), dtype=torch.float32).reshape(shape) % 16 + 1) / 8
++        for name, shape in readback.qwen3_schema(config).items()
++    }
++    save_file(tensors, tmp_path / "model.safetensors")
++    return tmp_path, tensors
++
++
++def compare(weights, **kwargs):
++    path, tensors = weights
++    return readback.compare_weights(path, tensors, scope="post_update_fp32", padding={}, chunk_bytes=128, **kwargs)
++
++
++def test_all_names_elements_hashes_and_chunk_bounds(weights):
++    report = compare(weights)
++    assert report["status"] == "passed" and report["scope"] == "post_update_fp32"
++    assert report["tensor_count"] == len(weights[1]) == 25
++    assert report["elements"] == sum(value.numel() for value in weights[1].values())
++    assert report["fp32_bytes"] == report["elements"] * 4
++    assert all(
++        row["expected_fp32_sha256"] == row["resident_fp32_sha256"] == row["source_sha256"] for row in report["tensors"]
++    )
++
++
++def test_sub_bf16_difference_outside_previous_seventeen_samples(weights):
++    tensor = weights[1]["model.embed_tokens.weight"]
++    index = next(i for i in range(tensor.numel()) if i not in {j * (tensor.numel() - 1) // 16 for j in range(17)})
++    original = tensor.flatten()[index].clone()
++    tensor.flatten()[index] += 2**-20
++    assert tensor.flatten()[index].bfloat16() == original.bfloat16()
++    with pytest.raises(ValueError, match="FP32 bytes differ"):
++        compare(weights)
++
++
++def test_parent_bf16_exact_upcast_is_separate_scope(weights):
++    path, tensors = weights
++    save_file({name: value.bfloat16() for name, value in tensors.items()}, path / "model.safetensors")
++    report = readback.compare_weights(path, tensors, scope="released_parent_upcast", padding={})
++    assert {row["source_dtype"] for row in report["tensors"]} == {"BF16"}
++    with pytest.raises(ValueError, match="source dtype"):
++        compare(weights)
++
++
++@pytest.mark.parametrize("change", ["missing_source", "missing_resident", "renamed_source", "extra_resident"])
++def test_exact_name_population(weights, change):
++    path, tensors = weights
++    source = {name: value.clone() for name, value in tensors.items()}
++    name = "model.layers.0.self_attn.q_proj.weight"
++    if change == "missing_source":
++        source.pop(name)
++    elif change == "missing_resident":
++        tensors.pop(name)
++    elif change == "renamed_source":
++        source[name + ".typo"] = source.pop(name)
++    else:
++        tensors["unexpected"] = torch.ones(1)
++    save_file(source, path / "model.safetensors")
++    with pytest.raises(ValueError, match="population|unexpected"):
++        compare(weights)
++
++
++def test_missing_tensor_in_both_populations_is_not_accepted(weights):
++    path, tensors = weights
++    tensors.pop("model.layers.1.mlp.down_proj.weight")
++    save_file(tensors, path / "model.safetensors")
++    with pytest.raises(ValueError, match="population"):
++        compare(weights)
++
++
++@pytest.mark.parametrize("corruption", [None, "nonzero", "negative_zero", "unrecognized", "wrong_rows"])
++def test_explicit_vocab_padding(weights, corruption):
++    path, tensors = weights
++    name = "lm_head.weight"
++    tensors[name] = torch.cat([tensors[name], torch.zeros(3, 8)])
++    padding = {name: 3}
++    if corruption == "nonzero":
++        tensors[name][-1, -1] = 2**-20
++    elif corruption == "negative_zero":
++        tensors[name][-1, -1] = -0.0
++    elif corruption == "unrecognized":
++        padding = {"model.norm.weight": 3}
++    elif corruption == "wrong_rows":
++        padding[name] = 2
++    if corruption is None:
++        report = readback.compare_weights(path, tensors, scope="post_update_fp32", padding=padding, chunk_bytes=128)
++        assert report["padding_bytes"] == 3 * 8 * 4
++    else:
++        with pytest.raises(ValueError, match="padding|shape"):
++            readback.compare_weights(path, tensors, scope="post_update_fp32", padding=padding)
++
++
++@pytest.mark.parametrize("value", [float("inf"), float("nan"), -0.0])
++def test_byte_identity_and_finiteness(weights, value):
++    path, tensors = weights
++    name = "model.norm.weight"
++    tensors[name][0] = 0.0
++    save_file(tensors, path / "model.safetensors")
++    tensors[name][0] = value
++    with pytest.raises(ValueError, match="nonfinite|FP32 bytes differ"):
++        compare(weights)
++
++
++def test_metadata_does_not_allow_a_bf16_roundtrip(weights):
++    path, _ = weights
++    config = json.loads((path / "config.json").read_text())
++    config["dtype"] = "bfloat16"
++    (path / "config.json").write_text(json.dumps(config))
++    with pytest.raises(ValueError, match="metadata"):
++        compare(weights)
++
++
++def test_native_broadcast_without_invented_config(weights):
++    path, tensors = weights
++    config = json.loads((path / "config.json").read_text())
++    (path / "config.json").unlink()
++    (path / "STABLE").touch()
++    report = readback.compare_weights(
++        path,
++        tensors,
++        scope="post_update_fp32",
++        padding={},
++        artifact_kind="filesystem_broadcast",
++        model_config=config,
++    )
++    assert report["artifact_kind"] == "filesystem_broadcast"
++    assert report["comparison_dtype"] == "float32"
++    assert "config.json" not in report["checkpoint"]["files"]
++    with pytest.raises(ValueError, match="runtime model schema"):
++        readback.compare_weights(
++            path,
++            tensors,
++            scope="post_update_fp32",
++            padding={},
++            artifact_kind="filesystem_broadcast",
++        )
++
++
++@pytest.mark.parametrize("mutation", ["owner", "generation", "incomplete", "physical", "parent_scope"])
++def test_load_identity_and_parent_scope_cannot_be_reused(mutation):
++    expected = {"owner": "engine", "generation": 1, "complete": True, "checkpoint_sha256": "a" * 64}
++    before, physical, scope = dict(expected), {"generation": 1, "complete": True}, "post_update_fp32"
++    if mutation == "owner":
++        before["owner"] = "another engine"
++    elif mutation == "generation":
++        before["generation"] = 2
++    elif mutation == "incomplete":
++        before["complete"] = False
++    elif mutation == "physical":
++        physical["generation"] = 3
++    else:
++        scope = "released_parent_upcast"
++    with pytest.raises(ValueError, match="state|generation|physical load"):
++        readback.validate_load_binding(before, expected, physical, scope)
++
++
++def test_chunk_iteration_detects_inplace_change(weights, monkeypatch):
++    original = readback.raw_bytes
++    count = 0
++
++    def change_after_scan(tensor):
++        nonlocal count
++        count += 1
++        if count == 12:
++            weights[1]["lm_head.weight"][0, 0] += 2**-20
++        return original(tensor)
++
++    monkeypatch.setattr(readback, "raw_bytes", change_after_scan)
++    with pytest.raises(ValueError, match="changed|differs"):
++        compare(weights)
++
++
++def test_source_identity_changes_during_scan(weights, monkeypatch):
++    original = readback.raw_bytes
++    changed = False
++
++    def change_metadata(tensor):
++        nonlocal changed
++        if not changed:
++            changed = True
++            path = weights[0] / "config.json"
++            path.write_text(path.read_text() + "\n")
++        return original(tensor)
++
++    monkeypatch.setattr(readback, "raw_bytes", change_metadata)
++    with pytest.raises(ValueError, match="checkpoint changed"):
++        compare(weights)
++
++
++def test_failed_physical_load_is_never_complete_and_generation_is_monotonic():
++    worker = SimpleNamespace()
++    with pytest.raises(RuntimeError, match="partial"):
++        with readback.physical_reload(worker):
++            assert worker._prime_physical_load == {"generation": 1, "complete": False}
++            raise RuntimeError("partial load")
++    assert worker._prime_physical_load == {"generation": 1, "complete": False}
++    with readback.physical_reload(worker):
++        assert worker._prime_physical_load == {"generation": 2, "complete": False}
++    assert worker._prime_physical_load == {"generation": 2, "complete": True}
++
++
++def test_readback_lock_excludes_a_physical_load():
++    worker = SimpleNamespace()
++    entered = threading.Event()
++    finished = threading.Event()
++
++    def load():
++        entered.set()
++        with readback.physical_reload(worker):
++            finished.set()
++
++    with readback.weight_lock(worker):
++        thread = threading.Thread(target=load)
++        thread.start()
++        assert entered.wait(1)
++        assert not finished.wait(0.02)
++        assert not hasattr(worker, "_prime_physical_load")
++    thread.join(1)
++    assert finished.is_set() and not thread.is_alive()

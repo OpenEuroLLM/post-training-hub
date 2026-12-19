@@ -28,6 +28,10 @@ post-update reload and successful RL execution remain unqualified. Before callin
 this a numerical baseline, retain an in-worker IEEE arithmetic check and exact
 post-update weight readback alongside the original parity results.
 
+The additive [complete sampler readback](EXACT_SAMPLER_READBACK.md) now covers
+initial parent loading and fenced FP32 updates. Its CPU review is complete;
+actual GPU readback remains pending.
+
 After a successful native terminal result, the [postrun adapter](POSTRUN.md)
 hands the selected checkpoint to the native auditor and evaluator. Missing
 shutdown evidence or a failed audit blocks that handoff. Artifact validation,

@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "base_pin": "FP32_REFERENCE_PIN.json",
+  "base_commit": "c577fb06499fc5accf87606d2cfdc8f7b49cda55",
+  "native_commit": "6d3c9f2586736d3355267925fc67e3e15d0180cd",
+  "native_tree": "9b29b70f5c3c69900ce62cd52824ab9c12bf386e",
+  "patch": "exact-sampler-readback.patch",
+  "patch_sha256": "5f99d7c83e0a91d0f84f66ce1d33f69a1bc59358a8839ec331b6bbaf9e8b297b",
+  "changed_files_sha256": {
+    "scripts/parity_diagnostics/READBACK.md": "e3e6bd25334ae835558994fd5cb088a4957ac38157d9b6b1e45eee6dbfb6e384",
+    "skills/training/start-run/SKILL.md": "0790a5f290d7a6830d28604dfd089dcd788caf113dd14f11d725a3689be87936",
+    "src/prime_rl/inference/exact_weight_readback.py": "7669383d2ca64ce308a8d77ac24d10e750c5742f0d3cd57a2069869668d2014e",
+    "src/prime_rl/inference/request_consistency.py": "256648ff97ac7dcd73d531cc93b2c8802ba08060cd5cd2abaf2f62da0a74931a",
+    "src/prime_rl/inference/vllm/worker/filesystem.py": "54b91e56882d9cb00836ec6c70b405b3c7a6b31734a97bad9186f9556cfc7fdf",
+    "src/prime_rl/utils/exact_weight_readback.py": "977e66ded8763f1baf28fe728bf715ca211ce8378f5021c41a73570c552b0289",
+    "tests/unit/inference/test_request_consistency_integration.py": "45dc50061b46c96df89e2d80b0617a49ea9e1a81db6611f7b1fd14a7527dd94f",
+    "tests/unit/test_exact_weight_readback.py": "c12b8835104a92fd492597c45142d390d7bf34654164c695b4b2d6b47417dfe3"
+  },
+  "scope": "Complete FP32 resident checkpoint-weight readback under the existing request-drain fence. TP1/DP1/PP1 untied, unbiased dense Qwen3 with preserved HF names and explicit zero vocabulary padding.",
+  "validation": {
+    "combined_cpu_tests_passed": 512,
+    "component_counts_overlap": true,
+    "junit_sha256": "bed90af4ed0e17853f5fed3a94d32ebd8992b2913894f94e511424f20103a4d8",
+    "focused_independent_repository_tests_passed": 104,
+    "independent_real_hf_cases_passed": 41,
+    "independent_cpu_worker_boundary_cases_passed": 11,
+    "independent_review_sha256": "55fb519098bca4f1c285ccbf11f196b94243c5910511cd76607df29ccea18314",
+    "independent_worker_boundary_review_sha256": "58da8d2b36d688b1c3e5fba3594750e1e863561498b7a2cda69585f4a78e150e",
+    "review_text_sha256": "9bc4885d6b23f4a4c5b4cc60e72deffbf195f9cbd7bb6b9ea457df19ccaf2dca",
+    "exact_tree_reconstructed": true,
+    "ruff_check_passed": true,
+    "ruff_format_passed": true
+  },
+  "contract": {
+    "initial_parent": "Generation zero permits exact BF16 upcast or FP32 identity.",
+    "reload": "Later generations require FP32 source/resident bytes, complete population, source stability and physical-load identity.",
+    "broadcast": "Existing safetensors plus STABLE; architecture comes from actual model. No invented config.json.",
+    "final_export": "Typed native artifact audit, followed by a fresh sampler lifetime and explicit generation-one hf_export reload with final update number.",
+    "report_identity": "Canonical report_content_sha256 differs from formatted-file byte SHA256.",
+    "excluded": "Nonpersistent derived buffers, tied/bias/renamed/partitioned layouts, other model families."
+  },
+  "remaining": [
+    "Execute GPU arithmetic and fixed/reloaded/rollout parity at unchanged limits.",
+    "Integrate fresh final reload between audit and evaluation; generation-zero load does not suffice.",
+    "Exercise ordinary RL shutdown, complete readback, final audit and native evaluation on an authorized site."
+  ],
+  "actual_site_execution": false,
+  "gpu_qualified": false,
+  "release_qualified": false,
+  "upstream_pushed": false
+}
