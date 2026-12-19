@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import runpy
+import site
 import subprocess
 import sys
 import tomllib
@@ -104,7 +105,7 @@ def _runtime_files(prefix, interpreter, manifest, stage_directory):
                 cursor += 1
             _need(cursor < len(prefix) and Path(prefix[cursor]).is_absolute(),
                   "The env wrapper supports explicit NAME=value arguments followed by an absolute executable; no env options or shell text.")
-    binds = []
+    binds, homes = [], []
     if Path(prefix[0]).name in {"apptainer", "singularity"}:
         _need(prefix[1:2] == ["exec"], "Use the container exec command.")
         index = 2
@@ -127,14 +128,40 @@ def _runtime_files(prefix, interpreter, manifest, stage_directory):
                         paths = binding.split(":")
                         _need(1 <= len(paths) <= 3 and all(Path(path).is_absolute() for path in paths[:2]), "Use absolute container bind paths.")
                         binds.append((Path(paths[1] if len(paths) > 1 else paths[0]), Path(paths[0])))
+                        if option == "--home":
+                            fresh_home = Path(stage_directory) / "runtime/home"
+                            _need(len(paths) == 2 and Path(paths[0]).resolve() == fresh_home.resolve(),
+                                  "Container --home must explicitly bind this fresh stage's runtime/home to an absolute target.")
+                            homes.append(paths[1])
             index += 1
         _need(index < len(prefix) and Path(prefix[index]).is_absolute(), "Container image needs an explicit absolute path.")
         _owned(prefix[index], manifest)
+        _need(len(homes) == 1, "Container execution requires exactly one explicit fresh --home source:target binding.")
+    _need(all(not token.startswith("PYTHONNOUSERSITE=") or token == "PYTHONNOUSERSITE=1" for token in prefix),
+          "Native interpreter startup requires PYTHONNOUSERSITE=1.")
     _cache_assignments(prefix, stage_directory, binds)
     fresh = Path(stage_directory) / "runtime"
     defaults = [*[key + "=" + str(fresh / "cache" / name) for key, name in _CACHE_NAMES.items()],
                 "HOME=" + str(fresh / "home"), "TMPDIR=" + str(fresh / "tmp")]
     _cache_assignments(defaults, stage_directory, binds)
+    expected = _cache_environment(fresh)
+    if homes:
+        expected["HOME"] = homes[0]
+    expected.update({key: value for token in prefix for key, equal, value in [token.partition("=")]
+                     if equal and key in expected})
+    return expected
+
+
+def _cache_environment(directory):
+    return {**{key: str(directory / "cache" / name) for key, name in _CACHE_NAMES.items()},
+            "HOME": str(directory / "home"), "TMPDIR": str(directory / "tmp"), "VLLM_RPC_BASE_PATH": str(directory / "tmp")}
+
+
+def _offline_uv(prefix):
+    settings = {key: value for token in prefix for key, equal, value in [token.partition("=")] if equal}
+    return settings.get("UV_OFFLINE") == "1" or any("=" not in token and Path(token).name == "uv"
+        and prefix[index + 1:index + 2] == ["run"] and "--offline" in prefix[index + 2:]
+        for index, token in enumerate(prefix))
 
 
 def _cache_assignments(prefix, stage_directory, binds):
@@ -143,7 +170,7 @@ def _cache_assignments(prefix, stage_directory, binds):
         key, equal, value = token.partition("=")
         if equal and key in {*_CACHE_NAMES, "HOME", "TMPDIR", "VLLM_RPC_BASE_PATH"}:
             _need(Path(value).is_absolute(), "Cache/home/tmp overrides must use explicit absolute paths.")
-            if key == "UV_CACHE_DIR" and "--offline" in prefix:
+            if key == "UV_CACHE_DIR" and _offline_uv(prefix):
                 continue  # Explicit shared dependency cache; this is not an immutable-cache claim.
             path = Path(value)
             for target, source in sorted(binds, key=lambda pair: len(str(pair[0])), reverse=True):
@@ -154,7 +181,7 @@ def _cache_assignments(prefix, stage_directory, binds):
             _need(path.resolve().is_relative_to(expected.resolve()), "Runtime cache/home/tmp override escapes this fresh stage: " + key)
 
 
-def _environment(stage, directory, inherited, simulation):
+def _environment(stage, directory, inherited, simulation, *, expected_environment=None):
     assigned = inherited.get("SLURM_STEP_GPUS", "")
     selectors = {key: inherited[key] for key in _SELECTORS if key in inherited}
     scheduled = inherited.get("SLURM_JOB_ID") is not None
@@ -171,13 +198,15 @@ def _environment(stage, directory, inherited, simulation):
     dynamic = {key: value for key, value in inherited.items() if key.startswith("SLURM_") or key in _SELECTORS}
     if stage == "audit":
         dynamic.update({key: "" for key in _SELECTORS})
-    dynamic.update({key: str(directory / "cache" / name) for key, name in _CACHE_NAMES.items()})
-    dynamic.update(HOME=str(directory / "home"), TMPDIR=str(directory / "tmp"), PYTHONDONTWRITEBYTECODE="1", HUB_POSTRUN_INPUTS_SHA256=inherited["HUB_POSTRUN_INPUTS_SHA256"])
+    dynamic.update(_cache_environment(directory))
+    dynamic.update(PYTHONDONTWRITEBYTECODE="1", PYTHONNOUSERSITE="1", HUB_POSTRUN_INPUTS_SHA256=inherited["HUB_POSTRUN_INPUTS_SHA256"])
+    expected = _cache_environment(directory) if expected_environment is None else expected_environment
     environment.update(dynamic)
     for key, value in dynamic.items():
         for prefix in ("APPTAINERENV_", "SINGULARITYENV_"):
-            environment[prefix + key] = value
-    return environment, {"scheduler": {key: value for key, value in dynamic.items() if key.startswith("SLURM_")},
+            if key != "HOME":  # Apptainer owns HOME through its explicit --home bind.
+                environment[prefix + key] = expected.get(key, value)
+    return environment, {"expected_cache_environment": expected, "scheduler": {key: value for key, value in dynamic.items() if key.startswith("SLURM_")},
                          "inherited_selectors": selectors, "forwarded_selectors": {key: dynamic.get(key) for key in _SELECTORS},
                          "device_identity_verified": False}
 
@@ -205,9 +234,36 @@ def _module_origin(name, manifest):
         chain[fullname] = _owned(spec.origin, manifest) if spec.origin is not None else {"namespace": search}
     verify_import_chain(chain, manifest)
     _need(spec.origin is not None, "Native owner needs a regular source module: " + name)
+    stage = {"inspect_optimizer": "audit", "prime_rl.utils.sampler_readback": "readback", "oellm.posttrain_retention": "evaluation"}[name]
+    origins = {name: _owned(spec.origin, manifest)}
+    if stage != "evaluation":
+        script = "checkpoint_audit/audit_tensors.py" if stage == "audit" else "sampler_readback.py"
+        origins["script"] = _owned(Path(manifest["native_source_root"]) / "scripts/parity_diagnostics" / script, manifest)
+    # Reject a different pinned owner before importlib can execute its initializer.
+    verify_owner_origins(stage, origins, chain, manifest)
     actual = importlib.util.find_spec(name)
     _need(actual is not None and actual.origin == spec.origin, "Package initialization changed the selected native owner module.")
     return spec.origin, chain
+
+
+def verify_owner_origins(stage, origins, chain, manifest):
+    native = Path(manifest["native_source_root"])
+    owner = Path(manifest["owner_roots"][stage])
+    module = {"audit": "inspect_optimizer", "readback": "prime_rl.utils.sampler_readback", "evaluation": "oellm.posttrain_retention"}[stage]
+    expected = {module: owner / (module.replace(".", "/") + ".py")}
+    if stage != "evaluation":
+        script = "checkpoint_audit/audit_tensors.py" if stage == "audit" else "sampler_readback.py"
+        expected["script"] = native / "scripts/parity_diagnostics" / script
+    _need(set(origins) == set(expected) and all(Path(origins[name]["path"]).resolve() == path.resolve()
+          for name, path in expected.items()), "Native owner origins differ from the selected decision/evaluator source.")
+    for name, record in chain.items():
+        path = owner / name.replace(".", "/")
+        if "namespace" in record:
+            _need(all(Path(value).resolve() == path.resolve() for value in record["namespace"]),
+                  "Native namespace differs from its selected owner source.")
+        else:
+            target = path.with_suffix(".py") if name == module else path / "__init__.py"
+            _need(Path(record["path"]).resolve() == target.resolve(), "Native package chain mixes selected and unrelated source roots.")
 
 
 def _inside(args, owner, manifest, directory):
@@ -219,16 +275,21 @@ def _inside(args, owner, manifest, directory):
     _need(all(os.environ.get(key) == value for key, value in binding["forwarded_selectors"].items())
           and all(os.environ.get(key) == value for key, value in binding["scheduler"].items()),
           "Container runtime changed an inherited scheduler/device binding.")
+    observed_cache = {key: os.environ.get(key) for key in _cache_environment(directory)}
+    _need(observed_cache == binding["expected_cache_environment"], "Actual inner HOME/cache/tmp differ from the validated stage bindings.")
+    _need(os.environ.get("PYTHONNOUSERSITE") == "1" and site.ENABLE_USER_SITE is not True,
+          "Native interpreter startup must disable user site-packages.")
+    sys.path[0] = str(Path.cwd() if args.stage == "evaluation" else Path(owner[0]).parent)
     origins = {}
     if args.stage == "evaluation":
         origin, chain = _module_origin("oellm.posttrain_retention", manifest)
         origins["oellm.posttrain_retention"] = _owned(origin, manifest)
     else:
         origins["script"] = _owned(owner[0], manifest)
-        sys.path.insert(0, str(Path(owner[0]).parent))
         name = "prime_rl.utils.sampler_readback" if args.stage == "readback" else "inspect_optimizer"
         origin, chain = _module_origin(name, manifest)
         origins[name] = _owned(origin, manifest)
+    verify_owner_origins(args.stage, origins, chain, manifest)
     configured = {}
     if args.stage == "readback":
         config = Path(owner[owner.index("--config") + 1])
@@ -238,9 +299,12 @@ def _inside(args, owner, manifest, directory):
             _need(configured["ROCR_VISIBLE_DEVICES"] == os.environ.get("ROCR_VISIBLE_DEVICES"),
                   "Native configuration cannot replace the scheduler's physical ROCr visibility mask.")
     _save(directory / "runtime.json", {"simulation": manifest["simulation"], "interpreter": str(interpreter), "declared_interpreter": args.interpreter, "interpreter_sha256": _sha(interpreter),
-         "owner_origins": origins, "import_chain": chain, "cache_environment": {key: os.environ.get(key) for key in (*_CACHE_NAMES, "HOME", "TMPDIR", "VLLM_RPC_BASE_PATH")}, "inherited_selectors": {key: os.environ[key] for key in _SELECTORS if key in os.environ},
+         "owner_origins": origins, "import_chain": chain, "user_site_disabled": True, "cache_environment": observed_cache, "inherited_selectors": {key: os.environ[key] for key in _SELECTORS if key in os.environ},
          "native_configured_selectors": configured, "device_identity_verified": False})
-    if args.stage == "evaluation":
+
+
+def _native(stage, owner):
+    if stage == "evaluation":
         sys.argv = owner[1:]
         runpy.run_module("oellm.posttrain_retention", run_name="__main__", alter_sys=True)
     else:
@@ -249,7 +313,7 @@ def _inside(args, owner, manifest, directory):
     return 0
 
 
-def execute(args):
+def execute(args, *, dispatch=True):
     stage = Path(args.stage_directory).resolve()
     _need((args.inside or stage == Path.cwd().resolve()) and stage.name == args.stage and stage.parent.name == "execution", "Run within the fresh assembled stage directory.")
     inputs = stage.parent.parent / "inputs.json"
@@ -258,13 +322,14 @@ def execute(args):
     directory = stage / "runtime"
     argv = args.argv[1:] if args.argv[:1] == ["--"] else args.argv
     if args.inside:
-        return _inside(args, argv, manifest, directory)
+        _inside(args, argv, manifest, directory)
+        return _native(args.stage, argv) if dispatch else argv
     runtime, owner = _split(args.stage, argv)
-    _runtime_files(runtime, args.interpreter, manifest, stage)
+    expected = _runtime_files(runtime, args.interpreter, manifest, stage)
     directory.mkdir()
     for name in ("home", "cache", "tmp"):
         (directory / name).mkdir()
-    environment, binding = _environment(args.stage, directory, os.environ, manifest["simulation"])
+    environment, binding = _environment(args.stage, directory, os.environ, manifest["simulation"], expected_environment=expected)
     bootstrap = [str(Path(__file__).resolve()), "--inside", "--stage", args.stage, "--stage-directory", str(stage),
                  "--interpreter", args.interpreter, "--interpreter-sha256", args.interpreter_sha256, "--", *owner]
     argv = [*runtime, *bootstrap]
@@ -277,10 +342,11 @@ def execute(args):
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:
-        return execute(args)
+        result = execute(args, dispatch=False)
     except (OSError, ValueError, KeyError, IndexError) as exc:
         print(str(exc), file=sys.stderr)
         return 2
+    return _native(args.stage, result) if args.inside else result
 
 
 if __name__ == "__main__":

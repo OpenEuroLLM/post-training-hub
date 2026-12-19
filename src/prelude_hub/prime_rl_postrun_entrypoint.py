@@ -163,7 +163,7 @@ def _runtime(prefix, role):
 
 
 def _verify_runtime(directory, role, interpreter, expected_hash, simulation):
-    from .prime_rl_postrun_runtime import _owned, verify_import_chain
+    from .prime_rl_postrun_runtime import _owned, verify_import_chain, verify_owner_origins
     manifest = json.loads((directory.parent.parent / "inputs.json").read_text())
     report, pin = _json(directory / "runtime/runtime.json")
     completed, exit_pin = _json(directory / "runtime/exit.json")
@@ -173,6 +173,8 @@ def _verify_runtime(directory, role, interpreter, expected_hash, simulation):
           and report.get("interpreter_sha256") == expected_hash.removeprefix("sha256:")
           and report.get("declared_interpreter") == interpreter,
           "Runtime interpreter/source verification is incomplete or refers to another execution.", directory)
+    _need(report.get("cache_environment") == launch["binding"]["expected_cache_environment"]
+          and report.get("user_site_disabled") is True, "Runtime HOME/cache/tmp or user-site proof differs from the launch bindings.", directory)
     required = {"evaluation": {"oellm.posttrain_retention"}, "audit": {"script", "inspect_optimizer"},
                 "readback": {"script", "prime_rl.utils.sampler_readback"}}[role]
     origins = report.get("owner_origins", {})
@@ -183,6 +185,7 @@ def _verify_runtime(directory, role, interpreter, expected_hash, simulation):
     expected_chain = {"evaluation": {"oellm", "oellm.posttrain_retention"}, "audit": {"inspect_optimizer"},
                       "readback": {"prime_rl", "prime_rl.utils", "prime_rl.utils.sampler_readback"}}[role]
     _need(set(chain) == expected_chain, "Runtime import chain omits an owner package.", directory)
+    verify_owner_origins(role, origins, chain, manifest)
     _save(directory / "runtime-verification.json", {"interpreter_source_verified": True, "device_identity_verified": False,
           "simulation": simulation, "report": {"path": str(directory / "runtime/runtime.json"), **pin}})
     return {str(directory / "runtime/runtime.json"): pin, str(directory / "runtime/exit.json"): exit_pin,
@@ -223,13 +226,12 @@ class _CheckedBackend:
                 self.proofs = _verify_runtime(self.directory, self.directory.name, self.interpreter, self.interpreter_sha256, job.simulation)
                 self.pins.update(self.proofs)
                 _verify(self.pins, self.roots)
-        except (HubError, OSError, ValueError, KeyError, TypeError) as exc:
+        except (HubError, OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
             output = self.directory.parent.parent / "postrun"
             _save(output / f"{self.directory.name}-execution.json", receipt)
             if self.terminal is not None:
                 _save(output / f"{self.directory.name}-terminal.json", self.terminal[1])
-            else:
-                _save(self.directory / "failure.json", {"error": str(exc), "backend": receipt.get("backend")})
+            _save(self.directory / "failure.json", {"error": str(exc), "backend": receipt.get("backend")})
             raise
         return receipt
 
@@ -237,6 +239,21 @@ class _CheckedBackend:
         _need(self.terminal is not None and self.terminal[0] == job_id, "Retained terminal belongs to another worker step.")
         _verify(self.pins, self.roots)
         return self.terminal[1]
+
+
+def _owner_roots(source, roots, roles):
+    selected = {}
+    if "audit" in roles:
+        selected["audit"] = str(source / "scripts/parity_diagnostics/checkpoint_audit")
+    for role, name, candidates in (("readback", "prime_rl/utils/sampler_readback.py", [source]),
+                                    ("evaluation", "oellm/posttrain_retention.py", [Path(root) for root in roots])):
+        if role not in roles:
+            continue
+        matches = {str((root / prefix / name.split("/")[0]).resolve()): root / prefix for root in candidates
+                   for prefix in (".", "src") if (root / prefix / name).is_file()}
+        _need(len(matches) == 1, "Select exactly one completely inventoried native owner source for " + role + ".")
+        selected[role] = str(next(iter(matches.values())))
+    return selected
 
 
 def _run_native_postrun(attempt, *, bindings, evaluation_options, output, allocation=None, inference=None):
@@ -302,6 +319,7 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
                 covered = str(path) in pins or any(path.is_relative_to(Path(root))
                     and path.relative_to(Path(root)).as_posix() in inventory for root, inventory in roots.items())
                 _need(covered, "Runtime executable/adapter must have a retained input pin.", path)
+    owner_roots = _owner_roots(source, roots, {role for role in roles if deferred[role] is not None})
     files = _inventory(selected["export"])
     export_files = {name: {**entry, "sha256": entry["sha256"].removeprefix("sha256:")} for name, entry in files.items()}
     model_id = digest({"format": "hf", "files": export_files})
@@ -326,7 +344,7 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
         spec = profile["stages"][role]
         directory = output / "execution" / role
         prefix = tuple(arg.replace("{stage_directory}", str(directory)) for arg in spec["argv_prefix"])
-        job = JobSpec((*prefix, *commands[role]), directory, env={"PYTHONDONTWRITEBYTECODE": "1"}, resources=spec["resources"],
+        job = JobSpec((*prefix, *commands[role]), directory, env={"PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1"}, resources=spec["resources"],
                       timeout_seconds=spec["timeout_seconds"], input_ids=tuple(sorted({entry["sha256"] for entry in pins.values()} | {digest(roots), model_id})),
                       simulation=simulation, log_directory=directory / "logs" if allocation is not None else None)
         _, resources = _bound(replace(job, cwd=site.work_root), site)
@@ -343,7 +361,8 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
     fresh_directory(site.work_root, output)
     manifest = {"kind": "native_prime_postrun_inputs", "simulation": simulation, "classification": "UNQUALIFIED_DIAGNOSTIC",
                 "attempt": str(attempt), "pins": pins, "source_roots": roots, "export_inventory": export_files, "allocation": allocation,
-                "bindings": profile, "evaluation_options": original_options, "adapter_source": controller_pins}
+                "bindings": profile, "evaluation_options": original_options, "adapter_source": controller_pins,
+                "native_source_root": str(source), "owner_roots": owner_roots}
     _save(output / "inputs.json", manifest)
     pins[str(output / "inputs.json")] = file_entry(output / "inputs.json")
     input_id = pins[str(output / "inputs.json")]["sha256"]
@@ -369,6 +388,6 @@ def run_native_postrun(attempt, *, bindings, evaluation_options, output, allocat
     try:
         return _run_native_postrun(attempt, bindings=bindings, evaluation_options=evaluation_options,
                                    output=output, allocation=allocation, inference=inference)
-    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, IndexError) as exc:
         raise HubError("PRIME_POSTRUN_INPUT", f"Cannot assemble retained native postrun: {exc}", str(attempt),
                        "Check the retained control files and operational profile; preserve any reserved output before retrying.") from exc
