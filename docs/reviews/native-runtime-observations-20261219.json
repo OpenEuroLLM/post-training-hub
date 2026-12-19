@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "kind": "native_runtime_observation_review",
+  "date_utc": "2026-12-19",
+  "candidate": {
+    "revision": "eb9d62a408c5ec690387cbe367aa13b7a41c62b0",
+    "files": {
+      "src/prelude_hub/native_runtime_review.py": "94c60743ab468804cbeba8e9f3b229a3c7c311adfb5a2f4c9f7c10ba0b1a7caf",
+      "qualification/environment/review_native.py": "41b0a6f4d9d8d4739e21d3a11b719c5aa1238c282dbe45e9d15c4e600ac51129"
+    }
+  },
+  "scope": "Local review of retained native SFT observation records: consumed collection controls, trace identities, exact scheduler attribution, supported stage envelopes, coverage gaps and separate training outcome. No live cluster access or runtime qualification.",
+  "revisions": {
+    "consumer_author": "554e4ed8c699d2bb888b32e0a1714ac76fb2477b",
+    "consumed_bytes_author": "3460270a7c7bf2d304226edcc670369ed487e14f",
+    "schema_correction_author": "438bfa486ed862af52e72c4f7234b6413a34e65d",
+    "neon_docs_author": "8cca348ebcc076eedf9128c38222262c6ef90417",
+    "consumer_integrated": "1af8e1ed2b989ad14df042ff0c9dd4cec94afaff",
+    "cli_and_trace_field_names": "deaa12c8f0e82f76645f57d035e0bb37f53f141d",
+    "consumed_bytes_integrated": "3d309810ade2908ce2b89b4b0aa251b91694e5bc",
+    "schema_correction_integrated": "6b9e7961d69b61acbda4b6a76cb03dfb855771d2",
+    "usable_observation_label": "eb9d62a408c5ec690387cbe367aa13b7a41c62b0"
+  },
+  "producer_contract": {
+    "revision": "339208268e72b41289832d3da540bc651f51413a",
+    "file": "src/post_training/utils/runtime_observation.py",
+    "sha256": "347d060de9cdac16eeb414ee243c61f9f352e2892b84af096e81562b6ef2c189",
+    "independent_key_closure_sha256": "f53f7cf2f48efa6f2d898fa09477c1993e1a9a289898dea18853ed66bd690946",
+    "scope": "Recognizes schema-1 emission envelopes. Nested model/framework settings remain opaque; presence is not semantic drift validation."
+  },
+  "opus": {
+    "initial": {
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "returned_model": "claude-opus-5-5",
+      "complete": true,
+      "finish_reason": "end_turn",
+      "fresh_conversation": true,
+      "prior_messages_or_memory": false,
+      "tools_enabled": false,
+      "packet_sha256": "c0630029505726b49b5242a139946293cd70be60316b11aa76be4bd0c25902cc",
+      "request_sha256": "e1c17bc207a6a6453bd1c901b21f0c52fe270284348ccc84ab973f832c394d80",
+      "response_sha256": "c99765e3e83ab5e96c8e4aa1bf0f1d2a48c2f834b913dedc8fb232b0bf444542",
+      "review_sha256": "e6441825f36255f0b176ec0477748e425c26e09163e6dece0b1eae7bcc9d2959",
+      "receipt_sha256": "62c6bb4419e54aa47d782e218d40e43e0a3cbb9b6c280c5e54b95a08185e761a",
+      "reviewer_executed_tests": false,
+      "verdict": "withheld_pending_B1",
+      "finding": "Unknown section dictionaries or status values could count as complete observation coverage."
+    },
+    "corrective_followup": {
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "returned_model": "claude-opus-5-5",
+      "complete": true,
+      "finish_reason": "end_turn",
+      "fresh_conversation": true,
+      "prior_messages_or_memory": false,
+      "tools_enabled": false,
+      "packet_sha256": "5c33c32cfaa5edc1795089c4c8023606340eb12c326f16968cb70d1b6a8cf70e",
+      "request_sha256": "93c0c0b6907a3af737e994b74a0a41628ffd5096e40924553007adfd1544f6fc",
+      "response_sha256": "bf7d0102365bbc43b10dacf2f992099e41cc7aa3b070462e3c433cb732b704ae",
+      "review_sha256": "4166758373c93861f5960307c540eb8217d0f9a4f7fb7d086a1cc019a0735e75",
+      "receipt_sha256": "4a558dacd3be600820a8e4437459ba97d350906982abede824b17f300e56207d",
+      "reviewer_executed_tests": false,
+      "verdict": "bounded_local_corrective_acceptance",
+      "finding": "B1 closed; consumed-byte pinning and receipt parse equivalence accepted. No remaining source-backed blocker in the supplied corrective scope."
+    }
+  },
+  "dispositions": {
+    "B1": "Fixed with typed known producer envelopes. Unknown/non-string/missing status and unsupported shapes become explicit incomplete gaps; legitimate unavailable lifecycle states remain recognized emissions. Original withholding preserved.",
+    "control_read_race": "Hashes the exact consumed bytes before parsing. Stable changed-then-restored reads fail the byte pin; native receipt validator output must canonically equal the pinned parse.",
+    "trace_field_names": {
+      "before": [
+        "excluded_attempts",
+        "unattributed_attempts"
+      ],
+      "after": [
+        "excluded_traces",
+        "unattributed_traces"
+      ],
+      "reason": "These values count trace files, not launches. They do not count qualification attempts."
+    },
+    "coverage_label": "Ranks with usable observations replaces Ranks with both stages; other rank gaps can prevent usable coverage.",
+    "missing_restart": "Remains unattributed; restart zero is never invented.",
+    "simulation_lineage": "Conservative true propagation is intentional for synthetic ancestry, including real GPU runs.",
+    "terminal_field_types": "Existing terminal validator requires string hostnames, digit job/step identifiers and a non-boolean integer restart count.",
+    "top_level_extra_keys": "Optional hardening deferred: extra observation keys do not inflate recognized section coverage and are not emitted in reports.",
+    "yaml_bom": "No additional restriction: exact YAML bytes remain pinned and parsed controls must agree. JSON and JSONL require UTF-8 without BOM.",
+    "review_packet_limits": "Targeted followup omitted some producer helpers. Exact environment/module tuple comparison and final actual-emitter scenarios independently support compatibility; model reviewers executed no tests."
+  },
+  "neon": {
+    "requested_model": "gemini-4-neon",
+    "requested_effort": "high",
+    "actual_model": "gemini-4-neon",
+    "finish_reason": "stop",
+    "fresh_conversation": true,
+    "prior_messages_or_memory": false,
+    "request_sha256": "b98208dcce60169ac8dbf1716bed1c3d7de1bd25b611d289a0769ea363a7a8f9",
+    "response_sha256": "95cae9f9f32bd472405af97724e26eb3b92bd71d66ca60b15562a31748b13d40",
+    "receipt_sha256": "89947cce3450dd76a646af782f19632f43f05cc39cb10ae64ed5a8cca0bb647d",
+    "authored": [
+      "qualification/environment/OBSERVATIONS.md",
+      "qualification/environment/REGISTRY.md"
+    ],
+    "adopted": [
+      "Short specialist guide and one registry link; main README unchanged.",
+      "Make complete versus runtime-qualified explicit; expose permanent qualification gaps.",
+      "Use readable stage labels and observation-gap wording.",
+      "Separate input-read and output-save errors, preserving fixed actionable messages."
+    ],
+    "factual_clarifications": [
+      "The simulation marker records inherited synthetic lineage; real GPU execution may still have simulation:true.",
+      "Completeness requires attributable, supported observations with no rank gaps. Training outcome remains separately visible.",
+      "Optional report saving writes a new file; retained collection remains unchanged."
+    ]
+  },
+  "focused_validation": {
+    "revision": "eb9d62a408c5ec690387cbe367aa13b7a41c62b0",
+    "tests_passed": 228,
+    "consumer": {
+      "tests_passed": 108,
+      "statements": 244,
+      "branches": 94,
+      "statement_coverage_percent": 100,
+      "branch_coverage_percent": 100
+    },
+    "cli": {
+      "tests_passed": 12,
+      "statements": 62,
+      "branches": 10,
+      "statement_coverage_percent": 100,
+      "branch_coverage_percent": 100
+    },
+    "scope": "Focused assembled CPU regressions; full repository qualification is separate."
+  },
+  "independent_validation": {
+    "checks_passed": 51,
+    "actual_emitter_synthetic_cases": 15,
+    "actual_consumer_cli_cases": 5,
+    "focused_correction_cases": 31,
+    "scope": "Independent local executions on synthetic fixtures; no GPU/site qualification.",
+    "evidence": {
+      "acceptance-review-namespace.json": "9525a344105b75ed1b5659633e85d5c9e801d709eb53c3d55fdde080fca3027b",
+      "consumer-independent-envelope-review.json": "5f38e4158e44f9d7e13cfa1a5e1a2cfd35d5eff5d3cda0315b3d10dcfe01f702",
+      "cli-independent-envelope-review.json": "3e703788d8aa86d6aad8c67d93ff1fa455ac7ef53279e97e958e2af654fdd78e"
+    }
+  },
+  "final_disposition_sha256": "93171fa9bbc5d024e6a7d038dd91f04fd2e84c68a47d75d6f30766edf4d10c4c",
+  "full_cpu_qualification": {
+    "status": "pending_separate_ledger",
+    "claimed_by_this_review": false
+  },
+  "boundaries": {
+    "runtime_qualified": false,
+    "registry_eligible": false,
+    "release_eligible": false,
+    "site_actions": false,
+    "producer_authentication": false,
+    "checkpoint_tensor_replay": false,
+    "full_native_source_inventory_replay": false
+  }
+}
