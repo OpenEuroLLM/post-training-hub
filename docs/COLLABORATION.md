@@ -1,115 +1,130 @@
-# Collaboration and Review Workflow
+# Collaborating on Post-Training Experiments
 
-This guide covers how teammates author, run, review, and retain post-training experiments without colliding on branches, leaking private paths into Git, or losing provenance.
+This guide walks through how teammates take a post-training experiment from an initial idea to reviewed, discoverable evidence—without stepping on each other's branches, leaking private cluster paths into Git, or losing track of which checkpoint came from where.
 
-Native standalone SFT (`hub sft`) is the primary workflow. For exact native commands, locking, and scheduler receipts, see [**docs/NATIVE_INTEGRATION.md**](NATIVE_INTEGRATION.md); for run layout and campaign notes, see [**docs/STAGE_COMPOSITION.md**](STAGE_COMPOSITION.md); for dataset admission, see [**docs/DATASET_REVIEW.md**](DATASET_REVIEW.md).
-
-> **Local-only CLI:** No `hub` command pushes Git branches, opens PRs, or uploads artifacts to GitHub, Hugging Face, or object storage.
-
----
+**Local assets and explicit publication:** These SFT commands never push Git branches, open PRs, download models or datasets, request or release cluster allocations, or upload artifacts anywhere. You stay in control of Git, your allocation, and durable storage.
 
 ## Where everything lives
 
-| Surface | What belongs here | What stays out |
-|---|---|---|
-| **GitHub Issues & PRs** | Research question, target model/release, review discussion, and live status. | Raw data dumps or unverified tables standing in as the sole evidence record. |
-| **Git Commits** | Authored native run configs (`models/<line>/<release>/sft/<name>/`), code, sanitized summary notes, campaign notes, and scoped decisions. | Private bindings, local site paths, credentials, raw data/traces, and blind dumps of private raw JSON. |
-| **Access-Controlled Artifact Store** (outside Git) | Bounded raw samples, prepared handoffs, full logs, weights, outputs, receipts, and CPU review packets. | Personal laptops or auto-cleaned scratch mounts (fine while iterating, never final retention). |
-| **Optional Hugging Face** | Only artifacts whose licenses and policy explicitly allow it, cited by full immutable commit revision. | Private/licensed data, mutable branch/tag pointers, or assumed hub upload (the hub does not upload). |
+Keeping scientific intent in Git and heavy or private state outside it lets many people run parallel experiments and releases without colliding.
 
----
+| Surface | Put here | Keep out |
+| --- | --- | --- |
+| **GitHub Issues & PRs** | The research question, target model/release, review discussion, and current run status. | Raw log dumps or unverified tables treated as the only record. |
+| **Git** | Scientific code, authored run directories (`models/<line>/<release>/sft/<YYYY-MM-DD-tag>/`), short sanitized result summaries, and optional campaign notes. | Private site/model bindings, local cluster paths, credentials, raw data, logs, and weights. |
+| **Durable, access-controlled storage** (outside Git) | Attempt directories, full logs, checkpoints, execution evidence, and bounded raw data samples/review traces. Always name the retention owner, access group, and durable path. | Personal laptops or auto-cleaned scratch mounts as final storage. |
+| **Hugging Face** *(optional)* | Only artifacts whose licenses and project policy explicitly allow external hosting, always pinned by an immutable commit revision. | Restricted data, mutable branches/tags, or assumed automatic uploads. |
 
-## Native SFT developer loop
+## The SFT collaboration loop
 
-### 1. Start from an issue in your own worktree
+Native SFT and RL runs are authored independently—you never need to plan an entire multi-stage pipeline up front just to launch an SFT experiment.
 
-Open or link a GitHub issue stating the research question and affected model/release, then work in an isolated Git worktree so parallel experiments do not collide:
+### 1. Start in your own checkout or worktree
 
-```bash
-git worktree add ../wt-my-run -b sft/my-run
-cd ../wt-my-run
-uv sync --locked --group dev
-```
-
-Author configs and run CPU checks on a laptop or CPU dev host (or do light editing on an HPC login node). Run real training only inside an owned compute allocation.
-
-### 2. Copy a standalone run and author your change
-
-Copy the baseline SFT run directory to a new sibling folder with its own name:
+Open or link a GitHub issue that states the research question and target model or release. Use your own checkout or worktree and branch—either on a laptop/dev host or directly on an HPC login host—so parallel experiments do not interfere:
 
 ```bash
-cp -r models/prelude/next/sft/baseline models/prelude/next/sft/my-run
+git worktree add ../wt-new-mix -b sft/2026-12-18-new-mix
+cd ../wt-new-mix
 ```
 
-- Set a new `name` and keep `owner` / model pins explicit in `run.yaml` and `model.yaml`.
-- Put scientific changes in `train.yaml`.
-- Keep private bindings and site paths outside Git (start from [`examples/bindings/prelude-local.yaml`](../examples/bindings/prelude-local.yaml)).
-- Complete dataset quality and license review before using any new dataset or mix ([**docs/DATASET_REVIEW.md**](DATASET_REVIEW.md)).
+### 2. Author an independent run
 
-### 3. Check, prepare, and open the initial PR
+Give each new scientific experiment its own directory named with the UTC authoring date and a short tag: `YYYY-MM-DD-tag` (see [experiment naming](../models/prelude/next/NAMING.md)). Dates are labels only; always pin the exact parent checkpoint explicitly in config rather than relying on directory dates or a `latest` pointer.
 
-Validate the authored files without bindings or downloads, then prepare a fresh handoff:
+A fast way to start is copying an existing run directory, such as the dated continued-SFT walkthrough:
 
 ```bash
-uv run hub sft check models/prelude/next/sft/my-run/run.yaml
-uv run hub sft prepare models/prelude/next/sft/my-run/run.yaml \
-  --bindings /path/to/private/bindings.yaml \
-  --output /path/to/fresh-handoff
+cp -r models/prelude/next/sft/2026-12-18-release-continuation \
+  models/prelude/next/sft/2026-12-18-new-mix
 ```
 
-During `hub sft prepare`, the native producer validates its own schema and writes an immutable manifest, resolved config, token/mask reference, and `command.json` (recording exact `argv` and `cwd`).
+> **Note on the copy example:** `2026-12-18-release-continuation` is a tiny 4-step, 2-row continued-SFT runtime walkthrough for exercising the 9B training and export path—not full-scale training. For full Stage 1 scale settings, see [`models/prelude/next/sft/prelude-v01-scale/`](../models/prelude/next/sft/prelude-v01-scale/README.md).
 
-> **Note:** `hub freeze` belongs to the offline CPU fixture workflow and does **not** accept native `sft/run.yaml`.
+Keep changes small and self-contained inside your new directory:
 
-Match evidence to the PR: for tooling, refactor, or initial config/component PRs, provide focused CPU tests (`uv run pytest`, `make check`) and the relevant `hub sft check` / `prepare` results. Claims about training behavior need their own execution evidence. Commit authored changes and a short test summary before opening the PR.
+- **`run.yaml`**: Update `name` to match the new directory and keep owner/trainer pins explicit.
+- **`model.yaml`**: Pin the exact base/parent model, tokenizer, and chat template.
+- **`train.yaml`**: Put scientific hyperparameter and schedule changes here.
+- **`source.yaml` & data review**: If you change the dataset or mix, update `source.yaml` ([source interface](SOURCE_INTERFACE.md)) and complete a quality and license review before training ([dataset review](DATASET_REVIEW.md)). **A copied `data-selection.json` is not evidence for changed data**—replace it with your own review.
 
-### 4. Launch, collect, and append findings
+Private cluster paths, model asset locations, and output directories stay outside Git in a private JSON profile ([cluster setup](CLUSTER_SETUP.md)).
 
-Execute `command.json`'s exact `argv` and `cwd` through one outer scheduler task per node inside an owned allocation. The native launcher is the sole owner of the container and distributed processes (see [**docs/NATIVE_INTEGRATION.md**](NATIVE_INTEGRATION.md) for locking and scheduler-receipt rules).
+### 3. Validate early and open an initial PR
 
-After the attempt stops, collect into a new directory:
+Before spending GPU hours, commit your authored config or code change and open a PR (draft or ready for review) with:
+
+- The research question and target model/release.
+- The exact parent checkpoint you are starting from.
+- Focused validation matching your change: inspect the config diff, and if you edited hub Python code locally, run focused tests in your dev environment (see [CPU workflow](CPU_WORKFLOW.md)).
+
+Opening the PR early lets teammates catch config, data-review, or lineage mistakes before you launch.
+
+### 4. Run inside an owned allocation, monitor, and recover
+
+On an HPC login host, daily `./hub sft` commands (`run`, `status`, `finish`, `resume`) need only **system Python 3.11+ and JSON profiles**—you do **not** need `uv sync` on login hosts. Native training dependencies live inside the configured container.
+
+Before launching, make sure you have:
+
+- Already-prepared local model/tokenizer/container assets.
+- A reviewed, source-compatible UTF-8 JSONL dataset.
+- Your private JSON site/model profile ([cluster setup](CLUSTER_SETUP.md)).
+- An existing, owned Slurm allocation (`$SLURM_JOB_ID`). You acquire and release allocations yourself.
+
+Launch from your checkout:
 
 ```bash
-uv run hub sft collect /path/to/fresh-handoff \
-  --output /path/to/fresh-evidence \
-  --execution-receipt /path/to/attempt-process-result.json
+./hub sft run models/prelude/next/sft/2026-12-18-new-mix \
+  --bindings /private/prelude-lumi.json \
+  --data /private/reviewed.jsonl \
+  --allocation "$SLURM_JOB_ID"
 ```
 
-Failed attempts are retained as evidence—do not delete them. Append execution and evaluation findings in follow-up commits or PRs, and link decisions in a plain Markdown campaign note once known ([**docs/STAGE_COMPOSITION.md**](STAGE_COMPOSITION.md)).
+`./hub sft run` prints the resolved model, dataset, site, attempt directory, and log paths. From there, use three commands to track or recover the attempt:
 
-### 5. Resume vs. new run (and standalone RLVR)
+- **Check saved state and log paths (no allocation needed):**
+  ```bash
+  ./hub sft status <attempt-dir>
+  ```
+  `status` reads saved attempt evidence and prints where logs live—it does not poll the cluster scheduler live. Follow the next-step guidance it prints.
 
-- **Same-state recovery (new attempt):** Collect the stopped attempt first, then prepare a fresh handoff of the same unchanged run with `continuation: resume` and `resume_handoff` pointing to the parent handoff.
-- **New scientific config or parent checkpoint (new run):** Copy the run directory and start a new run. Neither choice requires a campaign schema.
-- **Standalone RLVR (`prime-rl`):** The native component preparer works directly on trainer/orchestrator templates and JSON bindings under [`models/prelude/v0.1/rlvr/`](../models/prelude/v0.1/rlvr/README.md). RL GPU launch is not yet qualified, and there is no unified `hub rl` command.
+- **Collect delayed outputs without retraining:**
+  ```bash
+  ./hub sft finish <attempt-dir> --allocation "$SLURM_JOB_ID"
+  ```
+  Use `finish` if scheduler accounting or collection was still pending when the step ended. It observes and collects the original step and never relaunches training.
 
----
+- **Resume an interrupted run:**
+  ```bash
+  ./hub sft resume <attempt-dir> --allocation "$SLURM_JOB_ID"
+  ```
+  `resume` creates a fresh attempt using the exact frozen science, data, and site from the run. It requires an unfinished parent attempt that has already been collected—run `status` or `finish` first if prompted.
 
-## Reviewing native runs
+**Same run vs. new run:**
 
-Existing `hub review prepare`, `hub review verify`, and `hub review import` commands are for artifact-store CPU/diagnostic pipeline objects and do **not** accept native prepared or collected directories. Full portable storage and handoff automation for native runs is still incomplete.
+- **Unchanged science, data, and site:** keep the same run directory. Use `./hub sft resume` for a collected interrupted attempt with a resumable checkpoint; use `./hub sft run` for a fresh attempt from the original parent.
+- **Changed hyperparameters, data, or parent checkpoint**: copy to a new dated run directory and start a new run.
 
-**What to commit for review:** Include a brief, sanitized Markdown summary in Git with:
+### 5. Append findings, link lineage, and get independent review
 
-- Code and config revision (commit).
-- Selected parent checkpoint (run name, local step, and content identity if known).
-- Exact command and environment/qualification scope.
-- Result and status (including failures or incomplete runs).
-- Retained evidence location, digest, access group, and retention owner.
+**Keep failed and stopped attempts.** Retain their attempt directories and record what happened—failed trials save teammates from repeating dead ends and keep checkpoint history honest.
 
-Do not paste private raw JSON receipts or logs blindly into Git.
+Once training and any separate evaluation (`oellm-eval`) finish, commit a brief, sanitized Markdown summary and link it from your PR (or a follow-up PR) so anyone searching Git can reconstruct the run:
 
-**What a reviewer does:** Start from a fresh checkout of the PR head, inspect the handoff manifest/report, process receipts, code/data/model pins, and retained native outputs, and rerun `hub sft prepare` with your own bindings when verifying preparation. Local path hashes check byte integrity only—they do not authenticate provenance.
+- **Research question & scope** (what this run tested and what it did not test).
+- **Exact code/config commit** and **parent checkpoint** (run name, step, and content identity if known).
+- **Command and site/allocation context** (without private paths or secrets).
+- **Outcome** (metrics, qualitative checks, or why the attempt failed/stopped).
+- **Retained evidence pointer** (durable storage location, content digest, access group, and retention owner—never paste private raw JSON receipts or full logs into Git).
 
----
+When multiple runs start forming a story across stages or forks, connect the chosen checkpoints afterward in a plain Markdown campaign note (see [`models/prelude/v0.1/rlvr/RUN_HISTORY.md`](../models/prelude/v0.1/rlvr/RUN_HISTORY.md) for an example). Campaign notes are purely documentary—they never override runtime configs or block resuming a run.
 
-## Team habits across parallel releases
+**Independent review:** A reviewer checks out the PR head, inspects the config/code diff, data review, parent checkpoint pins, and retained outputs/evidence in durable storage, and checks that claims match what actually ran.
 
-- **Independent run folders:** Give every user and experiment its own run directory with pinned inputs. Avoid central mutable consumed pools and never rely on a `latest` shortcut.
-- **Explicit retention:** Name the retention owner, access group, and durable storage location before citing evidence. Treat personal laptops and cluster scratch as ephemeral.
+> **What review and checks do *not* prove:** Merging a PR, seeing a zero exit code, or passing CPU tests does not establish trained-model quality or release readiness. Model and release claims require real training outputs and independent evaluation evidence.
 
----
+## Native Prime-RL and current limits
 
-## Offline CPU workflow, review packets, and team decisions
-
-For synthetic-fixture experiments (`hub freeze`, `hub run`, `hub compare`), portable review packets (`hub review prepare` / `verify` / `import`), and compare-and-swap scoped Git team decisions (`hub recommend` / `hub decision export`), see [**docs/CPU_WORKFLOW.md**](CPU_WORKFLOW.md) and [**docs/COLLABORATION_CONTRACT.md**](COLLABORATION_CONTRACT.md). Those commands and decision mechanics apply only to the artifact-store CPU/diagnostic workflow.
+- **Native Prime-RL:** There is no `hub rl` command. Prime-RL remains independent and uses its own native preparer, entrypoint, and separate site config. End-to-end RL qualification is still incomplete—see the [bounded IFEval RL recipe](../models/prelude/next/rl/2026-12-18-bounded-ifeval/README.md) and current status in [`README.md`](../README.md), [TensorWave status](../qualification/prime_rl/tensorwave/README.md), and [LUMI diagnostic evaluation](../qualification/prime_rl/lumi/UNQUALIFIED_RL_EVAL_20261218.md) rather than treating it as a turnkey workflow.
+- **Native handoff review tooling:** The `hub review prepare` / `verify` / `import` commands in [CPU workflow](CPU_WORKFLOW.md) are for the artifact-store CPU/diagnostic workflow—they do not import or verify native SFT/RL run directories. Full portable handoff automation for native runs is still incomplete, so native reviews rely on sanitized Git summaries paired with retained evidence in access-controlled shared storage.
+- **Lower-level SFT commands:** Daily work uses `./hub sft run`, `status`, `finish`, and `resume`. If you need the lower-level `check`, `prepare`, or `collect` commands or the underlying lock and receipt protocol, see [native integration](NATIVE_INTEGRATION.md) and [reference](REFERENCE.md).
