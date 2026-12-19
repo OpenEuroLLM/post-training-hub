@@ -128,8 +128,7 @@
     "record": "prepared-cli-actors-20261219.json"
   },
   "remaining": [
-    "Complete CPU qualification of final combined candidate ef43820 is in progress.",
-    "Connected actual SFT-export to RL to evaluation GPU trial.",
+    "Connected actual SFT-export to ordinary prepared RL to evaluation GPU trial.",
     "LUMI remains paused."
   ],
   "allocation_followup_review": {
@@ -183,5 +182,16 @@
       "bytes": 6321
     },
     "limits": "Actual native preparation/supervision/completion and Hub CLI/runtime adapter, with opaque fixture artifacts and an explicit GPU-worker shim emitting optimizer/save events. No tensor audit, sampler readback, evaluation or GPU qualification. No consumed trainer reload; qualification remains unassessed."
+  },
+  "complete_combined_cpu": {
+    "candidate": "ef4382066a1a2c4305aaa7858ae4897494b083c3",
+    "tests_passed": 4859,
+    "modules": 83,
+    "statements": 14850,
+    "branches": 5026,
+    "missing_statements": 0,
+    "missing_branches": 0,
+    "independently_audited": true,
+    "record": "../qualifications/ef43820.json"
   }
 }

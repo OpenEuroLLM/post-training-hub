@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "kind": "cpu_qualification",
+  "candidate": "ef4382066a1a2c4305aaa7858ae4897494b083c3",
+  "tree": "f07dec9ffc5221ad203316fb06dcf626e5f7bc5e",
+  "status": "passed",
+  "tests": 4859,
+  "shards": [
+    {
+      "shard": 0,
+      "tests": 810,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 1072.71
+    },
+    {
+      "shard": 1,
+      "tests": 810,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 898.524
+    },
+    {
+      "shard": 2,
+      "tests": 810,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 778.664
+    },
+    {
+      "shard": 3,
+      "tests": 810,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 800.648
+    },
+    {
+      "shard": 4,
+      "tests": 810,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 912.653
+    },
+    {
+      "shard": 5,
+      "tests": 809,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 811.308
+    }
+  ],
+  "coverage": {
+    "covered_lines": 14850,
+    "num_statements": 14850,
+    "percent_covered": 100.0,
+    "percent_covered_display": "100",
+    "missing_lines": 0,
+    "excluded_lines": 11,
+    "percent_statements_covered": 100.0,
+    "percent_statements_covered_display": "100",
+    "num_branches": 5026,
+    "num_partial_branches": 0,
+    "covered_branches": 5026,
+    "missing_branches": 0,
+    "percent_branches_covered": 100.0,
+    "percent_branches_covered_display": "100"
+  },
+  "package_modules": 83,
+  "tracked_files_verified": 1181,
+  "junit_exactly_once": 4859,
+  "failures_errors_skips": 0,
+  "source_bytes_unchanged": true,
+  "clean_after": true,
+  "combined_lines_arcs_equal_raw_union": true,
+  "implementation_coverage_exclusions": 0,
+  "dependency_versions_unchanged": true,
+  "summary": {
+    "sha256": "e99713c312da9573226120b85583a96a86daaa8693eabe264e97d27f2cac1083",
+    "bytes": 1544
+  },
+  "independent_audit": {
+    "sha256": "63d9146bd5a0623c159eb78e191aec6abe722d789356c82061ab5ec52345d930",
+    "bytes": 4518
+  },
+  "auditor_sha256": "2b12298190088ae01b4d62e901c3c73e05ed4d49f64e55b5c5921139d000d2b3",
+  "retained_output_pins": {
+    ".coverage": "d2d140d12e7bfe3fa86955648e3cc7424bac46fccf2717d68387a4d178a535e8",
+    "collection.txt": "2690b4095e29969958b8816af73ee3b9600863425008473c5f78c120b9cf22fb",
+    "coverage-source-audit.json": "824269f0fba6cccb27b34bcc4b86472a29ff319d5d7c177798c7f1e921b3f1ad",
+    "coverage.json": "6969602f30a18bfb1d4d59a89d465c4f6957cbce12a9155cc0d6a44d78669b91",
+    "coverage.txt": "3f272a418aab9eefe268d3c204b557e79fe7496a2b680322eace5b2883aa3f83",
+    "environment.json": "098ac6dc2ab5ea17582c4c0dd4f898b5f65a1f7e466a830debf8134eb929ca4f",
+    "independent-endpoint-containment.json": "22e64f998666e00db962d12734d51f94370abaf38abbc0a52037399c41ba7188",
+    "junit-audit.json": "1e9a14e8588aa8e1fc493ea0ac85567dba9e9f24c2a29337fc11ad14eafca15f",
+    "plan.json": "485315d7183a0cdd9f5d52edd7c3e4af51ee2c1181d3bfa80e7a5da4123ca68f",
+    "raw-shards.json": "674bb9221a99e98e7703ff48b20ea74691e1704b7977ccdea2be8a68d2b6b62a",
+    "shard0.json": "9ec04a0f098e9195011c063acee6a43c61a4e81aac56eb57c5d7ed7336f9e999",
+    "shard0.txt": "a7153a255d7cebefc4e1219ffe4e10bdb2d05b26a00c80acfe27802b78fe5b6b",
+    "shard0.xml": "973334272451faa1cfe03719dde58f7573e2333a5d53d0e1b98ae7085d2126b5",
+    "shard1.json": "0f16c939340799093239bf0437c5920b45d433b928252d063ece0f49243e7d1c",
+    "shard1.txt": "5e17894905a9d399a91fa5670e3b38f52f78e541d7d1951fc03698557c221247",
+    "shard1.xml": "f16f8dd364c62355be1d095aff41a842bc28fd9bde1afb127b9ca7ac14da076c",
+    "shard2.json": "49f544029e0837493517e83e0053e7c668c8d4b998f7f5190a333f6809274fbe",
+    "shard2.txt": "2aefb116f477a100b6525439340b2957de61b1ff042a0d7ca13c8d44eef7aeab",
+    "shard2.xml": "5926d20f732bbced97faa0cb40fbef5aade4079e43a71b5042558a4e4a6a8f47",
+    "shard3.json": "01988a9455b34bd20470d759048123db614f540663f315af7b60f9c17e00f78c",
+    "shard3.txt": "f99b9c9cbbf4b933dbd4175dd39015bbf6755d775463a30952a9404c868b21f6",
+    "shard3.xml": "6f7769551e324c71b92b0b95a106973a3b6a87fa7a0a8f1df24a3dd73b6d3509",
+    "shard4.json": "a8aa324ca00424c9be71e358b98746941d96b92daddac9c20ebe99489e2aab14",
+    "shard4.txt": "57c713554532e7f997c9a3265e5683966492ea35f5cfae25fdc47680cc627c69",
+    "shard4.xml": "47d3ac87300f4d43a04daf9062dd320981d155e2ab859dd207f644884370c931",
+    "shard5.json": "ecf40b6be0641eca11042bbf887ede8618b88f224344d315f0649ad2652d2622",
+    "shard5.txt": "4833eec8ecd2904abea7ba70f069b9b77c961395a0dcd66a503858bb600cf6eb",
+    "shard5.xml": "e6fe08e8ce8cef01404b59e8791842b2fbffacd00da3f672e521a243d6b2032b",
+    "source-after.json": "d76f1328f48f9b842070f78d4c4cafd767226014fb19057ea38ce719dd41e9e9",
+    "source-before.json": "d76f1328f48f9b842070f78d4c4cafd767226014fb19057ea38ce719dd41e9e9",
+    "summary.json": "e99713c312da9573226120b85583a96a86daaa8693eabe264e97d27f2cac1083"
+  },
+  "raw_coverage": {
+    "raw-shards/shard0.coverage": {
+      "sha256": "6887f48be3ccaed6bdff9a3f2b58f304be37e793aebdb8d56908804ab3f8e961",
+      "bytes": 925696
+    },
+    "raw-shards/shard1.coverage": {
+      "sha256": "61f36304e654f19d4d21a5bd9ef304e9fce16cf208f170ffcd32426a27d8d66b",
+      "bytes": 905216
+    },
+    "raw-shards/shard2.coverage": {
+      "sha256": "12bf4a85d6a3e2499411b20ba46747904fbf3e821f6b1375b35f39cf7a8ea103",
+      "bytes": 888832
+    },
+    "raw-shards/shard3.coverage": {
+      "sha256": "59bfa2e2c395fc1cc0be1de80d75a2bcf10a9d1c8526c7a9f98f259201562c45",
+      "bytes": 888832
+    },
+    "raw-shards/shard4.coverage": {
+      "sha256": "ed3aa4212b61e756adeec54441215bb8fa45b1fe1b437530d27717117a35de21",
+      "bytes": 917504
+    },
+    "raw-shards/shard5.coverage": {
+      "sha256": "8da82bdf47fde591b7c95ca0cc5d56550dee3b6bf1c082e47da873f90640a7ec",
+      "bytes": 892928
+    }
+  },
+  "prior_interrupted_candidate": {
+    "candidate": "81bd2c2f055c0f2d6c1534b86257da86f1c5e755",
+    "status": "intentionally_interrupted",
+    "qualified": false,
+    "reason": "Close independently reproduced legacy fixture endpoint containment defect before final combined qualification.",
+    "receipt": {
+      "sha256": "249698a4973605a679dbe84056d7b10677ce3ee61b686d7d40cb0c8634f817c8",
+      "bytes": 495370
+    }
+  },
+  "limits": [
+    "Exact frozen ef43820 source; later commits in this slice contain documentation and retained evidence only.",
+    "Existing shared dependency environment has stable recorded versions; not a hermetic dependency snapshot.",
+    "This is one complete six-shard offline CPU run; the independent auditor did not rerun tests.",
+    "CPU coverage does not establish GPU, cluster, numerical agreement, model quality, release eligibility or universal agent reliability. Fresh actor trials have a separate record."
+  ]
+}

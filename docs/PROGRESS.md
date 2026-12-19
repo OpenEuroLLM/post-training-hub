@@ -4,35 +4,38 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
-The ordinary [prepare → run → postrun workflow](PRIME_RL_POSTRUN.md) now uses a
-pinned native parent and automatic execution evidence. The actual native
-preparer, supervisor and completion producer pass through `hub prime-rl run`
-with only the GPU worker replaced by a CPU fixture. Nonzero exits and missing
-optimizer-step observations remain failed. An actual producer replay exposed a
-no-reload status mismatch; the reader now preserves that inconclusive observation
-without qualifying the run. This is not a connected GPU training result.
+The ordinary [prepare → run → postrun workflow](PRIME_RL_POSTRUN.md) now
+requires Hub's accepted training record independently of native completion.
+Failed, unfinished or changed evidence cannot enter postrun. Allocation refusal
+before claiming a preparation leaves it reusable; the launch boundary checks
+remaining time again. [Opus accepted these local changes](reviews/prepared-run-integration-20261219.json),
+and Neon kept the human guide concise.
 
-[Opus accepted the corrected Hub handoff](reviews/prepared-run-integration-20261219.json)
-after it was changed to require Hub acceptance independently of native completion.
-Failed, unfinished or changed training evidence cannot enter postrun. The native
-[overlay](../integrations/prime-rl/PREPARED_RUN_PIN.json) passes **218 CPU tests**;
-the Hub acceptance candidate passes **780 focused tests** with complete coverage
-of its six affected modules. Native completion remains separate from optimizer
-tensor audit, model quality and release eligibility. Neon authored the concise
-workflow guide.
+Frozen candidate `ef43820` passes the [complete CPU qualification](qualifications/ef43820.json):
+**4,859 tests**, with **100% coverage of 14,850 statements and 5,026 branches**
+across 83 package modules. Independent audit verified all 1,181 tracked files,
+every test exactly once and the exact union of six raw coverage databases.
+The earlier interrupted `81bd2c2` run remains unqualified; the historical
+`afbbe9b` 4,807-test result retains its own scope.
 
-Earlier frozen candidate `afbbe9b` passes **4,807 CPU tests**, covering **14,821
-statements and 5,018 branches** completely. That run predates the acceptance and
-agent-lab corrections; the final combined candidate still needs full qualification.
 All [six fresh Terra/Luna trials](reviews/prepared-cli-actors-20261219.json) on
-`ef43820` pass independent mechanical and narrative review: both models select
-the requested parent, recover from failed training, and reject a changed export.
-Failed attempts remain intact. The hidden-controller symlink and legacy-endpoint
-escapes were corrected before any live actor ran. Luna recovered from pre-creating
-a postrun output directory; Neon clarified that the output path must not exist yet.
-These are guided synthetic CPU workflows, not GPU or general agent qualification.
-The full CPU suite on this combined candidate is in progress.
-**LUMI remains paused; no site work occurred in this slice.**
+`ef43820` pass independent mechanical and narrative review. Both models select
+the requested parent, recover from failed training, and reject a changed export
+while preserving earlier attempts. Controller containment defects were corrected
+before live trials. Luna recovered from pre-creating a postrun output directory;
+Neon clarified that the output path must not exist yet. These are guided synthetic
+CPU workflows, not GPU or general agent qualification.
+
+The [final native-to-Hub replay](reviews/prepared-run-integration-20261219.json)
+uses the public `./hub prime-rl run` CLI with actual native preparation, supervision
+and completion at pinned `e17d962`; only the GPU worker is replaced. It accepts
+successful simulated completion and rejects a missing optimizer-step observation
+even when the worker exits zero. A separate audit reproduced source, runtime,
+receipt and journal bindings without changing any original evidence. Opaque
+fixture artifacts and emitted update events do not establish actual training,
+tensor audit or evaluation. No consumed trainer reload was observed; that status
+remains inconclusive. The connected actual SFT-export → RL → evaluation trial is
+still pending. **LUMI remains paused; this qualification accessed no sites.**
 
 The [TensorWave activation diagnostic](../qualification/megatron/ACTIVATIONS.md)
 now preserves raw observations from the existing full Prelude BF16 forward probe.
