@@ -4,6 +4,15 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+TensorWave's [comparison prerequisites](../qualification/megatron/tensorwave-smokes-20261219.json)
+passed isolated optimizer and stock-TE checks plus native checkpoint conversion
+and reload, with 399 reported tensors preserved exactly. Independent replay of
+six forward cases confirms a maximum HF–Megatron token log-probability difference
+of **0.31199**; numerical parity remains unqualified. The first eight-rank control
+failed during AITER cache initialization before training. A fresh attempt uses
+the supported per-attempt cache setting after concurrent CPU reproduction and
+independent source review. Actual training and checkpoint readback remain pending.
+
 The new [matched TRL–Megatron controls](../qualification/megatron/MATCHED_CONTROL.md)
 retain explicit diagnostic, warmup and measurement windows, stable row identities,
 actual supervision and optimizer observations, and synchronized per-update timing

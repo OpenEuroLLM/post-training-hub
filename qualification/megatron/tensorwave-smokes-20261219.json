@@ -1,0 +1,248 @@
+{
+  "schema_version": 1,
+  "kind": "tensorwave_megatron_comparison_prerequisites",
+  "status": "scoped_smokes_passed_forward_difference_observed",
+  "actual_gpu_execution": true,
+  "lumi_access": false,
+  "allocation": "69513",
+  "allocation_cleanup": "pending_at_recording",
+  "model_weight_sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847",
+  "model_semantics": "Released Prelude weights, physical vocabulary262145 and RMSNorm epsilon1e-6 unchanged.",
+  "data_scope": "Six authored conversation cases in frozen synthetic token fixtures; no full datasets.",
+  "image_sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+  "steps": {
+    "optimizer-native-01": {
+      "step": "0",
+      "execution_state": "completed",
+      "terminal_state": "COMPLETED",
+      "exit_code": {
+        "status": 0,
+        "signal": 0
+      },
+      "receipt_sha256": "0fd7cc20fb3ff0a433e986246a0a8dad6755387402dc5521dba5990d3e0c1c8b",
+      "terminal_sha256": "69af689df88af9a730db0c7057155efd7e5b7d99a6182c77ed21a7f9e0fb79b3",
+      "worker_exit_sha256": "b3c639481aa9edf476f7866d751802056b17f623e3e22ea16ca02d256488b7bd"
+    },
+    "optimizer-deepspeed-02": {
+      "step": "7",
+      "execution_state": "completed",
+      "terminal_state": "COMPLETED",
+      "exit_code": {
+        "status": 0,
+        "signal": 0
+      },
+      "receipt_sha256": "b3f66eb69445dba2d6b6b02c370062f99cca49164067765f29402e8abffe3257",
+      "terminal_sha256": "6f2446543f74e99c24dd46a1bf9936c5900dcdc3e1fb1e4e0eeedd123589e260",
+      "worker_exit_sha256": "71b7109e6d18400ac14cad13f14b420246393db503394534190e9e5666e7cecc"
+    },
+    "conversion-01": {
+      "step": "3",
+      "execution_state": "completed",
+      "terminal_state": "COMPLETED",
+      "exit_code": {
+        "status": 0,
+        "signal": 0
+      },
+      "receipt_sha256": "16dfe51cf4e01172a064667978531dd8ea1c7370d10c94576342f90965a4fec8",
+      "terminal_sha256": "821d3dcc7d6bfe57af3d1d7b752e4f90e7b335272b0f3beb3f455f31c27fbd87",
+      "worker_exit_sha256": "9777e8932b2d6b252bbe858317339ca6f03550ca8055885f2a08b69a7551ffc0"
+    },
+    "forward-01": {
+      "step": "8",
+      "execution_state": "completed",
+      "terminal_state": "COMPLETED",
+      "exit_code": {
+        "status": 0,
+        "signal": 0
+      },
+      "receipt_sha256": "642bbfa246b9db0afdfc39b467822c729e9b7f2559c74900e55b4503560fc7c4",
+      "terminal_sha256": "23a56773d1fcbd3cfe5cbda26db609c51fc83376960c268f11738b5791c4cce1",
+      "worker_exit_sha256": "e488ed2298be34e74b8c126c63f22b94693f149f696058758a34f3058808e31e"
+    },
+    "te-fc1-01": {
+      "step": "4",
+      "execution_state": "completed",
+      "terminal_state": "COMPLETED",
+      "exit_code": {
+        "status": 0,
+        "signal": 0
+      },
+      "receipt_sha256": "b64bb16acc3d169bae5aad4e836c77787bd444bfc4af67618b8a47aef04eed5c",
+      "terminal_sha256": "e9bb0927b80bcdce32c73a2ec2e732d77c902e18ab6cbcfe765ed4edbd820fdc",
+      "worker_exit_sha256": "d48657be734f633e6bdd4e82660be22100917c2b91057a88d2d8deb84544b5ae"
+    },
+    "te-fc2-01": {
+      "step": "2",
+      "execution_state": "completed",
+      "terminal_state": "COMPLETED",
+      "exit_code": {
+        "status": 0,
+        "signal": 0
+      },
+      "receipt_sha256": "7c34b636b0bb621f8812833ccf5433c01742955a10ed8453a3d87e485056f42e",
+      "terminal_sha256": "1b2018056d04157ca29f115a246574db6410706b121a1cf9cf9acc1c1ca478be",
+      "worker_exit_sha256": "04fb1866bf3f9a6bcb174f0dc5b0531111154d0924f006deea3a09174d5c53fb"
+    },
+    "te-qkv-01": {
+      "step": "5",
+      "execution_state": "completed",
+      "terminal_state": "COMPLETED",
+      "exit_code": {
+        "status": 0,
+        "signal": 0
+      },
+      "receipt_sha256": "1098e6c9ebe3211e6caeb7c014c2a6247f2a88788d19ab1755595f529eb64580",
+      "terminal_sha256": "9caf9366b2d33ab0d9b429d5104fa58dfebe1eea58715891ec14aa24c8cf8739",
+      "worker_exit_sha256": "ae6ab0c723becdc7c5007f6ec0b2701c0242118f22568c6d48a6968498f518d2"
+    },
+    "te-attention-01": {
+      "step": "6",
+      "execution_state": "completed",
+      "terminal_state": "COMPLETED",
+      "exit_code": {
+        "status": 0,
+        "signal": 0
+      },
+      "receipt_sha256": "f9fb4e607f5351a49072f25b964b56e354d4dbebc47d4982ea36b9ce105d3691",
+      "terminal_sha256": "c7f11645598d33002dc47b722e887e79948005d99b6e7ec750d89788ced19701",
+      "worker_exit_sha256": "5b37c349732addcabeead4da22ad3d28d67f572e05bca98871514c814e2ae97d"
+    }
+  },
+  "conversion": {
+    "reported_exact_tensors": 399,
+    "scientific_config_differences": [],
+    "scope": "Native conversion, save, reload and HF export; independent local audit checks reported identities, not full weight bytes."
+  },
+  "optimizer_arithmetic": {
+    "native": "TE FusedAdam",
+    "trl": "DeepSpeed FusedAdam",
+    "scope": "Two isolated tiny FP32 updates and moments, independently replayed against scalar FP64 Adam; not full model gradients."
+  },
+  "stock_te_wgrad": {
+    "projections": [
+      "fc1",
+      "fc2",
+      "qkv",
+      "attention"
+    ],
+    "checks": "BF16 operands with FP32 output, overwrite and accumulate; retained producer checks pass.",
+    "independent_tensor_replay": false
+  },
+  "forward": {
+    "cases": 6,
+    "scored_tokens": 97,
+    "maximum_model_logp_delta": 0.31199169158935547,
+    "replay_consistency_bound": 1e-05,
+    "maximum_fp64_replay_delta": 1.666139112010967e-06,
+    "original_fp32_replay_passed": false,
+    "original_fp32_replay_delta": 7.486343383789062e-05,
+    "replay_method": "New FP64 reference retains original1e-5 consistency bound; independently reproduced with scalar math.fsum. Original FP32 replay failure retained.",
+    "cases_summary": [
+      {
+        "id": "released-00-single",
+        "supervised_tokens": 9,
+        "mean_abs_logp_delta": 0.03202154114842415,
+        "max_abs_logp_delta": 0.1391143798828125,
+        "max_abs_logit_delta": 0.75
+      },
+      {
+        "id": "released-01-system_unicode",
+        "supervised_tokens": 16,
+        "mean_abs_logp_delta": 0.05387834459543228,
+        "max_abs_logp_delta": 0.31199169158935547,
+        "max_abs_logit_delta": 0.75
+      },
+      {
+        "id": "released-02-multiturn",
+        "supervised_tokens": 10,
+        "mean_abs_logp_delta": 0.017904626205563545,
+        "max_abs_logp_delta": 0.16646289825439453,
+        "max_abs_logit_delta": 0.890625
+      },
+      {
+        "id": "released-03-reasoning",
+        "supervised_tokens": 17,
+        "mean_abs_logp_delta": 0.024644585326313972,
+        "max_abs_logp_delta": 0.22678184509277344,
+        "max_abs_logit_delta": 0.5234375
+      },
+      {
+        "id": "released-04-tool_roundtrip",
+        "supervised_tokens": 35,
+        "mean_abs_logp_delta": 0.013090756721794605,
+        "max_abs_logp_delta": 0.12498283386230469,
+        "max_abs_logit_delta": 0.75
+      },
+      {
+        "id": "released-05-selective_supervision",
+        "supervised_tokens": 10,
+        "mean_abs_logp_delta": 0.017904626205563545,
+        "max_abs_logp_delta": 0.16646289825439453,
+        "max_abs_logit_delta": 0.890625
+      }
+    ],
+    "metrics_basis": "Retained GPU FP32 target log-probabilities"
+  },
+  "retained_failures": [
+    {
+      "attempt": "optimizer-deepspeed-01",
+      "step": "1",
+      "failure": "Actual extension identity capture failed; arithmetic results do not regrade the failed process."
+    },
+    {
+      "attempt": "actual-container-cpu-preflight",
+      "failure": "Eager optional Mamba import queried GPU properties without an allocated device; later GPU imports are separate evidence."
+    },
+    {
+      "attempt": "control-native-32-01",
+      "step": "9",
+      "failure": "Eight-rank AITER default-cache initialization raced in shutil.copytree before training. Original failed process retained.",
+      "stderr_sha256": "713d17c2ecf322e462669677495927b263ba121b519804ff8bba6e9b151df51c"
+    }
+  ],
+  "independent_validation": {
+    "original_audit_checks": 906,
+    "supplemental_fault_tests": 35,
+    "forward_replay_fault_tests": 13,
+    "retained_files": 223,
+    "gaps": [
+      "Optimizer extension binary bytes and full container/source/model assets are not retained locally; identities are cross-record observations.",
+      "TE input/output tensors are not retained locally; numerical checks are verified report claims, not independent tensor replays.",
+      "Conversion audit checks 399 reported tensor identities; source/export weight bytes are not retained locally.",
+      "Passing tiny isolated probes does not qualify full model training, numerical parity, quality or historical pretraining."
+    ]
+  },
+  "evidence": {
+    "root-smokes-audit-01.json": "5c46ba5abeba44ac395f523154a62331d79ae329d8ac7c351932243659b76d06",
+    "root-smokes-audit-02.json": "31e6f574ccd9c0f0b0f87a64565a1612254526a4d75c08890390378afe200b03",
+    "forward-recomputed-02.json": "88e450fdc8f0fdf417912e8d9acca9ba4f20558e11e5376c5727785326887e7b",
+    "audit_forward.py": "87a99810df7547f1113f5938b7db990974ae1e3fca102ca632b5ac26ce7432e4",
+    "audit_forward_v2.py": "b9182902698d2458900a4a6f79379711dc30a727d04d8032832b4e5a76a948b8",
+    "audit_smokes.py": "c9630c367c212291b123cc77af49f8327df4d4e7e29c107d6942f1da0184922d",
+    "audit_smokes_v2.py": "8bb379c34d146203d5b52f51e3cd20aa606c2eeb09050965c54492bf8078d277",
+    "retained-smokes-01-verified.json": "99c3ba5b86ecffae13927d3b010dc5c7ee299602c3bc91166fe55566de7441fa",
+    "independent_fp64_replay.json": "571c321d1a3930826671c49715facd59b4a5b84dcaaf49fad34f36f8c97e5a55",
+    "independent_fp64_replay.py": "6339f34791234554960ad1cb67f4bf2c835cfe760a635847c08ad992fbaf8d4c"
+  },
+  "retained_archive_sha256": "cba1c777a69afffd1a8b18f51e8b3ed7d894a87f54f9afa66868619e7dc3d856",
+  "numerical_parity_qualified": false,
+  "gradient_parity_qualified": false,
+  "training_qualified": false,
+  "performance_ranking_qualified": false,
+  "release_qualified": false,
+  "scope": "Prerequisites and immutable-weight diagnostics only. No historical pretraining reconstruction or claim about historical RL causation.",
+  "cache_correction": {
+    "setting": "AITER_JIT_DIR=<fresh-attempt>/cache/aiter",
+    "scope": "Supported runtime cache setting; no training flags changed. Cold compilation does not establish identical binary bytes.",
+    "validation": "16 successful concurrent custom-cache calls; original race reproduced with seven of eight failures; native file-lock contention and injected failure tested.",
+    "gpu_retry": "in_progress",
+    "evidence": {
+      "runtime-aiter-core.py": "0111f1cb51230124de6f227fac2faa157b85d3e3e4bcc1f6d614d839e4100110",
+      "runtime-aiter-file_baton.py": "a10c34a50c69cb0b07d60fa620d39b443ee884c58c14bdacfadaae4dcf4389ca",
+      "runtime-aiter-cpp_extension.py": "1db793fa1b21e4d645682452d4b6992bc3846d9a95e5e18aff06f0ea42141656",
+      "aiter-cache-cpu-result.json": "311a2f986fb4c284d0185660430996da8a6b5aa6ef10bd8f08aa6e3703b7b7c1",
+      "aiter-lock-cpu-result.json": "ccd9ac204c2249888e98f492af9e6e33a5c7f334fc0878bd31810d9bd7de4523",
+      "aiter-cache-request-review.json": "db4af927cf84b832128c4755601c08e6ea4fb40b275889078e2a68d7ec600c28"
+    }
+  }
+}
