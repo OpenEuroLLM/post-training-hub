@@ -9,8 +9,10 @@ audit to evaluation through the existing execution port. Its local subprocess
 and fake-Slurm tests reject wrong source/generation, altered tensor records,
 stale or broken journals, incomplete cleanup and missing FP32 stage inputs.
 All 100 focused tests pass with full statement and branch coverage of the postrun
-module. Native GPU execution and final independent integration review remain
-pending; evaluator runtime verification and diagnostic restrictions are unchanged.
+module. Independent review also passed a 16-case native-producer/Hub-consumer
+workflow and found a corrected path-containment bug. The assembled native suite
+passes 536 CPU checks. Native GPU execution remains pending; evaluator runtime
+verification and diagnostic restrictions are unchanged.
 
 **LUMI is paused at Jonathan's request.** Allocation 24608588 was cancelled
 at 16:24 UTC on 18 December; our queue was empty at cleanup and both submitted
@@ -25,8 +27,16 @@ across 77 package modules. Independent audit checked every test exactly once,
 all 1,066 tracked files against Git, and the exact union of six retained raw
 coverage databases. No implementation is excluded from coverage. The shared
 dependency environment's versions stayed unchanged; it is not a hermetic snapshot.
-Current Hub application/test inputs match that candidate. Later native patches,
-fresh agent trials and GPU qualification retain separate evidence.
+The later postrun readback changes have their own complete focused coverage;
+this full-suite result belongs to its frozen candidate. Native patches, fresh
+agent trials and GPU qualification retain separate evidence.
+
+The [frozen TensorWave CPU preflight](../qualification/prime_rl/tensorwave/fp32-reference-cpu-20261219.json)
+passed at native `6d3c9f2`: all 2,330 native/submodule files, retained framework
+source hashes, package versions, effective configuration and real rewards on
+four selected rows. Fresh hashes matched 37 model, data and runtime assets.
+No GPU allocation was used. Later native producer/arithmetic changes still
+need their own actual-runtime checks.
 
 A separately named [native FP32 reference candidate](../integrations/prime-rl/FP32_REFERENCE.md)
 now passes 408 combined CPU checks. It keeps BF16 defaults, requires compatible

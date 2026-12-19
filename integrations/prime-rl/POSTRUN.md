@@ -13,8 +13,10 @@ and evaluation in that check were fixtures. No site workflow is qualified by it.
 The [independent review](../../docs/reviews/prime-rl-postrun.json) records the
 corrected missing-identity and incomplete-evidence cases, with 63 repository tests
 and 15 independent checks passing for the original audit/evaluation handoff.
-The final sampler stage has CPU subprocess and fake-Slurm tests; actual GPU
-readback remains unqualified.
+The [final sampler stage review](../../docs/reviews/final-sampler-readback.md)
+includes CPU subprocess, fake-Slurm and native-producer integration checks.
+Its [pinned native command](FINAL_SAMPLER_READBACK_PIN.json) owns the engine and
+cleanup; actual GPU readback remains unqualified.
 
 The training inputs are the retained decision, native TOML, supervisor report,
 execution receipt and exact Slurm terminal observation. The execution receipt's

@@ -25,6 +25,10 @@ export with the final update number, then close it. Retain generation one's
 `post_update_fp32` report. The initial load alone does not establish this final
 reload, and the training sampler's closed lifetime must stay closed.
 
+The [final-reload command](FINAL_SAMPLER_READBACK_PIN.json) now owns that fresh
+engine and its bounded cleanup. The [postrun adapter](POSTRUN.md) requires this
+stage for FP32 training before evaluation.
+
 The [independent review](../../docs/reviews/exact-sampler-readback.md) accepted
 the local contract. All 512 combined native CPU checks pass. Actual GPU readback,
 model parity and ordinary RL completion remain pending; a weight comparison
