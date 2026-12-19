@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "kind": "tensorwave_fp32_ordinary_startup_failure",
+  "status": "failed",
+  "date_utc": "2026-12-19",
+  "native_commit": "2198155f5e3e4fb9a28d822bcbfa19f8ac834304",
+  "simulation": false,
+  "actual_gpu_execution": true,
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "scheduler_step": "69509.3",
+  "scheduler_state": "FAILED",
+  "scheduler_exit_code": {
+    "status": 2,
+    "signal": 0
+  },
+  "ended_at": "2026-12-19T07:21:53+00:00",
+  "failure": {
+    "reason": "Incomplete: Expected native component logs are missing",
+    "elapsed_seconds": 184.98527646064758,
+    "component_log_grace_seconds": 180,
+    "native_launch_order": "Inference health readiness precedes trainer and orchestrator launch.",
+    "last_observed_startup": "Model loading and engine warmup completed; API chat-template detection preceded supervisor termination.",
+    "exact_readback_progress": "unknown: no retained completed report or observation journal"
+  },
+  "cleanup": {
+    "owned_processes_stopped": true,
+    "cleanup_error": null,
+    "native_exit_code": 1
+  },
+  "evidence": {
+    "archive_sha256": "74a8d3e87494de6abdd9fa7151fbd55e565fb6b82b35158463a9648ab77843c3",
+    "retained_files": 31,
+    "supervisor_sha256": "aaf0c8b7addd9815acbf1c095e643b444dd544584d568f8c4cbf8ac1dee1b539",
+    "terminal_sha256": "02ad26bfa24607b7fe0ae1f3db17f5d85b27462e913c0dfb019ab70de420cc2d",
+    "independent_failure_and_grace_review_sha256": "6a09b4f7b6ccdf9d40eba91d9efe29ffe66ae065e73f4bc1cbea49c73ebff50e",
+    "private_raw_artifacts": true
+  },
+  "review": {
+    "status": "accepted_bounded_operational_grace_retry",
+    "cpu_checks": 10,
+    "approved_change": "Fresh attempt with explicit startup-log grace 600 seconds; native source, scientific configuration, seven-update horizon and numerical limits unchanged.",
+    "guards_checked": [
+      "grace boundary",
+      "required final logs",
+      "nonfinite loss",
+      "nonfinite gradients",
+      "all-filtered batches",
+      "previously observed log disappearance"
+    ],
+    "initialization_completion_established": false
+  },
+  "acceptance": {
+    "seven_updates_completed": false,
+    "optimizer_completion_verified": false,
+    "checkpoint_audit_verified": false,
+    "export_and_evaluation_verified": false,
+    "release_eligible": false,
+    "descendant_reuse_allowed": false,
+    "failure_regraded": false
+  },
+  "limitations": [
+    "The monitor failure does not establish another startup stall is absent or that 600 seconds will suffice.",
+    "This attempt supplies no ordinary-training numerical comparison. The separate passed parity probe and prior failed BF16 attempts retain their classifications."
+  ]
+}

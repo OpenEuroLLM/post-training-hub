@@ -15,8 +15,8 @@ stale or broken journals, incomplete cleanup and missing FP32 stage inputs.
 All 100 focused tests pass with full statement and branch coverage of the postrun
 module. Independent review also passed a 16-case native-producer/Hub-consumer
 workflow and found a corrected path-containment bug. The assembled native suite
-passes 536 CPU checks. Full-model GPU qualification remains pending; evaluator runtime
-verification and diagnostic restrictions are unchanged.
+passes 536 CPU checks. The actual final checkpoint audit, sampler readback and
+evaluation chain remains pending; diagnostic restrictions are unchanged.
 
 **LUMI is paused at Jonathan's request.** Allocation 24608588 was cancelled
 at 16:24 UTC on 18 December; our queue was empty at cleanup and both submitted
@@ -42,13 +42,13 @@ four selected rows. Fresh hashes matched 37 model, data and runtime assets.
 No GPU allocation was used. The later `2198155` source now has the separate CPU receipt above; GPU
 checks remain separate.
 
-A separately named [native FP32 reference candidate](../integrations/prime-rl/FP32_REFERENCE.md)
-now passes 408 combined CPU checks. It keeps BF16 defaults, requires compatible
+The earlier [native FP32 reference candidate](../integrations/prime-rl/FP32_REFERENCE.md)
+passed 408 combined CPU checks. It keeps BF16 defaults, requires compatible
 trainer/sampler precision and filesystem transfers, and checks packed boundaries,
 runtime operations, exact exports and postrun evidence. Its worker arithmetic
 screen has independent reference/control review, and Neon wrote the native guide.
-Actual GPU arithmetic, full-model parity and post-update readback remain pending;
-none of the existing BF16 failures has been regraded.
+The assembled source has the separate GPU arithmetic and parity results above;
+final postrun readback remains pending. None of the BF16 failures has been regraded.
 
 The [native diagnostic lifecycle helper](../integrations/prime-rl/DIAGNOSTIC_SUPERVISION.md)
 now preserves failed and inconclusive stops through bounded final collection and

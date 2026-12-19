@@ -64,4 +64,4 @@ Integration tests against the real CPU Prime exporter and metrics require an exi
 
 - [CAPTURE_CONTRACT.md](./CAPTURE_CONTRACT.md) — full bundle schema and contract rules
 - [Prime Qualification Setup](../README.md) — qualified Prime environment setup
-- [Cluster Setup](../../../../docs/CLUSTER_SETUP.md) — cluster configuration
+- [Cluster Setup](../../../docs/CLUSTER_SETUP.md) — cluster configuration

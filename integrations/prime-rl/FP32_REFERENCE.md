@@ -22,15 +22,18 @@ precision settings, and a fresh Triton cache for the experiment. The native guid
 contains the settings. Export metadata alone does not force vLLM's `auto` dtype
 policy to retain FP32.
 
-CPU checks cover packed supervision, weight preservation, checkpoint inspection
-and bounded process cleanup. GPU arithmetic, full-model trainer/sampler agreement,
-post-update reload and successful RL execution remain unqualified. Before calling
-this a numerical baseline, retain an in-worker IEEE arithmetic check and exact
-post-update weight readback alongside the original parity results.
+The original pinned extension passed CPU checks for packed supervision, weight
+preservation, checkpoint inspection and bounded process cleanup. The assembled
+native `2198155` now also passes the independently reviewed TensorWave
+[tiny arithmetic probe](../../qualification/prime_rl/tensorwave/fp32-tiny-gpu-20261219.json)
+and [full Prelude parity probe](../../qualification/prime_rl/tensorwave/fp32-parity-20261219.json),
+including changed-checkpoint reload. These results qualify their named runtime
+and bounded cases; successful ordinary RL and its final checkpoint audit remain
+pending.
 
 The additive [complete sampler readback](EXACT_SAMPLER_READBACK.md) now covers
 initial parent loading and fenced FP32 updates. Its CPU review is complete;
-actual GPU readback remains pending.
+the final postrun sampler reload/readback remains pending.
 
 After a successful native terminal result, the [postrun adapter](POSTRUN.md)
 hands the selected checkpoint to the native auditor and evaluator. Missing

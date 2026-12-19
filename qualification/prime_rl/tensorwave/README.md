@@ -5,7 +5,8 @@ A separate full-Prelude 9B [FP32 reference diagnostic](../../../integrations/pri
 passed all three trainer/sampler parity phases and original numerical gates on
 TensorWave. The first seven-update ordinary native RL attempt (`69509.3`) stopped during
 sampler startup: the monitor required trainer and orchestrator logs before
-inference initialization had finished. Owned-process cleanup succeeded. Training,
+inference initialization had finished. The [startup failure](fp32-ordinary-startup-failure-20261219.json)
+and successful owned-process cleanup are retained. Training,
 final checkpoint audit, final sampler readback and reevaluation remain incomplete.
 
 Prior BF16 parity failures and the earlier BF16 ordinary RL attempt retain their
@@ -45,8 +46,8 @@ readiness or end-to-end RL completion.
 
 Separately, retained evaluator-container CPU preparation passed package, module,
 and source checks and reconstructed the 64 retained likelihood-request groups;
-no new model has been evaluated yet. A fresh ordinary RL attempt is being
-prepared with a longer bounded startup allowance and unchanged numerical guards.
+no new model has been evaluated yet. A fresh ordinary RL attempt has launched
+with a longer bounded startup allowance and unchanged numerical guards.
 
 ## Historical parity baseline (18 December)
 
