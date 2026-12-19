@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "kind": "native_execution_identity_review",
+  "date_utc": "2026-12-19",
+  "candidate": {
+    "code_revision": "b522e436e0817806b930ae188065d04ca572b1d1",
+    "files": {
+      "src/prelude_hub/native_guard.py": "e6c58b3a16828adb75d7d66cb786598771e2195f7dee65271801235577b209c4",
+      "src/prelude_hub/integration_patches/post-training-native-handoff.patch": "64a282f9c78a4e26c8e073a353f4e8f5bf8a180e64f7549aefada4b396eef256",
+      "qualification/native/post-training-tests.patch": "d420bbca6d703aa7bc6bcfb29df786f965b91dc5ed1c40033eb3f642aa58f70a",
+      "tests/test_native_multinode.py": "bce6b816a3765fd7c185250e128bde551635588ff7f96d331ad1aadc756be710"
+    }
+  },
+  "native": {
+    "repository": "OpenEuroLLM/post-training",
+    "upstream_revision": "dc94ffcd228bf504d74449dfb1d77ea52f2870c2",
+    "local_candidate": "41ebb4ea16abbc9397bdca864910ddb1abe6c2ff",
+    "integration": "Only launcher and companion tests incorporated into existing pinned Hub patches; native branch not pushed.",
+    "initial_candidate": "fbb39f5ec260232711299378f3ce73502b5588ce"
+  },
+  "scope": "CPU launch consistency across Hub guard, native site setup, container and login boundaries; no live scheduler, container, GPU or numerical qualification.",
+  "corrections": [
+    "Export the same resolved restart used by the guarded worker claim; stop before claim/child on publication failure.",
+    "Capture scheduler tuple and one-task-per-node topology before modules/site setup, derive distributed layout from snapshot, and restore through positional arguments after container login setup.",
+    "Preserve missing restart on direct native launch; reject explicit empty/noncanonical restart. Consumer never substitutes zero.",
+    "Restore strict shell options and default word splitting after every module/site setup action while preserving that action's exit status."
+  ],
+  "focused_validation": {
+    "guard_tests_passed": 58,
+    "native_launch_and_render_tests_passed": 110,
+    "new_native_identity_cases": 41,
+    "root_overlay_junit_sha256": "5bcb80dfbf704a086a580f2f705bef1a6f68db88a614bf8ae0775e53ce8555d3",
+    "root_overlay_recipe_sha256": "5121253a6bbbce4d48617845d75ecc891e87b7b6fb7da871e20a6a927d365c65",
+    "native_author_manifest_sha256": "aa709450cb976d14288ff9b054b60b76ceaceeaaa3efe787cc54d18a410ea764",
+    "initial_native_launch_and_render_tests_passed": 96,
+    "native_correction_manifest_sha256": "69514328c0af58c5132017dc55602bd5602c1fb45577a3a4774b135b910153ec",
+    "new_shell_cases": 14,
+    "baseline_new_shell_cases": {
+      "failed": 12,
+      "already_passed_inner_readonly": 2
+    }
+  },
+  "independent_review": {
+    "shipped_source_audit_sha256": "a610262fdeed6a2277d32e30227a8c7deb38b4f951b0b0c45c1758f0151b43c6",
+    "source_files_equal": 103,
+    "earlier_integration_checks": 43,
+    "additional_shell_checks": 6,
+    "earlier_scope": "Earlier guard b5c4889 with final native launcher; not reassigned to later export-error correction.",
+    "final_export_failure_audit_sha256": "0f7873e9c65670715cd6e1cee497455db4777f11e173cd9347a303cca8440ab6",
+    "consumer_integration_scope": "Actual native template and QualificationTrace with synthetic scheduler/container/Torch; collector worker helper and saved collection review, not full collect_training assembly.",
+    "acceptance_sha256": "ef3e3c19e251d05c48835ba03bfadcc0efda25f928055421f84ef85686747d75",
+    "observer_scope": "Independent integration used optional native observer additions in fbb39f5; exact shipped QualificationTrace header tests separately verified by native overlay JUnit.",
+    "final_correction": {
+      "audit_sha256": "cd809783f5b28f32ed30a25b7aa062ee09922f5dfda792eb8247fc344c1a11c2",
+      "checks": 79,
+      "real_shell_cases": 7,
+      "shipped_source_files_equal": 103,
+      "source_candidate": "b522e436e0817806b930ae188065d04ca572b1d1",
+      "scope": "Final guard composed with native launcher and optional later observer under CPU shims; separately reconstructed exact shipped producer and verified native JUnit110."
+    }
+  },
+  "retained_failures": [
+    "Before correction, missing/empty guard restart claim disagreed with child environment.",
+    "Before correction, site and container setup could replace native identity/topology.",
+    "Readonly restart assignment initially emitted an error but continued; corrected before final claim/child.",
+    "First root native test invocation omitted PYTHONPATH and failed collection; corrected invocation passed without environment changes.",
+    "Native author dependency lookup failures retained; maintained qualification environment used without installation.",
+    "First full CPU qualification at 67bc57d intentionally stopped before completion to fix site IFS/errexit findings; not qualified.",
+    "Second full CPU qualification at b522e43 intentionally stopped after fresh actor trials exposed scenario-grader and task-wording defects; original failed actor grades retained separately."
+  ],
+  "boundaries": {
+    "lumi": "paused_no_access",
+    "site_actions": false,
+    "runtime_qualified": false,
+    "registry_eligible": false,
+    "release_eligible": false,
+    "old_attempts_rewritten": false,
+    "frozen_resume_sources_rewritten": false,
+    "producer_authenticated": false
+  },
+  "review_status": "accepted_for_focused_cpu_scope",
+  "opus": {
+    "requested_model": "claude-opus-5-5",
+    "requested_effort": "high",
+    "initial_attempt": "incomplete_output_budget_exhausted_not_acceptance",
+    "complete_review_sha256": "31da2a7ac5c3c87ecfa50eeee1cbfb755f5a037b1e65ba33ffe5452916f0ec30",
+    "receipt_sha256": "d62a83ea3924af64c1634c4af864050aecc21b7271d599b4c0da71f29e04fbd6",
+    "reviewer_executed_tests": false,
+    "verdict": "bounded_acceptance_with_should_fix_findings",
+    "root_disposition": "Correct empty-IFS absent-field preservation and disabled-errexit hostname resolution before final qualification.",
+    "limits": [
+      "Actual container/login startup and accelerate/torchrun interpretation remain unmeasured.",
+      "Startup functions and environment authenticity are not authenticated by this launcher.",
+      "PET/accelerate override behavior is a hypothesis requiring pinned-runtime inspection; not a demonstrated bug.",
+      "Preexisting HF cache expansion and very large nodelist pipe behavior remain separate follow-up concerns."
+    ],
+    "corrective_review": {
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "actual_model": "claude-opus-5-5",
+      "complete": true,
+      "finish_reason": "end_turn",
+      "fresh_conversation": true,
+      "prior_messages_or_memory": false,
+      "reviewer_executed_tests": false,
+      "review_sha256": "ecda9f9bc2f49013bf32c82ae5d44a36b5a32baa62e4da138de2e8df9a63696f",
+      "receipt_sha256": "3dadf51cc103a039e26fc2626f0ffb1b30242f81966bbbbe87db8be7f3cb1701",
+      "disposition_sha256": "49850d9ab480ae123a1ece01b3cd3e7c3675f20f2fcb71545f9df9d81c0808f0",
+      "verdict": "bounded_acceptance_R1_R2_closed",
+      "correction": "Initial reviewer predicted colon-IFS would fail closed; retained baseline tests instead reproduced a failure to clear absent fields. Both empty and colon IFS are corrected."
+    }
+  },
+  "repository_qualification": "Separate complete frozen-candidate CPU qualification pending; focused native results do not replace it."
+}
