@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_request_drain_poison_v3_cpu_preflight",
+  "status": "cpu_preflight_passed",
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "execution_simulation": false,
+  "synthetic_checkpoint": true,
+  "site": "tensorwave",
+  "protocol": "request_drain",
+  "native_source": {
+    "commit": "1d524660653065775b007bae53f09e24196da7c5",
+    "tree": "02a5e074ecb303fedb958cdb911837d2d65cf08d"
+  },
+  "verified": {
+    "native_imports": 15,
+    "runtime_imports": 4,
+    "framework_and_hosting_source_pins": 71,
+    "native_config_roundtrip_and_api_checks": true,
+    "terminal_shutdown_and_poison_interfaces": true,
+    "actual_native_usage_builder_cpu_fixtures": true,
+    "all_four_gpu_visibility_selectors_empty": true,
+    "container_gpu_passthrough_absent": true,
+    "separate_identical_invocation_assertions_enabled": true,
+    "original_cpu_process_flags_captured": false,
+    "cpu_asset_manifest_binding": true,
+    "corrected_tap_pin_matches_frozen_native_source": true
+  },
+  "interpreter_followup": {
+    "optimization_level": 0,
+    "assertions_enabled": true,
+    "probe_exit_code": 0,
+    "controller_exit_code": 1,
+    "scheduler_state": "COMPLETED",
+    "scheduler_exit_code": "0:0",
+    "original_failure_preserved": true,
+    "scope": "The separately retained earlier interpreter check uses identical container, interpreter and environment settings with a different dedicated packet path. Its cleanenv bookkeeping failure and terminal reconciliation remain preserved. This does not claim the fresh v3 CPU process captured interpreter flags."
+  },
+  "usage_builder_observations": [
+    {
+      "raw_cached_tokens": null,
+      "http_prompt_tokens_details": null
+    },
+    {
+      "raw_cached_tokens": 0,
+      "http_prompt_tokens_details": null
+    },
+    {
+      "raw_cached_tokens": 112,
+      "http_prompt_tokens_details": {
+        "cached_tokens": 112
+      }
+    }
+  ],
+  "cache_count_interpretation": "CPU fixtures passed to the actual native usage builder. HTTP null does not distinguish an unreported raw count from measured zero. These are not GPU cache measurements.",
+  "synthetic_asset_content_sha256": {
+    "A": "b188a7fe5095b4ca078ba58ad647e4ad2374de88b8e997847f184ea96543889b",
+    "B": "f9a71478e9fb68d49ced8519bceacb6ea4c3a7130a1d1309f6edeb69e097c624",
+    "missing-tensor": "051941fb996ca40a8173339a6266c22fc1cabe96aa7a5ed8e512956bc710fb5a"
+  },
+  "asset_evidence_scope": "Fresh actual CPU checkpoint manifests joined to result and plan; checkpoint bytes remain in the private cluster workspace.",
+  "evidence": {
+    "packet_sha256": "78d96b5ea35a1716befe1a00b7658d9f8b7da37f5fec33ce96a9437be817d123",
+    "packet_archive_sha256": "42be985685fa3b618e59e672431749ef482d3a6fd740e03aa7227b0df1e356c5",
+    "supplement_sha256": "5df57a409e08d4a85b35905d386b488c159690ce99d3f2a2f698f85d8f577e8b",
+    "raw_archive_sha256": "fb400d41811eb830d9449819b76b6a76bee7b99dd62ccbce8451e4ba4e6e72cc",
+    "result_sha256": "ee3e0cef28df4be44f73ed1a734a1e2f10c666648f0babfadb84a37385df5ab4",
+    "independent_audit_sha256": "4e6a82f0f4517ccf42143aa3ddae705b63364fcc8c4403ced1bd84253db37a89",
+    "source_archive_sha256": "96bd4e86913cd9bfcfd4de01359b2dbd5a8dbe2572355f4f41ebbd52f559615b",
+    "usage_tap_source_sha256": "7a0b8b4989be9808b4a9e8cd9838cf32f14d63abc02061515b27aa5e42c10174",
+    "interpreter_followup_sha256": "0a0ad5ea3b3844320f0d4c0cb8a249ffe18f6c3ebec8811aa2dc4fccaaac6b67",
+    "interpreter_reconciliation_sha256": "2b36512b26ba03c5f3de193d18ae3ee20ab75b69e2d16c61ef6ace611cc6651c"
+  },
+  "cleanup": {
+    "scheduler_state": "COMPLETED",
+    "scheduler_exit_code": "0:0",
+    "direct_child_reaped": true,
+    "raw_postflight_samples": 3,
+    "matching_process_counts": [
+      0,
+      0,
+      0
+    ],
+    "scope": "Exact CPU step terminal and sampled same-UID process absence; not an allocation-wide absence proof"
+  },
+  "runtime_notes": "Optional torchao library warnings did not prevent the required imports and preflight.",
+  "actual_gpu_execution": false,
+  "ordinary_numerical_parity_qualified": false,
+  "whole_run_completion_qualified": false,
+  "training_execution": false,
+  "release_qualified": false,
+  "older_native_qualification_inherited": false,
+  "prior_failed_startup_preserved": "request-drain-poison-v2-startup-failure-20261219.json",
+  "tap_installation_qualified": false
+}

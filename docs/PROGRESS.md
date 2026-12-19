@@ -171,6 +171,12 @@ exit field is null; the retained raw log, successful wait assertion and outer
 process evidence support preparation only. Missing archive sidecars were fetched
 and hash-verified separately. No policy generation or training is claimed.
 
+The current `1d52466` source also passes [fresh ordinary-RL CPU preparation](../qualification/prime_rl/tensorwave/ordinary1d-cpu-20261219.json):
+actual runtime imports, parent asset reads, four selected prompts, native rewards
+and exact configuration. The reward child now retains its actual wait outcome
+and separate cleanup; raw logs and both container commands are collected together.
+This does not qualify the optional sampler tap, GPU training or numerical parity.
+
 Fresh [request-drain decision trials](reviews/request-drain-decision-rehearsal-20261219.json)
 pass all 25 checks for both Terra and Luna, preserving failed parity and the LUMI
 pause while allowing separately authorized quarantined diagnostics. The original
