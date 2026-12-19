@@ -3,7 +3,7 @@
   "kind": "native_postrun_runtime_review",
   "date_utc": "2026-12-19",
   "reviewed_source": "9b6cf8d1260f8c6e0cf6a933169114980547d0ec",
-  "status": "cpu_scope_passes_final_ambient_and_path_correction_pending",
+  "status": "accepted_independent_cpu_and_narrow_opus_source_scopes",
   "independent_review": {
     "checks_passed": 13,
     "selected_author_compatibility_checks_passed": 2,
@@ -105,6 +105,15 @@
       "branches": 244,
       "covered_branches": 244,
       "receipt_sha256": "e2f29492cf2a62d61a6e8e149e171b423fb6e176d889471664d741993e9f10f5"
+    },
+    {
+      "candidate": "34ab1cc9a225c2bea49286eef0c8752a430adbab",
+      "tests_passed": 553,
+      "statements": 963,
+      "covered_statements": 963,
+      "branches": 248,
+      "covered_branches": 248,
+      "receipt_sha256": "55e306d7e16687be4a006e10aef3e739ff293e22f97f1d045b75e39af65cb0ea"
     }
   ],
   "subsequent_opus_reviews": [
@@ -145,7 +154,35 @@
       "review_sha256": "222e98a146006d30cd04287312c7c1e8d145353ec43d43bb8b05977574afdf68",
       "scope": "Narrow B2 ancestor mapping and inherited runtime settings",
       "verdict": "Ancestor mapping accepted; // destination and ambient FUSESPEC counterexamples reproduced; correction pending.",
-      "receipt_sha256": "5c6c0c25c49ed3ef3e6f38e60815252a1c003d2ff5c4fc01a469e1c546a3e7c4"
+      "receipt_sha256": "5c6c0c25c49ed3ef3e6f38e60815252a1c003d2ff5c4fc01a469e1c546a3e7c4",
+      "disposition": "Both supported-form source bypasses reproduced on 0b93363 and corrected at integrated 34ab1cc; independent 32-case recheck accepted. Original review remains changes requested."
+    },
+    {
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "returned_model": "claude-opus-5-5",
+      "complete": true,
+      "finish_reason": "end_turn",
+      "request_sha256": "32ffce4f1b4a37514c0e1e2afe1f3d345afe692762113ae15cc72a640fdb4b52",
+      "response_sha256": "9bee5a8124b8866d870a3a7b4552d821583a35b881f213668ee1fd3848bada8e",
+      "review_sha256": "f29a66d63fc07fe3cb3946fa2216e8721aaab9869e60f53acd889babfe6c0679",
+      "scope": "Canonical destinations and inherited engine options; explicit inner cache overrides",
+      "verdict": "Canonical container destinations and inherited-option allowlist accepted. Explicit cache override crossing a bind with .. remains a concrete counterexample; apply canonical-value check before mapping. Conditional B2 acceptance after that correction.",
+      "receipt_sha256": "9b5afba4dd114189981cab3cd56fb932c4f3627a66a5205cffc218cdca39bb07",
+      "disposition": "Reported inner override bypass reproduced independently and corrected at integrated d5215ed; independent 11-check recheck and final narrow Opus source review accept. Original changes-requested review retained."
+    },
+    {
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "returned_model": "claude-opus-5-5",
+      "complete": true,
+      "finish_reason": "end_turn",
+      "request_sha256": "85a551d61db2accabc5d4cf7faaeb6d0ae239c38640767b899af6400526c83f5",
+      "response_sha256": "f66fb1c2564f4ac9f422cfcdfb2047379c3d0eb2a7bb1a230d9f092323e66cb8",
+      "review_sha256": "75f430b6e7faacb833d55202490cbb42faf91e7580911e1518d62ce3b7cff157",
+      "scope": "Only last B2 canonical explicit inner-value condition",
+      "verdict": "Accepted within source scope. Actual containers, mount ordering/site defaults, container symlinks, dependency closure, devices and loaded weights remain unqualified.",
+      "receipt_sha256": "90d19be60ac8fd9936e0c1a60f4a921b3ac64c1e648bd4180b1c573e612a9a18"
     }
   ],
   "ancestor_independent_review": {
@@ -156,5 +193,57 @@
     "selected_author_checks": 2,
     "receipt_sha256": "85f3b0f27ec074e8613b88495bd06f64107f692af767d18e2c994ac9d72f458b",
     "scope": "Supported static path mappings and CPU bootstrap; subsequent ambiguous-target and broader ambient-setting corrections have separate evidence."
+  },
+  "final_corrected_source": "d5215ed3bb61f5556e76c27b205f01777562ccbc",
+  "final_correction": {
+    "author_source": "d50703a78f3d32ef005c3d00e5434c6f10dabe23",
+    "changes": [
+      "Reject noncanonical bind/home/pwd container destinations, including a double leading slash.",
+      "Allow only absolute inherited host image CACHEDIR/TMPDIR; reject other engine controls.",
+      "Allow inherited inner forwarded fields only where overwritten by the adapter; raw scheduler and device forwarding remains unchanged."
+    ],
+    "author_tests_passed_in_each_environment": 426,
+    "author_environment_count": 2,
+    "independent_checks_passed": 32,
+    "independently_written": 30,
+    "selected_author_checks": 2,
+    "independent_receipt_sha256": "4e2574f166aa1753d20fe2b278697c4e6147894384322a7224003d45cd012cde",
+    "author_receipt_sha256": "5fc10f0bef7510f1a77b7e3fa0d32f14a6f862fc1b807372506dec52e566ca38",
+    "scope": "Source predicates and CPU subprocesses. No actual mount or FUSE execution, container/GPU or loaded-model qualification."
+  },
+  "inner_override_correction": {
+    "author_source": "ac621450b71dcbac2395d850f92202cc1f7a5d93",
+    "integrated_source": "d5215ed3bb61f5556e76c27b205f01777562ccbc",
+    "change": "Validate canonical fresh home/cache/tmp override values before bind mapping. Preserve explicit shared offline UV exemption.",
+    "author_tests_passed_in_each_environment": 443,
+    "author_environment_count": 2,
+    "independent_checks_passed": 11,
+    "independently_written": 9,
+    "selected_author_checks": 2,
+    "independent_receipt_sha256": "ca34b841cbd45fdd08775d2f5da229abd5529c873c4e71978afcb87d035f5c68",
+    "author_receipt_sha256": "65114c4aabbb6920187f639ce8bb97cadbea807614abef050bb783506f0c2df6",
+    "scope": "CPU/static source condition; no actual mounts or GPU qualification."
+  },
+  "final_cpu_qualification": {
+    "candidate": "d5215ed3bb61f5556e76c27b205f01777562ccbc",
+    "tests_passed": 570,
+    "unique_test_results": 570,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "statements": 963,
+    "covered_statements": 963,
+    "branches": 248,
+    "covered_branches": 248,
+    "excluded_lines": 0,
+    "source_sha256": {
+      "src/prelude_hub/native_cli.py": "8b264d3dab514f4338b0aa3e2067a1558b802fc1a1f1f2fe13083d6604ff76bb",
+      "src/prelude_hub/prime_rl_postrun.py": "ad07e36db0fef91c35f264dabcf2c741c2debfe0b2a323fe7a95ca1e8ca4429d",
+      "src/prelude_hub/prime_rl_postrun_entrypoint.py": "ba990d692a901ead7dcf055af9b5f7c1b2c2e955fac6b215e6137faeb6525489",
+      "src/prelude_hub/prime_rl_postrun_runtime.py": "4bca46f381099befd7b21b7335ee96e39924f1d7271d617b4841f408c7c6faa0"
+    },
+    "receipt_sha256": "79d99a9b25cbe066117959cfa7f0ce49cf7f752e89f1e1befe8f765fb19d69c8",
+    "ruff": "passed",
+    "scope": "focused CPU source/CLI/service/runtime/grader only; not whole-repo, actor or real-container qualification"
   }
 }

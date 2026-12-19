@@ -1093,7 +1093,14 @@ Fresh home/cache/tmp paths remain fresh after applying container binds. Retain
 explicit offline dependency-cache choices, and support short container tmp/RPC
 aliases without limiting host path length. Container execution requires an
 explicit fresh home bind; verify actual inner HOME/cache/tmp and disabled user
-site-packages, not only the requested environment. Prime imports must come from
+site-packages, not only the requested environment. Use the shipped adapter from
+absolute host Python and a top-level container launcher. Container destinations
+and fresh home/cache/tmp override values must be canonical, and
+ancestor/descendant binds must preserve the fresh path
+mapping. Reject inherited container options except explicit supported host
+image-cache/temp locations and forwarding fields the adapter overwrites.
+These source checks do not attest actual site mount defaults or container
+symlinks. Prime imports must come from
 the selected decision source and evaluator imports from one unambiguous retained
 owner. Reject different pinned owners before their package initializers run.
 Preserve native exception tracebacks and script/module import semantics.

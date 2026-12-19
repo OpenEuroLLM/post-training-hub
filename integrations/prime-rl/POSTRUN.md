@@ -179,7 +179,9 @@ all checks pass; a native-only result does not establish combined completion.
 ## Runtime adapter
 
 Real stages use the shipped `prime_rl_postrun_runtime.py` through their operational
-argv prefix. The host interpreter invokes it with `--stage`, `--stage-directory
+argv prefix. Start with an absolute host Python executable, optionally `-B`,
+then the shipped adapter; host environment wrappers are unsupported. The adapter
+receives `--stage`, `--stage-directory
 {stage_directory}`, `--interpreter` and `--interpreter-sha256`, then `--` and the
 container/runtime argv ending at that inner interpreter (optionally `-B`). Hub
 appends the native owner command. Images, read-only overlays, host executables
@@ -188,7 +190,10 @@ own namespace; a host binary at the same path is not a substitute.
 
 Singularity/Apptainer prefixes must include exactly one explicit fresh home bind:
 `--home {stage_directory}/runtime/home:/CONTAINER_HOME`. Its source must be the
-stage's fresh home; choose an absolute container destination. The bootstrap
+stage's fresh home. Container bind, home and working-directory destinations must
+be canonical absolute paths: one leading slash, with no `.` or `..` segments or
+repeated/trailing separators. Apptainer/Singularity must be the first executable
+after the adapter's `--`; nested container launchers are unsupported. The bootstrap
 checks actual HOME/cache/tmp values against the resolved bindings and requires
 user site-packages to be disabled before Python startup.
 
@@ -197,8 +202,21 @@ each stage directory. Container binds and explicit cache settings must preserve
 that separation. A short container bind such as
 `{stage_directory}/runtime/tmp:/hub-tmp` supports long host output paths; set
 `TMPDIR` and `VLLM_RPC_BASE_PATH` to `/hub-tmp` in the explicit runtime argv.
+Explicit fresh home/cache/tmp values use the same canonical path rule before
+bind mapping; `..` must not cross a container mount boundary.
 An explicitly declared shared UV dependency cache requires offline operation.
 The adapter does not install dependencies or change native TOML.
+
+Bindings must also preserve fresh paths under parent and child mounts, including
+short aliases. Conflicting mappings reject; parent aliases that map to the same
+fresh host paths remain supported. Declare supported container settings in the
+profile instead of inheriting them from a shell. The only inherited
+`APPTAINER_`/`SINGULARITY_` controls allowed are absolute `CACHEDIR` and `TMPDIR`
+paths for the host image tool. These do not qualify an inner training cache.
+Inherited `APPTAINERENV_`/`SINGULARITYENV_` fields are accepted only when the
+adapter overwrites them with its controlled cache, temporary-directory or Python
+settings; inherited home, scheduler and device overrides reject. Actual site
+mount defaults and container-internal symlinks still need runtime qualification.
 
 The inner bootstrap checks the interpreter and native import origins, including
 parent packages and the checkpoint auditor's sibling helper. It compares each

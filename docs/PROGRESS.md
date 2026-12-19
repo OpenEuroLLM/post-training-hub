@@ -17,12 +17,13 @@ result below belongs to the underlying service, not this CLI. [Neon authored the
 human guide](reviews/postrun-cli-neon-20261219.json); detailed bindings remain in
 the integration reference.
 
-The [runtime review](reviews/postrun-runtime-20261219.json) records **430 passing
-CPU tests** at `b73295c`, with full coverage of **954 statements and 244 branches**
-across the CLI, assembly, runtime adapter and postrun service. Independent mount
-checks pass; Opus identified a further inherited-container-setting and ambiguous
-path correction, which is under review. Actual container and GPU behavior remain
-unqualified by these checks.
+The [runtime review](reviews/postrun-runtime-20261219.json) records **570 passing
+CPU tests** at `d5215ed`, with full coverage of **963 statements and 248 branches**
+across the CLI, assembly, runtime adapter and postrun service. Independent review
+verified the mount-path and inherited-setting corrections; Opus accepted the
+final source condition after its earlier counterexamples were reproduced and
+fixed. Actual container mounts, site defaults, device identity and GPU behavior
+remain unqualified by these checks.
 
 The [fresh postrun actor trials](reviews/postrun-cli-actors-20261219.json) at
 `6916bf6` each pass **19/19** checks: Terra and Luna both select the correct attempt
