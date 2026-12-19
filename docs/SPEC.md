@@ -546,6 +546,23 @@ cannot be excluded because training consumed no samples from them. The report
 retains the mode and chain identities. This audit is separate from the live
 crossing guard and does not establish unknown journal tails or run completion.
 
+A complete request-drain RL lifecycle additionally stops new training rollouts
+after shipping the final authored batch, retains the admitted tail, and waits for
+the dispatcher to acknowledge that every produced result has been emitted. An
+empty in-flight map alone is insufficient. Stop new weight updates and join any
+already submitted reload before closing the policy endpoint's admission. The
+server owns this terminal operation through client disconnects; it drains leases,
+fences the engine and durably records closure against the current engine,
+generation and prior reload receipt. It performs no final reload or fresh weight
+readback. The orchestrator retains the matching acknowledgement before normal
+sampler cleanup. Timeout, poison, missing acknowledgement or uncertain terminal
+state must fail the attempt, including teardown failures. Native entrypoints own
+this sequence; researchers do not assemble closure calls. The existing explicit
+drain budget bounds the admitted tail and close; normal cleanup retains its
+separate existing bounded timeout. Sampler-only interval checks keep their
+narrower scope; terminal closure still does not prove optimizer completion or
+numerical parity. Actual end-to-end qualification remains separate from CPU tests.
+
 ## 6. Evaluation and decisions (E01–E08)
 
 E01: retain submitted, resolved, and runtime-effective layers; import never
