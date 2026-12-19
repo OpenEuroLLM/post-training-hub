@@ -31,24 +31,22 @@
     "new_native_identity_cases": 41,
     "root_overlay_junit_sha256": "5bcb80dfbf704a086a580f2f705bef1a6f68db88a614bf8ae0775e53ce8555d3",
     "root_overlay_recipe_sha256": "5121253a6bbbce4d48617845d75ecc891e87b7b6fb7da871e20a6a927d365c65",
-    "native_author_manifest_sha256": "aa709450cb976d14288ff9b054b60b76ceaceeaaa3efe787cc54d18a410ea764",
     "initial_native_launch_and_render_tests_passed": 96,
     "native_correction_manifest_sha256": "69514328c0af58c5132017dc55602bd5602c1fb45577a3a4774b135b910153ec",
     "new_shell_cases": 14,
     "baseline_new_shell_cases": {
       "failed": 12,
       "already_passed_inner_readonly": 2
-    }
+    },
+    "initial_native_author_manifest_sha256": "aa709450cb976d14288ff9b054b60b76ceaceeaaa3efe787cc54d18a410ea764"
   },
   "independent_review": {
-    "shipped_source_audit_sha256": "a610262fdeed6a2277d32e30227a8c7deb38b4f951b0b0c45c1758f0151b43c6",
     "source_files_equal": 103,
     "earlier_integration_checks": 43,
     "additional_shell_checks": 6,
     "earlier_scope": "Earlier guard b5c4889 with final native launcher; not reassigned to later export-error correction.",
     "final_export_failure_audit_sha256": "0f7873e9c65670715cd6e1cee497455db4777f11e173cd9347a303cca8440ab6",
     "consumer_integration_scope": "Actual native template and QualificationTrace with synthetic scheduler/container/Torch; collector worker helper and saved collection review, not full collect_training assembly.",
-    "acceptance_sha256": "ef3e3c19e251d05c48835ba03bfadcc0efda25f928055421f84ef85686747d75",
     "observer_scope": "Independent integration used optional native observer additions in fbb39f5; exact shipped QualificationTrace header tests separately verified by native overlay JUnit.",
     "final_correction": {
       "audit_sha256": "cd809783f5b28f32ed30a25b7aa062ee09922f5dfda792eb8247fc344c1a11c2",
@@ -57,7 +55,9 @@
       "shipped_source_files_equal": 103,
       "source_candidate": "b522e436e0817806b930ae188065d04ca572b1d1",
       "scope": "Final guard composed with native launcher and optional later observer under CPU shims; separately reconstructed exact shipped producer and verified native JUnit110."
-    }
+    },
+    "initial_shipped_source_audit_sha256": "a610262fdeed6a2277d32e30227a8c7deb38b4f951b0b0c45c1758f0151b43c6",
+    "initial_acceptance_sha256": "ef3e3c19e251d05c48835ba03bfadcc0efda25f928055421f84ef85686747d75"
   },
   "retained_failures": [
     "Before correction, missing/empty guard restart claim disagreed with child environment.",
