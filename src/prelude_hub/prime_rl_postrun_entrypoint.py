@@ -166,8 +166,9 @@ def _verify_runtime(directory, role, interpreter, expected_hash, simulation):
     from .prime_rl_postrun_runtime import _owned, verify_import_chain
     manifest = json.loads((directory.parent.parent / "inputs.json").read_text())
     report, pin = _json(directory / "runtime/runtime.json")
-    completed, _ = _json(directory / "runtime/exit.json")
-    _need(report.get("simulation") is simulation and completed.get("simulation") is simulation
+    completed, exit_pin = _json(directory / "runtime/exit.json")
+    launch, launch_pin = _json(directory / "runtime/launch.json")
+    _need(report.get("simulation") is simulation and completed.get("simulation") is simulation and launch.get("simulation") is simulation
           and completed.get("exit_code") == 0 and report.get("device_identity_verified") is False
           and report.get("interpreter_sha256") == expected_hash.removeprefix("sha256:")
           and report.get("declared_interpreter") == interpreter,
@@ -184,6 +185,9 @@ def _verify_runtime(directory, role, interpreter, expected_hash, simulation):
     _need(set(chain) == expected_chain, "Runtime import chain omits an owner package.", directory)
     _save(directory / "runtime-verification.json", {"interpreter_source_verified": True, "device_identity_verified": False,
           "simulation": simulation, "report": {"path": str(directory / "runtime/runtime.json"), **pin}})
+    return {str(directory / "runtime/runtime.json"): pin, str(directory / "runtime/exit.json"): exit_pin,
+            str(directory / "runtime/launch.json"): launch_pin,
+            str(directory / "runtime-verification.json"): file_entry(directory / "runtime-verification.json")}
 
 
 class _CheckedBackend:
@@ -191,6 +195,8 @@ class _CheckedBackend:
     def __init__(self, backend, pins, roots, directory, interpreter=None, interpreter_sha256=None):
         self.backend, self.pins, self.roots, self.directory = backend, pins, roots, directory
         self.interpreter, self.interpreter_sha256 = interpreter, interpreter_sha256
+        self.terminal = None
+        self.proofs = {}
 
     def run(self, job):
         _verify(self.pins, self.roots)
@@ -206,16 +212,31 @@ class _CheckedBackend:
                   "Allocation has insufficient time for this stage and shutdown; use a fresh output with sufficient allocation time.")
         receipt = self.backend.run(job)
         _save(self.directory / "receipt.json", receipt)
-        _verify(self.pins, self.roots)
-        if self.interpreter is not None:
-            _verify_runtime(self.directory, self.directory.name, self.interpreter, self.interpreter_sha256, job.simulation)
+        try:
+            if isinstance(self.backend, SlurmAllocationBackend):
+                self.terminal = (receipt["job_id"], self.backend.terminal_step(receipt["job_id"]))
+                _save(self.directory / "terminal.json", self.terminal[1])
+            _verify(self.pins, self.roots)
+            if self.interpreter is not None:
+                _need(receipt.get("exit_code") == 0 and receipt.get("state") == "completed",
+                      f"Native {self.directory.name} exited {receipt.get('exit_code')} ({receipt.get('state')}); inspect the retained receipt and worker logs.", self.directory / "receipt.json")
+                self.proofs = _verify_runtime(self.directory, self.directory.name, self.interpreter, self.interpreter_sha256, job.simulation)
+                self.pins.update(self.proofs)
+                _verify(self.pins, self.roots)
+        except (HubError, OSError, ValueError, KeyError, TypeError) as exc:
+            output = self.directory.parent.parent / "postrun"
+            _save(output / f"{self.directory.name}-execution.json", receipt)
+            if self.terminal is not None:
+                _save(output / f"{self.directory.name}-terminal.json", self.terminal[1])
+            else:
+                _save(self.directory / "failure.json", {"error": str(exc), "backend": receipt.get("backend")})
+            raise
         return receipt
 
     def terminal_step(self, job_id):
-        terminal = self.backend.terminal_step(job_id)
-        _save(self.directory / "terminal.json", terminal)
+        _need(self.terminal is not None and self.terminal[0] == job_id, "Retained terminal belongs to another worker step.")
         _verify(self.pins, self.roots)
-        return terminal
+        return self.terminal[1]
 
 
 def _run_native_postrun(attempt, *, bindings, evaluation_options, output, allocation=None, inference=None):
@@ -334,7 +355,13 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
     result = service.run_postrun(**paths, output=postrun, audit_job=jobs["audit"], evaluation_job=jobs["evaluation"],
                                 audit_backend=backends["audit"], evaluation_backend=backends["evaluation"],
                                 readback_job=jobs.get("readback"), readback_backend=backends.get("readback"))
-    return {**result, "kind": "native_prime_postrun", "output": str(output), "result_path": str(postrun / "result.json")}
+    _verify(pins, roots)
+    summary = {**result, "kind": "native_prime_postrun", "output": str(output), "result_path": str(output / "result.json"),
+               "native_result": {"path": str(postrun / "result.json"), **file_entry(postrun / "result.json")},
+               "runtime_proofs": {role: backend.proofs for role, backend in backends.items()},
+               "runtime_provenance_verified": all(backend.proofs for backend in backends.values()), "device_identity_verified": False}
+    _save(output / "result.json", summary)
+    return summary
 
 
 def run_native_postrun(attempt, *, bindings, evaluation_options, output, allocation=None, inference=None):

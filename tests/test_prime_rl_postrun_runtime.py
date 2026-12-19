@@ -1,6 +1,7 @@
 """CPU qualification of exact runtime/interpreter/source boundaries; never GPU proof."""
 
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -153,3 +154,475 @@ def test_runtime_prefix_declares_namespace_and_rejects_double_container_owner(bo
     with pytest.raises(HubError, match="ownership"):
         run(bound_runtime, allocation="42")
     assert not bound_runtime["output"].exists()
+
+
+def stage_case(case, role, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    directory = tmp_path / "manual" / "execution" / role
+    directory.mkdir(parents=True)
+    (directory / "runtime").mkdir()
+    save(
+        directory / "runtime/launch.json",
+        {
+            "simulation": True,
+            "binding": {
+                "forwarded_selectors": {key: os.environ.get(key) for key in runtime._SELECTORS},
+                "scheduler": {
+                    key: value for key, value in os.environ.items() if key.startswith("SLURM_")
+                },
+            },
+        },
+    )
+    manifest = {
+        "pins": {
+            **case["profile"]["pinned_files"],
+            str(case["inference"]): file_entry(case["inference"]),
+        },
+        "source_roots": case["profile"]["source_roots"],
+        "simulation": True,
+    }
+    save(directory.parent.parent / "inputs.json", manifest)
+    monkeypatch.setenv(
+        "HUB_POSTRUN_INPUTS_SHA256", file_entry(directory.parent.parent / "inputs.json")["sha256"]
+    )
+    monkeypatch.chdir(directory)
+    monkeypatch.syspath_prepend(str(case["native"]))
+    for name in list(sys.modules):
+        if name.startswith(("oellm", "prime_rl", "inspect_optimizer")):
+            monkeypatch.delitem(sys.modules, name)
+    output = directory.parent.parent / "postrun" / role
+    if role == "evaluation":
+        owner = ["-m", "oellm.posttrain_retention", "evaluate", "--output", str(output)]
+    elif role == "readback":
+        owner = [
+            str(case["native"] / "scripts/parity_diagnostics/sampler_readback.py"),
+            "--config",
+            str(case["inference"]),
+            "--export",
+            str(case["case"]["export"]),
+            "--step",
+            "7",
+            "--output",
+            str(output),
+        ]
+        output.parent.mkdir()
+    else:
+        owner = [
+            str(case["native"] / "scripts/parity_diagnostics/checkpoint_audit/audit_tensors.py"),
+            "--output",
+            str(output),
+        ]
+    args = SimpleNamespace(
+        stage=role,
+        stage_directory=str(directory),
+        inside=True,
+        argv=["--", *owner],
+        interpreter=sys.executable,
+        interpreter_sha256=runtime._sha(Path(sys.executable).resolve()),
+    )
+    return args, manifest, directory
+
+
+@pytest.mark.parametrize("role", ["audit", "readback", "evaluation"])
+def test_inner_bootstrap_directly_executes_pinned_owner_source(
+    bound_runtime, tmp_path, monkeypatch, role
+):
+    args, _, directory = stage_case(bound_runtime, role, tmp_path, monkeypatch)
+    original_argv = list(sys.argv)
+    try:
+        if role == "readback":
+            assert runtime.execute(args) == 0
+        else:
+            with pytest.raises(SystemExit) as stopped:
+                runtime.execute(args)
+            assert stopped.value.code == 0
+    finally:
+        sys.argv = original_argv
+    assert (directory / "runtime/runtime.json").is_file()
+
+
+@pytest.mark.parametrize("package", ["regular", "namespace"])
+def test_import_chain_rejects_unpinned_parent_before_package_code_runs(
+    bound_runtime, tmp_path, monkeypatch, package
+):
+    _, manifest, _ = stage_case(bound_runtime, "evaluation", tmp_path, monkeypatch)
+    outside = tmp_path / "outside"
+    (outside / "oellm").mkdir(parents=True)
+    marker = outside / "executed"
+    if package == "regular":
+        (outside / "oellm/__init__.py").write_text(
+            f"from pathlib import Path\nPath({str(marker)!r}).touch()\n"
+        )
+    (outside / "oellm/posttrain_retention.py").symlink_to(
+        bound_runtime["native"] / "oellm/posttrain_retention.py"
+    )
+    monkeypatch.syspath_prepend(str(outside))
+    with pytest.raises(ValueError, match="pin|source roots"):
+        runtime._module_origin("oellm.posttrain_retention", manifest)
+    assert not marker.exists()
+
+
+def test_pinned_package_cannot_redirect_owner_to_an_unretained_module(
+    bound_runtime, tmp_path, monkeypatch
+):
+    outside = tmp_path / "redirect"
+    outside.mkdir()
+    (outside / "posttrain_retention.py").write_text("raise RuntimeError('must not run')")
+    (bound_runtime["native"] / "oellm/__init__.py").write_text(f"__path__ = [{str(outside)!r}]\n")
+    repin(bound_runtime)
+    _, manifest, _ = stage_case(bound_runtime, "evaluation", tmp_path, monkeypatch)
+    with pytest.raises(ValueError, match="initialization changed"):
+        runtime._module_origin("oellm.posttrain_retention", manifest)
+
+
+def fake_container(case, tmp_path):
+    container = tmp_path / "apptainer"
+    container.write_text(f"""#!{sys.executable}
+import os,sys
+args=sys.argv[1:]
+assert args.pop(0)=='exec'
+cwd=None
+while args[0].startswith('--'):
+ token=args.pop(0)
+ if token in ('--cleanenv','--rocm','--nv'): continue
+ option,sep,value=token.partition('=')
+ if not sep: value=args.pop(0)
+ if option=='--pwd': cwd=value
+image=args.pop(0)
+env={{'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'}}
+for key,value in os.environ.items():
+ if key.startswith('APPTAINERENV_'): env[key[len('APPTAINERENV_'):]]=value
+if cwd: os.chdir(cwd)
+os.execvpe(args[0],args,env)
+""")
+    container.chmod(0o755)
+    uv = tmp_path / "uv"
+    uv.write_text(f"""#!{sys.executable}
+import os,sys
+index=sys.argv.index('--python')+2
+os.execv(sys.argv[index],sys.argv[index:])
+""")
+    uv.chmod(0o755)
+    image, overlay = tmp_path / "image.sif", tmp_path / "overlay.squashfs"
+    image.write_text("synthetic container")
+    overlay.write_text("synthetic readonly dependencies")
+    for path in (container, uv, image, overlay):
+        case["profile"]["pinned_files"][str(path)] = file_entry(path)
+    return container, uv, image, overlay
+
+
+def test_actual_fake_container_supports_short_tmp_and_offline_shared_uv_cache(
+    bound_runtime, tmp_path
+):
+    container, uv, image, overlay = fake_container(bound_runtime, tmp_path)
+    shared = tmp_path / "shared-offline-uv"
+    shared.mkdir()
+    for spec in bound_runtime["profile"]["stages"].values():
+        prefix = spec["argv_prefix"]
+        boundary = prefix.index("--")
+        spec["argv_prefix"] = [
+            *prefix[: boundary + 1],
+            str(container),
+            "exec",
+            "--cleanenv",
+            "--rocm",
+            "--pwd",
+            str(tmp_path),
+            "--overlay=" + str(overlay) + ":ro",
+            "--bind",
+            "{stage_directory}/runtime/tmp:/hub-tmp",
+            "--home",
+            "{stage_directory}/runtime/home:/home/fixture",
+            str(image),
+            "env",
+            "PYTHONPATH=" + str(bound_runtime["native"]),
+            "TMPDIR=/hub-tmp",
+            "VLLM_RPC_BASE_PATH=/hub-tmp",
+            "HOME=/home/fixture",
+            "UV_CACHE_DIR=" + str(shared),
+            str(uv),
+            "run",
+            "--no-project",
+            "--offline",
+            "--python",
+            sys.executable,
+            sys.executable,
+            "-B",
+        ]
+    save(bound_runtime["bindings"], bound_runtime["profile"])
+    result = run(bound_runtime, output=tmp_path / ("long-name-" * 20))
+    assert result["status"] == "complete"
+    report = json.loads(
+        (Path(result["output"]) / "execution/evaluation/runtime/runtime.json").read_text()
+    )
+    assert (
+        report["cache_environment"]["TMPDIR"]
+        == report["cache_environment"]["VLLM_RPC_BASE_PATH"]
+        == "/hub-tmp"
+    )
+    assert report["cache_environment"]["UV_CACHE_DIR"] == str(shared)
+
+
+@pytest.mark.parametrize(
+    "key",
+    [
+        "HOME",
+        "TMPDIR",
+        "VLLM_RPC_BASE_PATH",
+        "HF_HOME",
+        "HF_HUB_CACHE",
+        "HF_DATASETS_CACHE",
+        "HUGGINGFACE_HUB_CACHE",
+        "UV_CACHE_DIR",
+    ],
+)
+def test_cache_override_cannot_escape_fresh_stage(tmp_path, key):
+    with pytest.raises(ValueError, match="escapes"):
+        runtime._cache_assignments([key + "=/old/cache"], tmp_path, [])
+    with pytest.raises(ValueError, match="absolute"):
+        runtime._cache_assignments([key + "=relative"], tmp_path, [])
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {},
+        {"SLURM_JOB_ID": "bad", "SLURM_STEP_ID": "2"},
+        {"SLURM_JOB_ID": "42", "SLURM_STEP_ID": "2"},
+        {"SLURM_JOB_ID": "42", "SLURM_STEP_ID": "2", "SLURM_STEP_GPUS": "5"},
+        {"APPTAINERENV_HIP_VISIBLE_DEVICES": "9"},
+    ],
+)
+def test_missing_or_overridden_scheduler_bindings_do_not_become_real_runtime(change, tmp_path):
+    with pytest.raises(ValueError):
+        runtime._environment(
+            "readback",
+            tmp_path,
+            {"HUB_POSTRUN_INPUTS_SHA256": "sha256:" + "a" * 64, **change},
+            False,
+        )
+
+
+def test_parser_error_does_not_start_runtime(tmp_path, capsys):
+    assert (
+        runtime.main(
+            [
+                "--stage",
+                "audit",
+                "--stage-directory",
+                str(tmp_path),
+                "--interpreter",
+                sys.executable,
+                "--interpreter-sha256",
+                "a" * 64,
+                "--",
+                sys.executable,
+            ]
+        )
+        == 2
+    )
+    assert "fresh assembled" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("role", ["audit", "readback", "evaluation"])
+def test_outer_runtime_can_be_executed_with_plain_python_and_fresh_inputs(
+    bound_runtime, tmp_path, monkeypatch, role
+):
+    args, _, directory = stage_case(bound_runtime, role, tmp_path, monkeypatch)
+    (directory / "runtime/launch.json").unlink()
+    (directory / "runtime").rmdir()
+    monkeypatch.setenv("PYTHONPATH", str(bound_runtime["native"]))
+    args.inside = False
+    args.argv = ["--", sys.executable, "-B", *args.argv[1:]]
+    assert runtime.execute(args) == 0
+    assert json.loads((directory / "runtime/exit.json").read_text())["exit_code"] == 0
+    with pytest.raises(FileExistsError):
+        runtime.execute(args)
+
+
+def test_standalone_runtime_main_keeps_native_nonzero_exit(bound_runtime, tmp_path, monkeypatch):
+    import runpy
+
+    args, _, directory = stage_case(bound_runtime, "audit", tmp_path, monkeypatch)
+    (directory / "runtime/launch.json").unlink()
+    (directory / "runtime").rmdir()
+    monkeypatch.setenv("PYTHONPATH", str(bound_runtime["native"]))
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            runtime.__file__,
+            "--stage",
+            "audit",
+            "--stage-directory",
+            str(directory),
+            "--interpreter",
+            sys.executable,
+            "--interpreter-sha256",
+            args.interpreter_sha256,
+            "--",
+            sys.executable,
+            "-B",
+            *args.argv[1:],
+        ],
+    )
+    with pytest.raises(SystemExit) as stopped:
+        runpy.run_path(runtime.__file__, run_name="__main__")
+    assert stopped.value.code == 0
+
+
+def test_environment_keeps_hip_logical_zero_and_blanks_audit(tmp_path):
+    original = {
+        "HUB_POSTRUN_INPUTS_SHA256": "sha256:" + "a" * 64,
+        "SLURM_JOB_ID": "42",
+        "SLURM_STEP_ID": "3",
+        "SLURM_STEP_GPUS": "5",
+        "ROCR_VISIBLE_DEVICES": "5",
+        "HIP_VISIBLE_DEVICES": "0",
+    }
+    environment, report = runtime._environment("readback", tmp_path, original, False)
+    assert environment["APPTAINERENV_ROCR_VISIBLE_DEVICES"] == "5"
+    assert environment["SINGULARITYENV_HIP_VISIBLE_DEVICES"] == "0"
+    assert report["device_identity_verified"] is False
+    environment, _ = runtime._environment(
+        "audit", tmp_path, {**original, "SLURM_STEP_GPUS": ""}, False
+    )
+    assert all(environment[key] == "" for key in runtime._SELECTORS)
+
+
+def test_missing_or_ambiguous_native_suffix_and_bad_adapter_are_rejected(bound_runtime):
+    with pytest.raises(ValueError, match="Exactly one"):
+        runtime._split("readback", [sys.executable])
+    prefix = bound_runtime["profile"]["stages"]["audit"]["argv_prefix"]
+    prefix[prefix.index("--stage") + 1] = "evaluation"
+    save(bound_runtime["bindings"], bound_runtime["profile"])
+    with pytest.raises(HubError, match="Invalid pinned"):
+        run(bound_runtime)
+
+
+def test_later_stage_cannot_rewrite_an_earlier_runtime_proof(bound_runtime):
+    path = bound_runtime["native"] / "oellm/posttrain_retention.py"
+    text = path.read_text().replace("sys.exit(payload.get('exit_code',0))", "")
+    path.write_text(
+        text + "\n(root.parents[1]/'execution/audit/runtime/runtime.json').write_text('{}')\n"
+    )
+    repin(bound_runtime)
+    with pytest.raises(HubError, match="Pinned input changed"):
+        run(bound_runtime)
+    assert not (bound_runtime["output"] / "postrun/result.json").exists()
+    assert (bound_runtime["output"] / "postrun/evaluation-execution.json").is_file()
+
+
+def test_failed_native_owner_retains_scheduler_terminal_and_actual_exit(
+    bound_runtime, tmp_path, monkeypatch
+):
+    configure_cluster(bound_runtime, tmp_path, monkeypatch)
+    payload = bound_runtime["native"] / "audit-payload.json"
+    value = json.loads(payload.read_text())
+    value["exit_code"] = 19
+    save(payload, value)
+    repin(bound_runtime)
+    with pytest.raises(HubError, match="audit exited 19"):
+        run(bound_runtime, allocation="42")
+    output = bound_runtime["output"]
+    assert json.loads((output / "execution/audit/receipt.json").read_text())["exit_code"] == 19
+    assert (output / "execution/audit/terminal.json").is_file()
+    assert (output / "postrun/audit-execution.json").is_file()
+    assert (output / "postrun/audit-terminal.json").is_file()
+    assert not (output / "postrun/result.json").exists()
+
+
+def test_readback_config_preserves_the_same_physical_rocr_mask(
+    bound_runtime, tmp_path, monkeypatch
+):
+    bound_runtime["inference"].write_text(
+        '[env_vars]\nROCR_VISIBLE_DEVICES="5"\nHIP_VISIBLE_DEVICES="0"\n'
+    )
+    monkeypatch.setenv("ROCR_VISIBLE_DEVICES", "5")
+    args, _, directory = stage_case(bound_runtime, "readback", tmp_path, monkeypatch)
+    assert runtime.execute(args) == 0
+    value = json.loads((directory / "runtime/runtime.json").read_text())
+    assert value["native_configured_selectors"]["HIP_VISIBLE_DEVICES"] == "0"
+
+
+def test_container_cannot_mount_shared_storage_over_automatic_fresh_cache(bound_runtime, tmp_path):
+    container, _, image, _ = fake_container(bound_runtime, tmp_path)
+    directory = tmp_path / "fresh" / "execution" / "evaluation"
+    prefix = [
+        str(container),
+        "exec",
+        "--cleanenv",
+        "--bind",
+        str(tmp_path / "shared") + ":" + str(directory / "runtime/cache"),
+        str(image),
+        sys.executable,
+    ]
+    manifest = {
+        "pins": bound_runtime["profile"]["pinned_files"],
+        "source_roots": bound_runtime["profile"]["source_roots"],
+    }
+    with pytest.raises(ValueError, match="escapes"):
+        runtime._runtime_files(prefix, sys.executable, manifest, directory)
+
+
+def test_combined_result_explicitly_binds_every_runtime_proof(bound_runtime):
+    result = run(bound_runtime)
+    assert Path(result["result_path"]) == bound_runtime["output"] / "result.json"
+    assert (
+        result["runtime_provenance_verified"] is True
+        and result["device_identity_verified"] is False
+    )
+    assert (
+        result["native_result"]["sha256"]
+        == file_entry(Path(result["native_result"]["path"]))["sha256"]
+    )
+    for pins in result["runtime_proofs"].values():
+        assert len(pins) == 4
+        for path, pin in pins.items():
+            assert file_entry(Path(path)) == pin
+
+
+def test_env_split_string_selector_override_is_rejected_before_execution(bound_runtime):
+    spec = bound_runtime["profile"]["stages"]["audit"]
+    prefix = spec["argv_prefix"]
+    boundary = prefix.index("--")
+    spec["argv_prefix"] = [
+        *prefix[: boundary + 1],
+        "/usr/bin/env",
+        "--split-string=ROCR_VISIBLE_DEVICES=999",
+        sys.executable,
+        "-B",
+    ]
+    env = Path("/usr/bin/env").resolve()
+    bound_runtime["profile"]["pinned_files"][str(env)] = file_entry(env)
+    save(bound_runtime["bindings"], bound_runtime["profile"])
+    with pytest.raises(HubError, match="env wrapper"):
+        run(bound_runtime)
+    assert not bound_runtime["output"].exists()
+
+
+def test_inner_runtime_rejects_changed_same_variable_selector(bound_runtime, tmp_path, monkeypatch):
+    monkeypatch.setenv("ROCR_VISIBLE_DEVICES", "5")
+    args, _, directory = stage_case(bound_runtime, "evaluation", tmp_path, monkeypatch)
+    monkeypatch.setenv("ROCR_VISIBLE_DEVICES", "999")
+    with pytest.raises(ValueError, match="changed an inherited"):
+        runtime.execute(args)
+    assert not (directory / "runtime/runtime.json").exists()
+
+
+def test_final_wrapper_publication_rechecks_pins_after_native_service_returns(
+    bound_runtime, monkeypatch
+):
+    original = entry.service.run_postrun
+
+    def changed(**kwargs):
+        result = original(**kwargs)
+        (bound_runtime["output"] / "execution/audit/runtime/runtime.json").write_text("{}")
+        return result
+
+    monkeypatch.setattr(entry.service, "run_postrun", changed)
+    with pytest.raises(HubError, match="Pinned input changed"):
+        run(bound_runtime)
+    assert (bound_runtime["output"] / "postrun/result.json").is_file()
+    assert not (bound_runtime["output"] / "result.json").exists()

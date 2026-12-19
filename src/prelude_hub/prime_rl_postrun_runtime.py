@@ -97,6 +97,13 @@ def _runtime_files(prefix, interpreter, manifest, stage_directory):
               "Runtime argv cannot replace inherited scheduler/device bindings.")
         if token != interpreter and Path(token).is_absolute() and Path(token).is_file():
             _owned(token, manifest)
+    for index, token in enumerate(prefix):
+        if "=" not in token and Path(token).name == "env":
+            cursor = index + 1
+            while cursor < len(prefix) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", prefix[cursor]):
+                cursor += 1
+            _need(cursor < len(prefix) and Path(prefix[cursor]).is_absolute(),
+                  "The env wrapper supports explicit NAME=value arguments followed by an absolute executable; no env options or shell text.")
     binds = []
     if Path(prefix[0]).name in {"apptainer", "singularity"}:
         _need(prefix[1:2] == ["exec"], "Use the container exec command.")
@@ -124,6 +131,10 @@ def _runtime_files(prefix, interpreter, manifest, stage_directory):
         _need(index < len(prefix) and Path(prefix[index]).is_absolute(), "Container image needs an explicit absolute path.")
         _owned(prefix[index], manifest)
     _cache_assignments(prefix, stage_directory, binds)
+    fresh = Path(stage_directory) / "runtime"
+    defaults = [*[key + "=" + str(fresh / "cache" / name) for key, name in _CACHE_NAMES.items()],
+                "HOME=" + str(fresh / "home"), "TMPDIR=" + str(fresh / "tmp")]
+    _cache_assignments(defaults, stage_directory, binds)
 
 
 def _cache_assignments(prefix, stage_directory, binds):
@@ -203,6 +214,11 @@ def _inside(args, owner, manifest, directory):
     interpreter = Path(sys.executable).resolve()
     _need(_sha(interpreter) == args.interpreter_sha256.removeprefix("sha256:")
           and interpreter == Path(args.interpreter).resolve(), "Actual container interpreter differs from the reviewed pin.")
+    launch = json.loads((directory / "launch.json").read_text())
+    binding = launch["binding"]
+    _need(all(os.environ.get(key) == value for key, value in binding["forwarded_selectors"].items())
+          and all(os.environ.get(key) == value for key, value in binding["scheduler"].items()),
+          "Container runtime changed an inherited scheduler/device binding.")
     origins = {}
     if args.stage == "evaluation":
         origin, chain = _module_origin("oellm.posttrain_retention", manifest)
