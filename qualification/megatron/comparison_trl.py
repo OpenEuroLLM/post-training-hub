@@ -118,6 +118,45 @@ def observe_attention(recorder, args, kwargs):
 
 
 @contextmanager
+def applied_optimizer_groups(optimizer):
+    """Observe ZeRO-3's populated FP32 groups at each real subgroup update."""
+    base = optimizer.optimizer
+    flats = list(optimizer.fp32_partitioned_groups_flat)
+    need(bool(flats) and len(flats) == len(optimizer.fp16_groups),
+         "DeepSpeed optimizer subgroup population is missing or inconsistent.")
+    need(optimizer.offload_optimizer is False, "This control does not qualify optimizer offload.")
+    mapping = optimizer.sub_group_to_group_id
+    need(set(mapping) == set(range(len(flats))), "DeepSpeed optimizer subgroup mapping is incomplete.")
+    group_indices = [mapping[index] for index in range(len(flats))]
+    need(all(type(index) is int and 0 <= index < len(base.param_groups) for index in group_indices),
+         "DeepSpeed optimizer subgroup mapping is invalid.")
+    need(all(str(parameter.dtype) == "torch.float32" and parameter.numel() > 0 for parameter in flats),
+         "DeepSpeed optimizer subgroups must contain nonempty FP32 parameters.")
+    evidence = {"observation_scope": "inside-base-optimizer-step", "expected_subgroup_steps": len(flats),
+                "subgroup_steps": 0, "subgroup_group_indices": group_indices,
+                "subgroup_parameter_elements": [parameter.numel() for parameter in flats], "groups": []}
+    original = base.step
+
+    @functools.wraps(original)
+    def applied(*args, **kwargs):
+        index = evidence["subgroup_steps"]
+        need(index < len(flats), "DeepSpeed performed an extra optimizer subgroup update.")
+        groups = optimizer_groups(base)  # Validate actual settings, including inactive groups.
+        bound = [(group_index, parameter) for group_index, group in enumerate(base.param_groups)
+                 for parameter in group["params"]]
+        need(len(bound) == 1 and bound[0][0] == group_indices[index] and bound[0][1] is flats[index],
+             "DeepSpeed applied optimizer parameters differ from the expected FP32 subgroup.")
+        result = original(*args, **kwargs)
+        evidence["groups"].append(groups[group_indices[index]])
+        evidence["subgroup_steps"] += 1
+        return result
+
+    with replaced(base, "step", applied):
+        yield evidence
+    need(evidence["subgroup_steps"] == len(flats), "DeepSpeed optimizer subgroup updates are missing.")
+
+
+@contextmanager
 def hooks(recorder, engine_class, rotary_class, functional, observations, sources, distributed):
     step, rotary, attention = engine_class.step, rotary_class.forward, functional.scaled_dot_product_attention
 
@@ -133,12 +172,15 @@ def hooks(recorder, engine_class, rotary_class, functional, observations, source
                  and optimizer.gradient_predivide_factor == 1.0 and optimizer.postscale_gradients is True,
                  "DeepSpeed must use the observed DP8 postscaled averaging convention.")
             sources["deepspeed_optimizer"] = source_pin(type(optimizer))
-            recorder.record("actual-optimizer-groups", groups=optimizer_groups(optimizer.optimizer),
+            with applied_optimizer_groups(optimizer) as applied:
+                result = step(engine, *args, **kwargs)
+            recorder.record("actual-optimizer-groups", **applied,
                             wrapper=type(optimizer).__name__, communication_dtype=str(optimizer.communication_data_type),
                             accumulation_dtype=str(optimizer.gradient_accumulation_dtype), dp_world_size=8,
                             gradient_predivide_factor=optimizer.gradient_predivide_factor,
                             postscale_gradients=optimizer.postscale_gradients)
-        result = step(engine, *args, **kwargs)  # Native clipping/update/scheduler lives here.
+        else:
+            result = step(engine, *args, **kwargs)  # Native clipping/update/scheduler lives here.
         need(engine.global_steps == before + 1 and engine.skipped_steps == skipped,
              "DeepSpeed did not perform exactly one non-skipped update.")
         recorder.updated()

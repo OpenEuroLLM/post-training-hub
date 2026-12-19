@@ -50,6 +50,11 @@ class Engine:
         self.optimizer = Optimizer(group)
         self.skip = False
     def step(self):
+        for index, parameter in enumerate(self.optimizer.fp32_partitioned_groups_flat):
+            group = self.optimizer.optimizer.param_groups[self.optimizer.sub_group_to_group_id[index]]
+            group['params'] = [parameter]
+            self.optimizer.optimizer.step()
+            group['params'] = []
         self.global_steps += 1
         self.skipped_steps += int(self.skip)
         return "native-update"
@@ -57,7 +62,12 @@ class Engine:
 
 class Optimizer:
     def __init__(self, group):
-        self.optimizer = NS(param_groups=[group])
+        self.fp32_partitioned_groups_flat = list(group['params'])
+        self.fp16_groups = [[parameter] for parameter in group['params']]
+        group['params'] = []  # ZeRO-3 binds the flat FP32 shard only inside _optimizer_step.
+        self.optimizer = NS(param_groups=[group], step=lambda: 'subgroup-update')
+        self.sub_group_to_group_id = {0: 0}
+        self.offload_optimizer = False
         self.communication_data_type = self.gradient_accumulation_dtype = torch.float32
         self._global_grad_norm = 1.0
         self.dp_process_group = object()
@@ -346,3 +356,104 @@ def test_deepspeed_dp_averaging_and_measured_nonfinite_guard(tmp_path):
         with pytest.raises(ValueError, match='nonfinite'):
             rec.finish()
     assert not any(event['kind'] == 'step-complete' for event in rec.events)
+
+
+def subgroup_optimizer():
+    optimizer = Engine().optimizer
+    optimizer.fp32_partitioned_groups_flat = [torch.zeros(2), torch.zeros(3), torch.zeros(4)]
+    optimizer.fp16_groups = [[parameter] for parameter in optimizer.fp32_partitioned_groups_flat]
+    optimizer.optimizer.param_groups.append(dict(optimizer.optimizer.param_groups[0], params=[]))
+    optimizer.sub_group_to_group_id = {0: 0, 1: 1, 2: 0}
+    return optimizer
+
+
+def apply_subgroups(optimizer, indices=(0, 1, 2)):
+    for index in indices:
+        group = optimizer.optimizer.param_groups[optimizer.sub_group_to_group_id[index]]
+        group['params'] = [optimizer.fp32_partitioned_groups_flat[index]]
+        assert optimizer.optimizer.step() == 'subgroup-update'
+        group['params'] = []
+
+
+def test_observe_actual_populated_subgroups_and_restore():
+    optimizer = subgroup_optimizer()
+    original = optimizer.optimizer.step
+    assert all(not group['params'] for group in optimizer.optimizer.param_groups)
+    with t.applied_optimizer_groups(optimizer) as evidence:
+        apply_subgroups(optimizer)
+    assert optimizer.optimizer.step is original
+    assert evidence['observation_scope'] == 'inside-base-optimizer-step'
+    assert evidence['subgroup_steps'] == evidence['expected_subgroup_steps'] == 3
+    assert evidence['subgroup_group_indices'] == [0, 1, 0]
+    assert evidence['subgroup_parameter_elements'] == [2, 3, 4]
+    assert [group['parameter_elements'] for group in evidence['groups']] == [2, 3, 4]
+    assert all(group['parameter_count'] == 1 and group['parameter_dtypes'] == ['torch.float32']
+               for group in evidence['groups'])
+
+
+@pytest.mark.parametrize('mutation,match', [
+    (lambda opt: opt.fp32_partitioned_groups_flat.clear(), 'population'),
+    (lambda opt: opt.fp16_groups.pop(), 'population'),
+    (lambda opt: setattr(opt, 'offload_optimizer', True), 'offload'),
+    (lambda opt: opt.sub_group_to_group_id.pop(1), 'mapping'),
+    (lambda opt: opt.sub_group_to_group_id.update({0: -1}), 'mapping'),
+    (lambda opt: opt.sub_group_to_group_id.update({0: 2}), 'mapping'),
+    (lambda opt: opt.sub_group_to_group_id.update({0: False}), 'mapping'),
+    (lambda opt: opt.fp32_partitioned_groups_flat.__setitem__(0, torch.zeros(2, dtype=torch.bfloat16)), 'FP32'),
+    (lambda opt: opt.fp32_partitioned_groups_flat.__setitem__(0, torch.zeros(0)), 'FP32'),
+])
+def test_reject_invalid_subgroup_contract(mutation, match):
+    optimizer = subgroup_optimizer()
+    original = optimizer.optimizer.step
+    mutation(optimizer)
+    with pytest.raises(ValueError, match=match), t.applied_optimizer_groups(optimizer):
+        pytest.fail('invalid subgroup contract reached engine')
+    assert optimizer.optimizer.step is original
+
+
+@pytest.mark.parametrize('mode,match', [
+    ('missing', 'updates are missing'), ('extra', 'extra'), ('empty', 'no local parameters'),
+    ('wrong-identity', 'differ'), ('wrong-group', 'differ'), ('multiple', 'differ'),
+    ('bad-settings', 'AdamW'), ('bad-inactive-settings', 'AdamW'), ('base-failure', 'base failed'),
+])
+def test_reject_invalid_applied_subgroups_and_restore(mode, match):
+    optimizer = subgroup_optimizer()
+    base = optimizer.optimizer
+    if mode == 'base-failure':
+        def failed():
+            raise RuntimeError('base failed')
+        base.step = failed
+    original = base.step
+    with pytest.raises((ValueError, RuntimeError), match=match), t.applied_optimizer_groups(optimizer):
+        if mode == 'missing':
+            apply_subgroups(optimizer, (0, 1))
+        elif mode == 'extra':
+            apply_subgroups(optimizer, (0, 1, 2, 0))
+        else:
+            base.param_groups[0]['params'] = [optimizer.fp32_partitioned_groups_flat[0]]
+            if mode == 'empty':
+                base.param_groups[0]['params'] = []
+            elif mode == 'wrong-identity':
+                base.param_groups[0]['params'] = [torch.zeros(2)]
+            elif mode == 'wrong-group':
+                base.param_groups[1]['params'] = base.param_groups[0]['params']
+                base.param_groups[0]['params'] = []
+            elif mode == 'multiple':
+                base.param_groups[1]['params'] = [optimizer.fp32_partitioned_groups_flat[1]]
+            elif mode in ('bad-settings', 'bad-inactive-settings'):
+                base.param_groups[int(mode == 'bad-inactive-settings')]['lr'] = 0.2
+            base.step()
+    assert base.step is original
+
+
+def test_engine_counts_once_with_multiple_base_optimizer_updates(tmp_path):
+    rec = recorder(tmp_path)
+    engine = Engine()
+    engine.optimizer = subgroup_optimizer()
+    rec.begin()
+    with t.hooks(rec, Engine, Rotary, NS(scaled_dot_product_attention=sdpa),
+                 {'rotary': 0, 'attention': 0}, {}, NS(get_world_size=lambda group: 8)):
+        engine.step()
+    assert rec.updates == engine.global_steps == 1
+    event = next(event for event in rec.pending if event['kind'] == 'actual-optimizer-groups')
+    assert event['subgroup_steps'] == 3
