@@ -1050,3 +1050,30 @@ times and real Slurm hosts bind the evidence to that completed execution.
 Successful cleanup is required before evaluation; changed supporting evidence
 blocks the final result. This sampler evidence does not promote the evaluator's
 `runtime_model_verified` field or diagnostic/release eligibility.
+
+P04: `hub prime-rl postrun ATTEMPT --bindings PROFILE --evaluation-options OPTIONS
+--output NEW_DIRECTORY [--allocation JOB_ID] [--inference TOML]` is the lightweight
+public interface over P01–P03. It accepts the explicit retained reference layout
+`ROOT/attempts/NAME` and its matching `ROOT/execution/NAME`; it does not discover
+the latest run or accept an arbitrary native preparation bundle. Existing training
+evidence determines the final step, checkpoint, export and simulation scope.
+FP32 defaults to retained `configs/final-readback.toml`. No simulation override
+or training/resume action exists in this command.
+
+Operational bindings reuse `Site` and provide pinned runtime files, complete
+source inventories, per-stage argv prefixes, resources and timeouts. The only
+prefix substitution is `{stage_directory}`; shell text and native scientific
+selectors are rejected. Native evaluation choices stay a separate JSON argv
+list, with `--source`, `--candidate`, `--round-id`, `--subset-items` and `--seed`
+exactly once. Model/output identities are derived. Relative source paths resolve
+from the evaluation-options file. Scientific settings and scoring remain native.
+
+Reserve the new output atomically, outside retained input/source/artifact trees.
+Retain input pins, generated jobs and per-stage receipts even after a stage fails.
+Conflicting pins, incomplete source-link coverage or changes across a stage fail
+closed. Check live Slurm allocation time before each stage. A retry uses a fresh
+output and reruns audit, readback and evaluation without retraining. Only complete
+handoff writes `postrun/result.json`; stderr progress cannot alter evidence or
+JSON stdout. Focused traceability: `tests/test_prime_rl_postrun_entrypoint.py`,
+`tests/test_native_cli.py` and the P01–P03 service tests. CPU passage alone does
+not qualify this interface on a real runtime.

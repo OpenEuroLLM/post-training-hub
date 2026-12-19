@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "kind": "native_postrun_editorial_review",
+  "date_utc": "2026-12-19",
+  "candidate": "823d2a8",
+  "status": "guide_adopted_runtime_and_cli_acceptance_pending",
+  "reviewer": {
+    "requested_model": "gemini-4-neon",
+    "requested_effort": "high",
+    "returned_model": "gemini-4-neon",
+    "tools_enabled": false,
+    "fresh_conversation": true,
+    "prior_messages_or_memory": false,
+    "site_calls": false,
+    "source_changes": false,
+    "complete": true
+  },
+  "evidence": {
+    "packet_sha256": "24e5800f567097f343d0d360fae7b5ef97ccbe90054e1d7be221c244ab3fc288",
+    "request_sha256": "5a14359075079fbea10faadff3ddf1b5909c53c5fd45e565931165d39fed56e0",
+    "response_sha256": "812de6229afda7a693aabb99467616ea890a658ff945b8ad6f7829d51b147ff7",
+    "review_sha256": "0bfbbd9b589e4163dbb411531f668461d9e296781f053b1005087b5aa5d6a7be"
+  },
+  "adopted": [
+    "docs/PRIME_RL_POSTRUN.md",
+    "README.md: Where to go next"
+  ],
+  "editorial_choices": [
+    "Separate everyday researcher inputs from operator runtime inventories and service contracts.",
+    "State the CLI qualification boundary near the top.",
+    "Explain preserved failed outputs and fresh complete postrun retries without retraining."
+  ],
+  "limits": [
+    "Tool-free editorial review of a pinned local packet; not runtime or workflow acceptance.",
+    "The earlier TensorWave FP32 service result does not qualify this new public CLI.",
+    "LUMI remains paused."
+  ]
+}

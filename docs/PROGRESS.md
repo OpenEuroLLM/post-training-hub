@@ -4,11 +4,20 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
-Postrun now shows stage progress and log or receipt locations on stderr.
-The [local review](reviews/postrun-stage-progress-20261219.json) passed 119 focused
-tests with full module coverage and 12 independent cases, including disconnected
-output streams and unchanged failure behavior. This is a usability change over
-the existing integration API; the thin public CLI remains proposed.
+The new [`hub prime-rl postrun` command](PRIME_RL_POSTRUN.md) assembles checkpoint
+audit, sampler readback and evaluation from an explicit completed diagnostic
+attempt, operator bindings and separate native evaluation options. It derives
+checkpoint and update identities, shows progress on stderr and preserves failed
+outputs for a fresh retry without retraining. Its CLI and assembly have focused
+CPU tests; the runtime adapter, independent workflow acceptance and actual GPU
+qualification of this new command are still in progress. The earlier TensorWave
+result below belongs to the underlying service, not this CLI. [Neon authored the
+human guide](reviews/postrun-cli-neon-20261219.json); detailed bindings remain in
+the integration reference.
+
+The preceding [progress review](reviews/postrun-stage-progress-20261219.json)
+passed 119 focused tests with full module coverage and 12 independent cases,
+including disconnected output streams and unchanged failure behavior.
 
 The [full Prelude FP32 parity probe](../qualification/prime_rl/tensorwave/fp32-parity-20261219.json) now passes fixed, reloaded and rollout checks on TensorWave at every original case and engine limit. Independent replay reproduces the report exactly; all native processes and Slurm step 69509.2 completed. The largest token log-probability difference is 0.00017834. This qualifies the bounded probe and runtime only. The earlier BF16 failures and the first optional-observer failure remain retained; the [bounded end-to-end diagnostic](../qualification/prime_rl/tensorwave/fp32-end-to-end-20261219.json) now completes seven RL updates, checkpoint audit, final sampler reload/readback and 64-item evaluation. Independent reviewers verified all 296 collected files, replayed the native ordinary observer and independently recomputed every evaluation score. Allocation 69509 was released at 08:48:31 UTC. The result remains diagnostic, with release/reuse false and the evaluator's runtime model identity unverified. The [tiny sampler arithmetic probe](../qualification/prime_rl/tensorwave/fp32-tiny-gpu-20261219.json) has its own independent tensor audit.
 

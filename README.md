@@ -34,6 +34,7 @@ From a checkout with an active Slurm allocation (`SLURM_JOB_ID`), a private bind
 - **Authoring Prelude experiments:** [Prelude next guide](models/prelude/next/README.md)
 - **Full Stage 1 SFT recipe:** [Prelude Stage 1 scale candidate](models/prelude/next/sft/prelude-v01-scale/README.md)
 - **Native Prime-RL recipe (unqualified):** [Bounded IFEval RL](models/prelude/next/rl/2026-12-18-bounded-ifeval/README.md)
+- **Native Prime-RL postrun CLI (CPU-tested; GPU CLI acceptance pending):** [Prime-RL postrun guide](docs/PRIME_RL_POSTRUN.md)
 - **First time on a cluster:** [Cluster setup](docs/CLUSTER_SETUP.md)
 - **Offline CPU fixtures and tiny tests:** [CPU workflow](docs/CPU_WORKFLOW.md)
 - **PR and evidence workflow:** [Collaboration](docs/COLLABORATION.md)

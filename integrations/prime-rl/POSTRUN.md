@@ -1,5 +1,11 @@
 # From native shutdown to an evaluated checkpoint
 
+Start with the [postrun command guide](../../docs/PRIME_RL_POSTRUN.md) for the
+everyday interface. The public command assembles this service from a completed
+reference diagnostic attempt; arbitrary native preparation bundles are not yet
+supported. Its runtime adapter and independent CLI acceptance are in progress.
+The actual TensorWave service diagnostic below does not qualify the new command.
+
 `prelude_hub.prime_rl_postrun.run_postrun` joins Prime-RL's terminal report,
 checkpoint audit, final sampler readback, and `oellm-eval` retention evaluation.
 It is a small integration API for a prepared diagnostic.
@@ -128,3 +134,40 @@ original diagnostic and any stage receipts; absence of `result.json` is not a
 successful handoff. Even a complete result remains `UNQUALIFIED_DIAGNOSTIC`, with
 release eligibility and descendant reuse false. Runtime acceptance and any policy
 decision to reuse an artifact require their own reviewed evidence.
+
+## Public assembly contract
+
+`run_native_postrun(attempt, bindings=..., evaluation_options=..., output=...,
+allocation=..., inference=...)` in `prime_rl_postrun_entrypoint` assembles the
+existing jobs and backends. The lightweight `./hub prime-rl postrun` command
+exposes it on Python 3.11+ without controller-side training dependencies.
+
+An explicit `ROOT/attempts/NAME` retains `configs/rl.toml`,
+`ordinary-bound/decision.AUTHORIZED.json` and `ordinary-supervisor.json`.
+`ROOT/execution/NAME` retains the training `receipt.json` and, for Slurm,
+`terminal.json`. FP32 defaults to the attempt's `configs/final-readback.toml`;
+an explicit `--inference` selects another retained native TOML. There is no
+search for a latest run or automatic selection of an incomplete attempt.
+
+The schema-1 operational profile has `site` (the existing `Site` mapping),
+`controller_environment`, `pinned_files`, `source_roots` and `stages`, alongside
+`schema_version`. Each stage supplies an argv prefix, resources and total
+timeout; readback and evaluation additionally supply a shorter native timeout.
+Prefixes accept only `{stage_directory}` substitution, with no shell commands
+or native scientific selectors. File pins contain SHA256 and byte counts;
+source roots contain complete relative inventories, including symlink targets
+confined to fully inventoried roots. Conflicting input pins are rejected.
+
+Evaluation choices remain a JSON argv list of existing native flags:
+`--source`, `--candidate`, `--round-id`, `--subset-items` and `--seed`, each once.
+The source resolves relative to that options file. The service supplies model,
+output and timeout arguments; it does not create another scientific schema or
+change native scoring. The current evaluator still fixes BF16/8192 explicitly.
+
+The command reserves a fresh output directory containing frozen `inputs.json`,
+`jobs.json`, per-stage `execution/` evidence and the service's `postrun/` results.
+Inputs and source inventories are checked before and after execution; raw
+receipts survive a failed post-execution check. Slurm's live allocation end time
+must leave the full stage budget available before launch. Retrying requires a
+new output and reruns the postrun stages; training is never submitted by this
+command. Final `postrun/result.json` exists only after every required check passes.
