@@ -2,7 +2,7 @@
 
 `./hub prime-rl postrun` audits, reloads (when applicable), and evaluates the final export from a completed native Prime-RL diagnostic attempt into a fresh evidence directory.
 
-> **Current status:** The earlier bounded TensorWave FP32 diagnostic completed through the underlying postrun service. The new CLI passed checkpoint audit on a compute node, but stopped during sampler readback; evaluation never launched. Local reproduction identified a verifier incompatibility with Prime’s split package layout. The fix is being tested locally; see the [TensorWave ledger](../qualification/prime_rl/tensorwave/README.md). The next site attempt needs a fresh output directory, without retraining. LUMI remains paused. A passing postrun is diagnostic evidence, not production or release qualification.
+> **Current status:** The earlier bounded TensorWave FP32 diagnostic completed through the underlying postrun service. The new CLI passed checkpoint audit on a compute node, but stopped during sampler readback; evaluation never launched. Local reproduction identified a verifier incompatibility with Prime’s split package layout. The fix has passed local tests and independent review; a compute-node retry is still needed. See the [TensorWave ledger](../qualification/prime_rl/tensorwave/README.md). The next site attempt needs a fresh output directory, without retraining. LUMI remains paused. A passing postrun is diagnostic evidence, not production or release qualification.
 
 ## Before you run
 

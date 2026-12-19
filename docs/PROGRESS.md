@@ -8,8 +8,9 @@ The [`hub prime-rl postrun` command](PRIME_RL_POSTRUN.md) passed checkpoint audi
 on TensorWave, but sampler readback stopped at a runtime source check; evaluation
 never launched. Independent review verified the retained failure packet and
 allocation release. Local reproduction identifies a verifier incompatibility with
-Prime's split package layout; a narrow correction and regression tests are in
-progress. The [failure ledger](../qualification/prime_rl/tensorwave/public-cli-readback-failure-20261219.json)
+Prime's split package layout. The [reviewed correction](reviews/postrun-split-namespace-20261219.json)
+passes 513 focused tests and 12 independent checks; Opus accepted its local scope.
+Its isolated worker fixtures also pass 22 tests in each of two CPU environments. The [failure ledger](../qualification/prime_rl/tensorwave/public-cli-readback-failure-20261219.json)
 retains the exact source and evidence. This new CLI remains unqualified on GPUs;
 the earlier bounded FP32 diagnostic below completed through the underlying service.
 LUMI remains paused, reaffirmed by Jonathan on 19 December.

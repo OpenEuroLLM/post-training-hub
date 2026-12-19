@@ -34,8 +34,9 @@ Earlier reload and fault-injection probes passed their own scopes. LUMI is pause
 `4052c26`) passed checkpoint audit but stopped during sampler readback, before
 evaluation. Independent review verified the [retained failure and allocation
 release](public-cli-readback-failure-20261219.json). Local reproduction identifies
-a verifier incompatibility with Prime's split package layout; the correction is
-being tested locally. A site retry must use a fresh output directory and preserve
+a verifier incompatibility with Prime's split package layout. The [correction](../../../docs/reviews/postrun-split-namespace-20261219.json)
+has passed local tests and independent review, including Opus; it has not run on
+a compute node. A site retry must use a fresh output directory and preserve
 the failed evidence, without retraining. The earlier [worker-launcher preflight
 failure](public-cli-preflight-20261219.json) also remains recorded. The new CLI is
 not yet GPU-qualified; the completed underlying-service diagnostic keeps its
