@@ -57,6 +57,8 @@ def assembled(tmp_path):
         payload = native / (role + "-payload.json")
         payload.write_bytes(original.read_bytes())
         target.parent.mkdir(parents=True, exist_ok=True)
+        if role == "evaluation":
+            (target.parent / "__init__.py").write_text("")
         target.write_text(f"""import json,pathlib,sys
 payload=json.loads(pathlib.Path({str(payload)!r}).read_text())
 root=pathlib.Path(sys.argv[sys.argv.index('--output')+1])

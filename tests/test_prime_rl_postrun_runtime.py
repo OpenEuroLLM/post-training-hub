@@ -34,6 +34,9 @@ def bound_runtime(assembled):
     module = native / "prime_rl/utils/sampler_readback.py"
     module.parent.mkdir(parents=True)
     module.write_text("# synthetic sampler origin\n")
+    # Keep installed owner packages out of these synthetic import chains.
+    for package in (native / "prime_rl", native / "prime_rl/utils", native / "oellm"):
+        (package / "__init__.py").write_text("")
     wrapper = Path(runtime.__file__).resolve()
     assembled["profile"]["pinned_files"][str(wrapper)] = file_entry(wrapper)
     interpreter = str(Path(sys.executable))
@@ -120,6 +123,7 @@ def test_bootstrap_blocks_wrong_interpreter_or_unretained_owner_before_native_wo
     elif fault == "unowned-origin":
         external = bound_runtime["attempt"] / "external-modules"
         (external / "oellm").mkdir(parents=True)
+        (external / "oellm/__init__.py").write_text("")
         (external / "oellm/posttrain_retention.py").write_text(
             "raise RuntimeError('must never execute')"
         )
@@ -246,6 +250,9 @@ def test_inner_bootstrap_directly_executes_pinned_owner_source(
 def test_import_chain_rejects_unpinned_parent_before_package_code_runs(
     bound_runtime, tmp_path, monkeypatch, package
 ):
+    if package == "namespace":
+        (bound_runtime["native"] / "oellm/__init__.py").unlink()
+        repin(bound_runtime)
     _, manifest, _ = stage_case(bound_runtime, "evaluation", tmp_path, monkeypatch)
     outside = tmp_path / "outside"
     (outside / "oellm").mkdir(parents=True)
@@ -258,6 +265,9 @@ def test_import_chain_rejects_unpinned_parent_before_package_code_runs(
         bound_runtime["native"] / "oellm/posttrain_retention.py"
     )
     monkeypatch.syspath_prepend(str(outside))
+    if package == "namespace":
+        # This intentional namespace case excludes unrelated installed packages.
+        monkeypatch.setattr(sys, "path", [str(outside), str(bound_runtime["native"])])
     with pytest.raises(ValueError, match="pin|source roots"):
         runtime._module_origin("oellm.posttrain_retention", manifest)
     assert not marker.exists()
@@ -626,3 +636,15 @@ def test_final_wrapper_publication_rechecks_pins_after_native_service_returns(
         run(bound_runtime)
     assert (bound_runtime["output"] / "postrun/result.json").is_file()
     assert not (bound_runtime["output"] / "result.json").exists()
+
+
+def test_pinned_namespace_owner_remains_supported_in_an_isolated_import_path(
+    bound_runtime, tmp_path, monkeypatch
+):
+    (bound_runtime["native"] / "oellm/__init__.py").unlink()
+    repin(bound_runtime)
+    _, manifest, _ = stage_case(bound_runtime, "evaluation", tmp_path, monkeypatch)
+    monkeypatch.setattr(sys, "path", [str(bound_runtime["native"])])
+    origin, chain = runtime._module_origin("oellm.posttrain_retention", manifest)
+    assert Path(origin) == bound_runtime["native"] / "oellm/posttrain_retention.py"
+    assert chain["oellm"] == {"namespace": [str(bound_runtime["native"] / "oellm")]}
