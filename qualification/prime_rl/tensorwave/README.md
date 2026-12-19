@@ -158,8 +158,9 @@ poisons admission; its incomplete native request remains visible and correctly
 fails strict interval verification.
 
 The [durable poison fix](../../../docs/reviews/request-consistency-poison.md)
-at `1d52466` passes 271 focused CPU checks, Opus and independent review. Fresh
-runtime validation remains pending. The earlier `d931075` shutdown candidate
+at `1d52466` passes 271 focused CPU checks, Opus and independent review. Its
+[fresh container CPU preflight](request-drain-poison-cpu-20261219.json) also passes
+independent review. GPU failure-control validation remains pending. The earlier `d931075` shutdown candidate
 passes [actual container CPU imports and interfaces](d931-runtime-cpu-20261219.json).
 Its [asset, prompt and reward preparation](d931-assets-cpu-20261219.json) also
 passes independent review, with a missing reward-child exit field and separately

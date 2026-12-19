@@ -144,7 +144,11 @@ precedes physical-load observation, leaving no failed-operation event. The inter
 verifier accepts that initial-only journal; the newer full-terminal verifier
 correctly rejects its missing closure. The [native failure-recording fix](reviews/request-consistency-poison.md)
 at `1d52466` passes 271 focused CPU tests, Opus and independent review; its patch
-reconstructs the committed tree. Fresh runtime validation remains pending.
+reconstructs the committed tree. Its [fresh actual container CPU preflight](../qualification/prime_rl/tensorwave/request-drain-poison-cpu-20261219.json)
+now passes independent review, including complete affected imports and native
+interfaces. A separate same-invocation check confirms assertions are enabled;
+its original wrapper bookkeeping failure and scheduler reconciliation are retained.
+GPU failure controls remain pending.
 Allocation 69501 was released at 02:13:52 UTC on 19 December, with its queue empty
 and every numeric step terminal. Complete RL
 shutdown, optimizer/export/evaluation and numerical qualification remain pending.
