@@ -1,6 +1,7 @@
 """Selected Prime split namespaces through real CPU workers and retained proofs."""
 from copy import deepcopy
 import json
+from pathlib import Path
 import sys
 from unittest.mock import patch
 
@@ -47,6 +48,11 @@ def split_runtime(bound_runtime):
     wrapper = native / "scripts/parity_diagnostics/sampler_readback.py"
     wrapper.write_text("from prime_rl.utils.sampler_readback import FLAG\nassert FLAG == ('selected config wheel', 17)\n" + wrapper.read_text())
     bound_runtime["profile"]["site"]["environment"]["PYTHONPATH"] = ":".join(map(str, (source, companion / "src", native)))
+    # These stdlib-only workers must not inherit another editable Prime from
+    # the test runner's virtualenv. Real foreign namespace rejection has its own cases.
+    python = str(Path(sys.executable).resolve())
+    for spec in bound_runtime["profile"]["stages"].values():
+        spec["argv_prefix"] = [python if value == sys.executable else value for value in spec["argv_prefix"]]
     repin(bound_runtime)
     bound_runtime.update(namespace_source=source, namespace_companion=companion)
     return bound_runtime
