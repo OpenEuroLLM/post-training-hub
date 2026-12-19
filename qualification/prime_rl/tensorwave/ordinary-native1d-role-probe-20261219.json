@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_native1d_role_probe",
+  "status": "role_probe_verified",
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "site": "tensorwave",
+  "execution_simulation": false,
+  "native_commit": "1d524660653065775b007bae53f09e24196da7c5",
+  "verified": {
+    "gpu_model": "AMD Instinct MI325X",
+    "parent_device_count": 5,
+    "sampler_device_count": 1,
+    "trainer_device_count": 4,
+    "native_role_selectors": {
+      "sampler": [
+        0
+      ],
+      "trainer": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "measured_role_uuids_match_parent_subsets": true,
+    "sampler_and_trainer_devices_disjoint": true,
+    "native_config_and_preparation_bound": true,
+    "cpu_evidence_files": 85,
+    "full_protocol_cpu_and_both_gpu_controls_retained": true,
+    "archive_manifest_files": 257
+  },
+  "runtime": {
+    "torch": "2.11.0+rocm7.2",
+    "hip": "7.2.26015"
+  },
+  "evidence": {
+    "archive_sha256": "2b5a9f4f259752e2c7ae0ee3b0e7b641f64b9658490c1b0cf940f8db023c303a",
+    "manifest_sha256": "6cba5f424935446d142fd3078f683f92310410a8de864b5a968356d991e47bfc",
+    "plan_sha256": "dfe5d748d057a9e675354412bcbec4d5b5f78b485b2905968960197b180c82e5",
+    "wrapper_sha256": "8a0dad878fb46a3c22f843333b359ba6f24b0742e817bc06d59e5a39dc448cc9",
+    "ordinary_packet_sha256": "89ef2c12280986914a6fd9d963da3af15c03f9f491223e0398295efe31c3a448",
+    "result_sha256": "61d852b014dbd62906aeced09f1697400f5ac1a34941b647548de68fc677dada",
+    "device_check_sha256": "7c08c36658dfa6d70879cf88058b5ce2ea1f7c1884315e5ab12b47425fff70e3",
+    "device_binding_sha256": "06775fd69992bfab7ae85fa3b9391063f6b20755bdf348016369d71624df4a1a",
+    "native_config_sha256": "5833f2ac47b2a40dc04a697b75c23e0d7c25421f3c2737de51c4d8409c7379a6",
+    "components_sha256": "1630c1a1fdbc97ab364517d0ba61f329b3165dc8df1ec09359d205a89c06cee4",
+    "raw_postflight_sha256": "1952bdad0ebc748b063d098665d0b1fc160ecd69be655001627eff0614e38179",
+    "scheduler_terminal_sha256": "acaf93bc33986d1003772ab4fc12598033e373e389e57f06ad4bfdc6895926bb",
+    "independent_audit_sha256": "9b9c82181d48ff172a00a47969190491d124a05efc78a04d0840f71afbd1009f",
+    "allocation_release_sha256": "15fcd52e144c74218a0ab8bf98aa75ed5cfa7daa940aaa36a986fc174af11577"
+  },
+  "cleanup": {
+    "scheduler_state": "COMPLETED",
+    "scheduler_exit_code": "0:0",
+    "native_probe_completion_exit_code": 0,
+    "direct_container_child_reaped": true,
+    "raw_postflight_samples": 3,
+    "matching_process_counts": [
+      0,
+      0,
+      0
+    ],
+    "individual_role_start_receipts_remain_nonterminal": true,
+    "allocation_released": true,
+    "allocation_release_utc": "2026-12-19T03:10:03.277380+00:00",
+    "scope": "Successful checked device helper, reaped container, exact scheduler terminal and sampled process absence. Original individual role start records retain null exit codes."
+  },
+  "actual_gpu_introspection": true,
+  "model_execution": false,
+  "training_execution": false,
+  "numerical_parity_qualified": false,
+  "release_qualified": false,
+  "new_allocation_role_reuse_allowed": false,
+  "scope": "Device visibility and native role assignment for one completed step. No model forward, distributed training, optimizer update, checkpoint or capacity qualification. A new allocation needs a new device probe."
+}

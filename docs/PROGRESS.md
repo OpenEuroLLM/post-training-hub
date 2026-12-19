@@ -160,7 +160,11 @@ control](../qualification/prime_rl/tensorwave/request-drain-poison-v3-disconnect
 also passes: native admission, cancellation, durable poison and strict rejection
 are joined to the actual request. Full RL remains unqualified. Allocation 69502
 was released at 03:10:03 UTC with its queue empty and numeric steps terminal;
-its five-device role probe completed but still awaits collection and review.
+its [five-device role probe](../qualification/prime_rl/tensorwave/ordinary-native1d-role-probe-20261219.json)
+now passes independent review of all 257 collected evidence files. Measured
+sampler/trainer devices match disjoint native assignments; the container was
+reaped and three postflight samples were clean. No model forward or training
+ran. A new allocation requires a fresh role probe.
 The full diagnostic admission window expired; no budgets were shortened.
 Allocation 69501 was released at 02:13:52 UTC on 19 December, with its queue empty
 and every numeric step terminal. Complete RL

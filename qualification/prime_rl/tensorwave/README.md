@@ -168,8 +168,12 @@ durable poison now binds the failed request, and both native verifiers reject it
 The [actual client-disconnect control](request-drain-poison-v3-disconnect-20261219.json)
 also verifies durable poison joined to the admitted request and rejection by
 both native verifiers. This does not qualify full training or numerical parity.
-Allocation 69502 was released at 03:10:03 UTC; the completed five-device role
-probe still awaits collection and independent review. The earlier `d931075` shutdown candidate
+Allocation 69502 was released at 03:10:03 UTC. Its
+[five-device role probe](ordinary-native1d-role-probe-20261219.json) now passes
+independent review of all 257 collected files: measured sampler/trainer devices
+match disjoint native assignments, and process cleanup is verified. This checks
+device visibility only; no model forward or training ran. A new allocation needs
+a fresh probe. The earlier `d931075` shutdown candidate
 passes [actual container CPU imports and interfaces](d931-runtime-cpu-20261219.json).
 Its [asset, prompt and reward preparation](d931-assets-cpu-20261219.json) also
 passes independent review, with a missing reward-child exit field and separately
