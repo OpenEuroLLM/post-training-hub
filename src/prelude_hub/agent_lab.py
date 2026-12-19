@@ -167,6 +167,12 @@ def snapshot_application(repository: Path, destination: Path) -> Path:
     for path in (repository / "docs").glob("*.md"):
         if path.name not in excluded and ("review" not in path.name.lower() or path.name == "DATASET_REVIEW.md"):
             shutil.copy2(path, docs / path.name)
+    observations = app / "qualification/environment"
+    observations.mkdir(parents=True)
+    for name in ("review_native.py", "OBSERVATIONS.md", "REGISTRY.md"):
+        source_file = repository / "qualification/environment" / name
+        if source_file.is_file():
+            shutil.copy2(source_file, observations / name)
     (app / "bin").mkdir()
     launcher = app / "bin/hub"
     launcher.write_text('#!/bin/sh\nexec /venv/bin/python -c "import sys; from prelude_hub.cli import main; sys.exit(main())" "$@"\n')
@@ -1456,8 +1462,9 @@ def register_scenarios(module) -> None:
 
 # Imports are deliberately here: private modules call engine helpers only from
 # setup/grade functions, so there is no circular initialization dependency.
-from . import lab_data, lab_lifecycle, lab_maintenance, lab_iteration  # noqa: E402
+from . import lab_data, lab_lifecycle, lab_maintenance, lab_iteration, lab_environment  # noqa: E402
 register_scenarios(lab_data)
 register_scenarios(lab_lifecycle)
 register_scenarios(lab_maintenance)
 register_scenarios(lab_iteration)
+register_scenarios(lab_environment)
