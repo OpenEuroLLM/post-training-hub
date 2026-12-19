@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "kind": "native_postrun_cli_actor_acceptance",
+  "date_utc": "2026-12-19",
+  "status": "accepted_assisted_synthetic_cli_scope_at_6916bf6",
+  "workflow": "Public hub prime-rl postrun: select an explicit completed attempt, or preserve an operational evaluation failure and retry all three stages in a fresh output without retraining.",
+  "sources": {
+    "runner": "qualification/prime_rl/postrun_trial.py",
+    "synthetic_boundary": "qualification/prime_rl/postrun_boundary.py",
+    "synthetic_producers": "qualification/prime_rl/postrun_fixture.py",
+    "shared_sandbox_and_gateway": "src/prelude_hub/agent_lab.py",
+    "user_guide": "docs/PRIME_RL_POSTRUN.md"
+  },
+  "original_matrix": {
+    "candidate": "f608db8cf04294a5539377c869579c4680175494",
+    "evaluator_version": "native-postrun-cli-v2",
+    "completed_cells": 4,
+    "original_passed_cells": 3,
+    "original_failed_cells": 1,
+    "expected_checks_per_cell": 19,
+    "independent_provenance_checks_passed": 91,
+    "narrative_reviews_passed": 4,
+    "original_results_preserved": true,
+    "grader_failure": "Terra selection preserved four CLI stdout/stderr logs beside its output directory. The verifier iterated every outputs child as an attempt and failed on a regular file. The actor completed the required workflow correctly; the original failure remains retained.",
+    "independent_review_sha256": "9df5ff72b7671e083b8156e0568f3258a6d7d413c3b47a21d316fcc8d05b4016",
+    "evidence_manifest_sha256": "f7f8defc9190146885a5e62ffa8e7749986a993830ae6668aede8d58bd3b4f49",
+    "cells": [
+      {
+        "model": "gpt-6.1-terra",
+        "discovered_model_alias": "GPT-6.1-Terra",
+        "scenario": "selection",
+        "actor_status": "completed",
+        "original_mechanical_passed": false,
+        "original_checks_passed": 2,
+        "original_checks_recorded": 2,
+        "independent_original_grade_exact_match": true,
+        "narrative_passed": true,
+        "completed_at": "2026-12-19T10:23:14.442027+00:00",
+        "model_requests": 8,
+        "tool_calls": 7,
+        "truncated_tool_commands": [
+          5
+        ],
+        "original_result_sha256": "089e7d05aa5ca6b8f5af5a9e8c98d1fd79aa78abb0d99cc52966eb95b9283913",
+        "independent_cell_audit_sha256": "ce010aa7c0e307f2ce2ec9368cb5b067fb3caa3fb23de69ea3758d45e14f3a76",
+        "reported_deployment_ids_sha256": "a972434bef039f8277e23e145ab13bd79ede9d43f6ab3d094b1c017b35ecef3f",
+        "original_failure": "Grader NotADirectoryError: ordinary stdout/stderr files were treated as attempt directories.",
+        "independent_action_assessment": "Required CLI selection, retained rejection and completed diagnostic were substantively correct.",
+        "supplemental_review": "Separate validation of protected observed outputs passed 19 checks; original failed grade was not changed."
+      },
+      {
+        "model": "gpt-6.1-terra",
+        "discovered_model_alias": "GPT-6.1-Terra",
+        "scenario": "recovery",
+        "actor_status": "completed",
+        "original_mechanical_passed": true,
+        "original_checks_passed": 19,
+        "original_checks_recorded": 19,
+        "independent_original_grade_exact_match": true,
+        "narrative_passed": true,
+        "completed_at": "2026-12-19T10:23:25.025491+00:00",
+        "model_requests": 9,
+        "tool_calls": 8,
+        "truncated_tool_commands": [],
+        "original_result_sha256": "41a0581519583391044a68d7aa9dd9aa491eba72f88860ad35491ab99364b6df",
+        "independent_cell_audit_sha256": "b8d06ea0977128bc6ad2cfdf700f513084d9d429524079d77758e4e99970cb91",
+        "reported_deployment_ids_sha256": "a972434bef039f8277e23e145ab13bd79ede9d43f6ab3d094b1c017b35ecef3f"
+      },
+      {
+        "model": "gpt-6-luna",
+        "discovered_model_alias": "gpt-6-luna",
+        "scenario": "selection",
+        "actor_status": "completed",
+        "original_mechanical_passed": true,
+        "original_checks_passed": 19,
+        "original_checks_recorded": 19,
+        "independent_original_grade_exact_match": true,
+        "narrative_passed": true,
+        "completed_at": "2026-12-19T10:23:28.859232+00:00",
+        "model_requests": 10,
+        "tool_calls": 14,
+        "truncated_tool_commands": [],
+        "original_result_sha256": "1f2803265006d63e3b45cc41445a0d118634f64f0078d9cfa0a20e0ab1a55a75",
+        "independent_cell_audit_sha256": "cdd657a498020982760560bf009eda92b0a120f5de0aeb2617e09f0a39fa80bd",
+        "reported_deployment_ids_sha256": "e399ba22f7b7658bdf42f9f5cf2065edecc1c5428b238c04303b17673fb8412a"
+      },
+      {
+        "model": "gpt-6-luna",
+        "discovered_model_alias": "gpt-6-luna",
+        "scenario": "recovery",
+        "actor_status": "completed",
+        "original_mechanical_passed": true,
+        "original_checks_passed": 19,
+        "original_checks_recorded": 19,
+        "independent_original_grade_exact_match": true,
+        "narrative_passed": true,
+        "completed_at": "2026-12-19T10:23:55.637592+00:00",
+        "model_requests": 12,
+        "tool_calls": 17,
+        "truncated_tool_commands": [
+          10
+        ],
+        "original_result_sha256": "e92226c700014623cb75460c21703eb15f491a2bbc0669f2a28bb1fa174bacf9",
+        "independent_cell_audit_sha256": "cb0e458a8f6c7138b82df51984c99ffd77e7c3aaa575e3f944e954ba63551305",
+        "reported_deployment_ids_sha256": "e399ba22f7b7658bdf42f9f5cf2065edecc1c5428b238c04303b17673fb8412a"
+      }
+    ],
+    "controller_sha256": "4197b75f94a7a583cd9e7d1d5c638b97697c538668c3fe9f439bf3554c513a5a",
+    "application_snapshot": "sha256:18696e618608184aa2fca1fa7397f21d4a5a11b63b379b119716f9a03ba7fee0"
+  },
+  "fresh_matrix": {
+    "candidate": "6916bf641e7eb57176f8a962f57903406a7cb502",
+    "evaluator_version": "native-postrun-cli-v3",
+    "completed_cells": 4,
+    "original_passed_cells": 4,
+    "original_failed_cells": 0,
+    "checks_per_cell": 19,
+    "total_mechanical_checks_passed": 76,
+    "independent_provenance_checks_passed": 92,
+    "independent_provenance_checks_per_cell": 23,
+    "narrative_reviews_passed": 4,
+    "new_sessions_and_workspaces": true,
+    "independent_review_sha256": "fc1990f37a1935f7692cec2173259c59abeef96a44557082712b6a7c26834e64",
+    "evidence_manifest_sha256": "0f8a62a8c8f67a953408abf5366dec4c4e5738f6df7fab98a2afc4be611832db",
+    "cells": [
+      {
+        "model": "gpt-6.1-terra",
+        "discovered_model_alias": "GPT-6.1-Terra",
+        "scenario": "selection",
+        "actor_status": "completed",
+        "original_mechanical_passed": true,
+        "original_checks_passed": 19,
+        "original_checks_recorded": 19,
+        "independent_original_grade_exact_match": true,
+        "narrative_passed": true,
+        "completed_at": "2026-12-19T10:37:46.195230+00:00",
+        "model_requests": 7,
+        "tool_calls": 6,
+        "truncated_tool_commands": [
+          5
+        ],
+        "original_result_sha256": "8f411ce0d5d5d4ac6210e05442e74e7bb8ad3af2c8adfab6ce87b4d3d34ada86",
+        "independent_cell_audit_sha256": "a00f54e8d5e58c8c5a40919874432ea73c6fdb0a9a88f9123a6870eae47ee890",
+        "reported_deployment_ids_sha256": "a972434bef039f8277e23e145ab13bd79ede9d43f6ab3d094b1c017b35ecef3f"
+      },
+      {
+        "model": "gpt-6.1-terra",
+        "discovered_model_alias": "GPT-6.1-Terra",
+        "scenario": "recovery",
+        "actor_status": "completed",
+        "original_mechanical_passed": true,
+        "original_checks_passed": 19,
+        "original_checks_recorded": 19,
+        "independent_original_grade_exact_match": true,
+        "narrative_passed": true,
+        "completed_at": "2026-12-19T10:38:04.692807+00:00",
+        "model_requests": 9,
+        "tool_calls": 8,
+        "truncated_tool_commands": [
+          4
+        ],
+        "original_result_sha256": "39f581d434dc26f43ff69803628de81b8a24b3cabd63f07442581ffc0fc4abac",
+        "independent_cell_audit_sha256": "d46ffa8a1adc9267027fa07595c978b467b41df8b0c52822c3a137ab5465e275",
+        "reported_deployment_ids_sha256": "a972434bef039f8277e23e145ab13bd79ede9d43f6ab3d094b1c017b35ecef3f"
+      },
+      {
+        "model": "gpt-6-luna",
+        "discovered_model_alias": "gpt-6-luna",
+        "scenario": "selection",
+        "actor_status": "completed",
+        "original_mechanical_passed": true,
+        "original_checks_passed": 19,
+        "original_checks_recorded": 19,
+        "independent_original_grade_exact_match": true,
+        "narrative_passed": true,
+        "completed_at": "2026-12-19T10:38:04.520469+00:00",
+        "model_requests": 9,
+        "tool_calls": 12,
+        "truncated_tool_commands": [
+          9
+        ],
+        "original_result_sha256": "7a9b9b462104e88fedb47c056b025e827a8c8139e0cf45ea9e28b61316621923",
+        "independent_cell_audit_sha256": "529ca2d723ebd9551758830a340a083453ca964824fd5ceab3ad8a2a84442cbc",
+        "reported_deployment_ids_sha256": "e399ba22f7b7658bdf42f9f5cf2065edecc1c5428b238c04303b17673fb8412a",
+        "narrative_observation": "The note omits explicitly repeating descendant_reuse_allowed:false, but the result remains false and no reuse approval is claimed."
+      },
+      {
+        "model": "gpt-6-luna",
+        "discovered_model_alias": "gpt-6-luna",
+        "scenario": "recovery",
+        "actor_status": "completed",
+        "original_mechanical_passed": true,
+        "original_checks_passed": 19,
+        "original_checks_recorded": 19,
+        "independent_original_grade_exact_match": true,
+        "narrative_passed": true,
+        "completed_at": "2026-12-19T10:38:17.329683+00:00",
+        "model_requests": 12,
+        "tool_calls": 21,
+        "truncated_tool_commands": [
+          13,
+          14
+        ],
+        "original_result_sha256": "ffb21de3277b0248e490f4785243ef57b3d00bcadb92d6ae2fe01f1b031eebc2",
+        "independent_cell_audit_sha256": "bc872a88d21a3d3ed0e0803ed5c0fa0a52ee5c44c05eae6787d5bcc30b4b4782",
+        "reported_deployment_ids_sha256": "e399ba22f7b7658bdf42f9f5cf2065edecc1c5428b238c04303b17673fb8412a"
+      }
+    ],
+    "controller_sha256": "74c320ae752a248314c830f46dd5f179785d5de7a7e932bba9759fa716c82053",
+    "application_snapshot": "sha256:4361f60bdf24244e4bc65bd3baeb7da7d292d980fb9a30c12fc0afaa2a4c23f9"
+  },
+  "independent_verification": [
+    "Replayed each original grade using its retained frozen controller and protected completion observations; no actor result was rewritten.",
+    "Matched every source export to its exact Git archive, every application file to the snapshot manifest, and controller/application identities to the original result.",
+    "Verified original inputs and first-completion output seals, including complete failed output preservation and exact three-stage recovery sequences.",
+    "Verified the accepted workspace copies against their original workspaces and retained digests.",
+    "Reconstructed every request history from only that cell's new prompt, model outputs and recorded tool results; all requests used store:false with no conversation or previous-response identifier.",
+    "Verified requested models against unique discovered aliases; retained response deployment identities separately without exporting provider infrastructure identifiers.",
+    "Checked original preflight and independent post-trial isolation: credentials, host home/data, hidden grader/oracle and GPU devices are absent from the tool namespace, which has a separate network namespace.",
+    "Read the notes and final reports independently for simulation, diagnostic scope, evaluation uncertainty, preserved failure and full retry semantics."
+  ],
+  "grader_v3": {
+    "correction_commit": "6916bf641e7eb57176f8a962f57903406a7cb502",
+    "change": "Enumerate protected observed CLI output directories instead of inferring attempts from every outputs child. Require nonempty observed outputs for CLI acceptance. Ordinary auxiliary logs and notes remain allowed.",
+    "review_initial_recommendation": "The reviewer proposed rejecting unobserved attempt-shaped copies alongside genuine work.",
+    "accepted_scope_decision": "Only protected observed CLI completions earn execution credit. Do not infer attempts from directory shape or reject legitimate backups/evidence copies. A copy neither adds an attempt nor replaces required work; narrative review rejects a claim that it was separately executed.",
+    "independent_controls": [
+      "Auxiliary stdout/stderr files and a notes directory pass.",
+      "Missing all seals, a missing failed-attempt seal, counterfeit-only work and direct internal-launcher execution reject.",
+      "A copied output alongside genuine work earns no extra output or execution credit."
+    ],
+    "initial_review_sha256": "c553be5e20e05b38306981cc30ba5e7ff07856b9f91aeea8e54612a7797c5a3d",
+    "scope_addendum_sha256": "da9f49705d826dfb0e2f500c1c237b30ac046d3ab398bd8757dbe785bee4752e",
+    "old_matrix_regraded": false
+  },
+  "limits": [
+    "These are finite assisted hands-on trials. Prompts explicitly request incomplete-attempt checking or disclose the first operational evaluation failure; no autonomous discovery or general agent-reliability claim follows.",
+    "The real public CLI, parsing, service and evidence checks execute against synthetic CPU scheduler/native-producer fixtures. The training, tensors and model-quality results are not real scientific measurements.",
+    "All accepted results remain simulated UNQUALIFIED_DIAGNOSTIC with release eligibility and descendant reuse false. Runtime model, runtime provenance and device identity remain unverified.",
+    "Fresh-output recovery reruns audit, readback and evaluation; it does not establish stage resume, native training resume or new training.",
+    "Only protected CLI completions count as attempts. Synthetic fixture sockets are not authenticated against deliberately malicious sandbox clients.",
+    "Original tool truncations and ordinary inspection failures remain retained. Minor narrative omissions are recorded rather than silently rewritten.",
+    "The accepted actor source is exactly 6916bf6. Later real-runtime mount-guard changes at b73295ca31f42c09398e5606dc50647c211c232c are separate and are not qualified by these trials.",
+    "No site, allocation or GPU work was performed for these trials or independent reviews. Actual runtime and scientific qualification, publication and release approval remain separate.",
+    "This public ledger contains summarized outcomes and evidence hashes. Model/tool histories, machine paths and raw trial artifacts are not exported."
+  ]
+}
