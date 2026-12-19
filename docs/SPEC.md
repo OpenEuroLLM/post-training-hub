@@ -1204,7 +1204,11 @@ and supervision, while `timeout_seconds` provides total stage headroom including
 evidence drain/cleanup and streamed checkpoint collection. Cluster runs require
 an existing owned Slurm allocation and neither allocate nor release nodes; local
 CPU fixtures omit `--allocation` and remain simulated with no simulation override
-for real runs. `run` atomically claims `PREP/execution`, making every prepared
+for real runs. Before claiming a Slurm preparation, `run` checks that the live
+allocation has more time remaining than `training.timeout_seconds`; refusal
+leaves `PREP` unchanged and reusable. The same check runs again immediately
+before execution. Expiry after the claim retains a failed attempt without
+launching training. `run` atomically claims `PREP/execution`, making every claimed
 bundle single-use. Hub owns execution receipts, raw logs and Slurm terminal
 records under `PREP/execution`; native `run_prepared` owns preflight, RL launch,
 process shutdown, pinned parent and source checks, observed per-rank
@@ -1238,6 +1242,9 @@ retain `PREP/execution/failure.json` alongside raw logs, receipts and any native
 without successful completion. Retrying training preserves the failed `PREP`,
 fixes inputs and prepares a brand-new `PREP`; attempted bundles cannot be reused.
 `run` streams progress to stderr and supports `--json` without altering evidence.
-Traceability: `tests/test_prime_rl_prepared.py`, `tests/prepared_rl_fixture.py`
-and `tests/test_native_cli.py`; this prepared-bundle route is CPU-tested and a
-real GPU trial remains pending.
+Traceability: `tests/test_prime_rl_prepared.py`, `tests/prepared_rl_fixture.py`,
+`tests/test_prime_rl_run_acceptance.py`, `tests/test_prime_rl_run_preflight.py`,
+`tests/test_prime_rl_prepared_trial.py` and `tests/test_native_cli.py`. The
+maintained `qualification/prime_rl/postrun_trial.py` also retains fresh agent
+selection and recovery evidence. This prepared-bundle route is CPU-tested;
+a real GPU trial remains pending.
