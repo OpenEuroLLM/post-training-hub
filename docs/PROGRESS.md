@@ -4,16 +4,22 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
-The [`hub prime-rl postrun` command](PRIME_RL_POSTRUN.md) passed checkpoint audit
-on TensorWave, but sampler readback stopped at a runtime source check; evaluation
-never launched. Independent review verified the retained failure packet and
-allocation release. Local reproduction identifies a verifier incompatibility with
-Prime's split package layout. The [reviewed correction](reviews/postrun-split-namespace-20261219.json)
-passes 513 focused tests and 12 independent checks; Opus accepted its local scope.
-Its isolated worker fixtures also pass 22 tests in each of two CPU environments. The [failure ledger](../qualification/prime_rl/tensorwave/public-cli-readback-failure-20261219.json)
-retains the exact source and evidence. This new CLI remains unqualified on GPUs;
-the earlier bounded FP32 diagnostic below completed through the underlying service.
-LUMI remains paused, reaffirmed by Jonathan on 19 December.
+The [`hub prime-rl postrun` command](PRIME_RL_POSTRUN.md) now completes on
+TensorWave at frozen Hub `2acc9ec`: checkpoint audit, explicit FP32 sampler
+reload/readback and 64-item development evaluation all passed through the public
+CLI. Three independent reviews verified all 208 collected files, replayed native
+checkpoint/sampler records, and recomputed all 64 scores from 256 finite choice
+likelihoods. The [completion ledger](../qualification/prime_rl/tensorwave/public-cli-completion-20261219.json)
+retains exact identities and limits. Allocation 69512 was released at 15:24:36 UTC;
+the controller and every step are terminal. No new training ran.
+The [review record](reviews/public-cli-completion-20261219.json) preserves Opus’s
+findings, their corrections and Neon’s documentation guidance.
+
+The result remains `UNQUALIFIED_DIAGNOSTIC`, with release and descendant reuse
+false. Evaluation retains its explicit BF16/8192 protocol and
+`runtime_model_verified: false`. The earlier [split-package readback failure](../qualification/prime_rl/tensorwave/public-cli-readback-failure-20261219.json)
+and [worker-launcher preflight failure](../qualification/prime_rl/tensorwave/public-cli-preflight-20261219.json)
+remain unchanged. LUMI remains paused, reaffirmed by Jonathan on 19 December.
 
 The [runtime review](reviews/postrun-runtime-20261219.json) records **570 passing
 CPU tests** at `d5215ed`, with full coverage of **963 statements and 248 branches**
@@ -102,8 +108,8 @@ The [runtime-input optimization](reviews/postrun-unique-runtime-inputs-20261219.
 removes duplicate content reads within one runtime declaration check. All
 before/after/final verification boundaries remain. It passed 678 focused tests,
 25 independent controls and Opus review before the full CPU run. Site performance
-has not been measured on this change; the active TensorWave qualification remains
-frozen at `2acc9ec`.
+has not been measured on this change; the completed TensorWave qualification used
+frozen `2acc9ec`.
 
 Two fresh [Terra/Luna recovery trials](reviews/postrun-recovery-namespace-20261219.json)
 at `16a547a` each passed 19/19 checks. Independent replay reproduced both grades

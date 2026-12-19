@@ -2,7 +2,7 @@
 
 `./hub prime-rl postrun` audits, reloads (when applicable), and evaluates the final export from a completed native Prime-RL diagnostic attempt into a fresh evidence directory.
 
-> **Current status:** The earlier bounded TensorWave FP32 diagnostic completed through the underlying postrun service. The new CLI passed checkpoint audit on a compute node, but stopped during sampler readback; evaluation never launched. Local reproduction identified a verifier incompatibility with Prime’s split package layout. The fix has passed local tests and independent review; a compute-node retry is still needed. See the [TensorWave ledger](../qualification/prime_rl/tensorwave/README.md). The next site attempt needs a fresh output directory, without retraining. LUMI remains paused. A passing postrun is diagnostic evidence, not production or release qualification.
+> **Current status:** `prime-rl postrun` has completed its bounded TensorWave FP32 diagnostic run—checkpoint audit, FP32 sampler readback, and 64-item BF16/8192 development evaluation on the existing seven-update checkpoint, with no new training—and passed independent retained-evidence audits. See the [TensorWave status](../qualification/prime_rl/tensorwave/README.md) and [completion ledger](../qualification/prime_rl/tensorwave/public-cli-completion-20261219.json) for exact commit pins, audit limits, and the two preserved earlier CLI failures. A passing postrun is bounded diagnostic evidence for that pinned commit only, not release qualification, descendant reuse, or GPU qualification of later CPU-only changes. LUMI remains paused.
 
 ## Before you run
 

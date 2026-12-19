@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "kind": "public_postrun_terminal_review",
+  "execution_hub_commit": "2acc9ec82d5af2dd9fe27e1c09fd5c9479e5ba61",
+  "qualification": "../../qualification/prime_rl/tensorwave/public-cli-completion-20261219.json",
+  "scope": "Completed bounded public module CLI diagnostic on TensorWave allocation 69512; no training, LUMI or release qualification.",
+  "opus": {
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "tool_free": true,
+    "reviews": [
+      {
+        "verdict": "changes_required",
+        "review": {
+          "sha256": "2e81f9f721d07805a95d250277769f93ebc5d0e14831549902ad9f3af4cacf87",
+          "bytes": 11058
+        },
+        "receipt": {
+          "sha256": "66e81a73f20e18fe1e3ddc35696acdf4328dc80bdadf0a4836457871127b8699",
+          "bytes": 1237
+        },
+        "packet_sha256": "fa7885df3c47254cb739fd1ba27a0864a200747e4babcac1f1e91989b9a29ea1"
+      },
+      {
+        "verdict": "changes_required_minor",
+        "review": {
+          "sha256": "52d4075e1ef2edc84d392bea00f58932333e82bfcf49a91ba484be90689f396f",
+          "bytes": 10676
+        },
+        "receipt": {
+          "sha256": "935a098e40d751f3104da8b1641a0cdb8c5350921e9be8b6b911c5ade5d7673e",
+          "bytes": 1237
+        },
+        "packet_sha256": "b614e8ef34cca267c9f145317966a9ee792cb4e90279d03e94ef25a72e96c3c6"
+      }
+    ],
+    "closure_basis": "Second review explicitly permits closing the bounded retry after its four publication edits; independent verification of those edits is recorded separately. No third model acceptance is claimed."
+  },
+  "neon": {
+    "model": "gemini-4-neon",
+    "effort": "high",
+    "tool_free": true,
+    "review": {
+      "sha256": "d9b45e59974620901eee83c161ee4e4a8d231b05838ec37669d3021bf5bbeb6c",
+      "bytes": 6921
+    },
+    "receipt": {
+      "sha256": "f072b144c014b5bca42111bb8775a562237999b2b995c9494cdc3c86b3294850",
+      "bytes": 1326
+    },
+    "disposition": {
+      "sha256": "6043b6943fa7d27009df7af5d96b8c085384219cef083e4ae8f9ef1e36c158fd",
+      "bytes": 798
+    },
+    "changes": "Five supplied replacements applied to README, postrun guide and TensorWave ledger. Later factual edits remove abbreviated native commit attribution from the human ledger and use the workflow name in status claims to avoid implying the ./hub launcher executable itself ran on site; daily commands remain unchanged."
+  },
+  "publication_audit_before_model_followup": {
+    "receipt": {
+      "sha256": "0b5ec0be829beae8e7447ba8a272ad27b92e6020de16a9f5eaf0a0cbfcf0f5d6",
+      "bytes": 4759
+    },
+    "comparisons": 95,
+    "resolved_finding": "Renamed timing total to scheduler-stage elapsed time, including worker verification and container startup/shutdown, rather than isolated native scientific compute.",
+    "scope": "Reviewed ledger snapshot and documentation before later model-review scope edits. It is not a review of later appended fields."
+  },
+  "limitations": [
+    "Original changes-required model verdicts are retained; later independent checks verify the requested edits.",
+    "Tool-free model review is not independent execution or producer authentication.",
+    "The public module route was executed with an explicit interpreter; the ./hub launcher executable itself was not used on site.",
+    "The later CPU-tested runtime-input optimization remains separate from this GPU run."
+  ],
+  "required_edits": [
+    "Bind exact controller argv/stdout/stderr to the public module route and its 24-check review supplement.",
+    "Distinguish worker-adapter exits and Hub-composed results from native report completion.",
+    "Scope Git identity to selected owner/import-chain/declaration files and retain other inventory scope.",
+    "Describe worker interpreter hashes as self-reports, declared/observed path differences and parsed-JSON CPU expectation equality.",
+    "Label the producer runtime-provenance field as Hub checks, retain collection exclusions and scoped owner cancellation.",
+    "Retain maximum-likelihood tie sensitivity and distinguish replayed native validators from independent arithmetic."
+  ],
+  "status": "bounded_diagnostic_accepted_after_independent_verification_of_review_edits",
+  "final_independent_edit_check": {
+    "receipt": {
+      "sha256": "c4a7da498dee11408740560cdf4d161d6ba6c8a95d98700e854e925ded19bb68",
+      "bytes": 6050
+    },
+    "passed_checks": 42,
+    "failed_checks": 0,
+    "reviewed_qualification_sha256": "22b1f62e3e3c24edf8bafce56ebdc78840e11d76eee162e75d6acfe3a1b2155f",
+    "scope": "Independently verifies the second Opus review\u2019s required evidence-binding and wording edits, public evidence pins, and corrected human workflow claims. Original model verdicts remain changes_required and changes_required_minor."
+  }
+}

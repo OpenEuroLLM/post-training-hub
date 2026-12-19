@@ -1,6 +1,6 @@
 # Prime-RL on TensorWave
 
-**Current status (19 December): the bounded FP32 diagnostic completes end to end.**
+**Current status (19 December): the bounded FP32 diagnostic and public postrun CLI both complete on TensorWave.**
 The full Prelude 9B [reference](../../../integrations/prime-rl/FP32_REFERENCE.md)
 passed parity, seven native RL updates, checkpoint audit, explicit sampler reload
 and 64-item evaluation. Independent reviewers reproduced the evidence joins and
@@ -30,17 +30,28 @@ audit or evaluation ran, and its outputs cannot be promoted or reused for
 descendant training. See the [failure ledger](ordinary-native1d-failure-20261219.json).
 Earlier reload and fault-injection probes passed their own scopes. LUMI is paused.
 
-**Public postrun CLI:** The subsequent compute-node attempt (`69511`, Hub
-`4052c26`) passed checkpoint audit but stopped during sampler readback, before
-evaluation. Independent review verified the [retained failure and allocation
-release](public-cli-readback-failure-20261219.json). Local reproduction identifies
-a verifier incompatibility with Prime's split package layout. The [correction](../../../docs/reviews/postrun-split-namespace-20261219.json)
-has passed local tests and independent review, including Opus; it has not run on
-a compute node. A site retry must use a fresh output directory and preserve
-the failed evidence, without retraining. The earlier [worker-launcher preflight
-failure](public-cli-preflight-20261219.json) also remains recorded. The new CLI is
-not yet GPU-qualified; the completed underlying-service diagnostic keeps its
-separate scope above.
+**Public postrun CLI:** On allocation `69512` (Hub `2acc9ec`),
+the public `prime-rl postrun` workflow completed checkpoint audit, FP32 sampler readback, and
+64-item BF16/8192 development evaluation on the existing seven-update FP32
+checkpoint with no new training. All steps finished terminally, the owned queue
+emptied, and allocation `69512` was released at `2026-12-19T15:24:36Z`.
+Independent audits passed on the retained evidence (verifying retained bytes,
+hashes, native record joins, and rescoring without rereading remote bulk weights
+or independently attesting remote execution). See the
+[public CLI completion ledger](public-cli-completion-20261219.json) for full
+source/runtime pins, check counts, and scope limits. This run remains
+`UNQUALIFIED_DIAGNOSTIC` (release eligibility and descendant reuse false;
+`runtime_model_verified: false`), covers only the retained reference layout
+(arbitrary `prepare_rl` bundles remain unsupported), and applies only to its
+pinned `2acc9ec` execution—later CPU-only changes (such as `8980766`) retain
+separate source identities and have no GPU qualification or measured site
+speedup. The two earlier CLI failures—the [worker-launcher preflight
+failure](public-cli-preflight-20261219.json) (`69510`) and the
+[split-package readback failure](public-cli-readback-failure-20261219.json)
+(`69511`, Hub `4052c26`, addressed in the
+[split-namespace correction](../../../docs/reviews/postrun-split-namespace-20261219.json))—remain
+retained history alongside the separate underlying-service diagnostic above.
+LUMI remains paused.
 
 ## FP32 reference diagnostic (19 December)
 

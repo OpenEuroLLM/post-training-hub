@@ -1,0 +1,393 @@
+{
+  "schema_version": 1,
+  "kind": "public_prime_rl_postrun_compute_node_attempt",
+  "date_utc": "2026-12-19",
+  "status": "completed_independently_reviewed_diagnostic",
+  "hub_commit": "2acc9ec82d5af2dd9fe27e1c09fd5c9479e5ba61",
+  "native_prime_commit": "2198155f5e3e4fb9a28d822bcbfa19f8ac834304",
+  "evaluator_commit": "a9ddeebe5b03e104ace2aa57274496280d614040",
+  "site": "tensorwave",
+  "lumi_access": false,
+  "new_training": false,
+  "simulation": false,
+  "public_cli_invoked": true,
+  "controller_exit_code": 0,
+  "classification": "UNQUALIFIED_DIAGNOSTIC",
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "device_identity_verified": false,
+  "runtime_model_verified": false,
+  "authoritative_combined_result_present": true,
+  "earlier_service_diagnostic": "fp32-end-to-end-20261219.json",
+  "preserved_failed_attempts": [
+    "public-cli-preflight-20261219.json",
+    "public-cli-readback-failure-20261219.json"
+  ],
+  "inputs": {
+    "profile": {
+      "sha256": "fef4f5e9fe1a0c94eac40f7428ca24e854e004182f09389b82768c5fbe9129cc",
+      "bytes": 1147441
+    },
+    "evaluation_options": {
+      "sha256": "b4f52ccefa1ea17727d2c073974e13ba9f7efa3876d5e256417b6f70cbfcc1c2",
+      "bytes": 291
+    },
+    "selected_export_identity": "sha256:903f8054cab3ce096398e09a1104063e63d2f6435fbda4beb4841970206c6b3b",
+    "retained_optimizer_updates": 7,
+    "config_sha256": "sha256:c40886e8a8eccfee170cd196fbb6609a1996366f95855ed60baa051520a86d69",
+    "decision_sha256": "sha256:56cd2f874bd9c99a11c6ff2e8d075b5450cfed54a38f6a5ae8ea589093de5e25",
+    "training_supervisor_sha256": "sha256:cc445713bee0f79aeff5818fc9027c31b2b376f0b83db2f3c3d9c4371f11497d",
+    "training_receipt_sha256": "sha256:75e5b0f49c0dde8839fafa3fc47f6aa49d14ae0037d7ea546e3cb39a554b1f37"
+  },
+  "stages": {
+    "audit": {
+      "completed": true,
+      "state": "COMPLETED",
+      "step": "69512.1",
+      "execution_pin": {
+        "sha256": "d523eef6f1de33f4846afcea253273fc1d1c88868e8a728151ad3988a6df5929",
+        "bytes": 20091
+      },
+      "terminal_pin": {
+        "sha256": "62d5b9c67ba7bcb03e3226bf3f0c914876d49dbbba9fa87b7979ee452e692af6",
+        "bytes": 385
+      },
+      "started_utc": "2026-12-19T14:31:10Z",
+      "finished_utc": "2026-12-19T14:40:09Z",
+      "elapsed_seconds": 539.0,
+      "worker_adapter_exit_code": 0
+    },
+    "readback": {
+      "completed": true,
+      "state": "COMPLETED",
+      "step": "69512.2",
+      "execution_pin": {
+        "sha256": "dfb6fae79824094a12f02a0e49b9052a216a5483a80cb450e9b1a9eabc0a2f78",
+        "bytes": 20066
+      },
+      "terminal_pin": {
+        "sha256": "9bd023912640798e45447c31568daf4f2a5e479fed218667f5358c24bc4175fc",
+        "bytes": 385
+      },
+      "started_utc": "2026-12-19T14:53:19Z",
+      "finished_utc": "2026-12-19T15:03:13Z",
+      "elapsed_seconds": 594.0,
+      "worker_adapter_exit_code": 0
+    },
+    "evaluation": {
+      "completed": true,
+      "state": "COMPLETED",
+      "step": "69512.3",
+      "execution_pin": {
+        "sha256": "c3ee6db856844f693fe167a0a796d92f82fb33d8140ce9b92e4ca6d9ffb3ef9b",
+        "bytes": 17936
+      },
+      "terminal_pin": {
+        "sha256": "0f256cfa99e74e414e47ad641d0bc9be9535c44b623820857bbda7f13bcd5371",
+        "bytes": 385
+      },
+      "started_utc": "2026-12-19T15:12:24Z",
+      "finished_utc": "2026-12-19T15:14:32Z",
+      "elapsed_seconds": 128.0,
+      "worker_adapter_exit_code": 0
+    }
+  },
+  "checkpoint_audit": {
+    "tensor_records": 1197,
+    "model_tensors": 399,
+    "model_elements": 9093567488,
+    "moment_tensors": 798,
+    "moment_elements": 18187134976,
+    "scalar_records": 423,
+    "optimizer_step_counters": 399,
+    "all_optimizer_steps": 7,
+    "model_moment_chunk_sum": 4788,
+    "reported_full_chunk_total": 5187,
+    "full_metadata_chunk_geometry_replayed": false,
+    "tensor_records_pin": {
+      "sha256": "656ef5019881e1f27d2242d95e2364e676e594c4e4a5d6a9d5ed02922e2b5ca5",
+      "bytes": 585853
+    },
+    "report_pin": {
+      "sha256": "d39692c3b06aee993901b6d43244ac769c7c73ec4c36b0a5724bb3c35afe9a38",
+      "bytes": 154552
+    },
+    "byte_identical_to_prior_native_audit": true
+  },
+  "sampler_readback": {
+    "report_pin": {
+      "sha256": "9f25134fd39351e4bf144bd8395759849c4b35825869026ff84200aad3d32a3c",
+      "bytes": 7744
+    },
+    "tensor_count_per_generation": 399,
+    "model_elements": 9093567488,
+    "model_fp32_bytes": 36374269952,
+    "padding_bytes": 2064384,
+    "generations": [
+      0,
+      1
+    ],
+    "journal_files": 2,
+    "journal_rows": 7,
+    "journal_events": {
+      "request_consistency_initialized": 1,
+      "request_consistent_reload_completed": 1,
+      "request_consistency_closed": 1,
+      "sampler_readback_close_acknowledged": 1,
+      "worker_initial_state": 1,
+      "worker_load_started": 1,
+      "worker_load_completed": 1
+    },
+    "both_generations_load_same_final_export": true,
+    "persistent_tensor_equality": true,
+    "closure_and_acknowledgement_verified": true,
+    "generation": 1,
+    "step": 7,
+    "scope": "post_update_fp32",
+    "checkpoint_sha256": "618a329d2f6df620179059a0fcd87127191f19c5d5cacbaafeca4c1299541f56"
+  },
+  "evaluation": {
+    "raw_items": 64,
+    "finite_choice_likelihoods": 256,
+    "independent_accuracy_checks": 64,
+    "native_normalization_exact": true,
+    "seed464_source_selection_exact": true,
+    "native_arguments_id": "sha256:da3b9e3205ce91fe39df3aa481e2580f739593b0e64ec3b862720fe94fa6eef8",
+    "population_id": "sha256:8fef729ab65001cbb99b005460866da6a76f523a0a8ea0327d20a01c8d7dc9be",
+    "protocol_id": "sha256:743a2098316b06915755e913c4f2e3f3229a3212b572b71ab85b96a175b44a0d",
+    "model_identity": "sha256:903f8054cab3ce096398e09a1104063e63d2f6435fbda4beb4841970206c6b3b",
+    "evaluation_model_args": {
+      "dtype": "bfloat16",
+      "max_length": 8192
+    },
+    "seed": 464,
+    "subset_items_per_task": 16,
+    "scores": {
+      "belebele-en": {
+        "items": 16,
+        "correct": 15,
+        "accuracy": 0.9375
+      },
+      "belebele-fi": {
+        "items": 16,
+        "correct": 14,
+        "accuracy": 0.875
+      },
+      "global-mmlu-lite-en": {
+        "items": 16,
+        "correct": 10,
+        "accuracy": 0.625
+      },
+      "global-mmlu-lite-de": {
+        "items": 16,
+        "correct": 10,
+        "accuracy": 0.625
+      }
+    },
+    "maximum_likelihood_ties": 6,
+    "tie_policy": "First maximum, matching native accuracy. No score or model-quality comparison is implied.",
+    "tie_sensitivity": "Six items have tied maximum likelihoods. Scores follow the native first-maximum rule and are sensitive to tie-breaking and runtime arithmetic. Equal aggregates across retained runs do not establish numerical reproducibility."
+  },
+  "allocation": {
+    "job_id": "69512",
+    "state": "CANCELLED by owner",
+    "cancelled_at_utc": "2026-12-19T15:24:36Z",
+    "batch_and_extern_terminal_at_utc": "2026-12-19T15:24:37Z",
+    "release_receipt": {
+      "sha256": "bd2badc92d7a003f031e612fabe8ca2acb17326de691c5a6fb0e0ffb0223bef4",
+      "bytes": 83824
+    },
+    "scheduler_terminal_confirmed": true,
+    "owned_queue_empty": true,
+    "controller_terminal_observed": true,
+    "controller": {
+      "started_utc": "2026-12-19T14:20:48.949894+00:00",
+      "returncode": 0,
+      "finished_utc": "2026-12-19T15:23:38.733689+00:00",
+      "elapsed_seconds": 3769.7870654370636
+    },
+    "scope": "Retained owned scheduler/cgroup observations, native cleanup and controller completion; independent reviewers performed no site process survey."
+  },
+  "collection": {
+    "archive": {
+      "bytes": 2621834,
+      "sha256": "48648d62947e5ca0fa369935286d3ead924c40b2cc18d95fc781cf3a46fe0442"
+    },
+    "integrity_verified": true,
+    "files": 208,
+    "directories": 66,
+    "payload_bytes": 13651512,
+    "missing_requested_paths": [],
+    "unsupported_entries": [],
+    "manifest": {
+      "sha256": "746cbeb9704027f01f93af5e14daaacb6299fb2304a70baa5d695e40b5882702",
+      "bytes": 49242
+    },
+    "excluded_payloads": [
+      "Runtime scratch home/cache/tmp directories",
+      "Hub source retained in separate frozen source archive"
+    ],
+    "controller_absent_before_collection": true,
+    "precollection_controller_observation": {
+      "sha256": "99b925a51ec36f4b0b913deb3dd4a4cd9c7727a7912ea9df7d1ed8800c8162ea",
+      "bytes": 22142
+    }
+  },
+  "independent_review": {
+    "source_runtime": {
+      "receipt": {
+        "sha256": "c22f9cc3e77497ec1f4767b583acf18cddb268b3b3c1e93d498369ef2cdab2d6",
+        "bytes": 119156
+      },
+      "checks": 792,
+      "failed": 0,
+      "auditor": {
+        "sha256": "sha256:21cf154444290ab5c9934bbc95297a265169c6bd98932924fdce079f768d021c",
+        "bytes": 15129
+      }
+    },
+    "native_sampler_cleanup": {
+      "receipt": {
+        "sha256": "4f64c567400442bc2e8c54aa26711dce93468ca84f388c2329b70a0d383317a5",
+        "bytes": 448204
+      },
+      "record_checks": 4641,
+      "auditor": {
+        "sha256": "bfd28f0b59999a15726a8b58760871c19b60e2bf44fd3942244454a38a972d25",
+        "bytes": 29523
+      }
+    },
+    "evaluation": {
+      "receipt": {
+        "sha256": "a5ccf009c21b4740fd5dabd8e9e29515fb0c69221c506b8c898dfacffd387fc6",
+        "bytes": 23338
+      },
+      "rescored_items": 64,
+      "auditor_sha256": "f9a011d0acafeabe0c10b4d394ee9821ff560d34144f94d0fed6bb8d454f1456"
+    },
+    "site_calls": false,
+    "gpu_use": false,
+    "harness_corrections_after_packet_arrival": false,
+    "method_scope": "Separate reviewers rechecked retained facts and joins. Some contract/journal/normalization checks replay pinned Hub or native validation code; tensor-record arithmetic and per-item argmax scoring were also independently recomputed. This is not a wholly independent implementation of every validator.",
+    "public_invocation_supplement": {
+      "receipt": {
+        "sha256": "09ebb017762b6a7883ef761b4035e24c246a343427bae77e17c962c5f0eef917",
+        "bytes": 6687
+      },
+      "passed_checks": 24,
+      "scope": "Exact frozen module CLI argv, cwd and PYTHONPATH; stdout equals final result envelope; ordered successful stage progress; public route source and retained expectation/control links.",
+      "script": {
+        "sha256": "21d8aa00815e80a76307e77d1b162da517e038de8e5d25811652309e78dfaa8a",
+        "bytes": 5821
+      },
+      "route_source_record": {
+        "sha256": "8c9424795839129a4f8578db9c21755bee12b8e4ad54f20569569184686bd109",
+        "bytes": 12714
+      },
+      "failed_checks": 0,
+      "added_after_first_opus_review": true
+    },
+    "review_supplements_added_after_first_opus_review": 1
+  },
+  "performance": {
+    "controller_elapsed_seconds": 3769.7870654370636,
+    "scope": "Measured controller wall time and sum of Slurm step intervals for audit/readback/evaluation. Step intervals include worker verification, container startup and shutdown; they are not isolated native scientific compute time. No new training or before/after optimization benchmark.",
+    "later_cpu_only_optimization": "8980766ca5944fc16c5497cb1dfea7b10e1fe0bd",
+    "optimization_review": "../../../docs/reviews/postrun-unique-runtime-inputs-20261219.json",
+    "optimization_run_on_site": false,
+    "scheduler_stage_elapsed_seconds": 1261.0
+  },
+  "limits": [
+    "Completed retained reference diagnostic layout only; arbitrary native preparation bundles are not accepted.",
+    "No new training ran. The existing seven-update FP32 attempt was selected explicitly.",
+    "Checkpoint and sampler payloads were read on site; independent reviewers recomputed retained records and joins without copying or rereading bulk model weights.",
+    "The 4,788 model/moment chunks plus 399 counter tensors are consistent with the native reported total of 5,187; full checkpoint metadata geometry was not replayed independently.",
+    "Both sampler generations load the same final step-7 export; this is not a comparison with a historical parent checkpoint.",
+    "Sampler readback checks persistent weights and zero padding, not derived buffers or numerical forwards.",
+    "The evaluator uses explicit BF16 and an 8,192-token limit. Its loaded runtime model identity and device identity remain unverified.",
+    "The 64 development-window items do not establish full-matrix coverage, held-out release quality or improvement over the parent.",
+    "The sampler logs retain forceful engine teardown and a resource_tracker semaphore warning; native closure, supervisor cleanup and terminal scheduler observations were checked separately.",
+    "Retained bytes and internally consistent execution claims do not authenticate their producer.",
+    "Earlier BF16 failures, full-schedule and 64K RL, LUMI and release readiness remain unqualified.",
+    "The later CPU-tested runtime-input optimization was not applied during this GPU run.",
+    "The public module CLI was executed; the ./hub launcher routes to that same entrypoint, but that launcher executable itself was not used in this site attempt."
+  ],
+  "evidence": {
+    "public-cli-controller/invocation.json": {
+      "sha256": "2ee634dd78846b6920c0393a8fe3b3b33d4cb32589a9f24e4f5f55b522024d3b",
+      "bytes": 1425
+    },
+    "public-cli-controller/exit.json": {
+      "sha256": "c9b66751774c1df2ff49f6e1a9180be9f4c7701b46d4ca8cd75f62765c4a1f06",
+      "bytes": 170
+    },
+    "preflight-v2-worker-01/worker/worker-result.json": {
+      "sha256": "3955c98fa0aa2d05f7f6479608b840d2e0cfe84328526d3e8dd13f23d7f14c47",
+      "bytes": 6864
+    },
+    "outputs/postrun-01/inputs.json": {
+      "sha256": "8e85c1116a115d79ef7d40a82286d552095367ce04610be4ed3453c152f12b16",
+      "bytes": 2380649
+    },
+    "outputs/postrun-01/jobs.json": {
+      "sha256": "f5c399768c8d1916fb27c81a4e845993fa6ccff809ca405d784b68ea0b7459e1",
+      "bytes": 45525
+    },
+    "outputs/postrun-01/result.json": {
+      "sha256": "08007993ea77dbbddc9ef2dae7f28c7a2ec61df01ce5f66e92b15747de10d25f",
+      "bytes": 7256
+    },
+    "outputs/postrun-01/postrun/result.json": {
+      "sha256": "423e794d86a05da14d435012d717661907f4c1b987591b2a4cc79be57e5b2241",
+      "bytes": 2699
+    },
+    "outputs/postrun-01/postrun/readback/report.json": {
+      "sha256": "9f25134fd39351e4bf144bd8395759849c4b35825869026ff84200aad3d32a3c",
+      "bytes": 7744
+    },
+    "outputs/postrun-01/postrun/evaluation/request.json": {
+      "sha256": "02dc666b96fad2a890c215f6310e239bf1d3e1051cb8cbf5404aac0f86ce9ae3",
+      "bytes": 16700
+    },
+    "outputs/postrun-01/postrun/evaluation/candidate.json": {
+      "sha256": "a6b56f88189e2780102540553b432e896e9675540035fb0d7e3e7a8dd748f1f7",
+      "bytes": 17543
+    },
+    "public-cli-controller/stdout": {
+      "sha256": "83804ff8352952615072e140456e2f76b9130352cce0eef2033589b6faae0114",
+      "bytes": 6724
+    },
+    "public-cli-controller/stderr": {
+      "sha256": "75e2b2e44217e9ff863929c9c16ea181b423aab9c9e6397fbdbdd3200fe9fba8",
+      "bytes": 2020
+    }
+  },
+  "stage_evidence_scope": "Slurm steps and Hub runtime adapters report exit zero. Native work completion is evidenced separately by the passed auditor and sampler reports and the evaluator candidate with process_succeeded true; the composed postrun result is written by Hub.",
+  "source_scope": "Selected owner/import-chain modules and native package declarations, plus 79 Hub adapter files, were compared with Git. Other recorded source inventories were joined to retained pins; this terminal review did not rehash all remote source, container or overlay payloads.",
+  "invocation_form": "python -B -m prelude_hub prime-rl postrun",
+  "shell_launcher_executed": false,
+  "hub_runtime_provenance_checks_passed": true,
+  "native_prime_commit_scope": "Reference revision for selected owner/import-chain files and package declarations compared with Git; not whole-tree execution attestation.",
+  "evaluator_commit_scope": "Reference revision for selected entry/import-chain modules compared with Git; remaining source inventory pins have separate retained-inventory scope.",
+  "interpreter_observations": {
+    "scope": "Worker interpreters self-report hashes matching the declared hashes and collected CPU expectation. All observed paths are /usr/bin/python3.12; declared paths differ. Launcher hashes agree across declaration, launch and exit. These records are not execution attestation; outer controller interpreter and image/overlay bytes remain outside these proofs.",
+    "cpu_expectation_comparison": "External probe stdout parses to identical JSON to the collected CPU-probe result; byte equality is not claimed.",
+    "roles": {
+      "audit": {
+        "observed_path": "/usr/bin/python3.12",
+        "self_reported_sha256": "8295ee25cfdb239f3e165afceda7f46de73e2b606ff0e2e3d8623e3facd30acc",
+        "declared_path_differs_from_observed": true
+      },
+      "readback": {
+        "observed_path": "/usr/bin/python3.12",
+        "self_reported_sha256": "8295ee25cfdb239f3e165afceda7f46de73e2b606ff0e2e3d8623e3facd30acc",
+        "declared_path_differs_from_observed": true
+      },
+      "evaluation": {
+        "observed_path": "/usr/bin/python3.12",
+        "self_reported_sha256": "185be5c01624944b5c422a8d1e4995a7df010036a99c9f9d84a80a09ae1bd72d",
+        "declared_path_differs_from_observed": true
+      }
+    }
+  }
+}
