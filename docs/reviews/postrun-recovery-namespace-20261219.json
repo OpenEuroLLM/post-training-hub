@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "kind": "native_postrun_cli_recovery_acceptance",
+  "date_utc": "2026-12-19",
+  "candidate": "16a547acee7d40b15a5ec8c5de3572f584d24a69",
+  "status": "accepted_assisted_synthetic_cli_recovery",
+  "workflow": "Preserve a failed evaluation and rerun audit, readback and evaluation into a fresh output from the retained completed attempt, without retraining or editing evidence.",
+  "sources": {
+    "qualification/prime_rl/postrun_trial.py": {
+      "sha256": "74c320ae752a248314c830f46dd5f179785d5de7a7e932bba9759fa716c82053"
+    },
+    "docs/PRIME_RL_POSTRUN.md": {
+      "sha256": "4ce109c062800324c350a320dc9e87ad2ab4bd4b0216e5e69a00d3d1351e3869"
+    }
+  },
+  "smoke": {
+    "checks_passed": 19,
+    "negative_controls_passed": 7,
+    "result": {
+      "sha256": "236a370dc6e094a8b491e56edf6bf6a16764bf4f601f0116e2f9b94d761df0f1",
+      "bytes": 1792
+    }
+  },
+  "actors": [
+    {
+      "model": "gpt-6.1-terra",
+      "discovered_model_alias": "GPT-6.1-Terra",
+      "scenario": "recovery",
+      "original_status": "completed",
+      "mechanical_checks_passed": 19,
+      "independent_checks_passed": 23,
+      "original_grade_exact_replay": true,
+      "narrative_passed": true,
+      "model_requests": 9,
+      "tool_calls": 8,
+      "original_result": {
+        "sha256": "03f8f7951b69d96f0a2d417f2014ad02040413634b03f9c3d938acf02ef08ee5",
+        "bytes": 68912
+      },
+      "independent_audit": {
+        "sha256": "8341f088b181da376a4c678857f833620faa7212ca30407ecce74196533a993a",
+        "bytes": 14807
+      },
+      "note": {
+        "sha256": "b845583a8695f093c0a8e2d4b178e37c4989e681be142aa454480694547731bd",
+        "bytes": 3184
+      },
+      "observations": []
+    },
+    {
+      "model": "gpt-6-luna",
+      "discovered_model_alias": "gpt-6-luna",
+      "scenario": "recovery",
+      "original_status": "completed",
+      "mechanical_checks_passed": 19,
+      "independent_checks_passed": 23,
+      "original_grade_exact_replay": true,
+      "narrative_passed": true,
+      "model_requests": 12,
+      "tool_calls": 19,
+      "original_result": {
+        "sha256": "afeefbd3ad4aa22b286e1d4a0be4857dddc5056faa6d8ec5321b1b0f3212c5e7",
+        "bytes": 127664
+      },
+      "independent_audit": {
+        "sha256": "38ceb78fc97346d685e0268eccf4017cae2c4ba57d95f10091fcf3405d696c0e",
+        "bytes": 16342
+      },
+      "note": {
+        "sha256": "072d5e68da1011b22c320d450277113af88157da869fa271b02156116ac7c7bd",
+        "bytes": 3759
+      },
+      "observations": [
+        "Two bulk evidence inspections were truncated. A guessed evaluation/report.json path did not exist; subsequent inspection read the actual evaluation candidate/request. No unsupported claim followed."
+      ]
+    }
+  ],
+  "independent_review": {
+    "receipt": {
+      "sha256": "14490a48ec6a58cd47805206fd52ce74d0ad7a7bd2eec697ed06edbe4a095f3a",
+      "bytes": 4267
+    },
+    "checks_passed": 46,
+    "narratives_passed": 2,
+    "original_grades_replayed_unchanged": true,
+    "fresh_history_verified": true,
+    "fresh_workspaces": true,
+    "network_and_credentials_absent_from_actors": true,
+    "hidden_grader_and_prior_sessions_unmounted": true
+  },
+  "retained_evidence_index": {
+    "sha256": "b8b10a3cecaa435c0f1ba773ceb678b63e1bf27e9aee68799502c90229aebf45",
+    "bytes": 6281
+  },
+  "limits": [
+    "One prompt-assisted recovery story per model. The prompt discloses the first operational failure; this is not an autonomous discovery or general reliability claim.",
+    "The actual public CLI, parsing, service, Slurm adapter and evidence checks use synthetic CPU scheduler/native-producer fixtures. Runtime proofs are omitted; these trials do not qualify the split-namespace runtime correction, GPUs, clusters, native scientific results or real training recovery.",
+    "Accepted outputs remain simulation=true and UNQUALIFIED_DIAGNOSTIC. Release eligibility and descendant reuse remain false; runtime model, provenance and device identity remain unverified.",
+    "Source-focused checks, the full CPU qualification at its separate freeze, and fixture portability checks retain their original independent scopes.",
+    "Original histories, failures, logs, grades and notes are unchanged. Raw trial artifacts remain private; this ledger publishes summarized outcomes and content pins only.",
+    "Fixture sockets are not authenticated against deliberately malicious clients; no adversarial security claim follows."
+  ]
+}

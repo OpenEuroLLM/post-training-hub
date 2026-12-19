@@ -90,16 +90,22 @@ exit code 0 before the pause. Detailed matrix results remain uncollected and
 unaudited; the native TE matrix and training retry were not launched. Continue
 local implementation and review; LUMI access requires explicit resumption.
 
-The latest [full Hub CPU qualification at `be399d5`](qualifications/be399d5.json)
-passed all **4,473 tests**, covering **14,202 statements and 4,846 branches**
-across 79 package modules. The audit verified every test exactly once, all
-1,114 tracked files against Git, and the exact union of six retained raw coverage
-databases. No implementation is excluded. Source, tests, scripts, build and lock
-files are byte-identical in the separately staged `4052c26` checkpoint; its four
-changes are documentation only. Dependency versions stayed unchanged in the
-shared environment, which is not a hermetic snapshot. The [earlier full
-qualification](qualifications/65ee0ba.json), native checks, agent trials and site
-execution keep their own frozen identities and scope.
+The latest [full Hub CPU qualification at `bdc8b9e`](qualifications/bdc8b9e.json)
+passed all **4,504 tests**, covering **14,230 statements and 4,850 branches**
+across 79 package modules. Independent audit verified every test exactly once,
+all 1,120 tracked files against Git, and the exact union of six raw coverage
+databases. Dependencies remained unchanged in the shared environment; this is
+not a hermetic snapshot. The later test-only isolation correction has separate
+22-case validation in each of two CPU environments; production code is unchanged.
+The [earlier full qualification](qualifications/be399d5.json) and failed site
+attempt at `4052c26` retain their own identities.
+
+Two fresh [Terra/Luna recovery trials](reviews/postrun-recovery-namespace-20261219.json)
+at `16a547a` each passed 19/19 checks. Independent replay reproduced both grades
+and passed 46 history, provenance and isolation checks. Both users preserved the
+failed evaluation and retried all stages into a fresh output without retraining.
+Luna's harmless inspection detours remain recorded. These are assisted synthetic
+CLI/documentation trials, separate from runtime-source and GPU qualification.
 
 The [frozen TensorWave CPU preflight](../qualification/prime_rl/tensorwave/fp32-reference-cpu-20261219.json)
 passed at native `6d3c9f2`: all 2,330 native/submodule files, retained framework

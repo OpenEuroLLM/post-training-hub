@@ -1,0 +1,204 @@
+{
+  "schema_version": 1,
+  "kind": "cpu_qualification",
+  "candidate": "bdc8b9e3820c5edc22d547cd42538e59f2ba8c51",
+  "tree": "4480cc520906306d7375432f8cfe15cf6cbca78e",
+  "status": "passed",
+  "scope": "Every default tests/ CPU test on frozen Hub source. Native framework tests, additional qualification suites, fresh agent trials and actual site/GPU execution have separate evidence.",
+  "collected": 4504,
+  "passed": 4504,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 0,
+  "workers": 6,
+  "every_collected_node_exactly_once": true,
+  "tracked_files": 1120,
+  "source_bytes_unchanged": true,
+  "all_tracked_files_match_candidate": true,
+  "worktree_clean": true,
+  "modules": 79,
+  "coverage": {
+    "covered_lines": 14230,
+    "num_statements": 14230,
+    "percent_covered": 100.0,
+    "percent_covered_display": "100",
+    "missing_lines": 0,
+    "excluded_lines": 11,
+    "percent_statements_covered": 100.0,
+    "percent_statements_covered_display": "100",
+    "num_branches": 4850,
+    "num_partial_branches": 0,
+    "covered_branches": 4850,
+    "missing_branches": 0,
+    "percent_branches_covered": 100.0,
+    "percent_branches_covered_display": "100"
+  },
+  "coverage_exclusions": "Default empty Protocol ellipsis declarations and adjacent blank lines only; no implementation or custom exclusions.",
+  "shards": [
+    {
+      "shard": 0,
+      "tests": 751,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 782.031
+    },
+    {
+      "shard": 1,
+      "tests": 751,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 846.653
+    },
+    {
+      "shard": 2,
+      "tests": 751,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 756.149
+    },
+    {
+      "shard": 3,
+      "tests": 751,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 994.529
+    },
+    {
+      "shard": 4,
+      "tests": 750,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 841.601
+    },
+    {
+      "shard": 5,
+      "tests": 750,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 737.417
+    }
+  ],
+  "independent_audit": {
+    "passed": true,
+    "auditor_sha256": "2b12298190088ae01b4d62e901c3c73e05ed4d49f64e55b5c5921139d000d2b3",
+    "result_sha256": "8f1a10d0c52eb82fe1db7fa8d67ad438fd9a499a2b6cc6adcac90a81bc6020f7",
+    "runner_review_sha256": "51ab4566d1f624a8308b17f116cd03f33fa46c05b0e1e028b32714733bd38026",
+    "raw_coverage_union_recomputed": true,
+    "source_and_git_blob_identities_verified": true,
+    "package_versions_unchanged": true,
+    "tests_rerun_by_reviewer": false
+  },
+  "evidence_sha256": {
+    ".coverage": "c6c8d707ca510082ff6b194fc26fb9bebdca452ede7ea98e97b638b062153a53",
+    "collection.txt": "6ccaef9dc8860139284fb90465d1b4b4b0dde0bb0cbe2ab71b04f2a02012bcdf",
+    "coverage-source-audit.json": "f435e789a9bab6f2a5a660df8252c31d9059309f5a31fe842f52ccba0d9812c3",
+    "coverage.json": "4073ab5494eb0f8e4bcc109a9d1749d6bb6f972af1653d29764785eb863ea1cb",
+    "coverage.txt": "85d1cd0cdd5d91a2d716b1becbdb8708abf26c8b3b020c12c84a308ca16d743a",
+    "environment.json": "098ac6dc2ab5ea17582c4c0dd4f898b5f65a1f7e466a830debf8134eb929ca4f",
+    "junit-audit.json": "8e3340447b7d988f74287efc06a1b7e84aae5413573ba4b5bba03410bbfea2c4",
+    "plan.json": "7be9b7253b42d577ea5cb7697c7fecf6019568a3e2e2f3648ef853a7d026b88f",
+    "raw-shards.json": "e47242c664a60537d5b32e9f1f5b74ff4d73d3ea30f359ad354672c2a320717c",
+    "shard0.json": "2abfe274d3e53f976bf90b1208ce5f78c84cb6942455413af8b31ccfbbfb64ae",
+    "shard0.txt": "9566286c6974163d8ed2da3d7fdc0c696df940b655f6d2ff9106b7b8cfae1ad8",
+    "shard0.xml": "2d75364a1b7c5a6652b726a159dfdaa97337720ceeecc346376af6ebab8136e6",
+    "shard1.json": "d0e9bb71b4b59e8f55f22272b98b07eba7c311913faa08711a5701343fe815c0",
+    "shard1.txt": "790dedd4c2fa8ff3358fe32edb9aabbeb9ad788ce6be09ec2cd370c6a203483c",
+    "shard1.xml": "eb2af84a0600f3fc9e44b7f8171dbb8e19087ae5cf2c6bfcb35bf0bde2b8ac30",
+    "shard2.json": "feb5f446a2fe7bf500688247a2160a6d497194ff06a7b31a4186efd0d1ed02c7",
+    "shard2.txt": "921d4c5b52dfa0be5f525149c9880a13290513fe18cd672a9dc8ff48d3b5354e",
+    "shard2.xml": "bc8a537f3d33f672d766f60110057181f0a56cc9f04350c3f57ffc4c77a97d70",
+    "shard3.json": "694297fae5884c2c432857b485323828d894a2de3e665b9f3c2d8e80ee4723e4",
+    "shard3.txt": "d8895c4d24c878b606fc0cbc9efa0d5f6483c14df1794d847a708376e333ded0",
+    "shard3.xml": "f5fb114f92053d5f4e0d0bddc2e51fdb27725a7c5633c08d98f50507e06f43f8",
+    "shard4.json": "afb5f32410fb4b5e4ac3cf10cb8d7a82969d4da9a77dcdc041ff11deded5095e",
+    "shard4.txt": "94f2bb558021329f7d5417854abaf7261274e2b22dacea115e8d3029a14a0a00",
+    "shard4.xml": "f3e3f4bc158088ade8c258b6942ed3704d8ecff95e8e82b04e42e81cc735830b",
+    "shard5.json": "49472c0afb8b0d93a97c7d163041a3e5ef38f8dbcf7143dac43dd8d555328c1c",
+    "shard5.txt": "bcea61d728274d39e7ffba18a6cf2c10b00f09b147843e4b270a8981ec96878c",
+    "shard5.xml": "ea216389a3698fa56589ea40066c404cc57cd2d9e2a832b90a852a48f345e0da",
+    "source-after.json": "59356cbafe6ae8a0a0af7658f1065d05dc0ea7ea98526b184845ec55d393d99f",
+    "source-before.json": "59356cbafe6ae8a0a0af7658f1065d05dc0ea7ea98526b184845ec55d393d99f",
+    "summary.json": "bced2e0879f36399177426fd97dce3702986e0fd0ed81d4f6890e776c0fb81c4",
+    "environment-after.json": "098ac6dc2ab5ea17582c4c0dd4f898b5f65a1f7e466a830debf8134eb929ca4f"
+  },
+  "runner_sha256": "e7e7a024a0a4a18efde11a2c8dc2355ce5c6fb80fd9bb0588e041644628c4424",
+  "runner_provenance_sha256": "2c4914bcf6224639939843ba2abbcb9e786b45a5d5d696a168a2c05d800c7fa8",
+  "live_shard_process_audit_sha256": "8b22ed5acd23e0808517c7d1526c5fce06b4f2d0944c335e57029e79893d8b45",
+  "raw_coverage": {
+    "raw-shards/shard0.coverage": {
+      "sha256": "2b602f93631187b2e72e54e8ea85c0487592603007ca754a7a0e1a06680e3e2a",
+      "bytes": 868352
+    },
+    "raw-shards/shard1.coverage": {
+      "sha256": "1ba7b26ef2cef71fed09fd5d0e9b1fdfc8a4d41e76fc8f8735eeddc85c201361",
+      "bytes": 864256
+    },
+    "raw-shards/shard2.coverage": {
+      "sha256": "4255a8468bbe3b7100bc2ab147f2bceef556302e8de2b6bad04bac763ef9e497",
+      "bytes": 851968
+    },
+    "raw-shards/shard3.coverage": {
+      "sha256": "1e23c680fc22fa2048506b1ee6764f8170cb054af4fc2e9836a7da9a223f859d",
+      "bytes": 856064
+    },
+    "raw-shards/shard4.coverage": {
+      "sha256": "1dcb0d759323ad2a1a2c3e99f24ee1a441b9e00c0dc8d830c151b5f527b3b6af",
+      "bytes": 872448
+    },
+    "raw-shards/shard5.coverage": {
+      "sha256": "d2770246959bc6524c3409cfc73c2ce138c45deb521b1694c58a1df5d8324375",
+      "bytes": 847872
+    }
+  },
+  "change_from_previous_qualification": {
+    "previous_candidate": "be399d54444512fb567d61fd217448c40a7b7e07",
+    "previous_collected_tests_retained": 4473,
+    "new_namespace_and_progress_tests": 31,
+    "runner_and_auditor_byte_identical": true
+  },
+  "separate_completed_site_attempt": "4052c262b594d76435ceffad8c9832fb810629ae",
+  "limits": [
+    "Frozen source uses a shared dependency environment with unchanged recorded versions; this is not a hermetic dependency snapshot.",
+    "One complete six-shard run; no full-suite restart or independent test rerun.",
+    "The copied runner provenance's serial_attempt note belongs to its historical run; it does not describe this qualification.",
+    "Actual TensorWave attempt 69511 used 4052c26 and retains its readback bootstrap failure. This CPU result does not qualify the namespace correction on GPUs.",
+    "No GPU, cluster, scientific accuracy or general agent reliability qualification follows from CPU success."
+  ],
+  "later_checkpoint_comparison": {
+    "later_checkpoint": "16a547acee7d40b15a5ec8c5de3572f584d24a69",
+    "production_scripts_ci_build_lock_and_launcher_bytes_and_modes_identical": true,
+    "protected_file_count": 92,
+    "only_changed_paths": [
+      "docs/PRIME_RL_POSTRUN.md",
+      "docs/PROGRESS.md",
+      "docs/reviews/postrun-split-namespace-20261219.json",
+      "qualification/prime_rl/tensorwave/README.md",
+      "tests/test_prime_rl_postrun_namespaces.py"
+    ],
+    "test_change": "Synthetic workers use their own empty venv; an additional check rejects a foreign .pth namespace contribution. This test-file change is outside the full-suite freeze.",
+    "scope": "Git object and mode comparison only. Full CPU qualification remains bdc8b9e; later focused fixture review/agent trials and actual site execution require their own evidence. No tests rerun.",
+    "evidence_sha256": "cb2e997c05bd9e15df6bc48c8f375b1a6579db9ddfa974473d1808a8346fa7d1",
+    "separate_fixture_review": {
+      "git_path": "docs/reviews/postrun-split-namespace-20261219.json",
+      "checkpoint": "16a547acee7d40b15a5ec8c5de3572f584d24a69",
+      "sha256": "70e13e004eeb51ec5f9825c2ba8f0d36cb4a52d6e5067d3b886c89793917108a",
+      "bytes": 4184,
+      "status": "accepted_local_source_and_cpu_scope",
+      "author_candidate": "c1cdac6ff9f9ea7d8443d005b20f51dfab35b061",
+      "integrated_candidate": "913100bc2ebbc3049bb923f1bffe8721bf16495f",
+      "author_passed_by_environment": {
+        "primary": 22,
+        "reward": 22
+      },
+      "independent_passed_by_environment": {
+        "primary": 22,
+        "reward": 22
+      },
+      "independent_portability_receipt": {
+        "sha256": "b3bf4d0c2a8537576eb5c6fe87ffc7c9f49880b60dd7798b30c90c2f345da1c6",
+        "bytes": 1555
+      },
+      "scope": "Linked reviewed fixture result from the later checkpoint. These 22 + 22 focused checks are separate from the 4,504-test bdc8b9e freeze; this Git comparison did not rerun or re-audit those focused checks."
+    }
+  }
+}
