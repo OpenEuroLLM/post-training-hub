@@ -35,6 +35,75 @@ QUALIFICATION_GAPS = [
     "executed_kernels_unobserved", "optimizer_update_unobserved",
 ]
 TRACE_PREFIX = "native/qualification-trace/"
+# Native schema 1 envelope shapes, not model or framework configuration schemas.
+CONFIG_SECTIONS = {"model_config", "trainer_args", "deepspeed_plugin_config", "deepspeed_engine_input_config"}
+IMPORTS = ("torch", "transformers", "trl", "accelerate", "deepspeed", "flash_attn", "liger_kernel", "post_training")
+ENVIRONMENT = (
+    "CUDA_VISIBLE_DEVICES", "HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES", "GPU_DEVICE_ORDINAL",
+    "NCCL_SOCKET_IFNAME", "NCCL_NET_GDR_LEVEL", "NCCL_P2P_DISABLE", "NCCL_IB_DISABLE", "GLOO_SOCKET_IFNAME",
+    "HSA_FORCE_FINE_GRAIN_PCIE", "HSA_OVERRIDE_GFX_VERSION", "HIP_FORCE_DEV_KERNARG",
+    "TORCH_BLAS_PREFER_HIPBLASLT", "LD_LIBRARY_PATH", "LD_PRELOAD", "PYTHONPATH",
+    "SINGULARITY_CONTAINER", "APPTAINER_CONTAINER",
+)
+OBSERVED_SHAPES = {
+    **{name: {"status": (str,), "value": (dict,)} for name in CONFIG_SECTIONS},
+    "deepspeed_engine_effective": {"status": (str,), "class": (str,), "accessors": (dict,),
+                                   "optimizer_class": (str, type(None))},
+    "fsdp_plugin_settings": {"status": (str,), "scope": (str,), "fields": (dict,)},
+    "wrapped_model": {"status": (str,), "class": (str,), "sharding_strategy": None,
+                      "mixed_precision": None, "first_parameter": (dict, type(None))},
+    "loaded_libraries": {"status": (str,), "files": (list,), "executed_kernels": (str,)},
+    "hardware": {"status": (str,), "device_index": (int,), "properties": (dict,)},
+}
+
+
+def _shape(value, fields):
+    return isinstance(value, dict) and set(value) == set(fields) and all(
+        types is None or type(value[name]) in types for name, types in fields.items())
+
+
+def _failure(value):
+    return _shape(value, {"status": (str,), "error_type": (str,)}) and value["status"] == "observation_failed"
+
+
+def _import_shape(value):
+    return (_failure(value)
+            or value == {"status": "not_loaded_or_no_file"}
+            or _shape(value, {"path": (str,), "size_bytes": (int,), "mtime_ns": (int,),
+                             "stat_device": (int,), "stat_inode": (int,),
+                             "content_sha256": (type(None),), "content_identity": (str,)})
+            and value["content_identity"] == "not_observed")
+
+
+def _section_shape(name, value):
+    if _failure(value):
+        return True
+    if "status" not in value:
+        if name == "model_implementation":
+            return _shape(value, {"class": (str,), "configured_attention": None})
+        if name == "import_origins":
+            return _shape(value, {key: (dict,) for key in IMPORTS}) and all(
+                _import_shape(item) for item in value.values())
+        if name == "environment":
+            return _shape(value, {key: (str, type(None)) for key in ENVIRONMENT})
+        if name == "driver":
+            return _shape(value, {"kernel_release": (str,), "amdgpu_version": (dict,),
+                                  "amdgpu_srcversion": (dict,), "nvidia_version": (dict,)}) and all(
+                _failure(value[key]) or _shape(value[key], {"status": (str,), "value": (str,)})
+                and value[key]["status"] == "observed"
+                for key in ("amdgpu_version", "amdgpu_srcversion", "nvidia_version"))
+        return False
+    status = value["status"]
+    if status == "observed" and name in OBSERVED_SHAPES:
+        return (_shape(value, OBSERVED_SHAPES[name])
+                and (name != "fsdp_plugin_settings" or value["scope"] == "plugin_settings_not_resolved_runtime")
+                and (name != "loaded_libraries" or value["executed_kernels"] == "not_observed"))
+    allowed = ({"unavailable", "invalid_configuration"} if name in CONFIG_SECTIONS else
+               {"unavailable"} if name in {"model_implementation", "fsdp_plugin_settings", "wrapped_model"} else
+               {"not_constructed_or_not_used"} if name == "deepspeed_engine_effective" else
+               {"not_initialized"} if name == "hardware" else
+               {"not_observed"} if name == "mounts" else set())
+    return _shape(value, {"status": (str,)}) and status in allowed
 
 
 def _need(condition):
@@ -63,7 +132,7 @@ def _document(path, pin, *, yaml_file=False):
     if yaml_file:
         value = parse_mapping(raw.decode("utf-8"), "retained configuration")
     else:
-        value = json.loads(raw, object_pairs_hook=_unique_pairs,
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_pairs,
                            parse_float=_finite_float, parse_constant=_invalid_constant)
     _need(isinstance(value, dict))
     canonical_json(value)
@@ -136,7 +205,8 @@ def _controls(root):
 
 def _observation(value):
     """Validate the producer envelope; opaque native settings stay private."""
-    _need(isinstance(value, dict) and type(value.get("observation_schema")) is int)
+    _need(isinstance(value, dict) and type(value.get("observation_schema")) is int
+          and value["observation_schema"] > 0)
     if value["observation_schema"] != 1:
         return "unsupported_observation_schema"
     _need(value.get("scope") == "loaded_runtime_observation_not_qualification"
@@ -144,19 +214,21 @@ def _observation(value):
           and value.get("architecture_verified") is None
           and value.get("optimizer_update_observed") is False
           and value.get("attention_kernel_execution") == "not_observed")
-    missing = False
+    missing, unsupported = False, False
     for name in SECTIONS:
         if name not in value:
             missing = True
             continue
         section = value[name]
         _need(isinstance(section, dict))
+        if not _section_shape(name, section):
+            unsupported = True
         if not section or section.get("status") in ("observation_failed", "invalid_configuration"):
             missing = True
         if name in ("model_config", "trainer_args"):
             if section.get("status") != "observed" or not isinstance(section.get("value"), dict):
                 missing = True
-    return "observation_sections_incomplete" if missing else None
+    return "observation_sections_unsupported" if unsupported else "observation_sections_incomplete" if missing else None
 
 
 def _trace(path, pin):
@@ -172,9 +244,10 @@ def _trace(path, pin):
         for index, line in enumerate(stream):
             sha.update(line)
             size += len(line)
-            row = json.loads(line, object_pairs_hook=_unique_pairs,
+            row = json.loads(line.decode("utf-8"), object_pairs_hook=_unique_pairs,
                              parse_float=_finite_float, parse_constant=_invalid_constant)
-            _need(isinstance(row, dict) and type(row.get("schema_version")) is int)
+            _need(isinstance(row, dict) and type(row.get("schema_version")) is int
+                  and row["schema_version"] > 0)
             canonical_json(row)
             if row["schema_version"] != 1:
                 issues.append({"code": "unsupported_trace_schema"})

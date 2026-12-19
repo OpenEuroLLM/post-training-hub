@@ -21,20 +21,33 @@ def observation():
     # Schema emitted by native3392082; private integration also runs its emitter.
     return {
         'observation_schema': 1, 'scope': 'loaded_runtime_observation_not_qualification',
-        **{name: {'status': 'unavailable'} for name in review.SECTIONS},
+        'model_implementation': {'class': 'synthetic.Model', 'configured_attention': 'sdpa'},
+        'deepspeed_plugin_config': {'status': 'unavailable'},
+        'deepspeed_engine_input_config': {'status': 'unavailable'},
+        'fsdp_plugin_settings': {'status': 'unavailable'},
+        'wrapped_model': {'status': 'unavailable'},
         'model_config': {'status': 'observed', 'value': {'hidden_size': 16}},
         'trainer_args': {'status': 'observed', 'value': {'max_steps': 2}},
         'deepspeed_engine_effective': {'status': 'not_constructed_or_not_used'},
-        'import_origins': {'torch': {'path': '/private/CANARY_IMPORT', 'size_bytes': 32,
+        'import_origins': {**{name: {'status': 'not_loaded_or_no_file'} for name in (
+            'transformers', 'trl', 'accelerate', 'deepspeed', 'flash_attn', 'liger_kernel', 'post_training')}, 'torch': {'path': '/private/CANARY_IMPORT', 'size_bytes': 32,
             'mtime_ns': 1, 'stat_device': 2, 'stat_inode': 3,
             'content_sha256': None, 'content_identity': 'not_observed'}},
         'loaded_libraries': {'status': 'observed', 'files': [{
             'path': '/private/CANARY_LIBRARY.so', 'mapped_device': '00:00', 'mapped_inode': '1',
             'deleted': False, 'filesystem_stat': 'not_observed', 'content_identity': 'not_observed'}],
             'executed_kernels': 'not_observed'},
-        'environment': {'LD_LIBRARY_PATH': '/private/CANARY_ENV'},
+        'environment': {**{name: None for name in (
+            'CUDA_VISIBLE_DEVICES', 'HIP_VISIBLE_DEVICES', 'ROCR_VISIBLE_DEVICES', 'GPU_DEVICE_ORDINAL',
+            'NCCL_SOCKET_IFNAME', 'NCCL_NET_GDR_LEVEL', 'NCCL_P2P_DISABLE', 'NCCL_IB_DISABLE', 'GLOO_SOCKET_IFNAME',
+            'HSA_FORCE_FINE_GRAIN_PCIE', 'HSA_OVERRIDE_GFX_VERSION', 'HIP_FORCE_DEV_KERNARG',
+            'TORCH_BLAS_PREFER_HIPBLASLT', 'LD_PRELOAD', 'PYTHONPATH', 'SINGULARITY_CONTAINER', 'APPTAINER_CONTAINER')},
+            'LD_LIBRARY_PATH': '/private/CANARY_ENV'},
         'hardware': {'status': 'not_initialized'},
-        'driver': {'kernel_release': 'CANARY_DRIVER', 'amdgpu_version': {'status': 'observation_failed'}},
+        'driver': {'kernel_release': 'CANARY_DRIVER',
+            'amdgpu_version': {'status': 'observation_failed', 'error_type': 'FileNotFoundError'},
+            'amdgpu_srcversion': {'status': 'observation_failed', 'error_type': 'FileNotFoundError'},
+            'nvidia_version': {'status': 'observed', 'value': 'CANARY_DRIVER'}},
         'mounts': {'status': 'not_observed'}, 'optimizer_update_observed': False,
         'attention_kernel_execution': 'not_observed', 'runtime_verified': None,
         'architecture_verified': None,
@@ -60,7 +73,7 @@ def trace(root, rank=0, *, attempt=None, job='777', step='2', restart='0', world
     values.extend({**base, 'event': 'runtime_observation', 'stage': stage,
                    'microstep': index, 'monotonic_seconds': index + 2.0,
                    'elapsed_seconds': 0.001, 'observation': observation()}
-                  for index, stage in enumerate(review.STAGES))
+                  for index, stage in enumerate(('trainer_attached_before_training', 'after_first_training_microstep')))
     path = root / 'native/qualification-trace' / f'rank-{rank}-{attempt}.jsonl'
     write_rows(path, values)
     return path
@@ -185,8 +198,8 @@ def test_missing_receipt_and_legacy_receipt_do_not_guess(retained):
     (lambda rs: rs[1]['observation'].update(observation_schema=2), 'unsupported_observation_schema'),
     (lambda rs: rs[1]['observation'].pop('hardware'), 'observation_sections_incomplete'),
     (lambda rs: rs[1]['observation'].update(hardware={'status': 'observation_failed', 'error_type': 'CANARY'}), 'observation_sections_incomplete'),
-    (lambda rs: rs[1]['observation'].update(model_config={'status': 'observed'}), 'observation_sections_incomplete'),
-    (lambda rs: rs[1]['observation'].update(hardware={}), 'observation_sections_incomplete'),
+    (lambda rs: rs[1]['observation'].update(model_config={'status': 'observed'}), 'observation_sections_unsupported'),
+    (lambda rs: rs[1]['observation'].update(hardware={}), 'observation_sections_unsupported'),
     (lambda rs: rs[1].update(stage='CANARY_UNKNOWN_STAGE'), 'unsupported_observation_stage'),
     (lambda rs: rs.insert(2, deepcopy(rs[1])), 'duplicate_observation_stage'),
     (lambda rs: rs[0].update(world_size='1'), 'world_size_mismatch'),
@@ -512,5 +525,78 @@ def test_receipt_validator_cannot_substitute_a_different_document(retained, monk
     def substituted(*args):
         return {**original(*args), 'exit_code': 1}
     monkeypatch.setattr(review, '_receipt', substituted)
+    with pytest.raises(HubError):
+        review.review_collection(retained)
+
+
+@pytest.mark.parametrize('section,value', [
+    ('driver', {'status': 'unavailable'}), ('driver', {'status': None}), ('driver', {'error': 'CANARY'}),
+    ('hardware', {'status': 'CANARY_UNKNOWN'}), ('hardware', {'status': {'CANARY': 1}}),
+    ('hardware', {'status': 'observed', 'device_index': True, 'properties': {}}),
+    ('loaded_libraries', {'status': 'observed', 'files': [], 'executed_kernels': 'claimed'}),
+    ('fsdp_plugin_settings', {'status': 'observed', 'scope': 'CANARY_UNKNOWN', 'fields': {}}),
+    ('model_implementation', {'class': 'synthetic.Model'}),
+    ('import_origins', {'torch': {'status': 'not_loaded_or_no_file'}}),
+    ('environment', {'CANARY': 'unknown'}),
+    ('model_config', {'status': 'unavailable'}),
+])
+def test_unsupported_section_envelopes_cannot_complete(retained, section, value):
+    path = next((retained / 'native/qualification-trace').glob('rank-0-*'))
+    values = rows(path)
+    values[1]['observation'][section] = value
+    write_rows(path, values)
+    resign(retained)
+    report = review.review_collection(retained)
+    assert report['status'] == 'observations_incomplete'
+    assert ('observation_sections_incomplete' if section == 'model_config'
+            else 'observation_sections_unsupported') in code_set(report)
+    assert 'CANARY' not in json.dumps(report)
+
+
+@pytest.mark.parametrize('section,value', [
+    ('hardware', {'status': 'observed', 'device_index': 0, 'properties': {'name': 'CANARY'}}),
+    ('deepspeed_plugin_config', {'status': 'observed', 'value': {}}),
+    ('deepspeed_engine_effective', {'status': 'observed', 'class': 'synthetic.Engine', 'accessors': {}, 'optimizer_class': None}),
+    ('fsdp_plugin_settings', {'status': 'observed', 'scope': 'plugin_settings_not_resolved_runtime', 'fields': {}}),
+    ('wrapped_model', {'status': 'observed', 'class': 'synthetic.Model', 'sharding_strategy': None, 'mixed_precision': None, 'first_parameter': None}),
+    ('model_implementation', {'status': 'unavailable'}),
+])
+def test_known_lifecycle_envelopes_are_coverage_only(retained, section, value):
+    path = next((retained / 'native/qualification-trace').glob('rank-0-*'))
+    values = rows(path)
+    values[2]['observation'][section] = value
+    write_rows(path, values)
+    resign(retained)
+    report = review.review_collection(retained)
+    assert report['status'] == 'observations_complete'
+    assert not report['registry_eligible'] and not report['runtime_qualified']
+
+
+def test_import_failure_is_retained_unknown_content(retained):
+    path = next((retained / 'native/qualification-trace').glob('rank-0-*'))
+    values = rows(path)
+    values[1]['observation']['import_origins']['torch'] = {'status': 'observation_failed', 'error_type': 'CANARY'}
+    write_rows(path, values)
+    resign(retained)
+    report = review.review_collection(retained)
+    assert report['status'] == 'observations_complete'
+    assert 'import_content_unverified' in report['qualification_gaps']
+    assert 'CANARY' not in json.dumps(report)
+
+
+@pytest.mark.parametrize('encoding', ['utf-16', 'utf-32', 'utf-8-sig'])
+def test_json_controls_require_utf8_without_bom(retained, encoding):
+    path = retained / 'handoff/command.json'
+    path.write_bytes(path.read_text().encode(encoding))
+    resign(retained)
+    with pytest.raises(HubError):
+        review.review_collection(retained)
+
+
+@pytest.mark.parametrize('encoding', ['utf-16', 'utf-32', 'utf-8-sig'])
+def test_jsonl_requires_utf8_without_bom(retained, encoding):
+    path = next((retained / 'native/qualification-trace').glob('rank-0-*'))
+    path.write_bytes(path.read_text().encode(encoding))
+    resign(retained)
     with pytest.raises(HubError):
         review.review_collection(retained)
