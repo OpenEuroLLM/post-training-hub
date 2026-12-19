@@ -451,6 +451,16 @@ Missing ranks, stages or execution bindings remain explicit gaps.
 This review does not replay checkpoint tensors or the complete native source
 inventory. An absent restart counter remains unattributed; it is not assumed zero.
 
+Fresh guarded launches export the restart value used in their worker claim
+(the guard's existing missing/empty default is zero), failing before any claim or
+native child if export fails. The native launcher captures scheduler identity and
+one-task-per-node topology before site setup, derives the distributed layout from
+that snapshot, and restores it inside the container after login setup. A direct
+native launch preserves an absent restart as absent; an explicitly empty or
+noncanonical value fails. This is consistency across launch boundaries, not
+scheduler authentication: terminal evidence must independently agree. Existing
+attempts and their frozen resume source are not rewritten by this correction.
+
 `observations_complete` means coverage of the native attachment and first-training-
 microstep observations only. Neither stage proves an optimizer update. The report
 retains content references and controlled gap codes without copying raw native

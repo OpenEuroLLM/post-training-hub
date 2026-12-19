@@ -148,14 +148,19 @@ closure records. [Current contract](../integrations/prime-rl/POSTRUN.md#public-a
 | UX-01 | Long native startup/compilation has no live logs through the execution API. Asynchronous callers must also drain captured pipes while polling. | Hub execution adapter: optional owned attempt logs with simultaneous stream capture, final hashes and bounded tails. Keep logs outside scientific configuration. | Implemented in the public SFT controller with Slurm-owned per-node live logs, strict attribution, final hashes and tails. [Bounded 18 December two-site public-controller, checkpoint roundtrip and native evaluation qualification](qualifications/two-site-interface-20261218.json) passed. Large-model capacity and ZeRO-3 recovery remain separate gates. |
 
 
-ENV-04 producer follow-up: native observation source `3392082` (local integration)
-reads `SLURM_RESTART_COUNT` directly from the worker environment. The guarded
-launcher can use zero internally when that variable is absent without exporting
-it. Such a trace cannot bind its restart to the terminal receipt and remains
-unattributed in the reviewer. The native producer should emit the actual resolved
-restart identity. Tests must distinguish an observed zero from a missing value;
-consumer-side defaulting is not a repair. No site run or numerical defect is
-inferred from this source inspection.
+ENV-04 producer follow-up: source inspection and CPU reproductions found two
+launch-boundary defects: the Hub guard could claim restart zero without exporting
+it, and native site/container setup could replace scheduler identity or topology.
+Fresh guarded launches now export the claim's resolved restart and stop before
+claiming or starting a child if that fails. Native integration `fbb39f5` captures
+identity before site setup and restores it inside the container using positional
+arguments. The shipped production and companion-test patches carry this narrow
+change against pinned upstream `dc94ffc`; 96 native launch/render tests and 58 Hub
+guard tests pass locally. Direct native launches without a restart observation
+still emit an absent value, which remains unattributed. Old attempts, frozen
+resume sources and evidence stay unchanged. These CPU checks establish launch
+consistency only; runtime identity, numerical behavior, automatic qualification
+import and live drift comparison remain open. No site run is inferred.
 
 
 UX-02: at Hub `2acc9ec`, runtime parsing hashes each container image twice per
