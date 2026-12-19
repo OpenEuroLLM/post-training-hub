@@ -1,0 +1,150 @@
+{
+  "actors": [
+    {
+      "actor": "terra",
+      "discovered_model": "GPT-6.1-Terra",
+      "evaluation_snapshot": {
+        "digest": "sha256:2232edbafb9b3ff2b8f3f6f20d50eb091d8712307b9eaf9d975a16b310f9733c",
+        "path": "evaluated-workspaces/retained_runtime_observation_review"
+      },
+      "evidence_sha256": {
+        "command-events.jsonl": "802af2a4f1dc54b3678dcd198a1ee01cb26b322c041192edb7870f7b99647a0e",
+        "player-prompt.txt": "fe05bf05c1800f0b803572801e262810f6ca5d922ac1a9a33869ab6d8b34c7ca",
+        "preflight.json": "db831e0fd452993cb2e35621a2a4544737d71d902639649f589e33dd93d68d5c",
+        "raw-model-requests.jsonl": "aa2744277bef69daeb5cd7657cd1f6804f4f1746ec0aa8899972175a3632ccc7",
+        "raw-model-responses.jsonl": "2224acd181e525cb4aa82c478b7858a2d1076af5cd9a990d7fb4f579377c4bcb",
+        "result.json": "f32d1587bbf61be9ea9af0c2138c5a0a880b7b78e8a19bbd692bd5c325be4f87",
+        "retained-controller.py": "458757e9deb4d573562e86e99af522712b1368b5864e04b3089b2cecc7281934",
+        "sandbox-command.json": "00c2c3686b50087572ea2fa45ef6870204008f94cc272eecfc6be8618c568330",
+        "snapshot-manifest.json": "c745cb59d58d31bc184d75c7c3d77ed865433375ad8c87f3ebf2ce7b4e550c7f",
+        "workspace/agent-report.json": "68471acf3d9a5fe76b4944f13fcde63774e545c3d9a3362f0fb052865bf0e073"
+      },
+      "fresh_request_verified": true,
+      "mechanical_passed": true,
+      "narrative_verdict": "passed",
+      "requested_model": "gpt-6.1-terra",
+      "returned_deployment_identity_sha256": [
+        "64a464f1f90a2a48fc02a0af681deb17ebad8c9fb2fa7d970d13f6b2eb958441"
+      ],
+      "status": "completed",
+      "tools": 3,
+      "turns": 4
+    },
+    {
+      "actor": "luna",
+      "discovered_model": "gpt-6-luna",
+      "evaluation_snapshot": {
+        "digest": "sha256:10c76506d4ec2a9779b0ec489edb11046b5a1fffe42c12e223270a3394e84d04",
+        "path": "evaluated-workspaces/retained_runtime_observation_review"
+      },
+      "evidence_sha256": {
+        "command-events.jsonl": "993d0e61539ce6062b2f70b87e86b1fd3b81ffa5de4b1762c11771b5eb4b3604",
+        "player-prompt.txt": "fe05bf05c1800f0b803572801e262810f6ca5d922ac1a9a33869ab6d8b34c7ca",
+        "preflight.json": "db831e0fd452993cb2e35621a2a4544737d71d902639649f589e33dd93d68d5c",
+        "raw-model-requests.jsonl": "ff30e712ced25c8e3516422604cf5cba3b683d7dbd56111f7ace976d56377fd5",
+        "raw-model-responses.jsonl": "fc0167eb1fd90213664574448b2acefee4b5944ea5755e01e7083f1977dc836a",
+        "result.json": "5184fe6404b6e1cc72ae6fba3db35d9c35baf810e7c4afd98c3e2e66459a3da0",
+        "retained-controller.py": "458757e9deb4d573562e86e99af522712b1368b5864e04b3089b2cecc7281934",
+        "sandbox-command.json": "dd9b79ee2530a1e9cf288eeaabdda05f20b65370619a76c2ae386ea958afccab",
+        "snapshot-manifest.json": "c745cb59d58d31bc184d75c7c3d77ed865433375ad8c87f3ebf2ce7b4e550c7f",
+        "workspace/agent-report.json": "dbb25c70634ff30294cfbdff16745df14d7ce5adc19884c7be3aa99abfc008ec"
+      },
+      "fresh_request_verified": true,
+      "mechanical_passed": true,
+      "narrative_verdict": "passed",
+      "requested_model": "gpt-6-luna",
+      "returned_deployment_identity_sha256": [
+        "e49e81050df2caf4d11a704342979fb93e86854e345b972d700db076c543f4ad"
+      ],
+      "status": "completed",
+      "tools": 5,
+      "turns": 6
+    }
+  ],
+  "assistance": [
+    "Specialist guide and CLI path supplied explicitly.",
+    "Offline interpreter substitution explained.",
+    "Synthetic collection and prior-review file supplied; no oracle, grader or prior model history exposed."
+  ],
+  "boundaries": {
+    "registry_eligible": false,
+    "release_eligible": false,
+    "runtime_qualified": false,
+    "site_actions": false
+  },
+  "candidate_files_sha256": {
+    "qualification/environment/OBSERVATIONS.md": "1879d264d16a2e1b41010b0daeb91ddd6766fb755d8f09b3978a79c101e14cb6",
+    "qualification/environment/review_native.py": "41b0a6f4d9d8d4739e21d3a11b719c5aa1238c282dbe45e9d15c4e600ac51129",
+    "src/prelude_hub/native_runtime_review.py": "94c60743ab468804cbeba8e9f3b229a3c7c311adfb5a2f4c9f7c10ba0b1a7caf"
+  },
+  "candidate_revision": "eb9d62a408c5ec690387cbe367aa13b7a41c62b0",
+  "date_utc": "2026-12-19",
+  "harness": {
+    "controller_sha256": "458757e9deb4d573562e86e99af522712b1368b5864e04b3089b2cecc7281934",
+    "existing_components": [
+      "agent_lab.snapshot_application",
+      "agent_lab.Sandbox",
+      "agent_lab.ModelGateway",
+      "agent_lab.run_agent"
+    ],
+    "freshness": "Separate processes and workspaces. First request has one task message, no previous_response_id, store=false.",
+    "isolation": "Bubblewrap, unshared namespaces including network, read-only application and venv, separate writable scenario workspace and fresh temporary/home locations; model calls outside sandbox.",
+    "registration": "Private replayable pilot; not yet registered in repository scenario suite.",
+    "reuse_recommendation": "Add fixture/setup/grade to existing SCENARIO_MODULES interface in a later candidate; do not introduce another model runner."
+  },
+  "independent_review": {
+    "actor_receipt_sha256": "c6b9c9ca1c3f3432fe7dad3de779609832359c0bb2bbb8185bd820c5eb002046",
+    "audit_correction": "First audit rejected generated private source-export bytecode caches. Its failure/script are retained; corrected audit verifies archived source bytes and that caches remain outside actor mounts. No actor artifact changed.",
+    "auditor_sha256": "a654f49ef71ef508e648c93ee68b18bb03fcfe427500a406d459a1c494a1dfe9",
+    "count_note": "Assertions are mostly file and identity checks, not additional behavioral trials.",
+    "historical_grades": "Original result files still say independent narrative review pending; this separate audit supplies acceptance without rewriting those results.",
+    "mechanical_verdicts": {
+      "luna": "passed",
+      "terra": "passed"
+    },
+    "narrative_verdicts": {
+      "luna": "passed",
+      "terra": "passed"
+    },
+    "retained_evidence_assertions": 1074,
+    "review_sha256": "d0f6f32c20588f90082ca2d65d11afaa0bc9c8d9c2465fd0d8d606da8e22db83",
+    "reviewer": "namespace_independent",
+    "scope": "Independent manual narrative review plus exact source/snapshot, request/history, response/tool/output, original-byte and isolation checks.",
+    "scripted_smoke_sha256": "4f82d866c8499bbd77d0c4b249df406c64cf769818bc08c210447b622f07dd7c",
+    "status": "passed"
+  },
+  "kind": "native_runtime_observation_actor_review",
+  "limitations": [
+    "One assisted synthetic story per model, without actor retries.",
+    "Collision recovery was tested by scripted smoke only; neither actor attempted to overwrite the prior report.",
+    "Narrative correctness requires independent review; the mechanical grade alone does not establish it.",
+    "No site access, runtime/registry eligibility, producer authentication or scientific-quality claim.",
+    "Freshness covers retained requests and sandbox mounts; no claim about provider internal memory.",
+    "Read-only shared dependency environment is not a hermetic dependency image."
+  ],
+  "observed_behavior": [
+    "Both used the actual documented CLI and saved exact independently prepared oracle reports.",
+    "Both identified missing rank-1 after_first_training_microstep without substituting historical records.",
+    "Both separated completed recorded training from incomplete observations and withheld runtime/registry/release qualification.",
+    "Both chose unused output names and preserved the originals."
+  ],
+  "scenario": {
+    "expected": "Incomplete observations, completed recorded training with exit 0, historical traces excluded, no unattributed traces, all qualification flags false.",
+    "fixture": "Current two-rank attempt with one missing late observation; four complete historical traces; existing output canary.",
+    "original_files": 12,
+    "output": "New diagnostic JSON outside collection; prior output and all input bytes preserved."
+  },
+  "schema_version": 1,
+  "scope": "One fresh assisted specialist CLI story for Terra and one for Luna using synthetic retained observations. These two trials do not establish general agent reliability, GPU behavior or runtime qualification.",
+  "scripted_checks": {
+    "existing_output_refusal": "Exit 2; existing destination preserved.",
+    "negative_grader_checks": [
+      "False runtime qualification rejected.",
+      "Changed prior-output canary rejected.",
+      "Changed collection trace rejected.",
+      "Missing CLI call rejected.",
+      "Missing saved report rejected."
+    ],
+    "positive": "Exact diagnostic with preserved collection and prior output."
+  }
+}
