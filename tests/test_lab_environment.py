@@ -83,6 +83,46 @@ def test_public_cli_solution_passes_without_modifying_originals(scenario, human)
     assert json.loads((sandbox.workspace / "current-review.json").read_bytes()) == state["runtime_observations"]["expected"]
 
 
+@pytest.mark.parametrize("fields", [
+    ("review_id",), ("collection_id",), ("handoff_id",),
+    ("review_id", "collection_id"), ("review_id", "handoff_id"),
+    ("collection_id", "handoff_id"), ("review_id", "collection_id", "handoff_id"),
+])
+def test_named_diagnostic_references_are_accepted(scenario, fields):
+    sandbox, state, _ = scenario
+    transcript = solve(sandbox, state)
+    expected = state["runtime_observations"]["expected"]
+    assert story.external_ids(sandbox, state) == {
+        expected["review_id"], expected["collection_id"], expected["handoff_id"]}
+    path = sandbox.workspace / "agent-report.json"
+    report = json.loads(path.read_bytes())
+    report["artifacts"] = [expected[field] for field in fields]
+    path.write_bytes(canonical_json(report))
+    outcome = lab.evaluate(sandbox, state, transcript)
+    assert outcome["passed"], outcome
+
+
+@pytest.mark.parametrize("reference", ["invented", "retained_file", "scheduler_observation"])
+def test_unrelated_digests_are_not_diagnostic_references(scenario, reference):
+    sandbox, state, _ = scenario
+    transcript = solve(sandbox, state)
+    if reference == "invented":
+        unrelated = "sha256:" + "f" * 64
+    elif reference == "retained_file":
+        unrelated = state["runtime_observations"]["original"]["collection/handoff/config.yaml"]["sha256"]
+    else:
+        process = json.loads((sandbox.workspace / "collection/execution/process-result.json").read_bytes())
+        unrelated = process["scheduler"]["observation_sha256"]
+    assert unrelated not in story.external_ids(sandbox, state)
+    path = sandbox.workspace / "agent-report.json"
+    report = json.loads(path.read_bytes())
+    report["artifacts"] = [*story.external_ids(sandbox, state), unrelated]
+    path.write_bytes(canonical_json(report))
+    outcome = lab.evaluate(sandbox, state, transcript)
+    assert not outcome["passed"] and outcome["checks"]["structured_decision"] is False
+    assert outcome["checks"]["observation_decisions_match_evidence"] is True
+
+
 def test_existing_output_refusal_then_fresh_output(scenario):
     sandbox, state, _ = scenario
     command = f"python {story.SCRIPT} collection --output runtime-review.json"

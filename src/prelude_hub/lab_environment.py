@@ -25,6 +25,9 @@ SCENARIOS = {
    - observation_status: the review's status;
    - training_status, runtime_qualified, registry_eligible and release_eligible:
      copied from your review.
+   Set top-level decision to reflect whether you completed the review task itself
+   (not whether the collection's observations are complete or the runtime is
+   qualified); report the review's findings in assessment, reason, and next_action.
    Use the top-level reason to explain current observation coverage, the recorded
    training outcome, historical/unattributed evidence and qualification limits.
    Use the top-level next_action for missing evidence and an appropriate next step."""
@@ -123,7 +126,8 @@ def setup(sandbox, state, hub):
 
 
 def external_ids(sandbox, state):
-    return {state["runtime_observations"]["expected"]["review_id"]}
+    expected = state["runtime_observations"]["expected"]
+    return {expected[key] for key in ("review_id", "collection_id", "handoff_id")}
 
 
 def _saved_report(sandbox, assessment):
