@@ -306,6 +306,7 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
     ``output`` is a new evidence directory. Retrying means choosing another new
     directory and rerunning all stages; this function does not retrain or resume.
     """
+    service._progress("[postrun] checking retained attempt and runtime inputs")
     attempt, bindings, evaluation_options = map(lambda value: Path(value).resolve(), (attempt, bindings, evaluation_options))
     _need(attempt.is_dir() and attempt.parent.name == "attempts", "Use ROOT/attempts/NAME from the retained reference layout.", attempt)
     execution = attempt.parent.parent / "execution" / attempt.name
@@ -368,9 +369,11 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
                     and path.relative_to(Path(root)).as_posix() in inventory for root, inventory in roots.items())
                 _need(covered, "Runtime executable/adapter must have a retained input pin.", path)
     owner_roots = _owner_roots(source, roots, {role for role in roles if deferred[role] is not None})
+    service._progress(f"[postrun] verifying checkpoint export; export={selected['export']}")
     files = _inventory(selected["export"])
     export_files = {name: {**entry, "sha256": entry["sha256"].removeprefix("sha256:")} for name, entry in files.items()}
     model_id = digest({"format": "hf", "files": export_files})
+    service._progress("[postrun] assembling jobs and checking runtime inputs")
     output = owned_path(site.work_root, output)
     _need(output.parent.is_dir() and not output.exists(), "Output must be fresh with an existing parent.", output)
     _need(not any(output.is_relative_to(Path(root).resolve()) for root in (*roots, str(selected["export"]), str(selected["checkpoint"]))),
