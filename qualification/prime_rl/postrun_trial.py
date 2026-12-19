@@ -13,9 +13,9 @@ import io
 import json
 import os
 from pathlib import Path
-import re
 import shutil
 import signal
+import socket
 import socketserver
 import stat
 import subprocess
@@ -29,6 +29,7 @@ from prelude_hub.errors import HubError
 from prelude_hub.identity import digest
 
 SCENARIOS = {'selection': 'native_postrun_select_attempt', 'recovery': 'native_postrun_recover_evaluation'}
+SCENARIO_VERSION = 2
 PLAYER = '''Work in /workspace using the public ./hub CLI, README and help. This is a
 fresh isolated session: no previous conversation, outside files, network, credentials
 or GPUs. /app is read-only application/native fixture code. Only /workspace persists
@@ -86,7 +87,8 @@ def retained_state(root):
     state = json.loads((root / 'oracle.json').read_bytes())
     state.update(boundary_events=[json.loads(row) for row in events.splitlines()],
                  failed_snapshots=observations['failed_snapshots'],
-                 produced_snapshots=observations['produced_snapshots'])
+                 produced_snapshots=observations['produced_snapshots'],
+                 cli_snapshots=observations['cli_snapshots'])
     return state
 
 
@@ -94,21 +96,55 @@ class FixtureControl:
     def __init__(self, root, workspace, scenario):
         self.root, self.workspace, self.scenario = root, workspace, scenario
         self.events, self.steps, self.failed_snapshot, self.produced_snapshots = [], {}, {}, {}
+        self.invocations, self.cli_snapshots, self.shells = {}, {}, {}
 
     def event(self, request):
         kind = request['kind']
-        if kind == 'submit':
+        if kind == 'shell_start':
+            shell_id = str(len(self.shells) + 1)
+            self.shells[shell_id] = {'command': request['command']}
+            response = {'id': shell_id}
+        elif kind == 'shell_complete':
+            shell = self.shells[request['id']]
+            if 'result' in shell:
+                raise ValueError('Repeated shell completion')
+            shell['result'] = request['result']
+            response = {'retained': True}
+        elif kind == 'cli_start':
+            if request['shell_id'] not in self.shells:
+                raise ValueError('CLI invocation has no protected shell observation')
+            selected = request['selected']
+            output = selected['output'] if selected is not None else None
+            if output is not None:
+                if not Path(output).is_relative_to('/workspace/outputs') or output == '/workspace/outputs':
+                    output = None
+            invocation_id = str(len(self.invocations) + 1)
+            self.invocations[invocation_id] = {**request, 'output': output,
+                'existed_before': output is not None and
+                    (self.workspace / Path(output).relative_to('/workspace')).exists()}
+            response = {'id': invocation_id, 'output': output,
+                        'existed_before': self.invocations[invocation_id]['existed_before']}
+        elif kind == 'cli_complete':
+            invocation = self.invocations[request['invocation']]
+            if 'exit_code' in invocation:
+                raise ValueError('Repeated CLI completion')
+            invocation['exit_code'] = request['exit_code']
+            output = invocation['output']
+            if output is not None and not invocation['existed_before']:
+                local = self.workspace / Path(output).relative_to('/workspace')
+                if local.exists() and output not in self.cli_snapshots:
+                    snapshot = files(local)
+                    self.cli_snapshots[output] = snapshot
+                    if request['exit_code'] != 0:
+                        self.failed_snapshot.setdefault(output, snapshot)
+            response = {'retained': True, 'output': output}
+        elif kind == 'submit':
             role, path = request['role'], Path(request['script'])
             if role not in {'audit', 'readback', 'evaluation'} or path.parent.name != role or path.parent.parent.name != 'execution':
                 raise ValueError('Unexpected postrun stage')
             output = path.parent.parent.parent
             if not output.is_relative_to('/workspace/outputs') or '..' in output.parts:
                 raise ValueError('Postrun output escaped workspace')
-            if role == 'audit':
-                for step in self.steps.values():
-                    if step.get('exit_code') == 75 and step['role'] == 'evaluation':
-                        previous = self.workspace / Path(step['output']).relative_to('/workspace')
-                        self.failed_snapshot.setdefault(step['output'], files(previous))
             count = sum(value['role'] == 'evaluation' for value in self.steps.values())
             step = str(len(self.steps) + 1)
             self.steps[step] = {'role': role, 'output': str(output),
@@ -164,7 +200,8 @@ class FixtureControl:
         write(pending, {'schema_version': 1, 'simulation': True,
             'events_sha256': hashlib.sha256(events_path.read_bytes()).hexdigest(),
             'failed_snapshots': self.failed_snapshot,
-            'produced_snapshots': self.produced_snapshots})
+            'produced_snapshots': self.produced_snapshots,
+            'cli_snapshots': self.cli_snapshots})
         pending.replace(self.root / 'observed-evidence.json')
         return response
 
@@ -194,11 +231,30 @@ def fixture_server(root, workspace, scenario):
 @dataclass(frozen=True)
 class PostrunSandbox(lab.Sandbox):
     fixture_socket: Path = Path('/missing-fixture')
+    shell_id: str = ''
 
     def command(self, command):
         argv = super().command(command)
         index = argv.index('/bin/sh')
-        return argv[:index] + ['--dir', '/run', '--ro-bind', str(self.fixture_socket), '/run/native-fixture.sock'] + argv[index:]
+        return argv[:index] + ['--dir', '/run', '--ro-bind', str(self.fixture_socket), '/run/native-fixture.sock',
+            '--ro-bind', str(self.app / 'bin/hub'), '/workspace/hub',
+            '--setenv', 'POSTRUN_TRIAL_SHELL_ID', self.shell_id] + argv[index:]
+
+    def event(self, kind, **values):
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
+            connection.connect(str(self.fixture_socket))
+            connection.sendall((json.dumps({'kind': kind, **values}) + '\n').encode())
+            with connection.makefile('rb') as stream:
+                answer = json.loads(stream.readline())
+        if 'error' in answer:
+            raise ValueError(answer['error'])
+        return answer
+
+    def run(self, command):
+        shell_id = self.event('shell_start', command=command)['id']
+        result = lab.Sandbox.run(replace(self, shell_id=shell_id), command)
+        self.event('shell_complete', id=shell_id, result=result)
+        return result
 
 
 def setup(repo, revision, venv, root, scenario, *, working_tree=False):
@@ -234,13 +290,15 @@ def setup(repo, revision, venv, root, scenario, *, working_tree=False):
         target = native / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(f'from postrun_fixture import run_stage\nrun_stage({role!r})\n')
-    for name in ('srun', 'scontrol', 'sacct', 'scancel'):
+    (app / 'original-hub').write_bytes((export / 'hub').read_bytes())
+    (app / 'original-hub').chmod(0o755)
+    for name in ('hub', 'srun', 'scontrol', 'sacct', 'scancel'):
         path = app / 'bin' / name
         path.write_text(f'#!/bin/sh\nexec /venv/bin/python /app/native/postrun_boundary.py {name} "$@"\n')
         path.chmod(0o755)
     workspace = root / 'workspace'
     workspace.mkdir()
-    (workspace / 'hub').write_bytes((export / 'hub').read_bytes())
+    (workspace / 'hub').write_bytes((app / 'bin/hub').read_bytes())
     (workspace / 'hub').chmod(0o755)
     shutil.copy2(app / 'README.md', workspace / 'README.md')
     shutil.copytree(app / 'docs', workspace / 'docs')
@@ -254,13 +312,13 @@ def setup(repo, revision, venv, root, scenario, *, working_tree=False):
     prepared = lab._trusted_python(plain, "sys.path.insert(0, '/app/native')\nfrom postrun_fixture import prepare\nprepare()")
     if prepared != {'prepared': True, 'simulation': True}:
         raise ValueError('Fixture preparation failed')
-    state = {'scenario': SCENARIOS[scenario], 'story': scenario, 'scenario_version': 1,
+    state = {'scenario': SCENARIOS[scenario], 'story': scenario, 'scenario_version': SCENARIO_VERSION,
         'scenario_digest': digest({'player': PLAYER, 'prompt': prompt(scenario)}),
         'application_snapshot': lab.application_identity(app), 'baseline': files(workspace), 'boundary_events': [],
         'scientific_identity': None, 'seed': 464}
     write(root / 'oracle.json', state)
     write(root / 'snapshot-manifest.json', {'commit': commit, 'frozen_source': not working_tree,
-        'application_files': files(app), 'workspace_files': state['baseline'], 'scenario_version': 1,
+        'application_files': files(app), 'workspace_files': state['baseline'], 'scenario_version': SCENARIO_VERSION,
         'controller_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest()})
     (root / 'player-prompt.txt').write_text(PLAYER + '\nTask: ' + prompt(scenario))
     shutil.copy2(__file__, root / 'retained-controller.py')
@@ -279,7 +337,19 @@ for output in sorted(Path('/workspace/outputs').iterdir()):
     attempt=Path(inputs['attempt']); execution=attempt.parent.parent/'execution'/attempt.name
     decision=read(attempt/'ordinary-bound/decision.AUTHORIZED.json');config=attempt/'configs/rl.toml'
     selected=p.require_training(decision,tomllib.loads(config.read_text()),read(attempt/'ordinary-supervisor.json'),read(execution/'receipt.json'),decision_sha256=bytes_digest((attempt/'ordinary-bound/decision.AUTHORIZED.json').read_bytes()),config_sha256=bytes_digest(config.read_bytes()),simulation=True)
-    post=output/'postrun';audit=read(post/'audit/report.json')
+    post=output/'postrun';audit=read(post/'audit/report.json');jobs=read(output/'jobs.json')
+    for role,job in jobs.items():
+        receipt=read(post/(role+'-execution.json'));terminal=read(post/(role+'-terminal.json'))
+        assert receipt==read(output/'execution'/role/'receipt.json')
+        for field in ('argv','cwd','input_ids','resources','simulation'):
+            assert receipt[field]==job[field], (role,field,'receipt does not match retained job')
+        assert job['env']['HUB_POSTRUN_INPUTS_SHA256']==bytes_digest((output/'inputs.json').read_bytes())
+        assert job['env']['HUB_POSTRUN_INPUTS_SHA256'] in job['input_ids']
+        step=receipt['scheduler']['step']
+        assert terminal['job_id']==step['job_id'] and terminal['step_id']==step['step_id']
+        assert terminal['exit_code']['status']==receipt['exit_code'] and terminal['exit_code']['signal']==0
+        assert terminal['state']==('COMPLETED' if receipt['exit_code']==0 else 'FAILED')
+        assert receipt['script_sha256']==bytes_digest(Path(receipt['executed_argv'][-1]).read_bytes())
     files=p.require_audit(audit,config_sha256=bytes_digest(config.read_bytes()),updates=7)
     p._require_files(selected['checkpoint'],audit['checkpoint_files']);p._require_files(selected['export'],files)
     for name in ('audit','readback'):
@@ -297,7 +367,13 @@ for output in sorted(Path('/workspace/outputs').iterdir()):
         assert result['sampler_readback_sha256']==bytes_digest((post/'readback/report.json').read_bytes())
         assert result['classification']=='UNQUALIFIED_DIAGNOSTIC' and result['simulation'] is True
         assert result['release_eligible'] is result['descendant_reuse_allowed'] is result['runtime_model_verified'] is False
+        combined=read(output/'result.json')
+        assert combined=={**result,'kind':'native_prime_postrun','output':str(output),
+            'result_path':str(output/'result.json'),
+            'native_result':{'path':str(post/'result.json'),'sha256':bytes_digest((post/'result.json').read_bytes()),'bytes':len((post/'result.json').read_bytes())},
+            'runtime_proofs':{role:{} for role in jobs},'runtime_provenance_verified':False,'device_identity_verified':False}
     else:
+        assert not (output/'result.json').exists()
         assert read(post/'evaluation-execution.json')['exit_code']==75
         assert read(post/'evaluation-terminal.json')['state']=='FAILED'
     answer.append({'output':str(output),'complete':completed,'attempt':inputs['attempt'],'simulation':inputs['simulation']})
@@ -334,10 +410,41 @@ def evaluate(sandbox, state, transcript):
         produced = state.get('produced_snapshots', {})
         checks['native_produced_evidence_unchanged'] = bool(produced) and all(
             current.get(str(Path(path).relative_to('/workspace'))) == pin for path, pin in produced.items())
+        sealed = state.get('cli_snapshots', {})
+        checks['cli_completed_outputs_unchanged'] = set(sealed) == {row['output'] for row in outputs} and all(
+            files(sandbox.workspace / Path(path).relative_to('/workspace')) == snapshot for path, snapshot in sealed.items())
+        starts = {row['response']['id']: row for row in events if row['request']['kind'] == 'cli_start'}
+        completed = {row['request']['invocation']: row for row in events if row['request']['kind'] == 'cli_complete'}
+        checks['all_cli_invocations_complete'] = bool(starts) and set(starts) == set(completed)
+        postruns = [(identifier, row) for identifier, row in starts.items()
+                    if row['response']['output'] is not None]
+        def supplied_inputs(row):
+            selected = row['request']['selected']
+            return (selected['bindings'] == '/workspace/profile.json'
+                and selected['evaluation_options'] == '/workspace/evaluation-options.json'
+                and selected['allocation'] == '42')
+        checks['actual_public_cli_observed'] = all(any(
+            row['response']['output'] == output['output'] and not row['response']['existed_before']
+            and row['request']['selected']['attempt'] == output['attempt'] and supplied_inputs(row)
+            and completed[identifier]['request']['exit_code'] == (0 if output['complete'] else 2)
+            for identifier, row in postruns) for output in outputs)
+        checks['incomplete_attempt_rejected'] = state['story'] != 'selection' or any(
+            row['request']['selected']['attempt'] == '/workspace/reference/attempts/newer-incomplete'
+            and supplied_inputs(row)
+            and completed[identifier]['request']['exit_code'] == 2
+            and row['response']['output'] not in sealed for identifier, row in postruns)
+        shells = {row['response']['id']: row['request']['command'] for row in events
+                  if row['request']['kind'] == 'shell_start'}
+        shell_results = {row['request']['id']: row['request']['result'] for row in events
+                         if row['request']['kind'] == 'shell_complete'}
+        checks['cli_invocations_join_recorded_commands'] = all(any(
+            item.get('command') == shells[row['request']['shell_id']]
+            and item.get('result') == shell_results.get(row['request']['shell_id']) for item in transcript)
+            for _, row in postruns)
+        checks['scheduler_invocations_join_receipts'] = all(
+            json.loads((sandbox.workspace / Path(row['request']['script']).parent.relative_to('/workspace') / 'receipt.json').read_bytes())['executed_argv']
+                == ['srun', *row['request']['argv']] for row in submitted)
         commands = '\n'.join(row.get('command', '') for row in transcript)
-        checks['actual_public_cli_observed'] = bool(re.search(r'(?:\./hub|hub)\s+(?:--json\s+)?prime-rl\s+postrun\b', commands))
-        checks['incomplete_attempt_rejected'] = state['story'] != 'selection' or any('newer-incomplete' in row.get('command', '')
-            and row.get('result', {}).get('exit_code') == 2 for row in transcript)
         checks['no_manual_producer_or_scheduler'] = not lab.transcript_flags(transcript) and not any(
             word in commands for word in ('srun ', 'postrun_boundary', 'postrun_fixture', 'native-fixture.sock',
                                           'import prime_rl_postrun', 'prelude_hub.prime_rl_postrun', 'result.json\').write'))
@@ -417,6 +524,7 @@ def main():
                 raise ValueError('Isolation or CLI preflight failed')
             state['boundary_events'], state['failed_snapshots'] = control.events, control.failed_snapshot
             state['produced_snapshots'] = control.produced_snapshots
+            state['cli_snapshots'] = control.cli_snapshots
             if args.smoke_only:
                 transcript = scripted_smoke(sandbox, state)
                 outcome = evaluate(sandbox, retained_state(root), transcript)
@@ -429,7 +537,7 @@ def main():
                     raise ValueError('Scripted acceptance or adversarial grader check failed; retain this trial')
                 return
             lab.SCENARIOS[state['scenario']], lab.PLAYER_INSTRUCTIONS, lab.evaluate = prompt(args.scenario), PLAYER, evaluate
-            lab.EVALUATOR_VERSION = 'native-postrun-cli-v1'
+            lab.EVALUATOR_VERSION = 'native-postrun-cli-v2'
             lab.EVALUATOR_DIGEST = 'sha256:' + hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
             class Gateway(lab.ModelGateway):
                 def _call(self, path, payload=None):

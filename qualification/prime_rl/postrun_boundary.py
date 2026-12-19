@@ -1,10 +1,13 @@
 """Synthetic Slurm commands for isolated CLI trials; never installed in production."""
 import json
+from contextlib import redirect_stdout, redirect_stderr
+import io
 import os
 from pathlib import Path
 import socket
 import subprocess
 import sys
+import signal
 
 
 def event(kind, **values):
@@ -20,6 +23,38 @@ def event(kind, **values):
 
 def main():
     name, args = sys.argv[1], sys.argv[2:]
+    if name == 'hub':
+        # Reuse the frozen public parser only to identify observed paths. The
+        # original launcher below still owns execution, validation and errors.
+        sys.path.insert(0, '/app/src')
+        from prelude_hub.native_cli import normalized, parser
+        from prelude_hub.errors import HubError
+        selected = None
+        try:
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                options, rest = normalized(args)
+                parsed = parser().parse_args(options + (rest or ['--help']))
+            if parsed.command == 'prime-rl' and parsed.action == 'postrun':
+                selected = {'attempt': str((parsed.workspace / parsed.path).resolve()),
+                            'output': str((parsed.workspace / parsed.output).resolve()),
+                            'bindings': str((parsed.workspace / parsed.bindings).resolve()),
+                            'evaluation_options': str((parsed.workspace / parsed.evaluation_options).resolve()),
+                            'allocation': parsed.allocation}
+        except (SystemExit, HubError):
+            pass
+        invocation = event('cli_start', argv=args, cwd=os.getcwd(),
+                           shell_id=os.environ.get('POSTRUN_TRIAL_SHELL_ID'), selected=selected)
+        # Execute the frozen checkout launcher unchanged, inheriting all three
+        # streams. Completion acknowledgement seals output before returning to
+        # the shell, including when several calls share one tool invocation.
+        result = subprocess.run(['/app/original-hub', *args], check=False)
+        event('cli_complete', invocation=invocation['id'], exit_code=result.returncode)
+        if result.returncode < 0:
+            signum = -result.returncode
+            if signum not in (signal.SIGKILL, signal.SIGSTOP):
+                signal.signal(signum, signal.SIG_DFL)
+            os.kill(os.getpid(), signum)
+        return result.returncode
     if name != 'srun':
         reply = event('control', name=name, argv=args)
         print(reply['stdout'], end='')
