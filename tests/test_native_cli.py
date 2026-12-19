@@ -15,7 +15,9 @@ from prelude_hub.errors import HubError
 @pytest.mark.parametrize('args,expected', [([], True), (['--help'], True), (['sft'], True),
     (['sft', 'run', 'x'], True), (['sft', 'check', 'x'], False), (['demo'], False),
     (['--workspace', '/tmp', 'sft', 'resume', 'x'], True), (['--allocation'], False),
-    (['sft', 'run', '--allocation'], True), (['sft', 'status', '--workspace', '--json'], True)])
+    (['sft', 'run', '--allocation'], True), (['sft', 'status', '--workspace', '--json'], True),
+    (['prime-rl'], True), (['prime-rl', 'postrun', 'attempt'], True),
+    (['prime-rl', 'postrun', '--allocation'], True), (['prime-rl', 'unknown'], True)])
 def test_routing(args, expected):
     assert native_cli.handles(args) is expected
 
@@ -25,7 +27,8 @@ def test_common_options_work_anywhere():
         ['--workspace=/tmp', '--json', '--allocation', '42'], ['sft', 'run', 'x'])
 
 
-@pytest.mark.parametrize('args', [[], ['--help'], ['sft', '--help'], ['sft', 'run', '--help']])
+@pytest.mark.parametrize('args', [[], ['--help'], ['sft', '--help'], ['sft', 'run', '--help'],
+                                ['prime-rl', '--help'], ['prime-rl', 'postrun', '--help']])
 def test_lightweight_help(args, capsys):
     with pytest.raises(SystemExit) as exc:
         entrypoint.main(args)
@@ -237,3 +240,88 @@ def test_help_and_usage_use_available_launcher(invocation, capsys):
 def test_command_rendering_preserves_prose_and_existing_paths(invocation):
     text = 'Use an installed hub environment. Run hub sft status a, or ./hub sft status a.'
     assert native_cli.command_text(text) == 'Use an installed hub environment. Run ' + invocation + ' sft status a, or ./hub sft status a.'
+
+
+@pytest.mark.parametrize('machine', [True, False])
+@pytest.mark.parametrize('allocation', ['42', None])
+def test_prime_postrun_dispatch_uses_explicit_paths(tmp_path, monkeypatch, capsys, machine, allocation):
+    from prelude_hub import prime_rl_postrun_entrypoint
+
+    calls = []
+    expected = {'kind': 'native_prime_postrun', 'status': 'complete',
+                'result_path': str(tmp_path / 'new evidence/postrun/result.json'),
+                'classification': 'UNQUALIFIED_DIAGNOSTIC', 'simulation': allocation is None,
+                'release_eligible': False, 'descendant_reuse_allowed': False}
+
+    def run(path, **kwargs):
+        calls.append((path, kwargs))
+        print('audit starting', file=sys.stderr)
+        return expected
+
+    monkeypatch.setattr(prime_rl_postrun_entrypoint, 'run_native_postrun', run)
+    args = ['prime-rl', 'postrun', 'chosen attempt', '--workspace', str(tmp_path),
+            '--bindings', 'site.json', '--evaluation-options', 'eval.json', '--output', 'new evidence']
+    if allocation:
+        args += ['--allocation', allocation, '--inference', 'inference.toml']
+    if machine:
+        args += ['--json']
+    assert entrypoint.main(args) == 0
+    captured = capsys.readouterr()
+    assert captured.err == 'audit starting\n'
+    if machine:
+        assert json.loads(captured.out) == {'ok': True, 'result': expected}
+    else:
+        assert 'Prime-RL postrun: complete' in captured.out
+        assert expected['result_path'] in captured.out
+        assert 'UNQUALIFIED_DIAGNOSTIC' in captured.out
+        assert 'SFT' not in captured.out
+    assert calls == [(tmp_path / 'chosen attempt', {
+        'bindings': tmp_path / 'site.json', 'evaluation_options': tmp_path / 'eval.json',
+        'output': tmp_path / 'new evidence', 'allocation': allocation,
+        'inference': tmp_path / 'inference.toml' if allocation else None})]
+
+
+@pytest.mark.parametrize('error', [HubError('PRIME_POSTRUN_INPUT', 'Training is incomplete'),
+                                 OSError('Unreadable runtime profile')])
+def test_prime_postrun_failure_keeps_native_diagnostic_guidance(tmp_path, monkeypatch, capsys, error):
+    from prelude_hub import prime_rl_postrun_entrypoint
+
+    def fail(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(prime_rl_postrun_entrypoint, 'run_native_postrun', fail)
+    args = ['--json', 'prime-rl', 'postrun', str(tmp_path), '--bindings', 'site.json',
+            '--evaluation-options', 'eval.json', '--output', 'fresh']
+    assert native_cli.main(args) == 2
+    document = json.loads(capsys.readouterr().out)
+    assert document['ok'] is False
+    assert document['error']['message'] == (str(error) if isinstance(error, OSError) else error.message)
+    assert 'sft status' not in document['error']['hint']
+    if isinstance(error, OSError):
+        assert 'fresh --output' in document['error']['hint']
+
+
+@pytest.mark.parametrize('args', [[], ['--evaluation-options', 'eval.json'], ['--output', 'new']])
+def test_prime_missing_options_never_launch_and_offer_correct_help(args, monkeypatch, capsys):
+    from prelude_hub import prime_rl_postrun_entrypoint
+
+    def unexpected(*args, **kwargs):
+        raise AssertionError('An incomplete command must not reach execution.')
+
+    monkeypatch.setattr(prime_rl_postrun_entrypoint, 'run_native_postrun', unexpected)
+    assert native_cli.main(['--json', 'prime-rl', 'postrun', 'a', '--bindings', 'profile', *args]) == 2
+    document = json.loads(capsys.readouterr().out)
+    assert document['error']['code'] == 'USAGE'
+    assert 'prime-rl --help' in document['error']['hint']
+
+
+def test_prime_postrun_checks_missing_input_without_installed_packages(tmp_path):
+    repo = Path(__file__).resolve().parents[1]
+    env = {'PATH': '/usr/bin:/bin', 'PYTHONPATH': str(repo / 'src'), 'PYTHONDONTWRITEBYTECODE': '1'}
+    result = subprocess.run([sys.executable, '-S', '-m', 'prelude_hub', '--json', 'prime-rl', 'postrun',
+                             str(tmp_path / 'absent'), '--bindings', 'absent-profile.json',
+                             '--evaluation-options', 'absent-evaluation.json', '--output', 'new'],
+                            env=env, capture_output=True, text=True)
+    assert result.returncode == 2
+    assert json.loads(result.stdout)['error']['code'] == 'PRIME_POSTRUN_INPUT'
+    assert 'ModuleNotFoundError' not in result.stderr

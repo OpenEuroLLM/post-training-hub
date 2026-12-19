@@ -1,4 +1,4 @@
-"""Dependency-light commands for running native SFT in an owned allocation."""
+"""Dependency-light commands for native training and retained postrun evidence."""
 
 import argparse
 import json
@@ -24,7 +24,7 @@ def launcher():
 
 
 def command_text(text):
-    return re.sub(r"(?<![A-Za-z0-9_./-])hub (?=sft\b|--help-all\b)",
+    return re.sub(r"(?<![A-Za-z0-9_./-])hub (?=sft\b|prime-rl\b|--help-all\b)",
                   lambda match: launcher() + " ", text)
 
 
@@ -52,20 +52,21 @@ def handles(values):
     try:
         _, rest = normalized(values)
     except HubError:
-        return "sft" in values
+        return "sft" in values or "prime-rl" in values
     return not rest or rest in (["--help"], ["-h"]) or (
         rest[0] == "sft" and (len(rest) == 1 or rest[1] in COMMANDS | {"--help", "-h"})
-    )
+    ) or rest[0] == "prime-rl"
 
 
 class Parser(argparse.ArgumentParser):
     def error(self, message):
-        raise HubError("USAGE", message, "command", "Run hub sft --help.")
+        command = "prime-rl" if "prime-rl" in self.prog else "sft"
+        raise HubError("USAGE", message, "command", f"Run hub {command} --help.")
 
 
 def parser():
-    root = Parser(prog=launcher(), formatter_class=argparse.RawDescriptionHelpFormatter, description="Run a native SFT experiment and retain its evidence.",
-        epilog=command_text("Start: hub sft run --help\nMore workflows: hub --help-all (installed hub environment)"))
+    root = Parser(prog=launcher(), formatter_class=argparse.RawDescriptionHelpFormatter, description="Run native SFT or inspect a completed native RL diagnostic.",
+        epilog=command_text("Start: hub sft run --help\nAfter native RL: hub prime-rl postrun --help\nMore workflows: hub --help-all (installed hub environment)"))
     root.add_argument("--workspace", type=Path, default=Path.cwd(), help="Resolve command paths from this directory")
     root.add_argument("--allocation", help="Existing owned Slurm allocation; no new nodes are requested")
     root.add_argument("--json", action="store_true", help="One JSON result on stdout; progress on stderr")
@@ -84,10 +85,22 @@ def parser():
         command = actions.add_parser(name, help=description, description=description,
             epilog="Supply a current --allocation JOB_ID for resume or finish. Status needs no allocation.")
         command.add_argument("path", type=Path, help="Attempt directory printed by run")
+    prime = commands.add_parser("prime-rl", help="Audit and evaluate a completed native RL diagnostic")
+    prime_actions = prime.add_subparsers(dest="action", required=True)
+    postrun = prime_actions.add_parser("postrun", help="Audit, reload and evaluate the explicitly selected final export",
+        epilog="For Slurm, supply --allocation JOB_ID anywhere. Uses retained diagnostic attempts; never trains or resumes. Keep failed outputs and choose a fresh --output to retry.")
+    postrun.add_argument("path", type=Path, metavar="ATTEMPT", help="Completed native diagnostic attempt directory")
+    postrun.add_argument("--bindings", type=Path, required=True, help="Operator's runtime/site profile")
+    postrun.add_argument("--evaluation-options", type=Path, required=True, help="JSON list of native retention evaluation arguments")
+    postrun.add_argument("--inference", type=Path, help="Explicit native inference TOML; defaults to the retained final-readback.toml")
+    postrun.add_argument("--output", type=Path, required=True, help="New evidence directory; existing outputs are never overwritten")
     return root
 
 
 def summary(result):
+    if result.get("kind") == "native_prime_postrun":
+        return (f"Prime-RL postrun: {result['status']}\nEvidence: {result['result_path']}\n"
+                f"Classification: {result['classification']}\nSimulation: {result['simulation']}")
     lines = ["SFT attempt: " + str(result["status"]), "Attempt: " + str(result["attempt"])]
     if result.get("phase"):
         lines.append("Phase: " + str(result["phase"]))
@@ -110,6 +123,18 @@ def main(argv=None):
     try:
         options, rest = normalized(values)
         args = parser().parse_args(options + (rest or ["--help"]))
+        if args.command == "prime-rl":
+            from .prime_rl_postrun_entrypoint import run_native_postrun
+
+            result = run_native_postrun(args.workspace / args.path,
+                                        bindings=args.workspace / args.bindings,
+                                        evaluation_options=args.workspace / args.evaluation_options,
+                                        output=args.workspace / args.output,
+                                        allocation=args.allocation,
+                                        inference=args.workspace / args.inference if args.inference is not None else None)
+            print(json.dumps({"ok": True, "result": result}, ensure_ascii=False, allow_nan=False)
+                  if machine else summary(result))
+            return 0
         if args.action != "status" and not args.allocation:
             raise HubError("USAGE", "Supply --allocation with an existing owned Slurm job ID.", "command",
                            'Within an allocation, use --allocation "$SLURM_JOB_ID".')
@@ -145,6 +170,8 @@ def main(argv=None):
         print(json.dumps({"ok": False, "error": exc.as_dict()}) if machine else str(exc))
         return 2
     except (OSError, ValueError, TypeError, KeyError) as exc:
-        error = HubError("OPERATION_FAILED", str(exc), "command", command_text("Inspect the retained attempt with hub sft status ATTEMPT."))
+        hint = ("Retain failed outputs and inspect stage logs; use a fresh --output to retry. Run hub prime-rl postrun --help."
+                if "prime-rl" in values else "Inspect the retained attempt with hub sft status ATTEMPT.")
+        error = HubError("OPERATION_FAILED", str(exc), "command", command_text(hint))
         print(json.dumps({"ok": False, "error": error.as_dict()}) if machine else str(error))
         return 2
