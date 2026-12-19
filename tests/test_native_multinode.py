@@ -58,6 +58,49 @@ def test_workers_share_only_one_step_and_each_rank_is_single_use(multiple, tmp_p
     assert os.readlink(Path(manifest["execution_directory"]) / "claimed-step") == "42.3.r0"
 
 
+@pytest.mark.parametrize("restart,expected", [(None, "0"), ("", "0"), ("0", "0"), ("2", "2")])
+def test_native_child_receives_exact_restart_used_by_worker_claim(multiple, tmp_path, restart, expected):
+    _, result, manifest = multiple
+    # Replace only native GPU work. Exercise the actual prepared guard and lease.
+    boundary = tmp_path / "record-scheduler.sh"
+    boundary.write_text(
+        'printf "%s\\n" "$SLURM_JOB_ID" "$SLURM_STEP_ID" "$SLURM_RESTART_COUNT" '
+        '> "' + str(tmp_path) + '/observed-$SLURM_NODEID"\n'
+    )
+    argv = [*result["argv"][:-1], str(boundary)]
+    for node in range(2):
+        environment = worker_environment(node)
+        if restart is None:
+            environment.pop("SLURM_RESTART_COUNT")
+        else:
+            environment["SLURM_RESTART_COUNT"] = restart
+        assert subprocess.run(argv, env=environment, check=False).returncode == 0
+        assert (tmp_path / f"observed-{node}").read_text().splitlines() == ["42", "3", expected]
+        claim = Path(manifest["execution_directory"]) / f"claimed-node-{node}" / "start"
+        assert claim.read_text().splitlines()[0] == f"42.3.r{expected}"
+    assert os.readlink(Path(manifest["execution_directory"]) / "claimed-step") == f"42.3.r{expected}"
+
+
+@pytest.mark.parametrize("restart", ["00", "01", "+1", "1 ", " 1", "1\n", "${value}"])
+def test_noncanonical_restart_cannot_reach_native_child(multiple, tmp_path, restart):
+    _, result, manifest = multiple
+    boundary = tmp_path / "must-not-run.sh"
+    boundary.write_text('touch "' + str(tmp_path / "child-started") + '"\n')
+    argv = [*result["argv"][:-1], str(boundary)]
+    assert subprocess.run(argv, env=worker_environment(0, SLURM_RESTART_COUNT=restart), check=False).returncode == 76
+    assert not (tmp_path / "child-started").exists()
+    assert not (Path(manifest["execution_directory"]) / "claimed-step").is_symlink()
+
+
+def test_workers_cannot_join_an_attempt_with_a_different_restart(multiple):
+    _, result, manifest = multiple
+    assert launch(result, 0, SLURM_RESTART_COUNT="2") == 0
+    assert launch(result, 1, SLURM_RESTART_COUNT="0") == 74
+    assert not (Path(manifest["execution_directory"]) / "claimed-node-1").exists()
+    assert launch(result, 1, SLURM_RESTART_COUNT="2") == 0
+    assert os.readlink(Path(manifest["execution_directory"]) / "claimed-step") == "42.3.r2"
+
+
 @pytest.mark.parametrize("changes", [
     {"SLURM_JOB_ID": ""}, {"SLURM_STEP_ID": "batch"}, {"SLURM_NODEID": "x"},
     {"SLURM_NODEID": "00", "SLURM_PROCID": "00"},
