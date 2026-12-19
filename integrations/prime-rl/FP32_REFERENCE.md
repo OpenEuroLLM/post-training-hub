@@ -42,3 +42,7 @@ numerical parity and evaluation remain separate results.
 
 The [review record](../../docs/reviews/fp32-reference.md) describes corrected
 findings, the arithmetic screen's scope and the 408 passing combined CPU checks.
+
+An inactive [shared-digest candidate](SHARED_DIGEST_CANDIDATE.md) avoids hashing
+already-equal bytes twice while preserving the readback checks. Its CPU reports
+match the baseline; GPU validation and measured performance remain pending.

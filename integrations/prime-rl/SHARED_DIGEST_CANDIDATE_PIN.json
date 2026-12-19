@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "kind": "native_shared_digest_candidate",
+  "status": "inactive_cpu_source_validated_candidate",
+  "native_repository": "https://github.com/LumiOpen/prime-rl",
+  "base_pin": "FINAL_SAMPLER_READBACK_PIN.json",
+  "base_commit": "2198155f5e3e4fb9a28d822bcbfa19f8ac834304",
+  "base_tree": "6d57be7c615ead9509e92ca3d51ba8d64ac0da20",
+  "native_commit": "57b5f048adf8bb3095e8194108df8a01fb9bf4ef",
+  "native_tree": "bbcb39f673cabc17775ac1aaedd9658a921311f3",
+  "patch": "shared-digest-candidate.patch",
+  "patch_sha256": "378bb7a733999a4a2d727f3bb0a8a279a982f25ef6f425cdab0fed7611e4765f",
+  "changed_files_sha256": {
+    "src/prime_rl/utils/exact_weight_readback.py": "746163266d4ebf9e0b931866d1726fe222944276ee9aefdfae7ccc39682b7b2a",
+    "tests/unit/test_exact_weight_readback.py": "ae97b636c3187a470f18e7c6eadd219d19957aa97e798448efa5e5ee77438056"
+  },
+  "active_runtime_commit": "2198155f5e3e4fb9a28d822bcbfa19f8ac834304",
+  "default_enabled": false,
+  "scope": "Share the first-pass SHA-256 digest only after exact expected/resident byte equality; preserve source hashes, raw reads, temporal checks and the independent second resident pass.",
+  "validation": {
+    "native_cpu_tests_passed": 92,
+    "native_suite_independently_rerun": true,
+    "additional_independent_cpu_cases_passed": 29,
+    "complete_report_and_raw_read_equivalence_cases": 4,
+    "preexisting_test_functions_unchanged": true,
+    "exact_tree_reconstructed": true,
+    "reconstruction_method": "Separate temporary Git index: read base, apply patch with --cached, write tree and require native_tree.",
+    "ruff_check_passed": true,
+    "ruff_format_passed": true,
+    "opus_receipt_sha256": "8e6bb4f2eed7565e4b6f10a5cc431007d23a825005ab08066095881ad1f45963",
+    "opus_review_sha256": "769bddc7653ff6bc010edbc44386f23b24a603caf15b32a742ff0d8a007e0de2",
+    "independent_review_sha256": "56da517ed30abf2fa00bde07bcddefd4772a8567381669bd385034c64f65c576",
+    "cpu_equivalence_manifest_sha256": "0bcca64c3b619db00de52feb7ca0c15503cc590b8bb7c6f63bb7155c3837e3dc",
+    "independent_tests_sha256": "53a766ea7000d3248d53ea195a0621eb2e0e5596d1172cf0536273e2369927fb"
+  },
+  "review_record": "../../docs/reviews/shared-digest-candidate-20261219.json",
+  "logical_sha_input_saved_per_readback": "One complete nonpadding FP32 weight population; no source reads or GPU-to-host passes removed.",
+  "runtime_speedup_measured": false,
+  "actual_site_execution": false,
+  "gpu_qualified": false,
+  "release_qualified": false,
+  "upstream_pushed": false,
+  "remaining": [
+    "Fresh GPU report-equivalence and mutation validation.",
+    "Measure end-to-end and verification-stage performance before claiming a runtime improvement."
+  ]
+}

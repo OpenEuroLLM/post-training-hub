@@ -1,0 +1,133 @@
+diff --git a/src/prime_rl/utils/exact_weight_readback.py b/src/prime_rl/utils/exact_weight_readback.py
+index 0d6af6d3b1a8da9d62a1870feae1bf2b6b3c6710..13e098a754baabf6e5fcf8059746935b0f4ebde6 100644
+--- a/src/prime_rl/utils/exact_weight_readback.py
++++ b/src/prime_rl/utils/exact_weight_readback.py
+@@ -189,7 +189,7 @@ def compare_weights(
+         row_elements = math.prod(shape[1:])
+         require(row_elements * 4 <= chunk_bytes, "one tensor row exceeds chunk budget")
+         rows_per_chunk = max(1, chunk_bytes // (4 * row_elements))
+-        source_raw, expected_fp32, resident_fp32 = (hashlib.sha256() for _ in range(3))
++        source_raw, verified_fp32 = (hashlib.sha256() for _ in range(2))
+         tensor = tensors[name]
+         with safe_open(root / locations[name], framework="pt", device="cpu") as source:
+             view = source.get_slice(name)
+@@ -205,8 +205,8 @@ def compare_weights(
+                 wanted_bytes, actual_bytes = raw_bytes(wanted), raw_bytes(actual)
+                 require(wanted_bytes == actual_bytes, f"FP32 bytes differ for {name} rows {start}:{end}")
+                 source_raw.update(raw_bytes(value))
+-                expected_fp32.update(wanted_bytes)
+-                resident_fp32.update(actual_bytes)
++                # Exact byte equality permits one digest for both verified populations.
++                verified_fp32.update(wanted_bytes)
+         padded = hashlib.sha256()
+         for start in range(shape[0], tensor.shape[0], rows_per_chunk):
+             actual = tensor[start : start + rows_per_chunk].detach().cpu()
+@@ -223,8 +223,8 @@ def compare_weights(
+                 "source_dtype": dtypes[name],
+                 "resident_dtype": "F32",
+                 "source_sha256": source_raw.hexdigest(),
+-                "expected_fp32_sha256": expected_fp32.hexdigest(),
+-                "resident_fp32_sha256": resident_fp32.hexdigest(),
++                "expected_fp32_sha256": verified_fp32.hexdigest(),
++                "resident_fp32_sha256": verified_fp32.hexdigest(),
+                 "padding_rows": padding.get(name, 0),
+                 "padding_bytes": padding.get(name, 0) * row_elements * 4,
+                 "padding_sha256": padded.hexdigest(),
+diff --git a/tests/unit/test_exact_weight_readback.py b/tests/unit/test_exact_weight_readback.py
+index 217ee5ff3b54a576abb842e736efd4cf5c2ef983..80ee9f3ac9dd279f43bfae187f01fb216587733f 100644
+--- a/tests/unit/test_exact_weight_readback.py
++++ b/tests/unit/test_exact_weight_readback.py
+@@ -1,5 +1,6 @@
+ """Complete CPU weight populations, including differences missed by scalar samples."""
+ 
++import hashlib
+ import json
+ import threading
+ from types import SimpleNamespace
+@@ -51,6 +52,86 @@ def test_all_names_elements_hashes_and_chunk_bounds(weights):
+     )
+ 
+ 
++@pytest.mark.parametrize("source_dtype", [torch.bfloat16, torch.float32])
++@pytest.mark.parametrize("padded", [False, True])
++@pytest.mark.parametrize("chunk_bytes", [64, 128, readback.CHUNK_BYTES])
++def test_complete_report_digests_and_hash_work(weights, monkeypatch, source_dtype, padded, chunk_bytes):
++    path, tensors = weights
++    source = {name: value.to(source_dtype) for name, value in tensors.items()}
++    save_file(source, path / "model.safetensors")
++    padding = {"lm_head.weight": 3, "model.embed_tokens.weight": 5} if padded else {}
++    for name, rows in padding.items():
++        tensors[name] = torch.cat([tensors[name], torch.zeros(rows, tensors[name].shape[1])])
++    hashed_bytes = []
++
++    def counted_sha256():
++        hasher = hashlib.sha256()
++
++        def update(content):
++            hashed_bytes.append(len(content))
++            hasher.update(content)
++
++        return SimpleNamespace(update=update, hexdigest=hasher.hexdigest)
++
++    monkeypatch.setattr(readback, "hashlib", SimpleNamespace(sha256=counted_sha256))
++    scope = "released_parent_upcast" if source_dtype == torch.bfloat16 else "post_update_fp32"
++    report = readback.compare_weights(path, tensors, scope=scope, padding=padding, chunk_bytes=chunk_bytes)
++    for row in report["tensors"]:
++        name = row["name"]
++        resident = tensors[name][: source[name].shape[0]]
++        expected_digest = hashlib.sha256(resident.view(torch.uint8).numpy().tobytes()).hexdigest()
++        assert row["expected_fp32_sha256"] == row["resident_fp32_sha256"] == expected_digest
++        assert row["source_sha256"] == hashlib.sha256(source[name].view(torch.uint8).numpy().tobytes()).hexdigest()
++        assert row["padding_sha256"] == hashlib.sha256(bytes(row["padding_bytes"])).hexdigest()
++    source_bytes = sum(value.numel() * value.element_size() for value in source.values())
++    # Source bytes, one verified FP32 stream, the independent resident reread, and both padding passes.
++    assert sum(hashed_bytes) == source_bytes + 2 * report["fp32_bytes"] + 2 * report["padding_bytes"]
++    assert max(hashed_bytes) <= chunk_bytes
++
++
++@pytest.mark.parametrize("position", [0, -1], ids=["first_tensor", "last_tensor"])
++def test_second_resident_pass_detects_unversioned_mutation(weights, monkeypatch, position):
++    tensors = weights[1]
++    target = tensors[sorted(tensors)[position]]
++    original = readback.tensor_identity
++    calls = 0
++
++    def mutate_before_second_pass(tensor):
++        nonlocal calls
++        calls += 1
++        if calls == len(tensors) + 1:
++            target.data.view(-1)[0] += 2**-20
++        return original(tensor)
++
++    monkeypatch.setattr(readback, "tensor_identity", mutate_before_second_pass)
++    with pytest.raises(ValueError, match="resident tensor changed during readback"):
++        compare(weights)
++
++
++def test_second_resident_pass_detects_versioned_mutation(weights, monkeypatch):
++    original_identity, original_bytes = readback.tensor_identity, readback.raw_bytes
++    identities = 0
++    second_pass = False
++
++    def begin_second_pass(tensor):
++        nonlocal identities, second_pass
++        identities += 1
++        second_pass = identities > len(weights[1])
++        return original_identity(tensor)
++
++    def mutate_after_copy(tensor):
++        content = original_bytes(tensor)
++        if second_pass:
++            # An equal-valued in-place write changes the version but not the digest.
++            weights[1][sorted(weights[1])[0]].add_(0)
++        return content
++
++    monkeypatch.setattr(readback, "tensor_identity", begin_second_pass)
++    monkeypatch.setattr(readback, "raw_bytes", mutate_after_copy)
++    with pytest.raises(ValueError, match="resident tensor mutated during second pass"):
++        compare(weights)
++
++
+ def test_sub_bf16_difference_outside_previous_seventeen_samples(weights):
+     tensor = weights[1]["model.embed_tokens.weight"]
+     index = next(i for i in range(tensor.numel()) if i not in {j * (tensor.numel() - 1) // 16 for j in range(17)})

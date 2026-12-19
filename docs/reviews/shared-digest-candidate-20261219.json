@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "kind": "native_shared_digest_candidate_review",
+  "status": "accepted_inactive_cpu_source_candidate",
+  "date": "2026-12-19",
+  "native_base_commit": "2198155f5e3e4fb9a28d822bcbfa19f8ac834304",
+  "native_commit": "57b5f048adf8bb3095e8194108df8a01fb9bf4ef",
+  "native_tree": "bbcb39f673cabc17775ac1aaedd9658a921311f3",
+  "candidate_pin": "../../integrations/prime-rl/SHARED_DIGEST_CANDIDATE_PIN.json",
+  "opus": {
+    "model": "Opus 5.5",
+    "reasoning_effort": "high",
+    "completed": true,
+    "scope": "Reviewed frozen baseline source and tests; recommended sharing the duplicate expected/resident SHA stream. This was a design review before implementation, not a review of the final candidate tree.",
+    "disposition": "Adopted only the duplicate-digest change. Retained every source manifest boundary, byte comparison, source hash and second resident pass.",
+    "receipt_sha256": "8e6bb4f2eed7565e4b6f10a5cc431007d23a825005ab08066095881ad1f45963",
+    "review_sha256": "769bddc7653ff6bc010edbc44386f23b24a603caf15b32a742ff0d8a007e0de2"
+  },
+  "independent_implementation_review": {
+    "native_cpu_tests_passed": 92,
+    "additional_cpu_cases_passed": 29,
+    "checks": [
+      "Exact baseline/new report and raw-read equality, including mixed BF16/FP32 sources, vocabulary padding and broadcast STABLE metadata.",
+      "Complete independent resident digests; exactly one FP32 population of SHA input removed.",
+      "Source/STABLE mutation, early and late unversioned resident changes, second-pass version mutation, signed zero and nonfinite values still fail.",
+      "Existing test functions unchanged; source change confined to the duplicate first-pass digest."
+    ],
+    "receipt_sha256": "56da517ed30abf2fa00bde07bcddefd4772a8567381669bd385034c64f65c576",
+    "evidence_manifest_sha256": "0bcca64c3b619db00de52feb7ca0c15503cc590b8bb7c6f63bb7155c3837e3dc"
+  },
+  "reconstruction": {
+    "base_tree": "6d57be7c615ead9509e92ca3d51ba8d64ac0da20",
+    "patch_sha256": "378bb7a733999a4a2d727f3bb0a8a279a982f25ef6f425cdab0fed7611e4765f",
+    "reconstructed_tree": "bbcb39f673cabc17775ac1aaedd9658a921311f3",
+    "exact_match": true
+  },
+  "active_runtime_commit_unchanged": "2198155f5e3e4fb9a28d822bcbfa19f8ac834304",
+  "default_enabled": false,
+  "runtime_speedup_measured": false,
+  "gpu_qualified": false,
+  "release_qualified": false,
+  "raw_evidence_retained_privately": true
+}
