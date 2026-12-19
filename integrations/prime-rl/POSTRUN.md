@@ -160,6 +160,10 @@ or native scientific selectors. File pins contain SHA256 and byte counts;
 source roots contain complete relative inventories, including symlink targets
 confined to fully inventoried roots. Conflicting input pins are rejected.
 
+`controller_environment` configures the Slurm client and accepts only the
+execution backend's scheduler-related settings. Python startup and offline
+settings belong in the CLI process environment or explicit worker prefix.
+
 Evaluation choices remain a JSON argv list of existing native flags:
 `--source`, `--candidate`, `--round-id`, `--subset-items` and `--seed`, each once.
 The source resolves relative to that options file. The service supplies model,
