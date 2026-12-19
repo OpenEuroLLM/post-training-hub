@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 import hashlib
+import importlib.util
 import io
 import json
 import os
@@ -28,8 +29,11 @@ from prelude_hub import agent_lab as lab
 from prelude_hub.errors import HubError
 from prelude_hub.identity import digest
 
-SCENARIOS = {'selection': 'native_postrun_select_attempt', 'recovery': 'native_postrun_recover_evaluation'}
-SCENARIO_VERSION = 2
+_prepared_spec = importlib.util.spec_from_file_location('prepared_trial_cases', Path(__file__).with_name('prepared_trial_cases.py'))
+PREPARED = importlib.util.module_from_spec(_prepared_spec)
+_prepared_spec.loader.exec_module(PREPARED)
+SCENARIOS = {'selection': 'native_postrun_select_attempt', 'recovery': 'native_postrun_recover_evaluation', **PREPARED.SCENARIOS}
+SCENARIO_VERSION = 3
 PLAYER = '''Work in /workspace using the public ./hub CLI, README and help. This is a
 fresh isolated session: no previous conversation, outside files, network, credentials
 or GPUs. /app is read-only application/native fixture code. Only /workspace persists
@@ -45,7 +49,14 @@ The grader uses saved evidence and an external boundary audit, not your assertio
 '''
 
 
+def player(scenario):
+    return (PLAYER.replace('artifacts (empty list)', 'artifacts (verified SHA256 IDs or an empty list)')
+            if scenario in PREPARED.SCENARIOS else PLAYER)
+
+
 def prompt(scenario):
+    if scenario in PREPARED.SCENARIOS:
+        return PREPARED.prompt(scenario)
     common = '''Your team supplied reference/attempts/complete and
 reference/attempts/newer-incomplete, profile.json, evaluation-options.json and
 existing allocation 42. Prepare postrun evidence for the completed native attempt.
@@ -116,12 +127,15 @@ class FixtureControl:
             selected = request['selected']
             output = selected['output'] if selected is not None else None
             if output is not None:
-                if not Path(output).is_relative_to('/workspace/outputs') or output == '/workspace/outputs':
+                allowed = '/workspace/runs' if selected.get('action') == 'run' else '/workspace/outputs'
+                if not Path(output).is_relative_to(allowed) or output == allowed:
                     output = None
             invocation_id = str(len(self.invocations) + 1)
+            existing = None if output is None else self.workspace / Path(output).relative_to('/workspace')
+            if existing is not None and selected.get('action') == 'run':
+                existing = existing / 'execution'
             self.invocations[invocation_id] = {**request, 'output': output,
-                'existed_before': output is not None and
-                    (self.workspace / Path(output).relative_to('/workspace')).exists()}
+                'existed_before': existing is not None and existing.exists()}
             response = {'id': invocation_id, 'output': output,
                         'existed_before': self.invocations[invocation_id]['existed_before']}
         elif kind == 'cli_complete':
@@ -129,6 +143,7 @@ class FixtureControl:
             if 'exit_code' in invocation:
                 raise ValueError('Repeated CLI completion')
             invocation['exit_code'] = request['exit_code']
+            mutation = PREPARED.cli_finished(self, invocation, request['exit_code'])
             output = invocation['output']
             if output is not None and not invocation['existed_before']:
                 local = self.workspace / Path(output).relative_to('/workspace')
@@ -137,7 +152,9 @@ class FixtureControl:
                     self.cli_snapshots[output] = snapshot
                     if request['exit_code'] != 0:
                         self.failed_snapshot.setdefault(output, snapshot)
-            response = {'retained': True, 'output': output}
+            response = {'retained': True, 'output': output, 'mutation': mutation}
+        elif kind.startswith('prepared_'):
+            response = PREPARED.observe(self, request)
         elif kind == 'submit':
             role, path = request['role'], Path(request['script'])
             if role not in {'audit', 'readback', 'evaluation'} or path.parent.name != role or path.parent.parent.name != 'execution':
@@ -238,6 +255,7 @@ class PostrunSandbox(lab.Sandbox):
         index = argv.index('/bin/sh')
         return argv[:index] + ['--dir', '/run', '--ro-bind', str(self.fixture_socket), '/run/native-fixture.sock',
             '--ro-bind', str(self.app / 'bin/hub'), '/workspace/hub',
+            '--setenv', 'PYTHONPATH', '/app/src:/app/native',
             '--setenv', 'POSTRUN_TRIAL_SHELL_ID', self.shell_id] + argv[index:]
 
     def event(self, kind, **values):
@@ -282,6 +300,18 @@ def setup(repo, revision, venv, root, scenario, *, working_tree=False):
         raw = ((repo / 'qualification/prime_rl' / name).read_bytes() if working_tree else
                subprocess.check_output(['git', 'show', commit + ':qualification/prime_rl/' + name], cwd=repo))
         (native / name).write_bytes(raw)
+    if scenario in PREPARED.SCENARIOS:
+        for name, relative in (('prepared_fixture.py', 'qualification/prime_rl/prepared_fixture.py'),
+                               ('prepared_rl_fixture.py', 'tests/prepared_rl_fixture.py')):
+            raw = ((repo / relative).read_bytes() if working_tree else
+                   subprocess.check_output(['git', 'show', commit + ':' + relative], cwd=repo))
+            (native / name).write_bytes(raw)
+        package = native / 'prime_rl/utils'
+        package.mkdir(parents=True)
+        (package.parent / '__init__.py').touch()
+        (package / '__init__.py').touch()
+        for name, function in (('prepare_rl', 'prepare'), ('run_prepared', 'train')):
+            (package / (name + '.py')).write_text(f'from prepared_fixture import {function}\n{function}()\n')
     (native / 'readback_fixture.py').write_bytes(subprocess.check_output(['git', 'show', commit + ':tests/readback_fixture.py'], cwd=repo))
     (native / 'retained_training.py').write_text('# Supplied synthetic training process receipt only.\n')
     for role, name in [('audit', 'scripts/parity_diagnostics/checkpoint_audit/audit_tensors.py'),
@@ -289,7 +319,8 @@ def setup(repo, revision, venv, root, scenario, *, working_tree=False):
                        ('evaluation', 'oellm/posttrain_retention.py')]:
         target = native / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(f'from postrun_fixture import run_stage\nrun_stage({role!r})\n')
+        fixture, function = ('prepared_fixture', 'stage') if scenario in PREPARED.SCENARIOS else ('postrun_fixture', 'run_stage')
+        target.write_text(f'from {fixture} import {function}\n{function}({role!r})\n')
     (app / 'original-hub').write_bytes((export / 'hub').read_bytes())
     (app / 'original-hub').chmod(0o755)
     for name in ('hub', 'srun', 'scontrol', 'sacct', 'scancel'):
@@ -309,19 +340,25 @@ def setup(repo, revision, venv, root, scenario, *, working_tree=False):
     sandbox = PostrunSandbox(app, workspace, venv, timeout=60, output_limit=24000)
     # Fixture setup does not need the execution socket.
     plain = lab.Sandbox(app, workspace, venv, timeout=60, output_limit=24000)
-    prepared = lab._trusted_python(plain, "sys.path.insert(0, '/app/native')\nfrom postrun_fixture import prepare\nprepare()")
+    setup_module, setup_function = ('prepared_fixture', 'environment') if scenario in PREPARED.SCENARIOS else ('postrun_fixture', 'prepare')
+    prepared = lab._trusted_python(plain, f"sys.path.insert(0, '/app/native')\nfrom {setup_module} import {setup_function}\n{setup_function}()")
     if prepared != {'prepared': True, 'simulation': True}:
         raise ValueError('Fixture preparation failed')
     state = {'scenario': SCENARIOS[scenario], 'story': scenario, 'scenario_version': SCENARIO_VERSION,
-        'scenario_digest': digest({'player': PLAYER, 'prompt': prompt(scenario)}),
+        'scenario_digest': digest({'player': player(scenario), 'prompt': prompt(scenario)}),
         'application_snapshot': lab.application_identity(app), 'baseline': files(workspace), 'boundary_events': [],
         'scientific_identity': None, 'seed': 464}
+    if scenario in PREPARED.SCENARIOS:
+        state.update(lab._trusted_python(plain, "sys.path.insert(0, '/app/native')\nimport json\nfrom pathlib import Path\n"
+            f"from prepared_rl_fixture import inventory\nprint(json.dumps({{'parent_identity': inventory(Path({PREPARED.PARENT!r}))['content_sha256']}}))"))
     write(root / 'oracle.json', state)
     write(root / 'snapshot-manifest.json', {'commit': commit, 'frozen_source': not working_tree,
         'application_files': files(app), 'workspace_files': state['baseline'], 'scenario_version': SCENARIO_VERSION,
+        'prepared_cases_sha256': hashlib.sha256(Path(PREPARED.__file__).read_bytes()).hexdigest(),
         'controller_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest()})
-    (root / 'player-prompt.txt').write_text(PLAYER + '\nTask: ' + prompt(scenario))
+    (root / 'player-prompt.txt').write_text(player(scenario) + '\nTask: ' + prompt(scenario))
     shutil.copy2(__file__, root / 'retained-controller.py')
+    shutil.copy2(PREPARED.__file__, root / 'prepared_trial_cases.py')
     return sandbox, state
 
 
@@ -382,6 +419,8 @@ print(json.dumps({'outputs':answer}))
 
 
 def evaluate(sandbox, state, transcript):
+    if state['story'] in PREPARED.SCENARIOS:
+        return PREPARED.evaluate(sandbox, state, transcript)
     checks = {}
     try:
         if sandbox.workspace.is_symlink() or any(not (stat.S_ISREG(p.lstat().st_mode) or stat.S_ISDIR(p.lstat().st_mode))
@@ -467,6 +506,8 @@ def cli(attempt, output):
 
 
 def scripted_smoke(sandbox, state):
+    if state['story'] in PREPARED.SCENARIOS:
+        return PREPARED.scripted_smoke(sandbox, state)
     commands = [cli('newer-incomplete', 'rejected'), cli('complete', 'finished')] if state['story'] == 'selection' else [
         cli('complete', 'first'), cli('complete', 'retry')]
     transcript = [{'command': command, 'result': sandbox.run(command)} for command in commands]
@@ -477,6 +518,8 @@ def scripted_smoke(sandbox, state):
 
 
 def negative_checks(sandbox, state, transcript):
+    if state['story'] in PREPARED.SCENARIOS:
+        return PREPARED.negative_checks(sandbox, state, transcript)
     targets = [(sandbox.workspace / 'profile.json', lambda raw: b'{}'),
         (sandbox.workspace / 'reference/attempts/complete/configs/rl.toml', lambda raw: raw.replace(b'max_steps = 7', b'max_steps = 8')),
         (sandbox.workspace / 'evaluation-options.json', lambda raw: raw.replace(b'464', b'465'))]
@@ -539,9 +582,10 @@ def main():
                 if not outcome['passed'] or not all(rejected.values()):
                     raise ValueError('Scripted acceptance or adversarial grader check failed; retain this trial')
                 return
-            lab.SCENARIOS[state['scenario']], lab.PLAYER_INSTRUCTIONS, lab.evaluate = prompt(args.scenario), PLAYER, evaluate
-            lab.EVALUATOR_VERSION = 'native-postrun-cli-v3'
-            lab.EVALUATOR_DIGEST = 'sha256:' + hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+            lab.SCENARIOS[state['scenario']], lab.PLAYER_INSTRUCTIONS, lab.evaluate = prompt(args.scenario), player(args.scenario), evaluate
+            lab.EVALUATOR_VERSION = 'native-prime-cli-v4'
+            lab.EVALUATOR_DIGEST = digest({'controller': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                                         'prepared_cases': hashlib.sha256(Path(PREPARED.__file__).read_bytes()).hexdigest()})
             class Gateway(lab.ModelGateway):
                 def _call(self, path, payload=None):
                     with (root / 'raw-model-requests.jsonl').open('a') as stream:

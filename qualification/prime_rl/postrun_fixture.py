@@ -91,18 +91,20 @@ def option(name):
     return sys.argv[sys.argv.index(name) + 1]
 
 
-def run_stage(role):
+def run_stage(role, observation=None):
     from postrun_boundary import event
-    observation = event('native', role=role, step=os.environ['SLURM_STEP_ID'])
+    observation = event('native', role=role, step=os.environ['SLURM_STEP_ID']) if observation is None else observation
     output = Path(option('--output'))
     if role == 'audit':
         config = Path(option('--config'))
         export = Path(option('--export'))
         stream = '{"fixture": true}\n'
+        import tomllib
+        updates = tomllib.loads(config.read_text())['trainer']['max_steps']
         save(output / 'report.json', {'status': 'passed', 'failed_tensors': [],
             'config_sha256': bytes_digest(config.read_bytes())[7:], 'all_saved_model_tensors_have_optimizer_state': True,
             'classification': 'UNQUALIFIED_DIAGNOSTIC', 'release_eligible': False, 'descendant_reuse_allowed': False,
-            'optimizer_counters': {'expected_updates': 7, 'all_optimizer_counters_equal': 7,
+            'optimizer_counters': {'expected_updates': updates, 'all_optimizer_counters_equal': updates,
                 'all_declared_optimizer_parameters_covered': True},
             'hf_export_files': inventory(export, True), 'checkpoint_files': inventory(Path(option('--checkpoint')), True),
             'tensor_records_sha256': bytes_digest(stream.encode())[7:]})

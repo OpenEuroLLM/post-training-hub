@@ -35,11 +35,15 @@ def main():
                 options, rest = normalized(args)
                 parsed = parser().parse_args(options + (rest or ['--help']))
             if parsed.command == 'prime-rl' and parsed.action == 'postrun':
-                selected = {'attempt': str((parsed.workspace / parsed.path).resolve()),
+                selected = {'action': 'postrun', 'attempt': str((parsed.workspace / parsed.path).resolve()),
                             'output': str((parsed.workspace / parsed.output).resolve()),
                             'bindings': str((parsed.workspace / parsed.bindings).resolve()),
                             'evaluation_options': str((parsed.workspace / parsed.evaluation_options).resolve()),
                             'allocation': parsed.allocation}
+            elif parsed.command == 'prime-rl' and parsed.action == 'run':
+                prepared = str((parsed.workspace / parsed.path).resolve())
+                selected = {'action': 'run', 'attempt': prepared, 'output': prepared,
+                            'bindings': str((parsed.workspace / parsed.bindings).resolve()), 'allocation': parsed.allocation}
         except (SystemExit, HubError):
             pass
         invocation = event('cli_start', argv=args, cwd=os.getcwd(),

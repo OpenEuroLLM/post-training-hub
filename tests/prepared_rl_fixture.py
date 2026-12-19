@@ -32,14 +32,15 @@ def save(path, value):
     path.write_text(json.dumps(value))
 
 
-def emit(prepared, source):
+def emit(prepared, source, *, fault=None, observation_status="observed_sampler_to_trainer_token_flow"):
     prepared, source = Path(prepared), Path(source)
     config = tomllib.loads((prepared / "rl.effective.toml").read_text())
     handoff = json.loads((prepared / "handoff.json").read_text())
     parent = json.loads((prepared / "parent.json").read_text())
     if inventory(Path(parent["directory"])) != parent:
         raise ValueError("Parent changed after preparation")
-    fault = json.loads((source / "fault.json").read_text())
+    if fault is None:
+        fault = json.loads((source / "fault.json").read_text())
     steps = config["trainer"]["max_steps"]
     checkpoint, export = (
         prepared / f"run/checkpoints/step_{steps}/trainer",
@@ -55,7 +56,7 @@ def emit(prepared, source):
     (observations / "rank0.jsonl").write_text('{"simulation": true}\n')
     observation = {
         "weight_update_consistency": "request_drain",
-        "status": "observed_sampler_to_trainer_token_flow",
+        "status": observation_status,
         "request_consistency": {
             "terminal_closure_receipt": "a" * 64,
             "terminal_acknowledgement_receipt": "b" * 64,

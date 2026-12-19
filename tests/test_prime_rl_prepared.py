@@ -25,7 +25,7 @@ from test_prime_rl_postrun_entrypoint import (
 )
 
 
-def bundle(tmp_path, *, steps=3, dtype="bfloat16", fault=False):
+def bundle(tmp_path, *, steps=3, dtype="bfloat16", fault=False, observation_status="observed_sampler_to_trainer_token_flow"):
     tmp_path.mkdir(parents=True, exist_ok=True)
     old = diagnostic_fixture.__wrapped__(tmp_path)
     prepared = tmp_path / "prepared"
@@ -75,7 +75,7 @@ name = "{parent}"
         (directory / "__init__.py").touch()
     module.write_text(
         "from pathlib import Path\nimport sys\nfrom prepared_rl_fixture import emit\n"
-        "emit(sys.argv[1], Path(__file__).resolve().parents[2])\n"
+        f"emit(sys.argv[1], Path(__file__).resolve().parents[2], observation_status={observation_status!r})\n"
     )
     save(native / "fault.json", fault)
     # The native audit/evaluator shims emit the same contracts as existing tests.
@@ -299,23 +299,14 @@ def test_completed_parent_manifest_is_portable_after_parent_is_retired(prepared)
 
 
 @pytest.mark.parametrize("status", ["inconclusive_no_observed_trainer_reload", "unknown"])
-def test_ordinary_completion_retains_known_no_reload_observation_without_qualification(prepared, status):
-    from prepared_rl_fixture import pin
-
-    run(prepared)
-    root = prepared["prepared"]
-    report = json.loads((root / "run-completion.json").read_text())
-    report["observation"]["status"] = status
-    lifecycle = json.loads((root / "run-lifecycle.json").read_text())
-    lifecycle["observation"] = report["observation"]
-    save(root / "run-lifecycle.json", lifecycle)
-    report["lifecycle"] = pin(root / "run-lifecycle.json")
-    save(root / "run-completion.json", report)
+def test_ordinary_completion_retains_known_no_reload_observation_without_qualification(tmp_path, status):
+    prepared = bundle(tmp_path, observation_status=status)
     if status == "unknown":
         with pytest.raises(HubError, match="request-drain terminal closure"):
-            postrun(prepared)
+            run(prepared)
         assert not prepared["output"].exists()
     else:
+        run(prepared)
         result = postrun(prepared)
         assert result["training_observation_status"] == status
         assert result["qualification"] == "unassessed"
