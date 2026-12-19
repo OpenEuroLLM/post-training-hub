@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "kind": "tensorwave_fp32_final_cpu_preflight",
+  "status": "passed",
+  "native_commit": "2198155f5e3e4fb9a28d822bcbfa19f8ac834304",
+  "native_tree": "6d57be7c615ead9509e92ca3d51ba8d64ac0da20",
+  "source_files_verified": 2333,
+  "git_submodules": 4,
+  "packages": {
+    "pydantic": "2.13.4",
+    "safetensors": "0.8.0",
+    "torch": "2.11.0+rocm7.2",
+    "transformers": "5.14.1",
+    "triton": "3.6.0",
+    "vllm": "0.26.0+rocm722",
+    "flash_attn": "2.8.3.post1"
+  },
+  "runtime_source_files_verified": 15,
+  "asset_refresh": {
+    "files_verified": 37,
+    "receipt_sha256": "2f9aeaa3ba9e40b513a9676e78c3494cdd2dc01df48a572377b7ee9fc3de63bd",
+    "image_sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+    "dependency_overlay_sha256": "594928d9a44b2e6f24e7d45c1477de56324d3d7080bf6495878e1f38f351322d"
+  },
+  "native_config_sha256": "0522f5253919c01da701253a76a371f1807c479d25181fca2684cf79df0e4a61",
+  "source_manifest_sha256": "03b4ed9961b281c3c3e74323126e7d96e1901c988fe5344e5d4cc6b255fb6d84",
+  "runtime_receipt_sha256": "e00096dd5747a992b269966b57f80031d774a13b1de5e4710519672e590c897d",
+  "native_rewards": {
+    "status": "passed",
+    "rows": 4,
+    "arrow_roundtrip_exact": true,
+    "dataset_eligibility": "experiment_only",
+    "heldout_evaluation": false,
+    "receipt_sha256": "8013d8565102df0bdb0e0255b1f70a714fd6f362f244a07482c17b1160897b26"
+  },
+  "transport_archive_sha256": "9dfc27771afd87ef568da9f2cd17e4119c2e8114edfb287c0c16e79f7168d143",
+  "transport_members_verified": 10,
+  "scope": "Actual frozen TensorWave container with accelerator visibility explicitly empty. Complete native source/submodule inventory, retained framework-source hashes, package versions, effective configuration, selected input/reward checks.",
+  "gpu_execution": false,
+  "allocation_requested": false,
+  "lumi_access": false,
+  "independently_audited": true,
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "remaining": [
+    "Full-model trainer/sampler parity at unchanged limits",
+    "Ordinary seven-update RL with shutdown, final audit/readback and retention evaluation"
+  ],
+  "independent_review_sha256": "4f5b7b735eabb2891bbc7283e947ae9473f755b025f6e5c80df92fc03dc68cd8",
+  "independent_audit_checks": 11,
+  "evidence_limits": [
+    "The first verifier imports six core modules; a separate supplemental packet preflight imports the standalone sampler producer.",
+    "Generated reward files have producer hashes; their 14 payload files were not copied into this compact collection.",
+    "Original reward receipt includes historical static pending notes; original bytes are preserved.",
+    "No GPU computation is represented by this CPU receipt. Later GPU work has separate evidence."
+  ],
+  "supplemental_packet_cpu": {
+    "status": "passed",
+    "sampler_producer_imported": true,
+    "report_sha256": "141eca6559095d529d45b834565d93f4d83e39613cf3e7872f5eb03b05b0b6dc",
+    "collection_sha256": "66281b1d5f7729871974a6da59f0b242f8eea4ff0a8b993744821144aa255806",
+    "scope": "Actual frozen-container CPU imports, package versions and configuration; no model, arithmetic or GPU execution."
+  }
+}

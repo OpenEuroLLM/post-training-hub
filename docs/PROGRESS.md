@@ -4,6 +4,8 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+The assembled native `2198155` now passes its own [frozen TensorWave CPU preflight](../qualification/prime_rl/tensorwave/fp32-final-cpu-20261219.json): 2,333 source/submodule files, 15 runtime source pins, native configuration and real four-row reward checks. Eleven independent audit checks passed. A separate actual-container CPU check also imports the final sampler producer. The reviewed [native evaluator timeout extension](../integrations/oellm-eval/RETENTION_TIMEOUT.md) preserves task identities and failed-process semantics; GPU evaluation remains pending.
+
 A required final sampler-readback stage now connects FP32 postrun checkpoint
 audit to evaluation through the existing execution port. Its local subprocess
 and fake-Slurm tests reject wrong source/generation, altered tensor records,
@@ -11,7 +13,7 @@ stale or broken journals, incomplete cleanup and missing FP32 stage inputs.
 All 100 focused tests pass with full statement and branch coverage of the postrun
 module. Independent review also passed a 16-case native-producer/Hub-consumer
 workflow and found a corrected path-containment bug. The assembled native suite
-passes 536 CPU checks. Native GPU execution remains pending; evaluator runtime
+passes 536 CPU checks. Full-model GPU qualification remains pending; evaluator runtime
 verification and diagnostic restrictions are unchanged.
 
 **LUMI is paused at Jonathan's request.** Allocation 24608588 was cancelled
@@ -35,8 +37,8 @@ The [frozen TensorWave CPU preflight](../qualification/prime_rl/tensorwave/fp32-
 passed at native `6d3c9f2`: all 2,330 native/submodule files, retained framework
 source hashes, package versions, effective configuration and real rewards on
 four selected rows. Fresh hashes matched 37 model, data and runtime assets.
-No GPU allocation was used. Later native producer/arithmetic changes still
-need their own actual-runtime checks.
+No GPU allocation was used. The later `2198155` source now has the separate CPU receipt above; GPU
+checks remain separate.
 
 A separately named [native FP32 reference candidate](../integrations/prime-rl/FP32_REFERENCE.md)
 now passes 408 combined CPU checks. It keeps BF16 defaults, requires compatible
