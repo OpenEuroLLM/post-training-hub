@@ -185,6 +185,12 @@ appends the native owner command. Images, read-only overlays, host executables
 and source trees need retained pins. The inner interpreter is checked inside its
 own namespace; a host binary at the same path is not a substitute.
 
+Singularity/Apptainer prefixes must include exactly one explicit fresh home bind:
+`--home {stage_directory}/runtime/home:/CONTAINER_HOME`. Its source must be the
+stage's fresh home; choose an absolute container destination. The bootstrap
+checks actual HOME/cache/tmp values against the resolved bindings and requires
+user site-packages to be disabled before Python startup.
+
 The adapter creates fresh `runtime/home`, `runtime/cache` and `runtime/tmp` below
 each stage directory. Container binds and explicit cache settings must preserve
 that separation. A short container bind such as
@@ -195,6 +201,10 @@ The adapter does not install dependencies or change native TOML.
 
 The inner bootstrap checks the interpreter and native import origins, including
 parent packages and the checkpoint auditor's sibling helper. It compares each
+Prime-RL origin with the decision's selected source; the evaluator must resolve
+to one unambiguous retained owner tree. A different pinned checkout is not an
+interchangeable owner. Native exceptions retain their original traceback and
+exit behavior. The bootstrap compares each
 forwarded scheduler/device variable with its own original value. It does not
 equate physical ROCr indices with logical HIP indices: `ROCR_VISIBLE_DEVICES=5`
 and `HIP_VISIBLE_DEVICES=0` can be a valid pair. Device UUID identity remains

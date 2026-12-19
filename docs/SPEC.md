@@ -1091,7 +1091,13 @@ the native result and these proofs by content; missing or changed proof blocks i
 
 Fresh home/cache/tmp paths remain fresh after applying container binds. Retain
 explicit offline dependency-cache choices, and support short container tmp/RPC
-aliases without limiting host path length. Runtime wrappers cannot replace
+aliases without limiting host path length. Container execution requires an
+explicit fresh home bind; verify actual inner HOME/cache/tmp and disabled user
+site-packages, not only the requested environment. Prime imports must come from
+the selected decision source and evaluator imports from one unambiguous retained
+owner. Reject different pinned owners before their package initializers run.
+Preserve native exception tracebacks and script/module import semantics.
+Runtime wrappers cannot replace
 scheduler/device bindings; compare the same variable across the boundary without
 conflating ROCr's physical mask with HIP's logical mask. Runtime-input/source
 verification is not device UUID, loaded-model or numerical verification. CPU

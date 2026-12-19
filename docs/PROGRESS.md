@@ -16,12 +16,13 @@ result below belongs to the underlying service, not this CLI. [Neon authored the
 human guide](reviews/postrun-cli-neon-20261219.json); detailed bindings remain in
 the integration reference.
 
-The [runtime review](reviews/postrun-runtime-20261219.json) resolved four
-independently reproduced failures, then Opus identified further work on effective
-container HOME/cache checks, native error tracebacks and exact owner imports.
-Those corrections are in progress. The sandbox grader now seals outputs at each
-actual CLI completion; its independent retest rejects both reported receipt
-rewrites. Fresh Terra/Luna workflow trials remain pending a frozen final candidate.
+The [runtime review](reviews/postrun-runtime-20261219.json) now passes 29 focused
+checks after the independent and Opus findings were corrected. The integrated
+CPU suite passes all **376 tests**, with full statement and branch coverage of
+the CLI, assembly, runtime adapter and postrun service. Opus's final source recheck
+is pending. The sandbox grader seals outputs at each actual CLI completion; its
+24 independent checks reject the reported receipt rewrites and launcher bypasses.
+Fresh Terra/Luna workflow trials and actual runtime qualification remain separate.
 
 The preceding [progress review](reviews/postrun-stage-progress-20261219.json)
 passed 119 focused tests with full module coverage and 12 independent cases,

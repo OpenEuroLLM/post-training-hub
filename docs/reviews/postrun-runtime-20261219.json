@@ -3,7 +3,7 @@
   "kind": "native_postrun_runtime_review",
   "date_utc": "2026-12-19",
   "reviewed_source": "9b6cf8d1260f8c6e0cf6a933169114980547d0ec",
-  "status": "changes_requested_before_actual_runtime_qualification",
+  "status": "accepted_independent_cpu_scope_final_opus_recheck_pending",
   "independent_review": {
     "checks_passed": 13,
     "selected_author_compatibility_checks_passed": 2,
@@ -25,14 +25,14 @@
     "review_sha256": "2e0d092fd2afb786026e0f369ec762666a9f6d70f5d924bc006c08d1832d73e7"
   },
   "opus_disposition": {
-    "F1": "Fix in progress: require fresh container home and verify effective inner HOME/cache/tmp environment; disable user site before interpreter startup.",
-    "F2": "Fix in progress: preserve native owner exceptions/tracebacks rather than catch them as adapter input errors.",
+    "F1": "Corrected and independently checked: require fresh container home and verify effective inner HOME/cache/tmp environment; disable user site before interpreter startup.",
+    "F2": "Corrected and independently checked: preserve native owner exceptions/tracebacks rather than catch them as adapter input errors.",
     "F3": "Not reproduced: the existing SlurmAllocationBackend._control explicitly forces TZ=UTC. Two subprocess checks under Helsinki/Chicago parent timezones pass; no timezone implementation change required.",
-    "F4": "Fix in progress: bind Prime import origins to the decision source and require an unambiguous retained evaluator owner.",
-    "F5": "Fix in progress: preserve native sys.path[0] and remove the runtime adapter directory from native import search.",
-    "F6": "Fix in progress: retain failure reason and receipts for malformed runtime proof records.",
+    "F4": "Corrected and independently checked: bind Prime import origins to the decision source and require an unambiguous retained evaluator owner.",
+    "F5": "Corrected and independently checked: preserve native sys.path[0] and remove the runtime adapter directory from native import search.",
+    "F6": "Corrected and independently checked: retain failure reason and receipts for malformed runtime proof records.",
     "F7": "Existing P02/P03 contract deliberately retains the native evaluator field without promotion or reinterpretation. Current pinned evaluator emits false; no Hub verification or release claim follows.",
-    "F8": "Fix in progress: bind shared dependency-cache allowance to an actual offline UV invocation."
+    "F8": "Corrected and independently checked: bind shared dependency-cache allowance to an actual offline UV invocation."
   },
   "original_incomplete_opus_request": {
     "retained": true,
@@ -56,5 +56,35 @@
     "trial_correction_junit_sha256": "4f009c37605e1f44421e51e7976db13936b5ab3f0bd7d9bc909b6d042851ad96",
     "combined_failed_receipt_sha256": "2b0ac7fde8da339fbe6047959445b5aa2321847c255c5ea8ebbbd413e1c08ab2",
     "scope": "Separate focused runs; no single all-pass integrated suite claimed yet."
+  },
+  "corrected_source": "24e9ffade52e78500688aa9d4999f773ad71e019",
+  "correction_independent_review": {
+    "checks_passed": 29,
+    "independently_written": 27,
+    "selected_author_checks": 2,
+    "receipt_sha256": "e69f7ac81e86c7e7ca901e69fae66832e054c12e77a87570b3a9a18f92654b61"
+  },
+  "correction_cpu": {
+    "candidate": "24e9ffade52e78500688aa9d4999f773ad71e019",
+    "tests_passed": 376,
+    "statements": 935,
+    "covered_statements": 935,
+    "branches": 236,
+    "covered_branches": 236,
+    "modules": [
+      "prelude_hub.native_cli",
+      "prelude_hub.prime_rl_postrun_entrypoint",
+      "prelude_hub.prime_rl_postrun_runtime",
+      "prelude_hub.prime_rl_postrun"
+    ],
+    "receipt_sha256": "e3d572f699cd3af5a2e0ea03da206cfa296f9b43cd6b90cd42e39419645047b0",
+    "ruff": "passed"
+  },
+  "fixture_grader_review": {
+    "candidate": "375b3a3",
+    "independent_checks_passed": 24,
+    "receipt_sha256": "b9268491470a1880e418858c8180ad8d6a9d3715ab14d8b1bf02cfa722863d63",
+    "runtime_source_review_separate": true,
+    "actor_trials": "not_yet_run"
   }
 }
