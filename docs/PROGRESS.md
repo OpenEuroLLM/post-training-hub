@@ -8,6 +8,12 @@ The [full Prelude FP32 parity probe](../qualification/prime_rl/tensorwave/fp32-p
 
 The assembled native `2198155` now passes its own [frozen TensorWave CPU preflight](../qualification/prime_rl/tensorwave/fp32-final-cpu-20261219.json): 2,333 source/submodule files, 15 runtime source pins, native configuration and real four-row reward checks. Eleven independent audit checks passed. A separate actual-container CPU check also imports the final sampler producer. The reviewed [native evaluator timeout extension](../integrations/oellm-eval/RETENTION_TIMEOUT.md) preserves task identities and failed-process semantics. Its [actual-container CPU preflight](../qualification/prime_rl/tensorwave/fp32-evaluator-cpu-20261219.json) now reproduces all 64 retained likelihood requests with exact dependency/source pins and an explicit interpreter; GPU evaluation remains pending.
 
+Fresh [Terra and Luna decision trials](reviews/fp32-startup-decision-20261219.json)
+each pass 28/28 checks on the distinction between scoped FP32 parity and incomplete
+ordinary RL. Independent review verified fresh histories, sandbox isolation and
+the original grades. Two minor Luna wording observations remain recorded. These
+are assisted evidence-reading trials, not complete workflow acceptance.
+
 A required final sampler-readback stage now connects FP32 postrun checkpoint
 audit to evaluation through the existing execution port. Its local subprocess
 and fake-Slurm tests reject wrong source/generation, altered tensor records,
