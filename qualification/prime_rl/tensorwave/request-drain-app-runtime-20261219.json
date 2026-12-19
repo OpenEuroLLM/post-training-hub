@@ -63,9 +63,10 @@
     "differing_token_positions": 520,
     "matched_prefix_mean_abs_logprob_delta": 0.00030105434663114494,
     "matched_prefix_max_abs_logprob_delta": 0.0028727054595947266,
-    "cold_cached_tokens": 0,
+    "cold_cached_tokens": null,
     "warm_cached_tokens": 112,
-    "interpretation": "The same checkpoint produced different cold/warm free-generation trajectories before any reload. This does not establish a reload fault or caching as the sole numerical cause. Cold/cold and warm/warm controls remain pending."
+    "interpretation": "The same checkpoint produced different cold/warm free-generation trajectories before any reload. This does not establish a reload fault or caching as the sole numerical cause. Cold/cold and warm/warm controls remain pending.",
+    "cache_count_evidence": "Initial response has prompt_tokens_details: null; the original decoder treated it as zero. Its raw cache count was not captured. The repeat explicitly reports 112 cached tokens."
   },
   "evidence": {
     "packet_sha256": "d90604b31c9d71f67d2fe6685bc1f4acbc2072f86203c4a5051a69f47c9af3cd",
@@ -73,7 +74,8 @@
     "raw_archive_sha256": "ca1dddd4598c95c1f8dd9062d0fb70b9456a8b5bada156fb8ea48ce8f56c8280",
     "role_sha256": "197456e372b306c4b2997d1912deb50bafc9c2ded41c65666e839559535f9cce",
     "result_sha256": "595ec05230ce22eee809e797b39920f08251c1fbf68e90fdae12fc1937a1ef09",
-    "independent_audit_sha256": "bf278ee44f2398ec795ae7545889200cc74f4ccb408fdf5c4b07821caefcd9d6"
+    "independent_audit_sha256": "bf278ee44f2398ec795ae7545889200cc74f4ccb408fdf5c4b07821caefcd9d6",
+    "cache_count_correction_sha256": "d72bf649e80764c6388c81e18b6ab1f5a3e4de3dbc012f24790a85c02a9b7325"
   },
   "cleanup": {
     "scheduler_state": "FAILED",
