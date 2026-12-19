@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "kind": "connected_sft_parent_fp32_smoke",
+  "date_utc": "2026-12-19",
+  "status": "passed_bounded_numerical_smoke_with_forced_teardown_caveat",
+  "scope": "Actual Prelude 9B FP32 trainer/sampler smoke from the released parent to the retained four-update SFT export on TensorWave. Ordinary RL and postrun are separate pending gates.",
+  "simulation": false,
+  "hub_commit": "ef4382066a1a2c4305aaa7858ae4897494b083c3",
+  "native_commit": "e17d962d3cbc5c0ddb789415fb3b93dae160540c",
+  "parents": {
+    "A": {
+      "role": "released Prelude v0.1",
+      "weights_sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847",
+      "storage_dtype": "BF16"
+    },
+    "B": {
+      "role": "retained four-update SFT continuation export selected as the new RL parent",
+      "weights_sha256": "a8f4ac8771a85f52dfd2a778cff817c7b43e252c706df236ae3bf42c6c1a8596",
+      "storage_dtype": "BF16"
+    }
+  },
+  "runtime": {
+    "site": "TensorWave",
+    "nodes": 1,
+    "hardware": "AMD Instinct MI325X",
+    "trainer_devices": 4,
+    "sampler_devices": 1,
+    "compute_dtype": "FP32",
+    "context_tokens": 2048,
+    "trainer": "HF eager FSDP, CP1/EP1; fresh process and zero-learning-rate update after each captured forward.",
+    "sampler": "Preserved HF operations with Triton attention; one sampler with serialized asynchronous A-to-B-to-B reloads.",
+    "container_sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+    "packages": {
+      "torch": "2.11.0+rocm7.2",
+      "transformers": "5.14.1",
+      "vllm": "0.26.0+rocm722",
+      "triton": "3.6.0",
+      "tokenizers": "0.22.2"
+    }
+  },
+  "numerical_gate": {
+    "status": "passed",
+    "cases": [
+      "english",
+      "finnish",
+      "math",
+      "code"
+    ],
+    "scored_tokens": 356,
+    "maximum_absolute_logprob_difference": 0.00017833709716796875,
+    "all_phases_cases_engine_pairs_and_pooled_groups_passed": true,
+    "phase_metrics": {
+      "fixed": {
+        "tokens": 114,
+        "mean_abs_delta": 9.559799524906434e-06,
+        "p99_abs_delta": 5.7220458984375e-05,
+        "max_abs_delta": 9.72747802734375e-05,
+        "mean_pointwise_k3_fp64": 1.4730736150433352e-10
+      },
+      "reloaded": {
+        "tokens": 114,
+        "mean_abs_delta": 9.865170189489921e-06,
+        "p99_abs_delta": 6.449222564697266e-05,
+        "max_abs_delta": 7.43865966796875e-05,
+        "mean_pointwise_k3_fp64": 1.440756153738454e-10
+      },
+      "rollout": {
+        "tokens": 128,
+        "mean_abs_delta": 6.1995954538929254e-06,
+        "p99_abs_delta": 5.1021575927734375e-05,
+        "max_abs_delta": 0.00017833709716796875,
+        "mean_sampled_action_k3_fp64": 1.9520206103577983e-10
+      }
+    },
+    "reload_changed_score_tokens": 96,
+    "limits": {
+      "mean_absolute_delta": 0.0001,
+      "p99_absolute_delta": 0.001,
+      "maximum_absolute_delta": 0.005,
+      "mode_specific_mean_k3_fp64": 5e-07
+    },
+    "policy_sha256": "0430070cbd9b9785805cba41244563d79d4a29997ec693cdd132d5f56f417828",
+    "policy_scope": "Premeasurement engineering tripwires, unchanged after capture. With these short cases p99 equals maximum; k3 is descriptive, not exact distribution KL or an independent guarantee.",
+    "preregistration_scope": "Reviewed exclusive receipt precedes native capture; journal creation times are not independently attested."
+  },
+  "independent_review": {
+    "checks_passed": 1335,
+    "collected_files_verified": 288,
+    "collector_exit_code": 0,
+    "checker_exit_code": 0,
+    "method": "Recreated bundle and checker report, recomputed scalar metrics from retained token journals, and joined source/input pins, native process receipts and scheduler completion.",
+    "remote_execution_authenticated": false,
+    "reviewer_site_access": false
+  },
+  "terminal_and_cleanup": {
+    "step": "69516.1",
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "ended_at_utc": "2026-12-19T23:27:42+00:00",
+    "process_tracking": "cgroup",
+    "native_supervised_process_exits": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "caveat": "After captures and trainer completion, vLLM received SIGTERM and performed abort teardown with timeout zero. Its process manager force-killed one remaining child; EngineDeadError and a leaked-semaphore warning followed. Parent exit zero does not establish graceful shutdown.",
+    "graceful_shutdown_qualified": false,
+    "fresh_residue_probe": {
+      "time_utc": "2026-12-19T23:37:46.513053+00:00",
+      "gpu_process_records_reported": 0,
+      "known_former_process_ids_checked": 5,
+      "known_former_process_ids_present": 0,
+      "listener_ports_checked": 2,
+      "listener_ports_available": 2,
+      "scope": "Root-owned follow-up observation on the same allocation; does not enumerate every historical descendant."
+    },
+    "retained_observer_history": "The first residue observer failed with a quoting SyntaxError. Fresh corrected probes passed; the failed attempt remains retained."
+  },
+  "evidence": {
+    "scalar_review": {
+      "sha256": "aad24f6844e33e90a4509d1a5aa9346d1e97fad278d6fb78deef31487a592993",
+      "bytes": 84251
+    },
+    "shutdown_review": {
+      "sha256": "2a7380642d63fccca5f13ebf38cb36590a39f7fdbe6778390a68d37a2a277ba5",
+      "bytes": 3650
+    },
+    "residue_review": {
+      "sha256": "f295394753d6ab6e3ba2cbb53943e43a7f1a9a68be5fbb5b82ab0d38b641756f",
+      "bytes": 1169
+    },
+    "residue_probe": {
+      "sha256": "f3e4cfa5202b6c190c1f681138b1b20f0c249b9c8c0c11d221b02dda96de27df",
+      "bytes": 1195
+    },
+    "collection_manifest": {
+      "sha256": "7b57efbcebac77fc022d9beac834d4375c693f130a6b6d2072145dfbfb1cfefd",
+      "bytes": 127562
+    },
+    "checker_report": {
+      "sha256": "71dbefa8967cac9941a2f5d397e8db2ee2438ba049ccd2dc5ec37cad98e13ff5",
+      "bytes": 166321
+    },
+    "preregistration": {
+      "sha256": "7e97b2075e24b583db5ebe838071737afc37d40df330f5ee9d38c0f6d1cd9762",
+      "bytes": 5059
+    },
+    "runtime_binding": {
+      "sha256": "cfff587c63203582e629d48e588e9128198b61156d7f219710505ed8fece551c",
+      "bytes": 9638
+    },
+    "prepared_plan": {
+      "sha256": "a77dd6de1baebf15d3a580bad9da8b6bd7d2accad3f2d39d5a7a28793b15bbde",
+      "bytes": 604138
+    },
+    "effective_configs": {
+      "sha256": "25398ad918e1c99f41ceab8753c5a0b3aed765f76cf212d041b6ec29064d8c4d",
+      "bytes": 14596
+    },
+    "cpu_gate_review": {
+      "sha256": "8f5c8ef0b1f3600296b384aad3422dc6fccb164e33d510d806669ad37431c2da",
+      "bytes": 24115
+    },
+    "prior_bound_input_review": {
+      "sha256": "0db45895ecf9224809c3c7520a91ca7b7074e5221d0b2e1adce7c1c5008fa059",
+      "bytes": 5967
+    }
+  },
+  "collection_scope": "The initial bulk transfer timed out and remains retained. The complete 288-file gate packet was verified; model/broadcast weights, hidden tensor payloads and runtime caches remain on site. This is a scalar/token-journal audit, not a full hidden-activation or raw-trace audit.",
+  "consumer_contract": "PT-13 remains open: this SFT export requires supervise annotations for HF assistant masks. The smoke supplies explicit token IDs/masks; ordinary Prime-RL uses sampled-completion masks. No template or parent artifact was altered.",
+  "remaining": {
+    "ordinary_prepared_rl": "pending",
+    "postrun_audit_readback_evaluation": "pending",
+    "request_drain_lifecycle": "not_qualified_by_async_smoke",
+    "release_eligible": false,
+    "descendant_reuse_qualified": false,
+    "bf16_failures_changed": false,
+    "lumi_paused": true
+  },
+  "limits": [
+    "No qualification of 64K RL, sustained training, optimizer continuity, sharded trainer broadcast, model quality, release, or another runtime.",
+    "Historical CPU and GPU results retain their own source identities; this record does not rewrite earlier failures."
+  ],
+  "related_records": [
+    "sft-parent-semantics-20261219.json",
+    "../UPSTREAM_GAPS.md",
+    "prepared-run-integration-20261219.json",
+    "../qualifications/ef43820.json"
+  ]
+}
