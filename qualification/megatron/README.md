@@ -28,6 +28,7 @@ This short 512-token control verifies execution behavior; it is not a steady-sta
 - [AUDIT.md](AUDIT.md) — local log verification and the exact restart boundary while LUMI is paused
 - [RESULTS.md](RESULTS.md) — LUMI run outcomes, TRL timing/memory details, and the native GEMM blocker
 - [COMPARISON.md](COMPARISON.md) — scientific choices and comparison contract
+- [GRADIENTS.md](GRADIENTS.md) — two-rank CPU normalization check and deliberate scaling failures
 - [RUNTIME.md](RUNTIME.md) — commands and environment setup for the next allocation
 - [REVIEW.md](REVIEW.md) — independent review outcomes
 - [provenance.json](provenance.json) — exact versions, commits, and artifact hashes

@@ -1,0 +1,29 @@
+{
+  "requested_model": "Claude-Opus-5-5",
+  "effort": "high",
+  "returned_model": "claude-opus-5-5",
+  "stop_reason": "end_turn",
+  "complete": true,
+  "elapsed_seconds": 65.02306649181992,
+  "snapshot_sha256": "466f9a9d1fc35bcd1069a537477c30780f7052584df444fccdecd69422b96c33",
+  "request_sha256": "6bf308948a393d2910e8bd32cf398739fbc69564623fc108c24ca5fe117918db",
+  "response_sha256": "0cfe8abee1d366bbc1016744c1a8b49037c4635ebe015140260658a08cebf81b",
+  "review_sha256": "2f4370e586c0caf7822062cc4ec02e1900ff404ca6658b536722a02b88f50607",
+  "usage": {
+    "input_tokens": 12228,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 6640,
+    "output_tokens_details": {
+      "thinking_tokens": 4950
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard"
+  },
+  "site_calls": false
+}

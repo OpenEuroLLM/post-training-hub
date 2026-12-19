@@ -72,6 +72,14 @@ rank, with input/label equality independently checked. Native training reached
 backward but failed in its TE weight-gradient GEMM before an update, so native
 distributed gradient normalization is not qualified.
 
+The later [two-rank CPU gradient check](GRADIENTS.md) executes the pinned native
+loss/schedule/finalizer and TRL loss functions with a toy model and explicit Gloo
+collective adapters. Global-token modes match every gradient element and the first
+SGD update; mean-of-means, two erroneous DP scaling controls and ignored native
+masking fail against that objective and match their own analytic controls. This closes
+the scalar-only check's mathematical gap without qualifying native GPU collectives,
+Trainer/Accelerate backward, ZeRO or pipeline/context parallelism.
+
 The [proposed control](proposed-control.json) fixes AdamW betas/epsilon, constant
 LR, clipping and zero weight decay in both engines. Liger starts disabled.
 Megatron's native argument validation selects BF16 parameters with FP32 main
