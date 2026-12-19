@@ -490,6 +490,25 @@ def test_outer_runtime_can_be_executed_with_plain_python_and_fresh_inputs(
         runtime.execute(args)
 
 
+@pytest.mark.parametrize("key", [
+    "APPTAINER_BIND", "APPTAINER_BINDPATH", "APPTAINER_HOME", "APPTAINER_MOUNT",
+    "SINGULARITY_BIND", "SINGULARITY_BINDPATH", "SINGULARITY_HOME", "SINGULARITY_MOUNT",
+    "APPTAINERENV_HOME", "SINGULARITYENV_HOME",
+])
+@pytest.mark.parametrize("value", ["", "/shared:/home"])
+def test_inherited_container_mount_settings_fail_before_runtime_execution(bound_runtime, tmp_path, monkeypatch, key, value):
+    args, _, directory = stage_case(bound_runtime, "audit", tmp_path, monkeypatch)
+    (directory / "runtime/launch.json").unlink()
+    (directory / "runtime").rmdir()
+    args.inside = False
+    args.argv = ["--", sys.executable, "-B", *args.argv[1:]]
+    monkeypatch.setenv(key, value)
+    monkeypatch.setattr(runtime.subprocess, "run", lambda *args, **kwargs: pytest.fail("runtime must not launch"))
+    with pytest.raises(ValueError, match="Inherited container home/mount"):
+        runtime.execute(args)
+    assert not (directory / "runtime/launch.json").exists()
+
+
 def test_standalone_runtime_main_keeps_native_nonzero_exit(bound_runtime, tmp_path, monkeypatch):
     import runpy
 
@@ -667,12 +686,46 @@ def test_parent_mounts_fresh_child_mounts_and_assignment_paths_stay_supported(bo
               "--bind", ",".join([
                   f"{tmp_path / 'shared_silo'}:{tmp_path / 'shared_silo'}",
                   f"{fresh / 'tmp'}:/hub-tmp", f"{fresh / 'tmp/worker'}:/hub-tmp/worker",
-                  f"{fresh / 'cache/hf'}:{fresh / 'cache/huggingface/data'}",
+                  f"{fresh / 'cache/huggingface/data'}:{fresh / 'cache/huggingface/data'}",
               ]), str(image), "env", "TMPDIR=/hub-tmp", "DATA=/some/apptainer",
               "OTHER=/some/singularity", sys.executable]
     manifest = {"pins": bound_runtime["profile"]["pinned_files"], "source_roots": bound_runtime["profile"]["source_roots"]}
     expected = runtime._runtime_files(prefix, sys.executable, manifest, directory)
     assert expected["TMPDIR"] == "/hub-tmp" and expected["HOME"] == "/home/fixture"
+
+
+@pytest.mark.parametrize("alias", ["home", "cache", "tmp"])
+@pytest.mark.parametrize("consistent", [False, True])
+@pytest.mark.parametrize("normalized", [False, True])
+def test_ancestor_mounts_must_preserve_the_corresponding_fresh_host_path(bound_runtime, tmp_path, alias, consistent, normalized):
+    container, _, image, _ = fake_container(bound_runtime, tmp_path)
+    directory = tmp_path / "stage"
+    fresh = directory / "runtime"
+    parent = tmp_path / "container-alias"
+    target = parent / "padding/.." if normalized else parent
+    parent_source = fresh if consistent else tmp_path / "shared"
+    home_target = parent / "home" if alias == "home" else tmp_path / "separate-home-alias"
+    prefix = [str(container), "exec", "--home", f"{fresh / 'home'}:{home_target}",
+              "--bind", f"{fresh / alias}:{parent / alias},{parent_source}:{target}",
+              str(image), sys.executable]
+    manifest = {"pins": bound_runtime["profile"]["pinned_files"], "source_roots": bound_runtime["profile"]["source_roots"]}
+    if consistent:
+        assert runtime._runtime_files(prefix, sys.executable, manifest, directory)["HOME"] == str(home_target)
+    else:
+        with pytest.raises(ValueError, match="ancestor bind shadows"):
+            runtime._runtime_files(prefix, sys.executable, manifest, directory)
+
+
+def test_nonfresh_parent_alias_is_allowed_only_when_its_mapping_is_truthful(bound_runtime, tmp_path):
+    container, _, image, _ = fake_container(bound_runtime, tmp_path)
+    directory = tmp_path / "stage"
+    fresh = directory / "runtime"
+    parent = tmp_path / "container-alias"
+    prefix = [str(container), "exec", "--home", f"{fresh / 'home'}:{parent / 'runtime/home'}",
+              "--bind", f"{fresh / 'cache'}:{parent / 'runtime/cache'},{directory}:{parent}",
+              str(image), sys.executable]
+    manifest = {"pins": bound_runtime["profile"]["pinned_files"], "source_roots": bound_runtime["profile"]["source_roots"]}
+    assert runtime._runtime_files(prefix, sys.executable, manifest, directory)["HOME"] == str(parent / "runtime/home")
 
 
 def test_combined_result_explicitly_binds_every_runtime_proof(bound_runtime):

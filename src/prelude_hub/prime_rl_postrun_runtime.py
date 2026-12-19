@@ -2,7 +2,7 @@
 
 The outer process owns fresh scratch directories and forwards scheduler bindings.
 The inner bootstrap verifies the actual interpreter and owner source before the
-native command runs. This module is deliberately usable with plain ``python -S``.
+native command runs. This module deliberately depends only on the standard library.
 """
 import argparse
 import hashlib
@@ -161,16 +161,21 @@ def _runtime_files(prefix, interpreter, manifest, stage_directory):
 def _fresh_binds(binds, stage_directory):
     fresh = (Path(stage_directory) / "runtime").resolve()
     roots = [fresh / name for name in ("home", "cache", "tmp")]
-    protected = list(roots)
+    protected = [(root, root) for root in roots]
     for target, source in binds:
         source = source.resolve()
         if source.is_relative_to(fresh):
-            protected.append(target)
+            protected.append((target, source))
         else:
-            protected.extend(target / root.relative_to(source) for root in roots if root.is_relative_to(source))
+            protected.extend((target / root.relative_to(source), root) for root in roots if root.is_relative_to(source))
     for target, source in binds:
-        _need(not any(target.is_relative_to(root) for root in protected) or source.resolve().is_relative_to(fresh),
+        source = source.resolve()
+        _need(not any(target.is_relative_to(root) for root, _ in protected) or source.is_relative_to(fresh),
               "Container bind escapes this fresh stage's home/cache/tmp: " + str(target))
+        for root, origin in protected:
+            _need(source.is_relative_to(fresh) or not root.is_relative_to(target)
+                  or (source / root.relative_to(target)).resolve() == origin,
+                  "Container ancestor bind shadows a fresh runtime path: " + str(target))
 
 
 def _cache_environment(directory):
@@ -215,6 +220,9 @@ def _environment(stage, directory, inherited, simulation, *, expected_environmen
     for key in inherited:
         _need(not any(key == prefix + name for prefix in ("APPTAINERENV_", "SINGULARITYENV_") for name in (*_SELECTORS, "SLURM_JOB_ID", "SLURM_STEP_ID")),
               "Preconfigured container variables cannot replace scheduler visibility.")
+        _need(key not in {prefix + name for prefix in ("APPTAINER_", "SINGULARITY_") for name in ("BIND", "BINDPATH", "HOME", "MOUNT")}
+              and key not in {"APPTAINERENV_HOME", "SINGULARITYENV_HOME"},
+              "Inherited container home/mount settings are unsupported; declare explicit runtime bindings: " + key)
     environment = dict(inherited)
     dynamic = {key: value for key, value in inherited.items() if key.startswith("SLURM_") or key in _SELECTORS}
     if stage == "audit":
