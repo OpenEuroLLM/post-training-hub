@@ -14,9 +14,9 @@ import re
 from .config import parse_mapping
 from .campaign import REVISION, UPSTREAM
 from .errors import HubError
-from .identity import canonical_json, digest
+from .identity import bytes_digest, canonical_json, digest
 from .native_training import (
-    _finite_float, _invalid_constant, _inventory, _json, _json_stream, _path,
+    _finite_float, _invalid_constant, _inventory, _json_stream, _path,
     _receipt, _unique_pairs,
 )
 from .pinned_files import _safe_name, file_entry
@@ -55,15 +55,25 @@ def _pins(value):
               and re.fullmatch(r"sha256:[0-9a-f]{64}", pin["sha256"]) is not None)
 
 
-def _yaml(path):
+def _document(path, pin, *, yaml_file=False):
+    """Bind the bytes actually parsed, including a swap between separate reads."""
     with _json_stream(path) as stream:
-        return parse_mapping(stream.read().decode("utf-8"), "retained configuration")
+        raw = stream.read()
+    _need({"sha256": bytes_digest(raw), "bytes": len(raw)} == pin)
+    if yaml_file:
+        value = parse_mapping(raw.decode("utf-8"), "retained configuration")
+    else:
+        value = json.loads(raw, object_pairs_hook=_unique_pairs,
+                           parse_float=_finite_float, parse_constant=_invalid_constant)
+    _need(isinstance(value, dict))
+    canonical_json(value)
+    return value
 
 
 def _controls(root):
     report_path = root / "report.json"
     report_pin = file_entry(report_path)
-    report = _json(report_path)
+    report = _document(report_path, report_pin)
     _identity(report, "collection_id")
     _need(type(report.get("schema_version")) is int and report["schema_version"] == 2
           and report.get("kind") == "native_training_collection"
@@ -72,15 +82,15 @@ def _controls(root):
     _pins(pins)
     selected = {}
 
-    def read(name, reader):
+    def read(name, *, yaml_file=False):
         _need(name in pins)
         path = _path(root / name)
         _need(file_entry(path) == pins[name])
-        result = reader(path)
+        result = _document(path, pins[name], yaml_file=yaml_file)
         selected[name] = pins[name]
         return result
 
-    manifest = read("handoff/manifest.json", _json)
+    manifest = read("handoff/manifest.json")
     _identity(manifest, "handoff_id")
     _need(type(manifest.get("schema_version")) is int and manifest["schema_version"] in (1, 2)
           and manifest.get("kind") == "native_campaign_handoff"
@@ -92,22 +102,24 @@ def _controls(root):
     _pins(manifest["files"])
     for name in ("config.yaml", "command.json"):
         _need(pins.get("handoff/" + name) == manifest["files"].get(name))
-    submitted = read("handoff/config.yaml", _yaml)
-    command = read("handoff/command.json", _json)
+    submitted = read("handoff/config.yaml", yaml_file=True)
+    command = read("handoff/command.json")
     _need(canonical_json(submitted) == canonical_json(report["submitted_configuration"]))
     nodes, devices = submitted["slurm"]["num_nodes"], submitted["slurm"]["gpus_per_node"]
     _need(type(nodes) is int and nodes > 0 and type(devices) is int and devices > 0
           and type(command.get("nodes")) is int and command["nodes"] == nodes
           and type(command.get("gpus_per_node")) is int and command["gpus_per_node"] == devices)
     if "native/config.yaml" in pins:
-        _need(canonical_json(read("native/config.yaml", _yaml))
+        _need(canonical_json(read("native/config.yaml", yaml_file=True))
               == canonical_json(report["native_frozen_configuration"]))
     else:
         _need(report["native_frozen_configuration"] is None)
     process = None
     if "execution/process-result.json" in pins:
-        process = read("execution/process-result.json", lambda p: _receipt(
-            p, Path(report["run_directory"]), manifest["handoff_id"]))
+        pinned_process = read("execution/process-result.json")
+        process = _receipt(root / "execution/process-result.json",
+                           Path(report["run_directory"]), manifest["handoff_id"])
+        _need(canonical_json(process) == canonical_json(pinned_process))
     _need(canonical_json(process) == canonical_json(report["execution"]))
     _need(manifest.get("simulation") is None or type(manifest["simulation"]) is bool)
     simulation = True if manifest.get("simulation") is True else (

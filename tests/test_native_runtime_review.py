@@ -478,3 +478,39 @@ def test_real_collector_output_supports_missing_observation_workflow(streamed_pr
     assert result['status'] == 'observations_incomplete'
     assert result['observed_ranks'] == []
     assert 'terminal_scheduler_binding_missing' in code_set(result)
+
+
+@pytest.mark.parametrize('name', ['report.json', 'handoff/manifest.json', 'handoff/config.yaml',
+    'handoff/command.json', 'execution/process-result.json'])
+def test_consumed_control_bytes_are_pinned_despite_reverted_swap(retained, monkeypatch, name):
+    from contextlib import contextmanager
+    original = review._json_stream
+    target = retained / name
+    saved = target.read_bytes()
+    @contextmanager
+    def swapped(path):
+        if path == target:
+            # Stable while read, then restored: before/after content checks alone
+            # miss this swap. Even equivalent whitespace must fail its byte pin.
+            target.write_bytes(saved + b' ')
+            try:
+                with original(path) as stream:
+                    yield stream
+            finally:
+                target.write_bytes(saved)
+        else:
+            with original(path) as stream:
+                yield stream
+    monkeypatch.setattr(review, '_json_stream', swapped)
+    with pytest.raises(HubError):
+        review.review_collection(retained)
+    assert target.read_bytes() == saved
+
+
+def test_receipt_validator_cannot_substitute_a_different_document(retained, monkeypatch):
+    original = review._receipt
+    def substituted(*args):
+        return {**original(*args), 'exit_code': 1}
+    monkeypatch.setattr(review, '_receipt', substituted)
+    with pytest.raises(HubError):
+        review.review_collection(retained)
