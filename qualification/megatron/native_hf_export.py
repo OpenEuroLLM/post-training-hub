@@ -40,6 +40,52 @@ def tokenizer_inputs(loader, checkpoint):
     return {"config": settings, "inputs": files}
 
 
+def bind_embedding_sharing(loader, checkpoint, hf_model, bridge, models):
+    """Supply Bridge's missing export metadata only after native/HF agreement.
+
+    The pinned MLM loader puts sharing on GPTModel, but its TransformerConfig
+    lacks the field read by Bridge's conversion task builder. This bridges that
+    metadata gap; it never reties weights or changes the model's own setting.
+    """
+    from megatron.core.utils import unwrap_model
+
+    saved_config, native_args = loader.load_model_config(str(checkpoint))
+    untied = getattr(native_args, "untie_embeddings_and_output_weights", None)
+    expected = json.loads((hf_model / "config.json").read_text()).get("tie_word_embeddings")
+    bridge_expected = getattr(bridge.hf_pretrained.config, "tie_word_embeddings", None)
+    if type(untied) is not bool or type(expected) is not bool or type(bridge_expected) is not bool:
+        raise ValueError("Native checkpoint and HF embedding sharing must be explicit booleans.")
+    if (not untied) is not expected or bridge_expected is not expected:
+        raise ValueError("Native checkpoint and HF embedding sharing disagree.")
+    field = "share_embeddings_and_output_weights"
+    if hasattr(saved_config, field) and getattr(saved_config, field) is not expected:
+        raise ValueError("Saved native config embedding sharing disagrees.")
+    unwrapped = unwrap_model(models)
+    if not isinstance(unwrapped, list) or not unwrapped:
+        raise ValueError("Native loader must return a nonempty list of model chunks.")
+    chunks = []
+    for model in unwrapped:
+        config = getattr(model, "config", None)
+        if config is None or getattr(model, field, None) is not expected:
+            raise ValueError("Loaded native model embedding sharing is missing or disagrees.")
+        present = hasattr(config, field)
+        if present and getattr(config, field) is not expected:
+            raise ValueError("Loaded native config embedding sharing disagrees.")
+        chunks.append({"model_shares_embeddings": expected, "config_field_was_present": present})
+    # Validate every chunk before supplying any missing metadata.
+    for model in unwrapped:
+        if not hasattr(model.config, field):
+            setattr(model.config, field, expected)
+    return {
+        "checkpoint_untie_embeddings_and_output_weights": untied,
+        "hf_tie_word_embeddings": expected,
+        "bridge_tie_word_embeddings": bridge_expected,
+        "share_embeddings_and_output_weights": expected,
+        "chunks": chunks,
+        "scope": "Validated export metadata only; no weight tying or model-setting changes.",
+    }
+
+
 def export(args):
     sys.path[:0] = [str(args.megatron), str(args.bridge / "src")]
     import torch
@@ -91,6 +137,9 @@ def export(args):
                 "pipeline_dtype": torch.bfloat16,
             },
         )
+        embedding_sharing = bind_embedding_sharing(
+            model_load_save, args.checkpoint, args.hf_model, bridge, models
+        )
         bridge.save_hf_pretrained(models, args.output, strict=True)
         if tokenizer_inputs(model_load_save, args.checkpoint) != tokenizer:
             raise ValueError("Native tokenizer inputs changed during export.")
@@ -103,6 +152,7 @@ def export(args):
                 "module_origins": {name: str(path) for name, path in origins.items()},
                 "runtime": runtime,
                 "tokenizer": tokenizer,
+                "embedding_sharing": embedding_sharing,
             },
             indent=2,
         )

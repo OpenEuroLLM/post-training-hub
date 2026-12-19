@@ -19,7 +19,8 @@ import trained_checkpoint_readback as probe
 
 def model(root, value=1.0, *, dtype=torch.bfloat16, vocab=4, extra=None):
     root.mkdir(parents=True, exist_ok=True)
-    config = {"model_type": "llama", "vocab_size": vocab, "dtype": "bfloat16", "rms_norm_eps": 1e-6}
+    config = {"model_type": "llama", "vocab_size": vocab, "dtype": "bfloat16", "rms_norm_eps": 1e-6,
+              "tie_word_embeddings": False}
     probe.write_json(root / "config.json", config)
     weights = {
         name: torch.full((vocab, 2), value, dtype=dtype)
@@ -188,26 +189,30 @@ def test_two_fresh_native_workers_with_framework_shims(args, monkeypatch, declar
         args.megatron
         / "torch.py": "from types import SimpleNamespace\nbfloat16 = 'bfloat16'\n__version__='simulation'\nversion=SimpleNamespace(hip=None,cuda=None)\ncuda = SimpleNamespace(device_count=lambda: 1,get_device_name=lambda _: 'CPU framework shim')\n",
         args.megatron / "megatron/core/__init__.py": "# explicit framework shim\n",
+        args.megatron / "megatron/core/utils.py": "def unwrap_model(models): return models\n",
         args.bridge / "src/megatron/bridge/__init__.py": (
-            "import json, os, shutil\nfrom pathlib import Path\n"
+            "import json, os, shutil\nfrom pathlib import Path\nfrom types import SimpleNamespace\n"
             "class AutoBridge:\n"
+            " hf_pretrained=SimpleNamespace(config=SimpleNamespace(tie_word_embeddings=False))\n"
             " @classmethod\n"
             " def from_hf_pretrained(cls, *a, **kw): return cls()\n"
             " def save_hf_pretrained(self, models, output, strict):\n"
-            "  assert strict and models['model_type'] == 'gpt'\n"
+            "  assert strict and models[0].load_record['model_type'] == 'gpt'\n"
+            "  assert models[0].config.share_embeddings_and_output_weights is False\n"
             "  shutil.copytree(os.environ['TEST_TRAINED_FIXTURE'], output)\n"
-            "  Path(output).parent.joinpath('shim-load.json').write_text(json.dumps(models))\n"
+            "  Path(output).parent.joinpath('shim-load.json').write_text(json.dumps(models[0].load_record))\n"
         ),
         args.bridge / "src/megatron/bridge/training/model_load_save.py": (
-            "import os\nfrom contextlib import nullcontext\n"
+            "import os\nfrom contextlib import nullcontext\nfrom types import SimpleNamespace\n"
             "def temporary_distributed_context(backend):\n"
             " assert backend == 'nccl'\n return nullcontext()\n"
             "def load_megatron_model(checkpoint, **kwargs):\n"
             " assert kwargs['skip_temp_dist_context']\n"
-            " return dict(kwargs, checkpoint=checkpoint, pid=os.getpid(), simulation=True)\n"
+            " return [SimpleNamespace(config=SimpleNamespace(),share_embeddings_and_output_weights=False,\n"
+            "  load_record=dict(kwargs, checkpoint=checkpoint, pid=os.getpid(), simulation=True))]\n"
             "def load_model_config(checkpoint):\n"
             " from types import SimpleNamespace\n"
-            " return None,SimpleNamespace(tokenizer_model=os.environ['TEST_TRAINED_FIXTURE'])\n"
+            " return SimpleNamespace(),SimpleNamespace(tokenizer_model=os.environ['TEST_TRAINED_FIXTURE'],untie_embeddings_and_output_weights=True)\n"
         ),
         args.bridge / "src/megatron/bridge/training/mlm_compat/arguments.py": (
             "from dataclasses import dataclass\n"
@@ -877,6 +882,8 @@ def native_modules(args, monkeypatch):
     m = ModuleType("megatron")
     core = ModuleType("megatron.core")
     core.__file__ = str(args.megatron / "megatron/core/__init__.py")
+    utils = ModuleType("megatron.core.utils")
+    utils.unwrap_model = lambda models: models
     bridge = ModuleType("megatron.bridge")
     training = ModuleType("megatron.bridge.training")
     loader = ModuleType("megatron.bridge.training.model_load_save")
@@ -890,23 +897,28 @@ def native_modules(args, monkeypatch):
 
     def load(*pos, **kwargs):
         events.append(("load", pos, kwargs))
-        return "trained native model"
+        return [SimpleNamespace(config=SimpleNamespace(), share_embeddings_and_output_weights=False)]
 
     def save(models, output, **kwargs):
+        assert models[0].config.share_embeddings_and_output_weights is False
         events.append(("save", models, kwargs))
         output.mkdir()
 
     def from_hf(*pos, **kwargs):
         events.append(("from_hf", pos, kwargs))
-        return SimpleNamespace(save_hf_pretrained=save)
+        return SimpleNamespace(save_hf_pretrained=save,
+                               hf_pretrained=SimpleNamespace(config=SimpleNamespace(tie_word_embeddings=False)))
 
     loader.temporary_distributed_context = context
     loader.load_megatron_model = load
+    loader.load_model_config = lambda _: (
+        SimpleNamespace(), SimpleNamespace(untie_embeddings_and_output_weights=True)
+    )
     bridge.AutoBridge = SimpleNamespace(from_hf_pretrained=from_hf)
     m.core = core
     m.bridge = bridge
     training.model_load_save = loader
-    for module in (m, core, bridge, training, loader):
+    for module in (m, core, utils, bridge, training, loader):
         monkeypatch.setitem(sys.modules, module.__name__, module)
     monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
     monkeypatch.setattr(torch.cuda, "get_device_name", lambda _: "CPU framework shim")
@@ -937,10 +949,91 @@ def test_native_loader_contract(args, native_modules):
             "pipeline_dtype": torch.bfloat16,
         },
     }
-    assert events[3][1:] == ("trained native model", {"strict": True})
+    assert events[3][1][0].share_embeddings_and_output_weights is False
+    assert events[3][2] == {"strict": True}
     assert json.loads((args.output / "native-export.json").read_text())["checkpoint"] == str(
         args.checkpoint
     )
+
+
+def embedding_case(args, native_modules, tied=False):
+    _, _, loader = native_modules
+    saved = SimpleNamespace()
+    native_args = SimpleNamespace(untie_embeddings_and_output_weights=not tied)
+    loader.load_model_config = lambda _: (saved, native_args)
+    config = json.loads((args.hf_model / "config.json").read_text())
+    config["tie_word_embeddings"] = tied
+    probe.write_json(args.hf_model / "config.json", config)
+    bridge = SimpleNamespace(hf_pretrained=SimpleNamespace(config=SimpleNamespace(tie_word_embeddings=tied)))
+    models = [SimpleNamespace(config=SimpleNamespace(), share_embeddings_and_output_weights=tied)
+              for _ in range(2)]
+    return loader, saved, native_args, bridge, models
+
+
+@pytest.mark.parametrize("tied", [False, True])
+@pytest.mark.parametrize("present", [False, True])
+def test_embedding_sharing_preserves_explicit_native_hf_agreement(args, native_modules, tied, present):
+    loader, saved, _, bridge, models = embedding_case(args, native_modules, tied)
+    field = "share_embeddings_and_output_weights"
+    if present:
+        setattr(saved, field, tied)
+        for model in models:
+            setattr(model.config, field, tied)
+    sentinel_weights = [object(), object()]
+    for model, weights in zip(models, sentinel_weights):
+        model.weight = weights
+    record = worker.bind_embedding_sharing(loader, args.checkpoint, args.hf_model, bridge, models)
+    assert record["checkpoint_untie_embeddings_and_output_weights"] is not tied
+    assert record["hf_tie_word_embeddings"] is tied
+    assert record["bridge_tie_word_embeddings"] is tied
+    assert record[field] is tied
+    assert [chunk["config_field_was_present"] for chunk in record["chunks"]] == [present, present]
+    for model, weights in zip(models, sentinel_weights):
+        assert getattr(model, field) is tied and getattr(model.config, field) is tied
+        assert model.weight is weights
+
+
+@pytest.mark.parametrize("fault", [
+    "saved_args_missing", "saved_flag_missing", "saved_flag_integer", "saved_flag_conflict",
+    "hf_flag_missing", "hf_flag_integer", "bridge_flag_missing", "bridge_flag_integer", "bridge_conflict",
+    "saved_config_conflict", "saved_config_integer", "models_empty", "model_not_list",
+    "model_flag_missing", "model_flag_integer", "model_conflict", "model_config_missing",
+    "model_config_conflict", "model_config_integer",
+])
+def test_embedding_sharing_rejects_unknowns_and_conflicts_before_mutation(args, native_modules, fault):
+    loader, saved, native_args, bridge, models = embedding_case(args, native_modules)
+    field = "share_embeddings_and_output_weights"
+    if fault == "saved_args_missing":
+        loader.load_model_config = lambda _: (saved, None)
+    elif fault == "saved_flag_missing":
+        del native_args.untie_embeddings_and_output_weights
+    elif fault.startswith("saved_flag"):
+        native_args.untie_embeddings_and_output_weights = 1 if fault.endswith("integer") else False
+    elif fault.startswith("hf_flag"):
+        config = {} if fault.endswith("missing") else {"tie_word_embeddings": 0}
+        probe.write_json(args.hf_model / "config.json", config)
+    elif fault == "bridge_flag_missing":
+        del bridge.hf_pretrained.config.tie_word_embeddings
+    elif fault.startswith("bridge"):
+        bridge.hf_pretrained.config.tie_word_embeddings = 0 if fault.endswith("integer") else True
+    elif fault.startswith("saved_config"):
+        setattr(saved, field, 0 if fault.endswith("integer") else True)
+    elif fault == "models_empty":
+        models.clear()
+    elif fault == "model_not_list":
+        models = models[0]
+    elif fault == "model_flag_missing":
+        delattr(models[1], field)
+    elif fault in ("model_flag_integer", "model_conflict"):
+        setattr(models[1], field, 0 if fault.endswith("integer") else True)
+    elif fault == "model_config_missing":
+        del models[1].config
+    else:
+        setattr(models[1].config, field, 0 if fault.endswith("integer") else True)
+    with pytest.raises(ValueError):
+        worker.bind_embedding_sharing(loader, args.checkpoint, args.hf_model, bridge, models)
+    if isinstance(models, list) and models:
+        assert not hasattr(models[0].config, field)
 
 
 @pytest.mark.parametrize("fault", ["no_gpu", "two_gpu", "core_origin", "bridge_origin"])
