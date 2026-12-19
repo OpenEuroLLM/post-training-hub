@@ -1,0 +1,237 @@
+{
+  "schema_version": 1,
+  "kind": "matched_controls_and_trained_readback_review",
+  "date_utc": "2026-12-19",
+  "status": "scoped_source_reviews_and_cpu_checks_complete_gpu_qualification_separate",
+  "decision": "Corrective observation slice is fit for bounded bootstrap. No completed Opus review approves the full combined controls, latest readback and auditor.",
+  "revisions": {
+    "controls_before_correction": "ad2cce11efbbaf8b2901742e7001d89ade8c37a9",
+    "controls_corrected": "32bc5294ae44d67abc27f1816b5c7bbc2c9f8ca5",
+    "readback_approved_scope": "c0641d2c532eed4edd748af712d4c934d0a5467c",
+    "readback_producer_contract_update": "0851226c2ba8520a9b18dfa396eea1de8ea3b444",
+    "independent_auditor": "1e3b6c6c8a95bca6f5f7ee24c6f3a430dabfb5f2",
+    "assembled_cpu_and_gpu_driver": "705f9d268c45ac4af6b8d76dce39c899d0ec0648"
+  },
+  "review_protocol": {
+    "requested_model": "claude-opus-5-5",
+    "requested_effort": "high",
+    "fresh_conversations": true,
+    "tools_enabled": false,
+    "reviewer_executed_tests_or_site_calls": false,
+    "retention": "Exact requests, source packets, responses and receipts retained separately; hashes below identify them. Missing responses do not imply approval."
+  },
+  "reviews": [
+    {
+      "id": "opus-readback-01",
+      "revision": "a67d2eb5cd724af3c6940e8caaf0411963cbfe85",
+      "scope": "Full initial trained-readback source packet.",
+      "complete": false,
+      "returned_model": "claude-opus-5-5",
+      "finish_reason": "max_tokens",
+      "disposition": "Incomplete: response exhausted its token budget without a verdict. No acceptance.",
+      "hashes": {
+        "packet_sha256": "42244dd8c9fe7d061fe7431c7a6c5671d5c6747e9b90dbd41d1935fc5b271e41",
+        "request_sha256": "d49a3efeb41d9a82aaf7c5a3f99ef8673d1ec55e23fb044a5fe63df9bb16c4dc",
+        "response_sha256": "a0b9e85da9c8602ef369f46f79097e5359bd811943aea6dd2c2fbd7afad4434f",
+        "review_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+      },
+      "incomplete_reason": "max_tokens"
+    },
+    {
+      "id": "opus-readback-02",
+      "revision": "ec9e1ec9e012123fc9f27378238aed6a1aa22323",
+      "scope": "Trained-readback source and tests.",
+      "complete": true,
+      "returned_model": "claude-opus-5-5",
+      "finish_reason": "end_turn",
+      "disposition": "Changes required; five findings retained below.",
+      "hashes": {
+        "packet_sha256": "68e4ed4ed114150f833c9ec970292eda1d929ed55c04df9f0374a65a8ba9bb35",
+        "request_sha256": "0401ca08259ad04ed73ad9d43fa411a7162c9c6edf607a189e637d151b52667c",
+        "response_sha256": "e26df47263ac4f0fb28217f42a34ca796e3d5bb2cdaae3834b27d62fcf5ac10b",
+        "review_sha256": "feffa8124d22561fc95cf689f389657a25ccf18d0a400b4dbc5ab7b4b235fc17"
+      }
+    },
+    {
+      "id": "opus-readback-03",
+      "revision": "c0641d2c532eed4edd748af712d4c934d0a5467c",
+      "scope": "Corrective trained-readback source and tests.",
+      "complete": true,
+      "returned_model": "claude-opus-5-5",
+      "finish_reason": "end_turn",
+      "disposition": "Approved for bounded CPU-tested integration only. Later producer-contract changes are outside this approval.",
+      "hashes": {
+        "packet_sha256": "4fa22e3a53dd76ac266c554870b974881a82a7ec6794dd7df4da076dc530087c",
+        "request_sha256": "cd6d729af765586460eead728d1a6c55d7f483b15251c0b3d61ae29a3ba1172e",
+        "response_sha256": "846e678e4340b525a1c799a4a57b93cffdf1bf090030b15aa728f05fb79128ad",
+        "review_sha256": "49f3aa8f4de38034204e5b8ba3f986ebdec4ed913fd5b7210a4264f07a00cb2f"
+      }
+    },
+    {
+      "id": "opus-controls-01",
+      "revision": "ad2cce11efbbaf8b2901742e7001d89ade8c37a9",
+      "scope": "Initial matched-control implementation and tests.",
+      "complete": false,
+      "returned_model": null,
+      "finish_reason": null,
+      "disposition": "Transport disconnected without a response. No verdict.",
+      "hashes": {
+        "packet_sha256": "40cf23180699e3bd04cb275d550484dcca731140bf5672b8725cae741b8e6973",
+        "request_sha256": "b730e3d6be3c31cbd053dba2c202f034576116a47dfc7b114b2d5ac101a7cd0d"
+      },
+      "incomplete_reason": "RemoteDisconnected"
+    },
+    {
+      "id": "opus-controls-02",
+      "revision": "ad2cce11efbbaf8b2901742e7001d89ade8c37a9",
+      "scope": "Initial matched-control implementation with pinned API excerpts.",
+      "complete": true,
+      "returned_model": "claude-opus-5-5",
+      "finish_reason": "end_turn",
+      "disposition": "Changes required before bounded GPU bootstrap; five findings retained below.",
+      "hashes": {
+        "packet_sha256": "c526f2bc5312af26ca7467746b90b2b98c7da3c1abdb1f6380f8d8c3186d95f5",
+        "request_sha256": "c9c8a6fe785abb9e360e72e46ec046b77582c61758f8895e11f80a394ae61307",
+        "response_sha256": "9c2636c8280aa447c1ead3fd10211ece67988521cab59772f45d9188ded8100d",
+        "review_sha256": "c4cc8d3426f0e6c907d920d20f7c296521a30b0fd964d0658925e1d80ae1d4fa"
+      }
+    },
+    {
+      "id": "opus-combined-01",
+      "revision": null,
+      "scope": "Corrected controls, producer-contract readback and independent auditor.",
+      "complete": false,
+      "returned_model": null,
+      "finish_reason": null,
+      "disposition": "Streaming transport timed out without response events. No verdict.",
+      "hashes": {
+        "packet_sha256": "be11e9e5b9ff6e3f39492c13ebdcecf3875b1617016ba169f21dda0d2a6e6cf0",
+        "request_sha256": "97cb25e8cc10ff364427d174b4c56d1cf551a5b10de6cde34969374c2dd22e17"
+      },
+      "incomplete_reason": "TimeoutError"
+    },
+    {
+      "id": "opus-combined-02",
+      "revision": null,
+      "scope": "Smaller nonstreaming combined follow-up packet.",
+      "complete": false,
+      "returned_model": null,
+      "finish_reason": null,
+      "disposition": "Transport disconnected without a response. No verdict; broad retry loop stopped.",
+      "hashes": {
+        "packet_sha256": "db4eb88820f7b8b6a93cc71088e43b3114c5bb9d047384e294f4d94dee84952c",
+        "request_sha256": "e4bbbbde40cb1affbc37c9b629dd2e4cbc2993c80795ba7333ae714c5b1f7f0d"
+      },
+      "incomplete_reason": "RemoteDisconnected"
+    },
+    {
+      "id": "opus-focused-update-01",
+      "revision": "32bc5294ae44d67abc27f1816b5c7bbc2c9f8ca5",
+      "scope": "Nine exact functions: actual row, loss, rescaling, norm and timing observations. Completion, auditor and readback excluded.",
+      "complete": true,
+      "returned_model": "claude-opus-5-5",
+      "finish_reason": "end_turn",
+      "disposition": "Initially not approved: sole middle-PP empty-row hypothesis explicitly unverified. Other observations accepted within scope. Hypothesis subsequently withdrawn.",
+      "hashes": {
+        "packet_sha256": "c9bfe21bbd94cf524d570985a619feb1e801185a6ce2e880fa5124a0a00f48c4",
+        "request_sha256": "69850844ffb38169d953e75306832b587117b8f78d1fce491c55cbf00f1cc1d3",
+        "response_sha256": "d6bc0d81ad477ece41fdb235650ed1e9d85ad08c644440bb5861a73df56899d4",
+        "review_sha256": "fcac6be2c7766fd924d0d14aca487269863d5af37312506c4e24b274a01f7dda"
+      }
+    },
+    {
+      "id": "opus-pp4-disposition-01",
+      "revision": "32bc5294ae44d67abc27f1816b5c7bbc2c9f8ca5",
+      "scope": "Sole middle-PP hypothesis, complete pinned batch/dataset functions and actual control flags.",
+      "complete": true,
+      "returned_model": "claude-opus-5-5",
+      "finish_reason": "end_turn",
+      "disposition": "Blocker withdrawn: packed SFT fetches real rows on every TP0 rank. Keep all-rank expectations. Earlier nine-function corrective slice has no remaining identified blocker and is fit for bounded bootstrap; not full combined approval.",
+      "hashes": {
+        "packet_sha256": "5629268032ac859bf5c2758ac1eee6318cb92b4f6e4dfeb4db8a47efcc88548f",
+        "request_sha256": "b6a713851f486b2911f359ea9ec0eb3dd1a157f78ebc0cd9a6c850bdbeaec6b3",
+        "response_sha256": "7fde701f45a976cedb845dff55c9e45c9a9e0f36a192628afb8f2db8696d7139",
+        "review_sha256": "eb26f8f86d0bab7711b147274298cbf8b0dc625f53a29ccadf53e8d3e98aa79b"
+      }
+    }
+  ],
+  "readback_findings": {
+    "1_config_artifact_equality": "Resolved at c0641d2: compare full parsed configs and all non-safetensors artifacts except the per-export receipt. Tensor equality is separate; safetensors header metadata is not covered.",
+    "2_simulation_and_child_records": "Resolved at c0641d2: reject source-shadowed Torch in real mode; consume child checkpoint, source origin, runtime and simulation records; simulation remains permanent.",
+    "3_source_bundle_binding": "Accepted limited scope: declared revisions and observed bytes are checked; enclosing execution owns complete source-bundle/container verification. Training never imports Bridge, so a producer Bridge import is not required.",
+    "4_harness_immutability": "Resolved at c0641d2: probe, worker, verifier and provenance enter repeated mutation checks.",
+    "5_tokenizer_identity": "Resolved at c0641d2: inspect native tokenizer config and hash referenced local assets before/after each export; compare receipts across exports. This does not independently anchor the tokenizer to the parent release.",
+    "later_contract_change": "0851226 requires parent-conversion, layout, TE mode and all-rank trace bindings. It has CPU and independent integration evidence; c0641d2 Opus approval does not cover this delta.",
+    "nonblocking_limits": "Tokenizer external anchoring, machine-readable enclosing-verification requirement and interrupt-result retention remain follow-ups. Equal exports do not prove full native checkpoint consumption; forward parity, optimizer/RNG resume and release are outside scope."
+  },
+  "control_findings": {
+    "1_actual_rows": "Corrected at 32bc529: observe physical native dataset index and actual HF row ID every step instead of inferring identity from sampler modulo. CPU replay of pinned methods observed 256 fetches across 32 updates and two DP ranks and rejected a second-epoch permutation; this was not a full native/GPU import.",
+    "2_source_pins": "Corrected: require every relevant source pin exactly once, including native schedule/finalization and Transformers causal-loss/TRL utilities.",
+    "3_terminal_lineage": "Corrected: bind parent conversion, runtime mode, layout, world size and eight rank traces. Separate readback and stock-only auditor consume their respective contracts.",
+    "4_actual_normalization": "Corrected: diagnostic causal-loss denominator and factor-eight Trainer rescale are observed; loss-kwargs support and DeepSpeed DP8 postscaled averaging are required. No mapped-gradient parity claim.",
+    "5_finiteness_and_timing": "Corrected: every step checks finite norm after the timer; native loss/count/scaling checks also run after the timer. Timing text now states framework logging/metric and look-ahead differences. It does not claim identical metric costs.",
+    "middle_pp_hypothesis": "Withdrawn by Opus after pinned source review. With --packed-sft, TP1/PP4/DP2/CP1 and num_workers=0, every rank builds/fetches data before middle-stage THD boundary return. Empty middle-stage expectations would be incorrect.",
+    "collective_failure_watch": "Optional hardening remains: all-reduce a local failure flag to avoid peers waiting on an unmatched collective after one rank rejects. The enclosing execution still needs bounded failure handling.",
+    "runtime_watch_items": [
+      "Confirm per-rank iterator availability and four fetch/forward calls per update.",
+      "Confirm one scale_gradients callback per rank/update and retained TRL row-index column.",
+      "Verify actual native callback/API behavior, terminal execution and checkpoint readback; CPU fixtures do not establish these."
+    ]
+  },
+  "pinned_pp_source": {
+    "pretrain_gpt.py": "417187747164860754f95b3faa21bb1416bd78e92fc3a966b85a1733efb6a631",
+    "megatron/training/utils.py": "934b49bb9f2522516304367b5a2937217c72aff5a338da2c1631f79543861507",
+    "independent_source_review_sha256": "494dfb3e75f1a66822951e9e5231edc60b5fac20e4c21a09546498a6c8da0e1c"
+  },
+  "cpu_validation": {
+    "assembled_revision": "705f9d268c45ac4af6b8d76dce39c899d0ec0648",
+    "independent_root_tests_passed": 318,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "junit_sha256": "5028e3f64cd0c5a99b795a4c9a5b0bd8fa5284e10d7779462882f239bf7f7bb4",
+    "parts": {
+      "controls": {
+        "tests": 71,
+        "statements": 538,
+        "branches": 72,
+        "statement_and_branch_coverage_percent": 100
+      },
+      "readback": {
+        "tests": 121,
+        "statements": 264,
+        "branches": 118,
+        "statement_and_branch_coverage_percent": 100
+      },
+      "auditor": {
+        "tests": 126,
+        "statements": 337,
+        "branches": 100,
+        "statement_and_branch_coverage_percent": 100
+      }
+    },
+    "coverage_scope": "Part-level author suites; assembled 318 is an independent test run, not a new aggregate coverage claim.",
+    "auditor_independent_disposition": "Rejected unsupported fallback qualification, changed frozen native scientific flags, mismatched worker identity and changed timing scopes. Independent filesystem fixture checks passed; no GPU qualification."
+  },
+  "operational_failure_separate_from_source_review": {
+    "attempt": "control-native-32-01",
+    "outcome": "Failed during AITER cache initialization before training updates.",
+    "correction": "Use supported AITER_JIT_DIR in each fresh attempt. Training settings, precision and backend selection remain unchanged.",
+    "cpu_evidence": "16 successful custom-cache processes; original startup race reproduced with seven of eight failures; native lock contention and injected writer failure checked.",
+    "identities": {
+      "aiter-cache-cpu-result.json": "311a2f986fb4c284d0185660430996da8a6b5aa6ef10bd8f08aa6e3703b7b7c1",
+      "aiter-lock-cpu-result.json": "ccd9ac204c2249888e98f492af9e6e33a5c7f334fc0878bd31810d9bd7de4523",
+      "aiter-cache-request-review.json": "db4af927cf84b832128c4755601c08e6ea4fb40b275889078e2a68d7ec600c28",
+      "independent-source-review.json": "88eac222f43a947488db067fa56910fa4a982b7eff3657003d42cebe5da8de0e"
+    },
+    "limits": "Cold cache may rebuild extensions; this does not establish identical compiled binaries or GPU success. Runtime outcomes are recorded in the separate site qualification ledger.",
+    "site_ledger": "qualification/megatron/tensorwave-smokes-20261219.json"
+  },
+  "claims": {
+    "full_combined_opus_approval": false,
+    "gpu_training_qualified_by_this_review": false,
+    "numerical_parity": false,
+    "performance_ranking": false,
+    "release": false
+  }
+}
