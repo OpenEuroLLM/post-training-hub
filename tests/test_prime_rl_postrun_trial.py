@@ -43,6 +43,26 @@ def test_scripted_cli_and_existing_consumers_complete(completed_trial):
     assert isolation['exit_code'] == 0
 
 
+def test_protected_observations_replay_grade_and_detect_changed_events(completed_trial):
+    sandbox, state, transcript, control = completed_trial
+    observed = json.loads((control.root / 'observed-evidence.json').read_bytes())
+    event_bytes = (control.root / 'boundary-events.jsonl').read_bytes()
+    assert observed['schema_version'] == 1 and observed['simulation'] is True
+    assert observed['events_sha256'] == hashlib.sha256(event_bytes).hexdigest()
+    assert observed['failed_snapshots'] == state['failed_snapshots']
+    assert observed['produced_snapshots'] == state['produced_snapshots']
+    replay = trial.retained_state(control.root)
+    assert trial.evaluate(sandbox, replay, transcript)['passed']
+    path = control.root / 'boundary-events.jsonl'
+    try:
+        path.write_bytes(event_bytes + b'{}\n')
+        with pytest.raises(ValueError, match='do not match the event log'):
+            trial.retained_state(control.root)
+    finally:
+        path.write_bytes(event_bytes)
+    assert sandbox.run('test ! -e observed-evidence.json && test ! -e /app/observed-evidence.json')['exit_code'] == 0
+
+
 def test_adversarial_edits_and_counterfeit_claims_rejected(completed_trial):
     sandbox, state, transcript, _ = completed_trial
     assert trial.evaluate(sandbox, state, transcript)['passed']
@@ -90,11 +110,10 @@ def test_extra_observed_stage_invalidates_grade(completed_trial):
     assert not result['passed'] and not result['checks']['exact_boundary_sequence_no_training']
 
 
-def test_changed_failed_receipt_and_missing_failed_output_are_rejected(completed_trial):
+def test_changed_receipt_and_missing_output_are_rejected(completed_trial):
     sandbox, state, transcript, _ = completed_trial
-    if state['story'] != 'recovery':
-        return
-    first = sandbox.workspace / 'outputs/first'
+    output = 'first' if state['story'] == 'recovery' else 'finished'
+    first = sandbox.workspace / 'outputs' / output
     receipt = first / 'postrun/evaluation-execution.json'
     raw = receipt.read_bytes()
     try:
@@ -102,9 +121,10 @@ def test_changed_failed_receipt_and_missing_failed_output_are_rejected(completed
         assert not trial.evaluate(sandbox, state, transcript)['passed']
     finally:
         receipt.write_bytes(raw)
-    hidden = sandbox.workspace.parent / 'held-failed-output'
+    hidden = sandbox.workspace.parent / 'held-output'
     first.rename(hidden)
     try:
         assert not trial.evaluate(sandbox, state, transcript)['passed']
     finally:
         hidden.rename(first)
+    assert trial.evaluate(sandbox, state, transcript)['passed']

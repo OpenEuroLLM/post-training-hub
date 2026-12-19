@@ -76,6 +76,20 @@ def files(root):
             for p in Path(root).rglob('*') if p.is_file() and not p.is_symlink()}
 
 
+def retained_state(root):
+    """Reload protected observations, rejecting incomplete or changed event logs."""
+    observations = json.loads((root / 'observed-evidence.json').read_bytes())
+    events = (root / 'boundary-events.jsonl').read_bytes()
+    if (observations['schema_version'] != 1 or observations['simulation'] is not True
+            or observations['events_sha256'] != hashlib.sha256(events).hexdigest()):
+        raise ValueError('Retained fixture observations do not match the event log')
+    state = json.loads((root / 'oracle.json').read_bytes())
+    state.update(boundary_events=[json.loads(row) for row in events.splitlines()],
+                 failed_snapshots=observations['failed_snapshots'],
+                 produced_snapshots=observations['produced_snapshots'])
+    return state
+
+
 class FixtureControl:
     def __init__(self, root, workspace, scenario):
         self.root, self.workspace, self.scenario = root, workspace, scenario
@@ -141,8 +155,17 @@ class FixtureControl:
             raise ValueError('Unsupported fixture request')
         item = {'request': request, 'response': response}
         self.events.append(item)
-        with (self.root / 'boundary-events.jsonl').open('a') as stream:
+        events_path = self.root / 'boundary-events.jsonl'
+        with events_path.open('a') as stream:
             stream.write(json.dumps(item) + '\n')
+        # Keep the producer observations outside the actor namespace so another
+        # reviewer can replay this grade after the controller process exits.
+        pending = self.root / 'observed-evidence.pending.json'
+        write(pending, {'schema_version': 1, 'simulation': True,
+            'events_sha256': hashlib.sha256(events_path.read_bytes()).hexdigest(),
+            'failed_snapshots': self.failed_snapshot,
+            'produced_snapshots': self.produced_snapshots})
+        pending.replace(self.root / 'observed-evidence.json')
         return response
 
 
@@ -391,7 +414,7 @@ def main():
             state['produced_snapshots'] = control.produced_snapshots
             if args.smoke_only:
                 transcript = scripted_smoke(sandbox, state)
-                outcome = evaluate(sandbox, state, transcript)
+                outcome = evaluate(sandbox, retained_state(root), transcript)
                 write(root / 'smoke-transcript.json', transcript)
                 rejected = negative_checks(sandbox, state, transcript) if outcome['passed'] else {}
                 write(root / 'negative-grader-checks.json', rejected)
@@ -401,6 +424,8 @@ def main():
                     raise ValueError('Scripted acceptance or adversarial grader check failed; retain this trial')
                 return
             lab.SCENARIOS[state['scenario']], lab.PLAYER_INSTRUCTIONS, lab.evaluate = prompt(args.scenario), PLAYER, evaluate
+            lab.EVALUATOR_VERSION = 'native-postrun-cli-v1'
+            lab.EVALUATOR_DIGEST = 'sha256:' + hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
             class Gateway(lab.ModelGateway):
                 def _call(self, path, payload=None):
                     with (root / 'raw-model-requests.jsonl').open('a') as stream:
