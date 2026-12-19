@@ -4,6 +4,31 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+The ordinary [prepare → run → postrun workflow](PRIME_RL_POSTRUN.md) now uses a
+pinned native parent and automatic execution evidence. The actual native
+preparer, supervisor and completion producer pass through `hub prime-rl run`
+with only the GPU worker replaced by a CPU fixture. Nonzero exits and missing
+optimizer-step observations remain failed. An actual producer replay exposed a
+no-reload status mismatch; the reader now preserves that inconclusive observation
+without qualifying the run. This is not a connected GPU training result.
+
+[Opus accepted the corrected Hub handoff](reviews/prepared-run-integration-20261219.json)
+after it was changed to require Hub acceptance independently of native completion.
+Failed, unfinished or changed training evidence cannot enter postrun. The native
+[overlay](../integrations/prime-rl/PREPARED_RUN_PIN.json) passes **218 CPU tests**;
+the Hub acceptance candidate passes **780 focused tests** with complete coverage
+of its six affected modules. Native completion remains separate from optimizer
+tensor audit, model quality and release eligibility. Neon authored the concise
+workflow guide.
+
+Earlier frozen candidate `afbbe9b` passes **4,807 CPU tests**, covering **14,821
+statements and 5,018 branches** completely. That run predates the acceptance and
+agent-lab corrections; the final combined candidate still needs full qualification.
+The new parent-selection, failure/recovery and stale-export scenarios pass scripted
+sandbox checks. A hidden-controller symlink escape was reproduced using temporary
+fixtures and corrected before live actor trials. Fresh Terra/Luna trials remain
+pending. **LUMI remains paused; no site work occurred in this slice.**
+
 The [TensorWave activation diagnostic](../qualification/megatron/ACTIVATIONS.md)
 now preserves raw observations from the existing full Prelude BF16 forward probe.
 Both six-case passes completed on the same GPU; an independent CPU checker

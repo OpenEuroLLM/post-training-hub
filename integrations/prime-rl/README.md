@@ -1,5 +1,11 @@
 # Native Prime-RL integration
 
+For new runs, use the [prepare → run → postrun guide](../../docs/PRIME_RL_POSTRUN.md).
+The [prepared-run overlay](PREPARED_RUN_PIN.json) adds parent pinning and native
+completion records to the existing runtime. Apply `prepared-run-completion.patch`
+to its exact base; it remains local integration code awaiting upstream submission.
+The complete prepared-bundle route is currently CPU-tested.
+
 Prime-RL owns RL configuration, rewards, sampling and execution. The hub keeps
 the [Prelude recipes](../../models/prelude/v0.1/rlvr/README.md), their history and
 review evidence. This local patch adds a small CPU component preparer to the

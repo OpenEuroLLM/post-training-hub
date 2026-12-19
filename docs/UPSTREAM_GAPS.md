@@ -78,6 +78,21 @@ Jonathan's proposed amendments and the release-policy decisions are distinct.
 
 ## Prime-RL
 
+The [prepared-run overlay](../integrations/prime-rl/PREPARED_RUN_PIN.json) extends
+the pinned native `2198155` integration with a reusable completion boundary.
+Its original config-only handoff could not establish which parent, optimizer
+updates and final saves an ordinary execution used. The overlay supplies optional
+parent pinning, native lifecycle observations and conservative completion records;
+Hub owns execution receipts and downstream joins. This remains local integration
+code, with CPU qualification separate from actual cluster qualification.
+
+Two additional defects in that pinned launcher are corrected there: bare console
+commands could select another Python installation through `PATH`, and numeric
+HIP/CUDA logical masks could be mistaken for ROCr physical ordinals. Child modules
+now use the selected interpreter; source/interpreter observations and explicit
+numeric selector tests cover the repairs. Unsupported selector combinations fail
+early. Physical GPU identity and placement still require runtime verification.
+
 Audited source: `LumiOpen/prime-rl@bd555379`, with the pinned submodules in
 the [native integration](../integrations/prime-rl/README.md).
 

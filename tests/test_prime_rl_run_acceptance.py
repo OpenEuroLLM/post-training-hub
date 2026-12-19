@@ -127,3 +127,30 @@ def test_run_summary_exposes_original_training_observation(prepared):
     result = run(prepared)
     assert result["training_observation_status"] == "observed_sampler_to_trainer_token_flow"
     assert "Training observation: observed_sampler_to_trainer_token_flow" in native_cli.summary(result)
+
+
+@pytest.mark.parametrize("kind", ["checkpoint", "export"])
+def test_artifact_replacement_between_load_and_audit_cannot_change_completed_lineage(prepared, monkeypatch, kind):
+    run(prepared)
+    original = runner.LocalBackend.run
+
+    def replace_during_audit(self, job):
+        receipt = original(self, job)
+        if job.cwd.name == "audit":
+            output = job.argv[job.argv.index("--output") + 1]
+            from pathlib import Path
+            report_path = Path(output) / "report.json"
+            audit = json.loads(report_path.read_text())
+            target = (prepared["prepared"] / "run/checkpoints/step_3/trainer/checkpoint.bin" if kind == "checkpoint"
+                      else prepared["prepared"] / "run/weights/step_3/model.safetensors")
+            target.write_bytes(b"other attempt's individually valid artifact")
+            key = "checkpoint_files" if kind == "checkpoint" else "hf_export_files"
+            pin = file_entry(target)
+            audit[key][target.name] = {**pin, "sha256": pin["sha256"].removeprefix("sha256:")}
+            save(report_path, audit)
+        return receipt
+
+    monkeypatch.setattr(runner.LocalBackend, "run", replace_during_audit)
+    with pytest.raises(HubError, match="Audited artifacts differ from the native completed run"):
+        postrun(prepared)
+    assert not (prepared["output"] / "execution/evaluation/receipt.json").exists()

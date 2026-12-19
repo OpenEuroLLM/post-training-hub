@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "kind": "ordinary_prepared_rl_integration_review",
+  "lumi_paused": true,
+  "sites_accessed": false,
+  "native": {
+    "commit": "e17d962d3cbc5c0ddb789415fb3b93dae160540c",
+    "base": "2198155f5e3e4fb9a28d822bcbfa19f8ac834304",
+    "tests_passed": 218,
+    "gpu_qualified": false,
+    "pin": "../../integrations/prime-rl/PREPARED_RUN_PIN.json"
+  },
+  "hub_review": {
+    "reviewed_commit": "44e0fcf",
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "outcome": "accepted_for_local_integration_and_bounded_gpu_trial",
+    "receipt": {
+      "sha256": "88e87bd1b438f991c57cbac9bcb1828e6582f27a8fe4a96740e4bbc93837e1cd",
+      "bytes": 1034
+    },
+    "review": {
+      "sha256": "d33c500f267a605f591846fab209890f098011e1d13fdaf611c464502fe6d725",
+      "bytes": 7953
+    },
+    "original_review": {
+      "sha256": "57665fbbf71ce500912aa6977274ac6901bde9fd897ee6aeddaac38d84a4a39e",
+      "bytes": 7239
+    },
+    "dispositions": {
+      "M1": "Require accepted Hub marker and bound completion/input/receipt/runtime evidence; refuse failed or unfinished Hub attempts.",
+      "S1": "Expose original observation status in run output.",
+      "S2": "Compare training receipt resources with requested job.",
+      "S3": "Reviewer retracted: scheduler controls already force TZ=UTC.",
+      "S4": "Native startup still validates device demand; profile capacity must be checked before the bounded trial.",
+      "artifact_join": "Compare native completion inventories with native audit inventories; explicit mutation tests prevent substitution between load and audit.",
+      "N1": "Follow-up in progress: check allocation time before claiming preparation, and again at launch.",
+      "N2": "Follow-up in progress: concise operator timeout-margin help."
+    }
+  },
+  "focused_cpu": {
+    "commit": "44e0fcf",
+    "tests_passed": 780,
+    "modules": 6,
+    "statements": 1349,
+    "branches": 328,
+    "missing_statements": 0,
+    "missing_branches": 0,
+    "later_artifact_join_tests_passed": 75
+  },
+  "earlier_complete_cpu": {
+    "commit": "afbbe9b5bdca1a690266289cacf363bb0223a6c9",
+    "tests_passed": 4807,
+    "statements": 14821,
+    "branches": 5018,
+    "missing_statements": 0,
+    "missing_branches": 0,
+    "summary": {
+      "sha256": "e48972bb5f8c9c4fbce7f957be1601731f596495531d2ba0eb65cd04cb5c26be",
+      "bytes": 1544
+    },
+    "scope": "Earlier frozen candidate; does not cover subsequent acceptance-marker or agent-lab corrections."
+  },
+  "native_consumer_replay": {
+    "simulation": true,
+    "scientific_or_site_qualification": false,
+    "boundary": "Actual native preparation, supervisor, observation and completion consumed by Hub run; only native GPU-worker entrypoint replaced by an explicit CPU fixture.",
+    "cases": [
+      {
+        "name": "cross-consumer-1e3ea6d-success",
+        "native_commit": "1e3ea6d5c889f8d2870900f8f6e9bef0cad2bcaf",
+        "hub_commit": "c7ff4c9ab7bef53e91a5a0d3043839e6c9404aa3",
+        "native_status": "completed",
+        "fault": null,
+        "summary": {
+          "sha256": "4dd07593dd0aeaee7a190b02d5a2c043a03a80f05c8227d6724e33d1bbaec629",
+          "bytes": 2900
+        },
+        "simulation": true
+      },
+      {
+        "name": "cross-consumer-1e3ea6d-exit",
+        "native_commit": "1e3ea6d5c889f8d2870900f8f6e9bef0cad2bcaf",
+        "hub_commit": "c7ff4c9ab7bef53e91a5a0d3043839e6c9404aa3",
+        "native_status": "failed",
+        "fault": "exit",
+        "summary": {
+          "sha256": "516375eb03521d196a86b79b8141accc05d9d4ae6920fc055eaf1f52fea75c4f",
+          "bytes": 1052
+        },
+        "simulation": true
+      },
+      {
+        "name": "cross-consumer-1e3ea6d-missing_step",
+        "native_commit": "1e3ea6d5c889f8d2870900f8f6e9bef0cad2bcaf",
+        "hub_commit": "c7ff4c9ab7bef53e91a5a0d3043839e6c9404aa3",
+        "native_status": "failed",
+        "fault": "missing_step",
+        "summary": {
+          "sha256": "c3163fbb5b31b5ed43ac0591acaf2ad4fbdac52346af97cee3beba55bd0c515a",
+          "bytes": 1076
+        },
+        "simulation": true
+      },
+      {
+        "name": "cross-consumer-e17d962-success",
+        "native_commit": "e17d962d3cbc5c0ddb789415fb3b93dae160540c",
+        "hub_commit": "44e0fcf3f5a1d3366844415cdd09608a3138a68e",
+        "native_status": "completed",
+        "fault": null,
+        "summary": {
+          "sha256": "9ad21f7effe7420881b29f17a11f414142505a5500b58c7a9516baa0f611d2f7",
+          "bytes": 3568
+        },
+        "simulation": true
+      }
+    ],
+    "earlier_failures_preserved": [
+      "Unrelated installed namespace rejected before native launch.",
+      "Isolated dependency view initially lacked required package metadata.",
+      "Valid native no-reload completion exposed and corrected a Hub status mismatch."
+    ]
+  },
+  "actor_trials": {
+    "new_prepared_stories_launched": false,
+    "status": "scripted scenarios and containment corrections passed; fresh model trials pending"
+  },
+  "remaining": [
+    "Fresh Terra/Luna trials on the combined corrected source.",
+    "Complete CPU qualification of final combined candidate.",
+    "Connected actual SFT-export to RL to evaluation GPU trial.",
+    "LUMI remains paused."
+  ]
+}

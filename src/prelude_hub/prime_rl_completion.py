@@ -165,6 +165,7 @@ def load_completion(prepared, training_receipt_path, terminal_path=None):
             "config_pin": "sha256:" + bundle["effective_config"]["sha256"], "selected": selected,
             "observation_id": completion["observation_id"], "simulation": simulation, "pins": pins,
             "source_root": Path(source["checkout"]), "inference": Path(completion["readback_config"]["path"]) if inference is not None else None,
+            "artifact_files": {role: completion["artifacts"][role]["files"] for role in ("checkpoint", "export")},
             "summary": {"qualification": "unassessed", "training_completion_sha256": pins[str(completion_path)]["sha256"],
                         "training_receipt_sha256": pins[str(Path(training_receipt_path))]["sha256"],
                         "training_observation_status": observation["status"],

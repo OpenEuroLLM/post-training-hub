@@ -497,6 +497,10 @@ def run_postrun(*, training_receipt_path, terminal_path, output, audit_job: JobS
         execute("audit", audit_backend, audit_job)
         audit, audit_pin = _read(audit_output / "report.json")
         files = require_audit(audit, config_sha256=config_pin, updates=selected["updates"])
+        if completion_path is not None:
+            _need(audit["checkpoint_files"] == training["artifact_files"]["checkpoint"]
+                  and files == training["artifact_files"]["export"],
+                  "Audited artifacts differ from the native completed run.")
         _need(file_entry(audit_output / "tensor-records.jsonl")["sha256"]
               == "sha256:" + audit["tensor_records_sha256"], "Native tensor record stream changed.")
         _require_files(selected["checkpoint"], audit["checkpoint_files"])

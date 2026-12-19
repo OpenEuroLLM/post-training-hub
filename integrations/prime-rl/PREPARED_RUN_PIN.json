@@ -1,0 +1,73 @@
+{
+  "base_commit": "2198155f5e3e4fb9a28d822bcbfa19f8ac834304",
+  "fresh_index_reconstructed_tree": "613429910d0abc5532ad57c0b06b8772a29c69dc",
+  "kind": "native_prepared_run_overlay",
+  "limitations": [
+    "CPU process fixtures only; no GPU training or numerical qualification established",
+    "native source inventory excludes installed dependencies; execution runtime proof remains separate",
+    "one prepared run per allocated node; does not coordinate competing ports or GPU reservations",
+    "timeout_seconds bounds native process lifetime, then existing30s final observation drain; outer execution stage bounds cleanup and artifact collection",
+    "observed optimizer-step/save events are not checkpoint tensor audit or release eligibility",
+    "numeric GPU ordinal selectors supported; ambiguous aliases and UUID selectors rejected explicitly",
+    "ROCm GPU_DEVICE_ORDINAL-only input is rejected before device discovery; actual GPU occupancy remains separate execution evidence"
+  ],
+  "native_commit": "e17d962d3cbc5c0ddb789415fb3b93dae160540c",
+  "native_tree": "613429910d0abc5532ad57c0b06b8772a29c69dc",
+  "patch": {
+    "bytes": 69329,
+    "sha256": "39abd8a2f98a1f15f29f512e51855c5389ff55f4965a1f4c3baede42c3530c19",
+    "file": "prepared-run-completion.patch"
+  },
+  "review": {
+    "followup": {
+      "commit": "1e3ea6d5c889f8d2870900f8f6e9bef0cad2bcaf",
+      "scope": "review S1: reject PYTHON_EXEC and distinguish selected executable path and sys.prefix",
+      "validation": "217 focused CPU tests pass; no GPU claim"
+    },
+    "opus_5_5_high": {
+      "outcome": "B1 source-binding accepted; bounded GPU trial accepted after entrypoint main verification",
+      "report": {
+        "bytes": 7731,
+        "sha256": "8b476a551eae11cf86fbc782f15db47f529f2f484c8063b176eb7ea19ec1e707"
+      },
+      "reviewed_commit": "7193a0e0cd813835b0213c3ef00097d8553dd7e2"
+    },
+    "ordinal_guard_followup": {
+      "commit": "e17d962d3cbc5c0ddb789415fb3b93dae160540c",
+      "scope": "Reject ROCm GPU_DEVICE_ORDINAL-only input before device discovery; supported ROCR/HIP/CUDA handling is unchanged.",
+      "validation": "29 selector tests and 218 combined focused CPU checks passed."
+    },
+    "entrypoint_verification": {
+      "inference_module_help_exit": 0,
+      "orchestrator_module_help_exit": 0,
+      "scope": "CPU module entrypoints match native pyproject scripts; no site execution"
+    }
+  },
+  "schema_version": 1,
+  "scope": [
+    "fresh prepared single-node managed request_drain filesystem RL",
+    "same pinned local parent for trainer/inference/orchestrator",
+    "configured positive finite horizon and every trainer rank",
+    "full trainer checkpoint and safetensors HF export",
+    "no preset scientific threshold or seven-update cap"
+  ],
+  "shim": {
+    "bytes": 3412,
+    "sha256": "d4f23e8f8beda28ef335e5de460cea0eee9e3b3636c62024799250ee4532c11e"
+  },
+  "validation": {
+    "failed": 0,
+    "git_diff_check": "passed",
+    "junit": {
+      "bytes": 30953,
+      "sha256": "46c8e6ed014a177cc7d0010b44e8953d695887c88fa51f725cca84f1e49cbc23"
+    },
+    "passed": 218,
+    "ruff": "passed",
+    "warnings": 1
+  },
+  "base_pin": "FINAL_SAMPLER_READBACK_PIN.json",
+  "upstream_pushed": false,
+  "actual_site_execution": false,
+  "gpu_qualified": false
+}

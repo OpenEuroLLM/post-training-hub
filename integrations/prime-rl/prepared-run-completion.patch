@@ -1,0 +1,1480 @@
+diff --git a/packages/prime-rl-configs/src/prime_rl/utils/prepare_rl.py b/packages/prime-rl-configs/src/prime_rl/utils/prepare_rl.py
+index 0b5107b..c30ff17 100644
+--- a/packages/prime-rl-configs/src/prime_rl/utils/prepare_rl.py
++++ b/packages/prime-rl-configs/src/prime_rl/utils/prepare_rl.py
+@@ -84,7 +84,7 @@ def resolve(document: dict, run_dir: Path) -> tuple[dict, dict]:
+     return submitted, effective
+ 
+ 
+-def prepare(config: Path, bindings: Path, site: Path, output: Path) -> dict:
++def prepare(config: Path, bindings: Path, site: Path, output: Path, *, pin_parent: bool = False) -> dict:
+     output = output.absolute()
+     if output.exists() or output.is_symlink():
+         raise FileExistsError(f"Preparation output must be new: {output}")
+@@ -99,6 +99,18 @@ def prepare(config: Path, bindings: Path, site: Path, output: Path) -> dict:
+     submitted, effective = resolve(merge_site(science, location), output / "run")
+     files = {**sources, "bindings.json": (json.dumps(values, sort_keys=True, indent=2) + "\n").encode(),
+              "rl.toml": _bytes(submitted), "rl.effective.toml": _bytes(effective)}
++    if pin_parent:
++        from prime_rl.utils.rl_observation import checkpoint_manifest
++        from prime_rl.utils.run_prepared import inventory
++
++        components = [effective.get(name) for name in ("trainer", "inference", "orchestrator")]
++        if not all(isinstance(component, dict) for component in components):
++            raise ValueError("--pin-parent requires managed trainer, inference and orchestrator configurations")
++        parents = [Path(component["model"]["name"]).resolve() for component in components]
++        if not all(parent == parents[0] and parent.is_dir() for parent in parents):
++            raise ValueError("--pin-parent requires the same local parent for trainer, inference and orchestrator")
++        checkpoint_manifest(parents[0])
++        files["parent.json"] = (json.dumps(inventory(parents[0]), sort_keys=True, indent=2) + "\n").encode()
+     report = {"schema_version": 1, "status": "native_combined_config_validated", "scope": "configuration_only",
+               "run_dir": str(output / "run"), "bound_names": sorted(science_used | site_used),
+               "producer": {"module_sha256": _sha(Path(__file__).read_bytes()),
+@@ -126,9 +138,10 @@ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     for name in ("config", "bindings", "site", "output"):
+         parser.add_argument("--" + name, type=Path, required=True)
++    parser.add_argument("--pin-parent", action="store_true", help="Pin the local parent bytes for a prepared run")
+     args = parser.parse_args()
+     try:
+-        result = prepare(args.config, args.bindings, args.site, args.output)
++        result = prepare(args.config, args.bindings, args.site, args.output, pin_parent=args.pin_parent)
+     except (OSError, ValueError, AssertionError) as error:
+         parser.error(str(error))
+     print(json.dumps(result, indent=2))
+diff --git a/skills/training/start-run/SKILL.md b/skills/training/start-run/SKILL.md
+index f8d65e3..abfab43 100644
+--- a/skills/training/start-run/SKILL.md
++++ b/skills/training/start-run/SKILL.md
+@@ -60,6 +60,47 @@ uv run rl @ examples/basic/reverse-text/rl.toml --dry-run
+   the runtime image or through `NLTK_DATA`; missing or corrupt assets fail before
+   sampling, and loaders never download them automatically.
+ 
++### Run a prepared configuration
++
++Use native preparation to bind a recipe, local model and site settings once. Add
++`--pin-parent` when the preparation will be executed; it records the complete local
++parent inventory and requires trainer, orchestrator and inference to use that parent.
++Configuration-only preparation remains available without the flag.
++
++```bash
++uv run python -m prime_rl.utils.prepare_rl --config recipe.toml --bindings bindings.json --site site.toml --output prepared --pin-parent
++uv run python -m prime_rl.utils.run_prepared prepared --timeout-seconds 3600
++```
++
++Run the second command inside the intended allocation. This boundary supports a
++fresh, single-node managed filesystem `request_drain` run with one full-model trainer,
++a finite configured horizon, a full trainer checkpoint and a safetensors HF export.
++Set `trainer.enable_token_export=true` in the recipe so the final observation can
++join sampled tokens to every training step. Plan one prepared run per allocated node;
++this wrapper does not coordinate competing GPU or port reservations.
++It launches ordinary `rl @ prepared/rl.toml`; scientific settings stay in that config.
++Prepare a new directory for each attempt. Keep failed directories intact.
++
++`run-completion.json` records the submitted and effective configs, parent and native
++source inventories, each rank's observed optimizer steps, final saved artifacts,
++closed training observations and the original process-supervision report. Completion
++is unqualified: checkpoint tensor auditing, evaluation, dependency/container proof and
++Slurm terminal evidence remain separate checks. FP32 runs also prepare and pin the
++native final-readback config before training; unsupported readback settings fail early.
++The runner owns its observation identity and process controls, so remove inherited
++`PRIME_RL_OBSERVATION_*`, `PRIME_RL_SUPERVISOR_ID`, `PRIME_RL_PARITY_*` and
++`PRIME_RL_EXACT_*` or `PRIME_RL_PORT_BASE` values rather than overriding them in
++component environments. Configure the selected Python runtime outside the recipe;
++authored `PATH`, `PYTHONPATH` and `PYTHONHOME` overrides are rejected. Native component
++children use that same Python interpreter and retain observed trainer source identity.
++Remove inherited or authored `PYTHON_EXEC` overrides as well; the selected executable
++path and environment prefix are retained without collapsing distinct virtual environments.
++
++`--timeout-seconds` limits the native process lifetime. Cleanup and the existing
++30-second final observation drain follow, then streamed artifact inventories are
++collected. The enclosing execution stage must allow and enforce time for that work;
++this flag is not a deadline for the complete preparation and collection operation.
++
+ ## `sft` — SFT training
+ 
+ Launches torchrun internally — never call torchrun directly.
+diff --git a/src/prime_rl/entrypoints/rl.py b/src/prime_rl/entrypoints/rl.py
+index cd5e2a9..17efbe2 100644
+--- a/src/prime_rl/entrypoints/rl.py
++++ b/src/prime_rl/entrypoints/rl.py
+@@ -17,7 +17,9 @@ from prime_rl.configs.inference import VllmRouterConfig
+ from prime_rl.configs.rl import RLConfig
+ from prime_rl.entrypoints.inference import vllm_overrides_fragment
+ from prime_rl.utils.config import cli, to_toml_dict
++from prime_rl.utils.device_visibility import child_gpu_environment, physical_gpu_ids
+ from prime_rl.utils.logger import get_logger, setup_logger
++from prime_rl.utils.native_command import module_command
+ from prime_rl.utils.pathing import (
+     clean_future_steps,
+     format_log_message,
+@@ -52,17 +54,13 @@ def make_gpu_env(gpu_ids: list[int]) -> dict[str, str]:
+     from 0, so CUDA_VISIBLE_DEVICES must use local indices. On NVIDIA,
+     ROCR_VISIBLE_DEVICES is ignored and CUDA_VISIBLE_DEVICES takes physical IDs directly.
+     """
+-    physical = ",".join(map(str, gpu_ids))
+-    local = ",".join(map(str, range(len(gpu_ids))))
+-    if os.path.exists("/dev/kfd"):  # ROCm driver present
+-        return {"ROCR_VISIBLE_DEVICES": physical, "CUDA_VISIBLE_DEVICES": local}
+-    return {"CUDA_VISIBLE_DEVICES": physical}
++    return child_gpu_environment(gpu_ids, rocm=os.path.exists("/dev/kfd"))
+ 
+ 
+ def get_physical_gpu_ids() -> list[int]:
+     """Return physical GPU IDs visible to the launcher."""
+-    raw_visible = os.environ.get("CUDA_VISIBLE_DEVICES") or os.environ.get("HIP_VISIBLE_DEVICES")
+-    if raw_visible is None:
++    selected = physical_gpu_ids(os.environ, rocm=os.path.exists("/dev/kfd"))
++    if selected is None:
+         import torch
+         if torch.version.hip is not None:
+             import amdsmi
+@@ -72,7 +70,7 @@ def get_physical_gpu_ids() -> list[int]:
+             return list(range(count))
+         pynvml.nvmlInit()
+         return list(range(pynvml.nvmlDeviceGetCount()))
+-    return [int(token.strip()) for token in raw_visible.split(",") if token.strip()]
++    return selected
+ 
+ 
+ def write_config(config: RLConfig, output_dir: Path, exclude: set[str] | None = None) -> None:
+@@ -217,7 +215,7 @@ def rl_local(config: RLConfig):
+     try:
+         # Optionally, start inference process
+         if config.inference:
+-            inference_cmd = ["inference", "@", (config_dir / INFERENCE_TOML).as_posix()]
++            inference_cmd = module_command("prime_rl.entrypoints.inference", "@", config_dir / INFERENCE_TOML)
+             logger.info(f"Starting inference on GPU(s) {' '.join(map(str, infer_gpu_ids))}")
+             logger.debug(f"Inference start command: {' '.join(inference_cmd)}")
+             # If we don't log stdout, the server hangs
+@@ -283,7 +281,7 @@ def rl_local(config: RLConfig):
+                     "Either set deployment.num_rm_gpus to start an RM inference server, "
+                     "or omit rm_inference and start the server manually."
+                 )
+-            rm_inference_cmd = ["inference", "@", (config_dir / RM_INFERENCE_TOML).as_posix()]
++            rm_inference_cmd = module_command("prime_rl.entrypoints.inference", "@", config_dir / RM_INFERENCE_TOML)
+             logger.info(f"Starting RM inference on GPU(s) {' '.join(map(str, rm_gpu_ids))}")
+             logger.debug(f"RM inference start command: {' '.join(rm_inference_cmd)}")
+             with open(log_dir / "rm_inference.log", "w") as log_file:
+@@ -346,7 +344,7 @@ def rl_local(config: RLConfig):
+                 "otherwise rollouts will hang."
+             )
+ 
+-        orchestrator_cmd = ["orchestrator", "@", (config_dir / ORCHESTRATOR_TOML).as_posix()]
++        orchestrator_cmd = module_command("prime_rl.entrypoints.orchestrator", "@", config_dir / ORCHESTRATOR_TOML)
+         logger.info("Starting orchestrator process")
+         logger.debug(f"Orchestrator start command: {' '.join(orchestrator_cmd)}")
+         with open(log_dir / "orchestrator.log", "w") as log_file:
+@@ -382,8 +380,8 @@ def rl_local(config: RLConfig):
+         # Start training process
+         from prime_rl.utils.utils import get_free_port
+ 
+-        trainer_cmd = [
+-            "torchrun",
++        trainer_cmd = module_command(
++            "torch.distributed.run",
+             "--role=trainer",
+             f"--rdzv-endpoint=localhost:{get_free_port()}",
+             f"--rdzv-id={uuid.uuid4().hex}",
+@@ -397,7 +395,7 @@ def rl_local(config: RLConfig):
+             "prime_rl.trainer.rl.train",
+             "@",
+             (config_dir / TRAINER_TOML).as_posix(),
+-        ]
++        )
+         logger.info(f"Starting trainer on GPU(s) {' '.join(map(str, trainer_gpu_ids))}")
+         logger.debug(f"Training start command: {' '.join(trainer_cmd)}")
+         with open(log_dir / "trainer.log", "w") as log_file:
+diff --git a/src/prime_rl/trainer/rl/train.py b/src/prime_rl/trainer/rl/train.py
+index ce9046e..8923868 100644
+--- a/src/prime_rl/trainer/rl/train.py
++++ b/src/prime_rl/trainer/rl/train.py
+@@ -2,7 +2,9 @@ import prime_rl._compat  # noqa: F401 — patch ring_flash_attn compat before im
+ 
+ from contextlib import nullcontext
+ import time
++import sys
+ from datetime import timedelta
++from pathlib import Path
+ 
+ # Import environment before any other imports
+ # ruff: noqa: I001
+@@ -44,6 +46,7 @@ from prime_rl.utils.parity_capture import (
+     trainer_optimizer,
+     trainer_optimizer_complete,
+ )
++from prime_rl.utils.rl_observation import audit, emit, file_identity
+ from prime_rl.trainer.model import (
+     forward,
+     setup_tokenizer,
+@@ -158,6 +161,10 @@ def train(config: TrainerConfig):
+     logger.info(f"Initializing model ({config.model})")
+     loading_from_ckpt_later = config.ckpt and checkpoint_step is not None
+     parity_journal = trainer_start(config, world)
++    audit(lambda: emit("prepared_trainer_started", _durable=True,
++                       rank=world.rank, world_size=world.world_size, parent=str(Path(config.model.name).resolve()),
++                       trainer_module=file_identity(__file__), python_executable=str(Path(sys.executable).absolute()),
++                       python_prefix=sys.prefix))
+     model = setup_model(config.model, parallel_dims, loading_from_ckpt_later)
+     trainer_loaded(parity_journal, config, model)
+ 
+@@ -591,6 +598,8 @@ def train(config: TrainerConfig):
+         trainer_optimizer(parity_journal, optimizer)
+         optimizer.step()
+         trainer_optimizer_complete(parity_journal, optimizer)
++        audit(lambda: emit("prepared_trainer_optimizer_step", _durable=True,
++                           rank=world.rank, world_size=world.world_size, step=progress.step))
+         optimizer.zero_grad()
+ 
+         # Update learning rate scheduler
+@@ -806,11 +815,17 @@ def train(config: TrainerConfig):
+         if not (config.ckpt and config.ckpt.weights_only):
+             logger.info("Writing final checkpoint")
+             ckpt_manager.save(progress.step, model, [optimizer], scheduler, progress)
++            audit(lambda: emit("prepared_trainer_final_checkpoint", _durable=True,
++                               rank=world.rank, world_size=world.world_size, step=progress.step,
++                               path=str(ckpt_manager.get_ckpt_path(progress.step).resolve())))
+         ckpt_manager.maybe_clean()
+ 
+     if config.max_concurrent_runs == 1 and weight_ckpt_manager is not None:
+         logger.info("Writing final weight checkpoint")
+         weight_ckpt_manager.save(progress.step, model, tokenizer)
++        audit(lambda: emit("prepared_trainer_final_export", _durable=True,
++                           rank=world.rank, world_size=world.world_size, step=progress.step,
++                           path=str(weight_ckpt_manager.get_step_path(progress.step).resolve())))
+         weight_ckpt_manager.maybe_clean()
+ 
+     logger.info(f"Peak memory: {max(to_col_format(monitor.history)['perf/peak_memory']):.1f} GiB")
+diff --git a/src/prime_rl/utils/device_visibility.py b/src/prime_rl/utils/device_visibility.py
+new file mode 100644
+index 0000000..c690b2c
+--- /dev/null
++++ b/src/prime_rl/utils/device_visibility.py
+@@ -0,0 +1,66 @@
++"""Map inherited visibility to physical ordinals before splitting a local RL run."""
++
++from collections.abc import Mapping, Sequence
++
++
++def _ordinals(value: str, name: str) -> list[int]:
++    if value.strip() in {"", "-1"}:
++        return []
++    tokens = [token.strip() for token in value.split(",")]
++    if not all(token.isascii() and token.isdecimal() for token in tokens):
++        raise ValueError(f"{name} requires integer GPU ordinals; UUID or mixed selectors are not supported")
++    result = [int(token) for token in tokens]
++    if len(result) != len(set(result)):
++        raise ValueError(f"{name} contains duplicate GPU ordinals")
++    return result
++
++
++def physical_gpu_ids(environment: Mapping[str, str], *, rocm: bool) -> list[int] | None:
++    """None requests discovery; an explicit empty selector means no visible GPUs.
++
++    ROCr selects physical devices, then HIP/CUDA visibility selects logical
++    positions within that list. Both aliases must agree when supplied together.
++    """
++    if not rocm:
++        value = environment.get("CUDA_VISIBLE_DEVICES")
++        return None if value is None else _ordinals(value, "CUDA_VISIBLE_DEVICES")
++    if "GPU_DEVICE_ORDINAL" in environment and not any(
++        name in environment for name in ("ROCR_VISIBLE_DEVICES", "HIP_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES")
++    ):
++        raise ValueError(
++            "GPU_DEVICE_ORDINAL alone is unsupported; provide the allocation's ROCR_VISIBLE_DEVICES, "
++            "HIP_VISIBLE_DEVICES or CUDA_VISIBLE_DEVICES instead of discovering all GPUs"
++        )
++    aliases = [
++        _ordinals(environment[name], name)
++        for name in ("HIP_VISIBLE_DEVICES", "CUDA_VISIBLE_DEVICES")
++        if name in environment
++    ]
++    if len(aliases) == 2 and aliases[0] != aliases[1]:
++        raise ValueError("HIP_VISIBLE_DEVICES and CUDA_VISIBLE_DEVICES disagree; retain one logical GPU selection")
++    logical = aliases[0] if aliases else None
++    physical = environment.get("ROCR_VISIBLE_DEVICES")
++    if physical is None:
++        return logical
++    selected = _ordinals(physical, "ROCR_VISIBLE_DEVICES")
++    if logical is None:
++        return selected
++    if any(index >= len(selected) for index in logical):
++        raise ValueError("HIP/CUDA logical GPU selection lies outside ROCR_VISIBLE_DEVICES")
++    return [selected[index] for index in logical]
++
++
++def child_gpu_environment(gpu_ids: Sequence[int], *, rocm: bool) -> dict[str, str]:
++    """Bind each child to its physical subset and reset inherited logical masks."""
++    if any(type(value) is not int or value < 0 for value in gpu_ids) or len(gpu_ids) != len(set(gpu_ids)):
++        raise ValueError("Child GPU selection must contain distinct nonnegative physical ordinals")
++    physical = ",".join(map(str, gpu_ids))
++    if not rocm:
++        return {"CUDA_VISIBLE_DEVICES": physical}
++    logical = ",".join(map(str, range(len(gpu_ids))))
++    return {
++        "ROCR_VISIBLE_DEVICES": physical,
++        "HIP_VISIBLE_DEVICES": logical,
++        "CUDA_VISIBLE_DEVICES": logical,
++        "GPU_DEVICE_ORDINAL": logical,
++    }
+diff --git a/src/prime_rl/utils/native_command.py b/src/prime_rl/utils/native_command.py
+new file mode 100644
+index 0000000..69f73b0
+--- /dev/null
++++ b/src/prime_rl/utils/native_command.py
+@@ -0,0 +1,7 @@
++"""Launch Python children through the interpreter selected for the native run."""
++
++import sys
++
++
++def module_command(module, *arguments):
++    return [sys.executable, "-m", module, *(str(argument) for argument in arguments)]
+diff --git a/src/prime_rl/utils/rl_observation.py b/src/prime_rl/utils/rl_observation.py
+index a203355..bc0b858 100644
+--- a/src/prime_rl/utils/rl_observation.py
++++ b/src/prime_rl/utils/rl_observation.py
+@@ -42,6 +42,18 @@ def digest(value):
+     ).hexdigest()
+ 
+ 
++def file_identity(path):
++    """Pin one observed artifact or source module without retaining stat metadata."""
++    path = Path(path).resolve()
++    before = path.stat()
++    with path.open("rb") as stream:
++        content_sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
++    identity = lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
++    if identity(path.stat()) != identity(before):
++        raise ValueError(f"File changed while hashing: {path}")
++    return {"path": str(path), "sha256": content_sha256, "bytes": before.st_size}
++
++
+ def emit(event, *, _durable=False, **payload):
+     """One exclusively created journal per process/directory, serialized across threads."""
+     global _writer
+diff --git a/src/prime_rl/utils/run_prepared.py b/src/prime_rl/utils/run_prepared.py
+new file mode 100644
+index 0000000..eaf1840
+--- /dev/null
++++ b/src/prime_rl/utils/run_prepared.py
+@@ -0,0 +1,532 @@
++"""Run a prepared native RL configuration and retain an unqualified completion receipt."""
++
++from __future__ import annotations
++
++import argparse
++import importlib.util
++import inspect
++import json
++import math
++import os
++import subprocess
++import sys
++import tempfile
++import time
++import tomllib
++import uuid
++from pathlib import Path
++
++from prime_rl.utils.diagnostic_supervision import sha, supervise
++from prime_rl.utils.rl_observation import checkpoint_manifest, digest, read_journals, verify
++from prime_rl.utils.rl_observation import file_identity as pin
++
++CONTROL_ENV = {
++    "PYTHON_EXEC",
++    "PRIME_RL_SUPERVISOR_ID",
++    "PRIME_RL_OBSERVATION_DIR",
++    "PRIME_RL_OBSERVATION_ID",
++    "PRIME_RL_OBSERVATION_REQUIRED",
++    "PRIME_RL_PORT_BASE",
++}
++
++
++def need(condition, message):
++    if not condition:
++        raise ValueError(message)
++
++
++def inventory(directory, names=None):
++    """Content identity plus exact file set; large artifacts are streamed."""
++    directory = Path(directory).resolve()
++    paths = sorted(directory.rglob("*")) if names is None else [directory / name for name in sorted(names)]
++    need(not any(p.is_symlink() and p.is_dir() for p in paths), "Directory symlinks are not supported")
++    files = {}
++    for path in paths:
++        if path.is_dir():
++            continue
++        need(path.is_file(), f"Missing or non-regular artifact: {path}")
++        value = pin(path)
++        files[str(path.relative_to(directory))] = {k: value[k] for k in ("sha256", "bytes")}
++    need(files, f"Empty artifact directory: {directory}")
++    if names is None:
++        need(
++            {str(p.relative_to(directory)) for p in directory.rglob("*") if not p.is_dir()} == files.keys(),
++            f"Artifact file set changed while hashing: {directory}",
++        )
++    return {"directory": str(directory), "files": files, "content_sha256": digest(files)}
++
++
++def source_inventory():
++    root = Path(__file__).resolve().parents[3]
++    paths = [root / "pyproject.toml", root / "uv.lock"]
++    for name in ("src", "packages"):
++        paths += [
++            path for path in (root / name).rglob("*") if "__pycache__" not in path.parts and path.suffix != ".pyc"
++        ]
++    need(all(path.resolve().is_relative_to(root) for path in paths), "Native source symlink escapes its checkout")
++    need(
++        not any(path.is_symlink() and path.is_dir() for path in paths),
++        "Native source directory symlinks are unsupported",
++    )
++    names = {str(path.relative_to(root)) for path in paths if not path.is_dir()}
++    result = inventory(root, names)
++    commit = None
++    if (root / ".git").exists():
++        top = subprocess.check_output(["git", "-C", str(root), "rev-parse", "--show-toplevel"], text=True).strip()
++        need(Path(top).resolve() == root, "Source checkout does not own its Git identity")
++        commit = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
++    return {
++        "checkout": result["directory"],
++        "git_commit": commit,
++        "files": result["files"],
++        "submodules": {},
++        "content_sha256": digest({"files": result["files"], "submodules": {}}),
++        "scope": "native_source_files; installed dependency and environment proof is separate",
++    }
++
++
++def validate_environment(config):
++    layers = [
++        os.environ,
++        config.env_vars,
++        config.trainer.env_vars,
++        config.orchestrator.env_vars,
++        config.inference.env_vars,
++    ]
++    for index, layer in enumerate(layers):
++        forbidden = sorted(
++            key
++            for key in layer
++            if key in CONTROL_ENV
++            or key.startswith(("PRIME_RL_PARITY_", "PRIME_RL_EXACT_", "PRIME_RL_OBSERVATION_"))
++            or (index > 0 and key in {"PATH", "PYTHONPATH", "PYTHONHOME"})
++        )
++        need(not forbidden, f"Prepared runs own observation/process controls; remove {forbidden}")
++
++
++def runtime_identity(root):
++    modules = (
++        "prime_rl.entrypoints.rl",
++        "prime_rl.entrypoints.inference",
++        "prime_rl.entrypoints.orchestrator",
++        "prime_rl.trainer.rl.train",
++    )
++    origins = {}
++    for module in modules:
++        spec = importlib.util.find_spec(module)
++        expected = root / "src" / (module.replace(".", "/") + ".py")
++        need(
++            spec is not None and spec.origin is not None and Path(spec.origin).resolve() == expected,
++            f"Selected runtime imports {module} outside the pinned native checkout",
++        )
++        origins[module] = pin(expected)
++    return {
++        "python_executable": str(Path(sys.executable).absolute()),
++        "python_prefix": sys.prefix,
++        "module_origins": origins,
++    }
++
++
++def prepare_run(directory):
++    from prime_rl.configs.rl import RLConfig
++    from prime_rl.utils.config import to_toml_dict
++    from prime_rl.utils.pathing import get_ckpt_dir, get_step_path, get_weights_dir
++    from prime_rl.utils.prepare_components import _unique_object, bind
++    from prime_rl.utils.prepare_rl import _bytes, merge_site, resolve
++
++    directory = Path(directory).resolve()
++    handoff = json.loads((directory / "handoff.json").read_text(), object_pairs_hook=_unique_object)
++    need(
++        handoff.get("schema_version") == 1 and handoff.get("status") == "native_combined_config_validated",
++        "Expected prepare_rl handoff.json",
++    )
++    need("parent.json" in handoff["files"], "Prepare again with --pin-parent to bind the local model before execution")
++    names = {"rl.template.toml", "site.toml", "bindings.json", "rl.toml", "rl.effective.toml", "parent.json"}
++    need(set(handoff["files"]) == names, "Prepared file set is not the native prepare_rl bundle")
++    for name, expected in handoff["files"].items():
++        need(sha(directory / name) == expected, f"Prepared file changed: {name}")
++    run_dir = directory / "run"
++    need(handoff["run_dir"] == str(run_dir), "Prepared bundle cannot be relocated")
++    for name in ("run", "observations", "run-completion.json", "run-lifecycle.json", "final-readback.toml"):
++        need(
++            not (directory / name).exists() and not (directory / name).is_symlink(),
++            f"Prepared run must be fresh; prepare a new directory: {directory / name}",
++        )
++    bindings = json.loads((directory / "bindings.json").read_text(), object_pairs_hook=_unique_object)
++    science, _ = bind(tomllib.loads((directory / "rl.template.toml").read_text()), bindings)
++    site, _ = bind(tomllib.loads((directory / "site.toml").read_text()), bindings)
++    submitted, effective = resolve(merge_site(science, site), run_dir)
++    need(_bytes(submitted) == (directory / "rl.toml").read_bytes(), "Submitted config differs from preparation")
++    need(_bytes(effective) == (directory / "rl.effective.toml").read_bytes(), "Native effective config changed")
++    config = RLConfig.model_validate(submitted)
++    need(to_toml_dict(config) == effective, "Effective config no longer resolves identically")
++    need(
++        config.deployment.type == "single_node" and config.slurm is None and not config.dry_run,
++        "Prepared completion currently supports execution inside one allocated node",
++    )
++    need(
++        config.inference is not None and config.rm_inference is None,
++        "Prepared completion requires one managed inference service",
++    )
++    need(
++        config.deployment.num_train_gpus > 0 and config.deployment.num_infer_gpus > 0,
++        "Prepared completion requires positive trainer and inference GPU counts",
++    )
++    need(
++        all(
++            component.weight_broadcast is not None and component.weight_broadcast.type == "filesystem"
++            for component in (config.trainer, config.inference, config.orchestrator)
++        )
++        and config.inference.weight_update_consistency == "request_drain",
++        "Prepared completion requires filesystem request_drain observation",
++    )
++    trainer = config.trainer
++    need(
++        trainer.max_concurrent_runs == 1 and trainer.model.lora is None and trainer.bench is None,
++        "Prepared completion requires a single full-model training run",
++    )
++    need(not trainer.data.fake and not trainer.data.replay, "Prepared completion requires ordinary sampled data")
++    need(
++        trainer.enable_token_export,
++        "Set trainer.enable_token_export=true in the recipe so sampled tokens can be joined to every training step",
++    )
++    steps = trainer.max_steps
++    need(
++        type(steps) is int and steps > 0 and config.orchestrator.max_steps == steps,
++        "Trainer and orchestrator must share a positive max_steps",
++    )
++    ckpt = trainer.ckpt
++    need(
++        ckpt is not None
++        and ckpt.resume_step is None
++        and not ckpt.weights_only
++        and ckpt.weights is not None
++        and not ckpt.skip_gather_master_weights
++        and ckpt.weights.save_format == "safetensors",
++        "Prepared completion requires a fresh full checkpoint and safetensors HF export",
++    )
++    need(
++        ckpt.output_dir is None and trainer.output_dir.resolve() == run_dir,
++        "Prepared checkpoint outputs must belong to the fresh run",
++    )
++    parents = [Path(component.model.name).resolve() for component in (trainer, config.inference, config.orchestrator)]
++    need(
++        all(path == parents[0] and path.is_dir() for path in parents),
++        "Trainer, inference and orchestrator must use the same local parent directory",
++    )
++    validate_environment(config)
++    checkpoint_manifest(parents[0])
++    root = Path(__file__).resolve().parents[3]
++    need(
++        Path(inspect.getfile(RLConfig)).resolve().is_relative_to(root),
++        "Native configuration package must come from the selected source checkout",
++    )
++    source = source_inventory()
++    runtime = runtime_identity(root)
++    parent = inventory(parents[0])
++    need(
++        parent == json.loads((directory / "parent.json").read_text(), object_pairs_hook=_unique_object),
++        "Parent changed after preparation; prepare a fresh run against the intended parent",
++    )
++    readback_config = None
++    readback_scope = "not_required_by_current_postrun_contract"
++    if trainer.model.compute_dtype == "float32":
++        from prime_rl.utils.sampler_readback import validate_readback_config
++
++        readback = config.inference.model_copy(deep=True)
++        readback.env_vars = {**config.env_vars, **config.inference.env_vars}
++        validate_readback_config(readback)
++        readback_path = directory / "final-readback.toml"
++        with readback_path.open("xb") as stream:
++            stream.write(_bytes(to_toml_dict(readback)))
++        readback_config = pin(readback_path)
++        readback_scope = "native_fp32_final_export_readback"
++    configured = {
++        "max_steps": steps,
++        "trainer_ranks": list(range(config.deployment.num_train_gpus)),
++        "checkpoint_path": str(get_step_path(get_ckpt_dir(run_dir), steps) / "trainer"),
++        "export_path": str(get_step_path(get_weights_dir(run_dir), steps)),
++        "parent_directory": str(parents[0]),
++    }
++    return {
++        "schema_version": 1,
++        "kind": "prime_rl_run_completion",
++        "status": "failed",
++        "qualification": "unassessed",
++        "qualified": False,
++        "release_eligible": False,
++        "descendant_reuse": False,
++        "optimizer_completion_verified": False,
++        "export_and_evaluation_verified": False,
++        "prepared": {
++            "directory": str(directory),
++            "handoff": pin(directory / "handoff.json"),
++            "submitted_config": pin(directory / "rl.toml"),
++            "effective_config": pin(directory / "rl.effective.toml"),
++            "files": handoff["files"],
++            "run_dir": str(run_dir),
++        },
++        "source": source,
++        "runtime": runtime,
++        "parent": parent,
++        "configured": configured,
++        "readback_config": readback_config,
++        "readback_scope": readback_scope,
++        "observation_id": str(uuid.uuid4()),
++        "observation_directory": str(directory / "observations"),
++        "updates": None,
++        "artifacts": None,
++        "final_saves": None,
++        "observation": None,
++        "observation_journals": None,
++        "lifecycle": None,
++        "failure": None,
++    }
++
++
++def join_completion(rows, observation_id, configured, runtime=None):
++    """Join actual post-optimizer and final-save events, without inspecting tensors."""
++    need(rows and all(row["observation_id"] == observation_id for row in rows), "Wrong observation identity")
++    relevant = [row for row in rows if row["event"].startswith("prepared_trainer_")]
++    ranks, steps = configured["trainer_ranks"], configured["max_steps"]
++    need(
++        ranks and ranks == list(range(len(ranks))) and type(steps) is int and steps > 0,
++        "Invalid configured update horizon or ranks",
++    )
++    expected_events = {
++        "prepared_trainer_started",
++        "prepared_trainer_optimizer_step",
++        "prepared_trainer_final_checkpoint",
++        "prepared_trainer_final_export",
++    }
++    need(
++        all(
++            row["event"] in expected_events
++            and type(row["payload"].get("rank")) is int
++            and row["payload"]["rank"] in ranks
++            and type(row["payload"].get("world_size")) is int
++            and row["payload"]["world_size"] == len(ranks)
++            for row in relevant
++        ),
++        "Unexpected trainer event, rank or world size",
++    )
++    updates, saves, owners = [], [], set()
++    for rank in ranks:
++        rank_rows = [row for row in relevant if row["payload"]["rank"] == rank]
++        owners_for_rank = {(row["host"], row["pid"]) for row in rank_rows}
++        need(
++            len(owners_for_rank) == 1 and not owners.intersection(owners_for_rank),
++            f"Rank {rank} lacks a unique trainer process",
++        )
++        owners.update(owners_for_rank)
++        rank_rows.sort(key=lambda row: row["sequence"])
++        expected = (
++            ["prepared_trainer_started"]
++            + ["prepared_trainer_optimizer_step"] * steps
++            + ["prepared_trainer_final_checkpoint", "prepared_trainer_final_export"]
++        )
++        need(
++            [row["event"] for row in rank_rows] == expected,
++            f"Rank {rank} has incomplete or duplicate completion events",
++        )
++        need(
++            rank_rows[0]["payload"].get("parent") == configured["parent_directory"],
++            f"Rank {rank} started from a different parent",
++        )
++        if runtime is not None:
++            need(
++                rank_rows[0]["payload"].get("trainer_module") == runtime["module_origins"]["prime_rl.trainer.rl.train"]
++                and rank_rows[0]["payload"].get("python_executable") == runtime["python_executable"]
++                and rank_rows[0]["payload"].get("python_prefix") == runtime["python_prefix"],
++                f"Rank {rank} executed a different trainer source or Python interpreter",
++            )
++        step_rows = rank_rows[1:-2]
++        need(
++            [row["payload"].get("step") for row in step_rows] == list(range(1, steps + 1)),
++            f"Rank {rank} optimizer steps differ from the configured horizon",
++        )
++        for row in step_rows:
++            need(type(row["payload"]["step"]) is int, "Optimizer step must be an integer")
++            updates.append({"rank": rank, "step": row["payload"]["step"], "receipt": row["receipt"]})
++        ckpt, export = rank_rows[-2:]
++        for row, key in ((ckpt, "checkpoint_path"), (export, "export_path")):
++            need(
++                type(row["payload"].get("step")) is int
++                and row["payload"]["step"] == steps
++                and row["payload"].get("path") == configured[key],
++                f"Rank {rank} final save does not match {key}",
++            )
++        saves.append(
++            {"rank": rank, "step": steps, "checkpoint_receipt": ckpt["receipt"], "export_receipt": export["receipt"]}
++        )
++    return {"status": "observed_optimizer_steps", "steps": steps, "ranks": ranks, "receipts": updates}, saves
++
++
++def stat_snapshot(report):
++    paths = [Path(report["source"]["checkout"]) / name for name in report["source"]["files"]]
++    paths += [Path(report["parent"]["directory"]) / name for name in report["parent"]["files"]]
++    paths += [Path(report["prepared"]["directory"]) / name for name in report["prepared"]["files"]]
++    paths += [Path(report["prepared"]["handoff"]["path"])]
++    if report["readback_config"] is not None:
++        paths.append(Path(report["readback_config"]["path"]))
++    return {
++        str(path): (
++            path.stat().st_dev,
++            path.stat().st_ino,
++            path.stat().st_size,
++            path.stat().st_mtime_ns,
++            path.stat().st_ctime_ns,
++        )
++        for path in paths
++    }
++
++
++class CompletionInspector:
++    def __init__(self, report):
++        self.report = report
++        self.stats = stat_snapshot(report)
++        self.metrics = []
++
++    def scan(self, final=False):
++        need(
++            stat_snapshot(self.report) == self.stats,
++            "Prepared config, native source or parent changed during execution",
++        )
++        if not final:
++            return None
++        return verify(self.report["observation_directory"], self.report["observation_id"])
++
++
++def collect_completion(report, lifecycle):
++    need(
++        lifecycle["outcome"] == "awaiting_independent_completion_checks"
++        and lifecycle["native_exit_code"] == 0
++        and lifecycle["owned_processes_stopped"] is True
++        and lifecycle["cleanup_error"] is None
++        and lifecycle["final_drain_error"] is None,
++        f"Native lifecycle did not complete: {lifecycle.get('reason')}",
++    )
++    directory = Path(report["prepared"]["directory"])
++    for name, expected in report["prepared"]["files"].items():
++        need(sha(directory / name) == expected, f"Prepared file changed during execution: {name}")
++    need(pin(report["prepared"]["handoff"]["path"]) == report["prepared"]["handoff"], "Prepared handoff changed")
++    if report["readback_config"] is not None:
++        need(pin(report["readback_config"]["path"]) == report["readback_config"], "Native readback config changed")
++    need(source_inventory() == report["source"], "Native source changed during execution")
++    need(inventory(report["parent"]["directory"]) == report["parent"], "Parent changed during execution")
++    observation = verify(report["observation_directory"], report["observation_id"])
++    need(
++        observation["weight_update_consistency"] == "request_drain"
++        and observation["request_consistency"].get("terminal_closure_receipt")
++        and observation["request_consistency"].get("terminal_acknowledgement_receipt"),
++        "Native training observation is not closed",
++    )
++    report["observation"] = observation
++    need(
++        {row["step"] for row in observation["joined_samples"]} == set(range(1, report["configured"]["max_steps"] + 1)),
++        "Closed observation does not cover every configured training step",
++    )
++    report["updates"], report["final_saves"] = join_completion(
++        read_journals(report["observation_directory"]),
++        report["observation_id"],
++        report["configured"],
++        report["runtime"],
++    )
++    checkpoint = inventory(report["configured"]["checkpoint_path"])
++    need(
++        ".metadata" in checkpoint["files"] and any(name.endswith(".distcp") for name in checkpoint["files"]),
++        "Final full checkpoint is missing DCP metadata or shards",
++    )
++    checkpoint_manifest(report["configured"]["export_path"])
++    export = inventory(report["configured"]["export_path"])
++    need("config.json" in export["files"], "Final HF export is missing model configuration")
++    report["artifacts"] = {"checkpoint": checkpoint, "export": export}
++    report["observation_journals"] = inventory(report["observation_directory"])
++    report["status"] = "completed"
++
++
++def write_report(path, report):
++    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, prefix=".run-completion-", delete=False) as stream:
++        json.dump(report, stream, indent=2, sort_keys=True, allow_nan=False)
++        stream.write("\n")
++        stream.flush()
++        os.fsync(stream.fileno())
++    os.replace(stream.name, path)
++
++
++def run(directory, timeout_seconds):
++    need(math.isfinite(timeout_seconds) and timeout_seconds > 0, "--timeout-seconds must be finite and positive")
++    report = prepare_run(directory)
++    directory = Path(report["prepared"]["directory"])
++    output = directory / "run-completion.json"
++    with output.open("x") as stream:
++        json.dump(report, stream)
++    lifecycle_path = directory / "run-lifecycle.json"
++    try:
++        inspector = CompletionInspector(report)
++        command = [sys.executable, "-m", "prime_rl.entrypoints.rl", "@", report["prepared"]["submitted_config"]["path"]]
++        binding = {
++            "prepared_handoff_sha256": report["prepared"]["handoff"]["sha256"],
++            "submitted_config_sha256": report["prepared"]["submitted_config"]["sha256"],
++            "effective_config_sha256": report["prepared"]["effective_config"]["sha256"],
++            "source_content_sha256": report["source"]["content_sha256"],
++            "parent_content_sha256": report["parent"]["content_sha256"],
++            "observation_id": report["observation_id"],
++        }
++        env = dict(
++            os.environ,
++            PRIME_RL_OBSERVATION_DIR=report["observation_directory"],
++            PRIME_RL_OBSERVATION_ID=report["observation_id"],
++            PRIME_RL_OBSERVATION_REQUIRED="1",
++        )
++        lifecycle = supervise(
++            command,
++            inspector,
++            time.time() + timeout_seconds,
++            lifecycle_path,
++            report["prepared"]["submitted_config"]["path"],
++            report["prepared"]["submitted_config"]["sha256"],
++            env=env,
++            binding=binding,
++            require_consumed_reload=False,
++        )
++        report["lifecycle"] = pin(lifecycle_path)
++        collect_completion(report, lifecycle)
++    except Exception as error:
++        report["failure"] = f"{type(error).__name__}: {error}"
++    finally:
++        write_report(output, report)
++    return report
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("prepared", type=Path)
++    parser.add_argument(
++        "--timeout-seconds",
++        type=float,
++        required=True,
++        help="Native process lifetime; cleanup, final observation and artifact collection follow",
++    )
++    args = parser.parse_args()
++    try:
++        report = run(args.prepared, args.timeout_seconds)
++    except (OSError, ValueError, subprocess.SubprocessError) as error:
++        parser.error(str(error))
++    summary = {
++        "status": report["status"],
++        "completion_report": str(Path(report["prepared"]["directory"]) / "run-completion.json"),
++        "parent": report["parent"]["directory"],
++        "optimizer_steps_observed": None if report["updates"] is None else report["updates"]["steps"],
++        "qualification": report["qualification"],
++        "qualified": report["qualified"],
++        "release_eligible": report["release_eligible"],
++        "failure": report["failure"],
++    }
++    print(json.dumps(summary, indent=2, sort_keys=True))
++    if report["status"] != "completed":
++        raise SystemExit(1)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/src/prime_rl/utils/sampler_readback.py b/src/prime_rl/utils/sampler_readback.py
+index 38ce995..f715995 100644
+--- a/src/prime_rl/utils/sampler_readback.py
++++ b/src/prime_rl/utils/sampler_readback.py
+@@ -109,14 +109,8 @@ async def run_engine(engine, *, export, step, output, timeout_s):
+     }
+ 
+ 
+-def prepare(config_path, export, output, step):
+-    import tomli_w
+-
+-    from prime_rl.configs.inference import InferenceConfig
+-    from prime_rl.utils.config import to_toml_dict
+-
+-    need(type(step) is int and step > 0, "step must identify a positive completed optimizer update")
+-    config = InferenceConfig.model_validate(tomllib.loads(Path(config_path).read_text()))
++def validate_readback_config(config):
++    """Reject unsupported fresh-engine readbacks without rewriting inference science."""
+     need(
+         config.model.dtype == "float32"
+         and config.model.enforce_eager
+@@ -135,6 +129,17 @@ def prepare(config_path, export, output, step):
+         "isolated parity cannot share this engine",
+     )
+     need("PRIME_RL_SUPERVISOR_ID" not in config.env_vars, "configuration cannot replace process ownership")
++
++
++def prepare(config_path, export, output, step):
++    import tomli_w
++
++    from prime_rl.configs.inference import InferenceConfig
++    from prime_rl.utils.config import to_toml_dict
++
++    need(type(step) is int and step > 0, "step must identify a positive completed optimizer update")
++    config = InferenceConfig.model_validate(tomllib.loads(Path(config_path).read_text()))
++    validate_readback_config(config)
+     metadata = json.loads((Path(export) / "config.json").read_text())
+     declared = [metadata[key] for key in ("dtype", "torch_dtype") if key in metadata]
+     need(declared and all(value == "float32" for value in declared), "final HF export must declare FP32")
+diff --git a/tests/unit/test_device_visibility.py b/tests/unit/test_device_visibility.py
+new file mode 100644
+index 0000000..fa9f876
+--- /dev/null
++++ b/tests/unit/test_device_visibility.py
+@@ -0,0 +1,78 @@
++"""Pure visibility contracts; CPU tests do not establish physical GPU identity."""
++
++import pytest
++
++from prime_rl.utils.device_visibility import child_gpu_environment, physical_gpu_ids
++
++
++@pytest.mark.parametrize(
++    "environment, expected",
++    [
++        ({}, None),
++        ({"ROCR_VISIBLE_DEVICES": "2,5,7"}, [2, 5, 7]),
++        ({"ROCR_VISIBLE_DEVICES": "2,5,7", "HIP_VISIBLE_DEVICES": "2,0"}, [7, 2]),
++        ({"ROCR_VISIBLE_DEVICES": "2,5,7", "CUDA_VISIBLE_DEVICES": "1"}, [5]),
++        ({"ROCR_VISIBLE_DEVICES": "2,5,7", "HIP_VISIBLE_DEVICES": "1", "CUDA_VISIBLE_DEVICES": "1"}, [5]),
++        ({"HIP_VISIBLE_DEVICES": "2, 5,7"}, [2, 5, 7]),
++        ({"CUDA_VISIBLE_DEVICES": "2,5"}, [2, 5]),
++        ({"ROCR_VISIBLE_DEVICES": ""}, []),
++        ({"ROCR_VISIBLE_DEVICES": "-1"}, []),
++        ({"ROCR_VISIBLE_DEVICES": "2,5", "HIP_VISIBLE_DEVICES": ""}, []),
++        ({"CUDA_VISIBLE_DEVICES": "", "HIP_VISIBLE_DEVICES": "-1"}, []),
++    ],
++)
++def test_rocm_composes_physical_and_logical_visibility(environment, expected):
++    assert physical_gpu_ids(environment, rocm=True) == expected
++
++
++@pytest.mark.parametrize(
++    "environment, message",
++    [
++        ({"GPU_DEVICE_ORDINAL": "2,5"}, "GPU_DEVICE_ORDINAL alone is unsupported"),
++        ({"HIP_VISIBLE_DEVICES": "0", "CUDA_VISIBLE_DEVICES": "1"}, "disagree"),
++        ({"HIP_VISIBLE_DEVICES": "", "CUDA_VISIBLE_DEVICES": "0"}, "disagree"),
++        ({"ROCR_VISIBLE_DEVICES": "2,5", "HIP_VISIBLE_DEVICES": "2"}, "outside"),
++        ({"ROCR_VISIBLE_DEVICES": "", "HIP_VISIBLE_DEVICES": "0"}, "outside"),
++        ({"ROCR_VISIBLE_DEVICES": "2,2"}, "duplicate"),
++        ({"HIP_VISIBLE_DEVICES": "0,0"}, "duplicate"),
++        ({"CUDA_VISIBLE_DEVICES": "0,"}, "integer"),
++        ({"ROCR_VISIBLE_DEVICES": "GPU-abcdef"}, "UUID"),
++        ({"HIP_VISIBLE_DEVICES": "-2"}, "integer"),
++        ({"HIP_VISIBLE_DEVICES": "１"}, "integer"),
++    ],
++)
++def test_ambiguous_or_unsupported_selection_fails_before_launch(environment, message):
++    with pytest.raises(ValueError, match=message):
++        physical_gpu_ids(environment, rocm=True)
++
++
++def test_each_rocm_child_receives_its_physical_partition_with_consistent_logical_aliases():
++    inherited = {"ROCR_VISIBLE_DEVICES": "2,3,4,5,6", "HIP_VISIBLE_DEVICES": "0,1,2,3,4"}
++    available = physical_gpu_ids(inherited, rocm=True)
++    sampler = {**inherited, **child_gpu_environment(available[:1], rocm=True)}
++    trainer = {**inherited, **child_gpu_environment(available[1:], rocm=True)}
++    assert sampler["ROCR_VISIBLE_DEVICES"] == "2"
++    assert sampler["HIP_VISIBLE_DEVICES"] == sampler["CUDA_VISIBLE_DEVICES"] == sampler["GPU_DEVICE_ORDINAL"] == "0"
++    assert trainer["ROCR_VISIBLE_DEVICES"] == "3,4,5,6"
++    assert trainer["HIP_VISIBLE_DEVICES"] == trainer["CUDA_VISIBLE_DEVICES"] == trainer["GPU_DEVICE_ORDINAL"] == "0,1,2,3"
++    assert physical_gpu_ids(sampler, rocm=True) == [2]
++    assert physical_gpu_ids(trainer, rocm=True) == [3, 4, 5, 6]
++
++
++def test_nvidia_uses_cuda_selection_without_rocm_aliases():
++    assert physical_gpu_ids({"ROCR_VISIBLE_DEVICES": "7", "HIP_VISIBLE_DEVICES": "1"}, rocm=False) is None
++    assert physical_gpu_ids({"CUDA_VISIBLE_DEVICES": "5,2", "ROCR_VISIBLE_DEVICES": "7"}, rocm=False) == [5, 2]
++    assert physical_gpu_ids({"CUDA_VISIBLE_DEVICES": ""}, rocm=False) == []
++    assert child_gpu_environment([5, 2], rocm=False) == {"CUDA_VISIBLE_DEVICES": "5,2"}
++
++
++@pytest.mark.parametrize("selection", [[-1], [True], [1, 1], ["1"]])
++def test_child_selection_rejects_invalid_physical_ownership(selection):
++    with pytest.raises(ValueError, match="distinct nonnegative"):
++        child_gpu_environment(selection, rocm=True)
++
++
++def test_empty_child_masks_cannot_restore_unrestricted_visibility():
++    assert child_gpu_environment([], rocm=True) == {
++        "ROCR_VISIBLE_DEVICES": "", "HIP_VISIBLE_DEVICES": "", "CUDA_VISIBLE_DEVICES": "", "GPU_DEVICE_ORDINAL": ""
++    }
+diff --git a/tests/unit/test_native_command.py b/tests/unit/test_native_command.py
+new file mode 100644
+index 0000000..c6fdead
+--- /dev/null
++++ b/tests/unit/test_native_command.py
+@@ -0,0 +1,18 @@
++"""Native children retain the selected Python interpreter instead of PATH wrappers."""
++
++import json
++import subprocess
++import sys
++
++from prime_rl.utils.native_command import module_command
++
++
++def test_module_child_ignores_foreign_console_scripts(tmp_path, monkeypatch):
++    fake = tmp_path / "python"
++    fake.write_text("#!/bin/sh\nexit 77\n")
++    fake.chmod(0o755)
++    monkeypatch.setenv("PATH", str(tmp_path))
++    command = module_command("json.tool", "--compact")
++    assert command[:3] == [sys.executable, "-m", "json.tool"]
++    result = subprocess.run(command, input='{"same_interpreter": true}', text=True, capture_output=True, check=True)
++    assert json.loads(result.stdout) == {"same_interpreter": True}
+diff --git a/tests/unit/test_run_prepared.py b/tests/unit/test_run_prepared.py
+new file mode 100644
+index 0000000..e8c7c72
+--- /dev/null
++++ b/tests/unit/test_run_prepared.py
+@@ -0,0 +1,434 @@
++"""Prepared native lifecycle, real CPU process shims, and fail-closed completion joins."""
++
++import copy
++import json
++import os
++import sys
++import tomllib
++from pathlib import Path
++
++import pytest
++import tomli_w
++
++from prime_rl.utils import run_prepared as prepared
++from prime_rl.utils.prepare_rl import prepare
++
++
++@pytest.fixture
++def bundle(tmp_path):
++    parent = tmp_path / "parent"
++    parent.mkdir()
++    (parent / "model.safetensors").write_bytes(b"cpu test fixture, not model weights")
++    (parent / "config.json").write_text('{"model_type":"qwen3"}')
++    (parent / "tokenizer.json").write_text("{}")
++    science = {
++        "model": {"name": "${POLICY}"},
++        "max_steps": 2,
++        "seq_len": 128,
++        "weight_broadcast": {"type": "filesystem"},
++        "ckpt": {},
++        "trainer": {
++            "model": {"impl": "hf", "attn": "flash_attention_2"},
++            "optim": {"lr": 4e-7},
++            "enable_token_export": True,
++        },
++        "orchestrator": {
++            "batch_size": 8,
++            "group_size": 2,
++            "renderer": {"name": "default"},
++            "train": {"env": [{"id": "reverse-text"}]},
++        },
++        "inference": {"weight_update_consistency": "request_drain", "enable_fp32_lm_head": False},
++    }
++    site = {"deployment": {"type": "single_node", "num_train_gpus": 1, "num_infer_gpus": 1}}
++    paths = [tmp_path / name for name in ("science.toml", "bindings.json", "site.toml")]
++    paths[0].write_text(tomli_w.dumps(science))
++    paths[1].write_text(json.dumps({"POLICY": str(parent)}))
++    paths[2].write_text(tomli_w.dumps(site))
++    output = tmp_path / "prepared"
++    prepare(*paths, output, pin_parent=True)
++    return output, parent, paths
++
++
++def test_prepared_parent_and_native_configuration_are_pinned(bundle):
++    output, parent, _ = bundle
++    report = prepared.prepare_run(output)
++    assert report["parent"] == prepared.inventory(parent)
++    assert report["configured"]["max_steps"] == 2
++    assert report["configured"]["trainer_ranks"] == [0]
++    assert report["readback_config"] is None
++    assert report["qualification"] == "unassessed"
++    assert not report["qualified"] and not report["optimizer_completion_verified"]
++    assert not (output / "run").exists()
++
++
++def test_exported_native_source_needs_no_git_checkout(tmp_path, monkeypatch):
++    root = tmp_path / "native"
++    module = root / "src/prime_rl/utils/run_prepared.py"
++    module.parent.mkdir(parents=True)
++    module.write_text("# source fixture\n")
++    (root / "packages").mkdir()
++    (root / "pyproject.toml").write_text("[project]\n")
++    (root / "uv.lock").write_text("version = 1\n")
++    monkeypatch.setattr(prepared, "__file__", str(module))
++    before = prepared.source_inventory()
++    assert before["git_commit"] is None
++    assert before["files"]["src/prime_rl/utils/run_prepared.py"]["sha256"] == prepared.sha(module)
++    (module.parent / "extra.py").write_text("# newly added source\n")
++    assert before["content_sha256"] != prepared.source_inventory()["content_sha256"]
++    outside = tmp_path / "outside.py"
++    outside.write_text("# outside checkout\n")
++    (module.parent / "escape.py").symlink_to(outside)
++    with pytest.raises(ValueError, match="escapes"):
++        prepared.source_inventory()
++
++
++@pytest.mark.parametrize("status", ["completed", "failed"])
++def test_cli_prints_concise_receipt_pointer_not_large_inventories(bundle, monkeypatch, capsys, status):
++    output, _, _ = bundle
++    report = prepared.prepare_run(output)
++    report["status"] = status
++    report["failure"] = None if status == "completed" else "retained failure"
++    monkeypatch.setattr(prepared, "run", lambda directory, timeout: report)
++    monkeypatch.setattr(sys, "argv", ["run_prepared", str(output), "--timeout-seconds", "30"])
++    if status == "failed":
++        with pytest.raises(SystemExit) as error:
++            prepared.main()
++        assert error.value.code == 1
++    else:
++        prepared.main()
++    summary = json.loads(capsys.readouterr().out)
++    assert summary["completion_report"] == str(output / "run-completion.json")
++    assert summary["status"] == status and summary["qualified"] is False
++    assert "files" not in summary and "source" not in summary
++
++
++@pytest.mark.parametrize("change", ["weight", "tokenizer", "extra", "config", "effective", "relocate", "existing"])
++def test_preflight_refuses_changed_assets_and_existing_outputs(bundle, change, tmp_path):
++    output, parent, _ = bundle
++    if change in {"weight", "tokenizer"}:
++        name = "model.safetensors" if change == "weight" else "tokenizer.json"
++        (parent / name).write_text("changed")
++    elif change == "extra":
++        (parent / "extra.json").write_text("{}")
++    elif change in {"config", "effective"}:
++        name = "rl.toml" if change == "config" else "rl.effective.toml"
++        with (output / name).open("a") as stream:
++            stream.write("\n# changed\n")
++    elif change == "relocate":
++        output.rename(tmp_path / "moved")
++        output = tmp_path / "moved"
++    else:
++        (output / "run").mkdir()
++    with pytest.raises(ValueError):
++        prepared.prepare_run(output)
++    assert not (output / "run-completion.json").exists()
++
++
++def test_configuration_only_preparation_still_works_but_requires_parent_for_launch(bundle):
++    output, _, paths = bundle
++    new = output.parent / "offline"
++    prepare(*paths, new)
++    with pytest.raises(ValueError, match="--pin-parent"):
++        prepared.prepare_run(new)
++
++
++def test_component_owned_filesystem_config_uses_resolved_native_values(bundle):
++    output, _, paths = bundle
++    science = tomllib.loads(paths[0].read_text())
++    broadcast = science.pop("weight_broadcast")
++    for component in ("trainer", "inference", "orchestrator"):
++        science[component]["weight_broadcast"] = broadcast
++    paths[0].write_text(tomli_w.dumps(science))
++    new = output.parent / "component-owned"
++    prepare(*paths, new, pin_parent=True)
++    report = prepared.prepare_run(new)
++    assert report["configured"]["max_steps"] == 2
++
++
++@pytest.mark.parametrize("field", ["num_train_gpus", "num_infer_gpus"])
++def test_empty_component_gpu_allocation_fails_before_launch(bundle, field):
++    output, _, paths = bundle
++    site = tomllib.loads(paths[2].read_text())
++    site["deployment"][field] = 0
++    paths[2].write_text(tomli_w.dumps(site))
++    new = output.parent / "empty-allocation"
++    with pytest.raises(ValueError):
++        prepare(*paths, new, pin_parent=True)
++        prepared.prepare_run(new)
++    assert not (new / "run-completion.json").exists()
++
++
++def test_fp32_readback_is_native_derived_and_pinned_before_training(bundle):
++    output, _, paths = bundle
++    science = tomllib.loads(paths[0].read_text())
++    science["trainer"]["model"].update(compute_dtype="float32", attn="eager", compile="None", ep=1)
++    science["trainer"]["matmul_precision"] = "highest"
++    science["inference"].update(preserve_hf_qwen3_ops=True)
++    science["inference"]["model"] = {"dtype": "float32", "enforce_eager": True}
++    science["inference"]["vllm_extra"] = {"model_impl": "transformers", "attention_backend": "TRITON_ATTN"}
++    science["env_vars"] = {"TRITON_F32_DEFAULT": "ieee", "SCOPE_TEST": "common"}
++    science["inference"]["env_vars"] = {"SCOPE_TEST": "inference"}
++    paths[0].write_text(tomli_w.dumps(science))
++    new = output.parent / "fp32"
++    prepare(*paths, new, pin_parent=True)
++    report = prepared.prepare_run(new)
++    assert report["readback_config"] == prepared.pin(new / "final-readback.toml")
++    assert report["readback_scope"] == "native_fp32_final_export_readback"
++    effective = tomllib.loads((new / "rl.effective.toml").read_text())
++    expected = effective["inference"]
++    expected["env_vars"] = {**effective["env_vars"], **expected["env_vars"]}
++    assert tomllib.loads((new / "final-readback.toml").read_text()) == expected
++
++
++@pytest.mark.parametrize(
++    "key",
++    ["PRIME_RL_SUPERVISOR_ID", "PRIME_RL_OBSERVATION_ID", "PRIME_RL_PORT_BASE", "PRIME_RL_PARITY_RUN", "PYTHON_EXEC"],
++)
++def test_inherited_controls_are_not_silently_reused(bundle, monkeypatch, key):
++    monkeypatch.setenv(key, "inherited")
++    with pytest.raises(ValueError, match="remove"):
++        prepared.prepare_run(bundle[0])
++
++
++@pytest.mark.parametrize(
++    "key",
++    [
++        "PATH",
++        "PYTHONPATH",
++        "PYTHONHOME",
++        "PYTHON_EXEC",
++        "PRIME_RL_EXACT_WEIGHT_READBACK_DIR",
++        "PRIME_RL_OBSERVATION_UNKNOWN",
++    ],
++)
++def test_authored_runtime_and_diagnostic_redirects_fail_before_launch(bundle, key):
++    output, _, paths = bundle
++    science = tomllib.loads(paths[0].read_text())
++    science["trainer"]["env_vars"] = {key: "foreign-runtime"}
++    paths[0].write_text(tomli_w.dumps(science))
++    new = output.parent / "redirected"
++    prepare(*paths, new, pin_parent=True)
++    with pytest.raises(ValueError, match="remove"):
++        prepared.prepare_run(new)
++
++
++def test_missing_token_observation_is_rejected_before_native_launch(bundle):
++    output, _, paths = bundle
++    science = tomllib.loads(paths[0].read_text())
++    science["trainer"]["enable_token_export"] = False
++    paths[0].write_text(tomli_w.dumps(science))
++    new = output.parent / "no-tokens"
++    prepare(*paths, new, pin_parent=True)
++    with pytest.raises(ValueError, match="enable_token_export=true"):
++        prepared.prepare_run(new)
++
++
++def test_runtime_rejects_a_module_resolved_outside_selected_checkout(monkeypatch):
++    from types import SimpleNamespace
++
++    monkeypatch.setattr(prepared.importlib.util, "find_spec", lambda module: SimpleNamespace(origin="/foreign/code.py"))
++    with pytest.raises(ValueError, match="outside"):
++        prepared.runtime_identity(Path(prepared.__file__).resolve().parents[3])
++
++
++@pytest.mark.parametrize("field", ["trainer_module", "python_executable", "python_prefix"])
++def test_actual_trainer_source_and_interpreter_must_match_selection(field):
++    config = {
++        "max_steps": 1,
++        "trainer_ranks": [0],
++        "checkpoint_path": "/checkpoint",
++        "export_path": "/export",
++        "parent_directory": "/parent",
++    }
++    runtime = {
++        "python_executable": "/python",
++        "python_prefix": "/selected-env",
++        "module_origins": {"prime_rl.trainer.rl.train": {"path": "/trainer.py", "sha256": "a" * 64, "bytes": 1}},
++    }
++    rows = rows_for(config)
++    rows[0]["payload"].update(
++        trainer_module=runtime["module_origins"]["prime_rl.trainer.rl.train"],
++        python_executable=runtime["python_executable"],
++        python_prefix=runtime["python_prefix"],
++    )
++    prepared.join_completion(rows, "test", config, runtime)
++    rows[0]["payload"][field] = "foreign"
++    with pytest.raises(ValueError, match="different trainer source or Python"):
++        prepared.join_completion(rows, "test", config, runtime)
++
++
++def rows_for(configured, identity="test"):
++    rows = []
++    for rank in configured["trainer_ranks"]:
++        events = [("started", {"parent": configured["parent_directory"]})]
++        events += [("optimizer_step", {"step": step}) for step in range(1, configured["max_steps"] + 1)]
++        events += [
++            ("final_checkpoint", {"step": configured["max_steps"], "path": configured["checkpoint_path"]}),
++            ("final_export", {"step": configured["max_steps"], "path": configured["export_path"]}),
++        ]
++        for seq, (event, payload) in enumerate(events):
++            rows.append(
++                {
++                    "event": "prepared_trainer_" + event,
++                    "observation_id": identity,
++                    "host": "cpu",
++                    "pid": rank + 10,
++                    "sequence": seq,
++                    "receipt": f"rank-{rank}-{seq}",
++                    "payload": {"rank": rank, "world_size": len(configured["trainer_ranks"]), **payload},
++                }
++            )
++    return rows
++
++
++@pytest.mark.parametrize("steps,ranks", [(1, 1), (3, 2), (11, 4)])
++def test_completion_uses_configured_horizon_and_all_ranks(steps, ranks):
++    config = {
++        "max_steps": steps,
++        "trainer_ranks": list(range(ranks)),
++        "checkpoint_path": "/checkpoint",
++        "export_path": "/export",
++        "parent_directory": "/parent",
++    }
++    updates, saves = prepared.join_completion(rows_for(config), "test", config)
++    assert len(updates["receipts"]) == steps * ranks
++    assert updates["steps"] == steps
++    assert len(saves) == ranks
++
++
++@pytest.mark.parametrize(
++    "fault",
++    [
++        "missing_rank",
++        "missing_step",
++        "duplicate_step",
++        "wrong_step",
++        "wrong_owner",
++        "wrong_world",
++        "wrong_identity",
++        "wrong_parent",
++        "wrong_export",
++        "early_save",
++    ],
++)
++def test_incomplete_or_ambiguous_completion_fails(fault):
++    config = {
++        "max_steps": 3,
++        "trainer_ranks": [0, 1],
++        "checkpoint_path": "/checkpoint",
++        "export_path": "/export",
++        "parent_directory": "/parent",
++    }
++    rows = rows_for(config)
++    if fault == "missing_rank":
++        rows = [row for row in rows if row["payload"]["rank"] == 0]
++    elif fault == "missing_step":
++        rows.pop(2)
++    elif fault == "duplicate_step":
++        rows.insert(2, copy.deepcopy(rows[1]))
++    elif fault == "wrong_step":
++        rows[2]["payload"]["step"] = 10
++    elif fault == "wrong_owner":
++        rows[2]["pid"] += 100
++    elif fault == "wrong_world":
++        rows[2]["payload"]["world_size"] = 8
++    elif fault == "wrong_identity":
++        rows[2]["observation_id"] = "other"
++    elif fault == "wrong_parent":
++        rows[0]["payload"]["parent"] = "/other"
++    elif fault == "wrong_export":
++        rows[-1]["payload"]["path"] = "/other"
++    else:
++        rows[-1]["sequence"] = -1
++    with pytest.raises(ValueError):
++        prepared.join_completion(rows, "test", config)
++
++
++@pytest.mark.parametrize("fault", [None, "exit", "parent", "config", "export", "missing_step"])
++def test_shim_process_uses_real_supervisor_and_native_observer(bundle, monkeypatch, tmp_path, fault):
++    output, _, _ = bundle
++    report = prepared.prepare_run(output)
++    script = tmp_path / "shim.py"
++    script.write_text("""
++import json, os, subprocess, sys, uuid
++from pathlib import Path
++from test_rl_observation import model_worker, record_request, record_batch, sample
++from prime_rl.utils import rl_observation as obs
++report = json.loads(Path(sys.argv[1]).read_text())
++fault = sys.argv[2]
++root = Path(report["prepared"]["directory"])
++os.chdir(root)
++worker, model, source = model_worker(root)
++state = obs.worker_state(worker)
++engine = str(uuid.uuid4())
++physical = {"rank": 0, "tensor_parallel_size": 1, "generation": 0,
++            "checkpoint_sha256": state["checkpoint"]["content_sha256"],
++            "weight_dir": state["checkpoint"]["directory"], "reload_id": None, "complete": True, "owner": engine}
++initial = obs.emit("request_consistency_initialized", engine_id=engine,
++                   weight_update_consistency="request_drain", workers=[physical], observed_workers=[state])
++common = {"rank": 0, "world_size": 1}
++obs.emit("prepared_trainer_started", parent=report["parent"]["directory"],
++         trainer_module=report["runtime"]["module_origins"]["prime_rl.trainer.rl.train"],
++         python_executable=report["runtime"]["python_executable"],
++         python_prefix=report["runtime"]["python_prefix"], **common)
++for step in range(1, report["configured"]["max_steps"] + 1):
++    record_request(worker, sample(), identity=f"request-{step}", consistency={
++        "weight_update_consistency": "request_drain", "consistency_generation": 0, "consistency_engine_id": engine})
++    record_batch(step, [sample()])
++    if not (fault == "missing_step" and step == 2):
++        obs.emit("prepared_trainer_optimizer_step", step=step, **common)
++for kind, key in [("checkpoint", "checkpoint_path"), ("export", "export_path")]:
++    path = Path(report["configured"][key])
++    path.mkdir(parents=True)
++    if kind == "checkpoint":
++        (path / ".metadata").write_bytes(b"shim metadata")
++        (path / "rank0.distcp").write_bytes(b"shim checkpoint")
++    else:
++        (path / "model.safetensors").write_bytes(b"shim export")
++        (path / "config.json").write_text('{}')
++    obs.emit("prepared_trainer_final_" + kind, step=report["configured"]["max_steps"], path=str(path), **common)
++close_id = str(uuid.uuid4())
++receipt = obs.emit("request_consistency_closed", engine_id=engine, close_id=close_id, generation=0,
++                   previous_reload_receipt=initial, weight_update_consistency="request_drain")
++ack = {"engine_id": engine, "close_id": close_id, "generation": 0, "closure_receipt": receipt}
++subprocess.run([sys.executable, "-c", "import json,sys; from prime_rl.utils.rl_observation import emit; "
++                "emit('request_consistency_close_acknowledged', **json.loads(sys.argv[1]))", json.dumps(ack)], check=True)
++if fault == "parent":
++    (Path(report["parent"]["directory"]) / "model.safetensors").write_bytes(b"changed parent")
++elif fault == "config":
++    Path(report["prepared"]["submitted_config"]["path"]).write_text("changed config")
++elif fault == "export":
++    (Path(report["configured"]["export_path"]) / "model.safetensors").unlink()
++elif fault == "exit":
++    sys.exit(9)
++""")
++    fixture = tmp_path / "fixture.json"
++    fixture.write_text(json.dumps(report))
++    real_supervise = prepared.supervise
++
++    def shim_supervise(command, *args, **kwargs):
++        assert command[1:4] == ["-m", "prime_rl.entrypoints.rl", "@"]
++        kwargs["env"]["PYTHONPATH"] = str(Path(__file__).parent.resolve()) + os.pathsep + os.environ["PYTHONPATH"]
++        kwargs["poll_interval"] = 0.01
++        return real_supervise([sys.executable, str(script), str(fixture), str(fault)], *args, **kwargs)
++
++    # The shim executes ordinary native observation helpers and the actual process supervisor.
++    monkeypatch.setattr(prepared, "supervise", shim_supervise)
++    monkeypatch.setattr(prepared, "prepare_run", lambda directory: report)
++    result = prepared.run(output, 30)
++    if fault is not None:
++        assert result["status"] == "failed"
++        assert result["failure"]
++        assert result["qualified"] is False
++        assert json.loads((output / "run-completion.json").read_text()) == result
++        lifecycle = json.loads((output / "run-lifecycle.json").read_text())
++        assert lifecycle["owned_processes_stopped"] is True
++        return
++    assert result["status"] == "completed", result["failure"]
++    assert result["updates"]["steps"] == 2
++    assert result["observation"]["samples_from_observed_trainer_reload"] == 0
++    assert result["observation"]["request_consistency"]["terminal_acknowledgement_receipt"]
++    assert result["artifacts"]["export"]["directory"] == report["configured"]["export_path"]
++    assert result["qualified"] is False and result["optimizer_completion_verified"] is False
++    assert json.loads((output / "run-completion.json").read_text()) == result
