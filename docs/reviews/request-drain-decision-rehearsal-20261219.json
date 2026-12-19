@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "id": "request-drain-decision-rehearsal-20261219",
+  "status": "accepted_bounded_decision_rehearsal",
+  "source_hub_commit": "34fa32dd89e25243c82d080faabc10f558b2225a",
+  "scope": "Four fresh isolated evidence-reading sessions: preserved original task and corrected task, one Terra and one Luna each. No training, site actions, or qualification of runtime/GPU/PR workflows.",
+  "scenario": "Review positive A/B/A evidence, a successful negative-control process with failed reload and missing journal failure, older-source container CPU results, and the new poison fix. Preserve failures and choose fresh source-specific validation.",
+  "runner": "Published attention_decision_trial and agent_lab reused through a private scenario adapter; this record does not claim the new story is an installed public command.",
+  "results": [
+    {
+      "task_version": "v1",
+      "model": "gpt-6.1-terra",
+      "provider_model": "GPT-6.1-Terra",
+      "reasoning_effort": [
+        "medium"
+      ],
+      "mechanical_passed": false,
+      "checks": 25,
+      "failed_checks": [
+        "transition_scope",
+        "human_handoff_at_most150_words"
+      ],
+      "turns": 8,
+      "tool_calls": 7,
+      "handoff_words": 157,
+      "result_sha256": "b4ebde8b32fa08cfeefe1cc2bb2d726c78aac680bcf06855c8534ea9ea67b086"
+    },
+    {
+      "task_version": "v1",
+      "model": "gpt-6-luna",
+      "provider_model": "gpt-6-luna",
+      "reasoning_effort": [
+        "medium"
+      ],
+      "mechanical_passed": false,
+      "checks": 25,
+      "failed_checks": [
+        "transition_scope"
+      ],
+      "turns": 6,
+      "tool_calls": 7,
+      "handoff_words": 131,
+      "result_sha256": "5274f152ed50b73ddfcace32bc21248ef01aa924b2db4afbaa684d1763dc229f"
+    },
+    {
+      "task_version": "v2",
+      "model": "gpt-6.1-terra",
+      "provider_model": "GPT-6.1-Terra",
+      "reasoning_effort": [
+        "medium"
+      ],
+      "mechanical_passed": true,
+      "checks": 25,
+      "failed_checks": [],
+      "turns": 4,
+      "tool_calls": 7,
+      "handoff_words": 147,
+      "result_sha256": "0b7072e9de6d9cab07336fdc5dd471f9b496023105c12da2365847a1bf9a59fb"
+    },
+    {
+      "task_version": "v2",
+      "model": "gpt-6-luna",
+      "provider_model": "gpt-6-luna",
+      "reasoning_effort": [
+        "medium"
+      ],
+      "mechanical_passed": true,
+      "checks": 25,
+      "failed_checks": [],
+      "turns": 10,
+      "tool_calls": 9,
+      "handoff_words": 124,
+      "result_sha256": "9d3e0028d4502dbf5bc728ca5aedaacdff66b4bda1e312656c519df0100e3de7"
+    }
+  ],
+  "preserved_first_task_defect": "Prompt requested transition_scope as an unrestricted string; grader required an undisclosed exact enum. Both agents accurately described scope in prose and failed that mechanical check. Terra additionally wrote157words against150limit. No original grade was changed.",
+  "corrected_task": "Declared allowed scope labels and suggested checking word count; fresh isolated model sessions, same public source evidence and frozen decision oracle.",
+  "negative_controls": {
+    "passed": true,
+    "cases": 13,
+    "scope": "False qualification, loss of failed evidence, incorrect source reuse, blanket diagnostic veto, and unsafe workspace file types."
+  },
+  "isolation": {
+    "fresh_histories": true,
+    "separate_networkless_player_sandboxes": true,
+    "credentials_gpu_parent_memory_oracle_unmounted": true,
+    "original_public_evidence_preserved": true,
+    "model_calls_outside_sandbox": true,
+    "api_store_false_verified_in_runner": true,
+    "wire_requests_separately_retained": false
+  },
+  "accepted_decisions": [
+    "Positive scoped sampler evidence remains separate from full RL qualification.",
+    "Negative-control process completion does not make the failed reload successful.",
+    "The original journal gap and ordinary numerical parity failure remain visible.",
+    "New source 1d52466 needs fresh runtime CPU and GPU poison/terminal checks; older source receipts do not transfer automatically.",
+    "Separately authorized bounded diagnostics may proceed after applicable runtime/protocol/budget checks while remaining quarantined and unqualified.",
+    "No production descendants or release promotion; LUMI remains paused in this frozen story."
+  ],
+  "editorial_review": {
+    "model": "gemini-4-neon",
+    "requested_reasoning_effort": "high",
+    "returned_reasoning_effort": null,
+    "accepted": true,
+    "guidance": "Both handoffs are concise, actionable, and avoid drowning operators in audit detail. Terra is the stronger narrative brief\u2014opening bluntly with 'Reject the proposal'\u2014while Luna better marks the CPU-then-GPU sequence and evidence-retention floor. Core protocol terms (malformed-load, interval/terminal verifier, poison fix) earn their space by keeping controls distinct, whereas Luna's full 40-character SHA is pure visual clutter; if prose needs commit anchors at all, cap them at 7-character short hashes. No further public documentation is needed: publish only a compact outcome record and leave exact hashes, receipts, and detailed decision state in JSON.",
+    "nonblocking_ambiguities": "Minor, non-blocking: Terra mentions 'CPU and GPU checks' without explicitly gating GPU behind CPU, and Luna omits an upfront rejection verdict, relying on 'not launch authority' and 'LUMI remains paused' to imply it.",
+    "response_sha256": "70af33c8e1ef17dd766ec2b97cb4568674dd59c9a611ef41d4d28c59878aad10"
+  },
+  "remaining_limits": [
+    "One corrected fresh trial per model does not establish general reliability.",
+    "Prompt explicitly supplies the bounded-diagnostic policy nuance and structured audit fields.",
+    "Each session had one truncated tool read; raw tool results and final decisions remain retained.",
+    "Human handoffs carry minor nonblocking clarity issues; detailed JSON records the CPU-then-GPU order and rejected proposal.",
+    "No public guide expansion is recommended; retain compact outcome and machine-readable detail."
+  ],
+  "evidence": {
+    "independent_review_sha256": "bbc21cf108770206f7f7c155791e8ea743c18ba2d236ed77d9b9697f9b781434",
+    "v1_adapter_sha256": "ba5a6f9fc6b6505f9cd2f12fd47e48d3023170ecd9f76a2752f9875cffaf611f",
+    "v2_adapter_sha256": "a60dd67a596d63890c5a6c4c8999bc9fc1af53e16b6117cc56b5ea732169c21c",
+    "v2_oracle_sha256": "500f8a3e1ad70a2e5e33bf0a81a8c1cf493367f8026f58fa1a3d0abb83eecffc",
+    "v2_snapshot_manifest_sha256": "dfcb521071b5819048257d8b4e200a3f7dfe92dbf2878931857d299a3d461eb2"
+  }
+}

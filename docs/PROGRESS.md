@@ -163,6 +163,12 @@ exit field is null; the retained raw log, successful wait assertion and outer
 process evidence support preparation only. Missing archive sidecars were fetched
 and hash-verified separately. No policy generation or training is claimed.
 
+Fresh [request-drain decision trials](reviews/request-drain-decision-rehearsal-20261219.json)
+pass all 25 checks for both Terra and Luna, preserving failed parity and the LUMI
+pause while allowing separately authorized quarantined diagnostics. The original
+grades and a corrected task-contract defect remain retained. Neon recommends
+no additional operator guide; this qualifies only the bounded decision exercise.
+
 Fresh [Terra/Luna result-reading trials](reviews/matched-result-decision-trials.md)
 both preserve the failed qualification when the attractive mean improvement is
 followed by the code P99 regression. Their sequencing advice was overly cautious
