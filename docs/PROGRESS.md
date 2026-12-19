@@ -11,6 +11,16 @@ exit code 0 before the pause. Detailed matrix results remain uncollected and
 unaudited; the native TE matrix and training retry were not launched. Continue
 local implementation and review; LUMI access requires explicit resumption.
 
+The new [two-rank CPU gradient comparison](../qualification/megatron/GRADIENTS.md)
+extends the existing TRL/Megatron scalar-loss checks. Pinned native loss and
+normalization functions match an independent global-token objective despite
+uneven supervision and a zero-token microbatch; first SGD updates agree exactly.
+Four deliberate masking/scaling faults fail and match their analytic wrong
+gradients. All 31 regression checks pass, with full harness branch coverage.
+Opus accepted the corrected probe after finding that its first draft could hide
+a native masking error. Actual native distributed backward, Prelude GPU parity
+and comparable performance remain unqualified; no cluster work was needed.
+
 The fresh TensorWave [request-drain RL diagnostic](../qualification/prime_rl/tensorwave/ordinary-native1d-failure-20261219.json)
 failed its unchanged log-probability guard during step 5. Logs and broadcasts
 show progress through step 4; the seven-update target, final checkpoint and
