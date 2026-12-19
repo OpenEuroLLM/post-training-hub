@@ -1,4 +1,4 @@
-"""Pinned, stateless container adapter for the native postrun owner commands.
+"""Pinned, stateless container adapter for native RL and postrun commands.
 
 The outer process owns fresh scratch directories and forwards scheduler bindings.
 The inner bootstrap verifies the actual interpreter and owner source before the
@@ -43,7 +43,7 @@ def _save(path, value):
 
 def _parser():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("--stage", choices=("audit", "readback", "evaluation"), required=True)
+    parser.add_argument("--stage", choices=("training", "audit", "readback", "evaluation"), required=True)
     parser.add_argument("--stage-directory", required=True)
     parser.add_argument("--interpreter", required=True)
     parser.add_argument("--interpreter-sha256", required=True)
@@ -132,7 +132,9 @@ def _owned(path, manifest):
 
 
 def _split(stage, argv):
-    if stage == "evaluation":
+    if stage == "training":
+        candidates = [index for index in range(len(argv) - 1) if argv[index:index + 2] == ["-m", "prime_rl.utils.run_prepared"]]
+    elif stage == "evaluation":
         candidates = [index for index in range(len(argv) - 2) if argv[index:index + 3] == ["-m", "oellm.posttrain_retention", "evaluate"]]
     else:
         suffix = "/scripts/parity_diagnostics/" + ("checkpoint_audit/audit_tensors.py" if stage == "audit" else "sampler_readback.py")
@@ -278,15 +280,22 @@ def _cache_assignments(prefix, stage_directory, binds):
             _need(path.resolve().is_relative_to(expected.resolve()), "Runtime cache/home/tmp override escapes this fresh stage: " + key)
 
 
-def _environment(stage, directory, inherited, simulation, *, expected_environment=None):
+def _environment(stage, directory, inherited, simulation, *, expected_environment=None, expected_resources=None):
     assigned = inherited.get("SLURM_STEP_GPUS", "")
     selectors = {key: inherited[key] for key in _SELECTORS if key in inherited}
     scheduled = inherited.get("SLURM_JOB_ID") is not None
     _need(scheduled or simulation is True, "Real runtime execution needs a scheduler-owned step.")
     if scheduled:
         _need(inherited["SLURM_JOB_ID"].isdigit() and inherited.get("SLURM_STEP_ID", "").isdigit(), "Invalid scheduler identity.")
-        _need(len([value for value in assigned.split(",") if value]) == (0 if stage == "audit" else 1),
-              "Audit uses zero GPUs; readback and evaluation require one assigned GPU.")
+        if stage == "training":
+            count = (expected_resources or {}).get("gpus")
+            _need(type(count) is int and count > 0, "Training needs a positive GPU count in its retained resource binding.")
+            devices = assigned.split(",")
+            _need(all(devices) and len(devices) == len(set(devices)) == count,
+                  "Training GPU assignment differs from its retained resource binding.")
+        else:
+            _need(len([value for value in assigned.split(",") if value]) == (0 if stage == "audit" else 1),
+                  "Audit uses zero GPUs; readback and evaluation require one assigned GPU.")
         _need(stage == "audit" or any(selectors.values()), "GPU stage lacks inherited scheduler visibility.")
     overwritten = {*_cache_environment(directory), "PYTHONDONTWRITEBYTECODE", "PYTHONNOUSERSITE", "HUB_POSTRUN_INPUTS_SHA256"} - {"HOME"}
     for key in inherited:
@@ -340,9 +349,9 @@ def _module_origin(name, manifest):
         chain[fullname] = _owned(spec.origin, manifest) if spec.origin is not None else {"namespace": search}
     verify_import_chain(chain, manifest)
     _need(spec.origin is not None, "Native owner needs a regular source module: " + name)
-    stage = {"inspect_optimizer": "audit", "prime_rl.utils.sampler_readback": "readback", "oellm.posttrain_retention": "evaluation"}[name]
+    stage = {"prime_rl.utils.run_prepared": "training", "inspect_optimizer": "audit", "prime_rl.utils.sampler_readback": "readback", "oellm.posttrain_retention": "evaluation"}[name]
     origins = {name: _owned(spec.origin, manifest)}
-    if stage != "evaluation":
+    if stage in {"audit", "readback"}:
         script = "checkpoint_audit/audit_tensors.py" if stage == "audit" else "sampler_readback.py"
         origins["script"] = _owned(Path(manifest["native_source_root"]) / "scripts/parity_diagnostics" / script, manifest)
     # Reject a different pinned owner before importlib can execute its initializer.
@@ -383,9 +392,9 @@ def _prime_namespace_companion(native, owner, manifest):
 def verify_owner_origins(stage, origins, chain, manifest):
     native = Path(manifest["native_source_root"])
     owner = Path(manifest["owner_roots"][stage])
-    module = {"audit": "inspect_optimizer", "readback": "prime_rl.utils.sampler_readback", "evaluation": "oellm.posttrain_retention"}[stage]
+    module = {"training": "prime_rl.utils.run_prepared", "audit": "inspect_optimizer", "readback": "prime_rl.utils.sampler_readback", "evaluation": "oellm.posttrain_retention"}[stage]
     expected = {module: owner / (module.replace(".", "/") + ".py")}
-    if stage != "evaluation":
+    if stage in {"audit", "readback"}:
         script = "checkpoint_audit/audit_tensors.py" if stage == "audit" else "sampler_readback.py"
         expected["script"] = native / "scripts/parity_diagnostics" / script
     _need(set(origins) == set(expected) and all(Path(origins[name]["path"]).resolve() == path.resolve()
@@ -397,7 +406,7 @@ def verify_owner_origins(stage, origins, chain, manifest):
             observed = {Path(value).resolve() for value in record["namespace"]}
             additional = observed - {path.resolve()}
             expected_companion = native / "packages/prime-rl-configs/src" / name.replace(".", "/")
-            _need(path.resolve() in observed and (not additional or stage == "readback" and additional == {expected_companion}),
+            _need(path.resolve() in observed and (not additional or stage in {"training", "readback"} and additional == {expected_companion}),
                   "Native namespace differs from its selected owner source.")
             if additional and companion is None:
                 companion = _prime_namespace_companion(native, owner, manifest)
@@ -420,11 +429,13 @@ def _inside(args, owner, manifest, directory):
     _need(observed_cache == binding["expected_cache_environment"], "Actual inner HOME/cache/tmp differ from the validated stage bindings.")
     _need(os.environ.get("PYTHONNOUSERSITE") == "1" and site.ENABLE_USER_SITE is not True,
           "Native interpreter startup must disable user site-packages.")
-    sys.path[0] = str(Path.cwd() if args.stage == "evaluation" else Path(owner[0]).parent)
+    sys.path[0] = str(Path.cwd() if args.stage in {"training", "evaluation"} else Path(owner[0]).parent)
     origins = {}
-    if args.stage == "evaluation":
-        origin, chain = _module_origin("oellm.posttrain_retention", manifest)
-        origins["oellm.posttrain_retention"] = _owned(origin, manifest)
+    if args.stage in {"training", "evaluation"}:
+        name = "prime_rl.utils.run_prepared" if args.stage == "training" else "oellm.posttrain_retention"
+        _need(owner[:2] == ["-m", name], "Native module command differs from the selected stage owner.")
+        origin, chain = _module_origin(name, manifest)
+        origins[name] = _owned(origin, manifest)
     else:
         origins["script"] = _owned(owner[0], manifest)
         name = "prime_rl.utils.sampler_readback" if args.stage == "readback" else "inspect_optimizer"
@@ -445,9 +456,9 @@ def _inside(args, owner, manifest, directory):
 
 
 def _native(stage, owner):
-    if stage == "evaluation":
+    if stage in {"training", "evaluation"}:
         sys.argv = owner[1:]
-        runpy.run_module("oellm.posttrain_retention", run_name="__main__", alter_sys=True)
+        runpy.run_module(owner[1], run_name="__main__", alter_sys=True)
     else:
         sys.argv = owner
         runpy.run_path(owner[0], run_name="__main__")
@@ -474,7 +485,8 @@ def execute(args, *, dispatch=True):
     directory.mkdir()
     for name in ("home", "cache", "tmp"):
         (directory / name).mkdir()
-    environment, binding = _environment(args.stage, directory, os.environ, manifest["simulation"], expected_environment=expected)
+    resources = manifest["bindings"]["stages"]["training"]["resources"] if args.stage == "training" else None
+    environment, binding = _environment(args.stage, directory, os.environ, manifest["simulation"], expected_environment=expected, expected_resources=resources)
     bootstrap = [str(Path(__file__).resolve()), "--inside", "--stage", args.stage, "--stage-directory", str(stage),
                  "--interpreter", args.interpreter, "--interpreter-sha256", args.interpreter_sha256, "--", *owner]
     argv = [*runtime, *bootstrap]

@@ -35,6 +35,13 @@ def bound_runtime(assembled):
     module = native / "prime_rl/utils/sampler_readback.py"
     module.parent.mkdir(parents=True)
     module.write_text("# synthetic sampler origin\n")
+    (module.parent / "run_prepared.py").write_text(
+        "import json,sys\nfrom pathlib import Path\n"
+        "if __name__ == '__main__':\n"
+        "    assert sys.argv[2:] == ['--timeout-seconds', '30']\n"
+        "    Path(sys.argv[1], 'native-started.json').write_text(json.dumps({'simulation': True}))\n"
+        "    raise SystemExit(0)\n"
+    )
     # Keep installed owner packages out of these synthetic import chains.
     for package in (native / "prime_rl", native / "prime_rl/utils", native / "oellm"):
         (package / "__init__.py").write_text("")
@@ -222,6 +229,9 @@ def stage_case(case, role, tmp_path, monkeypatch):
             case["native"], case["profile"]["source_roots"], entry._ROLES
         ),
     }
+    if role == "training":
+        manifest["owner_roots"] = {"training": str(case["native"])}
+        manifest["bindings"] = {"stages": {"training": {"resources": {"gpus": 0}}}}
     save(directory.parent.parent / "inputs.json", manifest)
     monkeypatch.setenv(
         "HUB_POSTRUN_INPUTS_SHA256", file_entry(directory.parent.parent / "inputs.json")["sha256"]
@@ -233,7 +243,9 @@ def stage_case(case, role, tmp_path, monkeypatch):
         if name.startswith(("oellm", "prime_rl", "inspect_optimizer")):
             monkeypatch.delitem(sys.modules, name)
     output = directory.parent.parent / "postrun" / role
-    if role == "evaluation":
+    if role == "training":
+        owner = ["-m", "prime_rl.utils.run_prepared", str(directory.parent.parent), "--timeout-seconds", "30"]
+    elif role == "evaluation":
         owner = ["-m", "oellm.posttrain_retention", "evaluate", "--output", str(output)]
     elif role == "readback":
         owner = [
@@ -266,7 +278,7 @@ def stage_case(case, role, tmp_path, monkeypatch):
     return args, manifest, directory
 
 
-@pytest.mark.parametrize("role", ["audit", "readback", "evaluation"])
+@pytest.mark.parametrize("role", ["training", "audit", "readback", "evaluation"])
 def test_inner_bootstrap_directly_executes_pinned_owner_source(
     bound_runtime, tmp_path, monkeypatch, role
 ):
@@ -495,7 +507,7 @@ def test_parser_error_does_not_start_runtime(tmp_path, capsys):
     assert "fresh assembled" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("role", ["audit", "readback", "evaluation"])
+@pytest.mark.parametrize("role", ["training", "audit", "readback", "evaluation"])
 def test_outer_runtime_can_be_executed_with_plain_python_and_fresh_inputs(
     bound_runtime, tmp_path, monkeypatch, role
 ):
@@ -509,6 +521,94 @@ def test_outer_runtime_can_be_executed_with_plain_python_and_fresh_inputs(
     assert json.loads((directory / "runtime/exit.json").read_text())["exit_code"] == 0
     with pytest.raises(FileExistsError):
         runtime.execute(args)
+
+
+@pytest.mark.parametrize("failure", [False, True])
+def test_training_bootstrap_preserves_multigpu_scheduler_and_native_failure(
+    bound_runtime, tmp_path, monkeypatch, failure
+):
+    if failure:
+        module = bound_runtime["native"] / "prime_rl/utils/run_prepared.py"
+        module.write_text("raise RuntimeError('retained native training failure')\n")
+        repin(bound_runtime)
+    args, manifest, directory = stage_case(bound_runtime, "training", tmp_path, monkeypatch)
+    (directory / "runtime/launch.json").unlink()
+    (directory / "runtime").rmdir()
+    manifest["bindings"]["stages"]["training"]["resources"]["gpus"] = 5
+    inputs = directory.parent.parent / "inputs.json"
+    save(inputs, manifest)
+    monkeypatch.setenv("HUB_POSTRUN_INPUTS_SHA256", file_entry(inputs)["sha256"])
+    monkeypatch.setenv("PYTHONPATH", str(bound_runtime["native"]))
+    monkeypatch.setenv("SLURM_JOB_ID", "42")
+    monkeypatch.setenv("SLURM_STEP_ID", "3")
+    monkeypatch.setenv("SLURM_STEP_GPUS", "2,3,4,5,6")
+    monkeypatch.setenv("ROCR_VISIBLE_DEVICES", "2,3,4,5,6")
+    monkeypatch.setenv("HIP_VISIBLE_DEVICES", "0,1,2,3,4")
+    args.inside = False
+    args.argv = ["--", sys.executable, "-B", *args.argv[1:]]
+    assert runtime.execute(args) == (1 if failure else 0)
+    observed = json.loads((directory / "runtime/runtime.json").read_text())
+    assert observed["inherited_selectors"]["ROCR_VISIBLE_DEVICES"] == "2,3,4,5,6"
+    assert observed["inherited_selectors"]["HIP_VISIBLE_DEVICES"] == "0,1,2,3,4"
+    assert set(observed["owner_origins"]) == {"prime_rl.utils.run_prepared"}
+    assert observed["device_identity_verified"] is False
+    assert json.loads((directory / "runtime/exit.json").read_text())["exit_code"] == (1 if failure else 0)
+    assert (directory.parent.parent / "native-started.json").exists() is not failure
+
+
+@pytest.mark.parametrize("resources, assigned", [
+    (None, "2,3"), ({"gpus": True}, "2"), ({"gpus": 0}, ""),
+    ({"gpus": 2}, "2"), ({"gpus": 2}, "2,2"), ({"gpus": 2}, "2,"),
+])
+def test_training_requires_distinct_gpu_assignment_matching_retained_resources(tmp_path, resources, assigned):
+    with pytest.raises(ValueError, match="Training"):
+        runtime._environment("training", tmp_path, {
+            "SLURM_JOB_ID": "42", "SLURM_STEP_ID": "3", "SLURM_STEP_GPUS": assigned,
+            "ROCR_VISIBLE_DEVICES": assigned, "HUB_POSTRUN_INPUTS_SHA256": "sha256:" + "a" * 64,
+        }, False, expected_resources=resources)
+
+
+def test_training_inner_refuses_module_switch_before_import(bound_runtime, tmp_path, monkeypatch):
+    args, _, directory = stage_case(bound_runtime, "training", tmp_path, monkeypatch)
+    args.argv[2] = "prime_rl.utils.sampler_readback"
+    with pytest.raises(ValueError, match="selected stage owner"):
+        runtime.execute(args)
+    assert not (directory / "runtime/runtime.json").exists()
+    assert not (directory.parent.parent / "native-started.json").exists()
+
+
+@pytest.mark.parametrize("foreign", [False, True])
+def test_training_accepts_only_selected_declared_config_namespace(bound_runtime, tmp_path, monkeypatch, foreign):
+    from test_prime_rl_postrun_namespaces import PRIMARY, COMPANION
+
+    native = bound_runtime["native"]
+    for package in (native / "prime_rl", native / "prime_rl/utils"):
+        (package / "__init__.py").unlink()
+    companion = native / "packages/prime-rl-configs"
+    (companion / "src/prime_rl/utils").mkdir(parents=True)
+    (native / "pyproject.toml").write_text(PRIMARY.replace('src/prime_rl', 'prime_rl'))
+    (companion / "pyproject.toml").write_text(COMPANION)
+    repin(bound_runtime)
+    args, manifest, directory = stage_case(bound_runtime, "training", tmp_path, monkeypatch)
+    paths = [str(directory), str(native), str(companion / "src")]
+    if foreign:
+        outside = tmp_path / "foreign"
+        (outside / "prime_rl/utils").mkdir(parents=True)
+        (outside / "prime_rl/utils/extra.py").write_text("# unrelated pinned source\n")
+        manifest["source_roots"][str(outside)] = entry._inventory(outside)
+        paths.append(str(outside))
+        inputs = directory.parent.parent / "inputs.json"
+        save(inputs, manifest)
+        monkeypatch.setenv("HUB_POSTRUN_INPUTS_SHA256", file_entry(inputs)["sha256"])
+    monkeypatch.setattr(sys, "path", paths)
+    if foreign:
+        with pytest.raises(ValueError, match="Native namespace differs"):
+            runtime.execute(args, dispatch=False)
+        assert not (directory.parent.parent / "native-started.json").exists()
+    else:
+        assert runtime.execute(args, dispatch=False) == args.argv[1:]
+        observed = json.loads((directory / "runtime/runtime.json").read_text())
+        assert len(observed["import_chain"]["prime_rl"]["namespace"]) == 2
 
 
 @pytest.mark.parametrize("key", [
