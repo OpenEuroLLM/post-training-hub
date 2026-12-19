@@ -66,7 +66,8 @@
     "First root native test invocation omitted PYTHONPATH and failed collection; corrected invocation passed without environment changes.",
     "Native author dependency lookup failures retained; maintained qualification environment used without installation.",
     "First full CPU qualification at 67bc57d intentionally stopped before completion to fix site IFS/errexit findings; not qualified.",
-    "Second full CPU qualification at b522e43 intentionally stopped after fresh actor trials exposed scenario-grader and task-wording defects; original failed actor grades retained separately."
+    "Second full CPU qualification at b522e43 intentionally stopped after fresh actor trials exposed scenario-grader and task-wording defects; original failed actor grades retained separately.",
+    "The complete a412095 CPU run failed one stale test cardinality assertion; its failed JUnit/coverage and independent audit rejection remain unchanged. A test-only invariant correction passed a new complete run at 4eb1aae."
   ],
   "boundaries": {
     "lumi": "paused_no_access",
@@ -110,5 +111,11 @@
       "correction": "Initial reviewer predicted colon-IFS would fail closed; retained baseline tests instead reproduced a failure to clear absent fields. Both empty and colon IFS are corrected."
     }
   },
-  "repository_qualification": "Separate complete frozen-candidate CPU qualification pending; focused native results do not replace it."
+  "repository_qualification": {
+    "candidate": "4eb1aae345777770cc0b354af0d18dba8e716ffd",
+    "ledger": "docs/qualifications/4eb1aae.json",
+    "passed": 4740,
+    "statement_and_branch_coverage_percent": 100,
+    "scope": "Complete default CPU suite; native owner tests and real site qualification remain separate."
+  }
 }

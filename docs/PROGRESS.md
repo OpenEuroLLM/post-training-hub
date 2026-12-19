@@ -4,6 +4,30 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+The [native launch identity correction](reviews/native-launch-identity-20261219.json)
+keeps job, step, restart and node layout consistent through worker ownership,
+site setup and container startup. Setup failures now retain their exit status.
+**110 native CPU tests** and seven independent shell cases pass; Opus accepted
+the corrective source. Existing attempts and their frozen resume source remain
+unchanged. This establishes local launch behavior, not live runtime qualification.
+
+The [maintained saved-observation story](reviews/native-runtime-maintained-story-20261219.json)
+now runs through the existing agent lab. Fresh Terra and Luna sessions both
+preserved the original evidence, found missing current-rank observations and
+withheld qualification despite completed training. Their earlier failed grades
+remain recorded: the grader rejected a valid collection ID, and the task left
+review completion ambiguous. The correction recognizes verified IDs and uses
+Neon's concise task wording; the main README and product guide are unchanged.
+
+Frozen candidate `4eb1aae` passes the [full CPU qualification](qualifications/4eb1aae.json):
+**4,740 tests**, with **100% coverage of 14,585 statements and 4,982 branches**
+across 81 package modules. Independent audit verified all 1,164 tracked files,
+every test exactly once and the union of six raw coverage files. The preceding
+complete run's stale matrix-count assertion and two interrupted runs remain
+unqualified. The final test-only correction preserves every material identity
+of the accepted `a412095` actor trials. All 19 registry results remain unknown;
+**LUMI is still paused, and no site work occurred in this slice**.
+
 The [local SFT observation reviewer](../qualification/environment/OBSERVATIONS.md)
 checks retained collection controls and attributes native records to the exact
 scheduler step, restart and ranks. It preserves incomplete observations, earlier

@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "kind": "cpu_qualification",
+  "candidate": "4eb1aae345777770cc0b354af0d18dba8e716ffd",
+  "tree": "cc30488407df3c13a58a84f8be76fcd0ded2cb73",
+  "status": "passed",
+  "scope": "Every default tests/ CPU test on frozen Hub source. Native framework tests, additional qualification suites, fresh agent trials and actual site/GPU execution have separate evidence.",
+  "collected": 4740,
+  "passed": 4740,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 0,
+  "workers": 6,
+  "every_collected_node_exactly_once": true,
+  "tracked_files": 1164,
+  "source_bytes_unchanged": true,
+  "all_tracked_files_match_candidate": true,
+  "worktree_clean": true,
+  "modules": 81,
+  "coverage": {
+    "covered_lines": 14585,
+    "num_statements": 14585,
+    "percent_covered": 100.0,
+    "percent_covered_display": "100",
+    "missing_lines": 0,
+    "excluded_lines": 11,
+    "percent_statements_covered": 100.0,
+    "percent_statements_covered_display": "100",
+    "num_branches": 4982,
+    "num_partial_branches": 0,
+    "covered_branches": 4982,
+    "missing_branches": 0,
+    "percent_branches_covered": 100.0,
+    "percent_branches_covered_display": "100"
+  },
+  "coverage_exclusions": "Default empty Protocol ellipsis declarations and adjacent blank lines only; no implementation or custom exclusions.",
+  "shards": [
+    {
+      "shard": 0,
+      "tests": 790,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 1038.117
+    },
+    {
+      "shard": 1,
+      "tests": 790,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 848.88
+    },
+    {
+      "shard": 2,
+      "tests": 790,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 772.153
+    },
+    {
+      "shard": 3,
+      "tests": 790,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 734.671
+    },
+    {
+      "shard": 4,
+      "tests": 790,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 904.115
+    },
+    {
+      "shard": 5,
+      "tests": 790,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 802.088
+    }
+  ],
+  "independent_audit": {
+    "passed": true,
+    "reviewer": "namespace_independent",
+    "auditor_sha256": "2b12298190088ae01b4d62e901c3c73e05ed4d49f64e55b5c5921139d000d2b3",
+    "result_sha256": "798d643d8188e09683c9caac80f9de6ddbd7128139ba1ac70ae601777b9019c2",
+    "raw_coverage_union_recomputed": true,
+    "source_and_git_blob_identities_verified": true,
+    "package_versions_unchanged": true,
+    "tests_rerun_by_reviewer": false,
+    "scope": "Independent reviewer executed the unchanged previously reviewed auditor against retained outputs, verifying source identity, exactly-once accounting and raw coverage union."
+  },
+  "evidence_sha256": {
+    ".coverage": "311892dbe9068f134763ca788777500ede9746d2450f07df3be69d0b48032776",
+    "collection.txt": "373f9ffab6a0d8081e975e0ceb0b0a1f4a00ebd6d67b1eb58050f678858eb300",
+    "coverage-source-audit.json": "902d1ff4597c8489f67b6afa9633941c2e0e0b3510a217d11f32b0050527911a",
+    "coverage.json": "de55131629fa491a387aed741bf3a147acb1170b5e2ec38560e72700d6dabb23",
+    "coverage.txt": "d737a8d55032aad84c4baa0e0c494116407f05b6c4605b7a37c809b276ae415a",
+    "environment.json": "098ac6dc2ab5ea17582c4c0dd4f898b5f65a1f7e466a830debf8134eb929ca4f",
+    "junit-audit.json": "2d9107e1258597f0a1a01ad81351336271a6a0944f9ef94c373c8f73a99e8de1",
+    "plan.json": "2dd7767b9fe3551c5b1156180e6da55bb4fa40da69376f4e26dfa945ce66114e",
+    "raw-shards.json": "e40204a1c5c8e7c9ad0bd520d089267988354c43afa1b25da97f0edca4e3b04b",
+    "shard0.json": "ad65026839a8fbcfd681c93712fe35e4a3de39d9d1de100a1de376fb7d14762b",
+    "shard0.txt": "724e915d684434a7bd28b00b79113b74539c2811edb8f27fada5275114aa5971",
+    "shard0.xml": "d94ddf0ee9f39bc91aea04816402bd0418ee2bdc74038b23f06f9491cd188950",
+    "shard1.json": "c11e2e4f80f133a95cc6e5155587d14233684ab5be4038736c67b3fe08db5a20",
+    "shard1.txt": "1932bcd5674bb7d4f65947bbbef241fb1f36d46a26d34073e2b8de413607ea00",
+    "shard1.xml": "bc004b511e7fb752d11e07498d8c8998ef58d8d458fec9997d7b6fa3f06c1a77",
+    "shard2.json": "39ae806f11b2ff00a4b71ac7e4a7c54c8f882c926a500a24fde0edbfa51a2349",
+    "shard2.txt": "876e3ac71feec607b95633c95d65e7cdbda4676f01bf825149ce5f2302797ce2",
+    "shard2.xml": "8f83c88b403ef1262983989b84fba2f006f00809d1c4041070ac3a2b8bb42b8b",
+    "shard3.json": "bd7d70df25526462dbd0c0c74ac9147dee7b81ae11af77eba8a4da232efc1637",
+    "shard3.txt": "485417ab76f1d8a7d250fe877ab173822d759bbb9cda534dbdd2569152e2f076",
+    "shard3.xml": "659b18657205c70d3d3214dbf06488e0580d148fdf163e93c60ef39e86f7cf02",
+    "shard4.json": "3828042ef896bcd0a758542110aa5b023b5e87d15b413e783d1dcbb5714c88a3",
+    "shard4.txt": "8f2c6677977a1bad20d17ec08424d5a2578498fd3d515ddf1fe7eba3ff345fbf",
+    "shard4.xml": "1500e8858ad3084b84f75042cf037cbeafa191a9c07d66e82ec31bee0391d91f",
+    "shard5.json": "bc77b3172382fe481457ee71ec7b328bf2329c011afedd4f34b0c1a0e0469eec",
+    "shard5.txt": "e58e1b98c6c72c79a7e5a51d21d0ae350e0134747ae53667030a9527b39f4596",
+    "shard5.xml": "8ed77d943d048265f96d611b2c1f1fb404517bb8a1128fd07a7cacd7d8ab79e2",
+    "source-after.json": "bcc1499a043cdcc79c5656e23bdd96ae52a0063f18bda1131ec7c0a1b7aa3bce",
+    "source-before.json": "bcc1499a043cdcc79c5656e23bdd96ae52a0063f18bda1131ec7c0a1b7aa3bce",
+    "summary.json": "675cfda7e57b4881c4e43bbbafd3549861de4e2175b699a91066c88a97818a72"
+  },
+  "runner_sha256": "e7e7a024a0a4a18efde11a2c8dc2355ce5c6fb80fd9bb0588e041644628c4424",
+  "runner_provenance_sha256": "2c4914bcf6224639939843ba2abbcb9e786b45a5d5d696a168a2c05d800c7fa8",
+  "raw_coverage": {
+    "raw-shards/shard0.coverage": {
+      "sha256": "fb1ed2f1fb763345b5d9d12c01135794435dba0ea604d74b5ad1138d1ed8c4ae",
+      "bytes": 897024
+    },
+    "raw-shards/shard1.coverage": {
+      "sha256": "2c61257cdb3c24b8429d992cd990069a13ab10e8867ecc3ce0a9848e9e31f10a",
+      "bytes": 888832
+    },
+    "raw-shards/shard2.coverage": {
+      "sha256": "4c4b2cb40218ff6dfb596682bd71a40c2d14fae115bd9e469bcc3e432df4be21",
+      "bytes": 864256
+    },
+    "raw-shards/shard3.coverage": {
+      "sha256": "0b043004f766d0e6c60ee2321a65b4a0259470a2bab65cf9626b5ac2b43a99e7",
+      "bytes": 872448
+    },
+    "raw-shards/shard4.coverage": {
+      "sha256": "36755c6f5138efb967579ef7218459f3cdc9d27367e76b40cf96e1cedc8590c0",
+      "bytes": 888832
+    },
+    "raw-shards/shard5.coverage": {
+      "sha256": "e2bf44720087fc15ca88220fc7dca55adf9e1d7f54d826bd5343cf876ef1ddb4",
+      "bytes": 880640
+    }
+  },
+  "change_from_previous_qualification": {
+    "previous_candidate": "eb9d62a408c5ec690387cbe367aa13b7a41c62b0",
+    "previous_collected_tests_retained": 4652,
+    "additional_tests": 88,
+    "additional_tests_by_file": {
+      "tests/test_lab_environment.py": 75,
+      "tests/test_native_multinode.py": 13
+    },
+    "runner_and_auditor_byte_identical": true,
+    "first_party_changes": [
+      "src/prelude_hub/agent_lab.py",
+      "src/prelude_hub/lab_environment.py",
+      "src/prelude_hub/native_guard.py"
+    ],
+    "native_integration_patch_changed": true,
+    "dependency_files_unchanged": true
+  },
+  "prior_incomplete_attempts": [
+    {
+      "attempt": "full-cpu",
+      "candidate": "67bc57d760781a4eaef41af36943644ecd1a6907",
+      "status": "intentionally_interrupted",
+      "qualified": false,
+      "reason": "Opus identified native site IFS/errexit preservation defects; freeze new candidate after correction.",
+      "interruption_sha256": "bd4d169f2dc3a8416cecf642e51553de248d96efccf1d51891e3e047a215461f"
+    },
+    {
+      "attempt": "full-cpu-02",
+      "candidate": "b522e436e0817806b930ae188065d04ca572b1d1",
+      "status": "intentionally_interrupted",
+      "qualified": false,
+      "reason": "Fresh actors exposed legitimate native collection-ID rejection and task-completion wording ambiguity in maintained scenario; correct before final candidate qualification.",
+      "interruption_sha256": "cd45c6053ce10c9d6cc6a3b1751afddb07376537b20f8060b7b08800451066e7"
+    },
+    {
+      "attempt": "full-cpu-03",
+      "candidate": "a412095e16c28cd5d04ff7834710952b6df6d39a",
+      "status": "completed_failed",
+      "qualified": false,
+      "reason": "One stale GPU-isolation test assumed a fixed 44-cell core matrix; the maintained story adds two cells. The early assertion prevented 18 lines and four branches of later GPU regrading from being covered. Replaced the count with the intended GPU-exclusion invariant; application/evaluator code unchanged.",
+      "tests": 4740,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "summary_sha256": "dc8d4d905241ac33deca4d1d60eafa3d3606a714222d468d04dded62d2b33cb1",
+      "independent_rejection_sha256": "8d6eb5226267b35b727e72745592856800578c46f9bdb56a606ae83b2228a1c0"
+    }
+  ],
+  "limits": [
+    "Frozen source uses a shared dependency environment with unchanged recorded versions; this is not a hermetic dependency snapshot.",
+    "The qualified result is one complete six-shard run; earlier interrupted attempts remain separate. The independent auditor did not rerun tests.",
+    "This ledger qualifies the exact frozen candidate, not arbitrary later source changes. Subsequent documentation-only changes can be compared independently.",
+    "No GPU, cluster, numerical agreement, scientific accuracy, release eligibility or general agent reliability qualification follows from CPU success."
+  ],
+  "focused_test_correction": {
+    "file": "tests/test_lab_gpu.py",
+    "tests_passed": 1,
+    "junit_sha256": "0946161d950a9c1f3ba2f8fb0c3a51c6c41bbfa810c89317a9256aaae14b3d1c",
+    "scope": "Checks GPU scenarios remain outside the default CPU matrix without a fixed catalog size; exact population is covered by the separate matrix test."
+  }
+}

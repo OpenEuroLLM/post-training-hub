@@ -259,5 +259,16 @@
     "earlier_engine_checks": 26,
     "scope": "Real public CLI and existing grader; verifies correct outputs/IDs and rejects wrong decisions, altered evidence, unrelated hashes and help-only commands."
   },
-  "qualification": "Fresh assisted actor acceptance on the exact final candidate; complete repository CPU qualification is separate."
+  "qualification": "Fresh assisted actor acceptance on the exact final candidate; complete repository CPU qualification is separate.",
+  "verified_reuse_after_test_only_correction": {
+    "source_commit": "4eb1aae345777770cc0b354af0d18dba8e716ffd",
+    "original_actor_source_commit": "a412095e16c28cd5d04ff7834710952b6df6d39a",
+    "candidate_id": "sha256:ba317aebd3d7dc122e8442bdab6823714bc852dba59a2be1c059330e14107bda",
+    "public_snapshot_files_unchanged": 110,
+    "evaluator_files_unchanged": 9,
+    "application_scientific_catalog_prompt_and_scenario_identities_unchanged": true,
+    "audit_sha256": "32272c64d0b7d9e296e56a7f35e2e3ecaf399f4008112e1b643a1ebde7f8fdc1",
+    "actors_rerun": false,
+    "scope": "The changed test replaces a fixed core-matrix count with GPU-scenario exclusion. The other change is this excluded review ledger. All material actor identities are independently byte-equal; original source labels, histories and grades remain unchanged."
+  }
 }
