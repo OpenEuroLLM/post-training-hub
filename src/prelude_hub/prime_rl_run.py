@@ -88,6 +88,9 @@ def _run(prepared, bindings, allocation):
         _runtime_files(list(prefix[prefix.index("--") + 1:]), interpreter, {"pins": pins, "source_roots": roots},
                        directory, worker_launcher=launcher)
     entry._verify(pins, roots)
+    backend = (SlurmAllocationBackend(site, allocation, controller_environment=profile["controller_environment"])
+               if allocation is not None else SlurmShimBackend(site) if site.scheduler == "slurm-shim" else LocalBackend(site))
+    entry._check_allocation_time(backend, job)
     execution = prepared / "execution"
     execution.mkdir()  # Atomic ownership: a second controller cannot reuse this preparation.
     manifest = {"kind": "native_prime_run_inputs", "simulation": simulation, "qualification": "unassessed",
@@ -102,8 +105,6 @@ def _run(prepared, bindings, allocation):
                       input_ids=(*job.input_ids, manifest_pin["sha256"]))
         directory.mkdir()
         entry._save(execution / "job.json", asdict(job))
-        backend = (SlurmAllocationBackend(site, allocation, controller_environment=profile["controller_environment"])
-                   if allocation is not None else SlurmShimBackend(site) if site.scheduler == "slurm-shim" else LocalBackend(site))
         interpreter_hash = prefix[prefix.index("--interpreter-sha256") + 1] if interpreter is not None else None
         checked = entry._CheckedBackend(backend, pins, roots, directory, interpreter, interpreter_hash, launcher,
                                         failure_output=execution)

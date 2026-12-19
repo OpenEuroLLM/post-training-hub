@@ -235,6 +235,19 @@ def _runtime_failure(directory, receipt):
     return message + " Native outcome is unverified. Inspect the retained receipt, runtime/exit.json and worker logs.", details
 
 
+def _check_allocation_time(backend, job):
+    if isinstance(backend, SlurmAllocationBackend):
+        observed = backend._control(["scontrol", "--oneliner", "show", "job", backend.allocation_id])
+        found = re.findall(r"(?:^|\s)EndTime=(\S+)", observed.stdout)
+        _need(observed.returncode == 0 and len(found) == 1, "Live allocation end time is unavailable; do not launch an unbounded stage.")
+        try:
+            end = datetime.fromisoformat(found[0]).replace(tzinfo=timezone.utc)
+        except ValueError as exc:
+            raise HubError("PRIME_POSTRUN_INPUT", "Slurm allocation end time is not a timestamp.") from exc
+        _need((end - datetime.now(timezone.utc)).total_seconds() > job.timeout_seconds,
+              "Allocation has insufficient time for this stage and shutdown; use a fresh output with sufficient allocation time.")
+
+
 class _CheckedBackend:
     """Retain raw receipts even when a post-execution input check rejects them."""
     def __init__(self, backend, pins, roots, directory, interpreter=None, interpreter_sha256=None, worker_launcher=None, failure_output=None):
@@ -247,16 +260,7 @@ class _CheckedBackend:
 
     def run(self, job):
         _verify(self.pins, self.roots)
-        if isinstance(self.backend, SlurmAllocationBackend):
-            observed = self.backend._control(["scontrol", "--oneliner", "show", "job", self.backend.allocation_id])
-            found = re.findall(r"(?:^|\s)EndTime=(\S+)", observed.stdout)
-            _need(observed.returncode == 0 and len(found) == 1, "Live allocation end time is unavailable; do not launch an unbounded stage.")
-            try:
-                end = datetime.fromisoformat(found[0]).replace(tzinfo=timezone.utc)
-            except ValueError as exc:
-                raise HubError("PRIME_POSTRUN_INPUT", "Slurm allocation end time is not a timestamp.") from exc
-            _need((end - datetime.now(timezone.utc)).total_seconds() > job.timeout_seconds,
-                  "Allocation has insufficient time for this stage and shutdown; use a fresh output with sufficient allocation time.")
+        _check_allocation_time(self.backend, job)
         receipt = self.backend.run(job)
         _save(self.directory / "receipt.json", receipt)
         failure_details = {}

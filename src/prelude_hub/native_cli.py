@@ -88,7 +88,7 @@ def parser():
     prime = commands.add_parser("prime-rl", help="Run prepared native RL, then audit and evaluate its export")
     prime_actions = prime.add_subparsers(dest="action", required=True)
     run = prime_actions.add_parser("run", help="Execute one fresh native prepared run",
-        epilog="For Slurm, supply --allocation JOB_ID. A prepared bundle is single-use; keep failed attempts and prepare a fresh directory to retry.")
+        epilog="For Slurm, supply --allocation JOB_ID. A prepared bundle is single-use; keep failed attempts and prepare a fresh directory to retry. The outer timeout margin must cover parent and final checkpoint/export hashing plus cleanup.")
     run.add_argument("path", type=Path, metavar="PREP", help="Fresh native preparation with its selected parent pinned")
     run.add_argument("--bindings", type=Path, required=True, help="Operator's runtime/site profile, including a training stage")
     postrun = prime_actions.add_parser("postrun", help="Audit, reload and evaluate the explicitly selected final export",
