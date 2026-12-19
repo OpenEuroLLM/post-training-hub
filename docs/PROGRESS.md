@@ -125,6 +125,18 @@ preparation of the seven-update configuration preserves its selected data and
 scientific settings. Actual runtime, optimizer/export/evaluation and numerical
 qualification remain outstanding; scheduling is an explicit new experiment.
 
+The revised sampler packet now passes [actual frozen-container CPU preflight](../qualification/prime_rl/tensorwave/request-drain-v4-cpu-20261219.json).
+Its [first reference attempt](../qualification/prime_rl/tensorwave/request-drain-v4-reference-a-failure-20261219.json)
+completed seven GPU requests, but the outer controller failed because it compared
+whole device records: the measured name and UUID matched while descriptive fields
+differed. That failed attempt remains intact. Independent review accepts the
+narrow measurements: one-token controls match exactly within each cache regime;
+the long cold/warm divergence recurs before any reload. A supplement-only repair
+now passes 77 local checks and independent review. Fresh attempts retain the same
+packet, native source and accepted CPU receipt, with new runtime/device checks.
+Allocation 69501 provides the current bounded TensorWave node; full reload,
+shutdown and numerical qualification remain separate outstanding checks.
+
 Fresh [Terra/Luna result-reading trials](reviews/matched-result-decision-trials.md)
 both preserve the failed qualification when the attractive mean improvement is
 followed by the code P99 regression. Their sequencing advice was overly cautious
@@ -152,6 +164,14 @@ runs on `4673dc4` each pass all 18 original mechanical checks and independent
 artifact/narrative review; earlier grades and remaining usability caveats stay
 retained. The portable runner also passes 57 focused tests and real native CPU
 preparation/replay with 16 negative controls.
+
+Fresh trials against shutdown candidate `d931075` preserve their original grades:
+Terra passes 18/18; Luna fails one check after changing an observer output path
+the task required it to retain. Both prepare valid native bundles and preserve
+qualification limits. Terra's reconstructed error notes are distinguished from
+captured process receipts. The [authoring review](reviews/request-drain-authoring.md)
+retains those caveats and the lengthy handoffs; this remains bounded authoring
+evidence, not a completed campaign rehearsal.
 
 Fresh [Terra/Luna decision trials](reviews/attention-decision-trials.md) against
 `fd1de38` both reject ordinary RL despite exact replays and passing pooled metrics.

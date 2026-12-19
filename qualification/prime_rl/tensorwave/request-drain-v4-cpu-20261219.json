@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_request_drain_v4_cpu_preflight",
+  "status": "cpu_preflight_passed",
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "execution_simulation": false,
+  "synthetic_checkpoint": true,
+  "site": "tensorwave",
+  "protocol": "request_drain",
+  "native_source": {
+    "commit": "83f469e18859949ed3fa683c8a71b2140176d0eb",
+    "tree": "dc2ebbf5ebba36a370760e80b400e1dd643242dc"
+  },
+  "verified": {
+    "native_imports": 9,
+    "runtime_imports": 4,
+    "framework_and_hosting_source_pins": 71,
+    "native_config_roundtrip_and_api_checks": true,
+    "actual_native_usage_builder_cpu_fixtures": true,
+    "all_four_gpu_visibility_selectors_empty": true,
+    "container_rocm_flag_absent": true,
+    "container_python_assertions_enabled": true,
+    "asset_content_matches_previous_packet": true
+  },
+  "usage_builder_observations": [
+    {"raw_cached_tokens": null, "http_prompt_tokens_details": null},
+    {"raw_cached_tokens": 0, "http_prompt_tokens_details": null},
+    {"raw_cached_tokens": 112, "http_prompt_tokens_details": {"cached_tokens": 112}}
+  ],
+  "cache_count_interpretation": "These are CPU fixtures passed to the actual native usage builder. HTTP null does not distinguish an unreported raw count from measured zero. GPU cache measurements require a separately joined raw usage tap.",
+  "synthetic_asset_content_sha256": {
+    "A": "b188a7fe5095b4ca078ba58ad647e4ad2374de88b8e997847f184ea96543889b",
+    "B": "f9a71478e9fb68d49ced8519bceacb6ea4c3a7130a1d1309f6edeb69e097c624",
+    "malformed": "051941fb996ca40a8173339a6266c22fc1cabe96aa7a5ed8e512956bc710fb5a"
+  },
+  "evidence": {
+    "packet_sha256": "3cde51cb41bed1d35867306b5126d64f9f075ca365ac778846ced68f7633861e",
+    "packet_archive_sha256": "af92999bbcd263528c59533042aa5238c13762dc42f37c00c8e23c3c59009aa3",
+    "supplement_sha256": "b8a35d7ad1dbf8887c1a1f707a96142d665846c2734d8598d4ba71925e8a90e0",
+    "raw_archive_sha256": "a4f9708b553861915d3261254b0e6dc67453c99694e1a2692546236225c40b0a",
+    "result_sha256": "d1ad159619e101a8a4a38983e79ee7d13f2961445643c42b588ce17cd8c490cd",
+    "independent_audit_sha256": "69d6295c6daa364ef2fa7338d4a3e73ff76f128f8298e79d238bb7cd4847c30e",
+    "usage_tap_source_sha256": "51d48dd6071deec3a70eb5b72953a3bd473d7eca7b5c253eecec13f5aec4589a",
+    "container_python_flags_sha256": "8873ae2842cfddee951e17b7051ad02806928549b8500da2d0ac4624ae3dc2ad"
+  },
+  "cleanup": {
+    "scheduler_state": "COMPLETED",
+    "scheduler_exit_code": "0:0",
+    "direct_children_reaped": true,
+    "raw_postflight_samples": 3,
+    "matching_process_counts": [0, 0, 0],
+    "scope": "Exact terminal step and sampled same-UID process absence; not an allocation-wide absence proof"
+  },
+  "actual_gpu_execution": false,
+  "cache_regime_qualified": false,
+  "ordinary_numerical_parity_qualified": false,
+  "training_execution": false,
+  "release_qualified": false
+}

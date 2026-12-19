@@ -135,3 +135,12 @@ passes actual device, middleware and endpoint checks. Its first no-reload refere
 attempt failed because cold and warm long generations differed; that failure stays
 retained while fixed-input controls are prepared. GPU reload behavior and complete
 RL shutdown remain unqualified.
+
+The revised [CPU preflight](request-drain-v4-cpu-20261219.json) passes in the
+frozen runtime. Its [first GPU reference](request-drain-v4-reference-a-failure-20261219.json)
+completed seven requests but failed an outer device-record comparison. The
+measured GPU identity matched; extra descriptive fields caused the rejection.
+That failure is retained while a reviewed correction is tested in fresh attempts.
+Fixed one-token controls match exactly within cold and warm cache regimes;
+long cold/warm trajectories still differ. Neither result qualifies numerical
+parity or complete RL training.

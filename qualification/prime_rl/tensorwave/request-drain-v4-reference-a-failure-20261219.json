@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_request_drain_v4_reference_a_failure",
+  "status": "failed_controller_device_identity_comparison",
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "execution_simulation": false,
+  "synthetic_checkpoint": true,
+  "site": "tensorwave",
+  "protocol": "request_drain",
+  "native_source": {
+    "commit": "83f469e18859949ed3fa683c8a71b2140176d0eb",
+    "tree": "dc2ebbf5ebba36a370760e80b400e1dd643242dc"
+  },
+  "failure": {
+    "message": "Actual sampler device differs from role probe",
+    "cause": "The controller compared entire device dictionaries. Their measured name and UUID match, but the sampler also records uuid_observed and identity_scope metadata.",
+    "hardware": "AMD Instinct MI325X",
+    "original_failed_status_preserved": true,
+    "overall_attempt_accepted": false,
+    "remedy": "Review an additive supplement that compares typed identity fields and retained bindings, then run a fresh attempt. Replaying the old records does not regrade this failure."
+  },
+  "narrow_measurements": {
+    "independent_frozen_packet_audit": "passed for the retained reference interval",
+    "request_response_native_event_and_usage_tap_joins": 7,
+    "raw_cache_counts_by_request": {
+      "probe-reference-cold": 0,
+      "probe-reference-warm-1": 112,
+      "probe-reference-warm-2": 112,
+      "probe-reference-control-cold-1": 0,
+      "probe-reference-control-cold-2": 0,
+      "baseline-cold": 0,
+      "baseline-warm": 112
+    },
+    "fixed_controls": {
+      "count": 5,
+      "tokens_per_response": 1,
+      "same_cache_regime_selected_token_and_logprob_exact": true,
+      "cold_selected_logprob": -3.719743013381958,
+      "warm_selected_logprob": -3.7192108631134033,
+      "scope": "Three cold controls with distinct cache salts and two warm controls within this reference; cross-regime equality is not established."
+    },
+    "long_free_generation": {
+      "responses": 2,
+      "tokens_per_response": 768,
+      "matching_initial_token_count": 171,
+      "differing_token_positions": 520,
+      "matched_prefix_mean_abs_logprob_delta": 0.00030105434663114494,
+      "matched_prefix_max_abs_logprob_delta": 0.0028727054595947266,
+      "interpretation": "The original cold/warm trajectory difference recurred without any reload. The earlier failed equality gate and ordinary numerical thresholds remain unchanged."
+    },
+    "completed_native_requests": 7,
+    "physical_load_generations": [0],
+    "reload_count": 0,
+    "whole_run_completion_qualified": false
+  },
+  "app_checks": {
+    "actual_model_free_role_parser_guard_and_sources": true,
+    "framework_and_hosting_source_pins": 71,
+    "network_http_denials": 11,
+    "http_denial_status": 409,
+    "network_websocket_denial_status": 403,
+    "unsupported_streaming_rejected": true,
+    "raw_usage_tap_installation_and_host_source_joins": true
+  },
+  "evidence": {
+    "packet_sha256": "3cde51cb41bed1d35867306b5126d64f9f075ca365ac778846ced68f7633861e",
+    "supplement_sha256": "b8a35d7ad1dbf8887c1a1f707a96142d665846c2734d8598d4ba71925e8a90e0",
+    "accepted_cpu_result_sha256": "d1ad159619e101a8a4a38983e79ee7d13f2961445643c42b588ce17cd8c490cd",
+    "raw_archive_sha256": "5b073659dcb6bf6ecb43ad49edfcc7c8937d9ac0cdbb229eecc2aa5740111d05",
+    "role_sha256": "fcc33b6bfa2c516334c35eaf8eb49267b5b9e430007163b1f7f5cf216df35f20",
+    "result_sha256": "a038da4268b27984afff5f379bac52b59f991715c9e89f2557e4b58dd136a951",
+    "step_sha256": "035962a36ad186734d3c441ec96ba14367784cd43127692cbead85b5be866d2b",
+    "independent_audit_sha256": "27adbe0f7b530e62474a9c16f3817319eab0700369fb1b704e471266a04f66c8",
+    "usage_tap_source_sha256": "51d48dd6071deec3a70eb5b72953a3bd473d7eca7b5c253eecec13f5aec4589a",
+    "usage_tap_installation_sha256": "ff2064c85c164a3e9f95242cdec2c25ae4d7193c13e5b92c065bf71ddba1c038",
+    "usage_tap_outputs_sha256": "4bddbe180cc570b95e48b6e9026c395f3e69c5f01e6a64313d8ee7e66b09279f"
+  },
+  "cleanup": {
+    "scheduler_state": "FAILED",
+    "scheduler_exit_code": "1:0",
+    "role_and_sampler_children_completed_and_reaped": true,
+    "raw_postflight_samples": 3,
+    "matching_process_counts": [0, 0, 0],
+    "scope": "Exact terminal step and sampled same-UID process absence; not an allocation-wide absence proof"
+  },
+  "reload_or_cache_reset_exercised": false,
+  "ordinary_numerical_parity_qualified": false,
+  "training_execution": false,
+  "release_qualified": false
+}
