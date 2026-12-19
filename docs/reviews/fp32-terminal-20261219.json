@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "kind": "fp32_terminal_model_reviews",
+  "date_utc": "2026-12-19",
+  "scope": "Tool-free review of identified retained evidence; does not replace deterministic local replay or authenticate execution.",
+  "models": [
+    {
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "returned_model": "claude-opus-5-5",
+      "status": "complete",
+      "finish_reason": "end_turn",
+      "review_sha256": "4a8dd5b8f2c12633dfbccc49648048052585487e1bae6811ae72a75a02a65a61",
+      "packet_sha256": "54176f4971958864ad044451648d114355722f2afcc89ab2e3c8576dfe7efc0d",
+      "elapsed_seconds": 122.02609115839005,
+      "receipt_sha256": "ec5e42c26167d0e73ebd77c3c48389cc3cb54f7d61179757ab826ac20ffc09e5",
+      "fresh_conversation": true,
+      "tools_enabled": false
+    },
+    {
+      "requested_model": "gemini-4-neon",
+      "requested_effort": "high",
+      "returned_model": "gemini-4-neon",
+      "status": "complete",
+      "finish_reason": "stop",
+      "review_sha256": "9b04eeb20c72e3e157bd9faeeda8a55ea6dced76252431dcad9603d89dab03f4",
+      "packet_sha256": "54176f4971958864ad044451648d114355722f2afcc89ab2e3c8576dfe7efc0d",
+      "elapsed_seconds": 75.52449418697506,
+      "receipt_sha256": "7f2da439dad4183fb2021ad3e8f34c91f2e73b9a3c68123a970de1e54c571cbc",
+      "fresh_conversation": true,
+      "tools_enabled": false
+    }
+  ],
+  "verdict": "Opus accepted the scoped diagnostic with no correctness blockers; reporting concerns are resolved below. Neon supplied the adopted high-level status and usability recommendations.",
+  "evidence_clarifications_sha256": "bd1078969b3607bda93674f3888d124d5256ee0eb32e6ff4f52f64cdc8e4f83c",
+  "dispositions": [
+    {
+      "finding": "Aggregate scores carry a private reviewer-packet field name.",
+      "resolution": "Publish only aggregate development-screen counts within the authorized sanitized reporting scope. Keep raw per-item data, text, traces and runtime paths private; the field name is not an additional user disclosure restriction."
+    },
+    {
+      "finding": "The word qualifies can conflict with UNQUALIFIED_DIAGNOSTIC.",
+      "resolution": "The ledger now says documents the completed bounded workflow. Classification, release eligibility and descendant reuse remain unchanged."
+    },
+    {
+      "finding": "Auxiliary allocation steps were missing from the terminal ledger.",
+      "resolution": "Added tiny probe and read-only process/profiler steps 69509.0 and .5-.8, including the failed nonblocking profiler step and retained output hashes. Timings are instrumented diagnostic timings."
+    },
+    {
+      "finding": "Both sampler generations used the final export.",
+      "resolution": "Made same-step-7 export loading explicit. Physical load records, load counter, cache reset and acknowledgement establish reload; changed content is not asserted."
+    },
+    {
+      "finding": "Protocol and score ownership could be confused with Hub validation.",
+      "resolution": "Native normalization owns effective protocol identity and reported accuracy. The separate local reviewer independently recomputed 64 item scores."
+    },
+    {
+      "finding": "423 saved metadata records versus 399 optimizer counters.",
+      "resolution": "Verified 399 parameter-step counters plus 24 configuration, scheduler and progress records; no unexplained counter population remains."
+    },
+    {
+      "finding": "Bulk omission composition and false live-log finalization flags were unexplained.",
+      "resolution": "Added the complete five-group bulk composition. Separate terminal log manifests are finalized/complete and all eight retained logs were checked; immutable execution receipts retain their earlier live metadata."
+    },
+    {
+      "finding": "Documentation checkout identity is not the executed Hub source.",
+      "resolution": "Added retained staged/observed source revisions, source-manifest and module hashes, and the exact ordinary terminal hash. No current documentation commit is substituted for producer identity."
+    },
+    {
+      "finding": "Neon requested a clear success-first status and simpler postrun use.",
+      "resolution": "Adopted its high-level paragraph with the LUMI pause explicit. Broader remaining work is described as RL so existing SFT qualification is preserved. Thin Hub CLI remains a proposal; stage-progress changes have their own local validation."
+    }
+  ],
+  "thin_entrypoint_decision": "Use existing require_training final-step selection and native commands. A first thin wrapper should pre-hash the selected export and let existing audit equality checks verify it; native evaluator choices remain authored inputs, outside site bindings. No new workflow schema or resumability is introduced.",
+  "reviewer_reapproved_final_edits": false,
+  "limitations": [
+    "Model reviews used selected reports and independently verified summaries; they did not reread every tensor or raw trace.",
+    "Original model responses remain unchanged in the private packet; these dispositions are root decisions checked against retained evidence.",
+    "No GPU or site execution by either model reviewer."
+  ]
+}

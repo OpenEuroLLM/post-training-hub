@@ -15,7 +15,12 @@
     "optimizer_updates": 7,
     "elapsed_native_seconds": 2157.342180967331,
     "original_numerical_guards_retained": true,
-    "detailed_ledger": "fp32-ordinary-checkpoint-20261219.json"
+    "detailed_ledger": "fp32-ordinary-checkpoint-20261219.json",
+    "context_tokens": 2048,
+    "training_source_rows": 4,
+    "terminal_sha256": "ceae38301d4d8be4b03aab955ba8f2022074971a60e893b7ad008f3139bae7a1",
+    "instrumented_run": true,
+    "timing_scope": "Diagnostic timing includes sampler readbacks and auxiliary observations; not a throughput benchmark."
   },
   "postrun": {
     "audit": {
@@ -31,7 +36,12 @@
       "optimizer_moment_tensors": 798,
       "optimizer_counters": 399,
       "all_optimizer_counters_equal": 7,
-      "model_export_equal": true
+      "model_export_equal": true,
+      "saved_metadata_records": {
+        "total": 423,
+        "optimizer_parameter_counters": 399,
+        "other_configuration_scheduler_progress_records": 24
+      }
     },
     "readback": {
       "scheduler_step": "69509.10",
@@ -46,7 +56,9 @@
       "scope": "post_update_fp32",
       "model_tensors": 399,
       "model_elements": 9093567488,
-      "explicit_reload": true
+      "explicit_reload": true,
+      "initial_and_reloaded_export": "The same audited step-7 FP32 export in both generations.",
+      "reload_evidence": "Physical worker load-start/load-complete records, load counter, cache reset and acknowledgement establish explicit reload; changed content is not claimed."
     },
     "evaluation": {
       "scheduler_step": "69509.11",
@@ -101,7 +113,10 @@
         "metric": "acc",
         "mode": "base"
       }
-    }
+    },
+    "protocol_owner": "Native oellm-eval normalization computes the effective protocol identity.",
+    "score_owner": "Native evaluation/normalization reports accuracy; independent local review recomputes all 64 per-item scores from retained choice likelihoods.",
+    "publication_scope": "Only aggregate development-screen counts are published. Raw per-item samples, responses, likelihoods and source text remain private."
   },
   "evidence": {
     "archive_sha256": "a0068971155567f25cd1505564a25277b7eef01c223394969f467138aa998274",
@@ -112,8 +127,65 @@
     "candidate_sha256": "89ef9c97962979a6f252d86158fecf8da4075bbe9cdbd3d068061f9d96359dec",
     "request_sha256": "7715bcee198237cf39db4aa0cb263289d519256876dd7088c61073db722004e8",
     "sampler_report_sha256": "85e2998987e9a742fcc7090241b89f4fc1d9771d741c48c83af10b6a0b247d80",
-    "bulk_tensor_files_hashed_on_site": 29,
-    "bulk_tensor_bytes_left_on_site": 218253991016
+    "bulk_model_or_state_files_hashed_on_site": 29,
+    "bulk_model_or_state_bytes_left_on_site": 218253991016,
+    "bulk_composition": {
+      "trainer_dcp_step_7": {
+        "files": 4,
+        "bytes": 109131038451
+      },
+      "broadcast_step_6": {
+        "files": 8,
+        "bytes": 36374315736
+      },
+      "broadcast_step_7": {
+        "files": 8,
+        "bytes": 36374315736
+      },
+      "orchestrator_progress_step_7": {
+        "files": 1,
+        "bytes": 5357
+      },
+      "hf_export_step_7": {
+        "files": 8,
+        "bytes": 36374315736
+      }
+    },
+    "terminal_logs": [
+      {
+        "stage": "ordinary",
+        "sha256": "e8241f6448a2fd5c3a72506bf67867a0596eb37e399294fc9043acfc674b6c3f",
+        "finalized": true,
+        "complete": true,
+        "log_files": 2,
+        "all_log_files_rehashed": true
+      },
+      {
+        "stage": "audit",
+        "sha256": "ac6bbb1127f5446e2dbcf631d2dc61eb36732891869094a67a4358ac5cc52d35",
+        "finalized": true,
+        "complete": true,
+        "log_files": 2,
+        "all_log_files_rehashed": true
+      },
+      {
+        "stage": "readback",
+        "sha256": "1313be58d9cb5307a0132cb323a7e73747d3263099ee3f06406bc896bf7793dd",
+        "finalized": true,
+        "complete": true,
+        "log_files": 2,
+        "all_log_files_rehashed": true
+      },
+      {
+        "stage": "evaluation",
+        "sha256": "253a6118f32638c084f8a037cb414a8304ddd9c1a5c5fbc453935b36d07292ee",
+        "finalized": true,
+        "complete": true,
+        "log_files": 2,
+        "all_log_files_rehashed": true
+      }
+    ],
+    "log_receipt_scope": "Original live path metadata is immutable; terminal_from_receipt writes separate logs.json after terminal scheduler validation."
   },
   "independent_review": {
     "evaluation_review_sha256": "af5e33c8ed1f5d159c97099209ddf064e557473f2da04046c14b5ed1d9a5dbc4",
@@ -129,7 +201,8 @@
       0,
       1
     ],
-    "independently_recomputed_item_scores": 64
+    "independently_recomputed_item_scores": 64,
+    "model_reviews": "../../../docs/reviews/fp32-terminal-20261219.json"
   },
   "resources": {
     "allocation": "69509",
@@ -139,7 +212,7 @@
   "release_eligible": false,
   "descendant_reuse_allowed": false,
   "limitations": [
-    "This qualifies the completed bounded diagnostic workflow, not the BF16 recipe, full RL schedule, 64K RL, LUMI or a release.",
+    "This documents the completed bounded diagnostic workflow, not the BF16 recipe, full RL schedule, 64K RL, LUMI or a release.",
     "The four-task 64-item development screen is not the full evaluation matrix or held-out quality evidence. No parent comparison or quality improvement is claimed.",
     "FP32 sampler readback does not verify the separate BF16 evaluator's loaded runtime weights; runtime_model_verified remains false.",
     "Local independent reviewers verify retained reports, inventories and native normalization; bulk tensors remain on site and producer execution is not authenticated.",
@@ -150,5 +223,57 @@
     "same_weight_parity": "fp32-parity-20261219.json",
     "retained_startup_failure": "fp32-ordinary-startup-failure-20261219.json",
     "postrun_contract": "../../../integrations/prime-rl/POSTRUN.md"
-  }
+  },
+  "hub_source": {
+    "source_pins_sha256": "016381e693ec1522490308ca83f7ec825f7100fdfbb8a3efa24f34d71d509019",
+    "hub_observed_commit": "d0684b6c2fcdb112b75ab58c1f59f3818ea1e575",
+    "hub_staged_commit": "873d076748a63c2989f41b4de83528d5d1953243",
+    "prime_rl_postrun_sha256": "8ba02e4ceab4d039fdb2a6479e40a1507ea74e7049686939bf26e43dc743b224",
+    "execution_sha256": "ebc69584ab7aedf0b8d08f0a46e27c9fd6944cf9e6d5824492fabc49fc6a5cf3",
+    "execution_logs_sha256": "143fdb0def86407e6e8db366d4f831810ca6c6f267ecbb85c25d42d00e6ca004",
+    "postrun_controller_sha256": "675caab5cd9799920a1e681a31e01e1e6eff33347d52723a1983e1ba841d2449",
+    "interpretation": "a6fe69d was the documentation checkout at model-packet preparation, not the executed Hub source commit; retain the original runtime source pins."
+  },
+  "auxiliary_steps": [
+    {
+      "scheduler_step": "69509.0",
+      "purpose": "Tiny arithmetic probe before the full-model diagnostic",
+      "state": "COMPLETED",
+      "exit_code": 0,
+      "ledger": "fp32-tiny-gpu-20261219.json"
+    },
+    {
+      "scheduler_step": "69509.5",
+      "purpose": "Read-only native process observation",
+      "state": "COMPLETED",
+      "exit_code": 0,
+      "stdout_sha256": "d7b09f6482686d995fdddb6b57c35357b4f33db1950278aab09f98f9d4919ed8",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "scheduler_step": "69509.6",
+      "purpose": "Nonblocking profiler stack sample",
+      "state": "COMPLETED",
+      "exit_code": 0,
+      "stdout_sha256": "e1e45bb8fcb2a5f3894600e3fbb39df9bdd7a7e7bc81001383bf47a6b8d10de6",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "scheduler_step": "69509.7",
+      "purpose": "Nonblocking profiler stack sample",
+      "state": "COMPLETED",
+      "exit_code": 0,
+      "stdout_sha256": "b73c39b9feb65d3168dab12dc5bb3dd5727192e4172a3b83c9b77dd61fad5497",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "scheduler_step": "69509.8",
+      "purpose": "Nonblocking profiler stack sample; inconsistent frame read failed",
+      "state": "FAILED",
+      "exit_code": 1,
+      "stdout_sha256": "61e0c4da03bb665cfea711a60f885d095f44785dcc65617a7f9c4fcc27955847",
+      "stderr_sha256": "55779a9866864d31389a695e5e2662e233d5c5f7f2e5bdee46ca95fa4832701a",
+      "scope": "Profiler failure is retained; it does not change ordinary training step 69509.4."
+    }
+  ]
 }
