@@ -91,9 +91,12 @@ def worker_launcher_binding(argv, expected_hash):
 
 
 def verify_worker_namespace(path, manifest):
-    path = Path(path)
-    _need(all(path != Path(os.path.normpath(name)) for name in manifest["pins"])
-          and not any(path.is_relative_to(Path(os.path.normpath(root))) for root in manifest["source_roots"]),
+    def lexical(value):
+        return Path("/" + os.path.normpath(str(value)).lstrip("/"))
+
+    path = lexical(path)
+    _need(all(path != lexical(name) for name in manifest["pins"])
+          and not any(path.is_relative_to(lexical(root)) for root in manifest["source_roots"]),
           "Worker launcher conflicts with a shared/controller pin or source root; omit that pin and retain the login observation separately.")
 
 
@@ -111,6 +114,8 @@ def verify_worker_launcher(record, binding):
 def observe_worker_launcher(binding, manifest):
     resolved = Path(binding["path"]).resolve(strict=True)
     verify_worker_namespace(resolved, manifest)
+    verify_worker_namespace(resolved, {"pins": {str(Path(name).resolve()): pin for name, pin in manifest["pins"].items()},
+                                      "source_roots": {str(Path(root).resolve()): files for root, files in manifest["source_roots"].items()}})
     return {"namespace": "worker", "path": binding["path"], "resolved_path": str(resolved),
             "sha256": "sha256:" + _sha(resolved), "bytes": resolved.stat().st_size}
 
@@ -438,7 +443,7 @@ def execute(args, *, dispatch=True):
     completed = subprocess.run(argv, env=environment, check=False)
     try:
         after = observe_worker_launcher(launcher, manifest) if launcher is not None else None
-    except (OSError, ValueError) as exc:
+    except Exception as exc:
         _save(directory / "exit.json", {"exit_code": completed.returncode, "simulation": manifest["simulation"], "worker_launcher_error": str(exc)})
         if completed.returncode:
             return completed.returncode
@@ -457,7 +462,7 @@ def main(argv=None):
     args = _parser().parse_args(argv)
     try:
         result = execute(args, dispatch=False)
-    except (OSError, ValueError, KeyError, IndexError) as exc:
+    except (OSError, ValueError, KeyError, IndexError, RuntimeError) as exc:
         print(str(exc), file=sys.stderr)
         return 2
     return _native(args.stage, result) if args.inside else result

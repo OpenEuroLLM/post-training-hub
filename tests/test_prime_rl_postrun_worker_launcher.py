@@ -37,16 +37,24 @@ def worker_case(bound_runtime, tmp_path, monkeypatch):
 
     def worker_namespace(self, job):
         bound_runtime["worker_calls"].append(job.cwd.name)
-        launcher.write_bytes(bound_runtime["worker_bytes"])
+        bound_runtime["namespace_transition"] = True
+        try:
+            launcher.write_bytes(bound_runtime["worker_bytes"])
+        finally:
+            bound_runtime["namespace_transition"] = False
         try:
             result = original(self, job)
             if job.cwd.name == "audit" and "mutate_proof" in bound_runtime:
                 bound_runtime["mutate_proof"](job.cwd)
             return result
         finally:
-            launcher.unlink(missing_ok=True)
-            launcher.write_bytes(controller)
-            launcher.chmod(0o755)
+            bound_runtime["namespace_transition"] = True
+            try:
+                launcher.unlink(missing_ok=True)
+                launcher.write_bytes(controller)
+                launcher.chmod(0o755)
+            finally:
+                bound_runtime["namespace_transition"] = False
 
     monkeypatch.setattr(entry.LocalBackend, "run", worker_namespace)
     return bound_runtime
@@ -57,14 +65,23 @@ def binding(case):
 
 
 def test_worker_hash_is_verified_in_worker_namespace_and_bound_through_final_result(worker_case, monkeypatch):
-    original = runtime._sha
+    active = True
 
-    def no_controller_launcher_hash(path):
-        assert Path(path) != worker_case["launcher"], "controller must not hash the worker-only launcher"
-        return original(path)
+    def no_controller_launcher_open(event, args):
+        if active and not worker_case.get("namespace_transition") and event == "open":
+            name = args[0]
+            if isinstance(name, (str, bytes)) and Path(name.decode() if isinstance(name, bytes) else name).name == "apptainer":
+                raise AssertionError("controller must not open the worker-only launcher")
 
-    monkeypatch.setattr(runtime, "_sha", no_controller_launcher_hash)
-    result = run(worker_case)
+    sys.addaudithook(no_controller_launcher_open)
+    try:
+        for read in (lambda: worker_case["launcher"].read_bytes(), lambda: file_entry(worker_case["launcher"]),
+                     lambda: entry._read(worker_case["launcher"]), lambda: entry._inventory(worker_case["launcher"].parent)):
+            with pytest.raises(AssertionError, match="controller must not open"):
+                read()
+        result = run(worker_case)
+    finally:
+        active = False
     assert result["simulation"] is True and result["runtime_provenance_verified"] is True
     assert worker_case["launcher"].read_bytes() == worker_case["controller_bytes"]
     assert worker_case["worker_calls"] == ["audit", "readback", "evaluation"]
@@ -111,7 +128,7 @@ def test_invalid_worker_launcher_declarations_fail_before_output(worker_case, fa
     else:
         prefix[prefix.index("--") + 1] = "/alias/../apptainer"
     save(worker_case["bindings"], worker_case["profile"])
-    with pytest.raises(HubError):
+    with pytest.raises(HubError, match="Invalid pinned native runtime adapter prefix"):
         run(worker_case)
     assert not worker_case["output"].exists()
 
@@ -154,16 +171,18 @@ def test_collector_rejects_missing_or_conflicting_worker_proof(worker_case, faul
             value["worker_launcher"][key] = item
         path.write_text(json.dumps(value))
     worker_case["mutate_proof"] = mutate
-    with pytest.raises(HubError):
+    expected = "canonical absolute" if fault == "resolved" else "Worker launcher proof is missing or differs"
+    with pytest.raises(HubError, match=expected):
         run(worker_case)
     assert (worker_case["output"] / "execution/audit/failure.json").is_file()
     assert not (worker_case["output"] / "result.json").exists()
 
 
-@pytest.mark.parametrize("fault", ["drift", "removed"])
-def test_worker_launcher_change_retains_native_exit_and_slurm_terminal(worker_case, tmp_path, monkeypatch, fault):
+@pytest.mark.parametrize("fault", ["drift", "removed", "loop"])
+def test_worker_launcher_change_retains_runtime_exit_and_slurm_terminal(worker_case, tmp_path, monkeypatch, fault):
     configure_cluster(worker_case, tmp_path, monkeypatch)
-    mutation = "p.write_bytes(p.read_bytes()+b'\\n#changed')" if fault == "drift" else "p.unlink()"
+    mutation = {"drift": "p.write_bytes(p.read_bytes()+b'\\n#changed')", "removed": "p.unlink()",
+                "loop": "p.unlink(); p.symlink_to(p.name)"}[fault]
     worker_case["worker_bytes"] = worker_case["worker_bytes"].replace(
         b"import os,sys", ("import os,sys,pathlib\np=pathlib.Path(__file__)\n" + mutation).encode())
     digest = hashlib.sha256(worker_case["worker_bytes"]).hexdigest()
@@ -177,7 +196,10 @@ def test_worker_launcher_change_retains_native_exit_and_slurm_terminal(worker_ca
     completed = json.loads((stage / "runtime/exit.json").read_text())
     assert completed["exit_code"] == 0
     assert (stage / "receipt.json").is_file() and (stage / "terminal.json").is_file()
-    assert (stage / "failure.json").is_file()
+    failure = json.loads((stage / "failure.json").read_text())
+    assert failure["runtime_exit_code"] == 0 and failure["adapter_exit_code"] == 2
+    assert failure["failure_attribution"] == "runtime_provenance"
+    assert failure["native_outcome_verified"] is False
     assert not (worker_case["output"] / "result.json").exists()
 
 
@@ -191,7 +213,7 @@ def test_legacy_binding_helper_and_worker_binding_mismatch_remain_explicit(tmp_p
         runtime.verify_worker_launcher({"namespace": "worker"}, None)
 
 
-@pytest.mark.parametrize("fault", ["none", "drift", "removed", "native_and_drift", "native_and_removed", "argument"])
+@pytest.mark.parametrize("fault", ["none", "drift", "removed", "loop", "native_and_drift", "native_and_removed", "native_and_loop", "argument"])
 def test_direct_worker_runtime_preserves_native_failure_precedence(worker_case, tmp_path, monkeypatch, fault):
     native_failure = fault.startswith("native_and_")
     if native_failure:
@@ -199,8 +221,9 @@ def test_direct_worker_runtime_preserves_native_failure_precedence(worker_case, 
         script.write_text("raise KeyError('original-native-error')\n")
         repin(worker_case)
     worker = worker_case["worker_bytes"]
-    if fault.endswith("drift") or fault.endswith("removed"):
-        mutation = "p.write_bytes(p.read_bytes()+b'\\n#changed')" if fault.endswith("drift") else "p.unlink()"
+    if fault not in {"none", "argument"}:
+        mutation = {"drift": "p.write_bytes(p.read_bytes()+b'\\n#changed')", "removed": "p.unlink()",
+                    "loop": "p.unlink(); p.symlink_to(p.name)"}[fault.removeprefix("native_and_")]
         worker = worker.replace(b"import os,sys", ("import os,sys,pathlib\np=pathlib.Path(__file__)\n" + mutation).encode())
     worker_case["launcher"].write_bytes(worker)
     args, manifest, directory = stage_case(worker_case, "audit", tmp_path, monkeypatch)
@@ -220,8 +243,8 @@ def test_direct_worker_runtime_preserves_native_failure_precedence(worker_case, 
         with pytest.raises(ValueError, match="immutable stage binding"):
             runtime.execute(args)
         return
-    if fault in {"drift", "removed"}:
-        with pytest.raises((ValueError, OSError)):
+    if fault in {"drift", "removed", "loop"}:
+        with pytest.raises((ValueError, OSError, RuntimeError)):
             runtime.execute(args)
     else:
         assert runtime.execute(args) == (1 if native_failure else 0)
@@ -252,5 +275,82 @@ def test_collector_checks_authored_binding_and_actual_runtime_executable(worker_
             entry._verify_runtime(directory, "audit", sys.executable, runtime._sha(sys.executable), True, {**binding(worker_case), "sha256": "sha256:" + "b" * 64})
     else:
         worker_case["mutate_proof"] = mutate
-        with pytest.raises(HubError):
+        expected = "conflicts" if fault == "resolved" else "refers to another runtime executable"
+        with pytest.raises(HubError, match=expected):
             run(worker_case)
+
+
+@pytest.mark.parametrize("record,attribution,code", [
+    ({"exit_code": 23}, "runtime_process", 23),
+    ({"exit_code": 0}, "adapter", 0),
+    ({"exit_code": 0, "worker_launcher_error": "drift"}, "runtime_provenance", 0),
+    ({"exit_code": False}, "adapter_unknown_runtime_exit", None),
+    ({"exit_code": "23"}, "adapter_unknown_runtime_exit", None),
+    ({"exit_code": 0, "worker_launcher_error": {}}, "adapter_unknown_runtime_exit", None),
+    ([], "adapter_unknown_runtime_exit", None),
+    ("corrupt", "adapter_unknown_runtime_exit", None),
+    (None, "adapter_unknown_runtime_exit", None),
+])
+def test_failure_diagnostics_never_infer_native_dispatch(tmp_path, record, attribution, code):
+    directory = tmp_path / "audit"
+    (directory / "runtime").mkdir(parents=True)
+    path = directory / "runtime/exit.json"
+    if record is not None:
+        path.write_text("not JSON" if record == "corrupt" else json.dumps(record))
+    original = path.read_bytes() if path.exists() else None
+    message, details = entry._runtime_failure(directory, {"exit_code": 2, "state": "failed"})
+    assert details["failure_attribution"] == attribution
+    assert details["runtime_exit_code"] == code
+    assert details["adapter_exit_code"] == 2 and details["adapter_state"] == "failed"
+    assert details["native_outcome_verified"] is False
+    assert "Native outcome is unverified" in message
+    assert "Native audit exited" not in message and "native_exit_code" not in details
+    assert (path.read_bytes() if path.exists() else None) == original
+    if code is None:
+        assert details["runtime_exit_record_error"]
+    else:
+        assert details["runtime_exit_record"] == {"path": str(path), **file_entry(path)}
+
+
+def test_container_startup_failure_is_not_reported_as_native_failure(worker_case):
+    worker_case["worker_bytes"] = f"#!{sys.executable}\nraise SystemExit(23)\n".encode()
+    for spec in worker_case["profile"]["stages"].values():
+        prefix = spec["argv_prefix"]
+        prefix[prefix.index("--worker-launcher-sha256") + 1] = hashlib.sha256(worker_case["worker_bytes"]).hexdigest()
+    save(worker_case["bindings"], worker_case["profile"])
+    with pytest.raises(HubError, match="Runtime process for audit exited 23; outer adapter exited 23"):
+        run(worker_case)
+    stage = worker_case["output"] / "execution/audit"
+    failure = json.loads((stage / "failure.json").read_text())
+    assert failure["runtime_exit_code"] == 23 and failure["native_outcome_verified"] is False
+    assert failure["failure_attribution"] == "runtime_process"
+    assert not (worker_case["output"] / "postrun/audit/report.json").exists()
+
+
+@pytest.mark.parametrize("conflict", ["pin", "root"])
+def test_controller_rejects_double_slash_namespace_alias_lexically(monkeypatch, conflict):
+    def no_resolve(*args, **kwargs):
+        raise AssertionError("controller namespace check must stay lexical")
+
+    monkeypatch.setattr(Path, "resolve", no_resolve)
+    manifest = {"pins": {}, "source_roots": {}}
+    manifest["pins" if conflict == "pin" else "source_roots"]["//worker/apptainer" if conflict == "pin" else "//worker"] = {}
+    with pytest.raises(ValueError, match="conflicts"):
+        runtime.verify_worker_namespace("/worker/apptainer", manifest)
+
+
+@pytest.mark.parametrize("conflict", ["pin", "root", "direct_pin"])
+def test_worker_resolves_shared_ancestor_aliases(tmp_path, conflict):
+    shared = tmp_path / "shared"
+    shared.mkdir()
+    launcher = shared / "apptainer"
+    launcher.write_text("worker binary")
+    alias = tmp_path / "alias"
+    alias.symlink_to(launcher if conflict == "direct_pin" else shared)
+    manifest = {"pins": {}, "source_roots": {}}
+    if conflict == "root":
+        manifest["source_roots"][str(alias)] = {"apptainer": file_entry(launcher)}
+    else:
+        manifest["pins"][str(alias if conflict == "direct_pin" else alias / "apptainer")] = file_entry(launcher)
+    with pytest.raises(ValueError, match="conflicts"):
+        runtime.observe_worker_launcher({"path": str(launcher), "sha256": file_entry(launcher)["sha256"]}, manifest)

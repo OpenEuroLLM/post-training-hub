@@ -205,6 +205,35 @@ def _verify_runtime(directory, role, interpreter, expected_hash, simulation, wor
             str(directory / "runtime-verification.json"): file_entry(directory / "runtime-verification.json")}
 
 
+def _runtime_failure(directory, receipt):
+    details = {"adapter_exit_code": receipt.get("exit_code"), "adapter_state": receipt.get("state"), "runtime_exit_code": None, "native_outcome_verified": False}
+    path = directory / "runtime/exit.json"
+    try:
+        completed, pin = _json(path)
+        _need(isinstance(completed, dict) and type(completed.get("exit_code")) is int
+              and ("worker_launcher_error" not in completed or isinstance(completed["worker_launcher_error"], str)),
+              "Malformed runtime exit record; expected an integer exit_code and optional launcher error text.", path)
+        details.update(runtime_exit_code=completed["exit_code"], runtime_exit_record={"path": str(path), **pin})
+        if "worker_launcher_error" in completed:
+            details["worker_launcher_error"] = completed["worker_launcher_error"]
+    except Exception as exc:
+        details["runtime_exit_record_error"] = str(exc)
+    runtime_exit = details["runtime_exit_code"]
+    launcher = details.get("worker_launcher_error")
+    if runtime_exit is None:
+        details["failure_attribution"] = "adapter_unknown_runtime_exit"
+        message = f"Runtime adapter {directory.name} exited {details['adapter_exit_code']} ({details['adapter_state']}); runtime process exit is unavailable."
+    elif runtime_exit != 0:
+        details["failure_attribution"] = "runtime_process"
+        message = f"Runtime process for {directory.name} exited {runtime_exit}; outer adapter exited {details['adapter_exit_code']} ({details['adapter_state']})."
+    else:
+        details["failure_attribution"] = "runtime_provenance" if launcher else "adapter"
+        message = f"Runtime {'provenance verification' if launcher else 'adapter'} failed for {directory.name}; runtime process exited 0, outer adapter exited {details['adapter_exit_code']} ({details['adapter_state']})."
+    if launcher:
+        message += " Worker launcher verification: " + launcher
+    return message + " Native outcome is unverified. Inspect the retained receipt, runtime/exit.json and worker logs.", details
+
+
 class _CheckedBackend:
     """Retain raw receipts even when a post-execution input check rejects them."""
     def __init__(self, backend, pins, roots, directory, interpreter=None, interpreter_sha256=None, worker_launcher=None):
@@ -228,23 +257,25 @@ class _CheckedBackend:
                   "Allocation has insufficient time for this stage and shutdown; use a fresh output with sufficient allocation time.")
         receipt = self.backend.run(job)
         _save(self.directory / "receipt.json", receipt)
+        failure_details = {}
         try:
             if isinstance(self.backend, SlurmAllocationBackend):
                 self.terminal = (receipt["job_id"], self.backend.terminal_step(receipt["job_id"]))
                 _save(self.directory / "terminal.json", self.terminal[1])
             _verify(self.pins, self.roots)
             if self.interpreter is not None:
-                _need(receipt.get("exit_code") == 0 and receipt.get("state") == "completed",
-                      f"Native {self.directory.name} exited {receipt.get('exit_code')} ({receipt.get('state')}); inspect the retained receipt and worker logs.", self.directory / "receipt.json")
+                if receipt.get("exit_code") != 0 or receipt.get("state") != "completed":
+                    message, failure_details = _runtime_failure(self.directory, receipt)
+                    raise HubError("PRIME_POSTRUN_INPUT", message, str(self.directory / "receipt.json"))
                 self.proofs = _verify_runtime(self.directory, self.directory.name, self.interpreter, self.interpreter_sha256, job.simulation, self.worker_launcher)
                 self.pins.update(self.proofs)
                 _verify(self.pins, self.roots)
         except (HubError, OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
+            _save(self.directory / "failure.json", {"error": str(exc), "backend": receipt.get("backend"), **failure_details})
             output = self.directory.parent.parent / "postrun"
             _save(output / f"{self.directory.name}-execution.json", receipt)
             if self.terminal is not None:
                 _save(output / f"{self.directory.name}-terminal.json", self.terminal[1])
-            _save(self.directory / "failure.json", {"error": str(exc), "backend": receipt.get("backend")})
             raise
         return receipt
 
