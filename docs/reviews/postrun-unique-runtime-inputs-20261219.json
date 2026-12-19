@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "kind": "runtime_asset_verification_review",
+  "candidate": "8980766ca5944fc16c5497cb1dfea7b10e1fe0bd",
+  "base": "6c0cf0d55823efdc0a71ec8cd94de451e4309ffc",
+  "status": "accepted_cpu_scope",
+  "production_change": "Collect runtime file declarations and verify each distinct raw path spelling once per invocation. Different aliases still receive separate ownership checks.",
+  "preserved": [
+    "Before and after execution verification",
+    "Final publication verification",
+    "Complete source inventories",
+    "Worker launcher and inner-interpreter proofs",
+    "Full content checking on every new invocation"
+  ],
+  "error_precedence": "A configuration with both syntax and ownership faults can report the syntax error first; both still reject.",
+  "focused_tests": {
+    "passed": 678,
+    "statements": 965,
+    "branches": 242,
+    "statement_and_branch_coverage_percent": 100,
+    "new_regression_cases": 27,
+    "author_receipt_sha256": "b0d401e8c30466c0005d9f32194fe2fb6c60f6e5cc43c124fbfa3f8c9fa3a7b8"
+  },
+  "independent_review": {
+    "passed": 25,
+    "findings": [],
+    "receipt_sha256": "1206c14ea1c229b9f4c108acf29ee8f5bf21458905c5e3e9423d2f501ffdd132",
+    "scope": "Baseline/candidate checks cover aliases, conflicting ownership, repeated invocations, same-size/restored-mtime mutations and unchanged code outside the function."
+  },
+  "opus": {
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "verdict": "accept",
+    "blocking_findings": [],
+    "review_sha256": "0e55b750decb6cabf774cc97fb38af06c580632ac7424b9391b17278fb927629",
+    "receipt_sha256": "41976e2f12c542a41d089790c21d2645476fc3beff1239abcae9f0d12ee0110d",
+    "disposition_sha256": "a1059698e8e195fb4ea1ac09c79de09b1ffc2d2936f585141478bf33f8e89a13",
+    "disposition": "Two optional suggestions retained without source changes. A claimed contradiction between an earlier completed full CPU run and the then-running new full CPU run was rejected: those records concern different candidates."
+  },
+  "full_cpu_qualification": "../qualifications/8980766.json",
+  "performance": {
+    "baseline_commit": "2acc9ec82d5af2dd9fe27e1c09fd5c9479e5ba61",
+    "baseline_logical_hashing_gib": 601.083,
+    "duplicate_image_hashing_gib": 67.942,
+    "scope": "Code-derived logical bytes for the retained three-stage profile, excluding model payloads, native producer reads, evaluation data and added small evidence files. Not measured disk traffic or a site speedup.",
+    "analysis_receipt_sha256": "06ce48c2e21b63eaa03639b7c95376f10f03402a79720fa283dbc8b1c9915e23"
+  },
+  "site_execution": false,
+  "gpu_candidate_separate": "2acc9ec82d5af2dd9fe27e1c09fd5c9479e5ba61",
+  "lumi_access": false
+}

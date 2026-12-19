@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "kind": "cpu_qualification",
+  "candidate": "8980766ca5944fc16c5497cb1dfea7b10e1fe0bd",
+  "tree": "5fd0475a6aa0a8338fd04c1e3717470c0261f520",
+  "status": "passed",
+  "scope": "Every default tests/ CPU test on frozen Hub source. Native framework tests, additional qualification suites, fresh agent trials and actual site/GPU execution have separate evidence.",
+  "collected": 4532,
+  "passed": 4532,
+  "failed": 0,
+  "errors": 0,
+  "skipped": 0,
+  "workers": 6,
+  "every_collected_node_exactly_once": true,
+  "tracked_files": 1124,
+  "source_bytes_unchanged": true,
+  "all_tracked_files_match_candidate": true,
+  "worktree_clean": true,
+  "modules": 79,
+  "coverage": {
+    "covered_lines": 14233,
+    "num_statements": 14233,
+    "percent_covered": 100.0,
+    "percent_covered_display": "100",
+    "missing_lines": 0,
+    "excluded_lines": 11,
+    "percent_statements_covered": 100.0,
+    "percent_statements_covered_display": "100",
+    "num_branches": 4852,
+    "num_partial_branches": 0,
+    "covered_branches": 4852,
+    "missing_branches": 0,
+    "percent_branches_covered": 100.0,
+    "percent_branches_covered_display": "100"
+  },
+  "coverage_exclusions": "Default empty Protocol ellipsis declarations and adjacent blank lines only; no implementation or custom exclusions.",
+  "shards": [
+    {
+      "shard": 0,
+      "tests": 756,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 779.046
+    },
+    {
+      "shard": 1,
+      "tests": 756,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 856.627
+    },
+    {
+      "shard": 2,
+      "tests": 755,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 716.868
+    },
+    {
+      "shard": 3,
+      "tests": 755,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 985.376
+    },
+    {
+      "shard": 4,
+      "tests": 755,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 863.452
+    },
+    {
+      "shard": 5,
+      "tests": 755,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 731.305
+    }
+  ],
+  "author_evidence_audit": {
+    "passed": true,
+    "auditor_sha256": "2b12298190088ae01b4d62e901c3c73e05ed4d49f64e55b5c5921139d000d2b3",
+    "result_sha256": "524531b2b5509277cc41f513426c3a6f6a3ec1f0555718048bcf9928f5bd3b04",
+    "raw_coverage_union_recomputed": true,
+    "source_and_git_blob_identities_verified": true,
+    "package_versions_unchanged": true,
+    "tests_rerun_by_auditor": false,
+    "scope": "The production-change author ran the previously reviewed unchanged auditor against retained outputs. This is not independent acceptance of the change or full qualification evidence."
+  },
+  "independent_audit": {
+    "passed": true,
+    "reviewer": "root",
+    "auditor_sha256": "2b12298190088ae01b4d62e901c3c73e05ed4d49f64e55b5c5921139d000d2b3",
+    "result_sha256": "524531b2b5509277cc41f513426c3a6f6a3ec1f0555718048bcf9928f5bd3b04",
+    "raw_coverage_union_recomputed": true,
+    "source_and_git_blob_identities_verified": true,
+    "package_versions_unchanged": true,
+    "tests_rerun_by_reviewer": false,
+    "scope": "Root independently executed the unchanged previously reviewed evidence auditor and checked retained source, test-count and coverage results."
+  },
+  "evidence_sha256": {
+    ".coverage": "d3d6c5ec0ce9a6305698e3cd81fd08cc064bf5d4732c4abf9d4794729de91b89",
+    "collection.txt": "9a8365e4566f96d78a864e5968e03cf018a83257cb9a0c11f1eed4bf9a8ca3e2",
+    "coverage-source-audit.json": "a6d91dc93fa2cc4d7a42c69432eba488b23ab1edf676c9ba0c8d8850a5ad2eb4",
+    "coverage.json": "7c101b66b1a752888e8b1c1563c1a86acdd6720eb7d1e7126f837d3836e862c7",
+    "coverage.txt": "5a9283ba7961d9206e58ab98aa2c121ca78b4b3eb5a71cc25cbc3ea6cff86d3f",
+    "environment.json": "098ac6dc2ab5ea17582c4c0dd4f898b5f65a1f7e466a830debf8134eb929ca4f",
+    "junit-audit.json": "384cc480596fbc09f04f52c74d9b0845d3b7ade7ce9d942386bf7538583b3f05",
+    "plan.json": "a97ef1038c084cbb36012f77cad9a8eed0735efe596653f2b160fec12b679282",
+    "raw-shards.json": "d4fa72b8bd478eb31d92e2692b8ddf74758f124daa76b037025397f8d0f7a3a5",
+    "shard0.json": "d61d57c061336a4646dfca641fa83b8bc3d63d490e492bf71d068a88ad5cb0c9",
+    "shard0.txt": "5f502a07969f58dd0c4a085e3bf439c9f8b336591d765cbe37353c472949cbf8",
+    "shard0.xml": "d74fd4f8730d4cfc898c8103ed9387a3720c6428789424cff64b6a69854c06b9",
+    "shard1.json": "21344cd61befa9fe270dd71b0967ecdfb0a4283ffdea0a9e2537c1a77f60f8f4",
+    "shard1.txt": "c9bbb2ceeb571a156707ee2112f1d5006db13b73810d2a08210e83111d8e885c",
+    "shard1.xml": "4998bf80a640111f8cde7c5314ee1733a8deb164b09d2062e1e7e31e36e06d52",
+    "shard2.json": "9149c326f3b20e0946d3dcd9467399fefaa2d891f5d1b74fb8d66741c5458edb",
+    "shard2.txt": "57f15af53af726837f001ae1eb48b80a574404fe8dfaa4e32bce049f5e07e45d",
+    "shard2.xml": "e83424541dcd608a30070d2445e246efa47b2179876e00cb76b9ed5eda17fe83",
+    "shard3.json": "2b1c834a6bc6928ca1c43e0fbfa14e784d67b78ea6b04490eaf1d6df10be7632",
+    "shard3.txt": "9f5974b7c7606ae415254ad6a43b27732760509375b1cfc47b1d11bd0c677f8d",
+    "shard3.xml": "5e67c07a025642b3aa783d656d90fb5676ec58a8b7ba1c82666e398a0350f84f",
+    "shard4.json": "40d8881be9df51f562ab916a4061bc5ed7630114e781bb372bf34dddbb86fb5e",
+    "shard4.txt": "1fce5c382bf4fd45574351da00bfc8aeb2d047c5d35b0a75260425ab1da92673",
+    "shard4.xml": "f65af630a9a44d00450584910f97a65c69fbd45fdc5a8018f5ea75cf0f127055",
+    "shard5.json": "17825aae28359b7a8584e9ca0f53eefdd66c1249d7b132b1404fed286cb48116",
+    "shard5.txt": "ac2a85a1e87850ee41e06192c90eaea0de1cc50337e4027d308a13ea97242139",
+    "shard5.xml": "a67a54ff977a0dc1fc2c298487997cbe35718158f6aacaa01af5043c8fcb9b91",
+    "source-after.json": "667ebaac69059f344cc4903b843f578757527af6b16e68aed6fd7c101feb768e",
+    "source-before.json": "667ebaac69059f344cc4903b843f578757527af6b16e68aed6fd7c101feb768e",
+    "summary.json": "2e9b1636e5a64e39318f4c8cd0a61c29c89873a341e4d97f97d0b2211ffc10db"
+  },
+  "runner_sha256": "e7e7a024a0a4a18efde11a2c8dc2355ce5c6fb80fd9bb0588e041644628c4424",
+  "runner_provenance_sha256": "d603eb7686d5fc2ab288a35ea887bc118b57d698e75930aabbf2f55be7aa951f",
+  "raw_coverage": {
+    "raw-shards/shard0.coverage": {
+      "sha256": "45c150722ef4d1ed69efe5c25bc68f69b632b0bb19c5c8f278427d54e9fb0035",
+      "bytes": 860160
+    },
+    "raw-shards/shard1.coverage": {
+      "sha256": "b9e3b588d729250ba73c2f53a2d4900c2025001948239e909191c95b1de16afc",
+      "bytes": 864256
+    },
+    "raw-shards/shard2.coverage": {
+      "sha256": "014044e50b91b9e44d192ca694c85ff66b498e86e82ac5f24e59dc16d23fee9b",
+      "bytes": 851968
+    },
+    "raw-shards/shard3.coverage": {
+      "sha256": "c53476816ec140cace859368359c8017d5a443134bb0bea17482aa2343a11947",
+      "bytes": 864256
+    },
+    "raw-shards/shard4.coverage": {
+      "sha256": "f281a570907b3dc192255ae73ec8a4c95da382f3178a8499c87854910b511414",
+      "bytes": 872448
+    },
+    "raw-shards/shard5.coverage": {
+      "sha256": "deba8437563a2eec4fd1c74a47ecd7604ede1dd7a3c1f45f467ec130d1efbc60",
+      "bytes": 835584
+    }
+  },
+  "change_from_previous_qualification": {
+    "previous_candidate": "bdc8b9e3820c5edc22d547cd42538e59f2ba8c51",
+    "previous_collected_tests_retained": 4504,
+    "additional_tests": 28,
+    "additional_tests_by_file": {
+      "tests/test_prime_rl_postrun_namespaces.py": 1,
+      "tests/test_prime_rl_postrun_runtime_assets.py": 27
+    },
+    "runner_and_auditor_byte_identical": true
+  },
+  "separate_site_candidate": "2acc9ec82d5af2dd9fe27e1c09fd5c9479e5ba61",
+  "limits": [
+    "Frozen source uses a shared dependency environment with unchanged recorded versions; this is not a hermetic dependency snapshot.",
+    "One complete six-shard run; no full-suite restart or test rerun by the evidence auditor.",
+    "The separate TensorWave attempt used 2acc9ec. This CPU result does not qualify the runtime-file optimization on GPUs or demonstrate measured site performance gains.",
+    "No GPU, cluster, scientific accuracy or general agent reliability qualification follows from CPU success."
+  ]
+}

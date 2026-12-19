@@ -90,15 +90,20 @@ exit code 0 before the pause. Detailed matrix results remain uncollected and
 unaudited; the native TE matrix and training retry were not launched. Continue
 local implementation and review; LUMI access requires explicit resumption.
 
-The latest [full Hub CPU qualification at `bdc8b9e`](qualifications/bdc8b9e.json)
-passed all **4,504 tests**, covering **14,230 statements and 4,850 branches**
-across 79 package modules. Independent audit verified every test exactly once,
-all 1,120 tracked files against Git, and the exact union of six raw coverage
-databases. Dependencies remained unchanged in the shared environment; this is
-not a hermetic snapshot. The later test-only isolation correction has separate
-22-case validation in each of two CPU environments; production code is unchanged.
-The [earlier full qualification](qualifications/be399d5.json) and failed site
-attempt at `4052c26` retain their own identities.
+The latest [full Hub CPU qualification at `8980766`](qualifications/8980766.json)
+passed all **4,532 tests**, covering **14,233 statements and 4,852 branches**
+across 79 package modules. Root independently verified every test exactly once,
+all 1,124 tracked files against Git, and the exact union of six raw coverage
+files. Recorded dependency versions remained unchanged in the shared environment;
+this is not a hermetic snapshot. Earlier qualifications retain their original
+source identities.
+
+The [runtime-input optimization](reviews/postrun-unique-runtime-inputs-20261219.json)
+removes duplicate content reads within one runtime declaration check. All
+before/after/final verification boundaries remain. It passed 678 focused tests,
+25 independent controls and Opus review before the full CPU run. Site performance
+has not been measured on this change; the active TensorWave qualification remains
+frozen at `2acc9ec`.
 
 Two fresh [Terra/Luna recovery trials](reviews/postrun-recovery-namespace-20261219.json)
 at `16a547a` each passed 19/19 checks. Independent replay reproduced both grades

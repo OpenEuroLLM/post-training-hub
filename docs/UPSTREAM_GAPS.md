@@ -145,6 +145,17 @@ closure records. [Current contract](../integrations/prime-rl/POSTRUN.md#public-a
 | ENV-04 | The hub's SFT registry compares declared run/site/runtime inputs, but has no automatic import of native worker observations or launch-time runtime comparison. A container filename or env-script hash cannot establish the installed overlay, host libraries, driver or effective framework defaults. | Native training/RL/eval adapters emit per-worker observations after setup; the hub validates and imports supported receipts. Keep script-byte identity separate from observed-runtime identity, use a versioned non-secret environment policy, and leave unclassified settings unknown. | Open integration capability, not a demonstrated upstream numerical defect. [Advisory registry](../qualification/environment/REGISTRY.md) and P08 define the boundary; existing real GPU trials are not automatically matching registry passes. |
 | UX-01 | Long native startup/compilation has no live logs through the execution API. Asynchronous callers must also drain captured pipes while polling. | Hub execution adapter: optional owned attempt logs with simultaneous stream capture, final hashes and bounded tails. Keep logs outside scientific configuration. | Implemented in the public SFT controller with Slurm-owned per-node live logs, strict attribution, final hashes and tails. [Bounded 18 December two-site public-controller, checkpoint roundtrip and native evaluation qualification](qualifications/two-site-interface-20261218.json) passed. Large-model capacity and ZeRO-3 recovery remain separate gates. |
 
+
+UX-02: at Hub `2acc9ec`, runtime parsing hashes each container image twice per
+invocation, alongside repeated whole-input verification at distinct execution
+boundaries. Hub integration owns this overhead. The [reviewed correction](reviews/postrun-unique-runtime-inputs-20261219.json)
+at `8980766` verifies each distinct declared path once per invocation, preserving
+all before/after/final checks and separate aliases. Full CPU qualification passes;
+site speedup remains unmeasured. The retained profile implies 67.942 GiB of avoided
+duplicate image hashing across its three-stage path, not a measured disk-I/O or
+native-training performance improvement. Broader boundary consolidation requires
+its own measurement and mutation-detection review.
+
 For each new gap, include the exact producer revision, smallest reproducer,
 observed behavior, affected claim, owner, temporary workaround and the evidence
 needed to close it. Keep private paths, datasets and credentials out of this
