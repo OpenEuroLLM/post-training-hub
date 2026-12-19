@@ -2,7 +2,7 @@
 
 This opt-in native mode is designed to keep each completed generation request on a single physical weight generation. The asynchronous default is unchanged.
 
-> **Status & Guardrails:** Native candidate `d09e3f0` passes independent CPU review and clean-source reconstruction tests; the reproduced Opus findings are corrected. Real vLLM, GPU, and cache behavior remain unqualified, numerical trainer/sampler parity still fails original limits, and LUMI is paused. **This guide authorizes no launch.** A separately authorized, bounded fresh-engine GPU diagnostic can directly supply protocol validation without requiring prior GPU qualification, repaired parity, or a local tensor-transfer prerequisite. See the [candidate pin](REQUEST_CONSISTENCY_PIN.json), [review](../../docs/reviews/request-consistency.md), and [reload-boundary handoff](../../qualification/prime_rl/tensorwave/RELOAD_BOUNDARY_20261218.md) for provenance and status.
+> **Status & Guardrails:** Native candidate `d09e3f0` passes independent CPU review and clean-source reconstruction tests; the reproduced Opus findings are corrected. The later `83f469e` [sampler diagnostic](../../qualification/prime_rl/tensorwave/request-drain-v4-transition-20261219.json) passes on actual GPUs with synthetic checkpoints; a [failed-load journal gap](../../qualification/prime_rl/tensorwave/request-drain-v4-failed-load-20261219.json) still needs correction. Full RL remains unqualified, numerical trainer/sampler parity still fails original limits, and LUMI is paused. **This guide authorizes no launch.** A separately authorized, bounded fresh-engine GPU diagnostic can directly supply protocol validation without requiring prior GPU qualification, repaired parity, or a local tensor-transfer prerequisite. See the [candidate pin](REQUEST_CONSISTENCY_PIN.json), [review](../../docs/reviews/request-consistency.md), and [reload-boundary handoff](../../qualification/prime_rl/tensorwave/RELOAD_BOUNDARY_20261218.md) for provenance and status.
 
 ## Configuration
 
@@ -11,8 +11,8 @@ at `83f469e` after this candidate. The actual device preflight caught a late
 middleware-registration failure before model loading. The fix uses vLLM's
 supported construction hook. Its [fresh runtime check](../../qualification/prime_rl/tensorwave/request-drain-app-runtime-20261219.json)
 passes device, app and route checks, but fails the no-reload cold/warm output
-comparison. Reload/cache qualification remains pending while fixed-input controls
-are prepared.
+comparison. The later fixed-input A/B/A controls pass within measured cache
+regimes; the original failure and ordinary numerical limits remain unchanged.
 
 For complete RL runs, the subsequent [shutdown fix](REQUEST_CONSISTENCY_SHUTDOWN.md)
 at `d931075` makes native entrypoints finish admitted work and retain terminal

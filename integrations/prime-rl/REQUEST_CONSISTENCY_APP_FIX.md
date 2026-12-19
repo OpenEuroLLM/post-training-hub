@@ -34,11 +34,11 @@ git apply \
 
 The [corrected TensorWave attempt](../../qualification/prime_rl/tensorwave/request-drain-app-runtime-20261219.json) passes actual app construction, device binding and route checks. The actual model-free role app contains the guard exactly once, with only the known Starlette error middleware outside it; network probes separately check the sampler server. All 11 HTTP denial cases pass through both ASGI and the network; WebSocket denial, status and token-generation endpoints also behave as expected. Independent review verifies the retained framework sources and two complete GPU responses.
 
-The overall diagnostic still **failed** its cold/warm exact-output comparison: the unchanged checkpoint's two 768-token responses diverged after 171 matching tokens. No reload occurred, so this is not evidence of a reload fault. New fixed-input controls will separate baseline variation from the reload test; the original failure remains retained. Reload/cache behavior, ordinary numerical parity and the complete RL lifecycle are still unqualified.
+The overall diagnostic still **failed** its cold/warm exact-output comparison: the unchanged checkpoint's two 768-token responses diverged after 171 matching tokens. No reload occurred, so this is not evidence of a reload fault. The later [fixed-input A/B/A diagnostic](../../qualification/prime_rl/tensorwave/request-drain-v4-transition-20261219.json) passes its scoped reload/cache checks; the original failure remains retained. A separate [malformed-load control](../../qualification/prime_rl/tensorwave/request-drain-v4-failed-load-20261219.json) exposes a missing native failure event. Ordinary numerical parity and the complete RL lifecycle remain unqualified.
 
 ## Runtime Checklist
 
-Retain the failed `d09e3f0` preflight and old packets. Items 1–3 below passed for the frozen corrected runtime; item 4 remains incomplete. A different runtime needs its own checks.
+Retain the failed `d09e3f0` preflight and old packets. Items 1–4 below now have scoped evidence for the frozen corrected runtime; the failed-load journal gap remains open. A different runtime needs its own checks.
 
 1. Inspect and hash installed `model_hosting_container_standards` (SageMaker bootstrap), record live `app.middleware_stack`, verify `RequestConsistencyRoutes` appears exactly once, and confirm any outer layer is normal `ServerErrorMiddleware` or inspected bootstrap that cannot answer a request before the guard (unverified surface, not an observed bypass bug).
 2. Confirm live deny probes return HTTP `409` (or WebSocket close `1008`): `/v1/chat/completions`, `/invocations`, `/ping`, `/pause`, `/update_weights`, an unknown path, `GET /inference/v1/generate`, and WebSocket `/inference/v1/generate`.
