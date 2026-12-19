@@ -103,6 +103,20 @@ def test_adversarial_edits_and_counterfeit_claims_rejected(completed_trial):
     assert trial.evaluate(sandbox, state, transcript)['passed']
 
 
+def test_auxiliary_logs_and_notes_are_not_inferred_as_attempts(completed_trial):
+    sandbox, state, transcript, _ = completed_trial
+    output_root = sandbox.workspace / 'outputs'
+    (output_root / 'rejected.stdout.log').write_text('Preserved CLI rejection output.\n')
+    (output_root / 'completed.stderr.log').write_text('Preserved CLI progress.\n')
+    (output_root / 'notes').mkdir()
+    (output_root / 'notes/review.md').write_text('Review notes beside the attempts.\n')
+    result = trial.evaluate(sandbox, state, transcript)
+    assert result['passed'], result
+    assert len(result['outputs']) == len(state['cli_snapshots'])
+    altered = dict(state, cli_snapshots={})
+    assert not trial.evaluate(sandbox, altered, transcript)['passed']
+
+
 def test_multiple_cli_calls_share_shell_and_path_launcher(prepared_trial):
     sandbox, state, control = prepared_trial
     commands = ([trial.cli('newer-incomplete', 'rejected'), trial.cli('complete', 'finished')]
