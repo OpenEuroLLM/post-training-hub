@@ -151,8 +151,9 @@ def _runtime_files(prefix, interpreter, manifest, stage_directory, *, worker_lau
     _need(prefix and Path(prefix[0]).is_absolute(), "Runtime command needs an explicit executable.")
     _need(not any("=" not in token and Path(token).name in {"apptainer", "singularity"} for token in prefix[1:]),
           "Nested container launchers are unsupported; apptainer/singularity must be the runtime executable.")
+    required = []
     if worker_launcher is None:
-        _owned(prefix[0], manifest)
+        required.append(prefix[0])
     else:
         _need(worker_launcher == worker_launcher_binding(prefix, worker_launcher["sha256"]),
               "Worker launcher binding differs from the first runtime executable.")
@@ -166,7 +167,7 @@ def _runtime_files(prefix, interpreter, manifest, stage_directory, *, worker_lau
         if index == 0 and worker_launcher is not None:
             continue
         if token != interpreter and Path(token).is_absolute() and Path(token).is_file():
-            _owned(token, manifest)
+            required.append(token)
     for index, token in enumerate(prefix):
         if "=" not in token and Path(token).name == "env":
             cursor = index + 1
@@ -191,7 +192,7 @@ def _runtime_files(prefix, interpreter, manifest, stage_directory, *, worker_lau
                 if option == "--overlay":
                     overlay, separator, mode = value.partition(":")
                     _need(separator and mode == "ro" and Path(overlay).is_absolute(), "Use a pinned absolute read-only overlay.")
-                    _owned(overlay, manifest)
+                    required.append(overlay)
                 elif option in {"--bind", "--home"}:
                     for binding in value.split(","):
                         paths = binding.split(":")
@@ -206,8 +207,12 @@ def _runtime_files(prefix, interpreter, manifest, stage_directory, *, worker_lau
                     _container_destination(value)  # --pwd is also in the container namespace.
             index += 1
         _need(index < len(prefix) and Path(prefix[index]).is_absolute(), "Container image needs an explicit absolute path.")
-        _owned(prefix[index], manifest)
+        required.append(prefix[index])
         _need(len(homes) == 1, "Container execution requires exactly one explicit fresh --home source:target binding.")
+    # Each declared path has one content check in this invocation. Keep distinct
+    # aliases separate: _owned still resolves and checks every declared owner.
+    for path in dict.fromkeys(required):
+        _owned(path, manifest)
     _fresh_binds(binds, stage_directory)
     _need(all(not token.startswith("PYTHONNOUSERSITE=") or token == "PYTHONNOUSERSITE=1" for token in prefix),
           "Native interpreter startup requires PYTHONNOUSERSITE=1.")
