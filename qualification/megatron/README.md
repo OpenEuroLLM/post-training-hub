@@ -1,34 +1,30 @@
 # Prelude SFT: TRL vs. Megatron
 
-TRL is the current SFT path for the released 9.09B Prelude checkpoint. This work evaluates native Megatron as an alternative; no adoption decision has been made.
+TRL is the current SFT stack for the released 9.09B Prelude checkpoint. This directory evaluates native Megatron as an alternative; no adoption decision has been made.
 
-## Current status
+## Current status (2026-12-19)
 
-- **Verified:** CPU masking and actual dataloader checks pass. HF↔Megatron conversion preserves all 399 tensors byte for byte, including the physical 262,145 vocabulary and 145 RMSNorm epsilons (`1e-6`). Native checkpoint save, reload, and export also pass byte-exact verification.
-- **TRL control complete:** An eight-GCD control run finished four updates and final HF export. The two measured 512-token steps took **1.62 s** each with **29.54 GiB** peak allocated memory per GCD.
-- **Open numerical delta:** All six forward test cases run, with a maximum target log-probability delta of `0.281` against HF. Numerical parity is not yet qualified.
-- **Native training blocked:** The eight-GCD Megatron control reshards, loads data, and completes forward, then fails in the first backward pass on a ROCm/TE `hipBLASLt` GEMM error in the MLP down-projection weight gradient (not the odd vocabulary or LM head). Native training speed and 64K support remain unmeasured.
-
-## Eight-GCD control setup
-
-Both paths use the same released checkpoint, frozen pre-tokenized rows (one conversation per row), and global supervised-token mean loss, keeping all 262,145 vocabulary rows intact:
-
-| Setting | TRL | Megatron |
-| --- | --- | --- |
-| Parallelism | ZeRO-3, DP8 | TP1, PP4, DP2 (distributed optimizer) |
-| Context / global batch | 512 / 8 | 512 / 8 |
-| Microbatch / accumulation | 1 / 1 | 1 / 4 pipeline microbatches |
-| Optimizer | AdamW, constant LR, no weight decay | Same (runtime binding pending) |
-| Precision / attention | BF16, SDPA, Liger off | BF16 |
-
-This short 512-token control verifies execution behavior; it is not a steady-state throughput or quality benchmark.
+- **TensorWave matched control complete:** Both TRL (ZeRO-3 / DP8) and native Megatron (TP1 / PP4 / DP2) completed 32 updates on one 8× MI325 node with clean terminal execution, using the same released checkpoint and 16 frozen 512-token synthetic rows. Across the 20 measured updates, median max-rank step time was **0.674 s** for TRL (**29.54 GiB** peak allocated per GPU) and **0.449 s** for native Megatron (**35.58 GiB** peak allocated per GPU) — roughly **1.50×** faster per step on native in this short diagnostic, with slightly different timing scopes. See [TENSORWAVE.md](TENSORWAVE.md).
+- **Trained-checkpoint readback passed:** Two fresh reloads and exports of the trained native checkpoint passed the checks for matching tensors and configuration, finite weights, and changes from the parent checkpoint. Optimizer/RNG resume and forward parity remain separate checks.
+- **Still unqualified:** Numerical parity remains open (prior six forward cases / 97 scored targets showed a maximum target log-probability difference of **0.312** against HF). Mapped gradient parity, steady-state throughput, model quality, and 64K context scaling are also unqualified.
+- **Foundational checks complete:** Base HF↔Megatron weight conversion and checkpoint roundtrip preserve all 399 tensors byte for byte. Actual training masks and loss denominators were also verified.
 
 ## Documentation
 
-- [AUDIT.md](AUDIT.md) — local log verification and the exact restart boundary while LUMI is paused
-- [RESULTS.md](RESULTS.md) — LUMI run outcomes, TRL timing/memory details, and the native GEMM blocker
+### TensorWave evaluation and workflows
+
+- [TENSORWAVE.md](TENSORWAVE.md) — 8× MI325 matched control results, what they establish, and what remains open
+- [MATCHED_CONTROL.md](MATCHED_CONTROL.md) — procedure and auditing steps for the matched TRL/Megatron control
+- [TRAINED_READBACK.md](TRAINED_READBACK.md) — repeatable HF export check for a trained native checkpoint
+- [tensorwave-training-control-20261219.json](tensorwave-training-control-20261219.json) — compact evidence ledger (exact metrics, attempts, hashes, and source pins)
+
+### Shared design and baseline checks
+
 - [COMPARISON.md](COMPARISON.md) — scientific choices and comparison contract
-- [GRADIENTS.md](GRADIENTS.md) — two-rank CPU normalization check and deliberate scaling failures
-- [RUNTIME.md](RUNTIME.md) — commands and environment setup for the next allocation
-- [REVIEW.md](REVIEW.md) — independent review outcomes
-- [provenance.json](provenance.json) — exact versions, commits, and artifact hashes
+- [GRADIENTS.md](GRADIENTS.md) — two-rank CPU loss-normalization checks
+- [REVIEW.md](REVIEW.md) — independent review notes
+- [provenance.json](provenance.json) — baseline versions and artifact hashes
+
+### Historical LUMI records (paused)
+
+LUMI work is strictly paused and kept separate from the TensorWave runs above. Earlier 8-GCD LUMI runs finished a 4-update TRL control while native Megatron hit a ROCm/TE `hipBLASLt` backward GEMM error. Those historical outcomes and environment notes are preserved in [RESULTS.md](RESULTS.md), [AUDIT.md](AUDIT.md), and [RUNTIME.md](RUNTIME.md).
