@@ -30,9 +30,15 @@ git apply \
 - **Tests:** 129 focused CPU tests pass (including the author's 3 new app-regression cases), plus 3 separate independent app cases. Local FastAPI/Starlette source hashes match frozen runtime framework modules, using a controlled upstream app-builder substitute rather than real vLLM/GPU bootstrap. Coverage verifies eager/lazy stack handling, preserved caller inputs/middleware/lifespan, HTTP/WebSocket deny and allow routing, and reproduces the old late-`add_middleware` exception.
 - **Review:** Opus 5.5 issued a conditional accept with no code blockers; this is a source/CPU verdict, not serving-ready acceptance.
 
-## Pending Frozen-Runtime Qualification
+## Frozen-Runtime Result
 
-Retain the failed `d09e3f0` preflight and old packets. This note launches nothing; actual corrected GPU role/app preflight and sampler validation remain pending, and ordinary RL/numerical parity remain independently unqualified. Before treating the corrected pin as serving-ready:
+The [corrected TensorWave attempt](../../qualification/prime_rl/tensorwave/request-drain-app-runtime-20261219.json) passes actual app construction, device binding and route checks. The actual model-free role app contains the guard exactly once, with only the known Starlette error middleware outside it; network probes separately check the sampler server. All 11 HTTP denial cases pass through both ASGI and the network; WebSocket denial, status and token-generation endpoints also behave as expected. Independent review verifies the retained framework sources and two complete GPU responses.
+
+The overall diagnostic still **failed** its cold/warm exact-output comparison: the unchanged checkpoint's two 768-token responses diverged after 171 matching tokens. No reload occurred, so this is not evidence of a reload fault. New fixed-input controls will separate baseline variation from the reload test; the original failure remains retained. Reload/cache behavior, ordinary numerical parity and the complete RL lifecycle are still unqualified.
+
+## Runtime Checklist
+
+Retain the failed `d09e3f0` preflight and old packets. Items 1–3 below passed for the frozen corrected runtime; item 4 remains incomplete. A different runtime needs its own checks.
 
 1. Inspect and hash installed `model_hosting_container_standards` (SageMaker bootstrap), record live `app.middleware_stack`, verify `RequestConsistencyRoutes` appears exactly once, and confirm any outer layer is normal `ServerErrorMiddleware` or inspected bootstrap that cannot answer a request before the guard (unverified surface, not an observed bypass bug).
 2. Confirm live deny probes return HTTP `409` (or WebSocket close `1008`): `/v1/chat/completions`, `/invocations`, `/ping`, `/pause`, `/update_weights`, an unknown path, `GET /inference/v1/generate`, and WebSocket `/inference/v1/generate`.

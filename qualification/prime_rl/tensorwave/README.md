@@ -129,4 +129,9 @@ was released at 22:13:55 UTC.
 
 The [reload-boundary note](RELOAD_BOUNDARY_20261218.md) explains the observed
 failure and the proposed opt-in request-drain protocol. The asynchronous default
-stays unchanged; the new protocol still needs implementation and qualification.
+stays unchanged. The [native request-drain implementation](../../../integrations/prime-rl/REQUEST_CONSISTENCY.md)
+has passed CPU contract checks, and the [corrected app runtime](request-drain-app-runtime-20261219.json)
+passes actual device, middleware and endpoint checks. Its first no-reload reference
+attempt failed because cold and warm long generations differed; that failure stays
+retained while fixed-input controls are prepared. GPU reload behavior and complete
+RL shutdown remain unqualified.

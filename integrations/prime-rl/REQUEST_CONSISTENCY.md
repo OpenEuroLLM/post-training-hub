@@ -9,7 +9,10 @@ This opt-in native mode is designed to keep each completed generation request on
 For the current runtime, also apply the [app-construction fix](REQUEST_CONSISTENCY_APP_FIX.md)
 at `83f469e` after this candidate. The actual device preflight caught a late
 middleware-registration failure before model loading. The fix uses vLLM's
-supported construction hook; its fresh runtime validation remains pending.
+supported construction hook. Its [fresh runtime check](../../qualification/prime_rl/tensorwave/request-drain-app-runtime-20261219.json)
+passes device, app and route checks, but fails the no-reload cold/warm output
+comparison. Reload/cache qualification remains pending while fixed-input controls
+are prepared.
 
 Enable the mode in your native TOML and run it through the usual [combined prepare_rl workflow](COMBINED_PREPARATION.md):
 

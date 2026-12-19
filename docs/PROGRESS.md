@@ -101,7 +101,15 @@ The [native app fix](../integrations/prime-rl/REQUEST_CONSISTENCY_APP_FIX.md) at
 `83f469e` passes 129 focused checks and three additional independent app cases;
 the retained patch reconstructs its exact tree. Opus found no code blocker but
 requires actual middleware-chain and route checks before serving qualification.
-Fresh runtime validation is pending. LUMI remains paused.
+The [fresh TensorWave runtime check](../qualification/prime_rl/tensorwave/request-drain-app-runtime-20261219.json)
+now passes actual device binding, middleware-chain inspection, 11 HTTP denial
+cases through both ASGI and the network, WebSocket denial and allowed endpoints.
+Two real 768-token generations complete. The overall reference attempt still
+**fails**: the cold and warm responses diverge after 171 matching tokens, before
+any reload. Independent review accepts the app checks and the two generation-zero
+request records, while preserving the failed exact-output comparison. New
+fixed-input, matched-cache-regime controls are being prepared; reload behavior,
+ordinary numerical parity and RL shutdown remain unqualified. LUMI remains paused.
 
 Fresh [Terra/Luna result-reading trials](reviews/matched-result-decision-trials.md)
 both preserve the failed qualification when the attractive mean improvement is

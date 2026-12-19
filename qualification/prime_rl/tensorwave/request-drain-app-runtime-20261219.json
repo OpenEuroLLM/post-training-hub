@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_request_drain_app_runtime",
+  "status": "app_checks_passed_reference_gate_failed",
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "execution_simulation": false,
+  "synthetic_checkpoint": true,
+  "site": "tensorwave",
+  "protocol": "request_drain",
+  "native_source": {
+    "commit": "83f469e18859949ed3fa683c8a71b2140176d0eb",
+    "tree": "dc2ebbf5ebba36a370760e80b400e1dd643242dc",
+    "app_hook_patch_sha256": "a7bbb03edda71014ae9c3ebe9f269c7f51f288d1b3630b8b17ff277da06ae15c"
+  },
+  "runtime": {
+    "image_sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+    "dependency_overlay_sha256": "594928d9a44b2e6f24e7d45c1477de56324d3d7080bf6495878e1f38f351322d",
+    "packages": {
+      "torch": "2.11.0+rocm7.2",
+      "vllm": "0.26.0+rocm722",
+      "transformers": "5.14.1",
+      "fastapi": "0.136.3",
+      "starlette": "1.3.1"
+    },
+    "retained_asgi_source_sha256": "37dbc584fb68b51a2756ce05323229869e6c8dced7148fd04dbcdbbd6a1b5b3f",
+    "retained_hosting_source_sha256": "02d7038829b25efec2be71e0f132b358cae83eb254baf801d54f1a4c48ff74d3"
+  },
+  "cpu_preflight": {
+    "status": "passed",
+    "result_sha256": "8fb4bd68022055e6e1d7e0d8186b02cae35c02d01a1f2b1c80518a0f32bdca3f",
+    "independent_audit_sha256": "b17e9d8a4e099d6685cd8e10b3b5cbb8084967030b31af1878d9f30a521fac98"
+  },
+  "app_scope": {
+    "status": "accepted",
+    "framework_and_hosting_source_pins": 71,
+    "guard_occurrences": 1,
+    "outer_middleware": "Known Starlette ServerErrorMiddleware only",
+    "asgi_http_denials": 11,
+    "network_http_denials": 11,
+    "http_denial_status": 409,
+    "asgi_websocket_close_code": 1008,
+    "network_websocket_denial_status": 403,
+    "status_endpoint": "passed",
+    "token_endpoint": "Two complete responses, each with 768 tokens",
+    "device_binding": "Actual sampler GPU matches the model-free role preflight",
+    "middleware_inspection_scope": "Actual model-free role app; the sampler server is separately checked by network probes"
+  },
+  "request_chain": {
+    "completed_requests": 2,
+    "physical_load_generations": [
+      0
+    ],
+    "reload_count": 0,
+    "strict_native_audit": "passed for this retained closed request interval",
+    "whole_run_completion_qualified": false
+  },
+  "reference_gate": {
+    "status": "failed",
+    "assertion": "Same-checkpoint exact reference varies",
+    "prompt_tokens": 128,
+    "tokens_per_response": 768,
+    "matching_initial_token_count": 171,
+    "differing_token_positions": 520,
+    "matched_prefix_mean_abs_logprob_delta": 0.00030105434663114494,
+    "matched_prefix_max_abs_logprob_delta": 0.0028727054595947266,
+    "cold_cached_tokens": 0,
+    "warm_cached_tokens": 112,
+    "interpretation": "The same checkpoint produced different cold/warm free-generation trajectories before any reload. This does not establish a reload fault or caching as the sole numerical cause. Cold/cold and warm/warm controls remain pending."
+  },
+  "evidence": {
+    "packet_sha256": "d90604b31c9d71f67d2fe6685bc1f4acbc2072f86203c4a5051a69f47c9af3cd",
+    "supplement_sha256": "e4abbd9574c5e40d105d902590acb5a47539e5e23074a829c36749b2433ce49e",
+    "raw_archive_sha256": "ca1dddd4598c95c1f8dd9062d0fb70b9456a8b5bada156fb8ea48ce8f56c8280",
+    "role_sha256": "197456e372b306c4b2997d1912deb50bafc9c2ded41c65666e839559535f9cce",
+    "result_sha256": "595ec05230ce22eee809e797b39920f08251c1fbf68e90fdae12fc1937a1ef09",
+    "independent_audit_sha256": "bf278ee44f2398ec795ae7545889200cc74f4ccb408fdf5c4b07821caefcd9d6"
+  },
+  "cleanup": {
+    "scheduler_state": "FAILED",
+    "scheduler_exit_code": "1:0",
+    "direct_sampler_child_reaped": true,
+    "raw_postflight_samples": 3,
+    "matching_process_counts": [
+      0,
+      0,
+      0
+    ],
+    "scope": "Exact terminal step and sampled same-UID process absence; not an allocation-wide absence proof"
+  },
+  "reload_or_cache_reset_exercised": false,
+  "ordinary_numerical_parity_qualified": false,
+  "training_execution": false,
+  "release_qualified": false,
+  "next_check": "Freeze new fixed-input, matched-cache-regime controls before rerunning; retain the original failed gate and unchanged ordinary numerical thresholds."
+}
