@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_request_drain_v4_failed_load",
+  "status": "poison_control_passed_native_failure_journal_gap",
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "execution_simulation": false,
+  "synthetic_checkpoint": true,
+  "site": "tensorwave",
+  "native_source": {
+    "commit": "83f469e18859949ed3fa683c8a71b2140176d0eb",
+    "tree": "dc2ebbf5ebba36a370760e80b400e1dd643242dc"
+  },
+  "observed_behavior": {
+    "initial_checkpoint": "A",
+    "malformed_checkpoint_removed_tensor": "lm_head.weight",
+    "failure": "Reload tensor keys/shapes differ from the complete initial checkpoint",
+    "failed_reload_http_status": 503,
+    "subsequent_state": "poisoned",
+    "physical_generation_after_failure": 0,
+    "reader_rejection_http_status": 500,
+    "later_reload_rejection_http_status": 503,
+    "admitted_requests": 0,
+    "physical_loads_started": 0,
+    "physical_loads_completed": 0,
+    "physical_partial_load_failure_exercised": false,
+    "scope": "Schema rejection precedes physical mutation. Actual HTTP records and the server traceback establish poisoning and closed admission."
+  },
+  "evidence_gap": {
+    "native_failure_events": 0,
+    "native_events": ["worker_initial_state", "request_consistency_initialized"],
+    "interval_verifier_result": "Accepts an initialized-only generation-0 interval with no completed requests or reloads.",
+    "interpretation": "The journal omits the known pre-mutation reload failure. The negative-control packet preserves the HTTP failure and does not declare a successful complete native chain.",
+    "cause": "Worker schema validation raises before the physical-load observation context. The server gate poisons admission without emitting a native failure event.",
+    "current_shutdown_descendant_commit": "d931075",
+    "current_descendant_full_terminal_verifier_result": "Rejects these retained records: request_drain requires exactly one terminal closure receipt.",
+    "followup": "Retain an engine-bound durable server failure receipt, including the failed transaction and phase, and reject it in native chain verification. Preserve this original evidence."
+  },
+  "evidence": {
+    "packet_sha256": "3cde51cb41bed1d35867306b5126d64f9f075ca365ac778846ced68f7633861e",
+    "supplement_sha256": "662b67b86a45e418ec23d159ba9ef69dd09ef3630b4a79f00bf7bf072852e978",
+    "accepted_cpu_result_sha256": "d1ad159619e101a8a4a38983e79ee7d13f2961445643c42b588ce17cd8c490cd",
+    "raw_archive_sha256": "6a66478994de030a2026efd041f078fa08a52ea91f5a0fb4d7beba905a2dda4e",
+    "result_sha256": "41cc080fe370b02b3cdd039a3ed0893cc62c16263a0b72ace690d0d4cfdfe88f",
+    "independent_review_sha256": "3d045b4e8757260fca462301e27a0fea60179aafdbe5ac27afdb9e71931d568d",
+    "current_descendant_terminal_check_sha256": "2576310abd6052b05ebc89da1536f7fbcef30dd64a8bb0213b8aa044156dd479",
+    "server_log_sha256": "43e5941f05a72d532837c5a3f37854a378893ac2f2baa2ee9d2358bf9ec09625",
+    "client_log_sha256": "65bb53b519cc73c5793e7901f96337dca5277edbf1737b78f1d0aeac00d498a9"
+  },
+  "cleanup": {
+    "scenario_scheduler_state": "COMPLETED",
+    "scenario_scheduler_exit_code": "0:0",
+    "meaning": "The negative-control process completed; the deliberately failed reload remains failed.",
+    "direct_children_reaped": true,
+    "clean_raw_postflight_samples": 3,
+    "scope": "Exact terminal step and sampled same-UID process absence; not allocation-wide absence."
+  },
+  "whole_run_completion_qualified": false,
+  "ordinary_numerical_parity_qualified": false,
+  "training_execution": false,
+  "release_qualified": false
+}

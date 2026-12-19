@@ -134,8 +134,20 @@ narrow measurements: one-token controls match exactly within each cache regime;
 the long cold/warm divergence recurs before any reload. A supplement-only repair
 now passes 77 local checks and independent review. Fresh attempts retain the same
 packet, native source and accepted CPU receipt, with new runtime/device checks.
-Allocation 69501 provides the current bounded TensorWave node; full reload,
-shutdown and numerical qualification remain separate outstanding checks.
+The [fresh A/B/A diagnostic](../qualification/prime_rl/tensorwave/request-drain-v4-transition-20261219.json)
+now passes independent review: 19 transition requests, two completed physical
+loads and cache resets, actual queued work, and all 15 fixed comparisons exact
+against fresh references. Scheduler completion and process cleanup are verified.
+The [malformed-load control](../qualification/prime_rl/tensorwave/request-drain-v4-failed-load-20261219.json)
+correctly poisons admission, but exposes a native evidence gap: schema rejection
+precedes physical-load observation, leaving no failed-operation event. The interval
+verifier accepts that initial-only journal; the newer full-terminal verifier
+correctly rejects its missing closure. A native failure-recording fix is in
+progress. Allocation 69501 provides the bounded TensorWave node. Complete RL
+shutdown, optimizer/export/evaluation and numerical qualification remain pending.
+The separate [client-disconnect control](../qualification/prime_rl/tensorwave/request-drain-v4-disconnect-20261219.json)
+also closes admission. Its unmatched native request start is preserved and the
+strict interval verifier correctly rejects it; no terminal output is invented.
 
 Fresh [Terra/Luna result-reading trials](reviews/matched-result-decision-trials.md)
 both preserve the failed qualification when the attractive mean improvement is

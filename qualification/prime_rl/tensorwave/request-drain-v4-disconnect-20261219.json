@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_request_drain_v4_disconnect",
+  "status": "passed_client_disconnect_poison_control",
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "execution_simulation": false,
+  "synthetic_checkpoint": true,
+  "site": "tensorwave",
+  "native_source": {
+    "commit": "83f469e18859949ed3fa683c8a71b2140176d0eb",
+    "tree": "dc2ebbf5ebba36a370760e80b400e1dd643242dc"
+  },
+  "observed_behavior": {
+    "actual_http_client_task_cancelled": true,
+    "cancellation_trigger": "The pinned controller observed one active request before cancelling its HTTP task.",
+    "authored_and_native_request_starts_joined": 1,
+    "native_request_completions": 0,
+    "native_terminal_output_observed": false,
+    "client_generation_response_observed": false,
+    "usage_tap_output_records": 0,
+    "subsequent_state": "poisoned",
+    "subsequent_active_requests": 0,
+    "physical_generation": 0,
+    "error": "Submitted request exited without observed native terminal output; restart the full engine from a complete checkpoint",
+    "next_reader_http_status": 500,
+    "strict_interval_verifier": "Rejected: request_drain has missing or duplicate completed request observations",
+    "incomplete_native_start_preserved": true,
+    "scope": "The real client cancellation led to an ambiguous submitted-request exit and closed admission. No wire-level cancellation timestamp or full engine terminal closure is claimed."
+  },
+  "failure_receipt_gap": {
+    "explicit_native_poison_events": 0,
+    "interpretation": "The frozen native source omits an explicit poison event. In this attempt the unmatched request start already makes strict verification fail; it is not excluded from the audit.",
+    "related_pre_mutation_case": "request-drain-v4-failed-load-20261219.json"
+  },
+  "evidence": {
+    "packet_sha256": "3cde51cb41bed1d35867306b5126d64f9f075ca365ac778846ced68f7633861e",
+    "supplement_sha256": "662b67b86a45e418ec23d159ba9ef69dd09ef3630b4a79f00bf7bf072852e978",
+    "accepted_cpu_result_sha256": "d1ad159619e101a8a4a38983e79ee7d13f2961445643c42b588ce17cd8c490cd",
+    "raw_archive_sha256": "1bf65fac6ed76ad428e0c8ce7c9823f7bd62efb607a195a5ea7a7363ffe48697",
+    "result_sha256": "c4c867318f0f63cee321882410e224a475d4ce30704ec9d64a2022f6a9ca9b92",
+    "independent_review_sha256": "bf49d94328e66174f993c50af98c028a4d6b9c612949c52e594b673d5e6b037c",
+    "server_log_sha256": "1cb125b45a8d3d8acab5a3bc84aa2c3ec563c18ce962771ff76f819df60e513a",
+    "client_log_sha256": "ee7e13e0d80019254463ce406734fa304ec079c38fd9debc7392a7d748fdc3c7"
+  },
+  "cleanup": {
+    "scenario_scheduler_state": "COMPLETED",
+    "scenario_scheduler_exit_code": "0:0",
+    "meaning": "The control process completed; its incomplete generation remains an expected rejected native interval.",
+    "direct_children_reaped": true,
+    "clean_raw_postflight_samples": 3,
+    "scope": "Exact terminal step and sampled same-UID process absence; not allocation-wide absence."
+  },
+  "in_progress_admin_disconnect_exercised": false,
+  "cache_regime_measured": false,
+  "whole_run_completion_qualified": false,
+  "ordinary_numerical_parity_qualified": false,
+  "training_execution": false,
+  "release_qualified": false
+}

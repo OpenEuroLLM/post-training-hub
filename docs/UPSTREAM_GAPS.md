@@ -99,6 +99,15 @@ the [native integration](../integrations/prime-rl/README.md).
 
 | RL-13 | The existing asynchronous lifecycle at `83f469e` cancels excess rollouts, can mistake an empty in-flight map for completed emission, and allows a cleanup timeout to exit zero. These behaviors do not establish complete opt-in request-drain shutdown. | Our native Prime-RL integration: finish admitted work, stop new reloads, close policy admission and retain durable closure/acknowledgement before normal cleanup. Keep asynchronous behavior unchanged. | The [shutdown candidate](../integrations/prime-rl/REQUEST_CONSISTENCY_SHUTDOWN.md) at `d931075` passes 209 focused CPU tests, Opus and independent source review. Its additive patch reconstructs the committed tree. Actual runtime and complete RL qualification remain pending; the [review](reviews/request-consistency-shutdown.md) retains limits and follow-ups. |
 
+RL-14: the [actual malformed-load control](../qualification/prime_rl/tensorwave/request-drain-v4-failed-load-20261219.json)
+poisons admission after schema rejection, before physical loading, but native
+`83f469e` and `d931075` record no failure event for that path. Their interval
+verifier can accept the remaining initialized-only journal; `d931075`'s full
+terminal verifier correctly rejects its missing closure. Our Prime-RL integration
+owns a durable server failure callback and explicit verifier rejection, including
+recorder failures and zero-request cases. Implementation and review are pending;
+the original failed reload and positive sampler results remain separate.
+
 ## Environment qualification
 
 | ID | Evidence and effect | Owner / integration action | Status |

@@ -144,3 +144,15 @@ That failure is retained while a reviewed correction is tested in fresh attempts
 Fixed one-token controls match exactly within cold and warm cache regimes;
 long cold/warm trajectories still differ. Neither result qualifies numerical
 parity or complete RL training.
+
+The fresh [A/B/A reload diagnostic](request-drain-v4-transition-20261219.json)
+passes independent review: queued work drains before loading, cache resets are
+acknowledged, and all 15 fixed comparisons exactly match fresh references.
+The [malformed-load control](request-drain-v4-failed-load-20261219.json) correctly
+closes admission, but its journal omits the pre-mutation failure. The native
+interval audit can therefore accept an initial-only journal despite the known
+HTTP failure. The full-terminal audit rejects the missing closure. A durable
+failure record is being added; full RL and numerical qualification remain pending.
+The [client-disconnect control](request-drain-v4-disconnect-20261219.json) also
+poisons admission; its incomplete native request remains visible and correctly
+fails strict interval verification.

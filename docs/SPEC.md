@@ -530,6 +530,13 @@ must satisfy the following before it can qualify that narrower guarantee:
   possible trajectories and performance. It does not qualify the asynchronous
   baseline, multi-turn trajectory consistency, optimizer completion or release.
 
+Poisoning admission must also produce an engine-bound failure record, including
+the operation and phase when known. This applies before physical mutation and
+when no requests have been admitted; absence of worker load events cannot erase
+a known schema or fence failure. Interval and terminal verification must reject
+the retained failure. If writing that record fails, admission stays closed and
+the observation failure remains explicit; it must not become successful closure.
+
 Independent CPU schedules must cover concurrent readers, queued/preempted work,
 writer preference, delayed output, cancellation, admin disconnect/retry, partial
 loads, cache-reset failure, drain timeouts and bypass rejection. Track simulated

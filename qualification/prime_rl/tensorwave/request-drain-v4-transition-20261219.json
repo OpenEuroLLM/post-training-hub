@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "kind": "prime_rl_tensorwave_request_drain_v4_transition",
+  "status": "passed_scoped_sampler_diagnostic",
+  "qualification": "UNQUALIFIED_DIAGNOSTIC",
+  "execution_simulation": false,
+  "synthetic_checkpoint": true,
+  "site": "tensorwave",
+  "hardware": "AMD Instinct MI325X",
+  "protocol": "request_drain",
+  "native_source": {
+    "commit": "83f469e18859949ed3fa683c8a71b2140176d0eb",
+    "tree": "dc2ebbf5ebba36a370760e80b400e1dd643242dc",
+    "scope": "Frozen sampler diagnostic; the later full-run shutdown changes are not exercised here."
+  },
+  "protocol_result": {
+    "status": "passed",
+    "fresh_reference_engines": 2,
+    "separate_transition_engine": true,
+    "same_allocation_node_and_physical_gpu": true,
+    "normalized_inference_configs_identical": true,
+    "transition": ["A", "B", "A"],
+    "physical_generations": [0, 1, 2],
+    "physical_loads_started_and_completed": 2,
+    "transition_completed_requests": 19,
+    "all_three_attempts_completed_requests": 33,
+    "queued_cohort": {"admitted": 3, "running": 1, "waiting": 2},
+    "old_cohort_completed_before_physical_load": true,
+    "late_request_sent_while_old_work_remained": true,
+    "late_native_request_started_after_reload_acknowledgement": true,
+    "late_request_scope": "The client initiated its send during draining; native start followed acknowledgement. Server-side held state was not directly measured.",
+    "cache_reset_acknowledgements": 2,
+    "post_reload_main_probe_raw_cached_tokens": 0,
+    "repeated_main_probe_raw_cached_tokens": 112,
+    "idempotent_retry": "Identical payload returns completed generation 1 without another physical load.",
+    "conflicting_retry": "Changed step under the same reload ID is rejected with HTTP 409.",
+    "lost_reply_reconciliation": "A completed generation-2 response was deliberately discarded. A later status read confirmed that same engine open at generation 2, without another mutation.",
+    "in_progress_admin_disconnect_exercised": false
+  },
+  "fixed_input_result": {
+    "status": "passed",
+    "criterion": "Exact selected tokens and selected logprobs in identical measured cache regimes; zero tolerance.",
+    "tokens_per_probe": 1,
+    "cross_reference_comparisons": 15,
+    "all_cross_reference_comparisons_exact": true,
+    "within_reference_and_transition_controls_exact": true,
+    "fresh_A_and_B_cold_signatures_distinguishable": true,
+    "raw_cache_measurement": "Native RequestOutput.num_cached_tokens joined one-to-one with every response and native request event. HTTP null is not inferred to mean zero."
+  },
+  "physical_parameter_sample": {
+    "matches_fresh_references_after_each_load": true,
+    "parameters": 19,
+    "sampled_values": 323,
+    "scope": "17 evenly spaced values per parameter converted to float32; this does not establish full physical tensor equality."
+  },
+  "retained_failures": {
+    "long_trajectory": "request-drain-app-runtime-20261219.json",
+    "original_v4_identity_comparison": "request-drain-v4-reference-a-failure-20261219.json",
+    "reference_B_port_preflight": {
+      "status": "FAILED",
+      "error": "[Errno 98] Address already in use",
+      "role_or_sampler_children_launched": 0,
+      "raw_archive_sha256": "e78c9a87f284fd78d8b214c2937604f0af87d909a40c248323eb0d190a51a6c6",
+      "independent_audit_sha256": "c59a1b6d1c49710d9d9d81aadc126841930760e14706d444575d33875e56ab4b",
+      "cause": "Unknown. A later check found no socket entries and an exclusive loopback bind succeeded; no conflicting service or TIME_WAIT was captured during the failure."
+    },
+    "interpretation": "Fresh successful attempts do not regrade earlier failures or relax the ordinary numerical thresholds."
+  },
+  "evidence": {
+    "packet_sha256": "3cde51cb41bed1d35867306b5126d64f9f075ca365ac778846ced68f7633861e",
+    "supplement_sha256": "662b67b86a45e418ec23d159ba9ef69dd09ef3630b4a79f00bf7bf072852e978",
+    "supplement_review_sha256": "ae63cda46f668d6423b4f6436288c300fb33e6fcc1f84be046b668b3b8a2e088",
+    "accepted_cpu_result_sha256": "d1ad159619e101a8a4a38983e79ee7d13f2961445643c42b588ce17cd8c490cd",
+    "reference_A_raw_archive_sha256": "0d2dba33c6309d74c6829390b0e2c51ba5da10a561fb9de6d2d5d520cc782ad3",
+    "reference_B_raw_archive_sha256": "ab5371029bdaa557cda04eba8362a78bf1847d4a68ddb52c5291db2d3fbba51c",
+    "transition_raw_archive_sha256": "b335cba86817df539cb337a72048ee18d37354347c0d859ef460140e7d4def70",
+    "reference_A_review_sha256": "0f5f31f71e58e258204c5fcc9c7219460cf81cb5151d6190f9f6175de63b109e",
+    "reference_B_review_sha256": "67e646e9de66d5df75d32ed25e9220678059894a3e24d4882e0d8c9250c137e3",
+    "transition_review_sha256": "e33acf1a42f185ec26ac5a5aa8e444c9dfc5f73fe6fb026b9de8e8ad1682e644",
+    "frozen_aggregate_audit_sha256": "866493aed1fa67bfb9304f03d6a3ebec506f22d9a3aec4a51ab8e0bfa798767b",
+    "independent_aggregate_review_sha256": "6f484ab104ad359bf453014cd6fdf1abbdbb44652e8ed508979b07afc1cd0b48"
+  },
+  "cleanup": {
+    "all_three_scheduler_states": "COMPLETED",
+    "all_three_scheduler_exit_codes": "0:0",
+    "all_direct_children_reaped": true,
+    "clean_raw_postflight_samples_per_attempt": 3,
+    "scope": "Exact terminal steps and sampled same-UID process absence; not allocation-wide absence."
+  },
+  "separate_negative_controls": "Pending independent review; not implied by this positive transition.",
+  "full_physical_weight_or_cache_equality": false,
+  "preemption_exercised": false,
+  "whole_run_completion_qualified": false,
+  "ordinary_numerical_parity_qualified": false,
+  "training_execution": false,
+  "release_qualified": false
+}
