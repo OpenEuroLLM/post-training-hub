@@ -224,10 +224,12 @@ the failed `PREP`, fix inputs, prepare a fresh `PREP`, and run it.
 allocation=..., inference=...)` in `prime_rl_postrun_entrypoint` and
 `./hub prime-rl postrun` assemble `run_postrun` for either:
 
-- A **completed prepared bundle (`PREP`)** containing its retained execution
-  receipt and Slurm terminal evidence where required, plus native `PREP/run-completion.json` with
+- A **completed prepared bundle (`PREP`)** containing Hub's accepted
+  `PREP/execution/result.json`, its bound inputs, receipt and runtime evidence,
+  Slurm terminal evidence where required, plus native `PREP/run-completion.json` with
   `status == "completed"` (passed via `completion_path`). A bare checkpoint
-  folder or failed/incomplete bundle is rejected. Final update count (the
+  folder or failed/incomplete bundle is rejected; native completion cannot
+  override a failed Hub acceptance check. Final update count (the
   recipe's actual configured `max_steps`, never a fixed seven), final DCP
   checkpoint, HF export, config, and pinned parent-to-child-to-evaluation
   identity derive directly from native completion. Prepared FP32 runs use

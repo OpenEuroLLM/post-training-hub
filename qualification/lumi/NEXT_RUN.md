@@ -1,8 +1,12 @@
 # LUMI qualification follow-up
 
-The user resumed remote work on 17 December. The bounded two-node sequence below
-now has a [passing result](two_node/RESULTS.md), and allocation `24589088` has been
-released. Refresh live state before another session. One controller owns
+**LUMI is paused until Jonathan explicitly resumes it.** Do not access the site,
+stage files, query the scheduler or launch jobs during this pause. The steps
+below are historical restart guidance, not authorization to execute them.
+
+The bounded two-node sequence below has a [passing result](two_node/RESULTS.md),
+and its allocation `24589088` was released. After access is explicitly resumed,
+refresh live state before another session. One controller owns
 allocation and cleanup; parallel reviewers must not reserve resources.
 
 Next work is broader native evaluation routes, the Prime-RL runtime, and measured
