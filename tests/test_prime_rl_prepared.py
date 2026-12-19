@@ -298,6 +298,30 @@ def test_completed_parent_manifest_is_portable_after_parent_is_retired(prepared)
     assert postrun(prepared)["parent"]["directory"] == str(prepared["parent"])
 
 
+@pytest.mark.parametrize("status", ["inconclusive_no_observed_trainer_reload", "unknown"])
+def test_ordinary_completion_retains_known_no_reload_observation_without_qualification(prepared, status):
+    from prepared_rl_fixture import pin
+
+    run(prepared)
+    root = prepared["prepared"]
+    report = json.loads((root / "run-completion.json").read_text())
+    report["observation"]["status"] = status
+    lifecycle = json.loads((root / "run-lifecycle.json").read_text())
+    lifecycle["observation"] = report["observation"]
+    save(root / "run-lifecycle.json", lifecycle)
+    report["lifecycle"] = pin(root / "run-lifecycle.json")
+    save(root / "run-completion.json", report)
+    if status == "unknown":
+        with pytest.raises(HubError, match="request-drain terminal closure"):
+            postrun(prepared)
+        assert not prepared["output"].exists()
+    else:
+        result = postrun(prepared)
+        assert result["training_observation_status"] == status
+        assert result["qualification"] == "unassessed"
+        assert result["release_eligible"] is result["descendant_reuse_allowed"] is False
+
+
 def test_fp32_native_derived_readback_runs_in_the_existing_stage(tmp_path):
     case = bundle(tmp_path, steps=7, dtype="float32")
     assert run(case)["status"] == "completed"

@@ -144,7 +144,7 @@ def load_completion(prepared, training_receipt_path, terminal_path=None):
     _need(len(command) == 5 and command[1:4] == ["-m", "prime_rl.entrypoints.rl", "@"]
           and Path(command[4]) == prepared / "rl.toml", "Native supervised command selected another configuration.")
     consistency = observation.get("request_consistency", {})
-    _need(observation.get("status") == "observed_sampler_to_trainer_token_flow"
+    _need(observation.get("status") in {"observed_sampler_to_trainer_token_flow", "inconclusive_no_observed_trainer_reload"}
           and observation.get("weight_update_consistency") == "request_drain"
           and all(isinstance(consistency.get(key), str) and re.fullmatch(r"[0-9a-f]{64}", consistency[key])
                   for key in ("terminal_closure_receipt", "terminal_acknowledgement_receipt")),
@@ -167,4 +167,5 @@ def load_completion(prepared, training_receipt_path, terminal_path=None):
             "source_root": Path(source["checkout"]), "inference": Path(completion["readback_config"]["path"]) if inference is not None else None,
             "summary": {"qualification": "unassessed", "training_completion_sha256": pins[str(completion_path)]["sha256"],
                         "training_receipt_sha256": pins[str(Path(training_receipt_path))]["sha256"],
+                        "training_observation_status": observation["status"],
                         "parent": parent, "native_source": source["content_sha256"]}}
