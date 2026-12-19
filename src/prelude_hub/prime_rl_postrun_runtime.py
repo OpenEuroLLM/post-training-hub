@@ -42,17 +42,18 @@ def _save(path, value):
 
 
 def _parser():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--stage", choices=("audit", "readback", "evaluation"), required=True)
     parser.add_argument("--stage-directory", required=True)
     parser.add_argument("--interpreter", required=True)
     parser.add_argument("--interpreter-sha256", required=True)
+    parser.add_argument("--worker-launcher-sha256")
     parser.add_argument("--inside", action="store_true")
     parser.add_argument("argv", nargs=argparse.REMAINDER)
     return parser
 
 
-def deferred_interpreter(prefix, stage):
+def deferred_binding(prefix, stage):
     """Identify only this known adapter's explicitly deferred container namespace."""
     scripts = [index for index, token in enumerate(prefix) if Path(token).name == Path(__file__).name]
     if not scripts:
@@ -66,7 +67,52 @@ def deferred_interpreter(prefix, stage):
           "Runtime stage and fresh stage-directory placeholder must match the assembled job.")
     _need(Path(args.interpreter).is_absolute() and re.fullmatch(r"(?:sha256:)?[0-9a-f]{64}", args.interpreter_sha256),
           "Declare an absolute container interpreter and its reviewed SHA256.")
-    return args.interpreter
+    options = prefix[scripts[0] + 1:prefix.index("--")]
+    _need(sum(token.split("=", 1)[0] == "--worker-launcher-sha256" for token in options) <= 1,
+          "Declare the worker launcher SHA256 only once.")
+    launcher = worker_launcher_binding(args.argv, args.worker_launcher_sha256)
+    return {"interpreter": args.interpreter, "worker_launcher": launcher}
+
+
+def deferred_interpreter(prefix, stage):
+    binding = deferred_binding(prefix, stage)
+    return None if binding is None else binding["interpreter"]
+
+
+def worker_launcher_binding(argv, expected_hash):
+    if expected_hash is None:
+        return None
+    runtime = argv[1:] if argv[:1] == ["--"] else argv
+    _need(runtime and Path(runtime[0]).name in {"apptainer", "singularity"}
+          and re.fullmatch(r"(?:sha256:)?[0-9a-f]{64}", expected_hash),
+          "Worker launcher deferral needs a top-level apptainer/singularity and an explicit reviewed SHA256.")
+    _container_destination(runtime[0])
+    return {"path": runtime[0], "sha256": "sha256:" + expected_hash.removeprefix("sha256:")}
+
+
+def verify_worker_namespace(path, manifest):
+    path = Path(path)
+    _need(all(path != Path(os.path.normpath(name)) for name in manifest["pins"])
+          and not any(path.is_relative_to(Path(os.path.normpath(root))) for root in manifest["source_roots"]),
+          "Worker launcher conflicts with a shared/controller pin or source root; omit that pin and retain the login observation separately.")
+
+
+def verify_worker_launcher(record, binding):
+    if binding is None:
+        _need(record is None, "Unexpected worker launcher proof without an authored worker binding.")
+        return
+    _need(isinstance(record, dict) and set(record) == {"namespace", "path", "resolved_path", "sha256", "bytes"}
+          and record["namespace"] == "worker" and record["path"] == binding["path"]
+          and record["sha256"] == binding["sha256"] and type(record["bytes"]) is int and record["bytes"] > 0,
+          "Worker launcher proof is missing or differs from its authored path/SHA256.")
+    _container_destination(record["resolved_path"])
+
+
+def observe_worker_launcher(binding, manifest):
+    resolved = Path(binding["path"]).resolve(strict=True)
+    verify_worker_namespace(resolved, manifest)
+    return {"namespace": "worker", "path": binding["path"], "resolved_path": str(resolved),
+            "sha256": "sha256:" + _sha(resolved), "bytes": resolved.stat().st_size}
 
 
 def _owned(path, manifest):
@@ -96,17 +142,24 @@ def _container_destination(value):
     return Path(value)
 
 
-def _runtime_files(prefix, interpreter, manifest, stage_directory):
+def _runtime_files(prefix, interpreter, manifest, stage_directory, *, worker_launcher=None):
     _need(prefix and Path(prefix[0]).is_absolute(), "Runtime command needs an explicit executable.")
     _need(not any("=" not in token and Path(token).name in {"apptainer", "singularity"} for token in prefix[1:]),
           "Nested container launchers are unsupported; apptainer/singularity must be the runtime executable.")
-    _owned(prefix[0], manifest)
+    if worker_launcher is None:
+        _owned(prefix[0], manifest)
+    else:
+        _need(worker_launcher == worker_launcher_binding(prefix, worker_launcher["sha256"]),
+              "Worker launcher binding differs from the first runtime executable.")
+        verify_worker_namespace(prefix[0], manifest)
     tail = prefix[:-1] if prefix[-1:] == ["-B"] else prefix
     _need(tail[-1:] == [interpreter], "Runtime prefix must end at the declared Python interpreter, optionally followed by -B.")
-    for token in prefix:
+    for index, token in enumerate(prefix):
         assignment = token.lstrip("-").split("=", 1)[0]
         _need(not (assignment in _SELECTORS or assignment.startswith(("SLURM_", "APPTAINERENV_", "SINGULARITYENV_"))),
               "Runtime argv cannot replace inherited scheduler/device bindings.")
+        if index == 0 and worker_launcher is not None:
+            continue
         if token != interpreter and Path(token).is_absolute() and Path(token).is_file():
             _owned(token, manifest)
     for index, token in enumerate(prefix):
@@ -314,6 +367,7 @@ def _inside(args, owner, manifest, directory):
     _need(_sha(interpreter) == args.interpreter_sha256.removeprefix("sha256:")
           and interpreter == Path(args.interpreter).resolve(), "Actual container interpreter differs from the reviewed pin.")
     launch = json.loads((directory / "launch.json").read_text())
+    verify_worker_launcher(launch.get("worker_launcher"), manifest.get("worker_launchers", {}).get(args.stage))
     binding = launch["binding"]
     _need(all(os.environ.get(key) == value for key, value in binding["forwarded_selectors"].items())
           and all(os.environ.get(key) == value for key, value in binding["scheduler"].items()),
@@ -368,7 +422,11 @@ def execute(args, *, dispatch=True):
         _inside(args, argv, manifest, directory)
         return _native(args.stage, argv) if dispatch else argv
     runtime, owner = _split(args.stage, argv)
-    expected = _runtime_files(runtime, args.interpreter, manifest, stage)
+    launcher = worker_launcher_binding(runtime, args.worker_launcher_sha256)
+    _need(launcher == manifest.get("worker_launchers", {}).get(args.stage), "Worker launcher argument differs from the immutable stage binding.")
+    expected = _runtime_files(runtime, args.interpreter, manifest, stage, worker_launcher=launcher)
+    observed = observe_worker_launcher(launcher, manifest) if launcher is not None else None
+    verify_worker_launcher(observed, launcher)
     directory.mkdir()
     for name in ("home", "cache", "tmp"):
         (directory / name).mkdir()
@@ -376,9 +434,22 @@ def execute(args, *, dispatch=True):
     bootstrap = [str(Path(__file__).resolve()), "--inside", "--stage", args.stage, "--stage-directory", str(stage),
                  "--interpreter", args.interpreter, "--interpreter-sha256", args.interpreter_sha256, "--", *owner]
     argv = [*runtime, *bootstrap]
-    _save(directory / "launch.json", {"argv": argv, "binding": binding, "simulation": manifest["simulation"]})
+    _save(directory / "launch.json", {"argv": argv, "binding": binding, "worker_launcher": observed, "simulation": manifest["simulation"]})
     completed = subprocess.run(argv, env=environment, check=False)
-    _save(directory / "exit.json", {"exit_code": completed.returncode, "simulation": manifest["simulation"]})
+    try:
+        after = observe_worker_launcher(launcher, manifest) if launcher is not None else None
+    except (OSError, ValueError) as exc:
+        _save(directory / "exit.json", {"exit_code": completed.returncode, "simulation": manifest["simulation"], "worker_launcher_error": str(exc)})
+        if completed.returncode:
+            return completed.returncode
+        raise
+    result = {"exit_code": completed.returncode, "simulation": manifest["simulation"], "worker_launcher": after}
+    if after != observed:
+        result["worker_launcher_error"] = "Worker launcher changed during runtime execution; preserve its raw exit and launch proofs."
+    _save(directory / "exit.json", result)
+    if completed.returncode:
+        return completed.returncode
+    _need(after == observed, result.get("worker_launcher_error"))
     return completed.returncode
 
 

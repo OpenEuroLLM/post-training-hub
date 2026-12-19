@@ -261,6 +261,7 @@ def stage_case(case, role, tmp_path, monkeypatch):
         argv=["--", *owner],
         interpreter=sys.executable,
         interpreter_sha256=runtime._sha(Path(sys.executable).resolve()),
+        worker_launcher_sha256=None,
     )
     return args, manifest, directory
 

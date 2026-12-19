@@ -150,24 +150,36 @@ def _profile(path, *, readback):
         value = profile[key]
         _need(isinstance(value, dict) and value and all(isinstance(name, str) and Path(name).is_absolute() for name in value),
               "Supply explicit absolute input pins and complete source directory inventories.", key)
+    from .prime_rl_postrun_runtime import verify_worker_namespace
+    for role, spec in profile["stages"].items():
+        binding = _runtime(spec["argv_prefix"], role)
+        if binding is not None and binding["worker_launcher"] is not None:
+            verify_worker_namespace(binding["worker_launcher"]["path"], {"pins": profile["pinned_files"], "source_roots": profile["source_roots"]})
     _verify(profile["pinned_files"], profile["source_roots"])
     return profile, pin, site, roles
 
 
 def _runtime(prefix, role):
-    from .prime_rl_postrun_runtime import deferred_interpreter
+    from .prime_rl_postrun_runtime import deferred_binding
     try:
-        return deferred_interpreter(prefix, role)
+        return deferred_binding(prefix, role)
     except (ValueError, SystemExit) as exc:
         raise HubError("PRIME_POSTRUN_INPUT", "Invalid pinned native runtime adapter prefix.", role) from exc
 
 
-def _verify_runtime(directory, role, interpreter, expected_hash, simulation):
-    from .prime_rl_postrun_runtime import _owned, verify_import_chain, verify_owner_origins
+def _verify_runtime(directory, role, interpreter, expected_hash, simulation, worker_launcher=None):
+    from .prime_rl_postrun_runtime import _owned, verify_import_chain, verify_owner_origins, verify_worker_launcher, verify_worker_namespace
     manifest = json.loads((directory.parent.parent / "inputs.json").read_text())
     report, pin = _json(directory / "runtime/runtime.json")
     completed, exit_pin = _json(directory / "runtime/exit.json")
     launch, launch_pin = _json(directory / "runtime/launch.json")
+    _need(manifest.get("worker_launchers", {}).get(role) == worker_launcher, "Worker launcher binding changed after assembly.", directory)
+    verify_worker_launcher(launch.get("worker_launcher"), worker_launcher)
+    verify_worker_launcher(completed.get("worker_launcher"), worker_launcher)
+    _need(launch.get("worker_launcher") == completed.get("worker_launcher"), "Worker launcher proof changed during execution.", directory)
+    if worker_launcher is not None:
+        _need(launch.get("argv", [])[:1] == [worker_launcher["path"]], "Worker launcher proof refers to another runtime executable.", directory)
+        verify_worker_namespace(launch["worker_launcher"]["resolved_path"], manifest)
     _need(report.get("simulation") is simulation and completed.get("simulation") is simulation and launch.get("simulation") is simulation
           and completed.get("exit_code") == 0 and report.get("device_identity_verified") is False
           and report.get("interpreter_sha256") == expected_hash.removeprefix("sha256:")
@@ -195,9 +207,10 @@ def _verify_runtime(directory, role, interpreter, expected_hash, simulation):
 
 class _CheckedBackend:
     """Retain raw receipts even when a post-execution input check rejects them."""
-    def __init__(self, backend, pins, roots, directory, interpreter=None, interpreter_sha256=None):
+    def __init__(self, backend, pins, roots, directory, interpreter=None, interpreter_sha256=None, worker_launcher=None):
         self.backend, self.pins, self.roots, self.directory = backend, pins, roots, directory
         self.interpreter, self.interpreter_sha256 = interpreter, interpreter_sha256
+        self.worker_launcher = worker_launcher
         self.terminal = None
         self.proofs = {}
 
@@ -223,7 +236,7 @@ class _CheckedBackend:
             if self.interpreter is not None:
                 _need(receipt.get("exit_code") == 0 and receipt.get("state") == "completed",
                       f"Native {self.directory.name} exited {receipt.get('exit_code')} ({receipt.get('state')}); inspect the retained receipt and worker logs.", self.directory / "receipt.json")
-                self.proofs = _verify_runtime(self.directory, self.directory.name, self.interpreter, self.interpreter_sha256, job.simulation)
+                self.proofs = _verify_runtime(self.directory, self.directory.name, self.interpreter, self.interpreter_sha256, job.simulation, self.worker_launcher)
                 self.pins.update(self.proofs)
                 _verify(self.pins, self.roots)
         except (HubError, OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
@@ -310,8 +323,12 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
         _need(deferred[role] is None or site.container is None, "Choose container ownership in the runtime adapter; Site.container cannot wrap it again.", role)
         _need(Path(prefix[0]).is_file(), "Runtime executable is missing.", prefix[0])
         boundary = prefix.index("--") if "--" in prefix else len(prefix)
+        interpreter = deferred[role]["interpreter"] if deferred[role] is not None else None
+        launcher = deferred[role]["worker_launcher"] if deferred[role] is not None else None
         for index, token in enumerate(prefix):
-            if token == deferred[role] and (index > boundary or index and prefix[index - 1] == "--interpreter"):
+            if token == interpreter and (index > boundary or index and prefix[index - 1] == "--interpreter"):
+                continue
+            if launcher is not None and index == boundary + 1:
                 continue
             path = Path(token)
             if path.is_absolute() and path.is_file():
@@ -351,17 +368,19 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
         _need(site.scheduler == "slurm" or not (resources["gpus"] or site.modules or site.container),
               "Local and shim profiles require CPU resources without modules or containers.", role)
         jobs[role] = job
-        interpreter = deferred[role]
+        interpreter = deferred[role]["interpreter"] if deferred[role] is not None else None
+        launcher = deferred[role]["worker_launcher"] if deferred[role] is not None else None
         interpreter_hash = prefix[prefix.index("--interpreter-sha256") + 1] if interpreter is not None else None
         if interpreter is not None:
             from .prime_rl_postrun_runtime import _runtime_files
-            _runtime_files(list(prefix[prefix.index("--") + 1:]), interpreter, {"pins": pins, "source_roots": roots}, directory)
-        backends[role] = _CheckedBackend(backend, pins, roots, directory, interpreter, interpreter_hash)
+            _runtime_files(list(prefix[prefix.index("--") + 1:]), interpreter, {"pins": pins, "source_roots": roots}, directory, worker_launcher=launcher)
+        backends[role] = _CheckedBackend(backend, pins, roots, directory, interpreter, interpreter_hash, launcher)
     _verify(pins, roots)
     fresh_directory(site.work_root, output)
     manifest = {"kind": "native_prime_postrun_inputs", "simulation": simulation, "classification": "UNQUALIFIED_DIAGNOSTIC",
                 "attempt": str(attempt), "pins": pins, "source_roots": roots, "export_inventory": export_files, "allocation": allocation,
                 "bindings": profile, "evaluation_options": original_options, "adapter_source": controller_pins,
+                "worker_launchers": {role: backend.worker_launcher for role, backend in backends.items()},
                 "native_source_root": str(source), "owner_roots": owner_roots}
     _save(output / "inputs.json", manifest)
     pins[str(output / "inputs.json")] = file_entry(output / "inputs.json")
