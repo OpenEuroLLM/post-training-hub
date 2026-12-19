@@ -4,6 +4,16 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
+The new [matched TRL–Megatron controls](../qualification/megatron/MATCHED_CONTROL.md)
+retain explicit diagnostic, warmup and measurement windows, stable row identities,
+actual supervision and optimizer observations, and synchronized per-update timing
+across eight ranks. The assembled comparison/readback CPU suite passed **132 tests**
+at `f9b57a2`. TensorWave runtime validation is in progress; these tests do not
+establish native GPU training, numerical parity or a performance ranking.
+The [trained-readback tool](../qualification/megatron/TRAINED_READBACK.md) is also
+undergoing additional review before its first trained GPU checkpoint test.
+Neon revised both operator guides; TRL remains the current SFT implementation.
+
 The [`hub prime-rl postrun` command](PRIME_RL_POSTRUN.md) now completes on
 TensorWave at frozen Hub `2acc9ec`: checkpoint audit, explicit FP32 sampler
 reload/readback and 64-item development evaluation all passed through the public

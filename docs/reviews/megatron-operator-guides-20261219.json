@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "kind": "human_documentation_review",
+  "model": "gemini-4-neon",
+  "reasoning_effort": "high",
+  "reviewed_revision": "f9b57a283bd6652ec3ae0ad367c7add11f869ece",
+  "completed_response_sha256": "ad3ca7cf8e48c421926372987165c69ef854dc8ff7996624ba8e79e38a60e195",
+  "files": [
+    "qualification/megatron/MATCHED_CONTROL.md",
+    "qualification/megatron/TRAINED_READBACK.md"
+  ],
+  "disposition": "adopted_with_command_and_scope_corrections",
+  "root_corrections": [
+    "Use a concrete one-node eight-rank torch.distributed launcher inside the allocated container.",
+    "Label repository-root test paths after the qualification-directory examples.",
+    "Describe exact tensor bytes rather than asserting identical serialized HF files."
+  ],
+  "earlier_attempt": "Retained truncated response; not counted as a completed review.",
+  "gpu_qualification": false,
+  "scope": "Human-facing operator guides; not code approval or scientific qualification."
+}

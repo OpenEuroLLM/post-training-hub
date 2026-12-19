@@ -1,51 +1,32 @@
-# Reading back a trained native checkpoint
+# Reading Back a Trained Native Checkpoint
 
-`trained_checkpoint_readback.py` checks that two fresh Bridge loads of an
-explicit native training checkpoint produce identical HF weights. It preserves
-the existing parent-roundtrip probe: trained weights must change from the
-identified parent, so parent equality is not its success criterion.
+Run `trained_checkpoint_readback.py` after a native [matched control](MATCHED_CONTROL.md) to verify that the saved Megatron checkpoint reloads repeatably into identical Hugging Face weights. Unlike a same-as-parent roundtrip check, this diagnostic expects weights to have changed relative to the original Prelude parent.
 
-Run this only after the enclosing execution adapter retains a successful
-`ExecutionReceipt` and terminal scheduler evidence. The producer's
-`training-complete.json` is an additional input, not proof of scheduler success.
-The site owner supplies the allocation and container with one visible GPU:
+## Before you run
+
+- **Confirm clean completion first**: Run readback only after your enclosing execution adapter records a successful execution receipt and terminal scheduler exit. `training-complete.json` is a required input, not proof of scheduler success.
+- **Single-GPU allocation**: Run inside the site container with **one visible allocated GPU**.
+- **Fresh output & I/O budget**: Use a new output directory for every attempt. Export and full input hashing run outside training timing and can incur substantial shared-storage I/O.
+
+## Run the readback
+
+From the repository root, point the script at the site-specific paths from your native control run:
 
 ```bash
 python qualification/megatron/trained_checkpoint_readback.py \
-  --checkpoint /run/native-final \
-  --training-complete /run/training-complete.json \
-  --hf-model /assets/released-prelude \
-  --megatron /sources/Megatron-LM \
-  --bridge /sources/Megatron-Bridge \
+  --checkpoint NATIVE_OUTPUT/native-final \
+  --training-complete NATIVE_OUTPUT/training-complete.json \
+  --hf-model ORIGINAL_HF \
+  --megatron PRESERVED_SOURCE_ROOT/megatron-native \
+  --bridge PRESERVED_SOURCE_ROOT/megatron-bridge \
   --steps 4 \
-  --output /run/readback
+  --output READBACK_OUTPUT
 ```
 
-The checkpoint marker and producer must agree on the requested positive step
-count (default four). Each independent child loads that `iter_NNNNNNN` directory
-with Bridge's lower-level `load_megatron_model(model_type="gpt")`. It never lets
-`AutoBridge` select the latest checkpoint. Native code owns loading and strict
-HF conversion; the Hub observes the result.
+`--steps` defaults to `4` (matching the default 4-update matched control). If you ran a longer window—such as `2/10/20` (32 updates)—pass `--steps 32` here. Both the checkpoint marker and `training-complete.json` must match `--steps`; the script launches two fresh child processes that each explicitly load `iter_NNNNNNN` for that step rather than selecting "latest".
 
-The result retains both invocations, logs, exit codes, producer record, source
-and checkpoint inventories, tensor hashes, finite-value checks, and differences
-from the parent. Prelude requires 399 tensor keys and physical vocabulary size
-262145. Scientific config, tensor keys, shapes and dtypes must remain unchanged;
-both trained exports must agree byte for byte and at least one tensor must differ
-from the parent. A failure retains its partial artifacts and exits nonzero. Use a
-new output directory for every attempt.
+## Reading the results
 
-Full input hashing occurs before and after each export and after verification.
-Budget this shared-storage I/O and export time separately from measured training
-updates. The report's source revisions identify the comparison sources in
-`provenance.json`; its actual source-file inventories also capture local patches.
-Its explicit `simulation` flag remains true for injected test adapters or a
-simulated producer.
-
-Passing establishes repeatable serialized readback from the identified inputs.
-It does not establish native-versus-HF forward equivalence, optimizer/RNG resume,
-model quality, or release readiness. The native loader's checkpoint strictness
-remains owned by Bridge; identical exports do not prove every native checkpoint
-entry was consumed. Terminal execution qualification stays with the enclosing
-execution adapter. CPU tests exercise the framework boundary without GPUs;
-actual GPU readback qualification is separate.
+- **What a pass checks**: Both fresh HF exports have exactly matching tensor bytes, all weights are finite, scientific config/keys/shapes/dtypes/vocabulary remain unchanged, and at least one weight differs from `ORIGINAL_HF`.
+- **On failure**: The script exits nonzero while preserving logs and partial outputs in `READBACK_OUTPUT` for inspection. Start with a fresh output directory when retrying.
+- **Scope**: Passing establishes repeatable serialized HF weight readback only. It does not prove native-versus-HF forward equivalence, complete native checkpoint-key consumption, optimizer/RNG resume, model quality, or release readiness—and CPU harness tests do not substitute for GPU readback qualification. See [COMPARISON.md](COMPARISON.md), [README.md](README.md), and [provenance.json](provenance.json) for full qualification criteria and pinned sources.
