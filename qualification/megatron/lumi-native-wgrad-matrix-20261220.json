@@ -1,0 +1,1626 @@
+{
+  "schema_version": 1,
+  "status": "accepted for isolated native TE opt-in synthetic weight-gradient dispatch only",
+  "simulation": false,
+  "compute_date": "2026-12-20",
+  "step": "24638082.0",
+  "source_owner": {
+    "repository": "https://github.com/ROCm/TransformerEngine",
+    "base_revision": "51e3bf61111d258927a41326939987dc86459230",
+    "candidate_revision": "e5930091c15984f8061aea8cc7aa923e30a762ed",
+    "patch_sha256": "46b0f0d377c26242c7d520323d51053c83d9301bfa540f3d581168c0159159b0",
+    "source_files": {
+      "transformer_engine/pytorch/cpp_extensions/gemm.py": "16643d7301790942c6a338e89ede8b3b4237192e5e3bc53328f62fc0a3f532ab",
+      "transformer_engine/pytorch/cpp_extensions/rocm_bf16_wgrad.py": "5106d59a09e5d0a49c561baf14d8bc824c093b1dd0c422a3fa0158569b0fbc75"
+    }
+  },
+  "pins": {
+    "probe": {
+      "sha256": "fc6770eb2a135d4f97720dc60ed69dd830a3a2b860a1e5d9e4815ccc355414ab",
+      "bytes": 17673
+    },
+    "matrix": {
+      "sha256": "983e7ca3b9698f9b620050f40f059502171ac1fd9d50fc309e42f56abba46b9d",
+      "bytes": 2880
+    },
+    "prepared_overlay": {
+      "sha256": "a1af865146a1bd14897086fbd867605ce77466ba9c7b1fc500b0f4c556ac26a9",
+      "bytes": 80987
+    },
+    "image_sha256": "f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716",
+    "original_te_extension_sha256": "cd35077f3cc21ab6771a9d47d56870fef08a0cb41e435c4e9a321b1faf6956cc",
+    "hip_sha256": "4a1fe843addbd381726b3a409de48223b5ddbf93f9e3d42b0cbf3fee6df4d49a",
+    "rocblas_sha256": "ee385c85281be8a62580f08856a6b0097dd2ec58f3856038ada48a38dda27aa4",
+    "tensile_sha256": "1e66fafa4d7df44325ded9a0ad6a72173c8c35adeb3856dbefcf3ebd9684a45c",
+    "collection_manifest": {
+      "sha256": "5ed95a70df4717af68dc5767b21b26e9cd744cedbd82a4cf821e6ee4881cead5",
+      "bytes": 8492
+    },
+    "archive": {
+      "sha256": "db3b10892e0d89141967bfa6a314ae99028e1a889fef7398118c38cf0481325c",
+      "bytes": 24340
+    }
+  },
+  "files_verified": 56,
+  "matrix_cells": 16,
+  "full_numerical_checks": 48,
+  "compared_elements_total": 2315255808,
+  "max_absolute_error": 1.0728836059570312e-06,
+  "max_mean_absolute_error": 3.7074592285080143e-08,
+  "rtol": 0.0001,
+  "atol": 1e-05,
+  "native_dispatch": {
+    "loaded_helper_gemm_extension_verified": true,
+    "cumulative_enqueues": [
+      1,
+      2,
+      3
+    ],
+    "each_call_status": 0,
+    "compute_datatype_argument": 151,
+    "atomics_mode": 0,
+    "unpoisoned": true,
+    "single_mapped_rocblas": true,
+    "closed_handles": true,
+    "all_inputs_outputs_match_historical_direct": true
+  },
+  "scheduler": {
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "elapsed": "00:08:22",
+    "timestamps_as_recorded": [
+      "2026-12-20T12:43:38",
+      "2026-12-20T12:52:00"
+    ],
+    "timestamp_timezone": "not encoded in sacct output; do not label UTC",
+    "enclosing_command_exit": 0
+  },
+  "accumulation": "NaN overwrite, then each accumulation independently resets output to0.25; not a two-product accumulation chain",
+  "qualification_limits": {
+    "model_gradient_parity": false,
+    "training": false,
+    "distributed_or_concurrent_dispatch": false,
+    "performance_comparison": false,
+    "other_shapes_contexts": false,
+    "subnormal_inputs": false
+  },
+  "reviewer_site_or_gpu_execution": false,
+  "cells": [
+    {
+      "cell": "fc2-rank2-default.json",
+      "receipt": {
+        "sha256": "8b6860e1e86e3b444878580e9c6d6b96abfa04fe96c4799a9d9590a8dc40588b",
+        "bytes": 20535
+      },
+      "raw_exit": {
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "bytes": 2
+      },
+      "log": {
+        "sha256": "1280fb3313ecb3a9d0bacc54586bd477afdde053f7e92d6f35390b667258c0ed",
+        "bytes": 216
+      },
+      "shape": {
+        "A": [
+          512,
+          12288
+        ],
+        "B": [
+          512,
+          4096
+        ],
+        "out": [
+          4096,
+          12288
+        ]
+      },
+      "strides": {
+        "A": [
+          12288,
+          1
+        ],
+        "B": [
+          4096,
+          1
+        ],
+        "out": [
+          12288,
+          1
+        ]
+      },
+      "activation_rank": 2,
+      "stream": "default",
+      "enqueues_per_check": [
+        1,
+        2,
+        3
+      ],
+      "atomics_mode": 0,
+      "poisoned": false,
+      "handles_after_close": 0,
+      "input_output_hashes_match_historical_direct": true,
+      "numerical_checks": [
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 50331648,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.706261608726891e-08,
+          "output_sha256": "d63f1497b04acf52bc92f3222e8bdab34b34161fac4fa144cfb651541a45cbbb",
+          "accumulate": false,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 50331648,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.7026460120159754e-08,
+          "output_sha256": "6d0b69e0c85d60e82ae0461fe424982474ca8ce85dd938b168564764026e80f4",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 50331648,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.7026460120159754e-08,
+          "output_sha256": "6d0b69e0c85d60e82ae0461fe424982474ca8ce85dd938b168564764026e80f4",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        }
+      ]
+    },
+    {
+      "cell": "fc2-rank2-non-default.json",
+      "receipt": {
+        "sha256": "d36a179f08cb4dd0555cacb26f76a4fc8f044e818a42d9ff48dc4adf3e8cdbb9",
+        "bytes": 20612
+      },
+      "raw_exit": {
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "bytes": 2
+      },
+      "log": {
+        "sha256": "97db1545178fa02a4a93383026b046d46019d1fb0e28389d4093fa7294e0063e",
+        "bytes": 220
+      },
+      "shape": {
+        "A": [
+          512,
+          12288
+        ],
+        "B": [
+          512,
+          4096
+        ],
+        "out": [
+          4096,
+          12288
+        ]
+      },
+      "strides": {
+        "A": [
+          12288,
+          1
+        ],
+        "B": [
+          4096,
+          1
+        ],
+        "out": [
+          12288,
+          1
+        ]
+      },
+      "activation_rank": 2,
+      "stream": "non-default",
+      "enqueues_per_check": [
+        1,
+        2,
+        3
+      ],
+      "atomics_mode": 0,
+      "poisoned": false,
+      "handles_after_close": 0,
+      "input_output_hashes_match_historical_direct": true,
+      "numerical_checks": [
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 50331648,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.706261608726891e-08,
+          "output_sha256": "d63f1497b04acf52bc92f3222e8bdab34b34161fac4fa144cfb651541a45cbbb",
+          "accumulate": false,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 50331648,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.7026460120159754e-08,
+          "output_sha256": "6d0b69e0c85d60e82ae0461fe424982474ca8ce85dd938b168564764026e80f4",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 50331648,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.7026460120159754e-08,
+          "output_sha256": "6d0b69e0c85d60e82ae0461fe424982474ca8ce85dd938b168564764026e80f4",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        }
+      ]
+    },
+    {
+      "cell": "fc2-rank3-default.json",
+      "receipt": {
+        "sha256": "e76000cb8e477beb9126df98a11ba28b9178482bdc044a9b38134d4a600edef6",
+        "bytes": 20877
+      },
+      "raw_exit": {
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "bytes": 2
+      },
+      "log": {
+        "sha256": "0c5d541c01186a7cf19bfc1b7f1e9b21092ef00786ea73459cd7aa8f1eb489b5",
+        "bytes": 216
+      },
+      "shape": {
+        "A": [
+          512,
+          1,
+          12288
+        ],
+        "B": [
+          512,
+          4096
+        ],
+        "out": [
+          4096,
+          12288
+        ]
+      },
+      "strides": {
+        "A": [
+          12288,
+          12288,
+          1
+        ],
+        "B": [
+          4096,
+          1
+        ],
+        "out": [
+          12288,
+          1
+        ]
+      },
+      "activation_rank": 3,
+      "stream": "default",
+      "enqueues_per_check": [
+        1,
+        2,
+        3
+      ],
+      "atomics_mode": 0,
+      "poisoned": false,
+      "handles_after_close": 0,
+      "input_output_hashes_match_historical_direct": true,
+      "numerical_checks": [
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 50331648,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.706261608726891e-08,
+          "output_sha256": "d63f1497b04acf52bc92f3222e8bdab34b34161fac4fa144cfb651541a45cbbb",
+          "accumulate": false,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 50331648,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.7026460120159754e-08,
+          "output_sha256": "6d0b69e0c85d60e82ae0461fe424982474ca8ce85dd938b168564764026e80f4",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 50331648,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.7026460120159754e-08,
+          "output_sha256": "6d0b69e0c85d60e82ae0461fe424982474ca8ce85dd938b168564764026e80f4",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        }
+      ]
+    },
+    {
+      "cell": "fc2-rank3-non-default.json",
+      "receipt": {
+        "sha256": "604dab58f674bec6281cf0b515ba5a470f948e75508b994462bfc4bd275e0b7a",
+        "bytes": 20953
+      },
+      "raw_exit": {
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "bytes": 2
+      },
+      "log": {
+        "sha256": "c34eec79c11cb79aa8db358c4bb7281a455c63a88be379a5f1cd048ba3f3e86f",
+        "bytes": 220
+      },
+      "shape": {
+        "A": [
+          512,
+          1,
+          12288
+        ],
+        "B": [
+          512,
+          4096
+        ],
+        "out": [
+          4096,
+          12288
+        ]
+      },
+      "strides": {
+        "A": [
+          12288,
+          12288,
+          1
+        ],
+        "B": [
+          4096,
+          1
+        ],
+        "out": [
+          12288,
+          1
+        ]
+      },
+      "activation_rank": 3,
+      "stream": "non-default",
+      "enqueues_per_check": [
+        1,
+        2,
+        3
+      ],
+      "atomics_mode": 0,
+      "poisoned": false,
+      "handles_after_close": 0,
+      "input_output_hashes_match_historical_direct": true,
+      "numerical_checks": [
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 50331648,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.706261608726891e-08,
+          "output_sha256": "d63f1497b04acf52bc92f3222e8bdab34b34161fac4fa144cfb651541a45cbbb",
+          "accumulate": false,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 50331648,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.7026460120159754e-08,
+          "output_sha256": "6d0b69e0c85d60e82ae0461fe424982474ca8ce85dd938b168564764026e80f4",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 50331648,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.7026460120159754e-08,
+          "output_sha256": "6d0b69e0c85d60e82ae0461fe424982474ca8ce85dd938b168564764026e80f4",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        }
+      ]
+    },
+    {
+      "cell": "fc1-rank2-default.json",
+      "receipt": {
+        "sha256": "939a2e61d26de46e8727ddee5f294c4d772550e8f8c3e851932acfe7a7af0ca4",
+        "bytes": 20529
+      },
+      "raw_exit": {
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "bytes": 2
+      },
+      "log": {
+        "sha256": "188d474b51a42a2d7cc760ca1ee430ae0a1049aa67111661d41d90b2115ad8f8",
+        "bytes": 216
+      },
+      "shape": {
+        "A": [
+          512,
+          4096
+        ],
+        "B": [
+          512,
+          24576
+        ],
+        "out": [
+          24576,
+          4096
+        ]
+      },
+      "strides": {
+        "A": [
+          4096,
+          1
+        ],
+        "B": [
+          24576,
+          1
+        ],
+        "out": [
+          4096,
+          1
+        ]
+      },
+      "activation_rank": 2,
+      "stream": "default",
+      "enqueues_per_check": [
+        1,
+        2,
+        3
+      ],
+      "atomics_mode": 0,
+      "poisoned": false,
+      "handles_after_close": 0,
+      "input_output_hashes_match_historical_direct": true,
+      "numerical_checks": [
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 100663296,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 9.5367431640625e-07,
+          "mean_absolute_error": 3.706156803673366e-08,
+          "output_sha256": "7b6e3ad750cfeb29338370a8e6a8c74f83c4486c169704e0ae6d6266129566fe",
+          "accumulate": false,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 100663296,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 9.5367431640625e-07,
+          "mean_absolute_error": 3.7030826405271e-08,
+          "output_sha256": "0bec9604c27595346d7ae19894007e6ab0e6be31fb3e8c7140618b7bb1a57f56",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 100663296,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 9.5367431640625e-07,
+          "mean_absolute_error": 3.7030826405271e-08,
+          "output_sha256": "0bec9604c27595346d7ae19894007e6ab0e6be31fb3e8c7140618b7bb1a57f56",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        }
+      ]
+    },
+    {
+      "cell": "fc1-rank2-non-default.json",
+      "receipt": {
+        "sha256": "9fc31f26034f79658190a52e59dcb294cc4c40d3f00eae4ee34df31648a5aab2",
+        "bytes": 20604
+      },
+      "raw_exit": {
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "bytes": 2
+      },
+      "log": {
+        "sha256": "da1e992e73be47e221904b26ee45b1dde421a5ccc76650411fd8d573ea119e61",
+        "bytes": 220
+      },
+      "shape": {
+        "A": [
+          512,
+          4096
+        ],
+        "B": [
+          512,
+          24576
+        ],
+        "out": [
+          24576,
+          4096
+        ]
+      },
+      "strides": {
+        "A": [
+          4096,
+          1
+        ],
+        "B": [
+          24576,
+          1
+        ],
+        "out": [
+          4096,
+          1
+        ]
+      },
+      "activation_rank": 2,
+      "stream": "non-default",
+      "enqueues_per_check": [
+        1,
+        2,
+        3
+      ],
+      "atomics_mode": 0,
+      "poisoned": false,
+      "handles_after_close": 0,
+      "input_output_hashes_match_historical_direct": true,
+      "numerical_checks": [
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 100663296,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 9.5367431640625e-07,
+          "mean_absolute_error": 3.706156803673366e-08,
+          "output_sha256": "7b6e3ad750cfeb29338370a8e6a8c74f83c4486c169704e0ae6d6266129566fe",
+          "accumulate": false,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 100663296,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 9.5367431640625e-07,
+          "mean_absolute_error": 3.7030826405271e-08,
+          "output_sha256": "0bec9604c27595346d7ae19894007e6ab0e6be31fb3e8c7140618b7bb1a57f56",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 100663296,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 9.5367431640625e-07,
+          "mean_absolute_error": 3.7030826405271e-08,
+          "output_sha256": "0bec9604c27595346d7ae19894007e6ab0e6be31fb3e8c7140618b7bb1a57f56",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        }
+      ]
+    },
+    {
+      "cell": "fc1-rank3-default.json",
+      "receipt": {
+        "sha256": "6289f6b5e4fabcc10ac1c1ef4af9d612463cfd8160e5351383ecbe8ca9deb45e",
+        "bytes": 20862
+      },
+      "raw_exit": {
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "bytes": 2
+      },
+      "log": {
+        "sha256": "72d0e7cc41e71e371b75f94874d7f61175b569b7d4c98e8270ee61c812eba09e",
+        "bytes": 216
+      },
+      "shape": {
+        "A": [
+          512,
+          1,
+          4096
+        ],
+        "B": [
+          512,
+          24576
+        ],
+        "out": [
+          24576,
+          4096
+        ]
+      },
+      "strides": {
+        "A": [
+          4096,
+          4096,
+          1
+        ],
+        "B": [
+          24576,
+          1
+        ],
+        "out": [
+          4096,
+          1
+        ]
+      },
+      "activation_rank": 3,
+      "stream": "default",
+      "enqueues_per_check": [
+        1,
+        2,
+        3
+      ],
+      "atomics_mode": 0,
+      "poisoned": false,
+      "handles_after_close": 0,
+      "input_output_hashes_match_historical_direct": true,
+      "numerical_checks": [
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 100663296,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 9.5367431640625e-07,
+          "mean_absolute_error": 3.706156803673366e-08,
+          "output_sha256": "7b6e3ad750cfeb29338370a8e6a8c74f83c4486c169704e0ae6d6266129566fe",
+          "accumulate": false,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 100663296,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 9.5367431640625e-07,
+          "mean_absolute_error": 3.7030826405271e-08,
+          "output_sha256": "0bec9604c27595346d7ae19894007e6ab0e6be31fb3e8c7140618b7bb1a57f56",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 100663296,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 9.5367431640625e-07,
+          "mean_absolute_error": 3.7030826405271e-08,
+          "output_sha256": "0bec9604c27595346d7ae19894007e6ab0e6be31fb3e8c7140618b7bb1a57f56",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        }
+      ]
+    },
+    {
+      "cell": "fc1-rank3-non-default.json",
+      "receipt": {
+        "sha256": "4f0924faae2379df740695a9efa82364664ee0b944af2cea6a2f3739de39326a",
+        "bytes": 20936
+      },
+      "raw_exit": {
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "bytes": 2
+      },
+      "log": {
+        "sha256": "6381688b5d80763930de906fc025d070d866fd9bed1bb78dd258853980f55e22",
+        "bytes": 220
+      },
+      "shape": {
+        "A": [
+          512,
+          1,
+          4096
+        ],
+        "B": [
+          512,
+          24576
+        ],
+        "out": [
+          24576,
+          4096
+        ]
+      },
+      "strides": {
+        "A": [
+          4096,
+          4096,
+          1
+        ],
+        "B": [
+          24576,
+          1
+        ],
+        "out": [
+          4096,
+          1
+        ]
+      },
+      "activation_rank": 3,
+      "stream": "non-default",
+      "enqueues_per_check": [
+        1,
+        2,
+        3
+      ],
+      "atomics_mode": 0,
+      "poisoned": false,
+      "handles_after_close": 0,
+      "input_output_hashes_match_historical_direct": true,
+      "numerical_checks": [
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 100663296,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 9.5367431640625e-07,
+          "mean_absolute_error": 3.706156803673366e-08,
+          "output_sha256": "7b6e3ad750cfeb29338370a8e6a8c74f83c4486c169704e0ae6d6266129566fe",
+          "accumulate": false,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 100663296,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 9.5367431640625e-07,
+          "mean_absolute_error": 3.7030826405271e-08,
+          "output_sha256": "0bec9604c27595346d7ae19894007e6ab0e6be31fb3e8c7140618b7bb1a57f56",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 100663296,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 9.5367431640625e-07,
+          "mean_absolute_error": 3.7030826405271e-08,
+          "output_sha256": "0bec9604c27595346d7ae19894007e6ab0e6be31fb3e8c7140618b7bb1a57f56",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        }
+      ]
+    },
+    {
+      "cell": "qkv-rank2-default.json",
+      "receipt": {
+        "sha256": "868fbd36a1ac6730ba115c6bcb9dfcfd406080427a548376c506f7801181a701",
+        "bytes": 20507
+      },
+      "raw_exit": {
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "bytes": 2
+      },
+      "log": {
+        "sha256": "c313b8d6a1d29b1262440bf9456d1c168ee598dd0635866de0545dce0c3e789e",
+        "bytes": 216
+      },
+      "shape": {
+        "A": [
+          512,
+          4096
+        ],
+        "B": [
+          512,
+          6144
+        ],
+        "out": [
+          6144,
+          4096
+        ]
+      },
+      "strides": {
+        "A": [
+          4096,
+          1
+        ],
+        "B": [
+          6144,
+          1
+        ],
+        "out": [
+          4096,
+          1
+        ]
+      },
+      "activation_rank": 2,
+      "stream": "default",
+      "enqueues_per_check": [
+        1,
+        2,
+        3
+      ],
+      "atomics_mode": 0,
+      "poisoned": false,
+      "handles_after_close": 0,
+      "input_output_hashes_match_historical_direct": true,
+      "numerical_checks": [
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 25165824,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 8.344650268554688e-07,
+          "mean_absolute_error": 3.7050806867000574e-08,
+          "output_sha256": "348dcbb0bc8a4e68e657ccea7d41121a5acdd3cf32bbc67be147e51a0e609521",
+          "accumulate": false,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 25165824,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 8.344650268554688e-07,
+          "mean_absolute_error": 3.7014434184357015e-08,
+          "output_sha256": "caacd8a67c91f68f8fbdb966e635bcf1b016e54994c89bfeff0b9dd4e46a3fc1",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 25165824,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 8.344650268554688e-07,
+          "mean_absolute_error": 3.7014434184357015e-08,
+          "output_sha256": "caacd8a67c91f68f8fbdb966e635bcf1b016e54994c89bfeff0b9dd4e46a3fc1",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        }
+      ]
+    },
+    {
+      "cell": "qkv-rank2-non-default.json",
+      "receipt": {
+        "sha256": "71315727714542047172af7ce9e82037d835bcf4fd57e941f7eb28659e18098b",
+        "bytes": 20582
+      },
+      "raw_exit": {
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "bytes": 2
+      },
+      "log": {
+        "sha256": "9ba426cc4daebdd4d1722568d69e93ceec5fa773696b4216c4c2c227efd3bf3a",
+        "bytes": 220
+      },
+      "shape": {
+        "A": [
+          512,
+          4096
+        ],
+        "B": [
+          512,
+          6144
+        ],
+        "out": [
+          6144,
+          4096
+        ]
+      },
+      "strides": {
+        "A": [
+          4096,
+          1
+        ],
+        "B": [
+          6144,
+          1
+        ],
+        "out": [
+          4096,
+          1
+        ]
+      },
+      "activation_rank": 2,
+      "stream": "non-default",
+      "enqueues_per_check": [
+        1,
+        2,
+        3
+      ],
+      "atomics_mode": 0,
+      "poisoned": false,
+      "handles_after_close": 0,
+      "input_output_hashes_match_historical_direct": true,
+      "numerical_checks": [
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 25165824,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 8.344650268554688e-07,
+          "mean_absolute_error": 3.7050806867000574e-08,
+          "output_sha256": "348dcbb0bc8a4e68e657ccea7d41121a5acdd3cf32bbc67be147e51a0e609521",
+          "accumulate": false,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 25165824,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 8.344650268554688e-07,
+          "mean_absolute_error": 3.7014434184357015e-08,
+          "output_sha256": "caacd8a67c91f68f8fbdb966e635bcf1b016e54994c89bfeff0b9dd4e46a3fc1",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 25165824,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 8.344650268554688e-07,
+          "mean_absolute_error": 3.7014434184357015e-08,
+          "output_sha256": "caacd8a67c91f68f8fbdb966e635bcf1b016e54994c89bfeff0b9dd4e46a3fc1",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        }
+      ]
+    },
+    {
+      "cell": "qkv-rank3-default.json",
+      "receipt": {
+        "sha256": "379454bc57d4344d858d3297b8900b54dc572edbf0c40ff5866de00ae8899f0d",
+        "bytes": 20839
+      },
+      "raw_exit": {
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "bytes": 2
+      },
+      "log": {
+        "sha256": "686e27cc2fe8388a654cb01a2ae967c2490c926dd9b51cb80fb1d55eaf2a95ba",
+        "bytes": 216
+      },
+      "shape": {
+        "A": [
+          512,
+          1,
+          4096
+        ],
+        "B": [
+          512,
+          6144
+        ],
+        "out": [
+          6144,
+          4096
+        ]
+      },
+      "strides": {
+        "A": [
+          4096,
+          4096,
+          1
+        ],
+        "B": [
+          6144,
+          1
+        ],
+        "out": [
+          4096,
+          1
+        ]
+      },
+      "activation_rank": 3,
+      "stream": "default",
+      "enqueues_per_check": [
+        1,
+        2,
+        3
+      ],
+      "atomics_mode": 0,
+      "poisoned": false,
+      "handles_after_close": 0,
+      "input_output_hashes_match_historical_direct": true,
+      "numerical_checks": [
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 25165824,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 8.344650268554688e-07,
+          "mean_absolute_error": 3.7050806867000574e-08,
+          "output_sha256": "348dcbb0bc8a4e68e657ccea7d41121a5acdd3cf32bbc67be147e51a0e609521",
+          "accumulate": false,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 25165824,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 8.344650268554688e-07,
+          "mean_absolute_error": 3.7014434184357015e-08,
+          "output_sha256": "caacd8a67c91f68f8fbdb966e635bcf1b016e54994c89bfeff0b9dd4e46a3fc1",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 25165824,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 8.344650268554688e-07,
+          "mean_absolute_error": 3.7014434184357015e-08,
+          "output_sha256": "caacd8a67c91f68f8fbdb966e635bcf1b016e54994c89bfeff0b9dd4e46a3fc1",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        }
+      ]
+    },
+    {
+      "cell": "qkv-rank3-non-default.json",
+      "receipt": {
+        "sha256": "b9d0c9e39b4eb04b012ac5d47421bf3038473e9ba7abf80420c3eab4aae6b073",
+        "bytes": 20916
+      },
+      "raw_exit": {
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "bytes": 2
+      },
+      "log": {
+        "sha256": "b16ddabd65b2518483cd751ce7a359de5260b861272e90e874ef681fbb1d9169",
+        "bytes": 220
+      },
+      "shape": {
+        "A": [
+          512,
+          1,
+          4096
+        ],
+        "B": [
+          512,
+          6144
+        ],
+        "out": [
+          6144,
+          4096
+        ]
+      },
+      "strides": {
+        "A": [
+          4096,
+          4096,
+          1
+        ],
+        "B": [
+          6144,
+          1
+        ],
+        "out": [
+          4096,
+          1
+        ]
+      },
+      "activation_rank": 3,
+      "stream": "non-default",
+      "enqueues_per_check": [
+        1,
+        2,
+        3
+      ],
+      "atomics_mode": 0,
+      "poisoned": false,
+      "handles_after_close": 0,
+      "input_output_hashes_match_historical_direct": true,
+      "numerical_checks": [
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 25165824,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 8.344650268554688e-07,
+          "mean_absolute_error": 3.7050806867000574e-08,
+          "output_sha256": "348dcbb0bc8a4e68e657ccea7d41121a5acdd3cf32bbc67be147e51a0e609521",
+          "accumulate": false,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 25165824,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 8.344650268554688e-07,
+          "mean_absolute_error": 3.7014434184357015e-08,
+          "output_sha256": "caacd8a67c91f68f8fbdb966e635bcf1b016e54994c89bfeff0b9dd4e46a3fc1",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 25165824,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 8.344650268554688e-07,
+          "mean_absolute_error": 3.7014434184357015e-08,
+          "output_sha256": "caacd8a67c91f68f8fbdb966e635bcf1b016e54994c89bfeff0b9dd4e46a3fc1",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        }
+      ]
+    },
+    {
+      "cell": "attention-rank2-default.json",
+      "receipt": {
+        "sha256": "b169ff8fc166d114b61357a03c7fb7873347d43d7187165d22fb4d68f6888813",
+        "bytes": 20513
+      },
+      "raw_exit": {
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "bytes": 2
+      },
+      "log": {
+        "sha256": "b0bb2515581f11d6211dea8bb6354bfa93e1abad708cb803b601e40b220d0984",
+        "bytes": 222
+      },
+      "shape": {
+        "A": [
+          512,
+          4096
+        ],
+        "B": [
+          512,
+          4096
+        ],
+        "out": [
+          4096,
+          4096
+        ]
+      },
+      "strides": {
+        "A": [
+          4096,
+          1
+        ],
+        "B": [
+          4096,
+          1
+        ],
+        "out": [
+          4096,
+          1
+        ]
+      },
+      "activation_rank": 2,
+      "stream": "default",
+      "enqueues_per_check": [
+        1,
+        2,
+        3
+      ],
+      "atomics_mode": 0,
+      "poisoned": false,
+      "handles_after_close": 0,
+      "input_output_hashes_match_historical_direct": true,
+      "numerical_checks": [
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 16777216,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.7074592285080143e-08,
+          "output_sha256": "04d7c7ef0cb29c4e493ea48c0e0db17a70af43b0b7ca05286517e4cf2c0ac7a1",
+          "accumulate": false,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 16777216,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.703950923750199e-08,
+          "output_sha256": "76a6467d60637b88b711f044ac951374f4a08bb792fa83fac7464b32c49423f4",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 16777216,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.703950923750199e-08,
+          "output_sha256": "76a6467d60637b88b711f044ac951374f4a08bb792fa83fac7464b32c49423f4",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        }
+      ]
+    },
+    {
+      "cell": "attention-rank2-non-default.json",
+      "receipt": {
+        "sha256": "e9f86f854e733c975591b7579a759d83366ed0bf8012a1c0787ea9428bca3170",
+        "bytes": 20590
+      },
+      "raw_exit": {
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "bytes": 2
+      },
+      "log": {
+        "sha256": "7875c5fda32e2ae896db808af01541eb70d1d8c7776147b1b055d3222a516de6",
+        "bytes": 226
+      },
+      "shape": {
+        "A": [
+          512,
+          4096
+        ],
+        "B": [
+          512,
+          4096
+        ],
+        "out": [
+          4096,
+          4096
+        ]
+      },
+      "strides": {
+        "A": [
+          4096,
+          1
+        ],
+        "B": [
+          4096,
+          1
+        ],
+        "out": [
+          4096,
+          1
+        ]
+      },
+      "activation_rank": 2,
+      "stream": "non-default",
+      "enqueues_per_check": [
+        1,
+        2,
+        3
+      ],
+      "atomics_mode": 0,
+      "poisoned": false,
+      "handles_after_close": 0,
+      "input_output_hashes_match_historical_direct": true,
+      "numerical_checks": [
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 16777216,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.7074592285080143e-08,
+          "output_sha256": "04d7c7ef0cb29c4e493ea48c0e0db17a70af43b0b7ca05286517e4cf2c0ac7a1",
+          "accumulate": false,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 16777216,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.703950923750199e-08,
+          "output_sha256": "76a6467d60637b88b711f044ac951374f4a08bb792fa83fac7464b32c49423f4",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 16777216,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.703950923750199e-08,
+          "output_sha256": "76a6467d60637b88b711f044ac951374f4a08bb792fa83fac7464b32c49423f4",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        }
+      ]
+    },
+    {
+      "cell": "attention-rank3-default.json",
+      "receipt": {
+        "sha256": "a9b9787cf26fced715026b2f37db7a9bb4a8857840be44bd9aa492c601a18a7c",
+        "bytes": 20846
+      },
+      "raw_exit": {
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "bytes": 2
+      },
+      "log": {
+        "sha256": "dcbe12526a91b8d1eb843dba5fec82fe3bddeac3ebc30588b6b7ac828119c77f",
+        "bytes": 222
+      },
+      "shape": {
+        "A": [
+          512,
+          1,
+          4096
+        ],
+        "B": [
+          512,
+          4096
+        ],
+        "out": [
+          4096,
+          4096
+        ]
+      },
+      "strides": {
+        "A": [
+          4096,
+          4096,
+          1
+        ],
+        "B": [
+          4096,
+          1
+        ],
+        "out": [
+          4096,
+          1
+        ]
+      },
+      "activation_rank": 3,
+      "stream": "default",
+      "enqueues_per_check": [
+        1,
+        2,
+        3
+      ],
+      "atomics_mode": 0,
+      "poisoned": false,
+      "handles_after_close": 0,
+      "input_output_hashes_match_historical_direct": true,
+      "numerical_checks": [
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 16777216,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.7074592285080143e-08,
+          "output_sha256": "04d7c7ef0cb29c4e493ea48c0e0db17a70af43b0b7ca05286517e4cf2c0ac7a1",
+          "accumulate": false,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 16777216,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.703950923750199e-08,
+          "output_sha256": "76a6467d60637b88b711f044ac951374f4a08bb792fa83fac7464b32c49423f4",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 16777216,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.703950923750199e-08,
+          "output_sha256": "76a6467d60637b88b711f044ac951374f4a08bb792fa83fac7464b32c49423f4",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        }
+      ]
+    },
+    {
+      "cell": "attention-rank3-non-default.json",
+      "receipt": {
+        "sha256": "c6c12c3e296d98004183f5092bae55ee8d8fb2a7cc528181438244d2526b7150",
+        "bytes": 20922
+      },
+      "raw_exit": {
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "bytes": 2
+      },
+      "log": {
+        "sha256": "3ee2c2889167a7e82ad5e3275df4813e6c59b9aed6bbeb684a3974da9166d63d",
+        "bytes": 226
+      },
+      "shape": {
+        "A": [
+          512,
+          1,
+          4096
+        ],
+        "B": [
+          512,
+          4096
+        ],
+        "out": [
+          4096,
+          4096
+        ]
+      },
+      "strides": {
+        "A": [
+          4096,
+          4096,
+          1
+        ],
+        "B": [
+          4096,
+          1
+        ],
+        "out": [
+          4096,
+          1
+        ]
+      },
+      "activation_rank": 3,
+      "stream": "non-default",
+      "enqueues_per_check": [
+        1,
+        2,
+        3
+      ],
+      "atomics_mode": 0,
+      "poisoned": false,
+      "handles_after_close": 0,
+      "input_output_hashes_match_historical_direct": true,
+      "numerical_checks": [
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 16777216,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.7074592285080143e-08,
+          "output_sha256": "04d7c7ef0cb29c4e493ea48c0e0db17a70af43b0b7ca05286517e4cf2c0ac7a1",
+          "accumulate": false,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 16777216,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.703950923750199e-08,
+          "output_sha256": "76a6467d60637b88b711f044ac951374f4a08bb792fa83fac7464b32c49423f4",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        },
+        {
+          "passed": true,
+          "finite": true,
+          "compared_elements": 16777216,
+          "failing_elements": 0,
+          "rtol": 0.0001,
+          "atol": 1e-05,
+          "max_absolute_error": 1.0728836059570312e-06,
+          "mean_absolute_error": 3.703950923750199e-08,
+          "output_sha256": "76a6467d60637b88b711f044ac951374f4a08bb792fa83fac7464b32c49423f4",
+          "accumulate": true,
+          "timing_scope": "single diagnostic call; initialization included; not throughput"
+        }
+      ]
+    }
+  ]
+}

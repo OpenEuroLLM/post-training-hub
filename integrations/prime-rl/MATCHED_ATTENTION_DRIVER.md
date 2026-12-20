@@ -1,6 +1,6 @@
 # Matched-Attention Diagnostic Driver
 
-An opt-in fixed-forward diagnostic for experts investigating trainer/sampler mismatch. The [corrected driver](MATCHED_RPC_FIX.md) completed the Prelude 9B GPU diagnostic on TensorWave, with independent CPU verification of retained tensors. [Full-model parity still fails](../../qualification/prime_rl/tensorwave/MATCHED_ATTENTION_RESULT_20261218.md); this is not a normal training launch. LUMI remains paused. The original driver source pins and CPU test counts live in [MATCHED_ATTENTION_DRIVER_PIN.json](MATCHED_ATTENTION_DRIVER_PIN.json).
+An opt-in fixed-forward diagnostic for experts investigating trainer/sampler mismatch. The [corrected driver](MATCHED_RPC_FIX.md) completed the Prelude 9B GPU diagnostic on TensorWave, with independent CPU verification of retained tensors. [Full-model parity still fails](../../qualification/prime_rl/tensorwave/MATCHED_ATTENTION_RESULT_20261218.md); this is not a normal training launch. LUMI testing resumed on 20 December; this diagnostic retains its recorded qualification scope. The original driver source pins and CPU test counts live in [MATCHED_ATTENTION_DRIVER_PIN.json](MATCHED_ATTENTION_DRIVER_PIN.json).
 
 ## Setup
 

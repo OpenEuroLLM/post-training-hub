@@ -8,7 +8,7 @@ retained historical reference diagnostic attempt. The prepared-bundle route now 
 FP32/2048 training from the retained SFT export, checkpoint/optimizer audit,
 fresh FP32 sampler readback, and 64-item BF16 development evaluation through
 the public CLI. Qualification remains unassessed; BF16/64K RL and LUMI RL
-remain unqualified, and LUMI work is paused. Its runtime adapter has focused CPU coverage. Four fresh,
+remain unqualified, and LUMI testing resumed on 20 December. Its runtime adapter has focused CPU coverage. Four fresh,
 simulated CLI workflow trials of the older diagnostic route passed independent
 review. Against that
 diagnostic layout, an [earlier compute-node

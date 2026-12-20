@@ -1,0 +1,20 @@
+{
+  "actual_editorial_model": "gemini-4-neon",
+  "effort": "high",
+  "neon_receipt_sha256": "246a19449dd9edd9ab1cdd5786874012c6fb6b05f1ac1bae8f4b41dfd206101b",
+  "accepted_editorial_notes": [
+    "Condensed the plan to roughly 800 words structured around four immediate reader questions: first PR-sized correctness batches, classification boundaries for non-bugfix work, overlap checks, and overlay retirement rules.",
+    "Updated LCB executor status to reflect the newly frozen corrected snapshot awaiting independent implementation acceptance, kept executor defects attributed to our code, and omitted preparation test/actor counts unnecessary in an action plan.",
+    "Removed lower-relevance overlap links (vLLM 70833 and Prime-RL 4719) so the overlap list stays focused on active batches and does not blur the boundary that request-drain defects are our integration bugs.",
+    "Omitted site-named result links and actor review links from the plan while retaining relative Hub evidence links, all five classification categories, and the opt-in diagnostic retirement rule without discussing diagnostic history.",
+    "Reviewed the provided inventory excerpt for consistency and hygiene only (without independently verifying patch replay or full-inventory contents) and found no defects requiring correction."
+  ],
+  "inventory_findings": [],
+  "local_factual_adjustments": [
+    "The EV-06/12/13/15 row distinguishes local defects from missing integrity checks; the packet does not establish that every listed capability gap is an introduced integration defect.",
+    "Request-drain IDs include RL-14, which owns the poison correction.",
+    "After the editorial pass, the executor peer reported scoped synthetic acceptance. Replaced the now-stale acceptance-pending sentence with the durable boundary that synthetic review does not qualify real-v6 execution or native adoption."
+  ],
+  "incomplete_attempt": "neon-01 returned stop_reason length and no answer; retained and not treated as review acceptance.",
+  "scope": "Neon high editorial review of upstream action plan; inventory identity/link validation is separate, no upstream publication or new runtime qualification."
+}

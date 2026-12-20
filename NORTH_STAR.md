@@ -4,8 +4,8 @@
 The root agent coordinates site access and owns one bounded allocation per site;
 local implementation and review agents continue their assigned local work.
 Refresh live access, scheduler state, assets and runtime before new execution.
-Cancelled LUMI allocations `24608588` (completed work plus uncollected,
-unaudited results) and `24590510` (incomplete trial) remain historical evidence;
+Cancelled LUMI allocations `24608588` (direct weight-gradient results recovered
+and audited on 20 December) and `24590510` (incomplete trial) remain historical evidence;
 process exit alone is not qualification. Archived execution permissions in
 [`NORTH_STAR_HISTORY_20261220.md`](NORTH_STAR_HISTORY_20261220.md) and
 [`docs/PROGRESS_REVIEW_HISTORY_20261220.md`](docs/PROGRESS_REVIEW_HISTORY_20261220.md)

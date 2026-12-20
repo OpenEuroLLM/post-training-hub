@@ -9,13 +9,21 @@ preserved verbatim in [`PROGRESS_REVIEW_HISTORY_20261220.md`](PROGRESS_REVIEW_HI
 
 **Jonathan explicitly resumed LUMI on 20 December 2026.** The root agent owns
 site checks and allocation coordination; local review agents remain local.
-Cancelled LUMI allocation `24608588` left completed work and uncollected,
-unaudited results; process completion does not establish qualification. Earlier
+The direct weight-gradient results from cancelled allocation `24608588` have now
+been collected and independently audited. Resumed step `24638082.0` passes the
+[actual native TE matrix](../qualification/megatron/lumi-native-wgrad-matrix-20261220.json):
+16 cells, 48 numerical checks and verified dispatch/cleanup. This establishes
+isolated synthetic weight-gradient behavior, not full-model training or performance. Earlier
 cancelled allocation `24590510` remains an incomplete historical trial. The
 TensorWave allocations in the linked completed trials were recorded as released;
 this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
+
+The [upstream action plan](UPSTREAM_PLAN.md) groups correction work by native
+owner, distinguishes integration bugs from capability and numerical gaps, and
+links the 44-patch/one-workaround retirement inventory. No upstream submissions
+are implied.
 
 - **Hub CPU baseline (`53658e7`, CPU-only):** Passes **5,024 tests** at 100%
   statement and branch coverage, independently audited
@@ -83,9 +91,14 @@ this snapshot is not a live scheduler observation.
     fixed, and native scoring still reproduces 0.5 / 0.25 / 0.375. All 121 author
     attempts were cleaned up. Forty pure tests cover 681 statements and 334
     branches in four host contract modules; runtime worker scripts and Hub are
-    outside that coverage claim. Supervisor/observer lifetime, timing
-    instrumentation, dispatch, and repair enforcement still need work before
-    maintained adoption. Real v6 data, model-code execution, and site
+    outside that coverage claim. The later [runtime review](reviews/lcb-synthetic-runtime-review-20261220.json)
+    accepts lifecycle, timing-instrumentation, dispatch and repair corrections
+    for the exact authored synthetic scope: 84 tests cover 1,128 statements and
+    478 branches in 11 modules; all 156 launched attempts were cleaned up.
+    Independent audit and actual Opus review retain broader-use blockers: text-based
+    resource detection can produce false nulls, and policy precedence, repeated
+    attempt admission and identity-bearing aggregation still need work.
+    Maintained adoption, real v6 decoding/model-code execution and site
     qualification remain unclaimed.
     The [bounded v6 input review](reviews/lcb-v6-retained-inputs-20261220.json)
     passed 370 integrity checks for four privately retained questions and 16

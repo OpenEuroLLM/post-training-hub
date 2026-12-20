@@ -1,0 +1,997 @@
+{
+  "schema_version": 1,
+  "kind": "temporary_native_patch_inventory",
+  "snapshot_date": "2026-12-20",
+  "hub_source_commit": "b63d4d4de6c00a16998c73d7525f6b529bfd12d7",
+  "scope": "Packaging snapshot: 44 patch files and one inline workaround; not an apply script, task tracker, deployed-state inventory or qualification claim.",
+  "paths_relative_to": "repository_root",
+  "patch_count": 44,
+  "inline_workaround_count": 1,
+  "apply_order": "Use the referenced pin documents. prepared-runtime.patch is cumulative; do not apply it over historical components it already includes.",
+  "identity_scope": "Hashes identify retained bytes. Declared revisions are copied from existing pin/evidence documents; this inventory does not independently verify patch replay or native acceptance.",
+  "retirement_policies": {
+    "native_adoption": "For new runs, replace the relevant overlay or segment only after a reviewed native commit passes its scoped regressions and Hub consumer checks. Update the producer pin and stop applying that segment. Preserve old source, patch, pin and receipt bytes for frozen attempts; migrate companion tests with the corresponding behavior.",
+    "diagnostic": "Keep opt-in and scoped to its recorded diagnostic or observation. Do not adopt wholesale as a production correction; retire or archive after its experiment ends while preserving frozen evidence.",
+    "inline_metadata": "After native Bridge handles the metadata and trained-checkpoint export/readback passes, remove only the compatibility injection for new runs. Keep the independent verifier and frozen evidence."
+  },
+  "entries": [
+    {
+      "path": "integrations/oellm-eval/bfcl-non-live.patch",
+      "sha256": "ba711499ff14efc869f26155e0edb006a22761489a41bd0b000a3dfc0d324d47",
+      "bytes": 46840,
+      "owner_repository": "OpenEuroLLM/oellm-eval",
+      "kind": "patch",
+      "role": "native_overlay",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/oellm-eval/BFCL_NON_LIVE_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "221e795065b48c523402fb0358563f00910544c7604c7c106796357e110354ef",
+          "declared_hash_value": "ba711499ff14efc869f26155e0edb006a22761489a41bd0b000a3dfc0d324d47",
+          "declared_revisions": {
+            "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce",
+            "base_commit": "c0a438a2c0d14a8eb4cf0ecd99d49169a93c4512",
+            "base_tree": "48e9ecdbec295a0ade2e9c98723f388120b51e33",
+            "native_commit": "d7ac7e819c682b77e11505b1447c5d4971144e6b",
+            "native_tree": "1bd293440e922fc9c15b2abc219befb1ffb6ff7b"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/oellm-eval/bfcl.patch",
+      "sha256": "3102b0dd3bca975c7898aae868a2ae212ce52d462d7b7f85d2b5dfddf1cc20dc",
+      "bytes": 76534,
+      "owner_repository": "OpenEuroLLM/oellm-eval",
+      "kind": "patch",
+      "role": "native_overlay",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/oellm-eval/BFCL_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "dff3e3a326e90ee88969e4f161f2f6dfca3b26546b2be1d6a7a522bb57d20d78",
+          "declared_hash_value": "3102b0dd3bca975c7898aae868a2ae212ce52d462d7b7f85d2b5dfddf1cc20dc",
+          "declared_revisions": {
+            "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce",
+            "base_commit": "fa0ef516108e89fee7754ee335142691c482cc8f",
+            "base_tree": "3132bc7b9b8ce96bebe6a9b27492db72aac8ca06",
+            "native_commit": "4d30de6a2f8bfb4a3f288f043bd4c85cb40a7bb5",
+            "native_tree": "f971253338f84b7161a8ab832eeb92d3d283faba"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/oellm-eval/composition-labels.patch",
+      "sha256": "639a4ca64d116d697653f0c59f800865aca35725166e07e7b9774610cfca56bc",
+      "bytes": 11346,
+      "owner_repository": "OpenEuroLLM/oellm-eval",
+      "kind": "patch",
+      "role": "native_overlay",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/oellm-eval/COMPOSITION_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "2cd94b6903d170261bad095c448bcf720e9ca36e70f8efe568da37b78004193c",
+          "declared_hash_value": "639a4ca64d116d697653f0c59f800865aca35725166e07e7b9774610cfca56bc",
+          "declared_revisions": {
+            "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce",
+            "base_commit": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+            "base_tree": "a84aae5b5926d9a37b5ff76de89d5877186cc8f6",
+            "native_commit": "fa0ef516108e89fee7754ee335142691c482cc8f",
+            "native_tree": "3132bc7b9b8ce96bebe6a9b27492db72aac8ca06"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/oellm-eval/ifbench-parity.patch",
+      "sha256": "695cd8f5d60207adf7d33c6a35d42b9364df8bbf995c06fe5c4c058606bbabb2",
+      "bytes": 11761,
+      "owner_repository": "OpenEuroLLM/oellm-eval",
+      "kind": "patch",
+      "role": "native_overlay",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/oellm-eval/IFBENCH_PARITY_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "3e6a5577c0c65086731600cfd69bac1804605dc9086258d9476c50fdf87d9ab9",
+          "declared_hash_value": "695cd8f5d60207adf7d33c6a35d42b9364df8bbf995c06fe5c4c058606bbabb2",
+          "declared_revisions": {
+            "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce",
+            "base_commit": "4d30de6a2f8bfb4a3f288f043bd4c85cb40a7bb5",
+            "base_tree": "f971253338f84b7161a8ab832eeb92d3d283faba",
+            "native_commit": "c0a438a2c0d14a8eb4cf0ecd99d49169a93c4512",
+            "native_tree": "48e9ecdbec295a0ade2e9c98723f388120b51e33"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/oellm-eval/judgearena.patch",
+      "sha256": "3ccda7c6a4e0d611f1758d89206c248362fc33dafccb0f1042809f8a3f589011",
+      "bytes": 104677,
+      "owner_repository": "OpenEuroLLM/oellm-eval",
+      "kind": "patch",
+      "role": "native_overlay",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/oellm-eval/JUDGEARENA_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "459d9bc38dab7de177f72974fa107409723745284e85bbb73e40c1446e4086b8",
+          "declared_hash_value": "3ccda7c6a4e0d611f1758d89206c248362fc33dafccb0f1042809f8a3f589011",
+          "declared_revisions": {
+            "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce",
+            "base_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+            "base_tree": "1e6d9b67e5faa8f7c2e53b3798c795f16916c519",
+            "native_commit": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+            "native_tree": "a84aae5b5926d9a37b5ff76de89d5877186cc8f6"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/oellm-eval/lcb-prepare.patch",
+      "sha256": "4b18a0dce4505c27ed8d6d52c6f56f8d2beec7733393c490684e17bbd1909564",
+      "bytes": 44709,
+      "owner_repository": "OpenEuroLLM/oellm-eval",
+      "kind": "patch",
+      "role": "native_overlay",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/oellm-eval/LCB_PREPARE_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "5322f09021e9bcb2c57de660704778948daa142cea37b461c366aa95663addb8",
+          "declared_hash_value": "4b18a0dce4505c27ed8d6d52c6f56f8d2beec7733393c490684e17bbd1909564",
+          "declared_revisions": {
+            "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce",
+            "base_commit": "d7ac7e819c682b77e11505b1447c5d4971144e6b",
+            "base_tree": "1bd293440e922fc9c15b2abc219befb1ffb6ff7b",
+            "native_commit": "de5397e3b90c57a5f6173276b610913cd8a0d8de",
+            "native_tree": "41d900eca7d505ebeb9940e8b465c999d99c212f"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/oellm-eval/resident-weights.patch",
+      "sha256": "96aa81c98dd096c3b95179a5bcae8c7bd70d885fc698ed29cee4f57f3db3d76f",
+      "bytes": 167333,
+      "owner_repository": "OpenEuroLLM/oellm-eval",
+      "kind": "patch",
+      "role": "native_overlay",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/oellm-eval/RESIDENT_WEIGHTS_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "1663480aab069e2f7c24c5dcd71495bb43bdaafc7185f3c6666e5c037ffb0692",
+          "declared_hash_value": "96aa81c98dd096c3b95179a5bcae8c7bd70d885fc698ed29cee4f57f3db3d76f",
+          "declared_revisions": {
+            "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce",
+            "base_commit": "a9ddeebe5b03e104ace2aa57274496280d614040",
+            "base_tree": "e080b325e5f009a423be6e2e06807d3e0762b627",
+            "native_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+            "native_tree": "1e6d9b67e5faa8f7c2e53b3798c795f16916c519"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/oellm-eval/retention-timeout.patch",
+      "sha256": "b891527c862ba0be105b7b10aeb004d8971603a6b38cac695bf3445c737b6418",
+      "bytes": 4768,
+      "owner_repository": "OpenEuroLLM/oellm-eval",
+      "kind": "patch",
+      "role": "native_overlay",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/oellm-eval/RETENTION_TIMEOUT_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "53a255c62ad6ec7477bf6b2e48020185f1a50be8b0fef754fd00fb7cb3d9267e",
+          "declared_hash_value": "b891527c862ba0be105b7b10aeb004d8971603a6b38cac695bf3445c737b6418",
+          "declared_revisions": {
+            "base_commit": "f4efa25c0f89b2f7f21e56ff200d9aeb7759dc79",
+            "base_tree": "d0772ccafe5711c78230e0f831f76db99c79e52b",
+            "native_commit": "a9ddeebe5b03e104ace2aa57274496280d614040",
+            "native_tree": "e080b325e5f009a423be6e2e06807d3e0762b627"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/oellm-eval/taskboard.patch",
+      "sha256": "3b89c6c0bafac0f0c95d3a2ccf31bd4b1c428f6b9f983cec57474d0f5eb55e4c",
+      "bytes": 798333,
+      "owner_repository": "OpenEuroLLM/oellm-eval",
+      "kind": "patch",
+      "role": "native_overlay",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/oellm-eval/upstream.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "35bfa4405945f5d5007c368271287eb482ffe2c2411eb6732cd0172e371dbe3a",
+          "declared_hash_value": "3b89c6c0bafac0f0c95d3a2ccf31bd4b1c428f6b9f983cec57474d0f5eb55e4c",
+          "declared_revisions": {
+            "integration_commit": "f4efa25c0f89b2f7f21e56ff200d9aeb7759dc79",
+            "integration_tree": "d0772ccafe5711c78230e0f831f76db99c79e52b",
+            "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/HF_TRANSFORMERS_BACKEND.patch",
+      "sha256": "733af654db39c2809c69ed961c661a9a35faae9fd6aec14bdaca77f472920069",
+      "bytes": 35612,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "diagnostic",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/HF_TRANSFORMERS_PIN.json",
+          "json_pointer": "/backend/patch_sha256",
+          "document_sha256": "7c3db11507d4ff82abf039606d4c0f6a449941ba3f3cbd387edc3a3f7a24895a",
+          "declared_hash_value": "733af654db39c2809c69ed961c661a9a35faae9fd6aec14bdaca77f472920069",
+          "declared_revisions": {
+            "base": "0eab9a2a27e1095954e8665d32a48d94486c0533",
+            "commit": "6cabb25503b30ca366d4cbfd502587c7966b4c98",
+            "tree": "22b682614220adc3f4dde20edc00bbabc2226fb7"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/HF_TRANSFORMERS_SCORER.patch",
+      "sha256": "d99c9ca8b71d12741fcebc25b6801b250133fde93ff9b6d5a67babd09aa158b7",
+      "bytes": 8635,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "diagnostic",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/HF_TRANSFORMERS_PIN.json",
+          "json_pointer": "/scorer/patch_sha256",
+          "document_sha256": "7c3db11507d4ff82abf039606d4c0f6a449941ba3f3cbd387edc3a3f7a24895a",
+          "declared_hash_value": "d99c9ca8b71d12741fcebc25b6801b250133fde93ff9b6d5a67babd09aa158b7",
+          "declared_revisions": {
+            "base": "242b8cb202e198cd39e5948c90b0fb9ebbbfa364",
+            "commit": "f39886c93dc3cc2c9b7f6b989d1ac03a6f0ae081",
+            "tree": "d661cfbac0ddd29976d8acb19f89836ecff7c965"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/HF_TRANSFORMERS_TOKENIZER.patch",
+      "sha256": "fc43cc7989e4b04b0a013196d682c3b888f34937c97b73e128957490d1f6ab8c",
+      "bytes": 11990,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "diagnostic",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/HF_TRANSFORMERS_PIN.json",
+          "json_pointer": "/validation/full_tp1/additional_source/patch_sha256",
+          "document_sha256": "7c3db11507d4ff82abf039606d4c0f6a449941ba3f3cbd387edc3a3f7a24895a",
+          "declared_hash_value": "fc43cc7989e4b04b0a013196d682c3b888f34937c97b73e128957490d1f6ab8c",
+          "declared_revisions": {
+            "base": "6cabb25503b30ca366d4cbfd502587c7966b4c98",
+            "commit": "b277914b9ba20e2e7fb7457fcba6843a22be6a77",
+            "tree": "0086fdae2f64e97dc7b130db4755f15b51fbeb19"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/ORDINARY_RL_OBSERVATION.patch",
+      "sha256": "3e6e448e3d897183549ffa7a6f184c9c46261f847b3f96dff2d2a88c25d7abb8",
+      "bytes": 59362,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "diagnostic",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/ORDINARY_RL_OBSERVATION_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "9f95c0d25264891d557a56a26286473f8738a01f4d49d81b1216d9c2b908ef70",
+          "declared_hash_value": "3e6e448e3d897183549ffa7a6f184c9c46261f847b3f96dff2d2a88c25d7abb8",
+          "declared_revisions": {
+            "base": "b277914b9ba20e2e7fb7457fcba6843a22be6a77",
+            "commit": "3b3409321a333250917f8cd68130ea2153441829",
+            "tree": "db8c20fda2f781904e29fc0ec1b74c1fab3affe3"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/async-reload-smoke.patch",
+      "sha256": "adfee6d956e15af4465668fbb999fdc8cff934ab71fdba9ff77cc27963bd1d8b",
+      "bytes": 22286,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "diagnostic",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/ASYNC_RELOAD_SMOKE_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "2fda5f51bc195b9146487875d8b291b134f46d2786efe31827bffe83d2915472",
+          "declared_hash_value": "adfee6d956e15af4465668fbb999fdc8cff934ab71fdba9ff77cc27963bd1d8b",
+          "declared_revisions": {
+            "native_base": "c6fd7af920b6eb73fbff6964b82cb5d850f11ce1",
+            "native_commit": "52cf4a9fb52ecb5f496fc538a83c0d0fe6940c17",
+            "native_tree": "b9bb128723106ff9eee9dc621d8c0c7914f48635"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/attention-operand.patch",
+      "sha256": "4b7ddcc1e4f6d1aca74763b87ab61022d03d679872b985325d2884a3dd28191e",
+      "bytes": 77854,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "diagnostic",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/ATTENTION_OPERAND_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "cbd8ef0d2e35378d86be699e29550527a6e12b2f1405ccf5c41b0c424f5174d0",
+          "declared_hash_value": "4b7ddcc1e4f6d1aca74763b87ab61022d03d679872b985325d2884a3dd28191e",
+          "declared_revisions": {
+            "native_base": "b277914b9ba20e2e7fb7457fcba6843a22be6a77",
+            "native_commit": "b54dc46ecce4f21df11403902625b050d36de60e",
+            "native_tree": "e4ca502a2bec7d30dcfc15353132dae8c6d3f56e"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/checkpoint-audit.patch",
+      "sha256": "1248822862e4664e3219761f62b2c3676d6dfc5e7e00aa50c37be7b9d1196ca6",
+      "bytes": 56205,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "native_observation_capability",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/CHECKPOINT_AUDIT_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "cfa160bfd711285ca1d78497bf0c417795b9bf6ee71e6e89103a00673fc058ee",
+          "declared_hash_value": "1248822862e4664e3219761f62b2c3676d6dfc5e7e00aa50c37be7b9d1196ca6",
+          "declared_revisions": {
+            "base_commit": "1d524660653065775b007bae53f09e24196da7c5",
+            "native_commit": "bdee993aa7a6c6e15c01f64f95d2894ffa4e1218",
+            "native_tree": "5ac10e148fa89e99087b55cb143773bdeee43b84"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/combined-preparation.patch",
+      "sha256": "643f5b1bd8b249564ba7150b6312c418164c84c0b2142412c136bb7831e23a0c",
+      "bytes": 18077,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "native_overlay",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/COMBINED_PREPARATION_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "bf5bdd0da4362b5e5ab9a3cf4bc427455b104349c4dfa21a4673f67a73accd0a",
+          "declared_hash_value": "sha256:643f5b1bd8b249564ba7150b6312c418164c84c0b2142412c136bb7831e23a0c",
+          "declared_revisions": {
+            "native_base": "0e9771449a2c2c19342dc4d684cb95e122e55310",
+            "native_commit": "7e601714320fd603cb86aa33b800d373542671f7",
+            "native_tree": "1ab4e876b1bbc1ac7d666c408b64b657b722eeb1"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/component-preparation.patch",
+      "sha256": "2cf191151a2e3e721ca3a334ff59f698834a545c42e39de6b1aba4cfbdb5ecec",
+      "bytes": 37749,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "overlay_in_later_cumulative_snapshot",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/upstream.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "55a04ae233886374251d5dd337dac737bcde3a6358c0d62d2afa6db1067ff515",
+          "declared_hash_value": "2cf191151a2e3e721ca3a334ff59f698834a545c42e39de6b1aba4cfbdb5ecec",
+          "declared_revisions": {
+            "base_revision": "bd555379e81a793870e87e2dfaff4bba43da90fc",
+            "local_integration_revision": "835192aaa92bed1fd12a5a85c902aafe34b6d4ae"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/diagnostic-supervision.patch",
+      "sha256": "04fdccb6c2b3af6c2e2361fc4cc106eb4e1a3a630763fb3f6f020bc44697aba7",
+      "bytes": 39654,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "diagnostic",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/DIAGNOSTIC_SUPERVISION_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "dc8868442e44f39e9b89ed2d459340c3fe757a70576c404aae6e963e8be515b5",
+          "declared_hash_value": "04fdccb6c2b3af6c2e2361fc4cc106eb4e1a3a630763fb3f6f020bc44697aba7",
+          "declared_revisions": {
+            "base_commit": "bdee993aa7a6c6e15c01f64f95d2894ffa4e1218",
+            "native_commit": "7aab081953d890c883f6b1ce8321d9898405733e",
+            "native_tree": "37357cddfc5bfceed070f17749f2fd354e5d476c"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/dispatch-smoke.patch",
+      "sha256": "6fc5dadda147dd8f64f16d494930d8d610990415a7a9311f83be3d50cd94d8ca",
+      "bytes": 11648,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "diagnostic",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/DISPATCH_SMOKE_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "f72e689cc72c09b2efe27ca5d2a49188e3137fb07cfc3f91c6186ed7f29eb8b0",
+          "declared_hash_value": "6fc5dadda147dd8f64f16d494930d8d610990415a7a9311f83be3d50cd94d8ca",
+          "declared_revisions": {
+            "native_base": "ad8fc4fa967623a112aa60e39233a9b24bfb542e",
+            "native_commit": "8ff5f833d5f24eafc9a1463889097304b49d9b1c",
+            "native_tree": "bcfb5f1d8b0aa13f48d02e3c051470426e335cd2"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/distillation.patch",
+      "sha256": "dda76a63844fcdaeab4782babcda5b7186e4b7158fd4700f7c5db7b350d97a30",
+      "bytes": 32780,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "overlay_in_later_cumulative_snapshot",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/distillation-upstream.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "1d8d724712af9296a397becb23d5e22c595829c44cbd194270d2a6e32ebcac64",
+          "declared_hash_value": "dda76a63844fcdaeab4782babcda5b7186e4b7158fd4700f7c5db7b350d97a30",
+          "declared_revisions": {
+            "base_revision": "835192aaa92bed1fd12a5a85c902aafe34b6d4ae",
+            "base_tree": "8840f0d30eb29fee268da43b30af05ffc0c9b42b",
+            "local_integration_revision": "a77e8bf36b8ffc0e3b55849eb1fbea8f03ab902c"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/exact-sampler-readback.patch",
+      "sha256": "5f99d7c83e0a91d0f84f66ce1d33f69a1bc59358a8839ec331b6bbaf9e8b297b",
+      "bytes": 42509,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "diagnostic",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/EXACT_SAMPLER_READBACK_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "c2182bd0e2a7426273d5cdbe31d88699257296c996601e0a6ef27c60c77fbd89",
+          "declared_hash_value": "5f99d7c83e0a91d0f84f66ce1d33f69a1bc59358a8839ec331b6bbaf9e8b297b",
+          "declared_revisions": {
+            "base_commit": "c577fb06499fc5accf87606d2cfdc8f7b49cda55",
+            "native_commit": "6d3c9f2586736d3355267925fc67e3e15d0180cd",
+            "native_tree": "9b29b70f5c3c69900ce62cd52824ab9c12bf386e"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/final-sampler-readback.patch",
+      "sha256": "d61656ea105573bd9fde341e8db13edfcf9faef55b1df586d58868fb8214824e",
+      "bytes": 44542,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "diagnostic",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/FINAL_SAMPLER_READBACK_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "6dcd664490688c313cbbf018e307c34bfe845ef7aa80d76d2f242eaa03633dac",
+          "declared_hash_value": "d61656ea105573bd9fde341e8db13edfcf9faef55b1df586d58868fb8214824e",
+          "declared_revisions": {
+            "base_commit": "6d3c9f2586736d3355267925fc67e3e15d0180cd",
+            "native_commit": "2198155f5e3e4fb9a28d822bcbfa19f8ac834304",
+            "native_tree": "6d57be7c615ead9509e92ca3d51ba8d64ac0da20"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/fp32-head.patch",
+      "sha256": "c43284534681914e3e9bf38e5c96f6a1b613ef0269287b358319c7132ea042bf",
+      "bytes": 34045,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "diagnostic",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/FP32_HEAD_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "14db0ded4c6aa8277fc0198f924e206ccadced059431e197e0cad2db4232f949",
+          "declared_hash_value": "sha256:c43284534681914e3e9bf38e5c96f6a1b613ef0269287b358319c7132ea042bf",
+          "declared_revisions": {
+            "native_base": "0e9771449a2c2c19342dc4d684cb95e122e55310",
+            "native_commit": "c6fd7af920b6eb73fbff6964b82cb5d850f11ce1",
+            "native_tree": "c75492f91c4e39cf025ab433bf8d92e10492159c"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/fp32-reference.patch",
+      "sha256": "6f4fc40ff600be9fba2f0461f2df02b886b37c9893014ed7213e212c5c51d9bf",
+      "bytes": 108561,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "diagnostic",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/FP32_REFERENCE_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "47c5b43d45d06de9b7f9f3d4b69e64b278d696faa15a95bcbf13ab726f55c59c",
+          "declared_hash_value": "6f4fc40ff600be9fba2f0461f2df02b886b37c9893014ed7213e212c5c51d9bf",
+          "declared_revisions": {
+            "base_commit": "7aab081953d890c883f6b1ce8321d9898405733e",
+            "native_commit": "c577fb06499fc5accf87606d2cfdc8f7b49cda55",
+            "native_tree": "f61a45f87dd622f10a659bb8e65846c41a36408e"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/hf-qwen3-norm.patch",
+      "sha256": "6a37abc8576366b5527c3d581bc0eb8fd7659d136622f794ea5375a55c29546b",
+      "bytes": 19907,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "diagnostic",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/HF_QWEN3_NORM_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "76ad2cb8bf62d03197b7ab6595429ed6b21328ea864cb828d332fcf74918d584",
+          "declared_hash_value": "6a37abc8576366b5527c3d581bc0eb8fd7659d136622f794ea5375a55c29546b",
+          "declared_revisions": {
+            "native_base": "0289f72d0cea7899df10bd2a0072e97d872410d4",
+            "native_commit": "0eab9a2a27e1095954e8665d32a48d94486c0533",
+            "native_tree": "b1498981b943775cda422e9279e6d3ac65e12ba8"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/hidden-diagnostics.patch",
+      "sha256": "3cc1ac3cf5c0f5412d6b663e3f0eb4e3fbdca1b835691c7abb8e457317d2272a",
+      "bytes": 81945,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "diagnostic",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/HIDDEN_DIAGNOSTICS_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "e6aa8a0d4c67f1e8e86022e91d61725f12008a829e6de039c6541b86993ea887",
+          "declared_hash_value": "3cc1ac3cf5c0f5412d6b663e3f0eb4e3fbdca1b835691c7abb8e457317d2272a",
+          "declared_revisions": {
+            "native_base": "52cf4a9fb52ecb5f496fc538a83c0d0fe6940c17",
+            "native_commit": "242b8cb202e198cd39e5948c90b0fb9ebbbfa364",
+            "native_tree": "8b324d5ba77667bdf4d12814a6db8d2812d873c7"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/hidden-observer.patch",
+      "sha256": "5306e1cc5be93ea063acbc2107c558bb7447260f1967deada01a4d91e607d8ae",
+      "bytes": 49871,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "diagnostic",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/HIDDEN_OBSERVER_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "52d928baf8bc10be0402414aa0b7f9d95ec01a43f81d9b4548818f6195444577",
+          "declared_hash_value": "5306e1cc5be93ea063acbc2107c558bb7447260f1967deada01a4d91e607d8ae",
+          "declared_revisions": {
+            "native_base": "c6fd7af920b6eb73fbff6964b82cb5d850f11ce1",
+            "native_commit": "0289f72d0cea7899df10bd2a0072e97d872410d4",
+            "native_tree": "218424d8324b4ec2e813da3202bb9d0fa1983fc5"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/matched-attention-core.patch",
+      "sha256": "a2056833894c16e9941563ba88e93ea004c43b0107fd21416241bee3cb3b81d6",
+      "bytes": 38842,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "diagnostic",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/MATCHED_ATTENTION_CORE_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "4a0fb4cbf04ababa0c434c6627acd13e1c8f420c82e7b33376b7faaffa5407c1",
+          "declared_hash_value": "a2056833894c16e9941563ba88e93ea004c43b0107fd21416241bee3cb3b81d6",
+          "declared_revisions": {
+            "native_base": "df06bf89cfdeb85494761312a837ff87f03c76fa",
+            "native_commit": "e4f562a7514d77dc5f4e527656df5ae712d35583",
+            "native_tree": "b8adeab45972cc395bc3f84f0d7567a06c842892"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/matched-attention-driver.patch",
+      "sha256": "191b98ffd178e5fa8726702983e8b19ff0c7917a15e84b9183c0c431372ef641",
+      "bytes": 208526,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "diagnostic",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/MATCHED_ATTENTION_DRIVER_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "a84d65257d7e27237d021e715ba81793719a386d535a094661c80a0375baaa3e",
+          "declared_hash_value": "191b98ffd178e5fa8726702983e8b19ff0c7917a15e84b9183c0c431372ef641",
+          "declared_revisions": {
+            "native_base": "e4f562a7514d77dc5f4e527656df5ae712d35583",
+            "native_commit": "c878cce3222f0640596a063d268b28286d7c7b81",
+            "native_tree": "c8c067548c44f45730d21f960911079334f00e04"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/matched-rpc-fix.patch",
+      "sha256": "45e5da47f9f41fa53608100329e160fe3b78c0bffba9bb921f2c06491ccaf31c",
+      "bytes": 7848,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "diagnostic",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/MATCHED_RPC_FIX_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "4e390db33e43098ef6a82ad7a657de55aabe4496090f9f3a05b23b5a13e491a8",
+          "declared_hash_value": "45e5da47f9f41fa53608100329e160fe3b78c0bffba9bb921f2c06491ccaf31c",
+          "declared_revisions": {
+            "native_base": "c878cce3222f0640596a063d268b28286d7c7b81",
+            "native_commit": "9cbb5eea2a33ca975a4b6d0e20e5b03b3ad71f9b",
+            "native_tree": "9327b62d30738cf7a466502779f33e1c8d7cdb37"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/prepared-run-completion.patch",
+      "sha256": "39abd8a2f98a1f15f29f512e51855c5389ff55f4965a1f4c3baede42c3530c19",
+      "bytes": 69329,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "native_overlay",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/PREPARED_RUN_PIN.json",
+          "json_pointer": "/patch/sha256",
+          "document_sha256": "c3154a48bf992da8e97e811fc1026194230f6f2131fc60af917637464fb07dae",
+          "declared_hash_value": "39abd8a2f98a1f15f29f512e51855c5389ff55f4965a1f4c3baede42c3530c19",
+          "declared_revisions": {
+            "base_commit": "2198155f5e3e4fb9a28d822bcbfa19f8ac834304",
+            "native_commit": "e17d962d3cbc5c0ddb789415fb3b93dae160540c",
+            "native_tree": "613429910d0abc5532ad57c0b06b8772a29c69dc"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/prepared-runtime.patch",
+      "sha256": "8b4b322a0cda37fe2987c6226742e68b4f3e0a99df543c7edd9b1a05c2fcb54f",
+      "bytes": 434633,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "cumulative_snapshot",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/PREPARED_RUNTIME_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "85530d3763e52e85a4895d5188400e2e6e6bc5c6966837a58f3934284dea5cd9",
+          "declared_hash_value": "8b4b322a0cda37fe2987c6226742e68b4f3e0a99df543c7edd9b1a05c2fcb54f",
+          "declared_revisions": {
+            "native_base": "bd555379e81a793870e87e2dfaff4bba43da90fc",
+            "native_commit": "df06bf89cfdeb85494761312a837ff87f03c76fa",
+            "native_tree": "da5c2679fbc0d0d924f7986f6ef00c888904c9b9"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/request-consistency-app-hook.patch",
+      "sha256": "a7bbb03edda71014ae9c3ebe9f269c7f51f288d1b3630b8b17ff277da06ae15c",
+      "bytes": 8443,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "opt_in_protocol_and_integration_fixes",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/REQUEST_CONSISTENCY_APP_FIX_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "680c738045325b6fd8cb8949c4efa017a8104a2966d730bcac87fd8958e3269a",
+          "declared_hash_value": "a7bbb03edda71014ae9c3ebe9f269c7f51f288d1b3630b8b17ff277da06ae15c",
+          "declared_revisions": {
+            "base_commit": "d09e3f0b34f504327f93b6d98423de1dd0fed720",
+            "native_commit": "83f469e18859949ed3fa683c8a71b2140176d0eb",
+            "native_tree": "dc2ebbf5ebba36a370760e80b400e1dd643242dc"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/request-consistency-poison.patch",
+      "sha256": "eb565727aee195d630a3519d20c33a501a8eb46942ec1f7c4b1a53d3da50472e",
+      "bytes": 31350,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "opt_in_protocol_and_integration_fixes",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/REQUEST_CONSISTENCY_POISON_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "f10537d5d473f94b078a8cbe56a2f33ec7d3594ae6e80ac059b9cdb5623c1b58",
+          "declared_hash_value": "eb565727aee195d630a3519d20c33a501a8eb46942ec1f7c4b1a53d3da50472e",
+          "declared_revisions": {
+            "base_commit": "d93107566d22facd7e112789ed70987c37bef8d1",
+            "native_commit": "1d524660653065775b007bae53f09e24196da7c5",
+            "native_tree": "02a5e074ecb303fedb958cdb911837d2d65cf08d"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/request-consistency-shutdown.patch",
+      "sha256": "9f87957e7274b940c11dcfad41ac25602a84df1d6672cda1b8e5da3603c2087d",
+      "bytes": 82634,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "opt_in_protocol_and_integration_fixes",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/REQUEST_CONSISTENCY_SHUTDOWN_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "4c4dafdcfaade6004e22d034c446b3dea76f9963955ca2c29e99da04ae997846",
+          "declared_hash_value": "9f87957e7274b940c11dcfad41ac25602a84df1d6672cda1b8e5da3603c2087d",
+          "declared_revisions": {
+            "base_commit": "83f469e18859949ed3fa683c8a71b2140176d0eb",
+            "native_commit": "d93107566d22facd7e112789ed70987c37bef8d1",
+            "native_tree": "74753d6a8b9b282fa6f058bdd6bac6149c901e23"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/request-consistency.patch",
+      "sha256": "c2766a965a6a8de2c36e3f01a438932d3f80a18864b1bbec32b6eed38bab7786",
+      "bytes": 124037,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "opt_in_protocol_and_integration_fixes",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/REQUEST_CONSISTENCY_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "255afd19503240b7dfb8cc777858c3f792b7fd50f0556b34367d35579dbd3b37",
+          "declared_hash_value": "c2766a965a6a8de2c36e3f01a438932d3f80a18864b1bbec32b6eed38bab7786",
+          "declared_revisions": {
+            "native_base": "9cbb5eea2a33ca975a4b6d0e20e5b03b3ad71f9b",
+            "native_commit": "d09e3f0b34f504327f93b6d98423de1dd0fed720",
+            "native_tree": "db181ffd04bf8377c5f709a5c4a8c49dce256ea7"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/shared-digest-candidate.patch",
+      "sha256": "378bb7a733999a4a2d727f3bb0a8a279a982f25ef6f425cdab0fed7611e4765f",
+      "bytes": 6834,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "inactive_performance_candidate",
+      "retirement_policy": "diagnostic",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/SHARED_DIGEST_CANDIDATE_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "85b702e35adec73eed4a16e48ceffc097f82c7fa27811b6e6843499133f24e97",
+          "declared_hash_value": "378bb7a733999a4a2d727f3bb0a8a279a982f25ef6f425cdab0fed7611e4765f",
+          "declared_revisions": {
+            "base_commit": "2198155f5e3e4fb9a28d822bcbfa19f8ac834304",
+            "base_tree": "6d57be7c615ead9509e92ca3d51ba8d64ac0da20",
+            "native_commit": "57b5f048adf8bb3095e8194108df8a01fb9bf4ef",
+            "native_tree": "bbcb39f673cabc17775ac1aaedd9658a921311f3"
+          }
+        }
+      ]
+    },
+    {
+      "path": "integrations/prime-rl/tokenizer-preservation.patch",
+      "sha256": "24db5e027f0b080baa96757fb8676bddc696085122ebeef95dd9aa944a8a31f5",
+      "bytes": 11963,
+      "owner_repository": "LumiOpen/prime-rl",
+      "kind": "patch",
+      "role": "overlay_in_later_cumulative_snapshot",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "integrations/prime-rl/TOKENIZER_PRESERVATION_PIN.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "8e1a8f937d0bcef4720cdb869fb4da07a8982e400f6c788c3415fe73490bf9c4",
+          "declared_hash_value": "24db5e027f0b080baa96757fb8676bddc696085122ebeef95dd9aa944a8a31f5",
+          "declared_revisions": {
+            "native_base": "0eab9a2a27e1095954e8665d32a48d94486c0533",
+            "native_commit": "ad8fc4fa967623a112aa60e39233a9b24bfb542e",
+            "native_tree": "3eedaa2f0970b1500774a13decd21d8f6e61a86e"
+          }
+        }
+      ]
+    },
+    {
+      "path": "qualification/megatron/bridge-optional-modelopt.patch",
+      "sha256": "2b7256c102f88f5e628df10e91765e84714c5e176097b5758c8a29866ce290f5",
+      "bytes": 1005,
+      "owner_repository": "NVIDIA-NeMo/Megatron-Bridge",
+      "kind": "patch",
+      "role": "compatibility_overlay",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "qualification/megatron/lumi-training-runtime-preflight-20261218.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "75e80ad97964b2f03bc157095e40b5473a027556fba77767400b1c3f6165f6ad",
+          "declared_hash_value": "2b7256c102f88f5e628df10e91765e84714c5e176097b5758c8a29866ce290f5"
+        },
+        {
+          "file": "qualification/megatron/provenance.json",
+          "json_pointer": "/bridge_readback_patch/patch_sha256",
+          "document_sha256": "73301415e3cad2dc7ed82423e49e08cfbe55e7aa61e1fbdc3b06aa211be42b36",
+          "declared_hash_value": "2b7256c102f88f5e628df10e91765e84714c5e176097b5758c8a29866ce290f5"
+        }
+      ]
+    },
+    {
+      "path": "qualification/megatron/generation-mask.patch",
+      "sha256": "cefcf28b10b351fbe41f9a12bc720a7ee72f9744bf5c4e7b2caae8ce3fef00da",
+      "bytes": 1127,
+      "owner_repository": "NVIDIA/Megatron-LM",
+      "kind": "patch",
+      "role": "scientific_input_capability",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "qualification/megatron/cpu-mask-conformance-20261218.json",
+          "json_pointer": "/source_sha256/generation_mask_patch",
+          "document_sha256": "ba047f9265a7196e5aa7860a60fbf2d14d65bc60e12e0d853a015071b912b419",
+          "declared_hash_value": "cefcf28b10b351fbe41f9a12bc720a7ee72f9744bf5c4e7b2caae8ce3fef00da"
+        }
+      ]
+    },
+    {
+      "path": "qualification/megatron/te-bf16-fp32-wgrad.patch",
+      "sha256": "46b0f0d377c26242c7d520323d51053c83d9301bfa540f3d581168c0159159b0",
+      "bytes": 42892,
+      "owner_repository": "ROCm/TransformerEngine",
+      "kind": "patch",
+      "role": "runtime_candidate",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "qualification/megatron/native-te-candidate.json",
+          "json_pointer": "/patch_sha256",
+          "document_sha256": "ca02ac02ee98739b88d7e38232db3a117fb4470d473901647b820f57bc70a938",
+          "declared_hash_value": "46b0f0d377c26242c7d520323d51053c83d9301bfa540f3d581168c0159159b0",
+          "declared_revisions": {
+            "native_base_revision": "51e3bf61111d258927a41326939987dc86459230"
+          }
+        }
+      ]
+    },
+    {
+      "path": "qualification/native/post-training-tests.patch",
+      "sha256": "d420bbca6d703aa7bc6bcfb29df786f965b91dc5ed1c40033eb3f642aa58f70a",
+      "bytes": 31995,
+      "owner_repository": "OpenEuroLLM/post-training",
+      "kind": "patch",
+      "role": "companion_tests",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "docs/reviews/native-launch-identity-20261219.json",
+          "json_pointer": "/candidate/files/qualification~1native~1post-training-tests.patch",
+          "document_sha256": "518ea65116946a4205df3148ba05d0e6325199a19277374fefa7017d52e82ad0",
+          "declared_hash_value": "d420bbca6d703aa7bc6bcfb29df786f965b91dc5ed1c40033eb3f642aa58f70a"
+        }
+      ]
+    },
+    {
+      "path": "src/prelude_hub/integration_patches/post-training-native-handoff.patch",
+      "sha256": "64a282f9c78a4e26c8e073a353f4e8f5bf8a180e64f7549aefada4b396eef256",
+      "bytes": 57126,
+      "owner_repository": "OpenEuroLLM/post-training",
+      "kind": "patch",
+      "role": "cumulative_native_overlay",
+      "retirement_policy": "native_adoption",
+      "hash_references": [
+        {
+          "file": "docs/reviews/native-launch-identity-20261219.json",
+          "json_pointer": "/candidate/files/src~1prelude_hub~1integration_patches~1post-training-native-handoff.patch",
+          "document_sha256": "518ea65116946a4205df3148ba05d0e6325199a19277374fefa7017d52e82ad0",
+          "declared_hash_value": "64a282f9c78a4e26c8e073a353f4e8f5bf8a180e64f7549aefada4b396eef256"
+        }
+      ]
+    },
+    {
+      "path": "qualification/megatron/native_hf_export.py",
+      "sha256": "01ddfdbbfa3fe56e75cb41b73c0d531134bfcdd0b9c5e3ce3e16d355da287047",
+      "bytes": 7930,
+      "owner_repository": "NVIDIA-NeMo/Megatron-Bridge",
+      "kind": "inline_workaround",
+      "role": "inline_metadata_workaround",
+      "retirement_policy": "inline_metadata",
+      "hash_references": [],
+      "evidence": "docs/reviews/megatron-runtime-corrections-20261219.json"
+    }
+  ]
+}

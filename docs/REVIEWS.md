@@ -173,3 +173,15 @@ of all 44 retained cells passed. Two additional read-only delivery audits confir
 the tree mapping, saved test and matrix hashes, bounded sample counts, and absence
 of a migration blocker. These checks do not qualify real cluster deployments or
 authenticate external producers. Exact evidence is in [DELIVERY.json](DELIVERY.json).
+
+## 20 December: upstream ownership and resumed LUMI checks
+
+Actual Gemini 4 Neon high shaped the [upstream action plan](UPSTREAM_PLAN.md);
+[editorial decisions](reviews/upstream-action-plan-editorial-20261220.json) retain
+its scope and the initial incomplete request. The fixed patch inventory has 44
+patch files and one inline workaround with checked content pins and native owners.
+No upstream issues or PRs are announced. Independent review accepts the
+[isolated LUMI native TE matrix](../qualification/megatron/lumi-native-wgrad-matrix-20261220.json),
+while actual Opus 5.5 high and a separate audit accept the
+[LCB runtime's authored synthetic scope](reviews/lcb-synthetic-runtime-review-20261220.json).
+The latter still blocks general text, model-generated code and maintained adoption.

@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "scope": "authored synthetic local CPU implementation only; not maintained adoption, real data/model-code execution, metric or site qualification",
+  "verdict": "ACCEPT SCOPED SYNTHETIC IMPLEMENTATION",
+  "source_freeze": {
+    "sha256": "83f6aa2c11db58c379edb2210290ed0f1465326ce03f180f4e3a45ff0ed928d6",
+    "bytes": 15230
+  },
+  "author_handoff": {
+    "sha256": "1e72ecb1d40d885066aad96b2c8cb69055bf645b8812bd0dae7037896e92e27b",
+    "bytes": 6768
+  },
+  "native_image": "sha256:64cb195e322f7bb0ddb82112ab508c6a6a0631d5468cb2969970d15d4d5845da",
+  "fixture_image": "sha256:c100288e9f094db2640807a25c7be4cf5a200d9c066fb90901bad6076ac61b97",
+  "official_pin": "28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24",
+  "official_source_unchanged": true,
+  "independent_audit": {
+    "source_files": 99,
+    "retained_evidence_files": 4907,
+    "saved_image_source_files": {
+      "native": 51,
+      "fixture": 53
+    },
+    "native_fixture_modules_absent": true,
+    "both_predecessors_preserved": true,
+    "attempts": 158,
+    "launched_positive_cleanup": 156,
+    "prelaunch_refusals": 2,
+    "completed_composites_verified": 126,
+    "exact_owned_containers_cgroups_absent_and_units_inactive": true,
+    "recorded_root_observer_identities_absent": 294,
+    "observer_outer_unknown_receipts": 0,
+    "raw_synthetic_scores": {
+      "call_add": 0.5,
+      "stdio_add": 0.25,
+      "aggregate": 0.375
+    },
+    "same_raw_id_two_platforms": {
+      "questions": 2,
+      "completions": 8,
+      "aggregate": 0.5
+    },
+    "focused_independent_controls": 9,
+    "new_reviewer_unit_container_or_candidate_execution": false,
+    "author_tests": {
+      "tests": 84,
+      "modules": 11,
+      "statements": 1128,
+      "branches": 478,
+      "statement_coverage": 100,
+      "branch_coverage": 100,
+      "scope": "listed runtime/host modules; native imports stubbed in pure tests, live authored container suites separate"
+    }
+  },
+  "actual_model_review": {
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "finish_reason": "end_turn",
+    "complete": true,
+    "fresh_conversation": true,
+    "tools_enabled": false,
+    "actual_requests": 1,
+    "setup_failure_before_request_preserved": true,
+    "synthetic_wrapper_not_in_model_packet": true
+  },
+  "remaining_requirements": [
+    {
+      "id": "D1",
+      "requirement": "Narrow broad whole-payload resource text detection before any non-authored text; record trigger and clarify repair eligibility."
+    },
+    {
+      "id": "P1-P3",
+      "requirement": "Explicit versioned attribution/precedence for compile or missing-entry ambiguity, empty extraction versus truncation, and deterministic resource exhaustion."
+    },
+    {
+      "id": "P4-I1",
+      "requirement": "Before reported metrics, define repeated-attempt admission and verify carried completion identity at the aggregate boundary."
+    },
+    {
+      "id": "I2-I4",
+      "requirement": "Preserve model-review coverage limitation; maintainable operator handling for no-baseline cleanup failures and decoder-derived test counts remain future work."
+    },
+    {
+      "id": "S1",
+      "requirement": "Broader nonempty imported-helper treatment remains a scientific decision."
+    }
+  ],
+  "limits": [
+    "Trusted-workspace drift checks are not atomic snapshots or malicious same-user ABA attestation.",
+    "Per-store repair reservation is not global across copied stores.",
+    "Root timeout applies only to fixed non-forking interruptible helper; late sudo/outer timeout, uninterruptible I/O and host/daemon outage remain unknown.",
+    "RAISE-only timing pairs do not prove universal overhead, equivalence or a timeout flip.",
+    "No real v6 decoding, model-generated code, inference, maintained CLI, sites or publication."
+  ],
+  "review_artifact_pins": {
+    "final-audit.json": {
+      "sha256": "3e4094552dc071264f5ff902836479552f0881ca514885bc1618c80d6fb26384",
+      "bytes": 15892
+    },
+    "audit-details.json": {
+      "sha256": "f722ecd190fa58bccd6234eec1bfce3eb9efeb9fd6744e7b7d4f1f79e196e8c1",
+      "bytes": 892818
+    },
+    "profile-audit.json": {
+      "sha256": "c0bcdb67f8f8343c6d80b8f489bd2ec4a350d1f16ea37469e64a4d41c2a9c91a",
+      "bytes": 5264
+    },
+    "policy-audit.json": {
+      "sha256": "a3cc1382b45d35a31fa70b342ed34c4e46d201d0e0a488fdbe3399593b95b58c",
+      "bytes": 4307
+    },
+    "image-audit-native.json": {
+      "sha256": "7765ffaa75c84731c38aef055a96c3849708c427d30edffe22e06ddb1625d401",
+      "bytes": 28737
+    },
+    "image-audit-fixture.json": {
+      "sha256": "aad083f0471dc610c4b69dad2c5ef673ac1a6a755c6eb71182b11e396605f354",
+      "bytes": 30800
+    },
+    "decode-frame-integrity-02/result.json": {
+      "sha256": "3caedd8245a75d5b7f027a012a78eb961daf272d30d254a2b42eb5a97c4d765a",
+      "bytes": 4115
+    },
+    "launch-controls-01/result.json": {
+      "sha256": "3f463fd6507b6fe339eef0c8244c520fc11d6aa24e962faeb5c86093085c58b2",
+      "bytes": 3317
+    },
+    "repair-controls-01/result.json": {
+      "sha256": "26dbd0b09b7dce58814330baeb121fd0da30943a7eb7b9bae1cb4d82eaaa5ddc",
+      "bytes": 2611
+    },
+    "finding-dispositions.json": {
+      "sha256": "2712db038515d52fc45c36234f9f37418968e16a1efa9b3c8f916a8b6fd86081",
+      "bytes": 8735
+    },
+    "opus-finding-verification.json": {
+      "sha256": "6e7351cd5cdc3e6b17ea58604d027bb1146c87a19c7c1146e76cf64981e40c2f",
+      "bytes": 1408
+    },
+    "opus-implementation-01/setup-failure.json": {
+      "sha256": "378b3c735b85e9f82d9722776199354607a92c898bb2bd15f52910bac01c7ebd",
+      "bytes": 261
+    },
+    "opus-implementation-02/receipt.json": {
+      "sha256": "38ea422e850b69fe1eb836909f7040dead0bdacffd8c3156fc36172f5947de36",
+      "bytes": 8423
+    },
+    "opus-implementation-02/review.md": {
+      "sha256": "5d32a639c023f369eccf55a82547f4768b790f850b35e79391d3c39bef21260d",
+      "bytes": 9102
+    },
+    "post-review-integrity.json": {
+      "sha256": "091fa0c0badeb87f6eecf3698b8cf4fbdbebed87fca29df0c802dcdd6986b65b",
+      "bytes": 469
+    }
+  },
+  "source_and_evidence_unchanged_after_review": true
+}

@@ -41,4 +41,4 @@ An earlier trained-checkpoint export also failed because embedding-sharing metad
 - **Control procedure and audit commands:** [MATCHED_CONTROL.md](MATCHED_CONTROL.md)
 - **Trained-checkpoint readback workflow:** [TRAINED_READBACK.md](TRAINED_READBACK.md)
 - **Detailed evidence ledger:** [tensorwave-training-control-20261219.json](tensorwave-training-control-20261219.json)
-- **Historical LUMI runs (separate, paused):** [RESULTS.md](RESULTS.md) and [AUDIT.md](AUDIT.md)
+- **Historical LUMI runs (separate; testing resumed 20 December):** [RESULTS.md](RESULTS.md) and [AUDIT.md](AUDIT.md)

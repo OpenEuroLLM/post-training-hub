@@ -1,5 +1,14 @@
 # Isolating the native weight-gradient failure
 
+**20 December update:** The reviewed opt-in TE fallback now passes the actual
+LUMI dispatch matrix: four projection shapes, rank-2/rank-3 activations and
+default/non-default streams, with 48 overwrite/accumulation checks. Independent
+review verifies the loaded helper, extension and library pins, exact dispatch
+counts, closed handles, and clean Slurm exit
+([evidence](lumi-native-wgrad-matrix-20261220.json)). This qualifies the isolated
+synthetic operation only; full-model backward, gradient agreement and performance
+remain separate gates. The original failures below remain retained.
+
 The first native training backward fails in TE's MLP down-projection GEMM.
 The [retained failure](lumi-native-training-failure-20261218.json) identifies
 BF16 inputs `[512,1,12288]` and `[512,4096]`, NT layout, FP32 output

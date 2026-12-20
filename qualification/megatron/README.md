@@ -26,6 +26,6 @@ TRL is the current SFT stack for the released 9.09B Prelude checkpoint. This dir
 - [REVIEW.md](REVIEW.md) — independent review notes
 - [provenance.json](provenance.json) — baseline versions and artifact hashes
 
-### Historical LUMI records (paused)
+### LUMI records
 
-LUMI work is strictly paused and kept separate from the TensorWave runs above. Earlier 8-GCD LUMI runs finished a 4-update TRL control while native Megatron hit a ROCm/TE `hipBLASLt` backward GEMM error. Those historical outcomes and environment notes are preserved in [RESULTS.md](RESULTS.md), [AUDIT.md](AUDIT.md), and [RUNTIME.md](RUNTIME.md).
+LUMI testing resumed on 20 December and remains separate from the TensorWave runs above. Earlier 8-GCD LUMI runs finished a 4-update TRL control while native Megatron hit a ROCm/TE `hipBLASLt` backward GEMM error. Those historical outcomes and environment notes are preserved in [RESULTS.md](RESULTS.md), [AUDIT.md](AUDIT.md), and [RUNTIME.md](RUNTIME.md).

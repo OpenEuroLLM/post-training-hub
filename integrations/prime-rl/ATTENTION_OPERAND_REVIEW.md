@@ -2,7 +2,7 @@
 
 Opus 5.5 high found no source-supported blocker for a bounded GPU diagnostic.
 This is a static code review; the new diagnostic has not executed on a GPU.
-LUMI execution is paused until the user explicitly resumes it.
+Jonathan resumed LUMI on 20 December; execution is coordinated by the root agent under the current [north star](../../NORTH_STAR.md).
 
 The native candidate is `b54dc46`, based on `b277914`. Native execution and
 observation code live in Prime-RL. The hub retains this patch, its pins and the

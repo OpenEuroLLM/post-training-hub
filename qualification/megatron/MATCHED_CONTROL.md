@@ -10,7 +10,7 @@ TRL remains the current SFT stack—Megatron is an alternative under evaluation,
 - **Site bindings**: Supply your site-specific paths for `ORIGINAL_HF`, `RELEASED_TOKENIZER`, `CONVERTED_NATIVE`, `CONVERSION_RESULT_JSON`, and `PRESERVED_SOURCE_ROOT` (which contains `megatron-native/` and `megatron-bridge/`).
 - **Fresh outputs**: Use a new output directory for every attempt.
 - **Primus/AITER cache**: In the site environment, set `AITER_JIT_DIR` to a fresh writable cache for each attempt before launching the ranks. This avoids the concurrent first-import failure observed on TensorWave; it does not change the training configuration.
-- **Stock TE runtime**: Keep `--te-mode stock` with `NVTE_ROCM_BF16_WGRAD` unset or `0`. The historical `lumi-bf16-wgrad` mode (`NVTE_ROCM_BF16_WGRAD=1` plus its helper) is separate from stock TensorWave runs; LUMI launches are currently paused until resumed (see [RUNTIME.md](RUNTIME.md)).
+- **Stock TE runtime**: Keep `--te-mode stock` with `NVTE_ROCM_BF16_WGRAD` unset or `0`. The historical `lumi-bf16-wgrad` mode (`NVTE_ROCM_BF16_WGRAD=1` plus its helper) is separate from stock TensorWave runs; LUMI testing resumed on 20 December (see [RUNTIME.md](RUNTIME.md)).
 
 ## Run a short first control (4 updates)
 
