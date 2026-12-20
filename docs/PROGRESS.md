@@ -4,9 +4,15 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
-`./hub prime-rl postrun` now optionally forwards `"--runtime-verification", "hf-resident-v1"` alongside the five required pairs in `retention.args.json` when the operator's `oellm-eval` checkout includes the resident-weights update, recording native `runtime_evidence` and the complete `evaluation_files` inventory in `result.json` while rejecting missing, altered, or unsupported proof and preserving failed output directories. Public-CLI verification passed on CPU with tiny Qwen3 and simulated training, audit, and sampler stages, including failure and recovery paths ([ledger](reviews/hub-evaluator-runtime-20261220.json)); synthetic runs remain `simulation: true` and `runtime_model_verified: false` even when weight checks pass. On live TensorWave GPU hardware, a [one-document probe](reviews/eval-resident-gpu-probe-20261220.json) passed without simulation on the full Prelude 9B checkpoint, confirming weight correspondence; verification of the 64-item public `postrun` workflow remains pending. The default workflow, fixed BF16/8192 evaluator setting, and earlier TensorWave GPU baseline are unchanged, and LUMI remains paused.
+The public `./hub prime-rl postrun` workflow has completed on TensorWave with opt-in `hf-resident-v1` verification ([ledger](reviews/connected-sft-rl-resident-postrun-20261220.json)), pinned to Hub `4ba3849` and native evaluator `cdcee0b`. Running against the retained Prelude 9B seven-update FP32/2048 RL export (descended from SFT step 4) with no new training, the run completed a fresh checkpoint/optimizer audit, fresh FP32 sampler readback, and 64-item BF16/8192 retention screen across four tasks; all 399 checkpoint-backed tensors matched the FP32 export after the declared BF16 cast before and after scoring each task. Here `runtime_model_verified: true` establishes resident-weight correspondence only—not numerical, tokenizer/config, environment, full-matrix, BF16/64K RL, or release qualification. Overall qualification remains unassessed, release and descendant reuse are not permitted, the default evaluator path remains unverified BF16/8192, the TensorWave allocation has been released, and **LUMI remains paused.** The earlier plain evaluation run ([ledger](reviews/connected-sft-rl-postrun-20261220.json)) remains retained as historical unverified context.
 
-Candidate `31cd7e3` passes the [complete CPU suite](qualifications/31cd7e3.json): **4,986 tests**, with **100% coverage of 14,951 statements and 5,046 branches** across 83 Hub package modules. Independent audit verified all 1,201 tracked files, every test exactly once and the six raw coverage databases. The maintained public-CLI test also passes success, missing-report rejection, changed-journal rejection and fresh recovery with real CPU BF16 Qwen3 inference. Training, optimizer audit and sampler stages use the diagnostic handoff fixture; they remain simulated. Opus approved the integration, and Neon authored the guide updates.
+Hub CPU candidate `aad4881` passes the [complete CPU suite](qualifications/aad4881.json) (**4,997 tests**, 100% reported coverage across 83 modules; independent audit passed) and was **not** deployed in the GPU trial above. Public-CLI resident checks on CPU continue to exercise real tiny BF16 Qwen3 inference plus failure and recovery paths alongside simulated training, audit, and sampler stages (`simulation: true`, `runtime_model_verified: false`; [ledger](reviews/hub-evaluator-runtime-20261220.json)).
+
+## Earlier milestones
+
+These entries preserve earlier results and the questions that were still open at each milestone.
+
+### 2026-12-20 — Resident-weight rollout, plain TensorWave postrun, and CPU milestones
 
 Added an opt-in resident-weight check (`--runtime-verification hf-resident-v1`) for native `oellm-eval` post-training retention runs (see [integration notes](../integrations/oellm-eval/RESIDENT_WEIGHTS.md)). For local single-device dense HF safetensors models, it checks the actual `lm-eval` scoring model against exported checkpoint weights before and after inference, saves exact request/response joins and verification proof alongside results, and blocks unsorted hand-written source IDs pre-launch to avoid an `lm-eval` 0.4.12 mislabelling bug. Because the check adds checkpoint I/O and disables native logits caching under a tracked protocol change, candidates must be compared under matching protocols; existing and plain runs remain inspectable as unverified.
 
@@ -31,10 +37,6 @@ both waited through active verification, preserved the original run, and complet
 one postrun, passing 28 checks each and independent narrative review. Luna's
 interim wrong result path and unaided recovery remain recorded. These are guided
 CPU workflow observations on frozen `3e1b47c`, not general agent reliability.
-
-## Earlier milestones
-
-These entries preserve earlier results and the questions that were still open at each milestone.
 
 The ordinary [prepare → run → postrun workflow](PRIME_RL_POSTRUN.md) now
 requires Hub's accepted training record independently of native completion.

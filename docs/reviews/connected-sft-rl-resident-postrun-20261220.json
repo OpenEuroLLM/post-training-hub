@@ -1,0 +1,380 @@
+{
+  "schema_version": 1,
+  "kind": "connected_prime_rl_resident_postrun_gpu_trial",
+  "date_utc": "2026-12-20",
+  "status": "passed_independent_review",
+  "simulation": false,
+  "qualification": "unassessed",
+  "scope": "Public Hub postrun on the retained full Prelude 9B seven-update FP32/2048 RL export, descended from the four-update SFT export. Fresh checkpoint audit, FP32 sampler readback and 64-item BF16/8192 evaluation; no new training.",
+  "hub_commit": "4ba3849914f253cac93fe9482f371a162c986177",
+  "native_evaluator_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+  "prior_training_review": "connected-sft-rl-postrun-20261220.json",
+  "prior_probe_review": "eval-resident-gpu-probe-20261220.json",
+  "model_identity": "sha256:c436da9c18ecda4fe9a82d69025dbc6e1a4a2007fae3c72320dfe06a0df800e6",
+  "training_completion_sha256": "sha256:2ac711bd2acb3bd2ed88d02374850381a0483c48a1e4d662b2c287d9496489a4",
+  "population_id": "sha256:8fef729ab65001cbb99b005460866da6a76f523a0a8ea0327d20a01c8d7dc9be",
+  "protocol_id": "sha256:277c8a896fa5d9c7d17af1d7dcededf4f5cd9fa44b8b17e6a1c73e2b2b70fe29",
+  "audit": {
+    "status": "passed",
+    "model_tensors": 399,
+    "model_elements": 9093567488,
+    "moment_tensors": 798,
+    "moment_elements": 18187134976,
+    "saved_tensor_chunks_verified": 5187,
+    "optimizer_counters": 399,
+    "all_optimizer_counters_equal": 7,
+    "export_dtype": "float32"
+  },
+  "sampler_readback": {
+    "generation": 1,
+    "scope": "post_update_fp32",
+    "artifact_kind": "hf_export",
+    "step": 7,
+    "engine_id": "d486b690-0e2a-4f3a-b4f6-fbacb57dde58",
+    "observation_id": "273fe7f9-079d-45aa-81cd-be1e3ee0f0c9"
+  },
+  "evaluation": {
+    "policy": "hf-resident-v1",
+    "runtime_model_verified": true,
+    "documents": 64,
+    "tasks": 4,
+    "likelihood_requests": 256,
+    "artifact_tensors_per_task": 399,
+    "artifact_elements_per_task": 9093567488,
+    "artifact_dtype": "float32",
+    "resident_dtype": "bfloat16",
+    "before_and_after_match": true,
+    "resident_state_identity": "sha256:b5e60cbf7c07ba6f0a9392792f071f5d896cf299ac7f2d54165d3293bdab6d8d",
+    "model_args": {
+      "dtype": "bfloat16",
+      "max_length": 8192
+    },
+    "batch_size": 1,
+    "logits_cache": false,
+    "response_cache": false,
+    "scores": {
+      "belebele-en": {
+        "documents": 16,
+        "metric": "acc",
+        "metric_unit": "fraction",
+        "correct": 15.0,
+        "score": 0.9375,
+        "infra_loss_rate": 0.0
+      },
+      "belebele-fi": {
+        "documents": 16,
+        "metric": "acc",
+        "metric_unit": "fraction",
+        "correct": 14.0,
+        "score": 0.875,
+        "infra_loss_rate": 0.0
+      },
+      "global-mmlu-lite-en": {
+        "documents": 16,
+        "metric": "acc",
+        "metric_unit": "fraction",
+        "correct": 10.0,
+        "score": 0.625,
+        "infra_loss_rate": 0.0
+      },
+      "global-mmlu-lite-de": {
+        "documents": 16,
+        "metric": "acc",
+        "metric_unit": "fraction",
+        "correct": 10.0,
+        "score": 0.625,
+        "infra_loss_rate": 0.0
+      }
+    },
+    "comparison_to_prior_plain_run": "Exact same selected population; all 64 per-item accuracy values match. Verification/cache policy changes the protocol, so this does not establish numerical parity or a model-quality improvement."
+  },
+  "execution": {
+    "site": "TensorWave",
+    "allocation": "69523",
+    "nodes": 1,
+    "gpus": 1,
+    "stages": {
+      "audit": {
+        "step": "69523.2",
+        "state": "COMPLETED",
+        "exit_code": {
+          "status": 0,
+          "signal": 0
+        },
+        "started_at_utc": "2026-12-20T05:08:27.711780+00:00",
+        "finished_at_utc": "2026-12-20T05:16:51.190954+00:00",
+        "receipt_seconds": 503.479174
+      },
+      "readback": {
+        "step": "69523.3",
+        "state": "COMPLETED",
+        "exit_code": {
+          "status": 0,
+          "signal": 0
+        },
+        "started_at_utc": "2026-12-20T05:30:03.010068+00:00",
+        "finished_at_utc": "2026-12-20T05:39:34.905612+00:00",
+        "receipt_seconds": 571.895544
+      },
+      "evaluation": {
+        "step": "69523.4",
+        "state": "COMPLETED",
+        "exit_code": {
+          "status": 0,
+          "signal": 0
+        },
+        "started_at_utc": "2026-12-20T05:48:52.993338+00:00",
+        "finished_at_utc": "2026-12-20T06:01:44.859917+00:00",
+        "receipt_seconds": 771.866579
+      }
+    },
+    "controller_started_at_utc": "2026-12-20T04:48:37.327198+00:00",
+    "controller_finished_at_utc": "2026-12-20T06:10:59.801363+00:00",
+    "controller_seconds": 4942.47563750064,
+    "scope": "Controller time includes input verification, worker scheduling, native work and acceptance checks; stage receipt times include runtime setup and shutdown. Neither is inference-only timing. GPU peak memory and isolated verification overhead were not measured.",
+    "controller_timer": "Operator Python time.monotonic interval, measured separately from UTC timestamps."
+  },
+  "cleanup": {
+    "postflight_step": "69523.5",
+    "postflight_exit_code": 0,
+    "known_sampler_pids_absent": true,
+    "declared_sampler_port_free": true,
+    "allocation_released_at_utc": "2026-12-20T06:13:24+00:00",
+    "queue_empty": true,
+    "steps_empty": true,
+    "scope": "Owned allocation cancelled after all six allocation steps (.0\u2013.5) recorded COMPLETED 0:0. Known-process and port checks are bounded cleanup evidence, not a whole-node or exhaustive process census.",
+    "known_controllers_absent": true
+  },
+  "evidence": {
+    "public_result": {
+      "sha256": "sha256:94cde63cf4180ba82b2e442670c6afb6ac914d70606bdf80a5f9496deb5fb97c",
+      "bytes": 22446
+    },
+    "native_result": {
+      "sha256": "sha256:4a8f0dba8358368271faf599e5f5496502f39147a85fdc00e54438143ece2872",
+      "bytes": 18173
+    },
+    "operator_exit": {
+      "sha256": "sha256:dd210e806c3d34b9761e1b51360eb9f3502d256cd6b5752b2a779e5793fd5d48",
+      "bytes": 9361
+    },
+    "audit_report": {
+      "sha256": "sha256:0d5b29cd3e6dfa7bdbbc2e66d437000a776db0ec2ea7cccc475bf986fb79ea7d",
+      "bytes": 154552
+    },
+    "audit_tensor_records": {
+      "sha256": "sha256:d4d81a368e5cb7eb4b3796c5cb6f573d73437732179c134429a39d020233622a",
+      "bytes": 585853
+    },
+    "sampler_report": {
+      "sha256": "sha256:ca7abd8b08c33c11b7c0e8d415fafae56682e71fe6b95a100e4289412adb651d",
+      "bytes": 7592
+    },
+    "evaluation_candidate": {
+      "sha256": "sha256:dbe3370dc2e57cecc7ddf4fd9c5930d4b4160da640cacbdd051a1fd2eb8ba53a",
+      "bytes": 20995
+    },
+    "evaluation_request": {
+      "sha256": "sha256:a8e783cb1782b3ef6647d43367b370653036f394ae6e500a2fa5b5367a3dd023",
+      "bytes": 16678
+    },
+    "collection_manifest": {
+      "sha256": "sha256:1d6a094224ef61d87441813528b7d1924a8b3d491c395e30ba01cbbadde702cc",
+      "bytes": 54022
+    },
+    "postflight": {
+      "sha256": "sha256:bdb60ce4cf1f875e07884792de72e70ee03b380462abdcb6f2b4548bc151df06",
+      "bytes": 14209
+    },
+    "guarded_release": {
+      "sha256": "sha256:ff7f151cbd65acf4ff4b3ba1d11ba30180dcf5b1fc67c35cddb871ee2f14968d",
+      "bytes": 3552
+    },
+    "release_observation": {
+      "sha256": "sha256:4cb359bfe0e789c20d47592c291abc53e77e306326e62e23cb52f2e3ddc9708b",
+      "bytes": 1663
+    },
+    "public_time": {
+      "sha256": "sha256:f9117187c1a7cec63e8cdcff3b1ddbe22480517062633309c3a10eceffb269aa",
+      "bytes": 1318
+    },
+    "evaluation_job_0": {
+      "process.json": {
+        "sha256": "sha256:29754be3129c550f608198a3bdb4f21693b2283b8bbfe38ab5dc7e1cea368b22",
+        "bytes": 362
+      },
+      "runtime-spec.json": {
+        "sha256": "sha256:084f777b9953d61e6961a382aa98ae23fb0edb86c36d13e8779d72c3c8f566ac",
+        "bytes": 4521
+      },
+      "runtime-report.json": {
+        "sha256": "sha256:3c2e4a8eb37b0de761b2415631a90bc291a5423260f1f8b1d337011a098c3e16",
+        "bytes": 345961
+      },
+      "resident-before.json": {
+        "sha256": "sha256:ffdfcacb6a95ebeb02d6b68f5b511a6de5ac0b5e4d2efc5c15ecda31d98fbe9d",
+        "bytes": 258570
+      },
+      "resident-after.json": {
+        "sha256": "sha256:820d434d34f8766d44f55e9bb9d0fa7479d11f29ef4294225f10b02c34d303c1",
+        "bytes": 258569
+      },
+      "runtime-calls.jsonl": {
+        "sha256": "sha256:41dd21147ee2653ce25739f880d93d808a1793c5cbfb23d72256ff07e73c9df6",
+        "bytes": 87068
+      }
+    },
+    "evaluation_job_1": {
+      "process.json": {
+        "sha256": "sha256:13cfb8d2956e808aa644825a69f4c55d7cb846b60fef34aef7bf20052f87e714",
+        "bytes": 362
+      },
+      "runtime-spec.json": {
+        "sha256": "sha256:beb991cd3e8b87b7793c271d24e7d7092ac1e8f0b5a14d539238c1aa52accefb",
+        "bytes": 4523
+      },
+      "runtime-report.json": {
+        "sha256": "sha256:a4b7b2ac233ad56274abfe18a58bd46af6466fff4b6a36d7ee66bc8f1b8e986d",
+        "bytes": 345961
+      },
+      "resident-before.json": {
+        "sha256": "sha256:ad55aa7a3ca8441c42ab7598ca69e540b3129a11daf270f4b0d8ff5906f26353",
+        "bytes": 258570
+      },
+      "resident-after.json": {
+        "sha256": "sha256:c464746d1f7b3e6a9c1756180755203b18e173ae33db952c4d69b90120a6daff",
+        "bytes": 258569
+      },
+      "runtime-calls.jsonl": {
+        "sha256": "sha256:644ca9583ddd4b97e9125fd6603434c34711ee13ed1ef68de867c548f0b9c3de",
+        "bytes": 91104
+      }
+    },
+    "evaluation_job_2": {
+      "process.json": {
+        "sha256": "sha256:41bfb606639fae0ca4d9ff361f58ea7b461eb90a4286c633dbd0b17c89c7ec69",
+        "bytes": 370
+      },
+      "runtime-spec.json": {
+        "sha256": "sha256:461188916008f5752242f279993355748de5ef64acef434847a7025a6b012d0f",
+        "bytes": 4540
+      },
+      "runtime-report.json": {
+        "sha256": "sha256:a1fbe947c263026a6568fb70b697255996f2439199070967153bc36319276cc1",
+        "bytes": 345979
+      },
+      "resident-before.json": {
+        "sha256": "sha256:f588258ccb3051ff1c72b87bd307a834fba73729af769276b8f5cc8c765ca3f3",
+        "bytes": 258570
+      },
+      "resident-after.json": {
+        "sha256": "sha256:66916b1b8f086b01acaac71dd4e39b581797db634d88a31cda014eef625a1586",
+        "bytes": 258569
+      },
+      "runtime-calls.jsonl": {
+        "sha256": "sha256:fb6c05f259694ca8d232e3c4fcff011653216fc80f20262701a9e05d3ebbe0e2",
+        "bytes": 169236
+      }
+    },
+    "evaluation_job_3": {
+      "process.json": {
+        "sha256": "sha256:6c0f917ecd34a61cb31683c4450981189d079e5974231ddda8765e2db09f1397",
+        "bytes": 370
+      },
+      "runtime-spec.json": {
+        "sha256": "sha256:bfb05cfe945a383b9ba2a89ef41ba0c487ccec16f3cf22484a75d8ad0970d0d3",
+        "bytes": 4538
+      },
+      "runtime-report.json": {
+        "sha256": "sha256:6d6885ea04f0b18f0054440216f92d3287f26a906ac8b1fad327deab4f5dfcae",
+        "bytes": 345979
+      },
+      "resident-before.json": {
+        "sha256": "sha256:f5432dca12f9b564e974cdfec8ab113fe8bd2be9a0594da8f35f3d1dbdf95847",
+        "bytes": 258570
+      },
+      "resident-after.json": {
+        "sha256": "sha256:041209fb559dd8a01bc0cdc71433a515adee0f2795ed414d6ae39a377d3e0d2c",
+        "bytes": 258569
+      },
+      "runtime-calls.jsonl": {
+        "sha256": "sha256:80a68f4b822e71d1a21b5a1120789cf2279d1af2ebedb8f2768c945132c0a9dc",
+        "bytes": 193181
+      }
+    },
+    "independent_semantic_audit": {
+      "sha256": "sha256:fdb885323321c2096d0388e76728c539386cd25d66dfaf72eba83a627738ebc5",
+      "bytes": 12721
+    },
+    "independent_disposition": {
+      "sha256": "sha256:6b73e8299b61a66f6295d863ae6f3d2d1427d8e01a8c46106d8d8c54622def64",
+      "bytes": 3367
+    },
+    "independent_ledger_fact_review": {
+      "sha256": "sha256:42acd514de9ccad9eaa6e82aef6f8990cea49d2e36fd75cf97453c6419210091",
+      "bytes": 445
+    },
+    "opus_review": {
+      "sha256": "sha256:f8058346350b84bdd5632172e065a6efa2a88191352f1d02224040d5c0af5b0f",
+      "bytes": 7711
+    },
+    "opus_receipt": {
+      "sha256": "sha256:23fe9ed7ee59fc3c41f43a6bb8fea18628478d1f14cf6dd2cc18b5b8d9419d0d",
+      "bytes": 2884
+    },
+    "opus_disposition": {
+      "sha256": "sha256:e221ff67307bd719f4011388207379b6d811572e6b5ce6b636f19699c6fd208c",
+      "bytes": 2460
+    },
+    "neon_receipt": {
+      "sha256": "sha256:ffe56d90929a6e053fc58457cdc653f4546acb8dbf2f269d1c72835c3576caba",
+      "bytes": 1117
+    },
+    "neon_approved_drafts": {
+      "sha256": "sha256:29ab87ca7607dbb639289d5797d398033668069178e52f66df2c5ee9aaf8f065",
+      "bytes": 6129
+    },
+    "neon_editorial_approval": {
+      "sha256": "sha256:bfb550200f76611a48f0b6a6d00a6ce6faed5e5e27dcd48af5db3db66a3790ac",
+      "bytes": 2525
+    }
+  },
+  "collection": {
+    "files": 271,
+    "archive_sha256": "sha256:175b9d8f659271b78086257a0494033f42ba7bdf558bfc6c4993f6739b9e7bd4",
+    "bytes": 18257920,
+    "raw_evidence": "Retained privately with exact bounded source windows; full model/checkpoint payloads remain at the execution site."
+  },
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "limitations": [
+    "Resident-weight correspondence does not establish tokenizer/config semantics or trainer/sampler numerical parity.",
+    "Runtime provenance verifies the retained interpreter/source boundary; complete environment qualification and independently established physical device identity remain open.",
+    "This bounded retention screen does not qualify the full evaluation matrix, historical training schedule, BF16/64K RL or release.",
+    "Native producer observations and independent retained-evidence replay are not third-party execution attestation or a local rehash of remote model payloads.",
+    "CPU-qualified planning optimization aad4881 was not deployed in this GPU trial; no measured speedup is claimed.",
+    "One resource-tracker leaked-semaphore warning and native harness Git-discovery warnings remain in the original successful logs.",
+    "No LUMI access occurred; LUMI remains paused."
+  ],
+  "native_prime_rl_origin_commit": "e17d962d3cbc5c0ddb789415fb3b93dae160540c",
+  "native_prime_rl_source": {
+    "content_sha256": "sha256:0cf4033ac2ab68147f15aec3ada0637180de632d206f29f82b236465b61cd0ac",
+    "scope": "Original training and the same frozen source snapshot used by native audit/readback; commit denotes snapshot origin, not a Git checkout in the worker."
+  },
+  "review": {
+    "independent_frozen_source_replay": "passed",
+    "independent_transport_cleanup_checks": 1476,
+    "independent_public_ledger_fact_checks": 91,
+    "opus_model": "claude-opus-5-5",
+    "opus_effort": "high",
+    "opus_verdict": "APPROVE WITH NONBLOCKING NITS",
+    "opus_scope": "Static evidence and scope review of supplied records; reviewer did not execute tests, kernels or site commands.",
+    "opus_disposition": "Accepted wording refinements for known controllers, successful steps, source origin and separate monotonic timer; added independent evidence references. Scientific qualification limits unchanged.",
+    "neon_editorial": {
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "scope": "Human-facing status and guide updates; older current-status prose moved unchanged into dated history. Cast and native-versus-Hub CPU-fixture wording clarified by factual review.",
+      "first_attempt": "Truncated response retained privately and not applied; fresh complete response used."
+    }
+  }
+}

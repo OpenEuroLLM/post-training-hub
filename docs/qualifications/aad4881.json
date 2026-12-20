@@ -1,0 +1,259 @@
+{
+  "schema_version": 1,
+  "kind": "cpu_qualification",
+  "candidate": "aad488111d08f984860b1d7c90161d46dddc488e",
+  "tree": "d5cde9c3138a4731cc3e8646b429f5e7d587eaa9",
+  "status": "passed",
+  "tests": 4997,
+  "shards": [
+    {
+      "raw_coverage": {
+        "sha256": "c4e080fe129a79a4dfeb6e0a2b502c5843f4596ab1cad58ddbef29a5d77566ae",
+        "bytes": 901120
+      },
+      "shard": 0,
+      "tests": 833,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 788.814
+    },
+    {
+      "raw_coverage": {
+        "sha256": "6861831565b7840ef5253b520077f406582370b96e57766ccdfb05df8b44f01b",
+        "bytes": 909312
+      },
+      "shard": 1,
+      "tests": 833,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 769.265
+    },
+    {
+      "raw_coverage": {
+        "sha256": "9ab5fca98c9a83badfbf48dee6ffcb2332ded637c2e8e6ab0410a037169e89fa",
+        "bytes": 925696
+      },
+      "shard": 2,
+      "tests": 833,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 906.31
+    },
+    {
+      "raw_coverage": {
+        "sha256": "896ef6e491f5bb915bcf552731527908652cb14db8537779027090cc0e14c8aa",
+        "bytes": 905216
+      },
+      "shard": 3,
+      "tests": 833,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 835.726
+    },
+    {
+      "raw_coverage": {
+        "sha256": "0f5fe5156353bb21211e0d53115684930d74565855591c9d849d826834b62abb",
+        "bytes": 925696
+      },
+      "shard": 4,
+      "tests": 833,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 1073.318
+    },
+    {
+      "raw_coverage": {
+        "sha256": "7c2943709380d4d6bdc1eb1c84ec94c6a811a56c2e3b86c5ea3bb1ee1903d13b",
+        "bytes": 909312
+      },
+      "shard": 5,
+      "tests": 832,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 855.471
+    }
+  ],
+  "coverage": {
+    "covered_lines": 14954,
+    "num_statements": 14954,
+    "percent_covered": 100.0,
+    "percent_covered_display": "100",
+    "missing_lines": 0,
+    "excluded_lines": 11,
+    "percent_statements_covered": 100.0,
+    "percent_statements_covered_display": "100",
+    "num_branches": 5048,
+    "num_partial_branches": 0,
+    "covered_branches": 5048,
+    "missing_branches": 0,
+    "percent_branches_covered": 100.0,
+    "percent_branches_covered_display": "100"
+  },
+  "package_modules": 83,
+  "tracked_files_verified": 1204,
+  "junit_exactly_once": 4997,
+  "failures_errors_skips": 0,
+  "source_bytes_unchanged": true,
+  "clean_after": true,
+  "combined_lines_arcs_equal_raw_union": true,
+  "implementation_coverage_exclusions": 0,
+  "dependency_versions_unchanged": true,
+  "independent_checks": 14081,
+  "summary": {
+    "sha256": "27644012b328493c24cc205d3a477dce44a2387129b1c92a2aeefe0315adcbdd",
+    "bytes": 2435
+  },
+  "independent_audit": {
+    "sha256": "76efddcfa9981b11e89860b020634c7265436e3f6c3355be2384c2a32be3b1e1",
+    "bytes": 2571
+  },
+  "auditor_sha256": "2efb60029fe0d91b2ac4930df9d957a70933a545ec4dfcf0bad9a820669eaf68",
+  "retained_output_pins": {
+    ".coverage": "9a768c5ec930417cc6113a3e01f9eca1d75d2b8d9cbfe62c34fea92c16a3e702",
+    "collection.txt": "eb49f34cd63064200d703a4d28245fd1e89dd7607f8f11f1c3b601af9751f5e1",
+    "coverage-source-audit.json": "57ec6b665beab92d3002a14a18eab9b658d1ba5380851f6c2cfb488a9e91b2ec",
+    "coverage.json": "14d6136eb26b47809f752a78a10b47d0ec0cae543854054186c9249f0df34a00",
+    "coverage.txt": "a2fee546e4af46654b97199e33f3293da01e450013bea747b579a17bc1e50ac8",
+    "environment.json": "098ac6dc2ab5ea17582c4c0dd4f898b5f65a1f7e466a830debf8134eb929ca4f",
+    "junit-audit.json": "dff8a9d650f104b2004117c552439a19ad183efd8e7e3e1fce5a8370d10ed0d0",
+    "plan.json": "16a4a609e470297a76cd7aae0740dbce8f71fd20c648fd162fa4e6c7ed77f54c",
+    "raw-retention.json": "8eb5bc32cdada5f1257d50adbc36514bb2f8342062f69f66953dc2cef2dbf9e5",
+    "raw-shards.json": "3bed6abb0806ad4b75169f4828c21449345ddb49ab390c771e5467794bcba1b5",
+    "source-before.json": "54c25faaf4a9581b14bd8ba26ccebc61a05eebcf7085b28d93df254ccb7772a8",
+    "source-after.json": "54c25faaf4a9581b14bd8ba26ccebc61a05eebcf7085b28d93df254ccb7772a8",
+    "summary.json": "27644012b328493c24cc205d3a477dce44a2387129b1c92a2aeefe0315adcbdd",
+    "shard0.json": "184be073dd9c0db4f49e733bb62e73470e28d78bf10d58062c50731e4c1828a6",
+    "shard0.txt": "0bdab7f1facc55624fdeb0d4cc865ad00c907a22771abb17a980f7622081e487",
+    "shard0.xml": "00d9ff9f36c2b195de41447a507f094dd7486b72ea80ee9f68c0cdd1018cb409",
+    "shard1.json": "51ca8391b386dd14297149c185acd804f5a3c0342c265363cd0b171d44bbf1c7",
+    "shard1.txt": "c4a15625beb88a410174fc71d2fc543274c23c217a5a186d9d16ac0f3ca518b1",
+    "shard1.xml": "230b50bf91de62e4bb7e7cf086620197e94b55c9538e5749efc1e73495bfcca7",
+    "shard2.json": "29a8da2da304dd9904d1b2845a36e7ea24318fb5523eb878a7c65ecade312baa",
+    "shard2.txt": "4e20b2342e8e65708e80fee6998bd3c2aa708ad5eddafbf3aa6884ef93171867",
+    "shard2.xml": "043a647edf423a3ac8b5b24d2d33a381f7132444f5af5ab557edf6158a8329a3",
+    "shard3.json": "9e18ab1f656bb289f46ce49e1908ef3d8bb2ff7945c77d18035fb67503720c1a",
+    "shard3.txt": "e0f77f0e539d161578cb3089375610fac3d02783170f2ba1be00df931232c4dd",
+    "shard3.xml": "c896cc36184fcb3ab4e50cbad92fd163ce747e2a6aa087029b76e3033f36fe96",
+    "shard4.json": "a953b1d731756ef9bb0b87b5a63fce117430d82f0f99cdae144e890ff41f1d97",
+    "shard4.txt": "e9f4826b0d5f9f17fcf5df012973c92b053e6139a928d041b42186fd5cb507cf",
+    "shard4.xml": "12ebfe898e34ca5af02dc40fac0da4a92009db9a48ea30bc16543702ac7eb8b8",
+    "shard5.json": "521dc085d2815b4af24703710dc3d5ef46c6c3329ea3be78b64d0f726d56ea01",
+    "shard5.txt": "6449da44e57aab824de56768bfc01af42b32ef0d70f884421525c06aa17dc01d",
+    "shard5.xml": "084605a50e63e03100e6932c3122b8cdedfb8417823e084b100b60e1d2ec1ff0"
+  },
+  "raw_coverage": {
+    "raw-shards/shard0.coverage": {
+      "sha256": "c4e080fe129a79a4dfeb6e0a2b502c5843f4596ab1cad58ddbef29a5d77566ae",
+      "bytes": 901120
+    },
+    "raw-shards/shard1.coverage": {
+      "sha256": "6861831565b7840ef5253b520077f406582370b96e57766ccdfb05df8b44f01b",
+      "bytes": 909312
+    },
+    "raw-shards/shard2.coverage": {
+      "sha256": "9ab5fca98c9a83badfbf48dee6ffcb2332ded637c2e8e6ab0410a037169e89fa",
+      "bytes": 925696
+    },
+    "raw-shards/shard3.coverage": {
+      "sha256": "896ef6e491f5bb915bcf552731527908652cb14db8537779027090cc0e14c8aa",
+      "bytes": 905216
+    },
+    "raw-shards/shard4.coverage": {
+      "sha256": "0f5fe5156353bb21211e0d53115684930d74565855591c9d849d826834b62abb",
+      "bytes": 925696
+    },
+    "raw-shards/shard5.coverage": {
+      "sha256": "7c2943709380d4d6bdc1eb1c84ec94c6a811a56c2e3b86c5ea3bb1ee1903d13b",
+      "bytes": 909312
+    }
+  },
+  "raw_retention": {
+    "originals_and_snapshots_preserved": true,
+    "snapshots_immediately_after_each_shard": true,
+    "report_and_json_use_keep_combined": true,
+    "corrected_runner": {
+      "sha256": "a923f3ded0c099c7b2109780c88d2154bedc63cdeb6f7cd7ccaf094eeac62e41",
+      "bytes": 10675
+    },
+    "runner_provenance": {
+      "sha256": "e8c774984a80a059e4c74ae414bf69126cd804284332862a58ff8c364cb5dea2",
+      "bytes": 1186
+    },
+    "preparation": {
+      "sha256": "fa5e932153935674dbbfebea06a297157aabd548dec292fcbf2fb88985b29105",
+      "bytes": 1334
+    },
+    "retention_receipt": {
+      "sha256": "8eb5bc32cdada5f1257d50adbc36514bb2f8342062f69f66953dc2cef2dbf9e5",
+      "bytes": 1026
+    },
+    "same_source_environment_and_test_plan_as_original": true
+  },
+  "prior_run": {
+    "status": "tests_and_combined_coverage_passed_raw_coverage_not_retained",
+    "candidate": "aad488111d08f984860b1d7c90161d46dddc488e",
+    "tests_passed": 4997,
+    "summary": {
+      "sha256": "0a26a52730b053d9e739394e0e87b0060b1dc20c3263459d1b15509bc5fc932a",
+      "bytes": 1545
+    },
+    "combined_database": {
+      "sha256": "f26b97a80ccbbe49ee63db3d18d7185a4649420a403b8da3c77db91be288c160",
+      "bytes": 1110016
+    },
+    "raw_shards_available": false,
+    "independent_raw_union_verified": false,
+    "cause": "Coverage 7.18.0 reporting auto-combines and deletes .coverage.* siblings unless --keep-combined is passed. combine --keep alone did not preserve shards through reporting.",
+    "diagnosis": {
+      "sha256": "cfbade43886d701ff2bb463875e8c2748e9fe59d88e2c8301355fa7135cc48d4",
+      "bytes": 1071
+    },
+    "isolated_reproduction": {
+      "sha256": "c7f7a4d9e3e1620de212814dc24b801c7b84c0386ed284066820ec05fb3be94b",
+      "bytes": 3293
+    },
+    "corrective_action": "One fresh complete qualification run used the unchanged source, environment and test plan, immediate raw snapshots, and --keep-combined for reporting. This ledger qualifies that replacement run; original evidence remains unchanged."
+  },
+  "change": {
+    "summary": "Ordinary postrun planning reuses the completed export inventory already verified by the initial training reader. The service still reloads completion and hashes actual checkpoint/export bytes before workers; control pins and post-worker checks remain.",
+    "logical_export_scan_avoided_bytes": 36412164982,
+    "performance_scope": "One redundant logical export scan avoided for the retained example. No wall-clock or GPU speedup measured; this change was not deployed in the TensorWave GPU trial.",
+    "focused_tests": 480,
+    "new_test_cases": 11,
+    "focused_validation": {
+      "sha256": "d4ea29b5650811383c8b6a71f97ffe2130984e7b4636ba26c75e64f0e5423945",
+      "bytes": 5889
+    },
+    "review": {
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "verdict": "ACCEPT",
+      "scope": "Unchanged local product diff and expanded tests; reported focused CPU evidence, no reviewer test execution.",
+      "review": {
+        "sha256": "490190d6f06a9c791f0ba10c7bf04d3b260c6720f330f1aeee98c5c01a947448",
+        "bytes": 4515
+      },
+      "receipt": {
+        "sha256": "497433de103e8a48297bad798124bdee0f04e8e0b4dae8afeabb11c0cba63a36",
+        "bytes": 1247
+      },
+      "disposition": {
+        "sha256": "5f5beb4817706e953d57bc2e9a610714ca85dcf4f4e895e182876bed1b60ee4e",
+        "bytes": 4416
+      }
+    },
+    "limits": [
+      "No cache or skipped-validation switch was introduced.",
+      "Changes after the service validation remain a baseline race; no atomic-snapshot guarantee is claimed.",
+      "Outer failure-record ergonomics and misleading after-native-audit wording remain a separately tracked follow-up."
+    ]
+  },
+  "limits": [
+    "Exact frozen aad4881 source; this ledger does not qualify later product changes.",
+    "Existing shared dependency environment has stable recorded versions; not a hermetic dependency snapshot.",
+    "This is one complete replacement six-shard offline CPU run. Each collected test ran exactly once within it; the earlier complete run is separately retained. Independent evidence auditing did not rerun tests.",
+    "Eleven coverage exclusions are Protocol declarations or blank lines; no implementation exclusions.",
+    "CPU coverage does not establish GPU, cluster, numerical agreement, model quality, release eligibility or universal agent reliability.",
+    "TensorWave GPU evidence uses separate deployed Hub 4ba3849 and evaluator cdcee0b; LUMI was not accessed."
+  ]
+}
