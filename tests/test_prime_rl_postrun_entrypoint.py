@@ -181,6 +181,148 @@ def test_actual_native_suffixes_complete_fp32_with_scope_and_hashes(assembled):
     )
 
 
+@pytest.mark.parametrize("position", [0, 4, 10])
+def test_resident_policy_is_optional_and_preserves_authored_options(assembled, position):
+    path = assembled["evaluation_options"]
+    options = json.loads(path.read_text())
+    assert entry._options(path)[0] == options
+    options[1] = assembled["source"].name
+    options[position:position] = ["--runtime-verification", "hf-resident-v1"]
+    save(path, options)
+    normalized, pin, source, original = entry._options(path)
+    assert original == options
+    assert source == assembled["source"]
+    assert pin == file_entry(path)
+    expected = list(options)
+    expected[expected.index("--source") + 1] = str(source)
+    assert normalized == expected
+
+
+@pytest.mark.parametrize("requested", [False, True])
+def test_cli_forwards_policy_to_native_fixture_without_claiming_acceptance(
+    assembled, monkeypatch, capsys, requested
+):
+    """Exercise CLI and subprocess transport; service acceptance has its own tests."""
+    from prelude_hub import entrypoint
+
+    options_path = assembled["evaluation_options"]
+    options = json.loads(options_path.read_text())
+    if requested:
+        options += ["--runtime-verification", "hf-resident-v1"]
+    save(options_path, options)
+    script = assembled["native"] / "oellm/posttrain_retention.py"
+    script.write_text(
+        script.read_text().replace(
+            "sys.exit(payload.get('exit_code',0))",
+            "(root/'fixture-argv.json').write_text(json.dumps(sys.argv))\n"
+            "sys.exit(payload.get('exit_code',0))",
+        )
+    )
+    repin(assembled)
+    captured_jobs = []
+
+    def capture_service_boundary(**kwargs):
+        job = kwargs["evaluation_job"]
+        captured_jobs.append(job)
+        receipt = kwargs["evaluation_backend"].run(job)
+        assert receipt["exit_code"] == 0
+        result = {
+            "status": "fixture_transport_only",
+            "simulation": True,
+            "runtime_model_verified": False,
+            "release_eligible": False,
+        }
+        save(kwargs["output"] / "result.json", result)
+        return result
+
+    monkeypatch.setattr(entry.service, "run_postrun", capture_service_boundary)
+    assert entrypoint.main(
+        [
+            "--json", "prime-rl", "postrun", str(assembled["attempt"]),
+            "--bindings", str(assembled["bindings"]),
+            "--evaluation-options", str(options_path),
+            "--output", str(assembled["output"]),
+        ]
+    ) == 0
+    document = json.loads(capsys.readouterr().out)
+    assert document["result"]["status"] == "fixture_transport_only"
+    assert document["result"]["runtime_model_verified"] is False
+    retained = json.loads((assembled["output"] / "inputs.json").read_text())
+    assert retained["evaluation_options"] == options
+    jobs = json.loads((assembled["output"] / "jobs.json").read_text())
+    argv = jobs["evaluation"]["argv"]
+    assert argv == list(captured_jobs[0].argv)
+    received = json.loads(
+        (assembled["output"] / "postrun/evaluation/fixture-argv.json").read_text()
+    )
+    assert received[1:] == argv[argv.index("evaluate"):]
+    assert argv.count("--runtime-verification") == int(requested)
+    if requested:
+        assert argv[argv.index("--runtime-verification") + 1] == "hf-resident-v1"
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        ["--runtime-verification"],
+        ["--runtime-verification", "unknown-policy"],
+        ["--runtime-verification", "none"],
+        ["--runtime-verification", ""],
+        ["--runtime-verification", True],
+        ["--runtime-verification", "hf-resident-v1\n"],
+        ["--runtime-verification", "hf-resident-v1\x00"],
+        ["--runtime-verification", "--candidate"],
+        ["--runtime-verification=hf-resident-v1", "ignored"],
+        ["--unknown-verification", "hf-resident-v1"],
+        ["--runtime-verification", "hf-resident-v1"] * 2,
+        ["--seed", "465", "--runtime-verification", "hf-resident-v1"],
+    ],
+)
+def test_invalid_resident_options_fail_before_output_or_allocation(
+    assembled, monkeypatch, extra
+):
+    path = assembled["evaluation_options"]
+    save(path, json.loads(path.read_text()) + extra)
+    profile = assembled["profile"]
+    profile["site"].update(scheduler="slurm", partition="gpu", account="project")
+    save(assembled["bindings"], profile)
+
+    def allocation_must_not_be_opened(*args, **kwargs):
+        pytest.fail("Invalid scientific options must fail before allocation access")
+
+    monkeypatch.setattr(entry, "SlurmAllocationBackend", allocation_must_not_be_opened)
+    with pytest.raises(HubError):
+        run(assembled, allocation="42")
+    assert not assembled["output"].exists()
+
+
+def test_optional_verification_does_not_replace_a_required_option(assembled):
+    path = assembled["evaluation_options"]
+    options = json.loads(path.read_text())
+    options[-2:] = ["--runtime-verification", "hf-resident-v1"]
+    save(path, options)
+    with pytest.raises(HubError, match="exactly once"):
+        run(assembled)
+    assert not assembled["output"].exists()
+
+
+@pytest.mark.parametrize("role", ["audit", "readback", "evaluation", "training"])
+@pytest.mark.parametrize("joined", [False, True])
+def test_runtime_prefix_cannot_inject_resident_policy(assembled, role, joined):
+    stages = assembled["profile"]["stages"]
+    if role == "training":
+        stages[role] = deepcopy(stages["evaluation"])
+    stages[role]["argv_prefix"] += (
+        ["--runtime-verification=hf-resident-v1"]
+        if joined
+        else ["--runtime-verification", "hf-resident-v1"]
+    )
+    save(assembled["bindings"], assembled["profile"])
+    with pytest.raises(HubError, match="native scientific selectors"):
+        run(assembled)
+    assert not assembled["output"].exists()
+
+
 def test_failure_keeps_prior_evidence_and_fresh_retry_does_not_retrain(assembled):
     payload = assembled["native"] / "evaluation-payload.json"
     value = json.loads(payload.read_text())

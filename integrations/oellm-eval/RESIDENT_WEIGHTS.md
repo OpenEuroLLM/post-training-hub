@@ -17,8 +17,14 @@ git apply /path/to/hub/integrations/oellm-eval/resident-weights.patch
 ```
 
 If the timeout patch is already applied, start with `resident-weights.patch`.
-The new option is available through the native evaluator CLI. Hub
-`prime-rl postrun` still uses its existing fixed evaluation-option set.
+Once installed, `./hub prime-rl postrun` can optionally forward
+`"--runtime-verification", "hf-resident-v1"` alongside the five required pairs
+in `retention.args.json` (see [Running Native Prime-RL](../../docs/PRIME_RL_POSTRUN.md)).
+Native `oellm-eval` owns checkpoint-weight observation, scoring, and detailed
+proof; Hub joins the executed policy to the request, attempt, and jobs, retains
+`runtime_evidence`, `evaluation_files`, commands, sample choices, logs
+(including empty logs), and raw outputs, and rejects missing, altered, or
+unsupported proof while preserving the failed attempt.
 
 Then read `docs/posttrain-resident-weights.md` in the native checkout for the
 command, supported models and interpretation. Exact source pins and patch
@@ -31,7 +37,12 @@ Compare candidates using the same protocol. The check establishes weight
 correspondence; numerical equivalence, tokenizer/config semantics and cluster
 qualification need their own evidence.
 
-[Local qualification](../../docs/reviews/eval-resident-20261220.json) uses tiny
-random CPU models, including BF16 Qwen3. Those synthetic results remain simulated.
-No live GPU validation of this update has run; earlier site results retain their
-original evaluator versions. LUMI remains paused.
+[Native local checks](../../docs/reviews/eval-resident-20261220.json) use tiny
+random CPU models (including BF16 Qwen3), and the
+[Hub `postrun` check](../../docs/reviews/hub-evaluator-runtime-20261220.json)
+adds public-CLI coverage on tiny CPU Qwen3 with simulated training, audit, and
+sampler stages, including failure and recovery. Synthetic runs remain
+`simulation: true` and `runtime_model_verified: false` even when weight
+observations pass. No live GPU validation or site slice has run for this update,
+full qualification is pending, earlier TensorWave baselines retain their
+original evaluator versions, and LUMI remains paused.

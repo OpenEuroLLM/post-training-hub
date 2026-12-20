@@ -148,9 +148,11 @@ Real Slurm execution also binds journal hosts to the exact completed step.
 Missing, changed, replayed or incomplete evidence blocks the handoff. The
 report and supporting files are rechecked after evaluation.
 
-`runtime_model_verified: false` is retained as the evaluator's distinction between
-artifact identity and proof of loaded runtime weights. It is not renamed or
-promoted. The current retention protocol explicitly requests BF16 evaluation and
+Plain evaluation retains `runtime_model_verified: false`. Optional
+[`hf-resident-v1`](../oellm-eval/RESIDENT_WEIGHTS.md) observations bind the actual
+scoring model's weights to the selected export; Hub joins the native proof and
+retains its scoped claims and file inventory. Synthetic ancestry always keeps
+the boolean false. The current retention protocol explicitly requests BF16 evaluation and
 an 8192-token maximum, including for an FP32 training export. The resulting request
 and `evaluation_model_args` preserve that choice; this is not FP32 evaluation or a
 same-weight numerical parity test.
@@ -278,6 +280,8 @@ settings belong in the CLI process environment or explicit worker prefix.
 
 Evaluation choices remain a JSON argv list of existing native flags:
 `--source`, `--candidate`, `--round-id`, `--subset-items` and `--seed`, each once.
+The optional pair `--runtime-verification hf-resident-v1` requests native
+resident-weight proof; duplicate, unknown or unsupported options fail before launch.
 The source resolves relative to that options file. The service supplies model,
 output and timeout arguments; it does not create another scientific schema or
 change native scoring. The current evaluator still fixes BF16/8192 explicitly.

@@ -20,6 +20,12 @@ from .execution import ExecutionBackend, JobSpec
 from .execution_evidence import validate_allocation, validate_terminal_step
 from .identity import bytes_digest, digest
 from .pinned_files import file_entry
+from .store import _read_regular
+
+_RUNTIME_POLICY = "hf-resident-v1"
+_RESIDENT_SCOPE = "checkpoint_backed_resident_weights_after_declared_cast"
+_UNQUALIFIED = ("config_semantics_verified", "tokenizer_semantics_verified",
+                "numerical_equivalence_verified", "runtime_qualified")
 
 
 def _need(condition, message):
@@ -355,6 +361,151 @@ def require_evaluation(candidate, audited_files, request, *, simulation):
     return identity
 
 
+def _evaluation_policy(argv):
+    _need(not any(value.startswith("--runtime-verification=") for value in argv),
+          "Use a separate --runtime-verification value in the native command.")
+    policy = _value(argv, "--runtime-verification") if "--runtime-verification" in argv else None
+    _need(policy in (None, _RUNTIME_POLICY), "Unsupported native evaluation runtime policy.")
+    return policy
+
+
+def _evaluation_inventory(root):
+    """Retain all evaluation files, including empty logs; stream large outputs."""
+    _need(root.is_dir() and not root.is_symlink(), "Native evaluation directory is missing or unsafe.")
+    result = {}
+    for path in sorted(root.rglob("*")):
+        _need(not path.is_symlink(), "Native evaluation evidence must not contain symlinks.")
+        if not path.is_dir():
+            result[path.relative_to(root).as_posix()] = file_entry(path)
+    return result
+
+
+def require_evaluation_runtime(candidate, request, root, *, policy, simulation):
+    """Join native verification records and bytes; native owners verify their semantics."""
+    _need(request.get("runtime_verification") == policy,
+          "Evaluator changed or omitted the requested runtime-verification policy.")
+    verified = candidate.get("runtime_model_verified")
+    observation = candidate.get("runtime_evidence")
+    if policy is None:
+        _need((verified is False or verified is None) and observation is None,
+              "Unrequested native evaluation cannot claim runtime model verification.")
+        return None
+    try:
+        return _join_evaluation_runtime(candidate, request, Path(root), policy, simulation)
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError, OSError) as error:
+        raise HubError("PRIME_POSTRUN", "Malformed or missing native evaluation runtime evidence.",
+                       hint="Keep the failed attempt; restore original evidence or rerun into a fresh output directory.") from error
+
+
+def _join_evaluation_runtime(candidate, request, root, policy, simulation):
+    observation = candidate["runtime_evidence"]
+    _need(policy == _RUNTIME_POLICY and candidate.get("runtime_model_verified") is (not simulation)
+          and observation["policy"] == policy
+          and observation["status"] == ("verified_simulated_fixture" if simulation else "verified")
+          and all(observation.get(flag) is False for flag in _UNQUALIFIED),
+          "Native evaluation runtime evidence is incomplete or exceeds its verification scope.")
+    pins = _evaluation_inventory(root)
+
+    def retained(name, pin=None, *, parse=True):
+        _need(name in pins and (pin is None or pins[name] == pin),
+              f"Native evaluation evidence is missing or differs from its producer pin: {name}.")
+        if not parse:
+            return None
+        raw = _read_regular(root / name)
+        _need(pins[name] == {"sha256": bytes_digest(raw), "bytes": len(raw)},
+              "Native evaluation evidence changed while reading.")
+        return json.loads(raw)
+
+    _need(retained("candidate.json") == candidate and retained("request.json") == request
+          and retained("attempt/request.json") == request,
+          "Native evaluation request or candidate copies disagree.")
+    attempt = retained("attempt/attempt.json")
+    model = retained("attempt/model-artifact.json")
+    _need(attempt["request_id"] == candidate["evidence"]["request_id"] == digest(request)
+          and candidate["evidence"]["attempt_id"] == digest(attempt)
+          and attempt["simulation"] is simulation
+          and attempt["model_evidence"] == model == candidate["model_evidence"]
+          and attempt["model_artifact_sha256"] == pins["attempt/model-artifact.json"]["sha256"]
+          and isinstance(attempt["runtime_nonce"], str)
+          and re.fullmatch(r"[0-9a-f]{32}", attempt["runtime_nonce"])
+          and isinstance(attempt["runtime_root"], str) and Path(attempt["runtime_root"]).is_absolute(),
+          "Native evaluation runtime records refer to another attempt or model artifact.")
+    jobs, proofs = request["jobs"], observation["jobs"]
+    _need(isinstance(proofs, list) and len(proofs) == len(jobs) == len(attempt["jobs"]),
+          "Native runtime evidence omitted or added an evaluation job.")
+    native_files = {}
+    for index, (job, proof) in enumerate(zip(jobs, proofs, strict=True)):
+        directory = f"job-{index:03d}"
+        prefix = f"attempt/{directory}/"
+        process = retained(prefix + "process.json")
+        _need(process == attempt["jobs"][index] and process["directory"] == directory
+              and process["benchmark"] == job["benchmark"] == proof["benchmark"]
+              and type(process["exit_code"]) is int and process["exit_code"] == 0
+              and process["error"] is None and proof["report"] == process["runtime_report"],
+              "Native runtime job or successful process evidence differs.")
+        _need(all(isinstance(process.get(key), dict) for key in ("runtime_spec", "runtime_report")),
+              "Native runtime specification and report require explicit producer pins.")
+        spec = retained(prefix + "runtime-spec.json", process["runtime_spec"])
+        report = retained(prefix + "runtime-report.json", process["runtime_report"])
+        command = retained(prefix + "command.json")
+        historical = Path(attempt["runtime_root"]) / directory
+        _need(retained(prefix + "samples.json") == {job["task"]: spec["samples"]}
+              and spec["output_directory"] == str(historical / "outputs")
+              and isinstance(command, list) and command and isinstance(command[0], str)
+              and command == [command[0], "-m", "oellm.posttrain_hf_runtime", "--runtime-spec",
+                              str(historical / "runtime-spec.json"), "--", *spec["cli_argv"]],
+              "Native scoring command, selected samples or historical output directory differs.")
+        for log in ("stdout.log", "stderr.log"):
+            retained(prefix + log, parse=False)
+        _need(spec["schema_version"] == report["schema_version"] == 1
+              and spec["policy"] == report["policy"] == policy
+              and report["kind"] == "hf_resident_runtime" and report["status"] == "verified"
+              and report["spec_sha256"] == process["runtime_spec"]["sha256"]
+              and spec["model_evidence"] == model and spec["model"] == request["model"]
+              and spec["model_args"] == request["model_args"]
+              and spec["samples"] == [sample["doc_id"] for sample in job["samples"]]
+              and report["requested_model_path"] == spec["model"],
+              "Native worker specification differs from the selected evaluation request.")
+        for key, expected in (("request_id", digest(request)), ("job_id", digest(job)),
+                              ("attempt_nonce", attempt["runtime_nonce"]), ("task", job["task"]),
+                              ("model_artifact_sha256", attempt["model_artifact_sha256"])):
+            _need(spec[key] == report[key] == expected, "Native worker report belongs to another job or attempt.")
+        _need(spec["simulation"] is report["simulation"] is proof["simulation"] is simulation
+              and proof["model_identity"] == report["model_identity"] == model["identity"]
+              and proof["weights_observed"] is True
+              and proof["scope"] == report["comparison_scope"] == _RESIDENT_SCOPE
+              and report["persistent_state_unchanged"] is True
+              and report["output_directory"] == spec["output_directory"]
+              and all(report.get(flag) is False for flag in (*_UNQUALIFIED, "remote_attestation", "response_cache", "logits_cache")),
+              "Native runtime observation changed model, simulation or verification scope.")
+        for phase in ("before", "after"):
+            entry = report[phase]
+            _need(entry["path"] == f"resident-{phase}.json", "Unexpected resident observation filename.")
+            state = retained(prefix + entry["path"], {key: entry[key] for key in ("sha256", "bytes")})
+            _need(state["phase"] == phase and state["model_identity"] == model["identity"]
+                  and state["resident_state_identity"] == proof["resident_state_identity"],
+                  "Native resident observation identity differs from its result.")
+        scoring, scored = report["scoring"], proof["scoring"]
+        journal = scoring["journal"]
+        _need(journal["path"] == "runtime-calls.jsonl"
+              and scored["requests"] == scoring["requests"]
+              and scored["public_operations"] == scoring["public_operations"]
+              and type(scored["documents"]) is int and scored["documents"] == len(job["samples"])
+              and scored["journal_sha256"] == journal["sha256"],
+              "Native scoring summary differs from its retained report.")
+        retained(prefix + journal["path"], {key: journal[key] for key in ("sha256", "bytes")}, parse=False)
+        outputs = {name.removeprefix(prefix + "outputs/"): pin for name, pin in pins.items()
+                   if name.startswith(prefix + "outputs/")}
+        _need(bool(outputs) and outputs == report["native_files"],
+              "Native evaluation output membership or bytes changed.")
+        native_files.update({f"{directory}/outputs/{name}": pin["sha256"] for name, pin in outputs.items()
+                             if Path(name).name.startswith("samples_") and name.endswith(".jsonl")})
+    _need(candidate["evidence"]["native_files"] == native_files,
+          "Native candidate sample evidence differs from verified worker outputs.")
+    _need(_evaluation_inventory(root) == pins, "Native evaluation evidence changed during collection.")
+    return {"observation": observation, "files": pins}
+
+
 def _require_files(root, expected):
     root = Path(root)
     _need(root.is_dir() and not root.is_symlink(), "Audited artifact must be a retained directory.")
@@ -439,6 +590,7 @@ def run_postrun(*, training_receipt_path, terminal_path, output, audit_job: JobS
                              terminal_path=terminal_path)
     config, config_path, config_pin = training["config"], training["config_path"], training["config_pin"]
     selected, simulation = training["selected"], training["simulation"]
+    evaluation_policy = _evaluation_policy(evaluation_job.argv)
     output = Path(output).resolve()
     audit_output, eval_output = output / "audit", output / "evaluation"
     fp32 = config.get("trainer", {}).get("model", {}).get("compute_dtype") == "float32"
@@ -528,6 +680,8 @@ def run_postrun(*, training_receipt_path, terminal_path, output, audit_job: JobS
         candidate, candidate_pin = _read(eval_output / "candidate.json")
         request, request_pin = _read(eval_output / "request.json")
         model_identity = require_evaluation(candidate, files, request, simulation=simulation)
+        runtime = require_evaluation_runtime(candidate, request, eval_output,
+                                             policy=evaluation_policy, simulation=simulation)
         _require_files(selected["export"], files)
         if readback_job is not None:
             _need(_read(output / "readback/report.json")[1] == readback_pin,
@@ -540,7 +694,11 @@ def run_postrun(*, training_receipt_path, terminal_path, output, audit_job: JobS
                        request_sha256=request_pin, model_identity=model_identity,
                        protocol_id=candidate["protocol_id"], population_id=candidate["population_id"],
                        evaluation_model_args=request["model_args"],
-                       runtime_model_verified=candidate.get("runtime_model_verified"))
+                       runtime_model_verified=candidate.get("runtime_model_verified") is True)
+        if runtime is not None:
+            _need(_evaluation_inventory(eval_output) == runtime["files"],
+                  "Native evaluation evidence changed before publishing the postrun result.")
+            summary.update(runtime_evidence=runtime["observation"], evaluation_files=runtime["files"])
         verify_training()
         _save(output / "result.json", summary)
     return summary

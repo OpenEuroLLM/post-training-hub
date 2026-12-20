@@ -1252,6 +1252,24 @@ Qualification remains unassessed; BF16/64K RL and LUMI RL remain unqualified.
 
 ## Native evaluator resident-weight observations
 
+P07: native postrun evaluation options may include the pair
+`--runtime-verification hf-resident-v1` alongside the five required options.
+Reject duplicate, unknown or malformed options before execution. Bind the
+executed policy to both retained requests and the native candidate; requested
+verification cannot silently fall back to an unobserved result. Plain results
+cannot claim runtime verification. Legacy absence remains unverified.
+
+For observed results, join native attempt/job/model/nonces, process/spec/report
+pins and scoped summaries, then retain the complete evaluation file inventory.
+Require commands, selected samples and logs, including valid empty logs. Check
+all referenced observations, journals and native outputs against their producer
+pins and recheck the inventory before publishing. Inspect relocated files while
+preserving historical paths as identifiers. Native owners retain tensor and
+scoring verification; Hub never reconstructs those algorithms. Simulation and
+release/descendant restrictions remain in force. Contract tests live in
+`tests/test_prime_rl_evaluation_runtime.py` and the entrypoint suite; the native
+CPU qualification exercises the public command with real model scoring.
+
 EV20: optional `hf-resident-v1` verification belongs to `oellm-eval`, using its
 ordinary native CLI and the actual HF model that scores each request. Compare
 all registered checkpoint-backed tensors with safetensors values after the

@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-20",
+  "status": "focused_checks_passed_full_qualification_pending",
+  "hub_parent": "ef90a02ec65956c21bfec22de4dc7133a525d507",
+  "native_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+  "scope": "Optional native evaluator resident-weight proof through public Hub Prime-RL postrun.",
+  "division_of_labor": {
+    "native": "Tensor and scoring verification and candidate normalization.",
+    "hub": "Executed policy, request/job/artifact identities, scoped claims and retained evidence byte closure."
+  },
+  "implemented": [
+    "Forward the optional hf-resident-v1 policy without changing the five required evaluation options.",
+    "Reject silent fallback, unsolicited verification, missing/changed producer proof and inconsistent attempt/job/model identities.",
+    "Require native commands, selected samples and logs; retain empty logs and inspect relocated evidence without following historical paths.",
+    "Keep failed attempts and recheck retained evidence before publishing a result."
+  ],
+  "focused_validation": {
+    "service": {
+      "tests": 270,
+      "new_contract_cases": 82,
+      "statements": 352,
+      "branches": 66,
+      "coverage_percent": 100,
+      "receipt": {
+        "sha256": "63f6cc85a5f2ffe9116861d4f89d653b1f84c3aff2f51fd7294d08edfc3b6707",
+        "bytes": 3193
+      }
+    },
+    "entrypoint": {
+      "companion_tests": 536,
+      "additional_cli_transport_cases": 2,
+      "statements": 368,
+      "branches": 78,
+      "coverage_percent": 100,
+      "receipt": {
+        "sha256": "ecd6ce757298eea24d2f524b1cffbaad314bef61162b02b9811dd09ae0917b42",
+        "bytes": 2763
+      },
+      "transport_limit": "CLI transport cases replace the service acceptance port; actual proof integration is qualified separately."
+    }
+  },
+  "findings_fixed": [
+    "Missing command, sample selection or log files could be omitted from an otherwise accepted proof bundle.",
+    "Null runtime_report producer pin could bypass required byte binding. Both runtime_spec and runtime_report now require explicit complete pins."
+  ],
+  "review": {
+    "opus": "pending final source review",
+    "neon": {
+      "actual_model": "gemini-4-neon",
+      "requested_effort": "high",
+      "receipt": {
+        "sha256": "32bf5ce63428e3af63b6b730f6109365da1de917cd2a0a69859d8395051cb4ba",
+        "bytes": 1083
+      },
+      "scope": "Authored surgical guide updates, preserving the everyday workflow and linking detailed evidence.",
+      "initial_length_limited_response_preserved": true
+    }
+  },
+  "maintained_integration": "../../qualification/native_eval/hub_resident.py",
+  "boundaries": {
+    "lumi": "paused; no access",
+    "sites_accessed": false,
+    "gpu_qualified": false,
+    "release_qualified": false,
+    "numerical_equivalence": false,
+    "simulation_promoted": false,
+    "native_upstream_pushed": false
+  },
+  "remaining": [
+    "Full frozen Hub CPU regression and independent evidence audit.",
+    "Final maintained native CPU integration on the committed Hub candidate.",
+    "Live GPU runtime qualification and overhead measurement after explicit site planning."
+  ]
+}

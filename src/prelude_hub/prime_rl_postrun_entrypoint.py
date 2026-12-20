@@ -22,7 +22,8 @@ from .store import _read_regular
 
 _ROLES = {"audit", "readback", "evaluation"}
 _OPTIONS = {"--source", "--candidate", "--round-id", "--subset-items", "--seed"}
-_NATIVE_FLAGS = _OPTIONS | {"--model", "--output", "--config", "--checkpoint", "--export", "--step", "--simulation", "--timeout-seconds"}
+_OPTIONAL_OPTIONS = {"--runtime-verification"}
+_NATIVE_FLAGS = _OPTIONS | _OPTIONAL_OPTIONS | {"--model", "--output", "--config", "--checkpoint", "--export", "--step", "--simulation", "--timeout-seconds"}
 
 
 def _need(condition, message, location="postrun entrypoint"):
@@ -97,12 +98,16 @@ def _verify(pins, roots):
 
 def _options(path):
     argv, pin = _json(path)
-    _need(isinstance(argv, list) and len(argv) == 2 * len(_OPTIONS)
+    _need(isinstance(argv, list) and len(argv) % 2 == 0
           and all(isinstance(value, str) and value and not any(c in value for c in "\n\x00") for value in argv),
-          "Evaluation options must be a JSON argv list with source, candidate, round-id, subset-items and seed.", path)
-    _need(set(argv[::2]) == _OPTIONS and all(not value.startswith("--") for value in argv[1::2]),
+          "Evaluation options must be a JSON argv list of option/value pairs with source, candidate, round-id, subset-items and seed; runtime-verification is optional.", path)
+    names = set(argv[::2])
+    _need(_OPTIONS <= names <= _OPTIONS | _OPTIONAL_OPTIONS and len(names) == len(argv[::2])
+          and all(not value.startswith("--") for value in argv[1::2]),
           "Use each supported native evaluation option exactly once; model, output and timeouts are assembled separately.", path)
     choices = dict(zip(argv[::2], argv[1::2], strict=True))
+    _need("--runtime-verification" not in choices or choices["--runtime-verification"] == "hf-resident-v1",
+          "Runtime verification must be hf-resident-v1 when requested; omit the option for an unverified run.", path)
     _need(re.fullmatch(r"[0-9]+", choices["--subset-items"]) and int(choices["--subset-items"]) > 0
           and re.fullmatch(r"-?[0-9]+", choices["--seed"]), "Subset-items must be positive and seed must be an integer.", path)
     source = (Path(path).parent / choices["--source"]).resolve()

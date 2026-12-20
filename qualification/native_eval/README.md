@@ -1,5 +1,25 @@
 # Native evaluation report qualification
 
+## Exercise postrun with real CPU inference
+
+The optional [resident-weight integration](../../integrations/oellm-eval/RESIDENT_WEIGHTS.md)
+has a separate public-CLI check. Use an updated native checkout and an existing
+CPU environment with the native HF runtime and Hub test dependencies.
+The existing Hub sandbox prerequisite, `bubblewrap`, is also required:
+
+```bash
+python qualification/native_eval/hub_resident.py \
+  --hub . --native /path/to/updated-oellm-eval \
+  --python /path/to/cpu-environment/bin/python \
+  --output /path/to/new-private-evidence-directory
+```
+
+This builds a tiny local Qwen3 model, runs actual BF16 evaluation, checks rejection
+of missing or changed proof after a successful native exit, and retries into a
+fresh directory. Training, optimizer audit and sampler stages remain simulated;
+the recorded device override changes the native retention default to CPU.
+No packages, models or datasets are downloaded, and no cluster is accessed.
+
 ## Collect an existing native attempt
 
 `hub campaign collect-eval` imports one local `oellm-eval` attempt after evaluation.

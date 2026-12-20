@@ -68,7 +68,9 @@ Write a flat JSON argv array containing `--source`, `--candidate`, `--round-id`,
 ]
 ```
 
-The current evaluator runs in BF16/8192 (`runtime_model_verified: false`). A passing postrun leaves qualification unassessed, with release and descendant reuse set to `false`.
+The evaluator runs in BF16/8192 and leaves `runtime_model_verified: false` by default. A passing postrun leaves qualification unassessed, with release and descendant reuse set to `false`.
+
+To verify which checkpoint weights the evaluator actually loaded, add the optional pair `"--runtime-verification", "hf-resident-v1"` to `retention.args.json` (requires the operator `oellm-eval` update in [resident-weights setup](../integrations/oellm-eval/RESIDENT_WEIGHTS.md)). Hub forwards the option, records `runtime_evidence` and `evaluation_files` in `result.json`, and fails the postrun—preserving the output directory—if the native proof is missing, altered, or unsupported. Enabling this check adds I/O and metadata overhead and changes the evaluation protocol (disabling the logits cache), so compare candidates under the same protocol; see the resident-weights guide for protocol details. Synthetic runs remain `simulation: true` and `runtime_model_verified: false` even when weight checks pass, and verified real weights still do not establish numerical, tokenizer/config, or cluster qualification.
 
 ## Retrying after a failure
 
