@@ -166,7 +166,11 @@ construction failures do not leak file descriptors.
 tools transport without key reordering, every-row token/mask/boundary comparison,
 pinned native source/patch preparation, producer identity and failed-output
 retention, explicit original process/terminal receipt translation, collection
-identity and simulation propagation. Controller fixtures cross the ordinary
+identity and simulation propagation. Regression cases join exact parent HF
+weight-shard populations, preserve explicit false versus unknown simulation,
+retain common provenance independently of the original handoff, reject broken
+cross-record pins or changed copies, and reject overlapping collection output
+before writes. Controller fixtures cross the ordinary
 prepare/train/collect boundary with the same shared Site container and native
 Torchrun ownership; default TRL regression tests remain unchanged. Native resume
 is rejected, and public Megatron dispatch remains disabled. Actual parser,

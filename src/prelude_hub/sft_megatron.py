@@ -20,7 +20,7 @@ from .identity import canonical_json, digest
 from .native_config_io import load_mapping
 from .pinned_files import file_entry
 from .sft_implementation import MEGATRON_OWNER, MEGATRON_SOURCE, validate_megatron_recipe
-from .store import _read_regular, _write
+from .store import _file_metadata, _read_regular, _write
 
 PATHS = {"megatron_checkout", "megatron_source_archive", "megatron_checkpoint",
          "megatron_checkpoint_receipt", "bridge_checkout", "model_path", "tokenizer_path",
@@ -121,6 +121,58 @@ def _assets(values, site):
     return paths, python
 
 
+def _model_parent(preparation, model_files):
+    """Join the actual converted parent to every bound HF weight shard."""
+    weights = {name: pin for name, pin in model_files.items() if name.endswith(".safetensors")}
+    expected = {name: pin["sha256"][7:] for name, pin in weights.items()}
+    parent = preparation.get("parent")
+    _need(bool(weights) and isinstance(parent, dict) and parent.get("source_weight_shards") == expected,
+          "Native parent source_weight_shards must exactly match every bound HF safetensors weight shard.")
+    return {"native_preparation_id": preparation["preparation_id"], "native_parent_identity": digest(parent),
+            "source_weight_shards": expected, "bound_weight_files": weights}
+
+
+def _retain_common(handoff, manifest, output):
+    """Retain common evidence with its original cross-record content pins."""
+    names = {"preparation.json", "preparation-examples.jsonl", "canonical-comparison.json", "recipe.json",
+             "effective-template.jinja", "upstream-template.jinja", "source.jsonl", "prepared.jsonl",
+             "native-input.jsonl", "native-preparation.json", "native-bindings.json", "command.json"}
+    source_files = {"source-provenance.json", "source-policy.json", "source-records.jsonl"}
+    files = manifest["files"]
+    _need(names <= files.keys(), "Retain the complete common preparation evidence.")
+    reference = load_mapping(handoff / "preparation.json")
+    _need(type(reference.get("schema_version")) is int and reference["schema_version"] == 2
+          and reference.get("kind") == "native_preparation_reference"
+          and reference.get("examples_file") == "preparation-examples.jsonl"
+          and reference.get("examples_pin") == files["preparation-examples.jsonl"],
+          "Common preparation must identify its retained canonical examples.")
+    _need(not source_files.intersection(files) or source_files <= files.keys(),
+          "Source provenance requires policy, records and control together.")
+    if source_files <= files.keys():
+        provenance = load_mapping(handoff / "source-provenance.json")
+        _need(set(provenance) == {"schema_version", "kind", "policy_file", "policy_pin", "records_file",
+              "records_pin", "record_count", "raw_source_pin", "admission"}
+              and type(provenance["schema_version"]) is int and provenance["schema_version"] == 1
+              and provenance["kind"] == "native_source_provenance"
+              and provenance["policy_file"] == "source-policy.json" and provenance["records_file"] == "source-records.jsonl"
+              and provenance["policy_pin"] == files["source-policy.json"] and provenance["records_pin"] == files["source-records.jsonl"]
+              and provenance["raw_source_pin"] == files["source.jsonl"] and provenance["admission"] == "not_assessed"
+              and type(provenance["record_count"]) is int and provenance["record_count"] > 0,
+              "Source provenance must preserve its original source, policy, record pins and unassessed admission.")
+        names.update(source_files)
+    comparison = load_mapping(handoff / "canonical-comparison.json")
+    preparation = load_mapping(handoff / "native-preparation.json")
+    _need(comparison.get("reference") == files["preparation-examples.jsonl"]
+          and _model_parent(preparation, manifest["local_model_files"]) == manifest.get("model_parent"),
+          "Retain the original canonical comparison and joined native model parent.")
+    pins = {**{name: files[name] for name in names}, "manifest.json": file_entry(handoff / "manifest.json")}
+    for name, pin in pins.items():
+        copied = _file_metadata(handoff / name, output / "handoff" / name)
+        _need(copied == {"sha256": pin["sha256"], "size": pin["bytes"]},
+              "Copied common evidence differs from its original content pin.", name)
+    return pins
+
+
 def prepare_megatron(authored_inputs, bindings, output):
     from .campaign import _inventory, _validate_model
     from .native_data import prepare_data
@@ -185,6 +237,7 @@ def prepare_megatron(authored_inputs, bindings, output):
             _need(preparation.get("kind") == "prelude_native_sft_preparation" and preparation.get("prepared") == str(native)
                   and preparation.get("preparation_id") == digest({k: v for k, v in preparation.items() if k != "preparation_id"})[7:],
                   "Native producer returned a different preparation.")
+            model_parent = _model_parent(preparation, model_files)
             comparison = compare_rows(output / "preparation-examples.jsonl", native / "rows.jsonl", sequence_length)
             _write(output / "canonical-comparison.json", canonical_json(comparison))
             _write(output / "native-preparation.json", canonical_json(preparation))
@@ -200,6 +253,7 @@ def prepare_megatron(authored_inputs, bindings, output):
                 "status": "prepared_only", "authored_files": pins, "declared_model": documents["model"],
                 "training_owner": MEGATRON_OWNER, "bindings": file_entry(bindings),
                 "local_model_files": model_files, "local_tokenizer_files": tokenizer_files,
+                "model_parent": model_parent,
                 "local_paths": {k: str(v) for k, v in paths.items()}, "native_python": python,
                 "site_pins": {"configuration": file_entry(paths["site_config"]), "image": file_entry(Path(container["image"])),
                               "environment": file_entry(Path(container["env_file"]))},
@@ -231,15 +285,20 @@ def collect_megatron(handoff, output, *, execution_receipt):
           and process.get("handoff_id") == manifest["handoff_id"] and process.get("run_directory") == manifest["run_directory"],
           "Process evidence belongs to a different handoff.")
     _need(not output.exists() and not output.is_symlink(), "Choose a new collection directory.")
+    output = output.resolve()
+    native = Path(manifest["native_prepared"])
+    _need(not any(output.is_relative_to(source) or source.is_relative_to(output)
+                  for source in (handoff, native, *(Path(manifest["local_paths"][key])
+                      for key in ("megatron_checkpoint", "model_path", "tokenizer_path")))),
+          "Keep collection output separate from the immutable handoff, native preparation and bound model/tokenizer inputs.")
     _need(_inventory(Path(manifest["local_paths"]["model_path"])) == manifest["local_model_files"],
           "Bound HF mapping reference changed after preparation.")
     output.mkdir(parents=True)
-    output = output.resolve()
+    common_files = _retain_common(handoff, manifest, output)
     receipt = {"schema_version": 1, "kind": "prelude_native_sft_process",
         "preparation_id": manifest["native_preparation_id"], "exit_code": process.get("exit_code"),
         "scheduler": process.get("scheduler"), "simulation": process.get("simulation")}
     _write(output / "execution.json", canonical_json(receipt))
-    native = Path(manifest["native_prepared"])
     _invoke([manifest["native_python"], str(native / "prelude_sft_collect.py"), "--prepared", str(native),
         "--execution-receipt", str(output / "execution.json"), "--bridge", str(handoff / "bridge"),
         "--reference", manifest["local_paths"]["model_path"], "--output", str(output / "native")],
@@ -248,9 +307,13 @@ def collect_megatron(handoff, output, *, execution_receipt):
     _need(native_report.get("preparation_id") == manifest["native_preparation_id"]
           and native_report.get("collection_id") == digest({k: v for k, v in native_report.items() if k != "collection_id"})[7:]
           and native_report.get("status") in {"completed", "failed"}, "Native collection identity differs.")
+    _need(_verify_handoff(handoff) == manifest and _inventory(output / "handoff") == common_files,
+          "Common handoff evidence changed during native collection.")
     body = {"schema_version": 1, "kind": "native_sft_collection", "implementation": "megatron-prelude",
         "handoff_id": manifest["handoff_id"], "status": native_report["status"], "output": str(output),
         "execution": native_report["execution"], "native_collection": native_report,
+        "handoff": {"manifest": "handoff/manifest.json", "handoff_id": manifest["handoff_id"],
+                    "retained_files": common_files, "model_parent": manifest["model_parent"]},
         "simulation": native_report["simulation"], "runtime_qualified": False, "release_eligible": False,
         "resume_supported": False, "files": _inventory(output)}
     report = {**body, "collection_id": digest(body)}

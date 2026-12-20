@@ -148,7 +148,10 @@ def _configuration(bindings, data, *, implementation="post-training-trl"):
           "Use the existing version 2 native binding profile.", bindings)
     _need(value.get("continuation", "fresh") == "fresh" and "resume_handoff" not in value,
           "Use sft resume with an explicit attempt; fresh runs do not accept continuation bindings.")
-    _need("simulation" not in value or value["simulation"] is True, "Fixtures use simulation: true; otherwise omit the field.")
+    _need("simulation" not in value or value["simulation"] is True
+          or implementation == "megatron-prelude" and value["simulation"] is False,
+          "Megatron inputs use explicit simulation: true/false; omit the field for unknown."
+          if implementation == "megatron-prelude" else "Fixtures use simulation: true; otherwise omit the field.")
     if data is not None:
         value["train_data"] = str(Path(data).resolve())
     for key in paths:

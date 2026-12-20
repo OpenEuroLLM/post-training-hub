@@ -12,6 +12,7 @@ from prelude_hub import sft_megatron as mg, sft_run, sft_execution as execution
 from prelude_hub.errors import HubError
 from prelude_hub.identity import canonical_json, digest
 from prelude_hub.native_handoff import _verify_handoff
+from prelude_hub.pinned_files import file_entry
 from test_campaign import inputs as inputs, tokenizer as tokenizer, write_yaml
 from test_native_handoff import native as native
 from test_sft_run import standalone as standalone
@@ -45,12 +46,16 @@ def megatron(standalone, tmp_path, monkeypatch):
         target.write_text("synthetic fixture")
         values[key] = str(target)
     values.update(master_port=19877, simulation=True)
+    model = binding.parent / values["model_path"]
+    (model / "model.safetensors").write_bytes(b"synthetic fixture weights; no model load")
     write_yaml(binding, values)
     site_path = tmp_path / "site.yaml"
     site = yaml.safe_load(site_path.read_text())
     site["slurm"].update(cpus_per_task=1, mem="64M", wall_time="00:01:00")
     write_yaml(site_path, site)
-    state = {"commands": [], "bad_preparation": False, "bad_collection": False, "status": "completed"}
+    state = {"commands": [], "bad_preparation": False, "bad_collection": False, "status": "completed",
+             "native_simulation": True,
+             "parent_shards": {"model.safetensors": file_entry(model / "model.safetensors")["sha256"][7:]}}
 
     def source(checkout, revision, members, target, patches):
         target.mkdir()
@@ -72,7 +77,9 @@ def megatron(standalone, tmp_path, monkeypatch):
                 "loss_mask": row["assistant_masks"] + [0] * (length + 1 - len(row["assistant_masks"])),
                 "cu_seqlens": [0, length], "cu_seqlens_padded": [0, length]} for row in reference]
             rows(target / "rows.jsonl", native_rows)
-            body = {"kind": "prelude_native_sft_preparation", "prepared": str(target), "simulation": True}
+            body = {"kind": "prelude_native_sft_preparation", "prepared": str(target),
+                    "simulation": state["native_simulation"], "parent": {"source_weight_shards": state["parent_shards"],
+                    "simulation": state["native_simulation"]}}
             write(target / "preparation.json", {**body, "preparation_id": "wrong" if state["bad_preparation"] else digest(body)[7:]})
         else:
             assert kwargs == {"allowed": (0, 1)}
@@ -80,7 +87,7 @@ def megatron(standalone, tmp_path, monkeypatch):
             target = Path(argv[argv.index("--output") + 1])
             target.mkdir()
             body = {"preparation_id": receipt["preparation_id"], "status": state["status"],
-                "execution": {"receipt": receipt}, "simulation": True}
+                "execution": {"receipt": receipt}, "simulation": state["native_simulation"]}
             write(target / "report.json", {**body, "collection_id": "wrong" if state["bad_collection"] else digest(body)[7:]})
     monkeypatch.setattr(mg, "_source", source)
     monkeypatch.setattr(mg, "_invoke", invoke)
@@ -95,7 +102,7 @@ def prepare(fixture):
 def receipt(output, target):
     manifest = _verify_handoff(output)
     write(target, {"schema_version": 3, "kind": "native_process_result", "handoff_id": manifest["handoff_id"],
-        "run_directory": manifest["run_directory"], "exit_code": 0, "simulation": True, "scheduler": {"fixture": True}})
+        "run_directory": manifest["run_directory"], "exit_code": 0, "simulation": manifest["simulation"], "scheduler": {"fixture": True}})
     return target
 
 
@@ -290,15 +297,18 @@ def test_site_wraps_native_once_and_resume_is_visibly_unsupported(megatron):
 
 
 @pytest.mark.parametrize("status", ["completed", "failed"])
-@pytest.mark.parametrize("classified", [False, True])
-def test_one_command_uses_shared_container_boundary_for_all_three_phases(megatron, monkeypatch, status, classified):
+@pytest.mark.parametrize("classification,native_simulation", [(True, True), (None, True), (False, False), (False, True), (False, None), (None, None)])
+def test_one_command_uses_shared_container_boundary_for_all_three_phases(megatron, monkeypatch, status, classification, native_simulation):
     from prelude_hub import sft_implementation, sft_worker
 
     path, bindings, _, state = megatron
-    if not classified:
-        values = yaml.safe_load(bindings.read_text())
+    values = yaml.safe_load(bindings.read_text())
+    if classification is None:
         values.pop("simulation")
-        write_yaml(bindings, values)
+    else:
+        values["simulation"] = classification
+    write_yaml(bindings, values)
+    state["native_simulation"] = native_simulation
     state["status"] = status
     calls = []
     monkeypatch.setattr(sft_implementation, "require_preparation", lambda _: None)
@@ -331,7 +341,7 @@ def test_one_command_uses_shared_container_boundary_for_all_three_phases(megatro
 
     monkeypatch.setattr(execution, "SlurmAllocationBackend", Backend)
     result = execution.run_sft(path, bindings, "42")
-    assert result["status"] == status and result["simulation"] is True
+    assert result["status"] == status and result["simulation"] is native_simulation
     assert [site.resources["gpus"] for site, _, _ in calls] == [1, 8, 1]
     assert all(site.container is not None for site, _, _ in calls)
     assert [train for _, _, train in calls] == [False, True, False]
@@ -379,3 +389,181 @@ def test_selected_native_image_and_environment_cannot_drift(megatron, field):
     Path(site["container"][field]).write_text("changed after preparation")
     with pytest.raises(HubError, match="changed after preparation"):
         execution._verify_native_site(meta, manifest)
+
+
+@pytest.mark.parametrize("binding_value,native_value", [(False, False), (False, True), (False, None), (True, True), ("omitted", None)])
+def test_simulation_classification_reaches_native_and_collected_lineage(megatron, tmp_path, binding_value, native_value):
+    _, binding, output, state = megatron
+    values = yaml.safe_load(binding.read_text())
+    if binding_value == "omitted":
+        values.pop("simulation")
+    else:
+        values["simulation"] = binding_value
+    write_yaml(binding, values)
+    state["native_simulation"] = native_value
+    prepare(megatron)
+    sent = json.loads((output / "native-bindings.json").read_text())
+    assert sent["simulation"] is (None if binding_value == "omitted" else binding_value)
+    assert _verify_handoff(output)["simulation"] is native_value
+    result = sft_run.collect_sft(output, tmp_path / "collected", execution_receipt=receipt(output, tmp_path / "process.json"))
+    assert result["simulation"] is native_value
+    assert result["native_collection"]["execution"]["receipt"]["simulation"] is native_value
+
+
+@pytest.mark.parametrize("value", [None, 0, 1, "false", "true", [], {}])
+def test_megatron_simulation_aliases_and_explicit_null_fail(megatron, value):
+    _, binding, _, _ = megatron
+    values = yaml.safe_load(binding.read_text())
+    values["simulation"] = value
+    write_yaml(binding, values)
+    with pytest.raises(HubError, match="explicit simulation"):
+        execution._configuration(binding, None, implementation="megatron-prelude")
+
+
+def test_trl_explicit_false_remains_unsupported(standalone):
+    _, binding, _ = standalone
+    values = yaml.safe_load(binding.read_text())
+    values["simulation"] = False
+    write_yaml(binding, values)
+    with pytest.raises(HubError, match="Fixtures use simulation: true"):
+        execution._configuration(binding, None)
+
+
+@pytest.mark.parametrize("change", ["hash", "missing", "extra", "empty-weights", "changed-weights", "extra-weights"])
+def test_actual_native_parent_must_join_all_bound_hf_weights(megatron, change):
+    _, binding, output, state = megatron
+    values = yaml.safe_load(binding.read_text())
+    model = binding.parent / values["model_path"]
+    if change == "hash":
+        state["parent_shards"]["model.safetensors"] = "f" * 64
+    elif change == "missing":
+        state["parent_shards"].clear()
+    elif change == "extra":
+        state["parent_shards"]["other.safetensors"] = "f" * 64
+    elif change == "empty-weights":
+        (model / "model.safetensors").unlink()
+    elif change == "changed-weights":
+        (model / "model.safetensors").write_bytes(b"a different parent")
+    else:
+        (model / "other.safetensors").write_bytes(b"an extra parent shard")
+    with pytest.raises(HubError, match="source_weight_shards must exactly match"):
+        prepare(megatron)
+    assert not (output / "manifest.json").exists()
+    assert (output / "preparation-failed.json").is_file()
+
+
+@pytest.mark.parametrize("change", ["none", "multiple-shards"])
+def test_joined_native_parent_is_retained_in_manifest_and_collection(megatron, tmp_path, change):
+    _, binding, output, state = megatron
+    if change == "multiple-shards":
+        values = yaml.safe_load(binding.read_text())
+        other = binding.parent / values["model_path"] / "model-00002.safetensors"
+        other.write_bytes(b"second synthetic shard")
+        state["parent_shards"][other.name] = file_entry(other)["sha256"][7:]
+    prepare(megatron)
+    manifest = _verify_handoff(output)
+    parent = manifest["model_parent"]
+    native = json.loads((output / "native-preparation.json").read_text())
+    assert parent["source_weight_shards"] == state["parent_shards"]
+    assert parent["native_preparation_id"] == native["preparation_id"]
+    assert parent["native_parent_identity"] == digest(native["parent"])
+    report = sft_run.collect_sft(output, tmp_path / "collection", execution_receipt=receipt(output, tmp_path / "process.json"))
+    assert report["handoff"]["model_parent"] == parent
+
+
+@pytest.mark.parametrize("source", [False, True])
+def test_collection_keeps_common_evidence_readable_without_original_handoff(megatron, tmp_path, source):
+    path, binding, output, _ = megatron
+    if source:
+        add_source(path, binding)
+    prepare(megatron)
+    manifest = _verify_handoff(output)
+    collected = tmp_path / "collection"
+    report = sft_run.collect_sft(output, collected, execution_receipt=receipt(output, tmp_path / "process.json"))
+    original = output.with_name("original-moved-away")
+    output.rename(original)
+    retained = collected / "handoff"
+    assert json.loads((retained / "manifest.json").read_text()) == manifest
+    assert report["handoff"]["handoff_id"] == manifest["handoff_id"]
+    for name, pin in report["handoff"]["retained_files"].items():
+        assert file_entry(retained / name) == pin
+    required = {"preparation.json", "preparation-examples.jsonl", "canonical-comparison.json", "effective-template.jinja",
+                "upstream-template.jinja", "recipe.json", "command.json", "source.jsonl", "prepared.jsonl",
+                "native-input.jsonl", "native-preparation.json", "native-bindings.json"}
+    assert required <= set(report["handoff"]["retained_files"])
+    source_names = {"source-policy.json", "source-records.jsonl", "source-provenance.json"}
+    assert source_names.intersection(report["handoff"]["retained_files"]) == (source_names if source else set())
+    if source:
+        provenance = json.loads((retained / "source-provenance.json").read_text())
+        assert provenance["policy_pin"] == file_entry(retained / provenance["policy_file"])
+        assert provenance["records_pin"] == file_entry(retained / provenance["records_file"])
+        assert provenance["raw_source_pin"] == file_entry(retained / "source.jsonl")
+        assert provenance["admission"] == "not_assessed"
+
+
+@pytest.mark.parametrize("destination", ["handoff", "native", "parent", "model", "tokenizer", "symlink", "lexical-parent"])
+def test_collection_rejects_overlapping_output_before_writing(megatron, tmp_path, destination):
+    _, _, output, _ = megatron
+    prepare(megatron)
+    manifest = _verify_handoff(output)
+    roots = {"handoff": output, "native": Path(manifest["native_prepared"]),
+             **{name: Path(manifest["local_paths"][key]) for name, key in
+                (("parent", "megatron_checkpoint"), ("model", "model_path"), ("tokenizer", "tokenizer_path"))}}
+    if destination == "symlink":
+        alias = tmp_path / "alias"
+        alias.symlink_to(output, target_is_directory=True)
+        target = alias / "collection"
+    elif destination == "lexical-parent":
+        target = output / "unused/../collection"
+    else:
+        target = roots[destination] / "collection"
+    with pytest.raises(HubError, match="Keep collection output separate"):
+        sft_run.collect_sft(output, target, execution_receipt=receipt(output, tmp_path / "process.json"))
+    assert not target.exists()
+    assert _verify_handoff(output) == manifest
+
+
+@pytest.mark.parametrize("fault", ["missing-common", "missing-policy", "example-pin", "records-pin", "source-pin", "admission", "comparison-pin"])
+def test_collection_rejects_broken_common_source_relationships(megatron, tmp_path, fault):
+    path, binding, output, _ = megatron
+    add_source(path, binding)
+    prepare(megatron)
+    manifest = _verify_handoff(output)
+    if fault in {"missing-common", "missing-policy"}:
+        name = "recipe.json" if fault == "missing-common" else "source-policy.json"
+        (output / name).unlink()
+        manifest["files"].pop(name)
+    else:
+        name = "preparation.json" if fault == "example-pin" else "canonical-comparison.json" if fault == "comparison-pin" else "source-provenance.json"
+        value = json.loads((output / name).read_text())
+        key = {"example-pin": "examples_pin", "records-pin": "records_pin", "source-pin": "raw_source_pin",
+               "admission": "admission", "comparison-pin": "reference"}[fault]
+        value[key] = "admitted" if fault == "admission" else {"sha256": "sha256:" + "f" * 64, "bytes": 7}
+        write(output / name, value)
+        manifest["files"][name] = file_entry(output / name)
+    manifest["handoff_id"] = digest({key: value for key, value in manifest.items() if key != "handoff_id"})
+    write(output / "manifest.json", manifest)
+    # Content hashes alone do not make inconsistent cross-record claims valid.
+    assert _verify_handoff(output) == manifest
+    collected = tmp_path / "collected"
+    with pytest.raises(HubError):
+        sft_run.collect_sft(output, collected, execution_receipt=receipt(output, tmp_path / "process.json"))
+    assert not (collected / "report.json").exists()
+
+
+@pytest.mark.parametrize("where", ["original", "retained"])
+def test_common_source_cannot_change_during_native_collection(megatron, tmp_path, monkeypatch, where):
+    _, _, output, _ = megatron
+    prepare(megatron)
+    original = mg._invoke
+
+    def invoke(argv, cwd, log, **kwargs):
+        original(argv, cwd, log, **kwargs)
+        target = output if where == "original" else cwd / "handoff"
+        (target / "source.jsonl").write_bytes(b"changed during native export")
+
+    monkeypatch.setattr(mg, "_invoke", invoke)
+    collected = tmp_path / "collected"
+    with pytest.raises(HubError):
+        sft_run.collect_sft(output, collected, execution_receipt=receipt(output, tmp_path / "process.json"))
+    assert not (collected / "report.json").exists()

@@ -91,7 +91,10 @@ The isolated adapter reuses binding schema 2 and the existing `container`/`slurm
 site document. In place of `post_training_checkout`, it accepts
 `megatron_checkout`, `megatron_source_archive`, `megatron_checkpoint`,
 `megatron_checkpoint_receipt` and `bridge_checkout`, plus an explicit
-`master_port`. Existing `model_path` supplies the HF conversion reference;
+`master_port`. Existing `model_path` supplies the HF parent and conversion
+reference. Every bound safetensors weight shard must match the actual native
+parent receipt's `source_weight_shards`; missing, extra or changed shards fail
+before publishing the handoff. The joined parent identity is retained;
 tokenizer/data/template/output/site paths keep their established meanings.
 The site specifies one node and eight devices. The shared site runner wraps
 native training in the selected container once; native workers own Torchrun and
@@ -108,8 +111,15 @@ Native collection joins the original process and terminal step, exports only
 the expected saved iteration, and requires Bridge's raw saved-configuration
 audit. The actual saved native tokenizer and effective template are retained;
 an HF reference cannot substitute a different tokenizer. Simulation remains
-true/false/unknown through parent, preparation, execution and export. Native
-resume is explicitly unsupported. CPU preparations and synthetic controller
+true/false/unknown through parent, preparation, execution and export. Megatron
+bindings accept explicit `simulation: true` or `simulation: false`; omission
+means unknown. String/integer aliases and explicit null are rejected. TRL's
+existing true-or-omitted binding contract stays unchanged. Collection retains
+the original handoff manifest, common preparation/examples, raw and prepared
+rows, source policy/records/provenance when present, effective template, recipe
+and native-parent join, checking all copied content pins. Its output must stay
+outside the handoff, native preparation and bound model/tokenizer directories.
+Native resume is explicitly unsupported. CPU preparations and synthetic controller
 tests do not establish GPU training, loss normalization or export qualification.
 
 Temporary patches are packaged beside the adapter, with their hashes checked
