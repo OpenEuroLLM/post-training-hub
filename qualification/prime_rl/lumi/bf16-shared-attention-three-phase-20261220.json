@@ -1,0 +1,400 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_shared_attention_three_phase_diagnostic",
+  "date": "2026-12-20",
+  "site": "lumi",
+  "hardware": "MI250X / gfx90a",
+  "status": "rejected_metadata_and_failed_rollout_limits",
+  "actual_gpu_execution": true,
+  "simulation": false,
+  "full_model_parity_qualified": false,
+  "rl_qualified": false,
+  "performance_qualified": false,
+  "release_eligible": false,
+  "scope": "Ordinary fixed A, changed-checkpoint B reload, and four 32-token B rollouts with shared corrected FA2. BF16 compute and existing FP32 output heads; original contexts, cohort and numerical thresholds unchanged.",
+  "execution": {
+    "step": "24642604.0",
+    "scheduler_state": "COMPLETED",
+    "native_and_outer_exit_codes": 0,
+    "trainer_gcds": 4,
+    "sampler_gcds": 1,
+    "configured_context_tokens": 2048,
+    "native_elapsed_seconds": 715.9934769739921
+  },
+  "contract": {
+    "collector_checker_status": "rejected",
+    "reason": "producer_revision must match [a-f0-9]{40}; actual controller supplied composite base+shared-fa2:archive identity",
+    "origin": "Root launch supplied composite identity instead of an exact committed producer revision.",
+    "journals_rewritten": false,
+    "checker_modified": false,
+    "future_preflight_fix_commit": "97a7caaa20f95a1a2727b98b96b9aa0f695093be",
+    "future_preflight_validation": "99 focused CPU tests and independent exact-archive review; no retroactive repair or metadata-only GPU rerun."
+  },
+  "source": {
+    "native_archive_sha256": "8a289591c6d10ae96121a74dfe91d4b61c195151592a30ad09606abe680b5ff7",
+    "exact_later_commit_of_same_bytes": "c0e9e51c552109cb8db9a387a532b533cfa9993e",
+    "source_files": 618,
+    "compiled_provider_sha256": "b6a1d1f2c70e160bf344c4991096a29b6f24c29ab5aebb2a22a810751728a17e",
+    "interface_sha256": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13"
+  },
+  "controls": {
+    "changed_selected_scores_after_reload": 114,
+    "observed_sampler_load_generations": [
+      1,
+      2,
+      3
+    ],
+    "layers": 36,
+    "calls_per_layer": {
+      "fixed": {
+        "dense": 4,
+        "varlen": 0,
+        "query_tokens": 4437
+      },
+      "reloaded": {
+        "dense": 4,
+        "varlen": 0,
+        "query_tokens": 4437
+      },
+      "rollout": {
+        "dense": 4,
+        "varlen": 124,
+        "query_tokens": 4447
+      }
+    }
+  },
+  "raw_numerical_diagnostics": {
+    "fixed": {
+      "diagnostic_status": "within_original_limits",
+      "pooled": {
+        "importance_ratio_max": 1.000002205257873,
+        "importance_ratio_mean": 0.9999995846053574,
+        "importance_ratio_min": 0.9999979734441311,
+        "importance_ratio_population_std": 9.097890287676024e-07,
+        "max_abs_delta": 2.205255441367626e-06,
+        "mean_abs_delta": 7.947788904666117e-07,
+        "mean_pointwise_k3_fp64": 5.001346525185071e-13,
+        "p50_abs_delta": 6.35860487818718e-07,
+        "p95_abs_delta": 1.9073486328125e-06,
+        "p99_abs_delta": 2.0265579223632812e-06,
+        "signed_mean_delta": -4.1539514265758427e-07,
+        "tokens": 114
+      },
+      "case_metrics": {
+        "code": {
+          "generated_tokens": null,
+          "importance_ratio_max": 1.000000476837272,
+          "importance_ratio_mean": 0.9999993490906153,
+          "importance_ratio_min": 0.9999984800827133,
+          "importance_ratio_population_std": 6.594326103453887e-07,
+          "max_abs_delta": 1.519918441772461e-06,
+          "mean_abs_delta": 7.565725933421742e-07,
+          "mean_pointwise_k3_fp64": 4.2926755409899184e-13,
+          "p50_abs_delta": 6.705522537231445e-07,
+          "p95_abs_delta": 1.4901161193847656e-06,
+          "p99_abs_delta": 1.519918441772461e-06,
+          "prompt_tokens": 1101,
+          "sampler_engine": "sampler-0",
+          "signed_mean_delta": -6.50909813967618e-07,
+          "tokens": 22,
+          "total_tokens": 1101,
+          "trainer_engine": "trainer-3"
+        },
+        "english": {
+          "generated_tokens": null,
+          "importance_ratio_max": 1.000002205257873,
+          "importance_ratio_mean": 0.9999994189195204,
+          "importance_ratio_min": 0.9999979734441311,
+          "importance_ratio_population_std": 1.1042755141159242e-06,
+          "max_abs_delta": 2.205255441367626e-06,
+          "mean_abs_delta": 1.0700799369563658e-06,
+          "mean_pointwise_k3_fp64": 7.785399003769257e-13,
+          "p50_abs_delta": 9.5367431640625e-07,
+          "p95_abs_delta": 2.0265579223632812e-06,
+          "p99_abs_delta": 2.205255441367626e-06,
+          "prompt_tokens": 1123,
+          "sampler_engine": "sampler-0",
+          "signed_mean_delta": -5.810812581330538e-07,
+          "tokens": 30,
+          "total_tokens": 1123,
+          "trainer_engine": "trainer-0"
+        },
+        "finnish": {
+          "generated_tokens": null,
+          "importance_ratio_max": 1.0000006705524787,
+          "importance_ratio_mean": 0.9999995819140999,
+          "importance_ratio_min": 0.9999979734441311,
+          "importance_ratio_population_std": 6.903322823723455e-07,
+          "max_abs_delta": 2.0265579223632812e-06,
+          "mean_abs_delta": 6.099386761585871e-07,
+          "mean_pointwise_k3_fp64": 3.256775039385846e-13,
+          "p50_abs_delta": 4.76837158203125e-07,
+          "p95_abs_delta": 1.430511474609375e-06,
+          "p99_abs_delta": 2.0265579223632812e-06,
+          "prompt_tokens": 1103,
+          "sampler_engine": "sampler-0",
+          "signed_mean_delta": -4.180862257877986e-07,
+          "tokens": 24,
+          "total_tokens": 1103,
+          "trainer_engine": "trainer-2"
+        },
+        "math": {
+          "generated_tokens": null,
+          "importance_ratio_max": 1.0000018979207927,
+          "importance_ratio_mean": 0.9999998534603476,
+          "importance_ratio_min": 0.9999980926531862,
+          "importance_ratio_population_std": 9.174048394006223e-07,
+          "max_abs_delta": 1.9073486328125e-06,
+          "mean_abs_delta": 7.162965821886533e-07,
+          "mean_pointwise_k3_fp64": 4.315528181867946e-13,
+          "p50_abs_delta": 4.931353032588959e-07,
+          "p95_abs_delta": 1.8979189917445183e-06,
+          "p99_abs_delta": 1.9073486328125e-06,
+          "prompt_tokens": 1110,
+          "sampler_engine": "sampler-0",
+          "signed_mean_delta": -1.4654008402047972e-07,
+          "tokens": 38,
+          "total_tokens": 1110,
+          "trainer_engine": "trainer-1"
+        }
+      }
+    },
+    "reloaded": {
+      "diagnostic_status": "within_original_limits",
+      "pooled": {
+        "importance_ratio_max": 1.0000018185544997,
+        "importance_ratio_mean": 0.9999996519892774,
+        "importance_ratio_min": 0.9999978542350902,
+        "importance_ratio_population_std": 7.899030584538364e-07,
+        "max_abs_delta": 2.1457672119140625e-06,
+        "mean_abs_delta": 6.672979859439166e-07,
+        "mean_pointwise_k3_fp64": 3.7252935761059075e-13,
+        "p50_abs_delta": 5.066394805908203e-07,
+        "p95_abs_delta": 1.8185528460890055e-06,
+        "p99_abs_delta": 1.986045390367508e-06,
+        "signed_mean_delta": -3.480110950604604e-07,
+        "tokens": 114
+      },
+      "case_metrics": {
+        "code": {
+          "generated_tokens": null,
+          "importance_ratio_max": 1.0000005811454555,
+          "importance_ratio_mean": 0.9999995817517209,
+          "importance_ratio_min": 0.9999985694895486,
+          "importance_ratio_population_std": 5.198748420646304e-07,
+          "max_abs_delta": 1.430511474609375e-06,
+          "mean_abs_delta": 4.954636096954346e-07,
+          "mean_pointwise_k3_fp64": 2.226008977667631e-13,
+          "p50_abs_delta": 2.682209014892578e-07,
+          "p95_abs_delta": 1.430511474609375e-06,
+          "p99_abs_delta": 1.430511474609375e-06,
+          "prompt_tokens": 1101,
+          "sampler_engine": "sampler-0",
+          "signed_mean_delta": -4.1824850169095124e-07,
+          "tokens": 22,
+          "total_tokens": 1101,
+          "trainer_engine": "trainer-3"
+        },
+        "english": {
+          "generated_tokens": null,
+          "importance_ratio_max": 1.0000017936706798,
+          "importance_ratio_mean": 0.999999660716775,
+          "importance_ratio_min": 0.9999978542350902,
+          "importance_ratio_population_std": 9.400290146979627e-07,
+          "max_abs_delta": 2.1457672119140625e-06,
+          "mean_abs_delta": 7.736467523500323e-07,
+          "mean_pointwise_k3_fp64": 4.993841465957893e-13,
+          "p50_abs_delta": 7.152557373046875e-07,
+          "p95_abs_delta": 1.9073486328125e-06,
+          "p99_abs_delta": 2.1457672119140625e-06,
+          "prompt_tokens": 1123,
+          "sampler_engine": "sampler-0",
+          "signed_mean_delta": -3.392837243154645e-07,
+          "tokens": 30,
+          "total_tokens": 1123,
+          "trainer_engine": "trainer-0"
+        },
+        "finnish": {
+          "generated_tokens": null,
+          "importance_ratio_max": 1.0000009015206586,
+          "importance_ratio_mean": 0.9999995583205662,
+          "importance_ratio_min": 0.9999984502804367,
+          "importance_ratio_population_std": 6.319073363748092e-07,
+          "max_abs_delta": 1.5497207641601562e-06,
+          "mean_abs_delta": 6.44708052277565e-07,
+          "mean_pointwise_k3_fp64": 2.9719397046864563e-13,
+          "p50_abs_delta": 7.152557373046875e-07,
+          "p95_abs_delta": 1.2516975402832031e-06,
+          "p99_abs_delta": 1.5497207641601562e-06,
+          "prompt_tokens": 1103,
+          "sampler_engine": "sampler-0",
+          "signed_mean_delta": -4.416797310113907e-07,
+          "tokens": 24,
+          "total_tokens": 1103,
+          "trainer_engine": "trainer-2"
+        },
+        "math": {
+          "generated_tokens": null,
+          "importance_ratio_max": 1.0000018185544997,
+          "importance_ratio_mean": 0.9999997449221824,
+          "importance_ratio_min": 0.9999980139565818,
+          "importance_ratio_population_std": 8.651349730079953e-07,
+          "max_abs_delta": 1.986045390367508e-06,
+          "mean_abs_delta": 6.970888199774842e-07,
+          "mean_pointwise_k3_fp64": 4.067617717794049e-13,
+          "p50_abs_delta": 4.76837158203125e-07,
+          "p95_abs_delta": 1.9073486328125e-06,
+          "p99_abs_delta": 1.986045390367508e-06,
+          "prompt_tokens": 1110,
+          "sampler_engine": "sampler-0",
+          "signed_mean_delta": -2.55078224367217e-07,
+          "tokens": 38,
+          "total_tokens": 1110,
+          "trainer_engine": "trainer-1"
+        }
+      }
+    },
+    "rollout": {
+      "diagnostic_status": "exceeds_original_limits",
+      "pooled": {
+        "importance_ratio_max": 1.0558690843092269,
+        "importance_ratio_mean": 0.9997433691613572,
+        "importance_ratio_min": 0.892472128393401,
+        "importance_ratio_population_std": 0.01989301935639105,
+        "max_abs_delta": 0.11375999450683594,
+        "mean_abs_delta": 0.010519274645709231,
+        "mean_sampled_action_k3_fp64": 0.000202290181248723,
+        "p50_abs_delta": 0.002373039722442627,
+        "p95_abs_delta": 0.042195796966552734,
+        "p99_abs_delta": 0.0717158317565918,
+        "signed_mean_delta": -0.0004589210198915339,
+        "tokens": 128
+      },
+      "case_metrics": {
+        "code": {
+          "generated_tokens": 32,
+          "importance_ratio_max": 1.0268834900931847,
+          "importance_ratio_mean": 1.001627009389037,
+          "importance_ratio_min": 0.9675526385024822,
+          "importance_ratio_population_std": 0.013080229483308357,
+          "max_abs_delta": 0.03298544883728027,
+          "mean_abs_delta": 0.00922615271201721,
+          "mean_sampled_action_k3_fp64": 8.68358504220309e-05,
+          "p50_abs_delta": 0.005580425262451172,
+          "p95_abs_delta": 0.026528477668762207,
+          "p99_abs_delta": 0.03298544883728027,
+          "prompt_tokens": 1079,
+          "sampler_engine": "sampler-0",
+          "signed_mean_delta": 0.0015401735386149085,
+          "tokens": 32,
+          "total_tokens": 1111,
+          "trainer_engine": "trainer-1"
+        },
+        "english": {
+          "generated_tokens": 32,
+          "importance_ratio_max": 1.0558690843092269,
+          "importance_ratio_mean": 1.0029103942226345,
+          "importance_ratio_min": 0.9464356666001865,
+          "importance_ratio_population_std": 0.021871966652661397,
+          "max_abs_delta": 0.05505228042602539,
+          "mean_abs_delta": 0.01440208307803914,
+          "mean_sampled_action_k3_fp64": 0.00024173785704863042,
+          "p50_abs_delta": 0.006936311721801758,
+          "p95_abs_delta": 0.05436420440673828,
+          "p99_abs_delta": 0.05505228042602539,
+          "prompt_tokens": 1093,
+          "sampler_engine": "sampler-0",
+          "signed_mean_delta": 0.0026686563655857753,
+          "tokens": 32,
+          "total_tokens": 1125,
+          "trainer_engine": "trainer-0"
+        },
+        "finnish": {
+          "generated_tokens": 32,
+          "importance_ratio_max": 1.043098694317879,
+          "importance_ratio_mean": 0.9961843227418717,
+          "importance_ratio_min": 0.892472128393401,
+          "importance_ratio_population_std": 0.027631019086271268,
+          "max_abs_delta": 0.11375999450683594,
+          "mean_abs_delta": 0.015858745778132288,
+          "mean_sampled_action_k3_fp64": 0.00040499391602454054,
+          "p50_abs_delta": 0.006076812744140625,
+          "p95_abs_delta": 0.0717158317565918,
+          "p99_abs_delta": 0.11375999450683594,
+          "prompt_tokens": 1079,
+          "sampler_engine": "sampler-0",
+          "signed_mean_delta": -0.0042206711741528125,
+          "tokens": 32,
+          "total_tokens": 1111,
+          "trainer_engine": "trainer-2"
+        },
+        "math": {
+          "generated_tokens": 32,
+          "importance_ratio_max": 1.0107054612369353,
+          "importance_ratio_mean": 0.9982517502918857,
+          "importance_ratio_min": 0.9328469284809922,
+          "importance_ratio_population_std": 0.011895816306755087,
+          "max_abs_delta": 0.06951415538787842,
+          "mean_abs_delta": 0.0025901170146482855,
+          "mean_sampled_action_k3_fp64": 7.559310149969021e-05,
+          "p50_abs_delta": 3.57701355824247e-06,
+          "p95_abs_delta": 0.010648563504219055,
+          "p99_abs_delta": 0.06951415538787842,
+          "prompt_tokens": 1072,
+          "sampler_engine": "sampler-0",
+          "signed_mean_delta": -0.001823842809614007,
+          "tokens": 32,
+          "total_tokens": 1104,
+          "trainer_engine": "trainer-3"
+        }
+      }
+    }
+  },
+  "hidden_localization": {
+    "status": "observed_divergence_localized_between_decoder0_and_decoder1_inputs",
+    "same_full_B_observed_boundaries_bitwise_equal_all_cases": true,
+    "trainer_fixed_rollout_common_prefixes_bitwise_equal_all_cases": true,
+    "embedding_prefixes_bitwise_equal_all_cases": true,
+    "first_observed_divergence": {
+      "finnish": "decoder1_input",
+      "code": "decoder1_input",
+      "math": "decoder1_input",
+      "english": null
+    },
+    "important_confound": "Sampler full/prefill comparisons cross acknowledged B load generations 2 and 3. Same-generation controls are required before attributing differences to sequence length.",
+    "interpretation": "Prefill already differs within decoder block 0 in three cases; cached decode is not established as the sole cause. Interior operators have not yet been observed."
+  },
+  "evidence": {
+    "archive": {
+      "sha256": "7e5ad2d46de0c09ccc75261488594eac6525a2f90b72b785fd2d671599349628",
+      "bytes": 707483748,
+      "members": 406
+    },
+    "omitted_weight_payloads": 14,
+    "independent_disposition": {
+      "sha256": "68005868356a7fe6b5b72031b0d2ee76ab05bcdd691498f24249d1b9662763b0",
+      "bytes": 24094
+    },
+    "raw_metrics": {
+      "sha256": "f9777a22445f043cad5307e3476ec1633592be9957b295e07e5d75415c345aa3",
+      "bytes": 157490
+    },
+    "hidden_summary": {
+      "sha256": "b4bb07be824b677e126f2de07b00be3a71a5ddf9d894fdc416e938e6392b0ecb",
+      "bytes": 19956
+    },
+    "hidden_details": {
+      "sha256": "e350104ae4595a908a5764f79a7ea8d5a30af136e8f3ec953a93a3d28d7407f9",
+      "bytes": 996874
+    }
+  },
+  "limitations": [
+    "Invalid producer_revision metadata rejects ordinary collector/checker; no qualification.",
+    "Weights omitted from portable archive were joined to remote observed hashes and metadata; omitted bytes not independently rehashed locally.",
+    "Selected score cohort and explicit diagnostic gather path only; no performance, RL, 64K, multi-node or release claim.",
+    "Logs contain forced engine child shutdown and leaked semaphore warning; no final live process/semaphore inventory.",
+    "Only decoder 0 input, decoder 1 input, final norm input/output were captured; no interior first-block operands or layers 2-35 boundaries.",
+    "Observed divergence between boundaries does not identify an operator or numerical cause."
+  ],
+  "next_action": "Hold checkpoint B and one sampler load generation fixed; alternate full and truncated requests, capture block-0 internal boundaries, and retain unchanged full-model gates. Assess efficient paged serving separately."
+}

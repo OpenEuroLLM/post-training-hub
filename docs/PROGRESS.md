@@ -88,8 +88,15 @@ this snapshot is not a live scheduler observation.
   rollback restores those same scores. Independent review confirms the source,
   worker provider, complete layer counters and process/step closure. This
   isolates an attention-implementation contribution for the selected fixed-A
-  cohort. Reload/rollout validation and an efficient serving path remain open;
-  the diagnostic's KV gathering is not a deployment performance solution.
+  cohort. The subsequent [three-phase diagnostic](../qualification/prime_rl/lumi/bf16-shared-attention-three-phase-20261220.json)
+  remains rejected: the root launcher supplied an invalid composite producer
+  revision, and independent raw comparisons also fail the Finnish rollout p99
+  limit (0.11376 > 0.1). Fixed/reloaded raw scores meet their original limits;
+  all 114 selected scores change after reload. Observed prefill differences
+  begin inside decoder block 0 in three cases, with a load-generation confound
+  still to control. Exact-revision preflight now rejects the launch mistake
+  before expensive work. Failed evidence and thresholds remain unchanged.
+  The diagnostic's KV gathering is not a deployment performance solution.
 
 - **LUMI FP32 trainer/sampler parity (`e17d962`):** independent archive,
   collector/checker and raw score-array review passes fixed A, reloaded SFT B and
