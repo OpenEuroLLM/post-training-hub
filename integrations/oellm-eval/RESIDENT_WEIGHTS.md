@@ -43,6 +43,6 @@ random CPU models (including BF16 Qwen3), and the
 adds public-CLI coverage on tiny CPU Qwen3 with simulated training, audit, and
 sampler stages, including failure and recovery. Synthetic runs remain
 `simulation: true` and `runtime_model_verified: false` even when weight
-observations pass. No live GPU validation or site slice has run for this update,
-full qualification is pending, earlier TensorWave baselines retain their
-original evaluator versions, and LUMI remains paused.
+observations pass. The [full Hub CPU suite](../../docs/qualifications/31cd7e3.json)
+passes. Live GPU validation remains pending; earlier TensorWave baselines retain
+their original evaluator versions, and LUMI remains paused.

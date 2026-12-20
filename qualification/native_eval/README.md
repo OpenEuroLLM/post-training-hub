@@ -16,7 +16,8 @@ python qualification/native_eval/hub_resident.py \
 
 This builds a tiny local Qwen3 model, runs actual BF16 evaluation, checks rejection
 of missing or changed proof after a successful native exit, and retries into a
-fresh directory. Training, optimizer audit and sampler stages remain simulated;
+fresh directory. It uses the diagnostic handoff fixture, not native prepared-bundle
+training. Training, optimizer audit and sampler stages remain simulated;
 the recorded device override changes the native retention default to CPU.
 No packages, models or datasets are downloaded, and no cluster is accessed.
 

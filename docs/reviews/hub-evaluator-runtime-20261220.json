@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "date": "2026-12-20",
-  "status": "focused_checks_passed_full_qualification_pending",
+  "status": "accepted_local_cpu_scope",
   "hub_parent": "ef90a02ec65956c21bfec22de4dc7133a525d507",
   "native_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
   "scope": "Optional native evaluator resident-weight proof through public Hub Prime-RL postrun.",
@@ -38,14 +38,30 @@
         "bytes": 2763
       },
       "transport_limit": "CLI transport cases replace the service acceptance port; actual proof integration is qualified separately."
-    }
+    },
+    "source_binding": "Focused runs used the pending changes over ef90a02; their retained file hashes match committed 31cd7e3 exactly. Original receipts are preserved unchanged."
   },
   "findings_fixed": [
     "Missing command, sample selection or log files could be omitted from an otherwise accepted proof bundle.",
     "Null runtime_report producer pin could bypass required byte binding. Both runtime_spec and runtime_report now require explicit complete pins."
   ],
   "review": {
-    "opus": "pending final source review",
+    "opus": {
+      "actual_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "verdict": "approve_with_nonblocking_nits",
+      "material_blockers": 0,
+      "tests_executed_by_reviewer": false,
+      "receipt": {
+        "sha256": "b6e04b00afe4c433c059cdead0f98a50dad0928742c8ef76d593fab6b13ea74c",
+        "bytes": 1395
+      },
+      "review": {
+        "sha256": "f295ac0d2941bc208395e292d35992d958b4047059c04bff4c4a2807e494b506",
+        "bytes": 8209
+      },
+      "review_boundary": "Maintained four-case native run was pending in the review packet; subsequently passed against the same source."
+    },
     "neon": {
       "actual_model": "gemini-4-neon",
       "requested_effort": "high",
@@ -55,6 +71,29 @@
       },
       "scope": "Authored surgical guide updates, preserving the everyday workflow and linking detailed evidence.",
       "initial_length_limited_response_preserved": true
+    },
+    "independent_native_audit": {
+      "checks_passed": 71,
+      "receipt": {
+        "sha256": "af013dddabd99c151989f617f487748a1375e9b56d5061f2c6702838d80616f5",
+        "bytes": 6559
+      },
+      "scope": "Exact Git/source pins, preserved complete evidence inventories, native normalization, explicit forward counters, failure rejection and fresh recovery. No repeat model inference.",
+      "actual_plain_native_replay": "Accepted as unverified; native request omits runtime_verification.",
+      "parsed_copy_disagreements": "Copied native candidate, outer request and attempt request each independently rejected.",
+      "scope_note": {
+        "sha256": "80164159201b2415e58a03b53acf92d3bc560aa84cbfa62fb7879383c990ccf9",
+        "bytes": 1358
+      }
+    },
+    "independent_full_cpu_audit": {
+      "sha256": "03700ae894f83bc79f916260b910e88a1fff7a05794108c7acdf99906604986b",
+      "bytes": 3173,
+      "checks_passed": 14043,
+      "source_files": 1201,
+      "tests_exactly_once": 4986,
+      "raw_coverage_union_equal": true,
+      "implementation_exclusions": 0
     }
   },
   "maintained_integration": "../../qualification/native_eval/hub_resident.py",
@@ -68,8 +107,120 @@
     "native_upstream_pushed": false
   },
   "remaining": [
-    "Full frozen Hub CPU regression and independent evidence audit.",
-    "Final maintained native CPU integration on the committed Hub candidate.",
-    "Live GPU runtime qualification and overhead measurement after explicit site planning."
-  ]
+    "Live GPU runtime qualification and overhead measurement.",
+    "Numerical/config/tokenizer equivalence and broader environment qualification."
+  ],
+  "product_candidate": "31cd7e3f04d7f5cb75fb4607fba68444048af4c1",
+  "native_cpu_integration": {
+    "hub_candidate": "31cd7e3f04d7f5cb75fb4607fba68444048af4c1",
+    "native_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+    "driver": {
+      "sha256": "15701a9c38c576c9178214e99b010aba1ea9e924442bddaf764a78aa1f0fb2c1",
+      "bytes": 22814
+    },
+    "receipt": {
+      "sha256": "46b9b226abb851da13a426878dff377cfac90cf934c70e2d14d9d65a06483980",
+      "bytes": 3302
+    },
+    "scope_receipt": {
+      "sha256": "81de1b3fb40526edd74fc8001668b1037e0bf294d2a61016f789adf73fe10b59",
+      "bytes": 70151
+    },
+    "cases": [
+      {
+        "case": "success",
+        "hub_exit": 0
+      },
+      {
+        "case": "missing_runtime_report",
+        "native_exit": 0,
+        "hub_exit": 2,
+        "final_result_exists": false
+      },
+      {
+        "case": "changed_scoring_journal",
+        "native_exit": 0,
+        "hub_exit": 2,
+        "final_result_exists": false
+      },
+      {
+        "case": "fresh_recovery",
+        "hub_exit": 0,
+        "previous_attempts_preserved": true
+      }
+    ],
+    "workload": "Tiny local BF16 Qwen3, two synthetic documents, two choices and two repeats.",
+    "real": [
+      "Public Hub CLI and execution/evidence checks",
+      "Native model loading, inference, scoring, resident observations and normalization"
+    ],
+    "shimmed": [
+      "Training",
+      "Optimizer audit",
+      "Sampler/readback",
+      "Explicit native cuda:0-to-cpu device selection override"
+    ],
+    "simulation": true,
+    "runtime_model_verified": false,
+    "release_eligible": false,
+    "network_isolated": true,
+    "sources_unchanged_before_after": true,
+    "lifecycle": {
+      "timeout": "detached processes terminated and reaped",
+      "interrupt": "detached processes terminated and reaped",
+      "receipt": {
+        "sha256": "fbd4ea6301c21aeaec5982f8b23767ecf440428e159b36a81e24c6e4f586c9b1",
+        "bytes": 1372
+      }
+    },
+    "per_case_observations": {
+      "forward_hooks": 8,
+      "scored_request_response_rows": 8,
+      "public_operations": 1,
+      "generated_sequences": 0,
+      "source": "Native worker counters and retained scoring journal; forward count is not inferred from row count."
+    },
+    "training_layout": "Historical diagnostic handoff fixture (decision/config/supervisor controls), despite its ordinary-fixture directory name. The common public postrun controller/service and native evaluation execute; prepared-bundle training is not exercised by this driver."
+  },
+  "review_disposition": {
+    "plain_compatibility": "Actual ordinary native output replays successfully through current native normalization and Hub acceptance.",
+    "extra_files": "SPEC clarifies that extra files outside native output sets are pinned and preserved, not interpreted.",
+    "focused_receipt_heads": "Historical receipts remain unchanged; explicit committed source hashes identify the precommit test inputs. The full suite targets committed 31cd7e3.",
+    "copy_disagreement": "Three independent copied-native probes reject disagreeing parsed candidate/request copies; maintained service tests also cover absent copies.",
+    "historical_runtime_root": "Preserved as a lexical native identifier for relocation and container path mapping. Do not equate it to the host inspection path.",
+    "final_inventory_oserror": "Fail-closed existing behavior; the public CLI reports operational failure and preserves the output. No correctness change needed."
+  },
+  "earlier_evidence": {
+    "pre_guard_false_acceptance": {
+      "outcome": "Hub accepted a candidate after its native runtime report was deleted; native normalization rejected the changed evidence. Original failure remains unchanged.",
+      "receipt": {
+        "sha256": "29ad101ac5b0c796d54825ec0a40f679d2d9bc55129c2b534e68d606d8ef6ac7",
+        "bytes": 879
+      },
+      "native_check": {
+        "sha256": "5a56bf8080f0ef5059dfd3ce9ff7f113742e9908b672e5963e8bf1ddfc350ffe",
+        "bytes": 295
+      }
+    },
+    "required_controls": {
+      "initial_probe": {
+        "sha256": "fa2b5aaf863456bec4ddf2a20dfc07265fc7e5bf81fef80ad29a185224261f23",
+        "bytes": 904
+      },
+      "corrected_probe": {
+        "sha256": "573273e2b4e31efe41a2f52100be712fcb91e0eb3208d2af0d7ef0fc86647aa2",
+        "bytes": 4470
+      }
+    },
+    "required_producer_pins": {
+      "corrected_probe": {
+        "sha256": "ace123a3bb2c824c32ae3222aa38cc100500ee2958e38353842e5ce71fa66eac",
+        "bytes": 2542
+      }
+    },
+    "initial_neon_response": "Length-limited response retained; a fresh complete response supplied the applied edits.",
+    "lifecycle_probe": "An immediate process check initially observed namespace teardown in progress. Fresh timeout and interrupt probes allowed a bounded observation grace and confirmed all owned processes gone."
+  },
+  "full_cpu_qualification": "../qualifications/31cd7e3.json",
+  "final_documentation": "Later documentation and evidence commits retain the exact tested product, test and qualification-driver source bytes."
 }

@@ -1,0 +1,273 @@
+{
+  "schema_version": 1,
+  "kind": "cpu_qualification",
+  "status": "passed",
+  "candidate": "31cd7e3f04d7f5cb75fb4607fba68444048af4c1",
+  "tree": "3d788d5c3ea70c10a010b35b0eacb01b18ad2c13",
+  "tests": 4986,
+  "shards": [
+    {
+      "shard": 0,
+      "tests": 831,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 757.453
+    },
+    {
+      "shard": 1,
+      "tests": 831,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 774.445
+    },
+    {
+      "shard": 2,
+      "tests": 831,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 904.884
+    },
+    {
+      "shard": 3,
+      "tests": 831,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 815.066
+    },
+    {
+      "shard": 4,
+      "tests": 831,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 1080.914
+    },
+    {
+      "shard": 5,
+      "tests": 831,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 877.367
+    }
+  ],
+  "coverage": {
+    "covered_lines": 14951,
+    "num_statements": 14951,
+    "percent_covered": 100.0,
+    "percent_covered_display": "100",
+    "missing_lines": 0,
+    "excluded_lines": 11,
+    "percent_statements_covered": 100.0,
+    "percent_statements_covered_display": "100",
+    "num_branches": 5046,
+    "num_partial_branches": 0,
+    "covered_branches": 5046,
+    "missing_branches": 0,
+    "percent_branches_covered": 100.0,
+    "percent_branches_covered_display": "100"
+  },
+  "package_modules": 83,
+  "tracked_files_verified": 1201,
+  "junit_exactly_once": 4986,
+  "failures_errors_skips": 0,
+  "source_bytes_unchanged": true,
+  "clean_after": true,
+  "combined_lines_arcs_equal_raw_union": true,
+  "dependency_versions_unchanged": true,
+  "implementation_coverage_exclusions": 0,
+  "interface_exclusions": {
+    "src/prelude_hub/evaluation.py": [
+      242,
+      243,
+      244,
+      245
+    ],
+    "src/prelude_hub/execution.py": [
+      182,
+      183,
+      184
+    ],
+    "src/prelude_hub/training.py": [
+      20,
+      21,
+      22,
+      23
+    ]
+  },
+  "raw_coverage": {
+    "raw-shards/shard0.coverage": {
+      "sha256": "a3ca296b402b72014f79b89fdd1305fdfa11cc67ee2d21ab708659827225542d",
+      "bytes": 892928
+    },
+    "raw-shards/shard1.coverage": {
+      "sha256": "cd4d96e037f790653ac234807ed6daadf983481995ee449094f5c02d096d6eb1",
+      "bytes": 913408
+    },
+    "raw-shards/shard2.coverage": {
+      "sha256": "9b5e152689ae9cdca3d1b3504545991e9574cb4f1e285bab312ce0d0f83b54de",
+      "bytes": 925696
+    },
+    "raw-shards/shard3.coverage": {
+      "sha256": "cb8287d2ab7f36a4ec652f2f883ff79270a6067a0407bb5312e202b461c80b1d",
+      "bytes": 905216
+    },
+    "raw-shards/shard4.coverage": {
+      "sha256": "6edfb0713bd775e1eb19377af3856f546d1a7bf59df39089b71bf99c4c8b2830",
+      "bytes": 921600
+    },
+    "raw-shards/shard5.coverage": {
+      "sha256": "95d1d354d53c9241e81b5aa1848264c68b613a5225c58b80e2d4e994dd1bb1b5",
+      "bytes": 913408
+    }
+  },
+  "retained_outputs": {
+    ".coverage": {
+      "sha256": "cc00705ebb990bc3537231d7653aaa9a15ec310981d2d472e14c7c17cde9db30",
+      "bytes": 1110016
+    },
+    "collection.txt": {
+      "sha256": "594e3727b9ec177e4b33571ef29ab00cd342a3e05abc29c7f601bcd1ff395e93",
+      "bytes": 494771
+    },
+    "coverage-source-audit.json": {
+      "sha256": "0493a3005c315402fd237523fa17ff0c9e0c7443e2895f085607a0c483e8d285",
+      "bytes": 8940
+    },
+    "coverage.json": {
+      "sha256": "64b02cad773234ae1745a6301c2ab2fd78eeb579d62fb8843ce0e9b0f7d1d386",
+      "bytes": 1044275
+    },
+    "coverage.txt": {
+      "sha256": "55b17cb8574ada0883ff85f380a5c8133e620a5ee8819e25373e6048a2a36913",
+      "bytes": 7268
+    },
+    "environment.json": {
+      "sha256": "098ac6dc2ab5ea17582c4c0dd4f898b5f65a1f7e466a830debf8134eb929ca4f",
+      "bytes": 1659
+    },
+    "junit-audit.json": {
+      "sha256": "8000a85019dea5c34a11f4af39efdd7f115621c88eb15ed3b9cafb68627d38be",
+      "bytes": 1404
+    },
+    "plan.json": {
+      "sha256": "5f89d57d1c57c4f6915174edc26ac05dd9c60de3da09548e37e73b3b568bf678",
+      "bytes": 1070369
+    },
+    "raw-shards.json": {
+      "sha256": "35706c37ed306562c6bec288e8ab626541d6124ec89fa098c695eb1c44953ce0",
+      "bytes": 849
+    },
+    "source-before.json": {
+      "sha256": "b0ada987d1cf52cec05464dd6e4c2d47853e0ccdb1eee6253bdc87921312ef21",
+      "bytes": 152778
+    },
+    "source-after.json": {
+      "sha256": "b0ada987d1cf52cec05464dd6e4c2d47853e0ccdb1eee6253bdc87921312ef21",
+      "bytes": 152778
+    },
+    "summary.json": {
+      "sha256": "1719ffa075d7b67821f93cb1e5b66977f70bd304a570a70f4eeef7efac995585",
+      "bytes": 1545
+    },
+    "shard0.json": {
+      "sha256": "03e5f134882b98ca3af3257a0f39f8b1071f6be3580a366b73eb5b880305934b",
+      "bytes": 93
+    },
+    "shard0.txt": {
+      "sha256": "f674b857214b16c6b59b057baac4744dc38129c92a730004fccfade86c251faf",
+      "bytes": 14990
+    },
+    "shard0.xml": {
+      "sha256": "d6e6caa453187c140f9708af43dc591edc4f4a8143f3b5116995a662c85feee1",
+      "bytes": 267304
+    },
+    "shard1.json": {
+      "sha256": "4a1825355017af2ed74e20fcfad2bbf7edc6526e6b90b08c2c856738c30beabb",
+      "bytes": 93
+    },
+    "shard1.txt": {
+      "sha256": "955afb191caf586b9c4f3f00854d45ee471392f5274dce2e046b5fe73c097965",
+      "bytes": 14522
+    },
+    "shard1.xml": {
+      "sha256": "520ba992601c4e854502e7094e037dc2a953d296db988bafb3f26591c0ff7213",
+      "bytes": 268352
+    },
+    "shard2.json": {
+      "sha256": "3900455fae8aabb07ade027c17e94f9ca3acf5c86494a820ffc4fcd110ecf223",
+      "bytes": 93
+    },
+    "shard2.txt": {
+      "sha256": "af45b5c44f71657d8c35ab49aa490ab693bd691515990b9bd0c6bcdeda7f3718",
+      "bytes": 14238
+    },
+    "shard2.xml": {
+      "sha256": "31f656439955feddae053bae579fa1a45b2cc2b8e1c7c12f445acce3558cdab4",
+      "bytes": 268281
+    },
+    "shard3.json": {
+      "sha256": "37c02f53078c9ec29f83edf3b932b808cf66fde3bf40d6da4ed7e2f3fe0a19ad",
+      "bytes": 93
+    },
+    "shard3.txt": {
+      "sha256": "a5bc98609d5a07a92b2bafc0d16ceb8608fcef172252a2c2ac906fa8ed4ce7ec",
+      "bytes": 15330
+    },
+    "shard3.xml": {
+      "sha256": "30fa2a68d1da518da03cb4e5a61be17ac59b322ccf6e0b83ea0c1da5911cee66",
+      "bytes": 269437
+    },
+    "shard4.json": {
+      "sha256": "314ae0aeca75a635bd0c3e21a9dfa3574ed1a3f1301f109fa6da702c77f131cf",
+      "bytes": 94
+    },
+    "shard4.txt": {
+      "sha256": "5916cab96fc846e32c047edec947ed4fdfab3e5f7317293461f4ee16a0cda94c",
+      "bytes": 15167
+    },
+    "shard4.xml": {
+      "sha256": "be3e810055d341c6ad59f51a7320d46da5d2996623d2af3776a59bc5b00c72e1",
+      "bytes": 266280
+    },
+    "shard5.json": {
+      "sha256": "80cd68db4e113e0bbbbd947eba26848015af13e26a0a3c6c22a0485909d59f79",
+      "bytes": 93
+    },
+    "shard5.txt": {
+      "sha256": "7dcd140dcf0ea12490d6576baae275c1356bf08696dc18e70934677701ff9f95",
+      "bytes": 14781
+    },
+    "shard5.xml": {
+      "sha256": "dab380e89326bf6df4995358ca2f466baf1fde15113f1ef18a80c00aa271c26a",
+      "bytes": 267136
+    }
+  },
+  "runner": {
+    "sha256": "ad34b0d120d004d611bd9a5aafceaed59e65ce083548800b504888a6ebaa6dc9",
+    "bytes": 9655,
+    "copied_unchanged": true,
+    "preparation": {
+      "sha256": "155a25d163441589575368dc3af5d3b6308714fd2b7129dcecb222c32e7a88c2",
+      "bytes": 5345
+    },
+    "launch": {
+      "sha256": "f1686db6b0e2a5da1dd230375a279d6673e2ccfdb2fc4d467d7290e640f9a384",
+      "bytes": 612
+    },
+    "import_binding": {
+      "sha256": "83dd765831f3f832dde735861c8109a2658d5061ca3f5d486f9e855b2fde8609",
+      "bytes": 1797
+    }
+  },
+  "independent_review": {
+    "sha256": "03700ae894f83bc79f916260b910e88a1fff7a05794108c7acdf99906604986b",
+    "bytes": 3173,
+    "checks_passed": 14043,
+    "method": "Independent exact Git/source/JUnit reconciliation, all six raw coverage databases combined and analyzed again, source binding and shared package versions checked. No test rerun."
+  },
+  "limits": [
+    "Default repository test suite in an isolated frozen checkout; separate native integration has its own ledger.",
+    "Existing shared environment with exact retained package versions; not a hermetic rebuild.",
+    "Default coverage exclusions are audited separately from implementation coverage.",
+    "No GPU, cluster, numerical, model-quality, release or fresh model-agent reliability qualification."
+  ]
+}

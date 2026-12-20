@@ -1263,7 +1263,8 @@ For observed results, join native attempt/job/model/nonces, process/spec/report
 pins and scoped summaries, then retain the complete evaluation file inventory.
 Require commands, selected samples and logs, including valid empty logs. Check
 all referenced observations, journals and native outputs against their producer
-pins and recheck the inventory before publishing. Inspect relocated files while
+pins and recheck the inventory before publishing. Extra files outside native
+output sets are pinned and preserved without being interpreted. Inspect relocated files while
 preserving historical paths as identifiers. Native owners retain tensor and
 scoring verification; Hub never reconstructs those algorithms. Simulation and
 release/descendant restrictions remain in force. Contract tests live in
