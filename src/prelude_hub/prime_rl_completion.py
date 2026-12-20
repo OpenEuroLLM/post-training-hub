@@ -16,7 +16,19 @@ def _need(condition, message):
 
 
 def load_completion(prepared, training_receipt_path, terminal_path=None):
-    """Validate native control identities; tensor/optimizer audit remains a stage."""
+    """Validate controls and current artifact bytes before accepting completion."""
+    planned = plan_completion(prepared, training_receipt_path, terminal_path)
+    for role in ("checkpoint", "export"):
+        service._require_files(planned["selected"][role], planned["artifact_files"][role])
+    return planned
+
+
+def plan_completion(prepared, training_receipt_path, terminal_path=None):
+    """Read bound controls and declared inventories, without accepting payloads.
+
+    This provisional plan is for assembling jobs only. Execution must still use
+    ``load_completion`` to validate current checkpoint and export bytes.
+    """
     prepared = Path(prepared).resolve()
     pins = {}
 
@@ -120,7 +132,7 @@ def load_completion(prepared, training_receipt_path, terminal_path=None):
         artifact = completion["artifacts"][role]
         _need(Path(configured[role + "_path"]) == Path(artifact["directory"]) == selected[role],
               "Completed artifact is not the selected run's final update.")
-        service._require_files(selected[role], inventory(artifact))
+        inventory(artifact)
     journals = completion["observation_journals"]
     _need(Path(journals["directory"]) == Path(completion["observation_directory"])
           and Path(journals["directory"]).resolve().is_relative_to(prepared), "Training journal directory belongs to another run.")

@@ -39,7 +39,6 @@ def test_completed_export_planning_keeps_fresh_service_and_postworker_checks(
     def execute(backend, job):
         if not workers:
             assert scans == [
-                ("checkpoint", (), False), ("export", (), False),
                 ("checkpoint", (), True), ("export", (), True),
             ]
         workers.append(job.cwd.name)
@@ -61,10 +60,10 @@ def test_completed_export_planning_keeps_fresh_service_and_postworker_checks(
             in capsys.readouterr().err.splitlines())
     jobs = json.loads((case["output"] / "jobs.json").read_text())
     assert all(model_id in job["input_ids"] for job in jobs.values())
-    assert scans[4:6] == [("checkpoint", ("audit",), True), ("export", ("audit",), True)]
+    assert scans[2:4] == [("checkpoint", ("audit",), True), ("export", ("audit",), True)]
     assert scans[-1] == ("export", tuple(workers), True)
     if dtype == "float32":
-        assert scans[6] == ("export", ("audit", "readback"), True)
+        assert scans[4] == ("export", ("audit", "readback"), True)
         assert workers == ["audit", "readback", "evaluation"]
     else:
         assert workers == ["audit", "evaluation"]
@@ -73,8 +72,9 @@ def test_completed_export_planning_keeps_fresh_service_and_postworker_checks(
 @pytest.mark.parametrize("fault", [
     "changed", "missing", "symlink", "extra", "checkpoint", "directory_missing", "directory_symlink",
 ])
+@pytest.mark.parametrize("phase", ["before", "planning"])
 def test_artifact_drift_during_planning_blocks_every_worker_and_preserves_fresh_retry(
-    tmp_path, monkeypatch, fault
+    tmp_path, monkeypatch, fault, phase
 ):
     case = bundle(tmp_path)
     run(case)
@@ -90,8 +90,7 @@ def test_artifact_drift_during_planning_blocks_every_worker_and_preserves_fresh_
     original_run = entry.LocalBackend.run
     workers = []
 
-    def changed_profile(path, **kwargs):
-        result = original_profile(path, **kwargs)
+    def corrupt():
         if fault in {"changed", "checkpoint"}:
             target.write_bytes(b"x" * len(original_bytes))
         elif fault == "missing":
@@ -108,21 +107,33 @@ def test_artifact_drift_during_planning_blocks_every_worker_and_preserves_fresh_
                 export.symlink_to(moved, target_is_directory=True)
         else:
             (export / "unexpected.bin").write_bytes(b"extra")
+
+    def changed_profile(path, **kwargs):
+        result = original_profile(path, **kwargs)
+        corrupt()
         return result
 
     def unexpected_worker(backend, job):
         workers.append(job.cwd.name)
         raise AssertionError("Changed artifact reached a postrun worker")
 
-    monkeypatch.setattr(entry, "_profile", changed_profile)
+    if phase == "before":
+        corrupt()
+    else:
+        monkeypatch.setattr(entry, "_profile", changed_profile)
     monkeypatch.setattr(entry.LocalBackend, "run", unexpected_worker)
-    with pytest.raises(HubError, match="changed after native audit|must not contain symlinks|retained directory"):
+    with pytest.raises(HubError, match="expected inventory|must not contain symlinks|retained directory") as caught:
         postrun(case)
     assert not workers
     assert (case["output"] / "inputs.json").is_file()
     assert (case["output"] / "jobs.json").is_file()
     assert not (case["output"] / "postrun").exists()
     assert not (case["output"] / "result.json").exists()
+    failure = json.loads((case["output"] / "failure.json").read_text())
+    assert failure["error"] == str(caught.value)
+    assert failure["status"] == "failed" and failure["type"] == "HubError"
+    assert failure["simulation"] is True and failure["qualification"] == "unassessed"
+    assert "fresh --output" in failure["next"]
     retained = {path: path.read_bytes() for path in case["output"].rglob("*") if path.is_file()}
     inputs = json.loads((case["output"] / "inputs.json").read_text())
     expected = json.loads(controls[root / "run-completion.json"])["artifacts"]["export"]["files"]
@@ -199,5 +210,6 @@ def test_consistent_completion_and_export_swap_cannot_replace_planned_lineage(
         # The native reader can accept the self-consistent replacement; the
         # retained planning pins must still reject it at the execution boundary.
         assert (case["output"] / "postrun/handoff.json").is_file()
+        assert (case["output"] / "failure.json").is_file()
         manifest = json.loads((case["output"] / "inputs.json").read_text())
         assert manifest["export_inventory"] == json.loads(original_completion)["artifacts"]["export"]["files"]

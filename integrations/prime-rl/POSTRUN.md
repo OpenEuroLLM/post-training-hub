@@ -288,6 +288,9 @@ change native scoring. The current evaluator still fixes BF16/8192 explicitly.
 
 `postrun` reserves a fresh output directory containing frozen `inputs.json`,
 `jobs.json`, per-stage `execution/` evidence and the service's `postrun/` results.
+Errors before acceptance, including artifact validation or an interrupted result
+save, retain `failure.json` with the error and retry instructions. If it exists,
+the attempt failed even if `result.json` also exists.
 Inputs and source inventories are checked before and after execution; raw
 receipts survive a failed post-execution check. Slurm's live allocation end time
 must leave the full stage budget available before launch. Retrying uses the same

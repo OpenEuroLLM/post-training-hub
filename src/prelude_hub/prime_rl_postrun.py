@@ -508,15 +508,15 @@ def _join_evaluation_runtime(candidate, request, root, policy, simulation):
 
 def _require_files(root, expected):
     root = Path(root)
-    _need(root.is_dir() and not root.is_symlink(), "Audited artifact must be a retained directory.")
+    _need(root.is_dir() and not root.is_symlink(), f"Artifact must be a retained directory: {root}.")
     actual = {}
     for path in root.rglob("*"):
-        _need(not path.is_symlink(), "Audited inputs must not contain symlinks.")
+        _need(not path.is_symlink(), f"Artifact inputs must not contain symlinks: {path}.")
         if path.is_dir():
             continue
         entry = file_entry(path)
         actual[path.relative_to(root).as_posix()] = {**entry, "sha256": entry["sha256"].removeprefix("sha256:")}
-    _need(bool(actual) and actual == expected, "Selected checkpoint or export changed after native audit.")
+    _need(bool(actual) and actual == expected, f"Retained artifact files differ from the expected inventory: {root}.")
 
 
 def _progress(message):

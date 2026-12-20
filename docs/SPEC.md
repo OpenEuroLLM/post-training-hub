@@ -1120,6 +1120,16 @@ BF16/8192 and retains `runtime_model_verified: false`.
 
 Reserve the new output atomically, outside retained input/source/artifact trees.
 Retain input pins, generated jobs and per-stage receipts even after a stage fails.
+Prepared-run planning validates controls and declared artifact inventories without
+reading checkpoint/export payloads. The service freshly checks those payloads
+after outer output reservation and before reserving its native postrun directory
+or starting any worker. Errors after outer reservation and before the result save
+completes retain `failure.json` and the original exception; a failed save may leave
+result bytes, whose presence alone does not establish acceptance. `failure.json`
+takes precedence over any `result.json`; consumers must check both.
+Ordinary failure-record write errors preserve the original exception or wrapped cause.
+Progress errors after acceptance do not mark the accepted result failed.
+Planning grants no artifact acceptance; all post-worker checks remain required.
 Conflicting pins, incomplete source-link coverage or changes across a stage fail
 closed. Check live Slurm allocation time before each stage; cluster runs require
 an existing owned `--allocation JOB_ID` and never allocate or release nodes.
@@ -1132,6 +1142,7 @@ JSON stdout. Ordinary prepared results leave qualification unassessed with
 release and descendant reuse false; historical diagnostic attempts preserve
 `UNQUALIFIED_DIAGNOSTIC` with release and reuse false. Focused traceability:
 `tests/test_prime_rl_postrun_entrypoint.py`, `tests/test_prime_rl_prepared.py`,
+`tests/test_prime_rl_postrun_export_plan.py`, `tests/test_prime_rl_completion_plan.py`,
 `tests/test_native_cli.py` and the P01–P03 service tests. CPU passage alone does
 not qualify this interface on a real runtime.
 

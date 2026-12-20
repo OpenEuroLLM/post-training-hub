@@ -372,9 +372,12 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
     paths["training_receipt_path"] = execution / "receipt.json"
     receipt, _ = _json(paths["training_receipt_path"])
     paths["terminal_path"] = execution / "terminal.json" if receipt.get("backend") == "slurm-allocation" else None
-    training = service.load_training(**paths)
     if ordinary:
+        from .prime_rl_completion import plan_completion
+        training = plan_completion(attempt, paths["training_receipt_path"], paths["terminal_path"])
         _completed_run(attempt, training)
+    else:
+        training = service.load_training(**paths)
     pins = dict(training["pins"])
     selected, simulation = training["selected"], training["simulation"]
     config_path = training["config_path"]
@@ -473,30 +476,40 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
         backends[role] = _CheckedBackend(backend, pins, roots, directory, interpreter, interpreter_hash, launcher)
     _verify(pins, roots)
     fresh_directory(site.work_root, output)
-    manifest = {"kind": "native_prime_postrun_inputs", "simulation": simulation,
-                **({"qualification": "unassessed"} if ordinary else {"classification": "UNQUALIFIED_DIAGNOSTIC"}),
-                "attempt": str(attempt), "pins": pins, "source_roots": roots, "export_inventory": export_files, "allocation": allocation,
-                "bindings": profile, "evaluation_options": original_options, "adapter_source": controller_pins,
-                "worker_launchers": {role: backend.worker_launcher for role, backend in backends.items()},
-                "native_source_root": str(source), "owner_roots": owner_roots}
-    _save(output / "inputs.json", manifest)
-    pins[str(output / "inputs.json")] = file_entry(output / "inputs.json")
-    input_id = pins[str(output / "inputs.json")]["sha256"]
-    jobs = {role: replace(job, env={**job.env, "HUB_POSTRUN_INPUTS_SHA256": input_id}, input_ids=(*job.input_ids, input_id))
-            for role, job in jobs.items()}
-    for job in jobs.values():
-        job.cwd.mkdir(parents=True)
-    _save(output / "jobs.json", {role: asdict(job) for role, job in jobs.items()})
-    result = service.run_postrun(**paths, output=postrun, audit_job=jobs["audit"], evaluation_job=jobs["evaluation"],
-                                audit_backend=backends["audit"], evaluation_backend=backends["evaluation"],
-                                readback_job=jobs.get("readback"), readback_backend=backends.get("readback"))
-    service._progress(f"[postrun] verifying final postrun evidence; output={output}")
-    _verify(pins, roots)
-    summary = {**result, "kind": "native_prime_postrun", "output": str(output), "result_path": str(output / "result.json"),
-               "native_result": {"path": str(postrun / "result.json"), **file_entry(postrun / "result.json")},
-               "runtime_proofs": {role: backend.proofs for role, backend in backends.items()},
-               "runtime_provenance_verified": all(backend.proofs for backend in backends.values()), "device_identity_verified": False}
-    _save(output / "result.json", summary)
+    try:
+        manifest = {"kind": "native_prime_postrun_inputs", "simulation": simulation,
+                    **({"qualification": "unassessed"} if ordinary else {"classification": "UNQUALIFIED_DIAGNOSTIC"}),
+                    "attempt": str(attempt), "pins": pins, "source_roots": roots, "export_inventory": export_files, "allocation": allocation,
+                    "bindings": profile, "evaluation_options": original_options, "adapter_source": controller_pins,
+                    "worker_launchers": {role: backend.worker_launcher for role, backend in backends.items()},
+                    "native_source_root": str(source), "owner_roots": owner_roots}
+        _save(output / "inputs.json", manifest)
+        pins[str(output / "inputs.json")] = file_entry(output / "inputs.json")
+        input_id = pins[str(output / "inputs.json")]["sha256"]
+        jobs = {role: replace(job, env={**job.env, "HUB_POSTRUN_INPUTS_SHA256": input_id}, input_ids=(*job.input_ids, input_id))
+                for role, job in jobs.items()}
+        for job in jobs.values():
+            job.cwd.mkdir(parents=True)
+        _save(output / "jobs.json", {role: asdict(job) for role, job in jobs.items()})
+        result = service.run_postrun(**paths, output=postrun, audit_job=jobs["audit"], evaluation_job=jobs["evaluation"],
+                                    audit_backend=backends["audit"], evaluation_backend=backends["evaluation"],
+                                    readback_job=jobs.get("readback"), readback_backend=backends.get("readback"))
+        service._progress(f"[postrun] verifying final postrun evidence; output={output}")
+        _verify(pins, roots)
+        summary = {**result, "kind": "native_prime_postrun", "output": str(output), "result_path": str(output / "result.json"),
+                   "native_result": {"path": str(postrun / "result.json"), **file_entry(postrun / "result.json")},
+                   "runtime_proofs": {role: backend.proofs for role, backend in backends.items()},
+                   "runtime_provenance_verified": all(backend.proofs for backend in backends.values()), "device_identity_verified": False}
+        _save(output / "result.json", summary)
+    except BaseException as error:
+        try:
+            _save(output / "failure.json", {"status": "failed", "error": str(error), "type": type(error).__name__,
+                  "simulation": simulation,
+                  **({"qualification": "unassessed"} if ordinary else {"classification": "UNQUALIFIED_DIAGNOSTIC"}),
+                  "next": "Preserve this output; correct the named inputs and rerun postrun with a fresh --output."})
+        except Exception as retention_error:
+            error.add_note(f"Could not save failure.json; inspect the retained postrun directory: {retention_error}")
+        raise
     service._progress(f"[postrun] postrun accepted; result={output / 'result.json'}")
     return summary
 

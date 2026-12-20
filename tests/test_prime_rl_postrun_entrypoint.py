@@ -510,6 +510,9 @@ def test_pin_mutation_after_native_work_retains_raw_receipt_and_blocks_next_stag
     assert (assembled["output"] / "execution/audit/receipt.json").is_file()
     assert not (assembled["output"] / "postrun/result.json").exists()
     assert not (assembled["output"] / "execution/readback/receipt.json").exists()
+    failure = json.loads((assembled["output"] / "failure.json").read_text())
+    assert failure["classification"] == "UNQUALIFIED_DIAGNOSTIC"
+    assert failure["simulation"] is True and "fresh --output" in failure["next"]
 
 
 @pytest.mark.parametrize(

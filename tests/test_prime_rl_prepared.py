@@ -176,9 +176,10 @@ def test_failed_process_is_preserved_and_recovery_uses_fresh_preparation(tmp_pat
 def test_stale_completed_export_is_refused_before_postrun_processes(prepared):
     run(prepared)
     (prepared["prepared"] / "run/weights/step_3/model.safetensors").write_bytes(b"different export")
-    with pytest.raises(HubError, match="changed after native audit"):
+    with pytest.raises(HubError, match="expected inventory"):
         postrun(prepared)
-    assert not prepared["output"].exists()
+    assert (prepared["output"] / "failure.json").is_file()
+    assert not (prepared["output"] / "postrun").exists()
 
 
 def test_changed_parent_is_refused_by_native_before_training_and_receipt_is_retained(prepared):
