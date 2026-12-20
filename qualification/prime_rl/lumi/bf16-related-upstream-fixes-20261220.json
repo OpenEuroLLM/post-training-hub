@@ -154,6 +154,43 @@
       "code_effect": "Changes MI200 accuracy test skips only.",
       "assessment": "Closed unmerged report of BF16 N=1 K=32/64 batched dtype-overload failures. Corroborating symptom report, not a remedy.",
       "verified_repair_for_retained_failure": false
+    },
+    {
+      "url": "https://github.com/Dao-AILab/flash-attention/pull/2983",
+      "title": "[CuTe, Fwd, SM100] Prevent NaN contamination from unused V cache entries",
+      "state": "closed",
+      "merged": true,
+      "head_revision": "17e9f35b4c0f13efc7ed9ed2d9ac4197392ca9f3",
+      "merge_revision": "a6fcdfdba17bf5c643d9d2efa275222677399787",
+      "updated_at": "2026-10-21T23:57:51Z",
+      "classification": "related_other_backend_fix",
+      "files": [
+        "flash_attn/cute/copy_utils.py",
+        "flash_attn/cute/flash_fwd_sm100.py",
+        "tests/cute/test_flash_attn.py"
+      ],
+      "code_effect": "SM100 CuTe nonpaged forward bounds V loads; paged padding contract explicitly unchanged.",
+      "assessment": "Supports testing nonfinite unused-cache contamination as a failure mode. Different backend and hardware; not an applicable drop-in patch or reproduced CK cause.",
+      "verified_repair_for_retained_failure": false
+    },
+    {
+      "url": "https://github.com/Dao-AILab/flash-attention/pull/3174",
+      "title": "[FA3] Zero the K/V rows past seqlen_k before the GEMMs read them",
+      "state": "closed",
+      "merged": true,
+      "head_revision": "e8b805e239a1bbe4a1259353089160c0a17256bb",
+      "merge_revision": "bef2e4ea2542b27c66ff7cc59058fe8c8639ad57",
+      "updated_at": "2026-11-17T17:41:47Z",
+      "classification": "related_other_backend_fix",
+      "files": [
+        "hopper/mainloop_bwd_sm90_tma_gmma_ws.hpp",
+        "hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp",
+        "hopper/test_flash_attn.py",
+        "hopper/utils.h"
+      ],
+      "code_effect": "SM90 Hopper clears unused K/V shared-memory rows before GEMMs, including paged TMA; no CK files changed.",
+      "assessment": "Supports testing nonfinite unused-cache contamination as a failure mode. Different backend and hardware; not an applicable drop-in patch or reproduced CK cause.",
+      "verified_repair_for_retained_failure": false
     }
   ],
   "other_checked_changes": [
@@ -202,11 +239,26 @@
       "reason": "FP32 Triton precision under batch-invariant mode; BF16/FP16 matmul unaffected."
     }
   ],
-  "next_action": "Prepare minimal CK #2934 barrier atop corrected BF16 conversion source; site owner separately builds and replays unchanged retained inputs against conversion-fixed baseline and candidate. Preserve original split counts, thresholds, failures and identities; assess multi-split instability separately from split-1 NaNs before full-model/reload/rollout qualification.",
+  "next_action": "Complete the separately reviewed minimal CK #2934 build atop corrected BF16 conversion, then replay identical retained inputs against baseline and candidate. Preserve splits1/18/36 (combine can execute at split1), original thresholds and failed evidence. If NaNs remain, use the source-guided page-entry discriminator before proposing a separate native correction.",
   "limits": [
-    "No build or GPU/site execution performed for these candidates.",
+    "This ledger inventories source findings. A separate CK #2934 build is underway; no candidate numerical repair has been verified.",
     "Upstream authors own cited runtime observations; source presence checked locally.",
     "ROCm repo search returned HTTP422; direct PR/source/file-history APIs worked. Coverage is not exhaustive.",
     "No dtype, optimizer/reduction, FP32-head, provider-default, routing-default or threshold changes."
-  ]
+  ],
+  "tail_source_followup": {
+    "observed_at": "2026-12-20T21:03:35.446667+00:00",
+    "ck_head": "6757e929a12fec4f05a696fe8de7a1efa80a04b2",
+    "rocm_libraries_head": "b417a66e3845f42e973c2afbffee1d35d2f8d2ef",
+    "legacy_navigator_class_sha256": "471c9890ac2dcd5242c16ce2f5599b6b5ee08242353ec63ad1f42b84880d50fe",
+    "finding": "Complete legacy PageBlockNavigator and pointer-only tile-window setter are byte-identical to the pinned CK source at both refreshed heads. Page moves replace descriptor/pointer without refreshing buffer_size. This is a source hypothesis, not proof of the deployed load path or NaN cause.",
+    "search_scope": "Direct histories for six relevant headers in each upstream; related PR source/file lists. Broad keyword searches are bounded and not exhaustive.",
+    "other_architecture_examples": [
+      "https://github.com/ROCm/rocm-libraries/pull/16942",
+      "https://github.com/ROCm/rocm-libraries/pull/15635"
+    ],
+    "not_a_tail_fix": "https://github.com/ROCm/rocm-libraries/pull/17311",
+    "report_sha256": "026e5ce41a337603a2e05dfc8fe5e1213d980132637c81d0dfaedbc94ae5bda9",
+    "next_if_barrier_insufficient": "Isolate actual V tile loads starting directly in the partial final page versus moving into that page, preserving active inputs and NaN unused rows. Do not sanitize the failing baseline or conflate CUDA contracts with CK."
+  }
 }
