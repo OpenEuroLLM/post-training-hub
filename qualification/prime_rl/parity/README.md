@@ -2,7 +2,7 @@
 
 Reusable RL environment verification for each site, trainer, inference engine, container, hardware, and distributed-layout combination. Use this to qualify an environment—not as an experiment-specific workflow.
 
-> **Current status:** The offline checker, [native capture adapter](NATIVE_CAPTURE.md), and [smoke runner](NATIVE_SMOKE.md) pass CPU tests and have retained GPU evidence from one bounded diagnostic: TensorWave FP32 fixed-score, reload, and rollout parity on full Prelude 9B (`UNQUALIFIED_DIAGNOSTIC`; see [fp32-parity-20261219.json](../tensorwave/fp32-parity-20261219.json) and [TensorWave status](../tensorwave/README.md)). Existing BF16 failures remain, LUMI is paused, and this does not qualify BF16, 64K RL, release, or other runtime revisions. The ordinary prepared route (`prepare_rl` -> `prime-rl run` -> postrun) is CPU-qualified, with its connected GPU trial still pending. The adapter writes its own journals; researchers should not manufacture capture evidence.
+> **Current status:** BF16 is the deployment target; FP32 passes are diagnostic references. BF16 full-model parity remains unqualified on both sites. LUMI testing is active, including a [reproduced BF16 attention-kernel defect](../lumi/bf16-kernel-reproduction-20261220.json) and controlled original/fixed provider builds. See [current progress](../../../docs/PROGRESS.md) for scoped pipeline results. The [native capture adapter](NATIVE_CAPTURE.md) writes its own journals; the [smoke runner](NATIVE_SMOKE.md) and offline checker evaluate them without changing the acceptance limits.
 
 ## What a Bundle Verifies
 
