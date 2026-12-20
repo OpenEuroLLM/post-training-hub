@@ -159,3 +159,16 @@ history checks against the unchanged synthetic v1 and v2 evidence corpora. New
 exports use report schema 3; old report columns and rendering remain versioned.
 `test_store_descriptors.py` proves repeated rejected directory reads and stream
 construction failures do not leak file descriptors.
+
+## Isolated Megatron SFT adapter (dispatch gated)
+
+`tests/test_sft_megatron.py` exercises common canonical example retention,
+tools transport without key reordering, every-row token/mask/boundary comparison,
+pinned native source/patch preparation, producer identity and failed-output
+retention, explicit original process/terminal receipt translation, collection
+identity and simulation propagation. Controller fixtures cross the ordinary
+prepare/train/collect boundary with the same shared Site container and native
+Torchrun ownership; default TRL regression tests remain unchanged. Native resume
+is rejected, and public Megatron dispatch remains disabled. Actual parser,
+tokenizer, packer and dataset-builder CPU evidence is separate from synthetic
+controller tests; neither qualifies GPU training, loss, export or release.

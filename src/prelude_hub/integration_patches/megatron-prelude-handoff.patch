@@ -1,0 +1,760 @@
+diff --git a/workflows/components/workers/prelude_sft_collect.py b/workflows/components/workers/prelude_sft_collect.py
+new file mode 100644
+index 0000000..c71ccdb
+--- /dev/null
++++ b/workflows/components/workers/prelude_sft_collect.py
+@@ -0,0 +1,102 @@
++"""Collect one native SFT process and export its exact final checkpoint.
++
++Scheduler observation is supplied by the site owner. Unknown, failed or changed
++evidence never becomes successful training; export configuration must pass the
++Bridge auditor against the saved checkpoint.
++"""
++
++from __future__ import annotations
++
++import argparse
++import hashlib
++import json
++import re
++import subprocess
++import sys
++from pathlib import Path
++
++from prelude_sft_data import canonical, file_pin, lineage_simulation
++from prelude_sft_prepare import _need, inventory, read, verify, write
++
++
++def execution(root, preparation, receipt_path):
++    receipt = read(receipt_path)
++    _need(type(receipt.get("schema_version")) is int and receipt["schema_version"] == 1 and receipt.get("kind") == "prelude_native_sft_process"
++          and receipt.get("preparation_id") == preparation["preparation_id"],
++          "Execution receipt must identify this native preparation.")
++    process = read(root / "run/process.json")
++    launch = read(root / "run/launch.json")
++    _need(process.get("preparation_id") == launch.get("preparation_id") == preparation["preparation_id"]
++          and all(process.get(key) == value for key, value in launch.items()),
++          "Native launch/process evidence disagrees with this preparation.")
++    scheduler = receipt.get("scheduler")
++    _need(isinstance(scheduler, dict) and scheduler.get("job_id") == process.get("slurm_job_id")
++          and scheduler.get("step_id") == process.get("slurm_step_id")
++          and scheduler.get("state") in {"COMPLETED", "FAILED", "CANCELLED", "TIMEOUT", "OUT_OF_MEMORY", "NODE_FAIL"}
++          and isinstance(scheduler.get("ended_at"), str) and bool(scheduler["ended_at"])
++          and isinstance(scheduler.get("observation_sha256"), str)
++          and re.fullmatch(r"sha256:[0-9a-f]{64}", scheduler["observation_sha256"]),
++          "Retain terminal scheduler evidence for the exact native launch step.")
++    code = receipt.get("exit_code")
++    _need(type(code) is int and type(process.get("exit_code")) is int and code == process["exit_code"], "Native process and execution exit codes disagree.")
++    terminal_code = scheduler.get("exit_code")
++    _need(isinstance(terminal_code, dict) and set(terminal_code) == {"status", "signal"}
++          and all(type(value) is int for value in terminal_code.values()), "Retain explicit integer scheduler exit status and signal.")
++    completed = code == 0 and scheduler["state"] == "COMPLETED" and terminal_code == {"status": 0, "signal": 0}
++    _need(code != 0 or completed, "A zero native exit without successful terminal scheduler evidence remains unknown.")
++    return {"receipt": receipt, "receipt_pin": file_pin(receipt_path), "native_process": process,
++            "native_process_pin": file_pin(root / "run/process.json"), "completed": completed}
++
++
++def collect(root, receipt_path, bridge, reference, output):
++    preparation = verify(root)
++    _need(file_pin(__file__) == preparation["files"][Path(__file__).name], "Collect with this preparation's frozen native worker.")
++    observed = execution(root, preparation, receipt_path)
++    simulation = lineage_simulation(preparation["simulation"], observed["receipt"].get("simulation"))
++    _need(not output.exists(), "Choose a new native collection directory.")
++    output.mkdir(parents=True)
++    output = output.resolve()
++    write(output / "preparation.json", preparation)
++    write(output / "execution.json", observed)
++    try:
++        export = None
++        if observed["completed"]:
++            checkpoint = root / "run/checkpoints" / f"iter_{preparation['expected_iteration']:07d}"
++            command = [sys.executable, str(root / "prelude_sft_export.py"), "--checkpoint", str(checkpoint),
++                "--reference", str(reference), "--megatron", str(root / "megatron"), "--bridge", str(bridge),
++                "--tokenizer", str(root / "tokenizer"),
++                "--output", str(output / "hf"), "--expected-iteration", str(preparation["expected_iteration"]),
++                "--simulation", "unknown" if simulation is None else str(simulation).lower()]
++            write(output / "export-command.json", {"argv": command})
++            with (output / "export.log").open("xb") as log:
++                subprocess.run(command, check=True, stdout=log, stderr=subprocess.STDOUT)
++            export = read(output / "hf/native-export.json")
++            _need(export.get("status") == "exported" and export.get("checkpoint_iteration") == preparation["expected_iteration"],
++                  "Native export did not identify the expected saved iteration.")
++        report = {"schema_version": 1, "kind": "prelude_native_sft_collection", "status": "completed" if export else "failed",
++            "preparation_id": preparation["preparation_id"], "output": str(output), "execution": observed,
++            "export": export, "runtime_qualified": False, "release_eligible": False,
++            "simulation": simulation,
++            "files": inventory(output)}
++        report["collection_id"] = hashlib.sha256(canonical(report)).hexdigest()
++        write(output / "report.json", report)
++        return report
++    except Exception as exc:
++        write(output / "failed.json", {"status": "failed", "error": f"{type(exc).__name__}: {exc}",
++                                      "runtime_qualified": False, "release_eligible": False})
++        raise
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    for name in ("prepared", "execution-receipt", "bridge", "reference", "output"):
++        parser.add_argument("--" + name, type=Path, required=True)
++    args = parser.parse_args()
++    result = collect(args.prepared.resolve(), args.execution_receipt.resolve(), args.bridge.resolve(),
++                     args.reference.resolve(), args.output.absolute())
++    print(json.dumps(result, sort_keys=True))
++    return 0 if result["status"] == "completed" else 1
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/workflows/components/workers/prelude_sft_data.py b/workflows/components/workers/prelude_sft_data.py
+new file mode 100644
+index 0000000..82ec6fb
+--- /dev/null
++++ b/workflows/components/workers/prelude_sft_data.py
+@@ -0,0 +1,133 @@
++"""Strict Prelude rows using the team's native tokenizer and streaming packer.
++
++Each conversation occupies one explicit causal span. General multi-conversation
++packing remains unsupported. No training/tokenizer algorithms are reproduced here.
++"""
++
++from __future__ import annotations
++
++import hashlib
++import importlib.util
++import json
++import os
++import sys
++from pathlib import Path
++
++TOKENIZER_SHA256 = "cecdf2e8b2383f39bae82243ac47e01e4f5d31cf66c68ac4864b41578329db77"
++PACKER_SHA256 = "fe5bb60426fbb1bd6a88f654a146e0ea41825b4a3fae52531da0e3d8f5c2bf47"
++VOCABULARY = 262145
++PAD = 262144
++
++
++def file_pin(path):
++    checksum, size = hashlib.sha256(), 0
++    with Path(path).open("rb") as stream:
++        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
++            checksum.update(chunk)
++            size += len(chunk)
++    return {"sha256": checksum.hexdigest(), "bytes": size}
++
++
++def canonical(value):
++    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
++
++
++def unique_pairs(items):
++    result = {}
++    for key, value in items:
++        if key in result:
++            raise ValueError(f"Repeated JSON key: {key}")
++        result[key] = value
++    return result
++
++
++def lineage_simulation(*values):
++    """A simulated parent dominates; unknown classification never becomes real."""
++    if any(value is not None and type(value) is not bool for value in values):
++        raise ValueError("Simulation classification must be an explicit boolean or unknown/null.")
++    if any(value is True for value in values):
++        return True
++    return False if values and all(value is False for value in values) else None
++
++
++def _load(name, path, expected):
++    if file_pin(path)["sha256"] != expected:
++        raise ValueError(f"Native source content differs: {path}")
++    spec = importlib.util.spec_from_file_location(name, path)
++    module = importlib.util.module_from_spec(spec)
++    sys.modules[name] = module
++    spec.loader.exec_module(module)
++    return module
++
++
++def native_tools(megatron, packer_path, tokenizer_path):
++    sys.dont_write_bytecode = True
++    os.environ.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_DATASETS_OFFLINE="1")
++    os.environ["MEGATRON_PATH"] = str(megatron)
++    module = _load("prelude_native_sft_tokenizer", Path(megatron) / "megatron/core/tokenizers/text/libraries/sft_tokenizer.py", TOKENIZER_SHA256)
++    packer = _load("prelude_native_sft_packer", packer_path, PACKER_SHA256)
++    tokenizer = module.SFTTokenizer(str(tokenizer_path), "default")
++    if tokenizer.vocab_size != VOCABULARY or tokenizer.pad_id != PAD or tokenizer.eod != 4:
++        raise ValueError("Preserve the full Prelude vocabulary, PAD262144 and EOS4.")
++    return tokenizer, packer.StreamingPacker
++
++
++def pack_conversation(example, tokenizer, packer_type, sequence_length):
++    if type(sequence_length) is not int or sequence_length < 2:
++        raise ValueError("Use an explicit sequence length of at least two tokens.")
++    if not isinstance(example, dict) or not isinstance(example.get("messages"), list) or not example["messages"]:
++        raise ValueError("Each source row must have a nonempty messages list.")
++    # The default public tokenizer path supervises every token. Use the actual
++    # native generation-mask implementation with the bound tokenizer template.
++    tokens, targets = tokenizer._tokenize_conversation_with_generation_mask(
++        example["messages"], True, False, example.get("tools")
++    )
++    ids, target_ids = tokens.tolist(), targets.tolist()
++    if not ids or len(ids) != len(target_ids) or len(ids) > sequence_length:
++        raise ValueError("Empty, inconsistent or overlong conversation; no truncation is permitted.")
++    if any(type(token) is not int or not 0 <= token < VOCABULARY for token in ids):
++        raise ValueError("Token IDs must remain inside the original vocabulary.")
++    if any(type(target) is not int or target != -100 and target != token for token, target in zip(ids, target_ids, strict=True)):
++        raise ValueError("Native targets must preserve token IDs or IGNORE_INDEX.")
++    mask = [int(target != -100) for target in target_ids]
++    if mask[0] != 0 or not any(mask) or any(token == PAD and active for token, active in zip(ids, mask, strict=True)):
++        raise ValueError("Require an ignored first token, a nonempty objective and no supervised padding.")
++    # Pad is a storage sentinel, not an invented supervised separator. The native
++    # dataset uses explicit cu_seqlens instead of interpreting chat EOS as EOD.
++    packer = packer_type(sequence_length, PAD, PAD)
++    if packer.add(ids, mask) is not None:
++        raise ValueError("The single-conversation packer unexpectedly flushed a previous row.")
++    row = packer.finalize()
++    expected_ids = ids + [PAD] * (sequence_length + 1 - len(ids))
++    expected_mask = mask + [0] * (sequence_length + 1 - len(ids))
++    if not isinstance(row, dict) or row.get("tokens") != expected_ids or row.get("loss_mask") != expected_mask:
++        raise ValueError("Native packing changed tokens, masks, padding or the S+1 shift sentinel.")
++    return {**row, "cu_seqlens": [0, sequence_length], "cu_seqlens_padded": [0, sequence_length]}
++
++
++def prepare_rows(source, output, provenance, tokenizer, packer_type, sequence_length):
++    """Stream every source row, surfacing errors with its original line number."""
++    count = supervised = 0
++    source_pin = file_pin(source)
++    with Path(source).open("rb") as incoming, Path(output).open("xb") as outgoing, Path(provenance).open("xb") as identities:
++        for index, raw in enumerate(incoming):
++            try:
++                example = json.loads(raw, object_pairs_hook=unique_pairs)
++                row = pack_conversation(example, tokenizer, packer_type, sequence_length)
++            except Exception as exc:
++                raise ValueError(f"Source row {index + 1} failed; no row was silently dropped: {exc}") from exc
++            packed = canonical(row) + b"\n"
++            outgoing.write(packed)
++            identities.write(canonical({"source_index": index, "source_id": example.get("id"),
++                "source_row_sha256": hashlib.sha256(raw).hexdigest(),
++                "prepared_row_sha256": hashlib.sha256(packed).hexdigest(),
++                "supervised_tokens": sum(row["loss_mask"][1:])}) + b"\n")
++            count += 1
++            supervised += sum(row["loss_mask"][1:])
++    if count == 0 or file_pin(source) != source_pin:
++        raise ValueError("Source is empty or changed while preparing rows.")
++    return {"source": source_pin, "prepared": file_pin(output), "provenance": file_pin(provenance),
++            "source_rows": count, "prepared_rows": count, "supervised_tokens": supervised,
++            "sequence_length": sequence_length, "packing": "one_conversation_per_explicit_causal_span",
++            "truncation": "error", "loss_normalization": "global_supervised_token_mean",
++            "runtime_qualified": False}
+diff --git a/workflows/components/workers/prelude_sft_export.py b/workflows/components/workers/prelude_sft_export.py
+new file mode 100644
+index 0000000..ca0c3a0
+--- /dev/null
++++ b/workflows/components/workers/prelude_sft_export.py
+@@ -0,0 +1,200 @@
++"""Native checkpoint export with Bridge's resolved-checkpoint configuration audit.
++
++An exact iteration is mandatory. The HF reference selects Bridge's mapping, but
++does not supply evidence for native scientific settings. No config is repaired.
++"""
++
++from __future__ import annotations
++
++import argparse
++import importlib.util
++import json
++import shutil
++import sys
++from pathlib import Path
++
++from prelude_sft_data import file_pin, lineage_simulation
++from prelude_sft_prepare import _need, inventory, read, write
++
++AUDITOR_SHA256 = "7e86ef5a706da15d705a7c7098cf0b04a659633b24fb6b3e8a57273c1eced0d0"
++AUDITOR_COMMIT = "0c63f9f525c121c59ac988aa734cfa211859c71f"
++TOKENIZER_FILES = {"tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "added_tokens.json",
++                   "chat_template.jinja", "vocab.json", "vocab.txt", "merges.txt", "tokenizer.model", "spiece.model"}
++
++
++def audit_module(bridge):
++    path = bridge / "scripts/checkpoint_audit/audit_config.py"
++    _need(file_pin(path)["sha256"] == AUDITOR_SHA256, "Bind the reviewed Bridge resolved-checkpoint auditor content.")
++    spec = importlib.util.spec_from_file_location("prelude_native_config_audit", path)
++    module = importlib.util.module_from_spec(spec)
++    sys.modules[spec.name] = module
++    spec.loader.exec_module(module)
++    return module
++
++
++def sharing_metadata(loader, checkpoint, bridge, models, unwrap):
++    """Bridge's missing sharing field is filled only after all sources agree."""
++    saved_config, native_args = loader.load_model_config(str(checkpoint))
++    untied = getattr(native_args, "untie_embeddings_and_output_weights", None)
++    expected = getattr(bridge.hf_pretrained.config, "tie_word_embeddings", None)
++    _need(type(untied) is bool and type(expected) is bool and (not untied) is expected,
++          "Saved native and reference embedding-sharing metadata must be explicit and agree.")
++    field = "share_embeddings_and_output_weights"
++    _need(not hasattr(saved_config, field) or getattr(saved_config, field) is expected,
++          "Saved native TransformerConfig sharing metadata disagrees.")
++    chunks = unwrap(models)
++    _need(isinstance(chunks, list) and bool(chunks), "Native loader must return nonempty model chunks.")
++    records = []
++    for model in chunks:
++        config = getattr(model, "config", None)
++        _need(config is not None and getattr(model, field, None) is expected,
++              "Loaded native model sharing metadata is missing or disagrees.")
++        present = hasattr(config, field)
++        _need(not present or getattr(config, field) is expected, "Loaded native TransformerConfig sharing metadata disagrees.")
++        records.append({"model_shares_embeddings": expected, "config_field_was_present": present})
++    for model in chunks:
++        if not hasattr(model.config, field):
++            setattr(model.config, field, expected)
++    return {"checkpoint_untie_embeddings_and_output_weights": untied,
++            "share_embeddings_and_output_weights": expected, "chunks": records,
++            "scope": "Validated missing export metadata only; no model/weight/config-value repair."}
++
++
++def validate_audit(report, iteration):
++    _need(report.get("status") == "verified", "Exported configuration did not verify against actual saved checkpoint metadata.")
++    _need(type(report.get("checkpoint_iteration")) is int and report["checkpoint_iteration"] == iteration,
++          "Saved checkpoint iteration is missing or differs from the requested final iteration.")
++
++
++def tokenizer_binding(checkpoint, expected, common_loader):
++    """Read raw saved tokenizer identity, independently of Bridge normalization."""
++    common = common_loader(str(checkpoint))
++    args = common.get("args") if isinstance(common, dict) else None
++    saved = getattr(args, "tokenizer_model", None)
++    _need(isinstance(saved, str) and bool(saved) and Path(saved).is_absolute()
++          and Path(saved).resolve() == expected.resolve(),
++          "Raw saved tokenizer_model must identify the frozen preparation tokenizer.")
++    source = expected.resolve()
++    files = inventory(source)
++    artifacts = {name: pin for name, pin in files.items() if name in TOKENIZER_FILES}
++    _need({"tokenizer.json", "tokenizer_config.json"} <= artifacts.keys(),
++          "Retain the native tokenizer graph and explicit tokenizer configuration.")
++    _need(not any(name.startswith("chat_templates/") for name in files),
++          "Multiple named native chat templates are outside this profile.")
++    config = read(source / "tokenizer_config.json")
++    _need("chat_template.jinja" in artifacts or isinstance(config.get("chat_template"), str) and bool(config["chat_template"]),
++          "Retain the actual native chat template; do not inherit one from the HF reference.")
++    return {"saved_tokenizer_model": saved, "source_directory_files": files, "artifacts": artifacts}
++
++
++def retain_native_tokenizer(source, output, binding, auto_tokenizer):
++    """Export native tokenizer artifacts explicitly; never substitute reference assets."""
++    original = inventory(output)
++    supplied = {name: pin for name, pin in original.items() if name in TOKENIZER_FILES or name.startswith("chat_templates/")}
++    _need(not any(name.startswith("chat_templates/") for name in supplied),
++          "Multiple named export templates are outside this profile.")
++    for name, pin in binding["artifacts"].items():
++        shutil.copyfile(source / name, output / name)
++        _need(file_pin(output / name) == pin, "Native tokenizer artifact changed during export.")
++    _need(inventory(source) == binding["source_directory_files"], "Native tokenizer changed during export.")
++    native = auto_tokenizer.from_pretrained(source, local_files_only=True, trust_remote_code=False)
++    exported = auto_tokenizer.from_pretrained(output, local_files_only=True, trust_remote_code=False)
++    _need(native.get_vocab() == exported.get_vocab()
++          and native.backend_tokenizer.to_str() == exported.backend_tokenizer.to_str()
++          and native.all_special_tokens == exported.all_special_tokens
++          and native.all_special_ids == exported.all_special_ids
++          and native.chat_template == exported.chat_template,
++          "Exported token IDs, special tokens or effective chat template differ from the native source.")
++    special_ids = {name: getattr(native, name) for name in ("bos_token_id", "eos_token_id", "pad_token_id")}
++    config = read(output / "config.json")
++    generation = read(output / "generation_config.json") if (output / "generation_config.json").exists() else {}
++    for name, value in special_ids.items():
++        _need(type(value) is int and type(getattr(exported, name)) is int and getattr(exported, name) == value
++              and type(config.get(name)) is int and config[name] == value,
++              "HF model/tokenizer special-token configuration differs from the saved native tokenizer: " + name)
++        _need(name not in generation or type(generation[name]) is int and generation[name] == value,
++              "HF generation special-token configuration differs from the saved native tokenizer: " + name)
++    return {**binding, "bridge_tokenizer_artifacts": supplied, "special_token_ids": special_ids,
++            "policy": "saved_native_tokenizer_and_effective_template", "exact_graph_and_template": True}
++
++
++def export_checkpoint(*, checkpoint, reference, megatron, bridge, output, expected_iteration, tokenizer=None, simulation=None):
++    simulation = lineage_simulation(simulation)
++    _need(type(expected_iteration) is int and expected_iteration > 0, "Use an explicit positive expected checkpoint iteration.")
++    _need((checkpoint / "common.pt").is_file() and not (checkpoint / "run_config.yaml").exists(),
++          "Select an exact native MLM iteration containing common.pt, not latest/checkpoint-root inference.")
++    _need(not output.exists(), "Choose a new native HF export directory.")
++    _need(isinstance(tokenizer, Path) and tokenizer.is_dir(), "Bind this preparation's frozen native tokenizer directory.")
++    sys.dont_write_bytecode = True
++    sys.path[:0] = [str(megatron), str(bridge / "src")]
++    auditor = audit_module(bridge)
++    import megatron.core as native_core
++    import torch
++    from megatron.bridge import AutoBridge
++    from megatron.bridge.training import model_load_save
++    from megatron.core import dist_checkpointing
++    from megatron.core.utils import unwrap_model
++    from transformers import AutoTokenizer
++
++    _need(torch.cuda.device_count() == 1 and (torch.version.hip or torch.version.cuda),
++          "Native export requires one allocated visible GPU and a GPU-enabled Torch runtime.")
++    _need(Path(native_core.__file__).resolve().is_relative_to(megatron.resolve())
++          and Path(model_load_save.__file__).resolve().is_relative_to(bridge.resolve()),
++          "Loaded Megatron/Bridge sources differ from the bound native trees.")
++    loaded_sources = {"megatron_core": file_pin(native_core.__file__),
++                      "bridge_model_load_save": file_pin(model_load_save.__file__),
++                      "bridge_auditor": file_pin(bridge / "scripts/checkpoint_audit/audit_config.py")}
++    # Capture complete source/export identity, but make no numerical-parity claim.
++    source_files = inventory(checkpoint)
++    reference_files = inventory(reference)
++    token_binding = tokenizer_binding(checkpoint, tokenizer, dist_checkpointing.load_common_state_dict)
++    mapping = AutoBridge.from_hf_pretrained(reference, trust_remote_code=False)
++    # Public Bridge API: artifacts are saved from the actual native tokenizer,
++    # while the HF reference supplies the architecture's conversion mapping.
++    mapping.hf_pretrained.tokenizer = AutoTokenizer.from_pretrained(tokenizer, local_files_only=True, trust_remote_code=False)
++    with model_load_save.temporary_distributed_context(backend="nccl"):
++        models = model_load_save.load_megatron_model(str(checkpoint), model_type="gpt",
++            skip_temp_dist_context=True,
++            mp_overrides={"tensor_model_parallel_size": 1, "pipeline_model_parallel_size": 1,
++                          "context_parallel_size": 1, "expert_model_parallel_size": 1})
++        sharing = sharing_metadata(model_load_save, checkpoint, mapping, models, unwrap_model)
++        mapping.save_hf_pretrained(models, str(output), show_progress=False)
++    token_report = retain_native_tokenizer(tokenizer, output, token_binding, AutoTokenizer)
++    report = auditor.audit_checkpoint_export(checkpoint=checkpoint, export=output,
++        profile="qwen3-dense-unscaled-v1", vocabulary_rule="identity")
++    write(output / "native-config-audit.json", report)
++    validate_audit(report, expected_iteration)
++    _need(inventory(checkpoint) == source_files, "Source checkpoint changed during native export.")
++    _need(inventory(reference) == reference_files, "HF reference changed during native export.")
++    exported = inventory(output)
++    _need(any(name.endswith(".safetensors") for name in exported), "Native export did not produce retained safetensors weights.")
++    result = {"schema_version": 1, "kind": "prelude_native_sft_export", "status": "exported",
++        "checkpoint_iteration": report["checkpoint_iteration"], "checkpoint_files": source_files,
++        "export_files": exported, "auditor_commit": AUDITOR_COMMIT, "auditor_sha256": AUDITOR_SHA256,
++        "reference_files": reference_files, "native_tokenizer": token_report,
++        "loaded_source_files": loaded_sources,
++        "config_audit": file_pin(output / "native-config-audit.json"), "sharing_metadata": sharing,
++        "runtime": {"torch": torch.__version__, "hip": torch.version.hip, "cuda": torch.version.cuda,
++                    "device": torch.cuda.get_device_name(0)},
++        "numerical_parity_qualified": False, "release_eligible": False, "simulation": simulation}
++    write(output / "native-export.json", result)
++    return result
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    for name in ("checkpoint", "reference", "megatron", "bridge", "output", "tokenizer"):
++        parser.add_argument("--" + name, type=Path, required=True)
++    parser.add_argument("--expected-iteration", type=int, required=True)
++    parser.add_argument("--simulation", choices=("true", "false", "unknown"), default="unknown")
++    args = parser.parse_args()
++    print(json.dumps(export_checkpoint(checkpoint=args.checkpoint.resolve(), reference=args.reference.resolve(),
++        megatron=args.megatron.resolve(), bridge=args.bridge.resolve(), output=args.output.absolute(),
++        expected_iteration=args.expected_iteration,
++        tokenizer=args.tokenizer.resolve(),
++        simulation={"true": True, "false": False, "unknown": None}[args.simulation]), sort_keys=True))
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/workflows/components/workers/prelude_sft_prepare.py b/workflows/components/workers/prelude_sft_prepare.py
+new file mode 100644
+index 0000000..628eea8
+--- /dev/null
++++ b/workflows/components/workers/prelude_sft_prepare.py
+@@ -0,0 +1,301 @@
++"""Standalone native Prelude SFT preparation and one-node launch.
++
++Preparation is CPU work. Training invokes the retained native entrypoint inside
++an already selected site container; this tool never obtains an allocation.
++"""
++
++from __future__ import annotations
++
++import argparse
++import hashlib
++import json
++import os
++import shutil
++import subprocess
++import sys
++import tarfile
++from pathlib import Path
++
++from prelude_sft_data import (
++    canonical,
++    file_pin,
++    lineage_simulation,
++    native_tools,
++    prepare_rows,
++    unique_pairs,
++)
++
++BASE = "6c910959b27df154d7adbba80f041bd73ed24260"
++ARCHIVE_SHA256 = "01d756e37c651874435ab29a7d7c7a2e3b17b94b2af343de214b6cd46cbf0135"
++PATCH_SHA256 = "93979f1426ebf85e8183de2474a28e207fd72f87fc27849c08a9984c93d03c02"
++TOKENIZER_FILE = "megatron/core/tokenizers/text/libraries/sft_tokenizer.py"
++VENDOR = Path(__file__).resolve().parents[2] / "third_party/sft-megatron"
++
++
++def _need(condition, message):
++    if not condition:
++        raise ValueError(message)
++
++
++def read(path):
++    result = json.loads(Path(path).read_text(), object_pairs_hook=unique_pairs)
++    _need(isinstance(result, dict), f"Expected a JSON mapping: {path}")
++    canonical(result)
++    return result
++
++
++def write(path, value):
++    with Path(path).open("xb") as stream:
++        stream.write(canonical(value) + b"\n")
++
++
++def inventory(root, *, exclude=(), source_links=False):
++    files = {}
++    for path in sorted(Path(root).rglob("*")):
++        if path.relative_to(root).parts[0] in exclude:
++            continue
++        if path.is_symlink():
++            _need(source_links and path.relative_to(root).parts[0] == "megatron"
++                  and path.resolve(strict=True).is_relative_to(Path(root) / "megatron"),
++                  f"Only original confined native-source symlinks are supported: {path}")
++            files[path.relative_to(root).as_posix()] = {"symlink": os.readlink(path)}
++            continue
++        if path.is_file():
++            files[path.relative_to(root).as_posix()] = file_pin(path)
++    _need(bool(files), f"Empty retained input directory: {root}")
++    return files
++
++
++def reconstruct(archive_path, output, vendor=VENDOR):
++    patch = vendor / "fork.patch"
++    _need(file_pin(archive_path)["sha256"] == ARCHIVE_SHA256, "Megatron base archive differs from the retained immutable archive.")
++    _need(file_pin(patch)["sha256"] == PATCH_SHA256, "Megatron vendor patch differs.")
++    with tarfile.open(archive_path) as archive:
++        archive.extractall(output, filter="data")
++    source = output / ("Megatron-LM-" + BASE)
++    _need(source.is_dir(), "Base archive has an unexpected root directory.")
++    source.rename(output / "megatron")
++    source = output / "megatron"
++    subprocess.run(["git", "apply", str(patch.resolve())], cwd=source,
++                   env={**os.environ, "GIT_CEILING_DIRECTORIES": str(output)}, check=True, capture_output=True)
++    shutil.copyfile(vendor / "pack_sft_data.py", output / "pack_sft_data.py")
++    return source
++
++
++def option_values(config):
++    _need(set(config) == {"megatron_args"}, "Keep the native recipe as one megatron_args list.")
++    args = config["megatron_args"]
++    _need(isinstance(args, list) and args and all(isinstance(arg, str) and arg for arg in args), "Use a nonempty list of native argument strings.")
++    options = {}
++    current = None
++    for arg in args:
++        if arg.startswith("--"):
++            _need("=" not in arg and arg not in options, "Use separate native option/value entries without duplicates.")
++            options[arg] = []
++            current = arg
++        else:
++            _need(current is not None, "Native values require an option.")
++            options[current].append(arg)
++    required = {"--tensor-model-parallel-size": "1", "--pipeline-model-parallel-size": "4",
++        "--context-parallel-size": "1", "--vocab-size": "262145", "--make-vocab-size-divisible-by": "1",
++        "--micro-batch-size": "1", "--global-batch-size": "8",
++        "--split": "100,0,0", "--dataloader-type": "single",
++        "--tokenizer-model": "TOKENIZER_DIRECTORY", "--data-path": "FROZEN_COMMON_ROWS_JSONL",
++        "--load": "IDENTIFIED_CONVERTED_CHECKPOINT"}
++    for flag, value in required.items():
++        _need(options.get(flag) == [value], f"This native profile requires {flag} {value}.")
++    for flag in ("--calculate-per-token-loss", "--packed-sft", "--reset-position-ids", "--reset-attention-mask",
++                 "--finetune", "--no-load-optim", "--no-load-rng"):
++        _need(options.get(flag) == [], f"This fresh-run profile requires {flag}.")
++    for flag in ("--seq-length", "--train-iters"):
++        values = options.get(flag, [])
++        _need(len(values) == 1 and values[0].isdigit() and int(values[0]) > 0, f"Set explicit positive {flag}.")
++    _need(not {"--save", "--data-cache-path", "--ckpt-format", "--tensorboard-dir", "--log-dir",
++               "--train-data-path", "--valid-data-path", "--test-data-path", "--mock-data", "--yaml-cfg",
++               "--use-checkpoint-args", "--use-mp-args-from-checkpoint-args"} & options.keys(),
++          "Checkpoint/cache/log output locations and checkpoint format belong to native preparation.")
++    return options
++
++
++def resolved_argv(config, root, bindings):
++    values = option_values(config)
++    replacements = {"TOKENIZER_DIRECTORY": str(root / "tokenizer"),
++                    "FROZEN_COMMON_ROWS_JSONL": str(root / "rows.jsonl"),
++                    "IDENTIFIED_CONVERTED_CHECKPOINT": bindings["checkpoint"]}
++    args = [replacements.get(arg, arg) for arg in config["megatron_args"]]
++    args += ["--save", str(root / "run/checkpoints"), "--data-cache-path", str(root / "run/cache"), "--ckpt-format", "torch_dist"]
++    if "--save-interval" not in values:
++        args += ["--save-interval", values["--train-iters"][0]]
++    return args
++
++
++def bindings_at(path):
++    result = read(path)
++    required = {"schema_version", "source_archive", "tokenizer", "train_data", "checkpoint", "checkpoint_receipt", "launch"}
++    _need(required <= set(result) <= required | {"simulation"} and type(result["schema_version"]) is int and result["schema_version"] == 1, "Use the standalone native binding schema 1.")
++    lineage_simulation(result.get("simulation"))
++    for key in required - {"schema_version", "launch"}:
++        _need(isinstance(result[key], str) and result[key], f"Bind an explicit {key} path.")
++        target = (path.parent / result[key]).resolve(strict=True)
++        _need(target.is_dir() if key in {"tokenizer", "checkpoint"} else target.is_file(), f"Wrong path type for {key}.")
++        result[key] = str(target)
++    launch = result["launch"]
++    _need(isinstance(launch, dict) and set(launch) == {"nodes", "gpus_per_node", "master_port"}, "Bind nodes, gpus_per_node and master_port explicitly.")
++    _need(type(launch["nodes"]) is int and launch["nodes"] == 1 and type(launch["gpus_per_node"]) is int and launch["gpus_per_node"] == 8,
++          "This initial native launch supports one node with eight devices, TP1/PP4/DP2/CP1.")
++    _need(type(launch["master_port"]) is int and 1024 <= launch["master_port"] <= 65535, "Bind a dedicated unprivileged rendezvous port.")
++    return result
++
++
++def parent_checkpoint(bindings):
++    receipt = read(bindings["checkpoint_receipt"])
++    checkpoint = Path(bindings["checkpoint"])
++    _need(receipt.get("passed") is True and receipt.get("checkpoint_path") == str(checkpoint), "Bind a passed conversion/readback receipt for this exact checkpoint path.")
++    actual = inventory(checkpoint)
++    _need(receipt.get("native_checkpoint_files") == actual, "Parent native checkpoint files differ from their conversion/readback receipt.")
++    _need(isinstance(receipt.get("source_weight_shards"), dict) and receipt["source_weight_shards"], "Retain explicit original HF weight identities in the parent receipt.")
++    return {"receipt": file_pin(bindings["checkpoint_receipt"]), "native_checkpoint_files": actual,
++            "source_weight_shards": receipt["source_weight_shards"], "simulation": lineage_simulation(receipt.get("simulation"))}
++
++
++def validate_native(root):
++    """Run the real native parser/validator in its own container process."""
++    sys.dont_write_bytecode = True
++    os.environ.update(WORLD_SIZE="8", RANK="0", LOCAL_RANK="0", PYTHONDONTWRITEBYTECODE="1",
++                      HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_DATASETS_OFFLINE="1")
++    sys.path.insert(0, str(root / "megatron"))
++    config = read(root / "resolved.json")
++    sys.argv = [str(root / "megatron/pretrain_gpt.py"), *config["argv"]]
++    from megatron.core.tokenizers.utils.build_tokenizer import build_tokenizer
++    from megatron.training.arguments import parse_args, validate_args
++
++    args = validate_args(parse_args())
++    tokenizer = build_tokenizer(args)
++    _need(tokenizer.vocab_size == args.padded_vocab_size == 262145 and args.data_parallel_size == 2,
++          "Actual native argument/tokenizer validation changed the vocabulary or layout.")
++    from megatron.core.datasets.blended_megatron_dataset_builder import (
++        BlendedMegatronDatasetBuilder,
++    )
++    from megatron.core.datasets.gpt_dataset import GPTDatasetConfig
++    from megatron.training.datasets.packed_sft_dataset import PackedSFTDataset
++
++    with (root / "rows.jsonl").open("rb") as stream:
++        count = sum(1 for _ in stream)
++    dataset_config = GPTDatasetConfig(random_seed=args.seed, sequence_length=args.seq_length,
++        blend=([str(root / "rows.jsonl")], None), split="100,0,0", tokenizer=tokenizer,
++        reset_position_ids=True, reset_attention_mask=True, eod_mask_loss=False,
++        create_attention_mask=False)
++    train, valid, test = BlendedMegatronDatasetBuilder(PackedSFTDataset, [count, 0, 0], lambda: True, dataset_config).build()
++    _need(valid is None and test is None and len(train) == count, "Native dataset changed the explicit train-only source row count.")
++    with (root / "rows.jsonl").open("rb") as stream:
++        for index, line in enumerate(stream):
++            row, actual = json.loads(line), train[index]
++            _need(actual["tokens"].tolist() == row["tokens"][:-1]
++                  and actual["labels"].tolist() == row["tokens"][1:]
++                  and actual["loss_mask"].tolist() == row["loss_mask"][1:]
++                  and actual["position_ids"].tolist() == list(range(args.seq_length))
++                  and actual["cu_seqlens"].tolist() == actual["cu_seqlens_padded"].tolist() == [0, args.seq_length],
++                  f"Native dataset changed token/label/mask shift or attention boundaries at row {index}.")
++    write(root / "native-validation.json", {"native_arguments": json.loads(json.dumps(vars(args), default=str)), "actual_native_parser": True,
++        "actual_native_dataset_rows": count,
++        "runtime_qualified": False, "note": "Native parser/tokenizer validation only; no model allocation or forward."})
++
++
++def prepare(recipe_path, bindings_path, output):
++    recipe, bindings = read(recipe_path), bindings_at(bindings_path)
++    options = option_values(recipe)
++    parent = parent_checkpoint(bindings)
++    _need(not output.exists(), "Choose a new native preparation directory.")
++    output.mkdir(parents=True)
++    output = output.resolve()
++    try:
++        source = reconstruct(Path(bindings["source_archive"]), output)
++        token_pins = inventory(Path(bindings["tokenizer"]))
++        shutil.copytree(bindings["tokenizer"], output / "tokenizer")
++        _need(inventory(output / "tokenizer") == token_pins, "Tokenizer changed while freezing it.")
++        for name in ("prelude_sft_prepare.py", "prelude_sft_data.py", "prelude_sft_export.py", "prelude_sft_collect.py"):
++            shutil.copyfile(Path(__file__).with_name(name), output / name)
++        tokenizer, packer = native_tools(source, output / "pack_sft_data.py", output / "tokenizer")
++        prepared = prepare_rows(Path(bindings["train_data"]), output / "rows.jsonl", output / "rows-provenance.jsonl",
++                                tokenizer, packer, int(options["--seq-length"][0]))
++        _need(prepared["source_rows"] >= 8, "Retain at least one full global batch of eight source conversations.")
++        write(output / "recipe.json", recipe)
++        write(output / "bindings.json", bindings)
++        write(output / "resolved.json", {"argv": resolved_argv(recipe, output, bindings)})
++        with (output / "native-validation.log").open("xb") as log:
++            subprocess.run([sys.executable, str(output / "prelude_sft_prepare.py"), "validate", "--prepared", str(output)],
++                env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}, check=True, stdout=log, stderr=subprocess.STDOUT)
++        # Runtime output is created after inventory and kept outside the frozen file set.
++        frozen = inventory(output, source_links=True)
++        body = {"schema_version": 1, "kind": "prelude_native_sft_preparation", "prepared": str(output),
++            "implementation": "megatron-prelude", "files": frozen, "parent": parent, "data": prepared,
++            "launch": bindings["launch"], "expected_iteration": int(options["--train-iters"][0]),
++            "runtime_qualified": False, "release_eligible": False, "resume_supported": False,
++            "simulation": lineage_simulation(parent["simulation"], bindings.get("simulation"))}
++        body["preparation_id"] = hashlib.sha256(canonical(body)).hexdigest()
++        write(output / "preparation.json", body)
++        (output / "run").mkdir()
++        return body
++    except Exception as exc:
++        write(output / "failed.json", {"status": "failed", "error": f"{type(exc).__name__}: {exc}", "runtime_qualified": False})
++        raise
++
++
++def verify(root):
++    value = read(root / "preparation.json")
++    body = {key: item for key, item in value.items() if key != "preparation_id"}
++    _need(value.get("preparation_id") == hashlib.sha256(canonical(body)).hexdigest() and value.get("prepared") == str(root),
++          "Native preparation metadata changed or moved.")
++    for name in value["files"]:
++        path = Path(name)
++        _need(not path.is_absolute() and ".." not in path.parts, f"Unsafe native prepared file: {name}")
++    _need(inventory(root, exclude={"preparation.json", "run"}, source_links=True) == value["files"],
++          "Unlisted or replaced files appeared in the native preparation.")
++    _need(parent_checkpoint(read(root / "bindings.json")) == value["parent"], "Parent checkpoint identity changed after preparation.")
++    return value
++
++
++def train(root):
++    preparation = verify(root)
++    _need(os.environ.get("SLURM_PROCID") == "0" and os.environ.get("SLURM_JOB_ID", "").isdigit()
++          and os.environ.get("SLURM_STEP_ID", "").isdigit(), "Run one native launcher in an existing owned Slurm step.")
++    command = [sys.executable, "-m", "torch.distributed.run", "--nnodes=1", "--nproc_per_node=8",
++        "--master_addr=127.0.0.1", "--master_port=" + str(preparation["launch"]["master_port"]),
++        str(root / "megatron/pretrain_gpt.py"), *read(root / "resolved.json")["argv"]]
++    pythonpath = os.pathsep.join(filter(None, (str(root / "megatron"), os.environ.get("PYTHONPATH"))))
++    launch = {"preparation_id": preparation["preparation_id"], "argv": command,
++              "simulation": preparation["simulation"],
++              "runtime_environment": {"PYTHONPATH": pythonpath, **{key: os.environ.get(key) for key in
++                  ("LD_LIBRARY_PATH", "NVTE_ROCM_BF16_WGRAD", "HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES")}},
++              "slurm_job_id": os.environ["SLURM_JOB_ID"], "slurm_step_id": os.environ["SLURM_STEP_ID"]}
++    write(root / "run/launch.json", launch)
++    process = subprocess.run(command, cwd=root / "megatron", env={**os.environ, "PYTHONPATH": pythonpath,
++        "PYTHONDONTWRITEBYTECODE": "1", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "HF_DATASETS_OFFLINE": "1"}, check=False)
++    write(root / "run/process.json", {**launch, "exit_code": process.returncode, "runtime_qualified": False})
++    return process.returncode
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    commands = parser.add_subparsers(dest="action", required=True)
++    prep = commands.add_parser("prepare")
++    prep.add_argument("--recipe", type=Path, required=True)
++    prep.add_argument("--bindings", type=Path, required=True)
++    prep.add_argument("--output", type=Path, required=True)
++    for name in ("validate", "train", "verify"):
++        command = commands.add_parser(name)
++        command.add_argument("--prepared", type=Path, required=True)
++    args = parser.parse_args()
++    if args.action == "prepare":
++        print(json.dumps(prepare(args.recipe.resolve(), args.bindings.resolve(), args.output.absolute()), sort_keys=True))
++    elif args.action == "validate":
++        validate_native(args.prepared.resolve())
++    elif args.action == "verify":
++        print(json.dumps(verify(args.prepared.resolve()), sort_keys=True))
++    else:
++        return train(args.prepared.resolve())
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())

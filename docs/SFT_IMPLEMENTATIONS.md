@@ -12,12 +12,11 @@ owner:
 ```
 
 `implementation: megatron-prelude` selects the specific retained Prelude source
-composition below. It currently supports authoring checks only. The native
-prepare/collect adapter is still required before this choice can execute SFT;
-`sft prepare` fails explicitly before accessing bindings or creating a handoff.
-The everyday `sft run` command performs preparation inside its container worker,
-so it may create an attempt and a preparation step before the same refusal; it
-cannot reach training. The selector never substitutes another implementation.
+composition below. A thin prepare/collect adapter is implemented in isolation,
+but public dispatch remains disabled pending integration review and actual
+adapter runtime qualification. Both `sft prepare` and `sft run` refuse this
+selection before creating an attempt or submitting a worker. The selector never
+substitutes another implementation.
 
 ```yaml
 implementation: megatron-prelude
@@ -45,9 +44,10 @@ The named implementation binds that recipe to its specific source and adapter.
 Site bindings remain responsible for local assets, container, runtime environment,
 output paths, placement and execution budget. The present Megatron recipe keeps
 `TOKENIZER_DIRECTORY`, `FROZEN_COMMON_ROWS_JSONL` and
-`IDENTIFIED_CONVERTED_CHECKPOINT` as explicit binding placeholders. Its future
-native preparer must produce and verify the corresponding assets before replacing
-them. A separate model-specific fork requires another explicit adapter identity;
+`IDENTIFIED_CONVERTED_CHECKPOINT` as explicit binding placeholders. The native
+preparer produces and verifies the corresponding assets before replacing
+them. Its public dispatch
+remains gated. A separate model-specific fork requires another explicit adapter identity;
 the generic name `megatron` is not accepted.
 
 ## Exact retained source identities
@@ -86,6 +86,45 @@ bound runtime. See [provenance](../qualification/megatron/provenance.json),
 and [checkpoint readback](../qualification/megatron/lumi-trained-checkpoint-readback-20261220.json).
 
 ## Required native execution work
+
+The isolated adapter reuses binding schema 2 and the existing `container`/`slurm`
+site document. In place of `post_training_checkout`, it accepts
+`megatron_checkout`, `megatron_source_archive`, `megatron_checkpoint`,
+`megatron_checkpoint_receipt` and `bridge_checkout`, plus an explicit
+`master_port`. Existing `model_path` supplies the HF conversion reference;
+tokenizer/data/template/output/site paths keep their established meanings.
+The site specifies one node and eight devices. The shared site runner wraps
+native training in the selected container once; native workers own Torchrun and
+Megatron arguments. Site Python overlays remain explicit in the environment file.
+
+Preparation uses the same canonical examples and effective template as TRL.
+Only the exported tools transport is decoded, preserving tool dictionary order
+because the template renders that order. Every native row must match the
+canonical IDs, shifted labels/masks, padding and explicit boundaries. Native
+validation separately runs the actual parser, tokenizer and dataset builder.
+The Hub compares and retains evidence; native code owns packing and training.
+
+Native collection joins the original process and terminal step, exports only
+the expected saved iteration, and requires Bridge's raw saved-configuration
+audit. The actual saved native tokenizer and effective template are retained;
+an HF reference cannot substitute a different tokenizer. Simulation remains
+true/false/unknown through parent, preparation, execution and export. Native
+resume is explicitly unsupported. CPU preparations and synthetic controller
+tests do not establish GPU training, loss normalization or export qualification.
+
+Temporary patches are packaged beside the adapter, with their hashes checked
+before application. Remove them when their native owners expose the same
+reviewed contract at an adopted immutable revision:
+
+| Patch | Native owner and reviewed source |
+| --- | --- |
+| `megatron-prelude-handoff.patch` | LumiOpen/model-factory-projects; worker changes through `7ba3050` on `74d1dcf` |
+| `megatron-bridge-config-audit.patch` | Megatron-Bridge; auditor through `0c63f9f` on `f6c7a06` |
+| `megatron-bridge-optional-modelopt.patch` | Megatron-Bridge; retained optional-import correction identified above |
+
+Patch content identities are fixed in `sft_megatron.PATCHES`. Native worker tests
+and domain algorithms remain in their owning repositories; these patches are
+temporary integration packaging, with no upstream publication implied.
 
 The native producer must own streaming preparation, source freezing, launch,
 checkpoint collection and inference export. Reuse its actual tokenizer, vendor

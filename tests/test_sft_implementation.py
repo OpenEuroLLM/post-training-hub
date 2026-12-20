@@ -73,9 +73,9 @@ def test_megatron_selection_reports_exact_source_and_refuses_unimplemented_execu
     assert (path.parent / "train.yaml").read_bytes() == original
     assert main(["sft", "check", str(path)]) == 0
     rendered = capsys.readouterr().out
-    assert "Implementation: megatron-prelude" in rendered and "not implemented" in rendered
+    assert "Implementation: megatron-prelude" in rendered and "dispatch is disabled" in rendered
     # Refusal precedes any binding access, preparation, source copy or launch.
-    with pytest.raises(HubError, match="Native Megatron prepare/collect adapter is not implemented"):
+    with pytest.raises(HubError, match="Native Megatron dispatch is disabled"):
         sft_run.prepare_sft_run(path, path.parent / "absent-bindings.json", output)
     assert not output.exists()
 

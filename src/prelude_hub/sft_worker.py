@@ -34,9 +34,9 @@ def execute(request):
         _write(root / "authored.json", canonical_json({"run": original.name, "files": pins}))
         result = prepare_sft_run(authored / original.name, root / "bindings.json", root / "handoff")
     elif request["action"] == "collect":
-        from .native_training import collect_training
+        from .sft_run import collect_sft
 
-        result = collect_training(root / "handoff", Path(request["output"]),
+        result = collect_sft(root / "handoff", Path(request["output"]),
                                   execution_receipt=root / "process-result.json")
     else:
         raise HubError("SFT_WORKER_ACTION", "Unsupported native SFT worker action.")

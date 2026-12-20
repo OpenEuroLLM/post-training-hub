@@ -22,8 +22,11 @@ Versions 1 and 2 also accept optional `implementation: post-training-trl`
 selector changes no required fields or existing receipt format; it requires no
 new schema version. Each name selects a specific native adapter and immutable
 owner, never all forks of a framework. The Megatron selection currently checks
-authored identity and known recipe constraints only; `prepare` refuses it until
-the native prepare/collect contract exists. It cannot fall back to TRL or claim
+authored identity and known recipe constraints only; public dispatch remains
+disabled pending integration review and actual adapter runtime qualification.
+The isolated adapter uses existing binding schema 2 and the shared site
+container boundary, verifies every native row against common canonical evidence,
+and requires native process/terminal/export evidence. It cannot fall back to TRL or claim
 execution support from the retained diagnostic controls. See
 [SFT implementation identities and capability limits](SFT_IMPLEMENTATIONS.md).
 
@@ -50,9 +53,10 @@ The everyday command is `./hub sft run RUN --bindings PROFILE --data JSONL
 creates an independent attempt below the bound output root and sequences native
 preparation, exact launch, terminal observation and collection. An existing owned
 Slurm allocation is required; this command does not acquire resources. The native
-trainer owns its container/distributed launch; containerized preparation and
-collection use separate steps. The outer training step never wraps a second
-container. Model/site bindings remain the existing version 2 schema.
+TRL trainer owns its container/distributed launch; the gated Megatron adapter
+uses the shared Site container boundary while its native worker owns Torchrun.
+Containerized preparation and collection use separate steps. Training receives
+exactly one container wrapper. Model/site bindings remain the existing version 2 schema.
 
 N07: every attempt retains frozen worker source, authored science (snapshotted
 during native preparation), resolved asset/site bindings, submission facts, live

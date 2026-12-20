@@ -43,7 +43,7 @@ def resolve_implementation(authored):
               "runtime_qualified": False}
     if megatron:
         result["source"] = deepcopy(MEGATRON_SOURCE)
-        result["limitation"] = "Native Megatron prepare/collect adapter is not implemented; retained diagnostic controls do not provide that contract."
+        result["limitation"] = "Native Megatron dispatch is disabled pending integration review and actual adapter runtime qualification."
     return result
 
 

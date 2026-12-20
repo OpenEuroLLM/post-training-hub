@@ -591,6 +591,13 @@ def human_summary(command: str, result: dict, workspace: Path) -> str:
                           "Use --json for exact file pins."])
         return "\n".join([*lines, "Next: " + result["next"]])
     if command in {"campaign", "sft"}:
+        if result.get("kind") == "native_sft_collection":
+            return "\n".join([
+                f"Native SFT ({result['implementation']}): {result['status']}",
+                f"Evidence: {result['output']}",
+                f"Simulation: {result['simulation']}; runtime qualification and release approval remain pending.",
+                "Next: Review report.json and the retained native export; native resume is unsupported.",
+            ])
         if result.get("kind") == "native_evaluation_collection":
             return "\n".join([
                 f"Native evaluation reports: {result['status']}",
@@ -884,10 +891,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "sft":
             if state is not None or adapters is not None or allocation_id is not None:
                 raise HubError("USAGE", "SFT commands use authored files or prepared handoffs; omit execution-store, adapter and allocation flags.")
-            from .sft_run import check_sft_run, prepare_sft_run
+            from .sft_run import check_sft_run, prepare_sft_run, collect_sft
             if args.sft_command == "collect":
-                from .native_training import collect_training
-                result = collect_training(workspace / args.path, workspace / args.output,
+                result = collect_sft(workspace / args.path, workspace / args.output,
                                           execution_receipt=workspace / args.execution_receipt if args.execution_receipt else None)
             elif args.sft_command == "check":
                 result = check_sft_run(workspace / args.path)

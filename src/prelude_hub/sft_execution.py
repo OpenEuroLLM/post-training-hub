@@ -29,6 +29,22 @@ source "$1"
 export PATH="$2" PYTHONPATH="$3" PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1
 exec "$4" -m prelude_hub.sft_worker "$5"
 '''
+_MEGATRON_WORKER_SHELL = _WORKER_SHELL.replace('PYTHONPATH="$3"', 'PYTHONPATH="$3${PYTHONPATH:+:$PYTHONPATH}"')
+
+
+def _megatron(meta):
+    return meta.get("implementation") == "megatron-prelude"
+
+
+def _worker_shell(meta):
+    return _MEGATRON_WORKER_SHELL if _megatron(meta) else _WORKER_SHELL
+
+
+def _verify_native_site(meta, manifest):
+    if _megatron(meta):
+        for name, key in (("image", "image"), ("environment", "env_file")):
+            _need(_file_pin(Path(meta["site"]["container"][key])) == manifest["site_pins"][name],
+                  "Selected native container image or environment file changed after preparation.", key)
 
 
 def _need(condition, message, location=""):
@@ -120,10 +136,14 @@ def _verify_source(attempt):
     _need(actual == expected and "sft_worker.py" in actual, "Retained worker source changed.", root)
 
 
-def _configuration(bindings, data):
+def _configuration(bindings, data, *, implementation="post-training-trl"):
+    from .sft_megatron import PATHS as MEGATRON_PATHS
+
     value = load_mapping(bindings)
-    required = _PATHS - {"train_data"} if data is not None else _PATHS
-    _need(set(value) <= {"schema_version", *_PATHS, "native_python", "simulation", "continuation", "resume_handoff"}
+    paths = MEGATRON_PATHS if implementation == "megatron-prelude" else _PATHS
+    extra = {"master_port"} if implementation == "megatron-prelude" else set()
+    required = paths - {"train_data"} if data is not None else paths
+    _need(set(value) <= {"schema_version", *paths, *extra, "native_python", "simulation", "continuation", "resume_handoff"}
           and set(value) >= {"schema_version", *required} and type(value["schema_version"]) is int and value["schema_version"] == 2,
           "Use the existing version 2 native binding profile.", bindings)
     _need(value.get("continuation", "fresh") == "fresh" and "resume_handoff" not in value,
@@ -131,7 +151,7 @@ def _configuration(bindings, data):
     _need("simulation" not in value or value["simulation"] is True, "Fixtures use simulation: true; otherwise omit the field.")
     if data is not None:
         value["train_data"] = str(Path(data).resolve())
-    for key in _PATHS:
+    for key in paths:
         _need(isinstance(value[key], str) and bool(value[key]), "Bind an explicit local path.", key)
         value[key] = str((bindings.parent / value[key]).resolve())
     _need(Path(value["train_data"]).is_file() and Path(value["train_data"]).suffix == ".jsonl",
@@ -166,11 +186,12 @@ def _sites(attempt, meta):
               "work_root": meta["bindings"]["output_root"], "storage_root": str(attempt),
               "account": slurm.get("account"), "partition": slurm.get("partition"), "qos": slurm.get("qos"),
               "resources": resources, "environment": {"PYTHONDONTWRITEBYTECODE": "1"}}
-    outer = Site.from_dict(common)
-    worker = Site.from_dict({**common, "resources": {**resources, "nodes": 1, "gpus": 1},
+    container_fields = {
         "container": container["image"], "container_runtime": container.get("runtime", "apptainer"),
         "container_options": [container.get("gpu_flag", "--rocm")],
-        "container_binds": container.get("bind_mounts", [])})
+        "container_binds": container.get("bind_mounts", [])}
+    outer = Site.from_dict({**common, **(container_fields if _megatron(meta) else {})})
+    worker = Site.from_dict({**common, **container_fields, "resources": {**resources, "nodes": 1, "gpus": 1}})
     return outer, worker, timeout
 
 
@@ -181,12 +202,12 @@ def _metadata(attempt):
           and meta.get("attempt") == str(attempt), "Retain the intact attempt metadata at its original path.", attempt)
     _need(load_mapping(attempt / "bindings.json") == meta["bindings"]
           and load_mapping(attempt / "site.json") == meta["site"]
-          and _read(attempt / "worker.sh") == _WORKER_SHELL.encode(),
+          and _read(attempt / "worker.sh") == _worker_shell(meta).encode(),
           "Generated bindings, site or worker command changed; retain the original attempt.", attempt)
     return meta
 
 
-def _new(bindings, site, run, allocation, *, parent=None, site_profile=None):
+def _new(bindings, site, run, allocation, *, parent=None, site_profile=None, implementation="post-training-trl"):
     attempt = Path(bindings["output_root"]) / ".hub-sft-attempts" / uuid4().hex
     attempt.mkdir(parents=True)
     # A single frozen site file serves both the controller and native producer.
@@ -199,10 +220,13 @@ def _new(bindings, site, run, allocation, *, parent=None, site_profile=None):
                      "site": site_profile, "account": site["slurm"].get("account"),
                      "partition": site["slurm"].get("partition"), "nodes": site["slurm"].get("num_nodes"),
                      "gpus_per_node": site["slurm"].get("gpus_per_node"), "wall_time": site["slurm"].get("wall_time")}}
+    if implementation == "megatron-prelude":
+        body["implementation"] = implementation
+        body["selected"]["implementation"] = implementation
     _write(attempt / "attempt.json", {**body, "attempt_id": digest(body)})
     _write(attempt / "bindings.json", bindings)
     _write(attempt / "site.json", site)
-    _write(attempt / "worker.sh", _WORKER_SHELL.encode())
+    _write(attempt / "worker.sh", _worker_shell(body).encode())
     return attempt
 
 
@@ -311,6 +335,7 @@ def _finish(attempt, allocation, progress):
         _need(_record(attempt / "process-result.json") == process, "Retained process result differs from this handoff/step.", attempt)
     else:
         _save_record(attempt / "process-result.json", process)
+    _verify_native_site(meta, manifest)
     report = _worker(attempt, allocation, "collect", progress)
     _need(report.get("handoff_id") == manifest["handoff_id"] and report.get("execution") is not None,
           "Collection does not belong to this attempt.", attempt)
@@ -324,7 +349,9 @@ def _execute(attempt, allocation, progress, run):
     _worker(attempt, allocation, "prepare", progress, run=run)
     manifest = _handoff(attempt)
     command = load_mapping(attempt / "handoff/command.json")
-    site, _, timeout = _sites(attempt, _metadata(attempt))
+    meta = _metadata(attempt)
+    _verify_native_site(meta, manifest)
+    site, _, timeout = _sites(attempt, meta)
     _progress(attempt, "train", progress)
     backend = SlurmAllocationBackend(site, allocation)
     identifier = backend.submit(JobSpec(tuple(command["argv"]), Path(command["cwd"]), resources=site.resources,
@@ -336,9 +363,14 @@ def _execute(attempt, allocation, progress, run):
 
 
 def run_sft(path, bindings, allocation_id, *, data=None, progress=None):
+    from .sft_run import check_sft_run
+    from .sft_implementation import require_preparation
+
+    selected = check_sft_run(path)["implementation"]
+    require_preparation(selected)
     bindings = Path(bindings).resolve()
-    values, site = _configuration(bindings, data)
-    attempt = _new(values, site, Path(path).absolute(), allocation_id)
+    values, site = _configuration(bindings, data, implementation=selected["name"])
+    attempt = _new(values, site, Path(path).absolute(), allocation_id, implementation=selected["name"])
     with _lock(attempt):
         _progress(attempt, "created", progress)
         _snapshot_source(attempt)
@@ -355,6 +387,7 @@ def resume_sft(attempt, allocation_id, *, progress=None):
     parent = Path(attempt).resolve()
     with _lock(parent):
         meta = _metadata(parent)
+        _need(not _megatron(meta), "Native Megatron resume is unsupported; retain this attempt and author a fresh run.", parent)
         status = status_sft(parent)
         _need(status["status"] in {"failed", "partial", "not_started"} and status.get("collection"),
               "Resume a collected unfinished attempt. Finish missing evidence first; completed runs need a new scientific run.", parent)
@@ -374,6 +407,9 @@ def status_sft(attempt):
     attempt = Path(attempt).resolve()
     meta = _metadata(attempt)
     result = _record(attempt / "result.json") if (attempt / "result.json").exists() else {}
+    simulation = meta["bindings"].get("simulation")
+    if _megatron(meta) and (attempt / "handoff/manifest.json").exists():
+        simulation = _handoff(attempt, verify_files=False).get("simulation")
     if result:
         report = load_mapping(Path(result["collection"]) / "report.json")
         _need(report.get("collection_id") == result["collection_id"]
@@ -396,7 +432,8 @@ def status_sft(attempt):
     if result.get("status") == "completed":
         next_step = "Review the retained collection and evaluate the selected checkpoint."
     elif result:
-        next_step = f"hub sft resume {attempt} --allocation {meta['allocation']}"
+        next_step = ("Megatron resume is unsupported; inspect the retained failure and author a fresh run."
+                     if _megatron(meta) else f"hub sft resume {attempt} --allocation {meta['allocation']}")
     elif (attempt / "training-receipt.json").exists():
         next_step = f"hub sft finish {attempt} --allocation {meta['allocation']}"
     else:
@@ -409,5 +446,5 @@ def status_sft(attempt):
             "allocation": meta["allocation"],
             "logs": {"training": str(attempt / "training-logs"),
                      "workers": [str(p) for p in sorted((attempt / "workers").glob("*/logs"))]},
-            "simulation": meta["bindings"].get("simulation"), "release_eligible": False,
+            "simulation": simulation, "release_eligible": False,
             "claim": "Native attempt evidence; no automatic model-quality or release approval."}

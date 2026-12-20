@@ -1,0 +1,678 @@
+diff --git a/scripts/checkpoint_audit/README.md b/scripts/checkpoint_audit/README.md
+new file mode 100644
+index 0000000..4dbde0c
+--- /dev/null
++++ b/scripts/checkpoint_audit/README.md
+@@ -0,0 +1,142 @@
++# Resolved checkpoint configuration audit
++
++`audit_config.py` checks whether an HF export describes the computation saved in
++a native Megatron-LM checkpoint. It is read-only and does not fill, normalize or
++repair either configuration. A copied HF template is never checkpoint evidence.
++
++Run it in the same pinned Bridge/Megatron environment used for export, against a
++trusted local **iteration directory** containing `common.pt`:
++
++```bash
++uv run python scripts/checkpoint_audit/audit_config.py \
++  --checkpoint CHECKPOINT_ITERATION_DIRECTORY \
++  --export HF_EXPORT_DIRECTORY \
++  --profile qwen3-dense-unscaled-v1 \
++  --vocabulary-rule identity \
++  --report NEW_AUDIT_REPORT.json
++```
++
++The report must not already exist. Exit codes are `0` for verified configuration,
++`3` for a mismatch, `2` for unverified evidence/unsupported rules, and `1` for an
++execution error. A collector must require `status == "verified"`; an unverified
++result cannot authorize export acceptance. CLI argument errors use argparse's
++exit code `2` and do not produce an audit report.
++
++The callable boundary is:
++
++```python
++report = audit_checkpoint_export(
++    checkpoint=checkpoint_path,
++    export=export_path,
++    profile="qwen3-dense-unscaled-v1",
++    vocabulary_rule="identity",
++)
++```
++
++The standard-library comparison core is `audit_resolved_config`. Its
++`CheckpointConfig` input contains saved arguments, independently reconstructed
++native configuration, and provenance. It is for callers that own native source
++loading, not for promoting an arbitrary JSON manifest or HF template to native
++source evidence. The CLI deliberately accepts no source-manifest or HF-reference
++argument. Import the standalone script by file or add this script directory to
++the native worker's import path; importing `megatron.bridge` itself initializes
++the full model registry and is unnecessary for CPU comparison tests.
++
++## What is verified
++
++The initial profile covers dense `Qwen3ForCausalLM` with full causal attention,
++ordinary RMSNorm gamma, full non-interleaved and unscaled RoPE, gated SiLU, no
++linear biases and no hidden dropout. It checks:
++
++- RMSNorm type and exact epsilon, including required Q/K RMSNorm. Both the saved
++  argument and the resolved native config must agree before HF is checked.
++- Layer count, hidden and feed-forward dimensions, attention and KV heads,
++  explicit head dimension and GQA divisibility. Head dimension need not equal
++  hidden size divided by heads when an explicit dimension is saved.
++- RoPE base, full rotary fraction and architectural context capacity. Both
++  legacy `rope_theta` and newer `rope_parameters` are supported; duplicate bases
++  must agree. Native `max_position_embeddings`, not the training chunk
++  `seq_length`, supplies context capacity.
++- SwiGLU/SiLU activation and gating, bias settings, dropout, embedding sharing,
++  residual ordering, and the absence of supported native feature switches that
++  would select MoE, MLA, hybrid/heterogeneous or sliding-window behavior.
++- Saved vocabulary size, padded vocabulary size, padding divisor and original
++  tensor parallel size. Vocabulary padding must equal
++  `ceil(vocab_size / (divisor * TP)) * (divisor * TP)`.
++
++Each check records its source value, exported value and rule. Epsilon comparison
++is exact; no floating-point tolerance can conceal a changed normalization
++constant. Missing saved fields remain **unverified even if the loader and HF
++config happen to share the same default**. Known conflicting values produce a
++mismatch; an overall mismatch takes precedence over unverified fields.
++
++The explicit source derivations are limited to the saved `norm_epsilon` alias,
++the saved `apply_layernorm_1p` alias, GQA-disabled KV heads equaling query heads,
++an explicitly null `kv_channels` deriving from a divisible hidden size/head
++count, saved SwiGLU flags resolving to gated SiLU, and negating the saved untied
++embedding flag. Simultaneous aliases must agree. Missing fields do not opt into
++these derivations. A supported HF architecture may have structural constants
++such as Qwen3's absent-bias default; these target rules never supply source truth.
++
++## Intentional vocabulary transformations
++
++There is no inferred/default vocabulary rule. Select one:
++
++| Rule | Required exported vocabulary size | Additional condition |
++| --- | --- | --- |
++| `identity` | Saved raw vocabulary size | Saved raw and padded sizes must be equal |
++| `preserve-padded` | Saved padded vocabulary size | No vocabulary rows removed |
++| `trim-padding` | Saved raw vocabulary size | Only the padded tail may be removed |
++
++These rules check configuration expectations only. A separate tensor auditor
++must prove that the chosen row operation occurred exactly and that retained rows
++were unchanged. In particular, `trim-padding` does not by itself approve an
++export's tensor contents. If the checkpoint lacks the original tokenizer
++vocabulary size, an HF template cannot supply it: the audit remains unverified.
++
++## Provenance and limits
++
++The native adapter snapshots raw arguments from the checkpoint common state
++before calling Bridge's `load_model_config`. It compares the resulting
++configuration to that independent snapshot; loader normalization cannot insert
++or replace saved source facts.
++It records SHA-256 hashes of `common.pt`, the Bridge loader/argument adapter,
++the resolved config class source, this auditor, and the raw exported
++`config.json`. It checks metadata/config stability while reading. Only trusted
++native checkpoints should be passed to the native loader, which deserializes
++checkpoint objects. No weights, models, tokenizer assets or network resources
++are loaded by this script's own code.
++
++`checkpoint_iteration` comes from the checkpoint's top-level common state,
++never from its directory name or saved CLI iteration argument. Missing/invalid
++iteration is represented by `null`; a collector must separately require the
++expected final iteration. This configuration report does not prove checkpoint
++tensor completeness or training progress.
++
++`run_config.yaml` Bridge checkpoints and other layouts currently return
++unverified. Scaled/interpolated RoPE and custom HF model code require separate
++rules. This profile is not an exhaustive audit of every Megatron extension.
++Unknown enabled extensions cannot be assumed equivalent, and future profiles
++must add explicit source mappings and regressions before claiming support.
++
++This complements exact tensor conversion/coverage checks and tokenizer checks.
++It does not establish tensor values, vocabulary row contents, tokenizer identity,
++special-token IDs, optimizer state, runtime module behavior, numerical parity or
++release qualification. Metadata may describe a computation incorrectly; runtime
++and tensor checks remain necessary. No exporter behavior or shared orchestration
++code is changed here.
++
++## Focused CPU validation
++
++```bash
++uv run python -m pytest --noconftest -o addopts='' \
++  tests/unit_tests/checkpoint_audit/test_config_audit.py
++```
++
++The tests load the standard-library script directly and cover a generic changed
++RMSNorm epsilon, absent source evidence, loader drift, alias conflicts,
++dimensions/heads, activation, RoPE formats/unsupported transforms, vocabulary
++rules, metadata stability and CLI evidence preservation. Native loader adapter
++tests use synthetic loader outputs; they do not qualify actual checkpoint
++deserialization. An actual native-checkpoint integration run in the pinned
++export environment is still required before operational acceptance.
+diff --git a/scripts/checkpoint_audit/audit_config.py b/scripts/checkpoint_audit/audit_config.py
+new file mode 100644
+index 0000000..44422d2
+--- /dev/null
++++ b/scripts/checkpoint_audit/audit_config.py
+@@ -0,0 +1,524 @@
++# Copyright (c) 2026, NVIDIA CORPORATION.  All rights reserved.
++#
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#
++#     http://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing, software
++# distributed under the License is distributed on an "AS IS" BASIS,
++# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++# See the License for the specific language governing permissions and
++# limitations under the License.
++
++"""Read-only, fail-closed audit of saved native configuration against an HF export.
++
++The comparison core uses only the standard library. Native checkpoint loading is
++lazy and uses Bridge's installed loader, never an HF reference model. See README.md
++for the deliberately narrow profile and the separate tensor-validation requirement.
++"""
++
++from __future__ import annotations
++
++import argparse
++import hashlib
++import inspect
++import json
++import logging
++import math
++from collections.abc import Mapping
++from dataclasses import asdict, dataclass
++from pathlib import Path
++from typing import Literal, TypeGuard, cast
++
++
++logger = logging.getLogger(__name__)
++PROFILE = "qwen3-dense-unscaled-v1"
++Status = Literal["verified", "mismatch", "unverified"]
++MISSING = object()
++
++
++@dataclass(frozen=True)
++class CheckpointConfig:
++    """Saved arguments and independently reconstructed native configuration.
++
++    Args:
++        kind: Native metadata format; only megatron_lm is currently supported.
++        saved: Arguments actually present in the checkpoint, before HF conversion.
++        resolved: Fields on the configuration returned by Bridge's native loader.
++        provenance: Hashes of checkpoint metadata and the source files used to load it.
++        checkpoint_iteration: Top-level saved iteration, never inferred from a path.
++    """
++
++    kind: str
++    saved: Mapping[str, object]
++    resolved: Mapping[str, object]
++    provenance: Mapping[str, str]
++    checkpoint_iteration: int | None = None
++
++
++@dataclass(frozen=True)
++class Check:
++    """One comparison, including its explicit mapping rule and source evidence."""
++
++    field: str
++    status: Status
++    source: object
++    exported: object
++    rule: str
++    detail: str = ""
++
++
++def _display(value: object) -> object:
++    return "<missing>" if value is MISSING else value
++
++
++def _equal(left: object, right: object) -> bool:
++    # bool is an int subclass, but a boolean cannot supply a dimension or epsilon.
++    if isinstance(left, bool) != isinstance(right, bool):
++        return False
++    return bool(left == right)
++
++
++def _positive_int(value: object) -> TypeGuard[int]:
++    return type(value) is int and value > 0
++
++
++def _positive_number(value: object) -> TypeGuard[int | float]:
++    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value > 0
++
++
++class _Audit:
++    def __init__(self, source: CheckpointConfig, hf: Mapping[str, object]) -> None:
++        self.source = source
++        self.hf = hf
++        self.checks: list[Check] = []
++
++    def compare(self, field: str, *, source: object, exported: object, rule: str) -> None:
++        if source is MISSING or exported is MISSING:
++            status: Status = "unverified"
++        else:
++            status = "verified" if _equal(source, exported) else "mismatch"
++        self.checks.append(Check(field, status, _display(source), _display(exported), rule))
++
++    def unknown(self, field: str, detail: str) -> None:
++        self.checks.append(Check(field, "unverified", None, None, "no_supported_rule", detail))
++
++    def saved(self, name: str, *aliases: str) -> object:
++        present = [(key, self.source.saved[key]) for key in (name, *aliases) if key in self.source.saved]
++        if not present:
++            self.unknown(
++                f"source.{name}", "Absent from saved checkpoint arguments; loader/HF defaults are not evidence."
++            )
++            return MISSING
++        key, value = present[0]
++        for alias, other in present[1:]:
++            self.compare(f"source.{name}.alias", source=value, exported=other, rule=f"saved.{key} == saved.{alias}")
++            if not _equal(value, other):
++                return MISSING
++        self.checks.append(Check(f"source.{name}", "verified", value, value, f"saved.{key}"))
++        return value
++
++    def resolved(self, name: str, *, saved: object) -> object:
++        actual = self.source.resolved.get(name, MISSING)
++        self.compare(f"resolved.{name}", source=saved, exported=actual, rule="saved argument -> native resolved field")
++        # A reconstructed default can never erase the absence of a saved value.
++        return actual if saved is not MISSING and _equal(saved, actual) else MISSING
++
++    def direct(self, name: str, *aliases: str) -> object:
++        return self.resolved(name, saved=self.saved(name, *aliases))
++
++    def target(self, name: str, value: object, *, rule: str) -> None:
++        self.compare(name, source=value, exported=self.hf.get(name, MISSING), rule=rule)
++
++    def require(self, field: str, value: object, required: object, *, rule: str) -> None:
++        self.compare(field, source=value, exported=required, rule=rule)
++
++
++def audit_resolved_config(
++    source: CheckpointConfig, *, hf_config: Mapping[str, object], profile: str, vocabulary_rule: str
++) -> dict[str, object]:
++    """Compare native source evidence with a serialized HF configuration.
++
++    Args:
++        source: Native loader result plus the arguments actually saved in that checkpoint.
++        hf_config: Raw exported config.json, without AutoConfig defaults or a template.
++        profile: Explicit supported architecture contract, currently qwen3-dense-unscaled-v1.
++        vocabulary_rule: identity, preserve-padded, or trim-padding. No rule is inferred.
++
++    Returns:
++        JSON-compatible report. A mismatch wins over unverified; verified means only
++        the listed configuration contract, never tensor identity or numerical parity.
++        Neither input is modified.
++    """
++    audit = _Audit(source, hf_config)
++    if profile != PROFILE or source.kind != "megatron_lm":
++        audit.unknown(
++            "profile", "Only the explicit dense Qwen3 profile and saved Megatron-LM arguments are supported."
++        )
++    elif not source.provenance.get("checkpoint_metadata_sha256"):
++        audit.unknown("source.provenance", "Checkpoint metadata provenance is absent.")
++    else:
++        _audit_qwen3(audit, vocabulary_rule=vocabulary_rule)
++    statuses = {check.status for check in audit.checks}
++    status = "mismatch" if "mismatch" in statuses else "unverified" if "unverified" in statuses else "verified"
++    return {
++        "schema_version": 1,
++        "scope": "resolved_checkpoint_to_hf_configuration_only",
++        "status": status,
++        "profile": profile,
++        "vocabulary_rule": vocabulary_rule,
++        "provenance": dict(source.provenance),
++        "checkpoint_iteration": source.checkpoint_iteration,
++        "checks": [asdict(check) for check in audit.checks],
++        "not_checked": [
++            "tensor values or row trimming",
++            "tokenizer identity and special token IDs",
++            "runtime numerical parity",
++        ],
++    }
++
++
++def _audit_qwen3(audit: _Audit, *, vocabulary_rule: str) -> None:
++    audit.target("model_type", "qwen3", rule="explicit qwen3-dense-unscaled-v1 architecture")
++    audit.target("architectures", ["Qwen3ForCausalLM"], rule="explicit dense causal LM architecture")
++    if audit.hf.get("auto_map"):
++        audit.unknown("auto_map", "Custom HF model code is outside the explicit Qwen3 implementation profile.")
++    normalization = audit.direct("normalization")
++    audit.require("normalization", normalization, "RMSNorm", rule="Qwen3 uses RMSNorm for decoder and Q/K norms")
++    epsilon = audit.direct("layernorm_epsilon", "norm_epsilon")
++    if epsilon is not MISSING:
++        audit.require(
++            "source.layernorm_epsilon.positive", _positive_number(epsilon), True, rule="finite positive epsilon"
++        )
++    audit.target("rms_norm_eps", epsilon, rule="exact native layernorm_epsilon; no tolerance or replacement")
++    audit.require(
++        "normalization.zero_centered_gamma",
++        audit.direct("layernorm_zero_centered_gamma", "apply_layernorm_1p"),
++        False,
++        rule="Qwen3 direct gamma; zero-centered gamma conversion is unsupported",
++    )
++    audit.require("normalization.qk", audit.direct("qk_layernorm"), True, rule="Qwen3 requires Q/K RMSNorm")
++    for field, required in (("qk_l2_norm", False), ("softmax_type", "vanilla"), ("softmax_scale", None)):
++        audit.require(field, audit.direct(field), required, rule="Qwen3 standard attention normalization and scaling")
++    if "use_qk_norm" in audit.hf:
++        audit.require("use_qk_norm", audit.hf["use_qk_norm"], True, rule="explicit HF flag must agree with Qwen3")
++
++    dims: dict[str, object] = {}
++    for native, hf in (
++        ("num_layers", "num_hidden_layers"),
++        ("hidden_size", "hidden_size"),
++        ("ffn_hidden_size", "intermediate_size"),
++        ("num_attention_heads", "num_attention_heads"),
++    ):
++        dims[native] = value = audit.direct(native)
++        if value is not MISSING:
++            audit.require(f"source.{native}.positive", _positive_int(value), True, rule="positive integer dimension")
++        audit.target(hf, value, rule=f"native {native} identity")
++    heads = dims["num_attention_heads"]
++    width = dims["hidden_size"]
++    channels = audit.saved("kv_channels")
++    if channels is None and _positive_int(width) and _positive_int(heads):
++        if width % heads == 0:
++            channels = width // heads
++            audit.checks.append(
++                Check(
++                    "head_dim.derivation",
++                    "verified",
++                    [width, heads],
++                    channels,
++                    "explicit null kv_channels -> hidden_size / heads",
++                )
++            )
++        else:
++            audit.require(
++                "head_dim.divisibility", width % heads, 0, rule="null kv_channels requires divisible hidden size"
++            )
++            channels = MISSING
++    channels = audit.resolved("kv_channels", saved=channels)
++    if channels is not MISSING:
++        audit.require("head_dim.positive", _positive_int(channels), True, rule="positive integer head dimension")
++    audit.target("head_dim", channels, rule="native kv_channels; independent of hidden_size for Qwen3")
++    grouped = audit.saved("group_query_attention")
++    groups = audit.saved("num_query_groups") if grouped is True else heads if grouped is False else MISSING
++    groups = audit.resolved("num_query_groups", saved=groups)
++    if groups is not MISSING:
++        audit.require(
++            "num_key_value_heads.positive", _positive_int(groups), True, rule="positive integer KV head count"
++        )
++    if _positive_int(heads) and _positive_int(groups):
++        audit.require("num_key_value_heads.divisibility", heads % groups, 0, rule="query heads divisible by KV groups")
++    audit.target("num_key_value_heads", groups, rule="GQA groups, or query heads when saved GQA is false")
++
++    swiglu = audit.saved("swiglu")
++    squared = audit.saved("squared_relu")
++    audit.require("activation.swiglu", swiglu, True, rule="supported Qwen3 gated SiLU")
++    audit.require("activation.squared_relu", squared, False, rule="supported Qwen3 gated SiLU")
++    activation = "torch.nn.functional.silu" if swiglu is True and squared is False else MISSING
++    audit.resolved("activation_func", saved=activation)
++    audit.resolved("gated_linear_unit", saved=swiglu)
++    audit.target(
++        "hidden_act", "silu" if activation is not MISSING else MISSING, rule="native SwiGLU -> HF silu gated MLP"
++    )
++    for field in ("add_bias_linear", "add_qkv_bias"):
++        audit.require(field, audit.direct(field), False, rule="supported Qwen3 profile has no linear biases")
++    for field in ("attention_bias", "mlp_bias"):
++        audit.require(
++            field,
++            audit.hf.get(field, False),
++            False,
++            rule="Qwen3 architecture default is false; explicit value must agree",
++        )
++    audit.require("hidden_dropout", audit.direct("hidden_dropout"), 0.0, rule="Qwen3 has no hidden dropout")
++    audit.target("attention_dropout", audit.direct("attention_dropout"), rule="native attention dropout identity")
++    untied = audit.saved("untie_embeddings_and_output_weights")
++    tied = not untied if type(untied) is bool else MISSING
++    audit.target("tie_word_embeddings", tied, rule="negate saved untie_embeddings_and_output_weights")
++
++    # These saved arguments select a different computation, not just a tensor layout.
++    for field, required in (
++        ("num_experts", None),
++        ("multi_latent_attention", False),
++        ("heterogeneous_layers_config_path", None),
++        ("window_size", None),
++        ("position_embedding_type", "rope"),
++        ("rotary_interleaved", False),
++        ("apply_residual_connection_post_layernorm", False),
++    ):
++        value = audit.saved(field)
++        if field in (
++            "window_size",
++            "rotary_interleaved",
++            "multi_latent_attention",
++            "apply_residual_connection_post_layernorm",
++        ):
++            value = audit.resolved(field, saved=value)
++        elif field == "num_experts":
++            value = audit.resolved("num_moe_experts", saved=value)
++        audit.require(field, value, required, rule="dense full-attention non-interleaved RoPE profile")
++    for field in ("multi_token_prediction", "is_hybrid_model", "mtp_num_layers", "mup_enabled"):
++        if audit.source.saved.get(field) or audit.source.resolved.get(field):
++            audit.unknown(field, "Enabled native extension has no mapping in this profile.")
++    for field, required in (("use_sliding_window", False), ("sliding_window", None)):
++        audit.require(field, audit.hf.get(field, required), required, rule="Qwen3 full-attention profile")
++    if "layer_types" in audit.hf:
++        layers = audit.hf["layer_types"]
++        expected = ["full_attention"] * dims["num_layers"] if _positive_int(dims["num_layers"]) else MISSING
++        audit.require("layer_types", layers, expected, rule="all layers use full attention")
++    _audit_rope(audit)
++    _audit_vocabulary(audit, vocabulary_rule=vocabulary_rule)
++
++
++def _audit_rope(audit: _Audit) -> None:
++    audit.require("rotary_percent", audit.saved("rotary_percent"), 1.0, rule="Qwen3 profile rotates the full head")
++    audit.require(
++        "partial_rotary_factor", audit.hf.get("partial_rotary_factor", 1.0), 1.0, rule="Qwen3 full-head RoPE default"
++    )
++    scaling = audit.saved("use_rope_scaling")
++    if scaling is not False:
++        audit.unknown("rope_scaling.source", "Only explicitly disabled native RoPE scaling is supported.")
++    # Some native versions expose interpolation despite not wiring it into the GPT builder.
++    # An enabled value needs a version-specific rule; never silently discard it.
++    for field in ("rotary_seq_len_interpolation_factor", "seq_len_interpolation_factor"):
++        if field in audit.source.saved and audit.source.saved[field] is not None:
++            audit.unknown(field, "Native RoPE interpolation requires a separate mapping rule.")
++    base = audit.saved("rotary_base")
++    if base is not MISSING:
++        audit.require("rotary_base.positive", _positive_number(base), True, rule="finite positive RoPE base")
++    parameters = audit.hf.get("rope_parameters", MISSING)
++    if isinstance(parameters, dict):
++        audit.compare(
++            "rope_parameters.rope_theta",
++            source=base,
++            exported=parameters.get("rope_theta", MISSING),
++            rule="native rotary_base identity",
++        )
++        audit.require(
++            "rope_parameters.rope_type", parameters.get("rope_type", MISSING), "default", rule="unscaled full RoPE"
++        )
++        if set(parameters) - {"rope_theta", "rope_type"}:
++            audit.unknown("rope_parameters", "Extra RoPE parameters require a separate mapping rule.")
++        if "rope_theta" in audit.hf:
++            audit.target("rope_theta", base, rule="duplicate legacy RoPE base must agree")
++    elif parameters is MISSING or parameters is None:
++        audit.target("rope_theta", base, rule="native rotary_base identity")
++    else:
++        audit.unknown("rope_parameters", "Expected a flat RoPE parameter dictionary.")
++    exported_scaling = audit.hf.get("rope_scaling")
++    if exported_scaling is not None:
++        if exported_scaling not in ({"rope_type": "default"}, {"type": "default"}):
++            audit.unknown("rope_scaling", "Only absent/null or explicitly default HF RoPE scaling is supported.")
++    max_positions = audit.saved("max_position_embeddings")
++    if max_positions is not MISSING:
++        audit.require(
++            "max_position_embeddings.positive",
++            _positive_int(max_positions),
++            True,
++            rule="positive integer context capacity",
++        )
++    audit.target(
++        "max_position_embeddings",
++        max_positions,
++        rule="native GPT max_sequence_length uses max_position_embeddings, not training seq_length",
++    )
++
++
++def _audit_vocabulary(audit: _Audit, *, vocabulary_rule: str) -> None:
++    values = {
++        name: audit.saved(name)
++        for name in ("vocab_size", "padded_vocab_size", "make_vocab_size_divisible_by", "tensor_model_parallel_size")
++    }
++    for name, value in values.items():
++        if value is not MISSING:
++            audit.require(
++                f"{name}.positive", _positive_int(value), True, rule="positive integer vocabulary/padding input"
++            )
++    if not all(_positive_int(value) for value in values.values()):
++        audit.unknown("vocab_size", "Vocabulary and padding inputs must all be explicit saved positive integers.")
++        return
++    # The positivity/type guard above checked every dictionary value.
++    integers = cast(dict[str, int], values)
++    raw, padded = integers["vocab_size"], integers["padded_vocab_size"]
++    multiple = integers["make_vocab_size_divisible_by"] * integers["tensor_model_parallel_size"]
++    expected_padded = ((raw + multiple - 1) // multiple) * multiple
++    audit.require(
++        "padded_vocab_size", padded, expected_padded, rule="ceil(vocab / (divisor * saved TP)) * (divisor * saved TP)"
++    )
++    if vocabulary_rule == "identity":
++        audit.require("vocabulary.identity", padded, raw, rule="identity forbids adding or removing vocabulary rows")
++        expected = raw
++    elif vocabulary_rule == "preserve-padded":
++        expected = padded
++    elif vocabulary_rule == "trim-padding":
++        expected = raw
++    else:
++        audit.unknown("vocabulary.rule", "Select identity, preserve-padded, or trim-padding explicitly.")
++        return
++    audit.target(
++        "vocab_size", expected, rule=f"explicit {vocabulary_rule}; tensor row operations require a separate audit"
++    )
++
++
++def _sha256(path: Path) -> str:
++    digest = hashlib.sha256()
++    with path.open("rb") as stream:
++        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
++            digest.update(chunk)
++    return digest.hexdigest()
++
++
++def _snapshot(values: Mapping[str, object]) -> dict[str, object]:
++    result: dict[str, object] = {}
++    for name, value in values.items():
++        if value is None or type(value) in (bool, int, float, str):
++            result[name] = value
++        elif name == "activation_func" and (inspect.isfunction(value) or inspect.isbuiltin(value)):
++            result[name] = f"{value.__module__}.{value.__name__}"
++    return result
++
++
++def load_checkpoint_config(checkpoint: Path) -> CheckpointConfig:
++    """Load local, trusted Megatron-LM checkpoint metadata without an HF template.
++
++    Args:
++        checkpoint: Exact iteration directory containing common.pt, not a latest pointer.
++
++    Returns:
++        Saved and reconstructed source fields with metadata and loader hashes. Formats
++        outside the supported local Megatron-LM layout return an unknown source.
++
++    Raises:
++        RuntimeError: Metadata changed while being read or the native loader returned
++            an unexpected source. Import and native deserialization errors propagate.
++    """
++    checkpoint = checkpoint.resolve()
++    metadata = checkpoint / "common.pt"
++    if (checkpoint / "run_config.yaml").exists() or not metadata.is_file():
++        return CheckpointConfig("unsupported", {}, {}, {})
++    before = _sha256(metadata)
++    from megatron.core import dist_checkpointing
++
++    from megatron.bridge.training import model_load_save
++    from megatron.bridge.training.mlm_compat import arguments
++
++    common = dist_checkpointing.load_common_state_dict(str(checkpoint))
++    raw_args = common.get("args") if isinstance(common, dict) else None
++    if raw_args is None or not hasattr(raw_args, "__dict__"):
++        raise RuntimeError("Checkpoint common state did not contain saved Megatron-LM arguments")
++    # Bridge may normalize/mutate its returned Namespace. Snapshot the raw saved
++    # fields independently before resolution so those changes cannot become source facts.
++    saved = _snapshot(vars(raw_args))
++    iteration = common.get("iteration") if isinstance(common, dict) else None
++    if type(iteration) is not int or iteration < 0:
++        iteration = None
++    resolved, loaded_args = model_load_save.load_model_config(str(checkpoint))
++    if loaded_args is None:
++        raise RuntimeError("Native loader did not return saved Megatron-LM arguments")
++    if _sha256(metadata) != before:
++        raise RuntimeError("Checkpoint metadata changed during audit")
++    provenance = {
++        "checkpoint_metadata_sha256": before,
++        "bridge_loader_sha256": _sha256(Path(inspect.getfile(model_load_save))),
++        "bridge_arguments_sha256": _sha256(Path(inspect.getfile(arguments))),
++        "resolved_config_class_sha256": _sha256(Path(inspect.getfile(type(resolved)))),
++        "native_checkpoint_loader_sha256": _sha256(Path(inspect.getfile(dist_checkpointing))),
++        "auditor_sha256": _sha256(Path(__file__)),
++    }
++    return CheckpointConfig("megatron_lm", saved, _snapshot(vars(resolved)), provenance, iteration)
++
++
++def audit_checkpoint_export(
++    *, checkpoint: Path, export: Path, profile: str, vocabulary_rule: str
++) -> dict[str, object]:
++    """Audit an exact native checkpoint and local export without mutating either.
++
++    Args:
++        checkpoint: Trusted native checkpoint iteration directory.
++        export: Local HF export directory containing config.json.
++        profile: Explicit configuration profile.
++        vocabulary_rule: Explicit vocabulary row transformation contract.
++
++    Returns:
++        Configuration audit report, including the exact exported config hash.
++    """
++    config_path = export / "config.json"
++    config_bytes = config_path.read_bytes()
++    hf_config = json.loads(config_bytes)
++    if not isinstance(hf_config, dict):
++        raise ValueError("HF config.json must be a JSON object")
++    source = load_checkpoint_config(checkpoint)
++    report = audit_resolved_config(source, hf_config=hf_config, profile=profile, vocabulary_rule=vocabulary_rule)
++    report["export_config_sha256"] = hashlib.sha256(config_bytes).hexdigest()
++    if config_path.read_bytes() != config_bytes:
++        raise RuntimeError("HF config.json changed during audit")
++    return report
++
++
++def main() -> int:
++    """Write a new report; return 0 verified, 3 mismatch, 2 unverified, or 1 error."""
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--checkpoint", type=Path, required=True)
++    parser.add_argument("--export", type=Path, required=True)
++    parser.add_argument("--profile", required=True)
++    parser.add_argument("--vocabulary-rule", choices=("identity", "preserve-padded", "trim-padding"), required=True)
++    parser.add_argument("--report", type=Path, required=True)
++    args = parser.parse_args()
++    logging.basicConfig(level=logging.INFO)
++    try:
++        report = audit_checkpoint_export(
++            checkpoint=args.checkpoint, export=args.export, profile=args.profile, vocabulary_rule=args.vocabulary_rule
++        )
++        # Exclusive creation protects retained evidence and existing configuration files.
++        with args.report.open("x") as stream:
++            json.dump(report, stream, indent=2, allow_nan=False)
++            stream.write("\n")
++        logger.info("Configuration audit: %s; report: %s", report["status"], args.report)
++        return {"verified": 0, "mismatch": 3, "unverified": 2}[str(report["status"])]
++    except (OSError, ValueError, RuntimeError, ImportError) as error:
++        logger.error("Configuration audit could not complete: %s", error)
++        return 1
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())

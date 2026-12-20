@@ -75,9 +75,28 @@ def check_sft_run(path: Path) -> dict:
 
 def prepare_sft_run(path: Path, bindings: Path, output: Path) -> dict:
     inputs = _run(path)
-    require_preparation(resolve_implementation(inputs[0]))
-    result = prepare_native_sft(inputs, bindings, output)
+    implementation = resolve_implementation(inputs[0])
+    require_preparation(implementation)
+    if implementation["name"] == "megatron-prelude":
+        from .sft_megatron import prepare_megatron
+
+        result = prepare_megatron(inputs, bindings, output)
+    else:
+        result = prepare_native_sft(inputs, bindings, output)
     # Keep the existing receipt wire format and collector compatibility. Only
     # this command's result uses the standalone-run label; no campaign is read.
     name = result.pop("campaign")
     return {**result, "kind": "sft_run", "run": name}
+
+
+def collect_sft(handoff, output, *, execution_receipt=None):
+    from .native_config_io import load_mapping
+
+    manifest = load_mapping(Path(handoff) / "manifest.json")
+    if manifest.get("implementation") == "megatron-prelude":
+        from .sft_megatron import collect_megatron
+
+        return collect_megatron(handoff, output, execution_receipt=execution_receipt)
+    from .native_training import collect_training
+
+    return collect_training(handoff, output, execution_receipt=execution_receipt)
