@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "scope": "Source inspection of remaining Taskboard #464 code/chat/tool routes; not runtime qualification or adopted selection policy.",
+  "observed_on": "2026-12-20",
+  "taskboard": {
+    "url": "https://github.com/OpenEuroLLM/Taskboard/issues/464",
+    "state": "open",
+    "updated_at": "2026-12-17T12:07:35Z",
+    "comment_count": 5,
+    "latest_comment": "https://github.com/OpenEuroLLM/Taskboard/issues/464#issuecomment-7732483016"
+  },
+  "upstream_heads": {
+    "OpenEuroLLM/oellm-eval": "70a81d6a023750974c416aab27895b1ff89012ce",
+    "OpenEuroLLM/evalcheck": "18a40078a494247066336832836a570581ee9fa0",
+    "OpenEuroLLM/JudgeArena": "4dcd62164328c05fcdc5746c430c474eae91d350"
+  },
+  "findings": [
+    {
+      "id": "EV-20",
+      "status": "source_inspected_adapter_pending",
+      "facts": [
+        "oellm-eval sends the old --generation.n_instructions setting; current JudgeArena uses --run.sampling.limit.",
+        "Current JudgeArena retains checksummed frozen inputs, generation files and metric artifacts. Both revisions retain judgearena-run-metadata/v1 despite changed artifact/runner conventions.",
+        "m-ArenaHard defaults to ordinary pairwise_win_rate; focal orientation and thresholded preferences must be preserved."
+      ],
+      "sources": [
+        "https://github.com/OpenEuroLLM/oellm-eval/blob/70a81d6a023750974c416aab27895b1ff89012ce/oellm/resources/template.sbatch#L336",
+        "https://github.com/OpenEuroLLM/oellm-eval/blob/70a81d6a023750974c416aab27895b1ff89012ce/oellm/sample_exclusion.py#L1031",
+        "https://github.com/OpenEuroLLM/JudgeArena/blob/4dcd62164328c05fcdc5746c430c474eae91d350/docs/leaderboard.md",
+        "https://github.com/OpenEuroLLM/JudgeArena/blob/4dcd62164328c05fcdc5746c430c474eae91d350/judgearena/tasks/definitions/m_arena_hard/_base.yaml",
+        "https://github.com/OpenEuroLLM/JudgeArena/blob/4dcd62164328c05fcdc5746c430c474eae91d350/judgearena/benchmarks/pairwise/scoring/metrics.py"
+      ]
+    },
+    {
+      "id": "EV-21",
+      "status": "source_inspected_producer_executor_pending",
+      "facts": [
+        "The Evalchemy revision documented by current oellm-eval loads LiveCodeBench release_v2.",
+        "Requests set do_sample=False; final metrics retain per-item examples only from the final repeat.",
+        "The native reliability_guard explicitly states that it is not a security sandbox."
+      ],
+      "sources": [
+        "https://github.com/OpenEuroLLM/oellm-eval/blob/70a81d6a023750974c416aab27895b1ff89012ce/docs/VENV.md#L91",
+        "https://github.com/Ali-Elganzory/evalchemy/blob/54ac97648230c4c3a22c3a2b93068b5a4e573f8d/eval/chat_benchmarks/LiveCodeBench/eval_instruct.py#L119",
+        "https://github.com/Ali-Elganzory/evalchemy/blob/54ac97648230c4c3a22c3a2b93068b5a4e573f8d/eval/chat_benchmarks/LiveCodeBench/eval_instruct.py#L339",
+        "https://github.com/Ali-Elganzory/evalchemy/blob/54ac97648230c4c3a22c3a2b93068b5a4e573f8d/eval/chat_benchmarks/LiveCodeBench/livecodebench_utils.py#L22"
+      ]
+    },
+    {
+      "id": "EV-22",
+      "status": "source_inspected_integration_pending",
+      "facts": [
+        "The official v4 OpenAI-compatible handler passes actual tools objects and supports an endpoint override.",
+        "Non-live inputs require official possible_answer pairing; the native partial-eval path selects by result IDs and requires an independent expected-population check.",
+        "The reviewed HF source is v3, not a replacement for the v4 source. Native Prelude template/parser behavior has not been qualified."
+      ],
+      "sources": [
+        "https://github.com/ShishirPatil/gorilla/blob/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/model_handler/api_inference/openai_completion.py#L78",
+        "https://github.com/ShishirPatil/gorilla/blob/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/eval_checker/eval_runner.py#L36",
+        "https://github.com/OpenEuroLLM/evalcheck/blob/18a40078a494247066336832836a570581ee9fa0/ToolUse/BFCLv4/metadata.json"
+      ]
+    }
+  ],
+  "policy_limits": [
+    "Taskboard #464 remains an open calibration proposal.",
+    "The current m-ArenaHard EU group names 12 languages including English; freeze the explicit cohort rather than infer the proposal's stated 13.",
+    "Evalcheck findings are attributed source-quality reviews; this audit did not reproduce dataset measurements."
+  ],
+  "validation": {
+    "method": "read_only_source_and_issue_inspection",
+    "model_or_judge_calls": 0,
+    "site_access": false,
+    "dataset_or_weight_downloads": false,
+    "benchmark_execution": false,
+    "runtime_reproduction": false
+  }
+}
