@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_linear_blas_preference_diagnostic",
+  "date": "2026-12-20",
+  "site": "lumi",
+  "status": "independently_accepted_operator_intervention",
+  "actual_gpu_execution": true,
+  "simulation": false,
+  "runtime_qualified": false,
+  "full_model_parity_qualified": false,
+  "release_eligible": false,
+  "production_defaults_changed": false,
+  "scope": "Retained Q/O operands on one MI250X GCD. Compare original, alternate and restored BLAS preferences with unchanged BF16 operands, weights, endpoint and other observed controls. No model forward or trainer execution.",
+  "source": {
+    "capture_revision": "218940b9b58567ddd7357841287e7e0c2c5e8576",
+    "probe_revision": "5bb31d9808200c280a5d3d586f47a576cc571af4",
+    "probe_archive_sha256": "0e7ca6e2e5deb5ef981b3fadee4a3a40dea0c2501777b3a7d78d09da3834a9e1",
+    "controller_archive_sha256": "c1cd8bf86cafb4cdd9e611534ee3eec005f1e82c650101fb901f7601a472d53c",
+    "source_acceptance_receipt": {
+      "bytes": 6626,
+      "sha256": "ecd8c6b80313d233021bb88963bf6b50943a5c76c7fcca43d305b74aee991062"
+    },
+    "capture_ledger": "bf16-linear-operands-capture-20261220.json",
+    "prior_replay_ledger": "bf16-linear-operands-replay-20261220.json"
+  },
+  "execution": {
+    "step": "24642604.8",
+    "state": "COMPLETED",
+    "native_exit": 0,
+    "outer_exit": 0,
+    "scheduler_exit": 0,
+    "scheduler_signal": 0,
+    "step_elapsed_seconds": 147,
+    "supervisor_elapsed_seconds": 48.44916343688965,
+    "owned_processes_stopped": true,
+    "cleanup_error": null,
+    "final_drain_error": null
+  },
+  "validation": {
+    "safe_regular_unique_members": 152,
+    "manifest_pins": 151,
+    "exact_controller_files": 23,
+    "exact_additive_probe_source_files": 4,
+    "all_original_native_capture_helpers_and_sources_preserved": true,
+    "full_guard_reference_count": 735,
+    "independently_rehashed_guards": 733,
+    "unavailable_offline_guards": 2,
+    "complete_guard_set_reconstructed": true,
+    "unchanged_inspector_observation_reproduced_with_available_guards": true,
+    "actual_child_provider_runtime_match_controller_and_capture": true,
+    "all_report_load_input_pins_selectors_match_capture": true,
+    "all108_preference_records_apply_only_declared_change_and_restore_exact_original_enum": true,
+    "all108_output_input_weight_layouts_and_F_linear_endpoints_checked": true,
+    "raw_outputs": 108,
+    "reported_comparisons_recomputed_exactly": 144,
+    "all_raw_outputs_finite": true,
+    "all_same_arm_operand_repeats_exact": true,
+    "prior_baseline_restored_output_comparisons_exact": 72,
+    "baseline_restored_actual_full_short_match_capture": true,
+    "archived_root_launcher_pin_exact": true
+  },
+  "preference_intervention": {
+    "baseline": "_BlasBackend.Cublaslt",
+    "request": "cublas",
+    "observed_during": "_BlasBackend.Cublas",
+    "restored": "_BlasBackend.Cublaslt",
+    "BF16_reduced_precision_reduction_unchanged": true,
+    "FP16_flag_precision_determinism_environment_unchanged": true,
+    "scope": "Recorded public preference/getter enum only; no executed HIP library or kernel trace."
+  },
+  "same_input_length_summary": [
+    {
+      "case": "finnish",
+      "projection": "q_proj",
+      "baseline_different_elements": 1420,
+      "alternate_different_elements": 0,
+      "restored_different_elements": 1420,
+      "baseline_and_restored_max_abs": 0.000244140625
+    },
+    {
+      "case": "finnish",
+      "projection": "o_proj",
+      "baseline_different_elements": 1395,
+      "alternate_different_elements": 0,
+      "restored_different_elements": 1395,
+      "baseline_and_restored_max_abs": 0.0001220703125
+    },
+    {
+      "case": "english",
+      "projection": "q_proj",
+      "baseline_different_elements": 0,
+      "alternate_different_elements": 0,
+      "restored_different_elements": 0
+    },
+    {
+      "case": "english",
+      "projection": "o_proj",
+      "baseline_different_elements": 0,
+      "alternate_different_elements": 0,
+      "restored_different_elements": 0
+    }
+  ],
+  "preselected_exact_dot_check": {
+    "distinct_coordinates": 3,
+    "alternate_full_prefix_outputs_checked": 6,
+    "all_correctly_rounded_BF16_for_exact_retained_dot": true,
+    "scope": "These are only the three coordinates selected and exactly summed before alternate data arrived. No claim of correct rounding for all other outputs."
+  },
+  "causal_scope": [
+    "The controlled preference intervention changes the retained BF16 linear outputs and removes same-input length sensitivity in this replay; restoring the original enum restores the original outputs exactly. Other recorded controls, operands, weights and endpoints remain fixed.",
+    "Alternate outputs differ from baseline for every case/projection/operand, including English, despite English full/prefix equality under both preferences. Same-input length consistency is distinct from preserving baseline values or proving overall accuracy.",
+    "Finnish O actual-short captured inputs differ from the exact prefix of full captured inputs. Under the alternate preference their outputs still differ by 38437 elements, max 0.00390625, although full-versus-exact-prefix outputs are exact. The operator experiment does not recompute those upstream engine operands.",
+    "The alternate full/prefix results match correctly rounded exact BF16 dots at all three preselected points. This strengthens the limited rounding-sensitivity observation while leaving unsampled errors and kernel internals unverified."
+  ],
+  "evidence": {
+    "archive": {
+      "bytes": 769458044,
+      "sha256": "8687850133f7200000f4eea1c12afe7f34f7f266b439706e19ace51af7cd4159"
+    },
+    "manifest": {
+      "bytes": 28186,
+      "sha256": "17ae84a7310fe6d4eed470abb655d3f91dc8d344c31e58b5764ce9dad7552f4c"
+    },
+    "integrity_review": {
+      "bytes": 406182,
+      "sha256": "de2ea7f04a9705464cf5757c96be3bd765dde200be43b092639d22b5ca54e4a9"
+    },
+    "raw_tensor_review": {
+      "bytes": 167457,
+      "sha256": "c1504507bc8408def9fdf7c83d7397cb7b32a9641a9f7665c21c0cc93822de13"
+    },
+    "independent_review": {
+      "sha256": "6d71cc6481e9e0e988bfc70bf3eb789bc8330df03b35dc8f977a4a2430718c0c",
+      "bytes": 29276
+    }
+  },
+  "limitations": [
+    "Provider/interface guard bytes and external Torch/package binaries were not included in the archive; their retained live receipts match the independently reviewed capture, but those runtime bytes were not independently rehashed offline.",
+    "Wrapper/assets/uv source pins in the root launch receipt match capture. Their runtime files were not included in this replay archive for offline rehash; root launcher source was rehashed locally.",
+    "This additive probe retains actual child-process provider/runtime receipts as well as controller provider/runtime and captured launcher/worker joins; runtime file bytes unavailable offline remain explicitly listed.",
+    "No independent post-exit process inventory is present; closure uses retained supervisor and scheduler evidence.",
+    "No actual HIP library/kernel/algorithm trace is present. Preference enum names alone are not proof of the executed implementation.",
+    "No full-model, trainer, sampler-to-trainer, runtime, performance or release qualification follows from this retained-operand experiment. A new full-model packet requires separate source/controller review before execution.",
+    "Original experimental-preference and optional torchao extension warnings remain retained; successful exit is not numerical qualification.",
+    "Exact reference conclusions apply only to three preselected coordinates; they do not establish uniform correctness of the alternate preference."
+  ],
+  "next_action": "Prepare and independently review a separate same-worker full-model native/changed/restored preference experiment. Recompute engine operands and scores rather than treating isolated replay as full-model evidence; retain original three-phase acceptance limits and failed history."
+}

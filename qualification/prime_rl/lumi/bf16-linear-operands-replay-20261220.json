@@ -183,7 +183,7 @@
     "No alternate-backend result is included here, and no broader model/runtime/release parity is qualified.",
     "Original torchao optional-extension load warnings and all source/runtime receipts remain retained in the evidence."
   ],
-  "next_action": "Test an isolated BF16 hipBLAS-family preference with restored-baseline controls. Inspect selected exact dot-product references before classifying the observed shape sensitivity as a defect. No production-default change or relaxed full-model threshold.",
+  "next_action": "Use the separate alternate-BLAS diagnostic and retained selected exact-dot references to decide the next full-model intervention. Preserve original BF16 science and acceptance limits; make no production-default or general kernel-defect claim.",
   "selected_exact_dot_followup": {
     "independent_review": {
       "sha256": "19d9bc05461d047ece6a2fe43ca5a9bcbf42c941248a698e7aded355cf87c6d7",

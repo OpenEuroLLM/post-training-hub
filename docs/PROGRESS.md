@@ -16,9 +16,10 @@ Keep placement in site bindings, refresh live state before use, and release the
 temporary `dev-g` allocation after its current work. Allocation `24639337` was
 released at 15:14 UTC on 20 December after all numbered steps completed and
 their evidence was collected. The four-node request remained pending for
-priority at the latest 17:11 UTC observation. The owned one-node `dev-g`
-allocation `24642604` remains active for the bounded BF16 diagnosis; no numbered
-GPU step was active at that observation.
+priority at the 18:16 UTC observation. The owned one-node `dev-g` allocation
+`24642604` was released after the final planned operator step (`.8`) completed,
+owned processes stopped and its evidence archive was retained. The next
+full-model preference experiment is being prepared and reviewed locally.
 The direct weight-gradient results from cancelled allocation `24608588` have now
 been collected and independently audited. Resumed step `24638082.0` passes the
 [actual native TE matrix](../qualification/megatron/lumi-native-wgrad-matrix-20261220.json):
@@ -147,6 +148,13 @@ this snapshot is not a live scheduler observation.
   BF16 outputs bracketing each exact dot product, consistent with small
   accumulation differences changing final rounding. Neither length is uniformly
   more accurate in this sample; unsampled outputs remain outside that check.
+  The [alternate BLAS-preference diagnostic](../qualification/prime_rl/lumi/bf16-linear-blas-preference-20261220.json)
+  now removes all full-versus-exact-prefix differences in the four Q/O cases;
+  restoring the baseline restores the Finnish differences exactly. Independent
+  review verifies 144 comparisons over 108 finite outputs and correct rounding
+  at the three previously selected reference coordinates. Other output values
+  change, and already-different O inputs remain different: this supports a
+  separate full-model experiment, not a production preference or RL qualification.
   The diagnostic's KV gathering is not a deployment performance solution.
   A separate [paged-attention operator screen](../qualification/prime_rl/lumi/bf16-paged-attention-operator-20261220.json)
   completed all six cases with an independently verified numerical failure:
