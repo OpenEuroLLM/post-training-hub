@@ -132,12 +132,7 @@ def _inventory(root):
     return {path.relative_to(root).as_posix(): file_entry(path) for path in files}
 
 
-def _native_config(documents):
-    training, model = documents["training"], documents["model"]
-    native_file = training["schema_version"] == 2
-    names = {"schema_version", "kind", "owner", "config"} | ({"native_config"} if native_file else set())
-    fields(training, names, names, "training")
-    _need(training["owner"] == {"repository": UPSTREAM, "revision": REVISION}, "Use the supported native producer revision; the integration patch is recorded separately.", "training.owner")
+def _validate_model(model):
     fields(model, {"schema_version", "kind", "repository", "revision", "tokenizer", "chat_template"},
            {"schema_version", "kind", "repository", "revision", "tokenizer", "chat_template"}, "model")
     fields(model["tokenizer"], {"repository", "revision"}, {"repository", "revision"}, "model.tokenizer")
@@ -148,6 +143,15 @@ def _native_config(documents):
               and isinstance(pin.get("revision"), str) and re.fullmatch(r"[0-9a-f]{40}", pin["revision"]), "Each asset needs a repository and immutable 40-character revision.", name)
     template = model["chat_template"]
     _need(isinstance(template.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", template["sha256"]), "Pin the upstream chat template SHA256.", "model.chat_template")
+
+
+def _native_config(documents):
+    training, model = documents["training"], documents["model"]
+    native_file = training["schema_version"] == 2
+    names = {"schema_version", "kind", "owner", "config"} | ({"native_config"} if native_file else set())
+    fields(training, names, names, "training")
+    _need(training["owner"] == {"repository": UPSTREAM, "revision": REVISION}, "Use the supported native producer revision; the integration patch is recorded separately.", "training.owner")
+    _validate_model(model)
     config = deepcopy(training["config"])
     if native_file:
         _need(isinstance(config, dict), "Native configuration must be a mapping.", "training.native_config")

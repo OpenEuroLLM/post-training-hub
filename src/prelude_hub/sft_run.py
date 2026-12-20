@@ -3,11 +3,12 @@
 from pathlib import Path
 import re
 
-from .campaign import _native_config
+from .campaign import _native_config, _validate_model
 from .config import fields, load_pinned_mapping
 from .errors import HubError
 from .native_handoff import prepare_native_sft, validate_sft_profile
 from .native_data import validate_source_policy
+from .sft_implementation import require_preparation, resolve_implementation, validate_megatron_recipe
 
 
 def _need(condition, message, location):
@@ -24,7 +25,7 @@ def _run(path):
     names = {"schema_version", "kind", "name", "model", "owner", "native_config"}
     if authored.get("schema_version") == 2:
         names.add("source")
-    fields(authored, names, names, str(path))
+    fields(authored, names | {"implementation"}, names, str(path))
     _need(type(authored["schema_version"]) is int and authored["schema_version"] in {1, 2}
           and authored["kind"] == "sft_run", "Use schema_version: 1 or 2 and kind: sft_run.", path)
     _need(isinstance(authored["name"], str) and bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", authored["name"])),
@@ -55,16 +56,27 @@ def _run(path):
 
 def check_sft_run(path: Path) -> dict:
     authored, documents, pins = _run(path)
-    validate_sft_profile(_native_config(documents))
+    implementation = resolve_implementation(authored)
+    if implementation["framework"] == "trl":
+        validate_sft_profile(_native_config(documents))
+    else:
+        _validate_model(documents["model"])
+        validate_megatron_recipe(documents["training"]["config"])
     return {"kind": "sft_run", "run": authored["name"], "status": "authored_plan",
             "ready_for_training": False, "ready_for_release": False, "files": pins,
             "model": authored["model"], "native_config": authored["native_config"], "owner": authored["owner"],
-            "claim": "References, pins and adapter contract checked. The native producer validates its configuration during prepare; input, runtime and release qualification remain separate.",
-            "next": "Prepare this run with retained local assets and a private binding file."}
+            "implementation": implementation,
+            "claim": ("References, pins and adapter contract checked. The native producer validates its configuration during prepare; input, runtime and release qualification remain separate."
+                      if implementation["preparation_supported"] else
+                      "References, exact source identity and known layout/loss constraints checked. Native configuration validation, preparation, runtime and release qualification remain unavailable through this adapter."),
+            "next": ("Prepare this run with retained local assets and a private binding file."
+                     if implementation["preparation_supported"] else implementation["limitation"])}
 
 
 def prepare_sft_run(path: Path, bindings: Path, output: Path) -> dict:
-    result = prepare_native_sft(_run(path), bindings, output)
+    inputs = _run(path)
+    require_preparation(resolve_implementation(inputs[0]))
+    result = prepare_native_sft(inputs, bindings, output)
     # Keep the existing receipt wire format and collector compatibility. Only
     # this command's result uses the standalone-run label; no campaign is read.
     name = result.pop("campaign")

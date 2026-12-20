@@ -586,6 +586,7 @@ def human_summary(command: str, result: dict, workspace: Path) -> str:
         else:
             owner = result["owner"]
             lines.extend([f"Native config: {result['native_config']} ({owner['repository']}@{owner['revision'][:12]})",
+                          f"Implementation: {result['implementation']['name']}",
                           f"Model pins: {result['model']}", result["claim"],
                           "Use --json for exact file pins."])
         return "\n".join([*lines, "Next: " + result["next"]])

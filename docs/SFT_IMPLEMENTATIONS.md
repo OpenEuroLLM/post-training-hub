@@ -1,0 +1,113 @@
+# Selecting an SFT implementation
+
+TRL remains the default and the maintained SFT execution path. An existing run
+does not need to change. To make that choice explicit, add this optional field
+to its version 1 or 2 `run.yaml`:
+
+```yaml
+implementation: post-training-trl
+owner:
+  repository: OpenEuroLLM/post-training
+  revision: dc94ffcd228bf504d74449dfb1d77ea52f2870c2
+```
+
+`implementation: megatron-prelude` selects the specific retained Prelude source
+composition below. It currently supports authoring checks only. The native
+prepare/collect adapter is still required before this choice can execute SFT;
+`sft prepare` fails explicitly before accessing bindings or creating a handoff.
+The everyday `sft run` command performs preparation inside its container worker,
+so it may create an attempt and a preparation step before the same refusal; it
+cannot reach training. The selector never substitutes another implementation.
+
+```yaml
+implementation: megatron-prelude
+owner:
+  repository: LumiOpen/model-factory-projects
+  revision: 74d1dcff4bd53ba33b0f2747f9c12c0e809eaf60
+```
+
+Run `hub sft check RUN --json` to inspect the resolved implementation, owner,
+source composition and capability boundary. `check` success means authored
+references and the currently enforced constraints passed; it does not mean that
+the native runtime, data, model or release is qualified. Preparation support and
+runtime qualification are separate result fields.
+
+## Native recipe, implementation and site
+
+Keep scientific parameters in the native recipe referenced by `native_config`.
+TRL uses its existing native YAML. The Megatron candidate uses a mapping with
+`megatron_args`, the native CLI argument list retained in
+[`proposed-control.json`](../qualification/megatron/proposed-control.json).
+Hub does not translate TRL configuration into Megatron parameters, rewrite an
+optimizer setting, or infer checkpoint architecture from an HF template.
+
+The named implementation binds that recipe to its specific source and adapter.
+Site bindings remain responsible for local assets, container, runtime environment,
+output paths, placement and execution budget. The present Megatron recipe keeps
+`TOKENIZER_DIRECTORY`, `FROZEN_COMMON_ROWS_JSONL` and
+`IDENTIFIED_CONVERTED_CHECKPOINT` as explicit binding placeholders. Its future
+native preparer must produce and verify the corresponding assets before replacing
+them. A separate model-specific fork requires another explicit adapter identity;
+the generic name `megatron` is not accepted.
+
+## Exact retained source identities
+
+| Component | Immutable identity |
+| --- | --- |
+| Vendoring owner | `LumiOpen/model-factory-projects@74d1dcff4bd53ba33b0f2747f9c12c0e809eaf60` |
+| Private fork provenance | `luomajouni/NVIDIA-Megatron-LM@8d68724001ab4bf1cf000248dd8fe277ac3c4991`, plus retained uncommitted tokenizer changes |
+| Reconstructable public base | `NVIDIA/Megatron-LM@6c910959b27df154d7adbba80f041bd73ed24260` |
+| Vendor patch | `workflows/third_party/sft-megatron/fork.patch`, SHA-256 `93979f1426ebf85e8183de2474a28e207fd72f87fc27849c08a9984c93d03c02` |
+| Vendor packer | `workflows/third_party/sft-megatron/pack_sft_data.py`, SHA-256 `fe5bb60426fbb1bd6a88f654a146e0ea41825b4a3fae52531da0e3d8f5c2bf47` |
+| Converter | `jmokoistinen/Megatron-Bridge@f6c7a064ce97964c8874fdf646b83ca5d4823b62` |
+| Optional ModelOpt import correction | SHA-256 `2b7256c102f88f5e628df10e91765e84714c5e176097b5758c8a29866ce290f5` |
+
+The private fork revision alone does **not** reproduce the tested source. Its
+vendor `PROVENANCE` records an unpushed commit and dirty tokenizer changes. The
+base plus vendor patch supplies the reproducible content identity. The vendor
+packer likewise includes uncommitted changes from
+`luomajouni/context-extension-scripts@1f2bfb954814b5785b7fcb7615b41d0fbb5106cc`;
+its content hash matters in addition to that historical revision. The name
+`megatron-prelude` is an implementation ID, not a claim that a repository with
+that name exists.
+
+The retained LUMI controls used image
+`laif-rocm-6.4.4-pytorch-2.9.1-te-2.4.0-fa-2.8.0-triton-3.2.0.sif`, SHA-256
+`f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716`, with Python
+overlay archive SHA-256
+`17da7aaf99d8e0cb92db91eaaf7c4d5c612ab9c50322768d02fc6c6e161aad8a`.
+The successful bounded LUMI training control also required the explicit
+TransformerEngine BF16 weight-gradient workaround at
+`e5930091c15984f8061aea8cc7aa923e30a762ed`, patch SHA-256
+`46b0f0d377c26242c7d520323d51053c83d9301bfa540f3d581168c0159159b0`.
+These identify prior evidence; a matching file name never qualifies a newly
+bound runtime. See [provenance](../qualification/megatron/provenance.json),
+[paired LUMI control](../qualification/megatron/lumi-training-control-20261220.json)
+and [checkpoint readback](../qualification/megatron/lumi-trained-checkpoint-readback-20261220.json).
+
+## Required native execution work
+
+The native producer must own streaming preparation, source freezing, launch,
+checkpoint collection and inference export. Reuse its actual tokenizer, vendor
+packer, `pretrain_gpt.py` and Bridge; keep optimizer and model algorithms there.
+The preparation receipt must preserve source identities, token/mask row identities,
+binding identities and the fully resolved native arguments. Collection needs
+original process evidence, saved checkpoint metadata and tensor/config export
+verification. A collector must never manufacture completion from a directory
+name or a successful source-level check.
+
+The first supported layout is restricted to TP1/PP4/CP1 (the retained diagnostic
+used DP2). Preserve all 262,145 embedding/head rows with divisor 1. TP>1 needs a
+native vocabulary/softmax solution and new qualification; silent vocabulary
+padding changes the loss. Require explicit packed-row attention boundaries,
+shifted assistant/EOS/tool masks, zero padding loss and global supervised-token
+normalization (`--calculate-per-token-loss`). The native preparer must reject
+overlong or empty-objective rows, dropped tokenizer errors, legacy EOS-inferred
+packing and unsupported multi-conversation packing. A configured flag alone does
+not establish these properties; inspect actual prepared rows and actual trainer
+inputs/loss denominators.
+
+Before claiming the option works, execute the real adapter and verify masking,
+loss and checkpoint export. Numerical/gradient parity, optimizer/RNG recovery,
+full checkpoint-key consumption and 64K remain separate open gates. The short
+512-token timing controls and their successful exports do not close them.

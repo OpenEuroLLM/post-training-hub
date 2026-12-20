@@ -11,11 +11,21 @@ Simulated artifacts carry `simulation: true` through all descendants.
 
 The default new SFT entry point is
 `models/<line>/<release>/sft/<run>/run.yaml`. The Prelude example is
-`models/prelude/next/sft/baseline/`. Its version 1 `sft_run` descriptor has exactly
+`models/prelude/next/sft/baseline/`. Its version 1 `sft_run` descriptor requires
 `schema_version`, `kind`, `name`, `model`, `owner` and `native_config`. The model
 reference uses the existing model/tokenizer/template pin document; the owner
 identifies the native repository and immutable revision. Both file references
 must resolve inside this run directory. Native science stays in native YAML.
+
+Versions 1 and 2 also accept optional `implementation: post-training-trl`
+(the unchanged default) or `implementation: megatron-prelude`. This additive
+selector changes no required fields or existing receipt format; it requires no
+new schema version. Each name selects a specific native adapter and immutable
+owner, never all forks of a framework. The Megatron selection currently checks
+authored identity and known recipe constraints only; `prepare` refuses it until
+the native prepare/collect contract exists. It cannot fall back to TRL or claim
+execution support from the retained diagnostic controls. See
+[SFT implementation identities and capability limits](SFT_IMPLEMENTATIONS.md).
 
 Schema 2 additionally requires a confined authored `source` reference. Its
 `conversation_source` schema 1 declares an adapter, explicit column mappings and
