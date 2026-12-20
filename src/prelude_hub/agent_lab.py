@@ -129,8 +129,14 @@ class Sandbox:
                 process.wait(timeout=self.timeout)
             except subprocess.TimeoutExpired:
                 timed_out = True
-                os.killpg(process.pid, signal.SIGKILL)
-                process.wait()
+            finally:
+                # A campaign deadline or operator interruption also owns cleanup.
+                if process.poll() is None:
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass  # The sandbox may exit between poll and signal.
+                    process.wait()
             outputs = []
             truncated = False
             for stream in (stdout, stderr):

@@ -3,6 +3,9 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
+import subprocess
+import time
 
 import pytest
 
@@ -77,6 +80,75 @@ def test_sandbox_timeout_output_bounds_and_errors(sandbox, monkeypatch):
         patch.setattr("prelude_hub.agent_lab.subprocess.Popen", broken)
         with pytest.raises(HubError, match="LAB_SANDBOX_START"):
             sandbox.run("echo no")
+
+
+@pytest.mark.parametrize("interruption", [TimeoutError("campaign deadline"), KeyboardInterrupt(), SystemExit(7)])
+def test_sandbox_interruption_reaps_running_child_before_propagating(sandbox, monkeypatch, interruption):
+    """Interrupt an actual running sandbox, including a real deadline signal."""
+    popen = subprocess.Popen
+    owned = []
+
+    def start(*args, **kwargs):
+        process = popen(*args, **kwargs)
+        owned.append(process)
+        wait = process.wait
+
+        def interrupt_wait(timeout=None):
+            process.wait = wait
+            deadline = time.monotonic() + 5
+            while not (sandbox.workspace / "ready").exists():
+                assert process.poll() is None and time.monotonic() < deadline
+                time.sleep(.005)
+            if isinstance(interruption, TimeoutError):
+                signal.raise_signal(signal.SIGALRM)
+            raise interruption
+
+        process.wait = interrupt_wait
+        return process
+
+    def deadline_signal(signum, frame):
+        raise interruption
+
+    previous = signal.signal(signal.SIGALRM, deadline_signal)
+    monkeypatch.setattr("prelude_hub.agent_lab.subprocess.Popen", start)
+    try:
+        with pytest.raises(type(interruption)) as caught:
+            sandbox.run("echo ready > ready; sleep 60")
+        assert caught.value is interruption
+        assert len(owned) == 1 and owned[0].returncode == -signal.SIGKILL
+        assert not Path(f"/proc/{owned[0].pid}").exists()
+    finally:
+        signal.signal(signal.SIGALRM, previous)
+        # Keep a failing regression from leaking the test's own child.
+        for process in owned:
+            if process.poll() is None:
+                os.killpg(process.pid, signal.SIGKILL)
+                process.wait()
+
+
+def test_sandbox_timeout_reaps_child_that_exits_before_signal(sandbox, monkeypatch):
+    class ExitedDuringCleanup:
+        pid = 12345
+        returncode = None
+
+        def poll(self):
+            return None
+
+        def wait(self, timeout=None):
+            if timeout is not None:
+                raise subprocess.TimeoutExpired("sandbox", timeout)
+            self.returncode = 0
+
+    process = ExitedDuringCleanup()
+    monkeypatch.setattr("prelude_hub.agent_lab.subprocess.Popen", lambda *args, **kwargs: process)
+
+    def already_gone(pid, sig):
+        assert pid == process.pid and sig == signal.SIGKILL
+        raise ProcessLookupError()
+
+    monkeypatch.setattr("prelude_hub.agent_lab.os.killpg", already_gone)
+    result = sandbox.run("true")
+    assert result["timed_out"] and result["exit_code"] == 0
 
 
 def test_trusted_snapshot_python_ignores_player_import_shadowing(sandbox):
