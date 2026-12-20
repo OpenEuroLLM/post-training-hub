@@ -98,6 +98,8 @@ python -m oellm.posttrain_retention evaluate --source round/sources \
 This writes `candidate.json` alongside the full native attempt. Use a fresh
 output directory for each candidate or retry. The integration's
 `docs/posttrain-retention.md` covers portable input binding and advanced commands.
+For an optional check of the weights used during native scoring, see
+[resident-weight verification](../integrations/oellm-eval/RESIDENT_WEIGHTS.md).
 Global-MMLU-Lite retains separate five-shot examples; Belebele is zero-shot.
 
 Freeze either `selection-retention-original.json` (tournament rule) or

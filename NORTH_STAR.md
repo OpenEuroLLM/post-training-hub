@@ -9,7 +9,7 @@ guidance rather than a delivery constraint.
 
 ## Current product direction
 
-Execution update, reaffirmed 19 December: LUMI work is paused until Jonathan explicitly
+Execution update, reaffirmed 20 December: LUMI work is paused until Jonathan explicitly
 resumes it. Continue local implementation, testing, reviews and preparation;
 do not access or run work on LUMI during this pause. Retain allocation 24608588's
 completed work and uncollected results without turning process completion into

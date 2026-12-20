@@ -1,0 +1,4308 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 956cf3d..eb4bc7c 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -67,3 +67,32 @@ jobs:
+ 
+       - name: Run tests
+         run: uv run pytest tests/ -v --ignore=tests/integration/
++
++  native-cpu:
++    runs-on: ubuntu-latest
++    timeout-minutes: 15
++    env:
++      CUDA_VISIBLE_DEVICES: ""
++      HF_HUB_OFFLINE: "1"
++      HF_DATASETS_OFFLINE: "1"
++      TRANSFORMERS_OFFLINE: "1"
++      OMP_NUM_THREADS: "1"
++      TOKENIZERS_PARALLELISM: "false"
++    steps:
++      - uses: actions/checkout@v4
++      - uses: astral-sh/setup-uv@v7
++      - name: Install the tested CPU runtime
++        run: |
++          uv venv --python 3.12
++          uv pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
++          uv pip install -e '.[dev,posttrain,eval-base]' 'lm_eval[hf]==0.4.12' transformers==5.2.0 accelerate==1.12.0 safetensors==0.8.0 tokenizers==0.22.2
++      - name: Check dependencies and native evidence contracts
++        run: |
++          .venv/bin/python -c 'import torch, transformers, lm_eval.models.huggingface; assert torch.version.cuda is None'
++          .venv/bin/python -m pytest -q tests/test_posttrain_resident.py tests/test_posttrain_hf_runtime.py tests/test_posttrain_runtime.py tests/test_posttrain_routes.py tests/test_posttrain_retention.py --junitxml=native-cpu.xml
++      - name: Retain the native CPU test report
++        if: always()
++        uses: actions/upload-artifact@v4
++        with:
++          name: native-cpu-results
++          path: native-cpu.xml
+diff --git a/docs/posttrain-resident-weights.md b/docs/posttrain-resident-weights.md
+new file mode 100644
+index 0000000..a8a1bef
+--- /dev/null
++++ b/docs/posttrain-resident-weights.md
+@@ -0,0 +1,34 @@
++# Resident-Weight Verification (`hf-resident-v1`)
++
++Use `--runtime-verification hf-resident-v1` when you want runtime proof that the model weights scored by `lm-eval` match the exported checkpoint on disk and stayed intact through inference. This check is opt-in; see [posttrain-retention.md](posttrain-retention.md) for standard retention runs.
++
++## Running the Check
++
++Launch against a fresh output directory:
++
++```bash
++python -m oellm.posttrain_retention evaluate \
++  --source round/sources \
++  --model /retained/checkpoint \
++  --candidate challenger \
++  --round-id retention-01 \
++  --output round/challenger \
++  --subset-items 16 \
++  --runtime-verification hf-resident-v1
++```
++
++The retention CLI supplies an explicit `bfloat16` dtype by default through existing site/model arguments. When configuring native routes JSON directly, set `"runtime_verification": "hf-resident-v1"` together with an explicit `dtype` (`float32`, `float16`, or `bfloat16`) and a positive fixed `batch_size`.
++
++## Results and Protocol Impact
++
++Ordinary native `lm-eval` still owns model loading, tasks, batching, scoring, and results. Without loading a second model, the wrapper checks the live scoring model's tensors before and after inference against exported checkpoint values cast to the requested dtype, catching mismatches or in-flight weight mutation. Exact request/response joins and verification proof are saved with the job output.
++
++* **Added cost:** Full tensor checks add checkpoint I/O and device transfer before and after evaluation.
++* **Protocol comparison:** Verification disables native logits caching and records the run under a changed protocol. Compare candidates under the same protocol.
++* **Plain and prior runs:** Unverified runs and existing outputs remain inspectable with verification unset (`runtime_model_verified` stays false in simulated runs as well).
++
++## Supported Scope and Limits
++
++* **Supported models:** Local Hugging Face safetensors dense causal models on one process and device. Offloading, quantization, adapters, and remote code are unsupported.
++* **Sorted source IDs:** Unsorted hand-written source sample IDs are rejected before launch to prevent an `lm-eval` 0.4.12 mislabelling bug. Normal subset preparation sorts IDs automatically; if rejected, prepare a fresh sorted request and never relabel retained evidence.
++* **Boundary of proof:** Passing `hf-resident-v1` verifies resident weights during scoring—not trainer/inference numerical equivalence, tokenizer or config correctness, or cluster/release qualification. Live GPU qualification is still pending.
+diff --git a/docs/posttrain-retention.md b/docs/posttrain-retention.md
+index aa359f4..488e5b0 100644
+--- a/docs/posttrain-retention.md
++++ b/docs/posttrain-retention.md
+@@ -31,3 +31,6 @@ represent the full benchmark, all language/category cohorts or all thirteen
+ Taskboard slots. Translations can be correlated. A native zero score still needs
+ trace review before selection; missing work remains missing rather than zero.
+ Freeze the comparison policy before viewing any candidate scores.
++
++For an optional check that the native scoring model uses the exported weights,
++see [resident-weight verification](posttrain-resident-weights.md).
+diff --git a/oellm/posttrain_hf_runtime.py b/oellm/posttrain_hf_runtime.py
+new file mode 100644
+index 0000000..065defd
+--- /dev/null
++++ b/oellm/posttrain_hf_runtime.py
+@@ -0,0 +1,641 @@
++"""Observe the actual local HF model used by the ordinary lm-eval CLI.
++
++Opt-in native worker only. Tasks, model loading, batching, scoring and sample
++writing remain owned by lm-eval. Resident-weight evidence is not numerical,
++tokenizer/config-semantic, distributed, endpoint or remote-execution proof.
++"""
++
++import argparse
++import importlib.metadata
++import json
++import os
++import re
++import sys
++from collections import Counter
++from contextlib import contextmanager
++from pathlib import Path
++
++from oellm import posttrain_model, posttrain_runtime
++
++ALIAS = "oellm-hf-resident-v1"
++SCOPE = "checkpoint_backed_resident_weights_after_declared_cast"
++need = posttrain_runtime.need
++
++
++def _write(path, value):
++    with Path(path).open("x") as stream:
++        json.dump(value, stream, indent=2, sort_keys=True, allow_nan=False)
++        stream.write("\n")
++
++
++def _pin(path):
++    return posttrain_runtime.file_pin(path)
++
++
++def _json_value(value):
++    return json.loads(json.dumps(value, ensure_ascii=False, allow_nan=False))
++
++
++canonical_response = posttrain_runtime.canonical_response
++
++
++def source_snapshot(root):
++    from oellm.posttrain_resident import source_path_guard
++
++    return source_path_guard(root)
++
++
++def persistent_snapshot(model):
++    result = {}
++    for name, tensor in model.state_dict(keep_vars=True).items():
++        need(
++            tensor.layout.__str__() == "torch.strided" and not tensor.is_meta,
++            "Resident registration must be dense and materialized",
++        )
++        result[name] = {
++            "object_id": id(tensor),
++            "storage_ptr": tensor.untyped_storage().data_ptr(),
++            "data_ptr": tensor.data_ptr(),
++            "storage_offset": tensor.storage_offset(),
++            "shape": list(tensor.shape),
++            "stride": list(tensor.stride()),
++            "dtype": str(tensor.dtype),
++            "device": str(tensor.device),
++            "version": int(tensor._version),
++        }
++    need(bool(result), "Resident model has no persistent state")
++    return result
++
++
++def _observations(lm):
++    tokenizer = lm.tokenizer
++    return {
++        "model_class": type(lm.model).__module__ + "." + type(lm.model).__qualname__,
++        "config": _json_value(lm.model.config.to_dict()),
++        "tokenizer": {
++            "class": type(tokenizer).__module__ + "." + type(tokenizer).__qualname__,
++            "name_or_path": str(tokenizer.name_or_path),
++            "vocab_size": tokenizer.vocab_size,
++            "special_tokens_map": _json_value(tokenizer.special_tokens_map),
++        },
++        "config_semantics_verified": False,
++        "tokenizer_semantics_verified": False,
++    }
++
++
++class Session:
++    def __init__(self, spec_path, cli_argv):
++        self.path = Path(spec_path).resolve()
++        self.spec_pin = _pin(self.path)
++        self.spec = posttrain_runtime.read_pinned(self.path, self.spec_pin)
++        spec = self.spec
++        need(
++            spec.get("schema_version") == 1
++            and spec.get("policy") == posttrain_runtime.POLICY,
++            "Unsupported HF resident worker specification",
++        )
++        need(type(spec.get("simulation")) is bool, "Runtime simulation must be explicit")
++        for field in ("request_id", "job_id", "model_artifact_sha256"):
++            posttrain_model.valid_identity(spec.get(field))
++        need(
++            isinstance(spec.get("attempt_nonce"), str)
++            and re.fullmatch(r"[0-9a-f]{32}", spec["attempt_nonce"]),
++            "Invalid attempt nonce",
++        )
++        need(
++            cli_argv and cli_argv[0] == "run" and cli_argv == spec.get("cli_argv"),
++            "Worker CLI differs from the retained job specification",
++        )
++        need(
++            isinstance(spec.get("samples"), list)
++            and spec["samples"]
++            and all(type(i) is int and i >= 0 for i in spec["samples"])
++            and len(spec["samples"]) == len(set(spec["samples"])),
++            "Invalid selected source IDs",
++        )
++        need(
++            spec["samples"] == sorted(spec["samples"]),
++            "Native lm-eval requires increasing selected source IDs",
++        )
++        need(isinstance(spec.get("task"), str) and spec["task"], "Missing native task")
++        self.artifact = Path(spec["model"])
++        self.output = Path(spec["output_directory"])
++        need(
++            self.artifact.is_absolute() and self.output.is_absolute(),
++            "Use absolute model/output paths",
++        )
++        need(
++            not self.path.is_relative_to(self.artifact.resolve())
++            and not self.output.resolve().is_relative_to(self.artifact.resolve()),
++            "Keep runtime evidence outside model sources",
++        )
++        need(
++            self.output.parent.resolve() == self.path.parent,
++            "Native outputs must belong to this job",
++        )
++        need(not self.output.exists(), "Use fresh native output storage")
++        self.root = self.path.parent
++        for name in (
++            "runtime-report.json",
++            "runtime-failure.json",
++            "runtime-calls.jsonl",
++            "resident-before.json",
++            "resident-after.json",
++        ):
++            need(
++                not (self.root / name).exists(),
++                "Preserve the previous runtime attempt; use a fresh job",
++            )
++        artifact_file = self.root.parent / "model-artifact.json"
++        need(
++            _pin(artifact_file)["sha256"] == spec["model_artifact_sha256"],
++            "Model artifact receipt differs from the job specification",
++        )
++        need(
++            json.loads(artifact_file.read_bytes()) == spec["model_evidence"],
++            "Model inventory receipt differs from the job specification",
++        )
++        posttrain_model.validate(spec["model_evidence"], simulation=spec["simulation"])
++        need(
++            spec["model_evidence"]["kind"] == "local_files",
++            "Require a local full HF artifact",
++        )
++        files = spec["model_evidence"]["files"]
++        need(
++            any(name.endswith(".safetensors") for name in files)
++            and not any(name.endswith(".bin") for name in files),
++            "Require complete safetensors weights",
++        )
++        self.source_before = source_snapshot(self.artifact)
++        self.physical_artifact = Path(self.source_before["resolved_root"])
++        need(
++            posttrain_model.inventory(self.physical_artifact) == spec["model_evidence"],
++            "Model source bytes differ before native model construction",
++        )
++        self.source_checks = 0
++        self.check_source()
++        self.lm = self.model = None
++        self.model_token = None
++        self.before = self.after = None
++        self.persistent_before = None
++        self.persistent_checks = 0
++        self.operations = self.model_calls = self.model_generations = 0
++        self.forward_started = self.forward_calls = self.requests = 0
++        self.active = None
++        self.repeats = Counter()
++        self.handles = []
++        self.journal = (self.root / "runtime-calls.jsonl").open("x")
++
++    def check_source(self):
++        need(
++            source_snapshot(self.artifact) == self.source_before,
++            "Model source membership or file stamps changed during native scoring",
++        )
++        self.source_checks += 1
++
++    def check_object(self):
++        need(
++            self.lm is not None and self.lm.model is self.model,
++            "Native scoring replaced the observed HF model",
++        )
++
++    def check_persistent(self):
++        self.check_object()
++        need(
++            persistent_snapshot(self.model) == self.persistent_before,
++            "Resident parameter registration/storage/version changed during scoring",
++        )
++        self.persistent_checks += 1
++
++    def guard(self):
++        self.check_source()
++        self.check_persistent()
++
++    def attach(self, lm, effective_args):
++        from oellm.posttrain_resident import verify_resident
++
++        need(self.lm is None, "A runtime proof supports exactly one HFLM instance")
++        need(
++            lm.world_size == 1 and lm.rank == 0 and not hasattr(lm, "accelerator"),
++            "Resident verification supports one undistributed HF process",
++        )
++        need(
++            lm.backend == "causal",
++            "Resident verification currently supports causal HF models",
++        )
++        self.lm, self.model = lm, lm.model
++        self.model_token = self.spec["attempt_nonce"] + ":" + str(id(self.model))
++        self.effective_args = _json_value(effective_args)
++        self.check_source()
++        self.before = verify_resident(
++            self.model,
++            self.physical_artifact,
++            self.spec["model_evidence"],
++            dtype=self.spec["model_args"]["dtype"],
++            phase="before",
++        )
++        _write(self.root / "resident-before.json", self.before)
++        # Keep original registrations alive: allocator reuse cannot disguise a swap.
++        self.persistent_references = dict(self.model.state_dict(keep_vars=True))
++        self.persistent_before = persistent_snapshot(self.model)
++        self.observations_before = _observations(lm)
++
++        def started(module, args):
++            self.check_persistent()
++            need(
++                module is self.model and self.active is not None,
++                "Observed forward is outside the native scoring operation",
++            )
++            self.forward_started += 1
++
++        def finished(module, args, output):
++            self.check_persistent()
++            need(module is self.model, "Forward returned from another model")
++            self.forward_calls += 1
++
++        self.handles = [
++            self.model.register_forward_pre_hook(started),
++            self.model.register_forward_hook(finished),
++        ]
++
++    def private_call(self, kind, function, *args, **kwargs):
++        need(self.active is not None, "Unattributed native model call")
++        self.guard()
++        before = self.forward_calls
++        result = function(*args, **kwargs)
++        self.guard()
++        need(
++            self.forward_calls > before,
++            "Native method returned without calling observed HF model",
++        )
++        if kind == "_model_call":
++            self.model_calls += 1
++        else:
++            self.model_generations += 1
++        return result
++
++    def score(self, kind, function, requests, *args, **kwargs):
++        need(self.active is None, "Nested native scoring operation is unsupported")
++        need(
++            isinstance(requests, list) and requests,
++            "Native scoring needs a nonempty request list",
++        )
++        self.guard()
++        operation = self.operations
++        self.active = operation
++        call_start = self.model_calls + self.model_generations
++        forward_start = self.forward_calls
++        arguments = [_json_value(request.args) for request in requests]
++        try:
++            responses = function(requests, *args, **kwargs)
++            self.guard()
++            need(len(responses) == len(requests), "Native response population differs")
++            need(
++                self.model_calls + self.model_generations > call_start
++                and self.forward_calls > forward_start,
++                "Native scoring returned without observed live inference",
++            )
++            for request, args_value, response in zip(
++                requests, arguments, responses, strict=True
++            ):
++                position, index = request.doc_id, request.idx
++                need(
++                    request.request_type == kind
++                    and request.task_name == self.spec["task"],
++                    "Native scoring request belongs to another task/type",
++                )
++                need(
++                    type(position) is int
++                    and 0 <= position < len(self.spec["samples"])
++                    and type(index) is int
++                    and index >= 0,
++                    "Invalid native request position/index",
++                )
++                doc_id = self.spec["samples"][position]
++                args_pin = posttrain_model.digest(args_value)
++                response = canonical_response(kind, response)
++                key = (kind, request.task_name, doc_id, index, args_pin)
++                row = {
++                    "operation_id": operation,
++                    "request_type": kind,
++                    "task": request.task_name,
++                    "doc_id": doc_id,
++                    "selected_position": position,
++                    "request_idx": index,
++                    "repeat_ordinal": self.repeats[key],
++                    "arguments": args_value,
++                    "response": response,
++                    "arguments_sha256": args_pin,
++                    "response_sha256": posttrain_model.digest(response),
++                    "model_instance_id": self.model_token,
++                    "private_call_start": call_start,
++                    "private_call_end": self.model_calls + self.model_generations,
++                    "forward_start": forward_start,
++                    "forward_end": self.forward_calls,
++                }
++                self.journal.write(
++                    json.dumps(row, sort_keys=True, allow_nan=False) + "\n"
++                )
++                self.journal.flush()
++                self.repeats[key] += 1
++                self.requests += 1
++            self.operations += 1
++            return responses
++        finally:
++            self.active = None
++
++    def finish(self):
++        from oellm.posttrain_resident import verify_resident
++
++        self.guard()
++        need(
++            self.requests > 0
++            and self.operations > 0
++            and self.forward_started == self.forward_calls,
++            "Incomplete native live scoring",
++        )
++        self.after = verify_resident(
++            self.model,
++            self.physical_artifact,
++            self.spec["model_evidence"],
++            dtype=self.spec["model_args"]["dtype"],
++            phase="after",
++        )
++        need(
++            self.before["resident_state_identity"]
++            == self.after["resident_state_identity"],
++            "Checkpoint-backed resident weights changed during evaluation",
++        )
++        self.guard()
++        need(
++            posttrain_model.inventory(self.physical_artifact)
++            == self.spec["model_evidence"],
++            "Model artifact changed after evaluation",
++        )
++        self.check_source()
++        need(
++            _pin(self.path) == self.spec_pin,
++            "Worker specification changed during evaluation",
++        )
++        _write(self.root / "resident-after.json", self.after)
++        self.journal.close()
++        paths = sorted(self.output.rglob("*"))
++        need(
++            paths
++            and not any(p.is_symlink() for p in paths)
++            and all(p.is_dir() or p.is_file() for p in paths),
++            "Native output closure is missing or unsafe",
++        )
++        native_files = {
++            p.relative_to(self.output).as_posix(): _pin(p) for p in paths if p.is_file()
++        }
++        need(
++            any(Path(p).name.startswith("results_") for p in native_files)
++            and any(Path(p).name.startswith("samples_") for p in native_files),
++            "Native result/sample files are missing",
++        )
++        report = {
++            "schema_version": 1,
++            "kind": "hf_resident_runtime",
++            "status": "verified",
++            "policy": posttrain_runtime.POLICY,
++            "comparison_scope": SCOPE,
++            **{
++                name: self.spec[name]
++                for name in (
++                    "request_id",
++                    "job_id",
++                    "attempt_nonce",
++                    "simulation",
++                    "model_artifact_sha256",
++                    "output_directory",
++                    "task",
++                )
++            },
++            "spec_sha256": self.spec_pin["sha256"],
++            "model_identity": self.spec["model_evidence"]["identity"],
++            "requested_model_path": str(self.artifact),
++            "physical_model_path": str(self.physical_artifact),
++            "effective_model_args": self.effective_args,
++            "before": {
++                "path": "resident-before.json",
++                **_pin(self.root / "resident-before.json"),
++            },
++            "after": {
++                "path": "resident-after.json",
++                **_pin(self.root / "resident-after.json"),
++            },
++            "persistent_state_unchanged": True,
++            "nonpersistent_buffers_changed": self.before["nonpersistent_buffer_identity"]
++            != self.after["nonpersistent_buffer_identity"],
++            "source_guard": {
++                "before": self.source_before,
++                "after": source_snapshot(self.artifact),
++                "unchanged": True,
++                "checks": self.source_checks,
++                "initial_inventory_matches": True,
++                "final_inventory_matches": True,
++            },
++            "persistent_guard": {
++                "before": self.persistent_before,
++                "after": persistent_snapshot(self.model),
++                "unchanged": True,
++                "checks": self.persistent_checks,
++            },
++            "scoring": {
++                "model_instance_id": self.model_token,
++                "public_operations": self.operations,
++                "model_calls": self.model_calls,
++                "model_generations": self.model_generations,
++                "forward_calls": self.forward_calls,
++                "requests": self.requests,
++                "journal": {
++                    "path": "runtime-calls.jsonl",
++                    **_pin(self.root / "runtime-calls.jsonl"),
++                },
++            },
++            "response_cache": False,
++            "logits_cache": False,
++            "native_files": native_files,
++            "observations": {
++                "before": self.observations_before,
++                "after": _observations(self.lm),
++            },
++            "config_semantics_verified": False,
++            "tokenizer_semantics_verified": False,
++            "numerical_equivalence_verified": False,
++            "runtime_qualified": False,
++            "remote_attestation": False,
++            "packages": {
++                name: importlib.metadata.version(name)
++                for name in ("lm_eval", "torch", "transformers", "safetensors")
++            },
++        }
++        posttrain_runtime.verify_report(self.spec, report, self.root)
++        _write(self.root / "runtime-report.json", report)
++        return report
++
++    def close(self):
++        for handle in self.handles:
++            handle.remove()
++        self.journal.close()
++
++
++def verified_model_class(base, session):
++    class ResidentHFLM(base):
++        def __init__(self, *args, **kwargs):
++            need(not args, "Use explicit native HF model arguments")
++            effective = dict(kwargs, logits_cache=False)
++            # Resolve once before loading so changing path aliases cannot redirect reads.
++            effective["pretrained"] = str(session.physical_artifact)
++            session.check_source()
++            super().__init__(**effective)
++            session.attach(self, effective)
++
++        def _model_call(self, *args, **kwargs):
++            return session.private_call(
++                "_model_call", super()._model_call, *args, **kwargs
++            )
++
++        def _model_generate(self, *args, **kwargs):
++            return session.private_call(
++                "_model_generate", super()._model_generate, *args, **kwargs
++            )
++
++        def loglikelihood(self, requests, *args, **kwargs):
++            return session.score(
++                "loglikelihood", super().loglikelihood, requests, *args, **kwargs
++            )
++
++        def loglikelihood_rolling(self, requests, *args, **kwargs):
++            return session.score(
++                "loglikelihood_rolling",
++                super().loglikelihood_rolling,
++                requests,
++                *args,
++                **kwargs,
++            )
++
++        def generate_until(self, requests, *args, **kwargs):
++            return session.score(
++                "generate_until", super().generate_until, requests, *args, **kwargs
++            )
++
++    return ResidentHFLM
++
++
++@contextmanager
++def _arguments(argv):
++    previous = sys.argv
++    sys.argv = ["oellm.posttrain_hf_runtime", *argv]
++    try:
++        yield
++    finally:
++        sys.argv = previous
++
++
++def run(spec_path, cli_argv):
++    from lm_eval._cli import HarnessCLI
++    from lm_eval.api.registry import register_model
++    from lm_eval.models.huggingface import HFLM
++
++    session = Session(spec_path, cli_argv)
++    try:
++        with _arguments(cli_argv):
++            parser = HarnessCLI()
++            args = parser.parse_args()
++        need(
++            args.command == "run" and args.model == "hf",
++            "Resident worker requires the native HF run command",
++        )
++        for flag in (
++            "config",
++            "use_cache",
++            "cache_requests",
++            "trust_remote_code",
++            "predict_only",
++        ):
++            need(not getattr(args, flag, None), "Resident verification refuses --" + flag)
++        batch = getattr(args, "batch_size", "1")
++        need(
++            str(batch).isdigit() and int(batch) > 0,
++            "Resident verification needs a fixed positive batch_size",
++        )
++        posttrain_runtime.validate_request(
++            {
++                "runtime_verification": posttrain_runtime.POLICY,
++                "backend": "hf",
++                "model": session.spec["model"],
++                "model_args": session.spec["model_args"],
++                "batch_size": int(batch),
++            }
++        )
++        arguments = args.model_args
++        need(
++            isinstance(arguments, dict)
++            and arguments.get("pretrained") == session.spec["model"],
++            "Native HF path differs from the artifact specification",
++        )
++        expected = {"pretrained": session.spec["model"], **session.spec["model_args"]}
++        need(
++            all(arguments.get(key) == value for key, value in expected.items())
++            and not set(arguments) - set(expected) - {"chat_template_args"},
++            "Native model arguments differ",
++        )
++        need(
++            Path(args.output_path).resolve() == session.output.resolve()
++            and args.tasks == [session.spec["task"]]
++            and args.log_samples,
++            "Native task/output/sample logging differs from the runtime specification",
++        )
++        need(
++            json.loads(Path(args.samples).read_bytes())
++            == {session.spec["task"]: session.spec["samples"]},
++            "Native selected document IDs differ from the specification",
++        )
++        for key in ("WORLD_SIZE", "LOCAL_WORLD_SIZE"):
++            need(
++                os.environ.get(key, "1") == "1",
++                "Distributed resident verification is unsupported",
++            )
++        model = verified_model_class(HFLM, session)
++        register_model(ALIAS)(model)
++        args.model = ALIAS
++        parser.execute(args)
++        return session.finish()
++    except BaseException as error:
++        try:
++            _write(
++                session.root / "runtime-failure.json",
++                {
++                    "schema_version": 1,
++                    "status": "failed",
++                    "policy": posttrain_runtime.POLICY,
++                    "attempt_nonce": session.spec["attempt_nonce"],
++                    "spec_sha256": session.spec_pin["sha256"],
++                    "simulation": session.spec["simulation"],
++                    "error_type": type(error).__name__,
++                    "error": str(error),
++                },
++            )
++        except Exception as retention_error:
++            error.add_note("Could not retain runtime failure: " + str(retention_error))
++        raise
++    finally:
++        session.close()
++
++
++def main(argv=None):
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--runtime-spec", required=True, type=Path)
++    parser.add_argument("native_arguments", nargs=argparse.REMAINDER)
++    args = parser.parse_args(argv)
++    need(
++        args.native_arguments and args.native_arguments[0] == "--",
++        "Separate native CLI arguments with --",
++    )
++    run(args.runtime_spec, args.native_arguments[1:])
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/oellm/posttrain_resident.py b/oellm/posttrain_resident.py
+new file mode 100644
+index 0000000..1a35844
+--- /dev/null
++++ b/oellm/posttrain_resident.py
+@@ -0,0 +1,569 @@
++"""Compare registered resident tensors with pinned local safetensors bytes.
++
++This observes one full, dense, single-device module. It never constructs a model
++or imports checkpoint code. Nonpersistent buffers are observed separately from
++checkpoint state; their identity may legitimately change during evaluation.
++"""
++
++import hashlib
++import itertools
++import json
++import math
++import os
++import stat
++import sys
++from contextlib import ExitStack
++from pathlib import Path
++
++from oellm import posttrain_model
++
++
++def _need(condition, message):
++    if not condition:
++        raise ValueError("Resident verification: " + message)
++
++
++def _pairs(pairs):
++    result = {}
++    for key, value in pairs:
++        _need(key not in result, "duplicate JSON key: " + key)
++        result[key] = value
++    return result
++
++
++def _json(path):
++    return json.loads(Path(path).read_bytes(), object_pairs_hook=_pairs)
++
++
++def _registered(model, torch):
++    persistent, nonpersistent = {}, {}
++
++    def visit(module, prefix, ancestors):
++        _need(id(module) not in ancestors, "cyclic module registration is unsupported")
++        _need(
++            not isinstance(
++                module, (torch.nn.DataParallel, torch.nn.parallel.DistributedDataParallel)
++            ),
++            "distributed module wrappers are unsupported",
++        )
++        _need(
++            not getattr(module, "is_quantized", False),
++            "quantized modules are unsupported",
++        )
++        _need(
++            getattr(module, "_hf_hook", None) is None,
++            "offload/dispatch hooks are unsupported",
++        )
++        _need(
++            type(module).get_extra_state is torch.nn.Module.get_extra_state,
++            "custom non-tensor persistent state is unsupported",
++        )
++        for kind, values in (
++            ("parameter", module._parameters),
++            ("buffer", module._buffers),
++        ):
++            for name, tensor in values.items():
++                if tensor is None:
++                    continue
++                full = prefix + name
++                target = (
++                    nonpersistent
++                    if kind == "buffer" and name in module._non_persistent_buffers_set
++                    else persistent
++                )
++                _need(
++                    full not in persistent and full not in nonpersistent,
++                    "duplicate resident name: " + full,
++                )
++                target[full] = (tensor, kind)
++        for name, child in module._modules.items():
++            if child is not None:
++                visit(child, prefix + name + ".", ancestors | {id(module)})
++
++    _need(isinstance(model, torch.nn.Module), "pass the actual resident torch module")
++    visit(model, "", set())
++    _need(persistent, "resident module has no registered persistent tensors")
++    return persistent, nonpersistent
++
++
++def _tensor_token(tensor, torch):
++    _need(
++        type(tensor) in (torch.Tensor, torch.nn.Parameter),
++        "tensor subclasses/distributed tensors are unsupported",
++    )
++    _need(
++        tensor.layout == torch.strided and not tensor.is_quantized,
++        "only dense nonquantized tensors are supported",
++    )
++    _need(
++        tensor.device.type in {"cpu", "cuda"} and not tensor.is_meta,
++        "meta/offloaded/unknown tensor devices are unsupported",
++    )
++    _need(
++        not tensor.is_conj() and not tensor.is_neg(),
++        "unresolved conjugate/negative tensor views are unsupported",
++    )
++    try:
++        version = tensor._version
++    except RuntimeError:
++        version = None  # Inference-created buffers may omit a version counter.
++    return (
++        tensor.untyped_storage()._cdata,
++        tensor.storage_offset(),
++        tuple(tensor.shape),
++        tuple(tensor.stride()),
++        str(tensor.dtype),
++        str(tensor.device),
++        version,
++        id(tensor),
++    )
++
++
++def source_path_guard(artifact_dir):
++    """Snapshot artifact membership, file stamps and every traversed symlink.
++
++    Relative link targets are resolved component by component, including links
++    outside the artifact directory. Ordinary ancestor directory timestamps are
++    excluded so other users may add unrelated files to a shared cache. Callers
++    compare snapshots across loading/scoring; this does not attest the host.
++    """
++    root = Path(artifact_dir).absolute()
++    resolved, links = {}, {}
++
++    def resolve(path, active=frozenset()):
++        if path in resolved:
++            return resolved[path]
++        if path.parent == path:
++            result = path
++        else:
++            parent = resolve(path.parent, active)
++            if path.name == "..":
++                result = parent.parent
++            else:
++                candidate = parent / path.name
++                before = candidate.lstat()
++                if stat.S_ISLNK(before.st_mode):
++                    _need(candidate not in active, "cyclic source symlink")
++                    target = os.readlink(candidate)
++                    result = resolve(candidate.parent / target, active | {candidate})
++                    stamp = list(posttrain_model.stamp(before))
++                    _need(
++                        list(posttrain_model.stamp(candidate.lstat())) == stamp,
++                        "source symlink changed while resolving",
++                    )
++                    record = {"lstat": stamp, "target": target}
++                    key = candidate.as_posix()
++                    _need(
++                        key not in links or links[key] == record,
++                        "source symlink changed while resolving",
++                    )
++                    links[key] = record
++                else:
++                    result = candidate
++        resolved[path] = result
++        return result
++
++    physical_root = resolve(root)
++    _need(physical_root.is_dir(), "source artifact must be a directory")
++    paths = sorted(root.rglob("*"))
++    entries = {}
++    for path in paths:
++        physical = resolve(path)
++        original, target = path.lstat(), path.stat()
++        _need(
++            stat.S_ISREG(target.st_mode) or stat.S_ISDIR(target.st_mode),
++            "source artifact requires regular files and directories",
++        )
++        _need(
++            not (stat.S_ISLNK(original.st_mode) and stat.S_ISDIR(target.st_mode)),
++            "source artifact does not follow directory symlinks",
++        )
++        entries[path.relative_to(root).as_posix()] = {
++            "lstat": list(posttrain_model.stamp(original)),
++            "stat": list(posttrain_model.stamp(target)),
++            "resolved_path": physical.as_posix(),
++        }
++    _need(sorted(root.rglob("*")) == paths, "source membership changed while observing")
++    _need(
++        all(
++            list(posttrain_model.stamp(Path(name).lstat())) == record["lstat"]
++            for name, record in links.items()
++        ),
++        "source symlink changed while observing",
++    )
++    return {
++        "root": list(posttrain_model.stamp(root.lstat())),
++        "root_stat": list(posttrain_model.stamp(root.stat())),
++        "resolved_root": physical_root.as_posix(),
++        "entries": entries,
++        "symlinks": dict(sorted(links.items())),
++    }
++
++
++def _selections(shape, elements):
++    """Yield row-major slices whose materialized tensors fit an element chunk."""
++    if not shape or math.prod(shape) == 0:
++        yield None
++        return
++    axis = 0
++    trailing = math.prod(shape[1:])
++    while trailing > elements:
++        axis += 1
++        trailing //= shape[axis]
++    width = max(1, elements // trailing)
++    for prefix in itertools.product(*(range(size) for size in shape[:axis])):
++        for start in range(0, shape[axis], width):
++            yield (
++                *prefix,
++                slice(start, min(start + width, shape[axis])),
++                *(slice(None) for _ in shape[axis + 1 :]),
++            )
++
++
++def _hash_chunk(hasher, tensor, torch):
++    if tensor.is_floating_point():
++        _need(bool(torch.isfinite(tensor).all().item()), "nonfinite tensor values")
++    chunk = tensor.detach().to(device="cpu").contiguous().reshape(-1)
++    if chunk.stride(0) != 1:
++        # Singleton views may count as contiguous while retaining a larger stride.
++        chunk = chunk.clone(memory_format=torch.contiguous_format)
++    hasher.update(chunk.view(torch.uint8).numpy().tobytes())
++
++
++def _resident_hash(tensor, torch, chunk_bytes):
++    hasher = hashlib.sha256()
++    for selection in _selections(
++        tuple(tensor.shape), max(1, chunk_bytes // tensor.element_size())
++    ):
++        chunk = tensor if selection is None else tensor[selection]
++        _hash_chunk(hasher, chunk, torch)
++    return "sha256:" + hasher.hexdigest()
++
++
++def _checkpoint(handles, files):
++    tensors = {}
++    for filename in sorted(handles):
++        for name in handles[filename].keys():
++            _need(
++                isinstance(name, str) and name and name not in tensors,
++                "duplicate or empty checkpoint tensor name",
++            )
++            tensors[name] = filename
++    _need(tensors, "checkpoint contains no tensors")
++    index_name = "model.safetensors.index.json"
++    if set(handles) == {"model.safetensors"}:
++        _need(index_name not in files, "unsharded weights have a conflicting shard index")
++    else:
++        _need(index_name in files, "sharded safetensors require a complete index")
++    return tensors
++
++
++def verify_resident(
++    model, artifact_dir, expected_artifact, *, dtype, phase, chunk_bytes=8 * 1024 * 1024
++):
++    """Return exact post-cast weight correspondence, or raise ``ValueError``.
++
++    ``expected_artifact`` is an existing ``posttrain_model`` local-files inventory.
++    Float checkpoint values are cast explicitly; integral/bool values keep their
++    dtype. Chunk size controls working slices, never accepted artifact size.
++    ``resident_state_identity`` excludes nonpersistent buffers and the phase.
++    No returned field attests the remote runtime or numerical/model behavior.
++    """
++    import torch
++    from safetensors import safe_open
++
++    _need(
++        sys.byteorder == "little",
++        "canonical tensor hashing requires a little-endian runtime",
++    )
++    _need(
++        dtype in {"float32", "float16", "bfloat16"},
++        "declare float32, float16 or bfloat16 explicitly",
++    )
++    _need(phase in {"before", "after"}, "phase must be before or after")
++    _need(
++        type(chunk_bytes) is int and chunk_bytes > 0,
++        "chunk_bytes must be a positive integer",
++    )
++    _need(
++        isinstance(expected_artifact, dict)
++        and expected_artifact.get("kind") == "local_files",
++        "a pinned local-files artifact is required",
++    )
++    model_identity = posttrain_model.validate(expected_artifact, simulation=False)
++    source_root = Path(artifact_dir).absolute()
++    artifact_tokens = source_path_guard(source_root)
++    root = Path(artifact_tokens["resolved_root"])
++    source_files = {
++        name: Path(record["resolved_path"])
++        for name, record in artifact_tokens["entries"].items()
++    }
++    _need(
++        posttrain_model.inventory(root) == expected_artifact,
++        "artifact changed before resident verification",
++    )
++    config = _json(source_files["config.json"])
++    _need(
++        not config.get("quantization_config"),
++        "quantized checkpoint layouts are unsupported",
++    )
++    _need(
++        not getattr(getattr(model, "config", None), "quantization_config", None),
++        "quantized resident configuration is unsupported",
++    )
++    if torch.distributed.is_available() and torch.distributed.is_initialized():
++        _need(
++            torch.distributed.get_world_size() == 1,
++            "distributed resident state is unsupported",
++        )
++    device_map = getattr(model, "hf_device_map", None)
++    _need(
++        device_map is None or isinstance(device_map, dict) and bool(device_map),
++        "unknown device maps are unsupported",
++    )
++    persistent, nonpersistent = _registered(model, torch)
++    all_tensors = {**persistent, **nonpersistent}
++    tokens = {
++        name: _tensor_token(tensor, torch) for name, (tensor, _) in all_tensors.items()
++    }
++    _need(
++        all(tokens[name][6] is not None for name in persistent),
++        "persistent mutation counters are unavailable",
++    )
++    _need(
++        len({token[5] for token in tokens.values()}) == 1,
++        "multi-device resident layouts are unsupported",
++    )
++    if device_map is not None:
++        observed_device = next(iter(tokens.values()))[5]
++        for value in device_map.values():
++            _need(
++                type(value) is int
++                and value >= 0
++                or isinstance(value, (str, torch.device)),
++                "unknown device-map value",
++            )
++            try:
++                selected = torch.device(f"cuda:{value}" if type(value) is int else value)
++            except (ValueError, RuntimeError, TypeError) as exc:
++                raise ValueError(
++                    "Resident verification: unsupported device-map value"
++                ) from exc
++            selected_name = (
++                "cpu"
++                if selected.type == "cpu"
++                else observed_device
++                if str(selected) == "cuda" and observed_device.startswith("cuda:")
++                else str(selected)
++            )
++            _need(
++                selected.type in {"cpu", "cuda"} and selected_name == observed_device,
++                "offloaded, multi-device or contradictory device map",
++            )
++    supported = {
++        getattr(torch, name)
++        for name in (
++            "bool",
++            "uint8",
++            "int8",
++            "int16",
++            "int32",
++            "int64",
++            "uint16",
++            "uint32",
++            "uint64",
++            "float16",
++            "bfloat16",
++            "float32",
++            "float64",
++        )
++    }
++    _need(
++        all(tensor.dtype in supported for tensor, _ in all_tensors.values()),
++        "unsupported resident tensor dtype",
++    )
++    files = expected_artifact["files"]
++    weights = {name for name in files if name.endswith(".safetensors")}
++    _need(
++        weights and all("/" not in name for name in weights),
++        "only root-level full safetensors exports are supported",
++    )
++    _need(
++        not any(
++            name.startswith("pytorch_model") and name.endswith(".bin") for name in files
++        ),
++        "mixed or pickle checkpoint layouts are unsupported",
++    )
++    floating = {
++        "F16": torch.float16,
++        "BF16": torch.bfloat16,
++        "F32": torch.float32,
++        "F64": torch.float64,
++    }
++    integral = {
++        "BOOL": torch.bool,
++        "U8": torch.uint8,
++        "I8": torch.int8,
++        "I16": torch.int16,
++        "I32": torch.int32,
++        "I64": torch.int64,
++        "U16": torch.uint16,
++        "U32": torch.uint32,
++        "U64": torch.uint64,
++    }
++    target_float = getattr(torch, dtype)
++    groups = {}
++    for name in sorted(persistent):
++        groups.setdefault(tokens[name][:6], []).append(name)
++    alias_groups = [names for names in groups.values() if len(names) > 1]
++    records = {}
++    with ExitStack() as stack:
++        handles = {
++            name: stack.enter_context(
++                safe_open(source_files[name], framework="pt", device="cpu")
++            )
++            for name in sorted(weights)
++        }
++        checkpoint = _checkpoint(handles, files)
++        if "model.safetensors.index.json" in files:
++            index = _json(source_files["model.safetensors.index.json"])
++            _need(
++                isinstance(index.get("weight_map"), dict)
++                and index["weight_map"] == checkpoint,
++                "shard index must map every tensor to its actual shard, without missing or extra entries",
++            )
++        _need(
++            not set(checkpoint) - set(persistent),
++            "checkpoint contains extra tensors absent from resident state: "
++            + ", ".join(sorted(set(checkpoint) - set(persistent))),
++        )
++        for name in sorted(persistent):
++            tensor, role = persistent[name]
++            peers = groups[tokens[name][:6]]
++            available = sorted(set(peers) & set(checkpoint))
++            _need(
++                available,
++                "missing checkpoint tensor without an actual resident storage alias: "
++                + name,
++            )
++            source = name if name in checkpoint else available[0]
++            handle = handles[checkpoint[source]]
++            reference = handle.get_slice(source)
++            source_code, shape = reference.get_dtype(), tuple(reference.get_shape())
++            _need(
++                source_code in floating or source_code in integral,
++                "unsupported checkpoint dtype: " + source_code,
++            )
++            source_dtype = (floating | integral)[source_code]
++            target_dtype = target_float if source_code in floating else source_dtype
++            _need(tuple(tensor.shape) == shape, "resident shape differs for " + name)
++            _need(
++                tensor.dtype == target_dtype,
++                "resident dtype differs from explicit cast policy for " + name,
++            )
++            expected_hash, resident_hash = hashlib.sha256(), hashlib.sha256()
++            element_size = max(
++                torch.empty((), dtype=source_dtype).element_size(), tensor.element_size()
++            )
++            for selection in _selections(shape, max(1, chunk_bytes // element_size)):
++                expected = (
++                    handle.get_tensor(source)
++                    if selection is None
++                    else reference[selection]
++                )
++                actual = tensor if selection is None else tensor[selection]
++                if expected.is_floating_point():
++                    _need(
++                        bool(torch.isfinite(expected).all().item()),
++                        "nonfinite checkpoint tensor: " + source,
++                    )
++                    expected = expected.to(dtype=target_dtype)
++                _hash_chunk(expected_hash, expected, torch)
++                _hash_chunk(resident_hash, actual, torch)
++            expected_digest, resident_digest = (
++                "sha256:" + expected_hash.hexdigest(),
++                "sha256:" + resident_hash.hexdigest(),
++            )
++            _need(
++                expected_digest == resident_digest,
++                "resident tensor differs from checkpoint after declared cast: " + name,
++            )
++            records[name] = {
++                "role": role,
++                "source_name": source,
++                "shape": list(shape),
++                "artifact_dtype": str(source_dtype).removeprefix("torch."),
++                "dtype": str(tensor.dtype).removeprefix("torch."),
++                "artifact_cast_sha256": expected_digest,
++                "resident_sha256": resident_digest,
++                "finite": True,
++                "artifact_compared": True,
++                "mutation_version": tokens[name][6],
++                "storage_identity": posttrain_model.digest(
++                    (*tokens[name][:6], tokens[name][7])
++                ),
++            }
++    observations = {
++        name: {
++            "shape": list(tensor.shape),
++            "dtype": str(tensor.dtype).removeprefix("torch."),
++            "resident_sha256": _resident_hash(tensor, torch, chunk_bytes),
++            "finite": True,
++            "artifact_compared": False,
++        }
++        for name, (tensor, _) in sorted(nonpersistent.items())
++    }
++    final_persistent, final_nonpersistent = _registered(model, torch)
++    final = {**final_persistent, **final_nonpersistent}
++    _need(
++        set(final_persistent) == set(persistent)
++        and set(final_nonpersistent) == set(nonpersistent)
++        and {name: _tensor_token(tensor, torch) for name, (tensor, _) in final.items()}
++        == tokens,
++        "resident registration, storage or mutation counters changed during verification",
++    )
++    _need(
++        posttrain_model.inventory(root) == expected_artifact,
++        "artifact changed during resident verification",
++    )
++    _need(
++        source_path_guard(source_root) == artifact_tokens,
++        "artifact listing or file stamps changed during resident verification",
++    )
++    state = {
++        "tensors": {
++            name: {
++                key: row[key]
++                for key in ("role", "source_name", "shape", "dtype", "resident_sha256")
++            }
++            for name, row in records.items()
++        },
++        "alias_groups": alias_groups,
++    }
++    return {
++        "schema_version": 1,
++        "kind": "hf_resident_state",
++        "status": "matched",
++        "phase": phase,
++        "model_identity": model_identity,
++        "effective_dtype": dtype,
++        "resident_state_identity": posttrain_model.digest(state),
++        "tensors": records,
++        "alias_groups": alias_groups,
++        "nonpersistent_buffers": observations,
++        "nonpersistent_buffer_identity": posttrain_model.digest(observations),
++        "coverage": {
++            "artifact_tensors": len(checkpoint),
++            "persistent_tensors": len(persistent),
++            "parameters": sum(role == "parameter" for _, role in persistent.values()),
++            "persistent_buffers": sum(
++                role == "buffer" for _, role in persistent.values()
++            ),
++            "nonpersistent_buffers": len(nonpersistent),
++            "omitted_tied_aliases": len(set(persistent) - set(checkpoint)),
++        },
++        "artifact_verified_before_and_after": True,
++        "scope": "registered_resident_state_matches_pinned_safetensors_after_explicit_float_cast",
++        "remote_attestation": False,
++        "scientific_parity": False,
++    }
+diff --git a/oellm/posttrain_retention.py b/oellm/posttrain_retention.py
+index ecde7ac..ed427b9 100644
+--- a/oellm/posttrain_retention.py
++++ b/oellm/posttrain_retention.py
+@@ -132,6 +132,7 @@ def bind(
+     seed=464,
+     simulation=False,
+     timeout_seconds=3600,
++    runtime_verification=None,
+ ):
+     """Bind portable retained inputs to a site without changing scientific bytes."""
+     routes._need(
+@@ -166,6 +167,9 @@ def bind(
+         "seed": seed,
+         "timeout_seconds": timeout_seconds,
+         "jobs": [],
++        **(
++            {"runtime_verification": runtime_verification} if runtime_verification else {}
++        ),
+     }
+     for name, spec in manifest["tasks"].items():
+         directory = source / name
+@@ -241,6 +245,11 @@ def main(argv=None):
+         bind_parser.add_argument("--subset-items", type=int, default=16)
+         bind_parser.add_argument("--seed", type=int, default=464)
+         bind_parser.add_argument("--simulation", action="store_true")
++        bind_parser.add_argument(
++            "--runtime-verification",
++            choices=["hf-resident-v1"],
++            help="Observe the selected checkpoint's resident HF weights during scoring.",
++        )
+         bind_parser.add_argument(
+             "--timeout-seconds",
+             type=float,
+diff --git a/oellm/posttrain_routes.py b/oellm/posttrain_routes.py
+index 261db2b..aded857 100644
+--- a/oellm/posttrain_routes.py
++++ b/oellm/posttrain_routes.py
+@@ -17,11 +17,12 @@ import os
+ import re
+ import subprocess
+ import sys
++import uuid
+ from pathlib import Path
+ 
+ import yaml
+ 
+-from oellm import posttrain_model
++from oellm import posttrain_model, posttrain_runtime
+ 
+ 
+ class _TaskLoader(yaml.SafeLoader):
+@@ -225,6 +226,7 @@ def validate_request(request):
+         _need(isinstance(request.get(field), str) and request[field], f"Missing {field}")
+     _need(type(request.get("simulation")) is bool, "simulation must be explicit")
+     _need(request.get("backend", "hf") in {"hf", "vllm"}, "Use hf or vllm")
++    posttrain_runtime.validate_request(request)
+     _need(request.get("jobs") and isinstance(request["jobs"], list), "No native jobs")
+     names = set()
+     for job in request["jobs"]:
+@@ -268,8 +270,10 @@ def validate_request(request):
+             _need(
+                 isinstance(definition, dict)
+                 and job["task"] not in (definition.get("task"), definition.get("group"))
+-                and job["task"] not in (
+-                    [definition["tag"]] if isinstance(definition.get("tag"), str)
++                and job["task"]
++                not in (
++                    [definition["tag"]]
++                    if isinstance(definition.get("tag"), str)
+                     else definition.get("tag") or []
+                 ),
+                 "Ambiguous native task directory; use unique task, group and tag names",
+@@ -331,6 +335,11 @@ def validate_request(request):
+             )
+             ids.add(doc_id)
+             keys.add(key)
++        _need(
++            [sample["doc_id"] for sample in samples] == sorted(ids),
++            "Native sample IDs must be in increasing source order; lm-eval labels "
++            "unsorted selections incorrectly. Prepare a fresh request instead of reordering retained evidence.",
++        )
+         _need(
+             job["mode"] == "base" or isinstance(job.get("chat_template_args"), dict),
+             "Chat modes need explicit native chat_template_args",
+@@ -445,6 +454,11 @@ def protocol_identity(request):
+                 if key != "pretrained"
+             },
+             "seed": request.get("seed", 42),
++            **(
++                {"runtime_verification": request["runtime_verification"]}
++                if request.get("runtime_verification")
++                else {}
++            ),
+             "jobs": sorted(jobs, key=lambda job: job["benchmark"]),
+         }
+     )
+@@ -472,6 +486,7 @@ def run(request, output, *, python=sys.executable, runner=subprocess.run):
+     output.mkdir(parents=True, exist_ok=False)
+     _write(output / "request.json", request)
+     _write(output / "model-artifact.json", model_evidence)
++    runtime_nonce = uuid.uuid4().hex if request.get("runtime_verification") else None
+     attempts = []
+     for index, job in enumerate(request["jobs"]):
+         root = output / f"job-{index:03d}"
+@@ -479,6 +494,29 @@ def run(request, output, *, python=sys.executable, runner=subprocess.run):
+         samples = root / "samples.json"
+         _write(samples, {job["task"]: [s["doc_id"] for s in job["samples"]]})
+         argv = command(request, job, samples, root / "outputs", python)
++        if runtime_nonce is not None:
++            spec = posttrain_runtime.specification(
++                request,
++                job,
++                request_id=identity(request),
++                job_id=identity(job),
++                nonce=runtime_nonce,
++                model_evidence=model_evidence,
++                model_artifact_sha256=file_identity(output / "model-artifact.json"),
++                cli_argv=argv[3:],
++                output_directory=root / "outputs",
++            )
++            _write(root / "runtime-spec.json", spec)
++            runtime_spec_pin = posttrain_runtime.file_pin(root / "runtime-spec.json")
++            argv = [
++                str(python),
++                "-m",
++                "oellm.posttrain_hf_runtime",
++                "--runtime-spec",
++                str(root / "runtime-spec.json"),
++                "--",
++                *argv[3:],
++            ]
+         _write(root / "command.json", argv)
+         with (
+             (root / "stdout.log").open("wb") as stdout,
+@@ -497,6 +535,17 @@ def run(request, output, *, python=sys.executable, runner=subprocess.run):
+             except (OSError, subprocess.TimeoutExpired) as exc:
+                 status = {"exit_code": None, "error": str(exc)}
+         status.update(benchmark=job["benchmark"], directory=root.name)
++        if runtime_nonce is not None:
++            _need(
++                posttrain_runtime.file_pin(root / "runtime-spec.json")
++                == runtime_spec_pin,
++                "Runtime specification changed during native evaluation",
++            )
++            status["runtime_spec"] = runtime_spec_pin
++            report_path = root / "runtime-report.json"
++            status["runtime_report"] = (
++                posttrain_runtime.file_pin(report_path) if report_path.exists() else None
++            )
+         _write(root / "process.json", status)
+         attempts.append(status)
+     _need(
+@@ -511,6 +560,11 @@ def run(request, output, *, python=sys.executable, runner=subprocess.run):
+             "model_evidence": model_evidence,
+             "model_artifact_sha256": file_identity(output / "model-artifact.json"),
+             "simulation": request["simulation"],
++            **(
++                {"runtime_nonce": runtime_nonce, "runtime_root": str(output)}
++                if runtime_nonce is not None
++                else {}
++            ),
+             "jobs": attempts,
+         },
+     )
+@@ -596,7 +650,7 @@ def normalize(output):
+         model_evidence, simulation=request["simulation"]
+     )
+     _need(len(attempt["jobs"]) == len(request["jobs"]), "Attempt job population differs")
+-    benchmarks, files = {}, {}
++    benchmarks, files, runtime_jobs = {}, {}, []
+     for index, job in enumerate(request["jobs"]):
+         root = output / f"job-{index:03d}"
+         status = _json(root / "process.json")
+@@ -646,6 +700,110 @@ def normalize(output):
+             "metric_unit": job.get("metric_unit", "unknown"),
+             "process_succeeded": status["exit_code"] == 0 and status["error"] is None,
+         }
++        if request.get("runtime_verification"):
++            _need(
++                isinstance(attempt.get("runtime_root"), str)
++                and Path(attempt["runtime_root"]).is_absolute(),
++                "Missing original runtime attempt root",
++            )
++            original = Path(attempt["runtime_root"]) / root.name
++            _need(
++                _json(root / "samples.json")
++                == {job["task"]: [sample["doc_id"] for sample in job["samples"]]},
++                "Native sample selection changed after execution",
++            )
++            recorded_command = _json(root / "command.json")
++            _need(
++                isinstance(recorded_command, list)
++                and recorded_command
++                and isinstance(recorded_command[0], str),
++                "Invalid runtime command",
++            )
++            native_argv = command(
++                request,
++                job,
++                original / "samples.json",
++                original / "outputs",
++                recorded_command[0],
++            )
++            expected_spec = posttrain_runtime.specification(
++                request,
++                job,
++                request_id=identity(request),
++                job_id=identity(job),
++                nonce=attempt.get("runtime_nonce"),
++                model_evidence=model_evidence,
++                model_artifact_sha256=attempt["model_artifact_sha256"],
++                cli_argv=native_argv[3:],
++                output_directory=original / "outputs",
++            )
++            _need(
++                posttrain_runtime.read_pinned(
++                    root / "runtime-spec.json", status.get("runtime_spec")
++                )
++                == expected_spec,
++                "Runtime specification differs from native request",
++            )
++            _need(
++                recorded_command
++                == [
++                    recorded_command[0],
++                    "-m",
++                    "oellm.posttrain_hf_runtime",
++                    "--runtime-spec",
++                    str(original / "runtime-spec.json"),
++                    "--",
++                    *native_argv[3:],
++                ],
++                "Runtime command differs from specification",
++            )
++            if benchmarks[job["benchmark"]]["process_succeeded"]:
++                observed = posttrain_runtime.read_pinned(
++                    root / "runtime-report.json", status.get("runtime_report")
++                )
++                observation = posttrain_runtime.verify_report(
++                    expected_spec, observed, root
++                )
++                _need(
++                    benchmarks[job["benchmark"]]["infra_loss_rate"] == 0,
++                    "Verified native scoring is missing requested samples",
++                )
++                runtime_jobs.append(
++                    {
++                        "benchmark": job["benchmark"],
++                        **observation,
++                        "report": status["runtime_report"],
++                    }
++                )
++            else:
++                runtime_jobs.append(
++                    {
++                        "benchmark": job["benchmark"],
++                        "weights_observed": False,
++                        "reason": "native_process_failed",
++                    }
++                )
++    if request.get("runtime_verification"):
++        all_observed = bool(runtime_jobs) and all(
++            job["weights_observed"] for job in runtime_jobs
++        )
++        model_fields["runtime_model_verified"] = (
++            all_observed and not request["simulation"]
++        )
++        model_fields["runtime_evidence"] = {
++            "policy": request["runtime_verification"],
++            "status": (
++                "verified_simulated_fixture" if request["simulation"] else "verified"
++            )
++            if all_observed
++            else "incomplete",
++            "jobs": runtime_jobs,
++            "scope": "Checkpoint-backed resident weights after declared cast; native scoring joins.",
++            "config_semantics_verified": False,
++            "tokenizer_semantics_verified": False,
++            "numerical_equivalence_verified": False,
++            "runtime_qualified": False,
++        }
+     return {
+         "schema_version": 1,
+         "candidate": request["candidate"],
+diff --git a/oellm/posttrain_runtime.py b/oellm/posttrain_runtime.py
+new file mode 100644
+index 0000000..109d591
+--- /dev/null
++++ b/oellm/posttrain_runtime.py
+@@ -0,0 +1,650 @@
++"""Retained evidence checks for the opt-in native HF scoring observation.
++
++This module reads receipts without importing Torch or loading model weights.
++Native observations establish retained claims consistency, not remote attestation.
++"""
++
++import hashlib
++import json
++import re
++from pathlib import Path
++
++from oellm import posttrain_model
++
++POLICY = "hf-resident-v1"
++
++
++def need(condition, message):
++    if not condition:
++        raise ValueError(message)
++
++
++def validate_request(request):
++    policy = request.get("runtime_verification")
++    need(policy in (None, POLICY), "Unsupported runtime_verification policy")
++    if policy is None:
++        return False
++    need(request.get("backend", "hf") == "hf", "Resident verification requires HF")
++    need(
++        Path(request["model"]).is_absolute(),
++        "Resident verification needs an absolute model path",
++    )
++    arguments = request.get("model_args", {})
++    need(isinstance(arguments, dict), "model_args must be an object")
++    need(
++        arguments.get("dtype") in {"float32", "float16", "bfloat16"},
++        "Resident verification requires an explicit float32, float16 or bfloat16 dtype",
++    )
++    allowed = {
++        "dtype",
++        "max_length",
++        "device",
++        "batch_size",
++        "max_batch_size",
++        "parallelize",
++        "trust_remote_code",
++        "add_bos_token",
++    }
++    need(not set(arguments) - allowed, "Unsupported resident-verification model_args")
++    for flag in ("parallelize", "trust_remote_code"):
++        need(arguments.get(flag, False) is False, f"Resident verification refuses {flag}")
++    need(
++        type(request.get("batch_size", 1)) is int and request.get("batch_size", 1) > 0,
++        "Resident verification requires a fixed positive batch_size",
++    )
++    need("batch_size" not in arguments, "Put batch_size on the request, not model_args")
++    return True
++
++
++def file_pin(path):
++    path = Path(path)
++    need(path.is_file() and not path.is_symlink(), "Runtime evidence needs regular files")
++    with path.open("rb") as stream:
++        digest = hashlib.file_digest(stream, "sha256").hexdigest()
++    return {"sha256": "sha256:" + digest, "bytes": path.stat().st_size}
++
++
++def read_pinned(path, expected):
++    path = Path(path)
++    need(path.is_file() and not path.is_symlink(), "Runtime evidence needs regular files")
++    raw = path.read_bytes()
++    need(
++        expected
++        == {"sha256": "sha256:" + hashlib.sha256(raw).hexdigest(), "bytes": len(raw)},
++        f"Runtime evidence changed: {path.name}",
++    )
++    return json.loads(raw)
++
++
++def specification(
++    request,
++    job,
++    *,
++    request_id,
++    job_id,
++    nonce,
++    model_evidence,
++    model_artifact_sha256,
++    cli_argv,
++    output_directory,
++):
++    need(
++        isinstance(nonce, str) and re.fullmatch(r"[0-9a-f]{32}", nonce) is not None,
++        "Invalid runtime attempt nonce",
++    )
++    posttrain_model.validate(model_evidence, simulation=request["simulation"])
++    need(
++        model_evidence["kind"] == "local_files",
++        "Resident verification needs local weights",
++    )
++    return {
++        "schema_version": 1,
++        "policy": POLICY,
++        "request_id": request_id,
++        "job_id": job_id,
++        "attempt_nonce": nonce,
++        "simulation": request["simulation"],
++        "model": request["model"],
++        "model_evidence": model_evidence,
++        "model_artifact_sha256": model_artifact_sha256,
++        "model_args": request.get("model_args", {}),
++        "cli_argv": cli_argv,
++        "output_directory": str(output_directory),
++        "task": job["task"],
++        "samples": [sample["doc_id"] for sample in job["samples"]],
++    }
++
++
++def canonical_response(kind, value):
++    """Native JSON may encode likelihood scalars and greedy flags as strings."""
++    import math
++
++    if kind == "generate_until":
++        need(isinstance(value, str), "Generation response must be text")
++        return value
++    if kind == "loglikelihood":
++        need(
++            isinstance(value, (list, tuple)) and len(value) == 2,
++            "Likelihood response must be a score/greedy pair",
++        )
++        score, greedy = value
++        need(
++            type(greedy) is bool or greedy in ("True", "False"),
++            "Invalid native greedy flag",
++        )
++        greedy = greedy if type(greedy) is bool else greedy == "True"
++    else:
++        need(kind == "loglikelihood_rolling", "Unsupported native scoring method")
++        score, greedy = value, None
++    need(type(score) in (int, float, str), "Invalid likelihood scalar")
++    try:
++        number = float(score)
++    except (ValueError, OverflowError) as exc:
++        raise ValueError("Invalid likelihood scalar") from exc
++    need(math.isfinite(number), "Nonfinite likelihood scalar")
++    return [number, greedy] if kind == "loglikelihood" else number
++
++
++def _integer(value, *, minimum=0):
++    return type(value) is int and value >= minimum
++
++
++def _output_files(root):
++    files = {}
++    need(root.is_dir() and not root.is_symlink(), "Native output directory is missing")
++    for path in sorted(root.rglob("*")):
++        need(not path.is_symlink(), "Native output symlinks are unsupported")
++        if path.is_dir():
++            continue
++        files[path.relative_to(root).as_posix()] = file_pin(path)
++    need(files, "Native evaluation saved no outputs")
++    return files
++
++
++def _arguments(value, count):
++    if isinstance(value, dict):
++        need(
++            set(value) == {f"gen_args_{i}" for i in range(count)},
++            "Native request argument indices are incomplete",
++        )
++        ordered = [value[f"gen_args_{i}"] for i in range(count)]
++    else:
++        need(
++            isinstance(value, list) and len(value) == count,
++            "Native request argument count differs",
++        )
++        ordered = value
++    result = []
++    for arguments in ordered:
++        if isinstance(arguments, dict):
++            need(
++                set(arguments) == {f"arg_{i}" for i in range(len(arguments))},
++                "Native request argument positions are incomplete",
++            )
++            arguments = [arguments[f"arg_{i}"] for i in range(len(arguments))]
++        need(isinstance(arguments, list), "Native request arguments must be a list")
++        result.append(arguments)
++    return result
++
++
++def verify_scoring(spec, report, job_directory):
++    """Join observed native requests to every saved raw response, including repeats.
++
++    The worker calls this before publishing success. Offline normalization calls
++    it again from retained bytes. It never recreates prompts or scores.
++    """
++    from collections import Counter, defaultdict
++
++    root = Path(job_directory)
++    output = root / "outputs"
++    need(
++        report.get("output_directory") == spec["output_directory"],
++        "Runtime output binding differs",
++    )
++    need(
++        report.get("native_files") == _output_files(output),
++        "Native output membership or bytes changed",
++    )
++    scoring = report.get("scoring")
++    need(isinstance(scoring, dict), "Missing native scoring observation")
++    for key in ("public_operations", "forward_calls", "requests"):
++        need(_integer(scoring.get(key), minimum=1), f"Invalid scoring {key}")
++    for key in ("model_calls", "model_generations"):
++        need(_integer(scoring.get(key)), f"Invalid scoring {key}")
++    private_total = scoring["model_calls"] + scoring["model_generations"]
++    need(private_total > 0, "No native model calls were observed")
++    instance = scoring.get("model_instance_id")
++    need(isinstance(instance, str) and instance, "Missing scoring model instance")
++    journal = scoring.get("journal")
++    need(
++        isinstance(journal, dict) and journal.get("path") == "runtime-calls.jsonl",
++        "Unexpected scoring journal path",
++    )
++    journal_path = root / "runtime-calls.jsonl"
++    journal_pin = {key: journal.get(key) for key in ("sha256", "bytes")}
++    need(file_pin(journal_path) == journal_pin, "Scoring journal changed")
++    samples = spec["samples"]
++    need(
++        isinstance(samples, list)
++        and samples
++        and all(_integer(i) for i in samples)
++        and len(set(samples)) == len(samples),
++        "Invalid selected native documents",
++    )
++    observed, operations = Counter(), {}
++    indices, repeats, kinds = defaultdict(set), defaultdict(list), {}
++    with journal_path.open() as stream:
++        for line in stream:
++            need(bool(line.strip()), "Empty scoring journal row")
++            row = json.loads(line)
++            need(isinstance(row, dict), "Scoring journal row must be an object")
++            for key in (
++                "operation_id",
++                "doc_id",
++                "selected_position",
++                "request_idx",
++                "repeat_ordinal",
++                "private_call_start",
++                "private_call_end",
++                "forward_start",
++                "forward_end",
++            ):
++                need(_integer(row.get(key)), f"Invalid scoring journal {key}")
++            position = row["selected_position"]
++            need(
++                position < len(samples) and samples[position] == row["doc_id"],
++                "Scoring document position does not match the selected source ID",
++            )
++            need(
++                row.get("task") == spec["task"]
++                and row.get("model_instance_id") == instance,
++                "Scoring task or model instance differs",
++            )
++            kind = row.get("request_type")
++            args = row.get("arguments")
++            need(isinstance(args, list), "Observed native arguments must be a list")
++            response = canonical_response(kind, row.get("response"))
++            args_hash, response_hash = (
++                posttrain_model.digest(args),
++                posttrain_model.digest(response),
++            )
++            need(
++                row.get("arguments_sha256") == args_hash
++                and row.get("response_sha256") == response_hash,
++                "Observed scoring argument/response digest differs",
++            )
++            interval = (
++                kind,
++                row["private_call_start"],
++                row["private_call_end"],
++                row["forward_start"],
++                row["forward_end"],
++            )
++            need(
++                interval[1] < interval[2] <= private_total
++                and interval[3] < interval[4] <= scoring["forward_calls"],
++                "Scoring operation lacks a bounded model call and successful forward",
++            )
++            operation = row["operation_id"]
++            need(
++                operation not in operations or operations[operation] == interval,
++                "One scoring operation has conflicting intervals",
++            )
++            operations[operation] = interval
++            doc, idx, repeat = row["doc_id"], row["request_idx"], row["repeat_ordinal"]
++            need(
++                (doc, idx) not in kinds or kinds[doc, idx] == kind,
++                "One request has conflicting scoring methods",
++            )
++            kinds[doc, idx] = kind
++            indices[doc].add(idx)
++            repeats[doc, idx].append(repeat)
++            observed[kind, doc, idx, repeat, args_hash, response_hash] += 1
++    need(sum(observed.values()) == scoring["requests"], "Scoring request count differs")
++    need(
++        set(operations) == set(range(scoring["public_operations"])),
++        "Scoring operation population is incomplete",
++    )
++    previous_private, previous_forward = 0, 0
++    for operation in range(scoring["public_operations"]):
++        _, start, end, forward_start, forward_end = operations[operation]
++        need(
++            start >= previous_private and forward_start >= previous_forward,
++            "Scoring operations overlap or run backwards",
++        )
++        previous_private, previous_forward = end, forward_end
++    need(set(indices) == set(samples), "Scoring document population differs")
++    for values in indices.values():
++        need(
++            values == set(range(len(values))),
++            "Sparse native request indices are unsupported",
++        )
++    for values in repeats.values():
++        need(
++            sorted(values) == list(range(len(values))),
++            "Scoring repeats are missing or duplicated",
++        )
++
++    retained, seen = Counter(), set()
++    for path in sorted(output.rglob("samples_*.jsonl")):
++        with path.open() as stream:
++            for line in stream:
++                if not line.strip():
++                    continue
++                row = json.loads(line)
++                doc = row.get("doc_id")
++                need(
++                    _integer(doc) and doc in indices and doc not in seen,
++                    "Native sample population differs from scoring observations",
++                )
++                seen.add(doc)
++                responses = row.get("resps")
++                need(
++                    isinstance(responses, list) and len(responses) == len(indices[doc]),
++                    "Native sample response count differs",
++                )
++                arguments = _arguments(row.get("arguments"), len(responses))
++                for idx, (args, values) in enumerate(
++                    zip(arguments, responses, strict=True)
++                ):
++                    need(
++                        isinstance(values, list) and values,
++                        "Missing native response repeats",
++                    )
++                    for repeat, value in enumerate(values):
++                        kind = kinds[doc, idx]
++                        retained[
++                            kind,
++                            doc,
++                            idx,
++                            repeat,
++                            posttrain_model.digest(args),
++                            posttrain_model.digest(canonical_response(kind, value)),
++                        ] += 1
++    need(
++        seen == set(samples) and retained == observed,
++        "Native samples differ from observed scoring requests/responses",
++    )
++    need(
++        file_pin(journal_path) == journal_pin
++        and report["native_files"] == _output_files(output),
++        "Native scoring evidence changed while checking",
++    )
++    return {
++        "requests": scoring["requests"],
++        "documents": len(seen),
++        "public_operations": scoring["public_operations"],
++        "journal_sha256": journal_pin["sha256"],
++    }
++
++
++def _observation(root, report, spec, phase):
++    entry = report.get(phase)
++    filename = f"resident-{phase}.json"
++    need(
++        isinstance(entry, dict) and entry.get("path") == filename,
++        "Missing resident phase observation",
++    )
++    observed = read_pinned(
++        root / filename, {key: entry.get(key) for key in ("sha256", "bytes")}
++    )
++    need(
++        observed.get("schema_version") == 1
++        and observed.get("kind") == "hf_resident_state"
++        and observed.get("status") == "matched"
++        and observed.get("phase") == phase,
++        "Unsupported resident state observation",
++    )
++    need(
++        observed.get("model_identity") == spec["model_evidence"]["identity"]
++        and observed.get("effective_dtype") == spec["model_args"]["dtype"],
++        "Resident observation model or dtype differs",
++    )
++    need(
++        observed.get("artifact_verified_before_and_after") is True
++        and observed.get("remote_attestation") is False
++        and observed.get("scientific_parity") is False,
++        "Resident observation overclaims or lacks artifact checks",
++    )
++    rows, aliases = observed.get("tensors"), observed.get("alias_groups")
++    need(
++        isinstance(rows, dict) and rows and isinstance(aliases, list),
++        "Missing complete resident tensor population",
++    )
++    peers = {}
++    for group in aliases:
++        need(
++            isinstance(group, list)
++            and len(group) > 1
++            and all(
++                isinstance(name, str) and name in rows and name not in peers
++                for name in group
++            )
++            and len(set(group)) == len(group),
++            "Invalid resident alias group",
++        )
++        for name in group:
++            peers[name] = group
++    state_rows, sources = {}, set()
++    for name, row in rows.items():
++        need(
++            isinstance(name, str) and name and isinstance(row, dict),
++            "Invalid resident tensor row",
++        )
++        need(
++            row.get("role") in {"parameter", "buffer"}
++            and row.get("finite") is True
++            and row.get("artifact_compared") is True,
++            "Incomplete resident tensor comparison",
++        )
++        shape = row.get("shape")
++        need(
++            isinstance(shape, list) and all(_integer(n) for n in shape),
++            "Invalid tensor shape",
++        )
++        source = row.get("source_name")
++        need(
++            source in rows and (source == name or source in peers.get(name, [])),
++            "Tensor lacks a supported checkpoint source or tied alias",
++        )
++        sources.add(source)
++        for key in ("resident_sha256", "artifact_cast_sha256", "storage_identity"):
++            posttrain_model.valid_identity(row.get(key))
++        need(
++            row["resident_sha256"] == row["artifact_cast_sha256"],
++            "Resident tensor did not match",
++        )
++        need(_integer(row.get("mutation_version")), "Missing persistent mutation counter")
++        artifact_dtype = row.get("artifact_dtype")
++        integral = {
++            "bool",
++            "uint8",
++            "int8",
++            "int16",
++            "int32",
++            "int64",
++            "uint16",
++            "uint32",
++            "uint64",
++        }
++        floating = {"float16", "bfloat16", "float32", "float64"}
++        need(artifact_dtype in integral | floating, "Unsupported artifact dtype")
++        need(
++            row.get("dtype")
++            == (
++                spec["model_args"]["dtype"]
++                if artifact_dtype in floating
++                else artifact_dtype
++            ),
++            "Resident dtype violates the declared cast",
++        )
++        state_rows[name] = {
++            key: row[key]
++            for key in ("role", "source_name", "shape", "dtype", "resident_sha256")
++        }
++    need(
++        observed.get("resident_state_identity")
++        == posttrain_model.digest({"tensors": state_rows, "alias_groups": aliases}),
++        "Resident state identity differs",
++    )
++    derived = observed.get("nonpersistent_buffers")
++    need(
++        isinstance(derived, dict) and not set(derived) & set(rows),
++        "Invalid derived-buffer population",
++    )
++    for row in derived.values():
++        need(
++            isinstance(row, dict)
++            and row.get("artifact_compared") is False
++            and row.get("finite") is True,
++            "Derived buffers cannot be artifact-qualified",
++        )
++        posttrain_model.valid_identity(row.get("resident_sha256"))
++    need(
++        observed.get("nonpersistent_buffer_identity") == posttrain_model.digest(derived),
++        "Derived-buffer observation identity differs",
++    )
++    expected_coverage = {
++        "artifact_tensors": len(sources),
++        "persistent_tensors": len(rows),
++        "parameters": sum(row["role"] == "parameter" for row in rows.values()),
++        "persistent_buffers": sum(row["role"] == "buffer" for row in rows.values()),
++        "nonpersistent_buffers": len(derived),
++        "omitted_tied_aliases": len(rows) - len(sources),
++    }
++    need(
++        observed.get("coverage") == expected_coverage, "Resident tensor coverage differs"
++    )
++    return observed
++
++
++def verify_report(spec, report, root):
++    """Check native retained claims; the actual observation is owned by the worker."""
++    root = Path(root)
++    need(
++        report.get("schema_version") == 1
++        and report.get("kind") == "hf_resident_runtime"
++        and report.get("status") == "verified"
++        and report.get("policy") == POLICY,
++        "Unsupported native runtime report",
++    )
++    need(
++        report.get("comparison_scope")
++        == "checkpoint_backed_resident_weights_after_declared_cast",
++        "Unknown resident verification scope",
++    )
++    for name in (
++        "request_id",
++        "job_id",
++        "attempt_nonce",
++        "simulation",
++        "model_artifact_sha256",
++        "output_directory",
++        "task",
++    ):
++        need(report.get(name) == spec[name], f"Native runtime {name} differs")
++    need(type(report.get("simulation")) is bool, "Runtime simulation must be explicit")
++    need(
++        report.get("spec_sha256") == file_pin(root / "runtime-spec.json")["sha256"]
++        and report.get("model_identity") == spec["model_evidence"]["identity"],
++        "Native runtime specification or artifact identity differs",
++    )
++    for flag in (
++        "response_cache",
++        "logits_cache",
++        "config_semantics_verified",
++        "tokenizer_semantics_verified",
++        "numerical_equivalence_verified",
++        "runtime_qualified",
++        "remote_attestation",
++    ):
++        need(report.get(flag) is False, f"Unsupported runtime claim: {flag}")
++    need(
++        report.get("persistent_state_unchanged") is True,
++        "Persistent state changed during scoring",
++    )
++    effective = report.get("effective_model_args")
++    need(
++        isinstance(effective, dict) and effective.get("logits_cache") is False,
++        "Fresh-scoring cache policy was not retained",
++    )
++    for name, value in spec["model_args"].items():
++        need(
++            effective.get(name) == value, f"Effective native {name} differs from request"
++        )
++    before, after = [
++        _observation(root, report, spec, phase) for phase in ("before", "after")
++    ]
++    need(
++        before["resident_state_identity"] == after["resident_state_identity"],
++        "Checkpoint-backed resident state changed",
++    )
++    for name, row in before["tensors"].items():
++        need(
++            after["tensors"][name]["mutation_version"] == row["mutation_version"]
++            and after["tensors"][name]["storage_identity"] == row["storage_identity"],
++            "Persistent tensor storage or mutation version changed",
++        )
++    need(
++        report.get("nonpersistent_buffers_changed")
++        is (
++            before["nonpersistent_buffer_identity"]
++            != after["nonpersistent_buffer_identity"]
++        ),
++        "Derived-buffer change observation differs",
++    )
++    for name in ("source_guard", "persistent_guard"):
++        guard = report.get(name)
++        need(
++            isinstance(guard, dict)
++            and guard.get("unchanged") is True
++            and _integer(guard.get("checks"), minimum=2)
++            and isinstance(guard.get("before"), dict)
++            and guard["before"]
++            and guard["before"] == guard.get("after"),
++            f"Incomplete {name}",
++        )
++    source = report["source_guard"]
++    need(
++        source.get("initial_inventory_matches") is True
++        and source.get("final_inventory_matches") is True,
++        "Source inventory checks are incomplete",
++    )
++    need(
++        set(spec["model_evidence"]["files"]) <= set(source["before"].get("entries", {})),
++        "Source guard omits artifact files",
++    )
++    need(
++        report.get("requested_model_path") == spec["model"],
++        "Requested model path differs",
++    )
++    physical = report.get("physical_model_path")
++    need(
++        isinstance(physical, str)
++        and Path(physical).is_absolute()
++        and physical == source["before"].get("resolved_root")
++        and effective.get("pretrained") == physical,
++        "Native loader is not bound to the retained physical artifact",
++    )
++    persistent = report["persistent_guard"]["before"]
++    need(
++        set(persistent) == set(before["tensors"]),
++        "Persistent guard omits registered tensors",
++    )
++    for name, row in persistent.items():
++        need(
++            row.get("version") == before["tensors"][name]["mutation_version"]
++            and row.get("shape") == before["tensors"][name]["shape"]
++            and row.get("dtype", "").removeprefix("torch.")
++            == before["tensors"][name]["dtype"],
++            "Persistent guard differs from observed tensors",
++        )
++    joins = verify_scoring(spec, report, root)
++    return {
++        "weights_observed": True,
++        "scope": report["comparison_scope"],
++        "model_identity": report["model_identity"],
++        "resident_state_identity": before["resident_state_identity"],
++        "simulation": spec["simulation"],
++        "scoring": joins,
++    }
+diff --git a/qualification/native_resident.py b/qualification/native_resident.py
+new file mode 100644
+index 0000000..2ea8251
+--- /dev/null
++++ b/qualification/native_resident.py
+@@ -0,0 +1,237 @@
++"""Qualify opt-in resident weights against ordinary native CPU lm-eval.
++
++No downloads or site execution. Six local source documents, non-prefix sample
++IDs and repeated requests exercise real native task loading, batching, inference,
++function scoring and result writing. All evidence remains simulation evidence.
++"""
++
++import copy
++import json
++import os
++import sys
++from pathlib import Path
++
++import yaml
++
++from oellm import posttrain_model, posttrain_routes, posttrain_runtime
++
++
++def fixture(root, *, architecture="gpt2", dtype="float32"):
++    """Create a fresh, tiny local HF artifact and one native callable-scored task."""
++    import torch
++    from tokenizers import Tokenizer, models, pre_tokenizers
++    from transformers import GPT2Config, GPT2LMHeadModel, PreTrainedTokenizerFast
++
++    root = Path(root).resolve()
++    root.mkdir(parents=True, exist_ok=False)
++    model = root / "model"
++    model.mkdir()
++    torch.manual_seed(42)
++    words = [
++        "[UNK]",
++        "[PAD]",
++        "[EOS]",
++        "one",
++        "two",
++        "A",
++        "B",
++        "three",
++        "four",
++        "five",
++        "six",
++    ]
++    tokenizer = Tokenizer(
++        models.WordLevel(
++            dict(zip(words, range(len(words)), strict=True)), unk_token="[UNK]"
++        )
++    )
++    tokenizer.pre_tokenizer = pre_tokenizers.Whitespace()
++    PreTrainedTokenizerFast(
++        tokenizer_object=tokenizer,
++        unk_token="[UNK]",
++        pad_token="[PAD]",
++        eos_token="[EOS]",
++        model_max_length=64,
++    ).save_pretrained(model)
++    if architecture == "gpt2":
++        network = GPT2LMHeadModel(
++            GPT2Config(
++                vocab_size=len(words),
++                n_embd=16,
++                n_layer=1,
++                n_head=2,
++                n_positions=64,
++                eos_token_id=2,
++                pad_token_id=1,
++                bos_token_id=2,
++            )
++        )
++    elif architecture == "qwen3":
++        from transformers import Qwen3Config, Qwen3ForCausalLM
++
++        network = Qwen3ForCausalLM(
++            Qwen3Config(
++                vocab_size=len(words),
++                hidden_size=16,
++                intermediate_size=32,
++                num_hidden_layers=1,
++                num_attention_heads=2,
++                num_key_value_heads=1,
++                head_dim=8,
++                max_position_embeddings=64,
++                eos_token_id=2,
++                pad_token_id=1,
++                bos_token_id=2,
++            )
++        )
++    else:
++        raise ValueError("Choose the gpt2 or qwen3 local fixture")
++    network.save_pretrained(model)
++    docs = [
++        {"question": word, "answer": i % 2}
++        for i, word in enumerate(["one", "two", "three", "four", "five", "six"])
++    ]
++    inputs = root / "task-inputs"
++    inputs.mkdir()
++    data = inputs / "data.jsonl"
++    data.write_text("\n".join(json.dumps(doc) for doc in docs) + "\n")
++    (inputs / "scorer.py").write_text(
++        "def process_results(doc, results):\n    prediction = max(range(len(results)), key=lambda index: results[index][0])\n    return {'acc': float(prediction == int(doc['answer']))}\n"
++    )
++    task = inputs / "task.yaml"
++    task.write_text(
++        yaml.safe_dump(
++            {
++                "task": "resident_cpu",
++                "dataset_path": "json",
++                "dataset_kwargs": {"data_files": {"test": str(data)}},
++                "test_split": "test",
++                "output_type": "multiple_choice",
++                "doc_to_text": "{{question}}",
++                "doc_to_target": "{{answer}}",
++                "doc_to_choice": ["A", "B"],
++                "repeats": 2,
++                "metric_list": [
++                    {"metric": "acc", "aggregation": "mean", "higher_is_better": True}
++                ],
++            }
++        )
++        + "process_results: !function scorer.process_results\n"
++    )
++    case = {
++        "schema_version": 1,
++        "candidate": "tiny-random-" + architecture,
++        "round_id": "resident-cpu",
++        "protocol_id": "native-resident-cpu",
++        "simulation": True,
++        "runtime_verification": "hf-resident-v1",
++        "model": str(model),
++        "model_args": {"dtype": dtype, "max_length": 64},
++        "device": "cpu",
++        "batch_size": 2,
++        "subset_items": 6,
++        "jobs": [
++            {
++                "benchmark": "resident-fixture",
++                "role": "sanity",
++                "language": "en",
++                "mode": "base",
++                "task_file": str(task),
++                "metric": "acc",
++                "metric_unit": "fraction",
++                "num_fewshot": 0,
++            }
++        ],
++    }
++    request = posttrain_routes.prepare(case)
++    population = request["jobs"][0]["samples"]
++    request["jobs"][0]["samples"] = [population[i] for i in [2, 5]]
++    request["population_id"] = posttrain_routes.population_identity(request)
++    return posttrain_routes.validate_request(request)
++
++
++def qualify(root):
++    for key in (
++        "HF_HUB_OFFLINE",
++        "HF_DATASETS_OFFLINE",
++        "TRANSFORMERS_OFFLINE",
++        "OMP_NUM_THREADS",
++    ):
++        os.environ[key] = "1"
++    os.environ["CUDA_VISIBLE_DEVICES"] = ""
++    os.environ["TOKENIZERS_PARALLELISM"] = "false"
++    root = Path(root).resolve()
++    request = fixture(root)
++    ordinary = copy.deepcopy(request)
++    del ordinary["runtime_verification"]
++    ordinary_path = posttrain_routes.run(ordinary, root / "ordinary")
++    verified_path = posttrain_routes.run(request, root / "verified")
++    reports = [
++        posttrain_routes.normalize(path) for path in [ordinary_path, verified_path]
++    ]
++    for name, report in zip(("ordinary", "verified"), reports, strict=True):
++        (root / f"candidate-{name}.json").write_text(json.dumps(report, indent=2) + "\n")
++        if report["runtime_model_verified"]:
++            raise RuntimeError("Synthetic fixture must never qualify a runtime")
++    benchmark = "resident-fixture"
++    scores = [
++        report["benchmarks"][benchmark]["per_problem"]["full"] for report in reports
++    ]
++    if scores[0] != scores[1] or len(scores[0]) != 2:
++        raise RuntimeError("Ordinary native and observed per-document scores differ")
++    if any(not report["process_succeeded"] for report in reports):
++        raise RuntimeError("Native CLI failed; inspect retained stderr logs")
++    job = verified_path / "job-000"
++    spec = json.loads((job / "runtime-spec.json").read_bytes())
++    runtime = json.loads((job / "runtime-report.json").read_bytes())
++    joined = posttrain_runtime.verify_report(spec, runtime, job)
++    rows = [
++        json.loads(line)
++        for line in (job / "runtime-calls.jsonl").read_text().splitlines()
++    ]
++    if (
++        len(rows) != 8
++        or {row["doc_id"] for row in rows} != {2, 5}
++        or {row["repeat_ordinal"] for row in rows} != {0, 1}
++    ):
++        raise RuntimeError("Native source document / choice / repeat population differs")
++    samples = [
++        [
++            json.loads(line)
++            for file in path.rglob("samples_*.jsonl")
++            for line in file.read_text().splitlines()
++        ]
++        for path in [ordinary_path, verified_path]
++    ]
++    for left, right in zip(*samples, strict=True):
++        for key in ("doc_id", "doc", "arguments", "resps", "filtered_resps", "acc"):
++            if left[key] != right[key]:
++                raise RuntimeError(f"Native ordinary/observed sample {key} differs")
++    receipt = {
++        "schema_version": 1,
++        "status": "passed",
++        "simulation": True,
++        "runtime_qualified": False,
++        "boundary": "actual local CPU native inference, resident-weight observations and complete request/output joins",
++        "selected_source_ids": spec["samples"],
++        "observed_requests": len(rows),
++        "native_scores": scores[0],
++        "observation": joined,
++        "source": {
++            "qualifier": posttrain_routes.file_identity(__file__),
++            "wrapper": posttrain_routes.file_identity(
++                Path(__file__).resolve().parents[1] / "oellm/posttrain_hf_runtime.py"
++            ),
++        },
++        "candidate_ids": [posttrain_model.digest(report) for report in reports],
++    }
++    (root / "qualification.json").write_text(json.dumps(receipt, indent=2) + "\n")
++    return receipt
++
++
++if __name__ == "__main__":
++    if len(sys.argv) != 2:
++        raise SystemExit(
++            "Usage: PYTHONPATH=. python qualification/native_resident.py NEW_OUTPUT_DIR"
++        )
++    print(json.dumps(qualify(sys.argv[1]), indent=2))
+diff --git a/tests/runtime_evidence_fixture.py b/tests/runtime_evidence_fixture.py
+new file mode 100644
+index 0000000..f0541ed
+--- /dev/null
++++ b/tests/runtime_evidence_fixture.py
+@@ -0,0 +1,209 @@
++"""Opaque simulated producer records for independent retained-receipt tests.
++
++No record in this fixture establishes actual model execution. Real model and
++native lm-eval execution are exercised separately by native_resident.py.
++"""
++
++import copy
++import json
++from pathlib import Path
++from types import SimpleNamespace
++
++from oellm import posttrain_model as model
++from oellm import posttrain_runtime as runtime
++
++
++def write(path, value):
++    path.parent.mkdir(parents=True, exist_ok=True)
++    path.write_text(json.dumps(value, sort_keys=True, allow_nan=False) + "\n")
++
++
++def produce(argv, **kwargs):
++    assert argv[1:3] == ["-m", "oellm.posttrain_hf_runtime"]
++    root = Path(argv[argv.index("--runtime-spec") + 1]).parent
++    spec = json.loads((root / "runtime-spec.json").read_text())
++    output = root / "outputs"
++    output.mkdir()
++    tensor_hash = model.digest("synthetic tensor")
++    rows = {
++        "weight": {
++            "role": "parameter",
++            "source_name": "weight",
++            "shape": [1],
++            "artifact_dtype": "float32",
++            "dtype": "float32",
++            "artifact_cast_sha256": tensor_hash,
++            "resident_sha256": tensor_hash,
++            "finite": True,
++            "artifact_compared": True,
++            "mutation_version": 0,
++            "storage_identity": model.digest("synthetic storage"),
++        }
++    }
++    state = {
++        "tensors": {
++            name: {
++                key: row[key]
++                for key in ("role", "source_name", "shape", "dtype", "resident_sha256")
++            }
++            for name, row in rows.items()
++        },
++        "alias_groups": [],
++    }
++    for phase in ("before", "after"):
++        write(
++            root / f"resident-{phase}.json",
++            {
++                "schema_version": 1,
++                "kind": "hf_resident_state",
++                "status": "matched",
++                "phase": phase,
++                "model_identity": spec["model_evidence"]["identity"],
++                "effective_dtype": "float32",
++                "resident_state_identity": model.digest(state),
++                "tensors": rows,
++                "alias_groups": [],
++                "nonpersistent_buffers": {},
++                "nonpersistent_buffer_identity": model.digest({}),
++                "coverage": {
++                    "artifact_tensors": 1,
++                    "persistent_tensors": 1,
++                    "parameters": 1,
++                    "persistent_buffers": 0,
++                    "nonpersistent_buffers": 0,
++                    "omitted_tied_aliases": 0,
++                },
++                "artifact_verified_before_and_after": True,
++                "remote_attestation": False,
++                "scientific_parity": False,
++            },
++        )
++    samples, journal = [], []
++    for position, doc in enumerate(spec["samples"]):
++        question, answer = [("one", "A"), ("two", "B")][doc]
++        arguments = [[question, " A"], [question, " B"]]
++        responses = [[[-1.0 - idx, "False"] for _ in range(2)] for idx in range(2)]
++        samples.append(
++            {
++                "doc_id": doc,
++                "doc": {"question": question, "answer": answer},
++                "acc": float(answer == "A"),
++                "arguments": {
++                    f"gen_args_{idx}": {"arg_0": args[0], "arg_1": args[1]}
++                    for idx, args in enumerate(arguments)
++                },
++                "resps": responses,
++                "filtered_resps": [values[0] for values in responses],
++            }
++        )
++        for idx, args in enumerate(arguments):
++            for repeat in range(2):
++                response = [-1.0 - idx, False]
++                journal.append(
++                    {
++                        "operation_id": 0,
++                        "request_type": "loglikelihood",
++                        "task": spec["task"],
++                        "doc_id": doc,
++                        "selected_position": position,
++                        "request_idx": idx,
++                        "repeat_ordinal": repeat,
++                        "arguments": args,
++                        "response": response,
++                        "arguments_sha256": model.digest(args),
++                        "response_sha256": model.digest(response),
++                        "model_instance_id": "synthetic-instance",
++                        "private_call_start": 0,
++                        "private_call_end": 8,
++                        "forward_start": 0,
++                        "forward_end": 8,
++                    }
++                )
++    (root / "runtime-calls.jsonl").write_text(
++        "".join(json.dumps(row) + "\n" for row in journal)
++    )
++    (output / f"samples_{spec['task']}.jsonl").write_text(
++        "".join(json.dumps(row) + "\n" for row in samples)
++    )
++    write(output / "results_fixture.json", {"simulation": True})
++    before = {
++        "root": [1, 2, 3, 4, 5, 6],
++        "resolved_root": spec["model"],
++        "entries": {name: {} for name in spec["model_evidence"]["files"]},
++    }
++    persistent = {"weight": {"version": 0, "shape": [1], "dtype": "torch.float32"}}
++    report = {
++        "schema_version": 1,
++        "kind": "hf_resident_runtime",
++        "status": "verified",
++        "policy": runtime.POLICY,
++        "comparison_scope": "checkpoint_backed_resident_weights_after_declared_cast",
++        **{
++            name: spec[name]
++            for name in (
++                "request_id",
++                "job_id",
++                "attempt_nonce",
++                "simulation",
++                "model_artifact_sha256",
++                "output_directory",
++                "task",
++            )
++        },
++        "spec_sha256": runtime.file_pin(root / "runtime-spec.json")["sha256"],
++        "model_identity": spec["model_evidence"]["identity"],
++        "effective_model_args": {
++            **spec["model_args"],
++            "logits_cache": False,
++            "pretrained": spec["model"],
++        },
++        "requested_model_path": spec["model"],
++        "physical_model_path": spec["model"],
++        "before": {
++            "path": "resident-before.json",
++            **runtime.file_pin(root / "resident-before.json"),
++        },
++        "after": {
++            "path": "resident-after.json",
++            **runtime.file_pin(root / "resident-after.json"),
++        },
++        "persistent_state_unchanged": True,
++        "nonpersistent_buffers_changed": False,
++        "source_guard": {
++            "before": before,
++            "after": copy.deepcopy(before),
++            "unchanged": True,
++            "checks": 4,
++            "initial_inventory_matches": True,
++            "final_inventory_matches": True,
++        },
++        "persistent_guard": {
++            "before": persistent,
++            "after": copy.deepcopy(persistent),
++            "unchanged": True,
++            "checks": 4,
++        },
++        "scoring": {
++            "model_instance_id": "synthetic-instance",
++            "public_operations": 1,
++            "model_calls": 8,
++            "model_generations": 0,
++            "forward_calls": 8,
++            "requests": 8,
++            "journal": {
++                "path": "runtime-calls.jsonl",
++                **runtime.file_pin(root / "runtime-calls.jsonl"),
++            },
++        },
++        "response_cache": False,
++        "logits_cache": False,
++        "native_files": runtime._output_files(output),
++        "config_semantics_verified": False,
++        "tokenizer_semantics_verified": False,
++        "numerical_equivalence_verified": False,
++        "runtime_qualified": False,
++        "remote_attestation": False,
++    }
++    runtime.verify_report(spec, report, root)
++    write(root / "runtime-report.json", report)
++    return SimpleNamespace(returncode=0)
+diff --git a/tests/test_posttrain_hf_runtime.py b/tests/test_posttrain_hf_runtime.py
+new file mode 100644
+index 0000000..1c884b2
+--- /dev/null
++++ b/tests/test_posttrain_hf_runtime.py
+@@ -0,0 +1,601 @@
++"""Worker continuity faults and real, offline native CPU integration."""
++
++import json
++import subprocess
++import sys
++from pathlib import Path
++from types import SimpleNamespace
++
++import pytest
++
++from oellm import posttrain_hf_runtime as worker
++from oellm import posttrain_model, posttrain_routes, posttrain_runtime
++
++torch = pytest.importorskip("torch")
++save_file = pytest.importorskip("safetensors.torch").save_file
++
++
++class Tiny(torch.nn.Module):
++    def __init__(self):
++        super().__init__()
++        self.weight = torch.nn.Parameter(torch.arange(4, dtype=torch.float32))
++        self.register_buffer("derived", torch.tensor([1.0]), persistent=False)
++        self.config = SimpleNamespace(to_dict=lambda: {"model_type": "tiny"})
++
++    def forward(self, value):
++        return self.weight.sum() + value
++
++
++@pytest.fixture
++def session(tmp_path):
++    model = Tiny()
++    artifact = tmp_path / "model"
++    artifact.mkdir()
++    for name in ("config.json", "tokenizer.json", "tokenizer_config.json"):
++        (artifact / name).write_text("{}")
++    save_file(model.state_dict(), artifact / "model.safetensors")
++    evidence = posttrain_model.inventory(artifact)
++    attempt = tmp_path / "attempt"
++    attempt.mkdir()
++    worker._write(attempt / "model-artifact.json", evidence)
++    job = attempt / "job-000"
++    job.mkdir()
++    spec = posttrain_runtime.specification(
++        {"simulation": True, "model": str(artifact), "model_args": {"dtype": "float32"}},
++        {"task": "tiny", "samples": [{"doc_id": 2}, {"doc_id": 5}]},
++        request_id=posttrain_model.digest("request"),
++        job_id=posttrain_model.digest("job"),
++        nonce="a" * 32,
++        model_evidence=evidence,
++        model_artifact_sha256=posttrain_runtime.file_pin(attempt / "model-artifact.json")[
++            "sha256"
++        ],
++        cli_argv=["run"],
++        output_directory=job / "outputs",
++    )
++    worker._write(job / "runtime-spec.json", spec)
++    value = worker.Session(job / "runtime-spec.json", ["run"])
++    value.attach(
++        SimpleNamespace(
++            model=model,
++            world_size=1,
++            rank=0,
++            backend="causal",
++            tokenizer=SimpleNamespace(
++                name_or_path=str(artifact), vocab_size=8, special_tokens_map={}
++            ),
++        ),
++        {"pretrained": str(artifact), "dtype": "float32", "logits_cache": False},
++    )
++    try:
++        yield value
++    finally:
++        value.close()
++
++
++def requests(kind="loglikelihood"):
++    args = {
++        "loglikelihood": ("prompt", " A"),
++        "generate_until": ("prompt", {"until": ["end"]}),
++        "loglikelihood_rolling": ("prompt",),
++    }[kind]
++    return [
++        SimpleNamespace(
++            request_type=kind, task_name="tiny", doc_id=position, idx=idx, args=args
++        )
++        for position in range(2)
++        for idx in range(2)
++        for _ in range(2)
++    ]
++
++
++def score(session, kind="loglikelihood"):
++    response = {
++        "loglikelihood": [-1.25, False],
++        "generate_until": "answer",
++        "loglikelihood_rolling": -1.25,
++    }[kind]
++
++    def native(rows):
++        session.private_call(
++            "_model_generate" if kind == "generate_until" else "_model_call",
++            session.model,
++            torch.tensor(1.0),
++        )
++        return [response for _ in rows]
++
++    return session.score(kind, native, requests(kind))
++
++
++def save_samples(session):
++    rows = [
++        json.loads(line)
++        for line in (session.root / "runtime-calls.jsonl").read_text().splitlines()
++    ]
++    native = session.output / "native"
++    native.mkdir(parents=True)
++    samples = []
++    for doc_id in session.spec["samples"]:
++        group = [row for row in rows if row["doc_id"] == doc_id]
++        samples.append(
++            {
++                "doc_id": doc_id,
++                "arguments": {
++                    f"gen_args_{idx}": {
++                        f"arg_{i}": arg
++                        for i, arg in enumerate(
++                            next(
++                                row["arguments"]
++                                for row in group
++                                if row["request_idx"] == idx
++                            )
++                        )
++                    }
++                    for idx in range(2)
++                },
++                "resps": [
++                    [row["response"] for row in group if row["request_idx"] == idx]
++                    for idx in range(2)
++                ],
++            }
++        )
++    (native / "samples_tiny_test.jsonl").write_text(
++        "\n".join(json.dumps(row) for row in samples) + "\n"
++    )
++    (native / "results_test.json").write_text("{}")
++    return native
++
++
++@pytest.mark.parametrize(
++    ("kind", "raw", "expected"),
++    [
++        ("loglikelihood", ["-1.25", "False"], [-1.25, False]),
++        ("loglikelihood", [-2, True], [-2.0, True]),
++        ("loglikelihood_rolling", "-1.25", -1.25),
++        ("generate_until", "False", "False"),
++    ],
++)
++def test_canonical_native_responses(kind, raw, expected):
++    assert worker.canonical_response(kind, raw) == expected
++
++
++@pytest.mark.parametrize(
++    ("kind", "raw"),
++    [
++        ("loglikelihood", [float("nan"), False]),
++        ("loglikelihood", [1, "false"]),
++        ("loglikelihood", [True, False]),
++        ("loglikelihood_rolling", float("inf")),
++        ("generate_until", 1),
++        ("invalid", "text"),
++    ],
++)
++def test_reject_ambiguous_native_responses(kind, raw):
++    with pytest.raises(ValueError):
++        worker.canonical_response(kind, raw)
++
++
++@pytest.mark.parametrize(
++    "kind", ["loglikelihood", "loglikelihood_rolling", "generate_until"]
++)
++def test_request_ids_repeats_and_complete_response_join(session, kind):
++    score(session, kind)
++    save_samples(session)
++    report = session.finish()
++    assert posttrain_runtime.verify_report(session.spec, report, session.root)[
++        "weights_observed"
++    ]
++    rows = [
++        json.loads(line)
++        for line in (session.root / "runtime-calls.jsonl").read_text().splitlines()
++    ]
++    assert len(rows) == 8
++    assert {row["doc_id"] for row in rows} == {2, 5}
++    assert {row["repeat_ordinal"] for row in rows} == {0, 1}
++    assert report["scoring"]["forward_calls"] == 1
++    assert report["scoring"]["requests"] == 8
++    assert not report["runtime_qualified"] and report["simulation"]
++
++
++@pytest.mark.parametrize(
++    "fault",
++    [
++        "module",
++        "parameter",
++        "storage",
++        "mutate_restore",
++        "source_restore",
++        "source_replace_restore",
++        "missing_forward",
++        "wrong_population",
++    ],
++)
++def test_live_scoring_rejects_continuity_faults(session, fault):
++    def native(rows):
++        if fault == "module":
++            session.lm.model = Tiny()
++        elif fault == "parameter":
++            session.model.weight = torch.nn.Parameter(
++                session.model.weight.detach().clone()
++            )
++        elif fault == "storage":
++            session.model.weight.data = session.model.weight.detach().clone()
++        elif fault == "mutate_restore":
++            with torch.no_grad():
++                session.model.weight.add_(1)
++                session.model.weight.sub_(1)
++        elif fault.startswith("source"):
++            path = session.artifact / "model.safetensors"
++            original = path.read_bytes()
++            if fault == "source_restore":
++                path.write_bytes(original[::-1])
++                path.write_bytes(original)
++            else:
++                original_path = path.with_suffix(".original")
++                path.rename(original_path)
++                path.write_bytes(original)
++                path.unlink()
++                original_path.rename(path)
++        if fault != "missing_forward":
++            session.private_call("_model_call", session.model, torch.tensor(1.0))
++        return [[-1.0, False]] * (len(rows) - (fault == "wrong_population"))
++
++    with pytest.raises(ValueError):
++        session.score("loglikelihood", native, requests())
++    assert not (session.root / "runtime-report.json").exists()
++
++
++def test_symlink_ancestor_swap_restore_is_detected(tmp_path):
++    target = tmp_path / "target"
++    (target / "model").mkdir(parents=True)
++    (target / "model" / "weight").write_text("same")
++    alias = tmp_path / "alias"
++    alias.symlink_to(target, target_is_directory=True)
++    before = worker.source_snapshot(alias / "model")
++    alias.unlink()
++    alias.symlink_to(target, target_is_directory=True)
++    assert worker.source_snapshot(alias / "model") != before
++    stable = worker.source_snapshot(target / "model")
++    (tmp_path / "unrelated").write_text("another user")
++    assert worker.source_snapshot(target / "model") == stable
++
++
++def test_derived_buffers_are_observed_without_persistent_weight_claim(session):
++    score(session)
++    session.model.derived.add_(1)
++    save_samples(session)
++    report = session.finish()
++    assert report["nonpersistent_buffers_changed"]
++    assert report["persistent_state_unchanged"]
++    posttrain_runtime.verify_report(session.spec, report, session.root)
++
++
++@pytest.mark.parametrize(
++    "fault",
++    [
++        "no_samples",
++        "extra_sample",
++        "changed_prompt",
++        "changed_response",
++        "dropped_repeat",
++        "changed_spec",
++    ],
++)
++def test_no_success_receipt_for_incomplete_or_drifted_outputs(session, fault):
++    score(session)
++    native = save_samples(session)
++    path = native / "samples_tiny_test.jsonl"
++    rows = [json.loads(line) for line in path.read_text().splitlines()]
++    if fault == "no_samples":
++        path.unlink()
++    elif fault == "extra_sample":
++        (native / "samples_extra.jsonl").write_bytes(path.read_bytes())
++    elif fault == "changed_spec":
++        session.path.write_bytes(session.path.read_bytes() + b" ")
++    else:
++        if fault == "changed_prompt":
++            rows[0]["arguments"]["gen_args_0"]["arg_0"] = "different"
++        elif fault == "changed_response":
++            rows[0]["resps"][0][0][0] = -99.0
++        else:
++            rows[0]["resps"][0].pop()
++        path.write_text("\n".join(json.dumps(row) for row in rows) + "\n")
++    with pytest.raises(ValueError):
++        session.finish()
++    assert not (session.root / "runtime-report.json").exists()
++
++
++def test_unsorted_source_ids_are_rejected_before_loading(tmp_path):
++    spec = {
++        "schema_version": 1,
++        "policy": "hf-resident-v1",
++        "simulation": True,
++        "request_id": posttrain_model.digest("request"),
++        "job_id": posttrain_model.digest("job"),
++        "model_artifact_sha256": posttrain_model.digest("receipt"),
++        "attempt_nonce": "0" * 32,
++        "cli_argv": ["run"],
++        "samples": [5, 2],
++    }
++    path = tmp_path / "runtime-spec.json"
++    worker._write(path, spec)
++    with pytest.raises(ValueError, match="increasing selected source IDs"):
++        worker.Session(path, ["run"])
++
++
++def test_failure_record_write_error_preserves_original_exception(session, monkeypatch):
++    from lm_eval import _cli
++
++    value = session
++    original = RuntimeError("Native task setup failed")
++
++    def fail_setup():
++        raise original
++
++    def disk_full(*args, **kwargs):
++        raise OSError("No space left on device")
++
++    monkeypatch.setattr(worker, "Session", lambda *args: value)
++    monkeypatch.setattr(
++        _cli, "HarnessCLI", lambda: SimpleNamespace(parse_args=fail_setup)
++    )
++    monkeypatch.setattr(worker, "_write", disk_full)
++    with pytest.raises(RuntimeError, match="Native task setup failed") as error:
++        worker.run(value.path, ["run"])
++    assert error.value is original
++    assert original.__notes__ == [
++        "Could not retain runtime failure: No space left on device"
++    ]
++    assert value.journal.closed
++    assert not (value.root / "runtime-report.json").exists()
++
++
++@pytest.fixture
++def offline(monkeypatch):
++    pytest.importorskip("transformers")
++    pytest.importorskip("lm_eval.models.huggingface")
++    for key in (
++        "HF_HUB_OFFLINE",
++        "HF_DATASETS_OFFLINE",
++        "TRANSFORMERS_OFFLINE",
++        "OMP_NUM_THREADS",
++    ):
++        monkeypatch.setenv(key, "1")
++    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
++    monkeypatch.setenv("TOKENIZERS_PARALLELISM", "false")
++    monkeypatch.setenv("PYTHONPATH", str(Path(__file__).resolve().parents[1]))
++
++
++def test_actual_native_cpu_cli_matches_ordinary_cli(tmp_path, offline):
++    from qualification.native_resident import qualify
++
++    receipt = qualify(tmp_path / "native")
++    assert receipt["status"] == "passed"
++    assert receipt["observed_requests"] == 8
++    assert receipt["selected_source_ids"] == [2, 5]
++
++
++def test_native_sample_save_failure_never_publishes_success(tmp_path, offline):
++    from qualification.native_resident import fixture
++
++    request = fixture(tmp_path / "save-failure")
++    code = "from lm_eval.loggers.evaluation_tracker import EvaluationTracker; EvaluationTracker.save_results_samples = lambda *args, **kwargs: None; from oellm.posttrain_hf_runtime import main; main()"
++
++    def runner(argv, **kwargs):
++        return subprocess.run([sys.executable, "-c", code, *argv[3:]], **kwargs)
++
++    attempt = posttrain_routes.run(request, tmp_path / "failed-attempt", runner=runner)
++    job = attempt / "job-000"
++    status = json.loads((job / "process.json").read_text())
++    assert status["exit_code"] != 0
++    assert not (job / "runtime-report.json").exists()
++    failure = json.loads((job / "runtime-failure.json").read_text())
++    assert failure["status"] == "failed"
++    assert "sample" in failure["error"].lower()
++    assert list((job / "outputs").rglob("results_*.json"))
++
++
++@pytest.mark.parametrize("kind", ["generate_until", "loglikelihood_rolling"])
++def test_actual_native_generation_and_rolling(tmp_path, offline, kind):
++    import yaml
++
++    from qualification.native_resident import fixture
++
++    request = fixture(tmp_path / kind)
++    path = Path(request["jobs"][0]["task_file"])
++    # Keep TaskManager / !function ownership native while changing the operation.
++    task = yaml.load(path.read_text(), Loader=posttrain_routes._TaskLoader)
++    del task["process_results"]
++    task.pop("doc_to_choice")
++    task["output_type"] = kind
++    task["doc_to_target"] = "{{question}}"
++    if kind == "generate_until":
++        task["generation_kwargs"] = {
++            "do_sample": False,
++            "max_gen_toks": 3,
++            "until": ["[EOS]"],
++        }
++    else:
++        task["doc_to_text"] = ""
++    path.write_text(
++        yaml.safe_dump(task) + "process_results: !function scorer.process_results\n"
++    )
++    (path.parent / "scorer.py").write_text(
++        "import math\ndef process_results(doc, results):\n"
++        + (
++            "    return {'acc': float(isinstance(results[0], str))}\n"
++            if kind == "generate_until"
++            else "    return {'acc': float(math.isfinite(float(results[0])))}\n"
++        )
++    )
++    request = posttrain_routes.prepare(request)
++    request["jobs"][0]["samples"] = [request["jobs"][0]["samples"][i] for i in [2, 5]]
++    request["population_id"] = posttrain_routes.population_identity(request)
++    ordinary_request = dict(request)
++    ordinary_request.pop("runtime_verification")
++    ordinary = posttrain_routes.run(ordinary_request, tmp_path / "ordinary")
++    output = posttrain_routes.run(request, tmp_path / "native")
++    ordinary_samples = sorted((ordinary / "job-000/outputs").rglob("samples_*.jsonl"))
++    observed_samples = sorted((output / "job-000/outputs").rglob("samples_*.jsonl"))
++    assert len(ordinary_samples) == len(observed_samples) == 1
++    assert ordinary_samples[0].read_bytes() == observed_samples[0].read_bytes()
++    assert (
++        posttrain_routes.normalize(ordinary)["benchmarks"]
++        == posttrain_routes.normalize(output)["benchmarks"]
++    )
++    job = output / "job-000"
++    status = json.loads((job / "process.json").read_text())
++    assert status["exit_code"] == 0, (job / "stderr.log").read_text()
++    runtime = json.loads((job / "runtime-report.json").read_text())
++    spec = json.loads((job / "runtime-spec.json").read_text())
++    assert posttrain_runtime.verify_report(spec, runtime, job)["weights_observed"]
++    rows = [
++        json.loads(line)
++        for line in (job / "runtime-calls.jsonl").read_text().splitlines()
++    ]
++    assert len(rows) == 4
++    assert {row["request_type"] for row in rows} == {kind}
++    assert {row["doc_id"] for row in rows} == {2, 5}
++    assert {row["repeat_ordinal"] for row in rows} == {0, 1}
++    assert runtime["scoring"]["forward_calls"] > 0
++
++
++def test_constructor_reads_pinned_physical_path_despite_nested_alias_redirect(session):
++    from safetensors.torch import load_file
++
++    base = session.artifact.parent
++    alternate = base / "alternate"
++    (alternate / "model").mkdir(parents=True)
++    wrong = Tiny()
++    with torch.no_grad():
++        wrong.weight.add_(100)
++    save_file(wrong.state_dict(), alternate / "model" / "model.safetensors")
++    middle = base / "middle"
++    middle.symlink_to(base, target_is_directory=True)
++    outer = base / "outer"
++    outer.symlink_to(middle, target_is_directory=True)
++    logical = outer / "model"
++    attempt = base / "symlink-attempt"
++    attempt.mkdir()
++    worker._write(attempt / "model-artifact.json", session.spec["model_evidence"])
++    job = attempt / "job-000"
++    job.mkdir()
++    spec = dict(session.spec, model=str(logical), output_directory=str(job / "outputs"))
++    worker._write(job / "runtime-spec.json", spec)
++    observed = worker.Session(job / "runtime-spec.json", ["run"])
++    expected_weight = session.model.weight.detach().clone()
++    construction = {}
++
++    class Base:
++        world_size, rank, backend = 1, 0, "causal"
++
++        def __init__(self, **kwargs):
++            self.constructor_path = kwargs["pretrained"]
++            construction["path"] = self.constructor_path
++            middle.unlink()
++            middle.symlink_to(alternate, target_is_directory=True)
++            try:
++                self.model = Tiny()
++                self.model.load_state_dict(
++                    load_file(str(Path(kwargs["pretrained"]) / "model.safetensors"))
++                )
++                construction["weights"] = self.model.weight.detach().clone()
++            finally:
++                middle.unlink()
++                middle.symlink_to(base, target_is_directory=True)
++            self.tokenizer = SimpleNamespace(
++                name_or_path=kwargs["pretrained"], vocab_size=8, special_tokens_map={}
++            )
++
++    try:
++        with pytest.raises(
++            ValueError, match="Model source membership or file stamps changed"
++        ):
++            worker.verified_model_class(Base, observed)(
++                pretrained=str(logical), dtype="float32"
++            )
++        assert construction["path"] == str(session.artifact.resolve())
++        assert torch.equal(construction["weights"], expected_weight)
++        assert (
++            observed.physical_artifact.as_posix()
++            == observed.source_before["resolved_root"]
++        )
++        assert observed.spec["model"] == str(logical)
++    finally:
++        observed.close()
++
++
++@pytest.mark.parametrize("fault", ["replace", "storage", "mutation"])
++def test_parameter_change_inside_private_call_cannot_hide_between_guards(session, fault):
++    original = session.model.weight
++    original_storage = original.data
++    original_bytes = original.detach().clone()
++
++    def delegated():
++        try:
++            if fault == "replace":
++                session.model.weight = torch.nn.Parameter(original_bytes + 100)
++            elif fault == "storage":
++                original.data = original_bytes + 100
++            else:
++                with torch.no_grad():
++                    original.add_(100)
++            return session.model(torch.tensor(1.0))
++        finally:
++            session.model.weight = original
++            if fault == "storage":
++                original.data = original_storage
++            elif fault == "mutation":
++                with torch.no_grad():
++                    original.copy_(original_bytes)
++
++    def native(rows):
++        session.private_call("_model_call", delegated)
++        return [[-1.25, False] for _ in rows]
++
++    with pytest.raises(
++        ValueError, match="Resident parameter registration/storage/version"
++    ):
++        session.score("loglikelihood", native, requests())
++    assert torch.equal(session.model.weight, original_bytes)
++    assert session.forward_calls == 0
++    assert not (session.root / "runtime-report.json").exists()
++
++
++def test_actual_native_qwen3_bfloat16_keeps_derived_buffers_separate(tmp_path, offline):
++    from qualification.native_resident import fixture
++
++    request = fixture(tmp_path / "qwen3", architecture="qwen3", dtype="bfloat16")
++    output = posttrain_routes.run(request, tmp_path / "native")
++    job = output / "job-000"
++    status = json.loads((job / "process.json").read_text())
++    assert status["exit_code"] == 0, (job / "stderr.log").read_text()
++    candidate = posttrain_routes.normalize(output)
++    assert candidate["runtime_evidence"]["status"] == "verified_simulated_fixture"
++    assert candidate["runtime_model_verified"] is False
++    observed = json.loads((job / "resident-before.json").read_text())
++    assert {row["dtype"] for row in observed["tensors"].values()} == {"bfloat16"}
++    derived = observed["nonpersistent_buffers"]
++    assert derived and any("inv_freq" in name for name in derived)
++    assert {row["dtype"] for row in derived.values()} == {"float32"}
++    assert all(row["artifact_compared"] is False for row in derived.values())
++
++
++def test_shard_symlink_target_ancestor_rewrite_and_restore_is_detected(session):
++    base = session.artifact.parent
++    blobs = base / "blobs"
++    blobs.mkdir()
++    shard = session.artifact / "model.safetensors"
++    destination = blobs / "weights.safetensors"
++    shard.rename(destination)
++    current = base / "blob-current"
++    current.symlink_to(blobs, target_is_directory=True)
++    shard.symlink_to(current / destination.name)
++    session.source_before = worker.source_snapshot(session.artifact)
++    current.unlink()
++    current.symlink_to(blobs, target_is_directory=True)
++    with pytest.raises(
++        ValueError, match="Model source membership or file stamps changed"
++    ):
++        score(session)
++    assert not (session.root / "runtime-report.json").exists()
+diff --git a/tests/test_posttrain_resident.py b/tests/test_posttrain_resident.py
+new file mode 100644
+index 0000000..98c9fc2
+--- /dev/null
++++ b/tests/test_posttrain_resident.py
+@@ -0,0 +1,668 @@
++"""Real CPU tensor correspondence, including aliases and native HF exports."""
++
++import json
++import os
++import time
++from datetime import timedelta
++from pathlib import Path
++
++import pytest
++
++from oellm import posttrain_model, posttrain_resident
++
++torch = pytest.importorskip("torch")
++save_file = pytest.importorskip("safetensors.torch").save_file
++
++
++class Tiny(torch.nn.Module):
++    def __init__(self, *, tied=False):
++        super().__init__()
++        self.weight = torch.nn.Parameter(
++            torch.arange(12, dtype=torch.float32).reshape(3, 4) / 8
++        )
++        if tied:
++            self.tied = self.weight
++        self.register_buffer("counter", torch.tensor([1, 2], dtype=torch.int64))
++        self.register_buffer("scratch", torch.tensor([0.25]), persistent=False)
++
++
++def artifact(tmp_path, model, *, sharded=False, omit=()):
++    root = tmp_path / "artifact"
++    root.mkdir()
++    for name, value in (
++        ("config.json", {"model_type": "tiny"}),
++        ("tokenizer_config.json", {}),
++        ("tokenizer.json", {}),
++    ):
++        (root / name).write_text(json.dumps(value))
++    tensors = {
++        name: tensor.detach().clone().contiguous()
++        for name, tensor in model.state_dict().items()
++        if name not in omit
++    }
++    if sharded:
++        names = sorted(tensors)
++        first, second = (
++            "model-00001-of-00002.safetensors",
++            "model-00002-of-00002.safetensors",
++        )
++        save_file({names[0]: tensors[names[0]]}, root / first)
++        save_file({name: tensors[name] for name in names[1:]}, root / second)
++        (root / "model.safetensors.index.json").write_text(
++            json.dumps(
++                {
++                    "weight_map": {
++                        name: first if name == names[0] else second for name in names
++                    }
++                }
++            )
++        )
++    else:
++        save_file(tensors, root / "model.safetensors")
++    return root, posttrain_model.inventory(root)
++
++
++def verify(model, root, evidence, **kwargs):
++    return posttrain_resident.verify_resident(
++        model,
++        root,
++        evidence,
++        dtype=kwargs.pop("dtype", "float32"),
++        phase=kwargs.pop("phase", "before"),
++        chunk_bytes=kwargs.pop("chunk_bytes", 16),
++        **kwargs,
++    )
++
++
++@pytest.mark.parametrize("dtype", ["float32", "float16", "bfloat16"])
++@pytest.mark.parametrize("sharded", [False, True])
++def test_complete_state_and_explicit_float_cast(tmp_path, dtype, sharded):
++    model = Tiny()
++    root, evidence = artifact(tmp_path, model, sharded=sharded)
++    model.to(dtype=getattr(torch, dtype))
++    report = verify(model, root, evidence, dtype=dtype)
++    assert (
++        report["status"] == "matched" and report["model_identity"] == evidence["identity"]
++    )
++    assert report["coverage"] == {
++        "artifact_tensors": 2,
++        "persistent_tensors": 2,
++        "parameters": 1,
++        "persistent_buffers": 1,
++        "nonpersistent_buffers": 1,
++        "omitted_tied_aliases": 0,
++    }
++    assert report["tensors"]["counter"]["dtype"] == "int64"
++    assert report["tensors"]["weight"]["dtype"] == dtype
++    assert all(
++        row["artifact_cast_sha256"] == row["resident_sha256"]
++        for row in report["tensors"].values()
++    )
++    assert report["nonpersistent_buffers"]["scratch"]["artifact_compared"] is False
++    assert not report["remote_attestation"] and not report["scientific_parity"]
++    after = verify(model, root, evidence, dtype=dtype, phase="after", chunk_bytes=64)
++    assert report["resident_state_identity"] == after["resident_state_identity"]
++    assert report["tensors"] == after["tensors"]
++
++
++@pytest.mark.parametrize("saved_dtype", ["float16", "bfloat16", "float64"])
++def test_checkpoint_floating_dtypes_cast_from_their_saved_precision(
++    tmp_path, saved_dtype
++):
++    model = Tiny().to(dtype=getattr(torch, saved_dtype))
++    root, evidence = artifact(tmp_path, model, sharded=True)
++    model.to(dtype=torch.bfloat16)
++    report = verify(model, root, evidence, dtype="bfloat16")
++    assert report["tensors"]["weight"]["artifact_dtype"] == saved_dtype
++    assert report["tensors"]["weight"]["dtype"] == "bfloat16"
++    assert report["tensors"]["counter"]["dtype"] == "int64"
++
++
++def test_bool_and_unsigned_checkpoint_buffers_preserve_their_types(tmp_path):
++    model = Tiny()
++    model.register_buffer("enabled", torch.tensor([True, False, True]))
++    model.register_buffer("counts", torch.tensor([0, 255], dtype=torch.uint8))
++    root, evidence = artifact(tmp_path, model, sharded=True)
++    model.to(dtype=torch.float16)
++    report = verify(model, root, evidence, dtype="float16")
++    assert report["tensors"]["enabled"]["dtype"] == "bool"
++    assert report["tensors"]["counts"]["dtype"] == "uint8"
++
++
++def test_omitted_tie_requires_actual_identical_storage_view(tmp_path):
++    model = Tiny(tied=True)
++    root, evidence = artifact(tmp_path, model, omit=("tied",))
++    report = verify(model, root, evidence)
++    assert report["alias_groups"] == [["tied", "weight"]]
++    assert report["tensors"]["tied"]["source_name"] == "weight"
++    assert report["coverage"]["omitted_tied_aliases"] == 1
++    model.tied = torch.nn.Parameter(model.weight.detach().clone())
++    with pytest.raises(
++        ValueError,
++        match="missing checkpoint tensor without an actual resident storage alias",
++    ):
++        verify(model, root, evidence)
++
++
++def test_unused_optional_submodule_has_no_checkpoint_state(tmp_path):
++    model = Tiny()
++    model.add_module("optional_adapter", None)
++    root, evidence = artifact(tmp_path, model)
++    report = verify(model, root, evidence)
++    assert set(report["tensors"]) == {"weight", "counter"}
++
++
++def _distributed_rejection(rank, store_path, root, evidence):
++    torch.distributed.init_process_group(
++        "gloo",
++        init_method=Path(store_path).as_uri(),
++        rank=rank,
++        world_size=2,
++        timeout=timedelta(seconds=20),
++    )
++    try:
++        with pytest.raises(ValueError, match="distributed resident state is unsupported"):
++            verify(Tiny(), root, evidence)
++    finally:
++        torch.distributed.destroy_process_group()
++
++
++def test_initialized_cpu_process_group_accepts_one_rank_and_rejects_two(
++    tmp_path, monkeypatch
++):
++    if not torch.distributed.is_available() or not torch.distributed.is_gloo_available():
++        pytest.skip("This test requires the optional PyTorch CPU Gloo backend")
++    monkeypatch.setenv("GLOO_SOCKET_IFNAME", "lo")
++    model = Tiny()
++    root, evidence = artifact(tmp_path, model)
++    torch.distributed.init_process_group(
++        "gloo",
++        init_method=(tmp_path / "one-rank-store").as_uri(),
++        rank=0,
++        world_size=1,
++        timeout=timedelta(seconds=20),
++    )
++    try:
++        assert verify(model, root, evidence)["status"] == "matched"
++    finally:
++        torch.distributed.destroy_process_group()
++    workers = torch.multiprocessing.spawn(
++        _distributed_rejection,
++        args=(str(tmp_path / "two-rank-store"), str(root), evidence),
++        nprocs=2,
++        join=False,
++    )
++    try:
++        deadline = time.monotonic() + 40
++        while not workers.join(timeout=1):
++            assert time.monotonic() < deadline, "CPU process-group test timed out"
++    finally:
++        for process in workers.processes:
++            if process.is_alive():
++                process.terminate()
++            process.join(timeout=5)
++
++
++@pytest.mark.parametrize(
++    "change", ["mutation", "missing", "extra", "shape", "dtype", "nonfinite"]
++)
++def test_resident_state_mismatches_fail(tmp_path, change):
++    model = Tiny()
++    root, evidence = artifact(tmp_path, model)
++    with torch.no_grad():
++        if change == "mutation":
++            model.weight[0, 0] += 1
++        elif change == "missing":
++            del model.weight
++        elif change == "extra":
++            model.extra = torch.nn.Parameter(torch.zeros(1))
++        elif change == "shape":
++            model.weight = torch.nn.Parameter(model.weight[:2].clone())
++        elif change == "dtype":
++            model.to(dtype=torch.float16)
++        else:
++            model.weight[0, 0] = float("nan")
++    with pytest.raises(ValueError):
++        verify(model, root, evidence)
++
++
++def test_integral_buffer_cannot_be_cast_with_float_policy(tmp_path):
++    model = Tiny()
++    root, evidence = artifact(tmp_path, model)
++    model.counter = model.counter.to(dtype=torch.int32)
++    with pytest.raises(ValueError, match="dtype differs"):
++        verify(model, root, evidence)
++
++
++@pytest.mark.parametrize(
++    "change", ["missing", "extra", "wrong_shard", "duplicate_tensor"]
++)
++def test_shard_index_and_tensor_population_are_complete(tmp_path, change):
++    model = Tiny()
++    root, _ = artifact(tmp_path, model, sharded=True)
++    path = root / "model.safetensors.index.json"
++    index = json.loads(path.read_text())
++    if change == "missing":
++        del index["weight_map"]["weight"]
++    elif change == "extra":
++        index["weight_map"]["absent"] = "model-00001-of-00002.safetensors"
++    elif change == "wrong_shard":
++        index["weight_map"]["weight"] = "model-00001-of-00002.safetensors"
++    else:
++        save_file(
++            {"counter": model.counter.clone(), "weight": model.weight.detach().clone()},
++            root / "model-00002-of-00002.safetensors",
++        )
++    path.write_text(json.dumps(index))
++    with pytest.raises(ValueError, match="shard index|duplicate"):
++        verify(model, root, posttrain_model.inventory(root))
++
++
++def test_extra_checkpoint_tensor_is_not_silently_ignored(tmp_path):
++    model = Tiny()
++    root, _ = artifact(tmp_path, model)
++    save_file(
++        {
++            **{name: value.clone() for name, value in model.state_dict().items()},
++            "extra": torch.zeros(1),
++        },
++        root / "model.safetensors",
++    )
++    with pytest.raises(ValueError, match="checkpoint contains extra tensors"):
++        verify(model, root, posttrain_model.inventory(root))
++
++
++@pytest.mark.parametrize("when", ["before", "during"])
++def test_changed_artifact_rejected_against_exact_pin(tmp_path, monkeypatch, when):
++    model = Tiny()
++    root, evidence = artifact(tmp_path, model)
++    if when == "before":
++        (root / "tokenizer_config.json").write_text('{"changed": true}')
++    else:
++        original = posttrain_resident._hash_chunk
++        changed = False
++
++        def mutate(*args):
++            nonlocal changed
++            original(*args)
++            if not changed:
++                changed = True
++                (root / "tokenizer_config.json").write_text('{"changed": true}')
++
++        monkeypatch.setattr(posttrain_resident, "_hash_chunk", mutate)
++    with pytest.raises(ValueError, match="artifact changed"):
++        verify(model, root, evidence)
++
++
++def test_mutation_and_revert_during_verification_is_detected(tmp_path, monkeypatch):
++    model = Tiny()
++    root, evidence = artifact(tmp_path, model)
++    original = posttrain_resident._hash_chunk
++    changed = False
++
++    def mutate(*args):
++        nonlocal changed
++        original(*args)
++        if not changed:
++            changed = True
++            with torch.no_grad():
++                model.weight.add_(1).sub_(1)
++
++    monkeypatch.setattr(posttrain_resident, "_hash_chunk", mutate)
++    with pytest.raises(ValueError, match="mutation counters changed"):
++        verify(model, root, evidence)
++
++
++def test_restored_artifact_bytes_do_not_hide_changed_stamps(tmp_path, monkeypatch):
++    model = Tiny()
++    root, evidence = artifact(tmp_path, model)
++    original = posttrain_resident._hash_chunk
++    target = root / "tokenizer_config.json"
++    raw, stat = target.read_bytes(), target.stat()
++    changed = False
++
++    def mutate(*args):
++        nonlocal changed
++        original(*args)
++        if not changed:
++            changed = True
++            target.write_bytes(b'{"temporarily_changed": true}')
++            target.write_bytes(raw)
++            os.utime(target, ns=(stat.st_atime_ns, stat.st_mtime_ns))
++
++    monkeypatch.setattr(posttrain_resident, "_hash_chunk", mutate)
++    with pytest.raises(ValueError, match="file stamps changed"):
++        verify(model, root, evidence)
++
++
++def test_versions_and_storage_observations_are_separate_from_weight_identity(tmp_path):
++    model = Tiny()
++    root, evidence = artifact(tmp_path, model)
++    before = verify(model, root, evidence)
++    with torch.no_grad():
++        model.weight.add_(1).sub_(1)
++    after = verify(model, root, evidence, phase="after")
++    assert before["resident_state_identity"] == after["resident_state_identity"]
++    assert (
++        before["tensors"]["weight"]["mutation_version"]
++        < after["tensors"]["weight"]["mutation_version"]
++    )
++    assert (
++        before["tensors"]["weight"]["storage_identity"]
++        == after["tensors"]["weight"]["storage_identity"]
++    )
++    model.weight = torch.nn.Parameter(model.weight.detach().clone())
++    replacement = verify(model, root, evidence, phase="after")
++    assert replacement["resident_state_identity"] == after["resident_state_identity"]
++    assert (
++        replacement["tensors"]["weight"]["storage_identity"]
++        != after["tensors"]["weight"]["storage_identity"]
++    )
++
++
++def test_replaced_artifact_root_link_is_detected(tmp_path, monkeypatch):
++    model = Tiny()
++    root, evidence = artifact(tmp_path, model)
++    link = tmp_path / "linked-artifact"
++    link.symlink_to(root, target_is_directory=True)
++    original = posttrain_resident._hash_chunk
++    changed = False
++
++    def mutate(*args):
++        nonlocal changed
++        original(*args)
++        if not changed:
++            changed = True
++            link.unlink()
++            link.symlink_to(root, target_is_directory=True)
++
++    monkeypatch.setattr(posttrain_resident, "_hash_chunk", mutate)
++    with pytest.raises(ValueError, match="file stamps changed"):
++        verify(model, link, evidence)
++
++
++def test_ancestor_swap_cannot_bind_alternate_weights_to_pinned_artifact(
++    tmp_path, monkeypatch
++):
++    import safetensors
++
++    original_parent, alternate_parent = tmp_path / "original", tmp_path / "alternate"
++    original_parent.mkdir()
++    alternate_parent.mkdir()
++    original_model = Tiny()
++    _, evidence = artifact(original_parent, original_model)
++    alternate_model = Tiny()
++    with torch.no_grad():
++        alternate_model.weight.add_(1)
++    artifact(alternate_parent, alternate_model)
++    current = tmp_path / "current"
++    current.symlink_to(original_parent, target_is_directory=True)
++    original_open = safetensors.safe_open
++
++    def swapped(path, **kwargs):
++        current.unlink()
++        current.symlink_to(alternate_parent, target_is_directory=True)
++        try:
++            return original_open(path, **kwargs)
++        finally:
++            current.unlink()
++            current.symlink_to(original_parent, target_is_directory=True)
++
++    monkeypatch.setattr(safetensors, "safe_open", swapped)
++    with pytest.raises(ValueError, match="resident tensor differs|file stamps changed"):
++        verify(alternate_model, current / "artifact", evidence)
++
++
++@pytest.mark.parametrize("matching_resident", [True, False])
++def test_file_target_ancestor_swap_cannot_forge_correspondence(
++    tmp_path, monkeypatch, matching_resident
++):
++    import safetensors
++
++    model = Tiny()
++    root, evidence = artifact(tmp_path, model)
++    original, alternate = tmp_path / "original", tmp_path / "alternate"
++    original.mkdir()
++    alternate.mkdir()
++    weight_file = root / "model.safetensors"
++    weight_file.rename(original / "blob")
++    alternate_values = {name: value.clone() for name, value in model.state_dict().items()}
++    alternate_values["weight"].add_(1)
++    save_file(alternate_values, alternate / "blob")
++    current = tmp_path / "blob-current"
++    current.symlink_to(original, target_is_directory=True)
++    weight_file.symlink_to(current / "blob")
++    if not matching_resident:
++        model.load_state_dict(alternate_values)
++    original_open = safetensors.safe_open
++
++    def swapped(path, **kwargs):
++        current.unlink()
++        current.symlink_to(alternate, target_is_directory=True)
++        try:
++            return original_open(path, **kwargs)
++        finally:
++            current.unlink()
++            current.symlink_to(original, target_is_directory=True)
++
++    monkeypatch.setattr(safetensors, "safe_open", swapped)
++    with pytest.raises(ValueError, match="resident tensor differs|file stamps changed"):
++        verify(model, root, evidence)
++
++
++def test_shared_cache_relative_and_multiple_links_allow_other_users_files(tmp_path):
++    model = Tiny()
++    root, evidence = artifact(tmp_path, model)
++    blobs = tmp_path / "blobs"
++    blobs.mkdir()
++    weight_file = root / "model.safetensors"
++    weight_file.rename(blobs / "weights")
++    current = tmp_path / "blob-current"
++    current.symlink_to("blobs", target_is_directory=True)
++    first = tmp_path / "first-link"
++    first.symlink_to("blob-current/weights")
++    weight_file.symlink_to("../first-link")
++    before = posttrain_resident.source_path_guard(root)
++    assert set(before["symlinks"]) == {str(weight_file), str(first), str(current)}
++    assert before["entries"]["model.safetensors"]["resolved_path"] == str(
++        blobs / "weights"
++    )
++    assert verify(model, root, evidence)["status"] == "matched"
++    (blobs / "another-users-checkpoint").write_bytes(b"unrelated")
++    (tmp_path / "another-users-run").mkdir()
++    assert posttrain_resident.source_path_guard(root) == before
++
++
++def test_parent_components_are_resolved_after_symlink_traversal(tmp_path):
++    model = Tiny()
++    root, evidence = artifact(tmp_path, model)
++    nested = tmp_path / "nested"
++    (nested / "deeper").mkdir(parents=True)
++    (root / "model.safetensors").rename(nested / "weights")
++    (tmp_path / "hop").symlink_to("nested/deeper", target_is_directory=True)
++    (root / "model.safetensors").symlink_to("../hop/../weights")
++    (tmp_path / "weights").write_bytes(b"lexical normalization selects the wrong file")
++    guard = posttrain_resident.source_path_guard(root)
++    assert guard["entries"]["model.safetensors"]["resolved_path"] == str(
++        nested / "weights"
++    )
++    assert verify(model, root, evidence)["status"] == "matched"
++
++
++def test_cyclic_file_target_links_fail_explicitly(tmp_path):
++    root = tmp_path / "artifact"
++    root.mkdir()
++    (root / "model.safetensors").symlink_to("../first")
++    (tmp_path / "first").symlink_to("second")
++    (tmp_path / "second").symlink_to("artifact/model.safetensors")
++    with pytest.raises(ValueError, match="cyclic source symlink"):
++        posttrain_resident.source_path_guard(root)
++
++
++def test_inference_buffers_supported_but_persistent_counters_required(tmp_path):
++    model = Tiny()
++    root, evidence = artifact(tmp_path, model)
++    with torch.inference_mode():
++        model.scratch = torch.tensor([0.25])
++    assert verify(model, root, evidence)["status"] == "matched"
++    with torch.inference_mode():
++        model.weight = torch.nn.Parameter(model.weight.clone())
++    with pytest.raises(ValueError, match="persistent mutation counters are unavailable"):
++        verify(model, root, evidence)
++
++
++def test_float_cast_overflow_rejected(tmp_path):
++    model = Tiny()
++    with torch.no_grad():
++        model.weight.fill_(1e10)
++    root, evidence = artifact(tmp_path, model)
++    model.to(dtype=torch.float16)
++    with pytest.raises(ValueError, match="nonfinite"):
++        verify(model, root, evidence, dtype="float16")
++
++
++def test_nonpersistent_changes_are_observed_without_becoming_weight_changes(tmp_path):
++    model = Tiny()
++    root, evidence = artifact(tmp_path, model)
++    before = verify(model, root, evidence)
++    model.scratch = torch.arange(7, dtype=torch.float32)
++    after = verify(model, root, evidence, phase="after")
++    assert before["resident_state_identity"] == after["resident_state_identity"]
++    assert (
++        before["nonpersistent_buffer_identity"] != after["nonpersistent_buffer_identity"]
++    )
++    assert after["nonpersistent_buffers"]["scratch"]["shape"] == [7]
++    model.scratch[0] = float("inf")
++    with pytest.raises(ValueError, match="nonfinite"):
++        verify(model, root, evidence)
++
++
++def test_bounded_chunks_cover_noncontiguous_scalar_and_empty_state(tmp_path, monkeypatch):
++    model = Tiny()
++    model.weight = torch.nn.Parameter(
++        torch.arange(30, dtype=torch.float32).reshape(2, 3, 5).transpose(0, 1)
++    )
++    model.register_buffer("scalar", torch.tensor(2.5))
++    model.register_buffer("empty", torch.empty(0, 7))
++    root, evidence = artifact(tmp_path, model)
++    original, sizes = posttrain_resident._hash_chunk, []
++
++    def record(hasher, tensor, torch_module):
++        sizes.append(tensor.numel() * tensor.element_size())
++        original(hasher, tensor, torch_module)
++
++    monkeypatch.setattr(posttrain_resident, "_hash_chunk", record)
++    report = verify(model, root, evidence, chunk_bytes=16)
++    assert max(sizes) <= 16 and len(sizes) > 20
++    assert report["tensors"]["scalar"]["shape"] == []
++    assert report["tensors"]["empty"]["shape"] == [0, 7]
++
++
++@pytest.mark.parametrize("chunk_bytes", [1, 4, 7, 16, 33])
++def test_strided_singleton_chunks_have_canonical_typed_bytes(tmp_path, chunk_bytes):
++    model = Tiny()
++    model.weight = torch.nn.Parameter(torch.arange(2.0).reshape(1, 2).t())
++    assert model.weight.shape == (2, 1) and model.weight.stride() == (1, 2)
++    root, evidence = artifact(tmp_path, model)
++    report = verify(model, root, evidence, chunk_bytes=chunk_bytes)
++    assert report["status"] == "matched"
++    assert (
++        report["tensors"]["weight"]["artifact_cast_sha256"]
++        == report["tensors"]["weight"]["resident_sha256"]
++    )
++
++
++@pytest.mark.parametrize(
++    "change",
++    ["quantized", "offload", "meta", "tensor_subclass", "bad_phase", "bad_dtype"],
++)
++def test_unsupported_opt_in_layout_fails(tmp_path, change):
++    model = Tiny()
++    root, evidence = artifact(tmp_path, model)
++    options = {}
++    if change == "quantized":
++        model.is_quantized = True
++    elif change == "offload":
++        model._hf_hook = object()
++    elif change == "meta":
++        model.to(device="meta")
++    elif change == "tensor_subclass":
++
++        class Custom(torch.Tensor):
++            pass
++
++        model.counter = model.counter.as_subclass(Custom)
++    elif change == "bad_phase":
++        options["phase"] = "during"
++    else:
++        options["dtype"] = "auto"
++    with pytest.raises(ValueError):
++        verify(model, root, evidence, **options)
++
++
++@pytest.mark.parametrize("device", ["disk", "meta", "unknown", "cuda:1", 0, True])
++def test_unknown_or_contradictory_device_map_fails(tmp_path, device):
++    model = Tiny()
++    root, evidence = artifact(tmp_path, model)
++    model.hf_device_map = {"": device}
++    with pytest.raises(ValueError, match="device"):
++        verify(model, root, evidence)
++
++
++def test_matching_cpu_device_map_is_supported(tmp_path):
++    model = Tiny()
++    root, evidence = artifact(tmp_path, model)
++    model.hf_device_map = {"": "cpu"}
++    assert verify(model, root, evidence)["status"] == "matched"
++
++
++def test_actual_transformers_gpt2_tied_export(tmp_path):
++    pytest.importorskip("transformers")
++    from transformers import GPT2Config, GPT2LMHeadModel
++
++    torch.manual_seed(7)
++    model = GPT2LMHeadModel(
++        GPT2Config(vocab_size=16, n_positions=8, n_embd=8, n_layer=1, n_head=2)
++    )
++    root = tmp_path / "gpt2"
++    model.save_pretrained(root, safe_serialization=True, max_shard_size="2KB")
++    (root / "tokenizer_config.json").write_text("{}")
++    (root / "tokenizer.json").write_text("{}")
++    evidence = posttrain_model.inventory(root)
++    model.to(dtype=torch.bfloat16)
++    report = verify(model, root, evidence, dtype="bfloat16", chunk_bytes=64)
++    assert report["coverage"]["omitted_tied_aliases"] == 1
++    assert report["tensors"]["lm_head.weight"]["source_name"] == "transformer.wte.weight"
++    assert len(report["tensors"]) == len(model.state_dict())
++
++
++def test_actual_qwen3_nonpersistent_rope_buffers(tmp_path):
++    pytest.importorskip("transformers")
++    from transformers import Qwen3Config, Qwen3ForCausalLM
++
++    model = Qwen3ForCausalLM(
++        Qwen3Config(
++            vocab_size=16,
++            hidden_size=8,
++            intermediate_size=16,
++            num_hidden_layers=1,
++            num_attention_heads=2,
++            num_key_value_heads=1,
++            head_dim=4,
++            tie_word_embeddings=False,
++        )
++    )
++    root = tmp_path / "qwen3"
++    model.save_pretrained(root, safe_serialization=True)
++    (root / "tokenizer_config.json").write_text("{}")
++    (root / "tokenizer.json").write_text("{}")
++    report = verify(model, root, posttrain_model.inventory(root))
++    assert report["coverage"]["omitted_tied_aliases"] == 0
++    assert set(report["nonpersistent_buffers"]) == {
++        "model.rotary_emb.inv_freq",
++        "model.rotary_emb.original_inv_freq",
++    }
++    assert all(
++        row["dtype"] == "float32" and row["artifact_compared"] is False
++        for row in report["nonpersistent_buffers"].values()
++    )
+diff --git a/tests/test_posttrain_retention.py b/tests/test_posttrain_retention.py
+index c1d0426..cb8b75e 100644
+--- a/tests/test_posttrain_retention.py
++++ b/tests/test_posttrain_retention.py
+@@ -350,3 +350,56 @@ def test_invalid_timeout_refused_before_binding(retained, tmp_path, timeout):
+             timeout_seconds=timeout,
+         )
+     assert not output.exists()
++
++
++@pytest.mark.parametrize("operation", ["bind", "evaluate"])
++def test_runtime_verification_reaches_native_case_from_cli(
++    retained, tmp_path, monkeypatch, operation
++):
++    source, _, _ = retained
++    output = tmp_path / "observed"
++    cases = []
++    original = retention.bind
++
++    def capture(*args, **kwargs):
++        case = original(*args, **kwargs)
++        cases.append(case)
++        return case
++
++    monkeypatch.setattr(retention, "bind", capture)
++    if operation == "evaluate":
++        monkeypatch.setattr(routes, "prepare", lambda case: case)
++        monkeypatch.setattr(routes, "run", lambda request, output: output)
++        monkeypatch.setattr(
++            routes,
++            "normalize",
++            lambda attempt: {
++                "simulation": True,
++                "process_succeeded": True,
++                "benchmarks": {},
++            },
++        )
++    retention.main(
++        [
++            operation,
++            "--source",
++            str(source),
++            "--output",
++            str(output),
++            "--model",
++            "/retained/checkpoint",
++            "--candidate",
++            "challenger",
++            "--round-id",
++            "round",
++            "--runtime-verification",
++            "hf-resident-v1",
++            "--subset-items",
++            "4",
++            "--simulation",
++        ]
++    )
++    assert len(cases) == 1
++    assert cases[0]["runtime_verification"] == "hf-resident-v1"
++    assert cases[0]["simulation"] is True
++    assert cases[0]["model_args"]["dtype"] == "bfloat16"
+diff --git a/tests/test_posttrain_runtime.py b/tests/test_posttrain_runtime.py
+new file mode 100644
+index 0000000..c8f8111
+--- /dev/null
++++ b/tests/test_posttrain_runtime.py
+@@ -0,0 +1,251 @@
++"""Retained producer evidence cannot turn absent or conflicting observations into a pass."""
++
++import copy
++import json
++import shutil
++
++import pytest
++from runtime_evidence_fixture import produce, write
++from test_posttrain_model import artifact
++from test_posttrain_routes import route_request as route_request
++
++from oellm import posttrain_model as model
++from oellm import posttrain_routes as routes
++from oellm import posttrain_runtime as runtime
++
++
++@pytest.fixture
++def observed(route_request, tmp_path):
++    request = copy.deepcopy(route_request)
++    request["model"] = str(artifact(tmp_path / "model"))
++    request.pop("model_identity")
++    request["model_args"] = {"dtype": "float32", "max_length": 64}
++    request["runtime_verification"] = runtime.POLICY
++    out = routes.run(request, tmp_path / "run", runner=produce)
++    return request, out
++
++
++def rewrite_report(out, transform):
++    root = out / "job-000"
++    report = json.loads((root / "runtime-report.json").read_text())
++    transform(report, root)
++    write(root / "runtime-report.json", report)
++    process = json.loads((root / "process.json").read_text())
++    process["runtime_report"] = runtime.file_pin(root / "runtime-report.json")
++    write(root / "process.json", process)
++    attempt = json.loads((out / "attempt.json").read_text())
++    attempt["jobs"][0] = process
++    write(out / "attempt.json", attempt)
++
++
++def test_simulated_observations_and_portable_replay_do_not_promote_model(
++    observed, tmp_path
++):
++    request, out = observed
++    result = routes.normalize(out)
++    assert not result["runtime_model_verified"]
++    assert result["runtime_evidence"]["status"] == "verified_simulated_fixture"
++    assert result["runtime_evidence"]["jobs"][0]["scoring"]["requests"] == 8
++    assert result["runtime_evidence"]["jobs"][0]["weights_observed"]
++    plain = copy.deepcopy(request)
++    plain.pop("runtime_verification")
++    assert routes.protocol_identity(request) != routes.protocol_identity(plain)
++    relocated = tmp_path / "retained-copy"
++    shutil.copytree(out, relocated)
++    assert routes.normalize(relocated) == result
++
++
++@pytest.mark.parametrize(
++    "flag",
++    [
++        "response_cache",
++        "logits_cache",
++        "config_semantics_verified",
++        "tokenizer_semantics_verified",
++        "numerical_equivalence_verified",
++        "runtime_qualified",
++        "remote_attestation",
++    ],
++)
++def test_overclaimed_or_cached_result_rejected(observed, flag):
++    _, out = observed
++    rewrite_report(out, lambda report, root: report.update({flag: True}))
++    with pytest.raises(ValueError):
++        routes.normalize(out)
++
++
++@pytest.mark.parametrize(
++    "field",
++    [
++        "request_id",
++        "job_id",
++        "attempt_nonce",
++        "model_identity",
++        "model_artifact_sha256",
++        "output_directory",
++        "task",
++        "spec_sha256",
++    ],
++)
++def test_proof_from_another_job_or_attempt_rejected(observed, field):
++    _, out = observed
++    rewrite_report(out, lambda report, root: report.update({field: "different"}))
++    with pytest.raises(ValueError):
++        routes.normalize(out)
++
++
++@pytest.mark.parametrize(
++    "fault",
++    [
++        "missing_after",
++        "tensor_hash",
++        "mutation_restore",
++        "storage_replaced",
++        "coverage",
++        "source_changed",
++        "missing_guard",
++        "extra_file",
++        "dropped_response",
++        "changed_argument",
++        "bad_bool",
++        "missing_journal",
++        "duplicate_repeat",
++        "wrong_position",
++        "wrong_instance",
++        "empty_forward",
++    ],
++)
++def test_incomplete_or_conflicting_scoring_evidence_is_rejected(observed, fault):
++    _, out = observed
++
++    def change(report, root):
++        if fault in {"missing_after", "missing_journal"}:
++            (
++                root
++                / (
++                    "resident-after.json"
++                    if fault == "missing_after"
++                    else "runtime-calls.jsonl"
++                )
++            ).unlink()
++        elif fault in {"tensor_hash", "mutation_restore", "storage_replaced", "coverage"}:
++            path = root / "resident-after.json"
++            value = json.loads(path.read_text())
++            if fault == "tensor_hash":
++                value["tensors"]["weight"]["resident_sha256"] = model.digest("different")
++            elif fault == "mutation_restore":
++                value["tensors"]["weight"]["mutation_version"] += 2
++            elif fault == "storage_replaced":
++                value["tensors"]["weight"]["storage_identity"] = model.digest("replaced")
++            else:
++                value["coverage"]["artifact_tensors"] += 1
++            write(path, value)
++            report["after"].update(runtime.file_pin(path))
++        elif fault == "source_changed":
++            report["source_guard"]["after"]["root"][0] += 1
++        elif fault == "missing_guard":
++            report.pop("persistent_guard")
++        elif fault == "extra_file":
++            (root / "outputs/extra-result.json").write_text("{}")
++        elif fault == "bad_bool":
++            path = next((root / "outputs").glob("samples_*.jsonl"))
++            rows = [json.loads(line) for line in path.read_text().splitlines()]
++            rows[0]["resps"][0][0][1] = "not-a-bool"
++            path.write_text("".join(json.dumps(row) + "\n" for row in rows))
++            report["native_files"] = runtime._output_files(root / "outputs")
++        else:
++            path = root / "runtime-calls.jsonl"
++            rows = [json.loads(line) for line in path.read_text().splitlines()]
++            if fault == "dropped_response":
++                rows.pop()
++            elif fault == "changed_argument":
++                rows[0]["arguments"][0] = "wrong context"
++                rows[0]["arguments_sha256"] = model.digest(rows[0]["arguments"])
++            elif fault == "duplicate_repeat":
++                rows[0]["repeat_ordinal"] = 1
++            elif fault == "wrong_position":
++                rows[0]["selected_position"] = 1
++            elif fault == "wrong_instance":
++                rows[0]["model_instance_id"] = "idle-model"
++            else:
++                rows[0]["forward_end"] = rows[0]["forward_start"]
++            path.write_text("".join(json.dumps(row) + "\n" for row in rows))
++            report["scoring"]["journal"].update(runtime.file_pin(path))
++
++    rewrite_report(out, change)
++    with pytest.raises(ValueError):
++        routes.normalize(out)
++
++
++def test_failed_process_cannot_reuse_plausible_success_report(observed):
++    _, out = observed
++    process = json.loads((out / "job-000/process.json").read_text())
++    process["exit_code"] = 1
++    write(out / "job-000/process.json", process)
++    attempt = json.loads((out / "attempt.json").read_text())
++    attempt["jobs"][0] = process
++    write(out / "attempt.json", attempt)
++    result = routes.normalize(out)
++    assert not result["runtime_model_verified"] and not result["process_succeeded"]
++    assert result["runtime_evidence"]["status"] == "incomplete"
++
++
++def test_unsorted_native_samples_are_refused_before_execution(route_request, tmp_path):
++    route_request["jobs"][0]["samples"].reverse()
++    with pytest.raises(ValueError, match="increasing source order"):
++        routes.run(route_request, tmp_path / "unsafe")
++    assert not (tmp_path / "unsafe").exists()
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        {"runtime_verification": "unknown"},
++        {"backend": "vllm"},
++        {"batch_size": "auto"},
++        {"model_args": {"dtype": "auto"}},
++        {"model_args": {"dtype": "float32", "parallelize": True}},
++        {"model_args": {"dtype": "float32", "trust_remote_code": True}},
++    ],
++)
++def test_unsupported_verification_settings_refused(route_request, change):
++    route_request["runtime_verification"] = runtime.POLICY
++    route_request["model_args"] = {"dtype": "float32"}
++    route_request.update(change)
++    with pytest.raises(ValueError):
++        routes.validate_request(route_request)
++
++
++@pytest.mark.parametrize(
++    "kind,value",
++    [
++        ("loglikelihood", ["not-a-number", False]),
++        ("loglikelihood_rolling", "inf"),
++        ("loglikelihood_rolling", "NaN"),
++        ("generate_until", ["answer"]),
++        ("unknown", 1),
++    ],
++)
++def test_malformed_native_responses_are_not_scientific_evidence(kind, value):
++    with pytest.raises(ValueError):
++        runtime.canonical_response(kind, value)
++
++
++def test_native_argument_list_serialization_preserves_response_join(observed):
++    _, out = observed
++
++    def convert(report, root):
++        path = next((root / "outputs").glob("samples_*.jsonl"))
++        rows = [json.loads(line) for line in path.read_text().splitlines()]
++        for row in rows:
++            row["arguments"] = [
++                [args[f"arg_{i}"] for i in range(len(args))]
++                for args in row["arguments"].values()
++            ]
++        path.write_text("\n" + "\n\n".join(json.dumps(row) for row in rows) + "\n")
++        report["native_files"] = runtime._output_files(root / "outputs")
++
++    rewrite_report(out, convert)
++    result = routes.normalize(out)
++    assert result["runtime_evidence"]["jobs"][0]["scoring"]["requests"] == 8
++    assert not result["runtime_model_verified"]

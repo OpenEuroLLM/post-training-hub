@@ -1248,3 +1248,28 @@ Traceability: `tests/test_prime_rl_prepared.py`, `tests/prepared_rl_fixture.py`,
 maintained `qualification/prime_rl/postrun_trial.py` also retains fresh agent
 selection and recovery evidence. This route also has [bounded FP32/2048 TensorWave training-to-postrun evidence](reviews/connected-sft-rl-postrun-20261220.json).
 Qualification remains unassessed; BF16/64K RL and LUMI RL remain unqualified.
+
+
+## Native evaluator resident-weight observations
+
+EV20: optional `hf-resident-v1` verification belongs to `oellm-eval`, using its
+ordinary native CLI and the actual HF model that scores each request. Compare
+all registered checkpoint-backed tensors with safetensors values after the
+explicit dtype cast, including proven tied aliases and integral buffers. Retain
+before/after observations and detect source-path, registration, storage and
+mutation changes through the scoring interval. Derived buffers remain separately
+observed; they are not checkpoint-backed weight claims.
+
+Bind each observation to the exact attempt, job, model artifact and selected
+source IDs. Reconcile every native request, response and repeat with the complete
+saved output set. A successful process without complete matching evidence cannot
+establish verification. Reject unsorted source selections before execution.
+Simulation always prevents promotion of `runtime_model_verified`. Unobserved
+routes remain usable with that field false; numerical/config/tokenizer parity,
+remote attestation and environment qualification remain separate.
+
+Domain tests: native `tests/test_posttrain_resident.py`,
+`tests/test_posttrain_hf_runtime.py`, `tests/test_posttrain_runtime.py`, and the
+route/retention suites. `qualification/native_resident.py` retains an actual
+CPU comparison with the ordinary evaluator. The explicit CPU CI job installs
+the supported HF runtime; lightweight installs may omit those optional tests.

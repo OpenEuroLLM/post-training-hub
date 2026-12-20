@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-20",
+  "status": "accepted_local_cpu_scope",
+  "native_pin": "../../integrations/oellm-eval/RESIDENT_WEIGHTS_PIN.json",
+  "native_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+  "native_tree": "1e6d9b67e5faa8f7c2e53b3798c795f16916c519",
+  "hub_parent": "63144b7dd22847b5255e21e7c6756a2cb9fceb59",
+  "implemented": [
+    "Opt-in actual HFLM scoring object observations through the native HarnessCLI.",
+    "Complete registered persistent tensors, supported tied aliases, explicit dtype casts and separate derived-buffer observations.",
+    "Source symlink chains and original model registration/storage/mutation guards through scoring.",
+    "Attempt/job/checkpoint binding and complete native request/response/repeat/output reconciliation.",
+    "CPU CI job explicitly installs HF dependencies; optional-runtime tests remain usable in lightweight installs."
+  ],
+  "validation": {
+    "full_suite": {
+      "source_commit": "872733a09f60994c6d7722e8f7a94a6eccad201b",
+      "tests": 579,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "warnings": 15,
+      "seconds": 626.54,
+      "junit_sha256": "601985ca5b66961bf002922e9883290493a9613ff3830c8405b13c2078892a6f",
+      "coverage_database_sha256": "2172b9abed156e2e0a711e992d3ba41b449972774e692bec1af2b1534257c7cf"
+    },
+    "additional_regression": {
+      "source_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+      "tests": 1,
+      "name": "test_failure_record_write_error_preserves_original_exception",
+      "result": "passed",
+      "seconds": 55.56,
+      "junit_sha256": "5af35002e599fe543e6a1a41a5ab30254e9f8d015a920f4e7e73924d92b5c1cb",
+      "coverage_database_sha256": "e69cfd368e8d42104f12dc54825e70d90f9c7d90c76ba453efa751187d9aede8"
+    },
+    "coverage": {
+      "statements": 1181,
+      "branches": 274,
+      "statement_percent": 100,
+      "branch_percent": 100,
+      "exclusions": 0,
+      "scope": "Five changed native evaluator modules. Union of the two retained finalized coverage databases.",
+      "independent_audit_sha256": "d220e57b8b56745671c67295194aac216fa078a3a91babccfaafad70e495503d",
+      "union_json_sha256": "sha256:9147ddc6b6daa3b3493833fd7ec1537a7e1871c0e4f4c5e65eb9551c4e5e825d"
+    },
+    "native_inference": {
+      "multiple_choice": "ordinary and observed raw samples and grades match",
+      "generation": "ordinary and observed raw samples and grades match",
+      "rolling_likelihood": "ordinary and observed raw samples and grades match",
+      "qwen3_bfloat16": "native BF16 persistent weights and separately observed FP32 rotary buffers verified",
+      "native_save_failure": "missing saved samples prevents success",
+      "retained_qualifier_sha256": "46ef1360314d00076a3af6d3d7b998ddd77461dfa2986bf9adb329a86b5cebc4",
+      "simulation": true,
+      "runtime_model_verified": false
+    },
+    "versions": {
+      "torch": "2.10.0+cpu",
+      "transformers": "5.2.0",
+      "lm_eval": "0.4.12",
+      "accelerate": "1.12.0",
+      "safetensors": "0.8.0",
+      "tokenizers": "0.22.2",
+      "datasets": "5.2.0",
+      "pytest": "9.2.0"
+    },
+    "lint": "All changed Python files pass Ruff check and format; whitespace checks pass.",
+    "ci": "Dedicated native CPU job added; remote execution has not been observed."
+  },
+  "independent_reviews": {
+    "implementation": {
+      "verdict": "approved_within_declared_weight_and_scoring_scope",
+      "receipt_sha256": "87264d86a98bef783ecf78d1fbef969d1967988956a1f66abd4d243ffcec6ec2"
+    },
+    "opus": {
+      "actual_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "verdict": "approve_with_nonblocking_nits",
+      "material_blockers": 0,
+      "tests_executed_by_reviewer": false,
+      "receipt_sha256": "56d188db4d180187d6715822d1bf33bca7861844b0aa49ac8796fe95ddd675a8",
+      "review_sha256": "7257782955248fd1f8b70e941b2271725ef1c55f02a04c5230637f7c754bfb59",
+      "initial_incomplete_response_preserved": true,
+      "completed_continuations": 1,
+      "followup_test_only_changes": "Additional ordinary-output comparisons and failure-record regression are independently tested and audited; product and CI source bytes are unchanged from the review."
+    },
+    "neon": {
+      "actual_model": "gemini-4-neon",
+      "requested_effort": "high",
+      "scope": "Wrote the human native guide and progress text; root clarified real CPU inference versus synthetic ancestry.",
+      "receipt_sha256": "b06507c06346dfe7b7a547ae6ad82f8b13d02d0f32fe4faf30e251c258179266"
+    },
+    "patch_reconstruction": {
+      "final_tree": "1e6d9b67e5faa8f7c2e53b3798c795f16916c519",
+      "changed_files": 14,
+      "receipt_sha256": "e8a3bfb2b42cee61b080066e4f470bf2894f1807f0066e2ea8dc70289ca6be65"
+    }
+  },
+  "findings_fixed": [
+    "Ancestor and external-file symlink substitution could falsely pass source identity.",
+    "Unrelated shared-cache writes could falsely invalidate a stable model.",
+    "Singleton noncontiguous tensor chunks needed exact byte handling.",
+    "Temporary parameter replacement inside a native model call needed forward hooks.",
+    "Installed lm-eval 0.4.12 mislabels unsorted selected source IDs; normal preparation already sorts them, and hand-authored unsorted requests now fail before launch."
+  ],
+  "upstream_followup": "EV-19 records the sample-order bug; no external issue or upstream PR has been published.",
+  "review_disposition": {
+    "relative_model_paths": "Native observed requests require absolute local paths; a convenience normalization remains optional.",
+    "generation_overhead": "Guide notes checkpoint I/O and device-transfer costs; per-forward metadata checks remain a measurement concern before scaling.",
+    "derived_buffers": "Recorded separately and required finite in this initial supported scope. No semantic parity claim.",
+    "cli_separator": "Compatibility suggestion had no concrete reproducer; exercised Python 3.12 native CLI passes.",
+    "local_coverage_file": "Moved to private evidence; not included in the patch."
+  },
+  "earlier_runs": [
+    {
+      "result": "failed",
+      "tests": 579,
+      "failures": 16,
+      "cause": "14 missing grading dependencies in temporary environment and two new test fixture errors. Source behavior unchanged; dependencies and fixtures corrected."
+    },
+    {
+      "result": "interrupted",
+      "completed_tests": 71,
+      "cause": "Coverage configuration filename collided with coverage data cleanup; next run uses .coveragerc."
+    },
+    {
+      "result": "failed",
+      "tests": 1,
+      "cause": "New focused test initially unpacked a fixture incorrectly; test corrected."
+    }
+  ],
+  "boundaries": {
+    "lumi": "paused; no access or execution",
+    "other_cluster_execution": false,
+    "datasets_downloaded": false,
+    "gpu_qualified": false,
+    "release_qualified": false,
+    "remote_attestation": false,
+    "numerical_equivalence": false,
+    "hub_runtime_source_changed": false,
+    "native_upstream_pushed": false
+  },
+  "remaining": [
+    "Live GPU validation and overhead measurement of this optional worker.",
+    "Hub postrun optional-flag forwarding, if adopted, needs its own integration tests.",
+    "Numerical/config/tokenizer equivalence and broader environment qualification.",
+    "Five pre-existing native repository formatting differences with the current Ruff release remain outside this source change.",
+    "Raw per-subprocess coverage databases were consumed by pytest-cov; only the finalized full-suite DB and separate focused DB were retained and independently combined."
+  ]
+}

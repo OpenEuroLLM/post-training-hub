@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/OpenEuroLLM/oellm-eval",
+  "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce",
+  "base_pin": "RETENTION_TIMEOUT_PIN.json",
+  "base_commit": "a9ddeebe5b03e104ace2aa57274496280d614040",
+  "base_tree": "e080b325e5f009a423be6e2e06807d3e0762b627",
+  "native_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+  "native_tree": "1e6d9b67e5faa8f7c2e53b3798c795f16916c519",
+  "patch": "resident-weights.patch",
+  "patch_sha256": "96aa81c98dd096c3b95179a5bcae8c7bd70d885fc698ed29cee4f57f3db3d76f",
+  "changed_files_sha256": {
+    ".github/workflows/ci.yml": "f1ca087c1c9a60a78b36bdf4633935e4754468a0c462ceeb32cf4bbe065e3ad5",
+    "docs/posttrain-resident-weights.md": "7042161366ed3bee1175e6eba3edfdbf356bb6a5136876ec285a8c324b9de746",
+    "docs/posttrain-retention.md": "1bd0d3f5b5cc5346c919eb958da1a7c6dcac81b1b0d6d8b12a11f3df51d932a1",
+    "oellm/posttrain_hf_runtime.py": "f835e1adb2d6c0a203c183589b68aba1933c29cc297a26bdba06ee06b801b70a",
+    "oellm/posttrain_resident.py": "72a611e4b8e3afd938521ba724ad32478951c181cdddb08a00262210ad0fb067",
+    "oellm/posttrain_retention.py": "294491e6053135f974f76e5737dfa4ad4526635516f43041b5378c27a5e47b35",
+    "oellm/posttrain_routes.py": "4c8cb39f4a6cd91d35f6809d3ddcfbab24682e34c9755303fd21e716b3664827",
+    "oellm/posttrain_runtime.py": "25d0afb828889d6188bea4067bb2fff3f1028b0b9c999de53a117310123bb5a8",
+    "qualification/native_resident.py": "0192ad6060e46ebb207faa2ed5f57f24f1ab10106421b019dfc422ad2dd3fe6e",
+    "tests/runtime_evidence_fixture.py": "36aebcca6b0c1afbb51438ba73df4701ef9773fc06b1bc4449ccb56c612ca16d",
+    "tests/test_posttrain_hf_runtime.py": "8322da6b3b8dff2edb4d2c5e302f0b0ab4a784020d72a0a6b7dc9efdedf2eb97",
+    "tests/test_posttrain_resident.py": "67b351c13cbc12806dd401082122fd3afc0d449f976981bf103950a27117dd3c",
+    "tests/test_posttrain_retention.py": "31f5ccb9a0405214f0fb916e84963f907353ce2a56d245e44ae8703b975ad6ba",
+    "tests/test_posttrain_runtime.py": "698026b87cc5f1c852782fde772f3371db425e236867cbedc4d90256099480cd"
+  },
+  "patch_stack": [
+    "taskboard.patch",
+    "retention-timeout.patch",
+    "resident-weights.patch"
+  ],
+  "exact_tree_reconstructed": true,
+  "reconstruction_receipt_sha256": "e8a3bfb2b42cee61b080066e4f470bf2894f1807f0066e2ea8dc70289ca6be65",
+  "scope": "Opt-in local single-device HF resident-weight observation with unchanged native task/scoring ownership. Normal routes remain usable without it.",
+  "validation": {
+    "full_suite_source_commit": "872733a09f60994c6d7722e8f7a94a6eccad201b",
+    "full_suite_tests": 579,
+    "focused_test_source_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+    "focused_tests": 1,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "changed_modules_statement_coverage": 100,
+    "changed_modules_branch_coverage": 100,
+    "statements": 1181,
+    "branches": 274,
+    "coverage_exclusions": 0,
+    "independent_audit_sha256": "d220e57b8b56745671c67295194aac216fa078a3a91babccfaafad70e495503d",
+    "coverage_union_json_sha256": "sha256:9147ddc6b6daa3b3493833fd7ec1537a7e1871c0e4f4c5e65eb9551c4e5e825d",
+    "details": "../../docs/reviews/eval-resident-20261220.json"
+  },
+  "actual_site_execution": false,
+  "gpu_qualified": false,
+  "release_qualified": false,
+  "upstream_pushed": false,
+  "limits": [
+    "The full suite and one added regression are separate runs; all product implementation bytes are identical.",
+    "Raw per-subprocess coverage files in the full run were consumed by pytest-cov; independent audit reconstructed the union of the two finalized databases.",
+    "Proof scope is checkpoint-backed weights after explicit dtype cast and native response joins, not numerical/tokenizer/config equivalence or remote attestation.",
+    "Hub prime-rl postrun still uses its existing fixed evaluation-option set; invoke this option through the native evaluator CLI."
+  ]
+}

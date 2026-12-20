@@ -53,3 +53,7 @@ An optional [retention timeout update](RETENTION_TIMEOUT.md) exposes the existin
 per-task process limit as `--timeout-seconds` on native `bind` and `evaluate`.
 Apply its small patch after `taskboard.patch`; the default and scientific controls
 are unchanged. Its CPU review does not add GPU qualification.
+
+An optional [resident-weight check](RESIDENT_WEIGHTS.md) verifies the actual native
+HF scoring model against its export and retains matching request/response
+evidence. Its CPU qualification does not qualify an execution site.
