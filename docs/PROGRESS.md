@@ -37,6 +37,12 @@ both the failure and checkpoint remain retained. The fresh corrected-source
 two iteration-32 exports match on all 399 tensors, with 354 changed from the
 parent and all 1,197 finiteness records passing. This establishes repeatable
 serialized HF weight readback, not forward/gradient parity or optimizer/RNG resume.
+The [saved-configuration audit](../qualification/megatron/lumi-saved-config-audit-20261220.json)
+now runs against that actual iteration-32/export pair: 114 checks agree and
+three attention-scale checks remain unverified. RMSNorm epsilon is preserved
+for this new control. The native result intentionally exits 2; source defaults
+are not substituted for missing saved metadata. The first observer failure and
+its reviewed correction are retained separately.
 The bound Prime-RL [evaluator imports and native preparation](reviews/lumi-evaluator-preparation-20261220.json)
 also pass: all 20 requested imports and frozen source inventories agree, and
 fresh native preparation preserves the seven-update FP32/2048 recipe and exact

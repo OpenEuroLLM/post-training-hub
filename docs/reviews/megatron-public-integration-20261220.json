@@ -36,7 +36,9 @@
       "canonical_comparison": "exact_tokens_shifted_labels_masks_padding_boundaries",
       "simulation": true,
       "model_weights_loaded": false,
-      "gpu_execution": false
+      "gpu_execution": false,
+      "hub": "190caa9",
+      "later_controller_fix_reviewed_separately": true
     }
   },
   "found_and_corrected": [

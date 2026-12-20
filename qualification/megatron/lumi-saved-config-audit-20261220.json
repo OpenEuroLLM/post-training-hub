@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "kind": "actual_native_checkpoint_configuration_audit",
+  "date": "2026-12-20",
+  "site": "lumi",
+  "status": "unverified_saved_attention_scale",
+  "configuration_verified": false,
+  "runtime_qualified": false,
+  "release_eligible": false,
+  "scope": "Read-only saved metadata audit of the new bounded Megatron iteration-32 control and its retained first HF export. No new export, training, weight loading or historical Prelude metadata repair.",
+  "selected_pair": {
+    "native_iteration": 32,
+    "common_state_sha256": "98d084585e0c621fd4be0388086cf1400de5286a321d60f70059cd286d41b23e",
+    "hf_config_sha256": "cdeb701f6bc918ea679bc2d2ed0b2940e267ffa77d1727d9e39f9224d80a7eeb"
+  },
+  "native_auditor": {
+    "revision": "0c63f9f525c121c59ac988aa734cfa211859c71f",
+    "profile": "qwen3-dense-unscaled-v1",
+    "vocabulary_rule": "identity",
+    "provenance": {
+      "checkpoint_metadata_sha256": "98d084585e0c621fd4be0388086cf1400de5286a321d60f70059cd286d41b23e",
+      "bridge_loader_sha256": "735dfff6b7e2db649b0441986d45476e6ee92e2b793ec50ea4a3d1a3e8c6fbeb",
+      "bridge_arguments_sha256": "bfd99fe3e13618f6a1aa79c540d42a40dba4d2ca9c62560b4b5dcc19210494c7",
+      "resolved_config_class_sha256": "5c46d1c48651d8d03140e2ba22a6c5bf6784f544170f9c77b00f2b3bf00456e7",
+      "native_checkpoint_loader_sha256": "05804998a6f1135fa540da8cc086d3a6e7671c8907e7fa60c18ab26864a61ccd",
+      "auditor_sha256": "7e86ef5a706da15d705a7c7098cf0b04a659633b24fb6b3e8a57273c1eced0d0"
+    }
+  },
+  "checks": {
+    "total": 117,
+    "verified": 114,
+    "unverified": 3,
+    "mismatches": 0,
+    "unverified_fields": [
+      {
+        "field": "source.softmax_scale",
+        "status": "unverified",
+        "source": null,
+        "exported": null,
+        "rule": "no_supported_rule",
+        "detail": "Absent from saved checkpoint arguments; loader/HF defaults are not evidence."
+      },
+      {
+        "field": "resolved.softmax_scale",
+        "status": "unverified",
+        "source": "<missing>",
+        "exported": null,
+        "rule": "saved argument -> native resolved field",
+        "detail": ""
+      },
+      {
+        "field": "softmax_scale",
+        "status": "unverified",
+        "source": "<missing>",
+        "exported": null,
+        "rule": "Qwen3 standard attention normalization and scaling",
+        "detail": ""
+      }
+    ],
+    "normalization_epsilon": {
+      "field": "rms_norm_eps",
+      "status": "verified",
+      "source": 1e-06,
+      "exported": 1e-06,
+      "rule": "exact native layernorm_epsilon; no tolerance or replacement",
+      "detail": ""
+    },
+    "other_verified_groups": [
+      "dense architecture and dimensions",
+      "Q/K normalization",
+      "activation and bias settings",
+      "dropout and embedding sharing",
+      "RoPE base, mode and capacity",
+      "identity vocabulary rows and padding"
+    ]
+  },
+  "execution": {
+    "step": "24642604.4",
+    "scheduler_state": "FAILED",
+    "native_controller_outer_scheduler_exit_codes": 2,
+    "signal": 0,
+    "scheduler_elapsed_seconds": 79,
+    "owned_processes_stopped": true,
+    "cleanup_error": null,
+    "final_drain_error": null,
+    "interpretation": "An unverified audit intentionally exits nonzero. Completed evidence capture is not a passing audit."
+  },
+  "runtime_observation": {
+    "actual_module_records": 2390,
+    "non_file_origins_unpinned": 48,
+    "required_loader_and_torch_origins_checked": true,
+    "packages": {
+      "torch": "2.9.1+rocm6.4",
+      "transformer-engine": "2.4.0+51e3bf61",
+      "transformers": "5.3.0",
+      "megatron-core": "0.15.0rc0+lumi_aif_c913367"
+    },
+    "scope": "Observed distribution versions supplement exact loaded source identities; they do not replace them."
+  },
+  "evidence": {
+    "archive": {
+      "sha256": "808715ffe88a618748c07424cc98171da7e852cc9df35237c321242725d932fa",
+      "bytes": 161352,
+      "manifest_files": 18
+    },
+    "native_report": {
+      "sha256": "1517ffbee89f27bb8a1a81e10dc287915f76a1fbe79601c96a0a91d7c61418a1",
+      "bytes": 26682
+    },
+    "independent_review": {
+      "sha256": "156e495c3a355801cd60e0fa3375d06f403d921af045a4120943d8d384ad5d79",
+      "bytes": 5016
+    }
+  },
+  "prior_attempt": {
+    "step": "24642604.3",
+    "exit_code": 1,
+    "status": "failed_import_observer",
+    "archive_sha256": "35d9f30c5bdb9ff7c9f05a03e868417a15a4d781044a33aa288e08e2d4d2f6b4",
+    "retained": true,
+    "correction": "Observer now records virtual Torch module origins as unverified rather than opening nonexistent files. Required real module identities remain strict; native report is byte-identical across attempts."
+  },
+  "limits": [
+    "Saved attention-scale evidence is absent from the audited snapshot. Resolved/HF defaults are not substituted for source metadata.",
+    "Explicitly saved None already has a supported native audit rule; this observation does not justify adding None to old checkpoints.",
+    "Raw key membership/type and actual TE provider fallback have not been independently captured in this audit.",
+    "The audit checks metadata only, not tensor correspondence, tokenizer identity or numerical behavior."
+  ],
+  "next_action": "Native checkpoint owners should retain material effective settings in future checkpoints, bound to actual source/model observations and existing checkpoint identity. Preserve raw args and legacy unknowns; proposed save support is not implemented or qualified."
+}
