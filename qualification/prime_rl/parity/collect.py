@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from qualification.prime_rl.parity import check
+from qualification.prime_rl.parity import shared_fa2
 
 
 def read_journal(path, plan, phase, role, engine):
@@ -33,6 +34,7 @@ def validate_order(rows, role, plan):
     hidden = plan.get("capture_hidden_vectors", False)
     check.need(type(hidden) is bool, "capture_hidden_vectors must be boolean")
     bound_workers, forward, loaded = None, None, None
+    diagnostic = shared_fa2.options(plan)
     for row in rows[1:]:
         event = row["event"]
         if event == "load_start":
@@ -49,6 +51,10 @@ def validate_order(rows, role, plan):
             forward = row
         elif event in ("worker_state_start", "worker_state_end"):
             check.need(role == "sampler" and state == "forward", "Worker-state observation outside native decode")
+        elif event in shared_fa2.EVENTS:
+            check.need(diagnostic is not None, "Unplanned shared FA2 diagnostic event")
+            expected = ("trainer", "ready") if event == "shared_fa2_trainer_provider" else ("sampler", "forward")
+            check.need((role, state) == expected, "Shared FA2 event outside its native operation")
         elif event == "hidden_context_bound":
             check.need(hidden and role == "sampler" and state == "forward" and bound_workers is None,
                        "Unexpected observer context binding")
@@ -92,6 +98,8 @@ def validate_order(rows, role, plan):
     check.need(bound_workers is None, "Native capture ended with an active observer context")
     check.need((role == "sampler" and state in ("scored", "sealed") and record_count > 0) or (role == "trainer" and state == "finished"),
                "Unfinished native capture operation")
+    if diagnostic is not None:
+        shared_fa2.validate(rows, role, plan)
 
 
 def one(rows, event):
@@ -100,7 +108,7 @@ def one(rows, event):
     return values[0]
 
 
-def context(rows, value, checkpoint, version):
+def context(rows, value, checkpoint, version, plan=None):
     start, end = rows[value["sequence_start"] - 1], rows[value["sequence_end"] - 1]
     ack = one(rows, "loaded")
     check.need(start["event"] == "forward_start" and end["event"] == "forward_end"
@@ -112,10 +120,12 @@ def context(rows, value, checkpoint, version):
     if rows[0]["payload"]["role"] == "sampler":
         observations = rows[start["sequence"]:end["sequence"] - 1]
         events = [r["event"] for r in observations]
-        check.need(events in (["worker_state_start", "worker_state_end"],
-                             ["worker_state_start", "hidden_context_bound", "worker_state_end"])
+        diagnostic = shared_fa2.options(plan) if plan is not None else None
+        expected = ["worker_state_start", "worker_state_end"] if diagnostic is None else shared_fa2.SAMPLER_EVENTS
+        hidden = expected.index("worker_state_end")
+        check.need(events in (expected, [*expected[:hidden], "hidden_context_bound", *expected[hidden:]])
                    and all(r["payload"]["workers"] == ack["payload"]["workers"] for r in observations
-                           if r["event"] != "hidden_context_bound"),
+                           if r["event"] in ("worker_state_start", "worker_state_end")),
                    "Actual worker weights changed during native decode")
     return start
 
@@ -161,14 +171,14 @@ def acknowledgment(rows, role, engine, checkpoint, version, plan):
             "sequence": ack["sequence"], "receipt": ack["receipt"]}
 
 
-def sampler_records(rows, spec, checkpoint):
+def sampler_records(rows, spec, checkpoint, plan=None):
     records = []
     expected = {p["case_id"]: p for p in spec["probes"]}
     for row in rows:
         if row["event"] != "sampler_record":
             continue
         raw = row["payload"]
-        start = context(rows, raw["weight_context"], checkpoint, spec["policy_version"])
+        start = context(rows, raw["weight_context"], checkpoint, spec["policy_version"], plan)
         check.need(row["sequence"] > raw["weight_context"]["sequence_end"], "Sampler record precedes forward completion")
         case = raw["case_id"]
         check.need(case in expected and start["payload"]["case_id"] == case and start["receipt"] == raw["request_receipt"], "Unknown native sampler probe")
@@ -194,14 +204,14 @@ def sampler_records(rows, spec, checkpoint):
     return records
 
 
-def trainer_records(rows, engine, sampler, checkpoint, version):
+def trainer_records(rows, engine, sampler, checkpoint, version, plan=None):
     by_case = {r["case_id"]: r for r in sampler}
     records = []
     for row in rows:
         if row["event"] != "trainer_record":
             continue
         raw, value = row["payload"], row["payload"]["export"]
-        start = context(rows, raw["weight_context"], checkpoint, version)
+        start = context(rows, raw["weight_context"], checkpoint, version, plan)
         check.need(start["payload"]["step"] == value["step"] and start["payload"]["micro_step"] == value["micro_step"], "Exporter does not bind actual trainer forward")
         check.need(row["sequence"] > raw["weight_context"]["sequence_end"] and len(start["payload"]["sequence_lengths"]) == 1,
                    "Packed or unfinished trainer forward unsupported")
@@ -239,13 +249,13 @@ def assemble(plan, root):
         srows = read_journal(root / f"{phase}.sampler.sampler-0.jsonl", plan, phase, "sampler", "sampler-0")
         sampler_headers.append(srows[0]["payload"])
         sampler_journals.append(srows)
-        sr = sampler_records(srows, spec, checkpoint)
+        sr = sampler_records(srows, spec, checkpoint, plan)
         sa = acknowledgment(srows, "sampler", "sampler-0", checkpoint, spec["policy_version"], plan)
         tr, ta = [], []
         for rank in plan["trainer_ranks"]:
             engine = f"trainer-{rank}"
             rows = read_journal(root / f"{phase}.trainer.{engine}.jsonl", plan, phase, "trainer", engine)
-            tr.extend(trainer_records(rows, engine, sr, checkpoint, spec["policy_version"]))
+            tr.extend(trainer_records(rows, engine, sr, checkpoint, spec["policy_version"], plan))
             ta.append(acknowledgment(rows, "trainer", engine, checkpoint, spec["policy_version"], plan))
         identity = {"checkpoint": checkpoint, "policy_version": spec["policy_version"], "tokenizer": plan["tokenizer"],
                     "chat_template": plan["chat_template"], "inputs": check.input_digest(sr)}
@@ -279,6 +289,8 @@ def assemble(plan, root):
     check.need(len({(h["host"], h["pid"]) for h in sampler_headers}) == 1, "Reload must be exercised in the same sampler process")
     for before, after in zip(sampler_journals, sampler_journals[1:]):
         worker_continuity(before, after)
+        if shared_fa2.options(plan) is not None:
+            shared_fa2.continuity(before, after)
         check.need(before[-1]["event"] == "phase_closed"
                    and before[-1]["payload"] == {"next_phase": after[0]["payload"]["phase"], "receipt": before[-2]["receipt"]}
                    and after[0]["payload"]["prior_phase"] == {"phase": before[0]["payload"]["phase"], "receipt": before[-2]["receipt"]},
