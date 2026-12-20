@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_paged_attention_operator_screen",
+  "date": "2026-12-20",
+  "site": "lumi",
+  "status": "complete_numerical_failure",
+  "actual_gpu_execution": true,
+  "simulation": false,
+  "serving_qualified": false,
+  "full_model_parity_qualified": false,
+  "performance_qualified": false,
+  "release_eligible": false,
+  "scope": "One retained layer-zero English operand set, six cases and exact bound provider/runtime. No model/serving/performance qualification; no cause inferred for NaN output.",
+  "inputs": {
+    "description": "Retained real English layer-0 Q/K/V, with constructed shuffled 256-token pages and NaN unused cache slots. Full1123/suffix17/query1 paths in HND and NHD layouts.",
+    "manifest_sha256": "5e40e0c7adaa75d8083c26b3b30a659f672e6e5b3feefc9f63fd6a7e67bfdc88",
+    "tensor_sha256": "bd57c30525828bbaaf21e85307c837f9bf7e4d8c8dbf89ae4be12c413dcb539a"
+  },
+  "source": {
+    "archive_sha256": "7e3778e04a5fae3fa12bbf91f9f71e80f44013bb6fd9694853ac528333991692",
+    "files_verified": 617,
+    "compiled_provider_sha256": "b6a1d1f2c70e160bf344c4991096a29b6f24c29ab5aebb2a22a810751728a17e",
+    "interface_sha256": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13"
+  },
+  "execution": {
+    "step": "24642604.2",
+    "native_and_outer_exit_codes": 3,
+    "scheduler_state": "FAILED",
+    "cases": 6,
+    "native_calls": 28,
+    "raw_files": 34,
+    "owned_processes_stopped": true,
+    "cleanup_error": null,
+    "final_drain_error": null
+  },
+  "results": [
+    {
+      "case": "hnd-complete",
+      "arm": "paged_varlen",
+      "finite": true,
+      "bitwise_equal": false,
+      "max_abs": 0.000244140625,
+      "different_elements": 1535,
+      "nan_per_repeat": 0
+    },
+    {
+      "case": "hnd-suffix17",
+      "arm": "paged_varlen",
+      "finite": true,
+      "bitwise_equal": false,
+      "max_abs": 1.52587890625e-05,
+      "different_elements": 20,
+      "nan_per_repeat": 0
+    },
+    {
+      "case": "hnd-decode",
+      "arm": "paged_decode",
+      "finite": false,
+      "bitwise_equal": false,
+      "max_abs": null,
+      "different_elements": null,
+      "nan_per_repeat": 4096
+    },
+    {
+      "case": "hnd-decode",
+      "arm": "paged_varlen",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs": 0.0,
+      "different_elements": 0,
+      "nan_per_repeat": 0
+    },
+    {
+      "case": "nhd-complete",
+      "arm": "paged_varlen",
+      "finite": true,
+      "bitwise_equal": false,
+      "max_abs": 0.000244140625,
+      "different_elements": 1535,
+      "nan_per_repeat": 0
+    },
+    {
+      "case": "nhd-suffix17",
+      "arm": "paged_varlen",
+      "finite": true,
+      "bitwise_equal": false,
+      "max_abs": 1.52587890625e-05,
+      "different_elements": 20,
+      "nan_per_repeat": 0
+    },
+    {
+      "case": "nhd-decode",
+      "arm": "paged_decode",
+      "finite": false,
+      "bitwise_equal": false,
+      "max_abs": null,
+      "different_elements": null,
+      "nan_per_repeat": 4096
+    },
+    {
+      "case": "nhd-decode",
+      "arm": "paged_varlen",
+      "finite": true,
+      "bitwise_equal": true,
+      "max_abs": 0.0,
+      "different_elements": 0,
+      "nan_per_repeat": 0
+    }
+  ],
+  "controls": {
+    "all_repeats_same_bytes": true,
+    "all_baselines_finite_repeatable": true,
+    "layouts_same_output_bytes": true,
+    "source_operand_provider_and_process_joins_verified": true,
+    "input_cache_reconstructed_without_candidate_helpers": true,
+    "v1_overlapping_raw_files_identical": 16
+  },
+  "runtime": {
+    "capability": [
+      9,
+      0
+    ],
+    "deterministic_algorithms": false,
+    "device_name": "AMD Instinct MI250X",
+    "environment": {
+      "FLASH_ATTENTION_DETERMINISTIC": null,
+      "FLASH_ATTENTION_TRITON_AMD_ENABLE": "FALSE",
+      "TORCH_BLAS_PREFER_HIPBLASLT": null,
+      "USE_HUB_KERNELS": "NO",
+      "VLLM_BATCH_INVARIANT": null,
+      "VLLM_ROCM_USE_AITER": null,
+      "VLLM_ROCM_USE_AITER_LINEAR": null,
+      "VLLM_ROCM_USE_SKINNY_GEMM": null,
+      "VLLM_TRITON_USE_TD": null
+    },
+    "float32_matmul_precision": "highest",
+    "gcn_arch": "gfx90a:sramecc+:xnack-",
+    "hip": "7.2.26015",
+    "packages": {
+      "flash-attn": "2.8.3.post1+ckrnefixed",
+      "transformers": "5.6.2",
+      "vllm": "0.26.1.dev0+g568afb3a1.d20260916.rocm702"
+    },
+    "sources": {
+      "flash_attn/flash_attn_interface.py": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13",
+      "transformers/integrations/flash_attention.py": "2b851a3e2cbec4bb76e1baac8123d137167834d48430ff4fc035d03945b4ddc7",
+      "transformers/modeling_flash_attention_utils.py": "e0430b0c33be1717465122dd442c01436c05e6401727eaa05d60f7ca32f4253c",
+      "transformers/models/qwen3/modeling_qwen3.py": "fbdcfeeb1b54135ca67ba7df924da92f4b264e1252b517eea2de989289ebaeab",
+      "vllm/model_executor/layers/utils.py": "8d732d33cbc9ebcf18eba9ec3ef3ecedd46d0fc1405beff97d2854fadb7532fd",
+      "vllm/v1/attention/backends/triton_attn.py": "20b4dd5f8c15cd2d6f9598268368f5fc572f2c980eb75327c5992100c49ff3ed",
+      "vllm/v1/attention/ops/triton_unified_attention.py": "992a2bc892e2e2b43fbd3c8163816ccf7e97ced56cb542bd827adb0ddb2df9fa"
+    },
+    "torch": "2.11.0+rocm7.2"
+  },
+  "evidence": {
+    "archive": {
+      "sha256": "cb8f8ec832047fe2c00f7599492e4e8b34be05503dd371035e6cae07eedf4cb6",
+      "bytes": 79467730,
+      "manifest_files": 49
+    },
+    "independent_raw_review": {
+      "sha256": "7957bd54a445542a9aadf73a0d427ae1af3ffc26c5f563bb96554b6f76f86ac6",
+      "bytes": 4179
+    }
+  },
+  "prior_failure": {
+    "step": "24642604.1",
+    "native_and_outer_exit_codes": 1,
+    "status": "incomplete_matrix_after_nonfinite_output",
+    "archive_sha256": "ec59ec586bd81f16e16e17bb547c64b4747609f133cb886204f64bfe4a4fd70e",
+    "retained": true,
+    "correction": "Reporting-only change preserves nonfinite counts, raw outputs and failure while continuing safe numerical cases. Operators, inputs, NaN tails and numerical settings unchanged. Runtime or input-integrity errors still stop."
+  },
+  "interpretation": [
+    "Paged-varlen query1 matches the gathered reference on this operand; full and suffix17 have small finite differences. Exact equality is the diagnostic comparison, not a new relaxed full-model tolerance.",
+    "KV-cache query1 produces4096NaNs in every repeat/layout. This establishes a failure for this provider/input contract, not its cause.",
+    "No new native serving backend is enabled; this is a retained-operand diagnostic."
+  ],
+  "next_action": "Localize KV-cache nonfinite output with exact input/provider controls before considering adoption; retain full-model fixed/reload/rollout gates separately."
+}

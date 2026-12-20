@@ -97,6 +97,12 @@ this snapshot is not a live scheduler observation.
   still to control. Exact-revision preflight now rejects the launch mistake
   before expensive work. Failed evidence and thresholds remain unchanged.
   The diagnostic's KV gathering is not a deployment performance solution.
+  A separate [paged-attention operator screen](../qualification/prime_rl/lumi/bf16-paged-attention-operator-20261220.json)
+  completed all six cases with an independently verified numerical failure:
+  paged-varlen query1 matches, complete/suffix17 differ slightly, and KV-cache
+  query1 returns NaNs in both layouts. The reporting-only retry preserves the
+  incomplete first attempt and all overlapping raw outputs. No serving backend
+  or failure cause is qualified by this screen.
 
 - **LUMI FP32 trainer/sampler parity (`e17d962`):** independent archive,
   collector/checker and raw score-array review passes fixed A, reloaded SFT B and
