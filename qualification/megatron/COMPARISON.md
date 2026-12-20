@@ -67,10 +67,13 @@ supervised-token count. It requires summed gradient collectives.
 TRL's corresponding path uses `num_items_in_batch` and
 `average_tokens_across_devices=True`. The [native CPU loss control](cpu-loss-conformance-20261218.json)
 shows why unequal answer lengths matter: mean-of-means 2.0 versus token mean 2.5.
-The actual TRL run retained global supervised denominators122 and124 on every
-rank, with input/label equality independently checked. Native training reached
-backward but failed in its TE weight-gradient GEMM before an update, so native
-distributed gradient normalization is not qualified.
+The initial actual TRL run retained global supervised denominators 122 and 124 on
+every rank, with input/label equality independently checked. Its contemporary
+LUMI native attempt reached backward but failed in the TE weight-gradient GEMM
+before an update. Later [TensorWave](tensorwave-training-control-20261219.json)
+and [LUMI](lumi-training-control-20261220.json) controls completed 32 updates in
+both engines; LUMI native used the explicit BF16 weight-gradient fallback.
+Those execution results do not establish full-model gradient equivalence.
 
 The later [two-rank CPU gradient check](GRADIENTS.md) executes the pinned native
 loss/schedule/finalizer and TRL loss functions with a toy model and explicit Gloo
@@ -88,7 +91,8 @@ dtypes, pre-clip gradient norms, fixed gradient tensor subsets and updates befor
 interpreting timings. Two Adam steps can hide scalar gradient-normalization errors.
 The actual DeepSpeed optimizer reports FP32 communication and accumulation
 dtype attributes. This is an observed runtime property, not proof of gradient
-equivalence with the native backend. Native backward remains blocked.
+equivalence with the native backend. Native backward now completes in the scoped
+controls above; mapped full-model gradients and numerical equivalence remain open.
 
 ## Vocabulary and model computation
 

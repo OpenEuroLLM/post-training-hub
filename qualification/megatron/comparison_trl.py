@@ -2,7 +2,7 @@
 
 Launch with torchrun on eight ranks. See MATCHED_CONTROL.md for explicit windows.
 """
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 import argparse
 import functools
 import inspect
@@ -14,6 +14,7 @@ from pathlib import Path
 from comparison_control import (MODEL_SHA, TIMING, Recorder, add_windows, completion, cpu,
                                 file_pin, load_rows, need, observe_norm, optimizer_groups, rank_max,
                                 replaced, source_pin, verify_known_sources, verify_trl_batch, windows, write_new)
+from gradient_trace import GradientTrace, MODE, bind_runtime_sources
 
 
 def deepspeed_config():
@@ -157,7 +158,7 @@ def applied_optimizer_groups(optimizer):
 
 
 @contextmanager
-def hooks(recorder, engine_class, rotary_class, functional, observations, sources, distributed):
+def hooks(recorder, engine_class, rotary_class, functional, observations, sources, distributed, trace=None):
     step, rotary, attention = engine_class.step, rotary_class.forward, functional.scaled_dot_product_attention
 
     @functools.wraps(step)
@@ -172,7 +173,8 @@ def hooks(recorder, engine_class, rotary_class, functional, observations, source
                  and optimizer.gradient_predivide_factor == 1.0 and optimizer.postscale_gradients is True,
                  "DeepSpeed must use the observed DP8 postscaled averaging convention.")
             sources["deepspeed_optimizer"] = source_pin(type(optimizer))
-            with applied_optimizer_groups(optimizer) as applied:
+            with applied_optimizer_groups(optimizer) as applied, (trace.deepspeed_update(engine, distributed)
+                                                                  if trace is not None else nullcontext()):
                 result = step(engine, *args, **kwargs)
             recorder.record("actual-optimizer-groups", **applied,
                             wrapper=type(optimizer).__name__, communication_dtype=str(optimizer.communication_data_type),
@@ -286,12 +288,16 @@ def run(args, torch, Dataset, AutoTokenizer, TrainerCallback, SFTConfig, SFTTrai
         "causal_loss": trainer.model.loss_function, "trl_pad": pad,
         "comparison_trl": run, "comparison_control": Recorder}.items()}
     verify_known_sources(sources, "python_packages")
+    trace = GradientTrace(recorder, sources) if getattr(args, "gradient_trace", None) == MODE else None
+    if trace is not None:
+        bind_runtime_sources("trl", sources)
     recorder.record("launch", config=config.to_dict(), actual_model=model_observation(trainer.model),
                     observed_sources=sources.copy(), timing_scope=TIMING, counts=list(counts),
-                    gradient_parity_qualified=False, numerical_parity_qualified=False)
+                    gradient_parity_qualified=False, numerical_parity_qualified=False,
+                    **({"gradient_trace": trace.contract} if trace is not None else {}))
     recorder.flush()
     with loss_hook(recorder, trainer.model), hooks(
-            recorder, Engine, Rotary, torch.nn.functional, observations, sources, torch.distributed):
+            recorder, Engine, Rotary, torch.nn.functional, observations, sources, torch.distributed, trace):
         result = trainer.train()
     recorder.completed()
     recorder.record("train-complete", metrics=result.metrics)
@@ -301,14 +307,18 @@ def run(args, torch, Dataset, AutoTokenizer, TrainerCallback, SFTConfig, SFTTrai
     if rank == 0:
         need((args.output / "hf-final/config.json").is_file()
              and any((args.output / "hf-final").glob("*.safetensors")), "Native HF export is missing.")
-        write_new(args.output / "training-complete.json", completion(recorder, args, sources,
-                  {"path": str((args.output / "hf-final").resolve()), "iteration": recorder.step}))
+        value = completion(recorder, args, sources,
+                           {"path": str((args.output / "hf-final").resolve()), "iteration": recorder.step})
+        if trace is not None:
+            value.update(gradient_trace=trace.contract, performance_comparison_qualified=False)
+        write_new(args.output / "training-complete.json", value)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("hf-model", "tokenizer", "rows", "cases", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--gradient-trace", choices=(MODE,), help="Capture first-update mapped gradients; diagnostic timings only.")
     add_windows(parser)
     args = parser.parse_args()
     import torch

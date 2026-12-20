@@ -2,7 +2,7 @@
 
 Stock TE and the explicit LUMI BF16 wgrad fallback are separate runtime modes.
 """
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 import argparse
 import functools
 import importlib
@@ -18,6 +18,7 @@ from types import SimpleNamespace
 from comparison_control import (MODEL_SHA, TIMING, Recorder, add_windows, completion, cpu,
                                 file_pin, load_rows, need, observe_norm, optimizer_groups, rank_max,
                                 replaced, source_pin, verify_known_sources, windows, write_new)
+from gradient_trace import GradientTrace, MODE, bind_runtime_sources
 
 
 def checkpoint_source(args, rank):
@@ -102,7 +103,7 @@ def observe_loss(recorder, row_index, loss_sum, count):
 
 
 @contextmanager
-def hooks(recorder, deps, sources):
+def hooks(recorder, deps, sources, trace=None):
     training, package, parallel = deps.training, deps.package, deps.parallel
     original_step, original_pretrain = training.train_step, package.pretrain
     original_forward, signature = deps.GPT.forward, inspect.signature(deps.GPT.forward)
@@ -184,7 +185,10 @@ def hooks(recorder, deps, sources):
             if recorder.diagnostic:
                 sources["native_optimizer"] = source_pin(type(optimizer))
                 recorder.record("actual-optimizer-groups", groups=optimizer_groups(optimizer))
-            result = original_update(*uargs, **ukwargs)
+            if trace is not None:
+                need(observed["scaling"] == 1, "Trace requires completed global token gradient scaling.")
+            with trace.native_update(optimizer, bound["model"], parallel) if trace is not None else nullcontext():
+                result = original_update(*uargs, **ukwargs)
             need(result[0], "Native optimizer skipped its update.")
             recorder.updated()
             recorder.after_timer.append(lambda: observe_norm(recorder, result[1]))
@@ -261,11 +265,15 @@ def run(args, deps):
     argv = native_arguments(args)
     sources["native_entrypoint"] = {"path": str(Path(argv[0]).resolve()), **file_pin(argv[0])}
     verify_known_sources(sources, "megatron")
+    trace = GradientTrace(recorder, sources) if getattr(args, "gradient_trace", None) == MODE else None
+    if trace is not None:
+        bind_runtime_sources("megatron", sources)
     recorder.record("launch", argv=argv, observed_sources=sources.copy(), timing_scope=TIMING,
                     counts=list(counts), checkpoint_receipt=receipt, te_mode=args.te_mode,
-                    gradient_parity_qualified=False, numerical_parity_qualified=False)
+                    gradient_parity_qualified=False, numerical_parity_qualified=False,
+                    **({"gradient_trace": trace.contract} if trace is not None else {}))
     recorder.flush()
-    with te_mode(args.te_mode, recorder, sources), hooks(recorder, deps, sources), replaced(sys, "argv", argv):
+    with te_mode(args.te_mode, recorder, sources), hooks(recorder, deps, sources, trace), replaced(sys, "argv", argv):
         deps.run_path(argv[0], run_name="__main__")
     recorder.completed()
     deps.torch.distributed.barrier()
@@ -277,6 +285,8 @@ def run(args, deps):
                            {"path": str(checkpoint.resolve()), "iteration": recorder.step})
         value.update(parent_checkpoint_receipt=receipt, te_mode=args.te_mode,
                      te_runtime_observations=[event for event in recorder.events if event["kind"].startswith("te-wgrad-")])
+        if trace is not None:
+            value.update(gradient_trace=trace.contract, performance_comparison_qualified=False)
         write_new(args.output / "training-complete.json", value)
 
 
@@ -285,6 +295,7 @@ def main():
     for name in ("root", "hf-model", "tokenizer", "rows", "checkpoint", "checkpoint-receipt", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--te-mode", choices=("stock", "lumi-bf16-wgrad"), default="stock")
+    parser.add_argument("--gradient-trace", choices=(MODE,), help="Capture first-update mapped gradients; diagnostic timings only.")
     add_windows(parser)
     args = parser.parse_args()
     sys.path[:0] = [str(args.root / "megatron-native"), str(args.root / "megatron-bridge/src")]
