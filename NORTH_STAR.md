@@ -86,6 +86,9 @@ execution.
 **TRL remains the current SFT implementation** and getting it working reliably
 has priority. Implement and benchmark Megatron as an alternative; adopting
 Megatron for SFT is a separate team decision, not an approved replacement.
+Identify each implementation explicitly, including `megatron-prelude` and future
+model-specific forks. Pin the repository, revision, vendor patches, container and
+converter rather than treating all Megatron implementations as interchangeable.
 Inspect the LumiOpen Poro 3 branch for assistant-masking fixes, and verify
 exact token IDs, shifted labels, assistant/EOS/tool supervision, padding,
 packing boundaries, and loss normalization before interpreting speed—recording
@@ -108,6 +111,12 @@ tolerances, historical-source gaps, and proposed fixes separately; changing a
 released checkpoint's semantics is an explicit experiment, never a silent
 metadata repair, and a failed numerical smoke gate does not prove the cause of
 historical RL outcomes.
+
+Audit checkpoint exports against the resolved saved source configuration, with
+regression tests for RMSNorm epsilon, architecture, RoPE and vocabulary changes.
+HF templates and loader defaults cannot stand in for missing source metadata.
+Keep configuration preservation separate from tensor and numerical validation;
+an auditor reports discrepancies and never silently repairs the export.
 
 Remove tiny prototype file, row, and output caps from actual training paths
 while keeping bounded test fixtures and explicit sampling choices. Stream data
@@ -200,6 +209,15 @@ Use the same checks as a preflight before serious RL at scale, with a concise
 result showing passed checks, missing coverage and required reruns. Reuse prior
 qualification only within its explicit model/runtime/deployment scope; an
 operator pass alone cannot qualify a larger or different training layout.
+
+Record the effective host/runtime stack on participating workers: OS/kernel,
+GPU driver, loaded GPU and communication libraries, Slingshot/CXI transport,
+topology and observable firmware. Separate diagnostic inventory from versioned
+qualification policy; unavailable facts stay unknown. Validate January 2027
+LUMI containers on the current host before repeating qualification after the
+host upgrade. Investigate RCCL tuner as an explicit off/on performance experiment
+with the loaded plugin and collective workload identified; keep the baseline
+unchanged until evidence supports a choice.
 
 Code tests alone are not completion. Maintain 100% first-party Python statement
 and branch coverage with contract traceability in

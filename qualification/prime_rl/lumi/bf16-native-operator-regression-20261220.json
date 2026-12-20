@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "kind": "native_bf16_attention_operator_regression",
+  "date": "2026-12-20",
+  "site": "lumi",
+  "hardware": "MI250X / gfx90a",
+  "actual_gpu_execution": true,
+  "status": "independently_confirmed_expected_negative_and_positive",
+  "source_commit": "879de0dfbad6c12cf38e02573d382af65e22b4ea",
+  "source_archive": {
+    "bytes": 520994,
+    "sha256": "512889ebb347519d140551461300d3ca44f7b001a7c00b06ca7424463c3b29b9"
+  },
+  "execution": {
+    "allocation": "24639337",
+    "step": "24639337.12",
+    "scheduler_state": "COMPLETED",
+    "outer_exit_code": 0
+  },
+  "cohort": {
+    "sequence_lengths": [
+      1,
+      16,
+      128,
+      1103
+    ],
+    "seed": 42,
+    "query_heads": 32,
+    "kv_heads": 8,
+    "head_dimension": 128,
+    "apis": [
+      "dense",
+      "varlen"
+    ],
+    "cross_arm_operands_byte_identical": true
+  },
+  "arms": {
+    "fixed": {
+      "exit_code": 0,
+      "length_results": [
+        {
+          "length": 1,
+          "passed": true
+        },
+        {
+          "length": 16,
+          "passed": true
+        },
+        {
+          "length": 128,
+          "passed": true
+        },
+        {
+          "length": 1103,
+          "passed": true
+        }
+      ],
+      "compiled_provider": {
+        "bytes": 75859672,
+        "sha256": "b6a1d1f2c70e160bf344c4991096a29b6f24c29ab5aebb2a22a810751728a17e"
+      }
+    },
+    "original": {
+      "exit_code": 3,
+      "length_results": [
+        {
+          "length": 1,
+          "passed": true
+        },
+        {
+          "length": 16,
+          "passed": false
+        },
+        {
+          "length": 128,
+          "passed": false
+        },
+        {
+          "length": 1103,
+          "passed": true
+        }
+      ],
+      "compiled_provider": {
+        "bytes": 277804616,
+        "sha256": "773d6fdf594abb385fb802260e7d9114c6f96b050ed3c6cfe26dea566c0581d1"
+      }
+    }
+  },
+  "independent_review": {
+    "sha256": "4839dce41f7ea110284abeb6852f3c0d7e6fc9b4499e8f7d69b71fcd54e38ace",
+    "bytes": 28606,
+    "checker": {
+      "bytes": 10719,
+      "sha256": "af6fbb544141fc31e10a6df95008b3583e268eff2e2785ca492cc402ea68b089"
+    },
+    "method": "Independent NumPy/byte-level recomputation from retained BF16 safetensors; no native checker imported.",
+    "manifest_files": 241
+  },
+  "evidence_archive": {
+    "bytes": 90595442,
+    "sha256": "dd8cf12cf670ebd9aa47c1476680d39b89f0ffbd757b1ff4ad2eef010b2ec923"
+  },
+  "scope": "Reusable synthetic exact first-query and singleton-gradient regression, independently confirmed installed-negative and fixed-positive controls.",
+  "full_model_parity_qualified": false,
+  "rl_qualified": false,
+  "limitations": [
+    "Primitive checks do not qualify full-model fixed/reload/rollout parity, RL training, communication or release.",
+    "Provider binary hashes are bound worker observations; binaries were not in this archive and were not independently rehashed locally.",
+    "CPU-generated operand bytes agree across arms; RNG generation itself was not independently reproduced."
+  ]
+}

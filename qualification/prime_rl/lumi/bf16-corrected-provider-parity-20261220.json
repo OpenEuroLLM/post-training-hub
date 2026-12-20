@@ -1,0 +1,251 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_corrected_provider_full_model_parity",
+  "date": "2026-12-20",
+  "site": "lumi",
+  "actual_gpu_execution": true,
+  "status": "failed",
+  "scope": "Fixed checkpoint A, reloaded SFT checkpoint B and B rollouts on Prelude 9B; unchanged numerical limits and per-case/engine requirements.",
+  "native_revision": "e17d962d3cbc5c0ddb789415fb3b93dae160540c",
+  "execution": {
+    "allocation": "24639337",
+    "step": "24639337.11",
+    "scheduler_state": "COMPLETED",
+    "outer_exit_code": 0,
+    "trainer_gcds": 4,
+    "sampler_gcds": 1,
+    "sampler_tensor_parallel": 1,
+    "configured_context": 2048
+  },
+  "numerics": {
+    "model_dtype": "bfloat16",
+    "heads": "FP32 projection",
+    "sampler_attention": "TRITON_ATTN",
+    "preserve_hf_qwen3_ops": true,
+    "prefix_caching": false,
+    "chunked_prefill": false,
+    "selected_provider_compiled_sha256": "b6a1d1f2c70e160bf344c4991096a29b6f24c29ab5aebb2a22a810751728a17e",
+    "provider_observation_scope": "Selected provider imports observed in parent/fresh-child processes; eventual trainer-worker imports were not independently instrumented."
+  },
+  "phases": {
+    "fixed": {
+      "status": "failed",
+      "metrics": {
+        "importance_ratio_max": 1.0710099535431679,
+        "importance_ratio_mean": 0.9957068330721295,
+        "importance_ratio_min": 0.8722321385976596,
+        "importance_ratio_population_std": 0.02698288945998486,
+        "max_abs_delta": 0.13669967651367188,
+        "mean_abs_delta": 0.015400260957999547,
+        "mean_pointwise_k3_fp64": 0.00038592012425936944,
+        "p50_abs_delta": 0.004704028367996216,
+        "p95_abs_delta": 0.059117794036865234,
+        "p99_abs_delta": 0.11685943603515625,
+        "signed_mean_delta": -0.004679087052129928,
+        "tokens": 114
+      },
+      "limits": {
+        "max_abs_delta": 0.2,
+        "mean_abs_delta": 0.02,
+        "mean_pointwise_k3_fp64": 0.002,
+        "p99_abs_delta": 0.1
+      },
+      "failures": [
+        {
+          "group": "all",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.11685943603515625
+        },
+        {
+          "group": "finnish",
+          "limit": 0.02,
+          "metric": "mean_abs_delta",
+          "observed": 0.02911755982010315
+        },
+        {
+          "group": "finnish",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.13669967651367188
+        },
+        {
+          "group": "math",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.11685943603515625
+        },
+        {
+          "group": "trainer-1 / sampler-0",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.11685943603515625
+        },
+        {
+          "group": "trainer-2 / sampler-0",
+          "limit": 0.02,
+          "metric": "mean_abs_delta",
+          "observed": 0.02911755982010315
+        },
+        {
+          "group": "trainer-2 / sampler-0",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.13669967651367188
+        }
+      ]
+    },
+    "reloaded": {
+      "status": "failed",
+      "metrics": {
+        "importance_ratio_max": 1.122939309083697,
+        "importance_ratio_mean": 1.000303145938511,
+        "importance_ratio_min": 0.8800944233246779,
+        "importance_ratio_population_std": 0.02798927620603409,
+        "max_abs_delta": 0.12772607803344727,
+        "mean_abs_delta": 0.015561013815418016,
+        "mean_pointwise_k3_fp64": 0.0003924517223781207,
+        "p50_abs_delta": 0.00466001033782959,
+        "p95_abs_delta": 0.06820106506347656,
+        "p99_abs_delta": 0.11594963073730469,
+        "signed_mean_delta": -8.930578386705173e-05,
+        "tokens": 114
+      },
+      "limits": {
+        "max_abs_delta": 0.2,
+        "mean_abs_delta": 0.02,
+        "mean_pointwise_k3_fp64": 0.002,
+        "p99_abs_delta": 0.1
+      },
+      "failures": [
+        {
+          "group": "all",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.11594963073730469
+        },
+        {
+          "group": "english",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.11594963073730469
+        },
+        {
+          "group": "finnish",
+          "limit": 0.02,
+          "metric": "mean_abs_delta",
+          "observed": 0.02728390732469658
+        },
+        {
+          "group": "finnish",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.12772607803344727
+        },
+        {
+          "group": "trainer-0 / sampler-0",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.11594963073730469
+        },
+        {
+          "group": "trainer-2 / sampler-0",
+          "limit": 0.02,
+          "metric": "mean_abs_delta",
+          "observed": 0.02728390732469658
+        },
+        {
+          "group": "trainer-2 / sampler-0",
+          "limit": 0.1,
+          "metric": "p99_abs_delta",
+          "observed": 0.12772607803344727
+        }
+      ]
+    },
+    "rollout": {
+      "status": "failed",
+      "metrics": {
+        "importance_ratio_max": 1.0668896775042795,
+        "importance_ratio_mean": 0.9996539848903118,
+        "importance_ratio_min": 0.9158920509488615,
+        "importance_ratio_population_std": 0.021446698588616756,
+        "max_abs_delta": 0.08785676956176758,
+        "mean_abs_delta": 0.011723084967428576,
+        "mean_sampled_action_k3_fp64": 0.00023329455087745907,
+        "p50_abs_delta": 0.004564762115478516,
+        "p95_abs_delta": 0.058270931243896484,
+        "p99_abs_delta": 0.084808349609375,
+        "signed_mean_delta": -0.0005793096605657411,
+        "tokens": 128
+      },
+      "limits": {
+        "max_abs_delta": 0.2,
+        "mean_abs_delta": 0.02,
+        "mean_sampled_action_k3_fp64": 0.002,
+        "p99_abs_delta": 0.1
+      },
+      "failures": [
+        {
+          "group": "english",
+          "limit": 0.02,
+          "metric": "mean_abs_delta",
+          "observed": 0.021840014500867255
+        },
+        {
+          "group": "trainer-0 / sampler-0",
+          "limit": 0.02,
+          "metric": "mean_abs_delta",
+          "observed": 0.021840014500867255
+        }
+      ]
+    }
+  },
+  "reload": {
+    "after": "reloaded",
+    "before": "fixed",
+    "changed_score_tokens": 114,
+    "load_receipts": "fresh"
+  },
+  "independent_review": {
+    "report": {
+      "sha256": "c95904f728f16f54e96a6abd85e1f868967a811723bc340a4d9cc79a1b731e69",
+      "bytes": 20335
+    },
+    "checker": {
+      "bytes": 41585,
+      "sha256": "be3cfb168845f9f004bac6cf08d549fc7f0bcfc19e3f954268cbc6996f7de727"
+    },
+    "status": "capture_reviewed",
+    "capture_completeness": "complete_with_declared_weight_omissions",
+    "capture_completeness_scope": "Retained controls, journals, hidden payloads and explicit omission metadata; absent model/broadcast bytes are not independently verified.",
+    "issues": [],
+    "numerical_report": {
+      "sha256": "9c0648bf2b0d136da623c9d106d82b186aad6172fd7895f9f891833d2891b0ac",
+      "bytes": 173404
+    },
+    "numerical_gate": "failed"
+  },
+  "evidence_archive": {
+    "sha256": "b874427f298c4bfe6d8fdcd28b9032abba8f64b084839aa362869641cc862397",
+    "bytes": 698482143,
+    "retained_files": 416
+  },
+  "omitted_weights": {
+    "checkpoint_payload_count": 2,
+    "checkpoint_payload_bytes": 36374363136,
+    "broadcast_shard_count": 12,
+    "broadcast_shard_bytes": 54561543264,
+    "scope": "Payloads remain remote with retained SHA256/size and broadcast indexes; they were not independently rehashed locally."
+  },
+  "limitations": [
+    "Numerical policy is unchanged; tolerance preregistration remains unverified.",
+    "Explicit A/B and step_1 broadcast weight omissions are not locally rehashed; retained index membership does not verify tensor contents.",
+    "Passing these selected probes does not qualify BF16/64K, ordinary training, exports or release quality.",
+    "Container mount and eventual worker provider imports are not independently instrumented here.",
+    "Hidden payload identity/completeness is checked; hidden-vector numerical equivalence is not."
+  ],
+  "full_model_parity_qualified": false,
+  "rl_qualified": false,
+  "release_eligible": false,
+  "next_action": "Localize residual BF16 differences using explicit same-provider attention diagnostics; retain thresholds and all failed results. Do not launch ordinary BF16 RL qualification from the operator pass."
+}

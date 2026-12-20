@@ -260,12 +260,30 @@ TRL remains the current SFT implementation. Megatron is an alternative under
 implementation and comparison; framework adoption requires a separate team
 decision. Validation of the handoff applies to both paths.
 
+Framework identity includes the logical implementation (for example
+`post-training-trl` or `megatron-prelude`), owning repository and revision,
+effective vendor/patch content, container and converter. Future forks receive
+distinct identities. Choosing a framework must not silently change supervision,
+precision, context or batch settings; unsupported combinations remain explicit.
+
 A handoff comparison identifies the source checkpoint and its recorded training
 configuration, converter revision and options, destination checkpoint and runtime,
 and the exact probe cohort. Verify weight conversion and numerical configuration
 separately: byte-exact weights cannot compensate for changed normalization,
 RoPE, vocabulary or architectural semantics. An intentional change produces an
 explicit experiment, not a passing unchanged-handoff claim.
+
+Native-owner requirement (operational integration and qualification remain open):
+the export auditor must read the actual saved source configuration and its
+resolved loader result. It compares supported architecture fields with the
+exported HF config, including normalization type/epsilon and Q/K normalization,
+dimensions and head geometry, RoPE, activations, vocabulary and tied embeddings.
+Source omissions remain unverified even when a loader default agrees with an HF
+template. Conflicting saved and resolved values fail preservation. Record source
+metadata, loader/converter identity, field mappings and unsupported semantics;
+do not rewrite a config to make an audit pass. Configuration, tensor and forward
+audits have separate outcomes. Regression coverage includes epsilon drift and
+missing source facts, not only matching exports.
 
 Compare the same token IDs, positions, sequence/attention boundaries and selected
 output positions before any optimizer update. Retain per-token forward outputs,
@@ -424,6 +442,18 @@ Retain unknown runtime/configuration keys conservatively. Exclude only documente
 operational or check-specific scientific settings; loader paths, kernel controls,
 precision, parallelism and supervision semantics are material. A base container
 hash alone does not cover overlays, host libraries or drivers.
+
+Capture host OS/kernel and driver facts before container entry on every
+participating node. Observe the actual worker process stack after GPU
+initialization and relevant work: mapped GPU/communication libraries,
+Slingshot/CXI and selected transport, topology and firmware where observable.
+Installed packages and environment variables describe availability or intent;
+they do not prove a particular library, plugin or transport was used. Keep raw
+inventory distinct from the versioned applicability policy. Unknown observations
+cannot match known qualification facts. A new container on the old host and the
+same container after a host upgrade require distinct evidence. RCCL tuner trials
+record off/on state, actual plugin identity/API/configuration, representative
+collectives and numerical checks before comparing performance.
 
 CI checks proposed configurations against concise, retained evidence manifests,
 reporting matched, failed, changed, missing or unknown coverage for each required

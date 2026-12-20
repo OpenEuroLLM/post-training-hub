@@ -13,9 +13,10 @@ Jonathan also requested a four-node, 48-hour `standard-g` development allocation
 for longer training, inference and optional judge work. Job `24638853` was
 submitted on 20 December; its last retained observation was pending for priority.
 Keep placement in site bindings, refresh live state before use, and release the
-temporary `dev-g` allocation after its current work. It was released after all
-numbered steps finished on 20 December; the four-node request remains pending
-in the latest observation.
+temporary `dev-g` allocation after its current work. The earlier development
+allocation was released; current allocation `24639337` is running until
+15:21 UTC on 20 December. The four-node request remained pending for priority
+at the latest 14:50 UTC observation.
 The direct weight-gradient results from cancelled allocation `24608588` have now
 been collected and independently audited. Resumed step `24638082.0` passes the
 [actual native TE matrix](../qualification/megatron/lumi-native-wgrad-matrix-20261220.json):
@@ -61,7 +62,7 @@ this snapshot is not a live scheduler observation.
   produce nonzero Q/K gradients in the singleton case. The error follows physical
   output lanes. [ROCm PR #9516](https://github.com/ROCm/rocm-libraries/pull/9516)
   fixes an assembly constraint with the same failure pattern; isolated original
-  and fixed provider builds are in progress. The standalone conversion probe
+  and fixed provider builds completed. The standalone conversion probe
   confirms the mechanism on gfx90a: the original misrounds 11,520 of 30,720
   inputs at each of three register-pressure settings; the fixed version has
   zero errors. Independent source, output and emitted-assembly checks agree.
@@ -69,10 +70,17 @@ this snapshot is not a live scheduler observation.
   now verifies the targeted repair: the original reproduces the installed
   forward/gradient defects, while the corrected provider passes all exact
   first-query and singleton-gradient checks across 15 real-operand arms and
-  12 synthetic records. Independent raw-evidence review agrees. Full-model BF16
-  scoring, reload and rollout validation is running; earlier failed results
-  remain retained. These probes are becoming reusable native preflight checks
-  for environment changes and serious RL campaigns.
+  12 synthetic records. Independent raw-evidence review agrees. The reusable
+  [native operator regression](../qualification/prime_rl/lumi/bf16-native-operator-regression-20261220.json)
+  independently detects the installed provider's failure and passes the fixed
+  provider across four lengths, both APIs and repeated forwards, with singleton
+  gradients checked separately.
+  **The [full-model BF16 rerun still fails](../qualification/prime_rl/lumi/bf16-corrected-provider-parity-20261220.json).**
+  Independent review confirms complete retained capture evidence with declared
+  weight omissions and failure in all three phases: fixed/reloaded tails and
+  Finnish case means exceed limits; rollout pooling passes but the English case
+  mean exceeds its limit. The kernel repair therefore does not qualify RL.
+  Continue localization without relaxing thresholds or falling back to FP32.
 
 - **LUMI FP32 trainer/sampler parity (`e17d962`):** independent archive,
   collector/checker and raw score-array review passes fixed A, reloaded SFT B and
