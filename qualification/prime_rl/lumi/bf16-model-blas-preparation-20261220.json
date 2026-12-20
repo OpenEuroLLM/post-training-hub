@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_full_model_blas_diagnostic_preparation",
+  "date": "2026-12-20",
+  "scope": "Independent source, controller, runtime-source and CPU preparation review for one same-generation sampler diagnostic. GPU collection and numerical results require separate evidence.",
+  "status": "accepted_for_bounded_diagnostic",
+  "runtime_qualified": false,
+  "full_model_parity_qualified": false,
+  "release_eligible": false,
+  "production_defaults_changed": false,
+  "native": {
+    "revision": "21d2a1928f06711a6a5b7455d2d1ce26b8d820e6",
+    "archive_sha256": "870e01f4337fd30e393e5df91ec1eaf75f16bec668414bfb5c1290107fd24dea",
+    "manifest_sha256": "f957c364a0657689b8413f9e093baa78d8400c13f63497d7322415b8b12c5f07",
+    "regular_source_files_verified": 630
+  },
+  "controller": {
+    "version": 4,
+    "archive_sha256": "5c190733698dcf7698ceb73017f55ccca935e7e262673b372028498eeb9d627e",
+    "manifest_sha256": "0e01ded276436be662c6b9d08629876bcc739d5f0f9f9b78a97adcf64e9fb1a1"
+  },
+  "experiment": {
+    "requests": 36,
+    "checkpoint_generations": 1,
+    "arms": [
+      "native",
+      "prefer_hipblas",
+      "restored"
+    ],
+    "requests_per_arm": 12,
+    "selected_block0_boundaries_per_forward": 19,
+    "same_original_inputs_and_order": true,
+    "sampler_compute_dtype": "bfloat16",
+    "existing_head_dtype_and_code_unchanged": true,
+    "scope": "Whole-worker BLAS preference may affect all eligible projections and the existing FP32 head algorithm; this is not a Q/O-only intervention or kernel-dispatch trace.",
+    "next_gate": "Repeat the original fixed-A, changed-checkpoint/reload and rollout parity checks before ordinary BF16 RL."
+  },
+  "acceptance": {
+    "native_controller_receipt_sha256": "eb8842f133db8729b4adfc153e9f79093521e3cf8f5ad03ffe31e4d4ed792095",
+    "root_config_sha256": "11ea638ff3f83b8896e34e658df8266abfeac68ba3e900ea50f96f9e0a8d47ab",
+    "root_final_config_review_sha256": "4892a5aeaa648d45135563d19aaf059626a003d59c977b69251770b0341d6f5f",
+    "focused_native_tests": 17,
+    "final_independent_controller_and_negative_tests": 34,
+    "failure_collection_scenarios": 6,
+    "actual_hook_source_and_prior_capture_review_sha256": "432412c203bf66cac97b8fd7d5d0fd793e19ab6c8c244d2e445f1bf7b89e3611"
+  },
+  "external_review": {
+    "returned_model": "claude-opus-5-5",
+    "reasoning": "high",
+    "review_scope": "Frozen controller v1 and native source; later corrections independently reviewed locally, not re-reviewed by Opus.",
+    "review_sha256": "d88e9c27565a4e25e7fb8850babab87bd0309bc60e5b931a1e41f927ac45d651"
+  },
+  "retained_corrections": [
+    "Preparation-time guards now bind original runtime receipts and the frozen proposal.",
+    "Pinned vLLM source and twelve accepted prior captures resolve the outer-model hook-dispatch concern for this eager runtime.",
+    "Offline comparison requires a trusted supervisor hash, accepted actual supervisor schema, exact native evidence and all preference receipts, and rechecks consumed evidence after calculation.",
+    "Final launch budget is checked after guard hashing and inspector construction. Primary request errors and cleanup errors remain separate.",
+    "The real supervisor marks qualification as UNQUALIFIED_DIAGNOSTIC. The rejected Boolean-only verifier and its synthetic fixture remain preserved; v4 uses an actual retained schema reference.",
+    "Collector retains missing or malformed exit/supervisor metadata as unknown along with available original bytes."
+  ],
+  "limits": [
+    "controls_exact reports baseline/repeat/restoration equality, not full-model correctness or release eligibility.",
+    "Actual loaded provider and runtime must be verified again during execution.",
+    "No thresholds, trainer settings or production defaults change from source acceptance."
+  ]
+}
