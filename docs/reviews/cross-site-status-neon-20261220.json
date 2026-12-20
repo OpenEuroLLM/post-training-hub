@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "kind": "human_cross_site_status_refresh",
+  "date": "2026-12-20",
+  "input_hub_commit": "c5887fc5024c61a69f2f9bd645350d538f771033",
+  "model": "gemini-4-neon",
+  "reasoning_effort": "high",
+  "automatic_retries": 0,
+  "status": "neon_drafts_applied_verbatim_after_factual_review",
+  "editorial_note": "Deliberately omitted Slurm allocation IDs, queue/pending-priority details, and release timestamps (live execution state belongs in docs/PROGRESS.md); exact commit hashes, per-package version numbers (vLLM/Transformers minor versions), tensor counts, and numerical error tables (tracked in ledgers and docs/PROGRESS.md); and the 18\u201319 December chronological trial log and superseded FP32-centered narrative (offloaded via link to README_HISTORY_20261220.md).",
+  "changes": [
+    "Main README Native Prime-RL bullet now leads with BF16 target and unqualified cross-site status.",
+    "TensorWave guide separates current status from dated FP32 and BF16 history.",
+    "Previous TensorWave guide retained byte-for-byte in adjacent dated history, preserving relative links."
+  ],
+  "evidence": {
+    "prompt.txt": {
+      "sha256": "9d7da037fafa7c0be78e82e7a2fc2e52028885283e04173d3565b99e419eb382",
+      "bytes": 47873
+    },
+    "neon-request.json": {
+      "sha256": "87ee660d87ce8ff08fef3267ada307f1e67c196dbe2e83c875c02d9c5f319bc1",
+      "bytes": 48697
+    },
+    "neon-response.json": {
+      "sha256": "076eedeb077587f2229467eb2a58bb7cb1a5097b8fe60489e9b2a642814d5aeb",
+      "bytes": 17744
+    },
+    "neon-review.md": {
+      "sha256": "76fe29ba749ac092c8ee0307319ff529003dab80279d8cec88d5315547e19e0d",
+      "bytes": 4172
+    },
+    "neon-status.json": {
+      "sha256": "bb801f6515d2a66387045868f2d7333a942b1e3af79f9ee5bd66f4750ce516ac",
+      "bytes": 1251
+    },
+    "input-pins.json": {
+      "sha256": "40fb23c21e745092bd80049e8a5cb24c5b625df72ded59c6c8be5645f604f73a",
+      "bytes": 293
+    }
+  },
+  "documents": {
+    "README.md": {
+      "sha256": "ff61add37da87f5d8396f6ae65476970e4f7f820b37476f02c13d6ad119c9139",
+      "bytes": 4483
+    },
+    "qualification/prime_rl/tensorwave/README.md": {
+      "sha256": "0695ef06083bab62d553febe58f15670cbeeeeecff8a4dfe538d40f74972dec9",
+      "bytes": 2649
+    },
+    "qualification/prime_rl/tensorwave/README_HISTORY_20261220.md": {
+      "sha256": "a9d6982e3eeef959e947eaafc562e67c413423e22dd60a1a0755982066e8d9ca",
+      "bytes": 17665
+    }
+  },
+  "validation": {
+    "relative_links_resolve": 66,
+    "historical_body_byte_exact": true,
+    "unrelated_main_readme_lines_unchanged": true,
+    "executable_changes": false
+  },
+  "limits": [
+    "Documentation refresh only; no new GPU, framework, model-quality, release or runtime qualification.",
+    "External model reviewed supplied files and facts, not live infrastructure or raw numerical evidence.",
+    "Older pause assertions are retained only in explicitly dated history; current authorization remains in AGENTS.md and NORTH_STAR.md."
+  ]
+}
