@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "kind": "ordinary_bf16_rl_cutoff_result",
+  "status": "failed_before_configured_completion",
+  "qualification": false,
+  "native_revision": "eb3a9adba0336c5b4cbee9ee7c319687f0efba38",
+  "hub_revision": "eecb709862ca1113d169755c17e0595c6325817f",
+  "execution": {
+    "site": "lumi",
+    "step": "24647174.3",
+    "native_budget_seconds": 2100,
+    "stage_budget_seconds": 2700,
+    "elapsed_native_seconds": 2105.658613204956,
+    "native_exit_code": 1,
+    "public_cli_exit_code": 2,
+    "owned_processes_stopped": true,
+    "cleanup_error": null,
+    "final_drain_error": "request_drain retains a poisoned engine lifetime"
+  },
+  "recipe": {
+    "configured_updates": 7,
+    "context_tokens": 2048,
+    "batch_size": 32,
+    "group_size": 8,
+    "max_inflight_rollouts": 8,
+    "max_off_policy_steps": 1,
+    "compute_dtype": "bfloat16",
+    "optimization_dtype": "float32",
+    "reduce_dtype": "float32",
+    "fp32_lm_head": true,
+    "parent_and_tokenizer": "Selected SFT step-4 B; unchanged accepted preparation",
+    "attention": "Conversion-corrected shared FA2",
+    "blas_preference": "cublas",
+    "sampler_skinny_gemm": false
+  },
+  "observed_updates": {
+    "complete_steps_per_rank": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "ranks": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "optimizer_receipts": 24,
+    "forward_pairs": 48,
+    "last_update_utc": "22:38:36.150511–22:38:36.155574"
+  },
+  "journals": {
+    "rows": 1478,
+    "files": 7,
+    "all_hash_chains_sequence_monotonic_checks_pass": true,
+    "native_verify_rejects": "request_drain retains a poisoned engine lifetime"
+  },
+  "request_state": {
+    "started": 270,
+    "completed": 262,
+    "open_generation5": 8,
+    "reloads": 5,
+    "loaded_generations": 6,
+    "closed_generations": 5,
+    "closed_generations_all36layers_positive": true,
+    "terminal_closure_missing": true
+  },
+  "token_and_transport": {
+    "exports": 192,
+    "export_files": 24,
+    "stable_markers": 6,
+    "all_export_samples_match_journals": true,
+    "selected_logprobs_finite": true,
+    "captured_training_batches": 6,
+    "decoded_examples": 192,
+    "raw_wire_hashes_and_sample_identities_match": true
+  },
+  "shutdown_interpretation": "An unfinished request poisoned generation five during the recorded cutoff shutdown. The sixth optimizer update finished on all ranks during that shutdown. This is not evidence of a separate arithmetic defect.",
+  "final_artifacts": {
+    "step_7_checkpoint": false,
+    "step_7_export": false,
+    "final_save_events": false,
+    "terminal_request_closure": false,
+    "tensor_audit": false,
+    "post_update_smoke": false,
+    "evaluation": false
+  },
+  "hub_observation": {
+    "gap": "HUB-04",
+    "first_accounting": "RUNNING|0:0|Unknown",
+    "later_accounting": "FAILED|1:0",
+    "error": "Scheduler end time is absent; retry terminal observation.",
+    "effect": "The one-shot terminal observer reports transient accounting latency over the native cutoff failure.",
+    "missing_controls": [
+      "execution/result.json",
+      "execution/terminal.json",
+      "execution/training/runtime-verification.json"
+    ],
+    "worker_runtime_records_present": 3
+  },
+  "placement": {
+    "trainer_ranks": 4,
+    "cpus": 56,
+    "requested_gpus": 5,
+    "inference_physical_devices": [
+      0
+    ],
+    "trainer_physical_devices": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "earlier_role_probe_placement_differs": true
+  },
+  "retained_evidence": {
+    "archive_sha256": "a015a36efa32db7b13ca91483767d58998efa6dad0f2915185cb6208964837c3",
+    "archive_bytes": 14740009,
+    "manifest_sha256": "6849d0e6249f155dcaa4b802261f90a359506db7e69bb55bebc105a57fd4b97a",
+    "members_verified": 218,
+    "independent_review_sha256": "990c65c41030d773b4a3366e6bb97f5a513d2e6e10855aa341ff34180d987238",
+    "detailed_review_sha256": {
+      "ORDINARY_FAILED_RUN_INITIAL_AUDIT.json": "44b2a36c2cc93a0c40c83fdb1bbc7f6d29e64ac14f4ce819de4b30e2bd1b8fb6",
+      "ORDINARY_FAILED_RUN_TOKEN_AUDIT.json": "214fde2da65ec9b73e137499e6a2cd418af7d9fdd804b8f57b7c8c86c2d0b99c",
+      "ORDINARY_FAILED_RUN_TRANSPORT_AUDIT.json": "b667b7f0bb31414a0de1884b36a0b41e3d3efd3f88a85a6b6693d3e6e7acf9ca",
+      "ORDINARY_FAILED_RUN_NATIVE_BRACKETS.json": "f0aa14588abb9e014085847f346b4d92eac72ec240643331cad6b49c7bf34336"
+    }
+  },
+  "collection": {
+    "initial_failure": "The first collector included two intermediate broadcast copies under run/run_default/broadcasts. Root stopped that collector; partial evidence remains retained.",
+    "correction": "The second collector explicitly omits tensor payloads under that actual run-specific broadcast directory and retains sidecars, raw tokens and rollouts.",
+    "independent_cpu_tests": 22,
+    "collector_manifest_sha256": "6ac1e43e4b585050bd4554317a92eb9554d381d71b364cc08f529e56686e09cd",
+    "large_payload_identity_scope": "Retained on site; producer-declared or explicitly unhashed. This review does not claim a fresh tensor audit."
+  },
+  "limits": [
+    "Six observed updates do not satisfy the seven-update run.",
+    "Ordinary off-policy token deltas are descriptive, not same-checkpoint trainer/sampler parity.",
+    "The failed run provides no final C for subsequent success-gated audit or evaluation.",
+    "Some raw scheduler timestamps use site-local presentation; UTC event and operator timestamps are retained separately."
+  ],
+  "next_actions": [
+    "Repair Hub accounting-latency handling with bounded read-only observation and retained failures.",
+    "Run a fresh attempt with the same science and an explicit longer execution budget.",
+    "Keep the isolated attention optimization separate until its GPU comparison passes.",
+    "Require complete native/Hub/scheduler evidence, full tensor/export audit, post-update numerical smoke and evaluation before claiming completion."
+  ]
+}

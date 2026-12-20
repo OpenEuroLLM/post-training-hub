@@ -29,8 +29,11 @@ rollouts. The CK barrier build and both provider replays have now completed. The
 finds that the barrier does not repair the retained NaN or repeat-instability
 failures. Allocation `24646319` was released after its numbered steps stopped;
 fresh bounded allocation `24647174` completed the candidate replay and native
-trainer/sampler identity probes. The four-node request remained pending for
-priority at the 21:29 UTC refresh.
+trainer/sampler identity probes. Its first [ordinary BF16 run](../qualification/prime_rl/lumi/bf16-ordinary-timeout-20261220.json)
+reached six of seven updates before its declared cutoff; it produced no final
+checkpoint. That allocation was released after process closure. Fresh one-node
+allocation 24648601 uses the observed three-hour dev-g limit for the next
+bounded work. The four-node request remained pending for priority at 22:50 UTC.
 The direct weight-gradient results from cancelled allocation `24608588` have now
 been collected and independently audited. Resumed step `24638082.0` passes the
 [actual native TE matrix](../qualification/megatron/lumi-native-wgrad-matrix-20261220.json):
@@ -109,7 +112,14 @@ this snapshot is not a live scheduler observation.
   source approval. Review fixes preserve ordinary worker observations and
   normalize emitted layer-map keys. Runtime work now uses fresh role identities
   and the public prepared-run boundary; source acceptance does not qualify real
-  updates, checkpoint export or evaluation.
+  updates, checkpoint export or evaluation. The first actual public-CLI attempt
+  [stopped at its declared time limit](../qualification/prime_rl/lumi/bf16-ordinary-timeout-20261220.json)
+  after six updates on all four ranks. Independent review joins all 192 consumed
+  samples and six captured training batches, but confirms missing final saves
+  and request closure. A separate Slurm accounting delay obscured the native
+  timeout in the Hub error; its read-only observation fix is in progress. The
+  next attempt keeps the science and numerical limits with a longer execution
+  budget.
   The new [kernel reproductions](../qualification/prime_rl/lumi/bf16-kernel-reproduction-20261220.json)
   demonstrate a BF16 attention error on LUMI: a first causal query returns a
   value one BF16 step below its sole allowed input. Retained real operands also
