@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "screen": "tensorwave-prelude-step7-native-development-2026-12-20",
-  "status": "generation_grading_and_release_accepted_composition_pending",
+  "status": "generation_grading_composition_and_release_accepted",
   "purpose": "Bounded real-GPU integration screen of five native evaluation routes; not a benchmark-performance or release result.",
   "site": "tensorwave",
   "lumi_accessed": false,
@@ -35,7 +35,8 @@
       "artifact": "final-review.json",
       "sha256": "0aae236d43119510d1893d2bcda175155122317071f735ac0d29e4fcddfc77e3",
       "bytes": 9067
-    }
+    },
+    "composition_native_commit": "c9ff8b5ec555e49ee1fa7b7cc49f63ccfa5f4aab"
   },
   "runtime": {
     "visible_gpus": 1,
@@ -316,57 +317,112 @@
     }
   },
   "composition": {
-    "status": "pending_explicit_metadata_binding_review",
-    "attempt": "composition-01",
-    "returncode": 1,
-    "observed_error": "Exports differ in candidate",
-    "additional_static_mismatch": "family differs: sampled exports have family, instruction exports have null",
-    "component_metadata": [
-      {
-        "route": "aime_2025",
-        "candidate": "prelude-step7-aime_2025",
-        "family": "prelude-step4-sft-seven-update-fp32-rl"
-      },
-      {
-        "route": "polymath",
-        "candidate": "prelude-step7-polymath",
-        "family": "prelude-step4-sft-seven-update-fp32-rl"
-      },
-      {
-        "route": "mmlu_prox_lite",
-        "candidate": "prelude-step7-mmlu_prox_lite",
-        "family": "prelude-step4-sft-seven-update-fp32-rl"
-      },
-      {
-        "route": "mifeval",
-        "candidate": "prelude-step7-mifeval",
-        "family": null
-      },
-      {
-        "route": "multiif",
-        "candidate": "prelude-step7-multiif",
-        "family": null
-      }
-    ],
-    "retained_receipt": {
+    "status": "accepted_retained_native_exports",
+    "attempt": "composition-02",
+    "native_commit": "c9ff8b5ec555e49ee1fa7b7cc49f63ccfa5f4aab",
+    "combined": {
+      "artifact": "combined.json",
+      "sha256": "c2a6fe8258a687dc391162cc3bac395913a41e588c00b0fd333c194142b62dbe",
+      "bytes": 103837
+    },
+    "receipt": {
       "artifact": "receipt.json",
-      "sha256": "6f3ab9277a01c4e7d9b58bb701595ba585f70edb6c78e09f56b38f519f7e0ade",
-      "bytes": 3209
+      "sha256": "44a669767c069af8521c6d341a6639c7198583e322556d7d0453102de3ffa0b5",
+      "bytes": 3454
     },
-    "retained_stderr": {
-      "artifact": "stderr",
-      "sha256": "7d17aabb8d7f99ca16a833e44b7b67eb2d4f6807f37bf18524017d8ed10ce228",
-      "bytes": 952
+    "review": {
+      "artifact": "composition-output-audit-01.json",
+      "sha256": "069de48c994ea882c52af95580347c094c353e3bf76f6bf622e1be4c392c87f6",
+      "bytes": 3638
     },
-    "inputs_unchanged": true,
-    "combined_output_created": false,
-    "planned_change": "Explicit combined name/family binding while preserving each component name/family/export identity; model/round/simulation must still match."
+    "code_review": {
+      "artifact": "final-review.json",
+      "sha256": "9c927837a1ef2d63908f996c8feb2dde2cd937f78c3973ba54b1f52d5239bf80",
+      "bytes": 4611
+    },
+    "original_attempt": {
+      "status": "retained_failed_attempt",
+      "attempt": "composition-01",
+      "returncode": 1,
+      "observed_error": "Exports differ in candidate",
+      "additional_static_mismatch": "family differs: sampled exports have family, instruction exports have null",
+      "component_metadata": [
+        {
+          "route": "aime_2025",
+          "candidate": "prelude-step7-aime_2025",
+          "family": "prelude-step4-sft-seven-update-fp32-rl"
+        },
+        {
+          "route": "polymath",
+          "candidate": "prelude-step7-polymath",
+          "family": "prelude-step4-sft-seven-update-fp32-rl"
+        },
+        {
+          "route": "mmlu_prox_lite",
+          "candidate": "prelude-step7-mmlu_prox_lite",
+          "family": "prelude-step4-sft-seven-update-fp32-rl"
+        },
+        {
+          "route": "mifeval",
+          "candidate": "prelude-step7-mifeval",
+          "family": null
+        },
+        {
+          "route": "multiif",
+          "candidate": "prelude-step7-multiif",
+          "family": null
+        }
+      ],
+      "retained_receipt": {
+        "artifact": "receipt.json",
+        "sha256": "6f3ab9277a01c4e7d9b58bb701595ba585f70edb6c78e09f56b38f519f7e0ade",
+        "bytes": 3209
+      },
+      "retained_stderr": {
+        "artifact": "stderr",
+        "sha256": "7d17aabb8d7f99ca16a833e44b7b67eb2d4f6807f37bf18524017d8ed10ce228",
+        "bytes": 952
+      },
+      "inputs_unchanged": true,
+      "combined_output_created": false,
+      "planned_change": "Resolved by explicit combined labels in composition-02; original exports remain unchanged."
+    },
+    "benchmarks": [
+      "aime_2025",
+      "mifeval",
+      "mmlu_prox_lite",
+      "multiif_t1",
+      "multiif_t2",
+      "multiif_t3",
+      "polymath"
+    ],
+    "benchmark_count": 7,
+    "component_count": 5,
+    "labels": {
+      "candidate": "2026-12-20-prelude-step7-screen",
+      "family": "prelude-step4-sft-seven-update-fp32-rl"
+    },
+    "label_scope": "declared selection metadata; not ancestry attestation",
+    "protocol_id": "sha256:fd65b5cdb53c5f5a13d7a3006b71933bb8b678bd67364c30d71838d6da562f7d",
+    "population_id": "sha256:aa7fc641bd43b36d46ac213dff76c3bd0648588f4598f79bad66e2d05bd0b05a",
+    "model_evidence_kind": "composed",
+    "component_evidence_kinds": [
+      "local_files",
+      "endpoint_declared",
+      "local_files",
+      "endpoint_declared",
+      "local_files"
+    ],
+    "source_exports_unchanged": true,
+    "runtime_model_verified": false,
+    "runtime_qualified": false,
+    "release_eligible": false
   },
   "retained_findings": [
     {
       "finding": "Composition refused route-specific candidate names; family mismatch additionally found by inspecting exports.",
-      "status": "fix_pending_review",
-      "scope": "No changes to grades or original exports."
+      "status": "resolved_explicit_labels_original_failure_retained",
+      "scope": "No changes to grades or original exports; explicit output labels retain every component label and identity."
     },
     {
       "finding": "AIME and PolyMath each have 50% length-limited outputs; Multi-IF has three.",

@@ -1,0 +1,108 @@
+{
+  "status": "accepted_for_fresh_cpu_composition",
+  "candidate_commit": "c9ff8b5ec555e49ee1fa7b7cc49f63ccfa5f4aab",
+  "candidate_tree": "63d13111c83a3d5f3115ed92761e92bb3a288855",
+  "base_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+  "source_checks": {
+    "oellm/posttrain_combine.py": true,
+    "tests/test_posttrain_combine.py": true,
+    "docs/posttrain-selection.md": true,
+    "head": true,
+    "clean": true,
+    "author_tests_stdout": true,
+    "author_tests_stderr": true
+  },
+  "source_manifest": {
+    "sha256": "3cd8e78a5aa65cc1274c2b2773cd0989c8e99c3ef5b7d3d575cb32a43bfc5f0c",
+    "bytes": 1586
+  },
+  "author_networkless_tests": 113,
+  "independent_control_count": 56,
+  "independent_controls": {
+    "sha256": "6e9345289ee6bd66462ab23d13d4b4d4b44a2a4f5e750adefb06c456cbf6ee68",
+    "bytes": 3099
+  },
+  "independent_control_receipt": {
+    "sha256": "c04caf59577bcf7be534c2688d3ac48853a71d119bcb594526e370bb52c1cf0b",
+    "bytes": 1255
+  },
+  "independent_control_source": {
+    "sha256": "4348a54959ce7dbdbd7df521edd77aacb48fdf866ae27b3263620b9ed78711f6",
+    "bytes": 3963
+  },
+  "first_harness_failure_retained": {
+    "source": {
+      "sha256": "10069bc3d6c09085851e62a88602dddd5e0d7491e5fdf2c126df71fe635f842d",
+      "bytes": 3945
+    },
+    "stderr": {
+      "sha256": "d05bfe993ef1cd8c033cea35c893e7ea88a3103b2476d17fd3aacec5710d1eb1",
+      "bytes": 223
+    },
+    "cause": "Reviewer helper argument name collided with explicit name override; candidate code was not executed for the failing control."
+  },
+  "opus": {
+    "actual_model": "claude-opus-5-5",
+    "effort": "high",
+    "verdict": "APPROVE",
+    "receipt": {
+      "sha256": "beba58ac84452b9f5216992b0a0e9d37b68d92de7d0ffaed9d7f0820bcc7aaec",
+      "bytes": 2007
+    },
+    "review": {
+      "sha256": "8e2dd1b774e4c5a318f5f807c1a8bf05db98301f340b8b6f71b1320dc880fd73",
+      "bytes": 6571
+    },
+    "complete": true,
+    "fresh_context": true,
+    "tests_executed_by_opus": false
+  },
+  "opus_nits": [
+    {
+      "item": 1,
+      "status": "nonblocking_followup",
+      "disposition": "Loop-variable shadowing is harmless because labels are captured before the loop; rename can follow without changing this frozen candidate."
+    },
+    {
+      "item": 2,
+      "status": "nonblocking_environment_limit",
+      "disposition": "Composition02 is explicitly run with LC_ALL=C.UTF-8. Explicit UTF-8 for all JSON reads/writes is a sensible portability followup; no claim of all-locale support."
+    },
+    {
+      "item": 3,
+      "status": "accepted_verbatim_metadata",
+      "disposition": "Nonempty whitespace-surrounded labels remain explicit verbatim metadata; operator-selected output labels have no surrounding whitespace. Future normalization should be a deliberate schema choice."
+    },
+    {
+      "item": 4,
+      "status": "expected_export_shape_change",
+      "disposition": "Structured combined-export identity changes with newly retained provenance, while component-derived scientific protocol/population identities remain unchanged. Original exports are retained."
+    },
+    {
+      "item": 5,
+      "status": "independently_covered_in_scope",
+      "disposition": "The 56 independent controls use actual simulation=false local_files and endpoint_declared native exports and verify exact nested evidence preservation plus false verification; maintained synthetic test expansion can follow."
+    },
+    {
+      "item": 6,
+      "status": "preexisting_nonblocking_ergonomics",
+      "disposition": "Validation ordering fails closed; error-message prioritization is outside this label change."
+    },
+    {
+      "item": 7,
+      "status": "preexisting_nonblocking_ergonomics",
+      "disposition": "Malformed checks still fails rather than generating output; consistent ValueError typing is a followup."
+    },
+    {
+      "item": 8,
+      "status": "intentional_explicit_declaration",
+      "disposition": "A supplied equal-value label is recorded as an explicit declaration; metadata provenance is not limited to value changes."
+    },
+    {
+      "item": 9,
+      "status": "optional_documentation",
+      "disposition": "Current docs retain the no-runtime-authentication statement; root/Neon own human-facing scope presentation. Ledger explicitly keeps evidence-kind limitations."
+    }
+  ],
+  "scope": "Native metadata-binding code and independent in-memory guard controls accepted. Actual corrected composition output still awaits separate receipt/byte/provenance audit. No model inference, regrading, site actions, model qualification, release qualification or original export mutation."
+}

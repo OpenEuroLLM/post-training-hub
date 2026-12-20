@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-20T08:08:28.359362+00:00",
+  "disposition": "accept_integrated_native_delivery",
+  "manifest": {
+    "sha256": "6065e9accb60602690facbfba394c0cfeec225048d66cdc96567714709bcc86b",
+    "bytes": 5507
+  },
+  "base_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+  "final_commit": "fa0ef516108e89fee7754ee335142691c482cc8f",
+  "final_tree": "3132bc7b9b8ce96bebe6a9b27492db72aac8ca06",
+  "checks": {
+    "head_tree_clean": true,
+    "oellm/posttrain_judgearena.py": {
+      "approved_commit": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+      "sha256": "11fcba5375adb7f2c78de752752c804f434c1f541eb428dce93ad0eee0892dc2",
+      "bytes": 26538,
+      "identical_to_accepted_component": true
+    },
+    "tests/test_posttrain_judgearena.py": {
+      "approved_commit": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+      "sha256": "6c4cc1d37d79cf0b04b029dd7696931d91eeb1feef1e292f71677e4e0fb6dd06",
+      "bytes": 35626,
+      "identical_to_accepted_component": true
+    },
+    "docs/posttrain-judgearena.md": {
+      "approved_commit": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+      "sha256": "194431bc8531959a40133d399758a6fd193eb7a9bc52852c3ebbb218ff446a2c",
+      "bytes": 11324,
+      "identical_to_accepted_component": true
+    },
+    "oellm/resources/posttrain-judgearena-source.json": {
+      "approved_commit": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+      "sha256": "44c941f3b3d35943e2871381b2b6611f07a372aa8316d8078bab716aa065a906",
+      "bytes": 26227,
+      "identical_to_accepted_component": true
+    },
+    "oellm/resources/posttrain-selection-judgearena-dev.json": {
+      "approved_commit": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+      "sha256": "9c81346a5616dad42334bdad8b49530ef44642884c9559663f46fa77111cb2cc",
+      "bytes": 677,
+      "identical_to_accepted_component": true
+    },
+    "pyproject.toml": {
+      "approved_commit": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+      "sha256": "0b15982c52f6ee5012fefc14561100ecd22e0704dd5a3ae6b82b190b235e2041",
+      "bytes": 3652,
+      "identical_to_accepted_component": true
+    },
+    "oellm/posttrain_combine.py": {
+      "approved_commit": "c9ff8b5ec555e49ee1fa7b7cc49f63ccfa5f4aab",
+      "sha256": "6fee21f3e403059b791432f2904049ade30db81070e3ac9d8ebff862ff1b3376",
+      "bytes": 6407,
+      "identical_to_accepted_component": true
+    },
+    "tests/test_posttrain_combine.py": {
+      "approved_commit": "c9ff8b5ec555e49ee1fa7b7cc49f63ccfa5f4aab",
+      "sha256": "abf78ae12e8caccebb9a1a68eab29407fffef2d9cde16aa8ba563bdcd85d6cc8",
+      "bytes": 9085,
+      "identical_to_accepted_component": true
+    },
+    "shared_document": {
+      "path": "docs/posttrain-selection.md",
+      "sha256": "2ae49e60cc9d3a83292feddcb1a87980be6af38ffbee2df09acafa6aff68d995",
+      "bytes": 8655,
+      "merge": "Git clean cherry-pick; retained JudgeArena link and reviewed composition instructions, no manual resolution"
+    },
+    "shared_doc_additions_retained": true,
+    "retained_combined_tests": {
+      "passed": 242,
+      "verification_scope": "Independently verified delivered report/coverage hashes and counts, not a repeated242-case execution.",
+      "coverage": {
+        "covered_lines": 264,
+        "num_statements": 264,
+        "percent_covered": 100.0,
+        "percent_covered_display": "100",
+        "missing_lines": 0,
+        "excluded_lines": 0,
+        "percent_statements_covered": 100.0,
+        "percent_statements_covered_display": "100",
+        "num_branches": 34,
+        "num_partial_branches": 0,
+        "covered_branches": 34,
+        "missing_branches": 0,
+        "percent_branches_covered": 100.0,
+        "percent_branches_covered_display": "100"
+      },
+      "modules": {
+        "oellm/posttrain_combine.py": {
+          "covered_lines": 54,
+          "num_statements": 54,
+          "percent_covered": 100.0,
+          "percent_covered_display": "100",
+          "missing_lines": 0,
+          "excluded_lines": 0,
+          "percent_statements_covered": 100.0,
+          "percent_statements_covered_display": "100",
+          "num_branches": 16,
+          "num_partial_branches": 0,
+          "covered_branches": 16,
+          "missing_branches": 0,
+          "percent_branches_covered": 100.0,
+          "percent_branches_covered_display": "100"
+        },
+        "oellm/posttrain_judgearena.py": {
+          "covered_lines": 210,
+          "num_statements": 210,
+          "percent_covered": 100.0,
+          "percent_covered_display": "100",
+          "missing_lines": 0,
+          "excluded_lines": 0,
+          "percent_statements_covered": 100.0,
+          "percent_statements_covered_display": "100",
+          "num_branches": 18,
+          "num_partial_branches": 0,
+          "covered_branches": 18,
+          "missing_branches": 0,
+          "percent_branches_covered": 100.0,
+          "percent_branches_covered_display": "100"
+        }
+      },
+      "reports": {
+        "tests-01.stdout": {
+          "sha256": "3220ac86141496a14ae1a6d7bca102cb9d15ee62095fc7500f54371082907877",
+          "bytes": 13742
+        },
+        "tests-01.stderr": {
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        "coverage.json": {
+          "sha256": "af6a0e9e344f384a527cc509b25bdd83cc70d63e7131936f79230fd1eb1516f9",
+          "bytes": 15358
+        }
+      }
+    },
+    "ordered_reconstruction": [
+      {
+        "patch": "01-judgearena.patch",
+        "sha256": "3ccda7c6a4e0d611f1758d89206c248362fc33dafccb0f1042809f8a3f589011",
+        "bytes": 104677,
+        "base_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+        "result_commit": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+        "reconstructed_tree": "a84aae5b5926d9a37b5ff76de89d5877186cc8f6",
+        "matches_accepted_tree": true
+      },
+      {
+        "patch": "02-composition.patch",
+        "sha256": "639a4ca64d116d697653f0c59f800865aca35725166e07e7b9774610cfca56bc",
+        "bytes": 11346,
+        "base_commit": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+        "result_commit": "fa0ef516108e89fee7754ee335142691c482cc8f",
+        "reconstructed_tree": "3132bc7b9b8ce96bebe6a9b27492db72aac8ca06",
+        "matches_accepted_tree": true
+      }
+    ],
+    "original_approved_composition_replay": {
+      "accepted_composition_commit": "c9ff8b5ec555e49ee1fa7b7cc49f63ccfa5f4aab",
+      "accepted_arena_commit": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+      "original_patch_sha256": "ba5732fcf28c3d344fb6aa53a32e8b8f44745fde60355ebf10cd00868fa4f56b",
+      "original_patch_bytes": 11200,
+      "reconstructed_tree": "3132bc7b9b8ce96bebe6a9b27492db72aac8ca06",
+      "matches_integration": true,
+      "direct_apply_context_mismatch": "Shared selection document has adjacent reviewed changes; ordinary cached three-way application reconstructs exact final tree without manual resolution.",
+      "proof_sha256": "3ff81dfe30fccb16714ddef3269ef5fc5e6a7285e4407521a4d99615ef878692",
+      "scope": "Applied exact base-to-accepted-composition patch atop accepted JudgeArena tree using Git three-way merge; proves shared document and every merged byte match the two reviewed components."
+    }
+  },
+  "script": {
+    "sha256": "8d86094ef556ed273e37499342a5bad43047d7aea5881cdd7c6c7a42a5be394b",
+    "bytes": 5489
+  },
+  "boundaries": {
+    "source_environment_site_mutations": false,
+    "runtime_gpu_qualification": false,
+    "local_artifact_verification_only": true
+  },
+  "private_audit_sha256": "aa4415a3f2595ef0da0392bae1d949d52095b1918ca1de88826be7f1e473b6a6"
+}

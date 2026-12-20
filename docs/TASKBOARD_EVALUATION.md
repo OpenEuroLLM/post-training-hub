@@ -147,16 +147,17 @@ Implementation status below is separate from site runtime qualification:
 
 | Matrix area | Status | Notes |
 |---|---|---|
-| Competition math, PolyMath, MMLU-ProX-Lite | Sampled route ready | Fixed subsets, generation, and grading implemented. Tiny AIME 2025, PolyMath, and MMLU-ProX-Lite integration screens completed GPU generation on TensorWave and local CPU grading with zero infrastructure losses and retained truncations ([ledger](reviews/tensorwave-native-screen-20261220.json)); cross-route composition pending, not a quality qualification. |
+| Competition math, PolyMath, MMLU-ProX-Lite | Sampled route ready | Fixed subsets, generation, and grading implemented. Tiny AIME 2025, PolyMath, and MMLU-ProX-Lite integration screens completed GPU generation on TensorWave and local CPU grading with zero infrastructure losses and retained truncations ([ledger](reviews/tensorwave-native-screen-20261220.json)); cross-route composition completed, not a quality qualification. |
 | GPQA Diamond | Needs access & qualification | Source mapping and scoring implemented; dataset access may be gated and runtime qualification is pending. |
 | IFBench | Needs qualification | Official grader interface retained and source-pinned; parity and runtime resources still need verification. |
 | Multilingual retention, IFEval sanity | Native bridge ready (partial) | Belebele en/fi and Global-MMLU-Lite en/de scored on LUMI. Other task/language exports still need qualification. |
 | Translation | Bounded sampled route | WMT24++ forward mapping and sentence chrF++; reversed references remain diagnostics. Full locale/reverse choices are open. |
 | mAIME | Bounded sampled route | Danish/Finnish sources, avg@16 and Math-Verify; a reviewed 2026 source flaw is explicitly quarantined. |
-| Multilingual instruction following | Bounded official routes | Multi-IF T3 in five languages and M-IFEval in three; official CPU grader parity qualified. Tiny M-IFEval and Multi-IF integration screens completed GPU generation on TensorWave and local CPU grading with zero infrastructure losses and retained truncations ([ledger](reviews/tensorwave-native-screen-20261220.json)); cross-route composition pending, not a quality qualification. |
+| Multilingual instruction following | Bounded official routes | Multi-IF T3 in five languages and M-IFEval in three; official CPU grader parity qualified. Tiny M-IFEval and Multi-IF integration screens completed GPU generation on TensorWave and local CPU grading with zero infrastructure losses and retained truncations ([ledger](reviews/tensorwave-native-screen-20261220.json)); cross-route composition completed, not a quality qualification. |
 | Language ID | Diagnostic ready | Pinned final-answer detector with explicit abstentions and language/mode groups; calibration still required for floors. |
 | RULER (NIAH subset) | Bounded native route | Existing [LUMI run](../qualification/lumi/ruler/20261218-v2.json) scored 1.0 on all 8 selected NIAH cases (from 16 retained documents, nominal 4096, independently regraded); full RULER and 64K context capacity remain open. |
-| Code, chat, tools | Not yet wired | Native adapters or population/metric mappings remain incomplete. |
+| Chat (m-ArenaHard v2) | Saved-artifact reader ready (unqualified) | Optional local `judgearena.patch` ([guide](../integrations/oellm-eval/JUDGEARENA.md); native `docs/posttrain-judgearena.md` in the locally patched checkout) exports per-question scores from completed ordinary `pairwise_win_rate` artifacts offline. Real generation, remote judging, and site runtime remain unqualified; LUMI remains paused. |
+| Code, tools | Not yet wired | Native adapters or population/metric mappings remain incomplete. |
 
 For translation, use `oellm/resources/posttrain-translation-suite.yaml` and the
 integration’s `docs/posttrain-translation.md`, then compare with

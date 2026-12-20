@@ -1,0 +1,373 @@
+{
+  "schema_version": 1,
+  "recorded_at": "2026-12-20T08:05:00.053532+00:00",
+  "disposition": "accept_narrow_native_artifact_adapter",
+  "repository": "https://github.com/OpenEuroLLM/oellm-eval",
+  "branch": "codex/judgearena-artifact-adapter-20261220",
+  "candidate_commit": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+  "candidate_tree": "a84aae5b5926d9a37b5ff76de89d5877186cc8f6",
+  "base_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+  "native_repository": "https://github.com/OpenEuroLLM/JudgeArena",
+  "native_commit": "4dcd62164328c05fcdc5746c430c474eae91d350",
+  "candidate_handoff": {
+    "sha256": "20de21f1bc7a4a61f2ae7f4326f7930e220f82ebc2f482bfa44381a6497b98f2",
+    "bytes": 12831
+  },
+  "source_files": {
+    "oellm/posttrain_judgearena.py": {
+      "sha256": "11fcba5375adb7f2c78de752752c804f434c1f541eb428dce93ad0eee0892dc2",
+      "bytes": 26538
+    },
+    "oellm/resources/posttrain-judgearena-source.json": {
+      "sha256": "44c941f3b3d35943e2871381b2b6611f07a372aa8316d8078bab716aa065a906",
+      "bytes": 26227
+    },
+    "oellm/resources/posttrain-selection-judgearena-dev.json": {
+      "sha256": "9c81346a5616dad42334bdad8b49530ef44642884c9559663f46fa77111cb2cc",
+      "bytes": 677
+    },
+    "tests/test_posttrain_judgearena.py": {
+      "sha256": "6c4cc1d37d79cf0b04b029dd7696931d91eeb1feef1e292f71677e4e0fb6dd06",
+      "bytes": 35626
+    },
+    "docs/posttrain-judgearena.md": {
+      "sha256": "194431bc8531959a40133d399758a6fd193eb7a9bc52852c3ebbb218ff446a2c",
+      "bytes": 11324
+    },
+    "docs/posttrain-selection.md": {
+      "sha256": "dea156a11656d334573ba6fdc316d8905a50b337fb810715d0ee4aee576288be",
+      "bytes": 7954
+    },
+    "pyproject.toml": {
+      "sha256": "0b15982c52f6ee5012fefc14561100ecd22e0704dd5a3ae6b82b190b235e2041",
+      "bytes": 3652
+    }
+  },
+  "boundaries": {
+    "cpu_only": true,
+    "networkless_native_tests": true,
+    "benchmark_model_or_judge_calls": false,
+    "site_access": false,
+    "shared_environment_changes": false,
+    "runtime_model_verified": false,
+    "runtime_qualified": false,
+    "release_eligible": false
+  },
+  "source_author_validation": [
+    {
+      "candidate": "19f90f3db2312d2cbac77b5b164dc9b604533889",
+      "passed": 220,
+      "adapter_controls": 127,
+      "statement_coverage": {
+        "statements": 209,
+        "percent": 100
+      },
+      "branch_coverage": {
+        "branches": 18,
+        "percent": 100
+      },
+      "source": "candidate02 author receipt; not rerun by reviewer"
+    },
+    {
+      "candidate": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+      "passed": 5,
+      "deselected": 124,
+      "scope": "targeted candidate03 guard positive/negative controls; full suite not rerun"
+    }
+  ],
+  "independent_validation": [
+    {
+      "candidate": "0f7c7b1981e3f32bb2410192405c2b54fc1a74d2",
+      "receipt": "test-01.receipt.json",
+      "passed": 8,
+      "failed": 2,
+      "scope": "annotation schema reproductions and numerical protocol controls"
+    },
+    {
+      "candidate": "0f7c7b1981e3f32bb2410192405c2b54fc1a74d2",
+      "receipt": "prompt-01.receipt.json",
+      "passed": 0,
+      "failed": 2,
+      "scope": "inconsistent retained raw judge prompt/preset reproductions"
+    },
+    {
+      "candidate": "19f90f3db2312d2cbac77b5b164dc9b604533889",
+      "receipt": "test-02.receipt.json",
+      "passed": 12,
+      "failed": 0,
+      "scope": "same annotation/prompt/numerical controls on corrected candidate02"
+    },
+    {
+      "candidate": "19f90f3db2312d2cbac77b5b164dc9b604533889",
+      "receipt": "composed-01.receipt.json",
+      "passed": 1,
+      "failed": 1,
+      "scope": "direct vs composed-wrapped tokenizer inventory mismatch reproduction"
+    },
+    {
+      "candidate": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+      "receipt": "composed-02.receipt.json",
+      "passed": 2,
+      "failed": 0,
+      "scope": "same two controls on corrected candidate03"
+    }
+  ],
+  "counting_note": "Earlier staged validations are preserved separately and overlap; do not sum them as unique tests. The final shipped candidate03 has its own 222-test changed-module/adjacent run and measured210statement/18branch100% adapter-only coverage. This is not full Hub, full evaluator repository, inference, GPU or site qualification.",
+  "findings_closed": [
+    {
+      "id": "annotation_schema",
+      "finding": "Checksummed annotations with unrelated-only/missing native fields passed intersection comparison.",
+      "correction": "Mandatory native annotation schema and exact full retained column/row joins."
+    },
+    {
+      "id": "raw_judge_prompt",
+      "finding": "Coherently altered raw prompt/preset passed while metadata claimed default protocol.",
+      "correction": "Native prompt renderer reconstructs question/answers in actual order; retained prompt/preset/variant/judge must match."
+    },
+    {
+      "id": "composed_model_scope",
+      "finding": "Composed wrapper bypassed direct local_files tokenizer-to-model inventory equality.",
+      "correction": "Single native run allows only local_files, endpoint_declared or synthetic_declared; route composition remains a downstream operation."
+    }
+  ],
+  "controls_review": "Actual native evaluated_generation_kwargs includes engine_kwargs. Four numerical-setting mutations changed common protocol and actual selector rejected mixing. Explicit provider/settings/template declaration and unresolved runtime disclosure added.",
+  "nonblocking_residuals": [
+    "The supported result-stage answer filename remains answers.parquet; alternative native artifact aliases are not qualified.",
+    "Malformed case/binding objects can produce ordinary Python exceptions; export still fails closed.",
+    "No positive actual VLLM model execution, hosted judge call or resident-model/runtime attestation is part of this CPU proof.",
+    "Effective context/clamping, producer framework versions, seeded numerical behavior and judge endpoint fidelity remain explicitly unresolved.",
+    "Full matrix/release selection policy and proposed13-language cohort remain unresolved."
+  ],
+  "private_audit_sha256": "3d8e7524642a714ea89e31d78912bfde54e4d552da152b3db5af0fc6183622b1",
+  "model_reviews": [
+    {
+      "name": "opus-high-01",
+      "scope": "initial full candidate01 attempt",
+      "decision": "incomplete_no_disposition",
+      "actual_model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": false,
+      "stop_reason": "max_tokens",
+      "fresh_conversation": true,
+      "prior_memory": false,
+      "tools_enabled": false,
+      "receipt": {
+        "sha256": "c44c23b6369fef47c2f3a95098986e2355abc6b572e9fd4af2353e7715f16544",
+        "bytes": 1172
+      },
+      "request": {
+        "sha256": "c381c5d4285e92414c07598a6e627f01be944ff049176eff0ab513b835667da8",
+        "bytes": 151333
+      },
+      "response": {
+        "sha256": "0ab3139c86ba4d76fb23ff8848967eaf1660983424d664d0ac80592a518e5feb",
+        "bytes": 50104
+      },
+      "review": {
+        "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "bytes": 1
+      }
+    },
+    {
+      "name": "neon-high-01",
+      "scope": "candidate01 human documentation",
+      "decision": "rewrite_adopted",
+      "actual_model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "stop_reason": "stop",
+      "fresh_conversation": true,
+      "prior_memory": false,
+      "tools_enabled": false,
+      "receipt": {
+        "sha256": "d78da9b340557b0cb8ea3414d6ff11a6eb729c54940454b3274ceb9303523722",
+        "bytes": 1263
+      },
+      "request": {
+        "sha256": "19e87ce6b349ad0a0ed6fd81532b20bc899d626432fb3cbb6f1d5923466d1e92",
+        "bytes": 68770
+      },
+      "response": {
+        "sha256": "b862151f54a73afb0c6633012065bee26583ff6fb0a900de2053eb52fc0b2fc9",
+        "bytes": 45910
+      },
+      "review": {
+        "sha256": "3b1601c960cfddd197bf52758bc15f019b8f79e4205b76e5ce6cb54e3855dcba",
+        "bytes": 11947
+      }
+    },
+    {
+      "name": "opus-controls-high-02",
+      "scope": "candidate01 generation-controls design",
+      "decision": "adjust_proposal_implemented_in_candidate02",
+      "actual_model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "stop_reason": "end_turn",
+      "fresh_conversation": true,
+      "prior_memory": false,
+      "tools_enabled": false,
+      "receipt": {
+        "sha256": "03f4ee56dcc00eba2538ee660461a75b8e91c1d36ab6c90c55360040f6387a13",
+        "bytes": 1167
+      },
+      "request": {
+        "sha256": "949d1e695acbde56f62d18fd0bb5d6138cb62f5025727222273caa1dd503b50b",
+        "bytes": 64940
+      },
+      "response": {
+        "sha256": "9c3ea6b6fd4c0d5f159636cbc9e4c422187f5850e88eccbf33d519066bbac392",
+        "bytes": 35225
+      },
+      "review": {
+        "sha256": "db450731ac95b2be60f70c08b2a2bc174cdfa61596870225724f7704b69b5ea1",
+        "bytes": 8087
+      }
+    },
+    {
+      "name": "opus-candidate02-high-03",
+      "scope": "complete candidate02 full code/spec review",
+      "decision": "withhold_composed_evidence_gap",
+      "actual_model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "stop_reason": "end_turn",
+      "fresh_conversation": true,
+      "prior_memory": false,
+      "tools_enabled": false,
+      "receipt": {
+        "sha256": "776bc91c31cdd3672f1e9f32c8c335b6e5b718426702a46f2c1dc77b0acfd944",
+        "bytes": 1320
+      },
+      "request": {
+        "sha256": "74ecf7f3015782a046e0076f437833c6fa2fa4dcdfbacd860fb27fbf34db85fc",
+        "bytes": 147334
+      },
+      "response": {
+        "sha256": "fee1c63f7cbd1f23b6ed7c0786f7e80fb2559e5e657f3cb6943e448141d6145b",
+        "bytes": 41269
+      },
+      "review": {
+        "sha256": "fe6e752da39b1b5f8126b7afbcd7917c236a1e232979aa9193c2186692e83e98",
+        "bytes": 8634
+      }
+    },
+    {
+      "name": "opus-candidate03-delta-high-04",
+      "scope": "candidate03 delta after complete candidate02 review",
+      "decision": "accept_fix",
+      "actual_model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "stop_reason": "end_turn",
+      "fresh_conversation": true,
+      "prior_memory": false,
+      "tools_enabled": false,
+      "receipt": {
+        "sha256": "b09a52a81b177e2bd85df4ac3372cdc5e158cbc331d4254b25fb9ef2d3d648fb",
+        "bytes": 1389
+      },
+      "request": {
+        "sha256": "f5bf58fd7a693bf47a1f62dd8a3198ab28313fc722d1d7d7f577799135e36c2d",
+        "bytes": 65904
+      },
+      "response": {
+        "sha256": "e176c21343a4138e381cf34f420cedce80300a52fdc61a82bff855c60a4620d7",
+        "bytes": 14467
+      },
+      "review": {
+        "sha256": "68099e7eec9ad9128e119c4c5d531b1774913efe0c8cc1de2673a620e830f926",
+        "bytes": 5785
+      }
+    }
+  ],
+  "retained_evidence": "Source, failed and corrected native synthetic fixtures, process receipts, test XML, model review requests/responses and exact pins are retained in the independent review archive.",
+  "final_qualification": {
+    "candidate": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+    "scope": "Changed JudgeArena adapter plus adjacent model/selection/composition modules; networkless actual-native CPU synthetic artifacts; no full repository/Hub/GPU suite.",
+    "passed": 222,
+    "failed": 0,
+    "skipped": 0,
+    "adapter_controls": 129,
+    "adjacent_controls": 93,
+    "module_counts": {
+      "tests.test_posttrain_judgearena": 129,
+      "tests.test_posttrain_selection": 45,
+      "tests.test_posttrain_combine": 16,
+      "tests.test_posttrain_model": 32
+    },
+    "coverage_module": "oellm/posttrain_judgearena.py",
+    "coverage": {
+      "covered_lines": 210,
+      "num_statements": 210,
+      "percent_covered": 100.0,
+      "percent_covered_display": "100",
+      "missing_lines": 0,
+      "excluded_lines": 0,
+      "percent_statements_covered": 100.0,
+      "percent_statements_covered_display": "100",
+      "num_branches": 18,
+      "num_partial_branches": 0,
+      "covered_branches": 18,
+      "missing_branches": 0,
+      "percent_branches_covered": 100.0,
+      "percent_branches_covered_display": "100"
+    },
+    "pytest_seconds": 34.71,
+    "wrapper_seconds": 37.29208755493164,
+    "warnings": 8068,
+    "warning_scope": "Retained existing upstream deprecation, resource SyntaxWarning and runpy warnings; not suppressed from count.",
+    "source_unchanged": true,
+    "git_clean": true,
+    "source_and_environment_read_only": true,
+    "receipt": {
+      "sha256": "68729fd6ef13157f6c1d6ced925699b2d08a05c2483c2518540fb720bb9457de",
+      "bytes": 2425
+    },
+    "stdout": {
+      "sha256": "b6697295a6258b38600b5eb1b129c0a0e599c17bdcd3ca18ddef501ffbe88da2",
+      "bytes": 1085
+    },
+    "stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "xml": {
+      "sha256": "f9031b9245c6857c99c41bfa8b928ba7d0c677a20dbb0a64a751b031af09a7a3",
+      "bytes": 30083
+    },
+    "coverage_json": {
+      "sha256": "1d2a2f6055e9821be1790e6d0de11ee707d1d231749697d61fc015b749e58eab",
+      "bytes": 10835
+    },
+    "coverage_database": {
+      "sha256": "17fe85a81a043cc69e97d63ee5ba9e7a941a29e9006e0e9c88205215541c5158",
+      "bytes": 77824
+    }
+  },
+  "patch_reconstruction": {
+    "base_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+    "candidate_commit": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+    "expected_tree": "a84aae5b5926d9a37b5ff76de89d5877186cc8f6",
+    "reconstructed_tree": "a84aae5b5926d9a37b5ff76de89d5877186cc8f6",
+    "exact_match": true,
+    "patch_sha256": "3ccda7c6a4e0d611f1758d89206c248362fc33dafccb0f1042809f8a3f589011",
+    "patch_bytes": 104677,
+    "patch_matches_exact_git_diff": true,
+    "source_clean": true,
+    "changed_entries": [
+      "A\tdocs/posttrain-judgearena.md",
+      "M\tdocs/posttrain-selection.md",
+      "A\toellm/posttrain_judgearena.py",
+      "A\toellm/resources/posttrain-judgearena-source.json",
+      "A\toellm/resources/posttrain-selection-judgearena-dev.json",
+      "M\tpyproject.toml",
+      "A\ttests/test_posttrain_judgearena.py"
+    ],
+    "audit": {
+      "sha256": "8efae5dbebe706cb5af9a4d9184d8cb12a869d5a6e1d7e8911a9f4046859d293",
+      "bytes": 3264
+    },
+    "scope": "Independent private bare Git object store/index; source objects read through alternates; no primary worktree or index mutation."
+  }
+}

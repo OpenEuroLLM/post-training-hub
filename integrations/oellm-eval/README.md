@@ -57,3 +57,5 @@ are unchanged. Its CPU review does not add GPU qualification.
 An optional [resident-weight check](RESIDENT_WEIGHTS.md) verifies the actual native
 HF scoring model against its export and retains matching request/response
 evidence. Its CPU qualification does not qualify an execution site.
+
+Two optional local patches cover [JudgeArena export and composition labels](JUDGEARENA.md) (pinned in [`JUDGEARENA_PIN.json`](JUDGEARENA_PIN.json) and [`COMPOSITION_PIN.json`](COMPOSITION_PIN.json), applied after `resident-weights.patch` as `judgearena.patch` then `composition-labels.patch`). `oellm.posttrain_judgearena` reads completed ordinary m-ArenaHard v2 `pairwise_win_rate` artifacts offline without generating answers or calling a judge, and `oellm.posttrain_combine` adds `--name`/`--family` overrides to combine existing valid route exports without reruns. Detailed references live in `docs/posttrain-judgearena.md` and `docs/posttrain-selection.md` in the locally patched checkout; their CPU tests do not add GPU, real generation, or judge qualification.

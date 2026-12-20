@@ -1,0 +1,276 @@
+diff --git a/docs/posttrain-selection.md b/docs/posttrain-selection.md
+index d013bf2..6651aca 100644
+--- a/docs/posttrain-selection.md
++++ b/docs/posttrain-selection.md
+@@ -60,7 +60,22 @@ units. It does not invent output-token counts or budget curves. Combine disjoint
+ sampled/native exports for one candidate with `python -m oellm.posttrain_combine
+ --candidate sampled.json --candidate native.json --output combined.json`; retain
+ the component files. Combination derives identities from all components and
+-refuses duplicate benchmarks or conflicting candidate/round/simulation fields.
++refuses duplicate benchmarks or conflicting model, round, simulation or labels.
++
++If routes used different display names for the same checkpoint, assign common
++selection labels while combining their existing exports:
++
++```sh
++python -m oellm.posttrain_combine \
++  --candidate sampled.json --candidate native.json \
++  --name prelude-checkpoint-7 --family prelude --output combined.json
++```
++
++Each flag overrides only that label's agreement check. Original component names,
++families and export identities remain in the evidence; input files stay unchanged.
++These are declared selection labels, not model ancestry evidence. Model identity,
++round and simulation must still agree. Scientific protocol and population
++identities are unchanged by label choices; failed results remain failed.
+ 
+ For completed ordinary m-ArenaHard runs, use the [JudgeArena artifact export](posttrain-judgearena.md). It requires both answer orders and retains native scoring semantics.
+ 
+diff --git a/oellm/posttrain_combine.py b/oellm/posttrain_combine.py
+index c8cddb9..9571c1f 100644
+--- a/oellm/posttrain_combine.py
++++ b/oellm/posttrain_combine.py
+@@ -13,7 +13,17 @@ from oellm import posttrain_model
+ from oellm.posttrain_selection import identity, need
+ 
+ 
+-def combine(parts):
++def combine(parts, *, name=None, family=None):
++    labels = {
++        field: value
++        for field, value in (("candidate", name), ("family", family))
++        if value is not None
++    }
++    for field, value in labels.items():
++        need(
++            isinstance(value, str) and value.strip(),
++            f"Declare a nonempty composition {field} label",
++        )
+     need(
+         isinstance(parts, list) and len(parts) >= 2,
+         "Supply at least two candidate exports",
+@@ -38,7 +48,16 @@ def combine(parts):
+             "Declare process outcome on every export",
+         )
+         for field in ("candidate", "round_id", "protocol_id", "population_id"):
+-            need(isinstance(part.get(field), str) and part[field], f"Missing {field}")
++            need(
++                isinstance(part.get(field), str) and part[field].strip(),
++                f"Missing {field}",
++            )
++        need(
++            part.get("family") is None
++            or isinstance(part["family"], str)
++            and part["family"].strip(),
++            "An export family must be a nonempty label or unknown",
++        )
+         need(
+             isinstance(part.get("benchmarks"), dict) and part["benchmarks"],
+             "An export needs benchmarks",
+@@ -48,10 +67,11 @@ def combine(parts):
+             "Invalid benchmark name",
+         )
+     for field in ("candidate", "round_id", "family", "simulation", "model_identity"):
+-        need(
+-            all(part.get(field) == parts[0].get(field) for part in parts),
+-            f"Exports differ in {field}",
+-        )
++        if field not in labels:
++            need(
++                all(part.get(field) == parts[0].get(field) for part in parts),
++                f"Exports differ in {field}",
++            )
+     ordered = sorted(parts, key=lambda part: sorted(part["benchmarks"]))
+     benchmarks, components, checks = {}, [], {}
+     for part in ordered:
+@@ -70,6 +90,8 @@ def combine(parts):
+         components.append(
+             {
+                 "candidate_export_id": identity(part),
++                "candidate": part["candidate"],
++                "family": part.get("family"),
+                 "benchmarks": names,
+                 "protocol_id": part["protocol_id"],
+                 "population_id": part["population_id"],
+@@ -86,7 +108,7 @@ def combine(parts):
+ 
+     return {
+         "schema_version": 1,
+-        "candidate": parts[0]["candidate"],
++        "candidate": labels.get("candidate", parts[0]["candidate"]),
+         "model_identity": parts[0]["model_identity"],
+         "model_format": "hf",
+         "model_evidence": {
+@@ -97,7 +119,7 @@ def combine(parts):
+         },
+         "runtime_model_verified": False,
+         "round_id": parts[0]["round_id"],
+-        "family": parts[0].get("family"),
++        "family": labels.get("family", parts[0].get("family")),
+         "simulation": parts[0]["simulation"],
+         "protocol_id": combined_identity("protocol_id"),
+         "population_id": combined_identity("population_id"),
+@@ -108,6 +130,8 @@ def combine(parts):
+         "release_eligible": False,
+         "evidence": {
+             "components": components,
++            "label_overrides": labels,
++            "label_scope": "declared selection metadata; not ancestry attestation",
+             "qualification": "retained export composition only",
+         },
+     }
+@@ -123,8 +147,18 @@ def main(argv=None):
+         help="Native export for the same candidate; repeat for each route",
+     )
+     parser.add_argument("--output", type=Path, required=True)
++    parser.add_argument(
++        "--name", help="Common candidate label; original route labels are retained"
++    )
++    parser.add_argument(
++        "--family", help="Declared selection family; does not attest model ancestry"
++    )
+     args = parser.parse_args(argv)
+-    result = combine([json.loads(path.read_text()) for path in args.candidate])
++    result = combine(
++        [json.loads(path.read_text()) for path in args.candidate],
++        name=args.name,
++        family=args.family,
++    )
+     encoded = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+     with args.output.open("x") as stream:
+         stream.write(encoded)
+diff --git a/tests/test_posttrain_combine.py b/tests/test_posttrain_combine.py
+index d3b2ec6..e378294 100644
+--- a/tests/test_posttrain_combine.py
++++ b/tests/test_posttrain_combine.py
+@@ -92,6 +92,130 @@ def test_population_and_protocol_drift_remain_detectable():
+     assert before["population_id"] != after["population_id"]
+ 
+ 
++def test_explicit_labels_join_same_model_without_rewriting_components():
++    a, b = (
++        part("math", candidate="sampled-route"),
++        part("retention", candidate="native-route"),
++    )
++    del b["family"]
++    original = copy.deepcopy([a, b])
++    with pytest.raises(ValueError, match="candidate"):
++        compose.combine([a, b])
++    result = compose.combine([b, a], name="prelude-step4", family="prelude")
++    assert [a, b] == original
++    assert result["candidate"] == "prelude-step4" and result["family"] == "prelude"
++    assert result == compose.combine([a, b], name="prelude-step4", family="prelude")
++    components = result["evidence"]["components"]
++    assert [(c["candidate"], c["family"]) for c in components] == [
++        ("sampled-route", "recipe"),
++        ("native-route", None),
++    ]
++    assert [c["candidate_export_id"] for c in components] == [
++        compose.identity(a),
++        compose.identity(b),
++    ]
++    assert result["evidence"]["label_overrides"] == {
++        "candidate": "prelude-step4",
++        "family": "prelude",
++    }
++    assert "not ancestry attestation" in result["evidence"]["label_scope"]
++    strict = compose.combine([part("math"), part("retention")])
++    for key in [
++        "protocol_id",
++        "population_id",
++        "benchmarks",
++        "model_identity",
++        "model_evidence",
++    ]:
++        assert result[key] == strict[key]
++    assert (
++        result["runtime_qualified"]
++        is result["release_eligible"]
++        is result["runtime_model_verified"]
++        is False
++    )
++
++
++@pytest.mark.parametrize("field", ["model_identity", "round_id", "simulation"])
++def test_label_overrides_cannot_join_different_model_round_or_simulation(field):
++    a, b = part("math"), part("retention")
++    if field == "model_identity":
++        b[field] = "sha256:" + "e" * 64
++        b["model_evidence"]["identity"] = b[field]
++    elif field == "simulation":
++        b[field] = False
++        b["model_evidence"]["kind"] = "endpoint_declared"
++    else:
++        b[field] = "other-round"
++    with pytest.raises(ValueError, match=field):
++        compose.combine([a, b], name="common", family="common")
++
++
++@pytest.mark.parametrize(
++    "overrides,unresolved",
++    [({"name": "common"}, "family"), ({"family": "common"}, "candidate")],
++)
++def test_only_explicit_label_conflicts_are_overridden(overrides, unresolved):
++    a, b = part("math"), part("retention", candidate="other")
++    b["family"] = None
++    with pytest.raises(ValueError, match=unresolved):
++        compose.combine([a, b], **overrides)
++
++
++@pytest.mark.parametrize("field", ["name", "family"])
++@pytest.mark.parametrize("value", ["", "  ", "\n", False, 0, ["label"]])
++def test_override_labels_must_be_nonempty_strings(field, value):
++    with pytest.raises(ValueError, match="nonempty composition"):
++        compose.combine([part("math"), part("retention")], **{field: value})
++
++
++def test_label_override_does_not_repair_failed_process_or_checks():
++    a, b = part("math"), part("retention")
++    b["process_succeeded"] = False
++    b["checks"] = {"native-check": {"passed": False, "evidence_id": "failure"}}
++    result = compose.combine([a, b], name="common", family="common")
++    assert result["process_succeeded"] is False
++    assert result["checks"] == b["checks"]
++    with pytest.raises(ValueError, match="Duplicate benchmark"):
++        compose.combine([a, a], name="common", family="common")
++
++
++def test_cli_explicit_labels_preserve_original_export_bytes(tmp_path):
++    paths = [tmp_path / "math.json", tmp_path / "retention.json"]
++    exports = [
++        part("math", candidate="math-run"),
++        part("retention", candidate="retention-run"),
++    ]
++    exports[1].pop("family")
++    for path, value in zip(paths, exports, strict=True):
++        path.write_text(json.dumps(value))
++    originals = [path.read_bytes() for path in paths]
++    output = tmp_path / "combined.json"
++    assert (
++        compose.main(
++            [
++                "--candidate",
++                str(paths[0]),
++                "--candidate",
++                str(paths[1]),
++                "--name",
++                "checkpoint-7",
++                "--family",
++                "prelude",
++                "--output",
++                str(output),
++            ]
++        )
++        == 0
++    )
++    result = json.loads(output.read_text())
++    assert result["candidate"] == "checkpoint-7" and result["family"] == "prelude"
++    assert [path.read_bytes() for path in paths] == originals
++    assert [c["candidate_export_id"] for c in result["evidence"]["components"]] == [
++        compose.identity(v) for v in exports
++    ]
++
++
+ def test_required_checks_are_preserved_without_resolving_conflicts():
+     a, b = part("math"), part("retention")
+     a["checks"] = {"looping": {"passed": False, "evidence_id": "check-a"}}

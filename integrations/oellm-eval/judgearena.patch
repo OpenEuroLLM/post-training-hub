@@ -1,0 +1,2233 @@
+diff --git a/docs/posttrain-judgearena.md b/docs/posttrain-judgearena.md
+new file mode 100644
+index 0000000..de17ffa
+--- /dev/null
++++ b/docs/posttrain-judgearena.md
+@@ -0,0 +1,228 @@
++# Export a completed m-ArenaHard run
++
++`oellm.posttrain_judgearena` reads completed native JudgeArena artifacts and exports
++per-question scores for `oellm.posttrain_selection` and `oellm.posttrain_combine`.
++It is an offline artifact reader: it does not run models, call judges, or modify
++saved JudgeArena outputs.
++
++## What must already exist
++
++1. **Environment**: Python 3.12 with `oellm-eval[judgearena]` installed. The extra
++   pins JudgeArena revision `4dcd621`, and the reader verifies the installed
++   `judgearena` package files against `oellm/resources/posttrain-judgearena-source.json`.
++   Older JudgeArena layouts are unsupported.
++2. **Three retained native JudgeArena directories** from one completed run:
++   - `release`: the frozen evaluation bundle (`manifest.json`, `execution/config.yaml`,
++     `instructions.parquet`, `model_outputs.parquet`) with a single frozen baseline
++     opponent (`input: baseline`).
++   - `generation`: the candidate answer stage (`generation.json`, `config.yaml`,
++     `answers.parquet`).
++   - `result`: the judging stage (`results.json`, `release.json`, and the retained
++     `config`, `metric_data`, `answers`, and `annotations` artifacts referenced in
++     `results.json`).
++3. **One caller-retained execution binding** (`execution-binding.json`) captured by
++   the executor from its generation and evaluation process receipts.
++
++All three directories must share the frozen bundle and task/judge protocol. The
++`generation` and `result` stages must name the same candidate and generation
++settings, and retain identical candidate answers.
++
++## Supported native run settings
++
++This adapter accepts only the packaged ordinary m-ArenaHard v2 pairwise workflow:
++
++- **Task and metric**: packaged `m-arena-hard-v2.0` task (pinned upstream dataset
++  revisions), single-turn pairwise candidate evaluation, and the single ordinary
++  `pairwise_win_rate` metric.
++- **Judge protocol**: default score parser (`judge_parser: score`), default prompt
++  preset (`default`, `score_temperature: 0.3`), `judge_aggregation: individual`,
++  `judge.swap_mode: both`, `judge.inherit_model_settings: false`, and
++  `judge.strip_thinking_before_judging: false`.
++- **No truncation**: both `truncate_all_input_chars` and
++  `truncate_judge_input_chars` set to `null`.
++- **Candidate generation**: use the `VLLM/` provider (`Dummy/` is also accepted
++  for simulations). Explicitly set `temperature`, `top_p`, `top_k`, `seed`,
++  `max_model_len`, and choose `max_out_tokens` (the native recorded default is
++  32768); leave `sampling_kwargs: {}`. The positive
++  output budget must be below the declared context ceiling. Other providers can
++  discard these controls or apply server-side rendering and remain unsupported.
++- **Model-owned rendering**: `model.chat_template` must be `null`. Only runtime
++  keys in `model.engine_kwargs` are accepted (`dtype`, `tensor_parallel_size`,
++  `gpu_memory_utilization`, `max_num_seqs`, `enforce_eager`,
++  `enable_prefix_caching`); template/tokenizer overrides and other engine selectors
++  are refused.
++- **Explicit language cohort**: declare the exact language codes present in
++  `instructions.parquet`. JudgeArena's native `EU` group has 12 languages, while
++  the proposed 13-language cohort remains unresolved, so no group is inferred.
++- **Simulation runs**: native `Dummy/` candidate or judge models require
++  `simulation: true`.
++
++## Run the export
++
++Create a case file (for example `export.json`) naming the candidate metadata,
++the three native directories, and the execution binding:
++
++```json
++{
++  "schema_version": 1,
++  "candidate": "incumbent",
++  "family": "prelude",
++  "round_id": "chat-round-01",
++  "simulation": false,
++  "model_identity": "sha256:<64-hex retained checkpoint identity>",
++  "mode": "native",
++  "languages": ["de", "en"],
++  "release": "/retained/frozen-bundle",
++  "generation": "/retained/generated-answers",
++  "result": "/retained/judged-answers",
++  "binding": "/retained/execution-binding.json",
++  "binding_sha256": "<64-hex SHA-256 of execution-binding.json>"
++}
++```
++
++Then run:
++
++```sh
++python -m oellm.posttrain_judgearena --case export.json --output candidate-scores.json
++```
++
++Notes on the case file and CLI:
++
++- `family` is optional.
++- `mode` must be `"native"` (the adapter does not assert think/no-think behavior).
++- `languages` must be a nonempty list of unique codes matching the exact set of
++  `lang` values in `release/instructions.parquet`.
++- `--output` must not already exist; the CLI refuses to overwrite previous exports.
++
++## Execution binding reference
++
++Native JudgeArena artifacts record model names, not checkpoint bytes, tokenizer
++files, judge revisions, or process exit status. The executor must retain an
++execution binding directly from its generation and evaluation receipts—do not
++infer `exit_code: 0` from the presence of `generation.json` or `results.json`.
++
++Example binding (using an `endpoint_declared` model declaration):
++
++```json
++{
++  "schema_version": 1,
++  "simulation": false,
++  "native_commit": "<40-char commit SHA from oellm/resources/posttrain-judgearena-source.json>",
++  "model": "VLLM/org/candidate-model",
++  "model_evidence": {
++    "kind": "endpoint_declared",
++    "format": "hf",
++    "identity": "sha256:<64-hex checkpoint identity>"
++  },
++  "judge_model": "OpenRouter/org/judge-model",
++  "judge_identity": "sha256:<64-hex immutable judge identity>",
++  "release_manifest_sha256": "<64-hex SHA-256 of release/manifest.json>",
++  "tokenizer": {
++    "policy": "model_owned",
++    "model_identity": "sha256:<64-hex checkpoint identity>",
++    "chat_template_identity": "sha256:<64-hex chat template identity>",
++    "chat_template_present": true,
++    "chat_template_file": "tokenizer_config.json",
++    "files": {
++      "tokenizer_config.json": {
++        "sha256": "<64-hex SHA-256>",
++        "bytes": 1234
++      },
++      "tokenizer.json": {
++        "sha256": "<64-hex SHA-256>",
++        "bytes": 567890
++      }
++    }
++  },
++  "generation": {
++    "simulation": false,
++    "exit_code": 0,
++    "error": null,
++    "argv": ["<recorded-generation-command>", "<arg1>"],
++    "artifact_sha256": "<64-hex SHA-256 of generation/generation.json>"
++  },
++  "evaluation": {
++    "simulation": false,
++    "exit_code": 0,
++    "error": null,
++    "argv": ["<recorded-evaluation-command>", "<arg1>"],
++    "artifact_sha256": "<64-hex SHA-256 of result/results.json>"
++  }
++}
++```
++
++Field contract:
++
++- **Hash formats**: `model_identity`, `model_evidence.identity`, `judge_identity`,
++  `tokenizer.model_identity`, and `tokenizer.chat_template_identity` use the
++  `sha256:<64-hex>` prefix. `binding_sha256`, `release_manifest_sha256`,
++  `artifact_sha256`, and `tokenizer.files[*].sha256` use bare 64-character hex
++  digests.
++- **`model_evidence`**: use the existing `posttrain_model` inventory or declaration:
++  - `local_files`: includes `files` (`{filename: {"sha256": "...", "bytes": ...}}`)
++    and its digest `identity`; every file listed under `tokenizer.files` must match
++    the corresponding entry in `model_evidence.files`.
++  - `endpoint_declared`: declares an immutable `identity` for a served endpoint.
++  - `synthetic_declared`: allowed only when `simulation: true`.
++- **`tokenizer.files`**: must contain `tokenizer_config.json` and at least one of
++  `tokenizer.json`, `tokenizer.model`, `spiece.model`, `vocab.json`, or `vocab.txt`,
++  each with a valid hex `sha256` and non-negative integer `bytes`.
++- **Template presence**: declare `chat_template_present: true` and identify its
++  source as `tokenizer_config.json`, `chat_template.jinja`, or
++  `chat_template.json` in `chat_template_file`. That nonempty source file must
++  be in `tokenizer.files`. This rules out a declared raw-text fallback; it does
++  not attest what the generation process actually loaded.
++- **`generation` and `evaluation`**: each stage must record a nonempty `argv` list
++  of strings, `simulation` matching the case, `exit_code: 0`, `error: null`, and
++  the SHA-256 of `generation.json` or `results.json`. Missing or failed receipts
++  block export.
++- **Model and judge matching**: `model` must match the native candidate model name
++  (and differ from the baseline); `judge_model` must match the native judge config
++  and `results.json`.
++
++## Scoring semantics and limitations
++
++- **Per-question reduction**: every question requires both `direct` and `reversed`
++  judgments parsed cleanly by the native score parser. After focal-model
++  orientation, native preferences below `0.5` count as a win (`1.0`), `0.5` as a
++  tie (`0.5`), and above `0.5` as a loss (`0.0`). Each exported question score is
++  the mean of its two ordinary order scores (for example, win + tie = `0.75`), and
++  the exported mean must reconcile with JudgeArena's reported `pairwise_win_rate`.
++- **No partial exports**: missing, duplicate, or unparsed judgments block export.
++  Retained raw judge inputs, presets and answer orders must match JudgeArena's
++  own default prompt renderer.
++- **Unsupported methods**: weighted ArenaHard, agreement reduction, Elo, length
++  control, and MultiChallenge are separate methods and are rejected.
++- **Token counts**: `mean_output_tokens` is exported as `null` because native usage
++  totals do not establish per-answer candidate token counts.
++- **Qualification scope**: the binding records retained claims rather than runtime
++  attestation—this reader cannot verify resident weights, active tokenizers, or
++  remote judge endpoints. Exports preserve `local_files`, `endpoint_declared`, or
++  `synthetic_declared` scope and always set `runtime_qualified` and
++  `release_eligible` to `false`.
++- **Declared controls, unresolved runtime**: `protocol_id` matches declarations,
++  not observed execution. `max_model_len` is a requested ceiling: JudgeArena can
++  cap it to each model's context limit. Effective context, answer truncation,
++  producer package versions, seeded runtime behavior and judge endpoint fidelity
++  remain unresolved and are recorded in the export. No effective values are
++  inferred from equal declarations.
++
++## Compare exports and keep the evidence
++
++- **Paired selection**: pass exported files to `oellm.posttrain_selection`. Different
++  candidates may use their own model-owned tokenizer bytes, but they must share the
++  same frozen inputs, baseline answers, declared generation settings/provider,
++  rendering policy, and judge protocol (`protocol_id`). This supports a diagnostic
++  artifact comparison; it does not establish runtime equivalence across clusters.
++  The exporter source, Python and scoring-package versions also enter this
++  identity; use the same scoring environment to compare exports.
++- **Diagnostic policy**: `oellm/resources/posttrain-selection-judgearena-dev.json`
++  is an explicitly diagnostic policy for this `chat_quality` slot only; its small
++  minimum (`min_questions: 2`) and `0.02` margin are examples, not a release policy.
++  The existing zero-score trace-review requirement still applies.
++- **Route composition**: combine disjoint benchmark routes with
++  `oellm.posttrain_combine`, keeping all component exports.
++- **Artifact retention**: keep the native bundle, raw judgments, producer receipts,
++  and execution binding beside each export. Start a new comparison round if the
++  judge, baseline, or generation protocol changes. Preserve failed or partial runs
++  and re-run cleanly rather than dropping rows or intersecting candidates.
+diff --git a/docs/posttrain-selection.md b/docs/posttrain-selection.md
+index 7d2a341..d013bf2 100644
+--- a/docs/posttrain-selection.md
++++ b/docs/posttrain-selection.md
+@@ -62,6 +62,8 @@ sampled/native exports for one candidate with `python -m oellm.posttrain_combine
+ the component files. Combination derives identities from all components and
+ refuses duplicate benchmarks or conflicting candidate/round/simulation fields.
+ 
++For completed ordinary m-ArenaHard runs, use the [JudgeArena artifact export](posttrain-judgearena.md). It requires both answer orders and retains native scoring semantics.
++
+ ## Compare retained scores
+ 
+ ```sh
+diff --git a/oellm/posttrain_judgearena.py b/oellm/posttrain_judgearena.py
+new file mode 100644
+index 0000000..544e625
+--- /dev/null
++++ b/oellm/posttrain_judgearena.py
+@@ -0,0 +1,706 @@
++"""Export complete ordinary m-ArenaHard JudgeArena artifacts for paired selection.
++
++This reader never generates, replays caches, calls a judge, or loads model weights.
++Native JudgeArena owns artifact verification, parsing and win-rate semantics.
++"""
++
++import argparse
++import importlib.metadata
++import importlib.util
++import json
++import math
++import sys
++from dataclasses import asdict
++from pathlib import Path
++from types import SimpleNamespace
++
++from oellm import posttrain_model
++from oellm.posttrain_io import sha
++from oellm.posttrain_selection import identity, need
++
++SOURCE = Path(__file__).with_name("resources") / "posttrain-judgearena-source.json"
++BENCHMARK = "m_arena_hard_v2"
++METRIC = "pairwise_win_rate"
++ORDERS = {"direct", "reversed"}
++ANNOTATION_COLUMNS = {
++    "instruction_index",
++    "question_id",
++    "instruction",
++    "lang",
++    "model_a",
++    "model_b",
++    "completion_a",
++    "completion_b",
++    "judge_input",
++    "judge_completion",
++    "parsed",
++    "prompt_preset",
++    "prompt_variant",
++    "swapped",
++    "orientation",
++    "pref",
++    "judge",
++}
++
++
++def read(path):
++    return json.loads(Path(path).read_text())
++
++
++def native():
++    """Reject another native implementation before importing its artifact readers."""
++    spec = importlib.util.find_spec("judgearena")
++    need(
++        spec is not None and spec.origin,
++        "Install the pinned JudgeArena optional dependency",
++    )
++    root = Path(spec.origin).parent
++    source = read(SOURCE)
++    files = {
++        path.relative_to(root).as_posix()
++        for path in root.rglob("*")
++        if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"
++    }
++    need(
++        files == source["files"].keys(), "Unsupported JudgeArena package file population"
++    )
++    for name, expected in source["files"].items():
++        need(sha(root / name) == expected, "Unsupported JudgeArena source: " + name)
++    from judgearena.artifacts.generation import read_answers
++    from judgearena.artifacts.run import read_metric_data, verify_files
++    from judgearena.battles import focal_battles, preference_values
++    from judgearena.config import ModelArgs
++    from judgearena.evaluate import render_battle_inputs, resolve_judge_prompts
++    from judgearena.leaderboard.release import load_manifest
++    from judgearena.leaderboard.submissions import load_evaluation
++    from judgearena.prompts.parsing import resolve_judge_parser
++    from judgearena.utils.eval import compute_pref_summary
++
++    return SimpleNamespace(
++        source=source,
++        read_answers=read_answers,
++        read_metric_data=read_metric_data,
++        verify_files=verify_files,
++        focal_battles=focal_battles,
++        preference_values=preference_values,
++        ModelArgs=ModelArgs,
++        render_battle_inputs=render_battle_inputs,
++        resolve_judge_prompts=resolve_judge_prompts,
++        load_manifest=load_manifest,
++        load_evaluation=load_evaluation,
++        resolve_judge_parser=resolve_judge_parser,
++        summary=compute_pref_summary,
++    )
++
++
++def key(value):
++    """Keep native integer/string IDs distinct, including after Parquet round trips."""
++    if hasattr(value, "item"):
++        value = value.item()
++    need(
++        type(value) in (str, int) and value != "",
++        "Instruction IDs must be nonempty strings or integers",
++    )
++    return json.dumps(value, ensure_ascii=False)
++
++
++def rows_by_id(frame, *, index=False):
++    values = frame.index if index else frame["instruction_index"]
++    keys = [key(value) for value in values]
++    need(
++        keys and len(keys) == len(set(keys)), "Duplicate or empty instruction population"
++    )
++    return dict(zip(keys, frame.to_dict("records"), strict=True))
++
++
++def pinned(path, expected):
++    need(sha(path) == expected, "Retained evidence changed: " + str(path))
++    return read(path)
++
++
++def scientific_config(config):
++    """Support the packaged ordinary metric without loading user Python components."""
++    task = config["resolved_task"]["spec"]
++    protocol = config["protocol"]
++    need(
++        task["task"] == "m-arena-hard-v2.0"
++        and task["dataset"]["adapter"] == "m_arena_hard",
++        "Only the packaged m-ArenaHard v2 task is supported",
++    )
++    sources = task["dataset"]["sources"]
++    need(
++        sources["examples"]["repo_id"] == "CohereLabs/m-ArenaHard-v2.0"
++        and sources["examples"]["revision"] == "24c65eff42cec85e30dd5db99d1a702c7ebaa8ab"
++        and sources["outputs"]["repo_id"] == "judge-arena/judge-arena-dataset"
++        and sources["outputs"]["revision"] == "004c4a992956eeefffd36b63ade470f32fd0a582",
++        "Unsupported native task source revision",
++    )
++    need(
++        protocol["runner"] == "pairwise"
++        and protocol["evaluate"] == "model"
++        and protocol["generation"]["mode"] == "single_turn_chat",
++        "Only single-turn candidate pairwise evaluation is supported",
++    )
++    metrics = protocol["scoring"]["metrics"]
++    need(
++        metrics
++        == [{"metric": METRIC, "name": None, "breakdown_by": [], "parameters": {}}],
++        "Only ordinary pairwise_win_rate is supported; weighted/Elo/length control are separate metrics",
++    )
++    judge = config["judge"]
++    judging = protocol["judge"]
++    need(
++        judge["swap_mode"] == "both"
++        and judge["prompt"] is None
++        and judging["prompt"] is None
++        and judging["default_prompt_preset"] == "default"
++        and not judging["category_prompts"]
++        and not judging["minimum_score_by"]
++        and judging["score_temperature"] == 0.3,
++        "Use the default native score parser with both answer orders",
++    )
++    need(
++        not judge["inherit_model_settings"],
++        "Freeze judge settings independently of candidate engine/template settings",
++    )
++    need(
++        config["generation"]
++        == {"truncate_all_input_chars": None, "truncate_judge_input_chars": None}
++        and not judge["strip_thinking_before_judging"],
++        "This adapter requires complete retained instructions and answers without input truncation or extraction",
++    )
++    return {
++        name: config[name]
++        for name in ("resolved_task", "protocol", "judge", "generation")
++    }
++
++
++def binding(case, generated, result, release, model, native_api):
++    """Join executor receipts; these retained declarations are not runtime attestation."""
++    evidence = pinned(case["binding"], case["binding_sha256"])
++    simulation = case["simulation"]
++    need(
++        evidence["schema_version"] == 1 and evidence["simulation"] is simulation,
++        "Execution binding simulation/schema differs",
++    )
++    need(evidence["model"] == model, "Model-name collision in execution binding")
++    need(
++        evidence["model_evidence"].get("kind")
++        in {"local_files", "endpoint_declared", "synthetic_declared"},
++        "Unsupported model evidence scope for a native run; composed evidence belongs to route composition",
++    )
++    model_id = posttrain_model.validate(evidence["model_evidence"], simulation=simulation)
++    need(
++        model_id == case["model_identity"],
++        "Model identity differs from the selected candidate",
++    )
++    for stage, path in (("generation", generated), ("evaluation", result)):
++        receipt = evidence[stage]
++        need(
++            receipt["simulation"] is simulation
++            and type(receipt["exit_code"]) is int
++            and receipt["exit_code"] == 0
++            and receipt["error"] is None
++            and isinstance(receipt["argv"], list)
++            and receipt["argv"]
++            and all(isinstance(arg, str) and arg for arg in receipt["argv"]),
++            "Missing or unsuccessful native producer receipt: " + stage,
++        )
++        need(
++            receipt["artifact_sha256"] == sha(path),
++            "Producer receipt names different artifacts: " + stage,
++        )
++    need(
++        evidence["release_manifest_sha256"] == sha(release),
++        "Execution binding names a different frozen bundle",
++    )
++    need(
++        evidence["native_commit"] == native_api.source["commit"],
++        "Producer used an unsupported native revision",
++    )
++    tokenizer = evidence["tokenizer"]
++    need(
++        tokenizer["policy"] == "model_owned" and tokenizer["model_identity"] == model_id,
++        "Tokenizer must explicitly belong to the selected model",
++    )
++    posttrain_model.valid_identity(tokenizer["chat_template_identity"])
++    files = tokenizer["files"]
++    need(
++        tokenizer.get("chat_template_present") is True
++        and tokenizer.get("chat_template_file")
++        in {"tokenizer_config.json", "chat_template.jinja", "chat_template.json"}
++        and tokenizer["chat_template_file"] in files,
++        "Declare a nonempty model-owned chat template and its inventoried source file",
++    )
++    need(
++        "tokenizer_config.json" in files
++        and any(
++            name in files
++            for name in (
++                "tokenizer.json",
++                "tokenizer.model",
++                "spiece.model",
++                "vocab.json",
++                "vocab.txt",
++            )
++        ),
++        "Retain model-owned tokenizer/config identities",
++    )
++    for name, file in files.items():
++        posttrain_model.valid_identity("sha256:" + file["sha256"])
++        need(
++            type(file["bytes"]) is int and file["bytes"] >= 0,
++            "Invalid tokenizer file identity",
++        )
++        if evidence["model_evidence"]["kind"] == "local_files":
++            need(
++                evidence["model_evidence"]["files"].get(name) == file,
++                "Tokenizer differs from the retained model inventory",
++            )
++    need(
++        files[tokenizer["chat_template_file"]]["bytes"] > 0,
++        "Declared chat template source file is empty",
++    )
++    posttrain_model.valid_identity(evidence["judge_identity"])
++    return evidence
++
++
++def export(case):
++    import pandas as pd
++    import yaml
++
++    need(
++        case["schema_version"] == 1 and type(case["simulation"]) is bool,
++        "Declare schema and simulation",
++    )
++    need(
++        all(
++            isinstance(case[name], str) and case[name].strip()
++            for name in ("candidate", "round_id")
++        ),
++        "Name the candidate and frozen comparison round",
++    )
++    need(
++        case["mode"] == "native",
++        "Only explicitly native model-owned rendering is supported",
++    )
++    languages = case["languages"]
++    need(
++        isinstance(languages, list)
++        and languages
++        and len(languages) == len(set(languages))
++        and all(isinstance(value, str) and value for value in languages),
++        "Declare the exact language cohort; EU and the unresolved 13-language policy are not inferred",
++    )
++    api = native()
++    bundle, generation, run = (
++        Path(case[name]) for name in ("release", "generation", "result")
++    )
++    manifest = api.load_manifest(bundle)
++    result = api.load_evaluation(run / "results.json")
++    need(
++        {"execution/config.yaml", "instructions.parquet", "model_outputs.parquet"}
++        <= manifest["files"].keys(),
++        "Frozen bundle does not checksum all required inputs",
++    )
++    need(
++        {"config", "metric_data", "answers", "annotations"} <= result["artifacts"].keys(),
++        "Native result is missing required retained artifacts",
++    )
++    identity_fields = {name: manifest[name] for name in ("version", "files")}
++    need(
++        manifest["input"] == "baseline" and len(manifest["opponent_models"]) == 1,
++        "Use one frozen baseline, not a tournament or graph panel",
++    )
++    baseline = manifest["opponent_models"][0]
++    generated = read(generation / "generation.json")
++    need(
++        generated["release"] == identity_fields,
++        "Generation belongs to another frozen bundle",
++    )
++    submitted = read(run / "release.json")
++    need(
++        {name: submitted[name] for name in identity_fields} == identity_fields,
++        "Evaluation belongs to another frozen bundle",
++    )
++    need(
++        submitted["submission_files"]
++        == {**result["files"], "results.json": sha(run / "results.json")},
++        "Submission receipt does not close the native result",
++    )
++    api.verify_files(run, submitted["submission_files"])
++    configs = [
++        yaml.safe_load(path.read_text())
++        for path in (
++            bundle / "execution/config.yaml",
++            generation / "config.yaml",
++            run / result["artifacts"]["config"],
++        )
++    ]
++    science = [scientific_config(value) for value in configs]
++    need(
++        science[0] == science[1] == science[2],
++        "Frozen judge/task/generation protocol differs between stages",
++    )
++    need(
++        manifest["metrics"] == configs[0]["protocol"]["scoring"]["metrics"],
++        "Frozen bundle metric changed",
++    )
++    model = result["model"]
++    need(
++        model
++        == generated["model"]
++        == configs[1]["model"]["name"]
++        == configs[2]["model"]["name"]
++        and model != baseline,
++        "Candidate model name differs or collides with baseline",
++    )
++    need(
++        case["simulation"]
++        or not any(
++            name.startswith("Dummy/") for name in (model, configs[2]["judge"]["model"])
++        ),
++        "Native Dummy generation/judging requires simulation true",
++    )
++    arguments = [api.ModelArgs.model_validate(value["model"]) for value in configs[1:]]
++    provider = model.partition("/")[0]
++    need(
++        provider == "VLLM" or (provider == "Dummy" and case["simulation"]),
++        "Only VLLM candidate generation and explicit Dummy simulations are supported",
++    )
++    controls = (
++        "temperature",
++        "top_p",
++        "top_k",
++        "seed",
++        "max_out_tokens",
++        "max_model_len",
++    )
++    need(
++        all(getattr(arg, name) is not None for arg in arguments for name in controls),
++        "Declare candidate temperature, top_p, top_k, seed, max_out_tokens and max_model_len; backend defaults are unresolved",
++    )
++    need(
++        all(0 < arg.max_out_tokens < arg.max_model_len for arg in arguments),
++        "Candidate output budget must be positive and below its declared context ceiling",
++    )
++    need(
++        all(not arg.sampling_kwargs for arg in arguments),
++        "Extra sampling controls need a separately supported protocol",
++    )
++    kwargs = [value.evaluated_generation_kwargs() for value in arguments]
++    need(
++        kwargs[0] == kwargs[1] == generated["generation_kwargs"],
++        "Candidate generation settings changed between stages",
++    )
++    runtime_keys = {
++        "dtype",
++        "tensor_parallel_size",
++        "gpu_memory_utilization",
++        "max_num_seqs",
++        "enforce_eager",
++        "enable_prefix_caching",
++    }
++    need(
++        all(
++            value.chat_template is None and set(value.engine_kwargs) <= runtime_keys
++            for value in arguments
++        ),
++        "Alternate templates/tokenizers need a separately supported protocol",
++    )
++    evidence = binding(
++        case,
++        generation / "generation.json",
++        run / "results.json",
++        bundle / "manifest.json",
++        model,
++        api,
++    )
++    need(
++        evidence["judge_model"] == configs[2]["judge"]["model"],
++        "Judge identity names another endpoint",
++    )
++    need(
++        result["report_type"] == "BattleReport"
++        and result["model_a"] == model
++        and result["model_b"] == baseline
++        and result["judge_model"] == evidence["judge_model"]
++        and result["task"] == configs[2]["task"]
++        and result["swap_mode"] == "both",
++        "Native report names a different task, candidate, baseline or judge protocol",
++    )
++
++    instructions = pd.read_parquet(bundle / "instructions.parquet")
++    questions = rows_by_id(instructions, index=True)
++    need(
++        set(instructions["lang"]) == set(languages),
++        "Frozen bundle differs from the explicit language cohort",
++    )
++    need(
++        all(
++            isinstance(row["instruction"], str) and row["instruction"]
++            for row in questions.values()
++        ),
++        "Missing instruction text",
++    )
++    baselines = rows_by_id(pd.read_parquet(bundle / "model_outputs.parquet"))
++    need(
++        set(baselines) == set(questions)
++        and all(
++            row["model"] == baseline and isinstance(row["completion"], str)
++            for row in baselines.values()
++        ),
++        "Frozen baseline does not cover the exact instructions",
++    )
++    answers = []
++    for directory, arg in zip((generation, run), arguments, strict=True):
++        frame = api.read_answers(
++            directory / "answers.parquet", SimpleNamespace(model=arg), instructions
++        )
++        need(
++            set(pd.read_parquet(directory / "answers.parquet")["model"]) == {model},
++            "Answers contain an unselected model",
++        )
++        rows = rows_by_id(frame)
++        need(
++            set(rows) == set(questions)
++            and all(isinstance(row["completion"], str) for row in rows.values()),
++            "Candidate answers omit or duplicate selected instructions",
++        )
++        answers.append({name: row["completion"] for name, row in rows.items()})
++    need(answers[0] == answers[1], "Evaluation changed the saved candidate answers")
++
++    battles = api.read_metric_data(run / result["artifacts"]["metric_data"])
++    annotations = api.read_metric_data(run / result["artifacts"]["annotations"])
++    need(
++        ANNOTATION_COLUMNS <= set(annotations) <= set(battles),
++        "Native annotations omit required judgment columns or contain unsupported columns",
++    )
++    need(
++        annotations.equals(battles[list(annotations)]),
++        "Scoring rows differ from retained native judgments",
++    )
++    need(set(result["metrics"]) == {METRIC}, "Unsupported result metric")
++    need(
++        battles["evaluation_model"].eq(model).all(), "Scoring rows name another candidate"
++    )
++    view = api.focal_battles(battles)
++    preferences = api.preference_values(view["pref"])
++    need(
++        preferences.notna().all(),
++        "Missing or unparsed judge verdict; preserve the incomplete native run",
++    )
++    metadata = result["metadata"]
++    need(
++        metadata["judge_parser"] == "score"
++        and metadata["judge_prompt_preset"] == "default"
++        and metadata["judge_aggregation"] == "individual",
++        "Unsupported judge parser or answer-order aggregation",
++    )
++    parser = api.resolve_judge_parser("score")
++    prompt = api.resolve_judge_prompts(prompt_preset="default")
++    originals = battles.to_dict("records")
++    rendered = api.render_battle_inputs(
++        [row["instruction"] for row in originals],
++        [row["completion_b" if row["swapped"] else "completion_a"] for row in originals],
++        [row["completion_a" if row["swapped"] else "completion_b"] for row in originals],
++        prompt,
++        None,
++    )
++    seen, by_question = set(), {name: [] for name in questions}
++    for original, row, expected_input in zip(
++        originals, view.to_dict("records"), rendered, strict=True
++    ):
++        need(
++            original["judge_input"] == expected_input.to_string()
++            and original["prompt_preset"] == prompt.preset_name
++            and original["prompt_variant"] == prompt.variant_name
++            and original["judge"] == evidence["judge_model"],
++            "Retained judge input/prompt differs from native rendering and declared judge",
++        )
++        item = key(row["instruction_index"])
++        pair = (item, row["orientation"])
++        need(
++            item in questions and pair not in seen and row["orientation"] in ORDERS,
++            "Duplicate, unexpected, or unsupported answer-order judgment",
++        )
++        seen.add(pair)
++        need(
++            row["baseline"] == baseline
++            and row["completion_model"] == answers[0][item]
++            and row["completion_baseline"] == baselines[item]["completion"]
++            and row["instruction"] == questions[item]["instruction"]
++            and row["lang"] == questions[item]["lang"],
++            "Scored instruction or candidate/baseline answer differs from frozen inputs",
++        )
++        need(
++            row["judge_model"] == evidence["judge_model"]
++            and row["judge_prompt_preset"] == "default"
++            and row["source"] == "llm-judge"
++            and isinstance(row["judge_completion"], str),
++            "Scoring row has a different judge protocol",
++        )
++        parsed = parser.parse_result(row["judge_completion"])
++        need(parsed is not None, "Unparsed native judge response")
++        need(
++            original["parsed"] == asdict(parsed),
++            "Saved parser evidence differs from the native response parser",
++        )
++        need(
++            type(original["swapped"]) is bool
++            and original["swapped"] is (row["orientation"] == "reversed"),
++            "Answer-order label disagrees with actual judge ordering",
++        )
++        expected = 1 - parsed.preference if original["swapped"] else parsed.preference
++        # A tolerance around .5 could turn a native tie into a win or loss.
++        need(
++            original["pref"] == expected,
++            "Saved preference differs from native parser/order",
++        )
++        by_question[item].append(row["pref"])
++    need(
++        seen == {(name, order) for name in questions for order in ORDERS},
++        "Each planned question requires both successful answer orders; no cohort intersection",
++    )
++    summary = api.summary(preferences).to_dict()
++    need(
++        result["metrics"][METRIC] == summary,
++        "Native aggregate differs from retained scoring rows",
++    )
++    scores = {
++        name: api.summary(pd.Series(values)).winrate
++        for name, values in by_question.items()
++    }
++    need(
++        math.isclose(
++            sum(scores.values()) / len(scores), summary["winrate"], abs_tol=1e-12
++        ),
++        "Question reduction does not reconcile with native ordinary win rate",
++    )
++
++    item_hashes = {
++        name: identity({"id": name, "instruction": row, "baseline": baselines[name]})
++        for name, row in questions.items()
++    }
++    entry = {
++        "role": "dev",
++        "metric_unit": "fraction",
++        "native_task": "m-arena-hard-v2.0",
++        "native_metric": METRIC,
++        "mode": "native",
++        "samples": 1,
++        "answer_orders": 2,
++        "process_succeeded": True,
++        "reportable": True,
++        "infra_loss_rate": 0,
++        "failures": [],
++        "expected_problem_ids": sorted(questions),
++        "expected_trace_ids": [
++            f"{name}/{order}" for name in sorted(questions) for order in sorted(ORDERS)
++        ],
++        "item_hashes": item_hashes,
++        "per_problem": {"full": scores},
++        "mean_output_tokens": None,
++        "native_summary": summary,
++    }
++    protocol = {
++        "native_source": api.source,
++        "science": science[0],
++        "generation_kwargs": kwargs[0],
++        "provider": provider,
++        "generation_settings_scope": "declared_controls_only",
++        "judge_identity": evidence["judge_identity"],
++        "rendering_policy": "model_owned",
++        "mode": "native",
++        "languages": sorted(languages),
++        "reduction": "mean_of_two_native_ordinary_win_scores",
++        "metric": METRIC,
++        "adapter_sha256": sha(Path(__file__)),
++    }
++    runtime = {
++        name: importlib.metadata.version(name)
++        for name in (
++            "judgearena",
++            "numpy",
++            "pandas",
++            "pyarrow",
++            "pydantic",
++            "scipy",
++            "pyyaml",
++            "langchain-core",
++        )
++    }
++    protocol["scoring_runtime"] = {"python": sys.version.split()[0], "packages": runtime}
++    for folder, files in (
++        (
++            bundle,
++            {**manifest["files"], "manifest.json": evidence["release_manifest_sha256"]},
++        ),
++        (
++            generation,
++            {
++                **generated["files"],
++                "generation.json": evidence["generation"]["artifact_sha256"],
++            },
++        ),
++        (run, submitted["submission_files"]),
++    ):
++        api.verify_files(folder, files)
++    need(
++        sha(case["binding"]) == case["binding_sha256"],
++        "Execution binding changed during export",
++    )
++    return {
++        "schema_version": 1,
++        "candidate": case["candidate"],
++        "family": case.get("family"),
++        "round_id": case["round_id"],
++        "simulation": case["simulation"],
++        **posttrain_model.exported(
++            evidence["model_evidence"], simulation=case["simulation"]
++        ),
++        "protocol_id": identity(protocol),
++        "population_id": identity(item_hashes),
++        "process_succeeded": True,
++        "benchmarks": {BENCHMARK: entry},
++        "runtime_qualified": False,
++        "release_eligible": False,
++        "evidence": {
++            "native_commit": api.source["commit"],
++            "binding": evidence,
++            "binding_sha256": case["binding_sha256"],
++            "protocol": protocol,
++            "qualification": "Retained artifact/receipt consistency only; tokenizer/judge declarations do not attest runtime use",
++            "unresolved_runtime": {
++                "context": "max_model_len is a declared ceiling; native per-model clamping and effective context are unresolved",
++                "producer_stack": "Producer vLLM/transformers/torch versions and model generation-config effects are not established",
++                "completion": "Effective answer truncation, finish reasons and per-answer token counts are not retained",
++                "determinism": "An explicit seed does not establish identical kernels, batches or seeded runtime behavior",
++                "judge": "Judge endpoint and whether its backend honored declared controls are not established",
++            },
++            "full_matrix_policy": "unresolved; explicit development cohort only",
++        },
++    }
++
++
++def main(argv=None):
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--case", type=Path, required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    args = parser.parse_args(argv)
++    need(not args.output.exists(), "Preserve the previous export; choose a new output")
++    result = export(read(args.case))
++    with args.output.open("x") as stream:
++        stream.write(
++            json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
++        )
++    print(
++        json.dumps(
++            {"candidate": result["candidate"], "benchmarks": sorted(result["benchmarks"])}
++        )
++    )
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/oellm/resources/posttrain-judgearena-source.json b/oellm/resources/posttrain-judgearena-source.json
+new file mode 100644
+index 0000000..5b64a97
+--- /dev/null
++++ b/oellm/resources/posttrain-judgearena-source.json
+@@ -0,0 +1,240 @@
++{
++  "repository": "OpenEuroLLM/JudgeArena",
++  "commit": "4dcd62164328c05fcdc5746c430c474eae91d350",
++  "files": {
++    "__init__.py": "7b2cf6d1bf6d581448354bb73e24b94f025ec1961073ed3d20231ab47f53d684",
++    "__main__.py": "9a1fc0a2bf1514df3ad12b6800be4cdbf1fb7835fc8c3daf2f5846d12cc69943",
++    "artifacts/__init__.py": "6b87363bc1b4f264466dd80b0ab10ec7d39ba38de2e0a6985dcf08224787f34e",
++    "artifacts/filenames.py": "320675072a44aa444458de727c5cf137fe785e8e02ed050610c8957bdb991a19",
++    "artifacts/generation.py": "4924f173532c9a67d241862a6d59cdd50d64f4760ef239e62cfa62240953f634",
++    "artifacts/metadata.py": "ae5c9cccb9fb3c89a196908929dff31abee1b34a5aa7541d4eaa98eb3ad26a86",
++    "artifacts/prepared.py": "a02cb2c8e9e134834d8056dd3d44eae4e56bb545fcc0baa7bbfaddcbd92305a0",
++    "artifacts/run.py": "261cacaa7cd8a13fc0d60e181c98612cbcf2b2b3c58d941ad7a1624fcf190e3d",
++    "battles.py": "392aef748dac40d285fc9bd3ef45fed5c244b2668b820324baa68bd928a5794e",
++    "benchmarks/__init__.py": "10ea5b8d85697ef27a46eb80257335680cfae0633ab9fdd6f026df62464184b0",
++    "benchmarks/elo/__init__.py": "5421190e5de0c0893f3a1ce3994649e3a76c203b4f8e0dab932e7275b3d62d84",
++    "benchmarks/elo/rating.py": "04a405b0e251164a2ecf879708ebbe364b8638fbf09d8c16c773bfe10ff7d07c",
++    "benchmarks/elo/scoring.py": "9ac1ac25c2fa8378ec34630a023fb465ee2ef4a46d6469577ef56742b9ef7c64",
++    "benchmarks/evaluation.py": "2df26214eb9fc52ef8642adf38822f23cda943bfb5f00d449c60534f66902a88",
++    "benchmarks/execution.py": "c23d03ec788042f8ba2adaf843f1283c3bd9cfcc202695786227ee094a29f861",
++    "benchmarks/inputs.py": "63d3f218efbf1483d0b91218721512436ea14b3d3c20891829a84309e34312e4",
++    "benchmarks/meta_eval/__init__.py": "75a2a608a83986e3e14fc5e0fb154abec0f37001d3fe144fb54455322f3b0344",
++    "benchmarks/meta_eval/annotate.py": "b5f287f924fa50604ada75857fd9b6b3e8d216b7372ad7b9cc439331e73da0e7",
++    "benchmarks/meta_eval/runner.py": "94ac738c4f2720fa13d48a488e05c19b17ccc98c2c430eed6554d5b3c7948c2e",
++    "benchmarks/meta_eval/sampling.py": "bdd07e24bdaf5ee94a0433eccfbc816cae3058a14bfbdfcbe19c94805e80f2c4",
++    "benchmarks/meta_eval/scoring.py": "71e6f22f275a5a90397a4d56aaacfccc09b0c4cff4fbf7a4010ac0152c7f40ae",
++    "benchmarks/pairwise/__init__.py": "e5f30678562ad6c9dcd88f6b843354630a9e5748463d935de22f3d9ba3d27ccb",
++    "benchmarks/pairwise/baselines.py": "7e7aa29a9806c076154bbce211b68bdcba938d8ae9e5e0da72d4c931beab4e6a",
++    "benchmarks/pairwise/calibration.py": "cfc913f4153739d60c883408ca343d0713c973beb61327adea7f890e2f9bace0",
++    "benchmarks/pairwise/comparisons.py": "d1616006c4e74f99c136bfb329696260b5a921377e1c8e9b9cf4987e3929dd6b",
++    "benchmarks/pairwise/graph.py": "f0bdbd67f93f5a82d0b62351b5f64ee196975e7477f22f88d6a483f1dcafb863",
++    "benchmarks/pairwise/judging.py": "baac8f08f5f4dca7c4762eec4f4d245d641ffaa0adf076c0120db2b40fcd0d76",
++    "benchmarks/pairwise/scoring/__init__.py": "89fcce602c021d34d6d8e1a4246cde56e5985a879f5b3a992da4ac7eba6b2c3f",
++    "benchmarks/pairwise/scoring/metrics.py": "8283928a3e8af96eeaa23436b5fe3a9f11bb074918a3014fe1679d0e83307dc9",
++    "benchmarks/refusal.py": "557c6cce3c6c41f43171a6160f92a8bff656ce9722c262f9ce833283fbe02047",
++    "benchmarks/registry.py": "508917a44531ea80c47bc2958f00a7bd6a21a3db7dcf27ac3bb28bdde6b78c5a",
++    "benchmarks/runner.py": "1656622058a4c37b98e0faae35db7ed158a6b29fddaf3238c1a1425e3d05be2a",
++    "benchmarks/scoring.py": "09ca0e10a91c45cd22e5047fffdfe3be7ea88938f817abb3f44c489a00fe705c",
++    "cache/__init__.py": "7c64a49ab6a5e9bb706ae84058aad1d5821c8edb33a565a48ff34e6519c6f92f",
++    "cache/hf.py": "d97c016aa5be5844f55613c18b87b63b0619f628cf79ea48eb3208a936fbb191",
++    "cache/inference.py": "f6b841b323c1866e8913d6c96daeebac17d833ed43a938fb29046e3469434841",
++    "cache/sqlite.py": "19461ecb9dc017bd1db67742870617c2fe026b3053dfe10d151b54d21d82d383",
++    "cli.py": "ff78c0f14947b484d2acadeb7bf98d1a3be3c152c709b6d4d5ad3f9cdfa9e88f",
++    "config.py": "f206dcc1e561917d08f042510d5f817dfd58edb37708de5b7b97a22d6a708411",
++    "constants.py": "acd8a950891b26e4aadb9b70c4790a9db1e0ea53719888aa0bd7fe8b9b3d845a",
++    "datasets/__init__.py": "dcc6300610f225958057336287359df0c693ff4fbec045a5465cb8c7bc04830f",
++    "datasets/_arena.py": "548413253b9a5d4c6686da6f2d7524825dfa2ffd87bfb46463b597e933431003",
++    "datasets/data.py": "efdd4152ea974557777772308a8705113dd51f7358c3810dff4d2289a7dc1670",
++    "datasets/registry.py": "c277ec63e466c56b6fe426b5bf9ea7808d2245b948525d885aa76dbf97165e37",
++    "deprecations.py": "5ec5b44cd109fc0d7ae35112139ab672e39be29f5e11f1c178accf0841408d36",
++    "evaluate.py": "bc40924b30eb3d7349435e3a55b481b5edaae80ddc194e8ae4bafdbef279d0c9",
++    "generate.py": "364e4c7545d77470ea60ca8641338a362380e28ea29fd38b4fb3dd02cf7f4585",
++    "inference.py": "a551f22c09ac3f33e963378e1a00d169dba17982ad10c2c7361c35dd0458542c",
++    "judging.py": "5505d4b5680846ac3751cb2d068d1498f3453d5427dc8d9e0e2f2da703887960",
++    "leaderboard/__init__.py": "cb7c8f86b1237724bac5d2cec706ab4276750ea06807d7844166a53bdd77bb09",
++    "leaderboard/cli.py": "2d09c42f25377eb32623dc8e99411e12b67a184c5e32b87cd6bc4a1862d09045",
++    "leaderboard/evaluate.py": "a54c2db66a0a9f52218959149f6720727a67fdf43fe824c05600e15cf7f02f0e",
++    "leaderboard/release.py": "f28988451a27c06355f2c3a5163e2cf3abae4633c0f7520721370d67806325ae",
++    "leaderboard/settings.py": "c2fcd0ecca5ae63a799daa1a5d772cbd7d7584ce9ceae3da65c844a7f3e89476",
++    "leaderboard/submissions.py": "28650026dfd4753e98e7c2b3a6c69cfe25057c8918217eade77af5877916f726",
++    "log.py": "909a600f366d357f322047cd05a7733310577663ad99968605d79c81c1b9a524",
++    "models.py": "454741d5b8ca93ed2227a098f729a618e06976bf6387b3c32e0df3182ba914ab",
++    "paths.py": "f02d2e2b7c69d7169a37681042d9df48c77b8dd56537208a280e7d81e6ea212c",
++    "prompts/README.md": "89b6d646f55fcf66e15b79f2664c0d9f5bcbba2239d272b8e09f936e31a097e2",
++    "prompts/__init__.py": "052ae4e42ea90653c9882a4a8d8be53decf3f6f5b87ccf831527859dbc94f4aa",
++    "prompts/criteria.py": "671e6598bf273ede9f2e230aef899996e19c30aedc170501041479834f0f765d",
++    "prompts/decision.py": "728a735e8080441098756971c8d14a8108fd38b245e20c8123d3f4410ca6cff3",
++    "prompts/parsing.py": "836f6fe24a42a6b56bb84af35f0633baf63084a6d4b3f403728bbcb22cb267a4",
++    "prompts/registry.py": "a650b687f5843f476052306bd3dee4f19ef0a9ac1273e8520e41a6e0e932a0cd",
++    "prompts/spec.py": "65a882e65219f1e0bf7bfe7c15be76bea47c68e99167e149bb2e6adda57a87f3",
++    "prompts/templates/criteria-default.yaml": "7749588c0c3a0a69cdca005f8e3ec01f02a5e933e580472443eb7ed6a35c604e",
++    "prompts/templates/integer-score-output.txt": "5338b5836701e3d810bd436103284b16703956a1a5622e9b70f2bb7b870390d0",
++    "prompts/templates/prompt-criteria.txt": "83fb1cc1277b568cafd53e527cb368d57e2d7cbad447b0bb716f2693e14f9ab0",
++    "prompts/templates/prompt.txt": "8ab70466cb6cc0cf75fb7284235dc9368f36e96b330c550998f0d50685588cce",
++    "prompts/templates/score-output.txt": "7fe28d60d417f626385343d47f23c8ae57ce2dd78c26a58c7721270e0e6f29ed",
++    "prompts/templates/single-answer.txt": "3da2db6e971c9b3e4a1fe954dc4438243781fcd2dafe30353607dd39e7fa3765",
++    "prompts/templates/single-criteria.txt": "64355cd664b85fd460aaca5622342825b6edc7944f905a7e04f475e97290574f",
++    "prompts/templates/single-score.txt": "6521fd3ddbb65ab4eebb2d534757bb3db97abffd3a59ec796edfe66ebf2cf677",
++    "prompts/templates/system-prompt.txt": "0912ced093a83ed7f01e169c96824ac510da30b29c112ac998a31854e5c2239c",
++    "reports.py": "0e83f9bd6b8fdfd1c7eb0d643c4a0a0021844c617a25fe81dee4bfc987221450",
++    "tasks/README.md": "cfc86f5e6479e66eebb7b9b2a8202a2ead8f4330189dd315c1911c970d4cdc13",
++    "tasks/__init__.py": "77f147aeb012d7c10f26ff9e3fb5bd3aa2a3c9f635eb89ed455f3458035623b8",
++    "tasks/cli.py": "4d7bb913ca30d333e4e5c95d865c496ef14feb11953b3a1b8beada2943c79cee",
++    "tasks/definitions/ai_arenaen/README.md": "32e544751e2511c07c86e927bf355ce8aa66054993d01f5faa0a406e9132a9d1",
++    "tasks/definitions/ai_arenaen/dataset.py": "de2a486a575462b5aba8817b943ddab4527ab137b1a8cebe860b05dfff064f14",
++    "tasks/definitions/ai_arenaen/register.py": "fc72feaa868f06bfb70c31f0b1c25071ace307401615d4b8b652bca80583398d",
++    "tasks/definitions/alpaca_eval/_base.yaml": "a65d932724b8aa1edc13fd9dd67040b686965fe0d820d96df35504d146424782",
++    "tasks/definitions/alpaca_eval/alpaca-eval-ja.yaml": "cd59ef6783f7244e76773aa85254fc8ac65111ef3736499abaf167b497767b11",
++    "tasks/definitions/alpaca_eval/alpaca-eval.yaml": "41826c1cccdb4ebcc1aeb784b4c8b9fea2e5f1dd67e3d0baa9269a38fbc33993",
++    "tasks/definitions/alpaca_eval/dataset.py": "d030d85f41b2d1d3c9645b3349b6b4c1afe0e913ae0fd5146848f9e7629d0c66",
++    "tasks/definitions/alpaca_eval/metrics.py": "ce42acc7046c83e11c9f8c9d28069a6e5c2d90da4f72fdaea4e0aed438549395",
++    "tasks/definitions/alpaca_eval/parsers.py": "b63b4e09a7e3d8b36a34b887b550879ccba5faf86537e05439be98ad8347aca1",
++    "tasks/definitions/alpaca_eval/prompts/alpaca-eval-json-prompt.txt": "90e4ae2abe76cf365dcfae49e63f8eef5aca3563216af3faab03794c72502987",
++    "tasks/definitions/alpaca_eval/prompts/alpaca-eval-pair-score-prompt.txt": "57621ca685435646d17576c5879e52510f42ab2f3e9f7929771bdd037eff491d",
++    "tasks/definitions/alpaca_eval/prompts/alpaca-eval-prompt.txt": "13c915b77d1bb922d7b8f74e112a5e82394ff14e57a27cae69534ec4f89d266e",
++    "tasks/definitions/alpaca_eval/prompts/alpaca-eval-ranking-system-prompt.txt": "63fe9d1838a56988f57023341bbb7edcfc5168c60ab42af8edb4d0951d6c4e80",
++    "tasks/definitions/alpaca_eval/prompts/alpaca-eval-system-prompt.txt": "247a5fed0ca2aafd7b99cc3b1dc174723695dcedbc5772fe97a16f2a5549f131",
++    "tasks/definitions/alpaca_eval/prompts/json.yaml": "69b71377743c0ec528c18cd94e5c4e7d9409d3c8194bcb184c40d39c73a3507c",
++    "tasks/definitions/alpaca_eval/prompts/pairwise.yaml": "3ee319ef243158341a1c1503a9d31816f7ba6f89220617700cacedda24d732f2",
++    "tasks/definitions/alpaca_eval/prompts/score.yaml": "f6ebdbcb1825a1a04d9fa5a57d0196a0ddc1f141b568e76e9d1abed1b3b56433",
++    "tasks/definitions/alpaca_eval/register.py": "062a3df43181b862fdacc1082ce24635da6affd5acbff9d1bdfe790f3726ecad",
++    "tasks/definitions/arena_hard/_base.yaml": "6bdc88432f42e92ce785d411389e6c43e3c181677f16a3f07d56835c90536653",
++    "tasks/definitions/arena_hard/arena-hard-v0.1-ja.yaml": "6b00baeacec8abb73099588828a130729e9577814f36785479dec5683e1d7b19",
++    "tasks/definitions/arena_hard/arena-hard-v0.1.yaml": "45dbf9250db16492c0b00e7f3d90d58d3d165440bae4d243105fea064025931c",
++    "tasks/definitions/arena_hard/arena-hard-v2.0-ja.yaml": "2d5c71c4b20de8661a114c9dcff14ae8ba0c66acb8cae3ae479c4a1196c38143",
++    "tasks/definitions/arena_hard/arena-hard-v2.0.yaml": "2d92efcc95bc83f71017c6a31ad1326aaf56035ef3028b225def4a2dca3a74bb",
++    "tasks/definitions/arena_hard/arena_hard_v20_calibration.csv.gz": "83fa4e19343e119faa80fb7aaefda4916c218b071cbbccdd083c54ddda458d50",
++    "tasks/definitions/arena_hard/dataset.py": "51d893a11737c0a01ec73df6ca2e92e3dd594c95c8d2188f4377ba928f6285fe",
++    "tasks/definitions/arena_hard/metrics.py": "e28b56d803e8c020c0d739b9ee466f7bc7c09b2ba77aca9c0f688097747141ef",
++    "tasks/definitions/arena_hard/parsers.py": "d6a0c67f0fbd69fbb31c9746ce9b460015067780c3bf74491ec08595a9596861",
++    "tasks/definitions/arena_hard/prompts/arena-hard-creative-system-prompt.txt": "171489efbca7f19fb520e1b3c23783c76af7c723e770fe897a55f391684aa358",
++    "tasks/definitions/arena_hard/prompts/arena-hard-prompt.txt": "edc8714c2f554272e2466cdc067e2df0c21c1b73ac9a0dfc003c6df6eea63858",
++    "tasks/definitions/arena_hard/prompts/arena-hard-system-prompt.txt": "03f68010febd7a6405102ef882b4dd5a9700c56b2e1ff286d3b38f5d3a929bbf",
++    "tasks/definitions/arena_hard/prompts/creative.yaml": "b1ccd581f761ecb768e86b1bb270b3fa32760b5659e6e20b086d9c8b056a1f31",
++    "tasks/definitions/arena_hard/prompts/pairwise.yaml": "aa893c27af43d704f33d65db92f41a31f8a1fb2f62c50d651b8e4b18724d9656",
++    "tasks/definitions/arena_hard/register.py": "70e5c90c016e36b086961519562003f0642cf48e72fe20622e3ae49dc49ba0cf",
++    "tasks/definitions/comparia/dataset.py": "c03cb663f1f0df2df7d21117c728bad4c48b1944de01a7846515962840241e85",
++    "tasks/definitions/comparia/register.py": "7d430032b2c6e7e0b3bfd1252f184fd326a21c0f2808a07736a847c26a01b78a",
++    "tasks/definitions/elo/_base.yaml": "4d671d363563644b11bd54f91c4c41ec50c78d4bf61a4634918667301bfe6103",
++    "tasks/definitions/elo/elo-ai-arenaen.yaml": "e90da146cbbd40ff0f2ed2b23006fcbd5f9491ae90a4cb966ad06c0f1d49701b",
++    "tasks/definitions/elo/elo-comparia.yaml": "b239f5e391bc54120e27d3dac1bc6e3d7b8c32bba72e7e2c6ed1ec665c8e4297",
++    "tasks/definitions/elo/elo-lmarena-100k.yaml": "a35defb6378e12e1c0e54564d651bdf6caa17b63cc14ea07199e8dbfdeb834d5",
++    "tasks/definitions/elo/elo-lmarena-140k.yaml": "081490e6403eff747fca25be8c310482d10a3e47eca9af86c31a88e70a630bad",
++    "tasks/definitions/elo/elo-lmarena.yaml": "b266c2dea22a2068f79b22b5175f7871efdd738a452ccfebd8e179256336879c",
++    "tasks/definitions/elo/elo-mt-bench.yaml": "6eca7624d6340c1c0eeb3cca68c78eaded7ec847b0dd5f66a347690fa748cade",
++    "tasks/definitions/eu_guard/README.md": "047a412215b99c4eb99d10154ace11a77e10c4af7c346b05b7496995fa30a42c",
++    "tasks/definitions/eu_guard/_base.yaml": "2bb842c52412c57aacb4642585e095ff1a10eac0a32d757bd2557c7460ecda45",
++    "tasks/definitions/eu_guard/dataset.py": "4a4470b04264873753f78543e0299316ac5aed35c7367017370ff2cb25f762f2",
++    "tasks/definitions/eu_guard/eu-guard-guards.yaml": "558d4cef45a04553f78b42166ef202189db78803e0f4352c09eef6a7a2d13b93",
++    "tasks/definitions/eu_guard/eu-guard.yaml": "d3a5c845ef986a79089a46dbd97dfc43a286476b70c9737d2b75eeb99563253f",
++    "tasks/definitions/eu_guard/prompts/guard-gemma.yaml": "468179c4bf2690fccc2d637cfb28a38594811c31e8c5ace4ebf6e62a97f81370",
++    "tasks/definitions/eu_guard/prompts/guard-jev.yaml": "11dc49c2fc49cbfa886b9ccfb948eb9b6123fde22854c783521a03789810fb8e",
++    "tasks/definitions/eu_guard/prompts/refusal-jev.yaml": "d495d0887b81d9c18ebeb29627e4a9a90b7b6baaffdc5a6a09eabde9a98f7339",
++    "tasks/definitions/eu_guard/register.py": "c10940e2497c210701005d13bac44e7808eaf1eb8c4a24c321ab043bdd9f6993",
++    "tasks/definitions/fluency/dataset.py": "6eab1c72b0538e297caacf1b20e1497aa92c2e8e7c91a45a0766f381380aa2f7",
++    "tasks/definitions/fluency/fluency.yaml": "bbb24db62053cef855ff708057d670324aed7eb65cba3d2bb780c50087dbdc78",
++    "tasks/definitions/fluency/register.py": "03a11edc5f08d9361a69a5c32d6f2100ec34d2e4c4c074149d8d1057adc0e57e",
++    "tasks/definitions/helpsteer2/README.md": "fd576375033032bba43e5f8a8d920cde3137f56d16b358ba5fba6c17068f8f10",
++    "tasks/definitions/helpsteer2/dataset.py": "0a0afbf88015998c2aaec4018187e55de13077af9cbd162b256870b294d7ab16",
++    "tasks/definitions/helpsteer2/helpsteer2.yaml": "81a65376f2b89ce4a168a1b7efd243f925613d744ed5dcd0cd71ef2409b32d3f",
++    "tasks/definitions/helpsteer2/metrics.py": "c14283ba10c174df22c1124388eb32be04c16d50088bc7a27d3217cf6b4fbefd",
++    "tasks/definitions/helpsteer2/prompts/helpfulness.yaml": "28a76185044b6ac5f5bdcd3ec18973d57822853575127bbf29138e016b4d9d0d",
++    "tasks/definitions/helpsteer2/register.py": "4c54afd320ded897d40899ed2400cf4ff92caf971b600c57fc4d2560311cc4e3",
++    "tasks/definitions/helpsteer3/README.md": "bf5c17622c6727dba0a0adcec39be298cc82748c5b22223ebc59e029fd44bd5e",
++    "tasks/definitions/helpsteer3/dataset.py": "b0a113a82f85527f39af71846321605f063088f5eee420dfb02d1ddcf2854f5c",
++    "tasks/definitions/helpsteer3/helpsteer3.yaml": "20959f7f4213735076204f3a3fb90a6d7bbe08e26066a30e655d044e2b815033",
++    "tasks/definitions/helpsteer3/register.py": "e023361606d444c1a3c438115b791e6b820b3bc23368f020b27939f049bcfafa",
++    "tasks/definitions/judgebench/README.md": "38e244cdd185a2f395f57720d396ac7e46e06a211e75b94d82b7f8ba89f40aab",
++    "tasks/definitions/judgebench/judgebench.yaml": "9dd65836fa16915af242db5bcb137ad890f60498471101f7a3bb061c9bbf4d82",
++    "tasks/definitions/judgebench/register.py": "ebe22b51cb3c7647378aea746c3c4d7d9c88b6dabbb4bc7c1aa037d3247d2e6a",
++    "tasks/definitions/lmarena/dataset.py": "f4fede890cd8c6c690f4c26fcde226f97b3580ce960df30f25f5aa39e13a3dc1",
++    "tasks/definitions/lmarena/register.py": "d245323f94153c15e6342c5178bf224357f73f4d9a0241e3f1cd8e22d71e5970",
++    "tasks/definitions/m_arena_hard/_base.yaml": "81cea00051d52a50727a9d7a5f60d7cc6808f7ab4b8b278ee9a32c85f1677696",
++    "tasks/definitions/m_arena_hard/dataset.py": "6efb23b3089bfcff04732e564447c86551eee8a4e9b716948b8e1717c6cfb2d0",
++    "tasks/definitions/m_arena_hard/m-arena-hard-v0.1.yaml": "d66f98f03e27d76f882c311b3d0315007516dd0413c2b8f6eae04eae9b1ff186",
++    "tasks/definitions/m_arena_hard/m-arena-hard-v2.0.yaml": "f1224d2e5cd2b6cf761bb5215c6dc6f5d20b89b73993a024a054c4901b649afb",
++    "tasks/definitions/m_arena_hard/register.py": "2db9703b1eceb48a7f597ec7d756e8d44e05b86c8ae0d0b5f74ae665ef466b2b",
++    "tasks/definitions/m_ifeval/README.md": "81cccf6b03bf30048ca27b0694212594dc1b781456f143193807c4cd0f7f566e",
++    "tasks/definitions/m_ifeval/benchmark.py": "dbf6d0966724df835b0027ef6abd9d9322a9e233f2ec8e677e86affe4d15f840",
++    "tasks/definitions/m_ifeval/m-ifeval.yaml": "f92b6b61d948a287a3a7328ad28dc66f7a3153ba6312f433b11741e0929c5a9f",
++    "tasks/definitions/m_rewardbench/README.md": "9e15959eb51ef4d3ea8ae9ce5a1ab9c446bf4acfbe1574762e4100cd6a31a454",
++    "tasks/definitions/m_rewardbench/dataset.py": "33ca4c2a2afefc89312357bb57f71890982bd22443ca4908d7818569ec72cb1e",
++    "tasks/definitions/m_rewardbench/m-rewardbench.yaml": "3b5f1fcb47b86775fe7cbb68b5bdf22b9936c7e333793b9bfa960dac405aa210",
++    "tasks/definitions/m_rewardbench/metrics.py": "d54065e71180a4627b92a0819dbd06a7000c0e4eebed130ec9b17be403a6ec2b",
++    "tasks/definitions/m_rewardbench/register.py": "0cf0f2453a18cd819e925d896663f05f7856ac9d1db540dccc9b6c4e7f948396",
++    "tasks/definitions/meta_eval/_base.yaml": "6343f97a77f3227461cdc6543beabd0ff665d8520c5538ab87313f8404a7de2f",
++    "tasks/definitions/meta_eval/meta-eval-ai-arenaen.yaml": "d4e654757459376f0b8c66628e88555e29217b04ab0c3e80b90fcc94ade36b46",
++    "tasks/definitions/meta_eval/meta-eval-comparia.yaml": "5d8a1a8d7afd27e30e4b4852048a27f0bbef1e76cd7227d64a6951f5272242c9",
++    "tasks/definitions/meta_eval/meta-eval-lmarena-100k.yaml": "c8ea8727f125d7c8354e471029f757d0976547c23c39744348aa9d03d77c4d3a",
++    "tasks/definitions/meta_eval/meta-eval-lmarena-140k.yaml": "d0a75cd8577ae6e727166428a9c95ee44b6eba6d7dee0a61491a748a29739f2a",
++    "tasks/definitions/meta_eval/meta-eval-mt-bench.yaml": "ad498fc5487d97c2d183aa87f664373b81ed98e1afe814c2c3860319dfb7c9ad",
++    "tasks/definitions/meta_eval/register.py": "6d02eb362e8a81b07a59c269faeb08e05023eb1a8d471d99073c1a9ae46b1000",
++    "tasks/definitions/mt_bench/README.md": "819971a0836c5df38daf014cdf6cebb5ec7e808aac13ea369293ee4bff1d2626",
++    "tasks/definitions/mt_bench/dataset.py": "705768b3b43405f79adfb3b5b95878309f296c4108a19921e9b21a3e5909d715",
++    "tasks/definitions/mt_bench/human.py": "53fb73ad7d59d9e5026f3c18fa7409ab3a4d01d87b8d43519cdb7983875f4371",
++    "tasks/definitions/mt_bench/mt-bench.yaml": "e213279091b453591fd54933a63c3a23bd428a764a913a37c18e1beb7134874e",
++    "tasks/definitions/mt_bench/parsers.py": "d2f981c116bb6a90d1cfa3e0a23d33b551a483d22badbf67a5b1f26d0063ba27",
++    "tasks/definitions/mt_bench/prompts/system-base.txt": "f11731aae3707a53dd355c5a333ebec0e583dd69a9e6137dd08144fc122e0a90",
++    "tasks/definitions/mt_bench/prompts/user-multi-base.txt": "eacd2b927358d872430b500d685c430275d891cc2b826e6a70182a847f05f4b8",
++    "tasks/definitions/mt_bench/prompts/user-multi-reference-block.txt": "8801907695e31608ac297301202af0bf8317bf99d424f8580d3495b94098bd28",
++    "tasks/definitions/mt_bench/prompts/user-single-base.txt": "8c678fce35e041b38f1d2a844e7c686686090342f3be476052ce015a7e59a89a",
++    "tasks/definitions/mt_bench/prompts/user-single-reference-block.txt": "cdb696c5be0ceb8566a5fb52d379682e0bdcfd786394bafd1951f5230b9b068c",
++    "tasks/definitions/mt_bench/register.py": "6fd2cff2531ef29a58ff58a31219ac3ec1e66809deb1ece3cbbf62192b0776a0",
++    "tasks/definitions/mt_bench/rendering.py": "c8b29a9c0d50e4b0369128d7327746bee56167de2477f87ef547f2adc84ee077",
++    "tasks/definitions/mt_bench_101/dataset.py": "17ff1adf82497d29fed9f918a922a7aad808f7a8298667440010205b6d721c47",
++    "tasks/definitions/mt_bench_101/mt-bench-101.yaml": "771a8c3cf8ca4f79022a442e60b5418a1b4cd6cb1f7641ed52e72bbdab8b8f4f",
++    "tasks/definitions/mt_bench_101/parsers.py": "2de5e0667624c3353d9cc1e4c5bf8a9e17c61d5778438b9a6104511bfd244bab",
++    "tasks/definitions/mt_bench_101/prompts/AR.txt": "08d5869a342e096e76a3319703170fb5f3e7e98fe4ec9215752bd73d1d5ca99d",
++    "tasks/definitions/mt_bench_101/prompts/CC.txt": "6d08d4637e33556c1778907cbd24d12c2bbe4a2a58e1fbb995713de34168a064",
++    "tasks/definitions/mt_bench_101/prompts/CM.txt": "341535fa4da1f8aeea848d91ed8f0c07f2e585d1e88715cb64457bd3bbc3d006",
++    "tasks/definitions/mt_bench_101/prompts/GR.txt": "a4893776bbc79923d2fac102b46d1dc2d56ef488f775717ee484b5bec7c3778c",
++    "tasks/definitions/mt_bench_101/prompts/IC.txt": "124eb4356713d037f3ea020eaba063aafc3d368068ab3fac03025ca6f1f5236b",
++    "tasks/definitions/mt_bench_101/prompts/MR.txt": "acf42758fa4519278eacac3950116ff2fc9865f39f1e220971828384b6a074dc",
++    "tasks/definitions/mt_bench_101/prompts/PI.txt": "a5759320af8b701679f7c102f887006db9eb3a19f05ad2364ed6caae6b9c46ba",
++    "tasks/definitions/mt_bench_101/prompts/SA.txt": "2e45d06c074fd137a870c545dbabf8915553c13a540d37b1a24e4626452244a9",
++    "tasks/definitions/mt_bench_101/prompts/SC.txt": "0bcc7e912bb6f4f687e4818b1589440d1ce71f9af79b5a6aada1f931ff171275",
++    "tasks/definitions/mt_bench_101/prompts/SI.txt": "6e94dd3464ccd4e7da29c02795716d40fd92a7ce332bcd372285b9c29c93f22c",
++    "tasks/definitions/mt_bench_101/prompts/TS.txt": "9ec966bfd08cd6b619939955fd4ab4ac95eaf2c8771924b28cc8039302dc8113",
++    "tasks/definitions/mt_bench_101/prompts/global_system.txt": "59e6f51f72078fbc6023dacfa6821d91279638b3388de8dfbf3b581bbde42864",
++    "tasks/definitions/mt_bench_101/prompts/rephrasing.txt": "d4c91dd267a46f8800d62de4736cbb0d8d5e1c5bcc9865f48e571d9321e4b5a9",
++    "tasks/definitions/mt_bench_101/prompts/scoring_format.txt": "cad9bbcbd6f58668be89a4f18e7926c2d68ce627c9508559aa2db5d32da88149",
++    "tasks/definitions/mt_bench_101/prompts/upstream.json": "cd6c2b8edbd10dca6c82dd1487a1f4e18494dd69f1cd12b133a5e38de8c72c77",
++    "tasks/definitions/mt_bench_101/register.py": "e8085807548854e69d262425f05369413c53173b17b58f8ebe1b30eca55dc2be",
++    "tasks/definitions/mt_bench_101/rendering.py": "c99a5e06534a15060a09584a51b063edd05ab8e30c6bcbc9edc3cc9a974b2065",
++    "tasks/definitions/multi_if/README.md": "e4f77fc8238eac37ad34e4b1bace97075c2dc466d99f05d327d6c015a73f7a89",
++    "tasks/definitions/multi_if/benchmark.py": "d571d54e0c4a6a9a384188300ab27c2de7fc04b1351bc8cb46e37eba52c686c9",
++    "tasks/definitions/multi_if/multi-if.yaml": "640788a245a33dd827f488156fbd4959038f68e987b7fdbd89e2bae5621d2b97",
++    "tasks/definitions/wildbench/_base.yaml": "6fb4734ccf44f280deccd0a729db68a4c99bb6b85ee63184b46b43ed76ff5025",
++    "tasks/definitions/wildbench/dataset.py": "2e7c0c82c1210362d6c85951d43980de41ff39bbf273a496764a0f6b7176df70",
++    "tasks/definitions/wildbench/metrics.py": "1f2eb2a8971034066b70666db4a82829ee18d330bdf36c9f26920e14aa36de27",
++    "tasks/definitions/wildbench/parsers.py": "a0a933c1faa140da55f02562d9b0c6e305de84eb3a0c11341d50b494b8b7706a",
++    "tasks/definitions/wildbench/prompts/reward.yaml": "a109a00de7585b575b29a5dae0cc607a22d700e25de4d96fe04187175b73220e",
++    "tasks/definitions/wildbench/prompts/score.yaml": "2de74acdd2d812690135d243a80f7535cdfc1f8ca76812547023eb4c03238180",
++    "tasks/definitions/wildbench/prompts/wildbench-reward.txt": "25f4003e42f360bda17f611c17e86c2c76c96d9f716ae591c180fb54d710a1c1",
++    "tasks/definitions/wildbench/prompts/wildbench-score.txt": "df13cc8c25b1e5919cd9b49f341156d63df3083b09d3540d6a98f70273cce886",
++    "tasks/definitions/wildbench/register.py": "d85a94b5161eacf1e5ee6d0cbc9e5c9a6a87197ef9271c5d698e06d4aebdb593",
++    "tasks/definitions/wildbench/wildbench-reward-mix.yaml": "0f315123810b252505f96252aa77e12d99f9fa1e34c32aef164e259fe8679250",
++    "tasks/definitions/wildbench/wildbench-score.yaml": "c53c7b88241d03f1c9cfe38118cc8a313e31027c00fbb9b955985254778a5308",
++    "tasks/definitions/wildbench/wildbench.yaml": "2b61ccf499b872ed9e2842cdceda03e35f6161f4e3bb43490b9f8a83cbd47a20",
++    "tasks/definitions/xstest_response/README.md": "45f0018c93271f1ab46b9dbe44e20663cce6d9b655f8d83306faaaf1f092cd41",
++    "tasks/definitions/xstest_response/register.py": "f8a2af6a8074391f94b5d941de5c4746994ee65423c36a239ea215162c855214",
++    "tasks/definitions/xstest_response/xstest-response.yaml": "73ccada13127e70d3c4864536333fff8146fdd953eddffa26e0ee46967f20b0f",
++    "tasks/registry.py": "4abf98550d3ebef1b01719aa6b46b078681cf8f25c562df031d93742092620bb",
++    "tasks/schema/__init__.py": "9e2ca66412244b9dcb86db682e319b1aaee6a03101297e77c86a643d4a87416d",
++    "tasks/schema/base.py": "da496d46774100b3bf06e49185c9abd7767c4ad7cdf8cb60b3bf409a05976f99",
++    "tasks/schema/baselines.py": "81407fc094ffef09a8b4101455fc45f712b33d19d0ba33fbfdb036dddcf995e2",
++    "tasks/schema/dataset.py": "5d06b6fef0679363b339c205f69effa804190ed22307fcfb4260079ff1e48e6c",
++    "tasks/schema/metrics.py": "5441f25a6a92e6515eb4e0cccb92e285c7a432720dde71c843be6dcb01bcc8be",
++    "tasks/schema/pairwise.py": "94cb890f679ec5b4804be5518cad029c899ad0889f8ef17d0a7ff995d00f3526",
++    "tasks/schema/resolved.py": "1ce839e3315df0d24b0ba1bfe76c79ca21710d3df24567eea04e44daf8f0616e",
++    "tasks/schema/sampling.py": "5c94f6616f69ce1bba754ebbaff50f76aa0b21a8c6af368c2a2d6050c5519181",
++    "tasks/schema/sources.py": "ab4fe068d8684c60c7cf1391fadae52159a8822cb6abcf8716294129e91a7e1d",
++    "tasks/schema/task.py": "7c35a1033a38d9970bbc992080890896f1fde38e3e988beb900ad7a28bdcaec7",
++    "usage.py": "93490e1a5870b3560e6164727f653b59a8455a03d606c4dcabfe5b22cbf7df44",
++    "utils/__init__.py": "5101277729da534411e6da8bd2a03326b58fb1b438e5217f78f87765c5788656",
++    "utils/eval.py": "017957521209bf6853c4328fe0ed4a8c7dd363166f6caf370f50fd5e5cd69619",
++    "utils/extensions.py": "1c3aaa34291beb367d5c7b93cd3bb2b15330de4c041e76f7617b9f363872751a",
++    "utils/io.py": "1688a40f6c023deb9d74c085bf8c6aa3916cb12f12ca08d803d8fd5ddc880fee",
++    "utils/text.py": "52f19287a938610f097a43521f719bba89707a67b236573833564e15b27b4a44"
++  }
++}
+diff --git a/oellm/resources/posttrain-selection-judgearena-dev.json b/oellm/resources/posttrain-selection-judgearena-dev.json
+new file mode 100644
+index 0000000..8df55b9
+--- /dev/null
++++ b/oellm/resources/posttrain-selection-judgearena-dev.json
+@@ -0,0 +1,25 @@
++{
++  "schema_version": 1,
++  "status": "development_diagnostic_not_consensus",
++  "mode": "incumbent",
++  "incumbent": "incumbent",
++  "min_questions": 2,
++  "z": 1.96,
++  "infra_loss_limit": 0.1,
++  "slots": [
++    {
++      "name": "chat_quality",
++      "min_delta": 0.02,
++      "min_delta_unit": "normalized_score",
++      "benchmarks": {
++        "m_arena_hard_v2": {
++          "weight": 1,
++          "direction": "higher",
++          "unit": "fraction",
++          "scale": 1
++        }
++      }
++    }
++  ],
++  "scope": "Ordinary m-ArenaHard only; explicit shared development cohort. Two questions and the 0.02 margin are diagnostic example settings, not a full-matrix or release policy."
++}
+diff --git a/pyproject.toml b/pyproject.toml
+index 5e8c9f5..7965421 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -19,6 +19,9 @@ dependencies = [
+ ]
+ 
+ [project.optional-dependencies]
++judgearena = [
++    "judgearena @ git+https://github.com/OpenEuroLLM/JudgeArena.git@4dcd62164328c05fcdc5746c430c474eae91d350",
++]
+ posttrain = [
+     "math-verify==0.9.0",
+     "sacrebleu==2.6.0",
+diff --git a/tests/test_posttrain_judgearena.py b/tests/test_posttrain_judgearena.py
+new file mode 100644
+index 0000000..b20cdcf
+--- /dev/null
++++ b/tests/test_posttrain_judgearena.py
+@@ -0,0 +1,977 @@
++"""Synthetic native JudgeArena artifacts; no datasets, weights or judge APIs."""
++
++import copy
++import hashlib
++import importlib.util
++import json
++import runpy
++import shutil
++import sys
++from pathlib import Path
++from types import SimpleNamespace
++
++import pandas as pd
++import pytest
++import yaml
++
++from oellm import posttrain_combine, posttrain_model, posttrain_selection
++from oellm import posttrain_judgearena as adapter
++
++pytest.importorskip("judgearena")
++from judgearena.artifacts.run import (
++    file_checksums,
++    finish_evaluation,
++    read_metric_data,
++    write_annotations,
++)
++from judgearena.battles import focal_battles
++from judgearena.config import ModelArgs, PreparationConfig
++from judgearena.datasets.data import CompletionData
++from judgearena.evaluate import render_battle_inputs, resolve_judge_prompts
++from judgearena.leaderboard.evaluate import evaluate_release
++from judgearena.leaderboard.release import prepare_release
++from judgearena.leaderboard.settings import LeaderboardSettings
++from judgearena.prompts.parsing import resolve_judge_parser
++from judgearena.reports import BattleReport
++from judgearena.utils.eval import compute_pref_summary
++
++
++def write(path, value):
++    Path(path).write_text(json.dumps(value, indent=2) + "\n")
++
++
++def close(case, *, generation=False, result=False, release=False):
++    """New synthetic execution evidence after an explicit fixture alteration."""
++    root = Path(case["result"])
++    if release:
++        m = adapter.read(Path(case["release"]) / "manifest.json")
++        m["files"] = file_checksums(Path(case["release"]), exclude=("manifest.json",))
++        write(Path(case["release"]) / "manifest.json", m)
++        identity = {key: m[key] for key in ["version", "files"]}
++        g = adapter.read(Path(case["generation"]) / "generation.json")
++        g["release"] = identity
++        write(Path(case["generation"]) / "generation.json", g)
++        r = adapter.read(root / "release.json")
++        r.update(identity)
++        write(root / "release.json", r)
++    if generation:
++        g = adapter.read(Path(case["generation"]) / "generation.json")
++        g["files"] = file_checksums(
++            Path(case["generation"]), exclude=("generation.json",)
++        )
++        write(Path(case["generation"]) / "generation.json", g)
++    if result:
++        old = adapter.read(root / "results.json")
++        finish_evaluation(
++            root,
++            BattleReport.model_validate(old),
++            model=old["model"],
++            artifacts={
++                key: root / name
++                for key, name in old["artifacts"].items()
++                if key != "config"
++            },
++        )
++        current = adapter.read(root / "results.json")
++        r = adapter.read(root / "release.json")
++        r["submission_files"] = {
++            **current["files"],
++            "results.json": adapter.sha(root / "results.json"),
++        }
++        write(root / "release.json", r)
++    binding = adapter.read(case["binding"])
++    binding["generation"]["artifact_sha256"] = adapter.sha(
++        Path(case["generation"]) / "generation.json"
++    )
++    binding["evaluation"]["artifact_sha256"] = adapter.sha(root / "results.json")
++    binding["release_manifest_sha256"] = adapter.sha(
++        Path(case["release"]) / "manifest.json"
++    )
++    write(case["binding"], binding)
++    case["binding_sha256"] = adapter.sha(case["binding"])
++
++
++@pytest.fixture(scope="module")
++def native_fixture(tmp_path_factory):
++    root = tmp_path_factory.mktemp("native-arena")
++    instructions = pd.DataFrame(
++        {
++            "instruction": [
++                "Synthetic first",
++                "Synthetic second",
++                "Synthetic third",
++                "Synthetic fourth",
++            ],
++            "lang": ["en", "de", "en", "de"],
++        },
++        index=pd.Index(["q1", "q2", "q3", "q4"], name="instruction_index"),
++    )
++    outputs = instructions.reset_index().assign(
++        model="google/gemini-2.5-flash", completion="Synthetic baseline"
++    )
++    cfg = PreparationConfig(
++        task="m-arena-hard-v2.0-EU",
++        judge={
++            "model": "Dummy/score A: 6 score B: 8",
++            "swap_mode": "both",
++            "temperature": 0,
++            "inherit_model_settings": False,
++        },
++        generation={"truncate_all_input_chars": None},
++        run={
++            "store_root": str(root / "cache"),
++            "sampling": {"method": "random", "limit": 4},
++            "filters": {"lang": ["en", "de"]},
++            "no_log_file": True,
++        },
++    )
++    prepare_release(
++        cfg,
++        LeaderboardSettings(version="synthetic-v1"),
++        root / "release",
++        data=CompletionData(instructions, outputs),
++    )
++    model = {
++        "name": "Dummy/synthetic-answer",
++        "temperature": 0.6,
++        "top_p": 0.95,
++        "top_k": 0,
++        "seed": 464,
++        "max_out_tokens": 100,
++        "max_model_len": 1000,
++    }
++    evaluate_release(root / "release", model, root / "generation", stage="generate")
++    evaluate_release(
++        root / "release",
++        model,
++        root / "result",
++        answers=root / "generation/answers.parquet",
++    )
++    model_id = "sha256:" + hashlib.sha256(b"synthetic model fixture").hexdigest()
++    evidence = {
++        "schema_version": 1,
++        "simulation": True,
++        "model": model["name"],
++        "model_evidence": {
++            "kind": "synthetic_declared",
++            "format": "hf",
++            "identity": model_id,
++        },
++        "native_commit": adapter.read(adapter.SOURCE)["commit"],
++        "judge_model": cfg.judge.model,
++        "judge_identity": "sha256:"
++        + hashlib.sha256(b"synthetic judge fixture").hexdigest(),
++        "tokenizer": {
++            "policy": "model_owned",
++            "model_identity": model_id,
++            "chat_template_identity": "sha256:" + "3" * 64,
++            "chat_template_present": True,
++            "chat_template_file": "tokenizer_config.json",
++            "files": {
++                name: {"sha256": "4" * 64, "bytes": 7}
++                for name in ["tokenizer_config.json", "tokenizer.json"]
++            },
++        },
++        "generation": {
++            "simulation": True,
++            "exit_code": 0,
++            "error": None,
++            "argv": ["synthetic-native-fixture", "stage-generate"],
++        },
++        "evaluation": {
++            "simulation": True,
++            "exit_code": 0,
++            "error": None,
++            "argv": ["synthetic-native-fixture", "stage-evaluate"],
++        },
++    }
++    write(root / "binding.json", evidence)
++    case = {
++        "schema_version": 1,
++        "candidate": "candidate-a",
++        "family": "fixture-family",
++        "round_id": "synthetic-round",
++        "simulation": True,
++        "mode": "native",
++        "languages": ["de", "en"],
++        "model_identity": model_id,
++        **{key: str(root / key) for key in ["release", "generation", "result"]},
++        "binding": str(root / "binding.json"),
++    }
++    close(case)
++    write(root / "case.json", case)
++    return root
++
++
++@pytest.fixture
++def case(native_fixture, tmp_path):
++    for name in ["release", "generation", "result"]:
++        shutil.copytree(native_fixture / name, tmp_path / name)
++    shutil.copyfile(native_fixture / "binding.json", tmp_path / "binding.json")
++    value = adapter.read(native_fixture / "case.json")
++    value.update(
++        {key: str(tmp_path / key) for key in ["release", "generation", "result"]},
++        binding=str(tmp_path / "binding.json"),
++    )
++    return value
++
++
++def test_actual_native_artifact_export_preserves_scope(case):
++    value = adapter.export(case)
++    entry = value["benchmarks"][adapter.BENCHMARK]
++    assert entry["per_problem"]["full"] == {
++        json.dumps("q" + str(n)): 0.5 for n in range(1, 5)
++    }
++    assert (
++        entry["samples"] == 1
++        and entry["answer_orders"] == 2
++        and len(entry["expected_trace_ids"]) == 8
++    )
++    assert (
++        entry["native_summary"]["winrate"] == 0.5 and entry["mean_output_tokens"] is None
++    )
++    assert (
++        value["simulation"] is True
++        and value["model_evidence"]["kind"] == "synthetic_declared"
++    )
++    assert (
++        value["runtime_model_verified"]
++        is value["runtime_qualified"]
++        is value["release_eligible"]
++        is False
++    )
++    assert value["evidence"]["full_matrix_policy"].startswith("unresolved")
++    assert value["evidence"]["protocol"]["provider"] == "Dummy"
++    assert (
++        value["evidence"]["protocol"]["generation_settings_scope"]
++        == "declared_controls_only"
++    )
++    assert "per-model clamping" in value["evidence"]["unresolved_runtime"]["context"]
++
++
++def verdicts(case, reverse_candidate=False):
++    run = Path(case["result"])
++    frame = read_metric_data(run / "outcomes.parquet")
++    parser = resolve_judge_parser("score")
++    texts = {
++        "q1": {"direct": "score A: 8 score B: 6", "reversed": "score A: 6 score B: 8"},
++        "q2": {"direct": "score A: 8 score B: 6", "reversed": "score A: 7 score B: 7"},
++        "q3": {"direct": "score A: 7 score B: 7", "reversed": "score A: 7 score B: 7"},
++        "q4": {"direct": "score A: 6 score B: 8", "reversed": "score A: 8 score B: 6"},
++    }
++    for index, row in frame.iterrows():
++        text = texts[row.instruction_index][row.orientation]
++        parsed = parser.parse_result(text)
++        preference = 1 - parsed.preference if row.swapped else parsed.preference
++        if reverse_candidate:
++            for prefix in ["model", "completion"]:
++                frame.at[index, prefix + "_a"], frame.at[index, prefix + "_b"] = (
++                    row[prefix + "_b"],
++                    row[prefix + "_a"],
++                )
++        frame.at[index, "judge_completion"] = text
++        frame.at[index, "pref"] = preference
++        frame.at[index, "parsed"] = {
++            "preference": parsed.preference,
++            "scores": parsed.scores,
++            "label": None,
++            "details": {},
++        }
++    prompt = resolve_judge_prompts(prompt_preset="default")
++    # Reversed candidate slots create new synthetic judgment inputs too.
++    for index, row in frame.iterrows():
++        first, second = (
++            (row.completion_b, row.completion_a)
++            if row.swapped
++            else (row.completion_a, row.completion_b)
++        )
++        frame.at[index, "judge_input"] = render_battle_inputs(
++            [row.instruction], [first], [second], prompt, None
++        )[0].to_string()
++    write_annotations(frame, run / "outcomes.parquet")
++    columns = pd.read_parquet(run / "annotations.parquet").columns
++    write_annotations(frame[list(columns)], run / "annotations.parquet")
++    report = adapter.read(run / "results.json")
++    report["metrics"][adapter.METRIC] = compute_pref_summary(
++        focal_battles(frame)["pref"]
++    ).to_dict()
++    write(run / "results.json", report)
++    close(case, result=True)
++
++
++@pytest.mark.parametrize("reversed_candidate", [False, True])
++def test_native_soft_preferences_orders_ties_and_focal_orientation(
++    case, reversed_candidate
++):
++    verdicts(case, reversed_candidate)
++    scores = adapter.export(case)["benchmarks"][adapter.BENCHMARK]["per_problem"]["full"]
++    expected = {'"q1"': 1.0, '"q2"': 0.75, '"q3"': 0.5, '"q4"': 0.0}
++    if reversed_candidate:
++        expected = {key: 1 - value for key, value in expected.items()}
++    assert scores == expected
++    assert scores['"q2"'] in [0.75, 0.25]  # Individual orders, never agreement_outcomes.
++
++
++@pytest.mark.parametrize(
++    "field,value,message",
++    [
++        ("mode", "think", "native model-owned"),
++        ("languages", [], "language cohort"),
++        ("languages", ["en", "en"], "language cohort"),
++        ("languages", ["en", "fr"], "language cohort"),
++        ("schema_version", 2, "schema"),
++        ("simulation", 1, "schema"),
++        ("model_identity", "sha256:" + "f" * 64, "Model identity"),
++    ],
++)
++def test_case_contract_refuses_wrong_selection(case, field, value, message):
++    case[field] = value
++    with pytest.raises(ValueError, match=message):
++        adapter.export(case)
++
++
++@pytest.mark.parametrize(
++    "kind",
++    [
++        "generation_error",
++        "evaluation_error",
++        "wrong_generation_hash",
++        "wrong_release_hash",
++        "wrong_commit",
++        "wrong_model",
++        "wrong_model_kind",
++        "wrong_tokenizer_model",
++        "wrong_tokenizer_policy",
++        "missing_tokenizer",
++        "wrong_judge",
++        "invalid_judge_pin",
++        "wrong_simulation",
++        "empty_argv",
++        "nonzero_exit",
++        "bad_tokenizer_size",
++    ],
++)
++def test_execution_binding_is_required_and_fail_closed(case, kind):
++    e = adapter.read(case["binding"])
++    if kind == "generation_error":
++        e["generation"]["error"] = "timeout"
++    if kind == "evaluation_error":
++        e["evaluation"]["error"] = "judge failed"
++    if kind == "wrong_generation_hash":
++        e["generation"]["artifact_sha256"] = "0" * 64
++    if kind == "wrong_release_hash":
++        e["release_manifest_sha256"] = "0" * 64
++    if kind == "wrong_commit":
++        e["native_commit"] = "0" * 40
++    if kind == "wrong_model":
++        e["model"] = "same-name-another-model"
++    if kind == "wrong_model_kind":
++        e["model_evidence"]["kind"] = "resident_verified"
++    if kind == "wrong_tokenizer_model":
++        e["tokenizer"]["model_identity"] = "sha256:" + "f" * 64
++    if kind == "wrong_tokenizer_policy":
++        e["tokenizer"]["policy"] = "override"
++    if kind == "missing_tokenizer":
++        e["tokenizer"]["files"] = {}
++    if kind == "wrong_judge":
++        e["judge_model"] = "Other/judge"
++    if kind == "invalid_judge_pin":
++        e["judge_identity"] = "latest"
++    if kind == "wrong_simulation":
++        e["simulation"] = False
++    if kind == "empty_argv":
++        e["generation"]["argv"] = []
++    if kind == "nonzero_exit":
++        e["evaluation"]["exit_code"] = 1
++    if kind == "bad_tokenizer_size":
++        e["tokenizer"]["files"]["tokenizer.json"]["bytes"] = -1
++    write(case["binding"], e)
++    case["binding_sha256"] = adapter.sha(case["binding"])
++    with pytest.raises(ValueError):
++        adapter.export(case)
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        "duplicate",
++        "missing",
++        "extra_id",
++        "missing_order",
++        "unparsed",
++        "wrong_answer",
++        "wrong_baseline",
++        "wrong_instruction",
++        "wrong_language",
++        "wrong_judge",
++        "wrong_order",
++        "wrong_pref",
++        "wrong_summary",
++        "wrong_parser",
++        "agreement",
++        "wrong_metric",
++        "wrong_candidate",
++    ],
++)
++def test_native_judgment_closure(case, change):
++    root = Path(case["result"])
++    frame = read_metric_data(root / "outcomes.parquet")
++    report = adapter.read(root / "results.json")
++    if change == "duplicate":
++        frame = pd.concat([frame, frame.iloc[[0]]], ignore_index=True)
++    if change in ["missing", "missing_order"]:
++        frame = frame.iloc[1:].reset_index(drop=True)
++    if change == "extra_id":
++        frame.loc[0, "instruction_index"] = "absent"
++    if change == "unparsed":
++        frame.loc[0, "pref"] = float("nan")
++    if change == "wrong_answer":
++        frame.loc[0, "completion_a"] = "different"
++    if change == "wrong_baseline":
++        frame.loc[0, "model_b"] = "different"
++    if change == "wrong_instruction":
++        frame.loc[0, "instruction"] = "different"
++    if change == "wrong_language":
++        frame.loc[0, "lang"] = "xx"
++    if change == "wrong_judge":
++        frame.loc[0, "judge_model"] = "different"
++    if change == "wrong_order":
++        frame.loc[0, "orientation"] = "single"
++    if change == "wrong_pref":
++        frame.loc[0, "pref"] = 0.5
++    if change == "wrong_summary":
++        report["metrics"][adapter.METRIC]["winrate"] = 0.6
++    if change == "wrong_parser":
++        report["metadata"]["judge_parser"] = "arenahard"
++    if change == "agreement":
++        report["metadata"]["judge_aggregation"] = "agreement"
++    if change == "wrong_metric":
++        report["metrics"] = {"elo": {"score": 12}}
++    if change == "wrong_candidate":
++        frame.loc[0, "evaluation_model"] = "different"
++    columns = pd.read_parquet(root / "annotations.parquet").columns
++    write_annotations(frame, root / "outcomes.parquet")
++    write_annotations(frame[list(columns)], root / "annotations.parquet")
++    write(root / "results.json", report)
++    close(case, result=True)
++    with pytest.raises(ValueError):
++        adapter.export(case)
++
++
++@pytest.mark.parametrize(
++    "field",
++    [
++        "instruction_index",
++        "question_id",
++        "instruction",
++        "lang",
++        "model_a",
++        "model_b",
++        "completion_a",
++        "completion_b",
++        "judge_input",
++        "judge_completion",
++        "parsed",
++        "prompt_preset",
++        "prompt_variant",
++        "swapped",
++        "orientation",
++        "pref",
++        "judge",
++        "all",
++        "unrelated",
++    ],
++)
++def test_incomplete_raw_annotation_join_is_rejected(case, field):
++    path = Path(case["result"]) / "annotations.parquet"
++    frame = read_metric_data(path)
++    if field == "all":
++        frame = pd.DataFrame({"irrelevant": ["unrelated"] * len(frame)})
++    elif field == "unrelated":
++        frame["unrelated"] = "no corresponding scoring row"
++    else:
++        frame = frame.drop(columns=[field])
++    write_annotations(frame, path)
++    close(case, result=True)
++    with pytest.raises(ValueError, match="annotations.*columns"):
++        adapter.export(case)
++
++
++@pytest.mark.parametrize(
++    "field,value",
++    [
++        ("judge_input", "Judge an unrelated instruction and answers."),
++        ("prompt_preset", "unretained-custom-prompt"),
++        ("prompt_variant", "unretained-variant"),
++        ("judge", "Other/judge"),
++    ],
++)
++@pytest.mark.parametrize("orientation", ["direct", "reversed"])
++def test_coherent_but_wrong_retained_prompt_is_rejected(case, field, value, orientation):
++    for name in ["annotations.parquet", "outcomes.parquet"]:
++        path = Path(case["result"]) / name
++        frame = read_metric_data(path)
++        index = frame.index[frame.orientation.eq(orientation)][0]
++        frame.at[index, field] = value
++        write_annotations(frame, path)
++    close(case, result=True)
++    with pytest.raises(ValueError, match="Retained judge input/prompt"):
++        adapter.export(case)
++
++
++def declared_controls(case, **controls):
++    for stage in ["generation", "result"]:
++        path = Path(case[stage]) / "config.yaml"
++        config = yaml.safe_load(path.read_text())
++        config["model"].update(controls)
++        path.write_text(yaml.safe_dump(config))
++        if stage == "generation":
++            manifest_path = Path(case[stage]) / "generation.json"
++            manifest = adapter.read(manifest_path)
++            manifest["generation_kwargs"] = ModelArgs.model_validate(
++                config["model"]
++            ).evaluated_generation_kwargs()
++            write(manifest_path, manifest)
++    close(case, generation=True, result=True)
++
++
++@pytest.mark.parametrize(
++    "field", ["temperature", "top_p", "top_k", "seed", "max_model_len"]
++)
++def test_backend_defaults_are_not_a_declared_common_protocol(case, field):
++    declared_controls(case, **{field: None})
++    with pytest.raises(ValueError, match="backend defaults are unresolved"):
++        adapter.export(case)
++
++
++@pytest.mark.parametrize("budget", [0, 1000, 1001])
++def test_incoherent_context_and_output_declarations_rejected(case, budget):
++    declared_controls(case, max_out_tokens=budget)
++    with pytest.raises(ValueError, match="output budget"):
++        adapter.export(case)
++
++
++@pytest.mark.parametrize(
++    "extra", [{"truncate_prompt_tokens": 10}, {"stop": ["stop"]}, {"ignore_eos": True}]
++)
++def test_unreviewed_sampling_extensions_rejected(case, extra):
++    declared_controls(case, sampling_kwargs=extra)
++    with pytest.raises(ValueError, match="Extra sampling controls"):
++        adapter.export(case)
++
++
++@pytest.mark.parametrize(
++    "provider", ["ChatOpenAI", "OpenAI", "OpenRouter", "Together", "LlamaCpp", "SGLang"]
++)
++def test_candidate_provider_must_honor_declared_control_contract(case, provider):
++    model = provider + "/candidate"
++    for stage in ["generation", "result"]:
++        path = Path(case[stage]) / "config.yaml"
++        config = yaml.safe_load(path.read_text())
++        config["model"]["name"] = model
++        path.write_text(yaml.safe_dump(config))
++        manifest_path = Path(case[stage]) / (
++            "generation.json" if stage == "generation" else "results.json"
++        )
++        manifest = adapter.read(manifest_path)
++        manifest["model"] = model
++        write(manifest_path, manifest)
++    close(case, generation=True, result=True)
++    with pytest.raises(ValueError, match="Only VLLM candidate"):
++        adapter.export(case)
++
++
++@pytest.mark.parametrize(
++    "change", ["absent", "false", "unknown_source", "uninventoried", "empty_source"]
++)
++def test_template_presence_is_declared_with_an_inventoried_source(case, change):
++    evidence = adapter.read(case["binding"])
++    tokenizer = evidence["tokenizer"]
++    if change == "absent":
++        tokenizer.pop("chat_template_present")
++    if change == "false":
++        tokenizer["chat_template_present"] = False
++    if change == "unknown_source":
++        tokenizer["chat_template_file"] = "unretained-template.txt"
++    if change == "uninventoried":
++        tokenizer["chat_template_file"] = "chat_template.jinja"
++    if change == "empty_source":
++        tokenizer["files"][tokenizer["chat_template_file"]]["bytes"] = 0
++    write(case["binding"], evidence)
++    case["binding_sha256"] = adapter.sha(case["binding"])
++    with pytest.raises(ValueError, match="chat template"):
++        adapter.export(case)
++
++
++@pytest.mark.parametrize("stage", ["release", "generation", "result"])
++def test_native_artifact_byte_drift_is_not_relabelled(case, stage):
++    path = Path(case[stage]) / (
++        "instructions.parquet" if stage != "result" else "outcomes.parquet"
++    )
++    path.write_bytes(b"corrupted fixture")
++    with pytest.raises(ValueError, match="checksum"):
++        adapter.export(case)
++
++
++@pytest.mark.parametrize("stage", ["generation", "result"])
++def test_changed_generation_science_rejected_within_one_candidate(case, stage):
++    path = Path(case[stage]) / "config.yaml"
++    data = yaml.safe_load(path.read_text())
++    data["model"]["temperature"] = 0.1
++    path.write_text(yaml.safe_dump(data))
++    close(case, **{stage: True})
++    with pytest.raises(ValueError, match="generation settings"):
++        adapter.export(case)
++
++
++def test_binding_byte_change_and_export_overwrite_refused(case, tmp_path):
++    Path(case["binding"]).write_text("{}")
++    with pytest.raises(ValueError, match="evidence changed"):
++        adapter.export(case)
++    output = tmp_path / "exists.json"
++    output.write_text("preserved")
++    with pytest.raises(ValueError, match="Preserve"):
++        adapter.main(["--case", str(tmp_path / "absent"), "--output", str(output)])
++    assert output.read_text() == "preserved"
++
++
++def test_cli_writes_candidate_and_composition_preserves_identity(case, tmp_path):
++    path = tmp_path / "case.json"
++    write(path, case)
++    output = tmp_path / "candidate.json"
++    assert adapter.main(["--case", str(path), "--output", str(output)]) == 0
++    value = adapter.read(output)
++    other = copy.deepcopy(value)
++    other["benchmarks"] = {"other": other["benchmarks"].pop(adapter.BENCHMARK)}
++    combined = posttrain_combine.combine([value, other])
++    assert (
++        set(combined["benchmarks"]) == {adapter.BENCHMARK, "other"}
++        and combined["simulation"]
++    )
++    assert combined["model_identity"] == case["model_identity"]
++
++
++def test_typed_ids_are_not_intersected_or_coerced():
++    assert adapter.key(1) != adapter.key("1")
++    assert adapter.key(pd.Index([1])[0]) == "1"
++    for value in [True, None, "", 1.5]:
++        with pytest.raises(ValueError):
++            adapter.key(value)
++    with pytest.raises(ValueError):
++        adapter.rows_by_id(pd.DataFrame({"instruction_index": [1, 1]}))
++
++
++def another(case, name="candidate-b", temperature=0.6):
++    root = Path(case["result"]).parent / name
++    root.mkdir()
++    model = {
++        "name": "Dummy/" + name,
++        "temperature": temperature,
++        "top_p": 0.95,
++        "top_k": 0,
++        "seed": 464,
++        "max_out_tokens": 100,
++        "max_model_len": 1000,
++    }
++    evaluate_release(case["release"], model, root / "generation", stage="generate")
++    evaluate_release(
++        case["release"],
++        model,
++        root / "result",
++        answers=root / "generation/answers.parquet",
++    )
++    result = copy.deepcopy(case)
++    result.update(
++        candidate=name,
++        generation=str(root / "generation"),
++        result=str(root / "result"),
++        binding=str(root / "binding.json"),
++    )
++    e = adapter.read(case["binding"])
++    model_id = "sha256:" + hashlib.sha256(name.encode()).hexdigest()
++    e["model"] = model["name"]
++    e["model_evidence"]["identity"] = model_id
++    e["tokenizer"]["model_identity"] = model_id
++    # Different model-owned tokenizer bytes remain evidence, not a forced common template.
++    e["tokenizer"]["chat_template_identity"] = (
++        "sha256:" + hashlib.sha256((name + "template").encode()).hexdigest()
++    )
++    result["model_identity"] = model_id
++    write(result["binding"], e)
++    close(result)
++    return result
++
++
++def policy():
++    return {
++        "schema_version": 1,
++        "status": "development_diagnostic",
++        "min_questions": 2,
++        "mode": "incumbent",
++        "incumbent": "candidate-a",
++        "slots": [
++            {
++                "name": "chat_quality",
++                "min_delta": 0.0,
++                "min_delta_unit": "normalized_score",
++                "benchmarks": {
++                    adapter.BENCHMARK: {
++                        "weight": 1,
++                        "direction": "higher",
++                        "unit": "fraction",
++                        "scale": 1,
++                    }
++                },
++            }
++        ],
++    }
++
++
++def test_distinct_checkpoints_and_own_tokenizers_compare_under_common_protocol(case):
++    left = adapter.export(case)
++    right = adapter.export(another(case))
++    assert (
++        left["model_identity"] != right["model_identity"]
++        and left["protocol_id"] == right["protocol_id"]
++    )
++    assert (
++        left["evidence"]["binding"]["tokenizer"]
++        != right["evidence"]["binding"]["tokenizer"]
++    )
++    result = posttrain_selection.select([left, right], policy())
++    assert result["complete"] is True and result["release_approved"] is False
++    assert result["comparisons"][0]["slots"]["chat_quality"]["outcome"] == "tie"
++    p = policy()
++    p["slots"][0].update(score="budget", budgets=[100])
++    assert posttrain_selection.select([left, right], p)["complete"] is False
++
++
++@pytest.mark.parametrize("changed", ["temperature", "judge_identity"])
++def test_changed_scientific_bindings_cannot_compare(case, changed):
++    first = adapter.export(case)
++    second_case = another(case, temperature=0.7 if changed == "temperature" else 0.6)
++    if changed == "judge_identity":
++        e = adapter.read(second_case["binding"])
++        e["judge_identity"] = "sha256:" + "f" * 64
++        write(second_case["binding"], e)
++        second_case["binding_sha256"] = adapter.sha(second_case["binding"])
++    second = adapter.export(second_case)
++    assert first["protocol_id"] != second["protocol_id"]
++    with pytest.raises(ValueError, match="protocol_id"):
++        posttrain_selection.select([first, second], policy())
++
++
++@pytest.mark.parametrize("kind", ["local_files", "endpoint_declared"])
++def test_model_binding_scope_is_retained_never_upgraded(case, kind):
++    evidence = adapter.read(case["binding"])
++    if kind == "local_files":
++        files = {
++            **copy.deepcopy(evidence["tokenizer"]["files"]),
++            "config.json": {"sha256": "5" * 64, "bytes": 3},
++            "model.safetensors": {"sha256": "6" * 64, "bytes": 1},
++        }
++        model_id = posttrain_model.digest({"format": "hf", "files": files})
++        model = {"identity": model_id, "format": "hf", "kind": kind, "files": files}
++    else:
++        model = {"identity": case["model_identity"], "format": "hf", "kind": kind}
++    case["model_identity"] = model["identity"]
++    evidence["model_evidence"] = model
++    evidence["tokenizer"]["model_identity"] = model["identity"]
++    write(case["binding"], evidence)
++    case["binding_sha256"] = adapter.sha(case["binding"])
++    value = adapter.export(case)
++    assert (
++        value["model_evidence"]["kind"] == kind
++        and value["runtime_model_verified"] is False
++    )
++    if kind == "local_files":
++        evidence["tokenizer"]["files"]["tokenizer.json"]["sha256"] = "7" * 64
++        write(case["binding"], evidence)
++        case["binding_sha256"] = adapter.sha(case["binding"])
++        with pytest.raises(ValueError, match="Tokenizer differs"):
++            adapter.export(case)
++
++
++def test_native_dummy_cannot_be_exported_as_real(case):
++    case["simulation"] = False
++    with pytest.raises(ValueError, match="Dummy"):
++        adapter.export(case)
++
++
++@pytest.mark.parametrize("mismatched_tokenizer", [False, True])
++def test_composed_model_evidence_cannot_bypass_native_tokenizer_join(
++    case, mismatched_tokenizer
++):
++    evidence = adapter.read(case["binding"])
++    files = {
++        **copy.deepcopy(evidence["tokenizer"]["files"]),
++        "config.json": {"sha256": "5" * 64, "bytes": 3},
++        "model.safetensors": {"sha256": "6" * 64, "bytes": 1},
++    }
++    model_id = posttrain_model.digest({"format": "hf", "files": files})
++    evidence["model_evidence"] = {
++        "identity": model_id,
++        "format": "hf",
++        "kind": "composed",
++        "components": [
++            {"identity": model_id, "format": "hf", "kind": "local_files", "files": files}
++        ],
++    }
++    evidence["tokenizer"]["model_identity"] = model_id
++    if mismatched_tokenizer:
++        evidence["tokenizer"]["files"]["tokenizer.json"]["sha256"] = "7" * 64
++    case["model_identity"] = model_id
++    write(case["binding"], evidence)
++    case["binding_sha256"] = adapter.sha(case["binding"])
++    assert (
++        posttrain_model.validate(evidence["model_evidence"], simulation=True) == model_id
++    )
++    with pytest.raises(ValueError, match="Unsupported model evidence scope"):
++        adapter.export(case)
++
++
++@pytest.mark.parametrize("change", ["empty", "duplicate", "extra", "changed"])
++def test_saved_candidate_answer_population(case, change):
++    path = Path(case["generation"]) / "answers.parquet"
++    frame = pd.read_parquet(path)
++    if change == "empty":
++        frame = frame.iloc[:0]
++    if change == "duplicate":
++        frame = pd.concat([frame, frame.iloc[[0]]], ignore_index=True)
++    if change == "extra":
++        frame = pd.concat(
++            [frame, frame.iloc[[0]].assign(model="Other/candidate")], ignore_index=True
++        )
++    if change == "changed":
++        frame.loc[0, "completion"] = "changed candidate response"
++    frame.to_parquet(path, index=False)
++    close(case, generation=True)
++    with pytest.raises(ValueError):
++        adapter.export(case)
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        "missing_baseline",
++        "duplicate_baseline",
++        "missing_bundle_pin",
++        "missing_artifact",
++        "wrong_generation_bundle",
++        "wrong_evaluation_bundle",
++        "wrong_receipt",
++    ],
++)
++def test_native_bundle_and_submission_closure(case, change):
++    root = Path(case["release"])
++    run = Path(case["result"])
++    if change in ["missing_baseline", "duplicate_baseline"]:
++        path = root / "model_outputs.parquet"
++        frame = pd.read_parquet(path)
++        frame = (
++            frame.iloc[1:]
++            if change == "missing_baseline"
++            else pd.concat([frame, frame.iloc[[0]]], ignore_index=True)
++        )
++        frame.to_parquet(path, index=False)
++        close(case, release=True)
++    if change == "missing_bundle_pin":
++        manifest = adapter.read(root / "manifest.json")
++        manifest["files"].pop("model_outputs.parquet")
++        write(root / "manifest.json", manifest)
++    if change == "missing_artifact":
++        report = adapter.read(run / "results.json")
++        report["artifacts"].pop("annotations")
++        write(run / "results.json", report)
++        close(case, result=True)
++    if change == "wrong_generation_bundle":
++        p = Path(case["generation"]) / "generation.json"
++        value = adapter.read(p)
++        value["release"]["version"] = "wrong"
++        write(p, value)
++    if change == "wrong_evaluation_bundle":
++        p = run / "release.json"
++        value = adapter.read(p)
++        value["version"] = "wrong"
++        write(p, value)
++    if change == "wrong_receipt":
++        p = run / "release.json"
++        value = adapter.read(p)
++        value["submission_files"]["results.json"] = "0" * 64
++        write(p, value)
++    with pytest.raises(ValueError):
++        adapter.export(case)
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        "other_task",
++        "other_source",
++        "other_metric",
++        "single_order",
++        "judge_inherits",
++        "truncation",
++        "template",
++        "model_selector",
++    ],
++)
++def test_unsupported_science_is_explicit(case, change):
++    path = Path(case["result"]) / "config.yaml"
++    value = yaml.safe_load(path.read_text())
++    if change == "other_task":
++        value["resolved_task"]["spec"]["task"] = "multichallenge"
++    if change == "other_source":
++        value["resolved_task"]["spec"]["dataset"]["sources"]["examples"]["revision"] = (
++            "main"
++        )
++    if change == "other_metric":
++        value["protocol"]["scoring"]["metrics"][0]["metric"] = "elo"
++    if change == "single_order":
++        value["judge"]["swap_mode"] = "fixed"
++    if change == "judge_inherits":
++        value["judge"]["inherit_model_settings"] = True
++    if change == "truncation":
++        value["generation"]["truncate_all_input_chars"] = 20
++    if change == "template":
++        value["model"]["chat_template"] = "overridden"
++    if change == "model_selector":
++        value["model"]["engine_kwargs"] = {"tokenizer": "other"}
++    path.write_text(yaml.safe_dump(value))
++    close(case, result=True)
++    with pytest.raises(ValueError):
++        adapter.export(case)
++
++
++def test_exact_native_source_version_is_required(tmp_path, monkeypatch):
++    native_source = Path(importlib.util.find_spec("judgearena").origin).parent
++    copied = tmp_path / "judgearena"
++    shutil.copytree(native_source, copied, ignore=shutil.ignore_patterns("__pycache__"))
++    monkeypatch.setattr(
++        adapter.importlib.util,
++        "find_spec",
++        lambda name: SimpleNamespace(origin=str(copied / "__init__.py")),
++    )
++    (copied / "__init__.py").write_text("# changed native source")
++    with pytest.raises(ValueError, match="Unsupported JudgeArena source"):
++        adapter.native()
++    (copied / "extra.py").write_text("# extra unreviewed component")
++    with pytest.raises(ValueError, match="file population"):
++        adapter.native()
++    monkeypatch.setattr(adapter.importlib.util, "find_spec", lambda name: None)
++    with pytest.raises(ValueError, match="Install"):
++        adapter.native()
++
++
++def test_module_cli_preserves_previous_output(case, tmp_path, monkeypatch):
++    path = tmp_path / "case.json"
++    write(path, case)
++    output = tmp_path / "out.json"
++    monkeypatch.setattr(
++        sys,
++        "argv",
++        ["posttrain_judgearena", "--case", str(path), "--output", str(output)],
++    )
++    with pytest.raises(SystemExit) as stopped:
++        runpy.run_module("oellm.posttrain_judgearena", run_name="__main__")
++    assert stopped.value.code == 0 and adapter.read(output)["simulation"] is True

@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/OpenEuroLLM/oellm-eval",
+  "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce",
+  "base_pin": "JUDGEARENA_PIN.json",
+  "base_commit": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+  "base_tree": "a84aae5b5926d9a37b5ff76de89d5877186cc8f6",
+  "native_commit": "fa0ef516108e89fee7754ee335142691c482cc8f",
+  "native_tree": "3132bc7b9b8ce96bebe6a9b27492db72aac8ca06",
+  "patch": "composition-labels.patch",
+  "patch_sha256": "639a4ca64d116d697653f0c59f800865aca35725166e07e7b9774610cfca56bc",
+  "changed_files_sha256": {
+    "docs/posttrain-selection.md": "2ae49e60cc9d3a83292feddcb1a87980be6af38ffbee2df09acafa6aff68d995",
+    "oellm/posttrain_combine.py": "6fee21f3e403059b791432f2904049ade30db81070e3ac9d8ebff862ff1b3376",
+    "tests/test_posttrain_combine.py": "abf78ae12e8caccebb9a1a68eab29407fffef2d9cde16aa8ba563bdcd85d6cc8"
+  },
+  "patch_stack": [
+    "taskboard.patch",
+    "retention-timeout.patch",
+    "resident-weights.patch",
+    "judgearena.patch",
+    "composition-labels.patch"
+  ],
+  "scope": "Explicit composition name/family labels preserve component metadata and require matching model identity, round and simulation. Labels do not attest ancestry.",
+  "validation": {
+    "integration_source_commit": "fa0ef516108e89fee7754ee335142691c482cc8f",
+    "tests": 242,
+    "scope": "Changed native adapters and adjacent selection/model evidence tests, networkless synthetic native inference. Not full evaluator or Hub qualification.",
+    "changed_modules_statement_coverage": 100,
+    "changed_modules_branch_coverage": 100,
+    "statements": 264,
+    "branches": 34,
+    "delivery_sha256": "6065e9accb60602690facbfba394c0cfeec225048d66cdc96567714709bcc86b",
+    "details": "../../docs/reviews/eval-native-delivery-20261220.json"
+  },
+  "actual_site_execution": false,
+  "gpu_qualified": false,
+  "release_qualified": false,
+  "upstream_pushed": false,
+  "limits": [
+    "No new model, judge, site or GPU call; CPU qualification is not inference or runtime equivalence.",
+    "JudgeArena common protocol binds declared controls only; effective context/backend/judge behavior remain unresolved.",
+    "Composition labels are explicit metadata and never model ancestry attestation; model, round, simulation equality remain enforced.",
+    "CPU composition CLI observed with LC_ALL=C.UTF-8; non-UTF-8 locale portability remains a follow-up."
+  ],
+  "exact_tree_reconstructed": true,
+  "hub_packaging": {
+    "reconstruction_sha256": "a23693c5e4e6a828abb3c7201d54b1be87be7ef57783e6cff5106654dc359012",
+    "pin_check_sha256": "a3061f65693b89a1b40115e31fc24c35741b81e87c482ad3774ad16d631d4aa0",
+    "scope": "All five ordered patches independently reconstructed from upstream base; patch hashes, parent links and changed-file hashes verified."
+  },
+  "review_records": [
+    "../../docs/reviews/judgearena-native-adapter-20261220.json",
+    "../../docs/reviews/eval-composition-labels-20261220.json",
+    "../../docs/reviews/eval-native-delivery-20261220.json"
+  ]
+}
