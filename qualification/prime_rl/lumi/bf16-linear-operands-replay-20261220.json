@@ -183,5 +183,54 @@
     "No alternate-backend result is included here, and no broader model/runtime/release parity is qualified.",
     "Original torchao optional-extension load warnings and all source/runtime receipts remain retained in the evidence."
   ],
-  "next_action": "Test an isolated BF16 hipBLAS-family preference with restored-baseline controls. Inspect selected exact dot-product references before classifying the observed shape sensitivity as a defect. No production-default change or relaxed full-model threshold."
+  "next_action": "Test an isolated BF16 hipBLAS-family preference with restored-baseline controls. Inspect selected exact dot-product references before classifying the observed shape sensitivity as a defect. No production-default change or relaxed full-model threshold.",
+  "selected_exact_dot_followup": {
+    "independent_review": {
+      "sha256": "19d9bc05461d047ece6a2fe43ca5a9bcbf42c941248a698e7aded355cf87c6d7",
+      "bytes": 6487
+    },
+    "raw_reference_receipt": {
+      "bytes": 23622,
+      "sha256": "7e0ccfdb8264d5e132b1f370b669a37abd1fff94df04f9c3f04bdfb591806ed7"
+    },
+    "selection_scope": "Finnish Q/O native repetition-zero full-vs-exact-prefix differences. First changed row-zero feature, first row-major changed coordinate, and earliest largest absolute delta; overlaps deduplicated preserving reasons. English selects none because there are no differences.",
+    "arithmetic": "Exact BF16 decoding, exact products and integer-aligned sum; independently cross-checked with Fraction sum. Correct BF16 rounding uses exact rational comparison and ties to even. Float64 is used only for displays.",
+    "coordinates": [
+      {
+        "projection": "q_proj",
+        "row": 0,
+        "feature": 3693,
+        "correct_output_arm": "prefix_of_full",
+        "midpoint_distance_percent_of_adjacent_gap": 1.0657310485839844
+      },
+      {
+        "projection": "q_proj",
+        "row": 7,
+        "feature": 2145,
+        "correct_output_arm": "full",
+        "midpoint_distance_percent_of_adjacent_gap": 0.007095303953974508
+      },
+      {
+        "projection": "o_proj",
+        "row": 0,
+        "feature": 3523,
+        "correct_output_arm": "full",
+        "midpoint_distance_percent_of_adjacent_gap": 0.004228949546813965
+      }
+    ],
+    "all_output_pairs_adjacent_and_bracket_exact_dot": true,
+    "max_selected_absolute_error_in_adjacent_bf16_gap": {
+      "numerator": "535463",
+      "denominator": "1048576",
+      "float64_display": 0.5106573104858398
+    },
+    "interpretation": "Selected-coordinate exact references support rounding sensitivity as an explanation consistent with the observed differences: each observed full/prefix pair consists of adjacent BF16 values bracketing the exact dot product, with one correctly rounded and the other one BF16 step away. They provide no evidence of a large arithmetic error at these selected points; they do not establish the internal accumulation mechanism or certify all other outputs.",
+    "limits": [
+      "Three deduplicated selected coordinates do not bound errors at all 2815 changed Finnish Q/O full-vs-prefix coordinates.",
+      "Results are consistent with small accumulation differences affecting final rounding; no profiler or algorithm-level evidence identifies the actual kernel, reduction order, or accumulation precision.",
+      "One full output and two prefix outputs differ from correctly rounded exact dots; neither full nor shorter execution is uniformly more accurate in this sample.",
+      "This is an exact CPU mathematical reference, not a proposed compute dtype or GPU/runtime/release qualification.",
+      "All original capture/replay observations, thresholds, flags and frozen inputs remain unchanged."
+    ]
+  }
 }

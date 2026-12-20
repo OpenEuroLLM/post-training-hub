@@ -143,6 +143,10 @@ this snapshot is not a live scheduler observation.
   BF16 reduced-precision reduction changes no retained output. Independent review
   recomputes all 116 comparisons across 108 outputs. This localizes shape-sensitive
   linear arithmetic without identifying a HIP kernel defect or qualifying RL.
+  Exact-rational references at three selected changed coordinates show adjacent
+  BF16 outputs bracketing each exact dot product, consistent with small
+  accumulation differences changing final rounding. Neither length is uniformly
+  more accurate in this sample; unsampled outputs remain outside that check.
   The diagnostic's KV gathering is not a deployment performance solution.
   A separate [paged-attention operator screen](../qualification/prime_rl/lumi/bf16-paged-attention-operator-20261220.json)
   completed all six cases with an independently verified numerical failure:
