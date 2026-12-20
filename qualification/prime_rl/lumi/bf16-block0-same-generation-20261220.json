@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_same_generation_block0_capture",
+  "date": "2026-12-20",
+  "site": "lumi",
+  "status": "complete_boundary_localization",
+  "actual_gpu_execution": true,
+  "simulation": false,
+  "runtime_qualified": false,
+  "full_model_parity_qualified": false,
+  "release_eligible": false,
+  "scope": "One sampler, one acknowledged checkpoint-B reload and twelve dense full/prefix requests. Boundary localization only; no trainer, decode or optimizer update.",
+  "source": {
+    "native_revision": "31e5349c4794d3a77c51bf263050bf28a05ca820",
+    "native_archive_sha256": "8f2771c1c837570fdf79bb7120479b167686c4022ae0b42891f050908ab0cd2b",
+    "controller_archive_sha256": "3adac0726c0da0c2ac43ac8ee9d77d5bd8aded415a13abdcdebd367bbfc741a8",
+    "container_sha256": "3ebb506cd91e1160744bd9a6933bd918638e6080543eec2090fca821aead0cb6",
+    "compiled_attention_provider_sha256": "b6a1d1f2c70e160bf344c4991096a29b6f24c29ab5aebb2a22a810751728a17e"
+  },
+  "checkpoint": {
+    "checkpoint": "sha256:0fabe7096f94698a42e3a59bbd5ca63719d1ace6fb0f27b6f9067b36de6dd080",
+    "policy_version": 1,
+    "generation": 1,
+    "load_nonce": "sha256:9ab400effb5a620d7f8c56bd44988003db552d9da706a10de417b6b5703e7926",
+    "load_completed": true
+  },
+  "execution": {
+    "step": "24642604.5",
+    "state": "COMPLETED",
+    "native_exit": 0,
+    "outer_exit": 0,
+    "scheduler_exit": 0,
+    "scheduler_signal": 0,
+    "step_elapsed_seconds": 272,
+    "supervisor_elapsed_seconds": 200.84732747077942,
+    "owned_processes_stopped": true,
+    "cleanup_error": null,
+    "final_drain_error": null
+  },
+  "controls": {
+    "archive_members": 56,
+    "manifest_files": 55,
+    "frozen_native_source_files": 621,
+    "frozen_controller_files": 10,
+    "unchanged_native_inspector_reproduced_actual_observation": true,
+    "outer_inner_launch_and_original_plan_reconstruction": true,
+    "journal_chain": true,
+    "one_acknowledged_B_reload_generation": 1,
+    "sequential_requests": 12,
+    "fresh_KV_reset_acknowledged_each_request": true,
+    "provider_runtime_and_linear_observations_before_after_equal": true,
+    "attention_layer_count": 36,
+    "dense_calls_per_layer_per_request": 1,
+    "decode_exercised": false,
+    "raw_tensor_files": 12,
+    "tensors_per_file": 25,
+    "block0_boundaries_per_forward": 19,
+    "all_raw_tensors_finite_and_metadata_matched": true
+  },
+  "findings": [
+    {
+      "case": "both",
+      "result": "All four case/length groups repeat byte-identically for all raw tensor files and exactly for score arrays, across full/short/full then short/full/short order. One unchanged generation/load nonce is observed."
+    },
+    {
+      "case": "finnish",
+      "full_tokens": 1103,
+      "short_tokens": 1079,
+      "common_positions": [
+        0,
+        1078
+      ],
+      "result": "Full common prefix decoder0 input and both selected input-norm output rows are exact. First differing recorded boundary is q_projection_output at both selected positions.",
+      "q_projection_differences": [
+        {
+          "position": 0,
+          "changed": 1,
+          "elements": 4096,
+          "max_abs": 2.9802322387695312e-08
+        },
+        {
+          "position": 1078,
+          "changed": 2,
+          "elements": 4096,
+          "max_abs": 0.0001220703125
+        }
+      ]
+    },
+    {
+      "case": "finnish",
+      "position": 0,
+      "result": "The q_projection difference disappears at q_norm_output. Q/K/V at paged attention entry and output_projection_input are exact; output_projection_output separately differs in one of 4096 values by 0.0001220703125. The earlier q-projection row0 difference is not an established propagating explanation for the later output difference."
+    },
+    {
+      "case": "english",
+      "full_tokens": 1123,
+      "short_tokens": 1093,
+      "common_positions": [
+        0,
+        1078,
+        1092
+      ],
+      "result": "All 19 selected block0 boundaries are bitwise exact. Full common prefixes of decoder0_input, decoder1_input, final norm input and final norm output are also bitwise exact."
+    }
+  ],
+  "runtime": {
+    "packages": {
+      "transformers": "5.6.2",
+      "flash-attn": "2.8.3.post1+ckrnefixed",
+      "vllm": "0.26.1.dev0+g568afb3a1.d20260916.rocm702"
+    },
+    "sources": {
+      "transformers/integrations/flash_attention.py": "2b851a3e2cbec4bb76e1baac8123d137167834d48430ff4fc035d03945b4ddc7",
+      "transformers/modeling_flash_attention_utils.py": "e0430b0c33be1717465122dd442c01436c05e6401727eaa05d60f7ca32f4253c",
+      "transformers/models/qwen3/modeling_qwen3.py": "fbdcfeeb1b54135ca67ba7df924da92f4b264e1252b517eea2de989289ebaeab",
+      "flash_attn/flash_attn_interface.py": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13",
+      "vllm/v1/attention/backends/triton_attn.py": "20b4dd5f8c15cd2d6f9598268368f5fc572f2c980eb75327c5992100c49ff3ed",
+      "vllm/v1/attention/ops/triton_unified_attention.py": "992a2bc892e2e2b43fbd3c8163816ccf7e97ced56cb542bd827adb0ddb2df9fa",
+      "vllm/model_executor/layers/utils.py": "8d732d33cbc9ebcf18eba9ec3ef3ecedd46d0fc1405beff97d2854fadb7532fd"
+    },
+    "torch": "2.11.0+rocm7.2",
+    "hip": "7.2.26015",
+    "environment": {
+      "USE_HUB_KERNELS": "NO",
+      "FLASH_ATTENTION_TRITON_AMD_ENABLE": "FALSE",
+      "FLASH_ATTENTION_DETERMINISTIC": null,
+      "VLLM_BATCH_INVARIANT": null,
+      "VLLM_TRITON_USE_TD": null,
+      "VLLM_ROCM_USE_SKINNY_GEMM": null,
+      "VLLM_ROCM_USE_AITER": null,
+      "VLLM_ROCM_USE_AITER_LINEAR": null,
+      "TORCH_BLAS_PREFER_HIPBLASLT": null
+    },
+    "device_name": "AMD Instinct MI250X",
+    "capability": [
+      9,
+      0
+    ],
+    "gcn_arch": "gfx90a:sramecc+:xnack-",
+    "deterministic_algorithms": false,
+    "float32_matmul_precision": "highest"
+  },
+  "linear_observation": {
+    "allow_bf16_reduced_precision_reduction": true,
+    "allow_fp16_reduced_precision_reduction": true,
+    "float32_matmul_precision": "highest",
+    "deterministic_algorithms": false,
+    "environment": {
+      "TORCH_BLAS_PREFER_HIPBLASLT": null,
+      "VLLM_BATCH_INVARIANT": null,
+      "VLLM_ROCM_USE_SKINNY_GEMM": null,
+      "HIPBLASLT_TUNING_OVERRIDE_FILE": null
+    },
+    "dispatch_unquantized_gemm": {
+      "module": "vllm.model_executor.layers.utils",
+      "qualname": "rocm_unquantized_gemm",
+      "source_sha256": "8d732d33cbc9ebcf18eba9ec3ef3ecedd46d0fc1405beff97d2854fadb7532fd"
+    }
+  },
+  "terminal_linear_dispatch_observed": false,
+  "evidence": {
+    "archive": {
+      "bytes": 350663270,
+      "sha256": "3bc27ede1528ba21a78e1847db91af81caa77d4fd6449e3623dd1aacc6844c7e"
+    },
+    "independent_review": {
+      "sha256": "2b9a042c5c9abfef6edfb6ff4d9b1cd0cff8345e16e9aabd1448cba8a7b62af6",
+      "bytes": 5588
+    }
+  },
+  "limitations": [
+    "Native vLLM forced-child termination and resource-tracker semaphore warning remain retained in original logs.",
+    "No independent post-exit process inventory is present; closure is supervisor/worker/scheduler evidence.",
+    "Worker metadata binds checkpoint load generation and input source hashes; it is not per-call resident projection weight hashing or actual GEMM dispatch evidence.",
+    "No trainer/update/three-phase parity or runtime qualification.",
+    "Actual runtime binds retained hashes; these external runtime files are not inside this capture archive and are not independently rehashed here.",
+    "Only selected block0 rows are retained; full attention operands and projection matrices are not present. Same generation does not replace per-operation resident weight identity.",
+    "Source/runtime hashes are observed process evidence, not remote attestation. Existing failed three-phase metadata/checker outcomes and thresholds are unchanged."
+  ],
+  "interpretation": "The one-generation experiment removes the earlier reload-generation confound and identifies repeatable length-sensitive Q/O projection boundaries. It does not establish a GEMM defect or a propagating cause from Q to O; row-zero Q differences disappear at Q normalization.",
+  "next_action": "Capture actual q/o projection operands, resident weight/bias identity and exact dispatch/call context before and after the observed operations. Replay with BF16 controls preserved; retain both length matrices and exact shared logical rows. The observed runtime flags/function name alone do not identify a selected GEMM algorithm or defect."
+}

@@ -16,7 +16,9 @@ Keep placement in site bindings, refresh live state before use, and release the
 temporary `dev-g` allocation after its current work. Allocation `24639337` was
 released at 15:14 UTC on 20 December after all numbered steps completed and
 their evidence was collected. The four-node request remained pending for
-priority at the latest 15:15 UTC observation.
+priority at the latest 17:11 UTC observation. The owned one-node `dev-g`
+allocation `24642604` remains active for the bounded BF16 diagnosis; no numbered
+GPU step was active at that observation.
 The direct weight-gradient results from cancelled allocation `24608588` have now
 been collected and independently audited. Resumed step `24638082.0` passes the
 [actual native TE matrix](../qualification/megatron/lumi-native-wgrad-matrix-20261220.json):
@@ -111,9 +113,17 @@ this snapshot is not a live scheduler observation.
   revision, and independent raw comparisons also fail the Finnish rollout p99
   limit (0.11376 > 0.1). Fixed/reloaded raw scores meet their original limits;
   all 114 selected scores change after reload. Observed prefill differences
-  begin inside decoder block 0 in three cases, with a load-generation confound
-  still to control. Exact-revision preflight now rejects the launch mistake
-  before expensive work. Failed evidence and thresholds remain unchanged.
+  begin inside decoder block 0 in three cases. Exact-revision preflight now
+  rejects the launch mistake before expensive work. Failed evidence and
+  thresholds remain unchanged.
+  The [same-generation follow-up](../qualification/prime_rl/lumi/bf16-block0-same-generation-20261220.json)
+  removes that reload confound: same-length repeats among twelve requests are
+  exact, while Finnish full/prefix inputs first differ at Q-projection output. The
+  row-zero Q difference disappears at normalization; O-projection output
+  separately differs despite its row-zero input matching. English controls
+  match at every recorded boundary. Actual projection operands, resident
+  weights and selected dispatch are the next checks; this does not yet identify
+  a GEMM defect or qualify BF16 parity.
   The diagnostic's KV gathering is not a deployment performance solution.
   A separate [paged-attention operator screen](../qualification/prime_rl/lumi/bf16-paged-attention-operator-20261220.json)
   completed all six cases with an independently verified numerical failure:
