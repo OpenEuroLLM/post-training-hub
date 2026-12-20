@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "kind": "human_guide_editorial_review",
+  "review_date": "2026-12-20",
+  "reviewer_model": "gemini-4-neon",
+  "requested_effort": "high",
+  "status": "adopted",
+  "files": [
+    "README.md",
+    "models/prelude/next/README.md"
+  ],
+  "editorial_judgment": "Compressed both bullets to two plain-language sentences focused on release status, current LUMI progress, and the diagnostic-only role of TensorWave FP32. Removed step counts, sequence-length inventories, kernel/BLAS specifics, and layered disclaimers\u2014deferring operational details to docs/PROGRESS.md\u2014while correcting the stale 'LUMI work is paused' claim and retaining the TensorWave results link where most useful.",
+  "root_fact_check": "Confirmed scoped BF16 diagnostic pass, ordinary real-update integration pending, TensorWave FP32 diagnostic pass, and resumed LUMI. Adopted both replacement bullets unchanged.",
+  "evidence": "../../qualification/prime_rl/lumi/bf16-matched-three-phase-20261220.json",
+  "request_sha256": "ab2dfbcd08b30c1379c53b5ce2187b140db3b7676e37a7624d93354b55ea2f8e",
+  "response_sha256": "28fb608cb5aa88e069cb449455a559f4f57429036e4e5623b72b91e508900584",
+  "finish_reason": "stop",
+  "prior_attempt": {
+    "status": "retained_truncated_response_not_adopted",
+    "receipt_sha256": "550e8d99ba66ed1eb18da31c41428357eaff974e3bb9c16f315b6a2c62570f5b"
+  },
+  "scope": "Documentation only; no executable changes or new numerical qualification."
+}

@@ -196,3 +196,8 @@ reject conflicting completion evidence, invoke immutable native entrypoints and
 reject invalid output placement/context values earlier. Native-context checks
 and focused regressions are separate from the original static model reviews;
 GPU qualification remains open.
+
+- 20 December: Gemini 4 Neon high shortened the Prime-RL status bullets in both
+  human entrypoints and corrected stale LUMI-pause wording. Root adopted the
+  complete response unchanged after checking the scoped BF16 result; the first
+  truncated response remains retained ([review](reviews/neon-bf16-readmes-20261220.json)).
