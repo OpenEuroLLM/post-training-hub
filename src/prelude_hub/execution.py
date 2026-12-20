@@ -18,6 +18,7 @@ import shlex
 import signal
 import subprocess
 import threading
+import time
 from typing import Any, Protocol
 from uuid import uuid4
 
@@ -516,10 +517,10 @@ class SlurmAllocationBackend(LocalBackend):
             _fail("Unsupported controller environment variable.", "execution.controller_environment")
         self.controller_environment = {"PATH": os.defpath, "LANG": "C.UTF-8", **supplied}
 
-    def _control(self, argv: list[str]) -> subprocess.CompletedProcess[str]:
+    def _control(self, argv: list[str], *, timeout_seconds: float = 10) -> subprocess.CompletedProcess[str]:
         try:
             return subprocess.run(argv, env={**self.controller_environment, "TZ": "UTC"}, text=True, encoding="utf-8", errors="replace",
-                                  stdin=subprocess.DEVNULL, capture_output=True, timeout=10, check=False)
+                                  stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout_seconds, check=False)
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise HubError("slurm_control", f"Slurm control command failed: {exc}", argv[0],
                            "Run the controller on the cluster with its Slurm client configured.") from exc
@@ -618,7 +619,47 @@ class SlurmAllocationBackend(LocalBackend):
         output = Path(task.job.cwd) / (job_id + ".terminal-" + uuid4().hex[:12])
         return self.terminal_from_receipt(task.receipt, output)
 
-    def terminal_from_receipt(self, receipt: dict[str, Any], output: Path) -> dict[str, Any]:
+    def wait_terminal_step(self, job_id: str, *, timeout_seconds: float = 60,
+                           interval_seconds: float = 2) -> dict[str, Any]:
+        """Wait only for accounting publication, retaining every read-only observation."""
+        from .execution_logs import fresh_directory
+        if any(type(value) not in (int, float) or not math.isfinite(value) or value <= 0
+               for value in (timeout_seconds, interval_seconds)):
+            _fail("Terminal observation needs positive finite timeout and interval seconds.", "execution.terminal")
+        task = self._get(job_id)
+        if task.receipt is None:
+            _fail("Wait for and retain the process receipt before observing scheduler drain.", "execution.terminal")
+        output = fresh_directory(self.site.work_root, Path(task.job.cwd) / (job_id + ".terminal-wait-" + uuid4().hex[:12]))
+        (output / "receipt.json").write_text(json.dumps(task.receipt, sort_keys=True, indent=2) + "\n")
+        deadline = time.monotonic() + timeout_seconds
+        attempts = []
+        while True:
+            attempt = output / f"attempt-{len(attempts) + 1:04d}"
+            try:
+                terminal = self.terminal_from_receipt(task.receipt, attempt, deadline=deadline)
+            except HubError as exc:
+                attempts.append({"directory": str(attempt), "error": exc.as_dict()})
+                remaining = deadline - time.monotonic()
+                pending = exc.code == "execution_terminal_pending"
+                retry = pending and remaining > 0
+                error = HubError("execution_terminal_timeout",
+                    "Terminal accounting is still pending after the bounded observation window; worker work was not retried.",
+                    str(output), "Retain receipt.json and every attempt; use terminal_from_receipt to re-observe the original step without relaunching.") if pending and not retry else exc
+                status = "waiting" if retry else "pending" if pending else "failed"
+                (output / "observation.json").write_text(json.dumps({"status": status, "timeout_seconds": timeout_seconds,
+                    "attempts": attempts, "error": error.as_dict()}, sort_keys=True, indent=2) + "\n")
+                if not retry:
+                    if error is exc:
+                        raise
+                    raise error from exc
+                time.sleep(min(interval_seconds, remaining))
+            else:
+                attempts.append({"directory": str(attempt), "status": "terminal"})
+                (output / "observation.json").write_text(json.dumps({"status": "terminal", "timeout_seconds": timeout_seconds,
+                    "attempts": attempts}, sort_keys=True, indent=2) + "\n")
+                return terminal
+
+    def terminal_from_receipt(self, receipt: dict[str, Any], output: Path, *, deadline: float | None = None) -> dict[str, Any]:
         """Retry scheduler observation from a retained wait receipt; never launches work.
 
         ``output`` is a fresh directory under work_root. Terminal evidence and,
@@ -649,36 +690,75 @@ class SlurmAllocationBackend(LocalBackend):
             validate_log_arguments(receipt["logs"], receipt.get("executed_argv"))
         target = f"{self.allocation_id}.{step['step_id']}"
         output = fresh_directory(self.site.work_root, output)
-        accounting = self._control(["sacct", "--noheader", "--parsable2", "--jobs=" + target,
-                                    "--format=JobIDRaw,State%40,ExitCode,End,NodeList,NNodes,NTasks"])
-        (output / "accounting.stdout").write_text(accounting.stdout)
-        (output / "accounting.stderr").write_text(accounting.stderr)
+
+        def pending(message):
+            raise HubError("execution_terminal_pending", message, str(output),
+                           "Retry terminal observation of the retained process receipt; do not relaunch worker work.")
+
+        def observe(name, argv):
+            options = {}
+            if deadline is not None:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    pending("Terminal observation window expired before the next accounting command.")
+                options["timeout_seconds"] = min(10, remaining)
+            record = {"argv": argv}
+            try:
+                result = self._control(argv, **options)
+            except HubError as exc:
+                record["error"] = exc.as_dict()
+                if isinstance(exc.__cause__, subprocess.TimeoutExpired):
+                    for channel, raw in (("stdout", exc.__cause__.stdout), ("stderr", exc.__cause__.stderr)):
+                        if raw is not None:
+                            (output / (name + "." + channel)).write_bytes(raw if isinstance(raw, bytes) else raw.encode())
+                raise
+            else:
+                record["returncode"] = result.returncode
+                (output / (name + ".stdout")).write_text(result.stdout)
+                (output / (name + ".stderr")).write_text(result.stderr)
+                return result
+            finally:
+                (output / (name + ".json")).write_text(json.dumps(record, sort_keys=True, indent=2) + "\n")
+
+        accounting = observe("accounting", ["sacct", "--noheader", "--parsable2", "--jobs=" + target,
+                                            "--format=JobIDRaw,State%40,ExitCode,End,NodeList,NNodes,NTasks"])
         rows = [line.strip().split("|") for line in accounting.stdout.splitlines()
                 if line.strip().split("|")[0] == target]
+        if not accounting.returncode and not accounting.stdout.strip():
+            pending("Exact step accounting has not been published yet.")
         if accounting.returncode or len(rows) != 1 or len(rows[0]) != 7:
-            _fail("Exact step accounting is unavailable; retry terminal observation without relaunching.", "execution.terminal")
+            _fail("Exact step accounting is malformed, ambiguous or unavailable from the Slurm command.", "execution.terminal")
         _, state, exit_code, end, node_list, node_count, tasks = rows[0]
         expected = resources.get("nodes", 1)
         if node_count != str(expected) or tasks != str(expected):
             _fail("Terminal accounting node/task counts differ from the observed worker step.", "execution.terminal")
-        hosts = self._control(["scontrol", "show", "hostnames", node_list])
-        configuration = self._control(["scontrol", "show", "config"])
-        (output / "hostnames.stdout").write_text(hosts.stdout)
-        (output / "configuration.stdout").write_text(configuration.stdout)
+        hosts = observe("hostnames", ["scontrol", "show", "hostnames", node_list])
+        configuration = observe("configuration", ["scontrol", "show", "config"])
         names = hosts.stdout.splitlines()
         expected_names = [row["node_name"] for row in step["nodes"]] if "nodes" in step else [step["node_list"]]
         tracking = re.findall(r"^\s*ProctrackType\s*=\s*(\S+)\s*$", configuration.stdout, re.M)
         code = re.fullmatch(r"([0-9]+):([0-9]+)", exit_code)
         if hosts.returncode or configuration.returncode or sorted(names) != sorted(expected_names) or len(tracking) != 1 or code is None:
             _fail("Terminal host identity, exit status or process tracking could not be verified.", "execution.terminal")
+        raw_state = state
+        state = state.split()[0] if state else ""
+        terminal_states = {"COMPLETED", "CANCELLED", "FAILED", "TIMEOUT", "NODE_FAIL", "OUT_OF_MEMORY", "PREEMPTED", "BOOT_FAIL", "DEADLINE", "REVOKED"}
+        if (raw_state != state and re.fullmatch(r"CANCELLED by [0-9]+", raw_state) is None
+                or tracking[0] != "proctrack/cgroup" or state not in terminal_states | {"RUNNING", "COMPLETING"}
+                or state == "COMPLETED" and (int(code[1]), int(code[2])) != (0, 0)):
+            _fail("Terminal state, exit status or qualified process tracking is inconsistent.", "execution.terminal")
+        ended = None
         try:
-            ended = datetime.strptime(end, "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).isoformat()
+            if end not in ("", "Unknown"):
+                ended = datetime.strptime(end, "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).isoformat()
         except ValueError as exc:
-            raise HubError("execution_terminal", "Scheduler end time is absent; retry terminal observation.") from exc
+            raise HubError("execution_terminal", "Scheduler end time is malformed; retain the raw accounting observation.", str(output)) from exc
+        if ended is None or state in {"RUNNING", "COMPLETING"}:
+            pending("Scheduler end time is absent or the exact step is still draining.")
         source = {"accounting": accounting.stdout, "hostnames": hosts.stdout, "configuration": configuration.stdout,
                   "allocation_observation": scheduler["allocation"]["observation_sha256"]}
         result = {"schema_version": 1, "job_id": self.allocation_id, "step_id": step["step_id"],
-                  "restart_count": scheduler["allocation"]["restart_count"], "state": state.split()[0] if state else "",
+                  "restart_count": scheduler["allocation"]["restart_count"], "state": state,
                   "exit_code": {"status": int(code[1]), "signal": int(code[2])}, "ended_at": ended,
                   "node_names": names, "observation_sha256": digest(source), "proctrack": tracking[0]}
         validate_terminal_step(result)

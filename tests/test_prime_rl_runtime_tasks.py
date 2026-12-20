@@ -41,7 +41,7 @@ def task_runtime(bound_runtime, cluster, tmp_path, monkeypatch, request):
     save(tmp_path / "mode.json", {"hostnames": hosts})
     terminal = certificate()
     terminal["node_names"] = hosts
-    monkeypatch.setattr(cluster, "terminal_step", lambda job_id: deepcopy(terminal))
+    monkeypatch.setattr(cluster, "wait_terminal_step", lambda job_id: deepcopy(terminal))
     prepared = tmp_path / "multi-prepared"
     directory = prepared / "execution/training"
     directory.mkdir(parents=True)
@@ -315,6 +315,62 @@ def test_multi_worker_failure_is_collected_without_hiding_the_other_task(task_ru
     assert failure["task_failures"]["0"]["runtime_exit_code"] == 0
     assert failure["task_failures"]["1"]["runtime_exit_code"] == 9
     assert (case.prepared / "execution/training-execution.json").is_file()
+
+
+@pytest.mark.parametrize("task_runtime,native_exit,error_code", [
+    (1, 7, "execution_terminal_timeout"),
+    (1, 0, "execution_terminal_timeout"),
+    (1, 7, "execution_config"),
+], indirect=["task_runtime"])
+def test_terminal_observation_failure_preserves_runtime_exit_without_relaunch(task_runtime, native_exit, error_code, monkeypatch):
+    case = task_runtime
+    owner = Path(case.manifest["native_source_root"]) / "prime_rl/utils/run_prepared.py"
+    source = owner.read_text().replace("os.environ['SLURM_PROCID']", "os.environ.get('SLURM_PROCID', '0')")
+    owner.write_text(source + f"raise SystemExit({native_exit})\n")
+    roots = {case.manifest["native_source_root"]: entry._inventory(owner.parents[2])}
+    case.manifest["source_roots"] = case.checked.roots = roots
+    save(case.inputs, case.manifest)
+    case.checked.pins[str(case.inputs)] = file_entry(case.inputs)
+    case.job = replace(case.job, env={**case.job.env, "HUB_POSTRUN_INPUTS_SHA256": file_entry(case.inputs)["sha256"]})
+    error = HubError(error_code, "pending" if error_code.endswith("timeout") else "identity mismatch",
+                     str(case.directory), "Retain the original receipt and observations.")
+    submissions, observations = [], []
+    submit = case.backend.submit
+    runtime_failure = entry._runtime_failure
+
+    def fresh_failure(directory, receipt):
+        assert len(observations) == 1
+        return runtime_failure(directory, receipt)
+
+    def once(job):
+        submissions.append(job)
+        return submit(job)
+
+    def unavailable(job_id):
+        observations.append(job_id)
+        raise error
+
+    monkeypatch.setattr(case.backend, "submit", once)
+    monkeypatch.setattr(case.backend, "wait_terminal_step", unavailable)
+    monkeypatch.setattr(entry, "_runtime_failure", fresh_failure)
+    with pytest.raises(HubError) as caught:
+        case.checked.run(case.job)
+    assert len(submissions) == len(observations) == 1
+    receipt = json.loads((case.directory / "receipt.json").read_text())
+    assert receipt["exit_code"] == native_exit
+    assert json.loads((case.prepared / "execution/training-execution.json").read_text()) == receipt
+    failure = json.loads((case.directory / "failure.json").read_text())
+    if native_exit:
+        assert failure["runtime_exit_code"] == native_exit and failure["native_outcome_verified"] is False
+    if native_exit and error_code == "execution_terminal_timeout":
+        assert "Runtime process for training exited 7" in str(caught.value)
+        assert "Terminal accounting remains pending" in str(caught.value)
+        assert caught.value.__cause__ is error
+        assert failure["terminal_observation_error"] == error.as_dict()
+    else:
+        assert caught.value is error
+    assert not (case.directory / "terminal.json").exists()
+    assert not (case.prepared / "execution/result.json").exists()
 
 
 @pytest.mark.parametrize("fault,message", [("task_symlink", "symlink"), ("manifest_override", "common immutable"),

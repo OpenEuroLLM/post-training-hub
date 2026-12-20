@@ -100,6 +100,19 @@ needs proof that remote workers have drained then calls
 accounting, expanded hostnames and process-tracking configuration, and returns a
 versioned terminal certificate. It does not mutate the earlier process receipt.
 
+`backend.wait_terminal_step(job_id)` adds a bounded accounting observation window:
+60 seconds with 2-second intervals by default, with each control command capped
+by the remaining time. Prime-RL run and postrun use this method. It only retries
+empty accounting or an exact, otherwise verified step whose end time is absent
+or state is still `RUNNING`/`COMPLETING`. Malformed records, command failures,
+identity/resource disagreement and unqualified process tracking fail immediately.
+Every attempt keeps command argv/status/stdout/stderr in its own directory;
+the enclosing observation record retains the unchanged process receipt and all
+attempt outcomes. Expiry leaves accounting pending, with read-only recovery
+through `terminal_from_receipt`, and retains runtime failure attribution.
+The observation window is separate from worker execution time; reserve it and
+the remaining evidence work in the controller's allocation margin.
+
 Missing or delayed accounting is not success: retain the process result and retry
 **the observation**, without relaunching the worker. The current certificate
 profile requires `proctrack/cgroup`; another process-tracking mechanism needs its

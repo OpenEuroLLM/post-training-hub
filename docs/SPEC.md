@@ -1246,6 +1246,18 @@ adapter from the launched container/runtime process; its exit alone does not
 prove that the native owner started. The authoritative assembly result binds
 the native result and these proofs by content; missing or changed proof blocks it.
 
+After a waited Slurm process, native Prime-RL stages allow a bounded read-only
+accounting observation window (60 seconds, polling at 2-second intervals).
+Each control command uses at most the remaining observation time. Empty exact
+accounting, recognized absent end time and a verified still-draining step may
+be observed again; malformed facts and identity, resource or provenance failures
+are never retried. Preserve each attempt's argv, status and raw streams, the
+original process receipt and the final pending/failed/terminal observation record.
+Expiry never starts or cancels worker work, never supplies terminal success,
+and retains the runtime failure together with the accounting error. Later
+re-observation uses the existing retained-receipt API. Traceability:
+`tests/test_execution_terminal_retry.py`, `tests/test_prime_rl_runtime_tasks.py`.
+
 Fresh home/cache/tmp paths remain fresh after applying container binds. Retain
 explicit offline dependency-cache choices, and support short container tmp/RPC
 aliases without limiting host path length. Container execution requires an

@@ -77,7 +77,7 @@ def terminal(cluster, monkeypatch):
         "configuration": "ProctrackType = proctrack/cgroup\n",
     }
 
-    def control(argv):
+    def control(argv, **kwargs):
         key = (
             "accounting"
             if argv[0] == "sacct"

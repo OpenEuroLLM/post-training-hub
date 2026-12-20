@@ -541,7 +541,7 @@ def configure_cluster(assembled, tmp_path, monkeypatch):
     control = cluster._control
     (tmp_path / "scontrol.out").write_text(facts(Restarts="0", EndTime="2099-12-19T12:00:00"))
 
-    def observe(self, argv):
+    def observe(self, argv, **kwargs):
         if argv[0] == "sacct":
             return SimpleNamespace(
                 returncode=0, stderr="", stdout="42.3|COMPLETED|0:0|2026-12-19T12:00:00|nodeA|1|1\n"
@@ -552,7 +552,7 @@ def configure_cluster(assembled, tmp_path, monkeypatch):
             return SimpleNamespace(
                 returncode=0, stderr="", stdout="ProctrackType = proctrack/cgroup\n"
             )
-        return control(argv)
+        return control(argv, **kwargs)
 
     monkeypatch.setattr(entry.SlurmAllocationBackend, "_control", observe)
     profile = assembled["profile"]

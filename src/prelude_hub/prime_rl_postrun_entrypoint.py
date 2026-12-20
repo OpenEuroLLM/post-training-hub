@@ -316,15 +316,17 @@ class _CheckedBackend:
         service._progress(f"{tag} {stage}: worker returned; verifying receipt and runtime/source evidence; "
                           f"receipt={self.directory / 'receipt.json'}")
         failure_details = {}
+        runtime_message = None
+        runtime_failed = self.interpreter is not None and (receipt.get("exit_code") != 0 or receipt.get("state") != "completed")
         try:
             if isinstance(self.backend, SlurmAllocationBackend):
-                self.terminal = (receipt["job_id"], self.backend.terminal_step(receipt["job_id"]))
+                self.terminal = (receipt["job_id"], self.backend.wait_terminal_step(receipt["job_id"]))
                 _save(self.directory / "terminal.json", self.terminal[1])
             _verify(self.pins, self.roots)
             if self.interpreter is not None:
-                if receipt.get("exit_code") != 0 or receipt.get("state") != "completed":
-                    message, failure_details = _runtime_failure(self.directory, receipt)
-                    raise HubError("PRIME_POSTRUN_INPUT", message, str(self.directory / "receipt.json"))
+                if runtime_failed:
+                    runtime_message, failure_details = _runtime_failure(self.directory, receipt)
+                    raise HubError("PRIME_POSTRUN_INPUT", runtime_message, str(self.directory / "receipt.json"))
                 from .prime_rl_postrun_runtime import runtime_directories
                 directories = runtime_directories(self.directory, job.resources)
                 if len(directories) > 1:
@@ -343,11 +345,20 @@ class _CheckedBackend:
                 self.pins.update(self.proofs)
                 _verify(self.pins, self.roots)
         except (HubError, OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
-            _save(self.directory / "failure.json", {"error": str(exc), "backend": receipt.get("backend"), **failure_details})
+            if runtime_failed and runtime_message is None:
+                runtime_message, failure_details = _runtime_failure(self.directory, receipt)
+            error = exc
+            if runtime_message is not None and isinstance(exc, HubError) and exc.code == "execution_terminal_timeout":
+                failure_details["terminal_observation_error"] = exc.as_dict()
+                error = HubError("PRIME_POSTRUN_INPUT", runtime_message + " Terminal accounting remains pending.",
+                                 str(self.directory / "receipt.json"), exc.hint)
+            _save(self.directory / "failure.json", {"error": str(error), "backend": receipt.get("backend"), **failure_details})
             output = self.failure_output or self.directory.parent.parent / "postrun"
             _save(output / f"{self.directory.name}-execution.json", receipt)
             if self.terminal is not None:
                 _save(output / f"{self.directory.name}-terminal.json", self.terminal[1])
+            if error is not exc:
+                raise error from exc
             raise
         return receipt
 
