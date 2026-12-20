@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/OpenEuroLLM/oellm-eval",
+  "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce",
+  "base_pin": "COMPOSITION_PIN.json",
+  "base_commit": "fa0ef516108e89fee7754ee335142691c482cc8f",
+  "base_tree": "3132bc7b9b8ce96bebe6a9b27492db72aac8ca06",
+  "native_commit": "4d30de6a2f8bfb4a3f288f043bd4c85cb40a7bb5",
+  "native_tree": "f971253338f84b7161a8ab832eeb92d3d283faba",
+  "patch": "bfcl.patch",
+  "patch_sha256": "3102b0dd3bca975c7898aae868a2ae212ce52d462d7b7f85d2b5dfddf1cc20dc",
+  "changed_files_sha256": {
+    "docs/posttrain-bfcl.md": "cece5b1106dee3656599599a716ea2b69a65453d6196a5a6fbf83253b1e64d20",
+    "docs/posttrain-selection.md": "a98d8288da24cc5d61c19e3f930e1e765debb79bf7ac874110f2ea58a6d7ff4b",
+    "oellm/posttrain_bfcl.py": "cd7ca835b35396d90905347abbc7517f7652645f44c05bcb906e2e6b8b958d08",
+    "oellm/resources/posttrain-bfcl-source.json": "7fb54d827d786bce8f4438758e69d1d2443018ba3836370fb2e6db9fd8f0ef99",
+    "tests/test_posttrain_bfcl.py": "a23e492b4b612eb54470550d007b8c6d25b3f338c56c11155baa2b2b9fba2042"
+  },
+  "patch_stack": [
+    "taskboard.patch",
+    "retention-timeout.patch",
+    "resident-weights.patch",
+    "judgearena.patch",
+    "composition-labels.patch",
+    "bfcl.patch"
+  ],
+  "scope": "Native BFCL five-category Python tool route; preparation on bounded real inputs, synthetic HTTP handler/grader controls. Not full non_live or real model inference.",
+  "validation": {
+    "details": "../../docs/reviews/bfcl-native-adapter-20261220.json",
+    "combined_native_commit": "c0a438a2c0d14a8eb4cf0ecd99d49169a93c4512",
+    "combined_tests": 180,
+    "coverage_scope": "Changed BFCL module and parity helper only",
+    "statements": 352,
+    "branches": 60,
+    "coverage_percent": 100,
+    "whole_hub_qualification": false
+  },
+  "actual_site_execution": false,
+  "gpu_qualified": false,
+  "release_qualified": false,
+  "upstream_pushed": false
+}

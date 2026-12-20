@@ -1,0 +1,428 @@
+{
+  "schema_version": 1,
+  "review": "native-bfcl-development-python-adapter-2026-12-20",
+  "status": "accepted_scoped_native_bfcl_adapter",
+  "purpose": "Native BFCL preparation, synthetic HTTP execution controls, official per-item grading, and offline export. No BFCL model-performance result.",
+  "source": {
+    "repository": "OpenEuroLLM/oellm-eval",
+    "base_commit": "fa0ef516108e89fee7754ee335142691c482cc8f",
+    "candidate_commit": "4d30de6a2f8bfb4a3f288f043bd4c85cb40a7bb5",
+    "candidate_tree": "f971253338f84b7161a8ab832eeb92d3d283faba",
+    "reviewed_code_commit": "b37e70391001beb54b740449f65575357ff2d4ad",
+    "reviewed_code_tree": "87a8d9f32bb12aa3b52f0a2e9eaac3f790ce9a07",
+    "reviewed_to_final_changes": [
+      "docs/posttrain-bfcl.md: adopt completed Neon guide"
+    ],
+    "files": {
+      "oellm/posttrain_bfcl.py": {
+        "sha256": "cd7ca835b35396d90905347abbc7517f7652645f44c05bcb906e2e6b8b958d08",
+        "bytes": 30270
+      },
+      "oellm/resources/posttrain-bfcl-source.json": {
+        "sha256": "7fb54d827d786bce8f4438758e69d1d2443018ba3836370fb2e6db9fd8f0ef99",
+        "bytes": 12907
+      },
+      "tests/test_posttrain_bfcl.py": {
+        "sha256": "a23e492b4b612eb54470550d007b8c6d25b3f338c56c11155baa2b2b9fba2042",
+        "bytes": 22886
+      },
+      "docs/posttrain-bfcl.md": {
+        "sha256": "cece5b1106dee3656599599a716ea2b69a65453d6196a5a6fbf83253b1e64d20",
+        "bytes": 6984
+      },
+      "docs/posttrain-selection.md": {
+        "sha256": "a98d8288da24cc5d61c19e3f930e1e765debb79bf7ac874110f2ea58a6d7ff4b",
+        "bytes": 8845
+      }
+    },
+    "native_repository": "ShishirPatil/gorilla",
+    "native_commit": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+    "native_python_files": 110,
+    "interpreter": {
+      "sha256": "665275d9e92ca17f6d04903b20c235ff1071d121c0a920ce1e08b6f234c7091a",
+      "bytes": 8014048
+    }
+  },
+  "patch": {
+    "artifact": "bfcl-4d30de6a-vs-fa0ef516.patch",
+    "sha256": "3102b0dd3bca975c7898aae868a2ae212ce52d462d7b7f85d2b5dfddf1cc20dc",
+    "bytes": 76534,
+    "changed_files": 5,
+    "added_lines": 1747,
+    "removed_lines": 0,
+    "clean_base_reconstruction": {
+      "artifact": "patch-reconstruction.json",
+      "sha256": "9097fa610c909f3bbf767fc1ec3ecfd32efa011ca0a26a5b7fee2f7cd1a6695c",
+      "bytes": 125233
+    },
+    "tracked_objects_reconciled": 486,
+    "documentation_scope": "Final integration tree adopts the completed Neon guide; code, source registry and tests are byte-identical to the accepted review candidate."
+  },
+  "supported_categories": [
+    "simple_python",
+    "multiple",
+    "parallel",
+    "parallel_multiple",
+    "irrelevance"
+  ],
+  "qualification": {
+    "runtime_model_verified": false,
+    "runtime_qualified": false,
+    "release_eligible": false,
+    "cross_cluster_numerical_parity_verified": false,
+    "dataset_admission_approved": false
+  },
+  "validation": {
+    "author_tests": {
+      "passed": 169,
+      "adapter_controls": 56,
+      "adjacent": 113,
+      "statements": 308,
+      "branches": 46,
+      "coverage_percent": 100,
+      "networkless": true,
+      "scope": "actual native handler HTTP serialization/parsing + official per-item grading, all HTTP responses synthetic; adjacent selection/composition/model evidence"
+    },
+    "independent_synthetic_controls": {
+      "count": 57,
+      "simulation": true,
+      "networkless": true,
+      "real_source_questions": 10,
+      "real_source_gold_rows": 8,
+      "model_responses": "entirely synthetic"
+    },
+    "source_and_evidence_reconciliation_checks": 257,
+    "real_cli_preparation": {
+      "audit_checks": 145,
+      "retained_source_files": 13,
+      "retained_bytes": 14170,
+      "python_questions": 10,
+      "python_gold_rows": 8,
+      "nonpython_questions": 4,
+      "nonpython_gold_rows": 4,
+      "python_exit": 0,
+      "individual_java_exit": 1,
+      "individual_javascript_exit": 1,
+      "python_original_replayed_byte_identically": true,
+      "networkless": true,
+      "inference_performed": false,
+      "scores_produced": false,
+      "scope": "Real native question/gold windows, exact ID joins and explicit unsupported-category refusal."
+    }
+  },
+  "independent_model_review": {
+    "opus": {
+      "actual_model": "claude-opus-5-5",
+      "effort": "high",
+      "verdict": "APPROVE",
+      "fresh_context": true,
+      "complete": true,
+      "reviewer_executed_tests": false,
+      "initial_incomplete_call": "Preserved max_tokens result with no textual verdict; not an approval."
+    },
+    "neon": {
+      "actual_model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "scope": "Human-facing guide review and draft, adopted in final integration tree.",
+      "guidance": "Use prepare/run/export as the guide structure, foreground operational constraints, retain runnable-shape JSON until validated machine examples exist, keep detailed audit internals in evidence ledgers. Frozen source was not edited."
+    }
+  },
+  "accepted_scope": [
+    "Exact-ID joins and deterministic windows for five numbered non-live Python categories.",
+    "Native tool serialization/parsing and official per-item grading under synthetic HTTP controls, including actual retained source schema.",
+    "Bounded SDK/native attempts; infrastructure separate from native correctness and truncation.",
+    "Compatible offline re-export retains historical generation and current export identities.",
+    "Endpoint/synthetic declarations only and all runtime/model/release qualification flags false."
+  ],
+  "retained_findings": [
+    {
+      "finding": "First author attempt: upstream import created directories inside read-only source.",
+      "disposition": "Private temporary BFCL_PROJECT_ROOT; original 20-failure/15-pass attempt retained."
+    },
+    {
+      "finding": "Upstream ID substring dispatch can route special names into tool/agentic paths.",
+      "disposition": "Only exact numbered supported-category IDs accepted, with ASCII decimal suffixes."
+    },
+    {
+      "finding": "One combined unsupported-language request stops at its first Java category.",
+      "disposition": "Original receipt retained; independent requests establish Java and JavaScript refusal separately."
+    },
+    {
+      "finding": "Native generation/export implementations can change between inference and supported offline re-export.",
+      "disposition": "Historical generation and current export producer identities are both retained and protocol-bound."
+    }
+  ],
+  "nonblocking_review_notes": [
+    {
+      "item": 1,
+      "status": "explicit_conservative_comparability",
+      "disposition": "Generation and export producer identities remain protocol-bound per root decision. Unrelated environment changes can prevent protocol equality; finer scientific compatibility needs an explicit qualified equivalence mechanism, not silently dropping producer evidence."
+    },
+    {
+      "item": 2,
+      "status": "nonblocking_environment_diagnostics",
+      "disposition": "Broken or duplicate distribution metadata is a real portability followup. Current pinned environment is reconciled and controls pass; no full environment-byte qualification is claimed."
+    },
+    {
+      "item": 3,
+      "status": "exact_declaration_policy",
+      "disposition": "Integer and float temperature declarations currently define distinct request/protocol encodings. Keep declarations consistent; canonical numeric normalization can be a deliberate future protocol version change."
+    },
+    {
+      "item": 4,
+      "status": "deliberate_evidence_scope",
+      "disposition": "Usage and finish/truncation remain in evidence.responses; mean_output_tokens stays unknown in selection. Exposing more summary fields is useful followup, not absent raw information."
+    },
+    {
+      "item": 5,
+      "status": "nonblocking_failure_replay_followup",
+      "disposition": "Failure records are pinned and keep process/reportability false; successful records require raw replay parity. Cross-checking failed raw exchanges would improve diagnosis and compatible failure recovery without promoting results, but is not needed to preserve current fail-closed scoring."
+    },
+    {
+      "item": 6,
+      "status": "retained_boundary_checks",
+      "disposition": "Run checks credentials before reserving output; handler also protects direct use and the boundary at client construction. Redundancy is harmless and intentional for this revision."
+    }
+  ],
+  "evidence": {
+    "author": {
+      "candidate-01.json": {
+        "artifact": "candidate-01.json",
+        "sha256": "2c76214329cefcbbc1a38ce2227038501e1f4f7bbb5232b2926ccc24c3f601e1",
+        "bytes": 6328
+      },
+      "gorilla-live.json": {
+        "artifact": "gorilla-live.json",
+        "sha256": "24146c80f2eca1c60a42c1c58b50b10569c7e2505b0ea39e0e9b1921218360c0",
+        "bytes": 12345
+      },
+      "evaluator-live.json": {
+        "artifact": "evaluator-live.json",
+        "sha256": "89ca322841c6aeb18c0da2fbc67539d43b52f02d03c22a131c657956b675f7e4",
+        "bytes": 27137
+      },
+      "source-manifest.json": {
+        "artifact": "source-manifest.json",
+        "sha256": "af51971f93d4e9ecaf7934486cf9c9c5b00e6a220c677ecffbb3f2b20616fb9e",
+        "bytes": 52356
+      },
+      "environment.txt": {
+        "artifact": "environment.txt",
+        "sha256": "e2d5340efe244c82a31242650b69ad9785ed41e80dc788b94513be2de547a2c3",
+        "bytes": 2003
+      },
+      "venv.stdout": {
+        "artifact": "venv.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "venv.stderr": {
+        "artifact": "venv.stderr",
+        "sha256": "8319370b3c9896aeb821735d883d85f20ddcf01122aed0cf6a8b7a97a7744fcc",
+        "bytes": 291
+      },
+      "install.stdout": {
+        "artifact": "install.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "install.stderr": {
+        "artifact": "install.stderr",
+        "sha256": "4cbd605edf13d8b6c1b85e981bad71a156989d5fe0b0ffea045e7ad95b75bfe1",
+        "bytes": 3478
+      },
+      "tests-01.stdout": {
+        "artifact": "tests-01.stdout",
+        "sha256": "6a3500f2dd77cc006ae3e9f71b485e5abd17504720fdb027ca85fe48c0b972a9",
+        "bytes": 62943
+      },
+      "tests-01.stderr": {
+        "artifact": "tests-01.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "tests-02.stdout": {
+        "artifact": "tests-02.stdout",
+        "sha256": "2858e8f339c204d0a1243b9b02147e1e344183958d467339f2cab60ce2b4123e",
+        "bytes": 100
+      },
+      "tests-02.stderr": {
+        "artifact": "tests-02.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "tests-03.stdout": {
+        "artifact": "tests-03.stdout",
+        "sha256": "24076d72999ae02cf25c003039b5809dcb449198a00779fc521091d6fbd8c889",
+        "bytes": 12405
+      },
+      "tests-03.stderr": {
+        "artifact": "tests-03.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "tests-04.stdout": {
+        "artifact": "tests-04.stdout",
+        "sha256": "e93ccde6358fb83263eca032a7a4818e1343f1496e4f7cd1064cb174166aafb8",
+        "bytes": 12673
+      },
+      "tests-04.stderr": {
+        "artifact": "tests-04.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "tests-05.stdout": {
+        "artifact": "tests-05.stdout",
+        "sha256": "6521cd22ff9ce25f3ec85468285311146a632fbf8e03c4d183ff9775d9b8a563",
+        "bytes": 12673
+      },
+      "tests-05.stderr": {
+        "artifact": "tests-05.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "coverage-03.json": {
+        "artifact": "coverage-03.json",
+        "sha256": "1ca6335ea6babe9e5fce8c47871a67bb9d2032500c34c7e2cc5505fd8b0d2f01",
+        "bytes": 19975
+      },
+      "coverage-04.json": {
+        "artifact": "coverage-04.json",
+        "sha256": "f1f7bf8ff3c2e38043d16fe0a6055198ed46ea09c6bf02f1cdc273443ce6828f",
+        "bytes": 20500
+      },
+      "coverage-05.json": {
+        "artifact": "coverage-05.json",
+        "sha256": "6ea96a1020a088ab98c9dd78b678b69b28d21dc2d8a64b736a898732c6572f26",
+        "bytes": 20500
+      }
+    },
+    "independent": {
+      "final-review.json": {
+        "artifact": "final-review.json",
+        "sha256": "e9ad5a7a6de26a6b0691a8e7c94b4b4e57e4d9bc4fc713d1f6ee4220fa46160a",
+        "bytes": 5460
+      },
+      "evidence-reconciliation-01.json": {
+        "artifact": "evidence-reconciliation-01.json",
+        "sha256": "d3238c24bf9a051f0b0ec9a6e0554ef696a3aacfd398abd9c24432312ea58995",
+        "bytes": 28271
+      },
+      "real-source-window-audit-01.json": {
+        "artifact": "real-source-window-audit-01.json",
+        "sha256": "52da67876721fcbe840910f9ed7e751fe83df5c48eb210e7d41958010f5dc2d8",
+        "bytes": 3720
+      },
+      "controls.py": {
+        "artifact": "controls.py",
+        "sha256": "5989e625fb8d60e5ced7795489d8f3e8da300bfa6055ae6af48fe6148f37f14c",
+        "bytes": 11154
+      },
+      "controls-01.receipt.json": {
+        "artifact": "controls-01.receipt.json",
+        "sha256": "f074db2de29df3e1b21bff4706d17dc5e21c2eeb73fd44ed5ea838c1983bd219",
+        "bytes": 1726
+      },
+      "controls-01/report.json": {
+        "artifact": "controls-01/report.json",
+        "sha256": "7fc24669c2b70d7d5ab23974f58786557e0fba96a15c9d7c22fcc0b7fae5da40",
+        "bytes": 5305
+      },
+      "audit_prepare_receipts.py": {
+        "artifact": "audit_prepare_receipts.py",
+        "sha256": "66a3ef462e25863337d6feeb6a7daa8a1f9f1fe5aa96969104d223b648ba8206",
+        "bytes": 8263
+      },
+      "real-prepare-audit-01/report.json": {
+        "artifact": "real-prepare-audit-01/report.json",
+        "sha256": "cf5679d47d817bfffa022059d6c7dfbd016f4c70bf124d33ebabb8f990eba04a",
+        "bytes": 17186
+      },
+      "opus-01/packet.md": {
+        "artifact": "opus-01/packet.md",
+        "sha256": "a354e8a4ce3a92c1e7f7f70bd3c81f26f55469cc56a91abd6dc666465e011b63",
+        "bytes": 86117
+      },
+      "opus-01/request.json": {
+        "artifact": "opus-01/request.json",
+        "sha256": "98b0eff8b4196bf374c6a91f88cbea23f376685e2bb5ae6339547968e73bda02",
+        "bytes": 91459
+      },
+      "opus-01/response.json": {
+        "artifact": "opus-01/response.json",
+        "sha256": "c168b69f53b505bf8145c76c12f35ce3f79c7bdb04dd60074fa0f1f64b4d9701",
+        "bytes": 91040
+      },
+      "opus-01/review.md": {
+        "artifact": "opus-01/review.md",
+        "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+        "bytes": 1
+      },
+      "opus-01/receipt.json": {
+        "artifact": "opus-01/receipt.json",
+        "sha256": "fcbf6f0dd65686e30c211b0563083f03518a46bd9f2010e6753397326ea59f54",
+        "bytes": 2398
+      },
+      "opus-02/packet.md": {
+        "artifact": "opus-02/packet.md",
+        "sha256": "8545d7d59ed5aaa3706e3dd0cd20f5ff2026ef063fb823c888d0c48f2aad1cac",
+        "bytes": 34791
+      },
+      "opus-02/request.json": {
+        "artifact": "opus-02/request.json",
+        "sha256": "74916afad37995fdd2dbfba439c49d60c71b025ce52e91555405f1f8b391ba35",
+        "bytes": 36993
+      },
+      "opus-02/response.json": {
+        "artifact": "opus-02/response.json",
+        "sha256": "44d7fb0b8719742dacac76fa8fa30eb3b9914722298c228204de3821d365d882",
+        "bytes": 48452
+      },
+      "opus-02/review.md": {
+        "artifact": "opus-02/review.md",
+        "sha256": "0f9ed11169885120de5a14c3edd53d5725d988bd125731ea84b13a42ae65b9b9",
+        "bytes": 5300
+      },
+      "opus-02/receipt.json": {
+        "artifact": "opus-02/receipt.json",
+        "sha256": "8d7b8141850309e963fd427ec2e680e6017452b800d137eba405a46abda558f2",
+        "bytes": 1624
+      },
+      "neon-01/request.json": {
+        "artifact": "neon-01/request.json",
+        "sha256": "ae3bfc66f55c945e64b236d0b48faa760f11d8cdd74ffc6448a1ace88e56117c",
+        "bytes": 8600
+      },
+      "neon-01/response.json": {
+        "artifact": "neon-01/response.json",
+        "sha256": "ba877d849acc59dcba59bcbdf2cad35823ffbd8a68282a22405ed7ecf37dc155",
+        "bytes": 28577
+      },
+      "neon-01/review-and-draft.md": {
+        "artifact": "neon-01/review-and-draft.md",
+        "sha256": "90e0965ca3c13c6923088095bb337c313302edbcf26eedafedf277cd6fe2692d",
+        "bytes": 8886
+      },
+      "neon-01/receipt.json": {
+        "artifact": "neon-01/receipt.json",
+        "sha256": "99dfb286892d2f5fbb223c617d914c479092355786cd4df1d0c2e760d6eb0f33",
+        "bytes": 597
+      }
+    }
+  },
+  "limits": [
+    "No real BFCL model inference, whole-benchmark performance, Java/JavaScript/multi-turn/tool execution or serving-template/parser qualification.",
+    "Producer versions/interpreter hash are provenance, not cryptographic package-byte attestation.",
+    "Historical producer change control is a metadata fixture, not execution of another historical physical implementation.",
+    "The code review does not approve dataset admission or full-source Git blob verification for streamed question windows.",
+    "Actual retained question/gold windows are intentionally biased two-row prefixes, not representative benchmark samples.",
+    "The source snapshot pins native code; retained data prefixes do not claim verification of complete upstream Git blobs.",
+    "Unsupported languages reject before execution; this is not Java/JavaScript parsing or grading support.",
+    "Generation exposes temperature only; seed, token budget, top-p and other unsupported controls reject.",
+    "Publication of this ledger does not publish its private raw evidence; hashes identify retained artifacts."
+  ],
+  "site_accessed_by_reviewer": false,
+  "primary_checkout_modified": false,
+  "external_publication": false
+}

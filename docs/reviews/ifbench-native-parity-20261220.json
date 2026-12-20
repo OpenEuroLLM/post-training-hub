@@ -1,0 +1,421 @@
+{
+  "status": "accepted_for_scoped_local_integration",
+  "date_utc": "2026-12-20",
+  "review_scope": "Native IFBench parity helper zero-work failure and explicit subset paths; no scoring semantics changed.",
+  "native_repository": "OpenEuroLLM/oellm-eval",
+  "candidate_commit": "34d71caccd21b82d1491a7b68efc2294e1875020",
+  "candidate_tree": "95fbca9405efd2014c3748b587cce2b4b7751c4d",
+  "base_commit": "fa0ef516108e89fee7754ee335142691c482cc8f",
+  "candidate_patch_sha256": "695cd8f5d60207adf7d33c6a35d42b9364df8bbf995c06fe5c4c058606bbabb2",
+  "changed_files": {
+    "docs/posttrain-eval.md": {
+      "sha256": "53deae0d6af2e6bdd6f1c8928be405803eda312c25c9b8cf84e726fcbe8cfb42",
+      "bytes": 7666
+    },
+    "scripts/check_ifbench_parity.py": {
+      "sha256": "f2d48dbcb04eefe0c512fa745d09f5e41e7e3c0e89bd29043241474d28739b80",
+      "bytes": 4168
+    },
+    "tests/test_ifbench_parity_cli.py": {
+      "sha256": "a371711d080c5467483fe925b2b63d18b76ff65c3a87ab74f20e30c4076b33fd",
+      "bytes": 5514
+    }
+  },
+  "official_ifbench_commit": "36e538d6c7fd293a810c662db36f2e359f87855d",
+  "findings": {
+    "blocking": [],
+    "optional_and_preexisting_dispositions": [
+      {
+        "id": "opus-introduced-1",
+        "observation": "Input rows without a response are not included in skipped response-row count.",
+        "disposition": "Optional reporting enhancement, not a blocker. The response-driven iteration and reporting predate this change; explicit subset flags make the existing behavior more visible. The scope explicitly permits partial cohorts, and the independent population audit retains both input and response counts."
+      },
+      {
+        "id": "opus-introduced-2",
+        "observation": "Module example and existing CPU-tests doc line do not list new flags/tests.",
+        "disposition": "Cosmetic and optional. Argparse help exposes the flags and the new native paragraph documents them. Keep the reviewed three-file candidate unchanged."
+      },
+      {
+        "id": "opus-preexisting-1",
+        "observation": "Skipped-row output may contain prompt text.",
+        "disposition": "Keep raw receipts private; public ledger carries only hashes, counts and scope. No source rows are copied to the public draft."
+      },
+      {
+        "id": "opus-preexisting-2",
+        "observation": "Skipped-row wording also covers mismatched instruction IDs.",
+        "disposition": "Pre-existing diagnostic imprecision; zero-match stderr names both causes and independent actual CLI covers instruction-ID mismatch."
+      },
+      {
+        "id": "opus-preexisting-3",
+        "observation": "Official scorer removes None-valued kwargs in place.",
+        "disposition": "Pre-existing official behavior. Native grader already filters the same None values. This candidate does not change grader semantics."
+      },
+      {
+        "id": "opus-preexisting-4",
+        "observation": "Duplicate stripped prompts collapse; missing IDs raise; source path inserted twice.",
+        "disposition": "Pre-existing robustness limitations outside this zero-work correction. Independent retained cohort has eight unique matched prompts; malformed files fail nonzero."
+      },
+      {
+        "id": "opus-preexisting-5",
+        "observation": "Exit code alone does not identify checked population.",
+        "disposition": "Accepted scoped behavior. Public ledger records eight input rows, eight response rows, eight checked prompts, zero skipped rows and the two exercised instruction types."
+      },
+      {
+        "id": "neon-editorial",
+        "observation": "Keep native paragraph and retain broader qualification pending in Hub support table.",
+        "disposition": "Accept editorial recommendation; exact optional support row supplied separately for parent integration. No Hub file edited."
+      }
+    ]
+  },
+  "independent_validation": {
+    "focused_tests_passed": 11,
+    "test_errors_failures_skips": 0,
+    "covered_statements": 44,
+    "covered_branches": 14,
+    "coverage_percent": 100,
+    "coverage_excluded_lines": 0,
+    "actual_cli_cases": [
+      {
+        "name": "base-parity",
+        "returncode": 0,
+        "expected_exit": 0,
+        "checks": {
+          "exit_matches": true,
+          "stdout_matches": true,
+          "stderr_matches": true
+        }
+      },
+      {
+        "name": "candidate-parity",
+        "returncode": 0,
+        "expected_exit": 0,
+        "checks": {
+          "exit_matches": true,
+          "stdout_matches": true,
+          "stderr_matches": true
+        }
+      },
+      {
+        "name": "base-empty",
+        "returncode": 0,
+        "expected_exit": 0,
+        "checks": {
+          "exit_matches": true,
+          "stdout_matches": true,
+          "stderr_matches": true
+        }
+      },
+      {
+        "name": "candidate-empty",
+        "returncode": 1,
+        "expected_exit": 1,
+        "checks": {
+          "exit_matches": true,
+          "stdout_matches": true,
+          "stderr_matches": true
+        }
+      },
+      {
+        "name": "base-unmatched",
+        "returncode": 0,
+        "expected_exit": 0,
+        "checks": {
+          "exit_matches": true,
+          "stdout_matches": true,
+          "stderr_matches": true
+        }
+      },
+      {
+        "name": "candidate-unmatched",
+        "returncode": 1,
+        "expected_exit": 1,
+        "checks": {
+          "exit_matches": true,
+          "stdout_matches": true,
+          "stderr_matches": true
+        }
+      },
+      {
+        "name": "candidate-default-paths",
+        "returncode": 0,
+        "expected_exit": 0,
+        "checks": {
+          "exit_matches": true,
+          "stdout_matches": true,
+          "stderr_matches": true
+        }
+      },
+      {
+        "name": "candidate-empty-inputs",
+        "returncode": 1,
+        "expected_exit": 1,
+        "checks": {
+          "exit_matches": true,
+          "stdout_matches": true,
+          "stderr_matches": true
+        }
+      },
+      {
+        "name": "candidate-instruction-mismatch",
+        "returncode": 1,
+        "expected_exit": 1,
+        "checks": {
+          "exit_matches": true,
+          "stdout_matches": true,
+          "stderr_matches": true
+        }
+      },
+      {
+        "name": "candidate-partial",
+        "returncode": 0,
+        "expected_exit": 0,
+        "checks": {
+          "exit_matches": true,
+          "stdout_matches": true,
+          "stderr_matches": true
+        }
+      }
+    ],
+    "actual_parity": {
+      "input_rows": 8,
+      "archived_response_rows": 8,
+      "checked_prompts": 8,
+      "skipped_response_rows": 0,
+      "mismatches_with_current_official_scorer": 0,
+      "instruction_types": [
+        "count:conjunctions",
+        "count:keywords_multiple"
+      ],
+      "inputs_sha256": "daaaa25a9e44f2ef11ac6dc81d5393751c411b6b3845d35207f6eeabcef17ad5",
+      "archived_responses_sha256": "1cae29223b242ca504e4e4aa8d5619b537a57d38f2415d7634c62f176e6fd1b6",
+      "execution_responses_sha256": "7d887bb528292abfaa1314055018bf804faafd4a4b77a065201d6f9b45e1a49e",
+      "response_records_semantically_unchanged": true,
+      "selection": "first eight logical source rows, biased development window",
+      "full_upstream_dataset_blobs_verified": false
+    },
+    "isolation": "Local CPU only, network-disabled namespaces, source/runtime/resources mounted read-only.",
+    "source_git_blobs_and_resource_hashes_verified": true,
+    "candidate_and_original_evidence_unchanged": true,
+    "author_inventory_entries_unchanged": 4388,
+    "final_candidate_clean": true
+  },
+  "model_reviews": [
+    {
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "actual_model": "claude-opus-5-5",
+      "tools_enabled": false,
+      "prior_memory": false,
+      "fresh_conversation": true,
+      "complete": true,
+      "stop_reason": "end_turn",
+      "request_sha256": "c16cb36fad8febd509263c2432f13a6ea13dcb51686fd08e6d8ed298a558f8f6",
+      "packet_sha256": "2eea6ad33e47a50883cccbabe5b130d68ac0e34133e463ca38d786af9a4f721d",
+      "response_sha256": "077e1da9520ffd2ed48be29d7c4e91bd0a40f0ac62c805cca359e771f24f3b85",
+      "review_sha256": "9200795cf47072660ae303985649454ce21cc93d96d5f43ad3ef4819028b204d"
+    },
+    {
+      "requested_model": "gemini-4-neon",
+      "requested_effort": "high",
+      "actual_model": "gemini-4-neon",
+      "tools_enabled": false,
+      "prior_memory": false,
+      "fresh_conversation": true,
+      "complete": true,
+      "stop_reason": "stop",
+      "request_sha256": "50343d8d72a848d15ab51f04bc5feea5af07b4fe84dbe6688f823de7f8facfb5",
+      "packet_sha256": "12ca14a889cf68a8e96344589a881ec830c098300c8c9e5d20904f9d97e2337a",
+      "response_sha256": "bb8a910e1ffc2a721f06d0aab6dead5951cae67eec41114788bd0992508b8abb",
+      "review_sha256": "8e6dac2b5212ddca8f0be988255ab54a94c23f6f14ddb4878eeb57910989e2db"
+    }
+  ],
+  "limits": [
+    "Official scorer parity covers only eight retained rows and two instruction types.",
+    "Focused unit tests use explicit scoring doubles; actual official-scorer CLI receipts are separate.",
+    "Partial cohorts remain allowed and success covers only checked samples.",
+    "No full native repository suite, full IFBench, model inference, GPU, site, or release qualification was performed by this review.",
+    "No primary source edits, publication, upstream push or PR action."
+  ],
+  "qualification": {
+    "full_ifbench": false,
+    "model": false,
+    "gpu": false,
+    "site": false,
+    "release": false
+  },
+  "evidence_hashes": {
+    "independent_qualification_runner": {
+      "sha256": "52a344a0a77b239785940f0073f073c81a6c9ff34469aafdd8e2064e07f18ee5",
+      "bytes": 9362
+    },
+    "independent_summary": {
+      "sha256": "8cb90d3b7176c3d0a2814f0d2c876ad87d6cdabb4f85d956c9d164ff34d83f2c",
+      "bytes": 3358
+    },
+    "population_audit": {
+      "sha256": "f86c308693bb1430a77c3a40d9e5d05696216fe812fd8b06f48b92e5b85e67f3",
+      "bytes": 805
+    },
+    "junit": {
+      "sha256": "fa709f048d1d467136a34cc19047740ccbf01f7d112f7c01a1b8fe5faa29a3d9",
+      "bytes": 1660
+    },
+    "coverage": {
+      "sha256": "7f59cf1f67273bbd37284fe98748e28e8e50e278a18b20db0c23cdef6f6ad397",
+      "bytes": 13973
+    },
+    "author_inventory_before": {
+      "sha256": "2126897c8ecd68da54526e10336f459bd06003ed26af209fc8b69b676a6fc1ad",
+      "bytes": 770304
+    },
+    "author_inventory_after": {
+      "sha256": "2126897c8ecd68da54526e10336f459bd06003ed26af209fc8b69b676a6fc1ad",
+      "bytes": 770304
+    },
+    "final_source_state": {
+      "sha256": "d5e0616c80101880079832782dfd568189a52d93ce7630d4725314f737ece110",
+      "bytes": 179
+    },
+    "review_request_runner": {
+      "sha256": "c2f1c53b09115fbd488cf68c0803890ea11c943ed05788d69c0f0e297cbd76b2",
+      "bytes": 8094
+    },
+    "author_handoff": {
+      "sha256": "9fbf8bd57c2e6e5c37d9a2e459f2e71e4ac834b8283bfdf6cfa813851b8164b8",
+      "bytes": 7190
+    },
+    "official_source_manifest": {
+      "sha256": "64a3a88fa2466acc9d5b4e6d36b59088e8e9dff20d6c9fef1d92f5feb5324b26",
+      "bytes": 3428
+    },
+    "official_resource_manifest": {
+      "sha256": "c5c5f39f5206f36374ecce4d03175d90a4180bbeb66eb6594eb4516fac5ccd69",
+      "bytes": 17776
+    },
+    "runtime_package_manifest": {
+      "sha256": "1e2e79f03f8942edbb1f3c4adc2e8467b66017572c5bc0e78f6c2161a18c40a8",
+      "bytes": 577
+    },
+    "base-parity_receipt_json": {
+      "sha256": "8adfbab3de10316b6a164605aa1608837b1fcbc4dd3f23fddf63be3d9099c1fa",
+      "bytes": 2282
+    },
+    "base-parity_stdout": {
+      "sha256": "4992d291acc222771e5a6dcf43f2a8a10db57188a14b5467587e2c5b81b48b76",
+      "bytes": 156
+    },
+    "base-parity_stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "candidate-parity_receipt_json": {
+      "sha256": "49821ecef828b6c9f3590e0f82fba2144d277361bf7bf92f4d3b08f194826470",
+      "bytes": 2173
+    },
+    "candidate-parity_stdout": {
+      "sha256": "4992d291acc222771e5a6dcf43f2a8a10db57188a14b5467587e2c5b81b48b76",
+      "bytes": 156
+    },
+    "candidate-parity_stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "base-empty_receipt_json": {
+      "sha256": "809d24db7b5b127845e1dfbdb46109a8b526aa175d4e8d2979edce465bfae5ec",
+      "bytes": 2290
+    },
+    "base-empty_stdout": {
+      "sha256": "7c581321dfc53e107ed2ad8dddb7dd9d93bf6c9e87d409f5a501fb737852fe41",
+      "bytes": 156
+    },
+    "base-empty_stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "candidate-empty_receipt_json": {
+      "sha256": "4d12e475ae29544f350bf9594354f7ed18549e23d6ddda9b6f8ca53395563241",
+      "bytes": 2181
+    },
+    "candidate-empty_stdout": {
+      "sha256": "7c581321dfc53e107ed2ad8dddb7dd9d93bf6c9e87d409f5a501fb737852fe41",
+      "bytes": 156
+    },
+    "candidate-empty_stderr": {
+      "sha256": "f75328eb03ca07ade1295f06a27bcb2512b4ef04883524d420a9fedcdb5f9839",
+      "bytes": 104
+    },
+    "base-unmatched_receipt_json": {
+      "sha256": "c9a357afd447e0039afa3c36fe88cea9b8f75cbbd4eb98c1007f09be988d33ae",
+      "bytes": 2298
+    },
+    "base-unmatched_stdout": {
+      "sha256": "9b846a103dc4f46563b7587c7270c3a6fe3978f80c65a6f417ff1779de1dc288",
+      "bytes": 245
+    },
+    "base-unmatched_stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "candidate-unmatched_receipt_json": {
+      "sha256": "fc3e32e8e85dd464d6adbf40204fb7c17eb183d2161e6a962b85fb1f77b72047",
+      "bytes": 2189
+    },
+    "candidate-unmatched_stdout": {
+      "sha256": "9b846a103dc4f46563b7587c7270c3a6fe3978f80c65a6f417ff1779de1dc288",
+      "bytes": 245
+    },
+    "candidate-unmatched_stderr": {
+      "sha256": "f75328eb03ca07ade1295f06a27bcb2512b4ef04883524d420a9fedcdb5f9839",
+      "bytes": 104
+    },
+    "candidate-default-paths_receipt_json": {
+      "sha256": "bb7a903c77a7b493fcadc2335411bf715c46d0aa461f64e6eddaa5e2cae4315d",
+      "bytes": 2107
+    },
+    "candidate-default-paths_stdout": {
+      "sha256": "4992d291acc222771e5a6dcf43f2a8a10db57188a14b5467587e2c5b81b48b76",
+      "bytes": 156
+    },
+    "candidate-default-paths_stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "candidate-empty-inputs_receipt_json": {
+      "sha256": "cd850eb1e3f19611e186462390a17c48eb2d97b8a9e356bbcb02b198a57933c7",
+      "bytes": 2354
+    },
+    "candidate-empty-inputs_stdout": {
+      "sha256": "46f046be0d45222bafb364bdc918753a35beda8ecd336c0f61aaeaae4263a571",
+      "bytes": 726
+    },
+    "candidate-empty-inputs_stderr": {
+      "sha256": "f75328eb03ca07ade1295f06a27bcb2512b4ef04883524d420a9fedcdb5f9839",
+      "bytes": 104
+    },
+    "candidate-instruction-mismatch_receipt_json": {
+      "sha256": "1df6ca7f24aa51a18e67052b6929d915ba158da420f43ce474cef132dda23636",
+      "bytes": 2207
+    },
+    "candidate-instruction-mismatch_stdout": {
+      "sha256": "e19c185e4dbe6e7bbfbd79950e3999437cb21b89c02c954411caea881c2add67",
+      "bytes": 278
+    },
+    "candidate-instruction-mismatch_stderr": {
+      "sha256": "f75328eb03ca07ade1295f06a27bcb2512b4ef04883524d420a9fedcdb5f9839",
+      "bytes": 104
+    },
+    "candidate-partial_receipt_json": {
+      "sha256": "4bd86d330aae79bf1bb4f397282bac8e5d049c3d73e86864c7001b671f5f1097",
+      "bytes": 2181
+    },
+    "candidate-partial_stdout": {
+      "sha256": "85f29214713a98723e624cbb60bda78818f31d2d3d1a61ed29baa270a6f4d5f9",
+      "bytes": 245
+    },
+    "candidate-partial_stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  },
+  "next_action": "Parent may integrate this exact native candidate and the scoped evidence after accepting the review; retain broader IFBench qualification as pending."
+}

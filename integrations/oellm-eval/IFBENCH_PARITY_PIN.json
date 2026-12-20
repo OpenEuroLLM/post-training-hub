@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/OpenEuroLLM/oellm-eval",
+  "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce",
+  "base_pin": "BFCL_PIN.json",
+  "base_commit": "4d30de6a2f8bfb4a3f288f043bd4c85cb40a7bb5",
+  "base_tree": "f971253338f84b7161a8ab832eeb92d3d283faba",
+  "native_commit": "c0a438a2c0d14a8eb4cf0ecd99d49169a93c4512",
+  "native_tree": "48e9ecdbec295a0ade2e9c98723f388120b51e33",
+  "patch": "ifbench-parity.patch",
+  "patch_sha256": "695cd8f5d60207adf7d33c6a35d42b9364df8bbf995c06fe5c4c058606bbabb2",
+  "changed_files_sha256": {
+    "docs/posttrain-eval.md": "53deae0d6af2e6bdd6f1c8928be405803eda312c25c9b8cf84e726fcbe8cfb42",
+    "scripts/check_ifbench_parity.py": "f2d48dbcb04eefe0c512fa745d09f5e41e7e3c0e89bd29043241474d28739b80",
+    "tests/test_ifbench_parity_cli.py": "a371711d080c5467483fe925b2b63d18b76ff65c3a87ab74f20e30c4076b33fd"
+  },
+  "patch_stack": [
+    "taskboard.patch",
+    "retention-timeout.patch",
+    "resident-weights.patch",
+    "judgearena.patch",
+    "composition-labels.patch",
+    "bfcl.patch",
+    "ifbench-parity.patch"
+  ],
+  "scope": "Parity helper rejects zero checked prompts and accepts explicit subset paths. Eight retained official cases cover two instruction types; broader IFBench qualification remains open.",
+  "validation": {
+    "details": "../../docs/reviews/ifbench-native-parity-20261220.json",
+    "combined_native_commit": "c0a438a2c0d14a8eb4cf0ecd99d49169a93c4512",
+    "combined_tests": 180,
+    "coverage_scope": "Changed BFCL module and parity helper only",
+    "statements": 352,
+    "branches": 60,
+    "coverage_percent": 100,
+    "whole_hub_qualification": false
+  },
+  "actual_site_execution": false,
+  "gpu_qualified": false,
+  "release_qualified": false,
+  "upstream_pushed": false
+}

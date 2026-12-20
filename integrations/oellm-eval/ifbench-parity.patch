@@ -1,0 +1,297 @@
+diff --git a/docs/posttrain-eval.md b/docs/posttrain-eval.md
+index 142403c..4796de8 100644
+--- a/docs/posttrain-eval.md
++++ b/docs/posttrain-eval.md
+@@ -67,6 +67,10 @@ and its requirements in the grading environment. Check it once:
+ python scripts/check_ifbench_parity.py /path/to/IFBench   # must report 0 mismatches
+ ```
+ 
++For a bounded check, add `--inputs inputs.jsonl --responses responses.jsonl` to
++use retained subsets. The output reports checked and skipped rows. No matched
++prompts is a failure; a passing check covers only the matched samples.
++
+ The check compares against IFBench's own scorer run on the spot. IFBench's shipped
+ `eval_results_strict.jsonl` predates later checker fixes and differs from its current code
+ on a few prompts; the script reports that separately.
+diff --git a/scripts/check_ifbench_parity.py b/scripts/check_ifbench_parity.py
+index 0ab3646..47a6cf3 100644
+--- a/scripts/check_ifbench_parity.py
++++ b/scripts/check_ifbench_parity.py
+@@ -9,27 +9,35 @@ checkout, in the CPU grading environment (NLTK data must be available, see the d
+ 
+     python scripts/check_ifbench_parity.py /path/to/IFBench
+ """
++
++import argparse
+ import json
+-from pathlib import Path
+ import sys
++from pathlib import Path
+ 
+ from oellm.posttrain_eval import grade_ifbench, load_ifbench_registry
+ 
+ 
+ def read(path):
+-    return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
++    return [
++        json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()
++    ]
+ 
+ 
+-def main(checkout):
++def main(checkout, *, inputs_path=None, responses_path=None):
+     checkout = Path(checkout)
+     registry = load_ifbench_registry(checkout)
+     sys.path.insert(0, str(checkout))
+     import evaluation_lib  # IFBench's own scorer, from the same checkout
++
+     # The official file was produced from a slightly different copy of the prompts (some
+     # carry trailing whitespace, one is a longer variant): match on the stripped prompt and
+     # skip rows that don't correspond to the current input file.
+-    inputs = {row["prompt"].strip(): row for row in read(checkout / "data" / "IFBench_test.jsonl")}
+-    official = read(checkout / "eval" / "eval_results_strict.jsonl")
++    inputs = {
++        row["prompt"].strip(): row
++        for row in read(inputs_path or checkout / "data" / "IFBench_test.jsonl")
++    }
++    official = read(responses_path or checkout / "eval" / "eval_results_strict.jsonl")
+     mismatches, stale, skipped, checked = 0, 0, [], 0
+     for expected in official:
+         row = inputs.get(expected["prompt"].strip())
+@@ -38,24 +46,60 @@ def main(checkout):
+             continue
+         checked += 1
+         response = expected["response"]
+-        example = evaluation_lib.InputExample(key=row["key"], instruction_id_list=row["instruction_id_list"],
+-                                              prompt=row["prompt"], kwargs=row["kwargs"])
++        example = evaluation_lib.InputExample(
++            key=row["key"],
++            instruction_id_list=row["instruction_id_list"],
++            prompt=row["prompt"],
++            kwargs=row["kwargs"],
++        )
+         reference = evaluation_lib.test_instruction_following_strict(
+-            example, {row["prompt"]: response}).follow_instruction_list
+-        problem = dict(prompt=row["prompt"], reference=dict(instruction_id_list=row["instruction_id_list"],
+-                                                            kwargs=row["kwargs"]))
++            example, {row["prompt"]: response}
++        ).follow_instruction_list
++        problem = {
++            "prompt": row["prompt"],
++            "reference": {
++                "instruction_id_list": row["instruction_id_list"],
++                "kwargs": row["kwargs"],
++            },
++        }
+         ours = grade_ifbench(problem, response, registry)["follows"]
+         if ours != reference:
+             mismatches += 1
+-            print("MISMATCH with IFBench's scorer:", row["key"], row["instruction_id_list"], ours, reference)
++            print(
++                "MISMATCH with IFBench's scorer:",
++                row["key"],
++                row["instruction_id_list"],
++                ours,
++                reference,
++            )
+         if reference != expected["follow_instruction_list"]:
+             stale += 1
+-    print(f"{checked} prompts checked: {mismatches} mismatches with IFBench's own scorer (must be 0); "
+-          f"IFBench's current scorer differs from its official results file on {stale} (informational)")
++    print(
++        f"{checked} prompts checked: {mismatches} mismatches with IFBench's own scorer (must be 0); "
++        f"IFBench's current scorer differs from its official results file on {stale} (informational)"
++    )
+     if skipped:
+-        print(f"skipped {len(skipped)} official rows without a matching input prompt: {skipped}")
+-    sys.exit(1 if mismatches else 0)
++        print(
++            f"skipped {len(skipped)} official rows without a matching input prompt: {skipped}"
++        )
++    if not checked:
++        print(
++            "No prompts were checked; verify the input and response files have matching prompts and instruction IDs.",
++            file=sys.stderr,
++        )
++    sys.exit(1 if mismatches or not checked else 0)
+ 
+ 
+ if __name__ == "__main__":
+-    main(sys.argv[1])
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("checkout", type=Path, help="Pinned IFBench source checkout")
++    parser.add_argument(
++        "--inputs", type=Path, help="Retained input JSONL subset (default: checkout data)"
++    )
++    parser.add_argument(
++        "--responses",
++        type=Path,
++        help="Retained response JSONL subset (default: checkout eval)",
++    )
++    args = parser.parse_args()
++    main(args.checkout, inputs_path=args.inputs, responses_path=args.responses)
+diff --git a/tests/test_ifbench_parity_cli.py b/tests/test_ifbench_parity_cli.py
+new file mode 100644
+index 0000000..39c4ef4
+--- /dev/null
++++ b/tests/test_ifbench_parity_cli.py
+@@ -0,0 +1,159 @@
++"""Completeness controls for the parity helper, with explicit scoring doubles.
++
++Actual official-scorer parity is a separate resource-backed qualification.
++"""
++
++import importlib.util
++import json
++import runpy
++import sys
++from pathlib import Path
++from types import SimpleNamespace
++
++import pytest
++
++SCRIPT = Path(__file__).resolve().parents[1] / "scripts/check_ifbench_parity.py"
++
++
++def save(path, rows):
++    path.parent.mkdir(parents=True, exist_ok=True)
++    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
++
++
++@pytest.fixture
++def case(tmp_path, monkeypatch):
++    spec = importlib.util.spec_from_file_location("ifbench_parity_test", SCRIPT)
++    module = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(module)
++    monkeypatch.setattr(sys, "path", sys.path[:])
++    monkeypatch.setattr(module, "load_ifbench_registry", lambda checkout: object())
++    monkeypatch.setattr(module, "grade_ifbench", lambda *args: {"follows": [True]})
++    monkeypatch.setitem(
++        sys.modules,
++        "evaluation_lib",
++        SimpleNamespace(
++            InputExample=SimpleNamespace,
++            test_instruction_following_strict=lambda *args: SimpleNamespace(
++                follow_instruction_list=[True]
++            ),
++        ),
++    )
++    question = {
++        "key": 3,
++        "prompt": "Say hello",
++        "instruction_id_list": ["fixture"],
++        "kwargs": [{}],
++    }
++    answer = {
++        "prompt": "Say hello",
++        "instruction_id_list": ["fixture"],
++        "response": "hello",
++        "follow_instruction_list": [True],
++    }
++    inputs = tmp_path / "data/IFBench_test.jsonl"
++    responses = tmp_path / "eval/eval_results_strict.jsonl"
++    save(inputs, [question])
++    save(responses, [answer])
++    return SimpleNamespace(
++        module=module,
++        root=tmp_path,
++        question=question,
++        answer=answer,
++        inputs=inputs,
++        responses=responses,
++    )
++
++
++def invoke(case, expected, **kwargs):
++    with pytest.raises(SystemExit) as exited:
++        case.module.main(case.root, **kwargs)
++    assert exited.value.code == expected
++
++
++def test_matching_default_files_pass(case, capsys):
++    invoke(case, 0)
++    assert "1 prompts checked: 0 mismatches" in capsys.readouterr().out
++
++
++@pytest.mark.parametrize("missing", ["inputs", "responses"])
++def test_empty_population_does_not_qualify(case, missing, capsys):
++    save(getattr(case, missing), [])
++    invoke(case, 1)
++    captured = capsys.readouterr()
++    assert "0 prompts checked" in captured.out
++    assert "No prompts were checked" in captured.err
++
++
++@pytest.mark.parametrize(
++    "change", [{"prompt": "Different prompt"}, {"instruction_id_list": ["different"]}]
++)
++def test_no_joined_population_does_not_qualify(case, change, capsys):
++    save(case.responses, [{**case.answer, **change}])
++    invoke(case, 1)
++    captured = capsys.readouterr()
++    assert "skipped 1 official rows" in captured.out
++    assert "No prompts were checked" in captured.err
++
++
++def test_subset_paths_are_explicit_and_inputs_stay_unchanged(case, capsys):
++    selected_inputs = case.root / "subset/questions.jsonl"
++    selected_responses = case.root / "subset/responses.jsonl"
++    save(selected_inputs, [case.question])
++    save(selected_responses, [case.answer])
++    save(case.inputs, [])
++    save(case.responses, [])
++    original = {
++        path: path.read_bytes()
++        for path in [selected_inputs, selected_responses, case.inputs, case.responses]
++    }
++    invoke(case, 0, inputs_path=selected_inputs, responses_path=selected_responses)
++    assert "1 prompts checked" in capsys.readouterr().out
++    assert all(path.read_bytes() == payload for path, payload in original.items())
++
++
++def test_actual_grader_disagreement_still_fails(case, monkeypatch, capsys):
++    monkeypatch.setattr(case.module, "grade_ifbench", lambda *args: {"follows": [False]})
++    invoke(case, 1)
++    assert "1 mismatches" in capsys.readouterr().out
++
++
++def test_stale_archived_verdict_is_separate_from_current_parity(case, capsys):
++    save(case.responses, [{**case.answer, "follow_instruction_list": [False]}])
++    invoke(case, 0)
++    assert "official results file on 1 (informational)" in capsys.readouterr().out
++
++
++def test_partially_matched_cohort_reports_its_limited_coverage(case, capsys):
++    save(
++        case.responses,
++        [case.answer, {**case.answer, "prompt": "Archived unmatched variant"}],
++    )
++    invoke(case, 0)
++    output = capsys.readouterr().out
++    assert "1 prompts checked" in output and "skipped 1 official rows" in output
++
++
++@pytest.mark.parametrize("explicit", [False, True])
++def test_cli_accepts_defaults_and_explicit_subset_paths(
++    case, monkeypatch, capsys, explicit
++):
++    from oellm import posttrain_eval
++
++    monkeypatch.setattr(
++        posttrain_eval, "load_ifbench_registry", case.module.load_ifbench_registry
++    )
++    monkeypatch.setattr(posttrain_eval, "grade_ifbench", case.module.grade_ifbench)
++    args = [str(SCRIPT), str(case.root)]
++    if explicit:
++        inputs = case.root / "selected-inputs.jsonl"
++        responses = case.root / "selected-responses.jsonl"
++        save(inputs, [case.question])
++        save(responses, [case.answer])
++        save(case.inputs, [])
++        save(case.responses, [])
++        args += ["--inputs", str(inputs), "--responses", str(responses)]
++    monkeypatch.setattr(sys, "argv", args)
++    with pytest.raises(SystemExit) as exited:
++        runpy.run_path(str(SCRIPT), run_name="__main__")
++    assert exited.value.code == 0
++    assert "1 prompts checked" in capsys.readouterr().out

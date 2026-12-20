@@ -1,0 +1,311 @@
+{
+  "schema_version": 1,
+  "status": "accepted_scoped_local_delivery",
+  "review_date_utc": "2026-12-20",
+  "review_scope": "Independent packaging and retained CPU-evidence audit of the assembled BFCL and IFBench native delivery.",
+  "hub_base_commit": "d7dac9336efbbae2ab2df7fd2c28fef84e35146f",
+  "hub_packaging_status": "Uncommitted integration artifacts audited by exact content hash.",
+  "native_repository": "OpenEuroLLM/oellm-eval",
+  "native_commit": "c0a438a2c0d14a8eb4cf0ecd99d49169a93c4512",
+  "native_tree": "48e9ecdbec295a0ade2e9c98723f388120b51e33",
+  "native_clean_and_unchanged": true,
+  "upstream_base_commit": "70a81d6a023750974c416aab27895b1ff89012ce",
+  "patch_stack_reconstruction": [
+    {
+      "patch": "taskboard.patch",
+      "patch_sha256": "3b89c6c0bafac0f0c95d3a2ccf31bd4b1c428f6b9f983cec57474d0f5eb55e4c",
+      "pin_sha256": "35bfa4405945f5d5007c368271287eb482ffe2c2411eb6732cd0172e371dbe3a",
+      "base_commit": "70a81d6a023750974c416aab27895b1ff89012ce",
+      "base_tree": "825e00d2d8a038d4ce12546911259aa00395b233",
+      "target_commit": "f4efa25c0f89b2f7f21e56ff200d9aeb7759dc79",
+      "target_tree": "d0772ccafe5711c78230e0f831f76db99c79e52b",
+      "changed_file_hashes_verified": 0
+    },
+    {
+      "patch": "retention-timeout.patch",
+      "patch_sha256": "b891527c862ba0be105b7b10aeb004d8971603a6b38cac695bf3445c737b6418",
+      "pin_sha256": "53a255c62ad6ec7477bf6b2e48020185f1a50be8b0fef754fd00fb7cb3d9267e",
+      "base_commit": "f4efa25c0f89b2f7f21e56ff200d9aeb7759dc79",
+      "base_tree": "d0772ccafe5711c78230e0f831f76db99c79e52b",
+      "target_commit": "a9ddeebe5b03e104ace2aa57274496280d614040",
+      "target_tree": "e080b325e5f009a423be6e2e06807d3e0762b627",
+      "changed_file_hashes_verified": 2
+    },
+    {
+      "patch": "resident-weights.patch",
+      "patch_sha256": "96aa81c98dd096c3b95179a5bcae8c7bd70d885fc698ed29cee4f57f3db3d76f",
+      "pin_sha256": "1663480aab069e2f7c24c5dcd71495bb43bdaafc7185f3c6666e5c037ffb0692",
+      "base_commit": "a9ddeebe5b03e104ace2aa57274496280d614040",
+      "base_tree": "e080b325e5f009a423be6e2e06807d3e0762b627",
+      "target_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+      "target_tree": "1e6d9b67e5faa8f7c2e53b3798c795f16916c519",
+      "changed_file_hashes_verified": 14
+    },
+    {
+      "patch": "judgearena.patch",
+      "patch_sha256": "3ccda7c6a4e0d611f1758d89206c248362fc33dafccb0f1042809f8a3f589011",
+      "pin_sha256": "459d9bc38dab7de177f72974fa107409723745284e85bbb73e40c1446e4086b8",
+      "base_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+      "base_tree": "1e6d9b67e5faa8f7c2e53b3798c795f16916c519",
+      "target_commit": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+      "target_tree": "a84aae5b5926d9a37b5ff76de89d5877186cc8f6",
+      "changed_file_hashes_verified": 7
+    },
+    {
+      "patch": "composition-labels.patch",
+      "patch_sha256": "639a4ca64d116d697653f0c59f800865aca35725166e07e7b9774610cfca56bc",
+      "pin_sha256": "2cd94b6903d170261bad095c448bcf720e9ca36e70f8efe568da37b78004193c",
+      "base_commit": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+      "base_tree": "a84aae5b5926d9a37b5ff76de89d5877186cc8f6",
+      "target_commit": "fa0ef516108e89fee7754ee335142691c482cc8f",
+      "target_tree": "3132bc7b9b8ce96bebe6a9b27492db72aac8ca06",
+      "changed_file_hashes_verified": 3
+    },
+    {
+      "patch": "bfcl.patch",
+      "patch_sha256": "3102b0dd3bca975c7898aae868a2ae212ce52d462d7b7f85d2b5dfddf1cc20dc",
+      "pin_sha256": "dff3e3a326e90ee88969e4f161f2f6dfca3b26546b2be1d6a7a522bb57d20d78",
+      "base_commit": "fa0ef516108e89fee7754ee335142691c482cc8f",
+      "base_tree": "3132bc7b9b8ce96bebe6a9b27492db72aac8ca06",
+      "target_commit": "4d30de6a2f8bfb4a3f288f043bd4c85cb40a7bb5",
+      "target_tree": "f971253338f84b7161a8ab832eeb92d3d283faba",
+      "changed_file_hashes_verified": 5
+    },
+    {
+      "patch": "ifbench-parity.patch",
+      "patch_sha256": "695cd8f5d60207adf7d33c6a35d42b9364df8bbf995c06fe5c4c058606bbabb2",
+      "pin_sha256": "3e6a5577c0c65086731600cfd69bac1804605dc9086258d9476c50fdf87d9ab9",
+      "base_commit": "4d30de6a2f8bfb4a3f288f043bd4c85cb40a7bb5",
+      "base_tree": "f971253338f84b7161a8ab832eeb92d3d283faba",
+      "target_commit": "c0a438a2c0d14a8eb4cf0ecd99d49169a93c4512",
+      "target_tree": "48e9ecdbec295a0ade2e9c98723f388120b51e33",
+      "changed_file_hashes_verified": 3
+    }
+  ],
+  "all_seven_patches_reconstruct_exact_final_tree": true,
+  "parent_pin_links_and_per_stage_file_hashes_verified": true,
+  "accepted_source_equivalence": [
+    {
+      "path": "oellm/posttrain_bfcl.py",
+      "accepted_commit": "b37e70391001beb54b740449f65575357ff2d4ad",
+      "sha256": "cd7ca835b35396d90905347abbc7517f7652645f44c05bcb906e2e6b8b958d08"
+    },
+    {
+      "path": "oellm/resources/posttrain-bfcl-source.json",
+      "accepted_commit": "b37e70391001beb54b740449f65575357ff2d4ad",
+      "sha256": "7fb54d827d786bce8f4438758e69d1d2443018ba3836370fb2e6db9fd8f0ef99"
+    },
+    {
+      "path": "tests/test_posttrain_bfcl.py",
+      "accepted_commit": "b37e70391001beb54b740449f65575357ff2d4ad",
+      "sha256": "a23e492b4b612eb54470550d007b8c6d25b3f338c56c11155baa2b2b9fba2042"
+    },
+    {
+      "path": "docs/posttrain-selection.md",
+      "accepted_commit": "b37e70391001beb54b740449f65575357ff2d4ad",
+      "sha256": "a98d8288da24cc5d61c19e3f930e1e765debb79bf7ac874110f2ea58a6d7ff4b"
+    },
+    {
+      "path": "docs/posttrain-bfcl.md",
+      "accepted_commit": "4d30de6a2f8bfb4a3f288f043bd4c85cb40a7bb5",
+      "sha256": "cece5b1106dee3656599599a716ea2b69a65453d6196a5a6fbf83253b1e64d20"
+    },
+    {
+      "path": "docs/posttrain-eval.md",
+      "accepted_commit": "34d71caccd21b82d1491a7b68efc2294e1875020",
+      "sha256": "53deae0d6af2e6bdd6f1c8928be405803eda312c25c9b8cf84e726fcbe8cfb42"
+    },
+    {
+      "path": "scripts/check_ifbench_parity.py",
+      "accepted_commit": "34d71caccd21b82d1491a7b68efc2294e1875020",
+      "sha256": "f2d48dbcb04eefe0c512fa745d09f5e41e7e3c0e89bd29043241474d28739b80"
+    },
+    {
+      "path": "tests/test_ifbench_parity_cli.py",
+      "accepted_commit": "34d71caccd21b82d1491a7b68efc2294e1875020",
+      "sha256": "a371711d080c5467483fe925b2b63d18b76ff65c3a87ab74f20e30c4076b33fd"
+    }
+  ],
+  "accepted_review_ledgers_copied_exactly": true,
+  "retained_test_evidence": {
+    "native_commit": "c0a438a2c0d14a8eb4cf0ecd99d49169a93c4512",
+    "passed": 180,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "warnings": 8067,
+    "scope": "56 BFCL controls, 11 IFBench helper controls and 113 adjacent selection/composition/model controls.",
+    "networkless": true,
+    "source_and_runtime_read_only": true,
+    "reviewer_reran_tests": false,
+    "coverage_database_independently_read_and_report_regenerated": true,
+    "coverage_regeneration_exactly_matches_retained_report": true,
+    "coverage": {
+      "oellm/posttrain_bfcl.py": {
+        "statements": 308,
+        "branches": 46,
+        "percent": 100
+      },
+      "scripts/check_ifbench_parity.py": {
+        "statements": 44,
+        "branches": 14,
+        "percent": 100
+      },
+      "total_statements": 352,
+      "total_branches": 60,
+      "percent": 100,
+      "excluded_lines": 0,
+      "explicit_source_coverage_exclusions": 0
+    },
+    "limitations": [
+      "Focused native tests are not a full repository or whole-Hub CPU qualification.",
+      "Combined IFBench unit controls use scoring doubles; the separate accepted official-scorer evidence remains pinned to its original execution and unchanged helper bytes.",
+      "BFCL HTTP/model responses are synthetic; retained real source preparation is separate."
+    ]
+  },
+  "documentation": {
+    "document_hashes": {
+      "integrations/oellm-eval/BFCL.md": {
+        "sha256": "2d7c52974d7292a9506bf68541248c50233a96da774eab28c424fc93f425fe8b",
+        "bytes": 1089
+      },
+      "integrations/oellm-eval/IFBENCH_PARITY.md": {
+        "sha256": "18792ad6d08c15cf0f9b895abacdccd3dbc835be73dc6c78ad2536a9b0c154b8",
+        "bytes": 711
+      },
+      "integrations/oellm-eval/README.md": {
+        "sha256": "e0fd3057adf21b673fb32ae571f1a880a8268079c71656a037ed040f35f555a1",
+        "bytes": 4124
+      },
+      "docs/TASKBOARD_EVALUATION.md": {
+        "sha256": "543306c0b7f07c3514e71dc4a04000d763bb4250f30d90b5169522329d4bb97b",
+        "bytes": 12282
+      },
+      "docs/UPSTREAM_GAPS.md": {
+        "sha256": "f8eda8184cae4b243ee8a34c32be89ae0ad11a7540fb6fa9a13ce3de98f58d47",
+        "bytes": 50923
+      },
+      "docs/PROGRESS.md": {
+        "sha256": "2575e879465fe4cecae5d78c3dcf37e06c25ae94152f9cf1cf531062d86839e8",
+        "bytes": 99794
+      }
+    },
+    "local_links_checked": 305,
+    "missing_local_link_targets": [],
+    "top_level_readme_unchanged": true,
+    "gap_wording_needs_update": true
+  },
+  "audited_hub_pin_patch_hashes": {
+    "integrations/oellm-eval/upstream.json": "35bfa4405945f5d5007c368271287eb482ffe2c2411eb6732cd0172e371dbe3a",
+    "integrations/oellm-eval/RETENTION_TIMEOUT_PIN.json": "53a255c62ad6ec7477bf6b2e48020185f1a50be8b0fef754fd00fb7cb3d9267e",
+    "integrations/oellm-eval/RESIDENT_WEIGHTS_PIN.json": "1663480aab069e2f7c24c5dcd71495bb43bdaafc7185f3c6666e5c037ffb0692",
+    "integrations/oellm-eval/JUDGEARENA_PIN.json": "459d9bc38dab7de177f72974fa107409723745284e85bbb73e40c1446e4086b8",
+    "integrations/oellm-eval/COMPOSITION_PIN.json": "2cd94b6903d170261bad095c448bcf720e9ca36e70f8efe568da37b78004193c",
+    "integrations/oellm-eval/BFCL_PIN.json": "dff3e3a326e90ee88969e4f161f2f6dfca3b26546b2be1d6a7a522bb57d20d78",
+    "integrations/oellm-eval/IFBENCH_PARITY_PIN.json": "3e6a5577c0c65086731600cfd69bac1804605dc9086258d9476c50fdf87d9ab9",
+    "integrations/oellm-eval/taskboard.patch": "3b89c6c0bafac0f0c95d3a2ccf31bd4b1c428f6b9f983cec57474d0f5eb55e4c",
+    "integrations/oellm-eval/retention-timeout.patch": "b891527c862ba0be105b7b10aeb004d8971603a6b38cac695bf3445c737b6418",
+    "integrations/oellm-eval/resident-weights.patch": "96aa81c98dd096c3b95179a5bcae8c7bd70d885fc698ed29cee4f57f3db3d76f",
+    "integrations/oellm-eval/judgearena.patch": "3ccda7c6a4e0d611f1758d89206c248362fc33dafccb0f1042809f8a3f589011",
+    "integrations/oellm-eval/composition-labels.patch": "639a4ca64d116d697653f0c59f800865aca35725166e07e7b9774610cfca56bc",
+    "integrations/oellm-eval/bfcl.patch": "3102b0dd3bca975c7898aae868a2ae212ce52d462d7b7f85d2b5dfddf1cc20dc",
+    "integrations/oellm-eval/ifbench-parity.patch": "695cd8f5d60207adf7d33c6a35d42b9364df8bbf995c06fe5c4c058606bbabb2"
+  },
+  "findings": {
+    "blocking": [],
+    "metadata_or_document_link_problems": [],
+    "minor_wording": [
+      {
+        "file": "docs/UPSTREAM_GAPS.md",
+        "observation": "The paragraph after EV-23 still says the earlier route-discovery audit pins these three findings.",
+        "suggestion": "Name its original EV-20 through EV-22 coverage explicitly.",
+        "status": "Sent to parent for optional correction."
+      }
+    ]
+  },
+  "evidence_hashes": {
+    "independent_audit_runner": {
+      "sha256": "9821b61e157b1cb427bf6924b4e21a15061e46790c9703a1297f0cf4cd9fe7c7",
+      "bytes": 12306
+    },
+    "independent_patch_reconstruction": {
+      "sha256": "9865c7597ec903dd38b8751ec3eb69d7c69acec8e51d2005ff9e7265e31ae078",
+      "bytes": 3843
+    },
+    "accepted_file_equivalence": {
+      "sha256": "4e4615b27922df2abcbd0b41e65f5fb50e50f1295aaa6cc518d0a1c03f1c1abd",
+      "bytes": 1614
+    },
+    "retained_test_evidence_audit": {
+      "sha256": "4458da5bc65bab74479c77c942a239a9f3bfc58fce95c1c17f7d87ed20a9381b",
+      "bytes": 1055
+    },
+    "coverage_regeneration_receipt": {
+      "sha256": "9da03beaff2001f9160c7a0ca83c1b53ba67fbd3fc8f541abad19f3f0ffa2617",
+      "bytes": 1315
+    },
+    "coverage_regenerated": {
+      "sha256": "9f4e2e8d84c09d6dbb884f40d2a8cdb46d3f0e141d6327f5407217b0e39577d4",
+      "bytes": 80774
+    },
+    "documentation_audit": {
+      "sha256": "bde40cf52eb2417ad3aa7d68281182162e17d6f3454b02439ed8d670029a9086",
+      "bytes": 1068
+    },
+    "retained_test_receipt": {
+      "sha256": "0020fbb87cef69e74e25b3288dc0bbe7dc05a96e78e8e9ab72de544485274049",
+      "bytes": 1912
+    },
+    "retained_test_stdout": {
+      "sha256": "3e8b62c61e43f9bc9b661b2ab4df0acdc8b54798581eab83e1502ec85e8da98e",
+      "bytes": 9822
+    },
+    "retained_test_stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "retained_test_runner": {
+      "sha256": "2e32177c190e8eee72493a9715567f20e53a4414b3a5f1b2a50c32c3eccb6347",
+      "bytes": 2316
+    },
+    "retained_coverage_database": {
+      "sha256": "3351ec4f13946cdef5010f11617de102f204cf699aa82dccebd315138eb281a4",
+      "bytes": 86016
+    },
+    "retained_coverage_json": {
+      "sha256": "25a8b872204e99df231c66410726b7839692d2db50c3b08a5ef74bd3befc7d26",
+      "bytes": 80774
+    },
+    "author_patch_reconstruction": {
+      "sha256": "ebb871e2335cdaf1cd8ce0cb7766cc22ee925df56b46fdeb2b10c51798b3647b",
+      "bytes": 1416
+    },
+    "accepted_bfcl_review": {
+      "sha256": "231cfca95c93817d9fa3c4961078bdac46987be1fb030628976e1315cd0671de",
+      "bytes": 18100
+    },
+    "accepted_ifbench_review": {
+      "sha256": "ea4bee1b8088fcaec48494046e92f73eda063c30ed2d680f789cdd704726631d",
+      "bytes": 15929
+    }
+  },
+  "qualification": {
+    "real_bfcl_model_inference": false,
+    "full_ifbench": false,
+    "gpu": false,
+    "site": false,
+    "whole_hub": false,
+    "release": false
+  },
+  "reviewer_actions": {
+    "source_edits": false,
+    "primary_edits": false,
+    "model_calls": false,
+    "site_access": false,
+    "ssh": false,
+    "tests_rerun": false,
+    "publication": false,
+    "upstream_push": false
+  },
+  "next_action": "Parent may integrate this exact native source and the audited packaging evidence, retaining all bounded and synthetic qualification limits."
+}

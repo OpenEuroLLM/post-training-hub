@@ -1,0 +1,5 @@
+# Native BFCL Python subset
+
+Use this optional local integration for a diagnostic tool-calling screen across BFCL's five non-live Python categories against an OpenAI-compatible endpoint. It does not cover full `non_live`, multi-turn, or Java/JavaScript (Java and JavaScript requests are rejected). Because model identity remains endpoint-declared, this route is diagnostic only and provides no runtime, model, or release qualification.
+
+`bfcl.patch` remains local and unpushed upstream; apply it after `composition-labels.patch` on top of the chain in [`JUDGEARENA.md`](JUDGEARENA.md) (`taskboard.patch`, `retention-timeout.patch`, `resident-weights.patch`, `judgearena.patch`), with exact pins in [`BFCL_PIN.json`](BFCL_PIN.json). Once applied, use `docs/posttrain-bfcl.md` in your patched `oellm-eval` checkout for the full workflow. Preparation has passed on retained source windows, while HTTP, native-handler, and per-item-grader checks remain synthetic with no real model inference run yet—see the [review ledger](../../docs/reviews/bfcl-native-adapter-20261220.json) for details.

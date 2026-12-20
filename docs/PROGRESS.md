@@ -10,6 +10,20 @@ Hub CPU candidate `53658e7` (**5,024 tests passed**, with 100% statement and bra
 
 ## Earlier milestones
 
+**2026-12-20 — Native tool-use route and IFBench parity correction.** The optional
+[BFCL Python route](../integrations/oellm-eval/BFCL.md) now prepares retained question
+sets, runs the native tool handler, and exports scores offline. Preparation passed
+on real source windows; handler/grader tests use synthetic HTTP responses, and real
+model inference remains unqualified ([review](reviews/bfcl-native-adapter-20261220.json)).
+The [IFBench helper](../integrations/oellm-eval/IFBENCH_PARITY.md) now rejects zero-work
+parity checks and accepts explicit subset files. Eight retained rows agree with the
+official scorer across two instruction types; wider coverage remains pending
+([review](reviews/ifbench-native-parity-20261220.json)). The combined native delivery
+passed 180 focused CPU tests with full coverage of its two changed modules; the
+[independent delivery audit](reviews/eval-tools-parity-delivery-review-20261220.json)
+verified patch reconstruction and retained test evidence. This is separate from
+whole-Hub and site qualification. LUMI remains paused.
+
 **2026-12-20 — Native chat exports and composition.** Optional local `oellm-eval` patches (native-owned, unpushed upstream; [`JUDGEARENA.md`](../integrations/oellm-eval/JUDGEARENA.md)) add an offline saved-chat reader for ordinary m-ArenaHard v2 artifacts (no generation or judging) and `--name`/`--family` overrides combining original retained exports without reruns or regrading. Retained TensorWave cross-route composition completed and passed independent review with qualification flags `false`; the original failed attempt remains retained. Linked ledgers ([adapter](reviews/judgearena-native-adapter-20261220.json), [composition](reviews/eval-composition-labels-20261220.json), [delivery](reviews/eval-native-delivery-20261220.json), [screen](reviews/tensorwave-native-screen-20261220.json)) record exact producer pins and CPU test/coverage counts. CPU checks do not qualify GPU runtime, real generation, remote judging, or full-matrix/release policy; **LUMI remains paused.**
 
 **2026-12-20 — Bounded TensorWave native evaluation screen and composition.** Five native `oellm-eval` routes—AIME 2025, PolyMath, MMLU-ProX-Lite, M-IFEval, and Multi-IF—completed real-GPU generation on TensorWave and isolated CPU grading locally against the retained Prelude 9B seven-update RL export (`hub 53658e7`, `oellm-eval cdcee0b`; [ledger](reviews/tensorwave-native-screen-20261220.json)). The screen ran native public CLIs under a private test launcher rather than a new Hub CLI command, leaving previously shipped `./hub prime-rl postrun` unchanged. All tiny development populations finished with zero infrastructure losses and retained length-limited outputs, the TensorWave allocation was released, and LUMI remained paused. The first composition attempt rejected route-specific candidate names; inspection also found differing `family` metadata. A fresh CPU composition at `c9ff8b5` now combines all seven benchmark entries using explicit shared labels, retaining original metadata, scores, populations and model evidence. Independent review passed 47 checks; the failed attempt remains retained. This screen validates bounded end-to-end route execution only and is not a quality comparison, resident-weight check, or release qualification.

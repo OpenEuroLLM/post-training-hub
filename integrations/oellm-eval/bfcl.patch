@@ -1,0 +1,1782 @@
+diff --git a/docs/posttrain-bfcl.md b/docs/posttrain-bfcl.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..c9c7afd117349d91b0ed8d74cb26514e4a1a2c0a
+--- /dev/null
++++ b/docs/posttrain-bfcl.md
+@@ -0,0 +1,121 @@
++# Evaluate a retained BFCL Python subset
++
++This evaluator runs BFCL's native OpenAI-compatible handler and per-item graders over five non-live Python categories: `simple_python`, `multiple`, `parallel`, `parallel_multiple`, and `irrelevance`.
++
++**Scope and current status:**
++- This is a five-category Python subset—not full non-live BFCL (no Java or JavaScript) and not multi-turn. No tool functions execute.
++- Validation so far has exercised synthetic HTTP fixtures against the real native grader; no real model checkpoint has been measured yet.
++- The workflow expects a pinned native environment and explicit JSON configuration files across three steps: **prepare** a question set once, **run** each candidate against an endpoint, and **export** scores offline.
++
++## Prerequisites
++
++Use an isolated Python environment with `oellm-eval` and the native `bfcl_eval` package pinned to `ShishirPatil/gorilla` revision `6ea57973c7a6097fd7c5915698c54c17c5b1b6c8` (a checkout on `PYTHONPATH` works).
++
++- The adapter verifies every native Python source file against the pinned revision.
++- Native import-time output directories are redirected to private temporary storage automatically, so an installed source tree can be read-only.
++- This setup covers only the native handler and grader imports—not BFCL's full CLI, optional backends, or serving stack.
++
++## 1. Prepare a pinned question subset
++
++Supply retained JSONL files (or JSON arrays with `"format": "json"`) of native questions and gold answers:
++
++- **Questions:** keep original `id`, `question`, and `function` fields.
++- **Gold:** keep `id` and `ground_truth`. (`irrelevance` has no gold file.)
++- **ID rules:** questions and gold join by exact `id`. Reordered rows are fine, but missing, duplicate, or non-standard IDs are rejected. IDs must match `<category>_<ASCII decimal index>` so they stay on the expected native execution path.
++
++Create `prepare.json`, adding one entry under `sources` per category:
++
++```json
++{
++  "schema_version": 1,
++  "simulation": false,
++  "seed": 464,
++  "per_category": 20,
++  "sources": [
++    {
++      "category": "simple_python",
++      "repository": "ShishirPatil/gorilla",
++      "revision": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
++      "questions": {
++        "path": "/retained/simple_python-questions.jsonl",
++        "sha256": "<bare 64-character SHA256>",
++        "format": "jsonl"
++      },
++      "gold": {
++        "path": "/retained/simple_python-gold.jsonl",
++        "sha256": "<bare 64-character SHA256>",
++        "format": "jsonl"
++      }
++    }
++  ]
++}
++```
++
++Run preparation to create a new output directory:
++
++```sh
++python -m oellm.posttrain_bfcl prepare prepare.json --output prepared-bfcl
++```
++
++Sampling is deterministic within the files you provide. The command prints `prepared_sha256`; reuse the same prepared directory and hash for every candidate you want to compare.
++
++## 2. Run a candidate against your endpoint
++
++Create `case.json` using the immutable checkpoint identity from your experiment and the `prepared_sha256` printed above:
++
++```json
++{
++  "schema_version": 1,
++  "simulation": false,
++  "candidate": "prelude-checkpoint-7",
++  "family": "prelude",
++  "round_id": "tool-round-01",
++  "model": "prelude-checkpoint-7",
++  "model_evidence": {
++    "kind": "endpoint_declared",
++    "format": "hf",
++    "identity": "sha256:<64-character checkpoint identity>"
++  },
++  "prepared": "/retained/prepared-bfcl",
++  "prepared_sha256": "<hash printed by prepare>",
++  "endpoint": "http://your-serving-endpoint:8000/v1",
++  "api_key_env": "OPENAI_API_KEY",
++  "temperature": 0,
++  "timeout_seconds": 120
++}
++```
++
++Operational rules to know before launching:
++- **Credentials:** Put the endpoint API key in the environment variable named by `api_key_env`, never in `case.json`. Authentication headers are not recorded.
++- **Model identity:** `model_evidence` remains `endpoint_declared`; the adapter cannot prove what weights are resident behind the endpoint. The `model` alias is decoupled from BFCL's internal grading registry, so aliases with slashes or underscores work alongside dotted tool names.
++- **Generation controls:** Only `temperature` is supported by the pinned native handler. Extra adapter controls (such as seed, output budget, or top-p) are rejected rather than silently ignored. Server context length, output limits, chat templates, and tool parsers remain outside this adapter's control.
++- **Timeouts and retries:** `timeout_seconds` applies per HTTP operation; enforce overall run walltime externally. Each request makes one attempt at the native layer and one at the SDK layer—there are no hidden retries.
++
++Run the evaluation into a fresh attempt directory:
++
++```sh
++python -m oellm.posttrain_bfcl run case.json --output bfcl-attempt
++```
++
++`--output` must be a new path so earlier attempts and failure artifacts are preserved. The attempt directory retains the prepared inputs, `case.json`, raw HTTP bodies, native results, failure records, and a completion receipt.
++
++## 3. Export scores offline
++
++Exporting replays the retained HTTP responses through the native handler and official per-item grader without contacting the endpoint:
++
++```sh
++python -m oellm.posttrain_bfcl export bfcl-attempt --output bfcl-scores.json
++```
++
++- `--output` must be a new file; keep the attempt directory and any earlier exports.
++- Attempt directories are self-contained and can be moved to another machine before exporting.
++- Exports record both the original generation producer identity and the current exporter identity. If a supported exporter or reader change lands, you can produce a fresh export from the retained attempt without re-running the GPU job, while keeping exports from different scoring versions distinct. Modified raw data or native BFCL source files are rejected.
++
++## Reading results and known limits
++
++Scores and category groups use the selection/composition schema under `bfcl_non_live_python`. Keep these behaviors in mind when comparing candidates:
++
++- **Transport failures stay incomplete:** Timeouts, HTTP 429/503 responses, and other transport errors leave an incomplete, unreportable result rather than turning into zero scores or dropping questions from the planned set.
++- **Native grader is authoritative:** Malformed JSON inside tool arguments is passed straight to the native grader, and upstream behavior is preserved—for example, in `irrelevance`, a native decode failure can still count as a correct no-call answer.
++- **Truncation is separate from correctness:** Finish reasons and endpoint-reported usage are preserved as evidence. A `length` finish is tracked separately from AST correctness; a successful HTTP response does not guarantee an untruncated answer.
++- **Diagnostic policy only:** `runtime_qualified`, `runtime_model_verified`, and `release_eligible` remain `false`. Because this covers five Python categories, leaves serving templates and tool parsers unverified, and has not yet been validated against real model checkpoints, use an explicitly diagnostic selection policy.
+diff --git a/docs/posttrain-selection.md b/docs/posttrain-selection.md
+index 6651aca1b2fd5698d6ce9df1ebd82ddaddc6dcdf..bf8bf7e079c7d2f46d2621fdfe7c0b5e80b7e168 100644
+--- a/docs/posttrain-selection.md
++++ b/docs/posttrain-selection.md
+@@ -79,6 +79,8 @@ identities are unchanged by label choices; failed results remain failed.
+ 
+ For completed ordinary m-ArenaHard runs, use the [JudgeArena artifact export](posttrain-judgearena.md). It requires both answer orders and retains native scoring semantics.
+ 
++For native tool-call requests and official per-item grading, use the [BFCL Python subset route](posttrain-bfcl.md). Java/JavaScript and serving-template qualification remain separate work.
++
+ ## Compare retained scores
+ 
+ ```sh
+diff --git a/oellm/posttrain_bfcl.py b/oellm/posttrain_bfcl.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..b73b9946e098ea33833ab16959d9c2f4b3367e63
+--- /dev/null
++++ b/oellm/posttrain_bfcl.py
+@@ -0,0 +1,840 @@
++"""Run retained BFCL Python tool subsets with the official handler and graders.
++
++Preparation joins prompt/gold IDs before sampling. Export replays only retained
++HTTP bodies locally, then invokes native per-item grading; it never calls a model.
++"""
++
++import argparse
++import copy
++import hashlib
++import importlib.metadata
++import importlib.util
++import json
++import math
++import os
++import sys
++import tempfile
++from contextlib import contextmanager
++from pathlib import Path
++from types import SimpleNamespace
++from urllib.parse import urlsplit
++
++from oellm import posttrain_model
++from oellm.posttrain_io import sha
++from oellm.posttrain_selection import identity, need
++
++SOURCE = Path(__file__).with_name("resources") / "posttrain-bfcl-source.json"
++CATEGORIES = {"simple_python", "multiple", "parallel", "parallel_multiple", "irrelevance"}
++BENCHMARK = "bfcl_non_live_python"
++REGISTRY = "oellm-bfcl-openai-tools-v1"
++_NATIVE_SCRATCH = None
++
++
++def read(path):
++    return json.loads(Path(path).read_text(encoding="utf-8"))
++
++
++def write(path, value):
++    with Path(path).open("x", encoding="utf-8") as stream:
++        stream.write(
++            json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
++        )
++
++
++def write_jsonl(path, rows):
++    with Path(path).open("x", encoding="utf-8") as stream:
++        for row in rows:
++            stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
++
++
++def verified(path, expected):
++    raw = Path(path).read_bytes()
++    need(
++        hashlib.sha256(raw).hexdigest() == expected,
++        "Retained bytes changed: " + str(path),
++    )
++    return raw
++
++
++def native():
++    global _NATIVE_SCRATCH
++    spec = importlib.util.find_spec("bfcl_eval")
++    need(
++        spec is not None and spec.origin,
++        "Make the pinned native bfcl_eval package available",
++    )
++    root, source = Path(spec.origin).parent, read(SOURCE)
++    files = {p.relative_to(root).as_posix(): p for p in root.rglob("*.py")}
++    need(
++        files.keys() == source["files"].keys(),
++        "Unsupported native BFCL Python source population",
++    )
++    for name, path in files.items():
++        need(
++            sha(path) == source["files"][name], "Unsupported native BFCL source: " + name
++        )
++    if _NATIVE_SCRATCH is None:
++        _NATIVE_SCRATCH = tempfile.TemporaryDirectory(prefix="oellm-bfcl-")
++    previous = os.environ.get("BFCL_PROJECT_ROOT")
++    os.environ["BFCL_PROJECT_ROOT"] = _NATIVE_SCRATCH.name
++    try:
++        from bfcl_eval.constants.enums import Language, ReturnFormat
++        from bfcl_eval.constants.model_config import MODEL_CONFIG_MAPPING, ModelConfig
++        from bfcl_eval.eval_checker.eval_runner import (
++            _evaluate_single_ast_entry,
++            _evaluate_single_relevance_entry,
++        )
++        from bfcl_eval.model_handler.api_inference.openai_completion import (
++            OpenAICompletionsHandler,
++        )
++    finally:
++        if previous is None:
++            os.environ.pop("BFCL_PROJECT_ROOT", None)
++        else:
++            os.environ["BFCL_PROJECT_ROOT"] = previous
++
++    return SimpleNamespace(
++        source=source,
++        Language=Language,
++        ReturnFormat=ReturnFormat,
++        mapping=MODEL_CONFIG_MAPPING,
++        ModelConfig=ModelConfig,
++        Handler=OpenAICompletionsHandler,
++        ast=_evaluate_single_ast_entry,
++        relevance=_evaluate_single_relevance_entry,
++    )
++
++
++def producer_identity():
++    return {
++        "adapter_sha256": sha(Path(__file__)),
++        "python": {"version": sys.version, "executable_sha256": sha(sys.executable)},
++        "packages": {
++            d.metadata["Name"]: d.version
++            for d in sorted(
++                importlib.metadata.distributions(), key=lambda d: d.metadata["Name"]
++            )
++        },
++    }
++
++
++def indexed(rows, category):
++    result = {}
++    for row in rows:
++        key = row.get("id")
++        need(
++            isinstance(key, str)
++            and key.rpartition("_")[0] == category
++            and key.rpartition("_")[2]
++            and all(char in "0123456789" for char in key.rpartition("_")[2]),
++            "Native IDs must name the category and an ASCII decimal index; ID variants are unsupported",
++        )
++        need(key not in result, "Duplicate native ID: " + key)
++        result[key] = row
++    need(result, "Empty source window")
++    return result
++
++
++def item_valid(item):
++    category, question = item["category"], item["question"]
++    need(category in CATEGORIES, "Only the five non-live Python categories are supported")
++    indexed([question], category)
++    need(item["id"] == question["id"], "Prepared question ID differs")
++    messages = question["question"]
++    need(
++        isinstance(messages, list)
++        and len(messages) == 1
++        and isinstance(messages[0], list)
++        and messages[0],
++        "Only retained single-turn message lists are supported; no tool functions execute",
++    )
++    need(
++        all(
++            isinstance(m, dict)
++            and m.get("role") in {"system", "user", "assistant"}
++            and isinstance(m.get("content"), str)
++            for m in messages[0]
++        ),
++        "Unsupported native message shape",
++    )
++    functions = question["function"]
++    need(
++        isinstance(functions, list)
++        and functions
++        and all(
++            isinstance(f, dict)
++            and isinstance(f.get("name"), str)
++            and f["name"]
++            and isinstance(f.get("parameters"), dict)
++            for f in functions
++        ),
++        "Invalid native function descriptions",
++    )
++    names = [f["name"] for f in functions]
++    need(len(names) == len(set(names)), "Duplicate function names")
++    if category == "irrelevance":
++        need(item["gold"] is None, "Native irrelevance has no gold-answer file")
++    else:
++        gold = item["gold"]
++        need(
++            isinstance(gold, dict) and gold.get("id") == item["id"],
++            "Prompt/gold IDs differ; positional pairing is unsupported",
++        )
++        need(
++            isinstance(gold.get("ground_truth"), list) and gold["ground_truth"],
++            "Missing native ground truth",
++        )
++    return item
++
++
++def prepare(request, output):
++    source = read(SOURCE)
++    need(
++        request["schema_version"] == 1 and type(request["simulation"]) is bool,
++        "Declare schema and simulation",
++    )
++    seed, count = request["seed"], request["per_category"]
++    need(
++        type(seed) is int and type(count) is int and count > 0,
++        "Declare an integer seed and positive per_category subset",
++    )
++    need(
++        isinstance(request["sources"], list) and request["sources"],
++        "Supply retained source windows",
++    )
++    selected, categories, windows = [], set(), []
++    for entry in request["sources"]:
++        category = entry["category"]
++        need(
++            category in CATEGORIES and category not in categories,
++            "Unsupported or repeated category",
++        )
++        categories.add(category)
++        need(
++            entry["repository"] == source["repository"]
++            and entry["revision"] == source["commit"],
++            "Source revision differs from pinned native BFCL",
++        )
++        tables = {}
++        for name in ["questions"] if category == "irrelevance" else ["questions", "gold"]:
++            ref = entry[name]
++            raw = verified(ref["path"], ref["sha256"])
++            need(
++                ref.get("format", "jsonl") in {"json", "jsonl"},
++                "Use JSON arrays or JSONL native rows",
++            )
++            rows = (
++                json.loads(raw)
++                if ref.get("format") == "json"
++                else [json.loads(line) for line in raw.splitlines() if line.strip()]
++            )
++            need(isinstance(rows, list), "Native source must contain rows")
++            tables[name] = indexed(rows, category)
++        questions = tables["questions"]
++        if category == "irrelevance":
++            need(entry.get("gold") is None, "Native irrelevance has no gold-answer file")
++        else:
++            need(
++                questions.keys() == tables["gold"].keys(),
++                "Prompt/gold ID populations differ; positional pairing is unsupported",
++            )
++        rows = [
++            item_valid(
++                {
++                    "id": key,
++                    "category": category,
++                    "question": question,
++                    "gold": None if category == "irrelevance" else tables["gold"][key],
++                }
++            )
++            for key, question in questions.items()
++        ]
++        need(count <= len(rows), "Requested subset exceeds the retained category window")
++        chosen = sorted(rows, key=lambda row: identity([seed, row["id"]]))[:count]
++        selected.extend(chosen)
++        windows.append(
++            {
++                "category": category,
++                "observed": len(rows),
++                "selected": len(chosen),
++                "input": copy.deepcopy(entry),
++            }
++        )
++    selected.sort(key=lambda row: row["id"])
++    root = Path(output)
++    root.mkdir(parents=True, exist_ok=False)
++    write_jsonl(root / "problems.jsonl", selected)
++    manifest = {
++        "schema_version": 1,
++        "simulation": request["simulation"],
++        "native_source": source,
++        "categories": sorted(categories),
++        "windows": windows,
++        "selection": {
++            "seed": seed,
++            "per_category": count,
++            "method": "sha256-rank-within-retained-category-window",
++        },
++        "problems_sha256": sha(root / "problems.jsonl"),
++        "item_hashes": {row["id"]: identity(row) for row in selected},
++        "scope": "development Python subset; not the complete BFCL non-live benchmark",
++    }
++    write(root / "manifest.json", manifest)
++    return manifest
++
++
++def prepared_rows(manifest, raw, simulation):
++    need(
++        manifest["schema_version"] == 1 and manifest["simulation"] is simulation,
++        "Prepared subset schema/simulation differs",
++    )
++    need(
++        manifest["native_source"] == read(SOURCE),
++        "Prepared subset names a different native source",
++    )
++    need(
++        hashlib.sha256(raw).hexdigest() == manifest["problems_sha256"],
++        "Retained problems differ from preparation",
++    )
++    rows = [item_valid(json.loads(line)) for line in raw.splitlines() if line.strip()]
++    ids = [row["id"] for row in rows]
++    need(ids and len(ids) == len(set(ids)), "Duplicate/empty prepared population")
++    need(
++        {row["id"]: identity(row) for row in rows} == manifest["item_hashes"],
++        "Prepared contents differ from planned IDs and hashes",
++    )
++    need(
++        sorted({row["category"] for row in rows}) == manifest["categories"],
++        "Prepared category population changed",
++    )
++    return manifest, rows
++
++
++def prepared(case):
++    root = Path(case["prepared"])
++    manifest = json.loads(verified(root / "manifest.json", case["prepared_sha256"]))
++    return prepared_rows(
++        manifest, (root / "problems.jsonl").read_bytes(), case["simulation"]
++    )
++
++
++def validate_case(case):
++    allowed = {
++        "schema_version",
++        "simulation",
++        "candidate",
++        "family",
++        "round_id",
++        "model",
++        "model_evidence",
++        "prepared",
++        "prepared_sha256",
++        "endpoint",
++        "api_key_env",
++        "temperature",
++        "timeout_seconds",
++    }
++    need(
++        set(case) <= allowed,
++        "Unsupported BFCL case fields; the native handler exposes only temperature generation control",
++    )
++    need(
++        case["schema_version"] == 1 and type(case["simulation"]) is bool,
++        "Declare schema and simulation",
++    )
++    for name in ["candidate", "round_id", "model", "endpoint", "api_key_env"]:
++        need(isinstance(case[name], str) and case[name].strip(), "Missing " + name)
++    url = urlsplit(case["endpoint"])
++    need(
++        url.scheme in {"http", "https"}
++        and url.netloc
++        and not url.username
++        and not url.password
++        and not url.query
++        and not url.fragment,
++        "Use an explicit endpoint without credentials, query or fragment",
++    )
++    for name in ["temperature", "timeout_seconds"]:
++        value = case[name]
++        need(
++            type(value) in {int, float}
++            and math.isfinite(value)
++            and (value >= 0 if name == "temperature" else value > 0),
++            "Invalid " + name,
++        )
++    need(
++        case["model_evidence"].get("kind") in {"endpoint_declared", "synthetic_declared"},
++        "An endpoint run requires endpoint_declared or synthetic_declared model evidence; local inventory does not identify served weights",
++    )
++    posttrain_model.validate(case["model_evidence"], simulation=case["simulation"])
++
++
++@contextmanager
++def handler(api, case, *, transport=None):
++    import httpx
++    from tenacity import stop_after_attempt
++
++    exchanges = []
++    key = os.environ.get(case["api_key_env"])
++    need(
++        transport is not None or key,
++        "Missing API credential environment variable: " + case["api_key_env"],
++    )
++
++    def request_hook(request):
++        exchanges.append(
++            {
++                "request": {
++                    "method": request.method,
++                    "url": str(request.url),
++                    "body": json.loads(request.content),
++                },
++                "response": None,
++            }
++        )
++
++    def response_hook(response):
++        response.read()
++        exchanges[-1]["response"] = {
++            "status": response.status_code,
++            "body": response.text,
++        }
++
++    # Offline artifact replay and explicit test transports never use credentials.
++
++    class EndpointHandler(api.Handler):
++        generate_with_backoff = api.Handler.generate_with_backoff.retry_with(
++            stop=stop_after_attempt(1), reraise=True
++        )
++
++        def _build_client_kwargs(self):
++            return {
++                "base_url": case["endpoint"],
++                "api_key": key if transport is None else "offline-fixture",
++                "timeout": case["timeout_seconds"],
++                "max_retries": 0,
++                "http_client": client,
++            }
++
++    config = api.ModelConfig(
++        model_name=REGISTRY,
++        display_name=REGISTRY,
++        url="",
++        org="oellm",
++        license="declared",
++        model_handler=api.Handler,
++        underscore_to_dot=True,
++    )
++    need(
++        api.mapping.setdefault(REGISTRY, config) == config,
++        "Reserved native BFCL registry entry has different semantics",
++    )
++    client = httpx.Client(
++        transport=transport,
++        timeout=case["timeout_seconds"],
++        event_hooks={"request": [request_hook], "response": [response_hook]},
++    )
++    model = None
++    try:
++        model = EndpointHandler(case["model"], case["temperature"], REGISTRY, True)
++        yield model, exchanges, REGISTRY
++    finally:
++        if model is not None:
++            model.client.close()
++        client.close()
++
++
++def response_metadata(exchanges, model):
++    need(
++        len(exchanges) == 1 and exchanges[0]["response"] is not None,
++        "Expected exactly one completed native request",
++    )
++    response = exchanges[0]["response"]
++    need(response["status"] == 200, "Native HTTP request failed")
++    body = json.loads(response["body"])
++    need(
++        body.get("object") == "chat.completion"
++        and body.get("model") == model
++        and isinstance(body.get("id"), str)
++        and body["id"],
++        "Response model alias, object or ID differs",
++    )
++    choices = body.get("choices")
++    need(
++        isinstance(choices, list) and len(choices) == 1 and choices[0].get("index") == 0,
++        "Expected one native completion choice",
++    )
++    choice = choices[0]
++    need(
++        choice.get("finish_reason") in {"stop", "tool_calls", "length", "content_filter"},
++        "Missing/unsupported finish reason",
++    )
++    need(choice["message"].get("role") == "assistant", "Invalid response message role")
++    calls = choice["message"].get("tool_calls")
++    if calls:
++        need(
++            isinstance(calls, list)
++            and calls
++            and all(
++                isinstance(call, dict)
++                and isinstance(call.get("id"), str)
++                and call["id"]
++                and call.get("type") == "function"
++                and isinstance(call.get("function"), dict)
++                and isinstance(call["function"].get("name"), str)
++                and call["function"]["name"]
++                and isinstance(call["function"].get("arguments"), str)
++                for call in calls
++            ),
++            "Malformed tool-call response envelope",
++        )
++        need(len({call["id"] for call in calls}) == len(calls), "Duplicate tool-call IDs")
++    else:
++        need(calls is None or calls == [], "Malformed empty tool-call envelope")
++        need(
++            choice["message"].get("content") is None
++            or isinstance(choice["message"]["content"], str),
++            "Invalid completion content",
++        )
++    usage = body.get("usage", {})
++    need(
++        all(
++            type(usage.get(k)) is int and usage[k] >= 0
++            for k in ["prompt_tokens", "completion_tokens", "total_tokens"]
++        )
++        and usage["total_tokens"] == usage["prompt_tokens"] + usage["completion_tokens"],
++        "Invalid native token metadata",
++    )
++    return {
++        "response_id": body["id"],
++        "response_model": body["model"],
++        "finish_reason": choice["finish_reason"],
++        "output_truncated": choice["finish_reason"] == "length",
++        "usage": usage,
++    }
++
++
++def infer(api, case, item, *, transport=None):
++    with handler(api, case, transport=transport) as (model, exchanges, registry):
++        record = {
++            "id": item["id"],
++            "registry": registry,
++            "http": exchanges,
++            "result": None,
++            "metadata": None,
++            "response": None,
++            "failure": None,
++        }
++        try:
++            supplied = copy.deepcopy(item["question"])
++            result, metadata = model.inference(
++                supplied, include_input_log=True, exclude_state_log=True
++            )
++            need(
++                supplied == item["question"],
++                "Native handler changed the supplied problem",
++            )
++            record["response"] = response_metadata(exchanges, case["model"])
++            record.update(result=result, metadata=metadata)
++        except Exception as error:
++            record["failure"] = {"type": type(error).__name__, "message": str(error)}
++        return record
++
++
++def run(case, output, *, transport=None):
++    need(
++        transport is None or case["simulation"] is True,
++        "Fixture transport requires simulation true",
++    )
++    validate_case(case)
++    need(
++        transport is not None or os.environ.get(case["api_key_env"]),
++        "Missing API credential environment variable: " + case["api_key_env"],
++    )
++    manifest, items = prepared(case)
++    api = native()
++    producer = producer_identity()
++    root = Path(output)
++    root.mkdir(parents=True, exist_ok=False)
++    write(root / "case.json", case)
++    write(root / "prepared.json", manifest)
++    write_jsonl(root / "problems.jsonl", items)
++    failed = 0
++    with (root / "records.jsonl").open("x", encoding="utf-8") as stream:
++        for item in items:
++            record = infer(api, case, item, transport=transport)
++            failed += record["failure"] is not None
++            stream.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
++            stream.flush()
++    need(
++        producer == producer_identity(),
++        "Producer source/runtime metadata changed during execution",
++    )
++    receipt = {
++        "schema_version": 1,
++        "simulation": case["simulation"],
++        "exit_code": 1 if failed else 0,
++        "error": "native_requests_failed" if failed else None,
++        "failed_requests": failed,
++        "expected_ids": [item["id"] for item in items],
++        "native_source": api.source,
++        "producer": producer,
++        "files": {
++            name: sha(root / name)
++            for name in ["case.json", "prepared.json", "problems.jsonl", "records.jsonl"]
++        },
++    }
++    write(root / "attempt.json", receipt)
++    return receipt
++
++
++def export(attempt):
++    import httpx
++
++    root = Path(attempt)
++    attempt_bytes = (root / "attempt.json").read_bytes()
++    attempt_sha256 = hashlib.sha256(attempt_bytes).hexdigest()
++    receipt = json.loads(attempt_bytes)
++    need(
++        receipt["schema_version"] == 1 and type(receipt["simulation"]) is bool,
++        "Invalid native attempt receipt",
++    )
++    need(
++        set(receipt["files"])
++        == {"case.json", "prepared.json", "problems.jsonl", "records.jsonl"},
++        "Missing native attempt artifacts",
++    )
++    data = {name: verified(root / name, pin) for name, pin in receipt["files"].items()}
++    case, manifest = json.loads(data["case.json"]), json.loads(data["prepared.json"])
++    validate_case(case)
++    # Relocatable attempts retain their own prepared data; don't reopen old paths.
++    need(
++        case["simulation"] is receipt["simulation"] is manifest["simulation"],
++        "Attempt simulation mismatch",
++    )
++    need(
++        hashlib.sha256(data["prepared.json"]).hexdigest() == case["prepared_sha256"],
++        "Retained prepared manifest differs from case",
++    )
++    api = native()
++    producer = receipt["producer"]
++    posttrain_model.valid_identity("sha256:" + producer["adapter_sha256"])
++    need(
++        isinstance(producer["packages"], dict) and producer["packages"],
++        "Missing generation dependency identities",
++    )
++    posttrain_model.valid_identity("sha256:" + producer["python"]["executable_sha256"])
++    need(
++        isinstance(producer["python"]["version"], str) and producer["python"]["version"],
++        "Missing generation interpreter version",
++    )
++    need(
++        receipt["native_source"] == manifest["native_source"] == api.source,
++        "Native source differs between stages",
++    )
++    _, items = prepared_rows(manifest, data["problems.jsonl"], case["simulation"])
++    by_id = {item["id"]: item for item in items}
++    need(
++        len(items) == len(by_id)
++        and set(by_id) == set(receipt["expected_ids"])
++        and len(receipt["expected_ids"]) == len(items),
++        "Duplicate/missing planned IDs",
++    )
++    need(
++        {key: identity(item) for key, item in by_id.items()} == manifest["item_hashes"],
++        "Prepared question/gold contents changed",
++    )
++    records = [
++        json.loads(line) for line in data["records.jsonl"].splitlines() if line.strip()
++    ]
++    need(
++        len(records) == len(items)
++        and len({r["id"] for r in records}) == len(items)
++        and {r["id"] for r in records} == set(by_id),
++        "Exact native result population required; no intersection",
++    )
++    scores, grades, failures, responses = {}, {}, [], {}
++    for record in records:
++        key, item = record["id"], by_id[record["id"]]
++        need(record["registry"] == REGISTRY, "Native grader registry differs")
++        if record["failure"] is not None:
++            failures.append({"id": key, **record["failure"]})
++            continue
++        response = response_metadata(record["http"], case["model"])
++        need(response == record["response"], "Native response metadata changed")
++        raw = record["http"][0]["response"]
++        transport = httpx.MockTransport(
++            lambda _, saved=raw: httpx.Response(saved["status"], text=saved["body"])
++        )
++        replay = infer(api, case, item, transport=transport)
++        need(
++            replay["failure"] is None
++            and replay["http"] == record["http"]
++            and replay["result"] == record["result"],
++            "Native request/result differs from retained HTTP evidence",
++        )
++        need(
++            {k: v for k, v in replay["metadata"].items() if k != "latency"}
++            == {k: v for k, v in record["metadata"].items() if k != "latency"},
++            "Retained native metadata changed",
++        )
++        with handler(
++            api,
++            case,
++            transport=httpx.MockTransport(
++                lambda _: (_ for _ in ()).throw(
++                    AssertionError("Grading must not request inference")
++                )
++            ),
++        ) as (model, _, registry):
++            if item["category"] == "irrelevance":
++                grade = api.relevance(
++                    model,
++                    key,
++                    record["result"],
++                    item["question"],
++                    registry,
++                    item["category"],
++                )
++            else:
++                grade = api.ast(
++                    model,
++                    key,
++                    record["result"],
++                    item["gold"]["ground_truth"],
++                    item["question"],
++                    registry,
++                    item["category"],
++                    api.Language.PYTHON,
++                    api.ReturnFormat.PYTHON,
++                )
++        need(
++            type(grade["valid"]) is bool,
++            "Native grader did not return a validity decision",
++        )
++        grades[key], scores[key], responses[key] = grade, float(grade["valid"]), response
++    complete = not failures
++    need(
++        receipt["failed_requests"] == len(failures)
++        and type(receipt["exit_code"]) is int
++        and receipt["exit_code"] == (0 if complete else 1)
++        and receipt["error"] == (None if complete else "native_requests_failed"),
++        "Attempt outcome differs from retained request failures",
++    )
++    protocol = {
++        "native_source": api.source,
++        "handler": "OpenAICompletionsHandler:is_fc_model=true",
++        "registry_policy": "separate_alias:underscore_to_dot=true",
++        "temperature": case["temperature"],
++        "categories": manifest["categories"],
++        "mode": "native_tools",
++        "adapter_sha256": sha(Path(__file__)),
++        "retry_policy": {"sdk_attempts": 1, "native_attempts": 1},
++        "generation_scope": "native_request_declarations_only; other backend controls unresolved",
++        "generation_producer": producer,
++        "export_producer": producer_identity(),
++    }
++    entry = {
++        "role": "dev",
++        "metric_unit": "fraction",
++        "mode": "native_tools",
++        "samples": 1,
++        "native_task": "bfcl_non_live_python",
++        "native_metric": "native_per_item_validity",
++        "process_succeeded": complete,
++        "reportable": complete,
++        "infra_loss_rate": len(failures) / len(items),
++        "expected_problem_ids": sorted(by_id),
++        "expected_trace_ids": sorted(by_id),
++        "item_hashes": manifest["item_hashes"],
++        "per_problem": {"full": scores},
++        "mean_output_tokens": None,
++        "failures": failures,
++    }
++    entry["groups"] = {}
++    for category in manifest["categories"]:
++        ids = {key for key, item in by_id.items() if item["category"] == category}
++        failed = [row for row in failures if row["id"] in ids]
++        entry["groups"][category] = {
++            "role": "dev",
++            "metric_unit": "fraction",
++            "process_succeeded": not failed,
++            "reportable": not failed,
++            "infra_loss_rate": len(failed) / len(ids),
++            "expected_problem_ids": sorted(ids),
++            "expected_trace_ids": sorted(ids),
++            "item_hashes": {key: manifest["item_hashes"][key] for key in sorted(ids)},
++            "per_problem": {
++                "full": {key: value for key, value in scores.items() if key in ids}
++            },
++            "mean_output_tokens": None,
++            "failures": failed,
++        }
++    for name, pin in receipt["files"].items():
++        verified(root / name, pin)
++    verified(root / "attempt.json", attempt_sha256)
++    return {
++        "schema_version": 1,
++        "candidate": case["candidate"],
++        "family": case.get("family"),
++        "round_id": case["round_id"],
++        "simulation": case["simulation"],
++        **posttrain_model.exported(case["model_evidence"], simulation=case["simulation"]),
++        "protocol_id": identity(protocol),
++        "population_id": identity(manifest["item_hashes"]),
++        "process_succeeded": complete,
++        "benchmarks": {BENCHMARK: entry},
++        "runtime_qualified": False,
++        "release_eligible": False,
++        "evidence": {
++            "protocol": protocol,
++            "generation_producer": producer,
++            "export_producer": protocol["export_producer"],
++            "attempt_sha256": attempt_sha256,
++            "files": receipt["files"],
++            "native_grades": grades,
++            "responses": responses,
++            "scope": manifest["scope"],
++            "unresolved_runtime": "Output/context budgets, seed/top-p/top-k, server template/parser and resident weights are unverified; successful transport is not nontruncation",
++            "qualification": "Native serialization/parsing and official per-item grading only; not full BFCL non-live or a release qualification",
++        },
++    }
++
++
++def main(argv=None):
++    parser = argparse.ArgumentParser(description=__doc__)
++    commands = parser.add_subparsers(dest="command", required=True)
++    for name in ["prepare", "run", "export"]:
++        sub = commands.add_parser(name)
++        sub.add_argument("input", type=Path)
++        sub.add_argument("--output", type=Path, required=True)
++    args = parser.parse_args(argv)
++    if args.command == "prepare":
++        prepare(read(args.input), args.output)
++        print(
++            json.dumps(
++                {
++                    "prepared": str(args.output),
++                    "prepared_sha256": sha(args.output / "manifest.json"),
++                }
++            )
++        )
++    elif args.command == "run":
++        receipt = run(read(args.input), args.output)
++        print(
++            json.dumps(
++                {
++                    "attempt": str(args.output),
++                    "failed_requests": receipt["failed_requests"],
++                }
++            )
++        )
++        return receipt["exit_code"]
++    else:
++        write(args.output, export(args.input))
++        print(json.dumps({"export": str(args.output)}))
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/oellm/resources/posttrain-bfcl-source.json b/oellm/resources/posttrain-bfcl-source.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..634367d8f9179bdd44ad72efdc945003588a60ad
+--- /dev/null
++++ b/oellm/resources/posttrain-bfcl-source.json
+@@ -0,0 +1,116 @@
++{
++  "repository": "ShishirPatil/gorilla",
++  "commit": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
++  "files": {
++    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
++    "__main__.py": "c70b49a7541abeaa399d193dd0d94d535f83ce415bfbbf7aa217c2370d14fcb6",
++    "_llm_response_generation.py": "a733ac4ad9111cab5f91dcb3cc2fab70a13ef1261d9b6211924c766ca8e81729",
++    "constants/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
++    "constants/category_mapping.py": "ef31291f17c1ac0504b246345bd56e6bac44fec4239741e158f9fcf2c819cb35",
++    "constants/column_headers.py": "6f65c8b5ddc903c4c4400bb09bfd5d48cf78c9d9b818f687888495f7396138d4",
++    "constants/default_prompts.py": "4cc033be99ae2b10bbde30e7751ddcac5468cb45841b6dc7b3a97b92adf38205",
++    "constants/enums.py": "2182becfa2a1d071ee1db30db593b4758c6bf866aa12d2d4b8daf09175ea518a",
++    "constants/eval_config.py": "9048643628b150d53d59424365f8ca869b8aa39b503efe7a2d26b7ec93b4cb50",
++    "constants/executable_backend_config.py": "1214b960de5d86840e379007c70bc9570203e0b5a926ea740ff00c605a531e57",
++    "constants/model_config.py": "ec72b8499f140c9d870cebc909c895facb3cb26febc2d9146c8f1dfdea7bdcbc",
++    "constants/supported_models.py": "bbb713daba7d6f43c00c653acc16167ff3303f57f8f7184227480e8d69bfb8a8",
++    "constants/type_mappings.py": "1702fb67afbe2c492608e58e2b7d02e46381f50166b47f3c952f76e34c7cd3bd",
++    "eval_checker/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
++    "eval_checker/agentic_eval/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
++    "eval_checker/agentic_eval/agentic_checker.py": "b9d008cc0afccc006471f315444923119150e66df56114b1ea2be15f52dea1b6",
++    "eval_checker/ast_eval/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
++    "eval_checker/ast_eval/ast_checker.py": "2aae7a68461a8f76c0be3894c8901b66b56967a1989d3ab066051e3fb97f1538",
++    "eval_checker/ast_eval/type_convertor/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
++    "eval_checker/ast_eval/type_convertor/java_type_converter.py": "2fd4f4b0443b3dd974a1723bb4e45c086d7b352631062da7807ad1ad40706604",
++    "eval_checker/ast_eval/type_convertor/js_type_converter.py": "a114e9ff75c025cb52787ac33d6c2fbaa390905c6125a2b3c6afebab232bb5e4",
++    "eval_checker/eval_runner.py": "b1033684908819ccb312d4d0e2c563359d69247412f00206013b2292b0e3ce81",
++    "eval_checker/eval_runner_helper.py": "7c756592af53eb54733989aa03a3fa87854f1c20dd566f3f10a770e17d25a9d7",
++    "eval_checker/multi_turn_eval/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
++    "eval_checker/multi_turn_eval/func_source_code/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
++    "eval_checker/multi_turn_eval/func_source_code/gorilla_file_system.py": "84173750930b09aaa31b90547c9bd79ce75714682608b35e78a9c1ea259faf2b",
++    "eval_checker/multi_turn_eval/func_source_code/long_context.py": "5c9a5710115609c779e5b2ccb43f6ad58271ed96f2ea7a797edb0d65c385aa38",
++    "eval_checker/multi_turn_eval/func_source_code/math_api.py": "abde32cc25e71b2ff3acf4d028a3c005b98409c174aba4abddbfe1c018afb9a8",
++    "eval_checker/multi_turn_eval/func_source_code/memory_api_metaclass.py": "5b924c2482797fa2055c4c606788db517470d0a65d1a64c97f21bceb5f820611",
++    "eval_checker/multi_turn_eval/func_source_code/memory_kv.py": "7be11ccae7741e07fcd7a2fc6664cad556357a047453db68db9e11bfec6c0ca7",
++    "eval_checker/multi_turn_eval/func_source_code/memory_rec_sum.py": "e5a08f4183ab2c14a330eb3db1aca5e13533e0ffe70ce1c424851944295b898c",
++    "eval_checker/multi_turn_eval/func_source_code/memory_vector.py": "489df326a8fc6e19270d6a349c8c3434f4bdcb360050d7ac17596eeb4da03a54",
++    "eval_checker/multi_turn_eval/func_source_code/message_api.py": "cf72af1635654147af17df1891a7fb354549e78a61930139f741a31f4be21121",
++    "eval_checker/multi_turn_eval/func_source_code/posting_api.py": "32b887aaa37c7167ad9c84ddfa7bbb855c75d3c1edab19ba868aba29acc4cfa1",
++    "eval_checker/multi_turn_eval/func_source_code/ticket_api.py": "6a9375aa6425410c07a151aef27f3e44e9ed1023bb5cc5c25f14f4a9b3c99116",
++    "eval_checker/multi_turn_eval/func_source_code/trading_bot.py": "cc2e3949035b561e9d07418b081561aa07b211672200e2e511aec074bf79fcb2",
++    "eval_checker/multi_turn_eval/func_source_code/travel_booking.py": "e698e22adccf0d6d41b297f2d5e44faebd828cef4752df6a4ffb1570c0c35296",
++    "eval_checker/multi_turn_eval/func_source_code/vehicle_control.py": "f5f7a2f28968728927a98ae12ec68a32d70781cfb74c2d7b14801772362b12d1",
++    "eval_checker/multi_turn_eval/func_source_code/web_search.py": "d39007b676640c560a65bcc0c4a9cff677a6a8da200a951d6d30bf7cac00037d",
++    "eval_checker/multi_turn_eval/multi_turn_checker.py": "b3b787515eda3bf0e365e39634a8fc7f831763f010f716d35d86f96fd5aab1b5",
++    "eval_checker/multi_turn_eval/multi_turn_utils.py": "9fdbd779ec715959c310445b54b431e91abaa8b45a302abb6fd8db8d61b62ba2",
++    "model_handler/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
++    "model_handler/api_inference/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
++    "model_handler/api_inference/claude.py": "b72a0a329f9a37658f7431801a2ebee53b20893f4040142b935cb40291f6ebef",
++    "model_handler/api_inference/cohere.py": "5b9b3421ad017ca96ac621d3743a7877dfe1007c1ffadfc06854c28431ed7604",
++    "model_handler/api_inference/deepseek.py": "b56e42964f319aa8b5c4ecb5a58a84c7ad78c9de41e9a9df73ddf4a89b141626",
++    "model_handler/api_inference/dm_cito.py": "475bcec0b1d1cbc23934af750139f92c38ba9396ee4fe7017ed5547aeadf51f8",
++    "model_handler/api_inference/fireworks.py": "7242ceadc234543b42516b97ff352e316ed9ca7869a21d4f2fc52238d6b02de3",
++    "model_handler/api_inference/functionary.py": "9c0587c06e69fd6fcc5ef84237233c5be65306e19f937d43dfa985d4bc530b99",
++    "model_handler/api_inference/gemini.py": "41c9b2574781c78de725682d4f03d2962217aba3df7d5844948681f5c4da83e3",
++    "model_handler/api_inference/glm.py": "e18f9fb7652023dda12c44e709b9bfe4ca7530b70f211d6eb878d85f69f4b5a3",
++    "model_handler/api_inference/gogoagent.py": "8b26e5999a2d9e8cc1fc570a15de1cd38915ff924fb364fe5356d659c88b90aa",
++    "model_handler/api_inference/gorilla.py": "90a27a1a2533ecb82498fd0dff2c07e8269ebc7b862e27f4ce6d191fca24714b",
++    "model_handler/api_inference/grok.py": "4d56434f86b343964ae3b3cd3f5e09b8f427d12699e597325826b0635a2bea75",
++    "model_handler/api_inference/kimi.py": "97a37b0f59b86ff854dfad5793a1e3519643c8e049137ee124b3ff0ad4c3d429",
++    "model_handler/api_inference/ling.py": "bc399086a89d6fb9da2e85ee6b2ac54479e415dc37c3c775a699294503983ac4",
++    "model_handler/api_inference/mining.py": "a5f460985cc0838a13d73b751127059b8f85e2add6b2cd4ca0d94249d89f368e",
++    "model_handler/api_inference/mistral.py": "c9052153e704d303625a6c66456687109b86c342cd6281eed7ad10b72ba796ae",
++    "model_handler/api_inference/nanbeige.py": "9df51bda9b14ae577aa04e793748a7ebcbbb24be9cbfecbbb26841dc7dd7ee9f",
++    "model_handler/api_inference/nemotron.py": "29f31dfa733d358bdb06a66aa781e2a8eaa9e1274283e655b6385c6f80d0737c",
++    "model_handler/api_inference/nexus.py": "db1884cd03b84d02f440ed0b33b5f64146065db52eb95d330ca44cdea6e1c361",
++    "model_handler/api_inference/nova.py": "5b86d186e0f015947b63bb0777bd576d0cd96a7d9f7cee9fe4ecd9e2a19d3b0f",
++    "model_handler/api_inference/novita.py": "5f2669605a1cdeb2f510c37ab02d47f34658c0345ac0e7f10b5b14219ad4431a",
++    "model_handler/api_inference/nvidia.py": "2b4cb3ca5db37540b1d96bb6298b7e5479c67c9af5366d15e2c584e83ae8f457",
++    "model_handler/api_inference/openai_completion.py": "f0bc8734a3173df79e52fa6d757ac6b2585f7582e2f19ac7cddf5170269dd3f7",
++    "model_handler/api_inference/openai_response.py": "57369acb498789168d61fc94574a814a2b79fddafe75f2a47650872150d476e3",
++    "model_handler/api_inference/qwen.py": "6270592bb82f66fe1cfdf926abb0bd2f6dbcadb52fe8ffccf68864140eae1bc5",
++    "model_handler/api_inference/writer.py": "faf14d0d1cc92b5713883d7f0b441fe2f66b31dc4abba4fc2e53c977ff8d8577",
++    "model_handler/base_handler.py": "5ac4bdd139a7fe15cb9ee6cd75735ec27f9b25478ff3d82d2ea5208d832969e4",
++    "model_handler/local_inference/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
++    "model_handler/local_inference/arch.py": "6ee4b9b477a21f718be894f478650d02f5d56422e36d24ef5bf531f3a0ad1797",
++    "model_handler/local_inference/base_oss_handler.py": "db441257580201f19744070885c9d0747f64581580b4691008101da0b0af7a12",
++    "model_handler/local_inference/bielik.py": "e30a101930eea30bb78e0a06c4813c90c1e83a84a316471fc406746c13f0349c",
++    "model_handler/local_inference/bitagent.py": "3b7a32f712307c9fbb7a38e97cf25ca32c71806e86ddc8886eed52e91106566f",
++    "model_handler/local_inference/deepseek_reasoning.py": "f4d84792efd69da63cb1be8fc51cd450fabf6615d6db7cd42eefc5418a3193db",
++    "model_handler/local_inference/falcon_fc.py": "ee1ae5da84e2a1b5cddb7780e34679b6f3b328f8ac84a14483d804e9c32cadfe",
++    "model_handler/local_inference/functiongemma.py": "d97bdf259d86ecc39ab8316c76863343087e4c0d5040b733feb3291c15e7d825",
++    "model_handler/local_inference/gemma.py": "35949cc95c2d0d0456cc5de19da4dfee79416601506d56a77ce3de11ca9fb1c0",
++    "model_handler/local_inference/glm.py": "a4a887f66c64325654545c4794215da65489578aec7466143a5f2ade4823e6cc",
++    "model_handler/local_inference/granite.py": "d2bf37151f93f50e007c610e4675ba64824b2dd1e0b128b17c4da47a072196fc",
++    "model_handler/local_inference/granite_3.py": "3f436546f687e03a2b25eee81f95a05d3083a3688adde9aab3f83ab0f9eff881",
++    "model_handler/local_inference/granite_4.py": "8db7426a67e4fdee274e4573ad4dc06d4f015757bcccd76aceac00b5364c48fd",
++    "model_handler/local_inference/hammer.py": "6f10053c431ed449284589e56e74c7ceeda4657ade0c405a69af1569cd1c1f7d",
++    "model_handler/local_inference/llama.py": "9e4271a2af2f1b3e7c79fa1b13c9482865528d4f95183b15e05482961225d949",
++    "model_handler/local_inference/llama_3_1.py": "63137b2e317b1e955fb67c22faf3f2e52a0e9c320c7b48cb8b53981ebfe6064d",
++    "model_handler/local_inference/minicpm.py": "a49b0a1d3fea0f88ff229313aa82094760e7cc9af62f3e2eda659b6f5ecdaae0",
++    "model_handler/local_inference/minicpm_fc.py": "954a93a600b5e085fd1a569530be34532164d1feb01ec44e3b305450838de4cb",
++    "model_handler/local_inference/mistral_fc.py": "ca08a70ce3ae417c2bd3804259c7709427fa6f0f5f415e654f98cedd14743775",
++    "model_handler/local_inference/nanbeige_fc.py": "23756507dab6cf697ad47f47f2034356a16644a07e9eb0ae28444f1d7f294244",
++    "model_handler/local_inference/pelican_vl_fc.py": "5c35620e4f40593de0ec5853aec3f5ac5da7f501babf28996f9f0e1b75ab08d5",
++    "model_handler/local_inference/phi.py": "fefbaa41bc78ba628ee606435b4a9283e4e3a45b189630945b158d1ce1a093c0",
++    "model_handler/local_inference/phi_fc.py": "d3cdc2e766171e04265bb9db220bfb09cc5ee3c6540903265789ce84700b8ae5",
++    "model_handler/local_inference/quick_testing_oss.py": "0033cfdd853dafadec5185e796ce7e22fc049159d8742b059cf5632de87357ac",
++    "model_handler/local_inference/qwen.py": "e4bf5c7b37fb1c95b13799f44dc551e0445d09bf15874e7a9c4f07650763e4eb",
++    "model_handler/local_inference/qwen_fc.py": "e6d0ac52783a595b6627323eef486e18790a7b1084658063a79dc45f0ddbf474",
++    "model_handler/local_inference/salesforce_llama.py": "3bc4dd2915739322c6c12afcff4d594f78f411afe19cee3b66d66304238a71c2",
++    "model_handler/local_inference/salesforce_qwen.py": "b591037a2f2adfa17b0dbee04704482224e6eaa894a0ab043bfa0d27206bdb88",
++    "model_handler/local_inference/think_agent.py": "9b0b4c48457462ee565ef7fcda7a5ec9946315b22d612e94a64c0cebd88980f9",
++    "model_handler/parser/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
++    "model_handler/parser/java_parser.py": "78aa38dcfae655b5e3a982d0aaadf72aad0bb64a62cc4db4d7b7aa2185e666f5",
++    "model_handler/parser/js_parser.py": "65eea903e538cc2afa5f37e15cccfc303462f750ca45556ee654f6722f4b1e52",
++    "model_handler/parser/json_parser.py": "b36f1cc561b247cf0b1adfc9190bbf2e081ad39c133205732e26605c75add81e",
++    "model_handler/parser/xml_parser.py": "ca4181de9d29fc136283e8fb2dc18f4739ab5fc340e514ae3afa0fc55ab7d167",
++    "model_handler/utils.py": "f78fd3edce603b333dc9a88ee2c041dc547d51f71aa449ffebc044c4b1e353f3",
++    "scripts/_compile_helper.py": "344d33b454a9da1924cbe69eea5b1ccf193979303968170667a0fcf393abdfa8",
++    "scripts/check_func_doc_format.py": "25e48364c8832be491ce01f259ef8189683d8e50176fd7204ae600ae35e31135",
++    "scripts/check_illegal_python_param_name.py": "4e18c9c2913ff3cb4983a6294c69ddccb53adc8694b5813bdeab8a656778f36b",
++    "scripts/compile_multi_turn_func_doc.py": "17bf94a1f5490a162a255b53699f2017759eb2a108ba8d3b284a971288f3ced5",
++    "scripts/visualize_multi_turn_ground_truth_conversation.py": "4557718306fee5b81a910c7bb0726d60896e9cd2271a55ea7662217548bcbb8e",
++    "utils.py": "3703b9bb63f83581c60b8e0b82aac74c360c9ca781e99e7d4eb28b0cce2285dd"
++  }
++}
+diff --git a/tests/test_posttrain_bfcl.py b/tests/test_posttrain_bfcl.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9f561fbe4f8dfbb31d440c058058d534293cf84b
+--- /dev/null
++++ b/tests/test_posttrain_bfcl.py
+@@ -0,0 +1,668 @@
++"""Actual native BFCL handler/checker with synthetic HTTP in a networkless sandbox."""
++
++import copy
++import json
++import runpy
++import sys
++from pathlib import Path
++
++import httpx
++import pytest
++
++from oellm import posttrain_bfcl as adapter
++from oellm import posttrain_combine, posttrain_selection
++
++pytest.importorskip("bfcl_eval")
++
++
++def function(name):
++    return {
++        "name": name,
++        "description": "Synthetic forecast. Never executed.",
++        "parameters": {
++            "type": "dict",
++            "properties": {
++                "city": {"type": "string", "description": "City"},
++                "days": {"type": "integer", "description": "Days"},
++            },
++            "required": ["city", "days"],
++        },
++    }
++
++
++def source_request(root, categories=None, *, count=1, format="jsonl"):
++    source = adapter.read(adapter.SOURCE)
++    sources = []
++    for category in sorted(categories or adapter.CATEGORIES):
++        names = (
++            ["weather.forecast"]
++            if category == "simple_python"
++            else ["weather", "forecast"]
++        )
++        questions, gold = [], []
++        for number in [10, 2, 30]:
++            key = f"{category}_{number}"
++            questions.append(
++                {
++                    "id": key,
++                    "question": [[{"role": "user", "content": "Synthetic " + key}]],
++                    "function": [function(name) for name in names],
++                }
++            )
++            expected = names[1:] if category == "multiple" else names
++            gold.append(
++                {
++                    "id": key,
++                    "ground_truth": [
++                        {name: {"city": ["Helsinki"], "days": [3]}} for name in expected
++                    ],
++                }
++            )
++        entry = {
++            "category": category,
++            "repository": source["repository"],
++            "revision": source["commit"],
++        }
++        for label, rows in [("questions", questions), ("gold", list(reversed(gold)))]:
++            if category == "irrelevance" and label == "gold":
++                continue
++            path = root / f"{category}-{label}.jsonl"
++            path.write_text(
++                json.dumps(rows)
++                if format == "json"
++                else "".join(json.dumps(row) + "\n" for row in rows),
++                encoding="utf-8",
++            )
++            entry[label] = {
++                "path": str(path),
++                "sha256": adapter.sha(path),
++                "format": format,
++            }
++        sources.append(entry)
++    return {
++        "schema_version": 1,
++        "simulation": True,
++        "seed": 464,
++        "per_category": count,
++        "sources": sources,
++    }
++
++
++@pytest.fixture
++def case(tmp_path):
++    request = source_request(tmp_path)
++    root = tmp_path / "prepared"
++    adapter.prepare(request, root)
++    return {
++        "schema_version": 1,
++        "simulation": True,
++        "candidate": "candidate-a",
++        "family": "prelude",
++        "round_id": "fixture-round",
++        "model": "org/prelude_alias",
++        "model_evidence": {
++            "kind": "synthetic_declared",
++            "format": "hf",
++            "identity": "sha256:" + "a" * 64,
++        },
++        "prepared": str(root),
++        "prepared_sha256": adapter.sha(root / "manifest.json"),
++        "endpoint": "http://127.0.0.1:1/v1",
++        "api_key_env": "BFCL_FIXTURE_UNUSED_API_KEY",
++        "temperature": 0.0,
++        "timeout_seconds": 2,
++    }
++
++
++def response(request):
++    body = json.loads(request.content)
++    key = body["messages"][0]["content"].removeprefix("Synthetic ")
++    category = key.rpartition("_")[0]
++    names = [tool["function"]["name"] for tool in body["tools"]]
++    if category == "multiple":
++        names = names[1:]
++    calls = [
++        {
++            "id": "call-" + str(index),
++            "type": "function",
++            "function": {
++                "name": name,
++                "arguments": json.dumps({"city": "Helsinki", "days": 3}),
++            },
++        }
++        for index, name in enumerate(names)
++    ]
++    message = {"role": "assistant", "content": None, "tool_calls": calls}
++    if category == "irrelevance":
++        message = {"role": "assistant", "content": "No suitable function."}
++    return {
++        "id": "chatcmpl-" + key,
++        "object": "chat.completion",
++        "created": 1,
++        "model": body["model"],
++        "choices": [
++            {
++                "index": 0,
++                "finish_reason": "stop" if category == "irrelevance" else "tool_calls",
++                "message": message,
++            }
++        ],
++        "usage": {"prompt_tokens": 11, "completion_tokens": 7, "total_tokens": 18},
++    }
++
++
++def transport(change=None):
++    def serve(request):
++        value = response(request)
++        if change:
++            change(value)
++        return httpx.Response(200, json=value)
++
++    return httpx.MockTransport(serve)
++
++
++def execute(case, tmp_path, client=None):
++    root = tmp_path / "attempt"
++    receipt = adapter.run(case, root, transport=client or transport())
++    return root, receipt
++
++
++def close(root):
++    receipt = adapter.read(root / "attempt.json")
++    receipt["files"] = {name: adapter.sha(root / name) for name in receipt["files"]}
++    (root / "attempt.json").write_text(json.dumps(receipt), encoding="utf-8")
++
++
++def change_records(root, change):
++    path = root / "records.jsonl"
++    records = [json.loads(line) for line in path.read_text().splitlines()]
++    change(records)
++    path.write_text(
++        "".join(json.dumps(record) + "\n" for record in records), encoding="utf-8"
++    )
++    close(root)
++
++
++def test_actual_native_prepare_handler_http_and_official_per_item_grading(case, tmp_path):
++    root, receipt = execute(case, tmp_path)
++    assert receipt["exit_code"] == 0
++    value = adapter.export(root)
++    entry = value["benchmarks"][adapter.BENCHMARK]
++    assert len(entry["per_problem"]["full"]) == 5
++    assert set(entry["per_problem"]["full"].values()) == {1.0}
++    assert value == adapter.export(root)
++    assert (
++        not value["runtime_model_verified"]
++        and not value["runtime_qualified"]
++        and not value["release_eligible"]
++    )
++    assert value["simulation"] and entry["mean_output_tokens"] is None
++    assert (
++        "other backend controls unresolved"
++        in value["evidence"]["protocol"]["generation_scope"]
++    )
++    records = [
++        json.loads(line) for line in (root / "records.jsonl").read_text().splitlines()
++    ]
++    assert all(row["registry"] == adapter.REGISTRY for row in records)
++    for row in records:
++        body = row["http"][0]["request"]["body"]
++        assert (
++            body["model"] == "org/prelude_alias"
++            and body["temperature"] == 0
++            and body["store"] is False
++        )
++        assert (
++            not {"api_key", "Authorization", "max_tokens", "seed", "top_p"} & body.keys()
++        )
++        if row["id"].startswith("simple_python_"):
++            assert body["tools"][0]["function"]["name"] == "weather_forecast"
++    other = copy.deepcopy(value)
++    other["benchmarks"] = {"other": other["benchmarks"].pop(adapter.BENCHMARK)}
++    assert set(posttrain_combine.combine([value, other])["benchmarks"]) == {
++        adapter.BENCHMARK,
++        "other",
++    }
++
++
++@pytest.mark.parametrize("format", ["json", "jsonl"])
++def test_exact_gold_id_join_deterministic_subsets_and_supported_formats(tmp_path, format):
++    request = source_request(tmp_path, count=2, format=format)
++    first = adapter.prepare(request, tmp_path / "one")
++    second = adapter.prepare(request, tmp_path / "two")
++    assert first == second and len(first["item_hashes"]) == 10
++    assert first["categories"] == sorted(adapter.CATEGORIES)
++    with pytest.raises(FileExistsError):
++        adapter.prepare(request, tmp_path / "one")
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        "missing_gold",
++        "duplicate_gold",
++        "wrong_id",
++        "duplicate_prompt",
++        "wrong_category",
++        "multiturn",
++        "unsupported",
++        "too_many",
++        "revision",
++    ],
++)
++def test_preparation_refuses_ambiguous_or_unsupported_population(tmp_path, change):
++    request = source_request(tmp_path, ["simple_python"])
++    source = request["sources"][0]
++    if change in ["missing_gold", "duplicate_gold", "wrong_id"]:
++        path = Path(source["gold"]["path"])
++        rows = [json.loads(line) for line in path.read_text().splitlines()]
++        if change == "missing_gold":
++            rows.pop()
++        elif change == "duplicate_gold":
++            rows.append(rows[0])
++        else:
++            rows[0]["id"] = "simple_python_9999"
++        path.write_text("".join(json.dumps(row) + "\n" for row in rows))
++        source["gold"]["sha256"] = adapter.sha(path)
++    elif change in ["duplicate_prompt", "wrong_category", "multiturn"]:
++        path = Path(source["questions"]["path"])
++        rows = [json.loads(line) for line in path.read_text().splitlines()]
++        if change == "duplicate_prompt":
++            rows.append(rows[0])
++        elif change == "wrong_category":
++            rows[0]["id"] = "multi_turn_base_0"
++        else:
++            rows[0]["question"].append(rows[0]["question"][0])
++        path.write_text("".join(json.dumps(row) + "\n" for row in rows))
++        source["questions"]["sha256"] = adapter.sha(path)
++    elif change == "unsupported":
++        source["category"] = "simple_java"
++    elif change == "revision":
++        source["revision"] = "b" * 40
++    else:
++        request["per_category"] = 100
++    with pytest.raises(ValueError):
++        adapter.prepare(request, tmp_path / "prepared")
++
++
++@pytest.mark.parametrize("status", [429, 503])
++def test_http_failure_is_bounded_and_preserved_as_infrastructure(case, tmp_path, status):
++    seen = []
++
++    def fail(request):
++        seen.append(json.loads(request.content))
++        return httpx.Response(
++            status,
++            json={"error": {"message": "Synthetic unavailable", "type": "server_error"}},
++        )
++
++    root, receipt = execute(case, tmp_path, httpx.MockTransport(fail))
++    assert (
++        len(seen) == 5 and receipt["failed_requests"] == 5 and receipt["exit_code"] == 1
++    )
++    value = adapter.export(root)
++    entry = value["benchmarks"][adapter.BENCHMARK]
++    assert entry["per_problem"]["full"] == {} and len(entry["failures"]) == 5
++    assert (
++        entry["infra_loss_rate"] == 1
++        and not entry["reportable"]
++        and not value["process_succeeded"]
++    )
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        "duplicate_choice",
++        "missing_choice",
++        "wrong_alias",
++        "negative_tokens",
++        "missing_finish",
++        "missing_usage",
++    ],
++)
++def test_malformed_response_envelope_is_not_a_model_loss(case, tmp_path, change):
++    def mutate(body):
++        if change == "duplicate_choice":
++            body["choices"].append(copy.deepcopy(body["choices"][0]))
++        elif change == "missing_choice":
++            body["choices"] = []
++        elif change == "wrong_alias":
++            body["model"] = "wrong/model"
++        elif change == "negative_tokens":
++            body["usage"]["completion_tokens"] = -1
++        elif change == "missing_usage":
++            body.pop("usage")
++        else:
++            body["choices"][0]["finish_reason"] = None
++
++    root, receipt = execute(case, tmp_path, transport(mutate))
++    assert receipt["failed_requests"] == 5
++    assert (
++        adapter.export(root)["benchmarks"][adapter.BENCHMARK]["per_problem"]["full"] == {}
++    )
++
++
++def test_malformed_argument_json_uses_official_category_semantics(case, tmp_path):
++    def mutate(body):
++        body["choices"][0]["message"]["tool_calls"] = [
++            {
++                "id": "call-bad",
++                "type": "function",
++                "function": {"name": "weather", "arguments": "{invalid-json"},
++            }
++        ]
++
++    root, receipt = execute(case, tmp_path, transport(mutate))
++    assert receipt["exit_code"] == 0
++    value = adapter.export(root)
++    scores = value["benchmarks"][adapter.BENCHMARK]["per_problem"]["full"]
++    assert all(
++        score == (1.0 if key.startswith("irrelevance_") else 0.0)
++        for key, score in scores.items()
++    )
++    assert value["evidence"]["native_grades"][
++        next(key for key in scores if key.startswith("irrelevance_"))
++    ] == {"valid": True}
++
++
++def test_length_finish_remains_observation_separate_from_native_correctness(
++    case, tmp_path
++):
++    root, receipt = execute(
++        case,
++        tmp_path,
++        transport(lambda body: body["choices"][0].update(finish_reason="length")),
++    )
++    value = adapter.export(root)
++    assert receipt["exit_code"] == 0 and value["process_succeeded"]
++    assert set(
++        value["benchmarks"][adapter.BENCHMARK]["per_problem"]["full"].values()
++    ) == {1.0}
++    assert all(v["output_truncated"] for v in value["evidence"]["responses"].values())
++    assert not value["runtime_qualified"]
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        "duplicate",
++        "missing",
++        "wrong_result",
++        "wrong_request",
++        "wrong_registry",
++        "wrong_response_metadata",
++        "wrong_native_metadata",
++    ],
++)
++def test_closed_but_inconsistent_artifacts_refuse_export(case, tmp_path, change):
++    root, _ = execute(case, tmp_path)
++
++    def mutate(rows):
++        row = rows[0]
++        if change == "duplicate":
++            rows.append(row)
++        elif change == "missing":
++            rows.pop()
++        elif change == "wrong_result":
++            row["result"] = "different"
++        elif change == "wrong_request":
++            row["http"][0]["request"]["body"]["messages"][0]["content"] = "different"
++        elif change == "wrong_registry":
++            row["registry"] = "other"
++        elif change == "wrong_response_metadata":
++            row["response"]["output_truncated"] = True
++        else:
++            row["metadata"]["output_token_count"] = 999
++
++    change_records(root, mutate)
++    with pytest.raises(ValueError):
++        adapter.export(root)
++
++
++@pytest.mark.parametrize("field", ["seed", "max_tokens", "top_p", "max_model_len"])
++def test_unsupported_requested_controls_never_silently_disappear(case, tmp_path, field):
++    case[field] = 123
++    with pytest.raises(ValueError, match="exposes only temperature"):
++        execute(case, tmp_path)
++
++
++def test_relocated_attempt_is_self_contained_and_output_is_not_overwritten(
++    case, tmp_path
++):
++    root, _ = execute(case, tmp_path)
++    original = adapter.export(root)
++    Path(case["prepared"]).rename(tmp_path / "removed-original-location")
++    target = tmp_path / "moved-attempt"
++    root.rename(target)
++    assert adapter.export(target) == original
++    output = tmp_path / "candidate.json"
++    assert adapter.main(["export", str(target), "--output", str(output)]) == 0
++    with pytest.raises(FileExistsError):
++        adapter.main(["export", str(target), "--output", str(output)])
++
++
++def test_selection_compares_declared_protocol_and_exact_population(case, tmp_path):
++    root, _ = execute(case, tmp_path)
++    left = adapter.export(root)
++    right = copy.deepcopy(left)
++    right["candidate"] = "candidate-b"
++    right["model_identity"] = "sha256:" + "b" * 64
++    right["model_evidence"]["identity"] = right["model_identity"]
++    policy = {
++        "schema_version": 1,
++        "status": "development_diagnostic",
++        "min_questions": 2,
++        "mode": "incumbent",
++        "incumbent": "candidate-a",
++        "slots": [
++            {
++                "name": "tool_python",
++                "min_delta": 0,
++                "min_delta_unit": "normalized_score",
++                "benchmarks": {
++                    adapter.BENCHMARK: {
++                        "weight": 1,
++                        "direction": "higher",
++                        "unit": "fraction",
++                        "scale": 1,
++                    }
++                },
++            }
++        ],
++    }
++    result = posttrain_selection.select([left, right], policy)
++    assert result["complete"] and not result["release_approved"]
++    policy["floors"] = [
++        {
++            "benchmark": adapter.BENCHMARK,
++            "groups": ["simple_python", "parallel_multiple"],
++            "unit": "fraction",
++            "minimum": 1.0,
++        }
++    ]
++    assert posttrain_selection.select([left, right], policy)["complete"]
++
++
++@pytest.mark.parametrize("empty", [None, [], "absent"])
++def test_native_no_call_dialects_preserve_grader_semantics(case, tmp_path, empty):
++    def mutate(body):
++        message = body["choices"][0]["message"]
++        message.update(content=None, refusal="Synthetic refusal")
++        if empty == "absent":
++            message.pop("tool_calls", None)
++        else:
++            message["tool_calls"] = empty
++
++    root, receipt = execute(case, tmp_path, transport(mutate))
++    assert receipt["exit_code"] == 0
++    scores = adapter.export(root)["benchmarks"][adapter.BENCHMARK]["per_problem"]["full"]
++    assert all(
++        value == (1 if key.startswith("irrelevance_") else 0)
++        for key, value in scores.items()
++    )
++
++
++def test_generation_and_current_export_identities_support_fresh_reexport(
++    case, tmp_path, monkeypatch
++):
++    root, _ = execute(case, tmp_path)
++    receipt_path = root / "attempt.json"
++    receipt = adapter.read(receipt_path)
++    receipt["producer"]["adapter_sha256"] = "b" * 64
++    receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
++    before = {p.name: p.read_bytes() for p in root.iterdir() if p.is_file()}
++    first = adapter.export(root)
++    current = adapter.producer_identity()
++    monkeypatch.setattr(
++        adapter, "producer_identity", lambda: {**current, "adapter_sha256": "c" * 64}
++    )
++    revised = adapter.export(root)
++    assert revised["protocol_id"] != first["protocol_id"]
++    assert (
++        revised["evidence"]["generation_producer"]
++        == first["evidence"]["generation_producer"]
++        == receipt["producer"]
++    )
++    assert revised["evidence"]["export_producer"]["adapter_sha256"] == "c" * 64
++    assert revised["benchmarks"] == first["benchmarks"]
++    assert {p.name: p.read_bytes() for p in root.iterdir() if p.is_file()} == before
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        "adapter_digest",
++        "python_digest",
++        "native_source",
++        "missing_terminal",
++        "raw_byte_drift",
++    ],
++)
++def test_unsupported_producer_source_or_unclosed_evidence_refuses_export(
++    case, tmp_path, change
++):
++    root, _ = execute(case, tmp_path)
++    receipt_path = root / "attempt.json"
++    receipt = adapter.read(receipt_path)
++    if change == "adapter_digest":
++        receipt["producer"]["adapter_sha256"] = "latest"
++    elif change == "python_digest":
++        receipt["producer"]["python"]["executable_sha256"] = "latest"
++    elif change == "native_source":
++        receipt["native_source"]["commit"] = "e" * 40
++    elif change == "missing_terminal":
++        receipt_path.unlink()
++    else:
++        with (root / "records.jsonl").open("a") as stream:
++            stream.write("\n")
++    if change != "missing_terminal":
++        receipt_path.write_text(json.dumps(receipt))
++    with pytest.raises((ValueError, FileNotFoundError)):
++        adapter.export(root)
++
++
++def test_missing_credential_fails_before_reserving_an_attempt(
++    case, tmp_path, monkeypatch
++):
++    monkeypatch.delenv(case["api_key_env"], raising=False)
++    root = tmp_path / "attempt"
++    with pytest.raises(ValueError, match="credential"):
++        adapter.run(case, root)
++    assert not root.exists()
++
++
++def test_native_package_import_uses_private_scratch_without_changing_caller_env(
++    monkeypatch,
++):
++    monkeypatch.setenv("BFCL_PROJECT_ROOT", "/a/caller/location/not/used")
++    adapter.native()
++    import os
++
++    from bfcl_eval.constants.eval_config import PROJECT_ROOT
++
++    assert str(PROJECT_ROOT) == adapter._NATIVE_SCRATCH.name
++    assert os.environ["BFCL_PROJECT_ROOT"] == "/a/caller/location/not/used"
++    assert (PROJECT_ROOT / "result").is_dir() and (PROJECT_ROOT / "score").is_dir()
++
++
++def test_model_inventory_is_not_promoted_to_endpoint_observation(case, tmp_path):
++    case["model_evidence"]["kind"] = "local_files"
++    with pytest.raises(ValueError, match="endpoint_declared"):
++        execute(case, tmp_path)
++
++
++def test_cli_prepare_run_and_failed_exit_preserve_native_execution(
++    case, tmp_path, monkeypatch
++):
++    request_path = tmp_path / "prepare.json"
++    request_path.write_text(json.dumps(source_request(tmp_path)))
++    prepared = tmp_path / "cli-prepared"
++    assert adapter.main(["prepare", str(request_path), "--output", str(prepared)]) == 0
++    case.update(
++        prepared=str(prepared), prepared_sha256=adapter.sha(prepared / "manifest.json")
++    )
++    case_path = tmp_path / "case.json"
++    case_path.write_text(json.dumps(case))
++    actual_run = adapter.run
++    monkeypatch.setattr(
++        adapter, "run", lambda value, path: actual_run(value, path, transport=transport())
++    )
++    attempt = tmp_path / "cli-attempt"
++    assert adapter.main(["run", str(case_path), "--output", str(attempt)]) == 0
++    assert adapter.export(attempt)["process_succeeded"]
++    unavailable = httpx.MockTransport(
++        lambda _: httpx.Response(503, json={"error": {"message": "unavailable"}})
++    )
++    monkeypatch.setattr(
++        adapter, "run", lambda value, path: actual_run(value, path, transport=unavailable)
++    )
++    assert (
++        adapter.main(["run", str(case_path), "--output", str(tmp_path / "failed")]) == 1
++    )
++    monkeypatch.setattr(
++        sys,
++        "argv",
++        [
++            "posttrain_bfcl",
++            "prepare",
++            str(request_path),
++            "--output",
++            str(tmp_path / "script-prepared"),
++        ],
++    )
++    with pytest.raises(SystemExit) as caught:
++        runpy.run_module("oellm.posttrain_bfcl", run_name="__main__")
++    assert caught.value.code == 0
++
++
++def test_native_constructor_failure_closes_client(case, monkeypatch):
++    api = adapter.native()
++
++    class TrackedTransport(httpx.BaseTransport):
++        closed = False
++
++        def handle_request(self, request):
++            pytest.fail("Constructor failure must not send a request")
++
++        def close(self):
++            self.closed = True
++
++    client_transport = TrackedTransport()
++
++    def fail(*args, **kwargs):
++        raise RuntimeError("synthetic constructor failure")
++
++    monkeypatch.setattr(api.Handler, "__init__", fail)
++    with pytest.raises(RuntimeError, match="constructor"):
++        with adapter.handler(api, case, transport=client_transport):
++            pytest.fail("Native constructor unexpectedly succeeded")
++    assert client_transport.closed
++
++
++@pytest.mark.parametrize(
++    "suffix", ["memory", "web_search", "multi_turn", "١", "1-extra", "1_memory", "-1"]
++)
++def test_id_suffix_cannot_select_native_agentic_or_other_runtime(suffix):
++    with pytest.raises(ValueError, match="ASCII decimal index"):
++        adapter.indexed([{"id": "simple_python_" + suffix}], "simple_python")
