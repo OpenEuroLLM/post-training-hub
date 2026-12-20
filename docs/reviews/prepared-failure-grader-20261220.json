@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-20",
+  "status": "accepted_focused_host_grader_correction",
+  "candidate_commit": "16f31cee285222ceca7ce92cb8d91867cf494539",
+  "base_commit": "c801b107dffb36f8aa5e90cab7108cdcd032b635",
+  "candidate_patch_sha256": "baa8558c1dc2026aef92304af27be017345920c4b742bc88955f9bff37afcd1f",
+  "changed_files": {
+    "qualification/prime_rl/prepared_trial_cases.py": {
+      "sha256": "400567a6a69468290ac565fb38068d53c969b663af9d72a7ac624635fd1b0623",
+      "bytes": 22016
+    },
+    "tests/test_prime_rl_prepared_trial.py": {
+      "sha256": "d081addbb0fbb28918c7ec04a2b6041ab15bd75ba3de07c8ba12e0591d376dd1",
+      "bytes": 13604
+    }
+  },
+  "change": "Prepared-trial success discovery skips outputs containing failure.json; the isolated verifier independently refuses a failure marker before reading result.json. Preserved failed result bytes no longer hide a valid fresh recovery.",
+  "validation": {
+    "focused_suite": {
+      "tests": 30,
+      "passed": 30,
+      "seconds": 56.78,
+      "stdout_sha256": "66198abd80df54e1dc3cd7dbf8114d54e023f7d894056b27a51fae7f1d66c6c0"
+    },
+    "independent_regressions": {
+      "tests": 3,
+      "passed": 3,
+      "seconds": 8.9,
+      "note": "Independent repetition of the three new focused cases, not three additional unique cases.",
+      "stdout_sha256": "fd991648ed8e38151a07bbea4cbef76b6169db28ad1ea765652ef45abc56d240",
+      "junit_sha256": "d404b568a0138d13483d135c295c98aa941cb7b2dfd3168bdbe816b049bb69c2"
+    },
+    "source_review": {
+      "decision": "accept",
+      "reviewed_head_and_source_unchanged": true,
+      "worktree_clean_after_checks": true,
+      "audit_sha256": "a4177151cff1c638ba31237e8359a3709d2a47a2bcdf3f774f2ba205833abc12"
+    },
+    "opus_review": {
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "decision": "accept",
+      "fresh_conversation": true,
+      "tools_enabled": false,
+      "scope": "Source inspection of the exact candidate; reviewer did not execute tests.",
+      "packet_sha256": "2ab162e1987c5df84cd7c2549f0d9fedcb65e4cf55414cf302b68b209571db59",
+      "request_sha256": "fea5ce13f3d844a7c094022576377389e44d2f387b32fcabded9aabbf44a4672",
+      "response_sha256": "aed21b36728d0366ac89f7b9ae4a20ddcffb25357bb780ed409d0d54db0ec480",
+      "review_sha256": "218ff112958f4bf07aaed584920b26f3c2da17d9c55762bcfe15517049571910"
+    }
+  },
+  "controls": [
+    "Partial and parseable result bytes remain in a failed attempt while a separate fresh recovery is accepted.",
+    "An otherwise-verifiable result with a failure marker is rejected by both discovery and the isolated verifier.",
+    "Deleting the marker violates the retained attempt snapshot; failed bytes are not silently repaired."
+  ],
+  "limits": [
+    "Host-side synthetic grader controls only; no fresh actor was interrupted during a result save.",
+    "The parseable-result recovery fixture copies recovered result bytes; the separate selection control tests an otherwise-valid marked result.",
+    "Failure-record write failure and broader concurrent filesystem behavior are outside this correction.",
+    "No production service, GPU, native evaluator or execution-environment change; no new whole-repository or site qualification claim."
+  ],
+  "integrated_commit": "0a1ad50"
+}
