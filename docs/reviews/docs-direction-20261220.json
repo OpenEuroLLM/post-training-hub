@@ -1,0 +1,97 @@
+{
+  "scope": "Independent local-only documentation checks; no sites, actor campaigns or scientific tests.",
+  "base_commit": "bc05bf6f602a4526fb3a1c8231c4ba1961838bd9",
+  "working_tree_clean": true,
+  "proposal_sha256": "0efbde2b16704b77b23b37bd6fc84d3f7fdf52ffdcd4e035a521bc1f87a90f6f",
+  "git_apply_check": true,
+  "patch_paths": [
+    "AGENTS.md",
+    "NORTH_STAR.md",
+    "docs/PROGRESS.md",
+    "NORTH_STAR_HISTORY_20261220.md",
+    "docs/PROGRESS_REVIEW_HISTORY_20261220.md"
+  ],
+  "archive_checks": [
+    {
+      "source": "NORTH_STAR.md",
+      "archive": "NORTH_STAR_HISTORY_20261220.md",
+      "bytes": 32337,
+      "sha256": "a2242e33ccd326b34dc384b671377bf09295be9ecdcd9d04f3b938c486547d9f",
+      "body_byte_identical": true,
+      "historical_notice": true,
+      "pause_notice": true,
+      "blocks": 69
+    },
+    {
+      "source": "docs/PROGRESS.md",
+      "archive": "docs/PROGRESS_REVIEW_HISTORY_20261220.md",
+      "bytes": 103487,
+      "sha256": "f05e32d7a7dc6afc21188afd82a846f12607ee1bea10281b5840ce957439ef23",
+      "body_byte_identical": true,
+      "historical_notice": true,
+      "pause_notice": true,
+      "blocks": 159
+    }
+  ],
+  "archived_bytes": 135824,
+  "historical_blocks": 228,
+  "unchanged_readme_spec": true,
+  "agents_after_status_identical": true,
+  "production_snapshot_function_sha256": "9dd062dab9ecd43e369741bda38e7187fade965272e9eb6d8f1be455125007b2",
+  "snapshot_before_files": 112,
+  "snapshot_after_files": 112,
+  "snapshot_manifests_identical": true,
+  "snapshot_added": [],
+  "snapshot_removed": [],
+  "snapshot_changed": [],
+  "archive_paths_in_snapshot": [],
+  "patch_output_matches_proposed": true,
+  "local_markdown_targets_checked": 306,
+  "broken_local_targets": [],
+  "local_section_anchors_checked": 0,
+  "broken_section_anchors": [],
+  "link_limits": "No in-repository inbound NORTH_STAR.md or PROGRESS.md fragment reference found. External bookmarks and remote branch URLs were not probed; old heading anchors are retained in dated archives, not redirected at the rewritten live paths.",
+  "review_result": "Scoped acceptance: no concrete semantic requirement or authorization change found in the concise live synopsis and retained operative references. Filename-dependent archive exclusion must remain intact.",
+  "operative_requirements_checked": [
+    "LUMI pause until explicit resumption; continuing local and earlier TensorWave scope",
+    "TRL current SFT, Megatron optional alternative, generic framework validation",
+    "Native ownership and thin Hub interfaces; reproducibility scopes and unknown/failure boundaries",
+    "Streaming production paths, full dataset inventory and backend-neutral data processing",
+    "Versioned admission, experiment-only overrides, final-training exclusions and descendant propagation",
+    "Reproducible report inputs, truthful denominators and private raw evidence",
+    "Parallel collaboration, first-party coverage and isolated independent agent acceptance",
+    "Current-branch delivery and unchanged devtest accepted-candidate gate/controller exception"
+  ],
+  "new_private_context_in_live_files": false,
+  "final_current_head": "bc05bf6f602a4526fb3a1c8231c4ba1961838bd9",
+  "final_working_tree_clean": true,
+  "requirement_reference_checks": 49,
+  "requirement_reference_anchors_checked": 18,
+  "requirement_reference_failures": [],
+  "adoption": {
+    "original_review_retained_unchanged": true,
+    "original_review_sha256": "6401fa2ba1db74dc4fe44678a04a5f630ddc6b4c9d587f555236f8d2674f01ab",
+    "final_documentation_patch_sha256": "4c4f78b41ae2491e3662b4f73dbe449ee907aa0c6f2e95f9b4314644987f45f8",
+    "final_file_sha256": {
+      "AGENTS.md": "5deeb19af654a02e2484b210504899c222b9ace2c727446677517f13a8c3f4a6",
+      "NORTH_STAR.md": "b74a4b4a4e97f0072293e819dcd8a9c0adca91e58d7dec072fcc87b60f4e6585",
+      "docs/PROGRESS.md": "2d315643d75a29f901e175f5d9429064db847c3f94a1f9d3ee4408111d32b05c",
+      "NORTH_STAR_HISTORY_20261220.md": "032af705bd76c9b98e9a085bc5b3079be2b87fb17a00cbf98b0da0374032ba00",
+      "docs/PROGRESS_REVIEW_HISTORY_20261220.md": "c710d69a399a2bfae691f44ad8cf9ca5e371387f33551235462aa247d4a50dbe"
+    },
+    "independently_confirmed_wording_corrections": [
+      "Keep public/local configuration and container-recipe preparation allowed during the LUMI pause; only site verification waits for resumption.",
+      "Restore original current GPU qualification wording for the devtest gate; unchanged DEVTEST plan remains authoritative."
+    ],
+    "source_or_scientific_changes": false,
+    "new_qualification": false
+  },
+  "model_editorial_review": {
+    "model": "gemini-4-neon",
+    "requested_effort": "high",
+    "first_attempt": "incomplete, retained",
+    "continuation": "completed, retained",
+    "archive_naming_review": "completed, retained",
+    "main_readme_unchanged": true
+  }
+}

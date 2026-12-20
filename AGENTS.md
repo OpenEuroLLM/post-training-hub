@@ -2,7 +2,9 @@
 
 Read `NORTH_STAR.md`, `docs/SPEC.md`, and `docs/PROGRESS.md` when starting or
 reorienting. Current instructions below supersede historical execution permissions
-recorded in progress notes or inherited chat history.
+recorded in `NORTH_STAR_HISTORY_20261220.md`, `docs/PROGRESS_REVIEW_HISTORY_20261220.md`,
+progress notes, or inherited chat history; treat archived snapshots as read-only
+context, never live authorization.
 
 **Current execution status, reaffirmed 20 December: LUMI PAUSED; OTHER WORK MAY CONTINUE.**
 Jonathan has reaffirmed the LUMI pause until he returns. Do not access, stage files, request
