@@ -262,5 +262,49 @@
     "not_a_tail_fix": "https://github.com/ROCm/rocm-libraries/pull/17311",
     "report_sha256": "026e5ce41a337603a2e05dfc8fe5e1213d980132637c81d0dfaedbc94ae5bda9",
     "next_if_barrier_insufficient": "Isolate actual V tile loads starting directly in the partial final page versus moving into that page, preserving active inputs and NaN unused rows. Do not sanitize the failing baseline or conflate CUDA contracts with CK."
+  },
+  "late_source_refresh": {
+    "observed_at": "2026-12-20T23:44:00Z",
+    "ck_head": "6757e929a12fec4f05a696fe8de7a1efa80a04b2",
+    "rocm_libraries_head": "b417a66e3845f42e973c2afbffee1d35d2f8d2ef",
+    "scope": "Six named PR states, two upstream heads, three complete small PR diffs and prior six-header source audit reauthenticated. Heads unchanged; this is a bounded search, not an exhaustive absence claim.",
+    "findings": [
+      {
+        "url": "https://github.com/ROCm/rocm-libraries/pull/9516",
+        "revision": "c4634cfddbc511e36cf3fc611e8fe85731bf85ed",
+        "assessment": "Already present in corrected provider and the actual compile-03 BF16 header. Confirmed conversion repair, not a new paged-tail remedy."
+      },
+      {
+        "url": "https://github.com/ROCm/composable_kernel/pull/2934",
+        "revision": "c6bfd97c2d186fd03866c3f5d460bb680ce667a1",
+        "assessment": "Separate controlled candidate still fails; preserve negative evidence rather than repeat it as a fresh lead."
+      },
+      {
+        "url": "https://github.com/Dao-AILab/flash-attention/pull/2901",
+        "revision": "0b4cb4e64b9abc6b004663721d00f02f4e7c1161",
+        "assessment": "Missing split heuristic/cap update is a possible compatibility follow-up. It cannot explain split-1 NaNs. Capping original explicit counts changes the experiment."
+      },
+      {
+        "url": "https://github.com/ROCm/rocm-libraries/pull/17311",
+        "revision": "63a9ff2eac6fa019debba684b07827a768be2d5a",
+        "state": "open",
+        "assessment": "Scalarizes page-index read; no buffer-bound correction. Not a demonstrated repair."
+      },
+      {
+        "url": "https://github.com/ROCm/rocm-libraries/pull/16942",
+        "revision": "d32877f77d193c496fd20644fc34d5432abb20b4",
+        "assessment": "Different gfx1250 FP8/TDM path, outside selected gfx90a BF16 loading."
+      },
+      {
+        "url": "https://github.com/ROCm/rocm-libraries/pull/15635",
+        "revision": "52ea499811253613afd8392b7bd610f5e9b68e6c",
+        "assessment": "Different gfx1250 TDM path; legacy navigator unchanged."
+      }
+    ],
+    "retained_manifest_sha256": "00771703dd8eb39639c85a2b77f13de6e8d5571fd8012e94c9c8aba5da5ca43c",
+    "report_sha256": "d0e6c53f5ea8892f7209fac1001519d18c8aec257afbd6c3b7b135867da621b3",
+    "raw_refresh_sha256": "82bb8bdea360b4a24bb9cebfcaad7f1d4c25352a9392bb7d3f40687041851cdf",
+    "next_action": "Run the reviewed direct-versus-moved V-load discriminator before proposing a local bound correction. No new verified upstream drop-in was identified in this bounded refresh.",
+    "qualification": false
   }
 }

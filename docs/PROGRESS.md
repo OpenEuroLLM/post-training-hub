@@ -118,9 +118,14 @@ this snapshot is not a live scheduler observation.
   samples and six captured training batches, but confirms missing final saves
   and request closure. A separate Slurm accounting delay obscured the native
   timeout in the Hub error; its [read-only observation fix](reviews/slurm-terminal-observation-20261220.json)
-  is implemented and independently reviewed. Whole-Hub CPU validation is running. The
-  next attempt keeps the science and numerical limits with a longer execution
-  budget.
+  is implemented and independently reviewed. The corrected source at `352fcfb`
+  passes [whole-Hub CPU qualification](qualifications/352fcfb.json): 5,464 tests
+  exactly once, zero failures/errors/skips, and 100% statement/branch coverage.
+  Independent audit reconciles raw coverage, JUnit and unchanged source bytes.
+  The fresh ordinary attempt has passed source/configuration admission and was
+  launched through the public Hub at 23:47 UTC on 20 December. It keeps the
+  science and numerical limits with a longer execution budget; completion,
+  checkpoint audit, final-checkpoint parity and evaluation remain pending.
   A separate [synthetic attention comparison](../qualification/prime_rl/lumi/bf16-grouped-attention-20261220.json)
   now passes all 72 GPU cases, 6,480 timed calls and invalid-input checks. Grouped
   validation preserves the measured outputs and reduces these single-layer
