@@ -1,0 +1,244 @@
+{
+  "schema_version": 1,
+  "kind": "cpu_qualification",
+  "candidate": "3169a3cc950bedf8fec6e09ba81e9bf69f90c0df",
+  "tree": "60ce248d1394746adfab63677254dcddf099e977",
+  "status": "passed",
+  "tests": 5432,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "execution": "Six isolated parallel shards over the complete collected tests and qualification/gpu/tests population. Each collected node appears exactly once in retained JUnit.",
+  "shards": [
+    {
+      "shard": 0,
+      "tests": 906,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 750.325
+    },
+    {
+      "shard": 1,
+      "tests": 906,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 812.516
+    },
+    {
+      "shard": 2,
+      "tests": 905,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 961.5
+    },
+    {
+      "shard": 3,
+      "tests": 905,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 864.595
+    },
+    {
+      "shard": 4,
+      "tests": 905,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 1135.196
+    },
+    {
+      "shard": 5,
+      "tests": 905,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 944.581
+    }
+  ],
+  "coverage": {
+    "covered_lines": 15512,
+    "num_statements": 15512,
+    "percent_covered": 100.0,
+    "percent_covered_display": "100",
+    "missing_lines": 0,
+    "excluded_lines": 11,
+    "percent_statements_covered": 100.0,
+    "percent_statements_covered_display": "100",
+    "num_branches": 5158,
+    "num_partial_branches": 0,
+    "covered_branches": 5158,
+    "missing_branches": 0,
+    "percent_branches_covered": 100.0,
+    "percent_branches_covered_display": "100"
+  },
+  "covered_files": 87,
+  "tracked_files_unchanged": 1300,
+  "source_test_config_lock_files_unchanged": 438,
+  "retained_evidence": {
+    "summary.json": {
+      "sha256": "3b32e8b0716807d6b4a0759e75c827377f69b964d25375d160f4860c02977110",
+      "bytes": 1543
+    },
+    "plan.json": {
+      "sha256": "45335bd4eba89274400660aaa63974c756a581b752ea980c372d828d9cd52a43",
+      "bytes": 1178581
+    },
+    "junit-audit.json": {
+      "sha256": "157727f26a3302b821de5b34178dc33e8590ec62eb512fe0e1dcfd5f7a707dd0",
+      "bytes": 1404
+    },
+    "coverage.json": {
+      "sha256": "3956f34956495f71bc5bba512172794f0615229631f5fbdd99a6ac6698128d72",
+      "bytes": 1081601
+    },
+    "coverage.txt": {
+      "sha256": "6a6851313fc6832cc3b1700e0ca1657740a6c4c7d22d5de38ced654862b3878c",
+      "bytes": 7782
+    },
+    "coverage-source-audit.json": {
+      "sha256": "ec02142c46b1c9f4772cea9daa378d000782a97d8ccafcafd66c564adb2c4400",
+      "bytes": 9391
+    },
+    "source-before.json": {
+      "sha256": "f8d55bf028ce7fe81ccf11eac0fa91d57a620af1b290ba2bac8578c54da5299d",
+      "bytes": 164949
+    },
+    "source-after.json": {
+      "sha256": "f8d55bf028ce7fe81ccf11eac0fa91d57a620af1b290ba2bac8578c54da5299d",
+      "bytes": 164949
+    },
+    "raw-shards.json": {
+      "sha256": "5438596fbcc3a6c2122d2aa42157d30a30846eb569fee88e14fdd09e2bf5e7b7",
+      "bytes": 849
+    },
+    ".coverage": {
+      "sha256": "7638ebf867732e252b344e5baf135689e7e98197127f1531ca0b7ff6e354fc12",
+      "bytes": 1155072
+    },
+    "environment.json": {
+      "sha256": "098ac6dc2ab5ea17582c4c0dd4f898b5f65a1f7e466a830debf8134eb929ca4f",
+      "bytes": 1659
+    },
+    "shard0.xml": {
+      "sha256": "bf05e9aa52503d5204e89913c3076e1618124559409df4ce23d0f8663bea836f",
+      "bytes": 293485
+    },
+    "shard0.txt": {
+      "sha256": "cce589bf3b072e4c93ebbf661736063af019cdbdbb6d0b0b75ba1ac2ac96d328",
+      "bytes": 15807
+    },
+    "shard0.json": {
+      "sha256": "9b1bc3f58b01972e1119fd09efbea629d72e4c040016f438eeb2e6e0340cd133",
+      "bytes": 93
+    },
+    "shard1.xml": {
+      "sha256": "bc3a9430e9e36428bcb20a2a9761d7e8cc6dde0cc4a582575c491fc6cb1451e6",
+      "bytes": 292478
+    },
+    "shard1.txt": {
+      "sha256": "4894e26fe40294d4f005fc36523815ddc0bf7766ddbffe53004adc6087e94260",
+      "bytes": 15802
+    },
+    "shard1.json": {
+      "sha256": "a5ea27431dc938095fd386242dadeac3170d690b6f06029d9f15557ed5eb834e",
+      "bytes": 93
+    },
+    "shard2.xml": {
+      "sha256": "95c48d0c0f93f794afbd1e2f4560607e74a69a9bd72d336d4bc5734c1eb6ce94",
+      "bytes": 292843
+    },
+    "shard2.txt": {
+      "sha256": "21237b2be030f0c8e2c3839a293dbb306f14c7d2d0a8c655293ea33e33336b32",
+      "bytes": 14858
+    },
+    "shard2.json": {
+      "sha256": "dcee9422cf5fcab41ad52f65d49e51b2ec4cf937254928361a238629a59a7d54",
+      "bytes": 91
+    },
+    "shard3.xml": {
+      "sha256": "9dec0193aa0e2e328a9a2467b7527bfa2a1d880212592dd1173cccbf4d6af586",
+      "bytes": 294707
+    },
+    "shard3.txt": {
+      "sha256": "ddb3c08913b0a126bbc5bbc9a17b14be80d72a340675c4e7b92f3b2873f70fd2",
+      "bytes": 16200
+    },
+    "shard3.json": {
+      "sha256": "8fd5a1dddeed99fa4d764b952465afda72cd52b58f00cbca41196df179bc34d6",
+      "bytes": 93
+    },
+    "shard4.xml": {
+      "sha256": "1844eeb6929535a8c10ed77196ce577ed623a32ca880c3baefb88e362903f71f",
+      "bytes": 293741
+    },
+    "shard4.txt": {
+      "sha256": "5b4b6c2bd1c4444faa8864d9ef44dd1e756d4fda986d84f50da329478caa326b",
+      "bytes": 15294
+    },
+    "shard4.json": {
+      "sha256": "cec1b83b4cb75ea4d39e94a636e39df607f673d64d4b5d4bda04ac2920e0ed97",
+      "bytes": 94
+    },
+    "shard5.xml": {
+      "sha256": "f189f823f53609e120ee426551e9e560432402748648fdfd22ea51706af7d908",
+      "bytes": 295010
+    },
+    "shard5.txt": {
+      "sha256": "44f5ea81ed39f765bae0efadd2d7de81c26fb4e866a74fe83c85d40959810ea3",
+      "bytes": 15464
+    },
+    "shard5.json": {
+      "sha256": "146b58d5be946d9bf31793c037bb7d4d5f9ae0925f08aa65a5812012013595f3",
+      "bytes": 93
+    }
+  },
+  "raw_shards": {
+    "raw-shards/shard0.coverage": {
+      "sha256": "367104f2f50daba571400aa57af93b6c227f14b6d30995bf92797ac1a649d61c",
+      "bytes": 942080
+    },
+    "raw-shards/shard1.coverage": {
+      "sha256": "1978e0df66b07e7e1263bbd374e69c9a2a2aab2d107db892472738a55d1813b3",
+      "bytes": 958464
+    },
+    "raw-shards/shard2.coverage": {
+      "sha256": "f2451e4c418cc4f272b3ec796377640b8f9e4d3b3c3264e113215a006c6f005d",
+      "bytes": 966656
+    },
+    "raw-shards/shard3.coverage": {
+      "sha256": "d1a29cc494da8004064af0680437de917a1927e2e31fa485cb80befd857255b3",
+      "bytes": 958464
+    },
+    "raw-shards/shard4.coverage": {
+      "sha256": "7abfd85446c704df5d894595c3fdf51b5290bc8cd2ec9c3a129de180da537414",
+      "bytes": 966656
+    },
+    "raw-shards/shard5.coverage": {
+      "sha256": "e4f3813e5e9d39f248157c21c9f8c7607adb17521250b40884eb90bb65eeadf6",
+      "bytes": 954368
+    }
+  },
+  "execution_owner_audit": {
+    "sha256": "8053192d2754b55659eecfae72db9d8174dd31766111d459d994485e0b3ba55a",
+    "bytes": 7410
+  },
+  "independent_root_audit": {
+    "sha256": "a0ab05e7f6f48a420b2263032784ca28343cb430fe8f4a9c3913740455e3342a",
+    "bytes": 1573
+  },
+  "source_scope": "Source, tests, project configuration and lockfile match 3169a3c. This follow-up changes documentation and qualification ledgers only.",
+  "prior_baseline": {
+    "path": "6c777f3.json",
+    "tests": 5390,
+    "retained": true
+  },
+  "limits": [
+    "Offline CPU contracts do not qualify GPU execution, numerical accuracy, model quality, releases or general agent reliability.",
+    "Independent root audit recomputed exact-once JUnit population, verified raw coverage union and regenerated all coverage file records from the database; no test rerun.",
+    "Eleven excluded lines use unchanged coverage.py default ellipsis-body handling: Protocol stubs and blank lines. No project exclusions.",
+    "Environment/source inventories are retained; this is not a claim of a hermetic external-service or GPU environment."
+  ],
+  "execution_history": {
+    "setup_or_test_retries": 0,
+    "environment_changes": false,
+    "root_audit_script_correction": "Initial root audit compared a core pin dictionary to a hash string and stopped after JUnit/coverage/tracked-source checks. Corrected dictionary comparison passes; no tests rerun or retained evidence changed."
+  }
+}

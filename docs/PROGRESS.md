@@ -71,9 +71,11 @@ this snapshot is not a live scheduler observation.
   A [fresh Opus/Neon review](reviews/megatron-external-review-20261220.json)
   led to clearer human guides and additional Hub checks for simulation ancestry,
   terminal evidence, immutable entrypoints and early input validation. The
-  follow-up passes focused checks and actual native CPU entrypoint verification;
-  the 5,390-test baseline predates these fixes, so whole-Hub requalification is
-  pending.
+  follow-up passes focused checks and actual native CPU entrypoint verification.
+  The final changes at `3169a3c` now pass [whole-Hub CPU qualification](qualifications/3169a3c.json):
+  5,432 tests exactly once, zero failures/errors/skips, and 100% statement/branch
+  coverage across 87 modules. Independent audit reconciles raw coverage and JUnit
+  with unchanged source pins; GPU and release gates remain open.
 
 - **BF16 is the deployment target (20 December):** Jonathan rejected FP32 as
   an acceptable practical solution. Its passing results remain numerical

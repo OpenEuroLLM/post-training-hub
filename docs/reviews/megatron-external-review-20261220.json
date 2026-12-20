@@ -367,6 +367,13 @@
     "independent_review": {
       "sha256": "3515ae347764ef18bd3f81674c95062d01f96326f933f8aeb9d716602ac2a077",
       "bytes": 5604
+    },
+    "whole_hub_cpu": {
+      "candidate": "3169a3cc950bedf8fec6e09ba81e9bf69f90c0df",
+      "ledger": "../qualifications/3169a3c.json",
+      "tests": 5432,
+      "statement_and_branch_coverage_percent": 100,
+      "scope": "Complete CPU qualification of final fixes; neither external model re-reviewed the final edits and GPU/runtime gates remain open."
     }
   }
 }
