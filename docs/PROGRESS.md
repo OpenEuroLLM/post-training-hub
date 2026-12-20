@@ -55,6 +55,13 @@ this snapshot is not a live scheduler observation.
   The live seven-update LUMI FP32 attempt is retained as a diagnostic; its
   planned lengthy postrun evaluation has been deferred to free GPU time for
   BF16 repair. No BF16 success is implied.
+  The new [kernel reproductions](../qualification/prime_rl/lumi/bf16-kernel-reproduction-20261220.json)
+  demonstrate a BF16 attention error on LUMI: a first causal query returns a
+  value one BF16 step below its sole allowed input. Retained real operands also
+  produce nonzero Q/K gradients in the singleton case. The error follows physical
+  output lanes. [ROCm PR #9516](https://github.com/ROCm/rocm-libraries/pull/9516)
+  fixes an assembly constraint with the same failure pattern; isolated original
+  and fixed provider builds are in progress. Full-model BF16 parity remains failed.
 
 - **LUMI FP32 trainer/sampler parity (`e17d962`):** independent archive,
   collector/checker and raw score-array review passes fixed A, reloaded SFT B and
