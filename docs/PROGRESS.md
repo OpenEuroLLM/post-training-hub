@@ -13,10 +13,10 @@ Jonathan also requested a four-node, 48-hour `standard-g` development allocation
 for longer training, inference and optional judge work. Job `24638853` was
 submitted on 20 December; its last retained observation was pending for priority.
 Keep placement in site bindings, refresh live state before use, and release the
-temporary `dev-g` allocation after its current work. The earlier development
-allocation was released; current allocation `24639337` is running until
-15:21 UTC on 20 December. The four-node request remained pending for priority
-at the latest 14:50 UTC observation.
+temporary `dev-g` allocation after its current work. Allocation `24639337` was
+released at 15:14 UTC on 20 December after all numbered steps completed and
+their evidence was collected. The four-node request remained pending for
+priority at the latest 15:15 UTC observation.
 The direct weight-gradient results from cancelled allocation `24608588` have now
 been collected and independently audited. Resumed step `24638082.0` passes the
 [actual native TE matrix](../qualification/megatron/lumi-native-wgrad-matrix-20261220.json):
@@ -81,6 +81,15 @@ this snapshot is not a live scheduler observation.
   Finnish case means exceed limits; rollout pooling passes but the English case
   mean exceeds its limit. The kernel repair therefore does not qualify RL.
   Continue localization without relaxing thresholds or falling back to FP32.
+  The subsequent [shared-attention diagnostic](../qualification/prime_rl/lumi/bf16-shared-attention-fixed-A-20261220.json)
+  passes the original fixed-A limits for all 114 selected scores: maximum delta
+  falls from 0.1367 to 0.00000221 when the sampler uses corrected FA2 on all 36
+  layers. Its fresh native baseline exactly matches retained sampler scores;
+  rollback restores those same scores. Independent review confirms the source,
+  worker provider, complete layer counters and process/step closure. This
+  isolates an attention-implementation contribution for the selected fixed-A
+  cohort. Reload/rollout validation and an efficient serving path remain open;
+  the diagnostic's KV gathering is not a deployment performance solution.
 
 - **LUMI FP32 trainer/sampler parity (`e17d962`):** independent archive,
   collector/checker and raw score-array review passes fixed A, reloaded SFT B and

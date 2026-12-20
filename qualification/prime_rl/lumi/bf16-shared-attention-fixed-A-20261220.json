@@ -1,0 +1,331 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_shared_attention_fixed_A_localization",
+  "date": "2026-12-20",
+  "site": "lumi",
+  "hardware": "MI250X / gfx90a",
+  "status": "fixed_A_localization_independently_reviewed",
+  "actual_gpu_execution": true,
+  "full_model_parity_qualified": false,
+  "rl_qualified": false,
+  "performance_qualified": false,
+  "release_eligible": false,
+  "scope": "114 selected fixed-A continuation scores across English, Finnish, math and code. Fresh native sampler baseline, all-layer corrected FA2 intervention, restored native sampler in one engine lifetime; trainer scores retained from prior ordinary capture.",
+  "execution": {
+    "step": "24639337.13",
+    "scheduler_state": "COMPLETED",
+    "exit_code": 0,
+    "gpus": 1,
+    "elapsed_seconds": 245
+  },
+  "source": {
+    "native_base": "e17d962d3cbc5c0ddb789415fb3b93dae160540c",
+    "source_archive_sha256": "cb01023ac3631f0f04b9928222ccfc469aa28a8ca3ecb6ae80d3a60e5da9923c",
+    "unchanged_inherited_files": 611,
+    "scope": "Explicit diagnostic additions; source archive and inherited bytes independently checked."
+  },
+  "controls": {
+    "baseline_equals_retained_selected_scores": true,
+    "rollback_equals_baseline_selected_scores": true,
+    "journal_events": 54,
+    "selected_scores_per_arm": 114,
+    "layers": 36,
+    "per_layer_intervention": {
+      "dense_calls": 4,
+      "varlen_calls": 0,
+      "prompt_tokens": 4437
+    },
+    "native_cleanup": "acknowledged"
+  },
+  "provider": {
+    "compiled_provider": {
+      "bytes": 75859672,
+      "sha256": "b6a1d1f2c70e160bf344c4991096a29b6f24c29ab5aebb2a22a810751728a17e"
+    },
+    "interface": {
+      "bytes": 60677,
+      "sha256": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13"
+    },
+    "provider_module": "flash_attn_2_cuda",
+    "use_triton_rocm": false
+  },
+  "comparisons": {
+    "baseline": {
+      "per_case": {
+        "english": {
+          "metrics": {
+            "tokens": 30,
+            "signed_mean_delta": 0.0005272991877670089,
+            "mean_abs_delta": 0.01064197407104075,
+            "max_abs_delta": 0.04963207244873047,
+            "p99_abs_delta": 0.04963207244873047,
+            "mean_pointwise_k3_fp64": 0.00016765698275680353,
+            "importance_ratio_mean": 1.0006949561705238
+          },
+          "failures": [],
+          "passed": true
+        },
+        "finnish": {
+          "metrics": {
+            "tokens": 24,
+            "signed_mean_delta": -0.007899544085375965,
+            "mean_abs_delta": 0.02911755982010315,
+            "max_abs_delta": 0.13669967651367188,
+            "p99_abs_delta": 0.13669967651367188,
+            "mean_pointwise_k3_fp64": 0.0009270600087256738,
+            "importance_ratio_mean": 0.9930275159233498
+          },
+          "failures": [
+            {
+              "metric": "mean_abs_delta",
+              "observed": 0.02911755982010315,
+              "limit": 0.02
+            },
+            {
+              "metric": "p99_abs_delta",
+              "observed": 0.13669967651367188,
+              "limit": 0.1
+            }
+          ],
+          "passed": false
+        },
+        "math": {
+          "metrics": {
+            "tokens": 38,
+            "signed_mean_delta": -0.007099212928503556,
+            "mean_abs_delta": 0.010781558394419813,
+            "max_abs_delta": 0.11685943603515625,
+            "p99_abs_delta": 0.11685943603515625,
+            "mean_pointwise_k3_fp64": 0.00031821196709944945,
+            "importance_ratio_mean": 0.9932189990385959
+          },
+          "failures": [
+            {
+              "metric": "p99_abs_delta",
+              "observed": 0.11685943603515625,
+              "limit": 0.1
+            }
+          ],
+          "passed": false
+        },
+        "code": {
+          "metrics": {
+            "tokens": 22,
+            "signed_mean_delta": -0.00408526137471199,
+            "mean_abs_delta": 0.014902266927740791,
+            "max_abs_delta": 0.050676822662353516,
+            "p99_abs_delta": 0.050676822662353516,
+            "mean_pointwise_k3_fp64": 0.0002101677147122164,
+            "importance_ratio_mean": 0.9961249063400003
+          },
+          "failures": [],
+          "passed": true
+        }
+      },
+      "pooled": {
+        "metrics": {
+          "tokens": 114,
+          "signed_mean_delta": -0.004679087052129928,
+          "mean_abs_delta": 0.015400260957999547,
+          "max_abs_delta": 0.13669967651367188,
+          "p99_abs_delta": 0.11685943603515625,
+          "mean_pointwise_k3_fp64": 0.00038592012425936944,
+          "importance_ratio_mean": 0.9957068330721294
+        },
+        "failures": [
+          {
+            "metric": "p99_abs_delta",
+            "observed": 0.11685943603515625,
+            "limit": 0.1
+          }
+        ],
+        "passed": false
+      },
+      "fixed_tripwires_passed": false
+    },
+    "shared_fa2": {
+      "per_case": {
+        "english": {
+          "metrics": {
+            "tokens": 30,
+            "signed_mean_delta": -5.810812581330538e-07,
+            "mean_abs_delta": 1.0700799369563658e-06,
+            "max_abs_delta": 2.205255441367626e-06,
+            "p99_abs_delta": 2.205255441367626e-06,
+            "mean_pointwise_k3_fp64": 7.785399003769257e-13,
+            "importance_ratio_mean": 0.9999994189195204
+          },
+          "failures": [],
+          "passed": true
+        },
+        "finnish": {
+          "metrics": {
+            "tokens": 24,
+            "signed_mean_delta": -4.180862257877986e-07,
+            "mean_abs_delta": 6.099386761585871e-07,
+            "max_abs_delta": 2.0265579223632812e-06,
+            "p99_abs_delta": 2.0265579223632812e-06,
+            "mean_pointwise_k3_fp64": 3.256775039385846e-13,
+            "importance_ratio_mean": 0.9999995819140999
+          },
+          "failures": [],
+          "passed": true
+        },
+        "math": {
+          "metrics": {
+            "tokens": 38,
+            "signed_mean_delta": -1.4654008402047972e-07,
+            "mean_abs_delta": 7.162965821886533e-07,
+            "max_abs_delta": 1.9073486328125e-06,
+            "p99_abs_delta": 1.9073486328125e-06,
+            "mean_pointwise_k3_fp64": 4.315528181867946e-13,
+            "importance_ratio_mean": 0.9999998534603476
+          },
+          "failures": [],
+          "passed": true
+        },
+        "code": {
+          "metrics": {
+            "tokens": 22,
+            "signed_mean_delta": -6.50909813967618e-07,
+            "mean_abs_delta": 7.565725933421742e-07,
+            "max_abs_delta": 1.519918441772461e-06,
+            "p99_abs_delta": 1.519918441772461e-06,
+            "mean_pointwise_k3_fp64": 4.2926755409899184e-13,
+            "importance_ratio_mean": 0.9999993490906153
+          },
+          "failures": [],
+          "passed": true
+        }
+      },
+      "pooled": {
+        "metrics": {
+          "tokens": 114,
+          "signed_mean_delta": -4.1539514265758427e-07,
+          "mean_abs_delta": 7.947788904666117e-07,
+          "max_abs_delta": 2.205255441367626e-06,
+          "p99_abs_delta": 2.0265579223632812e-06,
+          "mean_pointwise_k3_fp64": 5.001346525185071e-13,
+          "importance_ratio_mean": 0.9999995846053574
+        },
+        "failures": [],
+        "passed": true
+      },
+      "fixed_tripwires_passed": true
+    },
+    "rollback": {
+      "per_case": {
+        "english": {
+          "metrics": {
+            "tokens": 30,
+            "signed_mean_delta": 0.0005272991877670089,
+            "mean_abs_delta": 0.01064197407104075,
+            "max_abs_delta": 0.04963207244873047,
+            "p99_abs_delta": 0.04963207244873047,
+            "mean_pointwise_k3_fp64": 0.00016765698275680353,
+            "importance_ratio_mean": 1.0006949561705238
+          },
+          "failures": [],
+          "passed": true
+        },
+        "finnish": {
+          "metrics": {
+            "tokens": 24,
+            "signed_mean_delta": -0.007899544085375965,
+            "mean_abs_delta": 0.02911755982010315,
+            "max_abs_delta": 0.13669967651367188,
+            "p99_abs_delta": 0.13669967651367188,
+            "mean_pointwise_k3_fp64": 0.0009270600087256738,
+            "importance_ratio_mean": 0.9930275159233498
+          },
+          "failures": [
+            {
+              "metric": "mean_abs_delta",
+              "observed": 0.02911755982010315,
+              "limit": 0.02
+            },
+            {
+              "metric": "p99_abs_delta",
+              "observed": 0.13669967651367188,
+              "limit": 0.1
+            }
+          ],
+          "passed": false
+        },
+        "math": {
+          "metrics": {
+            "tokens": 38,
+            "signed_mean_delta": -0.007099212928503556,
+            "mean_abs_delta": 0.010781558394419813,
+            "max_abs_delta": 0.11685943603515625,
+            "p99_abs_delta": 0.11685943603515625,
+            "mean_pointwise_k3_fp64": 0.00031821196709944945,
+            "importance_ratio_mean": 0.9932189990385959
+          },
+          "failures": [
+            {
+              "metric": "p99_abs_delta",
+              "observed": 0.11685943603515625,
+              "limit": 0.1
+            }
+          ],
+          "passed": false
+        },
+        "code": {
+          "metrics": {
+            "tokens": 22,
+            "signed_mean_delta": -0.00408526137471199,
+            "mean_abs_delta": 0.014902266927740791,
+            "max_abs_delta": 0.050676822662353516,
+            "p99_abs_delta": 0.050676822662353516,
+            "mean_pointwise_k3_fp64": 0.0002101677147122164,
+            "importance_ratio_mean": 0.9961249063400003
+          },
+          "failures": [],
+          "passed": true
+        }
+      },
+      "pooled": {
+        "metrics": {
+          "tokens": 114,
+          "signed_mean_delta": -0.004679087052129928,
+          "mean_abs_delta": 0.015400260957999547,
+          "max_abs_delta": 0.13669967651367188,
+          "p99_abs_delta": 0.11685943603515625,
+          "mean_pointwise_k3_fp64": 0.00038592012425936944,
+          "importance_ratio_mean": 0.9957068330721294
+        },
+        "failures": [
+          {
+            "metric": "p99_abs_delta",
+            "observed": 0.11685943603515625,
+            "limit": 0.1
+          }
+        ],
+        "passed": false
+      },
+      "fixed_tripwires_passed": false
+    }
+  },
+  "independent_review": {
+    "report": {
+      "sha256": "866b2c994a1df1b8779b04bb4a8e233c3ffb8ca925a9a765917350157efd8cfd",
+      "bytes": 16385
+    },
+    "issues": [],
+    "method": "Stdlib-only source/archive/journal/load/provider/counter/closure review and independent per-case and pooled metric recomputation."
+  },
+  "evidence_archive": {
+    "sha256": "c4efac3b1ff1eeacdb1253836b06140d7c4df4da40c8a18c56da12e8e45cdd90",
+    "bytes": 61007,
+    "regular_files": 21
+  },
+  "limitations": [
+    "Fixed-A localization does not qualify changed-checkpoint reloads, decode/rollout parity, ordinary RL, performance or release.",
+    "Only 114 selected prompt scores were retained for this intervention comparison; no equality claim for unselected scores.",
+    "Diagnostic gathers paged KV and synchronizes CPU metadata; it is not an efficient serving implementation.",
+    "Provider/weight identity relies on bound worker/load observations where payload bytes were omitted.",
+    "Normal API shutdown force-stopped one engine child and resource_tracker warned about one semaphore. Owned process and scheduler closure were checked; post-exit process/semaphore inventory was not retained."
+  ],
+  "next_action": "Run unchanged full fixed/reloaded/rollout gates with an explicit native shared-attention diagnostic, and assess an efficient serving backend separately."
+}
