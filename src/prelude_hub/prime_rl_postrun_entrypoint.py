@@ -425,9 +425,15 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
                     and path.relative_to(Path(root)).as_posix() in inventory for root, inventory in roots.items())
                 _need(covered, "Runtime executable/adapter must have a retained input pin.", path)
     owner_roots = _owner_roots(source, roots, {role for role in roles if deferred[role] is not None})
-    service._progress(f"[postrun] verifying checkpoint export; export={selected['export']}")
-    files = _inventory(selected["export"])
-    export_files = {name: {**entry, "sha256": entry["sha256"].removeprefix("sha256:")} for name, entry in files.items()}
+    if ordinary:
+        # Plan against the completed artifact identity. The service reloads and
+        # validates current artifact bytes before starting any postrun worker.
+        service._progress(f"[postrun] planning with completed export inventory; export={selected['export']}")
+        export_files = training["artifact_files"]["export"]
+    else:
+        service._progress(f"[postrun] verifying checkpoint export; export={selected['export']}")
+        files = _inventory(selected["export"])
+        export_files = {name: {**entry, "sha256": entry["sha256"].removeprefix("sha256:")} for name, entry in files.items()}
     model_id = digest({"format": "hf", "files": export_files})
     service._progress("[postrun] assembling jobs and checking runtime inputs")
     output = owned_path(site.work_root, output)
