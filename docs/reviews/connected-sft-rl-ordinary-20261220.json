@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "kind": "connected_sft_parent_ordinary_fp32_rl",
+  "date_utc": "2026-12-20",
+  "status": "passed_bounded_ordinary_execution_review",
+  "qualification": "unassessed",
+  "simulation": false,
+  "scope": "The selected actual four-update Prelude SFT export completed seven ordinary Prime-RL updates through the public prepared-run CLI on TensorWave. Final checkpoint audit, sampler readback and evaluation remain separate pending postrun gates.",
+  "hub_commit": "ef4382066a1a2c4305aaa7858ae4897494b083c3",
+  "native_commit": "e17d962d3cbc5c0ddb789415fb3b93dae160540c",
+  "source_identity": "Execution used a staged source inventory matched to the pinned native revision; the completion has no native Git metadata.",
+  "native_source_content_sha256": "0cf4033ac2ab68147f15aec3ada0637180de632d206f29f82b236465b61cd0ac",
+  "parent": {
+    "role": "Retained Prelude SFT continuation export at step 4",
+    "content_sha256": "0cb9355642952076ad282f2d02d745e249e99945ad1e17e471c5736da55a1eb7",
+    "weights_sha256": "a8f4ac8771a85f52dfd2a778cff817c7b43e252c706df236ae3bf42c6c1a8596",
+    "storage_dtype": "BF16",
+    "consumer_contract": "PT-13 remains open; native GRPO uses sampled-completion masks. No parent or template bytes were changed."
+  },
+  "execution": {
+    "site": "TensorWave",
+    "hardware": "AMD Instinct MI325X",
+    "nodes": 1,
+    "trainer_ranks": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "sampler_devices": 1,
+    "compute_dtype": "FP32",
+    "context_tokens": 2048,
+    "learning_rate": 4e-07,
+    "trainer": "HF eager FSDP, CP1/EP1",
+    "sampler": "Preserved HF operations with Triton attention",
+    "weight_update_consistency": "request_drain",
+    "container_sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+    "profile": {
+      "sha256": "1500f2927c9e1d1064c15d12ac619e60fdcd425530af66a1e332359968ff17d6",
+      "bytes": 1169815
+    },
+    "packages": {
+      "torch": "2.11.0+rocm7.2",
+      "transformers": "5.14.1",
+      "vllm": "0.26.0+rocm722",
+      "triton": "3.6.0",
+      "tokenizers": "0.22.2"
+    }
+  },
+  "observations": {
+    "optimizer_updates_per_rank": 7,
+    "optimizer_step_observations": 28,
+    "final_checkpoint_and_export_rank_pairs": 4,
+    "token_records": 224,
+    "selected_tokens_before_dppo_masking": 67563,
+    "selected_tokens_by_step": {
+      "1": 6869,
+      "2": 10030,
+      "3": 10902,
+      "4": 11772,
+      "5": 6710,
+      "6": 11588,
+      "7": 9692
+    },
+    "native_observation_status": "observed_sampler_to_trainer_token_flow",
+    "samples_with_observed_trainer_reload": 151,
+    "native_observation_replayed": true,
+    "token_weight_scope": "Explicit nonzero RL weights are checked finite; all-null weights use the fixed GRPO/policy recipe and pinned routing/default stream semantics. Exported null alone cannot distinguish absent from nonfinite. Eligible counts are before DPPO masking; they do not measure every loss-gradient component.",
+    "numerical_scope": "Ordinary metrics include policy-version differences during learning and are not a repeat of the separate fixed-weight smoke. No universal parity or quality improvement is claimed.",
+    "selected_token_scalar_finiteness_checked": true
+  },
+  "terminal_and_cleanup": {
+    "scheduler_step": "69516.6",
+    "scheduler_state": "COMPLETED",
+    "scheduler_exit_code": {
+      "status": 0,
+      "signal": 0
+    },
+    "scheduler_ended_at_utc": "2026-12-20T00:05:31+00:00",
+    "public_run_exit_code": 0,
+    "public_run_ended_at_utc": "2026-12-20T00:16:36.232266+00:00",
+    "native_exit_code": 0,
+    "native_owned_processes_stopped": true,
+    "native_cleanup_error": null,
+    "native_final_drain_error": null,
+    "request_drain_terminal_closure_reviewed": true,
+    "fresh_followup_probe": {
+      "time_utc": "2026-12-20T00:18:52.435839+00:00",
+      "known_former_process_ids_absent": 7,
+      "listener_ports_available": 2,
+      "gpu_process_records_reported": 0
+    },
+    "scope": "Seven reported known former processes absent, both ports free and ROCm reports no GPU process records at probe time. No stronger all-descendant/graceful-library-shutdown claim.",
+    "timing_scope": "The worker step completed before controller acceptance. Public exit followed retained runtime/input and completion checks; the gap is not native training time. This ordering is joined in the transition review, not an I/O throughput measurement."
+  },
+  "independent_review": {
+    "checks_passed": 4192,
+    "collected_files": 205,
+    "site_accessed_by_reviewer": false,
+    "method": "Reviewed retained input/runtime/source bindings, native update and token-flow journals, public acceptance, scheduler completion and the separate final-monitor/cleanup transition. This record summarizes that review without rerunning it.",
+    "remote_execution_authenticated": false
+  },
+  "retained_helper_corrections": [
+    {
+      "issue": "The first private postrun guard treated the lifecycle-file pin as an inline report.",
+      "outcome": "Corrected before site invocation. The original 12 tests exercised the wrong fixture; 14 corrected subprocess tests use the actual native schema.",
+      "initial_test_receipt": {
+        "sha256": "be4892278ade355d4aced345d366004f98c550a5cdead948c8857940ec97ccc5",
+        "bytes": 1738
+      },
+      "corrected_test_receipt": {
+        "sha256": "78a7ffb9e73eeaa67f790be6b315ea24e40f81dcc04877be925446eeaca8321c",
+        "bytes": 2270
+      }
+    },
+    {
+      "issue": "The first site postrun helper compared login-resolved Python bytes with an inside-container interpreter hash.",
+      "outcome": "Blocked before Hub postrun launch. The corrected helper binds the accepted inside-container runtime proof; 21 independent subprocess tests pass. Native science, source, profile and public command are unchanged.",
+      "failed_controller": {
+        "sha256": "e5700c3786a763efa63e0b81ec7dc4031913a5788e8358a157e8f4257ee6b511",
+        "bytes": 2583
+      },
+      "correction_review": {
+        "sha256": "0b8e18ec50002da4137db8fae7be273ba369c2ab2523704e861915238d0ad00e",
+        "bytes": 3204
+      }
+    }
+  ],
+  "evidence": {
+    "ordinary_review": {
+      "sha256": "88d817633f61ebb5f36f1c32a17b87210b543e4ad965d9c549fde5d11a0a82ba",
+      "bytes": 278736
+    },
+    "transition_review": {
+      "sha256": "c1ed5b638df07ce78c36f42fa769152d1679a6ed41da991ad1fd538667bd768c",
+      "bytes": 1441
+    },
+    "collection_manifest": {
+      "sha256": "dae75c6dc0d284eed04c4ab001d82d39192ad5c7e50455c0c0bdfe3a0f16be0c",
+      "bytes": 85032
+    },
+    "native_completion": {
+      "sha256": "2ac711bd2acb3bd2ed88d02374850381a0483c48a1e4d662b2c287d9496489a4",
+      "bytes": 188813
+    },
+    "hub_acceptance": {
+      "sha256": "77c3b8648e5fbcef0365cfc1e283b33dd3bd6becd5b70cd9716a69ca00cd852a",
+      "bytes": 2641
+    },
+    "scheduler_terminal": {
+      "sha256": "9ee8c15637f715065dc42a9c937fa8bddb6334b19a62115f0ea07bad5a95af62",
+      "bytes": 385
+    },
+    "native_lifecycle": {
+      "sha256": "3e4b77bc21f2b8dcc306a325ee7139bb511521881b3737163f318e5a476889fa",
+      "bytes": 133004
+    },
+    "public_exit": {
+      "sha256": "ebb091754b1ca558326c68262b62d6081a8d771759a5c75d5847c6a025c15396",
+      "bytes": 10963
+    },
+    "final_monitor": {
+      "sha256": "d871cc731634ee1881bd051810d91bac7fadb8f7d00ddc64461a1af61bbe7cc6",
+      "bytes": 165400
+    },
+    "worker_transition": {
+      "sha256": "b9049407b4e133a1445716b87c5032f9f78ada5410eff8fe60951fdf98a9ae25",
+      "bytes": 1477
+    },
+    "effective_config": {
+      "sha256": "e164f0eba66c3ca52069ea593a760a21b7067ca4412057d2a1ed64460090e824",
+      "bytes": 10594
+    },
+    "runtime_report": {
+      "sha256": "6e218090aadcd03125002d3dd5f02d62f38e1fce0bb8d831e4109ec106727b65",
+      "bytes": 4344
+    },
+    "runtime_verification": {
+      "sha256": "a9b15f2319503ba3ffe45bb23ac9cde06c426e3a7e930a140abc761703e1eae4",
+      "bytes": 394
+    }
+  },
+  "collection_scope": "The retained non-tensor evidence packet includes controls, journals, token exports and logs. Model, optimizer and export tensor payloads remain on site for the separate native postrun audit/readback; no complete tensor-byte audit is claimed here.",
+  "remaining": {
+    "postrun_checkpoint_tensor_and_optimizer_audit": "pending",
+    "final_sampler_readback": "pending",
+    "evaluation": "pending",
+    "release_eligible": false,
+    "descendant_reuse_allowed": false,
+    "device_identity_verified": false,
+    "lumi_paused": true
+  },
+  "limits": [
+    "This is a seven-update FP32/2048 workflow test, not a full training schedule, 64K RL, BF16 qualification, LUMI qualification or a model-quality comparison.",
+    "Observed optimizer-step completion is distinct from checking saved optimizer tensor counters and model/export equality.",
+    "Prior helper failures and the earlier smoke teardown warnings remain retained; neither is rewritten as a clean historical success."
+  ],
+  "related_records": [
+    "connected-sft-rl-smoke-20261219.json",
+    "sft-parent-semantics-20261219.json",
+    "prepared-run-integration-20261219.json",
+    "../UPSTREAM_GAPS.md",
+    "../../qualification/tensorwave/release_continuation/RESULTS.md"
+  ]
+}

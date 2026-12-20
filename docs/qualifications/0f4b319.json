@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "kind": "cpu_qualification",
+  "status": "passed",
+  "candidate": "0f4b3196f955a5a7c2da7f506f7aca8db830f64f",
+  "tree": "2071675e1784ee992f1ba59fe926c9b0df6ceb9d",
+  "tests": 4874,
+  "shards": [
+    {
+      "shard": 0,
+      "tests": 813,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 1073.765
+    },
+    {
+      "shard": 1,
+      "tests": 813,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 876.783
+    },
+    {
+      "shard": 2,
+      "tests": 812,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 755.091
+    },
+    {
+      "shard": 3,
+      "tests": 812,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 771.135
+    },
+    {
+      "shard": 4,
+      "tests": 812,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 904.945
+    },
+    {
+      "shard": 5,
+      "tests": 812,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 806.655
+    }
+  ],
+  "coverage": {
+    "covered_lines": 14861,
+    "num_statements": 14861,
+    "percent_covered": 100.0,
+    "percent_covered_display": "100",
+    "missing_lines": 0,
+    "excluded_lines": 11,
+    "percent_statements_covered": 100.0,
+    "percent_statements_covered_display": "100",
+    "num_branches": 5026,
+    "num_partial_branches": 0,
+    "covered_branches": 5026,
+    "missing_branches": 0,
+    "percent_branches_covered": 100.0,
+    "percent_branches_covered_display": "100"
+  },
+  "package_modules": 83,
+  "tracked_files_verified": 1186,
+  "junit_exactly_once": 4874,
+  "failures_errors_skips": 0,
+  "source_bytes_unchanged": true,
+  "clean_after": true,
+  "combined_lines_arcs_equal_raw_union": true,
+  "implementation_coverage_exclusions": 0,
+  "dependency_versions_unchanged": true,
+  "raw_coverage": {
+    "raw-shards/shard0.coverage": {
+      "sha256": "096be1fd25a694ff7ac00d2842afc5901f3fc515dce5ff86c78a2384f4f6e55d",
+      "bytes": 913408
+    },
+    "raw-shards/shard1.coverage": {
+      "sha256": "4ad1c9fcedc309c538adc292b43e2fea539ff4e857f2c7a9ff2a90b75eea61d5",
+      "bytes": 905216
+    },
+    "raw-shards/shard2.coverage": {
+      "sha256": "ece3dbe75dd1ba02f220c978e1f8803d564ccf2a0a8456a2407b356d348ee17f",
+      "bytes": 884736
+    },
+    "raw-shards/shard3.coverage": {
+      "sha256": "9b829e7d8afa3b6a20e283bfa546c36e9f2626a16637efce64c3ace1f9b8d015",
+      "bytes": 905216
+    },
+    "raw-shards/shard4.coverage": {
+      "sha256": "b9b52a37f6d6da6bc897f64fbbe7fbe585aa4fa1ab05783fae716863e8c7c80f",
+      "bytes": 917504
+    },
+    "raw-shards/shard5.coverage": {
+      "sha256": "a3ebeb8308f00508ac8da0f8845e527b80e8d6f41ff29eb4671396a99e8875ad",
+      "bytes": 892928
+    }
+  },
+  "runner_manifest": {
+    "sha256": "44a220dd4f598e698b6352a0c3b04f2ed34ca3e7d28bbfcb8b9ce1dddd63363b",
+    "bytes": 14510
+  },
+  "retained_audit": {
+    "sha256": "6a9563166bd95bb46dba8fc8376ea8794de2ef01ae1289eb8eaa8f183513018a",
+    "bytes": 4406
+  },
+  "retained_output_pins": {
+    ".coverage": "26074ee571ae678535238f751bf91ea7b1960d3224ef4313852ffa812ba8e1e5",
+    "collection.txt": "60aeaeba7b82e49386a098deafcfff126349fbb25b4d8f137758ff16e2868386",
+    "coverage-source-audit.json": "d5a92661090d770152f5fecd6c7f4e7ccfd20d31af705ce05a4d5458697d80bf",
+    "coverage.json": "ea83762235a152368017ab73c38d35f54f8c81869189b1c32889993969a4148a",
+    "coverage.txt": "2c86a9a4e64433bfe83deaebd672f6a24e6ffbc243c5d06aea3759e64b952ef7",
+    "environment.json": "098ac6dc2ab5ea17582c4c0dd4f898b5f65a1f7e466a830debf8134eb929ca4f",
+    "junit-audit.json": "cf72c9e9b72936150f3bedca35a59967d27e4114c62ab0adccff39e8d153e30b",
+    "plan.json": "1fa498927ba453218e66e1fc38b64d1b8d2308785e600f57cb812ea8815fc62a",
+    "raw-shards.json": "5d18e19bf7dadd8b20ccac794d3dd5848531a9a2d6083bb3f6489f097db7c4a4",
+    "shard0.json": "8f2e0ed0f49a545979110ac05819668487bd9d399833edf7ef973ca31e25d814",
+    "shard0.txt": "a8208a55803a605a785bba708008e20948d57214f3ccc0cf28cbed52f337c661",
+    "shard0.xml": "f0e56f4a4ec91a4e6a7d34b0dab109953ec0c2f9f388f1b3118287a3cb481b36",
+    "shard1.json": "ce97d1bd9614e8c5ed8fe2d4c9c46c91eb90375f9524f81050dc2649abb90134",
+    "shard1.txt": "162587065dabc512646755a062398bfcd95de9df1d44248a09bee176a7164658",
+    "shard1.xml": "1f74c03035939c65a0c5dc6527b3de62fa0c69a4e2e96640d08acf7196648087",
+    "shard2.json": "925e1dd068b7dfac8af1c6d9d6550d5e5abe78439231b59ce8ed4bbf7d8afa1e",
+    "shard2.txt": "88cbe3c15c5f9f65949d0199c11c6e9a535e8aac38bf1d63a25c4043b556a2e5",
+    "shard2.xml": "b37c6587ba94a84004ac8dc0d47ee39db87f3777b965be766ed3728d797cb619",
+    "shard3.json": "871b9eff4ff3427887273d3b441ddf84b8710c07a00c505ab2b3608719365292",
+    "shard3.txt": "2a2816df25f4c91aa4cc91ddc7f6a22521f9f91c36b1b10cee1c9cb93a2d4942",
+    "shard3.xml": "ff336a2d904fab7d1b6d3c58b53c00cb4123fc8cda7e5522371cfa4d38f271d8",
+    "shard4.json": "76d34bcfa97e7d3376c09fc9e89fcdcd31d032cd40b65c61aff229715505a3d1",
+    "shard4.txt": "14c8ecec4a64de9896b00728901a41a09e5c15bbd67127bfbdc7084594a92aea",
+    "shard4.xml": "5f28c6955cc2d46699d0039f10259e31fa83e273865fe424478a230be432cfa0",
+    "shard5.json": "69a474f4b75a99d2641471ee16eb1b92e76a08a0fddf9bc75642759453ee6160",
+    "shard5.txt": "53fbd8e42ebd9dbbb7a2cf5a14aab5042dcb4e72cf5ded92a5b32367eef54c75",
+    "shard5.xml": "79a1005c67d6cdf574af8de520d25a70bd1da4e77741805ba5b296b53575a7aa",
+    "source-after.json": "ac18ff20baa0de87ea336143d1edc4841261aed762f0bb62b27a0fa8a2e03b91",
+    "source-before.json": "ac18ff20baa0de87ea336143d1edc4841261aed762f0bb62b27a0fa8a2e03b91",
+    "summary.json": "80221348ed2bb77727028be84e14cbaa7bcededf97aa730fb6250380f0a97a6c"
+  },
+  "default_exclusions": "Eleven protocol stub/adjacent blank lines, independently listed; zero implementation exclusions.",
+  "prior_attempt": {
+    "status": "failed_no_qualification",
+    "reason": "Missing repository-local .venv binding for agent-lab sandbox. Full failed run retained; no tests or implementation changed.",
+    "correction": "Restore the existing ignored worktree .venv binding, without source or test changes; rerun the complete suite in a fresh output.",
+    "summary": {
+      "sha256": "6eeb7d1eed5ff2c043b7984e977c4aac86a4310f9b8921eb379744967b9cf35a",
+      "bytes": 1585
+    }
+  },
+  "limits": [
+    "One complete fresh six-shard offline CPU suite on exact candidate; earlier failed environment attempt retained independently.",
+    "Existing shared dependency environment with recorded unchanged versions; not a hermetic environment snapshot.",
+    "Default coverage exclusions contain only protocol ellipsis stubs and adjacent blank lines; no implementation exclusions.",
+    "No GPU, cluster, numerical, model-quality, release or fresh live-agent qualification follows from CPU test passage."
+  ],
+  "independent_review": {
+    "sha256": "3aa18a13febf6d3e251356d12ead7cfd8a9b0b3744655a28b56aea4f660d425c",
+    "bytes": 1969254,
+    "checks_passed": 18876,
+    "method": "Separate reviewer reproduced JUnit/source/raw coverage union and fresh coverage analysis; no test rerun or site access."
+  }
+}
