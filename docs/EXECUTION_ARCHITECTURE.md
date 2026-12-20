@@ -108,10 +108,37 @@ or state is still `RUNNING`/`COMPLETING`. Malformed records, command failures,
 identity/resource disagreement and unqualified process tracking fail immediately.
 Every attempt keeps command argv/status/stdout/stderr in its own directory;
 the enclosing observation record retains the unchanged process receipt and all
-attempt outcomes. Expiry leaves accounting pending, with read-only recovery
-through `terminal_from_receipt`, and retains runtime failure attribution.
+attempt outcomes. A command timeout that exhausts this shared window means
+observation expiry; a command failure before the deadline is permanent. Expiry
+leaves terminal validation incomplete even if accounting already reports a
+terminal state, and retains runtime failure attribution.
 The observation window is separate from worker execution time; reserve it and
 the remaining evidence work in the controller's allocation margin.
+
+Later `terminal_from_receipt` observation is diagnostic only. It never clears
+Hub `failure.json` or re-admits a failed attempt. A failed training run still
+requires a fresh preparation; a failed postrun requires a fresh output directory.
+For a diagnostic observation, use the original profile/site, its controller
+environment, the allocation identity in the saved process receipt, and a fresh
+output directory under that site's work root:
+
+```python
+import json
+from pathlib import Path
+from prelude_hub.execution import Site, SlurmAllocationBackend
+
+profile_path = Path("/retained/runtime-profile.json")
+profile = json.loads(profile_path.read_text())
+site = Site.from_dict(profile["site"], base=profile_path.parent)
+receipt = json.loads(Path("/retained/receipt.json").read_text())
+backend = SlurmAllocationBackend(
+    site, receipt["scheduler"]["allocation_id"],
+    controller_environment=profile["controller_environment"],
+)
+terminal = backend.terminal_from_receipt(
+    receipt, site.work_root / "fresh-diagnostic-observation",
+)
+```
 
 Missing or delayed accounting is not success: retain the process result and retry
 **the observation**, without relaunching the worker. The current certificate

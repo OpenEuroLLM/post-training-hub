@@ -643,8 +643,8 @@ class SlurmAllocationBackend(LocalBackend):
                 pending = exc.code == "execution_terminal_pending"
                 retry = pending and remaining > 0
                 error = HubError("execution_terminal_timeout",
-                    "Terminal accounting is still pending after the bounded observation window; worker work was not retried.",
-                    str(output), "Retain receipt.json and every attempt; use terminal_from_receipt to re-observe the original step without relaunching.") if pending and not retry else exc
+                    "Terminal observation did not finish within the bounded window; worker work was not retried.",
+                    str(output), "Retain receipt.json and every attempt. Re-observation with terminal_from_receipt is diagnostic only and cannot re-admit a failed Hub attempt; see docs/EXECUTION_ARCHITECTURE.md.") if pending and not retry else exc
                 status = "waiting" if retry else "pending" if pending else "failed"
                 (output / "observation.json").write_text(json.dumps({"status": status, "timeout_seconds": timeout_seconds,
                     "attempts": attempts, "error": error.as_dict()}, sort_keys=True, indent=2) + "\n")
@@ -692,15 +692,15 @@ class SlurmAllocationBackend(LocalBackend):
         output = fresh_directory(self.site.work_root, output)
 
         def pending(message):
-            raise HubError("execution_terminal_pending", message, str(output),
-                           "Retry terminal observation of the retained process receipt; do not relaunch worker work.")
+            return HubError("execution_terminal_pending", message, str(output),
+                            "Retry terminal observation of the retained process receipt; do not relaunch worker work.")
 
         def observe(name, argv):
             options = {}
             if deadline is not None:
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
-                    pending("Terminal observation window expired before the next accounting command.")
+                    raise pending("Terminal observation window expired before the next control command.")
                 options["timeout_seconds"] = min(10, remaining)
             record = {"argv": argv}
             try:
@@ -708,9 +708,12 @@ class SlurmAllocationBackend(LocalBackend):
             except HubError as exc:
                 record["error"] = exc.as_dict()
                 if isinstance(exc.__cause__, subprocess.TimeoutExpired):
+                    expired = deadline is not None and time.monotonic() >= deadline
                     for channel, raw in (("stdout", exc.__cause__.stdout), ("stderr", exc.__cause__.stderr)):
                         if raw is not None:
                             (output / (name + "." + channel)).write_bytes(raw if isinstance(raw, bytes) else raw.encode())
+                    if expired:
+                        raise pending("Terminal observation window expired during " + name + "; terminal validation is incomplete.") from exc
                 raise
             else:
                 record["returncode"] = result.returncode
@@ -725,7 +728,7 @@ class SlurmAllocationBackend(LocalBackend):
         rows = [line.strip().split("|") for line in accounting.stdout.splitlines()
                 if line.strip().split("|")[0] == target]
         if not accounting.returncode and not accounting.stdout.strip():
-            pending("Exact step accounting has not been published yet.")
+            raise pending("Exact step accounting has not been published yet.")
         if accounting.returncode or len(rows) != 1 or len(rows[0]) != 7:
             _fail("Exact step accounting is malformed, ambiguous or unavailable from the Slurm command.", "execution.terminal")
         _, state, exit_code, end, node_list, node_count, tasks = rows[0]
@@ -754,7 +757,7 @@ class SlurmAllocationBackend(LocalBackend):
         except ValueError as exc:
             raise HubError("execution_terminal", "Scheduler end time is malformed; retain the raw accounting observation.", str(output)) from exc
         if ended is None or state in {"RUNNING", "COMPLETING"}:
-            pending("Scheduler end time is absent or the exact step is still draining.")
+            raise pending("Scheduler end time is absent or the exact step is still draining.")
         source = {"accounting": accounting.stdout, "hostnames": hosts.stdout, "configuration": configuration.stdout,
                   "allocation_observation": scheduler["allocation"]["observation_sha256"]}
         result = {"schema_version": 1, "job_id": self.allocation_id, "step_id": step["step_id"],

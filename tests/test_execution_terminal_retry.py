@@ -66,10 +66,10 @@ def test_expiry_preserves_pending_status_and_does_not_launch_or_cancel(terminal,
     backend, identity, mode = terminal
     mode["accounting"] = pending
     before = deepcopy(backend.wait(identity))
-    with pytest.raises(HubError, match="bounded observation window") as caught:
+    with pytest.raises(HubError, match="bounded window") as caught:
         backend.wait_terminal_step(identity, timeout_seconds=3, interval_seconds=2)
     assert caught.value.code == "execution_terminal_timeout"
-    assert "without relaunching" in caught.value.hint
+    assert "diagnostic only" in caught.value.hint and "cannot re-admit" in caught.value.hint
     assert backend.wait(identity) == before and clock.now == 3
     root, report = observations(backend)
     assert report["status"] == "pending" and len(report["attempts"]) == 3
@@ -138,6 +138,61 @@ def test_control_timeout_retains_partial_streams_without_retry(terminal, clock, 
         assert path.exists() is (raw is not None)
         if raw is not None:
             assert path.read_bytes() == (raw if isinstance(raw, bytes) else raw.encode())
+
+
+@pytest.mark.parametrize("command", ["sacct", "hostnames", "config"])
+def test_deadline_capped_command_timeout_is_observation_expiry(terminal, clock, monkeypatch, command):
+    backend, identity, mode = terminal
+    mode["accounting"] = "42.3|FAILED|1:0|2026-12-17T16:00:00|nodeA|1|1\n"
+    control = backend._control
+    calls = []
+
+    def slow(argv, **kwargs):
+        calls.append(argv)
+        if argv[0] == command or argv[-2:-1] == [command] or argv[-1:] == [command]:
+            assert kwargs["timeout_seconds"] < 10
+            clock.now += kwargs["timeout_seconds"]
+            try:
+                raise subprocess.TimeoutExpired(argv, kwargs["timeout_seconds"], output=b"partial\n", stderr=b"warning\n")
+            except subprocess.TimeoutExpired as exc:
+                raise HubError("slurm_control", "command timed out") from exc
+        return control(argv, **kwargs)
+
+    monkeypatch.setattr(backend, "_control", slow)
+    with pytest.raises(HubError, match="Terminal observation did not finish") as caught:
+        backend.wait_terminal_step(identity, timeout_seconds=3)
+    assert caught.value.code == "execution_terminal_timeout" and clock.now == 3
+    assert caught.value.__cause__.code == "execution_terminal_pending"
+    assert caught.value.__cause__.__cause__.code == "slurm_control"
+    root, report = observations(backend)
+    assert report["status"] == "pending" and len(report["attempts"]) == 1
+    prefix = {"sacct": "accounting", "hostnames": "hostnames", "config": "configuration"}[command]
+    attempt = root / "attempt-0001"
+    assert (attempt / f"{prefix}.stdout").read_bytes() == b"partial\n"
+    assert (attempt / f"{prefix}.stderr").read_bytes() == b"warning\n"
+    assert json.loads((attempt / f"{prefix}.json").read_text())["error"]["code"] == "slurm_control"
+    if command != "sacct":
+        assert "FAILED|1:0" in (attempt / "accounting.stdout").read_text()
+        assert "accounting is still pending" not in str(caught.value)
+    assert not (attempt / "terminal.json").exists()
+
+
+def test_one_shot_timeout_keeps_original_error_and_argv_only_control(terminal, monkeypatch):
+    backend, identity, _ = terminal
+
+    def fail(argv):
+        try:
+            raise subprocess.TimeoutExpired(argv, 10, output=b"partial\n")
+        except subprocess.TimeoutExpired as exc:
+            raise HubError("slurm_control", "command timed out") from exc
+
+    monkeypatch.setattr(backend, "_control", fail)
+    with pytest.raises(HubError) as caught:
+        backend.terminal_step(identity)
+    assert caught.value.code == "slurm_control"
+    attempt, = backend.site.work_root.glob("*.terminal-*")
+    assert (attempt / "accounting.stdout").read_bytes() == b"partial\n"
+    assert not (attempt / "terminal.json").exists()
 
 
 @pytest.mark.parametrize("value", [0, -1, True, "3", float("inf"), float("nan")])

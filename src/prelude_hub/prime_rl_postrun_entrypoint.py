@@ -350,7 +350,7 @@ class _CheckedBackend:
             error = exc
             if runtime_message is not None and isinstance(exc, HubError) and exc.code == "execution_terminal_timeout":
                 failure_details["terminal_observation_error"] = exc.as_dict()
-                error = HubError("PRIME_POSTRUN_INPUT", runtime_message + " Terminal accounting remains pending.",
+                error = HubError("PRIME_POSTRUN_INPUT", runtime_message + " Terminal observation remains incomplete.",
                                  str(self.directory / "receipt.json"), exc.hint)
             _save(self.directory / "failure.json", {"error": str(error), "backend": receipt.get("backend"), **failure_details})
             output = self.failure_output or self.directory.parent.parent / "postrun"

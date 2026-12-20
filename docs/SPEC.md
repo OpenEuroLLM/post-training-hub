@@ -1253,9 +1253,11 @@ accounting, recognized absent end time and a verified still-draining step may
 be observed again; malformed facts and identity, resource or provenance failures
 are never retried. Preserve each attempt's argv, status and raw streams, the
 original process receipt and the final pending/failed/terminal observation record.
-Expiry never starts or cancels worker work, never supplies terminal success,
-and retains the runtime failure together with the accounting error. Later
-re-observation uses the existing retained-receipt API. Traceability:
+Deadline-exhausting command timeouts are observation expiry; earlier command
+errors remain permanent. Expiry never starts or cancels worker work, never
+supplies terminal success, and retains the runtime failure with the observation
+error. Later retained-receipt re-observation is diagnostic only and cannot clear
+a Hub failure or re-admit that attempt. Traceability:
 `tests/test_execution_terminal_retry.py`, `tests/test_prime_rl_runtime_tasks.py`.
 
 Fresh home/cache/tmp paths remain fresh after applying container binds. Retain

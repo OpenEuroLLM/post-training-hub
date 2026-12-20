@@ -364,7 +364,7 @@ def test_terminal_observation_failure_preserves_runtime_exit_without_relaunch(ta
         assert failure["runtime_exit_code"] == native_exit and failure["native_outcome_verified"] is False
     if native_exit and error_code == "execution_terminal_timeout":
         assert "Runtime process for training exited 7" in str(caught.value)
-        assert "Terminal accounting remains pending" in str(caught.value)
+        assert "Terminal observation remains incomplete" in str(caught.value)
         assert caught.value.__cause__ is error
         assert failure["terminal_observation_error"] == error.as_dict()
     else:
