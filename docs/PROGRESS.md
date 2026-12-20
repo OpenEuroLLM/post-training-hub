@@ -157,10 +157,12 @@ this snapshot is not a live scheduler observation.
   separate full-model experiment, not a production preference or RL qualification.
   The diagnostic's KV gathering is not a deployment performance solution.
   The [full-model preference diagnostic](../qualification/prime_rl/lumi/bf16-model-blas-preparation-20261220.json)
-  is now independently reviewed for one checkpoint generation and 36 original,
-  alternate and restored requests. Actual Opus review and local negative checks
-  corrected evidence-binding and supervisor-schema gaps before launch; source
-  acceptance does not establish GPU numerical success.
+  completed 36 requests and now has an [independently verified result](../qualification/prime_rl/lumi/bf16-model-blas-consistency-20261220.json):
+  the alternate preference removes Finnish full/prefix differences in scores and
+  every captured aligned tensor. All 48 baseline, repeat and restoration controls
+  are bitwise exact; restoring the original preference restores the differences.
+  Absolute outputs also change, so this establishes scoped length consistency,
+  with trainer/sampler, reload and rollout qualification still pending.
   A separate [paged-attention operator screen](../qualification/prime_rl/lumi/bf16-paged-attention-operator-20261220.json)
   completed all six cases with an independently verified numerical failure:
   paged-varlen query1 matches, complete/suffix17 differ slightly, and KV-cache

@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_same_generation_full_model_blas_diagnostic",
+  "date": "2026-12-20",
+  "site": "lumi",
+  "status": "independently_accepted_length_consistency_diagnostic",
+  "actual_gpu_execution": true,
+  "simulation": false,
+  "runtime_qualified": false,
+  "trainer_sampler_parity_qualified": false,
+  "release_eligible": false,
+  "production_defaults_changed": false,
+  "scope": "One acknowledged checkpoint-B generation, 36 serial sampler requests under original, alternate and restored whole-worker BLAS preferences. Corrected shared FA2 and existing BF16 model/FP32-head computation remain as declared in the preparation.",
+  "source": {
+    "native_revision": "21d2a1928f06711a6a5b7455d2d1ce26b8d820e6",
+    "controller_version": 4,
+    "preparation_ledger": "bf16-model-blas-preparation-20261220.json",
+    "prior_operator_ledger": "bf16-linear-blas-preference-20261220.json"
+  },
+  "execution": {
+    "step": "24645207.0",
+    "step_state": [
+      "COMPLETED"
+    ],
+    "step_elapsed_seconds": 321,
+    "supervisor_elapsed_seconds": 239.53270316123962,
+    "no_active_steps_at_collection": true,
+    "owned_processes_stopped": true,
+    "cleanup_error": null,
+    "final_drain_error": null,
+    "native_exit_code": 0,
+    "outer_exit_code": 0,
+    "requests": 36,
+    "hidden_forwards": 36,
+    "selected_block0_boundaries_per_forward": 19
+  },
+  "numerical_review": {
+    "comparisons": 66,
+    "metric_sets_independently_recomputed": 1716,
+    "all_metrics_match_accepted_comparator": true,
+    "float64_mean_rounding_differences": 0,
+    "bitwise_exact_control_pairings": 48,
+    "control_population": {
+      "prior_native": 12,
+      "native_restored": 12,
+      "repeats": 24
+    },
+    "tensors_per_pair": 25,
+    "full_prefix": [
+      {
+        "arm": "native",
+        "case": "finnish",
+        "scored_positions": 1078,
+        "different_scores": 1076,
+        "max_score_delta": 0.06070232391357422,
+        "mean_score_delta": 0.00042790598224668353,
+        "all_25_aligned_tensors_bitwise_equal": false
+      },
+      {
+        "arm": "native",
+        "case": "english",
+        "scored_positions": 1092,
+        "different_scores": 0,
+        "max_score_delta": 0.0,
+        "mean_score_delta": 0.0,
+        "all_25_aligned_tensors_bitwise_equal": true
+      },
+      {
+        "arm": "prefer_hipblas",
+        "case": "finnish",
+        "scored_positions": 1078,
+        "different_scores": 0,
+        "max_score_delta": 0.0,
+        "mean_score_delta": 0.0,
+        "all_25_aligned_tensors_bitwise_equal": true
+      },
+      {
+        "arm": "prefer_hipblas",
+        "case": "english",
+        "scored_positions": 1092,
+        "different_scores": 0,
+        "max_score_delta": 0.0,
+        "mean_score_delta": 0.0,
+        "all_25_aligned_tensors_bitwise_equal": true
+      },
+      {
+        "arm": "restored",
+        "case": "finnish",
+        "scored_positions": 1078,
+        "different_scores": 1076,
+        "max_score_delta": 0.06070232391357422,
+        "mean_score_delta": 0.00042790598224668353,
+        "all_25_aligned_tensors_bitwise_equal": false
+      },
+      {
+        "arm": "restored",
+        "case": "english",
+        "scored_positions": 1092,
+        "different_scores": 0,
+        "max_score_delta": 0.0,
+        "mean_score_delta": 0.0,
+        "all_25_aligned_tensors_bitwise_equal": true
+      }
+    ],
+    "interpretation": "The alternate preference removes all observed Finnish full/prefix differences in scores and captured aligned tensors; restoration reproduces the original differences. English full/prefix comparisons are exact in every arm. Alternate absolute outputs also differ from the original for both languages, so this is consistency evidence, not a uniform accuracy finding."
+  },
+  "validation": {
+    "safe_unique_archive_members": 199,
+    "manifest_files_verified": 198,
+    "native_source_files_verified": 630,
+    "controller_files_verified": 33,
+    "baseline_files_verified": 31,
+    "recorded_guard_population_reconstructed": 704,
+    "actual_plan_regenerated_exactly": true,
+    "actual_preference_receipts_verified": 36,
+    "parameter_metadata_entries": 399,
+    "parameter_metadata_all_bf16": true,
+    "full_resident_weight_byte_readback": false
+  },
+  "evidence": {
+    "archive": {
+      "sha256": "2ea57a211346f3646c5ddeaa2abd745f9814e5b958a6b2e6a363970f6efaf2fd",
+      "bytes": 1398102650
+    },
+    "trusted_supervisor_sha256": "7a02db74319f92ba0f5439d4ce035ac7d317b3393bc3a08affdd0769077bbafb",
+    "independent_review": {
+      "sha256": "ea7c94ab62def05f8094d3461f55faddf781e0a3f4d755fa3d21b87219da4579",
+      "bytes": 31306
+    },
+    "integrity": {
+      "sha256": "0c7e3913d13efe51b5a1422ff43f5b34396da455a3a68f02117aa9fb1087a296",
+      "bytes": 169252
+    },
+    "raw_numerical_recomputation": {
+      "sha256": "552eaf14b97185e394e1809d9f6b2b5921eab4911ce5ead19508d38c477c5df8",
+      "bytes": 776808
+    }
+  },
+  "shutdown": {
+    "owned_processes_stopped": true,
+    "supervisor_cleanup_error": null,
+    "final_drain_error": null,
+    "resource_tracker_warning": "One semaphore object was reported for cleanup at Python shutdown.",
+    "os_semaphore_cleanup_verified": false
+  },
+  "review_history": "The additional independent plan-regeneration audit initially used a bare capture-code SHA where the actual producer uses a sha256: prefix. Exact source bytes agreed; the auditor was corrected to use the producer helper, with the failed audit and correction retained. No captured data changed.",
+  "limitations": [
+    "Whole-worker BLAS preference also affects other eligible GEMMs, including existing FP32-head calls. These data do not isolate Q/O causality or identify the actual HIP library kernel/algorithm used.",
+    "The native/changed/restored fixed block order is retained. Exact controls support reversibility for this fixed diagnostic, not causal isolation of a particular operation.",
+    "Bitwise prefix consistency does not establish uniform numerical correctness, accuracy improvement, arbitrary input or batch/length invariance, performance, trainer parity or three-phase parity under original thresholds.",
+    "The 19 block0 boundaries are retained only at selected token positions. Four retained hidden tensors cover full token sequences; full model internals at every layer were not captured.",
+    "Worker parameter metadata is not a full weight-byte readback; inference tensor version counters may be unavailable as recorded.",
+    "The shutdown semaphore warning remains unresolved as an OS resource-cleanup fact. No live-site checks were performed by this reviewer.",
+    "Recorded guard populations and actual runtime receipts were checked; unavailable remote runtime bytes are not claimed to have been freshly rehashed by the offline reviewer."
+  ],
+  "next_action": "Run a separately reviewed exact-revision BF16 trainer/sampler fixed-A, changed-checkpoint/reload and rollout diagnostic at the original thresholds. Prefer an explicit matched BLAS setting on both sides; this sampler-only consistency experiment cannot qualify that new configuration."
+}
