@@ -1,0 +1,151 @@
+{
+  "schema_version": 1,
+  "kind": "synthetic_shared_attention_comparison",
+  "status": "passed_scoped_gpu_comparison",
+  "qualification": false,
+  "release_eligible": false,
+  "site": "lumi",
+  "device": "MI250X",
+  "scheduler_step": "24648601.2",
+  "terminal": "COMPLETED|0:0",
+  "compute_dtype": "bfloat16",
+  "source": {
+    "baseline_commit": "eb3a9adba0336c5b4cbee9ee7c319687f0efba38",
+    "baseline_file_sha256": "fbbba890ce5fffd50e6803f12e84cd930bceccb3cfd43b95f9d34e01c6cd7a85",
+    "candidate_file_sha256": "d210cb122cb6e22ae35cea380935e1fc403e054317d634f4dfba5fa8780d56d7",
+    "driver_sha256": "b34f80222456fa8edda471cb62b8abf471d3a4565ebbbbae32938f0a296ad93c"
+  },
+  "matrix": {
+    "cases": 72,
+    "distinct_operands": 66,
+    "replicate_pairs": 6,
+    "batches": [
+      1,
+      2,
+      8,
+      32
+    ],
+    "layouts": [
+      "HND",
+      "NHD"
+    ],
+    "phases": [
+      "prefill",
+      "decode",
+      "mixed"
+    ],
+    "sequence_lengths": [
+      31,
+      256,
+      1123
+    ],
+    "query_heads": 32,
+    "kv_heads": 8,
+    "head_dim": 128,
+    "page_size": 256,
+    "ordinary_page_size_match": "unknown",
+    "warmups_per_arm": 5,
+    "timed_iterations_per_arm": 30
+  },
+  "checks": {
+    "dense": 6,
+    "timed_calls": 6480,
+    "wrapper_calls": 216,
+    "wrapper_rejections": 216,
+    "varlen": 66,
+    "invalid_input_cases": 34,
+    "invalid_mode_rejections": 102,
+    "runtime_provider_match": true,
+    "complete_bitwise_comparison": true,
+    "cleanup_complete": true
+  },
+  "timing": {
+    "scope": "Descriptive synthetic single-layer idle-queue prepare plus dispatch and terminal synchronization; no serving speed claim.",
+    "supervised_elapsed_seconds": 83.60226511955261,
+    "by_batch": [
+      {
+        "batch": 1,
+        "cases": 18,
+        "median_of_case_medians_ms": {
+          "original": 0.6870284996693954,
+          "serial": 0.6889647338539362,
+          "grouped": 0.611423994996585
+        },
+        "original_over_grouped_ratio_range": [
+          1.078170257351681,
+          1.1274220075092365
+        ],
+        "serial_over_grouped_ratio_range": [
+          1.0844372822490798,
+          1.1273080317035449
+        ]
+      },
+      {
+        "batch": 2,
+        "cases": 18,
+        "median_of_case_medians_ms": {
+          "original": 0.9777084778761491,
+          "serial": 0.9825157467275858,
+          "grouped": 0.8158162818290293
+        },
+        "original_over_grouped_ratio_range": [
+          1.1266343881493444,
+          1.2163790411338329
+        ],
+        "serial_over_grouped_ratio_range": [
+          1.1248738326014696,
+          1.222842407814721
+        ]
+      },
+      {
+        "batch": 8,
+        "cases": 18,
+        "median_of_case_medians_ms": {
+          "original": 2.596947248093784,
+          "serial": 2.628290996653959,
+          "grouped": 1.9364829786354676
+        },
+        "original_over_grouped_ratio_range": [
+          1.1809704777250931,
+          1.3973610049718233
+        ],
+        "serial_over_grouped_ratio_range": [
+          1.1868882989907243,
+          1.4089042208205524
+        ]
+      },
+      {
+        "batch": 32,
+        "cases": 18,
+        "median_of_case_medians_ms": {
+          "original": 8.996586999273859,
+          "serial": 9.044524995260872,
+          "grouped": 6.341546759358607
+        },
+        "original_over_grouped_ratio_range": [
+          1.1655484926683062,
+          1.494211511663804
+        ],
+        "serial_over_grouped_ratio_range": [
+          1.1635015900983472,
+          1.5023153071701998
+        ]
+      }
+    ],
+    "order": "Three modes rotate across positions each iteration; predecessor carryover is not balanced.",
+    "sync_profile": "not_measured"
+  },
+  "evidence": {
+    "archive_sha256": "ce81013d35f25f38b6d6c2ebe1daa03aed3a1d617c4c6829fe92cf531603a776",
+    "manifest_sha256": "fb3636c8dd555be87101097de6b42e5866f8137d05c1f84a6bbf3f04671113f5",
+    "members": 244,
+    "independent_review_sha256": "d024484ea61a70b1b08a73222c8742ea151cda572db9b6dab7ea6b1e74bdf347"
+  },
+  "limits": [
+    "Successful tensor payloads are not retained; independent audit joins retained tensor identities and checks the authenticated executed driver equality gates, rather than recomputing GPU arithmetic offline.",
+    "Timed calls have runtime bitwise equality and scalar/layout checks; provider-boundary trace and wrapper counters are untimed.",
+    "One synthetic layer; no vLLM request, ordinary lifecycle, whole-model, serving performance, synchronization profile or release qualification.",
+    "Raw scheduler end timestamp is preserved; do not assume site-local versus UTC without command environment evidence."
+  ],
+  "next": "Compare fresh serial and grouped full-model parity arms before considering ordinary-run adoption; the next seven-update ordinary attempt keeps its original native source."
+}

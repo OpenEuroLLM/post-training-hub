@@ -117,9 +117,15 @@ this snapshot is not a live scheduler observation.
   after six updates on all four ranks. Independent review joins all 192 consumed
   samples and six captured training batches, but confirms missing final saves
   and request closure. A separate Slurm accounting delay obscured the native
-  timeout in the Hub error; its read-only observation fix is in progress. The
+  timeout in the Hub error; its [read-only observation fix](reviews/slurm-terminal-observation-20261220.json)
+  is implemented and independently reviewed. Whole-Hub CPU validation is running. The
   next attempt keeps the science and numerical limits with a longer execution
   budget.
+  A separate [synthetic attention comparison](../qualification/prime_rl/lumi/bf16-grouped-attention-20261220.json)
+  now passes all 72 GPU cases, 6,480 timed calls and invalid-input checks. Grouped
+  validation preserves the measured outputs and reduces these single-layer
+  timings; full-model and serving performance remain untested. The ordinary
+  retry keeps its original native implementation.
   The new [kernel reproductions](../qualification/prime_rl/lumi/bf16-kernel-reproduction-20261220.json)
   demonstrate a BF16 attention error on LUMI: a first causal query returns a
   value one BF16 step below its sole allowed input. Retained real operands also
