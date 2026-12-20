@@ -5,12 +5,12 @@
   "base_pin": "IFBENCH_PARITY_PIN.json",
   "base_commit": "c0a438a2c0d14a8eb4cf0ecd99d49169a93c4512",
   "base_tree": "48e9ecdbec295a0ade2e9c98723f388120b51e33",
-  "native_commit": "e7ed171c2898c621f8885dfaf117df9e9032f2b7",
-  "native_tree": "b0e90ef5f62f0447cc9cdfb0e4d0aaee3a4d20ad",
+  "native_commit": "d7ac7e819c682b77e11505b1447c5d4971144e6b",
+  "native_tree": "1bd293440e922fc9c15b2abc219befb1ffb6ff7b",
   "patch": "bfcl-non-live.patch",
-  "patch_sha256": "d3c30b5d23a5e74fbb3f74170e03cc8b8a56e19836c9245cfba3104fe02263d4",
+  "patch_sha256": "ba711499ff14efc869f26155e0edb006a22761489a41bd0b000a3dfc0d324d47",
   "changed_files_sha256": {
-    "docs/posttrain-bfcl.md": "d025d1efbd7249a56b7e767431a0627d61f167301615fc1ca047661fed8613fa",
+    "docs/posttrain-bfcl.md": "364f622ddf7baa9d5b96b2e0bf9edf6bf11daf2e24e547e54b67f17b8c7b5793",
     "docs/posttrain-selection.md": "0af7e9498673de35b1a13ccd3063d5599c29b90a25fb5ab0c44f78012de2f789",
     "oellm/posttrain_bfcl.py": "792709b476eee518a1564fcbab4083fe3be4cf3ebe4fe9c99e74f6d94e644c9b",
     "oellm/resources/posttrain-selection-bfcl-non-live-dev.json": "b9a383346a6bd24cd381b68e2d16bb413fb19254951192b79d325daf336ded26",
@@ -44,6 +44,22 @@
       "branches": 68,
       "coverage_percent": 100,
       "exclusions": 0
+    },
+    "documentation_successor": {
+      "base_commit": "e7ed171c2898c621f8885dfaf117df9e9032f2b7",
+      "native_commit": "d7ac7e819c682b77e11505b1447c5d4971144e6b",
+      "only_changed_path": "docs/posttrain-bfcl.md",
+      "source_tests_and_policy_unchanged": true,
+      "review": "../../docs/reviews/bfcl-native-actor-independent-review-20261220.json",
+      "previous_hub_commit": "a6c5290",
+      "previous_patch_sha256": "d3c30b5d23a5e74fbb3f74170e03cc8b8a56e19836c9245cfba3104fe02263d4",
+      "whole_hub_qualification": false
+    },
+    "actor_trials": {
+      "native_commit": "e7ed171c2898c621f8885dfaf117df9e9032f2b7",
+      "trials": 2,
+      "scope": "Guided synthetic HTTP workflow with retained report-schema and comparison-command friction. Not first-try or general reliability qualification.",
+      "review": "../../docs/reviews/bfcl-native-actor-independent-review-20261220.json"
     }
   },
   "diagnostic_policy": {

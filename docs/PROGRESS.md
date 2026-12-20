@@ -10,6 +10,17 @@ Hub CPU candidate `53658e7` (**5,024 tests passed**, with 100% statement and bra
 
 ## Earlier milestones
 
+**2026-12-20 — Fresh BFCL agent trials and usability correction.** Terra and Luna
+each passed 17 workflow predicates and 29 additional independent checks in
+[guided synthetic HTTP trials](reviews/bfcl-native-actor-independent-review-20261220.json).
+Both preserved a failed attempt, recovered into a fresh one and rejected a missing
+language aggregate. Both needed automatic report-format feedback; Luna also made
+four failed comparison calls, two exposing an incomplete sandbox package. Those
+failures remain retained. Neon added the concrete comparison command in a doc-only
+native successor; a corrected sandbox has local smoke coverage but no accepted
+live retrial yet. Native code tests remain pinned to the unchanged executable
+source at `e7ed171`; LUMI remains paused.
+
 **2026-12-20 — Seven-category BFCL development route.** The [native extension](../integrations/oellm-eval/BFCL.md)
 adds Java/JavaScript, explicit language preprocessing and official non-live category
 weights while preserving historical Python re-export. Opus accepted correctness,

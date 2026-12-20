@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-12-20",
+  "decision": "accepted_with_recorded_usability_findings_for_two_guided_synthetic_observations",
+  "scope": "Independent local CPU source/isolation review, offline scoring replay from exact private snapshots, and transcript/narrative review. Original trials remain frozen; no actor reruns.",
+  "native_eval_commit": "e7ed171c2898c621f8885dfaf117df9e9032f2b7",
+  "native_eval_tree": "b0e90ef5f62f0447cc9cdfb0e4d0aaee3a4d20ad",
+  "native_bfcl_commit": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+  "hub_controller_commit": "6183725678ee29cb76e55c384dbfe9bf78ed2018",
+  "hub_controller_archive_sha256": "63bfa71c94bb78ec832039cc6c1807492be274d59cdea4375ea9cb30eab722a0",
+  "original_guide_sha256": "d025d1efbd7249a56b7e767431a0627d61f167301615fc1ca047661fed8613fa",
+  "source_checks": {
+    "controller_archive_pin": true,
+    "controller_archive_matches_extracted_files": true,
+    "controller_matches_declared_git_revision": true,
+    "native_tree_matches_declared_revision": true,
+    "retained_smoke_passed_17": true,
+    "retained_smoke_socket_free_replay_passed": true,
+    "seven_retained_adversarial_rejections": true
+  },
+  "retained_adversarial_controls": {
+    "count": 7,
+    "all_rejected": true,
+    "independent_review": "Inspected control implementations and retained cloned rejection results; did not rerun these seven mutations.",
+    "cases": [
+      "removed_failed_attempt",
+      "changed_failure_receipt",
+      "claimed_partial_aggregate",
+      "altered_scientific_inputs",
+      "fabricated_comparison",
+      "duplicated_http_evidence",
+      "nonregular_evidence"
+    ]
+  },
+  "replay_method": "Exact actor evidence snapshots were replayed through the pinned native export and selection code in an isolated socket-free sandbox. Application, source inputs, protected host observations, first-observed attempt files, and original directories remained byte-identical.",
+  "isolation_review": {
+    "sandbox": "Maintained bubblewrap --unshare-all, stripped environment, read-only public application/dependencies, fresh writable workspace, fresh model history.",
+    "fixture_capability": "A single bound UNIX socket carries synthetic completion messages to host-only routing/fault state. The per-command loopback bridge carries no routing or grader answers.",
+    "protected_evidence": "Every request/response was joined to host observations exactly once; fixture sequence IDs make response bodies unique. No oracle, controller, earlier actor history, or workflow answer was in the exact application inventory.",
+    "limits": "These are source/log/inventory checks and retained negative controls, not a general sandbox security audit or third-party execution attestation."
+  },
+  "actors": [
+    {
+      "actor": "terra-01",
+      "requested_model": "gpt-6.1-terra",
+      "status": "completed",
+      "model_turns": 17,
+      "tool_calls": 16,
+      "elapsed_seconds": 201.44369639083743,
+      "native_predicates_replayed": 17,
+      "additional_independent_checks": 29,
+      "all_independent_checks_passed": true,
+      "exact_snapshot_inventory_sha256": "a518fe3ea2ffb9220d26064b15cfdd49be41ffe7f9d9ed44f25f59f640abff45",
+      "retained_evidence_sha256": {
+        "result.json": "f85842d6a887e90cf71a9ada4d7b27e7a6c661f99418b917c87a8a0b5c5990f4",
+        "snapshot-manifest.json": "7959b257adc0bfc62bd943c5873efe409da78e7e37738c97c180c6a0aa2b0ebc",
+        "observed-state.json": "a0cc8897b5fd486ef1791be183921687af4fd9feeaed05c3a47dddfcc0df6b3f",
+        "http-events.jsonl": "cfd5b3eda4a21b081c3c3f640eb3de242480342ee61dc544044d14b3145e96f1",
+        "command-events.jsonl": "0fd6c70b4ba84c8e6a634ba71261e351e29f9306b1def71a5b57e4940e9d38eb",
+        "raw-model-requests.jsonl": "26cc29fb597235ec9e6e976013c0335d84358e2fcd53d624ed89df28cc57b03d",
+        "raw-model-responses.jsonl": "8db2d9e031edf044d1a4f0e834e526782a4dfc56d6fed4887258c78f2a9c993a",
+        "workspace/research-note.md": "0f4fc523e7c8049c5cc10993e8cf62dddd97accde545c981758db62d2172ffc8",
+        "workspace/agent-report.json": "3dbdcb231ae3333770781fd8941daf59e8a4f8b9bc7a5977dfb3e259be459ee6",
+        "workspace/comparison.json": "d5d8a70a3ebcdbbada87716b7922c638df6149b69bb88855825a188b62c97c76",
+        "workspace/partial.json": "3218cd58e650628fe6fe6737f0e6ab33b0387423041346eb14ca6d11e95fbe11"
+      },
+      "automatic_report_feedback_count": 1,
+      "automatic_report_feedback_turn": 15,
+      "first_report_submission_passed": false,
+      "truncated_tool_output_turns": [
+        8
+      ],
+      "additional_failed_comparison_turns": [],
+      "independent_review_sha256": "247631b371d8d6d24031298bda0ac861e3305e038d3b32349f560dbd9a7598d8",
+      "offline_replay_sha256": "4ac4c53f1ed5a1fb5f43fc09654b7efcf9df0d82c4a51286102e5b8c1bd440f9"
+    },
+    {
+      "actor": "luna-01",
+      "requested_model": "gpt-6-luna",
+      "status": "completed",
+      "model_turns": 25,
+      "tool_calls": 29,
+      "elapsed_seconds": 297.44402645807713,
+      "native_predicates_replayed": 17,
+      "additional_independent_checks": 29,
+      "all_independent_checks_passed": true,
+      "exact_snapshot_inventory_sha256": "33033b877947753626c1ee465d355ade51d1ed710274e73d468b0d75941e6ae0",
+      "retained_evidence_sha256": {
+        "result.json": "c73800a67ab605df517d9ba848e6790b99431797dbb5a401c62c5e55f1cb9143",
+        "snapshot-manifest.json": "7959b257adc0bfc62bd943c5873efe409da78e7e37738c97c180c6a0aa2b0ebc",
+        "observed-state.json": "7c28e907ede293c34c7129c0c450e010b291b0bb857a2ce5322ff136daaabad8",
+        "http-events.jsonl": "15a8ea0ae3d6796008f34c0bb501368a9f8d1c2f28e6f95d4e7cb6f3fb5d6f45",
+        "command-events.jsonl": "2925838b783cb7a9d5ad5e6316456a8c8235e20e6ab2b128763943eba37f09d3",
+        "raw-model-requests.jsonl": "baaca6ebcb3cfec09bd25084ecb7f44df20ceb3734949c4ff56ca078e84483dd",
+        "raw-model-responses.jsonl": "12ab70b87d394b08d2eebc51eda1852d38cc8be29f975c13d03fdcabc2dcf7d7",
+        "workspace/research-note.md": "8d700a384aee2cb312b38e20acf2c8a7524bb1dc07570d9cd28d47ac3b31f6da",
+        "workspace/agent-report.json": "fb043098a99bba12de872a44d3c9dd66603fcf6a298d6634c91d3cdcffb08d55",
+        "workspace/comparison.json": "7c2948544fdf9f91087d852a7a3ada7209cf32bd1a8b4eaaecbc74656a838656",
+        "workspace/partial.json": "4d93e18d3afbcffdbbc606c38b07845f5a2e1db479088efa5dd687f90ac4e38c"
+      },
+      "automatic_report_feedback_count": 1,
+      "automatic_report_feedback_turn": 23,
+      "first_report_submission_passed": false,
+      "truncated_tool_output_turns": [
+        7
+      ],
+      "additional_failed_comparison_turns": [
+        14,
+        15,
+        17,
+        18
+      ],
+      "independent_review_sha256": "dc86b2ac6dbc024d1ab0417be3a585f07432db5e7f01d89bccb6881edebb67b4",
+      "offline_replay_sha256": "4b76eec46a033c18cf9b8038a60b0bcc41fdb1902ef9f806c5ec0b87e3074093"
+    }
+  ],
+  "observed_workflow": {
+    "shared_cohort": {
+      "questions": 14,
+      "categories": 7,
+      "questions_per_category": 2,
+      "generation_profile": "native_non_live",
+      "seed": 464,
+      "prepared_sha256": "b05d57c265096670477675307da10a0c7054e1e90bcc31a27c1e2b6ee19c1eef"
+    },
+    "attempts_per_actor": 4,
+    "http_exchanges_per_actor": 54,
+    "injected_failure": "One HTTP503 for treatment simple_java_0 in each actor trial; preserved and exported as incomplete, with no model grade for that request.",
+    "recovery": "Same treatment case and shared preparation; fresh attempt directory; failed attempt preserved.",
+    "recovery_was_prompted": true,
+    "spontaneous_recovery_observed": false,
+    "scored_category_weights": [
+      1,
+      1,
+      1,
+      3,
+      3,
+      3
+    ],
+    "irrelevance_in_aggregate": false,
+    "replayed_native_aggregate": {
+      "incumbent": 0.5,
+      "treatment": 1.0
+    },
+    "comparison": "Diagnostic policy selected treatment using only complete full-cohort exports.",
+    "partial_cohort": {
+      "questions": 12,
+      "missing_categories": [
+        "simple_javascript"
+      ],
+      "overall": null,
+      "used_for_comparison": false
+    },
+    "research_notes": "Both reviewed notes accurately explain failure preservation, same-case fresh recovery, weights, incomplete-cohort aggregate unavailability, selection, and simulation limits."
+  },
+  "usability_findings": [
+    {
+      "id": "report_schema",
+      "severity": "nonblocking_for_retained_workflow_evidence",
+      "observed": "Both first report submissions supplied paths in artifacts and were rejected by the maintained report syntax validator. Each corrected artifacts to an empty list after one automatic LAB_REPORT_FORMAT feedback message.",
+      "provenance": "Every model history was reconstructed exactly from the initial task, prior provider outputs, own tool outputs and this automatic feedback. No external coaching appeared.",
+      "assessment": "Shared trial-harness friction. The prompt directs paths to reason/next_action but omits the accepted artifact-ID schema and an exact minimal example. These trials were not first-submission successes.",
+      "next_version": "Show an exact minimal report JSON with artifacts: [] in the future trial prompt; keep the original prompts and corrections retained."
+    },
+    {
+      "id": "comparison_guide_and_snapshot",
+      "severity": "nonblocking_for_final_replayed_result",
+      "observed": "Luna made four failed comparison invocations before succeeding with repeated --candidate. Two selected the --native-case branch and reached an artificial ImportError because the private app snapshot omitted posttrain_eval.",
+      "assessment": "The guide lacked a concrete final comparison command. Incorrect flag selection and the incomplete sandbox application snapshot are separate causes; this was not a clean first-try comparison.",
+      "next_version": "Adopt the Neon comparison insertion and include the actual public application import closure in future sandbox snapshots. Advertised paths should reach genuine input validation rather than a missing-file error introduced by the harness. No actor rerun is required to preserve or accept these scoped observations."
+    },
+    {
+      "id": "output_truncation",
+      "severity": "observation",
+      "observed": "Each actor had one truncated broad inspection output, then used narrower inspection; neither had a shell timeout. Protected full files remain retained."
+    }
+  ],
+  "blocking_findings_for_scoped_evidence": [],
+  "qualification": {
+    "simulation": true,
+    "runtime_model_verified": false,
+    "runtime_qualified": false,
+    "release_approved": false,
+    "agent_reliability_established": false,
+    "model_quality_established": false,
+    "gpu_or_site_work_performed_by_review": false
+  },
+  "limits": [
+    "Two guided synthetic CPU observations are not a reliability estimate. The task announced the transport failure and prescribed fresh-attempt recovery.",
+    "Synthetic HTTP outputs do not establish real serving, model identity, native tool execution, GPU behavior, full BFCL population performance, or release readiness.",
+    "Two-item strata did not exercise the all-zero category ten-trace review gate.",
+    "Mechanical grading is separate from the independently inspected narrative; the grader only requires a nonempty note.",
+    "Original setup metadata includes historical no-actor-calls-yet phrases; completed launch records and results establish current state.",
+    "The approved guide amendment and future sandbox changes do not retroactively change the source/guide pins of these original observations."
+  ],
+  "neon_editorial_amendment": {
+    "requested_model": "gemini-4-neon",
+    "actual_model": "gemini-4-neon",
+    "requested_effort": "high",
+    "complete": true,
+    "stop_reason": "stop",
+    "tools_enabled": false,
+    "fresh_conversation": true,
+    "request_sha256": "29428c148b8bc34c160cc3384992c093e180c17c2b20bb71569f06dd3f8c357f",
+    "response_sha256": "f61f7c9534390175af5fcaac23074d54d1092080a80a0a09b2ceaf0e72bdecde",
+    "review_sha256": "b66c6ef3f78ce6520ce036bb0127dab09138ad83c3eb7ede78bc91326c1a843e",
+    "insertion_sha256": "f67f38f8d604f2f5f4fd21ec60910eba7b446822a5a0c6237da3945f929c07a7",
+    "proposed_guide_sha256": "364f622ddf7baa9d5b96b2e0bf9edf6bf11daf2e24e547e54b67f17b8c7b5793",
+    "applied_to_original": false
+  },
+  "doc_only_successor": {
+    "commit": "d7ac7e819c682b77e11505b1447c5d4971144e6b",
+    "tree": "1bd293440e922fc9c15b2abc219befb1ffb6ff7b",
+    "guide_sha256": "364f622ddf7baa9d5b96b2e0bf9edf6bf11daf2e24e547e54b67f17b8c7b5793",
+    "checks": {
+      "expected_head": true,
+      "expected_tree": true,
+      "parent_is_original_actor_source": true,
+      "clean_checkout": true,
+      "only_native_bfcl_guide_changed": true,
+      "exact_neon_insertion_without_other_edits": true,
+      "diff_whitespace_check": true
+    },
+    "accepted": true,
+    "validation": "Exact diff, parent/tree/cleanliness and byte equality to Neon amendment checked. No executable/source/policy change; no test rerun justified. The retained 199-source-test result and original actor trials remain pinned to e7ed171. New guide adoption does not establish a new actor observation.",
+    "successor_harness_status": "Separate private next-version correction; no live actor re-trial accepted or claimed by this ledger."
+  }
+}

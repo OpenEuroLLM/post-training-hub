@@ -1,5 +1,5 @@
 diff --git a/docs/posttrain-bfcl.md b/docs/posttrain-bfcl.md
-index c9c7afd..522fdb5 100644
+index c9c7afd..c6b7206 100644
 --- a/docs/posttrain-bfcl.md
 +++ b/docs/posttrain-bfcl.md
 @@ -1,48 +1,53 @@
@@ -106,7 +106,7 @@ index c9c7afd..522fdb5 100644
  
  Run the evaluation into a fresh attempt directory:
  
-@@ -97,25 +102,24 @@ Run the evaluation into a fresh attempt directory:
+@@ -97,25 +102,40 @@ Run the evaluation into a fresh attempt directory:
  python -m oellm.posttrain_bfcl run case.json --output bfcl-attempt
  ```
  
@@ -125,11 +125,26 @@ index c9c7afd..522fdb5 100644
 -- `--output` must be a new file; keep the attempt directory and any earlier exports.
 -- Attempt directories are self-contained and can be moved to another machine before exporting.
 -- Exports record both the original generation producer identity and the current exporter identity. If a supported exporter or reader change lands, you can produce a fresh export from the retained attempt without re-running the GPU job, while keeping exports from different scoring versions distinct. Modified raw data or native BFCL source files are rejected.
--
--## Reading results and known limits
 +- `--output` must be a new file; attempt directories are self-contained and portable across machines.
 +- Exports record both the original generation producer identity and the current exporter identity, supporting offline re-export of historical `legacy_python` attempts without re-running inference. Modified raw payloads, tampered native source files, or `generation_profile` substitution during replay are rejected.
 +- **Native exceptions abort export:** An upstream grader or converter exception (such as an unsupported Java `Set` converter) aborts export rather than becoming a wrong-answer zero. Preserve the original attempt directory and surface the exception.
++
++## 4. Compare exported candidates
++
++Compare two exported BFCL score files with the bundled development selector policy:
++
++```sh
++python -m oellm.posttrain_selection \
++  --policy oellm/resources/posttrain-selection-bfcl-non-live-dev.json \
++  --candidate incumbent-scores.json \
++  --candidate treatment-scores.json \
++  --output comparison.json
++```
+ 
+-## Reading results and known limits
++- **Candidate labels:** The bundled policy sets `"mode": "incumbent"` and `"incumbent": "incumbent"`. Before running step 2 and exporting step 3, set `"candidate": "incumbent"` in the baseline `case.json` and a distinct treatment label (such as `"prelude-checkpoint-7"`) in the second `case.json` rather than rewriting generated exports.
++- **`--candidate` vs. `--native-case`:** Pass already-exported BFCL JSON files using repeated `--candidate` flags. `--native-case` is only for exporting a verified sampled report as one candidate, not for comparing BFCL exports.
++- `--output` must be a new file so earlier comparisons remain intact.
  
 -Scores and category groups use the selection/composition schema under `bfcl_non_live_python`. Keep these behaviors in mind when comparing candidates:
 +## Reading results, selection, and limits
