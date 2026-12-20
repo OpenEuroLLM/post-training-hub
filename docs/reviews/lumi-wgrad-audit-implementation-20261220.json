@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "kind": "lumi_explicit_fallback_audit_implementation_review",
+  "status": "accepted_scoped_cpu_implementation",
+  "recorded_at": "2026-12-20T11:12:56.395921+00:00",
+  "freeze": {
+    "sha256": "935c9d93f1f41aa296b7e8efef7e4dae00cca615826d63c82acf564d3595d06e",
+    "bytes": 3913
+  },
+  "source_bundle": {
+    "sha256": "fc13ac70446c6eafe10f42ca015662259599f6d4522c58052bd9a5984ceaed71",
+    "bytes": 317440
+  },
+  "integration_patch": {
+    "sha256": "c7b69bada7deb66392da05f65c6222f051a641b84394403e7d3c1f643bfab89b",
+    "bytes": 56672
+  },
+  "source_files": {
+    "qualification/megatron/comparison_control.py": {
+      "sha256": "2d49dfb96050a61d87f68ec8036b61aa808f07965463fb0edfedc6a6f9243213",
+      "bytes": 12179
+    },
+    "qualification/megatron/comparison_trl.py": {
+      "sha256": "c2ee75c1a015ae18ddd2b245e8126fa8eac231c7facb561413f6bee4d356db52",
+      "bytes": 17519
+    },
+    "qualification/megatron/comparison_native.py": {
+      "sha256": "329b0b0fb5bffd1da4a5295f7cac8d7dea96c08487cac88b8e3340c4e490a263",
+      "bytes": 17280
+    },
+    "qualification/megatron/audit_comparison.py": {
+      "sha256": "f0c6a6167a6e4748960765dd820435050875bf888e0026c3962015591af90fae",
+      "bytes": 39154
+    },
+    "qualification/megatron/audit_lumi_wgrad.py": {
+      "sha256": "a73ac639e81f7d9926b6c46625a52e5c221494080335486fa6aa33fa6a2e4e06",
+      "bytes": 17031
+    },
+    "qualification/megatron/audit_training_logs.py": {
+      "sha256": "62ed3c27eb2c35b14c2214a87bcfd021f9d41d1cfa2f550b7d5bdd267f8eff94",
+      "bytes": 28144
+    },
+    "qualification/megatron/te_wgrad_reproducer.py": {
+      "sha256": "fc6770eb2a135d4f97720dc60ed69dd830a3a2b860a1e5d9e4815ccc355414ab",
+      "bytes": 17673
+    },
+    "qualification/megatron/native-te-candidate.json": {
+      "sha256": "ca02ac02ee98739b88d7e38232db3a117fb4470d473901647b820f57bc70a938",
+      "bytes": 2453
+    },
+    "qualification/megatron/gradient-source-pins.json": {
+      "sha256": "ca98f5e2ce28b633afdfa887ef7033a9f520be03cae69367c4610f3fe958b88e",
+      "bytes": 790
+    },
+    "qualification/megatron/proposed-control.json": {
+      "sha256": "0efd93836492b4cacee39e839174bd82f828a7d9a467f062c3e925a87a545068",
+      "bytes": 4474
+    },
+    "qualification/megatron/provenance.json": {
+      "sha256": "73301415e3cad2dc7ed82423e49e08cfbe55e7aa61e1fbdc3b06aa211be42b36",
+      "bytes": 3097
+    },
+    "qualification/megatron/common-rows-released.jsonl": {
+      "sha256": "df40da456579c13a15b5987a1aa7405e3d093834f2de74e086a94cc1ec7f97b6",
+      "bytes": 74225
+    },
+    "qualification/megatron/mask-cases.json": {
+      "sha256": "06b080eae997d8a7d71a6e346e7715a5d4508ab6ebeb81a17b228b211ce2ab99",
+      "bytes": 2845
+    },
+    "qualification/megatron/MATCHED_CONTROL.md": {
+      "sha256": "18ff4c6911656a88b420c0a443f9b00957d0b55f9ccc8020ab7bc66457534aac",
+      "bytes": 8619
+    },
+    "qualification/megatron/CONTROL_REVIEW.md": {
+      "sha256": "8eaa44f76149d2c39b681723f0529e433ae4425cf2d0b01cba1070018f5eb132",
+      "bytes": 3263
+    },
+    "qualification/megatron/test_audit_lumi_wgrad.py": {
+      "sha256": "b46c9e219e5ea912721f9f073ec7928f2b4fb1da5ee51815550f75a355f33156",
+      "bytes": 16942
+    },
+    "qualification/megatron/test_comparison_native.py": {
+      "sha256": "63f5483d87b963730e68feb2cc377d08a7878d7599fda46b751d125a4582b7eb",
+      "bytes": 19236
+    }
+  },
+  "focused_cpu": {
+    "passed": 296,
+    "modules": 5,
+    "statements": 1080,
+    "branches": 210,
+    "statement_percent": 100,
+    "branch_percent": 100
+  },
+  "independent_peer": {
+    "public_evidence_sha256": "3c4a843c40af90397071d862bca3a989e9e541d4cafef06137b288bdf29d303b",
+    "focused_tests_passed": 79,
+    "valid_fabricated_windows_accepted": 2,
+    "fault_controls_rejected": 12
+  },
+  "actual_opus_high": {
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "complete": true,
+    "finish_reason": "end_turn",
+    "all_packet_records_unchanged": true,
+    "verdict": "ACCEPT SCOPED IMPLEMENTATION",
+    "review": {
+      "sha256": "3b9626a9adca084d5c110d5b4e167c73c7973e155f6d2dd97bc88db753415bca",
+      "bytes": 10052
+    },
+    "receipt": {
+      "sha256": "b178d010b640299e71653508a404bc87aba2de3890bf799fa62f81c6dedfac4e",
+      "bytes": 5210
+    }
+  },
+  "supplemental_controls": {
+    "result": {
+      "sha256": "f730f0f7e1a047da46a826484602b82b83262555e2c50bbeba30b211586229d2",
+      "bytes": 1895
+    },
+    "valid_cases_accepted": 4,
+    "fault_cases_rejected": 4,
+    "scope": "Fabricated training metadata; no GPU execution"
+  },
+  "science_binding": {
+    "sha256": "254620080b9d4df8f52537a01f2065118cddd937f17a683bddce94149c273091",
+    "bytes": 639
+  },
+  "review_dispositions": {
+    "sha256": "84b520c42abc2e215e7c957da13083e27a4a802f62127f5a89c73d07b74c12a2",
+    "bytes": 5288
+  },
+  "limitations": [
+    "Actual training/gradient/checkpoint/performance qualification remains separate.",
+    "Full Hub CPU qualification not completed; initial isolated-worktree sandbox interpreter failure retained.",
+    "Matrix actual image and scheduler closure depend on separate independently audited site receipt.",
+    "Comparison requires identical TRL/native worker image pins.",
+    "Logical rank/device checks assume all eight devices visible to documented one-node launcher.",
+    "Unique mapped rocBLAS is observed at initialization only.",
+    "Descriptor parse/pin double-read race remains nonblocking in frozen workspace; not fixed.",
+    "Source hashes are not executed-bytecode attestation."
+  ]
+}

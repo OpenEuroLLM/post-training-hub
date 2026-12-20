@@ -317,6 +317,7 @@ def test_explicit_fallback_cleanup_preserves_primary(tmp_path, monkeypatch, prim
             raise RuntimeError("cleanup failed")
     fallback = NS(__file__=__file__, bf16_wgrad_state=lambda: {"closed": bool(calls)}, close_bf16_wgrad=close)
     monkeypatch.setenv("NVTE_ROCM_BF16_WGRAD", "1")
+    monkeypatch.setenv("LOCAL_RANK", "3")
     monkeypatch.setattr(n.importlib, "import_module", lambda name: fallback)
     def execute():
         with n.te_mode("lumi-bf16-wgrad", rec, sources):
@@ -331,6 +332,9 @@ def test_explicit_fallback_cleanup_preserves_primary(tmp_path, monkeypatch, prim
         execute()
         assert [e["kind"] for e in rec.events][-1] == "te-wgrad-cleanup"
     assert calls == ["close"] and "lumi_wgrad" in sources
+    initial = next(event for event in rec.events if event["kind"] == "te-wgrad-initial-state")
+    assert initial["pid"] == n.os.getpid() and initial["local_rank"] == 3
+    assert initial["helper_source"] == sources["lumi_wgrad"]
 
 
 @pytest.mark.parametrize("rank", [0, 1])

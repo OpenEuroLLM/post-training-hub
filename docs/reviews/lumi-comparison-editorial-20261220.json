@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "kind": "lumi_comparison_editorial_review",
+  "model": "gemini-4-neon",
+  "effort": "high",
+  "status": "completed",
+  "scope": "Human-facing replacement section in qualification/megatron/README.md",
+  "recommendation": "Replace the existing LUMI section; avoid a separate narrative guide. Retain table, short control scope, unequal timers and open qualification gates.",
+  "evidence": {
+    "receipt.json": {
+      "sha256": "5b25fa6316d2cdb806d89b7d1870c36ef3011d446a6367e4e9f69a675827aa1f",
+      "bytes": 1083
+    },
+    "validation.json": {
+      "sha256": "9de40ef41fcc47703b607c1b40e08795e496819c1af6eb68702ae35b9c3919e7",
+      "bytes": 1244
+    },
+    "README_LUMI_SECTION.md": {
+      "sha256": "6fa42c5761aae837cb2a671797cfde588f764c414af41bf31af7c2fc22f023fa",
+      "bytes": 1866
+    }
+  },
+  "root_amendments": [
+    "Updated pending readback to actual retained ModelOpt import failure.",
+    "Linked independently reviewed paired evidence ledger."
+  ],
+  "applied_readme": {
+    "sha256": "eaf00b873e01beba080fadd22006eb35003b983e7cc2e64bfa277467ebb57f10",
+    "bytes": 4800
+  }
+}

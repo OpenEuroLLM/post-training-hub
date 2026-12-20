@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "kind": "lumi_trained_checkpoint_readback_failure",
+  "simulation": false,
+  "status": "failed",
+  "allocation": "24638082",
+  "step": "7",
+  "upstream_owner": "Megatron-Bridge/runtime",
+  "classification": "pinned runtime integration failure; upstream defect classification pending optional-dependency contract review",
+  "training_attempt": "control-native-32-01",
+  "iteration": 32,
+  "checkpoint_readback_qualified": false,
+  "observed_failure": "Bridge build_and_load_model imports post_training.checkpointing, which unconditionally imports modelopt.torch.opt.plugins; retained LUMI image lacks modelopt. First export failed before HF weights were produced.",
+  "terminal": {
+    "state": "FAILED",
+    "exit_code": {
+      "status": 1,
+      "signal": 0
+    }
+  },
+  "evidence": {
+    "terminal.json": {
+      "sha256": "72833b668b08695db34ff4112436fb35b6e713e4cce79cf4e738c090ce14d3b1",
+      "bytes": 382
+    },
+    "execution-receipt.json": {
+      "sha256": "b199e7f2c12d2ae31e16202cabe66a4c97ce9bb73ad26bec96a5c5791b6574b7",
+      "bytes": 5679
+    },
+    "worker-exit.json": {
+      "sha256": "716be7b2fa96804e37c5b56836fc7233e498976c29e70245f87b2372d2d5cb3c",
+      "bytes": 7523
+    },
+    "probe/result.json": {
+      "sha256": "c94ca2942a2ab26138dcdde01b0f3afabe9a4d5ec2b63035eb71d0c6ab787f24",
+      "bytes": 600828
+    },
+    "probe/export-1/stderr.log": {
+      "sha256": "6207f162d989c50987b34cb1331df3e94f0de53a8fba42c379b1380ca26a2801",
+      "bytes": 3450
+    },
+    "request.json": {
+      "sha256": "7c61659888e776d586e2d851e8e9d460c3729570d5331270c5028f53d0820ce0",
+      "bytes": 4132
+    }
+  },
+  "collection": {
+    "sha256": "5b336fd991d572411ebed369273456e16a7d2e5279370c395389ad0b0466d746",
+    "bytes": 156538,
+    "files": 20,
+    "verified_files": 20,
+    "full_model_downloaded": false
+  },
+  "next_action": "Check supported Bridge dependency/runtime or a reviewed owner-native optional-dependency correction, then retry in a fresh attempt. Preserve this failure and the unchanged trained checkpoint.",
+  "qualification_limits": [
+    "Training completion and the measured timing observation remain separate.",
+    "No successful readback, forward parity, optimizer/RNG resume or release qualification is claimed."
+  ]
+}

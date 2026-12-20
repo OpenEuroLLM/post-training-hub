@@ -1,0 +1,436 @@
+{
+  "schema_version": 1,
+  "status": "accepted as a scoped paired engineering timing observation",
+  "simulation": false,
+  "step_windows": {
+    "diagnostic": 2,
+    "warmup": 10,
+    "measured": 20
+  },
+  "measured_step_indices": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31
+  ],
+  "metrics": {
+    "trl": {
+      "median_cross_rank_max_seconds": 1.583138488495024,
+      "minimum_seconds": 1.5780906529980712,
+      "maximum_seconds": 1.8332428950234316,
+      "peak_measured_allocated_bytes": 31714776064,
+      "peak_measured_allocated_gib": 29.536686897277832,
+      "measured_step_maxima": [
+        {
+          "step": 12,
+          "seconds_max": 1.587502096022945,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 13,
+          "seconds_max": 1.8332428950234316,
+          "peak_allocated_bytes_max": 31714776064
+        },
+        {
+          "step": 14,
+          "seconds_max": 1.5831158040091395,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 15,
+          "seconds_max": 1.5780906529980712,
+          "peak_allocated_bytes_max": 31714776064
+        },
+        {
+          "step": 16,
+          "seconds_max": 1.5841792350402102,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 17,
+          "seconds_max": 1.5786569999763742,
+          "peak_allocated_bytes_max": 31714776064
+        },
+        {
+          "step": 18,
+          "seconds_max": 1.5834087610128336,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 19,
+          "seconds_max": 1.578544492018409,
+          "peak_allocated_bytes_max": 31714776064
+        },
+        {
+          "step": 20,
+          "seconds_max": 1.5851459390250966,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 21,
+          "seconds_max": 1.582527343009133,
+          "peak_allocated_bytes_max": 31714776064
+        },
+        {
+          "step": 22,
+          "seconds_max": 1.5845338740036823,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 23,
+          "seconds_max": 1.582877331005875,
+          "peak_allocated_bytes_max": 31714776064
+        },
+        {
+          "step": 24,
+          "seconds_max": 1.5831611729809083,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 25,
+          "seconds_max": 1.5802468019537628,
+          "peak_allocated_bytes_max": 31714776064
+        },
+        {
+          "step": 26,
+          "seconds_max": 1.5842793579795398,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 27,
+          "seconds_max": 1.578972631949,
+          "peak_allocated_bytes_max": 31714776064
+        },
+        {
+          "step": 28,
+          "seconds_max": 1.5859743250184692,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 29,
+          "seconds_max": 1.5819761749589816,
+          "peak_allocated_bytes_max": 31714776064
+        },
+        {
+          "step": 30,
+          "seconds_max": 1.5848956349655055,
+          "peak_allocated_bytes_max": 31714775552
+        },
+        {
+          "step": 31,
+          "seconds_max": 1.578244749980513,
+          "peak_allocated_bytes_max": 31714776064
+        }
+      ]
+    },
+    "megatron": {
+      "median_cross_rank_max_seconds": 0.9457854819775093,
+      "minimum_seconds": 0.9410560730029829,
+      "maximum_seconds": 0.9664992589969188,
+      "peak_measured_allocated_bytes": 38199742976,
+      "peak_measured_allocated_gib": 35.57628297805786,
+      "measured_step_maxima": [
+        {
+          "step": 12,
+          "seconds_max": 0.9450100989779457,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 13,
+          "seconds_max": 0.9457755639450625,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 14,
+          "seconds_max": 0.9446386489435099,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 15,
+          "seconds_max": 0.9462070390000008,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 16,
+          "seconds_max": 0.9454602919868194,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 17,
+          "seconds_max": 0.9471610790351406,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 18,
+          "seconds_max": 0.9457954000099562,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 19,
+          "seconds_max": 0.9463874390348792,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 20,
+          "seconds_max": 0.9410560730029829,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 21,
+          "seconds_max": 0.9432395659969188,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 22,
+          "seconds_max": 0.9460643830243498,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 23,
+          "seconds_max": 0.9456735250423662,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 24,
+          "seconds_max": 0.9458386939950287,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 25,
+          "seconds_max": 0.941106010985095,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 26,
+          "seconds_max": 0.9417303900117986,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 27,
+          "seconds_max": 0.9455647050053813,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 28,
+          "seconds_max": 0.9566813760320656,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 29,
+          "seconds_max": 0.9605136950267479,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 30,
+          "seconds_max": 0.966383234015666,
+          "peak_allocated_bytes_max": 38199742976
+        },
+        {
+          "step": 31,
+          "seconds_max": 0.9664992589969188,
+          "peak_allocated_bytes_max": 38199742976
+        }
+      ]
+    }
+  },
+  "ratio_trl_median_seconds_over_megatron_median_seconds": 1.673887492103279,
+  "science": {
+    "sequence_length": 512,
+    "global_batch": 8,
+    "precision": "bfloat16",
+    "optimizer": "AdamW",
+    "learning_rate": 1e-05,
+    "betas": [
+      0.9,
+      0.999
+    ],
+    "epsilon": 1e-08,
+    "weight_decay": 0.0,
+    "clip_grad": 1.0,
+    "loss_normalization": "global_supervised_token_mean",
+    "dropout": 0.0,
+    "architecture": {
+      "model_type": "qwen3",
+      "vocab_size": 262145,
+      "hidden_size": 4096,
+      "intermediate_size": 12288,
+      "num_hidden_layers": 36,
+      "num_attention_heads": 32,
+      "num_key_value_heads": 8,
+      "head_dim": 128,
+      "hidden_act": "silu",
+      "rms_norm_eps": 1e-06,
+      "max_position_embeddings": 262144,
+      "tie_word_embeddings": false,
+      "attention_bias": false,
+      "attention_dropout": 0.0,
+      "use_sliding_window": false,
+      "sliding_window": null,
+      "rope_parameters": {
+        "rope_theta": 20000000,
+        "rope_type": "default"
+      }
+    }
+  },
+  "population": {
+    "model_sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847",
+    "rows_sha256": "df40da456579c13a15b5987a1aa7405e3d093834f2de74e086a94cc1ec7f97b6",
+    "supervised_denominators": [
+      122,
+      124
+    ]
+  },
+  "timing_scope": "Synchronize before acquisition of the update's batches; include acquisition, supervised-token counting, forward/backward, clipping, optimizer and scheduler bookkeeping; synchronize before stop. Exclude initialization, external logging and checkpoint/export. Cross-rank MAX aggregation is after stopping. TRL includes in-step entropy/token accuracy but excludes its later logging/loss gather; Megatron includes train_step loss reduction and native timers. Accelerate look-ahead can shift collation cost between updates. These scopes are not identical end-to-end timings.",
+  "native_mode": "lumi-bf16-wgrad",
+  "image": {
+    "sha256": "f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716",
+    "bytes": 13510094848
+  },
+  "native4_native32_initial_diagnostics_exact": true,
+  "matching_diagnostic_event_counts_by_rank": {
+    "0": 32,
+    "1": 32,
+    "2": 32,
+    "3": 32,
+    "4": 32,
+    "5": 32,
+    "6": 48,
+    "7": 48
+  },
+  "native4_to_native32_environment_delta": {
+    "NVTE_LOG_GEMM_CONFIG": [
+      "1",
+      "absent"
+    ]
+  },
+  "native32_enqueues_per_projection_per_rank": 1152,
+  "native32_total_enqueues": 36864,
+  "no_numbered_worker_step_overlap_in_retained_allocation": true,
+  "scheduler_timeline": [
+    {
+      "step": "24638082.0",
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "start": "2026-12-20T12:43:38",
+      "end": "2026-12-20T12:52:00",
+      "elapsed": "00:08:22"
+    },
+    {
+      "step": "24638082.1",
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "start": "2026-12-20T12:53:19",
+      "end": "2026-12-20T12:56:35",
+      "elapsed": "00:03:16"
+    },
+    {
+      "step": "24638082.2",
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "start": "2026-12-20T13:00:22",
+      "end": "2026-12-20T13:04:04",
+      "elapsed": "00:03:42"
+    },
+    {
+      "step": "24638082.3",
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "start": "2026-12-20T13:07:58",
+      "end": "2026-12-20T13:11:39",
+      "elapsed": "00:03:41"
+    },
+    {
+      "step": "24638082.4",
+      "state": "FAILED",
+      "exit_code": "1:0",
+      "start": "2026-12-20T13:10:10",
+      "end": "2026-12-20T13:12:19",
+      "elapsed": "00:02:09"
+    },
+    {
+      "step": "24638082.5",
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "start": "2026-12-20T13:14:38",
+      "end": "2026-12-20T13:18:36",
+      "elapsed": "00:03:58"
+    },
+    {
+      "step": "24638082.6",
+      "state": "COMPLETED",
+      "exit_code": "0:0",
+      "start": "2026-12-20T13:19:09",
+      "end": "2026-12-20T13:20:59",
+      "elapsed": "00:01:50"
+    },
+    {
+      "step": "24638082.7",
+      "state": "RUNNING",
+      "exit_code": "0:0",
+      "start": "2026-12-20T13:20:59",
+      "end": "Unknown",
+      "elapsed": "00:00:14"
+    }
+  ],
+  "scheduler_timestamp_scope": "Raw strings do not encode timezone; scheduler interval comparisons use their common representation. UTC launcher receipts independently confirm CPU3 ordering.",
+  "previous_cpu_step_ended_before_native32_start_seconds": 139.0,
+  "cpu3_utc_start_after_native32_controller_finish_seconds": 33.215789,
+  "pins": {
+    "root_pair_report": {
+      "sha256": "e51f74f171b3353ff7df96e6b5645b20a269a9c84b2c626c07da5b99c0f43360",
+      "bytes": 25141
+    },
+    "independent_pair_report": {
+      "sha256": "e51f74f171b3353ff7df96e6b5645b20a269a9c84b2c626c07da5b99c0f43360",
+      "bytes": 25141
+    },
+    "scheduler_snapshot": {
+      "sha256": "b3594661115a325fdcdad343d6219aa56e9acdd20a2bab66d3b33be55a5ff84e",
+      "bytes": 2506
+    },
+    "cpu3_collection": {
+      "sha256": "87180aefd9504949975f5365831bc95cb5379757d110adaf7ac391a2aaa3b503",
+      "bytes": 27843
+    },
+    "native32_independent_evidence": {
+      "sha256": "4ab9ce17e47717552b4662c72f09f7ede1e3eedaaace11c4f855eaa7afcf030f",
+      "bytes": 17275
+    },
+    "trl_independent_evidence": {
+      "sha256": "f327f646285130dd3d74cc31adfd7b4419dc1c6f024ce864990ea59ac81f6e14",
+      "bytes": 18822
+    }
+  },
+  "numerical_parity_qualified": false,
+  "gradient_parity_qualified": false,
+  "checkpoint_readback_qualified": false,
+  "resident_weight_correspondence_qualified": false,
+  "steady_state_throughput_qualified": false,
+  "production_ranking_qualified": false,
+  "recommendation": "Retain and report the ratio only for this repeated 16-row S512/B8 control with framework timing differences visible. Keep TRL as current SFT implementation; do not infer adoption, model-quality, numerical-equivalence or production-throughput ranking.",
+  "limits": [
+    "TRL uses ZeRO-3/DP8; Megatron uses TP1/PP4/DP2 with explicit LUMI fallback. This is not identical execution or timing scope.",
+    "TRL includes in-step entropy/token accuracy and excludes later logging/loss gather; Megatron includes native reduced-loss metrics and timers. Initialization/export are excluded in both.",
+    "One 32-update attempt per framework and 20 measured updates do not establish steady state, repeated-run uncertainty or production throughput.",
+    "Native4 timing remains excluded: verbose GEMM logging and confirmed overlap with CPU step4.",
+    "No numbered worker-step overlap is observed in retained allocation records; this does not prove absence of unrelated host activity.",
+    "Native32 checkpoint save metadata is verified, but trained tensor readback, resident-weight proof and optimizer/RNG recovery are separate.",
+    "No numerical or model-gradient parity follows from matching configuration, rows and supervision."
+  ]
+}

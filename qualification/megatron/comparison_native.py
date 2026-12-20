@@ -220,7 +220,9 @@ def te_mode(mode, recorder, sources):
     if mode == "lumi-bf16-wgrad":
         fallback = importlib.import_module("transformer_engine.pytorch.cpp_extensions.rocm_bf16_wgrad")
         sources["lumi_wgrad"] = {"path": str(Path(fallback.__file__).resolve()), **file_pin(fallback.__file__)}
-        recorder.record("te-wgrad-initial-state", native_state=fallback.bf16_wgrad_state())
+        recorder.record("te-wgrad-initial-state", native_state=fallback.bf16_wgrad_state(),
+                        helper_source=sources["lumi_wgrad"], pid=os.getpid(),
+                        local_rank=int(os.environ["LOCAL_RANK"]))
         recorder.flush()
     try:
         yield

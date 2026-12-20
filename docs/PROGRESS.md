@@ -13,7 +13,19 @@ The direct weight-gradient results from cancelled allocation `24608588` have now
 been collected and independently audited. Resumed step `24638082.0` passes the
 [actual native TE matrix](../qualification/megatron/lumi-native-wgrad-matrix-20261220.json):
 16 cells, 48 numerical checks and verified dispatch/cleanup. This establishes
-isolated synthetic weight-gradient behavior, not full-model training or performance. Earlier
+isolated synthetic weight-gradient behavior. The subsequent
+[32-update TRL–Megatron control](../qualification/megatron/lumi-training-control-20261220.json)
+also passes independent execution and timing review on one eight-GCD node:
+1.583 s versus 0.946 s median cross-rank maximum update time, respectively
+(1.67× ratio), on the shared 512-token fixture. The native path uses the
+explicit TE fallback; original failed attempts remain retained. Timer work
+differs slightly between frameworks, and numerical/gradient parity,
+steady-state throughput and 64K comparison remain unqualified.
+The [first trained-checkpoint readback](../qualification/megatron/lumi-readback-failure-20261220.json)
+failed at Bridge's optional ModelOpt import before exporting weights; the failure
+and checkpoint are retained for a fresh attempt with the owning runtime correction.
+The [fallback evidence auditor](reviews/lumi-wgrad-audit-implementation-20261220.json)
+has scoped CPU and Opus review; this is not a new whole-Hub qualification. Earlier
 cancelled allocation `24590510` remains an incomplete historical trial. The
 TensorWave allocations in the linked completed trials were recorded as released;
 this snapshot is not a live scheduler observation.

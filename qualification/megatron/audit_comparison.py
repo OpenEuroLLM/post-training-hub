@@ -91,7 +91,7 @@ def native_options(argv):
     return result
 
 
-def launch_checks(launch, completion, framework, counts):
+def launch_checks(launch, completion, framework, counts, lumi=None):
     subset(launch, {"counts": counts, "timing_scope": TIMING, "gradient_parity_qualified": False,
                     "numerical_parity_qualified": False}, "Launch contract")
     sources(launch["observed_sources"])
@@ -138,7 +138,7 @@ def launch_checks(launch, completion, framework, counts):
                 require(isinstance(options[name], str) and bool(options[name]), "Missing native bound path: " + name)
             else:
                 require(same(options[name], value), "Native option differs: " + name)
-        require(launch["te_mode"] == "stock", "Fallback runtime needs its separate qualified audit")
+        require(launch["te_mode"] == ("lumi-bf16-wgrad" if lumi else "stock"), "Fallback runtime needs its separate qualified audit")
 
 
 def trl_diagnostic(events, step, rank, rows, denominator):
@@ -236,8 +236,9 @@ def all_step_checks(events, step, framework, indices, rows, denominator, layout)
                 "Native denominator differs")
 
 
-def audit_records(traces, completion, rows, framework):
+def audit_records(traces, completion, rows, framework, lumi=None):
     require(framework in ("trl", "megatron"), "Unknown comparison framework")
+    require(lumi is None or framework == "megatron", "LUMI qualification applies only to native controls")
     require(set(traces) == set(range(8)) and all(type(rank) is int for rank in traces), "Exactly eight ranks required")
     subset(completion, {"schema_version": 1, "kind": framework + "_comparison_training", "status": "completed",
                         "rows_sha256": ROWS_SHA, "timing_scope": TIMING,
@@ -259,8 +260,12 @@ def audit_records(traces, completion, rows, framework):
             "Completion rank-trace identities absent")
     sources(completion["rank_traces"])
     if framework == "megatron":
-        require(completion["te_mode"] == "stock" and completion["te_runtime_observations"] == [],
-                "Completion runtime mode differs")
+        if lumi is None:
+            require(completion["te_mode"] == "stock" and completion["te_runtime_observations"] == [],
+                    "Completion runtime mode differs")
+        else:
+            from audit_lumi_wgrad import training_records
+            training_records(traces, completion, lumi)
         sources({"parent": completion["parent_checkpoint_receipt"]})
     sources(completion["observed_sources"])
     require(("deepspeed_optimizer" if framework == "trl" else "native_optimizer") in completion["observed_sources"],
@@ -271,12 +276,12 @@ def audit_records(traces, completion, rows, framework):
     for rank, events in sorted(traces.items()):
         require(isinstance(events, list) and bool(events) and all(isinstance(event, dict) for event in events), "Malformed trace")
         allowed = TRL_EVENTS if framework == "trl" else NATIVE_EVENTS
-        if framework == "megatron":
+        if framework == "megatron" and lumi is None:
             require(not any(event.get("kind", "").startswith("te-wgrad-") for event in events),
                     "Stock runtime contains fallback observations")
         for event in events:
             require(event.get("kind") in allowed and type(event.get("step")) is int
-                    and 0 <= event["step"] < total + (event["kind"] == "train-complete"),
+                    and 0 <= event["step"] < total + (event["kind"] == "train-complete" or lumi is not None and event["kind"] in ("te-wgrad-final-state", "te-wgrad-cleanup")),
                     "Unknown event or invalid step")
             if event["kind"] not in {"launch", "step-complete", "train-complete", "te-wgrad-initial-state", "te-wgrad-final-state", "te-wgrad-cleanup", "actual-sampler-indices", "actual-dataset-row",
                                       "actual-global-preclip-norm", "actual-gradient-scaling", "actual-native-loss"}:
@@ -284,7 +289,7 @@ def audit_records(traces, completion, rows, framework):
         require(events[0]["kind"] == "launch", "Launch must be first")
         (launch,) = select(events, "launch", 1)
         require(launch["step"] == 0, "Launch step differs")
-        launch_checks(launch, completion, framework, counts)
+        launch_checks(launch, completion, framework, counts, lumi)
         if framework == "megatron":
             require(same(launch["checkpoint_receipt"], completion["parent_checkpoint_receipt"]),
                     "Native parent checkpoint receipt differs")
@@ -339,7 +344,7 @@ def audit_records(traces, completion, rows, framework):
             "simulation": completion["simulation"], "completed_steps": total, "step_windows": completion["step_windows"],
             "population": {"model_sha256": MODEL_SHA, "rows_sha256": ROWS_SHA, "supervised_denominators": denominators},
             "scientific_control": SCIENCE, "timing_scope": TIMING, "observed_sources": completion["observed_sources"],
-            "native_mode": first.get("te_mode"), "measured_step_maxima": maxima,
+            "native_mode": first.get("te_mode"), **({"lumi_wgrad_qualification": lumi} if lumi is not None else {}), "measured_step_maxima": maxima,
             "median_seconds": statistics.median(row["seconds_max"] for row in maxima),
             "numerical_parity_qualified": False, "gradient_parity_qualified": False,
             "checkpoint_readback_qualified": False, "quality_qualified": False,
@@ -355,7 +360,7 @@ def argument(argv, name, default=None):
     return argv[index]
 
 
-def execution_checks(receipt, terminal, worker, completion, framework, launch):
+def execution_checks(receipt, terminal, worker, completion, framework, launch, lumi=None):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
     from prelude_hub.prime_rl_postrun import require_execution
 
@@ -392,7 +397,11 @@ def execution_checks(receipt, terminal, worker, completion, framework, launch):
     if framework == "megatron":
         options = native_options(launch["argv"])
         require(argument(argv, "--checkpoint-receipt") == completion["parent_checkpoint_receipt"]["path"]
-                and argument(argv, "--te-mode", "stock") == "stock", "Worker native parent/mode differs")
+                and argument(argv, "--te-mode", "stock") == ("lumi-bf16-wgrad" if lumi else "stock"), "Worker native parent/mode differs")
+        if lumi is not None:
+            require(worker["image"]["sha256"] == lumi["candidate_image_sha256"], "LUMI worker image differs from qualified runtime")
+            require(receipt["resources"].get("nodes", 1) == 1 and receipt["resources"]["gpus"] == 8,
+                    "LUMI fallback audit requires one node with eight local ranks")
         for option, argument_name in (("--load", "--checkpoint"), ("--tokenizer-model", "--tokenizer"),
                                       ("--data-path", "--rows")):
             require(options[option] == argument(argv, argument_name), "Native binding differs: " + option)
@@ -411,7 +420,7 @@ def execution_checks(receipt, terminal, worker, completion, framework, launch):
             "runtime_scope": "Observed image, launcher and framework source pins; full host/library qualification remains separate."}
 
 
-def audit_run(run, execution_receipt, terminal, worker_exit, framework):
+def audit_run(run, execution_receipt, terminal, worker_exit, framework, lumi_matrix=None, lumi_prepared=None):
     result = {"schema_version": 1, "kind": "matched_control_audit", "framework": framework,
               "status": "incomplete", "simulation": None, "issues": [], "evidence": {},
               "numerical_parity_qualified": False, "gradient_parity_qualified": False,
@@ -421,6 +430,11 @@ def audit_run(run, execution_receipt, terminal, worker_exit, framework):
     if terminal is not None:
         paths["terminal"] = Path(terminal)
     try:
+        require((lumi_matrix is None) == (lumi_prepared is None), "Provide both LUMI matrix and prepared evidence")
+        lumi = None
+        if lumi_matrix is not None:
+            from audit_lumi_wgrad import qualify_matrix
+            lumi = qualify_matrix(lumi_matrix, lumi_prepared)
         require({path.name for path in Path(run).glob("rank-*.jsonl")} == {f"rank-{rank}.jsonl" for rank in range(8)}, "Exact rank trace files absent")
         paths.update({f"rank-{rank}": Path(run) / f"rank-{rank}.jsonl" for rank in range(8)})
         raw = {}
@@ -431,23 +445,25 @@ def audit_run(run, execution_receipt, terminal, worker_exit, framework):
         require(result["evidence"]["rows"]["sha256"] == ROWS_SHA, "Frozen rows changed")
         traces = {rank: [parse(line) for line in raw[f"rank-{rank}"].splitlines()] for rank in range(8)}
         rows = [parse(line) for line in raw["rows"].splitlines()]
-        audited = audit_records(traces, completion, rows, framework)
+        audited = audit_records(traces, completion, rows, framework, lumi)
         remote_run = Path(completion["checkpoint"]["path"]).parent
         for rank in range(8):
             subset(completion["rank_traces"][str(rank)],
                    {**result["evidence"][f"rank-{rank}"], "path": str(remote_run / f"rank-{rank}.jsonl")},
                    "Completion trace pin differs from retained bytes")
         runtime = execution_checks(parse(raw["execution_receipt"]), parse(raw["terminal"]) if terminal is not None else None,
-                                   parse(raw["worker_exit"]), completion, framework, traces[0][0])
+                                   parse(raw["worker_exit"]), completion, framework, traces[0][0], lumi)
         for name, path in paths.items():
             require(pin(path)[1] == result["evidence"][name], "Evidence changed while auditing: " + name)
+        if lumi is not None:
+            require(same(qualify_matrix(lumi_matrix, lumi_prepared), lumi), "LUMI qualification changed during audit")
         result.update(audited, runtime=runtime, status="fixture_pass" if audited["simulation"] else "observed_scope_pass")
     except Exception as error:
         result["issues"].append(f"{type(error).__name__}: {error}")
     return result
 
 
-def compare_reports(trl, megatron):
+def compare_reports(trl, megatron, allow_lumi=False):
     result = {"schema_version": 1, "kind": "matched_runtime_comparison", "passed": False,
               "simulation": trl.get("simulation") is not False or megatron.get("simulation") is not False,
               "issues": [], "numerical_parity_qualified": False, "gradient_parity_qualified": False,
@@ -463,7 +479,11 @@ def compare_reports(trl, megatron):
                     and same(report["population"], {"model_sha256": MODEL_SHA, "rows_sha256": ROWS_SHA,
                                                     "supervised_denominators": [122, 124]}), "Audit population/science differs from this control")
             require(type(report["simulation"]) is bool and report["status"] == ("fixture_pass" if report["simulation"] else "observed_scope_pass"), "Audit did not pass")
-        require(megatron["native_mode"] == "stock", "Native runtime variant needs a separate comparison")
+        if allow_lumi:
+            from audit_lumi_wgrad import comparison_scope
+            comparison_scope(megatron)
+        else:
+            require(megatron["native_mode"] == "stock", "Native runtime variant needs a separate comparison")
         for name in ("simulation", "population", "scientific_control", "step_windows", "completed_steps", "timing_scope"):
             require(same(trl[name], megatron[name]), "Controls differ: " + name)
         require(same(trl["runtime"]["image"], megatron["runtime"]["image"]), "Controls use different images")
@@ -483,6 +503,8 @@ def compare_reports(trl, megatron):
                       trl={name: trl[name] for name in ("runtime", "observed_sources", "measured_step_maxima", "median_seconds")},
                       megatron={name: megatron[name] for name in ("runtime", "observed_sources", "native_mode", "measured_step_maxima", "median_seconds")},
                       ratio_trl_seconds_over_megatron_seconds=trl["median_seconds"] / megatron["median_seconds"])
+        if allow_lumi:
+            result["lumi_wgrad_qualification"] = megatron["lumi_wgrad_qualification"]
     except Exception as error:
         result["issues"].append(f"{type(error).__name__}: {error}")
     return result
@@ -496,18 +518,21 @@ def main(argv=None):
     for name in ("run", "execution-receipt", "worker-exit"):
         run.add_argument("--" + name, type=Path, required=True)
     run.add_argument("--terminal", type=Path)
+    run.add_argument("--lumi-wgrad-matrix", type=Path)
+    run.add_argument("--lumi-wgrad-prepared", type=Path)
     pair = commands.add_parser("compare")
     pair.add_argument("--trl", type=Path, required=True)
     pair.add_argument("--megatron", type=Path, required=True)
+    pair.add_argument("--lumi-wgrad", action="store_true")
     for command in (run, pair):
         command.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "run":
-        result = audit_run(args.run, args.execution_receipt, args.terminal, args.worker_exit, args.framework)
+        result = audit_run(args.run, args.execution_receipt, args.terminal, args.worker_exit, args.framework, args.lumi_wgrad_matrix, args.lumi_wgrad_prepared)
         passed = result["status"] in ("fixture_pass", "observed_scope_pass")
     else:
         left, right = pin(args.trl), pin(args.megatron)
-        result = compare_reports(parse(left[0]), parse(right[0]))
+        result = compare_reports(parse(left[0]), parse(right[0]), args.lumi_wgrad)
         result["audited_inputs"] = {"trl": left[1], "megatron": right[1]}
         passed = result["passed"]
     with args.output.open("x") as stream:

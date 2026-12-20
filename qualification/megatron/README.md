@@ -26,6 +26,21 @@ TRL is the current SFT stack for the released 9.09B Prelude checkpoint. This dir
 - [REVIEW.md](REVIEW.md) — independent review notes
 - [provenance.json](provenance.json) — baseline versions and artifact hashes
 
-### LUMI records
+### LUMI matched control (2026-12-20)
 
-LUMI testing resumed on 20 December and remains separate from the TensorWave runs above. Earlier 8-GCD LUMI runs finished a 4-update TRL control while native Megatron hit a ROCm/TE `hipBLASLt` backward GEMM error. Those historical outcomes and environment notes are preserved in [RESULTS.md](RESULTS.md), [AUDIT.md](AUDIT.md), and [RUNTIME.md](RUNTIME.md).
+Both TRL and native Megatron completed an audited 32-update matched training control on one LUMI node (eight MI250X GCDs) with clean scheduler termination. TRL remains the current Prelude SFT stack; native Megatron remains an alternative under evaluation.
+
+Both runs used the same container image, released Prelude 9.09B checkpoint, and 16 frozen synthetic pretokenized rows (512-token context, global batch 8, BF16) on a 2/10/20 schedule (2 diagnostic, 10 warmup, 20 measured updates).
+
+| Stack | Parallelism | Median step time (s) | Max peak allocated memory (GiB) |
+| --- | --- | --- | --- |
+| TRL | ZeRO-3 / DP8 | 1.583 | 29.54 |
+| Native Megatron | TP1 / PP4 / DP2 | 0.946 | 35.58 |
+
+Step time is the median across the 20 measured updates of the cross-rank **MAX** update duration; memory is the maximum allocator-reported peak allocated GiB across measured ranks and steps (not total or reserved device memory). The TRL-to-native step-time ratio in this short control is **1.67×**; this is not a production speedup or adoption result, and framework timing scopes differ.
+
+Native execution used the explicit, pinned BF16-to-FP32 weight-gradient rocBLAS dispatch workaround owned by ROCm/TransformerEngine; see [WGRAD.md](WGRAD.md), [MATCHED_CONTROL.md](MATCHED_CONTROL.md), and [TRAINED_READBACK.md](TRAINED_READBACK.md) for workaround mechanics, control/audit procedures, and checkpoint readback.
+
+See the [paired evidence](lumi-training-control-20261220.json) for exact pins, measured updates and independent review.
+
+**Open gates:** Trained-checkpoint readback for this 32-update native run failed at Bridge’s ModelOpt import; a supported runtime repair and fresh readback are required. Numerical and mapped-gradient parity remain unresolved, and this short 512-token control supports no conclusion on steady-state throughput, training quality, 64K-context training, or inference. Historical LUMI failure records and environment notes remain in [RESULTS.md](RESULTS.md), [AUDIT.md](AUDIT.md), and [RUNTIME.md](RUNTIME.md).

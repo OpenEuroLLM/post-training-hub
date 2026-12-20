@@ -1,0 +1,701 @@
+{
+  "schema_version": 1,
+  "status": "accepted for bounded native fallback engineering execution only",
+  "simulation": false,
+  "updates": 4,
+  "step_windows": {
+    "diagnostic": 2,
+    "warmup": 0,
+    "measured": 2
+  },
+  "scheduler_step": "24638082.3",
+  "terminal_state": "COMPLETED",
+  "terminal_exit": "0:0",
+  "collected_files_verified": 27,
+  "archive": {
+    "sha256": "c15617db6833ee3b617120e57efaa262a66618357826341d057142069c246b3f",
+    "bytes": 337734
+  },
+  "collection_manifest": {
+    "sha256": "8ac4f1251e50f8a4d4e80786bfd5c158e6c257138ceb6410a55920bbc5971526",
+    "bytes": 3899
+  },
+  "auditor_freeze_sha256": "935c9d93f1f41aa296b7e8efef7e4dae00cca615826d63c82acf564d3595d06e",
+  "staged_source_files_verified": 170,
+  "staged_source_manifest": {
+    "sha256": "ecb4115367a2854369d9f616758bc369c88dc6c659069fc2c96129d0fafde2dd",
+    "bytes": 26756
+  },
+  "independent_replay": {
+    "sha256": "6989d74db7cd72db6532f02ab77635de85ffcbaf9993a14deecafe09bbab1ccd",
+    "bytes": 17200
+  },
+  "candidate_revision": "e5930091c15984f8061aea8cc7aa923e30a762ed",
+  "candidate_patch_sha256": "46b0f0d377c26242c7d520323d51053c83d9301bfa540f3d581168c0159159b0",
+  "observed_sources": {
+    "native_step": {
+      "sha256": "ae846173a9aefb1ee941433054533f9b0db215b1125e248637d1e948578657a2",
+      "bytes": 167052
+    },
+    "native_pretrain": {
+      "sha256": "ae846173a9aefb1ee941433054533f9b0db215b1125e248637d1e948578657a2",
+      "bytes": 167052
+    },
+    "native_forward": {
+      "sha256": "3f173aace1186ceb3b110edb498fa72b00406d45ddbec3c02880a03b3c390b97",
+      "bytes": 37376
+    },
+    "native_scale": {
+      "sha256": "5fe4e6acd6ed5b02c95118ed903eae0ac9cf3fb88bba629d7dc3525616dbe1d2",
+      "bytes": 30623
+    },
+    "native_sampler": {
+      "sha256": "3c0f6d729be4abb74662d3c9933249738b9c8f7ba06877bd20595fe40a546a84",
+      "bytes": 14168
+    },
+    "comparison_native": {
+      "sha256": "329b0b0fb5bffd1da4a5295f7cac8d7dea96c08487cac88b8e3340c4e490a263",
+      "bytes": 17280
+    },
+    "comparison_control": {
+      "sha256": "2d49dfb96050a61d87f68ec8036b61aa808f07965463fb0edfedc6a6f9243213",
+      "bytes": 12179
+    },
+    "native_low_level_dataset": {
+      "sha256": "7142a92effb9aca1c3308e73c5ceb89d7f53f9e0ac635c3fa9c338b533494028",
+      "bytes": 6762
+    },
+    "native_schedule": {
+      "sha256": "6231f6e8fb6d4484515bd0391b5c6fe2323cb7b0176300a66a54416dba243a64",
+      "bytes": 104050
+    },
+    "native_finalize_grads": {
+      "sha256": "ea1569279231040ba44d08848e6b1384188e07f00f20a46a28d7bdd3a932dee8",
+      "bytes": 21051
+    },
+    "te_linear": {
+      "sha256": "16643d7301790942c6a338e89ede8b3b4237192e5e3bc53328f62fc0a3f532ab",
+      "bytes": 6085
+    },
+    "te_extension": {
+      "sha256": "cd35077f3cc21ab6771a9d47d56870fef08a0cb41e435c4e9a321b1faf6956cc",
+      "bytes": 1663592
+    },
+    "native_entrypoint": {
+      "sha256": "417187747164860754f95b3faa21bb1416bd78e92fc3a966b85a1733efb6a631",
+      "bytes": 19001
+    },
+    "lumi_wgrad": {
+      "sha256": "5106d59a09e5d0a49c561baf14d8bc824c093b1dd0c422a3fa0158569b0fbc75",
+      "bytes": 15398
+    },
+    "native_optimizer": {
+      "sha256": "11731ea990d9e702d57457b1be68e4d0fe1acb3776d5f06f56d6484c2da66e47",
+      "bytes": 60430
+    }
+  },
+  "image": {
+    "sha256": "f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716",
+    "bytes": 13510094848
+  },
+  "same_image_as_retained_trl32": true,
+  "rank_count": 8,
+  "distinct_processes": 8,
+  "enqueues_per_projection_per_rank": 144,
+  "total_native_enqueues": 4608,
+  "rank_summaries": [
+    {
+      "rank": 0,
+      "pipeline_rank": 0,
+      "data_parallel_rank": 0,
+      "pid_bound": true,
+      "device": 0,
+      "streams": [
+        0
+      ],
+      "status": 0,
+      "open_handles_before_after": [
+        1,
+        0
+      ],
+      "projections": {
+        "fc2": {
+          "shape": [
+            12288,
+            4096,
+            512
+          ],
+          "activation_rank": 3,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "fc1": {
+          "shape": [
+            4096,
+            24576,
+            512
+          ],
+          "activation_rank": 2,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "qkv": {
+          "shape": [
+            4096,
+            6144,
+            512
+          ],
+          "activation_rank": 2,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "attention": {
+          "shape": [
+            4096,
+            4096,
+            512
+          ],
+          "activation_rank": 3,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        }
+      },
+      "step_records": 4,
+      "actual_sample_records": 16
+    },
+    {
+      "rank": 1,
+      "pipeline_rank": 0,
+      "data_parallel_rank": 1,
+      "pid_bound": true,
+      "device": 1,
+      "streams": [
+        0
+      ],
+      "status": 0,
+      "open_handles_before_after": [
+        1,
+        0
+      ],
+      "projections": {
+        "fc2": {
+          "shape": [
+            12288,
+            4096,
+            512
+          ],
+          "activation_rank": 3,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "fc1": {
+          "shape": [
+            4096,
+            24576,
+            512
+          ],
+          "activation_rank": 2,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "qkv": {
+          "shape": [
+            4096,
+            6144,
+            512
+          ],
+          "activation_rank": 2,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "attention": {
+          "shape": [
+            4096,
+            4096,
+            512
+          ],
+          "activation_rank": 3,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        }
+      },
+      "step_records": 4,
+      "actual_sample_records": 16
+    },
+    {
+      "rank": 2,
+      "pipeline_rank": 1,
+      "data_parallel_rank": 0,
+      "pid_bound": true,
+      "device": 2,
+      "streams": [
+        0
+      ],
+      "status": 0,
+      "open_handles_before_after": [
+        1,
+        0
+      ],
+      "projections": {
+        "fc2": {
+          "shape": [
+            12288,
+            4096,
+            512
+          ],
+          "activation_rank": 3,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "fc1": {
+          "shape": [
+            4096,
+            24576,
+            512
+          ],
+          "activation_rank": 2,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "qkv": {
+          "shape": [
+            4096,
+            6144,
+            512
+          ],
+          "activation_rank": 2,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "attention": {
+          "shape": [
+            4096,
+            4096,
+            512
+          ],
+          "activation_rank": 3,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        }
+      },
+      "step_records": 4,
+      "actual_sample_records": 16
+    },
+    {
+      "rank": 3,
+      "pipeline_rank": 1,
+      "data_parallel_rank": 1,
+      "pid_bound": true,
+      "device": 3,
+      "streams": [
+        0
+      ],
+      "status": 0,
+      "open_handles_before_after": [
+        1,
+        0
+      ],
+      "projections": {
+        "fc2": {
+          "shape": [
+            12288,
+            4096,
+            512
+          ],
+          "activation_rank": 3,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "fc1": {
+          "shape": [
+            4096,
+            24576,
+            512
+          ],
+          "activation_rank": 2,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "qkv": {
+          "shape": [
+            4096,
+            6144,
+            512
+          ],
+          "activation_rank": 2,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "attention": {
+          "shape": [
+            4096,
+            4096,
+            512
+          ],
+          "activation_rank": 3,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        }
+      },
+      "step_records": 4,
+      "actual_sample_records": 16
+    },
+    {
+      "rank": 4,
+      "pipeline_rank": 2,
+      "data_parallel_rank": 0,
+      "pid_bound": true,
+      "device": 4,
+      "streams": [
+        0
+      ],
+      "status": 0,
+      "open_handles_before_after": [
+        1,
+        0
+      ],
+      "projections": {
+        "fc2": {
+          "shape": [
+            12288,
+            4096,
+            512
+          ],
+          "activation_rank": 3,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "fc1": {
+          "shape": [
+            4096,
+            24576,
+            512
+          ],
+          "activation_rank": 2,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "qkv": {
+          "shape": [
+            4096,
+            6144,
+            512
+          ],
+          "activation_rank": 2,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "attention": {
+          "shape": [
+            4096,
+            4096,
+            512
+          ],
+          "activation_rank": 3,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        }
+      },
+      "step_records": 4,
+      "actual_sample_records": 16
+    },
+    {
+      "rank": 5,
+      "pipeline_rank": 2,
+      "data_parallel_rank": 1,
+      "pid_bound": true,
+      "device": 5,
+      "streams": [
+        0
+      ],
+      "status": 0,
+      "open_handles_before_after": [
+        1,
+        0
+      ],
+      "projections": {
+        "fc2": {
+          "shape": [
+            12288,
+            4096,
+            512
+          ],
+          "activation_rank": 3,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "fc1": {
+          "shape": [
+            4096,
+            24576,
+            512
+          ],
+          "activation_rank": 2,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "qkv": {
+          "shape": [
+            4096,
+            6144,
+            512
+          ],
+          "activation_rank": 2,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "attention": {
+          "shape": [
+            4096,
+            4096,
+            512
+          ],
+          "activation_rank": 3,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        }
+      },
+      "step_records": 4,
+      "actual_sample_records": 16
+    },
+    {
+      "rank": 6,
+      "pipeline_rank": 3,
+      "data_parallel_rank": 0,
+      "pid_bound": true,
+      "device": 6,
+      "streams": [
+        0
+      ],
+      "status": 0,
+      "open_handles_before_after": [
+        1,
+        0
+      ],
+      "projections": {
+        "fc2": {
+          "shape": [
+            12288,
+            4096,
+            512
+          ],
+          "activation_rank": 3,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "fc1": {
+          "shape": [
+            4096,
+            24576,
+            512
+          ],
+          "activation_rank": 2,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "qkv": {
+          "shape": [
+            4096,
+            6144,
+            512
+          ],
+          "activation_rank": 2,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "attention": {
+          "shape": [
+            4096,
+            4096,
+            512
+          ],
+          "activation_rank": 3,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        }
+      },
+      "step_records": 4,
+      "actual_sample_records": 16
+    },
+    {
+      "rank": 7,
+      "pipeline_rank": 3,
+      "data_parallel_rank": 1,
+      "pid_bound": true,
+      "device": 7,
+      "streams": [
+        0
+      ],
+      "status": 0,
+      "open_handles_before_after": [
+        1,
+        0
+      ],
+      "projections": {
+        "fc2": {
+          "shape": [
+            12288,
+            4096,
+            512
+          ],
+          "activation_rank": 3,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "fc1": {
+          "shape": [
+            4096,
+            24576,
+            512
+          ],
+          "activation_rank": 2,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "qkv": {
+          "shape": [
+            4096,
+            6144,
+            512
+          ],
+          "activation_rank": 2,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        },
+        "attention": {
+          "shape": [
+            4096,
+            4096,
+            512
+          ],
+          "activation_rank": 3,
+          "total_enqueues": 144,
+          "by_accumulation_mode": {
+            "false": 9,
+            "true": 135
+          }
+        }
+      },
+      "step_records": 4,
+      "actual_sample_records": 16
+    }
+  ],
+  "checkpoint_iteration_marker": 4,
+  "checkpoint_backend_metadata": {
+    "sharded_backend": "torch_dist",
+    "sharded_backend_version": 1,
+    "common_backend": "torch",
+    "common_backend_version": 1
+  },
+  "checkpoint_saved_log_observed": true,
+  "parent_checkpoint_receipt_sha256": "50051fd003125ced11f33b397ea84ddfe5483bd26fde6fae682085d10d3604ec",
+  "numerical_parity_qualified": false,
+  "gradient_parity_qualified": false,
+  "resident_weight_correspondence_qualified": false,
+  "checkpoint_readback_qualified": false,
+  "performance_comparison_qualified": false,
+  "gemm_config_logging": "1",
+  "timing_scope": "Synchronize before acquisition of the update's batches; include acquisition, supervised-token counting, forward/backward, clipping, optimizer and scheduler bookkeeping; synchronize before stop. Exclude initialization, external logging and checkpoint/export. Cross-rank MAX aggregation is after stopping. TRL includes in-step entropy/token accuracy but excludes its later logging/loss gather; Megatron includes train_step loss reduction and native timers. Accelerate look-ahead can shift collation cost between updates. These scopes are not identical end-to-end timings.",
+  "timing_comparison_excluded": true,
+  "limits": [
+    "No model-gradient parity, full numerical equivalence, resident-weight correspondence, trained-checkpoint readback or quality qualification.",
+    "Checkpoint save log, iteration marker and backend metadata are checked; trained tensor bytes were not collected or read back.",
+    "Mapped rocBLAS uniqueness is observed at helper initialization, not rescanned throughout training.",
+    "All current native calls use default stream; isolated matrix separately covers default and non-default streams.",
+    "Source/library pins and serialized observations do not establish producer authenticity.",
+    "Four-update timings are excluded from comparison: GEMM logging enabled and concurrent CPU preflight reported by execution coordinator."
+  ]
+}
