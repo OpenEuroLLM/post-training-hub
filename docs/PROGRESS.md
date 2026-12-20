@@ -1,14 +1,14 @@
 # Progress and Decisions
 
 Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring
-completion. **Snapshot pinned to commit `bc05bf6` (2026-12-20).** Complete
+completion. **Updated 2026-12-20; tested commits are identified below.** Complete
 chronological history, superseded baselines, and earlier audit ledgers are
 preserved verbatim in [`PROGRESS_REVIEW_HISTORY_20261220.md`](PROGRESS_REVIEW_HISTORY_20261220.md).
 
 ## Execution status
 
-**LUMI is PAUSED** (reaffirmed by Jonathan on 20 December 2026). Do not access,
-stage, probe, allocate, collect, or execute on LUMI until explicitly resumed.
+**Jonathan explicitly resumed LUMI on 20 December 2026.** The root agent owns
+site checks and allocation coordination; local review agents remain local.
 Cancelled LUMI allocation `24608588` left completed work and uncollected,
 unaudited results; process completion does not establish qualification. Earlier
 cancelled allocation `24590510` remains an incomplete historical trial. The
@@ -90,7 +90,15 @@ this snapshot is not a live scheduler observation.
     The [bounded v6 input review](reviews/lcb-v6-retained-inputs-20261220.json)
     passed 370 integrity checks for four privately retained questions and 16
     planned completions. Tests remain opaque; dataset admission, decoding,
-    generation and the native route remain open. No full dataset was acquired.
+    generation and the native route remained open at that input review. No full
+    dataset was acquired. The [native preparation command](../integrations/oellm-eval/LCB.md)
+    now passes 96 focused tests at 100% module coverage, actual Opus review,
+    Neon guide review and independent preparation of those same four questions.
+    It preserves opaque tests and creates 16 planned IDs; generation and grading
+    are still unimplemented in that route.
+    [Fresh Terra/Luna trials](reviews/lcb-preparation-actors-20261220.json)
+    passed 19 checks each for fixed-window recovery and compound source IDs;
+    both initial harness defects and their corrections are retained.
 - **Retained SFT, Megatron, and RL boundaries:** Bounded 4-step
   released-checkpoint SFT continuations completed on LUMI and TensorWave
   ([LUMI](../qualification/lumi/release_continuation/RESULTS.md),

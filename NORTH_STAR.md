@@ -1,16 +1,15 @@
 # North star
 
-**Live execution status, reaffirmed 20 December 2026: LUMI is PAUSED.** Until
-Jonathan explicitly resumes LUMI, do not run SSH, access checks, staging,
-scheduler probes, allocation requests, output collection, or site execution
-there. Continue local implementation, tests, reviews, and restart preparation.
-Earlier TensorWave authorization remains in place under [`AGENTS.md`](AGENTS.md).
+**Live execution status, 20 December 2026: Jonathan explicitly resumed LUMI.**
+The root agent coordinates site access and owns one bounded allocation per site;
+local implementation and review agents continue their assigned local work.
+Refresh live access, scheduler state, assets and runtime before new execution.
 Cancelled LUMI allocations `24608588` (completed work plus uncollected,
-unaudited results—process exit is not qualification) and `24590510` (incomplete
-trial) remain historical evidence only. Prior orders and resume permissions in
+unaudited results) and `24590510` (incomplete trial) remain historical evidence;
+process exit alone is not qualification. Archived execution permissions in
 [`NORTH_STAR_HISTORY_20261220.md`](NORTH_STAR_HISTORY_20261220.md) and
-[`docs/PROGRESS_REVIEW_HISTORY_20261220.md`](docs/PROGRESS_REVIEW_HISTORY_20261220.md) are
-archived context and never authorize cluster work.
+[`docs/PROGRESS_REVIEW_HISTORY_20261220.md`](docs/PROGRESS_REVIEW_HISTORY_20261220.md)
+do not override current instructions.
 
 ## Mission, horizon, and architecture
 
@@ -49,13 +48,13 @@ simulated lineage into real evidence.
 Deliver working end-to-end SFT and RL pipelines—real-data preparation, native
 SFT, periodic/final inference export, evaluation/scoring, Prime-RL
 rollout/reward/update/export, trainer/sampler parity, and reevaluation—on
-TensorWave and, once Jonathan resumes it, on LUMI. When LUMI resumes, preserve
+TensorWave and LUMI. Preserve
 the two-node/64K qualification, measure real Prelude 9B/64K fit and performance
 using the proposed ZeRO-3 profile alongside native distributed alternatives to
 FSDP on the same bounded workload (treating context or strategy changes as
 explicit experiments), and verify recovered historical LUMI Prime-RL baselines
 as evidence for their own versions only. Reuse existing OpenEuroLLM configs and container recipes first during local
-preparation. After Jonathan explicitly resumes LUMI, verify the site's project
+preparation. During resumed LUMI work, verify the site's project
 containers (project ending in `1516`, `standard-g`
 and `dev-g`), prefer project containers with reproducible overlays over
 inode-heavy virtual environments, use one centrally owned bounded allocation

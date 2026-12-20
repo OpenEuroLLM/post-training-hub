@@ -65,3 +65,6 @@ The optional [native BFCL integration](BFCL.md) covers seven non-live categories
 The [IFBench parity update](IFBENCH_PARITY.md) rejects zero-work checks and lets
 users select retained input/response files explicitly. Apply it after `bfcl.patch`;
 it preserves native grading behavior.
+
+The optional [LiveCodeBench preparation command](LCB.md) freezes retained inputs
+and plans four completions per question. It does not yet generate or grade code.

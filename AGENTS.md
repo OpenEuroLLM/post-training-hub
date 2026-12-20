@@ -6,12 +6,12 @@ recorded in `NORTH_STAR_HISTORY_20261220.md`, `docs/PROGRESS_REVIEW_HISTORY_2026
 progress notes, or inherited chat history; treat archived snapshots as read-only
 context, never live authorization.
 
-**Current execution status, reaffirmed 20 December: LUMI PAUSED; OTHER WORK MAY CONTINUE.**
-Jonathan has reaffirmed the LUMI pause until he returns. Do not access, stage files, request
-allocations or run work on LUMI until he explicitly resumes it. Owned allocation
-24608588 was cancelled at the pause; retain its completed and uncollected evidence.
-Continue local implementation, reviews and restart preparation. Earlier TensorWave
-authorization remains in place. For authorized sites, refresh live access,
+**Current execution status, 20 December: LUMI RESUMED BY JONATHAN.**
+Jonathan explicitly authorized LUMI work again after returning. The root agent
+owns site access and allocation coordination; local review/implementation agents
+must not start independent site work. Owned allocation 24608588 was cancelled
+at the earlier pause; preserve its completed and uncollected evidence. Earlier
+TensorWave authorization remains in place. For authorized sites, refresh live access,
 scheduler, assets and runtime before acting. Use
 one centrally owned, bounded allocation per active site, write only in dedicated
 user workspaces, and release resources when testing ends. Measure Prelude 9B/64K
@@ -53,3 +53,9 @@ Run focused tests while developing and the complete CPU qualification before
 claiming completion. Maintain contract-to-test traceability and 100% statement
 and branch coverage on first-party Python. Do not hide untested code with
 coverage exclusions or label upstream/GPU integrations qualified from shims.
+
+Track confirmed bugs, missing capabilities, environment qualification failures and
+scientific decisions separately. Domain fixes belong in their owning native
+repositories; the Hub retains concise issue/evidence links and tested pins.
+Existing reconstruction patches are temporary integration artifacts, each with
+an owner and removal plan, not a permanent Hub fork of native algorithms.

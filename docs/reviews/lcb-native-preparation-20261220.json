@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "decision": "accepted_scoped_native_preparation",
+  "native_repository": "OpenEuroLLM/oellm-eval",
+  "code_commit": "d7bf88ef4690f96ac7cba20ad18e088a912ec35b",
+  "guide_commit": "de5397e3b90c57a5f6173276b610913cd8a0d8de",
+  "scope": "retained bounded outer-JSON preparation only; no native construction, hidden-test decoding, generation, execution or grading",
+  "verification_scope": "retained_bytes_and_claims_consistency",
+  "producer_authenticated": false,
+  "independent_tests": {
+    "passed": 96,
+    "coverage_module": "oellm/posttrain_lcb.py",
+    "statements": 168,
+    "branches": 24,
+    "percent": 100,
+    "exclusions": 0,
+    "coverage_json_sha256": "c7f7b69064f2fd25344c0a0b0a7fe3be9e7557ab0d0115a911e771287221cd8c",
+    "whole_hub_qualification": false
+  },
+  "independent_patch_reconstruction": {
+    "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce",
+    "patches": [
+      {
+        "patch": "taskboard.patch",
+        "sha256": "3b89c6c0bafac0f0c95d3a2ccf31bd4b1c428f6b9f983cec57474d0f5eb55e4c"
+      },
+      {
+        "patch": "retention-timeout.patch",
+        "sha256": "b891527c862ba0be105b7b10aeb004d8971603a6b38cac695bf3445c737b6418"
+      },
+      {
+        "patch": "resident-weights.patch",
+        "sha256": "96aa81c98dd096c3b95179a5bcae8c7bd70d885fc698ed29cee4f57f3db3d76f"
+      },
+      {
+        "patch": "judgearena.patch",
+        "sha256": "3ccda7c6a4e0d611f1758d89206c248362fc33dafccb0f1042809f8a3f589011"
+      },
+      {
+        "patch": "composition-labels.patch",
+        "sha256": "639a4ca64d116d697653f0c59f800865aca35725166e07e7b9774610cfca56bc"
+      },
+      {
+        "patch": "bfcl.patch",
+        "sha256": "3102b0dd3bca975c7898aae868a2ae212ce52d462d7b7f85d2b5dfddf1cc20dc"
+      },
+      {
+        "patch": "ifbench-parity.patch",
+        "sha256": "695cd8f5d60207adf7d33c6a35d42b9364df8bbf995c06fe5c4c058606bbabb2"
+      },
+      {
+        "patch": "bfcl-non-live.patch",
+        "sha256": "ba711499ff14efc869f26155e0edb006a22761489a41bd0b000a3dfc0d324d47"
+      },
+      {
+        "patch": "lcb-prepare.patch",
+        "sha256": "4b18a0dce4505c27ed8d6d52c6f56f8d2beec7733393c490684e17bbd1909564"
+      }
+    ],
+    "native_commit": "de5397e3b90c57a5f6173276b610913cd8a0d8de",
+    "expected_tree": "41d900eca7d505ebeb9940e8b465c999d99c212f",
+    "reconstructed_tree": "41d900eca7d505ebeb9940e8b465c999d99c212f",
+    "passed": true
+  },
+  "real_retained_preparation": {
+    "dataset_or_model_code_executed": false,
+    "completion_plan_sha256": "9456558dc638eb71ffc07be9571df5f8d3b0ba0ab4e6980c4759ca61fc1b56a0",
+    "dataset_revision": "0fe84c3912ea0c4d4a78037083943e8f0c4dd505",
+    "decision": "bounded_outer_json_preparation_passed",
+    "model_or_gpu_used": false,
+    "native_commit": "d7bf88ef4690f96ac7cba20ad18e088a912ec35b",
+    "native_import_or_constructor_used": false,
+    "native_repository": "OpenEuroLLM/oellm-eval",
+    "official_revision": "28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24",
+    "original_completion_tuples_preserved": true,
+    "original_source_lines_and_opaque_strings_preserved": true,
+    "planned_completions": 16,
+    "population_complete": false,
+    "prepare_request_sha256": "270393d0875593186934c9331ce77eda418d7761e0fee853086b45bccdc70142",
+    "prepared_manifest_sha256": "d48253ad42d1d28467004b61c454bfa0e8a062683613a8e5a5ef96a2b52bf906",
+    "producer": {
+      "adapter_sha256": "4718b7a8360ee26499485338ecd425e20bd9922118711964c6a0255a8c93481d",
+      "python_executable_sha256": "665275d9e92ca17f6d04903b20c235ff1071d121c0a920ce1e08b6f234c7091a",
+      "python_version": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
+      "source_resource_sha256": "2183f1a494de100f6c29b3d44ed47a681c761bffa585baad8c681baf277937d3"
+    },
+    "qualification": {
+      "dataset_admission": "not_assessed",
+      "executor": false,
+      "full_matrix": false,
+      "generation": false,
+      "grading": false,
+      "preparation": "outer_json_only",
+      "release": false,
+      "runtime": false
+    },
+    "questions": 4,
+    "raw_bytes": 45103,
+    "raw_subset_sha256": "aaa80c5771a1400f676615792418fa5963fb6ee843d00f4bdd091d32276ccc66",
+    "schema_version": 1,
+    "simulation": false,
+    "source_manifest_sha256": "ad8c71489791e38f79badc40bd1e4fb6ec4c5c7e1988956c9bad36c858a5c562",
+    "taskboard_slot_claim": false,
+    "tests_decoded": false
+  },
+  "independent_real_preparation_replay": {
+    "passed": true,
+    "manifest_byte_identical": true,
+    "questions": 4,
+    "planned_completions": 16,
+    "original_bytes_preserved": true,
+    "opaque_tests_decoded": false,
+    "native_imported": false,
+    "gpu_or_sites_used": false,
+    "prepared_manifest_sha256": "d48253ad42d1d28467004b61c454bfa0e8a062683613a8e5a5ef96a2b52bf906"
+  },
+  "model_reviews": {
+    "correctness": {
+      "model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "verdict": "ACCEPT SCOPED PREPARATION",
+      "blocking_findings": 0,
+      "review_sha256": "8ea98ac35902bf29cc9f9f07e129d962f4d0133b33dad3a9510a6b19ed99e91a",
+      "request_sha256": "7dd6167d34f1187e53cbf43b20000e4d49addeeee24fb78a85d77231b76b06cb",
+      "source_commit": "d7bf88ef4690f96ac7cba20ad18e088a912ec35b",
+      "reviewer_executed_tests": false
+    },
+    "human_guide": {
+      "model": "gemini-4-neon",
+      "requested_effort": "high",
+      "completed": true,
+      "review_sha256": "5e39c35d9a360ddc23eb9f9317a68b206751692c34eeeeb449ccf371b3b66aa8",
+      "request_sha256": "174c0a7ae8825e02d48f4294891ce12afdc56a27244d01b789cf78c4e70b1e71",
+      "guide_accepted": true,
+      "root_wording_correction": "Clarify date bounds become midnight while original contest timestamps remain unchanged."
+    }
+  },
+  "nonblocking_review_disposition": [
+    "All four retained original lines have final newlines and accepted IDs. New inputs without final newline or with unsupported IDs fail explicitly; full-source compatibility remains unqualified.",
+    "Lone surrogate escapes and extremely nested JSON remain loud failures; friendlier diagnostics and explicit bare-carriage-return/evidence-reference tests are optional follow-ups.",
+    "retained_evidence is an optional list: omit it when unused. date_window additionally accepts explicit null.",
+    "Resolved-path equality does not detect hardlink aliases; duplicate compound source-key checks still reject repeated source populations.",
+    "Official loader membership/date semantics were independently source-reviewed in the earlier retained-input ledger. This preparation command records those source pins without loading their code.",
+    "Original request paths are retained as provenance; copied source-NNN.jsonl files hold portable bytes. Independent replay used a temporary relocated request and preserved the original request/path identities for manifest comparison."
+  ],
+  "actor_trials": "Fresh Terra and Luna passed guided synthetic preparation/recovery; see lcb-preparation-actors-20261220.json.",
+  "qualification": {
+    "preparation": "bounded_outer_json_verified",
+    "dataset_admission": false,
+    "native_decoding": false,
+    "executor": false,
+    "generation": false,
+    "grading": false,
+    "runtime": false,
+    "full_matrix": false,
+    "release": false
+  },
+  "upstream_pushed": false,
+  "real_rows_published": false,
+  "sites_accessed": false
+}

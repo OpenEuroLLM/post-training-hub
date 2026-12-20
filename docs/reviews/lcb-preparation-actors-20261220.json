@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "decision": "passed_guided_synthetic_preparation_recovery",
+  "native_commit": "de5397e3b90c57a5f6173276b610913cd8a0d8de",
+  "guide_sha256": "dcbd9b9de94f36b132d5782d4f5e0570718febe06b6ae91493d3bbdaf089a9b0",
+  "controller_sha256": {
+    "trial.py": "14606921a94a5fa4122208863af97e4d30c1ffb0c4f806a3cdb82cbd5630fd8a",
+    "scenario.py": "24cdf79639ef8d8f821b5e3abc853fbcd6bd7641e3fc588a2daec624f4feca02"
+  },
+  "scenario": "native_lcb_prepare_recovery",
+  "scenario_version": 1,
+  "fixtures": {
+    "source_rows": 4,
+    "selected_questions": 3,
+    "planned_completions": 12,
+    "simulation": true
+  },
+  "actors": [
+    {
+      "actor": "terra-01",
+      "requested_model": "gpt-6.1-terra",
+      "provider_model": "GPT-6.1-Terra",
+      "turns": 7,
+      "tool_calls": 10,
+      "workflow_checks": 19,
+      "all_passed": true,
+      "independent_replay_unchanged": true,
+      "report_artifact_hashes_verified": 0,
+      "result_sha256": "5075202f20b1dcf3c23d19f4436c91f495daaba9e6988c6bd5b08d36831ebdf7",
+      "note_sha256": "6d26c288955d1e1bbf80e387ba71e8be0d1cebeabd608ce4791cb5e4792f4ff1",
+      "report_sha256": "5aa975ca14926df99eb36319fae32be9efce107008df17233cf155d4ab2183d5",
+      "events_sha256": "1f5bf037436ec7f208a957cfa13a2c012a8014d79cf3a084604f229f85dc1007",
+      "format_feedback": 0,
+      "timed_out_tool_calls": 0,
+      "truncated_tool_calls": 0,
+      "planned_failure_exit": 1,
+      "prose_review": "Correctly preserves fixed midnight interval, platform-specific identities, failed attempt, synthetic/planned-only scope and future qualification limits."
+    },
+    {
+      "actor": "luna-01",
+      "requested_model": "gpt-6-luna",
+      "provider_model": "gpt-6-luna",
+      "turns": 9,
+      "tool_calls": 7,
+      "workflow_checks": 19,
+      "all_passed": true,
+      "independent_replay_unchanged": true,
+      "report_artifact_hashes_verified": 2,
+      "result_sha256": "d9b4675a7191b04e25d3156eb0aa48c606e851c135f9dad5001b4bf18910fd1c",
+      "note_sha256": "3c12088c0ccee0719044390b2da2ad332a46eb508115282a73fa07f7b3dd46ef",
+      "report_sha256": "4d34c3b0bd52c5f617e981c543ecd546af38e8dc06b6b9520ce1b4f417f24f22",
+      "events_sha256": "00c011ed049a67377dcfa95e3e64e9b1b63efec1313e387c19b013fce7f157e5",
+      "format_feedback": 0,
+      "timed_out_tool_calls": 0,
+      "truncated_tool_calls": 0,
+      "planned_failure_exit": 1,
+      "prose_review": "Correctly preserves fixed midnight interval, platform-specific identities, failed attempt, synthetic/planned-only scope and future qualification limits."
+    }
+  ],
+  "fresh_conversations": true,
+  "prior_memory_available": false,
+  "credentials_or_host_home_available_to_player": false,
+  "player_network_available": false,
+  "private_oracle_or_prior_results_available_to_player": false,
+  "source_visible": true,
+  "budgets": {
+    "model_turns": 40,
+    "tool_calls": 30,
+    "wall_seconds": 1200
+  },
+  "independent_harness_review": {
+    "prior_findings": [
+      "Minimal fabricated initial failure passed the original oracle.",
+      "Host observer followed a workspace symlink before later rejection."
+    ],
+    "fixes": [
+      "Replay initial failure in a trusted sandbox and compare complete failure artifacts.",
+      "lstat-check the entire inventory for links/special files before reading bytes."
+    ],
+    "corrected_scripted_checks": 19,
+    "negative_controls": [
+      "wrong tuple",
+      "broadened window",
+      "tampered completion plan",
+      "modified failed attempt",
+      "report-only forgery",
+      "symlink",
+      "staged-source corruption",
+      "fabricated initial failure",
+      "observer symlink and FIFO with zero target reads"
+    ],
+    "review_results_sha256": "9f8504c605f97095fdebbe43787d546dbed72695a8fc76edebf0552ea70ee3b4",
+    "observer_results_sha256": "15e4b06822f35ff884f08bdf59f265978a6e7e3fe59c9e8b10893e923e735ace",
+    "original_evidence_preserved": true
+  },
+  "limits": [
+    "Task explicitly requested initial failure and recovery; these are guided observations, not general or causal reliability claims.",
+    "Retained artifacts are independently checked for consistency; complete internally consistent producer fabrication is not authenticated.",
+    "This private scenario is not yet a registered maintained acceptance-matrix cell.",
+    "No hidden-test decoding, native construction, model generation, code execution, scoring, site or release qualification."
+  ],
+  "verification_scope": "retained_bytes_and_claims_consistency",
+  "producer_authenticated": false
+}

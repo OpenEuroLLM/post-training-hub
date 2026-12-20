@@ -1,0 +1,1181 @@
+diff --git a/docs/posttrain-eval.md b/docs/posttrain-eval.md
+index 4796de8..f6e4e3c 100644
+--- a/docs/posttrain-eval.md
++++ b/docs/posttrain-eval.md
+@@ -28,8 +28,10 @@ generated and reported when a case sets `include_heldout: true` and `report` get
+ `--include-heldout`, which should happen once, for a frozen model. `sanity` checks the
+ harness: a reference model must land near its published score.
+ 
+-**Not here yet.** LiveCodeBench and IFEval stay on the existing routes (task group
+-`reasoning`, `--eval_version v0.02`). A multilingual instruction-following benchmark
++**Not here yet.** LiveCodeBench and IFEval evaluation stay on the existing routes (task group
++`reasoning`, `--eval_version v0.02`). LiveCodeBench also has a
++[retained-input preparation command](posttrain-lcb.md), which does not execute or grade code.
++A multilingual instruction-following benchmark
+ is still open. PolyMath has no Nordic languages; MMLU-ProX covers more EU languages.
+ 
+ ## Outcomes
+diff --git a/docs/posttrain-lcb.md b/docs/posttrain-lcb.md
+new file mode 100644
+index 0000000..c21cfdb
+--- /dev/null
++++ b/docs/posttrain-lcb.md
+@@ -0,0 +1,128 @@
++# Prepare retained LiveCodeBench inputs
++
++`oellm.posttrain_lcb` currently provides a single `prepare` command. It freezes
++a local subset of LiveCodeBench JSONL files into a hash-checked directory and
++plans four completion slots per question.
++
++This is a prepare-only step: it parses only the outer JSON row structure and
++leaves test cases, metadata, and starter code as opaque strings. It does not
++download datasets, decode tests, generate completions, execute code, or grade
++solutions. A prepared directory verifies local byte integrity only; matching
++local hashes does not prove where the files originally came from.
++
++## Prepare a cohort
++
++Keep real dataset files and output directories outside Git. Create a request
++file (for example, `prepare.json`) next to your retained JSONL file:
++
++```json
++{
++  "schema_version": 1,
++  "simulation": false,
++  "dataset": {
++    "repository": "livecodebench/code_generation_lite",
++    "revision": "0fe84c3912ea0c4d4a78037083943e8f0c4dd505",
++    "config": "v6",
++    "split": "test"
++  },
++  "sources": [
++    {
++      "file": "test6.jsonl",
++      "raw": {
++        "path": "retained.jsonl",
++        "sha256": "<64-char lowercase sha256>"
++      }
++    }
++  ],
++  "selected_keys": [
++    "livecodebench_v6/atcoder/<question_id>",
++    "livecodebench_v6/leetcode/<question_id>"
++  ]
++}
++```
++
++Then run:
++
++```sh
++python -m oellm.posttrain_lcb prepare prepare.json --output prepared-01
++```
++
++Key request details:
++
++- **`simulation`**: Use `false` for real retained inputs and `true` for
++  synthetic test inputs.
++- **Paths and hashes**: `path` resolves relative to the request file (absolute
++  paths also work). `sha256` must be a bare lowercase hash, as printed by
++  `sha256sum retained.jsonl`.
++- **`sources`**: Supply UTF-8 JSONL with one row per line, a final newline, no
++  blank lines, and all 11 native outer fields kept as strings. List each
++  upstream filename at most once (combine rows from the same upstream file
++  first).
++- **`selected_keys`**: Provide an ordered, duplicate-free list of
++  `livecodebench_v6/<platform>/<question_id>` keys (`atcoder`, `leetcode`, or
++  `codeforces`). The same `question_id` on different platforms counts as two
++  distinct questions.
++- **`retained_evidence`** *(optional)*: Add a list of
++  `{"path": "...", "sha256": "..."}` entries to copy and hash-check acquisition
++  records untouched.
++
++## Fixed dataset pin, configs, and date windows
++
++The command pins `livecodebench/code_generation_lite` at revision
++`0fe84c3912ea0c4d4a78037083943e8f0c4dd505` and split `test`, with two allowed
++configs:
++
++- **`release_v6`** (cumulative): allows `test.jsonl` through `test6.jsonl`.
++- **`v6`** (increment): allows `test6.jsonl` only.
++
++These configs control which upstream filenames are accepted; neither applies a
++date filter or implies full-benchmark coverage. Mutable configs such as
++`release_latest` are rejected.
++
++To enforce a date check on your selected keys, add an optional `date_window`
++(omit it or set it to `null` for no date restriction):
++
++```json
++"date_window": {
++  "semantics": "inclusive-naive-midnight-v1",
++  "start_date": "2025-01-01",
++  "end_date": "2025-04-01"
++}
++```
++
++Either bound may be `null` if the other is set. Watch out for the native
++inclusive naive-midnight comparison: date bounds become `00:00:00` with no
++timezone; contest timestamps stay unchanged. An `end_date` of `2025-03-29` includes `2025-03-29T00:00:00` but
++**excludes** `2025-03-29T07:30:00`. Timezone-aware `contest_date` values are
++rejected. If any key in `selected_keys` falls outside the window, preparation
++fails rather than silently dropping questions.
++
++## What the output means
++
++On success, stdout prints a JSON summary containing the output path and the
++SHA-256 of `manifest.json`. The new directory holds a self-contained snapshot
++of your cohort:
++
++- `manifest.json`: dataset pins, ordered `selected_keys`, and hashes for all
++  retained inputs and outputs.
++- `problems.jsonl`: only your selected rows, in the requested order, with the
++  original line bytes untouched.
++- `completion-plan.json`: four planned slots (`sample-00` through `sample-03`)
++  for each selected question, with no generated outputs or scores.
++- Byte-for-byte copies of `request.json`, each input file (`source-000.jsonl`,
++  …), and any `retained_evidence` (`evidence-000.bin`, …).
++
++Think of this directory as a frozen input bundle: it confirms the exact bytes
++and question order you selected, nothing more.
++
++## Failures and retries
++
++`--output` must name a directory that does not exist yet; an existing directory
++is refused without modifying it. If preparation fails after creating the output
++directory, `failure.json` is written alongside any inputs already copied so you
++can inspect the error. Fix the request or inputs and retry with a fresh output
++directory:
++
++```sh
++python -m oellm.posttrain_lcb prepare prepare.json --output prepared-02
++```
+diff --git a/docs/posttrain-native-routes.md b/docs/posttrain-native-routes.md
+index ad247bf..c2dc41b 100644
+--- a/docs/posttrain-native-routes.md
++++ b/docs/posttrain-native-routes.md
+@@ -11,6 +11,9 @@ python -m oellm.posttrain_routes catalog
+ 
+ For a prepared long-context retrieval subset, use [the RULER NIAH route](posttrain-ruler.md). It reuses these native boundaries and checks candidate token budgets before inference.
+ 
++For retained LiveCodeBench inputs, use [the preparation-only route](posttrain-lcb.md).
++It freezes an exact cohort and completion plan without decoding tests or executing code.
++
+ ## Prepare a bounded native case
+ 
+ Supply a resolved native task YAML whose `dataset_path: json` and `data_files`
+diff --git a/oellm/posttrain_lcb.py b/oellm/posttrain_lcb.py
+new file mode 100644
+index 0000000..03839af
+--- /dev/null
++++ b/oellm/posttrain_lcb.py
+@@ -0,0 +1,430 @@
++"""Prepare retained LiveCodeBench inputs without decoding tests or executing code.
++
++Only outer JSON is parsed. Native construction, rendering, generation, extraction,
++grading and scoring belong to a separately authorized, qualified worker adapter.
++"""
++
++import argparse
++import hashlib
++import json
++import re
++import sys
++from datetime import datetime
++from pathlib import Path
++
++from oellm.posttrain_io import save, sha
++from oellm.posttrain_model import digest, need
++
++SOURCE = Path(__file__).with_name("resources") / "posttrain-lcb-source.json"
++BENCHMARK = "livecodebench_v6"
++ROW_FIELDS = {
++    "question_title",
++    "question_content",
++    "platform",
++    "question_id",
++    "contest_id",
++    "contest_date",
++    "starter_code",
++    "difficulty",
++    "public_test_cases",
++    "private_test_cases",
++    "metadata",
++}
++DATE_SEMANTICS = "inclusive-naive-midnight-v1"
++
++
++def fields(value, required, optional=()):
++    need(isinstance(value, dict), "Expected a JSON object")
++    need(
++        set(required) <= value.keys(),
++        "Missing fields: " + str(sorted(set(required) - value.keys())),
++    )
++    need(
++        value.keys() <= set(required) | set(optional),
++        "Unknown fields: " + str(sorted(value.keys() - set(required) - set(optional))),
++    )
++
++
++def unique_object(pairs):
++    value = {}
++    for key, item in pairs:
++        need(key not in value, "Duplicate JSON field: " + key)
++        value[key] = item
++    return value
++
++
++def invalid_constant(value):
++    raise ValueError("Non-finite JSON constant: " + value)
++
++
++def parse(raw):
++    return json.loads(
++        raw.decode("utf-8"),
++        object_pairs_hook=unique_object,
++        parse_constant=invalid_constant,
++    )
++
++
++def verified(ref, base):
++    fields(ref, {"path", "sha256"})
++    need(isinstance(ref["path"], str) and ref["path"], "Declare a retained file path")
++    need(
++        isinstance(ref["sha256"], str) and re.fullmatch(r"[0-9a-f]{64}", ref["sha256"]),
++        "Use a bare lowercase SHA256",
++    )
++    path = (base / ref["path"]).resolve(strict=True)
++    need(path.is_file(), "Retained input must be a regular file")
++    raw = path.read_bytes()
++    need(
++        hashlib.sha256(raw).hexdigest() == ref["sha256"],
++        "Retained bytes changed: " + str(path),
++    )
++    return path, raw
++
++
++def date_window(value):
++    if value is None:
++        return None, None
++    fields(value, {"semantics", "start_date", "end_date"})
++    need(
++        value["semantics"] == DATE_SEMANTICS,
++        "Use inclusive-naive-midnight-v1 date semantics",
++    )
++    bounds = []
++    for name in ("start_date", "end_date"):
++        bound = value[name]
++        if bound is None:
++            bounds.append(None)
++        else:
++            need(
++                isinstance(bound, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", bound),
++                "Date bounds must be YYYY-MM-DD or null",
++            )
++            bounds.append(datetime.strptime(bound, "%Y-%m-%d"))
++    start, end = bounds
++    need(
++        start is not None or end is not None,
++        "Declare at least one date bound, or use null for no window",
++    )
++    need(start is None or end is None or start <= end, "Date window is reversed")
++    return start, end
++
++
++def indexed(raw):
++    """Keep original newline-framed rows; never interpret nested opaque strings."""
++    rows = {}
++    for line in raw.splitlines(keepends=True):
++        need(
++            line.endswith(b"\n") and line.strip(),
++            "Use nonempty, newline-terminated JSONL rows",
++        )
++        row = parse(line)
++        fields(row, ROW_FIELDS)
++        need(
++            all(isinstance(row[name], str) for name in ROW_FIELDS),
++            "Native outer row fields must be strings",
++        )
++        need(
++            row["platform"] in {"atcoder", "leetcode", "codeforces"},
++            "Unsupported native platform",
++        )
++        need(
++            row["difficulty"] in {"easy", "medium", "hard"},
++            "Unsupported native difficulty",
++        )
++        need(
++            re.fullmatch(r"[A-Za-z0-9_.-]+", row["question_id"]),
++            "Unsupported native question_id",
++        )
++        contest_date = datetime.fromisoformat(row["contest_date"])
++        need(
++            contest_date.tzinfo is None,
++            "Native date comparisons require naive contest dates",
++        )
++        key = f"{BENCHMARK}/{row['platform']}/{row['question_id']}"
++        need(key not in rows, "Duplicate source key: " + key)
++        rows[key] = (row, line, contest_date)
++    need(rows, "Retained source is empty")
++    return rows
++
++
++def prepare(request_path, output):
++    """Freeze a request file and its retained inputs in a fresh output directory."""
++    root = Path(output)
++    root.mkdir(parents=True, exist_ok=False)
++    try:
++        source_raw = SOURCE.read_bytes()
++        producer = {
++            "adapter_sha256": sha(Path(__file__)),
++            "source_resource_sha256": hashlib.sha256(source_raw).hexdigest(),
++            "python_version": sys.version,
++            "python_executable_sha256": sha(sys.executable),
++        }
++        request_path = Path(request_path).resolve(strict=True)
++        request_raw = request_path.read_bytes()
++        (root / "request.json").write_bytes(request_raw)
++        retained_files = {"request.json": hashlib.sha256(request_raw).hexdigest()}
++        request = parse(request_raw)
++        fields(
++            request,
++            {"schema_version", "simulation", "dataset", "sources", "selected_keys"},
++            {"date_window", "retained_evidence"},
++        )
++        need(
++            type(request["schema_version"]) is int
++            and request["schema_version"] == 1
++            and type(request["simulation"]) is bool,
++            "Declare schema_version 1 and boolean simulation",
++        )
++        source = parse(source_raw)
++        dataset = request["dataset"]
++        fields(dataset, {"repository", "revision", "config", "split"})
++        need(
++            dataset["repository"] == source["dataset"]["repository"]
++            and dataset["revision"] == source["dataset"]["revision"],
++            "Dataset differs from pinned source",
++        )
++        need(
++            isinstance(dataset["config"], str)
++            and dataset["config"] in source["configs"]
++            and dataset["split"] == "test",
++            "Use pinned config release_v6 or v6 and split test",
++        )
++        membership = source["configs"][dataset["config"]]
++        keys = request["selected_keys"]
++        need(
++            isinstance(keys, list) and keys and all(isinstance(key, str) for key in keys),
++            "Declare ordered selected_keys",
++        )
++        need(len(keys) == len(set(keys)), "Duplicate selected key")
++        start, end = date_window(request.get("date_window"))
++        need(
++            isinstance(request["sources"], list) and request["sources"],
++            "Supply retained JSONL sources",
++        )
++        rows, windows, reads, files, paths = {}, [], [], set(), set()
++        for index, entry in enumerate(request["sources"]):
++            fields(entry, {"file", "raw"})
++            name = entry["file"]
++            need(
++                isinstance(name, str) and name in membership,
++                "Source file is outside the chosen config membership",
++            )
++            need(
++                name not in files, "Repeated source file; combine its retained rows first"
++            )
++            files.add(name)
++            path, raw = verified(entry["raw"], request_path.parent)
++            need(
++                path not in paths, "One retained path cannot name different source files"
++            )
++            paths.add(path)
++            retained = f"source-{index:03d}.jsonl"
++            (root / retained).write_bytes(raw)
++            retained_files[retained] = entry["raw"]["sha256"]
++            table = indexed(raw)
++            need(not rows.keys() & table.keys(), "Duplicate source key across files")
++            for key, (row, line, when) in table.items():
++                rows[key] = (row, line, when, name, retained)
++            windows.append(
++                {
++                    "source_file": name,
++                    "input": entry["raw"],
++                    "retained_path": retained,
++                    "sha256": entry["raw"]["sha256"],
++                    "bytes": len(raw),
++                    "observed_rows": len(table),
++                }
++            )
++            reads.append((entry["raw"], path))
++        need(
++            set(keys) <= rows.keys(),
++            "Selected source keys are missing: " + str(sorted(set(keys) - rows.keys())),
++        )
++        items, completions, selected_lines = [], [], []
++        for key in keys:
++            row, line, when, name, retained = rows[key]
++            need(
++                (start is None or start <= when) and (end is None or when <= end),
++                "Selected key is outside the explicit midnight date window: " + key,
++            )
++            ids = [f"{key}/sample-{sample:02d}" for sample in range(4)]
++            items.append(
++                {
++                    "key": key,
++                    "platform": row["platform"],
++                    "question_id": row["question_id"],
++                    "contest_date": row["contest_date"],
++                    "source_file": name,
++                    "retained_path": retained,
++                    "raw_line_sha256": hashlib.sha256(line).hexdigest(),
++                    "item_hash": digest(row),
++                    "completion_ids": ids,
++                }
++            )
++            selected_lines.append(line)
++            completions.extend(
++                {
++                    "completion_id": identifier,
++                    "question_key": key,
++                    "platform": row["platform"],
++                    "question_id": row["question_id"],
++                    "sample_index": sample,
++                    "status": "planned_only",
++                }
++                for sample, identifier in enumerate(ids)
++            )
++        evidence = request.get("retained_evidence", [])
++        need(isinstance(evidence, list), "retained_evidence must be a list of file pins")
++        retained_evidence = []
++        for index, ref in enumerate(evidence):
++            path, raw = verified(ref, request_path.parent)
++            retained = f"evidence-{index:03d}.bin"
++            (root / retained).write_bytes(raw)
++            retained_files[retained] = ref["sha256"]
++            retained_evidence.append(
++                {
++                    "input": ref,
++                    "retained_path": retained,
++                    "sha256": ref["sha256"],
++                    "bytes": len(raw),
++                    "scope": "retained bytes only; contents not interpreted",
++                }
++            )
++            reads.append((ref, path))
++        selected_raw = b"".join(selected_lines)
++        (root / "problems.jsonl").write_bytes(selected_raw)
++        retained_files["problems.jsonl"] = hashlib.sha256(selected_raw).hexdigest()
++        plan = {
++            "samples_per_question": 4,
++            "expected_completions": len(completions),
++            "attempts": completions,
++            "actual_attempts": [],
++            "scores": None,
++        }
++        save(root / "completion-plan.json", plan)
++        plan_raw = (root / "completion-plan.json").read_bytes()
++        need(
++            parse(plan_raw) == plan,
++            "Retained completion plan differs from selected tuples",
++        )
++        retained_files["completion-plan.json"] = hashlib.sha256(plan_raw).hexdigest()
++        manifest = {
++            "schema_version": 1,
++            "kind": "lcb_prepared_inputs",
++            "benchmark": BENCHMARK,
++            "simulation": request["simulation"],
++            "native_source": source,
++            "dataset": dataset,
++            "config_membership": membership,
++            "membership_semantics": "cumulative"
++            if dataset["config"] == "release_v6"
++            else "increment",
++            "windows": windows,
++            "retained_evidence": retained_evidence,
++            "selection": {
++                "method": "explicit-source-id-cohort-v1",
++                "selected_keys": keys,
++                "date_window": request.get("date_window"),
++                "date_semantics": DATE_SEMANTICS,
++                "population_complete": False,
++                "taskboard_slot_claim": False,
++            },
++            "items": items,
++            "item_hashes": {item["key"]: item["item_hash"] for item in items},
++            "population_id": digest(
++                [{"key": item["key"], "item_hash": item["item_hash"]} for item in items]
++            ),
++            "problems_sha256": retained_files["problems.jsonl"],
++            "completion_plan_sha256": retained_files["completion-plan.json"],
++            "request_sha256": retained_files["request.json"],
++            "producer": producer,
++            "qualification": {
++                "preparation": "outer_json_only",
++                "generation": False,
++                "grading": False,
++                "executor": False,
++                "dataset_admission": "not_assessed",
++                "runtime": False,
++                "full_matrix": False,
++                "release": False,
++            },
++            "scope": "explicit development cohort; retained input integrity only",
++            "future_adapter": {
++                "boundary": "authorized worker; native construction decodes opaque tests",
++                "required_bindings": [
++                    "dataset_admission",
++                    "executor_and_pickle_policy",
++                    "model_identity",
++                    "tokenizer_template",
++                    "lm_style",
++                    "thinking_mode",
++                    "generation_protocol",
++                ],
++                "planned_metric": "avg@4: native pass@1 over exactly four completions per question; not pass@4",
++            },
++        }
++        for ref, path in reads:
++            current_path, _ = verified(ref, request_path.parent)
++            need(current_path == path, "Retained path changed during preparation")
++        need(
++            request_path.read_bytes() == request_raw, "Request changed during preparation"
++        )
++        need(
++            sha(Path(__file__)) == producer["adapter_sha256"]
++            and sha(SOURCE) == producer["source_resource_sha256"],
++            "Preparation source changed during preparation",
++        )
++        for name, expected in retained_files.items():
++            need(sha(root / name) == expected, "Retained output changed: " + name)
++        save(root / "manifest.json", manifest)
++        return manifest
++    except Exception as error:
++        save(
++            root / "failure.json",
++            {
++                "status": "failed",
++                "stage": "prepare",
++                "error_type": type(error).__name__,
++                "error": str(error),
++                "qualification": "none; preserve this directory and retry with a fresh output",
++            },
++        )
++        raise
++
++
++def main(argv=None):
++    parser = argparse.ArgumentParser(description=__doc__)
++    commands = parser.add_subparsers(dest="command", required=True)
++    command = commands.add_parser(
++        "prepare", help="retain an exact source cohort; no decoding or execution"
++    )
++    command.add_argument(
++        "input", type=Path, help="request JSON; input paths resolve relative to this file"
++    )
++    command.add_argument(
++        "--output",
++        type=Path,
++        required=True,
++        help="new directory; failed outputs are retained",
++    )
++    args = parser.parse_args(argv)
++    try:
++        prepare(args.input, args.output)
++    except (ValueError, OSError) as error:
++        print(f"Preparation failed: {error}", file=sys.stderr)
++        return 1
++    print(
++        json.dumps(
++            {
++                "prepared": str(args.output),
++                "prepared_sha256": sha(args.output / "manifest.json"),
++                "qualification": "outer_json_only",
++            }
++        )
++    )
++    return 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/oellm/resources/posttrain-lcb-source.json b/oellm/resources/posttrain-lcb-source.json
+new file mode 100644
+index 0000000..f671853
+--- /dev/null
++++ b/oellm/resources/posttrain-lcb-source.json
+@@ -0,0 +1,19 @@
++{
++  "repository": "LiveCodeBench/LiveCodeBench",
++  "commit": "28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24",
++  "date_semantics_source": {
++    "path": "lcb_runner/benchmarks/code_generation.py",
++    "sha256": "0bc93f5a650b55d6a1b54d3db852d80ae64891ece4ff085b2e6b469eb89f8846"
++  },
++  "dataset": {
++    "repository": "livecodebench/code_generation_lite",
++    "revision": "0fe84c3912ea0c4d4a78037083943e8f0c4dd505",
++    "loader_path": "code_generation_lite.py",
++    "loader_sha256": "973e37989fed0f069c8246776e918d0d96600d64a3730cd6242dd76bccf2f7bb"
++  },
++  "configs": {
++    "release_v6": ["test.jsonl", "test2.jsonl", "test3.jsonl", "test4.jsonl", "test5.jsonl", "test6.jsonl"],
++    "v6": ["test6.jsonl"]
++  },
++  "source_authentication": "caller supplies retained bytes and provenance; matching local hashes does not authenticate their producer"
++}
+diff --git a/tests/test_posttrain_lcb.py b/tests/test_posttrain_lcb.py
+new file mode 100644
+index 0000000..fb86d03
+--- /dev/null
++++ b/tests/test_posttrain_lcb.py
+@@ -0,0 +1,549 @@
++"""Synthetic retained-input contracts; no dataset, model, decoder or grader calls."""
++
++import builtins
++import hashlib
++import json
++import runpy
++import sys
++from pathlib import Path
++
++import pytest
++
++from oellm import posttrain_lcb as lcb
++
++
++def row(question_id="one", platform="atcoder", contest_date="2025-01-04T00:00:00"):
++    return {
++        "question_title": "Synthetic only",
++        "question_content": "Synthetic Unicode: Ω",
++        "platform": platform,
++        "question_id": question_id,
++        "contest_id": "synthetic",
++        "contest_date": contest_date,
++        "starter_code": "deliberately incomplete; never parsed or run",
++        "difficulty": "easy",
++        "public_test_cases": "not even nested JSON",
++        "private_test_cases": "not base64 or pickle: leave opaque",
++        "metadata": "also opaque",
++    }
++
++
++def key(value):
++    return f"livecodebench_v6/{value['platform']}/{value['question_id']}"
++
++
++def pin(path):
++    return {"path": str(path), "sha256": lcb.sha(path)}
++
++
++def source(tmp_path, rows, name="input.jsonl"):
++    path = tmp_path / name
++    path.write_bytes(
++        b"".join(
++            (json.dumps(value, ensure_ascii=False) + "\n").encode() for value in rows
++        )
++    )
++    return pin(path)
++
++
++def request(tmp_path, rows=None):
++    rows = (
++        [row(), row("two", "leetcode", "2025-03-29T07:30:00")] if rows is None else rows
++    )
++    configured = json.loads(lcb.SOURCE.read_text())
++    return {
++        "schema_version": 1,
++        "simulation": True,
++        "dataset": {
++            "repository": configured["dataset"]["repository"],
++            "revision": configured["dataset"]["revision"],
++            "config": "release_v6",
++            "split": "test",
++        },
++        "sources": [{"file": "test6.jsonl", "raw": source(tmp_path, rows)}],
++        "selected_keys": [key(value) for value in rows],
++    }
++
++
++def invoke(tmp_path, value, output="out"):
++    path = tmp_path / "request.json"
++    path.write_text(json.dumps(value))
++    return lcb.prepare(path, tmp_path / output)
++
++
++def failed(tmp_path, value, match):
++    with pytest.raises((ValueError, OSError), match=match):
++        invoke(tmp_path, value)
++    output = tmp_path / "out"
++    assert not (output / "manifest.json").exists()
++    failure = json.loads((output / "failure.json").read_text())
++    assert failure["status"] == "failed"
++    assert failure["stage"] == "prepare"
++    assert (output / "request.json").exists()
++
++
++def window(start=None, end=None):
++    return {"semantics": lcb.DATE_SEMANTICS, "start_date": start, "end_date": end}
++
++
++def test_preserves_exact_bytes_ids_and_opaque_strings(tmp_path, monkeypatch):
++    values = [row("same", "atcoder"), row("same", "leetcode")]
++    value = request(tmp_path, values)
++    raw = Path(value["sources"][0]["raw"]["path"])
++    raw.write_bytes(raw.read_bytes().replace(b"\n", b"\r\n"))
++    value["sources"][0]["raw"] = {"path": raw.name, "sha256": lcb.sha(raw)}
++    evidence = tmp_path / "evidence.json"
++    evidence.write_bytes(b"opaque retained acquisition evidence\x00")
++    value["retained_evidence"] = [pin(evidence)]
++    value["selected_keys"].reverse()
++    value["date_window"] = None
++    monkeypatch.chdir(tmp_path.parent)
++    result = invoke(tmp_path, value)
++    output = tmp_path / "out"
++    assert (output / "source-000.jsonl").read_bytes() == raw.read_bytes()
++    assert (output / "problems.jsonl").read_bytes() == b"".join(
++        reversed(raw.read_bytes().splitlines(keepends=True))
++    )
++    assert (output / "evidence-000.bin").read_bytes() == evidence.read_bytes()
++    assert result["selection"]["selected_keys"] == value["selected_keys"]
++    assert result["membership_semantics"] == "cumulative"
++    assert result["config_membership"] == [
++        "test.jsonl",
++        "test2.jsonl",
++        "test3.jsonl",
++        "test4.jsonl",
++        "test5.jsonl",
++        "test6.jsonl",
++    ]
++    assert result["problems_sha256"] == lcb.sha(output / "problems.jsonl")
++    assert result["request_sha256"] == lcb.sha(output / "request.json")
++    assert result["completion_plan_sha256"] == lcb.sha(output / "completion-plan.json")
++    plan = json.loads((output / "completion-plan.json").read_text())
++    assert plan["expected_completions"] == 8
++    assert plan["actual_attempts"] == [] and plan["scores"] is None
++    for index, item in enumerate(result["items"]):
++        original = values[1 - index]
++        assert item["item_hash"] == lcb.digest(original)
++        assert (
++            item["raw_line_sha256"]
++            == hashlib.sha256(
++                raw.read_bytes().splitlines(keepends=True)[1 - index]
++            ).hexdigest()
++        )
++        for sample in range(4):
++            attempt = plan["attempts"][4 * index + sample]
++            assert attempt == {
++                "completion_id": f"{key(original)}/sample-{sample:02d}",
++                "question_key": key(original),
++                "platform": original["platform"],
++                "question_id": original["question_id"],
++                "sample_index": sample,
++                "status": "planned_only",
++            }
++    assert result["qualification"] == {
++        "preparation": "outer_json_only",
++        "generation": False,
++        "grading": False,
++        "executor": False,
++        "dataset_admission": "not_assessed",
++        "runtime": False,
++        "full_matrix": False,
++        "release": False,
++    }
++    assert not result["selection"]["population_complete"]
++    assert not result["selection"]["taskboard_slot_claim"]
++    assert not (output / "failure.json").exists()
++
++
++def test_v6_increment_and_observed_extra_rows(tmp_path):
++    value = request(tmp_path)
++    value["dataset"]["config"] = "v6"
++    value["selected_keys"] = value["selected_keys"][:1]
++    result = invoke(tmp_path, value)
++    assert result["membership_semantics"] == "increment"
++    assert result["config_membership"] == ["test6.jsonl"]
++    assert result["windows"][0]["observed_rows"] == 2
++    assert len(result["items"]) == 1
++
++
++@pytest.mark.parametrize(
++    "bounds",
++    [window("2025-01-04"), window(end="2025-03-30"), window("2025-01-04", "2025-03-30")],
++)
++def test_date_window_retained_verbatim(tmp_path, bounds):
++    value = request(tmp_path)
++    value["date_window"] = bounds
++    result = invoke(tmp_path, value)
++    assert result["selection"]["date_window"] == bounds
++    assert result["items"][1]["contest_date"] == "2025-03-29T07:30:00"
++
++
++@pytest.mark.parametrize("bounds", [window("2025-01-05"), window(end="2025-03-29")])
++def test_date_window_rejects_selected_keys_without_silently_dropping(tmp_path, bounds):
++    value = request(tmp_path)
++    value["date_window"] = bounds
++    failed(tmp_path, value, "outside the explicit midnight")
++
++
++def test_end_midnight_is_inclusive(tmp_path):
++    value = request(tmp_path, [row(contest_date="2025-03-29T00:00:00")])
++    value["date_window"] = window("2025-03-29", "2025-03-29")
++    assert invoke(tmp_path, value)["items"][0]["contest_date"].endswith("00:00:00")
++
++
++@pytest.mark.parametrize(
++    "bounds,match",
++    [
++        ({}, "Missing fields"),
++        ({**window("2025-01-01"), "extra": True}, "Unknown fields"),
++        ({**window("2025-01-01"), "semantics": "end-of-day"}, "semantics"),
++        (window(), "at least one"),
++        (window("2025-03-30", "2025-01-01"), "reversed"),
++        (window("2025-1-1"), "YYYY-MM-DD"),
++        (window(1), "YYYY-MM-DD"),
++        (window("2025-02-30"), "day is out of range"),
++    ],
++)
++def test_bad_date_windows(tmp_path, bounds, match):
++    value = request(tmp_path)
++    value["date_window"] = bounds
++    failed(tmp_path, value, match)
++
++
++@pytest.mark.parametrize(
++    "change,match",
++    [
++        ({"schema_version": True}, "schema_version"),
++        ({"schema_version": 2}, "schema_version"),
++        ({"simulation": 0}, "boolean simulation"),
++        ({"generation": {}}, "Unknown fields"),
++        ({"executor": None}, "Unknown fields"),
++        ({"model_identity": None}, "Unknown fields"),
++        ({"selected_keys": []}, "ordered selected_keys"),
++        ({"selected_keys": "not a list"}, "ordered selected_keys"),
++        ({"selected_keys": [1]}, "ordered selected_keys"),
++        ({"selected_keys": ["missing", "missing"]}, "Duplicate selected"),
++        ({"selected_keys": ["missing"]}, "source keys are missing"),
++        ({"sources": []}, "Supply retained"),
++        ({"sources": None}, "Supply retained"),
++        ({"retained_evidence": {}}, "retained_evidence must be a list"),
++    ],
++)
++def test_request_rejections(tmp_path, change, match):
++    value = request(tmp_path)
++    value.update(change)
++    failed(tmp_path, value, match)
++
++
++@pytest.mark.parametrize(
++    "change,match",
++    [
++        ({"repository": "other"}, "Dataset differs"),
++        ({"revision": "main"}, "Dataset differs"),
++        ({"config": "release_latest"}, "Use pinned config"),
++        ({"config": "v6_increment"}, "Use pinned config"),
++        ({"config": []}, "Use pinned config"),
++        ({"split": "train"}, "Use pinned config"),
++        ({"extra": True}, "Unknown fields"),
++    ],
++)
++def test_dataset_rejections(tmp_path, change, match):
++    value = request(tmp_path)
++    value["dataset"].update(change)
++    failed(tmp_path, value, match)
++
++
++def test_missing_and_nonobject_settings(tmp_path):
++    value = request(tmp_path)
++    del value["dataset"]["revision"]
++    failed(tmp_path, value, "Missing fields")
++
++
++@pytest.mark.parametrize("value", [None, [], "value"])
++def test_nonobject_request(tmp_path, value):
++    failed(tmp_path, value, "Expected a JSON object")
++
++
++@pytest.mark.parametrize(
++    "ref,match",
++    [
++        ({"path": None, "sha256": "0" * 64}, "file path"),
++        ({"path": "", "sha256": "0" * 64}, "file path"),
++        ({"path": "input.jsonl", "sha256": None}, "lowercase SHA256"),
++        ({"path": "input.jsonl", "sha256": "A" * 64}, "lowercase SHA256"),
++        ({"path": "input.jsonl", "sha256": "sha256:" + "0" * 64}, "lowercase SHA256"),
++        ({"path": "input.jsonl", "sha256": "0" * 64}, "Retained bytes changed"),
++        ({"path": "missing", "sha256": "0" * 64}, "No such file"),
++        ({"path": ".", "sha256": "0" * 64}, "regular file"),
++        ({"path": "input.jsonl"}, "Missing fields"),
++        ({"path": "input.jsonl", "sha256": "0" * 64, "bytes": 1}, "Unknown fields"),
++    ],
++)
++def test_ref_rejections(tmp_path, ref, match):
++    value = request(tmp_path)
++    value["sources"][0]["raw"] = ref
++    failed(tmp_path, value, match)
++
++
++@pytest.mark.parametrize("name", ["test7.jsonl", "../test6.jsonl", None])
++def test_config_file_membership(tmp_path, name):
++    value = request(tmp_path)
++    value["sources"][0]["file"] = name
++    failed(tmp_path, value, "outside the chosen config")
++
++
++def test_v6_refuses_earlier_file(tmp_path):
++    value = request(tmp_path)
++    value["dataset"]["config"] = "v6"
++    value["sources"][0]["file"] = "test5.jsonl"
++    failed(tmp_path, value, "outside the chosen config")
++
++
++def test_duplicate_file(tmp_path):
++    value = request(tmp_path)
++    value["sources"].append(value["sources"][0])
++    failed(tmp_path, value, "Repeated source file")
++
++
++def test_source_path_alias_cannot_claim_different_file(tmp_path):
++    value = request(tmp_path)
++    alias = tmp_path / "alias.jsonl"
++    alias.symlink_to("input.jsonl")
++    value["sources"].append({"file": "test5.jsonl", "raw": pin(alias)})
++    failed(tmp_path, value, "One retained path")
++
++
++def test_duplicate_key_across_files(tmp_path):
++    value = request(tmp_path)
++    value["sources"].append(
++        {"file": "test5.jsonl", "raw": source(tmp_path, [row()], "other.jsonl")}
++    )
++    failed(tmp_path, value, "Duplicate source key across files")
++
++
++def test_distinct_files_join_by_keys_not_position(tmp_path):
++    value = request(tmp_path)
++    third = row("three", "codeforces")
++    value["sources"].append(
++        {"file": "test5.jsonl", "raw": source(tmp_path, [third], "other.jsonl")}
++    )
++    value["selected_keys"] = [key(third), value["selected_keys"][0]]
++    result = invoke(tmp_path, value)
++    assert [item["source_file"] for item in result["items"]] == [
++        "test5.jsonl",
++        "test6.jsonl",
++    ]
++
++
++@pytest.mark.parametrize(
++    "change,match",
++    [
++        ({"extra": "unknown"}, "Unknown fields"),
++        ({"public_test_cases": []}, "must be strings"),
++        ({"private_test_cases": None}, "must be strings"),
++        ({"platform": "unknown"}, "Unsupported native platform"),
++        ({"difficulty": "unknown"}, "Unsupported native difficulty"),
++        ({"question_id": "a/b"}, "Unsupported native question_id"),
++        ({"question_id": ""}, "Unsupported native question_id"),
++        ({"contest_date": "bad"}, "Invalid isoformat"),
++        ({"contest_date": "2025-01-01T00:00:00Z"}, "naive contest dates"),
++    ],
++)
++def test_outer_row_rejections(tmp_path, change, match):
++    value = request(tmp_path, [{**row(), **change}])
++    failed(tmp_path, value, match)
++
++
++def test_missing_row_field(tmp_path):
++    value = row()
++    del value["metadata"]
++    failed(tmp_path, request(tmp_path, [value]), "Missing fields")
++
++
++@pytest.mark.parametrize(
++    "raw,match",
++    [
++        (b"", "source is empty"),
++        (b"\n", "newline-terminated"),
++        (b"{}", "newline-terminated"),
++        (b"broken\n", "Expecting value"),
++        (b"null\n", "Expected a JSON object"),
++        (b'{"a": 1, "a": 2}\n', "Duplicate JSON field"),
++        (b'{"a": NaN}\n', "Non-finite JSON"),
++        (b'{"a": Infinity}\n', "Non-finite JSON"),
++        (b'{"a": -Infinity}\n', "Non-finite JSON"),
++        (b"\xff\n", "utf-8"),
++    ],
++)
++def test_malformed_retained_jsonl(tmp_path, raw, match):
++    value = request(tmp_path)
++    path = Path(value["sources"][0]["raw"]["path"])
++    path.write_bytes(raw)
++    value["sources"][0]["raw"] = pin(path)
++    failed(tmp_path, value, match)
++
++
++def test_duplicate_row_with_unique_selection(tmp_path):
++    value = request(tmp_path, [row(), row()])
++    value["selected_keys"] = value["selected_keys"][:1]
++    failed(tmp_path, value, "Duplicate source key")
++
++
++@pytest.mark.parametrize("mutation", ["change", "delete", "request", "symlink"])
++def test_late_mutation_leaves_failure_and_retained_snapshot(
++    tmp_path, monkeypatch, mutation
++):
++    value = request(tmp_path)
++    raw_path = tmp_path / "input.jsonl"
++    initial = raw_path.read_bytes()
++    if mutation == "symlink":
++        alias = tmp_path / "alias.jsonl"
++        alias.symlink_to(raw_path)
++        value["sources"][0]["raw"] = pin(alias)
++        other = tmp_path / "same-bytes.jsonl"
++        other.write_bytes(initial)
++    original = lcb.save
++
++    def mutate_after_snapshot(path, payload):
++        original(path, payload)
++        if Path(path).name == "completion-plan.json":
++            if mutation == "change":
++                raw_path.write_bytes(b"changed")
++            elif mutation == "delete":
++                raw_path.unlink()
++            elif mutation == "request":
++                (tmp_path / "request.json").write_text("changed")
++            else:
++                alias.unlink()
++                alias.symlink_to(other)
++
++    monkeypatch.setattr(lcb, "save", mutate_after_snapshot)
++    failed(tmp_path, value, "changed|No such file")
++    assert (tmp_path / "out" / "source-000.jsonl").read_bytes() == initial
++
++
++def test_existing_output_is_never_touched(tmp_path):
++    value = request(tmp_path)
++    output = tmp_path / "out"
++    output.mkdir()
++    sentinel = output / "manifest.json"
++    sentinel.write_text("unchanged")
++    with pytest.raises(FileExistsError):
++        invoke(tmp_path, value)
++    assert list(output.iterdir()) == [sentinel]
++    assert sentinel.read_text() == "unchanged"
++
++
++def test_invalid_request_bytes_are_retained(tmp_path):
++    path = tmp_path / "request.json"
++    path.write_bytes(b"broken request")
++    with pytest.raises(ValueError):
++        lcb.prepare(path, tmp_path / "out")
++    assert (tmp_path / "out" / "request.json").read_bytes() == b"broken request"
++    assert (tmp_path / "out" / "failure.json").exists()
++
++
++def test_missing_request_retains_failure(tmp_path):
++    with pytest.raises(FileNotFoundError):
++        lcb.prepare(tmp_path / "missing", tmp_path / "out")
++    assert (tmp_path / "out" / "failure.json").exists()
++
++
++def test_cli_success_failure_and_no_run_command(tmp_path, capsys):
++    value = request(tmp_path)
++    request_path = tmp_path / "request.json"
++    request_path.write_text(json.dumps(value))
++    assert (
++        lcb.main(["prepare", str(request_path), "--output", str(tmp_path / "out")]) == 0
++    )
++    result = json.loads(capsys.readouterr().out)
++    assert result["qualification"] == "outer_json_only"
++    assert result["prepared_sha256"] == lcb.sha(tmp_path / "out" / "manifest.json")
++    assert (
++        lcb.main(["prepare", str(request_path), "--output", str(tmp_path / "out")]) == 1
++    )
++    assert "Preparation failed" in capsys.readouterr().err
++    with pytest.raises(SystemExit) as error:
++        lcb.main(["run"])
++    assert error.value.code == 2
++
++
++def test_module_entrypoint_no_native_imports(tmp_path, monkeypatch):
++    value = request(tmp_path)
++    request_path = tmp_path / "request.json"
++    request_path.write_text(json.dumps(value))
++    monkeypatch.setattr(
++        sys,
++        "argv",
++        [
++            "posttrain_lcb",
++            "prepare",
++            str(request_path),
++            "--output",
++            str(tmp_path / "out"),
++        ],
++    )
++
++    original_import = builtins.__import__
++
++    def reject_native_imports(name, *args, **kwargs):
++        assert name.split(".")[0] not in {
++            "lcb_runner",
++            "datasets",
++            "pickle",
++            "base64",
++            "zlib",
++        }
++        return original_import(name, *args, **kwargs)
++
++    monkeypatch.setattr(builtins, "__import__", reject_native_imports)
++    monkeypatch.delitem(sys.modules, "oellm.posttrain_lcb")
++    with pytest.raises(SystemExit) as error:
++        runpy.run_module("oellm.posttrain_lcb", run_name="__main__")
++    assert error.value.code == 0
++
++
++@pytest.mark.parametrize(
++    "target",
++    [
++        "source-000.jsonl",
++        "evidence-000.bin",
++        "problems.jsonl",
++        "request.json",
++        "completion-plan.json",
++    ],
++)
++def test_changed_retained_output_cannot_publish(tmp_path, monkeypatch, target):
++    value = request(tmp_path)
++    evidence = tmp_path / "evidence"
++    evidence.write_bytes(b"untouched evidence")
++    value["retained_evidence"] = [pin(evidence)]
++    original = lcb.save
++
++    def change_retained(path, payload):
++        original(path, payload)
++        if Path(path).name == "completion-plan.json":
++            (Path(path).parent / target).write_text("{}")
++
++    monkeypatch.setattr(lcb, "save", change_retained)
++    failed(tmp_path, value, "Retained output changed|completion plan differs")
++
++
++@pytest.mark.parametrize("target", ["adapter", "resource"])
++def test_changed_preparation_source_cannot_publish(tmp_path, monkeypatch, target):
++    value = request(tmp_path)
++    original = lcb.save
++    adapter = tmp_path / "adapter.py"
++    adapter.write_bytes(Path(lcb.__file__).read_bytes())
++    resource = tmp_path / "source.json"
++    resource.write_bytes(lcb.SOURCE.read_bytes())
++    monkeypatch.setattr(lcb, "__file__", str(adapter))
++    monkeypatch.setattr(lcb, "SOURCE", resource)
++
++    def change_source(path, payload):
++        original(path, payload)
++        if Path(path).name == "completion-plan.json":
++            (adapter if target == "adapter" else resource).write_text("changed")
++
++    monkeypatch.setattr(lcb, "save", change_source)
++    failed(tmp_path, value, "Preparation source changed")

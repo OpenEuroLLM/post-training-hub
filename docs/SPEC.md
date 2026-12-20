@@ -1303,3 +1303,18 @@ Domain tests: native `tests/test_posttrain_resident.py`,
 route/retention suites. `qualification/native_resident.py` retains an actual
 CPU comparison with the ordinary evaluator. The explicit CPU CI job installs
 the supported HF runtime; lightweight installs may omit those optional tests.
+
+EV21: native `oellm.posttrain_lcb prepare REQUEST --output NEW_DIRECTORY`
+freezes a retained LiveCodeBench development cohort without importing benchmark
+code or decoding opaque strings. The request pins dataset revision, official
+config (`release_v6` cumulative or `v6` increment), source-file membership and
+exact ordered compound question keys. Optional date bounds use the pinned native
+inclusive naive-midnight semantics; an explicitly selected out-of-window key
+fails rather than being silently dropped. Preparation preserves original lines,
+derives four `(platform, question_id, sample_index)` completion tuples per question,
+and verifies inputs, retained copies and producer source before publishing its
+manifest. Existing outputs are refused; failed new directories retain their
+evidence. Preparation grants no dataset admission, population completeness,
+Taskboard-window approval, generation, decoding, executor or grading qualification.
+Native tests: `tests/test_posttrain_lcb.py`; integration and reviewed scope:
+[LiveCodeBench preparation](../integrations/oellm-eval/LCB.md).

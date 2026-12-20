@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/OpenEuroLLM/oellm-eval",
+  "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce",
+  "base_pin": "BFCL_NON_LIVE_PIN.json",
+  "base_commit": "d7ac7e819c682b77e11505b1447c5d4971144e6b",
+  "base_tree": "1bd293440e922fc9c15b2abc219befb1ffb6ff7b",
+  "native_commit": "de5397e3b90c57a5f6173276b610913cd8a0d8de",
+  "native_tree": "41d900eca7d505ebeb9940e8b465c999d99c212f",
+  "patch": "lcb-prepare.patch",
+  "patch_sha256": "4b18a0dce4505c27ed8d6d52c6f56f8d2beec7733393c490684e17bbd1909564",
+  "changed_files_sha256": {
+    "docs/posttrain-eval.md": "492bd08023afe93454b6d72deda88a2f404edd5f91538a41d88d828e026de6be",
+    "docs/posttrain-lcb.md": "dcbd9b9de94f36b132d5782d4f5e0570718febe06b6ae91493d3bbdaf089a9b0",
+    "docs/posttrain-native-routes.md": "a7e89cbf9014890971c1f753b7297d6070c14dc7ab3f79ecfdfcc3282d378ee7",
+    "oellm/posttrain_lcb.py": "4718b7a8360ee26499485338ecd425e20bd9922118711964c6a0255a8c93481d",
+    "oellm/resources/posttrain-lcb-source.json": "2183f1a494de100f6c29b3d44ed47a681c761bffa585baad8c681baf277937d3",
+    "tests/test_posttrain_lcb.py": "064e3b724eb43276bb95afe1cc143b3216dde90dfda7bd3061faca3bee8a963f"
+  },
+  "patch_stack": [
+    "taskboard.patch",
+    "retention-timeout.patch",
+    "resident-weights.patch",
+    "judgearena.patch",
+    "composition-labels.patch",
+    "bfcl.patch",
+    "ifbench-parity.patch",
+    "bfcl-non-live.patch",
+    "lcb-prepare.patch"
+  ],
+  "scope": "Outer-JSON retained-input preparation only; no native constructor, decoding, model generation, code execution or grading.",
+  "validation": {
+    "code_commit": "d7bf88ef4690f96ac7cba20ad18e088a912ec35b",
+    "focused_tests": 96,
+    "coverage_scope": "oellm/posttrain_lcb.py only",
+    "statements": 168,
+    "branches": 24,
+    "coverage_percent": 100,
+    "whole_hub_qualification": false,
+    "details": "../../docs/reviews/lcb-native-preparation-20261220.json"
+  },
+  "upstream_pushed": false,
+  "actual_site_execution": false,
+  "gpu_qualified": false,
+  "release_qualified": false
+}
