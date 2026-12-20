@@ -197,6 +197,11 @@ evidence), where CPU fixtures test contracts only and GPU runs qualify GPU
 parity ([`docs/SPEC.md`](docs/SPEC.md) §5 T08).
 
 Turn confirmed numerical failures into reusable native regression probes.
+While debugging, check the owning upstream's issues, commits and release notes
+for related fixes. Compare candidates with the exact loaded source and build;
+retain their links and distinguish a matching symptom from a reproduced fix.
+Prefer a controlled test of an applicable upstream correction before building
+a local replacement.
 For environment upgrades, run cheap operator checks first—including exact
 causal-attention and gradient identities—then the relevant full-model, reload
 and rollout checks. Bind results to actually loaded providers, compiler/build
