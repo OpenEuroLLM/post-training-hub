@@ -145,7 +145,10 @@ def _profile(path, *, readback, training=False):
         _need(Path(prefix[0]).is_absolute(), "Runtime prefixes need an absolute executable path.", role)
         for arg in prefix:
             rest = arg.replace("{stage_directory}", "")
-            _need("{" not in rest and "}" not in rest, "Only {stage_directory} is supported in runtime prefixes.", role)
+            if role == "training":
+                rest = rest.replace("{task_directory}", "")
+            _need("{" not in rest and "}" not in rest,
+                  "Only {stage_directory} and training-only {task_directory} are supported in runtime prefixes.", role)
         _positive(spec["timeout_seconds"], role)
         if role != "audit":
             _positive(spec["native_timeout_seconds"], role)
@@ -171,9 +174,11 @@ def _runtime(prefix, role):
         raise HubError("PRIME_POSTRUN_INPUT", "Invalid pinned native runtime adapter prefix.", role) from exc
 
 
-def _verify_runtime(directory, role, interpreter, expected_hash, simulation, worker_launcher=None):
-    from .prime_rl_postrun_runtime import _owned, verify_import_chain, verify_owner_origins, verify_worker_launcher, verify_worker_namespace
-    manifest = json.loads((directory.parent.parent / "inputs.json").read_text())
+def _verify_runtime(directory, role, interpreter, expected_hash, simulation, worker_launcher=None, *,
+                    inputs_path=None, task=None, receipt=None, terminal=None, publish=True):
+    from .prime_rl_postrun_runtime import _owned, _runtime_files, _expand_prefix, runtime_directories, training_resources, verify_task_runtime, verify_import_chain, verify_owner_origins, verify_worker_launcher, verify_worker_namespace
+    inputs_path = directory.parent.parent / "inputs.json" if inputs_path is None else Path(inputs_path)
+    manifest = json.loads(inputs_path.read_text())
     report, pin = _json(directory / "runtime/runtime.json")
     completed, exit_pin = _json(directory / "runtime/exit.json")
     launch, launch_pin = _json(directory / "runtime/launch.json")
@@ -191,6 +196,28 @@ def _verify_runtime(directory, role, interpreter, expected_hash, simulation, wor
           "Runtime interpreter/source verification is incomplete or refers to another execution.", directory)
     _need(report.get("cache_environment") == launch["binding"]["expected_cache_environment"]
           and report.get("user_site_disabled") is True, "Runtime HOME/cache/tmp or user-site proof differs from the launch bindings.", directory)
+    verification = {"interpreter_source_verified": True, "device_identity_verified": False,
+                    "simulation": simulation, "report": {"path": str(directory / "runtime/runtime.json"), **pin}}
+    if task is not None:
+        _need(role == "training" and inputs_path == Path(manifest["attempt"]) / "inputs.json",
+              "Task proofs require the common native training input manifest.", directory)
+        stage = inputs_path.parent / "execution/training"
+        resources = training_resources(manifest)
+        directories = runtime_directories(stage, resources)
+        _need(type(task) is int and len(directories) > 1 and 0 <= task < len(directories)
+              and directory == directories[task] and directory.resolve() == directory,
+              "Runtime proof directory differs from its exact task index.", directory)
+        _need(all(receipt["resources"].get(key) == value for key, value in resources.items()),
+              "Runtime task resources differ from the immutable profile.", directory)
+        verify_task_runtime(report, launch, completed, manifest, task, receipt, terminal)
+        prefix = manifest["bindings"]["stages"]["training"]["argv_prefix"]
+        expanded = _expand_prefix(prefix[prefix.index("--") + 1:], role, stage, directory)
+        expected = _runtime_files(expanded, interpreter, manifest, directory, worker_launcher=worker_launcher, task_local=True)
+        _need(report["cache_environment"] == expected and launch["argv"][:len(expanded)] == expanded,
+              "Runtime task prefix/cache differs from its immutable profile.", directory)
+        verification.update(task_identity=report["task_identity"], inputs={"path": str(inputs_path), **file_entry(inputs_path)},
+                            scheduler_observation=receipt["scheduler"]["step"]["nodes"][task]["observation_sha256"],
+                            terminal_observation=terminal["observation_sha256"])
     required = {"evaluation": {"oellm.posttrain_retention"}, "audit": {"script", "inspect_optimizer"},
                 "readback": {"script", "prime_rl.utils.sampler_readback"},
                 "training": {"prime_rl.utils.run_prepared"}}[role]
@@ -204,14 +231,23 @@ def _verify_runtime(directory, role, interpreter, expected_hash, simulation, wor
                       "training": {"prime_rl", "prime_rl.utils", "prime_rl.utils.run_prepared"}}[role]
     _need(set(chain) == expected_chain, "Runtime import chain omits an owner package.", directory)
     verify_owner_origins(role, origins, chain, manifest)
-    _save(directory / "runtime-verification.json", {"interpreter_source_verified": True, "device_identity_verified": False,
-          "simulation": simulation, "report": {"path": str(directory / "runtime/runtime.json"), **pin}})
+    if publish:
+        _save(directory / "runtime-verification.json", verification)
+    else:
+        retained, _ = _json(directory / "runtime-verification.json")
+        _need(retained == verification, "Accepted runtime verification no longer matches its worker evidence.", directory)
     return {str(directory / "runtime/runtime.json"): pin, str(directory / "runtime/exit.json"): exit_pin,
             str(directory / "runtime/launch.json"): launch_pin,
             str(directory / "runtime-verification.json"): file_entry(directory / "runtime-verification.json")}
 
 
 def _runtime_failure(directory, receipt):
+    count = receipt.get("resources", {}).get("nodes", 1)
+    if directory.name == "training" and type(count) is int and count > 1:
+        failures = {str(task): _runtime_failure(directory / "tasks" / str(task), receipt)[1] for task in range(count)}
+        return ("Training runtime failed; preserve every task's runtime/exit.json and worker logs. Native outcome is unverified.",
+                {"adapter_exit_code": receipt.get("exit_code"), "adapter_state": receipt.get("state"),
+                 "native_outcome_verified": False, "failure_attribution": "task_runtimes", "task_failures": failures})
     details = {"adapter_exit_code": receipt.get("exit_code"), "adapter_state": receipt.get("state"), "runtime_exit_code": None, "native_outcome_verified": False}
     path = directory / "runtime/exit.json"
     try:
@@ -269,6 +305,8 @@ class _CheckedBackend:
         location = (f"logs={job.log_directory}" if job.log_directory is not None
                     else f"receipt={self.directory / 'receipt.json'}")
         service._progress(f"{tag} {stage}: verifying inputs before submission; simulation={job.simulation}; {location}")
+        _need(job.resources.get("nodes", 1) == 1 or self.interpreter is not None,
+              "Multi-task training requires the pinned runtime adapter.", self.directory)
         _verify(self.pins, self.roots)
         _check_allocation_time(self.backend, job)
         service._progress(f"{tag} {stage}: submitting worker and waiting for return; "
@@ -287,7 +325,21 @@ class _CheckedBackend:
                 if receipt.get("exit_code") != 0 or receipt.get("state") != "completed":
                     message, failure_details = _runtime_failure(self.directory, receipt)
                     raise HubError("PRIME_POSTRUN_INPUT", message, str(self.directory / "receipt.json"))
-                self.proofs = _verify_runtime(self.directory, self.directory.name, self.interpreter, self.interpreter_sha256, job.simulation, self.worker_launcher)
+                from .prime_rl_postrun_runtime import runtime_directories
+                directories = runtime_directories(self.directory, job.resources)
+                if len(directories) > 1:
+                    service.require_execution(receipt, simulation=job.simulation,
+                                              terminal=self.terminal[1] if self.terminal is not None else None)
+                    _need(set((self.directory / "tasks").iterdir()) == set(directories)
+                          and not (self.directory / "runtime").exists(), "Runtime proofs must cover exactly the declared task set.", self.directory)
+                for task, directory in enumerate(directories):
+                    self.proofs.update(_verify_runtime(directory, self.directory.name, self.interpreter, self.interpreter_sha256,
+                        job.simulation, self.worker_launcher, inputs_path=self.directory.parent.parent / "inputs.json",
+                        task=task if len(directories) > 1 else None, receipt=receipt,
+                        terminal=self.terminal[1] if self.terminal is not None else None))
+                if len(directories) > 1 and not job.simulation:
+                    hosts = [_json(directory / "runtime/runtime.json")[0]["task_identity"]["hostname"] for directory in directories]
+                    _need(len(set(hosts)) == len(directories), "Runtime task proofs reuse an actual worker hostname.", self.directory)
                 self.pins.update(self.proofs)
                 _verify(self.pins, self.roots)
         except (HubError, OSError, ValueError, KeyError, TypeError, AttributeError, IndexError) as exc:
@@ -346,10 +398,31 @@ def _completed_run(attempt, training):
           and (training["simulation"] or bool(proofs)),
           "Real training requires the accepted runtime provenance proofs.", execution / "result.json")
     if proofs:
-        expected = {str(execution / "training" / name) for name in
+        from .prime_rl_postrun_runtime import runtime_directories, training_resources
+        manifest, _ = _json(attempt / "inputs.json")
+        resources = training_resources(manifest)
+        directories = runtime_directories(execution / "training", resources)
+        expected = {str(directory / name) for directory in directories for name in
                     ("runtime/runtime.json", "runtime/launch.json", "runtime/exit.json", "runtime-verification.json")}
         _need(set(proofs) == expected, "Accepted training runtime proof set is incomplete.", execution)
         _verify(proofs, {})
+        if len(directories) > 1:
+            receipt, _ = _json(execution / "receipt.json")
+            terminal, terminal_pin = _json(execution / "terminal.json")
+            service.require_execution(receipt, simulation=training["simulation"], terminal=terminal)
+            _need(set((execution / "training/tasks").iterdir()) == set(directories)
+                  and not (execution / "training/runtime").exists(), "Accepted task proof population changed.", execution)
+            prefix = manifest["bindings"]["stages"]["training"]["argv_prefix"]
+            binding = _runtime(prefix, "training")
+            _need(binding is not None, "Multi-task execution requires a pinned runtime adapter.", execution)
+            for task, directory in enumerate(directories):
+                _verify_runtime(directory, "training", binding["interpreter"], prefix[prefix.index("--interpreter-sha256") + 1],
+                                training["simulation"], binding["worker_launcher"], inputs_path=attempt / "inputs.json",
+                                task=task, receipt=receipt, terminal=terminal, publish=False)
+            if not training["simulation"]:
+                hosts = [_json(directory / "runtime/runtime.json")[0]["task_identity"]["hostname"] for directory in directories]
+                _need(len(set(hosts)) == len(directories), "Accepted task proofs reuse an actual worker hostname.", execution)
+            pins[str(execution / "terminal.json")] = terminal_pin
         _merge_pins(pins, proofs, execution)
     _merge_pins(training["pins"], pins, execution)
 

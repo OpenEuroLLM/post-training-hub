@@ -60,7 +60,8 @@ def plan_completion(prepared, training_receipt_path, terminal_path=None):
 
     completion_path = prepared / "run-completion.json"
     completion = read(completion_path)
-    _need(completion.get("schema_version") == 1 and completion.get("kind") == "prime_rl_run_completion"
+    _need(type(completion.get("schema_version")) is int and completion["schema_version"] in (1, 2)
+          and completion.get("kind") == "prime_rl_run_completion"
           and completion.get("status") == "completed" and completion.get("failure") is None,
           "Prepared native run has no successful completion; retain the failed attempt and prepare a new run.")
     _need(completion.get("qualification") == "unassessed"
@@ -71,12 +72,28 @@ def plan_completion(prepared, training_receipt_path, terminal_path=None):
     _need(Path(bundle["directory"]) == prepared and Path(bundle["run_dir"]) == prepared / "run",
           "Completion belongs to another prepared run.")
     handoff = pinned(bundle["handoff"])
-    submitted = pinned(bundle["submitted_config"], toml=True)
-    config = pinned(bundle["effective_config"], toml=True)
-    for role, name in (("handoff", "handoff.json"), ("submitted_config", "rl.toml"), ("effective_config", "rl.effective.toml")):
-        _need(Path(bundle[role]["path"]) == prepared / name, "Prepared configuration paths differ from the native contract.")
-    _need(handoff.get("schema_version") == 1 and handoff.get("scope") == "configuration_only"
+    is_component = completion["schema_version"] == 2
+    if is_component:
+        from .prime_rl_component_completion import configurations
+        config, plan = configurations(prepared, bundle, handoff, pinned)
+        _need(completion["plan"] == plan, "Completed native component layout differs from preparation.")
+        config_record = bundle["components"]["trainer"]["effective_config"]
+        config_records = [record[key] for record in bundle["components"].values()
+                          for key in ("submitted_config", "effective_config")]
+        rank_count = plan["trainer_world_size"]
+    else:
+        submitted = pinned(bundle["submitted_config"], toml=True)
+        config = pinned(bundle["effective_config"], toml=True)
+        for role, name in (("submitted_config", "rl.toml"), ("effective_config", "rl.effective.toml")):
+            _need(Path(bundle[role]["path"]) == prepared / name, "Prepared configuration paths differ from the native contract.")
+        _need(handoff.get("schema_version") == 1 and handoff.get("scope") == "configuration_only"
           and handoff.get("status") == "native_combined_config_validated"
+          and Path(config["output_dir"]) == Path(submitted["output_dir"]) == prepared / "run",
+          "Combined completion configuration or output differs from preparation.")
+        config_record = bundle["effective_config"]
+        config_records = [bundle[key] for key in ("submitted_config", "effective_config")]
+        rank_count = config["deployment"]["num_train_gpus"]
+    _need(Path(bundle["handoff"]["path"]) == prepared / "handoff.json"
           and handoff.get("run_dir") == bundle["run_dir"] and handoff.get("files") == bundle["files"],
           "Completion does not bind the selected native preparation.")
     for name, expected in bundle["files"].items():
@@ -107,11 +124,10 @@ def plan_completion(prepared, training_receipt_path, terminal_path=None):
     configured = completion["configured"]
     steps, ranks = configured["max_steps"], configured["trainer_ranks"]
     _need(type(steps) is int and steps > 0 and config["orchestrator"]["max_steps"] == config["trainer"]["max_steps"] == steps
-          and type(config["deployment"]["num_train_gpus"]) is int
-          and ranks == list(range(config["deployment"]["num_train_gpus"])) and bool(ranks)
+          and type(rank_count) is int
+          and ranks == list(range(rank_count)) and bool(ranks)
           and all(type(rank) is int for rank in ranks)
-          and Path(configured["parent_directory"]) == Path(parent["directory"])
-          and Path(config["output_dir"]) == Path(submitted["output_dir"]) == prepared / "run",
+          and Path(configured["parent_directory"]) == Path(parent["directory"]),
           "Completed update horizon, rank population or output differs from native configuration.")
     updates = completion["updates"]
     receipts = updates["receipts"]
@@ -141,19 +157,20 @@ def plan_completion(prepared, training_receipt_path, terminal_path=None):
         pins[str(Path(journals["directory"]) / name)] = {**entry, "sha256": "sha256:" + entry["sha256"]}
     lifecycle = pinned(completion["lifecycle"])
     observation = completion["observation"]
-    binding = {"prepared_handoff_sha256": bundle["handoff"]["sha256"],
+    if not is_component:
+        binding = {"prepared_handoff_sha256": bundle["handoff"]["sha256"],
                "submitted_config_sha256": bundle["submitted_config"]["sha256"],
                "effective_config_sha256": bundle["effective_config"]["sha256"],
                "source_content_sha256": source["content_sha256"], "parent_content_sha256": parent["content_sha256"],
                "observation_id": completion["observation_id"]}
-    _need(lifecycle.get("binding") == binding and lifecycle.get("observation") == observation
+        _need(lifecycle.get("binding") == binding and lifecycle.get("observation") == observation
           and lifecycle.get("outcome") == "awaiting_independent_completion_checks"
           and type(lifecycle.get("native_exit_code")) is int and lifecycle["native_exit_code"] == 0
           and lifecycle.get("owned_processes_stopped") is True
           and lifecycle.get("cleanup_error") is None and lifecycle.get("final_drain_error") is None,
           "Native completion lacks bound successful shutdown and collection.")
-    command = lifecycle["native_command"]
-    _need(len(command) == 5 and command[1:4] == ["-m", "prime_rl.entrypoints.rl", "@"]
+        command = lifecycle["native_command"]
+        _need(len(command) == 5 and command[1:4] == ["-m", "prime_rl.entrypoints.rl", "@"]
           and Path(command[4]) == prepared / "rl.toml", "Native supervised command selected another configuration.")
     consistency = observation.get("request_consistency", {})
     _need(observation.get("status") in {"observed_sampler_to_trainer_token_flow", "inconclusive_no_observed_trainer_reload"}
@@ -166,15 +183,18 @@ def plan_completion(prepared, training_receipt_path, terminal_path=None):
     simulation = receipt.get("simulation")
     _need(type(simulation) is bool, "Training execution must preserve its simulation scope.")
     service.require_execution(receipt, simulation=simulation, terminal=terminal)
+    if is_component:
+        from .prime_rl_component_completion import lifecycle as component_lifecycle
+        component_lifecycle(completion, prepared, pinned, receipt, terminal, read)
     marker = "prime_rl.utils.run_prepared"
     argv = receipt["argv"]
     _need(argv.count(marker) == 1 and argv[argv.index(marker) - 1] == "-m"
           and Path(argv[argv.index(marker) + 1]).resolve() == prepared
-          and {"sha256:" + bundle[key]["sha256"] for key in ("handoff", "submitted_config", "effective_config")} <= set(receipt["input_ids"]),
+          and {"sha256:" + record["sha256"] for record in [bundle["handoff"], *config_records]} <= set(receipt["input_ids"]),
           "Execution receipt does not identify the completed prepared run.")
     inference = pinned(completion["readback_config"], toml=True) if completion.get("readback_config") else None
-    return {"config": config, "config_path": Path(bundle["effective_config"]["path"]),
-            "config_pin": "sha256:" + bundle["effective_config"]["sha256"], "selected": selected,
+    return {"config": config, "config_path": Path(config_record["path"]),
+            "config_pin": "sha256:" + config_record["sha256"], "selected": selected,
             "observation_id": completion["observation_id"], "simulation": simulation, "pins": pins,
             "source_root": Path(source["checkout"]), "inference": Path(completion["readback_config"]["path"]) if inference is not None else None,
             "artifact_files": {role: completion["artifacts"][role]["files"] for role in ("checkpoint", "export")},

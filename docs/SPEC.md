@@ -521,6 +521,21 @@ statistically comparable rerun; only evidenced levels are claimed.
 T08: environment smoke/verification includes RL trainer/sampler agreement for
 each trainer/inference runtime pairing. Re-qualify material backend, container,
 precision, kernel, hardware or distributed-layout changes before RL training.
+Every confirmed numerical defect must yield a reusable regression at the
+smallest useful native boundary. Start environment revalidation with cheap
+operator probes (including causal first-query attention identity and singleton
+Q/K/V gradients), then run the applicable full-model and reload/rollout checks.
+Keep synthetic inputs, shim execution, actual GPU execution and numerical
+acceptance distinct. Provider receipts identify the files actually imported,
+not just package labels; retain build/source/compiler identity where available.
+Never widen a tolerance to accept an environment upgrade. CI may report stale
+or missing GPU coverage, but CPU contracts and declared version matches cannot
+renew numerical qualification. Native tools own these probes; Hub retains
+their scoped results and makes required revalidation visible to users.
+The same suite supports a one-time preflight before a serious RL campaign:
+reuse compatible evidence explicitly, run cheap live checks, and require
+model-level scoring, reload and rollout coverage for the intended deployment.
+Do not treat single-node validation as qualification of a new scaled layout.
 The check compares the same checkpoint and token sequences through both actual
 runtime paths. Exact contracts cover model and
 weight version, tokenizer/template, input/output token IDs, positions, masks and
@@ -1125,8 +1140,10 @@ Operational bindings are operator-supplied, reuse `Site`, and provide pinned
 runtime files, complete source inventories, and per-stage `argv_prefix`,
 `resources` and `timeout_seconds` (with `native_timeout_seconds` for `training`,
 `readback` and `evaluation`, allowing `training` to coexist with postrun stages
-in one profile). The only prefix substitution is `{stage_directory}`; shell text
-and native scientific selectors are rejected. Native evaluation choices stay a
+in one profile). Prefixes support `{stage_directory}` and training-only
+`{task_directory}`. The latter belongs inside the runtime adapter's inner prefix;
+the common stage and native prepared directory remain unchanged. Shell text and
+native scientific selectors are rejected. Native evaluation choices stay a
 separate JSON argv list, with `--source`, `--candidate`, `--round-id`,
 `--subset-items` and `--seed` exactly once. Model/output/timeout arguments are
 derived. Relative source paths resolve from the evaluation-options file.
@@ -1220,7 +1237,32 @@ substitutions only and is distinct from Hub's operator runtime profile.
 explicitly bounded to one fresh managed single-node full-model trainer with
 finite authored `max_steps`, filesystem `request_drain`, full DCP checkpoint and
 safetensors HF export; multi-node RL, resume, LoRA and NCCL broadcast are
-unsupported by this route.
+unsupported by this schema-1 route.
+
+An executable native schema-2 component preparation extends the same Hub command
+to its explicit layout: one Slurm task per node, trainer tasks followed by one
+policy/orchestrator task, and contiguous trainer ranks fixed by the native plan.
+The native producer owns standalone trainer, orchestrator, inference and deployment
+configs, their submitted/effective snapshots, pinned parent and lifecycle.
+Hub requires an existing observed multi-node Slurm allocation and the pinned
+runtime adapter. Resolved node/GPU resources must match the plan before claiming
+`PREP`; site defaults remain separate from authored stage resources.
+`site.environment.PRIME_RL_TRAINER_RDZV_PORT` must explicitly select an ASCII
+decimal port in 1024–65535. The adapter preserves its authored string, forwards
+it through clean containers and rejects replacement across the runtime boundary.
+
+Schema-2 worker proofs live at
+`PREP/execution/training/tasks/<task>/runtime/{launch,runtime,exit}.json`, with one
+`runtime-verification.json` per task and fresh task-local home/cache/tmp paths.
+Acceptance and postrun require exactly the declared task/proof population and
+join integer task/rank/restart identities, actual hosts, assigned device IDs and
+terminal step evidence. Native bootstrap/preflight ports must match each worker's
+runtime proof; rendezvous uses the observed task-zero scheduler node spelling.
+Real component commands must match the native module, submitted config and exact
+torchrun topology, rendezvous identity and restart policy. Synthetic CPU reader
+fixtures may retain custom component commands only with `simulation: true`;
+modelled scheduler facts do not become site or GPU evidence. Completion remains
+unassessed, with release and descendant reuse prohibited.
 
 `hub prime-rl run PREP --bindings PROFILE [--allocation JOB_ID]` consumes the
 operator-supplied profile's `training` stage (`argv_prefix`, `resources`,
@@ -1271,7 +1313,9 @@ fixes inputs and prepares a brand-new `PREP`; attempted bundles cannot be reused
 Traceability: `tests/test_prime_rl_prepared.py`, `tests/prepared_rl_fixture.py`,
 `tests/test_prime_rl_run_acceptance.py`, `tests/test_prime_rl_run_preflight.py`,
 `tests/test_prime_rl_prepared_trial.py` and `tests/test_native_cli.py`. The
-maintained `qualification/prime_rl/postrun_trial.py` also retains fresh agent
+schema-2 extension is covered by `tests/test_prime_rl_component_completion.py`,
+`tests/test_prime_rl_component_run.py` and `tests/test_prime_rl_runtime_tasks.py`.
+The maintained `qualification/prime_rl/postrun_trial.py` also retains fresh agent
 selection and recovery evidence. This route also has [bounded FP32/2048 TensorWave training-to-postrun evidence](reviews/connected-sft-rl-postrun-20261220.json).
 Qualification remains unassessed; BF16/64K RL and LUMI RL remain unqualified.
 

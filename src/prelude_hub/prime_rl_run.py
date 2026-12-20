@@ -24,7 +24,12 @@ def run_prepared(prepared, *, bindings, allocation=None):
 def _run(prepared, bindings, allocation):
     service._progress("[prime-rl run] checking preparation")
     handoff, handoff_pin = entry._json(prepared / "handoff.json")
-    entry._need(handoff.get("schema_version") == 1 and handoff.get("status") == "native_combined_config_validated"
+    component_plan = None
+    if type(handoff.get("schema_version")) is int and handoff["schema_version"] == 2:
+        from .prime_rl_component_completion import preparation
+        component_plan = preparation(handoff, prepared)
+    else:
+        entry._need(handoff.get("schema_version") == 1 and handoff.get("status") == "native_combined_config_validated"
                 and handoff.get("scope") == "configuration_only" and handoff.get("run_dir") == str(prepared / "run")
                 and "parent.json" in handoff.get("files", {}),
                 "Prepare a fresh native run with its explicit parent pinned before launch.", prepared)
@@ -83,12 +88,22 @@ def _run(prepared, bindings, allocation):
                   input_ids=tuple(sorted({p["sha256"] for p in pins.values()} | {digest(roots)})), simulation=simulation,
                   log_directory=directory / "logs" if allocation is not None else None)
     _, resources = _bound(replace(job, cwd=site.work_root), site)
+    if component_plan is not None:
+        entry._need(resources.get("nodes", 1) == component_plan["nodes"]
+                    and resources["gpus"] == component_plan["gpus_per_node"],
+                    "Execution resources differ from the native component layout; correct the site binding before launch.")
+        entry._need(site.scheduler == "slurm" and runtime is not None,
+                    "Native component runs require the observed multi-node Slurm runtime.")
+        from .prime_rl_postrun_runtime import component_rendezvous
+        component_rendezvous(site.environment, prefix[boundary + 1:])
+        job = replace(job, resources=resources)
     entry._need(site.scheduler == "slurm" or not (resources["gpus"] or site.modules or site.container),
                 "Local and shim profiles require CPU resources without modules or containers.")
     if interpreter is not None:
-        from .prime_rl_postrun_runtime import _runtime_files
-        _runtime_files(list(prefix[prefix.index("--") + 1:]), interpreter, {"pins": pins, "source_roots": roots},
-                       directory, worker_launcher=launcher)
+        from .prime_rl_postrun_runtime import preflight_prefix
+        preflight_prefix(list(prefix[prefix.index("--") + 1:]), "training", interpreter,
+                         {"pins": pins, "source_roots": roots}, directory, resources,
+                         worker_launcher=launcher)
     entry._verify(pins, roots)
     backend = (SlurmAllocationBackend(site, allocation, controller_environment=profile["controller_environment"])
                if allocation is not None else SlurmShimBackend(site) if site.scheduler == "slurm-shim" else LocalBackend(site))
@@ -104,6 +119,8 @@ def _run(prepared, bindings, allocation):
                 "attempt": str(prepared), "pins": pins, "source_roots": roots, "allocation": allocation,
                 "bindings": profile, "native_source_root": str(source), "owner_roots": owner_roots,
                 "worker_launchers": {"training": launcher}}
+    if component_plan is not None:
+        manifest["resolved_resources"] = resources
     try:
         entry._save(prepared / "inputs.json", manifest)
         manifest_pin = file_entry(prepared / "inputs.json")

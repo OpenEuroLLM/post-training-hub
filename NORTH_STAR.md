@@ -196,6 +196,10 @@ A new container, dependency, driver or kernel build does not inherit an old
 numerical pass merely because its configuration has the same name. Keep this
 routine for users; the Hub summarizes coverage and evidence while native tools
 own the calculations.
+Use the same checks as a preflight before serious RL at scale, with a concise
+result showing passed checks, missing coverage and required reruns. Reuse prior
+qualification only within its explicit model/runtime/deployment scope; an
+operator pass alone cannot qualify a larger or different training layout.
 
 Code tests alone are not completion. Maintain 100% first-party Python statement
 and branch coverage with contract traceability in
