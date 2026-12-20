@@ -13,14 +13,61 @@ uv run python -m prime_rl.utils.prepare_rl \
 
 ## Separate inputs and boundaries
 
-- **Recipe (`--config`)**: Native Prime-RL `RLConfig` with all scientific settings.
-- **Site preset (`--site`)**: Machine/cluster settings only (deployment,
-  server/parallelism, endpoints, and per-role environment variables). Scientific
-  fields are rejected, and site values cannot overwrite authored recipe values.
+Keep three concerns clear while using the existing native files:
+
+| Concern | Owns |
+| --- | --- |
+| Native recipe | Exact model/data ancestry, objective and judge policy, batch, context, precision, sampling and schedule. |
+| Deployment profile | One trainer job, policy/judge serving instances and their ownership; an explicitly selected native parallel layout and consistency contract. |
+| Site binding | Hosts and GPU placement, CPU/host-RAM reservations, runtime images/overlays, paths, endpoints and execution budgets. |
+
+These are ownership boundaries, not three new schemas. Native Prime-RL remains
+independently usable; Hub consumes its preparation and completion contracts.
+Today the inputs map to these concerns as follows:
+
+- **Recipe (`--config`)**: Native Prime-RL `RLConfig`.
+- **Site preset (`--site`)**: Allowed native deployment, server/parallelism,
+  endpoint and environment fields. It currently combines logical layout and
+  site details; values cannot overwrite authored recipe fields.
 - **Bindings (`--bindings`)**: JSON map replacing complete `${NAME}` string/path
-  values only. Keep numbers and booleans in TOML.
+  values only. Keep numbers and booleans in TOML. The Hub operator runtime profile
+  is a separate execution input; see [running native Prime-RL](../../docs/PRIME_RL_POSTRUN.md).
 - **No silent overrides**: Native auto-setup that would change an explicit field
   (such as transport or inference DP choices) raises an error.
+
+Select numerical layouts explicitly in native fields and inspect
+`rl.effective.toml`: TP/DP/CP, FSDP sharding, offload and runtime changes can affect
+numerics even when a preset contains them. Show and qualify changed effective
+settings; available GPUs must not silently choose a different layout.
+
+## Choosing a deployment
+
+One **trainer job** may contain many ranks updating one policy. One **serving
+instance** may use several TP-sharded GPUs; service replicas, native DP, API
+frontends and GPU counts are distinct. Native validators own their relationships.
+
+- **Single-node validation:** choose an explicit bounded validation recipe and
+  colocate its roles when supported and measured to fit.
+- **Minimal deployment:** one trainer job, one policy service and a judge service
+  when the objective requires it. Their GPU and host-memory needs determine
+  whether they share a node or need separate hosts.
+- **Larger deployment:** select a supported native layout with more trainer ranks
+  or serving instances, then bind it to available hardware. Preserve and review
+  the numerical, routing and policy-version changes.
+
+Memory estimates guide placement; configuration validation does not prove fit.
+Less accelerator memory or host RAM never silently reduces context/batch, changes
+dtype, adds offload or removes a required judge. Such changes need an explicit
+native experiment and appropriate qualification. Judge identity, rubric and
+failure behavior belong to the recipe; placement cannot replace them.
+
+**Current managed support:** the prepared-run route is single-node with one
+policy service, DP1/one API and filesystem `request_drain`. It rejects managed
+`rm_inference`; separate-host roles, multi-node completion and replicated policy
+serving remain unsupported here. Native components expose broader building
+blocks, but their lifecycle, scoring/reload and completion evidence must be
+implemented and qualified in the native owner before those deployments are
+offered through Hub. See [RL-17](../../docs/UPSTREAM_GAPS.md).
 
 ## Outputs and handoff
 

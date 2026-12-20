@@ -38,6 +38,23 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **LUMI FP32 trainer/sampler parity (`e17d962`):** independent archive,
+  collector/checker and raw score-array review passes fixed A, reloaded SFT B and
+  B rollouts on one MI250X node (four trainer GCDs and one sampler GCD). Maximum
+  absolute log-probability differences are 0.0000629, 0.0001030 and 0.0002913,
+  respectively; 96 sampler score positions change after reload. The
+  [scoped ledger](reviews/lumi-prime-fp32-parity-20261220.json) retains the exact
+  runtime and original tolerances, including their historical BF16 wording and
+  unverified preregistration. Configured context is 2048; observed sequences are
+  1101–1125 tokens. This clears the bound connected-preparation prerequisite,
+  not ordinary RL, BF16/64K, resident evaluation or multi-node qualification.
+- **Deployment design:** the [Opus/Neon-reviewed direction](reviews/deployment-architecture-20261220.json)
+  separates native recipe, explicit native deployment profile and site binding
+  without adding a Hub training language. One trainer job differs from serving
+  replicas; hardware adaptation remains explicit and qualified. The current
+  prepared route is single-node; [RL-17](UPSTREAM_GAPS.md) inventories native
+  capabilities needed for separated roles and multi-node completion.
+
 The [upstream action plan](UPSTREAM_PLAN.md) groups correction work by native
 owner, distinguishes integration bugs from capability and numerical gaps, and
 links the 44-patch/one-workaround retirement inventory. No upstream submissions

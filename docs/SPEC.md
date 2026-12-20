@@ -121,6 +121,21 @@ There is no new executable composition schema or campaign-level override layer.
 Native components and artifact contracts remain the integration boundary, as in
 the small services/adapters approach of *Architecture Patterns with Python*.
 
+Keep three concerns separate: the portable native recipe owns science and exact
+inputs; a small deployment profile selects native roles and an explicit numerical
+layout; site bindings provide hardware placement, runtime, paths and resource
+budgets. Reuse native fields and flat presets, without a generic Hub training or
+deployment language. One trainer job may span many ranks; a serving replica may
+span several GPUs, and neither implies native DP or API counts. Native validators
+own those relationships. Single-node validation uses explicitly bounded science;
+a minimal deployment with a trainer, policy service and required judge needs
+native lifecycle support, as do larger layouts. Accelerator memory and host RAM
+constrain placement, not the recipe: never silently change context, batch, dtype,
+offload, judge or parallelism to fit. Retain and qualify material effective-layout
+and runtime changes; config checks alone prove neither memory fit nor numerics.
+The current prepared-run route does not support separate-host roles, multi-node
+completion or a managed judge.
+
 Prime-RL's optional combined preparer uses native `RLConfig` with a separate
 native site preset and complete-string path bindings. It does not introduce a
 hub training schema or scheduler controller. Site fields cannot replace authored

@@ -1,0 +1,21 @@
+{
+  "id": "RL-17",
+  "classification": "missing_capabilities",
+  "owner": "Prime-RL native configuration, launch and completion integration",
+  "native_commit": "e17d962d3cbc5c0ddb789415fb3b93dae160540c",
+  "native_tree": "613429910d0abc5532ad57c0b06b8772a29c69dc",
+  "integration_pin": "integrations/prime-rl/PREPARED_RUN_PIN.json",
+  "status": "unqualified_multi_node_candidate",
+  "claims": [
+    {"finding": "Prepared-run completion supports one allocated node and one managed inference service.", "file": "src/prime_rl/utils/run_prepared.py", "lines": [164, 168]},
+    {"finding": "Combined multi-node deployment derives inference DP/API counts from GPUs per node and TP, conflicting with the opt-in DP1 route at TP1 on a full eight-GPU node.", "file": "packages/prime-rl-configs/src/prime_rl/configs/rl.py", "lines": [625, 632, 638]},
+    {"finding": "Request-drain requires one API, DP1 and one single-node inference service.", "file": "packages/prime-rl-configs/src/prime_rl/configs/inference.py", "lines": [598, 603, 606]},
+    {"finding": "Preserved HF operations independently require DP1.", "file": "src/prime_rl/inference/hf_transformers_ops.py", "lines": [219]},
+    {"finding": "Multi-node placement has no judge-node field; reward-model auto-setup returns outside single-node mode.", "file": "packages/prime-rl-configs/src/prime_rl/configs/rl.py", "lines": [155, 660, 662]},
+    {"finding": "Native preparation already supports independently launched trainer/orchestrator components without starting them.", "file": "packages/prime-rl-configs/src/prime_rl/utils/prepare_components.py", "lines": [55, 116]},
+    {"finding": "Current numerical capture launches locally and records one-node runtime layout.", "file": "src/prime_rl/utils/parity_smoke.py", "lines": [164, 252]}
+  ],
+  "practical_path": "Separately prepared native trainer and orchestrator; two-node torchrun trainer; standalone TP1/DP1 policy service; optional separately configured frozen judge endpoint. Site launch/supervision and native completion integration remain explicit.",
+  "required_evidence": ["Cross-node collectives and device/rank identity", "Distributed fixed-input numerical comparison", "Bounded optimizer update and policy reload", "Request-drain terminal closure and owned failure cleanup", "Checkpoint/export audit and native recovery", "Chosen real-data and judge science validation"],
+  "scope_limit": "Source and local configuration evidence only; no multi-node GPU qualification or general upstream defect claim. Hub consumes native receipts rather than defining training semantics."
+}

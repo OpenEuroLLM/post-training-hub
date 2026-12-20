@@ -173,6 +173,28 @@ remains unassessed; the earlier `2198155` diagnostic result retains its separate
 layout and scope. Keep explicit parent and
 attempt selection and the [current evidence contract](../integrations/prime-rl/POSTRUN.md#public-assembly-contract).
 
+RL-17: the [pinned native `e17d962`](../integrations/prime-rl/PREPARED_RUN_PIN.json)
+has multi-node trainer/Slurm components, but the prepared-run completion route
+remains single-node (`src/prime_rl/utils/run_prepared.py:164`). Combined deployment
+fills inference DP from GPUs/TP (`packages/prime-rl-configs/src/prime_rl/configs/rl.py:625`);
+TP1 on an eight-GPU inference node conflicts with the opt-in DP1 request-drain
+and preserved-HF route (`packages/prime-rl-configs/src/prime_rl/configs/inference.py:598`,
+`src/prime_rl/inference/hf_transformers_ops.py:219`). Reward-model auto-setup is
+also single-node (`packages/prime-rl-configs/src/prime_rl/configs/rl.py:660`); the multi-node schema has no judge-node
+field. These are missing capabilities for this integration, not general native
+bug claims. Prime-RL owns any completion/placement extension. Separately prepared
+native trainer/orchestrator configs plus standalone policy and optional judge
+services provide a practical candidate path. Local configuration checks do not
+qualify it: require cross-node collectives, distributed fixed-input numerics,
+bounded update/reload/closure, checkpoint/export audit and recovery evidence
+before realistic training. Keep scientific settings explicit and let Hub consume
+native receipts; do not add a second training language.
+Native preparation already rejects rewritten authored fields; the remaining
+work concerns supported defaults, explicit layouts and launch/completion
+capabilities, not silently accepting conflicting authored DP settings.
+Source references and required qualification are retained in the
+[multi-node capability inventory](reviews/prime-multinode-capabilities-20261220.json).
+
 ## Environment qualification
 
 | ID | Evidence and effect | Owner / integration action | Status |

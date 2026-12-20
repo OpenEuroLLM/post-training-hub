@@ -47,6 +47,14 @@ cross the same boundary and emit the same evidence as real adapters with
 `simulation: true` permanently visible; never turn unknown into success or
 simulated lineage into real evidence.
 
+Keep the recipe, native deployment profile and site binding distinct without
+adding another training language. A trainer is one distributed job; serving
+replicas and GPU counts have native meanings. Offer a few explicit layouts for
+single-node validation, separated roles and later scale, with hardware-specific
+parallelism visible and qualified. A smaller validation recipe is a deliberate
+experiment; placement never silently changes science to fit memory. Show users
+one concise resolved plan, and leave unsupported layouts visibly unsupported.
+
 ## Active training, RL, and framework direction
 
 Deliver working end-to-end SFT and RL pipelines—real-data preparation, native

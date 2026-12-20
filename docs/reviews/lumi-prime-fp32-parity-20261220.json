@@ -1,0 +1,214 @@
+{
+  "checker_hub_commit": "a494e9eef7a6ef05eb9e47ca4466228175e392b8",
+  "date": "2026-12-20",
+  "decision": "Accept the narrow LUMI FP32 parity prerequisite for subsequent explicitly bound connected preparation. Training, post-update readback, evaluator execution, BF16/64K and general runtime/quality/release qualification remain separate.",
+  "execution": {
+    "exit_signal": 0,
+    "exit_status": 0,
+    "native_process_returncodes": {
+      "fixed_trainer": 0,
+      "reloaded_trainer": 0,
+      "rollout_trainer": 0,
+      "sampler": 0
+    },
+    "outer_returncode": 0,
+    "step": "24638082.9",
+    "terminal_state": "COMPLETED"
+  },
+  "hardware": {
+    "allocated_gpu_devices": 8,
+    "device": "AMD Instinct MI250X",
+    "node_count": 1,
+    "sampler_devices": 1,
+    "site": "LUMI",
+    "trainer_devices": 4
+  },
+  "independent_verification": {
+    "archive": {
+      "bytes": 1449626566,
+      "name": "parity-runtime01-evidence.tar.gz",
+      "sha256": "d2486961ce09572ad78e975b500479b6b1fa19cbb50ba28acecdac3a62828cbb"
+    },
+    "checker_report_exactly_reproduced": true,
+    "collector_all_files_byte_identical": true,
+    "exact_archive_payload_and_manifest_match": true,
+    "exact_retained_manifest_files": 365,
+    "hidden_counts": {
+      "fixed/sampler": 4,
+      "fixed/trainer": 4,
+      "reloaded/sampler": 4,
+      "reloaded/trainer": 4,
+      "rollout/sampler": 128,
+      "rollout/trainer": 4
+    },
+    "hidden_observer_attachments_checked": 15,
+    "hidden_tensor_payloads_rehashed": 148,
+    "hidden_vector_numerical_comparison": false,
+    "independent_score_array_recomputation": true,
+    "native_request_runtime_and_asset_observation_joins": true,
+    "parity_report": {
+      "bytes": 171492,
+      "sha256": "483a7beefa6208345cca44f8b08b67045cb784e13838ec5e9411155ca8734e0b"
+    },
+    "reviewer_audit": {
+      "bytes": 12260,
+      "sha256": "d8d0ec63c6d6460da0fd435fd5e71b060ec9b5b9f3c28f9ad26a0e20b2576f22"
+    },
+    "root_binding_audit_all_retained_evidence_pins_rechecked": true,
+    "runtime_evidence": {
+      "bytes": 35808,
+      "sha256": "d4fef558cdcae2b474ede574e82c6585e8d0d4f69a0c5f5e73ded84e01107c52"
+    }
+  },
+  "inherited_tolerances": {
+    "logprob_floor": -100,
+    "max_abs_delta": 0.2,
+    "mean_abs_delta": 0.02,
+    "mean_k3_fp64": 0.002,
+    "min_cases": 4,
+    "min_tokens_per_case": 16,
+    "original_rationale_retained": true,
+    "p99_abs_delta": 0.1,
+    "preregistration_status_from_checker": "not_verified",
+    "rationale_scope": "Original BF16 engineering-tripwire wording, preserved verbatim; no postmeasurement widening and no FP32 calibration claim.",
+    "request_unchanged_except_bound_runtime": true
+  },
+  "kind": "independent_lumi_prime_fp32_parity_review",
+  "limitations": [
+    "Original inherited tolerance numbers and rationale unchanged; rationale says BF16 and preregistration remains not_verified, not an FP32-calibrated guarantee.",
+    "Selected FP32/2048 four-case probes only; no BF16/64K/general cross-runtime qualification.",
+    "Zero-learning-rate native optimizer boundaries are not ordinary RL training or post-update export readback.",
+    "Remote full checkpoint payloads and resident weights are not independently reread/attested by this local audit.",
+    "Hidden payload hashes/provenance verified; no hidden-vector numerical comparison or executed-kernel proof.",
+    "Scheduler launcher and raw accounting time zones must be kept explicit; wall time is not a performance benchmark."
+  ],
+  "native": {
+    "commit": "e17d962d3cbc5c0ddb789415fb3b93dae160540c",
+    "runtime_reported_source_files_checked": 2339,
+    "tree": "613429910d0abc5532ad57c0b06b8772a29c69dc"
+  },
+  "protocol": {
+    "checkpoint_lineage": "A: released Prelude facb28d. B: retained release-continuation SFT step-4 export. Tokenizer: A.",
+    "configured_context": 2048,
+    "observed_sequence_lengths": {
+      "fixed_and_reloaded": {
+        "code": 1101,
+        "english": 1123,
+        "finnish": 1103,
+        "math": 1110
+      },
+      "rollout": {
+        "code": 1111,
+        "english": 1125,
+        "finnish": 1111,
+        "math": 1104
+      }
+    },
+    "resident_weights_attested": false,
+    "rollout_tokens_per_case": 32,
+    "sampler_attention": "TRITON_ATTN",
+    "sampler_chunked_prefill": false,
+    "sampler_dp": 1,
+    "sampler_dtype": "float32",
+    "sampler_prefix_caching": false,
+    "sampler_preserve_hf_qwen3_ops": true,
+    "sampler_tp": 1,
+    "seed": 42,
+    "trainer_attention": "eager",
+    "trainer_compute_dtype": "float32",
+    "trainer_learning_rate": 0,
+    "trainer_model_impl": "hf",
+    "trainer_optimization_dtype": "float32",
+    "trainer_reduce_dtype": "float32"
+  },
+  "reload": {
+    "changed_sampler_score_tokens": 96,
+    "compared_score_tokens": 114,
+    "fresh_load_receipts": true,
+    "sampler_process_and_worker_continuity_checked": true,
+    "worker_generations": [
+      1,
+      2,
+      3
+    ]
+  },
+  "results": {
+    "fixed": {
+      "case_token_counts": {
+        "code": 22,
+        "english": 30,
+        "finnish": 24,
+        "math": 38
+      },
+      "max_abs_delta": 6.29425048828125e-05,
+      "mean_abs_delta": 8.634047014965562e-06,
+      "mean_k3_fp64": 1.0761200395723414e-10,
+      "p99_abs_delta": 5.2928924560546875e-05,
+      "tokens": 114
+    },
+    "reloaded": {
+      "case_token_counts": {
+        "code": 22,
+        "english": 30,
+        "finnish": 24,
+        "math": 38
+      },
+      "max_abs_delta": 0.000102996826171875,
+      "mean_abs_delta": 8.988660850088325e-06,
+      "mean_k3_fp64": 1.3664994285733284e-10,
+      "p99_abs_delta": 4.673004150390625e-05,
+      "tokens": 114
+    },
+    "rollout": {
+      "case_token_counts": {
+        "code": 32,
+        "english": 32,
+        "finnish": 32,
+        "math": 32
+      },
+      "max_abs_delta": 0.0002913475036621094,
+      "mean_abs_delta": 1.3234598334577186e-05,
+      "mean_k3_fp64": 5.22048206997257e-10,
+      "p99_abs_delta": 9.083747863769531e-05,
+      "tokens": 128
+    }
+  },
+  "retained_log_warnings": [
+    "Optional deep_ep import failed because libcudart.so.12 was unavailable; selected dense non-EP path completed.",
+    "MI250X peak-FLOPS metadata unavailable; logging falls back to A100 metadata. No utilization/performance claim is made.",
+    "One leaked-semaphore resource_tracker warning during sampler shutdown; native sampler and Slurm step exited zero."
+  ],
+  "runtime_assets": {
+    "dependencies": {
+      "bytes": 7495155712,
+      "sha256": "de18698f189289126091abedd216b21fbeae1a7d5f2184e1de6bf8d5c29154ff"
+    },
+    "image": {
+      "bytes": 10311872512,
+      "sha256": "3ebb506cd91e1160744bd9a6933bd918638e6080543eec2090fca821aead0cb6"
+    },
+    "uv": {
+      "bytes": 60783384,
+      "sha256": "2856d1bf7e5bcfba7df20ae6f939340ae1f8022d2d103cada1a6da597df86e32"
+    }
+  },
+  "schema_version": 1,
+  "scope": "Four authored English/Finnish/math/code probes on the exact retained LUMI FP32 trainer/sampler runtime: fixed checkpoint A, reload checkpoint B, then B rollouts. Not ordinary RL training.",
+  "simulation": false,
+  "status": "accepted_scoped_fp32_parity",
+  "versions": {
+    "datasets": "4.6.1",
+    "fasttext-predict": "0.9.2.4",
+    "flash_attn": "2.8.3.post1",
+    "nltk": "3.9.4",
+    "prime-pydantic-config": "0.4.2",
+    "pydantic": "2.13.4",
+    "renderers": "0.1.9.dev1",
+    "safetensors": "0.7.0",
+    "torch": "2.11.0+rocm7.2",
+    "transformers": "5.6.2",
+    "triton": "3.6.0",
+    "verifiers": "0.2.2.dev6",
+    "vllm": "0.26.1.dev0+g568afb3a1.d20260916.rocm702"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "kind": "native_deployment_architecture_review",
+  "date": "2026-12-20",
+  "status": "accepted_design_documented",
+  "scope": "Documentation of architecture direction and current native limits; no interface implementation, GPU execution, memory-fit or numerical qualification.",
+  "hub_base_commit": "a494e9eef7a6ef05eb9e47ca4466228175e392b8",
+  "native_commit": "e17d962d3cbc5c0ddb789415fb3b93dae160540c",
+  "reviews": [
+    {
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "completion": "end_turn",
+      "response_sha256": "9b2459bd96b1f8a8ca29bad7ec94c30fbc1d8e61a588bfbe5aea7beaa00bd2cb",
+      "review_sha256": "3be7749fcdee2baa124529c6fcbf1ba32619e4a63a206d786e2dd602c39cf8b9",
+      "decision_sha256": "76fdef4063eefd19ea14e1ea3150839e8d12ff6646727981f7a6965a079d7ed3",
+      "review_scope": "Native and Hub source architecture review; accepted with recorded refinements",
+      "receipt_sha256": "970c831ee4dfc66ebb3f3d0d06159e2518b297f2dee295f9c27323a2f701352e"
+    },
+    {
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "completion": "stop",
+      "response_sha256": "4032b378b0bc63fbd7b666b3838f383cc0c3ae6152df0844aea1e6a0913794d9",
+      "review_sha256": "c6cc77538b1cdb8bc5e88ece0a2fe4ee3d1abbd4ace1183ccc789aefc648f09d",
+      "decision_sha256": "713f505327d0383833da09af3fc2164d44cee469511a225f96b68217031da4f2",
+      "review_scope": "Seven-source ergonomics review; accepted with recorded corrections",
+      "receipt_sha256": "28cc70b1ef694c3da93daedfcae7541584d2fdd4c382a80bb5580cb32263c842"
+    }
+  ],
+  "adopted": [
+    "Three conceptual concerns: native science, explicit native role/numerical layout, and physical site/runtime bindings; no requirement for three new files or schemas.",
+    "One trainer job updates one policy across its native ranks. Complete serving instances, native DP, API frontends and GPU counts are distinct.",
+    "Single-node validation uses an explicitly bounded recipe; minimal deployment includes a judge only when the objective requires it; larger layouts require native support.",
+    "Native parallelism and material runtime changes stay explicit, pinned and visible in effective configuration; additional hardware cannot silently select them.",
+    "Accelerator memory and host RAM constrain placement. Configuration support and estimates do not establish memory fit or numerics.",
+    "Current managed run_prepared remains one-node, one-policy-service, DP1/one-API request_drain and rejects managed rm_inference. Separate-host roles, managed judge completion and replicated policy service require native extensions."
+  ],
+  "refinements": [
+    "Accept reviewed native execution presets for numerical choices; ownership is not determined solely by a filename.",
+    "Do not introduce generic trainer TP fields, universal DP*TP*CP*EP GPU formulas, hypothetical profile flags, a role registry or a Hub training DSL.",
+    "Keep actual dtype labels separate; optimizer/reduction dtype does not establish trainer compute or sampler dtype.",
+    "Changing judge ownership changes lifecycle/evidence contracts; selecting or removing a judge changes science when the objective requires it.",
+    "Reuse existing operator runtime and per-run asset files when their ownership differs; forcing all site facts into one file is unnecessary."
+  ],
+  "documentation": {
+    "integrations/prime-rl/COMBINED_PREPARATION.md": {
+      "sha256": "13c82f5dc92865af93213cd8127a8040dac8450f62bb4a5e714eef3a221c6df0",
+      "bytes": 5655
+    },
+    "docs/SPEC.md": {
+      "sha256": "a73a8b8b7aed8b4be046a1ab6fb8f93852d51719fa312b9c9e84ca458c8f9946",
+      "bytes": 92712
+    }
+  },
+  "validation": [
+    "All relative file links in both edited Markdown files resolve",
+    "Both actual model responses match retained receipt hashes and completed high-effort identities",
+    "Five native sources remain identical to the accepted Opus review source pins",
+    "git diff --check passed for both assigned documentation files"
+  ],
+  "limits": [
+    "Review models were reused rather than rerun; they reviewed the source design, not this final prose patch.",
+    "Documentation-only checks; no new code, runtime or full CPU qualification claim.",
+    "No site work, publication or commit was performed by this documentation agent."
+  ]
+}
