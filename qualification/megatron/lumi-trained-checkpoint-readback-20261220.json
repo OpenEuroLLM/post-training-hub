@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "kind": "lumi_trained_checkpoint_readback",
+  "status": "passed",
+  "simulation": false,
+  "attempt": "readback-native-32-02",
+  "training_attempt": "control-native-32-01",
+  "trained_iteration": 32,
+  "result": {
+    "successful_fresh_exports": 2,
+    "exact_matching_tensors": 399,
+    "changed_tensors_from_parent": 354,
+    "unchanged_tensors_from_parent": 45,
+    "reported_parameters": 9093567488,
+    "finite_tensor_checks": 1197,
+    "physical_vocabulary_rows": 262145,
+    "full_export_config_equal": true,
+    "parent_scientific_config_differences": {},
+    "all_export_sidecars_rehashed": true
+  },
+  "runtime": {
+    "accelerator": "AMD Instinct MI250X",
+    "visible_devices": 1,
+    "torch": "2.9.1+rocm6.4",
+    "hip": "6.4.43484-123eb5128",
+    "image_sha256": "f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716",
+    "readback_dtype": "bfloat16",
+    "training_layout": {
+      "CP": 1,
+      "DP": 2,
+      "PP": 4,
+      "TP": 1
+    },
+    "training_te_mode": "lumi-bf16-wgrad"
+  },
+  "terminal": {
+    "allocation": "24638082",
+    "step": "11",
+    "state": "COMPLETED",
+    "exit_code": {
+      "status": 0,
+      "signal": 0
+    },
+    "ended_at": "2026-12-20T12:07:42+00:00",
+    "proctrack": "proctrack/cgroup"
+  },
+  "bridge_correction": {
+    "reference": "bridge-readback-known-fix-20261220.json",
+    "first_attempt_failure": "lumi-readback-failure-20261220.json",
+    "patch_sha256": "2b7256c102f88f5e628df10e91765e84714c5e176097b5758c8a29866ce290f5",
+    "corrected_checkpointing_sha256": "bb332f4a64a3d8a792f1088ecbd4d186013cf3dcd8a600d6f3d796fc4a1f641c",
+    "known_patch_replayed_locally": true,
+    "all_other_retained_readback_inputs_unchanged": true
+  },
+  "source_repositories": {
+    "bridge": {
+      "repository": "jmokoistinen/Megatron-Bridge",
+      "revision": "f6c7a064ce97964c8874fdf646b83ca5d4823b62"
+    },
+    "megatron": {
+      "base": "6c910959b27df154d7adbba80f041bd73ed24260",
+      "repository": "NVIDIA/Megatron-LM",
+      "vendor_patch_sha256": "93979f1426ebf85e8183de2474a28e207fd72f87fc27849c08a9984c93d03c02"
+    },
+    "team_sft": {
+      "repository": "LumiOpen/model-factory-projects",
+      "revision": "74d1dcff4bd53ba33b0f2747f9c12c0e809eaf60"
+    }
+  },
+  "independent_audit": {
+    "status": "passed",
+    "retained_files_rehashed": 35,
+    "training_files_rehashed": 27,
+    "native_python_files_rehashed": {
+      "megatron": 934,
+      "bridge": 1011
+    },
+    "synthetic_negative_controls": 15,
+    "local_full_tensor_replay": false,
+    "audit_receipt": {
+      "sha256": "41b0c6d815b298dfea1120517a9db7773048df6374a42110784cc83557a03b3f",
+      "bytes": 2265
+    },
+    "audit_script": {
+      "sha256": "8b518638120535112f0577f8652d88a3569764044a72c90347fd77c900d05d38",
+      "bytes": 23016
+    },
+    "negative_controls": {
+      "sha256": "ecdad5cbcb904dc700326b3904d0db4a93620ef42aa2d59951225ad9ecc245e2",
+      "bytes": 2012
+    },
+    "training_audit": {
+      "sha256": "cead4c55927ffe20aac846effe1f2bf16944e0f21598e31457291b59e82e24bb",
+      "bytes": 19327
+    }
+  },
+  "evidence": {
+    "probe/result.json": {
+      "sha256": "3d06ad2134e1509b087cb110494c32bdb31cfdd549216c0b24b23c771109648f",
+      "bytes": 1359130
+    },
+    "request.json": {
+      "sha256": "af94feec6a8b4cc7e81290ada87fb1120161c9656e9589bf5f46a5c21d85934f",
+      "bytes": 4144
+    },
+    "execution-receipt.json": {
+      "sha256": "7095ef2b8904d2649ccbe20e4414fe08893a8a1918b59b3bb414b72803637a7a",
+      "bytes": 5551
+    },
+    "worker-exit.json": {
+      "sha256": "e0c703ae7d363347327a6c18fd9583d2f2cabb608f8f100c3d126657e62634c1",
+      "bytes": 7536
+    },
+    "terminal.json": {
+      "sha256": "110b3e570969d26abccfb77ba895be3890e55b077ec6d9cd489bf9992c769ebe",
+      "bytes": 386
+    },
+    "manifest.json": {
+      "sha256": "918b98387ab4600190f80ab6348e6b58ca0b7e628240b90cbd23d04b05247362",
+      "bytes": 5112
+    }
+  },
+  "collection": {
+    "sha256": "31897516fc8678838f096068cdd0d66bd27c2a0cf327ae23930a34195406658b",
+    "bytes": 13892532,
+    "files": 35,
+    "verified_files": 35,
+    "full_model_downloaded": false
+  },
+  "qualification": {
+    "native_serialized_checkpoint_readback_passed": true,
+    "complete_native_checkpoint_key_consumption": false,
+    "numerical_forward_parity": false,
+    "mapped_gradient_parity": false,
+    "optimizer_rng_resume": false,
+    "model_quality": false,
+    "full_scale_performance_ranking": false,
+    "release": false
+  },
+  "scope": "Two native GPU reload/exports followed by on-site CPU comparisons establish repeatable serialized HF weight readback for the retained iteration-32 checkpoint. Local review rehashes source and retained artifacts and checks consistency of reported tensor identities; full model tensor bytes were not downloaded or replayed locally.",
+  "limits": [
+    "Fresh child processes are supported by explicit invocations and the pinned subprocess harness; independent child PID telemetry is absent.",
+    "Container and native checkpoint payload hashes are reported and cross-bound; their full bytes are not present in the local packet.",
+    "Step terminal closure does not establish parent allocation release."
+  ]
+}

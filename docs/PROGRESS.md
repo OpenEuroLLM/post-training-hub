@@ -13,7 +13,9 @@ Jonathan also requested a four-node, 48-hour `standard-g` development allocation
 for longer training, inference and optional judge work. Job `24638853` was
 submitted on 20 December; its last retained observation was pending for priority.
 Keep placement in site bindings, refresh live state before use, and release the
-temporary `dev-g` allocation after its current work.
+temporary `dev-g` allocation after its current work. It was released after all
+numbered steps finished on 20 December; the four-node request remains pending
+in the latest observation.
 The direct weight-gradient results from cancelled allocation `24608588` have now
 been collected and independently audited. Resumed step `24638082.0` passes the
 [actual native TE matrix](../qualification/megatron/lumi-native-wgrad-matrix-20261220.json):
@@ -29,7 +31,15 @@ steady-state throughput and 64K comparison remain unqualified.
 The [first trained-checkpoint readback](../qualification/megatron/lumi-readback-failure-20261220.json)
 failed at Bridge's optional ModelOpt import before exporting weights. The request
 selected the original source rather than its [previously corrected copy](../qualification/megatron/bridge-readback-known-fix-20261220.json);
-both the failure and checkpoint are retained for a fresh attempt.
+both the failure and checkpoint remain retained. The fresh corrected-source
+[readback passes independent review](../qualification/megatron/lumi-trained-checkpoint-readback-20261220.json):
+two iteration-32 exports match on all 399 tensors, with 354 changed from the
+parent and all 1,197 finiteness records passing. This establishes repeatable
+serialized HF weight readback, not forward/gradient parity or optimizer/RNG resume.
+The bound Prime-RL [evaluator imports and native preparation](reviews/lumi-evaluator-preparation-20261220.json)
+also pass: all 20 requested imports and frozen source inventories agree, and
+fresh native preparation preserves the seven-update FP32/2048 recipe and exact
+SFT parent. Connected LUMI training and resident evaluation remain pending.
 The [fallback evidence auditor](reviews/lumi-wgrad-audit-implementation-20261220.json)
 has scoped CPU and Opus review; this is not a new whole-Hub qualification. Earlier
 cancelled allocation `24590510` remains an incomplete historical trial. The

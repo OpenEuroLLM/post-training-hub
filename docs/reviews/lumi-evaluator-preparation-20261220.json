@@ -1,0 +1,302 @@
+{
+  "allocation_state": {
+    "independently_refreshed_by_reviewer": false,
+    "root_reported_at_review": "Development allocation released after numbered steps completed; standard allocation pending. No training launch reported.",
+    "scope": "Coordination state only, not qualification evidence."
+  },
+  "cpu_probe": {
+    "all_requested_imports_passed": true,
+    "gpu_selectors_empty": true,
+    "module_pins": {
+      "accelerate": {
+        "bytes": 1555,
+        "origin_role": "existing_prime_dependencies",
+        "relative_module_file": "accelerate/__init__.py",
+        "sha256": "sha256:79eabeeaf005b8b0f98dc833610e8c073f33e9653f3630c4ed22c30808052d27"
+      },
+      "datasets": {
+        "bytes": 1630,
+        "origin_role": "existing_prime_dependencies",
+        "relative_module_file": "datasets/__init__.py",
+        "sha256": "sha256:5a256c87afc171094900e3698e90002c7dd25f9c57acfc948dbee80bd7fcb174"
+      },
+      "evaluate": {
+        "bytes": 1754,
+        "origin_role": "existing_prime_dependencies",
+        "relative_module_file": "evaluate/__init__.py",
+        "sha256": "sha256:47d1df53b0ff1cfdf7f4e2445ee7c7ce567fcf0641110ed44189bff910bead75"
+      },
+      "huggingface_hub": {
+        "bytes": 58591,
+        "origin_role": "existing_prime_dependencies",
+        "relative_module_file": "huggingface_hub/__init__.py",
+        "sha256": "sha256:1515e1c7cab31e44790007afe6bdf1ee0c198c67c30b90e2052e00ab8a930cbd"
+      },
+      "latex2sympy2_extended": {
+        "bytes": 287,
+        "origin_role": "grader_dependencies",
+        "relative_module_file": "latex2sympy2_extended/__init__.py",
+        "sha256": "sha256:ed21e6c8903605817c5b81217f4a709b781cb6f2956d333516c20a51e845aa52"
+      },
+      "lm_eval": {
+        "bytes": 805,
+        "origin_role": "evaluator_supplement",
+        "relative_module_file": "lm_eval/__init__.py",
+        "sha256": "sha256:e09b8004f0b93ad0153b348e02b73582f5b9319a481f0efd9fb96b9e7d245a54"
+      },
+      "lm_eval._cli": {
+        "bytes": 110,
+        "origin_role": "evaluator_supplement",
+        "relative_module_file": "lm_eval/_cli/__init__.py",
+        "sha256": "sha256:22dac065cfdcffd3988460b3c327f0ce5f9bef799f3e6a912ed4446ebf2b3dae"
+      },
+      "lm_eval.models.huggingface": {
+        "bytes": 78404,
+        "origin_role": "evaluator_supplement",
+        "relative_module_file": "lm_eval/models/huggingface.py",
+        "sha256": "sha256:d039cf6cb8d4bb1f8244d9dca2eab8fe90e99d0261099fe93ee29b79219aab2f"
+      },
+      "math_verify": {
+        "bytes": 493,
+        "origin_role": "grader_dependencies",
+        "relative_module_file": "math_verify/__init__.py",
+        "sha256": "sha256:b98dfd79aa33cbb6ee36476a717aca4546b56704af6343b9eb790dca9960c706"
+      },
+      "nltk": {
+        "bytes": 6374,
+        "origin_role": "existing_prime_dependencies",
+        "relative_module_file": "nltk/__init__.py",
+        "sha256": "sha256:700c89d117eb1d014cf26c1a9926104859066cdde6f5ea3a7c924a57d9d9e9d1"
+      },
+      "oellm.posttrain_hf_runtime": {
+        "bytes": 24328,
+        "origin_role": "native_evaluator",
+        "relative_module_file": "oellm/posttrain_hf_runtime.py",
+        "sha256": "sha256:f835e1adb2d6c0a203c183589b68aba1933c29cc297a26bdba06ee06b801b70a"
+      },
+      "oellm.posttrain_resident": {
+        "bytes": 21638,
+        "origin_role": "native_evaluator",
+        "relative_module_file": "oellm/posttrain_resident.py",
+        "sha256": "sha256:72a611e4b8e3afd938521ba724ad32478951c181cdddb08a00262210ad0fb067"
+      },
+      "oellm.posttrain_retention": {
+        "bytes": 10130,
+        "origin_role": "native_evaluator",
+        "relative_module_file": "oellm/posttrain_retention.py",
+        "sha256": "sha256:294491e6053135f974f76e5737dfa4ad4526635516f43041b5378c27a5e47b35"
+      },
+      "sacrebleu": {
+        "bytes": 1772,
+        "origin_role": "evaluator_supplement",
+        "relative_module_file": "sacrebleu/__init__.py",
+        "sha256": "sha256:890c2126104e0969f3ab399cb482eb44f31630589db5949581bc0b2a3eac0a76"
+      },
+      "safetensors": {
+        "bytes": 194,
+        "origin_role": "existing_prime_dependencies",
+        "relative_module_file": "safetensors/__init__.py",
+        "sha256": "sha256:c1bcca66501582702c8c79aaaf2b922428800efa4367134609f8fc57363402dd"
+      },
+      "sympy": {
+        "bytes": 29422,
+        "origin_role": "grader_dependencies",
+        "relative_module_file": "sympy/__init__.py",
+        "sha256": "sha256:4e9476348ba105feab28d82f5bcf6cdba2e3e84de6e059bbfe7a13728c0a4ab0"
+      },
+      "tokenizers": {
+        "bytes": 2639,
+        "origin_role": "existing_prime_dependencies",
+        "relative_module_file": "tokenizers/__init__.py",
+        "sha256": "sha256:148ecb122f3fee03be9abb1fe213dd85fbc691bf2ad2b437ff531533781a6a3a"
+      },
+      "torch": {
+        "bytes": 107845,
+        "origin_role": "existing_prime_dependencies",
+        "relative_module_file": "torch/__init__.py",
+        "sha256": "sha256:0387d8b811b289287479c8bfdf4e1dac3a71b246f938d82da1331cf2dc8bf001"
+      },
+      "transformers": {
+        "bytes": 40505,
+        "origin_role": "existing_prime_dependencies",
+        "relative_module_file": "transformers/__init__.py",
+        "sha256": "sha256:4d106d555d29f14d227408481b05869be91698ba39354884d4e8b5d76b3d74f5"
+      },
+      "yaml": {
+        "bytes": 12311,
+        "origin_role": "existing_prime_dependencies",
+        "relative_module_file": "yaml/__init__.py",
+        "sha256": "sha256:b19dfcc333d6a75dfd73073901164507252f271b41d3b5f7d85510033a0547a7"
+      }
+    },
+    "native_module_origins_match_selected_root": true,
+    "offline_environment": true,
+    "package_versions": {
+      "PyYAML": "6.0.3",
+      "accelerate": "1.14.0",
+      "datasets": "4.6.1",
+      "evaluate": "0.4.6",
+      "huggingface-hub": "1.16.1",
+      "latex2sympy2-extended": "1.11.0",
+      "lm-eval": "0.4.12",
+      "math-verify": "0.9.0",
+      "nltk": "3.9.4",
+      "sacrebleu": "2.6.0",
+      "safetensors": "0.7.0",
+      "tokenizers": "0.22.2",
+      "torch": "2.11.0+rocm7.2",
+      "transformers": "5.6.2"
+    },
+    "prime_interpreter": {
+      "bytes": 8020928,
+      "resolved_path": "/usr/bin/python3.12",
+      "sha256": "sha256:e50d468e8b0adfb05733f5b87b3cff34829c4a8c1aea50c865aa8bdfe4bb150f"
+    },
+    "probe_reported_sources_unchanged": true,
+    "requested_imports": 20,
+    "scheduler_exit_code": "0:0",
+    "scheduler_state": "COMPLETED",
+    "selected_path_imports_passed": true,
+    "source_catalog_matches": {
+      "eval": true,
+      "grader_deps": true
+    }
+  },
+  "date_utc": "2026-12-20",
+  "decision": "The selected Prime runtime plus additive evaluator supplement satisfies all 20 requested CPU imports. This record does not qualify model execution, training, readback or evaluation.",
+  "descendant_reuse_allowed": false,
+  "evidence": {
+    "cpu02_collected": {
+      "bytes": 2652065,
+      "sha256": "sha256:ca4a26a3593daf55e5f9a722183efb40f72c133224d560ca0a2f55603dce36f3"
+    },
+    "native_preparation_collected": {
+      "bytes": 43038,
+      "sha256": "sha256:ab7714df155e0e3525b4e582b8e39b31921d67c46a1c674af1c7231caf62f617"
+    },
+    "native_preparation_launch": {
+      "bytes": 1322,
+      "sha256": "sha256:47d264981e505e44e07dc277748af66ec21aea92aa8484da021e94d7afc9294a"
+    },
+    "parent_asset_rehash": {
+      "bytes": 9229,
+      "sha256": "sha256:0e756487dbf84b06ae5a28e9afd891fd4373d092ce007dfa697439833084e79e"
+    },
+    "prior_cpu01_collected": {
+      "bytes": 10731,
+      "sha256": "sha256:243d880a7085e4f5751d0721b88bb4916dc2d867bd40a57313534d3337cecdb7"
+    },
+    "source_catalog": {
+      "bytes": 1125729,
+      "sha256": "sha256:c2480ed18731b444f70e393a8c8e9360c575569cd4b62cffe11e284e0c52608c"
+    },
+    "worker_host_observation": {
+      "bytes": 224,
+      "sha256": "sha256:9953d3096babfbd72210ee0e606b707d4875ece7cac89dec89302901c7fa843e"
+    }
+  },
+  "kind": "lumi_evaluator_cpu_import_and_preparation_boundary",
+  "limitations": [
+    "Evaluation/grader full before/after equality is recorded by the probe; raw full inventories for those two roots are not embedded. Loaded module pins were compared independently to the retained catalog.",
+    "Complete supplement after-inventory is embedded and was compared entry-for-entry to the local pinned manifest; before/after verification reports also match.",
+    "Host integrity verifiers ran under Python3.11 without imports; actual evaluator imports ran in Prime Python3.12.",
+    "The CPU log retains torchao optional extension-load messages and a SyntaxWarning; the 20 requested imports still passed. Optional torchao components are not qualified.",
+    "This record does not establish HF resident-weight correspondence, model scores, optimizer updates, numerical parity, release eligibility or descendant reuse.",
+    "Parity acceptance is a separate reviewed prerequisite, not inferred from these imports.",
+    "Seven collected preparation files were rehashed and cross-checked, but the native resolver was not rerun locally and parent payload bytes were not newly rehashed by this reviewer."
+  ],
+  "preparation": {
+    "collected_files_rehashed": 7,
+    "configuration": {
+      "batch_size": 32,
+      "group_size": 8,
+      "max_steps": 7,
+      "sampler_devices": 1,
+      "seed": 301,
+      "sequence_length": 2048,
+      "trainer_compute_dtype": "float32",
+      "trainer_devices": 4,
+      "trainer_optimization_dtype": "float32",
+      "trainer_reduce_dtype": "float32"
+    },
+    "handoff": {
+      "bytes": 2190,
+      "sha256": "sha256:464e01d863ba320cfd8b367b8c97a23873cecfaf68afa90112ab7950e6152847"
+    },
+    "handoff_file_pins_match": true,
+    "native_configuration_resolution_rerun_by_reviewer": false,
+    "parent": {
+      "content_digest_recomputed": true,
+      "content_sha256": "b7d51f9e72f85a3ed6f5f3efb38b5e2519d9d536f88faefed8fe9f26786df26e",
+      "file_count": 6,
+      "file_pins_match_retained_full_asset_rehash": true,
+      "payload_bytes_newly_rehashed_by_reviewer": false
+    },
+    "pin_parent_requested": true,
+    "producer_module_pins_match_native_catalog": true,
+    "recipe_input_pins_match_frozen_catalog": true,
+    "returncode": 0,
+    "run_completion_or_training_qualification_claimed": false,
+    "scheduler_exit_code": "0:0",
+    "scheduler_state": "COMPLETED",
+    "scope": "configuration_only",
+    "status": "native_combined_config_validated"
+  },
+  "release_eligible": false,
+  "runtime_profile": {
+    "materialized_profile_independently_replayed": false,
+    "status": "completion_not_yet_in_local_evidence_at_review"
+  },
+  "schema_version": 1,
+  "scope": "CPU evaluator imports, retained source-integrity records, worker-host interpreter identity and configuration-only native preparation evidence.",
+  "simulation": false,
+  "sources": {
+    "hub_snapshot_commit": "eecb709862ca1113d169755c17e0595c6325817f",
+    "native_evaluator_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+    "native_prime_rl_commit": "e17d962d3cbc5c0ddb789415fb3b93dae160540c"
+  },
+  "status": "accepted_scoped_cpu_import_observation",
+  "supplement": {
+    "archive": {
+      "bytes": 10556448,
+      "sha256": "sha256:0ecfd0a5a19caf83a113cde5289febfe0d2ec1590916198aaf13fe4841951f64"
+    },
+    "before_after_integrity_records_match": true,
+    "distribution_count": 17,
+    "existing_prime_distribution_versions_unchanged": true,
+    "file_count": 15677,
+    "full_embedded_inventory_matches_manifest": true,
+    "manifest": {
+      "bytes": 3430559,
+      "sha256": "sha256:75aade4893dc83846fdf930d64a6e129b3b8845fe858d9143d0e673204bc4a3a"
+    },
+    "packages": {
+      "chardet": "6.0.0.post1",
+      "dataproperty": "1.1.1",
+      "lm-eval": "0.4.12",
+      "lxml": "6.2.1",
+      "mbstrdecoder": "1.1.5",
+      "more-itertools": "11.2.1",
+      "pathvalidate": "3.3.1",
+      "portalocker": "4.5.0",
+      "pytablewriter": "1.2.1",
+      "rouge-score": "0.1.2",
+      "sacrebleu": "2.6.0",
+      "sqlitedict": "2.1.0",
+      "tabledata": "1.3.5",
+      "tabulate": "0.10.0",
+      "tcolorpy": "0.1.7",
+      "typepy": "1.3.5",
+      "word2number": "1.1"
+    }
+  },
+  "worker_host_interpreter": {
+    "matches_selected_controller_pin": true,
+    "path": "/usr/bin/python3.11",
+    "pin": {
+      "bytes": 6288,
+      "sha256": "sha256:5440f6a33ded543bd895d45dc203bad883a4c2ec927ff7e0dddfe37142c35f0a"
+    },
+    "scope": "One actual worker observation; future allocation must verify bindings again."
+  }
+}
