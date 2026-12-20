@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "repository": "https://github.com/OpenEuroLLM/oellm-eval",
+  "upstream_base": "70a81d6a023750974c416aab27895b1ff89012ce",
+  "base_pin": "IFBENCH_PARITY_PIN.json",
+  "base_commit": "c0a438a2c0d14a8eb4cf0ecd99d49169a93c4512",
+  "base_tree": "48e9ecdbec295a0ade2e9c98723f388120b51e33",
+  "native_commit": "e7ed171c2898c621f8885dfaf117df9e9032f2b7",
+  "native_tree": "b0e90ef5f62f0447cc9cdfb0e4d0aaee3a4d20ad",
+  "patch": "bfcl-non-live.patch",
+  "patch_sha256": "d3c30b5d23a5e74fbb3f74170e03cc8b8a56e19836c9245cfba3104fe02263d4",
+  "changed_files_sha256": {
+    "docs/posttrain-bfcl.md": "d025d1efbd7249a56b7e767431a0627d61f167301615fc1ca047661fed8613fa",
+    "docs/posttrain-selection.md": "0af7e9498673de35b1a13ccd3063d5599c29b90a25fb5ab0c44f78012de2f789",
+    "oellm/posttrain_bfcl.py": "792709b476eee518a1564fcbab4083fe3be4cf3ebe4fe9c99e74f6d94e644c9b",
+    "oellm/resources/posttrain-selection-bfcl-non-live-dev.json": "b9a383346a6bd24cd381b68e2d16bb413fb19254951192b79d325daf336ded26",
+    "tests/test_posttrain_bfcl.py": "53458655f45131497c444ae59230cc2a3ea7b790011271f13cb5b91b469aa97e"
+  },
+  "patch_stack": [
+    "taskboard.patch",
+    "retention-timeout.patch",
+    "resident-weights.patch",
+    "judgearena.patch",
+    "composition-labels.patch",
+    "bfcl.patch",
+    "ifbench-parity.patch",
+    "bfcl-non-live.patch"
+  ],
+  "scope": "Explicit native_non_live generation profile, seven non-live categories, official six-category hierarchy and diagnostic selector. Historical legacy_python attempts remain exportable. Synthetic HTTP and CPU validation only.",
+  "validation": {
+    "details": "../../docs/reviews/bfcl-native-non-live-review-20261220.json",
+    "correctness_candidate": "d5a812b1044292fd9f8fae7409578209af0154f1",
+    "independent_controls": 69,
+    "retained_author_tests": 188,
+    "changed_adapter_statements": 345,
+    "changed_adapter_branches": 54,
+    "coverage_percent": 100,
+    "whole_hub_qualification": false,
+    "combined_delivery": {
+      "native_commit": "e7ed171c2898c621f8885dfaf117df9e9032f2b7",
+      "tests": 199,
+      "scope": "BFCL, IFBench helper and adjacent selection/composition/model tests only",
+      "statements": 389,
+      "branches": 68,
+      "coverage_percent": 100,
+      "exclusions": 0
+    }
+  },
+  "diagnostic_policy": {
+    "native": "oellm/resources/posttrain-selection-bfcl-non-live-dev.json",
+    "hub": "../../models/prelude/next/evaluation/selection-tools-dev.json"
+  },
+  "actual_site_execution": false,
+  "gpu_qualified": false,
+  "release_qualified": false,
+  "upstream_pushed": false
+}

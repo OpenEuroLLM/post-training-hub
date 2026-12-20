@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "status": "development_diagnostic_not_consensus",
+  "mode": "incumbent",
+  "incumbent": "incumbent",
+  "min_questions": 2,
+  "z": 1.96,
+  "infra_loss_limit": 0,
+  "slots": [
+    {
+      "name": "tool_use",
+      "min_delta": 0.02,
+      "min_delta_unit": "normalized_score",
+      "benchmarks": {
+        "bfcl_non_live_simple_python": {"weight": 1, "direction": "higher", "unit": "fraction", "scale": 1},
+        "bfcl_non_live_simple_java": {"weight": 1, "direction": "higher", "unit": "fraction", "scale": 1},
+        "bfcl_non_live_simple_javascript": {"weight": 1, "direction": "higher", "unit": "fraction", "scale": 1},
+        "bfcl_non_live_multiple": {"weight": 3, "direction": "higher", "unit": "fraction", "scale": 1},
+        "bfcl_non_live_parallel": {"weight": 3, "direction": "higher", "unit": "fraction", "scale": 1},
+        "bfcl_non_live_parallel_multiple": {"weight": 3, "direction": "higher", "unit": "fraction", "scale": 1}
+      }
+    }
+  ],
+  "scope": "Official BFCL non-live category weights on retained development subsets. Irrelevance is a separate diagnostic. All six scored strata are required. Two questions, 0.02 margin and paired uncertainty are diagnostic selector choices, not official BFCL methodology or release qualification. Requires generation_profile=native_non_live with native language preprocessing for every category."
+}

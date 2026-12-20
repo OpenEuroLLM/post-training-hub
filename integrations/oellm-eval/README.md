@@ -60,7 +60,7 @@ evidence. Its CPU qualification does not qualify an execution site.
 
 Two optional local patches (`judgearena.patch`, `composition-labels.patch`) add offline m-ArenaHard v2 artifact export and `--name`/`--family` route-composition overrides; see [JudgeArena export and composition labels](JUDGEARENA.md) for patch order, pins, and local native doc paths. Both remain unpushed upstream, and their CPU tests do not qualify GPU runtime, real generation, or remote judging.
 
-An optional local `bfcl.patch` (unpushed upstream; applied after `composition-labels.patch`) adds a diagnostic native BFCL adapter for five non-live Python categories—see [Native BFCL Python subset](BFCL.md) for pins, local `docs/posttrain-bfcl.md` guidance, and its unqualified synthetic-check status.
+The optional [native BFCL integration](BFCL.md) covers seven non-live categories with explicit native preprocessing and category weights. Its guide records patch order, the development selection policy, and current CPU/synthetic validation limits.
 
 The [IFBench parity update](IFBENCH_PARITY.md) rejects zero-work checks and lets
 users select retained input/response files explicitly. Apply it after `bfcl.patch`;

@@ -10,6 +10,17 @@ Hub CPU candidate `53658e7` (**5,024 tests passed**, with 100% statement and bra
 
 ## Earlier milestones
 
+**2026-12-20 — Seven-category BFCL development route.** The [native extension](../integrations/oellm-eval/BFCL.md)
+adds Java/JavaScript, explicit language preprocessing and official non-live category
+weights while preserving historical Python re-export. Opus accepted correctness,
+Neon supplied the guide, and [69 independent checks](reviews/bfcl-native-non-live-review-20261220.json)
+passed. The [assembled delivery audit](reviews/bfcl-native-non-live-delivery-review-20261220.json)
+verified 199 focused CPU tests with 100% coverage of its two changed modules
+(389 statements, 68 branches). A separate
+[Prelude tokenizer check](reviews/bfcl-prelude-rendering-review-20261220.json) passed
+14 retained requests in two template modes. Real inference/serving and whole-Hub
+qualification remain separate; LUMI remains paused.
+
 **2026-12-20 — LiveCodeBench synthetic executor review.** Independent review and
 Opus accepted the enumerated synthetic scorer/lifecycle measurements, but blocked
 maintained adoption after reproducing resource-exhaustion misclassification and

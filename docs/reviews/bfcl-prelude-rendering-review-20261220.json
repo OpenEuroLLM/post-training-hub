@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "status": "accepted_offline_rendering_readiness_evidence",
+  "date_utc": "2026-12-20",
+  "audit_method": "Read-only inspection and pin linkage of retained script/result/receipt; rendering was not rerun by this reviewer.",
+  "source_candidate_commit": "d5a812b1044292fd9f8fae7409578209af0154f1",
+  "source_adapter_sha256": "792709b476eee518a1564fcbab4083fe3be4cf3ebe4fe9c99e74f6d94e644c9b",
+  "generation_profile": "native_non_live",
+  "requests": 14,
+  "categories": [
+    "irrelevance",
+    "multiple",
+    "parallel",
+    "parallel_multiple",
+    "simple_java",
+    "simple_javascript",
+    "simple_python"
+  ],
+  "source_simulation": true,
+  "historical_http_responses": "synthetic and unused by the rendering probe",
+  "model_control_files": {
+    "chat_template.jinja": {
+      "sha256": "b60c00f0bd5b3b81a24fa7fd653a33cea6f1ac6b69c401c163abbfa5fe28068f",
+      "bytes": 4709
+    },
+    "tokenizer.json": {
+      "sha256": "5123f74b254340ffadc9218925030916e47058178967cdd7110b39b848db23fd",
+      "bytes": 37807299
+    },
+    "tokenizer_config.json": {
+      "sha256": "075cbf3675c0087d1d2c36cd9cde3d96cd5c6e37527428447d16a4a233920347",
+      "bytes": 2487
+    },
+    "config.json": {
+      "sha256": "2196674477abb60c2a875a4d86ab703d37702b2aac185015e5de5f34244abbc5",
+      "bytes": 1631
+    }
+  },
+  "source_file_hashes": {
+    "attempt.json": {
+      "sha256": "6b61debc3832186a13774b755b9134b5e903a9529270d902baef971b2720c597",
+      "bytes": 17513
+    },
+    "prepared.json": {
+      "sha256": "a6f9d98c0405c116a6a385478fa3c2f5b9d237fb2ebcf04c8b5d32a9dc512136",
+      "bytes": 19777
+    },
+    "records.jsonl": {
+      "sha256": "76c309709487387474eb3474d3c7b83c6722e3509855ad9a881cab73610fcc78",
+      "bytes": 48495
+    },
+    "problems.jsonl": {
+      "sha256": "5a381df6ce35f2dce036107e53613c05d1dabfc8f6d673116e58e8f733b86974",
+      "bytes": 15234
+    }
+  },
+  "reported_runtime_versions": {
+    "transformers": "5.2.0",
+    "tokenizers": "0.22.2",
+    "jinja2": "3.1.6"
+  },
+  "observed_token_ranges": {
+    "default": [
+      196,
+      601
+    ],
+    "no_think": [
+      202,
+      607
+    ]
+  },
+  "no_think_minus_default_tokens": 6,
+  "observed_scope": [
+    "All fourteen tool-schema lists survive chat-template rendering with exact JSON equality.",
+    "Direct encode with add_special_tokens=False equals apply_chat_template token IDs with return_dict=False.",
+    "Default and explicit enable_thinking=False produce distinct token sequences.",
+    "Original tokenizer controls and request evidence rehashed unchanged."
+  ],
+  "successful_receipt": {
+    "exit_code": 0,
+    "networkless": true,
+    "runtime_and_inputs_read_only": true,
+    "script_sha256": "d42b898c0ee1eff4abcf5e435271b3ad86b865871ba3347cc662e1871213c878",
+    "receipt_sha256": "a91dee54bccef0d008e935eaf06a4dc41d4a80c8b749c5b1ecf35ecff7180fd5",
+    "result_sha256": "2ffa26f00b90763fa9269332cea085c1ee639de76052190a671db2318de06437",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "preserved_failed_attempts": [
+    {
+      "attempt": "01",
+      "exit_code": 1,
+      "receipt_sha256": "ba9fd000360996d9476ea646b724230eb685c527bfe929499c0e66203f3c3d1a",
+      "stderr_sha256": "eedf5de4cae48e6f9d77e75cee4e9640342efe44e2e0bb5bf8f9c32447573b13",
+      "script_sha256": "eb4456bacacae8d79e05419f89187b7cc0083af6c3fdf09a1bc3e67a6d45fa34",
+      "cause": "Wrong retained-manifest filename"
+    },
+    {
+      "attempt": "02",
+      "exit_code": 1,
+      "receipt_sha256": "31bc332e8620c45f0d25c739bd4950d7a955c2aaba68798e83034707bcb38333",
+      "stderr_sha256": "98e53084ae9a2f1fdeba2757104846d772ebb470c19c3d8441f6477d739658eb",
+      "script_sha256": "1d2e90d8de59801e57a09d89815fcc35f565ceb2ab743aa04143ab501b126043",
+      "cause": "Transformers5 default return type is BatchEncoding; corrected probe requests return_dict=False"
+    }
+  ],
+  "qualification": {
+    "real_model_inference": false,
+    "serving_parser": false,
+    "resident_weights": false,
+    "gpu": false,
+    "site": false,
+    "release": false
+  },
+  "limits": [
+    "Token rendering readiness only; no model forward, HTTP/model inference, serving-parser verification, resident-weight check, GPU/site execution or release qualification.",
+    "Tokenizer/config hashes do not identify or verify complete model weights.",
+    "Reported runtime package versions are provenance, not full environment-byte attestation."
+  ],
+  "next_check": "Explicitly bind server thinking/template/tool-parser configuration and compare actual server prompt token IDs before interpreting model scores."
+}

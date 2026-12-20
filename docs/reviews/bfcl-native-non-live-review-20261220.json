@@ -1,0 +1,264 @@
+{
+  "schema_version": 1,
+  "status": "accepted_scoped_native_non_live_extension",
+  "date_utc": "2026-12-20",
+  "repository": "OpenEuroLLM/oellm-eval",
+  "candidate_commit": "d5a812b1044292fd9f8fae7409578209af0154f1",
+  "candidate_tree": "b59f169a7320a8ac04ecd6a5d933a177dcad1de5",
+  "base_commit": "4d30de6a2f8bfb4a3f288f043bd4c85cb40a7bb5",
+  "candidate_clean_and_unchanged": true,
+  "patch_sha256": "5fcbda194d477ecd7d0224de5772dda46a2b730244c614e5fdf96d07e632447d",
+  "exact_base_patch_reconstruction": true,
+  "changed_files": {
+    "oellm/posttrain_bfcl.py": {
+      "sha256": "792709b476eee518a1564fcbab4083fe3be4cf3ebe4fe9c99e74f6d94e644c9b",
+      "bytes": 35283
+    },
+    "oellm/resources/posttrain-selection-bfcl-non-live-dev.json": {
+      "sha256": "b9a383346a6bd24cd381b68e2d16bb413fb19254951192b79d325daf336ded26",
+      "bytes": 1392
+    },
+    "tests/test_posttrain_bfcl.py": {
+      "sha256": "53458655f45131497c444ae59230cc2a3ea7b790011271f13cb5b91b469aa97e",
+      "bytes": 36944
+    }
+  },
+  "native_source_commit": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+  "unchanged_native_python_source_files_verified": 110,
+  "retained_evidence_hashes_verified": 58,
+  "accepted_science_scope": [
+    "Explicit native_non_live profile invokes the pinned official preprocessing for all seven categories, including Python. Original typed inputs remain available to the native grader.",
+    "Java/JavaScript native Language and ReturnFormat dispatch; native converters and exception behavior retained.",
+    "Legacy Python manifests without profile preserve raw generation and the pooled diagnostic benchmark; original generation identities survive offline re-export.",
+    "Exact planned population, prompt/gold IDs, item hashes and HTTP replay closure; repinned Python profile substitution still rejected by transmitted-request replay.",
+    "Native simple-category mean followed by four-way mean; selector weights1,1,1,3,3,3; irrelevance excluded from arithmetic; missing/failed scored categories unavailable."
+  ],
+  "validation": {
+    "retained_author_tests": 188,
+    "author_adapter_controls": 75,
+    "adjacent_controls": 113,
+    "author_tests_rerun_by_reviewer": false,
+    "independent_new_assertions": 69,
+    "independent_assertions_passed": 69,
+    "independent_controls_networkless": true,
+    "shared_environment_source_historical_attempt_read_only": true,
+    "retained_coverage_regenerated_identically": true,
+    "statements": 345,
+    "branches": 54,
+    "coverage_percent": 100,
+    "excluded_lines": 0,
+    "author_real_schema_controls": 51,
+    "retained_real_questions": 14,
+    "retained_real_gold_rows": 12,
+    "http_responses": "Entirely synthetic",
+    "model_inference_performed": false,
+    "scope": "Focused native adapter, selection/composition/model evidence; not the optional full evaluator dependency matrix or whole-Hub qualification."
+  },
+  "findings": {
+    "blocking": [],
+    "dispositions": [
+      {
+        "id": "opus-1",
+        "finding": "All-zero small strata cannot meet the existing selector ten-trace review requirement.",
+        "assessment": "Confirmed independently with a fully successful native run scoring both Java questions zero. Native summary remains reportable, but selection refuses it as insufficient evidence.",
+        "disposition": "Accepted conservative existing policy. Final Neon guide documents choosing at least ten items when zero-score review eligibility is needed; the two-item paired-comparison minimum is not a promise of eligibility. Do not silently change the selector."
+      },
+      {
+        "id": "opus-2",
+        "finding": "An individual partial cohort cannot select alone, but disjoint native-profile exports can compose into all required strata.",
+        "assessment": "Confirmed independently by combining Python and Java/JavaScript parts: selection accepts both complete synthetic candidates. Composed evidence retains component IDs and omits native_non_live_summary.",
+        "disposition": "Correct the technical handoff wording and adopt the final Neon composition note. No implementation change required."
+      },
+      {
+        "id": "opus-3",
+        "finding": "Irrelevance request failure affects candidate-level process success despite exclusion from score arithmetic.",
+        "assessment": "Confirmed independently: all six scored categories yield aggregate1, but supplied irrelevance failures keep global process_succeeded false and block selection.",
+        "disposition": "Intentional conservative completeness semantics. Final Neon guide documents it."
+      },
+      {
+        "id": "opus-4",
+        "finding": "Native grader/converter exceptions abort export rather than being classified per item.",
+        "assessment": "Independent unsupported Java Set case raises the native NotImplementedError; it does not create a reportable zero.",
+        "disposition": "Preserve native semantics. Independent control now pins the behavior, and final Neon guide explains preservation of the attempt and surfaced exception."
+      },
+      {
+        "id": "opus-5",
+        "finding": "Malformed preprocessing source fields may be accepted at preparation and fail during run.",
+        "assessment": "Confirmed with a missing description: run records KeyError and no HTTP exchange; export retains an incomplete failed stratum with no score.",
+        "disposition": "Optional earlier source validation/diagnostic refinement. Current path fails closed and preserves actionable original exception; not a scoring blocker."
+      },
+      {
+        "id": "opus-6",
+        "finding": "Native converter breadth is wider than the committed language fixtures.",
+        "assessment": "Adapter100% coverage does not qualify every upstream converter. Exact preprocessing checked across all seven categories; real-prefix author controls and independent Set failure remain separately scoped.",
+        "disposition": "Retain scoped evidence and native/runtime limitations; no full converter or benchmark qualification claim."
+      }
+    ]
+  },
+  "model_reviews": {
+    "opus": {
+      "requested_model": "claude-opus-5-5",
+      "requested_effort": "high",
+      "actual_model": "claude-opus-5-5",
+      "complete": true,
+      "stop_reason": "end_turn",
+      "fresh_conversation": true,
+      "tools_enabled": false,
+      "prior_memory": false,
+      "request_sha256": "bbe0757cdcd36c1829dbe45b6066c86b2038547267877f89e9b1cc751b65a802",
+      "packet_sha256": "e342d2fa21974a39f0f1d037e326d108078f0a1fd726e71d59cfe36faecf161b",
+      "response_sha256": "4f4b99be4e85ad31c01f7ffa090d6283dfb36c6074510cb85e1187d0fb4c7c56",
+      "output_sha256": "ced3c8a93917151228eed2814ff16cbfc779fe3f224bc6f8fc609a1ce1045afb"
+    },
+    "neon_final": {
+      "requested_model": "gemini-4-neon",
+      "requested_effort": "high",
+      "actual_model": "gemini-4-neon",
+      "complete": true,
+      "stop_reason": "stop",
+      "fresh_conversation": true,
+      "tools_enabled": false,
+      "prior_memory": false,
+      "request_sha256": "8e3516910306ef453b3d584c5e3f3f36a33bc98bbb4cdf2a53f88b73e9b5fcc7",
+      "packet_sha256": "ed0cb74e64714d16efa6232a3d9254c9374ade47953a5ea3118b58332f7e1e12",
+      "response_sha256": "92a07395583b13c6ed8f44fee36b3562029b87d87b894a9f1a4d602eb71465d7",
+      "output_sha256": "97d52800637e8a3e61244d2b06d4417a1dbb6e9fbbd813a441189cdcd2ce034d"
+    }
+  },
+  "editorial_status": "Complete Neon native guide, Hub guide and three-column support row are proposed private artifacts, fact-checked and not applied.",
+  "editorial_validation": [
+    "Native guide JSON examples parse and use the implemented generation_profile key.",
+    "Final support row fits the existing three-column table.",
+    "Zero-score review, composition, irrelevance failure and native exception semantics are explicit.",
+    "Final Hub draft contains a temporary parent-refresh note around its review link; resolve that handoff annotation against the installed ledger when integrating."
+  ],
+  "preserved_attempts": [
+    "Author tests-01 and tests-03 failures retained; tests-02 intermediate pass and final tests-04 remain separately identified.",
+    "First Neon response ended length with incomplete JSON and is not credited as completed review.",
+    "Second Neon draft had an incorrect configuration key and table-column count; preserved, superseded by fact-corrected third draft."
+  ],
+  "limits": [
+    "Biased retained prefixes and synthetic HTTP outputs do not measure model performance or full-dataset quality.",
+    "Only temperature generation control; endpoint weights/template/parser/output-context budgets and runtime qualification remain unresolved.",
+    "Native converter exceptions remain exceptions; no tool execution or silent replacement scorer.",
+    "Two-item zero-score strata cannot satisfy the existing ten-trace review rule.",
+    "Native converter breadth and real serving-template/tool-parser behavior remain unqualified.",
+    "Separate Prelude rendering evidence is tokenizer readiness only, with no model forward or serving-parser verification."
+  ],
+  "qualification": {
+    "runtime_model_verified": false,
+    "runtime_qualified": false,
+    "release_eligible": false,
+    "dataset_admission_approved": false,
+    "site": false,
+    "gpu": false
+  },
+  "reviewer_actions": {
+    "primary_source_edits": false,
+    "primary_hub_edits": false,
+    "site_access": false,
+    "ssh": false,
+    "source_downloads": false,
+    "publication": false,
+    "reviewer_gateway_requests_only": true
+  },
+  "evidence_hashes": {
+    "candidate_handoff": {
+      "sha256": "d0e7345dc951c823720ab99b8ac61dc78ff1abdd1002a65565691eaa9d6be6c2",
+      "bytes": 12681
+    },
+    "candidate_patch": {
+      "sha256": "5fcbda194d477ecd7d0224de5772dda46a2b730244c614e5fdf96d07e632447d",
+      "bytes": 31352
+    },
+    "retained_author_tests_receipt": {
+      "sha256": "901b45be2d59f604991be19ae51d25c64affabd7c2b42650b56ca38ce4bef354",
+      "bytes": 1716
+    },
+    "retained_author_tests_stdout": {
+      "sha256": "c2ed54cb9961995d78bac6d5aa6ee26ea769d4aaede4f27399008f5df446e830",
+      "bytes": 10282
+    },
+    "retained_author_coverage": {
+      "sha256": "59f729ec4a06a4e86ac8869a8f163cd4bdee2c0c6b5df0af20609a88bedd0d7f",
+      "bytes": 22488
+    },
+    "retained_author_real_schema_checks": {
+      "sha256": "53c8b5e658e6949031ede4a2986f8afc040c6e9a31869531e650dd914a0e13d1",
+      "bytes": 2407
+    },
+    "initial_evidence_audit": {
+      "sha256": "f0a31cc0658a86bcf01bf468b483a5175c785903451fa8793527a06513b16755",
+      "bytes": 944
+    },
+    "independent_controls_source": {
+      "sha256": "28f7c8291c23e881459a9fb89fb284ec675dfdf6b0daf70b48768e8379e1da63",
+      "bytes": 11647
+    },
+    "independent_controls_receipt": {
+      "sha256": "0848af120c3c10eee19c2743e200759d123f685bfe67525458a5765b988ec65f",
+      "bytes": 1733
+    },
+    "independent_controls_results": {
+      "sha256": "330518a2280c8540a29d8968e4d3cd025b97c6565d07d66a8da2f24d713e4a2e",
+      "bytes": 3420
+    },
+    "independent_supplement_source": {
+      "sha256": "29c2d08e340bdf92e6e093f9e3fe5c7d73b03888be6567fffe85e31bd8b1d9cc",
+      "bytes": 5030
+    },
+    "independent_supplement_receipt": {
+      "sha256": "8436206fff701e2edde1acd08443033ad150aca51a0e1f927dbbf04cbc088dc2",
+      "bytes": 1766
+    },
+    "independent_supplement_results": {
+      "sha256": "970177222ddaeef6269e1a3c3d03bc285f5079f68a3944f931888317fc2aa1d1",
+      "bytes": 683
+    },
+    "retained_test_coverage_audit": {
+      "sha256": "ad690b36c654c57b42e8c94df112ef323815c63e7fce5b651f06fb12da07622b",
+      "bytes": 913
+    },
+    "regenerated_coverage": {
+      "sha256": "43ee8e94fedd41abaa89496c3ca2c7add91d2f94512630e57f98f0f79ac3537d",
+      "bytes": 75338
+    },
+    "opus_receipt": {
+      "sha256": "ff933c4a9a93bbe48bac91fa01789d2fa4f05dba51600c7db7990f1616827678",
+      "bytes": 1232
+    },
+    "opus_review": {
+      "sha256": "ced3c8a93917151228eed2814ff16cbfc779fe3f224bc6f8fc609a1ce1045afb",
+      "bytes": 8513
+    },
+    "neon_final_receipt": {
+      "sha256": "66c0addd966e37d58b3327553b8644ab5de67cae1f638f8051f9b703fdbf1884",
+      "bytes": 1258
+    },
+    "neon_final_draft": {
+      "sha256": "97d52800637e8a3e61244d2b06d4417a1dbb6e9fbbd813a441189cdcd2ce034d",
+      "bytes": 11800
+    },
+    "neon_native_guide": {
+      "sha256": "d025d1efbd7249a56b7e767431a0627d61f167301615fc1ca047661fed8613fa",
+      "bytes": 8876
+    },
+    "neon_hub_guide": {
+      "sha256": "0f3fe053ad1c262ca0f64ad66dc46c2f2cc75b2df5567b26027d7265642692d6",
+      "bytes": 1700
+    },
+    "neon_support_row": {
+      "sha256": "527147c89225d351633d0dd3438449ed8bc6cc38e7056f103352ff2f3be7bd35",
+      "bytes": 448
+    },
+    "neon_original_truncated_response_audit": {
+      "sha256": "cab989f5bc8fa67c2bb462a6ecfaee94c78d8ca030e67a59a5a13a4a45168776",
+      "bytes": 825
+    },
+    "rendering_readiness_audit": {
+      "sha256": "371d406a8e16ef808a25af5302b09caefb635fb28ea4a74261a84f12fae682ed",
+      "bytes": 4626
+    }
+  },
+  "next_action": "Parent may accept the frozen code, adopt the fact-checked Neon guide and explicit review dispositions, then assemble/pin the extension separately. Do not change the selector zero-score rule implicitly."
+}

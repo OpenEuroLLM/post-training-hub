@@ -1,0 +1,403 @@
+{
+  "schema_version": 1,
+  "status": "accepted_scoped_native_non_live_delivery",
+  "date_utc": "2026-12-20",
+  "review_scope": "Independent local final packaging and retained CPU-evidence audit; no test rerun or scientific implementation change.",
+  "hub_base_commit": "bac836199074283e107830344d18f8c9f3c16c67",
+  "hub_packaging_status": "Uncommitted integration artifacts audited by exact content hashes.",
+  "native_repository": "OpenEuroLLM/oellm-eval",
+  "native_commit": "e7ed171c2898c621f8885dfaf117df9e9032f2b7",
+  "native_tree": "b0e90ef5f62f0447cc9cdfb0e4d0aaee3a4d20ad",
+  "native_clean_and_unchanged": true,
+  "upstream_base_commit": "70a81d6a023750974c416aab27895b1ff89012ce",
+  "patch_stack": [
+    {
+      "patch": "taskboard.patch",
+      "patch_sha256": "3b89c6c0bafac0f0c95d3a2ccf31bd4b1c428f6b9f983cec57474d0f5eb55e4c",
+      "pin_sha256": "35bfa4405945f5d5007c368271287eb482ffe2c2411eb6732cd0172e371dbe3a",
+      "base_commit": "70a81d6a023750974c416aab27895b1ff89012ce",
+      "base_tree": "825e00d2d8a038d4ce12546911259aa00395b233",
+      "target_commit": "f4efa25c0f89b2f7f21e56ff200d9aeb7759dc79",
+      "target_tree": "d0772ccafe5711c78230e0f831f76db99c79e52b",
+      "changed_files_verified": 0
+    },
+    {
+      "patch": "retention-timeout.patch",
+      "patch_sha256": "b891527c862ba0be105b7b10aeb004d8971603a6b38cac695bf3445c737b6418",
+      "pin_sha256": "53a255c62ad6ec7477bf6b2e48020185f1a50be8b0fef754fd00fb7cb3d9267e",
+      "base_commit": "f4efa25c0f89b2f7f21e56ff200d9aeb7759dc79",
+      "base_tree": "d0772ccafe5711c78230e0f831f76db99c79e52b",
+      "target_commit": "a9ddeebe5b03e104ace2aa57274496280d614040",
+      "target_tree": "e080b325e5f009a423be6e2e06807d3e0762b627",
+      "changed_files_verified": 2
+    },
+    {
+      "patch": "resident-weights.patch",
+      "patch_sha256": "96aa81c98dd096c3b95179a5bcae8c7bd70d885fc698ed29cee4f57f3db3d76f",
+      "pin_sha256": "1663480aab069e2f7c24c5dcd71495bb43bdaafc7185f3c6666e5c037ffb0692",
+      "base_commit": "a9ddeebe5b03e104ace2aa57274496280d614040",
+      "base_tree": "e080b325e5f009a423be6e2e06807d3e0762b627",
+      "target_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+      "target_tree": "1e6d9b67e5faa8f7c2e53b3798c795f16916c519",
+      "changed_files_verified": 14
+    },
+    {
+      "patch": "judgearena.patch",
+      "patch_sha256": "3ccda7c6a4e0d611f1758d89206c248362fc33dafccb0f1042809f8a3f589011",
+      "pin_sha256": "459d9bc38dab7de177f72974fa107409723745284e85bbb73e40c1446e4086b8",
+      "base_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+      "base_tree": "1e6d9b67e5faa8f7c2e53b3798c795f16916c519",
+      "target_commit": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+      "target_tree": "a84aae5b5926d9a37b5ff76de89d5877186cc8f6",
+      "changed_files_verified": 7
+    },
+    {
+      "patch": "composition-labels.patch",
+      "patch_sha256": "639a4ca64d116d697653f0c59f800865aca35725166e07e7b9774610cfca56bc",
+      "pin_sha256": "2cd94b6903d170261bad095c448bcf720e9ca36e70f8efe568da37b78004193c",
+      "base_commit": "d9055c75ab7a45c8f86563ada3499ce7c9e203d3",
+      "base_tree": "a84aae5b5926d9a37b5ff76de89d5877186cc8f6",
+      "target_commit": "fa0ef516108e89fee7754ee335142691c482cc8f",
+      "target_tree": "3132bc7b9b8ce96bebe6a9b27492db72aac8ca06",
+      "changed_files_verified": 3
+    },
+    {
+      "patch": "bfcl.patch",
+      "patch_sha256": "3102b0dd3bca975c7898aae868a2ae212ce52d462d7b7f85d2b5dfddf1cc20dc",
+      "pin_sha256": "dff3e3a326e90ee88969e4f161f2f6dfca3b26546b2be1d6a7a522bb57d20d78",
+      "base_commit": "fa0ef516108e89fee7754ee335142691c482cc8f",
+      "base_tree": "3132bc7b9b8ce96bebe6a9b27492db72aac8ca06",
+      "target_commit": "4d30de6a2f8bfb4a3f288f043bd4c85cb40a7bb5",
+      "target_tree": "f971253338f84b7161a8ab832eeb92d3d283faba",
+      "changed_files_verified": 5
+    },
+    {
+      "patch": "ifbench-parity.patch",
+      "patch_sha256": "695cd8f5d60207adf7d33c6a35d42b9364df8bbf995c06fe5c4c058606bbabb2",
+      "pin_sha256": "3e6a5577c0c65086731600cfd69bac1804605dc9086258d9476c50fdf87d9ab9",
+      "base_commit": "4d30de6a2f8bfb4a3f288f043bd4c85cb40a7bb5",
+      "base_tree": "f971253338f84b7161a8ab832eeb92d3d283faba",
+      "target_commit": "c0a438a2c0d14a8eb4cf0ecd99d49169a93c4512",
+      "target_tree": "48e9ecdbec295a0ade2e9c98723f388120b51e33",
+      "changed_files_verified": 3
+    },
+    {
+      "patch": "bfcl-non-live.patch",
+      "patch_sha256": "d3c30b5d23a5e74fbb3f74170e03cc8b8a56e19836c9245cfba3104fe02263d4",
+      "pin_sha256": "9359a8eed05a086dad15068823f90303b782733817aca350ab705c6a973b1e94",
+      "base_commit": "c0a438a2c0d14a8eb4cf0ecd99d49169a93c4512",
+      "base_tree": "48e9ecdbec295a0ade2e9c98723f388120b51e33",
+      "target_commit": "e7ed171c2898c621f8885dfaf117df9e9032f2b7",
+      "target_tree": "b0e90ef5f62f0447cc9cdfb0e4d0aaee3a4d20ad",
+      "changed_files_verified": 5
+    }
+  ],
+  "all_eight_patches_reconstruct_exact_final_tree": true,
+  "parent_links_patch_hashes_and_per_stage_changed_file_hashes_verified": true,
+  "historical_seven_patches_and_pins_unchanged": true,
+  "accepted_source_document_policy_equivalence": {
+    "oellm/posttrain_bfcl.py": {
+      "accepted_commit": "d5a812b1044292fd9f8fae7409578209af0154f1",
+      "sha256": "792709b476eee518a1564fcbab4083fe3be4cf3ebe4fe9c99e74f6d94e644c9b"
+    },
+    "oellm/resources/posttrain-selection-bfcl-non-live-dev.json": {
+      "accepted_commit": "d5a812b1044292fd9f8fae7409578209af0154f1",
+      "sha256": "b9a383346a6bd24cd381b68e2d16bb413fb19254951192b79d325daf336ded26"
+    },
+    "tests/test_posttrain_bfcl.py": {
+      "accepted_commit": "d5a812b1044292fd9f8fae7409578209af0154f1",
+      "sha256": "53458655f45131497c444ae59230cc2a3ea7b790011271f13cb5b91b469aa97e"
+    },
+    "docs/posttrain-bfcl.md": {
+      "accepted_artifact": "Final Gemini4Neon high native guide",
+      "sha256": "d025d1efbd7249a56b7e767431a0627d61f167301615fc1ca047661fed8613fa"
+    },
+    "docs/posttrain-selection.md": {
+      "reviewed_delta": "One factual route/link sentence; native profile explicit and serving-template qualification remains separate.",
+      "sha256": "0af7e9498673de35b1a13ccd3063d5599c29b90a25fb5ab0c44f78012de2f789"
+    },
+    "models/prelude/next/evaluation/selection-tools-dev.json": {
+      "matches_native_policy_bytes": true,
+      "sha256": "b9a383346a6bd24cd381b68e2d16bb413fb19254951192b79d325daf336ded26"
+    }
+  },
+  "native_source": {
+    "repository": "ShishirPatil/gorilla",
+    "commit": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+    "python_source_files_verified": 110,
+    "registry_sha256": "7fb54d827d786bce8f4438758e69d1d2443018ba3836370fb2e6db9fd8f0ef99"
+  },
+  "retained_validation": {
+    "native_commit": "e7ed171c2898c621f8885dfaf117df9e9032f2b7",
+    "tests_passed": 199,
+    "bfcl_controls": 75,
+    "ifbench_helper_controls": 11,
+    "adjacent_selection_composition_model_controls": 113,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "warnings": 8067,
+    "networkless": true,
+    "runtime_source_read_only": true,
+    "reviewer_reran_tests": false,
+    "coverage_database_independently_regenerated": true,
+    "coverage_report_matches_exactly": true,
+    "covered_statements": 389,
+    "covered_branches": 68,
+    "coverage_percent": 100,
+    "excluded_lines": 0,
+    "covered_modules": {
+      "oellm/posttrain_bfcl.py": {
+        "covered_lines": 345,
+        "num_statements": 345,
+        "percent_covered": 100.0,
+        "percent_covered_display": "100",
+        "missing_lines": 0,
+        "excluded_lines": 0,
+        "percent_statements_covered": 100.0,
+        "percent_statements_covered_display": "100",
+        "num_branches": 54,
+        "num_partial_branches": 0,
+        "covered_branches": 54,
+        "missing_branches": 0,
+        "percent_branches_covered": 100.0,
+        "percent_branches_covered_display": "100"
+      },
+      "scripts/check_ifbench_parity.py": {
+        "covered_lines": 44,
+        "num_statements": 44,
+        "percent_covered": 100.0,
+        "percent_covered_display": "100",
+        "missing_lines": 0,
+        "excluded_lines": 0,
+        "percent_statements_covered": 100.0,
+        "percent_statements_covered_display": "100",
+        "num_branches": 14,
+        "num_partial_branches": 0,
+        "covered_branches": 14,
+        "missing_branches": 0,
+        "percent_branches_covered": 100.0,
+        "percent_branches_covered_display": "100"
+      }
+    },
+    "retained_files_unchanged": true
+  },
+  "documentation": {
+    "local_markdown_links_checked": 310,
+    "missing_local_links": [],
+    "native_guide_matches_neon": true,
+    "hub_neon_intro_and_support_row_preserved": true,
+    "hub_patch_order_and_links_correct": true,
+    "top_level_readme_unchanged": true,
+    "native_selection_doc_delta_reviewed": true
+  },
+  "hub_policy": {
+    "path": "models/prelude/next/evaluation/selection-tools-dev.json",
+    "native_path": "oellm/resources/posttrain-selection-bfcl-non-live-dev.json",
+    "identical_bytes": true,
+    "sha256": "b9a383346a6bd24cd381b68e2d16bb413fb19254951192b79d325daf336ded26",
+    "weights": [
+      1,
+      1,
+      1,
+      3,
+      3,
+      3
+    ],
+    "scored_strata": 6,
+    "irrelevance_excluded_from_arithmetic": true,
+    "status": "development_diagnostic_not_consensus",
+    "minimum_questions": 2,
+    "zero_score_rule": "Existing ten-distinct-trace review requirement retained; guide makes the small-zero-stratum limitation explicit."
+  },
+  "review_and_rendering_ledgers_exact_accepted_copies": true,
+  "consumed_hub_artifact_hashes": {
+    "integrations/oellm-eval/upstream.json": {
+      "sha256": "35bfa4405945f5d5007c368271287eb482ffe2c2411eb6732cd0172e371dbe3a",
+      "bytes": 12375
+    },
+    "integrations/oellm-eval/RETENTION_TIMEOUT_PIN.json": {
+      "sha256": "53a255c62ad6ec7477bf6b2e48020185f1a50be8b0fef754fd00fb7cb3d9267e",
+      "bytes": 2835
+    },
+    "integrations/oellm-eval/RESIDENT_WEIGHTS_PIN.json": {
+      "sha256": "1663480aab069e2f7c24c5dcd71495bb43bdaafc7185f3c6666e5c037ffb0692",
+      "bytes": 3908
+    },
+    "integrations/oellm-eval/JUDGEARENA_PIN.json": {
+      "sha256": "459d9bc38dab7de177f72974fa107409723745284e85bbb73e40c1446e4086b8",
+      "bytes": 3344
+    },
+    "integrations/oellm-eval/COMPOSITION_PIN.json": {
+      "sha256": "2cd94b6903d170261bad095c448bcf720e9ca36e70f8efe568da37b78004193c",
+      "bytes": 3041
+    },
+    "integrations/oellm-eval/BFCL_PIN.json": {
+      "sha256": "dff3e3a326e90ee88969e4f161f2f6dfca3b26546b2be1d6a7a522bb57d20d78",
+      "bytes": 1946
+    },
+    "integrations/oellm-eval/IFBENCH_PARITY_PIN.json": {
+      "sha256": "3e6a5577c0c65086731600cfd69bac1804605dc9086258d9476c50fdf87d9ab9",
+      "bytes": 1787
+    },
+    "integrations/oellm-eval/BFCL_NON_LIVE_PIN.json": {
+      "sha256": "9359a8eed05a086dad15068823f90303b782733817aca350ab705c6a973b1e94",
+      "bytes": 2590
+    },
+    "integrations/oellm-eval/taskboard.patch": {
+      "sha256": "3b89c6c0bafac0f0c95d3a2ccf31bd4b1c428f6b9f983cec57474d0f5eb55e4c",
+      "bytes": 798333
+    },
+    "integrations/oellm-eval/retention-timeout.patch": {
+      "sha256": "b891527c862ba0be105b7b10aeb004d8971603a6b38cac695bf3445c737b6418",
+      "bytes": 4768
+    },
+    "integrations/oellm-eval/resident-weights.patch": {
+      "sha256": "96aa81c98dd096c3b95179a5bcae8c7bd70d885fc698ed29cee4f57f3db3d76f",
+      "bytes": 167333
+    },
+    "integrations/oellm-eval/judgearena.patch": {
+      "sha256": "3ccda7c6a4e0d611f1758d89206c248362fc33dafccb0f1042809f8a3f589011",
+      "bytes": 104677
+    },
+    "integrations/oellm-eval/composition-labels.patch": {
+      "sha256": "639a4ca64d116d697653f0c59f800865aca35725166e07e7b9774610cfca56bc",
+      "bytes": 11346
+    },
+    "integrations/oellm-eval/bfcl.patch": {
+      "sha256": "3102b0dd3bca975c7898aae868a2ae212ce52d462d7b7f85d2b5dfddf1cc20dc",
+      "bytes": 76534
+    },
+    "integrations/oellm-eval/ifbench-parity.patch": {
+      "sha256": "695cd8f5d60207adf7d33c6a35d42b9364df8bbf995c06fe5c4c058606bbabb2",
+      "bytes": 11761
+    },
+    "integrations/oellm-eval/bfcl-non-live.patch": {
+      "sha256": "d3c30b5d23a5e74fbb3f74170e03cc8b8a56e19836c9245cfba3104fe02263d4",
+      "bytes": 45844
+    },
+    "integrations/oellm-eval/BFCL.md": {
+      "sha256": "25fc1146d7b701c870b26848460c4d31e18f7a63319c252a5477975b63f3142d",
+      "bytes": 1859
+    },
+    "integrations/oellm-eval/README.md": {
+      "sha256": "03db1dd8864ed2263f473bba3afcb3213adc59751e83607cc5eed437fce49046",
+      "bytes": 4067
+    },
+    "docs/TASKBOARD_EVALUATION.md": {
+      "sha256": "6720d0645dc9e463a82d435634a4d2414222e60f9c775634bf15ea7d9af4c4f5",
+      "bytes": 12480
+    },
+    "docs/UPSTREAM_GAPS.md": {
+      "sha256": "e2c9638f7d1386abd4bcd1e165e0ec713f98ad0cfe8296d21e7fc93d7a3ba253",
+      "bytes": 51248
+    },
+    "docs/PROGRESS.md": {
+      "sha256": "5c1c13ae28f9f06b6a6ad7e8524d252e695e2d04d49d8bee0b53227c59f0dbec",
+      "bytes": 101324
+    },
+    "models/prelude/next/evaluation/selection-tools-dev.json": {
+      "sha256": "b9a383346a6bd24cd381b68e2d16bb413fb19254951192b79d325daf336ded26",
+      "bytes": 1392
+    },
+    "docs/reviews/bfcl-native-non-live-review-20261220.json": {
+      "sha256": "697c46244687211ee710da20a99028897361274999e361ebff7fb75f4ed160c6",
+      "bytes": 13247
+    },
+    "docs/reviews/bfcl-prelude-rendering-review-20261220.json": {
+      "sha256": "371d406a8e16ef808a25af5302b09caefb635fb28ea4a74261a84f12fae682ed",
+      "bytes": 4626
+    }
+  },
+  "findings": {
+    "blocking": [],
+    "metadata_problems": [],
+    "broken_local_links": []
+  },
+  "limits": [
+    "The199-test run is focused native BFCL/IFBench and adjacent evidence validation, not the full native dependency matrix or whole-Hub qualification.",
+    "BFCL HTTP/model responses remain entirely synthetic; retained real-source preparation and tokenizer rendering are separate scoped evidence.",
+    "Native non-live arithmetic applies to retained development strata, not full-dataset performance. All-zero small strata remain subject to the existing ten-trace review gate.",
+    "Earlier IFBench official-scorer and Prelude tokenizer-rendering evidence retain their original producer/runtime pins; this packaging audit did not repeat those executions.",
+    "No real BFCL model inference, serving-parser verification, resident-weight verification, GPU/site execution, dataset admission or release approval is established."
+  ],
+  "qualification": {
+    "whole_hub": false,
+    "gpu": false,
+    "site": false,
+    "real_model_inference": false,
+    "release": false
+  },
+  "reviewer_actions": {
+    "primary_files_modified": false,
+    "tests_rerun": false,
+    "model_calls": false,
+    "ssh": false,
+    "site_access": false,
+    "publication": false,
+    "upstream_push": false
+  },
+  "evidence_hashes": {
+    "audit.py": {
+      "sha256": "eed3bd3b812b8aabe38a8c73e812208128989a31e4e6a9fd868595b71044c174",
+      "bytes": 13231
+    },
+    "eight-stack-reconstruction.json": {
+      "sha256": "3b2234092d625496662af96a6a9364d7a07103eccb561e7d7cbddb4fec9001d3",
+      "bytes": 4326
+    },
+    "accepted-source-doc-policy-equivalence.json": {
+      "sha256": "d3e682fa9750d7e4ed36f9f3b2411338faa2bc8191e81cce3258bc70dce5c86b",
+      "bytes": 1221
+    },
+    "retained-test-evidence-audit.json": {
+      "sha256": "557c5a0531e2ea70962d2f19e32afb11e2776e1e2085bc520c8cdb8ece706d2e",
+      "bytes": 2235
+    },
+    "documentation-pin-audit.json": {
+      "sha256": "c01f3d9a66c69195f4277ca1c268a28c08d08c5b500e55a582e27885cd09eddb",
+      "bytes": 290
+    },
+    "coverage-regeneration-receipt.json": {
+      "sha256": "1e20be9d98137e51d9ae15986d71b143076da693769c01c4382c5518892b67fb",
+      "bytes": 1618
+    },
+    "coverage-audit/coverage.json": {
+      "sha256": "525484b1e08ba9ead1fc8598171e2a1a861a59f50fa7c136bbc1c3d3f37fa2b1",
+      "bytes": 88565
+    },
+    "source-before.json": {
+      "sha256": "330bbfd60949f9b1d07d54f60205148217e3941fbc6f5b06bc3e2b143578767c",
+      "bytes": 726
+    },
+    "source-after.json": {
+      "sha256": "1df1c20aa07b06efe3dd6cb3cfd725893a6f31a10e69e1d53e6d48bf491e2221",
+      "bytes": 770
+    },
+    "retained_tests-01.receipt.json": {
+      "sha256": "0492416b8e61e1881686476f46053cb712c11787a5f63ddb018302157bd4b7bb",
+      "bytes": 1918
+    },
+    "retained_tests-01.stdout": {
+      "sha256": "cb26972b4f961d31ffd766f11f35e4155cda3810d2d65d78b8b1763a0f775b6c",
+      "bytes": 9822
+    },
+    "retained_tests-01.stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "retained_coverage.json": {
+      "sha256": "6e7069211336de59f8dee5cd387d2883e9453024980c493941471ab18079b7f4",
+      "bytes": 88565
+    },
+    "retained_.coverage": {
+      "sha256": "966a28d9c333440608c928ff77f1876bf1c5fd45a2f303dc0198e630af8800b9",
+      "bytes": 90112
+    },
+    "retained_test_delivery.py": {
+      "sha256": "6c2bbd2838146016e8a2ee7e8574324d94015d34bd003656a0360859855869d5",
+      "bytes": 2320
+    }
+  },
+  "next_action": "Add the delivery-ledger reference and integrate the audited packaging, preserving historical patches, the exact accepted native implementation, and all qualification limits."
+}
