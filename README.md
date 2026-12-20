@@ -15,14 +15,11 @@ From a checkout with an active Slurm allocation (`SLURM_JOB_ID`), a private bind
 
 `2026-12-18-release-continuation` is a 4-step continued-SFT runtime walkthrough starting from the pinned released Prelude SFT v0.1 checkpoint (low LR `1e-7`, 2 reviewed rows). It exercises the 9.09B training and export path—it is not a reproduction of original training or a model improvement. The full Stage 1 recipe lives separately in [`models/prelude/next/sft/prelude-v01-scale/`](models/prelude/next/sft/prelude-v01-scale/README.md).
 
-The everyday `sft run/status/resume/finish` controller runs on system Python 3.11+
-with JSON bindings and site files. It prepares YAML-authored runs inside the
-configured container. Advanced `sft check/prepare/collect` commands require the
-installed Hub environment; local preparation also needs the compatible tokenizer
-dependencies. Use `uv run hub ...` there, or `python -m prelude_hub ...` in the
-selected installed environment. `native_python` selects subsequent native
-subprocesses; it does not select the interpreter for local canonicalization.
-The checkout launcher never downloads assets, reserves allocations, or uploads outputs.
+The everyday SFT commands run on system Python 3.11+ with JSON bindings and site
+files; preparation runs inside the configured container. Advanced `check/prepare/collect`
+commands use an installed Hub environment; see [implementation and environment
+guidance](docs/SFT_IMPLEMENTATIONS.md). The checkout launcher never downloads
+assets, reserves allocations, or uploads outputs.
 
 ## Track and recover SFT runs
 
