@@ -66,11 +66,8 @@ def check_sft_run(path: Path) -> dict:
             "ready_for_training": False, "ready_for_release": False, "files": pins,
             "model": authored["model"], "native_config": authored["native_config"], "owner": authored["owner"],
             "implementation": implementation,
-            "claim": ("References, pins and adapter contract checked. The native producer validates its configuration during prepare; input, runtime and release qualification remain separate."
-                      if implementation["preparation_supported"] else
-                      "References, exact source identity and known layout/loss constraints checked. Native configuration validation, preparation, runtime and release qualification remain unavailable through this adapter."),
-            "next": ("Prepare this run with retained local assets and a private binding file."
-                     if implementation["preparation_supported"] else implementation["limitation"])}
+            "claim": "References, pins and adapter contract checked. The native producer validates its configuration during prepare; input, runtime and release qualification remain separate.",
+            "next": "Prepare this run with retained local assets and a private binding file."}
 
 
 def prepare_sft_run(path: Path, bindings: Path, output: Path) -> dict:

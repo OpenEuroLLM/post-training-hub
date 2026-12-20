@@ -127,14 +127,18 @@ def test_preparation_collection_preserve_common_evidence_and_native_ownership(me
     assert json.loads((output / "recipe.json").read_text()) == yaml.safe_load((path.parent / "train.yaml").read_text())
 
 
-def test_preparation_dispatch_is_still_capability_gated(megatron, monkeypatch):
+def test_public_preparation_dispatch_preserves_unqualified_status(megatron, capsys):
+    from prelude_hub.cli import main
+
     path, bindings, output, _ = megatron
-    with pytest.raises(HubError, match="dispatch is disabled"):
-        sft_run.prepare_sft_run(path, bindings, output)
-    assert not output.exists()
-    monkeypatch.setattr(sft_run, "require_preparation", lambda value: None)
-    result = sft_run.prepare_sft_run(path, bindings, output)
+    assert main(["sft", "prepare", str(path), "--bindings", str(bindings),
+                 "--output", str(output), "--json"]) == 0
+    result = json.loads(capsys.readouterr().out)["result"]
     assert result["kind"] == "sft_run"
+    assert result["runtime_qualified"] is result["release_eligible"] is False
+    manifest = _verify_handoff(output)
+    assert manifest["implementation"] == "megatron-prelude"
+    assert manifest["runtime_qualified"] is manifest["release_eligible"] is False
 
 
 @pytest.mark.parametrize("failure", ["missing-asset", "port-missing", "port-bool", "port-small", "port-large", "node", "gpu", "python", "existing", "checkout", "named-template", "producer", "context-missing", "context-trailing", "context-zero", "context-text"])
@@ -299,7 +303,7 @@ def test_site_wraps_native_once_and_resume_is_visibly_unsupported(megatron):
 @pytest.mark.parametrize("status", ["completed", "failed"])
 @pytest.mark.parametrize("classification,native_simulation", [(True, True), (None, True), (False, False), (False, True), (False, None), (None, None)])
 def test_one_command_uses_shared_container_boundary_for_all_three_phases(megatron, monkeypatch, status, classification, native_simulation):
-    from prelude_hub import sft_implementation, sft_worker
+    from prelude_hub import sft_worker
 
     path, bindings, _, state = megatron
     values = yaml.safe_load(bindings.read_text())
@@ -311,8 +315,6 @@ def test_one_command_uses_shared_container_boundary_for_all_three_phases(megatro
     state["native_simulation"] = native_simulation
     state["status"] = status
     calls = []
-    monkeypatch.setattr(sft_implementation, "require_preparation", lambda _: None)
-    monkeypatch.setattr(sft_run, "require_preparation", lambda _: None)
 
     class Backend:
         def __init__(self, site, allocation):
@@ -342,6 +344,7 @@ def test_one_command_uses_shared_container_boundary_for_all_three_phases(megatro
     monkeypatch.setattr(execution, "SlurmAllocationBackend", Backend)
     result = execution.run_sft(path, bindings, "42")
     assert result["status"] == status and result["simulation"] is native_simulation
+    assert result["release_eligible"] is False
     assert [site.resources["gpus"] for site, _, _ in calls] == [1, 8, 1]
     assert all(site.container is not None for site, _, _ in calls)
     assert [train for _, _, train in calls] == [False, True, False]

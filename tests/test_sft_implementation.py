@@ -56,8 +56,8 @@ def test_explicit_trl_preserves_default_native_preparation(standalone, tmp_path,
 
 
 @pytest.mark.parametrize("schema", [1, 2])
-def test_megatron_selection_reports_exact_source_and_refuses_unimplemented_execution(standalone, schema, capsys):
-    path, bindings, output = standalone
+def test_megatron_selection_reports_exact_source_and_unqualified_preparation(standalone, schema, capsys):
+    path, bindings, _ = standalone
     if schema == 2:
         add_source(path, bindings)
     select(path, "megatron-prelude", MEGATRON_OWNER)
@@ -68,16 +68,15 @@ def test_megatron_selection_reports_exact_source_and_refuses_unimplemented_execu
     assert selected["name"] == "megatron-prelude" and selected["framework"] == "megatron"
     assert selected["owner"] == MEGATRON_OWNER and selected["source"] == MEGATRON_SOURCE
     assert selected["source"]["fork"]["additional_uncommitted_changes"] is True
-    assert selected["preparation_supported"] is selected["runtime_qualified"] is False
+    assert selected["preparation_supported"] is True
+    assert selected["runtime_qualified"] is selected["release_eligible"] is False
+    assert "explicit exploration" in selected["limitation"]
     assert checked["ready_for_training"] is checked["ready_for_release"] is False
     assert (path.parent / "train.yaml").read_bytes() == original
     assert main(["sft", "check", str(path)]) == 0
     rendered = capsys.readouterr().out
-    assert "Implementation: megatron-prelude" in rendered and "dispatch is disabled" in rendered
-    # Refusal precedes any binding access, preparation, source copy or launch.
-    with pytest.raises(HubError, match="Native Megatron dispatch is disabled"):
-        sft_run.prepare_sft_run(path, path.parent / "absent-bindings.json", output)
-    assert not output.exists()
+    assert "Implementation: megatron-prelude" in rendered
+    assert "runtime and release qualification remain separate" in rendered
 
 
 @pytest.mark.parametrize("name", [None, [], {}, "", "megatron", "megatron-other", True])

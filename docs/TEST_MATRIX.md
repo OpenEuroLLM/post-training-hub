@@ -160,7 +160,7 @@ exports use report schema 3; old report columns and rendering remain versioned.
 `test_store_descriptors.py` proves repeated rejected directory reads and stream
 construction failures do not leak file descriptors.
 
-## Isolated Megatron SFT adapter (dispatch gated)
+## Megatron SFT adapter (explicit unqualified exploration)
 
 `tests/test_sft_megatron.py` exercises common canonical example retention,
 tools transport without key reordering, every-row token/mask/boundary comparison,
@@ -173,6 +173,8 @@ cross-record pins or changed copies, and reject overlapping collection output
 before writes. Controller fixtures cross the ordinary
 prepare/train/collect boundary with the same shared Site container and native
 Torchrun ownership; default TRL regression tests remain unchanged. Native resume
-is rejected, and public Megatron dispatch remains disabled. Actual parser,
+is rejected. Public CLI preparation and the ordinary controller use the real
+capability selector without a gate override, retaining false runtime/release
+qualification fields. Actual parser,
 tokenizer, packer and dataset-builder CPU evidence is separate from synthetic
 controller tests; neither qualifies GPU training, loss, export or release.

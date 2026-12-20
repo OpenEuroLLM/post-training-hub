@@ -12,11 +12,11 @@ owner:
 ```
 
 `implementation: megatron-prelude` selects the specific retained Prelude source
-composition below. A thin prepare/collect adapter is implemented in isolation,
-but public dispatch remains disabled pending integration review and actual
-adapter runtime qualification. Both `sft prepare` and `sft run` refuse this
-selection before creating an attempt or submitting a worker. The selector never
-substitutes another implementation.
+composition below. Its reviewed thin prepare/collect adapter is available through
+`sft prepare` and `sft run` for explicit exploration. Preparation support is true;
+`runtime_qualified` and `release_eligible` remain false in resolved capabilities,
+preparations and collections. Actual adapter GPU runtime qualification remains
+open. The selector never substitutes another implementation.
 
 ```yaml
 implementation: megatron-prelude
@@ -46,8 +46,7 @@ output paths, placement and execution budget. The present Megatron recipe keeps
 `TOKENIZER_DIRECTORY`, `FROZEN_COMMON_ROWS_JSONL` and
 `IDENTIFIED_CONVERTED_CHECKPOINT` as explicit binding placeholders. The native
 preparer produces and verifies the corresponding assets before replacing
-them. Its public dispatch
-remains gated. A separate model-specific fork requires another explicit adapter identity;
+them. A separate model-specific fork requires another explicit adapter identity;
 the generic name `megatron` is not accepted.
 
 ## Exact retained source identities

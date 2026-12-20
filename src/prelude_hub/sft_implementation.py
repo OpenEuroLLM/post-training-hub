@@ -39,11 +39,11 @@ def resolve_implementation(authored):
     owner = MEGATRON_OWNER if megatron else {"repository": UPSTREAM, "revision": REVISION}
     _need(authored["owner"] == owner, "The selected implementation requires its exact native owner revision.")
     result = {"name": name, "framework": "megatron" if megatron else "trl",
-              "owner": deepcopy(owner), "preparation_supported": not megatron,
-              "runtime_qualified": False}
+              "owner": deepcopy(owner), "preparation_supported": True,
+              "runtime_qualified": False, "release_eligible": False}
     if megatron:
         result["source"] = deepcopy(MEGATRON_SOURCE)
-        result["limitation"] = "Native Megatron dispatch is disabled pending integration review and actual adapter runtime qualification."
+        result["limitation"] = "Native Megatron preparation and execution are available for explicit exploration; actual adapter runtime and release qualification remain open. Native resume is unsupported."
     return result
 
 
