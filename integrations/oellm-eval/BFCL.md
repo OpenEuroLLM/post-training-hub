@@ -7,3 +7,5 @@ Apply the optional `bfcl-non-live.patch` after `ifbench-parity.patch`; [`BFCL_NO
 The Hub copy of the same [development selection policy](../../models/prelude/next/evaluation/selection-tools-dev.json) is ready for checkpoint comparisons. The [Prelude tokenizer check](../../docs/reviews/bfcl-prelude-rendering-review-20261220.json) covers local rendering only; serving behavior remains unverified.
 
 Two [fresh Terra/Luna trials](../../docs/reviews/bfcl-native-actor-independent-review-20261220.json) completed guided failure recovery and comparison. Their command and report-format mistakes are retained; the native guide now includes the exact comparison command.
+
+The [follow-up trials](../../docs/reviews/bfcl-native-actor-v2-independent-review-20261220.json) completed comparison without the earlier command/report failures. They remain guided synthetic observations, with remaining shell and prose caveats retained.

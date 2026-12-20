@@ -60,6 +60,14 @@
       "trials": 2,
       "scope": "Guided synthetic HTTP workflow with retained report-schema and comparison-command friction. Not first-try or general reliability qualification.",
       "review": "../../docs/reviews/bfcl-native-actor-independent-review-20261220.json"
+    },
+    "actor_retrials": {
+      "native_commit": "d7ac7e819c682b77e11505b1447c5d4971144e6b",
+      "trials": 2,
+      "scope": "Guided synthetic HTTP observations after guide/package/report-example changes; no causal or general reliability claim.",
+      "independent_workflow_checks_per_trial": 17,
+      "additional_checks_per_trial": 31,
+      "review": "../../docs/reviews/bfcl-native-actor-v2-independent-review-20261220.json"
     }
   },
   "diagnostic_policy": {

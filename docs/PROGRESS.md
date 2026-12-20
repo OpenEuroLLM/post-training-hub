@@ -10,6 +10,14 @@ Hub CPU candidate `53658e7` (**5,024 tests passed**, with 100% statement and bra
 
 ## Earlier milestones
 
+**2026-12-20 — Corrected BFCL usability retrials.** Fresh Terra and Luna sessions
+passed [independent replay](reviews/bfcl-native-actor-v2-independent-review-20261220.json)
+(17 workflow predicates and 31 additional checks each), with no failed comparison
+commands or report-format feedback. Both retained the injected failure and recovered
+in a fresh attempt. Original and new evidence remains unchanged; shell, inspection
+and prose caveats are retained in the ledger. These two guided observations do not
+establish causal improvements or general agent reliability. LUMI remains paused.
+
 **2026-12-20 — Fresh BFCL agent trials and usability correction.** Terra and Luna
 each passed 17 workflow predicates and 29 additional independent checks in
 [guided synthetic HTTP trials](reviews/bfcl-native-actor-independent-review-20261220.json).
