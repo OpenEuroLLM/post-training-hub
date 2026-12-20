@@ -42,6 +42,22 @@ def _need(condition, message, location=""):
         raise HubError("SFT_MEGATRON", message, str(location))
 
 
+def _simulation(*values):
+    _need(all(value is None or type(value) is bool for value in values),
+          "Simulation evidence must be true, false or unknown.")
+    if any(value is True for value in values):
+        return True
+    return None if any(value is None for value in values) else False
+
+
+def _terminal(process):
+    from .execution_evidence import validate_terminal_step
+
+    _need(type(process.get("exit_code")) is int, "Retain an explicit integer process exit.")
+    scheduler = validate_terminal_step(process.get("scheduler"))
+    return process["exit_code"] == 0 and scheduler["state"] == "COMPLETED"
+
+
 def _invoke(argv, cwd, log, *, allowed=(0,)):
     _write(Path(str(log) + ".command.json"), canonical_json({"argv": argv, "cwd": str(cwd)}))
     with log.open("xb") as stream:
@@ -179,7 +195,7 @@ def prepare_megatron(authored_inputs, bindings, output):
     authored, documents, pins = authored_inputs
     _validate_model(documents["model"])
     recipe = documents["training"]["config"]
-    validate_megatron_recipe(recipe)
+    sequence_length = validate_megatron_recipe(recipe)
     values, site = _configuration(Path(bindings).resolve(), None, implementation="megatron-prelude")
     paths, python = _assets(values, site)
     output = Path(output).absolute()
@@ -187,12 +203,10 @@ def prepare_megatron(authored_inputs, bindings, output):
     output = output.resolve()
     _need(not any(output.is_relative_to(paths[key]) or paths["output_root"].is_relative_to(paths[key])
                   for key in ("megatron_checkout", "bridge_checkout")), "Keep generated files outside native checkouts.")
+    _need(not any(output.is_relative_to(paths[key]) or paths["output_root"].is_relative_to(paths[key])
+                  for key in ("model_path", "tokenizer_path", "megatron_checkpoint")),
+          "Keep handoff and runtime outputs outside bound model, tokenizer and checkpoint directories.")
     model_files, tokenizer_files = _inventory(paths["model_path"]), _inventory(paths["tokenizer_path"])
-    args = recipe["megatron_args"]
-    _need("--seq-length" in args and args.index("--seq-length") + 1 < len(args)
-          and args[args.index("--seq-length") + 1].isdigit() and int(args[args.index("--seq-length") + 1]) > 0,
-          "Set an explicit positive native --seq-length.")
-    sequence_length = int(args[args.index("--seq-length") + 1])
     native = paths["output_root"] / (authored["name"] + "-" + uuid4().hex[:12] + ".native")
     _need(not native.exists() and not native.is_relative_to(output) and not output.is_relative_to(native),
           "Keep immutable handoff and mutable native run separate.")
@@ -236,6 +250,9 @@ def prepare_megatron(authored_inputs, bindings, output):
                   and preparation.get("preparation_id") == digest({k: v for k, v in preparation.items() if k != "preparation_id"})[7:],
                   "Native producer returned a different preparation.")
             model_parent = _model_parent(preparation, model_files)
+            _need(preparation.get("simulation") is _simulation(values.get("simulation"),
+                  preparation["parent"].get("simulation"), preparation.get("simulation")),
+                  "Native preparation cannot drop simulated or unknown parent/binding evidence.")
             comparison = compare_rows(output / "preparation-examples.jsonl", native / "rows.jsonl", sequence_length)
             _write(output / "canonical-comparison.json", canonical_json(comparison))
             _write(output / "native-preparation.json", canonical_json(preparation))
@@ -243,7 +260,7 @@ def prepare_megatron(authored_inputs, bindings, output):
             container = site["container"]
             argv = ["/bin/bash", str(output / "train.sh"), container["env_file"],
                     container.get("path", "/usr/local/bin:/usr/bin:/bin"), python,
-                    str(native / "prelude_sft_prepare.py"), str(native)]
+                    str(worker), str(native)]
             _write(output / "command.json", canonical_json({"argv": argv, "cwd": str(native / "run"),
                 "execution_owner": "shared site container; native worker owns Torchrun", "nodes": 1, "gpus_per_node": 8}))
             body = {"schema_version": 2, "kind": "native_campaign_handoff", "campaign": authored["name"],
@@ -279,9 +296,10 @@ def collect_megatron(handoff, output, *, execution_receipt):
     _need(manifest.get("implementation") == "megatron-prelude", "Select an explicit Megatron handoff.")
     _need(execution_receipt is not None, "Megatron collection requires exact process and terminal scheduler evidence.")
     process = load_mapping(execution_receipt)
-    _need(process.get("kind") == "native_process_result" and process.get("schema_version") == 3
+    _need(process.get("kind") == "native_process_result" and type(process.get("schema_version")) is int and process["schema_version"] == 3
           and process.get("handoff_id") == manifest["handoff_id"] and process.get("run_directory") == manifest["run_directory"],
           "Process evidence belongs to a different handoff.")
+    completed = _terminal(process)
     _need(not output.exists() and not output.is_symlink(), "Choose a new collection directory.")
     output = output.resolve()
     native = Path(manifest["native_prepared"])
@@ -297,7 +315,8 @@ def collect_megatron(handoff, output, *, execution_receipt):
         "preparation_id": manifest["native_preparation_id"], "exit_code": process.get("exit_code"),
         "scheduler": process.get("scheduler"), "simulation": process.get("simulation")}
     _write(output / "execution.json", canonical_json(receipt))
-    _invoke([manifest["native_python"], str(native / "prelude_sft_collect.py"), "--prepared", str(native),
+    worker = handoff / "producer/workflows/components/workers/prelude_sft_collect.py"
+    _invoke([manifest["native_python"], str(worker), "--prepared", str(native),
         "--execution-receipt", str(output / "execution.json"), "--bridge", str(handoff / "bridge"),
         "--reference", manifest["local_paths"]["model_path"], "--output", str(output / "native")],
         output, output / "collect.log", allowed=(0, 1))
@@ -305,6 +324,14 @@ def collect_megatron(handoff, output, *, execution_receipt):
     _need(native_report.get("preparation_id") == manifest["native_preparation_id"]
           and native_report.get("collection_id") == digest({k: v for k, v in native_report.items() if k != "collection_id"})[7:]
           and native_report.get("status") in {"completed", "failed"}, "Native collection identity differs.")
+    _need(isinstance(native_report.get("execution"), dict)
+          and canonical_json(native_report["execution"].get("receipt")) == canonical_json(receipt),
+          "Native collection must retain the exact submitted process evidence.")
+    _need(native_report["status"] != "completed" or completed,
+          "Native completion requires successful process and terminal scheduler evidence.")
+    _need(native_report.get("simulation") is _simulation(manifest.get("simulation"),
+          process.get("simulation"), native_report.get("simulation")),
+          "Native collection cannot drop simulated or unknown handoff/process evidence.")
     _need(_verify_handoff(handoff) == manifest and _inventory(output / "handoff") == common_files,
           "Common handoff evidence changed during native collection.")
     body = {"schema_version": 1, "kind": "native_sft_collection", "implementation": "megatron-prelude",

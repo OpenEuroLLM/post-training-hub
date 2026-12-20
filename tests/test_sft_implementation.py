@@ -26,6 +26,17 @@ def recipe():
     return {"megatron_args": json.loads((ROOT / "qualification/megatron/proposed-control.json").read_text())["megatron_args"]}
 
 
+@pytest.mark.parametrize("value", ["0", "-1", "²", "٥", pytest.param("9" * 5000, id="unsupported-integer")])
+def test_public_check_rejects_invalid_sequence_lengths(standalone, value):
+    path, _, _ = standalone
+    select(path, "megatron-prelude", MEGATRON_OWNER)
+    config = recipe()
+    config["megatron_args"][config["megatron_args"].index("--seq-length") + 1] = value
+    write_yaml(path.parent / "train.yaml", config)
+    with pytest.raises(HubError, match="--seq-length"):
+        sft_run.check_sft_run(path)
+
+
 def select(path, name, owner=None):
     authored = yaml.safe_load(path.read_text())
     authored["implementation"] = name

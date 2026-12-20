@@ -71,6 +71,16 @@ def validate_megatron_recipe(config):
               "Keep site paths out of native science: bind " + flag + " through " + placeholder + ".")
     _need(not ({"--save", "--data-cache-path", "--tensorboard-dir", "--log-dir"} & set(flags)),
           "Output/cache/log paths belong to site bindings.")
+    _need("--seq-length" in flags and args.index("--seq-length") + 1 < len(args),
+          "Set an explicit positive native --seq-length.")
+    value = args[args.index("--seq-length") + 1]
+    _need(value.isascii() and value.isdecimal(), "Set an explicit positive native --seq-length.")
+    try:
+        sequence_length = int(value)
+    except ValueError as exc:
+        raise HubError("SFT_IMPLEMENTATION", "Native --seq-length is not a supported integer.", "native_config") from exc
+    _need(sequence_length > 0, "Set an explicit positive native --seq-length.")
+    return sequence_length
 
 
 def require_preparation(implementation):

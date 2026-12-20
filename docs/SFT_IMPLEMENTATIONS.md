@@ -1,8 +1,9 @@
 # Selecting an SFT implementation
 
 TRL remains the default and the maintained SFT execution path. An existing run
-does not need to change. To make that choice explicit, add this optional field
-to its version 1 or 2 `run.yaml`:
+does not need to change. In version 1 or 2 `run.yaml`, `implementation` is optional
+and defaults to `post-training-trl`; `owner` is required and must match that
+implementation's exact pinned revision. To make the TRL choice explicit:
 
 ```yaml
 implementation: post-training-trl
@@ -13,10 +14,10 @@ owner:
 
 `implementation: megatron-prelude` selects the specific retained Prelude source
 composition below. Its reviewed thin prepare/collect adapter is available through
-`sft prepare` and `sft run` for explicit exploration. Preparation support is true;
-`runtime_qualified` and `release_eligible` remain false in resolved capabilities,
-preparations and collections. Actual adapter GPU runtime qualification remains
-open. The selector never substitutes another implementation.
+`sft prepare` and `sft run` for explicit exploration. **Native Megatron resume is
+unsupported.** Actual adapter GPU runtime and release qualification remain open,
+as stated in the resolved `limitation` field. The selector never substitutes
+another implementation.
 
 ```yaml
 implementation: megatron-prelude
@@ -25,26 +26,46 @@ owner:
   revision: 74d1dcff4bd53ba33b0f2747f9c12c0e809eaf60
 ```
 
-Run `hub sft check RUN --json` to inspect the resolved implementation, owner,
-source composition and capability boundary. `check` success means authored
-references and the currently enforced constraints passed; it does not mean that
-the native runtime, data, model or release is qualified. Preparation support and
-runtime qualification are separate result fields.
+To inspect the resolved implementation, owner, source composition and capability
+boundary, run `sft check` from an installed Hub environment. For example, check the
+TRL walkthrough:
+
+```bash
+uv run hub sft check models/prelude/next/sft/2026-12-18-release-continuation --json
+```
+
+`check` success means authored references and the currently enforced static
+constraints passed; it does not mean that the native runtime, data, model or
+release is qualified. For **both** implementations, static resolution reports
+`preparation_supported: true`, `runtime_qualified: false` and
+`release_eligible: false`; `sft check` also reports `ready_for_training: false` and
+`ready_for_release: false`. Runtime and release status require separate
+qualification evidence. For Megatron, `runtime_qualified` and `release_eligible`
+also remain false in preparations and collections.
+
+## Host controller and installed worker environment
 
 The standard-library `sft run` controller reads JSON bindings/site files and
-routes preparation from exactly one native owner path: `post_training_checkout`
-or `megatron_checkout`. Missing or ambiguous owner paths fail before an attempt
-is created. The configured worker reads the YAML-authored run, verifies its exact
+requires exactly one native owner path key: `post_training_checkout` or
+`megatron_checkout`. Neither key or both keys cause `SFT_EXECUTION` before an
+attempt is created; checkout availability is checked later by the worker.
+The configured worker reads the YAML-authored run, verifies its exact
 implementation/owner and requires it to match that route before snapshotting or
 native preparation. Mismatches retain a failed worker attempt; they never fall
-back to another implementation.
+back to another implementation. Unknown implementations, wrong owner revisions,
+unsupported Megatron arguments and authored/binding implementation mismatches report
+`SFT_IMPLEMENTATION`.
 
-Advanced `sft check`, `sft prepare` and `sft collect` run in the invoking Hub
-environment. In particular, local preparation imports the tokenizer there before
-starting a native subprocess. Use a compatible installed Hub/tokenizer environment
-for these commands (`uv run hub ...` or `python -m prelude_hub ...`). Binding
-`native_python` selects the later native subprocess, not the local canonicalizer.
-The usual `sft run` command performs that preparation inside its configured worker.
+The usual `./hub sft run` command uses system Python 3.11+ on the host and performs
+YAML loading, preparation and collection inside its configured container worker.
+Advanced `sft check`, `sft prepare` and `sft collect` execute directly in the
+invoking Hub environment (`uv run hub ...` or `python -m prelude_hub ...`).
+During local `sft prepare`, that environment parses the YAML run, builds canonical
+examples and imports the tokenizer before starting the native producer subprocess.
+Setting `native_python` in the bindings JSON selects the Python executable for
+that later subprocess; it does not supply or change the invoking Hub/tokenizer
+environment. Install compatible tokenizer dependencies there before local
+preparation. See the [CLI reference](REFERENCE.md) for `prepare` and `collect` flags.
 
 ## Native recipe, implementation and site
 
@@ -63,6 +84,107 @@ output paths, placement and execution budget. The present Megatron recipe keeps
 preparer produces and verifies the corresponding assets before replacing
 them. A separate model-specific fork requires another explicit adapter identity;
 the generic name `megatron` is not accepted.
+
+For `megatron-prelude`, `sft check` enforces the recipe constraints below. Recipe
+shape errors use `INVALID_CONFIG` or `INVALID_FIELDS`; unsupported argument values
+use `SFT_IMPLEMENTATION`:
+
+- `native_config` contains only `megatron_args`, a nonempty list of nonempty
+  strings. Use separate `"--flag", "value"` entries; `--flag=value` and repeated
+  `--` options are rejected.
+- Required value pairs are `--tensor-model-parallel-size 1`,
+  `--pipeline-model-parallel-size 4`, `--context-parallel-size 1`,
+  `--vocab-size 262145` and `--make-vocab-size-divisible-by 1`.
+- Set `--seq-length` to an explicit positive integer. `sft check` rejects missing
+  or malformed context lengths before preparation.
+- Required boundary and loss flags are `--packed-sft`,
+  `--calculate-per-token-loss`, `--reset-position-ids` and `--reset-attention-mask`.
+- Preserve the exact placeholder pairs `--tokenizer-model TOKENIZER_DIRECTORY`,
+  `--data-path FROZEN_COMMON_ROWS_JSONL` and
+  `--load IDENTIFIED_CONVERTED_CHECKPOINT`.
+- Omit site-owned output/cache/log flags: `--save`, `--data-cache-path`,
+  `--tensorboard-dir` and `--log-dir`.
+
+## Megatron bindings and execution contract
+
+The isolated adapter reuses binding schema 2 and the existing `container`/`slurm`
+site document. In place of `post_training_checkout`, its bindings require
+`megatron_checkout`, `megatron_source_archive`, `megatron_checkpoint`,
+`megatron_checkpoint_receipt` and `bridge_checkout`, plus an explicit
+`master_port`, alongside the shared paths `model_path`, `tokenizer_path`,
+`train_data`, `chat_template`, `output_root` and `site_config`.
+
+`model_path` supplies the HF parent and conversion reference. Every bound
+safetensors weight shard must match the actual native
+parent receipt's `source_weight_shards`; missing, extra or changed shards fail
+before publishing the handoff. The joined parent identity is retained;
+tokenizer/data/template/output/site paths keep their established meanings.
+The site specifies one node and eight devices. The shared site runner wraps
+native training in the selected container once; native workers own Torchrun and
+Megatron arguments. Site Python overlays remain explicit in the environment file.
+
+Preparation uses the same canonical examples and effective template as TRL.
+Only the exported tools transport is decoded, preserving tool dictionary order
+because the template renders that order. Every native row must match the
+canonical IDs, shifted labels/masks, padding and explicit boundaries. Native
+validation separately runs the actual parser, tokenizer and dataset builder.
+The Hub compares and retains evidence; native code owns packing and training.
+
+Native collection joins the original process and terminal step, exports only
+the expected saved iteration, and requires Bridge's raw saved-configuration
+audit. The actual saved native tokenizer and effective template are retained;
+an HF reference cannot substitute a different tokenizer. Simulation remains
+true/false/unknown through parent, preparation, execution and export. Megatron
+bindings accept explicit `simulation: true` or `simulation: false`; omission
+means unknown. String/integer aliases and explicit null are rejected. TRL's
+existing true-or-omitted binding contract stays unchanged. Collection retains
+the original handoff manifest, common preparation/examples, raw and prepared
+rows, source policy/records/provenance when present, effective template, recipe
+and native-parent join, checking all copied content pins. Its output must stay
+outside the handoff, native preparation and bound model/tokenizer directories.
+CPU preparations and synthetic controller tests do not establish GPU training,
+loss normalization or export qualification.
+
+Temporary patches are packaged beside the adapter, with their hashes checked
+before application. Remove them when their native owners expose the same
+reviewed contract at an adopted immutable revision:
+
+| Patch | Native owner and reviewed source |
+| --- | --- |
+| `megatron-prelude-handoff.patch` | LumiOpen/model-factory-projects; worker changes through `7ba3050` on `74d1dcf` |
+| `megatron-bridge-config-audit.patch` | Megatron-Bridge; auditor through `0c63f9f` on `f6c7a06` |
+| `megatron-bridge-optional-modelopt.patch` | Megatron-Bridge; retained optional-import correction identified above |
+
+Patch content identities are fixed in `sft_megatron.PATCHES`. Native worker tests
+and domain algorithms remain in their owning repositories; these patches are
+temporary integration packaging, with no upstream publication implied.
+
+### Ownership invariants and open qualification gates
+
+The native producer must own streaming preparation, source freezing, launch,
+checkpoint collection and inference export. Reuse its actual tokenizer, vendor
+packer, `pretrain_gpt.py` and Bridge; keep optimizer and model algorithms there.
+The preparation receipt must preserve source identities, token/mask row identities,
+binding identities and the fully resolved native arguments. Collection needs
+original process evidence, saved checkpoint metadata and tensor/config export
+verification. A collector must never manufacture completion from a directory
+name or a successful source-level check.
+
+The first supported layout is restricted to TP1/PP4/CP1 (the retained diagnostic
+used DP2). Preserve all 262,145 embedding/head rows with divisor 1. TP>1 needs a
+native vocabulary/softmax solution and new qualification; silent vocabulary
+padding changes the loss. Require explicit packed-row attention boundaries,
+shifted assistant/EOS/tool masks, zero padding loss and global supervised-token
+normalization (`--calculate-per-token-loss`). The native preparer must reject
+overlong or empty-objective rows, dropped tokenizer errors, legacy EOS-inferred
+packing and unsupported multi-conversation packing. A configured flag alone does
+not establish these properties; inspect actual prepared rows and actual trainer
+inputs/loss denominators.
+
+Before claiming the option works, execute the real adapter and verify masking,
+loss and checkpoint export. Numerical/gradient parity, optimizer/RNG recovery,
+full checkpoint-key consumption and 64K remain separate open gates. The short
+512-token timing controls and their successful exports do not close them.
 
 ## Exact retained source identities
 
@@ -98,79 +220,3 @@ These identify prior evidence; a matching file name never qualifies a newly
 bound runtime. See [provenance](../qualification/megatron/provenance.json),
 [paired LUMI control](../qualification/megatron/lumi-training-control-20261220.json)
 and [checkpoint readback](../qualification/megatron/lumi-trained-checkpoint-readback-20261220.json).
-
-## Required native execution work
-
-The isolated adapter reuses binding schema 2 and the existing `container`/`slurm`
-site document. In place of `post_training_checkout`, it accepts
-`megatron_checkout`, `megatron_source_archive`, `megatron_checkpoint`,
-`megatron_checkpoint_receipt` and `bridge_checkout`, plus an explicit
-`master_port`. Existing `model_path` supplies the HF parent and conversion
-reference. Every bound safetensors weight shard must match the actual native
-parent receipt's `source_weight_shards`; missing, extra or changed shards fail
-before publishing the handoff. The joined parent identity is retained;
-tokenizer/data/template/output/site paths keep their established meanings.
-The site specifies one node and eight devices. The shared site runner wraps
-native training in the selected container once; native workers own Torchrun and
-Megatron arguments. Site Python overlays remain explicit in the environment file.
-
-Preparation uses the same canonical examples and effective template as TRL.
-Only the exported tools transport is decoded, preserving tool dictionary order
-because the template renders that order. Every native row must match the
-canonical IDs, shifted labels/masks, padding and explicit boundaries. Native
-validation separately runs the actual parser, tokenizer and dataset builder.
-The Hub compares and retains evidence; native code owns packing and training.
-
-Native collection joins the original process and terminal step, exports only
-the expected saved iteration, and requires Bridge's raw saved-configuration
-audit. The actual saved native tokenizer and effective template are retained;
-an HF reference cannot substitute a different tokenizer. Simulation remains
-true/false/unknown through parent, preparation, execution and export. Megatron
-bindings accept explicit `simulation: true` or `simulation: false`; omission
-means unknown. String/integer aliases and explicit null are rejected. TRL's
-existing true-or-omitted binding contract stays unchanged. Collection retains
-the original handoff manifest, common preparation/examples, raw and prepared
-rows, source policy/records/provenance when present, effective template, recipe
-and native-parent join, checking all copied content pins. Its output must stay
-outside the handoff, native preparation and bound model/tokenizer directories.
-Native resume is explicitly unsupported. CPU preparations and synthetic controller
-tests do not establish GPU training, loss normalization or export qualification.
-
-Temporary patches are packaged beside the adapter, with their hashes checked
-before application. Remove them when their native owners expose the same
-reviewed contract at an adopted immutable revision:
-
-| Patch | Native owner and reviewed source |
-| --- | --- |
-| `megatron-prelude-handoff.patch` | LumiOpen/model-factory-projects; worker changes through `7ba3050` on `74d1dcf` |
-| `megatron-bridge-config-audit.patch` | Megatron-Bridge; auditor through `0c63f9f` on `f6c7a06` |
-| `megatron-bridge-optional-modelopt.patch` | Megatron-Bridge; retained optional-import correction identified above |
-
-Patch content identities are fixed in `sft_megatron.PATCHES`. Native worker tests
-and domain algorithms remain in their owning repositories; these patches are
-temporary integration packaging, with no upstream publication implied.
-
-The native producer must own streaming preparation, source freezing, launch,
-checkpoint collection and inference export. Reuse its actual tokenizer, vendor
-packer, `pretrain_gpt.py` and Bridge; keep optimizer and model algorithms there.
-The preparation receipt must preserve source identities, token/mask row identities,
-binding identities and the fully resolved native arguments. Collection needs
-original process evidence, saved checkpoint metadata and tensor/config export
-verification. A collector must never manufacture completion from a directory
-name or a successful source-level check.
-
-The first supported layout is restricted to TP1/PP4/CP1 (the retained diagnostic
-used DP2). Preserve all 262,145 embedding/head rows with divisor 1. TP>1 needs a
-native vocabulary/softmax solution and new qualification; silent vocabulary
-padding changes the loss. Require explicit packed-row attention boundaries,
-shifted assistant/EOS/tool masks, zero padding loss and global supervised-token
-normalization (`--calculate-per-token-loss`). The native preparer must reject
-overlong or empty-objective rows, dropped tokenizer errors, legacy EOS-inferred
-packing and unsupported multi-conversation packing. A configured flag alone does
-not establish these properties; inspect actual prepared rows and actual trainer
-inputs/loss denominators.
-
-Before claiming the option works, execute the real adapter and verify masking,
-loss and checkpoint export. Numerical/gradient parity, optimizer/RNG recovery,
-full checkpoint-key consumption and 64K remain separate open gates. The short
-512-token timing controls and their successful exports do not close them.

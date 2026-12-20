@@ -1,0 +1,372 @@
+{
+  "schema_version": 1,
+  "kind": "megatron_external_model_review",
+  "date": "2026-12-20",
+  "status": "addressed_independently_reviewed_whole_cpu_pending",
+  "source_candidate": "6c777f35ce2c0bd8f070055bc39efb9bece2ce8f",
+  "documentation_review_candidate": "7598baf8c6900021c6c5b4940e1c154bfeade1e9",
+  "documentation_edit_base": "4a09ff448aa3572378886b8dbc8d5a61cda34bfe",
+  "implementation": "megatron-prelude",
+  "default_implementation": "post-training-trl",
+  "runtime_qualified": false,
+  "release_eligible": false,
+  "reviews": [
+    {
+      "role": "correctness",
+      "prompt": {
+        "sha256": "099e86325b7b0d4b626f002771529916202439564b910c6fd622f5f404af67a0",
+        "bytes": 492659
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "requested_model": "Claude-Opus-5-5",
+          "returned_model": "claude-opus-5-5",
+          "reasoning_configuration": {
+            "thinking": {
+              "type": "adaptive"
+            },
+            "output_config": {
+              "effort": "high"
+            }
+          },
+          "max_tokens": 14000,
+          "timeout_seconds": 600,
+          "automatic_retries": 0,
+          "fresh_request": true,
+          "http_status": 200,
+          "completion": "max_tokens",
+          "state": "empty_response",
+          "duration_seconds": 131.319,
+          "request": {
+            "sha256": "cf2dcc4cb70b68df9e36d7e0acf721a0f4e91ec7048542d1907764b060e45187",
+            "bytes": 513298
+          },
+          "response": {
+            "sha256": "3cd152ff5dcc4d8596560ed89584d8f380b97505b3e965c3a9d3c6fb5376b249",
+            "bytes": 53897
+          },
+          "review_text": {
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+            "bytes": 1
+          },
+          "receipt": {
+            "sha256": "3b4aeb422f1be5790712db751077e337bea16fce6799bec95d339ed4b05755d1",
+            "bytes": 1185
+          }
+        },
+        {
+          "attempt": 2,
+          "requested_model": "Claude-Opus-5-5",
+          "returned_model": "claude-opus-5-5",
+          "reasoning_configuration": {
+            "thinking": {
+              "type": "adaptive"
+            },
+            "output_config": {
+              "effort": "high"
+            }
+          },
+          "max_tokens": 48000,
+          "timeout_seconds": 600,
+          "automatic_retries": 0,
+          "fresh_request": true,
+          "http_status": 200,
+          "completion": "end_turn",
+          "state": "completed",
+          "duration_seconds": 210.033,
+          "request": {
+            "sha256": "69c6d7a234dee85067d293e03bb88894007b54bfce24ebf688eb05c923073044",
+            "bytes": 513298
+          },
+          "response": {
+            "sha256": "1764907881252cc509260ddd1cb922b0e3844714cdfa22b6abc7fba99e104a15",
+            "bytes": 81564
+          },
+          "review_text": {
+            "sha256": "3a8496649bcc1e5a276493e21fe0079e9286bea930861a8dcd892fd4bbf56b4e",
+            "bytes": 10537
+          },
+          "receipt": {
+            "sha256": "7c403ff9174eb1585ae172aac223e59940823cd64234011efb5afdaad891179f",
+            "bytes": 1185
+          }
+        }
+      ],
+      "recommendation": "Request changes before relying on simulation and completion claims; routing/controller boundary acceptable.",
+      "scope": "Fresh static review of supplied tracked files; no tools or execution; final documentation edits were not resubmitted to the model."
+    },
+    {
+      "role": "human_documentation",
+      "prompt": {
+        "sha256": "14afa81dbdea77d2a5bbe3b87b633bd980ac5dc913d534f3633b0d7679715f11",
+        "bytes": 33290
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "requested_model": "gemini-4-neon",
+          "returned_model": "gemini-4-neon",
+          "reasoning_configuration": {
+            "reasoning_effort": "high"
+          },
+          "max_tokens": 10000,
+          "timeout_seconds": 600,
+          "automatic_retries": 0,
+          "fresh_request": true,
+          "http_status": 200,
+          "completion": [
+            "length"
+          ],
+          "state": "empty_response",
+          "duration_seconds": 79.743,
+          "request": {
+            "sha256": "305ba5d4c5a0c570939f7ccd0ab5159ab5a759de0119b1e3b1886637305a9b53",
+            "bytes": 34499
+          },
+          "response": {
+            "sha256": "d956947ecb6d1ca99486dcf56ff477606d534e57977ae30f576928a9cef0a185",
+            "bytes": 16056
+          },
+          "review_text": {
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+            "bytes": 1
+          },
+          "receipt": {
+            "sha256": "22121129028109b5238e970c28c0efbe4e54065df90674ab17ac4d488fa9958c",
+            "bytes": 1112
+          }
+        },
+        {
+          "attempt": 2,
+          "requested_model": "gemini-4-neon",
+          "returned_model": "gemini-4-neon",
+          "reasoning_configuration": {
+            "reasoning_effort": "high"
+          },
+          "max_tokens": 48000,
+          "timeout_seconds": 600,
+          "automatic_retries": 0,
+          "fresh_request": true,
+          "http_status": 200,
+          "completion": [
+            "stop"
+          ],
+          "state": "completed",
+          "duration_seconds": 141.833,
+          "request": {
+            "sha256": "9203bdabeaa69d38dce0b42a927a9c7b0ce4c9d529b6bef08658edb3e1f1d863",
+            "bytes": 34499
+          },
+          "response": {
+            "sha256": "8a92b7ee34ddb8f1ac3c88c57bb2800087814b7334eeb8173b96069cbcad83fd",
+            "bytes": 43788
+          },
+          "review_text": {
+            "sha256": "8250c19957ee948f3ee72054c983fb42ddef219c60e3ca4572848f0ee3c0165c",
+            "bytes": 15659
+          },
+          "receipt": {
+            "sha256": "ce09da089f431ee5053f1fed1a2b85048738161c219014e931fa5042f0d88517",
+            "bytes": 1468
+          }
+        }
+      ],
+      "recommendation": "Revise documentation before finalizing; no hard blocker.",
+      "scope": "Fresh static review of supplied tracked files; no tools or execution; final documentation edits were not resubmitted to the model."
+    }
+  ],
+  "packet_manifest": {
+    "sha256": "5dd6b67b01fe5ce051c2a61b444d89452c2ed97e62e66c80ff57d4ff34b6ac04",
+    "bytes": 4208
+  },
+  "retained_attempt_history": {
+    "initial_empty_responses": "Both initial requests reached the requested models but exhausted their output budgets during reasoning and returned no review text. Neither is counted as a completed review.",
+    "bounded_followup": "One fresh request per model retained the identical prompt and high setting with a 48,000-token ceiling; both completed. No further model-call retries.",
+    "retention": "Exact prompts, requests, responses and receipts remain retained outside Git; this ledger contains pins and findings only."
+  },
+  "neon_findings": [
+    {
+      "id": 1,
+      "impact": "high",
+      "finding": "Installed environment guidance followed the first check command; native_python ownership was unclear.",
+      "disposition": "Addressed: added a concrete installed-environment check command before explaining results and clarified that local YAML/tokenizer preparation precedes the native subprocess selected by native_python.",
+      "files": [
+        "docs/SFT_IMPLEMENTATIONS.md"
+      ]
+    },
+    {
+      "id": 2,
+      "impact": "high",
+      "finding": "Static false qualification fields appeared specific to Megatron.",
+      "disposition": "Addressed: explained preparation_supported and false runtime/release/ready fields for both implementations; kept actual Megatron adapter qualification explicitly open.",
+      "files": [
+        "docs/SFT_IMPLEMENTATIONS.md"
+      ]
+    },
+    {
+      "id": 3,
+      "impact": "high",
+      "finding": "Required bindings, unsupported resume and open gates were buried under a roadmap-like heading.",
+      "disposition": "Addressed: made unsupported Megatron resume prominent, renamed the operational section, listed required/shared bindings, separated ownership/open gates and moved the unchanged source hash table after setup.",
+      "files": [
+        "docs/SFT_IMPLEMENTATIONS.md"
+      ]
+    },
+    {
+      "id": 4,
+      "impact": "medium",
+      "finding": "Optional implementation versus required owner, recipe constraints and error boundaries lacked precision.",
+      "disposition": "Addressed: distinguished implementation/owner fields and documented enforced argument rules. Checked error wording against config.fields: malformed mapping/fields use INVALID_CONFIG/INVALID_FIELDS; unsupported argument values use SFT_IMPLEMENTATION. Clarified that absent/ambiguous owner keys fail before an attempt, while checkout availability is validated by the worker.",
+      "files": [
+        "docs/SFT_IMPLEMENTATIONS.md"
+      ]
+    },
+    {
+      "id": 5,
+      "impact": "medium",
+      "finding": "README did not clearly identify TRL as default, link selection guidance in navigation or scope resume.",
+      "disposition": "Addressed: named TRL default, surfaced unqualified Megatron exploration and linked implementation guidance; marked resume as TRL.",
+      "files": [
+        "README.md"
+      ]
+    }
+  ],
+  "neon_optional_preferences": {
+    "provenance_reordering": "Applied without changing any source identity or hash.",
+    "comparison_table": "Not added; retained the concise introductory prose."
+  },
+  "opus_findings": [
+    {
+      "id": "H1",
+      "reviewer_severity": "high",
+      "reviewer_claim": "Hub copies native simulation results without independently preserving true binding/parent/handoff/process markers.",
+      "disposition": "Addressed at the Hub boundary: strict true/false/unknown joins reject native preparation or collection that drops simulated or unknown input evidence. The selected native implementation already enforced lineage; the regression tests inject inconsistent native returns."
+    },
+    {
+      "id": "M1",
+      "reviewer_severity": "medium",
+      "reviewer_claim": "Hub validates receipt identity but does not itself require complete process/exit/terminal scheduler evidence before accepting native completion.",
+      "disposition": "Addressed at the Hub boundary: reuse the existing terminal-step validator, require integer process exit, compare returned receipt using canonical JSON (including boolean/integer distinctions), and reject completed reports without successful process and terminal evidence. Native collection continues to own exact native process/launch joins."
+    },
+    {
+      "id": "M2",
+      "reviewer_severity": "medium",
+      "reviewer_claim": "Hub does not independently pin mutable native training/collection entry scripts.",
+      "disposition": "Addressed: training and collection now invoke the handoff-pinned producer entrypoints. Actual selected-native CPU verification and expected prelaunch/collection refusals confirm compatible imports and native source checking. Runtime source and process qualification remain separate."
+    },
+    {
+      "id": "L1",
+      "reviewer_severity": "low",
+      "reviewer_claim": "Preparation does not reject output overlap with bound model/tokenizer/checkpoint directories before mutation.",
+      "disposition": "Addressed: preparation rejects handoff/runtime outputs inside bound model, tokenizer or checkpoint directories before creating outputs or invoking native preparation; regressions check unchanged source bytes."
+    },
+    {
+      "id": "L2",
+      "reviewer_severity": "low",
+      "reviewer_claim": "Static check omits sequence-length validation; Unicode isdigit input can escape the intended actionable error.",
+      "disposition": "Addressed: one shared positive ASCII integer sequence-length validator runs in static check and preparation; malformed Unicode, zero, negative, missing and unsupported integer values produce actionable Hub errors."
+    },
+    {
+      "id": "L3",
+      "reviewer_severity": "low",
+      "reviewer_claim": "Missing owner paths wording conflates absent binding keys with unavailable paths.",
+      "disposition": "Addressed in the implementation guide and specification: absence/ambiguity refers to binding keys; the worker validates checkout availability."
+    }
+  ],
+  "maintainer_native_context": {
+    "attribution": "Maintainer inspection of the selected native producer after reading the external review.",
+    "observations": [
+      "Preparation joins parent and binding simulation.",
+      "Collection requires complete exact process, exit and scheduler joins and recomputes simulation.",
+      "Native verification checks frozen source files; collection pins its own entry script."
+    ],
+    "effect": "Selected native enforcement limits the original ordinary-path impact claims. Hub now checks these returned contracts independently and uses immutable producer entrypoints; raw review verdict remains unchanged."
+  },
+  "opus_positive_findings": [
+    "Explicit implementation and exact owner dispatch; no TRL fallback on supplied SFT routes.",
+    "Dependency-light controller routing and worker validation before authored snapshot.",
+    "Exact parent-weight joining, collection overlap rejection, unsupported native resume and conservative qualification flags."
+  ],
+  "review_scope_limits": [
+    "Static review only; no GPU, site, model-weight, training, export or release qualification.",
+    "Opus did not receive native integration patch bodies, native_handoff/native_training, entrypoint/native_cli, execution.Site or native_config_io; Neon received four SFT source modules plus the two human guides.",
+    "Missing native context is preserved as a material limit, not replaced with a blanket acceptance verdict.",
+    "The 6c777f3 whole-Hub CPU qualification predates these fixes; a fresh frozen-candidate run is required.",
+    "Neither external model reviewed the final edits. Root focused regressions and separate native-context review are follow-up evidence, not a replacement external verdict."
+  ],
+  "documentation": {
+    "README.md": {
+      "sha256": "3e8e45bd6667d862fb9172b7dfcba362f715ab9c7123c75750c1853c9bde7cfa",
+      "bytes": 4133
+    },
+    "docs/SFT_IMPLEMENTATIONS.md": {
+      "sha256": "63d8a8bf9a91eb8496791754d7ff784fdf47d79dbc6d21a54bfcb6106a28ef17",
+      "bytes": 13160
+    },
+    "docs/SPEC.md": {
+      "sha256": "6983d8830d1eeed1c2348e5d0e797f6051ced7e2f3bd1020b68f064d44586041",
+      "bytes": 99520
+    }
+  },
+  "validation": {
+    "relative_links_resolve": true,
+    "provenance_content_preserved_exactly": true,
+    "documented_trl_check_exit_zero": true,
+    "documented_static_capabilities_verified": true,
+    "git_diff_check": true,
+    "evidence": {
+      "sha256": "8b22145c6399d5b5c31027e9e478d575a95335dda9ab4d3d23af963047624121",
+      "bytes": 3792
+    },
+    "audit_history": "An initial local assertion read fields outside the CLI result envelope. The corrected audit checked the retained successful command output; the command was not rerun."
+  },
+  "root_followup": {
+    "focused_suite": {
+      "tests": 444,
+      "passed": 444,
+      "changed_modules_statements": 246,
+      "changed_modules_branches": 32,
+      "coverage_percent": 100,
+      "junit": {
+        "sha256": "b2605af0b264cd5f2579e96f6553d374d13548b80ea3f26d20f7429f669aebe6",
+        "bytes": 60776
+      },
+      "scope": "Before the final canonical-JSON receipt comparison and schema-type refinement; their ten targeted regression/identity checks also pass."
+    },
+    "receipt_regressions": {
+      "passed": 10,
+      "log": {
+        "sha256": "8fa6041b18d39c16a3244cbec75a3928e9653fd80fc13aace37edfcebdae05cd",
+        "bytes": 505
+      }
+    },
+    "actual_native_entrypoints": {
+      "sha256": "cb60460d45202d0a313e0e5417ca92d717aeb154909f858f8d7fe25fadeba5db",
+      "bytes": 4389
+    },
+    "source_files": {
+      "src/prelude_hub/sft_megatron.py": {
+        "sha256": "b8d677e9bf7470d49d3de2c06893694d1aadde73098660d1531508e10a782285",
+        "bytes": 23285
+      },
+      "src/prelude_hub/sft_implementation.py": {
+        "sha256": "9ae798c21e488a748c56f536c85fe95ff0a72472858110571f3c3d118d00cee7",
+        "bytes": 5307
+      },
+      "tests/test_sft_megatron.py": {
+        "sha256": "ce3cb53f616d90d446a85376b37b1427ddfe30d92fe13211232c3ab0808b4d65",
+        "bytes": 36484
+      },
+      "tests/test_sft_implementation.py": {
+        "sha256": "f8472b13ad976cee92d8a7686eeb272df369a7814f57ba1faedd6a413b092a24",
+        "bytes": 7946
+      }
+    },
+    "native_scope": "Actual immutable entrypoint imports, source verification and expected refusals before Torchrun/collection. No GPU or training/export completion.",
+    "independent_review": {
+      "sha256": "3515ae347764ef18bd3f81674c95062d01f96326f933f8aeb9d716602ac2a077",
+      "bytes": 5604
+    }
+  }
+}

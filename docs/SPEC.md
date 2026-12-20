@@ -82,11 +82,12 @@ Concurrent controllers cannot own one attempt.
 The checkout `./hub` requires only Python 3.11+ stdlib for these commands when
 private bindings/site documents use JSON. Native workers parse scientific YAML
 inside the configured container. The installed full CLI retains YAML support.
-The controller provisionally routes from exactly one existing native owner binding
-path. The configured worker resolves YAML authoring, validates exact implementation
+The controller provisionally routes from exactly one native owner binding
+key. The configured worker resolves YAML authoring, validates exact implementation
 ownership and requires the selected implementation to match that route before any
-authored snapshot or native preparation. Missing or ambiguous owner bindings fail
-before attempt creation; mismatched authoring remains a failed worker attempt.
+authored snapshot or native preparation. Missing or ambiguous owner binding keys
+fail before attempt creation; the worker checks checkout availability, and
+mismatched authoring remains a failed worker attempt.
 Run/resume/finish exit 0 only for completed training, 1 for a collected unfinished
 outcome, and 2 for operational errors. Status exits 0 for a successful query even
 when training failed. With `--json`, stdout holds one result and stderr progress.

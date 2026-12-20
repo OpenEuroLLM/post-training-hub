@@ -68,6 +68,12 @@ this snapshot is not a live scheduler observation.
   5,390 tests at 100% coverage; actual adapter GPU execution, resume,
   numerical equivalence and release
   qualification remain open. See [implementation selection](SFT_IMPLEMENTATIONS.md).
+  A [fresh Opus/Neon review](reviews/megatron-external-review-20261220.json)
+  led to clearer human guides and additional Hub checks for simulation ancestry,
+  terminal evidence, immutable entrypoints and early input validation. The
+  follow-up passes focused checks and actual native CPU entrypoint verification;
+  the 5,390-test baseline predates these fixes, so whole-Hub requalification is
+  pending.
 
 - **BF16 is the deployment target (20 December):** Jonathan rejected FP32 as
   an acceptable practical solution. Its passing results remain numerical

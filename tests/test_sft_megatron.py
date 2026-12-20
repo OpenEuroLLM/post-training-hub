@@ -102,8 +102,16 @@ def prepare(fixture):
 def receipt(output, target):
     manifest = _verify_handoff(output)
     write(target, {"schema_version": 3, "kind": "native_process_result", "handoff_id": manifest["handoff_id"],
-        "run_directory": manifest["run_directory"], "exit_code": 0, "simulation": manifest["simulation"], "scheduler": {"fixture": True}})
+        "run_directory": manifest["run_directory"], "exit_code": 0, "simulation": manifest["simulation"],
+        "scheduler": terminal()})
     return target
+
+
+def terminal():
+    return {"schema_version": 1, "job_id": "42", "step_id": "3", "restart_count": 0, "state": "COMPLETED",
+            "exit_code": {"status": 0, "signal": 0}, "ended_at": "2026-12-20T00:00:00Z",
+            "node_names": ["synthetic-node"], "proctrack": "proctrack/cgroup",
+            "observation_sha256": "sha256:" + "0" * 64}
 
 
 @pytest.mark.parametrize("source", [False, True])
@@ -337,7 +345,7 @@ def test_one_command_uses_shared_container_boundary_for_all_three_phases(megatro
                                   "allocation": {"restart_count": 0}}}
 
         def terminal_from_receipt(self, receipt, output):
-            return {"job_id": self.allocation, "step_id": "3", "restart_count": 0,
+            return {**terminal(), "job_id": self.allocation, "step_id": "3", "restart_count": 0,
                     "exit_code": {"status": receipt["exit_code"], "signal": 0},
                     "state": "COMPLETED" if receipt["exit_code"] == 0 else "FAILED"}
 
@@ -411,6 +419,147 @@ def test_simulation_classification_reaches_native_and_collected_lineage(megatron
     result = sft_run.collect_sft(output, tmp_path / "collected", execution_receipt=receipt(output, tmp_path / "process.json"))
     assert result["simulation"] is native_value
     assert result["native_collection"]["execution"]["receipt"]["simulation"] is native_value
+
+
+@pytest.mark.parametrize("value", [False, None, 0, "true"])
+def test_native_preparation_cannot_drop_or_misstate_simulation(megatron, value):
+    _, _, output, state = megatron
+    state["native_simulation"] = value
+    with pytest.raises(HubError, match="[Ss]imulat"):
+        prepare(megatron)
+    assert not (output / "manifest.json").exists()
+    assert (output / "preparation-failed.json").exists()
+
+
+@pytest.mark.parametrize("value", [False, None, 1])
+def test_native_collection_cannot_drop_simulated_handoff(megatron, tmp_path, value):
+    _, _, output, state = megatron
+    prepare(megatron)
+    state["native_simulation"] = value
+    target = tmp_path / "collected"
+    with pytest.raises(HubError, match="[Ss]imulat"):
+        sft_run.collect_sft(output, target, execution_receipt=receipt(output, tmp_path / "process.json"))
+    assert (target / "native/report.json").exists()
+    assert not (target / "report.json").exists()
+
+
+@pytest.mark.parametrize("source", ["parent", "process"])
+def test_native_output_must_preserve_other_simulated_lineage(megatron, tmp_path, monkeypatch, source):
+    _, binding, output, state = megatron
+    values = yaml.safe_load(binding.read_text())
+    values["simulation"] = False
+    write_yaml(binding, values)
+    state["native_simulation"] = False
+    invoke = mg._invoke
+
+    def changed(argv, cwd, log, **kwargs):
+        invoke(argv, cwd, log, **kwargs)
+        if "prepare" in argv and source == "parent":
+            target = Path(argv[argv.index("--output") + 1]) / "preparation.json"
+            body = json.loads(target.read_text())
+            body["parent"]["simulation"] = True
+            body["preparation_id"] = digest({k: v for k, v in body.items() if k != "preparation_id"})[7:]
+            write(target, body)
+
+    monkeypatch.setattr(mg, "_invoke", changed)
+    if source == "parent":
+        with pytest.raises(HubError, match="cannot drop"):
+            prepare(megatron)
+    else:
+        prepare(megatron)
+        incoming = receipt(output, tmp_path / "process.json")
+        body = json.loads(incoming.read_text())
+        body["simulation"] = True
+        write(incoming, body)
+        with pytest.raises(HubError, match="cannot drop"):
+            sft_run.collect_sft(output, tmp_path / "collected", execution_receipt=incoming)
+
+
+@pytest.mark.parametrize("change", ["missing-exit", "bool-exit", "missing-scheduler", "empty-scheduler",
+    "job", "unicode-job", "step", "state", "ended", "pin-type", "pin", "code", "code-keys", "code-bool",
+    "failed-process", "failed-step", "step-code", "signal"])
+def test_completed_native_report_cannot_override_missing_or_failed_execution(megatron, tmp_path, change):
+    _, _, output, _ = megatron
+    prepare(megatron)
+    incoming = receipt(output, tmp_path / "process.json")
+    body = json.loads(incoming.read_text())
+    scheduler = body["scheduler"]
+    if change == "missing-exit":
+        body.pop("exit_code")
+    elif change == "bool-exit":
+        body["exit_code"] = False
+    elif change == "missing-scheduler":
+        body.pop("scheduler")
+    elif change == "empty-scheduler":
+        body["scheduler"] = {}
+    elif change in {"job", "unicode-job", "step", "state", "ended", "pin-type", "pin", "code", "code-keys", "code-bool"}:
+        key, value = {"job": ("job_id", 42), "unicode-job": ("job_id", "４２"), "step": ("step_id", "batch"),
+            "state": ("state", "RUNNING"), "ended": ("ended_at", ""), "pin-type": ("observation_sha256", None),
+            "pin": ("observation_sha256", "missing"), "code": ("exit_code", None),
+            "code-keys": ("exit_code", {"status": 0}), "code-bool": ("exit_code", {"status": False, "signal": 0})}[change]
+        scheduler[key] = value
+    elif change == "failed-process":
+        body["exit_code"] = 1
+    elif change == "failed-step":
+        scheduler["state"] = "FAILED"
+    else:
+        scheduler["exit_code"]["status" if change == "step-code" else "signal"] = 1
+    write(incoming, body)
+    target = tmp_path / "collected"
+    with pytest.raises(HubError):
+        sft_run.collect_sft(output, target, execution_receipt=incoming)
+    assert not (target / "report.json").exists()
+
+
+@pytest.mark.parametrize("source", ["model_path", "tokenizer_path", "megatron_checkpoint"])
+@pytest.mark.parametrize("output_kind", ["handoff", "runtime"])
+def test_preparation_rejects_output_inside_readonly_assets_before_writing(megatron, source, output_kind):
+    path, binding, output, state = megatron
+    values = yaml.safe_load(binding.read_text())
+    asset = (binding.parent / values[source]).resolve()
+    before = {str(p.relative_to(asset)): p.read_bytes() for p in asset.rglob("*") if p.is_file()}
+    if output_kind == "handoff":
+        output = asset / "new-handoff"
+    else:
+        values["output_root"] = str(asset)
+        write_yaml(binding, values)
+    with pytest.raises(HubError, match="outside bound model"):
+        mg.prepare_megatron(sft_run._run(path), binding, output)
+    assert not state["commands"] and not output.exists()
+    assert before == {str(p.relative_to(asset)): p.read_bytes() for p in asset.rglob("*") if p.is_file()}
+
+
+def test_training_and_collection_entrypoints_are_pinned_handoff_workers(megatron, tmp_path):
+    _, _, output, state = megatron
+    result = prepare(megatron)
+    workers = output / "producer/workflows/components/workers"
+    assert result["argv"][-2] == str(workers / "prelude_sft_prepare.py")
+    sft_run.collect_sft(output, tmp_path / "collected", execution_receipt=receipt(output, tmp_path / "process.json"))
+    assert state["commands"][-1][1] == str(workers / "prelude_sft_collect.py")
+
+
+@pytest.mark.parametrize("mutation", ["missing-execution", "different-receipt", "bool-alias"])
+def test_native_collection_must_retain_the_submitted_execution(megatron, tmp_path, monkeypatch, mutation):
+    _, _, output, _ = megatron
+    prepare(megatron)
+    invoke = mg._invoke
+
+    def changed(argv, cwd, log, **kwargs):
+        invoke(argv, cwd, log, **kwargs)
+        report = Path(argv[argv.index("--output") + 1]) / "report.json"
+        body = json.loads(report.read_text())
+        if mutation == "missing-execution":
+            body.pop("execution")
+        else:
+            body["execution"]["receipt"]["exit_code"] = False if mutation == "bool-alias" else 1
+        body["collection_id"] = digest({k: v for k, v in body.items() if k != "collection_id"})[7:]
+        write(report, body)
+
+    monkeypatch.setattr(mg, "_invoke", changed)
+    target = tmp_path / "collected"
+    with pytest.raises(HubError, match="exact submitted process"):
+        sft_run.collect_sft(output, target, execution_receipt=receipt(output, tmp_path / "process.json"))
+    assert (target / "native/report.json").exists() and not (target / "report.json").exists()
 
 
 @pytest.mark.parametrize("value", [None, 0, 1, "false", "true", [], {}])

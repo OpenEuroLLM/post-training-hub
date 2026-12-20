@@ -185,3 +185,14 @@ No upstream issues or PRs are announced. Independent review accepts the
 while actual Opus 5.5 high and a separate audit accept the
 [LCB runtime's authored synthetic scope](reviews/lcb-synthetic-runtime-review-20261220.json).
 The latter still blocks general text, model-generated code and maintained adoption.
+
+## 20 December: Megatron adapter and human guide follow-up
+
+Actual Opus 5.5 high reviewed the adapter/controller boundary; actual Gemini 4
+Neon high reviewed the human guides. The [review and disposition ledger](reviews/megatron-external-review-20261220.json)
+retains their findings, initial incomplete requests and source-specific limits.
+Neon’s guidance is applied. Hub follow-up checks preserve simulation ancestry,
+reject conflicting completion evidence, invoke immutable native entrypoints and
+reject invalid output placement/context values earlier. Native-context checks
+and focused regressions are separate from the original static model reviews;
+GPU qualification remains open.
