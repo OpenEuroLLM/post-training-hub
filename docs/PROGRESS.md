@@ -52,7 +52,7 @@ this snapshot is not a live scheduler observation.
   an acceptable practical solution. Its passing results remain numerical
   reference evidence only. Current work prioritizes the existing BF16 failure,
   with native/framework/kernel fixes in scope and unchanged acceptance limits.
-  The live seven-update LUMI FP32 attempt is retained as a diagnostic; its
+  The completed seven-update LUMI FP32 attempt is retained as a diagnostic; its
   planned lengthy postrun evaluation has been deferred to free GPU time for
   BF16 repair. No BF16 success is implied.
   The new [kernel reproductions](../qualification/prime_rl/lumi/bf16-kernel-reproduction-20261220.json)
@@ -65,8 +65,14 @@ this snapshot is not a live scheduler observation.
   confirms the mechanism on gfx90a: the original misrounds 11,520 of 30,720
   inputs at each of three register-pressure settings; the fixed version has
   zero errors. Independent source, output and emitted-assembly checks agree.
-  This does not yet establish repair of the compiled attention provider.
-  Full-model BF16 parity remains failed.
+  The [controlled provider rebuild](../qualification/prime_rl/lumi/bf16-ck-provider-fix-20261220.json)
+  now verifies the targeted repair: the original reproduces the installed
+  forward/gradient defects, while the corrected provider passes all exact
+  first-query and singleton-gradient checks across 15 real-operand arms and
+  12 synthetic records. Independent raw-evidence review agrees. Full-model BF16
+  scoring, reload and rollout validation is running; earlier failed results
+  remain retained. These probes are becoming reusable native preflight checks
+  for environment changes and serious RL campaigns.
 
 - **LUMI FP32 trainer/sampler parity (`e17d962`):** independent archive,
   collector/checker and raw score-array review passes fixed A, reloaded SFT B and

@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_ck_provider_regression",
+  "date": "2026-12-20",
+  "status": "scoped_operator_repair_verified",
+  "site": "lumi",
+  "hardware": "MI250X / gfx90a",
+  "actual_gpu_execution": true,
+  "full_model_parity_qualified": false,
+  "rl_qualified": false,
+  "scope": "Exact causal first-query identities and singleton backward identities on retained and synthetic operands. Independent local review rechecks the raw GPU outputs. No full-model, scale or release qualification.",
+  "source": {
+    "flash_attention": "a8aa52b1ab3e9ca574c8a33b3f35afc017ffa2e2",
+    "ck": "e8709c24f403173ad21a2da907d1347957e324fb",
+    "fix": "c4634cfddbc511e36cf3fc611e8fe85731bf85ed",
+    "upstream": "https://github.com/ROCm/rocm-libraries/pull/9516",
+    "change": "BF16 conversion temporary constraint +v to =&v"
+  },
+  "execution": {
+    "allocation": "24639337",
+    "installed_step": "24639337.8",
+    "original_step": "24639337.9",
+    "fixed_step": "24639337.10",
+    "paired_build_step": "24639337.6",
+    "policy": "Same pinned source and toolchain builds; only correction and variant label differ. Fresh provider-bound worker processes; no in-place environment modification.",
+    "srun_return_codes": {
+      "installed": 0,
+      "original": 0,
+      "fixed": 0,
+      "paired_build": 0
+    }
+  },
+  "variants": {
+    "installed": {
+      "receipt": {
+        "sha256": "22026ea43cb971144009bdee4003f84f7b80383698db2942068e679f7d7500f7",
+        "bytes": 63166
+      },
+      "real_arms": 15,
+      "synthetic_records": 12,
+      "real_first_query_identity_exact": false,
+      "singleton_gradients_exact": false,
+      "synthetic_first_query_identity_exact": false,
+      "loaded_sources": {
+        "compiled_provider": {
+          "bytes": 277804616,
+          "sha256": "773d6fdf594abb385fb802260e7d9114c6f96b050ed3c6cfe26dea566c0581d1"
+        },
+        "interface": {
+          "bytes": 60677,
+          "sha256": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13"
+        }
+      },
+      "policy": "observe",
+      "evidence_complete": true
+    },
+    "original": {
+      "receipt": {
+        "sha256": "ca3e4e4a432cdab5a8a207779950e51c9d77b0ef5c639b3978c8a0c5e20cfccf",
+        "bytes": 63626
+      },
+      "real_arms": 15,
+      "synthetic_records": 12,
+      "real_first_query_identity_exact": false,
+      "singleton_gradients_exact": false,
+      "synthetic_first_query_identity_exact": false,
+      "loaded_sources": {
+        "compiled_provider": {
+          "bytes": 75859672,
+          "sha256": "61f25a906bfa3bf7f88a6982b6029de2a335e5e887abff48896d88c664463146"
+        },
+        "interface": {
+          "bytes": 60677,
+          "sha256": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13"
+        }
+      },
+      "policy": "observe",
+      "evidence_complete": true,
+      "wheel_receipt": {
+        "sha256": "2c2660c78e88f94ddac6dabe86c056f1ede64db46cad3d851bbc5baa63ba19df",
+        "bytes": 599
+      },
+      "source_receipt": {
+        "sha256": "26338d1493c9b351ca13264a60249dddef905f288a64e9a7a8f02783d8f61fde",
+        "bytes": 651
+      },
+      "build_options": {
+        "sha256": "265903cf1f8172bc92c3a8a4ddf2c15285ebcbf59d0a4a6b196913a90f2e1756",
+        "bytes": 306
+      }
+    },
+    "fixed": {
+      "receipt": {
+        "sha256": "becbc90ea46679e08ad1d32c98446330229a9c0fc46280a23ade0c361ff097e4",
+        "bytes": 53017
+      },
+      "real_arms": 15,
+      "synthetic_records": 12,
+      "real_first_query_identity_exact": true,
+      "singleton_gradients_exact": true,
+      "synthetic_first_query_identity_exact": true,
+      "loaded_sources": {
+        "compiled_provider": {
+          "bytes": 75859672,
+          "sha256": "b6a1d1f2c70e160bf344c4991096a29b6f24c29ab5aebb2a22a810751728a17e"
+        },
+        "interface": {
+          "bytes": 60677,
+          "sha256": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13"
+        }
+      },
+      "policy": "exact-identities",
+      "evidence_complete": true,
+      "wheel_receipt": {
+        "sha256": "afd2c70355ba4c8c55fdb5c9fef752ee015e41761c0803d1bfd501d86fffaa26",
+        "bytes": 596
+      },
+      "source_receipt": {
+        "sha256": "06d3ea9b2e049fb6d3eac3eb335ceda19f501397ad7f6785575a3e28b582059d",
+        "bytes": 645
+      },
+      "build_options": {
+        "sha256": "e54993e5adbffd6f8ca963bebfb85c71054bfdb7a46b071a5f8c210689f2d948",
+        "bytes": 303
+      }
+    }
+  },
+  "independent_review": {
+    "fixed_recheck": {
+      "sha256": "f91ef74f27d55eec36e7a28cd26b87f3ce19c1a4aed1d6d201a8542b678423c4",
+      "bytes": 52504
+    },
+    "installed_to_original": {
+      "sha256": "3f1d2b8f342b51efa0c1eaa1f965ef6ec39aede9b1d3e16d1c698cdd07fae7b9",
+      "bytes": 51597
+    },
+    "original_to_fixed": {
+      "sha256": "76ed1bbb4bc627c52e372c79698328abd2d46beb8c6c8b1a8f0ff9597c9f8400",
+      "bytes": 66228
+    },
+    "scope": "Independent agent and unchanged raw checker; no external Opus acceptance claim."
+  },
+  "installed_to_original": {
+    "all_token_zero_and_six_gradient_tensors_byte_exact": true,
+    "byte_exact_tensors": 57,
+    "total_tensors": 65,
+    "other_differences": "Eight full-output tensors differ slightly: English dense/varlen/rotated output and repeat, 10 elements each, maximum 3.814697265625e-06; synthetic length1103 dense/varlen, 3 elements each, maximum0.000244140625."
+  },
+  "fixed_gradients": {
+    "d_query": 0,
+    "d_key": 0,
+    "d_value": 4,
+    "apis": [
+      "dense",
+      "varlen"
+    ]
+  },
+  "evidence_archives": {
+    "baseline": {
+      "sha256": "35393e21976481f64a1cf79e61c09da8c669cfc33d06aac210d110c9114931d6",
+      "bytes": 181466624
+    },
+    "fixed": {
+      "sha256": "a501b4af269e092f246aee46f68c0520c5148d0240657db40a5b5b594e21c6df",
+      "bytes": 90723874
+    }
+  },
+  "limitations": [
+    "This is not byte-identical replay of the historical TensorWave runtime.",
+    "Targeted repair does not establish the sole cause of full-model or historical RL performance differences.",
+    "Full-model fixed/reload/rollout BF16 validation is a separate running experiment."
+  ]
+}
