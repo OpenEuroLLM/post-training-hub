@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_paged_attention_upstream_barrier_comparison",
+  "status": "candidate_does_not_repair_retained_failures",
+  "qualification": false,
+  "reviewed_at": "2026-12-20T21:38:08.535756+00:00",
+  "related_gap": "ENV-07",
+  "upstream_fix": "https://github.com/ROCm/composable_kernel/pull/2934",
+  "source_change": "One missing block_sync_lds before combine LSE shared-memory reuse, on top of the accepted BF16 conversion correction. No split cap, input-tail sanitization or tolerance changes.",
+  "native_revision": "88c5c2e51445fb54a9e0c853de0fd8d7cce114ab",
+  "build": {
+    "version": "2.8.3.post1+ckrnefixedcombine",
+    "compiled_provider_sha256": "44f825aa0cb85b1a18447847426e1bfb3db302175abc9dfc1dcd961601541c0f",
+    "interface_sha256": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13",
+    "baseline_provider_sha256": "b6a1d1f2c70e160bf344c4991096a29b6f24c29ab5aebb2a22a810751728a17e",
+    "archive_sha256": "544b2830b66b7fa490249f59f7c1acdb1144055a9304bcbd067dcc98797c6fa2",
+    "manifest_sha256": "fa9f5331097011d4630a7649bf315823210b42e489c7aaf8ae724c41c8eb94c2",
+    "independent_review_sha256": "10a6966c0e46ff15b265e415681dada1489cb35f652121b419d74d62510fe50d",
+    "authored_source_files": 5576,
+    "wheel_files": 105,
+    "omitted_generated_build_files": 1410,
+    "omitted_generated_build_bytes": 189895010,
+    "omitted_generated_build_content_hashed": false
+  },
+  "comparison": {
+    "calls_per_provider": 20,
+    "layouts": [
+      "HND",
+      "NHD"
+    ],
+    "arms": [
+      "gathered_varlen",
+      "paged_varlen",
+      "split1",
+      "split18",
+      "split36"
+    ],
+    "repeats": 2,
+    "input_active_elements_finite": 6899712,
+    "unused_nan_elements_per_cache": 845824,
+    "different_physical_nodes": true,
+    "observations": [
+      "Gathered and paged-varlen controls remain finite, bitwise equal to each other, stable across repeats/layouts, and byte-identical between providers.",
+      "Split1 and split18 outputs contain4096NaNs per output for both layouts and both repeats under both providers. Same NaN bytes do not constitute numerical equality.",
+      "Split1 finite LSE is unchanged across providers/repeats/layouts. Split18 finite LSE changes across providers/repeats/layouts.",
+      "Split36 outputs and LSE are finite under both providers but vary across providers/repeats/layouts. Candidate repeat0 differs from gathered reference in4051HND and4066NHD of4096elements; maxabs0.0338134765625HND and0.033935546875NHD.",
+      "Candidate split36 repeat output differs in2795HND and2520NHD elements; corresponding cross-provider output differences span1389to3287elements.",
+      "No tolerance change or numerical repair claim."
+    ]
+  },
+  "retained_evidence": {
+    "baseline_archive_sha256": "761648a1b0b39cfcea4c24f0e11c7bd103b6be6bbc37fa2d6f622b5a1c12df87",
+    "baseline_manifest_sha256": "de6ad8df73c8e441100b4442f64ee1086f6948b3ad2f0abfc51808ab8ff85ca3",
+    "candidate_archive_sha256": "0a787b3d81dcf6421c54ce14b2b3fe2f19dd19652811c80eb1e6452e0cbba70d",
+    "candidate_manifest_sha256": "23e86815190d1ce7ed00c91535547617a0439a967efb1e21f18e7f79a83fd1a5",
+    "independent_review_sha256": "0978a0a061ae7d4db7a4071ef19d1c964c5d6bbf5ad16612aee6f762139aff1e",
+    "cross_comparison_sha256": "9f11be3f4fa2e99f7940fddc84703d4c7d092dd8c5d5fc3488f8ab7ac8bd6ef0"
+  },
+  "scheduler": {
+    "baseline_step": "24646319.3",
+    "candidate_step": "24647174.0",
+    "both_steps_completed_exit_zero_without_signal": true,
+    "candidate_allocation_state_at_collection": {
+      "current": [
+        "RUNNING"
+      ],
+      "reason": "None"
+    }
+  },
+  "candidate_lifecycle": {
+    "native_exit_code": 0,
+    "owned_processes_stopped": true,
+    "cleanup_pids": [],
+    "cleanup_error": null,
+    "cleanup_events": [],
+    "final_drain_error": null
+  },
+  "guard_evidence_per_arm": {
+    "baseline": {
+      "locally_rehashed_original_guards": 6274,
+      "on_site_controller_authenticated_without_local_original_bytes": 5586,
+      "missing_local_classes": {
+        "baseline_source": 5576,
+        "baseline_wheel_package_metadata": 9,
+        "other_runtime": 1
+      }
+    },
+    "candidate": {
+      "locally_rehashed_original_guards": 6280,
+      "on_site_controller_authenticated_without_local_original_bytes": 5580,
+      "missing_local_classes": {
+        "baseline_source": 5576,
+        "baseline_wheel_package_metadata": 3,
+        "other_runtime": 1
+      }
+    }
+  },
+  "limits": [
+    "Full original compare_collections could not run locally because baseline source/wheel/installed metadata and runtime Python paths lack original local bytes. No guard was bypassed, rewritten or replaced. Raw functions and equivalent identity/lifecycle predicates checked independently; missing5586baseline and5580candidate guards explicitly inventoried.",
+    "All retained candidate build/source/wheel/package bytes remain independently authenticated by prior build audit and repeated applicable guard hashing. Baseline runtime receipts establish on-site authentication, not local reread.",
+    "Partial split workspaces and actual selected kernel remain unobserved. Source split predictions are not dispatch evidence.",
+    "No ordinary training, gradient, performance, export/evaluation or release qualification."
+  ],
+  "next_action": "Keep candidate unqualified. Test source-guided page-entry V-load hypothesis separately. Ordinary BF16 validation continues on the conversion-corrected shared-varlen path that passed the three-phase diagnostic."
+}

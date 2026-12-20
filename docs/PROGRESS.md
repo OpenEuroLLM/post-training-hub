@@ -24,8 +24,13 @@ and was released at 20:01 UTC after evidence collection. Fresh allocation
 `24646319.0` completed the reviewed matched-BLAS plus sampler skinny-disable
 three-phase diagnostic. Its [independent audit](../qualification/prime_rl/lumi/bf16-matched-three-phase-20261220.json)
 passes the original limits for fixed scores, changed-checkpoint reload and
-rollouts. At 20:38 UTC the allocation remained available for the separate
-CK barrier build; the four-node request remained pending for priority.
+rollouts. The CK barrier build and both provider replays have now completed. The
+[independent comparison](../qualification/prime_rl/lumi/bf16-paged-barrier-comparison-20261220.json)
+finds that the barrier does not repair the retained NaN or repeat-instability
+failures. Allocation `24646319` was released after its numbered steps stopped;
+fresh bounded allocation `24647174` completed the candidate replay and native
+trainer/sampler identity probes. The four-node request remained pending for
+priority at the 21:29 UTC refresh.
 The direct weight-gradient results from cancelled allocation `24608588` have now
 been collected and independently audited. Resumed step `24638082.0` passes the
 [actual native TE matrix](../qualification/megatron/lumi-native-wgrad-matrix-20261220.json):
@@ -99,6 +104,12 @@ this snapshot is not a live scheduler observation.
   This uses zero-LR optimizer steps and a four-case cohort; real updates,
   export/evaluation and efficient serving remain open. Internal force-kill,
   client-close error and semaphore warnings remain recorded.
+  The [ordinary native BF16 implementation](../qualification/prime_rl/lumi/bf16-native-runtime-preparation-20261220.json)
+  at `eb3a9ad` has independent 400-test CPU validation and actual Opus 5.5 high
+  source approval. Review fixes preserve ordinary worker observations and
+  normalize emitted layer-map keys. Runtime work now uses fresh role identities
+  and the public prepared-run boundary; source acceptance does not qualify real
+  updates, checkpoint export or evaluation.
   The new [kernel reproductions](../qualification/prime_rl/lumi/bf16-kernel-reproduction-20261220.json)
   demonstrate a BF16 attention error on LUMI: a first causal query returns a
   value one BF16 step below its sole allowed input. Retained real operands also

@@ -37,7 +37,9 @@
       "code_effect": "Adds block_sync_lds before rewriting lse_acc_lds; separate example-runner rotary benchmarking change.",
       "assessment": "Author reproduced intermittent LSE corruption on gfx90a. Strong symptom match for multi-split instability, not a verified repair of our input or explanation of split-1 NaNs.",
       "verified_repair_for_retained_failure": false,
-      "equivalent_monorepo_commit": "c0915cad652d94ea9d140676e5cfd7bf3e709a8a"
+      "equivalent_monorepo_commit": "c0915cad652d94ea9d140676e5cfd7bf3e709a8a",
+      "controlled_comparison_ledger": "bf16-paged-barrier-comparison-20261220.json",
+      "controlled_comparison_outcome": "does_not_repair_retained_failures"
     },
     {
       "url": "https://github.com/Dao-AILab/flash-attention/pull/2901",
@@ -239,9 +241,9 @@
       "reason": "FP32 Triton precision under batch-invariant mode; BF16/FP16 matmul unaffected."
     }
   ],
-  "next_action": "Complete the separately reviewed minimal CK #2934 build atop corrected BF16 conversion, then replay identical retained inputs against baseline and candidate. Preserve splits1/18/36 (combine can execute at split1), original thresholds and failed evidence. If NaNs remain, use the source-guided page-entry discriminator before proposing a separate native correction.",
+  "next_action": "CK #2934 was built and independently compared on all 20 original calls per provider; it does not repair retained NaN/unstability failures. See bf16-paged-barrier-comparison-20261220.json. Continue source-guided page-entry discriminator; do not promote candidate.",
   "limits": [
-    "This ledger inventories source findings. A separate CK #2934 build is underway; no candidate numerical repair has been verified.",
+    "The CK #2934 comparison has a separate completed failure ledger; other listed candidates remain source findings only.",
     "Upstream authors own cited runtime observations; source presence checked locally.",
     "ROCm repo search returned HTTP422; direct PR/source/file-history APIs worked. Coverage is not exhaustive.",
     "No dtype, optimizer/reduction, FP32-head, provider-default, routing-default or threshold changes."

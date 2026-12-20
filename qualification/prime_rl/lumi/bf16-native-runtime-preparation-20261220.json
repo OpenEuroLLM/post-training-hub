@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "kind": "native_bf16_runtime_source_review",
+  "status": "source_accepted_runtime_pending",
+  "qualification": false,
+  "native_repository": "OpenEuroLLM/prime-rl",
+  "native_revision": "eb3a9adba0336c5b4cbee9ee7c319687f0efba38",
+  "source_publication": "Local implementation commit; no upstream submission implied.",
+  "base_revision": "d57ce3ce37f0d71eb923ca29ae87d04fa255e7bd",
+  "scope": "Typed opt-in for matched BF16 trainer/sampler runtime; initial generation installation, reload, request observations and completion checks. Scientific recipe and existing BF16 compute / FP32 head, optimization and reduction settings preserved.",
+  "independent_cpu_tests": 400,
+  "source_archive": {
+    "sha256": "919d7208542e1a5b9f1727388697f1498965d0181848b59266fdee31ad663c2b",
+    "bytes": 1464478,
+    "file_and_symlink_entries": 639,
+    "members_including_directories": 780,
+    "manifest_sha256": "263db3a48db1726140670c190f56f2f183b0017c0074f7c308bf712f80b014bb",
+    "omissions": "Four dependency submodule gitlinks; existing separately pinned dependencies are required."
+  },
+  "reviews": {
+    "native_source": {
+      "sha256": "ff965bd8b1028a6237d3d078a51c1790475eba1faeb4c4b986de071b1b17577a",
+      "verdict": "accepted source only"
+    },
+    "committed_export": {
+      "sha256": "34b968db62a73520e4ce13b109379e2ed2b254e607ff9f73f3805366ce924b5c",
+      "verdict": "committed bytes match accepted source"
+    },
+    "role_preflight_controller": {
+      "sha256": "7bdef0b7a2b2b3572acae713d3fb4f809abccb1f7d7bfba7ce04335d09040b08",
+      "verdict": "accepted for root-owned bounded preflight"
+    }
+  },
+  "actual_model_review": {
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "verdict": "APPROVE",
+    "receipt_sha256": "0515d99a6093057b669ba9da8f8fcf450c74ebc4c88feff8cfbd75548d316ea5"
+  },
+  "resolved_review_findings": [
+    "JSON round-trip normalization of integer layer-map keys; actual emitted 36-layer journals independently verified.",
+    "Separate native observations preserve ordinary worker dictionaries and predecessor/load joins."
+  ],
+  "planned_runtime": "Seven real updates at 2048 context with four trainer GCDs and one sampler, bound to retained SFT step-4 parent. Fresh role identities and pinned native preparation required before public Hub execution.",
+  "limits": [
+    "No ordinary BF16 GPU run, update/reload/rollout acceptance, final audit/evaluation or release qualification follows from this source review.",
+    "Use the conversion-corrected provider that passed shared-attention diagnostics; the separately tested paged-attention barrier candidate is not eligible from build success.",
+    "The existing FP32-specific final resident-weight readback does not qualify BF16. BF16 run completion and later audit/evaluation are distinct checks.",
+    "Native source tests were not represented as a fresh whole-Hub CPU run."
+  ],
+  "role_preflight": {
+    "status": "passed_identity_only",
+    "step": "24647174.1",
+    "archive_sha256": "547f26b5873be4ead7ba88aba86e8613992f3918e2175552d477a1a5f68ef5b0",
+    "manifest_sha256": "05e908b1d509ca9d53e21d6388945b0b78e2f3954eba012ebace2e0ffbd8be77",
+    "independent_review_sha256": "53844b570049995630670821383b845378f51fd990d3526e834512b0b5674f98",
+    "source_entries_verified": 639,
+    "actual_imports_verified": {
+      "trainer": 4,
+      "sampler": 10
+    },
+    "role_difference": "Sampler disables skinny GEMM; other observed runtime fields agree.",
+    "models_loaded": false,
+    "both_role_processes_stopped": true,
+    "numerical_qualification": false
+  }
+}
