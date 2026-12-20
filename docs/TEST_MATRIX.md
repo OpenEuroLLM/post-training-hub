@@ -178,3 +178,10 @@ capability selector without a gate override, retaining false runtime/release
 qualification fields. Actual parser,
 tokenizer, packer and dataset-builder CPU evidence is separate from synthetic
 controller tests; neither qualifies GPU training, loss, export or release.
+
+`tests/test_native_cli.py` invokes the real module with `-S` for both TRL and
+Megatron routes, retaining JSON controller errors without YAML/tokenizer imports
+or scheduler calls. Missing/ambiguous owner paths fail before attempts;
+`tests/test_sft_execution.py` exercises actual worker route mismatch before
+snapshot/native mutation. `tests/test_native_data.py` checks the actionable
+missing-tokenizer dependency error for advanced local preparation.

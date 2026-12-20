@@ -101,7 +101,11 @@ def validate_source_policy(value):
 @contextmanager
 def prepare_data(paths, config, template_hash, *, source_policy=None):
     """Retain exact source/export/reference bytes; keep only one conversation in RAM."""
-    from transformers import AutoTokenizer
+    try:
+        from transformers import AutoTokenizer
+    except ModuleNotFoundError as exc:
+        raise HubError("SFT_PREPARATION_DEPENDENCY", f"Local SFT preparation needs the installed Hub/tokenizer environment ({exc.name} is missing).",
+                       "prepare", "Run this advanced command in the compatible installed Hub environment, or use sft run to prepare inside the configured container. native_python selects later native subprocesses, not this canonicalizer.") from exc
 
     policy = validate_source_policy(source_policy) if source_policy is not None else None
     with TemporaryDirectory(prefix=".sft-data-", dir=paths["output_root"]) as temporary:

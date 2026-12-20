@@ -4,6 +4,7 @@ import runpy
 from pathlib import Path
 import subprocess
 import warnings
+import sys
 
 import pytest
 import yaml
@@ -495,3 +496,40 @@ def test_handoff_pin_streams_large_files_in_bounded_reads(tmp_path, monkeypatch)
     monkeypatch.setattr(service.os, "fdopen", Stream)
     assert service._file_pin(path) == {"bytes": len(content), "sha256": bytes_digest(content)}
     assert len(reads) > 2
+
+
+@pytest.mark.parametrize('selected', ['post-training-trl', 'megatron-prelude'])
+def test_worker_refuses_route_mismatch_before_authored_or_native_mutation(standalone, tmp_path, selected):
+    from test_sft_implementation import select
+    from prelude_hub.sft_implementation import MEGATRON_OWNER
+
+    path, _, output = standalone
+    if selected == 'megatron-prelude':
+        select(path, selected, MEGATRON_OWNER)
+    output.mkdir()
+    request = {'action': 'prepare', 'attempt': str(output), 'run': str(path),
+               'implementation': 'megatron-prelude' if selected == 'post-training-trl' else 'post-training-trl'}
+    with pytest.raises(HubError, match='Authored implementation differs'):
+        sft_worker.execute(request)
+    assert not list(output.iterdir())
+    request_path = tmp_path / 'mismatched-route.json'
+    request_path.write_text(json.dumps(request))
+    completed = subprocess.run([sys.executable, '-B', '-m', 'prelude_hub.sft_worker', str(request_path)],
+                               capture_output=True, text=True)
+    assert completed.returncode != 0 and 'Authored implementation differs' in completed.stderr
+    assert not list(output.iterdir()) and json.loads(request_path.read_text()) == request
+
+
+@pytest.mark.parametrize('keys', [[], ['post_training_checkout', 'megatron_checkout']])
+def test_missing_or_ambiguous_binding_owner_refuses_before_attempt(keys, tmp_path):
+    binding = tmp_path / 'bindings.json'
+    binding.write_text(json.dumps({key: 'native' for key in keys}))
+    with pytest.raises(HubError, match='exactly one native owner path'):
+        service.run_sft(tmp_path / 'run.yaml', binding, 'no-site-fixture')
+    assert list(tmp_path.iterdir()) == [binding]
+
+
+def test_changed_binding_owner_cannot_cross_selected_route(execution):
+    _, binding, _ = execution
+    with pytest.raises(HubError, match='bindings differ from the requested adapter'):
+        service._configuration(binding, None, implementation='megatron-prelude')

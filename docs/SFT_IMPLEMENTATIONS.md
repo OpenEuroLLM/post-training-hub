@@ -31,6 +31,21 @@ references and the currently enforced constraints passed; it does not mean that
 the native runtime, data, model or release is qualified. Preparation support and
 runtime qualification are separate result fields.
 
+The standard-library `sft run` controller reads JSON bindings/site files and
+routes preparation from exactly one native owner path: `post_training_checkout`
+or `megatron_checkout`. Missing or ambiguous owner paths fail before an attempt
+is created. The configured worker reads the YAML-authored run, verifies its exact
+implementation/owner and requires it to match that route before snapshotting or
+native preparation. Mismatches retain a failed worker attempt; they never fall
+back to another implementation.
+
+Advanced `sft check`, `sft prepare` and `sft collect` run in the invoking Hub
+environment. In particular, local preparation imports the tokenizer there before
+starting a native subprocess. Use a compatible installed Hub/tokenizer environment
+for these commands (`uv run hub ...` or `python -m prelude_hub ...`). Binding
+`native_python` selects the later native subprocess, not the local canonicalizer.
+The usual `sft run` command performs that preparation inside its configured worker.
+
 ## Native recipe, implementation and site
 
 Keep scientific parameters in the native recipe referenced by `native_config`.

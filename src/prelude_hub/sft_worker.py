@@ -15,9 +15,14 @@ def execute(request):
     root = Path(request["attempt"])
     if request["action"] == "prepare":
         from .sft_run import _run, prepare_sft_run
+        from .sft_implementation import require_preparation, resolve_implementation
 
         original = Path(request["run"])
-        _, _, pins = _run(original)
+        descriptor, _, pins = _run(original)
+        implementation = resolve_implementation(descriptor)
+        require_preparation(implementation)
+        if implementation["name"] != request.get("implementation", "post-training-trl"):
+            raise HubError("SFT_IMPLEMENTATION", "Authored implementation differs from the native owner bindings; choose matching bindings before preparation.", str(original))
         authored = root / "authored"
         authored.mkdir()
         for name, pin in pins.items():

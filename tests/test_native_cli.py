@@ -125,6 +125,46 @@ def test_module_uses_argv_without_site_packages(tmp_path):
     assert 'ModuleNotFoundError' not in result.stderr
 
 
+@pytest.mark.parametrize('owner', ['post_training_checkout', 'megatron_checkout', 'both', 'neither'])
+def test_sft_run_routes_json_bindings_without_site_packages_or_yaml_authoring_reads(tmp_path, owner):
+    from prelude_hub.sft_bindings import MEGATRON_PATHS, TRL_PATHS
+
+    repo = Path(__file__).resolve().parents[1]
+    run = tmp_path / 'run.yaml'
+    run.write_text('normal: YAML authoring is reserved for the configured worker\n')
+    image, environment, data = [tmp_path / name for name in ('image.sif', 'env.sh', 'data.jsonl')]
+    for path in (image, environment, data):
+        path.write_text('fixture')
+    site = tmp_path / 'site.json'
+    site.write_text(json.dumps({'container': {'image': str(image), 'env_file': str(environment)},
+                               'slurm': {'mem': 'invalid', 'wall_time': '00:01:00'}}))
+    paths = MEGATRON_PATHS if owner == 'megatron_checkout' else TRL_PATHS
+    value = {'schema_version': 2, **{key: str(tmp_path / key) for key in paths},
+             'train_data': str(data), 'site_config': str(site), 'output_root': str(tmp_path / 'runs')}
+    if owner == 'both':
+        value['megatron_checkout'] = str(tmp_path / 'native')
+    elif owner == 'neither':
+        value.pop('post_training_checkout')
+    binding = tmp_path / 'bindings.json'
+    binding.write_text(json.dumps(value))
+    result = subprocess.run([sys.executable, '-S', '-B', '-m', 'prelude_hub', '--json', 'sft', 'run', str(run),
+                             '--bindings', str(binding), '--allocation', 'no-site-fixture'],
+                            env={'PATH': '/usr/bin:/bin', 'PYTHONPATH': str(repo / 'src')},
+                            capture_output=True, text=True)
+    assert result.returncode == 2 and 'Traceback' not in result.stderr
+    error = json.loads(result.stdout)['error']
+    assert error['code'] == 'SFT_EXECUTION'
+    attempts = list((tmp_path / 'runs').glob('.hub-sft-attempts/*'))
+    if owner in {'both', 'neither'}:
+        assert 'exactly one native owner path' in error['message'] and not attempts
+    else:
+        assert 'Set site mem' in error['message'] and len(attempts) == 1
+        meta = json.loads((attempts[0] / 'attempt.json').read_text())
+        expected = 'megatron-prelude' if owner == 'megatron_checkout' else 'post-training-trl'
+        assert meta.get('implementation', 'post-training-trl') == expected
+        assert not (attempts[0] / 'authored').exists()
+
+
 @pytest.mark.parametrize('python_name', ['python3', 'python3.12', 'python3.11'])
 @pytest.mark.parametrize('args,error_code', [
     (['--help'], None),

@@ -272,3 +272,22 @@ def test_array_identity_can_be_observed_between_streamed_records():
     assert first == digest([{"first": "ä", "nested": [1, None]}])
     assert array.identity() == digest([{"first": "ä", "nested": [1, None]}, {"second": True}])
     assert array.count == 2
+
+
+def test_missing_local_tokenizer_dependency_explains_preparation_boundary(preparation, monkeypatch):
+    import builtins
+
+    original = builtins.__import__
+
+    def importing(name, *args, **kwargs):
+        if name == 'transformers':
+            raise ModuleNotFoundError('No transformers', name='transformers')
+        return original(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, '__import__', importing)
+    paths, config, template_hash = preparation
+    with pytest.raises(HubError, match='SFT_PREPARATION_DEPENDENCY') as error:
+        with native.prepare_data(paths, config, template_hash):
+            pytest.fail('Missing tokenizer dependency was accepted')
+    assert 'native_python selects later native subprocesses' in error.value.hint
+    assert_clean(paths)

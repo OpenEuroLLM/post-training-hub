@@ -19,9 +19,9 @@ from .errors import HubError
 from .execution import JobSpec, Site, SlurmAllocationBackend
 from .identity import bytes_digest, canonical_json, digest
 from .native_config_io import load_mapping
+from .sft_bindings import MEGATRON_PATHS, TRL_PATHS, binding_implementation
 
-_PATHS = {"post_training_checkout", "model_path", "tokenizer_path", "train_data",
-          "chat_template", "output_root", "site_config"}
+_PATHS = TRL_PATHS
 _SOURCE = Path(__file__).parent
 _WORKER_SHELL = '''#!/bin/bash
 set -euo pipefail
@@ -137,9 +137,8 @@ def _verify_source(attempt):
 
 
 def _configuration(bindings, data, *, implementation="post-training-trl"):
-    from .sft_megatron import PATHS as MEGATRON_PATHS
-
     value = load_mapping(bindings)
+    _need(binding_implementation(value) == implementation, "Native owner bindings differ from the requested adapter.", bindings)
     paths = MEGATRON_PATHS if implementation == "megatron-prelude" else _PATHS
     extra = {"master_port"} if implementation == "megatron-prelude" else set()
     required = paths - {"train_data"} if data is not None else paths
@@ -250,6 +249,7 @@ def _worker(attempt, allocation, action, progress, *, run=None):
     stage.mkdir(parents=True)
     output = attempt / "collections" / uuid4().hex if action == "collect" else None
     request = {"action": action, "attempt": str(attempt), "run": str(run),
+               "implementation": meta.get("implementation", "post-training-trl"),
                "output": str(output), "result": str(stage / "result.json")}
     _write(stage / "request.json", request)
     container = meta["site"]["container"]
@@ -366,14 +366,10 @@ def _execute(attempt, allocation, progress, run):
 
 
 def run_sft(path, bindings, allocation_id, *, data=None, progress=None):
-    from .sft_run import check_sft_run
-    from .sft_implementation import require_preparation
-
-    selected = check_sft_run(path)["implementation"]
-    require_preparation(selected)
     bindings = Path(bindings).resolve()
-    values, site = _configuration(bindings, data, implementation=selected["name"])
-    attempt = _new(values, site, Path(path).absolute(), allocation_id, implementation=selected["name"])
+    implementation = binding_implementation(load_mapping(bindings))
+    values, site = _configuration(bindings, data, implementation=implementation)
+    attempt = _new(values, site, Path(path).absolute(), allocation_id, implementation=implementation)
     with _lock(attempt):
         _progress(attempt, "created", progress)
         _snapshot_source(attempt)

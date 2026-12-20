@@ -19,12 +19,10 @@ from .errors import HubError
 from .identity import canonical_json, digest
 from .native_config_io import load_mapping
 from .pinned_files import file_entry
+from .sft_bindings import MEGATRON_PATHS as PATHS
 from .sft_implementation import MEGATRON_OWNER, MEGATRON_SOURCE, validate_megatron_recipe
 from .store import _file_metadata, _read_regular, _write
 
-PATHS = {"megatron_checkout", "megatron_source_archive", "megatron_checkpoint",
-         "megatron_checkpoint_receipt", "bridge_checkout", "model_path", "tokenizer_path",
-         "train_data", "chat_template", "output_root", "site_config"}
 PATCHES = {
     "megatron-prelude-handoff.patch": "66b545e2c7dac469734aa11bbe1bdeb2696332c053fad9bb160e8e1f0f862fbe",
     "megatron-bridge-config-audit.patch": "ea5de9df57473fad783c3b12d196ee0042bc41c8e7de267cc6847bb39d9a25c4",
