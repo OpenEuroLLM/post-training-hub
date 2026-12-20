@@ -1,0 +1,314 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-20T09:54:20.121066+00:00",
+  "disposition": "ACCEPT SCOPED SYNTHETIC IMPLEMENTATION; maintained/general/production adoption remains unqualified",
+  "scope": "authored local synthetic CPU prototype only",
+  "source_freeze": {
+    "sha256": "29f35527be8afd27b474ac1996e4be3d2a34c94a281f5dba8c5a2a179581ad09",
+    "bytes": 4874
+  },
+  "handoff": {
+    "sha256": "508f089bc82ddafeba813060d2490efc0a8e18dbca1efb31d978505affe3f145",
+    "bytes": 3307
+  },
+  "official_revision": "28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24",
+  "image": "sha256:984c562d728ce5fcd6e9672680e984bd7f6ce58cc5df26b7db6f5c186c9fd57c",
+  "source_files": 34,
+  "image_source_worker_lock_manifest_files": 50,
+  "official_files_match_retained_git_tree": 45,
+  "all_frozen_files_unchanged_after_review": true,
+  "original_prototype_unchanged": true,
+  "image_digest_chain_and_file_closure_verified": true,
+  "observed": {
+    "author_runtime_attempts": 121,
+    "all_exact_names_ids_and_observed_cgroups_absent": true,
+    "active_owned_units": 0,
+    "completed_composite_checks_independently_verified": 68,
+    "attempt_states": {
+      "completed": 68,
+      "infra_residual_processes": 5,
+      "infra_worker_timeout": 4,
+      "infra_source_decode": 4,
+      "infra_worker_resource": 18,
+      "infra_protocol": 20,
+      "infra_resource_unobserved": 2
+    },
+    "attempt_counts_are_not_test_pass_counts": true,
+    "never_started_image_export_objects_independently_absent": 2,
+    "final_suite_commands_passed": 7,
+    "semantic_variants": 11,
+    "typed_source_decode_failures": 2,
+    "resource_regressions": 13,
+    "containment_probes": 5,
+    "lifecycle_cases": 4,
+    "lifecycle_containers": 5,
+    "prompt_cases": 2,
+    "prompt_protocol_failures": 2,
+    "malformed_json_cases": 7,
+    "independent_pure_controls": 7,
+    "new_reviewer_container_payloads": 0,
+    "scorer": {
+      "questions": 2,
+      "planned_completions": 8,
+      "per_question": {
+        "call-add": 0.5,
+        "stdio-add": 0.25
+      },
+      "official_pass_at_1": 0.375,
+      "raw_frames_and_inputs_reconciled": true
+    },
+    "repair_raw_job_bytes_identical": true,
+    "repair_content_bindings_verified": true
+  },
+  "pure_coverage": {
+    "reported_test_methods": 40,
+    "covered_modules": [
+      "executor.py",
+      "protocol.py",
+      "resource_contract.py",
+      "lcb_contract.py"
+    ],
+    "statements": 681,
+    "branches": 334,
+    "statement_percent": 100,
+    "branch_percent": 100,
+    "exclusions": 0,
+    "all_first_party_coverage_claim": false,
+    "hub_cpu_qualification_run": false
+  },
+  "original_findings": [
+    {
+      "id": "R1",
+      "status": "closed_for_observed_authored_cases",
+      "evidence": "regressions-final/results.json",
+      "note": "PID/memory deltas, unknown counters and residual processes remain null. Arbitrary-code attribution excluded."
+    },
+    {
+      "id": "R2",
+      "status": "closed",
+      "evidence": "regressions-final/results.json",
+      "note": "Empty-array native normalization preserved and typed infra_protocol; source decode separately typed."
+    },
+    {
+      "id": "R3",
+      "status": "schemas_and_missing_population_demonstrated_repair_enforcement_pending",
+      "evidence": [
+        "independent-controls.json",
+        "regressions-final/missing-population.json",
+        "regressions-final/repair-lineage.json"
+      ]
+    },
+    {
+      "id": "R4",
+      "status": "observed_scope_and_deadline_implemented_remaining_privileged_timeout_and_recovery_requirements",
+      "evidence": [
+        "audit-details.json",
+        "owned-cleanup-audit.json"
+      ]
+    },
+    {
+      "id": "R5",
+      "status": "explicit_empty_only_local_diagnostic_policy",
+      "policy": "local-proposed-avg4-empty-extraction-null-v1",
+      "note": "Official native outcomes retained; empty extracted solution diagnostic ambiguous/null. Not an adopted metric; broader entrypoint rule pending scientific decision."
+    }
+  ],
+  "remaining_findings": [
+    {
+      "id": "A1",
+      "severity_scope": "scientific_policy",
+      "finding": "Nonempty imported-helper collisions remain outside empty-only diagnostic policy",
+      "disposition": "Preserve native results; any broader AST/entrypoint rejection needs an explicit separately adopted scientific policy."
+    },
+    {
+      "id": "A2",
+      "severity_scope": "adoption_reliability",
+      "finding": "Supervisor select/poll exit race may truncate frame and yield false null",
+      "disposition": "Drain available bytes after observed child exit until EAGAIN or EOF without waiting indefinitely for descendant-held pipes."
+    },
+    {
+      "id": "A3",
+      "severity_scope": "adoption_reliability",
+      "finding": "Inherited worker stderr can contaminate lifecycle controls",
+      "disposition": "Separate or discard child startup stderr within a bounded diagnostic policy."
+    },
+    {
+      "id": "A4",
+      "severity_scope": "adoption_boundary",
+      "finding": "Caller killpg does not prove termination of privileged sudo observer",
+      "disposition": "Use a trusted pinned observer and privilege-appropriate bounded timeout/termination; existing timeout evidence does not qualify root helper termination."
+    },
+    {
+      "id": "A5",
+      "severity_scope": "scientific_runtime",
+      "finding": "Per-line exception tracing influences finite near-timeout native outcomes",
+      "disposition": "Use exception-only monitoring or an explicitly reviewed TLE/null policy; measure instrumentation effect before timing-sensitive scoring."
+    },
+    {
+      "id": "A6",
+      "severity_scope": "adoption_boundary",
+      "finding": "Fixture operations remain admitted in the same image and dispatcher",
+      "disposition": "Create a hard admission gate or separate non-fixture image before any broader use."
+    },
+    {
+      "id": "A7",
+      "severity_scope": "adoption_contract",
+      "finding": "One hash-bound repair is demonstrated; retry/binding enforcement is post hoc",
+      "disposition": "Validate retained original decode/failed-attempt bindings and enforce max-one before launching a repair."
+    },
+    {
+      "id": "A8",
+      "severity_scope": "documentation",
+      "finding": "Cleanup-first verdict precedence differs from broad resource-override wording",
+      "disposition": "Describe cleanup as an orthogonal required gate; retain resource evidence even when cleanup is incomplete."
+    },
+    {
+      "id": "A9",
+      "severity_scope": "adoption_recovery",
+      "finding": "Immediate absence check may cause pending on scope teardown lag",
+      "disposition": "Poll within the remaining deadline; retain exact manual recovery. Automatic recovery is not implemented or qualified."
+    },
+    {
+      "id": "A10",
+      "severity_scope": "adoption_reproducibility",
+      "finding": "First-verdict guard and mutable build base need tightening for maintained reuse",
+      "disposition": "Use write-if-absent before future reentry/resume paths and pin FROM by digest. Executed immutable image remains independently verified."
+    },
+    {
+      "id": "E1",
+      "severity_scope": "nonblocking_receipt_erratum",
+      "finding": "Image-export cleanup receipt records requirements.lock as its name",
+      "disposition": "Use the retained creation record and matching container ID; independent exact-name/ID absence is recorded without rewriting evidence."
+    }
+  ],
+  "qualification": {
+    "enumerated_synthetic_implementation_and_evidence": true,
+    "maintained_native_route": false,
+    "general_scoring": false,
+    "real_v6_data": false,
+    "model_generation": false,
+    "model_code_executor": false,
+    "site_runtime": false,
+    "production": false,
+    "all_first_party_coverage": false,
+    "native_timing_equivalence": false,
+    "arbitrary_code_resource_attribution": false,
+    "daemon_or_host_outage": false,
+    "userns_remap": false,
+    "adversarial_or_same_uid_grader_authenticity": false,
+    "hidden_test_secrecy": false
+  },
+  "reviewer": {
+    "requested_model": "claude-opus-5-5",
+    "actual_model": "claude-opus-5-5",
+    "requested_effort": "high",
+    "finish_reason": "end_turn",
+    "complete": true,
+    "implementation_attempts": 1,
+    "incomplete_implementation_attempts": 0,
+    "all_submitted_hashes_unchanged": true,
+    "model_reviewer_did_not_run_tests": true,
+    "verdict": "ACCEPT SCOPED SYNTHETIC IMPLEMENTATION"
+  },
+  "private_evidence_pins": {
+    "REVIEW.md": {
+      "sha256": "b65da200a564c3e74bd11b6c224a1352771677bbbaf729e30c810aaa2056245f",
+      "bytes": 10407
+    },
+    "final-audit.json": {
+      "sha256": "fe353b990499d49d3936156e59e205c28007032adcf21724ca0c9cf53e19ec36",
+      "bytes": 9194
+    },
+    "audit-details.json": {
+      "sha256": "f45e24795681e7c8014c407d58c606f91bdf7388aded051b6e4f5daa57aeeeb8",
+      "bytes": 225060
+    },
+    "image-audit.json": {
+      "sha256": "dacaadbba37094c09dc650d62da69041a32172a74d83e20e749d181ecc208fb4",
+      "bytes": 26307
+    },
+    "image-closure-absence.json": {
+      "sha256": "fb57b5544b750915caee27940473a921bf3966f2bf365e7033866dfcf652cd93",
+      "bytes": 1299
+    },
+    "independent-controls.json": {
+      "sha256": "cfd7063a517fd30110651f92066ce303fc227c7fe77beffc4f83e3c99e1266db",
+      "bytes": 884
+    },
+    "opus-implementation-01/receipt.json": {
+      "sha256": "d3e29ff92c46469893c08814ba8877e84bdb61d7fb7828e9e7f543ff72d4e6bb",
+      "bytes": 4972
+    },
+    "opus-implementation-01/review.md": {
+      "sha256": "204f8defbee95fdf5ba1ed9cc70a9a61117d8676ab591f69f3a1384d775b6fb2",
+      "bytes": 7980
+    }
+  },
+  "author_evidence_pins": {
+    "SOURCE_FREEZE.json": {
+      "sha256": "29f35527be8afd27b474ac1996e4be3d2a34c94a281f5dba8c5a2a179581ad09",
+      "bytes": 4874
+    },
+    "SUCCESSOR_HANDOFF.json": {
+      "sha256": "508f089bc82ddafeba813060d2490efc0a8e18dbca1efb31d978505affe3f145",
+      "bytes": 3307
+    },
+    "native-scorer-final/result.json": {
+      "sha256": "379557c9bba1dbbd4365c69173802727abfc163d0e8599d2adf2011bbc04cbc6",
+      "bytes": 2453
+    },
+    "native-scorer-final/attempts.json": {
+      "sha256": "32ffbf31922bc1bafbeea17944b8cefce9bfbae637e46424740ba6ff77ad4b55",
+      "bytes": 16952
+    },
+    "native-variants-final/results.json": {
+      "sha256": "b4e3c4bbfbfe1e93b932b3e3388da49efe86f230cbf61468d9185a3fb696121e",
+      "bytes": 12555
+    },
+    "regressions-final/results.json": {
+      "sha256": "fb70d1a11d608028b2fc850532255872004c1b9e7aae6c6c63551e69c3393dfa",
+      "bytes": 22995
+    },
+    "regressions-final/repair-lineage.json": {
+      "sha256": "3ec63e5e28569cf1aeb23b08ced1784bd9d6f3fab3a99e176b0e09aeaf14a981",
+      "bytes": 4915
+    },
+    "regressions-final/missing-population.json": {
+      "sha256": "d6e9b85b06cceb55b8b9f1eebf8213dd9a269afadb67944bd7510a0fe2139d88",
+      "bytes": 1254
+    },
+    "regressions-final/missing-counter-result.json": {
+      "sha256": "9432f6f0162b2742918708f3c4eccc010c9e27cb459567ec1d2d7387c9a7a288",
+      "bytes": 725
+    },
+    "containment-final/results.json": {
+      "sha256": "7715c5ffd8830805730465d905bde59b7bf58821d2801b79739d9ea3f65f0137",
+      "bytes": 5339
+    },
+    "lifecycle-final/results.json": {
+      "sha256": "9ad73c7d2e4762eff058e14567a01148f41e0675fc41d697df940afc615e5fee",
+      "bytes": 3104
+    },
+    "prompt-final/results.json": {
+      "sha256": "b49ff59f7871a877f58ef73c6e9c136b41d283463dd473c6e66b4dba69b6b1a7",
+      "bytes": 3950
+    },
+    "protocol-final/results.json": {
+      "sha256": "93c14ce79d8dd41955491c808ce50da6c8f7a3e7849f439bc548d71a1d495462",
+      "bytes": 5675
+    },
+    "coverage-final.json": {
+      "sha256": "c82114519ffdb61c406f091b08b14a0960a8ee99d8e64f25300bc5bb6e4aadbe",
+      "bytes": 47947
+    },
+    "suites-live02.json": {
+      "sha256": "85539bd997d3c68d96d5e986739706fadc98a8c8e0e8ce8c129fbd096c0c3aee",
+      "bytes": 1971
+    },
+    "owned-cleanup-audit.json": {
+      "sha256": "d3c0ce8e8dc1b4c5462f55c2c831ca2df3cc5ae8ee58d514e67a2957a47cccf9",
+      "bytes": 418885
+    }
+  },
+  "publication_status": "prepared only; not published"
+}

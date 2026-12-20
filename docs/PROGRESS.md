@@ -10,6 +10,16 @@ Hub CPU candidate `53658e7` (**5,024 tests passed**, with 100% statement and bra
 
 ## Earlier milestones
 
+**2026-12-20 — Corrected LiveCodeBench synthetic executor.** Independent audit and
+Opus accepted the [authored synthetic scope](reviews/lcb-synthetic-successor-20261220.json).
+The observed PID-limit false zero and normalization error classification are fixed;
+raw native scoring still reproduces 0.5 / 0.25 / 0.375. All 121 author attempts were
+cleaned up. Forty pure tests cover 681 statements and 334 branches in four host
+contract modules; runtime worker scripts and Hub are outside that coverage claim.
+Supervisor/observer lifetime, timing instrumentation, dispatch and repair enforcement
+still need work before maintained adoption. No real v6 data/model-code execution or
+site qualification is claimed; LUMI remains paused.
+
 **2026-12-20 — Corrected BFCL usability retrials.** Fresh Terra and Luna sessions
 passed [independent replay](reviews/bfcl-native-actor-v2-independent-review-20261220.json)
 (17 workflow predicates and 31 additional checks each), with no failed comparison
