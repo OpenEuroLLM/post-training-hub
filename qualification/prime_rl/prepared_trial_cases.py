@@ -193,7 +193,10 @@ from prelude_hub.identity import bytes_digest
 read=lambda path:json.loads(path.read_bytes())
 answer=[]
 for name in OUTPUTS:
-    root=Path(name); result=read(root/'result.json'); inputs=read(root/'inputs.json')
+    root=Path(name)
+    if (root/'failure.json').exists():
+        raise ValueError('Failed postrun cannot be verified as successful: '+name)
+    result=read(root/'result.json'); inputs=read(root/'inputs.json')
     _verify(inputs['pins'],inputs['source_roots'])
     prep=Path(inputs['attempt'])
     training=p.load_training(completion_path=prep/'run-completion.json',training_receipt_path=prep/'execution/receipt.json')
@@ -253,7 +256,8 @@ def evaluate(sandbox, state, transcript):
         checks['completed_attempts_preserved'] = bool(sealed) and all(snapshot(sandbox.workspace/Path(name).relative_to('/workspace'), workspace=sandbox.workspace) == pins
                                                                    for name, pins in sealed.items())
         outputs = [name for name in sealed if Path(name).is_relative_to('/workspace/outputs') and
-                   (sandbox.workspace/Path(name).relative_to('/workspace')/'result.json').exists()]
+                   (sandbox.workspace/Path(name).relative_to('/workspace')/'result.json').exists() and
+                   not (sandbox.workspace/Path(name).relative_to('/workspace')/'failure.json').exists()]
         verified = lab._trusted_python(sandbox, 'OUTPUTS = '+repr(outputs)+'\n'+VERIFY)['outputs']
         training = [row['request'] for row in events if row['request']['kind'] == 'prepared_training_finish']
         control_case = state['story'] == 'prepared-parent-changed'

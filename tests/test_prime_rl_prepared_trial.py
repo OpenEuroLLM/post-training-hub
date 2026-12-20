@@ -1,5 +1,6 @@
 """Fresh sandbox campaign controls; no model calls, sites, credentials or GPUs."""
 from dataclasses import replace
+from copy import deepcopy
 import json
 import hashlib
 from pathlib import Path
@@ -9,6 +10,7 @@ import sys
 from types import SimpleNamespace
 
 import pytest
+from prelude_hub.errors import HubError
 
 from test_prime_rl_postrun_trial import trial, ROOT, _LOCAL_CONNECT
 
@@ -70,6 +72,48 @@ def test_failed_or_damaged_runs_cannot_be_promoted_by_actor(prepared_campaign):
     finally:
         first.write_bytes(raw)
     assert trial.evaluate(sandbox, state, transcript)['passed']
+
+
+@pytest.mark.parametrize('prepared_campaign', ['prepared-stale-export'], indirect=True)
+@pytest.mark.parametrize('saved', ['partial', 'complete'])
+def test_failed_output_with_result_does_not_hide_fresh_recovery(prepared_campaign, saved):
+    """Host-side grader control, not an actual interrupted-save actor trial."""
+    sandbox, state, transcript, _ = prepared_campaign
+    failed = sandbox.workspace/'outputs/first'
+    assert (failed/'failure.json').is_file()
+    payload = (b'{"kind": "native_prime_postrun",' if saved == 'partial' else
+               (sandbox.workspace/'outputs/recovered/result.json').read_bytes())
+    (failed/'result.json').write_bytes(payload)
+    # Model bytes retained by the trusted controller after an interrupted save.
+    # An actor making this change would fail the ordinary preservation checks.
+    retained = deepcopy(state)
+    retained['cli_snapshots']['/workspace/outputs/first'] = trial.PREPARED.snapshot(failed)
+    result = trial.evaluate(sandbox, retained, transcript)
+    assert result['passed'], result
+    assert [row['output'] for row in result['outputs']] == ['/workspace/outputs/recovered']
+    assert (failed/'result.json').read_bytes() == payload
+    (failed/'failure.json').unlink()
+    rejected = trial.evaluate(sandbox, retained, transcript)
+    assert not rejected['passed']
+    assert rejected['checks']['completed_attempts_preserved'] is False
+
+
+@pytest.mark.parametrize('prepared_campaign', ['prepared-selection'], indirect=True)
+def test_failure_marker_overrides_an_otherwise_verifiable_result(prepared_campaign):
+    sandbox, state, transcript, _ = prepared_campaign
+    completed = sandbox.workspace/'outputs/first'
+    result_bytes = (completed/'result.json').read_bytes()
+    (completed/'failure.json').write_text('{"status":"failed","type":"KeyboardInterrupt"}')
+    retained = deepcopy(state)
+    retained['cli_snapshots']['/workspace/outputs/first'] = trial.PREPARED.snapshot(completed)
+    result = trial.evaluate(sandbox, retained, transcript)
+    assert not result['passed']
+    assert result['checks']['required_training_outcome'] is False
+    assert result['outputs'] == []
+    assert (completed/'result.json').read_bytes() == result_bytes
+    # The isolated verifier independently refuses it, even if discovery supplies it.
+    with pytest.raises(HubError, match='Failed postrun cannot be verified as successful'):
+        trial.lab._trusted_python(sandbox, "OUTPUTS = ['/workspace/outputs/first']\n" + trial.PREPARED.VERIFY)
 
 
 def test_newer_sibling_or_unrelated_files_cannot_replace_requested_parent(prepared_campaign):
