@@ -187,6 +187,16 @@ varied rollout cohort, post-update check, scoped tolerances, per-token
 evidence), where CPU fixtures test contracts only and GPU runs qualify GPU
 parity ([`docs/SPEC.md`](docs/SPEC.md) §5 T08).
 
+Turn confirmed numerical failures into reusable native regression probes.
+For environment upgrades, run cheap operator checks first—including exact
+causal-attention and gradient identities—then the relevant full-model, reload
+and rollout checks. Bind results to actually loaded providers, compiler/build
+identity where available, hardware, framework and effective numerical settings.
+A new container, dependency, driver or kernel build does not inherit an old
+numerical pass merely because its configuration has the same name. Keep this
+routine for users; the Hub summarizes coverage and evidence while native tools
+own the calculations.
+
 Code tests alone are not completion. Maintain 100% first-party Python statement
 and branch coverage with contract traceability in
 [`docs/TEST_MATRIX.md`](docs/TEST_MATRIX.md), plus an acceptance matrix of
