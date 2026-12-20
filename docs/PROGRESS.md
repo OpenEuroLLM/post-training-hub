@@ -62,8 +62,9 @@ this snapshot is not a live scheduler observation.
   parent lineage. A fresh-user check caught and corrected a dependency leaking
   into the system-Python controller; direct subprocess regressions now cover
   both routes and mismatched bindings. The changed modules pass 487 focused
-  tests at 100% statement/branch coverage. Whole-Hub follow-up is running;
-  actual adapter GPU execution, resume, numerical equivalence and release
+  tests at 100% statement/branch coverage. The whole-Hub follow-up also passes
+  5,390 tests at 100% coverage; actual adapter GPU execution, resume,
+  numerical equivalence and release
   qualification remain open. See [implementation selection](SFT_IMPLEMENTATIONS.md).
 
 - **BF16 is the deployment target (20 December):** Jonathan rejected FP32 as
@@ -143,13 +144,14 @@ owner, distinguishes integration bugs from capability and numerical gaps, and
 links the 44-patch/one-workaround retirement inventory. No upstream submissions
 are implied.
 
-- **Hub CPU baseline (`1bfb168`, CPU-only):** Passes **5,228 tests** at 100%
-  statement and branch coverage: 15,203 statements and 5,106 branches, with the
-  retained coverage database independently audited
-  ([qualification](qualifications/1bfb168.json), superseding
-  [`53658e7`](qualifications/53658e7.json)). Covered source is unchanged through
-  `e11e6bf`. The subsequent shared-FA2 collector extension has a separate
-  182-test pass; it preserves raw journal chains and the numerical checker.
+- **Hub CPU baseline (`6c777f3`, CPU-only):** Passes **5,390 tests** with zero
+  failures/errors/skips at 100% statement and branch coverage: 15,489 statements
+  and 5,156 branches across 87 modules. Six isolated shards cover every collected
+  test exactly once; root independently regenerated coverage and verified the
+  raw database union ([qualification](qualifications/6c777f3.json)). All tracked
+  files stayed unchanged. The prior [5,228-test baseline](qualifications/1bfb168.json)
+  and the new run's initial setup failure remain retained. Covered source/tests/
+  config/lock bytes match the current branch through `d154fcb`.
   CPU coverage does not qualify GPU execution. Public-CLI CPU checks run real tiny
   BF16 Qwen3 inference with simulated training, audit, and sampler stages
   (`simulation: true`, `runtime_model_verified: false`;

@@ -26,7 +26,12 @@
     "independent_integration_tests": 353,
     "independent_enablement_tests": 241,
     "independent_controller_repair_tests": 25,
-    "whole_hub_followup": "running_separately_no_new_whole_hub_pass_claimed",
+    "whole_hub_followup": {
+      "candidate": "6c777f3",
+      "tests": 5390,
+      "statement_and_branch_coverage_percent": 100,
+      "ledger": "../qualifications/6c777f3.json"
+    },
     "actual_public_preparation": {
       "status": "prepared_only",
       "source_rows": 6,

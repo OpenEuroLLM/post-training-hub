@@ -1,0 +1,243 @@
+{
+  "schema_version": 1,
+  "kind": "cpu_qualification",
+  "candidate": "6c777f35ce2c0bd8f070055bc39efb9bece2ce8f",
+  "tree": "26cf19e9dde07637c34211af3a7d4c1949b4e062",
+  "status": "passed",
+  "tests": 5390,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "execution": "Six isolated parallel shards over the complete collected tests and qualification/gpu/tests population. Each collected node appears exactly once in retained JUnit.",
+  "shards": [
+    {
+      "shard": 0,
+      "tests": 899,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 745.68
+    },
+    {
+      "shard": 1,
+      "tests": 899,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 803.143
+    },
+    {
+      "shard": 2,
+      "tests": 898,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 948.349
+    },
+    {
+      "shard": 3,
+      "tests": 898,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 855.143
+    },
+    {
+      "shard": 4,
+      "tests": 898,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 1119.052
+    },
+    {
+      "shard": 5,
+      "tests": 898,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 938.911
+    }
+  ],
+  "coverage": {
+    "covered_lines": 15489,
+    "num_statements": 15489,
+    "percent_covered": 100.0,
+    "percent_covered_display": "100",
+    "missing_lines": 0,
+    "excluded_lines": 11,
+    "percent_statements_covered": 100.0,
+    "percent_statements_covered_display": "100",
+    "num_branches": 5156,
+    "num_partial_branches": 0,
+    "covered_branches": 5156,
+    "missing_branches": 0,
+    "percent_branches_covered": 100.0,
+    "percent_branches_covered_display": "100"
+  },
+  "covered_files": 87,
+  "tracked_files_unchanged": 1295,
+  "source_test_config_lock_files_unchanged": 438,
+  "retained_evidence": {
+    "summary.json": {
+      "sha256": "f45123ad74d1f0eb5728d16129c2eabc28bc81b2bf7d9cc16afcf4691018ab51",
+      "bytes": 1544
+    },
+    "plan.json": {
+      "sha256": "50dc3fd823d8d310b8c8f0c7f403c6650dc22a2c4acf05895d427b480ad9a57f",
+      "bytes": 1169041
+    },
+    "junit-audit.json": {
+      "sha256": "a839723095f0883dc49ecd68fa648f4bcc9a8095c25f5ba877b9cd666ad3f790",
+      "bytes": 1404
+    },
+    "coverage.json": {
+      "sha256": "8f046a1dd0168ae7265c7a417538598332cf1995dfcd16458935828fb18ce78d",
+      "bytes": 1080098
+    },
+    "coverage.txt": {
+      "sha256": "10454a02733612708ef08c7a825367ad648e26b5fadfe477b44aa59b301bf5f9",
+      "bytes": 7782
+    },
+    "coverage-source-audit.json": {
+      "sha256": "32c06cd831b6640395150cef30d1c08b1ede00c393aaf024e83a156eee961626",
+      "bytes": 9391
+    },
+    "source-before.json": {
+      "sha256": "f32f0354b57d4fc7c464ca5d628902455e19e6b53ef0af9c9259b5e33519502c",
+      "bytes": 164313
+    },
+    "source-after.json": {
+      "sha256": "f32f0354b57d4fc7c464ca5d628902455e19e6b53ef0af9c9259b5e33519502c",
+      "bytes": 164313
+    },
+    "raw-shards.json": {
+      "sha256": "4942411b9feb4f77773e1dd91b617bd14dc74ac108af6ca437801672e7135f84",
+      "bytes": 849
+    },
+    ".coverage": {
+      "sha256": "7980813f825a6ad6ff2c4fad1dfd849cd240d503ee84ff7f1b0f8cb125ba5e9b",
+      "bytes": 1146880
+    },
+    "environment.json": {
+      "sha256": "098ac6dc2ab5ea17582c4c0dd4f898b5f65a1f7e466a830debf8134eb929ca4f",
+      "bytes": 1659
+    },
+    "shard0.xml": {
+      "sha256": "86d6695e067e35b1a56774f6d007d07a41cb18f7832e64b36693e12a4092fb95",
+      "bytes": 291249
+    },
+    "shard0.txt": {
+      "sha256": "f72f533bf70088527575e8c023da23d0800d857e9283d5ddfe9db27edcad3ed7",
+      "bytes": 15801
+    },
+    "shard0.json": {
+      "sha256": "1956b3ce45096bd48e805a9ac5a1beff5cb74fcc7fac42633cea83f3f3dcdf29",
+      "bytes": 92
+    },
+    "shard1.xml": {
+      "sha256": "c690c44bf03b5bcd29570085caa4ce067842cb7ca0bac03b4089fde016f50e4c",
+      "bytes": 290162
+    },
+    "shard1.txt": {
+      "sha256": "a2d6c180aec8ff4266b09bd6242ca8b7840dc91a88d3c08b70797d63ad758635",
+      "bytes": 15789
+    },
+    "shard1.json": {
+      "sha256": "1083210d299f9f57e1028e2908a758e16ba097359dd5887cb0fadb127dc553f4",
+      "bytes": 93
+    },
+    "shard2.xml": {
+      "sha256": "b01304c1b0e2a3132ad61295925101f269d0586eedb2a81841e19c8616c772fb",
+      "bytes": 290405
+    },
+    "shard2.txt": {
+      "sha256": "5a91b69558b68bf63c29f215dc4cadbdee8cfbf1ebefb66bd9f793c8dd931377",
+      "bytes": 14859
+    },
+    "shard2.json": {
+      "sha256": "50dddbd3719f8a5834e8b6eb7976f8ff2623be47fdcbeb7be9e67d4cab9b7772",
+      "bytes": 93
+    },
+    "shard3.xml": {
+      "sha256": "f750782ddad3618cec1a16586ab7269faa9631faeab64c98f975e0eb02f15565",
+      "bytes": 292429
+    },
+    "shard3.txt": {
+      "sha256": "503eda4a18a34de9cc661dd4210d61966218d12ba0fc76fef7f6fa8b9ac133fc",
+      "bytes": 16197
+    },
+    "shard3.json": {
+      "sha256": "e001dff74e49e917a777bbc665acb740dffb0df024fa4be194de176b1fc6d30a",
+      "bytes": 93
+    },
+    "shard4.xml": {
+      "sha256": "6f957d6d0150d0cf3a77c3ab7afb9f84df5e4603da87370bc07b20a4d38e7980",
+      "bytes": 291495
+    },
+    "shard4.txt": {
+      "sha256": "88b588f65683eef4f37ca25a38f9cb5b2c35d362fd9aef2efd37001d95e5c3d9",
+      "bytes": 15279
+    },
+    "shard4.json": {
+      "sha256": "560b2d3ee502ad9478f3e87239ef70988bb2c9393856788b2e4b5fe6a327ee40",
+      "bytes": 94
+    },
+    "shard5.xml": {
+      "sha256": "039de5e6d844bb221fbf8fa430908a1b646047f9211c107354642d5d7fbd5895",
+      "bytes": 292537
+    },
+    "shard5.txt": {
+      "sha256": "ecc26c35054f7ea12f87839c82db58ecea4620c1ed28c957c39138bdaf4658ef",
+      "bytes": 15484
+    },
+    "shard5.json": {
+      "sha256": "47bbd4b4067bc13f06d586eb98a4e97977cfe5d57ed0e29ed9616117e1c4e8c6",
+      "bytes": 93
+    }
+  },
+  "raw_shards": {
+    "raw-shards/shard0.coverage": {
+      "sha256": "f69cab0bf4331dc447657647360190ca78568addfcb8d079d862c41c3301b8e3",
+      "bytes": 933888
+    },
+    "raw-shards/shard1.coverage": {
+      "sha256": "fd8a6f97d2b67a471e431e671e33e3d2ac6cbff280f8cc475021f73e8889e7ce",
+      "bytes": 950272
+    },
+    "raw-shards/shard2.coverage": {
+      "sha256": "36b3ccd5872eb8c03c0812fd777358ea4728bb3d1ee08d77fd3c2f8f0c62b2d5",
+      "bytes": 966656
+    },
+    "raw-shards/shard3.coverage": {
+      "sha256": "7f75d511e8ad245811a02e1dba5faec299f752cdbc52cbc748761eeb901e6fb4",
+      "bytes": 954368
+    },
+    "raw-shards/shard4.coverage": {
+      "sha256": "40b7fe494817e905ebdf0239d08513a1eb03f233fb14e462048f7d8a56729bde",
+      "bytes": 962560
+    },
+    "raw-shards/shard5.coverage": {
+      "sha256": "1135362b66e10b13542a30a080b14bf444c4ce18ef3228441d18c5e072965204",
+      "bytes": 950272
+    }
+  },
+  "execution_owner_audit": {
+    "sha256": "e94dc0c97f8cc5338695d50f75aaa41454fb8792fe923c56532ffa506852feb7",
+    "bytes": 7299
+  },
+  "independent_root_audit": {
+    "sha256": "5abb3e6e650385baa113eaf31da2c0611451f36769f121854326a862db000c01",
+    "bytes": 899
+  },
+  "source_scope": "Source, tests, project configuration and lockfile match 6c777f3 and d154fcb. Later documentation and qualification ledgers are not executable changes.",
+  "prior_baseline": {
+    "path": "1bfb168.json",
+    "tests": 5228,
+    "retained": true
+  },
+  "initial_setup_failure": {
+    "retained": true,
+    "disposition": "Isolated checkout lacked the established ignored .venv link used by sandbox tests. All owned test processes stopped and incomplete evidence retained. Added the unchanged shared environment link, then ran one fresh complete population without source changes."
+  },
+  "limits": [
+    "Offline CPU contracts do not qualify GPU execution, numerical accuracy, model quality, releases or general agent reliability.",
+    "Independent root audit recomputed exact-once JUnit population, verified raw coverage union and regenerated all coverage file records from the database; no test rerun.",
+    "Eleven excluded lines use unchanged coverage.py default ellipsis-body handling: Protocol stubs and blank lines. No project exclusions.",
+    "Environment/source inventories are retained; this is not a claim of a hermetic external-service or GPU environment."
+  ]
+}
