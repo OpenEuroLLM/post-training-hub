@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "kind": "lumi_native32_readback_known_bridge_source_selection",
+  "status": "first_attempt_failed_retry_prepared",
+  "owner": {
+    "repository": "jmokoistinen/Megatron-Bridge",
+    "revision": "f6c7a064ce97964c8874fdf646b83ca5d4823b62"
+  },
+  "observed_failure": "First export failed in Bridge build_and_load_model importing ModelOpt checkpointing, before embedding-sharing metadata handling. Scheduler terminal FAILED, exit1.",
+  "classification": "Readback rerun selected original Bridge source rather than its previously reviewed corrected copy; not a new native-algorithm issue.",
+  "original_checkpointing_source": {
+    "sha256": "9da05a9b10aa0b8be36144eb48818cdc2ba8391d51e260e968f4eb03252c7552",
+    "bytes": 4035
+  },
+  "retained_correction": {
+    "source_file": "src/megatron/bridge/training/post_training/checkpointing.py",
+    "existing_patch": "bridge-optional-modelopt.patch",
+    "sha256": "2b7256c102f88f5e628df10e91765e84714c5e176097b5758c8a29866ce290f5",
+    "bytes": 1005,
+    "corrected_file": {
+      "sha256": "bb332f4a64a3d8a792f1088ecbd4d186013cf3dcd8a600d6f3d796fc4a1f641c",
+      "bytes": 4051
+    },
+    "behavior": "Import ModelOpt only when restoring ModelOpt state. No-state inspection remains supported; actual ModelOpt restoration still requires its dependency."
+  },
+  "known_fix_provenance": {
+    "existing_hub_record": "provenance.json#bridge_readback_patch",
+    "retained_optional_dependency_check": {
+      "sha256": "c50b202f0342ec9d9cbb045e7307c88e62f330516d282887847bbe699fd14350",
+      "bytes": 458
+    },
+    "prior_gpu_reload_export_then_independent_cpu_verification": {
+      "sha256": "50051fd003125ced11f33b397ea84ddfe5483bd26fde6fae682085d10d3604ec",
+      "bytes": 188417
+    },
+    "prior_scope": "Historical parent checkpoint only; GPU attempt timeout retained, independent CPU continuation verified399 tensors/config."
+  },
+  "current_failure_result": {
+    "sha256": "c94ca2942a2ab26138dcdde01b0f3afabe9a4d5ec2b63035eb71d0c6ab787f24",
+    "bytes": 600828
+  },
+  "new_training_checkpoint_readback_qualified": false,
+  "scope": "Fresh retry requires corrected-tree source verification and its own successful execution/export audit. Training result and checkpoint bytes are unchanged."
+}

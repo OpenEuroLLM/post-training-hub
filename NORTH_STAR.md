@@ -1,8 +1,12 @@
 # North star
 
 **Live execution status, 20 December 2026: Jonathan explicitly resumed LUMI.**
-The root agent coordinates site access and owns one bounded allocation per site;
+The root agent coordinates site access and owns bounded allocations;
 local implementation and review agents continue their assigned local work.
+Jonathan requested a four-node, 48-hour `standard-g` development allocation on
+20 December, with training, inference and optional judge steps scheduled inside
+it. Keep role placement in execution bindings; finish and release the temporary
+`dev-g` allocation during the transition. Refresh scheduler state before use.
 Refresh live access, scheduler state, assets and runtime before new execution.
 Cancelled LUMI allocations `24608588` (direct weight-gradient results recovered
 and audited on 20 December) and `24590510` (incomplete trial) remain historical evidence;
@@ -57,8 +61,8 @@ as evidence for their own versions only. Reuse existing OpenEuroLLM configs and 
 preparation. During resumed LUMI work, verify the site's project
 containers (project ending in `1516`, `standard-g`
 and `dev-g`), prefer project containers with reproducible overlays over
-inode-heavy virtual environments, use one centrally owned bounded allocation
-released promptly, write only inside a dedicated subdirectory of Jonathan's
+inode-heavy virtual environments, use centrally owned bounded allocations
+released when their planned use ends, write only inside a dedicated subdirectory of Jonathan's
 project scratch home, and never claim qualification before actual site
 execution.
 

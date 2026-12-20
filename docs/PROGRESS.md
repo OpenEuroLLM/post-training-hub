@@ -9,6 +9,11 @@ preserved verbatim in [`PROGRESS_REVIEW_HISTORY_20261220.md`](PROGRESS_REVIEW_HI
 
 **Jonathan explicitly resumed LUMI on 20 December 2026.** The root agent owns
 site checks and allocation coordination; local review agents remain local.
+Jonathan also requested a four-node, 48-hour `standard-g` development allocation
+for longer training, inference and optional judge work. Job `24638853` was
+submitted on 20 December; its last retained observation was pending for priority.
+Keep placement in site bindings, refresh live state before use, and release the
+temporary `dev-g` allocation after its current work.
 The direct weight-gradient results from cancelled allocation `24608588` have now
 been collected and independently audited. Resumed step `24638082.0` passes the
 [actual native TE matrix](../qualification/megatron/lumi-native-wgrad-matrix-20261220.json):
@@ -22,8 +27,9 @@ explicit TE fallback; original failed attempts remain retained. Timer work
 differs slightly between frameworks, and numerical/gradient parity,
 steady-state throughput and 64K comparison remain unqualified.
 The [first trained-checkpoint readback](../qualification/megatron/lumi-readback-failure-20261220.json)
-failed at Bridge's optional ModelOpt import before exporting weights; the failure
-and checkpoint are retained for a fresh attempt with the owning runtime correction.
+failed at Bridge's optional ModelOpt import before exporting weights. The request
+selected the original source rather than its [previously corrected copy](../qualification/megatron/bridge-readback-known-fix-20261220.json);
+both the failure and checkpoint are retained for a fresh attempt.
 The [fallback evidence auditor](reviews/lumi-wgrad-audit-implementation-20261220.json)
 has scoped CPU and Opus review; this is not a new whole-Hub qualification. Earlier
 cancelled allocation `24590510` remains an incomplete historical trial. The

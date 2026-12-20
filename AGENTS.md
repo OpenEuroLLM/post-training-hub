@@ -13,8 +13,13 @@ must not start independent site work. Owned allocation 24608588 was cancelled
 at the earlier pause; preserve its completed and uncollected evidence. Earlier
 TensorWave authorization remains in place. For authorized sites, refresh live access,
 scheduler, assets and runtime before acting. Use
-one centrally owned, bounded allocation per active site, write only in dedicated
-user workspaces, and release resources when testing ends. Measure Prelude 9B/64K
+centrally owned, bounded allocations, write only in dedicated user workspaces,
+and release resources when their planned use ends. Jonathan explicitly requested
+a four-node, 48-hour `standard-g` development allocation on 20 December
+(submitted as `24638853`); schedule disjoint bounded steps within it. The existing
+`dev-g` smoke allocation may finish during this transition, then release it.
+Refresh scheduler state rather than treating these job IDs as live observations.
+Measure Prelude 9B/64K
 capacity with the proposed ZeRO-3 profile; any changed context or strategy is an
 explicit experiment. The prior overnight pause and cancelled allocation 24590510
 remain historical evidence; their incomplete trial is not a new success.
