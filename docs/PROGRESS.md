@@ -16,10 +16,14 @@ Keep placement in site bindings, refresh live state before use, and release the
 temporary `dev-g` allocation after its current work. Allocation `24639337` was
 released at 15:14 UTC on 20 December after all numbered steps completed and
 their evidence was collected. The four-node request remained pending for
-priority at the 18:16 UTC observation. The owned one-node `dev-g` allocation
+priority at the 20:08 UTC observation. The owned one-node `dev-g` allocation
 `24642604` was released after the final planned operator step (`.8`) completed,
-owned processes stopped and its evidence archive was retained. The next
-full-model preference experiment is being prepared and reviewed locally.
+owned processes stopped and its evidence archive was retained. Its successor,
+`24645207`, completed the full-model preference and KV-cache split diagnostics
+and was released at 20:01 UTC after evidence collection. Fresh allocation
+`24646319` is running the reviewed matched-BLAS plus sampler skinny-disable
+three-phase diagnostic; the 20:12 UTC observation confirms successful request
+binding and active native capture, with numerical results still pending.
 The direct weight-gradient results from cancelled allocation `24608588` have now
 been collected and independently audited. Resumed step `24638082.0` passes the
 [actual native TE matrix](../qualification/megatron/lumi-native-wgrad-matrix-20261220.json):
