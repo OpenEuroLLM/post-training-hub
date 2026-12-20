@@ -9,7 +9,9 @@ import pytest
 
 from qualification.prime_rl.parity import check, collect
 from qualification.prime_rl.parity.test_check import fixture
-from qualification.prime_rl.parity.test_collect import capture, completed, rewrite  # noqa: F401
+from qualification.prime_rl.parity.test_collect import capture as capture
+from qualification.prime_rl.parity.test_collect import completed as completed
+from qualification.prime_rl.parity.test_collect import rewrite
 
 
 @pytest.fixture
