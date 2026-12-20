@@ -386,7 +386,7 @@ def _stage_progress(name, job, output):
     started = monotonic()
     location = (f"logs={job.log_directory}" if job.log_directory is not None
                 else f"receipt={output / (name + '-execution.json')}")
-    _progress(f"[postrun] {name} starting; {location}")
+    _progress(f"[postrun] {name} checking retained inputs; {location}")
     try:
         yield
     except BaseException as error:

@@ -493,7 +493,7 @@ def test_fp32_progress_reports_checked_stages_without_changing_stdout(readback_c
     assert str(readback_case["export"]) in lines[0]
     assert f"output={output}; simulation=True" in lines[0]
     for index, (name, elapsed) in enumerate([("audit", "1.5"), ("readback", "2.0"), ("evaluation", "3.0")]):
-        assert lines[1 + index * 2] == f"[postrun] {name} starting; receipt={output / (name + '-execution.json')}"
+        assert lines[1 + index * 2] == f"[postrun] {name} checking retained inputs; receipt={output / (name + '-execution.json')}"
         assert lines[2 + index * 2] == (f"[postrun] {name} evidence checks passed after {elapsed}s; "
                                          f"receipt={output / (name + '-execution.json')}")
     assert len(lines) == 7
@@ -511,7 +511,7 @@ def test_bf16_progress_marks_unrequested_readback_skipped(case, capsys):
     captured = capsys.readouterr()
     assert captured.out == ""
     assert "readback skipped; not requested and FP32 readback is not required" in captured.err
-    assert "readback starting" not in captured.err
+    assert "readback checking retained inputs" not in captured.err
     assert "readback evidence checks passed" not in captured.err
     assert not (case["options"]["output"] / "readback-execution.json").exists()
 
@@ -534,14 +534,14 @@ def test_zero_exit_invalid_evidence_reports_failure_and_retains_attempt(readback
         postrun.run_postrun(**options)
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert f"{stage} starting" in captured.err and f"{stage} failed after " in captured.err
+    assert f"{stage} checking retained inputs" in captured.err and f"{stage} failed after " in captured.err
     assert f"{stage} evidence checks passed" not in captured.err
     assert "(HubError)" in captured.err
     output = options["output"]
     assert json.loads((output / f"{stage}-execution.json").read_text())["exit_code"] == 0
     assert (output / "handoff.json").exists() and not (output / "result.json").exists()
     if stage != "evaluation":
-        assert "evaluation starting" not in captured.err
+        assert "evaluation checking retained inputs" not in captured.err
         assert not (output / "evaluation-execution.json").exists()
 
 
@@ -566,7 +566,7 @@ def test_backend_exception_is_reraised_unchanged_with_stage_and_log_location(cas
     assert f"({type(failure).__name__})" in captured.err
     assert "private payload" not in captured.err
     assert "audit evidence checks passed" not in captured.err
-    assert "evaluation starting" not in captured.err
+    assert "evaluation checking retained inputs" not in captured.err
     assert (output / "handoff.json").exists()
     assert not (output / "audit-execution.json").exists()
     assert not (output / "result.json").exists()

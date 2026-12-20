@@ -22,7 +22,7 @@ def run_prepared(prepared, *, bindings, allocation=None):
 
 
 def _run(prepared, bindings, allocation):
-    service._progress("[prime-rl run] checking preparation and runtime inputs")
+    service._progress("[prime-rl run] checking preparation")
     handoff, handoff_pin = entry._json(prepared / "handoff.json")
     entry._need(handoff.get("schema_version") == 1 and handoff.get("status") == "native_combined_config_validated"
                 and handoff.get("scope") == "configuration_only" and handoff.get("run_dir") == str(prepared / "run")
@@ -34,6 +34,8 @@ def _run(prepared, bindings, allocation):
         pin = file_entry(prepared / name)
         entry._need(pin["sha256"] == "sha256:" + expected, "Native preparation changed before launch.", name)
         pins[str(prepared / name)] = pin
+    service._progress(f"[prime-rl run] verifying runtime profile and assets on controller "
+                      f"(may take several minutes); bindings={bindings}")
     profile, pins[str(bindings)], site, roles = entry._profile(bindings, readback=False, training=True)
     entry._need((site.scheduler == "slurm") == (allocation is not None),
                 "Supply an existing owned --allocation for Slurm execution only.")
@@ -113,7 +115,6 @@ def _run(prepared, bindings, allocation):
         interpreter_hash = prefix[prefix.index("--interpreter-sha256") + 1] if interpreter is not None else None
         checked = entry._CheckedBackend(backend, pins, roots, directory, interpreter, interpreter_hash, launcher,
                                         failure_output=execution)
-        service._progress(f"[prime-rl run] native execution starting; evidence={execution}; simulation={simulation}")
         receipt = checked.run(job)
         entry._save(execution / "receipt.json", receipt)
         terminal_path = None
@@ -126,6 +127,7 @@ def _run(prepared, bindings, allocation):
                     and Path(receipt["cwd"]) == directory
                     and all(receipt.get("resources", {}).get(key) == value for key, value in job.resources.items()),
                     "Training receipt differs from the submitted native run or requested resources.")
+        service._progress(f"[prime-rl run] verifying native completion and artifacts; evidence={execution}")
         training = service.load_training(completion_path=prepared / "run-completion.json",
                                          training_receipt_path=execution / "receipt.json", terminal_path=terminal_path)
         entry._verify(pins, roots)
@@ -140,6 +142,7 @@ def _run(prepared, bindings, allocation):
                   "runtime_proofs": checked.proofs, "runtime_provenance_verified": bool(checked.proofs),
                   "device_identity_verified": False}
         entry._save(execution / "result.json", result)
+        service._progress(f"[prime-rl run] run accepted; result={execution / 'result.json'}")
         return result
     except BaseException as error:
         for name in ("receipt.json", "terminal.json"):

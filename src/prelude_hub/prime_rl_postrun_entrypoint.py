@@ -259,10 +259,19 @@ class _CheckedBackend:
         self.proofs = {}
 
     def run(self, job):
+        tag = "[prime-rl run]" if self.directory.name == "training" else "[postrun]"
+        stage = self.directory.name
+        location = (f"logs={job.log_directory}" if job.log_directory is not None
+                    else f"receipt={self.directory / 'receipt.json'}")
+        service._progress(f"{tag} {stage}: verifying inputs before submission; simulation={job.simulation}; {location}")
         _verify(self.pins, self.roots)
         _check_allocation_time(self.backend, job)
+        service._progress(f"{tag} {stage}: submitting worker and waiting for return; "
+                          f"startup may include runtime checks; {location}")
         receipt = self.backend.run(job)
         _save(self.directory / "receipt.json", receipt)
+        service._progress(f"{tag} {stage}: worker returned; verifying receipt and runtime/source evidence; "
+                          f"receipt={self.directory / 'receipt.json'}")
         failure_details = {}
         try:
             if isinstance(self.backend, SlurmAllocationBackend):
@@ -372,6 +381,8 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
     _need(not fp32 or inference is not None, "FP32 prepared runs need the native producer's supported readback configuration.")
     if inference is not None:
         _, pins[str(inference)] = _read(inference)
+    service._progress(f"[postrun] verifying runtime profile and assets on controller "
+                      f"(may take several minutes); bindings={bindings}")
     profile, pins[str(bindings)], site, roles = _profile(bindings, readback=inference is not None)
     _need((site.scheduler == "slurm") == (allocation is not None), "Supply --allocation only for a Slurm site; it must name an existing owned allocation.")
     _need(site.scheduler == "slurm" or simulation, "Real native evidence cannot run through a local or shim backend.")
@@ -468,12 +479,14 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
     result = service.run_postrun(**paths, output=postrun, audit_job=jobs["audit"], evaluation_job=jobs["evaluation"],
                                 audit_backend=backends["audit"], evaluation_backend=backends["evaluation"],
                                 readback_job=jobs.get("readback"), readback_backend=backends.get("readback"))
+    service._progress(f"[postrun] verifying final postrun evidence; output={output}")
     _verify(pins, roots)
     summary = {**result, "kind": "native_prime_postrun", "output": str(output), "result_path": str(output / "result.json"),
                "native_result": {"path": str(postrun / "result.json"), **file_entry(postrun / "result.json")},
                "runtime_proofs": {role: backend.proofs for role, backend in backends.items()},
                "runtime_provenance_verified": all(backend.proofs for backend in backends.values()), "device_identity_verified": False}
     _save(output / "result.json", summary)
+    service._progress(f"[postrun] postrun accepted; result={output / 'result.json'}")
     return summary
 
 

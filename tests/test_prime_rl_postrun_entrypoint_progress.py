@@ -25,6 +25,7 @@ def test_initial_progress_precedes_verification_and_keeps_json_stdout(assembled,
     progress, profile, inventory, bound = entry.service._progress, entry._profile, entry._inventory, entry._bound
     phases = [
         "[postrun] checking retained attempt and runtime inputs",
+        f"[postrun] verifying runtime profile and assets on controller (may take several minutes); bindings={assembled['bindings']}",
         f"[postrun] verifying checkpoint export; export={assembled['case']['export']}",
         "[postrun] assembling jobs and checking runtime inputs",
     ]
@@ -34,13 +35,13 @@ def test_initial_progress_precedes_verification_and_keeps_json_stdout(assembled,
         messages.append(message)
 
     def check_profile(*args, **kwargs):
-        assert messages == phases[:1]
+        assert messages == phases[:2]
         checked.append("profile")
         return profile(*args, **kwargs)
 
     def check_inventory(root, **kwargs):
         if Path(root) == assembled["case"]["export"]:
-            assert messages == phases[:2]
+            assert messages == phases[:3]
             checked.append("export")
         return inventory(root, **kwargs)
 
@@ -59,8 +60,8 @@ def test_initial_progress_precedes_verification_and_keeps_json_stdout(assembled,
     assert document["ok"] is True and document["result"]["status"] == "complete"
     assert document["result"]["simulation"] is True
     assert document["result"]["release_eligible"] is False
-    assert captured.err.splitlines()[:3] == phases
-    assert "[postrun] audit starting" in captured.err
+    assert captured.err.splitlines()[:4] == phases
+    assert "[postrun] audit checking retained inputs" in captured.err
     assert checked == ["profile", "export", "job", "job", "job"]
     assert json.loads((assembled["output"] / "result.json").read_text()) == document["result"]
 
@@ -69,7 +70,10 @@ def test_validation_failure_reports_initial_phase_without_claiming_later_work(as
     assembled["bindings"].write_text("{}")
     assert entrypoint.main(cli_args(assembled)) == 2
     captured = capsys.readouterr()
-    assert captured.err == "[postrun] checking retained attempt and runtime inputs\n"
+    assert captured.err.splitlines() == [
+        "[postrun] checking retained attempt and runtime inputs",
+        f"[postrun] verifying runtime profile and assets on controller (may take several minutes); bindings={assembled['bindings']}",
+    ]
     assert json.loads(captured.out)["error"]["code"] == "PRIME_POSTRUN_INPUT"
     assert not assembled["output"].exists()
 
