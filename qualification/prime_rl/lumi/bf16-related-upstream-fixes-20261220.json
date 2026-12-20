@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_related_upstream_fix_candidates",
+  "observed_at": "2026-12-20T20:02:33.691485+00:00",
+  "qualification": false,
+  "status": "source_checked_candidates_not_runtime_repairs",
+  "related_environment_gap": "ENV-07",
+  "observed_failure_ledger": "bf16-paged-kvcache-20261220.json",
+  "already_verified_conversion_fix": {
+    "url": "https://github.com/ROCm/rocm-libraries/pull/9516",
+    "ledger": "bf16-ck-provider-fix-20261220.json",
+    "scope": "Conversion and selected primitive identities only; remaining paged/full-model failures not qualified."
+  },
+  "source_pins": {
+    "flash_attention": "a8aa52b1ab3e9ca574c8a33b3f35afc017ffa2e2",
+    "ck": "e8709c24f403173ad21a2da907d1347957e324fb",
+    "vllm": "568afb3a13806beb53bb2e6bd518269357b237c0",
+    "vllm_version": "0.26.1.dev0+g568afb3a1.d20260916.rocm702",
+    "vllm_utils_actual_and_repository_sha256": "8d732d33cbc9ebcf18eba9ec3ef3ecedd46d0fc1405beff97d2854fadb7532fd",
+    "ck_combine_baseline_sha256": "fc053643f2f88a31dfdbfcb3cdec0e1a3748fcd600842ec6a1c0a8cca6445f25"
+  },
+  "candidates": [
+    {
+      "url": "https://github.com/ROCm/composable_kernel/pull/2934",
+      "title": "[CK_TILE] FMHA Fix synchronization issue in FWD splitkv combine pipeline",
+      "state": "closed",
+      "merged": true,
+      "head_revision": "1ff639b8ee14bcee4fbb0822453ae128a01b4c0f",
+      "merge_revision": "c6bfd97c2d186fd03866c3f5d460bb680ce667a1",
+      "updated_at": "2025-09-27T03:16:12Z",
+      "classification": "missing_native_fix_candidate",
+      "files": [
+        "example/ck_tile/01_fmha/fmha_fwd_runner.hpp",
+        "include/ck_tile/ops/fmha/pipeline/block_fmha_fwd_splitkv_combine_pipeline.hpp"
+      ],
+      "presence_in_pinned_source": "Exact barrier absent in original and conversion-fixed CK source.",
+      "code_effect": "Adds block_sync_lds before rewriting lse_acc_lds; separate example-runner rotary benchmarking change.",
+      "assessment": "Author reproduced intermittent LSE corruption on gfx90a. Strong symptom match for multi-split instability, not a verified repair of our input or explanation of split-1 NaNs.",
+      "verified_repair_for_retained_failure": false,
+      "equivalent_monorepo_commit": "c0915cad652d94ea9d140676e5cfd7bf3e709a8a"
+    },
+    {
+      "url": "https://github.com/Dao-AILab/flash-attention/pull/2901",
+      "title": "[ROCm/CK] Fix num_splits heuristic, which could never return more than 1",
+      "state": "closed",
+      "merged": true,
+      "head_revision": "b62659eba96cbc01e9e259937e0dc6a3defed66e",
+      "merge_revision": "0b4cb4e64b9abc6b004663721d00f02f4e7c1161",
+      "updated_at": "2026-09-27T03:53:05Z",
+      "classification": "missing_guard_and_heuristic_candidate",
+      "files": [
+        "csrc/flash_attn_ck/flash_common.cpp",
+        "csrc/flash_attn_ck/flash_common.hpp",
+        "csrc/flash_attn_ck/mha_fwd_kvcache.cpp",
+        "csrc/flash_attn_ck/mha_varlen_fwd.cpp"
+      ],
+      "presence_in_pinned_source": "Absent: <=128 validation and old constant-one sequence-block count remain.",
+      "code_effect": "Corrects auto-split KV-length/head inputs; caps accepted splits at 8; preserves explicit varlen split choice.",
+      "assessment": "Author measured combine divergence >=9 only on gfx950/CK c56c6750. Relevant to 18/36 cases but unverified on gfx90a/e8709c24; rejecting counts does not repair outputs.",
+      "verified_repair_for_retained_failure": false
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/32831",
+      "title": "[CI][AMD][BugFix] Update wvSplitK (and other skinny_gemm wrappers) to ensure tensors passed will be made contiguous for the kernel",
+      "state": "closed",
+      "merged": true,
+      "head_revision": "f64b4729bbaac73a9c776aed3207f90d1ca102de",
+      "merge_revision": "6cc6d92be5e64f449e31e06d43c80955f646809e",
+      "updated_at": "2026-01-23T21:35:49Z",
+      "classification": "conditional_stride_candidate",
+      "files": [
+        "csrc/rocm/skinny_gemms.cu",
+        "vllm/_custom_ops.py"
+      ],
+      "presence_in_pinned_source": "Contiguity-copy wrapper absent at exact expanded vLLM pin.",
+      "code_effect": "Adds contiguous-input wrappers for skinny kernels.",
+      "assessment": "Relevant only if actual activation/weight strides violate the kernel contract; not established. Consider follow-up #33366 together.",
+      "verified_repair_for_retained_failure": false
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/33366",
+      "title": "[Bugfix][ROCm] Fixing the skinny gemm dispatch logic from #32831",
+      "state": "closed",
+      "merged": true,
+      "head_revision": "67ef36d62eb3839052855c77399d09c09c853659",
+      "merge_revision": "31aedfe7d62adea6b5a7644f3c323f585b042ce3",
+      "updated_at": "2026-01-31T01:05:27Z",
+      "classification": "conditional_stride_candidate",
+      "files": [
+        "tests/kernels/quantization/test_rocm_skinny_gemms.py",
+        "vllm/_custom_ops.py",
+        "vllm/model_executor/layers/quantization/kernels/scaled_mm/rocm.py",
+        "vllm/model_executor/layers/utils.py"
+      ],
+      "presence_in_pinned_source": "Activation contiguity dispatch gate absent in pinned/actual utils.py.",
+      "code_effect": "Corrects skinny fallback after #32831 and gates on activation contiguity.",
+      "assessment": "Actual-overlay utils.py matches exact repository pin. Stride applicability remains unverified; no rounding-cause claim.",
+      "verified_repair_for_retained_failure": false
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/69547",
+      "title": "[ROCm] Check skinny-GEMM kernel launches instead of returning empty()",
+      "state": "open",
+      "merged": false,
+      "head_revision": "112417ab7dd0809a83ffca9fd00193a899f3af19",
+      "merge_revision": null,
+      "updated_at": "2026-12-12T17:47:10Z",
+      "classification": "robustness_candidate",
+      "files": [
+        "csrc/rocm/skinny_gemms.cuh",
+        "csrc/rocm/skinny_gemms_int4.cuh",
+        "csrc/rocm/skinny_gemms_llmm1.cu",
+        "csrc/rocm/skinny_gemms_swmmac.cu",
+        "csrc/rocm/skinny_gemms_wvsplitk.cu",
+        "csrc/rocm/skinny_gemms_wvsplitkq.cu",
+        "csrc/rocm/skinny_gemms_wvsplitkrc.cu",
+        "tests/kernels/quantization/test_rocm_skinny_gemms.py"
+      ],
+      "presence_in_pinned_source": "Launch-error checks absent from pinned monolithic skinny_gemms.cu; compiled actual source not independently attested here.",
+      "code_effect": "Adds launch checks and validates LLMM1 direct-caller dimensions.",
+      "assessment": "Would reject failed launches instead of returning uninitialized output. Successful output bytes unchanged; no failed-launch evidence established for our discrepancy.",
+      "verified_repair_for_retained_failure": false
+    },
+    {
+      "url": "https://github.com/pytorch/pytorch/pull/184962",
+      "title": "[ROCm] Drop version cap on bf16/fp16 mm/bmm accuracy skip",
+      "state": "closed",
+      "merged": false,
+      "head_revision": "c94a9d276a9bf6a581489d67c468408c310f38d4",
+      "merge_revision": null,
+      "updated_at": "2026-07-22T14:17:39Z",
+      "classification": "upstream_symptom_report_only",
+      "files": [
+        "test/test_matmul_cuda.py"
+      ],
+      "presence_in_pinned_source": "Full Torch build source identity unavailable; not assessed.",
+      "code_effect": "Changes accuracy test skips only.",
+      "assessment": "Closed unmerged report of continuing ROCm7.2.x shape-specific BF16/FP16 BLAS failure. No kernel repair; dtype-overload test shapes differ from retained model projections.",
+      "verified_repair_for_retained_failure": false
+    },
+    {
+      "url": "https://github.com/pytorch/pytorch/pull/186098",
+      "title": "[ROCm] Skip matmul dtype overload accuracy tests on MI200 (gfx90a)",
+      "state": "closed",
+      "merged": false,
+      "head_revision": "76e09ef37703a634fd7fabdde220ba7a095c056a",
+      "merge_revision": null,
+      "updated_at": "2026-06-04T15:16:54Z",
+      "classification": "upstream_symptom_report_only",
+      "files": [
+        "test/test_matmul_cuda.py"
+      ],
+      "presence_in_pinned_source": "Full Torch build source identity unavailable; not assessed.",
+      "code_effect": "Changes MI200 accuracy test skips only.",
+      "assessment": "Closed unmerged report of BF16 N=1 K=32/64 batched dtype-overload failures. Corroborating symptom report, not a remedy.",
+      "verified_repair_for_retained_failure": false
+    }
+  ],
+  "other_checked_changes": [
+    {
+      "url": "https://github.com/ROCm/composable_kernel/pull/1894",
+      "reason": "Split-end clamp and V padding changes already present."
+    },
+    {
+      "url": "https://github.com/ROCm/composable_kernel/pull/1649",
+      "reason": "Block-table upper-bound/null guard already present."
+    },
+    {
+      "url": "https://github.com/ROCm/rocm-libraries/pull/12343",
+      "reason": "gfx1100 short-page support; retained replay has 256-row pages with a short used tail."
+    },
+    {
+      "url": "https://github.com/ROCm/rocm-libraries/pull/16942",
+      "reason": "Separate gfx1250 FP8 vectorized navigator; old PageBlockNavigator movement/bounds unchanged."
+    },
+    {
+      "url": "https://github.com/ROCm/rocm-libraries/pull/12229",
+      "reason": "Attention sink handling; retained replay has no sink."
+    },
+    {
+      "url": "https://github.com/Dao-AILab/flash-attention/pull/2931",
+      "reason": "Omitted cache_seqlens fallback; retained replay supplies lengths."
+    },
+    {
+      "url": "https://github.com/Dao-AILab/flash-attention/pull/2961",
+      "reason": "CUDA combine-scale normalization, not CK pipeline."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/40827",
+      "reason": "RDNA4 wave32 LLMM1; selected gfx90a route is wvSplitK."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/75490",
+      "reason": "gfx942 batch-invariant tuning; current gfx90a batch-invariance mode off."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/55958",
+      "reason": "Rejects unsupported batch-invariant platforms, not a current arithmetic repair."
+    },
+    {
+      "url": "https://github.com/vllm-project/vllm/pull/73970",
+      "reason": "FP32 Triton precision under batch-invariant mode; BF16/FP16 matmul unaffected."
+    }
+  ],
+  "next_action": "Prepare minimal CK #2934 barrier atop corrected BF16 conversion source; site owner separately builds and replays unchanged retained inputs against conversion-fixed baseline and candidate. Preserve original split counts, thresholds, failures and identities; assess multi-split instability separately from split-1 NaNs before full-model/reload/rollout qualification.",
+  "limits": [
+    "No build or GPU/site execution performed for these candidates.",
+    "Upstream authors own cited runtime observations; source presence checked locally.",
+    "ROCm repo search returned HTTP422; direct PR/source/file-history APIs worked. Coverage is not exhaustive.",
+    "No dtype, optimizer/reduction, FP32-head, provider-default, routing-default or threshold changes."
+  ]
+}
