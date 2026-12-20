@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-20",
+  "status": "accepted_synthetic_native_boundary_probe",
+  "native_repository": "https://github.com/ShishirPatil/gorilla",
+  "native_commit": "6ea57973c7a6097fd7c5915698c54c17c5b1b6c8",
+  "simulation": true,
+  "scope": "Official Python-tool request serialization, response parsing and per-item grading through the native OpenAI handler; HTTP responses are synthetic.",
+  "validation": {
+    "fixture_cases": 13,
+    "checks": 94,
+    "independent_repeat_checks": 94,
+    "independent_repeat_source": "probe02",
+    "final_probe": "probe03",
+    "final_delta": "Compare the actual input supplied to native inference for mutation; independently reviewed, not rerun by reviewer.",
+    "source_files_verified_against_git_blobs": 112,
+    "loaded_native_modules": 86,
+    "isolated_network": true,
+    "model_calls": 0,
+    "tools_executed": 0
+  },
+  "coverage": [
+    "correct call",
+    "wrong value or type",
+    "missing or extra argument",
+    "wrong function",
+    "parallel calls in reverse order",
+    "missing parallel call",
+    "multiple-function choice",
+    "native dotted-name conversion",
+    "no-call and unwanted-call irrelevance",
+    "malformed JSON arguments",
+    "HTTP 503 raises instead of becoming a model loss"
+  ],
+  "evidence": {
+    "source_manifest_sha256": "af51971f93d4e9ecaf7934486cf9c9c5b00e6a220c677ecffbb3f2b20616fb9e",
+    "probe_sha256": "e1c2e1a03c5be881ca2ed996c5548e313c4d49338c3468a2babb352d08a0155a",
+    "report_sha256": "f374dc640d352b0230b4f5d4b562fe4e5aa8752e4f84c6a41edf458d382323d9",
+    "dependencies_sha256": "0ecea2c67259ac5510bbb57a32e0cdbd6c4f4bef0cd41009819dd2f40a32099c",
+    "independent_audit_sha256": "13b652eff262a7e806ad59b5eb1ad31d34b7bbdd6de20e44053786370cde9e5a",
+    "delta_review_sha256": "7a18d0aa53ff3978796ceed1946db25e27726aa3adf6eea97af46660d1a3eb20"
+  },
+  "retained_failures": [
+    "Initial import probes lacked NumPy and SoundFile; corrected only the new private CPU environment.",
+    "First independent invocation omitted BFCL_PROJECT_ROOT and failed creating output beside read-only source; corrected to its writable work directory."
+  ],
+  "limits": [
+    "No maintained oellm-eval BFCL adapter yet.",
+    "No real dataset/gold pairing, generated model outputs, Prelude template or serving parser qualification.",
+    "No native whole-suite, Java/JavaScript, multi-turn or retry qualification.",
+    "Token counts are fixture values; no accuracy or efficiency measurement.",
+    "The isolated environment installs the CPU import dependencies used here, not all optional BFCL capabilities or a qualified runtime closure."
+  ]
+}
