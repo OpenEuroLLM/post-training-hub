@@ -129,9 +129,13 @@ this snapshot is not a live scheduler observation.
   exact, while Finnish full/prefix inputs first differ at Q-projection output. The
   row-zero Q difference disappears at normalization; O-projection output
   separately differs despite its row-zero input matching. English controls
-  match at every recorded boundary. Actual projection operands, resident
-  weights and selected dispatch are the next checks; this does not yet identify
-  a GEMM defect or qualify BF16 parity.
+  match at every recorded boundary. The [full-operand capture](../qualification/prime_rl/lumi/bf16-linear-operands-capture-20261220.json)
+  now confirms unchanged resident Q/O weights and actual `F.linear` endpoints
+  across all 24 records, reproducing the earlier boundary tensors and scores
+  exactly. Finnish Q prefixes have identical inputs but 1,420 differing output
+  elements; O inputs also differ, so isolated exact-input replay remains separate.
+  Neither the endpoint nor the observed BLAS preference identifies a selected
+  HIP algorithm or establishes a kernel defect.
   The diagnostic's KV gathering is not a deployment performance solution.
   A separate [paged-attention operator screen](../qualification/prime_rl/lumi/bf16-paged-attention-operator-20261220.json)
   completed all six cases with an independently verified numerical failure:

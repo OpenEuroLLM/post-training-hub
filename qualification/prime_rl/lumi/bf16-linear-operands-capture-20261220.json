@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_actual_linear_operand_capture",
+  "date": "2026-12-20",
+  "site": "lumi",
+  "status": "independently_accepted_diagnostic_capture",
+  "actual_gpu_execution": true,
+  "simulation": false,
+  "runtime_qualified": false,
+  "full_model_parity_qualified": false,
+  "release_eligible": false,
+  "scope": "One acknowledged checkpoint-B reload, twelve repeated Finnish/English dense requests and actual block-zero Q/O operands. Capture only; isolated replay and full-model acceptance are separate.",
+  "source": {
+    "native_revision": "218940b9b58567ddd7357841287e7e0c2c5e8576",
+    "native_archive_sha256": "8bcca7d127e11f8059449e0f7c7d09711e408dabbdfe1eb27e9fee007e6433cb",
+    "controller_archive_sha256": "d09478566d6de08818446cd57a703f5a51d579d9c35cfcc193f12e19724097d4",
+    "container_sha256": "3ebb506cd91e1160744bd9a6933bd918638e6080543eec2090fca821aead0cb6",
+    "compiled_attention_provider_sha256": "b6a1d1f2c70e160bf344c4991096a29b6f24c29ab5aebb2a22a810751728a17e"
+  },
+  "execution": {
+    "step": "24642604.6",
+    "state": "COMPLETED",
+    "native_exit": 0,
+    "outer_exit": 0,
+    "scheduler_exit": 0,
+    "scheduler_signal": 0,
+    "step_elapsed_seconds": 287,
+    "supervisor_elapsed_seconds": 212.48296403884888,
+    "owned_processes_stopped": true,
+    "cleanup_error": null,
+    "final_drain_error": null
+  },
+  "controls": {
+    "safe_regular_unique_members": 109,
+    "manifest_pins": 108,
+    "exact_source_files": 625,
+    "exact_controller_files": 13,
+    "unchanged_inspector": "passed; exact saved observation reproduced after solely local-to-original native path relocation and tuple/list JSON normalization",
+    "runtime_launch_supervisor_binding_exact": true,
+    "runtime_launcher_worker_before_after_exact": true,
+    "operand_records": 24
+  },
+  "capture": {
+    "one_B_reload_generation": 1,
+    "sequential_requests": 12,
+    "projections": [
+      "q_proj",
+      "o_proj"
+    ],
+    "records": 24,
+    "repeat_groups": 8,
+    "repeats_per_group": 3,
+    "all_same_length_repeated_operand_bytes_scores_routes_layouts_load_selectors_exact": true,
+    "all_retained_operands_residents_finite": true,
+    "all_actual_terminal_endpoints": [
+      "torch.nn.functional.linear"
+    ],
+    "resident_weight_shape": [
+      4096,
+      4096
+    ],
+    "resident_dtype": "torch.bfloat16",
+    "resident_bias_present": false,
+    "resident_weights_and_layouts_unchanged_through_generation": true
+  },
+  "prior_block0_reproduction": {
+    "forwards": 12,
+    "saved_tensors_per_forward": 25,
+    "every_saved_tensor_file_and_tensor_byte_equal": true,
+    "all_raw_score_arrays_exact": true,
+    "scope": "Only actual saved boundaries and scores; no universal observer noninterference claim."
+  },
+  "common_prefix_results": [
+    {
+      "case": "finnish",
+      "projection": "q_proj",
+      "full_length": 1103,
+      "short_length": 1079,
+      "input": {
+        "elements": 4419584,
+        "bitwise_equal": true,
+        "unequal_values": 0,
+        "changed_row_count": 0,
+        "max_abs": 0.0
+      },
+      "output": {
+        "elements": 4419584,
+        "bitwise_equal": false,
+        "unequal_values": 1420,
+        "changed_row_count": 754,
+        "max_abs": 0.000244140625
+      }
+    },
+    {
+      "case": "finnish",
+      "projection": "o_proj",
+      "full_length": 1103,
+      "short_length": 1079,
+      "input": {
+        "elements": 4419584,
+        "bitwise_equal": false,
+        "unequal_values": 4084,
+        "changed_row_count": 274,
+        "max_abs": 0.000244140625
+      },
+      "output": {
+        "elements": 4419584,
+        "bitwise_equal": false,
+        "unequal_values": 39434,
+        "changed_row_count": 860,
+        "max_abs": 0.00390625
+      }
+    },
+    {
+      "case": "english",
+      "projection": "q_proj",
+      "full_length": 1123,
+      "short_length": 1093,
+      "input": {
+        "elements": 4476928,
+        "bitwise_equal": true,
+        "unequal_values": 0,
+        "changed_row_count": 0,
+        "max_abs": 0.0
+      },
+      "output": {
+        "elements": 4476928,
+        "bitwise_equal": true,
+        "unequal_values": 0,
+        "changed_row_count": 0,
+        "max_abs": 0.0
+      }
+    },
+    {
+      "case": "english",
+      "projection": "o_proj",
+      "full_length": 1123,
+      "short_length": 1093,
+      "input": {
+        "elements": 4476928,
+        "bitwise_equal": true,
+        "unequal_values": 0,
+        "changed_row_count": 0,
+        "max_abs": 0.0
+      },
+      "output": {
+        "elements": 4476928,
+        "bitwise_equal": true,
+        "unequal_values": 0,
+        "changed_row_count": 0,
+        "max_abs": 0.0
+      }
+    }
+  ],
+  "critical_row0_distinction": {
+    "finnish_Q_input_exact": true,
+    "finnish_Q_output_unequal_elements": 1,
+    "finnish_Q_output_max_abs": 2.9802322387695312e-08,
+    "Q_difference_disappears_at_Q_norm": true,
+    "finnish_O_input_exact": true,
+    "finnish_O_output_unequal_elements": 1,
+    "finnish_O_output_max_abs": 0.0001220703125,
+    "interpretation": "Do not attribute the independent O row-zero output difference to the Q row-zero difference, which is absent after Q normalization."
+  },
+  "runtime": {
+    "packages": {
+      "transformers": "5.6.2",
+      "flash-attn": "2.8.3.post1+ckrnefixed",
+      "vllm": "0.26.1.dev0+g568afb3a1.d20260916.rocm702"
+    },
+    "sources": {
+      "transformers/integrations/flash_attention.py": "2b851a3e2cbec4bb76e1baac8123d137167834d48430ff4fc035d03945b4ddc7",
+      "transformers/modeling_flash_attention_utils.py": "e0430b0c33be1717465122dd442c01436c05e6401727eaa05d60f7ca32f4253c",
+      "transformers/models/qwen3/modeling_qwen3.py": "fbdcfeeb1b54135ca67ba7df924da92f4b264e1252b517eea2de989289ebaeab",
+      "flash_attn/flash_attn_interface.py": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13",
+      "vllm/v1/attention/backends/triton_attn.py": "20b4dd5f8c15cd2d6f9598268368f5fc572f2c980eb75327c5992100c49ff3ed",
+      "vllm/v1/attention/ops/triton_unified_attention.py": "992a2bc892e2e2b43fbd3c8163816ccf7e97ced56cb542bd827adb0ddb2df9fa",
+      "vllm/model_executor/layers/utils.py": "8d732d33cbc9ebcf18eba9ec3ef3ecedd46d0fc1405beff97d2854fadb7532fd"
+    },
+    "torch": "2.11.0+rocm7.2",
+    "hip": "7.2.26015",
+    "environment": {
+      "USE_HUB_KERNELS": "NO",
+      "FLASH_ATTENTION_TRITON_AMD_ENABLE": "FALSE",
+      "FLASH_ATTENTION_DETERMINISTIC": null,
+      "VLLM_BATCH_INVARIANT": null,
+      "VLLM_TRITON_USE_TD": null,
+      "VLLM_ROCM_USE_SKINNY_GEMM": null,
+      "VLLM_ROCM_USE_AITER": null,
+      "VLLM_ROCM_USE_AITER_LINEAR": null,
+      "TORCH_BLAS_PREFER_HIPBLASLT": null
+    },
+    "device_name": "AMD Instinct MI250X",
+    "capability": [
+      9,
+      0
+    ],
+    "gcn_arch": "gfx90a:sramecc+:xnack-",
+    "deterministic_algorithms": false,
+    "float32_matmul_precision": "highest"
+  },
+  "observed_preferred_blas_backend": "_BlasBackend.Cublaslt",
+  "actual_hip_blas_algorithm_identified": false,
+  "evidence": {
+    "archive": {
+      "bytes": 750565398,
+      "sha256": "1e9747a87143b90e0ae9cd61f36a98609397e3118e5ed306a6f64cdcb3a53bba"
+    },
+    "manifest": {
+      "bytes": 21682,
+      "sha256": "133da3bac2a65ec1519d6e7f3e8e375ff5a772b14afe6fa68845fca9c074f03c"
+    },
+    "independent_review": {
+      "sha256": "d309ac2018e320c71adf8fefcb1740ed011a94847183f2caead07baed73bd95a",
+      "bytes": 6568
+    }
+  },
+  "limitations": [
+    "This is a single actual capture with three repeats per case/length. Retained-operand replay remains separately required before further mechanism claims.",
+    "Observed terminal F.linear identity is a Python/C endpoint, not a particular HIP BLAS algorithm.",
+    "Finnish O input already differs across much of the common prefix; separate exact-full-prefix replay is needed to distinguish input changes from operator shape effects.",
+    "Forced-child termination and the resource-tracker leaked-semaphore warning remain retained in the original logs.",
+    "No independent post-exit process inventory is present; closure is the worker/supervisor/scheduler evidence.",
+    "No trainer/update/three-phase parity, model gateway, release, or runtime qualification."
+  ],
+  "interpretation": "Finnish Q output varies with matrix length while shared-prefix input and actual resident weights agree. Finnish O has both changed inputs and a separately observed exact-input row-zero output difference. Actual endpoint F.linear and preferred BLAS family do not prove a selected HIP algorithm or kernel defect.",
+  "next_action": "Replay full, actual-short and exact-prefix-of-full operands in BF16, preserving baseline/runtime and original model-level acceptance limits."
+}
