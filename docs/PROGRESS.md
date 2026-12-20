@@ -10,6 +10,15 @@ Hub CPU candidate `53658e7` (**5,024 tests passed**, with 100% statement and bra
 
 ## Earlier milestones
 
+**2026-12-20 — LiveCodeBench synthetic executor review.** Independent review and
+Opus accepted the enumerated synthetic scorer/lifecycle measurements, but blocked
+maintained adoption after reproducing resource-exhaustion misclassification and
+protocol/cleanup gaps ([ledger](reviews/lcb-synthetic-implementation-20261220.json)).
+All 100 original and review-created container attempts were confirmed cleaned up;
+that count includes expected and development failures. Corrections are being made
+in a fresh local successor. Real v6 data, model-code execution, and site qualification
+remain pending; LUMI remains paused.
+
 **2026-12-20 — Native tool-use route and IFBench parity correction.** The optional
 [BFCL Python route](../integrations/oellm-eval/BFCL.md) now prepares retained question
 sets, runs the native tool handler, and exports scores offline. Preparation passed

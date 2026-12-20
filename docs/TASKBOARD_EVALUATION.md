@@ -158,7 +158,7 @@ Implementation status below is separate from site runtime qualification:
 | RULER (NIAH subset) | Bounded native route | Existing [LUMI run](../qualification/lumi/ruler/20261218-v2.json) scored 1.0 on all 8 selected NIAH cases (from 16 retained documents, nominal 4096, independently regraded); full RULER and 64K context capacity remain open. |
 | Chat (m-ArenaHard v2) | Saved-artifact reader available (unqualified) | Optional local `judgearena.patch` ([guide](../integrations/oellm-eval/JUDGEARENA.md); local native `docs/posttrain-judgearena.md`) reads completed ordinary `pairwise_win_rate` artifacts offline. Real generation and judging remain unqualified; LUMI remains paused. |
 | Tool calling (BFCL Python subset) | Diagnostic native route (unqualified) | Optional local `bfcl.patch` ([guide](../integrations/oellm-eval/BFCL.md); local native `docs/posttrain-bfcl.md`) covers five non-live Python categories only (no Java/JavaScript or multi-turn) with endpoint-declared identity. Preparation passed on retained source windows, while HTTP/grader checks are synthetic with no real model inference run yet ([ledger](reviews/bfcl-native-adapter-20261220.json)). |
-| Code | Pending | Native adapters and population/metric mappings are not yet wired. |
+| Code | Pending | A [synthetic LiveCodeBench prototype review](reviews/lcb-synthetic-implementation-20261220.json) reproduced official avg@4 scoring but found executor defects, including PID-limit failures counted as wrong answers. Corrections are in progress; the native route and real v6 population remain unwired. |
 
 For translation, use `oellm/resources/posttrain-translation-suite.yaml` and the
 integration’s `docs/posttrain-translation.md`, then compare with

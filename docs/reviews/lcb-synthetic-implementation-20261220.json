@@ -1,0 +1,332 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-20T09:14:45.447225+00:00",
+  "disposition": "accept enumerated synthetic evidence; changes required before further general scoring or maintained adoption",
+  "scope": "private author-controlled synthetic CPU prototype",
+  "official_revision": "28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24",
+  "frozen_handoff": {
+    "sha256": "6c2b7d9e5f7ce9d4956670dec1cb874f33e2c94692c9449363b3a9f7760ab1e6",
+    "bytes": 4636
+  },
+  "final_image": "sha256:83196b52fa17f8f6ca3ffdc02c40e2e2d50af5a181068f6238a77cf3aeb0bc4b",
+  "image_closure": {
+    "source_worker_lock_files": 47,
+    "official_tree_files": 45,
+    "prompt_import_resource_bytes": 8210,
+    "all_file_hashes_match": true,
+    "oci_blob_hashes_match": true,
+    "historical_images_available": false,
+    "historical_receipts_preserved": true
+  },
+  "observations": {
+    "original_attempts": 55,
+    "fresh_repeat_attempts": 43,
+    "fresh_edge_attempts": 2,
+    "all_100_exact_owned_containers_and_cgroups_absent": true,
+    "active_owned_units": 0,
+    "original_files_unchanged": true,
+    "pure_test_methods": 7,
+    "containment_probes": 5,
+    "lifecycle_cases": 4,
+    "lifecycle_container_attempts": 5,
+    "semantic_variants": 11,
+    "decode_failure_cases": 2,
+    "prompt_cases": 2,
+    "malformed_protocol_cases": 2,
+    "questions": 2,
+    "planned_completions": 8,
+    "per_question_avg4": [
+      0.5,
+      0.25
+    ],
+    "official_pass_at_1": 0.375,
+    "original_and_repeat_raw_frames_reconciled": true,
+    "original_attempt_outcomes": {
+      "completed": 40,
+      "infra_cleanup": 1,
+      "infra_protocol": 3,
+      "infra_worker_lost": 5,
+      "infra_worker_resource": 1,
+      "infra_worker_timeout": 5
+    },
+    "fresh_repeat_outcomes": {
+      "completed": 32,
+      "infra_protocol": 3,
+      "infra_worker_lost": 3,
+      "infra_worker_resource": 1,
+      "infra_worker_timeout": 4
+    },
+    "attempts_are_not_test_pass_counts": true
+  },
+  "blockers": [
+    {
+      "id": "R1",
+      "severity": "high",
+      "title": "PID resource event can become a scored zero",
+      "source": [
+        "executor.py:178",
+        "lcb_contract.py:35"
+      ],
+      "observed": {
+        "pids_events_max_baseline": 0,
+        "pids_events_max_final": 1,
+        "native_vector": [
+          -4
+        ],
+        "native_error": "Runtime Error",
+        "executor_state": "completed",
+        "selection_state": "candidate_runtime_error",
+        "selection_correct": false
+      },
+      "required": "Bind baseline/final host counters to the exact fresh cgroup; positive PID-limit or OOM evidence overrides native outcomes to infrastructure/null. Missing counters remain unknown/null. Do not erase events already present before first polling sample. Retain native evidence and declare other resource-limit policy.",
+      "evidence": {
+        "result": "edge-results.json",
+        "case": "native-pid-exhaustion",
+        "files": {
+          "lcb-review-edge-20261220/attempts/lcb-native-pid-exhaustion-a4c8e0a538/input/job.json": {
+            "sha256": "ecaa7aae851192732e0c9ebd08e5cf4fcce60947490a1899d72226099b9eeddd",
+            "bytes": 454
+          },
+          "lcb-review-edge-20261220/attempts/lcb-native-pid-exhaustion-a4c8e0a538/executor.json": {
+            "sha256": "5eccbfce2031978d5f886deb22d1cfeaf709d588c5f5410ccb5a751b09f822e5",
+            "bytes": 530
+          },
+          "lcb-review-edge-20261220/attempts/lcb-native-pid-exhaustion-a4c8e0a538/attach.stdout": {
+            "sha256": "9ce957590fd6b7f2984c78f367b5e9734f3296cfe3f83785cd5cfbf90c9d9542",
+            "bytes": 505
+          },
+          "lcb-review-edge-20261220/attempts/lcb-native-pid-exhaustion-a4c8e0a538/verdict.json": {
+            "sha256": "82c636d059dbc21f3a179a829f1c3640411c0542e8f58e0821b5de821a97b9ee",
+            "bytes": 664
+          },
+          "lcb-review-edge-20261220/attempts/lcb-native-pid-exhaustion-a4c8e0a538/host-first.json": {
+            "sha256": "8551dc26be58d77dbef83c8a5bc0fd891cf6ce750af9d54fd6bbb8bb528e399b",
+            "bytes": 9740
+          },
+          "lcb-review-edge-20261220/attempts/lcb-native-pid-exhaustion-a4c8e0a538/host-last.json": {
+            "sha256": "36162e43bb6c2abce160c0d6a733b8ccfeb1cc7a8f55fa361ac35350e7600a2a",
+            "bytes": 9745
+          },
+          "lcb-review-edge-20261220/attempts/lcb-native-pid-exhaustion-a4c8e0a538/cleanup.json": {
+            "sha256": "3dbd1c442316f41658f7a3fde45a00f04d558738525af8e2ff47e7554e87bdf7",
+            "bytes": 429
+          },
+          "lcb-review-edge-20261220/attempts/lcb-native-pid-exhaustion-a4c8e0a538/container-final.json": {
+            "sha256": "e4a0e40badd4a88c9bb1b35ebc78fd3c889f40e073248e051eac89ff8d557a3c",
+            "bytes": 6960
+          }
+        }
+      }
+    },
+    {
+      "id": "R2",
+      "severity": "medium",
+      "title": "Empty-array normalization error mislabeled as worker loss",
+      "source": [
+        "worker.py:180",
+        "executor.py:191"
+      ],
+      "observed": {
+        "native_normalization_exception": "IndexError",
+        "worker_exit": 2,
+        "executor_state": "infra_worker_lost",
+        "selection_correct": null
+      },
+      "required": "Keep official ndarray.item(0); validate typed stage errors and classify normalization/encoding as infra_protocol, malformed decoded source separately, unexplained exits as worker loss.",
+      "evidence": {
+        "result": "edge-results.json",
+        "case": "native-empty-numpy-vector",
+        "files": {
+          "lcb-review-edge-20261220/attempts/lcb-native-empty-numpy-vector-737ac1dabe/input/job.json": {
+            "sha256": "47de5169fb823a9887a939b1aca3e055e12f40842864bbfc6d194120671c9d9e",
+            "bytes": 304
+          },
+          "lcb-review-edge-20261220/attempts/lcb-native-empty-numpy-vector-737ac1dabe/executor.json": {
+            "sha256": "8a66af28b8c2fcf83428d8ce6d696a19b44b5946018a7dbf7ced8db7e34d5808",
+            "bytes": 534
+          },
+          "lcb-review-edge-20261220/attempts/lcb-native-empty-numpy-vector-737ac1dabe/attach.stdout": {
+            "sha256": "707894ae548c9acf144663af120341422d837a1648127d134ef9b3cbaf4bbcb3",
+            "bytes": 102
+          },
+          "lcb-review-edge-20261220/attempts/lcb-native-empty-numpy-vector-737ac1dabe/verdict.json": {
+            "sha256": "db4211d2a8ba361fd821f4e77d324798f97b7384ff3fc5a06e653ea0b2876f44",
+            "bytes": 54
+          },
+          "lcb-review-edge-20261220/attempts/lcb-native-empty-numpy-vector-737ac1dabe/host-first.json": {
+            "sha256": "f8610ba2ddf7ea96fdf3a3857154c9ccdd0a2352e6b591050f8a674c1c2a2cdc",
+            "bytes": 9742
+          },
+          "lcb-review-edge-20261220/attempts/lcb-native-empty-numpy-vector-737ac1dabe/host-last.json": {
+            "sha256": "9ac48142f89caed5a9c233e52c5e31ef885f6f86aaecd3ea55767579291d23c3",
+            "bytes": 9743
+          },
+          "lcb-review-edge-20261220/attempts/lcb-native-empty-numpy-vector-737ac1dabe/cleanup.json": {
+            "sha256": "ce1f64c1b1539322f89230355ca88e5a6c2145fc9300322390fc2dac885ba0c9",
+            "bytes": 429
+          },
+          "lcb-review-edge-20261220/attempts/lcb-native-empty-numpy-vector-737ac1dabe/container-final.json": {
+            "sha256": "678c71ac49d8885a15b5c524d47bda278dd36db81acc6f9b00ea0d35ce861b1f",
+            "bytes": 6978
+          }
+        }
+      }
+    },
+    {
+      "id": "R3",
+      "severity": "adoption_blocker",
+      "title": "Protocol and population contracts incomplete",
+      "observed": [
+        "duplicate JSON keys accepted",
+        "null and list frame roots accepted",
+        "depth 200 accepted",
+        "missing completion remains None without retained infra_missing row",
+        "no general null-propagating selection aggregate",
+        "repair not bound to retained sample/completion hashes"
+      ],
+      "required": "Strict per-op UTF-8/object/type/depth/identity schemas; retain all planned IDs and nulls; separate official and selection aggregates; content-bound repair lineage.",
+      "evidence": {
+        "artifact": "pure-protocol-edge-results.json",
+        "additional_source_review": "opus-02/review.md"
+      }
+    },
+    {
+      "id": "R4",
+      "severity": "adoption_blocker",
+      "title": "Cleanup scope proof and budgets incomplete",
+      "source": [
+        "executor.py:80",
+        "executor.py:216",
+        "executor.py:225"
+      ],
+      "required": "Prove actual cgroup identity before payload release; unknown scope is non-positive. Align cumulative cleanup timeouts with stop budget and recompute final state after exact recovery.",
+      "evidence": {
+        "source_review": "opus-02/review.md",
+        "final_cleanup": "final-reconciliation.json"
+      }
+    },
+    {
+      "id": "R5",
+      "severity": "scientific_decision",
+      "title": "Imported helper satisfies empty extracted code",
+      "observed": "Official operator.add can satisfy fn_name add with empty extracted code. Real-v6 incidence unknown.",
+      "required": "Preserve native behavior; record extraction facts and predeclare native-equivalent/null/zero selection policy without silently repairing the official scorer.",
+      "local_diagnostic_recommendation": "Root recommends retaining official native outcome alongside ambiguous/null selection for empty extracted solution, with explicit deviation disclosure. This remains pending wider scientific adoption and does not change the official scorer.",
+      "evidence": {
+        "artifact": "native-variants02/results.json",
+        "case": "entrypoint-import-collision",
+        "artifact_sha256": "350eb7d13359f8a014f45676673968c70129efba4e568a5c8b0ca42e3e0b3c7a"
+      }
+    }
+  ],
+  "adoption_requirements": [
+    "Fix and test R1-R4 in a fresh successor; retain R5 decision.",
+    "Retain inspectable image and exact source/dependency closure for evidence lifetime.",
+    "Implement native route, immutable real-v6 loader/file/dataset identities, date/window policy, four completion IDs, existing model producer bindings, typed receipts and grade-only repair.",
+    "Maintain focused controls, contract traceability, complete statement/branch coverage and required CPU qualification.",
+    "Separately review and qualify any real model-code executor; synthetic checks do not authorize it."
+  ],
+  "qualified": {
+    "enumerated_synthetic_assertions": true,
+    "maintained_native_route": false,
+    "real_v6_dataset": false,
+    "model_generation": false,
+    "model_code_runtime": false,
+    "site_runtime": false,
+    "production": false,
+    "full_coverage": false,
+    "daemon_or_host_outage": false,
+    "userns_remap": false,
+    "adversarial_inprocess_grader": false
+  },
+  "reviewer": {
+    "requested_model": "claude-opus-5-5",
+    "actual_model": "claude-opus-5-5",
+    "requested_effort": "high",
+    "completed_reviews": 2,
+    "incomplete_model_attempts": 0,
+    "final_verdict": "ACCEPT SYNTHETIC PROTOTYPE EVIDENCE (narrowed); REQUEST CHANGES before further scoring use or maintained adoption",
+    "reviewer_did_not_run_tests": true
+  },
+  "artifacts": {
+    "audit.json": {
+      "sha256": "f5d35213c26e977683f154b6b708e5bfdccb8b3e756f61c8f03870136b7f8a00",
+      "bytes": 108943
+    },
+    "image-audit.json": {
+      "sha256": "747f5eadf87c99230e84cf06b8d4ae3053c453f8299b1a9ee41da3202862a3cd",
+      "bytes": 24956
+    },
+    "final-reconciliation.json": {
+      "sha256": "a4806387cb88c3107cf988a6a195adbfd104bd68e16cdac2eb2921c41368fed1",
+      "bytes": 113086
+    },
+    "repeat-results.json": {
+      "sha256": "b2f2a07e027dec5e571056827219f11fac5d9a5d44b07be79e5a88c8d30c411b",
+      "bytes": 332
+    },
+    "repeat02-results.json": {
+      "sha256": "c8541ac4102aec2613f0236fbfd18e2c917d1391cb533673ceebe46cde34d9ba",
+      "bytes": 991
+    },
+    "edge-results.json": {
+      "sha256": "4905f9da39aadd1e83dc6da193a55626ea43ffc2ab083d9f32839427a9b60393",
+      "bytes": 3047
+    },
+    "pure-protocol-edge-results.json": {
+      "sha256": "f70f8583902f280a9676cde68be679c08bb65eb4f6e84090189150c6e845cd6f",
+      "bytes": 337
+    },
+    "opus-01/receipt.json": {
+      "sha256": "dbcbf80b479f3d01986d95b82b518dbdbf9f61b8dcb07b0acba27e7b13467289",
+      "bytes": 5362
+    },
+    "opus-01/review.md": {
+      "sha256": "60a10121e17df1433a2d8c5705c5918aa53747597c3b9dda2f4caa00d4ee7371",
+      "bytes": 11112
+    },
+    "opus-02/receipt.json": {
+      "sha256": "7f2b60a260c27ec2a76116abfb1ae516fb90af4c8a965b0e2282676a547b9e12",
+      "bytes": 6060
+    },
+    "opus-02/review.md": {
+      "sha256": "e66ef5aa53c13e24978cf2508255946ce871e60293c33c3e4db73b892e5dc3b0",
+      "bytes": 8630
+    },
+    "REVIEW.md": {
+      "sha256": "75fadf0c4cf55ab7a65069f234a025167b5810ad00e01d10090ef2c2191b8532",
+      "bytes": 9643
+    }
+  },
+  "fresh_suite_artifacts": {
+    "containment/results.json": {
+      "sha256": "4d313bff8c785c051fc82c95fa068f114e882ae092d0a1f82f5ab791f7cfb932",
+      "bytes": 2823
+    },
+    "native-scorer02/result.json": {
+      "sha256": "a48833964dc911272a492e1273207a44f7610a85e772ef11570674e515f96b14",
+      "bytes": 1731
+    },
+    "native-scorer02/attempts.json": {
+      "sha256": "99b824a8fdae599d6b44871b18596e736567ba5e9c8a3a754347143274fbb52a",
+      "bytes": 9078
+    },
+    "native-variants02/results.json": {
+      "sha256": "350eb7d13359f8a014f45676673968c70129efba4e568a5c8b0ca42e3e0b3c7a",
+      "bytes": 8861
+    },
+    "native-variants02/repair-lineage.json": {
+      "sha256": "1b2960a7b46e0e64fdd1e64a8c222a3dacb50204e26dfafd4762494c7e4138eb",
+      "bytes": 585
+    },
+    "lifecycle/results.json": {
+      "sha256": "8caf4940e63f65313a31cca5e39c4438e64da26bef11bace5c69c30bd4d61a52",
+      "bytes": 1468
+    },
+    "prompt-closure/results.json": {
+      "sha256": "6506fa0931835aa8a5f5e645226a6bc9b790d5639c26da4380424bf545fec7cc",
+      "bytes": 2870
+    }
+  },
+  "publication_status": "prepared only; not published"
+}
