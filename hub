@@ -1,6 +1,7 @@
 #!/bin/bash
 # Checkout entry point for cluster controllers; heavy dependencies stay in workers.
 set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1
 hub_root=$(cd -- "$(dirname -- "$0")" && pwd)
 for hub_python in python3 python3.12 python3.11; do
     if command -v "$hub_python" >/dev/null 2>&1 && "$hub_python" -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then

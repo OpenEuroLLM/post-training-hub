@@ -3,6 +3,7 @@ import builtins
 import json
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import sys
 
@@ -122,6 +123,45 @@ def test_module_uses_argv_without_site_packages(tmp_path):
     assert result.returncode == 2
     assert json.loads(result.stdout)['error']['code'] == 'CONFIG_READ'
     assert 'ModuleNotFoundError' not in result.stderr
+
+
+@pytest.mark.parametrize('python_name', ['python3', 'python3.12', 'python3.11'])
+@pytest.mark.parametrize('args,error_code', [
+    (['--help'], None),
+    (['--json', 'sft', 'status', 'absent'], 'CONFIG_READ'),
+    (['--json', 'prime-rl', 'run', 'absent', '--bindings', 'absent-profile.json',
+      '--allocation', '42'], 'PRIME_RUN_INPUT'),
+    (['--json', 'prime-rl', 'postrun', 'absent', '--bindings', 'absent-profile.json',
+      '--evaluation-options', 'absent-evaluation.json', '--output', 'new'], 'PRIME_POSTRUN_INPUT'),
+])
+def test_checkout_launcher_preserves_pristine_sources_without_site_packages(tmp_path, python_name,
+                                                                           args, error_code):
+    repo = Path(__file__).resolve().parents[1]
+    checkout = tmp_path / 'checkout with spaces'
+    shutil.copytree(repo / 'src', checkout / 'src', ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
+    shutil.copy2(repo / 'hub', checkout / 'hub')
+    binaries = tmp_path / 'bin'
+    binaries.mkdir()
+    for name in ['python3', 'python3.12', 'python3.11']:
+        interpreter = binaries / name
+        command = f'exec {shlex.quote(sys.executable)} -S "$@"' if name == python_name else 'exit 1'
+        interpreter.write_text('#!/bin/sh\n' + command + '\n')
+        interpreter.chmod(0o755)
+
+    def inventory():
+        return {str(path.relative_to(checkout)): path.read_bytes() if path.is_file() else None
+                for path in checkout.rglob('*')}
+
+    before = inventory()
+    result = subprocess.run([str(checkout / 'hub'), *args], cwd=tmp_path,
+                            env={'PATH': f'{binaries}:/usr/bin:/bin'}, capture_output=True, text=True)
+    assert result.returncode == (2 if error_code else 0), result.stderr
+    if error_code:
+        assert json.loads(result.stdout)['error']['code'] == error_code
+    else:
+        assert 'usage:' in result.stdout
+    assert 'ModuleNotFoundError' not in result.stderr
+    assert inventory() == before
 
 
 def test_explicit_argv_default(monkeypatch, capsys):
