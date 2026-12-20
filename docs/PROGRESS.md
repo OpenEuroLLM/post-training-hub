@@ -48,6 +48,14 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **BF16 is the deployment target (20 December):** Jonathan rejected FP32 as
+  an acceptable practical solution. Its passing results remain numerical
+  reference evidence only. Current work prioritizes the existing BF16 failure,
+  with native/framework/kernel fixes in scope and unchanged acceptance limits.
+  The live seven-update LUMI FP32 attempt is retained as a diagnostic; its
+  planned lengthy postrun evaluation has been deferred to free GPU time for
+  BF16 repair. No BF16 success is implied.
+
 - **LUMI FP32 trainer/sampler parity (`e17d962`):** independent archive,
   collector/checker and raw score-array review passes fixed A, reloaded SFT B and
   B rollouts on one MI250X node (four trainer GCDs and one sampler GCD). Maximum

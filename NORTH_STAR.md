@@ -57,6 +57,15 @@ one concise resolved plan, and leave unsupported layouts visibly unsupported.
 
 ## Active training, RL, and framework direction
 
+**20 December priority: make BF16 RL work correctly.** Jonathan explicitly
+rejected FP32 as the practical pipeline. Keep FP32 only as a numerical reference;
+its passing probes do not satisfy deployment acceptance. Prioritize diagnosis
+and native fixes for BF16 trainer/sampler disagreement, including custom kernels
+when justified. Preserve the original thresholds and failed evidence, then
+qualify fixed scores, changed-checkpoint reloads and rollouts before training
+and performance claims. Do not spend the current allocation on the planned
+FP32 postrun evaluation; preserve its completed work and use GPU time for BF16.
+
 Deliver working end-to-end SFT and RL pipelines—real-data preparation, native
 SFT, periodic/final inference export, evaluation/scoring, Prime-RL
 rollout/reward/update/export, trainer/sampler parity, and reevaluation—on
