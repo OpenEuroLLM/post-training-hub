@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "kind": "native_evaluator_resident_gpu_probe",
+  "date_utc": "2026-12-20",
+  "status": "passed_independent_probe_review",
+  "qualification": "unassessed",
+  "simulation": false,
+  "scope": "One retained Belebele-en document scored by the full Prelude 9B retained seven-update RL diagnostic export on TensorWave. Checkpoint-backed weights match before and after native scoring after the declared BF16 cast. Public 64-item postrun is separate.",
+  "hub_commit": "4ba3849914f253cac93fe9482f371a162c986177",
+  "native_evaluator_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+  "prior_training_review": "connected-sft-rl-postrun-20261220.json",
+  "model_identity": "sha256:c436da9c18ecda4fe9a82d69025dbc6e1a4a2007fae3c72320dfe06a0df800e6",
+  "resident_state_identity": "sha256:b5e60cbf7c07ba6f0a9392792f071f5d896cf299ac7f2d54165d3293bdab6d8d",
+  "observation": {
+    "artifact_tensors": 399,
+    "artifact_elements": 9093567488,
+    "artifact_dtype": "float32",
+    "resident_dtype": "bfloat16",
+    "device": "cuda:0",
+    "before_and_after_match": true,
+    "runtime_model_verified": true,
+    "documents": 1,
+    "benchmark": "belebele-en",
+    "likelihood_requests": 4,
+    "native_forward_calls": 4,
+    "max_length": 8192,
+    "batch_size": 1,
+    "policy": "hf-resident-v1",
+    "logits_cache": false,
+    "response_cache": false
+  },
+  "runtime": {
+    "packages": {
+      "lm_eval": "0.4.12",
+      "torch": "2.11.0+gitd0c8b1f",
+      "transformers": "5.12.1",
+      "safetensors": "0.8.0",
+      "accelerate": "1.14.0",
+      "datasets": "5.0.0"
+    },
+    "python_version": "3.12.13 (main, Mar  4 2026, 09:23:07) [GCC 11.4.0]",
+    "actual_interpreter": {
+      "sha256": "sha256:185be5c01624944b5c422a8d1e4995a7df010036a99c9f9d84a80a09ae1bd72d",
+      "bytes": 7905264
+    },
+    "hip": "7.2.53211",
+    "gpu_architecture": "gfx942:sramecc+:xnack-",
+    "gpu_total_bytes": 274861129728,
+    "gpu_peak_memory_measured": false
+  },
+  "timing": {
+    "seconds": {
+      "prior_artifact_identity_check": 21.370836646296084,
+      "native_bind_load_proof_and_scoring": 217.4710795758292,
+      "native_normalization": 0.018808120861649513,
+      "total": 238.94252965040505
+    },
+    "container_wall_seconds": 239.45,
+    "controller_seconds": 245.25404859520495,
+    "host_max_rss_kib": 39294752,
+    "scope": "Native interval includes artifact binding, loading, before/after checks, scoring and subprocess teardown. No inference-only, verifier-only or paired-overhead measurement; page-cache state and physical shared-storage I/O are unmeasured."
+  },
+  "execution": {
+    "site": "TensorWave",
+    "allocation": "69523",
+    "nodes": 1,
+    "gpus": 1,
+    "runtime_probe_step": "0",
+    "full_probe_step": "1",
+    "steps_completed": true,
+    "full_probe_ended_at_utc": "2026-12-20T04:41:46+00:00",
+    "allocation_release": "pending_followup_public_postrun"
+  },
+  "evidence": {
+    "collection_manifest": {
+      "sha256": "sha256:133a7607fab5012e8beeb4b9a0cedadd998ecd622c2c75c15e9a2a1c578ee95a",
+      "bytes": 14969
+    },
+    "probe": {
+      "sha256": "sha256:c427a78858ef2be8caf8004878f1716b6ba53f4b22cb4739c088739c942e5ab5",
+      "bytes": 2835
+    },
+    "native_report": {
+      "sha256": "sha256:ebefc6380a99d2735420fa02cab44cf5064d8d2d69ae1eb47f9e76b4158b65ec",
+      "bytes": 345929
+    },
+    "resident_before": {
+      "sha256": "sha256:3cc926c98787f8bd649a42bf23ebd3b467c68a30e40be21fc649e65411543183",
+      "bytes": 258570
+    },
+    "resident_after": {
+      "sha256": "sha256:4b80e07e44f0b381c29e27f3e56594f1104ab742784feb10a1f0444163491481",
+      "bytes": 258569
+    },
+    "scoring_journal": {
+      "sha256": "sha256:da71420b0c91afc859f4eaa08ee35f56f28ec34a759b98f1e8b30cbdc83ff3e9",
+      "bytes": 5174
+    },
+    "independent_native_audit": {
+      "sha256": "sha256:3db8df23fb6412f243e44b0097e19888793e92ccd1a9524808a1ee9104b58bcb",
+      "bytes": 14629
+    },
+    "independent_disposition": {
+      "sha256": "sha256:f3329cde5fbedbec6441224a408bedc8e3715b24e1d4919f3a6c855aaa5d8f27",
+      "bytes": 2281
+    },
+    "opus_review": {
+      "sha256": "sha256:7dd1ccd1cd8ed06dd0c4a97d58f62c518ea84262aa02c9766465852b60a0f01e",
+      "bytes": 6914
+    },
+    "opus_receipt": {
+      "sha256": "sha256:53370276b60a7135cbeb9c4a346a4888b5f44c7c99bcaa4576ceac7fcbca08e3",
+      "bytes": 1683
+    },
+    "neon_editorial_receipt": {
+      "sha256": "sha256:d407160451d457858cae7a1f307bddb756f383045db28ec05746b9f492d03deb",
+      "bytes": 1117
+    },
+    "neon_editorial_drafts": {
+      "sha256": "sha256:61f31f66e08b1babd6a1d81250298d286a4217be3f4b3ef323f551400c6343ae",
+      "bytes": 3151
+    }
+  },
+  "collection": {
+    "files": 86,
+    "archive_sha256": "sha256:27e1739d3d8f017a828285c95eb40ff9bf48ba8466efaaf51f980a2b95c7744e",
+    "bytes": 3860480,
+    "raw_evidence": "Retained privately, including exact bounded source windows; model weights remain at the execution site."
+  },
+  "review": {
+    "independent_native_normalization_and_report_verification": "passed",
+    "complete_transport_manifest": "passed",
+    "opus_requested_model": "claude-opus-5-5",
+    "opus_requested_effort": "high",
+    "opus_verdict": "APPROVE WITH NONBLOCKING NITS",
+    "opus_scope": "Evidence and budget interpretation only; no tools, tests or site access by reviewer.",
+    "neon_editorial": {
+      "actual_model": "gemini-4-neon",
+      "requested_effort": "high",
+      "scope": "Concise human guide, current progress paragraph and EV-02 status only."
+    }
+  },
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "limitations": [
+    "One document is not the complete 64-item public workflow or evaluation matrix.",
+    "Resident-weight correspondence does not establish config/tokenizer semantics or numerical equivalence.",
+    "No trainer/sampler parity, model quality, throughput ranking, peak GPU memory, environment or release qualification follows.",
+    "Native producer evidence detects corruption/replay; it is not third-party remote execution attestation.",
+    "No LUMI access occurred; LUMI remains paused."
+  ]
+}

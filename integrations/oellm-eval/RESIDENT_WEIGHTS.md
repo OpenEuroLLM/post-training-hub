@@ -37,12 +37,4 @@ Compare candidates using the same protocol. The check establishes weight
 correspondence; numerical equivalence, tokenizer/config semantics and cluster
 qualification need their own evidence.
 
-[Native local checks](../../docs/reviews/eval-resident-20261220.json) use tiny
-random CPU models (including BF16 Qwen3), and the
-[Hub `postrun` check](../../docs/reviews/hub-evaluator-runtime-20261220.json)
-adds public-CLI coverage on tiny CPU Qwen3 with simulated training, audit, and
-sampler stages, including failure and recovery. Synthetic runs remain
-`simulation: true` and `runtime_model_verified: false` even when weight
-observations pass. The [full Hub CPU suite](../../docs/qualifications/31cd7e3.json)
-passes. Live GPU validation remains pending; earlier TensorWave baselines retain
-their original evaluator versions, and LUMI remains paused.
+[Native local checks](../../docs/reviews/eval-resident-20261220.json) use tiny random CPU models (including BF16 Qwen3), and the [Hub `postrun` check](../../docs/reviews/hub-evaluator-runtime-20261220.json) adds public-CLI coverage on tiny CPU Qwen3 with simulated training, audit, and sampler stages, including failure and recovery. Synthetic runs remain `simulation: true` and `runtime_model_verified: false` even when weight observations pass, and the [full Hub CPU suite](../../docs/qualifications/31cd7e3.json) passes. On live TensorWave GPU hardware, a [one-document probe](../../docs/reviews/eval-resident-gpu-probe-20261220.json) has passed without simulation on the full Prelude 9B checkpoint, while verification of the 64-item public Hub `postrun` workflow remains pending. Earlier TensorWave baselines retain their original evaluator versions, and LUMI remains paused.
