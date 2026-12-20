@@ -156,8 +156,8 @@ Implementation status below is separate from site runtime qualification:
 | Multilingual instruction following | Bounded official routes | Multi-IF T3 in five languages and M-IFEval in three; official CPU grader parity qualified. Tiny M-IFEval and Multi-IF integration screens completed GPU generation on TensorWave and local CPU grading with zero infrastructure losses and retained truncations ([ledger](reviews/tensorwave-native-screen-20261220.json)); cross-route composition completed, not a quality qualification. |
 | Language ID | Diagnostic ready | Pinned final-answer detector with explicit abstentions and language/mode groups; calibration still required for floors. |
 | RULER (NIAH subset) | Bounded native route | Existing [LUMI run](../qualification/lumi/ruler/20261218-v2.json) scored 1.0 on all 8 selected NIAH cases (from 16 retained documents, nominal 4096, independently regraded); full RULER and 64K context capacity remain open. |
-| Chat (m-ArenaHard v2) | Saved-artifact reader ready (unqualified) | Optional local `judgearena.patch` ([guide](../integrations/oellm-eval/JUDGEARENA.md); native `docs/posttrain-judgearena.md` in the locally patched checkout) exports per-question scores from completed ordinary `pairwise_win_rate` artifacts offline. Real generation, remote judging, and site runtime remain unqualified; LUMI remains paused. |
-| Code, tools | Not yet wired | Native adapters or population/metric mappings remain incomplete. |
+| Chat (m-ArenaHard v2) | Saved-artifact reader available (unqualified) | Optional local `judgearena.patch` ([guide](../integrations/oellm-eval/JUDGEARENA.md); local native `docs/posttrain-judgearena.md`) reads completed ordinary `pairwise_win_rate` artifacts offline. Real generation and judging remain unqualified; LUMI remains paused. |
+| Code, tools | Pending | Native adapters and population/metric mappings are not yet wired. |
 
 For translation, use `oellm/resources/posttrain-translation-suite.yaml` and the
 integration’s `docs/posttrain-translation.md`, then compare with
