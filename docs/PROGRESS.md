@@ -87,6 +87,10 @@ this snapshot is not a live scheduler observation.
     instrumentation, dispatch, and repair enforcement still need work before
     maintained adoption. Real v6 data, model-code execution, and site
     qualification remain unclaimed.
+    The [bounded v6 input review](reviews/lcb-v6-retained-inputs-20261220.json)
+    passed 370 integrity checks for four privately retained questions and 16
+    planned completions. Tests remain opaque; dataset admission, decoding,
+    generation and the native route remain open. No full dataset was acquired.
 - **Retained SFT, Megatron, and RL boundaries:** Bounded 4-step
   released-checkpoint SFT continuations completed on LUMI and TensorWave
   ([LUMI](../qualification/lumi/release_continuation/RESULTS.md),

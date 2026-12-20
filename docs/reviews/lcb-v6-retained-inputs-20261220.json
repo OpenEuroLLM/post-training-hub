@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "created_at": "2026-12-20T10:09:46.612289+00:00",
+  "review_kind": "independent_local_read_only_provenance_review",
+  "decision": "accepted_bounded_retained_input_integrity",
+  "blocking_findings": [],
+  "verification_scope": "retained_bytes_and_claims_consistency",
+  "producer_authenticated": false,
+  "source_packet": {
+    "artifact_index_sha256": "a0a53a1d7b90b796c26bf4449fb613767a29c65db04f1a9501e92c64eddd13c3",
+    "input_manifest_sha256": "ad8c71489791e38f79badc40bd1e4fb6ec4c5c7e1988956c9bad36c858a5c562",
+    "raw_subset_sha256": "aaa80c5771a1400f676615792418fa5963fb6ee843d00f4bdd091d32276ccc66",
+    "official_revision": "28fef95ea8c9f7a547c8329f2cd3d32b92c1fa24",
+    "dataset_revision": "0fe84c3912ea0c4d4a78037083943e8f0c4dd505",
+    "loader_last_commit": "819a13a5c0347c1bd2f5600a35bc9ac9695d461b"
+  },
+  "accepted_scope": {
+    "purpose": "explicit tiny development input cohort; preparation and provenance only",
+    "indexed_artifacts": 47,
+    "local_assertions_passed": 370,
+    "raw_subset_bytes": 45103,
+    "selected_questions": 4,
+    "planned_completions": 16,
+    "complete_rows_observed": 14,
+    "retained_http_206_windows": 2,
+    "retained_window_bytes": 5242880,
+    "full_source_files_acquired": 0,
+    "whole_source_hash_verified": false,
+    "schemas_and_opaque_strings_unchanged": true,
+    "subset_exactly_reconstructed": true,
+    "completion_tuple_joins_verified": true,
+    "proposal_is_unimplemented": true
+  },
+  "source_interpretation": {
+    "release_v6": "six-file cumulative release at pinned loader",
+    "v6": "test6.jsonl increment; not an intrinsic date predicate",
+    "release_latest": "same file membership at pin; remains mutable default",
+    "population_count_1055": "official README claim; not independently scanned",
+    "latest_vs_loader": "retained current and historical HF API trees differ only in README oid; loader bytes and six payload oids unchanged",
+    "date_filter": "inclusive naive midnight endpoints; all native problems constructed first",
+    "end_date_result": "a non-midnight timestamp on end calendar date fails <= midnight; source behavior, not an observed execution/data-loss bug in this unfiltered packet",
+    "collision_finding": "producer observed ten entrypoint names in local Python 3.12 standard-library import namespace; no full-dataset absence or future worker claim; reviewer inspected source and scope without native execution"
+  },
+  "license_and_access": {
+    "software": "retained official repository MIT",
+    "dataset": "card cc without variant; loader DatasetInfo MIT; effective rights unresolved",
+    "platform_rights": "not adjudicated",
+    "public_access": "retained HF metadata says public, ungated and enabled; two successful 206 receipts",
+    "fresh_network_refresh": false,
+    "dataset_admission_granted": false
+  },
+  "unresolved": [
+    "Effective dataset license and scoped admission disposition, including source-platform rights.",
+    "Qualified executor and explicit private-test decoding/pickle policy before any native construction.",
+    "Pinned implementation of the proposed native preparation route.",
+    "Model/checkpoint, tokenizer/template, LMStyle, thinking, sampling, seeds, stops, token budget and worker limits.",
+    "Reference model cutoff identities and adopted exact date/time window before Taskboard slot claims.",
+    "Broader platform/interface/difficulty coverage, real-model generation and scientific evaluation."
+  ],
+  "retained_attempts": {
+    "source_initial_metadata_alias_error": "manifest reports unavailable python alias before network I/O; not independently reproduced",
+    "source_initial_assembly": "failure receipt, assembler source and partial outputs retained and hashed",
+    "source_second_draft": "superseded draft and disposition retained and hashed",
+    "review_main_audit": "passed first invocation; 332 assertions",
+    "review_receipt_metadata_supplement": "passed first invocation; 38 assertions",
+    "review_ledger_draft": "Initial ledger retained privately; final public ledger omits private guidance/site-status context."
+  },
+  "review_actions": {
+    "local_only": true,
+    "new_private_outputs_only": true,
+    "real_rows_in_public_payload": false,
+    "source_packet_mutated": false,
+    "benchmark_or_dataset_imported": false,
+    "opaque_tests_decoded": false,
+    "constructor_invoked": false,
+    "network_used": false,
+    "site_access": false,
+    "gpu_or_model_inference": false,
+    "publication": false
+  },
+  "qualification": {
+    "bounded_input_integrity": true,
+    "dataset_admission": false,
+    "native_preparation": false,
+    "executor": false,
+    "runtime": false,
+    "real_grading": false,
+    "full_matrix": false,
+    "release": false
+  },
+  "review_evidence": [
+    {
+      "file": "audit.py",
+      "sha256": "e76e47871d144cb997ab52d8e60aed846fa72211bad06eb3147308c8931d10f7"
+    },
+    {
+      "file": "audit-result.json",
+      "sha256": "e725f9f24fb7bed7df11ac6819e401c2449b8c676706cbffc9f0c7a425acb7e7"
+    },
+    {
+      "file": "supplemental-result.json",
+      "sha256": "3df9c7bc681515657e1e652d5967380d25034e4d1d7aced35144aed3a3888b3e"
+    }
+  ]
+}
