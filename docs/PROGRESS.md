@@ -61,7 +61,12 @@ this snapshot is not a live scheduler observation.
   produce nonzero Q/K gradients in the singleton case. The error follows physical
   output lanes. [ROCm PR #9516](https://github.com/ROCm/rocm-libraries/pull/9516)
   fixes an assembly constraint with the same failure pattern; isolated original
-  and fixed provider builds are in progress. Full-model BF16 parity remains failed.
+  and fixed provider builds are in progress. The standalone conversion probe
+  confirms the mechanism on gfx90a: the original misrounds 11,520 of 30,720
+  inputs at each of three register-pressure settings; the fixed version has
+  zero errors. Independent source, output and emitted-assembly checks agree.
+  This does not yet establish repair of the compiled attention provider.
+  Full-model BF16 parity remains failed.
 
 - **LUMI FP32 trainer/sampler parity (`e17d962`):** independent archive,
   collector/checker and raw score-array review passes fixed A, reloaded SFT B and
