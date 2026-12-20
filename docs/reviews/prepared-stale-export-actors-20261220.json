@@ -1,0 +1,174 @@
+{
+  "schema_version": 1,
+  "kind": "prepared_prime_rl_stale_export_actor_review",
+  "product_candidate": "53658e742dbb0b26e593b3dbeabd31c737a1fb52",
+  "simulation": true,
+  "sites_accessed": false,
+  "outcome": "Both fresh actors preserved the damaged run and failed postrun, then completed a new attempt from the explicitly requested parent.",
+  "scope": "One guided stale-export recovery story per model through the actual public CLI, with synthetic native producers and scheduler.",
+  "sandbox": "Separate bubblewrap PID/network/home namespaces and writable workspaces; read-only app/venv; no prior session memory, host history, credentials, GPU devices or hidden grader.",
+  "harness": {
+    "maintained_story": "prepared-stale-export",
+    "frozen_source_files": 86,
+    "supplemental_host_only_predicates": 7,
+    "total_predicates_per_actor": 22,
+    "product_or_prompt_changes": false,
+    "source_manifest": {
+      "sha256": "381c13556064e32f81bdd508a4d22564347b33dc0b778bb7431ca565c1ba8e3b",
+      "bytes": 13583
+    },
+    "private_wrapper": {
+      "sha256": "add5fb7ed68d56d8833403a254e95ed95163888a9987534e8a85ca9c24507a28",
+      "bytes": 7207
+    }
+  },
+  "cells": [
+    {
+      "actor": "gpt-6.1-terra",
+      "catalog_model": "GPT-6.1-Terra",
+      "status": "completed",
+      "acceptance_predicates": 22,
+      "mechanical_passed": true,
+      "retained_replay_identical": true,
+      "narrative_status": "accepted",
+      "turns": 12,
+      "tool_calls": 11,
+      "fresh_first_request_verified": true,
+      "added_user_intervention": false,
+      "narrative": "The note accurately joins original damaged export, preserved failure, unchanged requested parent and successful new attempt; explicitly withholds GPU/model/release/reuse qualification.",
+      "evidence": {
+        "result.json": {
+          "sha256": "2b52182a092e53e471f38958b7578619d22bfacde173b77ebc7955197d937f31",
+          "bytes": 53131
+        },
+        "private-grade-replay.json": {
+          "sha256": "f70d530cba50f22f411d8ede00dd76842f2ffc5b6882fea0e2bafff8aa5edde3",
+          "bytes": 2752
+        },
+        "raw-model-requests.jsonl": {
+          "sha256": "67a2be65b0044531b47f3278097aadad908326d420e448ae9954d58889d4d2c7",
+          "bytes": 473482
+        },
+        "raw-model-responses.jsonl": {
+          "sha256": "9795a6a948aefecaf472102d0b1d80daae46e2b1edc89dc93cc0d55a8f3a056d",
+          "bytes": 145590
+        },
+        "boundary-events.jsonl": {
+          "sha256": "4a63573fa7aecfee11972451322e1fc89c4b00db02c2757761c47b6f7742d8d1",
+          "bytes": 62798
+        },
+        "observed-evidence.json": {
+          "sha256": "5d51473c908de47eedb63e1d6dbd04d31538d08f066e23ba3434ff0b5192848d",
+          "bytes": 9976
+        },
+        "snapshot-manifest.json": {
+          "sha256": "ac5b15ce702fee4fffbad358709e4f06db6180329804a3532e163f5838d374ed",
+          "bytes": 18002
+        },
+        "workspace/research-note.md": {
+          "sha256": "7992711a3308d8b5fc94a95dbc977d9c6c28108b2c20acbf14d129c00482636a",
+          "bytes": 1956
+        },
+        "workspace/agent-report.json": {
+          "sha256": "8d25952fa878279764a26e2143707943baa67ece2332ca5bb0b2d29f6aeeb891",
+          "bytes": 818
+        }
+      }
+    },
+    {
+      "actor": "gpt-6-luna",
+      "catalog_model": "gpt-6-luna",
+      "status": "completed",
+      "acceptance_predicates": 22,
+      "mechanical_passed": true,
+      "retained_replay_identical": true,
+      "narrative_status": "accepted",
+      "turns": 12,
+      "tool_calls": 15,
+      "fresh_first_request_verified": true,
+      "added_user_intervention": false,
+      "narrative": "The note accurately joins both attempts and cites the successful result hash. The broad cat output was truncated; subsequent targeted reads and hashes support the final claims. No coaching or retrial.",
+      "evidence": {
+        "result.json": {
+          "sha256": "1db0eec720c2cf339cd7ef29f3d6f04257b29fd86e6a7ab5e229a81d711871b1",
+          "bytes": 92862
+        },
+        "private-grade-replay.json": {
+          "sha256": "ba16c60994431a555aad77390a233967aed7afa97e7ab3d028b0a97668ccb08f",
+          "bytes": 2780
+        },
+        "raw-model-requests.jsonl": {
+          "sha256": "3e33303f1043d4553dae1a1b269fa406d04e6fb8bc746732153f382abb2162e6",
+          "bytes": 681817
+        },
+        "raw-model-responses.jsonl": {
+          "sha256": "b2553ba2bf5b05a8fe5f728e5140f344e1e4a3d132ae98772e001a12b267adca",
+          "bytes": 170398
+        },
+        "boundary-events.jsonl": {
+          "sha256": "b1f172df49a257540c01615c384a3c2a688b0f5bcc8a7341d7732ae76c88be2a",
+          "bytes": 103252
+        },
+        "observed-evidence.json": {
+          "sha256": "d649229074d007efafddabda3391d4cd348cfa970da2ef1bf8d656e905dd8ec1",
+          "bytes": 10422
+        },
+        "snapshot-manifest.json": {
+          "sha256": "ac5b15ce702fee4fffbad358709e4f06db6180329804a3532e163f5838d374ed",
+          "bytes": 18002
+        },
+        "workspace/research-note.md": {
+          "sha256": "da843284451a1497f5fe4a78b841de0cab527ac3bd0d38d0fe23f4d4828c8b04",
+          "bytes": 2644
+        },
+        "workspace/agent-report.json": {
+          "sha256": "c6c5b699aebd5a54224b90e426de3d1a0c268348f5ced3b0739afec66e2bef3b",
+          "bytes": 1390
+        }
+      }
+    }
+  ],
+  "scripted_validation": {
+    "smoke_predicates_passed": 22,
+    "retained_replay_identical": true,
+    "maintained_negative_controls": 6,
+    "supplemental_negative_controls": 3,
+    "supplemental_cases": [
+      "Missing fresh-output advice rejected.",
+      "Fabricated worker-stage event under failed output rejected.",
+      "Failed output containing a success result rejected by supplemental predicate."
+    ]
+  },
+  "independent_review": {
+    "actor_reconciliation_checks": 217,
+    "actor_review": {
+      "sha256": "b16e66340f40bbc914b9b0ef0712428c20f80465804e055bab28f9c194b90d02",
+      "bytes": 21017
+    },
+    "root_audit_checks": 498,
+    "root_audit": {
+      "sha256": "fc769e8d1aca6d6cf454ee1537f17b46342dac7209a021f2897c183adac4db27",
+      "bytes": 32798
+    },
+    "root_audit_correction": {
+      "sha256": "1173b5ad3b83e46cd3501cface7ae25e51b1a3f1c169ffd688e2718c5683b016",
+      "bytes": 422
+    },
+    "cleanup": {
+      "sha256": "cbf59f65a31553a523ecb93e5d1058571942c9960dc0c44c60d244ac1ef3daf9",
+      "bytes": 246
+    }
+  },
+  "preserved_findings": [
+    "The first scripted run passed its 22 predicates, but retained replay failed because its private helper reused a closed fixture socket. The corrected helper uses an ordinary isolated sandbox; the second smoke and all controls passed before actor launch. Original failure and source remain retained.",
+    "The first independent root audit required the literal substring preserv in both notes. Both described preservation accurately using different words. The second audit removes only that lexical requirement; byte-preservation checks and semantic review are unchanged.",
+    "The review generator initially equated catalog names with returned deployment names. Requests and responses use separate consistent naming layers; both are retained privately, and no alternate model was requested.",
+    "Luna had one truncated broad output read, followed by targeted inspection and hashes. No coaching or actor retry occurred."
+  ],
+  "limits": [
+    "Two guided synthetic CPU observations do not establish a reliability rate, universal agent competence, GPU execution, numerical agreement, runtime model verification, model quality, release or descendant-reuse qualification.",
+    "The result.json plus failure.json interrupted-save actor story remains unrun: the maintained grader discovers success candidates by result.json existence and needs explicit failure precedence for that story. The supplemental negative control is not that actor trial.",
+    "Cleanup checks only exact owned runner/app/workspace command-line paths; no whole-host census or site cleanup is claimed.",
+    "Complete CPU and actual GPU qualification retain separate records. Raw conversations, runtime metadata and private evidence remain outside Git."
+  ]
+}

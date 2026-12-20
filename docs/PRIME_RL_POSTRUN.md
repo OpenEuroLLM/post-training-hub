@@ -77,6 +77,8 @@ To verify which checkpoint weights the evaluator actually loaded, add the option
 - **If training fails (`run`):** each `PREP` bundle is single-use. Keep the failed `PREP` intact for diagnosis, fix your inputs, prepare a **new `PREP`**, and run it.
 - **If postrun fails (`postrun`):** keep `PREP` and any created output directory, fix the issue, pick a **new `--output`**, and rerun `postrun`. It never retrains and always reruns all postrun stages from scratch.
 
+If a failed `postrun` already created its `--output` directory, inspect `failure.json` inside it for the recorded reason; if the prepared bundle or export itself is stale or invalid, preserve the failed directory and prepare a fresh `PREP` from your intended parent before running again.
+
 For review, link your local parent directory, `PREP`, and `NEW_DIRECTORY/result.json`.
 
 ## Historical diagnostic attempts
