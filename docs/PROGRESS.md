@@ -49,6 +49,17 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Megatron SFT option:** the [reviewed public adapter](reviews/megatron-public-integration-20261220.json)
+  now supports explicit `megatron-prelude` exploration; TRL remains the default.
+  Actual CPU preparation passes through the public CLI with six rows, nine
+  canonical/native examples and 121 supervised tokens, retaining synthetic
+  parent lineage. A fresh-user check caught and corrected a dependency leaking
+  into the system-Python controller; direct subprocess regressions now cover
+  both routes and mismatched bindings. The changed modules pass 487 focused
+  tests at 100% statement/branch coverage. Whole-Hub follow-up is running;
+  actual adapter GPU execution, resume, numerical equivalence and release
+  qualification remain open. See [implementation selection](SFT_IMPLEMENTATIONS.md).
+
 - **BF16 is the deployment target (20 December):** Jonathan rejected FP32 as
   an acceptable practical solution. Its passing results remain numerical
   reference evidence only. Current work prioritizes the existing BF16 failure,

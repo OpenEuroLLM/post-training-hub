@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "kind": "megatron_prelude_public_adapter_review",
+  "date": "2026-12-20",
+  "status": "cpu_reviewed_explicit_exploration",
+  "integrated_hub": "6c777f3",
+  "implementation": "megatron-prelude",
+  "default_implementation": "post-training-trl",
+  "runtime_qualified": false,
+  "release_eligible": false,
+  "native_handoff_source": "7ba30508c201cbc2151f34ba965327eab2512fc0",
+  "bridge_auditor_source": "0c63f9f525c121c59ac988aa734cfa211859c71f",
+  "implementation_guide": "../SFT_IMPLEMENTATIONS.md",
+  "scope": [
+    "Named source composition and native recipe remain separate from hardware/site bindings.",
+    "Native producer owns tokenization/packing/training/collection/export; Hub selects the adapter and joins source, parent and evidence identities.",
+    "Same common canonicalization as TRL; exact native IDs, shifted labels, masks, padding and boundaries required.",
+    "Simulation true/false/unknown propagates; no release or runtime qualification inferred from preparation.",
+    "Initial native layout is one node, eight devices, TP1/PP4/DP2/CP1. Native resume and other layouts remain unsupported."
+  ],
+  "validation": {
+    "focused_author_tests": 487,
+    "changed_module_statements": 778,
+    "changed_module_branches": 144,
+    "changed_module_statement_and_branch_coverage_percent": 100,
+    "independent_integration_tests": 353,
+    "independent_enablement_tests": 241,
+    "independent_controller_repair_tests": 25,
+    "whole_hub_followup": "running_separately_no_new_whole_hub_pass_claimed",
+    "actual_public_preparation": {
+      "status": "prepared_only",
+      "source_rows": 6,
+      "examples": 9,
+      "supervised_tokens": 121,
+      "context_tokens": 512,
+      "canonical_comparison": "exact_tokens_shifted_labels_masks_padding_boundaries",
+      "simulation": true,
+      "model_weights_loaded": false,
+      "gpu_execution": false
+    }
+  },
+  "found_and_corrected": [
+    "Converted-parent source weight shards must exactly join bound HF weight shards.",
+    "Collection retains common preparation, source lineage and supervision evidence and rejects output overlap with immutable inputs.",
+    "Provisional route from exactly one existing owner binding restores stdlib-only controller; actual configured worker validates exact authored owner/implementation before native preparation.",
+    "Missing local tokenizer dependencies produce an actionable error; advanced local preparation explicitly requires a compatible installed environment."
+  ],
+  "preserved_public_cli_attempts": [
+    "Missing output root refused before preparation.",
+    "System Python lacked Transformers; this advanced-command dependency boundary is now actionable.",
+    "Incorrect python -m prelude_hub.cli invocation did nothing; empty exit zero was not accepted as completion.",
+    "Installed Hub Transformers4 environment rejected saved tokenizer extra_special_tokens list, followed by a misleading protobuf import error. Tokenizer bytes were not changed.",
+    "Correct python -m prelude_hub in bound native Transformers5 environment produced genuine native preparation."
+  ],
+  "evidence": {
+    "integration": {
+      "sha256": "9ff52ab4b0a4fffabd6ad305d4c9f5771810c71a87f7486e3c59517fa68886a9",
+      "bytes": 3467
+    },
+    "public_enablement": {
+      "sha256": "6a3d9449fb12a7cc478b8d6a49ff4cf3d23ec42413472e6d6aa0361caf006472",
+      "bytes": 2704
+    },
+    "controller_repair": {
+      "sha256": "342d15baefdba0ebe828801398e94666983a1e95917b9eaf98d0c5f81ae88f1f",
+      "bytes": 4270
+    },
+    "actual_public_cli": {
+      "sha256": "3480408ff457dbcbcca10b32bff897849b3b520e666f376d1027fa56d072e8b7",
+      "bytes": 2003
+    }
+  },
+  "limitations": [
+    "CPU preparation uses explicitly synthetic weight/parent fixtures and does not load a model.",
+    "Actual public Megatron adapter GPU execution and export remain unqualified. Earlier native control runs are separate evidence.",
+    "TRL\u2013Megatron forward/gradient parity, 64K performance, optimizer/RNG recovery and generalized forks/layouts remain open.",
+    "Native integration patches are explicit temporary delivery artifacts; native owners must adopt/review them before retirement."
+  ]
+}
