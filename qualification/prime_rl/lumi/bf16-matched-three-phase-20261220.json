@@ -1,0 +1,245 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_matched_attention_and_linear_three_phase_diagnostic",
+  "observed_at": "2026-12-20",
+  "status": "passed_original_four_case_diagnostic_limits",
+  "simulation": false,
+  "whole_pipeline_qualified": false,
+  "scope": "Original fixed/reloaded/rollout cohort under combined cublas preference and explicit sampler torch-linear/skinny-disable intervention with corrected BF16 shared-FA2 provider. This is not whole-pipeline, arbitrary-training, gradient-accuracy, serving-performance, release or BLAS-only causal qualification.",
+  "source_revision": "d57ce3ce37f0d71eb923ca29ae87d04fa255e7bd",
+  "interventions": [
+    "Corrected BF16 conversion in shared FA2 trainer/sampler attention.",
+    "Same explicit Torch BLAS preference cublas in both paths.",
+    "Sampler skinny GEMM disabled before startup, with actual selector and projection checks."
+  ],
+  "unchanged": [
+    "BF16 model computation, existing FP32 head and optimization/reduction dtypes.",
+    "Four original English, Finnish, math and code cases; 32 generated tokens per rollout case.",
+    "Original mean .02, p99 .1, max .2, k3 .002 limits and minimum 16 tokens per case."
+  ],
+  "deployment": {
+    "site": "LUMI",
+    "accelerator": "MI250X gfx90a",
+    "trainer_ranks": 4,
+    "sampler_tensor_parallel": 1,
+    "torch": "2.11.0+rocm7.2",
+    "hip": "7.2.26015",
+    "scheduler_step": "24646319.0"
+  },
+  "numerical_result": {
+    "cli_exit_code": 0,
+    "status": "passed",
+    "simulation": false,
+    "phase_results": {
+      "fixed": {
+        "independent_metrics": {
+          "tokens": 114,
+          "mean_abs_delta": 4.335473293618283e-06,
+          "max_abs_delta": 3.743171691894531e-05,
+          "p99_abs_delta": 3.147125244140625e-05,
+          "mean_pointwise_k3_fp64": 3.003729788852161e-11
+        },
+        "cases": {
+          "english": {
+            "tokens": 30,
+            "mean_abs_delta": 3.9896112866699696e-06,
+            "max_abs_delta": 3.147125244140625e-05
+          },
+          "math": {
+            "tokens": 38,
+            "mean_abs_delta": 4.4712069211527705e-06,
+            "max_abs_delta": 3.743171691894531e-05
+          },
+          "finnish": {
+            "tokens": 24,
+            "mean_abs_delta": 5.047341498235862e-06,
+            "max_abs_delta": 2.6226043701171875e-05
+          },
+          "code": {
+            "tokens": 22,
+            "mean_abs_delta": 3.7960708141326904e-06,
+            "max_abs_delta": 1.1444091796875e-05
+          }
+        },
+        "limits": {
+          "max_abs_delta": 0.2,
+          "mean_abs_delta": 0.02,
+          "mean_pointwise_k3_fp64": 0.002,
+          "p99_abs_delta": 0.1
+        },
+        "all_token_deltas_match_raw": true
+      },
+      "reloaded": {
+        "independent_metrics": {
+          "tokens": 114,
+          "mean_abs_delta": 4.709160094263784e-06,
+          "max_abs_delta": 3.7670135498046875e-05,
+          "p99_abs_delta": 2.8371810913085938e-05,
+          "mean_pointwise_k3_fp64": 3.1729528792930956e-11
+        },
+        "cases": {
+          "english": {
+            "tokens": 30,
+            "mean_abs_delta": 3.3866109636922677e-06,
+            "max_abs_delta": 2.09808349609375e-05
+          },
+          "math": {
+            "tokens": 38,
+            "mean_abs_delta": 4.965781332238724e-06,
+            "max_abs_delta": 3.7670135498046875e-05
+          },
+          "finnish": {
+            "tokens": 24,
+            "mean_abs_delta": 4.890336034198602e-06,
+            "max_abs_delta": 2.1457672119140625e-05
+          },
+          "code": {
+            "tokens": 22,
+            "mean_abs_delta": 5.871734835884788e-06,
+            "max_abs_delta": 2.3245811462402344e-05
+          }
+        },
+        "limits": {
+          "max_abs_delta": 0.2,
+          "mean_abs_delta": 0.02,
+          "mean_pointwise_k3_fp64": 0.002,
+          "p99_abs_delta": 0.1
+        },
+        "all_token_deltas_match_raw": true
+      },
+      "rollout": {
+        "independent_metrics": {
+          "tokens": 128,
+          "mean_abs_delta": 0.008550879918971077,
+          "max_abs_delta": 0.06117439270019531,
+          "p99_abs_delta": 0.05142617225646973,
+          "mean_sampled_action_k3_fp64": 0.00011813080874193506
+        },
+        "cases": {
+          "english": {
+            "tokens": 32,
+            "mean_abs_delta": 0.012747807272717182,
+            "max_abs_delta": 0.04374384880065918
+          },
+          "code": {
+            "tokens": 32,
+            "mean_abs_delta": 0.010310055115724026,
+            "max_abs_delta": 0.05142617225646973
+          },
+          "finnish": {
+            "tokens": 32,
+            "mean_abs_delta": 0.009600691379091586,
+            "max_abs_delta": 0.06117439270019531
+          },
+          "math": {
+            "tokens": 32,
+            "mean_abs_delta": 0.0015449659083515144,
+            "max_abs_delta": 0.03661835193634033
+          }
+        },
+        "limits": {
+          "max_abs_delta": 0.2,
+          "mean_abs_delta": 0.02,
+          "mean_sampled_action_k3_fp64": 0.002,
+          "p99_abs_delta": 0.1
+        },
+        "all_token_deltas_match_raw": true
+      }
+    },
+    "reload": {
+      "after": "reloaded",
+      "before": "fixed",
+      "changed_score_tokens": 114,
+      "load_receipts": "fresh"
+    },
+    "rejected_cases": [],
+    "limits_preserved": true
+  },
+  "independent_audit": {
+    "decision": "ACCEPT_ACTUAL_D57_THREE_PHASE_CAPTURE_AND_NUMERICAL_PASS_FOR_ORIGINAL_FOUR_CASE_COHORT",
+    "receipt_sha256": "47f19825a7d9099c741317cd537a54f6f979d696f8146b7bc2389e62c8552b95",
+    "raw_tokens_recomputed": 356,
+    "existing_manifest_files_verified": 426,
+    "journals_verified": 15,
+    "hidden_files_verified": 148,
+    "nonfinite_hidden_values": 0,
+    "sampler_projection_modules": 252,
+    "zero_lr_rank_phase_optimizer_completions": 12
+  },
+  "evidence_pins": {
+    "evidence_archive": "e77f96cd8f7ceb386c047addd6eda486b1f55977c5d9baaaca35c9d2c0e1955a",
+    "existing_collection_manifest": "b81f2f61791c71eaab3951bde80674e7ebe22a424a07e9912cd4c23b9b266ba0",
+    "supervisor": "d2f05d1d35be15308b6a76ffca3fdd4502b63ce9ae3a707f84de3d4b4e6dc298",
+    "adapter_archive": "9fee1158a8b3e12a8e55535fc19d7c69e6869f5a8e7e92d4154ed54f9e32de7c",
+    "adapter_manifest": "f3cbf9bfebba43475dbba63c64965233bb278e66b5ef1373d49117f6d645d101",
+    "adapter_acceptance": "d1fa0db095eac277148855157285b8738fa9b49e91de60dfb41ff36f7531ff44",
+    "source_revision": "d57ce3ce37f0d71eb923ca29ae87d04fa255e7bd",
+    "numerical_engine": "201b5aa627929295e19e1e0db09f58b3a02089ce0d51653262508de8a2c6fdf9",
+    "receipt_gate_result": "0c009b1e2d8225d3f4198d524ef79f7ab095c04033cf1bd1b3c032adfa0ca10e",
+    "bundle": "fc6a14194a399ba806635d034d46a49781a29dd1bab9da9d9f180a535d1f4de1",
+    "numerical_report": "2fc150f9f7d68901ac2879a47288276c8293f39dc8f717a12e1e2ee890c94f18"
+  },
+  "terminal_and_warnings": {
+    "scheduler": {
+      "id": "24646319.0",
+      "state": [
+        "COMPLETED"
+      ],
+      "returncode": 0,
+      "allocation_state_at_collection": {
+        "current": [
+          "RUNNING"
+        ],
+        "reason": "None"
+      }
+    },
+    "native_process_exits": [
+      {
+        "classification": "clean_exit",
+        "name": "sampler",
+        "returncode": 0,
+        "role": "sampler"
+      },
+      {
+        "classification": "clean_exit",
+        "name": "fixed",
+        "returncode": 0,
+        "role": "trainer"
+      },
+      {
+        "classification": "clean_exit",
+        "name": "reloaded",
+        "returncode": 0,
+        "role": "trainer"
+      },
+      {
+        "classification": "clean_exit",
+        "name": "rollout",
+        "returncode": 0,
+        "role": "trainer"
+      }
+    ],
+    "owned_processes_stopped": true,
+    "supervisor_cleanup_error": null,
+    "supervisor_final_drain_error": null,
+    "warnings": [
+      "Shutdown force killing remaining processes count=1, followed by AsyncLLM output_handler EngineDeadError during engine-client close; retained as shutdown evidence.",
+      "One resource_tracker semaphore warning at shutdown; cleanup of OS semaphore is not established.",
+      "Optional import-utils libcudart.so.12 ImportError warning and existing Syntax/FutureWarnings retained; actual pinned compiled FA2 provider/load/getter receipts passed."
+    ],
+    "scope": "All warnings and original failed/NaN historical experiments remain retained. Sampler launcher exit0 and stopped ownership do not establish fully graceful internal worker shutdown, OS semaphore cleanup or allocation release."
+  },
+  "limits": [
+    "Specific HIP kernel/BLAS algorithm identity and causal contribution of each combined intervention.",
+    "Accuracy/generalization beyond the four original cases and32 generated tokens per rollout case; real-learning-rate training, gradients, export/evaluation and serving performance.",
+    "OS semaphore cleanup and allocation release.",
+    "Omitted90.9359064GB model-weight payloads retained remotely with observed hashes, not independently re-read by this local reviewer.",
+    "CK#2934 candidate build/provider has no numerical evidence in this capture."
+  ],
+  "next_action": "Implement and independently review the explicit native ordinary-RL opt-in, then test a real optimizer update, broadcast, acknowledged physical reload, new rollout, audit, export and evaluation. Test the separate CK barrier candidate on unchanged failing KV-cache operands; it is absent from this capture.",
+  "prior_failures": [
+    "bf16-shared-attention-three-phase-20261220.json",
+    "bf16-paged-kvcache-20261220.json"
+  ],
+  "related_upstream_candidates": "bf16-related-upstream-fixes-20261220.json"
+}

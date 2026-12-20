@@ -21,9 +21,11 @@ priority at the 20:08 UTC observation. The owned one-node `dev-g` allocation
 owned processes stopped and its evidence archive was retained. Its successor,
 `24645207`, completed the full-model preference and KV-cache split diagnostics
 and was released at 20:01 UTC after evidence collection. Fresh allocation
-`24646319` is running the reviewed matched-BLAS plus sampler skinny-disable
-three-phase diagnostic; the 20:12 UTC observation confirms successful request
-binding and active native capture, with numerical results still pending.
+`24646319.0` completed the reviewed matched-BLAS plus sampler skinny-disable
+three-phase diagnostic. Its [independent audit](../qualification/prime_rl/lumi/bf16-matched-three-phase-20261220.json)
+passes the original limits for fixed scores, changed-checkpoint reload and
+rollouts. At 20:38 UTC the allocation remained available for the separate
+CK barrier build; the four-node request remained pending for priority.
 The direct weight-gradient results from cancelled allocation `24608588` have now
 been collected and independently audited. Resumed step `24638082.0` passes the
 [actual native TE matrix](../qualification/megatron/lumi-native-wgrad-matrix-20261220.json):
@@ -88,7 +90,15 @@ this snapshot is not a live scheduler observation.
   with native/framework/kernel fixes in scope and unchanged acceptance limits.
   The completed seven-update LUMI FP32 attempt is retained as a diagnostic; its
   planned lengthy postrun evaluation has been deferred to free GPU time for
-  BF16 repair. No BF16 success is implied.
+  BF16 repair. A scoped BF16 diagnostic now passes; ordinary RL is unqualified.
+  The [matched three-phase result](../qualification/prime_rl/lumi/bf16-matched-three-phase-20261220.json)
+  combines corrected shared attention, the same Torch BLAS preference and
+  explicit sampler skinny-GEMM disable. Fixed/reloaded maximum log-probability
+  differences are below 0.000038; rollout mean/p99/max are 0.00855/0.05143/0.06117,
+  within unchanged limits. Independent audit recomputes all 356 selected tokens.
+  This uses zero-LR optimizer steps and a four-case cohort; real updates,
+  export/evaluation and efficient serving remain open. Internal force-kill,
+  client-close error and semaphore warnings remain recorded.
   The new [kernel reproductions](../qualification/prime_rl/lumi/bf16-kernel-reproduction-20261220.json)
   demonstrate a BF16 attention error on LUMI: a first causal query returns a
   value one BF16 step below its sole allowed input. Retained real operands also
@@ -308,8 +318,8 @@ are implied.
   forward parity (`0.31199` max target log-prob delta) and 64K scaling open.
   Scoped TensorWave FP32 Prime-RL parity passed
   ([ledger](../qualification/prime_rl/tensorwave/fp32-parity-20261219.json)),
-  while full Prelude 9B BF16 trainer/sampler parity remains failed on LUMI and
-  TensorWave ([LUMI](../qualification/prime_rl/lumi/PARITY_9B_20261218.md),
+  while the original full Prelude 9B BF16 trainer/sampler configurations remain
+  failed on both sites; the corrected LUMI diagnostic above has a separate scoped pass ([LUMI](../qualification/prime_rl/lumi/PARITY_9B_20261218.md),
   [TensorWave](../qualification/prime_rl/tensorwave/README.md)).
 
 ## Branch, acceptance gates, and provenance
