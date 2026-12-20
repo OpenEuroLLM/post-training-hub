@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_retained_linear_operand_replay",
+  "date": "2026-12-20",
+  "site": "lumi",
+  "status": "independently_accepted_operator_diagnostic",
+  "actual_gpu_execution": true,
+  "simulation": false,
+  "runtime_qualified": false,
+  "full_model_parity_qualified": false,
+  "release_eligible": false,
+  "source": {
+    "native_revision": "218940b9b58567ddd7357841287e7e0c2c5e8576",
+    "capture_ledger": "bf16-linear-operands-capture-20261220.json",
+    "controller_archive_sha256": "3a946412a2486195dd815fbe392450c1423680c5038d938fc234dc137c13edf3"
+  },
+  "execution": {
+    "step": "24642604.7",
+    "state": "COMPLETED",
+    "native_exit": 0,
+    "outer_exit": 0,
+    "scheduler_exit": 0,
+    "scheduler_signal": 0,
+    "step_elapsed_seconds": 141,
+    "supervisor_elapsed_seconds": 44.26816415786743,
+    "owned_processes_stopped": true,
+    "cleanup_error": null,
+    "final_drain_error": null
+  },
+  "validation": {
+    "safe_regular_unique_members": 142,
+    "manifest_pins": 141,
+    "exact_controller_files": 18,
+    "full_guard_reference_count": 727,
+    "independently_rehashed_guards": 725,
+    "unavailable_offline_guard_count": 2,
+    "complete_guard_set_reconstructed_from_capture_and_frozen_sources": true,
+    "unchanged_inspector_observation_reproduced_with_available_guards": true,
+    "capture_inspector_reproduced_again": true,
+    "runtime_provider_launch_worker_selectors_match_capture": true,
+    "raw_outputs": 108,
+    "reported_comparisons_recomputed_exactly": 116,
+    "all_outputs_finite": true,
+    "raw_input_layouts_weight_layouts_endpoint_routes_verified": true
+  },
+  "baseline": {
+    "preferred_blas_backend": "_BlasBackend.Cublaslt",
+    "bf16_reduced_precision_reduction": true,
+    "torch": "2.11.0+rocm7.2",
+    "hip": "7.2.26015",
+    "device": "AMD Instinct MI250X",
+    "meaning": "Recorded preference only; not an observed HIP BLAS algorithm."
+  },
+  "population": {
+    "reports": 4,
+    "projections": [
+      "q_proj",
+      "o_proj"
+    ],
+    "cases": [
+      "finnish",
+      "english"
+    ],
+    "arms": [
+      "native",
+      "torch_linear",
+      "native_bf16_reduction_off"
+    ],
+    "operands": [
+      "full",
+      "short",
+      "prefix_of_full"
+    ],
+    "repeats": 3,
+    "pairs": [
+      [
+        "finnish-forward-0-full",
+        "finnish-forward-1-short"
+      ],
+      [
+        "english-forward-0-full",
+        "english-forward-1-short"
+      ]
+    ]
+  },
+  "exact_results": {
+    "all_three_same_arm_operand_repeats": true,
+    "native_vs_direct_torch_for_every_operand": true,
+    "native_vs_bf16_reduction_off_for_every_operand": true,
+    "actual_full_and_actual_short_capture_vs_native_replay": true,
+    "baseline_flag_restored": true
+  },
+  "same_full_input_length_results": [
+    {
+      "case": "finnish",
+      "projection": "q_proj",
+      "all_three_arms_identical": true,
+      "kind": "length_on_same_full_input",
+      "arm": "native",
+      "exact_bytes": false,
+      "finite": true,
+      "different_elements": 1420,
+      "elements": 4419584,
+      "left_nonfinite": 0,
+      "right_nonfinite": 0,
+      "max_abs": 0.000244140625
+    },
+    {
+      "case": "finnish",
+      "projection": "o_proj",
+      "all_three_arms_identical": true,
+      "kind": "length_on_same_full_input",
+      "arm": "native",
+      "exact_bytes": false,
+      "finite": true,
+      "different_elements": 1395,
+      "elements": 4419584,
+      "left_nonfinite": 0,
+      "right_nonfinite": 0,
+      "max_abs": 0.0001220703125
+    },
+    {
+      "case": "english",
+      "projection": "q_proj",
+      "all_three_arms_identical": true,
+      "kind": "length_on_same_full_input",
+      "arm": "native",
+      "exact_bytes": true,
+      "finite": true,
+      "different_elements": 0,
+      "elements": 4476928,
+      "left_nonfinite": 0,
+      "right_nonfinite": 0,
+      "max_abs": 0.0
+    },
+    {
+      "case": "english",
+      "projection": "o_proj",
+      "all_three_arms_identical": true,
+      "kind": "length_on_same_full_input",
+      "arm": "native",
+      "exact_bytes": true,
+      "finite": true,
+      "different_elements": 0,
+      "elements": 4476928,
+      "left_nonfinite": 0,
+      "right_nonfinite": 0,
+      "max_abs": 0.0
+    }
+  ],
+  "causal_scope": [
+    "Both the native vLLM linear dispatcher and direct Torch F.linear reproduce the same full/short Finnish differences using retained BF16 inputs and resident weights. No attention execution is needed to reproduce these operator-boundary differences.",
+    "Changing full input to its exact shorter prefix changes common-row Q and O results while keeping those row values and the resident weight fixed. This isolates length/shape-dependent behavior at the linear operation under the recorded runtime.",
+    "Finnish Q exact-prefix output equals actual-short output byte-for-byte; the shared input rows are identical. Finnish O exact-prefix versus actual-short remains different over many rows because their captured full-prefix inputs differ, while O row zero is exact between those two short executions.",
+    "Finnish O row-zero difference is reproduced by the full-versus-exact-prefix linear operation: one differing element, max 0.0001220703125. It does not require attributing that difference to the Q row-zero change lost during Q normalization.",
+    "The explicitly labeled BF16 reduction-off arm is byte-identical to baseline for all retained outputs. This flag intervention did not remedy the observed differences in this run; it does not prove anything about accumulation internals or other inputs.",
+    "English full/short and exact-prefix comparisons remain byte-identical for both projections."
+  ],
+  "evidence": {
+    "archive": {
+      "bytes": 769422491,
+      "sha256": "1d7b286741334fa66b3fa5d1b627ae9b0ee23eb916dbc9c54802d0d4cf54d62e"
+    },
+    "manifest": {
+      "bytes": 26288,
+      "sha256": "02bcc4b585dc60b8500887c54ec1238f9f470183fe579fa886b6e97051c02e2f"
+    },
+    "independent_review": {
+      "sha256": "64fc3e8663830c5755df2b975d29f9015c08a5ffe7b489d0f0ed6b9258f866be",
+      "bytes": 15725
+    }
+  },
+  "offline_unavailable_guard_files": {
+    "compiled_attention_provider": "b6a1d1f2c70e160bf344c4991096a29b6f24c29ab5aebb2a22a810751728a17e",
+    "attention_interface": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13"
+  },
+  "limitations": [
+    "Provider/interface guard bytes and external Torch/package binaries were not included in the archive; their retained live receipts match the independently reviewed capture, but those runtime bytes were not independently rehashed offline.",
+    "Wrapper/assets/uv preflight receipts match capture. Their runtime files were not included in this replay archive for offline rehash; root launcher source was rehashed locally.",
+    "Provider receipt is controller actual imports plus inherited child path/environment, not a separate same-process child FA2 receipt.",
+    "No independent post-exit process inventory is present; closure uses retained supervisor and scheduler evidence.",
+    "No profiler/algorithm-level evidence identifies the underlying HIP BLAS kernel; Cublaslt is a preference enum only.",
+    "No alternate-backend result is included here, and no broader model/runtime/release parity is qualified.",
+    "Original torchao optional-extension load warnings and all source/runtime receipts remain retained in the evidence."
+  ],
+  "next_action": "Test an isolated BF16 hipBLAS-family preference with restored-baseline controls. Inspect selected exact dot-product references before classifying the observed shape sensitivity as a defect. No production-default change or relaxed full-model threshold."
+}

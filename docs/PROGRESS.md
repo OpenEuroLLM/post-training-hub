@@ -136,6 +136,13 @@ this snapshot is not a live scheduler observation.
   elements; O inputs also differ, so isolated exact-input replay remains separate.
   Neither the endpoint nor the observed BLAS preference identifies a selected
   HIP algorithm or establishes a kernel defect.
+  The [isolated BF16 replay](../qualification/prime_rl/lumi/bf16-linear-operands-replay-20261220.json)
+  now reproduces captured outputs exactly. Comparing full inputs with their exact
+  shorter prefixes isolates 1,420 differing Finnish Q values and 1,395 O values;
+  English controls are exact. Direct Torch matches the native route, and disabling
+  BF16 reduced-precision reduction changes no retained output. Independent review
+  recomputes all 116 comparisons across 108 outputs. This localizes shape-sensitive
+  linear arithmetic without identifying a HIP kernel defect or qualifying RL.
   The diagnostic's KV gathering is not a deployment performance solution.
   A separate [paged-attention operator screen](../qualification/prime_rl/lumi/bf16-paged-attention-operator-20261220.json)
   completed all six cases with an independently verified numerical failure:
