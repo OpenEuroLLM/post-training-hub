@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "kind": "connected_sft_parent_ordinary_rl_postrun",
+  "date_utc": "2026-12-20",
+  "status": "passed_bounded_connected_postrun_review",
+  "qualification": "unassessed",
+  "simulation": false,
+  "scope": "The selected actual four-update Prelude SFT export completed seven ordinary FP32/2048 Prime-RL updates, checkpoint and optimizer audit, fresh FP32 sampler readback, and a 64-item BF16/8192 development evaluation through the public prepared-run and postrun commands on TensorWave.",
+  "hub_commit": "ef4382066a1a2c4305aaa7858ae4897494b083c3",
+  "native_commit": "e17d962d3cbc5c0ddb789415fb3b93dae160540c",
+  "prior_reviews": [
+    "connected-sft-rl-smoke-20261219.json",
+    "connected-sft-rl-ordinary-20261220.json"
+  ],
+  "parent": {
+    "content_sha256": "0cb9355642952076ad282f2d02d745e249e99945ad1e17e471c5736da55a1eb7",
+    "weights_sha256": "a8f4ac8771a85f52dfd2a778cff817c7b43e252c706df236ae3bf42c6c1a8596"
+  },
+  "execution": {
+    "site": "TensorWave",
+    "nodes": 1,
+    "trainer_devices": 4,
+    "sampler_devices": 1,
+    "optimizer_updates": 7,
+    "training_dtype": "FP32",
+    "training_context_tokens": 2048,
+    "sampler_weight_update_consistency": "request_drain"
+  },
+  "checkpoint_audit": {
+    "model_tensors": 399,
+    "model_elements": 9093567488,
+    "optimizer_moment_tensors": 798,
+    "optimizer_parameter_counters": 399,
+    "all_optimizer_counters": 7,
+    "dtype": "FP32",
+    "dcp_and_hf_model_tensors_equal": true,
+    "nonfinite_model_and_moment_elements": 0,
+    "metadata_chunks": 5187,
+    "metadata_storage_entries": 5211,
+    "independent_retained_record_checks": 34063,
+    "limits": "Native workers read tensor payloads at the site; the independent local reviewer checks their pinned inspection records and decodes DCP metadata, without rereading remote tensor payloads."
+  },
+  "sampler_readback": {
+    "generations": [
+      0,
+      1
+    ],
+    "resident_tensors_per_generation": 399,
+    "dtype": "FP32",
+    "matches_final_export": true,
+    "zero_vocabulary_padding": true,
+    "chained_events": 7,
+    "independent_retained_record_checks": 3336,
+    "limits": "Both generations load the same final step-7 export. The legacy released_parent_upcast label does not establish original released-parent ancestry or a changed-weight transition. Separate fixed-weight smoke evidence retains its own scope."
+  },
+  "evaluation": {
+    "items": 64,
+    "items_per_task": 16,
+    "seed": 464,
+    "role": "dev",
+    "model_identity": "sha256:c436da9c18ecda4fe9a82d69025dbc6e1a4a2007fae3c72320dfe06a0df800e6",
+    "population_id": "sha256:8fef729ab65001cbb99b005460866da6a76f523a0a8ea0327d20a01c8d7dc9be",
+    "protocol_id": "sha256:743a2098316b06915755e913c4f2e3f3229a3212b572b71ab85b96a175b44a0d",
+    "model_args": {
+      "dtype": "bfloat16",
+      "max_length": 8192
+    },
+    "runtime_model_verified": false,
+    "scores": {
+      "belebele-en": {
+        "items": 16,
+        "correct": 15,
+        "accuracy": 0.9375
+      },
+      "belebele-fi": {
+        "items": 16,
+        "correct": 14,
+        "accuracy": 0.875
+      },
+      "global-mmlu-lite-en": {
+        "items": 16,
+        "correct": 10,
+        "accuracy": 0.625
+      },
+      "global-mmlu-lite-de": {
+        "items": 16,
+        "correct": 10,
+        "accuracy": 0.625
+      }
+    },
+    "limits": "Scores describe 16 deterministic selections from each retained 32-document source prefix; they do not establish model improvement, held-out release quality or the full evaluation matrix. Local artifact pins are not proof of weights resident in the evaluator.",
+    "source_window_items_per_task": 32
+  },
+  "terminal_and_cleanup": {
+    "stages": {
+      "audit": {
+        "job_id": "69516",
+        "step_id": "8",
+        "state": "COMPLETED",
+        "exit_code": {
+          "status": 0,
+          "signal": 0
+        },
+        "ended_at": "2026-12-20T00:56:56+00:00"
+      },
+      "readback": {
+        "job_id": "69516",
+        "step_id": "9",
+        "state": "COMPLETED",
+        "exit_code": {
+          "status": 0,
+          "signal": 0
+        },
+        "ended_at": "2026-12-20T01:20:34+00:00"
+      },
+      "evaluation": {
+        "job_id": "69516",
+        "step_id": "10",
+        "state": "COMPLETED",
+        "exit_code": {
+          "status": 0,
+          "signal": 0
+        },
+        "ended_at": "2026-12-20T01:32:02+00:00"
+      }
+    },
+    "public_exit_code": 0,
+    "owned_allocation": "69516",
+    "allocation_released_at_utc": "2026-12-20T01:42:44+00:00",
+    "allocation_terminal_state": "CANCELLED",
+    "release_meaning": "Intentional release after successful producer steps and public acceptance.",
+    "fresh_probe_at_utc": "2026-12-20T01:41:52+00:00",
+    "known_process_ids_absent": 9,
+    "listener_ports_free": 2,
+    "gpu_process_records_reported": 0,
+    "owned_controllers_remaining": 0,
+    "unrelated_held_jobs_untouched": true,
+    "warning": "Readback retains one leaked-semaphore warning. The cleanup probe does not establish graceful library shutdown or an exhaustive descendant census."
+  },
+  "evidence": {
+    "collection_manifest": {
+      "sha256": "796c620359ca649afc3cddbf4d43f3dbc2ea910b77edd410990915adda4d270b",
+      "bytes": 137530
+    },
+    "native_result": {
+      "sha256": "7da2cacaa6f6edd03557c29afdb003e8d7cd8e84c6d58e410dedf49a4df72b25",
+      "bytes": 3924
+    },
+    "public_result": {
+      "sha256": "5f9250cb4776b2998efc9244d7e5c0a3c9f45d5664a455a47abf1becacca3bb8",
+      "bytes": 8091
+    },
+    "checkpoint_audit": {
+      "sha256": "0d5b29cd3e6dfa7bdbbc2e66d437000a776db0ec2ea7cccc475bf986fb79ea7d",
+      "bytes": 154552
+    },
+    "tensor_records": {
+      "sha256": "d4d81a368e5cb7eb4b3796c5cb6f573d73437732179c134429a39d020233622a",
+      "bytes": 585853
+    },
+    "sampler_readback": {
+      "sha256": "c52dee669dd160cd9bef5da7df3f5cc7780802df2643082acaa2f0767bfa2cc2",
+      "bytes": 7556
+    },
+    "evaluation_candidate": {
+      "sha256": "1210a7c75748f414f9bfb25bd89d20461f5627e43332a9451eff1fc1aaf0b5da",
+      "bytes": 17524
+    },
+    "public_exit": {
+      "sha256": "18a5de641df35656ba8ca885472eafdce2de176fa60a6ee5f1913fe80ff1cc69",
+      "bytes": 11105
+    },
+    "release_probe": {
+      "sha256": "0ab473cd4e6aeff34d21c612593595ab41143416167631d1ed4eb9c928ba0d5b",
+      "bytes": 3292
+    },
+    "allocation_release": {
+      "sha256": "95df0bd14eac2a70e2b2628e47b94a1f69b7d201d2f121809e5818a1596f5ce1",
+      "bytes": 2181
+    },
+    "allocation_terminal": {
+      "sha256": "8c5a48188ef3dcb4e19d3de5dcf3380b2b2cdf4602097bd67a2e324f29fe5749",
+      "bytes": 2004
+    },
+    "tensor_review": {
+      "sha256": "d85b54f0726613260a82c35fc70f85618d0ba061339e27e27acfb5cbbf4fbd67",
+      "bytes": 3302347
+    },
+    "readback_review": {
+      "sha256": "206b56d190cc4dc7a9e87e6925c1e2eb7e546aba896f548e215d1f6fe0f8093f",
+      "bytes": 272893
+    },
+    "final_review": {
+      "sha256": "df0841cef866bca065a973f56799a4213ceb4ad916c75ce4a5219984b105cc69",
+      "bytes": 257733
+    }
+  },
+  "collection": {
+    "files": 330,
+    "payload_entries_retained_on_site": 310,
+    "symlinks_recorded_without_following": 8,
+    "scope": "Controls, raw per-item evaluation outputs, journals, logs, runtime records and cleanup/release receipts retained privately. Tensor/cache payloads remain at the site. No restricted examples, model bytes or private paths are published."
+  },
+  "independent_review": {
+    "status": "passed_retained_evidence_review",
+    "final_packet_checks": 2322,
+    "prior_tensor_checks": 34063,
+    "prior_readback_checks": 3336,
+    "collected_files": 330,
+    "site_accessed_by_reviewer": false,
+    "method": "Verified final collection and unchanged partial audits; independently reconstructed source selection and per-item accuracy, joined actual runtime/source and scheduler terminals to public acceptance, and checked cleanup and allocation release.",
+    "remote_execution_authenticated": false
+  },
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "limitations": [
+    "Bounded diagnostic workflow; not a full Prelude training schedule or model-quality result.",
+    "No BF16/64K RL, LUMI or two-site qualification.",
+    "PT-13 remains open: HF assistant supervision requires supervise annotations; native GRPO uses sampled-completion masks. Parent and template bytes were not changed.",
+    "Retained process/runtime evidence is not independent remote execution attestation; runtime device identity and evaluator loaded-weight identity remain unverified.",
+    "Later Hub commits are locally tested separately and were not used for this GPU execution."
+  ]
+}

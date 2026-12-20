@@ -1246,5 +1246,5 @@ Traceability: `tests/test_prime_rl_prepared.py`, `tests/prepared_rl_fixture.py`,
 `tests/test_prime_rl_run_acceptance.py`, `tests/test_prime_rl_run_preflight.py`,
 `tests/test_prime_rl_prepared_trial.py` and `tests/test_native_cli.py`. The
 maintained `qualification/prime_rl/postrun_trial.py` also retains fresh agent
-selection and recovery evidence. This prepared-bundle route is CPU-tested;
-a real GPU trial remains pending.
+selection and recovery evidence. This route also has [bounded FP32/2048 TensorWave training-to-postrun evidence](reviews/connected-sft-rl-postrun-20261220.json).
+Qualification remains unassessed; BF16/64K RL and LUMI RL remain unqualified.

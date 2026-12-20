@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "candidate": "9c53d5bc3846c45e3c035f114a445e350820efb7",
+  "tree": "133ec48d3791eb727f1f0b1af72686c58b5b1229",
+  "tests": 4878,
+  "shards": [
+    {
+      "shard": 0,
+      "tests": 813,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 760.159
+    },
+    {
+      "shard": 1,
+      "tests": 813,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 775.021
+    },
+    {
+      "shard": 2,
+      "tests": 813,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 907.734
+    },
+    {
+      "shard": 3,
+      "tests": 813,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 813.042
+    },
+    {
+      "shard": 4,
+      "tests": 813,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 1075.6
+    },
+    {
+      "shard": 5,
+      "tests": 813,
+      "returncode": 0,
+      "timeout": false,
+      "seconds": 878.634
+    }
+  ],
+  "coverage": {
+    "covered_lines": 14865,
+    "num_statements": 14865,
+    "percent_covered": 100.0,
+    "percent_covered_display": "100",
+    "missing_lines": 0,
+    "excluded_lines": 11,
+    "percent_statements_covered": 100.0,
+    "percent_statements_covered_display": "100",
+    "num_branches": 5028,
+    "num_partial_branches": 0,
+    "covered_branches": 5028,
+    "missing_branches": 0,
+    "percent_branches_covered": 100.0,
+    "percent_branches_covered_display": "100"
+  },
+  "package_modules": 83,
+  "tracked_files_verified": 1188,
+  "junit_exactly_once": 4878,
+  "failures_errors_skips": 0,
+  "source_bytes_unchanged": true,
+  "clean_after": true,
+  "combined_lines_arcs_equal_raw_union": true,
+  "implementation_coverage_exclusions": 0,
+  "dependency_versions_unchanged": true,
+  "raw_coverage": {
+    "raw-shards/shard0.coverage": {
+      "sha256": "602b1ffcb6c557d13f0baeb90759dc9d5b751448e29af536f8c787a2a2cbb9b4",
+      "bytes": 884736
+    },
+    "raw-shards/shard1.coverage": {
+      "sha256": "e0fb7c268ebe9c0b5b815fd640d81276bbc14aa2eed89cda6fd00385d58fae5a",
+      "bytes": 905216
+    },
+    "raw-shards/shard2.coverage": {
+      "sha256": "c7dc4eea8da130c813d78ddb832c6c6e8367d563abeed3c37ce5087a801f66f8",
+      "bytes": 917504
+    },
+    "raw-shards/shard3.coverage": {
+      "sha256": "a36439db246fc65a5aac9976d524f93626af94f7ac1d475042e090bd960933f5",
+      "bytes": 897024
+    },
+    "raw-shards/shard4.coverage": {
+      "sha256": "484926d0b256a622323619a0484fa1b21ea40385c06142c39c7dcc800547e9f8",
+      "bytes": 913408
+    },
+    "raw-shards/shard5.coverage": {
+      "sha256": "ecaaf5327b39e92d2b7de12c55ac2e12dfeafef8d4284e0ce791b5a862b618cd",
+      "bytes": 905216
+    }
+  },
+  "limits": [
+    "One fresh six-shard offline CPU suite on exact candidate with explicit source binding.",
+    "Existing shared virtual environment with retained unchanged package versions; not hermetic.",
+    "Default exclusions contain only protocol ellipsis stubs and blank lines; no implementation exclusions.",
+    "No GPU, cluster, numerical, model-quality, release or fresh model-agent reliability qualification."
+  ],
+  "kind": "cpu_qualification",
+  "status": "passed",
+  "runner_manifest": {
+    "sha256": "ea9e75c42bd5e2b704f48ab89c2e2e3d391b1a4e5ed772f681cab4ec1080d7e4",
+    "bytes": 15764
+  },
+  "retained_audit": {
+    "sha256": "ac724d0d055d3e404422f2678d4694e696b44ef5738687cc34e650403887e5aa",
+    "bytes": 4406
+  },
+  "retained_output_pins": {
+    ".coverage": "c22d14d1d0869522178359a9ec113de95080379a970dfce3d77a7a4a9628129e",
+    "collection.txt": "e7a5b5ed5ae40a1550a9353ab59abcbf2cd4a2487107fb26151d6a696a8622d2",
+    "coverage-source-audit.json": "a7966563d2e377d48010eb77a9fffae86c9b61c66898810cf235353d2c9b4757",
+    "coverage.json": "9f4812410a04b0efb504ec3054de99b2ff85c6ad855c52095c564cd82463c34f",
+    "coverage.txt": "91ebef1d7882e878af50623ad5b9db7aa297f3a776a21bc51e0299555ae915b6",
+    "environment.json": "098ac6dc2ab5ea17582c4c0dd4f898b5f65a1f7e466a830debf8134eb929ca4f",
+    "junit-audit.json": "7a27575e3a1e26dc0690ddb99afac1219e36bbfb5111ca5a72bd50d03d189c45",
+    "plan.json": "a1c2736620856b1bfa5a62adcccd3cc9b19bbe05464e0107d9a71357286f5fdc",
+    "raw-shards.json": "a8d9eacccde26a5bcf60f6a3cb3839f60fa78b1864bd2a1673d5beb85800a8be",
+    "shard0.json": "96399bf50d7c03d74ac063a792a8a9a3b5295a0dcdf27844d8c5540a939e1b35",
+    "shard0.txt": "194e8cadadbc7a52deb34e4c1134375e62ac7aa2437a7438b45d556394a992c7",
+    "shard0.xml": "d1e46b9c7311df182dd65a7cb269ea64cb74b4240288fba14389bec083ade431",
+    "shard1.json": "be394e67e18a3b073f680abe1de9509a0e8283a2c79939eb9bf0bd67f15cae50",
+    "shard1.txt": "e0ce50048ffa5c66898a981c2f6614606ed42c72798f82bdd54c162755d35076",
+    "shard1.xml": "6299f83ee1996e7f66154b493e4a319b081b3f0cbb73697952b096636de6510f",
+    "shard2.json": "d40bbd82ef057c3864b80c66ec05cefa28ada86823308b7afefc5113f43b7670",
+    "shard2.txt": "ee34d506ffd5ae461c3898d2e0d00a0de50be345ad08f2304e116a89314c8124",
+    "shard2.xml": "23a4cb26d60370574cf78053eafcf5e0376cbf894fd88b9dec09556244ef921b",
+    "shard3.json": "95a350a37ef70e4cc2b9de29b53ceada585e4716e192bef67951b0eebd2cb624",
+    "shard3.txt": "f9785d2a3d6a7a3aef98a280490aebd6300036f144b571f194209efaba0898e3",
+    "shard3.xml": "2fbe6b64570152acfad81352c8997f82f41f307c4cbbb6f44e3129db50b61b9e",
+    "shard4.json": "295c1a0a7867284bd7de08fd877298a3e6b9a508fe9f26f69cc9f7d1c7c380f1",
+    "shard4.txt": "9bd26cbdf0643252d44b0d20e3e07ef655bdb95a507746da63325f61df47a37e",
+    "shard4.xml": "7f2c51765bb37355385a95aa86b4dd298ee2f578969866dd4a7d3ca9244e9c04",
+    "shard5.json": "20909620ee9b5dfa361eb00c1c0796d03ac2d48b0f2b4eabf8e7fcf734675364",
+    "shard5.txt": "1dc73ef2e323ed9b15decd69f57ffcb13304652d87a111486158c5ea30908c9c",
+    "shard5.xml": "e1e3cfc9770ad954691b249657c8eb4c73f45ce1fd5f4873f350288e01aa3e5f",
+    "source-after.json": "d148c064fbdfc21e99665f61ba1e2a872ca3d0757d125eca5c978fcb198c9caf",
+    "source-before.json": "d148c064fbdfc21e99665f61ba1e2a872ca3d0757d125eca5c978fcb198c9caf",
+    "summary.json": "16d06175fc8838128de7a75aa1cdf707a8105f02a855cd4dedf71456dc25fb0a"
+  },
+  "default_exclusions": "Eleven protocol stub/adjacent blank lines, individually audited; zero implementation exclusions.",
+  "source_binding": {
+    "module": "src/prelude_hub/agent_lab.py",
+    "sha256": "7efaa0a4926831e45ee575986ac5cf9a55e3365b527ef1c8907294b20b9f23cf",
+    "source_commit": "9c53d5bc3846c45e3c035f114a445e350820efb7",
+    "PYTHONPATH": "candidate/src",
+    "receipt": {
+      "sha256": "fad2eee86ef72cd7c7110c1b9ca5b9c80abc1db1e00f37333982fd019ed8b203",
+      "bytes": 771
+    },
+    "environment": "Existing ignored shared-venv binding; package versions unchanged."
+  },
+  "independent_review": {
+    "sha256": "122dd824ba755778902025999179d4c5f42c0ed503d891bc842af84382e96320",
+    "bytes": 1006708,
+    "checks_passed": 13817,
+    "method": "Separate reviewer reproduced Git/source/JUnit nodes, six raw coverage union, fresh coverage analysis and unchanged shared dependency versions; no test rerun or site access."
+  },
+  "prior_original_source_regression": {
+    "scope": "Four focused regression cases only; distinct from this final complete candidate qualification. Initial wrong editable-source binding was retained and corrected explicitly.",
+    "original": {
+      "candidate": "f173c6dc97abe0ed6d4aaca228b74c6b4748ef8d",
+      "git_blob": "119f6d385c45b3ad800b33b4d4a5e17d9e0defd7",
+      "source_sha256": "2c1841ae89b275489da0746170d9cc5272b343df6d9bacd24f7d3b444899b9aa",
+      "tests": 4,
+      "failures": 4,
+      "evidence": {
+        "json": {
+          "sha256": "f0113bb40ab254428c1ccc1d99d05de439b7b092eaadfbd56c542aba34143f0e",
+          "bytes": 590
+        },
+        "log": {
+          "sha256": "c33710f815a6af0a3e15e9a124438e0c3e6b2f3a663c87330d8a9b618894b6e9",
+          "bytes": 10288
+        },
+        "xml": {
+          "sha256": "a174dbefa145eed1f45aa0826dc4c1d85ea73d7bfa8a9cb8b7cd1ad3eea74a2b",
+          "bytes": 11481
+        }
+      }
+    },
+    "corrected": {
+      "candidate": "9c53d5bc3846c45e3c035f114a445e350820efb7",
+      "git_blob": "d341721a9ea02e3d22a1e87c8dd8258e5d2e5fe0",
+      "source_sha256": "7efaa0a4926831e45ee575986ac5cf9a55e3365b527ef1c8907294b20b9f23cf",
+      "tests": 4,
+      "failures": 0,
+      "evidence": {
+        "json": {
+          "sha256": "05406b82bacc6bd286d112667fdae76ed8a0797f63d41faf1a7d4380e7ea1c69",
+          "bytes": 597
+        },
+        "log": {
+          "sha256": "9daf3a6044fd7930197fbbde7925a79fe13b2700ef17baa947d2a24dcc2c18c3",
+          "bytes": 114
+        },
+        "xml": {
+          "sha256": "85f64d04b4bb890322516489b1db440c7b6b79e9dcac5ea9e4abd2fe50cbd224",
+          "bytes": 832
+        }
+      }
+    }
+  }
+}

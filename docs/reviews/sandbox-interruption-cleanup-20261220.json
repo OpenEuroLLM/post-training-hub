@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "kind": "sandbox_interruption_cleanup",
+  "candidate": "9c53d5bc3846c45e3c035f114a445e350820efb7",
+  "base": "f173c6dc97abe0ed6d4aaca228b74c6b4748ef8d",
+  "status": "passed_local_cpu_qualification",
+  "problem": "An overall campaign deadline, KeyboardInterrupt or SystemExit could interrupt Sandbox.run while its owned process remained alive.",
+  "change": "Cleanup now kills and reaps the running sandbox in finally, preserves the original exception and handles process disappearance before signaling. Bubblewrap PID namespace teardown stops contained descendants.",
+  "validation": {
+    "new_regression_cases": 4,
+    "original_source_failures": 4,
+    "corrected_source_failures": 0,
+    "independent_focused_cases": 6,
+    "independent_real_timer": "Exact interruption preserved, leader reaped, three descendants including a setsid child stopped; unrelated sentinel stayed alive.",
+    "source_binding": "The isolated worktree uses explicit PYTHONPATH=src; original-source failure and corrected-source success bind different verified Git blobs."
+  },
+  "independent_review": {
+    "sha256": "4fd45627b47df647410b55579acc7b279d04185b7c81501346e4aae17f7aab85",
+    "bytes": 2373
+  },
+  "opus_review": {
+    "sha256": "3f901e0c1bb01955cd3035fa41655ae372fb75bdddcf44c959df7b275b998191",
+    "bytes": 1992
+  },
+  "opus_status": "Actual claude-opus-5-5 with high effort accepted; no must-fix findings.",
+  "evidence": {
+    "original.json": {
+      "sha256": "f0113bb40ab254428c1ccc1d99d05de439b7b092eaadfbd56c542aba34143f0e",
+      "bytes": 590
+    },
+    "original.log": {
+      "sha256": "c33710f815a6af0a3e15e9a124438e0c3e6b2f3a663c87330d8a9b618894b6e9",
+      "bytes": 10288
+    },
+    "original.xml": {
+      "sha256": "a174dbefa145eed1f45aa0826dc4c1d85ea73d7bfa8a9cb8b7cd1ad3eea74a2b",
+      "bytes": 11481
+    },
+    "corrected.json": {
+      "sha256": "05406b82bacc6bd286d112667fdae76ed8a0797f63d41faf1a7d4380e7ea1c69",
+      "bytes": 597
+    },
+    "corrected.log": {
+      "sha256": "9daf3a6044fd7930197fbbde7925a79fe13b2700ef17baa947d2a24dcc2c18c3",
+      "bytes": 114
+    },
+    "corrected.xml": {
+      "sha256": "85f64d04b4bb890322516489b1db440c7b6b79e9dcac5ea9e4abd2fe50cbd224",
+      "bytes": 832
+    }
+  },
+  "limits": [
+    "Local bubblewrap CPU lifecycle tests, not cluster or GPU qualification.",
+    "Repeated signals, genuinely stuck reaping and other setuid/bubblewrap hosts remain outside this bounded fix.",
+    "The complete CPU suite and independent coverage audit passed on exact candidate 9c53d5b; GPU evidence remains separately pinned."
+  ],
+  "sites_accessed": false,
+  "full_cpu_qualification": "../qualifications/9c53d5b.json",
+  "full_cpu_independent_review": {
+    "sha256": "122dd824ba755778902025999179d4c5f42c0ed503d891bc842af84382e96320",
+    "bytes": 1006708
+  }
+}

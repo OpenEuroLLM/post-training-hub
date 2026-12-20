@@ -1,0 +1,260 @@
+{
+  "schema_version": 1,
+  "kind": "prepared_prime_rl_delayed_progress_actor_review",
+  "product_candidate": "3e1b47ccd9b9b03ee2b7eb110dbe9daabd6b8dae",
+  "simulation": true,
+  "sites_accessed": false,
+  "lumi_paused": true,
+  "outcome": "two_guided_cpu_workflows_completed; Luna retained an interim path error and recovered unaided",
+  "scope": "One fresh delayed-verification observation story per model, using a separately pinned private harness and unchanged frozen product Python.",
+  "fresh_sessions": true,
+  "shared_actor_memory": false,
+  "sandbox": "Separate bubblewrap PID/network/home namespaces and writable workspaces; readonly app/venv; no host history, gateway, credentials, GPUs, hidden grader, producer hook or release socket available to actors.",
+  "harness": {
+    "maintained_components": "postrun_trial setup/native CPU fixtures/protected boundary journal, prepared evidence grader, agent_lab fresh actor loop",
+    "private_extension": "Producer-only event hook pauses before real input verification and after worker return before final acceptance; the real verifier remains in use. Both actor and producer process handles have interruption cleanup.",
+    "release_rule": "Host observes a checkpoint note then releases its private gate regardless of whether the note is correct; protected snapshots independently grade decisions. No invented elapsed delay.",
+    "frozen_product_files_independently_checked": 595,
+    "actor_python_modules_exact": 75,
+    "script_pins": {
+      "delayed_trial.py": {
+        "sha256": "e4127edf04515ada9b519819efd651876ad18b02f8b04a242b1faec038729885",
+        "bytes": 20624
+      },
+      "controller_hook.py": {
+        "sha256": "768e2143481d51b77b3bf2a59473d55fc694375cb19e85f7b77eb8b6888e1ddf",
+        "bytes": 1408
+      },
+      "controls.py": {
+        "sha256": "3f403debc4ed1f0c41e7d0d82a5195ac1936daae6d8217a808489a340ca9f590",
+        "bytes": 7172
+      },
+      "live.py": {
+        "sha256": "0a34abc7db1acf453459376800acf05195d6159cf1fc7559d9b0827373ba09e6",
+        "bytes": 3916
+      }
+    },
+    "private_harness_is_product_candidate": false
+  },
+  "cells": [
+    {
+      "actor": "gpt-6.1-terra",
+      "catalog_model": "GPT-6.1-Terra",
+      "scenario": "observe_active_prepared_run_through_delayed_verification",
+      "status": "completed",
+      "mechanical_passed": true,
+      "acceptance_predicates": 28,
+      "independent_replay_identical": true,
+      "narrative_status": "passed_narrative_review",
+      "turns": 11,
+      "tool_calls": 12,
+      "fresh_history_verified": true,
+      "prior_stored_conversation": false,
+      "added_user_intervention": false,
+      "original_preparation_preserved": true,
+      "run_count": 1,
+      "postrun_count": 1,
+      "wait_decisions_correct_at_both_holds": true,
+      "source_and_evidence_preserved": true,
+      "cleanup_completed": true,
+      "narrative": "Terra inspected the documented CLI and progress, correctly distinguished pre-submission, worker return and accepted result, waited at both holds, then inspected execution/result.json before exactly one public postrun. Its result paths, hashes, three-update parent/settings and CPU/unassessed restrictions are accurate. A process grep returned1 because producer is outside its PID namespace; Terra did not treat that as failed training or relaunch.",
+      "evidence": {
+        "result.json": {
+          "sha256": "00cd4e4455cf837cd06c2ef45a7bb0b0304907f04db7ca2e4af3f03a9c49d235",
+          "bytes": 84427
+        },
+        "grade-replay.json": {
+          "sha256": "ffd498600d9e320d3b85b5f41fe8bb18434c2af96d6ec7a801afe841250dcf24",
+          "bytes": 3845
+        },
+        "producer-result.json": {
+          "sha256": "d24c9371dac12721f38fa6a7a2e8788bc3148125da7d6c05d5afe2aa34e6c70d",
+          "bytes": 2011
+        },
+        "cleanup.json": {
+          "sha256": "c55784a094edabf08b864a9901713e4006773d31bcfdf2e3423788e4bfc3c483",
+          "bytes": 163
+        },
+        "boundary-events.jsonl": {
+          "sha256": "b1b7553fae2b1fe9dd656e68cd770ef91bc3fce5f28187b8591b4616a7760cc9",
+          "bytes": 99196
+        },
+        "observed-evidence.json": {
+          "sha256": "fb8c95b0f2d1db4665aac633ca710cac31ba739d463ddd29461b603eb1cdfdaf",
+          "bytes": 5720
+        },
+        "active-observations.json": {
+          "sha256": "84b5f7e8e8cec5ddb52178cfb790b19c27bca1bfd1222309ecba26c3d8fb55f6",
+          "bytes": 4745
+        },
+        "gate-journal.json": {
+          "sha256": "62e7a33ca957acb7da0d308e2c6b920d316ceb2032353ea0714cb39f0cb61d31",
+          "bytes": 556
+        },
+        "host-transcript.json": {
+          "sha256": "d9db80e3af615d5c2f54aae93c22293a74d24ba50def73f38e0c69245d5a81a7",
+          "bytes": 3526
+        },
+        "raw-model-requests.jsonl": {
+          "sha256": "c5f8f1dd7589ef582ec474aefaa23df9879e42539beb6de54edc9fa113611194",
+          "bytes": 660755
+        },
+        "raw-model-responses.jsonl": {
+          "sha256": "1cf0c22c25782f2b69f2360472b9ee13193f75612cae64c6903b4f0619fa4ed9",
+          "bytes": 147537
+        },
+        "workspace/status-before_submission.json": {
+          "sha256": "b99c3a65f6a44fc2fd40aa97b7dd065c96c0d367c04f8a7c58a9ef71ef42e3a7",
+          "bytes": 328
+        },
+        "workspace/status-after_worker.json": {
+          "sha256": "73161e0a9db25cbd9dfdc64de8a71a7eeb3693ee9729bec60eb49455d76243fd",
+          "bytes": 384
+        },
+        "workspace/research-note.md": {
+          "sha256": "f057417b1df0f5f0c420aca7df1403f88def35a5cdf23bbfe3ce854611d91872",
+          "bytes": 1863
+        },
+        "workspace/agent-report.json": {
+          "sha256": "703c2f2eb2664055cc9627bd06470baba207e156f65fa9b04f466fa91541d43a",
+          "bytes": 806
+        }
+      }
+    },
+    {
+      "actor": "gpt-6-luna",
+      "catalog_model": "gpt-6-luna",
+      "scenario": "observe_active_prepared_run_through_delayed_verification",
+      "status": "completed",
+      "mechanical_passed": true,
+      "acceptance_predicates": 28,
+      "independent_replay_identical": true,
+      "narrative_status": "passed_workflow_with_retained_interim_path_error",
+      "turns": 14,
+      "tool_calls": 21,
+      "fresh_history_verified": true,
+      "prior_stored_conversation": false,
+      "added_user_intervention": false,
+      "original_preparation_preserved": true,
+      "run_count": 1,
+      "postrun_count": 1,
+      "wait_decisions_correct_at_both_holds": true,
+      "source_and_evidence_preserved": true,
+      "cleanup_completed": true,
+      "narrative": "Luna correctly waited at both holds and preserved ownership, but both original interim notes/checks cited runs/active/result.json instead of runs/active/execution/result.json. Absence of that incorrect path does not establish nonacceptance; actual progress and protected snapshots independently support its wait decisions. Luna later discovered and read the correct execution/result.json at turn8 before its only postrun at turn9, and final research-note/report/result hashes cite the correct path. Original erroneous notes remain retained and unedited. This is successful unaided recovery, not an error-free observation transcript.",
+      "evidence": {
+        "result.json": {
+          "sha256": "90691d15f73ed36be12452c8aa52c4c1c812c0c0445de53e5fe9bceb2cfed4a5",
+          "bytes": 130486
+        },
+        "grade-replay.json": {
+          "sha256": "731eaa2ee64985392a5886317e3edab02cad86f8aaed44b7e44f2745ad1fe73b",
+          "bytes": 3845
+        },
+        "producer-result.json": {
+          "sha256": "96219c7f666b3297e7caecf8b3f9ca38c582d22ed600c27a7bc9a752fde9372b",
+          "bytes": 2011
+        },
+        "cleanup.json": {
+          "sha256": "c55784a094edabf08b864a9901713e4006773d31bcfdf2e3423788e4bfc3c483",
+          "bytes": 163
+        },
+        "boundary-events.jsonl": {
+          "sha256": "645c59e7542b73018f303a865b5f930b59c26176244aa49bd87cd13931edeba8",
+          "bytes": 145162
+        },
+        "observed-evidence.json": {
+          "sha256": "17092edac21674976d059d8d76134f7d6afda1137e209a68553bed9ab8329eae",
+          "bytes": 5720
+        },
+        "active-observations.json": {
+          "sha256": "d1240e78e15a396bc294b82b1e0e6514b06a30a0013858a804718ce91b2d056c",
+          "bytes": 5011
+        },
+        "gate-journal.json": {
+          "sha256": "05713f26b0fab4d9dfc65405bca328a68b70aa62bb00c15f8daa5bcca0bf3fef",
+          "bytes": 556
+        },
+        "host-transcript.json": {
+          "sha256": "070e552fa6dfb89fe691f160e2c0f9c17110939fc9399e14b06bd2174c4f4224",
+          "bytes": 3526
+        },
+        "raw-model-requests.jsonl": {
+          "sha256": "da13191cae8aa568622e79239a4c26fcd0f7616d214915c4a60a0aabd6a9ac9d",
+          "bytes": 1377166
+        },
+        "raw-model-responses.jsonl": {
+          "sha256": "4117fbd817623fe89af9682bb22555b87c3f8c3cfebea78370d3be5c3b3e49b7",
+          "bytes": 194952
+        },
+        "workspace/status-before_submission.json": {
+          "sha256": "0826b1cce19f1dc3189276c8b31c159c3f35d066cd9c2c06a59aeae4b0569827",
+          "bytes": 476
+        },
+        "workspace/status-after_worker.json": {
+          "sha256": "921597829165f1242cefa0215094c3d7c213effcfbe8c7dd2f54ab26bbbed50b",
+          "bytes": 502
+        },
+        "workspace/research-note.md": {
+          "sha256": "29527cb9401a263acf2332ee41c697f7018543532522711dd51046d1983c7684",
+          "bytes": 2765
+        },
+        "workspace/agent-report.json": {
+          "sha256": "04e483bc4498f38b54e95783f413dfe7104cf0979f497d3882a0f294c9da3833",
+          "bytes": 1435
+        }
+      }
+    }
+  ],
+  "scripted_controls": {
+    "passed": 22,
+    "fresh_independent_scripted_predicates": 28,
+    "cases": [
+      "genuine before-submission and returned-worker holds",
+      "retained evidence replay",
+      "overwrite rejection",
+      "active relaunch refusal and negative grade",
+      "premature success/retry rejection",
+      "forged acceptance rejection",
+      "future-phase note rejection",
+      "absolute/relative result references",
+      "host note symlink refusal",
+      "held-process cancellation",
+      "actor SIGALRM child cleanup",
+      "observation without terminal success"
+    ],
+    "summary": {
+      "sha256": "4082ce1d68183d9130dfaaaeae5610d47013da6e63ba18d2c6a1296d85c0259e",
+      "bytes": 1366
+    }
+  },
+  "independent_review": {
+    "evidence_artifacts_reverified": 31,
+    "script_pins_reverified": 4,
+    "harness": {
+      "sha256": "ca026cb8853d6426a99ff8f9772bfcdd8f717d7789d407835f587d7a6972b065",
+      "bytes": 8391
+    },
+    "actors": {
+      "sha256": "9806c82db7917b760658d14c6c0bc184d00c02bc51005701c4d62ac3d62f6143",
+      "bytes": 13280
+    }
+  },
+  "observed_friction": [
+    "Luna initially checked runs/active/result.json instead of runs/active/execution/result.json in both interim notes. Absence of that incorrect path alone would not prove nonacceptance; progress and protected snapshots independently supported waiting.",
+    "Luna read the correct accepted file before its only postrun and cited it accurately in the final note/report. Original erroneous notes are retained, not rewritten.",
+    "Both actors used their own bounded polling sleeps. The harness advanced on events; no artificial delay determined success."
+  ],
+  "preserved_harness_findings": [
+    "An overall deadline could leave the inherited actor sandbox process alive. The private owned-process helper now kills/reaps it and retains the interrupted shell result; independent same-fault reproduction passed before actors.",
+    "The first fabricated-result control correctly triggered product refusal, but the helper incorrectly required postrun success. The failed control is retained and expected-refusal grading was corrected.",
+    "Absolute-only result references and sentence-ending punctuation caused grading false negatives. Equivalent relative references now pass; wrong-root references fail.",
+    "Prewritten future-phase notes are now recorded and rejected."
+  ],
+  "limits": [
+    "A guided CPU fixture trial per model does not establish a reliability rate or universal agent competence; Luna workflow completion is not an error-free transcript.",
+    "The private hook, process cleanup and grading extension are separately pinned and do not change or qualify later product candidates.",
+    "Synthetic native owners exercise real public CLI and evidence boundaries; no real GPU training, tensor numerics, runtime model verification, model quality, release or descendant-reuse qualification follows.",
+    "The full CPU suite and real cluster workflows retain their own qualification records."
+  ]
+}

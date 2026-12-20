@@ -4,9 +4,34 @@ Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring 
 
 ## Current status
 
-The connected TensorWave trial has completed its [bounded seven-update FP32/2048 ordinary Prime-RL run](reviews/connected-sft-rl-ordinary-20261220.json) from the selected four-update Prelude SFT export through the public prepared-run CLI, passing independent review of its retained execution, token-flow, and cleanup records. Final checkpoint tensor and optimizer audit, final sampler readback, and evaluation remain pending; qualification is still unassessed, and **LUMI remains paused.**
+The connected TensorWave trial has completed the ordinary prepared-bundle path through the public CLI: from the retained Prelude SFT step-4 export through the bounded seven-update FP32/2048 Prime-RL run and [`./hub prime-rl postrun`](reviews/connected-sft-rl-postrun-20261220.json) (checkpoint/optimizer audit, fresh sampler readback, and 64-item BF16 evaluation), pinned to Hub `ef43820` and native Prime-RL `e17d962`.
 
-This milestone covers bounded ordinary workflow execution on TensorWave only, with outputs uncleared for release or descendant reuse. It sits alongside the separate completed [FP32 numerical smoke](reviews/connected-sft-rl-smoke-20261219.json) and [CPU parent-semantics preflight](reviews/sft-parent-semantics-20261219.json); full scope limits, open PT-13 status, retained helper corrections, and earlier smoke warnings are documented in the linked review ledgers.
+This is a bounded TensorWave workflow milestone only—not reproduction of the historical full scientific schedule, model-quality or BF16/64K RL qualification, or clearance for release or descendant reuse. Qualification remains unassessed (`runtime_model_verified: false` under the BF16 evaluation protocol), and **LUMI remains paused.** Prior milestones remain retained in history: the [ordinary Prime-RL run](reviews/connected-sft-rl-ordinary-20261220.json), [FP32 numerical smoke](reviews/connected-sft-rl-smoke-20261219.json), [CPU parent-semantics preflight](reviews/sft-parent-semantics-20261219.json), and earlier [TensorWave diagnostic runs](../qualification/prime_rl/tensorwave/README.md); full review details, open PT-13 status, and scope limits live in the linked ledgers.
+
+The [sandbox cleanup fix](reviews/sandbox-interruption-cleanup-20261220.json) now
+stops and reaps its owned process when a campaign deadline or operator interruption
+breaks a wait. Opus accepted the change. Candidate `9c53d5b` passes the
+[complete CPU suite](qualifications/9c53d5b.json): **4,878 tests**, with **100%
+coverage of 14,865 statements and 5,028 branches** across 83 modules. Independent
+review reconciled every test, all 1,188 tracked files and the raw coverage union.
+GPU execution remains pinned to `ef43820`.
+
+[Fresh Terra and Luna trials](reviews/prepared-cli-progress-actors-20261220.json)
+both waited through active verification, preserved the original run, and completed
+one postrun, passing 28 checks each and independent narrative review. Luna's
+interim wrong result path and unaided recovery remain recorded. These are guided
+CPU workflow observations on frozen `3e1b47c`, not general agent reliability.
+
+## Earlier milestones
+
+These entries preserve earlier results and the questions that were still open at each milestone.
+
+The ordinary [prepare → run → postrun workflow](PRIME_RL_POSTRUN.md) now
+requires Hub's accepted training record independently of native completion.
+Failed, unfinished or changed evidence cannot enter postrun. Allocation refusal
+before claiming a preparation leaves it reusable; the launch boundary checks
+remaining time again. [Opus accepted these local changes](reviews/prepared-run-integration-20261219.json),
+and Neon kept the human guide concise.
 
 The CLI now distinguishes controller verification, worker submission, returned
 results and final acceptance. Candidate `0f4b319` passes the [complete CPU
@@ -16,13 +41,6 @@ verified every test exactly once, all 1,186 tracked files and the six raw covera
 databases. The first run's missing sandbox `.venv` binding and its failed results
 remain retained; an environment-only correction preceded the successful fresh run.
 GPU execution remains pinned to `ef43820`.
-
-The ordinary [prepare → run → postrun workflow](PRIME_RL_POSTRUN.md) now
-requires Hub's accepted training record independently of native completion.
-Failed, unfinished or changed evidence cannot enter postrun. Allocation refusal
-before claiming a preparation leaves it reusable; the launch boundary checks
-remaining time again. [Opus accepted these local changes](reviews/prepared-run-integration-20261219.json),
-and Neon kept the human guide concise.
 
 Frozen candidate `ef43820` passes the [complete CPU qualification](qualifications/ef43820.json):
 **4,859 tests**, with **100% coverage of 14,850 statements and 5,026 branches**

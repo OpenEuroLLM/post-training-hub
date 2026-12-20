@@ -2,7 +2,7 @@
 
 Prepare a native Prime-RL recipe against a chosen local parent model, run training in an existing cluster allocation, and audit and evaluate the final export into a fresh evidence directory.
 
-> **Status:** For this prepared-bundle route, bounded FP32 GPU training (`run`) passed on TensorWave ([ordinary run ledger](reviews/connected-sft-rl-ordinary-20261220.json)), while GPU `postrun` (checkpoint audit, readback, and evaluation) remains pending; later source changes are CPU-tested only and qualification remains unassessed. Scope is fresh single-node, full-model `request_drain` runs with a finite `max_steps`; current GPU evidence does not qualify model quality, a release, BF16, 64K RL, or LUMI (paused). Prior TensorWave `postrun` evidence ([TensorWave status](../qualification/prime_rl/tensorwave/README.md)) covers only the older diagnostic layout—see [detailed status](PROGRESS.md) for pins and full status.
+> **Status:** Both bounded FP32 training (`run`) and `postrun` (audit, fresh sampler readback, and 64-item BF16 evaluation) have completed on TensorWave for this prepared-bundle route on the pinned GPU baseline ([ledger](reviews/connected-sft-rl-postrun-20261220.json)); later source changes remain CPU-tested only. Scope is fresh single-node, full-model FP32 `request_drain` runs with a finite `max_steps` (not BF16/64K RL or LUMI). Qualification remains unassessed; see [detailed status](PROGRESS.md) for pins, full limits, and earlier runs.
 
 ## What you need
 

@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "kind": "scoped_model_review",
+  "status": "accepted_no_must_fix_findings",
+  "candidate": "9c53d5bc3846c45e3c035f114a445e350820efb7",
+  "base": "f173c6dc97abe0ed6d4aaca228b74c6b4748ef8d",
+  "requested_model": "claude-opus-5-5",
+  "actual_model": "claude-opus-5-5",
+  "requested_effort": "high",
+  "finish_reason": "end_turn",
+  "fresh_conversation": true,
+  "tools_enabled": false,
+  "scope": "Owned sandbox process cleanup on external interruption; two-file diff only. Full CPU qualification remains a separate gate.",
+  "validation_reported": {
+    "new_regression_cases": 4,
+    "old_source_failures": 4,
+    "candidate_failures": 0,
+    "independent_focused_cases": 6,
+    "independent_real_timer_probe": "same exception; leader reaped; three observed descendants gone; unrelated sentinel alive",
+    "source_to_git_joins_verified": true
+  },
+  "must_fix_findings": [],
+  "optional_followups": [
+    "Bounded behavior for genuinely stuck reap or repeated/edge-timed interruptions.",
+    "Document descendant teardown relies on bubblewrap PID namespace and die-with-parent semantics.",
+    "Different setuid/bubblewrap hosts remain unqualified."
+  ],
+  "provenance_note": "Reviewer optional provenance question resolved with explicit old/candidate Git blob joins; no source or test change.",
+  "evidence_sha256": {
+    "packet.json": "a01eab54f652df27bffa9dc4ac6d645c5c8e48cca2a6a56a92e939536242ef43",
+    "request.json": "87e0b7a8a0f21e48912580587f965e690aa3d6ad4b3728051fe2cf103e2ea4fb",
+    "response.json": "0a6b16410cdfc2648aa0a6ac75c2f2cfaa3cdba7ee558ad51f5ea3364317f032",
+    "review.md": "d63e072424d95b5cb178e60f18b7023b14dc41e39da9bdf0e4129b80c07f00a4",
+    "receipt.json": "e30013fad68c7ebcc6c08d56bcf1214f02bbf800e99c0d69d2c86ab99132554f",
+    "provenance-joins.json": "2e4be4da524f9eba5112b39a1868f9f4d991e36ab36d14f63943b788e365a467"
+  },
+  "site_accessed": false,
+  "product_source_changed": false,
+  "full_cpu_status_when_reviewed": "running"
+}

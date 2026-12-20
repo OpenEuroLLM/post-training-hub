@@ -1,0 +1,234 @@
+{
+  "schema_version": 1,
+  "kind": "neon_connected_postrun_documentation_review",
+  "date_utc": "2026-12-20",
+  "status": "editorial_and_factual_review_approved_and_applied",
+  "source_commit": "f173c6dc97abe0ed6d4aaca228b74c6b4748ef8d",
+  "authorship": {
+    "requested_model": "gemini-4-neon",
+    "actual_model": "gemini-4-neon",
+    "requested_reasoning_effort": "high",
+    "effort_evidence": "Requested and accepted by API; provider-internal effort not independently verified.",
+    "finish_reason": "stop",
+    "editorial_pass": "Concise revision of the retained initial draft",
+    "disposition": "Use the three concise Neon replacements verbatim. Keep predecessor evidence in PROGRESS and linked ledgers.",
+    "technical_corrections": "RL-16, PT-13 and the historical heading were drafted by Codex and approved separately; they are not attributed to Neon."
+  },
+  "text_pin_encoding": "Exact UTF-8 old_text/new_text values, without normalization or an appended newline.",
+  "reviewed_replacements": [
+    {
+      "path": "README.md",
+      "author": "gemini-4-neon",
+      "old_text": {
+        "sha256": "8c4d46a2223ce8d95cda9dd3d8ef071c6dbeda3ce491e362e06f5f6d6ee293f9",
+        "bytes": 660
+      },
+      "new_text": {
+        "sha256": "1e74159e7bf8ae16f55f6648ad7a51f229734e607ba3418353ab61370e85b1db",
+        "bytes": 509
+      }
+    },
+    {
+      "path": "docs/PRIME_RL_POSTRUN.md",
+      "author": "gemini-4-neon",
+      "old_text": {
+        "sha256": "1d0fce6eb92b0d8093cfbae906e045de5a08ba7bedfff775344962f93b61367d",
+        "bytes": 727
+      },
+      "new_text": {
+        "sha256": "bf0c4d20bebfc824d2f9b7618ddad946626f53d80ada52dcdd0543617bea33df",
+        "bytes": 543
+      }
+    },
+    {
+      "path": "docs/PROGRESS.md",
+      "author": "gemini-4-neon",
+      "old_text": {
+        "sha256": "154480edb45d2d209d3d2580ee015fd6d6bf33ce975bffe28f5c95e9bfc943a0",
+        "bytes": 955
+      },
+      "new_text": {
+        "sha256": "0abda3ce129ccbec28684cc74638438d05372988e7e719dcfeed50a99abff5e0",
+        "bytes": 1204
+      }
+    },
+    {
+      "path": "docs/UPSTREAM_GAPS.md",
+      "author": "Codex",
+      "scope": "RL-16",
+      "old_text": {
+        "sha256": "630d110b74070d4def4bdb3551e4bbbcfc6bb146ce3cf4c7ec7dc9e0df3296ee",
+        "bytes": 149
+      },
+      "new_text": {
+        "sha256": "3a15bb8a967411797055adc78390a4f56e6c3f7ad747af105accc6be4d8ba04a",
+        "bytes": 428
+      }
+    },
+    {
+      "path": "docs/UPSTREAM_GAPS.md",
+      "author": "Codex",
+      "scope": "PT-13 stale connected-run sentence",
+      "old_text": {
+        "sha256": "ff349acf785b166c4b61363613cbb3e6b460ed60939db6deda8ce136956c009f",
+        "bytes": 52
+      },
+      "new_text": {
+        "sha256": "8988cbafa40d15fd5f293a1e1583a43edc3fc8a22f9ed3500441cbba718054aa",
+        "bytes": 142
+      }
+    },
+    {
+      "path": "docs/PROGRESS.md",
+      "author": "Codex",
+      "scope": "historical context heading",
+      "old_text": {
+        "sha256": "93d02086bdec0c66e8f573966bb120724db9fabdc18281124591ecbc4685c884",
+        "bytes": 77
+      },
+      "new_text": {
+        "sha256": "79baa3a8d806dc3a2a68efd86e3d3e146113d79b487d202d3000c7eed829843b",
+        "bytes": 198
+      }
+    },
+    {
+      "path": "docs/COLLABORATION.md",
+      "author": "gemini-4-neon",
+      "old_text": {
+        "sha256": "d62fc38b1f9cd0fe53147f30c54f0dae31718a80f1693419b7db188fd495d10c",
+        "bytes": 710
+      },
+      "new_text": {
+        "sha256": "c03851f3610449dfcc98092699a0793e87bbe6246bceced158946a984c37c3ae",
+        "bytes": 407
+      }
+    },
+    {
+      "path": "integrations/prime-rl/POSTRUN.md",
+      "author": "Codex",
+      "old_text": {
+        "sha256": "e95eea6a840e4ebcc2c099aefc752f0be1a9b713e8dfb23c886501d15985b8f0",
+        "bytes": 124
+      },
+      "new_text": {
+        "sha256": "3f9edcb869d39f4b189ce2a9e3dfb5de57aeda45537ebff16edb3f67587100a3",
+        "bytes": 406
+      }
+    },
+    {
+      "path": "docs/SPEC.md",
+      "author": "Codex",
+      "old_text": {
+        "sha256": "104149dca00acc1cdcf6efb612770f3919f31c76bd0ec8fc1babcefbd7f6b211",
+        "bytes": 75
+      },
+      "new_text": {
+        "sha256": "5ea912f182caa9fe75592fb78e1f34f2120f2edaf490d30020671a93bff6c2c8",
+        "bytes": 206
+      }
+    },
+    {
+      "path": "docs/TEST_MATRIX.md",
+      "author": "Codex",
+      "old_text": {
+        "sha256": "bfe83e12ead91c05b9b20ae66c03ff6256285a1d798c7a7df9772fcdeff4e134",
+        "bytes": 418
+      },
+      "new_text": {
+        "sha256": "451f9f23be96b54c1e1b22acaa2cb62c82b9b85d5ef08b256268601185b39d7d",
+        "bytes": 601
+      }
+    }
+  ],
+  "source_files": {
+    "README.md": {
+      "sha256": "063c60b53bf635d4f80cd737a4ff452545d53040cbca52f17bd941e7ef7c082e",
+      "bytes": 3738
+    },
+    "docs/PRIME_RL_POSTRUN.md": {
+      "sha256": "d2b7f3763170decde82de2c20f00b391436c8c9d1841888cd01eb83f74fbbf91",
+      "bytes": 5203
+    },
+    "docs/PROGRESS.md": {
+      "sha256": "bdb76618dc9486315b5886b61ebfdb31e9c8e9a9f41d260f25987ca58a731e0d",
+      "bytes": 89371
+    },
+    "docs/UPSTREAM_GAPS.md": {
+      "sha256": "a9db4519787c9ccc6e03b8252f8269b2e56d5b033014b75949ced6602b64b90c",
+      "bytes": 44937
+    }
+  },
+  "retained_evidence": {
+    "request": {
+      "sha256": "27ace1d2bb215b0f8349841bc72599a8955c231db22b595ddd25e6b6ac5b50f3",
+      "bytes": 22555
+    },
+    "raw_response": {
+      "sha256": "625419d99f5defad8e64dcb4c590b25c2b18fc36cc761e24f7a4f5e3b618d628",
+      "bytes": 12528
+    },
+    "response_content": {
+      "sha256": "c2c05dd02d770365dc14a2bc5b7290f9773bb1781ba18ce8e1464456843441ce",
+      "bytes": 6912
+    },
+    "model_receipt": {
+      "sha256": "71cfa3bbf2580a19fcc35710efdc5b9d9632c1c3bf0746d9a1326ff4695de90e",
+      "bytes": 1085
+    },
+    "accepted_editorial_replacements": {
+      "sha256": "aa392ed0dd742d69009a7f38210856792782d5a247040c74f56e87992884aeef",
+      "bytes": 6925
+    },
+    "technical_corrections": {
+      "sha256": "b440312bba2acbb9be47eb44f88f977e02f37bc6318fe6fc08ffab93ef6d8192",
+      "bytes": 2364
+    },
+    "initial_sanitized_receipt": {
+      "sha256": "3686a1d1ac70079e636257531d543b7f50aea7fdbb26e4c4761f43e39f317988",
+      "bytes": 5321
+    },
+    "additional_replacements": {
+      "sha256": "3ea2fa7d04dac1c6862be2eb850cc899ac297525afc79a3968523e78482936a6",
+      "bytes": 6910
+    }
+  },
+  "factual_review": {
+    "ledger": "connected-sft-rl-postrun-20261220.json",
+    "status": "passed_independent_retained_postrun_review",
+    "checks": 2322,
+    "retained_review": {
+      "sha256": "df0841cef866bca065a973f56799a4213ceb4ad916c75ce4a5219984b105cc69",
+      "bytes": 257733
+    }
+  },
+  "integration": {
+    "owner": "root",
+    "status": "applied_after_independent_postrun_and_cpu_review",
+    "implementation_candidate": "9c53d5bc3846c45e3c035f114a445e350820efb7",
+    "cpu_qualification": "../qualifications/9c53d5b.json",
+    "scope": "Approved replacements applied verbatim; the new CPU/actor progress paragraphs are separately authored by Codex."
+  },
+  "scope": "Documentation authorship and review. The linked postrun ledger retains the bounded workflow and unassessed qualification.",
+  "additional_editorial_review": {
+    "actual_model": "gemini-4-neon",
+    "requested_effort": "high",
+    "finish_reason": "stop",
+    "editorial_note": "Replaced the stale pending-GPU note and scattered status links with a concise summary pointing to PRIME_RL_POSTRUN.md while keeping qualification unassessed.",
+    "request": {
+      "sha256": "ed51aae63acbbf969a26c48f55ce525d2f43c02ac8cfb7f983bbec2b239c9091",
+      "bytes": 2628
+    },
+    "raw_response": {
+      "sha256": "e1193a35adc576e7ff96ab0727a72dbd901a7e05dc9700e96fa13e91db719d25",
+      "bytes": 9591
+    },
+    "response_content": {
+      "sha256": "6ab456d7a6d238dfc8f51e1df8c0de959558abbb723092b3c895844d00d7d91e",
+      "bytes": 1336
+    },
+    "receipt": {
+      "sha256": "3cbea719efeef1bfe0ddc0ca82db8b903448e285b42583e44fd0673ce04d12b6",
+      "bytes": 1078
+    }
+  }
+}

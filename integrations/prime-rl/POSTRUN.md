@@ -4,9 +4,11 @@ Start with the [Prime-RL workflow guide](../../docs/PRIME_RL_POSTRUN.md) for
 the everyday interface. The public CLI supports both executing fresh
 `--pin-parent` prepared bundles (`./hub prime-rl run`) and running postrun
 (`./hub prime-rl postrun`) against either a completed prepared bundle or a
-retained historical reference diagnostic attempt. The prepared-bundle route is
-CPU-tested; a real GPU trial for this route is still pending, and LUMI is paused
-for this work. Its runtime adapter has focused CPU coverage. Four fresh,
+retained historical reference diagnostic attempt. The prepared-bundle route now has [bounded connected TensorWave evidence](../../docs/reviews/connected-sft-rl-postrun-20261220.json):
+FP32/2048 training from the retained SFT export, checkpoint/optimizer audit,
+fresh FP32 sampler readback, and 64-item BF16 development evaluation through
+the public CLI. Qualification remains unassessed; BF16/64K RL and LUMI RL
+remain unqualified, and LUMI work is paused. Its runtime adapter has focused CPU coverage. Four fresh,
 simulated CLI workflow trials of the older diagnostic route passed independent
 review. Against that
 diagnostic layout, an [earlier compute-node
