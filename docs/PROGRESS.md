@@ -169,6 +169,13 @@ this snapshot is not a live scheduler observation.
   query1 returns NaNs in both layouts. The reporting-only retry preserves the
   incomplete first attempt and all overlapping raw outputs. No serving backend
   or failure cause is qualified by this screen.
+  The [KV-cache split follow-up](../qualification/prime_rl/lumi/bf16-paged-kvcache-20261220.json)
+  preserves a zero-call runtime failure and completes the corrected 20-call
+  collection. Splits 1/18 remain NaN; split36 is finite but differs from the
+  reference and between repeats. Final LSE is finite throughout, yet split18/36
+  LSE also varies between repeats. This confirms a native-route qualification
+  failure ([ENV-07](UPSTREAM_GAPS.md)); upstream root cause remains unproved and
+  split36 is not an accepted workaround.
 
 - **LUMI FP32 trainer/sampler parity (`e17d962`):** independent archive,
   collector/checker and raw score-array review passes fixed A, reloaded SFT B and

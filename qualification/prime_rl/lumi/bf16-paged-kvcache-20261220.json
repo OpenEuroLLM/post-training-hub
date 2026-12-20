@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_paged_kvcache_split_diagnostic",
+  "date": "2026-12-20",
+  "site": "lumi",
+  "status": "complete_numerical_qualification_failure",
+  "actual_gpu_execution": true,
+  "simulation": false,
+  "qualification": false,
+  "serving_qualified": false,
+  "full_model_parity_qualified": false,
+  "release_eligible": false,
+  "production_defaults_changed": false,
+  "scope": "Confirmed qualification failure of the pinned native FA2 KV-cache route on retained BF16 query-one operands. Upstream root cause remains unproved; no split36 workaround or serving adoption is supported.",
+  "source": {
+    "native_revision": "97bd89370e59327100dc4534ce42ffcf38853712",
+    "native_archive_sha256": "6ae713af6cc16d90b794068c8274bb372833fe18ca5cd204b0bbc5335b594db7",
+    "controller_version": 2,
+    "controller_archive_sha256": "1d5af9b6127831b4af462c7bc8d9ed2b36961bf2bde1ccc1c4ae79aa3b3a6c77",
+    "controller_manifest_sha256": "412e700fe2d89967d72bda08bfbeedff715477f9c5603e3d44e79556882b9b88",
+    "compiled_provider_sha256": "b6a1d1f2c70e160bf344c4991096a29b6f24c29ab5aebb2a22a810751728a17e",
+    "interface_sha256": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13",
+    "prior_operator_and_runtime_ledger": "bf16-paged-attention-operator-20261220.json"
+  },
+  "inputs": {
+    "query_shape": [1, 32, 128],
+    "active_kv_tokens": 1123,
+    "kv_heads": 8,
+    "page_size": 256,
+    "layouts": ["HND", "NHD"],
+    "unused_nan_elements_per_cache": 845824,
+    "active_operand_cache_and_table_fingerprints_match_history": true,
+    "manifest_sha256": "5e40e0c7adaa75d8083c26b3b30a659f672e6e5b3feefc9f63fd6a7e67bfdc88",
+    "tensor_sha256": "bd57c30525828bbaaf21e85307c837f9bf7e4d8c8dbf89ae4be12c413dcb539a",
+    "retained_evidence_archive_sha256": "8511ee020c175707f7c92d83a15c02d24052aaa8214ea7429303c7024dc6a8d9"
+  },
+  "first_attempt": {
+    "step": "24645207.1",
+    "status": "environment_preflight_failure",
+    "exit_code": 1,
+    "operator_calls": 0,
+    "raw_outputs": 0,
+    "execution_receipt_present": false,
+    "child_runtime_fields_and_pid": "unknown",
+    "failure": "Child runtime differs from the historical corrected-provider screen.",
+    "correction": "Additive controller v2 preserves inherited wrapper dependency paths after the explicit native/config/corrected-provider prefixes. Parent/child path asymmetry was confirmed; the exact failed child runtime fields were not recorded.",
+    "archive_sha256": "2f1b22da5136aff4030ba673a1bc6ca561135e409a28f60273b30572fd6c0f50",
+    "independent_review_sha256": "572c8ca45a8f61892b659f7ef84769acacbeb680e33872933606238f68fc4b3f",
+    "preserved": true
+  },
+  "corrected_attempt": {
+    "step": "24645207.2",
+    "scheduler_state": "COMPLETED",
+    "native_and_outer_exit_codes": 0,
+    "collection_complete": true,
+    "numerical_qualification_passed": false,
+    "operator_calls": 20,
+    "output_tensors": 20,
+    "final_lse_tensors": 12,
+    "repeats_per_arm_and_layout": 2,
+    "owned_processes_stopped": true,
+    "cleanup_error": null,
+    "final_drain_error": null,
+    "child_supervisor_ownership_ids_match": true,
+    "child_scheduler_matches_launch_and_accounting": true,
+    "child_pid_independently_corroborated": false
+  },
+  "results": {
+    "varlen_controls": "Gathered-varlen and paged-varlen are finite, byte-exact to each other, repeatable and identical across layouts.",
+    "split1_and_split18": "Each of eight outputs contains 4096 NaNs. Repeated NaN bytes agree; numerical equality is not claimed.",
+    "split36": "All four outputs are finite but differ from their references, repeats and corresponding other-layout outputs.",
+    "all_12_final_lse_tensors_finite": true,
+    "split1_lse_repeats_and_layouts_byte_exact": true,
+    "all_12_historical_output_comparisons_byte_exact": true,
+    "split36_reference_comparisons": [
+      {"layout": "HND", "repeat": 0, "different_elements": 4030, "max_abs": 0.02392578125},
+      {"layout": "HND", "repeat": 1, "different_elements": 4022, "max_abs": 0.033935546875},
+      {"layout": "NHD", "repeat": 0, "different_elements": 4066, "max_abs": 0.033935546875},
+      {"layout": "NHD", "repeat": 1, "different_elements": 3987, "max_abs": 0.0343017578125}
+    ],
+    "split36_output_repeat_comparisons": [
+      {"layout": "HND", "elements": 4096, "different_elements": 3176, "max_abs": 0.0323486328125},
+      {"layout": "NHD", "elements": 4096, "different_elements": 3415, "max_abs": 0.0323486328125}
+    ],
+    "lse_repeat_comparisons": [
+      {"arm": "split18", "layout": "HND", "elements": 32, "different_elements": 23, "max_abs": 11.691536903381348},
+      {"arm": "split18", "layout": "NHD", "elements": 32, "different_elements": 28, "max_abs": 9.719107627868652},
+      {"arm": "split36", "layout": "HND", "elements": 32, "different_elements": 28, "max_abs": 6.572195053100586},
+      {"arm": "split36", "layout": "NHD", "elements": 32, "different_elements": 24, "max_abs": 6.214820861816406}
+    ]
+  },
+  "validation": {
+    "safe_regular_archive_members": 698,
+    "manifest_files_verified": 697,
+    "controller_guards_reconstructed": 664,
+    "local_packet_bytes_verified": 660,
+    "external_runtime_files_not_available_in_collection": 4,
+    "reported_comparisons_independently_recomputed": 36,
+    "additional_cross_layout_and_split_comparisons": 28,
+    "independent_decoder": "NumPy decoding of BF16 and FP32 safetensors bytes",
+    "parent_and_child_runtime_receipts_match_history": true,
+    "full_offline_inspector_pass": false,
+    "offline_inspector_boundary": "All preceding record, execution and numerical checks reached the final external-file guard; site runtime bytes were unavailable locally. Separate packet verification and raw recalculation passed."
+  },
+  "evidence": {
+    "archive_sha256": "e30d42c0d04441e4f0f12e46449c32bd57b9f4d87d23c11cfa41121c9df12f0a",
+    "archive_bytes": 20600115,
+    "supervisor_sha256": "522c4454b8b9781c37fd27846a22ffcf76afe7054554c3002838220b071a1209",
+    "execution_sha256": "320512b29f692afee15ba95b22ef8db600b3cf48f85865a10d049b11aded4fc6",
+    "independent_final_review_sha256": "6691c9609b39c297e0d7984266f550842c6f7f3a48a41c72f69d968d9da2b63b",
+    "raw_numerical_review_sha256": "c54a6133a1d6128a43330bcb4e2db5c979c730c38134265e93e47c9c2ffeee07"
+  },
+  "limitations": [
+    "Requested split counts and compiled-entry arguments are observed; selected HIP kernels and partial split workspaces are not. Page-entry behavior is a source hypothesis, not a proved failure mechanism.",
+    "Finite final LSE does not establish correct or repeatable output. Split36 is not an accepted workaround.",
+    "External runtime, image, wrapper and overlay bytes were not copied into the collection; their site checks remain retained attestations. The recorded child PID lacks a separate process snapshot.",
+    "The allocation was still running in captured accounting; this ledger establishes step completion, not allocation release.",
+    "Exact comparisons are diagnostic observations, not relaxed model tolerances. BF16 compute, FP32 LM head, optimizer/reduction dtypes, corrected provider and production defaults remain unchanged."
+  ],
+  "owner": "FlashAttention/CK and Prime-RL runtime owners; native tools own diagnosis and repair.",
+  "next_action": "Localize the output and LSE repeat failures on unchanged operands and identify actual kernel/workspace behavior before a native repair. Require controlled operator regression and separate full-model, reload and rollout qualification before adoption."
+}
