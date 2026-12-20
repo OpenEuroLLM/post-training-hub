@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "kind": "cpu_qualification",
+  "candidate": "1bfb1685c60884cb85002876e42b3b9ee09bf2ff",
+  "status": "passed",
+  "tests": 5228,
+  "warnings": 6,
+  "elapsed_seconds": 4377.94,
+  "command": "uv run python -m pytest tests qualification/gpu/tests --cov=prelude_hub --cov-report=term-missing --cov-report=json:RETAINED_COVERAGE_JSON --cov-fail-under=100",
+  "process_exit_code": 0,
+  "process_exit_source": "Execution-owner tool session 19244; retained log independently confirms pytest success but does not embed process exit.",
+  "coverage": {
+    "covered_lines": 15203,
+    "num_statements": 15203,
+    "percent_covered": 100.0,
+    "percent_covered_display": "100",
+    "missing_lines": 0,
+    "excluded_lines": 11,
+    "percent_statements_covered": 100.0,
+    "percent_statements_covered_display": "100",
+    "num_branches": 5106,
+    "num_partial_branches": 0,
+    "covered_branches": 5106,
+    "missing_branches": 0,
+    "percent_branches_covered": 100.0,
+    "percent_branches_covered_display": "100"
+  },
+  "covered_files": 84,
+  "retained_log": {
+    "sha256": "9927d57e410830e769915f89f3ccb885079aa057f957350404443aed8d4b5bb9",
+    "bytes": 24836
+  },
+  "coverage_json": {
+    "sha256": "422f571f1559c96ca4bb4d5d9c55dedda5147b19ab75f18b3bc8d4a518be0c28",
+    "bytes": 1058473
+  },
+  "raw_coverage": {
+    "sha256": "ff538b9674c54bf9beb0167ba5205756a92df522dddcd3fa596d3f5aaea8a287",
+    "bytes": 1150976
+  },
+  "independent_audit": {
+    "sha256": "51e05f92a6ffa671777417f27872d86dac517b158db0f01a94c9917e4e755046",
+    "bytes": 3884
+  },
+  "audit_program": {
+    "sha256": "e22de7a849c95a570aa0b2acf75aacf248ef9c750086daf7f879d45f8e48e7fd",
+    "bytes": 5855
+  },
+  "source_inventory": {
+    "sha256": "213a5f2e07419d6baa9d4dfff388932442421da5d940ff178caede711b395ca1",
+    "bytes": 13831
+  },
+  "source_scope": "Covered source, tests, project configuration and lockfile match 1bfb168 and e11e6bf. The subsequent 8cd3f61 changes only the separately tested parity collector.",
+  "separate_collector_validation": {
+    "commit": "8cd3f61872fb8195b1a9537167f1ac6d286eeeb6",
+    "tests": 182,
+    "merged_tree_pass": true,
+    "numerical_checker_changed": false
+  },
+  "limits": [
+    "Offline CPU tests do not establish GPU, numerical, model-quality, release or general agent qualification.",
+    "Independent audit regenerated every coverage file record and total without rerunning the suite.",
+    "Eleven excluded lines are coverage.py default ellipsis-body handling: five Protocol stubs and six blank lines; no project coverage exclusions.",
+    "No per-test JUnit or hermetic environment snapshot was retained for this single-process run."
+  ]
+}

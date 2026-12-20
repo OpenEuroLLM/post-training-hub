@@ -113,12 +113,14 @@ owner, distinguishes integration bugs from capability and numerical gaps, and
 links the 44-patch/one-workaround retirement inventory. No upstream submissions
 are implied.
 
-- **Hub CPU baseline (`53658e7`, CPU-only):** Passes **5,024 tests** at 100%
-  statement and branch coverage, independently audited
-  ([qualification](qualifications/53658e7.json), superseding
-  [`aad4881`](qualifications/aad4881.json)). Removes one redundant `postrun`
-  planning read (no measured wall-time gain) and writes `failure.json` after
-  reserved failures; **not run on GPU**. Public-CLI CPU checks run real tiny
+- **Hub CPU baseline (`1bfb168`, CPU-only):** Passes **5,228 tests** at 100%
+  statement and branch coverage: 15,203 statements and 5,106 branches, with the
+  retained coverage database independently audited
+  ([qualification](qualifications/1bfb168.json), superseding
+  [`53658e7`](qualifications/53658e7.json)). Covered source is unchanged through
+  `e11e6bf`. The subsequent shared-FA2 collector extension has a separate
+  182-test pass; it preserves raw journal chains and the numerical checker.
+  CPU coverage does not qualify GPU execution. Public-CLI CPU checks run real tiny
   BF16 Qwen3 inference with simulated training, audit, and sampler stages
   (`simulation: true`, `runtime_model_verified: false`;
   [ledger](reviews/hub-evaluator-runtime-20261220.json)). Two guided synthetic
