@@ -71,6 +71,7 @@ def _invoke(argv, cwd, log, *, allowed=(0,)):
             "HF_HUB_OFFLINE": "1", "HF_DATASETS_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"},
             stdout=stream, stderr=subprocess.STDOUT, check=False)
     _need(result.returncode in allowed, "Native command failed; inspect retained command and log.", log)
+    return result.returncode
 
 
 def _source(checkout, revision, members, output, patches):
@@ -323,10 +324,13 @@ def collect_megatron(handoff, output, *, execution_receipt):
         "scheduler": process.get("scheduler"), "simulation": process.get("simulation")}
     _write(output / "execution.json", canonical_json(receipt))
     worker = handoff / "producer/workflows/components/workers/prelude_sft_collect.py"
-    _invoke([manifest["native_python"], str(worker), "--prepared", str(native),
+    code = _invoke([manifest["native_python"], str(worker), "--prepared", str(native),
         "--execution-receipt", str(output / "execution.json"), "--bridge", str(handoff / "bridge"),
         "--reference", manifest["local_paths"]["model_path"], "--output", str(output / "native")],
         output, output / "collect.log", allowed=(0, 1))
+    _need((output / "native/report.json").is_file(),
+          f"Native collection exited with code {code} without a report; inspect retained command and log.",
+          output / "collect.log")
     native_report = load_mapping(output / "native/report.json")
     _need(native_report.get("preparation_id") == manifest["native_preparation_id"]
           and native_report.get("collection_id") == digest({k: v for k, v in native_report.items() if k != "collection_id"})[7:]

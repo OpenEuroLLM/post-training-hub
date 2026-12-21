@@ -83,12 +83,15 @@ def megatron(standalone, tmp_path, monkeypatch):
             write(target / "preparation.json", {**body, "preparation_id": "wrong" if state["bad_preparation"] else digest(body)[7:]})
         else:
             assert kwargs == {"allowed": (0, 1)}
+            if state.get("missing_report"):
+                return state["collection_exit"]
             receipt = json.loads((cwd / "execution.json").read_text())
             target = Path(argv[argv.index("--output") + 1])
             target.mkdir()
             body = {"preparation_id": receipt["preparation_id"], "status": state["status"],
                 "execution": {"receipt": receipt}, "simulation": state["native_simulation"]}
             write(target / "report.json", {**body, "collection_id": "wrong" if state["bad_collection"] else digest(body)[7:]})
+            return int(state["status"] == "failed")
     monkeypatch.setattr(mg, "_source", source)
     monkeypatch.setattr(mg, "_invoke", invoke)
     return path, binding, output, state
@@ -266,12 +269,37 @@ def test_tools_transport_preserves_all_other_fields(tmp_path):
 
 
 def test_native_invocation_retains_command_log_and_exit_failures(tmp_path):
-    good, failed = tmp_path / "good.log", tmp_path / "failed.log"
-    mg._invoke([sys.executable, "-c", "print('native output')"], tmp_path, good)
+    good, failed, collected = tmp_path / "good.log", tmp_path / "failed.log", tmp_path / "collected.log"
+    assert mg._invoke([sys.executable, "-c", "print('native output')"], tmp_path, good) == 0
     assert good.read_text() == "native output\n"
     assert json.loads(Path(str(good) + ".command.json").read_text())["cwd"] == str(tmp_path)
     with pytest.raises(HubError, match="retained command and log"):
         mg._invoke([sys.executable, "-c", "raise SystemExit(2)"], tmp_path, failed)
+    assert mg._invoke([sys.executable, "-c", "print('native failure'); raise SystemExit(1)"],
+                      tmp_path, collected, allowed=(0, 1)) == 1
+    assert collected.read_text() == "native failure\n"
+    assert json.loads(Path(str(collected) + ".command.json").read_text())["argv"][-1].endswith("SystemExit(1)")
+
+
+@pytest.mark.parametrize("code", [0, 1])
+def test_native_collection_without_report_points_to_retained_log(megatron, tmp_path, capsys, code):
+    from prelude_hub.cli import main
+
+    _, _, output, state = megatron
+    prepare(megatron)
+    state.update(missing_report=True, collection_exit=code)
+    target = tmp_path / "collected"
+    incoming = receipt(output, tmp_path / "process.json")
+    assert main(["sft", "collect", str(output), "--output", str(target),
+                 "--execution-receipt", str(incoming), "--json"]) == 2
+    error = json.loads(capsys.readouterr().out)["error"]
+    assert error["code"] == "SFT_MEGATRON"
+    assert f"exited with code {code} without a report" in error["message"]
+    assert "retained command and log" in error["message"]
+    assert error["location"] == str(target / "collect.log")
+    assert (target / "collect.log").read_text() == "synthetic native boundary"
+    assert (target / "execution.json").exists() and (target / "handoff/manifest.json").exists()
+    assert not (target / "report.json").exists()
 
 
 def test_native_subprocess_removes_only_hub_transport_path_in_site_order(tmp_path, monkeypatch):

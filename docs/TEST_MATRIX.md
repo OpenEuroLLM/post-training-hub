@@ -182,6 +182,8 @@ construction failures do not leak file descriptors.
 ## Megatron SFT adapter (explicit unqualified exploration)
 
 `tests/test_sft_megatron.py` exercises common canonical example retention,
+public collection errors that identify the native exit code and retained log when
+the collector produces no report, preservation of structured native failures,
 tools transport without key reordering, every-row token/mask/boundary comparison,
 pinned native source/patch preparation, producer identity and failed-output
 retention, explicit original process/terminal receipt translation, collection
