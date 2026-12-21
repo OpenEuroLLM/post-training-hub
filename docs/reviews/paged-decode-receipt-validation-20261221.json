@@ -1,0 +1,101 @@
+{
+  "utc": "2026-12-21T19:24:40.449406+00:00",
+  "status": "ACCEPT_ADDITIVE_EXPLICIT_PAGED_SPLIT1_RECEIPT_VALIDATION",
+  "findings": [],
+  "source_revision": "bc6b8bfba4c288814f6b4e1a54d01db2dd12f4f6",
+  "base": "a74137ecda7235e3140abf1f65f2f629a86362cb",
+  "clean": true,
+  "changed_files": {
+    "docs/TEST_MATRIX.md": {
+      "sha256": "ddd815f93722ab60d4adb565b90b24c39ac7c91cdff0e3c6d8a2f00a67e9a418",
+      "bytes": 31586
+    },
+    "qualification/prime_rl/parity/REPLICATED_CAPTURE.md": {
+      "sha256": "8a82469156ad1ef86ad58c5f47d32a754aad166b407fa537ede012cbe1ad1fff",
+      "bytes": 4957
+    },
+    "qualification/prime_rl/parity/shared_fa2.py": {
+      "sha256": "3621a076d547d77c6667be4cb8f241e056c1961ec0ef0732677713c1e3d7620c",
+      "bytes": 13654
+    },
+    "qualification/prime_rl/parity/test_shared_fa2.py": {
+      "sha256": "5e26858355fe2ca1216e6007a3732e921a08fcf638af7b69428e1bec74051ad8",
+      "bytes": 27878
+    }
+  },
+  "unchanged_scoring_collection_and_replication_files": [
+    "check.py",
+    "collect.py",
+    "replicated.py",
+    "replicated_receipts.py",
+    "blas_controls.py"
+  ],
+  "scope": "Receipt/schema validation only for the previously source-reviewed native 47ed646 paged_split1 diagnostic. No native arithmetic, provider, numerical threshold or public route default change.",
+  "reviewed_contracts": [
+    "Absent or explicit gathered selection retains gathered counters and rejects unrequested paged fields.",
+    "Explicit paged selection requires integer page256 and positive context<=2048 in the plan and matching observed native worker controls.",
+    "Compiled provider/interface hashes, exact KV-cache source identity, native cache writer and no append/split1 contract are checked.",
+    "Q32/KV8/head128 BF16 HND/NHD cache geometry covers exactly the layers with observed tokens; geometry stays stable inside and between requests for one loaded wrapper.",
+    "Every layer has one dense prefill/fixed call, zero gathered varlen calls, exactly generated_tokens-1 paged rollout calls and the exact token count.",
+    "Load/phase/generation and raw forward journal joins, physical reload continuity and independent replica gates remain intact.",
+    "Missing, mixed, malformed and contradictory route/provider/geometry/counter observations fail; raw scores/journals and numerical limits remain unchanged."
+  ],
+  "independent_tests": {
+    "passed": 294,
+    "duration_seconds": 14.17,
+    "warnings": "14 retained Torch jit.script_method deprecation warnings",
+    "coverage": {
+      "statements": 134,
+      "branches": 28,
+      "percent": 100
+    },
+    "junit": {
+      "sha256": "e255c582cf51dbbde7418035ecfa5e3702dbda888bfe3142435db862eb13b44a",
+      "bytes": 44563
+    },
+    "coverage_xml": {
+      "sha256": "63a4ac51fa88b0ac07f683af2c3c5a95e3d936f6e73cbb98dd78971989664b7a",
+      "bytes": 6265
+    },
+    "stdout": {
+      "sha256": "7bffc079f302b85016c859e30970e6070fa5ee1db65f837b0495bf085d150838",
+      "bytes": 1734
+    },
+    "stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "execution": "Clean non-secret env; uv run --no-project --offline with pinned CPU interpreter and ephemeral already-cached dependencies; exact PRIME_CHECKOUT supplied."
+  },
+  "actual_gathered_regression": {
+    "journals": 27,
+    "source_step": "24638853.46",
+    "raw_bytes_unchanged": true,
+    "scope": "Replayed shared-FA2 receipt checks only, not full source/evidence/metric audit or model execution.",
+    "model_geometry": {
+      "num_attention_heads": 32,
+      "num_key_value_heads": 8,
+      "head_dim": 128
+    },
+    "receipt": {
+      "sha256": "54d51651c81015d7b2800e6fc991cf3764977b30a96eb88373ce50c7aeb7e393",
+      "bytes": 4765
+    },
+    "initial_local_invocation": "Failed before validation because PRIME source was absent from PYTHONPATH; corrected exact source paths, then all 27 passed. No source changes."
+  },
+  "limits": [
+    "No actual paged full-model/native-cache-writer run has been accepted by this review.",
+    "Preparation-helper and adapter source identities are structurally checked; exact native archive identity remains a separate required root input/source guard.",
+    "Operator packet, actual runtime admission, model outputs, resource cleanup and final7 gates remain root-owned.",
+    "No numerical, efficient-serving, performance or release qualification follows from CPU receipt checks."
+  ],
+  "site_actions": false,
+  "qualification": false,
+  "schema_version": 1,
+  "kind": "additive_paged_decode_receipt_validation",
+  "integrated_commit": "52a755d",
+  "independent_review": {
+    "sha256": "dda6caf34ac646534afe331156541c6db31d8f165fc1e95808706f1ab9c911e7",
+    "bytes": 4513
+  }
+}
