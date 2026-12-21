@@ -81,11 +81,15 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
-- **Full Hub CPU qualification (21 December, `42a8210`):** all 5,435 tests
-  pass, with 100% statement and branch coverage of the `prelude_hub` package;
-  Ruff also passes. The [retained results](reviews/hub-cpu-qualification-20261221.json)
-  identify the exact source trees and test artifacts. Source is unchanged through
-  `3a688d1`. These CPU results do not qualify GPU execution or native frameworks.
+- **Full Hub CPU qualification (21 December, `0870e4b` / integrated `e3de15e`):**
+  all 5,446 tests pass in 4,320.08 seconds, with five retained warnings and 100%
+  coverage of 15,607 statements and 5,200 branches. Ruff passed in the original
+  command chain. The [source-bound results](reviews/hub-cpu-qualification-20261221.json)
+  authenticate the log, coverage XML and database. The later `ac82062` native
+  startup integration has 285 focused integration checks plus its separately
+  pinned 224 native and 195 adapter checks; this full-suite result does not cover
+  that later reconstruction patch/digest. CPU checks do not qualify GPU execution
+  or native framework numerics.
 
 - **Native stack validation tooling (21 December):** [Megatron import preflight](reviews/native-sft-import-preflight-20261221.json)
   now checks trainer/exporter imports and records Bridge, overlays and selected

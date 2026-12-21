@@ -2,63 +2,135 @@
   "schema_version": 1,
   "kind": "hub_cpu_qualification",
   "date": "2026-12-21",
-  "tested_commit": "42a821068a6c852730f0863edcc3548f920651bb",
+  "tested_commit": "0870e4b6695d1d12b8272c69e17ab573b1982820",
+  "equivalent_integrated_commit": "e3de15e150c02f6c82cc4c18f20b6751c2bda6c6",
   "source_trees": {
-    "src": "64be41de55b8586dba73d22c9e1a788989d76bc0",
-    "tests": "2a644d915aab7210be11e1a853ae0e56a5a2fbf0",
-    "scripts": "ba7d9787ba8584e76d1095937fde3d57de66bbf9"
+    "src": "57dac7c2fb1e26bde3d7b6aa5d136d585fd7ab47",
+    "tests": "6c7d9fd86f511a9eb56d9b645eabb7a338e5ab8f",
+    "scripts": "ba7d9787ba8584e76d1095937fde3d57de66bbf9",
+    "pyproject.toml": "b243fe1486e582577076f04291193ac4c706acaf",
+    "uv.lock": "7ab6b170f512a0c970ecd6b551fe3e81b8d449d1"
   },
   "status": "passed",
   "pytest": {
-    "tests": 5435,
+    "tests": 5446,
     "failures": 0,
     "errors": 0,
-    "skipped": 0
+    "skipped": 0,
+    "warnings": 5,
+    "duration_seconds": 4320.08,
+    "process_exit_code": 0,
+    "exit_observation": "Root observed the original command session complete with exit 0."
+  },
+  "runtime_observed_in_stdout": {
+    "python": "3.12.3",
+    "pytest": "9.2.0",
+    "pluggy": "1.7.0",
+    "pytest_cov": "7.1.0",
+    "hypothesis": "6.177.0"
   },
   "coverage": {
-    "lines-valid": "15602",
-    "lines-covered": "15602",
+    "lines-valid": "15607",
+    "lines-covered": "15607",
     "branches-valid": "5200",
     "branches-covered": "5200",
     "line-rate": "1",
     "branch-rate": "1"
   },
-  "ruff": "passed",
+  "coverage_verification": {
+    "version": "7.18.0",
+    "files": 87,
+    "retained_database_reanalysis_matches_xml": true,
+    "missing_lines": 0,
+    "missing_branches": 0,
+    "excluded_lines": 11,
+    "exclusion_scope": "Existing Protocol method declarations under the unchanged coverage configuration; this update adds no exclusions.",
+    "xml_generated_at": "2026-12-21T18:25:20.960000+00:00"
+  },
+  "ruff": {
+    "status": "passed",
+    "evidence_scope": "Root observed the original shell chain complete with exit 0. Ruff precedes pytest through &&; no separate Ruff stdout artifact was retained."
+  },
+  "original_command_chain": [
+    [
+      "uv",
+      "sync",
+      "--locked",
+      "--group",
+      "dev"
+    ],
+    [
+      "uv",
+      "run",
+      "ruff",
+      "check",
+      "src",
+      "tests",
+      "scripts"
+    ],
+    [
+      "uv",
+      "run",
+      "pytest",
+      "--cov=prelude_hub",
+      "--cov-report=term-missing",
+      "--cov-report=xml",
+      "--cov-fail-under=100"
+    ]
+  ],
+  "command_execution": "Commands joined by && in the tested checkout; pytest stdout/stderr retained in full-cpu-root.stdout.",
   "evidence": {
-    "checks.json": {
-      "sha256": "4575341fcddc8c70739af67dc090976bd40674311b839668880107787ec8640c",
-      "bytes": 830
-    },
-    "tests.xml": {
-      "sha256": "5cdb483cb8943bddf52fe9624eef4431c7a8da25e885b81d2849a220bebe8a22",
-      "bytes": 768912
+    "full-cpu-root.stdout": {
+      "sha256": "77f520b77c2f763f9655656414131605d0122ea67794c014cf018181bf918d23",
+      "bytes": 25186
     },
     "coverage.xml": {
-      "sha256": "c3632b251962f4a4f3c74dd36038c9a8fee9d02f63431a63a987c063a7adcb0a",
-      "bytes": 693256
+      "sha256": "eaa2a5edfabe297e95693bfb9347b3d82a7f430bdcc1f1b798a40856cff33b99",
+      "bytes": 693437
     },
-    "1.stdout": {
-      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
-      "bytes": 19
+    ".coverage": {
+      "sha256": "c6fe84282711ea4b384ee6d6e0d4e6d43ec3b7be4ffe718e9790db47581d10ff",
+      "bytes": 1179648
     },
-    "1.stderr": {
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "bytes": 0
-    },
-    "2.stdout": {
-      "sha256": "51759b816f9ea7b700cfb5c760c44f6fee5c02f2740adc90e259848ccb324741",
-      "bytes": 25603
-    },
-    "2.stderr": {
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "bytes": 0
+    "coverage-derived.json": {
+      "sha256": "d720544763c8b9fc0c0c6f125032970d1d39761e9ccc44b5817001eb9629596c",
+      "bytes": 1086888
     }
   },
-  "started_at": "2026-12-21T10:05:57.262085+00:00",
-  "ended_at": "2026-12-21T11:18:04.239153+00:00",
+  "later_startup_integration": {
+    "commit": "ac82062c69d5be6a9ea49fa9aad16eb3b9db4f66",
+    "source_tree": "f18558583031263ba0965676d6ca2a9101e34992",
+    "full_suite_executed_on_this_source": false,
+    "source_delta": [
+      "src/prelude_hub/integration_patches/megatron-prelude-handoff.patch",
+      "src/prelude_hub/sft_megatron.py: reconstruction digest only"
+    ],
+    "focused_integration": {
+      "tests": 285,
+      "duration_seconds": 42.23,
+      "stdout": {
+        "sha256": "0025be11900f8fd94ff2ebda5aac8e9daf2e65965148071d3d28753608c911fa",
+        "bytes": 341
+      }
+    },
+    "native_and_adapter_record": "native-sft-startup-preflight-20261221.json",
+    "native_tests": 224,
+    "hub_adapter_tests": 195,
+    "scope": "Native and adapter counts retain their separately pinned tested snapshots; the 285-test check covers the integrated startup change. These do not replace a whole-suite run on the later source."
+  },
+  "previous_full_qualification": {
+    "tested_commit": "42a821068a6c852730f0863edcc3548f920651bb",
+    "tests": 5435,
+    "record_preserved_in_git_at": "0a3a350d1eae559800ce88374969121810988bab",
+    "record": {
+      "sha256": "6efa080ac028c1198a7881e06a968fb38739e3aec01dc94a2b8cb9d16a58c790",
+      "bytes": 2085
+    }
+  },
   "limits": [
-    "CPU contracts and fixtures only; this suite does not establish actual GPU numerical agreement, native upstream coverage, or environment qualification.",
-    "The tested source is unchanged through 3a688d1; only evidence and progress documentation changed after suite launch.",
-    "Six warnings are retained in pytest stdout; this suite was not rerun after completion."
+    "CPU contracts and fixtures only; no actual GPU numerical, native upstream coverage, environment or release qualification.",
+    "The full run tests 0870e4b, whose src/tests/scripts/pyproject/lock objects exactly match integrated e3de15e. Later ac82062 changes the native reconstruction patch and its adapter digest; it is covered only by the separately recorded focused checks.",
+    "Five warnings remain in pytest stdout: four runpy RuntimeWarnings and one multithreaded-fork DeprecationWarning.",
+    "Artifacts were retained and coverage reanalysed without rerunning tests. No JUnit XML was requested for this full run."
   ]
 }
