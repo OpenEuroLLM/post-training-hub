@@ -78,6 +78,14 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Separated RL roles:** the [four-host preflight](../qualification/prime_rl/lumi/bf16-component-preflight-20261221.json)
+  passes all 12 trainer-import, sampler-import and attention-operator probes on
+  LUMI. Independent review confirms the exact SFT parent, unchanged seven-update
+  recipe and 136 reconstructed numerical metrics. The next runtime layout uses
+  four trainer ranks on one node and policy/inference on another. These probes
+  exercise one GPU per host; they do not qualify distributed training or the
+  final checkpoint and its reload.
+
 - **Megatron SFT option:** the [reviewed public adapter](reviews/megatron-public-integration-20261220.json)
   now supports explicit `megatron-prelude` exploration; TRL remains the default.
   Actual CPU preparation passes through the public CLI with six rows, nine

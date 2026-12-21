@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "kind": "component_deployment_preflight",
+  "date": "2026-12-21",
+  "status": "accepted_scoped_preflight",
+  "native_commit": "8c51050679166356e6cc607cc7d640669d875310",
+  "hub_snapshot": "a10f010ab128ca4aed9ebd740a07ffdbd0049f7e",
+  "site": "lumi",
+  "hardware": "AMD Instinct MI250X",
+  "architecture": "gfx90a",
+  "scope": {
+    "eligible_hosts": 4,
+    "operator_gpus_per_host": 1,
+    "roles_per_host": [
+      "trainer_import",
+      "sampler_import",
+      "attention_operator"
+    ],
+    "model_loaded": false,
+    "training_executed": false,
+    "deployment_under_test": {
+      "nodes": 2,
+      "trainer_nodes": 1,
+      "trainer_ranks": 4,
+      "policy_nodes": 1,
+      "assigned_gpus_per_node": 4,
+      "policy_gpus_used": 1
+    }
+  },
+  "preparation": {
+    "science_unchanged": true,
+    "max_steps": 7,
+    "context": 2048,
+    "batch_size": 32,
+    "group_size": 8,
+    "max_completion_tokens": 768,
+    "native_source_files_verified": 249,
+    "prepared_files_verified": 14,
+    "import_origins_verified": 4,
+    "parent_files_verified": 6,
+    "parent_content_sha256": "b7d51f9e72f85a3ed6f5f3efb38b5e2519d9d536f88faefed8fe9f26786df26e"
+  },
+  "observations": {
+    "probe_steps": 12,
+    "wrapper_exits_zero": 12,
+    "scheduler_terminal": "COMPLETED 0:0 for each probe",
+    "role_runtime_receipts_matching_expected": 8,
+    "operator_reports": 4,
+    "independently_recomputed_metrics": 136,
+    "finiteness_checks": 136,
+    "tensor_elements_checked": 112508928,
+    "operator_inputs_equal_across_hosts": true,
+    "original_numerical_limits_unchanged": true
+  },
+  "provider": {
+    "compiled_sha256": "b6a1d1f2c70e160bf344c4991096a29b6f24c29ab5aebb2a22a810751728a17e",
+    "interface_sha256": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13",
+    "correction": "Previously accepted BF16 conversion fix; no paged-span or combine-barrier change."
+  },
+  "retained_evidence": {
+    "packet_manifest_sha256": "b7c863cbb2c3f8b2116b3b2e2ce40ea06c77c610751a3adf987e3b3e19ea5757",
+    "binding_review_sha256": "13083a1d1a4c5fd667f864ea01da7113217aae93ce82dd139ca611fb3b403c8f",
+    "preparation_review_sha256": "58df4362c809f545a13c8f26e6d3665b961bea8c237ff7efd89682a10c7473a7",
+    "probe_review_sha256": "2fd05023edecbd62df1f422d932b3585508d817f2f9db34e9ca3a196c9458d4a",
+    "archive_sha256": "23c4fec57c3e412737f4071360bb09cbdab6ee50116ba076823abebd23af31a6",
+    "archive_bytes": 184519775,
+    "collection_manifest_sha256": "e5c1bc96ee2725d3a02c8aa028f84ff2d07e660b2463fc3ae46c6f827fc53cf8",
+    "files": 189,
+    "omitted_ephemeral_probe_runtime_subtrees": 12
+  },
+  "qualification": false,
+  "release_eligible": false,
+  "limits": [
+    "One physical GPU per host was exercised; the remaining devices and distributed collectives are unqualified by this preflight.",
+    "Model-free imports and synthetic operators do not establish full-model parity, real updates, export, reload or post-reload sampling.",
+    "Source/binding review includes Opus and Neon; the independent numerical audit reconstructs retained raw arrays.",
+    "Training admission additionally requires current owned allocation, placement, ports and time. Every task exit and external terminal evidence remain required; coordinator status alone is insufficient.",
+    "This record is not automatic environment-registry admission."
+  ]
+}
