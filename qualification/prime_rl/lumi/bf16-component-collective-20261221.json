@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "kind": "component_collective_preflight",
+  "date": "2026-12-21",
+  "status": "accepted_exact_sum_and_completion",
+  "site": "lumi",
+  "hardware": "AMD Instinct MI250X",
+  "native_revision": "8c51050679166356e6cc607cc7d640669d875310",
+  "hub_snapshot": "a10f010ab128ca4aed9ebd740a07ffdbd0049f7e",
+  "scope": {
+    "trainer_hosts": 2,
+    "ranks_per_host": 4,
+    "ranks": 8,
+    "model_loaded": false,
+    "training_executed": false,
+    "protocol": "Rank-weighted [1,-2,3,-4] synthetic SUM; exact representability of every partial sum checked independently.",
+    "dtypes": [
+      "bfloat16",
+      "float32"
+    ],
+    "elements": [
+      1,
+      1024,
+      1048576
+    ],
+    "repeats": 3
+  },
+  "execution": {
+    "scheduler_step": "24638853.23",
+    "terminal_state": "COMPLETED",
+    "exit_code": "0:0",
+    "task_exits": [
+      0,
+      0
+    ],
+    "rank_completions": 8,
+    "elapsed_seconds": 66,
+    "timing_scope": "Whole diagnostic step, including setup; not a collective performance benchmark."
+  },
+  "independent_checks": {
+    "exact_rank_case_results": 144,
+    "bf16_results": 72,
+    "fp32_results": 72,
+    "input_and_output_hashes_match_independent_bytes": true,
+    "all_results_finite": true,
+    "mismatch_count": 0,
+    "rank_population_and_process_identity_joins": true,
+    "source_runtime_joins": "passed",
+    "hub_source_manifest_members": 1327,
+    "provider_inventory_members": 105,
+    "communicator_init_and_destroy_complete": 8,
+    "native_source_entries_verified": 648
+  },
+  "transport": {
+    "rank_attributed_logs": 8,
+    "selected_network": "Libfabric",
+    "selected_provider": "cxi",
+    "selected_protocol": "SENDRECV",
+    "explicit_interhost_channel_records": 24,
+    "ranks_with_interhost_channel_records": [
+      1,
+      3,
+      5,
+      7
+    ],
+    "tuner": "internal; no external-tuner comparison",
+    "mapped_network_and_container_library_binary_identities": "unknown where mapping inode could not be reconciled with the backing file",
+    "warnings_retained": 356,
+    "gdr_and_performance_qualified": false
+  },
+  "retained_evidence": {
+    "archive_sha256": "093ba8f7d558f9f4793cf919906fc130d63ba72edadfd106b4ce8d43d0672a3a",
+    "archive_bytes": 2178972,
+    "collection_manifest_sha256": "3bcf3e53404753e3df3a59eae4fca46b905334b96b4b47a624c68a5464bd7966",
+    "collection_files": 67,
+    "independent_review_sha256": "a20d9bba96b79bfd382e019c556450af42e2d94a2400f30a0c5a8933219741dc",
+    "independent_manifest_sha256": "2ef2265ab28f9765c2e9b4424e61f8bc3498a7d36370749ba4829bb5146578df",
+    "numerical_audit_sha256": "2c1243b32ace0d71821311546f3407397872e23c5893721f01df99146d620ef7",
+    "runtime_audit_sha256": "cf0e96c20712f8ce5fe01d97a768177e522cac00b5fed5564400e9cdd5f09eb5",
+    "transport_audit_sha256": "a46db4ea3424e78fd115ed94443fa59a7085fb394e7a1b5c84fd432825659f60",
+    "final_rehash_sha256": "3f1fe10c34030ecd55520369f5aaeafc3ab45d033ff795674697fd71752f8c82",
+    "declared_cache_omissions": 42,
+    "omitted_cache_bytes": 1090854442
+  },
+  "qualification": false,
+  "release_eligible": false,
+  "limits": [
+    "Synthetic SUM is a prerequisite for the two-trainer-host run, not evidence of full-model training, FSDP or gradient correctness.",
+    "Runtime observations and transport logs do not establish complete resident library identity or every transfer path.",
+    "No checkpoint, trainer/sampler parity, 64K, performance or release claim follows from this diagnostic."
+  ]
+}

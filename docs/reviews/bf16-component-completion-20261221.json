@@ -44,10 +44,10 @@
     "joined_samples": 224,
     "samples_after_observed_trainer_reload": 175,
     "original_batch_wire_payloads_decoded_and_joined": 7,
-    "native_source_archive_members": 648,
     "hub_source_archive_members": 1327,
     "native_completion_source_files": 249,
-    "task_runtime_proofs": 8
+    "task_runtime_proofs": 8,
+    "native_source_entries_verified": 648
   },
   "retained_evidence": {
     "independent_report_sha256": "b7463882510cb9a57c9e4d419ccc933d335575a2be73d94a2bff67ee33ddbbdd",

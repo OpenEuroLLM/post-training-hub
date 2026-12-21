@@ -92,8 +92,12 @@ this snapshot is not a live scheduler observation.
   [two-node component run](reviews/bf16-component-completion-20261221.json)
   now has independently accepted completion: seven updates on four trainer
   ranks, 311 completed requests, six reloads, all 224 sample/token joins and
-  both task exits. Training uses one host and policy/inference a second;
-  inter-host trainer collectives remain untested. Checkpoint tensor/export
+  both task exits. Training uses one host and policy/inference a second.
+  The subsequent [eight-rank collective preflight](../qualification/prime_rl/lumi/bf16-component-collective-20261221.json)
+  passes all 144 exact BF16/FP32 SUM checks across two trainer hosts. RCCL logs
+  show Libfabric/CXI communication; complete mapped-library identities and
+  performance remain unqualified. Full-model training across both trainer
+  hosts remains pending. Checkpoint tensor/export
   correctness, evaluation and final-checkpoint parity are separate pending
   checks for this run.
 
