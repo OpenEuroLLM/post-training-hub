@@ -239,3 +239,10 @@ GPU qualification remains open.
   focused tests. Seventeen new native/operator checks, three BF16 postrun checks,
   and the retained component/runtime checks pass. This source/config packaging
   does not qualify new GPU setups or reconstruct private historical images.
+
+- 21 December: actual Opus 5.5 high and independent CPU review accept the
+  [optional Slurm node selection](reviews/slurm-node-selection-20261221.json).
+  All 374 execution tests pass with full statement and branch coverage of the
+  execution module; 76 independent focused tests also pass. Existing site
+  identities are preserved when the field is absent. Actual requested-versus-
+  observed placement and paired benchmark results still require site evidence.

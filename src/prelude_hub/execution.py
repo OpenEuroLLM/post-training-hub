@@ -72,6 +72,7 @@ class Site:
     container_options: tuple[str, ...] = ()
     container_binds: tuple[str, ...] = ()
     container_runtime: str = "apptainer"
+    node_names: tuple[str, ...] | None = None
 
     @classmethod
     def local(cls, directory: Path) -> "Site":
@@ -81,7 +82,7 @@ class Site:
     def from_dict(cls, config: dict[str, Any], base: Path | None = None) -> "Site":
         allowed = {"schema_version", "name", "scheduler", "work_root", "storage_root",
                    "environment", "resources", "partition", "account", "modules", "container",
-                   "qos", "module_init", "container_options", "container_binds", "container_runtime"}
+                   "qos", "module_init", "container_options", "container_binds", "container_runtime", "node_names"}
         if not isinstance(config, dict) or set(config) - allowed:
             _fail("Unknown site fields.", "site", "Use only fields in the site schema.")
         if type(config.get("schema_version")) is not int or config["schema_version"] != 1:
@@ -92,6 +93,14 @@ class Site:
         scheduler = config.get("scheduler", "local")
         if not isinstance(scheduler, str) or scheduler not in {"local", "slurm", "slurm-shim"}:
             _fail("Unknown scheduler.", "site.scheduler", "Choose local, slurm-shim, or allocation-bound slurm.")
+        node_names = config.get("node_names")
+        if node_names is not None:
+            if (not isinstance(node_names, list) or not node_names
+                    or any(not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name) for name in node_names)
+                    or len(set(node_names)) != len(node_names)):
+                _fail("node_names must be a nonempty list of distinct literal hostnames.", "site.node_names")
+            if scheduler != "slurm":
+                _fail("Explicit node_names require scheduler: slurm.", "site.node_names")
         for key in ("name", "partition", "account", "qos"):
             value = config.get(key)
             if value is not None and (not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+", value)):
@@ -130,7 +139,8 @@ class Site:
                    (root / config["storage_root"]).resolve(), scheduler,
                    _environment(config.get("environment", {})), resources,
                    config.get("partition"), config.get("account"), tuple(modules), container,
-                   config.get("qos"), module_init, tuple(options), tuple(binds), container_runtime)
+                   config.get("qos"), module_init, tuple(options), tuple(binds), container_runtime,
+                   None if node_names is None else tuple(sorted(node_names)))
 
     def identity(self) -> str:
         values = asdict(self)
@@ -142,6 +152,10 @@ class Site:
                 del values[key]
         if values["container_runtime"] == "apptainer":
             del values["container_runtime"]
+        if values["node_names"] is None:
+            del values["node_names"]
+        else:
+            values["node_names"] = sorted(values["node_names"])
         return digest(values)
 
 
@@ -188,7 +202,8 @@ def _bound(job: JobSpec, site: Site) -> tuple[dict[str, str], dict[str, int]]:
     # Validate programmatically constructed sites too, not only YAML inputs.
     values = asdict(site)
     values.update(schema_version=1, work_root=str(site.work_root), storage_root=str(site.storage_root),
-                  modules=list(site.modules), container_options=list(site.container_options), container_binds=list(site.container_binds))
+                  modules=list(site.modules), container_options=list(site.container_options), container_binds=list(site.container_binds),
+                  node_names=list(site.node_names) if isinstance(site.node_names, tuple) else site.node_names)
     Site.from_dict(values)
     if not Path(job.cwd).resolve().is_relative_to(site.work_root.resolve()):
         _fail("Attempt directory is outside this site's work_root.", "job.cwd")
@@ -200,6 +215,8 @@ def _bound(job: JobSpec, site: Site) -> tuple[dict[str, str], dict[str, int]]:
     resources = _resources(site.resources | job.resources)
     if resources.get("nodes", 1) != 1 and site.scheduler != "slurm":
         _fail("Multiple nodes require the allocation-bound Slurm backend.", "resources.nodes")
+    if site.node_names is not None and len(site.node_names) != resources.get("nodes", 1):
+        _fail("node_names must contain exactly the effective job node count.", "site.node_names")
     return env, resources
 
 
@@ -220,6 +237,8 @@ def render_slurm(job: JobSpec, site: Site) -> str:
             lines.append(f"#SBATCH --{key}={value}")
     if resources["gpus"]:
         lines.append(f"#SBATCH --gpus={resources['gpus']}")
+    if site.node_names is not None:
+        lines.append("#SBATCH --nodelist=" + ",".join(sorted(site.node_names)))
     lines += ["set -euo pipefail", "unset BASH_ENV ENV", f"cd -- {shlex.quote(str(Path(job.cwd).resolve()))}"]
     if site.module_init:
         lines.append(f"source {shlex.quote(site.module_init)}")
@@ -435,6 +454,9 @@ def render_slurm_step(job: JobSpec, site: Site, allocation_id: str, capture: Pat
              "for key in " + " ".join((*_SLURM_ENVIRONMENT, *_DEVICE_ENVIRONMENT)) + "; do",
              '  if [[ -v "$key" ]]; then scheduler_env+=("$key=${!key}"); fi', "done",
              f"cd -- {shlex.quote(str(Path(job.cwd).resolve()))}"]
+    if site.node_names is not None:
+        matches = " || ".join('"${SLURMD_NODENAME:-}" == ' + shlex.quote(name) for name in sorted(site.node_names))
+        lines.append("[[ " + matches + ' ]] || { echo "Worker node differs from requested node_names" >&2; exit 97; }')
     if site.modules:
         for key, value in sorted(env.items()):
             lines.append("export " + shlex.quote(f"{key}={value}"))
@@ -541,12 +563,16 @@ class SlurmAllocationBackend(LocalBackend):
             if hosts.returncode or len(names) != allocation["node_count"] or len(set(names)) != len(names) or any(not re.fullmatch(r"[A-Za-z0-9_.-]+", name) for name in names):
                 _fail("Slurm did not expand the complete distinct allocation node list.", "execution.allocation.nodes")
             allocation["nodes"] = names
+        if self.site.node_names is not None and not set(self.site.node_names) <= set(allocation.get("nodes", [allocation["node_list"]])):
+            _fail("Requested node_names are outside the freshly observed held allocation.", "execution.allocation.nodes")
         script_path = capture.with_suffix(".sh")
         script_path.write_text(script)
         nodes = resources.get("nodes", 1)
         placement = (f"--nodes={nodes}", f"--ntasks={nodes}")
         if nodes > 1:
             placement += ("--ntasks-per-node=1",)
+        if self.site.node_names is not None:
+            placement += ("--nodelist=" + ",".join(sorted(self.site.node_names)),)
         gpu_option = f"--gpus-per-node={resources['gpus']}" if nodes > 1 else f"--gpus={resources['gpus']}"
         argv = ("srun", "--jobid", self.allocation_id, *placement, "--exact",
                 "--kill-on-bad-exit=1", "--quit-on-interrupt", "--export=ALL",
@@ -564,6 +590,8 @@ class SlurmAllocationBackend(LocalBackend):
                       "argv": list(job.argv), "executed_argv": list(argv), "cwd": str(Path(job.cwd).resolve()),
                       "resources": resources, "allocation": allocation, "started_at": started,
                       "capture": str(capture), "script_sha256": bytes_digest(script.encode()), "logs": logs}
+        if self.site.node_names is not None:
+            submission["node_names"] = sorted(self.site.node_names)
         capture.with_suffix(".submission.json").write_text(json.dumps(submission, sort_keys=True, indent=2) + "\n")
         try:
             process = subprocess.Popen(argv, cwd=job.cwd, env=self.controller_environment, text=True,
@@ -601,6 +629,7 @@ class SlurmAllocationBackend(LocalBackend):
         gpu_ids = gpus.split(",") if gpus else []
         if (job_id != self.allocation_id or not re.fullmatch(r"[0-9]+", step_id)
                 or node not in task.scheduler["allocation"].get("nodes", [task.scheduler["allocation"]["node_list"]]) or cpus != str(task.resources["cpus"])
+                or task.submission_record.get("node_names") is not None and [node] != task.submission_record["node_names"]
                 or len(gpu_ids) != task.resources["gpus"] or len(set(gpu_ids)) != len(gpu_ids)
                 or any(not re.fullmatch(r"[A-Za-z0-9_.:-]+", value) for value in gpu_ids)):
             return None, "Worker scheduler identity or allocated resources differ from the requested step."
@@ -743,6 +772,8 @@ class SlurmAllocationBackend(LocalBackend):
         code = re.fullmatch(r"([0-9]+):([0-9]+)", exit_code)
         if hosts.returncode or configuration.returncode or sorted(names) != sorted(expected_names) or len(tracking) != 1 or code is None:
             _fail("Terminal host identity, exit status or process tracking could not be verified.", "execution.terminal")
+        if self.site.node_names is not None and sorted(names) != sorted(self.site.node_names):
+            _fail("Terminal hosts differ from requested node_names.", "execution.terminal")
         raw_state = state
         state = state.split()[0] if state else ""
         terminal_states = {"COMPLETED", "CANCELLED", "FAILED", "TIMEOUT", "NODE_FAIL", "OUT_OF_MEMORY", "PREEMPTED", "BOOT_FAIL", "DEADLINE", "REVOKED"}
@@ -806,6 +837,9 @@ class SlurmAllocationBackend(LocalBackend):
             step_ids.add(step_id)
         if len(step_ids) != 1 or len({record["node_name"] for record in records}) != count:
             return None, "Worker observations mix scheduler steps or duplicate physical nodes."
+        if (task.submission_record.get("node_names") is not None
+                and {record["node_name"] for record in records} != set(task.submission_record["node_names"])):
+            return None, "Worker nodes differ from requested node_names."
         return {"job_id": self.allocation_id, "step_id": step_ids.pop(),
                 "node_list": ",".join(record["node_name"] for record in records), "node_count": count,
                 "restart_count": task.scheduler["allocation"].get("restart_count", 0),

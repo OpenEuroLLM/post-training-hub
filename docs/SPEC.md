@@ -1065,7 +1065,7 @@ continues to use CPU producers. Actual qualification is separate, bounded and
 version-pinned; its current status is recorded in [PROGRESS.md](PROGRESS.md).
 
 G01: `SlurmAllocationBackend` attaches worker steps to an explicit existing owned,
-running, single-node allocation. It never reserves nodes or cancels the parent
+running allocation. It never reserves nodes or cancels the parent
 allocation. Each submission checks scheduler ownership, state and resource facts;
 ambiguous repeated fields fail before launch. Workers retain matching allocation
 and numeric step identities plus CPU/GPU assignments. Timeout cancellation targets
@@ -1074,6 +1074,14 @@ requests, modules, container options/binds and environment remain site bindings,
 outside scientific locks. Parent allocation capacity and observed step allocation
 are separate evidence; unknown utilization, billing and step-memory facts remain
 unknown. Real scheduler execution may coexist with simulated scientific ancestry.
+Optional Slurm site `node_names` binds a nonempty list of distinct literal hosts,
+with cardinality equal to the effective job node count after resource overrides.
+Each submission verifies that this set belongs to the freshly observed held
+allocation and passes it through `srun --nodelist`. Workers reject other hosts
+before executing the command; retained worker and terminal evidence must match
+the requested set. This selects physical nodes without promising rank order.
+Omitting the binding (or setting it to null) preserves existing site identities
+and scheduler-selected placement; local and shim sites refuse an explicit list.
 
 G02: GPU configuration and qualification require exact worker torch, Transformers
 and Accelerate package pins. Workers compare installed versions with the declared

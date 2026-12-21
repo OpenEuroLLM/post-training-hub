@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "kind": "execution_node_selection_review",
+  "date": "2026-12-21",
+  "status": "accepted_local_integration",
+  "reviewed_base": "b726e1cf47b3ac4a14171eeb47306842b92f245f",
+  "change": "Optional Slurm site node_names constrains the exact host set within an existing owned allocation; omitted/null preserves prior identities. No rank-order guarantee.",
+  "source_files": {
+    "docs/SPEC.md": {
+      "bytes": 102515,
+      "sha256": "ef20205fa4d1b987b964daf337277c7a0abbaf975f3901ed66ccf3761a309351"
+    },
+    "src/prelude_hub/execution.py": {
+      "bytes": 55847,
+      "sha256": "1a1b56e7da996af35faa2756a0d7db9a91f78245dad7d064905c6b23f0972d3c"
+    },
+    "tests/test_execution_node_names.py": {
+      "bytes": 9925,
+      "sha256": "5fb0996ae657f143d1b08f5ca44965905bb08ffc5b0fd4eef24d919c5641c26c"
+    }
+  },
+  "tests": {
+    "branch_percent": 100,
+    "execution_branches": 262,
+    "execution_family": 374,
+    "execution_statements": 653,
+    "independent_node_names_multinode": 76,
+    "rerun_after_review": "not needed; exact source bytes unchanged and no blocking defect found",
+    "statement_percent": 100
+  },
+  "independent_review": {
+    "sha256": "f6342422e0daaaf31d34988a161077f822843a7e044e793fcdeb7d10c0980fb1",
+    "focused_tests": 76,
+    "blocking_findings": []
+  },
+  "external_review": {
+    "model": "claude-opus-5-5",
+    "effort": "high",
+    "complete": true,
+    "review": {
+      "bytes": 7889,
+      "sha256": "44aca5e669c0dc422cbaf856defa52ec12045fd3ab9a318f600dcd29f3b9f01e"
+    },
+    "raw_response": {
+      "bytes": 114028,
+      "sha256": "4ce158df63f84e731c543cce7311dbb2bf1d20c32f1918828872949714ed6bf7"
+    },
+    "request": {
+      "bytes": 229049,
+      "sha256": "e32251ade206eb1afe76a280ee2e84a179d9c4b4b3f96b89accc30de586137ad"
+    },
+    "gateway_receipt": {
+      "bytes": 5102,
+      "sha256": "0d5f5ac68d05e348f84496f00bcad66d155a2262201c9007391a3df313b3f2ca"
+    },
+    "disposition": {
+      "bytes": 4545,
+      "sha256": "6e76bfabcedc5e4c3d5b128702f2a7cd93713e6e37a7a0820c8c1a4046575e20"
+    },
+    "blocking_findings": []
+  },
+  "notes": [
+    {
+      "id": "F1",
+      "disposition": "Worker checks its own host before command execution. Full-set equality is checked in retained worker and terminal evidence; no extra cross-worker barrier."
+    },
+    {
+      "id": "F2",
+      "disposition": "Allocation resource validation alone does not verify a requested selector. Compare each actual terminal node set with the explicit requested set, and paired benchmark legs with each other."
+    },
+    {
+      "id": "F3",
+      "disposition": "Existing constructor/reobservation validation pattern is unchanged. All launch paths revalidate programmatic sites through _bound; reviewed malformed reobservation cases fail closed or have equivalent set semantics."
+    },
+    {
+      "id": "F4",
+      "disposition": "Dataclass structural equality need not equal canonical site identity; node_names has set semantics."
+    },
+    {
+      "id": "F5",
+      "disposition": "SPEC removal of stale single-node wording reflects preexisting multi-node support."
+    }
+  ],
+  "limits": [
+    "CPU fixtures do not establish real Slurm hostname, contention or placement behavior.",
+    "Busy selected nodes must wait or fail within the execution budget; no silent relocation.",
+    "The 100% statement/branch claim covers execution.py only.",
+    "Native algorithms, scientific recipes, runtime packets and numerical thresholds remain unchanged."
+  ],
+  "site_qualified": false,
+  "paired_benchmark_admitted": false,
+  "release_eligible": false
+}
