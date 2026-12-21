@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_paged_cache_span_comparison",
+  "observed_at": "2026-12-21",
+  "simulation": false,
+  "status": "scoped_split1_repair_with_remaining_multisplit_failures",
+  "result": "Refreshing the page navigator tensor view removes the retained NaN outputs. Single-split outputs now exactly match the reference; 18- and 36-split outputs remain inaccurate and repeat-unstable.",
+  "runtime": {
+    "site": "LUMI",
+    "accelerator": "MI250X gfx90a",
+    "native_revision": "88c5c2e51445fb54a9e0c853de0fd8d7cce114ab",
+    "ck_baseline": "e8709c24f403173ad21a2da907d1347957e324fb",
+    "baseline": "Accepted conversion-only provider",
+    "candidate": "Same source plus three whole-view page-navigator updates; combine barrier excluded",
+    "provider_versions": {
+      "baseline": "2.8.3.post1+ckrnefixed",
+      "candidate": "2.8.3.post1+ckrnefixedtail"
+    },
+    "version_scope": "Distribution metadata; package __version__ remains 2.8.3.post1."
+  },
+  "controlled_population": {
+    "layouts": [
+      "HND",
+      "NHD"
+    ],
+    "arms": [
+      "gathered-varlen",
+      "paged-varlen",
+      "split1",
+      "split18",
+      "split36"
+    ],
+    "repeats": 2,
+    "calls_per_provider": 20,
+    "unused_cache_nan_inputs_preserved": true,
+    "baseline_completed_first": true,
+    "controls_and_thresholds_unchanged": true
+  },
+  "observations": {
+    "baseline_nan_output_elements": 32768,
+    "candidate_nan_output_elements": 0,
+    "candidate_finite_outputs": 20,
+    "candidate_finite_lse_arrays": 12,
+    "unchanged_varlen_controls": 8,
+    "split1": {
+      "outputs": 4,
+      "byte_exact_to_gathered_reference": true,
+      "output_and_lse_repeat_and_layout_equality": true,
+      "lse_byte_exact_to_baseline": true
+    },
+    "split18": {
+      "outputs_finite": true,
+      "matches_reference": false,
+      "repeat_stable": false,
+      "reference_max_abs_delta_range": [
+        0.02984619140625,
+        0.04638671875
+      ],
+      "repeat_different_output_elements_by_layout": {
+        "HND": 3068,
+        "NHD": 3801
+      },
+      "final_lse_repeat_stable": false
+    },
+    "split36": {
+      "outputs_finite": true,
+      "matches_reference": false,
+      "repeat_stable": false,
+      "reference_max_abs_delta_range": [
+        0.033935546875,
+        0.0343017578125
+      ],
+      "repeat_different_output_elements_by_layout": {
+        "HND": 2635,
+        "NHD": 3035
+      },
+      "final_lse_repeat_stable": false
+    }
+  },
+  "independent_review": {
+    "report_sha256": "ef45dd0616ea8e0f5c5302a4bb06068803339d9d13af0f7c237484e3dc9acfdf",
+    "manifest_sha256": "6dfce995b8495feb958c5990ce3cf0aff454409476816c7cda4469190d73aa5f",
+    "actual_build_review_sha256": "428389af3a507f794afdcf0530759bec81a00a4fe89222952b9b87faf8f370cf",
+    "comparator_supplement_sha256": "bf9b87da6918a1acf460295ace8e5612a6f1a0194b017c1d3b542efbc7d95399",
+    "all_40_calls_recomputed": true,
+    "raw_output_and_lse_fields": 64,
+    "cross_provider_fields": 32,
+    "candidate_compiled_header_verified": true,
+    "actual_compiled_provider_sha256": "adc335cd77cc62fe9b0ed78bcae5ac3294c2d7b71d349549e778c95a4e529888",
+    "retained_baseline_bytes_scope": "The controller verified original baseline source/wheel/provider bytes on site. Local review retains their receipts and explicitly records unavailable original bytes."
+  },
+  "retained_evidence": {
+    "baseline": {
+      "archive_sha256": "4ed0f98da5c78fce4c485d2d000feb7e13da6ac6bfa5647a0933453a4f3a6c7a",
+      "manifest_sha256": "ce05f5768adaa5db1c08ddd691c71539dca7f93db550249b37b01f706dede191",
+      "archive_bytes": 49638597,
+      "regular_members": 746
+    },
+    "candidate": {
+      "archive_sha256": "8093acf8d5a25b6a34636261e5b3035dbd01dfa5234a490b1dba95cd8f8709d0",
+      "manifest_sha256": "3ec4c36929caa5b1eeee0523fd4270df925d2262305cb1cca98cc2321776a3ac",
+      "archive_bytes": 49664267,
+      "regular_members": 746
+    }
+  },
+  "execution": {
+    "baseline_step": "24650168.4",
+    "candidate_step": "24650168.5",
+    "cpu_comparison_step": "24650168.6",
+    "all_steps_completed_zero": true,
+    "owned_processes_stopped": true,
+    "comparison_sha256": "91dbf4781d5719f79a920e98ce91a192cee9ba0021c4feea402b18a3e8fb4e6b"
+  },
+  "related_fixes": [
+    {
+      "url": "https://github.com/ROCm/composable_kernel/pull/2934",
+      "disposition": "Barrier alone failed the earlier controlled replay. A combined barrier-plus-span trial can test interaction now that split18 is finite; no combined numerical result yet."
+    },
+    {
+      "url": "https://github.com/Dao-AILab/flash-attention/pull/2901",
+      "disposition": "Changes automatic selection and rejects explicit splits above eight. This leaves explicit split1 unchanged; replacing requested 18/36 with smaller counts would change this experiment. Its upstream high-split observations used gfx950 and a newer CK source."
+    }
+  ],
+  "next_checks": [
+    "Keep single-split selection explicit and validate broader page/cache geometries before a full-model experiment.",
+    "Preserve multi-split failures; test related corrections as separate controlled candidates.",
+    "Require fixed-input, reload, rollout and serving measurements before runtime adoption."
+  ],
+  "numerical_repair_scope": "Retained single-split forward cohort only",
+  "general_paged_attention_qualified": false,
+  "full_model_qualified": false,
+  "provider_default_adopted": false,
+  "release_eligible": false,
+  "limits": [
+    "No gradient, performance or ordinary serving qualification follows from this replay.",
+    "The API did not expose the selected HIP kernel or partial split workspaces.",
+    "Exact output and LSE behavior outside the retained geometry remains unverified."
+  ],
+  "related_evidence": [
+    "../../../docs/reviews/ck-paged-stale-span-20261221.json",
+    "bf16-paged-barrier-comparison-20261220.json"
+  ]
+}

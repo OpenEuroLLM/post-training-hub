@@ -37,6 +37,9 @@ checkpoint. That allocation was released after process closure. Subsequent steps
 and [standalone V-load probe](reviews/ck-paged-stale-span-20261221.json), respectively.
 These are retained terminal observations, not current allocation status. The
 four-node request remained pending for priority at 22:50 UTC on 20 December.
+The later `dev-g` allocation `24650168` was released at 02:56 UTC on 21 December
+after its postrun, build, replay and CPU comparison steps completed and their
+evidence was collected. Further development uses the four-node allocation.
 The direct weight-gradient results from cancelled allocation `24608588` have now
 been collected and independently audited. Resumed step `24638082.0` passes the
 [actual native TE matrix](../qualification/megatron/lumi-native-wgrad-matrix-20261220.json):
@@ -264,10 +267,14 @@ this snapshot is not a live scheduler observation.
   reproduces a stale full-page buffer span after movement onto a short page in
   both HND and NHD layouts. All 3,072 active values match; each direct tail has
   29,696 positive zeros, while each moved tail reads the inactive cache's NaN
-  bits. Repeats agree. This establishes the primitive mechanism; production
-  attention dispatch, the cause of full-attention NaNs and a repair remain
-  unproved. The ledger also records related upstream changes and the separately
-  tested negative combine-barrier result.
+  bits. Repeats agree. The subsequent [controlled span-repair replay](../qualification/prime_rl/lumi/bf16-paged-span-comparison-20261221.json)
+  removes the retained NaNs and makes all four single-split outputs byte-exact
+  to the gathered reference. All eight varlen controls remain unchanged.
+  Split18 and split36 outputs are finite but still incorrect and unstable
+  between repeats. This is a scoped single-split forward repair; broader
+  geometry, full-model behavior and serving performance remain unqualified.
+  Related upstream fixes, including the negative combine-barrier result and
+  the separate high-split compatibility change, remain recorded.
 
 - **LUMI FP32 trainer/sampler parity (`e17d962`):** independent archive,
   collector/checker and raw score-array review passes fixed A, reloaded SFT B and
