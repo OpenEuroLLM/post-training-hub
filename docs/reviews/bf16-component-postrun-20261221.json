@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "component_training_commit": "8c51050679166356e6cc607cc7d640669d875310",
+  "hub_commit": "a10f010ab128ca4aed9ebd740a07ffdbd0049f7e",
+  "archive_sha256": "ba5326b6926a3806f24207b431354d53d0381978c8e82c815a15f8e63429a7df",
+  "manifest_sha256": "2dd36ad04c3c885a199c32609b8340dba9ccfb4e024f4fc6b2e7eb45865374cc",
+  "actual_binding": {
+    "sha256": "007d6aa68c70373bf9c6a34901b5fb5dfe84e0b5a4f1fa06816db24b707662bf",
+    "bytes": 1078
+  },
+  "qualified": false,
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "site_actions_by_reviewer": false,
+  "kind": "independent_component_postrun_review",
+  "status": "accepted_component_postrun_within_recorded_scope",
+  "blocking_findings": [],
+  "accepted_component_tensor_audit": true,
+  "accepted_component_evaluation": true,
+  "accepted_component_terminal_collection": true,
+  "component_completion_review_sha256": "b7463882510cb9a57c9e4d419ccc933d335575a2be73d94a2bff67ee33ddbbdd",
+  "collection": {
+    "archive_bytes": 13804513,
+    "manifest": {
+      "sha256": "2dd36ad04c3c885a199c32609b8340dba9ccfb4e024f4fc6b2e7eb45865374cc",
+      "bytes": 46128
+    },
+    "manifested_files": 251,
+    "regular_members": 252,
+    "manifested_bytes": 67199152
+  },
+  "reviews": {
+    "tensor": {
+      "sha256": "e08490adc4247ba02e5470347c5b11d3e6918d15d44739cbf933d551540e7d0e",
+      "bytes": 3050
+    },
+    "evaluation": {
+      "sha256": "a6cf6f50c484c9d69eef0d74e315cc3573f294a55b099f9736cdc38dcb67bd1a",
+      "bytes": 3274
+    },
+    "terminal": {
+      "sha256": "a6de270fa9f0504955d33fc2071b1536466719375f2a0b0eb3c40734c2483a6e",
+      "bytes": 4096
+    }
+  },
+  "checks": {
+    "COLLECTION_AUTHENTICATION.json": {
+      "sha256": "44434d811794978421bbbf831975621d55a8d5262fc2d284e536add9a23af8f1",
+      "bytes": 650
+    },
+    "TENSOR_RECORDS.json": {
+      "sha256": "d1301807c64f08542d9651d2f7867ab73b738ca5240ea083c370568279d39662",
+      "bytes": 2059
+    },
+    "EVALUATION_RECORDS.json": {
+      "sha256": "89247bc4dd8c25dc6488f384d19a0b0372e517e9999921ed3ea15fe4fec63b3d",
+      "bytes": 7286
+    },
+    "PROCESS_SOURCE_JOINS.json": {
+      "sha256": "f9e2400d03d6ad30e31642a879ffe139256b331fa01e5ead0d043de1ebfee89d",
+      "bytes": 2072
+    },
+    "FINAL_JOINS.json": {
+      "sha256": "c9ae5fb4e58c8eeb054ac8dbd7dfc6faf3decde66797796e48442e5858485417",
+      "bytes": 5126
+    },
+    "FINAL_REHASH.json": {
+      "sha256": "4721a70996102a9045e8caec3f611a435d7b6d47a3ea79240617f44a1b9c5580",
+      "bytes": 321
+    }
+  },
+  "next_step_scope": "These scoped records may supply root final-C materialization inputs and three-node postrun-collection admission. Root still owns fresh runtime/placement/time admission; actual final-C scope and numerical results require separate review.",
+  "limits": [
+    "No full pipeline,final-C parity,multinode-model-training,64K,performance,learning-quality or release qualification.",
+    "Original tensors/weights remain at site; local auditors independently check complete retained records,metadata,raw evaluation outputs and authenticated source/terminal joins."
+  ],
+  "tests_or_campaigns_rerun": "Only the existing actual-collection auditors ran; no historical provider/source campaign or GPU/model execution.",
+  "date": "2026-12-21",
+  "simulation": false,
+  "tensor_counts": {
+    "model": 399,
+    "optimizer_moments": 798,
+    "counters": 399,
+    "saved_chunks": 5187,
+    "updates": 7
+  },
+  "evaluation": {
+    "scope": "Four development subsets, 16 items per task; not full benchmark results or a learning-quality comparison.",
+    "correct_by_task": {
+      "belebele_en": 15,
+      "belebele_fi": 14,
+      "global_mmlu_lite_en": 10,
+      "global_mmlu_lite_de": 10
+    },
+    "items_per_task": 16,
+    "resident_phases": 8,
+    "tensors_per_resident_phase": 399
+  },
+  "retained_independent_review_sha256": "ad5a2c5899bcee690455bc04b8cab215b0e96a89cbc13ac571ca5d91bbcfd0d7",
+  "public_review_sha256": "3ef3b6c52ce20139d753908bbcf3e6461c5b34bce89076efac55aa261761593b"
+}

@@ -105,9 +105,12 @@ this snapshot is not a live scheduler observation.
   passes all 144 exact BF16/FP32 SUM checks across two trainer hosts. RCCL logs
   show Libfabric/CXI communication; complete mapped-library identities and
   performance remain unqualified. Full-model training across both trainer
-  hosts remains pending. Checkpoint tensor/export
-  correctness, evaluation and final-checkpoint parity are separate pending
-  checks for this run.
+  hosts remains pending. The two-role run's [postrun audit and evaluation](reviews/bf16-component-postrun-20261221.json)
+  now pass independent review: all 399 model tensors, 798 optimizer moments and
+  399 counters are covered; HF weights match the BF16 export policy. Four
+  16-item development evaluations rescore independently, and eight before/after
+  resident-weight observations match the export. Final-checkpoint parity,
+  learning effects and broader deployment qualification remain pending.
 
 - **Megatron SFT option:** the [reviewed public adapter](reviews/megatron-public-integration-20261220.json)
   now supports explicit `megatron-prelude` exploration; TRL remains the default.
