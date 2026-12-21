@@ -1,0 +1,257 @@
+{
+  "schema_version": 1,
+  "kind": "tensorwave_connected_sft_parent_parity",
+  "date": "2026-12-21",
+  "status": "accepted_scoped_parent_fixed_reload_rollout_gate",
+  "simulation": false,
+  "parent": {
+    "source": "TensorWave SFT step 4",
+    "content_sha256": "0cb9355642952076ad282f2d02d745e249e99945ad1e17e471c5736da55a1eb7",
+    "files": {
+      "chat_template.jinja": {
+        "bytes": 4709,
+        "sha256": "b60c00f0bd5b3b81a24fa7fd653a33cea6f1ac6b69c401c163abbfa5fe28068f"
+      },
+      "config.json": {
+        "bytes": 1589,
+        "sha256": "3dc8656910bdb4325cfc9423c7328f5eb4f6123d04ae604a3c5cec3283d050b2"
+      },
+      "generation_config.json": {
+        "bytes": 167,
+        "sha256": "d76521138a1adffd9342261af53bbd6126190ac7174e9689cefdf7ffac356010"
+      },
+      "model.safetensors": {
+        "bytes": 18187181568,
+        "sha256": "a8f4ac8771a85f52dfd2a778cff817c7b43e252c706df236ae3bf42c6c1a8596"
+      },
+      "tokenizer.json": {
+        "bytes": 37807299,
+        "sha256": "5123f74b254340ffadc9218925030916e47058178967cdd7110b39b848db23fd"
+      },
+      "tokenizer_config.json": {
+        "bytes": 2487,
+        "sha256": "075cbf3675c0087d1d2c36cd9cde3d96cd5c6e37527428447d16a4a233920347"
+      }
+    },
+    "tokenizer_sha256": "sha256:a76c295bbb6d11f893657b9fc2a782f73b22177bd5099918c4f7d33b367adb69",
+    "chat_template_sha256": "sha256:bf4017e976c7bc6edc9f69b0af80f033b656094e005cbf7e52838d2b92464a0d"
+  },
+  "comparison": {
+    "A": "This exact connected SFT parent",
+    "B": "Retained accepted LUMI checkpoint used for changed-checkpoint reload",
+    "B_files": {
+      "config.json": "sha256:2a726820c28d13177eabaa218358f24242b2c0e7f4774d9db4d0149daff978ba",
+      "model.safetensors": "sha256:50c770808a51fe80ce79e4a9b589008d08f366d46fdeeb3a373f5aba00cc2d45"
+    },
+    "probes_masks_cases_and_limits_unchanged": true,
+    "scope": "Parent parity gate before the connected ordinary run; the new final-step-7 export requires a later separate parity check."
+  },
+  "execution": {
+    "site": "tensorwave",
+    "step": "70291.4",
+    "node": "tus1-p15-g54",
+    "terminal": "COMPLETED 0:0",
+    "nodes": 1,
+    "reserved_gpus": 8,
+    "trainer_ranks": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "sampler_workers": 1,
+    "owned_processes_stopped": true,
+    "cleanup_error": null,
+    "final_drain_error": null
+  },
+  "workload": {
+    "unique_cases": 4,
+    "cases": [
+      "english",
+      "finnish",
+      "math",
+      "code"
+    ],
+    "context_tokens": 2048,
+    "maximum_new_tokens": 32,
+    "optimizer_learning_rate": 0,
+    "model_compute": "bfloat16",
+    "head_optimizer_reduction": "float32"
+  },
+  "runtime": {
+    "native_diagnostic_source": "d57ce3ce37f0d71eb923ca29ae87d04fa255e7bd",
+    "ordinary_training_source": "e53f624e1e73a75088caaa29812d31212245d22b",
+    "hardware": "AMD Instinct MI325X/gfx942",
+    "torch": "2.11.0+rocm7.2",
+    "hip": "7.2.26015",
+    "image": {
+      "sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+      "bytes": 12872732672
+    },
+    "overlay": {
+      "sha256": "594928d9a44b2e6f24e7d45c1477de56324d3d7080bf6495878e1f38f351322d",
+      "bytes": 7489146880
+    },
+    "compiled_provider": {
+      "sha256": "3e26de580413ee8087790b851441622068caf766873bcefcbe7fd7d4fbb30cf3",
+      "bytes": 72689368
+    },
+    "provider_interface": {
+      "sha256": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13",
+      "bytes": 60677
+    },
+    "provider_module": "flash_attn_2_cuda",
+    "use_triton_rocm": false,
+    "compiler_closure_qualified": false,
+    "binding_fields_complete": false,
+    "device_identity_verified": false
+  },
+  "original_limits": {
+    "applied_to": "Pooled tokens, every case and every trainer/sampler engine pair",
+    "minimum_tokens_per_case": 16,
+    "max_abs_delta": 0.2,
+    "mean_abs_delta": 0.02,
+    "p99_abs_delta": 0.1,
+    "mean_k3_fp64": 0.002,
+    "k3_scope": "Pointwise for fixed/reloaded; empirical sampled-action diagnostic for rollout, not exact KL",
+    "thresholds_changed": false
+  },
+  "phase_metrics": {
+    "fixed": {
+      "status": "passed",
+      "max_abs_delta": 2.384185791015625e-05,
+      "mean_abs_delta": 2.701385630899223e-06,
+      "mean_pointwise_k3_fp64": 1.0394767294527762e-11,
+      "p99_abs_delta": 1.5974044799804688e-05,
+      "tokens": 114,
+      "tokens_per_case": {
+        "code": 22,
+        "english": 30,
+        "finnish": 24,
+        "math": 38
+      }
+    },
+    "reloaded": {
+      "status": "passed",
+      "max_abs_delta": 1.4781951904296875e-05,
+      "mean_abs_delta": 1.97377889172027e-06,
+      "mean_pointwise_k3_fp64": 4.7141925474973295e-12,
+      "p99_abs_delta": 9.059906005859375e-06,
+      "tokens": 114,
+      "tokens_per_case": {
+        "code": 22,
+        "english": 30,
+        "finnish": 24,
+        "math": 38
+      }
+    },
+    "rollout": {
+      "status": "passed",
+      "max_abs_delta": 0.05179309844970703,
+      "mean_abs_delta": 0.004758892847782192,
+      "mean_sampled_action_k3_fp64": 7.291887443783629e-05,
+      "p99_abs_delta": 0.04915475845336914,
+      "tokens": 128,
+      "tokens_per_case": {
+        "code": 32,
+        "english": 32,
+        "finnish": 32,
+        "math": 32
+      }
+    }
+  },
+  "reload": {
+    "after": "reloaded",
+    "before": "fixed",
+    "changed_score_tokens": 114,
+    "load_receipts": "fresh"
+  },
+  "rejected_cases": [],
+  "hidden": {
+    "files": 148,
+    "arrays": 888,
+    "elements": 436621356,
+    "forward_contexts": 24,
+    "nonfinite_elements": 0,
+    "metadata_tokens_positions_and_contexts_verified": true
+  },
+  "evidence": {
+    "archive": {
+      "sha256": "9edc5e0910e501e9e3aac61d0b8f74151a69c81b8549d1934b16bd87d8ddbceb",
+      "bytes": 709994806
+    },
+    "collection_manifest": {
+      "sha256": "ed50f1297584390f257cbceb21e9a0e2102d4c19fef6851f158f84ba910c51df",
+      "bytes": 244379
+    },
+    "collected_files": 1157,
+    "native_source_files": 632,
+    "receipt_journals": 15,
+    "independent_review": {
+      "sha256": "7beb71d277e9886d7b032218235211dfb43aad98934f0a82156cf9ef551bfcb0",
+      "bytes": 22591
+    },
+    "admission_pins": {
+      "sha256": "4e327d7e7a42f19141a4f645150456b61e66effc31e41411be46762567e6b7ce",
+      "bytes": 8334
+    },
+    "reports": {
+      "AUTHENTICATION.json": {
+        "sha256": "113d1336f443fa6661d8d824fdc00fd52c12c3144d1b185f5b9b550df5bb3604",
+        "bytes": 1383
+      },
+      "RECEIPT_GATE.json": {
+        "sha256": "da510704fb68782ceefbd3de7fa84cc0c7d2720e4abf75eae5850c39d9f09d65",
+        "bytes": 5782
+      },
+      "NUMERICAL_REPORT.json": {
+        "sha256": "69a602847eef61b6d5681c29f2469bb0c93f005e2527343060c7ffe9738d79d0",
+        "bytes": 173799
+      },
+      "RAW_AUDIT.json": {
+        "sha256": "23f3827863e0f2fe77f7ad859cf204a7f016ccee8a01a6be6b5d3579ebd05383",
+        "bytes": 12471
+      },
+      "HIDDEN_AUDIT.json": {
+        "sha256": "8e2501b4428d5f2fc87324d8a7dba94d205cfa26b50ceb7e83c9ee77486d7978",
+        "bytes": 25836
+      },
+      "RUNTIME_AUDIT.json": {
+        "sha256": "1a3008542a66b11efaa5814d8875bd72c9ae4d73d8cf20010eab7459fecdbb41",
+        "bytes": 2979
+      },
+      "LOG_DISPOSITION.json": {
+        "sha256": "72586926eb3c8780226f9effea200da78a615a8a3eb657b4daf38d9109133a5d",
+        "bytes": 6850
+      },
+      "FINAL_REHASH.json": {
+        "sha256": "e52d96d22a3123717512b88ebead2586db1bbcd95a81abb7594928f226d02406",
+        "bytes": 253
+      }
+    },
+    "omitted_model_payloads": {
+      "files": 14,
+      "bytes": 90935906400,
+      "verification": "Streamed onsite hashes retained; model payloads not decoded locally. All hidden tensors, indexes/configs/STABLE and source/control evidence retained."
+    }
+  },
+  "warnings": {
+    "rotary_reload": "Three warnings explained by exact retained loader/model source and unchanged RoPE; no direct inv_freq buffer-byte capture.",
+    "teardown": "Owned SIGTERM/abort-mode shutdown force-kills one remaining process; one leaked-semaphore warning remains. No EngineDeadError observed. Owned-process closure passed; graceful internal teardown and OS resource cleanup are not established.",
+    "other_retained": "libibverbs ABI, optional deep_ep CUDA import/AITER, torchao syntax, eager/chunked-prefill and uv invocation warnings remain in the full raw logs."
+  },
+  "pending_acceptance": [
+    "Connected seven-update ordinary training with all-rank update and terminal evidence",
+    "New checkpoint/optimizer/export audit and postrun evaluation",
+    "Separate fixed/reload/rollout parity on the new final-step-7 export"
+  ],
+  "limits": [
+    "This accepts only the exact connected SFT-parent parity gate; live launch admission remains separate.",
+    "Missing compiler-wheel closure and incomplete physical-device identity remain explicit.",
+    "No gradient, optimizer-restoration, larger-layout, learning-quality, performance, framework-adoption or release qualification."
+  ],
+  "qualification": false,
+  "release_eligible": false,
+  "performance_qualified": false,
+  "descendant_reuse_allowed": false
+}

@@ -123,6 +123,18 @@ this snapshot is not a live scheduler observation.
   restoration, larger layouts or learning quality. Allocation `70237` was
   released at 11:51 UTC after evidence collection.
 
+- **TensorWave connected SFT-parent parity (21 December):** the [new parent gate](../qualification/prime_rl/tensorwave/bf16-connected-parent-parity-20261221.json)
+  accepts the exact six-file SFT step-4 parent on four trainer ranks plus one
+  sampler. All four cases pass the original fixed/reload/rollout limits with
+  at least 16 compared tokens each. Fixed/reload maximum differences are
+  `0.00002384` / `0.00001478`; rollout mean/p99/maximum differences are
+  `0.004759` / `0.049155` / `0.051793`. Raw arithmetic, all 15 receipt journals,
+  148 finite hidden payloads and step `70291.4` terminal closure authenticate.
+  Rotary warnings are explained; abort/force-kill teardown, one leaked semaphore,
+  incomplete compiler closure and physical-device identity remain recorded.
+  Connected seven-update training, postrun audit/evaluation and final-step-7
+  parity still require separate acceptance.
+
 - **Megatron provider compatibility (21 December):** the [forward baseline](../qualification/megatron/lumi-provider-abi-failure-20261221.json)
   failed before model computation because the selected corrected FlashAttention
   extension requires HIP 7 while the comparison image uses ROCm 6.4. Its ELF
