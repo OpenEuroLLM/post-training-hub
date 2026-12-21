@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "kind": "native_parity_cpu_integration",
+  "date": "2026-12-21",
+  "status": "passed_cpu_scope",
+  "simulation": true,
+  "native_commit": "cc29eee9283d20c74bfa35649308626e0d1c0abd",
+  "native_source_content_sha256": "b9443616b975b0576a6b26038e81c761881ff38c2aef0adcc70ebd5e0071cf65",
+  "hub_base_commit": "4603e2317f5ba12de09647bbf912710c33bb3af0",
+  "change": "Extracted serving-hook test harness now supplies the actual stdlib nullcontext and native request lifecycle globals. Native production source unchanged.",
+  "integration": {
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "warnings": {
+      "count": 14,
+      "kind": "Torch jit.script_method deprecation"
+    },
+    "scope": [
+      "Native float64 importance-ratio/mismatch-KL helper plus explicit fp32 cancellation distinction",
+      "Native token exporter and collector assembly, including nonfinite rejection",
+      "Actual native filesystem reload hook and extracted HTTP endpoint with fixture engine/weight-loader boundary",
+      "Actual extracted serving-hook bodies and native token export for success and generation failure"
+    ],
+    "environment": {
+      "torch": "2.10.0+cpu",
+      "overlay_packages": 30,
+      "overlay_provenance": "Native cc29eee uv.lock PyPI wheel hashes; uv pip --target --require-hashes --no-deps --only-binary :all:; --no-config prevents project GPU overrides",
+      "shared_environment_unchanged": true
+    },
+    "result": {
+      "sha256": "6f9ceb9b8c4ee34123a82624e51c2cfa0e228f1d33b6379a6796a2493fafe802",
+      "bytes": 6587
+    },
+    "checks": {
+      "sha256": "07779a91777a695351e27550ee9db50c155b574e322fe97b112f7992f5060f89",
+      "bytes": 2943
+    },
+    "junit": {
+      "sha256": "1d8e414762a1c8665d3763c9a7e4f24c17a9bb4c9e9cb81206f07e24e4b4e939",
+      "bytes": 1358
+    }
+  },
+  "packing": {
+    "status": "passed",
+    "source_unchanged": true,
+    "result": {
+      "sha256": "29c32321f670776fc46a7c6b3890acbb8e9711ce7b4d824b3f68de375767269d",
+      "bytes": 24548
+    },
+    "scope": "Original authored four cases replicated twice; actual native send_batch, MessagePack transport, prepare_batch, intact assignment and CPU DataLoader tensorization. Native denominator loop extracted without distributed execution.",
+    "phases": {
+      "fixed": {
+        "status": "passed",
+        "replicas_identical": true,
+        "intact_object_and_messagepack_bytes_preserved": true,
+        "unique_component_tokens": [
+          114,
+          0,
+          0
+        ],
+        "cpu_sum_across_eight_rank_inputs": [
+          228,
+          0,
+          0
+        ]
+      },
+      "reloaded": {
+        "status": "passed",
+        "replicas_identical": true,
+        "intact_object_and_messagepack_bytes_preserved": true,
+        "unique_component_tokens": [
+          114,
+          0,
+          0
+        ],
+        "cpu_sum_across_eight_rank_inputs": [
+          228,
+          0,
+          0
+        ]
+      },
+      "rollout": {
+        "status": "passed",
+        "replicas_identical": true,
+        "intact_object_and_messagepack_bytes_preserved": true,
+        "unique_component_tokens": [
+          128,
+          0,
+          0
+        ],
+        "cpu_sum_across_eight_rank_inputs": [
+          256,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "limits": [
+    "CPU integration with fixture engine and weight-loader boundaries; no GPU training, serving or distributed runtime qualification.",
+    "Packing replay uses fixed authored continuation tensors for the rollout-shaped population; actual sampled GPU rollouts remain separate.",
+    "Native locked ROCm Torch 2.11 runtime is not the selected CPU Torch environment.",
+    "Initial dependency, plugin and extracted-test-harness failures retained in private evidence; only the final exact shared-root run is counted."
+  ],
+  "qualification": false,
+  "release_eligible": false
+}

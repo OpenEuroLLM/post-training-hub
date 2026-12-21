@@ -104,6 +104,8 @@ def test_actual_serving_boundaries_and_native_token_export(native, tmp_path, gen
     import torch
     from prime_rl.configs.trainer import DefaultLossConfig
     from prime_rl.trainer.rl.token_export import TokenExporter
+    from contextlib import nullcontext
+    from prime_rl.utils.rl_observation import request_completed, request_started
     from qualification.prime_rl.parity.test_collect import Engine
 
     source, capture, plan, root = native
@@ -125,7 +127,8 @@ def test_actual_serving_boundaries_and_native_token_export(native, tmp_path, gen
              next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "_FinalOutputCapture"),
              next(n for n in tree.body if isinstance(n, ast.AsyncFunctionDef) and n.name == "_client_set_max_tokens"), serving]
     scope = {"ServingTokens": Upstream, "GenerateResponse": Response, "PrimeRlGenerateResponse": Response,
-             "RequestResponseMetadata": NS, "_build_usage": lambda final: {"prompt_tokens": len(final.prompt_token_ids)}}
+             "RequestResponseMetadata": NS, "_build_usage": lambda final: {"prompt_tokens": len(final.prompt_token_ids)},
+             "nullcontext": nullcontext, "request_started": request_started, "request_completed": request_completed}
     exec(compile(ast.fix_missing_locations(ast.Module(body=nodes, type_ignores=[])), "native_serving_hooks", "exec"), scope)
     instance = scope["PrimeRlServingTokens"]()
     async def check_model(request):
