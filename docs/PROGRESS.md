@@ -78,6 +78,13 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Diagnostic scheduler correction:** an unsupported Slurm step-query field
+  stopped an attention-comparison launch before GPU execution. The
+  [reviewed correction](reviews/slurm-diagnostic-step-query-20261221.json) uses
+  supported step queries and tests recorded LUMI output, including Slurm's
+  error-with-exit-zero behavior. A fresh comparison has been submitted; its
+  numerical outcome is pending. The shared Hub Slurm adapter is unaffected.
+
 - **Separated RL roles:** the [four-host preflight](../qualification/prime_rl/lumi/bf16-component-preflight-20261221.json)
   passes all 12 trainer-import, sampler-import and attention-operator probes on
   LUMI. Independent review confirms the exact SFT parent, unchanged seven-update

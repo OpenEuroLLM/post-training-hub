@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-21",
+  "status": "local_correction_reviewed_fresh_launch_submitted",
+  "failure": "Diagnostic allocation observer requested unsupported squeue --steps %T; Slurm returned exit0 with stderr and a literal field. The guard refused before a GPU launch.",
+  "related_evidence": "An earlier TensorWave scheduler observation retained the same error. Shared Hub execution uses scontrol and sacct and avoids this specific failure.",
+  "correction": "Enumerate step IDs using supported %i, then read each exact step through scontrol. Reject stderr, missing or duplicate facts, foreign identity, stale or overlapping placement and observation races.",
+  "tests": {
+    "author": 64,
+    "independent": 30,
+    "independent_real_cli_cases": 14,
+    "independent_collector_cases": 16,
+    "failures": 0
+  },
+  "unchanged": [
+    "native source and original scientific inputs",
+    "trainer and sampler configuration",
+    "numerical thresholds",
+    "disjoint placement allowance",
+    "controller and Slurm budgets"
+  ],
+  "operations_manifest_sha256": "b2cb3914a40186cf6b53bcde290a32d346556388fe3087534fc2c8f0290c4cc2",
+  "independent_report_sha256": "41bcb10c7e509aad4db8f92228bc9844ac83115704a33c6e02650e1ebe1ce28c",
+  "fresh_launch": {
+    "controller_exit": 0,
+    "meaning": "Submission only; no numerical acceptance",
+    "config_sha256": "76ff1234f9b381676e0b2876a2166540ede6f910af8aa4e6533823ad27fc238a"
+  },
+  "hub_python_changed": false,
+  "numerical_qualification": false,
+  "retained_files": {
+    "launch-shared-01.stderr": {
+      "sha256": "c1673ca09fbc4734f283d9652ccbdfa5f4662222c63a065a141252d72cad7380",
+      "bytes": 1079
+    },
+    "step-parser-real-02.json": {
+      "sha256": "96b72448076638522d0c41d8dbbc46f88c0ab92c676a7e94dd71eb4bae9040eb",
+      "bytes": 3528
+    },
+    "launch-shared-02.status.json": {
+      "sha256": "55c7de28fe50049fba8a21a003adae9794499944f16144e4663427c134946bf7",
+      "bytes": 527
+    },
+    "launch-shared-02.stdout": {
+      "sha256": "fcdcf773d41c5bc84f0fd67b30c326690abda0a1410a05e188ce17cd21bc251d",
+      "bytes": 1128
+    }
+  }
+}

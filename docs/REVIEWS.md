@@ -208,3 +208,10 @@ GPU qualification remains open.
   four 16-item subsets retain all 256 likelihood requests and resident-weight
   checks. This admits the checkpoint to its separate post-update parity test;
   numerical parity and release acceptance remain open.
+
+- 21 December: the [diagnostic scheduler correction](reviews/slurm-diagnostic-step-query-20261221.json)
+  passes 64 author tests and 30 independent checks, including executable CLI
+  fixtures from recorded LUMI output. Review found the same earlier TensorWave
+  symptom and confirmed the shared Hub adapter avoids it. The correction
+  preserves placement and numerical controls; fresh submission is not numerical
+  qualification.
