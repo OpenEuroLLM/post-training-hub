@@ -31,9 +31,11 @@ failures. Allocation `24646319` was released after its numbered steps stopped;
 fresh bounded allocation `24647174` completed the candidate replay and native
 trainer/sampler identity probes. Its first [ordinary BF16 run](../qualification/prime_rl/lumi/bf16-ordinary-timeout-20261220.json)
 reached six of seven updates before its declared cutoff; it produced no final
-checkpoint. That allocation was released after process closure. Fresh one-node
-allocation 24648601 uses the observed three-hour dev-g limit for the next
-bounded work. The four-node request remained pending for priority at 22:50 UTC.
+checkpoint. That allocation was released after process closure. Subsequent steps
+`24648601.7` and `.8` completed the [ordinary BF16 run](reviews/ordinary-bf16-completion-20261221.json)
+and [standalone V-load probe](reviews/ck-paged-stale-span-20261221.json), respectively.
+These are retained terminal observations, not current allocation status. The
+four-node request remained pending for priority at 22:50 UTC on 20 December.
 The direct weight-gradient results from cancelled allocation `24608588` have now
 been collected and independently audited. Resumed step `24638082.0` passes the
 [actual native TE matrix](../qualification/megatron/lumi-native-wgrad-matrix-20261220.json):
@@ -136,10 +138,13 @@ this snapshot is not a live scheduler observation.
   passes all 5,482 tests exactly once at 100% statement/branch coverage, with
   independent raw-evidence and unchanged-source audit. Actual GPU training
   retains its pinned Hub352 and native source.
-  The fresh ordinary attempt has passed source/configuration admission and was
-  launched through the public Hub at 23:47 UTC on 20 December. It keeps the
-  science and numerical limits with a longer execution budget; completion,
-  checkpoint audit, final-checkpoint parity and evaluation remain pending.
+  The fresh ordinary attempt now has [independently accepted completion](reviews/ordinary-bf16-completion-20261221.json):
+  seven updates on all four ranks, 312/312 requests with terminal closure, and
+  224 joined samples containing 72,860 supervised tokens. All seven original
+  training batches and four final checkpoint/export receipt pairs join the
+  retained journals and successful public Hub result. Final tensor/export audit,
+  final-checkpoint numerical parity and evaluation remain pending acceptance;
+  this bounded development run grants no quality, performance or release claim.
   A separate [synthetic attention comparison](../qualification/prime_rl/lumi/bf16-grouped-attention-20261220.json)
   now passes all 72 GPU cases, 6,480 timed calls and invalid-input checks. Grouped
   validation preserves the measured outputs and reduces these single-layer
@@ -236,6 +241,14 @@ this snapshot is not a live scheduler observation.
   LSE also varies between repeats. This confirms a native-route qualification
   failure ([ENV-07](UPSTREAM_GAPS.md)); upstream root cause remains unproved and
   split36 is not an accepted workaround.
+  The subsequent [standalone V-load probe](reviews/ck-paged-stale-span-20261221.json)
+  reproduces a stale full-page buffer span after movement onto a short page in
+  both HND and NHD layouts. All 3,072 active values match; each direct tail has
+  29,696 positive zeros, while each moved tail reads the inactive cache's NaN
+  bits. Repeats agree. This establishes the primitive mechanism; production
+  attention dispatch, the cause of full-attention NaNs and a repair remain
+  unproved. The ledger also records related upstream changes and the separately
+  tested negative combine-barrier result.
 
 - **LUMI FP32 trainer/sampler parity (`e17d962`):** independent archive,
   collector/checker and raw score-array review passes fixed A, reloaded SFT B and

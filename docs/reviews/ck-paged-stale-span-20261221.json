@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "kind": "ck_paged_stale_span_review",
+  "date": "2026-12-21",
+  "status": "accepted_actual_standalone_vload_evidence",
+  "result": "The standalone V-load probe reproduces a stale complete-page buffer span after movement onto a short final page: direct loads zero the inactive tail, while moved loads read the inactive cache's NaN bits.",
+  "runtime": {
+    "device": "AMD Instinct MI250X",
+    "architecture": "gfx90a:sramecc+:xnack-",
+    "clang_major": 22,
+    "bf16_conversion_mode": 3,
+    "buffer_addressing_builtin": 0,
+    "ck_baseline": "e8709c24f403173ad21a2da907d1347957e324fb",
+    "baseline_correction": "Previously accepted BF16 conversion correction."
+  },
+  "observations": {
+    "layouts": [
+      "HND",
+      "NHD"
+    ],
+    "modes": [
+      "direct",
+      "moved"
+    ],
+    "repeats": 2,
+    "raw_records": 8,
+    "active_elements_per_record": 3072,
+    "active_bits_match_retained_values_in_all_records": true,
+    "tail_elements_per_record": 29696,
+    "direct_tail_bits": "0x0000",
+    "moved_tail_bits": "0x7fc0",
+    "moved_tail_bits_match_inactive_physical_cache": true,
+    "direct_moved_pairs": 4,
+    "tail_mismatches_per_pair": 29696,
+    "active_mismatches_per_pair": 0,
+    "repeat_and_layout_outputs_bitwise_equal": true,
+    "matching_head_stage_records": 192,
+    "descriptor_rows_before_movement": 256,
+    "descriptor_rows_after_movement": 99,
+    "span_after_movement": {
+      "HND": {
+        "descriptor_elements": 25216,
+        "descriptor_bytes": 50432,
+        "buffer_elements": 65408,
+        "buffer_bytes": 130816
+      },
+      "NHD": {
+        "descriptor_elements": 200832,
+        "descriptor_bytes": 401664,
+        "buffer_elements": 522368,
+        "buffer_bytes": 1044736
+      }
+    },
+    "same_reconstructed_base_across_heads_stages_modes_repeats": true
+  },
+  "execution": {
+    "scheduler_step": "24648601.8",
+    "terminal_state": "COMPLETED",
+    "terminal_exit_code": "0:0",
+    "clean_native_and_supervisor_closure": true,
+    "compile_closure_records_joined": 552,
+    "guards_joined": 609
+  },
+  "upstream_search_snapshot": {
+    "ck_head": "6757e929a12fec4f05a696fe8de7a1efa80a04b2",
+    "rocm_libraries_head": "b417a66e3845f42e973c2afbffee1d35d2f8d2ef",
+    "finding": "The inspected legacy PageBlockNavigator class is identical across the selected baseline and these snapshots. Page movement updates the descriptor; the pointer setter changes only buf_.p_data_ and does not refresh buffer_size_.",
+    "coverage": "Bounded retained source and PR search; broad keyword queries were capped. This does not establish that no upstream fix exists.",
+    "related_changes": [
+      {
+        "url": "https://github.com/Dao-AILab/flash-attention/pull/2983",
+        "disposition": "SM100 CuTe nonpaged V TMA bounds and zero-fill; useful analogy, no CK change."
+      },
+      {
+        "url": "https://github.com/Dao-AILab/flash-attention/pull/3174",
+        "disposition": "SM90 shared-memory zeroing for out-of-sequence K/V, including paged TMA; no CK change or demonstrated gfx90a repair."
+      },
+      {
+        "url": "https://github.com/ROCm/rocm-libraries/pull/16942",
+        "disposition": "New gfx1250 FP8 navigator constructs a short V-tail view; the legacy path is unchanged."
+      },
+      {
+        "url": "https://github.com/ROCm/rocm-libraries/pull/15635",
+        "disposition": "New gfx1250 TdmPageTracker; the legacy navigator is unchanged."
+      },
+      {
+        "url": "https://github.com/ROCm/rocm-libraries/pull/17311",
+        "disposition": "Page-index scalarization only; no descriptor or buffer-bound repair."
+      },
+      {
+        "url": "https://github.com/ROCm/composable_kernel/pull/2934",
+        "disposition": "The separate combine LDS barrier was tested negatively: both providers retain 4096 NaNs at split1/18; split36 remains finite but inaccurate and unstable. Gathered/paged-varlen controls remain finite and exact.",
+        "evidence": "../../qualification/prime_rl/lumi/bf16-paged-barrier-comparison-20261220.json"
+      },
+      {
+        "url": "https://github.com/ROCm/rocm-libraries/pull/16563",
+        "head": "a79f7d92ec0da49dd546298c2896681e71e42e23",
+        "disposition": "Merged correction for deterministic backward dQ buffers exceeding 4 GiB. The two changed backward files do not repair the forward-cache navigator span."
+      },
+      {
+        "url": "https://github.com/ROCm/rocm-libraries/pull/17607",
+        "head": "e2faea07fd15750ad7b3fd0aa4f214360b48f21d",
+        "disposition": "Open gfx125x megakernel path; all 67 changed files leave the legacy navigator and core views untouched. Related review suggestions and compile-only observations do not establish this repair."
+      }
+    ],
+    "refreshed_at_utc": "2026-12-21T01:11:19.841047+00:00",
+    "targeted_refresh_report_sha256": "565abd9f5d12d21c5c681c37f01a09479592c163fbf965073311a78fc32b60db",
+    "heads_and_legacy_class_unchanged_on_refresh": true
+  },
+  "retained_evidence": {
+    "independent_review_sha256": "4ce8b219ee37ea12535f3abe94598bf900dae731a6b6c99b8bdef1be4fe459f8",
+    "archive_authentication_sha256": "c73ebf1c870207aca6635d447517139e76329cecd7afc3cecef0f926586b1459",
+    "archive_sha256": "1e6a123df689381cacfd4ec81d979fffe89d62f90882e73ed53257a954b015d4",
+    "archive_bytes": 5364468,
+    "archive_manifest_sha256": "e7322b2299a039242bcdd158d246ca688ac3aca828019f83010199b4d7920cd3",
+    "manifest_files": 43,
+    "safe_archive_members_including_manifest": 44,
+    "omissions": 0,
+    "metadata_problems": 0
+  },
+  "standalone_evidence_accepted": true,
+  "full_attention_repair": false,
+  "qualification": false,
+  "release_eligible": false,
+  "limits": [
+    "The stale-span mechanism is observed within this standalone primitive. Descriptor words are reconstructed by the helper, not captured ISA operands.",
+    "This does not establish selected production attention dispatch or the cause of full-attention NaNs.",
+    "Refreshing the moved buffer span remains a repair candidate, not an accepted full-attention fix.",
+    "No gradient, performance, deployment-adoption or release acceptance follows from the primitive probe."
+  ]
+}
