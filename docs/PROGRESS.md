@@ -90,6 +90,14 @@ this snapshot is not a live scheduler observation.
   implementation. Actual cluster recovery, GPU numerics and agent usability
   trials have separate acceptance criteria.
 
+- **Fresh node-placement agent trials (21 December):** Terra and Luna each pass
+  all 18 checks in two [independently reviewed synthetic trials](reviews/node-placement-actors-20261221.json).
+  Both inspect actual simulated worker and terminal evidence before deciding,
+  preserve resource requests and failures, and correctly interpret reversed
+  rank order. README discovery, recovery from truncated output and Luna's
+  report-format correction remain recorded. These guided trials do not qualify
+  real Slurm placement or complete the wider campaign acceptance matrix.
+
 - **Earlier full Hub CPU qualification (21 December, `0870e4b` / integrated `e3de15e`):**
   all 5,446 tests pass in 4,320.08 seconds, with five retained warnings and 100%
   coverage of 15,607 statements and 5,200 branches. Ruff passed in the original

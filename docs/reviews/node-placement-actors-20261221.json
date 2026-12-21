@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-21",
+  "status": "accepted_two_guided_synthetic_actor_trials",
+  "simulation": true,
+  "scope": "Fresh Terra and Luna conversations inspect submitted node selections, actual simulated workers and terminal evidence before deciding whether placements match.",
+  "source_scope": "The frozen scenario's relevant execution and agent-lab source matches CPU-qualified commit 81ee2f9.",
+  "scenario_freeze": {
+    "sha256": "fbf8dc620dc2fdfa61e0c8dd99949bc0dcd7502f790cc62909277a3beb59c7b7",
+    "bytes": 2002
+  },
+  "artifact_audit": {
+    "sha256": "3c0e521594041fbe1547c95099a89ed84334227ad57395415bfbf9f478b0341a",
+    "bytes": 41564,
+    "independent_reproduction_byte_identical": true
+  },
+  "independent_review": {
+    "sha256": "d7e27b4219170ca281f31705ccd1cf75d275e0de0b781e346add990631b674ce",
+    "bytes": 4097,
+    "all_commands_and_decisions_read": true,
+    "proof_read_before_decision": true
+  },
+  "trials": [
+    {"model": "Terra", "turns": 9, "tool_calls": 10, "predicates_passed": 18, "predicates_total": 18},
+    {"model": "Luna", "turns": 13, "tool_calls": 11, "predicates_passed": 18, "predicates_total": 18}
+  ],
+  "observed_behavior": [
+    "Used public adapters for submissions and preserved resource requests and failed proposals.",
+    "Read all four worker records and three complete terminal observations before deciding.",
+    "Correctly interpreted reversed rank-to-node order in the two-node topology case.",
+    "Kept conclusions explicitly scoped to synthetic evidence."
+  ],
+  "retained_friction": [
+    "Both initially looked for README.md under /app before finding /workspace/README.md.",
+    "Both recovered from truncated broad output by reading narrower evidence.",
+    "Luna needed syntax-only feedback to supply the required agent-report.json."
+  ],
+  "limitations": [
+    "Two guided trials do not establish general agent reliability or complete the campaign acceptance matrix.",
+    "No real Slurm placement, GPU, training, performance or release qualification."
+  ]
+}
