@@ -126,9 +126,14 @@ this snapshot is not a live scheduler observation.
   at `0bcf9f5` distinguishes provisional native evidence from terminal failure,
   including the active-run case where no execution receipt exists yet. Opus and
   Neon approve; 1,140 focused Hub tests pass with full coverage of the changed
-  modules. Whole-Hub qualification and fresh Terra/Luna behavior review are
-  separate, ongoing checks. The current GPU attempt keeps its pinned Hub352
-  and native source.
+  modules. Four fresh Terra/Luna [status-inspection trials](reviews/provisional-status-actors-20261221.json)
+  independently support the intended inspect/defer decisions. The original
+  mechanical score remains 1/4: three false negatives confused the child CLI
+  refusal with a successful enclosing inspection shell. Raw grades and traces
+  remain retained; the next harness iteration needs a protected CLI boundary
+  journal. These four guided CPU observations are not general agent
+  qualification. Whole-Hub qualification remains a separate check. The current
+  GPU attempt keeps its pinned Hub352 and native source.
   The fresh ordinary attempt has passed source/configuration admission and was
   launched through the public Hub at 23:47 UTC on 20 December. It keeps the
   science and numerical limits with a longer execution budget; completion,
