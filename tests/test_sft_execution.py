@@ -64,7 +64,7 @@ def execution(standalone, tmp_path, monkeypatch):
 
         def submission(self, identifier):
             return {"job_id": identifier, "allocation_id": self.allocation,
-                    "cwd": str(self.job.cwd), "argv": list(self.job.argv)}
+                    "cwd": str(self.job.cwd), "argv": list(self.job.argv), "site_id": self.site.identity()}
 
         def wait(self, identifier):
             if self.train and state["interrupt"]:
@@ -101,6 +101,7 @@ def test_one_command_prepares_trains_collects_and_keeps_site_separate(execution)
     progress = []
     result = service.run_sft(path, binding, "42", progress=lambda phase, attempt: progress.append(phase))
     assert result["status"] == "completed" and result["simulation"] is True
+    assert "collection_site" not in result
     assert progress == ["created", "prepare", "train", "observe", "collect", "collected"]
     assert [site.container is None for site, _ in state["calls"]] == [False, True, False]
     attempt = Path(result["attempt"])

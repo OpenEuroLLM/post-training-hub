@@ -70,11 +70,11 @@ def _file_pin(path):
     return {"bytes": size, "sha256": "sha256:" + checksum.hexdigest()}
 
 
-def _write(path, value):
+def _write(path, value, *, mode=0o666):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     pending = path.with_name("." + path.name + "." + uuid4().hex)
-    with pending.open("xb") as stream:
+    with os.fdopen(os.open(pending, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode), "wb") as stream:
         stream.write(value if isinstance(value, bytes) else canonical_json(value))
         stream.flush()
         os.fsync(stream.fileno())
@@ -161,14 +161,18 @@ def _configuration(bindings, data, *, implementation="post-training-trl"):
     output_root = Path(value["output_root"])
     _need(not output_root.exists() or output_root.is_dir(),
           "The bound output_root is a file; choose a directory or a new path.", output_root)
-    site = load_mapping(value["site_config"])
+    return value, _site_configuration(value["site_config"])
+
+
+def _site_configuration(path):
+    site = load_mapping(path)
     _need(set(site) == {"container", "slurm"} and all(isinstance(site[key], dict) for key in site),
           "Use the existing native container/slurm site file.")
     for key in ("image", "env_file"):
         path = site["container"].get(key)
         _need(isinstance(path, str) and Path(path).is_absolute() and Path(path).is_file(),
               "Bind an existing absolute container " + key + ".")
-    return value, site
+    return site
 
 
 def _sites(attempt, meta):
@@ -241,9 +245,79 @@ def _progress(attempt, phase, callback):
         callback(phase, attempt)
 
 
-def _worker(attempt, allocation, action, progress, *, run=None):
+def _collection_site(attempt, stage, meta, profile, output):
+    """Retain a collection-only launcher and the original native inputs."""
+    retained = stage / "collection-site"
+    profile = Path(profile).absolute()
+    _write(retained / "profile.input", _read(profile))
+    selected = _site_configuration(retained / "profile.input")
+    original = meta["site"]
+    manifest = _handoff(attempt, verify_files=False)
+    allowed = {"image", "env_file"}
+    _need({k: v for k, v in selected["container"].items() if k not in allowed}
+          == {k: v for k, v in original["container"].items() if k not in allowed},
+          "Collection may change only image location and env_file within container settings; retain the original bind list, runtime and PATH.", profile)
+    honored = {"account", "partition", "qos", "mem", "wall_time", "cpus_per_task"}
+    _need({k: v for k, v in selected["slurm"].items() if k not in honored}
+          == {k: v for k, v in original["slurm"].items() if k not in honored},
+          "Collection may change only account, partition, qos, mem, wall_time and cpus_per_task; the worker uses one node and one device.", profile)
+    inputs = {"profile": {"path": str(profile), "pin": _file_pin(retained / "profile.input")},
+              "request": {"path": str(stage / "request.json"), "pin": _file_pin(stage / "request.json")}}
+    for role, site in (("original", original), ("collection", selected)):
+        image = Path(site["container"]["image"])
+        environment = Path(site["container"]["env_file"])
+        snapshot = retained / (role + "-environment.sh")
+        _write(snapshot, _read(environment), mode=0o600)
+        inputs[role + "_environment"] = {"path": str(environment), "pin": _file_pin(snapshot)}
+        inputs[role + "_image"] = {"path": str(image), "pin": _file_pin(image)}
+    _need(all(inputs["original_" + name]["pin"] == manifest["site_pins"][name]
+              for name in ("image", "environment")),
+          "Original collection image or environment changed after preparation.", profile)
+    _need(inputs["collection_image"]["pin"] == inputs["original_image"]["pin"],
+          "Collection must use the original container image bytes.", profile)
+    effective = {**selected, "container": {**selected["container"],
+                 "env_file": str(retained / "collection-environment.sh")}}
+    worker_site = _sites(attempt, {**meta, "site": effective})[1]
+    for name, value in (("original-site.json", original), ("site.json", selected), ("effective-site.json", effective)):
+        _write(retained / name, value)
+    evidence = {"schema_version": 1, "kind": "native_sft_collection_site",
+        "attempt_id": meta["attempt_id"], "handoff_id": manifest["handoff_id"],
+        "worker_stage": str(stage), "output": str(output),
+        "worker_site_id": worker_site.identity(), "worker_resources": worker_site.resources,
+        "source_pin": _file_pin(attempt / "source.json"),
+        "native_python": meta["bindings"].get("native_python", "python3"),
+        "original_profile": meta["selected"]["site"], "collection_profile": str(profile),
+        "original_site_id": digest(original), "collection_site_id": digest(selected),
+        "effective_site_id": digest(effective), "inputs": inputs,
+        "delta": [{"section": section, "key": key,
+                   "original": {key: original[section][key]} if key in original[section] else {},
+                   "collection": {key: selected[section][key]} if key in selected[section] else {}}
+                  for section in ("container", "slurm")
+                  for key in sorted(set(original[section]) | set(selected[section]))
+                  if original[section].get(key) != selected[section].get(key)
+                  or (key in original[section]) != (key in selected[section])],
+        "snapshots": {path.name: _file_pin(path) for path in sorted(retained.iterdir())}}
+    _save_record(retained / "receipt.json", evidence)
+    return {**meta, "site": effective}, evidence
+
+
+def _verify_collection_site(attempt, stage, evidence):
+    retained = stage / "collection-site"
+    _need(_record(retained / "receipt.json") == evidence, "Collection site receipt changed.", retained)
+    for name, pin in evidence["snapshots"].items():
+        _need(_file_pin(retained / name) == pin, "Collection site snapshot changed.", retained / name)
+    for item in evidence["inputs"].values():
+        _need(_file_pin(Path(item["path"])) == item["pin"], "Collection site input changed.", item["path"])
+    meta, manifest = _metadata(attempt), _handoff(attempt)
+    _need(meta["attempt_id"] == evidence["attempt_id"] and manifest["handoff_id"] == evidence["handoff_id"]
+          and _file_pin(attempt / "source.json") == evidence["source_pin"],
+          "Original collection attempt identity changed.", attempt)
+    _verify_source(attempt)
+    _verify_native_site(meta, manifest)
+
+
+def _worker(attempt, allocation, action, progress, *, run=None, collection_site=None):
     meta = _metadata(attempt)
-    _, site, timeout = _sites(attempt, meta)
     _verify_source(attempt)
     stage = attempt / "workers" / (action + "-" + uuid4().hex)
     stage.mkdir(parents=True)
@@ -252,22 +326,32 @@ def _worker(attempt, allocation, action, progress, *, run=None):
                "implementation": meta.get("implementation", "post-training-trl"),
                "output": str(output), "result": str(stage / "result.json")}
     _write(stage / "request.json", request)
+    if collection_site is not None:
+        _need(action == "collect", "A collection site override cannot prepare or train.", stage)
+        meta, evidence = _collection_site(attempt, stage, meta, collection_site, output)
+    _, site, timeout = _sites(attempt, meta)
     container = meta["site"]["container"]
     argv = ("/bin/bash", str(attempt / "worker.sh"), container["env_file"],
             container.get("path", "/usr/local/bin:/usr/bin:/bin"), str(attempt / "source"),
             meta["bindings"].get("native_python", "python3"), str(stage / "request.json"))
     _progress(attempt, action, progress)
     backend = SlurmAllocationBackend(site, allocation)
+    if collection_site is not None:
+        _verify_collection_site(attempt, stage, evidence)
     identifier = backend.submit(JobSpec(argv, stage, resources=site.resources, timeout_seconds=timeout,
         simulation=meta["bindings"].get("simulation") is True, log_directory=stage / "logs"))
     _write(stage / "submission.json", backend.submission(identifier))
     receipt = _wait(backend, identifier)
     _write(stage / "execution.json", receipt)
+    if collection_site is not None:
+        _verify_collection_site(attempt, stage, evidence)
+        _need(load_mapping(stage / "submission.json").get("site_id") == evidence["worker_site_id"],
+              "Collection submission differs from the selected worker site.", stage)
     _need(receipt["state"] == "completed" and receipt["exit_code"] == 0,
           action + " failed; inspect the retained worker logs.", stage)
     result = load_mapping(stage / "result.json")
     _need(result.get("result_id") == digest(result.get("result")), "Worker result identity differs.", stage)
-    return result["result"]
+    return result["result"], stage
 
 
 def _wait(backend, identifier):
@@ -318,7 +402,7 @@ def _terminal(attempt, backend, receipt):
             return terminal
 
 
-def _finish(attempt, allocation, progress):
+def _finish(attempt, allocation, progress, *, collection_site=None):
     if (attempt / "result.json").exists():
         return status_sft(attempt)
     _need((attempt / "training-receipt.json").is_file(),
@@ -339,11 +423,20 @@ def _finish(attempt, allocation, progress):
     else:
         _save_record(attempt / "process-result.json", process)
     _verify_native_site(meta, manifest)
-    report = _worker(attempt, allocation, "collect", progress)
+    report, stage = _worker(attempt, allocation, "collect", progress, collection_site=collection_site)
     _need(report.get("handoff_id") == manifest["handoff_id"] and report.get("execution") is not None,
           "Collection does not belong to this attempt.", attempt)
-    _save_record(attempt / "result.json", {"status": report["status"], "collection": report["output"],
-        "collection_id": report["collection_id"], "run_directory": manifest["run_directory"]})
+    result = {"status": report["status"], "collection": report["output"],
+        "collection_id": report["collection_id"], "run_directory": manifest["run_directory"]}
+    if collection_site is not None:
+        retained = stage / "collection-site/receipt.json"
+        evidence = _record(retained)
+        _need(report["output"] == evidence["output"], "Collection output differs from the selected worker request.", stage)
+        result["collection_site"] = {"receipt": str(retained), "pin": _file_pin(retained),
+            "effective_site_id": evidence["effective_site_id"],
+            "worker_files": {name: _file_pin(stage / (name + ".json"))
+                             for name in ("request", "submission", "execution")}}
+    _save_record(attempt / "result.json", result)
     _progress(attempt, "collected", progress)
     return status_sft(attempt)
 
@@ -376,10 +469,10 @@ def run_sft(path, bindings, allocation_id, *, data=None, progress=None):
         return _execute(attempt, allocation_id, progress, Path(path).absolute())
 
 
-def finish_sft(attempt, allocation_id, *, progress=None):
+def finish_sft(attempt, allocation_id, *, progress=None, collection_site=None):
     attempt = Path(attempt).resolve()
     with _lock(attempt):
-        return _finish(attempt, allocation_id, progress)
+        return _finish(attempt, allocation_id, progress, collection_site=collection_site)
 
 
 def resume_sft(attempt, allocation_id, *, progress=None):
@@ -416,6 +509,8 @@ def status_sft(attempt):
               and report.get("status") == result["status"]
               and report.get("handoff_id") == _handoff(attempt, verify_files=False)["handoff_id"],
               "Retained collection differs from this attempt result.", attempt)
+        if "collection_site" in result:
+            _verify_saved_collection_site(attempt, meta, result, report)
     events = sorted((attempt / "events").glob("*.json"))
     phase = load_mapping(events[-1])["phase"] if events else "created"
     active = False
@@ -447,3 +542,23 @@ def status_sft(attempt):
                      "workers": [str(p) for p in sorted((attempt / "workers").glob("*/logs"))]},
             "simulation": simulation, "release_eligible": False,
             "claim": "Native attempt evidence; no automatic model-quality or release approval."}
+
+
+def _verify_saved_collection_site(attempt, meta, result, report):
+    selected = result["collection_site"]
+    receipt = Path(selected["receipt"])
+    stage = receipt.parent.parent
+    _need(stage.parent == attempt / "workers" and receipt == stage / "collection-site/receipt.json",
+          "Collection site receipt must belong to this attempt's worker.", receipt)
+    _need(_file_pin(receipt) == selected["pin"], "Retained collection site receipt changed.", receipt)
+    evidence = _record(receipt)
+    _need(evidence["attempt_id"] == meta["attempt_id"] and evidence["handoff_id"] == report["handoff_id"]
+          and evidence["worker_stage"] == str(stage) and evidence["output"] == result["collection"]
+          and evidence["effective_site_id"] == selected["effective_site_id"],
+          "Retained collection site differs from this attempt result.", receipt)
+    for name in ("request", "submission", "execution"):
+        _need(_file_pin(stage / (name + ".json")) == selected["worker_files"][name],
+              "Retained collection worker evidence changed.", stage / (name + ".json"))
+    _need(evidence["inputs"]["request"] == {"path": str(stage / "request.json"), "pin": selected["worker_files"]["request"]}
+          and load_mapping(stage / "submission.json").get("site_id") == evidence["worker_site_id"],
+          "Retained collection request or submission differs from its site receipt.", stage)

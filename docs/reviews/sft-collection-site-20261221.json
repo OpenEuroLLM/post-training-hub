@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "kind": "sft_collection_site_implementation_review",
+  "date": "2026-12-21",
+  "status": "accepted_local_implementation",
+  "base_commit": "0352fe82c87af9692b1f20d306f5abf448439adf",
+  "behavior": "sft finish --collection-site selects an explicit profile for a fresh collection worker. It preserves the original attempt, training, handoff, interpreter and frozen worker source, retains failed outputs, and exposes pinned collection provenance in result/status.",
+  "source_sha256": {
+    "src/prelude_hub/sft_execution.py": "9fae9b10bd27a638201c44b874eb3816f993794156f1c65a60f5c555f6da898b",
+    "src/prelude_hub/native_cli.py": "ac9960c99e8ed5b8c21b8bd9d852aa2ad874db91407a4b40ff3e51808622c8b4",
+    "tests/test_sft_collection_site.py": "5dcf2824361205b7933b6abbf54a3d43a7b7b1900d343af2e47ef921dacbf53d",
+    "tests/test_sft_execution.py": "a3a6c82b93ab97acaad34f04ea9e61d5edce55384448a9228f7950d11d6d6f8d",
+    "tests/test_native_cli.py": "c3d95d9d86bfd9a489c3f7d2809234fe7f5acbf6d137d0d4f878c7a84103a643"
+  },
+  "validation": {
+    "scope": "CPU orchestration contracts with simulated scheduler/native boundaries",
+    "author_focused": {
+      "passed": 379,
+      "seconds": 97.73,
+      "changed_module_statements": 515,
+      "changed_module_branches": 120,
+      "statement_and_branch_coverage_percent": 100
+    },
+    "independent_focused": {
+      "passed": 77,
+      "deselected": 148,
+      "seconds": 39.64,
+      "source": "Complete base snapshot plus the exact reviewed changes"
+    },
+    "test_counts_overlap": true,
+    "controller_archive_regular_members_authenticated": 93,
+    "whole_hub_cpu_qualification_claimed": false
+  },
+  "review": {
+    "model": "Claude-Opus-5-5",
+    "effort": "high",
+    "actual_model_and_complete_response_verified": true,
+    "initial_decision": "request_changes",
+    "initial_review_sha256": "9282aaffe7c9e10403516c88bb148f8e89a887d98d2c1095db0ac24debef5ceb",
+    "findings_resolved": {
+      "B1": "Reject changed Slurm fields that collection ignores or overrides; record and check the resolved worker Site identity separately.",
+      "B2": "Bind the collection receipt to its request, output and worker records; expose and verify that pinned provenance in completed result/status."
+    },
+    "additional_corrections": [
+      "For both TRL and Megatron, original image/environment bytes must match preparation pins before admitting an override.",
+      "Retain environment snapshots with mode 0600; add metadata-join, drift and Megatron recovery controls."
+    ],
+    "final_decision": "approve",
+    "remaining_blockers": [],
+    "final_review_sha256": "ddf63563287ff5275010808b7685eba04791916efa990db9b3bb4dc015241ac9",
+    "final_review_receipt_sha256": "2c0710059d18a29e24a9d9c9a25412351cd5518cd5be8f4534b0f5834f126653",
+    "independent_review_sha256": "98becc6bbbf3d593886262f6feeec453fce25bc237284f00d7a9516d1ad2ef46"
+  },
+  "limits": [
+    "This record accepts the maintained local implementation; full Hub CPU qualification is separate.",
+    "No actual scheduler recovery, config-lock probe, successful export, tensor validation, numerical, performance or release result is claimed here.",
+    "Explicit environment changes require review and do not establish numerical equivalence. Content pins detect drift without providing adversarial attestation.",
+    "Repeated image hashing and refusal of symlinked image/environment inputs remain conservative operational limitations."
+  ],
+  "site_recovery_qualified": false,
+  "release_eligible": false
+}

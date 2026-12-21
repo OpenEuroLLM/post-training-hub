@@ -75,6 +75,12 @@ def test_minimal_summary():
     assert native_cli.summary({'attempt': 'a', 'status': 'unknown'}) == 'SFT attempt: unknown\nAttempt: a'
 
 
+def test_human_summary_discloses_collection_site_override():
+    assert 'Collection site receipt: a/worker/collection-site/receipt.json' in native_cli.summary({
+        'attempt': 'a', 'status': 'completed',
+        'collection_site': {'receipt': 'a/worker/collection-site/receipt.json'}})
+
+
 @pytest.mark.parametrize('args', [['sft', 'run', 'x', '--bindings', 'b'], ['sft', 'run', 'x'],
     ['sft', 'status', 'x', '--workspace'], ['sft', 'run', 'x', '--bindings', 'b', '--allocation', '--json']])
 def test_usage_never_launches(args, capsys):
@@ -405,3 +411,28 @@ def test_prime_postrun_checks_missing_input_without_installed_packages(tmp_path)
     assert result.returncode == 2
     assert json.loads(result.stdout)['error']['code'] == 'PRIME_POSTRUN_INPUT'
     assert 'ModuleNotFoundError' not in result.stderr
+
+
+def test_finish_dispatch_resolves_collection_site_and_help(tmp_path, monkeypatch, capsys):
+    calls = []
+    def finish(*args, **kwargs):
+        calls.append((args, kwargs))
+        return {'status': 'completed', 'attempt': str(args[0])}
+    monkeypatch.setattr('prelude_hub.sft_execution.finish_sft', finish)
+    assert native_cli.main(['sft', 'finish', 'attempt', '--collection-site', 'recovery.json',
+                            '--workspace', str(tmp_path), '--allocation', '99', '--json']) == 0
+    assert calls[0][0] == (tmp_path / 'attempt', '99')
+    assert calls[0][1]['collection_site'] == tmp_path / 'recovery.json'
+    with pytest.raises(SystemExit) as result:
+        native_cli.main(['sft', 'finish', '--help'])
+    assert result.value.code == 0
+    assert '--collection-site' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('action', ['run', 'resume', 'status'])
+def test_collection_site_is_available_only_for_finish(action, capsys):
+    args = ['sft', action, 'attempt', '--collection-site', 'site.json', '--json']
+    if action == 'run':
+        args += ['--bindings', 'bindings.json']
+    assert native_cli.main(args) == 2
+    assert json.loads(capsys.readouterr().out)['error']['code'] == 'USAGE'

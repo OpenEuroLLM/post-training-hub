@@ -79,6 +79,31 @@ site. Changing science or data requires a new run. Ctrl-C cancels only the owned
 step, then observes and collects; it does not cancel the containing allocation.
 Concurrent controllers cannot own one attempt.
 
+For an operational collection recovery, `sft finish ATTEMPT --allocation JOB_ID
+--collection-site PROFILE` accepts the existing native `{container, slurm}` site
+schema for the new collection worker only. The original attempt, site, bindings,
+handoff, native interpreter and frozen worker source remain authoritative. The
+container image must have identical bytes; all container fields except `image`
+and `env_file` must match, including the exact bind list. The worker sources a
+retained snapshot of the explicitly selected environment. Each fresh worker
+directory retains both environments, profile bytes, original/selected/effective
+site identities, explicit configuration differences, content pins and its actual
+submission and execution receipts. Only `account`, `partition`, `qos`, `mem`,
+`wall_time` and `cpus_per_task` may differ within Slurm settings. Collection always
+uses one node and one device; the receipt separately records the resolved worker
+Site identity and resources and checks them against the actual submission.
+Both retained environments use mode 0600. The receipt binds its exact worker
+request and collection output. Completed result/status includes `collection_site`
+with the receipt path/pin, effective profile identity and pinned worker records;
+saved status verifies this metadata without rereading runtime inputs.
+Original native site checks still apply;
+profile, environment, image, snapshot and original evidence drift before or after
+the worker prevents completion. Review the complete environment change: recording
+it does not establish numerical equivalence or qualify a new runtime. Failed
+worker and collection directories remain intact. Without this option, finish is
+unchanged; an already collected attempt returns its saved status without reading
+an unused override or submitting work.
+
 The checkout `./hub` requires only Python 3.11+ stdlib for these commands when
 private bindings/site documents use JSON. Native workers parse scientific YAML
 inside the configured container. The installed full CLI retains YAML support.

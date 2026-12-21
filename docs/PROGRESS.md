@@ -101,6 +101,17 @@ this snapshot is not a live scheduler observation.
   local implementation checks; actual final-checkpoint parity is recorded
   separately in the three-node result below.
 
+- **SFT collection recovery (21 December):** the [reviewed implementation](reviews/sft-collection-site-20261221.json)
+  adds `sft finish --collection-site` for a fresh collection worker while
+  preserving the original training, handoff and frozen source. Result/status
+  exposes pinned collection provenance and worker evidence. All 379 focused
+  author tests and 77 overlapping independent checks pass; the two changed
+  production modules have 100% statement and branch coverage. Actual Opus 5.5 high
+  approves after fixes for ignored Slurm overrides and missing result provenance;
+  original TRL/Megatron preparation pins and mode-0600 environment snapshots
+  are also checked. Full Hub CPU qualification and actual site recovery/export
+  acceptance remain separate from this implementation review.
+
 - **TensorWave ordinary BF16 training (21 December):** the [independent completion review](reviews/tensorwave-ordinary-bf16-completion-20261221.json)
   accepts seven updates across four trainer ranks with a separate sampler on
   one MI325X node. Raw journals reproduce all 28 rank/update completions, four

@@ -85,6 +85,9 @@ def parser():
         command = actions.add_parser(name, help=description, description=description,
             epilog="Supply a current --allocation JOB_ID for resume or finish. Status needs no allocation.")
         command.add_argument("path", type=Path, help="Attempt directory printed by run")
+        if name == "finish":
+            command.add_argument("--collection-site", type=Path,
+                help="Native container/slurm profile for this collection retry only; retain image bytes and bind list, review explicit environment changes")
     prime = commands.add_parser("prime-rl", help="Run prepared native RL, then audit and evaluate its export")
     prime_actions = prime.add_subparsers(dest="action", required=True)
     run = prime_actions.add_parser("run", help="Execute one fresh native prepared run",
@@ -120,6 +123,8 @@ def summary(result):
         lines.append("Logs: " + str(result["logs"]))
     if result.get("collection"):
         lines.append("Evidence: " + str(result["collection"]))
+    if result.get("collection_site"):
+        lines.append("Collection site receipt: " + str(result["collection_site"]["receipt"]))
     if result.get("run_directory"):
         lines.append("Run outputs: " + str(result["run_directory"]))
     if result.get("next"):
@@ -171,9 +176,11 @@ def main(argv=None):
                                      progress=progress)
         elif args.action == "status":
             result = service.status_sft(path)
+        elif args.action == "resume":
+            result = service.resume_sft(path, args.allocation, progress=progress)
         else:
-            operation = service.resume_sft if args.action == "resume" else service.finish_sft
-            result = operation(path, args.allocation, progress=progress)
+            result = service.finish_sft(path, args.allocation, progress=progress,
+                collection_site=args.workspace / args.collection_site if args.collection_site is not None else None)
         if result.get("next"):
             result = {**result, "next": command_text(result["next"])}
         print(json.dumps({"ok": True, "result": result}, ensure_ascii=False, allow_nan=False)
