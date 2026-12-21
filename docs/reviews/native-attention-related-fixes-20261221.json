@@ -1,0 +1,506 @@
+{
+  "schema_version": 1,
+  "reviewed_at": "2026-12-21T03:20:00.822540+00:00",
+  "status": "read_only_candidate_dispositions",
+  "qualification": false,
+  "recommendation": "Keep original-native matched-controls counterfactual first, without additional upstream patches. Remaining high-split repair is unresolved.",
+  "retained_ck_refresh_at": "2026-12-21T01:11:19.841047+00:00",
+  "new_live_scope": "Missing native Triton-attention source history and selected PR/file metadata only; no repeat CK navigator scan. Broad first search pages were capped and refined by file history/title. Not exhaustive.",
+  "corrections": [
+    "The span build is a partial repair; split18/36 remain finite wrong and unstable.",
+    "Explicit split1 also launches CK combine.",
+    "CK18/36 token partitions at1123 are all nonempty, despite only9 active128-token tiles.",
+    "#2901 rejects explicit>8 rather than silently capping; no rejected call counts as corrected output.",
+    "Do not transfer CK replay page256 to the full-model native runtime without observing its actual cache block size."
+  ],
+  "runtime_source_join": {
+    "vllm_revision": "568afb3a13806beb53bb2e6bd518269357b237c0",
+    "backend_sha256": "20b4dd5f8c15cd2d6f9598268368f5fc572f2c980eb75327c5992100c49ff3ed",
+    "unified_sha256": "992a2bc892e2e2b43fbd3c8163816ccf7e97ced56cb542bd827adb0ddb2df9fa",
+    "backend_and_unified_match_accepted_final_c_runtime": true,
+    "helper_actual_loaded_hash_not_in_existing_runtime_receipt": true,
+    "accepted_environment_td": null,
+    "selected_geometry": "BF16 Q32/KV8/head128; eager TP1; causal/no window/no quantization/no batch invariance. Page256 is established for CK replay; actual full-model native cache block size is not joined here.",
+    "helper_from_pinned_source_only_sha256": "8c730611e7b3c5fb7579ec7846d56a2ab7e348ce06b39136da22072ecc363c95"
+  },
+  "candidates": [
+    {
+      "id": "CK conversion #9516",
+      "disposition": "applies",
+      "files": [
+        "projects/composablekernel/include/ck_tile/core/numeric/bfloat16.hpp"
+      ],
+      "causal_applicability": "Already applied and separately accepted BF16 inline-assembly early-clobber correction. Present in conversion-only and span providers; cannot explain or repair their remaining split18/36 differences.",
+      "next_discriminating_test": "Keep this correction fixed in every arm; no new experiment is needed to rediscover it.",
+      "upstream": {
+        "url": "https://github.com/ROCm/rocm-libraries/pull/9516",
+        "number": 9516,
+        "title": "fix(ck): correct BF16 inline-asm early-clobber constraint",
+        "head": "7ebece6275a89144160757161eecb168d26e2cf9",
+        "base": "e0b0ad5f6d0510c176f946f0b957100fd18b054e",
+        "merge": "c4634cfddbc511e36cf3fc611e8fe85731bf85ed",
+        "state": "closed",
+        "merged": true,
+        "updated_at": "2026-10-22T19:19:55Z"
+      }
+    },
+    {
+      "id": "CK combine #2934",
+      "disposition": "unproven",
+      "files": [
+        "include/ck_tile/ops/fmha/pipeline/block_fmha_fwd_splitkv_combine_pipeline.hpp"
+      ],
+      "causal_applicability": "Exact LDS rewrite/read race patch applies structurally to the selected CK combine source and was reported on gfx90a. Barrier-only actual replay failed, including already-finite split36; span-only retains wrong/unstable18/36. Interaction of span plus barrier remains untested. Split1 also launches combine.",
+      "next_discriminating_test": "If pursuing residual high-split repair, fresh span-only versus span-plus-single-barrier providers on the unchanged20-call inputs/comparator. Retain both historical negatives; no broad CK upgrade. This is lower-yield than the original-native counterfactual.",
+      "upstream": {
+        "url": "https://github.com/ROCm/composable_kernel/pull/2934",
+        "number": 2934,
+        "title": "[CK_TILE] FMHA Fix synchronization issue in FWD splitkv combine pipeline",
+        "head": "1ff639b8ee14bcee4fbb0822453ae128a01b4c0f",
+        "base": "518d24e6628eb0c91a56748d26ac8910813c8dcb",
+        "merge": "c6bfd97c2d186fd03866c3f5d460bb680ce667a1",
+        "state": "closed",
+        "merged": true,
+        "updated_at": "2025-09-27T03:16:12Z"
+      }
+    },
+    {
+      "id": "FA split contract #2901",
+      "disposition": "partial",
+      "files": [
+        "csrc/flash_attn_ck/flash_common.cpp",
+        "csrc/flash_attn_ck/flash_common.hpp",
+        "csrc/flash_attn_ck/mha_fwd_kvcache.cpp",
+        "csrc/flash_attn_ck/mha_varlen_fwd.cpp"
+      ],
+      "causal_applicability": "Fixes auto-split heuristic inputs and rejects explicit counts>8; positive1 remains unchanged. The authored >=9 divergence is gfx950/newer CK evidence, not gfx90a qualification. It neither computes corrected18/36 outputs nor clamps them. All retained18/36 partitions are nonempty; tile-count reasoning was invalid.",
+      "next_discriminating_test": "No build needed for the first discriminator: use a separately named explicit-count sweep on the accepted span provider at1,2,4,8,9,16,18,32,36, same q1/1123 operands, layouts and repeats. Observe output/LSE and, if later instrumented, per-split partials separately. Do not rewrite the frozen20-call replay or import auto/count rejection into it.",
+      "upstream": {
+        "url": "https://github.com/Dao-AILab/flash-attention/pull/2901",
+        "number": 2901,
+        "title": "[ROCm/CK] Fix num_splits heuristic, which could never return more than 1",
+        "head": "b62659eba96cbc01e9e259937e0dc6a3defed66e",
+        "base": "eed1971f5132630dc296fe37601e834d4b57a248",
+        "merge": "0b4cb4e64b9abc6b004663721d00f02f4e7c1161",
+        "state": "closed",
+        "merged": true,
+        "updated_at": "2026-09-27T03:53:05Z"
+      }
+    },
+    {
+      "id": "CK related #12343",
+      "disposition": "does_not_apply",
+      "files": [
+        "split-KV pipeline/dispatcher traits"
+      ],
+      "causal_applicability": "16-row pages on gfx1100 with cross-page merge; our pages are256 on gfx90a.",
+      "next_discriminating_test": "No new experiment for this unchanged scope; retain source-presence evidence.",
+      "upstream": {
+        "url": "https://github.com/ROCm/rocm-libraries/pull/12343",
+        "number": 12343,
+        "title": "feat(ck-tile/fmha): serve 16-row paged KV on gfx1100 split-KV",
+        "head": "1d62b277d383203cdf969c8bf77591bed01e484e",
+        "base": "082a2cbc05c141a7816c38af3ad1dc607de03e9f",
+        "merge": "db06da3ca534a8199348349b0c2bff6d36bb3d7f",
+        "state": "closed",
+        "merged": true,
+        "updated_at": "2026-12-05T15:04:46Z"
+      }
+    },
+    {
+      "id": "CK related #12229",
+      "disposition": "does_not_apply",
+      "files": [
+        "split-KV sink ownership/scaling pipelines"
+      ],
+      "causal_applicability": "Requires attention sinks; retained replay uses none.",
+      "next_discriminating_test": "No new experiment for this unchanged scope; retain source-presence evidence.",
+      "upstream": {
+        "url": "https://github.com/ROCm/rocm-libraries/pull/12229",
+        "number": 12229,
+        "title": "fix(ck_tile/fmha): correct attention sink handling in the split-KV pipelines",
+        "head": "4ab1f8a8172288ead6450fe0ce9faf5f938d4c50",
+        "base": "3bda28f1e216dceb6da47a87e045469f07308235",
+        "merge": "a42f2da1e4bbb52f99382e56fd57387a564e5771",
+        "state": "closed",
+        "merged": true,
+        "updated_at": "2026-10-22T19:20:14Z"
+      }
+    },
+    {
+      "id": "CK related #1894",
+      "disposition": "does_not_apply",
+      "files": [
+        "block_masking.hpp",
+        "fmha_fwd_splitkv_kernel.hpp"
+      ],
+      "causal_applicability": "Clamped split end and V padding already present in selected source.",
+      "next_discriminating_test": "No new experiment for this unchanged scope; retain source-presence evidence.",
+      "upstream": {
+        "url": "https://github.com/ROCm/composable_kernel/pull/1894",
+        "number": 1894,
+        "title": "Ck tile/paged attention workaround",
+        "head": "cccc0ec3c23056cdac83b98afcbafdaa6d60d79b",
+        "base": "6b6fcd370bb2e5572422a1ca71d261df02b6263e",
+        "merge": "a3757a5f9c40c1c8ff23e54c5b99c5e059ed1c39",
+        "state": "closed",
+        "merged": true,
+        "updated_at": "2025-02-17T06:29:31Z"
+      }
+    },
+    {
+      "id": "CK related #1649",
+      "disposition": "does_not_apply",
+      "files": [
+        "page_block_navigator.hpp"
+      ],
+      "causal_applicability": "Block-table bounds guard already present; not the missing moved-span refresh.",
+      "next_discriminating_test": "No new experiment for this unchanged scope; retain source-presence evidence.",
+      "upstream": {
+        "url": "https://github.com/ROCm/composable_kernel/pull/1649",
+        "number": 1649,
+        "title": "[CK_TILE] Fix fmha fwd splitkv block table read out-of-bound ",
+        "head": "5a4ab606258340173608e1cc8f5ee3955e0473f6",
+        "base": "bec6fbc65fe766ab23fe563675703defdb0dd2be",
+        "merge": "13332998a4ca6dcc8cc5fcd401ca900529e5e65c",
+        "state": "closed",
+        "merged": true,
+        "updated_at": "2024-11-11T01:28:36Z"
+      }
+    },
+    {
+      "id": "FA CUDA combine #2961",
+      "disposition": "does_not_apply",
+      "files": [
+        "csrc/flash_attn/src/flash_fwd_kernel.h"
+      ],
+      "causal_applicability": "CUDA split-combine scale normalization; no CK combine hunk. Backend analogy only.",
+      "next_discriminating_test": "Do not transplant without a separately reviewed CK mechanism and minimal repro.",
+      "upstream": {
+        "url": "https://github.com/Dao-AILab/flash-attention/pull/2961",
+        "number": 2961,
+        "title": "[FA2] Normalize split-KV combine scales",
+        "head": "e0046c8967f1b985a989d926b31c4722e6095785",
+        "base": "e9515d5dee6ade134a33d6020d38d01ef0596996",
+        "merge": null,
+        "state": "open",
+        "merged": false,
+        "updated_at": "2026-11-13T21:39:29Z"
+      }
+    },
+    {
+      "id": "vLLM empty segments #56148",
+      "disposition": "partial",
+      "files": [
+        "vllm/v1/attention/ops/triton_attention_helpers.py",
+        "vllm/v1/attention/ops/triton_unified_attention.py",
+        "vllm/v1/attention/backends/triton_attn.py"
+      ],
+      "causal_applicability": "Pinned unified-attention source lacks the merged empty/unvisited-segment and padding guards; helper pin also shows old max=-inf to0 update. Same kernel family, but eager positive-length q1/full-causal/no-window active rows do not establish its trigger; inactive segments are already masked. Multi-query gate/scratch changes are outside this counterfactual. Author explicitly did not validate ROCm/XPU.",
+      "next_discriminating_test": "Run the unmodified original-native matched-controls arm first. If it fails at attention, replay the exact first differing q1 context and inspect actual segment metadata/partials, using fully masked/padded cases only as separately labeled discriminators. Any follow-up must isolate hardening hunks, authenticate the actual helper source, and keep new multi-query routing out of the comparison.",
+      "upstream": {
+        "url": "https://github.com/vllm-project/vllm/pull/56148",
+        "number": 56148,
+        "title": "[Attention][Spec Decode] Multi-query Triton split-K for spec-decode verify, with empty-segment/padding hardening",
+        "head": "3547722449cf3787566a2bcc1fe1be52b5f872e8",
+        "base": "44f0ddfd7b61e200aac323231dfc127d4cd53cfb",
+        "merge": "98f721116227f0f48690deb05c815c057bac0668",
+        "state": "closed",
+        "merged": true,
+        "updated_at": "2026-10-13T00:37:57Z"
+      }
+    },
+    {
+      "id": "vLLM pointer range #60084",
+      "disposition": "unproven",
+      "files": [
+        "vllm/v1/attention/backends/triton_attn.py",
+        "vllm/v1/attention/backends/utils.py"
+      ],
+      "causal_applicability": "Missing in pinned backend. ROCm performance correction bounds each K/V view within its layer to recover32-bit buffer addressing when one whole allocation exceeds2GiB. Reported18% gfx1100 gain is not a gfx90a numerical repair.",
+      "next_discriminating_test": "Only after native parity passes: inspect actual layer view/storage extents and pointer ranges. If eligible, separately compare exact outputs and generated addressing/complete request timings on same workload; do not mix with initial counterfactual.",
+      "upstream": {
+        "url": "https://github.com/vllm-project/vllm/pull/60084",
+        "number": 60084,
+        "title": "[ROCm][Perf] Restore 32-bit buffer addressing for TRITON_ATTN KV cache views",
+        "head": "2f6d33244264ff453faf19a859c4795891dbca90",
+        "base": "65bc698356b4b0106630788536b6af6a916308e9",
+        "merge": "a55937f255287bc638a839cc7a441fc7e9c55aae",
+        "state": "closed",
+        "merged": true,
+        "updated_at": "2026-10-25T06:59:14Z"
+      }
+    },
+    {
+      "id": "vLLM TD guard #68521",
+      "disposition": "does_not_apply",
+      "files": [
+        "vllm/v1/attention/backends/triton_attn.py"
+      ],
+      "causal_applicability": "Missing guard restricts forced tensor descriptors to XPU. Accepted runtime observes VLLM_TRITON_USE_TD=null; pinned constructor therefore sets use_td=false on gfx90a.",
+      "next_discriminating_test": "Preserve and freshly verify that environment/actual selector in each arm. A forced-TD test would be a different experiment.",
+      "upstream": {
+        "url": "https://github.com/vllm-project/vllm/pull/68521",
+        "number": 68521,
+        "title": "[Bugfix][Kernel] Restrict `TRITON_ATTN` tensor-descriptor path to XPU",
+        "head": "073f8e10a04ecba1ea5b4386e9e5d32bece43615",
+        "base": "e83d82a46b50a27534584a8bf4c6dd2d2cb9eeb5",
+        "merge": "74808b14bcc3f28a6202517490d86c7acf666c54",
+        "state": "closed",
+        "merged": true,
+        "updated_at": "2026-11-23T21:35:30Z"
+      }
+    },
+    {
+      "id": "vLLM query-tile ownership #65830",
+      "disposition": "does_not_apply",
+      "files": [
+        "vllm/v1/attention/ops/triton_unified_attention.py"
+      ],
+      "causal_applicability": "Fixes compact non-power-of-two GQA padding overlap. Our ratio32/8=4 divides BLOCK_M16 exactly; old and proposed query masks select the same rows.",
+      "next_discriminating_test": "Keep as a regression requirement only if non-power-of-two GQA is added.",
+      "upstream": {
+        "url": "https://github.com/vllm-project/vllm/pull/65830",
+        "number": 65830,
+        "title": "[Bugfix][Attention] Prevent overlapping query tile writes in Triton unified attention",
+        "head": "d4ee0b522925b3cc7c5b8ead4485e8001a34ae92",
+        "base": "1ab4476ac9d1829426f467f3c04ae2de3f49e8fe",
+        "merge": null,
+        "state": "open",
+        "merged": false,
+        "updated_at": "2026-11-05T07:02:02Z"
+      }
+    },
+    {
+      "id": "vLLM decode GQA #69197",
+      "disposition": "does_not_apply",
+      "files": [
+        "vllm/v1/attention/ops/triton_decode_attention.py"
+      ],
+      "causal_applicability": "Different decode entry point; wrong KV-head mapping needs group>16 not divisible by16, unlike selected unified attention at group4.",
+      "next_discriminating_test": "No patch in current arm; verify called unified endpoint and preserve geometry.",
+      "upstream": {
+        "url": "https://github.com/vllm-project/vllm/pull/69197",
+        "number": 69197,
+        "title": "[Bugfix] Fix GQA head-tile mapping in Triton decode attention",
+        "head": "ad6a1037fd45d8662df1781d2a1fee0fb2152530",
+        "base": "dd08385536adb5a750ab51b7b9406adbf4aec14d",
+        "merge": null,
+        "state": "open",
+        "merged": false,
+        "updated_at": "2026-11-25T09:13:05Z"
+      }
+    },
+    {
+      "id": "vLLM block-table mask #61028",
+      "disposition": "unproven",
+      "files": [
+        "vllm/v1/attention/ops/triton_unified_attention.py"
+      ],
+      "causal_applicability": "Pinned compact block-table read is unmasked. Reported overrun needs tile wider than page: selected BF16 prefill tile32 and decode tile16. Page256 excludes it in CK replay, but full-model native cache block size is not established by existing joined receipts. This is a memory-safety lead, not demonstrated numeric repair, and distinct from CK stale-span.",
+      "next_discriminating_test": "First record actual native cache_config.block_size/cache shape and block-table width. If page16, separately test compact-table prefill under an appropriate memory checker/guarded allocation with unchanged output comparator. Do not preemptively pad tables or patch initial native arm.",
+      "upstream": {
+        "url": "https://github.com/vllm-project/vllm/pull/61028",
+        "number": 61028,
+        "title": "[Bugfix][Kernel] Mask out-of-range page-table loads in Triton unified attention",
+        "head": "56f4814e4a90e62583058ac37cde0581bc62d5a8",
+        "base": "276fbcff2717bd934cfa37c8a2e4c391f3e7237b",
+        "merge": null,
+        "state": "open",
+        "merged": false,
+        "updated_at": "2026-11-05T06:25:45Z"
+      }
+    },
+    {
+      "id": "vLLM block-table mask #62779",
+      "disposition": "unproven",
+      "files": [
+        "vllm/v1/attention/ops/triton_unified_attention.py",
+        "vllm/v1/attention/ops/int4_per_token_head.py"
+      ],
+      "causal_applicability": "Pinned compact block-table read is unmasked. Reported overrun needs tile wider than page: selected BF16 prefill tile32 and decode tile16. Page256 excludes it in CK replay, but full-model native cache block size is not established by existing joined receipts. This is a memory-safety lead, not demonstrated numeric repair, and distinct from CK stale-span.",
+      "next_discriminating_test": "First record actual native cache_config.block_size/cache shape and block-table width. If page16, separately test compact-table prefill under an appropriate memory checker/guarded allocation with unchanged output comparator. Do not preemptively pad tables or patch initial native arm.",
+      "upstream": {
+        "url": "https://github.com/vllm-project/vllm/pull/62779",
+        "number": 62779,
+        "title": "[Bugfix] Fix out-of-bounds block-table read in Triton unified attention",
+        "head": "c041be2190088424c0fbc9f1814c3c0b310c0755",
+        "base": "7e3d55956577605838e9babcba84dce354b0b78c",
+        "merge": null,
+        "state": "open",
+        "merged": false,
+        "updated_at": "2026-12-03T08:00:24Z"
+      }
+    },
+    {
+      "id": "vLLM quantized V-scale #76045",
+      "disposition": "does_not_apply",
+      "files": [
+        "vllm/v1/attention/ops/triton_unified_attention.py",
+        "vllm/v1/attention/ops/int4_per_token_head.py"
+      ],
+      "causal_applicability": "Requires per-token-head quantized KV plus sliding-window/null-block scales; selected cache is BF16 and window disabled. Upstream evidence is CPU Triton/interpreter, not GPU qualification.",
+      "next_discriminating_test": "No change in this scope; retain poisoned inactive-tail tests for future generalization.",
+      "upstream": {
+        "url": "https://github.com/vllm-project/vllm/pull/76045",
+        "number": 76045,
+        "title": "[Bugfix][Attention] Mask sliding-window V scales in per-token-head Triton attention",
+        "head": "fb440193e0f2ebc71ab46c698725b41a2b702dee",
+        "base": "735eaf56fdf6bf46c6685cd5c923f41ecba4433d",
+        "merge": null,
+        "state": "open",
+        "merged": false,
+        "updated_at": "2026-12-20T19:02:20Z"
+      }
+    },
+    {
+      "id": "vLLM other split reducers #75553",
+      "disposition": "does_not_apply",
+      "files": [
+        "vllm/v1/attention/ops/rocm_aiter_mla_merge.py",
+        "vllm/v1/attention/ops/segmented_attention.py"
+      ],
+      "causal_applicability": "All-minus-infinity hardening in separate MLA/segmented attention kernels; neither is the selected unified Qwen3 attention endpoint.",
+      "next_discriminating_test": "No direct transplant. Use actual selected-kernel/partial evidence before claiming analogous mechanism.",
+      "upstream": {
+        "url": "https://github.com/vllm-project/vllm/pull/75553",
+        "number": 75553,
+        "title": "[Bugfix][Attention] Guard all-`-inf` split reductions in `rocm_aiter_mla_merge` and `segmented_attention`",
+        "head": "22e13c948ed1721b356c282dae3c9c31520d3a65",
+        "base": "956def4013b0de4a83f2075b11287d35a3119870",
+        "merge": null,
+        "state": "open",
+        "merged": false,
+        "updated_at": "2026-12-20T05:30:10Z"
+      }
+    },
+    {
+      "id": "vLLM warmup block ownership #75415",
+      "disposition": "does_not_apply",
+      "files": [
+        "vllm/v1/worker/gpu/warmup.py"
+      ],
+      "causal_applicability": "New extensible/hybrid cache groups can alias warmup blocks; retained dense Qwen3 single-cache-group/no-speculation diagnostic does not match that mechanism.",
+      "next_discriminating_test": "Keep native load/cache reset checks; no hybrid warmup change in the current arm.",
+      "upstream": {
+        "url": "https://github.com/vllm-project/vllm/pull/75415",
+        "number": 75415,
+        "title": "[Bugfix][KV Cache] Never share warmup KV blocks between cache groups",
+        "head": "76246a3083a6de7780a4ad197679bbbdc7dc212f",
+        "base": "8b445af6ffb72c3b124093108ead341952107bdf",
+        "merge": "df833f56604230b808bd8059426af1d1c206e9d6",
+        "state": "closed",
+        "merged": true,
+        "updated_at": "2026-12-21T02:40:57Z"
+      }
+    },
+    {
+      "id": "vLLM retained linear #32831",
+      "disposition": "does_not_apply",
+      "files": [
+        "Pinned skinny-GEMM dispatch/native launches"
+      ],
+      "causal_applicability": "Skinny-GEMM or batch-invariant arithmetic is explicitly disabled in both arms. These retained leads remain outside native-attention causal comparison.",
+      "next_discriminating_test": "Retain matched BLAS/skinny/AITER/linear observations; no new linear change.",
+      "upstream": {
+        "url": "https://github.com/vllm-project/vllm/pull/32831",
+        "number": 32831,
+        "title": "[CI][AMD][BugFix] Update wvSplitK (and other skinny_gemm wrappers) to ensure tensors passed will be made contiguous for the kernel",
+        "head": "f64b4729bbaac73a9c776aed3207f90d1ca102de",
+        "base": "1cb4341fbcca4e58fa1ac5c1d55691eff16bf52b",
+        "merge": "6cc6d92be5e64f449e31e06d43c80955f646809e",
+        "state": "closed",
+        "merged": true,
+        "updated_at": "2026-01-23T21:35:49Z"
+      }
+    },
+    {
+      "id": "vLLM retained linear #33366",
+      "disposition": "does_not_apply",
+      "files": [
+        "Pinned skinny-GEMM dispatch/native launches"
+      ],
+      "causal_applicability": "Skinny-GEMM or batch-invariant arithmetic is explicitly disabled in both arms. These retained leads remain outside native-attention causal comparison.",
+      "next_discriminating_test": "Retain matched BLAS/skinny/AITER/linear observations; no new linear change.",
+      "upstream": {
+        "url": "https://github.com/vllm-project/vllm/pull/33366",
+        "number": 33366,
+        "title": "[Bugfix][ROCm] Fixing the skinny gemm dispatch logic from #32831",
+        "head": "67ef36d62eb3839052855c77399d09c09c853659",
+        "base": "74898a70159f4217f1abf2a738c5cc6c4695cc44",
+        "merge": "31aedfe7d62adea6b5a7644f3c323f585b042ce3",
+        "state": "closed",
+        "merged": true,
+        "updated_at": "2026-01-31T01:05:27Z"
+      }
+    },
+    {
+      "id": "vLLM retained linear #69547",
+      "disposition": "does_not_apply",
+      "files": [
+        "Pinned skinny-GEMM dispatch/native launches"
+      ],
+      "causal_applicability": "Skinny-GEMM or batch-invariant arithmetic is explicitly disabled in both arms. These retained leads remain outside native-attention causal comparison.",
+      "next_discriminating_test": "Retain matched BLAS/skinny/AITER/linear observations; no new linear change.",
+      "upstream": {
+        "url": "https://github.com/vllm-project/vllm/pull/69547",
+        "number": 69547,
+        "title": "[ROCm] Check skinny-GEMM kernel launches instead of returning empty()",
+        "head": "112417ab7dd0809a83ffca9fd00193a899f3af19",
+        "base": "341b2b31f3219701e6f309426b481e5e13a6ad7e",
+        "merge": null,
+        "state": "open",
+        "merged": false,
+        "updated_at": "2026-12-12T17:47:10Z"
+      }
+    },
+    {
+      "id": "vLLM retained linear #73970",
+      "disposition": "does_not_apply",
+      "files": [
+        "batch-invariant matmul kernels"
+      ],
+      "causal_applicability": "Skinny-GEMM or batch-invariant arithmetic is explicitly disabled in both arms. These retained leads remain outside native-attention causal comparison.",
+      "next_discriminating_test": "Retain matched BLAS/skinny/AITER/linear observations; no new linear change.",
+      "upstream": {
+        "url": "https://github.com/vllm-project/vllm/pull/73970",
+        "number": 73970,
+        "title": "[Bugfix][Determinism] Enforce IEEE FP32 precision in batch_invariant Triton kernels",
+        "head": "3dec87c4b27efdec5966666f93775d47fa6022cb",
+        "base": "33d70b87596bade081f4d6465b08adf187aa1f70",
+        "merge": null,
+        "state": "open",
+        "merged": false,
+        "updated_at": "2026-12-18T04:56:09Z"
+      }
+    },
+    {
+      "id": "vLLM retained linear #75490",
+      "disposition": "does_not_apply",
+      "files": [
+        "batch-invariant matmul kernels"
+      ],
+      "causal_applicability": "Skinny-GEMM or batch-invariant arithmetic is explicitly disabled in both arms. These retained leads remain outside native-attention causal comparison.",
+      "next_discriminating_test": "Retain matched BLAS/skinny/AITER/linear observations; no new linear change.",
+      "upstream": {
+        "url": "https://github.com/vllm-project/vllm/pull/75490",
+        "number": 75490,
+        "title": "[ROCm] Add gfx942 (MI300X) tuned batch-invariant matmul configs",
+        "head": "9e81589249367321c732bbb3632ab672ce96aa40",
+        "base": "ec27f39d8e7778c1416379269bc194737e35c397",
+        "merge": null,
+        "state": "open",
+        "merged": false,
+        "updated_at": "2026-12-18T19:12:24Z"
+      }
+    }
+  ],
+  "retained_evidence": {
+    "report_sha256": "412ac8e6e633867f403c1307aa4b1c9cb938251b63600abd14fb98b1d6787aac",
+    "manifest_sha256": "6dfd33117c8b3584cdc05ee411b547cbd2f1bcfb59227363dd3cfd1b66c2964a",
+    "research_files": 91,
+    "candidate_dispositions": 23
+  },
+  "runtime_changes_applied": false,
+  "new_gpu_evidence": false
+}

@@ -215,6 +215,14 @@ Source references and required qualification are retained in the
 | UX-01 | Long native startup/compilation has no live logs through the execution API. Asynchronous callers must also drain captured pipes while polling. | Hub execution adapter: optional owned attempt logs with simultaneous stream capture, final hashes and bounded tails. Keep logs outside scientific configuration. | Implemented in the public SFT controller with Slurm-owned per-node live logs, strict attribution, final hashes and tails. [Bounded 18 December two-site public-controller, checkpoint roundtrip and native evaluation qualification](qualifications/two-site-interface-20261218.json) passed. Large-model capacity and ZeRO-3 recovery remain separate gates. |
 
 
+The [21 December related-fix inventory](reviews/native-attention-related-fixes-20261221.json)
+compares 23 CK, FlashAttention and vLLM candidates with the pinned source.
+The next numerical comparison keeps native vLLM unchanged and matches the accepted
+BLAS controls. Empty-segment hardening and block-table bounds fixes remain leads
+whose triggering conditions need verification; no new upstream patch is adopted
+by this inventory. In particular, the native cache page size must be observed
+before ruling out the block-table fixes.
+
 ENV-04 producer follow-up: source inspection and CPU reproductions found two
 launch-boundary defects: the Hub guard could claim restart zero without exporting
 it, and native site/container setup could replace scheduler identity or topology.
