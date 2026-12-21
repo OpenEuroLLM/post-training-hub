@@ -289,6 +289,16 @@ effective vendor/patch content, container and converter. Future forks receive
 distinct identities. Choosing a framework must not silently change supervision,
 precision, context or batch settings; unsupported combinations remain explicit.
 
+For Prelude and Ditty, prefer reuse of each model's observed pretraining
+implementation and runtime. Record the model-specific repository/fork, immutable
+source and patch revisions, container byte identity and shared-kernel provider
+and build pins from actual pretraining evidence. A latest tag or newer staging
+image is not a substitute. Reuse fixes through their native owners and upstream
+them; any necessary deviation records the baseline, exact delta, rationale and
+validation for the intended post-training workload. Missing identity or
+validation remains unknown. This preference neither changes the TRL SFT decision
+above nor grants qualification or authorizes a wholesale runtime migration.
+
 A handoff comparison identifies the source checkpoint and its recorded training
 configuration, converter revision and options, destination checkpoint and runtime,
 and the exact probe cohort. Verify weight conversion and numerical configuration

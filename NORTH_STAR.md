@@ -97,6 +97,14 @@ supervision. Separate like-for-like benchmarks from tuned runs with full
 context, batch, token, device, memory, and timing scope; a TRL capacity test or
 cross-container numerical probe never substitutes for a TRL–Megatron comparison.
 
+For Prelude and Ditty, prefer the model's actual pretraining codebase, container
+and shared kernels as the post-training reuse baseline. Refresh and pin the
+observed model-specific repositories, commits, image bytes and kernel builds;
+names or newer staging images do not establish that baseline. Develop fixes in
+their native owners and upstream them. Keep necessary deviations minimal, with
+an explicit rationale and their own validation. This direction preserves the
+current TRL SFT decision and does not qualify an untested runtime combination.
+
 **Validate the pretraining-to-SFT handoff and training conventions across actual
 frameworks** ([`docs/SPEC.md`](docs/SPEC.md) §0). Identify the source
 checkpoint, converter, and configuration; verify converted weights,
