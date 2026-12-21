@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_threshold_assessment",
+  "date": "2026-12-21",
+  "status": "descriptive_assessment_not_revised_acceptance",
+  "simulation": false,
+  "qualification": false,
+  "native_commit": "72bdd207f5d513346117b5d96ca43b3c9e44d155",
+  "scope": "Matched shared-FA2/native-vLLM diagnostics using the ordinary BF16 final checkpoint; not the separate component training revision.",
+  "original_verdicts": {
+    "shared": "passed",
+    "native": "failed"
+  },
+  "original_limits": {
+    "mean_abs_delta": 0.02,
+    "p99_abs_delta": 0.1,
+    "max_abs_delta": 0.2,
+    "pointwise_or_sampled_action_k3": 0.002
+  },
+  "threshold_provenance": "Retained request describes these as premeasurement engineering tripwires for four authored cases, with sparse-tail warning; independent timing preregistration is not verified, and empirical calibration against RL learning outcomes is absent.",
+  "ratio_definition": "exp(trainer_logprob - sampler_logprob) on the same selected target and history within each arm.",
+  "metrics": {
+    "shared": {
+      "fixed": {
+        "tokens": 114,
+        "signed_log_delta_mean": 1.0652104065867892e-07,
+        "absolute_log_delta_mean": 4.709160094263784e-06,
+        "ratio_min": 0.999978542558095,
+        "ratio_max": 1.0000376708450265,
+        "mean_absolute_ratio_deviation": 4.709165436317094e-06,
+        "crosses_actual_absolute_probability_bounds": 0,
+        "actual_export_masked": 0,
+        "mean_pointwise_k3": 3.1729528792930956e-11
+      },
+      "reloaded": {
+        "tokens": 114,
+        "signed_log_delta_mean": -5.834478080239996e-07,
+        "absolute_log_delta_mean": 4.81553382869287e-06,
+        "ratio_min": 0.9999470724761502,
+        "ratio_max": 1.0000237229300049,
+        "mean_absolute_ratio_deviation": 4.815515863905318e-06,
+        "crosses_actual_absolute_probability_bounds": 0,
+        "actual_export_masked": 0,
+        "mean_pointwise_k3": 4.1725758707763955e-11
+      },
+      "rollout": {
+        "tokens": 128,
+        "signed_log_delta_mean": 0.0006257546323524821,
+        "absolute_log_delta_mean": 0.01198886002256927,
+        "ratio_min": 0.9315715126366201,
+        "ratio_max": 1.0829466310749618,
+        "mean_absolute_ratio_deviation": 0.01198635734566475,
+        "crosses_actual_absolute_probability_bounds": 0,
+        "actual_export_masked": 0,
+        "mean_sampled_action_k3": 0.00021370393959983425
+      }
+    },
+    "native": {
+      "fixed": {
+        "tokens": 114,
+        "signed_log_delta_mean": -0.0025383530921413025,
+        "absolute_log_delta_mean": 0.01408110377598317,
+        "ratio_min": 0.9062637400451784,
+        "ratio_max": 1.0776907079737943,
+        "mean_absolute_ratio_deviation": 0.013985021463819034,
+        "crosses_actual_absolute_probability_bounds": 0,
+        "actual_export_masked": 0,
+        "mean_pointwise_k3": 0.0002993587612941563
+      },
+      "reloaded": {
+        "tokens": 114,
+        "signed_log_delta_mean": 0.0008752415288064073,
+        "absolute_log_delta_mean": 0.015143490136292632,
+        "ratio_min": 0.9230847246718217,
+        "ratio_max": 1.1031706031693025,
+        "mean_absolute_ratio_deviation": 0.015192961465779262,
+        "crosses_actual_absolute_probability_bounds": 0,
+        "actual_export_masked": 0,
+        "mean_pointwise_k3": 0.00034025784293793
+      },
+      "rollout": {
+        "tokens": 128,
+        "signed_log_delta_mean": 0.0019132076372230244,
+        "absolute_log_delta_mean": 0.012070751281207492,
+        "ratio_min": 0.9408610465964404,
+        "ratio_max": 1.1353761129009206,
+        "mean_absolute_ratio_deviation": 0.01218863354855843,
+        "crosses_actual_absolute_probability_bounds": 0,
+        "actual_export_masked": 0,
+        "mean_sampled_action_k3": 0.0002572601286262737
+      }
+    }
+  },
+  "loss": {
+    "type": "default",
+    "adv_tau": 1.0,
+    "kl_tau": 0.001,
+    "dppo_mask_low": 0.2,
+    "dppo_mask_high": 0.2,
+    "mask_semantics": "Advantage-sign-conditioned absolute probability difference, not ratio clipping at [0.8, 1.2].",
+    "diagnostic_advantages": "All +1; realistic signs and magnitudes untested."
+  },
+  "limits": [
+    "Nonzero BF16 mismatch does not by itself establish a defect or harmful learning.",
+    "Four authored cases and 32-token rollouts do not calibrate long-context or training quality; nearest-rank p99 is the maximum for these small case populations.",
+    "No configured absolute-probability mask crossings does not establish loss, gradient or update equivalence; surviving ratios still weight the objective.",
+    "Zero-learning-rate diagnostics do not test resulting parameter updates.",
+    "Selected-action K3 is not exact full-distribution KL.",
+    "The residual native difference is localized after decoder layer zero; its responsible primitive remains unidentified."
+  ],
+  "next_validation": "Retain original verdicts. Use representative workload coverage and paired native loss/gradient/update checks against the passing baseline, then a bounded learning comparison with a predefined meaningful margin. Do not widen smoke thresholds to make this result pass.",
+  "retained_evidence": {
+    "report_json_sha256": "68d14077cfd63de2e670a68ba2b38930ee5187f2013e9852d34e66e0d1990a68",
+    "manifest_json_sha256": "85bff61cfecc878ab19630ab02799d01f46c949fadc81fbc27f78d95621350a5",
+    "independent_ratio_review_sha256": "9e5c43bc9b9b6e7e86a2f0c7063145b149ed52b34c6b4ad55d19ef4e5b7a2dfd",
+    "public_docs_review_sha256": "c6259cb14b658f1de0a01b56b11f40f485395a4c1cb4bcd406a2098ba59c3c80",
+    "literature_manifest_sha256": "7a0fb0c35f6f1ca153708c3fc94534c265805b13d73dc3ae4547e9979a7edac3"
+  },
+  "literature_context": {
+    "proposed_monitoring_target": {
+      "mean_same_weight_rollout_k3_max": 0.001,
+      "adopted_acceptance_policy": false,
+      "description": "Calibration starting point informed by reported low-mismatch observations; original numerical verdicts and thresholds remain unchanged."
+    },
+    "sources": [
+      {
+        "url": "https://richardli.xyz/post/rl-collapse-training-inference/",
+        "section": "3.1-3.2",
+        "observation": "Matching K3 formula; low mismatch cohort <=0.001, medium 0.001-0.02, high 0.02-0.1. Five batches/about five million tokens per group. Hardware differs between low and medium/high cohorts. These are observational groups, not a proven safety boundary."
+      },
+      {
+        "url": "https://arxiv.org/html/2512.23075v5",
+        "section": "5, Figures 2-3",
+        "observation": "TRM-Avg threshold 0.001 or TRM-Max 0.05 stabilizes the reported Qwen3-8B experiment. Looser 0.002/0.1 fail alone but succeed combined. The paper defines full-distribution KL and permits sampled approximations; its sequence filtering differs from our smoke checker and current native loss."
+      },
+      {
+        "url": "https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/#true-on-policy-rl",
+        "section": "True On-Policy RL",
+        "observation": "Importance-weighted experiment reports training-inference KL around 0.001 with spikes; batch-invariant path has zero. Estimator/direction not specified sufficiently here to equate directly with our K3."
+      }
+    ]
+  },
+  "rollout_sampling": {
+    "temperature": 1.0,
+    "top_p": 1.0,
+    "top_k": -1,
+    "min_p": 0,
+    "cases": 4,
+    "tokens_per_case": 32,
+    "raw_sampling_time_logprobs": true,
+    "within_arm_statistics": "Each arm uses its own rollout histories. Code diverges across arms; these aggregate means are not a paired comparison on identical histories."
+  }
+}

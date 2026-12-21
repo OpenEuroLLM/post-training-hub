@@ -2,7 +2,7 @@
 
 Reusable RL environment verification for each site, trainer, inference engine, container, hardware, and distributed-layout combination. Use this to qualify an environment—not as an experiment-specific workflow.
 
-> **Current status:** BF16 is the deployment target; FP32 passes are diagnostic references. BF16 full-model parity remains unqualified on both sites. LUMI testing is active, including a [reproduced BF16 attention-kernel defect](../lumi/bf16-kernel-reproduction-20261220.json) and controlled original/fixed provider builds. See [current progress](../../../docs/PROGRESS.md) for scoped pipeline results. The [native capture adapter](NATIVE_CAPTURE.md) writes its own journals; the [smoke runner](NATIVE_SMOKE.md) and offline checker evaluate them without changing the acceptance limits.
+> **Current status:** BF16 is the deployment target; FP32 passes are diagnostic references. LUMI's corrected shared-attention path passes the [scoped final-checkpoint diagnostic](../lumi/bf16-final-checkpoint-parity-20261221.json). The native-sampler comparison still fails some original case limits; broader deployment qualification remains incomplete. See [current progress](../../../docs/PROGRESS.md) for pipeline results. The [native capture adapter](NATIVE_CAPTURE.md) writes its own journals; the [smoke runner](NATIVE_SMOKE.md) and offline checker evaluate them without changing the acceptance limits.
 
 ## What a Bundle Verifies
 
@@ -47,6 +47,12 @@ Probe scope is explicit: no single case proves all regimes.
 ## Thresholds and Scope
 
 There are no universal tolerances. Calibrate a reviewed, scoped threshold JSON using the same frozen probes, retain the baseline, and label unverified preregistrations clearly.
+
+Nonzero BF16 differences can occur across implementations; bitwise equality is not the deployment goal. The current four-case smoke limits (mean absolute log-probability difference `0.02`, p99 `0.1`, maximum `0.2`, and pointwise/sampled-action K3 `0.002`) are engineering tripwires, not empirically established RL quality boundaries. With only 32 tokens in a case, nearest-rank p99 is its maximum, not a reliable estimate of a population tail. The [matched comparison](../../../docs/reviews/bf16-threshold-assessment-20261221.json) preserves the original passing and failing verdicts.
+
+For calibration, a useful initial target is mean same-weight rollout K3 at or below `0.001`, informed by the low-mismatch cohort in [Liu and Li's study](https://richardli.xyz/post/rl-collapse-training-inference/). This is a proposed monitoring target, not an adopted acceptance rule. [Trust Region Masking](https://arxiv.org/html/2512.23075v5) also reports stability with an average-KL sequence-rejection threshold of `0.001`; its sequence-rejection algorithm differs from this smoke checker and PrimeRL's current loss. Neither source establishes a universal safe cutoff.
+
+Before treating a runtime as ready for serious training, test representative lengths, batching and layouts, including weight reloads. Compare the actual native loss, gradients and optimizer updates against the passing baseline on matched inputs, followed by a bounded learning comparison with a predefined meaningful margin. Preserve sampling-time probabilities and distinguish numerical mismatch from intentional policy lag. Neither a smoke pass nor absence of masked tokens proves equivalent updates; any revised acceptance policy is separate from the original result.
 
 A calibrated scope is invalidated by any change to container, driver/framework, kernel, dtype, quantization, KV cache, TP/layout/hardware, or scoring/sampling settings.
 
