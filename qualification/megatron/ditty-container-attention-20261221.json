@@ -49,7 +49,16 @@
     "distribution_metadata": {
       "name": "flash-attn",
       "version": "2.8.3+lumi.aif.gfx90a.b664ea0",
-      "evidence_scope": "Earlier root-observed package metadata for this image; separate from the numerical audit, which records runtime module version 2.8.3."
+      "evidence_scope": "Retained successful image package-metadata observation, separate from the numerical audit, which records runtime module version 2.8.3.",
+      "metadata_receipt": {
+        "sha256": "7cb3ededa0b5242e50696e4aac791a20b9277f8bff9079707efe15399267266a",
+        "bytes": 2306
+      },
+      "observation_receipt": {
+        "sha256": "f270e6137bd1b05206081857e15d6704e737541f294565728d06c21b6e1df6b9",
+        "bytes": 2825,
+        "exit_code": 0
+      }
     }
   },
   "runtime": {
