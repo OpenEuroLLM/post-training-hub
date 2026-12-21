@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_paged_cache_span_operator_matrix",
+  "observed_at": "2026-12-21",
+  "status": "accepted_scoped_operator_evidence",
+  "simulation": false,
+  "actual_gpu_execution": true,
+  "result": "The existing span-fixed provider passes the declared exact invariance and singleton gates across the broader explicit split1/page256 matrix. Gathered-versus-paged differences remain descriptive; split18/36 remain wrong and unstable.",
+  "runtime": {
+    "site": "LUMI",
+    "accelerator": "MI250X gfx90a",
+    "torch": "2.11.0+rocm7.2",
+    "hip": "7.2.26015",
+    "native_revision": "a5cc248e4409a30d38dfbfeca287216ef23b0163",
+    "source_manifest_sha256": "9a62b233a2bee80ba80a32ba370dc7835c82f312fe84cf010628ec3f6de8d928",
+    "provider_distribution": "2.8.3.post1+ckrnefixedtail",
+    "compiled_provider_sha256": "adc335cd77cc62fe9b0ed78bcae5ac3294c2d7b71d349549e778c95a4e529888",
+    "interface_sha256": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13",
+    "controls": "Unchanged operator replay controls; separate from the full-model matched-BLAS/skinny-disable controls. No provider build or default change."
+  },
+  "cohort": {
+    "dtype": "bfloat16",
+    "query_heads": 32,
+    "kv_heads": 8,
+    "head_dimension": 128,
+    "causal": true,
+    "query_length": 1,
+    "page_size": 256,
+    "num_splits": 1,
+    "maximum_context": 2048,
+    "cases": 21,
+    "matrix_calls": 2520,
+    "unchanged_anchor_calls": 20,
+    "variants": ["boundary tails", "HND/NHD", "page order", "poisoned unused storage", "uneven batches", "row order", "transitions", "fresh/reused cache"]
+  },
+  "observations": {
+    "exact_same_input_invariance_groups": 58,
+    "singleton_v_row_checks": 504,
+    "matrix_output_and_lse_finite": true,
+    "anchor_split1_output_exact_to_gathered": true,
+    "anchor_split1_output_and_lse_repeat_and_layout_exact": true,
+    "cross_kernel": {
+      "interpretation": "Descriptive output comparisons across repeated variants; not independent statistical samples or a cross-kernel acceptance gate.",
+      "comparisons": 1260,
+      "nonexact": 576,
+      "max_abs_delta": 0.00048828125,
+      "maximum_cases": ["length-2048", "uneven-2"],
+      "tolerance": null
+    },
+    "split18_and_split36": {
+      "output_and_lse_finite": true,
+      "output_matches_gathered": false,
+      "output_and_lse_repeat_stable": false,
+      "output_reference_max_abs_delta_range": [0.0328369140625, 0.0509033203125],
+      "output_repeat_max_abs_delta_range": [0.0205078125, 0.068603515625]
+    }
+  },
+  "independent_checks": {
+    "method": "Local archive/source/provider/terminal joins and raw-byte finiteness, invariance and singleton checks; separate strict native CPU recomputation at the exact target Torch version.",
+    "report_sha256": "77ee321ae19bbf02f76f9d3954bada0921e8bb2c6b843a0b5a28e78876241fbf",
+    "source_files": 637,
+    "retained_regular_files": 3373,
+    "retained_regular_bytes": 289730696,
+    "safetensors_files": 2573,
+    "actual_provider_bytes_verified": true,
+    "native_cpu_check_exit_code": 0,
+    "native_cpu_result_byte_identical": true,
+    "native_cpu_source_and_run_bytes_unchanged": true
+  },
+  "retained_evidence": {
+    "archive_sha256": "ba50972a6e25fa1d01a87614939475b63e35b09b6bfbf46e554319b40852e7a6",
+    "archive_bytes": 122176811,
+    "manifest_sha256": "05a6b01d347b917806f6e0449ec8e61fe4cae6a11fc28716a98a66b62890d564",
+    "native_result_sha256": "2a8d3c38a4da1b85facffb1999fe67f90278321b5652cd7bf428da5d3d01f1f4",
+    "native_cpu_check_archive_sha256": "7b17291c1ba2d9f31c0e5b7bbc70920446fadd4e497667d097524a61989339f4"
+  },
+  "execution": {
+    "cpu_preflight_step": "24638853.64",
+    "operator_step": "24638853.65",
+    "native_cpu_check_step": "24638853.66",
+    "all_steps_completed_zero": true,
+    "native_exit_code": 0,
+    "owned_processes_stopped": true,
+    "supervisor_cleanup_error": null,
+    "supervisor_final_drain_error": null
+  },
+  "general_paged_attention_qualified": false,
+  "full_model_qualified": false,
+  "provider_default_adopted": false,
+  "release_eligible": false,
+  "limits": [
+    "Explicit split1/page256 and the retained BF16 geometry only; ordinary page16, automatic/high splits, gradients and native cache-writer integration remain outside this result.",
+    "No full-model, serving or performance qualification. The accepted BF16 baseline and original final7 gates remain unchanged; paged decode requires separate source admission and full-model validation.",
+    "Transitive runtime sources were not re-extracted locally; runtime manifests, wrapper checks and execution receipts provide that binding.",
+    "Owned process closure does not establish global GPU-process/semaphore cleanup, wrapper-cache removal or allocation release."
+  ],
+  "related_evidence": {
+    "prior_span_repair": "bf16-paged-span-comparison-20261221.json",
+    "unchanged_final_checkpoint_baseline": "bf16-final-checkpoint-parity-20261221.json",
+    "native_route_gap": "../../../docs/UPSTREAM_GAPS.md#environment-qualification"
+  }
+}

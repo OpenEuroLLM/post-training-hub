@@ -449,6 +449,15 @@ this snapshot is not a live scheduler observation.
   geometry, full-model behavior and serving performance remain unqualified.
   Related upstream fixes, including the negative combine-barrier result and
   the separate high-split compatibility change, remain recorded.
+  The broader [split-1/page256 operator matrix](../qualification/prime_rl/lumi/bf16-paged-span-matrix-20261221.json)
+  now passes its exact invariance and singleton gates across 2,520 calls, with
+  independent raw-byte review and exact-runtime native CPU recomputation.
+  Gathered-versus-paged output comparisons remain descriptive: 576 of 1,260
+  are nonexact, with maximum absolute difference `0.00048828125`; no tolerance
+  was added. Split18/36 remain wrong and unstable. This accepts the retained
+  BF16/Q32/KV8/head128/context≤2048 operator scope; ordinary page16, native
+  cache-writer integration, full-model and serving/performance qualification
+  remain separate. The accepted BF16 baseline and final7 gates are unchanged.
 
 - **LUMI FP32 trainer/sampler parity (`e17d962`):** independent archive,
   collector/checker and raw score-array review passes fixed A, reloaded SFT B and
