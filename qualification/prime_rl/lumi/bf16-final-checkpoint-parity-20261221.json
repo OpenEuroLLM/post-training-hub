@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_final_checkpoint_three_phase_diagnostic",
+  "observed_at": "2026-12-21",
+  "status": "accepted_scoped_final_c_three_phase_diagnostic",
+  "simulation": false,
+  "result": "The accepted seven-update BF16 export passes the original fixed-parent, changed-checkpoint reload and rollout diagnostic limits. Independent review verifies the input scope, native receipts, every selected raw-token metric and hidden capture identities.",
+  "source_commits": {
+    "ordinary_training": "eb3a9adba0336c5b4cbee9ee7c319687f0efba38",
+    "diagnostic": "d57ce3ce37f0d71eb923ca29ae87d04fa255e7bd"
+  },
+  "checkpoint_scope": {
+    "fixed": "Ordinary parent B, represented as diagnostic schema checkpoint A.",
+    "reloaded_and_rollout": "Final export C after seven ordinary updates, represented as diagnostic schema checkpoint B.",
+    "tokenizer_and_template": "Ordinary parent B in every phase.",
+    "input_scope_verified": true,
+    "fresh_load_receipts": true,
+    "changed_selected_sampler_scores": 114
+  },
+  "deployment": {
+    "site": "LUMI",
+    "accelerator": "MI250X gfx90a",
+    "nodes": 1,
+    "trainer_ranks": 4,
+    "sampler_tensor_parallel": 1,
+    "torch": "2.11.0+rocm7.2",
+    "hip": "7.2.26015",
+    "scheduler_step": "24638853.1"
+  },
+  "controls": [
+    "Original conversion-only ckrnefixed shared-FA2 provider; no span, combine or grouped candidate.",
+    "Matched explicit Torch cublas preference and sampler torch-linear/skinny-disable selection, as in the previous matched baseline.",
+    "BF16 model computation with existing FP32 head, optimization and reduction; hidden capture and zero-learning-rate diagnostic optimizer checks unchanged."
+  ],
+  "cohort": {
+    "case_order": ["english", "finnish", "math", "code"],
+    "fixed_and_reloaded_tokens_per_case": [30, 24, 38, 22],
+    "rollout_tokens_per_case": 32,
+    "seed": 42,
+    "rejected_cases": []
+  },
+  "unchanged_limits": {
+    "mean_abs_delta": 0.02,
+    "p99_abs_delta": 0.1,
+    "max_abs_delta": 0.2,
+    "mean_pointwise_k3_fp64": 0.002,
+    "mean_sampled_action_k3_fp64": 0.002,
+    "min_cases": 4,
+    "min_tokens_per_case": 16,
+    "logprob_floor": -100,
+    "application": "Aggregate, each case and each trainer/sampler engine pair; nearest-rank p99. Rollout K3 is a sampled-action diagnostic, not exact distribution KL."
+  },
+  "phase_metrics": {
+    "fixed": {
+      "status": "passed",
+      "tokens": 114,
+      "mean_abs_delta": 4.709160094263784e-06,
+      "p99_abs_delta": 2.8371810913085938e-05,
+      "max_abs_delta": 3.7670135498046875e-05,
+      "mean_pointwise_k3_fp64": 3.1729528792930956e-11
+    },
+    "reloaded": {
+      "status": "passed",
+      "tokens": 114,
+      "mean_abs_delta": 4.81553382869287e-06,
+      "p99_abs_delta": 4.673004150390625e-05,
+      "max_abs_delta": 5.2928924560546875e-05,
+      "mean_pointwise_k3_fp64": 4.1725758707763955e-11
+    },
+    "rollout": {
+      "status": "passed",
+      "tokens": 128,
+      "mean_abs_delta": 0.01198886002256927,
+      "p99_abs_delta": 0.07088232040405273,
+      "max_abs_delta": 0.07968568801879883,
+      "mean_sampled_action_k3_fp64": 0.00021370393959983425
+    }
+  },
+  "independent_checks": {
+    "scope_receipt_gate_and_numerical_checker_passed": true,
+    "all_aggregate_case_and_engine_limits_passed": true,
+    "raw_selected_tokens_recomputed": 356,
+    "journal_chains_verified": 15,
+    "native_source_files_verified": 632,
+    "hidden_files_decoded": 148,
+    "hidden_arrays_decoded": 888,
+    "nonfinite_hidden_values": 0,
+    "hidden_forward_contexts_joined": 24,
+    "hidden_token_ids_positions_and_metadata_joined": true,
+    "all_consumed_evidence_rehashed_unchanged": true
+  },
+  "retained_evidence": {
+    "independent_review_sha256": "f62db1370572ed9106ed47fcb193216d2b4fafd2796cc7cca2fb11c02bea7428",
+    "independent_review_manifest_sha256": "cbc1643c20bd49c3e53f5d6bd151c1bc61c7327372a342848e56d75e0aefa24a",
+    "archive_sha256": "58055da78568aa52a786b937a9b5846f5fdd70af0b2bedcb7ec43656a941c3c8",
+    "archive_bytes": 713564006,
+    "collection_manifest_sha256": "3af1874526fb2c04117c125d38418d2947a6f6871aecac56bf117519d130b64d",
+    "retained_files": 439,
+    "input_scope_manifest_sha256": "612640de58d80ff014e237c513cde261fa33490944b12587ddcae5ed2ae4b033",
+    "controller_manifest_sha256": "2565cc5a5906bfd8c62c0fbaf6065b1b9a4fe56c8d874c1562940cb33e7d931c",
+    "supervisor_sha256": "ed8cee46d97ca6dae6c2cd5ae635a1d62eddf689d79ca40db9bf909334c13ad4",
+    "omitted_model_weight_files": 17,
+    "omitted_model_weight_bytes": 90935905920,
+    "omission_scope": "Checkpoint and diagnostic broadcast weight payloads remain in retained site storage. The reviewer verified collector hashes and checkpoint joins, without locally rereading these payloads."
+  },
+  "terminal_and_warnings": {
+    "scheduler_state": "COMPLETED",
+    "scheduler_exit_code": "0:0",
+    "native_process_exits": {"sampler": 0, "fixed": 0, "reloaded": 0, "rollout": 0},
+    "owned_processes_stopped": true,
+    "supervisor_cleanup_error": null,
+    "supervisor_final_drain_error": null,
+    "warnings": [
+      "Sampler teardown force-killed one remaining process and reported one leaked semaphore; OS semaphore cleanup and fully graceful internal shutdown are not established. This capture has no EngineDeadError.",
+      "Optional dependency/import warnings, Qwen3RotaryEmbedding load warnings and the MI250X-to-A100 MFU fallback remain retained; no warning-free runtime or MFU/performance claim."
+    ]
+  },
+  "final_checkpoint_diagnostic_accepted": true,
+  "runtime_qualified": false,
+  "whole_pipeline_qualified": false,
+  "release_eligible": false,
+  "descendant_reuse_accepted": false,
+  "limits": [
+    "Acceptance covers this exact one-node, four-case, 32-token diagnostic and combined controls. Ordinary eb3 training and d57 diagnostic execution remain distinct sources and evidence scopes.",
+    "No general ordinary on-policy or gradient/update equivalence, long-run stability, quality gain, serving performance, 64K capacity or multi-node qualification.",
+    "No adoption or qualification of another provider, material runtime change or deployment layout; allocation release is not established by this result."
+  ],
+  "related_evidence": {
+    "ordinary_completion": "../../../docs/reviews/ordinary-bf16-completion-20261221.json",
+    "ordinary_tensor_export_and_evaluation": "../../../docs/reviews/ordinary-bf16-postrun-20261221.json",
+    "previous_matched_baseline": "bf16-matched-three-phase-20261220.json"
+  }
+}

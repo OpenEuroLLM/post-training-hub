@@ -150,8 +150,12 @@ this snapshot is not a live scheduler observation.
   the exact native BF16 cast. Four 16-item development evaluations also pass
   their evidence checks, including all 256 scoring requests and before/after
   resident weights. These small subsets support workflow validation; they do
-  not estimate full-benchmark quality. Final-checkpoint trainer/sampler parity
-  remains pending; this run grants no performance or release claim.
+  not estimate full-benchmark quality. The [final-checkpoint diagnostic](../qualification/prime_rl/lumi/bf16-final-checkpoint-parity-20261221.json)
+  now passes independent review at the original fixed, reload and rollout limits.
+  All 356 selected token comparisons pass; reloading the final export changes
+  all 114 fixed sampler scores. This completes the scoped post-update check for
+  this run. The diagnostic retains one forced teardown and a semaphore warning;
+  broader ordinary-training equivalence, performance and release claims remain open.
   A separate [synthetic attention comparison](../qualification/prime_rl/lumi/bf16-grouped-attention-20261220.json)
   now passes all 72 GPU cases, 6,480 timed calls and invalid-input checks. Grouped
   validation preserves the measured outputs and reduces these single-layer
