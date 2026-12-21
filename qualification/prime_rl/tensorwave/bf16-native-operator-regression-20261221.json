@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "kind": "native_bf16_operator_regression",
+  "date": "2026-12-21",
+  "site": "tensorwave",
+  "status": "accepted_scoped_conversion_and_operator_repair",
+  "result": "The installed provider and original-source rebuild reproduce the BF16 first-query error on MI325X. The controlled build with the upstream early-clobber correction passes the retained exact attention identities.",
+  "upstream_fix": "https://github.com/ROCm/rocm-libraries/pull/9516",
+  "native_operator_revision": "879de0dfbad6c12cf38e02573d382af65e22b4ea",
+  "native_operator_source_sha256": "43456247b725dd0603daa4d9e4e7f06c4f81d0197b7b85ccc4239307c520c52c",
+  "runtime": {
+    "gpu": "AMD Instinct MI325X",
+    "architecture": "gfx942",
+    "python": "3.12.3",
+    "torch": "2.11.0+rocm7.2",
+    "hip": "7.2.26015",
+    "compiler": "ROCm 7.2.0 / AMD clang 22",
+    "compiler_implementation_sha256": "5c1d565a505c004aedf425b6c3b7c5199e09fd5207ef3f7d31d0ba00774a8f28",
+    "image_sha256": "bbc375dc4f4e0872a7b5559cb46c17c2272e5f05061c5dde00351a0a7a3cb6a1",
+    "overlay_sha256": "594928d9a44b2e6f24e7d45c1477de56324d3d7080bf6495878e1f38f351322d"
+  },
+  "providers": {
+    "package_version_all_arms": "2.8.3.post1",
+    "distribution_suffixes": {
+      "original": "ckrneoriginal",
+      "fixed": "ckrnefixed"
+    },
+    "stock_sha256": "085d6984fe6e055f166afe9892ad3df7dff56ec967aad502dca99a6d5cd51a20",
+    "original_sha256": "a1de8c8266188aac42e4856fc044639578df630a963ed8d2a70084480f5ccfaf",
+    "fixed_sha256": "3e26de580413ee8087790b851441622068caf766873bcefcbe7fd7d4fbb30cf3",
+    "interface_sha256": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13"
+  },
+  "conversion": {
+    "widths": [
+      1,
+      4,
+      16
+    ],
+    "elements_per_width": 30720,
+    "original_mismatches_each_width": 11520,
+    "fixed_mismatches_each_width": 0,
+    "all_original_mismatches_equal_truncation": true,
+    "integer_population_and_emitted_overlap_prediction_verified": true,
+    "first12_record_bits_independently_exact": true,
+    "actual_static_kernels": 6,
+    "target": "gfx942",
+    "scope": "Unchanged C++ reports full GPU counters but does not export raw per-element conversion arrays. Independent simulation of emitted original register overlap reproduces aggregate counts and every retained discrepancy; fixed emitted sequences preserve round bias."
+  },
+  "operator": {
+    "revision": "879de0dfbad6c12cf38e02573d382af65e22b4ea",
+    "source_sha256": "43456247b725dd0603daa4d9e4e7f06c4f81d0197b7b85ccc4239307c520c52c",
+    "raw_files_rehashed_and_reanalyzed": 12,
+    "raw_tensors_checked": 102,
+    "independent_direct_analytic_checks": 66,
+    "cpu_seed42_operands_regenerated_exact": true,
+    "cross_arm_qkv_byte_identical": true,
+    "stock_and_original_all_raw_tensors_byte_identical": true,
+    "all_full_output_repeats_byte_exact": true,
+    "all_dense_vs_varlen_outputs_byte_exact": true,
+    "singleton_gradients_all_arms": "dQ=dK=0 and dV=4 exactly by value; signed zeros equivalent",
+    "fixed_first_query_checks": "16of16byte-exact causal first-query V checks pass across lengths1/16/128/1103,dense/varlen and repeats",
+    "controls_failure": "Stock and original each miss1of4096first-query elements at lengths16 and128 in both APIs and both repeats. Lengths1and1103 pass. Both exit3 with complete consistent failed reports; no infrastructure failure is accepted as negative control.",
+    "fixed_changes_beyond_exact_identity": "At lengths16/128/1103, fixed full outputs differ from original in464/3952/35142elements respectively per API/repeat; maximum deltas0.015625/0.015625/0.0078125. Those full-output differences are descriptive and not arbitrary-query correctness proof."
+  },
+  "geometry": {
+    "seed": 42,
+    "lengths": [
+      1,
+      16,
+      128,
+      1103
+    ],
+    "query_heads": 32,
+    "kv_heads": 8,
+    "head_dimension": 128,
+    "dtype": "bfloat16",
+    "apis": [
+      "dense",
+      "varlen"
+    ],
+    "repeated_forwards": true
+  },
+  "independent_build_checks": {
+    "authored_files_per_arm": 5576,
+    "source_delta": "One upstream correction to the BF16 conversion assembly constraint",
+    "hip_compile_rules_per_arm": 704,
+    "hip_codeobjects_per_arm": 697,
+    "kernel_records_per_arm": 973,
+    "all_targets": "gfx942",
+    "wheel_members_per_arm": 105,
+    "numerical_qualification_from_build_alone": false
+  },
+  "execution": {
+    "step": "70189.5",
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "owned_processes_stopped": true
+  },
+  "retained_evidence": {
+    "archive_sha256": "97216e2221a7c197853ef89c70006124114276c7df7635fbac02a6d74d1f7a7e",
+    "archive_bytes": 135661384,
+    "manifest_sha256": "c881caadd040ed298b214ef7e84937e40f523dea916a65ea066ae778861a4ea9",
+    "files": 97,
+    "independent_review_sha256": "2a6af8e7884db040e2375fd4a20c8ea22333cc28141c7e5fa366b7a4a16c7b84",
+    "review_manifest_sha256": "9ebb7864a19c69f2d9281c2148c826ea61ee1c7462667db7e3fa10ac25233145",
+    "independent_build_review_sha256": "4aa3020ff8e269751f8fed01c4d7cfea318032db3df32e5c2e27729dd7c6e9b6"
+  },
+  "operator_regression_passed": true,
+  "full_model_qualified": false,
+  "ordinary_guard_changed": false,
+  "qualification": false,
+  "limits": [
+    "No model loaded by the native879 diagnostic; no trainer/sampler parity,reload,rollout,ordinary RL,64K,multinode,performance,release or default-provider qualification.",
+    "All singleton gradients already pass on stock/original on gfx942; do not claim a newly repaired singleton-gradient failure here.",
+    "Build/loaded identity and standalone assembly evidence do not identify every production kernel dispatch or qualify arbitrary attention outputs.",
+    "Independent review used static inspection and CPU tensor recomputation; GPU execution occurred only on the declared site.",
+    "Retained full-output differences are descriptive; exact first-query and singleton-gradient identities do not prove arbitrary attention-output correctness."
+  ]
+}

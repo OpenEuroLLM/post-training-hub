@@ -175,6 +175,14 @@ this snapshot is not a live scheduler observation.
   independently detects the installed provider's failure and passes the fixed
   provider across four lengths, both APIs and repeated forwards, with singleton
   gradients checked separately.
+  The same upstream correction now passes an independently reviewed
+  [TensorWave operator check](../qualification/prime_rl/tensorwave/bf16-native-operator-regression-20261221.json)
+  on MI325X. Stock and rebuilt-original outputs agree exactly and reproduce
+  the first-query errors at lengths 16 and 128; the fixed build passes all
+  declared identities. Standalone conversion reproduces 11,520 errors per
+  30,720-pattern setting in original code and zero with the correction.
+  Singleton gradients already pass in the TensorWave controls. These results
+  admit the corrected provider to a separate full-model test.
   **The [full-model BF16 rerun still fails](../qualification/prime_rl/lumi/bf16-corrected-provider-parity-20261220.json).**
   Independent review confirms complete retained capture evidence with declared
   weight omissions and failure in all three phases: fixed/reloaded tails and
