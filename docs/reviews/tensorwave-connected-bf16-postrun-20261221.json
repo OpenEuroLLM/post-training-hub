@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-21",
+  "kind": "connected_bf16_postrun_review",
+  "site": "tensorwave",
+  "simulation": false,
+  "actual_gpu_execution": true,
+  "status": "independently_accepted_saved_state_export_and_bounded_evaluation",
+  "scope": "Postrun of the connected SFT-parent seven-update BF16 Prime-RL run; final-checkpoint trainer/sampler parity is a separate gate.",
+  "references": {
+    "training_completion": "tensorwave-connected-bf16-completion-20261221.json",
+    "parent_parity": "../../qualification/prime_rl/tensorwave/bf16-connected-parent-parity-20261221.json"
+  },
+  "tensor_records": {
+    "model_tensors": 399,
+    "model_elements": 9093567488,
+    "optimizer_moments": 798,
+    "optimizer_counters_at7": 399,
+    "tensor_rows": 1197,
+    "saved_tensor_chunks": 5187,
+    "metadata_storage_ranges": 5211,
+    "hf_tensor_identity": "sha256:dffaa0313b1f9ccbffdd5e12b9d818871a6931e24e335793832378723ba76f2c",
+    "native_report": {
+      "sha256": "b2b5823e3ac3a3909f2d8312d5457d7b542c26fccf9f5c9be36a2d4e73f70163",
+      "bytes": 153923
+    },
+    "local_payload_read": false
+  },
+  "evaluation": {
+    "model_identity": "sha256:2c306e541e3fc2aac5c376c34fb9cebcc669bea3a1ba643bad2c621be02bbe3e",
+    "population_id": "sha256:8fef729ab65001cbb99b005460866da6a76f523a0a8ea0327d20a01c8d7dc9be",
+    "protocol_id": "sha256:277c8a896fa5d9c7d17af1d7dcededf4f5cd9fa44b8b17e6a1c73e2b2b70fe29",
+    "items": 64,
+    "resident_tensor_comparisons": 3192,
+    "resident_phases": 8,
+    "results": {
+      "belebele-en": {
+        "correct": 15,
+        "items": 16
+      },
+      "belebele-fi": {
+        "correct": 13,
+        "items": 16
+      },
+      "global-mmlu-lite-en": {
+        "correct": 10,
+        "items": 16
+      },
+      "global-mmlu-lite-de": {
+        "correct": 9,
+        "items": 16
+      }
+    },
+    "scope": "Four frozen16-item development subsets; raw selection,prompts,fewshot,likelihood scoring and resident/export weight identity accepted. No unbiased benchmark estimate,full matrix,numerical parity or tokenizer/config semantics qualification."
+  },
+  "execution": {
+    "allocation": "70291",
+    "audit_step": "70291.7",
+    "evaluation_step": "70291.8",
+    "both_stages": "COMPLETED 0:0",
+    "public_exit_code": 0,
+    "public_and_observer_processes_stopped": true,
+    "metadata_problems": []
+  },
+  "evidence": {
+    "archive": {
+      "sha256": "31b1de9c8c2da09d6ecaa5ff94b9e88c34c82df68269191e3ceb9602a9a54b8d",
+      "bytes": 10113405
+    },
+    "manifest": {
+      "sha256": "87804ec81e058cbcffa1202c9b1e2bb62677cef081fd36157557a30fdcebee91",
+      "bytes": 48679
+    },
+    "independent_review": {
+      "sha256": "ee49c943e9d84ef4ac867c5cb188e050c988f58dab75a9346815bd62c50e39be",
+      "bytes": 6007
+    },
+    "reader_manifest": {
+      "sha256": "f9b51fa05e269eaf6e7870139ec094daa66a4460dc27eba0a79cee1e3398ac69",
+      "bytes": 3504
+    },
+    "actual_binding": {
+      "sha256": "2e6fb54d540cb85f5e70f6af84f208c1a69f41c5015121ba5139c5e935c37df9",
+      "bytes": 910
+    },
+    "authenticated_regular_members": 271,
+    "manifested_files": 270,
+    "independent_replay": {
+      "all_five_commands_exit_zero": true,
+      "all_stderr_empty": true,
+      "four_reports_byte_identical": true,
+      "reports": {
+        "TENSOR_RECORDS.json": {
+          "sha256": "0ad14d74cb3204de7cfcc06110b0cde3dfb97deefcdc228f5287407f452313f1",
+          "bytes": 2059
+        },
+        "EVALUATION_RECORDS.json": {
+          "sha256": "e25deb0b276499733ae1d39483c8eabc21e915d352141dda4a9d17d1d7555501",
+          "bytes": 7287
+        },
+        "PROCESS_SOURCE_JOINS.json": {
+          "sha256": "4bd183ca0bc2d60efde40956e0b9c90e96d93cf196b041643d53bdd67c10552e",
+          "bytes": 2068
+        },
+        "FINAL_JOINS.json": {
+          "sha256": "24ce0458d86c98dbcf40276633935204fce2e31ff27e4b3cd7f5a49f0e70ce82",
+          "bytes": 5125
+        }
+      }
+    }
+  },
+  "reader_correction": {
+    "scope": "Process evidence reader only: verify identical duplicate retained copies and the observed root terminal-record schema.",
+    "original_failure_preserved": true,
+    "negative_cases_rejected": 8,
+    "scientific_gates_or_tolerances_changed": false
+  },
+  "omission_counts": {
+    "unhashed_runtime_scratch_retention": 6,
+    "executed_profile_declared_identity": 28,
+    "executed_profile_declared_source_inventory": 10,
+    "completion_declared_inventory": 3
+  },
+  "limits": [
+    "Full tensor payloads remain onsite; independent local review reconstructs retained native tensor/counter records and DCP metadata geometry.",
+    "The four fixed 16-item development subsets exercise evaluation and resident-weight identity; they do not estimate full benchmark performance or learning quality.",
+    "Final-checkpoint fixed-score, reload and rollout parity remains separate, as do physical-device identity, optimizer restoration and wider runtime qualification."
+  ],
+  "qualification": "unassessed",
+  "release_eligible": false,
+  "descendant_reuse_allowed": false
+}

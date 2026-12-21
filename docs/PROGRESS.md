@@ -163,8 +163,12 @@ this snapshot is not a live scheduler observation.
   The [connected seven-update completion review](reviews/tensorwave-connected-bf16-completion-20261221.json)
   now independently accepts all 28 rank/update receipts, four final save/export
   pairs, 312 completed requests and 69,155 supervised tokens. All nine audit
-  outputs reproduce byte-for-byte. Postrun tensor/export inspection, resident
-  evaluation and final-step-7 parity still require separate acceptance.
+  outputs reproduce byte-for-byte. The [connected postrun review](reviews/tensorwave-connected-bf16-postrun-20261221.json)
+  now accepts all 399 model tensors, 798 optimizer moments, 399 counters at
+  update seven and 5,187 saved tensor chunks. Independent review reproduces
+  all 64 development evaluation items and 3,192 resident-weight comparisons;
+  both actual worker steps and the public command completed successfully.
+  Final-step-7 trainer/sampler parity remains a separate acceptance gate.
 
 - **Megatron provider compatibility (21 December):** the [forward baseline](../qualification/megatron/lumi-provider-abi-failure-20261221.json)
   failed before model computation because the selected corrected FlashAttention
