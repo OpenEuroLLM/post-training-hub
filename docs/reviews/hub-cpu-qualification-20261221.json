@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "kind": "hub_cpu_qualification",
+  "date": "2026-12-21",
+  "tested_commit": "42a821068a6c852730f0863edcc3548f920651bb",
+  "source_trees": {
+    "src": "64be41de55b8586dba73d22c9e1a788989d76bc0",
+    "tests": "2a644d915aab7210be11e1a853ae0e56a5a2fbf0",
+    "scripts": "ba7d9787ba8584e76d1095937fde3d57de66bbf9"
+  },
+  "status": "passed",
+  "pytest": {
+    "tests": 5435,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "coverage": {
+    "lines-valid": "15602",
+    "lines-covered": "15602",
+    "branches-valid": "5200",
+    "branches-covered": "5200",
+    "line-rate": "1",
+    "branch-rate": "1"
+  },
+  "ruff": "passed",
+  "evidence": {
+    "checks.json": {
+      "sha256": "4575341fcddc8c70739af67dc090976bd40674311b839668880107787ec8640c",
+      "bytes": 830
+    },
+    "tests.xml": {
+      "sha256": "5cdb483cb8943bddf52fe9624eef4431c7a8da25e885b81d2849a220bebe8a22",
+      "bytes": 768912
+    },
+    "coverage.xml": {
+      "sha256": "c3632b251962f4a4f3c74dd36038c9a8fee9d02f63431a63a987c063a7adcb0a",
+      "bytes": 693256
+    },
+    "1.stdout": {
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "bytes": 19
+    },
+    "1.stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "2.stdout": {
+      "sha256": "51759b816f9ea7b700cfb5c760c44f6fee5c02f2740adc90e259848ccb324741",
+      "bytes": 25603
+    },
+    "2.stderr": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  },
+  "started_at": "2026-12-21T10:05:57.262085+00:00",
+  "ended_at": "2026-12-21T11:18:04.239153+00:00",
+  "limits": [
+    "CPU contracts and fixtures only; this suite does not establish actual GPU numerical agreement, native upstream coverage, or environment qualification.",
+    "The tested source is unchanged through 3a688d1; only evidence and progress documentation changed after suite launch.",
+    "Six warnings are retained in pytest stdout; this suite was not rerun after completion."
+  ]
+}

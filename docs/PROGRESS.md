@@ -78,6 +78,12 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Full Hub CPU qualification (21 December, `42a8210`):** all 5,435 tests
+  pass, with 100% statement and branch coverage of first-party Hub Python;
+  Ruff also passes. The [retained results](reviews/hub-cpu-qualification-20261221.json)
+  identify the exact source trees and test artifacts. Source is unchanged through
+  `3a688d1`. These CPU results do not qualify GPU execution or native frameworks.
+
 - **TensorWave ordinary BF16 training (21 December):** the [independent completion review](reviews/tensorwave-ordinary-bf16-completion-20261221.json)
   accepts seven updates across four trainer ranks with a separate sampler on
   one MI325X node. Raw journals reproduce all 28 rank/update completions, four
