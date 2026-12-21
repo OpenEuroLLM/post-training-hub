@@ -250,10 +250,10 @@ index 0000000..82ec6fb
 +            "runtime_qualified": False}
 diff --git a/workflows/components/workers/prelude_sft_export.py b/workflows/components/workers/prelude_sft_export.py
 new file mode 100644
-index 0000000..3340eb2
+index 0000000..cae02f0
 --- /dev/null
 +++ b/workflows/components/workers/prelude_sft_export.py
-@@ -0,0 +1,206 @@
+@@ -0,0 +1,211 @@
 +"""Native checkpoint export with Bridge's resolved-checkpoint configuration audit.
 +
 +An exact iteration is mandatory. The HF reference selects Bridge's mapping, but
@@ -368,7 +368,12 @@ index 0000000..3340eb2
 +        _need(type(value) is int and type(getattr(exported, name)) is int and getattr(exported, name) == value
 +              and type(config.get(name)) is int and config[name] == value,
 +              "HF model/tokenizer special-token configuration differs from the saved native tokenizer: " + name)
-+        _need(name not in generation or type(generation[name]) is int and generation[name] == value,
++        generation_id = generation.get(name)
++        same_generation_id = type(generation_id) is int and generation_id == value
++        if name == "eos_token_id" and type(generation_id) is list:
++            same_generation_id = (len(generation_id) == 1 and type(generation_id[0]) is int
++                                  and generation_id[0] == value)
++        _need(name not in generation or same_generation_id,
 +              "HF generation special-token configuration differs from the saved native tokenizer: " + name)
 +    return {**binding, "bridge_tokenizer_artifacts": supplied, "special_token_ids": special_ids,
 +            "policy": "saved_native_tokenizer_and_effective_template", "exact_graph_and_template": True}
