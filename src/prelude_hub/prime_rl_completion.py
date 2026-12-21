@@ -16,6 +16,21 @@ def _need(condition, message):
     service._need(condition, message)
 
 
+def require_successful_completion(completion):
+    """Reject non-success headers without claiming that completion proofs are valid."""
+    known = (type(completion.get("schema_version")) is int and completion["schema_version"] in (1, 2)
+             and completion.get("kind") == "prime_rl_run_completion")
+    if not (known and completion.get("status") == "completed" and completion.get("failure") is None):
+        failure = completion.get("failure")
+        if known and completion.get("status") == "failed" and isinstance(failure, str) and failure.strip():
+            raise HubError("PRIME_POSTRUN", f"Prepared native run has no successful completion; native failure: {failure}",
+                           hint="Retain the failed attempt. Confirm the owning process and exact scheduler step have stopped, "
+                                "then resolve the failure and prepare a new run.")
+        raise HubError("PRIME_POSTRUN", "Prepared native run has no successful completion. "
+                       "It may still be active or its completion evidence may be incomplete.",
+                       hint="Inspect the owning process, native lifecycle and exact scheduler step before deciding recovery.")
+
+
 def load_completion(prepared, training_receipt_path, terminal_path=None):
     """Validate controls and current artifact bytes before accepting completion."""
     planned = plan_completion(prepared, training_receipt_path, terminal_path)
@@ -61,17 +76,7 @@ def plan_completion(prepared, training_receipt_path, terminal_path=None):
 
     completion_path = prepared / "run-completion.json"
     completion = read(completion_path)
-    if not (type(completion.get("schema_version")) is int and completion["schema_version"] in (1, 2)
-          and completion.get("kind") == "prime_rl_run_completion"
-          and completion.get("status") == "completed" and completion.get("failure") is None):
-        failure = completion.get("failure")
-        if completion.get("status") == "failed" and isinstance(failure, str) and failure.strip():
-            raise HubError("PRIME_POSTRUN", f"Prepared native run has no successful completion; native failure: {failure}",
-                           hint="Retain the failed attempt. Confirm the owning process and exact scheduler step have stopped, "
-                                "then resolve the failure and prepare a new run.")
-        raise HubError("PRIME_POSTRUN", "Prepared native run has no successful completion. "
-                       "It may still be active or its completion evidence may be incomplete.",
-                       hint="Inspect the owning process, native lifecycle and exact scheduler step before deciding recovery.")
+    require_successful_completion(completion)
     _need(completion.get("qualification") == "unassessed"
           and all(completion.get(key) is False for key in ("qualified", "release_eligible", "descendant_reuse",
                                                           "optimizer_completion_verified", "export_and_evaluation_verified")),

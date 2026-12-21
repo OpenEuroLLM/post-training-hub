@@ -454,6 +454,11 @@ def _run_native_postrun(attempt, *, bindings, evaluation_options, output, alloca
              {"decision_path": attempt / "ordinary-bound/decision.AUTHORIZED.json", "config_path": attempt / "configs/rl.toml",
               "supervisor_path": attempt / "ordinary-supervisor.json"})
     paths["training_receipt_path"] = execution / "receipt.json"
+    if ordinary:
+        from .prime_rl_completion import require_successful_completion
+        completion, _ = _json(paths["completion_path"])
+        if completion.get("status") != "completed":
+            require_successful_completion(completion)
     receipt, _ = _json(paths["training_receipt_path"])
     paths["terminal_path"] = execution / "terminal.json" if receipt.get("backend") == "slurm-allocation" else None
     if ordinary:
