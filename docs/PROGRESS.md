@@ -105,7 +105,16 @@ this snapshot is not a live scheduler observation.
   Independent metadata checks reproduce 5,187 saved tensor chunks; all 227
   collected files and both completed worker steps join to the selected run.
   These results establish saved-state, export and bounded evaluation behavior.
-  Final-checkpoint trainer/sampler parity remains separate and unaccepted.
+  The subsequent [final-checkpoint parity audit](reviews/tensorwave-final-checkpoint-parity-20261221.json)
+  passes the original fixed-score, reload and rollout limits on four trainer
+  ranks plus one sampler. Reload maximum log-probability difference is `0.0000198`;
+  rollout mean/p99/maximum differences are `0.00620` / `0.07068` / `0.07322`.
+  All 148 hidden payloads are finite and bound to their recorded forwards.
+  The exact loader source explains the rotary warning as retained nonpersistent
+  buffers for unchanged RoPE settings. Abort-mode teardown remains a recorded
+  limitation. This checks the audited final HF export, not DCP optimizer
+  restoration, larger layouts or learning quality. Allocation `70237` was
+  released at 11:51 UTC after evidence collection.
 
 - **Megatron provider compatibility (21 December):** the [forward baseline](../qualification/megatron/lumi-provider-abi-failure-20261221.json)
   failed before model computation because the selected corrected FlashAttention

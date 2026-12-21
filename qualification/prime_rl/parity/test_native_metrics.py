@@ -16,7 +16,10 @@ from qualification.prime_rl.parity.test_collect import rewrite
 
 @pytest.fixture
 def native(monkeypatch):
-    source = Path(os.environ["PRIME_CHECKOUT"]).resolve()
+    checkout = os.environ.get("PRIME_CHECKOUT")
+    if not checkout:
+        pytest.fail("Native integration requires PRIME_CHECKOUT pointing to the selected Prime-RL checkout and its CPU environment.", pytrace=False)
+    source = Path(checkout).resolve()
     monkeypatch.syspath_prepend(str(source / "packages/prime-rl-configs/src"))
     monkeypatch.syspath_prepend(str(source / "src"))
     loss = importlib.import_module("prime_rl.trainer.rl.loss")

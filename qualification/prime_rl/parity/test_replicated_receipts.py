@@ -1,7 +1,6 @@
 """Test trusted-file/import boundaries with an explicitly synthetic owner port."""
 
 import json
-from pathlib import Path
 import sys
 from types import ModuleType
 

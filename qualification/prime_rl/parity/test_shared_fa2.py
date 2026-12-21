@@ -6,7 +6,8 @@ import json
 import pytest
 
 from qualification.prime_rl.parity import check, collect, shared_fa2
-from qualification.prime_rl.parity.test_collect import activate, capture, params, plan_fixture  # noqa: F401
+from qualification.prime_rl.parity.test_collect import activate, params, plan_fixture
+from qualification.prime_rl.parity.test_collect import capture as capture
 
 
 @pytest.fixture

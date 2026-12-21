@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from qualification.prime_rl.parity import blas_controls, check, collect, shared_fa2
-from qualification.prime_rl.parity.test_shared_fa2 import diagnostic  # noqa: F401
+from qualification.prime_rl.parity.test_shared_fa2 import diagnostic as diagnostic
 
 
 @pytest.fixture
@@ -22,7 +22,7 @@ def controlled(monkeypatch):
         rows.append(row)
         return row
     append("opened", {"phase": "fixed", "engine_id": "trainer-5", "pid": 234})
-    loaded = append("loaded", {"checkpoint": check.digest("checkpoint")})
+    append("loaded", {"checkpoint": check.digest("checkpoint")})
     append("blas_preference_activated", {"state": {"observed": True}, "forward_start_receipt": None})
     start = append("forward_start", {})
     for event in ("blas_preference_forward_start", "blas_preference_forward_end"):

@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "kind": "tensorwave_final_checkpoint_parity",
+  "date": "2026-12-21",
+  "status": "accepted_scoped_fixed_reload_rollout_parity",
+  "simulation": false,
+  "layout": {
+    "actual_exercised_gpus": 5,
+    "nodes": 1,
+    "parent_visible_requested_gpus": 8,
+    "sampler_workers": 1,
+    "site": "tensorwave",
+    "trainer_ranks": 4
+  },
+  "native_diagnostic_source": "d57ce3ce37f0d71eb923ca29ae87d04fa255e7bd",
+  "ordinary_training_source": "e53f624e1e73a75088caaa29812d31212245d22b",
+  "checkpoint": {
+    "parent_sha256": "031480e898cd2639e5081f81dc592d03f1cf77c9ac60fd89eb75a24e9730b530",
+    "final_dcp_sha256": "4e1b5b63378efc176e87f6a244180fefae8a4f4ff7a61ae3dabbdcb2fe509c8b",
+    "final_hf_sha256": "52a11f1183324cf415ab3a8c3e98cfcc42b06375d2692f7926dee2907cc5bf19",
+    "ordinary_postrun_join_accepted": true
+  },
+  "precision": {
+    "model_compute": "bfloat16",
+    "head": "float32",
+    "optimization": "float32",
+    "reduction": "float32"
+  },
+  "workload": {
+    "unique_cases": 4,
+    "context": 2048,
+    "maximum_new_tokens": 32,
+    "optimizer_learning_rate": 0
+  },
+  "runtime": {
+    "hardware": "AMD Instinct MI325X/gfx942",
+    "torch": "2.11.0+rocm7.2",
+    "hip": "7.2.26015",
+    "provider": {
+      "compiled_provider": {
+        "bytes": 72689368,
+        "sha256": "3e26de580413ee8087790b851441622068caf766873bcefcbe7fd7d4fbb30cf3"
+      },
+      "interface": {
+        "bytes": 60677,
+        "sha256": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13"
+      },
+      "provider_module": "flash_attn_2_cuda",
+      "use_triton_rocm": false
+    }
+  },
+  "phases": {
+    "fixed": {
+      "limits": {
+        "max_abs_delta": 0.2,
+        "mean_abs_delta": 0.02,
+        "mean_pointwise_k3_fp64": 0.002,
+        "p99_abs_delta": 0.1
+      },
+      "max_abs_delta": 2.0265579223632812e-05,
+      "mean_abs_delta": 2.264194527493888e-06,
+      "mean_pointwise_k3_fp64": 7.290822115506904e-12,
+      "p99_abs_delta": 1.3828277587890625e-05,
+      "tokens": 114
+    },
+    "reloaded": {
+      "limits": {
+        "max_abs_delta": 0.2,
+        "mean_abs_delta": 0.02,
+        "mean_pointwise_k3_fp64": 0.002,
+        "p99_abs_delta": 0.1
+      },
+      "max_abs_delta": 1.9788742065429688e-05,
+      "mean_abs_delta": 2.72340625279436e-06,
+      "mean_pointwise_k3_fp64": 1.0029345568402465e-11,
+      "p99_abs_delta": 1.52587890625e-05,
+      "tokens": 114
+    },
+    "rollout": {
+      "limits": {
+        "max_abs_delta": 0.2,
+        "mean_abs_delta": 0.02,
+        "mean_sampled_action_k3_fp64": 0.002,
+        "p99_abs_delta": 0.1
+      },
+      "max_abs_delta": 0.07322001457214355,
+      "mean_abs_delta": 0.006201665236348575,
+      "mean_sampled_action_k3_fp64": 0.00010455197376224668,
+      "p99_abs_delta": 0.07068443298339844,
+      "tokens": 128
+    }
+  },
+  "rejected_cases": [],
+  "hidden": {
+    "files": 148,
+    "arrays": 888,
+    "elements": 436621356,
+    "nonfinite_elements": 0,
+    "metadata_and_forward_contexts_verified": true
+  },
+  "evidence": {
+    "archive": {
+      "bytes": 708659821,
+      "sha256": "dc96913c145c7075c1357b08736dc36dc718a8e832229d186bc3c8bdba558e92"
+    },
+    "collection_manifest": {
+      "bytes": 236015,
+      "sha256": "7b83a2feb2b0c3894d7abb5260aed8044361515199f121ff684fbeb12bf6b4b5"
+    },
+    "collected_files": 1170,
+    "independent_review": {
+      "sha256": "119c8ab905a3129617942279d509a26e7199fb77c274915bd88e1f6bcfb8666d",
+      "bytes": 12796
+    },
+    "review_manifest": {
+      "sha256": "aa1c88a75291e05a63102ca2a3a30eb379a503230127597bd3868384389b7c77",
+      "bytes": 15128
+    },
+    "reports": {
+      "AUTHENTICATION.json": {
+        "sha256": "965242174733116156c16c9a224b420b97625e4ca0f2cfd7a02de7aba77d1af0",
+        "bytes": 1704
+      },
+      "FINAL_INPUT_AUDIT.json": {
+        "sha256": "b23555dc01279672e15e66d5604b03a52a40eb3a62439965b6fb3b439f504231",
+        "bytes": 2761
+      },
+      "FINAL_REHASH.json": {
+        "sha256": "31da7257e8e1cd498c8a0a564887134474e66f73150c3a3f72e6ba084bc8d62e",
+        "bytes": 294
+      },
+      "HIDDEN_AUDIT.json": {
+        "sha256": "6a688cf231d417e680ed213063e47d7068567c61a2f345ccb57968f27df44b22",
+        "bytes": 25836
+      },
+      "LOG_DISPOSITION.json": {
+        "sha256": "cecc32bed39fb44e3d14b4345ac5c2829f6e388a8f8cb010f0a808b8879faafa",
+        "bytes": 5496
+      },
+      "NUMERICAL_REPORT.json": {
+        "sha256": "ea4102be931a5446c4ac37f81227f31c20b17416013660e43f57dd3f90a5f3ab",
+        "bytes": 173429
+      },
+      "RAW_AUDIT.json": {
+        "sha256": "e0e278da920d2577d70c4bf5cceb62410c10157ecb7a558ea36f78054f7833ff",
+        "bytes": 12466
+      },
+      "RECEIPT_GATE.json": {
+        "sha256": "af1a789ff17409c46d32753f5e4d0b7a37be8ed540abc79031bb5c8bade142fa",
+        "bytes": 5782
+      },
+      "RELOAD_SOURCE_AUTHENTICATION.json": {
+        "sha256": "53f96efffa199ccd78fbb2ff565a7134b27db53e4a73a2ca2997f6e48fbd6135",
+        "bytes": 6311
+      },
+      "RUNTIME_AUDIT.json": {
+        "sha256": "f0d6414f37caae8be5b8d0178a4bb504e353c87f6bcd4573c54f9c9f69c18e4a",
+        "bytes": 3393
+      },
+      "assembled-01/independent-receipt-gate.json": {
+        "sha256": "1760fbd2d9cdf1c47807a62867dc64db5444a86a87803566a943805982a1d619",
+        "bytes": 4820
+      }
+    }
+  },
+  "warnings": {
+    "rotary": "Explained retained-buffer fallback for this same-RoPE A-to-final-C load. Not a missing learned-weight finding or a blocker to the scoped passing numerical checks.",
+    "rotary_scope_limit": "This source/log/config join is not a direct capture of inv_freq buffer bytes and does not qualify reloads that change RoPE configuration or other model semantics.",
+    "teardown": "EngineDeadError follows explicit SIGTERM/abort-mode shutdown and one forced remaining-process kill after completed rollout training. Captured scientific requests and optimizer completions precede this teardown; owned-process termination and terminal exit checks pass.",
+    "teardown_scope_limit": "Retain abort/force-kill as a teardown limitation. Exit0 and stopped owned processes do not prove graceful internal teardown or OS resource cleanup."
+  },
+  "limits": [
+    "Named four-case final-export diagnostic only; broader environment applicability and release qualification remain unassessed.",
+    "No new gradient, real-learning-rate update, performance, learning-quality or full trajectory-equivalence claim from this diagnostic.",
+    "Rotary disposition uses exact source/config/log joins; no direct inv_freq buffer-byte capture and no qualification of changed-RoPE reloads.",
+    "Abort/force-kill teardown is retained; exit0 and owned-process stop do not establish fully graceful internal teardown or OS resource cleanup.",
+    "17 plan/index-named model payloads remain remotely retained and collector-hashed; not locally rehashed or decoded.",
+    "This diagnostic reloads the audited final HF export; it does not restore the DCP optimizer or inspect the ordinary trainer while resident."
+  ],
+  "allocation_released_utc": "2026-12-21T11:51:40Z",
+  "allocation_release_evidence": {
+    "sha256": "dedf905564709e23d1d851ff6ca011a98900fd2c0bc0cdfd12b386572e8f6847",
+    "bytes": 992
+  },
+  "qualification": "unassessed",
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "performance_qualified": false
+}
