@@ -1,0 +1,153 @@
+{
+  "schema_version": 1,
+  "kind": "installed_apex_weight_gradient_operator_observation",
+  "date": "2026-12-21",
+  "site": "lumi",
+  "simulation": false,
+  "status": "all_six_calls_leave_accumulator_unchanged",
+  "scope": "Installed APEX BF16-input, FP32 weight-gradient accumulation with exact synthetic unit operands on one allocated GPU; no model weights or full-model update.",
+  "target": {
+    "container_sha256": "f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716",
+    "torch": "2.9.1+rocm6.4",
+    "hip": "6.4.43484-123eb5128",
+    "gpu": "AMD Instinct MI250X",
+    "architecture": "gfx90a",
+    "apex_distribution": "1.9.0+lumi_aif_gfx90a_e37ed12",
+    "module": "fused_weight_gradient_mlp_cuda",
+    "entrypoint": "wgrad_gemm_accum_fp32",
+    "extension": {
+      "sha256": "43324790f2b269b6863f1f8c5c3b0e5e12581341d64595090faf3d11f7b03737",
+      "bytes": 9935120
+    },
+    "provider_before_after_unchanged": true
+  },
+  "protocol": {
+    "input": "x[K,M] and dy[K,N] are contiguous BF16 tensors of ones",
+    "accumulator": "dw[N,M] is FP32, initialized to 7",
+    "calls_per_case": 2,
+    "synchronize_after_each_call": true,
+    "expected_each_element_after_call_r": "7 + r*K",
+    "expectation_basis": "Exact integer sums are representable in FP32; no numerical tolerance is introduced.",
+    "observations": "Finiteness, unequal-to-expected and unchanged-at-7 counts, minimum and maximum cover every output element. Three selected values are supplementary."
+  },
+  "cases": [
+    {
+      "name": "small-control",
+      "K": 16,
+      "N": 128,
+      "M": 128,
+      "elements": 16384,
+      "expected_after_each_call": [23, 39],
+      "unequal_elements_after_each_call": [16384, 16384],
+      "unchanged_elements_after_each_call": [16384, 16384]
+    },
+    {
+      "name": "diagnostic-head",
+      "K": 512,
+      "N": 262145,
+      "M": 4096,
+      "elements": 1073745920,
+      "expected_after_each_call": [519, 1031],
+      "unequal_elements_after_each_call": [1073745920, 1073745920],
+      "unchanged_elements_after_each_call": [1073745920, 1073745920]
+    },
+    {
+      "name": "public-head",
+      "K": 441,
+      "N": 262145,
+      "M": 4096,
+      "elements": 1073745920,
+      "expected_after_each_call": [448, 889],
+      "unequal_elements_after_each_call": [1073745920, 1073745920],
+      "unchanged_elements_after_each_call": [1073745920, 1073745920],
+      "scope": "Authored extra unpadded-length scenario. The public Megatron sample has 513 stored positions shifted to 512; the K512 case covers that configured span."
+    }
+  ],
+  "common_result_for_all_six_calls": {
+    "all_finite": true,
+    "minimum": 7,
+    "maximum": 7,
+    "selected_values": [7, 7, 7],
+    "passed": false
+  },
+  "execution": {
+    "step": "24638853.62",
+    "gpus": 1,
+    "cpus": 4,
+    "requested_memory_mib": 32768,
+    "timeout_seconds": 600,
+    "terminal_state": "FAILED",
+    "operator_and_worker_exit": 3,
+    "terminal_exit": {"status": 3, "signal": 0},
+    "outer_driver_exit": 1,
+    "ended_at": "2026-12-21T17:26:04+00:00",
+    "stderr": "Six identical No valid solution found! lines."
+  },
+  "source_observation": {
+    "repository": "https://github.com/ROCm/apex",
+    "revision": "e37ed124b424178962348bdb4c2a06a81766cadb",
+    "selected_source": "https://github.com/ROCm/apex/blob/e37ed124b424178962348bdb4c2a06a81766cadb/csrc/megatron/fused_weight_gradient_dense_cuda.cu#L101-L105",
+    "selected_source_sha256": "2b2860b39705db5b1d8eab2e29a5cc80cac57c3f679b8e38942e6a6465c85b47",
+    "behavior": "The BF16-to-FP32 wrapper requests one hipBLASLt heuristic. Zero returned algorithms prints the observed warning and returns before matmul, leaving the accumulator unchanged.",
+    "provenance_limit": "Distribution metadata and authenticated upstream source observation; the installed binary's build provenance was not independently reproduced.",
+    "related_upstream_checks": [
+      {
+        "url": "https://github.com/ROCm/apex/pull/349",
+        "merge_commit": "912bdf4c133125bd7c8126eddff85629fe2bc389"
+      },
+      {
+        "url": "https://github.com/ROCm/apex/pull/390",
+        "merge_commit": "bf91420750b604efa094cf78c03bed780fe928ef"
+      }
+    ],
+    "related_fix_scope": "Both merged changes affect csrc/fused_dense_cuda.cu, not the selected csrc/megatron implementation; neither is established as a fix for this operator."
+  },
+  "evidence": {
+    "collection_archive": {
+      "sha256": "3e35e78be62f797dbb32ef1f4e80955fe25872a55aa3bff29f04c7bc3d28753a",
+      "bytes": 20763
+    },
+    "collection_manifest": {
+      "sha256": "4b64f0627706825f3848f9104f59cbc6bfbaf02b914fa307925558fed9c97c8a",
+      "bytes": 5574
+    },
+    "payload_files": 30,
+    "probe": {
+      "sha256": "3736389c3fc8e7e9cf6daab6586a8603dcc4dd5b13b4f21995c1448a903864ce",
+      "bytes": 2872
+    },
+    "request": {
+      "sha256": "ff2a7cf976afd431b19e2d29e363365fc763d2acf67ba283235907acec1024d9",
+      "bytes": 3645
+    },
+    "operator_report_and_stdout": {
+      "sha256": "1d8b82c24dad0c7e2f1da56288b23891d1674cfc91fd86a0562e6d43f4af12fd",
+      "bytes": 4529
+    },
+    "provider_metadata": {
+      "sha256": "17d7721ace228480a7f30afdff4ee196c749249f0375d36a708d42d068031b3e",
+      "bytes": 3288
+    },
+    "independent_audit": {
+      "sha256": "43411922de58eab3d00bc24ba3a44948dd58ab2e5acce0237eb8416a1212376b",
+      "bytes": 8610,
+      "outcome": "ACCEPT_INSTALLED_APEX_OPERATOR_FAILURE_EVIDENCE"
+    }
+  },
+  "blocking_runtime_note": "The selected installed APEX accumulation path fails even the small exact control. Corrected attention and TE's separate explicit rocBLAS weight-gradient fallback do not qualify this APEX path or repair its observed failure.",
+  "related_evidence": "lumi-target-abi-operator-forward-20261221.json",
+  "limits": [
+    "Independent local review authenticates the complete collection and source-generated all-element observations; full output tensors were not retained for local decoding.",
+    "Image and provider bytes were hashed on site, not transferred or rehashed locally.",
+    "The archive retains driver source pins; six Hub source files omitted from this collection match the retained driver input and public c48da51d31653d95fb5812d34fc0cfd3e1c6a0a3.",
+    "Raw step and terminal accounting/configuration/hostname records join. The exact parent-allocation raw observation for the receipt hash is absent; the preceding root admission snapshot is retained.",
+    "No full-model update, gradient equivalence, repaired runtime, training performance, model quality or release qualification is established."
+  ],
+  "qualifies": {
+    "installed_operator_failure_reproduced": true,
+    "operator_numerics_pass": false,
+    "full_model_gradient_or_update_parity": false,
+    "training_performance": false,
+    "release": false
+  }
+}
