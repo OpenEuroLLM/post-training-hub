@@ -160,6 +160,18 @@ this snapshot is not a live scheduler observation.
   The audit checks recorded all-element observations; full tensors were not
   retained. No full-model update or runtime repair is established.
 
+- **Megatron fusion-disabled updates (21 December):** the [independent three-update comparison](../qualification/megatron/lumi-fusion-disabled-update-20261221.json)
+  confirms that all 402 sampled output-head gradients are nonzero, compared
+  with zero in the original fused arm. Of these, 401 sampled master weights
+  change; the remaining tiny update is consistent with FP32 rounding. Eight
+  ranks complete with no fused-helper calls or no-solution warnings, and 864
+  forward plus 864 backward attention entries use the recorded provider.
+  The sampled head-gradient cosine against TRL is 0.999825. Disabling fusion
+  changes weight-gradient computation throughout the model; this explicit
+  experiment establishes sampled update behavior, without qualifying full
+  gradient equivalence, public SFT execution, checkpoint export or performance.
+  The earlier 1.67× timing remains historical evidence only.
+
 - **Ditty installed attention regression (21 December):** the [independent operator audit](../qualification/megatron/ditty-container-attention-20261221.json)
   confirms an exact causal first-query failure in image `86758b057005c47a…`,
   with installed FlashAttention on Torch 2.13 / HIP 7.2. Lengths 16 and 128

@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "kind": "native_fusion_disabled_sampled_update_comparison",
+  "date": "2026-12-21",
+  "site": "lumi",
+  "simulation": false,
+  "actual_gpu_execution": true,
+  "status": "independently_audited_sampled_head_updates_restored",
+  "scope": "Explicit global gradient-accumulation-fusion-off experiment; three updates on eight ranks, 512-token fixture. TRL remains the current SFT implementation.",
+  "step": "24638853.68",
+  "terminal": "COMPLETED 0:0",
+  "ranks": 8,
+  "completed_updates": 3,
+  "science_delta": "--no-gradient-accumulation-fusion globally changes native head and TE linear wgrad output/accumulation routes; no inherited fused TE precision qualification.",
+  "authentication": {
+    "included_files": 83,
+    "archive_members": 84,
+    "frozen_payload_files": 32,
+    "source_guards": 468,
+    "remote_DCP_payloads_with_streamed_pins": 8
+  },
+  "provider_entries": {
+    "forward": 864,
+    "backward": 864
+  },
+  "fused_helper_calls": 0,
+  "no_solution_warnings": 0,
+  "sample_population": {
+    "coordinates": 3507,
+    "tensors": 399,
+    "parameter_groups": 14,
+    "head_coordinates": 402
+  },
+  "head": {
+    "nonzero_gradients": 402,
+    "nonzero_master_deltas": 401,
+    "original_native_nonzero_gradients": 0,
+    "maximum_absolute_gradient_difference_vs_trl": 0.029835820198059082,
+    "sampled_cosine_vs_trl": 0.9998249436248132,
+    "one_zero_master_delta": "Coordinate[5180,2048] has a nonzero9.54e-13 gradient and is consistent with FP32 rounding under recorded first-step clipping/Adam settings; detailed arithmetic retained."
+  },
+  "nonhead_vs_original_native_sampled_cosine_range": [
+    0.9999985745480358,
+    1.0
+  ],
+  "global_losses": [
+    {
+      "step": 0,
+      "denominator": 122,
+      "global_token_mean": 1.8985705922861569
+    },
+    {
+      "step": 1,
+      "denominator": 124,
+      "global_token_mean": 0.6240387474817615
+    }
+  ],
+  "global_preclip_norms": {
+    "0": 66.84939273167521,
+    "1": 28.16012671875619,
+    "2": 26.79866407110798
+  },
+  "evidence": {
+    "collection_archive": {
+      "sha256": "d02f7e8f3b394a591f7d09d486ee12504729a937e6ed44ae89b75ee61ed727c0",
+      "bytes": 1608418
+    },
+    "collection_manifest": {
+      "sha256": "0ed5586e0f077a54d75432fef5d47a76a801bd11ff2e1a68a0339fbb88623a23",
+      "bytes": 19559
+    },
+    "independent_audit": {
+      "sha256": "9c5e9f1506929fc96337d4339f56c5f61e3f35b0b16ba27e35124a1ad4ffd6cc",
+      "bytes": 5543
+    },
+    "audit_outputs": {
+      "AUTHENTICATION.json": {
+        "sha256": "df44d10fe5533f57d3fa5f3ea99bfbefb7c240a31679a644d7dfcf9ce941e85b",
+        "bytes": 4904
+      },
+      "EXECUTION.json": {
+        "sha256": "590f2d001bb43ff938245c65973e2a45e93c047a614cc1346520352888f5692e",
+        "bytes": 2657
+      },
+      "TRAINING-CONTRACT.json": {
+        "sha256": "bd63f065b8e042a7a949e03e4af06f8400744a96865b797d86f5ee092809eb1f",
+        "bytes": 10803
+      },
+      "INPUTS.json": {
+        "sha256": "186ade39fc3d743e2a0d2b04437cebf46407d0536609695473e07978a2135ff5",
+        "bytes": 1736
+      },
+      "PROVIDER.json": {
+        "sha256": "aaa2c2b7988396844c8a4de3676c74dfe66409970338ddf80ad397296ced9ce7",
+        "bytes": 9720
+      },
+      "GRADIENTS.json": {
+        "sha256": "f5b64d5bf9cb9c134c16a396236cda5cef747f21dff0164fab32afe1fbeed17c",
+        "bytes": 17036
+      },
+      "comparison/SUMMARY.json": {
+        "sha256": "05a4f597e67b5ab23d76fc5c4575fa3ba52a19bc656a87017b553b2b4d5e3aca",
+        "bytes": 21446
+      },
+      "NEW-ARM-AUDITOR.diff": {
+        "sha256": "d4e5b095ca2c915035e07d8ca6317f1310e8e2f463ccb7f622e816b3ac636d1a",
+        "bytes": 2078
+      }
+    },
+    "audit_sources": {
+      "authenticate.py": {
+        "sha256": "a8a3a462ac6c9bb299b899745d993a68530bb33a1ea523e37c06cc1b6056ce2a",
+        "bytes": 5169
+      },
+      "audit_execution.py": {
+        "sha256": "3c5094eea6f6bbab4d703592e47990e907074a037d806d7f655e119979f47085",
+        "bytes": 12778
+      },
+      "audit_inputs.py": {
+        "sha256": "f250ce1dc54240e49591427b10f8e31e2d9e0aa16b3d96add057f3fc78c4a44f",
+        "bytes": 4000
+      },
+      "audit_provider.py": {
+        "sha256": "0794f5e3ca96fe3627be884cdd854f4400297623ccc0484630fe15f00477dc71",
+        "bytes": 6635
+      },
+      "audit_gradients.py": {
+        "sha256": "a180865df67a1db4ad9b35517807c893d400f04673a4b0f68e5d8fc69f4b0685",
+        "bytes": 9746
+      },
+      "source/audit_fusion_comparison.py": {
+        "sha256": "7d66fc8aa878596b7a91659178c7a0d89b3d26a5d5054e0c6733317f91e09afa",
+        "bytes": 39246
+      },
+      "source/audit_nonfused_wgrad.py": {
+        "sha256": "535d43b2de86cf1c429d987c9df76f04b24015a9b033d31fdb46b58292541ab6",
+        "bytes": 1879
+      }
+    }
+  },
+  "limits": [
+    "Selected coordinates only; no full-tensor gradient equivalence or newly invented numerical tolerance.",
+    "Global fusion-off changes whole-model wgrad precision/dispatch and does not inherit previous FP32-output TE helper qualification.",
+    "Native and TE nonfused GEMM dispatch inferred from pinned source and actual flags; this unchanged observer does not directly instrument those calls.",
+    "Native prepare/step method source identities point to the same observed torch context decorators, not preflight-guarded decorators; underlying optimizer lifecycle modules are separately pinned.",
+    "Only first two losses directly observed; all three updates have input indices, preclip norms and completion evidence.",
+    "Model payloads remain remote with streamed hashes; checkpoint tensor readback/export is not established by this audit.",
+    "Diagnostic observer transfers occur inside step timing; no performance comparison or model-quality/release claim."
+  ],
+  "qualifies": {
+    "observed_sampled_head_update_restoration": true,
+    "public_sft_execution": false,
+    "checkpoint_export": false,
+    "numerical_parity": false,
+    "gradient_parity": false,
+    "performance": false,
+    "release": false
+  },
+  "related_evidence": [
+    "lumi-installed-apex-wgrad-failure-20261221.json",
+    "lumi-training-timing-applicability-20261221.json",
+    "lumi-target-abi-operator-forward-20261221.json"
+  ]
+}
