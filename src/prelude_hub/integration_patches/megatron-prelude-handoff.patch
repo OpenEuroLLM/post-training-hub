@@ -462,10 +462,10 @@ index 0000000..3340eb2
 +    raise SystemExit(main())
 diff --git a/workflows/components/workers/prelude_sft_prepare.py b/workflows/components/workers/prelude_sft_prepare.py
 new file mode 100644
-index 0000000..b748e73
+index 0000000..9640285
 --- /dev/null
 +++ b/workflows/components/workers/prelude_sft_prepare.py
-@@ -0,0 +1,337 @@
+@@ -0,0 +1,367 @@
 +"""Standalone native Prelude SFT preparation and one-node launch.
 +
 +Preparation is CPU work. Training invokes the retained native entrypoint inside
@@ -498,12 +498,20 @@ index 0000000..b748e73
 +    prepare_rows,
 +    unique_pairs,
 +)
-+from prelude_sft_runtime import fresh_import_environment, fresh_process_ready, verify_runtime
++from prelude_sft_runtime import (
++    compile_dataset_helper,
++    fresh_import_environment,
++    fresh_process_ready,
++    verify_dataset_build_helper,
++    verify_dataset_helper_ready,
++    verify_runtime,
++)
 +
 +BASE = "6c910959b27df154d7adbba80f041bd73ed24260"
 +ARCHIVE_SHA256 = "01d756e37c651874435ab29a7d7c7a2e3b17b94b2af343de214b6cd46cbf0135"
 +PATCH_SHA256 = "93979f1426ebf85e8183de2474a28e207fd72f87fc27849c08a9984c93d03c02"
 +PARSED_SCALE_PATCH_SHA256 = "522cc5241d3bee820cc11bd1e9ec34e0ba58bb4e18c517ebb46626c209b02633"
++EVAL_INTERVAL_PATCH_SHA256 = "965b5b17de72a08fca4ed494d3616a1c84c0f72f5900cbe5bd3da46466e58ce7"
 +TOKENIZER_FILE = "megatron/core/tokenizers/text/libraries/sft_tokenizer.py"
 +VENDOR = Path(__file__).resolve().parents[2] / "third_party/sft-megatron"
 +
@@ -545,16 +553,18 @@ index 0000000..b748e73
 +def reconstruct(archive_path, output, vendor=VENDOR):
 +    patch = vendor / "fork.patch"
 +    parsed_scale_patch = vendor / "parsed-softmax-scale.patch"
++    eval_interval_patch = vendor / "unset-eval-interval.patch"
 +    _need(file_pin(archive_path)["sha256"] == ARCHIVE_SHA256, "Megatron base archive differs from the retained immutable archive.")
 +    _need(file_pin(patch)["sha256"] == PATCH_SHA256, "Megatron vendor patch differs.")
 +    _need(file_pin(parsed_scale_patch)["sha256"] == PARSED_SCALE_PATCH_SHA256, "Megatron parsed-scale patch differs.")
++    _need(file_pin(eval_interval_patch)["sha256"] == EVAL_INTERVAL_PATCH_SHA256, "Megatron eval-interval patch differs.")
 +    with tarfile.open(archive_path) as archive:
 +        archive.extractall(output, filter="data")
 +    source = output / ("Megatron-LM-" + BASE)
 +    _need(source.is_dir(), "Base archive has an unexpected root directory.")
 +    source.rename(output / "megatron")
 +    source = output / "megatron"
-+    for applied in (patch, parsed_scale_patch):
++    for applied in (patch, parsed_scale_patch, eval_interval_patch):
 +        subprocess.run(["git", "apply", str(applied.resolve())], cwd=source,
 +                       env={**os.environ, "GIT_CEILING_DIRECTORIES": str(output)}, check=True, capture_output=True)
 +    shutil.copyfile(vendor / "pack_sft_data.py", output / "pack_sft_data.py")
@@ -646,25 +656,33 @@ index 0000000..b748e73
 +    sys.path.insert(0, str(root / "megatron"))
 +    config = read(root / "resolved.json")
 +    sys.argv = [str(root / "megatron/pretrain_gpt.py"), *config["argv"]]
-+    from megatron.core.tokenizers.utils.build_tokenizer import build_tokenizer
 +    from megatron.training.arguments import parse_args, validate_args
++    from megatron.training.global_vars import rebuild_tokenizer, set_args
++    from megatron.training.training import get_train_valid_test_num_samples
++    from pretrain_gpt import core_gpt_dataset_config_from_args
 +
 +    args = validate_args(parse_args())
-+    tokenizer = build_tokenizer(args)
++    set_args(args)
++    tokenizer = rebuild_tokenizer(args)
 +    _need(tokenizer.vocab_size == args.padded_vocab_size == 262145 and args.data_parallel_size == 2,
 +          "Actual native argument/tokenizer validation changed the vocabulary or layout.")
 +    from megatron.core.datasets.blended_megatron_dataset_builder import (
 +        BlendedMegatronDatasetBuilder,
 +    )
-+    from megatron.core.datasets.gpt_dataset import GPTDatasetConfig
 +    from megatron.training.datasets.packed_sft_dataset import PackedSFTDataset
 +
++    helper = compile_dataset_helper(root)
++    sample_counts = get_train_valid_test_num_samples()
++    dataset_config = core_gpt_dataset_config_from_args(args)
++    planned_train, planned_valid, planned_test = BlendedMegatronDatasetBuilder(
++        PackedSFTDataset, sample_counts, lambda: True, dataset_config).build()
++    _need(planned_valid is None and planned_test is None and len(planned_train) == sample_counts[0],
++          "Native dataset changed the train-only target sample population.")
 +    with (root / "rows.jsonl").open("rb") as stream:
 +        count = sum(1 for _ in stream)
-+    dataset_config = GPTDatasetConfig(random_seed=args.seed, sequence_length=args.seq_length,
-+        blend=([str(root / "rows.jsonl")], None), split="100,0,0", tokenizer=tokenizer,
-+        reset_position_ids=True, reset_attention_mask=True, eod_mask_loss=False,
-+        create_attention_mask=False)
++    last = sample_counts[0] - 1
++    last_sample = planned_train[last]
++    del planned_train, planned_valid, planned_test
 +    train, valid, test = BlendedMegatronDatasetBuilder(PackedSFTDataset, [count, 0, 0], lambda: True, dataset_config).build()
 +    _need(valid is None and test is None and len(train) == count, "Native dataset changed the explicit train-only source row count.")
 +    with (root / "rows.jsonl").open("rb") as stream:
@@ -676,9 +694,15 @@ index 0000000..b748e73
 +                  and actual["position_ids"].tolist() == list(range(args.seq_length))
 +                  and actual["cu_seqlens"].tolist() == actual["cu_seqlens_padded"].tolist() == [0, args.seq_length],
 +                  f"Native dataset changed token/label/mask shift or attention boundaries at row {index}.")
++    # Check the logical population's final sample without iterating all repeated
++    # training rows. Every physical source row was checked above.
++    _need(all(last_sample[key].tolist() == train[last % count][key].tolist()
++              for key in ("tokens", "labels", "loss_mask", "position_ids", "cu_seqlens", "cu_seqlens_padded")),
++          "Native dataset changed the final repeated training sample.")
 +    write(root / "native-validation.json", {"native_arguments": json.loads(json.dumps(vars(args), default=str)), "actual_native_parser": True,
-+        "actual_native_dataset_rows": count,
-+        "runtime_qualified": False, "note": "Native parser/tokenizer validation only; no model allocation or forward."})
++        "actual_native_dataset_rows": count, "actual_native_sample_counts": list(sample_counts),
++        "actual_native_training_dataset_samples": sample_counts[0], "dataset_helper": helper,
++        "runtime_qualified": False, "note": "Native parser/tokenizer, helper build and dataset validation; no model allocation or forward."})
 +
 +
 +def prepare(recipe_path, bindings_path, output):
@@ -717,7 +741,9 @@ index 0000000..b748e73
 +        with fresh_import_environment() as environment, (output / "native-validation.log").open("xb") as log:
 +            subprocess.run([sys.executable, "-B", str(output / "prelude_sft_prepare.py"), "validate", "--prepared", str(output)],
 +                env=environment, check=True, stdout=log, stderr=subprocess.STDOUT)
-+        # Runtime output is created after inventory and kept outside the frozen file set.
++        # PackedSFTDataset has no native cache. Do not silently consume unpinned
++        # validation-generated run artifacts if that upstream behavior changes.
++        _need(not (output / "run").exists(), "Native CPU validation unexpectedly populated run/cache; retain this failure.")
 +        frozen = inventory(output, source_links=True)
 +        body = {"schema_version": 1, "kind": "prelude_native_sft_preparation", "prepared": str(output),
 +            "implementation": "megatron-prelude", "files": frozen, "parent": parent, "data": prepared,
@@ -729,7 +755,9 @@ index 0000000..b748e73
 +        (output / "run").mkdir()
 +        return body
 +    except Exception as exc:
-+        write(output / "failed.json", {"status": "failed", "error": f"{type(exc).__name__}: {exc}", "runtime_qualified": False})
++        write(output / "failed.json", {"status": "failed", "error": f"{type(exc).__name__}: {exc}",
++            "diagnostic_logs": [name for name in ("trainer-imports.log", "exporter-imports.log", "native-validation.log")
++                                if (output / name).is_file()], "runtime_qualified": False})
 +        raise
 +
 +
@@ -750,6 +778,7 @@ index 0000000..b748e73
 +
 +def train(root):
 +    preparation = verify(root)
++    verify_dataset_build_helper(root)
 +    _need(os.environ.get("SLURM_PROCID") == "0" and os.environ.get("SLURM_JOB_ID", "").isdigit()
 +          and os.environ.get("SLURM_STEP_ID", "").isdigit(), "Run one native launcher in an existing owned Slurm step.")
 +    command = [sys.executable, "-B", "-m", "torch.distributed.run", "--nnodes=1", "--nproc_per_node=8",
@@ -759,12 +788,13 @@ index 0000000..b748e73
 +    launch = {"preparation_id": preparation["preparation_id"], "argv": command,
 +              "simulation": preparation["simulation"],
 +              "runtime_environment": {"PYTHONPATH": pythonpath, **{key: os.environ.get(key) for key in
-+                  ("LD_LIBRARY_PATH", "NVTE_ROCM_BF16_WGRAD", "HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES")}},
++                  ("PATH", "LD_LIBRARY_PATH", "NVTE_ROCM_BF16_WGRAD", "HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES")}},
 +              "slurm_job_id": os.environ["SLURM_JOB_ID"], "slurm_step_id": os.environ["SLURM_STEP_ID"]}
-+    write(root / "run/launch.json", launch)
 +    with fresh_import_environment() as environment:
-+        process = subprocess.run(command, cwd=root / "megatron", env={**environment, "PYTHONPATH": pythonpath,
-+            "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "HF_DATASETS_OFFLINE": "1"}, check=False)
++        environment.update(PYTHONPATH=pythonpath, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", HF_DATASETS_OFFLINE="1")
++        verify_dataset_helper_ready(root, environment)
++        write(root / "run/launch.json", launch)
++        process = subprocess.run(command, cwd=root / "megatron", env=environment, check=False)
 +    write(root / "run/process.json", {**launch, "exit_code": process.returncode, "runtime_qualified": False})
 +    return process.returncode
 +
@@ -803,51 +833,12 @@ index 0000000..b748e73
 +
 +if __name__ == "__main__":
 +    raise SystemExit(main())
-diff --git a/workflows/third_party/sft-megatron/PROVENANCE b/workflows/third_party/sft-megatron/PROVENANCE
-index c545a19..a0aac9c 100644
---- a/workflows/third_party/sft-megatron/PROVENANCE
-+++ b/workflows/third_party/sft-megatron/PROVENANCE
-@@ -17,3 +17,17 @@ pack_sft_data.py
-   luomajouni/context-extension-scripts (private), branch feature/llama-reasoning-packing at
-   1f2bfb954814b5785b7fcb7615b41d0fbb5106cc plus its uncommitted change (19+/5-), verbatim.
-   sha256 fe5bb60426fbb1bd6a88f654a146e0ea41825b4a3fae52531da0e3d8f5c2bf47
-+
-+parsed-softmax-scale.patch
-+  Prelude native preparation applies this after the unchanged fork.patch.
-+  It exposes the existing TransformerConfig.softmax_scale Optional[float] field
-+  through the native dataclass argument factory. Omitted CLI input parses to the
-+  actual default None and passes it to TransformerConfig and the existing
-+  checkpoint args path. Future common.pt persistence still needs live readback.
-+  This records parsed args, not a general effective-model-config receipt:
-+  use_mup=True can replace the config scale in __post_init__. The current smoke
-+  scope keeps MuP off and standard attention unchanged. Explicit values remain
-+  explicit in args; TE forwards them only for TE >= 1.10.0, while older TE can
-+  ignore them. No historical args are backfilled. Custom scale/MuP execution
-+  is outside this unscaled Prelude export qualification.
-+  sha256 522cc5241d3bee820cc11bd1e9ec34e0ba58bb4e18c517ebb46626c209b02633
-diff --git a/workflows/third_party/sft-megatron/parsed-softmax-scale.patch b/workflows/third_party/sft-megatron/parsed-softmax-scale.patch
-new file mode 100644
-index 0000000..c3e23f4
---- /dev/null
-+++ b/workflows/third_party/sft-megatron/parsed-softmax-scale.patch
-@@ -0,0 +1,11 @@
-+diff --git a/megatron/training/arguments.py b/megatron/training/arguments.py
-+--- a/megatron/training/arguments.py
-++++ b/megatron/training/arguments.py
-+@@ -2117,7 +2117,6 @@ def _add_network_size_args(parser):
-+         "cpu_offloading_double_buffering",
-+         "num_layers_in_first_pipeline_stage",
-+         "num_layers_in_last_pipeline_stage",
-+-        "softmax_scale",
-+         "gated_linear_unit",
-+         "bias_activation_fusion",
-+         "activation_func_fp8_input_store",
 diff --git a/workflows/components/workers/prelude_sft_runtime.py b/workflows/components/workers/prelude_sft_runtime.py
 new file mode 100644
-index 0000000..91c7f69
+index 0000000..358c00a
 --- /dev/null
 +++ b/workflows/components/workers/prelude_sft_runtime.py
-@@ -0,0 +1,200 @@
+@@ -0,0 +1,313 @@
 +"""Generated native import and runtime-file evidence; no model or GPU operation."""
 +
 +from __future__ import annotations
@@ -856,8 +847,13 @@ index 0000000..91c7f69
 +import importlib
 +import importlib.metadata
 +import importlib.util
++import json
 +import os
++import shlex
++import shutil
++import subprocess
 +import sys
++import sysconfig
 +import tempfile
 +from contextlib import contextmanager
 +from pathlib import Path
@@ -882,6 +878,112 @@ index 0000000..91c7f69
 +    cache = Path(sys.pycache_prefix) if sys.pycache_prefix is not None else None
 +    return (sys.flags.optimize == 0 and sys.dont_write_bytecode and sys.flags.no_user_site
 +            and cache is not None and cache.is_dir() and not any(cache.rglob("*")))
++
++
++def dataset_build_helper(root):
++    """Check the dataset Makefile's Python commands in the effective runtime PATH."""
++    python = shutil.which("python3")
++    config = shutil.which("python3-config")
++    context = (f"Native dataset helper expects {sys.executable} (prefix {sys.prefix}); "
++               f"PATH selects python3={python!r}, python3-config={config!r}. "
++               "Set the site container PATH to the training Python environment's bin directory "
++               "and provide its pybind11 headers and matching python3-config before preparation or training.")
++    need(python is not None and config is not None, context)
++    runtime_path = os.environ.get("PATH", "")
++    need(all(entry and Path(entry).is_absolute() for entry in runtime_path.split(os.pathsep)),
++         context + "\nUse only nonempty absolute PATH entries so Makefile command selection is stable.")
++    directory = root / "megatron/megatron/core/datasets"
++    probe = ("import json,sys,sysconfig; print(json.dumps({'prefix':sys.prefix,"
++             "'base_prefix':sys.base_prefix,'executable':sys.executable,"
++             "'extension_suffix':sysconfig.get_config_var('EXT_SUFFIX')}))")
++    try:
++        with fresh_import_environment() as environment:
++            def run(argv):
++                return subprocess.run(argv, env=environment, capture_output=True,
++                                      text=True, check=True, timeout=30, cwd=directory).stdout.strip()
++
++            selected = json.loads(run([python, "-B", "-c", probe]))
++            need(selected["prefix"] == sys.prefix and selected["base_prefix"] == sys.base_prefix
++                 and selected["extension_suffix"] == sysconfig.get_config_var("EXT_SUFFIX"),
++                 "PATH-selected python3 uses a different environment or extension suffix: " + repr(selected))
++            includes = run([python, "-B", "-m", "pybind11", "--includes"])
++            suffix = run([config, "--extension-suffix"])
++            flags = shlex.split(includes)
++    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
++        detail = getattr(error, "stderr", None) or str(error)
++        if isinstance(detail, bytes):
++            detail = detail.decode(errors="replace")
++        raise ValueError(context + "\nBuild-helper check failed: " + detail.strip()) from error
++    need(suffix == selected["extension_suffix"], context + "\npython3-config selected a different extension suffix.")
++    need(bool(flags) and all(flag.startswith("-I") and len(flag) > 2 for flag in flags),
++         context + "\npybind11 did not provide include-directory flags.")
++    roots = [Path(flag[2:]) for flag in flags]
++    headers = {}
++    for name in ("Python.h", "pybind11/pybind11.h"):
++        matches = [root / name for root in roots if root.is_absolute() and (root / name).is_file()]
++        need(bool(matches), context + "\nMissing build header: " + name)
++        for path in matches:
++            headers[str(path.resolve())] = file_pin(path)
++    return {"path": runtime_path, "working_directory": str(directory),
++            "python": {"path": python, "resolved_path": str(Path(python).resolve()), **file_pin(python)},
++            "python_config": {"path": config, "resolved_path": str(Path(config).resolve()), **file_pin(config)},
++            "interpreter": selected, "includes": includes, "extension_suffix": suffix, "headers": headers,
++            "scope": "Dataset-helper Python and header selection only; compiler execution and GPU dispatch untested."}
++
++
++def verify_dataset_build_helper(root):
++    from prelude_sft_prepare import read
++
++    observed = read(root / "trainer-imports.json")["dataset_build_helper"]
++    actual = dataset_build_helper(root)
++    changed = sorted(key for key in observed.keys() | actual.keys() if observed.get(key) != actual.get(key))
++    need(not changed, "Native dataset build-helper changed before training: " + ", ".join(changed))
++
++
++def verify_dataset_helper_ready(root, environment):
++    """Check actual Makefile freshness, including mtimes, in the launch environment."""
++    make = shutil.which("make", path=environment.get("PATH"))
++    need(make is not None, "Native dataset helper requires make at launch; restore the preparation environment.")
++    result = subprocess.run([make, "--question", "-C", str(root / "megatron/megatron/core/datasets")],
++                            env=environment, capture_output=True, text=True, check=False)
++    need(result.returncode == 0, "Native dataset helper would rebuild or make failed; choose a new preparation.\n"
++         + result.stdout + result.stderr)
++
++
++def compile_dataset_helper(root):
++    """Build through the native entrypoint before the preparation inventory freezes."""
++    from megatron.core.datasets.utils import compile_helpers
++
++    directory = root / "megatron/megatron/core/datasets"
++    make = shutil.which("make")
++    need(make is not None, "Native dataset helper requires make during CPU preparation.")
++    # Ask the actual Makefile for its command, including GNU make's CXX default
++    # and any site overrides. Retain the build command and selected executables.
++    planned = subprocess.run([make, "--no-print-directory", "--dry-run", "--always-make", "-C", str(directory)],
++                             capture_output=True, text=True, check=False)
++    need(planned.returncode == 0, "Native dataset helper build-command discovery failed:\n" + planned.stderr)
++    command = planned.stdout.strip()
++    compiler_commands = [shlex.split(line) for line in command.splitlines() if line.strip()]
++    need(len(compiler_commands) == 1, "Expected the native helper Makefile's single compiler command.")
++    compiler = shutil.which(compiler_commands[0][0])
++    need(compiler is not None, "Native dataset helper compiler is unavailable: " + compiler_commands[0][0])
++    tools = {name: {"path": path, "resolved_path": str(Path(path).resolve()), **file_pin(path)}
++             for name, path in (("make", make), ("compiler", compiler))}
++    print("Native dataset helper build command: " + command, flush=True)
++    compile_helpers()
++    importlib.invalidate_caches()
++    module = importlib.import_module("megatron.core.datasets.helpers_cpp")
++    expected = directory / ("helpers_cpp" + sysconfig.get_config_var("EXT_SUFFIX"))
++    need(Path(module.__file__).resolve() == expected.resolve() and expected.is_file(),
++         "Native dataset helper import did not load the newly prepared extension.")
++    verify_dataset_helper_ready(root, os.environ)
++    return {"entrypoint": "megatron.core.datasets.utils.compile_helpers", "command": command,
++            "tools": tools, "environment": {key: os.environ.get(key) for key in
++                ("PATH", "CXX", "CXXFLAGS", "CPPFLAGS", "MAKEFLAGS")},
++            "files": {name: file_pin(directory / name) for name in
++                ("Makefile", "utils.py", "helpers.cpp", expected.name)},
++            "extension": str(expected.relative_to(root)), "import_succeeded": True,
++            "make_up_to_date": True, "runtime_qualified": False}
 +
 +
 +def source_inventory(root):
@@ -991,6 +1093,7 @@ index 0000000..91c7f69
 +    bindings = read(root / "bindings.json")
 +    bridge = Path(bindings["bridge"])
 +    before = inputs(root, bridge)
++    build_helper = dataset_build_helper(root) if role == "trainer" else None
 +    sys.path.insert(0, str(root / "megatron"))
 +    if role == "trainer":
 +        path = root / "megatron/pretrain_gpt.py"
@@ -1012,6 +1115,7 @@ index 0000000..91c7f69
 +    need(inputs(root, bridge) == before and not any(cache.rglob("*")), "Runtime changed during native import preflight.")
 +    return {"schema_version": 1, "kind": "prelude_native_import_preflight", "role": role,
 +            "inputs": before, "modules": observed, "distributions": distributions(), "provider": provider,
++            "dataset_build_helper": build_helper,
 +            "import_succeeded": True, "no_user_site": True, "runtime_qualified": False, "dispatch_verified": False,
 +            "simulation": lineage_simulation(bindings.get("simulation"))}
 +
@@ -1048,3 +1152,91 @@ index 0000000..91c7f69
 +
 +if __name__ == "__main__":
 +    main()
+diff --git a/workflows/third_party/sft-megatron/PROVENANCE b/workflows/third_party/sft-megatron/PROVENANCE
+index c545a19..ed6d52a 100644
+--- a/workflows/third_party/sft-megatron/PROVENANCE
++++ b/workflows/third_party/sft-megatron/PROVENANCE
+@@ -17,3 +17,28 @@ pack_sft_data.py
+   luomajouni/context-extension-scripts (private), branch feature/llama-reasoning-packing at
+   1f2bfb954814b5785b7fcb7615b41d0fbb5106cc plus its uncommitted change (19+/5-), verbatim.
+   sha256 fe5bb60426fbb1bd6a88f654a146e0ea41825b4a3fae52531da0e3d8f5c2bf47
++
++parsed-softmax-scale.patch
++  Prelude native preparation applies this after the unchanged fork.patch.
++  It exposes the existing TransformerConfig.softmax_scale Optional[float] field
++  through the native dataclass argument factory. Omitted CLI input parses to the
++  actual default None and passes it to TransformerConfig and the existing
++  checkpoint args path. Future common.pt persistence still needs live readback.
++  This records parsed args, not a general effective-model-config receipt:
++  use_mup=True can replace the config scale in __post_init__. The current smoke
++  scope keeps MuP off and standard attention unchanged. Explicit values remain
++  explicit in args; TE forwards them only for TE >= 1.10.0, while older TE can
++  ignore them. No historical args are backfilled. Custom scale/MuP execution
++  is outside this unscaled Prelude export qualification.
++  sha256 522cc5241d3bee820cc11bd1e9ec34e0ba58bb4e18c517ebb46626c209b02633
++
++unset-eval-interval.patch
++  Semantic backport of NVIDIA/Megatron-LM PR 8629 to this pinned flat-args source:
++  https://github.com/NVIDIA/Megatron-LM/pull/8629
++  upstream head 2400c8d6c45f51b071de784c6fe5080a38ec0ea2
++  merged as c9d72ebaf46e382fb20239bd2310c6f52fa99926
++  Unset eval_interval means no periodic evaluation, so sample sizing reserves
++  one final evaluation and resumed validation-consumption backfill is skipped.
++  eval_iters=0 continues to mean zero evaluation samples. No recipe is rewritten.
++  Applied after fork.patch and parsed-softmax-scale.patch; their bytes are unchanged.
++  sha256 965b5b17de72a08fca4ed494d3616a1c84c0f72f5900cbe5bd3da46466e58ce7
+diff --git a/workflows/third_party/sft-megatron/parsed-softmax-scale.patch b/workflows/third_party/sft-megatron/parsed-softmax-scale.patch
+new file mode 100644
+index 0000000..c3e23f4
+--- /dev/null
++++ b/workflows/third_party/sft-megatron/parsed-softmax-scale.patch
+@@ -0,0 +1,11 @@
++diff --git a/megatron/training/arguments.py b/megatron/training/arguments.py
++--- a/megatron/training/arguments.py
+++++ b/megatron/training/arguments.py
++@@ -2117,7 +2117,6 @@ def _add_network_size_args(parser):
++         "cpu_offloading_double_buffering",
++         "num_layers_in_first_pipeline_stage",
++         "num_layers_in_last_pipeline_stage",
++-        "softmax_scale",
++         "gated_linear_unit",
++         "bias_activation_fusion",
++         "activation_func_fp8_input_store",
+diff --git a/workflows/third_party/sft-megatron/unset-eval-interval.patch b/workflows/third_party/sft-megatron/unset-eval-interval.patch
+new file mode 100644
+index 0000000..e5361ec
+--- /dev/null
++++ b/workflows/third_party/sft-megatron/unset-eval-interval.patch
+@@ -0,0 +1,32 @@
++diff --git a/megatron/training/training.py b/megatron/training/training.py
++--- a/megatron/training/training.py
+++++ b/megatron/training/training.py
++@@ -3595,10 +3595,14 @@
++             eval_iters = args.eval_iters
++         else:
++             assert args.train_iters is not None
++-            total_eval_points = args.train_iters // args.eval_interval + 1
++-            if args.start_eval_at_iter is not None:
++-                skipped_eval_points = args.start_eval_at_iter // args.eval_interval
++-                total_eval_points = max(0, total_eval_points - skipped_eval_points)
+++            if args.eval_interval:
+++                total_eval_points = args.train_iters // args.eval_interval + 1
+++                if args.start_eval_at_iter is not None:
+++                    skipped_eval_points = args.start_eval_at_iter // args.eval_interval
+++                    total_eval_points = max(0, total_eval_points - skipped_eval_points)
+++            else:
+++                # Without eval_interval, validation only runs once, after training.
+++                total_eval_points = 1
++             eval_iters = total_eval_points * args.eval_iters
++         eval_samples = eval_iters * getattr(args, 'eval_global_batch_size', args.global_batch_size)
++     test_samples = args.eval_iters * getattr(args, 'eval_global_batch_size', args.global_batch_size)
++@@ -3644,7 +3648,8 @@
++ 
++         args.consumed_train_samples = args.iteration * args.global_batch_size
++     if args.iteration > 0 and args.consumed_valid_samples == 0:
++-        if args.train_samples is None:
+++        # Without eval_interval, no validation runs during training, so none was consumed.
+++        if args.train_samples is None and args.eval_interval:
++             effective_start = args.start_eval_at_iter if args.start_eval_at_iter is not None else 0
++             skipped_intervals = effective_start // args.eval_interval
++             args.consumed_valid_samples = (

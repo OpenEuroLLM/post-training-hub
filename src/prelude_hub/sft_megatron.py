@@ -24,7 +24,7 @@ from .sft_implementation import MEGATRON_OWNER, MEGATRON_SOURCE, validate_megatr
 from .store import _file_metadata, _read_regular, _write
 
 PATCHES = {
-    "megatron-prelude-handoff.patch": "8868e0745aeb09fefb0fc95cda4062cae7676f0a6358c4d1f64041860c35c1f3",
+    "megatron-prelude-handoff.patch": "85bfcac49f26287a5b746080ab741cf92dd1ef25940fbb3668ab5dcaafb92e60",
     "megatron-bridge-config-audit.patch": "ea5de9df57473fad783c3b12d196ee0042bc41c8e7de267cc6847bb39d9a25c4",
     "megatron-bridge-optional-modelopt.patch": "2b7256c102f88f5e628df10e91765e84714c5e176097b5758c8a29866ce290f5",
 }
