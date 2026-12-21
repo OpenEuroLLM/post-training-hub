@@ -1,9 +1,9 @@
 diff --git a/workflows/components/workers/prelude_sft_collect.py b/workflows/components/workers/prelude_sft_collect.py
 new file mode 100644
-index 0000000..c71ccdb
+index 0000000..86550a4
 --- /dev/null
 +++ b/workflows/components/workers/prelude_sft_collect.py
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,105 @@
 +"""Collect one native SFT process and export its exact final checkpoint.
 +
 +Scheduler observation is supplied by the site owner. Unknown, failed or changed
@@ -23,6 +23,7 @@ index 0000000..c71ccdb
 +
 +from prelude_sft_data import canonical, file_pin, lineage_simulation
 +from prelude_sft_prepare import _need, inventory, read, verify, write
++from prelude_sft_runtime import fresh_import_environment
 +
 +
 +def execution(root, preparation, receipt_path):
@@ -56,6 +57,8 @@ index 0000000..c71ccdb
 +
 +def collect(root, receipt_path, bridge, reference, output):
 +    preparation = verify(root)
++    _need(bridge.resolve() == Path(read(root / "bindings.json")["bridge"]),
++          "Collect with the same Bridge tree whose exporter imports passed preparation.")
 +    _need(file_pin(__file__) == preparation["files"][Path(__file__).name], "Collect with this preparation's frozen native worker.")
 +    observed = execution(root, preparation, receipt_path)
 +    simulation = lineage_simulation(preparation["simulation"], observed["receipt"].get("simulation"))
@@ -68,14 +71,14 @@ index 0000000..c71ccdb
 +        export = None
 +        if observed["completed"]:
 +            checkpoint = root / "run/checkpoints" / f"iter_{preparation['expected_iteration']:07d}"
-+            command = [sys.executable, str(root / "prelude_sft_export.py"), "--checkpoint", str(checkpoint),
++            command = [sys.executable, "-B", str(root / "prelude_sft_export.py"), "--checkpoint", str(checkpoint),
 +                "--reference", str(reference), "--megatron", str(root / "megatron"), "--bridge", str(bridge),
 +                "--tokenizer", str(root / "tokenizer"),
 +                "--output", str(output / "hf"), "--expected-iteration", str(preparation["expected_iteration"]),
 +                "--simulation", "unknown" if simulation is None else str(simulation).lower()]
 +            write(output / "export-command.json", {"argv": command})
-+            with (output / "export.log").open("xb") as log:
-+                subprocess.run(command, check=True, stdout=log, stderr=subprocess.STDOUT)
++            with fresh_import_environment() as environment, (output / "export.log").open("xb") as log:
++                subprocess.run(command, env=environment, check=True, stdout=log, stderr=subprocess.STDOUT)
 +            export = read(output / "hf/native-export.json")
 +            _need(export.get("status") == "exported" and export.get("checkpoint_iteration") == preparation["expected_iteration"],
 +                  "Native export did not identify the expected saved iteration.")
@@ -247,10 +250,10 @@ index 0000000..82ec6fb
 +            "runtime_qualified": False}
 diff --git a/workflows/components/workers/prelude_sft_export.py b/workflows/components/workers/prelude_sft_export.py
 new file mode 100644
-index 0000000..ca0c3a0
+index 0000000..3340eb2
 --- /dev/null
 +++ b/workflows/components/workers/prelude_sft_export.py
-@@ -0,0 +1,200 @@
+@@ -0,0 +1,206 @@
 +"""Native checkpoint export with Bridge's resolved-checkpoint configuration audit.
 +
 +An exact iteration is mandatory. The HF reference selects Bridge's mapping, but
@@ -371,13 +374,8 @@ index 0000000..ca0c3a0
 +            "policy": "saved_native_tokenizer_and_effective_template", "exact_graph_and_template": True}
 +
 +
-+def export_checkpoint(*, checkpoint, reference, megatron, bridge, output, expected_iteration, tokenizer=None, simulation=None):
-+    simulation = lineage_simulation(simulation)
-+    _need(type(expected_iteration) is int and expected_iteration > 0, "Use an explicit positive expected checkpoint iteration.")
-+    _need((checkpoint / "common.pt").is_file() and not (checkpoint / "run_config.yaml").exists(),
-+          "Select an exact native MLM iteration containing common.pt, not latest/checkpoint-root inference.")
-+    _need(not output.exists(), "Choose a new native HF export directory.")
-+    _need(isinstance(tokenizer, Path) and tokenizer.is_dir(), "Bind this preparation's frozen native tokenizer directory.")
++def import_dependencies(megatron, bridge):
++    """Use this same import boundary during preparation and actual export."""
 +    sys.dont_write_bytecode = True
 +    sys.path[:0] = [str(megatron), str(bridge / "src")]
 +    auditor = audit_module(bridge)
@@ -389,11 +387,22 @@ index 0000000..ca0c3a0
 +    from megatron.core.utils import unwrap_model
 +    from transformers import AutoTokenizer
 +
-+    _need(torch.cuda.device_count() == 1 and (torch.version.hip or torch.version.cuda),
-+          "Native export requires one allocated visible GPU and a GPU-enabled Torch runtime.")
 +    _need(Path(native_core.__file__).resolve().is_relative_to(megatron.resolve())
 +          and Path(model_load_save.__file__).resolve().is_relative_to(bridge.resolve()),
 +          "Loaded Megatron/Bridge sources differ from the bound native trees.")
++    return auditor, native_core, torch, AutoBridge, model_load_save, dist_checkpointing, unwrap_model, AutoTokenizer
++
++
++def export_checkpoint(*, checkpoint, reference, megatron, bridge, output, expected_iteration, tokenizer=None, simulation=None):
++    simulation = lineage_simulation(simulation)
++    _need(type(expected_iteration) is int and expected_iteration > 0, "Use an explicit positive expected checkpoint iteration.")
++    _need((checkpoint / "common.pt").is_file() and not (checkpoint / "run_config.yaml").exists(),
++          "Select an exact native MLM iteration containing common.pt, not latest/checkpoint-root inference.")
++    _need(not output.exists(), "Choose a new native HF export directory.")
++    _need(isinstance(tokenizer, Path) and tokenizer.is_dir(), "Bind this preparation's frozen native tokenizer directory.")
++    auditor, native_core, torch, AutoBridge, model_load_save, dist_checkpointing, unwrap_model, AutoTokenizer = import_dependencies(megatron, bridge)
++    _need(torch.cuda.device_count() == 1 and (torch.version.hip or torch.version.cuda),
++          "Native export requires one allocated visible GPU and a GPU-enabled Torch runtime.")
 +    loaded_sources = {"megatron_core": file_pin(native_core.__file__),
 +                      "bridge_model_load_save": file_pin(model_load_save.__file__),
 +                      "bridge_auditor": file_pin(bridge / "scripts/checkpoint_audit/audit_config.py")}
@@ -453,14 +462,20 @@ index 0000000..ca0c3a0
 +    raise SystemExit(main())
 diff --git a/workflows/components/workers/prelude_sft_prepare.py b/workflows/components/workers/prelude_sft_prepare.py
 new file mode 100644
-index 0000000..2d81f44
+index 0000000..b748e73
 --- /dev/null
 +++ b/workflows/components/workers/prelude_sft_prepare.py
-@@ -0,0 +1,306 @@
+@@ -0,0 +1,337 @@
 +"""Standalone native Prelude SFT preparation and one-node launch.
 +
 +Preparation is CPU work. Training invokes the retained native entrypoint inside
 +an already selected site container; this tool never obtains an allocation.
++
++New preparations bind Bridge explicitly and check trainer/exporter imports before
++training. The native worker generates its runtime observation from the effective
++ordered PYTHONPATH overlays and selected imports; no authored inventory is needed.
++Old frozen preparations retain their own exact worker code. Import success and
++unchanged files do not qualify GPU dispatch or numerical behavior.
 +"""
 +
 +from __future__ import annotations
@@ -483,6 +498,7 @@ index 0000000..2d81f44
 +    prepare_rows,
 +    unique_pairs,
 +)
++from prelude_sft_runtime import fresh_import_environment, fresh_process_ready, verify_runtime
 +
 +BASE = "6c910959b27df154d7adbba80f041bd73ed24260"
 +ARCHIVE_SHA256 = "01d756e37c651874435ab29a7d7c7a2e3b17b94b2af343de214b6cd46cbf0135"
@@ -594,13 +610,14 @@ index 0000000..2d81f44
 +
 +def bindings_at(path):
 +    result = read(path)
-+    required = {"schema_version", "source_archive", "tokenizer", "train_data", "checkpoint", "checkpoint_receipt", "launch"}
++    required = {"schema_version", "source_archive", "tokenizer", "train_data", "checkpoint", "checkpoint_receipt", "launch", "bridge"}
++    _need("bridge" in result, "Bind the reconstructed Bridge directory before preparation so exporter imports can be checked before training.")
 +    _need(required <= set(result) <= required | {"simulation"} and type(result["schema_version"]) is int and result["schema_version"] == 1, "Use the standalone native binding schema 1.")
 +    lineage_simulation(result.get("simulation"))
 +    for key in required - {"schema_version", "launch"}:
 +        _need(isinstance(result[key], str) and result[key], f"Bind an explicit {key} path.")
 +        target = (path.parent / result[key]).resolve(strict=True)
-+        _need(target.is_dir() if key in {"tokenizer", "checkpoint"} else target.is_file(), f"Wrong path type for {key}.")
++        _need(target.is_dir() if key in {"tokenizer", "checkpoint", "bridge"} else target.is_file(), f"Wrong path type for {key}.")
 +        result[key] = str(target)
 +    launch = result["launch"]
 +    _need(isinstance(launch, dict) and set(launch) == {"nodes", "gpus_per_node", "master_port"}, "Bind nodes, gpus_per_node and master_port explicitly.")
@@ -676,7 +693,7 @@ index 0000000..2d81f44
 +        token_pins = inventory(Path(bindings["tokenizer"]))
 +        shutil.copytree(bindings["tokenizer"], output / "tokenizer")
 +        _need(inventory(output / "tokenizer") == token_pins, "Tokenizer changed while freezing it.")
-+        for name in ("prelude_sft_prepare.py", "prelude_sft_data.py", "prelude_sft_export.py", "prelude_sft_collect.py"):
++        for name in ("prelude_sft_prepare.py", "prelude_sft_data.py", "prelude_sft_export.py", "prelude_sft_collect.py", "prelude_sft_runtime.py"):
 +            shutil.copyfile(Path(__file__).with_name(name), output / name)
 +        tokenizer, packer = native_tools(source, output / "pack_sft_data.py", output / "tokenizer")
 +        prepared = prepare_rows(Path(bindings["train_data"]), output / "rows.jsonl", output / "rows-provenance.jsonl",
@@ -686,9 +703,20 @@ index 0000000..2d81f44
 +        write(output / "recipe.json", recipe)
 +        write(output / "bindings.json", bindings)
 +        write(output / "resolved.json", {"argv": resolved_argv(recipe, output, bindings)})
-+        with (output / "native-validation.log").open("xb") as log:
-+            subprocess.run([sys.executable, str(output / "prelude_sft_prepare.py"), "validate", "--prepared", str(output)],
-+                env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}, check=True, stdout=log, stderr=subprocess.STDOUT)
++        for role in ("trainer", "exporter"):
++            with fresh_import_environment() as environment, (output / (role + "-imports.log")).open("xb") as log:
++                subprocess.run([sys.executable, "-B", str(output / "prelude_sft_runtime.py"),
++                    "--prepared", str(output), "--role", role, "--output", str(output / (role + "-imports.json"))],
++                    env=environment, check=True, stdout=log, stderr=subprocess.STDOUT)
++        trainer, exporter = (read(output / (role + "-imports.json")) for role in ("trainer", "exporter"))
++        _need(trainer["inputs"] == exporter["inputs"], "Trainer and exporter observed different native runtime inputs.")
++        write(output / "runtime-observation.json", {"schema_version": 1, "inputs": trainer["inputs"],
++            "trainer": file_pin(output / "trainer-imports.json"), "exporter": file_pin(output / "exporter-imports.json"),
++            "runtime_qualified": False, "dispatch_verified": False})
++        verify_runtime(output)
++        with fresh_import_environment() as environment, (output / "native-validation.log").open("xb") as log:
++            subprocess.run([sys.executable, "-B", str(output / "prelude_sft_prepare.py"), "validate", "--prepared", str(output)],
++                env=environment, check=True, stdout=log, stderr=subprocess.STDOUT)
 +        # Runtime output is created after inventory and kept outside the frozen file set.
 +        frozen = inventory(output, source_links=True)
 +        body = {"schema_version": 1, "kind": "prelude_native_sft_preparation", "prepared": str(output),
@@ -716,6 +744,7 @@ index 0000000..2d81f44
 +    _need(inventory(root, exclude={"preparation.json", "run"}, source_links=True) == value["files"],
 +          "Unlisted or replaced files appeared in the native preparation.")
 +    _need(parent_checkpoint(read(root / "bindings.json")) == value["parent"], "Parent checkpoint identity changed after preparation.")
++    verify_runtime(root)
 +    return value
 +
 +
@@ -723,7 +752,7 @@ index 0000000..2d81f44
 +    preparation = verify(root)
 +    _need(os.environ.get("SLURM_PROCID") == "0" and os.environ.get("SLURM_JOB_ID", "").isdigit()
 +          and os.environ.get("SLURM_STEP_ID", "").isdigit(), "Run one native launcher in an existing owned Slurm step.")
-+    command = [sys.executable, "-m", "torch.distributed.run", "--nnodes=1", "--nproc_per_node=8",
++    command = [sys.executable, "-B", "-m", "torch.distributed.run", "--nnodes=1", "--nproc_per_node=8",
 +        "--master_addr=127.0.0.1", "--master_port=" + str(preparation["launch"]["master_port"]),
 +        str(root / "megatron/pretrain_gpt.py"), *read(root / "resolved.json")["argv"]]
 +    pythonpath = os.pathsep.join(filter(None, (str(root / "megatron"), os.environ.get("PYTHONPATH"))))
@@ -733,8 +762,9 @@ index 0000000..2d81f44
 +                  ("LD_LIBRARY_PATH", "NVTE_ROCM_BF16_WGRAD", "HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES")}},
 +              "slurm_job_id": os.environ["SLURM_JOB_ID"], "slurm_step_id": os.environ["SLURM_STEP_ID"]}
 +    write(root / "run/launch.json", launch)
-+    process = subprocess.run(command, cwd=root / "megatron", env={**os.environ, "PYTHONPATH": pythonpath,
-+        "PYTHONDONTWRITEBYTECODE": "1", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "HF_DATASETS_OFFLINE": "1"}, check=False)
++    with fresh_import_environment() as environment:
++        process = subprocess.run(command, cwd=root / "megatron", env={**environment, "PYTHONPATH": pythonpath,
++            "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "HF_DATASETS_OFFLINE": "1"}, check=False)
 +    write(root / "run/process.json", {**launch, "exit_code": process.returncode, "runtime_qualified": False})
 +    return process.returncode
 +
@@ -751,6 +781,16 @@ index 0000000..2d81f44
 +        command.add_argument("--prepared", type=Path, required=True)
 +    args = parser.parse_args()
 +    if args.action == "prepare":
++        # Enter the same controlled interpreter before native_tools imports the
++        # tokenizer/packer. Callable domain functions remain usable by CPU tests.
++        if not fresh_process_ready():
++            _need(os.environ.get("PRELUDE_NATIVE_PREPARE_REEXEC") != "1",
++                  "Could not establish the controlled native preparation interpreter "
++                  "(unoptimized -B -s with an empty fresh bytecode prefix).")
++            with fresh_import_environment() as environment:
++                return subprocess.run([sys.executable, "-B", "-s", str(Path(__file__).resolve()), *sys.argv[1:]],
++                                      env={**environment, "PRELUDE_NATIVE_PREPARE_REEXEC": "1"},
++                                      check=False).returncode
 +        print(json.dumps(prepare(args.recipe.resolve(), args.bindings.resolve(), args.output.absolute()), sort_keys=True))
 +    elif args.action == "validate":
 +        validate_native(args.prepared.resolve())
@@ -802,3 +842,209 @@ index 0000000..c3e23f4
 +         "gated_linear_unit",
 +         "bias_activation_fusion",
 +         "activation_func_fp8_input_store",
+diff --git a/workflows/components/workers/prelude_sft_runtime.py b/workflows/components/workers/prelude_sft_runtime.py
+new file mode 100644
+index 0000000..91c7f69
+--- /dev/null
++++ b/workflows/components/workers/prelude_sft_runtime.py
+@@ -0,0 +1,200 @@
++"""Generated native import and runtime-file evidence; no model or GPU operation."""
++
++from __future__ import annotations
++
++import argparse
++import importlib
++import importlib.metadata
++import importlib.util
++import os
++import sys
++import tempfile
++from contextlib import contextmanager
++from pathlib import Path
++
++from prelude_sft_data import file_pin, lineage_simulation
++
++
++def need(condition, message):
++    if not condition:
++        raise ValueError(message)
++
++
++@contextmanager
++def fresh_import_environment():
++    """-B prevents writes; a new empty prefix also prevents reading old bytecode."""
++    with tempfile.TemporaryDirectory(prefix="prelude-native-pycache-") as directory:
++        yield {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPYCACHEPREFIX": directory,
++               "PYTHONNOUSERSITE": "1", "PYTHONOPTIMIZE": "0"}
++
++
++def fresh_process_ready():
++    cache = Path(sys.pycache_prefix) if sys.pycache_prefix is not None else None
++    return (sys.flags.optimize == 0 and sys.dont_write_bytecode and sys.flags.no_user_site
++            and cache is not None and cache.is_dir() and not any(cache.rglob("*")))
++
++
++def source_inventory(root):
++    """Only runtime source trees, never their parent directories or run outputs."""
++    result = {}
++    for path in sorted(root.rglob("*")):
++        relative = path.relative_to(root)
++        if ".git" in relative.parts or "__pycache__" in relative.parts:
++            continue
++        need(not path.is_symlink(), f"Runtime source symlinks are unsupported: {path}")
++        if path.is_file():
++            result[relative.as_posix()] = file_pin(path)
++    need(bool(result), f"Empty runtime source tree: {root}")
++    return result
++
++
++def effective_roots():
++    value = os.environ.get("PYTHONPATH", "")
++    roots = []
++    for entry in value.split(os.pathsep) if value else []:
++        path = Path(entry)
++        need(bool(entry) and path.is_absolute() and path.is_dir(),
++             "Native PYTHONPATH must contain explicit absolute existing overlay directories.")
++        roots.append(str(path.resolve()))
++    return roots
++
++
++def inputs(root, bridge):
++    roots = effective_roots()
++    for value in roots:
++        need(not root.is_relative_to(Path(value)),
++             "A runtime overlay cannot contain the native preparation or its run outputs.")
++    environment = {key: value for key, value in os.environ.items()
++                   if key.startswith("NVTE_") or key in ("LD_LIBRARY_PATH", "FLASH_ATTENTION_TRITON_AMD_ENABLE",
++                                                         "ROCBLAS_TENSILE_LIBPATH")}
++    return {"pythonpath": roots, "overlays": {value: source_inventory(Path(value)) for value in roots},
++            "bridge": {"path": str(bridge), "files": source_inventory(bridge)},
++            "interpreter": {"path": sys.executable, "resolved_path": str(Path(sys.executable).resolve()),
++                            "prefix": sys.prefix, "base_prefix": sys.base_prefix,
++                            "optimize": sys.flags.optimize,
++                            **file_pin(Path(sys.executable).resolve())},
++            "environment": environment,
++            "bytecode_policy": "fresh_empty_prefix_no_writes_no_user_site_for_native_actions"}
++
++
++def distributions():
++    result = {}
++    for name in ("torch", "transformer-engine", "flash-attn", "transformers", "packaging"):
++        selected = importlib.metadata.distribution(name)
++        info = Path(selected._path).resolve()
++        result[name] = {"version": selected.version, "metadata_path": str(info),
++                        "files": source_inventory(info)}
++    return result
++
++
++def module_files():
++    prefixes = ("megatron", "transformer_engine", "flash_attn")
++    explicit = {"torch", "torch._C", "transformers", "gpt_builders", "model_provider",
++                "prelude_native_trainer_import", "prelude_native_config_audit"}
++    result = {}
++    for name, module in sorted(sys.modules.items()):
++        if name not in explicit and not any(name == prefix or name.startswith((prefix + ".", prefix + "_"))
++                                           for prefix in prefixes):
++            continue
++        path = getattr(module, "__file__", None)
++        if path is not None:
++            path = Path(path).resolve()
++            result[name] = {"path": str(path), **file_pin(path)}
++    return result
++
++
++def provider_imports():
++    """This native profile requires the TE FlashAttention-2 route to be importable."""
++    import flash_attn
++    import flash_attn.flash_attn_interface as interface
++    from packaging.version import Version
++    from transformer_engine.pytorch.attention.dot_product_attention import backends
++    from transformer_engine.pytorch.attention.dot_product_attention.utils import (
++        FlashAttentionUtils,
++    )
++
++    need(FlashAttentionUtils.is_installed and backends.flash_attn_func is interface.flash_attn_func
++         and backends.flash_attn_varlen_func is interface.flash_attn_varlen_func,
++         "The selected FlashAttention provider is not eligible in the imported Transformer Engine.")
++    need(sys.modules.get("flash_attn_2_cuda") is interface.flash_attn_gpu,
++         "FlashAttention's compiled provider differs from the selected imported extension.")
++    selected = importlib.metadata.distribution("flash-attn")
++    members = {Path(selected.locate_file(path)).resolve() for path in selected.files or ()}
++    owner = Path(selected._path).resolve().parent
++    need(all(Path(module.__file__).resolve() in members and Path(module.__file__).resolve().is_relative_to(owner)
++             for module in (flash_attn, interface, interface.flash_attn_gpu)),
++         "Selected FlashAttention distribution does not own the imported package/interface/extension.")
++    need(Version(selected.version).public == Version(flash_attn.__version__).public,
++         "FlashAttention distribution and public module versions disagree.")
++    backends.FlashAttention(softmax_scale=128 ** -0.5)
++    return {"route": "transformer_engine_flash_attention_2", "comparison_version": str(FlashAttentionUtils.version),
++            "native_constructor_gate_passed": True, "dispatch_verified": False}
++
++
++def probe(root, role):
++    from prelude_sft_prepare import read
++
++    need(fresh_process_ready(),
++         "Native import probes require unoptimized Python -B -s and a fresh empty bytecode prefix.")
++    cache = Path(sys.pycache_prefix)
++    need(cache.is_dir() and not any(cache.rglob("*")), "Native import bytecode prefix must start empty.")
++    bindings = read(root / "bindings.json")
++    bridge = Path(bindings["bridge"])
++    before = inputs(root, bridge)
++    sys.path.insert(0, str(root / "megatron"))
++    if role == "trainer":
++        path = root / "megatron/pretrain_gpt.py"
++        spec = importlib.util.spec_from_file_location("prelude_native_trainer_import", path)
++        module = importlib.util.module_from_spec(spec)
++        sys.modules[spec.name] = module
++        spec.loader.exec_module(module)
++    else:
++        from prelude_sft_export import import_dependencies
++
++        import_dependencies(root / "megatron", bridge)
++    provider = provider_imports()
++    observed = module_files()
++    for name, value in observed.items():
++        if name.startswith("megatron.bridge"):
++            need(Path(value["path"]).is_relative_to(bridge), "Exporter loaded a different Bridge tree.")
++        elif name == "megatron.core" or name.startswith("megatron.core."):
++            need(Path(value["path"]).is_relative_to(root / "megatron"), "Imported a different native Megatron tree.")
++    need(inputs(root, bridge) == before and not any(cache.rglob("*")), "Runtime changed during native import preflight.")
++    return {"schema_version": 1, "kind": "prelude_native_import_preflight", "role": role,
++            "inputs": before, "modules": observed, "distributions": distributions(), "provider": provider,
++            "import_succeeded": True, "no_user_site": True, "runtime_qualified": False, "dispatch_verified": False,
++            "simulation": lineage_simulation(bindings.get("simulation"))}
++
++
++def verify_runtime(root):
++    from prelude_sft_prepare import read
++
++    observed = read(root / "runtime-observation.json")
++    bridge = Path(read(root / "bindings.json")["bridge"])
++    need(observed["inputs"] == inputs(root, bridge), "Native runtime overlays, Bridge, interpreter or environment changed.")
++    selected = distributions()
++    for role in ("trainer", "exporter"):
++        report = read(root / (role + "-imports.json"))
++        need(report["kind"] == "prelude_native_import_preflight" and report["role"] == role
++             and report["import_succeeded"] is True and report["inputs"] == observed["inputs"]
++             and report["distributions"] == selected,
++             f"Native {role} import or selected distribution identity changed.")
++        for value in report["modules"].values():
++            need(file_pin(value["path"]) == {key: value[key] for key in ("sha256", "bytes")},
++                 "Imported native runtime file changed: " + value["path"])
++    return observed
++
++
++def main():
++    from prelude_sft_prepare import write
++
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--prepared", type=Path, required=True)
++    parser.add_argument("--role", choices=("trainer", "exporter"), required=True)
++    parser.add_argument("--output", type=Path, required=True)
++    args = parser.parse_args()
++    write(args.output, probe(args.prepared.resolve(), args.role))
++
++
++if __name__ == "__main__":
++    main()

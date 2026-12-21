@@ -24,7 +24,7 @@ from .sft_implementation import MEGATRON_OWNER, MEGATRON_SOURCE, validate_megatr
 from .store import _file_metadata, _read_regular, _write
 
 PATCHES = {
-    "megatron-prelude-handoff.patch": "6928db3c5dbc872196994182a4d9f234d772e3e9f161d9480805be6978a0ada2",
+    "megatron-prelude-handoff.patch": "8868e0745aeb09fefb0fc95cda4062cae7676f0a6358c4d1f64041860c35c1f3",
     "megatron-bridge-config-audit.patch": "ea5de9df57473fad783c3b12d196ee0042bc41c8e7de267cc6847bb39d9a25c4",
     "megatron-bridge-optional-modelopt.patch": "2b7256c102f88f5e628df10e91765e84714c5e176097b5758c8a29866ce290f5",
 }
@@ -60,8 +60,14 @@ def _terminal(process):
 
 def _invoke(argv, cwd, log, *, allowed=(0,)):
     _write(Path(str(log) + ".command.json"), canonical_json({"argv": argv, "cwd": str(cwd)}))
+    # Hub's worker transport path is absent from native train.sh. Remove only
+    # this positively identified source root; preserve the site's overlay order.
+    source_root = Path(__file__).resolve().parents[1]
+    entries = os.environ.get("PYTHONPATH", "").split(os.pathsep)
+    pythonpath = os.pathsep.join(entry for entry in entries
+                                if not entry or Path(entry).resolve() != source_root)
     with log.open("xb") as stream:
-        result = subprocess.run(argv, cwd=cwd, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1",
+        result = subprocess.run(argv, cwd=cwd, env={**os.environ, "PYTHONPATH": pythonpath, "PYTHONDONTWRITEBYTECODE": "1",
             "HF_HUB_OFFLINE": "1", "HF_DATASETS_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"},
             stdout=stream, stderr=subprocess.STDOUT, check=False)
     _need(result.returncode in allowed, "Native command failed; inspect retained command and log.", log)
@@ -237,6 +243,7 @@ def prepare_megatron(authored_inputs, bindings, output):
             _common_rows(output / "prepared.jsonl", output / "native-input.jsonl")
             _write(output / "recipe.json", canonical_json(recipe))
             native_bindings = {"schema_version": 1, "source_archive": str(paths["megatron_source_archive"]),
+                "bridge": str(output / "bridge"),
                 "tokenizer": str(output / "tokenizer"), "train_data": str(output / "native-input.jsonl"),
                 "checkpoint": str(paths["megatron_checkpoint"]), "checkpoint_receipt": str(paths["megatron_checkpoint_receipt"]),
                 "launch": {"nodes": site["slurm"]["num_nodes"], "gpus_per_node": site["slurm"]["gpus_per_node"],

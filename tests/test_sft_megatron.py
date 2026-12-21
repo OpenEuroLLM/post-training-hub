@@ -274,6 +274,17 @@ def test_native_invocation_retains_command_log_and_exit_failures(tmp_path):
         mg._invoke([sys.executable, "-c", "raise SystemExit(2)"], tmp_path, failed)
 
 
+def test_native_subprocess_removes_only_hub_transport_path_in_site_order(tmp_path, monkeypatch):
+    import os
+    source_root = Path(mg.__file__).resolve().parents[1]
+    before, after = tmp_path / "before", tmp_path / "after"
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join((str(before), str(source_root), str(after))))
+    log = tmp_path / "environment.log"
+    mg._invoke([sys.executable, "-c", "import os; print(os.environ['PYTHONPATH'])"], tmp_path, log)
+    assert log.read_text().strip() == os.pathsep.join((str(before), str(after)))
+    assert os.environ["PYTHONPATH"] == os.pathsep.join((str(before), str(source_root), str(after)))
+
+
 def test_pinned_source_archive_and_patch_application(tmp_path):
     checkout = tmp_path / "repo"
     checkout.mkdir()
@@ -414,6 +425,7 @@ def test_simulation_classification_reaches_native_and_collected_lineage(megatron
     state["native_simulation"] = native_value
     prepare(megatron)
     sent = json.loads((output / "native-bindings.json").read_text())
+    assert sent["bridge"] == str(output / "bridge")
     assert sent["simulation"] is (None if binding_value == "omitted" else binding_value)
     assert _verify_handoff(output)["simulation"] is native_value
     result = sft_run.collect_sft(output, tmp_path / "collected", execution_receipt=receipt(output, tmp_path / "process.json"))
