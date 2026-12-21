@@ -278,3 +278,197 @@ def test_shared_three_phase_assembly_preserves_thresholds_and_raw_scores(complet
     trainer["records"][0]["logprobs"][-1] -= .1
     trainer_path.write_text(json.dumps(trainer))
     assert check.bundle_report(target / "bundle.json")["status"] == "failed"
+
+
+def select_paged(plan, states):
+    native = plan["runtime"]["sampler"]["effective_config"]["native_inference_config"]
+    selected = native["shared_fa2_diagnostic"]
+    selected["decode_attention"] = "paged_split1"
+    native.update(model={"max_model_len": 2048}, vllm_extra={"block_size": 256})
+    function = {"module": "flash_attn.flash_attn_interface", "qualname": "flash_attn_with_kvcache",
+                "source_sha256": selected["interface_sha256"]}
+    for state in states:
+        receipt = state["receipt"]
+        receipt["decode_attention"] = "paged_split1"
+        receipt["model_config"].update(num_attention_heads=32, num_key_value_heads=8, head_dim=128)
+        receipt["controls"]["native"].update(block_size=256, max_model_len=2048)
+        receipt["controls"]["additional_config"]["shared_fa2_diagnostic"] = copy.deepcopy(selected)
+        receipt["provider"].update(provider_module="flash_attn_2_cuda", kvcache=copy.deepcopy(function),
+                                   kvcache_entrypoint="flash_attn_2_cuda.fwd_kvcache")
+        receipt["paged_decode"] = {"function": copy.deepcopy(function), "page_size": 256, "num_splits": 1,
+                                   "cache_append": False, "cache_writer": "native_vllm", "prepare": {
+                                       "module": "prime_rl.inference.paged_fa2", "qualname": "prepare_paged",
+                                       "source_sha256": "1" * 64}}
+        state["cache_geometry"] = {}
+        for layer, row in state["calls"].items():
+            row["paged_split1"], row["varlen"] = row["varlen"], 0
+            if row["tokens"]:
+                state["cache_geometry"][layer] = {"shape": [12, 8, 256, 256],
+                    "stride": [524288, 65536, 256, 1], "dtype": "torch.bfloat16"}
+
+
+@pytest.fixture
+def paged_diagnostic(diagnostic):
+    plan, rows, path, context = diagnostic
+    select_paged(plan, [rows[5]["payload"]["workers"][0], rows[7]["payload"]["workers"][0]])
+    return diagnostic
+
+
+@pytest.mark.parametrize("stride", [[524288, 65536, 256, 1], [524288, 256, 2048, 1]])
+def test_paged_decode_validates_each_layer_without_mutating_raw_evidence(paged_diagnostic, stride):
+    plan, rows, path, context = paged_diagnostic
+    for geometry in rows[7]["payload"]["workers"][0]["cache_geometry"].values():
+        geometry["stride"] = stride
+    rows[0]["payload"]["plan"] = check.digest(plan)
+    for index, row in enumerate(rows):
+        row["previous"] = rows[index - 1]["receipt"] if index else None
+        if row["event"] in ("shared_fa2_worker_state_start", "shared_fa2_worker_state_end"):
+            row["payload"]["forward_start_receipt"] = rows[3]["receipt"]
+        row["receipt"] = check.digest({key: value for key, value in row.items() if key != "receipt"})
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    raw = path.read_bytes()
+    assert collect.read_journal(path, plan, "rollout", "sampler", "sampler-0") == rows
+    assert path.read_bytes() == raw
+
+
+@pytest.mark.parametrize(("where", "keys", "replacement"), [
+    ("options", ("decode_attention",), "automatic"),
+    ("options", ("extra",), "unrequested"),
+    ("native", ("vllm_extra", "block_size"), 16),
+    ("native", ("vllm_extra", "block_size"), 256.0),
+    ("native", ("model", "max_model_len"), 2049),
+    ("native", ("model", "max_model_len"), None),
+    ("state", ("receipt", "decode_attention"), "gathered"),
+    ("state", ("receipt", "controls", "native", "block_size"), 16),
+    ("state", ("receipt", "controls", "native", "max_model_len"), 1024),
+    ("state", ("receipt", "model_config", "num_key_value_heads"), 4),
+    ("state", ("receipt", "paged_decode", "page_size"), 16),
+    ("state", ("receipt", "paged_decode", "num_splits"), 18),
+    ("state", ("receipt", "paged_decode", "num_splits"), True),
+    ("state", ("receipt", "paged_decode", "cache_append"), True),
+    ("state", ("receipt", "paged_decode", "cache_writer"), "flash_attn"),
+    ("state", ("receipt", "paged_decode", "extra"), True),
+    ("state", ("receipt", "paged_decode", "function", "source_sha256"), "0" * 64),
+    ("state", ("receipt", "paged_decode", "prepare", "qualname"), "other"),
+    ("state", ("receipt", "provider", "kvcache_entrypoint"), "wrong.fwd"),
+    ("state", ("receipt", "provider", "extra"), "unknown"),
+    ("state", ("cache_geometry",), {}),
+    ("state", ("cache_geometry", "0", "shape"), [12, 8, 16, 256]),
+    ("state", ("cache_geometry", "0", "stride"), [524288, 65536, 256, True]),
+    ("state", ("cache_geometry", "0", "dtype"), "torch.float32"),
+    ("state", ("calls", "0", "paged_split1"), 1),
+    ("state", ("calls", "0", "paged_split1"), True),
+    ("state", ("calls", "0", "varlen"), 1),
+])
+def test_paged_decode_rejects_missing_mixed_or_contradictory_evidence(paged_diagnostic, where, keys, replacement):
+    plan, rows, path, context = paged_diagnostic
+    native = plan["runtime"]["sampler"]["effective_config"]["native_inference_config"]
+    target = {"options": native["shared_fa2_diagnostic"], "native": native,
+              "state": rows[7]["payload"]["workers"][0]}[where]
+    for key in keys[:-1]:
+        target = target[key]
+    target[keys[-1]] = replacement
+    with pytest.raises((check.ParityError, KeyError)):
+        shared_fa2.validate(rows, "sampler", plan)
+
+
+def test_gathered_plan_rejects_paged_fields_and_paged_plan_requires_them(paged_diagnostic):
+    plan, rows, path, context = paged_diagnostic
+    state = rows[7]["payload"]["workers"][0]
+    selected = shared_fa2.options(plan)
+    load = rows[2]["payload"]["workers"][0]
+    for key in ("cache_geometry",):
+        changed = copy.deepcopy(state)
+        del changed[key]
+        with pytest.raises(check.ParityError):
+            shared_fa2.state(changed, load, selected, plan)
+    for key in ("paged_decode", "decode_attention"):
+        changed = copy.deepcopy(state)
+        del changed["receipt"][key]
+        with pytest.raises((check.ParityError, KeyError)):
+            shared_fa2.state(changed, load, selected, plan)
+    selected.pop("decode_attention")
+    with pytest.raises(check.ParityError):
+        shared_fa2.validate(rows, "sampler", plan)
+
+
+@pytest.mark.parametrize("change", [None, "inside", "between"])
+def test_paged_cache_geometry_is_stable_within_and_between_requests(paged_diagnostic, change):
+    plan, rows, path, context = paged_diagnostic
+    following = copy.deepcopy(rows[3:])
+    prior = rows[7]["payload"]["workers"][0]
+    before = following[2]["payload"]["workers"][0]
+    before.update(copy.deepcopy(prior))
+    after = following[4]["payload"]["workers"][0]
+    after.update(copy.deepcopy(prior))
+    for layer, row in after["calls"].items():
+        for key, count in prior["calls"][layer].items():
+            row[key] += count
+    if change == "inside":
+        after["cache_geometry"]["0"]["shape"][0] += 1
+    elif change == "between":
+        before["cache_geometry"]["0"]["shape"][0] += 1
+        after["cache_geometry"]["0"]["shape"][0] += 1
+    start = len(rows) + 1
+    following[-1]["payload"]["weight_context"].update(sequence_start=start, sequence_end=start + 6)
+    following[5]["payload"]["per_layer"] = copy.deepcopy(prior["calls"])
+    for index, row in enumerate(following, start):
+        row["sequence"] = index
+    rows.extend(following)
+    if change is None:
+        shared_fa2.validate(rows, "sampler", plan)
+    else:
+        with pytest.raises(check.ParityError, match="cache geometry changed"):
+            shared_fa2.validate(rows, "sampler", plan)
+
+
+def test_paged_three_phase_collection_keeps_original_gates_and_scores(completed_shared, tmp_path):
+    plan, plan_path, root = completed_shared
+    original_plan = check.digest(plan)
+    states, journals = [], {}
+    for path in root.glob("*.jsonl"):
+        rows = [json.loads(line) for line in path.read_text().splitlines()]
+        journals[path] = rows
+        states.extend(row["payload"]["workers"][0] for row in rows
+                      if row["event"] in ("shared_fa2_worker_state_start", "shared_fa2_worker_state_end"))
+    scores = [copy.deepcopy(row["payload"]) for rows in journals.values() for row in rows
+              if row["event"] == "sampler_record"]
+    select_paged(plan, states)
+    plan_path.write_text(json.dumps(plan))
+    replacements = {original_plan: check.digest(plan)}
+    for path, rows in sorted(journals.items(), key=lambda item: ("fixed", "reloaded", "rollout").index(item[0].name.split(".")[0])):
+        def replace(value):
+            if isinstance(value, dict):
+                return {key: replace(item) for key, item in value.items()}
+            if isinstance(value, list):
+                return [replace(item) for item in value]
+            return replacements.get(value, value) if isinstance(value, str) else value
+        load = None
+        for row in rows:
+            original_receipt = row["receipt"]
+            row.update(replace(row))
+            if row["event"] == "loaded" and "workers" in row["payload"]:
+                load = row["payload"]["workers"][0]
+            if row["event"] in ("shared_fa2_worker_state_start", "shared_fa2_worker_state_end"):
+                row["payload"]["workers"][0]["receipt"]["load_state_sha256"] = check.digest(load)
+            if row["event"] == "shared_fa2_request_coverage":
+                for counter in row["payload"]["per_layer"].values():
+                    counter["paged_split1"], counter["varlen"] = counter["varlen"], 0
+            row["receipt"] = check.digest({key: value for key, value in row.items() if key != "receipt"})
+            replacements[original_receipt] = row["receipt"]
+        path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    raw = {path: path.read_bytes() for path in journals}
+    target = tmp_path / "assembled-paged"
+    assert collect.main([str(plan_path), str(root), "--output", str(target)]) == 0
+    assert check.bundle_report(target / "bundle.json")["status"] == "passed"
+    for phase in plan["phases"]:
+        tolerance = json.loads((target / f"{phase}-tolerance.json").read_text())
+        assert tolerance["limits"] == plan["phases"][phase]["tolerance"]["limits"]
+    assert all(path.read_bytes() == value for path, value in raw.items())
+    retained = [row["payload"] for rows in journals.values() for row in rows if row["event"] == "sampler_record"]
+    assert [row["logprobs"] for row in retained] == [row["logprobs"] for row in scores]
+    trainer_path = target / "rollout-trainer.json"
+    trainer = json.loads(trainer_path.read_text())
+    trainer["records"][0]["logprobs"][-1] -= .1
+    trainer_path.write_text(json.dumps(trainer))
+    assert check.bundle_report(target / "bundle.json")["status"] == "failed"

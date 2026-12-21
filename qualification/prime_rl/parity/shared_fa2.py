@@ -20,9 +20,19 @@ def options(plan):
     selected = native.get("shared_fa2_diagnostic")
     if selected is None:
         return None
-    check.fields(selected, ("provider_sha256", "interface_sha256"), "shared FA2 options")
+    hashes = ("provider_sha256", "interface_sha256")
+    check.fields(selected, (*hashes, *(["decode_attention"] if "decode_attention" in selected else [])),
+                 "shared FA2 options")
     check.need(all(isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value)
-                   for value in selected.values()), "Shared FA2 requires explicit provider hashes")
+                   for value in (selected[key] for key in hashes)), "Shared FA2 requires explicit provider hashes")
+    mode = selected.get("decode_attention", "gathered")
+    check.need(mode in ("gathered", "paged_split1"), "Unsupported shared FA2 decode route")
+    if mode == "paged_split1":
+        check.need(type(native.get("vllm_extra", {}).get("block_size")) is int
+                   and native["vllm_extra"]["block_size"] == 256
+                   and type(native.get("model", {}).get("max_model_len")) is int
+                   and 0 < native["model"]["max_model_len"] <= 2048,
+                   "Paged split1 requires explicit page256/context2048 configuration")
     check.need(effective["dtype"] == "torch.bfloat16" and effective["tp_size"] == 1
                and effective["prefix_caching"] is False and effective["chunked_prefill"] is False
                and native["preserve_hf_qwen3_ops"] is True and native["enable_fp32_lm_head"] is True
@@ -45,6 +55,9 @@ def provider(payload, selected):
 def state(value, load, selected, plan=None):
     controlled = plan is not None and blas_controls.requested(plan) is not None
     keys = ("enabled", "receipt", "calls", "blas_preference", "linear_controls") if controlled else ("enabled", "receipt", "calls")
+    paged = selected.get("decode_attention", "gathered") == "paged_split1"
+    if paged:
+        keys = (*keys, "cache_geometry")
     check.fields(value, keys, "shared FA2 worker state")
     if controlled:
         blas_controls.sampler(value, load, selected)
@@ -58,7 +71,11 @@ def state(value, load, selected, plan=None):
     check.need(type(layers) is int and layers > 0 and layers == receipt["model_config"]["num_hidden_layers"],
                "Shared FA2 layer count differs from actual model config")
     controls = receipt["controls"]
-    check.need(controls["native"] == {**load["native"], "compilation_mode": 0} and controls["native"]["enforce_eager"] is True
+    native = {**load["native"], "compilation_mode": 0}
+    if paged:
+        context = plan["runtime"]["sampler"]["effective_config"]["native_inference_config"]["model"]["max_model_len"]
+        native.update(block_size=256, max_model_len=context)
+    check.need(controls["native"] == native and controls["native"]["enforce_eager"] is True
                and controls["native"]["compilation_mode"] == 0
                and controls["additional_config"]["shared_fa2_diagnostic"] == selected
                and controls["additional_config"]["preserve_hf_qwen3_ops"] is True
@@ -73,10 +90,57 @@ def state(value, load, selected, plan=None):
                and re.fullmatch(r"[a-f0-9]{64}", adapter["source_sha256"]), "Shared FA2 adapter source is unpinned")
     calls = value["calls"]
     check.need(set(calls) == {str(i) for i in range(layers)}, "Shared FA2 must observe every decoder layer")
+    check.need(receipt.get("decode_attention", "gathered") == selected.get("decode_attention", "gathered"),
+               "Shared FA2 observed decode route differs from the plan")
     for row in calls.values():
-        check.fields(row, ("dense", "varlen", "tokens"), "shared FA2 counters")
+        check.fields(row, ("dense", "varlen", "tokens", "paged_split1") if paged else ("dense", "varlen", "tokens"),
+                     "shared FA2 counters")
         check.need(all(type(count) is int and count >= 0 for count in row.values()), "Invalid shared FA2 counters")
+    if paged:
+        paged_state(value)
+    else:
+        check.need("paged_decode" not in receipt
+                   and not {"kvcache", "kvcache_entrypoint"}.intersection(receipt["provider"]),
+                   "Unrequested paged decode receipt")
     return receipt, calls
+
+
+def paged_state(value):
+    receipt, calls = value["receipt"], value["calls"]
+    model = receipt["model_config"]
+    dimensions = [model.get(key) for key in ("num_attention_heads", "num_key_value_heads", "head_dim")]
+    check.need(all(type(size) is int for size in dimensions) and dimensions == [32, 8, 128],
+               "Paged split1 model geometry differs")
+    paged, actual = receipt["paged_decode"], receipt["provider"]
+    check.fields(actual, ("provider_module", "use_triton_rocm", "compiled_provider", "interface", "kvcache", "kvcache_entrypoint"),
+                 "paged compiled provider")
+    check.fields(paged, ("function", "prepare", "page_size", "num_splits", "cache_append", "cache_writer"),
+                 "paged decode receipt")
+    check.need(type(paged["page_size"]) is int and paged["page_size"] == 256
+               and type(paged["num_splits"]) is int and paged["num_splits"] == 1
+               and paged["cache_append"] is False and paged["cache_writer"] == "native_vllm"
+               and paged["function"] == actual["kvcache"] == {
+                   "module": "flash_attn.flash_attn_interface", "qualname": "flash_attn_with_kvcache",
+                   "source_sha256": actual["interface"]["sha256"]}
+               and isinstance(actual["provider_module"], str)
+               and actual["kvcache_entrypoint"] == actual["provider_module"] + ".fwd_kvcache",
+               "Paged split1 provider/cache contract differs")
+    prepare = paged["prepare"]
+    check.fields(prepare, ("module", "qualname", "source_sha256"), "paged preparation source")
+    check.need(prepare["module"] == "prime_rl.inference.paged_fa2" and prepare["qualname"] == "prepare_paged"
+               and isinstance(prepare["source_sha256"], str) and re.fullmatch(r"[a-f0-9]{64}", prepare["source_sha256"]),
+               "Paged split1 preparation source differs")
+    geometry = value["cache_geometry"]
+    check.need(set(geometry) == {layer for layer, row in calls.items() if row["tokens"] > 0},
+               "Paged split1 cache geometry coverage differs")
+    for observed in geometry.values():
+        check.fields(observed, ("shape", "stride", "dtype"), "paged cache geometry")
+        shape, stride = observed["shape"], observed["stride"]
+        check.need(isinstance(shape, list) and len(shape) == 4 and all(type(size) is int for size in shape)
+                   and shape[0] > 0 and shape[1:] == [8, 256, 256]
+                   and isinstance(stride, list) and all(type(size) is int for size in stride)
+                   and stride in ([524288, 65536, 256, 1], [524288, 256, 2048, 1])
+                   and observed["dtype"] == "torch.bfloat16", "Paged split1 observed cache geometry differs")
 
 
 def one(rows, event):
@@ -97,7 +161,7 @@ def validate(rows, role, plan):
         return
     loads = loaded["payload"]["workers"]
     check.need(len(loads) == 1, "Shared FA2 requires one sampler worker")
-    previous, used = None, set()
+    previous, previous_geometry, used = None, None, set()
     for record in (row for row in rows if row["event"] == "sampler_record"):
         raw = record["payload"]
         context = raw["weight_context"]
@@ -127,6 +191,14 @@ def validate(rows, role, plan):
         generated = len(raw["token_ids"]) - prompt if rollout else 1
         check.need(generated > 1 if rollout else generated == 1, "Shared FA2 rollout must exercise actual decode")
         expected_delta = {"dense": 1, "varlen": generated - 1, "tokens": prompt + generated - 1}
+        if selected.get("decode_attention", "gathered") == "paged_split1":
+            expected_delta.update(varlen=0, paged_split1=generated - 1)
+            first, last = [one(between, name)["payload"]["workers"][0]["cache_geometry"]
+                           for name in ("shared_fa2_worker_state_start", "shared_fa2_worker_state_end")]
+            check.need((previous_geometry == first if previous_geometry is not None else first == {})
+                       and all(last.get(layer) == geometry for layer, geometry in first.items()),
+                       "Paged split1 cache geometry changed between observations")
+            previous_geometry = last
         delta = {layer: {key: count - before[layer][key] for key, count in row.items()} for layer, row in after.items()}
         check.need(all(row == expected_delta for row in delta.values()), "Shared FA2 per-layer token/call coverage differs")
         coverage = one(between, "shared_fa2_request_coverage")

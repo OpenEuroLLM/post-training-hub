@@ -97,6 +97,11 @@ remain preserved; later corrections do not relabel their original grades.
 | E07 — evidence-backed decisions | `test_core.py::test_decisions_require_relevant_eligible_nonlaundered_evidence`, `test_recommendation_cas_history_actions_and_scope_isolation`; full CLI story exercises promote and retain with expected previous pointer. |
 | E08 — use existing evaluation ownership | [`UPSTREAM_AUDIT.md`](UPSTREAM_AUDIT.md) audits oellm-eval interfaces and retention gaps. `test_evaluation.py::test_adapter_missing_bindings_and_real_boundary` exercises the strict command bridge; missing upstream hooks are not qualified by the shim. |
 
+T08 explicit paged decode receipts add cases in `test_shared_fa2.py` for both
+native cache layouts, exact per-layer call/token counts, stable geometry within
+and between requests, missing/mixed receipt rejection, and three-phase
+collection with unchanged numerical limits and raw journals.
+
 T08 replicated multi-node collection adds `test_replicated.py`,
 `test_replicated_receipts.py` and `test_blas_controls.py`: exact four-case/eight-rank
 assignment, independent replica failure, unchanged checker bytes and limits,

@@ -71,3 +71,15 @@ immutable collection. The old single-node collector rejects cohort/multi-node
 plans. Every combined result keeps `qualification: false` and
 `release_eligible: false`; applying check results to a training-stack scope is a
 separate reviewed policy decision. CPU tests validate contracts only.
+
+The explicit `shared_fa2_diagnostic.decode_attention = "paged_split1"` route
+requires page size 256, context at most 2048, BF16 cache and Q32/KV8/head128 model
+geometry. Receipts bind the compiled provider, interface, KV-cache entry and
+native preparation helper, with split count one, native vLLM cache writes and
+no cache append. Every observed layer retains its cache shape and stride;
+geometry must remain stable within and between requests. Fixed scoring retains
+one dense call per layer. Rollout retains one dense prefill and exactly
+`generated_tokens - 1` paged calls, with zero gathered varlen calls. Missing,
+mixed or contradictory route, geometry and counter evidence fails collection.
+Absent or explicit `gathered` selection retains the gathered contract. Neither
+route changes numerical limits, replica scoring or raw journals.
