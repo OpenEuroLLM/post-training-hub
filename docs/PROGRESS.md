@@ -123,6 +123,13 @@ this snapshot is not a live scheduler observation.
   smoke proposal using the same combination was held before launch. This result
   establishes no new numerical or performance comparison; successful RL probes
   in their original runtime do not qualify this different container composition.
+  The subsequent [paired target-ABI builds](../qualification/megatron/lumi-target-abi-provider-builds-20261221.json)
+  now pass independent source, complete-build and direct CPU-import review in
+  the ROCm 6.4 image. Both retain all 2,467 generated attention translation units
+  and seven handwritten units; all 4,939 upstream source files per variant match
+  their reviewed references. The corrected BF16 assembly constraint is the only
+  upstream source difference. These results qualify build/import compatibility;
+  Transformer Engine dispatch and GPU numerical checks remain separate.
 
 - **Three-node BF16 postrun (21 December):** the [independent review](reviews/bf16-three-node-postrun-20261221.json)
   accepts the tensor/optimizer audit and bounded resident evaluation of the

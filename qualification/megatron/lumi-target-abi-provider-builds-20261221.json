@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "kind": "native_provider_build_observation",
+  "date": "2026-12-21",
+  "site": "lumi",
+  "status": "cpu_build_import_and_source_checks_passed",
+  "simulation": false,
+  "scope": "Paired full FlashAttention CK builds for the Megatron comparison container; CPU import and source/build closure only.",
+  "target": {
+    "torch": "2.9.1+rocm6.4",
+    "hip": "6.4.43484-123eb5128",
+    "transformer_engine": "2.4",
+    "container_sha256": "f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716",
+    "architecture": "gfx90a"
+  },
+  "source": {
+    "flash_attention_revision": "de79b1361e0e6ade09b9b5ca3949cc088eee9965",
+    "composable_kernel_revision": "d58f2b8bd0c2adad65a731403673d545d8483acb",
+    "actual_upstream_members_verified_per_variant": 4939,
+    "only_upstream_difference": "csrc/composable_kernel/include/ck_tile/core/numeric/bfloat16.hpp: BF16 assembly output constraint +v(tmp) to =&v(tmp)",
+    "generated_translation_units_per_variant": 2467,
+    "handwritten_translation_units_per_variant": 7,
+    "dimension_filter_applied": false
+  },
+  "variants": {
+    "original": {
+      "cpu_build_import_status": "PASS",
+      "step": "24638853.35",
+      "request": {
+        "sha256": "ea466790c533eb920a42d83bdea76dfd3f6937a58336dd997231748e7a52d27e",
+        "bytes": 2680
+      },
+      "build_result": {
+        "sha256": "eb3c405637c1eb60b36ac34b57d0424988a1bde139d9450cf8648c968a3440d6",
+        "bytes": 926
+      },
+      "provider_receipt": {
+        "sha256": "e4b1c56b15190e4f367f2b6ba1a8a7184a30679fe96d9661c64e7bc71b6065d7",
+        "bytes": 54182
+      },
+      "source_receipt": {
+        "sha256": "891e0ad68297cc49e790ac72034f8077f553ac9cb7c603bbf87dc1531950baac",
+        "bytes": 930
+      },
+      "compile_evidence": {
+        "generated_translation_units": 2467,
+        "handwritten_translation_units": 7,
+        "actual_compile_commands": 2474,
+        "family_counts": {
+          "fwd": 461,
+          "fwd_appendkv": 97,
+          "fwd_splitkv": 484,
+          "bwd": 1425
+        },
+        "architecture": "gfx90a",
+        "bf16_conversion_mode": 3,
+        "OPT_DIM_absent": true
+      },
+      "extension": {
+        "sha256": "dd43aaa5db6bc644a6c799c7819d204a8e5cb18c3b0070f9cd6d7d9088011b8d",
+        "bytes": 212258032
+      },
+      "wheel_receipt": {
+        "sha256": "0cf86c110828f534f884f95e140caaebc57f60b1185a48cb7612781872d4e896",
+        "bytes": 600
+      },
+      "torch": "2.9.1+rocm6.4",
+      "hip": "6.4.43484-123eb5128",
+      "cxx11_abi": true,
+      "elf_needed": [
+        "libc10.so",
+        "libtorch.so",
+        "libtorch_cpu.so",
+        "libtorch_python.so",
+        "libamdhip64.so.6",
+        "libc10_hip.so",
+        "libtorch_hip.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "scientific_qualification": false
+    },
+    "fixed": {
+      "cpu_build_import_status": "PASS",
+      "step": "24638853.34",
+      "request": {
+        "sha256": "b653aeebb49f06602e6b1b8e91032ce3fce151313e3b46af3adab06fb9e1deeb",
+        "bytes": 2671
+      },
+      "build_result": {
+        "sha256": "cb0207945dda7781faa384069c5c41b6335a7d5909ef6ce4d2bc8e9d6f10d95c",
+        "bytes": 917
+      },
+      "provider_receipt": {
+        "sha256": "1b36264988792c17374a0df1e0f425cb8a01287febee67ffac819103d01667ad",
+        "bytes": 53039
+      },
+      "source_receipt": {
+        "sha256": "ad33de6a3aca3e03142efbe38617ec31a0a956d33de516c2a22696858f33415a",
+        "bytes": 918
+      },
+      "compile_evidence": {
+        "generated_translation_units": 2467,
+        "handwritten_translation_units": 7,
+        "actual_compile_commands": 2474,
+        "family_counts": {
+          "fwd": 461,
+          "fwd_appendkv": 97,
+          "fwd_splitkv": 484,
+          "bwd": 1425
+        },
+        "architecture": "gfx90a",
+        "bf16_conversion_mode": 3,
+        "OPT_DIM_absent": true
+      },
+      "extension": {
+        "sha256": "9472690ecca705c87db6fb9f019169800aa5376cb1ded68411829efb0057fa05",
+        "bytes": 212253936
+      },
+      "wheel_receipt": {
+        "sha256": "c62142ea3f67f57bc8345ff8a434e68bf128314cd0c57a278368561b780d7640",
+        "bytes": 597
+      },
+      "torch": "2.9.1+rocm6.4",
+      "hip": "6.4.43484-123eb5128",
+      "cxx11_abi": true,
+      "elf_needed": [
+        "libc10.so",
+        "libtorch.so",
+        "libtorch_cpu.so",
+        "libtorch_python.so",
+        "libamdhip64.so.6",
+        "libc10_hip.so",
+        "libtorch_hip.so",
+        "libstdc++.so.6",
+        "libm.so.6",
+        "libgcc_s.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "scientific_qualification": false
+    }
+  },
+  "evidence": {
+    "collection_archive": {
+      "sha256": "a70c520a01b6aab539b9fb8f3acd7020c02fc2843134d58f15bcdf341a830a6b",
+      "bytes": 11875152
+    },
+    "collection_manifest": {
+      "sha256": "e51a654dd7d8f93bef0e406e44176da7ea05ce5c964558ba12d9b40ed407579d",
+      "bytes": 62773
+    },
+    "collected_members": 326,
+    "source_inventory": {
+      "sha256": "d1dffdb126987b41ca08ef94515785cb9621db80d0d97f1f67333a57b3c541d5",
+      "bytes": 1988533,
+      "members_per_variant": 4939
+    },
+    "independent_review": {
+      "sha256": "169421c8a7e5482d8f89e7cf8c6b18ad5979aebe2ad478803bebe29a5bdc92ef",
+      "bytes": 8082,
+      "outcome": "ACCEPT_BOTH_CPU_BUILD_IMPORT_AND_SOURCE_CLOSURE"
+    }
+  },
+  "limits": [
+    "Wheel and compiled extension bytes were remotely hashed and joined to receipts, not copied or hashed locally.",
+    "ELF NEEDED sonames do not prove loader resolution. CPU import is not TE/GPU numerical qualification.",
+    "Torch lazy-init observations do not prove absence of HIP/HSA/driver contact.",
+    "Post-build hashes and compile logs establish this retained source/build evidence; they are not adversarial execution attestation."
+  ],
+  "qualifies": {
+    "cpu_build_and_direct_import": true,
+    "transformer_engine_dispatch": false,
+    "gpu_attention_numerics": false,
+    "model_forward_or_gradients": false,
+    "training_performance": false,
+    "release": false
+  },
+  "related_evidence": "lumi-provider-abi-failure-20261221.json"
+}
