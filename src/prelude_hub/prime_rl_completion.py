@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import tomllib
 
+from .errors import HubError
 from .identity import bytes_digest
 from .native_config_io import _pairs
 from .pinned_files import _safe_name, file_entry
@@ -60,10 +61,17 @@ def plan_completion(prepared, training_receipt_path, terminal_path=None):
 
     completion_path = prepared / "run-completion.json"
     completion = read(completion_path)
-    _need(type(completion.get("schema_version")) is int and completion["schema_version"] in (1, 2)
+    if not (type(completion.get("schema_version")) is int and completion["schema_version"] in (1, 2)
           and completion.get("kind") == "prime_rl_run_completion"
-          and completion.get("status") == "completed" and completion.get("failure") is None,
-          "Prepared native run has no successful completion; retain the failed attempt and prepare a new run.")
+          and completion.get("status") == "completed" and completion.get("failure") is None):
+        failure = completion.get("failure")
+        if completion.get("status") == "failed" and isinstance(failure, str) and failure.strip():
+            raise HubError("PRIME_POSTRUN", f"Prepared native run has no successful completion; native failure: {failure}",
+                           hint="Retain the failed attempt. Confirm the owning process and exact scheduler step have stopped, "
+                                "then resolve the failure and prepare a new run.")
+        raise HubError("PRIME_POSTRUN", "Prepared native run has no successful completion. "
+                       "It may still be active or its completion evidence may be incomplete.",
+                       hint="Inspect the owning process, native lifecycle and exact scheduler step before deciding recovery.")
     _need(completion.get("qualification") == "unassessed"
           and all(completion.get(key) is False for key in ("qualified", "release_eligible", "descendant_reuse",
                                                           "optimizer_completion_verified", "export_and_evaluation_verified")),

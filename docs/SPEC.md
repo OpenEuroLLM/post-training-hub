@@ -1354,8 +1354,14 @@ dependencies, container layers and actual runtime source origins are retained
 and checked separately, and source inventory alone is not loaded-model or
 numerical proof.
 
-Native `PREP/run-completion.json` starts as a failed reservation and therefore
-exists for failed runs as well; its existence alone does not confirm completion.
+Native `PREP/run-completion.json` starts as an incomplete reservation and therefore
+exists before a terminal outcome; its existence alone does not confirm completion
+or current liveness. Older producers label this provisional record `failed` with
+both `failure` and `lifecycle` null. Hub refuses these and other incomplete records
+without recommending a retry; inspect the owning process, lifecycle and exact
+scheduler step before deciding recovery. Explicit native failure causes remain
+visible in the refusal. Fresh-preparation guidance requires confirming that the
+owning process and exact scheduler step have stopped and resolving the failure.
 On a successful native run its status is `completed`, and Hub writes
 `PREP/execution/result.json` only after all Hub checks pass. These attest run
 acceptance separately from native completion: ordinary postrun rejects a retained
@@ -1377,7 +1383,8 @@ fixes inputs and prepares a brand-new `PREP`; attempted bundles cannot be reused
 `run` streams progress to stderr and supports `--json` without altering evidence.
 Traceability: `tests/test_prime_rl_prepared.py`, `tests/prepared_rl_fixture.py`,
 `tests/test_prime_rl_run_acceptance.py`, `tests/test_prime_rl_run_preflight.py`,
-`tests/test_prime_rl_prepared_trial.py` and `tests/test_native_cli.py`. The
+`tests/test_prime_rl_prepared_trial.py`, `tests/test_prime_rl_completion_status.py`
+and `tests/test_native_cli.py`. The
 schema-2 extension is covered by `tests/test_prime_rl_component_completion.py`,
 `tests/test_prime_rl_component_run.py` and `tests/test_prime_rl_runtime_tasks.py`.
 The maintained `qualification/prime_rl/postrun_trial.py` also retains fresh agent

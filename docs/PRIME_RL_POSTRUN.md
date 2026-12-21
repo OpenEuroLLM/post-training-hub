@@ -38,6 +38,14 @@ For FP32 trainer configs, run preflight derives and validates `PREP/final-readba
 
 `PREP/execution/result.json` is written only after all Hub checks pass; native training details live in `PREP/run-completion.json`. Passing `run` confirms training execution completed, not audited checkpoint tensors or model quality.
 
+Wait for `run` to return successfully before starting `postrun`. A native
+`status: incomplete` snapshot does not establish whether the run is still active.
+Older producers write provisional `status: failed` with both `failure` and
+`lifecycle` null; that snapshot does not establish a terminal failure either.
+Inspect the owning process, native lifecycle and exact scheduler step before
+deciding recovery. Keep confirmed failed attempts; confirm that the owning process
+and scheduler step have stopped, then resolve the failure and prepare a fresh directory.
+
 ## 3. Audit and evaluate (Hub checkout)
 
 ```bash
