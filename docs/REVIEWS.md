@@ -201,3 +201,10 @@ GPU qualification remains open.
   human entrypoints and corrected stale LUMI-pause wording. Root adopted the
   complete response unchanged after checking the scoped BF16 result; the first
   truncated response remains retained ([review](reviews/neon-bf16-readmes-20261220.json)).
+
+- 21 December: independent review accepts the ordinary BF16 checkpoint's
+  [complete tensor/export audit and bounded retention evaluations](reviews/ordinary-bf16-postrun-20261221.json).
+  All 399 model tensors, 798 optimizer moments and 399 counters agree; the
+  four 16-item subsets retain all 256 likelihood requests and resident-weight
+  checks. This admits the checkpoint to its separate post-update parity test;
+  numerical parity and release acceptance remain open.

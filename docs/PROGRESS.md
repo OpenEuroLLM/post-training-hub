@@ -142,9 +142,15 @@ this snapshot is not a live scheduler observation.
   seven updates on all four ranks, 312/312 requests with terminal closure, and
   224 joined samples containing 72,860 supervised tokens. All seven original
   training batches and four final checkpoint/export receipt pairs join the
-  retained journals and successful public Hub result. Final tensor/export audit,
-  final-checkpoint numerical parity and evaluation remain pending acceptance;
-  this bounded development run grants no quality, performance or release claim.
+  retained journals and successful public Hub result. Its subsequent
+  [tensor/export audit and bounded evaluation](reviews/ordinary-bf16-postrun-20261221.json)
+  now pass independent review: all 399 model tensors and 798 optimizer moments
+  are finite, all optimizer counters equal seven, and every HF tensor matches
+  the exact native BF16 cast. Four 16-item development evaluations also pass
+  their evidence checks, including all 256 scoring requests and before/after
+  resident weights. These small subsets support workflow validation; they do
+  not estimate full-benchmark quality. Final-checkpoint trainer/sampler parity
+  remains pending; this run grants no performance or release claim.
   A separate [synthetic attention comparison](../qualification/prime_rl/lumi/bf16-grouped-attention-20261220.json)
   now passes all 72 GPU cases, 6,480 timed calls and invalid-input checks. Grouped
   validation preserves the measured outputs and reduces these single-layer

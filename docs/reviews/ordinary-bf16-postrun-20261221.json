@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "kind": "ordinary_bf16_postrun_review",
+  "date": "2026-12-21",
+  "status": "accepted_tensor_export_and_bounded_retention_evaluation",
+  "result": "The ordinary seven-update BF16 checkpoint passes the complete native tensor/export audit and four bounded retention evaluations. Independent review joins raw records, source and runtime identities, resident weights, scoring requests and terminal evidence.",
+  "source_commits": {
+    "hub": "352fcfb690626ceb31dc463468bd24eefafbd560",
+    "prime_rl": "eb3a9adba0336c5b4cbee9ee7c319687f0efba38",
+    "evaluator": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe"
+  },
+  "accepted_scopes": {
+    "complete_native_tensor_counter_export_audit": true,
+    "bounded_four_task_retention_evaluation": true,
+    "hf_resident_before_after_and_scoring_joins": true,
+    "public_hub_operator_process_runtime_source_provenance": true
+  },
+  "tensor_counts": {
+    "model_tensors": 399,
+    "model_elements": 9093567488,
+    "moment_tensors": 798,
+    "moment_elements": 18187134976
+  },
+  "optimizer_counters": 399,
+  "completed_updates": 7,
+  "all_model_and_moment_tensors_finite": true,
+  "all_exports_exact_native_bf16_cast": true,
+  "saved_tensor_chunks_verified": 5187,
+  "storage_ranges_verified": 5211,
+  "scalar_records_verified": 423,
+  "evaluation": {
+    "selection": "16 items per task, deterministic hash ranking within retained 32-item source windows",
+    "seed": 464,
+    "belebele_shots": 0,
+    "global_mmlu_lite_shots": 5,
+    "scores": {
+      "belebele-en": {
+        "correct": 15,
+        "items": 16,
+        "accuracy": 0.9375
+      },
+      "belebele-fi": {
+        "correct": 14,
+        "items": 16,
+        "accuracy": 0.875
+      },
+      "global-mmlu-lite-en": {
+        "correct": 10,
+        "items": 16,
+        "accuracy": 0.625
+      },
+      "global-mmlu-lite-de": {
+        "correct": 10,
+        "items": 16,
+        "accuracy": 0.625
+      }
+    },
+    "selected_items": 64,
+    "native_scoring_requests": 256,
+    "successful_native_forward_calls": 256,
+    "resident_phases": 8,
+    "resident_tensor_comparisons": 3192,
+    "persistent_bytes_storage_mutation_counters_unchanged": true,
+    "nonpersistent_buffers_per_phase": 2,
+    "nonpersistent_buffers_artifact_compared": false
+  },
+  "retained_evidence": {
+    "independent_review_sha256": "da65d5a7f209f56564b9d0823c45561cca2060aa387b48d52a797057cfa107fd",
+    "independent_review_manifest_sha256": "e475789fc45eeed579450dc4454890fd88266c216babce996913299ff677ad10",
+    "native_tensor_audit_sha256": "013141a1c2d8d751fd86e99f52dd59e8a9f1e585229e6e53aa6c04fca40a708d",
+    "tensor_stream_sha256": "f5e487ba07982a5c810e97045b6c0b6c10321094b2538c97c28121716dd7b344",
+    "archive_sha256": "c718ec5daf831712824775d3d261168a0f8310ae81771f6a1f5ec509c60a1a7c",
+    "archive_bytes": 4992169,
+    "archive_manifest_sha256": "e81a0391cf2249cd4eddacba4997d1f42219b382787f4b35db044b3286c4c566",
+    "retained_files": 217,
+    "evaluation_files": 59,
+    "retained_source_files": 11
+  },
+  "accepted_for_final_checkpoint_parity_input": true,
+  "final_checkpoint_numerical_parity_accepted": false,
+  "runtime_qualified": false,
+  "qualification": false,
+  "release_eligible": false,
+  "descendant_reuse_accepted": false,
+  "simulation": false,
+  "limits": [
+    "These are development subsets, not unbiased full-benchmark estimates or full Taskboard coverage. Translated items may be correlated.",
+    "Local review authenticates complete retained records, source and metadata from the native site audit; it does not repeat tensor payload auditing locally.",
+    "Resident weight correspondence does not establish configuration/tokenizer semantic equivalence, trainer/sampler numerical parity, remote attestation or general runtime qualification.",
+    "The separate trained-checkpoint fixed/reload/rollout check remains required before numerical acceptance.",
+    "These results do not establish a quality gain, performance claim, release eligibility or descendant reuse."
+  ],
+  "prior_completion": "ordinary-bf16-completion-20261221.json"
+}
