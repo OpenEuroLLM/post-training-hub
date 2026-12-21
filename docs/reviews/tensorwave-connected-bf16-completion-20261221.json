@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "kind": "independent_tensorwave_connected_bf16_completion_review",
+  "date": "2026-12-21",
+  "decision": "accepted_observed_seven_update_connected_training_completion",
+  "simulation": false,
+  "qualification": "unassessed",
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "parent": {
+    "kind": "connected_sft_step_4",
+    "content_sha256": "0cb9355642952076ad282f2d02d745e249e99945ad1e17e471c5736da55a1eb7",
+    "parity_review": "../../qualification/prime_rl/tensorwave/bf16-connected-parent-parity-20261221.json"
+  },
+  "independent_review": {
+    "sha256": "b23f22dc1b0ee3d61998608c7b97d0b94c892aca440d5289c293da388dce92de",
+    "bytes": 6666,
+    "deterministic_outputs_reproduced": 9
+  },
+  "audit_result": {
+    "sha256": "801975ad82d644670d8519bd9a3cecb357ccf00a4ade341b84abd64f6ccedb1a",
+    "bytes": 1891
+  },
+  "archive": {
+    "sha256": "5d9f43af2c487da2c1b53e11ad2c793aa77c7ae6a3352446996a239f621fc034",
+    "bytes": 21943853,
+    "manifest_sha256": "784e011809f7729dd2ee0baf3834e1792af4ff60cf142cd508bb508e2f5b959c",
+    "verified_files": 333,
+    "explicit_omissions": 60
+  },
+  "sources": {
+    "hub": "724f26779d90abef7635c9d727c89900b25027a9",
+    "native": "e53f624e1e73a75088caaa29812d31212245d22b"
+  },
+  "scheduler": {
+    "allocation": "70291",
+    "step": "6",
+    "state": "COMPLETED",
+    "exit_code": {"status": 0, "signal": 0}
+  },
+  "observations": {
+    "updates": 7,
+    "trainer_ranks": 4,
+    "optimizer_rank_update_receipts": 28,
+    "final_checkpoint_export_pairs": 4,
+    "journal_events": 1745,
+    "completed_requests": 312,
+    "token_rows": 224,
+    "supervised_tokens": 69155,
+    "core_checks": 154947,
+    "control_checks": 1941,
+    "retained_warning_lines": 163
+  },
+  "shutdown": {
+    "request_drain_utc": "2026-12-21T21:49:09.656737+00:00",
+    "last_trainer_closed_utc": "2026-12-21T21:50:09.681111+00:00",
+    "sigterm_utc": "2026-12-21T21:50:21+00:00",
+    "log_disposition_sha256": "6c0518803c7d34b05d04fdd7930b94ba9f304d3bc5fdca52ea1ed798d8ed624e",
+    "cleanup_warnings_retained": true
+  },
+  "limitations": [
+    "Final model and optimizer payloads remain onsite; transport did not rehash or decode them.",
+    "Native saved-state/export audit and the frozen resident evaluation require separate acceptance.",
+    "The new final-step-7 export needs its own fixed-score, reload and rollout parity checks; parent parity does not substitute.",
+    "Ordinary asynchronous trainer/sampler differences do not compare identical checkpoint generations.",
+    "Physical GPU identity, learning quality, performance and release readiness remain unqualified."
+  ]
+}

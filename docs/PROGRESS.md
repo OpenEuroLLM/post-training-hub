@@ -81,7 +81,16 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
-- **Full Hub CPU qualification (21 December, `0870e4b` / integrated `e3de15e`):**
+- **Latest full Hub CPU qualification (21 December, `81ee2f9`):**
+  all 5,542 tests pass, with zero failures, errors or skips and 100% coverage of
+  15,707 statements and 5,250 branches. The [exact-commit ledger](qualifications/81ee2f9.json)
+  retains six-shard results and evidence pins. Every collected test ran once;
+  original coverage records are retained, all first-party modules are included,
+  and source bytes were unchanged. This covers the collection-site recovery
+  implementation. Actual cluster recovery, GPU numerics and agent usability
+  trials have separate acceptance criteria.
+
+- **Earlier full Hub CPU qualification (21 December, `0870e4b` / integrated `e3de15e`):**
   all 5,446 tests pass in 4,320.08 seconds, with five retained warnings and 100%
   coverage of 15,607 statements and 5,200 branches. Ruff passed in the original
   command chain. The [source-bound results](reviews/hub-cpu-qualification-20261221.json)
@@ -109,8 +118,8 @@ this snapshot is not a live scheduler observation.
   production modules have 100% statement and branch coverage. Actual Opus 5.5 high
   approves after fixes for ignored Slurm overrides and missing result provenance;
   original TRL/Megatron preparation pins and mode-0600 environment snapshots
-  are also checked. Full Hub CPU qualification and actual site recovery/export
-  acceptance remain separate from this implementation review.
+  are also checked. The full Hub CPU suite now passes at `81ee2f9`, as recorded
+  above. Actual site recovery/export acceptance remains separate.
 
 - **TensorWave ordinary BF16 training (21 December):** the [independent completion review](reviews/tensorwave-ordinary-bf16-completion-20261221.json)
   accepts seven updates across four trainer ranks with a separate sampler on
@@ -143,8 +152,11 @@ this snapshot is not a live scheduler observation.
   148 finite hidden payloads and step `70291.4` terminal closure authenticate.
   Rotary warnings are explained; abort/force-kill teardown, one leaked semaphore,
   incomplete compiler closure and physical-device identity remain recorded.
-  Connected seven-update training, postrun audit/evaluation and final-step-7
-  parity still require separate acceptance.
+  The [connected seven-update completion review](reviews/tensorwave-connected-bf16-completion-20261221.json)
+  now independently accepts all 28 rank/update receipts, four final save/export
+  pairs, 312 completed requests and 69,155 supervised tokens. All nine audit
+  outputs reproduce byte-for-byte. Postrun tensor/export inspection, resident
+  evaluation and final-step-7 parity still require separate acceptance.
 
 - **Megatron provider compatibility (21 December):** the [forward baseline](../qualification/megatron/lumi-provider-abi-failure-20261221.json)
   failed before model computation because the selected corrected FlashAttention
