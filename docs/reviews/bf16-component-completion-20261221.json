@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "kind": "component_bf16_completion_review",
+  "date": "2026-12-21",
+  "status": "accepted_bounded_component_completion",
+  "hub_commit": "a10f010ab128ca4aed9ebd740a07ffdbd0049f7e",
+  "native_commit": "8c51050679166356e6cc607cc7d640669d875310",
+  "result": "The public Hub component run completed seven BF16 updates with four trainer ranks on one host and policy/inference on a second host. Independent review joins all task exits, native lifecycle, scheduler terminal evidence and the Hub result.",
+  "science": {
+    "updates": 7,
+    "trainer_ranks": 4,
+    "context_tokens": 2048,
+    "batch_size": 32,
+    "group_size": 8,
+    "max_completion_tokens": 768,
+    "compute_dtype": "bfloat16",
+    "optimizer_dtype": "float32",
+    "reduction_dtype": "float32",
+    "fp32_head": true
+  },
+  "execution": {
+    "scheduler_step": "24638853.16",
+    "terminal_state": "COMPLETED",
+    "terminal_exit_code": "0:0",
+    "controller_exit_code": 0,
+    "trainer_hosts": 1,
+    "policy_hosts": 1,
+    "task_wrapper_exits": [
+      0,
+      0
+    ],
+    "owned_processes_stopped": true,
+    "device_identity_verified": false
+  },
+  "independent_checks": {
+    "journal_rows": 1741,
+    "journals": 7,
+    "unique_rank_step_updates": 28,
+    "final_checkpoint_export_receipt_pairs": 4,
+    "requests_started": 311,
+    "requests_completed": 311,
+    "reloads": 6,
+    "terminal_closure_and_acknowledgement": true,
+    "joined_samples": 224,
+    "samples_after_observed_trainer_reload": 175,
+    "original_batch_wire_payloads_decoded_and_joined": 7,
+    "native_source_archive_members": 648,
+    "hub_source_archive_members": 1327,
+    "native_completion_source_files": 249,
+    "task_runtime_proofs": 8
+  },
+  "retained_evidence": {
+    "independent_report_sha256": "b7463882510cb9a57c9e4d419ccc933d335575a2be73d94a2bff67ee33ddbbdd",
+    "independent_manifest_sha256": "91c99b94d04baaa361c251bfdc907fc50ebf1a09e235dad750ce477e1d353a8d",
+    "archive_sha256": "742994a7e0c195ee848edec2b90f68578e3141bf40fa65eeb1cf1e6bf1ae7258",
+    "archive_bytes": 28146319,
+    "collection_manifest_sha256": "16497bd26d1b96651d2c04a63e8d2bf5c9d6769cc51414d457ab64006019fe56",
+    "manifested_files": 269,
+    "declared_omissions": 63,
+    "metadata_problems": [],
+    "native_completion_sha256": "008791642eba28f3c1241adaf3fdea19539e04be2a5069d0d5037f80adff762c",
+    "hub_result_sha256": "9d4bde64f165ffa0cffdaac77017020665a0035057036eb29119dba33dd6f463",
+    "execution_receipt_sha256": "fa811f2931ab3de065335e6bbc2f9d9383be7cea1c68b46899d3852bc50ec2df",
+    "terminal_sha256": "e0237d617a6e0d78394f54fe2a4fc294a6a07ffa71f4e193c2c393e13b0aba8a"
+  },
+  "qualification": false,
+  "tensor_export_correctness_accepted": false,
+  "evaluation_accepted": false,
+  "final_parity_accepted": false,
+  "release_eligible": false,
+  "limits": [
+    "One trainer host plus a separate policy host does not exercise inter-host trainer collectives.",
+    "Final tensor payloads remain at their inventoried site locators; checkpoint finiteness, optimizer state and exact export correspondence require a separate audit.",
+    "Training-completion joins do not establish trainer/sampler numerical parity or physical GPU identity.",
+    "Seven development updates at context 2048 do not qualify full-scale training, 64K, quality, performance or release."
+  ],
+  "preflight": "../../qualification/prime_rl/lumi/bf16-component-preflight-20261221.json"
+}
