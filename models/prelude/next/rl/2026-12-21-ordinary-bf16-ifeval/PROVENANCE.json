@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "kind": "ordinary_bf16_recipe_provenance",
+  "transformations": [
+    "Replace asset paths and exact runtime hashes with complete-string native bindings",
+    "Replace site network interface names with operator bindings",
+    "Omit run-specific WandB logging metadata",
+    "Reserialize TOML without changing remaining values"
+  ],
+  "sources": {
+    "lumi": {
+      "manifest_sha256": "c9fd398219f8bc8ca1425e0074516757033460a2fec0a602954692ddf2fe5be6",
+      "retained_template_members": {
+        "trainer.template.toml": {
+          "sha256": "cd16fcdaf3b3992581e1bf858fd9005002511e12d87805bfdcae28bb730f5bae",
+          "bytes": 3297
+        },
+        "orchestrator.template.toml": {
+          "sha256": "947cbf3dc68242a13a003a9aad1dbe2444f3b93a0fa15b54b03f7caa4c92b1a5",
+          "bytes": 4072
+        },
+        "inference.template.toml": {
+          "sha256": "010bf0cd7c1269f295f037b7f605f3bb594e488cce18b7537cc6be9e08be5e9f",
+          "bytes": 2445
+        },
+        "deployment.template.toml": {
+          "sha256": "96c06d5683d209751c496141c90c3ce9e452ae87c4f42c39074db84cbe00f6bf",
+          "bytes": 134
+        }
+      }
+    },
+    "tensorwave": {
+      "manifest_sha256": "f3f3246703621f1f11c685c62f65a48af64677cde1527a61b9d765d83559d017",
+      "retained_template_members": {
+        "rl.template.toml": {
+          "sha256": "2ce84ee4ad125561848cf4e2c1c7bdab314c8dc8e945af07169be71ac31bd177",
+          "bytes": 7889
+        },
+        "site.toml": {
+          "sha256": "cd093084a2c10bb4e3d417209f4bbe51f43ecb0a81e0c0afe6d731563423d75b",
+          "bytes": 1531
+        }
+      }
+    }
+  },
+  "scope": "Templates preserve the observed seven-update science/layout, not private assets or actual runtime identities. The historical evidence does not qualify newly bound templates."
+}

@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "kind": "temporary_owner_native_ordinary_bf16_integration",
+  "repository": "https://github.com/LumiOpen/prime-rl",
+  "base_commit": "bd555379e81a793870e87e2dfaff4bba43da90fc",
+  "patches": {
+    "ordinary-bf16.patch": {
+      "base_commit": "bd555379e81a793870e87e2dfaff4bba43da90fc",
+      "native_commit": "8c51050679166356e6cc607cc7d640669d875310",
+      "native_tree": "c5995f2b0be73f8bd8434c86d7f9b2fcff83ec8c",
+      "sha256": "52dcbbe74a088e89b936dd97cd12cf16325674b894fc51c1c20782421b1d51ba",
+      "bytes": 1623832
+    },
+    "ordinary-bf16-gfx942.patch": {
+      "base_commit": "8c51050679166356e6cc607cc7d640669d875310",
+      "native_commit": "e53f624e1e73a75088caaa29812d31212245d22b",
+      "native_tree": "d5cf00ffcb0f5af7572c8876dd9b796f978c6b27",
+      "sha256": "74a3d49684bc96e0134cacf641d19a7a713e16e8b8f6b795052fbd0a262fea55",
+      "bytes": 9605
+    }
+  },
+  "submodules": {
+    "deps/pydantic-config": "4f5ae373582ceffdbf7e6bd1998c9ad568fcc1ad",
+    "deps/renderers": "bdb96b0c84a307e2b71c6a366c9d718c3ac7fe78",
+    "deps/verifiers": "1f457da17a0408ef062f2c11576e67d2cd66126a",
+    "deps/research-environments": "e40d32690f74f4cdefff9dec4cdb654d63a59170"
+  },
+  "owner": "Prime-RL native integration; Jonathan Burdge",
+  "removal_plan": "Replace these reconstruction patches with a published owner-native revision after upstream review and matching qualification. Do not maintain numerical changes in the Hub runtime.",
+  "actual_execution_scopes": {
+    "lumi": {
+      "native_commit": "8c51050679166356e6cc607cc7d640669d875310",
+      "layout": "schema 2, two trainer nodes with four GPUs each plus one sampler/coordinator node",
+      "hub_commit": "a10f010",
+      "evidence": "../../docs/reviews/bf16-three-node-postrun-20261221.json"
+    },
+    "tensorwave": {
+      "native_commit": "e53f624e1e73a75088caaa29812d31212245d22b",
+      "layout": "schema 1, four trainer GPUs plus one sampler GPU on one node",
+      "hub_commit": "724f267",
+      "evidence": "../../docs/reviews/tensorwave-bf16-postrun-20261221.json"
+    }
+  },
+  "qualification": "The reconstructed trees preserve source, not installed providers or qualification of a new runtime, parent, data or layout. cc29 diagnostic parity additions are excluded."
+}

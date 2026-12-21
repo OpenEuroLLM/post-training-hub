@@ -230,3 +230,12 @@ GPU qualification remains open.
   the adapter module. Native CPU fixtures and parsed args do not qualify GPU
   execution, real checkpoint persistence or the Bridge loader; the old audit stays
   unchanged.
+
+- 21 December: the [ordinary BF16 public setup review](reviews/ordinary-bf16-public-loop-20261221.json)
+  retains exact native source reconstruction and separately named seven-update
+  recipes. Actual Gemini 4 Neon high authored the human guides. Actual Opus 5.5
+  high identified operator installation, export placement and capture-environment
+  requirements; the follow-up conditions were addressed with source checks and
+  focused tests. Seventeen new native/operator checks, three BF16 postrun checks,
+  and the retained component/runtime checks pass. This source/config packaging
+  does not qualify new GPU setups or reconstruct private historical images.

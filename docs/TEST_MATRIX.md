@@ -4,6 +4,15 @@ Run `uv run pytest --cov=prelude_hub --cov-branch --cov-report=term-missing` fro
 
 A CPU shim qualifies orchestration and evidence contracts. It does not qualify actual GPU training, convergence, model scores, cluster compatibility, or a real framework's receipt hooks. Real dataset sample acquisition is a separate bounded, network-dependent qualification; unavailable inputs remain explicit gaps.
 
+The ordinary BF16 public setup has focused checks in
+`tests/test_prime_rl_operator_examples.py` (real profile/adapter boundaries,
+immutable-source separation and the documented capture command) and
+`qualification/prime_rl/test_ordinary_bf16_setup.py` (installed native preparation,
+module CLI, schema-2 handoff, recipe controls and role environment equivalence).
+The latter needs the reconstructed native/config packages in a separate CPU
+environment; it uses inert synthetic assets. See the [source setup](../integrations/prime-rl/ORDINARY_BF16.md)
+and [scoped results](reviews/ordinary-bf16-public-loop-20261221.json).
+
 Final frozen qualification at `2f3aef3`: **2,220 tests passed**, with **100% of
 9,300 package statements and 3,484 branches** covered. No tests were skipped and
 no custom coverage exclusions were used. Coverage.py's default exclusions cover

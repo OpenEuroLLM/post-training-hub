@@ -1,0 +1,133 @@
+# Seven-update ordinary BF16 recipe; supply fresh runtime and asset bindings.
+matmul_precision = "highest"
+max_steps = 7
+enable_router_replay = false
+dist_timeout_seconds = 3600
+max_concurrent_runs = 1
+enable_token_export = true
+
+[native_bf16]
+provider_sha256 = "${NATIVE_PROVIDER_SHA256}"
+interface_sha256 = "${NATIVE_INTERFACE_SHA256}"
+trainer_runtime_sha256 = "${NATIVE_TRAINER_RUNTIME_SHA256}"
+sampler_runtime_sha256 = "${NATIVE_SAMPLER_RUNTIME_SHA256}"
+blas_preference = "cublas"
+sampler_linear = "torch"
+
+[model]
+name = "${POLICY_MODEL}"
+trust_remote_code = false
+seq_len = 2048
+attn = "flash_attention_2"
+compile = "None"
+fsdp_cpu_offload = false
+optim_cpu_offload = false
+reshard_after_forward = true
+dp_replicate = 1
+ep = 1
+ep_comm_backend = "torch"
+deepep_num_sms = 20
+cp = 1
+cp_style = "ring"
+impl = "hf"
+optimization_dtype = "float32"
+compute_dtype = "bfloat16"
+reduce_dtype = "float32"
+moe_router_dtype = "float32"
+moe_use_grouped_mm = true
+freeze_moe_router = false
+fused_lm_head_token_chunk_size = 1024
+enable_fp32_lm_head = true
+
+[model.ac]
+mode = "full"
+freq = 1
+targets = [
+    "norm",
+]
+
+[model.ac_offloading]
+pin_memory = true
+max_inflight_activations = 5
+
+[model.debug]
+random_init = false
+force_balanced_routing = false
+
+[tokenizer]
+name = "${POLICY_MODEL}"
+trust_remote_code = false
+
+[data]
+replay = false
+
+[loss]
+type = "default"
+dppo_mask_low = 0.2
+dppo_mask_high = 0.2
+adv_tau = 1.0
+kl_tau = 0.003
+
+[ref_kl]
+beta = 1.0
+mismatch_kl_coef = 0.001
+probability_drop_threshold = 0.2
+
+[optim]
+lr = 4e-07
+weight_decay = 0.01
+max_norm = 0.5
+type = "adamw"
+betas1 = 0.9
+betas2 = 0.999
+
+[scheduler]
+type = "cosine"
+warmup_steps = 0
+min_lr = 1.5e-07
+
+[ckpt]
+interval = 7
+skip_gather_master_weights = false
+weights_only = false
+keep_last = 1
+skip_progress = false
+skip_scheduler = false
+skip_dataloader = false
+skip_optimizer = false
+
+[ckpt.weights]
+save_sharded = true
+save_format = "safetensors"
+save_adapter_separately = false
+
+[weight_broadcast]
+type = "filesystem"
+save_sharded = true
+save_format = "safetensors"
+
+[rollout_transport]
+type = "filesystem"
+
+[log]
+level = "debug"
+vf_level = "info"
+json_logging = false
+log_data = false
+interval = 10.0
+ranks_filter = [
+    0,
+]
+
+[gc]
+interval = 50
+
+[env_vars]
+USE_HUB_KERNELS = "NO"
+WANDB_MODE = "offline"
+FASTTEXT_LID_PATH = "${FASTTEXT_LID_PATH}"
+NLTK_DATA = "${NLTK_DATA}"
+NCCL_SOCKET_IFNAME = "${NCCL_SOCKET_IFNAME}"
+GLOO_SOCKET_IFNAME = "${GLOO_SOCKET_IFNAME}"
+TRITON_F32_DEFAULT = "ieee"
+VLLM_FLOAT32_MATMUL_PRECISION = "highest"

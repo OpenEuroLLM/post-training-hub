@@ -1,10 +1,20 @@
 # Native Prime-RL integration
 
 For new runs, use the [prepare → run → postrun guide](../../docs/PRIME_RL_POSTRUN.md).
-The [prepared-run overlay](PREPARED_RUN_PIN.json) adds parent pinning and native
-completion records to the existing runtime. Apply `prepared-run-completion.patch`
-to its exact base; it remains local integration code awaiting upstream submission.
-The complete prepared-bundle route is currently CPU-tested.
+The [ordinary BF16 source installation](ORDINARY_BF16.md) reconstructs the
+actual LUMI `8c51050` and TensorWave `e53f624` native sources. Start with the
+separately named [seven-update recipe](../../models/prelude/next/rl/2026-12-21-ordinary-bf16-ifeval/README.md)
+and the [operator handoff](OPERATOR_BF16.md). Both combined single-node and
+schema-2 component preparation feed the same Hub `run` and `postrun` commands.
+The source pin, scientific recipe and observed runtime remain separate.
+
+## Historical overlays and diagnostics
+
+The integrations below retain earlier source and evidence. They are not the
+installation path for the current ordinary BF16 recipe. In particular,
+`PREPARED_RUN_PIN.json` (`e17d962`) predates native BF16 and schema-2 execution;
+do not stack it on the consolidated ordinary source patch. Historical numerical
+failures remain evidence for their original configurations and runtimes.
 
 Prime-RL owns RL configuration, rewards, sampling and execution. The hub keeps
 the [Prelude recipes](../../models/prelude/v0.1/rlvr/README.md), their history and

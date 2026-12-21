@@ -1,0 +1,12 @@
+[
+  "--source",
+  "/absolute/reviewed-retention-source",
+  "--candidate",
+  "ordinary-bf16-step7",
+  "--round-id",
+  "2026-12-21-ordinary-bf16",
+  "--subset-items",
+  "64",
+  "--seed",
+  "464"
+]

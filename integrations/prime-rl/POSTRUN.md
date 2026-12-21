@@ -194,10 +194,25 @@ runtime profile (`runtime.json`). `PREP` must be a new, non-relocatable director
 addressed by one absolute path across native and Hub checkouts. `prepare_rl`
 does not generate `final-readback.toml`.
 
-Supported scope for this route is one fresh managed single-node full-model
+The combined schema-1 route supports one fresh managed single-node full-model
 trainer with finite authored `max_steps`, filesystem `request_drain`, full DCP
-checkpoint, and safetensors HF export. Multi-node RL, resume, LoRA, and NCCL
-broadcast are not supported yet.
+checkpoint and safetensors HF export. The current [ordinary BF16 source](ORDINARY_BF16.md)
+also supports an executable schema-2 component bundle:
+
+```bash
+uv run python -m prime_rl.utils.prepare_components \
+  --trainer trainer.template.toml --orchestrator orchestrator.template.toml \
+  --inference inference.template.toml --deployment deployment.three-node.toml \
+  --bindings paths.json --pin-parent --output /absolute/new/PREP
+```
+
+Its native deployment supplies the trainer/policy task plan; Hub validates that
+the operational profile's node/GPU resources match it, then invokes the same
+native `run_prepared` on each owned task. Per-task runtime paths and scheduler
+receipts are joined before accepting completion. Use the [dated recipe](../../models/prelude/next/rl/2026-12-21-ordinary-bf16-ifeval/README.md)
+for the separately scoped actual single-node and three-node layouts. Source
+support is not runtime/numerical qualification. Resume, LoRA and NCCL broadcast
+remain outside these executable prepared routes.
 
 `./hub prime-rl run PREP --bindings runtime.json [--allocation JOB_ID]`
 atomically claims `PREP/execution`, making each prepared bundle single-use. Hub
@@ -257,8 +272,10 @@ does not promote that observation to successful reload evidence.
 
 ### Operator operational profile (`runtime.json`)
 
-Operators author and supply `runtime.json` (Hub does not generate it
-automatically). The schema-1 operational profile has `site` (the existing `Site`
+Operators author and supply `runtime.json`. The [ordinary BF16 operator guide](OPERATOR_BF16.md)
+provides an unbound example and a thin inventory helper using the existing
+Hub validators; it does not choose runtimes or fabricate observations. The
+schema-1 operational profile has `site` (the existing `Site`
 mapping), `controller_environment`, `pinned_files`, `source_roots`, and `stages`,
 alongside `schema_version`. A single profile may declare `training` alongside
 `audit`, `readback`, and `evaluation`. Each stage supplies `argv_prefix`,
@@ -266,8 +283,10 @@ alongside `schema_version`. A single profile may declare `training` alongside
 additionally supply `native_timeout_seconds`. For `training`,
 `native_timeout_seconds` budgets native launch and supervision; size
 `timeout_seconds` with extra headroom for evidence drain/cleanup (~30s) and
-streamed checkpoint collection. Prefixes accept only `{stage_directory}`
-substitution, with no shell commands or native scientific selectors. File pins
+streamed checkpoint collection. Prefixes accept `{stage_directory}` and,
+for training only, `{task_directory}` substitution, with no shell commands or
+native scientific selectors. Schema-2 workers require separate task runtime
+paths and an explicit `site.environment.PRIME_RL_TRAINER_RDZV_PORT`. File pins
 contain SHA256 and byte counts; source roots contain complete relative
 inventories, including symlink targets confined to fully inventoried roots.
 Conflicting input pins are rejected.

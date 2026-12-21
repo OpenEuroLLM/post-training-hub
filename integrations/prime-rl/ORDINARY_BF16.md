@@ -1,0 +1,128 @@
+# Ordinary BF16 native source
+
+Use this source with the [seven-update recipe](../../models/prelude/next/rl/2026-12-21-ordinary-bf16-ifeval/README.md)
+and the [prepare → run → postrun guide](../../docs/PRIME_RL_POSTRUN.md).
+Prime-RL owns configuration, execution, reload controls and numerical code.
+These are temporary reconstruction patches, owned by the native integration;
+replace them with a reviewed published native revision when available.
+
+## Reconstruct one of the executed source trees
+
+Set `HUB` to this Hub checkout's absolute path. Start a new native checkout;
+do not apply historical Hub overlays as well. The first patch includes their
+required changes. It reconstructs the actual LUMI ordinary source. The second
+small patch adds gfx942 support and reconstructs the actual TensorWave source.
+[ORDINARY_BF16_PIN.json](ORDINARY_BF16_PIN.json) records checksums, trees and scope.
+
+```bash
+git clone https://github.com/LumiOpen/prime-rl.git prime-rl-ordinary
+cd prime-rl-ordinary
+git checkout --detach bd555379e81a793870e87e2dfaff4bba43da90fc
+git apply --index "$HUB/integrations/prime-rl/ordinary-bf16.patch"
+test "$(git write-tree)" = c5995f2b0be73f8bd8434c86d7f9b2fcff83ec8c
+```
+
+For the TensorWave/gfx942 source, continue in that checkout:
+
+```bash
+git apply --index "$HUB/integrations/prime-rl/ordinary-bf16-gfx942.patch"
+test "$(git write-tree)" = d5cf00ffcb0f5af7572c8876dd9b796f978c6b27
+```
+
+Initialize the pinned native dependencies, including their version tags:
+
+```bash
+git -c url.https://github.com/.insteadOf=git@github.com: submodule update --init --recursive
+git -C deps/pydantic-config fetch --tags
+git -C deps/renderers fetch --tags
+git -C deps/verifiers fetch --tags
+git -C deps/research-environments fetch --tags
+```
+
+The superproject gitlinks and JSON pin give the exact four dependency commits.
+Retain the selected tree identity with the installation. `git HEAD` still names
+the public base because reconstruction stages changes without inventing a new
+upstream commit. Native preparation inventories the actual source bytes.
+
+## Install into an operator-owned runtime
+
+The site operator supplies the ROCm image, Python/dependency environment and
+compiled attention provider described in [the operator setup](OPERATOR_BF16.md).
+The native `uv.lock` is a dependency recipe, not a portable replacement for the
+executed LUMI or TensorWave images. Do not resolve generic CUDA wheels into a
+ROCm image or modify a shared environment.
+
+In a **new operator-owned environment** with the selected ROCm dependency stack,
+install wheels from the reconstructed checkout without replacing that stack.
+Use non-editable installs so the environment has package/version metadata and
+entrypoints without `.pth` references back to a mutable checkout. Here
+`RUNTIME_PYTHON` is the Python path inside that environment/container:
+
+```bash
+uv pip install --python "$RUNTIME_PYTHON" --no-deps packages/prime-rl-configs . \
+  deps/pydantic-config deps/renderers deps/verifiers \
+  envs/dolci_ifeval_env envs/language_reward envs/repetition_env envs/rubric_judge_env
+uv run --no-project --python "$RUNTIME_PYTHON" python -m prime_rl.utils.prepare_rl --help
+uv run --no-project --python "$RUNTIME_PYTHON" python -m prime_rl.utils.prepare_components --help
+```
+
+Install any other environment packages selected by your recipe from the pinned
+native dependency trees. Install the retained evaluation source and its runtime
+separately using [oellm-eval integration](../oellm-eval/README.md) and the
+[retention timeout pin](../oellm-eval/RETENTION_TIMEOUT.md). Pack the completed
+environment, including installed wheel metadata, into the dependency overlay
+(or immutable image) referenced by the runtime profile before pinning its hash.
+After installation, create a new export at its final shared path. Run from the
+reconstructed checkout with `NATIVE_EXPORT` set to that absolute path:
+
+```bash
+mkdir "$NATIVE_EXPORT"
+git archive "$(git write-tree)" | tar -x -C "$NATIVE_EXPORT"
+for dependency in pydantic-config renderers verifiers research-environments; do
+  mkdir -p "$NATIVE_EXPORT/deps/$dependency"
+  git -C "deps/$dependency" archive HEAD | tar -x -C "$NATIVE_EXPORT/deps/$dependency"
+done
+chmod -R a-w "$NATIVE_EXPORT"
+```
+
+The runtime example places these exported native/config, dependency and env
+source directories on `PYTHONPATH`, all inside the inventoried native root.
+Package metadata still comes from the installed wheels. Freeze this export
+before capturing role receipts or generating the profile. Make the completed
+Hub, evaluation and provider exports read-only too, and use `-B` or
+`PYTHONDONTWRITEBYTECODE=1` when importing them. Freeze installed package
+versions, source exports, image and overlay bytes in the runtime profile.
+`git archive` honours export attributes; the pinned native trees have no
+`.gitattributes` rules, and dependency exports are inventoried separately.
+Do not inventory a
+changing Git checkout, build directory or editable installation. Likewise use
+an immutable Hub source export matching the controller commit and an immutable
+evaluation source export; keep operator work and outputs outside those trees.
+
+## What these sources establish
+
+| Source | Actual ordinary execution |
+| --- | --- |
+| `8c51050679166356e6cc607cc7d640669d875310` | LUMI schema 2: two four-GPU trainer hosts and one policy/coordinator host; [postrun evidence](../../docs/reviews/bf16-three-node-postrun-20261221.json) |
+| `e53f624e1e73a75088caaa29812d31212245d22b` | TensorWave schema 1: four trainer GPUs and one sampler GPU on one host; [postrun evidence](../../docs/reviews/tensorwave-bf16-postrun-20261221.json) |
+
+Both ran seven nonzero-learning-rate updates with context 2048, batch 32/group 8,
+BF16 compute and FP32 optimization/reduction. Their parent checkpoints, hardware,
+images, providers and role profiles differ. Source reconstruction does not extend
+their evidence to a new setup. The later `cc29eee` parity diagnostic is a separate
+source/schedule and is not selected here. These recipes establish no 64K, efficient
+serving, learning-quality, release or arbitrary-layout qualification.
+
+For a focused CPU interface check, use an isolated CPU environment containing
+the reconstructed native/config packages, their dependencies, pytest and the
+Hub source (`prelude_hub`) and `tomli_w`. From the Hub checkout, run:
+
+```bash
+PYTHONPATH="$HUB/src" uv run --no-project --offline --python "$CPU_TEST_PYTHON" python -B -m pytest \
+  qualification/prime_rl/test_ordinary_bf16_setup.py --confcutdir=qualification/prime_rl
+```
+
+Set `CPU_TEST_PYTHON` to that isolated CPU environment's interpreter and keep
+`uv` on `PATH` for the module-CLI test. The suite prepares both supplied recipes with an inert synthetic parent,
+checks the real native-to-Hub schema-2 handoff, and rejects stale sampler settings
+and invalid role bindings. It never starts training or loads a model.

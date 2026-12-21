@@ -1,0 +1,358 @@
+# Seven-update ordinary BF16 recipe; supply fresh runtime and asset bindings.
+clean_output_dir = false
+max_steps = 7
+seq_len = 2048
+bench = false
+dry_run = false
+
+[trainer]
+matmul_precision = "highest"
+max_steps = 7
+enable_router_replay = false
+dist_timeout_seconds = 3600
+max_concurrent_runs = 1
+enable_token_export = true
+
+[trainer.model]
+name = "${POLICY_MODEL}"
+trust_remote_code = false
+seq_len = 2048
+attn = "flash_attention_2"
+compile = "None"
+fsdp_cpu_offload = false
+optim_cpu_offload = false
+reshard_after_forward = true
+dp_replicate = 1
+ep = 1
+ep_comm_backend = "torch"
+deepep_num_sms = 20
+cp = 1
+cp_style = "ring"
+impl = "hf"
+optimization_dtype = "float32"
+reduce_dtype = "float32"
+moe_router_dtype = "float32"
+moe_use_grouped_mm = true
+freeze_moe_router = false
+fused_lm_head_token_chunk_size = 1024
+enable_fp32_lm_head = true
+compute_dtype = "bfloat16"
+
+[trainer.model.ac]
+mode = "full"
+freq = 1
+targets = [
+    "norm",
+]
+
+[trainer.model.ac_offloading]
+pin_memory = true
+max_inflight_activations = 5
+
+[trainer.model.debug]
+random_init = false
+force_balanced_routing = false
+
+[trainer.tokenizer]
+name = "${POLICY_MODEL}"
+trust_remote_code = false
+
+[trainer.data]
+replay = false
+
+[trainer.loss]
+type = "default"
+dppo_mask_low = 0.2
+dppo_mask_high = 0.2
+adv_tau = 1.0
+kl_tau = 0.003
+
+[trainer.ref_kl]
+beta = 1.0
+mismatch_kl_coef = 0.001
+probability_drop_threshold = 0.2
+
+[trainer.optim]
+lr = 4e-07
+weight_decay = 0.01
+max_norm = 0.5
+type = "adamw"
+betas1 = 0.9
+betas2 = 0.999
+
+[trainer.scheduler]
+type = "cosine"
+warmup_steps = 0
+min_lr = 1.5e-07
+
+[trainer.ckpt]
+interval = 7
+skip_gather_master_weights = false
+weights_only = false
+keep_last = 1
+skip_progress = false
+skip_scheduler = false
+skip_dataloader = false
+skip_optimizer = false
+
+[trainer.ckpt.weights]
+save_sharded = true
+save_format = "safetensors"
+save_adapter_separately = false
+
+[trainer.weight_broadcast]
+type = "filesystem"
+save_sharded = true
+save_format = "safetensors"
+
+[trainer.rollout_transport]
+type = "filesystem"
+
+[trainer.log]
+level = "debug"
+vf_level = "info"
+json_logging = false
+log_data = false
+interval = 10.0
+ranks_filter = [
+    0,
+]
+
+[trainer.gc]
+interval = 50
+
+[trainer.native_bf16]
+provider_sha256 = "${NATIVE_PROVIDER_SHA256}"
+interface_sha256 = "${NATIVE_INTERFACE_SHA256}"
+trainer_runtime_sha256 = "${NATIVE_TRAINER_RUNTIME_SHA256}"
+sampler_runtime_sha256 = "${NATIVE_SAMPLER_RUNTIME_SHA256}"
+blas_preference = "cublas"
+sampler_linear = "torch"
+
+[orchestrator]
+pre_batch_filters = [
+    { type = "gibberish", enforce = false, token_id_threshold = 100000, logprob_offset = 2.0 },
+    { type = "repetition", enforce = false, window = 3000, prob_threshold = 0.99 },
+    { type = "zero_advantage", enforce = true },
+]
+post_batch_filters = [
+    { type = "gibberish", enforce = false, token_id_threshold = 100000, logprob_offset = 2.0 },
+    { type = "repetition", enforce = false, window = 3000, prob_threshold = 0.99 },
+    { type = "zero_advantage", enforce = true },
+]
+collect_inference_metrics = true
+batch_size = 32
+max_inflight_rollouts = 8
+group_size = 8
+seq_len = 2048
+num_train_workers = 4
+max_steps = 7
+max_off_policy_steps = 1
+seed = 301
+bench = false
+
+[orchestrator.algo]
+type = "grpo"
+
+[orchestrator.algo.sampling]
+source = "policy"
+
+[orchestrator.model]
+name = "${POLICY_MODEL}"
+trust_remote_code = false
+
+[orchestrator.model.client]
+wait_for_ready_timeout = 1800
+api_key_var = "VLLM_API_KEY"
+skip_model_check = false
+dp_rank_count = 1
+
+[orchestrator.model.client.headers]
+
+[orchestrator.model.client.headers_from_env]
+
+[orchestrator.model.client.extra_headers_from_state]
+X-Session-ID = "trajectory_id"
+
+[[orchestrator.train.env]]
+id = "dolci-ifeval-env"
+name = "ifeval-en"
+ratio = 1.0
+group_size = 8
+
+[orchestrator.train.env.taskset]
+id = ""
+
+[orchestrator.train.env.taskset.task]
+judges = []
+
+[orchestrator.train.env.harness]
+id = "bash"
+forward_env = []
+edit = true
+search = false
+
+[orchestrator.train.env.harness.runtime]
+type = "subprocess"
+
+[orchestrator.train.env.harness.env]
+
+[orchestrator.train.env.timeout]
+
+[orchestrator.train.env.retries.rollout]
+max_retries = 0
+include = []
+exclude = []
+
+[orchestrator.train.env.interception]
+type = "elastic"
+multiplex = 32
+
+[orchestrator.train.env.args]
+dataset_name = "${RLVR_DATASET}"
+num_train_examples = 4
+num_eval_examples = 4
+reasoning_model = false
+system_prompt = ""
+language_reward_weight = 0.25
+language_reward_scope = "answer"
+
+[orchestrator.train.env.extra_env_kwargs]
+max_seq_len = 2048
+
+[orchestrator.train.env.pool]
+type = "elastic"
+multiplex = 128
+
+[orchestrator.train.env.sampling]
+temperature = 1.0
+max_completion_tokens = 768
+
+[orchestrator.train.env.sampling.extra_body]
+top_k = -1
+min_p = 0.0
+return_token_ids = true
+
+[orchestrator.train.env.sampling.extra_body.chat_template_kwargs]
+enable_thinking = false
+
+[orchestrator.train.env.algo]
+type = "grpo"
+
+[orchestrator.train.env.algo.sampling]
+source = "policy"
+
+[orchestrator.train.sampling]
+temperature = 1.0
+max_completion_tokens = 768
+
+[orchestrator.train.sampling.extra_body.chat_template_kwargs]
+enable_thinking = false
+
+[orchestrator.tokenizer]
+name = "${POLICY_MODEL}"
+trust_remote_code = false
+
+[orchestrator.renderer]
+name = "default"
+tool_parser = "qwen3"
+reasoning_parser = "think"
+enable_thinking = false
+
+[orchestrator.optim]
+lr = 4e-07
+
+[orchestrator.log]
+level = "debug"
+vf_level = "info"
+json_logging = false
+log_data = false
+interval = 10.0
+
+[orchestrator.ckpt]
+interval = 7
+wait_for_weights_timeout = 900
+keep_last = 1
+skip_progress = false
+
+[orchestrator.weight_broadcast]
+type = "filesystem"
+
+[orchestrator.rollout_transport]
+type = "filesystem"
+
+[orchestrator.sample_mixer]
+enabled = true
+inflight_headroom = 1.25
+batch_slack = 0.0
+
+[inference]
+weight_update_consistency = "request_drain"
+request_drain_timeout_s = 300.0
+enable_lora = false
+max_loras = 8
+max_cpu_loras = 100
+enable_prefix_caching = false
+gpu_memory_utilization = 0.8
+api_server_count = 1
+seed = 0
+enable_expert_parallel = false
+all2all_backend = "allgather_reducescatter"
+enable_eplb = false
+enable_dbo = false
+use_deep_gemm = false
+use_pd_kv_transfer = false
+enable_return_routed_experts = false
+enable_fp32_lm_head = true
+enable_fp32_router_logits = true
+enable_hf_qwen3_rms_norm = false
+preserve_hf_qwen3_ops = true
+dry_run = false
+
+[inference.model]
+name = "${POLICY_MODEL}"
+trust_remote_code = false
+dtype = "bfloat16"
+max_model_len = 2048
+enforce_eager = true
+tool_call_parser = "None"
+reasoning_parser = "None"
+
+[inference.log]
+level = "debug"
+vf_level = "info"
+json_logging = false
+log_data = false
+interval = 10.0
+
+[inference.weight_broadcast]
+type = "filesystem"
+
+[inference.vllm_extra]
+model_impl = "transformers"
+attention_backend = "TRITON_ATTN"
+enable_chunked_prefill = false
+logprobs_mode = "raw_logprobs"
+generation_config = "vllm"
+
+[inference.vllm_extra.override_generation_config]
+eos_token_id = [
+    4,
+]
+
+[inference.native_bf16]
+provider_sha256 = "${NATIVE_PROVIDER_SHA256}"
+interface_sha256 = "${NATIVE_INTERFACE_SHA256}"
+trainer_runtime_sha256 = "${NATIVE_TRAINER_RUNTIME_SHA256}"
+sampler_runtime_sha256 = "${NATIVE_SAMPLER_RUNTIME_SHA256}"
+blas_preference = "cublas"
+sampler_linear = "torch"
+
+[log]
+json_logging = false
+
+[weight_broadcast]
+type = "filesystem"
+port = 29521
+timeout = 1200
+quantize_in_weight_transfer = false

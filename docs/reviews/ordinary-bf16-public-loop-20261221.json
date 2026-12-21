@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "kind": "ordinary_bf16_public_loop_source_review",
+  "date": "2026-12-21",
+  "base_hub_commit": "48bf2f87282603e7b9bdd4b9a680beb456a0b6f0",
+  "status": "source_and_focused_CPU_checks_ready_for_root_integration",
+  "native_source_pin": "../../integrations/prime-rl/ORDINARY_BF16_PIN.json",
+  "recipe_provenance": "../../models/prelude/next/rl/2026-12-21-ordinary-bf16-ifeval/PROVENANCE.json",
+  "change_scope": [
+    "Consolidated temporary owner-native source reconstruction for actual LUMI8c51050 plus TensorWavee53f624 gfx942 extension",
+    "Separate seven-update combined and three-node recipes; historical two-step recipes unchanged",
+    "Native role capture/receipt binding and Hub profile inventory adapters; no new Hub dispatcher or numerical implementation",
+    "Current human prepare/run/postrun guide and explicit operator handoff"
+  ],
+  "validation": {
+    "native_source_trees": {
+      "ordinary-bf16.patch": {
+        "actual_tree": "c5995f2b0be73f8bd8434c86d7f9b2fcff83ec8c",
+        "matches": true
+      },
+      "ordinary-bf16-gfx942.patch": {
+        "actual_tree": "d5cf00ffcb0f5af7572c8876dd9b796f978c6b27",
+        "matches": true
+      }
+    },
+    "provider_header": {
+      "matches_retained_corrected_header": true,
+      "header_sha256": "69cc422c273e56ed6bd354b51c388cfc5120a245fcfb4bd6797369c9cbd93610",
+      "build_rerun": false
+    },
+    "native_and_operator_tests": {
+      "passed": 17,
+      "junit": {
+        "sha256": "10fc7957a5008fd77e8d11a76d598802e2b0e9406b373c9cd16d2f96de741d94",
+        "bytes": 2738
+      },
+      "scope": "Real reconstructed native preparation and module CLI, Hub schema-2 handoff, invalid settings/receipts, role environment-key equivalence, operational inventory/refusals, real adapter prefix checks for every task, documented capture argv boundary; inert synthetic assets only"
+    },
+    "existing_component_runtime_tests": {
+      "passed": 72,
+      "scope": "Existing test_prime_rl_component_run.py and test_prime_rl_runtime_tasks.py cases; no site launch. Their passing cases are retained in the initial combined report, which also records two subsequently corrected new-test fixture failures.",
+      "junit": {
+        "sha256": "74fb7b9a48f729ce81a812efe466921055a3096daa41268aed0e7f75b7b7a809",
+        "bytes": 20664
+      }
+    },
+    "actual_lumi_source_component_test": {
+      "passed": 1,
+      "junit": {
+        "sha256": "5fb661c79a078d7bbb19cb7301b3acbfe4cf6f1aa44293e5aeaf9429c96706f5",
+        "bytes": 465
+      }
+    },
+    "bf16_readback_selection": {
+      "passed": 3,
+      "junit": {
+        "sha256": "ce1e3511f42b9f32dd62c8825fc839ed56c82c35fd28775adedb496135f9fc39",
+        "bytes": 711
+      },
+      "source": "src/prelude_hub/prime_rl_postrun_entrypoint.py selects readback only for FP32 when no override is supplied"
+    },
+    "import_and_export_checks": {
+      "recorded_environment_changes_on_provider_import": {},
+      "all_four_env_package_build_roots_present_in_both_trees": true,
+      "scope": "CPU import/source inspection only",
+      "dependency_import_roots_in_authenticated_prior_profile": {
+        "pydantic-config": "src/pydantic_config/__init__.py",
+        "renderers": "renderers/__init__.py",
+        "verifiers": "verifiers/__init__.py"
+      },
+      "native_env_import_roots_match_both_reconstructed_trees": true,
+      "native_trees_have_no_gitattributes": true
+    },
+    "ruff": "passed",
+    "git_diff_check": "passed",
+    "new_gpu_execution": false,
+    "full_CPU_qualification_rerun": false
+  },
+  "reviews": {
+    "gemini_4_neon_high": {
+      "actual_model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "receipt": {
+        "sha256": "59e4c89118e4129605e075d0cb2df0b6dcc68f429048f4148cd33954f49438ba",
+        "bytes": 417
+      },
+      "response": {
+        "sha256": "75fe5de2a7921b5234339d0a492d94454b8b0a85bc23dcbea6d3abf03821e833",
+        "bytes": 28814
+      },
+      "role": "Authored human guide, recipe README and entrypoint replacements. Author applied factual environment/placement clarifications and final validation status."
+    },
+    "opus_5_5_high": {
+      "actual_model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "review": {
+        "sha256": "613b653372c306bd7a1553a49f677f58ef34ccbb1fb00ea1ddcbffc65e1bd065",
+        "bytes": 9319
+      },
+      "followup_review": {
+        "sha256": "851ab3c04c0ab39861a7e118d570a86c4bd3c41128ce099f8200459bd8a4d451",
+        "bytes": 5787
+      },
+      "followup_receipt": {
+        "sha256": "66acfa038b3c1d1ec0ce278ab3b39b8363e9fe237754af10d56214234ff5b8e4",
+        "bytes": 2761
+      },
+      "verdict": "Conditional acceptance of scoped packaging; no native source or numerical blocker. Follow-up accepts B1-B4 subject to listed concrete checks.",
+      "disposition": {
+        "B1": "Non-editable wheels, final native/dependency exports, complete import roots and pinned read-only image/overlay/source ownership; import roots checked against both native trees and retained dependency inventories.",
+        "B2": "Private operator outputs and execution work/storage roots must stay outside all source roots; helper rejects violations before inventory and regression cases pass.",
+        "B3_R1": "Capture reuses exact configured container argv and assigned GPU selectors. New CPU check compares actual native ENVIRONMENT_KEYS with adapter injections, launcher selectors and both recipes role env_vars; sampler skinny selection is native-owned and checked.",
+        "B4": "Existing BF16 dtype-driven readback omission verified by source and three passing existing tests.",
+        "other": "Host/container/CPU interpreters, asset filename, actual5GPU/8-device layout, work-root placement, ports/interfaces, provider hashes, immutable exports and module CLI clarified/checked."
+      },
+      "final_condition_closure": "Author closed follow-up conditions with source inspection and focused tests; the final minor guard/test/doc additions were not presented as a separate unconditional external approval."
+    }
+  },
+  "limitations": [
+    "Operator-owned ROCm images/overlays, installed dependency metadata and restricted assets are explicit prerequisites; complete historical images are not publicly rebuilt here.",
+    "Every changed runtime/provider/architecture/layout/parent/data choice needs new observations and applicable native qualification.",
+    "This is source/config/interface validation, not a blind new-user installation trial, model/GPU run, full branch CPU qualification or release approval.",
+    "Ordinary LUMI8c/TWe53 evidence remains separate from cc29 diagnostic parity work."
+  ]
+}

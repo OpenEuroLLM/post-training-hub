@@ -1,0 +1,72 @@
+# Seven-update ordinary BF16 recipe; supply fresh runtime and asset bindings.
+[deployment]
+gpus_per_node = 8
+type = "single_node"
+num_train_gpus = 4
+num_infer_gpus = 1
+
+[env_vars]
+USE_HUB_KERNELS = "NO"
+WANDB_MODE = "offline"
+FASTTEXT_LID_PATH = "${FASTTEXT_LID_PATH}"
+NLTK_DATA = "${NLTK_DATA}"
+NCCL_SOCKET_IFNAME = "${NCCL_SOCKET_IFNAME}"
+GLOO_SOCKET_IFNAME = "${GLOO_SOCKET_IFNAME}"
+TRITON_F32_DEFAULT = "ieee"
+VLLM_FLOAT32_MATMUL_PRECISION = "highest"
+
+[trainer.env_vars]
+USE_HUB_KERNELS = "NO"
+WANDB_MODE = "offline"
+FASTTEXT_LID_PATH = "${FASTTEXT_LID_PATH}"
+NLTK_DATA = "${NLTK_DATA}"
+NCCL_SOCKET_IFNAME = "${NCCL_SOCKET_IFNAME}"
+GLOO_SOCKET_IFNAME = "${GLOO_SOCKET_IFNAME}"
+TRITON_F32_DEFAULT = "ieee"
+VLLM_FLOAT32_MATMUL_PRECISION = "highest"
+
+[orchestrator.env_vars]
+USE_HUB_KERNELS = "NO"
+WANDB_MODE = "offline"
+FASTTEXT_LID_PATH = "${FASTTEXT_LID_PATH}"
+NLTK_DATA = "${NLTK_DATA}"
+NCCL_SOCKET_IFNAME = "${NCCL_SOCKET_IFNAME}"
+GLOO_SOCKET_IFNAME = "${GLOO_SOCKET_IFNAME}"
+TRITON_F32_DEFAULT = "ieee"
+VLLM_FLOAT32_MATMUL_PRECISION = "highest"
+
+[orchestrator.model.client]
+base_url = [
+    "http://127.0.0.1:18861/v1",
+]
+
+[inference]
+data_parallel_rpc_port = 13371
+
+[inference.env_vars]
+USE_HUB_KERNELS = "NO"
+FASTTEXT_LID_PATH = "${FASTTEXT_LID_PATH}"
+NLTK_DATA = "${NLTK_DATA}"
+NCCL_SOCKET_IFNAME = "${NCCL_SOCKET_IFNAME}"
+GLOO_SOCKET_IFNAME = "${GLOO_SOCKET_IFNAME}"
+TRITON_F32_DEFAULT = "ieee"
+VLLM_FLOAT32_MATMUL_PRECISION = "highest"
+
+[inference.parallel]
+tp = 1
+dp = 1
+
+[inference.server]
+host = "127.0.0.1"
+port = 18861
+liveness_timeout_seconds = 30.0
+
+[inference.deployment]
+gpus_per_node = 8
+backend_port = 18161
+type = "single_node"
+
+[inference.deployment.router]
+type = "vllm-router"
+port = 18061
+policy = "consistent_hash"

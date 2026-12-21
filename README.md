@@ -33,14 +33,14 @@ assets, reserves allocations, or uploads outputs.
 
 - **SFT walkthrough (`2026-12-18-release-continuation`):** Training, collection, exact export audit, checkpoint readback, and paired evaluation completed. The 64-item screen and four generation probes per checkpoint retain the released incumbent. See [SFT results](qualification/lumi/release_continuation/RESULTS.md) and [evaluation](qualification/lumi/release_continuation/EVALUATION.md).
 - **Full Stage 1 SFT (`prelude-v01-scale`):** Dense 64K training, recovery, and readback passed on 1-node TensorWave and 2-node LUMI; the full scientific schedule is not yet qualified.
-- **Native Prime-RL:** Full BF16 RL remains unqualified for release. Bounded native BF16 training has completed on LUMI, and TensorWave’s original full-model fixed/reload/rollout diagnostic now passes independent review. LUMI’s three-node tensor/export audit and bounded resident evaluation also pass independent review ([LUMI evidence](qualification/prime_rl/lumi/README.md), [TensorWave evidence](qualification/prime_rl/tensorwave/README.md), [live status](https://github.com/OpenEuroLLM/post-training-hub/issues)).
+- **Native Prime-RL:** Full BF16 RL remains unqualified for release. Ordinary seven-update BF16 training and postrun (audit and evaluation) have completed on LUMI and TensorWave on pinned commits ([LUMI ledger](docs/reviews/bf16-three-node-postrun-20261221.json), [TensorWave ledger](docs/reviews/tensorwave-bf16-postrun-20261221.json)); this does not qualify new setups, learning quality, 64K, or release reuse ([LUMI evidence](qualification/prime_rl/lumi/README.md), [TensorWave evidence](qualification/prime_rl/tensorwave/README.md), [live status](https://github.com/OpenEuroLLM/post-training-hub/issues)).
 
 ## Where to go next
 
 - **Authoring Prelude experiments:** [Prelude next guide](models/prelude/next/README.md)
 - **Choose TRL or explore Megatron:** [SFT implementations](docs/SFT_IMPLEMENTATIONS.md)
 - **Full Stage 1 SFT recipe:** [Prelude Stage 1 scale candidate](models/prelude/next/sft/prelude-v01-scale/README.md)
-- **Native Prime-RL recipe (unqualified):** [Bounded IFEval RL](models/prelude/next/rl/2026-12-18-bounded-ifeval/README.md)
+- **Native Prime-RL recipe (unqualified):** [Ordinary BF16 IFEval RL](models/prelude/next/rl/2026-12-21-ordinary-bf16-ifeval/README.md)
 - **Native Prime-RL CLI (`./hub prime-rl run` / `postrun`):** [Running native Prime-RL](docs/PRIME_RL_POSTRUN.md)
 - **First time on a cluster:** [Cluster setup](docs/CLUSTER_SETUP.md)
 - **Offline CPU fixtures and tiny tests:** [CPU workflow](docs/CPU_WORKFLOW.md)

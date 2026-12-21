@@ -1,0 +1,7 @@
+# Seven-update ordinary BF16 recipe; supply fresh runtime and asset bindings.
+type = "multi_node"
+num_train_nodes = 2
+gpus_per_node = 4
+num_infer_nodes = 1
+num_infer_replicas = 1
+orchestrator_on_inference = true

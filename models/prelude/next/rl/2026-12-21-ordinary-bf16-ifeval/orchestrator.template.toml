@@ -1,0 +1,171 @@
+# Seven-update ordinary BF16 recipe; supply fresh runtime and asset bindings.
+pre_batch_filters = [
+    { type = "gibberish", enforce = false, token_id_threshold = 100000, logprob_offset = 2.0 },
+    { type = "repetition", enforce = false, window = 3000, prob_threshold = 0.99 },
+    { type = "zero_advantage", enforce = true },
+]
+post_batch_filters = [
+    { type = "gibberish", enforce = false, token_id_threshold = 100000, logprob_offset = 2.0 },
+    { type = "repetition", enforce = false, window = 3000, prob_threshold = 0.99 },
+    { type = "zero_advantage", enforce = true },
+]
+collect_inference_metrics = true
+batch_size = 32
+max_inflight_rollouts = 8
+group_size = 8
+seq_len = 2048
+num_train_workers = 8
+max_steps = 7
+max_off_policy_steps = 1
+seed = 301
+bench = false
+
+[algo]
+type = "grpo"
+
+[algo.sampling]
+source = "policy"
+
+[model]
+name = "${POLICY_MODEL}"
+trust_remote_code = false
+
+[model.client]
+weight_update_consistency = "request_drain"
+request_drain_timeout_s = 300.0
+wait_for_ready_timeout = 1800
+base_url = [
+    "http://127.0.0.1:18821/v1",
+]
+api_key_var = "VLLM_API_KEY"
+skip_model_check = false
+dp_rank_count = 1
+
+[model.client.headers]
+
+[model.client.headers_from_env]
+
+[model.client.extra_headers_from_state]
+X-Session-ID = "trajectory_id"
+
+[[train.env]]
+id = "dolci-ifeval-env"
+name = "ifeval-en"
+ratio = 1.0
+group_size = 8
+
+[train.env.taskset]
+id = ""
+
+[train.env.taskset.task]
+judges = []
+
+[train.env.harness]
+id = "bash"
+forward_env = []
+edit = true
+search = false
+
+[train.env.harness.runtime]
+type = "subprocess"
+
+[train.env.harness.env]
+
+[train.env.timeout]
+
+[train.env.retries.rollout]
+max_retries = 0
+include = []
+exclude = []
+
+[train.env.interception]
+type = "elastic"
+multiplex = 32
+
+[train.env.args]
+dataset_name = "${RLVR_DATASET}"
+num_train_examples = 4
+num_eval_examples = 4
+reasoning_model = false
+system_prompt = ""
+language_reward_weight = 0.25
+language_reward_scope = "answer"
+
+[train.env.extra_env_kwargs]
+max_seq_len = 2048
+
+[train.env.pool]
+type = "elastic"
+multiplex = 128
+
+[train.env.sampling]
+temperature = 1.0
+max_completion_tokens = 768
+
+[train.env.sampling.extra_body]
+top_k = -1
+min_p = 0.0
+return_token_ids = true
+
+[train.env.sampling.extra_body.chat_template_kwargs]
+enable_thinking = false
+
+[train.env.algo]
+type = "grpo"
+
+[train.env.algo.sampling]
+source = "policy"
+
+[train.sampling]
+temperature = 1.0
+max_completion_tokens = 768
+
+[train.sampling.extra_body.chat_template_kwargs]
+enable_thinking = false
+
+[tokenizer]
+name = "${POLICY_MODEL}"
+trust_remote_code = false
+
+[renderer]
+name = "default"
+tool_parser = "qwen3"
+reasoning_parser = "think"
+enable_thinking = false
+
+[optim]
+lr = 4e-07
+
+[log]
+level = "debug"
+vf_level = "info"
+json_logging = false
+log_data = false
+interval = 10.0
+
+[env_vars]
+USE_HUB_KERNELS = "NO"
+WANDB_MODE = "offline"
+FASTTEXT_LID_PATH = "${FASTTEXT_LID_PATH}"
+NLTK_DATA = "${NLTK_DATA}"
+NCCL_SOCKET_IFNAME = "${NCCL_SOCKET_IFNAME}"
+GLOO_SOCKET_IFNAME = "${GLOO_SOCKET_IFNAME}"
+TRITON_F32_DEFAULT = "ieee"
+VLLM_FLOAT32_MATMUL_PRECISION = "highest"
+
+[ckpt]
+interval = 7
+wait_for_weights_timeout = 900
+keep_last = 1
+skip_progress = false
+
+[weight_broadcast]
+type = "filesystem"
+
+[rollout_transport]
+type = "filesystem"
+
+[sample_mixer]
+enabled = true
+inflight_headroom = 1.25
+batch_slack = 0.0
