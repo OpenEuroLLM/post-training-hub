@@ -131,6 +131,18 @@ this snapshot is not a live scheduler observation.
   upstream source difference. These results qualify build/import compatibility;
   Transformer Engine dispatch and GPU numerical checks remain separate.
 
+- **Ditty installed attention regression (21 December):** the [independent operator audit](../qualification/megatron/ditty-container-attention-20261221.json)
+  confirms an exact causal first-query failure in image `86758b057005c47a…`,
+  with installed FlashAttention on Torch 2.13 / HIP 7.2. Lengths 16 and 128
+  each have one wrong first-query element in both dense/varlen APIs and both
+  calls; singleton forward/gradients and length 1,103 pass. All 35 collected
+  files authenticate. Numerical step `24638853.49` exits 3; earlier step `.48`
+  remains a separate operational failure. This records a defect in the installed
+  provider, without establishing actual 4B TE dispatch, full-model behavior or
+  training-quality impact. No fixed variant was tested in this image and no
+  defaults changed; [Taskboard #470](https://github.com/OpenEuroLLM/Taskboard/issues/470)
+  supplies the model context and [ENV-06](UPSTREAM_GAPS.md) links related evidence.
+
 - **Three-node BF16 postrun (21 December):** the [independent review](reviews/bf16-three-node-postrun-20261221.json)
   accepts the tensor/optimizer audit and bounded resident evaluation of the
   seven-update, eight-rank checkpoint. All 399 model tensors, 798 moments and
