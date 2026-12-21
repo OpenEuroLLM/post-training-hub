@@ -149,6 +149,10 @@ def test_no_legacy_single_node_bypass(inputs, tmp_path, monkeypatch):
     monkeypatch.setattr(collect, "phase_inputs", forbidden)
     with pytest.raises(check.ParityError, match="authenticated replicated"):
         collect.assemble(plan, tmp_path)
+    stripped = copy.deepcopy(plan)
+    stripped.pop("cohort")
+    with pytest.raises(check.ParityError, match="authenticated replicated"):
+        collect.assemble(stripped, tmp_path)
     monkeypatch.setattr(receipts, "validate", lambda *args, **kwargs: check.need(False, "native gate failed"))
     with pytest.raises(check.ParityError, match="native gate failed"):
         replicated.assemble(plan, tmp_path, collection_manifest=tmp_path / "manifest.json",
@@ -193,6 +197,7 @@ def test_cli_reports_both_replica_result(inputs, tmp_path, monkeypatch, capsys, 
     assert replicated.main(args) == 2
     assert json.loads(capsys.readouterr().out)["status"] == "invalid"
     monkeypatch.setattr(sys, "argv", ["replicated", *args])
-    with pytest.raises(SystemExit) as error:
-        runpy.run_module(replicated.__name__, run_name="__main__")
+    with pytest.warns(RuntimeWarning, match="found in sys.modules"):
+        with pytest.raises(SystemExit) as error:
+            runpy.run_module(replicated.__name__, run_name="__main__")
     assert error.value.code == 2

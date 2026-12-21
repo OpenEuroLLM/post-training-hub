@@ -33,7 +33,10 @@ def collection(tmp_path, monkeypatch):
         write(native / name, {})
     module = native / "src/prime_rl/utils/parity_multinode_receipts.py"
     module.parent.mkdir(parents=True)
-    module.write_text('import json\ndef validate_collected(plan, capture_root):\n    return json.loads((capture_root / "synthetic-gate.json").read_text())\n')
+    module.write_text('import json\nfrom prime_rl.configs.input import FIXTURE\ndef validate_collected(plan, capture_root):\n    return json.loads((capture_root / "synthetic-gate.json").read_text()) if FIXTURE else {}\n')
+    config = native / "packages/fixture-configs/src/prime_rl/configs/input.py"
+    config.parent.mkdir(parents=True)
+    config.write_text("FIXTURE = True\n")
     files = pins(native)
     source = {"files": files, "submodules": {},
               "content_sha256": check.digest({"files": files, "submodules": {}}).removeprefix("sha256:")}

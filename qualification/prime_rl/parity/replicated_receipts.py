@@ -84,13 +84,18 @@ def authenticate(plan, capture_root, manifest_path, manifest_sha256, native_sour
             "source_content_sha256": source["content_sha256"]}
 
 
+def namespace_roots(native_source):
+    return [native_source / "src/prime_rl", *sorted((native_source / "packages").glob("*/src/prime_rl"))]
+
+
 def validate_imports(native_source):
+    roots = namespace_roots(native_source)
     for name, module in tuple(sys.modules.items()):
         if name == "prime_rl" or name.startswith("prime_rl."):
             paths = list(getattr(module, "__path__", []))
             if getattr(module, "__file__", None) is not None:
                 paths.append(module.__file__)
-            check.need(paths and all(Path(path).resolve().is_relative_to(native_source / "src/prime_rl")
+            check.need(paths and all(any(Path(path).resolve().is_relative_to(root) for root in roots)
                                      for path in paths), "Previously imported native module belongs to another source: " + name)
 
 
@@ -106,7 +111,7 @@ def validate(plan, capture_root, *, collection_manifest, collection_manifest_sha
         # Prime-RL is a namespace package. Restrict its search path so an editable
         # install elsewhere cannot silently contribute owner modules.
         spec = importlib.machinery.ModuleSpec("prime_rl", loader=None, is_package=True)
-        spec.submodule_search_locations = [str(native_source / "src/prime_rl")]
+        spec.submodule_search_locations = [str(root) for root in namespace_roots(native_source)]
         sys.modules["prime_rl"] = importlib.util.module_from_spec(spec)
     owner = importlib.import_module("prime_rl.utils.parity_multinode_receipts")
     validate_imports(native_source)
