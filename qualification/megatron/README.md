@@ -40,6 +40,8 @@ and mathematical equivalence remain unqualified.
 
 ### LUMI matched control (2026-12-20)
 
+**Use these numbers as historical execution timings only.** A [later review](lumi-training-timing-applicability-20261221.json) found the same container and fused-gradient settings as the failing APEX path, plus 256 `No valid solution found!` warnings in the native run. The historical run did not record head gradients or the loaded APEX binary, so its exact impact remains unproven. A meaningful speed comparison needs a working output-head path and new correctness checks.
+
 Both TRL and native Megatron completed an audited 32-update matched training control on one LUMI node (eight MI250X GCDs) with clean scheduler termination. TRL remains the current Prelude SFT stack; native Megatron remains an alternative under evaluation.
 
 Both runs used the same container image, released Prelude 9.09B checkpoint, and 16 frozen synthetic pretokenized rows (512-token context, global batch 8, BF16) on a 2/10/20 schedule (2 diagnostic, 10 warmup, 20 measured updates).

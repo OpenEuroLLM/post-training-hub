@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "kind": "historical_timing_applicability_review",
+  "date": "2026-12-21",
+  "historical_evidence": "lumi-training-control-20261220.json",
+  "related_operator_failure": "lumi-installed-apex-wgrad-failure-20261221.json",
+  "status": "historical_execution_timing_only",
+  "historical_step": "24638082.5",
+  "updates": 32,
+  "container_sha256": "f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716",
+  "effective_flags": [
+    "defer_embedding_wgrad_compute ................... False",
+    "delay_wgrad_compute ............................. False",
+    "gradient_accumulation_fusion .................... True"
+  ],
+  "no_solution_warnings": 256,
+  "warning_population_consistent_with": "2 head ranks * 4 microbatches * 32 updates = 256",
+  "observed_sources_matching_later_trace": {
+    "native_step": {
+      "sha256": "ae846173a9aefb1ee941433054533f9b0db215b1125e248637d1e948578657a2",
+      "bytes": 167052
+    },
+    "native_forward": {
+      "sha256": "3f173aace1186ceb3b110edb498fa72b00406d45ddbec3c02880a03b3c390b97",
+      "bytes": 37376
+    },
+    "native_entrypoint": {
+      "sha256": "417187747164860754f95b3faa21bb1416bd78e92fc3a966b85a1733efb6a631",
+      "bytes": 19001
+    },
+    "native_optimizer": {
+      "sha256": "11731ea990d9e702d57457b1be68e4d0fe1acb3776d5f06f56d6484c2da66e47",
+      "bytes": 60430
+    }
+  },
+  "historical_provider_identity_limit": "Historical32 run does not directly record imported APEX extension pin, tensor_parallel/layers.py pin or head gradient coordinates. Same container image and printed fusion config plus warnings support applicability concern, not retrospective proof of every historical head gradient being zero.",
+  "recommendation": "Preserve the measured 1.67x ratio as historical operational/descriptive timing only. Do not interpret it as a meaningful training-speed comparison until the head demonstrably computes and the changed full-model gradient path is assessed.",
+  "retained_manifest": {
+    "sha256": "206c40a3019adf59bd01d56a916c563cf64c79cab4501d4ec29966435b6c77f0",
+    "bytes": 3902
+  },
+  "authenticated_historical_inputs": {
+    "worker-observed.json": {
+      "sha256": "a67e1967982a22445c5f6c67166aacba04661ea1677800672a73b9d13dc0ba97",
+      "bytes": 7161
+    },
+    "worker-exit.json": {
+      "sha256": "5bea4dc55f5acac5a593728fcfe6820c4ef8037a65f60459d772e93d9716c8af",
+      "bytes": 8258
+    },
+    "request.json": {
+      "sha256": "f9831035c757dd252c94f5cd7f79ff97e4ef94f0b186267172c8d6ee87307da3",
+      "bytes": 5480
+    },
+    "terminal.json": {
+      "sha256": "28790689930d75d1f2a12916b3b68782d4f45cfd93a517cdfb724467ea66416c",
+      "bytes": 385
+    },
+    "control/training-complete.json": {
+      "sha256": "67fe2a7cf8897da03d04743d38856b5838c514ff4a193a61d77a79154b61b6c2",
+      "bytes": 34131
+    },
+    "control/rank-0.jsonl": {
+      "sha256": "5298828f21eb2653dd6cf68fbd553b3f727d62e6d1577eee4796d6ff08e0c040",
+      "bytes": 166614
+    },
+    "logs/stdout-nid005025-0.log": {
+      "sha256": "605237e83cd9cb87137f0ae617cced1efe3f6c03519efc99aad8d69bf8574592",
+      "bytes": 121048
+    },
+    "logs/stderr-nid005025-0.log": {
+      "sha256": "941297da6a59c10da440d748821c6020bc6091af41fb8193af4e038fec504725",
+      "bytes": 17490
+    }
+  },
+  "applicability_review": {
+    "sha256": "bfc1223cdf3bc212bb8328e48db437e4870d1bf7909f339f6a2980208eba4846",
+    "bytes": 4822
+  },
+  "historical_head_noop_proven": false,
+  "performance_qualified": false
+}

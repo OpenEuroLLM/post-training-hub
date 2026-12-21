@@ -48,7 +48,10 @@ isolated synthetic weight-gradient behavior. The subsequent
 [32-update TRL–Megatron control](../qualification/megatron/lumi-training-control-20261220.json)
 also passes independent execution and timing review on one eight-GCD node:
 1.583 s versus 0.946 s median cross-rank maximum update time, respectively
-(1.67× ratio), on the shared 512-token fixture. The native path uses the
+(1.67× ratio), on the shared 512-token fixture. A [later applicability review](../qualification/megatron/lumi-training-timing-applicability-20261221.json)
+found matching container/fusion settings and 256 no-solution warnings. Retain
+these as historical execution timings; a meaningful training-speed comparison
+requires a working output-head path and new correctness checks. The native path uses the
 explicit TE fallback; original failed attempts remain retained. Timer work
 differs slightly between frameworks, and numerical/gradient parity,
 steady-state throughput and 64K comparison remain unqualified.
