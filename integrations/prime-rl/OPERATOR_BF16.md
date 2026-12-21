@@ -13,6 +13,20 @@ They have different purposes and are not interchangeable.
 commands inside that container, with the same absolute parent/shared paths
 mounted. Run the Hub CLI in its controller environment.
 
+Before invoking `uv` on a controller or assigned worker host, choose a writable
+private scratch workspace outside the source exports and configure its cache:
+
+```bash
+OPERATOR_WORK=/absolute/shared/work
+mkdir -p "$OPERATOR_WORK/uv-cache"
+export UV_NO_CACHE=1 UV_CACHE_DIR="$OPERATOR_WORK/uv-cache"
+```
+
+Host `uv` evaluates its cache before starting a container; setting cache variables
+only inside the container does not cover that invocation. Keep these host
+settings for the operator commands below. The supplied Hub entrypoint and runtime
+profile start their host Python directly and do not require a host `uv` wrapper.
+
 This is an operator procedure for a new setup. The examples are deliberately
 unbound: personal paths, restricted data, binary providers and credentials are
 not distributed. Replacing a path is not evidence that its new target is qualified.
