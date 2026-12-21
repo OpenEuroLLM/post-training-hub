@@ -55,7 +55,7 @@
     "external_disposition_sha256": "f5b5009a351ad5a1b44c7db7c395aeb5f80a94dee52f5f013378ffed2f518cd1",
     "raw_coverage_sha256": "8d0c9f3da58f6659f517bbb59fed8b9892aeec415d324324866d437d22f4d10d"
   },
-  "whole_hub_cpu": "running against frozen exact 0bcf9f5; previous complete baseline is 352fcfb",
+  "whole_hub_cpu": "5482 tests passed at frozen exact 0bcf9f5; independent raw coverage, exact-once JUnit and unchanged-source audit accepted. See ../qualifications/0bcf9f5.json.",
   "agent_trials": "Four independently reviewed bounded decisions; original grader defect retained. See provisional-status-actors-20261221.json.",
   "limits": [
     "Source and CPU evidence do not qualify GPU execution, checkpoint payloads, numerical parity, evaluations, model quality or releases.",

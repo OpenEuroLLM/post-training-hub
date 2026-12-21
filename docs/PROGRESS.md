@@ -132,8 +132,10 @@ this snapshot is not a live scheduler observation.
   refusal with a successful enclosing inspection shell. Raw grades and traces
   remain retained; the next harness iteration needs a protected CLI boundary
   journal. These four guided CPU observations are not general agent
-  qualification. Whole-Hub qualification remains a separate check. The current
-  GPU attempt keeps its pinned Hub352 and native source.
+  qualification. The subsequent [whole-Hub CPU qualification](qualifications/0bcf9f5.json)
+  passes all 5,482 tests exactly once at 100% statement/branch coverage, with
+  independent raw-evidence and unchanged-source audit. Actual GPU training
+  retains its pinned Hub352 and native source.
   The fresh ordinary attempt has passed source/configuration admission and was
   launched through the public Hub at 23:47 UTC on 20 December. It keeps the
   science and numerical limits with a longer execution budget; completion,
