@@ -211,6 +211,18 @@ this snapshot is not a live scheduler observation.
   gradient/update, performance or release qualification. Descendant reuse remains
   prohibited.
 
+- **Explicit paged-decode final7 parity (21 December):** the [actual three-node audit](../qualification/prime_rl/lumi/bf16-paged-final7-parity-20261221.json)
+  passes the original fixed-score, reload and rollout limits in both separately
+  scored four-case replicas with `paged_split1`, page256 and the existing span
+  provider. Rollout mean/p99/maximum logprob differences are `0.01002` /
+  `0.05710` / `0.07088`, with sampled-action k3 `0.00015289`. All 27 journals,
+  712 raw token comparisons and 160 hidden payloads validate. Step `24638853.73`
+  completed; load warnings and intentional abort-mode teardown diagnostics,
+  including one leaked semaphore, remain retained. This scoped BF16 result
+  preserves the final7 checkpoint, cohort and gates. Source/provider/page/route
+  changed together; ordinary page16, training, performance and release remain
+  unqualified.
+
 - **Native SFT preparation:** the [parsed-scale and small-source adoption](reviews/native-sft-parsed-scale-20261221.json)
   exposes the existing optional `softmax_scale` argument and removes the wrapper's
   eight-conversation minimum. All eight reconstructed worker/vendor files match

@@ -1,0 +1,271 @@
+{
+  "schema_version": 1,
+  "kind": "bf16_paged_final7_replicated_parity",
+  "observed_at": "2026-12-21",
+  "status": "accepted_scoped_paged_fixed_reload_rollout_parity",
+  "simulation": false,
+  "actual_gpu_execution": true,
+  "result": "Both separately scored four-case replicas pass the original final7 limits with explicit paged_split1 decode and page256. All 27 native journals validate before numerical projection.",
+  "scope": "Eight trainer ranks on two MI250X hosts and one sampler on a third; BF16 Q32/KV8/head128, configured context limit 2048, completion 32. This covers the four authored cases, not every input at the configured limit.",
+  "execution": {
+    "scheduler_step": "24638853.73",
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "ended_at_utc": "2026-12-21T20:09:37+00:00",
+    "raw_scheduler_timezone": "Europe/Helsinki",
+    "trainer_ranks": 8,
+    "trainer_hosts": 2,
+    "sampler_workers": 1,
+    "sampler_hosts": 1,
+    "owned_processes_stopped": true,
+    "native_cleanup_errors": null
+  },
+  "source": {
+    "native_revision": "47ed64600d27124b8287e6cee96180fcdb44c396",
+    "native_parent": "cc29eee9283d20c74bfa35649308626e0d1c0abd",
+    "source_content_sha256": "840ce176320fc845dd6e562b2e6f0529e41baa714306f808ddc5a7f3bf52082c",
+    "native_source_files": 253,
+    "runtime_git_commit": null,
+    "revision_binding": "Complete runtime source inventory matches the reviewed source archive; execution did not observe a Git HEAD.",
+    "collector_revision": "bc6b8bfba4c288814f6b4e1a54d01db2dd12f4f6",
+    "source_review_sha256": "a520542e6ef18c1f5f12ca0c4e3d70b1e2b3167733de4a94ff48c9770b06638f",
+    "collector_review_sha256": "dda6caf34ac646534afe331156541c6db31d8f165fc1e95808706f1ab9c911e7"
+  },
+  "runtime": {
+    "site": "LUMI",
+    "device": "AMD Instinct MI250X gfx90a",
+    "torch": "2.11.0+rocm7.2",
+    "hip": "7.2.26015",
+    "transformers": "5.6.2",
+    "vllm": "0.26.1.dev0+g568afb3a1.d20260916.rocm702",
+    "flash_attn": "2.8.3.post1+ckrnefixedtail",
+    "compiled_provider_sha256": "adc335cd77cc62fe9b0ed78bcae5ac3294c2d7b71d349549e778c95a4e529888",
+    "interface_sha256": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13",
+    "model_compute": "bfloat16",
+    "lm_head": "float32",
+    "optimizer": "float32",
+    "reduction": "float32",
+    "optimizer_learning_rate": 0,
+    "diagnostic_blas_preference": "cublas",
+    "diagnostic_sampler_linear": "torch",
+    "sampler_skinny_gemm": false,
+    "target_cpu_meta_scale": 0.08838834764831845,
+    "target_cpu_meta_scale_hex": "0x1.6a09e667f3bcdp-4"
+  },
+  "declared_changes_from_accepted_final7": {
+    "native_source": "Direct child source adds opt-in paged decode; default gathered route remains.",
+    "provider": "Existing span-fixed provider replaces conversion-only provider in both trainer and sampler; no new build.",
+    "decode_attention": "paged_split1",
+    "page_size": 256,
+    "science_checkpoint_cohort_controls_and_limits_unchanged": true,
+    "isolated_attribution": false
+  },
+  "checkpoint": {
+    "checkpoint": "B",
+    "completion_sha256": "sha256:aca8e0da7980f36d3d2d1407631e782d5118ef70caa810cec319978f194cd8a3",
+    "export_files_sha256": "sha256:8d840cbd90f6f717d0f2a028cdb7242eb6f90ddf7eaaeff2f76bbe25e77ea1a9",
+    "trainer_world_size": 8,
+    "final_training_step": 7,
+    "scope": "Same previously audited final-step7 export/readback binding; this parity run does not add an all-parameter resident-weight readback."
+  },
+  "route": {
+    "decode_attention": "paged_split1",
+    "query_heads": 32,
+    "kv_heads": 8,
+    "head_dimension": 128,
+    "page_size": 256,
+    "num_splits": 1,
+    "cache_writer": "native_vllm",
+    "cache_append": false,
+    "observed_cache_layout": "NHD",
+    "observed_cache_shape": [
+      938,
+      8,
+      256,
+      256
+    ],
+    "observed_cache_stride": [
+      524288,
+      256,
+      2048,
+      1
+    ],
+    "decoder_layers": 36,
+    "sampler_requests": 12,
+    "rollout_requests": 4,
+    "generated_tokens_each_rollout": 32,
+    "per_layer_calls_each_rollout": {
+      "dense": 1,
+      "varlen": 0,
+      "paged_split1": 31
+    },
+    "geometry_stable": true
+  },
+  "replicas": {
+    "trainer_rank_groups": [
+      [
+        0,
+        1,
+        2,
+        3
+      ],
+      [
+        4,
+        5,
+        6,
+        7
+      ]
+    ],
+    "cases": [
+      "english",
+      "finnish",
+      "math",
+      "code"
+    ],
+    "separately_scored": true,
+    "averaging_or_pooling_across_replicas": false,
+    "paired_token_deltas_identical": true,
+    "min_cases": 4,
+    "min_tokens_per_case": 16,
+    "logprob_floor": -100,
+    "metrics_each": {
+      "fixed": {
+        "status_each_replica": "passed",
+        "case_token_counts": {
+          "code": 22,
+          "english": 30,
+          "finnish": 24,
+          "math": 38
+        },
+        "max_abs_delta": 3.7670135498046875e-05,
+        "mean_abs_delta": 4.709160094263784e-06,
+        "mean_pointwise_k3_fp64": 3.1729528792930956e-11,
+        "p99_abs_delta": 2.8371810913085938e-05,
+        "tokens": 114,
+        "limits": {
+          "max_abs_delta": 0.2,
+          "mean_abs_delta": 0.02,
+          "mean_pointwise_k3_fp64": 0.002,
+          "p99_abs_delta": 0.1
+        }
+      },
+      "reloaded": {
+        "status_each_replica": "passed",
+        "case_token_counts": {
+          "code": 22,
+          "english": 30,
+          "finnish": 24,
+          "math": 38
+        },
+        "max_abs_delta": 5.3882598876953125e-05,
+        "mean_abs_delta": 5.496633923285755e-06,
+        "mean_pointwise_k3_fp64": 4.347376890982092e-11,
+        "p99_abs_delta": 2.47955322265625e-05,
+        "tokens": 114,
+        "limits": {
+          "max_abs_delta": 0.2,
+          "mean_abs_delta": 0.02,
+          "mean_pointwise_k3_fp64": 0.002,
+          "p99_abs_delta": 0.1
+        }
+      },
+      "rollout": {
+        "status_each_replica": "passed",
+        "case_token_counts": {
+          "code": 32,
+          "english": 32,
+          "finnish": 32,
+          "math": 32
+        },
+        "max_abs_delta": 0.07087945938110352,
+        "mean_abs_delta": 0.01001513497915596,
+        "mean_sampled_action_k3_fp64": 0.00015288597133535575,
+        "p99_abs_delta": 0.05710029602050781,
+        "tokens": 128,
+        "limits": {
+          "max_abs_delta": 0.2,
+          "mean_abs_delta": 0.02,
+          "mean_sampled_action_k3_fp64": 0.002,
+          "p99_abs_delta": 0.1
+        }
+      }
+    }
+  },
+  "audit": {
+    "raw_token_comparisons": 712,
+    "raw_per_token_and_case_metrics_exactly_match_collector": true,
+    "original_limits_unchanged": true,
+    "collected_regular_files": 1550,
+    "journals": 27,
+    "hidden_files": 160,
+    "hidden_tensors": 960,
+    "hidden_tensor_dtype_counts": {
+      "BF16": 640,
+      "I32": 136,
+      "I64": 184
+    },
+    "hidden_forward_bindings_complete": true,
+    "all_retained_hidden_values_finite": true,
+    "source_and_evidence_bytes_unchanged": true,
+    "collector_exit_code": 0
+  },
+  "evidence": {
+    "archive": {
+      "bytes": 1341077414,
+      "sha256": "e2b4574b2cfe420db41a4d4c6055da3cb913468ae133683a40d6e484c05b19cc"
+    },
+    "collection_manifest": {
+      "bytes": 292859,
+      "sha256": "fc175dbb9737f3757c3556601f1dea84ca946d8ae8d05f0b6d2c60e6d564ecc0"
+    },
+    "audit": {
+      "sha256": "84d9bad305e3486da4d8382a2d28cb4e9e2f115967416d81b1e1a97848ed7c4b",
+      "bytes": 9998
+    },
+    "raw_audit": {
+      "sha256": "0864452809466684f7c8b5fe48d984f391eeff67f84b78be195e4bd9c2dc4cf7",
+      "bytes": 9075
+    },
+    "replicated_report": {
+      "sha256": "246f8e2f6805c2522578c32d965787b2e1a14784a64fe36c05539ebeb229fa0a",
+      "bytes": 533898
+    },
+    "native_receipts": {
+      "sha256": "9c32e709c2a4f3350d984eae52d51f9fa8a2e25bd2e3a03e0c9d4db3486ca61e",
+      "bytes": 6833
+    },
+    "preflight_audit": {
+      "sha256": "e4afdf177c14a98b2b14a285bbe9e7c5cbdac9333745d5f01b82d5dd4f2f0514",
+      "bytes": 2050
+    },
+    "preparation_audit": {
+      "sha256": "c73490a3eb02180c18997b022eff33b5c42503fe567973d28355f98e403df67a",
+      "bytes": 3443
+    },
+    "omitted_model_payloads": 17
+  },
+  "retained_warnings": [
+    "Optional torchao/deep_ep imports fail; AITER/Quark native MX acceleration is unavailable. Allocator, visibility and deprecation warnings remain recorded.",
+    "Three Qwen3RotaryEmbedding weight-load warnings are retained; physical reload and numerical receipt gates pass.",
+    "Intentional abort-mode sampler teardown reports a forced process kill, AsyncLLM EngineDeadError and one leaked semaphore. Native lifecycle records exit0, no cleanup error and owned processes stopped; graceful internal/OS-resource cleanup is not established.",
+    "Trainer performance reporting substitutes A100 peak FLOPS for MI250X. No timing or performance claim is made."
+  ],
+  "limits": [
+    "Four-case zero-learning-rate diagnostic only; no learning-quality, gradient/update, trajectory-equivalence, training, release or descendant-reuse qualification.",
+    "Explicit split1/page256 only. Ordinary page16, automatic/high splits, broader geometry and longer context remain unqualified.",
+    "Source, provider, page size and decode route changed together; the result does not isolate their effects or establish a speed improvement.",
+    "The original checker reports tolerance_preregistration=not_verified; all limits exactly match the sealed pre-run plan and were not widened.",
+    "Seventeen model checkpoint/broadcast payloads remain on site with retained stream hashes; they were not locally decoded or rehashed. All hidden tensors were transferred and checked.",
+    "Inherited attention_intervention scope text still says paged-KV gather; the explicit plan, native configuration and observed receipts select paged_split1."
+  ],
+  "qualification": false,
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "performance_qualified": false,
+  "provider_default_adopted": false,
+  "related_evidence": {
+    "accepted_gathered_baseline": "../../../docs/reviews/lumi-final7-replicated-parity-20261221.json",
+    "operator_matrix": "bf16-paged-span-matrix-20261221.json",
+    "native_route_gap": "../../../docs/UPSTREAM_GAPS.md#environment-qualification"
+  }
+}
