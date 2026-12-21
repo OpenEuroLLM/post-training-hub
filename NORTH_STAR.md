@@ -136,6 +136,10 @@ and hardware features explicit.
 
 ## User experience, data, and technical reporting
 
+Use GitHub issues for open research questions, follow-up work and live status.
+Do not keep a parallel Markdown backlog. Git retains scientific configurations,
+settled decisions and reproducible evidence linked to the relevant issue or PR.
+
 Keep the everyday SFT loop simple: **edit a run → run it → inspect or resume
 its attempt** (`./hub sft run`, `status`, `resume`, `finish`), keeping
 `check/prepare/collect` as advanced interfaces and cluster setup/allocations

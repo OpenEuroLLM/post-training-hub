@@ -1,9 +1,11 @@
 # Upstream integration gaps
 
-This ledger records limitations encountered while integrating native tools.
-It is a preparation aid for upstream discussions, not a claim that issues or
-pull requests have been filed. Update an entry when its workaround or evidence
-changes; keep resolved entries so old campaign pins remain understandable.
+This ledger records observed limitations, pinned workarounds and reproducible
+evidence needed to understand an integration. Open research questions, follow-up
+tasks, owners and live status belong in GitHub issues; this file is not a backlog.
+Link an issue or PR when one exists, without implying that one has been filed.
+Update the evidence when a tested pin changes, and keep resolved entries so old
+campaign pins remain understandable.
 
 The hub owns campaign choices and evidence checks. Processing and scoring fixes
 belong with the producer. A local patch is an explicit dependency, not an

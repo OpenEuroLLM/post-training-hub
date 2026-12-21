@@ -62,5 +62,8 @@ coverage exclusions or label upstream/GPU integrations qualified from shims.
 Track confirmed bugs, missing capabilities, environment qualification failures and
 scientific decisions separately. Domain fixes belong in their owning native
 repositories; the Hub retains concise issue/evidence links and tested pins.
+Use GitHub issues for open research questions, follow-up work and live task
+status. Do not maintain a parallel backlog in Markdown. Keep settled decisions
+and reproducible run evidence in Git, linked to the relevant issue or PR.
 Existing reconstruction patches are temporary integration artifacts, each with
 an owner and removal plan, not a permanent Hub fork of native algorithms.

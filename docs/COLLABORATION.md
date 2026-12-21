@@ -10,10 +10,15 @@ Keeping scientific intent in Git and heavy or private state outside it lets many
 
 | Surface | Put here | Keep out |
 | --- | --- | --- |
-| **GitHub Issues & PRs** | The research question, target model/release, review discussion, and current run status. | Raw log dumps or unverified tables treated as the only record. |
-| **Git** | Scientific code, authored run directories (`models/<line>/<release>/sft/<YYYY-MM-DD-tag>/`), short sanitized result summaries, and optional campaign notes. | Private site/model bindings, local cluster paths, credentials, raw data, logs, and weights. |
+| **GitHub Issues & PRs** | Open research questions, follow-up work, target model/release, review discussion, and live task/run status. | Raw log dumps or unverified tables treated as the only record. |
+| **Git** | Scientific code, authored run directories (`models/<line>/<release>/sft/<YYYY-MM-DD-tag>/`), settled decisions, short sanitized result summaries, and optional campaign notes. | Research backlogs, task trackers, private site/model bindings, local cluster paths, credentials, raw data, logs, and weights. |
 | **Durable, access-controlled storage** (outside Git) | Attempt directories, full logs, checkpoints, execution evidence, and bounded raw data samples/review traces. Always name the retention owner, access group, and durable path. | Personal laptops or auto-cleaned scratch mounts as final storage. |
 | **Hugging Face** *(optional)* | Only artifacts whose licenses and project policy explicitly allow external hosting, always pinned by an immutable commit revision. | Restricted data, mutable branches/tags, or assumed automatic uploads. |
+
+Track a follow-up in a GitHub issue and link the relevant run evidence or PR.
+Keep its owner, discussion and status there; do not duplicate an open-questions
+list in the repository. Record the settled decision alongside the affected
+configuration or result when the work is reviewed.
 
 ## The SFT collaboration loop
 
