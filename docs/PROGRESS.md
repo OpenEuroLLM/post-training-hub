@@ -104,8 +104,12 @@ this snapshot is not a live scheduler observation.
   The subsequent [eight-rank collective preflight](../qualification/prime_rl/lumi/bf16-component-collective-20261221.json)
   passes all 144 exact BF16/FP32 SUM checks across two trainer hosts. RCCL logs
   show Libfabric/CXI communication; complete mapped-library identities and
-  performance remain unqualified. Full-model training across both trainer
-  hosts remains pending. The two-role run's [postrun audit and evaluation](reviews/bf16-component-postrun-20261221.json)
+  performance remain unqualified. The subsequent [three-node run](reviews/bf16-three-node-completion-20261221.json)
+  completed seven updates on eight trainer ranks across two hosts, with policy
+  and inference on a third. Independent review reconciles 56 rank/update
+  receipts, eight final checkpoint/export pairs, 305 completed requests, six
+  reloads and 224 samples. Tensor/export auditing, evaluation and final parity
+  for this new checkpoint remain pending. The two-role run's [postrun audit and evaluation](reviews/bf16-component-postrun-20261221.json)
   now pass independent review: all 399 model tensors, 798 optimizer moments and
   399 counters are covered; HF weights match the BF16 export policy. Four
   16-item development evaluations rescore independently, and eight before/after

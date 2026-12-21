@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "kind": "component_bf16_three_node_completion_review",
+  "date": "2026-12-21",
+  "status": "accepted_bounded_eight_rank_training_completion",
+  "hub_commit": "a10f010ab128ca4aed9ebd740a07ffdbd0049f7e",
+  "native_commit": "8c51050679166356e6cc607cc7d640669d875310",
+  "result": "The public Hub run completed seven BF16 updates with eight trainer ranks across two hosts and policy/inference on a third host. Independent review joins all three task exits, rank updates, reloads, samples and final save receipts.",
+  "science": {
+    "updates": 7,
+    "trainer_ranks": 8,
+    "context_tokens": 2048,
+    "batch_size": 32,
+    "group_size": 8,
+    "max_completion_tokens": 768,
+    "compute_dtype": "bfloat16",
+    "optimizer_dtype": "float32",
+    "reduction_dtype": "float32",
+    "fp32_head": true
+  },
+  "execution": {
+    "scheduler_step": "24638853.28",
+    "terminal_state": "COMPLETED",
+    "terminal_exit_code": "0:0",
+    "controller_exit_code": 0,
+    "trainer_hosts": 2,
+    "policy_hosts": 1,
+    "task_wrapper_exits": [
+      0,
+      0,
+      0
+    ],
+    "owned_processes_stopped": true,
+    "device_identity_verified": false
+  },
+  "independent_checks": {
+    "journal_rows": 1821,
+    "journals": 11,
+    "unique_rank_step_updates": 56,
+    "final_checkpoint_export_receipt_pairs": 8,
+    "requests_completed": 305,
+    "reloads": 6,
+    "joined_samples": 224,
+    "samples_after_observed_trainer_reload": 176,
+    "task_runtime_proofs": 12,
+    "metadata_problems": []
+  },
+  "retained_evidence": {
+    "independent_review_sha256": "2966d3a081ed62f2a4de521708b79148419516f5b2e5b343c3453406d8e26ef2",
+    "independent_report_sha256": "8d4b55be0028d4166027ae89ae6973e8f5a8dc139d5d61c4dc1c20004bda240d",
+    "independent_manifest_sha256": "881de1a7fc45cf599f32db72223607ab4d8c7089799cb710b12438432e26c0c0",
+    "archive": {
+      "bytes": 22209777,
+      "sha256": "815ce3d6b3384015ff7c212ca6f48c5652eda8cd99a052b1f292681ace34b05c"
+    },
+    "collection_manifest": {
+      "bytes": 59628,
+      "sha256": "5b4aa56ba323c5078027315534922ed3423680dedcb69b232d904699068eb5ca"
+    },
+    "native_completion_sha256": "aca8e0da7980f36d3d2d1407631e782d5118ef70caa810cec319978f194cd8a3",
+    "hub_result_sha256": "3b857aae3b8272c16defd3d404b5e60d07f109a58a429c97c9499ce7bfb8b063",
+    "execution_receipt_sha256": "223fa7dd80821896c82c72ea58f010614a3efe13abb0edf90cfb0881be610c43",
+    "terminal_sha256": "5896d5d6449800381c22ad3ac82b46a2b375a0bc90f5c43a53b9b621f9c067db",
+    "final_inventory_hashes": {
+      "checkpoint": "c5e772e9f63b8899d4bc61321cb44ceee912a68a4a947d1adc09a99d168d1fb9",
+      "export": "3d54a634f05b0b6c4144af5ea7008dbd937b1de401e2e768e61db664b30f244a"
+    }
+  },
+  "qualification": false,
+  "tensor_export_correctness_accepted": false,
+  "evaluation_accepted": false,
+  "final_parity_accepted": false,
+  "release_eligible": false,
+  "limits": [
+    "Model and optimizer payloads remain on LUMI; complete tensor/export auditing and evaluation of this new checkpoint are separate next steps.",
+    "Completion does not establish trainer/sampler numerical parity, physical GPU identity, learning quality, full-scale or 64K training, or scaling performance.",
+    "The accepted two-role postrun results do not qualify this new eight-rank checkpoint."
+  ],
+  "retained_warnings": [
+    "Optional backend/import and rotary-loader warnings remain raw.",
+    "Intentional inference shutdown retains force-kill, EngineDeadError and semaphore messages; bound request closure and owned-process termination pass.",
+    "MI250X FLOPS fallback is not hardware-qualified performance."
+  ],
+  "preflight": "../../qualification/prime_rl/lumi/bf16-component-collective-20261221.json"
+}
