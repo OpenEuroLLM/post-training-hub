@@ -177,9 +177,9 @@ remains unassessed; the earlier `2198155` diagnostic result retains its separate
 layout and scope. Keep explicit parent and
 attempt selection and the [current evidence contract](../integrations/prime-rl/POSTRUN.md#public-assembly-contract).
 
-RL-17: the [pinned native `e17d962`](../integrations/prime-rl/PREPARED_RUN_PIN.json)
-has multi-node trainer/Slurm components, but the prepared-run completion route
-remains single-node (`src/prime_rl/utils/run_prepared.py:164`). Combined deployment
+RL-17: at the [pinned native `e17d962`](../integrations/prime-rl/PREPARED_RUN_PIN.json),
+multi-node trainer/Slurm components exist, but the combined prepared-run completion
+route is single-node (`src/prime_rl/utils/run_prepared.py:164`). Combined deployment
 fills inference DP from GPUs/TP (`packages/prime-rl-configs/src/prime_rl/configs/rl.py:625`);
 TP1 on an eight-GPU inference node conflicts with the opt-in DP1 request-drain
 and preserved-HF route (`packages/prime-rl-configs/src/prime_rl/configs/inference.py:598`,
@@ -192,7 +192,9 @@ services provide a practical candidate path. Local configuration checks do not
 qualify it: require cross-node collectives, distributed fixed-input numerics,
 bounded update/reload/closure, checkpoint/export audit and recovery evidence
 before realistic training. Keep scientific settings explicit and let Hub consume
-native receipts; do not add a second training language.
+native receipts; do not add a second training language. Hub now accepts the explicit
+schema-2 component contract described in SPEC P06. The native BF16/schema-2
+candidate is being prepared and is not runtime-qualified.
 Native preparation already rejects rewritten authored fields; the remaining
 work concerns supported defaults, explicit layouts and launch/completion
 capabilities, not silently accepting conflicting authored DP settings.

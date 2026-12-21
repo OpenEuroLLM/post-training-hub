@@ -61,13 +61,13 @@ dtype, adds offload or removes a required judge. Such changes need an explicit
 native experiment and appropriate qualification. Judge identity, rubric and
 failure behavior belong to the recipe; placement cannot replace them.
 
-**Current managed support:** the prepared-run route is single-node with one
+**Current combined/schema-1 managed support:** this route is single-node with one
 policy service, DP1/one API and filesystem `request_drain`. It rejects managed
 `rm_inference`; separate-host roles, multi-node completion and replicated policy
-serving remain unsupported here. Native components expose broader building
-blocks, but their lifecycle, scoring/reload and completion evidence must be
-implemented and qualified in the native owner before those deployments are
-offered through Hub. See [RL-17](../../docs/UPSTREAM_GAPS.md).
+serving remain unsupported here. These restrictions apply to combined preparation.
+The separate schema-2 component route is described in [SPEC P06](../../docs/SPEC.md).
+Its execution contract does not establish runtime or numerical qualification.
+See [RL-17](../../docs/UPSTREAM_GAPS.md).
 
 ## Outputs and handoff
 

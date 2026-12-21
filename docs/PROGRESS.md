@@ -11,7 +11,8 @@ preserved verbatim in [`PROGRESS_REVIEW_HISTORY_20261220.md`](PROGRESS_REVIEW_HI
 site checks and allocation coordination; local review agents remain local.
 Jonathan also requested a four-node, 48-hour `standard-g` development allocation
 for longer training, inference and optional judge work. Job `24638853` was
-submitted on 20 December; its last retained observation was pending for priority.
+submitted on 20 December and started at 02:04 UTC on 21 December. The 02:39 UTC
+observation shows it running on four nodes; refresh scheduler state before use.
 Keep placement in site bindings, refresh live state before use, and release the
 temporary `dev-g` allocation after its current work. Allocation `24639337` was
 released at 15:14 UTC on 20 December after all numbered steps completed and
@@ -278,7 +279,7 @@ this snapshot is not a live scheduler observation.
   separates native recipe, explicit native deployment profile and site binding
   without adding a Hub training language. One trainer job differs from serving
   replicas; hardware adaptation remains explicit and qualified. The current
-  prepared route is single-node; [RL-17](UPSTREAM_GAPS.md) inventories native
+  combined/schema-1 prepared route is single-node; [RL-17](UPSTREAM_GAPS.md) inventories native
   capabilities needed for separated roles and multi-node completion.
 
 The [upstream action plan](UPSTREAM_PLAN.md) groups correction work by native

@@ -154,8 +154,10 @@ native lifecycle support, as do larger layouts. Accelerator memory and host RAM
 constrain placement, not the recipe: never silently change context, batch, dtype,
 offload, judge or parallelism to fit. Retain and qualify material effective-layout
 and runtime changes; config checks alone prove neither memory fit nor numerics.
-The current prepared-run route does not support separate-host roles, multi-node
-completion or a managed judge.
+The combined schema-1 prepared-run route does not support separate-host roles,
+multi-node completion or a managed judge. P06 separately describes Hub support
+for an executable native schema-2 component layout; that layout remains
+runtime-unqualified.
 
 Prime-RL's optional combined preparer uses native `RLConfig` with a separate
 native site preset and complete-string path bindings. It does not introduce a
