@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "kind": "native_metrics_gap_inventory",
+  "date": "2026-12-21",
+  "gap": "RL-18",
+  "status": "confirmed_native_reporting_defect",
+  "owner": "PrimeIntellect-ai/prime-rl; integration fork LumiOpen/prime-rl",
+  "native_commit": "8c51050679166356e6cc607cc7d640669d875310",
+  "effect": "MI250X is absent from the peak-FLOPS lookup. The executed source substitutes A100 at 312 TFLOPS, so normalized MFU has the wrong hardware denominator.",
+  "unaffected_by_this_lookup": [
+    "training computation",
+    "measured wall-clock intervals",
+    "tokens-per-second arithmetic"
+  ],
+  "comparison_scope": {
+    "throughput_interval": "forward_backward_time includes optimizer and scheduler work; excludes batch wait/load and later weight broadcast/checkpoint work.",
+    "token_numerator": "dp_mesh_size * seq_len * len(micro_batches); not supervised response tokens.",
+    "whole_step_time": "Recorded separately; do not equate the throughput interval with whole-step SFT timing."
+  },
+  "native_source_pins": {
+    "src/prime_rl/trainer/perf.py": {
+      "bytes": 11249,
+      "sha256": "34d11671f17c823caad7c0d73e11d83f4ba7de7a4e4170c734af302faf9551e3"
+    },
+    "src/prime_rl/trainer/rl/train.py": {
+      "bytes": 41701,
+      "sha256": "cac7d7e27f0b3aaeab81d95e794060c7e39a32fb7735ac9cf251f1682a5b013d"
+    }
+  },
+  "upstream_sources": {
+    "integration_fork_default": {
+      "commit": "a9b5aa5cdf32e5a91b83e4283346abbf6a937460",
+      "perf_snapshot": {
+        "bytes": 10465,
+        "sha256": "2fc5aba1249ba7453b46c862ebc4a0ad3e37feeee7847e0b655ac075f9ff3fc5"
+      },
+      "repository": "LumiOpen/prime-rl"
+    },
+    "upstream": {
+      "commit": "ae84c92d64c4e56d08e7e2f25525583bda1df2ce",
+      "perf_snapshot": {
+        "bytes": 4898,
+        "sha256": "b11d97cd262456acdb77cfb921679acd285472a9d27dcee9e1efdc357bc09a84"
+      },
+      "repository": "PrimeIntellect-ai/prime-rl"
+    }
+  },
+  "related_changes": [
+    {
+      "url": "https://github.com/PrimeIntellect-ai/prime-rl/pull/1722",
+      "head": "7d7dab80f1441cbc164ffdfb200e317c576c814b",
+      "merged": true,
+      "merge_commit": "2f7f07bf80fa3b0c841bbfcffa80b0c221337600",
+      "disposition": "Already in executed ancestry; adds MI300X/MI325X only."
+    },
+    {
+      "url": "https://github.com/PrimeIntellect-ai/prime-rl/pull/5268",
+      "head": "7d23ac3c2d71fd32c40db022b16f93bd9b3fed89",
+      "merged": false,
+      "merge_commit": null,
+      "disposition": "Open Rubin lookup/test analogue; no MI250X fix."
+    },
+    {
+      "url": "https://github.com/PrimeIntellect-ai/prime-rl/pull/910",
+      "head": "947a404505c8ef4de1e771e2ee7072fd1164f3c0",
+      "merged": false,
+      "merge_commit": null,
+      "disposition": "Closed unmerged NVIDIA-only discovery proposal; retains fallback."
+    }
+  ],
+  "mi250x_fix_found_in_bounded_search": false,
+  "proposed_native_action": "Use a cited dense-BF16 peak with explicit logical HIP device/GCD accounting and focused lookup regression; unknown peak should leave normalized MFU unavailable. Keep numerator-estimator changes separate.",
+  "peak_value_proposed": false,
+  "code_changed": false,
+  "retained_evidence": {
+    "source_report_sha256": "14b6e02cfc99c387f33d1b161292ef31ab865601d3d5fdeb107608133afefc46",
+    "manifest_sha256": "afeafb0296189b27ad9a170c42d3e5bf75b43a5a8a9a54e152407ad4e12b8351",
+    "inventory_sha256": "a73566d17091dcb2327f0f6232e20648716c9faed7df00bc41322eb66c878375",
+    "completion_archive_sha256": "742994a7e0c195ee848edec2b90f68578e3141bf40fa65eeb1cf1e6bf1ae7258",
+    "completion_manifest_sha256": "16497bd26d1b96651d2c04a63e8d2bf5c9d6769cc51414d457ab64006019fe56",
+    "warning_occurrences": 4
+  },
+  "qualification": false
+}

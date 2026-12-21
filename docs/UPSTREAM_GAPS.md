@@ -194,12 +194,26 @@ bounded update/reload/closure, checkpoint/export audit and recovery evidence
 before realistic training. Keep scientific settings explicit and let Hub consume
 native receipts; do not add a second training language. Hub now accepts the explicit
 schema-2 component contract described in SPEC P06. The native BF16/schema-2
-candidate is being prepared and is not runtime-qualified.
+candidate now has [bounded completion evidence](reviews/bf16-component-completion-20261221.json)
+for one trainer host and a separate policy host, plus a passing
+[two-trainer-host collective preflight](../qualification/prime_rl/lumi/bf16-component-collective-20261221.json).
+Full-model training across both trainer hosts, component checkpoint/export
+correctness and final-checkpoint numerical parity remain separate open checks.
 Native preparation already rejects rewritten authored fields; the remaining
 work concerns supported defaults, explicit layouts and launch/completion
 capabilities, not silently accepting conflicting authored DP settings.
 Source references and required qualification are retained in the
 [multi-node capability inventory](reviews/prime-multinode-capabilities-20261220.json).
+
+RL-18: the executed Prime-RL source substitutes the A100 peak in MFU on MI250X,
+giving the normalized percentage the wrong hardware denominator. The
+[source and related-fix inventory](reviews/prime-rl-mi250x-mfu-20261221.json)
+confirms that the defect remains upstream. The MI300X/MI325X change is already
+included; the newer Rubin proposal is an analogue, not a MI250X repair.
+Prime-RL should own a cited peak lookup with explicit logical-device/GCD
+accounting and a regression; an unknown peak should leave MFU unavailable.
+Raw timers and tokens/s do not use this lookup, but comparisons must preserve
+their timed operations and token counts. No peak value or speedup is claimed.
 
 ## Environment qualification
 
