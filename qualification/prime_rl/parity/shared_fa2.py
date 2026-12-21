@@ -2,7 +2,7 @@
 
 import re
 
-from qualification.prime_rl.parity import check
+from qualification.prime_rl.parity import blas_controls, check
 
 EVENTS = {
     "shared_fa2_worker_state_start", "shared_fa2_worker_state_end",
@@ -42,8 +42,12 @@ def provider(payload, selected):
                    "Shared FA2 actual dispatch source differs from the pinned interface")
 
 
-def state(value, load, selected):
-    check.fields(value, ("enabled", "receipt", "calls"), "shared FA2 worker state")
+def state(value, load, selected, plan=None):
+    controlled = plan is not None and blas_controls.requested(plan) is not None
+    keys = ("enabled", "receipt", "calls", "blas_preference", "linear_controls") if controlled else ("enabled", "receipt", "calls")
+    check.fields(value, keys, "shared FA2 worker state")
+    if controlled:
+        blas_controls.sampler(value, load, selected)
     receipt = value["receipt"]
     check.need(value["enabled"] is True and receipt["kind"] == "prime_rl_shared_fa2_diagnostic"
                and receipt["load_state_sha256"] == check.digest(load)
@@ -112,7 +116,7 @@ def validate(rows, role, plan):
             check.need(payload["forward_start_receipt"] == start["receipt"] and len(payload["workers"]) == 1,
                        "Shared FA2 observation belongs to another forward/worker")
             value = payload["workers"][0]
-            observed.append(state(value, loads[0], selected))
+            observed.append(state(value, loads[0], selected, plan))
         (before_receipt, before), (after_receipt, after) = observed
         check.need(before_receipt == after_receipt, "Shared FA2 receipt changed inside the request")
         check.need((previous == (before_receipt, before)) if previous is not None

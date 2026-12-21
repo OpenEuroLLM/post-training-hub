@@ -4,7 +4,7 @@ import copy
 import json
 from pathlib import Path
 
-from qualification.prime_rl.parity import check
+from qualification.prime_rl.parity import blas_controls, check
 from qualification.prime_rl.parity import shared_fa2
 
 
@@ -51,6 +51,12 @@ def validate_order(rows, role, plan):
             forward = row
         elif event in ("worker_state_start", "worker_state_end"):
             check.need(role == "sampler" and state == "forward", "Worker-state observation outside native decode")
+        elif event in blas_controls.EVENTS:
+            blas_controls.event(row, role, state, plan)
+        elif event == "cohort_loss_normalization":
+            check.need(plan.get("cohort", {}).get("policy") == "rank_replicated_cases_v1"
+                       and role == "trainer" and state == "ready",
+                       "Unplanned or misplaced replicated loss normalization")
         elif event in shared_fa2.EVENTS:
             check.need(diagnostic is not None, "Unplanned shared FA2 diagnostic event")
             expected = ("trainer", "ready") if event == "shared_fa2_trainer_provider" else ("sampler", "forward")
@@ -100,6 +106,8 @@ def validate_order(rows, role, plan):
                "Unfinished native capture operation")
     if diagnostic is not None:
         shared_fa2.validate(rows, role, plan)
+    if role == "trainer":
+        blas_controls.trainer(rows, plan)
 
 
 def one(rows, event):
@@ -237,44 +245,67 @@ def worker_continuity(before, after):
         "Reload must update the same workers with consecutive load generations")
 
 
+def phase_inputs(plan, root, phase):
+    """Convert complete phase journals; caller validates their population contract."""
+    spec = plan["phases"][phase]
+    checkpoint = check.digest(plan["checkpoints"][spec["checkpoint"]]["files"])
+    srows = read_journal(root / f"{phase}.sampler.sampler-0.jsonl", plan, phase, "sampler", "sampler-0")
+    sr = sampler_records(srows, spec, checkpoint, plan)
+    sa = acknowledgment(srows, "sampler", "sampler-0", checkpoint, spec["policy_version"], plan)
+    tr, ta = [], []
+    for rank in plan["trainer_ranks"]:
+        engine = f"trainer-{rank}"
+        rows = read_journal(root / f"{phase}.trainer.{engine}.jsonl", plan, phase, "trainer", engine)
+        tr.extend(trainer_records(rows, engine, sr, checkpoint, spec["policy_version"], plan))
+        ta.append(acknowledgment(rows, "trainer", engine, checkpoint, spec["policy_version"], plan))
+    identity = {"checkpoint": checkpoint, "policy_version": spec["policy_version"], "tokenizer": plan["tokenizer"],
+                "chat_template": plan["chat_template"], "inputs": check.input_digest(sr)}
+    captures = {}
+    for role, records, acks in (("trainer", tr, ta), ("sampler", sr, [sa])):
+        captures[role] = {"schema_version": 1, "kind": "prime_rl_parity_capture", "role": role, "mode": spec["mode"],
+                          "simulation": plan["simulation"], "alignment": check.ALIGNMENT, "identity": identity,
+                          "runtime": copy.deepcopy(plan["runtime"][role]), "load_acknowledgments": acks, "records": records}
+    cases = []
+    for probe in spec["probes"]:
+        if spec["mode"] == "fixed_score":
+            loss, comparison = probe["loss_mask"], probe["comparison_mask"]
+        else:
+            check.need(probe["mask_policy"] == "generated_suffix", "Unsupported independent rollout mask policy")
+            record = next(r for r in sr if r["case_id"] == probe["case_id"])
+            loss = comparison = [False] * len(probe["prompt_token_ids"]) + [True] * (len(record["token_ids"]) - len(probe["prompt_token_ids"]))
+        cases.append({"case_id": probe["case_id"], "loss_mask": loss, "comparison_mask": comparison})
+    probes = {"schema_version": 1, "kind": "prime_rl_parity_probes", "cases": cases}
+    return captures, probes, srows
+
+
+def sampler_continuity(plan, sampler_journals):
+    check.need(len({(h["host"], h["pid"]) for h in (rows[0]["payload"] for rows in sampler_journals)}) == 1, "Reload must be exercised in the same sampler process")
+    for before, after in zip(sampler_journals, sampler_journals[1:]):
+        worker_continuity(before, after)
+        if shared_fa2.options(plan) is not None:
+            shared_fa2.continuity(before, after)
+        check.need(before[-1]["event"] == "phase_closed"
+                   and before[-1]["payload"] == {"next_phase": after[0]["payload"]["phase"], "receipt": before[-2]["receipt"]}
+                   and after[0]["payload"]["prior_phase"] == {"phase": before[0]["payload"]["phase"], "receipt": before[-2]["receipt"]},
+                   "Broken native sampler phase chain")
+
+
 def assemble(plan, root):
+    check.need("cohort" not in plan and "deployment" not in plan
+               and all(runtime["effective_config"]["distributed_layout"].get("nodes", 1) == 1
+                       for runtime in plan["runtime"].values()),
+               "Multi-node/cohort capture requires the authenticated replicated collector")
     check.need(plan["schema_version"] == 1 and plan["kind"] == "prime_rl_parity_plan" and type(plan["simulation"]) is bool, "Unsupported native capture plan")
     check.need(set(plan["phases"]) == {"fixed", "reloaded", "rollout"}, "Require fixed, reloaded and rollout phases")
-    artifacts, sampler_headers, sampler_journals = {}, [], []
+    artifacts, sampler_journals = {}, []
     bundle = {"schema_version": 1, "kind": "prime_rl_environment_parity", "profile": plan["profile"],
               "pairs": {}, "reload": {"before": "fixed", "after": "reloaded"}}
     for phase in ("fixed", "reloaded", "rollout"):
         spec = plan["phases"][phase]
-        checkpoint = check.digest(plan["checkpoints"][spec["checkpoint"]]["files"])
-        srows = read_journal(root / f"{phase}.sampler.sampler-0.jsonl", plan, phase, "sampler", "sampler-0")
-        sampler_headers.append(srows[0]["payload"])
+        captures, probes, srows = phase_inputs(plan, root, phase)
         sampler_journals.append(srows)
-        sr = sampler_records(srows, spec, checkpoint, plan)
-        sa = acknowledgment(srows, "sampler", "sampler-0", checkpoint, spec["policy_version"], plan)
-        tr, ta = [], []
-        for rank in plan["trainer_ranks"]:
-            engine = f"trainer-{rank}"
-            rows = read_journal(root / f"{phase}.trainer.{engine}.jsonl", plan, phase, "trainer", engine)
-            tr.extend(trainer_records(rows, engine, sr, checkpoint, spec["policy_version"], plan))
-            ta.append(acknowledgment(rows, "trainer", engine, checkpoint, spec["policy_version"], plan))
-        identity = {"checkpoint": checkpoint, "policy_version": spec["policy_version"], "tokenizer": plan["tokenizer"],
-                    "chat_template": plan["chat_template"], "inputs": check.input_digest(sr)}
-        captures = {}
-        for role, records, acks in (("trainer", tr, ta), ("sampler", sr, [sa])):
-            captures[role] = {"schema_version": 1, "kind": "prime_rl_parity_capture", "role": role, "mode": spec["mode"],
-                              "simulation": plan["simulation"], "alignment": check.ALIGNMENT, "identity": identity,
-                              "runtime": copy.deepcopy(plan["runtime"][role]), "load_acknowledgments": acks, "records": records}
-            check.validate(captures[role], role)
-        cases = []
-        for probe in spec["probes"]:
-            if spec["mode"] == "fixed_score":
-                loss, comparison = probe["loss_mask"], probe["comparison_mask"]
-            else:
-                check.need(probe["mask_policy"] == "generated_suffix", "Unsupported independent rollout mask policy")
-                record = next(r for r in sr if r["case_id"] == probe["case_id"])
-                loss = comparison = [False] * len(probe["prompt_token_ids"]) + [True] * (len(record["token_ids"]) - len(probe["prompt_token_ids"]))
-            cases.append({"case_id": probe["case_id"], "loss_mask": loss, "comparison_mask": comparison})
-        probes = {"schema_version": 1, "kind": "prime_rl_parity_probes", "cases": cases}
+        for role, capture in captures.items():
+            check.validate(capture, role)
         limits = spec["tolerance"]
         check.need(limits["review_reference"].strip(), "A reviewed tolerance profile reference is required")
         tolerance = {"schema_version": 1, "kind": "prime_rl_parity_tolerance", "scope": check.scope_of(captures["trainer"], captures["sampler"], probes),
@@ -286,15 +317,7 @@ def assemble(plan, root):
             filename = f"{phase}-{name}.json"
             bundle["pairs"][phase][name] = filename
             artifacts[filename] = value
-    check.need(len({(h["host"], h["pid"]) for h in sampler_headers}) == 1, "Reload must be exercised in the same sampler process")
-    for before, after in zip(sampler_journals, sampler_journals[1:]):
-        worker_continuity(before, after)
-        if shared_fa2.options(plan) is not None:
-            shared_fa2.continuity(before, after)
-        check.need(before[-1]["event"] == "phase_closed"
-                   and before[-1]["payload"] == {"next_phase": after[0]["payload"]["phase"], "receipt": before[-2]["receipt"]}
-                   and after[0]["payload"]["prior_phase"] == {"phase": before[0]["payload"]["phase"], "receipt": before[-2]["receipt"]},
-                   "Broken native sampler phase chain")
+    sampler_continuity(plan, sampler_journals)
     artifacts["bundle.json"] = bundle
     return artifacts
 

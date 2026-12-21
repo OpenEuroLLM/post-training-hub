@@ -88,6 +88,15 @@ remain preserved; later corrections do not relabel their original grades.
 | E07 — evidence-backed decisions | `test_core.py::test_decisions_require_relevant_eligible_nonlaundered_evidence`, `test_recommendation_cas_history_actions_and_scope_isolation`; full CLI story exercises promote and retain with expected previous pointer. |
 | E08 — use existing evaluation ownership | [`UPSTREAM_AUDIT.md`](UPSTREAM_AUDIT.md) audits oellm-eval interfaces and retention gaps. `test_evaluation.py::test_adapter_missing_bindings_and_real_boundary` exercises the strict command bridge; missing upstream hooks are not qualified by the shim. |
 
+T08 replicated multi-node collection adds `test_replicated.py`,
+`test_replicated_receipts.py` and `test_blas_controls.py`: exact four-case/eight-rank
+assignment, independent replica failure, unchanged checker bytes and limits,
+full-runtime capture-view labels, no legacy collector bypass, trusted collection
+and source authentication before native import, complete 27-journal gate joins,
+and native BLAS/provider validator ports. Synthetic fixtures remain visibly
+simulated. Native worker/lifecycle/normalization semantics belong to the native
+multi-node receipt suite; these Hub tests do not qualify site execution.
+
 ## Human and agent acceptance
 
 `test_cli.py::test_cli_full_edit_freeze_run_compare_repair_decide_story` exercises the public JSON CLI through initialization, plan/diff/validation, stale-lock rejection, freeze, both sites, comparison, remaining data, merge, numeric/extraction repair, decisions, recursive verification and retry. `test_human_story_stays_readable_through_failures_and_recovery` checks that the equivalent human workflow exposes the next step, quantities, simulation, unknown remainders and unresolved work in concise output.

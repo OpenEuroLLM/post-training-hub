@@ -60,6 +60,12 @@ The native CPU [loss sensitivity tool](../../../docs/reviews/native-loss-coeffic
 
 ## Tests
 
+The explicit native `rank_replicated_cases_v1` collector is documented in
+[replicated multi-node collection](REPLICATED_CAPTURE.md). It preserves four
+unique requests across eight trainer ranks and checks each four-rank numerical
+view independently. This additional collector does not establish runtime or
+release qualification.
+
 The checker uses only the Python standard library and runs without GPUs:
 
 ```bash
