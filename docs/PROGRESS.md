@@ -83,8 +83,13 @@ this snapshot is not a live scheduler observation.
   one MI325X node. Raw journals reproduce all 28 rank/update completions, four
   final checkpoint/export pairs, 310 completed requests and 224 token samples.
   The 306-file collection and exact executed source inventories authenticate.
-  Shutdown warnings remain recorded. Full tensor/export audit, evaluation and
-  final-checkpoint parity are separate from this completion result.
+  Shutdown warnings remain recorded. The subsequent [postrun review](reviews/tensorwave-bf16-postrun-20261221.json)
+  accepts all 399 model tensors, 798 optimizer moments and 399 update counters,
+  exact BF16 export correspondence, and four 16-item resident evaluation subsets.
+  Independent metadata checks reproduce 5,187 saved tensor chunks; all 227
+  collected files and both completed worker steps join to the selected run.
+  These results establish saved-state, export and bounded evaluation behavior.
+  Final-checkpoint trainer/sampler parity remains separate and unaccepted.
 
 - **Megatron provider compatibility (21 December):** the [forward baseline](../qualification/megatron/lumi-provider-abi-failure-20261221.json)
   failed before model computation because the selected corrected FlashAttention

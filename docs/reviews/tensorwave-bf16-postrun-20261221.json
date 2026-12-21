@@ -1,0 +1,116 @@
+{
+  "artifacts": {
+    "checkpoint_content_sha256": "4e1b5b63378efc176e87f6a244180fefae8a4f4ff7a61ae3dabbdcb2fe509c8b",
+    "export_content_sha256": "52a11f1183324cf415ab3a8c3e98cfcc42b06375d2692f7926dee2907cc5bf19",
+    "parent_content_sha256": "031480e898cd2639e5081f81dc592d03f1cf77c9ac60fd89eb75a24e9730b530"
+  },
+  "checks": {
+    "execution_closure": {
+      "accepted": true,
+      "audit_exit": 0,
+      "evaluation_exit": 0,
+      "owned_observer_and_public_processes_stopped": true,
+      "public_exit": 0,
+      "source_and_runtime_receipts_joined": true
+    },
+    "hf_export": {
+      "accepted": true,
+      "comparison": "Exact contiguous bytes after declared native BF16 cast; full tensor shapes/shards/identities joined to final DCP.",
+      "dtype": "bfloat16",
+      "model_tensors": 399
+    },
+    "resident_evaluation": {
+      "accepted": true,
+      "dtype": "bfloat16",
+      "evaluator_commit": "cdcee0b5105d56117b7bf98c5591bc32a5e63ebe",
+      "fixed_development_items": 64,
+      "infra_loss_rate": 0,
+      "max_length": 8192,
+      "model_identity": "sha256:61a75b4dc24dd2e8edc0d466f2c4e3277ed19202e16b79c0507112734707f258",
+      "population_id": "sha256:8fef729ab65001cbb99b005460866da6a76f523a0a8ea0327d20a01c8d7dc9be",
+      "protocol": "hf-resident-v1",
+      "protocol_id": "sha256:277c8a896fa5d9c7d17af1d7dcededf4f5cd9fa44b8b17e6a1c73e2b2b70fe29",
+      "resident_phases": 8,
+      "resident_tensor_comparisons": 3192,
+      "tasks": [
+        {
+          "benchmark": "belebele-en",
+          "items": 16
+        },
+        {
+          "benchmark": "belebele-fi",
+          "items": 16
+        },
+        {
+          "benchmark": "global-mmlu-lite-en",
+          "items": 16
+        },
+        {
+          "benchmark": "global-mmlu-lite-de",
+          "items": 16
+        }
+      ],
+      "weights_match_before_after": true
+    },
+    "saved_state": {
+      "accepted": true,
+      "counter_value": 7,
+      "independent_inert_metadata_check": true,
+      "model_elements": 9093567488,
+      "model_tensors": 399,
+      "moment_elements": 18187134976,
+      "moment_tensors": 798,
+      "nonfinite_elements": 0,
+      "optimizer_counters": 399,
+      "saved_tensor_chunks": 5187,
+      "storage_ranges": 5211
+    }
+  },
+  "date": "2026-12-21",
+  "descendant_reuse_allowed": false,
+  "evidence": {
+    "archive": {
+      "archive_sha256": "63602eb7b630242c4ed66d3cf9a089f35c5278ebc58d73c3323f9c7b43797a1a",
+      "manifest_sha256": "f3f3246703621f1f11c685c62f65a48af64677cde1527a61b9d765d83559d017",
+      "manifested_bytes": 56325915,
+      "manifested_files": 227,
+      "regular_members": 228
+    },
+    "independent_review": {
+      "bytes": 9981,
+      "sha256": "c37293c870945681b8f6c0bd51fdd5d3a88fb52e8f0bd9defc2bd46ed030694f"
+    },
+    "native_audit": {
+      "bytes": 153923,
+      "sha256": "b69a2962d77d211d01cd182ddac4ea4b1fbe943211e3f2813a26c314b2be91ef"
+    },
+    "native_postrun_result": {
+      "bytes": 17086,
+      "sha256": "da1836ab2021807b4f93744a8c4ddd5be5c54d004cb4ee44d381d90d267b4689"
+    },
+    "tensor_record_stream_sha256": "bd4446280e25f15d40d3879b2856e4c4675e786e09b33c58a9aada8852dc8de1"
+  },
+  "final_checkpoint_trainer_sampler_parity_accepted": false,
+  "kind": "ordinary_bf16_postrun_evidence",
+  "limits": [
+    "Independent local replay checks retained records and inert metadata; model payload arithmetic was executed by authenticated native site producers.",
+    "Saved-state/export correctness and evaluator resident-weight identity are separate checks from BF16 trainer/sampler numerical agreement.",
+    "The bounded evaluation validates this execution and evidence path; it does not establish general model quality, cross-site numerical equivalence, or performance.",
+    "Original observer admission failure and corrected attempt remain preserved; no failed evidence was overwritten."
+  ],
+  "physical_device_identity_verified": false,
+  "qualification": false,
+  "release_eligible": false,
+  "schema_version": 1,
+  "site": "tensorwave",
+  "status": "accepted_scoped_tensor_export_and_resident_evaluation_records",
+  "training": {
+    "compute_dtype": "bfloat16",
+    "hub_commit": "724f26779d90abef7635c9d727c89900b25027a9",
+    "native_commit": "e53f624e1e73a75088caaa29812d31212245d22b",
+    "optimization_dtype": "float32",
+    "optimizer_updates": 7,
+    "reduction_dtype": "float32",
+    "trainer_ranks": 4
+  }
+}
