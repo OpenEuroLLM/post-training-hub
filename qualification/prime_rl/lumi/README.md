@@ -6,12 +6,11 @@ Bounded native BF16 Prime-RL runs have completed on LUMI (MI250X) across single-
 
 - **Single-node ordinary BF16 (4 trainer ranks, 7 updates):** Completion ([completion ledger](../../../docs/reviews/ordinary-bf16-completion-20261221.json)), tensor/export audit with a bounded 4-task 64-item evaluation ([postrun ledger](../../../docs/reviews/ordinary-bf16-postrun-20261221.json)), and final-checkpoint fixed/reload/rollout parity ([parity ledger](bf16-final-checkpoint-parity-20261221.json)) passed independent review.
 - **Two-host component layout (1 trainer host, 1 policy host, 7 updates):** Completion ([completion ledger](../../../docs/reviews/bf16-component-completion-20261221.json)), tensor/export audit, and four small development evaluations ([postrun ledger](../../../docs/reviews/bf16-component-postrun-20261221.json)) passed; final-checkpoint parity remains open.
-- **Three-node layout (8 trainer ranks across 2 trainer hosts, 1 policy host, 7 updates):** Training completion and reload, sample, checkpoint, and export receipt joins passed independent review ([completion ledger](../../../docs/reviews/bf16-three-node-completion-20261221.json)).
+- **Three-node layout (8 trainer ranks across 2 trainer hosts, 1 policy host, 7 updates):** Training completion and reload/sample receipts ([completion ledger](../../../docs/reviews/bf16-three-node-completion-20261221.json)), tensor/optimizer audit, exact BF16 export correspondence, and four 16-item development evaluations ([postrun ledger](../../../docs/reviews/bf16-three-node-postrun-20261221.json)) passed independent review. All 399 model tensors match the export after the declared BF16 cast; the evaluator’s before/after resident weights also match.
 
-## Pending
+## Scope of these results
 
-- **Three-node postrun and parity:** Postrun audit, evaluation, and final-checkpoint parity for the three-node checkpoint are **not yet accepted** in this record. Track current outcomes in [`docs/PROGRESS.md`](../../../docs/PROGRESS.md).
-- **Broader qualification:** Full Taskboard evaluation coverage, 64K RL, performance benchmarking, and release eligibility remain open. LUMI MI250X evidence does not transfer to TensorWave MI325X.
+The two-host and three-node postrun records do not establish final-checkpoint fixed/reload/rollout parity. Resident-weight verification proves weight correspondence; numerical equivalence, config/tokenizer semantics and physical device identity remain unverified by these postruns. The small development screens do not establish model quality, full evaluation coverage, 64K RL or scaling performance. LUMI MI250X evidence does not transfer to TensorWave MI325X.
 
 ## Runtime and operating notes
 
@@ -21,4 +20,5 @@ The [frozen runtime](runtime-frozen-20261218.json) and [reward runtime](reward-r
 
 - **CLI and postrun verification:** [Running native Prime-RL](../../../docs/PRIME_RL_POSTRUN.md)
 - **Parity checks:** [Native parity runner](../parity/NATIVE_CAPTURE.md)
-- **Live status:** [`docs/PROGRESS.md`](../../../docs/PROGRESS.md)
+- **Completed evidence:** [`docs/PROGRESS.md`](../../../docs/PROGRESS.md)
+- **Research and live status:** [GitHub issues](https://github.com/OpenEuroLLM/post-training-hub/issues)

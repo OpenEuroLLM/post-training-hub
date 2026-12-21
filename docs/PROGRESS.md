@@ -78,6 +78,17 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Three-node BF16 postrun (21 December):** the [independent review](reviews/bf16-three-node-postrun-20261221.json)
+  accepts the tensor/optimizer audit and bounded resident evaluation of the
+  seven-update, eight-rank checkpoint. All 399 model tensors, 798 moments and
+  399 update counters agree; actual metadata verifies 9,975 saved tensor chunks.
+  Model weights match the BF16 export exactly after the declared cast. Four
+  16-item development evaluations rescore independently, and all eight before/after
+  resident observations match the 399 export tensors. Source, process, terminal
+  and complete evidence-inventory joins pass. This dated result does not establish
+  final-checkpoint parity, physical device identity, learning quality or broader
+  runtime qualification. Release and descendant reuse remain prohibited.
+
 - **Native SFT preparation:** the [parsed-scale and small-source adoption](reviews/native-sft-parsed-scale-20261221.json)
   exposes the existing optional `softmax_scale` argument and removes the wrapper's
   eight-conversation minimum. All eight reconstructed worker/vendor files match
@@ -126,8 +137,9 @@ this snapshot is not a live scheduler observation.
   completed seven updates on eight trainer ranks across two hosts, with policy
   and inference on a third. Independent review reconciles 56 rank/update
   receipts, eight final checkpoint/export pairs, 305 completed requests, six
-  reloads and 224 samples. Tensor/export auditing, evaluation and final parity
-  for this new checkpoint remain pending. The two-role run's [postrun audit and evaluation](reviews/bf16-component-postrun-20261221.json)
+  reloads and 224 samples. Its separately reviewed [postrun](reviews/bf16-three-node-postrun-20261221.json)
+  adds accepted tensor/export and bounded resident-evaluation evidence; final-checkpoint
+  parity is outside that record. The two-role run's [postrun audit and evaluation](reviews/bf16-component-postrun-20261221.json)
   now pass independent review: all 399 model tensors, 798 optimizer moments and
   399 counters are covered; HF weights match the BF16 export policy. Four
   16-item development evaluations rescore independently, and eight before/after

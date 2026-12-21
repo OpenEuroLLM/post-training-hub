@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "kind": "independent_three_node_bf16_postrun_review",
+  "date": "2026-12-21",
+  "status": "accepted_scoped_actual_postrun_evidence",
+  "result": "Independent review accepts the checkpoint/optimizer audit, BF16 export correspondence and bounded resident evaluation of the three-node seven-update checkpoint. Final-checkpoint parity, learning quality and release qualification are not established.",
+  "training_completion": "bf16-three-node-completion-20261221.json",
+  "component_training_commit": "8c51050679166356e6cc607cc7d640669d875310",
+  "hub_commit": "a10f010ab128ca4aed9ebd740a07ffdbd0049f7e",
+  "training_scope": {
+    "trainer_ranks": 8,
+    "trainer_hosts": 2,
+    "policy_hosts": 1,
+    "updates": 7,
+    "context_tokens": 2048,
+    "compute_dtype": "bfloat16",
+    "optimizer_dtype": "float32"
+  },
+  "accepted": {
+    "tensor_counter_export_records": true,
+    "evaluation_item_resident_records": true,
+    "process_source_terminal_joins": true
+  },
+  "blocking_findings": [],
+  "tensor_audit": {
+    "model_tensors": 399,
+    "model_elements": 9093567488,
+    "optimizer_moments": 798,
+    "moment_elements": 18187134976,
+    "optimizer_counters": 399,
+    "all_counters_equal": 7,
+    "saved_tensor_chunks": 9975,
+    "chunk_count_basis": "Actual inert DCP metadata and complete tensor records.",
+    "model_and_moment_nonfinite_elements": 0,
+    "model_and_moment_dtype": "float32",
+    "export_dtype": "bfloat16",
+    "export_correspondence": "All 399 model tensors match exactly after the declared native BF16 cast."
+  },
+  "evaluation": {
+    "scope": "Four development subsets, 16 items each; no model-quality comparison or unbiased benchmark estimate.",
+    "dtype": "bfloat16",
+    "max_length": 8192,
+    "items": 64,
+    "correct_by_task": {
+      "belebele-en": 15,
+      "belebele-fi": 14,
+      "global-mmlu-lite-en": 10,
+      "global-mmlu-lite-de": 9
+    },
+    "likelihood_requests": 256,
+    "resident_phases": 8,
+    "tensors_per_resident_phase": 399,
+    "resident_tensor_comparisons": 3192,
+    "infra_loss_rate": 0,
+    "runtime_model_verified": true,
+    "runtime_model_scope": "Checkpoint-backed resident weights before and after each task, joined to native scoring.",
+    "prompts_and_fewshot_source_joins_verified": true
+  },
+  "provenance": {
+    "stages_completed": 2,
+    "stage_exit_codes": [
+      0,
+      0
+    ],
+    "operator_stopped": true,
+    "numeric_steps_stopped": true,
+    "hub_adapter_sources_verified": 87,
+    "training_controls_verified": 34,
+    "evaluation_files_verified": 59,
+    "evaluation_source_files_verified": 11,
+    "runtime_provenance_verified": true,
+    "device_identity_verified": false,
+    "native_source_identity_basis": "The accepted collection selection binds the native commit; the copied completion has null Git metadata and is joined by its source content identity."
+  },
+  "retained_evidence": {
+    "independent_review": {
+      "bytes": 10909,
+      "sha256": "85ef05b7cde51cfdd43ad71713596abc5b65d3a5e2a567edf19f1fd51c688c3e"
+    },
+    "independent_manifest": {
+      "bytes": 5766,
+      "sha256": "84452ea8d1b2dc7cdf607f0c91218c8a85df87b5583d713bf2f3abf9a094c618"
+    },
+    "archive": {
+      "bytes": 13927679,
+      "sha256": "3fa2f7688521a219c51c40712737455c441341803f44d6f066e8774a5739b60f"
+    },
+    "collection_manifest": {
+      "sha256": "c9fd398219f8bc8ca1425e0074516757033460a2fec0a602954692ddf2fe5be6",
+      "bytes": 51329
+    },
+    "actual_binding": {
+      "sha256": "f24f5c97761846122cccda1bdb2199dbc3b445e4e0c6ff1e3d75b60bfca7cf1d",
+      "bytes": 1076
+    },
+    "reports": {
+      "COLLECTION_AUTHENTICATION.json": {
+        "sha256": "b6e13184b090db6df96ec2a163bc73d6d71eaaf46990fc04bbf59d681df6a173",
+        "bytes": 670
+      },
+      "TENSOR_RECORDS.json": {
+        "sha256": "663ebde1bda2ea0e75e1949cc10d3901f3beff72e727a089c3328c0c2770c438",
+        "bytes": 2059
+      },
+      "EVALUATION_RECORDS.json": {
+        "sha256": "ae66386d6e7f7716f892cfea3ed3c3fef768a9f0006914a5c50f129a12cddaa7",
+        "bytes": 7286
+      },
+      "PROCESS_SOURCE_JOINS.json": {
+        "sha256": "4caab2e8b0398e6a293d70e57ea016733b70307585334785b1010144ac68f211",
+        "bytes": 2072
+      },
+      "FINAL_JOINS.json": {
+        "sha256": "82e4dd65b66bd7382dc119593ce8bf2bde7c3c47431bf50f9be6bd42fdc2753e",
+        "bytes": 5126
+      }
+    },
+    "manifested_files": 272,
+    "regular_archive_members": 273,
+    "manifested_bytes": 68332702,
+    "omission_counts": {
+      "unhashed_runtime_scratch_retention": 6,
+      "executed_profile_declared_identity": 327,
+      "executed_profile_declared_source_inventory": 11,
+      "completion_declared_inventory": 3
+    }
+  },
+  "retained_warnings": [
+    "The four native evaluation logs retain a torchao invalid-escape SyntaxWarning; all native processes and both stages completed successfully."
+  ],
+  "simulation": false,
+  "qualification": "unassessed",
+  "final_checkpoint_parity": "not assessed by this postrun",
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "limits": [
+    "Weights and tensor payloads remain on site. Local readers authenticate retained records, inert metadata and source/terminal joins without executing model or provider payloads.",
+    "Resident-weight correspondence does not establish numerical equivalence, config/tokenizer semantics, physical device identity or runtime qualification.",
+    "This seven-update BF16/2048 experiment and 64-item development screen do not establish learning quality, 64K RL, full evaluation coverage or scaling performance.",
+    "Release and descendant reuse remain prohibited."
+  ]
+}
