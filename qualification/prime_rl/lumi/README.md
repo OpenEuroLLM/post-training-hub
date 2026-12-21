@@ -1,52 +1,24 @@
 # Prime-RL on LUMI
 
-The LUMI runtime now has an owned, read-only dependency snapshot. **All 13 checked
-native modules import successfully from the frozen runtime**, including the
-trainer, orchestrator, inference server, token scoring and filesystem weight
-reload. The check verifies 366 package records and all 2,271 source entries
-against pinned Git revisions. GPU agreement for this exact snapshot is the next
-gate. See the [frozen runtime receipt](runtime-frozen-20261218.json); the
-[earlier retained-environment receipt](runtime-20261218.json) remains separate.
+Bounded native BF16 Prime-RL runs have completed on LUMI (MI250X) across single-node, two-host, and three-node layouts. These diagnostic outputs remain ineligible for release or descendant training. Model quality, 64K RL, and broader performance qualification remain open.
 
-The candidate uses Torch 2.11, Transformers 5.6.2 and Triton 3.6, matching the
-pinned Prelude requirements. Its vLLM 0.26 and FlashAttention 2.8.3 builds come
-from LUMI's retained MI250X environment. They differ from the TensorWave wheels;
-matching Python package versions alone does not establish kernel or numerical
-equivalence. The dated container and its SHA-256 are recorded in the report.
+## Accepted results
 
-The [reward prerequisites](reward-runtime-20261218.json) also pass CPU checks:
-pinned English/Finnish Punkt resources satisfy native IFEval startup, and the
-real fastText model applies the configured 0.25 language penalty. The retained
-environment needed its missing fastText binding added separately. These checks
-verify resource availability and reward execution, not detector quality or RL.
+- **Single-node ordinary BF16 (4 trainer ranks, 7 updates):** Completion ([completion ledger](../../../docs/reviews/ordinary-bf16-completion-20261221.json)), tensor/export audit with a bounded 4-task 64-item evaluation ([postrun ledger](../../../docs/reviews/ordinary-bf16-postrun-20261221.json)), and final-checkpoint fixed/reload/rollout parity ([parity ledger](bf16-final-checkpoint-parity-20261221.json)) passed independent review.
+- **Two-host component layout (1 trainer host, 1 policy host, 7 updates):** Completion ([completion ledger](../../../docs/reviews/bf16-component-completion-20261221.json)), tensor/export audit, and four small development evaluations ([postrun ledger](../../../docs/reviews/bf16-component-postrun-20261221.json)) passed; final-checkpoint parity remains open.
+- **Three-node layout (8 trainer ranks across 2 trainer hosts, 1 policy host, 7 updates):** Training completion and reload, sample, checkpoint, and export receipt joins passed independent review ([completion ledger](../../../docs/reviews/bf16-three-node-completion-20261221.json)).
 
-Two earlier runs provide useful context:
+## Pending
 
-- LUMI job **22139272** reached step 500 with OLMo3-7B at 4K, using four trainer
-  devices, three sampler devices and one judge device. Its final IFBench result
-  reported 7% errors and mixed policy versions. This is runtime precedent, not a
-  clean evaluation result or a Prelude 9B capacity test. The current retained
-  environment and checkout are observations made today; they do not prove every
-  byte used by that historical job.
-- Job **23205166** completed the two-device reverse-text smoke test documented
-  by the [native LUMI guide](https://github.com/LumiOpen/prime-rl/blob/f4de9b595c70d7e9cb84e5779a96cb779afed0dd/LUMI.md).
-  That setup uses Torch 2.13 and vLLM 0.32 with a different Prime revision. It is
-  a separate successful setup, not the runtime selected for Prelude here.
+- **Three-node postrun and parity:** Postrun audit, evaluation, and final-checkpoint parity for the three-node checkpoint are **not yet accepted** in this record. Track current outcomes in [`docs/PROGRESS.md`](../../../docs/PROGRESS.md).
+- **Broader qualification:** Full Taskboard evaluation coverage, 64K RL, performance benchmarking, and release eligibility remain open. LUMI MI250X evidence does not transfer to TensorWave MI325X.
 
-Use the
-[native parity runner](../parity/NATIVE_CAPTURE.md) to check the same checkpoint
-and tokens before and after an optimizer update. Preserve the allocation's
-device visibility, bind LUMI's resolved `/pfs` paths, and put MIOpen/comgr caches
-on node-local storage. Use the identified runtime rather than a mutable
-`latest` image alias.
+## Runtime and operating notes
 
-The source check caught a packaging defect before qualification: an earlier
-derived tar archive kept old paths in its extended headers. The replacement
-comes directly from Git archives and checks every tracked file and symlink.
-Failed packages and probes remain in private attempt evidence.
+The [frozen runtime](runtime-frozen-20261218.json) and [reward runtime](reward-runtime-20261218.json) receipts describe earlier import and resource checks; each run's ledger records its own runtime and provider pins. When launching, use the pinned container image rather than a mutable `latest` tag, preserve allocation device visibility, bind resolved `/pfs` paths, and keep MIOpen and comgr caches on node-local storage.
 
-An end-to-end pass additionally needs real, reviewed data preparation; SFT with
-periodic and final inference exports; identified evaluation inputs and scores;
-native RL rollout, reward, update and export; and reevaluation of that export.
-All Taskboard evaluation slots remain a separate coverage requirement. A
-successful short chain does not establish release quality or the full schedule.
+## Where to go next
+
+- **CLI and postrun verification:** [Running native Prime-RL](../../../docs/PRIME_RL_POSTRUN.md)
+- **Parity checks:** [Native parity runner](../parity/NATIVE_CAPTURE.md)
+- **Live status:** [`docs/PROGRESS.md`](../../../docs/PROGRESS.md)

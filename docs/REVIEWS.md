@@ -215,3 +215,9 @@ GPU qualification remains open.
   symptom and confirmed the shared Hub adapter avoids it. The correction
   preserves placement and numerical controls; fresh submission is not numerical
   qualification.
+
+- 21 December: the TensorWave [full-model BF16 diagnostic](reviews/tensorwave-bf16-fullmodel-20261221.json)
+  passes independent source, runtime, terminal, numerical and retained-activation
+  review at the original limits. Actual Gemini 4 Neon high guided the concise
+  cluster READMEs; final status was refreshed from the accepted review. The main
+  quickstart stays unchanged. Ordinary training and postrun checks remain separate.

@@ -1,0 +1,33 @@
+{
+  "actual_review": {
+    "bytes": 9109,
+    "sha256": "fc4f0d7f02a6591dd673bf589ae398e0923f5aa20c33e7c94b23a9c6b150890c"
+  },
+  "date": "2026-12-21",
+  "decision": "accepted_scoped_fixed_reload_rollout_diagnostic",
+  "editorial_review": {
+    "finish_reason": "stop",
+    "model": "gemini-4-neon",
+    "receipt_sha256": "ffc1dbcbddbee2748e34da4749cf95e215140fdd1c1ab4b6685007a12cabce2b",
+    "requested_reasoning_effort": "high",
+    "scope": "Actual Neon site-page guidance preceded final diagnostic acceptance. Final accepted status and ledger were refreshed locally from the exact independent review; no second Neon review is claimed."
+  },
+  "evidence_ledger": "../../qualification/prime_rl/tensorwave/bf16-matched-three-phase-20261221.json",
+  "kind": "independent_tensorwave_bf16_fullmodel_evidence_review",
+  "limitations": [
+    "No ordinary training, gradients, export/evaluation, quality or performance qualification.",
+    "Remote model payload omissions and internal sampler teardown warnings remain explicit in the evidence ledger."
+  ],
+  "ordinary_training_completed": false,
+  "qualification": false,
+  "release_eligible": false,
+  "review_methods": "Local CPU authentication, existing collector/checker and receipt gate, unchanged raw numerical audit and retained-hidden decoding. GPU execution occurred only on TensorWave.",
+  "schema_version": 1,
+  "scientific_scope": "Four original cases with zero-learning-rate optimizer phases; this is the diagnostic prerequisite for a separate ordinary-training run.",
+  "validated": [
+    "Complete retained collection and exact bound source/runtime/provider/terminal evidence authenticated.",
+    "Unchanged numerical audit checks all 356 selected tokens across fixed, changed-checkpoint reload and rollout phases; pooled, per-case and per-engine limits pass.",
+    "All 148 retained hidden payload files decoded and joined to their metadata and raw forward contexts; no nonfinite values.",
+    "Original reader assumptions and corrected reruns remain retained; no failed evidence was replaced."
+  ]
+}

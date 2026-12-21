@@ -78,6 +78,16 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **TensorWave BF16 full-model diagnostic:** the [independent review](reviews/tensorwave-bf16-fullmodel-20261221.json)
+  accepts fixed scores, changed-checkpoint reload and rollouts at the original
+  limits on MI325X. All 356 selected tokens pass; all 148 retained activation
+  payloads authenticate and decode. Source/runtime and terminal evidence also
+  join. This four-case, zero-learning-rate diagnostic clears the numerical
+  prerequisite for separately admitted ordinary BF16 training. Real updates,
+  export/evaluation, learning quality, performance and release remain unqualified;
+  internal teardown warnings and remote model-payload omissions are retained in
+  the [ledger](../qualification/prime_rl/tensorwave/bf16-matched-three-phase-20261221.json).
+
 - **Loss sensitivity:** the native [CPU replay and independent analysis](reviews/native-loss-coefficients-20261221.json)
   preserve the real first component batch's advantages, masks and weights across
   32 sequences and 8,066 selected tokens. Native loss coefficients differ by

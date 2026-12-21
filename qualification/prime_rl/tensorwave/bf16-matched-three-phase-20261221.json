@@ -1,0 +1,140 @@
+{
+  "date": "2026-12-21",
+  "descendant_reuse_allowed": false,
+  "hidden_payload_review": {
+    "checks": "File identities, metadata, shapes/dtypes, finiteness and raw token/position/context joins.",
+    "elements": 436621356,
+    "files": 148,
+    "forward_contexts": 24,
+    "nonfinite_elements": 0,
+    "scope": "Captured input, decoder-0, decoder-1 and final-norm vectors; no new vector-equality threshold or gradient claim.",
+    "tensor_arrays": 888
+  },
+  "interventions": [
+    "Corrected compiled FA2 provider in trainer and shared serial sampler attention.",
+    "Explicit cublas preference and sampler torch-linear path with skinny GEMM disabled."
+  ],
+  "kind": "bf16_matched_attention_and_linear_three_phase_diagnostic",
+  "limits": [
+    "No ordinary real-learning-rate training completion, gradient correctness, inference export/evaluation, model quality, 64K, broad deployment, performance or release qualification.",
+    "No causal attribution to individual combined interventions or newly qualified arbitrary hidden-vector equality.",
+    "The 14 omitted model payloads retain exact remote collection hashes and were not independently decoded locally.",
+    "Optional dependency/emulation and source warnings remain in the raw logs; observed provider and original phase checks passed."
+  ],
+  "next_action": "Use the separately reviewed ordinary candidate only after fresh source/runtime/provider/assets/data/reward, resource, port, ownership and time admission; accept training and postrun evidence separately.",
+  "ordinary_training_completed": false,
+  "original_limits": {
+    "applied_to": "Pooled tokens, every case, and every trainer/sampler engine pair.",
+    "k3_scope": "Fixed/reloaded k3 is pointwise; rollout k3 is an empirical sampled-action diagnostic, not exact KL.",
+    "max_abs_log_probability_delta": 0.2,
+    "mean_abs_log_probability_delta": 0.02,
+    "mean_k3_fp64": 0.002,
+    "minimum_tokens_per_case": 16,
+    "p99_abs_log_probability_delta": 0.1,
+    "thresholds_changed": false
+  },
+  "phase_metrics": {
+    "fixed": {
+      "max_abs_delta": 2.0265579223632812e-05,
+      "mean_abs_delta": 2.264194527493888e-06,
+      "mean_pointwise_k3_fp64": 7.290822115506904e-12,
+      "p99_abs_delta": 1.3828277587890625e-05,
+      "tokens": 114
+    },
+    "reloaded": {
+      "max_abs_delta": 1.4781951904296875e-05,
+      "mean_abs_delta": 1.97377889172027e-06,
+      "mean_pointwise_k3_fp64": 4.7141925474973295e-12,
+      "p99_abs_delta": 9.059906005859375e-06,
+      "tokens": 114
+    },
+    "rollout": {
+      "max_abs_delta": 0.05179309844970703,
+      "mean_abs_delta": 0.004758892847782192,
+      "mean_sampled_action_k3_fp64": 7.291887443783629e-05,
+      "p99_abs_delta": 0.04915475845336914,
+      "tokens": 128
+    }
+  },
+  "qualification": false,
+  "release_eligible": false,
+  "reload": {
+    "after": "reloaded",
+    "before": "fixed",
+    "changed_score_tokens": 114,
+    "load_receipts": "fresh"
+  },
+  "result": "Independent source, runtime, terminal, numerical and retained hidden-payload review passes the original fixed/reloaded/rollout limits on Prelude 9B. This closes the diagnostic numerical prerequisite for separately admitted ordinary BF16 training.",
+  "retained_evidence": {
+    "archive": {
+      "bytes": 710601866,
+      "sha256": "84b3fb750ad788325175ccd837ed3ab4e1174c3dc34904ce1acef120282b35f3"
+    },
+    "files": 1173,
+    "hidden_audit": {
+      "bytes": 25836,
+      "sha256": "8190d131075f896aae0463d6b1d55e30a7e12ef48c48d8508b41e0d98c28f756"
+    },
+    "independent_review": {
+      "bytes": 9109,
+      "sha256": "fc4f0d7f02a6591dd673bf589ae398e0923f5aa20c33e7c94b23a9c6b150890c"
+    },
+    "manifest": {
+      "bytes": 233038,
+      "sha256": "a2c571548d2b215116250c8ca67b81b9fce3c9af6b37d8ba02cb39887da779dd"
+    },
+    "numerical_report": {
+      "bytes": 173567,
+      "sha256": "fde517fa1c74fc5fc8ec602ef932d5f78ee463036e4a8f13228f2713a4c3e0b0"
+    },
+    "omitted_model_payloads": {
+      "bytes": 90935906400,
+      "files": 14,
+      "scope": "Exact remote collection hashes joined; omitted model bytes not locally rehashed."
+    },
+    "reader_failures_preserved": true
+  },
+  "review": "../../../docs/reviews/tensorwave-bf16-fullmodel-20261221.json",
+  "runtime": {
+    "hardware": "AMD Instinct MI325X/gfx942",
+    "hip": "7.2.26015",
+    "interface_sha256": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13",
+    "provider_sha256": "3e26de580413ee8087790b851441622068caf766873bcefcbe7fd7d4fbb30cf3",
+    "specific_hip_kernel_or_blas_algorithm_identified": false,
+    "torch": "2.11.0+rocm7.2"
+  },
+  "schema_version": 1,
+  "scope": {
+    "cases": [
+      "english",
+      "finnish",
+      "math",
+      "code"
+    ],
+    "model_compute_dtype": "bfloat16",
+    "numerical_tokens": 356,
+    "optimization_reduction_and_head_dtype": "float32",
+    "rollout_tokens_per_case": 32,
+    "sampler_tensor_parallel": 1,
+    "seed": 42,
+    "trainer_ranks": 4,
+    "zero_learning_rate_rank_phase_optimizer_completions": 12
+  },
+  "simulation": false,
+  "site": "tensorwave",
+  "source_revision": "d57ce3ce37f0d71eb923ca29ae87d04fa255e7bd",
+  "status": "accepted_original_four_case_fixed_reload_rollout_diagnostic",
+  "terminal": {
+    "exit_code": "0:0",
+    "native_process_exits": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "owned_process_supervision_complete": true,
+    "scheduler_step": "70237.5",
+    "state": "COMPLETED",
+    "teardown_caveat": "One remaining sampler process required force-kill. EngineDeadError and a semaphore warning remain retained; fully graceful internal teardown and OS semaphore cleanup are not established."
+  }
+}
