@@ -453,10 +453,10 @@ index 0000000..ca0c3a0
 +    raise SystemExit(main())
 diff --git a/workflows/components/workers/prelude_sft_prepare.py b/workflows/components/workers/prelude_sft_prepare.py
 new file mode 100644
-index 0000000..628eea8
+index 0000000..2d81f44
 --- /dev/null
 +++ b/workflows/components/workers/prelude_sft_prepare.py
-@@ -0,0 +1,301 @@
+@@ -0,0 +1,306 @@
 +"""Standalone native Prelude SFT preparation and one-node launch.
 +
 +Preparation is CPU work. Training invokes the retained native entrypoint inside
@@ -487,6 +487,7 @@ index 0000000..628eea8
 +BASE = "6c910959b27df154d7adbba80f041bd73ed24260"
 +ARCHIVE_SHA256 = "01d756e37c651874435ab29a7d7c7a2e3b17b94b2af343de214b6cd46cbf0135"
 +PATCH_SHA256 = "93979f1426ebf85e8183de2474a28e207fd72f87fc27849c08a9984c93d03c02"
++PARSED_SCALE_PATCH_SHA256 = "522cc5241d3bee820cc11bd1e9ec34e0ba58bb4e18c517ebb46626c209b02633"
 +TOKENIZER_FILE = "megatron/core/tokenizers/text/libraries/sft_tokenizer.py"
 +VENDOR = Path(__file__).resolve().parents[2] / "third_party/sft-megatron"
 +
@@ -527,16 +528,19 @@ index 0000000..628eea8
 +
 +def reconstruct(archive_path, output, vendor=VENDOR):
 +    patch = vendor / "fork.patch"
++    parsed_scale_patch = vendor / "parsed-softmax-scale.patch"
 +    _need(file_pin(archive_path)["sha256"] == ARCHIVE_SHA256, "Megatron base archive differs from the retained immutable archive.")
 +    _need(file_pin(patch)["sha256"] == PATCH_SHA256, "Megatron vendor patch differs.")
++    _need(file_pin(parsed_scale_patch)["sha256"] == PARSED_SCALE_PATCH_SHA256, "Megatron parsed-scale patch differs.")
 +    with tarfile.open(archive_path) as archive:
 +        archive.extractall(output, filter="data")
 +    source = output / ("Megatron-LM-" + BASE)
 +    _need(source.is_dir(), "Base archive has an unexpected root directory.")
 +    source.rename(output / "megatron")
 +    source = output / "megatron"
-+    subprocess.run(["git", "apply", str(patch.resolve())], cwd=source,
-+                   env={**os.environ, "GIT_CEILING_DIRECTORIES": str(output)}, check=True, capture_output=True)
++    for applied in (patch, parsed_scale_patch):
++        subprocess.run(["git", "apply", str(applied.resolve())], cwd=source,
++                       env={**os.environ, "GIT_CEILING_DIRECTORIES": str(output)}, check=True, capture_output=True)
 +    shutil.copyfile(vendor / "pack_sft_data.py", output / "pack_sft_data.py")
 +    return source
 +
@@ -677,7 +681,8 @@ index 0000000..628eea8
 +        tokenizer, packer = native_tools(source, output / "pack_sft_data.py", output / "tokenizer")
 +        prepared = prepare_rows(Path(bindings["train_data"]), output / "rows.jsonl", output / "rows-provenance.jsonl",
 +                                tokenizer, packer, int(options["--seq-length"][0]))
-+        _need(prepared["source_rows"] >= 8, "Retain at least one full global batch of eight source conversations.")
++        # prepare_rows rejects empty sources. PackedSFTDataset repeats the real
++        # rows to meet train_iters * global_batch_size; never pad the source.
 +        write(output / "recipe.json", recipe)
 +        write(output / "bindings.json", bindings)
 +        write(output / "resolved.json", {"argv": resolved_argv(recipe, output, bindings)})
@@ -758,3 +763,42 @@ index 0000000..628eea8
 +
 +if __name__ == "__main__":
 +    raise SystemExit(main())
+diff --git a/workflows/third_party/sft-megatron/PROVENANCE b/workflows/third_party/sft-megatron/PROVENANCE
+index c545a19..a0aac9c 100644
+--- a/workflows/third_party/sft-megatron/PROVENANCE
++++ b/workflows/third_party/sft-megatron/PROVENANCE
+@@ -17,3 +17,17 @@ pack_sft_data.py
+   luomajouni/context-extension-scripts (private), branch feature/llama-reasoning-packing at
+   1f2bfb954814b5785b7fcb7615b41d0fbb5106cc plus its uncommitted change (19+/5-), verbatim.
+   sha256 fe5bb60426fbb1bd6a88f654a146e0ea41825b4a3fae52531da0e3d8f5c2bf47
++
++parsed-softmax-scale.patch
++  Prelude native preparation applies this after the unchanged fork.patch.
++  It exposes the existing TransformerConfig.softmax_scale Optional[float] field
++  through the native dataclass argument factory. Omitted CLI input parses to the
++  actual default None and passes it to TransformerConfig and the existing
++  checkpoint args path. Future common.pt persistence still needs live readback.
++  This records parsed args, not a general effective-model-config receipt:
++  use_mup=True can replace the config scale in __post_init__. The current smoke
++  scope keeps MuP off and standard attention unchanged. Explicit values remain
++  explicit in args; TE forwards them only for TE >= 1.10.0, while older TE can
++  ignore them. No historical args are backfilled. Custom scale/MuP execution
++  is outside this unscaled Prelude export qualification.
++  sha256 522cc5241d3bee820cc11bd1e9ec34e0ba58bb4e18c517ebb46626c209b02633
+diff --git a/workflows/third_party/sft-megatron/parsed-softmax-scale.patch b/workflows/third_party/sft-megatron/parsed-softmax-scale.patch
+new file mode 100644
+index 0000000..c3e23f4
+--- /dev/null
++++ b/workflows/third_party/sft-megatron/parsed-softmax-scale.patch
+@@ -0,0 +1,11 @@
++diff --git a/megatron/training/arguments.py b/megatron/training/arguments.py
++--- a/megatron/training/arguments.py
+++++ b/megatron/training/arguments.py
++@@ -2117,7 +2117,6 @@ def _add_network_size_args(parser):
++         "cpu_offloading_double_buffering",
++         "num_layers_in_first_pipeline_stage",
++         "num_layers_in_last_pipeline_stage",
++-        "softmax_scale",
++         "gated_linear_unit",
++         "bias_activation_fusion",
++         "activation_func_fp8_input_store",

@@ -221,3 +221,12 @@ GPU qualification remains open.
   review at the original limits. Actual Gemini 4 Neon high guided the concise
   cluster READMEs; final status was refreshed from the accepted review. The main
   quickstart stays unchanged. Ordinary training and postrun checks remain separate.
+
+- 21 December: actual Opus 5.5 high accepts the native [parsed-scale and small-source
+  change](reviews/native-sft-parsed-scale-20261221.json) for its explicit standard
+  dense smoke scope. The required wording correction makes clear that recipe
+  exclusions are not enforced by preparation code. Independent Hub reconstruction
+  matches all eight native files; 254 focused Hub tests pass with full coverage of
+  the adapter module. Native CPU fixtures and parsed args do not qualify GPU
+  execution, real checkpoint persistence or the Bridge loader; the old audit stays
+  unchanged.

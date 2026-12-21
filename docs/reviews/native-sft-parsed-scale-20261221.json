@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "kind": "native_sft_parsed_scale_and_small_source_adoption",
+  "date": "2026-12-21",
+  "status": "source_adopted_with_scoped_cpu_validation",
+  "hub_base": "6336e88485828a3806596c69b9453ad83c481006",
+  "implementation": "megatron-prelude",
+  "default_implementation": "post-training-trl",
+  "runtime_qualified": false,
+  "release_eligible": false,
+  "native_owner": {
+    "repository": "https://github.com/LumiOpen/model-factory-projects",
+    "public_revision": "74d1dcff4bd53ba33b0f2747f9c12c0e809eaf60",
+    "reviewed_candidate_commit": "a5aff3724d5197d38711a8154ec420de78134664",
+    "candidate_publication_claimed": false
+  },
+  "handoff_patch": {
+    "path": "../../src/prelude_hub/integration_patches/megatron-prelude-handoff.patch",
+    "sha256": "6928db3c5dbc872196994182a4d9f234d772e3e9f161d9480805be6978a0ada2",
+    "bytes": 47071
+  },
+  "native_composition": {
+    "base_revision": "6c910959b27df154d7adbba80f041bd73ed24260",
+    "base_archive_sha256": "01d756e37c651874435ab29a7d7c7a2e3b17b94b2af343de214b6cd46cbf0135",
+    "unchanged_fork_patch_sha256": "93979f1426ebf85e8183de2474a28e207fd72f87fc27849c08a9984c93d03c02",
+    "parsed_scale_patch_sha256": "522cc5241d3bee820cc11bd1e9ec34e0ba58bb4e18c517ebb46626c209b02633",
+    "application_order": [
+      "fork.patch",
+      "parsed-softmax-scale.patch"
+    ]
+  },
+  "changes": [
+    "Expose existing Optional[float] softmax_scale through the native argument factory. Omission produces the parsed None value before config construction and keeps the actual Namespace in checkpoint state.",
+    "Remove the wrapper requirement for at least eight physical source conversations. Preserve physical rows, empty-source rejection, objective/token/mask and no-truncation checks. Native dataset methods repeat physical rows for the requested logical sample count."
+  ],
+  "validation": {
+    "native_author_tests": {
+      "passed": 98,
+      "skipped": 0,
+      "reused_after_exact_public_reconstruction": true,
+      "scope": "Actual pinned archive reconstruction and dataset methods; preparation ports and unrelated config fields are stubbed. This is not full parser, dataset builder, common.pt, Bridge loader or GPU execution."
+    },
+    "independent_hub_tests": {
+      "tests": 254,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "files": [
+        "tests/test_sft_megatron.py",
+        "tests/test_sft_implementation.py",
+        "tests/test_sft_sources.py"
+      ],
+      "sft_megatron_statements": 201,
+      "sft_megatron_branches": 22,
+      "sft_megatron_statement_and_branch_coverage_percent": 100
+    },
+    "public_hub_reconstruction": {
+      "worker_and_vendor_files": 8,
+      "all_match_reviewed_native_candidate": true
+    },
+    "whole_hub_qualification_rerun": false
+  },
+  "source_review": {
+    "actual_model": "claude-opus-5-5",
+    "effort": "high",
+    "complete": true,
+    "disposition": "Accepted for exact standard dense smoke with softmax scale omitted and alternative scale/attention paths off.",
+    "review": {
+      "sha256": "4069189574e97410451339ff23d4a50da1d1d836a69c51dc781aa98f83bbb527",
+      "bytes": 8077
+    },
+    "receipt": {
+      "sha256": "71b18f8727840b3df8a5eec506d6ab0f8798eea8391459842ae63a591b252667",
+      "bytes": 4296
+    },
+    "required_wording_fix": "The intended recipe scope is not enforced by native preparation. MuP can rewrite config scale; MLA/experimental attention and QK layer scaling have different scale paths. Parsed and saved runtime args must establish scope.",
+    "neon_review_of_this_narrow_adoption": false
+  },
+  "historical_audit": {
+    "path": "../../qualification/megatron/lumi-saved-config-audit-20261220.json",
+    "sha256": "5d8295eb1ab0e528fa1b0dce12ce6cc91a62b89ae63af68d9ad6284bf3a9ae8f",
+    "bytes": 5449,
+    "unchanged": true,
+    "verified": 114,
+    "unverified": 3,
+    "mismatches": 0,
+    "unverified_fields": [
+      "source.softmax_scale",
+      "resolved.softmax_scale",
+      "softmax_scale"
+    ]
+  },
+  "qualification_limits": [
+    "Parsed-argument capture is not general effective-model-scale capture. The selected scope has use_mup=False, standard dense TE attention, no YAML/checkpoint-args import, custom spec, ModelOpt, MLA, experimental attention, QK layer scaling or alternate model family. Preparation code does not enforce all of these exclusions.",
+    "Native CPU fixtures do not establish live common.pt persistence or actual Bridge load_model_config/export auditing. The Bridge scale fixture supplies unrelated and resolved fields; it tests scale comparison rules only.",
+    "Explicit custom scale is forwarded to TE only for supported versions (TE >= 1.10.0); custom-scale and MuP execution are outside this source acceptance.",
+    "The one-row repeated smoke is bounded pipeline evidence, not representative training, data admission, learning quality or performance.",
+    "Historical checkpoints, their missing fields and the unchanged Bridge auditor remain intact. Existing runtime evidence does not transfer to this new source pin."
+  ],
+  "evidence": {
+    "native_adoption": {
+      "sha256": "8471a28b59430af20eed1c76506c8dfbb4843f333d20fff9a92c1e94d458097f",
+      "bytes": 2882
+    },
+    "native_final_manifest": {
+      "sha256": "fc1e64a009f94ae881f4d2d5167c4b7e634386b5b93dc1d7c79ab574a569ca51",
+      "bytes": 5433
+    },
+    "native_tests": {
+      "sha256": "32b0225d157ce38bc592f614fc351634109d663a144bf71d150e6666616513fe",
+      "bytes": 930
+    },
+    "native_test_invocation": {
+      "sha256": "9326cbaa2f1795e454da8ae695a3845d3149633350c1f0382ce785fa0b4f7ae6",
+      "bytes": 1115
+    },
+    "native_review_disposition": {
+      "sha256": "11b6d88704b356824798dbb663298c41b92672ec6d21136f309eb4014aae3cc0",
+      "bytes": 1468
+    },
+    "independent_public_reconstruction": {
+      "sha256": "98547c663c5148ad616c3cb68f12a79312d331331d05c6ef6d08ca89407e9fbe",
+      "bytes": 1923
+    },
+    "independent_tests": {
+      "sha256": "4d19ebc9d5a4e48a5b6c8ad1299ae0094cb056b63ee71d9a0a9ca52ce25ced3e",
+      "bytes": 1100
+    },
+    "independent_junit": {
+      "sha256": "19404f215f354a6a7891a4360204954b915a99b9a5a9687c3df08491c4c76404",
+      "bytes": 36608
+    },
+    "independent_coverage": {
+      "sha256": "4844b390dbc96a51760b96bb9e81644779ad8e9e452f439be7ba7bdb5d6f1b96",
+      "bytes": 12454
+    }
+  },
+  "issue_or_pr_published": false,
+  "live_task_status_policy": "GitHub issues own open research and follow-up status; this ledger records settled source composition and reproducible evidence only."
+}

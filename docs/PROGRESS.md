@@ -78,6 +78,14 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Native SFT preparation:** the [parsed-scale and small-source adoption](reviews/native-sft-parsed-scale-20261221.json)
+  exposes the existing optional `softmax_scale` argument and removes the wrapper's
+  eight-conversation minimum. All eight reconstructed worker/vendor files match
+  the reviewed native candidate; 98 native CPU checks and 254 Hub checks support
+  this source adoption. Parsed arguments do not establish effective scale or live
+  checkpoint persistence. The historical audit retains its three unknown scale
+  checks; runtime and release qualification remain false.
+
 - **TensorWave BF16 full-model diagnostic:** the [independent review](reviews/tensorwave-bf16-fullmodel-20261221.json)
   accepts fixed scores, changed-checkpoint reload and rollouts at the original
   limits on MI325X. All 356 selected tokens pass; all 148 retained activation
