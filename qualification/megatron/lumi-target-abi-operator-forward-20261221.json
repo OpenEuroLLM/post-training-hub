@@ -1,0 +1,194 @@
+{
+  "schema_version": 1,
+  "kind": "target_abi_attention_operator_and_model_forward_observation",
+  "date": "2026-12-21",
+  "site": "lumi",
+  "simulation": false,
+  "status": "scoped_operator_pass_and_finite_forward_with_exact_trace_transparency",
+  "scope": "Paired direct FA operator checks and released Prelude BF16 HF/native Megatron forwards using the corrected HIP6 provider. No full-model numerical passing threshold was declared.",
+  "target": {
+    "torch": "2.9.1+rocm6.4",
+    "hip": "6.4.43484-123eb5128",
+    "transformer_engine": "2.4",
+    "container_sha256": "f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716",
+    "gpu": "AMD Instinct MI250X",
+    "architecture": "gfx90a",
+    "fixed_fa_distribution": "2.8.0.post2+ckrnefixed",
+    "fixed_extension": {
+      "sha256": "9472690ecca705c87db6fb9f019169800aa5376cb1ded68411829efb0057fa05",
+      "bytes": 212253936
+    },
+    "interface": {
+      "sha256": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13",
+      "bytes": 60677
+    },
+    "te_python_overlay_members": 353
+  },
+  "source_build_evidence": "lumi-target-abi-provider-builds-20261221.json",
+  "upstream_correction": "https://github.com/ROCm/rocm-libraries/pull/9516",
+  "operator": {
+    "native_probe_source": {
+      "sha256": "43456247b725dd0603daa4d9e4e7f06c4f81d0197b7b85ccc4239307c520c52c",
+      "bytes": 11816
+    },
+    "protocol": {
+      "dtype": "bfloat16",
+      "query_heads": 32,
+      "kv_heads": 8,
+      "head_dimension": 128,
+      "lengths": [
+        1,
+        16,
+        128,
+        1103
+      ],
+      "seed": 42,
+      "causal": true,
+      "dropout": 0,
+      "apis": [
+        "dense",
+        "varlen"
+      ],
+      "repeats": 2,
+      "exact_gates": [
+        "first query output equals grouped V[0]",
+        "singleton dQ = dK = 0 and dV = 4"
+      ]
+    },
+    "original": {
+      "step": "24638853.42",
+      "status": "reproduced_first_query_failure",
+      "failure_lengths": [
+        16,
+        128
+      ],
+      "first_query_wrong_elements_per_call": 1,
+      "process_exit": 3,
+      "singleton_gradients_exact": true
+    },
+    "fixed": {
+      "step": "24638853.43",
+      "status": "all_declared_exact_operator_gates_pass",
+      "failure_lengths": [],
+      "process_exit": 0,
+      "singleton_gradients_exact": true
+    },
+    "operands_cpu_regenerated_and_equal_across_variants": true,
+    "all_outputs_finite": true,
+    "all_full_output_repeats_byte_exact": true,
+    "all_dense_varlen_outputs_byte_exact": true,
+    "collection_archive": {
+      "sha256": "0fc7818eaa764fd6d33cd30b906f870fab9db8cbe48a30501803591edd76b181",
+      "bytes": 89061868
+    },
+    "collection_manifest": {
+      "sha256": "85d34a2a9f8e5c8cc0d79ae3d04196325c7de0431f9e886049e8e7c6d13ac667",
+      "bytes": 11476
+    },
+    "independent_audit": {
+      "sha256": "5d375a517a97f3fc209736bd7136c5d0d638f27cbf9e91666fe19bcfd0141dad",
+      "bytes": 18981
+    }
+  },
+  "forward": {
+    "baseline_step": "24638853.47",
+    "trace_step": "24638853.50",
+    "baseline_node": "nid006640",
+    "trace_node": "nid006641",
+    "cases": 6,
+    "input_tokens_per_case": 512,
+    "scored_tokens": 97,
+    "layers": 36,
+    "logical_and_physical_vocab_rows": 262145,
+    "norm_epsilon": 1e-06,
+    "hf_attention": "sdpa",
+    "native_attention": "TE to corrected FA2",
+    "converted_hf_tensors": 399,
+    "recorded_conversion_and_serialized_hf_readback_exact": true,
+    "native_checkpoint_readback_executed": false,
+    "all_saved_outputs_and_losses_finite": true,
+    "max_abs_target_logp_delta": 0.36149609088897705,
+    "max_abs_logit_delta": 1.0625,
+    "passing_tolerance": null,
+    "trace": {
+      "fa_python_forward_entries": 432,
+      "entrypoint": "_flash_attn_forward",
+      "expected_entries": "6 cases x 2 native forward passes x 36 layers",
+      "te_callers_observed": true,
+      "fixed_provider_before_after_unchanged": true,
+      "activation_manifests": 18,
+      "native_logits_loss_activation_files_exact_all_cases": true,
+      "all_saved_baseline_trace_tensor_bytes_exact": true,
+      "all_reported_baseline_trace_losses_exact": true,
+      "scope": "Python entries and callers observed; successful computation joined separately to process and scheduler completion. GPU kernel symbols and function returns were not observed."
+    },
+    "row00_activation_comparison": {
+      "selected_non_pad_positions": 26,
+      "hf_tensors_read": 542,
+      "native_tensors_read": 398,
+      "all_finite": true,
+      "canonical_comparisons": 470,
+      "embedding_and_first_layer_input_exact": true,
+      "first_observed_different_boundary": "layer.0.q_projection",
+      "q_projection": {
+        "elements": 106496,
+        "unequal_elements": 39547,
+        "max_abs": 0.0009765625,
+        "mean_abs": 1.2464963438455576e-05
+      },
+      "k_and_v_projection_outputs_also_differ": true,
+      "localization": "First observed difference follows native fused input normalization/QKV projection, before Q/K norm, RoPE or attention. These records do not separate normalization from projection arithmetic.",
+      "all36_layers_first_query_equals_v_in_both_frameworks": true
+    },
+    "baseline_collection": {
+      "archive": {
+        "sha256": "2d920beef6eedace39a6488e2f066935cc81945fbe9243f61a7664733358fced",
+        "bytes": 149355563
+      },
+      "manifest_sha256": "8d84ea3216afbf58af0bf71781db6246ee19315ff9ef7018f2e06aa58dab4fde"
+    },
+    "trace_collection": {
+      "archive": {
+        "sha256": "9f0be84aff637db25a67a1f3fde2c87f2ceb17d45d790871695b74d4fc5e1721",
+        "bytes": 149823481
+      },
+      "manifest_sha256": "c11ffcc35256c08f72142d209a386a6366c826544d4d65acedc2f5149f7c030f",
+      "included_members": 96,
+      "retained_tensor_files": 417
+    },
+    "baseline_independent_audit": {
+      "sha256": "6350757cf5dc7ac3df0feddbd55dc4c561b8111b1521e293fa31cb09bc0f2649",
+      "bytes": 2907
+    },
+    "trace_independent_audit": {
+      "sha256": "1b43cad7a6d8a58830a30f062a863f83b6592b7d42ab8a35bac096f87d5a0d6f",
+      "bytes": 3769
+    },
+    "raw_trace_audit": {
+      "sha256": "cd8d73e805c367581dfbf88ca5b0ac1acd1c54a528b2112ed45a97a8a869a0ef",
+      "bytes": 9939
+    },
+    "row00_activation_audit": {
+      "sha256": "6fd3e95498b006a0c6d896fe779ee492695e7d1afb59ec1b0d201f518813dc6d",
+      "bytes": 306708
+    }
+  },
+  "limits": [
+    "The corrected operator passes the declared synthetic exact identities; this does not establish all attention outputs or nonsingleton gradients.",
+    "HF/native full-model outputs differ; finite forwards and exact observer transparency are not mathematical equivalence.",
+    "Only row00 activation values were independently compared locally; all 18 activation files were independently hashed on site.",
+    "Five external model callable files have consistent recorded trace hashes but were absent from the frozen preflight guards. The complete 353-file TE overlay and selected FA provider were guarded.",
+    "Converted-HF disk readback is not native checkpoint readback.",
+    "Backward/update comparison, checkpoint reload, model quality, performance and release require separate evidence."
+  ],
+  "qualifies": {
+    "declared_operator_exact_identities": true,
+    "te_to_selected_fa_python_entry_for_these_forwards": true,
+    "finite_forward_completion": true,
+    "saved_output_trace_transparency": true,
+    "full_model_numerical_parity": false,
+    "mapped_gradients_or_optimizer_updates": false,
+    "training_performance": false,
+    "release": false
+  }
+}

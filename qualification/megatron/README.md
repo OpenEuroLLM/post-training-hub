@@ -2,6 +2,18 @@
 
 TRL is the current SFT stack for the released 9.09B Prelude checkpoint. This directory evaluates native Megatron as an alternative; no adoption decision has been made.
 
+## LUMI corrected-provider check (2026-12-21)
+
+The [HIP6 operator and forward audit](lumi-target-abi-operator-forward-20261221.json)
+passes all declared exact attention identities with the corrected provider and
+reproduces the original provider's failures. All six Prelude forward cases are
+finite, and tracing preserves the saved baseline outputs and losses exactly while
+observing the actual TE-to-FA Python route. HF/native outputs remain different;
+no full-model passing tolerance was declared. For the first case, embedding and
+layer-0 input are exact, with the first observed difference after native fused
+input normalization/QKV projection, before attention. Gradient/update comparison
+and mathematical equivalence remain unqualified.
+
 ## TensorWave status (2026-12-19)
 
 - **TensorWave matched control complete:** Both TRL (ZeRO-3 / DP8) and native Megatron (TP1 / PP4 / DP2) completed 32 updates on one 8× MI325 node with clean terminal execution, using the same released checkpoint and 16 frozen 512-token synthetic rows. Across the 20 measured updates, median max-rank step time was **0.674 s** for TRL (**29.54 GiB** peak allocated per GPU) and **0.449 s** for native Megatron (**35.58 GiB** peak allocated per GPU) — roughly **1.50×** faster per step on native in this short diagnostic, with slightly different timing scopes. See [TENSORWAVE.md](TENSORWAVE.md).

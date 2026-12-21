@@ -129,7 +129,15 @@ this snapshot is not a live scheduler observation.
   and seven handwritten units; all 4,939 upstream source files per variant match
   their reviewed references. The corrected BF16 assembly constraint is the only
   upstream source difference. These results qualify build/import compatibility;
-  Transformer Engine dispatch and GPU numerical checks remain separate.
+  the subsequent [operator and forward audit](../qualification/megatron/lumi-target-abi-operator-forward-20261221.json)
+  reproduces the original first-query failures and passes every declared exact
+  operator gate with the corrected provider. Six released-Prelude forwards are
+  finite; the trace observes 432 TE-to-FA Python entries and preserves all saved
+  baseline outputs and losses exactly. HF/native outputs still differ (maximum
+  target log-probability delta 0.361496, logit delta 1.0625), with no declared
+  full-model passing threshold. Row 0 is exact through the first layer input;
+  its first observed difference follows fused input normalization/QKV projection,
+  before attention. Gradient/update and full-model parity remain separate.
 
 - **Ditty installed attention regression (21 December):** the [independent operator audit](../qualification/megatron/ditty-container-attention-20261221.json)
   confirms an exact causal first-query failure in image `86758b057005c47a…`,
