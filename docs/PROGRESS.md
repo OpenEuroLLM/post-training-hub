@@ -1,7 +1,7 @@
 # Progress and Decisions
 
 Read [`NORTH_STAR.md`](../NORTH_STAR.md) at each milestone and before declaring
-completion. **Updated 2026-12-20; tested commits are identified below.** Complete
+completion. **Updated 2026-12-21; tested commits are identified below.** Complete
 chronological history, superseded baselines, and earlier audit ledgers are
 preserved verbatim in [`PROGRESS_REVIEW_HISTORY_20261220.md`](PROGRESS_REVIEW_HISTORY_20261220.md).
 
@@ -122,6 +122,13 @@ this snapshot is not a live scheduler observation.
   passes [whole-Hub CPU qualification](qualifications/352fcfb.json): 5,464 tests
   exactly once, zero failures/errors/skips, and 100% statement/branch coverage.
   Independent audit reconciles raw coverage, JUnit and unchanged source bytes.
+  A subsequent [progress-message correction](reviews/provisional-completion-20261221.json)
+  at `0bcf9f5` distinguishes provisional native evidence from terminal failure,
+  including the active-run case where no execution receipt exists yet. Opus and
+  Neon approve; 1,140 focused Hub tests pass with full coverage of the changed
+  modules. Whole-Hub qualification and fresh Terra/Luna behavior review are
+  separate, ongoing checks. The current GPU attempt keeps its pinned Hub352
+  and native source.
   The fresh ordinary attempt has passed source/configuration admission and was
   launched through the public Hub at 23:47 UTC on 20 December. It keeps the
   science and numerical limits with a longer execution budget; completion,

@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "kind": "provisional_completion_source_review",
+  "date": "2026-12-21",
+  "status": "source_and_focused_cpu_accepted",
+  "hub_commit": "0bcf9f58e2277e352775b8ebd8603ed75f67b75a",
+  "problem": "An active native run initially writes a failed/null/null snapshot, while execution receipt publication waits for worker return. Neither provisional snapshot nor an absent receipt proves terminal failure.",
+  "change": "Hub distinguishes provisional evidence from explicit recognized native failures and checks the provisional state before requiring a finished execution receipt. Successful-completion predicates and downstream identity/artifact proofs are unchanged.",
+  "native_candidate": {
+    "commit": "d54ea59f07ad280d1fd50284398b66ff080296f2",
+    "base": "eb3a9adba0336c5b4cbee9ee7c319687f0efba38",
+    "change": "Initialize incomplete; set failed on caught failure; preserve successful finalization and exception propagation.",
+    "publication": "local owning-repository candidate, not runtime adoption"
+  },
+  "compatibility": [
+    "Updated Hub handles legacy failed/null/null and newer incomplete records for schemas 1 and 2.",
+    "No snapshot establishes current liveness. Confirm the owning process, native lifecycle and exact scheduler step before recovery.",
+    "Unsupported schemas and foreign record kinds remain neutral refusals.",
+    "The active eb3/Hub352 GPU attempt and its postrun binding are unchanged."
+  ],
+  "focused_tests": {
+    "author_hub": 1140,
+    "author_native": 55,
+    "independent_hub": 123,
+    "independent_native": 55,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "changed_module_coverage": {
+    "statements": 574,
+    "covered_statements": 574,
+    "branches": 134,
+    "covered_branches": 134,
+    "excluded_lines": 0,
+    "raw_database_independently_regenerated": true
+  },
+  "external_reviews": {
+    "models": [
+      "claude-opus-5-5",
+      "gemini-4-neon"
+    ],
+    "reasoning": "high",
+    "status": "both_approve",
+    "neon_wording_judgment": "Clear, accurate and operationally safe."
+  },
+  "resolved_findings": [
+    "First candidate checked status only after reading an unavailable execution receipt. Actual public-path regression now covers active and stopped owners with no receipt.",
+    "Explicit failure attribution now requires recognized schema and kind; unknown records cannot claim a native failure."
+  ],
+  "retained_evidence": {
+    "independent_review_sha256": "4e9be6c27d77439d0b8b10d8a4d76395c6da4a39188eca0d7ed23f0da305a581",
+    "author_manifest_sha256": "d72fc92a34089e8d99c242806e9c89bb1e84f37bad31d542094f338135248e16",
+    "source_manifest_sha256": "c62f14bb256cfb5d9f0bbd0127d4e8b4d4d35f3a898d4f20c029de17de2339e9",
+    "external_disposition_sha256": "f5b5009a351ad5a1b44c7db7c395aeb5f80a94dee52f5f013378ffed2f518cd1",
+    "raw_coverage_sha256": "8d0c9f3da58f6659f517bbb59fed8b9892aeec415d324324866d437d22f4d10d"
+  },
+  "whole_hub_cpu": "running against frozen exact 0bcf9f5; previous complete baseline is 352fcfb",
+  "agent_trials": "separate fresh Terra/Luna behavior review pending",
+  "limits": [
+    "Source and CPU evidence do not qualify GPU execution, checkpoint payloads, numerical parity, evaluations, model quality or releases.",
+    "No native runtime source or scientific settings changed in the ongoing GPU attempt."
+  ]
+}
