@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "kind": "public_megatron_native_preparation_observation",
+  "date": "2026-12-21",
+  "site": "lumi",
+  "status": "accepted_actual_cpu_preparation_only",
+  "command": "hub sft prepare",
+  "implementation": "megatron-prelude",
+  "source": {
+    "hub_revision": "f5a4009f0c08b55a4204a617d4c54fcf9448969a",
+    "native_owner": "LumiOpen/model-factory-projects",
+    "native_revision": "d623e20acc3dfa5cfa87cde2a97f127834c70690",
+    "native_base": "6c910959b27df154d7adbba80f041bd73ed24260",
+    "producer_files_verified_against_native_commit": 11,
+    "reconstructed_native_regular_files_verified": 2485,
+    "reconstructed_native_symlinks_verified": 4,
+    "reconstruction": "Authenticated base archive plus original fork, parsed-scale and unset-eval-interval patches. The compiled dataset helper is the only additional native-tree file."
+  },
+  "execution": {
+    "step": "24638853.67",
+    "public_exit_code": 0,
+    "worker_exit_code": 0,
+    "terminal_state": "COMPLETED",
+    "terminal_exit": "0:0",
+    "ended_at": "2026-12-21T18:40:39+00:00",
+    "simulation": false,
+    "resources": {"nodes": 1, "gpus": 1, "cpus": 8, "memory_mb": 81920},
+    "scope": "CPU preparation in the retained container; the allocated GPU supplies import availability. The authored eight-device training layout is unchanged and was not launched.",
+    "container_sha256": "f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716",
+    "worker_input_guards_passed_before_and_after": true,
+    "finalized_logs_and_terminal_joined": true,
+    "native_run_directory_observed_empty": true,
+    "launch_or_process_record_present": false
+  },
+  "preparation": {
+    "source_rows": 1,
+    "canonical_examples": 1,
+    "input_tokens": 441,
+    "supervised_tokens": 285,
+    "sequence_length": 512,
+    "canonical_tokens_shifted_labels_masks_padding_and_boundaries_exact": true,
+    "canonical_comparison_independently_recomputed": true,
+    "native_parser_and_dataset_builder_executed": true,
+    "physical_dataset_rows": 1,
+    "logical_training_samples": 16,
+    "requested_train_valid_test_samples": [16, 800, 800],
+    "sample_counts_independently_recomputed_from_actual_parsed_args": true,
+    "eval_interval": null,
+    "eval_iters": 100,
+    "global_batch_size": 8,
+    "train_iters": 2,
+    "train_only_splits_preserved": true,
+    "all_physical_rows_and_final_logical_sample_checked": true,
+    "trainer_imports_succeeded": true,
+    "exporter_imports_succeeded": true,
+    "dataset_helper": {
+      "extension": "helpers_cpp.cpython-312-x86_64-linux-gnu.so",
+      "sha256": "ef8d6f50059a64cfa161f270b463ac729f45175f76300f770593d102dc476bcf",
+      "bytes": 302288,
+      "compiled_through_native_compile_helpers": true,
+      "import_succeeded": true,
+      "make_up_to_date": true,
+      "extension_bound_in_preparation_inventory": true
+    }
+  },
+  "independent_evidence_audit": {
+    "archive": {
+      "sha256": "dce14f264e1e084ba8fe25da3c68d72b31c9909ab903b14c5399ec67293aef4e",
+      "bytes": 34581991
+    },
+    "manifest": {
+      "sha256": "32427e619244204c0979cd8d46f4051a8701a829c407a5abe48d1d423a8674d3",
+      "bytes": 1194897
+    },
+    "regular_files_verified": 4457,
+    "symlinks_verified_as_archive_metadata": 4,
+    "sealed_packet_inputs_verified_unchanged": 1397,
+    "review_receipt": {
+      "sha256": "03ce1fa17300648ced28d499b0194d3b0ed5c1d8d244241ed44dfdefc67c8d0f",
+      "bytes": 6336
+    },
+    "request_sha256": "a423a42d9a973569b0f84ae34dd3cd963dc62b3d4a8fa3154845b8db8b94f77d",
+    "launcher_sha256": "97b79e3fb59dae5b5527e6c9683f1f6f522053c25addc45495cc11e044fbb96a",
+    "external_asset_scope": "Large image/model and external overlay bytes were not transferred for this local audit. Their actual worker/native pin and import receipts are retained; collected packet and reconstructed source bytes were checked independently.",
+    "raw_evidence": "Retained in access-controlled storage; source text, runtime paths and real-data rows are omitted from this ledger."
+  },
+  "retained_v3_failure": {
+    "step": "24638853.63",
+    "terminal_state": "FAILED",
+    "terminal_exit": "2:0",
+    "error": "SFT_MEGATRON [output_root]: Bound local input does not exist.",
+    "native_preparation_or_training_executed": false,
+    "archive_sha256": "f4c3b15fc5fe71fe1f4cac90238f24f8f42a08f6129f01baf7473f4d4afe9589",
+    "v4_correction": "Create the empty bound runs directory before public preparation and permit that empty directory in the fresh-packet guard. Use fresh output paths; preserve v3 unchanged."
+  },
+  "warnings_retained": [
+    "APEX native-RoPE warning and invalid-escape SyntaxWarnings",
+    "pynvml deprecation",
+    "Experimental MimoModelConfig warning"
+  ],
+  "parent_simulation": null,
+  "training_executed": false,
+  "runtime_qualified": false,
+  "release_eligible": false,
+  "limits": [
+    "Unknown parent simulation remains unknown. Public and native preparation retain false runtime and release qualification.",
+    "No model allocation, forward, optimizer update, trained checkpoint/export, resume, performance or release qualification.",
+    "Trainer/exporter import success does not establish GPU dispatch. The separate installed APEX output-head accumulation failure remains unresolved.",
+    "The one-row repeated smoke establishes bounded preparation behavior, not representative training or data admission. TRL remains the default SFT implementation."
+  ],
+  "related": [
+    "../../docs/reviews/native-sft-startup-preflight-20261221.json",
+    "../../docs/reviews/megatron-public-integration-20261220.json",
+    "lumi-installed-apex-wgrad-failure-20261221.json"
+  ]
+}

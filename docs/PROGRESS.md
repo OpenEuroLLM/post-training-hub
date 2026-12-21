@@ -275,6 +275,16 @@ this snapshot is not a live scheduler observation.
   5,432 tests exactly once, zero failures/errors/skips, and 100% statement/branch
   coverage across 87 modules. Independent audit reconciles raw coverage and JUnit
   with unchanged source pins; GPU and release gates remain open.
+  The later [actual LUMI public preparation](../qualification/megatron/lumi-public-preparation-20261221.json)
+  completes at `f5a4009` / native `d623e20`: one physical row, 16 logical training
+  samples, and exact canonical/native correspondence for 441 tokens and 285
+  supervised tokens at sequence length 512. The native dataset helper compiles,
+  imports and passes its freshness check. Independent audit verifies 4,457
+  collected files, four source links and the reconstructed native source;
+  step `24638853.67` joins to `COMPLETED 0:0`. The failed v3 attempt remains
+  retained; v4 creates its missing bound output directory. No training was
+  launched, unknown parent simulation remains unknown, and the separate APEX
+  output-head failure still blocks qualification of that installed path.
 
 - **BF16 is the deployment target (20 December):** Jonathan rejected FP32 as
   an acceptable practical solution. Its passing results remain numerical
