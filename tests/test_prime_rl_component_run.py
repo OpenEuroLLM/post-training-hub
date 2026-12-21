@@ -72,7 +72,7 @@ def component_case(tmp_path, cluster, monkeypatch):
 
 
 @pytest.mark.parametrize("authored", [{}, {"nodes": 3, "gpus": 2}, {"nodes": 3, "gpus": 2, "cpus": 1}])
-def test_native_component_claim_retains_authored_and_resolved_resources_separately(component_case, authored):
+def test_native_component_claim_retains_authored_and_resolved_resources_separately(component_case, authored, capsys):
     case, submitted = component_case
     case["profile"]["stages"]["training"]["resources"] = authored
     save(case["bindings"], case["profile"])
@@ -89,6 +89,9 @@ def test_native_component_claim_retains_authored_and_resolved_resources_separate
     assert submitted[0].argv[-5:] == ("-m", "prime_rl.utils.run_prepared", str(case["prepared"]), "--timeout-seconds", "20")
     assert (case["prepared"] / "execution/failure.json").is_file()
     assert not (case["prepared"] / "execution/result.json").exists()
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert f"logs={case['prepared'] / 'component-execution/tasks'}/*/*.log" in captured.err
 
 
 @pytest.mark.parametrize("fault,message", [

@@ -97,6 +97,8 @@ def _run(prepared, bindings, allocation):
         from .prime_rl_postrun_runtime import component_rendezvous
         component_rendezvous(site.environment, prefix[boundary + 1:])
         job = replace(job, resources=resources)
+        service._progress(f"[prime-rl run] follow native trainer and policy progress after startup; "
+                          f"logs={prepared / 'component-execution/tasks'}/*/*.log")
     entry._need(site.scheduler == "slurm" or not (resources["gpus"] or site.modules or site.container),
                 "Local and shim profiles require CPU resources without modules or containers.")
     if interpreter is not None:
