@@ -56,6 +56,8 @@ Before treating a runtime as ready for serious training, test representative len
 
 A calibrated scope is invalidated by any change to container, driver/framework, kernel, dtype, quantization, KV cache, TP/layout/hardware, or scoring/sampling settings.
 
+The native CPU [loss sensitivity tool](../../../docs/reviews/native-loss-coefficients-20261221.json) now measures how retained trainer/sampler scores change the actual loss and its derivative with respect to trainer log probabilities, using real advantages, masks and weights. On the first separated-role training batch (32 sequences, 8,066 selected tokens), the coefficient difference was 1.22% in relative L1 norm against an equal-score counterfactual. No coefficient changed strictly between positive and negative; 102 zero-advantage tokens acquired a nonzero coefficient through the mismatch penalty. This measures loss sensitivity only; model gradients, optimizer updates and learning effects remain to be tested.
+
 ## Tests
 
 The checker uses only the Python standard library and runs without GPUs:

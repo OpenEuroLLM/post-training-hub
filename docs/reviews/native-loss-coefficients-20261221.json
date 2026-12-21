@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "kind": "native_loss_coefficient_analysis",
+  "date": "2026-12-21",
+  "status": "independently_reviewed_cpu_analysis_of_real_training_exports",
+  "simulation": false,
+  "qualification": false,
+  "native_commit": "9d6e3e41491fa813445d7b7c79d1db418fe59195",
+  "training_commit": "8c51050679166356e6cc607cc7d640669d875310",
+  "implementation": "prime_rl.utils.loss_coefficient_replay (native repository; retained local source, not yet published)",
+  "scope": "First retained batch of the separated-role BF16 component run, shared-FA2 sampler; not the native-vs-shared diagnostic comparison.",
+  "counterfactual": "sampler scores set to detached trainer scores; no resampling or model execution",
+  "loss_config": {
+    "adv_tau": 1.0,
+    "dppo_mask_high": 0.2,
+    "dppo_mask_low": 0.2,
+    "kl_tau": 0.003,
+    "type": "default"
+  },
+  "metrics": {
+    "sequences": 32,
+    "global_rl_denominator": 8066,
+    "advantage_signs": {
+      "negative": 4684,
+      "positive": 3280,
+      "zero": 102
+    },
+    "actual_loss": 0.06427694456068167,
+    "equal_score_loss": 0.06435318373405607,
+    "coefficient_relative_l1_difference": 0.012214269890728942,
+    "coefficient_strict_sign_changes": 0,
+    "coefficient_zero_to_nonzero": 102,
+    "actual_dropped_rl_members": 0,
+    "selected_ratio_fp64": {
+      "count": 8066,
+      "max": 1.2654706001261113,
+      "mean": 1.0002871689343613,
+      "min": 0.8593615477664817,
+      "p99": 1.0709813548738143
+    },
+    "selected_pointwise_k3_fp64": {
+      "count": 8066,
+      "max": 0.03002653121741994,
+      "mean": 0.00025895758700314437,
+      "min": 4.235164736271502e-22,
+      "p99": 0.003776345866846567
+    }
+  },
+  "validation": {
+    "frozen_source_files_authenticated": 4,
+    "retained_tests_authenticated": 16,
+    "focused_test_suite_rerun": false,
+    "new_independent_check": "Authenticated 21 input files and checked all 40 wire samples against exports across real/shared/native inputs; independently evaluated closed-form FP32 coefficients and recomputed L1/sign/mask summary counts.",
+    "evidence_check_sha256": "409e1e5fd853110f298a2237545bba1fc82e8ee95a1e006cddcc10e46b8328d6"
+  },
+  "independent_analytic_coefficient_max_error": 1.4551915228366852e-11,
+  "limits": [
+    "This measures dL/d retained trainer logprob, not parameter gradients, optimizer updates or learning quality.",
+    "CPU per-sequence FP32 sums with FP64 report aggregation do not reproduce packed GPU reductions or FSDP execution.",
+    "Only complete single-run CP1 text sequences with native default loss and inactive CE/reference-KL are supported; unsupported inputs fail closed.",
+    "Historical shared/native synthetic arms keep all-positive diagnostic advantages and kl_tau0.001; component real batch uses its actual kl_tau0.003. They remain distinct evidence.",
+    "Pointwise retained-token K3 is not exact distribution KL. No acceptance policy or original parity verdict changes."
+  ],
+  "evidence": {
+    "freeze_sha256": "7319f5553edef800266c7680053bc192fb052efed2c5cb8a3523f15b529833ba",
+    "report": {
+      "bytes": 7826,
+      "sha256": "89a2e752b7150f76d6090bd7d27495d1b5c645d7cd6bcb9f54f7b93777306cce"
+    },
+    "sequences": {
+      "bytes": 1345142,
+      "sha256": "6041585a37d2b64404cd3f1609653bcbfe0d4a39de5b2b72ed62b3bdbca87d67"
+    },
+    "independent_review_sha256": "3fb4b632a3bd930a39caaa059a7c1031559a65200863e0f14d545b3cc4305c05",
+    "public_review_sha256": "d77ec3d90b87166b22e9ad04eb3544734db8534c2058adf8030c7dc2b6eb1516"
+  },
+  "next_validation": "Matched model-gradient and optimizer-update comparisons, followed by representative workload and bounded learning checks. Original parity gates remain unchanged."
+}

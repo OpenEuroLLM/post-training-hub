@@ -78,6 +78,14 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Loss sensitivity:** the native [CPU replay and independent analysis](reviews/native-loss-coefficients-20261221.json)
+  preserve the real first component batch's advantages, masks and weights across
+  32 sequences and 8,066 selected tokens. Native loss coefficients differ by
+  1.22% in relative L1 norm from an equal-score counterfactual, with no strict
+  sign reversals. Sixteen focused tests pass, and an independent closed-form
+  calculation checks the retained coefficients. This is not a parameter-gradient,
+  optimizer-update or learning comparison; original parity limits are unchanged.
+
 - **Diagnostic scheduler correction:** an unsupported Slurm step-query field
   stopped an attention-comparison launch before GPU execution. The
   [reviewed correction](reviews/slurm-diagnostic-step-query-20261221.json) uses
