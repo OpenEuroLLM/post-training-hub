@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "kind": "replicated_native_parity_collector_integration",
+  "date": "2026-12-21",
+  "status": "accepted_local_integration",
+  "hub_implementation_commits": [
+    "341790d",
+    "70442fc"
+  ],
+  "native_gate_tested_commit": "d516858b36032342d8f202fd0abf0d6315c9f697",
+  "review": {
+    "sha256": "be9b9707a5e0e6646bd86a4cb672ad8478faf80681b90b3dcbd5bf0eb640f7c8",
+    "bytes": 2315
+  },
+  "reviewer_authorship_disclosure": "Reviewer authored the native d516858 implementation. Hub collector8b4d297 was authored by another agent; this is independent Hub review and an author compatibility check of native behavior.",
+  "root_integration": {
+    "passed": 253,
+    "commit": "70442fcf16c10360f20d67928387a7bd4f281ea0",
+    "coverage": {
+      "lines-valid": "252",
+      "lines-covered": "252",
+      "branches-valid": "42",
+      "branches-covered": "42"
+    },
+    "evidence": {
+      "check.json": {
+        "sha256": "8d78ee105fcb77113b233ff2a83101310ec62a9a513cc5911223cff1503d3563",
+        "bytes": 1248
+      },
+      "tests.xml": {
+        "sha256": "508500e8cee79a3164d12cc4539fae23b30908f5052c2cefdbf956fcd016c93a",
+        "bytes": 37508
+      },
+      "coverage.xml": {
+        "sha256": "1698ddde534cae863c30bd1b3bd28f2a10da4c43e721a581803a520b18b538e0",
+        "bytes": 11121
+      },
+      "stdout": {
+        "sha256": "9de9effcc4e4249c9c9448358875a281548b3d8992e71a2400c75cb4313ce49a",
+        "bytes": 1360
+      },
+      "stderr": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    }
+  },
+  "checks": [
+    "External manifest hash required; exact collection members/content checked before owner import.",
+    "Executed source inventory authenticated and Prime-RL namespace confined to selected src plus packages roots.",
+    "Native gate validates all27 journal hashes before conversion/filtering; evidence and source rehashed after readers.",
+    "Actual full8engine runtime plus8process/2node layout andhardware retained; each labelled view binds original trainer runtime digest/all8engine IDs.",
+    "Four original unique cases and original phase masks/thresholds retained; replica0 and1 run all three phases independently through byte-identical pure checker.",
+    "No averaging or pooled8case population; one-replica-only drift fails combined result.",
+    "CLI exit0/1/2 correspond independent passes/numerical failure/invalid evidence; qualification/release remainfalse."
+  ],
+  "joined_cli_cases": {
+    "valid": "both replicas pass",
+    "rank7_drift": "one replica fails; combined numerical failure",
+    "missing_rank": "invalid evidence",
+    "stale_phase_barrier": "invalid evidence",
+    "evidence": {
+      "sha256": "f130661d5edea2d10319eb5c45478f4c9cd7effc1cc67cfd85aabfa560136dfc",
+      "bytes": 2301
+    }
+  },
+  "limits": [
+    "All joined CLI cases are synthetic. Actual eight-rank GPU parity remains untested.",
+    "Native launch environment corrections and source pins require separate review and site admission.",
+    "Initial root pytest console invocation could not import the repository namespace; it ran no test bodies. The retained successful invocation uses python -m pytest.",
+    "Full Hub CPU baseline was tested at42a8210; these are focused integration checks on the new collector."
+  ],
+  "qualification": false,
+  "release_eligible": false
+}

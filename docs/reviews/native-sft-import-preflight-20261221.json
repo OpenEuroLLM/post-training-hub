@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "kind": "native_sft_import_preflight_integration",
+  "date": "2026-12-21",
+  "status": "accepted_local_integration",
+  "native_owner": "LumiOpen/model-factory-projects",
+  "native_local_commit": "d3b7e0610614c30fdb0e5b1a11763279dd13f27c",
+  "upstream_reconstruction_base": "74d1dcff4bd53ba33b0f2747f9c12c0e809eaf60",
+  "reconstruction_patch": {
+    "sha256": "8868e0745aeb09fefb0fc95cda4062cae7676f0a6358c4d1f64041860c35c1f3",
+    "bytes": 60223
+  },
+  "hub_implementation_commit": "9d7a3e5",
+  "changes": [
+    "Native preparation checks trainer and exact exporter imports before training and generates runtime file observations.",
+    "Frozen native workers reverify Bridge, ordered overlays, selected distributions and imported modules before train/collect.",
+    "Native CLI controls bytecode cache and user-site policy, pins legacy sourceless bytecode, and bounds startup re-execution.",
+    "Hub supplies Bridge and removes only its own identified transport PYTHONPATH entry."
+  ],
+  "review": {
+    "complete": true,
+    "actual_model": "claude-opus-5-5",
+    "effort": "high",
+    "verdict": "Adopt for local integration. No blockers remain.",
+    "post_review_changes": [
+      "Recommended H1 bounded re-exec guard and real CLI failure regression",
+      "Native binding example documents Bridge requirement and scope"
+    ]
+  },
+  "review_artifacts": {
+    "review": {
+      "sha256": "c24a038b2160fcc30acbc4e6c337b3ad08d3b7abf24e5d8818ffe2200bb53f9e",
+      "bytes": 9492
+    },
+    "receipt": {
+      "sha256": "7485cbd53298ff3645ec2ae1562405701a68f0157f0a58d11ac85c589cde22bc",
+      "bytes": 2541
+    }
+  },
+  "candidate": {
+    "sha256": "e66bdb06bf79589ff81f6b1da2f8a65fcfd5080359c44e1f70b515657dc1568a",
+    "bytes": 2939
+  },
+  "disposition": {
+    "sha256": "9ffabb2fb96b87ad2d8ef460219ac7829233af80c3d6dbfc4d70758b977953af",
+    "bytes": 2533
+  },
+  "author_checks": {
+    "native_passed": 186,
+    "hub_sft_passed": 401,
+    "details": {
+      "sha256": "8ebd67b6b324d53c1254d17bb8cc16317ec3c9d32e5b2fd6820ea43d8c536c7e",
+      "bytes": 2771
+    }
+  },
+  "root_integration": {
+    "passed": 137,
+    "commit": "9d7a3e57a016ad3f6bae79eef0eebee6d7d5ecc5",
+    "coverage": {
+      "lines-valid": "204",
+      "lines-covered": "204",
+      "branches-valid": "22",
+      "branches-covered": "22"
+    },
+    "evidence": {
+      "check.json": {
+        "sha256": "1258620bee903bddb3b1bb2830d6eec0c83b58e3da4b8c2d73e95f2cf2c2ec60",
+        "bytes": 671
+      },
+      "tests.xml": {
+        "sha256": "1fea7cab169e3248440a3c05f28ce01499c7cd55ccd420f01b0216b0abdd5490",
+        "bytes": 19773
+      },
+      "coverage.xml": {
+        "sha256": "70c4f32948080a69cab529e8751b55a96d19270fcad14680cf8da391ed844b70",
+        "bytes": 8622
+      },
+      "stdout": {
+        "sha256": "05fc74cdf79dd7f0655262447c2e85b57c362e8d501f6f805628d464a9040cec",
+        "bytes": 911
+      },
+      "stderr": {
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    }
+  },
+  "limits": [
+    "CPU and import-contract checks only; actual target imports, GPU dispatch and numerical behavior remain separate.",
+    "Prior frozen attempts retain their original workers and pins.",
+    "The callable preparation API remains a CPU test port; production Hub uses the controlled native CLI.",
+    "Parent-only termination, verification-to-execution windows and external loader-library identity limits are retained in the reviewed disposition."
+  ],
+  "qualification": false,
+  "release_eligible": false
+}

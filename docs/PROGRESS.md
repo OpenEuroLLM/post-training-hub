@@ -79,10 +79,20 @@ this snapshot is not a live scheduler observation.
 ## Current pins and qualification boundaries
 
 - **Full Hub CPU qualification (21 December, `42a8210`):** all 5,435 tests
-  pass, with 100% statement and branch coverage of first-party Hub Python;
+  pass, with 100% statement and branch coverage of the `prelude_hub` package;
   Ruff also passes. The [retained results](reviews/hub-cpu-qualification-20261221.json)
   identify the exact source trees and test artifacts. Source is unchanged through
   `3a688d1`. These CPU results do not qualify GPU execution or native frameworks.
+
+- **Native stack validation tooling (21 December):** [Megatron import preflight](reviews/native-sft-import-preflight-20261221.json)
+  now checks trainer/exporter imports and records Bridge, overlays and selected
+  source identities before training. Opus findings on bytecode and user-site
+  handling are corrected; 186 native and 401 Hub SFT tests pass, with a separate
+  137-test integration check at 100% adapter coverage. The [distributed parity collector](reviews/replicated-parity-collector-20261221.json)
+  validates all eight ranks before scoring two independent replicas of the same
+  four cases. Its 253 focused tests and joined failure scenarios pass. These are
+  local implementation checks; target imports and eight-rank GPU parity remain
+  separate site requirements.
 
 - **TensorWave ordinary BF16 training (21 December):** the [independent completion review](reviews/tensorwave-ordinary-bf16-completion-20261221.json)
   accepts seven updates across four trainer ranks with a separate sampler on
