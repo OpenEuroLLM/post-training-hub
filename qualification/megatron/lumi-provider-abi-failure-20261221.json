@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "kind": "lumi_megatron_forward_provider_abi_failure",
+  "date": "2026-12-21",
+  "simulation": false,
+  "status": "failed_before_model_forward",
+  "allocation": "24638853",
+  "step": "32",
+  "classification": "Execution binding combined a provider built for HIP 7 with the ROCm 6.4 comparison container.",
+  "failure_owner": "Execution environment composition; no new native algorithm defect established.",
+  "observed_failure": "AutoBridge eager model registration imported the selected corrected FlashAttention extension, which could not load libamdhip64.so.7. No forward/result.json was produced.",
+  "target_image": {
+    "sha256": "f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716",
+    "bytes": 13510094848
+  },
+  "target_image_name": "laif-rocm-6.4.4-pytorch-2.9.1-te-2.4.0-fa-2.8.0-triton-3.2.0.sif",
+  "provider": {
+    "binary": "flash_attn_2_cuda.cpython-312-x86_64-linux-gnu.so",
+    "sha256": "b6a1d1f2c70e160bf344c4991096a29b6f24c29ab5aebb2a22a810751728a17e",
+    "observed_needed_hip_library": "libamdhip64.so.7",
+    "elf_observation_sha256": "a64d82ce1ac0fc2da6575b8dace4a5fca10b687ffabb30b6fada763e30aa1d45"
+  },
+  "terminal": {
+    "schema_version": 1,
+    "job_id": "24638853",
+    "step_id": "32",
+    "restart_count": 0,
+    "state": "FAILED",
+    "exit_code": {
+      "status": 1,
+      "signal": 0
+    },
+    "ended_at": "2026-12-21T09:18:17+00:00",
+    "node_names": [
+      "nid006641"
+    ],
+    "observation_sha256": "sha256:b6b587745f0442669e2bad41db820a9df80b17bee0c943d93ed65908b51a900a",
+    "proctrack": "proctrack/cgroup"
+  },
+  "execution_inputs_unchanged": true,
+  "evidence": {
+    "attempt/request.json": {
+      "sha256": "9cbc412f41c269d31a0e64cd0132891902fde5b77dc5d78923dd3ff68dbd31b1",
+      "bytes": 3950
+    },
+    "attempt/execution-receipt.json": {
+      "sha256": "5244df05832c33722ec99f5e0696f42007b4abe263df3efa71262aa550d79fbf",
+      "bytes": 5827
+    },
+    "attempt/terminal.json": {
+      "sha256": "17527e9bc29efe2e49d87bd2df19a4d61f3801b1af05498108ffb2c287d001e4",
+      "bytes": 383
+    },
+    "attempt/worker-exit.json": {
+      "sha256": "81f9e4b081716559bc0a598a04fa2e232c7daefbeb6c68e36882c1a4ae1b1aa7",
+      "bytes": 7225
+    },
+    "attempt/probe-preflight.json": {
+      "sha256": "a13c5435f95f596edfbff3cd2ae965c47476e58eba42c9e4ae217dae9be18efa",
+      "bytes": 384125
+    },
+    "attempt/logs/stderr-nid006641-0.log": {
+      "sha256": "e2f3519117c6150498bae80fe354c4a6c27bcfff021a76d57b8d80502d8e087a",
+      "bytes": 4869
+    },
+    "collection/closure.json": {
+      "sha256": "c5450ea29c663803370210021d4f654314c2c98f65d5996185076a8d417e30ee",
+      "bytes": 875
+    }
+  },
+  "collection": {
+    "sha256": "c4a3c2fcfc6b80d2244672066fe7f7121706d3a59fee2da14b46f567f1c76b11",
+    "bytes": 303439,
+    "manifest_sha256": "ca2bbf5ecb63ce93eebda66b61626004e94ff86a316e68ba32d8df67abe041a6",
+    "verified_files": 73,
+    "omissions": "Runtime cache, home and extensions remain on site; every omission is recorded."
+  },
+  "retained_warning": "TransformerEngine reports supported flash-attn versions <=2.8.0.post2 and observes 2.8.3.post1+ckrnefixed. This is separate from the demonstrated ELF loader failure.",
+  "scope": {
+    "model_forward_completed": false,
+    "numerical_parity_qualified": false,
+    "gradient_parity_qualified": false,
+    "performance_qualified": false,
+    "release_eligible": false
+  },
+  "limits": [
+    "A passing RL diagnostic in its original runtime does not qualify this provider in another container.",
+    "The import failure establishes no new numerical comparison and does not revise earlier training/readback measurements.",
+    "The public Megatron smoke proposal using this same runtime combination was held before launch."
+  ]
+}

@@ -78,6 +78,22 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **TensorWave ordinary BF16 training (21 December):** the [independent completion review](reviews/tensorwave-ordinary-bf16-completion-20261221.json)
+  accepts seven updates across four trainer ranks with a separate sampler on
+  one MI325X node. Raw journals reproduce all 28 rank/update completions, four
+  final checkpoint/export pairs, 310 completed requests and 224 token samples.
+  The 306-file collection and exact executed source inventories authenticate.
+  Shutdown warnings remain recorded. Full tensor/export audit, evaluation and
+  final-checkpoint parity are separate from this completion result.
+
+- **Megatron provider compatibility (21 December):** the [forward baseline](../qualification/megatron/lumi-provider-abi-failure-20261221.json)
+  failed before model computation because the selected corrected FlashAttention
+  extension requires HIP 7 while the comparison image uses ROCm 6.4. Its ELF
+  dependencies and failed worker/terminal evidence are retained. The public SFT
+  smoke proposal using the same combination was held before launch. This result
+  establishes no new numerical or performance comparison; successful RL probes
+  in their original runtime do not qualify this different container composition.
+
 - **Three-node BF16 postrun (21 December):** the [independent review](reviews/bf16-three-node-postrun-20261221.json)
   accepts the tensor/optimizer audit and bounded resident evaluation of the
   seven-update, eight-rank checkpoint. All 399 model tensors, 798 moments and

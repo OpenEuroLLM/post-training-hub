@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "kind": "independent_tensorwave_ordinary_bf16_completion_review",
+  "date": "2026-12-21",
+  "decision": "accepted_observed_seven_update_training_completion",
+  "simulation": false,
+  "qualification": "unassessed",
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "actual_review": {
+    "sha256": "f721906d081a888ce6d4d159cc91604068e8efd09007dd83a43365256bbb2ba0",
+    "bytes": 15245
+  },
+  "archive": {
+    "sha256": "d6c3da4b9633083ab77aa8df8cfb6c7004843f4946c19c993ebb064835d014cd",
+    "bytes": 22403920,
+    "manifest_sha256": "2cc044e978ae1a8ebd3275912bfb7b7bf4a7b16ec8b7248dd18687199ce1bbd1",
+    "verified_files": 306
+  },
+  "scheduler": {
+    "allocation": "70237",
+    "step": "7",
+    "state": "COMPLETED",
+    "exit_code": {
+      "status": 0,
+      "signal": 0
+    }
+  },
+  "science": {
+    "batch_size": 32,
+    "compute": "bfloat16",
+    "group_size": 8,
+    "head": "float32",
+    "max_off_policy_steps": 1,
+    "max_steps": 7,
+    "optimization": "float32",
+    "reduce": "float32",
+    "seq_len": 2048,
+    "trainer_ranks": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "sources": {
+    "hub": {
+      "commit": "724f26779d90abef7635c9d727c89900b25027a9",
+      "git_members": 1338,
+      "symlinks": []
+    },
+    "native": {
+      "commit": "e53f624e1e73a75088caaa29812d31212245d22b",
+      "git_members": 648,
+      "symlinks": [
+        ".claude/skills"
+      ]
+    }
+  },
+  "observations": {
+    "journals": 7,
+    "journal_rows": 1737,
+    "optimizer_rank_update_pairs": 28,
+    "final_checkpoint_export_pairs": 4,
+    "completed_requests": 310,
+    "sampler_reloads": 6,
+    "joined_token_samples": 224,
+    "samples_after_observed_trainer_reload": 176,
+    "supervised_tokens": 69840,
+    "selected_logprobs_finite": true,
+    "retained_typed_batches": 7,
+    "exact_native_receipt_set_reconstruction": true
+  },
+  "completed_controls": {
+    "execution/receipt.json": {
+      "sha256": "f0ff4f272aa60ea910e0c93a58f0d31e295017d81b370f9cab4995ff8812260a",
+      "bytes": 21039
+    },
+    "execution/result.json": {
+      "sha256": "0fdf1e0358d9daf7a7c9dc49c7eadfdfa7c47dc2e0499dd5f07e495fa7955848",
+      "bytes": 2434
+    },
+    "execution/terminal.json": {
+      "sha256": "291b1b88ec5476e4f9c7ed3b88f28499a3abd1630e989ceaa4e09b1dfd969e81",
+      "bytes": 385
+    },
+    "handoff.json": {
+      "sha256": "48781bff39c4897ed21fe57951c626b6063821f7109e8eb68a367e744de72c84",
+      "bytes": 2153
+    },
+    "inputs.json": {
+      "sha256": "596de0ac60d3147b37f2674f41a4b127ce5d100d2eee172aa599b1aa4850cee0",
+      "bytes": 1493027
+    },
+    "parent.json": {
+      "sha256": "11bc535df672341910a9997b40895d666c1cfa853a4c8b36da89a7d2b31d27cc",
+      "bytes": 1356
+    },
+    "rl.effective.toml": {
+      "sha256": "115d2bd5ab645f18a5390f261188e4d9d8539a9cd3859efb5a616828fa48a93b",
+      "bytes": 11198
+    },
+    "rl.toml": {
+      "sha256": "5f6d67f4a89a37c7f5c84e1851f53e1d2c06b6d85d95ebbae5321dda86690793",
+      "bytes": 10873
+    },
+    "run-completion.json": {
+      "sha256": "e90ba43e140a581afc33d3a0578f65e33384698f5d0d23253cd8b19757bec2cb",
+      "bytes": 207924
+    },
+    "run-lifecycle.json": {
+      "sha256": "8738cf974d079090eef8bf2ccf7063f68104a15fc3c56ec4de414a028e662ec4",
+      "bytes": 135605
+    }
+  },
+  "preceding_diagnostic": "tensorwave-bf16-fullmodel-20261221.json",
+  "retained_warnings": [
+    "EngineDeadError/force-kill at09:04:29 follows explicit SIGTERM, completed request drain09:03:32.504624 and final trainer exports; native lifecycle, public operator and scheduler return success. Retained as shutdown warning, not silently removed.",
+    "Optional deep_ep import failed for unavailable libcudart.so.12; AITER and MX acceleration unavailable; actual recipe disables AITER.",
+    "Qwen3RotaryEmbedding reload warning occurs on each reload; exact physical reload/sample/request chains pass. This is not full tensor or final parity validation.",
+    "CUDA_VISIBLE_DEVICES deprecation, unsupported expandable segments, torchao invalid escape and resource tracker semaphore warning retained."
+  ],
+  "scope": {
+    "training_completion_accepted": true,
+    "tensor_export_correctness_accepted": false,
+    "evaluation_accepted": false,
+    "final_checkpoint_parity_accepted": false,
+    "physical_device_identity_verified": false,
+    "learning_quality_accepted": false,
+    "performance_accepted": false
+  },
+  "limitations": [
+    "Sampled parameter changes are not full tensor equality.",
+    "Generation state brackets each request; it is not a numerical parity result.",
+    "Request cache salts are retained; KV-cache correctness is not established by worker load generations.",
+    "Exact whole-sequence matching does not qualify truncated or multi-turn packed samples.",
+    "Journals provide consistency checks, not producer authentication.",
+    "Token export follows backward, not the optimizer step; native completion needs separate evidence.",
+    "Only the retained prefix is checked; missing journal tails are not detectable.",
+    "Full site-bound Hub plan_completion/_completed_run not rerun locally; their retained control joins independently checked without rewriting paths or mocking missing payloads.",
+    "Source git_commit is null in copied native runtime; e53 is established through complete profile inventory equality to Git.",
+    "Model safetensors and optimizer DCP payloads omitted; declared identities and retained sidecars do not establish finiteness or exact BF16 cast correspondence.",
+    "Physical GPU UUID/ordinal mapping remains unverified.",
+    "Ordinary logprob differences are descriptive: max_off_policy_steps1 does not establish same compared checkpoint. Original matched-checkpoint diagnostic thresholds remain unchanged.",
+    "No learning-quality, performance, final-checkpoint parity or release claim."
+  ]
+}
