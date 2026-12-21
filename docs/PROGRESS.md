@@ -91,8 +91,8 @@ this snapshot is not a live scheduler observation.
   137-test integration check at 100% adapter coverage. The [distributed parity collector](reviews/replicated-parity-collector-20261221.json)
   validates all eight ranks before scoring two independent replicas of the same
   four cases. Its 253 focused tests and joined failure scenarios pass. These are
-  local implementation checks; target imports and eight-rank GPU parity remain
-  separate site requirements.
+  local implementation checks; actual final-checkpoint parity is recorded
+  separately in the three-node result below.
 
 - **TensorWave ordinary BF16 training (21 December):** the [independent completion review](reviews/tensorwave-ordinary-bf16-completion-20261221.json)
   accepts seven updates across four trainer ranks with a separate sampler on
@@ -153,6 +153,22 @@ this snapshot is not a live scheduler observation.
   and complete evidence-inventory joins pass. This dated result does not establish
   final-checkpoint parity, physical device identity, learning quality or broader
   runtime qualification. Release and descendant reuse remain prohibited.
+
+- **Three-node final-checkpoint parity (21 December):** the subsequent
+  [independent final7 audit](reviews/lumi-final7-replicated-parity-20261221.json)
+  accepts the original fixed-score, reload and rollout limits in both independent
+  four-case views. All 27 journals bind eight actual trainer ranks on two hosts
+  and a sampler on a third; the views preserve that full runtime and do not pool
+  eight cases. Both replicas report identical metrics: reload maximum absolute
+  logprob delta `0.0000539`; rollout mean/p99/maximum `0.01170` / `0.08038` /
+  `0.09896`, with sampled-action K3 `0.00023535`. All 160 hidden payloads
+  (960 tensors) are finite, complete and joined to their original token positions.
+  This uses the earlier shared-FA2 Torch 2.11 / ROCm 7.2 diagnostic runtime and
+  the audited final HF export. Native step `24638853.46` completed; collection
+  failures and abort-mode teardown warnings remain retained. This establishes
+  scoped final-checkpoint logprob parity, with no full-pipeline, learning-quality,
+  gradient/update, performance or release qualification. Descendant reuse remains
+  prohibited.
 
 - **Native SFT preparation:** the [parsed-scale and small-source adoption](reviews/native-sft-parsed-scale-20261221.json)
   exposes the existing optional `softmax_scale` argument and removes the wrapper's

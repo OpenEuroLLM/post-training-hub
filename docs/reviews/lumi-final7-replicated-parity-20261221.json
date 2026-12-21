@@ -1,0 +1,302 @@
+{
+  "schema_version": 1,
+  "kind": "independent_lumi_final7_replicated_parity",
+  "date": "2026-12-21",
+  "status": "accepted_scoped_fixed_reload_rollout_parity",
+  "simulation": false,
+  "qualification": false,
+  "release_eligible": false,
+  "descendant_reuse_allowed": false,
+  "performance_qualified": false,
+  "prior_postrun": "bf16-three-node-postrun-20261221.json",
+  "scope": "Actual eight-rank trainer across two hosts and one sampler on a third host. Two separately scored replicas of the same original four cases; no replica averaging or pooled eight-case cohort.",
+  "execution": {
+    "scheduler_step": "24638853.46",
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "ended_at_utc": "2026-12-21T14:10:44+00:00",
+    "raw_scheduler_timezone": "Europe/Helsinki",
+    "launch": "direct root-owned srun; no Hub execution receipt",
+    "trainer_ranks": 8,
+    "trainer_hosts": 2,
+    "sampler_workers": 1,
+    "sampler_hosts": 1,
+    "distinct_hosts": 3,
+    "journals": 27,
+    "owned_processes_stopped": true
+  },
+  "source": {
+    "native_revision": "cc29eee9283d20c74bfa35649308626e0d1c0abd",
+    "source_content_sha256": "b9443616b975b0576a6b26038e81c761881ff38c2aef0adcc70ebd5e0071cf65",
+    "native_source_files": 252,
+    "runtime_git_commit": null,
+    "revision_binding": "Complete source inventory equals the reviewed archive; archived execution did not observe a Git HEAD.",
+    "collector_revision": "70442fc",
+    "collector_unchanged_at": "63996fc2ad3f93d76fbc1034bb31c6319b5d94e3"
+  },
+  "checkpoint": {
+    "name": "B",
+    "final_training_step": 7,
+    "checkpoint": "B",
+    "completion_sha256": "sha256:aca8e0da7980f36d3d2d1407631e782d5118ef70caa810cec319978f194cd8a3",
+    "export_files_sha256": "sha256:8d840cbd90f6f717d0f2a028cdb7242eb6f90ddf7eaaeff2f76bbe25e77ea1a9",
+    "trainer_world_size": 8,
+    "scope": "Previously accepted final-step7 HF export/readback binding; no new all-parameter resident-weight readback inside this parity run."
+  },
+  "runtime": {
+    "model_compute": "bfloat16",
+    "lm_head": "float32",
+    "optimizer": "float32",
+    "reduction": "float32",
+    "context_tokens": 2048,
+    "max_new_tokens": 32,
+    "optimizer_learning_rate": 0,
+    "diagnostic_blas_preference": "cublas",
+    "sampler_skinny_gemm": false,
+    "attention": "shared_fa2_diagnostic",
+    "provider_sha256": "b6a1d1f2c70e160bf344c4991096a29b6f24c29ab5aebb2a22a810751728a17e",
+    "interface_sha256": "e8da8127f7ebf5c5aeb7f35b316ff96394a70553378f125717ea174af912db13",
+    "device_name": "AMD Instinct MI250X",
+    "gcn_arch": "gfx90a:sramecc+:xnack-",
+    "hip": "7.2.26015",
+    "packages": {
+      "flash-attn": "2.8.3.post1+ckrnefixed",
+      "transformers": "5.6.2",
+      "vllm": "0.26.1.dev0+g568afb3a1.d20260916.rocm702"
+    },
+    "torch": "2.11.0+rocm7.2",
+    "scope": "Earlier shared-FA2 ROCm7.2 diagnostic, distinct from the target-ABI ROCm6.4 operator builds. Historical .39 hardware binding is kept separate from actual .46 process evidence."
+  },
+  "cohort": {
+    "cases": [
+      "english",
+      "finnish",
+      "math",
+      "code"
+    ],
+    "replicas": 2,
+    "unique_cases_per_replica": 4,
+    "min_cases": 4,
+    "min_tokens_per_case": 16,
+    "logprob_floor": -100,
+    "global_loss_tokens": {
+      "fixed": 228,
+      "reloaded": 228,
+      "rollout": 256
+    },
+    "original_limits_unchanged": true,
+    "all_original_journals_validated_before_projection": true
+  },
+  "replicas": {
+    "0": {
+      "trainer_ranks": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "actual_runtime_trainer_ranks": 8,
+      "actual_runtime_trainer_hosts": 2,
+      "phases": {
+        "fixed": {
+          "status": "passed",
+          "case_token_counts": {
+            "code": 22,
+            "english": 30,
+            "finnish": 24,
+            "math": 38
+          },
+          "max_abs_delta": 3.7670135498046875e-05,
+          "mean_abs_delta": 4.709160094263784e-06,
+          "mean_pointwise_k3_fp64": 3.1729528792930956e-11,
+          "p99_abs_delta": 2.8371810913085938e-05,
+          "tokens": 114,
+          "limits": {
+            "max_abs_delta": 0.2,
+            "mean_abs_delta": 0.02,
+            "mean_pointwise_k3_fp64": 0.002,
+            "p99_abs_delta": 0.1
+          }
+        },
+        "reloaded": {
+          "status": "passed",
+          "case_token_counts": {
+            "code": 22,
+            "english": 30,
+            "finnish": 24,
+            "math": 38
+          },
+          "max_abs_delta": 5.3882598876953125e-05,
+          "mean_abs_delta": 5.496633923285755e-06,
+          "mean_pointwise_k3_fp64": 4.347376890982092e-11,
+          "p99_abs_delta": 2.47955322265625e-05,
+          "tokens": 114,
+          "limits": {
+            "max_abs_delta": 0.2,
+            "mean_abs_delta": 0.02,
+            "mean_pointwise_k3_fp64": 0.002,
+            "p99_abs_delta": 0.1
+          }
+        },
+        "rollout": {
+          "status": "passed",
+          "case_token_counts": {
+            "code": 32,
+            "english": 32,
+            "finnish": 32,
+            "math": 32
+          },
+          "max_abs_delta": 0.09896421432495117,
+          "mean_abs_delta": 0.011696282069909358,
+          "mean_sampled_action_k3_fp64": 0.00023534967082895818,
+          "p99_abs_delta": 0.08037757873535156,
+          "tokens": 128,
+          "limits": {
+            "max_abs_delta": 0.2,
+            "mean_abs_delta": 0.02,
+            "mean_sampled_action_k3_fp64": 0.002,
+            "p99_abs_delta": 0.1
+          }
+        }
+      }
+    },
+    "1": {
+      "trainer_ranks": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "actual_runtime_trainer_ranks": 8,
+      "actual_runtime_trainer_hosts": 2,
+      "phases": {
+        "fixed": {
+          "status": "passed",
+          "case_token_counts": {
+            "code": 22,
+            "english": 30,
+            "finnish": 24,
+            "math": 38
+          },
+          "max_abs_delta": 3.7670135498046875e-05,
+          "mean_abs_delta": 4.709160094263784e-06,
+          "mean_pointwise_k3_fp64": 3.1729528792930956e-11,
+          "p99_abs_delta": 2.8371810913085938e-05,
+          "tokens": 114,
+          "limits": {
+            "max_abs_delta": 0.2,
+            "mean_abs_delta": 0.02,
+            "mean_pointwise_k3_fp64": 0.002,
+            "p99_abs_delta": 0.1
+          }
+        },
+        "reloaded": {
+          "status": "passed",
+          "case_token_counts": {
+            "code": 22,
+            "english": 30,
+            "finnish": 24,
+            "math": 38
+          },
+          "max_abs_delta": 5.3882598876953125e-05,
+          "mean_abs_delta": 5.496633923285755e-06,
+          "mean_pointwise_k3_fp64": 4.347376890982092e-11,
+          "p99_abs_delta": 2.47955322265625e-05,
+          "tokens": 114,
+          "limits": {
+            "max_abs_delta": 0.2,
+            "mean_abs_delta": 0.02,
+            "mean_pointwise_k3_fp64": 0.002,
+            "p99_abs_delta": 0.1
+          }
+        },
+        "rollout": {
+          "status": "passed",
+          "case_token_counts": {
+            "code": 32,
+            "english": 32,
+            "finnish": 32,
+            "math": 32
+          },
+          "max_abs_delta": 0.09896421432495117,
+          "mean_abs_delta": 0.011696282069909358,
+          "mean_sampled_action_k3_fp64": 0.00023534967082895818,
+          "p99_abs_delta": 0.08037757873535156,
+          "tokens": 128,
+          "limits": {
+            "max_abs_delta": 0.2,
+            "mean_abs_delta": 0.02,
+            "mean_sampled_action_k3_fp64": 0.002,
+            "p99_abs_delta": 0.1
+          }
+        }
+      }
+    }
+  },
+  "hidden": {
+    "observations": 160,
+    "tensor_count": 960,
+    "loaded_value_count": 654964806,
+    "dtype_counts": {
+      "torch.bfloat16": 640,
+      "torch.int32": 136,
+      "torch.int64": 184
+    },
+    "all_loaded_values_finite": true,
+    "forward_completed": 160,
+    "model_output_returned": 160,
+    "capture_errors": 0,
+    "nonfinite_values": 0,
+    "unique_token_position_and_source_joins": true,
+    "scope": "All160 observations retained; rollout prefill plus31 decode input rows per case precede next-token scoring. No observations filtered."
+  },
+  "evidence": {
+    "archive": {
+      "bytes": 1338755601,
+      "sha256": "03689ed928d081dfa31c9eae50cb5f5da70aa8522e8e4ded7dc1d7e0fb4be25e"
+    },
+    "collection_manifest": {
+      "bytes": 168310,
+      "sha256": "eadeae44e7601a547723cd43651a9fcb2a5bbda5b639f37e59feb7d61400f272"
+    },
+    "collected_files": 838,
+    "collector_exit_code": 0,
+    "independent_audit": {
+      "sha256": "f8c5d2d65cadadfc3ba5e60906f0b93738151e427c814fdbabb12b66f005ec7f",
+      "bytes": 148555
+    },
+    "independent_runtime_audit": {
+      "sha256": "18e9c24ed3aa2044312c1334e365641c5936429476de8f528a34cb90d495f8d0",
+      "bytes": 5138
+    },
+    "audit_seal": {
+      "sha256": "9bdf95ca9ceedd0f9b331bb1c62bed68c186739715d990e651d3fc4203a4e595",
+      "bytes": 7826
+    },
+    "replicated_report": {
+      "bytes": 532717,
+      "sha256": "26f58ea7b551c101ce98354757d7524358a05d8368e9b3acff0223ddbf80e06d"
+    },
+    "native_receipts": {
+      "bytes": 6833,
+      "sha256": "6a7642148320c28dbbe1ecc903fe07abb44c3141c9f0ea87d4fd0bc6a86d3043"
+    },
+    "omitted_model_payloads": 17,
+    "scratch_socket_metadata_entries": 3
+  },
+  "retained_failures": [
+    "Collection01 stopped before archive on leftover runtime socket; collection02 stopped on a wrong hidden-directory assumption. Collection03 retains both; neither retried native/GPU work.",
+    "Local audit reader key/path mistakes and their corrected attempts remain in the private audit packet."
+  ],
+  "retained_warnings": [
+    "Startup retains optional torchao/deep_ep import failures and allocator/deprecation warnings; all captured scientific requests subsequently complete.",
+    "Intentional sampler abort-mode teardown records one forced process kill, EngineDeadError and one leaked-semaphore warning. Owned processes stop and terminal exit passes; fully graceful internal/OS-resource cleanup is not established."
+  ],
+  "limits": [
+    "Named four-case logprob smoke only; no complete-pipeline, learning-quality, real-learning-rate gradient/update, trajectory-equivalence, performance or release qualification.",
+    "The original checker reports tolerance preregistration not_verified; numerical limits exactly match the sealed pre-run plan and were not widened.",
+    "Seventeen checkpoint/broadcast payloads remain on site with retained stream hashes; they were not locally decoded or rehashed. All hidden tensors were transferred and independently loaded.",
+    "Hidden token/position joins and finiteness do not establish a dispatched HIP kernel. No separate model-forward observations of checkpoint recomputation are asserted.",
+    "Release and descendant reuse remain prohibited."
+  ]
+}
