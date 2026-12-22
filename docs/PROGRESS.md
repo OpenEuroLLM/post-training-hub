@@ -33,6 +33,12 @@ the missing execution capabilities; the Hub retains recipes and their evidence.
 
 ## Execution status
 
+**22 December access interruption:** LUMI SSH now rejects access with a security
+closure message. No alternate-host attempts or new submissions have followed.
+The last launched RL recovery experiment's training and planned-stop outcomes
+remain unknown; collect its original process and scheduler evidence before any
+retry or resume when access returns. Local implementation and review continue.
+
 **Jonathan explicitly resumed LUMI on 20 December 2026.** The root agent owns
 site checks and allocation coordination; local review agents remain local.
 Jonathan also requested a four-node, 48-hour `standard-g` development allocation
@@ -115,6 +121,11 @@ this snapshot is not a live scheduler observation.
   Actual live versus cached GPU memory was not measured at failure. The retained
   failure supports testing the upstream post-load cache-release correction with
   phase-specific memory observations before drawing a capacity conclusion.
+  The [reviewed native correction](reviews/native-pp1-postload-memory-20261222.json)
+  is integrated for a fresh identical trial: it releases unused cache after the
+  checkpoint loader returns and records memory through the first reduction.
+  Both Opus and Neon accepted the correction; 464 native and 246 Hub focused
+  CPU tests passed without skips. No GPU retry or PP1 capacity result exists yet.
 
 - **TRL packed-input isolation (22 December):** the full released Prelude model
   passes the [selected two-document fixture](../qualification/trl/lumi-packed-isolation-v3-20261222.json)

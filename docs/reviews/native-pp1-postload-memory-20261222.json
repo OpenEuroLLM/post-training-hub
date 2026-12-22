@@ -117,5 +117,16 @@
     "CPU tests execute native bodies with dependency ports; they do not qualify GPU allocator behavior, kernels, collectives or optimizer steps.",
     "Root owns site admission; LUMI access closure is respected."
   ],
-  "next_check": "When access is restored, run one fresh identical TP1/PP1/CP2/DP8 S512 three-update attempt and inspect all16ranks, ordinary collection/export and any actual failure before changing another factor."
+  "next_check": "When access is restored, run one fresh identical TP1/PP1/CP2/DP8 S512 three-update attempt and inspect all16ranks, ordinary collection/export and any actual failure before changing another factor.",
+  "root_integration_validation": {
+    "code_revision": "f632afe",
+    "passed": 246,
+    "skipped": 0,
+    "scope": "Focused public Megatron reconstruction, source-tamper, execution and communication contracts; native owner and pinned archive explicitly bound.",
+    "report": {
+      "bytes": 35098,
+      "sha256": "a17cce6850a9ab0251d29901255e36b0594468a5f21496c88153d312eb00ed34"
+    },
+    "gpu_execution": false
+  }
 }
