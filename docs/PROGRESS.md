@@ -107,6 +107,15 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Preferred PP1 producer (22 December):** the [two-node attempt](../qualification/megatron/lumi-pp1-first-reduction-memory-20261222.json)
+  (TP1/PP1/CP2/DP8, S512) completed model/optimizer initialization and checkpoint
+  loading, then reached gradient finalization on its first forward/backward pass.
+  Training failed when RCCL could not allocate 32 MiB for gradient reduction.
+  No update or export completed, and PP1 training capacity remains unqualified.
+  Actual live versus cached GPU memory was not measured at failure. The retained
+  failure supports testing the upstream post-load cache-release correction with
+  phase-specific memory observations before drawing a capacity conclusion.
+
 - **TRL packed-input isolation (22 December):** the full released Prelude model
   passes the [selected two-document fixture](../qualification/trl/lumi-packed-isolation-v3-20261222.json)
   on one LUMI GCD with BF16, default Flash Attention and Liger. Across three

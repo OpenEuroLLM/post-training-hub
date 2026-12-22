@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-22",
+  "status": "failed-first-gradient-reduction",
+  "source_hub_revision": "cc178897e799a0fd60a889a4f9cb110d3cd053db",
+  "native_composite_revision": "34302ac46d900f0583ca672ca70cd4c4b3cdf562",
+  "attempt_id": "1a60c2cdcd2244d796559044824fecc1",
+  "step": "24638853.242",
+  "evidence_collection": {
+    "files": 145,
+    "bytes": 5479777,
+    "authenticated": true,
+    "manifest_sha256": "2bf846198c68fce473ec89a8e8336f791fe9cd7e356a833412774a5c5f24d212",
+    "bytes_note": "Sum of retained member bytes; manifest hash authenticates the inventory."
+  },
+  "effective_layout": {
+    "context_parallel": 2,
+    "data_parallel": 8,
+    "global_batch_size": 8,
+    "gradient_accumulation_steps": 1,
+    "micro_batch_size": 1,
+    "pipeline_parallel": 1,
+    "tensor_parallel": 1,
+    "world_size": 16
+  },
+  "workload": {
+    "sequence_length": 512,
+    "requested_updates": 3,
+    "parameter_dtype": "bfloat16",
+    "gradient_dtype": "float32",
+    "vocabulary_size": 262145,
+    "recompute": "full/uniform/one-layer",
+    "lineage_simulation": null
+  },
+  "observed": {
+    "initialization": "completed",
+    "checkpoint_loading": "completed",
+    "first_forward_backward": "reached gradient finalization",
+    "failure": "RCCL 2.22.3 failed to allocate 33554432 bytes in reduce_scatter_tensor_coalesced",
+    "rank_with_trace": 6,
+    "native_collection_status": "failed",
+    "completed_update_observed": false,
+    "export": null,
+    "runtime_qualified": false,
+    "release_eligible": false
+  },
+  "not_established": [
+    "Actual allocated versus allocator-reserved memory at failure",
+    "Whether cached checkpoint-loading buffers caused external RCCL allocation failure",
+    "Working PP1 training capacity or 64K capacity",
+    "A completed update, new checkpoint or export",
+    "Numerical correctness, packed-document isolation or performance"
+  ],
+  "next_experiment": "Preserve model/data/precision/layout and test the narrowly backported post-load cache-release fix from Megatron PR8611 with all-rank setup and first-reduction memory observations. No new GPU run performed by this review.",
+  "reviewed_integrated_hub_revision": "50c44b796f84f05997ecab7fdb2dc848513882ef",
+  "source_revision_note": "The executed packet exports cc17889; its src and tests trees equal the reviewed root integration50c44b7.",
+  "terminal": {
+    "state": "FAILED",
+    "exit_code": {
+      "status": 15,
+      "signal": 0
+    },
+    "proctrack": "proctrack/cgroup",
+    "nodes": [
+      "nid006682",
+      "nid006683"
+    ],
+    "public_controller_exit_code": 1
+  },
+  "upstream_candidate": {
+    "url": "https://github.com/NVIDIA/Megatron-LM/pull/8611",
+    "merge": "e14be57fe1855cc61ef8af92e779239d0f5a5637",
+    "reproduced_fix": false
+  }
+}
