@@ -2,6 +2,25 @@
 
 TRL is the current SFT stack for the released 9.09B Prelude checkpoint. This directory evaluates native Megatron as an alternative; no adoption decision has been made.
 
+## Fresh LUMI comparison (2026-12-22)
+
+Both stacks completed 32 BF16 updates and exported their trained checkpoints on
+one eight-GCD node. With native gradient accumulation fusion disabled, both
+output heads changed, every audited tensor was finite, and all 117 saved-config
+checks passed. The [reviewed evidence](lumi-matched32-fusion-off-20261222.json)
+retains the exact inputs, timing scope, losses and export checks.
+
+| Stack | Parallelism | Median measured update (s) |
+| --- | --- | --- |
+| TRL | ZeRO-3 / DP8 | 1.598 |
+| Native Megatron | TP1 / PP4 / DP2 | 1.006 |
+
+These are short **512-token** measurements with different timing
+scopes. The 1.588 ratio is descriptive; numerical parity, steady-state throughput
+and 64K performance remain open. The first two diagnostic losses differ by
+about 0.66% and 0.62%. The older fused-gradient timings below remain historical
+evidence, with their original failures and limitations preserved.
+
 ## LUMI corrected-provider check (2026-12-21)
 
 The [HIP6 operator and forward audit](lumi-target-abi-operator-forward-20261221.json)

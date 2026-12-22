@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "kind": "trl_megatron_measured_updates_and_export_observation",
+  "date": "2026-12-22",
+  "site": "lumi",
+  "status": "independently_accepted_descriptive_timings_and_serialized_updates",
+  "actual_gpu_execution": true,
+  "native_export_lineage_simulation": null,
+  "execution": {
+    "stages": {
+      "trl-32-01": "24638853.100",
+      "native-32-01": "24638853.101",
+      "native-export-32-01": "24638853.102",
+      "export-audit-32-01": "24638853.103"
+    },
+    "all_terminal": "COMPLETED 0:0",
+    "same_node": true,
+    "devices": 8,
+    "selected_observers_and_steps_stopped": true
+  },
+  "science": {
+    "model": "released Prelude 9B continuation",
+    "sequence_length": 512,
+    "global_batch_size": 8,
+    "dtype": "bfloat16",
+    "updates_each": 32,
+    "diagnostic_updates": [
+      0,
+      1
+    ],
+    "warmup_updates": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "measured_updates": [
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31
+    ],
+    "trl_layout": "ZeRO-3 / DP8",
+    "native_layout": {
+      "TP": 1,
+      "PP": 4,
+      "CP": 1,
+      "DP": 2
+    },
+    "native_gradient_accumulation_fusion": false,
+    "loss_normalization": "global_supervised_token_mean",
+    "model_sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847",
+    "rows_sha256": "df40da456579c13a15b5987a1aa7405e3d093834f2de74e086a94cc1ec7f97b6"
+  },
+  "timing": {
+    "measured_steps": [
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31
+    ],
+    "aggregation": "max of eight ranks per update, median of measured updates",
+    "arms": {
+      "trl": {
+        "median_seconds": 1.5978468930115923,
+        "minimum_seconds": 1.5954022370278835,
+        "maximum_seconds": 1.6019148349296302,
+        "peak_allocated_bytes_max": 31714776064
+      },
+      "native": {
+        "median_seconds": 1.0062883710488677,
+        "minimum_seconds": 1.004736189963296,
+        "maximum_seconds": 1.0077961339848116,
+        "peak_allocated_bytes_max": 37813867008
+      }
+    },
+    "trl_over_native_median_ratio": 1.5878618286586532,
+    "scope": "Synchronize before acquisition of the update's batches; include acquisition, supervised-token counting, forward/backward, clipping, optimizer and scheduler bookkeeping; synchronize before stop. Exclude initialization, external logging and checkpoint/export. Cross-rank MAX aggregation is after stopping. TRL includes in-step entropy/token accuracy but excludes its later logging/loss gather; Megatron includes train_step loss reduction and native timers. Accelerate look-ahead can shift collation cost between updates. These scopes are not identical end-to-end timings."
+  },
+  "diagnostic_global_losses": [
+    {
+      "step": 0,
+      "global_supervised_denominator": 122,
+      "trl_global_token_mean": 1.9111716747283936,
+      "native_global_token_mean": 1.8985705922861569,
+      "trl_minus_native": 0.012601082442236677,
+      "absolute_difference_relative_to_trl": 0.0065933807040267495
+    },
+    {
+      "step": 1,
+      "global_supervised_denominator": 124,
+      "trl_global_token_mean": 0.627912305528298,
+      "native_global_token_mean": 0.6240387474817615,
+      "trl_minus_native": 0.0038735580465365516,
+      "absolute_difference_relative_to_trl": 0.006168947498612101
+    }
+  ],
+  "export": {
+    "tensor_counts": {
+      "parent": 399,
+      "native": 399,
+      "trl": 399
+    },
+    "changed_tensor_counts": {
+      "native": 355,
+      "trl": 357
+    },
+    "head_changed_and_shape_dtype_preserved": true,
+    "native_saved_arguments": {
+      "consumed_train_samples": 256,
+      "softmax_scale": null,
+      "use_mup": false,
+      "gradient_accumulation_fusion": false
+    },
+    "vocabulary_rows": 262145,
+    "scope": "One fresh export per arm, serialized tensors and parent changes. No repeated-export, resident-weight, full-model numerical or cross-framework gradient equivalence claim.",
+    "tensor_readback_scope": "Reuses authenticated actual site audit; remote weight pins joined to collection.",
+    "all_finiteness_records_passed": 1197,
+    "configuration_checks_independently_reproduced": 117,
+    "saved_iteration": 32
+  },
+  "evidence": {
+    "archive": {
+      "sha256": "e761b59b8f6fb8034d3d14db09c6bfe86bd480b371e11ab0c9c53f90a6504bd9",
+      "bytes": 13427956
+    },
+    "manifest": {
+      "sha256": "52818320cafc5371e82fd15e52a3e1d255ecf2374e0cea0a8e22921f66c5e230",
+      "bytes": 61469
+    },
+    "archive_members": 327,
+    "owner_review": {
+      "sha256": "b37098dc8a543d2e1bfd563757a810191501233de8cf7c8157089e464ab3f111",
+      "bytes": 10161
+    },
+    "independent_review": {
+      "sha256": "eb2ef73c0c3fe1d11dfb2dce8d06914cc4046ee82a3619a156e482c8f6c361c0",
+      "bytes": 20248
+    },
+    "byte_identical_owner_and_independent_result": {
+      "sha256": "5b4a62bf45102bc380119122b4319baab547c651a3fc5abd4a48c151ea955eef",
+      "bytes": 77650
+    },
+    "reader": {
+      "sha256": "c1b1ccff52a7df72efa180f1379941f96647ae42283a1d2db81f8714fa123205",
+      "bytes": 41797
+    },
+    "admission": {
+      "sha256": "46e4e475e6ddd8006b5e6133baafc04307c040bface755740aa94f12125b6059",
+      "bytes": 6899
+    },
+    "source_scope": "Exact selected requests, source inventories, worker/runtime and admission joins retained in authenticated evidence. This does not establish per-call kernel dispatch.",
+    "raw_evidence": "Access-controlled storage; private paths, raw logs and model payloads omitted."
+  },
+  "preserved_failures": [
+    "Historical fused-gradient timings remain historical only; the fresh run explicitly disables gradient accumulation fusion.",
+    "First launch failed on host cache permissions and second on observer syntax, both before GPU submission. Exact requests and science were unchanged.",
+    "Original reader incorrectly required scheduler End no later than process-receipt finish. Corrected reader joins actual outer-controller closure; original max(process finish, scheduler End + 1 second) nonoverlap bound is unchanged.",
+    "Original reader expected simulation false in export lineage. Exact exporter invocation omits that option and records explicit null; execution is real while lineage remains unknown. Original failed reviews remain retained."
+  ],
+  "warnings": {
+    "no_solution_matches": 0,
+    "warning_pattern": "Case-insensitive warn|destroy_process_group over complete stage logs.",
+    "counts": {
+      "trl-32-01": 32,
+      "native-32-01": 70,
+      "native-export-32-01": 13,
+      "export-audit-32-01": 0
+    },
+    "scope": "All raw lines retained; counts are warning-line observations, not unique warning events or graceful distributed teardown proof."
+  },
+  "qualifies": {
+    "serialized_updates_and_export_configuration": true,
+    "descriptive_update_timing": true,
+    "numerical_parity": false,
+    "gradient_parity": false,
+    "like_for_like_throughput": false,
+    "steady_state": false,
+    "production_ranking": false,
+    "context_64k": false,
+    "release": false
+  },
+  "limits": [
+    "No full-model or gradient numerical parity acceptance; original tolerances were not replaced or invented.",
+    "No like-for-like throughput, steady-state behavior, production ranking, 64K, CP4, multi-node GPU, quality, resume or release qualification.",
+    "Preflight source checks and observed source joins do not prove complete post-training source immutability or kernel dispatch on every call.",
+    "Collection writer absence and stage chronology do not exclude unrelated users or hardware contention.",
+    "Remote tensor hashes, inventories and the actual site audit are authenticated; remote tensors were not independently decoded locally.",
+    "Export lineage remains unknown and does not qualify historical parent provenance."
+  ],
+  "execution_simulation": false
+}

@@ -81,6 +81,19 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Fresh TRL–Megatron comparison on LUMI (22 December):** the
+  [independent review](../qualification/megatron/lumi-matched32-fusion-off-20261222.json)
+  accepts both 32-update runs and their serialized exports, with native gradient
+  accumulation fusion disabled. Both output heads change; all 1,197 tensor
+  finiteness records pass and all 117 saved-configuration checks reproduce.
+  Median measured update time is **1.598 s TRL / 1.006 s Megatron** on eight
+  GCDs at sequence length 512. This descriptive 1.588 ratio has differing
+  instrumentation scopes and does not establish numerical parity, steady-state
+  throughput or 64K performance. The first two diagnostic losses differ by
+  about 0.66% and 0.62%; no new numerical tolerance was introduced. Original
+  launcher and reader failures remain retained, and export lineage remains
+  explicitly unknown.
+
 - **Native two-node SFT implementation (22 December, `9314bef`):** the
   [reviewed integration](reviews/native-sft-multinode-20261222.json) uses the
   existing public SFT command and shared Slurm adapter. Native workers derive
