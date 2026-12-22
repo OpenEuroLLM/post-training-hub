@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "kind": "fixed_cohort_rollout_screen",
+  "date": "2026-12-22",
+  "status": "failed",
+  "accepted": false,
+  "native_revision": "6de9871cb3a90e1f4eaea7c6945bd002ddc104f9",
+  "cohort": {
+    "groups": 16,
+    "rollouts_per_group": 4,
+    "expected_outcomes": 64,
+    "observed_outcomes": 64,
+    "context_tokens": 32768,
+    "completion_tokens": 32768,
+    "historical_no_think_completion_tokens": 2048,
+    "deadline_seconds": 9600,
+    "criteria_sha256": "60756cdc30c3abb6b12f429b6b13b68835b4df91ee5110082fa8f7c18c19329d",
+    "required_batches": 0
+  },
+  "criteria": {
+    "minimum_eligible_per_language": 16,
+    "minimum_distinct_tasks_per_language": 3,
+    "native_errors_required": 0,
+    "nonfinite_rollouts_required": 0,
+    "stationary_healthy_engines_required": true,
+    "native_request_and_sampler_closure_required_for_captured_scoring": true
+  },
+  "observed": {
+    "english_math": {
+      "eligible_rollouts": 23,
+      "distinct_tasks": 6,
+      "model_errors": 6
+    },
+    "finnish_math": {
+      "eligible_rollouts": 28,
+      "distinct_tasks": 7,
+      "model_errors": 3
+    },
+    "targets_met": true,
+    "native_errors": 9,
+    "nonfinite_rollouts": 0,
+    "error_free_token_captures": 55,
+    "empty_failed_rollouts": 9,
+    "engine_request_completions": [
+      {
+        "admitted": 32,
+        "completed": 26
+      },
+      {
+        "admitted": 32,
+        "completed": 29
+      }
+    ],
+    "poisoned_engines": 2,
+    "native_terminal_closures": 0
+  },
+  "failure": {
+    "primary": "The legacy environment bridge reconstructed its HTTP client with a 3,600-second timeout and 10 automatic retries; it did not carry the outer 9,600-second cohort budget.",
+    "evidence": "The first poisoned requests exited 3599.988553 and 3599.990592 seconds after admission, without observed native terminal output; HTTP 500 retries followed.",
+    "source_path": [
+      "native EnvConfig.is_legacy",
+      "native TrainEnv.start legacy=True",
+      "verifiers.v1.legacy.LegacyEnvServer._v0_client",
+      "verifiers.types.ClientConfig timeout3600/max_retries10",
+      "verifiers.utils.client_utils._build_http_client"
+    ],
+    "limit": "The compact ModelError traces did not retain the original client TimeoutException; inference uses the pinned active code path and exact request/poison timing.",
+    "secondary": "The screen/helper currently stop services without explicit native consistency/sampler closure.",
+    "not_observed": [
+      "GPU out-of-memory",
+      "scheduler timeout"
+    ]
+  },
+  "captured_scoring": {
+    "status": "blocked",
+    "complete_population_required": 64,
+    "reason": "Nine authored outcomes lack token nodes and sampling probabilities. Poisoned request lifetimes and missing native closure independently block acceptance. No dropped, replaced or regenerated cases were scored.",
+    "native_loader_refusal": "Parity capture: Scoring currently supports single-turn text rollouts"
+  },
+  "validation": {
+    "frozen_native_replay_matches": true,
+    "archive_and_all40file_hashes_verified": true,
+    "outer_step_exit": "FAILED 1:0",
+    "known_owned_process_identities_absent": 38,
+    "owned_http_and_rpc_ports_refused": true,
+    "owned_process_cleanup_observed": true,
+    "gpu_cleanup_scope": "No recorded owned PID remains a GPU holder. No whole-node-idle or independent per-UUID release claim."
+  },
+  "next": [
+    "Propagate an explicit request budget and retry policy through the actual legacy bridge and direct clients.",
+    "Keep poison/cancellation failure gates and add CPU regression coverage.",
+    "Record verified native request/sampler closure before stopping healthy services.",
+    "Run the unchanged64-case cohort in a fresh attempt before full-population captured scoring."
+  ],
+  "evidence_archive": {
+    "bytes": 13440984,
+    "sha256": "ddc1f1e14b03f01582dab1b764113f197352fe453064c5d4f0afdf40cf9ef798"
+  },
+  "limits": [
+    "Stationary subset screen only; no training, optimizer update, numerical agreement or release qualification.",
+    "This failed attempt is preserved; meeting yield thresholds does not override execution failures."
+  ],
+  "simulation": false,
+  "site": "tensorwave",
+  "gpu": "AMD Instinct MI325X / gfx942",
+  "parent_scope": "Four-step SFT continuation; not the unchanged released SFT checkpoint and not an RL continuation.",
+  "scheduler": {
+    "allocation": "70575",
+    "step": "70575.3",
+    "state": "FAILED",
+    "exit_code": "1:0",
+    "elapsed_seconds": 5037
+  },
+  "tracking_issue": "https://github.com/OpenEuroLLM/post-training-hub/issues/8",
+  "review": {
+    "kind": "independent_local_terminal_audit",
+    "report_sha256": "47eaa33863bec24fd3ffdf747f858dcf23e91a16bcca9046b5f9065017588478",
+    "external_terminal_model_review": false
+  }
+}

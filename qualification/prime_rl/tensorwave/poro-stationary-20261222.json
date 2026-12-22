@@ -1,0 +1,219 @@
+{
+  "schema_version": 1,
+  "audit_result": "PASS: retained bytes, identity/alignment, numerical recomputation and scoped source/science checks agree",
+  "archive": {
+    "bytes": 1812230,
+    "sha256": "0da88fbfb94ba6c58536b0b8f966ff608f0ba247e64d1da8c84092b280df67bc"
+  },
+  "verified_evidence_files": 72,
+  "reviewed_candidate_manifest_sha256": "234d020c4be730665df9ed11f2f4e8e15a0a0fd2f02b786d0240cdb8776c10bc",
+  "verified_local_source_entries": 2258,
+  "source_revision": "499fb3ddf18a64432724b13cfafdc3db3f83d589",
+  "source_inventory": {
+    "bytes": 492358,
+    "sha256": "59f22542a36d8972179aef404960d0767ff805a863e07ddede715dcd21a46a07"
+  },
+  "released_model": {
+    "repository": "openeurollm/prelude-sft-v0.1",
+    "revision": "facb28df6367b7b60da08343903be29f6905f744",
+    "model_pin": {
+      "bytes": 18187181568,
+      "sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847"
+    },
+    "members": 8
+  },
+  "runtime_packages": {
+    "torch": "2.11.0+rocm7.2",
+    "vllm": "0.26.0+rocm722",
+    "transformers": "5.14.1",
+    "triton": "3.6.0",
+    "flash-attn": "2.8.3.post1"
+  },
+  "context_and_completion_cap": 32768,
+  "native_trainer": {
+    "impl": "hf",
+    "attention": "flash_attention_2",
+    "optimization_dtype": "float32",
+    "reduce_dtype": "float32",
+    "steps": 1,
+    "lr": 0
+  },
+  "sampler_logprob_mode": "processed_logprobs; raw below means unrounded HTTP-returned scores, not raw_logprobs mode",
+  "response_identity_limit": "The exact native serving_tokens subclass reconstructs the response without model/created fields; all four are null. Identity is bound by prepared file pins, request/config identity and engine/trainer startup logs, not a per-response model stamp.",
+  "metric_definition": {
+    "delta": "trainer_logprob minus HTTP sampler logprob",
+    "p99": "nearest rank: sorted absolute delta at ceil(0.99*N)-1",
+    "k3": "mean(expm1(delta)-delta); pointwise for fixed continuations, empirical sampled-action diagnostic for actual rollouts"
+  },
+  "limits": {
+    "mean_abs_delta": 0.02,
+    "p99_abs_delta": 0.1,
+    "max_abs_delta": 0.2,
+    "k3": 0.002
+  },
+  "cases": {
+    "english-math-fixed_score": {
+      "mode": "fixed_score",
+      "prompt_tokens": 88,
+      "total_tokens": 95,
+      "scored_tokens": 7,
+      "finish_reason": "length",
+      "token_and_mask_identity": true,
+      "metrics": {
+        "tokens": 7,
+        "mean_abs_delta": 0.054727324816797464,
+        "p99_abs_delta": 0.1875,
+        "max_abs_delta": 0.1875,
+        "k3": 0.0030690308450641987,
+        "signed_mean_delta": -0.026313457771071365
+      },
+      "transport": {
+        "mean_abs_delta": 0.0,
+        "max_abs_delta": 0.0,
+        "numerically_changed_tokens": 0,
+        "signed_zero_changes": 0
+      },
+      "within_existing_descriptive_limits": {
+        "mean_abs_delta": false,
+        "p99_abs_delta": false,
+        "max_abs_delta": true,
+        "k3": false
+      },
+      "tokens_sha256": "7681a40d4a0799f74542b837d0b55a42751631babecd2734d781afc280f95339",
+      "mask_sha256": "8f877f13dd651d6bab5f9269ac795b9a1151cedb88064c75fe9aee01a3515811"
+    },
+    "english-math-actual_rollout": {
+      "mode": "actual_rollout",
+      "prompt_tokens": 88,
+      "total_tokens": 12204,
+      "scored_tokens": 12116,
+      "finish_reason": "stop",
+      "token_and_mask_identity": true,
+      "metrics": {
+        "tokens": 12116,
+        "mean_abs_delta": 0.01493041760752073,
+        "p99_abs_delta": 0.12619876861572266,
+        "max_abs_delta": 0.30927419662475586,
+        "k3": 0.0005808995221962889,
+        "signed_mean_delta": -0.0003525191570388984
+      },
+      "transport": {
+        "mean_abs_delta": 0.0,
+        "max_abs_delta": 0.0,
+        "numerically_changed_tokens": 0,
+        "signed_zero_changes": 0
+      },
+      "within_existing_descriptive_limits": {
+        "mean_abs_delta": true,
+        "p99_abs_delta": false,
+        "max_abs_delta": false,
+        "k3": true
+      },
+      "tokens_sha256": "0d4cee9bfc8ac2606ce7d03dfc05149c658123ec4fd75aa85d3163dfbe76c350",
+      "mask_sha256": "eb91044f87adb42670d3ffbfbd5570a49ad7d3e406b13f0a65dd2e2ddf1c0f11"
+    },
+    "finnish-math-fixed_score": {
+      "mode": "fixed_score",
+      "prompt_tokens": 92,
+      "total_tokens": 99,
+      "scored_tokens": 7,
+      "finish_reason": "length",
+      "token_and_mask_identity": true,
+      "metrics": {
+        "tokens": 7,
+        "mean_abs_delta": 0.0714917119060244,
+        "p99_abs_delta": 0.17215442657470703,
+        "max_abs_delta": 0.17215442657470703,
+        "k3": 0.004545304874799488,
+        "signed_mean_delta": 0.012394370777266366
+      },
+      "transport": {
+        "mean_abs_delta": 0.0,
+        "max_abs_delta": 0.0,
+        "numerically_changed_tokens": 0,
+        "signed_zero_changes": 0
+      },
+      "within_existing_descriptive_limits": {
+        "mean_abs_delta": false,
+        "p99_abs_delta": false,
+        "max_abs_delta": true,
+        "k3": false
+      },
+      "tokens_sha256": "fc07ccea6a439f28e6ead8f0665ab71ca6d902a9c6e8ecc0d985695980a0c81b",
+      "mask_sha256": "68795c6fdc49ab6c53dfd176e89b599013c5821c91e56947e8be20b387f45526"
+    },
+    "finnish-math-actual_rollout": {
+      "mode": "actual_rollout",
+      "prompt_tokens": 92,
+      "total_tokens": 7065,
+      "scored_tokens": 6973,
+      "finish_reason": "stop",
+      "token_and_mask_identity": true,
+      "metrics": {
+        "tokens": 6973,
+        "mean_abs_delta": 0.0075781867993389065,
+        "p99_abs_delta": 0.11469578742980957,
+        "max_abs_delta": 0.32323765754699707,
+        "k3": 0.0003063799062258101,
+        "signed_mean_delta": -0.0005484110703718359
+      },
+      "transport": {
+        "mean_abs_delta": 0.0,
+        "max_abs_delta": 0.0,
+        "numerically_changed_tokens": 0,
+        "signed_zero_changes": 0
+      },
+      "within_existing_descriptive_limits": {
+        "mean_abs_delta": true,
+        "p99_abs_delta": false,
+        "max_abs_delta": false,
+        "k3": true
+      },
+      "tokens_sha256": "585cf4d322beee43054c742921f6ff987886cf15be1a14695ed2c5f2abbc27ef",
+      "mask_sha256": "371cb3c8871631391a9440ca5aaee1b2e7409effd6f8900b3a5349d28ee6b20b"
+    }
+  },
+  "rollouts_only_token_weighted_metrics": {
+    "tokens": 19089,
+    "mean_abs_delta": 0.012244729230683187,
+    "p99_abs_delta": 0.12282705307006836,
+    "max_abs_delta": 0.32323765754699707,
+    "k3": 0.00048062055094781343,
+    "signed_mean_delta": -0.00042407630050741817
+  },
+  "actual_rollouts": 2,
+  "fixed_continuations": 2,
+  "qualification_minimum_actual_rollouts": 4,
+  "maximum_observed_context_tokens": 12204,
+  "lifecycle": {
+    "successful_step": "70575.13",
+    "scheduler": "COMPLETED 0:0",
+    "first_failed_step": "70575.11",
+    "first_failure": "uv absent from child PATH before sampler launch; retained as failed",
+    "retry_changes": "PATH correction and fresh output/cache directories only; argv otherwise unchanged",
+    "owned_closure_recorded": true,
+    "roles_sequential": true,
+    "sampler_to_trainer_gap_seconds": 4.342424631118774,
+    "sampler_EngineDeadError": "logged during explicit shutdown after all four terminal HTTP 200 responses",
+    "independent_live_gpu_process_probe": false
+  },
+  "qualification": false,
+  "numerical_parity_pass": false,
+  "evidence_boundaries": [
+    "Packet retains preparation and final operator identity checks; it does not include live model/image/source bytes. Their deployed hashes are recorded evidence, while the reviewed local source/artifacts were independently rehashed.",
+    "No cluster or live GPU inspection was performed.",
+    "32K caps were configured; observed contexts are shorter, so this is not a measured full-32K capacity claim.",
+    "No learning, checkpoint-resume or async-pipeline claim is made."
+  ],
+  "audit_script": {
+    "bytes": 19972,
+    "sha256": "b118185c1b637465f5cd3f60262aa3667b6eb830cb3804e50e8f37a6c9c117ba"
+  },
+  "kind": "poro_source_stationary_diagnostic",
+  "date": "2026-12-22",
+  "site": "tensorwave",
+  "simulation": false,
+  "status": "completed_unqualified_diagnostic",
+  "historical_production_replay_verified": false,
+  "external_terminal_model_review": false
+}
