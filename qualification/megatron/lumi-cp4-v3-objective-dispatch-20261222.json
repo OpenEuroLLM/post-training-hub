@@ -1,0 +1,79 @@
+{
+  "actual_model_review": {
+    "dispositions": {
+      "bytes": 1548,
+      "sha256": "70404661a5eff6d20ea3ebb76d37ca98ca8ee3390238729935a7df112df8da64"
+    },
+    "effort": "high",
+    "model": "claude-opus-5-5",
+    "receipt": {
+      "bytes": 1121,
+      "sha256": "fbeb964bc7f0c8ce14929f27f8778b70e7e465653190a77eb7890c8356ed3cf5"
+    },
+    "review": {
+      "bytes": 4475,
+      "sha256": "5637e200a723511ca677d55a2ee12443336ccee247c2cca2dec9b09ed4be4196"
+    },
+    "reviewer_executed_checks": false
+  },
+  "audit_output": {
+    "bytes": 39347662,
+    "sha256": "5fc6a602da8300f0007680d48a60cea05116c1baa04e3250aeabe6c747039554"
+  },
+  "collection_projection": {
+    "added_exact_prerequisite_copies": 3,
+    "original_members": 154,
+    "projected_members": 158,
+    "projection_record": {
+      "bytes": 1396,
+      "sha256": "1be72def9771b458fa454c23c14a278187b5749ca4c40aa6a561aaa894d00731"
+    },
+    "scope": "Original archive is unchanged. Three prerequisite references copied byte-for-byte from root-controls to reader-expected diagnostic names; the explicit projection record is the fourth added file."
+  },
+  "cp4_admitted": true,
+  "date": "2026-12-22",
+  "evidence_manifest_sha256": "2bce30473a076ba374e61edd71501c3f636160b835f0630807161b3ed8d671ac",
+  "execution_environment": {
+    "CUDA_DEVICE_MAX_CONNECTIONS": "1"
+  },
+  "execution_simulation": false,
+  "finite_export_accepted": false,
+  "independent_projection_review": {
+    "bytes": 1184,
+    "sha256": "dbc22f77c4377c448d76f12e497dca64971be1779e0aa2ee4096d6a5150fbd21"
+  },
+  "input_lineage_simulation": null,
+  "kind": "megatron_cp4_v3_objective_dispatch_qualification",
+  "metrics": {
+    "destroy_process_group_warnings": 16,
+    "native_work_witnesses": 49104,
+    "rank_update_checks": 48,
+    "ranks": 16,
+    "scaling_relative_tolerance": 1e-06,
+    "supervised_tokens_per_update": 2280,
+    "unresolved_mapping_observations": 488,
+    "updates": 3
+  },
+  "objective_and_dispatch_accepted": true,
+  "original_archive": {
+    "bytes": 10224790,
+    "files": 154,
+    "manifest_sha256": "ef22af2f7cb2122c653a84d17d590e92b8b2404782c530aa744ebadd9ff707d3",
+    "retained_onsite_files": 20,
+    "sha256": "9a1d96b936299cb8facb29d014880bf89698fe237f47f4ad86c07a3fa807ea93"
+  },
+  "packet_manifest_sha256": "551df15f20223078381ccaacd3dddc62f98e02a88efd383f9a55e029fec973a9",
+  "release_eligible": false,
+  "runtime_qualified": false,
+  "schema_version": 1,
+  "scope": [
+    "Fresh CP4 TP1/PP4/DP1 on two nodes completed three updates; shifted labels, supervised-token counts, exact FP32 division and original gradient-normalization checks passed.",
+    "TE context-parallel forward/backward, Flash forward/backward and Work-bearing c10d calls are observed per rank/update. This is not complete per-layer or collective coverage, C ProcessGroup visibility or a thread/scope join.",
+    "Loss numerator reconstruction is descriptive, not separately gated; eight logical samples repeat one physical row.",
+    "Logs retain 16 shutdown warnings. Mapped-library identity (488 unresolved observations) and selected monitor remain unqualified.",
+    "Original one-span native source is unchanged. This does not test the padded-boundary correction or multi-document isolation.",
+    "Checkpoint finite readback, framework numerical parity, optimizer/RNG recovery, 64K capacity and performance are separate. Earlier failed attempts remain retained."
+  ],
+  "status": "accepted_actual_v3_cp4_objective_and_dispatch_only",
+  "step": "24638853.157"
+}

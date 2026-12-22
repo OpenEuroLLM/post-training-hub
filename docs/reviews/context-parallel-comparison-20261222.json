@@ -24,5 +24,23 @@
     "sha256": "e3b7c7ffe7e4385f3f884cb5409f5ad2c82f84b8d4428d14cb08f1e274f60b17",
     "bytes": 4688
   },
-  "disposition": "Applied Neon rewrite. Removed unobserved gradient-accumulation detail from preparation result, stated THD reset flags do not establish isolation, and used a neutral section title. Source code review and GPU execution stay separate. Follow-up Opus/Neon audit clarified that CP labels in the CPU regression were inert: replaced apparent CP matrix wording with a CP-independent source-body check and explicit isolated distributed helpers. Updated current status after reviewed native metadata correction and root packaging; GPU isolation remains open."
+  "disposition": "Applied Neon rewrite. Removed unobserved gradient-accumulation detail from preparation result, stated THD reset flags do not establish isolation, and used a neutral section title. Source code review and GPU execution stay separate. Follow-up Opus/Neon audit clarified that CP labels in the CPU regression were inert: replaced apparent CP matrix wording with a CP-independent source-body check and explicit isolated distributed helpers. Updated current status after reviewed native metadata correction and root packaging; GPU isolation remains open.",
+  "updates": [
+    {
+      "date": "2026-12-22",
+      "actual_model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "reviewer_executed_checks": false,
+      "receipt": {
+        "bytes": 1066,
+        "sha256": "e69d6288f955a1fa0898f5c6ede5631639ebf2aab8f0fc40611253ea2b5fe031"
+      },
+      "applied_document": {
+        "bytes": 5711,
+        "sha256": "b7a224531dd14d53fb71648fba207179a7d99858682663be049867eb5cadb10c"
+      },
+      "disposition": "Applied full Neon revision for actual CP4 objective/dispatch completion and separate padded-input backend rejection. No numerical packing pass; historical scope preserved."
+    }
+  ]
 }

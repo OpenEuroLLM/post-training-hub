@@ -1,0 +1,76 @@
+{
+  "collection": {
+    "bytes": 695850,
+    "files": 116,
+    "manifest_sha256": "b47167f343b20b0a55249fa60e1894d519cf7406319211cba027f53072c5d526",
+    "sha256": "ce3b5ebed4813ceb3265b1001dc6d4b8715baf9f469088055d6ef68a1ffd56c2"
+  },
+  "date": "2026-12-22",
+  "execution_simulation": false,
+  "geometry": {
+    "loss": "B-only shifted targets",
+    "optimizer_updates": 0,
+    "physical_offsets": [
+      0,
+      256,
+      512
+    ],
+    "real_cumulative_lengths": [
+      0,
+      203,
+      382
+    ],
+    "real_lengths": [
+      203,
+      179
+    ],
+    "sequence_length": 512
+  },
+  "input_lineage_simulation": null,
+  "kind": "native_packed_document_backend_rejection",
+  "layout": {
+    "cp": 1,
+    "dp": 1,
+    "gpus": 4,
+    "pp": 4,
+    "tp": 1
+  },
+  "limits": [
+    "No completed perturbation comparison or masking pass. This is backend-selection failure, not measured leakage.",
+    "The middle-PP padded metadata correction remains separately CPU-verified; this execution does not qualify its numerical effect.",
+    "No historical Poro/Prelude failure is inferred. Historical PP2 has no middle pipeline stage.",
+    "Original fixture, zero tolerances and failed attempt remain retained. Any backend adaptation requires a fresh native source identity and attempt."
+  ],
+  "logs": {
+    "stderr-nid006641-0.log": {
+      "bytes": 21390,
+      "sha256": "16299d13775fb5671f6613dca27f23b20d1bbf0391ea51911f6698736373141f"
+    },
+    "stdout-nid006641-0.log": {
+      "bytes": 85502,
+      "sha256": "fe2a7c3dc74fb5c56ad8ae5c607e314a3b97c020ca588d3b952becfcabe7cb1c"
+    }
+  },
+  "native_corrected_entrypoint_sha256": "a2359fc18c496316db183b3f5e1f3478f85bbbb9de3ac33a12deb7f4d275b855",
+  "native_owner_commit": "2cbb653f2cd549b8257af5c413091cc0db793cf9",
+  "observed_rejection": "FlashAttention is disabled for THD with padding between sequences; fused and unfused attention are also unavailable. TE raises No dot product attention backend is available for the provided inputs.",
+  "packed_mask_qualified": false,
+  "packet_manifest_sha256": "fd915dde4f25c4eb684e817bc4f72e902f8838e6c7ee93d10d215dbbcd841263",
+  "release_eligible": false,
+  "runtime": {
+    "attention_mask": "padding_causal",
+    "context_parallel": false,
+    "dtype": "bfloat16",
+    "flash_attention": "2.8.0.post2",
+    "pad_between_sequences": true,
+    "qkv_layout": "thd_thd_thd",
+    "transformer_engine": "2.4.0+51e3bf61"
+  },
+  "runtime_qualified": false,
+  "schema_version": 1,
+  "status": "failed_before_isolation_measurement",
+  "steps": {
+    "launch": "24638853.162",
+    "preparation": "24638853.160"
+  }
+}

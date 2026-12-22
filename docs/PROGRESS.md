@@ -125,11 +125,17 @@ this snapshot is not a live scheduler observation.
   completed three updates on 16 ranks and passed its scoped objective/dispatch
   checks. Its [independently reviewed readback](../qualification/megatron/lumi-cp1-v3-readback-20261222.json)
   matches all 399 tensors across two exports, with 334 changed from the parent
-  and all 1,197 finiteness observations passing. CP4 requires its own result.
+  and all 1,197 finiteness observations passing. The fresh
+  [CP4 control](../qualification/megatron/lumi-cp4-v3-objective-dispatch-20261222.json)
+  now completes three updates on 16 ranks and passes the original scoped
+  objective/dispatch checks. Its export/readback remains separate.
   CPU source tests reproduce missing padded boundaries at middle pipeline
   stages in both retained and Poro 3 SFT sources. The [native correction](reviews/native-packed-pp-boundaries-20261222.json)
   is now packaged for new preparations while preserving the prior mutable-CWD
-  guards; 245 focused Hub integration tests pass. GPU attention isolation and
+  guards; 245 focused Hub integration tests pass. The first
+  [padded two-document GPU probe](../qualification/megatron/lumi-packed-backend-rejection-20261222.json)
+  stopped before an isolation measurement: the selected TE backend refuses
+  THD input with padding between documents. GPU attention isolation and
   64K performance remain unqualified. Gemini 4 Neon supplied the applied
   [human-readable comparison](reviews/context-parallel-comparison-20261222.json).
 
