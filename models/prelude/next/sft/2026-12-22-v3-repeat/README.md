@@ -96,7 +96,9 @@ intentionally fails while pins are null. Explicit run commands (per stage):
    archives—which may recover the FinePDFs prose omitted from published Phase 1—
    and verify immutable content pins, corpus equivalence against
    [realized accounting](../../../v0.1/reports/stage1-accounting.yaml), and each
-   stage's `source.yaml`.
+   stage's `source.yaml`. These policies retain original IDs as metadata and
+   identify physical row occurrences, preserving intentional oversampling.
+   Missing upstream revisions remain unknown.
 4. **Bindings, templates, and runtime qualification:** Supply per-stage schema-2
    site bindings and verified tokenizer/template bytes (see
    [PT-13](../../../../../docs/UPSTREAM_GAPS.md)). Separately qualify FSDP2 64K

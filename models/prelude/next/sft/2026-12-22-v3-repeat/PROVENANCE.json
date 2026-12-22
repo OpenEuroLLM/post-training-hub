@@ -219,5 +219,26 @@
       "thinking_conditioning.enable": false
     },
     "scope": "Separate assistant-prefix experiments using the existing adapter; do not satisfy the required thinking-conditioned repeat."
+  },
+  "materialized_source_identity": {
+    "policy": "Original id is retained as metadata.original_id. Canonical identity binds the immutable input artifact, physical row occurrence and retained source; repeated historical source IDs remain separate training occurrences.",
+    "reason": "Retained original parquet rows contain id/source/lang/n_tokens/tools/messages and do not contain upstream_dataset/upstream_revision. Their absence must not be replaced with invented upstream pins.",
+    "validation_scope": "Three actual rows from each of Stage1, safety, short-think, long-context and FinePDFs, plus synthetic repeated-ID regression. Full corpus admission and exact rendering remain separate.",
+    "schema_screen": {
+      "date": "2026-12-22",
+      "initial_result": "rejected_missing_upstream_dataset_identity",
+      "corrected_result": "15_of_15_rows_accepted",
+      "rows_per_source": 3,
+      "sources": [
+        "stage1",
+        "safety",
+        "short-think",
+        "long-context",
+        "finepdfs"
+      ],
+      "selection": "first three physical rows, not representative quality sampling",
+      "synthetic_repeated_id_regressions": 4,
+      "retained_screen_sha256": "b8089baf580646561fb93dbacd84c8cc31be1da80f2da19d14f80d9a1e9e2a36"
+    }
   }
 }

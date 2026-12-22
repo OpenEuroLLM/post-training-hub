@@ -1,12 +1,12 @@
 adapter: dolci
 identity_fields:
-- upstream_dataset
-- upstream_revision
+- source
 kind: conversation_source
 mapping:
   rename:
     lang: language
   retain:
+    id: original_id
     license: license
     n_tokens: n_tokens
     source: source
