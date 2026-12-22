@@ -147,19 +147,16 @@ this snapshot is not a live scheduler observation.
   64K capacity, performance, and release qualification remain open.
   CPU tests reproduce missing middle-stage padded boundaries; the
   [native correction](reviews/native-packed-pp-boundaries-20261222.json)
-  preserves mutable-CWD guards (245 Hub tests pass). Packed Megatron attention masking is not
-  qualified yet. The latest evidence-only PP4/CP1 run ([v5
-  observation](../qualification/megatron/lumi-packed-v5-observation-20261222.json)) shows the
-  native gradient-norm overflow comes from enormous, finite gradients already present at the
-  embedding output before embedding backward, concentrated in early positions of real document A
-  while padding gradients remain much smaller. Their root cause remains unresolved, original
-  guards held, and because the merged run aborted before finishing its negative-control checks,
-  document isolation remains undetermined. Megatron will still need uninstrumented qualification
-  after any fix, while TRL remains the current SFT path with its selected-packing check kept
-  separate. The subsequent [static row check](../qualification/megatron/lumi-packed-parent-rows-20261222.json)
-  identifies near-zero unused-token embeddings in the original fixture and joins them
-  to the initial native weights. This narrows the investigation without establishing
-  the full failure mechanism or qualifying packing.
+  preserves mutable-CWD guards (245 Hub tests pass).
+  Our [ordinary-text
+  diagnostic](../qualification/megatron/lumi-packed-ordinary-v6-20261222.json) showed
+  clear progress: all six cases produced finite values, and with document isolation on,
+  changing one document left the other’s outputs and gradients completely unchanged.
+  Merging documents shifted outputs as expected, but repeat gradient noise failed our
+  strict exact-zero check, leaving the overall check undetermined. This variation may
+  reflect ordinary non-determinism rather than a bug, and the earlier v5 failure remains
+  separate and unresolved. Production packing stays unqualified. We will test a
+  separately preregistered structural-isolation protocol; this run remains rejected.
 
 - **Native RL managed services (22 December):** the [reviewed Hub consumer](reviews/prime-rl-services-20261222.json)
   accepts native optional-judge and multiple-policy metadata, preserving
@@ -173,6 +170,16 @@ this snapshot is not a live scheduler observation.
   packing/export, preserving scientific arrays. Its final-source CPU probe
   passed 27 initial rows across nine actual RL arms with synthetic responses;
   reward, GPU and historical-tokenizer-equivalence checks remain separate.
+
+  LUMI step `24638853.200` failed before policy updates because an empty exclusion file
+  was rejected by the native JSON loader, which requires a JSON object (`{}` for none);
+  its separate task-0 `pidfd_open` `EINVAL` cleanup failure and missing peer lifecycles
+  remain unresolved and unsealable. The corrected `rl-services-subsets-20261222-v2`
+  exclusion input and native `5db85f20` early validation and recovery source passed 257
+  local tests, composed CPU recovery, and actual LUMI CPU gates (`24638853.213` and
+  `24638853.214`). GPU recovery qualification remains pending; detailed pins and
+  receipts are in [failure and recovery
+  evidence](../qualification/prime_rl/lumi/nccl-services-failure-and-recovery-readiness-20261222.json).
 
 The fresh CP1 checkpoint's [finite readback](../qualification/megatron/lumi-cp1-v2-readback-20261222.json)
 passes independent review: all 399 tensors match across two exports, 333 changed

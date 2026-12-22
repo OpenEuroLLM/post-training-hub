@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "kind": "native_nccl_services_failure_and_recovery_readiness",
+  "date": "2026-12-22",
+  "decision": "original_attempt_failed; reviewed_successor_ready_for_site_qualification",
+  "original_attempt": {
+    "site": "lumi",
+    "step": "24638853.200",
+    "status": "failed",
+    "native_run_completion_status": "incomplete",
+    "cause": "Empty exclusion file failed the native JSON loader before policy updates.",
+    "required_input": "One JSON object mapping environment names to lists of task indices; {} for no exclusions.",
+    "cleanup": {
+      "status": "unqualified_and_unsealable",
+      "task_0_error": "pidfd_open returned EINVAL (errno22)",
+      "task_0_owned_processes_stopped": true,
+      "missing_task_lifecycles": [
+        1,
+        2
+      ],
+      "historical_tgid_recorded": false,
+      "cause_of_einval": "unresolved"
+    },
+    "evidence": {
+      "archive_sha256": "412d1a71240d6ee4cc9c7dc53e357c60dec6f8910e93f77b02096f2b2923c902",
+      "manifest_sha256": "e30e4b12ecc05c098a9cccc891655f95ebd5cb66690cd0b0d3432a169b99e52d",
+      "authenticated_payloads": 2498
+    },
+    "original_evidence_unchanged": true
+  },
+  "explicit_asset_correction": {
+    "identity": "rl-services-subsets-20261222-v2",
+    "manifest": {
+      "bytes": 876,
+      "sha256": "7e3ffdcb48a104523b9eb5639e8939777d02fe28cd6025e52f47383bae68f84b"
+    },
+    "exclusions": {
+      "name": "exclude-tasks.json",
+      "content": "{}\n",
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    "unchanged": [
+      "64-row math subset",
+      "64-row judge subset",
+      "source provenance"
+    ],
+    "original_v1_and_v3_preserved": true,
+    "dataset_scientific_qualification": false
+  },
+  "reviewed_successor": {
+    "native_commit": "5db85f20b3c534d4b7ac28da89d172fd886133cf",
+    "native_tree": "163d062bf6310efab1fcc0990c6fdfa672fc4ef8",
+    "hub_commit": "9542547810f957fcdeb3db552a6455a2506f045d",
+    "changes": [
+      "Validate exclusions with the unchanged native loader during pin-parent preparation and before runtime task claim; include path, expected format and original exception in errors.",
+      "Wait for peer cleanup receipts and coordinator release, or bounded failure expiry, before CLI exit; retain cleanup errors. No ownership-algorithm or EINVAL-suppression change."
+    ],
+    "native_numerical_settings_and_checkpoint_schema_unchanged": true,
+    "planned_recipe": {
+      "updates": 8,
+      "checkpoint_interval": 3,
+      "selected_restore_step": 3,
+      "remaining_updates": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "judge_tp": 2,
+      "judge_dp": 1,
+      "judge_max_num_seqs": 16,
+      "uninterrupted_eight_update_control_required": true
+    }
+  },
+  "local_validation": {
+    "native_tests": {
+      "passed": 257,
+      "log": {
+        "sha256": "946127c00dee581cf04704deaeb6e75403980d750987ad1f148107057be7be0c",
+        "bytes": 1103
+      }
+    },
+    "composed_cpu_recovery": {
+      "result": "capture_seal_four_rank_restore_exact_continuation_passed",
+      "receipt": {
+        "sha256": "dc1d3371fa8387798e27fef7d1f9437de469b2aef340ef748367e9a824217547",
+        "bytes": 222805
+      },
+      "scope": "Actual native CLI with real four-rank CPU Gloo/DTensor/DCP and owned processes; simulated site/devices/scheduler and readiness-only policy/judge."
+    },
+    "inputs_probe": {
+      "cases": [
+        "missing",
+        "empty",
+        "list",
+        "valid"
+      ],
+      "receipt": {
+        "sha256": "e5a86e03f685ed98c271e99f0022cb5df087e0f8d6f80d7a9f00f5635940ec9e",
+        "bytes": 4974
+      }
+    },
+    "ownership_probe": {
+      "cases": [
+        "tree",
+        "threaded",
+        "fast"
+      ],
+      "independent_fixture_identities": 16,
+      "receipt": {
+        "sha256": "61fb9c437b64e8e86e8f2d4fcb599f41d99c923b8c2a397a543c175655797f07",
+        "bytes": 617
+      },
+      "helper": {
+        "sha256": "51c2d1d9786564baf0eea26d992e26fb459db120bec8ecfac33917ee7ead8458",
+        "bytes": 15031
+      },
+      "scope": "Local CPU fixtures; exact native ownership; no EINVAL reproduction or GPU-cleanup claim."
+    }
+  },
+  "reviews": {
+    "opus-stop-final-02": {
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "decision": "ACCEPT conditional on documented evidence freeze",
+      "review": {
+        "sha256": "9a1269a2a92b7c82262bf71793043c07e1fcacbd353d0830b7b5212c133faa1a",
+        "bytes": 7118
+      },
+      "receipt": {
+        "sha256": "ee4ab3f94a2bdfca097e81cc7d0f732114418db4ebc646f551ea147e7fc1b634",
+        "bytes": 1077
+      }
+    },
+    "neon-stop-final-02": {
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "decision": "ACCEPT conditional on documented evidence freeze",
+      "review": {
+        "sha256": "39d1f9c773a2bd1c3637624938d697b2b77d5e97e8e79f79e192652cfc6cb819",
+        "bytes": 6392
+      },
+      "receipt": {
+        "sha256": "8fe4d04d564222578aa1480817ac9913f3b588f5eb174e8f437b2818d51be46c",
+        "bytes": 1171
+      }
+    },
+    "opus-ownership-final-03": {
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "decision": "ACCEPT for local packet only",
+      "review": {
+        "sha256": "4269ac6d89b0f4824585cd1f181d1af237c9441e3bae4b9a880c3ea8a2a9b045",
+        "bytes": 3993
+      },
+      "receipt": {
+        "sha256": "2c8e501f3f3d73230f69f99f38821e18aca9c482fb102c6934d3c697f79f052a",
+        "bytes": 1076
+      }
+    },
+    "neon-ownership-final-03": {
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "decision": "ACCEPT for local packet only",
+      "review": {
+        "sha256": "5b2e65cea8858a103b21e2d6b355505cca63b277bcad2ca6546b2beca4254c27",
+        "bytes": 3506
+      },
+      "receipt": {
+        "sha256": "c0a805ae2b9b73d938c551bdaf414126dd58adf4f92da3a9fcec2f71f51353a3",
+        "bytes": 1171
+      }
+    }
+  },
+  "candidate_evidence": {
+    "archive": {
+      "sha256": "ff9ec7ae995a59340e5c30fb619cbad9912a9638a98792c0c1de7051cb65ceda",
+      "bytes": 7617620
+    },
+    "manifest": {
+      "sha256": "4574339f7d2dd67dc200af04aa1540418fc278cfcb29ee1bb26ba153a5a4861b",
+      "bytes": 439394
+    },
+    "authenticated_members": 2303
+  },
+  "site_cpu_gates": {
+    "status": "independently_accepted_for_exact_site_cpu_scope",
+    "steps": {
+      "inputs": "24638853.213",
+      "ownership": "24638853.214"
+    },
+    "terminal_state": "COMPLETED with exit0:0 and proctrack/cgroup",
+    "resources": {
+      "nodes": 1,
+      "gpus": 0,
+      "cpus": 2,
+      "requested_memory_mb": 8192,
+      "timeout_seconds": 300
+    },
+    "authenticated_files": 44,
+    "transfer": {
+      "sha256": "35e757b7cd1a472f7ebff48472e1875f1931da5b4020b8c67b4d2403ba7cd860",
+      "bytes": 197960
+    },
+    "independent_audit": {
+      "sha256": "79067609fbde2b5f13b876d9d87d2d2b2df73734a3e22ed320d6539911e509e2",
+      "bytes": 3032
+    },
+    "checks": [
+      "Actual corrected exclusion bytes parsed by the pinned native loader.",
+      "All16 independent fixture PID/start identities absent after cleanup; no native cleanup error.",
+      "Four real pidfd opens, no syscall errors, no fixture thread IDs owned or signalled.",
+      "Exact source/helper/interpreter/container argv and Site/Job/terminal joins."
+    ],
+    "limit": "CPU container/process-owner scope only; fast children exited before pidfd signalling, so no deterministic EINVAL reproduction or GPU cleanup qualification."
+  },
+  "qualification_boundary": {
+    "source_and_packet_readiness": true,
+    "gpu_recovery": false,
+    "live_gpu_tensor_or_adamw_equality": false,
+    "original_failed_attempt_reclassified": false,
+    "remaining": "Fresh GPU role probes, complete clean planned-stop lifecycles, then restore updates4\u20138 and compare with the separate uninterrupted control."
+  }
+}

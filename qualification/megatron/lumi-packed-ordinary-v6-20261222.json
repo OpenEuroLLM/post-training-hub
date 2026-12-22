@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "kind": "prelude_packed_document_diagnostic_observation",
+  "date": "2026-12-22",
+  "status": "completed_cases_collector_rejected",
+  "numerical_status": "finite",
+  "isolation_status": "undetermined",
+  "passed": false,
+  "native_owner": "LumiOpen/model-factory-projects",
+  "native_commit": "af99e4d2040cf91d0662f1d70d4abf7c1c7e6b3d",
+  "fixture": {
+    "name": "ordinary_text_v1",
+    "tokenizer": {
+      "bytes": 37807299,
+      "sha256": "5123f74b254340ffadc9218925030916e47058178967cdd7110b39b848db23fd"
+    },
+    "tokenizer_config": {
+      "bytes": 2032,
+      "sha256": "373243fe5fd3bc26a9814e23926b81289390ed8a4eb5a0354c8a1f0f1fa1e39d"
+    },
+    "baseline_sha256": "8c6d963799007921aebe4b7e7582269678706558765783211a8bade51eb0c1a1",
+    "changed_sha256": "fc207a26e685b84c0955c950198c37d4ad9221e3d92b154eb3fb2c5b733c8671"
+  },
+  "layout": {
+    "tensor_parallel": 1,
+    "pipeline_parallel": 4,
+    "context_parallel": 1,
+    "data_parallel": 1,
+    "devices": 4,
+    "sequence_length": 512
+  },
+  "model_dtype": "BF16",
+  "attention_policy": "physical_span_causal_v1",
+  "phases": {
+    "prepare": {
+      "state": "COMPLETED",
+      "exit_code": {
+        "signal": 0,
+        "status": 0
+      },
+      "step": "24638853.207"
+    },
+    "launch": {
+      "state": "COMPLETED",
+      "exit_code": {
+        "signal": 0,
+        "status": 0
+      },
+      "step": "24638853.209"
+    },
+    "collect": {
+      "state": "FAILED",
+      "exit_code": {
+        "signal": 0,
+        "status": 1
+      },
+      "step": "24638853.211"
+    }
+  },
+  "isolated_observations": {
+    "repeat_and_A_intervention_B_logits_exactly_equal": true,
+    "repeat_and_A_intervention_all_parameter_gradients_exactly_equal": true,
+    "repeat_and_A_intervention_B_embedding_gradients_exactly_equal": true,
+    "A_and_padding_embedding_gradients_exact_zero": true
+  },
+  "merged_control": {
+    "logits_repeat_max_abs": 0,
+    "logits_intervention_max_abs": 12,
+    "B_embedding_gradient_repeat_max_abs": 1,
+    "B_embedding_gradient_intervention_max_abs": 41.875,
+    "B_embedding_gradient_repeat_relative_L2": 0.012350862177681323,
+    "B_embedding_gradient_intervention_relative_L2": 0.5275298217170955,
+    "A_embedding_gradient_nonzero": true,
+    "repeat_and_intervention_parameter_gradients": [
+      {
+        "metric": "parameter_gradients",
+        "rank": 0,
+        "repeat": {
+          "count": 2810263808,
+          "finite": true,
+          "max_abs": 0.044943809509277344,
+          "violations": 1411867724
+        },
+        "intervention": {
+          "count": 2810263808,
+          "finite": true,
+          "max_abs": 6.32584285736084,
+          "violations": 1733471002
+        },
+        "max_intervention_over_max_repeat": 140.75003713370256,
+        "ratio_is_descriptive_not_a_calibrated_threshold": true
+      },
+      {
+        "metric": "parameter_gradients",
+        "rank": 1,
+        "repeat": {
+          "count": 1736517888,
+          "finite": true,
+          "max_abs": 0.008953651413321495,
+          "violations": 1295594744
+        },
+        "intervention": {
+          "count": 1736517888,
+          "finite": true,
+          "max_abs": 0.4733146131038666,
+          "violations": 1732018242
+        },
+        "max_intervention_over_max_repeat": 52.862747414943556,
+        "ratio_is_descriptive_not_a_calibrated_threshold": true
+      },
+      {
+        "metric": "parameter_gradients",
+        "rank": 2,
+        "repeat": {
+          "count": 1736517888,
+          "finite": true,
+          "max_abs": 0.002808988094329834,
+          "violations": 1108977299
+        },
+        "intervention": {
+          "count": 1736517888,
+          "finite": true,
+          "max_abs": 1.5280897617340088,
+          "violations": 1731342419
+        },
+        "max_intervention_over_max_repeat": 544.0000848770344,
+        "ratio_is_descriptive_not_a_calibrated_threshold": true
+      },
+      {
+        "metric": "parameter_gradients",
+        "rank": 3,
+        "repeat": {
+          "count": 2810267904,
+          "finite": true,
+          "max_abs": 0.00035112351179122925,
+          "violations": 25506639
+        },
+        "intervention": {
+          "count": 2810267904,
+          "finite": true,
+          "max_abs": 0.6599587798118591,
+          "violations": 2801551783
+        },
+        "max_intervention_over_max_repeat": 1879.5630530269273,
+        "ratio_is_descriptive_not_a_calibrated_threshold": true
+      }
+    ],
+    "repeat_policy_passed": false
+  },
+  "native_failures": [
+    "nondeterministic:0:merged_repeat:embedding_gradients",
+    "nondeterministic:0:merged_repeat:parameter_gradients",
+    "nondeterministic:1:merged_repeat:parameter_gradients",
+    "nondeterministic:2:merged_repeat:parameter_gradients",
+    "nondeterministic:3:merged_repeat:parameter_gradients",
+    "control_undetermined:embedding_gradients",
+    "control_undetermined:parameter_gradients"
+  ],
+  "evidence": {
+    "collection_manifest": {
+      "bytes": 282922,
+      "sha256": "958f9460e6b387d0032179df28a70b9e5342fb9e2d8416c89718b08ff2ef1ce9"
+    },
+    "archive": {
+      "bytes": 9819436,
+      "sha256": "81d32c373dda2ce4dd23f23ec9b23751e22ae56731a41a99d0ac613142f6e5b6"
+    },
+    "payloads": 1332,
+    "independent_outcome_audit": {
+      "bytes": 58376,
+      "sha256": "930bc1b70629a0c9709f1af9ea4ced2ead024fc29eb07915dcc7e1364644aa14"
+    },
+    "independent_quantitative_audit": {
+      "bytes": 11109,
+      "sha256": "7c0a5fe2c4f58f4493780a4e9a3d97cb272386c394ddfd7866b6cf0588b9ac7e"
+    },
+    "merged_embedding_snapshots_recomputed_locally": true,
+    "large_parameter_snapshots_rehashed_by_native_collector_only": true
+  },
+  "source_and_model_unchanged": true,
+  "scientific_gates_changed": false,
+  "execution_simulation": false,
+  "input_lineage_simulation": null,
+  "evidence_only": true,
+  "uninstrumented_qualification_required": true,
+  "production_packing_qualified": false,
+  "padded_thd_api_qualified": false,
+  "numerical_ragged_equivalence_qualified": false,
+  "release_eligible": false,
+  "interpretation": [
+    "Original zero-tolerance repeat gate rejected finite merged-control gradient differences; this run is not a qualification pass.",
+    "One repeat/intervention pair gives descriptive effect sizes, not an independently calibrated tolerance.",
+    "No kernel defect or cross-document leak follows from repeat variability alone.",
+    "The earlier unused-token-prefix failure remains unchanged and separate."
+  ],
+  "installed_attention_API": {
+    "backend_source_sha256": "746c2435d5ee57712146f3444617cc15e768d7fd737b73f65785af2fb618fa66",
+    "observed_deterministic": false,
+    "documented_default_backward": "nondeterministic",
+    "deterministic_flag_API_available": true,
+    "deterministic_variant_executed": false,
+    "API_audit": {
+      "bytes": 2639,
+      "sha256": "30e2839edcec69665d15052aa99777238fc5b5144bfd28061c60a068c548ab13"
+    }
+  },
+  "next_step": "Implement and preregister a separate native structural_isolation_v1 protocol and run fresh evidence; V6 remains rejected.",
+  "review_dispositions": {
+    "bytes": 1605,
+    "sha256": "d2b8b51aabe668997579669fc6668c7d15725279515654d6e88a4741b7f688ab"
+  }
+}
