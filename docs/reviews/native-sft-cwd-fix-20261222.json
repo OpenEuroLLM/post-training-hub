@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "kind": "native_sft_working_directory_fix_review",
+  "date": "2026-12-22",
+  "status": "accepted_local_implementation",
+  "native_commit": "6249c348d864012cd33dde23f62f658cf7667bda",
+  "hub_candidate": "810a4f58b8ee693e0c439b5532b54ecec28f0c67",
+  "hub_integrated": "8d02a78",
+  "problem": "A real two-node training crash wrote a core into frozen native source, causing collection to reject its changed file population.",
+  "change": "Each native trainer launches in a fresh mutable working directory, separate per node. Native launch and process receipts retain the CWD; collection verifies it. Frozen source, argv/import bindings and existing attempts remain unchanged.",
+  "checks": {
+    "native_focused": 102,
+    "actual_cpu_torchrun_modes": 4,
+    "native_runtime_import_export_data": 179,
+    "native_source": 21,
+    "native_total_passed": 306,
+    "hub_focused": 143,
+    "hub_adapter_statement_percent": 100,
+    "hub_adapter_branch_percent": 100,
+    "ruff_passed": true,
+    "actual_hub_reconstruction_member_matches": 10
+  },
+  "evidence": {
+    "independent_review": {
+      "sha256": "f4de2cd2dd1f81d4d6d1007fc1a013b33e2b00650c7d0c19bf03ac54afeeb05d",
+      "bytes": 3850
+    },
+    "owner_validation": {
+      "sha256": "8b3e533bbd251a9ef61b3994f7ed6ffa9e51df6e2581faa2457c8ee2fddda152",
+      "bytes": 3363
+    },
+    "opus_review": {
+      "sha256": "f8228157deefb234b90d2f86c29f23e8e90f44ec8854667d26887422554b41a2",
+      "bytes": 8398
+    },
+    "raw_evidence": "Access-controlled local storage; no private logs or core contents published."
+  },
+  "review_models": [
+    {
+      "model": "claude-opus-5-5",
+      "reasoning_effort": "high",
+      "disposition": "approve"
+    }
+  ],
+  "preserved_initial_check": "One source test group initially skipped 21 cases without its local archive binding. Those 21 cases were then run with the exact retained archive and passed; the original result remains retained.",
+  "limits": [
+    "CPU and real synthetic child/process validation only; two-node GPU training and communication remain unqualified.",
+    "The working directory isolates nodes; ranks on the same node still share it, subject to the site core-naming policy.",
+    "The launch receipt binds the working-directory path. Native collection does not inventory arbitrary crash-file contents.",
+    "The adopted recipe resolves its input paths absolutely. Other relative path-valued options would resolve against the new directory.",
+    "Earlier whole-Hub qualification remains scoped to its tested commit; this change has focused validation."
+  ]
+}
