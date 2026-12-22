@@ -1,0 +1,462 @@
+{
+  "schema_version": 1,
+  "kind": "stopped_nine_arm_engineering_trial",
+  "date": "2026-12-22",
+  "site": "tensorwave",
+  "decision": "failed_incomplete_no_training_or_recovery_qualification",
+  "simulation": false,
+  "native_commit": "0c309b3b7bcb10d5860c639170d210e419ef2c47",
+  "native_content_sha256": "29f4819bcf51a08e779ff78221a0dc8f45f418d2eb9b626f890390dfa7c0d85c",
+  "hub_worker_commit": "c15fe73f1469f75db52f159d3085fc9db9c77e77",
+  "parent_manifest": {
+    "bytes": 1141,
+    "sha256": "84fe46f513b049365a8918ea70fcf7e68a22dfbe94905914147e5fa9253b420b"
+  },
+  "parent_content_sha256": "0cb9355642952076ad282f2d02d745e249e99945ad1e17e471c5736da55a1eb7",
+  "source_join": {
+    "native_files_verified": 256,
+    "effective_and_control_orchestrator_bytes_equal": true,
+    "imported_dependency_modules_matched": 91,
+    "generated_version_modules_not_in_source_inventory": [
+      "renderers._version"
+    ],
+    "hub_files_verified": 1531
+  },
+  "recipe": {
+    "arms": 9,
+    "policy_context_tokens": 2048,
+    "max_completion_tokens": 768,
+    "group_size": 4,
+    "batch_size": 16,
+    "seed": 301,
+    "intended_final_step": 8,
+    "planned_capture_step": 3,
+    "math_tasks_per_language": 3,
+    "layout": "One node: four trainer devices, two independent one-device policy servers, two-device judge.",
+    "sample_mixer": {
+      "enabled": true,
+      "inflight_headroom": 1.25,
+      "batch_slack": 0.0
+    }
+  },
+  "recorded_execution": {
+    "source_step": "70535.10",
+    "planned_stop_watcher_step": "70535.9",
+    "terminal_state": "CANCELLED",
+    "terminal_exit": {
+      "status": 0,
+      "signal": 9
+    },
+    "native_status": "incomplete",
+    "hub_execution_status": "failed",
+    "trainer_ranks_started": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "optimizer_updates_observed": 0,
+    "training_batches_shipped_observed": 0,
+    "checkpoint_or_export_artifacts_retained": false,
+    "planned_checkpoint_stop_sent": false,
+    "cleanup": "Operator process/listener inspection found no matching source processes and all three service ports closed; native graceful shutdown is unverified.",
+    "final_batch_fill": {
+      "current": 15,
+      "required": 16,
+      "log_time_utc": "19:02:04",
+      "scope": "Quota-capped pending survivor queue, before batch selection.",
+      "quota_deficits": {
+        "finnish-math": 1
+      }
+    }
+  },
+  "recorded_rollouts": {
+    "count": 516,
+    "complete_groups": 129,
+    "errors": 0,
+    "all_math": {
+      "rollouts": 432,
+      "raw_zero_reward": 432,
+      "finish_reason_length": 432,
+      "length_ceiling_counts": {
+        "completion_cap_768": 284,
+        "context_room_to_2048": 148
+      }
+    },
+    "english_math": {
+      "rollouts": 244,
+      "groups": 61,
+      "task_indices": [
+        0,
+        1,
+        2
+      ],
+      "output_tokens": {
+        "537": 84,
+        "768": 160
+      }
+    },
+    "finnish_math": {
+      "rollouts": 188,
+      "groups": 47,
+      "task_indices": [
+        0,
+        1,
+        2
+      ],
+      "output_tokens": {
+        "768": 124,
+        "513": 64
+      }
+    },
+    "persistence_boundary": "Native train/all traces are persisted on arrival, before TrainSink GRPO and filters. They are not filter receipts or selected-batch evidence."
+  },
+  "computed_replay": {
+    "native_source": "0c309b3b7bcb10d5860c639170d210e419ef2c47",
+    "runtime": {
+      "torch": "2.10.0+cpu",
+      "gpu_used": false
+    },
+    "method": "Preserve typed WireTaskData and recorded reward/token graphs; use original trace_to_samples, GRPO finalize hooks and ordered prefilters for all 129 complete four-rollout groups. No reward service or model was rerun.",
+    "task_fields_preserved": true,
+    "tokenizer_manifest": {
+      "bytes": 37807299,
+      "sha256": "5123f74b254340ffadc9218925030916e47058178967cdd7110b39b848db23fd"
+    },
+    "tokenizer_vocab_size": 262144,
+    "math_unclosed_thinking": 432,
+    "math_nonzero_advantage_rollouts": 0,
+    "original_math_survivors": {
+      "english": 5,
+      "finnish": 1
+    },
+    "monitor_bypass_survivors": {
+      "english-math": 5,
+      "finnish-math": 1,
+      "ifeval-fi": 1,
+      "mtifeval-en": 1,
+      "total": 8
+    },
+    "monitor_bypass": "A gibberish monitor matches before zero-advantage enforcement and original apply_filters stops on that monitor. Per-rollout decisions are replay-derived; final recorded pending counts independently corroborate all nine arm totals.",
+    "original_survivors_total": 56,
+    "nonzero_advantage_survivors": 48,
+    "all_nine_final_pending_counts_match_recorded": true,
+    "required_math_quotas": {
+      "english": 2,
+      "finnish": 2
+    },
+    "quota_capped_total": 15,
+    "scope": "Computed decisions from stopped original traces, not new execution or outcomes of the corrected source."
+  },
+  "per_arm": {
+    "english-math": {
+      "recorded_rollouts": 244,
+      "recorded_groups": 61,
+      "recorded_errors": 0,
+      "recorded_zero_raw_reward": 244,
+      "recorded_finish_reasons_per_call": {
+        "length": 244
+      },
+      "computed_format_valid": 0,
+      "computed_format_violations": {
+        "unclosed_think": 244
+      },
+      "computed_nonzero_advantage_rollouts": 0,
+      "computed_original_pre_survivors": 5,
+      "computed_monitor_bypass_survivors": 5,
+      "required_batch_quota": 2
+    },
+    "finnish-math": {
+      "recorded_rollouts": 188,
+      "recorded_groups": 47,
+      "recorded_errors": 0,
+      "recorded_zero_raw_reward": 188,
+      "recorded_finish_reasons_per_call": {
+        "length": 188
+      },
+      "computed_format_valid": 0,
+      "computed_format_violations": {
+        "unclosed_think": 188
+      },
+      "computed_nonzero_advantage_rollouts": 0,
+      "computed_original_pre_survivors": 1,
+      "computed_monitor_bypass_survivors": 1,
+      "required_batch_quota": 2
+    },
+    "ifeval-en": {
+      "recorded_rollouts": 8,
+      "recorded_groups": 2,
+      "recorded_errors": 0,
+      "recorded_zero_raw_reward": 6,
+      "recorded_finish_reasons_per_call": {
+        "stop": 2,
+        "length": 6
+      },
+      "computed_format_valid": 4,
+      "computed_format_violations": {
+        "unclosed_think": 4
+      },
+      "computed_nonzero_advantage_rollouts": 8,
+      "computed_original_pre_survivors": 8,
+      "computed_monitor_bypass_survivors": 0,
+      "required_batch_quota": 2
+    },
+    "ifeval-fi": {
+      "recorded_rollouts": 12,
+      "recorded_groups": 3,
+      "recorded_errors": 0,
+      "recorded_zero_raw_reward": 9,
+      "recorded_finish_reasons_per_call": {
+        "length": 9,
+        "stop": 3
+      },
+      "computed_format_valid": 3,
+      "computed_format_violations": {
+        "unclosed_think": 9
+      },
+      "computed_nonzero_advantage_rollouts": 4,
+      "computed_original_pre_survivors": 5,
+      "computed_monitor_bypass_survivors": 1,
+      "required_batch_quota": 2
+    },
+    "mtifeval-en": {
+      "recorded_rollouts": 24,
+      "recorded_groups": 6,
+      "recorded_errors": 0,
+      "recorded_zero_raw_reward": 23,
+      "recorded_finish_reasons_per_call": {
+        "length": 37,
+        "stop": 19
+      },
+      "computed_format_valid": 2,
+      "computed_format_violations": {
+        "unclosed_think": 22
+      },
+      "computed_nonzero_advantage_rollouts": 4,
+      "computed_original_pre_survivors": 5,
+      "computed_monitor_bypass_survivors": 1,
+      "required_batch_quota": 1
+    },
+    "mtifeval-fi": {
+      "recorded_rollouts": 16,
+      "recorded_groups": 4,
+      "recorded_errors": 0,
+      "recorded_zero_raw_reward": 12,
+      "recorded_finish_reasons_per_call": {
+        "stop": 24,
+        "length": 12
+      },
+      "computed_format_valid": 5,
+      "computed_format_violations": {
+        "unclosed_think": 11
+      },
+      "computed_nonzero_advantage_rollouts": 8,
+      "computed_original_pre_survivors": 8,
+      "computed_monitor_bypass_survivors": 0,
+      "required_batch_quota": 1
+    },
+    "judge-eu31-think": {
+      "recorded_rollouts": 12,
+      "recorded_groups": 3,
+      "recorded_errors": 0,
+      "recorded_zero_raw_reward": 6,
+      "recorded_finish_reasons_per_call": {
+        "length": 12
+      },
+      "computed_format_valid": 8,
+      "computed_format_violations": {
+        "missing_think_open": 2,
+        "unclosed_think": 2
+      },
+      "computed_nonzero_advantage_rollouts": 12,
+      "computed_original_pre_survivors": 12,
+      "computed_monitor_bypass_survivors": 0,
+      "required_batch_quota": 3
+    },
+    "judge-eu31-nothink": {
+      "recorded_rollouts": 8,
+      "recorded_groups": 2,
+      "recorded_errors": 0,
+      "recorded_zero_raw_reward": 1,
+      "recorded_finish_reasons_per_call": {
+        "stop": 8
+      },
+      "computed_format_valid": 7,
+      "computed_format_violations": {
+        "unexpected_think_close": 1,
+        "unexpected_reasoning": 1
+      },
+      "computed_nonzero_advantage_rollouts": 8,
+      "computed_original_pre_survivors": 8,
+      "computed_monitor_bypass_survivors": 0,
+      "required_batch_quota": 2
+    },
+    "judge-safety-nothink": {
+      "recorded_rollouts": 4,
+      "recorded_groups": 1,
+      "recorded_errors": 0,
+      "recorded_zero_raw_reward": 0,
+      "recorded_finish_reasons_per_call": {
+        "stop": 4
+      },
+      "computed_format_valid": 4,
+      "computed_format_violations": {},
+      "computed_nonzero_advantage_rollouts": 4,
+      "computed_original_pre_survivors": 4,
+      "computed_monitor_bypass_survivors": 0,
+      "required_batch_quota": 1
+    }
+  },
+  "startup_transfer": {
+    "status": "verified_for_this_startup_only",
+    "transport": "nccl",
+    "step": 0,
+    "optimizer_steps_completed": 0,
+    "receivers": 2,
+    "frames": 37,
+    "tensors": 399,
+    "bytes": 18187134976,
+    "stream_sha256": "dc4aa45bdc4d15b9e0ef6fdff6875da8f03f9d87b444a974c3f1c0c787b45530",
+    "native_verification": "Original verify_transfers validates unchanged descriptors, full sender/receiver stream digests and two owned receiver identities. Filesystem reads/listing/existence are relocated to the sealed local collection.",
+    "request_starts": 576,
+    "request_completions": 568,
+    "incomplete_requests_at_cancel": 8,
+    "whole_request_chain": "Fails native complete-interval check because each engine retains four uncompleted requests. Startup load/cache-generation chain passes only with request events excluded; no full request-interval pass.",
+    "qualification_limit": "No optimizer-update transfer, whole-run consistency, numerical parity or graceful terminal qualification."
+  },
+  "evidence": {
+    "archive": {
+      "bytes": 11622506,
+      "sha256": "7ea4c32acd388205eeb7309f780209524c6ba64a272e6b17182e60b547adafc3"
+    },
+    "collection_manifest": {
+      "bytes": 24368,
+      "sha256": "867d6de5d32395a1f31d10f53c16ab4c98d0392acc7e9d8561d018cfb7bee1a8"
+    },
+    "verified_regular_files": 123,
+    "symlinks_retained_as_metadata_only": 8,
+    "journal_rows_with_verified_hash_chains": 2316,
+    "raw_trace_file": {
+      "bytes": 18764899,
+      "sha256": "e401063b3864d0f461d109b06e7d920f32a75762ebc4e77373ff3e5eeb693107"
+    },
+    "rollout_audit": {
+      "bytes": 10812,
+      "sha256": "4dd1dfd4288fb73169bc39fa21db84b56dae8d71f45faf9a07566d40ae16fa70"
+    },
+    "group_replay": {
+      "bytes": 53256,
+      "sha256": "06bcb04364fff6630fe698d8b02f0ff5d51fb7b21188dd6951ed97f6dd35f886"
+    },
+    "per_rollout_replay": {
+      "bytes": 685881,
+      "sha256": "e6b1b3298b208923ddee0680e56adc144454b81c6993de46278799ca6a542063"
+    },
+    "transport_audit": {
+      "bytes": 2583,
+      "sha256": "d3f0c755da4f7f7a663cfa5f454b304c2b444ff35f85b2db05c8075a67e8c02b"
+    },
+    "aggregate_join": {
+      "bytes": 918,
+      "sha256": "c95ac495fed826d05a87bd6d79a3eeae2df3ee1272040b4caeb801b22a1f923f"
+    },
+    "terminal": {
+      "bytes": 386,
+      "sha256": "645f9a910333996594f1977a197ce7fadc2b9c4cbe264a622d066bfc61501bfe"
+    },
+    "operator_abort": {
+      "bytes": 523,
+      "sha256": "ef1ae73567f6c3c69120e8015cc032333b047cd6bf1003f3fca514894070eeb7"
+    },
+    "post_cancel_observation": {
+      "bytes": 368,
+      "sha256": "f6a2a4ab17a8503a936a03b4d8fdb4eda42c8c0eefbc04ee8ddc631f056bf22d"
+    },
+    "aggregate_extractor": {
+      "bytes": 2503,
+      "sha256": "ad386228879301b7c1caa80f05b924efcea65d33826202b25d7e207c39650a31"
+    },
+    "source_dependency_join": {
+      "bytes": 12446,
+      "sha256": "34fbb8ac486627987a15e63d826de203d20a9a639c4348182361f5074b261276"
+    },
+    "hub_source_join": {
+      "bytes": 123,
+      "sha256": "cbc7b560c1d45fab2c7bbb73d5c5b86d10d7a81211c53d0fe8c9f9a28c67d9ec"
+    },
+    "audit_scripts": {
+      "audit_rollouts.py": {
+        "bytes": 15605,
+        "sha256": "6c6194abb4f53718d6158193c767e45c2cefa624ac251313f73c65fc2fb85042"
+      },
+      "audit_transport.py": {
+        "bytes": 5486,
+        "sha256": "e4d3ca6174a0e8451f39fbf0973475cf5b6d2b21b437dc7f1f61e49380528e29"
+      },
+      "audit_aggregate.py": {
+        "bytes": 2503,
+        "sha256": "ad386228879301b7c1caa80f05b924efcea65d33826202b25d7e207c39650a31"
+      },
+      "audit_hub_source.py": {
+        "bytes": 1238,
+        "sha256": "700851cf6feb9eddf85c6d09d33f4ace49f5ce3f60d4c8ef7053180533cce4aa"
+      },
+      "write_delivery.py": {
+        "bytes": 15116,
+        "sha256": "1ae146cb7dee5e899aa8e441ba8644807df804aff5b9fd248b94964e7e277c3b"
+      }
+    }
+  },
+  "conclusion": "This short-context, three-task-per-language engineering cohort did not supply trainable math groups. Of 432 length-limited math completions, 284 reached the 768-token completion cap and 148 filled the remaining context space to 2048. All had unclosed thinking and raw reward zero. Original monitor bypass explains its zero-signal math survivors; Finnish alone remained one short of its quota.",
+  "next_experiment": "Use separately named and pinned broader, deterministically stratified subsets from a bounded source window and explicit longer context/completion budgets; retain original mixture, reward rules and corrected enforcement. Measure native group yield before training. A larger budget is a hypothesis to test, not a demonstrated remedy.",
+  "limits": [
+    "No training, recovery, export, complete multi-arm campaign or release success is established.",
+    "No selected batch exists; pending or effective-window counts must not be represented as selected training data.",
+    "No causal conclusion about historical Prelude RL performance or claim that longer outputs will solve the tasks.",
+    "Recorded raw rewards are retained observations; model/judge reward correctness was not independently established.",
+    "Archive and source hashes provide consistency checks, not independent execution attestation."
+  ],
+  "reviews": [
+    {
+      "model": "claude-opus-5-5",
+      "effort": "high",
+      "decision": "ACCEPT",
+      "basis": "Static supplied-source/evidence review; no reviewer execution or raw restricted-text inspection.",
+      "receipt": {
+        "bytes": 1076,
+        "sha256": "4352e92feda495570af171496471b2780caa2b96764e5d4a6a6e4728839269ff"
+      },
+      "review": {
+        "bytes": 4640,
+        "sha256": "e1fab9b1fa6caccf8d56df98f7358c155d612f91ec2a10bbe7eeeb321f4dc89a"
+      },
+      "packet": {
+        "bytes": 123313,
+        "sha256": "a9572a72c1228744697c5697fba4a6e87e3088f409797c11f137d6418951bd5c"
+      }
+    },
+    {
+      "model": "gemini-4-neon",
+      "effort": "high",
+      "decision": "ACCEPT",
+      "basis": "Static supplied-source/evidence review; no reviewer execution or raw restricted-text inspection.",
+      "receipt": {
+        "bytes": 1171,
+        "sha256": "d7a0dc0b360b2ae67aa5f499e9f67b59ae23522a000df122f45867bde048fbb5"
+      },
+      "review": {
+        "bytes": 4393,
+        "sha256": "e83493071d86cb2a101109df0e1431382543a033f155c710538d056474830345"
+      },
+      "packet": {
+        "bytes": 123313,
+        "sha256": "a9572a72c1228744697c5697fba4a6e87e3088f409797c11f137d6418951bd5c"
+      }
+    }
+  ],
+  "review_disposition": {
+    "bytes": 2333,
+    "sha256": "b5b5df295be28bf9328c7c66b4124b2306d423dbb9bb661ab2f6fdf34116c4ff"
+  },
+  "post_review_changes": "Optional stronger source/config/count assertions and audit-script pins; all rechecks pass with unchanged findings. Explicit math-only wording and bounded-source stratification description. Review packets retain their exact prior snapshots."
+}

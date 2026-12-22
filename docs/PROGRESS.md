@@ -131,6 +131,17 @@ this snapshot is not a live scheduler observation.
   rubric quality, nine-arm training and interrupted-run recovery remain separate.
   Shutdown resource-tracker warnings are retained in the evidence.
 
+  The [nine-arm engineering trial](../qualification/prime_rl/tensorwave/nine-arm-stopped-20261222.json)
+  stopped before its first training batch: no optimizer update or checkpoint was
+  observed. All 432 math rollouts reached a token limit with raw reward zero;
+  original-source replay finds unfinished thinking and zero advantages. A native
+  monitor-filter defect let six such math rollouts through, but Finnish remained
+  one short of its quota. Startup NCCL transfer to both policy servers is verified.
+  Training, interrupted-run recovery and graceful shutdown remain unqualified;
+  eight requests were unfinished at cancellation. Opus and Neon accepted the
+  audit. A fresh, broader subset with explicit longer budgets must demonstrate
+  usable native rollout groups before another training attempt.
+
 - **Preferred PP1 producer (22 December):** the [two-node attempt](../qualification/megatron/lumi-pp1-first-reduction-memory-20261222.json)
   (TP1/PP1/CP2/DP8, S512) completed model/optimizer initialization and checkpoint
   loading, then reached gradient finalization on its first forward/backward pass.
