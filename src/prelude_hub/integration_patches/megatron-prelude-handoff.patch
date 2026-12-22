@@ -1,9 +1,9 @@
 diff --git a/workflows/components/workers/prelude_sft_collect.py b/workflows/components/workers/prelude_sft_collect.py
 new file mode 100644
-index 0000000..ffc9dbb
+index 0000000..5841070
 --- /dev/null
 +++ b/workflows/components/workers/prelude_sft_collect.py
-@@ -0,0 +1,137 @@
+@@ -0,0 +1,138 @@
 +"""Collect one native SFT process and export its exact final checkpoint.
 +
 +Scheduler observation is supplied by the site owner. Unknown, failed or changed
@@ -38,6 +38,7 @@ index 0000000..ffc9dbb
 +    process = read(root / "run/process.json")
 +    launch = read(root / "run/launch.json")
 +    _need(process.get("preparation_id") == launch.get("preparation_id") == preparation["preparation_id"]
++          and launch.get("cwd") == str(root / "run/work")
 +          and all(process.get(key) == value for key, value in launch.items()),
 +          "Native launch/process evidence disagrees with this preparation.")
 +    scheduler = receipt.get("scheduler")
@@ -499,10 +500,10 @@ index 0000000..cae02f0
 +    raise SystemExit(main())
 diff --git a/workflows/components/workers/prelude_sft_launch.py b/workflows/components/workers/prelude_sft_launch.py
 new file mode 100644
-index 0000000..d171d80
+index 0000000..5d51239
 --- /dev/null
 +++ b/workflows/components/workers/prelude_sft_launch.py
-@@ -0,0 +1,196 @@
+@@ -0,0 +1,197 @@
 +"""Slurm step rendezvous and per-node native process evidence; no scheduler launch."""
 +
 +import json
@@ -662,6 +663,7 @@ index 0000000..d171d80
 +             and launch.get("slurm_job_id") == participant.get("slurm_job_id")
 +             and launch.get("slurm_step_id") == participant.get("slurm_step_id")
 +             and launch.get("python") == preparation["python"]
++             and launch.get("cwd") == str(node / "work")
 +             and all(process.get(key) == value for key, value in launch.items())
 +             and type(process.get("exit_code")) is int
 +             and (process.get("termination_signal") is None or type(process["termination_signal"]) is int
@@ -701,10 +703,10 @@ index 0000000..d171d80
 +    return records
 diff --git a/workflows/components/workers/prelude_sft_prepare.py b/workflows/components/workers/prelude_sft_prepare.py
 new file mode 100644
-index 0000000..5c5a63f
+index 0000000..581911c
 --- /dev/null
 +++ b/workflows/components/workers/prelude_sft_prepare.py
-@@ -0,0 +1,430 @@
+@@ -0,0 +1,437 @@
 +"""Standalone native Prelude SFT preparation and per-node launch.
 +
 +Preparation is CPU work. Training invokes the retained native entrypoint inside
@@ -1065,6 +1067,8 @@ index 0000000..5c5a63f
 +    preparation = verify(root)
 +    verify_worker_sources(preparation)
 +    verify_dataset_build_helper(root)
++    _need((root / "run").is_dir() and not (root / "run").is_symlink(),
++          "Native run directory must be a dedicated mutable directory.")
 +    multiple = preparation["launch"]["nodes"] > 1
 +    _need(sys.executable == preparation["python"], "Train with the native interpreter retained by preparation.")
 +    if not multiple:
@@ -1091,12 +1095,17 @@ index 0000000..5c5a63f
 +        command = torchrun_command([str(root / "megatron/pretrain_gpt.py"), *read(root / "resolved.json")["argv"]],
 +            nodes=preparation["launch"]["nodes"], node_rank=rank, processes=preparation["launch"]["gpus_per_node"],
 +            master_addr=master, master_port=preparation["launch"]["master_port"], bytecode=True)
++        # Relative trainer outputs (including crash cores) belong to this node's
++        # mutable run, never the frozen source or another node's working files.
++        cwd = node / "work"
++        cwd.mkdir()
++        launch["cwd"] = str(cwd)
 +        launch["argv"] = command
 +        publish(node / "launch.json", launch)
 +        if multiple:
-+            code, terminated = run_process(command, cwd=root / "megatron", environment=environment)
++            code, terminated = run_process(command, cwd=cwd, environment=environment)
 +        else:
-+            code, terminated = subprocess.run(command, cwd=root / "megatron", env=environment, check=False).returncode, None
++            code, terminated = subprocess.run(command, cwd=cwd, env=environment, check=False).returncode, None
 +    publish(node / "process.json", {**launch, "exit_code": code, "termination_signal": terminated, "runtime_qualified": False})
 +    return code if terminated is None else 128 + terminated
 +

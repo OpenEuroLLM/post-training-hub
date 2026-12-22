@@ -68,7 +68,7 @@ for rank,part in enumerate(parts):
                          processes=1,master_addr='nodeA',master_port=19877,bytecode=True)
     record={'preparation_id':prepared['preparation_id'],'python':sys.executable,'simulation':True,
             'placement':part,'participants':parts,'effective_layout':layout,'argv':argv,
-            'slurm_job_id':'42','slurm_step_id':'3'}
+            'slurm_job_id':'42','slurm_step_id':'3','cwd':str(node/'work')}
     launch.publish(node/'participant.json',part);launch.publish(node/'launch.json',record)
     launch.publish(node/'process.json',{**record,'exit_code':0,'termination_signal':None})
 result=collect.execution(prepared_root,prepared,root/'native-receipt.json')

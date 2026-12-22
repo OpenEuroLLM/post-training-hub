@@ -136,6 +136,12 @@ worker and terminal observations. Missing, duplicate, failed or changed follower
 cannot qualify success. Existing frozen one-node attempts keep their original
 workers and receipt format.
 
+New native launches put child working files in `run/work` for one node or
+`run/nodes/<rank>/work` for multiple nodes and retain that directory in their
+launch/process records. Relative logs and crash cores stay outside frozen source,
+so failed training can be collected without weakening source verification.
+Frozen older attempts retain their original workers and evidence.
+
 Two-node and 65,536-token runs are explicit experiments. Increasing devices can
 change data parallelism and accumulation even when native recipe arguments are
 unchanged. Context parallelism, recomputation and layout changes require their
@@ -170,7 +176,7 @@ reviewed contract at an adopted immutable revision:
 
 | Patch | Native owner and reviewed source |
 | --- | --- |
-| `megatron-prelude-handoff.patch` | LumiOpen/model-factory-projects; worker changes through `d623e20` on `74d1dcf`; [CPU startup review](reviews/native-sft-startup-preflight-20261221.json) |
+| `megatron-prelude-handoff.patch` | LumiOpen/model-factory-projects; worker changes through `6249c34` on `74d1dcf`; [CPU startup review](reviews/native-sft-startup-preflight-20261221.json) covers the earlier startup changes |
 | `megatron-bridge-config-audit.patch` | Megatron-Bridge; auditor through `0c63f9f` on `f6c7a06` |
 | `megatron-bridge-optional-modelopt.patch` | Megatron-Bridge; retained optional-import correction identified above |
 
