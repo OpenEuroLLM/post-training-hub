@@ -2,6 +2,8 @@
 
 A bounded seven-update ordinary BF16 Prime-RL recipe on a reviewed four-row IFEval subset. It includes two native preparation templates—combined single-node (schema 1) and split three-node (schema 2)—that both feed the same `./hub prime-rl run` and `./hub prime-rl postrun` commands. The earlier two-step recipe ([`2026-12-18-bounded-ifeval`](../2026-12-18-bounded-ifeval/README.md)) remains historical.
 
+This 2K recipe is a short integration check. New Prelude RL training targets at least **32,768 tokens**; this recipe's results do not qualify that target. See the [32K validation results](../../../../../docs/PROGRESS.md#tensorwave-32k-rl-target-22-december).
+
 ## Recipe summary
 
 - **Schedule:** 7 nonzero-learning-rate updates (`lr = 4e-7`), context `2048`, batch `32` / group `8`, final full checkpoint and HF export at step `7`.

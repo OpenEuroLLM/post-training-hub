@@ -2,6 +2,8 @@
 
 Edit your native recipe inputs, prepare a single-use bundle in the pinned Prime-RL environment, run training in an existing cluster allocation, and audit and evaluate the final export into a fresh evidence directory (`edit -> prepare -> run -> inspect/postrun`).
 
+Prelude RL training targets at least **32,768 tokens**. The seven-update recipe below uses 2K for a short integration check; its results do not qualify 32K training. [Current 32K results](PROGRESS.md#tensorwave-32k-rl-target-22-december) distinguish configured context limits from sequence lengths actually exercised.
+
 > **Status:** Ordinary seven-update BF16 training (`run`) and `postrun` (checkpoint/export audit and `oellm-eval` evaluation, skipping FP32 readback) have completed on both LUMI (executed Hub `a10f010`, native `8c510506`; [LUMI ledger](reviews/bf16-three-node-postrun-20261221.json)) and TensorWave (executed Hub `724f267`, native `e53f624e`; [TensorWave ledger](reviews/tensorwave-bf16-postrun-20261221.json)). These templates have focused CPU checks; their GPU evidence belongs to the executed commits above. Source support and these unbound examples do **not** qualify a new parent model, runtime, or cluster layout, and do **not** establish learning quality, 64K context, efficient serving, or release/descendant reuse (see [detailed status](PROGRESS.md)).
 
 ## What you need
