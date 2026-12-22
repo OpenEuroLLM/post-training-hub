@@ -8,7 +8,8 @@
         "sha256": "cd990548828324b89b597991e1884311c4885e9e7db06d974bc8c70314b8c349"
       },
       "passed": 245,
-      "scope": "Megatron adapter, actual cross-repo reconstruction/tamper checks, shared multinode and communication contracts."
+      "scope": "Megatron adapter, actual cross-repo reconstruction/tamper checks, shared multinode and communication contracts.",
+      "tested_hub_revision": "cc178897e799a0fd60a889a4f9cb110d3cd053db"
     },
     "lint": "passed",
     "native_composite": {
@@ -36,12 +37,83 @@
   },
   "composite_native_commit": "34302ac46d900f0583ca672ca70cd4c4b3cdf562",
   "date": "2026-12-22",
+  "full_cpu_qualification": {
+    "branch_percent": 100,
+    "passed": 6001,
+    "receipt": "docs/reviews/hub-full-cpu-9542547-20261222.json",
+    "scope": "Historical complete default CPU qualification. It does not qualify the current native integration; the current change has the separately recorded focused checks.",
+    "statement_percent": 100,
+    "tested_commit": "9542547810f957fcdeb3db552a6455a2506f045d"
+  },
+  "integration_base_hub_revision": "df34ca96d363121fe814b71a8663437bdc2e798f",
+  "integration_review": {
+    "disposition": {
+      "B1": "Separate integration base, prior shipped commit, reviewed source, focused-test source and historical full CPU baseline.",
+      "actual_exported_source_delta": {
+        "added": 1,
+        "modified": 2,
+        "unchanged": 12
+      },
+      "execution_receipt_binding": "The execution review must retain the corrected version of this record by exact bytes and SHA256; the staging packet is unchanged.",
+      "old_handoff_reader": {
+        "actual_retained_handoff_checked": true,
+        "collection_executed": false,
+        "current_package_PATCHES_table_deliberately_changed": true,
+        "hf_model_mapping_changed": false,
+        "passed": true,
+        "result": {
+          "bytes": 618,
+          "sha256": "e2a7a11e5a12137113b5a98808cf3fc17078efcc42458803d22508e8a6d23def"
+        }
+      },
+      "optional_source_guard": "Deferred: pinned archive and ordered patches deterministically bind the source, verified by the exact-source test.",
+      "source_tests": "Both actual reconstruction parametrizations passed without skips in the retained focused JUnit.",
+      "synthetic_collection": {
+        "current_package_PATCHES_and_PATCH_ROOT_unavailable": true,
+        "junit": {
+          "bytes": 481,
+          "sha256": "6955ca9c6f82b530284aa0e97bc8a380123241b9e9f0cf2be579888695b98c52"
+        },
+        "native_invocations_shimmed": true,
+        "passed": 1,
+        "retained_collector_used": true
+      }
+    },
+    "followup": {
+      "receipt": {
+        "bytes": 1182,
+        "sha256": "4fb1727cce54dfc4b801a4f149e04a35aa3c4af92b93dc8cbd1cc4cabf5b99e9"
+      },
+      "review": {
+        "bytes": 2948,
+        "sha256": "7247d195d054b811e39f5e28f2a5f61abc9c8f6421b5c00f25fe06f49ed5315d"
+      },
+      "scope": "Revision binding clarified; targeted old-handoff/current-pin and test-skip questions resolved.",
+      "verdict": "ACCEPT"
+    },
+    "initial": {
+      "receipt": {
+        "bytes": 1138,
+        "sha256": "43d31a559358990ccf53eef051efcd816465330d709b30c02626cd735df61ac3"
+      },
+      "review": {
+        "bytes": 5940,
+        "sha256": "4c3e690ab59bd3a68ea127da334848ae286d82763a4c63af14c4fd7e79ce39b0"
+      },
+      "scope": "Code accepted; one evidence-only revision ambiguity.",
+      "verdict": "CHANGES REQUESTED"
+    },
+    "model": "claude-opus-5-5",
+    "reasoning_effort": "high",
+    "reviewed_hub_revision": "50c44b796f84f05997ecab7fdb2dc848513882ef",
+    "tools_enabled": false
+  },
   "kind": "native_pp1_memory_initialization_integration",
   "limits": [
     "Small real CPU tensors test reconstructed buffer classes with dependency ports; they do not qualify GPU allocation, native distributed hooks or optimizer correctness.",
     "The two-node TP1/PP1/CP2 S512 three-update recipe is a candidate, not a chosen production layout or a 64K fit claim.",
     "Native memory logs do not cover all workers or attribute every startup phase.",
-    "Full Hub CPU qualification remains scoped to the previously reported revision; this change has focused tests."
+    "The complete default Hub CPU qualification is scoped to 9542547810f957fcdeb3db552a6455a2506f045d; this integration has 245 focused tests."
   ],
   "memory_correction_commit": "00b16b0fec47a3fea54ba009f74391277072ae1d",
   "owner": "LumiOpen/model-factory-projects",
@@ -55,14 +127,15 @@
     "Frozen source receipt and mutable per-node working directories",
     "Existing frozen attempt source and handling"
   ],
-  "previous_hub_revision": "df34ca96d363121fe814b71a8663437bdc2e798f",
+  "prior_shipped_hub_revision": "4fddfe87d9a563bed497813b10987b07e337d2b5",
   "public_reconstruction_patch": {
     "bytes": 99396,
     "path": "src/prelude_hub/integration_patches/megatron-prelude-handoff.patch",
     "sha256": "a5a4af29196a3f1f79c3923146c795e5ab9b09697671c1c407aa5bbdc2b6f96c"
   },
   "removal_plan": "Replace temporary reconstruction with a reviewed published native producer revision retaining the same worker and source contracts, then remove this Hub patch after equivalent qualification.",
-  "review_scope": "Opus 5.5 high and Gemini 4 Neon high accepted the original low-memory native change. The public composite has additional CPU/source checks and still requires independent integration review. No GPU result is implied.",
+  "review_scope": "Opus 5.5 high and Gemini 4 Neon high accepted the original low-memory native change. An independent Opus 5.5 high source/evidence integration review of 50c44b7 accepted the clarified revision record after its initial evidence-only objection. No reviewer executed tests or GPUs, and no runtime result is implied.",
+  "reviewed_hub_revision": "50c44b796f84f05997ecab7fdb2dc848513882ef",
   "reviews": {
     "neon-02": {
       "effort": "high",
@@ -93,6 +166,7 @@
       "verdict": "ACCEPT"
     }
   },
+  "revision_scope": "df34ca9 was the isolated integration starting commit. 4fddfe8 was the previous shipped commit when root cherry-picked the change as 50c44b7. Their public producer bytes are identical. The reviewed code is 50c44b7; the focused tests ran the source-equivalent isolated commit cc17889.",
   "schema_version": 1,
   "source_hashes": {
     "param_and_grad_buffer.py": "870e06ca4d72162e9df9adb9b2c6c6b23fd1d848da0fc4f6d529b5053cfb89c8",
