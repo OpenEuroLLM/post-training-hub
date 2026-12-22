@@ -155,7 +155,10 @@ this snapshot is not a live scheduler observation.
   guards held, and because the merged run aborted before finishing its negative-control checks,
   document isolation remains undetermined. Megatron will still need uninstrumented qualification
   after any fix, while TRL remains the current SFT path with its selected-packing check kept
-  separate.
+  separate. The subsequent [static row check](../qualification/megatron/lumi-packed-parent-rows-20261222.json)
+  identifies near-zero unused-token embeddings in the original fixture and joins them
+  to the initial native weights. This narrows the investigation without establishing
+  the full failure mechanism or qualifying packing.
 
 - **Native RL managed services (22 December):** the [reviewed Hub consumer](reviews/prime-rl-services-20261222.json)
   accepts native optional-judge and multiple-policy metadata, preserving

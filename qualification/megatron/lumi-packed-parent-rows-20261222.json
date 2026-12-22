@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-22",
+  "kind": "packed_diagnostic_static_embedding_rows",
+  "status": "unused_fixture_rows_tiny_in_source_and_initial_native_weights",
+  "preceding_gpu_diagnostic": "lumi-packed-v5-observation-20261222.json",
+  "execution": {
+    "step": "24638853.201",
+    "kind": "CPU-only read-only source-row inspection",
+    "state": "COMPLETED",
+    "gpu_used": false,
+    "distinct_rows": 226,
+    "original_failed_cpu_wrapper": "v1 rejected before submission because device visibility appeared in scheduler-owned environment; preserved separately",
+    "archive": {
+      "bytes": 54292,
+      "sha256": "4b949a0bd32918f174e30deabaa1d0e58bd71b84594f1364720e19ae2099bc8d"
+    },
+    "manifest": {
+      "bytes": 6916,
+      "sha256": "1fa983aff9b1119efda725c3aa0b2c0c7993a720dd690fd4a5efc616ac86c1db"
+    },
+    "payloads": 40
+  },
+  "observations": {
+    "target_token_ids": [
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112
+    ],
+    "target_token_metadata": "<unused_87> through <unused_99>, marked special",
+    "target_embedding_rms_range": [
+      4.190206716405351e-18,
+      4.353943174316705e-18
+    ],
+    "ordinary_reference_embedding_rms_medians": {
+      "later_a": 0.011164596818466408,
+      "b": 0.015811723622520722,
+      "changed_a": 0.014386885180175427
+    },
+    "all_39_preregistered_low_ratio_flags_true": true,
+    "flag_ratio_threshold": 0.001,
+    "flag_scope": "Exploratory static input flag, not a changed gradient or training correctness threshold.",
+    "exact_zero_rows": 0,
+    "duplicate_rows": 0
+  },
+  "source_to_initial_live_embedding": {
+    "matched": true,
+    "shape": [
+      262145,
+      4096
+    ],
+    "dtype": "torch.bfloat16",
+    "hash_convention": "SHA256 of contiguous flattened raw uint8 tensor bytes",
+    "full_tensor_sha256": "f153e0f3025f83ff3e4fcc318cecde35bbdcb5a4186b579a4716b079236a047c",
+    "receipt_pin": {
+      "bytes": 188417,
+      "sha256": "50051fd003125ced11f33b397ea84ddfe5483bd26fde6fae682085d10d3604ec"
+    },
+    "verifier_source": {
+      "bytes": 4508,
+      "sha256": "0301e15c5fa9ed736f35061bf689bdc01af04d9149d978dc839c7d4dd6dc902d"
+    },
+    "native_runtime_record": {
+      "bytes": 13003,
+      "sha256": "a7a75c9b0765a4484ed8a02c8223e3c2fc6757132f571e4cd2edae54af5f28a3"
+    },
+    "scope": "Retained source/export exact tensor witness and V5 initial live-parameter hash agree. Does not establish later activations, gradient cause or post-forward weights."
+  },
+  "independent_audit": {
+    "checks": 1112,
+    "audit": {
+      "bytes": 3360,
+      "sha256": "c89705e872075456ca46d935e70fd074b0b000689a440e0cfe61eb385587ca28"
+    },
+    "sealed": {
+      "bytes": 1038,
+      "sha256": "11ddf0292e6aaaf27847883ba5f620ce88e852cdbaa645863ff6a6ef7ba294b7"
+    },
+    "actual_reported_row_values_recomputed_locally": false,
+    "ratio_positions_tokenizer_identity_and_consistency_recomputed": true
+  },
+  "interpretation": "The original synthetic diagnostic starts with13unused special tokens whose embedding rows are many orders of magnitude smaller than ordinary reference rows. These same rows were present in its initial native weights. This is strong evidence for a pathological diagnostic input to test, while the token/position confound and full backward mechanism remain unresolved.",
+  "next_experiment": "A separately named pinned ordinary-text fixture, preserving physical/logical geometry, masks, BF16 runtime and exact-zero/native validation gates. Original fixture and failed evidence remain available.",
+  "limits": [
+    "No new model forward/backward was executed by this CPU inspection.",
+    "Small rows and early gradient concentration do not alone prove a kernel defect or the complete amplification mechanism.",
+    "V5 native failure and incomplete sensitivity remain unchanged.",
+    "No production packing, other layouts, runtime/release or uninstrumented qualification from this check."
+  ],
+  "runtime_qualified": false,
+  "packing_qualified": false,
+  "release_eligible": false,
+  "documentation_writer": {
+    "actual_model": "gemini-4-neon",
+    "effort": "high",
+    "receipt": {
+      "bytes": 1062,
+      "sha256": "ef832137c1e8f87bc53eae4177b380a59020557f9227bf0457ee29b586d1e912"
+    },
+    "response": {
+      "bytes": 5842,
+      "sha256": "368cfb2f55210b76c08b979ecc0fddb3d54f5d9dfaac47f08346c589c1404172"
+    },
+    "writer_executed_checks": false
+  }
+}
