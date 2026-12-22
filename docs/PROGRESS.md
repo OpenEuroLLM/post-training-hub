@@ -117,6 +117,11 @@ this snapshot is not a live scheduler observation.
   native `c04b5a5` with its exact recorded tree. Native owns role lifecycle
   and scientific journals. These are CPU compatibility results; service-layout
   GPU qualification, historical Run 3d NCCL transfer and resume remain open.
+  The additive [native token-flow observer](reviews/prime-rl-tokenflow-20261222.json)
+  now covers multi-turn response spans and explicit trainer truncation through
+  packing/export, preserving scientific arrays. Its final-source CPU probe
+  passed 27 initial rows across nine actual RL arms with synthetic responses;
+  reward, GPU and historical-tokenizer-equivalence checks remain separate.
 
 The fresh CP1 checkpoint's [finite readback](../qualification/megatron/lumi-cp1-v2-readback-20261222.json)
 passes independent review: all 399 tensors match across two exports, 333 changed

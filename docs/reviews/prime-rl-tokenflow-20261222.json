@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "kind": "native_rl_multiturn_tokenflow_review",
+  "native_commit": "a6a89f6840f305c8b76e525353c222cfed8b7357",
+  "native_tree": "f7a60cfafaadf727ba7a310d2990c92063aad535",
+  "base_commit": "c04b5a584ab2dfc9cc8f0abd9e2c1a66b4c8061e",
+  "patch": {
+    "sha256": "4f8d3ae589f49ecc744340b8b4d32700d317278b4eb0457c397893b5fc16f7bb",
+    "bytes": 24212
+  },
+  "scope": {
+    "cpu_schema_and_token_flow": true,
+    "environment_rewards": false,
+    "gpu": false,
+    "historical_run3d_complete": false,
+    "historical_tokenizer_equality": false,
+    "nccl": false,
+    "numerical": false,
+    "real_row_text_committed": false,
+    "resume": false,
+    "site": false
+  },
+  "decision": "accepted_for_local_cpu_integration",
+  "root_reconstruction": "Exact native tree verified using isolated Git index; no upstream publication.",
+  "actual_model_review": {
+    "requested_model": "claude-opus-5-5",
+    "effort": "high",
+    "decision": "APPROVE with focused conditions, all satisfied",
+    "receipt": {
+      "sha256": "04e1ce5388639e39784302c592f9f9ec1ae84b4a73b49b1b48637c7a043d827e",
+      "bytes": 2402
+    },
+    "review": {
+      "sha256": "bc8c2fd5533ce503f35173fad9ac58f555107861d236b8c47634c08ea9d6027d",
+      "bytes": 6429
+    },
+    "incomplete_prior_review_retained": {
+      "sha256": "befca85aeda4d23e5809743d73bc872f2dce955e57fcd142b44fc9fff43ae517",
+      "bytes": 2405
+    },
+    "changes_after_review": "Added required legacy/collapse tests; documented empty-env/trailing-context and adjacent-response limits; applied suggested nullable sampling_spans for legacy rows. No span/preparation algorithm changed."
+  },
+  "validation": {
+    "focused_suite": {
+      "result": "425 passed,46 warnings in207.75s",
+      "source_relation": "Before review-required legacy/preparation tests and limit documentation; per-span/preparation implementation unchanged.",
+      "log": {
+        "sha256": "47dc6c77285e88e395325ad054a78d2d852cb4631b96f25fe4a94e969c049c6d",
+        "bytes": 1682
+      }
+    },
+    "review_conditions": {
+      "result": "89 passed in6.23s",
+      "log": {
+        "sha256": "685630934872c0253b211d09d900c35c3f6a17d15e780cb07c5020d5f021987f",
+        "bytes": 930
+      }
+    },
+    "actual_input_probe": {
+      "result": "27 rows,9 arms,35 samples,35 requests; updated sample count35",
+      "source_relation": "Executed on final committed source.",
+      "receipt": {
+        "sha256": "dd68b01366b490a9dd14d92a051f0143f7289b212189afb8cc192fb6e603d725",
+        "bytes": 46500
+      },
+      "script": {
+        "sha256": "0a0a7d4a541adc3858acc252a8ee64bd57867b121b605f311108c4564a27551c",
+        "bytes": 7545
+      },
+      "interpretation": "First-row samples from nine actual RL arms; synthetic responses with retained actual tokenizer and native renderer/trace/packing/export. Not representative quality review or reward execution. Raw text remains private."
+    }
+  },
+  "behavior": "Native observation joins each sampled response span to original prompt context and exact float32 logprob bytes, then joins explicit trainer prefix truncation to packed exported rows. Training arrays and scientific settings are unchanged.",
+  "limits": [
+    "Text-only observation; ambiguous adjacent responses fail closed.",
+    "Empty environment names with trailing unsupervised tokens are unsupported in this observation route.",
+    "Retained tokenizer identity is explicit; historical v3 equality is unestablished.",
+    "Managed services and NCCL/resume/site qualification remain separate."
+  ]
+}

@@ -42,6 +42,19 @@ This candidate has [producer/Hub compatibility evidence](../../docs/reviews/prim
 Its new service layouts still need GPU validation; NCCL weight transfer and
 resume remain unsupported in this prepared route.
 
+For observed multi-turn rollouts, apply `tokenflow.patch` after that candidate.
+It checks each response against its prompt and follows native truncation and
+packing without changing the training arrays:
+
+```bash
+git apply --index "$HUB/integrations/prime-rl/tokenflow.patch"
+test "$(git write-tree)" = f7a60cfafaadf727ba7a310d2990c92063aad535
+```
+
+The [CPU review](../../docs/reviews/prime-rl-tokenflow-20261222.json) includes
+initial rows from all nine retained RL arms with synthetic responses. It does
+not qualify their reward execution or GPU behavior.
+
 Initialize the pinned native dependencies, including their version tags:
 
 ```bash
