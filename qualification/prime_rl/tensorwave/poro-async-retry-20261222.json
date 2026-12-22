@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "audit_result": "PASS: scoped retry execution, source/configuration, lifecycle, scheduler and retained artifact identity joins; numerical qualification not established",
+  "site": "tensorwave",
+  "date": "2026-12-22",
+  "attempt": "fresh_async_retry_02",
+  "archive": {
+    "bytes": 122067089,
+    "sha256": "1a04c53443050fac29a567ee9d043ad041340bc70d3f277e19773cd574da9e50"
+  },
+  "manifest": {
+    "bytes": 27871,
+    "sha256": "c9a04097d3cad8c990ce54c762631e8030558fd81aed66407f6356c0c4bf6911"
+  },
+  "verified_evidence_files": 159,
+  "source_revision": "499fb3ddf18a64432724b13cfafdc3db3f83d589",
+  "source_inventory": {
+    "bytes": 492358,
+    "sha256": "59f22542a36d8972179aef404960d0767ff805a863e07ddede715dcd21a46a07"
+  },
+  "candidate_manifest": {
+    "bytes": 4006,
+    "sha256": "234d020c4be730665df9ed11f2f4e8e15a0a0fd2f02b786d0240cdb8776c10bc"
+  },
+  "released_model": {
+    "repository": "openeurollm/prelude-sft-v0.1",
+    "revision": "facb28df6367b7b60da08343903be29f6905f744",
+    "model_pin": {
+      "bytes": 18187181568,
+      "sha256": "58b1ea3c382caf88d02f01a3165b65cd01196c6726fc3c486e89b9da207b0847"
+    }
+  },
+  "runtime_packages": {
+    "torch": "2.11.0+rocm7.2",
+    "vllm": "0.26.0+rocm722",
+    "transformers": "5.14.1",
+    "triton": "3.6.0",
+    "flash-attn": "2.8.3.post1"
+  },
+  "context_and_completion_cap": 32768,
+  "layout": {
+    "trainer_gpus": 4,
+    "policy_replicas": 2,
+    "gpus_per_policy": 1,
+    "judge": false
+  },
+  "batch_size": 32,
+  "group_size": 8,
+  "observed_optimizer_steps": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "observed_nonstartup_reload_versions": [
+    1,
+    2
+  ],
+  "reload_scope": "Native WeightWatcher success messages occur after update_weights returns for the complete two-server pool; no independent per-token load receipt",
+  "terminal": {
+    "scheduler_status": "COMPLETED",
+    "scheduler_exit": "0:0",
+    "trainer_exit": 0,
+    "orchestrator_exit": 0,
+    "policy_exit_codes": [
+      0,
+      143
+    ],
+    "policy_143_attribution": "One successful pidfd SIGTERM receipt matches that service parent PID and retained start identity; raw identities retained privately. Arbitrary nonzero exits and SIGKILL are not accepted.",
+    "owned_cleanup_completed": true,
+    "retained_process_identities_checked": 33,
+    "scoped_remaining_processes": 0,
+    "unreadable_scoped_process_observations": 0,
+    "owned_ports_closed": true,
+    "scope": "Owned experiment only; no whole-node or GPU-idle claim"
+  },
+  "final_artifacts": {
+    "step": 4,
+    "optimizer_checkpoint": "Native DCP metadata-reference ranges and tensor-file identities retained; stock single-run writer has no STABLE marker",
+    "hf_export": "Four safetensors shards, index and stable marker retained",
+    "tensor_files_freshly_hashed_onsite": 16,
+    "tensor_bytes_freshly_hashed_onsite": 254636439078,
+    "scope": "Includes retained step-2 and step-4 checkpoint/export tensors; payloads remain onsite and were not independently rehashed locally. This is structural/identity evidence, not export correctness or successful resume."
+  },
+  "retry_first_batch": {
+    "samples": 32,
+    "metrics": {
+      "tokens": 249438,
+      "mean_abs_delta": 0.00941771059973051,
+      "p99_abs_delta": 0.11903351545333862,
+      "max_abs_delta": 0.49542665481567383,
+      "signed_mean_delta": -0.0003503294020222668,
+      "k3": 0.0003719451499393566
+    },
+    "by_environment": {
+      "english-math": {
+        "tokens": 140471,
+        "mean_abs_delta": 0.010340488544768567,
+        "p99_abs_delta": 0.12060117721557617,
+        "max_abs_delta": 0.43967294692993164,
+        "signed_mean_delta": -0.00040972268000138295,
+        "k3": 0.00040509917140683525
+      },
+      "finnish-math": {
+        "tokens": 108967,
+        "mean_abs_delta": 0.008228143660038297,
+        "p99_abs_delta": 0.1170201301574707,
+        "max_abs_delta": 0.49542665481567383,
+        "signed_mean_delta": -0.00027376463332161034,
+        "k3": 0.00032920580179213583
+      }
+    },
+    "sampler_transport_max_abs_delta": 0,
+    "join": "Every sample joined from original/effective trace through native TrainingBatch and every MicroBatch slot to native trainer token exports; exact IDs, masks, positions and sampled logprobs.",
+    "generation": "Every first-batch dispatch stamped version 0; native exports precede first optimizer update; first batch sent before first nonstartup reload.",
+    "sampling_logprob_mode": "processed_logprobs",
+    "metric_definition": {
+      "delta": "trainer minus retained sampler logprob; float64 accumulation",
+      "p99": "Nearest rank: sorted absolute delta at ceil(0.99*N)-1",
+      "k3": "mean(expm1(delta)-delta), empirical sampled-action diagnostic on selected native first batch; not full-distribution KL"
+    },
+    "unchanged_descriptive_limits": {
+      "mean_abs_delta": 0.02,
+      "p99_abs_delta": 0.1,
+      "max_abs_delta": 0.2,
+      "k3": 0.002
+    },
+    "within_descriptive_limits": {
+      "mean_abs_delta": true,
+      "p99_abs_delta": false,
+      "max_abs_delta": false,
+      "k3": true
+    },
+    "scope": "First batch of this completed retry only; earlier attempt metrics remain separate. Processed scores do not establish raw-logprob sampling admission. Later batches were not numerically recomputed in this audit."
+  },
+  "history": {
+    "original_async_attempt": "failed; subsequent artifact verification does not relabel it",
+    "first_retry_collection": "failed before packet creation because it required policy services to exit zero; source, command and failure retained",
+    "corrected_collection": "Exact owned policy SIGTERM attribution, native completion exit requirements unchanged"
+  },
+  "limitations": [
+    "32768 configured does not establish sampler consumption at the full 32K boundary",
+    "No numerical parity, checkpoint-resume equivalence, learning-quality, full-mixture or release qualification",
+    "No independent per-token policy-version evidence for later asynchronous updates",
+    "Three prepared extras remain onsite and were not in this packet: generated launch summary, diagnostic tasks and tokenizer template JSON; actual role configs and effective preparation were verified"
+  ],
+  "qualification": false,
+  "release_eligible": false,
+  "independent_review_artifacts": {
+    "COLLECTOR03-VERIFICATION.json": {
+      "bytes": 1176,
+      "sha256": "f7c94b54c8ba1073ea0d1f88a378f3ef58524cb9d1bbbc44a779bcb36fff3657"
+    },
+    "RETRY-PACKET02-VERIFICATION.json": {
+      "bytes": 929,
+      "sha256": "78a401add56bd481c032c61705f151a7b74ea1996993b36919a8277864a7a54f"
+    },
+    "RETRY-SOURCE-CONFIG-JOINS.json": {
+      "bytes": 1111,
+      "sha256": "c8f11034a468875d01798972d5785be7f559c974721576ddc8a890e4d6fafb1f"
+    },
+    "FIRST-BATCH-RETRY-SPOTCHECK.json": {
+      "bytes": 1532,
+      "sha256": "b56196b1c099db5fe48d1ae3e70dea40fb66a99e92024a61f6aaf55f105b1492"
+    }
+  }
+}

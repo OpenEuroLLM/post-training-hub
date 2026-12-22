@@ -47,9 +47,20 @@ The [Poro-source stationary diagnostic](../qualification/prime_rl/tensorwave/POR
 completed native generation and trainer scoring on the released SFT checkpoint.
 Both actual rollouts fail the existing p99 and maximum log-probability limits;
 this is not numerical qualification. It uses stock source and differs from the
-math screen's four-step SFT parent. The separate 32K Poro async attempt reached
-four updates and final-checkpoint logs, then failed its supervisor's lingering-worker
-check. Owned cleanup completed; independent artifact review is pending.
+math screen's four-step SFT parent. The [fresh Poro-source async retry](../qualification/prime_rl/tensorwave/PORO_ASYNC_RETRY_20261222.md)
+completed four updates, two policy reloads and final checkpoint/export writes.
+Independent review verified all 159 retained files and owned cleanup. Its first
+32 training samples give sampled-action k3 `0.000371945`, but p99 `0.119034`
+and maximum `0.495427` still exceed the existing limits. The original failed
+execution and the retry's initial collection failure remain retained separately.
+Configured 32K does not establish a full-length 32K sample, recovery or learning
+quality.
+
+The native timeout/terminal-closure correction at `42498a67`, with verifiers
+`e9189ad7`, passed 178 CPU tests and Opus 5.5/high follow-up review. The unchanged
+64-rollout screen is running in a fresh attempt with the original budgets and
+criteria. Full-population scoring still requires a healthy complete capture and
+both native policy closures; no new numerical pass is claimed.
 
 The [48K judge-capacity probe](../qualification/prime_rl/tensorwave/judge-48k-capacity-20261222.json)
 completed on two MI325X GPUs: the server accepted the exact 37,594-token native
