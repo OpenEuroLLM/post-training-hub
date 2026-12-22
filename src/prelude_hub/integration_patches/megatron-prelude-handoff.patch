@@ -703,10 +703,10 @@ index 0000000..5d51239
 +    return records
 diff --git a/workflows/components/workers/prelude_sft_prepare.py b/workflows/components/workers/prelude_sft_prepare.py
 new file mode 100644
-index 0000000..581911c
+index 0000000..a4f2dd9
 --- /dev/null
 +++ b/workflows/components/workers/prelude_sft_prepare.py
-@@ -0,0 +1,437 @@
+@@ -0,0 +1,449 @@
 +"""Standalone native Prelude SFT preparation and per-node launch.
 +
 +Preparation is CPU work. Training invokes the retained native entrypoint inside
@@ -739,6 +739,7 @@ index 0000000..581911c
 +    prepare_rows,
 +    unique_pairs,
 +)
++from prelude_sft_launch import publish, rendezvous, run_process
 +from prelude_sft_runtime import (
 +    compile_dataset_helper,
 +    fresh_import_environment,
@@ -748,13 +749,14 @@ index 0000000..581911c
 +    verify_runtime,
 +)
 +from torchrun_command import torchrun_command
-+from prelude_sft_launch import publish, rendezvous, run_process
 +
 +BASE = "6c910959b27df154d7adbba80f041bd73ed24260"
 +ARCHIVE_SHA256 = "01d756e37c651874435ab29a7d7c7a2e3b17b94b2af343de214b6cd46cbf0135"
 +PATCH_SHA256 = "93979f1426ebf85e8183de2474a28e207fd72f87fc27849c08a9984c93d03c02"
 +PARSED_SCALE_PATCH_SHA256 = "522cc5241d3bee820cc11bd1e9ec34e0ba58bb4e18c517ebb46626c209b02633"
 +EVAL_INTERVAL_PATCH_SHA256 = "965b5b17de72a08fca4ed494d3616a1c84c0f72f5900cbe5bd3da46466e58ce7"
++PACKED_PP_PATCH_SHA256 = "60d2092b96d2246f3e9067d4407d2efcbe85cd2b900deded7d96587eee6e5532"
++PACKED_PP_ENTRYPOINT_SHA256 = "a2359fc18c496316db183b3f5e1f3478f85bbbb9de3ac33a12deb7f4d275b855"
 +TOKENIZER_FILE = "megatron/core/tokenizers/text/libraries/sft_tokenizer.py"
 +VENDOR = Path(__file__).resolve().parents[2] / "third_party/sft-megatron"
 +
@@ -797,19 +799,27 @@ index 0000000..581911c
 +    patch = vendor / "fork.patch"
 +    parsed_scale_patch = vendor / "parsed-softmax-scale.patch"
 +    eval_interval_patch = vendor / "unset-eval-interval.patch"
++    packed_pp_patch = vendor / "packed-pp-padded-boundaries.patch"
 +    _need(file_pin(archive_path)["sha256"] == ARCHIVE_SHA256, "Megatron base archive differs from the retained immutable archive.")
 +    _need(file_pin(patch)["sha256"] == PATCH_SHA256, "Megatron vendor patch differs.")
 +    _need(file_pin(parsed_scale_patch)["sha256"] == PARSED_SCALE_PATCH_SHA256, "Megatron parsed-scale patch differs.")
 +    _need(file_pin(eval_interval_patch)["sha256"] == EVAL_INTERVAL_PATCH_SHA256, "Megatron eval-interval patch differs.")
++    _need(file_pin(packed_pp_patch)["sha256"] == PACKED_PP_PATCH_SHA256, "Megatron packed PP boundary patch differs.")
 +    with tarfile.open(archive_path) as archive:
 +        archive.extractall(output, filter="data")
 +    source = output / ("Megatron-LM-" + BASE)
 +    _need(source.is_dir(), "Base archive has an unexpected root directory.")
 +    source.rename(output / "megatron")
 +    source = output / "megatron"
-+    for applied in (patch, parsed_scale_patch, eval_interval_patch):
++    for applied in (patch, parsed_scale_patch, eval_interval_patch, packed_pp_patch):
 +        subprocess.run(["git", "apply", str(applied.resolve())], cwd=source,
 +                       env={**os.environ, "GIT_CEILING_DIRECTORIES": str(output)}, check=True, capture_output=True)
++    entrypoint = file_pin(source / "pretrain_gpt.py")
++    _need(entrypoint["sha256"] == PACKED_PP_ENTRYPOINT_SHA256, "Reconstructed packed PP entrypoint differs.")
++    write(output / "native-source.json", {"framework_base": BASE,
++        "patches": [{"name": path.name, **file_pin(path)} for path in
++                    (patch, parsed_scale_patch, eval_interval_patch, packed_pp_patch)],
++        "pretrain_gpt.py": entrypoint, "runtime_qualified": False})
 +    shutil.copyfile(vendor / "pack_sft_data.py", output / "pack_sft_data.py")
 +    return source
 +
@@ -855,6 +865,8 @@ index 0000000..581911c
 +        ("tensor_parallel", "--tensor-model-parallel-size"), ("pipeline_parallel", "--pipeline-model-parallel-size"),
 +        ("context_parallel", "--context-parallel-size"), ("micro_batch_size", "--micro-batch-size"),
 +        ("global_batch_size", "--global-batch-size"))}
++    _need(result["tensor_parallel"] == 1,
++          "This Prelude profile requires TP1; TP>1 vocabulary and packed boundary broadcasts remain unsupported.")
 +    world = launch["nodes"] * launch["gpus_per_node"]
 +    model = result["tensor_parallel"] * result["pipeline_parallel"] * result["context_parallel"]
 +    _need(world % model == 0, "Device world size must be divisible by TP × PP × CP.")
@@ -1492,10 +1504,10 @@ index 0000000..c75778c
 +    return [python or sys.executable, *(["-B"] if bytecode else []), "-m", "torch.distributed.run",
 +            *placement, f"--nproc-per-node={processes}", *script]
 diff --git a/workflows/third_party/sft-megatron/PROVENANCE b/workflows/third_party/sft-megatron/PROVENANCE
-index c545a19..ed6d52a 100644
+index c545a19..a7447b0 100644
 --- a/workflows/third_party/sft-megatron/PROVENANCE
 +++ b/workflows/third_party/sft-megatron/PROVENANCE
-@@ -17,3 +17,28 @@ pack_sft_data.py
+@@ -17,3 +17,38 @@ pack_sft_data.py
    luomajouni/context-extension-scripts (private), branch feature/llama-reasoning-packing at
    1f2bfb954814b5785b7fcb7615b41d0fbb5106cc plus its uncommitted change (19+/5-), verbatim.
    sha256 fe5bb60426fbb1bd6a88f654a146e0ea41825b4a3fae52531da0e3d8f5c2bf47
@@ -1524,6 +1536,33 @@ index c545a19..ed6d52a 100644
 +  eval_iters=0 continues to mean zero evaluation samples. No recipe is rewritten.
 +  Applied after fork.patch and parsed-softmax-scale.patch; their bytes are unchanged.
 +  sha256 965b5b17de72a08fca4ed494d3616a1c84c0f72f5900cbe5bd3da46466e58ce7
++
++packed-pp-padded-boundaries.patch
++  Additive two-field native correction after the retained patches: middle PP
++  PackedSeqParams now preserves cu_seqlens_q_padded/kv_padded already supplied
++  to get_batch. Original vendor and refreshed OpenEuroLLM/NVIDIA-Megatron-LM
++  poro3-sft 93e725b73a306b549edbea494e43f911a523c284 have the same omission.
++  Current scope is TP1. TP>1 broadcast/receiver handling remains unsupported.
++  CPU exact metadata and reference perturbation tests do not qualify native
++  GPU attention/RoPE/CP isolation; see workflows/docs/packed-document-isolation.md.
++  sha256 60d2092b96d2246f3e9067d4407d2efcbe85cd2b900deded7d96587eee6e5532
+diff --git a/workflows/third_party/sft-megatron/packed-pp-padded-boundaries.patch b/workflows/third_party/sft-megatron/packed-pp-padded-boundaries.patch
+new file mode 100644
+index 0000000..e19c04b
+--- /dev/null
++++ b/workflows/third_party/sft-megatron/packed-pp-padded-boundaries.patch
+@@ -0,0 +1,11 @@
++--- a/pretrain_gpt.py
+++++ b/pretrain_gpt.py
++@@ -185,6 +185,8 @@
++         return None, None, None, None, None, PackedSeqParams(
++             cu_seqlens_q=cu_seqlens,
++             cu_seqlens_kv=cu_seqlens,
+++            cu_seqlens_q_padded=cu_seqlens_padded,
+++            cu_seqlens_kv_padded=cu_seqlens_padded,
++             max_seqlen_q=int(max_seqlen[0].item()),
++             max_seqlen_kv=int(max_seqlen[0].item()),
++             qkv_format='thd',
 diff --git a/workflows/third_party/sft-megatron/parsed-softmax-scale.patch b/workflows/third_party/sft-megatron/parsed-softmax-scale.patch
 new file mode 100644
 index 0000000..c3e23f4

@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "kind": "native_packed_boundary_composite_reconstruction",
+  "base": "74d1dcff4bd53ba33b0f2747f9c12c0e809eaf60",
+  "previous_shipped_tree": "caea7392daf5d894be345acc9f99c9153057842b",
+  "owner_delta_commit": "2d08103056d5eb367632e0a38c0eeaa326a8ff02",
+  "composite_snapshot_commit": "3838b1edc737b44170961302178a80704a60403e",
+  "composite_tree": "5883722ce486d62606b44fc841e0c0b808c3d84a",
+  "changed_paths": [
+    "workflows/components/workers/prelude_sft_prepare.py",
+    "workflows/third_party/sft-megatron/PROVENANCE",
+    "workflows/third_party/sft-megatron/packed-pp-padded-boundaries.patch"
+  ],
+  "preserved_mutable_cwd_guards": true,
+  "patch": {
+    "sha256": "29b647a3ccff2775e3a9ec6239531da185d096337d06bfb47034f743b7054ae2",
+    "bytes": 95223
+  },
+  "runtime_qualified": false,
+  "root_focused_tests": {
+    "passed": 245,
+    "seconds": 25.68,
+    "scope": "Hub Megatron adapter and standalone SFT checks; no native GPU isolation qualification."
+  }
+}

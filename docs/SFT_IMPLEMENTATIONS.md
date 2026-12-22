@@ -184,7 +184,7 @@ reviewed contract at an adopted immutable revision:
 
 | Patch | Native owner and reviewed source |
 | --- | --- |
-| `megatron-prelude-handoff.patch` | LumiOpen/model-factory-projects; worker changes through `6249c34` on `74d1dcf`; [CPU startup review](reviews/native-sft-startup-preflight-20261221.json) covers the earlier startup changes |
+| `megatron-prelude-handoff.patch` | LumiOpen/model-factory-projects; worker changes on `74d1dcf`, retaining mutable-working-directory guards plus the [native packed-boundary correction](reviews/native-packed-pp-boundaries-20261222.json); [composite source identity](../qualification/megatron/packed-boundary-integration-20261222.json) |
 | `megatron-bridge-config-audit.patch` | Megatron-Bridge; auditor through `0c63f9f` on `f6c7a06` |
 | `megatron-bridge-optional-modelopt.patch` | Megatron-Bridge; retained optional-import correction identified above |
 

@@ -29,10 +29,10 @@ Assistant loss masking and cross-document attention isolation are separate check
 In the [Poro 3 SFT fork](https://github.com/OpenEuroLLM/NVIDIA-Megatron-LM/tree/93e725b73a306b549edbea494e43f911a523c284), the [middle pipeline-stage path](https://github.com/OpenEuroLLM/NVIDIA-Megatron-LM/blob/93e725b73a306b549edbea494e43f911a523c284/pretrain_gpt.py#L184) omits padded sequence-boundary metadata that the first and last stages retain:
 
 - **Reproduced on CPU:** A CPU regression reproduces the omission in both the identical retained vendor source and the refreshed Poro 3 source. It executes the native batch-construction body with distributed helpers isolated; it does not execute CP partitioning or distributed attention.
-- **Current status:** No mask patch is applied yet, and the actual GPU attention-leakage impact has not been measured.
+- **Current status:** The [native correction](../../docs/reviews/native-packed-pp-boundaries-20261222.json) now forwards both padded boundary vectors. It is packaged for new Hub preparations, with four corrected-source CPU checks passing. GPU attention-isolation effects have not been measured; existing frozen CP attempts keep their original source.
 - **Historical scope:** Historical PP2 had no middle stages and never exercised this path. No historical training failure or attention leakage is inferred here.
 
-Before qualifying our PP4 packed layout, fix the middle-stage boundary path and verify isolation through the native GPU data/attention path under each supported parallel layout:
+Before qualifying our PP4 packed layout, verify the corrected boundary path and isolation through the native GPU data/attention path under each supported parallel layout:
 
 - Cover unequal document lengths with CP padding, document-local position IDs, and shifted labels/EOS.
 - Run an intervention check: change document A while holding document B fixed, then verify that B's scores and B-only gradients do not change.

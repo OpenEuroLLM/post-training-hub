@@ -115,7 +115,9 @@ this snapshot is not a live scheduler observation.
   CP4 preparation failed before training on the missing
   `CUDA_DEVICE_MAX_CONNECTIONS=1` site setting; its failure is preserved.
   CPU source tests reproduce missing padded boundaries at middle pipeline
-  stages in both retained and Poro 3 SFT sources. GPU attention isolation and
+  stages in both retained and Poro 3 SFT sources. The [native correction](reviews/native-packed-pp-boundaries-20261222.json)
+  is now packaged for new preparations while preserving the prior mutable-CWD
+  guards; 245 focused Hub integration tests pass. GPU attention isolation and
   64K performance remain unqualified. Gemini 4 Neon supplied the applied
   [human-readable comparison](reviews/context-parallel-comparison-20261222.json).
 
@@ -144,8 +146,9 @@ now support local checkpoint content pins and epoch-based completion. Opus
 reviewed the implementation and Neon rewrote the human guide. Real schema samples
 from all four retained SFT stages and FinePDFs exposed a mismatched source policy;
 the corrected policy accepts all 15 sampled rows and preserves repeated original
-IDs as separate training occurrences. Full corpus admission, producer-owned
-thinking conditioning and native shard ingestion remain separate requirements.
+IDs as separate training occurrences. Producer-owned conditioning is now
+implemented as described above; full corpus admission, native shard ingestion
+and GPU qualification remain separate requirements.
 
 - **Fresh two-node Megatron control (22 December):** the corrected observer's
   new run passes [independent objective and dispatch review](../qualification/megatron/lumi-cp1-objective-dispatch-20261222.json)
