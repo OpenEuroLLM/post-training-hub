@@ -81,6 +81,18 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Reusable native communication smoke on LUMI (22 December):** the
+  [independently audited native probe](../qualification/megatron/lumi-native-communication-smoke-20261222.json)
+  passes all 48 exact BF16 payload checks across 16 ranks on two nodes, including
+  16 cross-host checks, and completes teardown on every rank. Its original
+  parser-phase failure is retained; the repaired worker uses the pinned native
+  vocabulary-padding calculation without constructing a tokenizer or model.
+  Loaded-library identity remains incomplete and the requested `userfaultfd`
+  monitor was not observed. This qualifies the scoped communication smoke;
+  training, model numerics and performance remain separate checks. The native
+  primitive is available in its owning repository; Hub command integration is
+  not yet shipped.
+
 - **Public two-node Megatron SFT on LUMI (22 December):** the
   [independently reviewed run](../qualification/megatron/lumi-public-two-node-sft-20261222.json)
   completes preparation, BF16 training, native checkpoint save, HF export and
@@ -152,7 +164,7 @@ this snapshot is not a live scheduler observation.
   performance and release qualification remain open. Earlier export/launcher
   failures and teardown warnings are retained.
 
-- **Latest full Hub CPU qualification (22 December, `524c1b6`):**
+- **Prior full Hub CPU qualification (22 December, `524c1b6`):**
   all 5,547 tests pass, with zero failures, errors or skips and 100% coverage of
   15,721 statements and 5,258 branches. The [exact-commit ledger](qualifications/524c1b6.json)
   retains six-shard results and evidence pins. Every collected test ran once;
@@ -645,7 +657,7 @@ owner, distinguishes integration bugs from capability and numerical gaps, and
 links the 44-patch/one-workaround retirement inventory. No upstream submissions
 are implied.
 
-- **Hub CPU baseline (`11acc14`, CPU-only):** Passes **5,594 tests** with zero
+- **Latest full Hub CPU qualification (`11acc14`, CPU-only):** Passes **5,594 tests** with zero
   failures/errors/skips at 100% statement and branch coverage: 15,721 statements
   and 5,258 branches across all 87 modules. Independent review reproduces every
   collected test exactly once across six shards and verifies the raw coverage

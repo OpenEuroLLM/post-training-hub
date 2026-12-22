@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "kind": "native_synthetic_communication_qualification",
+  "status": "passed_scoped_communication_smoke",
+  "site": "LUMI",
+  "native_repository": "https://github.com/LumiOpen/model-factory-projects",
+  "native_revision": "bed9795800e1d37a036d5576f87c128ea8ad4810",
+  "native_tree": "f31db5c6c434ddc66deb1f1e4df46c378ee79e97",
+  "execution_simulation": false,
+  "input_lineage_simulation": null,
+  "layout": {
+    "nodes": 2,
+    "ranks": 16,
+    "tensor_parallel": 1,
+    "pipeline_parallel": 4,
+    "context_parallel": 1,
+    "data_parallel": 4
+  },
+  "payload": {
+    "kind": "synthetic",
+    "dtype": "bfloat16",
+    "shape": [
+      512,
+      1,
+      4096
+    ],
+    "exchanges": 2,
+    "directions": [
+      "forward",
+      "backward"
+    ],
+    "exact_checks": 48,
+    "failed_checks": 0,
+    "pipeline_edges": 12,
+    "cross_host_edges": 4,
+    "cross_host_checks": 16
+  },
+  "teardown": {
+    "completed_ranks": 16,
+    "ranks_reporting_distributed_uninitialized": 16,
+    "node_processes_exited_zero": 2,
+    "all_four_scheduler_steps_completed_zero": true,
+    "selected_steps_absent_at_collection": true,
+    "outer_observer_absent_at_collection": true
+  },
+  "runtime_observation": {
+    "torch": "2.9.1+rocm6.4",
+    "hip": "6.4.43484-123eb5128",
+    "container_sha256": "f979d25e6918aefe0abc4915d371b3592bf9003995f651cb379c9b00add45716",
+    "library_identity_status": "incomplete",
+    "authenticated_loaded_libraries": 0,
+    "unresolved_library_records": 608,
+    "requested_monitor": "userfaultfd",
+    "selected_monitor": null,
+    "monitor_scope": "libfabric.system_default",
+    "monitor_observations": 48,
+    "monitor_unknown_observations": 48,
+    "activation": "not_assessed"
+  },
+  "parser_phase_repair": {
+    "original_failure_preserved": true,
+    "original_revision": "91d3a988b6515e05571c1a597fc11a6feff727e3",
+    "original_failed_ranks_before_initialization": 16,
+    "compared_native_arguments": 732,
+    "only_phase_difference": "padded_vocab_size: parser null, retained262145",
+    "native_padding_result": 262145,
+    "all_other_non_rank_fields_exact": true,
+    "parser_namespace_unchanged": true,
+    "tokenizer_constructed": false
+  },
+  "claims": {
+    "model_training_executed": false,
+    "numerical_model_parity": false,
+    "performance_qualified": false,
+    "release_eligible": false,
+    "runtime_qualified": false
+  },
+  "evidence": {
+    "archive": {
+      "sha256": "5501e8c8624b46fdccff4c13e5f6b5daf3454b00790a0ba31bfaa80e820bde46",
+      "bytes": 435348
+    },
+    "manifest": {
+      "sha256": "7c724135ff65f443a81cc88e90eceacbe81fb98cf5efe74fc0759412af77cde3",
+      "bytes": 34729
+    },
+    "report": {
+      "sha256": "09d5b70caa5d250b15aa1aee74d9a857a7cd29bf06ebcced22ed9e9eae577e8d",
+      "bytes": 180974
+    },
+    "cpu_source_archive": {
+      "sha256": "8cff50b6b677b1299c915136e14d75d4ef225e89934282204534e264cc1c3928",
+      "bytes": 206300
+    },
+    "independent_review": {
+      "sha256": "34b320df8df9583fc30c465a89bc7dc4f26a1b118b5f5269cd404fc20e36c4d9",
+      "bytes": 17449
+    }
+  },
+  "scope": "Actual synthetic transfers through the native PP communicator only. The requested monitor was not observed; loaded-library identity remains incomplete. No model numerical, training, performance, whole-runtime or release qualification. Unknown input lineage remains null."
+}
