@@ -1,0 +1,100 @@
+{
+  "archive": {
+    "bytes": 12531284,
+    "sha256": "2a8075ae8f4dd79a02805a62d1fe759aec268489efe37cf82252fa713a8c9025"
+  },
+  "available_bound_files_independently_hashed": 17,
+  "bound_files_onsite_only": 4,
+  "bound_tree_inventory_entries": 4615,
+  "check_transcript": {
+    "bytes": 233062,
+    "sha256": "9c3ffcfed9eba7f3d0a53acb0583fa0b6e080d361c527074175a87e01d50850f"
+  },
+  "checks": 2758,
+  "cp4_admitted": false,
+  "date": "2026-12-22",
+  "evidence_manifest": {
+    "bytes": 20028,
+    "sha256": "0cf0cf11724ed8e04a4668e11c11fb2cd801b78e295cf2a6fb02879c75e16090"
+  },
+  "execution_simulation": false,
+  "finite_export_accepted": true,
+  "full_cp_gate_accepted": false,
+  "hub_edits": false,
+  "independent_auditor": {
+    "bytes": 29108,
+    "sha256": "f8e22a8680b071e47aa40d12280b2c3ae2b8b88c66189d0f1258e849025c9f6b"
+  },
+  "independent_review": {
+    "bytes": 6822,
+    "sha256": "de5815e72c707d6d7b6e889db5550a50694839f25cdb4037b9c765b02b4525ab"
+  },
+  "input_lineage_simulation": null,
+  "kind": "independent_megatron_cp1_v3_serialized_readback_audit",
+  "limits": [
+    "Tensor hashes and finiteness come from the actual onsite verifier; the independent local audit reconstructs predicates and populations without loading model tensor payloads. Checkpoint metadata and interpreter bytes among four unavailable bound files remain onsite observations.",
+    "Objective acceptance remains its narrow original scope: repeated single physical row, numerator consistency descriptive rather than gated, existential Python dispatch/Work observations, no thread/scope correlation or C ProcessGroup visibility. Mapped-library identity remains incomplete (456 observations); selected monitor is unqualified.",
+    "Original one-span source only. The newer padded-PP correction and multidocument isolation require separate fresh qualification. Failed v1/v2 attempts are retained and are not relabelled by v3 acceptance.",
+    "No model forward/gradient/trajectory parity, optimizer/RNG recovery, packed-mask or64K qualification, performance, full runtime or release claim. CP4 admission and execution remain separate."
+  ],
+  "loaded_config_auditor_commit": "0c63f9f525c121c59ac988aa734cfa211859c71f",
+  "loaded_config_auditor_sha256": "7e86ef5a706da15d705a7c7098cf0b04a659633b24fb6b3e8a57273c1eced0d0",
+  "members": 109,
+  "metrics": {
+    "changed_from_parent": 334,
+    "config_derived_tensor_keys_and_shapes": 399,
+    "finite_checks": 1197,
+    "first_exports": 1,
+    "iteration": 3,
+    "physical_vocabulary": 262145,
+    "repeat_exports": 1,
+    "repeated_exact": 399,
+    "saved_config_checks_per_export": 117,
+    "tensor_keys": 399,
+    "unchanged_from_parent": 65
+  },
+  "model_parity_qualified": false,
+  "native_exporter": {
+    "bytes": 13493,
+    "sha256": "5f828adfa2acc4670bb52152b72139ba17bae7b92a167a635b2b8f12b2f68935"
+  },
+  "native_preparation_id": "ac7765d5b196aa22e50a8c198356b665fe39dba85c0ea7525a2907cfe99198c1",
+  "objective_and_dispatch_accepted": true,
+  "objective_audit": {
+    "bytes": 378550,
+    "sha256": "d25d9aeb6d5bc7db8806f4066a29546160ed49e607b603d4289bfe1656024438"
+  },
+  "objective_training_manifest": {
+    "bytes": 33198,
+    "sha256": "5c0a356dda3854f98706dbe76675668bc856a3f0907c33f57fe0a52e59d3ee33"
+  },
+  "observed_hub_revision": "7f013c75d5e3dc365a1e1d6d19d3bf0a93fa4675",
+  "optimizer_resume_qualified": false,
+  "packed_mask_qualified": false,
+  "readback_packet_manifest_sha256": "34a5511b7e7397cd0a680faf307c4f14e117486fcb711e15bf89095a9724eefc",
+  "recommendation": "The finite-readback prerequisite is satisfied for the original sealed v3 CP1 one-span source and original environment plus CUDA_DEVICE_MAX_CONNECTIONS=1. Root may use this evidence for the corresponding CP4 admission; no CP4 execution or result is certified here.",
+  "release_eligible": false,
+  "root_finite_review": {
+    "bytes": 2665,
+    "sha256": "ef124faf6872bb6df47682f08e92c3dfbb05c5915c69d4c8dbcb5c4441488157"
+  },
+  "runtime_qualified": false,
+  "schema_version": 1,
+  "site_actions": false,
+  "status": "accepted_actual_v3_cp1_serialized_finite_readback_only",
+  "steps": {
+    "first_export": "24638853.151",
+    "repeat_readback": "24638853.152",
+    "training": "24638853.150"
+  },
+  "tensor_payloads_loaded_locally": false,
+  "unchanged_tensor_verifier_hub_revision": "11acc14d17a6beee0f783393daaeffa9de3f3beb",
+  "verified_joins": [
+    "Root-supplied final archive and manifest pins; exact unique regular archive membership and extracted bytes, no extra files or aliases; only two model weight payloads excluded.",
+    "Both source packet seals, all 47 first-export collection members, fresh v3 full objective audit and its actual Opus review/dispositions, native preparation identity, unchanged immutable-Git tensor verifier and shared execution source.",
+    "Original parent weights, native source/tokenizer inventories, 19 checkpoint files and later native exporter hash observations; all 4,615 bound-tree inventory entries unchanged before/after the repeated export.",
+    "Actual request/container argv, input before/after pins, native exporter stdout receipts, successful raw Slurm accounting/cgroup provenance, authenticated logs, outer exit and final process/step disappearance.",
+    "Loaded native/config-auditor source pins; 117 unique source/export configuration equalities per export and their joins to actual config fields, checkpoint metadata and complete matching sidecars.",
+    "399 unique Qwen tensor names and shapes independently derived from saved config; repeated hash/dtype/shape equality, 334 parent changes, 65 unchanged tensors, complete 1,197-member finiteness population and physical vocabulary 262,145."
+  ]
+}

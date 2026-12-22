@@ -98,6 +98,13 @@ this snapshot is not a live scheduler observation.
 
 ## Current pins and qualification boundaries
 
+- **Ordered source files (22 December):** [native materialization](reviews/native-source-materialization-20261222.json)
+  now accepts single Parquet files and explicitly ordered, pinned Parquet/JSONL
+  members, including intentional repetition. Tiny actual Qwen-template checks
+  preserve tool-key order and match direct input through packed/unpacked CPU
+  tokenization. The integrated branch passed 387 focused tests and 62 CLI checks;
+  complete corpus runs and GPU training remain separate.
+
 - **Original-occurrence thinking choices (22 December):** the
   [native freezer and Hub handoff](reviews/frozen-thinking-conditioning-20261222.json)
   preserve the full conversation's realized thinking choice through prefix
@@ -116,7 +123,9 @@ this snapshot is not a live scheduler observation.
   `CUDA_DEVICE_MAX_CONNECTIONS=1` site setting; its failure is preserved.
   A [fresh CP1 control with the explicit CUDA setting](../qualification/megatron/lumi-cp1-v3-objective-dispatch-20261222.json)
   completed three updates on 16 ranks and passed its scoped objective/dispatch
-  checks; its own finite checkpoint readback remains separate.
+  checks. Its [independently reviewed readback](../qualification/megatron/lumi-cp1-v3-readback-20261222.json)
+  matches all 399 tensors across two exports, with 334 changed from the parent
+  and all 1,197 finiteness observations passing. CP4 requires its own result.
   CPU source tests reproduce missing padded boundaries at middle pipeline
   stages in both retained and Poro 3 SFT sources. The [native correction](reviews/native-packed-pp-boundaries-20261222.json)
   is now packaged for new preparations while preserving the prior mutable-CWD
@@ -150,8 +159,8 @@ reviewed the implementation and Neon rewrote the human guide. Real schema sample
 from all four retained SFT stages and FinePDFs exposed a mismatched source policy;
 the corrected policy accepts all 15 sampled rows and preserves repeated original
 IDs as separate training occurrences. Producer-owned conditioning is now
-implemented as described above; full corpus admission, native shard ingestion
-and GPU qualification remain separate requirements.
+implemented as described above; full corpus admission and GPU qualification remain separate requirements.
+Ordered native shard ingestion is now implemented as described above.
 
 - **Fresh two-node Megatron control (22 December):** the corrected observer's
   new run passes [independent objective and dispatch review](../qualification/megatron/lumi-cp1-objective-dispatch-20261222.json)
