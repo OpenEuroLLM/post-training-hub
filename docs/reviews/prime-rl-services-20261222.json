@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "kind": "native_prime_rl_managed_services_consumer_review",
+  "decision": "accepted_local_cpu_candidate",
+  "base_commit": "d3fa334e4c206a85722b59b3fc4e81f23143e10e",
+  "native_contract_revision": "c04b5a584ab2dfc9cc8f0abd9e2c1a66b4c8061e",
+  "native_contract_tree": "a7ccbd3510ff4a3e6fcd3dae941665fbae811a48",
+  "scope": "Hub metadata consumer for native-managed optional judge and multiple policy replicas. CPU fixtures and actual producer/consumer compatibility only; no new GPU, site, numerical, learning or release qualification. Native owns orchestration, drain and journal/scientific verification.",
+  "source_files": {
+    "src/prelude_hub/prime_rl_completion.py": {
+      "sha256": "f01de8d6865a2447ed27627b6b3001c2ddb3eff8ec68e855695121693ad01de1",
+      "bytes": 16047
+    },
+    "src/prelude_hub/prime_rl_component_completion.py": {
+      "sha256": "32df18a4ccd8da8c050ddcb79917ee636cc63cb2dd5ff9ea3966598c0c87e0cc",
+      "bytes": 18498
+    },
+    "src/prelude_hub/prime_rl_component_services.py": {
+      "sha256": "ce7caf0b9698a64e4fde72871b8a83e7f9f9594b5083e78c6fb9358339438384",
+      "bytes": 7803
+    },
+    "tests/test_prime_rl_component_services.py": {
+      "sha256": "69b9528b7c0542fd39f4cfd885d0a5415a5fb615697423b9a67fac707fc7b8bd",
+      "bytes": 22729
+    },
+    "docs/PRIME_RL_POSTRUN.md": {
+      "sha256": "0e7b695b3239e9408f3e69f759ca8c6496fd3aa2741af540e12f0d43ffbc04fa",
+      "bytes": 13200
+    },
+    "docs/SPEC.md": {
+      "sha256": "89db58ba3a8f0f5dc886379cebc6ab577a299f0e3ecf9d58eb4249183c66da02",
+      "bytes": 110297
+    },
+    "docs/TEST_MATRIX.md": {
+      "sha256": "74b492b9799fd799c80b56c25d0306df16eeb39fc684300a6b48689b7ca13076",
+      "bytes": 35224
+    }
+  },
+  "focused": {
+    "tests": 228,
+    "duration_seconds": 30.91,
+    "statements": 330,
+    "branches": 82,
+    "statement_coverage_percent": 100,
+    "branch_coverage_percent": 100,
+    "coverage_exclusions": false,
+    "ruff_passed": true,
+    "diff_check_passed": true
+  },
+  "followup": {
+    "tests": 60,
+    "scope": "Entire service test file including one added actual Hub run-claim/config-pin/task-enumeration test; 59 tests overlap the 228-test run. This is not a separate 229-test suite result.",
+    "review_delta": "Only this test was added after final reviews; production source pins still match both final reviews."
+  },
+  "full_integrated_cpu_qualification": "Owned by root integration; not claimed by this slice.",
+  "actual_model_reviews": {
+    "opus-02": {
+      "actual_model": "claude-opus-5-5",
+      "effort": "high",
+      "complete": true,
+      "finish_reason": "end_turn",
+      "reviewer_executed_checks": false,
+      "receipt": {
+        "sha256": "3b773f6ea4a5db5495957a37e2bb8b3043bf8f64077d78ce40c01245e7fde31c",
+        "bytes": 1123
+      },
+      "review": {
+        "sha256": "0957bb30ea52eac0fa789e6ee980d9ae5cce1b20875a37d5dd0364289650a4db",
+        "bytes": 6568
+      },
+      "source_pins": {
+        "sha256": "a894d13c51bb4b31c5f1899a35dd8be03a50f8b59e88bd9689283455ad3b38da",
+        "bytes": 1141
+      }
+    },
+    "neon-02": {
+      "actual_model": "gemini-4-neon",
+      "effort": "high",
+      "complete": true,
+      "finish_reason": "stop",
+      "reviewer_executed_checks": false,
+      "receipt": {
+        "sha256": "3cdb69ebbd193d29634cee0a55e75a9b6eb6f1d703d4a4671823c21c1d67e878",
+        "bytes": 1070
+      },
+      "review": {
+        "sha256": "2695bc9d616779f388fd504a23e836442ff1de45fadaf01444e595e2747b8d41",
+        "bytes": 3407
+      },
+      "source_pins": {
+        "sha256": "bfcd0bdea7db3a0954cb4e8defc67b8817e2bd96426f7f273dc1451757b29754",
+        "bytes": 630
+      }
+    }
+  },
+  "compatibility": {
+    "native_final_colocated": "Actual final native CPU producer handoff with colocated multiple policies and judge accepted using explicit synthetic Hub scheduler/runtime ports.",
+    "native_final_remote": "Actual final native CPU producer handoff with separate policy-only task and judge accepted using explicit synthetic Hub scheduler/runtime ports.",
+    "retained_lumi": "Actual retained schema-2 singleton native configs/lifecycle/runtime evidence accepted; BF16 leaf has unassessed qualification and 240 trainer / 14 sampler receipt hashes.",
+    "retained_tensorwave": "Actual retained schema-1 singleton closure shape preserved.",
+    "limits": "Compatibility scripts read metadata only; no model/data payload or site access. Synthetic scheduler/runtime ports do not establish full Hub execution acceptance.",
+    "native_multi_bf16": "Actual native join_native_completion accepts synthetic CPU event rows with SHA256-shaped receipt IDs and produces two unassessed replica summaries, each with nonempty valid receipt hashes and identical trainer receipts. No event journal authentication or GPU claim."
+  },
+  "evidence": {
+    "check-final.stdout": {
+      "sha256": "105bef20de6897187ce92318dea3c6bb9aeec673a229cb7a19c169848dbb7851",
+      "bytes": 1329
+    },
+    "coverage-final.json": {
+      "sha256": "812230f24c11f20314b77fa55b9f3cd7eb05324784af62028e364eacf1bbfbeb",
+      "bytes": 20566
+    },
+    "check-followup.stdout": {
+      "sha256": "84c9818f777c7b0e88cf582db11b2eb937af3fea4881a74fc5c2ac9d8852f8d5",
+      "bytes": 99
+    },
+    "native-final-colocated.json": {
+      "sha256": "67d6975b2bdb9fae6eb79915a71ad5ab7258df730ed4b14095db7976a6255296",
+      "bytes": 60672
+    },
+    "native-final-remote.json": {
+      "sha256": "71045e7e41bb2966a25b7cc59dd45af4bf5ec377a884e46d89aa2b5a844db68b",
+      "bytes": 63014
+    },
+    "legacy-compatibility.json": {
+      "sha256": "4897bfb2b7a17373fd90600f4edc0cb25a9e7d76188f2c4e62e5107e7ada68f1",
+      "bytes": 8661
+    },
+    "real-singleton-bf16-shapes.json": {
+      "sha256": "d2c2d6b50610b734c4e6a765c4685988517eaf233fff14bb6883caff3da4a502",
+      "bytes": 352
+    },
+    "native-bf16-wrapper-compatibility.json": {
+      "sha256": "0d97f3f5f6588938400730578e4752b6bde13e6762861800d6651acaa8eb43b0",
+      "bytes": 515
+    }
+  },
+  "review_dispositions": [
+    "Initial Opus and Neon findings addressed: retained singleton compatibility, judge parent/config/port binding, positive TP/DP and multi-policy TP1/DP1, typed readiness/frontend ownership, exact closure population, and operator prerequisites/qualification wording.",
+    "Final Opus condition A satisfied by final native pin and endpoint validation with empty judge URL path; both final native placement fixtures pass.",
+    "Final Opus condition B: actual retained singleton BF16 and closure leaves satisfy required predicates; native CPU multi-BF16 wrapper check is recorded separately. No new BF16 GPU fixture is claimed.",
+    "Final Opus condition C satisfied by Hub run-claim test pinning every new native config and resolving all four tasks. Runtime proof enumeration derives paths from resource node count and propagates component rendezvous to all training tasks.",
+    "Final Neon approved pending native pin and public ledger; both now recorded. Optional malformed-null structured error, redundant set checks and extra judge-URL wording remain nonblocking."
+  ]
+}

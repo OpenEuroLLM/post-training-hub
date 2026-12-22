@@ -43,6 +43,42 @@ uv run --no-project --offline --python "$RUNTIME_PYTHON" python -m prime_rl.util
 
 `--pin-parent` locks the recipe to one immutable local parent directory across trainer, inference, and orchestrator. Use a **brand-new, absolute shared path** for `/abs/PREP` under the profile's `site.work_root`, outside source/parent directories and reachable at the same path from every worker node. Prepared bundles are non-relocatable and single-use—do not move or reuse them.
 
+With the native managed-service extension, schema 2 can prepare several policy
+replicas and an optional frozen rubric judge. Set the native deployment's
+`num_infer_replicas` and `policy_replicas_per_node`, and author one policy URL per
+replica plus the matching `orchestrator.model.client.request_drain_replicas`.
+Each policy is TP1/DP1 on one assigned GPU; replicas may share a policy node.
+Add `--judge judge.template.toml` to the preparation command for a separately
+pinned judge model on an additional node. Native preparation validates that its
+endpoint and model match the rubric-judge environment inputs. Keep placement and resource budgets in
+the native deployment and Hub runtime profile.
+
+This extension requires a newer native producer than the executed commits cited
+above. Its [review record](reviews/prime-rl-services-20261222.json) identifies the
+tested producer and CPU compatibility scope; managed replicas/judge have no new
+GPU or cluster qualification from this change. The existing IFEval recipe is a
+singleton starting point, so these settings must be authored explicitly:
+
+- Keep `num_infer_nodes = 1` and `orchestrator_on_inference = true`. Total nodes are
+  trainer nodes + policy nodes + one optional judge node, where policy nodes are
+  `ceil(num_infer_replicas / policy_replicas_per_node)`. Match this total in the
+  Hub runtime resources.
+- List unique policy `http://host:port/v1` URLs in replica order in
+  `orchestrator.model.client.base_url`. Services on other nodes need reachable
+  node addresses; each replica's port and task must match native preparation.
+- The judge occupies its own final node with `tp * dp <= gpus_per_node`. Author
+  its dtype and context limit explicitly. It uses frozen inference, without the
+  policy's `native_bf16` instrumentation, and `--pin-parent` retains its separate
+  immutable model inventory.
+
+The same Hub `run`, `status` and `postrun` commands consume these bundles. Hub
+checks each replica's pinned config, task/device placement, startup engine and
+owned process, native-reported closure/acknowledgement for every startup engine,
+and cleanup; it also checks the judge's separate parent and configured server
+port. Native Prime-RL owns service startup, request draining and event
+verification. These metadata checks preserve `qualification: unassessed`; a new
+model, replica layout or judge runtime still needs its own execution validation.
+
 ## 2. Run training (Hub checkout)
 
 ```bash

@@ -1478,6 +1478,17 @@ The maintained `qualification/prime_rl/postrun_trial.py` also retains fresh agen
 selection and recovery evidence. This route also has [bounded FP32/2048 TensorWave training-to-postrun evidence](reviews/connected-sft-rl-postrun-20261220.json).
 Qualification remains unassessed; BF16/64K RL and LUMI RL remain unqualified.
 
+The native managed-service schema-2 extension adds explicit policy replicas and
+an optional frozen judge. Hub consumes native per-replica submitted/effective
+configs, optional judge configs and `judge-parent.json`, without orchestrating
+services. It joins the exact task/device/command population, the judge parent,
+each pinned `services-ready.json` engine/frontend ownership and endpoint, closed
+engine population, shared BF16 trainer receipts and completed cleanup. The native
+producer owns request draining and journal verification. Original singleton
+schema-2 records retain their existing contract. No service is inferred from a
+GPU count or silently removed to fit an allocation. Traceability:
+`tests/test_prime_rl_component_services.py` and the existing component readers.
+
 
 ## Native evaluator resident-weight observations
 

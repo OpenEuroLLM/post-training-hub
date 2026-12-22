@@ -305,3 +305,13 @@ GPU qualification remains open.
   for their CPU source scope. Root reconstructed the exact native tree from all
   thirteen integration patches. The native guide owns the CPU/GPU transfer
   instructions; runtime admission and actual model execution remain separate.
+
+- 22 December: actual Opus 5.5 high and Gemini 4 Neon high accept the
+  [native-managed services consumer](reviews/prime-rl-services-20261222.json)
+  for its CPU metadata scope. The final native judge and replica fixtures pass
+  in colocated and separate-policy layouts; retained LUMI schema-2 and
+  TensorWave schema-1 singleton evidence remains compatible. The 228 focused
+  tests cover all 330 statements and 82 branches in the three changed modules;
+  a separate 60-test follow-up includes the Hub launch/config enumeration check.
+  Native orchestration and journals retain their owner; new GPU and numerical
+  qualification and integrated CPU qualification remain separate.

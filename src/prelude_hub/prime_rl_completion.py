@@ -123,6 +123,16 @@ def plan_completion(prepared, training_receipt_path, terminal_path=None):
     for component in ("trainer", "orchestrator", "inference"):
         _need(Path(config[component]["model"]["name"]).resolve() == Path(parent["directory"]),
               "Trainer, orchestrator and sampler must retain the pinned prepared parent.")
+    if is_component and "judge" in plan:
+        _need(isinstance(completion.get("judge_parent"), dict), "Managed judge completion needs its pinned parent.")
+        judge_parent = completion["judge_parent"]
+        inventory(judge_parent)
+        judge_pin = read(prepared / "judge-parent.json")
+        _need(all(judge_pin.get(key) == judge_parent[key] for key in ("directory", "files", "content_sha256"))
+              and judge_parent["directory"] == plan["judge"]["model"] == config["judge"]["model"]["name"],
+              "Native judge selected a different parent from its preparation.")
+    elif is_component:
+        _need(completion.get("judge_parent") is None, "Unconfigured native judge parent.")
     source = completion["source"]
     _need(Path(source["checkout"]).is_absolute()
           and service._native_digest({"files": source["files"], "submodules": source["submodules"]}) == source["content_sha256"],
@@ -135,6 +145,13 @@ def plan_completion(prepared, training_receipt_path, terminal_path=None):
               "Native source changed after training; retain and use the executed source snapshot.")
         pins[str(path)] = entry
     configured = completion["configured"]
+    if is_component:
+        options = config["trainer"].get("native_bf16")
+        options = None if options == "None" else options
+        policy_options = config["inference"].get("native_bf16")
+        policy_options = None if policy_options == "None" else policy_options
+        _need(configured.get("native_bf16") == options == policy_options,
+              "Native BF16 completion selection differs from the pinned trainer and policy configuration.")
     steps, ranks = configured["max_steps"], configured["trainer_ranks"]
     _need(type(steps) is int and steps > 0 and config["orchestrator"]["max_steps"] == config["trainer"]["max_steps"] == steps
           and type(rank_count) is int
@@ -186,10 +203,14 @@ def plan_completion(prepared, training_receipt_path, terminal_path=None):
         _need(len(command) == 5 and command[1:4] == ["-m", "prime_rl.entrypoints.rl", "@"]
           and Path(command[4]) == prepared / "rl.toml", "Native supervised command selected another configuration.")
     consistency = observation.get("request_consistency", {})
+    policy_count = len(plan.get("policies", [None])) if is_component else 1
+    closures = (consistency.get("engines") if policy_count > 1 and set(consistency) == {"engines"}
+                else [consistency] if policy_count == 1 and "engines" not in consistency else None)
     _need(observation.get("status") in {"observed_sampler_to_trainer_token_flow", "inconclusive_no_observed_trainer_reload"}
           and observation.get("weight_update_consistency") == "request_drain"
-          and all(isinstance(consistency.get(key), str) and re.fullmatch(r"[0-9a-f]{64}", consistency[key])
-                  for key in ("terminal_closure_receipt", "terminal_acknowledgement_receipt")),
+          and isinstance(closures, list) and len(closures) == policy_count
+          and all(isinstance(row, dict) and isinstance(row.get(key), str) and re.fullmatch(r"[0-9a-f]{64}", row[key])
+                  for row in closures for key in ("terminal_closure_receipt", "terminal_acknowledgement_receipt")),
           "Native run lacks request-drain terminal closure and acknowledgement.")
     receipt = read(training_receipt_path)
     terminal = read(terminal_path) if terminal_path is not None else None
